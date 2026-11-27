@@ -1,12 +1,12 @@
 /**
- * BE `CustomerSkuResponse` gọi id của SKU riêng là `id` (đổi từ `variantId`, V20270105000100). Màn báo giá và thẻ SKU
- * của khách đọc nó thành `variantId`; trước khi sửa, cả danh sách không parse được và form báo giá mất hết dòng.
+ * BE `CustomerSkuResponse` (BE #491): id của SKU riêng là `id`, quy cách gốc là `sourceVariantId`. Màn báo giá và thẻ
+ * SKU của khách đọc đúng hình đó; trước khi sửa, cả danh sách không parse được và form báo giá mất hết dòng.
  */
 import { describe, expect, it } from "vitest";
 
 import { customerSkuListDtoSchema } from "@/features/quote/schemas";
 
-import { customerSkuIdAsVariantId, customerSkuSchema } from "../customer-skus";
+import { customerSkuSchema } from "../customer-skus";
 
 const BE_ROW = {
   id: "90b49fe8-3d63-57f8-096e-0c7b820080d6",
@@ -26,28 +26,18 @@ const BE_ROW = {
 };
 
 describe("SKU riêng của khách — đọc đúng hình BE (id tên `id`)", () => {
-  it("thẻ SKU ở trang khách đọc `id` của BE thành `variantId`", () => {
+  it("thẻ SKU ở trang khách đọc `id` và quy cách gốc của BE", () => {
     const parsed = customerSkuSchema.parse(BE_ROW);
-    expect(parsed.variantId).toBe(BE_ROW.id);
+    expect(parsed.id).toBe(BE_ROW.id);
+    expect(parsed.sourceVariantId).toBe(BE_ROW.sourceVariantId);
     expect(parsed.sku).toBe(BE_ROW.sku);
   });
 
   it("form báo giá đọc cả danh sách của BE, không lỗi", () => {
     const parsed = customerSkuListDtoSchema.parse([BE_ROW]);
     expect(parsed).toHaveLength(1);
-    expect(parsed[0]?.variantId).toBe(BE_ROW.id);
+    expect(parsed[0]?.id).toBe(BE_ROW.id);
     expect(parsed[0]?.unitsPerCarton).toBe(1000);
     expect(parsed[0]?.taxRate).toBe(8);
-  });
-
-  it("thân đã có `variantId` (BE cũ, dữ liệu test) được giữ nguyên", () => {
-    const { id, ...rest } = BE_ROW;
-    const parsed = customerSkuSchema.parse({ ...rest, variantId: id });
-    expect(parsed.variantId).toBe(id);
-  });
-
-  it("giá trị không phải object đi qua nguyên vẹn để Zod báo lỗi như thường", () => {
-    expect(customerSkuIdAsVariantId(null)).toBeNull();
-    expect(customerSkuIdAsVariantId("x")).toBe("x");
   });
 });

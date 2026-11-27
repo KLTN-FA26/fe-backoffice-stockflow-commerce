@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   ADMIN_ROUTES,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
-  INVENTORY_ITEM_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   UI_LABELS,
   VARIANT_PERMISSIONS,
@@ -84,23 +83,24 @@ export function VariantPanel({
             onEdit={() => setEditing(true)}
           />
 
-          <section>
-            <h3 className="text-ink-primary mb-2 text-sm font-semibold">
-              {UI_LABELS.cartonSpec.title}
-            </h3>
-            {/* `key`: đổi biến thể là một mục mới — dialog của biến thể trước không giữ lại */}
-            <VariantCartonSpec
-              key={variant.variantId}
-              productId={productId}
-              variantId={variant.variantId}
-              inventoryItemId={variant.inventoryItemId}
-              canRead={can(PRODUCT_PERMISSIONS.read)}
-              // BE `SkuUnitService.editableSku`: 409 khi sản phẩm chờ duyệt / ngừng kinh doanh, biến thể ngừng
-              canEdit={can(PRODUCT_PERMISSIONS.read) && canUpdate && acceptsChanges && !obsolete}
-              canOpenInventoryItem={can(INVENTORY_ITEM_PERMISSIONS.read)}
-              open={open}
-            />
-          </section>
+          {/* Chỉ quy cách gốc có thùng (BE #490); SKU riêng đóng theo thùng của quy cách gốc */}
+          {!ownedSku && (
+            <section>
+              <h3 className="text-ink-primary mb-2 text-sm font-semibold">
+                {UI_LABELS.cartonSpec.title}
+              </h3>
+              {/* `key`: đổi biến thể là một mục mới — dialog của biến thể trước không giữ lại */}
+              <VariantCartonSpec
+                key={variant.variantId}
+                productId={productId}
+                variantId={variant.variantId}
+                canRead={can(PRODUCT_PERMISSIONS.read)}
+                // BE `SkuUnitService.editableSku`: 409 khi sản phẩm chờ duyệt / ngừng kinh doanh, biến thể ngừng
+                canEdit={can(PRODUCT_PERMISSIONS.read) && canUpdate && acceptsChanges && !obsolete}
+                open={open}
+              />
+            </section>
+          )}
 
           <section>
             <h3 className="text-ink-primary mb-2 text-sm font-semibold">Mô tả biến thể</h3>

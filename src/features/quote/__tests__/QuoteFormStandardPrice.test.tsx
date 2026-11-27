@@ -27,7 +27,7 @@ function setup() {
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => [
         {
-          variantId: "v1",
+          id: "v1",
           productId: "p1",
           sku: SKU,
           name: "Ly 12oz xanh",

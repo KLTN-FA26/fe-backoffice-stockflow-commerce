@@ -108,7 +108,12 @@ describe("VariantRequest (optionValueIds, không còn attributeSignature)", () =
     );
   });
 
-  it("không có trường attributeSignature", () => {
-    expect(Object.keys(variantInputSchemaFor(1).shape)).toEqual(["sku", "name", "optionValueIds"]);
+  it("không có trường attributeSignature; có rotatable tuỳ chọn (BE #490)", () => {
+    expect(Object.keys(variantInputSchemaFor(1).shape)).toEqual([
+      "sku",
+      "name",
+      "optionValueIds",
+      "rotatable",
+    ]);
   });
 });

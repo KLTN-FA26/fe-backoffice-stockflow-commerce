@@ -38,7 +38,7 @@ const opened = { ...QUOTE_DRAFT_PLATE_UNPRICED, fees: QUOTE_ACCEPTED.fees, versi
 const newer = { ...opened, terms: SAVED_TERMS, version: 3 };
 const skus = [
   {
-    variantId: "v1",
+    id: "v1",
     productId: "p1",
     sku: SKU,
     name: "Ly 12oz xanh",

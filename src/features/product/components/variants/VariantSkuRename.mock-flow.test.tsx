@@ -3,8 +3,7 @@
  * `inventory.guard_item_sku_rename` (V20261008000200) + `inventory.item_in_use`:
  * - chỉ biến thể DRAFT và SKU chưa được dùng (vd chưa có dòng danh mục NCC) mới đổi được, không thì 409
  *   INVALID_VARIANT_TRANSITION và không có gì đổi;
- * - hồ sơ hàng tồn giữ nguyên (cùng id), SKU đi theo (ON UPDATE CASCADE), `version` + 1 — đơn vị tính
- *   (kể cả thùng) nằm trên hồ sơ nên đi theo.
+ * - đơn vị tính (kể cả thùng) đi theo SKU mới; quy cách gốc không có hồ sơ hàng tồn (BE #491).
  * Chạy qua mock adapter thật; chỉ `/identity/me/permissions` được trả tay.
  */
 import { screen, waitFor } from "@testing-library/react";
@@ -26,7 +25,6 @@ import { resetProductHistoryMock } from "@/lib/api/mock-product-history";
 import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetUomConversionMockStore } from "@/lib/api/mock-routes-uom-conversions";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
-import { getInventoryItem } from "@/features/inventory-item/api";
 
 import { createProduct, listBrands, listCategories } from "../../api";
 import { addAttributeValue, createAttribute } from "../../attribute-api";
@@ -87,10 +85,10 @@ const rename = (productId: string, variant: Variant, sku: string) =>
   });
 
 describe("mock = BE khi đổi SKU của biến thể nháp", () => {
-  it("đổi được: cùng variantId; hồ sơ hàng tồn cùng id mang SKU mới, version + 1; đơn vị tính đi theo", async () => {
+  // BE #491: quy cách gốc không có hồ sơ hàng tồn — đổi SKU chỉ còn kéo theo đơn vị tính
+  it("đổi được: cùng variantId; đơn vị tính đi theo", async () => {
     const { productId, variant } = await draftVariant();
     const before = await listSkuUnits(productId, variant.variantId);
-    const itemBefore = await getInventoryItem(variant.inventoryItemId ?? "");
     const next = `${variant.sku}-NEW`;
 
     const renamed = await rename(productId, variant, next);
@@ -99,9 +97,6 @@ describe("mock = BE khi đổi SKU của biến thể nháp", () => {
 
     const after = await listSkuUnits(productId, variant.variantId);
     expect(after).toEqual(before.map((unit) => ({ ...unit, sku: next })));
-    const itemAfter = await getInventoryItem(variant.inventoryItemId ?? "");
-    expect(itemAfter.sku).toBe(next);
-    expect(itemAfter.version).toBe(itemBefore.version + 1);
   });
 });
 
@@ -204,7 +199,6 @@ describe("bảng giá khách hàng chặn đổi SKU như BE", () => {
   async function inventorySnapshot(productId: string, variant: Variant) {
     return {
       variants: (await listVariants(productId)).map((v) => v.sku),
-      item: await getInventoryItem(variant.inventoryItemId ?? ""),
       units: await listSkuUnits(productId, variant.variantId),
     };
   }

@@ -68,10 +68,10 @@ describe("mock = BE: hồ sơ của SKU đã ngừng", () => {
     const saved = await saveItemLogistics({
       id: ACTIVE_ITEM,
       version: before.version,
-      values: { ...logisticsToForm(before.logistics), barcode: "8939999999909", rotatable: false },
+      values: { ...logisticsToForm(before.logistics), barcode: "8939999999909" },
     });
     expect(saved.version).toBe(before.version + 1);
-    expect(saved.logistics).toMatchObject({ barcode: "8939999999909", rotatable: false });
+    expect(saved.logistics).toMatchObject({ barcode: "8939999999909" });
   });
 });
 

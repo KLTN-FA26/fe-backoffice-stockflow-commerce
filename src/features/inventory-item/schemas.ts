@@ -24,13 +24,12 @@ export const inventoryItemPageSchema = bePageSchema(inventoryItemSummaryDtoSchem
 /**
  * BE `InventoryItemResponse.Logistics`. Hồ sơ không còn số đo riêng (BE #396, V20261215000100; docs 01 §3, BR-03,
  * C21 chốt 2026-11-22): kích thước và khối lượng là của thùng, nằm ở quy cách thùng (đơn vị quy đổi).
- * Không `.strict()` — BE cũ còn trả 10 trường số đo thì zod bỏ qua, một bản FE chạy với cả hai bản BE.
+ * Cờ cho phép xoay thùng cũng không còn ở đây: BE #490 (quyết định Q9) đưa nó về quy cách gốc (`VariantResponse`).
+ * Không `.strict()` — BE cũ còn trả số đo / `rotatable` thì zod bỏ qua, một bản FE chạy với cả hai bản BE.
  */
 export const itemLogisticsDtoSchema = z.object({
   unitOfMeasure: z.string(),
   barcode: z.string().nullish(),
-  // Kiện được xoay 6 hướng khi xếp xe (docs 01 E13), thùng xoay ngang cho vừa bin (06 BR-01)
-  rotatable: z.boolean().default(true),
 });
 
 /** BE `InventoryItemResponse` — `version` gửi lại khi PUT logistics. */
@@ -54,5 +53,4 @@ export const logisticsFormSchema = z.object({
     .regex(/^[A-Z0-9_]{1,16}$/, V.uomFormat),
   // BE @Size(min = 1, max = 64); trống → gửi null
   barcode: z.string().trim().max(64, V.barcodeMax),
-  rotatable: z.boolean(),
 });

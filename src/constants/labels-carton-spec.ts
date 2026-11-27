@@ -47,7 +47,6 @@ export const CARTON_SPEC_UI_LABELS = {
   declare: "Khai báo quy cách thùng",
   edit: "Sửa quy cách thùng",
   editUnit: (code: string) => `Sửa ${code}`,
-  openInventoryItem: "Đơn vị tính, mã vạch, cho phép xoay: mở hồ sơ hàng tồn",
   dialog: {
     createTitle: "Khai báo quy cách thùng",
     editTitle: (code: string) => `Sửa quy cách thùng ${code}`,

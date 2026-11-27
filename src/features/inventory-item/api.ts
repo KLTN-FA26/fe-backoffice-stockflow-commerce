@@ -34,16 +34,14 @@ export async function getInventoryItem(id: string, signal?: AbortSignal): Promis
 
 /**
  * Form → BE `UpdateItemLogisticsRequest`; `version` là của item đã đọc. Không gửi số đo: BE #396 bỏ chúng
- * (docs 01 BR-03 — số đo là của thùng, sửa ở quy cách thùng) và bỏ qua nếu client cũ vẫn gửi.
+ * (docs 01 BR-03 — số đo là của thùng, sửa ở quy cách thùng). Không gửi `rotatable`: BE #490 bỏ qua nó ở đây, cờ
+ * sửa ở quy cách gốc (`PUT /products/{p}/variants/{v}`).
  */
 export function toLogisticsRequest(values: LogisticsFormValues, version: number) {
   return {
     version,
     unitOfMeasure: values.unitOfMeasure.trim(),
     barcode: values.barcode.trim() || null,
-    // BE `InventoryItemWebMapper.toLogistics`: thiếu trường = true → luôn gửi, nếu không mỗi lần lưu
-    // sẽ bật lại xoay kiện cho SKU đã tắt
-    rotatable: values.rotatable,
   };
 }
 

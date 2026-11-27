@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
 import { UI_LABELS } from "@/constants";
-import { CheckboxField } from "@/components/shared/CheckboxField";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialogBody } from "@/components/shared/FormDialog";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
@@ -79,7 +78,6 @@ export function ItemLogisticsForm({ item, onDone }: { item: InventoryItem; onDon
             <Input id="lg-barcode" {...form.register("barcode")} className={FORM_INPUT_CLASS} />
           </Field>
         </div>
-        <CheckboxField control={form.control} name="rotatable" label={F.rotatable} />
       </DialogScrollArea>
       <ItemOutdatedNotice outdated={handlers.outdated} />
     </FormDialogBody>

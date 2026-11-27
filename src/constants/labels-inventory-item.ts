@@ -34,13 +34,13 @@ export interface InventoryItemPickerLabels {
 
 export const INVENTORY_ITEM_UI_LABELS = {
   title: "Hồ sơ hàng tồn",
-  subtitle: "Logistics của từng SKU — tạo tự động cùng biến thể sản phẩm.",
+  subtitle:
+    "Logistics của từng SKU riêng của khách — mở khi báo giá đầu tiên của SKU được chuyển thành đơn.",
   searchPlaceholder: "Tìm SKU hoặc mã vạch",
   field: {
     sku: "SKU",
     unitOfMeasure: "Đơn vị tính",
     barcode: "Mã vạch",
-    rotatable: "Cho phép xoay kiện khi xếp xe",
   },
   /** Docs 01 §3 "Chính sách tồn", BR-17 (chốt 2026-11-05) — cố định, không cấu hình. */
   stockRules: {
@@ -57,7 +57,8 @@ export const INVENTORY_ITEM_UI_LABELS = {
   },
   empty: {
     noItems: "Chưa có hồ sơ hàng tồn",
-    noItemsHint: "Hồ sơ được tạo tự động khi thêm biến thể (SKU) cho sản phẩm.",
+    noItemsHint:
+      "Chỉ SKU riêng của khách đã có đơn mới có hồ sơ — hồ sơ mở tự động khi Sale chuyển báo giá thành đơn. Quy cách gốc và SKU riêng chưa có đơn không có hồ sơ.",
     noResults: "Không tìm thấy hồ sơ hàng tồn phù hợp",
     clearFilters: "Bỏ tìm kiếm",
     firstPage: "Về trang đầu",

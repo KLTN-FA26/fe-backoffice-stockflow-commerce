@@ -39,8 +39,8 @@ const variant = (over: Record<string, unknown> = {}) => ({
       label: "12oz",
     },
   ],
-  // BE PR #119 `VariantResponse.inventoryItemId` — null khi SKU chưa có hồ sơ hàng tồn
-  inventoryItemId: "item-1",
+  // BE #490 `VariantResponse.rotatable`; không còn `inventoryItemId` (BE #491)
+  rotatable: true,
   ...over,
 });
 /** `GET /products/{id}/attributes`: một trục kích cỡ hai giá trị → sinh ma trận được. */
@@ -390,26 +390,24 @@ describe("VariantPanel — logistics & quy cách thùng (BE uom-conversions)", (
     expect(within(panel).getByText(C.weightValue("10,5"))).toBeInTheDocument();
     expect(within(panel).getByText(C.defaultShipping).nextElementSibling).toHaveTextContent(C.yes);
     expect(within(panel).queryByText(C.notMeasured)).not.toBeInTheDocument();
-    // Không có quyền kho → không có lối sang hồ sơ hàng tồn
-    expect(within(panel).queryByRole("link", { name: C.openInventoryItem })).toBeNull();
   });
 
-  it("có quyền đọc hồ sơ hàng tồn: link sang trang hồ sơ của SKU", async () => {
+  it("BE #491: quy cách gốc không có hồ sơ hàng tồn — kể cả có quyền kho, không có lối sang hồ sơ", async () => {
     mockBe(WAREHOUSE_MANAGER);
     renderSection();
     const { panel } = await openPanel();
-    expect(await within(panel).findByRole("link", { name: C.openInventoryItem })).toHaveAttribute(
-      "href",
-      "/admin/inventory-items/item-1",
-    );
+    await within(panel).findByText("CARTON");
+    for (const link of within(panel).queryAllByRole("link")) {
+      expect(link.getAttribute("href") ?? "").not.toContain("/admin/inventory-items");
+    }
   });
 
-  it("SKU chưa có hồ sơ hàng tồn (inventoryItemId null): không có link", async () => {
-    mockBe(WAREHOUSE_MANAGER, [variant({ inventoryItemId: null })]);
+  it("BE #490: cờ cho phép xoay đọc từ biến thể", async () => {
+    mockBe([PRODUCT_PERMISSIONS.read], [variant({ rotatable: false })]);
     renderSection();
     const { panel } = await openPanel();
-    await within(panel).findByText("CARTON");
-    expect(within(panel).queryByRole("link", { name: C.openInventoryItem })).toBeNull();
+    const term = await within(panel).findByText(UI_LABELS.product.variants.rotatable);
+    expect(term.nextElementSibling).toHaveTextContent("Không");
   });
 
   it("sửa thùng: PUT đủ trường kèm version, giữ defaultPurchase, active=true", async () => {

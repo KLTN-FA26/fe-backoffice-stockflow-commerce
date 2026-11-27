@@ -60,7 +60,7 @@ export function SkuField({
           {(suggestions.data ?? [])
             .filter((item) => item.status !== "OBSOLETE")
             .map((item) => (
-              <option key={item.variantId} value={item.sku}>
+              <option key={item.id} value={item.sku}>
                 {item.name}
               </option>
             ))}

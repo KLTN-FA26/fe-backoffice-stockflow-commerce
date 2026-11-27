@@ -90,7 +90,7 @@ export function QuoteSkuField({
           <CommandGroup>
             {options.map((option) => (
               <CommandItem
-                key={option.variantId}
+                key={option.id}
                 value={option.sku}
                 keywords={[skuLabel(option)]}
                 onSelect={() => {

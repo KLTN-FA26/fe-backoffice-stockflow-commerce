@@ -2,8 +2,8 @@
  * Biến thể và ảnh theo biến thể — hợp đồng BE PR #71:
  *  - `GET/POST/PUT /products/{id}/variants`, `/{variantId}/activation | blocking | obsoletion`
  *  - `/products/{id}/variants/{variantId}/media` (tải lên multipart, xuất bản bốn mắt)
- * Logistics và chính sách tồn của SKU nằm ở hồ sơ hàng tồn `/inventory/items/{id}` (BE PR #119 bỏ hai
- * route logistics / chính sách tồn theo SKU dưới sản phẩm); biến thể chỉ mang `inventoryItemId`.
+ * Biến thể là quy cách gốc của danh mục: BE #491 bỏ hồ sơ hàng tồn của nó (chỉ SKU riêng của khách đã được đặt mới
+ * có hồ sơ, nên không còn `inventoryItemId`), BE #490 đưa cờ cho phép xoay thùng (`rotatable`) về đây.
  */
 
 import { z } from "zod";
@@ -37,13 +37,16 @@ export const beVariantSchema = z.object({
   version: z.number().int(),
   /** Một phần tử cho mỗi trục của sản phẩm; rỗng với sản phẩm không có trục. */
   options: z.array(beVariantOptionSchema).default([]),
-  /** BE PR #119: hồ sơ hàng tồn của SKU (`/inventory/items/{id}`); null khi SKU chưa có hồ sơ. */
-  inventoryItemId: z.string().nullish(),
   /**
    * Mô tả riêng của biến thể: HTML của Tiptap đã được BE lọc (ADR-0013). `null` = chưa có — storefront dùng mô tả
    * của sản phẩm.
    */
   description: z.string().nullish(),
+  /**
+   * BE #490 (quyết định Q9): thùng của quy cách được xoay khi xếp xe / xếp ô kệ — áp cho mọi SKU riêng vẽ trên nó.
+   * Trước nằm ở logistics của hồ sơ hàng tồn. Vắng (BE cũ) → true như mặc định của BE.
+   */
+  rotatable: z.boolean().default(true),
 });
 export type Variant = z.infer<typeof beVariantSchema>;
 
@@ -143,6 +146,8 @@ export function variantInputSchemaFor(axisCount: number) {
         axisCount,
         hasAxes ? "Chọn đủ giá trị cho mọi thuộc tính" : "Sản phẩm không có thuộc tính",
       ),
+    /** BE `VariantRequest.rotatable` — vắng: giữ nguyên (biến thể mới: true). */
+    rotatable: z.boolean().optional(),
   });
 }
 /** Sản phẩm không có trục (mặc định khi chưa biết). */

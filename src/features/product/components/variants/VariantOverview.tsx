@@ -74,6 +74,7 @@ export function VariantOverview({
         )}
       </Row>
       <Row label="Biến thể mặc định">{variant.defaultVariant ? "Có" : "Không"}</Row>
+      <Row label={UI_LABELS.product.variants.rotatable}>{variant.rotatable ? "Có" : "Không"}</Row>
       {variant.obsoletedAt && (
         <Row label="Ngừng dùng lúc">{formatDateTime(variant.obsoletedAt)}</Row>
       )}

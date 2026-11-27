@@ -2,8 +2,8 @@
  * Mock routes — biến thể, ảnh theo biến thể (BE PR #71 `ProductVariantController`,
  * `ProductMediaController`).
  *
- * Trả đúng hình response BE (VariantResponse kèm `inventoryItemId` của BE PR #119, MediaResponse) để
- * `features/product/variant-api.ts` chạy một luồng cho cả mock lẫn BE thật. Dữ liệu khởi tạo từ
+ * Trả đúng hình response BE (VariantResponse kèm `rotatable` của BE #490, không `inventoryItemId` từ BE #491) để
+ * `features/product/variant-api.ts` chạy một luồng cho cả mock lẫn BE thật (MediaResponse như BE). Dữ liệu khởi tạo từ
  * các SKU trong mock-data (mỗi SKU mock = một biến thể). Logistics của từng biến thể vẫn giữ ở đây
  * (kho `logistics`) nhưng chỉ phục vụ mock `/inventory/items` — BE PR #119 đã bỏ route logistics
  * theo SKU dưới sản phẩm.
@@ -74,8 +74,6 @@ export interface MockLogistics {
   version: number;
   unitOfMeasure: string;
   barcode: string | null;
-  /** BE #121 — kiện được xoay 6 hướng khi xếp xe (docs 01 E13); mặc định true. */
-  rotatable: boolean;
 }
 
 interface MockMedia {
@@ -218,7 +216,6 @@ function defaultLogistics(skuId: string, sku: string): MockLogistics {
     version: 0,
     unitOfMeasure: "EACH",
     barcode: null,
-    rotatable: true,
   };
 }
 
@@ -250,13 +247,18 @@ function newMedia(variantId: string, over: Partial<MockMedia> = {}): MockMedia {
   };
 }
 
-/** Hồ sơ hàng tồn (BE PR #119) 1-1 với biến thể theo SKU — id mock `item-<variantId>`. */
+/** Id mock của hồ sơ hàng tồn mà mock `/inventory/items` dựng từ kho logistics — `item-<variantId>`. */
 export const inventoryItemIdOf = (variantId: string): string => `item-${variantId}`;
 
-/** BE `VariantResponse`: biến thể kèm `inventoryItemId` (null khi SKU chưa có hồ sơ hàng tồn). */
+/**
+ * BE #490 (Q9): cờ cho phép xoay thùng của quy cách gốc, khoá theo id biến thể; vắng = true (mặc định của BE).
+ */
+const rotatableFlags = new Map<string, boolean>();
+
+/** BE `VariantResponse`: không còn `inventoryItemId` (BE #491 — quy cách gốc không có hồ sơ hàng tồn), có `rotatable`. */
 const toResponse = (variant: MockVariant) => ({
   ...variant,
-  inventoryItemId: logistics.has(variant.variantId) ? inventoryItemIdOf(variant.variantId) : null,
+  rotatable: rotatableFlags.get(variant.variantId) ?? true,
 });
 
 async function find(config: AxiosRequestConfig) {
@@ -589,6 +591,7 @@ export function registerVariantMockRoutes(): void {
       attributeSignature: signature,
       options,
     });
+    if (body(config).rotatable === false) rotatableFlags.set(variant.variantId, false);
     recordMockHistory(variant.productId, "VARIANT_ADDED", { subjectId: variant.variantId });
     return ok(toResponse(variant), 201);
   });
@@ -737,10 +740,16 @@ export function registerVariantMockRoutes(): void {
     if (sku !== variant.sku) renameMockSku(variant, sku);
     const nextSignature =
       variant.options.length === 0 && options.length === 0 ? variant.attributeSignature : signature;
+    // BE `VariantRequest.rotatable`: null = giữ nguyên; sửa được ở mọi trạng thái
+    const rotatable = typeof raw.rotatable === "boolean" ? raw.rotatable : undefined;
+    const rotatableChanged =
+      rotatable !== undefined && rotatable !== (rotatableFlags.get(variant.variantId) ?? true);
+    if (rotatable !== undefined) rotatableFlags.set(variant.variantId, rotatable);
     const changed = [
       ...(sku !== variant.sku ? ["sku"] : []),
       ...(name !== variant.name ? ["name"] : []),
       ...(nextSignature !== variant.attributeSignature ? ["attributeSignature"] : []),
+      ...(rotatableChanged ? ["rotatable"] : []),
     ];
     Object.assign(variant, {
       sku,

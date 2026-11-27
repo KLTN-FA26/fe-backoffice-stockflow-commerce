@@ -183,5 +183,9 @@ export const PRODUCT_UI_LABELS = {
     customerSkuHint:
       "SKU riêng của một khách, sinh tự động khi thiết kế của khách được duyệt — không có cấu hình in riêng (cấu hình in thuộc quy cách gốc).",
     customerSkuCount: "Trong đó SKU riêng của khách",
+    // BE #490 (Q9): cờ xoay thùng thuộc quy cách gốc, áp cho mọi SKU riêng vẽ trên nó
+    rotatable: "Cho phép xoay",
+    rotatableHint:
+      "Thùng của quy cách này được xoay khi xếp xe và xếp ô kệ — áp cho mọi SKU riêng của khách vẽ trên quy cách này.",
   },
 } as const;
