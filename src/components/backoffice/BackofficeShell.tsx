@@ -218,7 +218,7 @@ export interface NavGroup {
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  // Thứ tự theo luồng end-to-end của docs 00 §4: sản phẩm → thiết kế → bán → đơn → sản xuất → nhập → kho → giao → thu tiền
+  // Thứ tự theo luồng end-to-end của docs 00 §4: sản phẩm → khách → thiết kế → bán → đơn → sản xuất → nhập → kho → giao → thu tiền
   {
     title: NAV_GROUP_LABELS.overview,
     icon: LayoutDashboard,
@@ -230,9 +230,10 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Package,
     items: [
       {
-        label: "Sản phẩm & SKU",
-        href: ADMIN_ROUTES.products.list,
-        icon: Package,
+        label: "Thương hiệu & danh mục",
+        href: ADMIN_ROUTES.taxonomy.list,
+        icon: FolderTree,
+        // BE gate mọi endpoint /brands, /categories bằng product-products (ProductTaxonomyController)
         permission: PRODUCT_PERMISSIONS.viewPage,
       },
       {
@@ -242,10 +243,9 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: ATTRIBUTE_PERMISSIONS.viewPage,
       },
       {
-        label: "Thương hiệu & danh mục",
-        href: ADMIN_ROUTES.taxonomy.list,
-        icon: FolderTree,
-        // BE gate mọi endpoint /brands, /categories bằng product-products (ProductTaxonomyController)
+        label: "Sản phẩm & SKU",
+        href: ADMIN_ROUTES.products.list,
+        icon: Package,
         permission: PRODUCT_PERMISSIONS.viewPage,
       },
       {
@@ -256,6 +256,65 @@ export const NAV_GROUPS: NavGroup[] = [
         // Quy cách thùng & logistics của SKU — dữ liệu sản phẩm (docs 01 §4.7), Quản lý kho khai báo
         // Route BE khai báo cho resource inventory-inventory-items (PR #119)
         permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
+      },
+    ],
+  },
+  {
+    // Khách hàng (CRM): khách (18), Sale phụ trách khách, chat (16)
+    title: NAV_GROUP_LABELS.crm,
+    icon: Building2,
+    items: [
+      {
+        label: SALES_OWNER_LABELS.nav.leads,
+        href: SALES_ROUTES.leads,
+        icon: UserPlus,
+        permission: SALES_LEAD_PERMISSIONS.read,
+      },
+      {
+        label: "Khách hàng",
+        href: ADMIN_ROUTES.customers.list,
+        icon: Building2,
+        permission: CUSTOMER_PERMISSIONS.viewPage,
+      },
+      // Sale phụ trách khách (sales-owner): các resource mới không có VIEW_PAGE → gate bằng READ của hợp đồng
+      {
+        // Chỉ quản lý (`sales-workload:READ`: SALES_MANAGER, SYSTEM_ADMIN)
+        label: SALES_OWNER_LABELS.nav.assignment,
+        href: SALES_ROUTES.assignment,
+        icon: UsersRound,
+        permission: SALES_WORKLOAD_PERMISSIONS.read,
+      },
+      {
+        label: SALES_OWNER_LABELS.nav.covers,
+        href: SALES_ROUTES.covers,
+        icon: CalendarClock,
+        permission: STAFF_COVER_PERMISSIONS.read,
+      },
+      {
+        label: SALES_OWNER_LABELS.nav.requests,
+        href: SALES_ROUTES.ownerChangeRequests,
+        icon: UserRoundSearch,
+        permission: OWNER_CHANGE_REQUEST_PERMISSIONS.read,
+      },
+      {
+        label: "Chat với khách",
+        href: ADMIN_ROUTES.chat.list,
+        icon: MessagesSquare,
+        // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
+        permission: CHAT_PERMISSIONS.viewPage,
+      },
+      {
+        label: "Câu trả lời mẫu",
+        href: ADMIN_ROUTES.chat.canned,
+        icon: MessageSquareText,
+        permission: CHAT_PERMISSIONS.cannedViewPage,
+      },
+      {
+        label: "Báo cáo chat",
+        href: ADMIN_ROUTES.chat.agentsReport,
+        icon: ChartColumn,
+        // Chỉ người giám sát chat (SALES_MANAGER, SYSTEM_ADMIN): BE `chat-supervision:READ`
+        permission: CHAT_PERMISSIONS.superviseRead,
       },
     ],
   },
@@ -283,47 +342,16 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    // Bán hàng sỉ: khách (18), bảng giá nội bộ (13 §4.2), báo giá (14), chat (16)
+    // Bán hàng sỉ theo luồng: giá chuẩn → bảng giá nội bộ (13 §4.2) → báo giá (14) → hợp đồng → đơn
     title: NAV_GROUP_LABELS.sales,
-    icon: Building2,
+    icon: FileSignature,
     items: [
       {
-        label: "Khách hàng",
-        href: ADMIN_ROUTES.customers.list,
-        icon: Building2,
-        permission: CUSTOMER_PERMISSIONS.viewPage,
-      },
-      {
-        label: CONTRACT_ESIGN_LABELS.title,
-        href: CONTRACT_ESIGN_PATHS.route,
-        icon: FileText,
-        permission: SALES_CONTRACT_PERMISSIONS.read,
-      },
-      // Sale phụ trách khách (sales-owner): các resource mới không có VIEW_PAGE → gate bằng READ của hợp đồng
-      {
-        // Chỉ quản lý (`sales-workload:READ`: SALES_MANAGER, SYSTEM_ADMIN)
-        label: SALES_OWNER_LABELS.nav.assignment,
-        href: SALES_ROUTES.assignment,
-        icon: UsersRound,
-        permission: SALES_WORKLOAD_PERMISSIONS.read,
-      },
-      {
-        label: SALES_OWNER_LABELS.nav.leads,
-        href: SALES_ROUTES.leads,
-        icon: UserPlus,
-        permission: SALES_LEAD_PERMISSIONS.read,
-      },
-      {
-        label: SALES_OWNER_LABELS.nav.covers,
-        href: SALES_ROUTES.covers,
-        icon: CalendarClock,
-        permission: STAFF_COVER_PERMISSIONS.read,
-      },
-      {
-        label: SALES_OWNER_LABELS.nav.requests,
-        href: SALES_ROUTES.ownerChangeRequests,
-        icon: UserRoundSearch,
-        permission: OWNER_CHANGE_REQUEST_PERMISSIONS.read,
+        label: STANDARD_PRICE_UI_LABELS.navLabel,
+        href: ADMIN_ROUTES.standardPrices.list,
+        icon: Tag,
+        // BE `@PermissionResource(catalog-standard-prices)`: VIEW_PAGE (seed: SALES_MANAGER, SALES_STAFF, SYSTEM_ADMIN)
+        permission: STANDARD_PRICE_PERMISSIONS.viewPage,
       },
       {
         label: CUSTOMER_PRICE_UI_LABELS.navLabel,
@@ -333,17 +361,16 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: CUSTOMER_PRICE_PERMISSIONS.viewPage,
       },
       {
-        label: STANDARD_PRICE_UI_LABELS.navLabel,
-        href: ADMIN_ROUTES.standardPrices.list,
-        icon: Tag,
-        // BE `@PermissionResource(catalog-standard-prices)`: VIEW_PAGE (seed: SALES_MANAGER, SALES_STAFF, SYSTEM_ADMIN)
-        permission: STANDARD_PRICE_PERMISSIONS.viewPage,
-      },
-      {
         label: "Báo giá",
         href: ADMIN_ROUTES.quotes.list,
         icon: FileSignature,
         permission: QUOTE_PERMISSIONS.viewPage,
+      },
+      {
+        label: CONTRACT_ESIGN_LABELS.title,
+        href: CONTRACT_ESIGN_PATHS.route,
+        icon: FileText,
+        permission: SALES_CONTRACT_PERMISSIONS.read,
       },
       // L-6: Sale đi báo giá → hợp đồng → đơn trong cùng nhóm; mở chi tiết đơn (`/admin/orders/[id]`) vẫn sáng nhóm này
       // thay vì nhảy sang nhóm "Đơn hàng". Gate: xem được đơn VÀ làm báo giá (vai trò bán hàng).
@@ -353,26 +380,6 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ClipboardList,
         permission: ORDER_PERMISSIONS.viewPage,
         anyPermission: [QUOTE_PERMISSIONS.viewPage],
-      },
-      {
-        label: "Chat với khách",
-        href: ADMIN_ROUTES.chat.list,
-        icon: MessagesSquare,
-        // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
-        permission: CHAT_PERMISSIONS.viewPage,
-      },
-      {
-        label: "Câu trả lời mẫu",
-        href: ADMIN_ROUTES.chat.canned,
-        icon: MessageSquareText,
-        permission: CHAT_PERMISSIONS.cannedViewPage,
-      },
-      {
-        label: "Báo cáo chat",
-        href: ADMIN_ROUTES.chat.agentsReport,
-        icon: ChartColumn,
-        // Chỉ người giám sát chat (SALES_MANAGER, SYSTEM_ADMIN): BE `chat-supervision:READ`
-        permission: CHAT_PERMISSIONS.superviseRead,
       },
     ],
   },
@@ -509,6 +516,19 @@ export const NAV_GROUPS: NavGroup[] = [
           INVENTORY_OVERVIEW_PERMISSIONS.reservationRead,
         ],
       },
+      {
+        // Tra cứu mọi thùng theo LPN / SKU / vị trí / lô (docs 20 §4.1) — route BE khai báo cho inventory-stock-packages
+        label: CARTON_LIST_LABELS.title,
+        href: INVENTORY_ROUTES.cartons,
+        icon: ScanBarcode,
+        permission: STOCK_PACKAGE_PERMISSIONS.viewPage,
+      },
+      {
+        label: "Lịch sử biến động",
+        href: INVENTORY_ROUTES.movements,
+        icon: HistoryIcon,
+        permission: INVENTORY_PERMISSIONS.movementViewPage,
+      },
       // Di chuyển nội bộ (docs 11) đã vào tab "Kho" — làm việc theo một kho (spec 2026-11-22)
       // Kiểm kê (docs 20) đã vào tab "Kho" — làm việc theo một kho (spec 2026-11-22)
       {
@@ -518,24 +538,11 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: INVENTORY_PERMISSIONS.adjustmentViewPage,
       },
       {
-        // Tra cứu mọi thùng theo LPN / SKU / vị trí / lô (docs 20 §4.1) — route BE khai báo cho inventory-stock-packages
-        label: CARTON_LIST_LABELS.title,
-        href: INVENTORY_ROUTES.cartons,
-        icon: ScanBarcode,
-        permission: STOCK_PACKAGE_PERMISSIONS.viewPage,
-      },
-      {
         label: QUARANTINE_LABELS.title,
         href: INVENTORY_ROUTES.quarantine,
         icon: PackageX,
         // Chỉ Quản lý kho cách ly / gỡ cách ly (docs 20 BR-21): StockPackageController UPDATE
         permission: STOCK_PACKAGE_PERMISSIONS.update,
-      },
-      {
-        label: "Lịch sử biến động",
-        href: INVENTORY_ROUTES.movements,
-        icon: HistoryIcon,
-        permission: INVENTORY_PERMISSIONS.movementViewPage,
       },
     ],
   },
@@ -545,11 +552,10 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Truck,
     items: [
       {
-        label: TRIAL_LABELS.pageTitle,
-        href: ADMIN_ROUTES.loadEstimateTrial,
-        icon: FlaskConical,
-        // SCRUM-474 TRIAL-FLOW (LP2-9): chạy thử không lưu, quyền của BE `POST /load-estimates/trial`
-        permission: LOAD_ESTIMATE_PERMISSIONS.create,
+        label: UI_LABELS.shipping.shipments.title,
+        href: ADMIN_ROUTES.shipments.list,
+        icon: PackageOpen,
+        permission: SHIPMENT_PERMISSIONS.viewPage,
       },
       {
         label: UI_LABELS.loadPlan.pageTitle,
@@ -559,16 +565,24 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: LOAD_PLAN_PERMISSIONS.viewPage,
       },
       {
-        label: UI_LABELS.shipping.shipments.title,
-        href: ADMIN_ROUTES.shipments.list,
-        icon: PackageOpen,
-        permission: SHIPMENT_PERMISSIONS.viewPage,
-      },
-      {
         label: UI_LABELS.shipping.loads.title,
         href: ADMIN_ROUTES.loads.list,
         icon: Truck,
         permission: SHIPMENT_PERMISSIONS.viewPage,
+      },
+      {
+        label: UI_LABELS.shipping.carrierEvents.title,
+        href: ADMIN_ROUTES.carrierEvents,
+        icon: RadioTower,
+        // Nhật ký sự kiện webhook và danh sách lỗi: resource `fulfillment-carrier-events` chỉ có READ / UPDATE (không VIEW_PAGE)
+        permission: FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
+      },
+      {
+        label: TRIAL_LABELS.pageTitle,
+        href: ADMIN_ROUTES.loadEstimateTrial,
+        icon: FlaskConical,
+        // SCRUM-474 TRIAL-FLOW (LP2-9): chạy thử không lưu, quyền của BE `POST /load-estimates/trial`
+        permission: LOAD_ESTIMATE_PERMISSIONS.create,
       },
       {
         label: UI_LABELS.vehicleType.pageTitle,
@@ -582,13 +596,6 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Handshake,
         // Danh mục hãng: xem là `fulfillment-shipments:READ`, thêm / sửa là `fulfillment-carriers:UPDATE` (resource này không có VIEW_PAGE)
         permission: SHIPMENT_PERMISSIONS.viewPage,
-      },
-      {
-        label: UI_LABELS.shipping.carrierEvents.title,
-        href: ADMIN_ROUTES.carrierEvents,
-        icon: RadioTower,
-        // Nhật ký sự kiện webhook và danh sách lỗi: resource `fulfillment-carrier-events` chỉ có READ / UPDATE (không VIEW_PAGE)
-        permission: FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
       },
     ],
   },
@@ -605,14 +612,6 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
       },
       {
-        // Công nợ theo khách (BO-UX-37, BE `GET /reports/receivables`, resource `reporting-receivables`); máy chủ chưa
-        // có endpoint thì trang tự chuyển sang đợt `owing=true`
-        label: RECEIVABLES_LABELS.navLabel,
-        href: PAYMENT_ROUTES.receivables,
-        icon: Landmark,
-        permission: RECEIVABLES_REPORT_PERMISSIONS.viewPage,
-      },
-      {
         label: PAYMENT_LABELS.receipts.navLabel,
         href: PAYMENT_ROUTES.receipts.list,
         icon: ReceiptText,
@@ -626,10 +625,12 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: BANK_TRANSACTION_PERMISSIONS.viewPage,
       },
       {
-        label: PAYMENT_LABELS.refunds.navLabel,
-        href: PAYMENT_ROUTES.refunds.list,
-        icon: Undo2,
-        permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
+        // Công nợ theo khách (BO-UX-37, BE `GET /reports/receivables`, resource `reporting-receivables`); máy chủ chưa
+        // có endpoint thì trang tự chuyển sang đợt `owing=true`
+        label: RECEIVABLES_LABELS.navLabel,
+        href: PAYMENT_ROUTES.receivables,
+        icon: Landmark,
+        permission: RECEIVABLES_REPORT_PERMISSIONS.viewPage,
       },
       // Đơn treo vì tín dụng — Kế toán duyệt / từ chối (docs 15 §4.3 bước 10). Mục riêng, gate bằng quyền
       // credit hold: ACCOUNTANT không có sales-orders:VIEW_PAGE (BE V20261013000400).
@@ -645,6 +646,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: CREDIT_REQUEST_ROUTES.list,
         icon: BadgeDollarSign,
         permission: CREDIT_REQUEST_PERMISSIONS.viewPage,
+      },
+      {
+        label: PAYMENT_LABELS.refunds.navLabel,
+        href: PAYMENT_ROUTES.refunds.list,
+        icon: Undo2,
+        permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
       },
       {
         // Hoá đơn VAT điện tử theo lần giao (docs 21) — BE `einvoices` (route `/invoicing/einvoices`)
