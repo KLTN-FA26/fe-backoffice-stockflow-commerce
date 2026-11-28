@@ -119,7 +119,8 @@ export const SHORTAGE_LABELS = {
   execute: "Thực hiện",
   executeAs: (option: string) => `Thực hiện: ${option}`,
   executedState: "Sale đã thực hiện",
-  awaitingPartialCheck: "Chờ kho hoàn tất kiểm thùng một phần",
+  closeRestWaitingCheck:
+    "Chờ Kho kiểm xong: Kho chưa kiểm xong các thùng giao được của đợt này, đóng phần còn lại bây giờ sẽ đóng luôn cả những thùng đó.",
   closeRest: "Đóng phần còn lại",
   openInOrder: "Thực hiện trên trang đơn",
   blockedNoPermission: "Bạn không có quyền thực hiện hướng này.",

@@ -38,6 +38,7 @@ export const baseCard = {
   chosen: null,
   executedAt: null,
   executionStarted: false,
+  partialCheckDone: false,
   endedReason: null,
 };
 

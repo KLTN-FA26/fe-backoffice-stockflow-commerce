@@ -20,7 +20,7 @@ const L = SHORTAGE_LABELS;
 
 /**
  * Việc tiếp theo của Sale trên thẻ sống, MỘT chỗ quyết bằng `shortageNextStep` (trạng thái thẻ + quyền): chờ khách chọn →
- * câu nhắc; khách đã chọn → "Thực hiện: <hướng>"; giao một phần → chờ kho kiểm xong rồi "Đóng phần còn lại".
+ * câu nhắc; khách đã chọn → "Thực hiện: <hướng>"; giao một phần → "Đóng phần còn lại", khoá kèm lý do tới khi kho kiểm xong.
  */
 export function ShortageNextStepActions({
   order,
@@ -31,14 +31,19 @@ export function ShortageNextStepActions({
   card: ShortageCard;
   can: (code: PermissionCode) => boolean;
 }) {
-  const step = shortageNextStep(card, order.status, can);
+  const step = shortageNextStep(card, can);
   switch (step.kind) {
     case "wait-customer":
       return <p className="text-ink-secondary text-[0.8125rem]">{L.waiting}</p>;
-    case "await-partial-check":
-      return <p className="text-ink-secondary text-[0.8125rem]">{L.awaitingPartialCheck}</p>;
     case "close-rest":
-      return <ShortageCloseRestAction order={order} card={card} allowed={step.allowed} />;
+      return (
+        <ShortageCloseRestAction
+          order={order}
+          card={card}
+          allowed={step.allowed}
+          checkDone={step.checkDone}
+        />
+      );
     case "execute": {
       const props = { order, card, allowed: step.allowed };
       switch (step.option) {

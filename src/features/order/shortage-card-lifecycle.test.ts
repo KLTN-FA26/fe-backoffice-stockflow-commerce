@@ -20,12 +20,12 @@ const parse = (card: unknown) => shortageCardSchema.parse(card);
 
 describe("shortageNextStep — mỗi trạng thái thẻ → việc của Sale (docs 17 §4.14, §5.6)", () => {
   it("SENT → chờ khách", () => {
-    expect(shortageNextStep(parse(baseCard), "On Hold", can)).toEqual({ kind: "wait-customer" });
+    expect(shortageNextStep(parse(baseCard), can)).toEqual({ kind: "wait-customer" });
   });
   it.each(["WAIT_FOR_PRODUCTION", "REDUCE_CARTONS", "SHIP_PART_CLOSE_REST", "CANCEL_ORDER"])(
     "ANSWERED + %s → Thực hiện đúng hướng khách chọn",
     (option) => {
-      expect(shortageNextStep(parse(answeredCard(option)), "On Hold", can)).toEqual({
+      expect(shortageNextStep(parse(answeredCard(option)), can)).toEqual({
         kind: "execute",
         option,
         allowed: true,
@@ -35,24 +35,30 @@ describe("shortageNextStep — mỗi trạng thái thẻ → việc của Sale (
   it.each(["EXECUTED", "SUPERSEDED", "EXPIRED"] as const)(
     "%s là trạng thái cuối — không việc nào",
     (status) => {
-      expect(
-        shortageNextStep(parse(answeredCard("CANCEL_ORDER", { status })), "On Hold", can),
-      ).toEqual({
+      expect(shortageNextStep(parse(answeredCard("CANCEL_ORDER", { status })), can)).toEqual({
         kind: "none",
       });
     },
   );
-  it("giao một phần: bước 1 xong, kho chưa kiểm xong → chờ; đơn Partially Fulfilled → Đóng phần còn lại", () => {
-    const card = parse(answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true }));
-    expect(shortageNextStep(card, "Picking", can)).toEqual({ kind: "await-partial-check" });
-    expect(shortageNextStep(card, "Partially Fulfilled", can)).toEqual({
+  it("giao một phần: bước 1 xong → Đóng phần còn lại, khoá (checkDone=false) tới khi kho kiểm xong (UNH-CR)", () => {
+    const waiting = parse(answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true }));
+    expect(shortageNextStep(waiting, can)).toEqual({
       kind: "close-rest",
       allowed: true,
+      checkDone: false,
+    });
+    const checked = parse(
+      answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true, partialCheckDone: true }),
+    );
+    expect(shortageNextStep(checked, can)).toEqual({
+      kind: "close-rest",
+      allowed: true,
+      checkDone: true,
     });
   });
   it("thiếu quyền của thao tác → vẫn hiện việc nhưng allowed=false (nút khoá kèm lý do)", () => {
     const noCancel = (code: PermissionCode) => code !== ORDER_PERMISSIONS.cancel && can(code);
-    expect(shortageNextStep(parse(answeredCard("CANCEL_ORDER")), "On Hold", noCancel)).toEqual({
+    expect(shortageNextStep(parse(answeredCard("CANCEL_ORDER")), noCancel)).toEqual({
       kind: "execute",
       option: "CANCEL_ORDER",
       allowed: false,

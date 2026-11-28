@@ -68,6 +68,8 @@ export const shortageCardSchema = z.object({
   executedAt: z.string().nullish(),
   /** SHIP_PART: bước 1 đã chạy — chờ kho kiểm xong rồi Sale đóng phần còn lại. */
   executionStarted: z.boolean().default(false),
+  /** SHIP_PART: kho đã kiểm xong các thùng giao được của đợt (UNH-CR) — chỉ khi đó mới đóng được phần còn lại. */
+  partialCheckDone: z.boolean().default(false),
   endedReason: z.enum(SHORTAGE_ENDED_REASONS).nullish(),
 });
 

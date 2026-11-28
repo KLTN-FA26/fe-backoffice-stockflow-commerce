@@ -5,7 +5,8 @@
  *
  * Trạng thái → việc: `SENT` chỉ chờ khách (Sale nhắc trong chat, hoặc gửi thẻ mới thay); `ANSWERED` → "Thực hiện" đúng
  * hướng khách chọn; `EXECUTED` / `SUPERSEDED` / `EXPIRED` là cuối (không nút nào). Riêng "giao một phần rồi đóng phần còn
- * lại" có hai bước: bước 1 đặt `executionStarted`, kho kiểm thùng một phần xong (đơn `Partially Fulfilled`) thì Sale đóng.
+ * lại" có hai bước: bước 1 đặt `executionStarted`, kho kiểm xong các thùng giao được của đợt (`partialCheckDone`, UNH-CR
+ * — đơn đã `Partially Fulfilled` từ đợt trước không nói lên điều này) thì Sale mới đóng được.
  */
 
 import { CHAT_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
@@ -15,7 +16,6 @@ import type { PermissionCode } from "@/lib/auth";
 import type { ShortageOption } from "@/constants";
 import type { ShortageCard } from "@/lib/domain/shortage-card";
 import type { ShortagePreview } from "./shortage-card-schemas";
-import type { OrderReadStatus } from "./types";
 
 type Can = (code: PermissionCode) => boolean;
 
@@ -51,23 +51,20 @@ export const hasShortageContent = (preview: ShortagePreview): boolean =>
 export type ShortageNextStep =
   | { kind: "wait-customer" }
   | { kind: "execute"; option: ShortageOption; allowed: boolean }
-  | { kind: "await-partial-check" }
-  | { kind: "close-rest"; allowed: boolean }
+  | { kind: "close-rest"; allowed: boolean; checkDone: boolean }
   | { kind: "none" };
 
 /** Việc tiếp theo của Sale trên thẻ sống. */
-export function shortageNextStep(
-  card: ShortageCard | null,
-  orderStatus: OrderReadStatus,
-  can: Can,
-): ShortageNextStep {
+export function shortageNextStep(card: ShortageCard | null, can: Can): ShortageNextStep {
   if (!card || !isLiveShortageCard(card.status)) return { kind: "none" };
   if (card.status === "SENT" || !card.chosen) return { kind: "wait-customer" };
   const option = card.chosen.option;
   if (option === "SHIP_PART_CLOSE_REST" && card.executionStarted) {
-    return orderStatus === "Partially Fulfilled"
-      ? { kind: "close-rest", allowed: can(ORDER_PERMISSIONS.cancel) }
-      : { kind: "await-partial-check" };
+    return {
+      kind: "close-rest",
+      allowed: can(ORDER_PERMISSIONS.cancel),
+      checkDone: card.partialCheckDone,
+    };
   }
   return { kind: "execute", option, allowed: canExecuteShortageOption(option, can) };
 }
