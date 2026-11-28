@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import {
@@ -25,17 +26,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCan } from "@/lib/auth";
 import { formatMoney } from "@/lib/format";
 
+import { adminCancelOrderSchema } from "../action-schemas";
 import { ADMIN_CANCEL_FIELD_ERRORS, adminCancelErrorView } from "../errors";
 import { ADMIN_CANCEL_FORM_DEFAULTS, adminCancelFormSchema } from "../form-schemas";
 import type { useAdminCancelOrder } from "../mutations";
 import { useOrderInstallmentsSummary } from "../queries";
 import { cancelConsequence } from "../selectors";
 
+import { CancellationFeeFields } from "./cancellation/CancellationFeeFields";
+import { useCancellationFee } from "./cancellation/useCancellationFee";
 import { FormFieldError, RequiredMark } from "./FormFieldError";
 import { OrderRefusalAlert } from "./OrderRefusalAlert";
 import { STALE_CODES, useOrderActionErrors } from "./useOrderActionErrors";
 
 import type { AdminCancelFormValues } from "../form-schemas";
+import type { ReasonDialogErrors } from "./useReasonDialogValidation";
 import type { AdminCancelOrderInput, Order } from "../types";
 
 export type CancelOrder = Pick<
@@ -55,13 +60,13 @@ const CANCEL_FORM_FIELD_ERRORS = {
 } as const;
 
 /**
- * Form huỷ đơn admin (mã lý do, ghi chú) — trong `FormDialog` của OrderCancelAction.
+ * Form huỷ đơn admin (mã lý do, ghi chú, phí giữ lại + bên chịu phí) — trong `FormDialog` của OrderCancelAction.
  *
- * KHÔNG có ô giữ phí (% giữ lại / khoản thoả thuận): BE chỉ cho giữ phí khi đã bắt đầu in
- * (`Order#cancel`, CANCELLATION_FEE_BEFORE_PRINTING) nhưng `OrderResponse` không trả mốc bắt đầu in
- * (`printingStartedAt` chỉ có trong domain BE). Tiền đã thu, trạng thái, dòng in hay `releasedAt` đều
- * không chứng minh đã in → FE không đoán. Schema / API vẫn hỗ trợ `retainedPercent` / `agreedFee` để
- * nối lại khi BE trả tín hiệu này; lỗi CANCELLATION_FEE_BEFORE_PRINTING vẫn được map.
+ * Ô phí (FB-STAFF, owner 29/11; docs 17 §4.8 bước 30, D50): không phí / % số tiền đã thu / số tiền thoả thuận, và khi có
+ * phí thì BẮT BUỘC chọn "Bên chịu phí" (Khách / Công ty), không chọn sẵn. Cùng ô với form duyệt yêu cầu huỷ
+ * (`CancellationFeeFields`). BE chỉ cho giữ phí khi đã bắt đầu in (`Order#cancel`, CANCELLATION_FEE_BEFORE_PRINTING)
+ * nhưng `OrderResponse` không trả mốc bắt đầu in (`printingStartedAt` chỉ có trong domain BE) → FE không đoán, không
+ * khoá ô: BE quyết và lỗi được map về hộp thoại.
  */
 export function CancelForm({
   order,
@@ -86,6 +91,14 @@ export function CancelForm({
     });
   const reasonCode = useWatch({ control: form.control, name: "reasonCode" });
   const { errors } = form.formState;
+  const fee = useCancellationFee();
+  // Lỗi của ô phí chỉ đúng khi giá trị chưa đổi kể từ lần gửi (người dùng đang sửa thì ẩn).
+  const feeStamp = JSON.stringify(fee.values);
+  const [feeValidation, setFeeValidation] = useState<{
+    stamp: string;
+    errors: ReasonDialogErrors;
+  }>({ stamp: "", errors: {} });
+  const feeErrors = feeValidation.stamp === feeStamp ? feeValidation.errors : {};
   // "Đã thu" từ các đợt thanh toán (`GET /installments/orders/{id}`) — `OrderResponse` không còn `paidAmount` (4B-10,
   // WF-05 BO-08). Không có quyền đọc đợt / chưa có hợp đồng / đang tải → không nói số, không đoán 0.
   const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
@@ -98,7 +111,18 @@ export function CancelForm({
   const noteError =
     reasonCode === "OTHER" || errors.note?.type === "server" ? errors.note?.message : undefined;
 
-  const submit = form.handleSubmit((input) => {
+  const submit = form.handleSubmit((formInput) => {
+    // Phí gộp vào input rồi kiểm bằng đúng schema của body (D50: có phí thì phải có bên chịu phí).
+    const parsed = adminCancelOrderSchema.safeParse({ ...formInput, ...fee.values });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        next[issue.path.join(".") || "agreedFee"] ??= issue.message;
+      }
+      setFeeValidation({ stamp: feeStamp, errors: next });
+      return;
+    }
+    const input = parsed.data;
     if (!beginSubmit()) return;
     clearRefusal();
     // Một lần bấm = một request; cùng nội dung bấm lại sau lỗi tạm thời → cùng Idempotency-Key
@@ -121,7 +145,7 @@ export function CancelForm({
       description={`Huỷ đơn ${order.orderNumber}? Hành động này không thể hoàn tác.`}
       submitLabel={UI_LABELS.order.actions.cancel}
       danger
-      canSubmit={form.formState.isValid}
+      canSubmit={form.formState.isValid && fee.canSubmit}
       isPending={isPending}
       error={null}
       onSubmit={() => void submit()}
@@ -186,8 +210,9 @@ export function CancelForm({
         />
         <FormFieldError id="cancel-note-error" message={noteError} />
       </div>
-      {/* Không giữ phí (retained = 0) → BE tạo refund PENDING cho khoản đã thu; kế toán xử lý chi trả */}
-      {paid > 0 && (
+      <CancellationFeeFields fee={fee} errors={feeErrors} />
+      {/* Không giữ phí, hoặc công ty chịu phí → BE tạo refund PENDING cho toàn bộ khoản đã thu; kế toán xử lý chi trả */}
+      {paid > 0 && (fee.mode === "none" || fee.feeBearer === "COMPANY") && (
         <p className="text-ink-secondary text-xs">
           Khi huỷ đơn, hệ thống sẽ tạo yêu cầu hoàn tiền cho toàn bộ số tiền đã thu (
           {formatMoney(paid, paidCurrency)}). Yêu cầu này cần kế toán xử lý; việc huỷ đơn không đồng

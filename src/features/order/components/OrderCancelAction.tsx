@@ -14,7 +14,7 @@ import { usePendingSafeDialog } from "./usePendingSafeDialog";
 import type { CancelOrder } from "./OrderCancelForm";
 
 /**
- * Huỷ đơn phía admin — `POST /orders/{id}/admin-cancellation {reasonCode, note?, retainedPercent?}`.
+ * Huỷ đơn phía admin — `POST /orders/{id}/admin-cancellation {reasonCode, note?, retainedPercent? | agreedFee?, feeBearer?}`.
  * Hiện hay không do `allowedOrderActions` quyết (trước Shipped + sales-order-cancellations:UPDATE)
  * — UI-only, Backend phải re-check (BR-031 + @RequiresPermission trên OrderController#adminCancel).
  * Dialog form (FormDialogBody `danger`) vì cần chọn mã lý do + % giữ lại — ConfirmDialog chỉ có ô
