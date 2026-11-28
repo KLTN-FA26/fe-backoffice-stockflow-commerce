@@ -28,10 +28,10 @@ import { BackofficeShell, buildBreadcrumbItems } from "./BackofficeShell";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RoleName } from "@/lib/auth/roles";
 
-const navigation = vi.hoisted(() => ({ pathname: "/admin" }));
+const navigation = vi.hoisted(() => ({ pathname: "/admin", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: navigation.push, replace: vi.fn() }),
 }));
 
 const ADJUSTMENTS = "Điều chỉnh tồn";
@@ -41,6 +41,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   navigation.pathname = "/admin";
+  navigation.push.mockReset();
   useAppStore.setState({ focusMode: false, workspacePrefix: null });
 });
 
@@ -524,5 +525,45 @@ describe('tab "Kho" tách riêng', () => {
     ]);
     expect(navLink(MOVEMENTS)).toBeInTheDocument();
     expect(navLink("Danh mục kho")).not.toBeInTheDocument();
+  });
+});
+
+describe("Tìm nhanh trang (sidebar)", () => {
+  const openSearch = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("gõ tên trang không dấu → hiện trang, chọn thì điều hướng tới trang đó", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "dieu chinh ton");
+    await userEvent.click(within(dialog).getByRole("option", { name: new RegExp(ADJUSTMENTS) }));
+    expect(navigation.push).toHaveBeenCalledWith(INVENTORY_ROUTES.adjustments);
+  });
+
+  it("chỉ tìm thấy trang người dùng có quyền xem", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), MOVEMENTS);
+    expect(within(dialog).queryByRole("option")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Không có trang phù hợp")).toBeInTheDocument();
+  });
+
+  it("Ctrl+K mở hộp tìm", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("phím F mở hộp tìm, nhưng gõ F trong ô nhập thì không", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("f");
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByPlaceholderText("Tìm trang…");
+    await userEvent.type(input, "f");
+    expect(input).toHaveValue("f");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

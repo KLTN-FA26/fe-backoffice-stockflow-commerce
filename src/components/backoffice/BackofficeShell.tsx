@@ -159,7 +159,6 @@ import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
 import { Logo } from "@/components/shared/Logo";
-import { SearchBar } from "@/components/shared/SearchBar";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -172,6 +171,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
 
@@ -912,12 +912,8 @@ function BackofficeSidebar() {
             <span className="text-ink-secondary font-medium">{BRAND.wordmark.suffix}</span>
           </span>
         </div>
-        {/* Ô search toàn cục dưới tên app, dùng hết chiều rộng sidebar */}
-        <SearchBar
-          placeholder={UI_LABELS.shell.quickSearchHint}
-          className="min-w-0"
-          aria-label={UI_LABELS.shell.globalSearch}
-        />
+        {/* Tìm nhanh trang (Ctrl/⌘+K) — chỉ các trang người dùng thấy trong menu */}
+        <QuickPageSearch groups={visibleGroups} />
       </SidebarHeader>
 
       {/* Nav: item cha mở/đóng kiểu Vercel. Scrollbar mảnh, không có nút mũi tên — chỉ dùng
