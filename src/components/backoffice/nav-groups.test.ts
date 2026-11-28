@@ -2,6 +2,9 @@
  * Sidebar chia tab theo nhóm chức năng và module của docs (docs 00 §3 "Bản đồ module"):
  * mỗi trang nằm ở nhóm của module sở hữu nó, không gom chung một nhóm "Thực hiện đơn".
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_ROUTES, NAV_GROUP_LABELS, PRODUCTION_LABELS, UI_LABELS } from "@/constants";
@@ -22,10 +25,11 @@ const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
 
 describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
-  it("thứ tự nhóm theo luồng end-to-end: sản phẩm → bán → sản xuất → kho → giao → thu tiền", () => {
+  it("thứ tự nhóm theo luồng end-to-end: sản phẩm → khách → thiết kế → bán → sản xuất → kho → giao → thu tiền", () => {
     expect(NAV_GROUPS.map((group) => group.title)).toEqual([
       NAV_GROUP_LABELS.overview,
       NAV_GROUP_LABELS.product,
+      NAV_GROUP_LABELS.crm,
       NAV_GROUP_LABELS.design,
       NAV_GROUP_LABELS.sales,
       NAV_GROUP_LABELS.order,
@@ -39,11 +43,15 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản phẩm (01) gồm hồ sơ hàng tồn — quy cách thùng là dữ liệu sản phẩm (§4.7)", () => {
+  it("Tổng quan chỉ có trang chủ", () => {
+    expect(hrefsOf(NAV_GROUP_LABELS.overview)).toEqual([ADMIN_ROUTES.home]);
+  });
+
+  it("Sản phẩm (01): khai báo danh mục, thuộc tính trước → sản phẩm → hồ sơ hàng tồn (§4.7)", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.product)).toEqual([
-      ADMIN_ROUTES.products.list,
-      ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.taxonomy.list,
+      ADMIN_ROUTES.attributes,
+      ADMIN_ROUTES.products.list,
       ADMIN_ROUTES.inventoryItems.list,
     ]);
   });
@@ -55,23 +63,28 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Bán hàng gồm bảng giá nội bộ của khách (13 §4.2) và giá chuẩn (13 BR-04), không nằm ở dữ liệu sản phẩm", () => {
-    expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
-      ADMIN_ROUTES.customers.list,
-      CONTRACT_ESIGN_PATHS.route,
-      // Sale phụ trách khách (sales-owner, hợp đồng "FE screens"): phân công, khách tiềm năng, lịch thay, yêu cầu đổi Sale
-      SALES_ROUTES.assignment,
+  it("Khách hàng (CRM) gom khách (18), Sale phụ trách khách và chat (16): khách tiềm năng trước khách hàng", () => {
+    expect(hrefsOf(NAV_GROUP_LABELS.crm)).toEqual([
       SALES_ROUTES.leads,
+      ADMIN_ROUTES.customers.list,
+      // Sale phụ trách khách (sales-owner, hợp đồng "FE screens"): phân công, lịch thay, yêu cầu đổi Sale
+      SALES_ROUTES.assignment,
       SALES_ROUTES.covers,
       SALES_ROUTES.ownerChangeRequests,
-      ADMIN_ROUTES.customerPrices.list,
-      ADMIN_ROUTES.standardPrices.list,
-      ADMIN_ROUTES.quotes.list,
-      // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
-      ADMIN_ROUTES.orders.list,
       ADMIN_ROUTES.chat.list,
       ADMIN_ROUTES.chat.canned,
       ADMIN_ROUTES.chat.agentsReport,
+    ]);
+  });
+
+  it("Bán hàng theo luồng: giá chuẩn (13 BR-04) → bảng giá khách (13 §4.2) → báo giá → hợp đồng → đơn", () => {
+    expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
+      ADMIN_ROUTES.standardPrices.list,
+      ADMIN_ROUTES.customerPrices.list,
+      ADMIN_ROUTES.quotes.list,
+      CONTRACT_ESIGN_PATHS.route,
+      // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
+      ADMIN_ROUTES.orders.list,
     ]);
   });
 
@@ -84,6 +97,14 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
+  it("Sản xuất: lịch → Đơn sản xuất → đơn vị sản xuất (danh mục để cuối)", () => {
+    expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
+      ADMIN_ROUTES.productionSchedule,
+      ADMIN_ROUTES.productionOrders.list,
+      ADMIN_ROUTES.producers,
+    ]);
+  });
+
   it("Nhập kho (03) gồm phiếu theo Đơn sản xuất và phiếu hàng hoàn", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.receiving)).toEqual([
       ADMIN_ROUTES.receipts.list,
@@ -91,41 +112,56 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Tồn kho (20) không chứa trang của module 01 hay 06", () => {
+  it("Kho (06): danh mục kho → vào kho → bảng sức chứa", () => {
+    expect(hrefsOf(UI_LABELS.warehouseMap.workspace.navGroup)).toEqual([
+      ADMIN_ROUTES.warehouses.list,
+      ADMIN_ROUTES.warehouseMap.root,
+      ADMIN_ROUTES.warehouseCapacity.list,
+    ]);
+  });
+
+  it("Tồn kho (20): tra cứu trước (tổng quan, thùng LPN, lịch sử) rồi mới thao tác (điều chỉnh, cách ly)", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.inventory)).toEqual([
       INVENTORY_ROUTES.overview,
-      INVENTORY_ROUTES.adjustments,
       // Tra cứu thùng LPN (docs 20 §4.1) — module 20 sở hữu
       INVENTORY_ROUTES.cartons,
-      INVENTORY_ROUTES.quarantine,
       INVENTORY_ROUTES.movements,
+      INVENTORY_ROUTES.adjustments,
+      INVENTORY_ROUTES.quarantine,
     ]);
   });
 
-  it("Vận chuyển (09) gom ước tính tải, kế hoạch xếp xe, chuyến và hãng", () => {
+  it("Vận chuyển (09): lô giao → xếp xe → chuyến → sự kiện hãng; công cụ và danh mục để cuối", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.shipping)).toEqual([
-      ADMIN_ROUTES.loadEstimateTrial,
-      ADMIN_ROUTES.loadPlans.list,
       ADMIN_ROUTES.shipments.list,
+      ADMIN_ROUTES.loadPlans.list,
       ADMIN_ROUTES.loads.list,
+      ADMIN_ROUTES.carrierEvents,
+      ADMIN_ROUTES.loadEstimateTrial,
       ADMIN_ROUTES.vehicleTypes,
       ADMIN_ROUTES.carriers,
-      ADMIN_ROUTES.carrierEvents,
     ]);
   });
 
-  it("đơn treo công nợ nằm ở Thanh toán & hoá đơn — Kế toán duyệt (15 §4.3)", () => {
+  it("Thanh toán (15, 21): thu tiền → đối soát → công nợ → hoàn tiền → hoá đơn; đơn treo công nợ do Kế toán duyệt (15 §4.3)", () => {
     expect(hrefsOf(PAYMENT_LABELS.navGroup)).toEqual([
       PAYMENT_ROUTES.installments.list,
-      PAYMENT_ROUTES.receivables,
       PAYMENT_ROUTES.receipts.list,
       BANK_TRANSACTION_ROUTES.list,
-      PAYMENT_ROUTES.refunds.list,
+      PAYMENT_ROUTES.receivables,
       ADMIN_ROUTES.orders.creditHolds,
       CREDIT_REQUEST_ROUTES.list,
+      PAYMENT_ROUTES.refunds.list,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,
+    ]);
+  });
+
+  it("Hệ thống: người dùng → phân quyền", () => {
+    expect(hrefsOf(NAV_GROUP_LABELS.system)).toEqual([
+      ADMIN_ROUTES.users.list,
+      ADMIN_ROUTES.permissions,
     ]);
   });
 
@@ -148,5 +184,53 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
   it("tên nhóm không trùng nhau (drill-down mở màn con theo tên nhóm)", () => {
     const titles = NAV_GROUPS.map((group) => group.title);
     expect(new Set(titles).size).toBe(titles.length);
+  });
+});
+
+/**
+ * Route cũ chỉ còn chuyển hướng (giữ cho link / dấu trang đã lưu) — không cần mục menu. Thêm vào đây chỉ khi
+ * trang thật sự chuyển hướng: test dưới kiểm điều đó.
+ */
+const LEGACY_REDIRECTS = [
+  "/admin/moves",
+  "/admin/packing",
+  "/admin/picking",
+  "/admin/put-backs",
+  "/admin/putaway",
+  "/admin/variants",
+];
+
+/** Mọi route tĩnh (không `[param]`) có `page.tsx` dưới `src/app/admin`. */
+function staticAdminRoutes(): string[] {
+  const app = join(process.cwd(), "src", "app");
+  return readdirSync(join(app, "admin"), { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(`${sep}page.tsx`) || file === "page.tsx")
+    .map((file) => `/${relative(app, join(app, "admin", file))}`.split(sep).join("/"))
+    .map((file) => file.replace(/\/page\.tsx$/, ""))
+    .filter((route) => !route.includes("["))
+    .sort();
+}
+
+describe("NAV_GROUPS — mọi trang đều vào được từ sidebar", () => {
+  const navPaths = NAV_GROUPS.flatMap((group) =>
+    group.items.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
+  ).filter((href) => href !== ADMIN_ROUTES.home);
+
+  it("trang /admin/** có mục menu, hoặc là trang con (tạo mới, nhập file…) của một mục, hoặc là route cũ", () => {
+    const orphans = staticAdminRoutes().filter(
+      (route) =>
+        route !== ADMIN_ROUTES.home &&
+        !LEGACY_REDIRECTS.some((legacy) => route === legacy || route.startsWith(`${legacy}/`)) &&
+        !navPaths.some((path) => route === path || route.startsWith(`${path}/`)),
+    );
+    // Trang mới chưa gắn vào nhóm nào → thêm vào NAV_GROUPS (đúng nhóm của module sở hữu, docs 00 §3)
+    expect(orphans).toEqual([]);
+  });
+
+  it("route cũ trong danh sách miễn trừ thật sự chỉ chuyển hướng", () => {
+    for (const legacy of LEGACY_REDIRECTS) {
+      const page = readFileSync(join(process.cwd(), "src", "app", `${legacy}/page.tsx`), "utf8");
+      expect(page, legacy).toMatch(/\bredirect\(|<WorkspaceRedirect\b/);
+    }
   });
 });
