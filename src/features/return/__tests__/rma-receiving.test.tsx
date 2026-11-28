@@ -115,7 +115,7 @@ describe("RMA receiving by approved units", () => {
     expect(scan).not.toHaveBeenCalled();
     // The count is not prefilled: the clerk types what is really in the carton
     await user.click(screen.getByRole("checkbox", { name: "Thùng đã mở" }));
-    expect(screen.getByLabelText("Số đếm thực tế")).toHaveValue(null);
+    expect(screen.getByLabelText("Số đếm thực tế")).toHaveValue("");
     await user.type(screen.getByLabelText("Số đếm thực tế"), "16");
     await user.click(within(box).getByRole("button", { name: "Ghi nhận thùng" }));
     expect(await screen.findByText(/Số đếm vượt số còn nhận được \(15\)/)).toBeInTheDocument();

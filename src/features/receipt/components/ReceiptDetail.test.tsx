@@ -54,9 +54,9 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     expect(
       within(table).getByRole("columnheader", { name: "Thùng theo Đơn SX" }),
     ).toBeInTheDocument();
-    expect(within(table).getByText("4/10")).toBeInTheDocument();
-    expect(within(table).getByText("phiếu này 2")).toBeInTheDocument();
-    expect(within(table).getByText("còn 4")).toBeInTheDocument();
+    expect(within(table).getByText("4/10 thùng")).toBeInTheDocument();
+    expect(within(table).getByText("phiếu này 2 thùng")).toBeInTheDocument();
+    expect(within(table).getByText("còn 4 thùng")).toBeInTheDocument();
     expect(screen.queryByText(LABEL.legacyPurchase.title)).not.toBeInTheDocument();
   });
 
@@ -125,7 +125,18 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
       [...ROLES.warehouseManager, PUTAWAY_TASK_PERMISSIONS.viewPage],
       apiReceipt({ status: "IN_PUTAWAY", lines: [apiLine()] }),
     );
-    // Route cũ mang kho của phiếu → trang chuyển hướng vào tab theo kho, giữ ?receipt= (spec §5.5)
+    // Mã kho = prefix → vào thẳng tab theo kho, không qua route cũ chuyển hướng (#339)
+    expect(await screen.findByRole("link", { name: LABEL.noActions.openPutaway })).toHaveAttribute(
+      "href",
+      `/admin/warehouse-map/HCM/putaway?receipt=${RECEIPT_ID}`,
+    );
+  });
+
+  it("In Putaway, phiếu thiếu mã kho → route cũ tra id kho ra prefix (spec §5.5)", async () => {
+    renderDetail(
+      [...ROLES.warehouseManager, PUTAWAY_TASK_PERMISSIONS.viewPage],
+      apiReceipt({ status: "IN_PUTAWAY", warehouseCode: null, lines: [apiLine()] }),
+    );
     expect(await screen.findByRole("link", { name: LABEL.noActions.openPutaway })).toHaveAttribute(
       "href",
       `/admin/putaway?warehouse=${HCM_ID}&receipt=${RECEIPT_ID}`,

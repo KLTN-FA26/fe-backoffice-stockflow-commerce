@@ -14,7 +14,7 @@ export default function PutawayNotFound() {
       description={errorCopy.notFoundDescription}
       action={
         <Button variant="outline" size="sm" asChild>
-          <Link href={ADMIN_ROUTES.putaway.list}>{UI_LABELS.common.backToList}</Link>
+          <Link href={ADMIN_ROUTES.warehouseMap.root}>{UI_LABELS.common.backToList}</Link>
         </Button>
       }
     />

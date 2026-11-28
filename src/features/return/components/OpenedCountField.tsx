@@ -1,9 +1,9 @@
 "use client";
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
+import { NumberInput } from "@/components/shared/NumberInput";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 
 const D = RETURN_RECEIPT_LABELS.detail;
 
@@ -30,12 +30,9 @@ export function OpenedCountField({
           <label htmlFor="rr-counted" className="text-ink-secondary text-xs font-medium">
             {D.counted}
           </label>
-          <Input
+          <NumberInput
             id="rr-counted"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={1}
+            grouped
             required
             className={`${FORM_INPUT_CLASS} w-24 tabular-nums`}
             value={counted}

@@ -15,6 +15,7 @@ import { useScanReturnCarton } from "../mutations";
 import { scanProblem } from "../scan-checks";
 import { returnScanErrorMessage } from "../scan-errors";
 
+import { CartonConditionButtons } from "./CartonConditionButtons";
 import { OpenedCountField } from "./OpenedCountField";
 import { SelectedCartonBox } from "./SelectedCartonBox";
 
@@ -129,6 +130,10 @@ export function ReturnCartonScan({
             className={FORM_INPUT_CLASS}
             value={condition}
             onChange={(event) => patch({ condition: event.target.value })}
+          />
+          <CartonConditionButtons
+            value={condition}
+            onChange={(next) => patch({ condition: next })}
           />
         </div>
       </div>
