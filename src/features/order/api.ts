@@ -232,7 +232,7 @@ async function postOrderAction(
 }
 
 /**
- * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?) — `id` và
+ * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?, feeBearer? — bắt buộc khi có phí, D50) — `id` và
  * `idempotencyKey` không vào body; trả `OrderResponse` đã huỷ.
  */
 export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>): Promise<Order> {

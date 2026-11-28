@@ -269,7 +269,7 @@ describe(
       expect(within(dialog).getByRole("button", { name: "Huỷ đơn" })).toBeDisabled();
     });
 
-    it("đơn đã thu tiền đang sản xuất → cảnh báo hệ quả với lệnh sản xuất, KHÔNG hứa phí, KHÔNG có ô giữ phí, báo tạo yêu cầu hoàn tiền chờ kế toán; body không có retainedPercent", async () => {
+    it("đơn đã thu tiền đang sản xuất → cảnh báo hệ quả với lệnh sản xuất, KHÔNG hứa phí, ô phí mặc định 'Không giữ phí', báo tạo yêu cầu hoàn tiền chờ kế toán; body không có retainedPercent / feeBearer", async () => {
       const user = userEvent.setup();
       // "Đã thu" từ các đợt thanh toán (WF-05 BO-08) — `OrderResponse` không còn `paidAmount`
       mockOrderApiGet(
@@ -290,10 +290,13 @@ describe(
       // phí → không được nói "tính phí sản xuất" mâu thuẫn với ghi chú hoàn toàn bộ tiền đã thu bên dưới
       const consequence = within(dialog).getByText(/Đơn đang sản xuất/);
       expect(consequence).toHaveTextContent(/lệnh sản xuất chưa in sẽ được huỷ/);
-      expect(consequence).toHaveTextContent(/không áp dụng phí huỷ/);
+      expect(consequence).toHaveTextContent(
+        /Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/,
+      );
       expect(within(dialog).queryByText(/tính phí/)).not.toBeInTheDocument();
-      // OrderResponse không có mốc bắt đầu in → FE không mở ô giữ phí (BE CANCELLATION_FEE_BEFORE_PRINTING)
-      expect(within(dialog).queryByLabelText(/Giữ lại/)).not.toBeInTheDocument();
+      // FB-STAFF: có ô phí, mặc định không giữ phí; OrderResponse không có mốc bắt đầu in → FE không khoá, BE quyết
+      expect(within(dialog).getByRole("radio", { name: /Không giữ phí/ })).toBeChecked();
+      expect(within(dialog).queryByRole("radio", { name: "Công ty" })).not.toBeInTheDocument();
       // BE chỉ tạo refund PENDING; kế toán chi trả → không được hứa tiền đã/sẽ hoàn đủ
       const refundNote = await within(dialog).findByText(/tạo yêu cầu hoàn tiền/);
       expect(refundNote).toHaveTextContent(/200\.000/);
@@ -310,6 +313,46 @@ describe(
           WITH_IDEMPOTENCY_KEY,
         ),
       );
+    });
+
+    it("FB-STAFF (D50): giữ phí % → phải chọn Bên chịu phí (không chọn sẵn, nút khoá), rồi body mang retainedPercent + feeBearer", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
+      await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
+      expect(within(dialog).getByRole("radio", { name: "Khách" })).not.toBeChecked();
+      expect(within(dialog).getByRole("radio", { name: "Công ty" })).not.toBeChecked();
+      expect(within(dialog).getByRole("button", { name: "Huỷ đơn" })).toBeDisabled();
+      await user.click(within(dialog).getByRole("radio", { name: "Công ty" }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          CANCEL_PATH,
+          { reasonCode: "CUSTOMER_REQUEST", retainedPercent: 30, feeBearer: "COMPANY" },
+          WITH_IDEMPOTENCY_KEY,
+        ),
+      );
+    });
+
+    it("FB-STAFF (D50): khoản thoả thuận → body mang agreedFee + feeBearer; chưa đủ lý do / nội dung thì báo lỗi ô, không gửi", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: /số tiền thoả thuận/ }));
+      await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+      expect(post).not.toHaveBeenCalled();
+      expect(await within(dialog).findAllByRole("alert")).not.toHaveLength(0);
     });
 
     it("WF-05 BO-08: BE cũ còn gửi paidAmount trên đơn, nhưng không đọc được các đợt → không nói số đã thu", async () => {

@@ -28,11 +28,6 @@ function parseInto<T extends z.ZodType>(target: T) {
   };
 }
 
-/** "" → undefined; còn lại → số (NaN nếu nhập sai → schema đích báo lỗi kiểu). */
-function optionalNumber(raw: string): number | undefined {
-  return raw.trim() === "" ? undefined : Number(raw);
-}
-
 export const creditApprovalFormSchema = creditApprovalSchema;
 export const CREDIT_APPROVAL_FORM_DEFAULTS: z.input<typeof creditApprovalFormSchema> = { note: "" };
 
@@ -42,17 +37,17 @@ export const CREDIT_REJECTION_FORM_DEFAULTS: z.input<typeof creditRejectionFormS
 };
 
 export const adminCancelFormSchema = z
-  .object({ reasonCode: z.string(), note: z.string(), retainedPercent: z.string() })
+  // Phí giữ lại + bên chịu phí (FB-STAFF) không nằm trong form này: ô phí có state riêng (`useCancellationFee`), gộp vào
+  // input lúc gửi và kiểm bằng `adminCancelOrderSchema` (D50: có phí thì phải có bên chịu phí).
+  .object({ reasonCode: z.string(), note: z.string() })
   .transform((v) => ({
     reasonCode: v.reasonCode || undefined,
     note: v.note.trim() || undefined,
-    retainedPercent: optionalNumber(v.retainedPercent),
   }))
   .transform(parseInto(adminCancelOrderSchema));
 export const ADMIN_CANCEL_FORM_DEFAULTS: z.input<typeof adminCancelFormSchema> = {
   reasonCode: "",
   note: "",
-  retainedPercent: "",
 };
 
 export type CreditApprovalFormValues = z.input<typeof creditApprovalFormSchema>;
