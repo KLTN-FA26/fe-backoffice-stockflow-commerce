@@ -1,3 +1,4 @@
+import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 import { ApiError } from "@/lib/api/error";
 
@@ -13,10 +14,12 @@ const numberIn = (details: Readonly<Record<string, unknown>> | undefined, key: s
 /**
  * Lỗi khi quét / chọn thùng trên phiếu nhập hàng hoàn, nói rõ lý do bằng `details` BE kèm theo (WF-05 BE-22, Q-11, Q-18,
  * Q-4): SKU không được duyệt khác với vượt số còn nhận; thùng đã về khác thùng từng về mở và hàng giữ hộ. Thiếu `details`
- * (BE cũ) → câu chung của mã.
+ * (BE cũ) → câu chung của mã. `sentCount`: lần gửi có số đếm — BE trả VALIDATION_FAILED chung khi số đếm vượt nhãn.
  */
-export function returnScanErrorMessage(error: unknown): string {
+export function returnScanErrorMessage(error: unknown, sentCount = false): string {
   if (!(error instanceof ApiError)) return returnErrorMessage(error);
+  if (sentCount && error.code === "VALIDATION_FAILED")
+    return RETURN_RECEIPT_LABELS.detail.countedAboveLabel;
   const details = error.details;
   if (error.code === "RETURN_CARTON_NOT_CLAIMED") {
     const approved = numberIn(details, "approved");

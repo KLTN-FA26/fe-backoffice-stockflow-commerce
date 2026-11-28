@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api/error";
 
-import {
-  candidateByLpn,
-  progressPercent,
-  remainingOf,
-  rmaReceiving,
-  splitCandidates,
-} from "../receiving";
+import { candidateByLpn, progressPercent, rmaReceiving, splitCandidates } from "../receiving";
 import { candidateProblem } from "../scan-checks";
 import { returnScanErrorMessage } from "../scan-errors";
 import { scanProgress } from "../selectors";
@@ -80,10 +74,8 @@ describe("rmaReceiving (WF-05 BE-22: by units of each approved SKU)", () => {
     expect(excluded.map((c) => c.lpn)).toEqual(["D", "E"]);
   });
 
-  it("finds a candidate by LPN regardless of case; remaining of a SKU, null when not approved", () => {
+  it("finds a candidate by LPN regardless of case", () => {
     expect(candidateByLpn([carton()], " lpn-1 ")?.lpn).toBe("LPN-1");
-    expect(remainingOf({ returnProgress: [row({ remainingQuantity: 7 })] }, "SKU-B")).toBe(7);
-    expect(remainingOf({ returnProgress: [row()] }, "SKU-X")).toBeNull();
   });
 });
 

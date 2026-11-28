@@ -71,7 +71,6 @@ import {
   PAYMENT_RECEIPT_PERMISSIONS,
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
-
 import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";

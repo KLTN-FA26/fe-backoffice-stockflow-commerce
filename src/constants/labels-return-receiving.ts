@@ -70,6 +70,7 @@ export const RETURN_RECEIVING_LABELS = {
     skuPlaceholder: "Chọn SKU được duyệt",
     remaining: (n: number) => `Còn nhận được: ${n}`,
     noRemaining: "SKU này đã đủ số được duyệt.",
+    aboveRemaining: (n: number) => `Vượt số còn nhận được (${n}) của SKU này.`,
   },
   eligibility: {
     RECEIVABLE: "Nhận nguyên thùng",

@@ -319,11 +319,11 @@ export const RETURN_CARTON_ELIGIBILITIES = [
 ] as const;
 export type ReturnCartonEligibility = (typeof RETURN_CARTON_ELIGIBILITIES)[number];
 /** Ứng viên làm ngay được — BE `ReturnCartonEligibility.candidate()`. */
-export const RETURN_CARTON_CANDIDATES: readonly string[] = [
+export const RETURN_CARTON_CANDIDATES = [
   "RECEIVABLE",
   "COUNT_REQUIRED",
   "ON_THIS_RECEIPT",
-];
+] as const satisfies readonly ReturnCartonEligibility[];
 export type ReturnReceiptReadStatus = ReturnReceiptApiStatus | typeof RETURN_UNKNOWN;
 
 /** Chuỗi hiển thị (domain `receipt`). Phiếu hàng hoàn chỉ đi DRAFT → CLOSED / CANCELLED. */

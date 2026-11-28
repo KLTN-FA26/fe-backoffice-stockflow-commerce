@@ -52,8 +52,11 @@ export function progressPercent(row: ReturnProgress): number {
   return Math.min(100, Math.round((done / row.approvedQuantity) * 100));
 }
 
+// `eligibility` có thể là UNKNOWN (tolerantEnum) — so trên mảng chuỗi
+const CANDIDATES: readonly string[] = RETURN_CARTON_CANDIDATES;
+
 export const isWorkable = (carton: Pick<CandidateCarton, "eligibility">): boolean =>
-  RETURN_CARTON_CANDIDATES.includes(carton.eligibility) && carton.eligibility !== "ON_THIS_RECEIPT";
+  CANDIDATES.includes(carton.eligibility) && carton.eligibility !== "ON_THIS_RECEIPT";
 
 /**
  * Thùng của nguồn chia hai: `workable` — nhận được ngay (nguyên thùng, hoặc phải mở đếm), đặt ở vùng làm việc; `excluded`
@@ -66,7 +69,7 @@ export function splitCandidates(cartons: readonly CandidateCarton[] | null | und
   const all = cartons ?? [];
   return {
     workable: all.filter(isWorkable),
-    excluded: all.filter((carton) => !RETURN_CARTON_CANDIDATES.includes(carton.eligibility)),
+    excluded: all.filter((carton) => !CANDIDATES.includes(carton.eligibility)),
   };
 }
 
@@ -77,13 +80,4 @@ export function candidateByLpn(
 ): CandidateCarton | undefined {
   const key = lpn.trim().toUpperCase();
   return (cartons ?? []).find((carton) => carton.lpn.toUpperCase() === key);
-}
-
-/** Còn nhận được của một SKU đã duyệt; null khi SKU không được duyệt hoặc chưa có số của BE. */
-export function remainingOf(
-  receipt: Pick<ReturnReceipt, "returnProgress">,
-  sku: string,
-): number | null {
-  const row = receipt.returnProgress?.find((r) => r.sku === sku);
-  return row ? row.remainingQuantity : null;
 }

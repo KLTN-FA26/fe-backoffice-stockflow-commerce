@@ -5,25 +5,26 @@ import { ScanLine } from "lucide-react";
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_LIMITS } from "@/constants/returns";
-import { ApiError } from "@/lib/api/error";
 import { useScanInput } from "@/hooks/use-scan-input";
 import { Card } from "@/components/shared/Card";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Notice } from "@/components/shared/Notice";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
 import { useScanReturnCarton } from "../mutations";
-import { candidateByLpn } from "../receiving";
-import { candidateProblem, countedProblem } from "../scan-checks";
+import { scanProblem } from "../scan-checks";
 import { returnScanErrorMessage } from "../scan-errors";
 
+import { OpenedCountField } from "./OpenedCountField";
 import { SelectedCartonBox } from "./SelectedCartonBox";
 
 import type { CandidateCarton, ExpectedCarton } from "../types";
 
 const D = RETURN_RECEIPT_LABELS.detail;
 type Feedback = { tone: "positive" | "danger"; text: string };
+/** Tình trạng / số đếm gắn với thùng đang chọn (`lpn`, null = quét / gõ không chọn). */
+type Fields = { lpn: string | null; condition: string; opened: boolean; counted: string };
+const blank = (lpn: string | null): Fields => ({ lpn, condition: "", opened: false, counted: "" });
 
 /**
  * Ghi thùng hàng hoàn vào phiếu (docs 03 §4.2 bước 10; BE `POST /goods-receipts/returns/{id}/cartons`) bằng ba cách, cùng
@@ -44,26 +45,26 @@ export function ReturnCartonScan({
   candidates?: readonly CandidateCarton[] | null;
   /** Thùng vừa "Chọn" trong danh sách ứng viên. */
   selected?: CandidateCarton | null;
-  onClearSelected?: () => void;
+  /** Có `lpn` = vừa ghi xong thùng đó — chỉ bỏ chọn nếu vẫn đang chọn nó. */
+  onClearSelected?: (lpn?: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [condition, setCondition] = useState("");
-  const [opened, setOpened] = useState(false);
-  const [counted, setCounted] = useState("");
+  const selectedLpn = selected?.lpn ?? null;
+  const [fields, setFields] = useState(() => blank(selectedLpn));
+  // Đổi thùng đang chọn → tình trạng / số đếm của thùng trước không đi theo thùng mới
+  if (fields.lpn !== selectedLpn) setFields(blank(selectedLpn));
+  const { condition, opened, counted } = fields;
+  const patch = (next: Partial<Fields>) => setFields((current) => ({ ...current, ...next }));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const scan = useScanReturnCarton();
   const onScan = (lpn: string) => {
-    const candidate = candidateByLpn(candidates, lpn);
-    const label =
-      candidate?.quantity ?? expectedCartons.find((carton) => carton.lpn === lpn)?.quantity;
-    const problem =
-      (opened ? countedProblem(counted, label) : null) ??
-      candidateProblem(candidate, opened, Number(counted));
+    const problem = scanProblem(candidates, expectedCartons, lpn, opened, counted);
     if (problem) {
       setFeedback({ tone: "danger", text: `${lpn}: ${problem}` });
       return;
     }
     const countedQuantity = opened ? Number(counted) : undefined;
+    const sentFor = selectedLpn;
     scan.mutate(
       { id: receiptId, lpn, condition, countedQuantity },
       {
@@ -72,18 +73,12 @@ export function ReturnCartonScan({
             tone: "positive",
             text: `${RETURN_RECEIPT_LABELS.success.scanned}: ${lpn}`,
           });
-          setCondition("");
-          setOpened(false);
-          setCounted("");
-          onClearSelected?.();
+          // Người dùng đã chọn thùng khác trong lúc gửi: giữ nguyên ô của thùng đó
+          setFields((current) => (current.lpn === sentFor ? blank(current.lpn) : current));
+          onClearSelected?.(lpn);
         },
         onError: (failure) => {
-          // Số đếm vượt nhãn: BE trả VALIDATION_FAILED chung
-          const aboveLabel =
-            countedQuantity !== undefined &&
-            failure instanceof ApiError &&
-            failure.code === "VALIDATION_FAILED";
-          const text = aboveLabel ? D.countedAboveLabel : returnScanErrorMessage(failure);
+          const text = returnScanErrorMessage(failure, countedQuantity !== undefined);
           setFeedback({ tone: "danger", text: `${lpn}: ${text}` });
         },
       },
@@ -133,34 +128,16 @@ export function ReturnCartonScan({
             placeholder={D.conditionPlaceholder}
             className={FORM_INPUT_CLASS}
             value={condition}
-            onChange={(event) => setCondition(event.target.value)}
+            onChange={(event) => patch({ condition: event.target.value })}
           />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label className="text-ink-secondary flex min-h-11 items-center gap-2 text-[0.8125rem]">
-          <Checkbox checked={opened} onCheckedChange={(next) => setOpened(next === true)} />
-          {D.opened}
-        </label>
-        {opened && (
-          <div className="flex items-center gap-2">
-            <label htmlFor="rr-counted" className="text-ink-secondary text-xs font-medium">
-              {D.counted}
-            </label>
-            <Input
-              id="rr-counted"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              required
-              className={`${FORM_INPUT_CLASS} w-24 tabular-nums`}
-              value={counted}
-              onChange={(event) => setCounted(event.target.value)}
-            />
-          </div>
-        )}
-      </div>
+      <OpenedCountField
+        opened={opened}
+        counted={counted}
+        onOpenedChange={(next) => patch({ opened: next })}
+        onCountedChange={(next) => patch({ counted: next })}
+      />
       {feedback && (
         <Notice tone={feedback.tone} live>
           {feedback.text}

@@ -39,14 +39,17 @@ export function RmaReceivingPanel({
           expectedCartons={receipt.expectedCartons}
           candidates={candidates}
           selected={selected}
-          onClearSelected={() => setSelectedLpn(null)}
+          onClearSelected={(lpn) =>
+            setSelectedLpn((current) =>
+              !lpn || current?.toUpperCase() === lpn.trim().toUpperCase() ? null : current,
+            )
+          }
         />
       )}
       {canScan && draft && (
         <ReturnCandidateCartons
           cartons={candidates}
           selectedLpn={selected?.lpn ?? null}
-          disabled={false}
           onSelect={(carton: CandidateCarton) => setSelectedLpn(carton.lpn)}
         />
       )}

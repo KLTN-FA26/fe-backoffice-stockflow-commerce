@@ -28,12 +28,10 @@ function restriction(carton: CandidateCarton): string {
 export function ReturnCandidateCartons({
   cartons,
   selectedLpn,
-  disabled,
   onSelect,
 }: {
   cartons: readonly CandidateCarton[];
   selectedLpn: string | null;
-  disabled: boolean;
   onSelect: (carton: CandidateCarton) => void;
 }) {
   const { workable, excluded } = splitCandidates(cartons);
@@ -91,7 +89,6 @@ export function ReturnCandidateCartons({
                       type="button"
                       size="xs"
                       variant={selected ? "default" : "outline"}
-                      disabled={disabled}
                       aria-label={C.selectLpn(carton.lpn)}
                       aria-pressed={selected}
                       onClick={() => onSelect(carton)}

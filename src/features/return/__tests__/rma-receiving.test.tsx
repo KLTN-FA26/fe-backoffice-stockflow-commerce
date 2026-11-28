@@ -125,6 +125,20 @@ describe("RMA receiving by approved units", () => {
     await waitFor(() => expect(scan).toHaveBeenCalledWith({ lpn: "LPN-B1", countedQuantity: 15 }));
   });
 
+  it("a count typed for one carton does not follow to another selected carton", async () => {
+    const { scan, user } = render(receiptJson());
+    await user.click(await screen.findByRole("button", { name: "Chọn thùng LPN-B1" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thùng đã mở" }));
+    await user.type(screen.getByLabelText("Số đếm thực tế"), "15");
+    await user.click(screen.getByRole("button", { name: "Chọn thùng LPN-B2" }));
+    expect(screen.getByRole("checkbox", { name: "Thùng đã mở" })).not.toBeChecked();
+    expect(screen.queryByLabelText("Số đếm thực tế")).toBeNull();
+    const box = screen.getByRole("region", { name: "Thùng đã chọn" });
+    await user.click(within(box).getByRole("button", { name: "Ghi nhận thùng" }));
+    expect(await screen.findByText(/Thùng nguyên vượt số còn nhận được/)).toBeInTheDocument();
+    expect(scan).not.toHaveBeenCalled();
+  });
+
   it("scanning and typing go through the same path as selecting", async () => {
     const receipt = receiptJson({
       candidateCartons: [

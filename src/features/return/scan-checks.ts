@@ -1,7 +1,9 @@
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 
-import type { CandidateCarton } from "./types";
+import { candidateByLpn } from "./receiving";
+
+import type { CandidateCarton, ExpectedCarton } from "./types";
 
 const D = RETURN_RECEIPT_LABELS.detail;
 const S = RETURN_RECEIVING_LABELS.selected;
@@ -32,4 +34,21 @@ export function candidateProblem(
   return opened && counted > candidate.maxReceivableQuantity
     ? S.countedAboveMax(candidate.maxReceivableQuantity)
     : null;
+}
+
+/** Kiểm trước khi gửi một LPN (quét / gõ / "Ghi nhận thùng"): số đếm hợp lệ và không vượt nhãn, rồi trần của ứng viên. */
+export function scanProblem(
+  candidates: readonly CandidateCarton[] | null | undefined,
+  expectedCartons: readonly ExpectedCarton[],
+  lpn: string,
+  opened: boolean,
+  counted: string,
+): string | null {
+  const candidate = candidateByLpn(candidates, lpn);
+  const label =
+    candidate?.quantity ?? expectedCartons.find((carton) => carton.lpn === lpn)?.quantity;
+  return (
+    (opened ? countedProblem(counted, label) : null) ??
+    candidateProblem(candidate, opened, Number(counted))
+  );
 }
