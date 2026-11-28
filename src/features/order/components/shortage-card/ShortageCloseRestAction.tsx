@@ -24,10 +24,15 @@ const L = SHORTAGE_LABELS;
 
 /**
  * "Đóng phần còn lại", bước 2 của "giao một phần rồi đóng phần còn lại" (docs 17 §4.14 bước 58, §4.8 bước 33): chỉ khi kho
- * đã kiểm xong phần đã có. Cùng hộp thoại đóng phần còn lại của đơn (lý do, ghi chú, phí thoả thuận tuỳ chọn), nhưng chạy
+ * đã kiểm xong các thùng giao được của đợt (UNH-CR; chưa thì nút khoá kèm "Chờ Kho kiểm xong"). Cùng hộp thoại đóng phần còn lại của đơn (lý do, ghi chú, phí thoả thuận tuỳ chọn), nhưng chạy
  * qua thẻ để thẻ sang "Sale đã thực hiện". UI-only — Backend phải re-check (`sales-order-cancellations:UPDATE`).
  */
-export function ShortageCloseRestAction({ order, card, allowed }: ShortageExecuteProps) {
+export function ShortageCloseRestAction({
+  order,
+  card,
+  allowed,
+  checkDone,
+}: ShortageExecuteProps & { checkDone: boolean }) {
   const dialog = useOrderActionDialog(SHORTAGE_EXECUTE_ACTION);
   const { mutate, isPending } = useExecuteShortageCloseRest(dialog.hookOptions);
   const fee = useAgreedFeeFields();
@@ -37,7 +42,7 @@ export function ShortageCloseRestAction({ order, card, allowed }: ShortageExecut
       <Button
         type="button"
         size="sm"
-        disabled={!allowed}
+        disabled={!allowed || !checkDone}
         onClick={() => {
           fee.reset();
           dialog.show();
@@ -45,7 +50,10 @@ export function ShortageCloseRestAction({ order, card, allowed }: ShortageExecut
       >
         {L.closeRest}
       </Button>
-      {!allowed && <p className="text-ink-secondary text-xs">{L.blockedNoPermission}</p>}
+      {!checkDone && <p className="text-ink-secondary text-xs">{L.closeRestWaitingCheck}</p>}
+      {checkDone && !allowed && (
+        <p className="text-ink-secondary text-xs">{L.blockedNoPermission}</p>
+      )}
       {dialog.open && (
         <OrderReasonDialog
           title={L.closeRestDialog.title}

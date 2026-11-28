@@ -172,20 +172,23 @@ describe("OrderShortageSection", () => {
     expect(post.mock.calls[0]?.[1]).toMatchObject({ note: expect.stringContaining("huỷ đơn") });
   });
 
-  it("giao một phần: chờ kho kiểm xong → khi đơn Partially Fulfilled hiện 'Đóng phần còn lại'", async () => {
+  it("giao một phần: kho chưa kiểm xong → 'Đóng phần còn lại' khoá kèm lý do 'Chờ Kho kiểm xong', kể cả khi đơn đã Partially Fulfilled (đợt sau)", async () => {
     const card = answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true });
-    await open(previewOf(card), { status: "PICKING" });
-    expect(await screen.findByText("Chờ kho hoàn tất kiểm thùng một phần")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Đóng phần còn lại" })).not.toBeInTheDocument();
+    await open(previewOf(card), { status: "PARTIALLY_FULFILLED" });
+    expect(await screen.findByRole("button", { name: "Đóng phần còn lại" })).toBeDisabled();
+    expect(screen.getByText(/Chờ Kho kiểm xong/)).toBeInTheDocument();
   });
 
-  it("giao một phần: kho kiểm xong (đơn Partially Fulfilled) → 'Đóng phần còn lại' mở hộp thoại lý do + phí", async () => {
-    const card = answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true });
+  it("giao một phần: kho kiểm xong (partialCheckDone) → 'Đóng phần còn lại' mở hộp thoại lý do + phí", async () => {
+    const card = answeredCard("SHIP_PART_CLOSE_REST", {
+      executionStarted: true,
+      partialCheckDone: true,
+    });
     await open(previewOf(card), { status: "PARTIALLY_FULFILLED" });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Đóng phần còn lại" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Đóng phần còn lại của đơn");
-    expect(screen.queryByText("Chờ kho hoàn tất kiểm thùng một phần")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chờ Kho kiểm xong/)).not.toBeInTheDocument();
   });
 
   it("thiếu quyền thực hiện → nút khoá kèm lý do (không ẩn)", async () => {
