@@ -1,0 +1,196 @@
+/** Thẻ việc của hồ sơ Kế toán (HOP-DONG-API-1 §E2, KE-HOACH §4.3). */
+import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS } from "@/constants";
+import {
+  BANK_TRANSACTION_PERMISSIONS,
+  BANK_TRANSACTION_ROUTES,
+} from "@/constants/bank-transaction";
+import { CREDIT_REQUEST_PERMISSIONS, CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
+import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
+  PAYMENT_ROUTES,
+} from "@/constants/payment";
+import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
+import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
+
+import { row } from "./work-queue-row";
+
+import type { WorkQueueCardDef } from "./work-queue-row";
+
+const R = WORK_QUEUE_LABELS.rows;
+const C = WORK_QUEUE_LABELS.cards;
+
+/** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, hoá đơn, hoàn tiền. */
+export function financeCards(): WorkQueueCardDef[] {
+  const bank = [BANK_TRANSACTION_PERMISSIONS.read];
+  // Sales cũng đọc được đợt; hai hàng này là việc của người lập phiếu thu
+  const collect = [PAYMENT_INSTALLMENT_PERMISSIONS.read, PAYMENT_RECEIPT_PERMISSIONS.create];
+  // READ để gọi được hàng chờ, APPROVE để chỉ người duyệt thấy (Sale chỉ xem hàng chờ)
+  const creditReview = [CREDIT_HOLD_PERMISSIONS.read, CREDIT_HOLD_PERMISSIONS.approve];
+  const invoices = [EINVOICE_PERMISSIONS.read, EINVOICE_PERMISSIONS.update];
+  const settle = [RMA_PERMISSIONS.read, RMA_RESOLUTION_PERMISSIONS.approve];
+  return [
+    {
+      key: "unmatched-money",
+      title: C.unmatchedMoney,
+      rows: [
+        row(
+          "bank-received",
+          R.bankReceived,
+          bank,
+          API.bankTransactions,
+          { status: "RECEIVED" },
+          BANK_TRANSACTION_ROUTES.list,
+        ),
+        row(
+          "bank-needs-review",
+          R.bankNeedsReview,
+          bank,
+          API.bankTransactions,
+          { status: "NEEDS_REVIEW" },
+          BANK_TRANSACTION_ROUTES.list,
+        ),
+      ],
+    },
+    {
+      key: "installments-to-collect",
+      title: C.installmentsToCollect,
+      rows: [
+        row(
+          "installments-owing",
+          R.installmentsOwing,
+          collect,
+          API.installments,
+          { owing: "true" },
+          PAYMENT_ROUTES.installments.list,
+        ),
+        row(
+          "installments-overdue",
+          R.installmentsOverdue,
+          collect,
+          API.installments,
+          { owing: "true", overdue: "true" },
+          PAYMENT_ROUTES.installments.list,
+        ),
+      ],
+    },
+    {
+      key: "credit-review",
+      title: C.creditReview,
+      rows: [
+        // Hai hàng chờ không có tham số lọc — link mở đúng tab của trang hàng chờ công nợ
+        row(
+          "contract-credit-reviews",
+          R.contractCreditReviews,
+          creditReview,
+          API.contractCreditReviews,
+          {},
+          ADMIN_ROUTES.orders.creditHolds,
+          { linkParams: { tab: "contracts" } },
+        ),
+        row(
+          "credit-holds",
+          R.creditHolds,
+          creditReview,
+          API.creditHolds,
+          {},
+          ADMIN_ROUTES.orders.creditHolds,
+          { linkParams: { tab: "orders" } },
+        ),
+      ],
+    },
+    {
+      key: "credit-and-schedules",
+      title: C.creditAndSchedules,
+      rows: [
+        row(
+          "credit-requests-pending",
+          R.creditRequestsPending,
+          [CREDIT_REQUEST_PERMISSIONS.read, CREDIT_REQUEST_PERMISSIONS.approve],
+          API.creditRequests,
+          { status: "PENDING_APPROVAL" },
+          CREDIT_REQUEST_ROUTES.list,
+        ),
+        row(
+          "payment-schedules-awaiting",
+          R.paymentSchedulesAwaiting,
+          [PAYMENT_SCHEDULE_PERMISSIONS.read, PAYMENT_SCHEDULE_PERMISSIONS.approve],
+          API.paymentScheduleQueue,
+          { awaitingApproval: "true" },
+          ADMIN_ROUTES.paymentSchedules,
+        ),
+      ],
+    },
+    {
+      key: "invoices-to-handle",
+      title: C.invoicesToHandle,
+      rows: [
+        row(
+          "invoices-draft",
+          R.invoicesDraft,
+          invoices,
+          API.einvoices,
+          { status: "DRAFT" },
+          EINVOICE_ROUTES.list,
+        ),
+        row(
+          "invoices-rejected",
+          R.invoicesRejected,
+          invoices,
+          API.einvoices,
+          { status: "REJECTED" },
+          EINVOICE_ROUTES.list,
+        ),
+        // Đang gửi chưa rõ kết quả không phải thất bại (KE-HOACH §4.3) — hàng riêng
+        row(
+          "invoices-submitting",
+          R.invoicesSubmitting,
+          invoices,
+          API.einvoices,
+          { status: "SUBMITTING" },
+          EINVOICE_ROUTES.list,
+        ),
+        row(
+          "invoices-buyer-incomplete",
+          R.invoicesBuyerIncomplete,
+          invoices,
+          API.einvoices,
+          { warning: "BUYER_PROFILE_INCOMPLETE" },
+          EINVOICE_ROUTES.list,
+        ),
+      ],
+    },
+    {
+      key: "refunds-returns",
+      title: C.refundsReturns,
+      rows: [
+        row(
+          "refunds-outstanding",
+          R.refundsOutstanding,
+          [PAYMENT_REFUND_PERMISSIONS.read],
+          API.refunds,
+          { outstanding: "true" },
+          PAYMENT_ROUTES.refunds.list,
+        ),
+        row(
+          "returns-settlement-pending",
+          R.returnsSettlementPending,
+          settle,
+          API.returns,
+          { status: "SETTLEMENT_PENDING" },
+          RETURN_ROUTES.list,
+        ),
+        row(
+          "returns-vat-adjustment",
+          R.returnsVatAdjustment,
+          settle,
+          API.returns,
+          { vatAdjustment: "true" },
+          RETURN_ROUTES.list,
+        ),
+      ],
+    },
+  ];
+}

@@ -4,7 +4,7 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 import { countPageDto, countResponseDto, progressCountDto } from "./schemas";
-import { workQueueRequestParams } from "./work-queues";
+import { workQueueRequestParams } from "./work-queue-row";
 
 import type { WorkQueueRow } from "./work-queues";
 

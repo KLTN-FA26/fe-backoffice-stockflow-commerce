@@ -1,0 +1,321 @@
+/** Thẻ việc của hồ sơ Kinh doanh (HOP-DONG-API-1 §E2, KE-HOACH §2.3). */
+import {
+  ADMIN_ROUTES,
+  CHAT_PERMISSIONS,
+  CANCELLATION_REQUEST_PERMISSIONS,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+} from "@/constants";
+import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
+import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS, WORK_QUEUE_LIMITS } from "@/constants/dashboard";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import { SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
+import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
+import { SALES_LEAD_PERMISSIONS, SALES_ROUTES } from "@/constants/sales-owner";
+import { addDays } from "@/lib/date-range";
+
+import { MINE, row } from "./work-queue-row";
+
+import type { WorkQueueCardDef } from "./work-queue-row";
+
+const R = WORK_QUEUE_LABELS.rows;
+const C = WORK_QUEUE_LABELS.cards;
+
+/** Thẻ của hồ sơ Kinh doanh — mọi hàng "của tôi" = khách mình phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4). */
+export function salesCards(today: string): WorkQueueCardDef[] {
+  const dqr = [DESIGN_QUOTE_REQUEST_PERMISSIONS.read];
+  const quotes = [QUOTE_PERMISSIONS.read];
+  const contracts = [SALES_CONTRACT_PERMISSIONS.read];
+  const progress = [PRODUCTION_SCHEDULE_PERMISSIONS.read];
+  const installments = [PAYMENT_INSTALLMENT_PERMISSIONS.read];
+  const invoices = [EINVOICE_PERMISSIONS.read];
+  return [
+    {
+      key: "waiting-customers",
+      title: C.waitingCustomers,
+      rows: [
+        // C-1: đếm hội thoại (không đếm tin) có tin khách chưa đọc, của khách mình lo; hộp thư dùng khoá URL riêng
+        row(
+          "unread-conversations",
+          R.unreadConversations,
+          [CHAT_PERMISSIONS.read],
+          API.chatConversations,
+          { mine: "true", unread: "true" },
+          ADMIN_ROUTES.chat.list,
+          { linkParams: { scope: "mine", unread: "1" } },
+        ),
+      ],
+    },
+    {
+      key: "leads-to-contact",
+      title: C.leadsToContact,
+      rows: [
+        row(
+          "assigned-leads",
+          R.assignedLeads,
+          [SALES_LEAD_PERMISSIONS.read],
+          API.leads,
+          {
+            status: "ASSIGNED",
+          },
+          SALES_ROUTES.leads,
+        ),
+      ],
+    },
+    {
+      key: "quote-requests",
+      title: C.quoteRequests,
+      rows: [
+        row(
+          "single-ready",
+          R.singleReady,
+          dqr,
+          API.designQuoteRequests,
+          {
+            status: "OPEN",
+            ready: "true",
+            ...MINE,
+          },
+          ADMIN_ROUTES.designQuoteRequests.list,
+        ),
+        row(
+          "project-ready",
+          R.projectReady,
+          dqr,
+          API.projectQuoteRequests,
+          {
+            status: "OPEN",
+            ready: "true",
+            ...MINE,
+          },
+          ADMIN_ROUTES.designProjectQuoteRequests.list,
+        ),
+        row(
+          "single-waiting-design",
+          R.singleWaitingDesign,
+          dqr,
+          API.designQuoteRequests,
+          {
+            status: "OPEN",
+            ready: "false",
+            ...MINE,
+          },
+          ADMIN_ROUTES.designQuoteRequests.list,
+        ),
+        row(
+          "project-waiting-design",
+          R.projectWaitingDesign,
+          dqr,
+          API.projectQuoteRequests,
+          {
+            status: "OPEN",
+            ready: "false",
+            ...MINE,
+          },
+          ADMIN_ROUTES.designProjectQuoteRequests.list,
+        ),
+      ],
+    },
+    {
+      key: "quotes-to-continue",
+      title: C.quotesToContinue,
+      rows: [
+        row(
+          "quote-changes-requested",
+          R.quoteChangesRequested,
+          quotes,
+          API.quotes,
+          {
+            status: "CHANGES_REQUESTED",
+            ...MINE,
+          },
+          ADMIN_ROUTES.quotes.list,
+        ),
+        row(
+          "quote-accepted",
+          R.quoteAccepted,
+          quotes,
+          API.quotes,
+          {
+            status: "ACCEPTED",
+            ...MINE,
+          },
+          ADMIN_ROUTES.quotes.list,
+        ),
+        // Q-1 `validUntilTo` thay cách quét 100 báo giá ở FE; mốc là ngày làm việc Việt Nam + 3
+        row(
+          "quote-expiring",
+          R.quoteExpiring,
+          quotes,
+          API.quotes,
+          {
+            status: "SENT",
+            validUntilTo: addDays(today, WORK_QUEUE_LIMITS.expiringWithinDays),
+            ...MINE,
+          },
+          ADMIN_ROUTES.quotes.list,
+        ),
+      ],
+    },
+    {
+      key: "contracts-to-follow",
+      title: C.contractsToFollow,
+      rows: [
+        row(
+          "contract-draft-rejected",
+          R.contractDraftRejected,
+          contracts,
+          API.salesContracts,
+          {
+            status: "DRAFT",
+            termsReview: "REJECTED",
+            ...MINE,
+          },
+          CONTRACT_ESIGN_PATHS.route,
+        ),
+        row(
+          "contract-awaiting-customer",
+          R.contractAwaitingCustomer,
+          contracts,
+          API.salesContracts,
+          {
+            status: "SENT",
+            ...MINE,
+          },
+          CONTRACT_ESIGN_PATHS.route,
+        ),
+        // "Khách đã ký" chưa phải ký xong: còn chờ công ty ký (KE-HOACH §2.3)
+        row(
+          "contract-awaiting-company",
+          R.contractAwaitingCompany,
+          contracts,
+          API.salesContracts,
+          {
+            status: "CUSTOMER_SIGNED",
+            ...MINE,
+          },
+          CONTRACT_ESIGN_PATHS.route,
+        ),
+      ],
+    },
+    {
+      key: "samples-progress",
+      title: C.samplesProgress,
+      rows: [
+        row(
+          "samples-awaiting-customer",
+          R.samplesAwaitingCustomer,
+          progress,
+          API.productionProgress,
+          {
+            view: "AWAITING_SAMPLE",
+            ...MINE,
+          },
+          ADMIN_ROUTES.orderProgress,
+          { field: "rows.totalElements" },
+        ),
+        // G-1 `orderCount`: một đơn nhiều đợt trễ chỉ đếm một lần
+        row(
+          "orders-with-delay-alert",
+          R.ordersWithDelayAlert,
+          progress,
+          API.productionProgress,
+          {
+            view: "AT_RISK",
+            ...MINE,
+          },
+          ADMIN_ROUTES.orderProgress,
+          { field: "orderCount" },
+        ),
+      ],
+    },
+    {
+      key: "after-sales",
+      title: C.afterSales,
+      rows: [
+        row(
+          "cancellations-pending",
+          R.cancellationsPending,
+          [CANCELLATION_REQUEST_PERMISSIONS.read],
+          API.cancellationRequests,
+          { status: "PENDING", ...MINE },
+          ADMIN_ROUTES.orders.cancellationRequests,
+        ),
+        row(
+          "deliveries-to-decide",
+          R.deliveriesToDecide,
+          [ORDER_PERMISSIONS.read],
+          API.deliveryFailureCount,
+          { status: "OPEN", ...MINE },
+          ADMIN_ROUTES.orders.deliveryFailures,
+          { field: "count" },
+        ),
+        row(
+          "returns-open",
+          R.returnsOpen,
+          [RMA_PERMISSIONS.read],
+          API.returns,
+          {
+            status: "REQUESTED,AWAITING_RETURN,RECEIVED,SETTLEMENT_PENDING",
+            ...MINE,
+          },
+          RETURN_ROUTES.list,
+        ),
+      ],
+    },
+    {
+      key: "collection-reminders",
+      title: C.collectionReminders,
+      rows: [
+        row(
+          "installments-owing",
+          R.installmentsOwing,
+          installments,
+          API.installments,
+          {
+            owing: "true",
+            ...MINE,
+          },
+          PAYMENT_ROUTES.installments.list,
+        ),
+        row(
+          "installments-overdue",
+          R.installmentsOverdue,
+          installments,
+          API.installments,
+          {
+            owing: "true",
+            overdue: "true",
+            ...MINE,
+          },
+          PAYMENT_ROUTES.installments.list,
+        ),
+        row(
+          "invoices-buyer-incomplete",
+          R.invoicesBuyerIncomplete,
+          invoices,
+          API.einvoices,
+          {
+            warning: "BUYER_PROFILE_INCOMPLETE",
+            ...MINE,
+          },
+          EINVOICE_ROUTES.list,
+        ),
+        row(
+          "invoices-email-missing",
+          R.invoicesEmailMissing,
+          invoices,
+          API.einvoices,
+          {
+            warning: "BUYER_EMAIL_MISSING",
+            ...MINE,
+          },
+          EINVOICE_ROUTES.list,
+        ),
+      ],
+    },
+  ];
+}
