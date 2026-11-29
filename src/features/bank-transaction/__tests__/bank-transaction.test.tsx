@@ -96,6 +96,28 @@ describe("Danh sách giao dịch ngân hàng", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Tất cả" }));
     await waitFor(() => expect(statusOf(1)).toBeNull());
   });
+
+  it("?status=RECEIVED (link 'Tiền về chưa gán') gửi đúng status=RECEIVED, tab Tất cả + chip; bỏ chip thì hết lọc", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([{ ...needsReview, status: "RECEIVED" }]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?status=RECEIVED");
+    await screen.findAllByText("Đang xử lý");
+    expect(tableCalls(get)[0]?.get("status")).toBe("RECEIVED");
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("status")).toBeNull());
+  });
+
+  it("?status=NEEDS_REVIEW mở tab Chờ xử lý, gửi đúng status=NEEDS_REVIEW", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([needsReview]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?status=NEEDS_REVIEW");
+    expect(await screen.findByText("Số tiền lớn hơn số còn phải thu của đợt")).toBeInTheDocument();
+    expect(tableCalls(get)[0]?.get("status")).toBe("NEEDS_REVIEW");
+    expect(screen.getByRole("tab", { name: /Chờ xử lý/ })).toHaveAttribute("aria-selected", "true");
+  });
 });
 
 describe("Chi tiết giao dịch — gán / bỏ qua", () => {

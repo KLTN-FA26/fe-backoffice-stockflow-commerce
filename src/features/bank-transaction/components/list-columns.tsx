@@ -13,6 +13,9 @@ import { BankTransactionStatusDot, MONO } from "./primitives";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { BankTransaction } from "../types";
 
+/** Tên cột trạng thái — cũng là nhãn chip khi lọc theo `?status=` (link "Việc của bạn"). */
+export const BANK_TRANSACTION_STATUS_LABEL = "Trạng thái";
+
 /**
  * 5 cột dữ liệu — ngày giao dịch là link sang chi tiết (bấm cả dòng cũng mở chi tiết, `onRowClick`); cột "Thao tác"
  * do trang thêm (`rowActionsColumn`).
@@ -69,7 +72,7 @@ export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
   },
   {
     key: "status",
-    header: "Trạng thái",
+    header: BANK_TRANSACTION_STATUS_LABEL,
     cell: (row) => <BankTransactionStatusDot status={row.status} />,
   },
 ];
