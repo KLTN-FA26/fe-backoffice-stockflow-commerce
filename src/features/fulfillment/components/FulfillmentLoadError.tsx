@@ -30,9 +30,10 @@ const COPY: Record<LoadErrorKind, { title: string; description: string }> = {
   },
 };
 
+// Không biết kho → về bước chọn kho của tab Kho (route cũ `/admin/picking` cũng chỉ chuyển hướng tới đó)
 const SCOPE = {
-  picking: { title: fulfillment.pickingTitle, list: ADMIN_ROUTES.picking.list },
-  packing: { title: fulfillment.packingTitle, list: ADMIN_ROUTES.packing.list },
+  picking: { title: fulfillment.pickingTitle, list: ADMIN_ROUTES.warehouseMap.root },
+  packing: { title: fulfillment.packingTitle, list: ADMIN_ROUTES.warehouseMap.root },
 } as const;
 
 interface FulfillmentLoadErrorProps {
