@@ -38,6 +38,9 @@ const FLAG_SCOPES = ["mine", "unassigned", "overdue"] as const;
  *   cũng chỉ trả hội thoại họ đọc được — đây chỉ là cách trình bày). UI-only, BE kiểm lại.
  * - `?scope=` thắng; vắng thì đọc cờ BE `mine` / `unassigned` / `overdue` = true.
  * - `unread=1` → BE `unread=true`; `status`, `customerId` gửi nguyên văn.
+ * - `?customerId=` ("Mở chat" từ màn khác, §E6) mà không ghi phạm vi → không gửi cờ phạm vi: Sale đọc mọi hội thoại của
+ *   khách mình phụ trách / lo thay (QUYET-DINH A3/B4) kể cả hội thoại ở hàng chờ hay giao đồng nghiệp, và BE chỉ trả
+ *   hội thoại người gọi đọc được (§C-C). Không nút phạm vi nào sáng; bấm "Của tôi" thì ghi rõ `scope=mine`.
  * Chưa biết quyền (đang tải) → `ready=false`: hộp thư chưa gọi BE, khỏi gọi với phạm vi sai rồi gọi lại.
  */
 export function useInboxFilters() {
@@ -49,9 +52,10 @@ export function useInboxFilters() {
     : CHAT_INBOX_SCOPES.filter((scope) => scope !== "all");
   const defaultScope: ChatInboxScope = supervises ? "all" : "mine";
   const requested = url.scope ?? FLAG_SCOPES.find((flag) => url[flag] === true) ?? null;
-  const scope: ChatInboxScope = requested && scopes.includes(requested) ? requested : defaultScope;
-  const unread = url.unread !== null && UNREAD_ON.has(url.unread);
   const customerId = url.customerId || null;
+  const fallbackScope: ChatInboxScope = customerId && !requested ? "all" : defaultScope;
+  const scope: ChatInboxScope = requested && scopes.includes(requested) ? requested : fallbackScope;
+  const unread = url.unread !== null && UNREAD_ON.has(url.unread);
   const status = url.status;
   const page = url.page;
 
@@ -74,8 +78,13 @@ export function useInboxFilters() {
     page,
     params,
     filtered: scope !== defaultScope || !!status || unread || !!customerId,
+    // Đang lọc theo khách: ghi rõ cả phạm vi mặc định, không thì vắng `scope` lại thành "mọi hội thoại của khách"
     setScope: (value: ChatInboxScope) =>
-      void setUrl({ ...noFlags, scope: value === defaultScope ? null : value, page: 1 }),
+      void setUrl({
+        ...noFlags,
+        scope: value === defaultScope && !customerId ? null : value,
+        page: 1,
+      }),
     setStatus: (value: ChatConversationStatus | null) => void setUrl({ status: value, page: 1 }),
     setUnread: (on: boolean) => void setUrl({ unread: on ? "1" : null, page: 1 }),
     clearCustomer: () => void setUrl({ customerId: null, page: 1 }),
