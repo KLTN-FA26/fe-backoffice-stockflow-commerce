@@ -109,6 +109,35 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
     await waitFor(() => expect(inboxCalls(api).at(-1)?.unread).toBeUndefined());
   });
 
+  // Ô "Khách đang chờ trả lời" (BE `awaitingReply`, nhánh sửa BE-1): phạm vi riêng của BE → không thêm `mine` / `unread`
+  it.each([
+    ["SALES_STAFF", false],
+    ["SALES_MANAGER", true],
+  ] as const)(
+    "%s mở ?awaitingReply=1 → gửi đúng awaitingReply=true, không cờ phạm vi; chip bỏ được",
+    async (role, supervisor) => {
+      const api = renderInbox(role, "?awaitingReply=1", supervisor);
+      await screen.findByText("Báo giá ly logo xanh");
+      const first = inboxCalls(api)[0];
+      expect(first).toEqual({ awaitingReply: "true", page: "0", size: "20" });
+      expect(screen.getByText("Khách đang chờ trả lời")).toBeInTheDocument();
+      for (const button of screen.queryAllByRole("button", { pressed: true }))
+        expect(button).not.toHaveAccessibleName(/Của tôi|Hàng chờ|Quá hạn|Chưa đọc/);
+      await userEvent.click(screen.getByRole("button", { name: "Bỏ lọc việc" }));
+      await waitFor(() => expect(inboxCalls(api).at(-1)?.awaitingReply).toBeUndefined());
+      expect(screen.queryByText("Khách đang chờ trả lời")).not.toBeInTheDocument();
+    },
+  );
+
+  it("?awaitingReply=1 rồi bấm 'Của tôi' → ghi rõ scope=mine, vẫn giữ awaitingReply", async () => {
+    const api = renderInbox("SALES_STAFF", "?awaitingReply=1");
+    await screen.findByText("Báo giá ly logo xanh");
+    await userEvent.click(screen.getByRole("button", { name: "Của tôi" }));
+    await waitFor(() =>
+      expect(inboxCalls(api).at(-1)).toMatchObject({ awaitingReply: "true", mine: "true" }),
+    );
+  });
+
   it.each([
     ["?unassigned=true", "unassigned", "Hàng chờ"],
     ["?overdue=true", "overdue", "Quá hạn"],

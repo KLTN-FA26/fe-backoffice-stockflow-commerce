@@ -37,15 +37,17 @@ export function salesCards(today: string): WorkQueueCardDef[] {
       key: "waiting-customers",
       title: C.waitingCustomers,
       rows: [
-        // C-1: đếm hội thoại (không đếm tin) có tin khách chưa đọc, của khách mình lo; hộp thư dùng khoá URL riêng
+        // BE `awaitingReply` (quyết định của lead về BN-5): đếm hội thoại còn mở mình phải trả lời — được giao, hoặc của
+        // khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc (không đếm tin hệ thống, ghi chú đồng
+        // nghiệp). Hộp thư nhận cờ URL `awaitingReply=1` và gửi lại đúng `awaitingReply=true`, không cờ phạm vi.
         row(
-          "unread-conversations",
-          R.unreadConversations,
+          "awaiting-reply",
+          R.awaitingReplyConversations,
           [CHAT_PERMISSIONS.read],
           API.chatConversations,
-          { mine: "true", unread: "true" },
+          { awaitingReply: "true" },
           ADMIN_ROUTES.chat.list,
-          { linkParams: { scope: "mine", unread: "1" } },
+          { linkParams: { awaitingReply: "1" } },
         ),
       ],
     },

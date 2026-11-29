@@ -15,8 +15,8 @@ import { useMyPermissions } from "@/lib/auth/me-permissions";
 import type { ChatConversationStatus, ChatInboxScope } from "@/constants";
 import type { InboxParams } from "../api";
 
-/** Cờ URL `unread=1` (liên kết "Việc của bạn", §E2) — nhận cả `true`. */
-const UNREAD_ON = new Set(["1", "true"]);
+/** Cờ URL `unread=1` / `awaitingReply=1` (liên kết "Việc của bạn", §E2) — nhận cả `true`. */
+const FLAG_ON = new Set(["1", "true"]);
 
 const FILTERS = {
   scope: parseAsStringLiteral(CHAT_INBOX_SCOPES),
@@ -26,6 +26,7 @@ const FILTERS = {
   overdue: parseAsBoolean,
   status: parseAsStringLiteral(CHAT_CONVERSATION_STATUSES),
   unread: parseAsString,
+  awaitingReply: parseAsString,
   customerId: parseAsString,
   page: parseAsInteger.withDefault(1),
 };
@@ -38,6 +39,8 @@ const FLAG_SCOPES = ["mine", "unassigned", "overdue"] as const;
  *   cũng chỉ trả hội thoại họ đọc được — đây chỉ là cách trình bày). UI-only, BE kiểm lại.
  * - `?scope=` thắng; vắng thì đọc cờ BE `mine` / `unassigned` / `overdue` = true.
  * - `unread=1` → BE `unread=true`; `status`, `customerId` gửi nguyên văn.
+ * - `awaitingReply=1` (ô "Khách đang chờ trả lời") → BE `awaitingReply=true`, là phạm vi riêng của BE (được giao hoặc
+ *   khách mình lo hôm nay): không ghi phạm vi thì không gửi cờ phạm vi nào — để danh sách gửi đúng tham số ô việc đếm.
  * - `?customerId=` ("Mở chat" từ màn khác, §E6) mà không ghi phạm vi → không gửi cờ phạm vi: Sale đọc mọi hội thoại của
  *   khách mình phụ trách / lo thay (QUYET-DINH A3/B4) kể cả hội thoại ở hàng chờ hay giao đồng nghiệp, và BE chỉ trả
  *   hội thoại người gọi đọc được (§C-C). Không nút phạm vi nào sáng; bấm "Của tôi" thì ghi rõ `scope=mine`.
@@ -53,9 +56,11 @@ export function useInboxFilters() {
   const defaultScope: ChatInboxScope = supervises ? "all" : "mine";
   const requested = url.scope ?? FLAG_SCOPES.find((flag) => url[flag] === true) ?? null;
   const customerId = url.customerId || null;
-  const fallbackScope: ChatInboxScope = customerId && !requested ? "all" : defaultScope;
+  const awaitingReply = url.awaitingReply !== null && FLAG_ON.has(url.awaitingReply);
+  const fallbackScope: ChatInboxScope =
+    (customerId || awaitingReply) && !requested ? "all" : defaultScope;
   const scope: ChatInboxScope = requested && scopes.includes(requested) ? requested : fallbackScope;
-  const unread = url.unread !== null && UNREAD_ON.has(url.unread);
+  const unread = url.unread !== null && FLAG_ON.has(url.unread);
   const status = url.status;
   const page = url.page;
 
@@ -63,6 +68,7 @@ export function useInboxFilters() {
     scope,
     status: status ? [status] : undefined,
     unread: unread || undefined,
+    awaitingReply: awaitingReply || undefined,
     customerId: customerId ?? undefined,
     page: Math.max(0, page - 1),
   };
@@ -74,20 +80,22 @@ export function useInboxFilters() {
     scope,
     status,
     unread,
+    awaitingReply,
     customerId,
     page,
     params,
-    filtered: scope !== defaultScope || !!status || unread || !!customerId,
-    // Đang lọc theo khách: ghi rõ cả phạm vi mặc định, không thì vắng `scope` lại thành "mọi hội thoại của khách"
+    filtered: scope !== defaultScope || !!status || unread || awaitingReply || !!customerId,
+    // Đang lọc theo khách / khách chờ trả lời: ghi rõ cả phạm vi mặc định, không thì vắng `scope` lại thành "không cờ"
     setScope: (value: ChatInboxScope) =>
       void setUrl({
         ...noFlags,
-        scope: value === defaultScope && !customerId ? null : value,
+        scope: value === defaultScope && !customerId && !awaitingReply ? null : value,
         page: 1,
       }),
     setStatus: (value: ChatConversationStatus | null) => void setUrl({ status: value, page: 1 }),
     setUnread: (on: boolean) => void setUrl({ unread: on ? "1" : null, page: 1 }),
     clearCustomer: () => void setUrl({ customerId: null, page: 1 }),
+    clearAwaitingReply: () => void setUrl({ awaitingReply: null, page: 1 }),
     setPage: (next: number) => void setUrl({ page: next }),
     reset: () =>
       void setUrl({
@@ -95,6 +103,7 @@ export function useInboxFilters() {
         scope: null,
         status: null,
         unread: null,
+        awaitingReply: null,
         customerId: null,
         page: 1,
       }),

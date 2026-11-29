@@ -53,7 +53,8 @@ const TARGETS: Record<string, Target> = {
   [ADMIN_ROUTES.chat.list]: {
     ui: () => <ChatInbox />,
     role: "SALES_MANAGER",
-    // Hàng chat của quản lý cần quyền giám sát; hàng "chưa đọc" của Sale vẫn gửi `mine=true` vì link ghi `scope=mine`
+    // Hàng chat của quản lý cần quyền giám sát; hàng "Khách đang chờ trả lời" của Sale gửi đúng `awaitingReply=true`,
+    // không cờ phạm vi (kể cả với người giám sát, mặc định "Tất cả")
     extra: [CHAT_PERMISSIONS.superviseRead],
     endpoint: "/chat/conversations",
     isTableCall: () => true,
@@ -70,7 +71,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
   it("có các hàng tiền về chưa gán và các hàng chat", () => {
     const keys = rows.map((row) => row.key);
     expect(keys).toEqual(expect.arrayContaining(["bank-received", "bank-needs-review"]));
-    expect(keys).toEqual(expect.arrayContaining(["unread-conversations", "chats-escalated"]));
+    expect(keys).toEqual(expect.arrayContaining(["awaiting-reply", "chats-escalated"]));
   });
 
   it.each(rows.map((row) => [row.key, row] as const))("%s", async (_key, row: WorkQueueRow) => {

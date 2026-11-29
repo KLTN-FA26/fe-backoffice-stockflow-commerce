@@ -152,7 +152,7 @@ export const WORK_QUEUE_LABELS = {
     refundsReturns: "Hoàn tiền và trả hàng",
   },
   rows: {
-    unreadConversations: "Hội thoại có tin chưa đọc",
+    awaitingReplyConversations: "Hội thoại có tin khách chưa đọc",
     assignedLeads: "Lead đã giao, chưa liên hệ",
     singleReady: "Đơn lẻ sẵn sàng báo giá",
     projectReady: "Dự án sẵn sàng báo giá",

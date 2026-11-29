@@ -17,9 +17,9 @@ const queryOf = (href: string) =>
   Object.fromEntries(new URL(href, "http://bo.test").searchParams.entries());
 const pathOf = (href: string) => new URL(href, "http://bo.test").pathname;
 
-/** Hàng mà màn đích dùng khoá URL riêng (§E2): chat dùng `scope`/`unread=1`; hàng chờ công nợ mở đúng tab. */
+/** Hàng mà màn đích dùng khoá URL riêng (§E2): chat dùng `awaitingReply=1`; hàng chờ công nợ mở đúng tab. */
 const OWN_URL_KEYS: Record<string, Record<string, string>> = {
-  "unread-conversations": { scope: "mine", unread: "1" },
+  "awaiting-reply": { awaitingReply: "1" },
   "contract-credit-reviews": { tab: "contracts" },
   "credit-holds": { tab: "orders" },
   // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
@@ -49,7 +49,7 @@ describe("hàng việc theo bảng §E2", () => {
   it("Kinh doanh: mọi hàng chỉ đếm khách mình phụ trách / đang lo thay (trừ lead và chat có lọc riêng)", () => {
     const rows = rowsOf("sales");
     expect(rows.map((row) => row.key)).toEqual([
-      "unread-conversations",
+      "awaiting-reply",
       "assigned-leads",
       "single-ready",
       "project-ready",
@@ -71,13 +71,11 @@ describe("hàng việc theo bảng §E2", () => {
       "invoices-buyer-incomplete",
       "invoices-email-missing",
     ]);
-    for (const row of rows.filter(
-      (r) => !["unread-conversations", "assigned-leads"].includes(r.key),
-    ))
+    for (const row of rows.filter((r) => !["awaiting-reply", "assigned-leads"].includes(r.key)))
       expect(row.params.responsibleToMe, row.key).toBe("true");
-    expect(rows.find((row) => row.key === "unread-conversations")?.params).toEqual({
-      mine: "true",
-      unread: "true",
+    // BE `awaitingReply`: phạm vi riêng (được giao hoặc khách mình lo hôm nay), không đi kèm `mine` / `unread`
+    expect(rows.find((row) => row.key === "awaiting-reply")?.params).toEqual({
+      awaitingReply: "true",
     });
   });
 

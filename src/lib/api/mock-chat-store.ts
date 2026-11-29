@@ -188,6 +188,16 @@ export function unreadOf(conversationId: string, viewerId: string): number {
   return messagesOf(conversationId).filter((m) => m.seq > read && m.senderId !== viewerId).length;
 }
 
+/**
+ * Tin của KHÁCH mà người xem chưa đọc (BE `InboxFilter.AwaitingReply`): tin hệ thống và ghi chú của đồng nghiệp sau dấu
+ * đã đọc không làm khách "đang chờ".
+ */
+export function customerUnreadOf(conversationId: string, viewerId: string): number {
+  const read = markerOf(conversationId, viewerId)?.seq ?? 0;
+  return messagesOf(conversationId).filter((m) => m.seq > read && m.senderType === "CUSTOMER")
+    .length;
+}
+
 export function messageView(m: MockChatMessage, people: Map<string, Person>) {
   const actions = m.card ? cardActions(m.card) : null;
   return {

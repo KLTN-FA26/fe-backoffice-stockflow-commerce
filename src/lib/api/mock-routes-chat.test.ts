@@ -227,6 +227,32 @@ describe("S9 / S10 / S11 / S22 — đã đọc, nhận, giao / chuyển, huy hi�
   });
 });
 
+describe("awaitingReply — ô 'Khách đang chờ trả lời' (BE nhánh sửa BE-1)", () => {
+  it("được giao + tin khách chưa đọc → có; số ô (size=1) bằng số dòng danh sách; đọc rồi / ghi chú nội bộ → không", async () => {
+    await assignConversation({ id: S.ds02a, agentId: mockActorId(SALE), note: "Nhờ em" });
+    actAs(SALE);
+    const tile = await listConversations({ scope: "all", awaitingReply: true, size: 1 });
+    const list = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(list.items.map((c) => c.id)).toEqual([S.ds02a]);
+    expect(tile.totalElements).toBe(list.items.length);
+    // Ghi chú nội bộ của đồng nghiệp sau dấu đã đọc: vẫn "chưa đọc" (huy hiệu) nhưng khách không "đang chờ"
+    await markRead({ id: S.ds02a });
+    actAs(ADMIN);
+    await sendNote({ id: S.ds02a, text: "Nhắc em gọi lại khách", clientMessageId: "note-aw-1" });
+    actAs(SALE);
+    expect((await listConversations({ scope: "mine", unread: true })).totalElements).toBe(1);
+    expect(
+      (await listConversations({ scope: "all", awaitingReply: true, size: 1 })).totalElements,
+    ).toBe(0);
+  });
+
+  it("hội thoại giao người khác, khách không do mình phụ trách → không có", async () => {
+    actAs(SALE);
+    const list = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(list.items.map((c) => c.id)).not.toContain(S.ds02a);
+  });
+});
+
 describe("S12 — đổi trạng thái (docs 16 §5)", () => {
   it("ESCALATED cần lý do; chỉ giám sát xử lý tiếp; RESOLVED đăng thẻ CSAT", async () => {
     expect(await codeOf(changeStatus({ id: S.ds02a, status: "ESCALATED" }))).toEqual([

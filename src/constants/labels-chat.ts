@@ -117,6 +117,12 @@ export const CHAT_READ_SCOPE_LABELS = {
   /** Cờ URL `unread=1` → BE `unread=true` (C-1). */
   unreadOnly: "Chưa đọc",
   customerChip: "Khách",
+  /**
+   * Cờ URL `awaitingReply=1` → BE `awaitingReply=true` (ô "Khách đang chờ trả lời"): hội thoại còn mở mà mình phải trả
+   * lời — được giao, hoặc của khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc.
+   */
+  awaitingReplyChip: "Việc",
+  awaitingReply: "Khách đang chờ trả lời",
   mentionNotReader: (names: string) =>
     `${names} không xem được hội thoại này nên không nhắc tên được — hãy chuyển hội thoại cho người đó.`,
   someone: "Một người được nhắc",

@@ -207,10 +207,10 @@ describe("hàng thiếu quyền thì ẩn — theo bộ quyền của ba vai tr�
 });
 
 describe("link hàng chat theo khoá URL của hộp thư (§E2)", () => {
-  it("Hội thoại có tin chưa đọc → /admin/chat?scope=mine&unread=1", () => {
+  it("Khách đang chờ trả lời → /admin/chat?awaitingReply=1", () => {
     const chat = workQueueCards("sales", "2026-11-29")
       .flatMap((card) => card.rows)
-      .find((row) => row.key === "unread-conversations");
-    expect(chat && workQueueHref(chat)).toBe("/admin/chat?scope=mine&unread=1");
+      .find((row) => row.key === "awaiting-reply");
+    expect(chat && workQueueHref(chat)).toBe("/admin/chat?awaitingReply=1");
   });
 });

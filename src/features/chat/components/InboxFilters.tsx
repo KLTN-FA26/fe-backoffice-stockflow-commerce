@@ -31,7 +31,7 @@ const toStatus = (value: string): ChatConversationStatus | null =>
 
 /**
  * Bộ lọc hộp thư: phạm vi (tất cả — chỉ người giám sát — / của tôi / hàng chờ / quá hạn), chưa đọc, trạng thái; khách
- * (từ liên kết "Mở chat") hiện thành chip.
+ * (từ liên kết "Mở chat") và "Khách đang chờ trả lời" (từ ô việc) hiện thành chip bỏ được.
  */
 export function InboxFilters({ filters }: { filters: InboxFiltersState }) {
   return (
@@ -76,6 +76,14 @@ export function InboxFilters({ filters }: { filters: InboxFiltersState }) {
           ))}
         </TitledSelectContent>
       </Select>
+      {filters.awaitingReply && (
+        <FilterChip
+          label={CHAT_READ_SCOPE_LABELS.awaitingReplyChip}
+          onClear={filters.clearAwaitingReply}
+        >
+          <span>{CHAT_READ_SCOPE_LABELS.awaitingReply}</span>
+        </FilterChip>
+      )}
       {filters.customerId && (
         <FilterChip label={CHAT_READ_SCOPE_LABELS.customerChip} onClear={filters.clearCustomer}>
           <CustomerName id={filters.customerId} link={false} />
