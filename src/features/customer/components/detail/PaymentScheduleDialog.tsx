@@ -121,6 +121,12 @@ function PaymentScheduleForm({
         {lines.fields.map((field, index) => {
           const n = index + 1;
           const lineErrors = errors.installments?.[index];
+          // Lỗi từng ô hiện thành chữ dưới dòng, đúng id mà `fieldA11y` trỏ tới (aria-describedby)
+          const lineMessages = [
+            [`ps-name-${n}`, lineErrors?.name?.message],
+            [`ps-percent-${n}`, lineErrors?.percent?.message],
+            [`ps-due-${n}`, lineErrors?.dueDays?.message],
+          ].filter((entry): entry is [string, string] => !!entry[1]);
           return (
             <li
               key={field.id}
@@ -130,14 +136,12 @@ function PaymentScheduleForm({
                 {...form.register(`installments.${index}.name`)}
                 {...fieldA11y(`ps-name-${n}`, lineErrors?.name?.message)}
                 aria-label={T.installmentName(n)}
-                title={lineErrors?.name?.message}
                 className={FORM_INPUT_CLASS}
               />
               <Input
                 {...form.register(`installments.${index}.percent`)}
                 {...fieldA11y(`ps-percent-${n}`, lineErrors?.percent?.message)}
                 aria-label={T.installmentPercent(n)}
-                title={lineErrors?.percent?.message}
                 inputMode="decimal"
                 className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
               />
@@ -169,7 +173,6 @@ function PaymentScheduleForm({
                 {...form.register(`installments.${index}.dueDays`)}
                 {...fieldA11y(`ps-due-${n}`, lineErrors?.dueDays?.message)}
                 aria-label={T.installmentDueDays(n)}
-                title={lineErrors?.dueDays?.message}
                 inputMode="numeric"
                 className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
               />
@@ -183,6 +186,15 @@ function PaymentScheduleForm({
               >
                 <Trash2 className="size-3.5" />
               </Button>
+              {lineMessages.length > 0 && (
+                <div className="col-span-full space-y-0.5">
+                  {lineMessages.map(([id, message]) => (
+                    <p key={id} id={`${id}-error`} className="text-danger text-xs" role="alert">
+                      {message}
+                    </p>
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}
