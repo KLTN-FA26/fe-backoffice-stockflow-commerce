@@ -10,24 +10,30 @@ import {
   PRODUCTION_LABELS,
 } from "@/constants";
 
-import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y, FormField } from "@/components/shared/FormField";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+
+import { ProducerTextField } from "./ProducerTextField";
 
 import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { ProducerFormValues } from "@/features/producer/types";
+import type { TextName, TextOptions } from "./ProducerTextField";
 
 const F = PRODUCTION_LABELS.producer.form;
 
-type TextName = "code" | "name" | "email" | "contactName" | "contactPhone" | "standardLeadDays";
+const ROW = "grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2";
 
+/** Một nhóm ô: tiêu đề nhỏ + vạch ngăn phía trên (trừ nhóm đầu), mọi hàng cùng lưới 2 cột bằng nhau. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3" aria-label={title}>
-      <h3 className="text-ink-primary text-sm font-semibold">{title}</h3>
+    <section
+      className="space-y-3 border-t border-(--table-line) pt-4 first:border-t-0 first:pt-0"
+      aria-label={title}
+    >
+      <h3 className="text-ink-secondary text-[0.8125rem] font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -46,48 +52,9 @@ export function ProducerFields({
 }) {
   const errors = form.formState.errors;
   const channel = useWatch({ control: form.control, name: "channel" });
-  const text = (
-    name: TextName,
-    label: string,
-    opts: {
-      required?: boolean;
-      hint?: string;
-      className?: string;
-      disabled?: boolean;
-      suffix?: string;
-      inputMode?: "numeric" | "email" | "tel";
-    } = {},
-  ) => {
-    const id = `producer-${name}`;
-    const error = errors[name]?.message;
-    const input = (
-      <Input
-        {...fieldA11y(id, error, Boolean(opts.hint))}
-        autoComplete="off"
-        inputMode={opts.inputMode}
-        disabled={opts.disabled}
-        className={`${FORM_INPUT_CLASS} ${opts.suffix ? "pr-12" : ""} ${opts.className ?? ""}`}
-        {...form.register(name)}
-      />
-    );
-    return (
-      <FormField id={id} label={label} required={opts.required} hint={opts.hint} error={error}>
-        {opts.suffix ? (
-          <div className="relative">
-            {input}
-            <span
-              aria-hidden
-              className="text-ink-tertiary pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm"
-            >
-              {opts.suffix}
-            </span>
-          </div>
-        ) : (
-          input
-        )}
-      </FormField>
-    );
-  };
+  const text = (name: TextName, label: string, opts: TextOptions = {}) => (
+    <ProducerTextField form={form} name={name} label={label} {...opts} />
+  );
   const select = <T extends string>(
     name: "channel" | "status",
     label: string,
@@ -121,16 +88,17 @@ export function ProducerFields({
   );
 
   return (
-    <div className="space-y-5">
+    // Màn thấp: thân form tự cuộn, nút Huỷ / Thêm luôn thấy
+    <div className="-mr-1 max-h-[70vh] space-y-4 overflow-y-auto pr-1">
       <Group title={F.groupIdentity}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className={ROW}>
           {text("code", F.code, {
             required: !editing,
             disabled: editing,
-            hint: editing ? undefined : F.codeHint,
+            placeholder: F.codePlaceholder,
             className: "font-[family-name:var(--font-mono)] uppercase",
           })}
-          {text("name", F.name, { required: true })}
+          {text("name", F.name, { required: true, placeholder: F.namePlaceholder })}
         </div>
         {editing &&
           select("status", F.status, PRODUCER_STATUSES, PRODUCER_STATUS_LABELS, F.statusHint)}
@@ -143,22 +111,21 @@ export function ProducerFields({
           PRODUCER_CHANNEL_LABELS,
           channel === "EMAIL" ? F.channelEmailHint : F.channelPdfHint,
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className={ROW}>
           {text("email", F.email, {
             required: channel === "EMAIL",
-            hint: F.emailHint,
             inputMode: "email",
+            placeholder: F.emailPlaceholder,
           })}
           {text("standardLeadDays", F.leadDays, {
-            hint: F.leadDaysHint,
             suffix: F.daysSuffix,
             inputMode: "numeric",
-            className: "text-right tabular-nums",
+            className: "tabular-nums",
           })}
         </div>
       </Group>
       <Group title={F.groupContact}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={ROW}>
           {text("contactName", F.contactName)}
           {text("contactPhone", F.contactPhone, { inputMode: "tel" })}
         </div>

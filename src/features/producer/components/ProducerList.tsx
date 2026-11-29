@@ -3,17 +3,8 @@
 import { useState } from "react";
 import { Factory } from "lucide-react";
 
-import {
-  PRODUCER_PERMISSIONS,
-  PRODUCER_STATUS_LABELS,
-  PRODUCTION_LABELS,
-  STORAGE_KEYS,
-} from "@/constants";
-import {
-  columnSummaryItem,
-  columnToolbarProps,
-  useColumnVisibility,
-} from "@/hooks/use-column-visibility";
+import { PRODUCER_PERMISSIONS, PRODUCTION_LABELS, STORAGE_KEYS } from "@/constants";
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
@@ -22,22 +13,18 @@ import { producerActions } from "@/features/producer/lifecycle";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import {
   buildProducerColumns,
   LOCKED_PRODUCER_COLUMNS,
   PRODUCER_COLUMN_KEYS,
-  PRODUCER_COLUMN_LABELS,
-  PRODUCER_STATUS_OPTIONS,
   producerHeaderFilters,
 } from "./list/columns";
+import { ProducerToolbar } from "./list/ProducerToolbar";
 import { useProducerListState } from "./list/useProducerListState";
 import { ProducerFormDialog } from "./ProducerFormDialog";
 
-import type { ProducerStatus } from "@/constants";
 import type { Producer } from "@/features/producer/types";
-import type { ProducerColumn } from "./list/columns";
 
 const L = PRODUCTION_LABELS.producer;
 
@@ -78,53 +65,7 @@ function ProducerListContent() {
           tooltip={actions.create ? L.createTooltip : L.createDenied}
         />
       </HeaderActions>
-      {actions.read && (
-        <ListToolbar<ProducerStatus, never, ProducerColumn>
-          {...columnToolbarProps(columnState, PRODUCER_COLUMN_LABELS, PRODUCER_COLUMN_KEYS)}
-          controlsIn="summary"
-          statusInHeader
-          search={s.q}
-          onSearchChange={s.setQ}
-          searchPlaceholder={L.searchPlaceholder}
-          statusOptions={PRODUCER_STATUS_OPTIONS}
-          selectedStatuses={s.status ? [s.status] : []}
-          // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
-          onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
-          onClearStatuses={() => s.setStatus(null)}
-          hasStatusFilter={s.status !== null}
-          filterPanel={
-            <ListFilterColumn
-              title={L.statusFilter}
-              searchPlaceholder={L.optionSearch}
-              emptyText={L.optionEmpty}
-              options={PRODUCER_STATUS_OPTIONS}
-              isChecked={(value) => value === s.status}
-              onSelect={(value) => s.setStatus(s.status === value ? null : value)}
-            />
-          }
-          summaryItems={[
-            {
-              label: L.summarySearch,
-              value: `“${s.q}”`,
-              active: s.q.trim() !== "",
-              onClear: () => s.setQ(""),
-            },
-            {
-              label: L.statusFilter,
-              value: s.status ? PRODUCER_STATUS_LABELS[s.status] : L.all,
-              active: s.status !== null,
-              onClear: () => s.setStatus(null),
-            },
-            columnSummaryItem(columnState),
-            // Chỉ chip của nhóm đang bật (data-table-mode-a §3)
-          ].filter((item) => item.active)}
-          onResetAll={() => {
-            s.clearFilters();
-            columnState.reset();
-          }}
-          resetDisabled={!s.hasFilters && !columnState.hasColumnConfig}
-        />
-      )}
+      {actions.read && <ProducerToolbar s={s} columns={columnState} />}
       <ServerTableBody
         query={s.query}
         canRead={actions.read}
