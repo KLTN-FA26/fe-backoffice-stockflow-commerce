@@ -28,6 +28,7 @@ import {
   ShieldAlert,
   Undo2,
 } from "lucide-react";
+import { parseAsBoolean, useQueryState } from "nuqs";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { QUOTE_PERMISSIONS, QUOTE_PRICE_APPROVAL_PERMISSIONS, STORAGE_KEYS } from "@/constants";
@@ -351,4 +352,30 @@ export function resolveProfileNav(
     items: items.filter((item) => !placed.has(item.id) && canSeeItem(item)),
   });
   return groups.filter((navGroup) => navGroup.items.length > 0);
+}
+
+/* ── Lọc "Khách của tôi" mặc định theo hồ sơ (§E4, §E5, §E11) ─────────────────────────────────────────────────── */
+
+export interface ResponsibleToMeFilter {
+  /** Giá trị đang áp; `undefined` khi quyền chưa tải và URL chưa nói gì — danh sách chờ, không tải "tất cả" rồi nháy. */
+  value: boolean | undefined;
+  /** Đổi lọc (ghi rõ lên URL để mặc định của hồ sơ không bật lại). */
+  set: (next: boolean) => void;
+  /** "Bỏ bộ lọc" / "Đặt lại": về xem tất cả. */
+  clear: () => void;
+}
+
+/**
+ * Cờ URL `responsibleToMe` của một danh sách (nuqs, gửi BE `responsibleToMe=true` — Q-1..Q-10). URL thắng; URL không có
+ * thì mặc định bật cho hồ sơ Kinh doanh, tắt cho hồ sơ khác. UI-only — BE tự lọc theo khách phụ trách / lo thay.
+ */
+export function useResponsibleToMeFilter(): ResponsibleToMeFilter {
+  const { profile } = useWorkProfile();
+  const [flag, setFlag] = useQueryState("responsibleToMe", parseAsBoolean);
+  const value = flag ?? (profile === undefined ? undefined : profile === "sales");
+  return {
+    value,
+    set: (next) => void setFlag(next),
+    clear: () => void setFlag(profile === "sales" ? false : null),
+  };
 }

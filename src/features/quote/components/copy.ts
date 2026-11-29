@@ -60,3 +60,6 @@ export const QUOTE_PRICE_REVIEW_QUEUE_EMPTY = {
   title: "Không có báo giá nào chờ duyệt giá",
   description: "Báo giá Sale gửi duyệt giá sẽ hiện ở đây để Quản lý kinh doanh duyệt hoặc từ chối.",
 } as const;
+
+/** Chip lọc hạn hiệu lực (Q-1 `validUntilTo`, link "Sắp hết hạn" của "Việc của bạn"). */
+export const QUOTE_VALID_UNTIL_LABEL = "Hiệu lực đến";

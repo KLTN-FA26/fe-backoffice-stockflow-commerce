@@ -23,3 +23,10 @@ export const QUOTE_REQUEST_STATUS_OPTIONS: readonly { value: QuoteRequestStatus;
     value,
     label: DESIGN_QUOTE_REQUEST_STATUS_LABELS[value] ?? value,
   }));
+
+/** Q-3 / Q-4 `ready`: thiết kế đã duyệt (dự án: đủ bản duyệt) — hàng "sẵn sàng" / "chờ thiết kế" của "Việc của bạn". */
+export const QUOTE_REQUEST_READY_LABELS = {
+  chip: "Thiết kế",
+  ready: "Sẵn sàng báo giá",
+  waiting: "Chờ thiết kế",
+} as const;

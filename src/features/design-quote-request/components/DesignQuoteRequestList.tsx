@@ -42,12 +42,16 @@ function DesignQuoteRequestContent() {
   const [now] = useState(() => new Date());
   const filters = useQuoteRequestFilters(DESIGN_REVIEW_STORAGE_KEYS.quoteRequestsConfig);
   const { list } = filters;
-  const query = useDesignQuoteRequests({
-    page: list.apiPage,
-    size: list.pageSize,
-    status: filters.status,
-    customerId: filters.customerId || undefined,
-  });
+  const query = useDesignQuoteRequests(
+    {
+      page: list.apiPage,
+      size: list.pageSize,
+      status: filters.status,
+      customerId: filters.customerId || undefined,
+      ...filters.scope,
+    },
+    filters.loaded,
+  );
   const close = useCloseDesignQuoteRequest();
   const canOpenDesign = useCan(DESIGN_PERMISSIONS.viewPage);
   const columnState = useColumnVisibility(
@@ -84,6 +88,8 @@ function DesignQuoteRequestContent() {
         hasFilters={
           filters.status !== "OPEN" ||
           filters.customerId !== "" ||
+          filters.responsibleToMe.value === true ||
+          filters.ready !== null ||
           quoteRequestPageFilterActive(filters)
         }
         rowFilter={{

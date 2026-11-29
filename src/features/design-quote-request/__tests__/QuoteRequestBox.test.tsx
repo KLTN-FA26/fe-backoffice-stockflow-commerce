@@ -482,14 +482,67 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
       );
     const open = renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     expect(await screen.findByText("Bộ ly Tết")).toBeInTheDocument();
-    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number), status: "OPEN" });
+    // Hồ sơ Kinh doanh: mặc định "Khách của tôi" (Q-4 responsibleToMe)
+    expect(sent()[0]).toEqual({
+      page: 0,
+      size: expect.any(Number),
+      status: "OPEN",
+      responsibleToMe: true,
+    });
     // Các dòng của dự án nằm ở trang chi tiết; danh sách hiện tiến độ duyệt
     expect(screen.getByText("Đã duyệt 1/1")).toBeInTheDocument();
     open.unmount();
     api.get.mockClear();
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=ALL");
     await screen.findByText("Bộ ly Tết");
-    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number) });
+    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number), responsibleToMe: true });
+  });
+
+  // Q-3 / Q-4 (HOP-DONG-API-1 §E11): link "sẵn sàng" / "chờ thiết kế" của "Việc của bạn" gửi đúng tham số BE
+  it.each([
+    ["đơn lẻ", "/design-quote-requests", "?status=OPEN&ready=true&responsibleToMe=true", true],
+    [
+      "dự án",
+      "/design-project-quote-requests",
+      "?status=OPEN&ready=false&responsibleToMe=true",
+      false,
+    ],
+  ] as const)(
+    "%s: URL ready + responsibleToMe → gửi BE đúng như vậy",
+    async (_kind, path, search, ready) => {
+      const api = mockApi("SALES_STAFF", {
+        get: { [path]: () => bePage(path.includes("project") ? [projectRequest()] : [request()]) },
+      });
+      renderScreen(
+        path.includes("project") ? <ProjectQuoteRequestList /> : <DesignQuoteRequestList />,
+        "SALES_STAFF",
+        search,
+      );
+      await waitFor(() => expect(callsTo(api.get, path).length).toBeGreaterThan(0));
+      const params = (callsTo(api.get, path).at(-1)?.[1] as { params: Params }).params;
+      expect(params).toEqual({
+        page: 0,
+        size: expect.any(Number),
+        status: "OPEN",
+        ready,
+        responsibleToMe: true,
+      });
+    },
+  );
+
+  it("Quản lý kinh doanh: mặc định xem mọi khách (không gửi responsibleToMe); bật công tắc thì gửi", async () => {
+    const api = mockApi("SALES_MANAGER", {
+      get: { "/design-quote-requests": () => bePage([request()]) },
+    });
+    renderScreen(<DesignQuoteRequestList />, "SALES_MANAGER");
+    await screen.findByText("Túi giấy kraft");
+    const first = callsTo(api.get, "/design-quote-requests")[0]?.[1] as { params: Params };
+    expect(first.params).toEqual({ page: 0, size: expect.any(Number), status: "OPEN" });
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await waitFor(() => {
+      const last = callsTo(api.get, "/design-quote-requests").at(-1)?.[1] as { params: Params };
+      expect(last.params).toMatchObject({ responsibleToMe: true });
+    });
   });
 
   it("dự án: chọn 'Đã đóng' gửi status=CLOSED và về trang đầu", async () => {

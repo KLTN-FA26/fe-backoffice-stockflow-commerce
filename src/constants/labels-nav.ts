@@ -120,3 +120,13 @@ export const WORKSPACE_ENTRY_LABELS = {
   noCatalogueDescription:
     "Tài khoản của bạn không xem được danh mục kho. Chứng từ kho (phiếu nhận, điều chỉnh tồn…) vẫn mở từ menu.",
 } as const;
+
+/**
+ * Lọc "của tôi" trên danh sách (HOP-DONG-API-1 §C-Q, QUYET-DINH B4): khách mình đang phụ trách hoặc đang lo thay hôm
+ * nay — BE `responsibleToMe=true`. Mặc định bật ở hồ sơ Kinh doanh.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  toggle: "Khách của tôi",
+  chip: "Khách của tôi",
+  chipValue: "Đang phụ trách / lo thay",
+} as const;

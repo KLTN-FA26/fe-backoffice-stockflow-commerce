@@ -43,12 +43,16 @@ function ProjectQuoteRequestContent() {
   const [now] = useState(() => new Date());
   const filters = useQuoteRequestFilters(DESIGN_REVIEW_STORAGE_KEYS.projectQuoteRequestsConfig);
   const { list } = filters;
-  const query = useProjectQuoteRequests({
-    page: list.apiPage,
-    size: list.pageSize,
-    status: filters.status,
-    customerId: filters.customerId || undefined,
-  });
+  const query = useProjectQuoteRequests(
+    {
+      page: list.apiPage,
+      size: list.pageSize,
+      status: filters.status,
+      customerId: filters.customerId || undefined,
+      ...filters.scope,
+    },
+    filters.loaded,
+  );
   const close = useCloseProjectQuoteRequest();
   const router = useRouter();
   const detailHref = (row: ProjectQuoteRequest) =>
@@ -88,6 +92,8 @@ function ProjectQuoteRequestContent() {
         hasFilters={
           filters.status !== "OPEN" ||
           filters.customerId !== "" ||
+          filters.responsibleToMe.value === true ||
+          filters.ready !== null ||
           quoteRequestPageFilterActive(filters)
         }
         rowFilter={{

@@ -45,6 +45,20 @@ export interface ListQuoteParams extends ListQueryParams {
   sort?: string;
   /** 14 BR-10: `PENDING` = chỉ nháp đang chờ duyệt giá (hàng chờ của Quản lý kinh doanh). */
   priceReview?: "PENDING";
+  /** Q-1: chỉ khách người gọi đang phụ trách / lo thay hôm nay (BE `SalesReach.responsible()`). */
+  responsibleToMe?: boolean;
+  /** Q-1: hạn hiệu lực ≤ ngày này (ISO yyyy-MM-dd) — hàng "sắp hết hạn" của "Việc của bạn". */
+  validUntilTo?: string;
+}
+
+/** Tham số lọc dùng chung của danh sách và số đếm theo trạng thái (cùng tên tham số BE). */
+function appendScope(query: URLSearchParams, params: QuoteStatusCountParams) {
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  for (const status of params.status ?? []) query.append("status", status);
+  if (params.customerId) query.set("customerId", params.customerId);
+  if (params.priceReview) query.set("priceReview", params.priceReview);
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
+  if (params.validUntilTo) query.set("validUntilTo", params.validUntilTo);
 }
 
 export async function listQuotes(
@@ -56,11 +70,8 @@ export async function listQuotes(
     page: String(Math.max(0, params.page ?? 0)),
     size: String(params.size ?? 15),
   });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-  for (const status of params.status ?? []) query.append("status", status);
-  if (params.customerId) query.set("customerId", params.customerId);
+  appendScope(query, params);
   if (params.sort) query.set("sort", params.sort);
-  if (params.priceReview) query.set("priceReview", params.priceReview);
   const { data } = await api.get<unknown>(QUOTES, { params: query, signal });
   return quotePageDtoSchema.parse(data);
 }
@@ -68,7 +79,7 @@ export async function listQuotes(
 /** Bộ lọc của số đếm theo trạng thái — cùng tên tham số với danh sách (không có trang / sắp xếp). */
 export type QuoteStatusCountParams = Pick<
   ListQuoteParams,
-  "search" | "status" | "customerId" | "priceReview"
+  "search" | "status" | "customerId" | "priceReview" | "responsibleToMe" | "validUntilTo"
 >;
 
 /**
@@ -80,10 +91,7 @@ export async function getQuoteStatusCounts(
   signal?: AbortSignal,
 ): Promise<QuoteStatusCounts | null> {
   const query = new URLSearchParams();
-  if (params.search?.trim()) query.set("search", params.search.trim());
-  for (const status of params.status ?? []) query.append("status", status);
-  if (params.customerId) query.set("customerId", params.customerId);
-  if (params.priceReview) query.set("priceReview", params.priceReview);
+  appendScope(query, params);
   try {
     const { data } = await api.get<unknown>(`${QUOTES}/status-counts`, { params: query, signal });
     return quoteStatusCountsDtoSchema.parse(data);

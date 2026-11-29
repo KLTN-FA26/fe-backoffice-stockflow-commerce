@@ -9,6 +9,8 @@ import { useServerList } from "@/hooks/use-server-list";
 import { toLocalIsoDate } from "@/lib/format/date";
 import { textIncludes } from "@/lib/text-match";
 
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
+
 import { usePriceReviewFilter } from "./price-review/usePriceReviewFilter";
 
 import type { QuoteRow } from "@/features/quote/types";
@@ -47,6 +49,12 @@ export function useQuoteListFilters() {
     parseAsString.withDefault(""),
   );
   const priceReview = usePriceReviewFilter(() => void filters.setPage(1));
+  // Q-1: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và hạn hiệu lực ≤ ngày — cả hai là tham số BE trên URL
+  const mine = useResponsibleToMeFilter();
+  const [validUntilTo, setValidUntilTo] = useQueryState(
+    "validUntilTo",
+    parseAsString.withDefault(""),
+  );
   const [columnFilters, setColumnFilters] = useQueryStates(COLUMN_FILTER_PARSERS);
   const number = useDebouncedValue(columnFilters.qtNumber, 300).trim();
   const f = columnFilters;
@@ -71,9 +79,37 @@ export function useQuoteListFilters() {
     columnFilters,
     serverSearch: filters.debouncedQ.trim() || number || undefined,
     hasColumnFilters,
-    hasFilters: list.hasBaseFilters || !!customerId || !!priceReview.value || hasColumnFilters,
+    hasFilters:
+      list.hasBaseFilters ||
+      !!customerId ||
+      !!priceReview.value ||
+      hasColumnFilters ||
+      !!mine.value ||
+      !!validUntilTo,
+    /** Lọc "Khách của tôi"; `value` chưa có khi quyền đang tải → danh sách chờ (không tải "tất cả" rồi nháy). */
+    responsibleToMe: mine,
+    validUntilTo,
+    /** Bộ tham số BE dùng chung của danh sách và số đếm theo trạng thái (Q-1). */
+    scope: {
+      responsibleToMe: mine.value || undefined,
+      validUntilTo: validUntilTo || undefined,
+    },
+    setResponsibleToMe: (next: boolean) => {
+      mine.set(next);
+      void filters.setPage(1);
+    },
+    clearValidUntilTo: () => {
+      void setValidUntilTo(null);
+      void filters.setPage(1);
+    },
     /** Chỉ đang xem hàng chờ "Chờ duyệt giá", không lọc gì thêm (bo-14: rỗng là "không có gì chờ", không phải "không khớp"). */
-    queueOnly: !!priceReview.value && !list.hasBaseFilters && !customerId && !hasColumnFilters,
+    queueOnly:
+      !!priceReview.value &&
+      !list.hasBaseFilters &&
+      !customerId &&
+      !hasColumnFilters &&
+      !mine.value &&
+      !validUntilTo,
     setCustomerId: (next: string) => {
       void setCustomerIdState(next || null);
       void filters.setPage(1);
@@ -106,6 +142,8 @@ export function useQuoteListFilters() {
       void setCustomerIdState(null);
       priceReview.clear();
       void setColumnFilters(null);
+      mine.clear();
+      void setValidUntilTo(null);
     },
   };
 }
