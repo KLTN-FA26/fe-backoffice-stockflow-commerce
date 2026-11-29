@@ -85,6 +85,9 @@ export const DELIVERY_FAILURE_LABELS = {
     filteredCaption: (shown: number, total: number) => `${shown} / ${total} hồ sơ khớp bộ lọc`,
   },
   /** Máy chủ trả tối đa `listLimit` hồ sơ, cũ nhất trước — chạm trần thì các hồ sơ mới nhất có thể bị thiếu. */
+  /** Như trên, kèm tổng thật cùng bộ lọc (BE `GET /orders/delivery-failures/count`, HOP-DONG-API-1 §C-Q Q-7). */
+  truncatedOf: (limit: number, total: number) =>
+    `Đang hiện ${limit} / ${total} hồ sơ máy chủ trả về; hồ sơ mới hơn có thể chưa hiện. Thu hẹp bộ lọc hoặc mở chi tiết đơn để xem hồ sơ của một đơn.`,
   truncated: (limit: number) =>
     `Đang hiện ${limit} hồ sơ đầu tiên máy chủ trả về; hồ sơ mới hơn có thể chưa hiện. Mở chi tiết đơn để xem hồ sơ của một đơn.`,
   /** Khối "Lô hàng hoàn về" trong chi tiết đơn. */

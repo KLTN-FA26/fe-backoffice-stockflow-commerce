@@ -37,7 +37,8 @@ const ERROR_COPY = {
 function ContractListContent() {
   const filters = useContractListFilters();
   const { paged } = filters;
-  const query = useContractList(filters.params);
+  // Mặc định "Khách tôi phụ trách" theo hồ sơ công việc: chờ quyền tải xong mới gọi, không gọi hai lần với mặc định sai
+  const query = useContractList(filters.params, filters.ready);
   const { config, updateConfig } = usePageConfig(
     P.statsStorage,
     { showStats: false },

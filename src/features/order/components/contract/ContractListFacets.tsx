@@ -1,5 +1,6 @@
 "use client";
 
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { SalesPickerField } from "@/components/backoffice/SalesPickerField";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -27,6 +28,13 @@ export function ContractListFacets({
           />
         </div>
       ) : null}
+      <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
+        <Checkbox
+          checked={filters.responsibleToMe}
+          onCheckedChange={(checked) => set({ responsibleToMe: checked === true })}
+        />
+        {RESPONSIBLE_TO_ME_LABELS.label}
+      </label>
       <label className="flex items-center gap-2 text-xs">
         <Checkbox
           checked={values.mine}

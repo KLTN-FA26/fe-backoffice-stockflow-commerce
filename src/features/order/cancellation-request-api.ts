@@ -2,7 +2,8 @@
  * Yêu cầu huỷ của khách — API layer (BE `CancellationRequestController`, docs 17 §4.8 bước 28–30, §5.4). Cùng quy ước
  * `api.ts`: path không có `v1`, parse zod một lần ở biên rồi map DTO → model FE.
  *
- * - GET  /orders/cancellation-requests?status&orderId&page&size — `sales-order-cancellations:READ` (mới nhất trước)
+ * - GET  /orders/cancellation-requests?status&orderId&customerId&responsibleToMe&page&size — `sales-order-cancellations:READ`
+ *   (mới nhất trước; `customerId`, `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-5)
  * - POST /orders/{orderId}/cancellation-requests/{requestId}/approval {note?, retainedPercent? | agreedFee?}
  *     — `sales-order-cancellations:UPDATE`; huỷ đơn trong cùng giao dịch, trả `OrderResponse`
  * - POST /orders/{orderId}/cancellation-requests/{requestId}/rejection {note} — trả yêu cầu đã quyết
@@ -42,6 +43,10 @@ export interface ListCancellationRequestParams extends ListQueryParams {
   status?: string;
   /** UUID đơn — thẻ "Yêu cầu huỷ" trên chi tiết đơn chỉ lấy yêu cầu của đơn đó. */
   orderId?: string;
+  /** Q-5: yêu cầu của một khách. */
+  customerId?: string;
+  /** Q-5: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
+  responsibleToMe?: boolean;
 }
 
 /** DTO BE → model FE (field vắng → null). Pure — export để test. */
@@ -71,10 +76,12 @@ export async function listCancellationRequests(
   params: ListCancellationRequestParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<CancellationRequest>> {
-  const { page = 0, size = PAGE_SIZE.md, status, orderId } = params;
+  const { page = 0, size = PAGE_SIZE.md, status, orderId, customerId, responsibleToMe } = params;
   const query = new URLSearchParams({ page: String(Math.max(0, page)), size: String(size) });
   if (status) query.set("status", status);
   if (orderId) query.set("orderId", orderId);
+  if (customerId) query.set("customerId", customerId);
+  if (responsibleToMe) query.set("responsibleToMe", "true");
   const { data } = await api.get<unknown>(REQUESTS_PATH, { params: query, signal });
   const parsed = cancellationRequestPageDtoSchema.parse(data);
   return { ...parsed, items: parsed.items.map(toCancellationRequest) };

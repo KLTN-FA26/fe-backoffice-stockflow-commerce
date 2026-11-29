@@ -177,3 +177,60 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
     expect(screen.getByRole("button", { name: A.send })).toBeEnabled();
   });
 });
+
+describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
+  const sentOrder = (overrides: Partial<ProductionOrder> = {}) =>
+    productionOrder({
+      status: "ACCEPTED",
+      sentAt: "2026-11-20T03:00:00Z",
+      sentBy: COORDINATOR_ID,
+      expectedCompletionDate: "2026-12-05",
+      ...overrides,
+    });
+  const dispatchCalls = (get: ReturnType<typeof setup>["get"]) =>
+    get.mock.calls.filter(([url]) => url === `${URL}/dispatch`).length;
+
+  it("Sale (không có production-dispatch:READ): BE bỏ đơn vị, ghi chú nhận đơn, sức chứa → không gọi /dispatch, không hiện các khối đó", async () => {
+    // BE G-2: producerId / producerName / acceptanceNote / capacity vắng khỏi JSON với người gọi này
+    const order = sentOrder({
+      producerId: null,
+      producerName: null,
+      producerCode: null,
+      acceptanceNote: null,
+      capacity: null,
+    });
+    const { get } = setup(order, PRODUCTION_ACTORS.sales, "sale");
+    await screen.findByText(order.code);
+    expect(screen.queryByText(PRODUCTION_LABELS.detail.producer)).not.toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_LABELS.detail.acceptanceNote)).not.toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+    ).not.toBeInTheDocument();
+    expect(dispatchCalls(get)).toBe(0);
+  });
+
+  it("Quản lý kho (có production-dispatch:READ) → gọi /dispatch, thấy thẻ gửi xưởng và đơn vị sản xuất", async () => {
+    const order = sentOrder({ producerName: "In Minh Phát", producerCode: "IN-MINHPHAT" });
+    const { get } = setup(order, PRODUCTION_ACTORS.warehouseManager, "wm");
+    expect(
+      await screen.findByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(PRODUCTION_LABELS.detail.producer)).toBeInTheDocument();
+    expect(screen.getByText("IN-MINHPHAT · In Minh Phát")).toBeInTheDocument();
+    expect(dispatchCalls(get)).toBeGreaterThan(0);
+  });
+
+  it("Sales Manager (có production-dispatch:READ) → thấy thẻ gửi xưởng; không có sức chứa (capacity vắng) → không cảnh báo", async () => {
+    const { get } = setup(
+      sentOrder({ capacity: null }),
+      PRODUCTION_ACTORS.salesManager,
+      MANAGER_ID,
+    );
+    expect(
+      await screen.findByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
+    expect(dispatchCalls(get)).toBeGreaterThan(0);
+  });
+});

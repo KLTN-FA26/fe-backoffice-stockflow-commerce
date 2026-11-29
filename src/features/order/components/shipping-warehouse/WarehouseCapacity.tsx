@@ -2,6 +2,8 @@ import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
 import { formatDecimal } from "@/lib/format/number";
 import { Notice } from "@/components/shared/Notice";
 
+import { hasCapacityWarning } from "../../shipping-warehouse-rules";
+
 import type { ShippingWarehouseOption } from "../../shipping-warehouse-schemas";
 
 const L = ORDER_SHIPPING_WAREHOUSE_LABELS.dialog;
@@ -47,21 +49,15 @@ export function CapacityDetails({ option }: { option: ShippingWarehouseOption })
 }
 
 /**
- * Cảnh báo sức chứa (BR-25): thể tích phần phải sản xuất vượt chỗ trống chỉ là CẢNH BÁO — kho vẫn chọn được. Luôn hiện,
- * không giấu trong "Chi tiết".
+ * Cảnh báo sức chứa (BR-25): phần phải sản xuất có thể không vừa chỗ trống (`exceedsProjected` / `exceedsIfAllApproved`)
+ * chỉ là CẢNH BÁO — kho vẫn chọn được. Một câu duy nhất cho cả hai cờ (KE-HOACH §5.1); không nêu số m³ (Sale không được
+ * xem sức chứa — QUYET-DINH B3). Luôn hiện, không giấu trong "Chi tiết".
  */
 export function CapacityWarnings({ option }: { option: ShippingWarehouseOption }) {
-  if (option.exceedsProjected)
-    return (
-      <Notice tone="warning" live>
-        {L.exceedsProjected}
-      </Notice>
-    );
-  if (option.exceedsIfAllApproved)
-    return (
-      <Notice tone="warning" live>
-        {L.exceedsIfAllApproved}
-      </Notice>
-    );
-  return null;
+  if (!hasCapacityWarning(option)) return null;
+  return (
+    <Notice tone="warning" live>
+      {L.capacityWarning}
+    </Notice>
+  );
 }

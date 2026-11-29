@@ -110,6 +110,31 @@ export const LoadEstimateSchema = z.object({
   createdBy: z.string().nullish(),
 });
 
+/**
+ * Ước tính cũ đã hết hiệu lực vì Sale đổi kho xuất (QUYET-DINH B1, KE-HOACH §0 Q8): BE chỉ nêu kho cũ (mã, tên) và lúc
+ * tính — không kèm số liệu, kể cả cho quản lý kho mới (HOP-DONG-API-1 §C-W W-5).
+ */
+export const StaleEstimateSchema = z.object({
+  estimateId: z.string(),
+  warehouseId: z.string(),
+  warehouseCode: z.string(),
+  warehouseName: z.string().nullish(),
+  createdAt: z.string(),
+  createdBy: z.string().nullish(),
+});
+
+/**
+ * BE `LoadEstimateOrderState` (`GET /fulfillment/load-estimates/order-state?orderId=`, §C-W W-5): ước tính hiện hành ở kho
+ * xuất hiện tại của đơn (`current`), hoặc — khi không có — ước tính mới nhất đã hết hiệu lực vì thuộc kho khác (`stale`).
+ * Cả hai vắng = đơn chưa được ước tính ở kho này.
+ */
+export const LoadEstimateOrderStateSchema = z.object({
+  orderId: z.string(),
+  shippingWarehouseId: z.string(),
+  current: LoadEstimateSchema.nullish().transform((value) => value ?? null),
+  stale: StaleEstimateSchema.nullish().transform((value) => value ?? null),
+});
+
 /** Loại xe cho ô chọn (`GET /fulfillment/vehicle-types?status=ACTIVE`): chỉ trường màn dùng. */
 export const EstimateVehicleTypeSchema = z.object({
   vehicleTypeId: z.string(),

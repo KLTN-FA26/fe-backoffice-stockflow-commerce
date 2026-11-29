@@ -114,6 +114,7 @@ export function OrderReleaseDialog({
           <ReleaseBatchField orderId={order.orderId} value={batchId} onChange={setBatch} />
         )}
         {estimateSlot?.({
+          placement: "release-dialog",
           orderId: order.orderId,
           orderNumber: order.orderNumber,
           warehouseId: warehouseId || null,

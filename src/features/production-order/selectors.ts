@@ -84,7 +84,7 @@ export function filterLabelOnRows(
 /** Bản ghi → giá trị form sửa nháp. */
 export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues {
   return {
-    producerId: order.producerId,
+    producerId: order.producerId ?? "",
     needByDate: order.needByDate,
     note: order.note ?? "",
     sampleApprovalRequired: order.sampleApprovalRequired,

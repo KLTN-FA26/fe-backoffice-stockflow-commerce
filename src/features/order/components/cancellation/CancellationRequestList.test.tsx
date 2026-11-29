@@ -308,3 +308,42 @@ describe("Lọc trạng thái yêu cầu (BE `status`)", () => {
     expect(statusParam(spy).has("status")).toBe(false);
   });
 });
+
+describe("Hàng đợi yêu cầu huỷ — responsibleToMe, customerId (HOP-DONG-API-1 §C-Q Q-5, §E5)", () => {
+  const sentParams = (spy: Awaited<ReturnType<typeof renderQueue>>) =>
+    spy.mock.calls
+      .filter(([url]) => url === REQUESTS_PATH)
+      .map(([, config]) => (config as { params: URLSearchParams }).params);
+
+  it("link của ô 'Yêu cầu huỷ chờ xử lý' (?status=PENDING&responsibleToMe=true) → gửi nguyên hai tham số cho BE", async () => {
+    const spy = await renderQueue(
+      WF4_PERMISSION_SETS.sales,
+      () => requestPage([apiCancellationRequest()]),
+      "?status=PENDING&responsibleToMe=true",
+    );
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    const params = sentParams(spy).at(-1);
+    expect(params?.get("status")).toBe("PENDING");
+    expect(params?.get("responsibleToMe")).toBe("true");
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+  });
+
+  it("mặc định không lọc theo khách phụ trách; tick → gọi lại với responsibleToMe=true", async () => {
+    const spy = await renderQueue(WF4_PERMISSION_SETS.sales);
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    expect(sentParams(spy).some((params) => params.has("responsibleToMe"))).toBe(false);
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
+  });
+
+  it("?customerId= trên URL (vd mở từ hồ sơ khách) → gửi customerId cho BE, có chip để bỏ", async () => {
+    const spy = await renderQueue(
+      WF4_PERMISSION_SETS.salesReadOnly,
+      () => requestPage([apiCancellationRequest()]),
+      "?customerId=cus-1",
+    );
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    expect(sentParams(spy).at(-1)?.get("customerId")).toBe("cus-1");
+    expect(screen.getAllByText(/Đang lọc một khách/).length).toBeGreaterThan(0);
+  });
+});

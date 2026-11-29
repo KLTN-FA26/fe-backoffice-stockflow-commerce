@@ -15,6 +15,7 @@ import { OrderDeliveryDocuments } from "./OrderDeliveryDocuments";
 import { OrderEstimateCard } from "./OrderEstimateCard";
 import { OrderFinanceCard } from "./OrderFinanceCard";
 import { OrderHistory } from "./OrderHistory";
+import { OrderLotTraceLink } from "./OrderLotTraceLink";
 import { OrderPartialShipmentCard } from "./OrderPartialShipmentCard";
 import { OrderShipments } from "./OrderShipments";
 import { OrderShippingWarehouseCard } from "./OrderShippingWarehouseCard";
@@ -89,6 +90,7 @@ export function OrderDetailTabs({
               </div>
               {fulfilmentStage && (
                 <>
+                  <OrderLotTraceLink orderId={order.orderId} can={can} />
                   <OrderShipments order={order} />
                   <OrderDeliveryDocuments orderId={order.orderId} />
                 </>

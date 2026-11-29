@@ -20,6 +20,8 @@ export interface LoadEstimateButtonProps {
   released: boolean;
   /** Dòng của đơn: ô "Hàng chèn" của chế độ "Ưu tiên + hàng chèn" (RTM-LPGROUP). */
   lines?: readonly EstimateOrderLine[];
+  /** Nhãn nút (mặc định "Ước tính xếp xe"); thẻ trên trang đơn dùng "Ước tính lại" khi ước tính cũ hết hiệu lực. */
+  label?: string;
 }
 
 /**
@@ -42,7 +44,7 @@ export function LoadEstimateButton(props: LoadEstimateButtonProps) {
         className="w-full"
         onClick={() => setOpen(true)}
       >
-        <Boxes className="size-3.5" aria-hidden="true" /> {LOAD_ESTIMATE_LABELS.open}
+        <Boxes className="size-3.5" aria-hidden="true" /> {props.label ?? LOAD_ESTIMATE_LABELS.open}
       </Button>
       {open && (
         <LoadEstimateDrawer

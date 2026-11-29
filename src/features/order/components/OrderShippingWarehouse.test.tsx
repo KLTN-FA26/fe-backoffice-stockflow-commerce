@@ -19,6 +19,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
 import {
   apiCoverage,
   apiOption,
+  apiOptionForSales,
   apiOptions,
   CHOOSE_PATH,
   COVERAGE_PATH,
@@ -61,6 +62,7 @@ async function renderOrder(
   await screen.findByRole("heading", { name: apiOrder.orderNumber });
 }
 
+const CONFIRM_TITLE = "Không dùng hàng có sẵn ở kho gợi ý?";
 const card = () => screen.findByRole("region", { name: "Kho xuất" });
 const coverageCalls = () => vi.mocked(api.get).mock.calls.filter(([url]) => url === COVERAGE_PATH);
 
@@ -193,7 +195,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
 });
 
 describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4.2 bước 2, BR-25)", () => {
-  it("S10-1: mỗi kho là tên kho + hai số docs đòi; kho đầu nói lý do gợi ý; mã kho và số từng dòng ở 'Chi tiết'; cảnh báo thiếu chỗ không chặn", async () => {
+  it("§E5: một dòng mỗi kho theo thứ tự BE, kho đầu gắn 'Gợi ý', 'Có sẵn x/y thùng; thiếu z thùng phải sản xuất'; mã kho và số từng dòng ở 'Chi tiết'; một câu cảnh báo sức chứa không chặn", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale);
     const { dialog } = await openDialog();
     const radios = within(dialog).getAllByRole("radio");
@@ -202,12 +204,13 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
       HTMLElement,
       HTMLElement,
     ];
-    // Tên kho, không phải "HCM01 — …"; lý do theo docs 17 §4.2 bước 2.
+    // Tên kho, không phải "HCM01 — …"; kho đầu danh sách là kho gợi ý (KE-HOACH §5.1).
     expect(within(hcm).getByText("Kho TP.HCM")).toBeInTheDocument();
     expect(hcm.querySelector("label")).not.toHaveTextContent("HCM01");
-    expect(hcm).toHaveTextContent("Gợi ý vì đủ hàng cho mọi dòng");
-    // Hai số chính: tồn khả dụng (thùng) và còn trống dự kiến (m³).
+    expect(within(hcm).getByText("Gợi ý")).toBeInTheDocument();
+    // Đủ hàng → chỉ "Có sẵn y/y thùng"; số m³ có vì BE gửi (người có warehouse-capacity:READ).
     expect(hcm).toHaveTextContent("Có sẵn 12/12 thùng");
+    expect(hcm).not.toHaveTextContent("thiếu");
     expect(hcm).toHaveTextContent("Còn trống dự kiến: 120,5 m³");
     // Mã kho, từng dòng và các số sức chứa khác nằm trong "Chi tiết", gập sẵn.
     const details = hcm.querySelector("details") as HTMLDetailsElement;
@@ -216,18 +219,18 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(details).toHaveTextContent("Mã kho: HCM01");
     expect(details).toHaveTextContent("CUP-12OZ-ACME: 8/8 thùng");
     expect(details).toHaveTextContent("Chờ duyệt10 m³");
-    expect(hcm).not.toHaveTextContent("Không đủ chỗ");
+    expect(hcm).not.toHaveTextContent("không đủ chỗ");
 
     expect(within(hn).getByText("Kho Hà Nội")).toBeInTheDocument();
     expect(hn).not.toHaveTextContent("Gợi ý");
-    expect(hn).toHaveTextContent("Có sẵn 5/12 thùng");
+    expect(hn).toHaveTextContent("Có sẵn 5/12 thùng; thiếu 7 thùng phải sản xuất");
     expect(hn.querySelector("details")).toHaveTextContent("CUP-12OZ-ACME: 3/8 thùng");
     expect(hn.querySelector("details")).toHaveTextContent("Cần cho phần phải sản xuất1,25 m³");
-    // Cảnh báo luôn hiện (ngoài "Chi tiết"), không chặn: vẫn chọn được kho thiếu chỗ.
-    expect(hn.querySelector("details")).not.toHaveTextContent(/Không đủ chỗ/);
-    expect(hn).toHaveTextContent(
-      /Không đủ chỗ cho phần phải sản xuất.*chỉ là cảnh báo, vẫn chọn được/,
-    );
+    // Hai cờ (exceedsProjected + exceedsIfAllApproved) → MỘT câu, ngoài "Chi tiết", không chặn.
+    expect(
+      within(hn).getAllByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
+    ).toHaveLength(1);
+    expect(hn.querySelector("details")).not.toHaveTextContent(/không đủ chỗ/);
     expect(within(hn).getByRole("radio")).toBeEnabled();
   });
 
@@ -241,53 +244,43 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(within(dialog).getByRole("button", { name: "Chọn kho và giữ hàng" })).toBeEnabled();
   });
 
-  it("S10-1: kho đầu không đủ hàng nhưng còn chỗ cho phần phải sản xuất → lý do 'còn chỗ nhiều nhất'", async () => {
+  it("§C-W W-1: Sale nhận kho không có số m³ (thiếu warehouse-capacity:READ) → không hiện khối m³, cảnh báo vẫn hiện", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
       warehouses: apiOptions(null, [
-        apiOption({
-          holdsEveryLine: false,
-          availableCartons: 5,
-          projectedFreeM3: 40,
-          neededM3: 10,
-          exceedsProjected: false,
-        }),
-        apiOption({
+        apiOptionForSales(),
+        apiOptionForSales({
           warehouseId: WH_HN,
           warehouseCode: "HN01",
           warehouseName: "Kho Hà Nội",
           holdsEveryLine: false,
-          availableCartons: 3,
-          projectedFreeM3: 5,
-          neededM3: 10,
+          availableCartons: 5,
           exceedsProjected: true,
         }),
       ]),
     });
     const { dialog } = await openDialog();
+    expect(within(dialog).queryByText(/m³/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Còn trống dự kiến/)).not.toBeInTheDocument();
     expect(
-      await within(dialog).findByText("Gợi ý vì còn chỗ nhiều nhất cho phần phải sản xuất"),
+      within(dialog).getByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ })).toBeChecked(),
-    );
   });
 
-  it("S10-1: không kho nào đủ hàng hay đủ chỗ (docs không xếp hạng) → không gợi ý, không chọn sẵn; chọn rồi mới bấm được", async () => {
-    const noRoom = (patch: Record<string, unknown>) =>
-      apiOption({ holdsEveryLine: false, exceedsProjected: true, neededM3: 9, ...patch });
+  it.each([
+    ["ORDER_STATUS", "Đơn không còn ở bước chọn kho"],
+    ["STOCK_HELD", "Đã giữ hàng tại kho này"],
+    ["PRODUCTION_ORDER_SENT", "Đã gửi đơn sản xuất cho kho này"],
+  ])("§E5: changeLock %s → nói lý do, không chọn sẵn, khoá kho và nút chọn", async (lock, text) => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
-      warehouses: apiOptions(null, [
-        noRoom({}),
-        noRoom({ warehouseId: WH_HN, warehouseCode: "HN01", warehouseName: "Kho Hà Nội" }),
-      ]),
+      warehouses: apiOptions(null, undefined, lock),
     });
-    const { user, dialog } = await openDialog();
-    expect(within(dialog).queryByText(/^Gợi ý vì/)).toBeNull();
-    const submit = within(dialog).getByRole("button", { name: "Chọn kho và giữ hàng" });
-    expect(within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ })).not.toBeChecked();
-    expect(submit).toBeDisabled();
-    await user.click(within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ }));
-    expect(submit).toBeEnabled();
+    const { dialog } = await openDialog();
+    expect(within(dialog).getByText(text)).toBeInTheDocument();
+    for (const radio of within(dialog).getAllByRole("radio")) {
+      expect(radio).toBeDisabled();
+      expect(radio).not.toBeChecked();
+    }
+    expect(within(dialog).getByRole("button", { name: "Chọn kho và giữ hàng" })).toBeDisabled();
   });
 
   it("S10-1: chỉ một kho → chọn sẵn kho đó và nói giữ hàng ngay khi chọn", async () => {
@@ -304,8 +297,8 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
   it("danh sách kho nằm trong vùng cuộn của hộp thoại (DialogScrollArea)", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale);
     const { dialog } = await openDialog();
-    const scroll = within(dialog).getByRole("radiogroup").parentElement as HTMLElement;
-    expect(scroll.className).toContain("overflow-y-auto");
+    const scroll = within(dialog).getByRole("radiogroup").closest(".overflow-y-auto");
+    expect(scroll).not.toBeNull();
   });
 
   it("kho đang là kho xuất của đơn có nhãn Đang chọn", async () => {
@@ -393,7 +386,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
     await waitFor(() => expect(coverageCalls().length).toBeGreaterThan(coverageBefore));
   });
 
-  it("chọn kho khác → gửi đúng id kho đó", async () => {
+  it("§E5: chọn kho khác trong khi kho gợi ý đang có hàng → hỏi xác nhận; đồng ý mới gửi đúng id kho đó", async () => {
     const { put } = await choose(
       apiCoverage([
         [3, 8],
@@ -401,7 +394,52 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
       ]),
       /Kho Hà Nội/,
     );
+    const confirm = await screen.findByRole("dialog", { name: CONFIRM_TITLE });
+    expect(confirm).toHaveTextContent(
+      "Kho gợi ý Kho TP.HCM đang có sẵn 12 thùng cho đơn này. Chọn Kho Hà Nội thì số thùng đó sẽ không được dùng cho đơn.",
+    );
+    expect(put).not.toHaveBeenCalled();
+    await userEvent
+      .setup()
+      .click(within(confirm).getByRole("button", { name: "Vẫn chọn kho này" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith(CHOOSE_PATH, { warehouseId: WH_HN }, KEY));
+  });
+
+  it("§E5: 'Quay lại' ở hộp xác nhận → không gửi, vẫn ở hộp chọn kho", async () => {
+    const { put, dialog } = await choose(
+      apiCoverage([
+        [0, 8],
+        [0, 4],
+      ]),
+      /Kho Hà Nội/,
+    );
+    const confirm = await screen.findByRole("dialog", { name: CONFIRM_TITLE });
+    await userEvent.setup().click(within(confirm).getByRole("button", { name: "Quay lại" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: CONFIRM_TITLE })).not.toBeInTheDocument(),
+    );
+    expect(put).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("radio", { name: /Kho Hà Nội/ })).toBeChecked();
+  });
+
+  it("§E5: kho gợi ý không có hàng nào → chọn kho khác không cần hỏi", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+      warehouses: apiOptions(null, [
+        apiOption({ holdsEveryLine: false, availableCartons: 0 }),
+        apiOption({ warehouseId: WH_HN, warehouseCode: "HN01", warehouseName: "Kho Hà Nội" }),
+      ]),
+    });
+    const { user, dialog } = await openDialog();
+    const put = vi.spyOn(api, "put").mockResolvedValue({
+      data: apiCoverage([
+        [8, 8],
+        [4, 4],
+      ]),
+    });
+    await user.click(within(dialog).getByRole("radio", { name: /Kho Hà Nội/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Chọn kho và giữ hàng" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith(CHOOSE_PATH, { warehouseId: WH_HN }, KEY));
+    expect(screen.queryByRole("dialog", { name: CONFIRM_TITLE })).not.toBeInTheDocument();
   });
 
   it("409 ORDER_SHIPPING_WAREHOUSE_LOCKED (đã giữ hàng / đã gửi Đơn sản xuất) → đóng hộp thoại, toast tiếng Việt, tải lại đơn", async () => {

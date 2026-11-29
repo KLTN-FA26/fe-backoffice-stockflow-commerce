@@ -134,6 +134,8 @@ export interface ContractListParams {
   signByBefore?: string;
   termsReview?: string;
   q?: string;
+  /** Q-2: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
+  responsibleToMe?: boolean;
 }
 export function listSalesContracts(params: ContractListParams, signal?: AbortSignal) {
   return optionalContractEndpoint(async () => {

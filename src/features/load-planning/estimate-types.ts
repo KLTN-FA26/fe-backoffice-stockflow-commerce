@@ -10,8 +10,10 @@ import type {
   EstimateVehicleTypeSchema,
   EstimateWarningSchema,
   KitWarningSchema,
+  LoadEstimateOrderStateSchema,
   LoadEstimateSchema,
   MissingLineSchema,
+  StaleEstimateSchema,
 } from "./estimate-schemas";
 
 export type LoadEstimate = z.infer<typeof LoadEstimateSchema>;
@@ -23,3 +25,5 @@ export type EstimateUnplaced = z.infer<typeof EstimateUnplacedSchema>;
 export type EstimateMeta = z.infer<typeof EstimateMetaSchema>;
 export type EstimateVehicleType = z.infer<typeof EstimateVehicleTypeSchema>;
 export type CreateEstimateInput = z.infer<typeof CreateEstimateInputSchema>;
+export type StaleEstimate = z.infer<typeof StaleEstimateSchema>;
+export type LoadEstimateOrderState = z.infer<typeof LoadEstimateOrderStateSchema>;

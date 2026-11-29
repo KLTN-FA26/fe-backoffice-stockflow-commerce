@@ -31,7 +31,8 @@ export function withCurrent(
 }
 
 export interface ScheduleFilterOptions {
-  producers: HeaderFilterOption[];
+  /** `null` = không có `production-dispatch:READ` — không có nút lọc đơn vị (§C-G G-2). */
+  producers: HeaderFilterOption[] | null;
   warehouses: HeaderFilterOption[];
 }
 
@@ -78,9 +79,11 @@ export function scheduleHeaderFilters(
   return {
     orders: {
       [C.CODE]: text(col.code, filters.code, (code) => set({ code })),
-      [C.PRODUCER]: option(col.producer, options.producers, filters.producerId, (producerId) =>
-        set({ producerId }),
-      ),
+      [C.PRODUCER]:
+        options.producers &&
+        option(col.producer, options.producers, filters.producerId, (producerId) =>
+          set({ producerId }),
+        ),
       [C.ORDER]: order(col.order),
       [C.WAREHOUSE]: warehouse(col.warehouse),
       [C.NEED_BY]: <DateRangeFilter state={state} label={col.needBy} />,

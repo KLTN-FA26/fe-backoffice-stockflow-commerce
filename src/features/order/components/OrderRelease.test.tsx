@@ -558,6 +558,7 @@ describe("Release đơn — khe 'Ước tính xếp xe'", () => {
     );
     expect(within(dialog).getByText("khe ước tính")).toBeInTheDocument();
     expect(slot).toHaveBeenLastCalledWith({
+      placement: "release-dialog",
       orderId: apiOrder.orderId,
       orderNumber: apiOrder.orderNumber,
       warehouseId: null,
@@ -581,12 +582,28 @@ describe("Release đơn — khe 'Ước tính xếp xe'", () => {
     clickOrderDetailTab("Giao hàng");
     expect(await screen.findByText("khe ước tính")).toBeInTheDocument();
     expect(slot).toHaveBeenCalledWith({
+      placement: "order-card",
       orderId: apiOrder.orderId,
       orderNumber: apiOrder.orderNumber,
       warehouseId: null,
       released: true,
       lines: expect.any(Array),
     });
+  });
+
+  it("§E5: đơn Đã xác nhận cũng có thẻ Xếp xe (ước tính theo kho xuất đã chọn) với released = false", async () => {
+    const slot = vi.fn<OrderEstimateSlot>(() => <span>khe ước tính</span>);
+    mockOrderApiGet(ORDER_PERMISSION_SETS.readOnly, {
+      [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
+      [HISTORY_PATH]: () => [],
+    });
+    await renderDetailScreen(slot);
+    await screen.findByRole("tab", { name: "Giao hàng" });
+    clickOrderDetailTab("Giao hàng");
+    expect(await screen.findByText("khe ước tính")).toBeInTheDocument();
+    expect(slot).toHaveBeenCalledWith(
+      expect.objectContaining({ placement: "order-card", released: false }),
+    );
   });
 
   it("đơn chưa release / đã giao / đang giữ không có khe trong thẻ Xếp xe", async () => {
