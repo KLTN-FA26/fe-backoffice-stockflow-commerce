@@ -26,7 +26,9 @@ import {
   sendBlockersText,
 } from "../../sales-contract-rules";
 import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
+import { contractBatchPlanMismatch } from "../../sales-contract-batch-plan";
 
+import { BatchPlanSendNotice } from "./BatchPlanNotice";
 import { ContractDownloads } from "./ContractDownloads";
 import { SignContractDialog } from "./SignContractDialog";
 
@@ -117,6 +119,7 @@ export function ContractActions({
   };
   const money = (amount: number) => formatMoney(amount, contract.totals.currency);
   const warning = contract.creditWarning;
+  const batchPlan = contractBatchPlanMismatch(contract);
   // R7 (S06-3): thiếu cửa sổ giao thì khoá nút và nói thiếu gì ngay dưới nút, không để lỗi hiện sau khi xác nhận.
   const blocked = contractTermsNeedApproval(contract)
     ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
@@ -217,7 +220,10 @@ export function ContractActions({
             },
           )
         }
-      />
+      >
+        {/* E-BO5: the quote planned another number of batches — said here, never blocking the send. */}
+        {batchPlan && <BatchPlanSendNotice mismatch={batchPlan} />}
+      </ConfirmDialog>
       <ConfirmDialog
         open={dialog === "cancel"}
         onOpenChange={(next) => !next && close()}

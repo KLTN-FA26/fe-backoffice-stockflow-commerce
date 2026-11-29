@@ -69,7 +69,11 @@ export function ContractEditor({
       {contract.termsReview != null && (
         <ContractTermsEditor form={form} standardTerms={contract.standardTerms} />
       )}
-      <DeliveryScheduleEditor form={form} lines={order.lines} />
+      <DeliveryScheduleEditor
+        form={form}
+        lines={order.lines}
+        plannedBatches={contract.plannedDeliveryBatches}
+      />
       <div className="flex justify-end">
         <Button
           type="button"

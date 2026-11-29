@@ -33,6 +33,18 @@ function shortAddress(address: CustomerAddressRef): string {
     .join(" — ");
 }
 
+/** The address the order will get: the picked one, else the default (or the only one) the BE takes. */
+function chosenAddress(
+  addresses: readonly CustomerAddressRef[],
+  value: string,
+): CustomerAddressRef | undefined {
+  if (value) return addresses.find((address) => address.addressId === value);
+  return (
+    addresses.find((address) => address.defaultAddress) ??
+    (addresses.length === 1 ? addresses[0] : undefined)
+  );
+}
+
 /**
  * Địa chỉ của đơn: "" = địa chỉ mặc định (BE tự lấy). Chỉ có một địa chỉ (hoặc chưa tải được sổ địa chỉ) thì không có gì
  * để chọn → hiện chữ, không hiện ô chọn (R6, S03-2).
@@ -51,9 +63,7 @@ function AddressField({
   addresses: readonly CustomerAddressRef[];
 }) {
   const fallback = addresses.find((address) => address.defaultAddress);
-  const chosen = value
-    ? addresses.find((address) => address.addressId === value)
-    : (fallback ?? (addresses.length === 1 ? addresses[0] : undefined));
+  const chosen = chosenAddress(addresses, value);
   if (addresses.length <= 1)
     return (
       <div className="flex min-w-0 flex-col gap-1">
@@ -110,6 +120,13 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
     const only = ofType(type);
     return only.length === 1 && !only[0]?.defaultAddress ? only[0]?.addressId : undefined;
   };
+  const shippingAddress = chosenAddress(ofType("SHIPPING"), shipping);
+  // E-BO4 (HOP-DONG-API-2 §C1): the quote's shipping fee is priced for its delivery province; another province is only a
+  // warning — the BE never refuses a conversion for it. No code on either side → nothing to compare, no warning.
+  const provinceDiffers =
+    !!quote.deliveryProvinceCode &&
+    !!shippingAddress?.provinceCode &&
+    shippingAddress.provinceCode !== quote.deliveryProvinceCode;
 
   return (
     <FormDialogBody
@@ -144,6 +161,13 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
       {addresses.isError && (
         <Notice tone="warning">
           Không tải được sổ địa chỉ — đơn sẽ dùng địa chỉ mặc định của khách.
+        </Notice>
+      )}
+      {provinceDiffers && (
+        <Notice tone="warning">
+          {QUOTE_FORM_LABELS.convert.provinceDiffers(
+            quote.deliveryProvinceName ?? quote.deliveryProvinceCode ?? "",
+          )}
         </Notice>
       )}
       <AddressField

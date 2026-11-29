@@ -12,17 +12,27 @@ import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 import { toOrder } from "./api";
 import { orderDtoSchema } from "./schemas";
 
+import type { ShippingAddressChangeBody } from "./address-change-schemas";
 import type { OrderMutationVars } from "./api";
-import type { ShippingAddressChangeValues } from "./input-schemas";
 import type { Order } from "./types";
 
-export type ChangeShippingAddressInput = OrderMutationVars<ShippingAddressChangeValues>;
+/**
+ * AC3 (HOP-DONG-API-2 §C3): after signing the body also carries `note`, exactly one of `evidenceUploadId` /
+ * `evidenceMessageId` and `surcharge` (before VAT); a DRAFT order sends the address only (`toAddressChangeBody`).
+ */
+export type ChangeShippingAddressInput = OrderMutationVars<ShippingAddressChangeBody>;
 
 export async function changeShippingAddress(input: ChangeShippingAddressInput): Promise<Order> {
-  const { id, shippingAddressId, idempotencyKey } = input;
+  const { id, idempotencyKey, ...body } = input;
   const { data } = await api.put<unknown>(
     `/orders/${encodeURIComponent(id)}/shipping-address`,
-    { shippingAddressId },
+    {
+      shippingAddressId: body.shippingAddressId,
+      ...(body.note !== undefined ? { note: body.note } : {}),
+      ...(body.evidenceUploadId ? { evidenceUploadId: body.evidenceUploadId } : {}),
+      ...(body.evidenceMessageId ? { evidenceMessageId: body.evidenceMessageId } : {}),
+      ...(body.surcharge !== undefined ? { surcharge: body.surcharge } : {}),
+    },
     idempotencyRequestConfig(idempotencyKey),
   );
   return toOrder(orderDtoSchema.parse(data));

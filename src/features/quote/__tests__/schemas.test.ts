@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, QUOTE_ROW } from "../__fixtures__/quote-ds02";
-import { toQuoteBody } from "../form-body";
+import { toQuoteBody, toQuoteFormValues } from "../form-body";
 import { quoteFormSchema } from "../form-schemas";
 import { quoteDtoSchema, quotePageDtoSchema } from "../schemas";
 import { lineAmount, previewTotals, tierPrice } from "../selectors";
@@ -130,6 +130,92 @@ describe("quote form → BE body", () => {
           ],
         }),
       ).toEqual([]);
+    });
+  });
+});
+
+describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG-API-2 §C1)", () => {
+  const base = {
+    customerId: QUOTE_ACCEPTED.customerId,
+    validUntil: "2099-12-31",
+    requestedDeliveryDate: "",
+    terms: "",
+    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", hasCustomerPrice: true, tiers: [] }],
+    plateFees: [],
+    shippingFee: "",
+    hasShippingFee: false,
+    plannedDeliveryBatches: "",
+    deliveryProvinceCode: "",
+    deliveryProvinceName: "",
+  };
+  const issuesOf = (patch: object) =>
+    quoteFormSchema
+      .safeParse({ ...base, ...patch })
+      .error?.issues.map((issue) => issue.path.join(".")) ?? [];
+
+  it("DTO đọc ba trường khi BE gửi, vắng (BE cũ / chưa đặt) thì là null", () => {
+    const withPlan = quoteDtoSchema.parse({
+      ...QUOTE_ACCEPTED,
+      plannedDeliveryBatches: 3,
+      deliveryProvinceCode: "79",
+      deliveryProvinceName: "Thành phố Hồ Chí Minh",
+    });
+    expect(withPlan).toMatchObject({
+      plannedDeliveryBatches: 3,
+      deliveryProvinceCode: "79",
+      deliveryProvinceName: "Thành phố Hồ Chí Minh",
+    });
+    const without = quoteDtoSchema.parse(QUOTE_ACCEPTED);
+    expect(without.plannedDeliveryBatches).toBeNull();
+    expect(without.deliveryProvinceCode).toBeNull();
+    expect(without.deliveryProvinceName).toBeNull();
+  });
+
+  it("số đợt từ 1 đến 20; 0, 21 và chữ bị chặn; để trống được", () => {
+    expect(issuesOf({ plannedDeliveryBatches: "1" })).toEqual([]);
+    expect(issuesOf({ plannedDeliveryBatches: "20" })).toEqual([]);
+    expect(issuesOf({ plannedDeliveryBatches: "" })).toEqual([]);
+    for (const bad of ["0", "21", "2a"])
+      expect(issuesOf({ plannedDeliveryBatches: bad })).toEqual(["plannedDeliveryBatches"]);
+  });
+
+  it("tỉnh / thành: đủ mã và tên, hoặc không có gì — thiếu một trong hai là lỗi ở deliveryProvinceName", () => {
+    expect(issuesOf({ deliveryProvinceCode: "79", deliveryProvinceName: "TP HCM" })).toEqual([]);
+    expect(issuesOf({ deliveryProvinceCode: "79" })).toEqual(["deliveryProvinceName"]);
+    expect(issuesOf({ deliveryProvinceName: "TP HCM" })).toEqual(["deliveryProvinceName"]);
+  });
+
+  it("body gửi BE mang ba trường khi có, bỏ hẳn khi trống (như requestedDeliveryDate)", () => {
+    const body = toQuoteBody(
+      quoteFormSchema.parse({
+        ...base,
+        plannedDeliveryBatches: "3",
+        deliveryProvinceCode: "79",
+        deliveryProvinceName: "Thành phố Hồ Chí Minh",
+      }),
+    );
+    expect(body).toMatchObject({
+      plannedDeliveryBatches: 3,
+      deliveryProvinceCode: "79",
+      deliveryProvinceName: "Thành phố Hồ Chí Minh",
+    });
+    const empty = toQuoteBody(quoteFormSchema.parse(base));
+    expect(empty).not.toHaveProperty("plannedDeliveryBatches");
+    expect(empty).not.toHaveProperty("deliveryProvinceCode");
+    expect(empty).not.toHaveProperty("deliveryProvinceName");
+  });
+
+  it("sửa báo giá: form đọc lại giá trị đã lưu", () => {
+    const quote = quoteDtoSchema.parse({
+      ...QUOTE_DRAFT_PLATE_UNPRICED,
+      plannedDeliveryBatches: 2,
+      deliveryProvinceCode: "01",
+      deliveryProvinceName: "Thành phố Hà Nội",
+    });
+    expect(toQuoteFormValues(quote)).toMatchObject({
+      plannedDeliveryBatches: "2",
+      deliveryProvinceCode: "01",
+      deliveryProvinceName: "Thành phố Hà Nội",
     });
   });
 });
