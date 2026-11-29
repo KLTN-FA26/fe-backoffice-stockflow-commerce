@@ -161,6 +161,26 @@ describe("OrderShortageSection", () => {
     );
   });
 
+  it("'Giảm số thùng' khi không còn gì để giao (UNH-R1) → xác nhận nói đơn sẽ bị huỷ, không phí, hoàn tiền; không nói 'tiếp tục đóng gói'", async () => {
+    await open(previewOf(answeredCard("REDUCE_CARTONS", { reduceCancelsOrder: true })));
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Thực hiện: Giảm số thùng" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/đơn sẽ được huỷ.*không mất phí/i);
+    expect(dialog).toHaveTextContent(/Tiền đã thu của đơn được hoàn lại cho khách/);
+    expect(dialog).not.toHaveTextContent(/tiếp tục đóng gói/);
+    expect(dialog).not.toHaveTextContent(/số phải thu giảm/);
+    await user.click(screen.getByRole("button", { name: "Xác nhận thực hiện" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        `${EXEC}/reduce-cartons`,
+        { version: 3 },
+        expect.anything(),
+      ),
+    );
+  });
+
   it("'Huỷ đơn' → ghi chú điền sẵn, gọi cancel", async () => {
     await open(previewOf(answeredCard("CANCEL_ORDER")));
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });

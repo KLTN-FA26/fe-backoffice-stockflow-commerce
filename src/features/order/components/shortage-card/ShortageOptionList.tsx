@@ -13,7 +13,7 @@ export function ShortageOptionList({
   chosen,
   expectedDateSource,
 }: {
-  card: Pick<ShortageCard, "missingCartons" | "batch">;
+  card: Pick<ShortageCard, "missingCartons" | "batch" | "reduceCancelsOrder">;
   options: readonly ShortageCardOption[];
   chosen?: ShortageCardOption["option"];
   expectedDateSource?: string | null;

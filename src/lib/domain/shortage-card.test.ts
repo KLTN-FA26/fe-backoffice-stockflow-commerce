@@ -46,6 +46,19 @@ describe("shortageOptionEffects — hệ quả từng hướng", () => {
     );
     expect(lines.join(" ")).toContain("đợt 2, 3");
   });
+  it("giảm số thùng khi không còn gì để giao (UNH-R1) → đơn sẽ được huỷ, không mất phí, hoàn tiền", () => {
+    const lines = shortageOptionEffects(
+      { option: "REDUCE_CARTONS", amountReduced: 2530000 },
+      { ...card, reduceCancelsOrder: true },
+    );
+    expect(lines).toEqual(["Đơn sẽ được huỷ, không mất phí, hoàn tiền đã trả."]);
+    expect(
+      shortageOptionEffects(
+        { option: "REDUCE_CARTONS", amountReduced: 2530000 },
+        { ...card, reduceCancelsOrder: false },
+      )[0],
+    ).toMatch(/^Bỏ 2 thùng thiếu/);
+  });
   it("huỷ đơn có thể có phí → nêu phí theo thoả thuận", () => {
     const lines = shortageOptionEffects(
       { option: "CANCEL_ORDER", refundUpTo: 30000000, feePossible: true },

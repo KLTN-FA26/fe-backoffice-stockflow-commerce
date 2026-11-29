@@ -53,7 +53,11 @@ export function ShortageActive({
       <ShortageLinesTable lines={live?.lines ?? preview.lines} />
       {batch && (
         <ShortageOptionList
-          card={{ missingCartons: missing, batch }}
+          card={{
+            missingCartons: missing,
+            batch,
+            reduceCancelsOrder: live?.reduceCancelsOrder ?? false,
+          }}
           options={live?.options ?? preview.options}
           chosen={live?.chosen?.option}
           expectedDateSource={liveStaff?.expectedDateSource ?? preview.expectedDateSource}

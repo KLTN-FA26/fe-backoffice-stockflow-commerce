@@ -28,15 +28,19 @@ export function ShortageReduceAction({ order, card, allowed }: ShortageExecutePr
       <ExecuteButton option="REDUCE_CARTONS" allowed={allowed} onClick={dialog.show} />
       {dialog.open && (
         <ShortageConfirmDialog
-          title={C.reduceTitle}
-          lines={[
-            C.reduceBody(
-              card.missingCartons,
-              card.batch.seq,
-              amount != null ? formatMoney(amount, "VND") : "—",
-            ),
-            C.reduceNoContract,
-          ]}
+          title={card.reduceCancelsOrder ? C.reduceCancelsTitle : C.reduceTitle}
+          lines={
+            card.reduceCancelsOrder
+              ? C.reduceCancelsLines
+              : [
+                  C.reduceBody(
+                    card.missingCartons,
+                    card.batch.seq,
+                    amount != null ? formatMoney(amount, "VND") : "—",
+                  ),
+                  C.reduceNoContract,
+                ]
+          }
           isPending={isPending}
           error={dialog.error}
           onClose={dialog.close}

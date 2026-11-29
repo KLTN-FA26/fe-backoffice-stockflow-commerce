@@ -92,6 +92,8 @@ export const SHORTAGE_LABELS = {
     PRODUCTION_ORDER: "Ngày dự kiến theo Đơn sản xuất đang mở.",
     STANDARD_LEAD_TIME: "Ngày dự kiến theo thời gian sản xuất chuẩn.",
   } as Readonly<Record<string, string>>,
+  /** UNH-R1 (D54): "Giảm số thùng" khi không còn gì để giao — cùng câu dưới nút của khách (cổng khách hàng). */
+  reduceCancelsOrder: "Đơn sẽ được huỷ, không mất phí, hoàn tiền đã trả.",
   historyTitle: "Các thẻ đã gửi",
   historyEmpty: "Chưa gửi thẻ nào cho đơn này.",
   loading: "Đang tải thẻ thiếu thùng…",
@@ -142,6 +144,12 @@ export const SHORTAGE_LABELS = {
     reduceBody: (missing: number, seq: number, amount: string) =>
       `Bỏ ${missing} thùng thiếu của đợt ${seq}; số phải thu giảm ${amount}.`,
     reduceNoContract: "Không cần phụ lục hợp đồng; đơn được gỡ treo và tiếp tục đóng gói.",
+    /** UNH-R1: không còn thùng nào để giao — hướng này huỷ đơn (OUT_OF_STOCK), không phí, hoàn tiền đã thu. */
+    reduceCancelsTitle: "Thực hiện: giảm số thùng (huỷ đơn)",
+    reduceCancelsLines: [
+      "Không còn thùng nào để giao nên đơn sẽ được huỷ với lý do hết hàng, không mất phí.",
+      "Tiền đã thu của đơn được hoàn lại cho khách; thùng đã lấy được đưa vào hàng đợi cất lại kho.",
+    ],
     shipPartTitle: "Thực hiện: giao một phần rồi đóng phần còn lại",
     shipPartLines: [
       "Cho phép giao một phần, huỷ các dòng thiếu và gỡ treo đơn.",
