@@ -20,6 +20,7 @@ import { QuoteGeneralFields } from "./form/QuoteGeneralFields";
 import { QuoteLineEditor } from "./form/QuoteLineEditor";
 import { QuoteSummaryPanel } from "./form/QuoteSummaryPanel";
 import { useQuoteForm } from "./form/useQuoteForm";
+import { QuoteShippingEstimateBox } from "./shipping-estimate/QuoteShippingEstimateBox";
 
 import type { CustomerSku, Quote } from "@/features/quote/types";
 
@@ -156,6 +157,8 @@ export function QuoteForm({
               </section>
             )}
             {q.customerId && <QuoteFeesEditor form={form} />}
+            {/* E-BO2: internal shipping estimate beside the fees (gated inside, never on the PDF). */}
+            {q.customerId && <QuoteShippingEstimateBox form={form} quoteId={quote?.id} />}
           </div>
           <aside aria-label={QUOTE_FORM_LABELS.summary.region} className="xl:sticky xl:top-4">
             <QuoteSummaryPanel

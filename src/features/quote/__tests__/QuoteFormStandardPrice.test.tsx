@@ -83,15 +83,17 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/quotes", expect.anything()));
-    const empty = api.post.mock.calls[0]?.[1] as { fees: { kind: string }[] };
+    // The shipping estimate box (E-BO2) posts to its own endpoint too: read the quote saves only.
+    const saves = () => api.post.mock.calls.filter(([url]) => url === "/quotes");
+    const empty = saves()[0]?.[1] as { fees: { kind: string }[] };
     expect(empty.fees.some((entry) => entry.kind === "SHIPPING_FEE")).toBe(false);
 
     api.post.mockClear();
     await user.type(fee, "50000");
     expect(fee).toHaveValue("50.000");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
-    await waitFor(() => expect(api.post).toHaveBeenCalled());
-    const body = api.post.mock.calls[0]?.[1] as { fees: { kind: string; amount?: number }[] };
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    const body = saves()[0]?.[1] as { fees: { kind: string; amount?: number }[] };
     expect(body.fees.filter((entry) => entry.kind === "SHIPPING_FEE")).toEqual([
       { kind: "SHIPPING_FEE", amount: 50000 },
     ]);
