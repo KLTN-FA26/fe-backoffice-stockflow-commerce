@@ -2,6 +2,11 @@ import type { z } from "zod";
 
 import type { creditPositionDtoSchema, creditProfileInputSchema } from "./credit-profile-schemas";
 import type { customerOrderRowSchema, customerQuoteRowSchema } from "./documents-schemas";
+import type {
+  paymentInstallmentDtoSchema,
+  paymentScheduleDtoSchema,
+  paymentScheduleInputSchema,
+} from "./payment-schedule-schemas";
 import type { salesContactDtoSchema } from "./list-extras-schemas";
 import type {
   creditProfileDtoSchema,
@@ -33,3 +38,6 @@ export type PortalActivationValues = z.infer<typeof portalActivationInputSchema>
 export type CustomerQuoteRow = z.infer<typeof customerQuoteRowSchema>;
 export type CustomerOrderRow = z.infer<typeof customerOrderRowSchema>;
 export type SalesContact = z.infer<typeof salesContactDtoSchema>;
+export type PaymentSchedule = z.infer<typeof paymentScheduleDtoSchema>;
+export type PaymentInstallment = z.infer<typeof paymentInstallmentDtoSchema>;
+export type PaymentScheduleValues = z.infer<typeof paymentScheduleInputSchema>;

@@ -1,0 +1,324 @@
+/**
+ * HOP-DONG-API-1 §E4, §C-S — lịch thanh toán mặc định trên hồ sơ khách: xem (READ), đề xuất (UPDATE, "Lưu đề xuất"), lưu
+ * và duyệt / duyệt (APPROVE), lịch mặc định khi chưa đặt, ba lỗi của BE; gate các thẻ cũ (KE-HOACH §3.5, QUYET-DINH F1).
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
+import { apiError, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
+
+import { CreditProfileCard } from "../components/detail/CreditProfileCard";
+import { CustomerDetailTabs } from "../components/detail/CustomerDetailTabs";
+import { PaymentScheduleCard } from "../components/detail/PaymentScheduleCard";
+
+import type { PermissionCode } from "@/lib/auth";
+import type { TestRole } from "@/test/api-screen";
+import type { Customer } from "../types";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin/customers/c-1",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const CUSTOMER = "c-1";
+const PATH = `/customers/${CUSTOMER}/payment-schedule`;
+const P = PAYMENT_SCHEDULE_PERMISSIONS;
+/** Bộ quyền lịch thanh toán sau V20270130000100 (B2): Sale đọc + đề xuất, Kế toán đủ ba, Sales Manager chỉ đọc. */
+const GRANTS: Partial<Record<TestRole, PermissionCode[]>> = {
+  SALES_STAFF: [P.read, P.update],
+  ACCOUNTANT: [P.read, P.update, P.approve],
+  SALES_MANAGER: [P.read],
+};
+
+const configured = {
+  customerId: CUSTOMER,
+  configured: true,
+  installments: [
+    { seq: 1, name: "Cọc", percent: 30, milestone: "ON_SIGNING", dueDays: 0 },
+    { seq: 2, name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY" },
+    { seq: 3, name: "Sau giao", percent: 30, milestone: "AFTER_DELIVERY", dueDays: 30 },
+  ],
+  setBy: "u-1",
+  setByName: "Sale An",
+  setAt: "2026-11-20T02:00:00Z",
+  note: "Theo thoả thuận",
+  version: 4,
+  paysAfterDelivery: true,
+  awaitingApproval: true,
+};
+const unconfigured = {
+  customerId: CUSTOMER,
+  configured: false,
+  installments: [{ seq: 1, name: "Thanh toán đủ", percent: 100, milestone: "BEFORE_DELIVERY" }],
+  version: 0,
+  paysAfterDelivery: false,
+  awaitingApproval: false,
+};
+
+function renderCard(
+  role: TestRole,
+  routes: Parameters<typeof mockApi>[1] = { get: { [PATH]: () => configured } },
+  extra: PermissionCode[] = GRANTS[role] ?? [],
+) {
+  const api = mockApi(role, routes, { extra });
+  renderScreen(<PaymentScheduleCard customerId={CUSTOMER} />, role);
+  return api;
+}
+
+describe("Thẻ lịch thanh toán — xem (S-1)", () => {
+  it("bảng đợt, tổng 100%, người đặt, phiên bản, 'Chờ Kế toán duyệt', câu 'mẫu cho hợp đồng mới'", async () => {
+    renderCard("SALES_MANAGER");
+    expect(await screen.findByText("Cọc")).toBeInTheDocument();
+    expect(screen.getByText("Sau khi giao")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText("Chờ Kế toán duyệt")).toBeInTheDocument();
+    expect(screen.getByText(/Mẫu cho hợp đồng mới; không đổi hợp đồng đã ký/)).toBeInTheDocument();
+    expect(screen.getByText(/Sale An/)).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    // Sales Manager chỉ đọc (SM mất :UPDATE, KE-HOACH §0 Q4)
+    expect(screen.queryByRole("button", { name: /Sửa lịch|Duyệt/ })).toBeNull();
+  });
+
+  it("chưa đặt riêng (configured=false) → lịch mặc định của BE, không phải lỗi", async () => {
+    renderCard("SALES_STAFF", { get: { [PATH]: () => unconfigured } });
+    expect(await screen.findByText("Thanh toán đủ")).toBeInTheDocument();
+    expect(screen.getByText(/Khách chưa có lịch riêng/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đặt lịch riêng" })).toBeInTheDocument();
+  });
+
+  it("không có customer-payment-schedules:READ → không hiện, không gọi BE", async () => {
+    const api = renderCard("WAREHOUSE_MANAGER", { get: { [PATH]: () => configured } }, []);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByText("Lịch thanh toán mặc định")).toBeNull();
+    expect(api.get.mock.calls.some(([url]) => url === PATH)).toBe(false);
+  });
+
+  it("lỗi tải → câu lỗi + Thử lại", async () => {
+    renderCard("SALES_STAFF", {
+      get: {
+        [PATH]: () => {
+          throw apiError(500, "INTERNAL_ERROR");
+        },
+      },
+    });
+    expect(
+      await screen.findByText("Không tải được lịch thanh toán của khách."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+  });
+});
+
+async function openDialog() {
+  await userEvent.click(await screen.findByRole("button", { name: "Sửa lịch" }));
+  return screen.findByRole("dialog");
+}
+
+describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () => {
+  it("Sale: nút 'Lưu đề xuất', gửi đủ đợt + expectedVersion", async () => {
+    const api = renderCard("SALES_STAFF", {
+      get: { [PATH]: () => configured },
+      put: { [PATH]: () => ({ ...configured, version: 5 }) },
+    });
+    const dialog = await openDialog();
+    expect(within(dialog).queryByRole("button", { name: "Lưu và duyệt" })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu đề xuất" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0]?.[1]).toEqual({
+      installments: [
+        { name: "Cọc", percent: 30, milestone: "ON_SIGNING", dueDays: 0 },
+        { name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY" },
+        { name: "Sau giao", percent: 30, milestone: "AFTER_DELIVERY", dueDays: 30 },
+      ],
+      note: "Theo thoả thuận",
+      expectedVersion: 4,
+    });
+  });
+
+  it("tổng khác 100% → báo tại chỗ, không gọi PUT", async () => {
+    const api = renderCard("SALES_STAFF", { get: { [PATH]: () => configured }, put: {} });
+    const dialog = await openDialog();
+    const first = within(dialog).getByLabelText("Tỷ lệ đợt 1 (%)");
+    await userEvent.clear(first);
+    await userEvent.type(first, "20");
+    expect(within(dialog).getByText("Tổng hiện tại: 90%")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu đề xuất" }));
+    expect(
+      await within(dialog).findByText("Tổng tỷ lệ các đợt phải đúng 100%"),
+    ).toBeInTheDocument();
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "CUSTOMER_OWNED_BY_OTHER_SALES",
+      apiError(409, "CUSTOMER_OWNED_BY_OTHER_SALES", undefined, "owned", {
+        salesOwnerName: "Sale Bình",
+      }),
+      /Khách do Sale Bình phụ trách/,
+    ],
+    [
+      "PAYMENT_SCHEDULE_NEEDS_CREDIT",
+      apiError(409, "PAYMENT_SCHEDULE_NEEDS_CREDIT"),
+      /chưa có hạn mức công nợ/,
+    ],
+    ["OPTIMISTIC_LOCK", apiError(409, "OPTIMISTIC_LOCK"), /vừa được người khác sửa, đã tải lại/],
+  ])("lỗi %s → câu tại chỗ trong hộp thoại", async (_code, error, text) => {
+    const api = renderCard("SALES_STAFF", {
+      get: { [PATH]: () => configured },
+      put: {
+        [PATH]: () => {
+          throw error;
+        },
+      },
+    });
+    const dialog = await openDialog();
+    const reads = api.get.mock.calls.filter(([url]) => url === PATH).length;
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu đề xuất" }));
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
+    if (_code === "OPTIMISTIC_LOCK")
+      await waitFor(() =>
+        expect(api.get.mock.calls.filter(([url]) => url === PATH).length).toBeGreaterThan(reads),
+      );
+  });
+
+  it("Kế toán: 'Lưu và duyệt' trong hộp thoại; 'Duyệt' gửi expectedVersion khi lịch đang chờ", async () => {
+    const api = renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => configured },
+      post: {
+        [`${PATH}/approval`]: () => ({ ...configured, awaitingApproval: false, version: 5 }),
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Duyệt" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${PATH}/approval`, { expectedVersion: 4 }),
+    );
+    const dialog = await openDialog();
+    expect(within(dialog).getByRole("button", { name: "Lưu và duyệt" })).toBeInTheDocument();
+  });
+
+  it("Kế toán: lịch không chờ duyệt → không có nút 'Duyệt'", async () => {
+    renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => ({ ...configured, awaitingApproval: false }) },
+    });
+    expect(await screen.findByRole("button", { name: "Sửa lịch" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
+  });
+});
+
+const customer = {
+  customerId: CUSTOMER,
+  fullName: "Công ty An",
+  email: "an@khach.example",
+  status: "ACTIVE",
+  version: 0,
+  createdAt: "2026-11-20T02:00:00Z",
+} as Customer;
+
+function renderTabs(role: TestRole, search = "", extra: PermissionCode[] = GRANTS[role] ?? []) {
+  const granted = new Set<string>([...ROLE_PERMISSIONS[role], ...extra]);
+  mockApi(
+    role,
+    {
+      get: {
+        [PATH]: () => configured,
+        [`/customers/${CUSTOMER}/legal-profile`]: () => {
+          throw apiError(404, "LEGAL_PROFILE_NOT_FOUND");
+        },
+        [`/customers/${CUSTOMER}/credit-profile`]: () => ({
+          customerId: CUSTOMER,
+          configured: false,
+          currency: "VND",
+          version: -1,
+        }),
+        [`/orders/credit-position/${CUSTOMER}`]: () => ({
+          customerId: CUSTOMER,
+          exposure: 0,
+          currency: "VND",
+          hasOverdue: false,
+        }),
+      },
+    },
+    { extra },
+  );
+  renderScreen(
+    <CustomerDetailTabs customer={customer} can={(code) => granted.has(code)} />,
+    role,
+    search,
+  );
+}
+
+describe("Hồ sơ khách — tab lịch thanh toán và gate các thẻ (§E4)", () => {
+  it("?tab=payment-schedule mở tab 'Lịch thanh toán' với READ", async () => {
+    renderTabs("SALES_STAFF", "?tab=payment-schedule");
+    expect(await screen.findByRole("tab", { name: "Lịch thanh toán" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await screen.findByText("Cọc")).toBeInTheDocument();
+  });
+
+  it("không có READ → không có tab", async () => {
+    renderTabs("WAREHOUSE_MANAGER", "?tab=payment-schedule", []);
+    expect(screen.queryByRole("tab", { name: "Lịch thanh toán" })).toBeNull();
+  });
+
+  it("Kế toán (đọc được, mất customer-legal-profiles:UPDATE) không có nút nhập pháp lý", async () => {
+    // Mọi vai trò back-office giữ `customer-legal-profiles:READ` (B2); bộ fixture của Kế toán không liệt kê nên thêm ở đây
+    renderTabs("ACCOUNTANT", "", ["customer-legal-profiles:READ"]);
+    expect(await screen.findByText(/Chưa có thông tin pháp lý/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nhập thông tin pháp lý" })).toBeNull();
+  });
+
+  it("Sale (giữ customer-legal-profiles:UPDATE) có nút nhập pháp lý", async () => {
+    renderTabs("SALES_STAFF");
+    expect(
+      await screen.findByRole("button", { name: "Nhập thông tin pháp lý" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Hạn mức công nợ — đề nghị cấp hạn mức (KE-HOACH §3.5)", () => {
+  const credit = {
+    get: {
+      [`/customers/${CUSTOMER}/credit-profile`]: () => ({
+        customerId: CUSTOMER,
+        configured: false,
+        currency: "VND",
+        version: -1,
+      }),
+      [`/orders/credit-position/${CUSTOMER}`]: () => ({
+        customerId: CUSTOMER,
+        exposure: 0,
+        currency: "VND",
+        hasOverdue: false,
+      }),
+    },
+  };
+
+  it.each([
+    ["SALES_STAFF", true],
+    ["SALES_MANAGER", false],
+    ["ACCOUNTANT", false],
+  ] as const)("%s: lối 'Đề nghị cấp hạn mức' = %s", async (role, shown) => {
+    mockApi(role, credit);
+    renderScreen(<CreditProfileCard customerId={CUSTOMER} canRead canApprove={false} />, role);
+    expect(await screen.findByText("Hạn mức & kỳ hạn công nợ")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Đề nghị cấp hạn mức" }) !== null).toBe(shown),
+    );
+  });
+});
