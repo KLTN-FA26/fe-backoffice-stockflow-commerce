@@ -2,7 +2,8 @@
  * Việc "Mở chat" và "Lập báo giá" từ một yêu cầu báo giá. Điều hướng đi qua `navigate` do màn truyền vào để test được.
  */
 
-import { ADMIN_ROUTES, DESIGN_QUOTE_REQUEST_LABELS as COPY } from "@/constants";
+import { ADMIN_ROUTES } from "@/constants";
+import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
 
 import { findConversationAbout } from "@/lib/references/chat-lookup";
 
@@ -22,7 +23,10 @@ function chatSubject(row: QuoteRequest): { kind: ChatContextKind; id: string } {
     : { kind: "DESIGN", id: row.designId };
 }
 
-/** Có hội thoại → vào chat; không → báo, không tự mở hội thoại mới. */
+/**
+ * Có hội thoại → vào chat; không → báo, không tự mở hội thoại mới. BE chỉ trả hội thoại người gọi đọc được (§C-C), nên
+ * rỗng không có nghĩa khách chưa có hội thoại — câu chung của §E3 "Không có hội thoại bạn xem được".
+ */
 export async function openChatAbout(row: QuoteRequest, navigate: Navigate): Promise<void> {
   const { kind, id } = chatSubject(row);
   const conversationId = await findConversationAbout(kind, id);
@@ -30,7 +34,7 @@ export async function openChatAbout(row: QuoteRequest, navigate: Navigate): Prom
     navigate(ADMIN_ROUTES.chat.detail(conversationId));
     return;
   }
-  toast.info("lines" in row ? COPY.noConversationProject : COPY.noConversation);
+  toast.info(CHAT_READ_SCOPE_LABELS.noneReadable);
 }
 
 /**
