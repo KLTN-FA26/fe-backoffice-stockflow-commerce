@@ -71,7 +71,7 @@ export function ScheduleSections({
   batches,
   headerFilters,
   empty,
-  onDrawUp,
+  onOpenBatch,
   visibleColumns,
 }: {
   tab: ScheduleTab;
@@ -80,7 +80,7 @@ export function ScheduleSections({
   batches: ShortDeliveryBatch[];
   headerFilters: { orders: HeaderFilters; batches: HeaderFilters };
   empty: (title: string, description: string) => ReactNode;
-  onDrawUp?: (batch: ShortDeliveryBatch) => void;
+  onOpenBatch: (batch: ShortDeliveryBatch) => void;
   visibleColumns: readonly string[];
 }) {
   return (
@@ -96,7 +96,7 @@ export function ScheduleSections({
       ) : (
         <ShortBatchTable
           batches={batches}
-          onDrawUp={onDrawUp}
+          onOpen={onOpenBatch}
           extraColumns={[BATCH_ALERTS]}
           headerFilters={headerFilters.batches}
           empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}

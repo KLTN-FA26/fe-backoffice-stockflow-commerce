@@ -25,7 +25,7 @@ import { Alert } from "@/components/shared/Alert";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
-import { DrawUpDialog } from "../draw-up/DrawUpDialog";
+import { BatchDetailPanel } from "../draw-up/BatchDetailPanel";
 import { ScheduleEmpty } from "./ScheduleEmpty";
 import { scheduleHeaderFilters, withCurrent } from "./ScheduleHeaderFilters";
 import { ScheduleSections, ScheduleTabBar } from "./ScheduleSections";
@@ -118,14 +118,14 @@ function ScheduleContent() {
                 batches={batches}
                 headerFilters={headerFilters}
                 empty={empty}
-                onDrawUp={canDrawUp ? drawUp.pick : undefined}
+                onOpenBatch={drawUp.pick}
                 visibleColumns={columns.visible}
               />
             </div>
           </>
         )}
       </div>
-      {drawUp.open && <DrawUpDialog batch={drawUp.open} onClose={drawUp.close} />}
+      {drawUp.open && <BatchDetailPanel batch={drawUp.open} onClose={drawUp.close} />}
     </>
   );
 }
