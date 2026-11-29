@@ -12,6 +12,7 @@ import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 import { Notice } from "@/components/shared/Notice";
 import { PageTabs } from "@/components/shared/PageTabs";
 
@@ -40,6 +41,8 @@ function ReturnListContent() {
   const search = useDebouncedValue(q, 300);
   const active: Tab = vat ? "vat" : tab;
   const status = useReturnStatusFilter(active === "open");
+  // Q-8: "Khách của tôi" — mặc định bật ở hồ sơ Kinh doanh; chờ biết hồ sơ rồi mới tải
+  const mine = useResponsibleToMeFilter();
   const query = useReturns(
     {
       page: paged.apiPage,
@@ -47,8 +50,9 @@ function ReturnListContent() {
       statuses: status.statuses,
       vatAdjustment: active === "vat" ? true : undefined,
       search: search || undefined,
+      responsibleToMe: mine.value || undefined,
     },
-    { enabled: canRead },
+    { enabled: canRead && mine.value !== undefined },
   );
   const { headerFilters, columnState, columns } = useReturnTableConfig(active === "vat");
   const changeTab = (next: Tab) => {
@@ -62,6 +66,7 @@ function ReturnListContent() {
     void setQ("");
     status.clear();
     headerFilters.clear();
+    mine.clear();
     paged.resetPage();
   };
 
@@ -93,6 +98,11 @@ function ReturnListContent() {
         filters={headerFilters}
         status={status}
         onStatusChange={paged.resetPage}
+        responsibleToMe={mine.value === true}
+        onResponsibleToMeChange={(next) => {
+          mine.set(next);
+          paged.resetPage();
+        }}
         columns={columnState}
         onResetAll={() => {
           clearAll();
@@ -107,7 +117,7 @@ function ReturnListContent() {
         onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
         noun="yêu cầu trả hàng"
         errorCopy={RETURN_COPY}
-        hasFilters={!!search || status.active || headerFilters.active}
+        hasFilters={!!search || status.active || headerFilters.active || mine.value === true}
         onClearFilters={clearAll}
         rowFilter={{
           active: headerFilters.active,

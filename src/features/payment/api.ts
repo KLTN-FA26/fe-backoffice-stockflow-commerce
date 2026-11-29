@@ -70,6 +70,8 @@ export interface ListInstallmentParams extends ListQueryParams {
   owing?: boolean;
   /** true = chỉ đợt quá hạn (BE tính từ hạn trả; quá hạn không còn là trạng thái). */
   overdue?: boolean;
+  /** Q-9 / Q-10: chỉ khách người gọi đang phụ trách / lo thay hôm nay (BE `SalesReach.responsible()`). */
+  responsibleToMe?: boolean;
   /** `dueDate|seq|amount|status|createdAt[,asc|desc]` — mặc định `dueDate` tăng dần. */
   sort?: string;
 }
@@ -88,6 +90,7 @@ export async function listInstallments(
   if (params.reached !== undefined) query.set("reached", String(params.reached));
   if (params.owing) query.set("owing", "true");
   if (params.overdue !== undefined) query.set("overdue", String(params.overdue));
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
   const { data } = await api.get<unknown>(INSTALLMENTS, { params: query, signal });
   return installmentPageDtoSchema.parse(data);
 }
@@ -209,6 +212,8 @@ export interface ListRefundParams extends ListQueryParams {
   customerId?: string;
   /** true = chỉ đơn chưa hoàn đủ. */
   outstanding?: boolean;
+  /** Q-9 / Q-10: chỉ khách người gọi đang phụ trách / lo thay hôm nay (BE `SalesReach.responsible()`). */
+  responsibleToMe?: boolean;
 }
 
 export async function listRefunds(
@@ -218,6 +223,7 @@ export async function listRefunds(
   const query = pageQuery(params);
   if (params.customerId) query.set("customerId", params.customerId);
   if (params.outstanding !== undefined) query.set("outstanding", String(params.outstanding));
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
   const { data } = await api.get<unknown>(REFUNDS, { params: query, signal });
   return orderRefundPageDtoSchema.parse(data);
 }
