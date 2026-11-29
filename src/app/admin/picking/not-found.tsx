@@ -14,7 +14,7 @@ export default function PickingNotFound() {
       description={fulfillment.notFoundDescription}
       action={
         <Button variant="outline" size="sm" asChild>
-          <Link href={ADMIN_ROUTES.picking.list}>{common.backToList}</Link>
+          <Link href={ADMIN_ROUTES.warehouseMap.root}>{common.backToList}</Link>
         </Button>
       }
     />
