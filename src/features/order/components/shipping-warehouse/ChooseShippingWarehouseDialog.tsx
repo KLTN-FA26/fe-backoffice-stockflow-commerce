@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 
 import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { Notice } from "@/components/shared/Notice";
 
-import { defaultWarehouseId } from "../../shipping-warehouse-rules";
+import { defaultWarehouseId, recommendedStockSkipped } from "../../shipping-warehouse-rules";
 import { chooseShippingWarehouseSchema } from "../../shipping-warehouse-schemas";
 import { useShippingWarehouseOptions } from "../../shipping-warehouse-queries";
 
 import { WarehouseOptionList } from "./WarehouseOptionList";
 
-import type { ChooseShippingWarehouseValues } from "../../shipping-warehouse-schemas";
+import type {
+  ChooseShippingWarehouseValues,
+  ShippingWarehouseOption,
+  ShippingWarehouseOptions,
+} from "../../shipping-warehouse-schemas";
 import type { Order } from "../../types";
 
 const L = ORDER_SHIPPING_WAREHOUSE_LABELS.dialog;
@@ -28,24 +34,25 @@ interface ChooseShippingWarehouseDialogProps {
   onClose: () => void;
 }
 
-/** Nội dung danh sách: đang tải / lỗi / rỗng / danh sách kho để chọn. */
+/** Nội dung danh sách: đang tải / lỗi / rỗng / lý do khoá / danh sách kho để chọn. */
 function OptionsBody({
-  orderId,
+  options,
   value,
   onChange,
   error,
 }: {
-  orderId: string;
+  options: ReturnType<typeof useShippingWarehouseOptions>;
   value: string;
   onChange: (warehouseId: string) => void;
   error: string | undefined;
 }) {
-  const options = useShippingWarehouseOptions(orderId);
-  // R6 (S10-1): chọn sẵn kho gợi ý (có lý do) hoặc kho duy nhất — một lần, khi danh sách vừa tải; Sale vẫn bấm xác nhận.
+  // Chọn sẵn kho gợi ý (đầu danh sách) — một lần, khi danh sách vừa tải; Sale vẫn bấm xác nhận. Kho bị khoá thì không.
   const preselected = useRef(false);
-  const initial = options.data
-    ? defaultWarehouseId(options.data.warehouses, options.data.chosenWarehouseId)
-    : "";
+  const locked = options.data ? options.data.changeLock !== "NONE" : false;
+  const initial =
+    options.data && !locked
+      ? defaultWarehouseId(options.data.warehouses, options.data.chosenWarehouseId)
+      : "";
   useEffect(() => {
     if (preselected.current || !initial || value) return;
     preselected.current = true;
@@ -59,24 +66,31 @@ function OptionsBody({
       </p>
     );
   }
-  if (options.data.warehouses.length === 0) {
+  const data: ShippingWarehouseOptions = options.data;
+  if (data.warehouses.length === 0) {
     return <p className="text-ink-secondary text-[0.8125rem]">{L.empty}</p>;
   }
   return (
-    <WarehouseOptionList
-      warehouses={options.data.warehouses}
-      value={value}
-      chosenWarehouseId={options.data.chosenWarehouseId}
-      onChange={onChange}
-      error={error}
-    />
+    <div className="space-y-3">
+      {data.changeLock !== "NONE" && <Notice tone="info">{L.changeLock[data.changeLock]}</Notice>}
+      <WarehouseOptionList
+        warehouses={data.warehouses}
+        value={value}
+        chosenWarehouseId={data.chosenWarehouseId}
+        onChange={onChange}
+        error={error}
+        disabled={locked}
+      />
+    </div>
   );
 }
 
 /**
- * Sale chọn kho xuất của đơn (docs 17 §4.2 bước 2-3, BR-22, BR-25): danh sách kho theo gợi ý của hệ thống kèm tồn và sức
- * chứa từng kho; chọn một kho rồi bấm "Chọn kho và giữ hàng" — hệ thống giữ ở kho đó phần đang có sẵn (nguyên thùng).
- * Hộp thoại chỉ mount khi mở nên mỗi lần mở là một lần thử mới (form sạch, số liệu kho tải lại).
+ * Sale chọn kho xuất của đơn (docs 17 §4.2 bước 2-3, BR-22, BR-25, KE-HOACH §5.1, HOP-DONG-API-1 §E5): danh sách kho
+ * theo gợi ý của hệ thống; chọn một kho rồi bấm "Chọn kho và giữ hàng" — hệ thống giữ ở kho này phần đang có sẵn (nguyên
+ * thùng). BE `changeLock` ≠ NONE → nói lý do, khoá nút. Chọn kho khác kho gợi ý khi kho gợi ý đang có hàng của đơn → hỏi
+ * xác nhận trước khi gửi. Hộp thoại chỉ mount khi mở nên mỗi lần mở là một lần thử mới (form sạch, số liệu kho tải lại).
+ * UI-only — Backend phải re-check (`PUT /orders/{id}/shipping-warehouse`: 409 khi khoá).
  */
 export function ChooseShippingWarehouseDialog({
   order,
@@ -85,12 +99,26 @@ export function ChooseShippingWarehouseDialog({
   onSubmit,
   onClose,
 }: ChooseShippingWarehouseDialogProps) {
+  const options = useShippingWarehouseOptions(order.orderId);
   const form = useForm<ChooseShippingWarehouseValues>({
     resolver: zodResolver(chooseShippingWarehouseSchema),
     mode: "onChange",
     defaultValues: { warehouseId: "" },
   });
   const warehouseId = useWatch({ control: form.control, name: "warehouseId" });
+  const [skipped, setSkipped] = useState<{
+    recommended: ShippingWarehouseOption;
+    values: ChooseShippingWarehouseValues;
+  } | null>(null);
+  const locked = options.data ? options.data.changeLock !== "NONE" : false;
+  const submit = (values: ChooseShippingWarehouseValues) => {
+    const recommended = recommendedStockSkipped(options.data?.warehouses ?? [], values.warehouseId);
+    if (recommended) setSkipped({ recommended, values });
+    else onSubmit(values);
+  };
+  const chosenName =
+    options.data?.warehouses.find((w) => w.warehouseId === skipped?.values.warehouseId)
+      ?.warehouseName ?? "";
   return (
     <FormDialog
       open
@@ -101,21 +129,42 @@ export function ChooseShippingWarehouseDialog({
         title={L.title}
         description={L.description(order.orderNumber)}
         submitLabel={L.submit}
-        canSubmit={form.formState.isValid}
+        canSubmit={form.formState.isValid && !locked}
         isPending={isPending}
         error={error}
-        onSubmit={() => void form.handleSubmit(onSubmit)()}
+        onSubmit={() => void form.handleSubmit(submit)()}
         onCancel={onClose}
       >
         <DialogScrollArea>
           <OptionsBody
-            orderId={order.orderId}
+            options={options}
             value={warehouseId}
             onChange={(value) => form.setValue("warehouseId", value, { shouldValidate: true })}
             error={form.formState.errors.warehouseId?.message}
           />
         </DialogScrollArea>
       </FormDialogBody>
+      <ConfirmDialog
+        open={skipped !== null}
+        onOpenChange={(open) => !open && setSkipped(null)}
+        title={L.confirmOther.title}
+        description={
+          skipped
+            ? L.confirmOther.description(
+                skipped.recommended.warehouseName,
+                skipped.recommended.availableCartons,
+                chosenName,
+              )
+            : ""
+        }
+        confirmLabel={L.confirmOther.confirm}
+        cancelLabel={L.confirmOther.cancel}
+        variant="default"
+        onConfirm={() => {
+          if (skipped) onSubmit(skipped.values);
+          setSkipped(null);
+        }}
+      />
     </FormDialog>
   );
 }

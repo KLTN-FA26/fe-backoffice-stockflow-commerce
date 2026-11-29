@@ -79,35 +79,32 @@ export function isWarehouseLocked(coverage: ShippingCoverage | undefined): boole
   return !!coverage?.warehouseId && cartonTotals(coverage.lines).held > 0;
 }
 
-/** Vì sao kho đầu danh sách được gợi ý — đúng hai ưu tiên của docs 17 §4.2 bước 2 (C3). */
-export type RecommendationReason = "holdsEveryLine" | "roomForProduction";
-
 /**
- * Kho hệ thống gợi ý và lý do (docs 17 §4.2 bước 2): BE xếp kho đầu danh sách là kho (1) đang có đủ hàng cho mọi dòng, rồi
- * (2) còn chỗ (còn trống dự kiến ≥ thể tích phần phải sản xuất, thể tích tính được) cho phần phải sản xuất, chỗ lớn hơn
- * trước. Kho đầu không rơi vào hai nhóm đó (kho chỉ được xếp theo số thùng có sẵn, không có trong docs) thì không có lý do
- * để nói — trả `null`, FE không chọn sẵn và không ghi "Gợi ý vì…". Chỉ một kho: kho đó là lựa chọn duy nhất, không cần lý do.
- */
-export function recommendedWarehouse(
-  warehouses: readonly ShippingWarehouseOption[],
-): { warehouseId: string; reason: RecommendationReason } | null {
-  const first = warehouses[0];
-  if (!first) return null;
-  if (first.holdsEveryLine) return { warehouseId: first.warehouseId, reason: "holdsEveryLine" };
-  if (!first.exceedsProjected && first.neededM3 != null && first.projectedFreeM3 != null)
-    return { warehouseId: first.warehouseId, reason: "roomForProduction" };
-  return null;
-}
-
-/**
- * Kho chọn sẵn khi mở hộp thoại (R6): chỉ có một kho → kho đó; nhiều kho → kho gợi ý có lý do. Đơn đã có kho xuất (đang đổi
- * kho) thì không chọn sẵn — đổi là việc Sale chủ động. Sale vẫn phải bấm "Chọn kho và giữ hàng".
+ * Kho chọn sẵn khi mở hộp thoại: kho đầu danh sách — BE đã xếp theo gợi ý (docs 17 §4.2 bước 2, KE-HOACH §5.1 "kho đứng
+ * đầu gắn nhãn Gợi ý"). Đơn đã có kho xuất (đang đổi kho) thì không chọn sẵn — đổi là việc Sale chủ động. Sale vẫn phải
+ * bấm "Chọn kho và giữ hàng".
  */
 export function defaultWarehouseId(
   warehouses: readonly ShippingWarehouseOption[],
   chosenWarehouseId: string | null | undefined,
 ): string {
   if (chosenWarehouseId) return "";
-  if (warehouses.length === 1) return warehouses[0]?.warehouseId ?? "";
-  return recommendedWarehouse(warehouses)?.warehouseId ?? "";
+  return warehouses[0]?.warehouseId ?? "";
+}
+
+/** Có cảnh báo sức chứa (một câu duy nhất — BR-25, chỉ cảnh báo). */
+export const hasCapacityWarning = (option: ShippingWarehouseOption): boolean =>
+  option.exceedsProjected || option.exceedsIfAllApproved;
+
+/**
+ * Chọn một kho khác kho gợi ý (đầu danh sách) trong khi kho gợi ý đang có sẵn hàng của đơn → hỏi xác nhận trước khi gửi,
+ * vì số thùng đó sẽ không dùng cho đơn này (KE-HOACH §5.1, HOP-DONG-API-1 §E5). Trả kho gợi ý khi cần hỏi, không thì `null`.
+ */
+export function recommendedStockSkipped(
+  warehouses: readonly ShippingWarehouseOption[],
+  warehouseId: string,
+): ShippingWarehouseOption | null {
+  const first = warehouses[0];
+  if (!first || first.warehouseId === warehouseId || first.availableCartons <= 0) return null;
+  return first;
 }
