@@ -869,8 +869,10 @@ export function visibleNavGroups(canSeeItem: (item: NavItem) => boolean): NavGro
 export function resolveNav(
   profile: WorkProfileChoice | undefined,
   canSeeItem: (item: NavItem) => boolean,
+  /** Hồ sơ người dùng khớp: ≥ 2 → không ẩn mục nào của hồ sơ (QUYET-DINH B7). */
+  matching: readonly WorkProfileKey[] = [],
 ): NavGroup[] {
-  return resolveProfileNav(NAV_GROUPS, profile, canSeeItem);
+  return resolveProfileNav(NAV_GROUPS, profile, canSeeItem, matching);
 }
 
 /** Độ dài tiền tố href (hoặc `matchPrefixes`) khớp `pathname`; 0 = không khớp. */
@@ -1091,7 +1093,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
 
   const canSeeItem = useCanSeeNavItem();
   const { profile, matching, setProfile } = useWorkProfile();
-  const groups = resolveNav(profile, canSeeItem);
+  const groups = resolveNav(profile, canSeeItem, matching);
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
   // Sidebar điều khiển từ đây: đang mở rộng mà bấm thu/mở (nút, Ctrl/⌘+B) = thoát chế độ mở rộng
