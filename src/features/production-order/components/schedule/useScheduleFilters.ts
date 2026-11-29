@@ -35,10 +35,12 @@ const validDay = (value: string | null): string | undefined =>
 /**
  * Bộ lọc lịch sản xuất trên URL (state-persistence: người khác mở link thấy cùng thứ): đơn vị sản xuất, kho, khoảng
  * ngày, chỉ dòng có cảnh báo (docs 17 §4.12 bước 47) gửi BE; search chính + search trong cột lọc phía FE. Khoảng
- * ngày ngược → không gửi lên BE, báo lỗi tại chỗ.
+ * ngày ngược → không gửi lên BE, báo lỗi tại chỗ. `canFilterProducer` = có `production-dispatch:READ`: không có thì
+ * `producerId` trên URL bị bỏ qua (BE trả 403 OUT_OF_DATA_SCOPE — §C-G G-2).
  */
-export function useScheduleFilters() {
-  const [filters, setFilters] = useQueryStates(PARSERS);
+export function useScheduleFilters(canFilterProducer = true) {
+  const [urlFilters, setFilters] = useQueryStates(PARSERS);
+  const filters = canFilterProducer ? urlFilters : { ...urlFilters, producerId: null };
   const from = validDay(filters.from);
   const to = validDay(filters.to);
   // BE ProductionScheduleService: from sau to → 400 VALIDATION_FAILED

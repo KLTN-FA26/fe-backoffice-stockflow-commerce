@@ -401,3 +401,47 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     });
   });
 });
+
+describe("ProductionSchedule — đơn vị sản xuất chỉ cho người có production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
+  it("Sale: không có cột / nút lọc đơn vị sản xuất; producerId trên URL không được gửi lên BE (BE trả 403)", async () => {
+    // BE G-2 bỏ producerId / producerCode / producerName khỏi dòng với người gọi này
+    const { get } = mockProductionApi(PRODUCTION_ACTORS.sales, {
+      get: {
+        "/production-schedule": () =>
+          schedule({
+            productionOrders: [
+              scheduledOrder({ producerId: null, producerCode: null, producerName: null }),
+            ],
+          }),
+      },
+    });
+    renderProductionScreen(
+      <ProductionSchedule />,
+      "u-test",
+      `${ORDERS_TAB}&producerId=${PRODUCER_ID}`,
+    );
+    const table = await panel();
+    expect(await within(table).findByText("PRD-20261120-0001")).toBeInTheDocument();
+    expect(
+      within(table).queryByRole("columnheader", { name: new RegExp(L.column.producer) }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(table).queryByRole("button", { name: `Lọc ${L.column.producer}` }),
+    ).not.toBeInTheDocument();
+    expect(lastScheduleParams(get)).not.toHaveProperty("producerId", PRODUCER_ID);
+    // Không tra danh mục đơn vị (Sale mất sales-producers:READ)
+    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
+  });
+
+  it.each([
+    ["Sales Manager", PRODUCTION_ACTORS.salesManager],
+    ["Điều phối sản xuất", PRODUCTION_ACTORS.coordinator],
+  ])("%s: có cột đơn vị sản xuất", async (_role, actor) => {
+    setup(actor, ORDERS_TAB);
+    const table = await panel();
+    expect(
+      await within(table).findByRole("columnheader", { name: new RegExp(L.column.producer) }),
+    ).toBeInTheDocument();
+    expect(within(table).getByText("In Minh Phát")).toBeInTheDocument();
+  });
+});

@@ -75,7 +75,11 @@ export const productionOrderDto = z.object({
   customerId: z.string().nullish(),
   customerName: z.string().nullish(),
   customerCode: z.string().nullish(),
-  producerId: z.string(),
+  /**
+   * Đơn vị sản xuất và ghi chú nhận đơn — BE bỏ khỏi JSON với người không có `production-dispatch:READ` (§C-G G-2,
+   * QUYET-DINH B6); `capacity` vắng (và `capacityComputed` false) với người không có `warehouse-capacity:READ`.
+   */
+  producerId: z.string().nullish(),
   producerName: z.string().nullish(),
   producerCode: z.string().nullish(),
   receivingWarehouseId: z.string(),
