@@ -19,7 +19,7 @@ import { useIsMock } from "@/providers/app-providers";
 import { ChatConnection } from "./chat-connection";
 
 import type { ReactNode } from "react";
-import type { SocketListener } from "./chat-connection";
+import type { SocketListener, SocketVerifier } from "./chat-connection";
 
 const ChatSocketContext = createContext<ChatConnection | null>(null);
 
@@ -63,16 +63,28 @@ export function useChatSocketStatus(): boolean {
 
 /**
  * Listens to one chat destination while mounted (`null` = not now). The latest `listener` is called; changing it does
- * not resubscribe. Without a socket nothing happens.
+ * not resubscribe. Without a socket nothing happens. `verify` (latest one called): after the BE closed the socket for
+ * access (4001/4002, C-7) the destination is followed again only if it answers true.
  */
-export function useChatSubscription(destination: string | null, listener: SocketListener): void {
+export function useChatSubscription(
+  destination: string | null,
+  listener: SocketListener,
+  verify?: SocketVerifier,
+): void {
   const connection = useContext(ChatSocketContext);
   const latest = useRef(listener);
+  const latestVerify = useRef(verify);
+  const verifies = !!verify;
   useEffect(() => {
     latest.current = listener;
+    latestVerify.current = verify;
   });
   useEffect(() => {
     if (!connection || !destination) return;
-    return connection.subscribe(destination, (event) => latest.current(event));
-  }, [connection, destination]);
+    return connection.subscribe(
+      destination,
+      (event) => latest.current(event),
+      verifies ? () => latestVerify.current?.() ?? Promise.resolve(true) : undefined,
+    );
+  }, [connection, destination, verifies]);
 }
