@@ -71,3 +71,14 @@ describe("packagingMissingItemIds", () => {
     expect(packagingMissingItemIds(new Error("x"))).toEqual([]);
   });
 });
+
+describe("estimateErrorMessage — ước tính theo đợt giao (HOP-DONG-API-2 §B1.2, §C4)", () => {
+  it("409 LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE / 404 DELIVERY_BATCH_NOT_FOUND → câu tiếng Việt riêng, không câu chung", () => {
+    expect(estimateErrorMessage(error(409, "LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE"))).toBe(
+      "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",
+    );
+    const notFound = estimateErrorMessage(error(404, "DELIVERY_BATCH_NOT_FOUND"));
+    expect(notFound).toMatch(/Đợt giao này không còn thuộc đơn/);
+    expect(notFound).not.toBe(MESSAGES.generic);
+  });
+});

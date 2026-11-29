@@ -3,7 +3,11 @@
 import { Boxes } from "lucide-react";
 import { useState } from "react";
 
-import { LOAD_ESTIMATE_LABELS, LOAD_ESTIMATE_PERMISSIONS } from "@/constants";
+import {
+  LOAD_ESTIMATE_LABELS,
+  LOAD_ESTIMATE_PERMISSIONS,
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
+} from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
@@ -57,6 +61,8 @@ export function LoadEstimateButton(props: LoadEstimateButtonProps) {
           lines={props.lines ?? []}
           canCreate={canCreate}
           canRead={canRead}
+          // Ước tính từng đợt cần đọc được lịch giao (BE `sales-order-delivery-batches:READ`); thiếu thì chỉ cả đơn
+          canReadBatches={can(ORDER_DELIVERY_BATCH_PERMISSIONS.read)}
         />
       )}
     </>

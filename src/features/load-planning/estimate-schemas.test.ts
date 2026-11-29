@@ -161,3 +161,34 @@ describe("LoadEstimateOrderStateSchema — W-5 `GET /fulfillment/load-estimates/
     expect(state).toMatchObject({ current: null, stale: null });
   });
 });
+
+describe("Ước tính theo đợt giao — HOP-DONG-API-2 §C4", () => {
+  it("LoadEstimateResponse: deliveryBatchId / deliveryBatchSeq có → giữ; vắng (ước tính cả đơn, BE cũ) → null", () => {
+    const batch = LoadEstimateSchema.parse({
+      ...apiEstimate(),
+      deliveryBatchId: "b-1",
+      deliveryBatchSeq: 1,
+    });
+    expect(batch.deliveryBatchId).toBe("b-1");
+    expect(batch.deliveryBatchSeq).toBe(1);
+    const whole = LoadEstimateSchema.parse(apiEstimate());
+    expect(whole.deliveryBatchId).toBeNull();
+    expect(whole.deliveryBatchSeq).toBeNull();
+  });
+
+  it("yêu cầu ước tính nhận `deliveryBatchId` tuỳ chọn; chuỗi rỗng bị từ chối", () => {
+    const base = {
+      orderId: ORDER_ID,
+      warehouseId: null,
+      vehicleTypeIds: [],
+      selectionMode: "SINGLE_TYPE",
+    };
+    expect(
+      CreateEstimateInputSchema.parse({ ...base, deliveryBatchId: "b-1" }).deliveryBatchId,
+    ).toBe("b-1");
+    expect(CreateEstimateInputSchema.parse(base).deliveryBatchId).toBeUndefined();
+    expect(CreateEstimateInputSchema.safeParse({ ...base, deliveryBatchId: "" }).success).toBe(
+      false,
+    );
+  });
+});
