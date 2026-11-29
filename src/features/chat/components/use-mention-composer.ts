@@ -36,11 +36,14 @@ function tokenAt(value: string, caret: number): Token | null {
  * keyboard handling (↑/↓/Enter/Esc while the picker is open) and the people picked so far. Focus stays in the textarea.
  */
 export function useMentionComposer({
+  conversationId,
   enabled,
   text,
   setText,
   area,
 }: {
+  /** The picker lists only the people who may read this conversation (C-5). */
+  conversationId: string;
   /** Only internal notes take mentions. */
   enabled: boolean;
   text: string;
@@ -127,6 +130,7 @@ export function useMentionComposer({
     /** Call from the textarea's onChange with the new value and caret. */
     track: (value: string, caret: number) => setToken(tokenAt(value, caret)),
     pickerProps: {
+      conversationId,
       query,
       listId,
       activeId: active?.id ?? "",
@@ -135,6 +139,9 @@ export function useMentionComposer({
       onItems: setItems,
       onActiveDomId: setActiveDomId,
     },
+    /** Names of the people picked so far with these ids (unknown ids are left out). */
+    namesOf: (ids: readonly string[]) =>
+      mentioned.filter((p) => ids.includes(p.id)).map((p) => p.name),
     /** Ids of the people whose "@name" is still in the note. */
     mentionIds: (note: string) =>
       mentioned.filter((p) => note.includes(`@${p.name}`)).map((p) => p.id),

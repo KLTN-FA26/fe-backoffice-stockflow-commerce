@@ -13,10 +13,12 @@ import type { ChatStaff } from "../schemas";
 const ROW = "text-[0.8125rem] px-3 py-2";
 
 /**
- * Danh sách đồng nghiệp để @nhắc trong ghi chú nội bộ (BE-11 `GET /chat/staff?q=`). Focus ở lại ô soạn:
+ * Danh sách đồng nghiệp để @nhắc trong ghi chú nội bộ (BE-11 / C-5 `GET /chat/staff?q=&conversationId=`: chỉ người đọc
+ * được hội thoại này, QUYET-DINH A4). Focus ở lại ô soạn:
  * ↑/↓/Enter/Esc do Composer xử lý, `activeId` là dòng đang chọn. `query` đã debounce.
  */
 export function MentionPicker({
+  conversationId,
   query,
   listId,
   activeId,
@@ -25,6 +27,7 @@ export function MentionPicker({
   onItems,
   onActiveDomId,
 }: {
+  conversationId: string;
   query: string;
   listId: string;
   activeId: string;
@@ -35,7 +38,7 @@ export function MentionPicker({
   /** DOM id cmdk gave the highlighted row, for `aria-activedescendant` on the textarea. */
   onActiveDomId: (id: string | undefined) => void;
 }) {
-  const search = useStaffSearch(query, true);
+  const search = useStaffSearch(query, conversationId, true);
   const items = useMemo(() => search.data ?? [], [search.data]);
   // Report the visible rows upward for keyboard handling.
   useEffect(() => onItems(items), [items, onItems]);

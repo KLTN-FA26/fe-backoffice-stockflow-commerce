@@ -4,9 +4,12 @@
  */
 
 import { useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 
+import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
 import { SALES_OWNER_ERROR_CODES } from "@/constants/sales-owner";
 import { fileTooLargeMessage } from "@/constants/upload-limits";
+import { ApiError } from "@/lib/api/error";
 import { isStaleApiError, serverErrorMessage } from "@/lib/api/error-message";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { createMutation } from "@/lib/api/query-factory";
@@ -88,6 +91,18 @@ export const usePreviewCanned = createMutation(previewCannedResponse, {
 });
 
 /**
+ * C-2 (QUYET-DINH A2): hội thoại người xem không (còn) đọc được BE trả 404 `CHAT_CONVERSATION_NOT_FOUND`, y như một id không
+ * tồn tại — màn không thử lại được, chỉ đưa về hộp thư.
+ */
+export function isConversationGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
+/** HOP-DONG-API-1 §B3: người được nhắc không đọc được hội thoại (409, `details.userIds`). */
+export const CHAT_MENTION_NOT_READER = "CHAT_MENTION_NOT_READER";
+const mentionNotReaderDetails = z.object({ userIds: z.array(z.string()) });
+
+/**
  * WF-02: lỗi chat của BE đã là tiếng Việt (PR #365) → hiện nguyên văn. 413 (BFF hoặc BE) chỉ đến từ file đính kèm →
  * nói rõ giới hạn thay cho câu chung "Không thể hoàn tất yêu cầu." của BFF.
  */
@@ -99,6 +114,23 @@ export function chatErrorMessage(error: unknown, ownerName?: string | null): str
     PAYLOAD_TOO_LARGE: fileTooLargeMessage("chatAttachment"),
     CHAT_NOT_ASSIGNEE: "Chỉ người phụ trách hội thoại hoặc người giám sát chat làm được việc này.",
   });
+}
+
+/**
+ * C-5: 409 `CHAT_MENTION_NOT_READER` — `details.userIds` là những người được nhắc không đọc được hội thoại (không lưu
+ * ghi chú). Lỗi khác → `null`.
+ */
+export function mentionNotReaderIds(error: unknown): string[] | null {
+  if (!(error instanceof ApiError) || error.code !== CHAT_MENTION_NOT_READER) return null;
+  const parsed = mentionNotReaderDetails.safeParse(error.details);
+  return parsed.success ? parsed.data.userIds : [];
+}
+
+/** Câu nêu tên người không đọc được hội thoại (không biết tên → câu chung). */
+export function mentionNotReaderMessage(names: readonly string[]): string {
+  return CHAT_READ_SCOPE_LABELS.mentionNotReader(
+    names.length > 0 ? names.join(", ") : CHAT_READ_SCOPE_LABELS.someone,
+  );
 }
 
 /** Lỗi cho biết hội thoại đã đổi người phụ trách → tải lại hội thoại (ngoài các mã chung OPTIMISTIC_LOCK, CONFLICT…). */

@@ -70,7 +70,9 @@ describe("BO-18 — @nhắc trong ghi chú nội bộ", () => {
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith(
         "/chat/staff",
-        expect.objectContaining({ params: { q: "Lê", limit: 20 } }),
+        expect.objectContaining({
+          params: { q: "Lê", limit: 20, conversationId: CONVERSATION_ID },
+        }),
       ),
     );
     await userEvent.click(await screen.findByRole("option", { name: /Lê Kế Toán/ }));

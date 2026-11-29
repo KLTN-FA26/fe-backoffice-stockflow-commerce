@@ -33,6 +33,7 @@ import {
   messagesOf,
   messageView,
   postMessage,
+  unreadOf,
 } from "./mock-chat-store";
 import { registerChatExtraRoutes } from "./mock-chat-extras";
 import { registerChatToolRoutes } from "./mock-chat-tools";
@@ -80,6 +81,8 @@ async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
     .filter((c) => !flag("unassigned") || c.assignedAgentId === null)
     .filter((c) => !flag("overdue") || isOverdue(c, now))
     .filter((c) => !customerId || c.customerId === customerId)
+    // HOP-DONG-API-1 C-1: chỉ hội thoại người gọi còn tin chưa đọc
+    .filter((c) => !flag("unread") || unreadOf(c.id, req.caller.id) > 0)
     .sort((a, b) => Number(isOverdue(b, now)) - Number(isOverdue(a, now)) || last(b) - last(a));
   const people = await chatPeople();
   const page = pageOf(rows, pageIndex(query.get("page")), clampSize(query.get("size"), 20));
