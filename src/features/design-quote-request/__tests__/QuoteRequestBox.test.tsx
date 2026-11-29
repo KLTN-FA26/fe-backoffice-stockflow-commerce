@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/shared/Toast";
-import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { apiError, bePage, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
 import { DesignQuoteRequestList, ProjectQuoteRequestList } from "..";
@@ -198,6 +198,21 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
     expect(ids({}, noUpdate)).not.toContain("close");
     expect(ids({ status: "CLOSED" }, all)).not.toContain("close");
     expect(ids({ status: "CLOSED" }, all)).not.toContain("create-quote");
+  });
+
+  // V20270130000100 (HOP-DONG-API-1 §B2, KE-HOACH §3.5): đóng yêu cầu báo giá là việc của Sale — Quản lý kinh doanh mất
+  // `design-quote-requests:UPDATE`, mã kiểm vẫn như cũ (UI-only, BE trả 403)
+  it.each([
+    ["SALES_STAFF", true],
+    ["SALES_MANAGER", false],
+    ["ACCOUNTANT", false],
+  ] as const)("%s: nút Đóng yêu cầu theo bộ quyền sau migration (%s)", (role, canClose) => {
+    const held = new Set<string>(ROLE_PERMISSIONS[role]);
+    const actions = quoteRequestActions(
+      request() as never,
+      ((code: string) => held.has(code)) as never,
+    );
+    expect(actions.some((action) => action.id === "close")).toBe(canClose);
   });
 
   it("Lập báo giá tắt khi PENDING_REVIEW với câu 'Lập được sau khi duyệt' (không lặp nhãn trạng thái)", async () => {
