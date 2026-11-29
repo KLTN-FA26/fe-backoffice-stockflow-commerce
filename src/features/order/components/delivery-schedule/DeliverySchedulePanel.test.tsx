@@ -235,6 +235,90 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
   });
 });
 
+describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
+  const blockingPayment = {
+    dueBeforeHandover: 5_000_000,
+    currency: "VND",
+    blocksHandover: true,
+    installments: [
+      {
+        installmentId: "i-2",
+        seq: 2,
+        milestone: "BEFORE_DELIVERY",
+        deliveryBatchId: BATCH_1,
+        outstanding: 5_000_000,
+        dueDate: "2026-12-12",
+        status: "DUE",
+      },
+    ],
+  };
+  const paymentGroup = (card: HTMLElement) =>
+    within(card).queryByRole("group", { name: "Thanh toán của đợt" });
+
+  it("đợt đang bị chặn: chấm đỏ 'Đang chặn bàn giao: còn …' + các đợt thanh toán (#, mốc, còn nợ, hạn)", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([apiBatch({ payment: blockingPayment })]),
+    );
+    const group = paymentGroup(await panel());
+    expect(group).not.toBeNull();
+    const column = group as HTMLElement;
+    expect(within(column).getByText(/^Đang chặn bàn giao: còn 5\.000\.000/)).toBeInTheDocument();
+    const list = within(column).getByRole("list", { name: "Các đợt thanh toán đang chặn" });
+    expect(within(list).getByText("#2")).toBeInTheDocument();
+    expect(within(list).getByText("Trước khi giao")).toBeInTheDocument();
+    expect(within(list).getByText(/còn nợ 5\.000\.000/)).toBeInTheDocument();
+    expect(within(list).getByText("hạn 12/12/2026")).toBeInTheDocument();
+  });
+
+  it("không còn gì phải trả trước khi giao → 'Đủ điều kiện bàn giao'", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([
+        apiBatch({
+          payment: {
+            dueBeforeHandover: 0,
+            currency: "VND",
+            blocksHandover: false,
+            installments: [],
+          },
+        }),
+      ]),
+    );
+    const column = paymentGroup(await panel()) as HTMLElement;
+    expect(within(column).getByText("Đủ điều kiện bàn giao")).toBeInTheDocument();
+    expect(within(column).queryByText(/Đang chặn bàn giao/)).not.toBeInTheDocument();
+  });
+
+  it("đợt đã giao → 'Đã giao ngày …' (giờ Việt Nam)", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([
+        apiBatch({
+          state: "DELIVERED",
+          deliveredAt: "2026-11-20T18:30:00Z",
+          payment: {
+            dueBeforeHandover: 0,
+            currency: "VND",
+            blocksHandover: false,
+            installments: [],
+          },
+        }),
+      ]),
+    );
+    const column = paymentGroup(await panel()) as HTMLElement;
+    expect(within(column).getByText("Đã giao ngày 21/11/2026")).toBeInTheDocument();
+    expect(within(column).queryByText("Đủ điều kiện bàn giao")).not.toBeInTheDocument();
+  });
+
+  it("payment null (đơn không trả theo hợp đồng / BE cũ) → ẩn cột", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([apiBatch({ payment: null }), apiBatch({ batchId: BATCH_2, seq: 2 })]),
+    );
+    const card = await panel();
+    expect(within(card).getByText("Đợt 2")).toBeInTheDocument();
+    expect(paymentGroup(card)).toBeNull();
+    expect(within(card).queryByText(/bàn giao/)).not.toBeInTheDocument();
+  });
+});
+
 describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai) và trạng thái đợt", () => {
   it("Sale (sales-contracts:UPDATE): nút 'Dời cửa sổ giao' ở mỗi đợt chưa bàn giao (Sẵn sàng / Chờ hàng)", async () => {
     await renderSchedule();

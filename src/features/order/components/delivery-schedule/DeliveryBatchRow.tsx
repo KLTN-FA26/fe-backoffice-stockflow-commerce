@@ -3,6 +3,7 @@ import { formatDateTime } from "@/lib/format/date";
 
 import { formatWindowRange, isWindowMoved } from "../../delivery-window-rules";
 
+import { DeliveryBatchPayment } from "./DeliveryBatchPayment";
 import { DeliveryBatchStateBadge } from "./DeliveryBatchStateBadge";
 import { WindowChangeHistory } from "./WindowChangeHistory";
 
@@ -14,7 +15,7 @@ const CHIP = "rounded-[var(--r-sm)] px-1.5 py-0.5 text-xs font-medium";
 /**
  * Một đợt giao (docs 17 §4.5, §5.5): trạng thái hiển thị do hệ thống tính, cửa sổ giao HIỆU LỰC (kèm cửa sổ hợp đồng khi
  * đã dời), cờ trễ, thùng theo SKU (đã giữ / cần), lịch sử dời. `action` là nút "Dời cửa sổ giao" do panel quyết (gate
- * theo quyền + trạng thái).
+ * theo quyền + trạng thái). Cột "Thanh toán của đợt" (HOP-DONG-API-2 §C6 BS1) chỉ khi BE gửi `payment`.
  */
 export function DeliveryBatchRow({
   batch,
@@ -71,6 +72,7 @@ export function DeliveryBatchRow({
       ) : (
         <p className="text-ink-tertiary text-xs">{L.noLines}</p>
       )}
+      {batch.payment && <DeliveryBatchPayment batch={batch} payment={batch.payment} />}
       {lockedHint && <p className="text-ink-tertiary text-xs">{lockedHint}</p>}
       <WindowChangeHistory changes={batch.windowChanges} />
     </li>
