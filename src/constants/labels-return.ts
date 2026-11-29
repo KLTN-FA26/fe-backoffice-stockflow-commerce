@@ -478,6 +478,11 @@ export const RETURN_RECEIPT_LABELS = {
   },
   detail: {
     general: "Thông tin chung",
+    // Object page ERP (backoffice-erp-ui B10–B11)
+    idLabel: "ID phiếu",
+    profile: "Hồ sơ phiếu nhập hàng hoàn",
+    lifecycle: "Vòng đời phiếu",
+    moreActions: (number: string) => `Thao tác khác của phiếu ${number}`,
     source: "Nguồn",
     order: "Đơn hàng",
     quarantine: "Khu cách ly",

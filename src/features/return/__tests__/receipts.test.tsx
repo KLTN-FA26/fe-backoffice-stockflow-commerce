@@ -225,6 +225,24 @@ describe("ReturnReceiptDetail", () => {
     await waitFor(() => expect(scan).toHaveBeenCalledWith({ lpn: "LPN-0001", condition: "Ướt" }));
   });
 
+  it("object page: 'Huỷ phiếu' sits in the '⋯' menu of the header and opens the cancel dialog", async () => {
+    const cancel = vi.fn(() => receiptJson({ status: "CANCELLED" }));
+    mockReturnApi(WAREHOUSE_GRANTS, {
+      get: { "/goods-receipts/returns/gr-1": () => receiptJson() },
+      post: { "/goods-receipts/returns/gr-1/cancellation": cancel },
+    });
+    const user = userEvent.setup();
+    renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
+    expect(await screen.findByRole("heading", { level: 1, name: "GR-RET-0001" })).toBeVisible();
+    // Không còn nút "Huỷ phiếu" rời — chỉ trong menu "⋯" (backoffice-erp-ui B10)
+    expect(screen.queryByRole("button", { name: "Huỷ phiếu" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Thao tác khác của phiếu GR-RET-0001/ }));
+    await user.click(screen.getByRole("button", { name: "Huỷ phiếu" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Huỷ phiếu" }));
+    await waitFor(() => expect(cancel).toHaveBeenCalled());
+  });
+
   it("confirms a draft with cartons; a closed receipt has no actions", async () => {
     const confirm = vi.fn(() => receiptJson({ status: "CLOSED" }));
     const withCarton = receiptJson({

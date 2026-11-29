@@ -1,14 +1,13 @@
 "use client";
 
-import { RECEIPT_COLUMNS as C, RECEIVING_LABELS, WORKSPACE_PATHS } from "@/constants";
+import { RECEIPT_COLUMNS as C, RECEIVING_LABELS, UI_LABELS } from "@/constants";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
-import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 
-import { CreateReceiptAction } from "../create/CreateReceiptAction";
 import { COLUMN_LABELS } from "../list/constants";
 
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
+import type { ReceivingFilters } from "./useReceivingFilters";
 
 const L = RECEIVING_LABELS;
 
@@ -36,49 +35,57 @@ const COLUMN_NAMES = Object.fromEntries(
   RECEIVING_COLUMNS.map((column) => [column, COLUMN_LABELS[column] ?? column]),
 ) as Record<ReceivingColumn, string>;
 
-const TAB_OPTIONS = RECEIVING_TABS.map((value) => ({ value, label: L.tabs[value] }));
-
 /**
- * Toolbar Nhận hàng (style Vercel): BE không có tìm kiếm theo kho trên màn này nên không có ô search. "Đang nhận /
- * Tất cả" là lọc trạng thái chọn một (như lọc trạng thái kho) — giữ nguyên tham số BE của hai lựa chọn.
+ * Thanh tìm + cấu hình kiểu Vercel (backoffice-erp-ui A2–A3): hàng tìm chỉ có ô tìm số phiếu; "Ẩn hiện cột" và các viên
+ * lọc đang bật nằm trên thanh cấu hình (`controlsIn="summary"`). "Đang nhận / Tất cả" là tab trên bảng, lọc Loại phiếu /
+ * Ngày nhận ở header cột — nên không có bảng "Bộ lọc".
  */
 export function ReceivingToolbar({
-  tab,
-  onTabChange,
+  filters,
   columns,
 }: {
-  tab: ReceivingTab;
-  onTabChange: (tab: ReceivingTab) => void;
+  filters: ReceivingFilters;
   columns: ColumnVisibility<ReceivingColumn>;
 }) {
-  const filtered = tab !== DEFAULT_RECEIVING_TAB;
-  const href = useWorkspaceHref();
-  const warehouseId = useWorkspaceWarehouse().id;
-  const detailHref = (id: string) => href(WORKSPACE_PATHS.receivingReceipt(id));
+  const range = filters.from || filters.to ? `${filters.from || "…"} – ${filters.to || "…"}` : "";
   return (
-    <ListToolbar<ReceivingTab, string, ReceivingColumn>
-      // Lập phiếu nhập ngay tại màn nhận hàng của kho — không phải sang nhóm Nhập kho (S12-2)
-      actions={<CreateReceiptAction detailHref={detailHref} warehouseId={warehouseId} />}
-      statusOptions={TAB_OPTIONS}
-      selectedStatuses={[tab]}
-      onToggleStatus={onTabChange}
-      onClearStatuses={() => onTabChange(DEFAULT_RECEIVING_TAB)}
-      hasStatusFilter={filtered}
+    <ListToolbar<never, never, ReceivingColumn>
       {...columnToolbarProps(columns, COLUMN_NAMES, RECEIVING_COLUMNS)}
+      controlsIn="summary"
+      search={filters.q}
+      onSearchChange={filters.setQ}
+      searchPlaceholder={L.searchPlaceholder}
       summaryItems={[
+        // Viên tìm kiếm chỉ hiện khi đang tìm — không có viên "Chưa dùng" (như danh sách báo giá)
+        ...(filters.q.trim()
+          ? [
+              {
+                label: L.summarySearch,
+                value: `“${filters.q}”`,
+                active: true,
+                onClear: () => filters.setQ(""),
+              },
+            ]
+          : []),
         {
-          label: L.summaryStatus,
-          value: L.tabs[tab],
-          active: filtered,
-          onClear: () => onTabChange(DEFAULT_RECEIVING_TAB),
+          label: L.summaryType,
+          value: filters.type ? UI_LABELS.receipt.receiptType[filters.type] : L.summaryAll,
+          active: filters.type !== null,
+          onClear: () => filters.setType(null),
+        },
+        {
+          label: L.summaryReceivedAt,
+          value: range || L.summaryAll,
+          active: range !== "",
+          onClear: () => filters.setRange({ from: "", to: "" }),
         },
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {
-        onTabChange(DEFAULT_RECEIVING_TAB);
+        filters.reset();
         columns.reset();
       }}
-      resetDisabled={!filtered && !columns.hasColumnConfig}
+      resetDisabled={!filters.hasFilters && !columns.hasColumnConfig}
     />
   );
 }

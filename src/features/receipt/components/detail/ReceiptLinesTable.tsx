@@ -1,39 +1,43 @@
 "use client";
 
 import { RECEIPT_CARTON_LABELS, UI_LABELS } from "@/constants";
-import { ScrollShadowBox } from "@/components/backoffice/ScrollShadowBox";
+import { DataTable } from "@/components/shared/DataTable";
 
 import { LineCartonsCell } from "../cartons/LineCartonsCell";
-import { NUM } from "../primitives";
 import { LineNoteCell } from "./LineNoteCell";
 
 import type { GoodsReceipt, ReceiptLineDto } from "@/features/receipt/types";
+import type { ColumnDef } from "@/components/shared/DataTable";
 
-const CARTONS = RECEIPT_CARTON_LABELS.column;
 const PROGRESS = UI_LABELS.receipt.productionProgress;
-const PRODUCTION = PROGRESS.header;
+const COL = UI_LABELS.receipt.lineColumn;
+const MONO = "font-[family-name:var(--font-mono)] whitespace-nowrap";
+const NUM = "font-[family-name:var(--font-mono)] tabular-nums whitespace-nowrap";
 
 /**
  * 4A-5: thùng của dòng so với dòng Đơn sản xuất — đã nhận / đặt, phiếu này, còn lại. Phiếu nháp: `remaining` =
  * đặt − đã nhận − phiếu này, nên phải hiện cả phần của phiếu này thì ba số mới cộng khớp.
  */
-function ProductionProgressCell({ line }: { line: ReceiptLineDto }) {
+function ProductionProgress({ line }: { line: ReceiptLineDto }) {
   const p = line.production;
-  if (!p) return <td className="text-ink-tertiary px-3 py-2">—</td>;
+  if (!p) return <span className="text-ink-tertiary">—</span>;
   return (
-    <td className={`px-3 py-2 whitespace-nowrap ${NUM}`}>
+    <div className={NUM}>
       <div className="text-ink-primary">
         {PROGRESS.cartonsOfOrdered(p.receivedCartons, p.orderedCartons)}
       </div>
       <div className="text-ink-tertiary text-xs">{PROGRESS.thisReceipt(p.thisReceiptCartons)}</div>
       <div className="text-ink-tertiary text-xs">{PROGRESS.remaining(p.remainingCartons)}</div>
-    </td>
+    </div>
   );
 }
 
+const dash = (value: string | null | undefined) => value ?? "—";
+
 /**
  * Dòng nhận theo dữ liệu BE (`GoodsReceiptResponse.lines`): SKU, SL, thùng LPN, lô, khu nhận; phiếu theo Đơn sản
- * xuất có thêm tiến độ thùng của dòng Đơn sản xuất. Phiếu đã xác nhận thêm SL còn chờ cất.
+ * xuất có thêm tiến độ thùng của dòng Đơn sản xuất. Phiếu đã xác nhận thêm SL còn chờ cất. `DataTable` tự có khung —
+ * trang đặt trong `DetailSection bare` (backoffice-erp-ui B14).
  */
 export function ReceiptLinesTable({
   receipt,
@@ -42,66 +46,60 @@ export function ReceiptLinesTable({
   receipt: GoodsReceipt;
   draft?: boolean;
 }) {
-  // Cột Ghi chú chỉ hiện khi có dòng nào có ghi chú — cột trống toàn "—" chỉ làm bảng rộng thêm và bị cắt
+  // Cột Ghi chú chỉ hiện khi có dòng nào có ghi chú — cột trống toàn "—" chỉ làm bảng rộng thêm
   const hasNotes = receipt.lines.some((line) => !!line.note);
-  const headers = [
-    "SKU",
-    "SL",
-    CARTONS,
-    "Lô",
-    "Vị trí nhận",
-    PRODUCTION,
-    ...(hasNotes ? ["Ghi chú"] : []),
-    ...(draft ? [] : ["Chờ cất"]),
+  const columns: ColumnDef<ReceiptLineDto>[] = [
+    { key: "sku", header: COL.sku, cell: (l) => <span className={MONO}>{dash(l.sku)}</span> },
+    {
+      key: "quantity",
+      header: COL.quantity,
+      align: "right",
+      cell: (l) => <span className={`text-ink-primary font-medium ${NUM}`}>{l.quantity}</span>,
+    },
+    {
+      key: "cartons",
+      header: RECEIPT_CARTON_LABELS.column,
+      cell: (l) => <LineCartonsCell line={l} />,
+    },
+    { key: "lot", header: COL.lot, cell: (l) => <span className={MONO}>{dash(l.lotNumber)}</span> },
+    {
+      key: "location",
+      header: COL.location,
+      cell: (l) => <span className={MONO}>{dash(l.locationCode)}</span>,
+    },
+    {
+      key: "production",
+      header: PROGRESS.header,
+      align: "right",
+      cell: (l) => <ProductionProgress line={l} />,
+    },
+    ...(hasNotes
+      ? [
+          {
+            key: "note",
+            header: COL.note,
+            cell: (l: ReceiptLineDto) => <LineNoteCell note={l.note} />,
+          },
+        ]
+      : []),
+    ...(draft
+      ? []
+      : [
+          {
+            key: "putaway",
+            header: COL.putaway,
+            align: "right" as const,
+            cell: (l: ReceiptLineDto) => <span className={NUM}>{l.quantityForPutaway}</span>,
+          },
+        ]),
   ];
-  const rightAligned = new Set(["SL", PRODUCTION, "Chờ cất"]);
-
   return (
-    // Bảng nhiều cột trong cột trái (cạnh sidebar 320px) → không ép co cột, cho cuộn ngang
-    <ScrollShadowBox>
-      <table className="w-full min-w-max text-[0.8125rem]">
-        <caption className="sr-only">Dòng nhận của phiếu {receipt.number}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary">
-          <tr>
-            {headers.map((h) => (
-              <th
-                key={h}
-                scope="col"
-                className={`px-3 py-2 font-medium whitespace-nowrap ${rightAligned.has(h) ? "text-right" : "text-left"}`}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {receipt.lines.length === 0 && (
-            <tr>
-              <td colSpan={headers.length} className="text-ink-tertiary px-3 py-4 text-center">
-                {UI_LABELS.receipt.noCountLines}
-              </td>
-            </tr>
-          )}
-          {receipt.lines.map((line) => (
-            <tr key={line.id} className="border-border-default border-t align-top">
-              <td className="px-3 py-2 font-[family-name:var(--font-mono)] whitespace-nowrap">
-                {line.sku ?? "—"}
-              </td>
-              <td className={`text-ink-primary px-3 py-2 font-medium ${NUM}`}>{line.quantity}</td>
-              <LineCartonsCell line={line} />
-              <td className="px-3 py-2 font-[family-name:var(--font-mono)] whitespace-nowrap">
-                {line.lotNumber ?? "—"}
-              </td>
-              <td className="px-3 py-2 font-[family-name:var(--font-mono)] whitespace-nowrap">
-                {line.locationCode ?? "—"}
-              </td>
-              <ProductionProgressCell line={line} />
-              {hasNotes && <LineNoteCell note={line.note} />}
-              {!draft && <td className={`px-3 py-2 ${NUM}`}>{line.quantityForPutaway}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollShadowBox>
+    <DataTable
+      data={receipt.lines}
+      columns={columns}
+      rowKey={(line) => line.id}
+      emptyState={UI_LABELS.receipt.noCountLines}
+      stickyHeader={receipt.lines.length > 10}
+    />
   );
 }

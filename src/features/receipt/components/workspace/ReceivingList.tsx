@@ -21,9 +21,9 @@ import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useGoodsReceipts } from "@/features/receipt/queries";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { PageTabs } from "@/components/shared/PageTabs";
 
 import { CreateReceiptAction } from "../create/CreateReceiptAction";
-import { buildReceiptColumns } from "../list/columns";
 import {
   DEFAULT_RECEIVING_TAB,
   LOCKED_RECEIVING_COLUMNS,
@@ -31,12 +31,15 @@ import {
   RECEIVING_TABS,
   ReceivingToolbar,
 } from "./ReceivingToolbar";
+import { receivingColumns } from "./receiving-columns";
+import { useReceivingFilters } from "./useReceivingFilters";
 
 import type { GoodsReceiptRow } from "@/features/receipt/types";
 
 const L = RECEIVING_LABELS;
 const NO_SORT = new Set<string>();
 const COLUMN_OPTIONS = { locked: LOCKED_RECEIVING_COLUMNS };
+const TABS = RECEIVING_TABS.map((value) => ({ value, label: L.tabs[value] }));
 
 /** Phiếu hàng hoàn mở màn quét LPN riêng (docs 03 §4.2); còn lại là phiếu theo Đơn sản xuất (§4.1). */
 export function receivingPathOf(row: Pick<GoodsReceiptRow, "id" | "receiptType">): string {
@@ -52,14 +55,11 @@ function ReceivingListContent() {
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE — BE ADR-0004): thiếu thì không gọi API
   const canRead = useCan(GOODS_RECEIPT_PERMISSIONS.read);
   const paged = usePagedList(STORAGE_KEYS.adminReceivingConfig, NO_SORT);
+  const filters = useReceivingFilters(paged.resetPage);
   const [tab, setTab] = useQueryState(
     "tab",
     parseAsStringLiteral(RECEIVING_TABS).withDefault(DEFAULT_RECEIVING_TAB),
   );
-  const changeTab = (next: typeof tab) => {
-    void setTab(next);
-    paged.resetPage();
-  };
   // Cột đang hiện — sở thích cá nhân, localStorage (state-persistence), khoá riêng với số dòng / trang
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminReceivingColumns,
@@ -73,19 +73,37 @@ function ReceivingListContent() {
       // Kho lấy từ URL của tab — không có ô chọn kho trong màn (spec 2026-11-22 §2)
       warehouseId: warehouse.id,
       status: tab === "draft" ? [RECEIPT_STATUS.DRAFT] : undefined,
+      ...filters.params,
     },
     { enabled: canRead },
   );
   const open = (row: GoodsReceiptRow) => router.push(href(receivingPathOf(row)));
-  const columns = buildReceiptColumns(open, (row) => href(receivingPathOf(row)))
-    .filter((column) => columnState.visible.some((key) => key === column.key))
-    // BE sắp theo ngày nhận mới nhất; không sắp phía FE trên một trang
-    .map((column) => ({ ...column, sortable: false }));
+  const detailHref = (id: string) => href(WORKSPACE_PATHS.receivingReceipt(id));
+  const columns = receivingColumns({
+    visible: columnState.visible,
+    filters,
+    open,
+    hrefOf: (row) => href(receivingPathOf(row)),
+  });
 
   return (
-    <div className="surface-soft">
+    <div className="surface-soft space-y-3">
       <h1 className="sr-only">{`${L.title} — ${warehouse.prefix}`}</h1>
-      {canRead && <ReceivingToolbar tab={tab} onTabChange={changeTab} columns={columnState} />}
+      {/* Lập phiếu nhập ngay tại màn nhận hàng của kho — nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1) */}
+      <CreateReceiptAction header detailHref={detailHref} warehouseId={warehouse.id} />
+      {canRead && (
+        <PageTabs
+          tabs={TABS}
+          value={tab}
+          idPrefix="receiving-status"
+          ariaLabel={L.tabsAria}
+          onChange={(next) => {
+            void setTab(next);
+            paged.resetPage();
+          }}
+        />
+      )}
+      {canRead && <ReceivingToolbar filters={filters} columns={columnState} />}
       <ServerTableBody
         query={query}
         canRead={canRead}
@@ -94,9 +112,9 @@ function ReceivingListContent() {
         onRowClick={open}
         noun={L.noun}
         errorCopy={UI_LABELS.receipt}
-        // Đang nhận / Tất cả là hai góc nhìn có sẵn, không phải bộ lọc người dùng nhập → rỗng luôn là "chưa có phiếu"
-        hasFilters={false}
-        onClearFilters={paged.resetPage}
+        // Tab là góc nhìn có sẵn, không phải bộ lọc — chỉ tìm / lọc cột làm rỗng thành "không tìm thấy"
+        hasFilters={filters.hasFilters}
+        onClearFilters={filters.reset}
         empty={{
           icon: <Inbox className="size-8" />,
           title: tab === DEFAULT_RECEIVING_TAB ? L.emptyDraftTitle : L.emptyAllTitle,
@@ -106,7 +124,7 @@ function ReceivingListContent() {
             <CreateReceiptAction
               handleLink={false}
               warehouseId={warehouse.id}
-              detailHref={(id) => href(WORKSPACE_PATHS.receivingReceipt(id))}
+              detailHref={detailHref}
             />
           ),
         }}
@@ -114,6 +132,7 @@ function ReceivingListContent() {
         onPageChange={paged.goToPage}
         onPageSizeChange={paged.changePageSize}
         stickyHeader
+        emptyInTable
       />
     </div>
   );
@@ -121,7 +140,7 @@ function ReceivingListContent() {
 
 /**
  * Nhận hàng của một kho (docs 03): phiếu theo Đơn sản xuất và phiếu hàng hoàn đang nhận ở kho trên URL. NV kho kiểm
- * đếm / quét thùng / xác nhận ngay trong tab; lập phiếu và tra cứu nhiều kho vẫn ở nhóm Nhập kho.
+ * đếm / quét thùng / xác nhận ngay trong tab; tra cứu nhiều kho vẫn ở nhóm Nhập kho.
  */
 export function ReceivingList() {
   return (
