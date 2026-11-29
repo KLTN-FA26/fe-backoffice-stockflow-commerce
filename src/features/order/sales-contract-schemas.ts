@@ -140,6 +140,18 @@ export const salesContractDtoSchema = z.object({
     .union([z.enum(["NONE", "PENDING"]), z.string().transform((): "NONE" => "NONE")])
     .default("NONE"),
   latestCreditReview: omittedOrNull(contractCreditReviewViewSchema),
+  /**
+   * CT2 (HOP-DONG-API-2 §C2): the quote's planned delivery batches (quote found by `converted_order_id`); null for an
+   * order without a quote or without the value. Optional until BE-2 ships it.
+   */
+  plannedDeliveryBatches: omittedOrNull(z.number().int()),
+  /**
+   * CT2: staff view of a DRAFT only — present when the planned count differs from the rows of the schedule; null for the
+   * customer, a non-DRAFT, equal counts or no plan. A warning, never a refusal (QUYET-DINH C1).
+   */
+  scheduleWarning: omittedOrNull(
+    z.object({ plannedDeliveryBatches: z.number().int(), scheduledBatches: z.number().int() }),
+  ),
 });
 
 export const salesContractHistoryDtoSchema = z.array(salesContractDtoSchema);

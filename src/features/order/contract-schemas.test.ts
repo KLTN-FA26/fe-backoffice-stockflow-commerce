@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { contractDraft, contractSent } from "./__fixtures__/contract";
 import { apiCreditPosition, apiOrder } from "./__fixtures__/order";
 import {
   creditHoldDtoSchema,
@@ -15,6 +16,8 @@ import {
 import { productionOrderDtoSchema, productionOrderPageDtoSchema } from "./production-schemas";
 import { toOrderHistoryEntry } from "./history-api";
 import { orderHistoryEntryDtoSchema } from "./history-schemas";
+import { contractBatchPlanMismatch } from "./sales-contract-batch-plan";
+import { salesContractDtoSchema } from "./sales-contract-schemas";
 import { orderDtoSchema } from "./schemas";
 
 const hold = {
@@ -230,5 +233,29 @@ describe("CreditPositionResponse (GET /orders/credit-position/{customerId}, BE 4
       delete broken[key];
       expect(creditPositionDtoSchema.safeParse(broken).success, key).toBe(false);
     }
+  });
+});
+
+describe("ContractView CT2 — số đợt dự kiến của báo giá (HOP-DONG-API-2 §C2)", () => {
+  it("đọc plannedDeliveryBatches và scheduleWarning; BE cũ / bản của khách không có thì null", () => {
+    const withPlan = salesContractDtoSchema.parse({
+      ...contractDraft,
+      plannedDeliveryBatches: 3,
+      scheduleWarning: { plannedDeliveryBatches: 3, scheduledBatches: 2 },
+    });
+    expect(withPlan.plannedDeliveryBatches).toBe(3);
+    expect(withPlan.scheduleWarning).toEqual({ plannedDeliveryBatches: 3, scheduledBatches: 2 });
+    const old = salesContractDtoSchema.parse(contractDraft);
+    expect(old.plannedDeliveryBatches).toBeNull();
+    expect(old.scheduleWarning).toBeNull();
+  });
+
+  it("lệch số đợt chỉ là cảnh báo của bản NHÁP: hợp đồng đã gửi không còn nhắc", () => {
+    const draft = salesContractDtoSchema.parse({ ...contractDraft, plannedDeliveryBatches: 3 });
+    expect(contractBatchPlanMismatch(draft)).toEqual({ planned: 3, scheduled: 2 });
+    const sent = salesContractDtoSchema.parse({ ...contractSent, plannedDeliveryBatches: 3 });
+    expect(contractBatchPlanMismatch(sent)).toBeNull();
+    const equal = salesContractDtoSchema.parse({ ...contractDraft, plannedDeliveryBatches: 2 });
+    expect(contractBatchPlanMismatch(equal)).toBeNull();
   });
 });
