@@ -48,6 +48,20 @@ describe("pickRoutePath", () => {
     ]);
   });
 
+  it("các tầng cùng điểm đứng liền nhau → một chấm mang số điểm đầu nhóm", () => {
+    const same = { x: 54.2, y: 15.4 };
+    const path = pickRoutePath(
+      bePickRouteSchema.parse([
+        stop(1),
+        stop(2, same),
+        stop(3, same),
+        stop(4, same),
+        stop(5, { x: 54.2, y: 17.9 }),
+      ]),
+    );
+    expect(path.stops.map((s) => s.sequence)).toEqual([1, 2, 5]);
+  });
+
   it("điểm đầu không có toạ độ → không điểm vẽ nào là 'next'", () => {
     const path = pickRoutePath(bePickRouteSchema.parse([stop(1, { x: null }), stop(2)]));
     expect(path.stops.map((s) => s.state)).toEqual(["todo"]);

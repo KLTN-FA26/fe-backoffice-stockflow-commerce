@@ -26,12 +26,20 @@ const hasPoint = (stop: PickRouteStop): stop is PickRouteStop & { x: number; y: 
  * Điểm dừng vẽ được trên bản đồ: bỏ vị trí chưa có toạ độ (danh sách vẫn hiện), số thứ tự giữ nguyên để khớp danh
  * sách. Điểm đầu tiên của lộ trình là "nên tới tiếp" — chỉ gợi ý (BR-03.3). Không có `start`: chặng 1 của BE đã đi từ
  * chỗ picker đang đứng.
+ *
+ * Các tầng của cùng một cột kệ chung một điểm đứng, và BE xếp chúng liền nhau (khoảng cách 0) → gộp các điểm liền kề
+ * trùng toạ độ thành một chấm mang số của điểm đầu nhóm; không gộp thì bộ vẽ dời các chấm trùng sang ngang, tràn qua kệ
+ * bên cạnh.
  */
 export function pickRoutePath(stops: readonly PickRouteStop[]): PickRoutePath {
   const first = stops[0];
+  const placed = stops.filter(hasPoint);
+  const merged = placed.filter(
+    (stop, i) => i === 0 || stop.x !== placed[i - 1]?.x || stop.y !== placed[i - 1]?.y,
+  );
   return {
     start: null,
-    stops: stops.filter(hasPoint).map((stop) => ({
+    stops: merged.map((stop) => ({
       sequence: stop.sequence,
       locationCode: stop.locationCode,
       x: stop.x,

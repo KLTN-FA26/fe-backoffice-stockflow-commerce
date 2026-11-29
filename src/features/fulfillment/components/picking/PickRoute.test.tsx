@@ -51,6 +51,15 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     expect(buttons[0]).not.toHaveTextContent(R.noMap);
   });
 
+  it("điểm cùng điểm đứng với điểm trước (gộp chấm trên bản đồ) vẫn không bị ghi 'Chưa có trên bản đồ'", async () => {
+    const route = () => routeOf(apiPickLines()).map((s) => ({ ...s, x: 3, y: 1 }));
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route });
+    const section = await routeList();
+    const buttons = await within(section).findAllByRole("button");
+    expect(buttons.length).toBeGreaterThan(1);
+    for (const button of buttons) expect(button).not.toHaveTextContent(R.noMap);
+  });
+
   it("danh sách rỗng → 'Đã lấy hết', không báo lỗi", async () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route: () => [] });
     const section = await routeList();

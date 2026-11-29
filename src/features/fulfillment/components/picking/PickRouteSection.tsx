@@ -59,7 +59,6 @@ export function PickRouteSection({
       return <p className="text-positive text-[0.8125rem]">{L.allPicked}</p>;
     }
     const path = pickRoutePath(stops);
-    const drawn = new Set(path.stops.map((stop) => stop.sequence));
     const mapNode = map && path.stops.length > 0 ? map(path) : null;
     return (
       <div className={cn("grid gap-4", mapNode && "2xl:grid-cols-[minmax(0,1fr)_16rem]")}>
@@ -94,7 +93,8 @@ export function PickRouteSection({
                   <span className="text-ink-tertiary block text-xs">
                     {L.cartons(stop.lineIds.length)}
                     {index === 0 && ` · ${L.next}`}
-                    {!drawn.has(stop.sequence) && ` · ${L.noMap}`}
+                    {/* Theo toạ độ, không theo chấm trên bản đồ: điểm cùng điểm đứng đã gộp vào chấm đầu nhóm */}
+                    {(stop.x == null || stop.y == null) && ` · ${L.noMap}`}
                   </span>
                 </span>
               </button>
