@@ -30,6 +30,26 @@ export interface PickingDetailOptions {
   dispatch?: RouteHandler;
   /** Thay GET …/pick-lines (vd ném lỗi tải). */
   pickLines?: RouteHandler;
+  /** Thay GET …/route (lộ trình lấy hàng). Mặc định: một điểm dừng mỗi vị trí còn dòng OPEN, theo mã vị trí. */
+  route?: RouteHandler;
+}
+
+/** Lộ trình như BE #522: gom dòng OPEN theo vị trí; toạ độ giả theo thứ tự, không có đường đi. */
+export function routeOf(lines: readonly PickLineApiDto[]) {
+  const byCode = new Map<string, string[]>();
+  for (const line of lines.filter((l) => l.status === "OPEN")) {
+    byCode.set(line.locationCode, [...(byCode.get(line.locationCode) ?? []), line.lineId]);
+  }
+  return [...byCode.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([locationCode, lineIds], i) => ({
+      sequence: i + 1,
+      locationCode,
+      x: i * 2,
+      y: 1,
+      path: null,
+      lineIds,
+    }));
 }
 
 const reasonOf = (body: unknown): PickLineApiDto["shortReason"] =>
@@ -90,6 +110,7 @@ export function renderPickingDetail(
     {
       [TASK_PATH]: () => task,
       [`${TASK_PATH}/pick-lines`]: opts.pickLines ?? (() => bePage(lines, 0, 200)),
+      [`${TASK_PATH}/route`]: opts.route ?? (() => routeOf(lines)),
       [`/warehouses/${WAREHOUSE_ID}/layout`]:
         opts.layout ??
         (() => ({

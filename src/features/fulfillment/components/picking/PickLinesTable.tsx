@@ -18,6 +18,9 @@ const COL = L.column;
 const TH = "text-ink-secondary px-2 py-2 text-left text-xs font-medium";
 const TD = "px-2 py-2 text-[0.8125rem]";
 
+/** Id của hàng trong bảng — lộ trình cuộn tới dòng của điểm dừng vừa bấm. */
+export const pickLineRowId = (lineId: string) => `pick-line-${lineId}`;
+
 /**
  * Bảng dòng lấy hàng theo lộ trình (mã vị trí rồi SKU — mỗi dòng một thùng LPN); dòng đang làm có `aria-current`,
  * dòng Open có nút Chọn. Cột SL thiếu chỉ hiện khi có dòng báo thiếu (kèm lý do); dòng Staged nói thùng đang ở khu chờ
@@ -29,8 +32,11 @@ export function PickLinesTable({
   onSelect,
   canSelect,
   lineAction,
+  highlightLineIds = [],
 }: {
   lines: readonly PickLine[];
+  /** Dòng của điểm dừng đang chọn trong lộ trình. */
+  highlightLineIds?: readonly string[];
   activeLineId: string | undefined;
   onSelect: (lineId: string) => void;
   canSelect: boolean;
@@ -77,13 +83,17 @@ export function PickLinesTable({
         <tbody>
           {lines.map((line, index) => {
             const active = line.lineId === activeLineId;
+            const highlighted = highlightLineIds.includes(line.lineId);
             return (
               <tr
                 key={line.lineId}
+                id={pickLineRowId(line.lineId)}
                 aria-current={active ? "true" : undefined}
+                data-highlighted={highlighted || undefined}
                 className={cn(
                   "border-border-default border-b last:border-b-0",
                   active && "bg-bg-muted",
+                  highlighted && "bg-dot-info/10",
                 )}
               >
                 <td className={`${TD} text-ink-tertiary tabular-nums`}>{line.sequenceNo}</td>

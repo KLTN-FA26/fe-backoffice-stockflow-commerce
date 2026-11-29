@@ -8,6 +8,7 @@ import type {
 } from "./input-schemas";
 import type {
   bePickLineSchema,
+  bePickRouteStopSchema,
   confirmPickInputSchema,
   shortPickInputSchema,
 } from "./pick-line-schemas";
@@ -59,6 +60,9 @@ export type PickLineApiDto = z.infer<typeof bePickLineSchema>;
 
 /** Model FE: giữ field BE, status đổi 1-1 sang tên enum BE dạng Title Case. */
 export type PickLine = Omit<PickLineApiDto, "status"> & { status: PickLineStatus };
+
+/** Một điểm dừng của lộ trình lấy hàng (docs 07 BR-03.3). */
+export type PickRouteStop = z.infer<typeof bePickRouteStopSchema>;
 
 /** Giá trị form và giá trị gửi BE (`{locationCode, lpn}` / `{locationCode, reason}` — không có số lượng). */
 export type ConfirmPickFormValues = z.input<typeof confirmPickInputSchema>;

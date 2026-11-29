@@ -56,6 +56,25 @@ export const bePickLineSchema = z.object({
 
 export const bePickLinePageSchema = bePageSchema(bePickLineSchema);
 
+const mapPointSchema = z.object({ x: z.number(), y: z.number() });
+
+/**
+ * BE `PickRouteStopResponse` (`GET /tasks/{id}/route`, docs 07 §1, BR-03.3, C17): một vị trí còn dòng OPEN. `x`/`y` =
+ * điểm đứng (mét trên bản đồ kho); `path` = đường đi vòng kệ tới đây, null → nối thẳng; vị trí chưa đặt trên bản đồ có
+ * `x`/`y`/`path` null (BE xếp cuối). `lineIds` = các dòng lấy hàng có thùng ở vị trí này.
+ */
+export const bePickRouteStopSchema = z.object({
+  sequence: z.number().int(),
+  locationCode: z.string(),
+  x: z.number().nullish(),
+  y: z.number().nullish(),
+  path: z.array(mapPointSchema).nullish(),
+  lineIds: z.array(z.string()),
+});
+
+/** Rỗng = hết dòng phải lấy, không phải lỗi. */
+export const bePickRouteSchema = z.array(bePickRouteStopSchema);
+
 const code = (required: string) =>
   z.string().trim().min(1, required).max(PICK_LINE_LIMITS.codeMax, MSG.codeTooLong);
 

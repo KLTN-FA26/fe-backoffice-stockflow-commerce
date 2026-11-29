@@ -95,6 +95,18 @@ export const PICK_LINE_LABELS = {
     picked: "SL đã lấy",
     status: "Trạng thái",
   },
+  /** Lộ trình lấy hàng trên bản đồ kho (docs 07 §1, BR-03.3, C17) — BE `GET /tasks/{id}/route`. */
+  route: {
+    title: "Lộ trình",
+    // Chỉ là gợi ý (docs 07 BR-03.3): quét dòng theo thứ tự nào cũng được
+    note: "Gần nhất trước, tính lại sau mỗi lần quét. Chỉ là gợi ý — lấy theo thứ tự nào cũng được.",
+    stop: (sequence: number) => `Điểm dừng ${sequence}`,
+    cartons: (count: number) => `${count} thùng`,
+    next: "Đi tới tiếp theo",
+    noMap: "Chưa có trên bản đồ",
+    allPicked: "Đã lấy hết — không còn điểm dừng.",
+    loadError: "Không tải được lộ trình.",
+  },
 } as const;
 
 /** Lỗi xác nhận / báo thiếu / phân bổ lại dòng lấy hàng (BE ErrorCode, 409 trừ khi ghi khác). */

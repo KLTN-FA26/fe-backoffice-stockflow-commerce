@@ -21,12 +21,15 @@ import { usePickLines } from "@/features/fulfillment/queries";
 import { TaskActionCard } from "../detail/TaskActionCard";
 import { PickLineConfirmCard } from "./PickLineConfirmCard";
 import { PickLinesSection } from "./PickLinesSection";
+import { pickLineRowId } from "./PickLinesTable";
+import { PickRouteSection } from "./PickRouteSection";
 import { ReallocateButton } from "./ReallocateButton";
 import { ShortPickAction } from "./ShortPickAction";
 
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
 import type { FulfillmentTask, PickLine } from "@/features/fulfillment/types";
 import type { ReactNode } from "react";
+import type { PickRouteMapSlot } from "./PickRouteSection";
 
 const L = PICK_LINE_LABELS;
 
@@ -38,13 +41,18 @@ export function PickingWorkArea({
   task,
   actor,
   info,
+  routeMap,
 }: {
   task: FulfillmentTask;
   actor: FulfillmentActor;
   /** Thông tin task + dòng đơn, đặt dưới bảng dòng. */
   info: ReactNode;
+  routeMap?: PickRouteMapSlot;
 }) {
-  const lines = usePickLines(task.taskId, actor.can(FULFILLMENT_PICK_PERMISSIONS.read));
+  const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
+  const lines = usePickLines(task.taskId, canRead);
+  // Dòng của điểm dừng vừa bấm trong lộ trình — làm nổi trong bảng dòng
+  const [highlighted, setHighlighted] = useState<readonly string[]>([]);
   // UI-only — Backend phải re-check (picking:UPDATE + người được gán; phân bổ lại: task-assignment:UPDATE)
   const canConfirm = canConfirmPickLines(task, actor);
   const [selectedId, setSelectedId] = useState<string | undefined>();
@@ -77,6 +85,24 @@ export function PickingWorkArea({
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-5">
+        {picking && (
+          <PickRouteSection
+            taskId={task.taskId}
+            enabled={canRead}
+            map={
+              routeMap && task.warehouseId
+                ? (path) => routeMap(task.warehouseId ?? "", path)
+                : undefined
+            }
+            onShowLines={(ids) => {
+              setHighlighted(ids);
+              document.getElementById(pickLineRowId(ids[0] ?? ""))?.scrollIntoView?.({
+                block: "center",
+                behavior: "smooth",
+              });
+            }}
+          />
+        )}
         <PickLinesSection
           canOpenPutBacks={canViewPutBacks(actor)}
           task={task}
@@ -88,6 +114,7 @@ export function PickingWorkArea({
           onSelect={setSelectedId}
           canSelect={canConfirm}
           lineAction={lineActionOf}
+          highlightLineIds={highlighted}
         />
         {info}
       </div>

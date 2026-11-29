@@ -37,6 +37,7 @@ import {
 } from "./mock-routes-fulfillment-store";
 import { registerCartonCheckMockRoutes } from "./mock-routes-carton-check";
 import { registerPickLineMockRoutes } from "./mock-routes-pick-lines";
+import { registerPickRouteMockRoute } from "./mock-routes-pick-route";
 import { registerPutBackMockRoutes } from "./mock-routes-put-backs";
 import { getMockPickLines } from "./mock-routes-pick-lines-store";
 import {
@@ -451,5 +452,6 @@ export function registerFulfillmentMockRoutes(): void {
   registerAssigneeRoutes();
   registerTaskCandidateRoutes();
   registerPickLineMockRoutes();
+  registerPickRouteMockRoute();
   registerPutBackMockRoutes();
 }
