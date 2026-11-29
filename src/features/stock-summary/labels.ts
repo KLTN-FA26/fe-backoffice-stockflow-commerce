@@ -16,6 +16,9 @@ export const STOCK_SUMMARY_LINE_COLUMNS = [
 ] as const;
 export type StockSummaryLineColumn = (typeof STOCK_SUMMARY_LINE_COLUMNS)[number];
 
+/** BE `StockSummaryResponse.Row.cartonNote`: `NONE`, hoặc vì sao số thùng để trống. */
+export const STOCK_SUMMARY_CARTON_NOTES = ["NONE", "NO_CARTON_UNIT", "NOT_WHOLE_CARTONS"] as const;
+
 export const STOCK_SUMMARY_LABELS = {
   pageTitle: "Xuất–nhập–tồn",
   notFoundTitle: "Không tìm thấy kho",
@@ -67,6 +70,12 @@ export const STOCK_SUMMARY_LABELS = {
   },
   units: (n: string) => `${n} cái`,
   cartons: (n: string) => `${n} thùng`,
+  /** Chú thích khi số thùng để trống (mã `cartonNote` của BE; `NONE` không có chú thích). */
+  cartonNote: {
+    NO_CARTON_UNIT: "SKU chưa khai số cái mỗi thùng — báo cáo chỉ tính theo cái.",
+    NOT_WHOLE_CARTONS: "Có số không chia hết thành thùng chẵn — số thùng để trống, xem số cái.",
+    UNKNOWN: "Số thùng để trống — xem số cái.",
+  },
   noOwner: "—",
   lines: {
     title: (sku: string) => `Biến động ${sku}`,

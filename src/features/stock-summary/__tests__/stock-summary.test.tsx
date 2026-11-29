@@ -6,6 +6,8 @@ import { STOCK_SUMMARY_PERMISSIONS } from "@/constants/permissions";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { StockSummaryReport } from "..";
+import { STOCK_SUMMARY_LABELS } from "../labels";
+import { stockSummaryLinePageSchema, stockSummaryResponseSchema } from "../schemas";
 import { resolvePeriod, stockSummaryQuery } from "../selectors";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -50,7 +52,8 @@ const row = {
   otherIn: m(0, 0),
   otherOut: m(0, 0),
   closing: m(475),
-  cartonNote: "Có thùng lẻ — số thùng không chẵn",
+  // BE gửi mã (NONE | NO_CARTON_UNIT | NOT_WHOLE_CARTONS), không phải câu chữ
+  cartonNote: "NOT_WHOLE_CARTONS",
 };
 const report = (rows: unknown[]) => ({ from: "2026-11-01", to: "2026-11-28", rows: bePage(rows) });
 const params = (spy: ReturnType<typeof mockApi>["get"], url: string) =>
@@ -80,7 +83,56 @@ describe("Xuất–nhập–tồn — kỳ và tham số (thuần)", () => {
   });
 });
 
+describe("Xuất–nhập–tồn — schema khớp DTO của BE (StockSummaryResponse, StockSummaryLine)", () => {
+  const without = (key: string) =>
+    Object.fromEntries(Object.entries(row).filter(([k]) => k !== key));
+
+  it("mười cột, units và cartonNote là bắt buộc: thiếu một cột → parse lỗi, không hiện 0", () => {
+    expect(stockSummaryResponseSchema.safeParse(report([row])).success).toBe(true);
+    for (const key of ["picked", "closing", "cartonNote", "sku"])
+      expect(stockSummaryResponseSchema.safeParse(report([without(key)])).success, key).toBe(false);
+    expect(
+      stockSummaryResponseSchema.safeParse(report([{ ...row, picked: { cartons: 2 } }])).success,
+    ).toBe(false);
+  });
+
+  it("nhãn kho / khách và số thùng BE bỏ khi null → vẫn đọc được; cartonNote lạ → UNKNOWN", () => {
+    const bare = { ...without("ownerName"), warehouseId: undefined, cartonNote: "LATER_CODE" };
+    const parsed = stockSummaryResponseSchema.parse(report([bare])).items[0];
+    expect(parsed?.picked).toEqual({ units: 1025, cartons: null });
+    expect(parsed?.cartonNote).toBe("UNKNOWN");
+  });
+
+  it("dòng sổ R-1 thiếu movementType / referenceType → parse lỗi", () => {
+    const line = {
+      movementId: "mv-1",
+      occurredAt: "2026-11-10T03:00:00Z",
+      column: "PICKED",
+      movementType: "PICK",
+      units: 50,
+      referenceType: "PICK_LINE",
+      referenceId: "pl-1",
+    };
+    expect(stockSummaryLinePageSchema.safeParse(bePage([line])).success).toBe(true);
+    for (const key of ["movementType", "referenceType", "units"]) {
+      const broken = Object.fromEntries(Object.entries(line).filter(([k]) => k !== key));
+      expect(stockSummaryLinePageSchema.safeParse(bePage([broken])).success, key).toBe(false);
+    }
+  });
+});
+
 describe("Xuất–nhập–tồn — màn (§E9)", () => {
+  it("cartonNote NONE → không có chú thích số thùng", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      { get: { "/reports/stock-summary": () => report([{ ...row, cartonNote: "NONE" }]) } },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", URL_FILTER);
+    const tr = (await screen.findByText("LY-500")).closest("tr") as HTMLElement;
+    expect(within(tr).queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("Kế toán đủ quyền: gọi BE đúng bộ lọc trên URL, hiện cái + thùng và ghi chú thùng lẻ", async () => {
     const api = mockApi(
       "ACCOUNTANT",
@@ -94,7 +146,9 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
     expect(within(tr).getByText("Công ty An Phát")).toBeInTheDocument();
     expect(within(tr).getByText("1.025 cái")).toBeInTheDocument();
     expect(within(tr).getByText("20 thùng")).toBeInTheDocument();
-    expect(within(tr).getByRole("button", { name: row.cartonNote })).toBeInTheDocument();
+    expect(
+      within(tr).getByRole("button", { name: STOCK_SUMMARY_LABELS.cartonNote.NOT_WHOLE_CARTONS }),
+    ).toBeInTheDocument();
     expect(params(api.get, "/reports/stock-summary")[0]).toEqual({
       from: "2026-11-01",
       to: "2026-11-28",
@@ -169,7 +223,8 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
       lpn: "LPN-0001",
       units: 50,
       fromLocation: "A-01-01",
-      toLocation: "OUT-01",
+      referenceType: "PICK_LINE",
+      referenceId: "pl-1",
       orderId: "ord-1",
       orderNumber: "SO-20261110-0001",
     };
@@ -205,7 +260,8 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
       column: "PICKED",
       units: 50,
       fromLocation: "A-01-01",
-      toLocation: "OUT-01",
+      referenceType: "PICK_LINE",
+      referenceId: "pl-1",
     };
     mockApi(
       "ACCOUNTANT",

@@ -90,7 +90,9 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     cell: (row) => (
       <span className={NUM}>
         {row.unitsPerCarton == null ? "—" : formatNumber(row.unitsPerCarton)}
-        {row.cartonNote && <CartonNote note={row.cartonNote} />}
+        {row.cartonNote !== "NONE" && (
+          <CartonNote note={STOCK_SUMMARY_LABELS.cartonNote[row.cartonNote]} />
+        )}
       </span>
     ),
   },

@@ -1,29 +1,34 @@
 /**
  * Xuất–nhập–tồn — schema tại biên API (BE `reporting` `StockSummaryReportController`).
  *
- * `GET /reports/stock-summary` trả `StockSummaryResponse(from, to, rows: PageResponse<Row>)`. HOP-DONG-API-1 không
- * ghi tên trường của `Row`: các tên dưới đây lấy theo khảo sát R3 §6 (đọc code BE) — kho id / prefix / tên, SKU, khách
- * sở hữu id / mã / tên, cái mỗi thùng, mười cột `{units, cartons}` và `cartonNote`. **Cần đối chiếu với
- * `StockSummaryReportController` trước khi gộp** (xem báo cáo A9). Mọi trường ngoài số liệu là `.nullish()` để một tên
- * lệch chỉ làm trống ô, không làm hỏng cả trang.
+ * `GET /reports/stock-summary` trả `StockSummaryResponse(from, to, rows: PageResponse<Row>)` — tên trường đối chiếu
+ * với `reporting/internal/controller/dto/StockSummaryResponse.java`: kho id / prefix / tên, SKU, khách sở hữu id / mã /
+ * tên, cái mỗi thùng, mười cột `Quantity(long units, Long cartons)` và `cartonNote` (mã `NONE` | `NO_CARTON_UNIT` |
+ * `NOT_WHOLE_CARTONS`). BE luôn gửi mười cột, `units` và `cartonNote`: bắt buộc — thiếu thì parse lỗi (màn báo lỗi tải),
+ * không lặng lẽ hiện 0. Nhãn (kho, khách) và `cartons` BE có thể bỏ khi null (`non_null`) nên `.nullish()`.
  *
- * `GET /reports/stock-summary/lines` (R-1) đúng theo §C-R (đã chốt).
+ * `GET /reports/stock-summary/lines` (R-1) theo `reporting/internal/controller/dto/StockSummaryLine.java`.
  */
 
 import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
-import { STOCK_SUMMARY_LINE_COLUMNS } from "./labels";
+import { STOCK_SUMMARY_CARTON_NOTES, STOCK_SUMMARY_LINE_COLUMNS } from "./labels";
 
 /** Một cột của báo cáo: số cái và số thùng (BE để trống thùng khi không chia hết, kèm `cartonNote` của dòng). */
 export const stockMeasureSchema = z
   .object({
-    units: z.number().catch(0),
-    cartons: z.number().nullish(),
+    units: z.number().int(),
+    cartons: z.number().int().nullish(),
   })
-  .nullish()
-  .transform((m) => ({ units: m?.units ?? 0, cartons: m?.cartons ?? null }));
+  .transform((m) => ({ units: m.units, cartons: m.cartons ?? null }));
+
+/** Vì sao số thùng để trống; mã BE mới → `UNKNOWN` (vẫn hiện dòng). */
+const cartonNoteSchema = z.union([
+  z.enum(STOCK_SUMMARY_CARTON_NOTES),
+  z.string().transform(() => "UNKNOWN" as const),
+]);
 
 export const stockSummaryRowSchema = z.object({
   warehouseId: z.string().nullish(),
@@ -33,7 +38,7 @@ export const stockSummaryRowSchema = z.object({
   ownerId: z.string().nullish(),
   ownerCode: z.string().nullish(),
   ownerName: z.string().nullish(),
-  unitsPerCarton: z.number().nullish(),
+  unitsPerCarton: z.number().int().nullish(),
   opening: stockMeasureSchema,
   received: stockMeasureSchema,
   returned: stockMeasureSchema,
@@ -44,16 +49,16 @@ export const stockSummaryRowSchema = z.object({
   otherIn: stockMeasureSchema,
   otherOut: stockMeasureSchema,
   closing: stockMeasureSchema,
-  cartonNote: z.string().nullish(),
+  cartonNote: cartonNoteSchema,
 });
 
 export const stockSummaryResponseSchema = z
   .object({
-    from: z.string().nullish(),
-    to: z.string().nullish(),
+    from: z.string(),
+    to: z.string(),
     rows: bePageSchema(stockSummaryRowSchema),
   })
-  .transform(({ from, to, rows }) => ({ ...rows, from: from ?? null, to: to ?? null }));
+  .transform(({ from, to, rows }) => ({ ...rows, from, to }));
 
 /** Cột lạ (BE thêm về sau) → "UNKNOWN": vẫn hiện dòng, nhãn chung. */
 const lineColumnSchema = z.union([
@@ -66,13 +71,14 @@ export const stockSummaryLineSchema = z.object({
   movementId: z.string(),
   occurredAt: z.string(),
   column: lineColumnSchema,
-  movementType: z.string().nullish(),
+  movementType: z.string(),
+  /** Thùng của dòng sổ; vắng với dòng cũ không gắn thùng. */
   lpn: z.string().nullish(),
-  units: z.number(),
+  units: z.number().int(),
   fromLocation: z.string().nullish(),
   toLocation: z.string().nullish(),
-  referenceType: z.string().nullish(),
-  referenceId: z.string().nullish(),
+  referenceType: z.string(),
+  referenceId: z.string(),
   orderId: z.string().nullish(),
   orderNumber: z.string().nullish(),
 });
