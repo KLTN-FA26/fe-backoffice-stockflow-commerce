@@ -40,13 +40,14 @@ const row = {
     customerId: "c-1",
     configured: true,
     installments: [
-      { seq: 1, name: "Cọc", percent: 30, milestone: "ON_SIGNING" },
+      { seq: 1, name: "Cọc", percent: 30, milestone: "ON_SIGNING", dueDays: 0 },
       { seq: 2, name: "Sau giao 1", percent: 33.33, milestone: "AFTER_DELIVERY", dueDays: 15 },
       { seq: 3, name: "Sau giao 2", percent: 36.67, milestone: "AFTER_DELIVERY", dueDays: 30 },
     ],
     setByName: "Sale An",
     setAt: "2026-11-20T02:00:00Z",
     version: 3,
+    paysAfterDelivery: true,
     awaitingApproval: true,
   },
 };
@@ -98,6 +99,13 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
   it("rỗng → 'Không có lịch chờ duyệt'", async () => {
     render("ACCOUNTANT", [P.read, P.approve], "", []);
     expect(await screen.findByText("Không có lịch chờ duyệt")).toBeInTheDocument();
+  });
+
+  it("dòng thiếu trường BE luôn gửi (schedule.awaitingApproval) → lỗi tải, không hiện dòng sai", async () => {
+    const { awaitingApproval: _dropped, ...schedule } = row.schedule;
+    render("ACCOUNTANT", [P.read, P.approve], "", [{ ...row, schedule }]);
+    expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeInTheDocument();
+    expect(screen.queryByText("Công ty An")).toBeNull();
   });
 
   it("lỗi tải → Thử lại", async () => {

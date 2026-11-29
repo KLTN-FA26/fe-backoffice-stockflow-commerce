@@ -63,7 +63,7 @@ function InstallmentTable({ schedule }: { schedule: PaymentSchedule }) {
               <td className={CELL}>{line.name}</td>
               <td className={NUM}>{formatRatePercent(line.percent)}</td>
               <td className={CELL}>{milestoneLabel(line.milestone)}</td>
-              <td className={NUM}>{line.dueDays ?? "—"}</td>
+              <td className={NUM}>{line.dueDays}</td>
             </tr>
           ))}
         </tbody>

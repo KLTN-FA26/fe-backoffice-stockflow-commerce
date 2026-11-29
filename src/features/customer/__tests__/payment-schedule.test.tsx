@@ -49,7 +49,7 @@ const configured = {
   configured: true,
   installments: [
     { seq: 1, name: "Cọc", percent: 30, milestone: "ON_SIGNING", dueDays: 0 },
-    { seq: 2, name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY" },
+    { seq: 2, name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY", dueDays: 0 },
     { seq: 3, name: "Sau giao", percent: 30, milestone: "AFTER_DELIVERY", dueDays: 30 },
   ],
   setBy: "u-1",
@@ -63,8 +63,11 @@ const configured = {
 const unconfigured = {
   customerId: CUSTOMER,
   configured: false,
-  installments: [{ seq: 1, name: "Thanh toán đủ", percent: 100, milestone: "BEFORE_DELIVERY" }],
-  version: 0,
+  installments: [
+    { seq: 1, name: "Thanh toán đủ", percent: 100, milestone: "BEFORE_DELIVERY", dueDays: 0 },
+  ],
+  // BE: -1 khi chưa ai đặt lịch; gửi lại nguyên như expectedVersion
+  version: -1,
   paysAfterDelivery: false,
   awaitingApproval: false,
 };
@@ -98,6 +101,27 @@ describe("Thẻ lịch thanh toán — xem (S-1)", () => {
     expect(await screen.findByText("Thanh toán đủ")).toBeInTheDocument();
     expect(screen.getByText(/Khách chưa có lịch riêng/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đặt lịch riêng" })).toBeInTheDocument();
+  });
+
+  it("BE bỏ cờ awaitingApproval (đổi tên) → báo lỗi tải, không lặng lẽ mất huy hiệu chờ duyệt", async () => {
+    const { awaitingApproval: _dropped, ...renamed } = configured;
+    renderCard("SALES_STAFF", { get: { [PATH]: () => renamed } });
+    expect(
+      await screen.findByText("Không tải được lịch thanh toán của khách."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Cọc")).toBeNull();
+  });
+
+  it("chưa đặt riêng: lưu lần đầu gửi lại đúng version BE trả (-1) làm expectedVersion", async () => {
+    const api = renderCard("SALES_STAFF", {
+      get: { [PATH]: () => unconfigured },
+      put: { [PATH]: () => ({ ...unconfigured, configured: true, version: 0 }) },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lịch riêng" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu đề xuất" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0]?.[1]).toMatchObject({ expectedVersion: -1 });
   });
 
   it("không có customer-payment-schedules:READ → không hiện, không gọi BE", async () => {
@@ -140,7 +164,8 @@ describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () =
     expect(api.put.mock.calls[0]?.[1]).toEqual({
       installments: [
         { name: "Cọc", percent: 30, milestone: "ON_SIGNING", dueDays: 0 },
-        { name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY" },
+        // BE gửi dueDays = 0 cho đợt không có số ngày (int nguyên thuỷ): giữ nguyên khi lưu lại
+        { name: "Trước giao", percent: 40, milestone: "BEFORE_DELIVERY", dueDays: 0 },
         { name: "Sau giao", percent: 30, milestone: "AFTER_DELIVERY", dueDays: 30 },
       ],
       note: "Theo thoả thuận",

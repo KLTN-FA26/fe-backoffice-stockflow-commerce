@@ -44,7 +44,7 @@ function defaultsOf(schedule: PaymentSchedule): PaymentScheduleValues {
       name: line.name,
       percent: String(line.percent),
       milestone: isMilestone(line.milestone) ? line.milestone : "ON_SIGNING",
-      dueDays: line.dueDays == null ? "" : String(line.dueDays),
+      dueDays: String(line.dueDays),
     })),
     note: schedule.note ?? "",
   };

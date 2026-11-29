@@ -14,18 +14,22 @@ const milestoneSchema = z.union([
   z.string().transform(() => "UNKNOWN" as const),
 ]);
 
-/** BE `PaymentScheduleResponse.Installment`. */
+/** BE `PaymentScheduleResponse.Installment(int seq, String name, BigDecimal percent, milestone, int dueDays)`. */
 export const paymentInstallmentDtoSchema = z.object({
   seq: z.number().int(),
   name: z.string(),
   percent: z.number(),
   milestone: milestoneSchema,
-  dueDays: z.number().int().nullish(),
+  /** `int` nguyên thuỷ ở BE: luôn có (0 khi đợt không có số ngày). */
+  dueDays: z.number().int(),
 });
 
 /**
- * BE `PaymentScheduleResponse` (S-1/S-2/S-2b). `configured=false` = khách chưa có lịch riêng: `installments` là lịch mặc
- * định của BE (hiện như thường, không phải lỗi). Trường người / thời điểm vắng khi chưa có (Jackson non_null).
+ * BE `PaymentScheduleResponse` (S-1/S-2/S-2b; `customer/internal/controller/dto/PaymentScheduleResponse.java`).
+ * `configured=false` = khách chưa có lịch riêng: `installments` là lịch mặc định của BE (hiện như thường, không phải lỗi)
+ * và `version` = -1, gửi lại nguyên như `expectedVersion` ở lần lưu đầu. Trường người / thời điểm / ghi chú vắng khi chưa
+ * có (Jackson non_null); các cờ và `version` là kiểu nguyên thuỷ nên luôn có — bắt buộc, để BE đổi tên thì parse lỗi
+ * chứ không lặng lẽ mất huy hiệu "Chờ Kế toán duyệt".
  */
 export const paymentScheduleDtoSchema = z.object({
   customerId: z.string(),
@@ -38,11 +42,11 @@ export const paymentScheduleDtoSchema = z.object({
   approvedByName: z.string().nullish(),
   approvedAt: z.string().nullish(),
   note: z.string().nullish(),
-  version: z.number(),
+  version: z.number().int(),
   /** Có đợt trả sau giao (cần hạn mức công nợ, 18 BR-03). */
-  paysAfterDelivery: z.boolean().catch(false),
+  paysAfterDelivery: z.boolean(),
   /** Có đợt sau giao mà chưa ai duyệt — chờ Kế toán duyệt (KE-HOACH §0 Q4). */
-  awaitingApproval: z.boolean().catch(false),
+  awaitingApproval: z.boolean(),
 });
 
 /** `SavePaymentScheduleRequest`: tối đa 12 đợt, ghi chú ≤ 1000 ký tự. */
