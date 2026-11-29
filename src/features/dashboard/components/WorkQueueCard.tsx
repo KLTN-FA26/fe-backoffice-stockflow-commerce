@@ -41,6 +41,7 @@ interface RowState {
 
 function QueueRow({ state }: { state: RowState }) {
   const { row, count } = state;
+  const loading = state.isPending || count === undefined;
   if (state.isError) {
     return (
       <li className={`${ROW} text-ink-secondary`}>
@@ -57,13 +58,15 @@ function QueueRow({ state }: { state: RowState }) {
     <li>
       <Link
         href={workQueueHref(row)}
-        aria-label={L.openList(row.label)}
+        // Tên truy cập gồm cả số (aria-label thay nội dung link); đang tải thì nói "Đang tải" + aria-busy
+        aria-label={L.openList(row.label, loading ? L.loading : String(count))}
+        aria-busy={loading || undefined}
         className={`${ROW} hover:bg-bg-muted focus-visible:ring-border-strong outline-none focus-visible:ring-2`}
       >
         <span className="text-ink-primary min-w-0 flex-1 truncate">{row.label}</span>
         {/* Đang tải không bao giờ hiện "0" */}
-        {state.isPending || count === undefined ? (
-          <Skeleton className="h-4 w-6" aria-label={L.loading} />
+        {loading ? (
+          <Skeleton className="h-4 w-6" aria-hidden />
         ) : (
           <span className="text-ink-primary font-mono text-sm font-semibold tabular-nums">
             {count}

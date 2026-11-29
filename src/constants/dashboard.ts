@@ -126,7 +126,8 @@ export const WORK_QUEUE_LABELS = {
   error: "Không tải được số liệu",
   retry: "Thử lại",
   loading: "Đang tải",
-  openList: (label: string) => `Mở danh sách: ${label}`,
+  /** Tên truy cập của hàng việc: nhãn + số đếm (hoặc "Đang tải") — link không giấu số với trình đọc màn hình. */
+  openList: (label: string, count: string) => `Mở danh sách: ${label}, ${count}`,
   cards: {
     // Kinh doanh
     waitingCustomers: "Khách đang chờ trả lời",
