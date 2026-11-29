@@ -24,7 +24,11 @@ import {
   UI_LABELS,
 } from "@/constants";
 
-import { serverErrorMessage } from "@/lib/api/error-message";
+import {
+  COMMON_API_ERROR_MESSAGES,
+  serverErrorMessage,
+  serverMessageOf,
+} from "@/lib/api/error-message";
 
 import type { ApiError } from "@/lib/api/error";
 
@@ -271,13 +275,20 @@ export function adminCancelErrorView(error: ApiError): OrderErrorView {
     // BE BR-031 + BR-ORD-004 (Order#cancel → ORDER_NOT_CANCELLABLE): không còn cạnh → CANCELLED (kể cả
     // đơn ĐÃ huỷ / đã đóng sổ), hoặc đơn đã đóng gói (`packedAt`, kể cả đang ON_HOLD) — câu báo trung lập,
     // không đoán lý do. Nút lẽ ra đã ẩn qua allowedOrderActions; đây là lớp phòng hộ khi state đã cũ
-    // (mã thuộc ORDER_STALE_ERROR_CODES → đóng dialog, tải lại đơn). CONFLICT giữ cho bản BE cũ.
+    // (mã thuộc ORDER_STALE_ERROR_CODES → đóng dialog, tải lại đơn).
     case "ORDER_NOT_CANCELLABLE":
-    case "CONFLICT":
       return {
         title: "Đơn không còn huỷ được",
         detail: ORDER_ERROR_MESSAGES.ORDER_NOT_CANCELLABLE,
         rule: "BR-ORD-004",
+        traceId,
+      };
+    // CONFLICT trần (vd CSDL từ chối số tiền hoàn của lần huỷ) không phải "đã đóng gói": hiện đúng câu máy chủ
+    // trả (tiếng Việt), không đoán lý do; thiếu thì câu chung "không phù hợp với trạng thái hiện tại".
+    case "CONFLICT":
+      return {
+        title: CANCEL_FAILED,
+        detail: serverMessageOf(error) ?? COMMON_API_ERROR_MESSAGES.CONFLICT,
         traceId,
       };
     // Quyết định 2026-10-17 (BR-ORD-004): chưa in thì hoàn đủ, không giữ phí / phần trăm nào

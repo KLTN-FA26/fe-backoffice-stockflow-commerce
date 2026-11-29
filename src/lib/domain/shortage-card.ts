@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   SHORTAGE_CARD_STATUSES,
   SHORTAGE_ENDED_REASONS,
+  SHORTAGE_LABELS,
   SHORTAGE_OPTIONS,
   SHORTAGE_OPTION_LABELS,
 } from "@/constants";
@@ -70,6 +71,11 @@ export const shortageCardSchema = z.object({
   executionStarted: z.boolean().default(false),
   /** SHIP_PART: kho đã kiểm xong các thùng giao được của đợt (UNH-CR) — chỉ khi đó mới đóng được phần còn lại. */
   partialCheckDone: z.boolean().default(false),
+  /**
+   * "Giảm số thùng" sẽ bỏ hết thùng của đợt duy nhất chưa giao gì (UNH-R1, D54): đơn không còn gì để giao nên BE huỷ đơn
+   * không phí và hoàn tiền đã thu thay vì giảm. Chỉ thẻ sống mang cờ này; BE cũ không gửi → false.
+   */
+  reduceCancelsOrder: z.boolean().default(false),
   endedReason: z.enum(SHORTAGE_ENDED_REASONS).nullish(),
 });
 
@@ -115,7 +121,7 @@ const vnd = (amount: number) => formatMoney(amount, "VND");
  */
 export function shortageOptionEffects(
   option: ShortageCardOption,
-  card: Pick<ShortageCard, "missingCartons" | "batch">,
+  card: Pick<ShortageCard, "missingCartons" | "batch"> & { reduceCancelsOrder?: boolean | null },
 ): string[] {
   switch (option.option) {
     case "WAIT_FOR_PRODUCTION": {
@@ -127,6 +133,8 @@ export function shortageOptionEffects(
       return lines;
     }
     case "REDUCE_CARTONS":
+      // UNH-R1: không còn gì để giao → đơn bị huỷ (không phí, hoàn tiền đã thu), cùng câu với thẻ của khách.
+      if (card.reduceCancelsOrder) return [SHORTAGE_LABELS.reduceCancelsOrder];
       return [
         `Bỏ ${card.missingCartons} thùng thiếu của đợt ${card.batch.seq}` +
           (option.amountReduced != null ? `; số phải trả giảm ${vnd(option.amountReduced)}.` : "."),

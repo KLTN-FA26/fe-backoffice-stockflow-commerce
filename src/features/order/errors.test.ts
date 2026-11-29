@@ -20,7 +20,7 @@ function apiError(status: number, code: string, message = "server message in Eng
 }
 
 describe("adminCancelErrorView — branch theo errorCode BE", () => {
-  it.each(["ORDER_NOT_CANCELLABLE", "CONFLICT"])(
+  it.each(["ORDER_NOT_CANCELLABLE"])(
     "%s (BE BR-031 + BR-ORD-004: đơn đã huỷ / đã đóng gói / không còn cạnh huỷ) → câu trung lập, không đoán lý do",
     (code) => {
       const view = adminCancelErrorView(apiError(409, code));
@@ -36,6 +36,23 @@ describe("adminCancelErrorView — branch theo errorCode BE", () => {
       expect(view.traceId).toBe("corr-123");
     },
   );
+
+  it("CONFLICT trần (CSDL từ chối lần huỷ) → câu máy chủ trả, không đoán là 'đã đóng gói'", () => {
+    const view = adminCancelErrorView(
+      apiError(409, "CONFLICT", "Số tiền hoàn của đơn vượt số đã thu."),
+    );
+    expect(view.title).toBe(UI_LABELS.order.cancelFailedTitle);
+    expect(view.detail).toBe("Số tiền hoàn của đơn vượt số đã thu.");
+    expect(view.detail).not.toMatch(/đóng gói/);
+    expect(view.rule).toBeUndefined();
+    expect(view.traceId).toBe("corr-123");
+  });
+
+  it("CONFLICT không kèm câu máy chủ → câu chung 'không phù hợp với trạng thái hiện tại'", () => {
+    const view = adminCancelErrorView(apiError(409, "CONFLICT", "CONFLICT"));
+    expect(view.detail).toMatch(/không phù hợp với trạng thái hiện tại/);
+    expect(view.detail).not.toMatch(/đóng gói/);
+  });
 
   it("NOT_FOUND → không tìm thấy, không nói 'không có quyền'", () => {
     const view = adminCancelErrorView(apiError(404, "NOT_FOUND"));
