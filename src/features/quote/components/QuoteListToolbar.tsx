@@ -1,12 +1,15 @@
 "use client";
 
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
+
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
+import { formatDate } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
-import { quoteStatusLabel } from "./copy";
+import { QUOTE_VALID_UNTIL_LABEL, quoteStatusLabel } from "./copy";
 import { QUOTE_COLUMN_LABELS, QUOTE_COLUMNS, STATUS_OPTIONS } from "./list-columns";
 
 import type { QuoteApiStatus } from "@/constants";
@@ -26,6 +29,15 @@ function columnSearchSummary({ columnFilters: f }: QuoteListFilters): string {
     f.qtOrder && (f.qtOrder === "yes" ? "Đã tạo đơn" : "Chưa tạo đơn"),
   ].filter(Boolean);
   return parts.join(", ");
+}
+
+/** Ngày trên URL sai định dạng → hiện nguyên chữ (`formatDate` ném lỗi với ngày không hợp lệ). */
+function validUntilText(iso: string): string {
+  try {
+    return `≤ ${formatDate(iso)}`;
+  } catch {
+    return iso;
+  }
 }
 
 /**
@@ -53,6 +65,14 @@ export function QuoteListToolbar({
       onToggleStatus={state.list.toggleStatus}
       onClearStatuses={() => void filters.setStatus([])}
       hasStatusFilter={filters.status.length > 0}
+      tools={
+        // Q-1: chỉ báo giá của khách mình phụ trách / đang lo thay (mặc định bật ở hồ sơ Kinh doanh)
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.toggle}
+          checked={state.responsibleToMe.value === true}
+          onCheckedChange={state.setResponsibleToMe}
+        />
+      }
       filterPanel={
         <>
           <section aria-label="Khách hàng" className="min-w-0 px-5 py-3">
@@ -106,6 +126,22 @@ export function QuoteListToolbar({
           onClear: () => state.setCustomerId(""),
         },
         priceReview.summaryItem,
+        {
+          label: RESPONSIBLE_TO_ME_LABELS.chip,
+          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
+          active: state.responsibleToMe.value === true,
+          onClear: () => state.setResponsibleToMe(false),
+        },
+        ...(state.validUntilTo
+          ? [
+              {
+                label: QUOTE_VALID_UNTIL_LABEL,
+                value: validUntilText(state.validUntilTo),
+                active: true,
+                onClear: state.clearValidUntilTo,
+              },
+            ]
+          : []),
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {

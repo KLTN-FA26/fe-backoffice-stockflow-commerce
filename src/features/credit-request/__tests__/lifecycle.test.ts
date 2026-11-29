@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { CREDIT_REQUEST_PERMISSIONS } from "@/constants/credit-request";
 
+import { ROLE_PERMISSIONS } from "@/test/api-screen";
+
 import { allowedCreditRequestActions, CREDIT_REQUEST_TRANSITIONS } from "../lifecycle";
 import { creditRequestDtoSchema } from "../schemas";
 import { pendingApproval, submitted } from "./fixtures";
@@ -66,6 +68,21 @@ describe("allowedCreditRequestActions — 3 vai", () => {
     const own = parse({ ...pendingApproval, recommendedBy: ACCOUNTANT_ID });
     expect(allowedCreditRequestActions(own, accountant, ACCOUNTANT_ID)).toEqual([]);
   });
+  // V20270130000100 (HOP-DONG-API-1 §B2, KE-HOACH §3.5): Quản lý kinh doanh mất CREATE / UPDATE — chỉ xem, mã kiểm không đổi
+  it("Quản lý kinh doanh (bộ quyền sau migration): không ghi ý kiến, không tải giấy tờ, không rút", () => {
+    const held = new Set<string>(ROLE_PERMISSIONS.SALES_MANAGER);
+    const manager = (code: string) => held.has(code);
+    expect(allowedCreditRequestActions(parse(submitted), manager, "sm-1")).toEqual([]);
+    const filed = parse({ ...pendingApproval, source: "SALES", submittedBy: "sm-1" });
+    expect(allowedCreditRequestActions(filed, manager, "sm-1")).toEqual([]);
+    // Sale vẫn giữ (fixture mirror B2)
+    const sale = new Set<string>(ROLE_PERMISSIONS.SALES_STAFF);
+    expect(allowedCreditRequestActions(parse(submitted), (code) => sale.has(code), "s")).toEqual([
+      "recommend",
+      "attach",
+    ]);
+  });
+
   it("chỉ READ / đề nghị đã quyết → không nút mutating", () => {
     expect(allowedCreditRequestActions(parse(pendingApproval), readOnly, "x")).toEqual([]);
     const approved = parse({ ...pendingApproval, status: "APPROVED" });

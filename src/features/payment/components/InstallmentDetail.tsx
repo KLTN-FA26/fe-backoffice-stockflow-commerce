@@ -5,7 +5,11 @@ import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
-import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
+  PAYMENT_ROUTES,
+} from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -74,7 +78,12 @@ function InstallmentDetailContent({ id }: { id: string }) {
                     key={receipt.receiptId}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
                   >
-                    <CodeLink href={PAYMENT_ROUTES.receipts.detail(receipt.receiptId)}>
+                    {/* Sale xem đợt nhưng không mở được phiếu thu (payment-receipts:VIEW_PAGE): chỉ hiện mã, không dẫn
+                        tới trang sẽ bị chặn (HOP-DONG-API-1 §E11). UI-only — BE kiểm lại. */}
+                    <CodeLink
+                      href={PAYMENT_ROUTES.receipts.detail(receipt.receiptId)}
+                      permission={PAYMENT_RECEIPT_PERMISSIONS.viewPage}
+                    >
                       {receipt.reference}
                     </CodeLink>
                     <DateCell iso={receipt.receivedOn} />

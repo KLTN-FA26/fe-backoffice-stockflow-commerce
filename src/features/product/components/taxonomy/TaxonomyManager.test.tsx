@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCT_PERMISSIONS } from "@/constants";
+import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
@@ -12,9 +13,15 @@ import { TaxonomyManager } from "./TaxonomyManager";
 afterEach(() => vi.restoreAllMocks());
 
 const P = PRODUCT_PERMISSIONS;
-/** Seed BE product-products: ECOMMERCE_ADMIN đủ quyền; SALES_STAFF sửa được; còn lại chỉ xem. */
+const T = PRODUCT_TAXONOMY_PERMISSIONS;
+/**
+ * Migration V20270130000100 (HOP-DONG-API-1 §B1/§B2): tạo / sửa thương hiệu, danh mục là `product-taxonomy:*`, cấp cho
+ * người giữ `product-products:CREATE/UPDATE` trừ Sale. Đọc vẫn là `product-products:READ`.
+ */
 const PRODUCT_ROLES = {
-  ecommerceAdmin: Object.values(P),
+  /** Quản lý kinh doanh / quản trị: đủ quyền sản phẩm + cây danh mục. */
+  ecommerceAdmin: [...Object.values(P), T.create, T.update],
+  /** Sale: sửa được sản phẩm nhưng chỉ xem cây danh mục (QUYET-DINH F3). */
   salesStaff: [P.viewPage, P.read, P.create, P.update],
   readOnly: [P.viewPage, P.read],
 } satisfies Record<string, readonly string[]>;
@@ -81,7 +88,7 @@ function setup(
   return api;
 }
 
-describe("TaxonomyManager — tab Thương hiệu (gate product-products, ProductTaxonomyController)", () => {
+describe("TaxonomyManager — tab Thương hiệu (đọc product-products, ghi product-taxonomy)", () => {
   it("ECOMMERCE_ADMIN: tạo thương hiệu gửi mã đã chuẩn hoá", async () => {
     const user = userEvent.setup();
     const { post } = setup(PRODUCT_ROLES.ecommerceAdmin, "", {
@@ -118,9 +125,9 @@ describe("TaxonomyManager — tab Thương hiệu (gate product-products, Produc
     expect(await within(dialog).findByText(/Mã đã được dùng/)).toBeInTheDocument();
   });
 
-  it("SALES_STAFF (product-products UPDATE): sửa gửi đủ field, ngưng dùng = active false", async () => {
+  it("product-taxonomy:UPDATE: sửa gửi đủ field, ngưng dùng = active false", async () => {
     const user = userEvent.setup();
-    const { put } = setup(PRODUCT_ROLES.salesStaff, "", {
+    const { put } = setup([P.viewPage, P.read, T.update], "", {
       put: { "/brands/b-gildan": () => ({ ...gildan, active: false }) },
     });
     await user.click(await screen.findByText("GILDAN"));
@@ -159,6 +166,23 @@ describe("TaxonomyManager — tab Thương hiệu (gate product-products, Produc
       expect.stringMatching(/Danh sách đã được tải lại/),
     );
     await waitFor(() => expect(brandCalls()).toBeGreaterThan(before));
+  });
+
+  it("SALES_STAFF (product-products CREATE/UPDATE, không product-taxonomy): không tạo, chỉ xem", async () => {
+    const user = userEvent.setup();
+    const { post, put } = setup(PRODUCT_ROLES.salesStaff);
+    await user.click(await screen.findByText("GILDAN"));
+    const dialog = await screen.findByRole("dialog", { name: /Thương hiệu GILDAN/ });
+    expect(screen.queryByRole("button", { name: "Tạo mới thương hiệu" })).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Tên/)).toBeDisabled();
+    expect(within(dialog).queryByRole("button", { name: "Lưu" })).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("product-taxonomy:CREATE: có nút tạo thương hiệu", async () => {
+    setup([P.viewPage, P.read, T.create]);
+    expect(await screen.findByRole("button", { name: "Tạo mới thương hiệu" })).toBeInTheDocument();
   });
 
   it("chỉ READ: không có nút tạo, bấm dòng chỉ xem (ô khoá, không nút Lưu)", async () => {

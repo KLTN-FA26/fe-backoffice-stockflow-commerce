@@ -80,6 +80,8 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       // Sale xem hàng đợi đơn treo công nợ (sales-order-credit-holds:VIEW_PAGE), chỉ Kế toán duyệt
       ADMIN_ROUTES.orders.creditHolds,
       PAYMENT_ROUTES.refunds.list,
+      // V20270130000100 (§B2, QUYET-DINH F5): Sale đọc hoá đơn của khách mình; bảng kê toàn công ty gate EXPORT (§E1)
+      EINVOICE_ROUTES.list,
     ]);
     expect(visibleFor("USER-WH-01")).toBeUndefined();
   });
@@ -90,12 +92,21 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(receivables?.permission).toBe("reporting-receivables:VIEW_PAGE");
   });
 
-  it("every item is gated by a VIEW_PAGE permission code (never a role name)", () => {
+  it("every item is gated by a permission code (never a role name): VIEW_PAGE, except the three job-scoped entries", () => {
     const group = NAV_GROUPS.find((g) => g.title === PAYMENT_LABELS.navGroup);
+    const gateOf = (href: string) => group?.items.find((item) => item.href === href)?.permission;
     // BE `einvoice-settings` declares no VIEW_PAGE action (READ, UPDATE only): its page opens on READ
-    const pageGates = group?.items.filter((item) => item.href !== EINVOICE_ROUTES.settings);
+    expect(gateOf(EINVOICE_ROUTES.settings)).toBe("einvoice-settings:READ");
+    // HOP-DONG-API-1 §E1: the company-wide register is the exporter's work (Sale reads invoices, not the register)
+    expect(gateOf(EINVOICE_ROUTES.register)).toBe("einvoices:EXPORT");
+    // §E1/§E4: the default payment schedule queue belongs to whoever approves schedules
+    expect(gateOf(ADMIN_ROUTES.paymentSchedules)).toBe("customer-payment-schedules:APPROVE");
+    const special = new Set<string>([
+      EINVOICE_ROUTES.settings,
+      EINVOICE_ROUTES.register,
+      ADMIN_ROUTES.paymentSchedules,
+    ]);
+    const pageGates = group?.items.filter((item) => !special.has(item.href));
     expect(pageGates?.every((item) => item.permission?.endsWith(":VIEW_PAGE"))).toBe(true);
-    const settings = group?.items.find((item) => item.href === EINVOICE_ROUTES.settings);
-    expect(settings?.permission).toBe("einvoice-settings:READ");
   });
 });

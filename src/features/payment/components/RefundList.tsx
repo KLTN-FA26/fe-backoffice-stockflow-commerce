@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import { Undo2 } from "lucide-react";
 
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS as LL } from "@/constants/labels-payment";
 import {
   PAYMENT_REFUND_PERMISSIONS,
@@ -16,7 +17,8 @@ import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
 
 import { useRefunds } from "../queries";
@@ -34,19 +36,27 @@ function RefundListContent() {
   const paged = usePagedList(PAYMENT_STORAGE_KEYS.refundsConfig, NO_SORT);
   const [outstanding, setOutstanding] = useQueryState("outstanding", parseAsBoolean);
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
+  // Q-10: "Khách của tôi" — Sale theo dõi tiến độ hoàn tiền của khách mình (mặc định bật ở hồ sơ Kinh doanh)
+  const mine = useResponsibleToMeFilter();
   const query = useRefunds(
     {
       page: paged.apiPage,
       size: paged.pageSize,
       outstanding: outstanding ?? undefined,
       customerId: customerId || undefined,
+      responsibleToMe: mine.value || undefined,
     },
-    { enabled: canRead },
+    { enabled: canRead && mine.value !== undefined },
   );
-  const hasFilters = outstanding !== null || !!customerId;
+  const hasFilters = outstanding !== null || !!customerId || mine.value === true;
   const clearAll = () => {
     void setOutstanding(null);
     void setCustomerId("");
+    mine.clear();
+    paged.resetPage();
+  };
+  const setMine = (next: boolean) => {
+    mine.set(next);
     paged.resetPage();
   };
 
@@ -58,28 +68,38 @@ function RefundListContent() {
         // Ẩn hiện cột (data-table-mode-a §4.2: > 5 cột). Lọc "còn phải hoàn" trong popover Lọc, có chip.
         <ListToolbar
           tools={
-            <ToolbarFilterPopover
-              label={LL.filters}
-              active={outstanding !== null}
-              onClear={() => {
-                void setOutstanding(null);
-                paged.resetPage();
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="refund-outstanding"
-                  checked={outstanding === true}
-                  onCheckedChange={(checked) => {
-                    void setOutstanding(checked === true ? true : null);
-                    paged.resetPage();
-                  }}
-                />
-                <Label htmlFor="refund-outstanding" className="text-ink-secondary text-[0.8125rem]">
-                  {L.outstandingOnly}
-                </Label>
-              </div>
-            </ToolbarFilterPopover>
+            <>
+              <ToolbarSwitch
+                label={RESPONSIBLE_TO_ME_LABELS.toggle}
+                checked={mine.value === true}
+                onCheckedChange={setMine}
+              />
+              <ToolbarFilterPopover
+                label={LL.filters}
+                active={outstanding !== null}
+                onClear={() => {
+                  void setOutstanding(null);
+                  paged.resetPage();
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="refund-outstanding"
+                    checked={outstanding === true}
+                    onCheckedChange={(checked) => {
+                      void setOutstanding(checked === true ? true : null);
+                      paged.resetPage();
+                    }}
+                  />
+                  <Label
+                    htmlFor="refund-outstanding"
+                    className="text-ink-secondary text-[0.8125rem]"
+                  >
+                    {L.outstandingOnly}
+                  </Label>
+                </div>
+              </ToolbarFilterPopover>
+            </>
           }
           summaryItems={[
             {
@@ -90,6 +110,12 @@ function RefundListContent() {
                 void setOutstanding(null);
                 paged.resetPage();
               },
+            },
+            {
+              label: RESPONSIBLE_TO_ME_LABELS.chip,
+              value: RESPONSIBLE_TO_ME_LABELS.chipValue,
+              active: mine.value === true,
+              onClear: () => setMine(false),
             },
             ...(customerId
               ? [

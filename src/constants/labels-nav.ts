@@ -110,3 +110,23 @@ export const WORK_PROFILE_ITEM_LABELS = {
     returns: "Trả hàng cần xử lý tài chính",
   },
 } as const;
+
+/**
+ * Gốc tab "Kho" khi người dùng không mở được Danh mục kho (`warehouse-warehouses:VIEW_PAGE`) — báo thay vì chuyển sang
+ * trang sẽ bị chặn (§E1, sửa lỗi "Kho" của Kế toán).
+ */
+export const WORKSPACE_ENTRY_LABELS = {
+  noCatalogueTitle: "Không chọn được kho để làm việc",
+  noCatalogueDescription:
+    "Tài khoản của bạn không xem được danh mục kho. Chứng từ kho (phiếu nhận, điều chỉnh tồn…) vẫn mở từ menu.",
+} as const;
+
+/**
+ * Lọc "của tôi" trên danh sách (HOP-DONG-API-1 §C-Q, QUYET-DINH B4): khách mình đang phụ trách hoặc đang lo thay hôm
+ * nay — BE `responsibleToMe=true`. Mặc định bật ở hồ sơ Kinh doanh.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  toggle: "Khách của tôi",
+  chip: "Khách của tôi",
+  chipValue: "Đang phụ trách / lo thay",
+} as const;

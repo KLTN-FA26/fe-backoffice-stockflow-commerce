@@ -45,14 +45,16 @@ function QuoteListContent() {
       customerId: customerId || undefined,
       sort: sortActive ? `${sortKey},${direction}` : undefined,
       priceReview: state.priceReview.value,
+      ...state.scope,
     },
-    { enabled: canRead },
+    // Chờ biết hồ sơ công việc (mặc định "Khách của tôi") rồi mới tải — không tải tất cả rồi nháy sang của tôi
+    { enabled: canRead && state.responsibleToMe.value !== undefined },
   );
   // bo-06: số trên tab — cùng tìm kiếm / khách của danh sách, KHÔNG kèm trạng thái / duyệt giá (chính tab đổi hai lọc đó;
   // kèm vào thì mọi tab khác thành 0).
   const counts = useQuoteStatusCounts(
-    { search: state.serverSearch, customerId: customerId || undefined },
-    canRead,
+    { search: state.serverSearch, customerId: customerId || undefined, ...state.scope },
+    canRead && state.responsibleToMe.value !== undefined,
   );
   const columnState = useColumnVisibility(STORAGE_KEYS.adminQuotesColumns, QUOTE_COLUMNS, {
     locked: QUOTE_LOCKED_COLUMNS,
