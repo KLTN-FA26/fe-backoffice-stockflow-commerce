@@ -58,6 +58,7 @@ function CancellationRequestListContent() {
   const filters = useCancellationFilters();
   const query = useCancellationRequests({
     status: filters.status,
+    ...filters.scope,
     page: Math.max(0, page - 1),
     size: config.pageSize,
   });

@@ -1,7 +1,9 @@
 /**
  * Lô hàng hoàn về — API (BE `DeliveryFailureController`, WF-05 GH-1; docs 09 §4.3, 17 §4.8):
  *
- *   GET  /orders/delivery-failures?status&limit            — sales-orders:READ (back office; WM chỉ thấy kho mình)
+ *   GET  /orders/delivery-failures?status&responsibleToMe&limit — sales-orders:READ (back office; WM chỉ thấy kho mình;
+ *        `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-6)
+ *   GET  /orders/delivery-failures/count?status&responsibleToMe → {count} — cùng guard (Q-7): tổng thật khi danh sách bị cắt
  *   GET  /orders/{orderId}/delivery-failures               — sales-orders:READ
  *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation {note, agreedFee?}     — sales-order-cancellations:UPDATE
  *   POST /orders/{orderId}/delivery-failures/cancellation  {note, agreedFee?}  (chưa có hồ sơ) — sales-order-cancellations:UPDATE
@@ -11,6 +13,8 @@
  *
  * Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200). Mọi thao tác ghi gửi kèm Idempotency-Key.
  */
+
+import { z } from "zod";
 
 import { DELIVERY_FAILURE_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
@@ -27,6 +31,8 @@ import type { CancelUndeliveredValues, DeliveryFailureCase } from "./delivery-fa
 export interface ListDeliveryFailureParams {
   /** BE `DeliveryFailureCase.Status`; vắng = mọi trạng thái. */
   status?: "OPEN" | "REDELIVERY" | "REDELIVERED" | "CANCELLED";
+  /** Q-6: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
+  responsibleToMe?: boolean;
 }
 
 export async function listDeliveryFailures(
@@ -34,10 +40,29 @@ export async function listDeliveryFailures(
   signal?: AbortSignal,
 ): Promise<DeliveryFailureCase[]> {
   const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures`, {
-    params: { status: params.status, limit: DELIVERY_FAILURE_LIMITS.listLimit },
+    params: {
+      status: params.status,
+      responsibleToMe: params.responsibleToMe || undefined,
+      limit: DELIVERY_FAILURE_LIMITS.listLimit,
+    },
     signal,
   });
   return deliveryFailureCaseListSchema.parse(data);
+}
+
+/** BE `CountResponse` (Q-7). */
+const countSchema = z.object({ count: z.number().int().nonnegative() });
+
+/** Số hồ sơ khớp cùng bộ lọc với danh sách (Q-7) — danh sách bị cắt ở `limit` thì đây là tổng thật. */
+export async function countDeliveryFailures(
+  params: ListDeliveryFailureParams,
+  signal?: AbortSignal,
+): Promise<number> {
+  const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures/count`, {
+    params: { status: params.status, responsibleToMe: params.responsibleToMe || undefined },
+    signal,
+  });
+  return countSchema.parse(data).count;
 }
 
 export async function listOrderDeliveryFailures(

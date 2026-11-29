@@ -1,0 +1,98 @@
+/**
+ * "Khách tôi phụ trách" trên danh sách hợp đồng (HOP-DONG-API-1 §E5, §C-Q Q-2, QUYET-DINH B4): mặc định bật cho hồ sơ công
+ * việc `sales` (chọn theo quyền đặc trưng, không theo tên vai trò), tắt với hồ sơ khác; `responsibleToMe` trên URL thắng mặc
+ * định; tham số URL trùng tên / giá trị tham số BE và đi nguyên sang BE (ô "Việc của bạn" mở màn này bằng link).
+ */
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { CONTRACT_ESIGN_PATHS as P } from "@/constants/contract-esign";
+import { mockApi, renderScreen } from "@/test/api-screen";
+
+import { ContractList } from "./ContractList";
+
+import type { TestRole } from "@/test/api-screen";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const EMPTY = {
+  items: [],
+  page: 0,
+  size: 15,
+  totalElements: 0,
+  totalPages: 0,
+  hasNext: false,
+  hasPrevious: false,
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+function setup(role: TestRole, search = "") {
+  const params: URLSearchParams[] = [];
+  mockApi(
+    role,
+    {
+      get: {
+        [P.list]: (query) => {
+          if (query instanceof URLSearchParams) params.push(query);
+          return EMPTY;
+        },
+        "/customers/sales-agents": () => [],
+      },
+    },
+    { extra: [SALES_CONTRACT_PERMISSIONS.read] },
+  );
+  renderScreen(<ContractList />, role, search);
+  return params;
+}
+
+describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công việc", () => {
+  it("Sale (hồ sơ sales): mặc định gửi responsibleToMe=true — kể cả lần gọi đầu tiên", async () => {
+    const params = setup("SALES_STAFF");
+    await waitFor(() => expect(params.length).toBeGreaterThan(0));
+    expect(params.every((query) => query.get("responsibleToMe") === "true")).toBe(true);
+    expect(await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+  });
+
+  it.each([
+    ["Sales Manager (hồ sơ sales-lead)", "SALES_MANAGER"],
+    ["Kế toán", "ACCOUNTANT"],
+  ] as const)("%s: mặc định không lọc theo khách phụ trách", async (_name, role) => {
+    const params = setup(role);
+    await waitFor(() => expect(params.length).toBeGreaterThan(0));
+    expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
+  });
+
+  it("Sale mở link ?responsibleToMe=false → URL thắng mặc định, không gửi", async () => {
+    const params = setup("SALES_STAFF", "?responsibleToMe=false");
+    await waitFor(() => expect(params.length).toBeGreaterThan(0));
+    expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
+  });
+
+  it("link của ô 'Nháp bị trả lại' → gửi đúng status, termsReview, responsibleToMe cho BE; chip nói đúng giá trị", async () => {
+    const params = setup(
+      "SALES_MANAGER",
+      "?status=DRAFT&termsReview=REJECTED&responsibleToMe=true",
+    );
+    await waitFor(() => expect(params.length).toBeGreaterThan(0));
+    const sent = params[0];
+    expect(sent?.getAll("status")).toEqual(["DRAFT"]);
+    expect(sent?.get("termsReview")).toBe("REJECTED");
+    expect(sent?.get("responsibleToMe")).toBe("true");
+    expect((await screen.findAllByText(/Điều khoản bị từ chối/)).length).toBeGreaterThan(0);
+  });
+
+  it("Sale bỏ tick → gọi lại không có responsibleToMe, ô bỏ chọn (giá trị false nằm trên URL nên mặc định không bật lại)", async () => {
+    const params = setup("SALES_STAFF");
+    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
+    await waitFor(() => expect(box).toBeChecked());
+    await userEvent.click(box);
+    await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
+    expect(box).not.toBeChecked();
+  });
+});

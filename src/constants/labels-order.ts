@@ -529,3 +529,14 @@ export const ORDER_LOT_TRACE_LABELS = {
   link: "Truy xuất lô",
   hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
 } as const;
+
+/**
+ * Bộ lọc "Khách tôi phụ trách" của các danh sách bán hàng (BE `responsibleToMe`, HOP-DONG-API-1 §C-Q Q-2/Q-5/Q-6,
+ * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  label: "Khách tôi phụ trách",
+  hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
+  chip: "Phạm vi",
+  chipValue: "Khách tôi phụ trách",
+} as const;

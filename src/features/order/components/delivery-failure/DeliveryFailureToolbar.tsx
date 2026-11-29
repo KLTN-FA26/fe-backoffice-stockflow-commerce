@@ -1,6 +1,6 @@
 "use client";
 
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import {
   DELIVERY_FAILURE_CASE_STATUSES,
@@ -8,11 +8,13 @@ import {
   ORDER_DELIVERY_FAILURE_LABELS,
   ORDER_DELIVERY_FAILURE_REASONS,
 } from "@/constants";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useColumnTextFilters } from "@/hooks/use-column-text-filters";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
 import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { ListToolbar } from "@/components/shared/ListToolbar";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { DELIVERY_FAILURE_FILTER_KEYS } from "../../list-filters";
 
@@ -43,7 +45,8 @@ const reasonLabel = (code: string) =>
   REASON_OPTIONS.find((option) => option.value === code)?.label ?? code;
 
 /**
- * Bộ lọc trên URL: `status` gửi BE (`GET /orders/delivery-failures?status`, một giá trị); ô tìm `q` + lọc cột chạy ở FE
+ * Bộ lọc trên URL: `status`, `responsibleToMe` gửi BE nguyên tên và giá trị (`GET /orders/delivery-failures?status
+ * &responsibleToMe`, §C-Q Q-6 — ô "Việc của bạn" mở `?status=OPEN&responsibleToMe=true`); ô tìm `q` + lọc cột chạy ở FE
  * trên mọi hồ sơ đã tải (BE trả cả danh sách, không phân trang).
  */
 export function useDeliveryFailureFilters() {
@@ -52,6 +55,10 @@ export function useDeliveryFailureFilters() {
     "status",
     parseAsStringLiteral(DELIVERY_FAILURE_CASE_STATUSES),
   );
+  const [responsibleToMe, setResponsibleToMe] = useQueryState(
+    "responsibleToMe",
+    parseAsBoolean.withDefault(false),
+  );
   const columns = useColumnTextFilters(DELIVERY_FAILURE_FILTER_KEYS);
   const rowFilterActive = q.trim() !== "" || columns.active;
   return {
@@ -59,12 +66,17 @@ export function useDeliveryFailureFilters() {
     setQ: (next: string) => void setQ(next || null),
     status,
     setStatus: (next: CaseStatus | null) => void setStatus(next),
+    responsibleToMe,
+    setResponsibleToMe: (next: boolean) => void setResponsibleToMe(next || null),
+    /** Tham số gửi BE — cùng bộ cho danh sách và số đếm (Q-6 / Q-7). */
+    params: { status: status ?? undefined, responsibleToMe: responsibleToMe || undefined },
     columns,
     rowFilterActive,
-    active: rowFilterActive || status !== null,
+    active: rowFilterActive || status !== null || responsibleToMe,
     clear: () => {
       void setQ(null);
       void setStatus(null);
+      void setResponsibleToMe(null);
       columns.clear();
     },
   };
@@ -121,12 +133,27 @@ export function DeliveryFailureToolbar({
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}
       onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={filters.status !== null}
+      facets={
+        <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
+          <Checkbox
+            checked={filters.responsibleToMe}
+            onCheckedChange={(checked) => filters.setResponsibleToMe(checked === true)}
+          />
+          {RESPONSIBLE_TO_ME_LABELS.label}
+        </label>
+      }
       summaryItems={[
         {
           label: L.list.statusFilter,
           value: filters.status ? L.statusLabels[filters.status] : L.list.statusAll,
           active: filters.status !== null,
           onClear: () => filters.setStatus(null),
+        },
+        {
+          label: RESPONSIBLE_TO_ME_LABELS.chip,
+          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
+          active: filters.responsibleToMe,
+          onClear: () => filters.setResponsibleToMe(false),
         },
         filters.columns.summaryItem(FILTER_LABELS, { dfReason: reasonLabel }),
         columnSummaryItem(columns),

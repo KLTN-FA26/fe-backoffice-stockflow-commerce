@@ -54,10 +54,11 @@ export function useContractSignatures(id: string, enabled = true) {
     enabled,
   });
 }
-export function useContractList(params: ContractListParams) {
+export function useContractList(params: ContractListParams, enabled = true) {
   return useQuery({
     queryKey: contractEsignKeys.list(params),
     queryFn: ({ signal }) => listSalesContracts(params, signal),
+    enabled,
   });
 }
 export function useContractSummary(enabled: boolean) {

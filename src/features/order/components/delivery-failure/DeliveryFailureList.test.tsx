@@ -93,3 +93,42 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
     expect(callsTo(spy, LIST_PATH)).toBe(before);
   });
 });
+
+describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API-1 §C-Q Q-6, Q-7)", () => {
+  const COUNT_PATH = "/orders/delivery-failures/count";
+
+  it("link của ô 'Giao hàng cần quyết định' (?status=OPEN&responsibleToMe=true) → gửi nguyên hai tham số; chưa chạm trần thì không hỏi số đếm", async () => {
+    const spy = await renderList("?status=OPEN&responsibleToMe=true");
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy)).toMatchObject({ status: "OPEN", responsibleToMe: true });
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(callsTo(spy, COUNT_PATH)).toBe(0);
+  });
+
+  it("tick 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true; mặc định không gửi", async () => {
+    const spy = await renderList();
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy).responsibleToMe).toBeUndefined();
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await vi.waitFor(() => expect(lastParams(spy).responsibleToMe).toBe(true));
+  });
+
+  it("danh sách chạm trần 200 → hỏi tổng thật cùng bộ lọc (Q-7) và nói 200 / tổng", async () => {
+    const cases = Array.from({ length: 200 }, (_, i) =>
+      apiCase({ caseId: `c-${i}`, orderId: `o-${i}`, orderNumber: `SO-${i}` }),
+    );
+    const spy = mockOrderApiGet(WF4_PERMISSION_SETS.sales, {
+      [LIST_PATH]: () => cases,
+      [COUNT_PATH]: () => ({ count: 250 }),
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />, "?responsibleToMe=true");
+    });
+    expect(await screen.findByText(/Đang hiện 200 \/ 250 hồ sơ/)).toBeInTheDocument();
+    const countCall = spy.mock.calls.find(([url]) => url === COUNT_PATH);
+    expect((countCall?.[1] as { params: unknown }).params).toEqual({
+      status: undefined,
+      responsibleToMe: true,
+    });
+  });
+});

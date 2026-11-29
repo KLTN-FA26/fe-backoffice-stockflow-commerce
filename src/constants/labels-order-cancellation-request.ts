@@ -62,6 +62,9 @@ export const CANCELLATION_REQUEST_LABELS = {
     reasonEmpty: "Không có lý do",
     statusFilter: "Trạng thái",
     statusAll: "Tất cả",
+    /** Lọc theo một khách (BE `customerId`, HOP-DONG-API-1 §C-Q Q-5). */
+    customerFilter: "Khách hàng",
+    customerPicked: "Đang lọc một khách",
     /** Hàng đợi mặc định chỉ lấy yêu cầu đang chờ — chọn trạng thái khác để xem yêu cầu đã xử lý. */
     noMatchStatus: "Không có yêu cầu nào ở trạng thái đã chọn.",
     pageCaption: (shown: number, onPage: number) =>

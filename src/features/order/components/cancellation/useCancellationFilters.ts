@@ -1,6 +1,12 @@
 "use client";
 
-import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryState,
+} from "nuqs";
 
 import { CANCELLATION_REQUEST_STATUSES } from "@/constants";
 import { useColumnTextFilters } from "@/hooks/use-column-text-filters";
@@ -14,10 +20,12 @@ type StatusFilter = (typeof STATUS_FILTERS)[number];
 export const DEFAULT_REQUEST_STATUS: RequestStatus = "PENDING";
 
 /**
- * Bộ lọc trên URL (nuqs) của trang yêu cầu huỷ:
+ * Bộ lọc trên URL (nuqs) của trang yêu cầu huỷ — tên và giá trị trùng tham số BE (ô "Việc của bạn" mở
+ * `?status=PENDING&responsibleToMe=true`):
  * - `status` → BE (`GET /orders/cancellation-requests?status`, MỘT giá trị; `ALL` = không gửi). Mặc định PENDING.
+ * - `responsibleToMe`, `customerId` → BE (§C-Q Q-5; không có mặc định theo hồ sơ — §E5 chỉ đặt mặc định cho hợp đồng).
  * - `q` + lọc header cột → BE không có tham số tìm: chỉ xét trang đang xem, không gọi lại API.
- * Đổi trạng thái → về trang đầu.
+ * Đổi bộ lọc BE → về trang đầu.
  */
 export function useCancellationFilters() {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
@@ -25,10 +33,17 @@ export function useCancellationFilters() {
     "status",
     parseAsStringLiteral(STATUS_FILTERS).withDefault(DEFAULT_REQUEST_STATUS),
   );
+  const [responsibleToMe, setResponsibleToMe] = useQueryState(
+    "responsibleToMe",
+    parseAsBoolean.withDefault(false),
+  );
+  const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   const [, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const columns = useColumnTextFilters(CANCELLATION_FILTER_KEYS);
   const statusChanged = statusFilter !== DEFAULT_REQUEST_STATUS;
   const rowFilterActive = q.trim() !== "" || columns.active;
+  /** Bộ lọc BE ngoài trạng thái đang bật. */
+  const scopeActive = responsibleToMe || customerId !== "";
   return {
     q,
     setQ: (next: string) => void setQ(next || null),
@@ -40,12 +55,30 @@ export function useCancellationFilters() {
       void setStatusFilter(next === DEFAULT_REQUEST_STATUS ? null : next);
       void setPage(null);
     },
+    responsibleToMe,
+    setResponsibleToMe: (next: boolean) => {
+      void setResponsibleToMe(next || null);
+      void setPage(null);
+    },
+    customerId,
+    setCustomerId: (next: string) => {
+      void setCustomerId(next || null);
+      void setPage(null);
+    },
+    /** Tham số phạm vi gửi BE (Q-5). */
+    scope: {
+      responsibleToMe: responsibleToMe || undefined,
+      customerId: customerId || undefined,
+    },
+    scopeActive,
     columns,
     rowFilterActive,
-    active: rowFilterActive || statusChanged,
+    active: rowFilterActive || statusChanged || scopeActive,
     clear: () => {
       void setQ(null);
       void setStatusFilter(null);
+      void setResponsibleToMe(null);
+      void setCustomerId(null);
       void setPage(null);
       columns.clear();
     },
