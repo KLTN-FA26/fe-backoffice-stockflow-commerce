@@ -19,7 +19,7 @@ import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 
 import { SALES_ROUTES } from "@/constants/sales-owner";
 
-import { NAV_GROUPS } from "./BackofficeShell";
+import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
 
 const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
@@ -238,5 +238,34 @@ describe("NAV_GROUPS — mọi trang đều vào được từ sidebar", () => {
       const page = readFileSync(join(process.cwd(), "src", "app", `${legacy}/page.tsx`), "utf8");
       expect(page, legacy).toMatch(/\bredirect\(|<WorkspaceRedirect\b/);
     }
+  });
+});
+
+describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã của cổng trang (SOAT-BO1 Q2, BO1-7)", () => {
+  const item = (id: string) => {
+    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const visibleWith = (codes: readonly string[]) =>
+    navItemVisibility((code) => codes.includes(code));
+
+  it.each([
+    [
+      "einvoice-register",
+      ["einvoices:EXPORT", "einvoices:VIEW_PAGE"],
+      "einvoices-all-customers:READ",
+    ],
+    ["stock-summary", ["reporting-stock-summary:VIEW_PAGE"], "reporting-stock-summary:READ"],
+    ["lot-trace", ["inventory-lot-traces:VIEW_PAGE"], "inventory-lot-traces:READ"],
+    [
+      "payment-schedule-queue",
+      ["customer-payment-schedules:APPROVE"],
+      "customer-payment-schedules:READ",
+    ],
+    ["order-progress", ["production-schedule:VIEW_PAGE"], "production-schedule:READ"],
+  ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
+    expect(visibleWith(partial)(item(id))).toBe(false);
+    expect(visibleWith([...partial, missing])(item(id))).toBe(true);
   });
 });

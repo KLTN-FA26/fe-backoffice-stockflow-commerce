@@ -3,6 +3,7 @@
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  EINVOICE_SCOPE_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -208,6 +209,11 @@ export interface NavItem {
   permission?: PermissionCode;
   /** Thấy menu khi có ít nhất một mã trong danh sách (màn mở bằng nhiều quyền khác nhau). */
   anyPermission?: readonly PermissionCode[];
+  /**
+   * Thấy menu khi có ĐỦ mọi mã này (thêm vào `permission`): cổng trang đòi nhiều mã — thiếu một mã thì mục dẫn tới trang
+   * "không có quyền", nên ẩn luôn (SOAT-BO1 Q2 / BO1-7).
+   */
+  allPermissions?: readonly PermissionCode[];
   /**
    * Ẩn mục khi người dùng CÓ mã này — mục được đặt ở nhóm khác cho họ (vd "Đơn hàng" của Sale nằm ở "Bán hàng", L-6),
    * để một trang không hiện hai lần trong menu và nhóm đang mở luôn là nhóm của vai trò.
@@ -489,6 +495,8 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.orderProgress,
         icon: Activity,
         permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
+        // §E6: trang cần cả quyền đọc dữ liệu tiến độ
+        allPermissions: [PRODUCTION_SCHEDULE_PERMISSIONS.read],
       },
       {
         id: "producers",
@@ -613,6 +621,8 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.reports.stockSummary,
         icon: FileSpreadsheet,
         permission: STOCK_SUMMARY_PERMISSIONS.viewPage,
+        // Cổng trang §E9: VIEW_PAGE + READ
+        allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
       },
       {
         // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
@@ -621,6 +631,8 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.lots.list,
         icon: Waypoints,
         permission: LOT_TRACE_PERMISSIONS.viewPage,
+        // Cổng trang §E10: VIEW_PAGE + READ
+        allPermissions: [LOT_TRACE_PERMISSIONS.read],
       },
     ],
   },
@@ -746,6 +758,8 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.paymentSchedules,
         icon: CalendarCheck,
         permission: PAYMENT_SCHEDULE_PERMISSIONS.approve,
+        // Cổng trang §E4: APPROVE + READ
+        allPermissions: [PAYMENT_SCHEDULE_PERMISSIONS.read],
       },
       {
         id: "refunds",
@@ -769,8 +783,9 @@ export const NAV_GROUPS: NavGroup[] = [
         href: EINVOICE_ROUTES.register,
         icon: TableProperties,
         // Bảng kê toàn công ty là việc của người xuất số liệu kế toán (§E1): Sale đọc hoá đơn của khách mình nhưng
-        // không thấy bảng kê. Trang và BE vẫn kiểm quyền riêng.
+        // không thấy bảng kê. Trang cần thêm VIEW_PAGE + đọc mọi khách (§E8, BE P-6) — thiếu thì không hiện mục.
         permission: EINVOICE_PERMISSIONS.export,
+        allPermissions: [EINVOICE_PERMISSIONS.viewPage, EINVOICE_SCOPE_PERMISSIONS.allCustomers],
       },
       {
         // Cấu hình nhà cung cấp hoá đơn điện tử (docs 21 BR-10) — `einvoice-settings` không có VIEW_PAGE
@@ -842,6 +857,7 @@ export function navItemVisibility(
   return (item) =>
     (!item.permission || can(item.permission)) &&
     (!item.anyPermission || item.anyPermission.some(can)) &&
+    (!item.allPermissions || item.allPermissions.every(can)) &&
     (!item.unlessPermission || !can(item.unlessPermission));
 }
 
