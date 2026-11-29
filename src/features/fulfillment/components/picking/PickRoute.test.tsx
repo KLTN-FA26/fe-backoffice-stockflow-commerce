@@ -7,7 +7,7 @@ import { PICK_LINE_LABELS } from "@/constants";
 import { LPN_1, PICK_LINE_2, apiPickLines } from "../../__fixtures__/pick-lines";
 import { TASK_PATH, renderPickingDetail, routeOf } from "../../__fixtures__/picking-detail";
 import { IDENTITIES } from "../../__fixtures__/render";
-import { apiTask } from "../../__fixtures__/task";
+import { apiTask, apiTaskLines } from "../../__fixtures__/task";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -60,10 +60,10 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     for (const button of buttons) expect(button).not.toHaveTextContent(R.noMap);
   });
 
-  it("danh sách rỗng → 'Đã lấy hết', không báo lỗi", async () => {
+  it("danh sách rỗng → 'Không còn điểm dừng', không báo lỗi", async () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route: () => [] });
     const section = await routeList();
-    expect(await within(section).findByText(R.allPicked)).toBeInTheDocument();
+    expect(await within(section).findByText(R.empty)).toBeInTheDocument();
     expect(within(section).queryByText(R.loadError)).toBeNull();
   });
 
@@ -96,6 +96,18 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
         within(section).queryByRole("button", { name: `${R.stop(1)} — HN-A01-01-01-A` }),
       ).toBeNull(),
     );
+  });
+
+  it("task đang lấy nhưng chưa lập dòng → không có khối lộ trình (không báo 'hết điểm dừng'), không gọi API", async () => {
+    const { get } = renderPickingDetail(
+      IDENTITIES.warehouseStaff,
+      apiTask({ pickStatus: "PICKING", lines: apiTaskLines }),
+      { lines: [] },
+    );
+    expect(await screen.findByText(PICK_LINE_LABELS.linesNotPlanned)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: R.title })).toBeNull();
+    expect(screen.queryByText(R.empty)).toBeNull();
+    expect(routeCalls(get)).toBe(0);
   });
 
   it("task chưa bắt đầu lấy → không có khối lộ trình, không gọi API", async () => {

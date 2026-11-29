@@ -64,6 +64,7 @@ export function PickingWorkArea({
   const selected = data?.find((line) => line.lineId === selectedId && isConfirmableLine(line));
   const active = data ? (selected ?? nextOpenLine(data)) : undefined;
   const picking = task.pickStatus === PICK_STATUS.PICKING;
+  const { warehouseId } = task;
   // Chưa tải xong dòng thì chưa cho hoàn tất (BE requireAllPicked)
   const complete = !!data && linesComplete(data, task);
   const incompleteReason = pickIncompleteReason(data, lines.isError, task);
@@ -85,15 +86,12 @@ export function PickingWorkArea({
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-5">
-        {picking && (
+        {/* Chưa có dòng (task cũ chờ lập dòng) → không có lộ trình để đi, không hiện "hết điểm dừng" */}
+        {picking && !!data && data.length > 0 && (
           <PickRouteSection
             taskId={task.taskId}
             enabled={canRead}
-            map={
-              routeMap && task.warehouseId
-                ? (path) => routeMap(task.warehouseId ?? "", path)
-                : undefined
-            }
+            map={routeMap && warehouseId ? (path) => routeMap(warehouseId, path) : undefined}
             onShowLines={(ids) => {
               setHighlighted(ids);
               document.getElementById(pickLineRowId(ids[0] ?? ""))?.scrollIntoView?.({

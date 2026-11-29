@@ -104,7 +104,8 @@ export const PICK_LINE_LABELS = {
     cartons: (count: number) => `${count} thùng`,
     next: "Đi tới tiếp theo",
     noMap: "Chưa có trên bản đồ",
-    allPicked: "Đã lấy hết — không còn điểm dừng.",
+    // Rỗng cả khi còn dòng thiếu chờ phân bổ lại — không nói "đã lấy hết"
+    empty: "Không còn điểm dừng.",
     loadError: "Không tải được lộ trình.",
   },
 } as const;

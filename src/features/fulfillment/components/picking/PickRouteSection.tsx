@@ -56,7 +56,7 @@ export function PickRouteSection({
     if (route.isPending) return <Skeleton className="h-24 w-full" />;
     const stops = route.data;
     if (stops.length === 0) {
-      return <p className="text-positive text-[0.8125rem]">{L.allPicked}</p>;
+      return <p className="text-positive text-[0.8125rem]">{L.empty}</p>;
     }
     const path = pickRoutePath(stops);
     const mapNode = map && path.stops.length > 0 ? map(path) : null;

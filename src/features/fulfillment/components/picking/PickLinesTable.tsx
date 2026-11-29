@@ -92,8 +92,8 @@ export function PickLinesTable({
                 data-highlighted={highlighted || undefined}
                 className={cn(
                   "border-border-default border-b last:border-b-0",
-                  active && "bg-bg-muted",
-                  highlighted && "bg-dot-info/10",
+                  // Một nền duy nhất: `cn` chỉ nối class, hai class nền thì màu phụ thuộc thứ tự CSS
+                  highlighted ? "bg-dot-info/10" : active && "bg-bg-muted",
                 )}
               >
                 <td className={`${TD} text-ink-tertiary tabular-nums`}>{line.sequenceNo}</td>
