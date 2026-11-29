@@ -183,8 +183,13 @@ export const UI_LABELS = {
     appName: "StockFlowCommerce",
     navBack: "Quay lại",
     globalSearch: "Tìm toàn cục",
-    quickSearch: "Tìm nhanh",
-    quickSearchHint: "Tìm nhanh (⌘K)",
+    quickSearchHint: "Tìm nhanh",
+    /** Phím tắt mở ô tìm nhanh (kiểu Vercel); Ctrl/⌘+K cũng mở. */
+    quickSearchKey: "F",
+    quickSearchClose: "Esc",
+    quickSearchTitle: "Tìm nhanh trang",
+    quickSearchPlaceholder: "Tìm trang…",
+    quickSearchEmpty: "Không có trang phù hợp",
     /** Gốc breadcrumb (trước là chữ "Back-office"). */
     breadcrumbRoot: "Trang quản trị",
     /* Tên nhóm (tab) sidebar: `NAV_GROUP_LABELS` trong labels-nav.ts */

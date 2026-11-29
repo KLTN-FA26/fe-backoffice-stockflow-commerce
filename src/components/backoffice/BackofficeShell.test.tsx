@@ -28,10 +28,10 @@ import { BackofficeShell, buildBreadcrumbItems } from "./BackofficeShell";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RoleName } from "@/lib/auth/roles";
 
-const navigation = vi.hoisted(() => ({ pathname: "/admin" }));
+const navigation = vi.hoisted(() => ({ pathname: "/admin", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: navigation.push, replace: vi.fn() }),
 }));
 
 const ADJUSTMENTS = "Điều chỉnh tồn";
@@ -41,6 +41,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   navigation.pathname = "/admin";
+  navigation.push.mockReset();
   useAppStore.setState({ focusMode: false, workspacePrefix: null });
 });
 
@@ -294,6 +295,18 @@ describe("Chế độ mở rộng (focusMode) và nút thu / mở sidebar", () =
     expect(useAppStore.getState().focusMode).toBe(false);
     expect(toggle("Thu nhỏ sidebar")).toBeInTheDocument();
   });
+
+  it("thu nhỏ sidebar → ẩn hẳn (không còn cột icon), nút trên topbar mở lại", async () => {
+    await renderShell([]);
+    await userEvent.click(toggle("Thu nhỏ sidebar"));
+    const sidebar = document.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]');
+    expect(sidebar).toHaveAttribute("data-state", "collapsed");
+    expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas");
+    // Không render bản cột icon (nút kính lúp "Tìm nhanh") — nội dung giữ nguyên bản mở rộng
+    expect(screen.queryByRole("button", { name: "Tìm nhanh" })).not.toBeInTheDocument();
+    await userEvent.click(toggle("Mở rộng sidebar"));
+    expect(sidebar).toHaveAttribute("data-state", "expanded");
+  });
 });
 
 describe("sidebar parent entries follow their visible items", () => {
@@ -329,18 +342,6 @@ describe("sidebar parent entries follow their visible items", () => {
     await renderShell([IDENTITY_PERMISSIONS.rbacRead, IDENTITY_PERMISSIONS.usersRead]);
     await showRoot();
     expect(parent("Hệ thống")).toBeInTheDocument();
-  });
-
-  it("collapsed sidebar renders no separator for a group with no visible item", async () => {
-    await renderShell([]);
-    await userEvent.click(screen.getByRole("button", { name: "Thu nhỏ sidebar" }));
-    // Thu gọn: mỗi nhóm là một khối (vạch ngăn + icon) — khối nào cũng phải có ít nhất một link
-    const menu = sidebar().querySelector<HTMLElement>('[data-sidebar="menu"]');
-    if (!menu) throw new Error("Collapsed menu not rendered");
-    const groups = menu.querySelectorAll<HTMLElement>(":scope > *");
-    expect(groups.length).toBeGreaterThan(0);
-    for (const group of groups)
-      expect(within(group).queryAllByRole("link").length).toBeGreaterThan(0);
   });
 });
 
@@ -524,5 +525,45 @@ describe('tab "Kho" tách riêng', () => {
     ]);
     expect(navLink(MOVEMENTS)).toBeInTheDocument();
     expect(navLink("Danh mục kho")).not.toBeInTheDocument();
+  });
+});
+
+describe("Tìm nhanh trang (sidebar)", () => {
+  const openSearch = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("gõ tên trang không dấu → hiện trang, chọn thì điều hướng tới trang đó", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "dieu chinh ton");
+    await userEvent.click(within(dialog).getByRole("option", { name: new RegExp(ADJUSTMENTS) }));
+    expect(navigation.push).toHaveBeenCalledWith(INVENTORY_ROUTES.adjustments);
+  });
+
+  it("chỉ tìm thấy trang người dùng có quyền xem", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), MOVEMENTS);
+    expect(within(dialog).queryByRole("option")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Không có trang phù hợp")).toBeInTheDocument();
+  });
+
+  it("Ctrl+K mở hộp tìm", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("phím F mở hộp tìm, nhưng gõ F trong ô nhập thì không", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("f");
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByPlaceholderText("Tìm trang…");
+    await userEvent.type(input, "f");
+    expect(input).toHaveValue("f");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

@@ -150,18 +150,6 @@ export const ADMIN_ROUTES = {
     shortage: (id: string) => `${ADMIN_BASE}/orders/${id}#shortage`,
     list: `${ADMIN_BASE}/orders`,
   },
-  packing: {
-    detail: (id: string) => `${ADMIN_BASE}/packing/${id}`,
-    list: `${ADMIN_BASE}/packing`,
-  },
-  picking: {
-    detail: (id: string) => `${ADMIN_BASE}/picking/${id}`,
-    list: `${ADMIN_BASE}/picking`,
-  },
-  /** Hàng đợi trả hàng về kệ (BE `GET /fulfillment/put-backs`, SCRUM-275) — lọc kho trên URL. */
-  putBacks: {
-    list: `${ADMIN_BASE}/put-backs`,
-  },
   receipts: {
     detail: (id: string) => `${ADMIN_BASE}/receipts/${id}`,
     list: `${ADMIN_BASE}/receipts`,
@@ -169,14 +157,8 @@ export const ADMIN_ROUTES = {
     createFor: (productionOrderId: string) =>
       `${ADMIN_BASE}/receipts?createFor=${encodeURIComponent(productionOrderId)}`,
   },
-  /** Cất hàng (docs 05) — danh sách nhiệm vụ theo kho / phiếu nhập và màn cất một thùng. */
+  /** Cất hàng (docs 05) — màn nằm trong tab theo kho (`WORKSPACE_PATHS`); chỉ còn route cũ cho phiếu thiếu mã kho. */
   putaway: {
-    list: `${ADMIN_BASE}/putaway`,
-    detail: (taskId: string) => `${ADMIN_BASE}/putaway/${encodeURIComponent(taskId)}`,
-    /** Chuyến cất hàng đang mở của người dùng (docs 05 §4.5) — `?warehouse=` là kho mở chuyến mới. */
-    myTrip: `${ADMIN_BASE}/putaway/trip`,
-    trip: (tripId: string) => `${ADMIN_BASE}/putaway/trips/${encodeURIComponent(tripId)}`,
-    /** Mọi nhiệm vụ của một phiếu nhập (docs 05 §4.2 "theo phiếu"). */
     /** Nhiệm vụ cất của một phiếu — route cũ mang kho của phiếu, trang chuyển hướng đưa vào tab theo kho. */
     byReceipt: (warehouseId: string, receiptId: string) =>
       `${ADMIN_BASE}/putaway?warehouse=${encodeURIComponent(warehouseId)}&receipt=${encodeURIComponent(receiptId)}`,
@@ -224,6 +206,9 @@ export const ADMIN_ROUTES = {
     /** Màn Lấy hàng của kho với hộp "Tạo nhiệm vụ lấy hàng" mở sẵn, đã chọn đơn này (`?create=`). */
     pickingCreate: (prefix: string, orderId: string) =>
       `${workspacePage(prefix, WORKSPACE_PATHS.picking)}?create=${encodeURIComponent(orderId)}`,
+    /** Màn Cất hàng của kho, lọc sẵn nhiệm vụ của một phiếu nhập (docs 05 §4.2 "theo phiếu"). */
+    putawayForReceipt: (prefix: string, receiptId: string) =>
+      `${workspacePage(prefix, WORKSPACE_PATHS.putaway)}?receipt=${encodeURIComponent(receiptId)}`,
     place: (prefix: string, placeId: string) =>
       `${workspacePage(prefix)}?selected=${encodeURIComponent(placeId)}`,
   },
