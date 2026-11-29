@@ -3,7 +3,7 @@
  * `errorCode`, ErrorCode.java). Không hiện chữ của BE.
  */
 
-import { WITHDRAWAL_PROVIDER_STATE_LABELS } from "@/constants/labels-einvoice";
+import { EINVOICE_LABELS, WITHDRAWAL_PROVIDER_STATE_LABELS } from "@/constants/labels-einvoice";
 import { ApiError } from "@/lib/api/error";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/format/date";
@@ -214,12 +214,14 @@ export function applyEInvoiceFieldErrors<TField extends string>(
 }
 
 /**
- * "Gửi lại hoá đơn qua e-mail" (BE `EInvoiceMails.resend`, audit r2 einvoice M-1): ba mã có nghĩa riêng ở thao tác này —
+ * "Gửi lại hoá đơn qua e-mail" (BE `EInvoiceMails.resend`, audit r2 einvoice M-1): bốn mã có nghĩa riêng ở thao tác này —
+ * hoá đơn không thấy (404: không có, hoặc của khách người gọi không còn lo — BE kiểm phạm vi đọc trước khi gửi, C-I),
  * khách chưa có e-mail (`details.missing` EMAIL), chữ ký số không hợp lệ (`details.reason` SIGNATURE_INVALID), hoá đơn
  * chưa phát hành. Mã khác → câu chung của module.
  */
 export function resendEmailErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return einvoiceErrorMessage(error);
+  if (error.status === 404) return EINVOICE_LABELS.actions.resendEmailNotFound;
   if (error.code === "EINVOICE_BUYER_PROFILE_INCOMPLETE") {
     const parsed = profileMissingDetailsSchema.safeParse(error.details ?? {});
     const missing = parsed.success ? parsed.data.missing : [];

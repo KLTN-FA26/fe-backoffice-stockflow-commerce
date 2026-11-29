@@ -17,6 +17,7 @@ import {
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceDetail } from "../components/EInvoiceDetail";
+import { ResendEmailButton } from "../components/ResendEmailButton";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -272,6 +273,39 @@ describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again 
     expect(
       await within(dialog).findByText(/Khách chưa có e-mail nhận hoá đơn/),
     ).toBeInTheDocument();
+  });
+
+  it("an invoice of a customer the caller no longer acts for (404 EINVOICE_NOT_FOUND) says so, in the dialog and on a notice", async () => {
+    mockEInvoiceApi(LEGAL, {
+      get: get(issuedReplacement()),
+      post: {
+        "/einvoices/einv-1/email": () => {
+          throw new ApiError(404, "EINVOICE_NOT_FOUND", "E-invoice not found");
+        },
+      },
+    });
+    const view = renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
+    );
+    expect(
+      await within(dialog).findByText(
+        "Không tìm thấy hoá đơn hoặc bạn không còn phụ trách khách này",
+      ),
+    ).toBeInTheDocument();
+    view.unmount();
+    // Trên thông báo (không hỏi xác nhận): câu hiện ngay dưới nút
+    renderEInvoiceScreen(<ResendEmailButton einvoiceId="einv-1" confirm={false} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Không tìm thấy hoá đơn hoặc bạn không còn phụ trách khách này",
+    );
   });
 
   it("is not offered without einvoice-mails:UPDATE (QUYET-DINH F1), nor on an invoice whose signature fails", async () => {

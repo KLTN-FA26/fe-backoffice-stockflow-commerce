@@ -221,6 +221,11 @@ export const EINVOICE_LABELS = {
     voidUnsendable: "Huỷ bản không gửi được",
     reduceFailedDelivery: "Lập bản giảm do giao thất bại",
     resendEmail: "Gửi lại hoá đơn qua e-mail",
+    /**
+     * `POST /einvoices/{id}/email` trả 404 `EINVOICE_NOT_FOUND` cho hoá đơn của khách người gọi không (còn) lo — cùng câu
+     * trả như hoá đơn không có, BE không nói hoá đơn thuộc ai (C-I, nhánh sửa BE-1 MINOR-3).
+     */
+    resendEmailNotFound: "Không tìm thấy hoá đơn hoặc bạn không còn phụ trách khách này",
     downloadXml: "Tải XML",
     downloadPdf: "Tải PDF",
   },
