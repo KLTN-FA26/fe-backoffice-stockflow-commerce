@@ -199,6 +199,36 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
     });
   });
 
+  it("dòng không gắn đơn → cột Đơn hiện loại biến động bằng tiếng Việt (mã lạ: nguyên mã) — BO1-11", async () => {
+    const base = {
+      occurredAt: "2026-11-10T03:00:00Z",
+      column: "PICKED",
+      units: 50,
+      fromLocation: "A-01-01",
+      toLocation: "OUT-01",
+    };
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          "/reports/stock-summary": () => report([row]),
+          "/reports/stock-summary/lines": () =>
+            bePage([
+              { ...base, movementId: "mv-1", movementType: "PICK", lpn: "LPN-0001" },
+              { ...base, movementId: "mv-2", movementType: "NEW_KIND", lpn: "LPN-0002" },
+            ]),
+        },
+      },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", "?from=2026-11-01&to=2026-11-28");
+    await userEvent.click(await screen.findByText("LY-500"));
+    expect(await screen.findByText("LPN-0001")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Lấy hàng" })).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "PICK" })).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "NEW_KIND" })).toBeInTheDocument();
+  });
+
   it("BE từ chối kho khác (403 OUT_OF_DATA_SCOPE) → báo không xem được kho này", async () => {
     mockApi(
       "ACCOUNTANT",
