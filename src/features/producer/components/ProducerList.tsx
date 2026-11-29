@@ -1,40 +1,45 @@
 "use client";
 
 import { useState } from "react";
-import { Factory, Plus } from "lucide-react";
+import { Factory } from "lucide-react";
 
 import {
   PRODUCER_PERMISSIONS,
   PRODUCER_STATUS_LABELS,
-  PRODUCER_STATUSES,
   PRODUCTION_LABELS,
-  UI_LABELS,
+  STORAGE_KEYS,
 } from "@/constants";
+import {
+  columnSummaryItem,
+  columnToolbarProps,
+  useColumnVisibility,
+} from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { producerActions } from "@/features/producer/lifecycle";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import {
-  ListToolbar,
-  TOOLBAR_ACTION_CLASS,
-  TOOLBAR_PRIMARY_CLASS,
-} from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { buildProducerColumns } from "./list/columns";
+import {
+  buildProducerColumns,
+  LOCKED_PRODUCER_COLUMNS,
+  PRODUCER_COLUMN_KEYS,
+  PRODUCER_COLUMN_LABELS,
+  PRODUCER_STATUS_OPTIONS,
+  producerHeaderFilters,
+} from "./list/columns";
 import { useProducerListState } from "./list/useProducerListState";
 import { ProducerFormDialog } from "./ProducerFormDialog";
 
 import type { ProducerStatus } from "@/constants";
 import type { Producer } from "@/features/producer/types";
+import type { ProducerColumn } from "./list/columns";
 
 const L = PRODUCTION_LABELS.producer;
-const STATUS_OPTIONS = PRODUCER_STATUSES.map((value) => ({
-  value,
-  label: PRODUCER_STATUS_LABELS[value],
-}));
 
 type Dialog = { kind: "create" } | { kind: "edit"; producer: Producer };
 
@@ -43,30 +48,65 @@ function ProducerListContent() {
   const actions = producerActions({ can });
   const s = useProducerListState(actions.read);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const columnState = useColumnVisibility(
+    STORAGE_KEYS.adminProducersColumns,
+    PRODUCER_COLUMN_KEYS,
+    {
+      locked: LOCKED_PRODUCER_COLUMNS,
+    },
+  );
   const onEdit = actions.edit
     ? (producer: Producer) => setDialog({ kind: "edit", producer })
     : null;
+  const columns = withHeaderFilters(
+    buildProducerColumns(onEdit).filter((column) =>
+      columnState.visible.some((key) => key === column.key),
+    ),
+    producerHeaderFilters(s),
+  );
 
   return (
     // Style Vercel (`.surface-soft`): không title hiển thị — tên trang ở breadcrumb
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
+      {/* Nút tạo mới trên thanh breadcrumb (backoffice-erp-ui A1); thiếu quyền → khoá kèm lý do */}
+      <HeaderActions>
+        <HeaderCreateButton
+          onClick={() => actions.create && setDialog({ kind: "create" })}
+          disabled={!actions.create}
+          aria-label={L.createAria}
+          tooltip={actions.create ? L.createTooltip : L.createDenied}
+        />
+      </HeaderActions>
       {actions.read && (
-        <ListToolbar<ProducerStatus, string, string>
+        <ListToolbar<ProducerStatus, never, ProducerColumn>
+          {...columnToolbarProps(columnState, PRODUCER_COLUMN_LABELS, PRODUCER_COLUMN_KEYS)}
+          controlsIn="summary"
+          statusInHeader
           search={s.q}
           onSearchChange={s.setQ}
           searchPlaceholder={L.searchPlaceholder}
-          statusOptions={STATUS_OPTIONS}
+          statusOptions={PRODUCER_STATUS_OPTIONS}
           selectedStatuses={s.status ? [s.status] : []}
           // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
           onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
           onClearStatuses={() => s.setStatus(null)}
           hasStatusFilter={s.status !== null}
+          filterPanel={
+            <ListFilterColumn
+              title={L.statusFilter}
+              searchPlaceholder={L.optionSearch}
+              emptyText={L.optionEmpty}
+              options={PRODUCER_STATUS_OPTIONS}
+              isChecked={(value) => value === s.status}
+              onSelect={(value) => s.setStatus(s.status === value ? null : value)}
+            />
+          }
           summaryItems={[
             {
               label: L.summarySearch,
-              value: s.q || UI_LABELS.common.notEntered,
-              active: s.q !== "",
+              value: `“${s.q}”`,
+              active: s.q.trim() !== "",
               onClear: () => s.setQ(""),
             },
             {
@@ -75,28 +115,23 @@ function ProducerListContent() {
               active: s.status !== null,
               onClear: () => s.setStatus(null),
             },
-          ]}
-          actions={
-            actions.create && (
-              <Button
-                size="sm"
-                className={`${TOOLBAR_ACTION_CLASS} ${TOOLBAR_PRIMARY_CLASS}`}
-                onClick={() => setDialog({ kind: "create" })}
-              >
-                <Plus className="size-3.5" /> {L.create}
-              </Button>
-            )
-          }
-          onResetAll={s.clearFilters}
-          resetDisabled={!s.hasFilters}
+            columnSummaryItem(columnState),
+            // Chỉ chip của nhóm đang bật (data-table-mode-a §3)
+          ].filter((item) => item.active)}
+          onResetAll={() => {
+            s.clearFilters();
+            columnState.reset();
+          }}
+          resetDisabled={!s.hasFilters && !columnState.hasColumnConfig}
         />
       )}
       <ServerTableBody
         query={s.query}
         canRead={actions.read}
-        columns={buildProducerColumns(onEdit)}
+        columns={columns}
         rowKey={(row) => row.id}
         onRowClick={onEdit ?? undefined}
+        emptyInTable
         noun={L.noun}
         errorCopy={L.errorCopy}
         hasFilters={s.hasFilters}

@@ -6,18 +6,61 @@ import {
   PRODUCER_CHANNEL_LABELS,
   PRODUCER_COLUMNS as C,
   PRODUCER_STATUS_LABELS,
+  PRODUCER_STATUSES,
   PRODUCTION_LABELS,
 } from "@/constants";
 
 import { producerContact } from "@/features/producer/selectors";
 
+import { HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { CELL, codeCell, StackText, textCell, ToneDot } from "@/components/shared/column-helpers";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
+import type { ReactNode } from "react";
+import type { ProducerStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { Producer } from "@/features/producer/types";
+import type { ProducerListState } from "./useProducerListState";
 
 const L = PRODUCTION_LABELS.producer;
+
+export const PRODUCER_COLUMN_KEYS = [
+  C.CODE,
+  C.NAME,
+  C.CHANNEL,
+  C.CONTACT,
+  C.LEAD_DAYS,
+  C.STATUS,
+  C.ACTIONS,
+] as const;
+export type ProducerColumn = (typeof PRODUCER_COLUMN_KEYS)[number];
+/** Mã và thao tác luôn hiện (data-table-mode-a §4.2). */
+export const LOCKED_PRODUCER_COLUMNS: readonly ProducerColumn[] = [C.CODE, C.ACTIONS];
+export const PRODUCER_COLUMN_LABELS: Record<ProducerColumn, string> = L.column;
+
+export const PRODUCER_STATUS_OPTIONS = PRODUCER_STATUSES.map((value) => ({
+  value,
+  label: PRODUCER_STATUS_LABELS[value],
+}));
+
+const isStatus = (value: string | null): value is ProducerStatus =>
+  PRODUCER_STATUSES.some((status) => status === value);
+
+/** Lọc trên header (backoffice-erp-ui A5): chỉ trạng thái — BE nhận một giá trị; kênh không có tham số BE nên không lọc. */
+export const producerHeaderFilters = (
+  s: ProducerListState,
+): Partial<Record<string, ReactNode>> => ({
+  [C.STATUS]: (
+    <HeaderOptionFilter
+      label={L.column.status}
+      value={s.status}
+      options={PRODUCER_STATUS_OPTIONS}
+      onChange={(next) => s.setStatus(isStatus(next) ? next : null)}
+      searchPlaceholder={L.optionSearch}
+      emptyLabel={L.optionEmpty}
+    />
+  ),
+});
 
 /** Cột bảng đơn vị sản xuất; cột thao tác chỉ có khi được sửa (`producerActions().edit`). */
 export function buildProducerColumns(
@@ -45,6 +88,7 @@ export function buildProducerColumns(
     {
       key: C.STATUS,
       header: col.status,
+      className: "whitespace-nowrap",
       cell: (row) => (
         <ToneDot
           tone={row.status === "ACTIVE" ? "positive" : "muted"}
@@ -56,17 +100,12 @@ export function buildProducerColumns(
   if (!onEdit) return columns;
   return [
     ...columns,
-    {
-      key: C.ACTIONS,
-      header: col.actions,
-      align: "right",
-      className: "w-20",
-      cell: (row) => (
-        <RowActionsMenu
-          label={`Thao tác — ${row.code}`}
-          actions={[{ label: L.form.editTitle, icon: Pencil, onSelect: () => onEdit(row) }]}
-        />
-      ),
-    },
+    rowActionsColumn<Producer>(
+      (row) => ({
+        label: L.rowActions(row.code),
+        actions: [{ label: L.form.editTitle, icon: Pencil, onSelect: () => onEdit(row) }],
+      }),
+      C.ACTIONS,
+    ),
   ];
 }
