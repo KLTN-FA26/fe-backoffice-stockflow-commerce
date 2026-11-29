@@ -69,7 +69,7 @@ function InstallmentListContent() {
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
       {recorded.notice && <div className="mb-3">{recorded.notice}</div>}
-      <InstallmentKpis canRead={canRead} />
+      <InstallmentKpis canRead={canRead} scope={s.kpiScope} />
       {canRead && <InstallmentFilters s={s} columns={columnState} />}
       <ServerTableBody
         query={s.query}
