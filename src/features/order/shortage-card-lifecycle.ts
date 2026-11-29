@@ -48,6 +48,22 @@ export function liveShortageCard(preview: ShortagePreview): ShortageCard | null 
 export const hasShortageContent = (preview: ShortagePreview): boolean =>
   preview.sendable || preview.live != null || preview.history.length > 0;
 
+/**
+ * "Đóng phần còn lại" của CHÍNH đơn (ngoài thẻ) chờ Kho (UNH-CR-ORDER, giống bước 2 của thẻ): thẻ "giao một phần rồi đóng
+ * phần còn lại" của đơn đã bắt đầu mà Kho chưa kiểm xong các thùng giao được. Thẻ là nơi duy nhất ghi mốc kiểm xong nên
+ * đơn không có thẻ như vậy thì không bị chặn ở FE. UI-only — Backend re-check (409 SHORTAGE_CARD_STATE_CONFLICT).
+ */
+export function closeRestWaitsForCheck(preview: ShortagePreview | undefined): boolean {
+  const card = preview ? liveShortageCard(preview) : null;
+  return (
+    !!card &&
+    isLiveShortageCard(card.status) &&
+    card.chosen?.option === "SHIP_PART_CLOSE_REST" &&
+    card.executionStarted &&
+    !card.partialCheckDone
+  );
+}
+
 export type ShortageNextStep =
   | { kind: "wait-customer" }
   | { kind: "execute"; option: ShortageOption; allowed: boolean }
