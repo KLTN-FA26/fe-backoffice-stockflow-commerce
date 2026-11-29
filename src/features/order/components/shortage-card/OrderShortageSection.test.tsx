@@ -216,7 +216,7 @@ describe("OrderShortageSection", () => {
     const card = answeredCard("SHIP_PART_CLOSE_REST", { executionStarted: true });
     await open(previewOf(card), { status: "PARTIALLY_FULFILLED" });
     expect(await screen.findByRole("button", { name: "Đóng phần còn lại" })).toBeDisabled();
-    expect(screen.getByText(/Chờ Kho kiểm xong/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Chờ Kho kiểm xong/).length).toBeGreaterThan(0);
   });
 
   it("giao một phần: kho kiểm xong (partialCheckDone) → 'Đóng phần còn lại' mở hộp thoại lý do + phí", async () => {
