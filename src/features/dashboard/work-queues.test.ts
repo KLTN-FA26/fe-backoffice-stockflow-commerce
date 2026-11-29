@@ -22,6 +22,8 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "unread-conversations": { scope: "mine", unread: "1" },
   "contract-credit-reviews": { tab: "contracts" },
   "credit-holds": { tab: "orders" },
+  // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
+  "products-pending-approval": { productStatus: "Pending Approval" },
 };
 
 describe.each(PROFILES)(

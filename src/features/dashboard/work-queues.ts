@@ -447,6 +447,9 @@ function salesLeadCards(): WorkQueueCardDef[] {
           API.products,
           { status: "PENDING_APPROVAL" },
           ADMIN_ROUTES.products.list,
+          // Danh sách sản phẩm giữ lọc trạng thái ở khoá `productStatus` (nhãn FE) và gửi BE đúng
+          // `status=PENDING_APPROVAL` (`PRODUCT_LIST_API_STATUS`) — cùng tập với số đếm
+          { linkParams: { productStatus: "Pending Approval" } },
         ),
       ],
     },
