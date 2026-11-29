@@ -1,6 +1,7 @@
 "use client";
 
 import { CANCELLATION_REQUEST_LABELS } from "@/constants";
+import { FEE_BEARER_LABELS } from "@/constants/labels-payment";
 import { formatMoney } from "@/lib/format";
 
 import { useOrderRefund } from "../../queries";
@@ -15,6 +16,11 @@ const CANCELLED_KIND = "ORDER_CANCELLED";
 /** Tất toán của lần huỷ gần nhất (BE trả theo thứ tự thời gian) — `undefined` khi chưa có. Pure — export để test. */
 export function cancellationSettlementOf(refund: OrderRefundDto): OrderSettlement | undefined {
   return [...(refund.settlements ?? [])].reverse().find((s) => s.kind === CANCELLED_KIND);
+}
+
+/** Phí của lần tất toán do công ty chịu (§C7): bên chịu là COMPANY hoặc BE báo số công ty chịu > 0. Pure — export để test. */
+export function isCompanyBorne(settlement: OrderSettlement): boolean {
+  return settlement.feeBearer === "COMPANY" || (settlement.companyBorneFee ?? 0) > 0;
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -68,6 +74,14 @@ export function CancellationSettlementPanel({
             <Row label={L.feeCovered} value={money(settlement.feeCovered)} />
             <Row label={L.refundable} value={money(settlement.refundable)} strong />
             <Row label={L.feeOwed} value={money(settlement.feeOwed)} strong />
+            {/* HOP-DONG-API-2 §C7: phí công ty chịu — khách không trả, không trừ vào tiền đã thu */}
+            {isCompanyBorne(settlement) && (
+              <Row
+                label={FEE_BEARER_LABELS.companyBorne}
+                value={money(settlement.companyBorneFee)}
+                strong
+              />
+            )}
           </dl>
           {settlement.feeReason && (
             <p className="text-ink-secondary break-words">

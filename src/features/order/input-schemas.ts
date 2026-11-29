@@ -14,6 +14,8 @@ import {
 } from "@/constants/labels-order";
 import { ORDER_LIMITS } from "@/constants/numbers";
 
+import { feeBearerSchema, refineFeeBearer } from "./action-schemas";
+
 /* ── Hold / resolve / delivery-failure / remainder-closure input ─────── */
 
 const NOTE_REQUIRED = "Ghi chú là bắt buộc khi chọn “Lý do khác”";
@@ -87,7 +89,10 @@ export const agreedFeeSchema = z.object({
     .max(ORDER_LIMITS.feeDetailMax, ORDER_REMAINDER_FEE_LABELS.detailTooLong),
 });
 
-/** Đóng phần còn lại (`POST /orders/{id}/remainder-closure`, `CloseRemainderRequest`). */
+/**
+ * Đóng phần còn lại (`POST /orders/{id}/remainder-closure`, `CloseRemainderRequest`). Có khoản phí thì bắt buộc chọn bên
+ * chịu phí (HOP-DONG-API-2 §C7, docs 17 §4.8 bước 33, D46).
+ */
 export const remainderClosureSchema = z
   .object({
     reasonCode: z.enum(ORDER_REMAINDER_CLOSURE_REASONS, { error: "Chọn lý do" }),
@@ -100,10 +105,13 @@ export const remainderClosureSchema = z
       ),
     /** Tuỳ chọn; chỉ sau khi hàng in đã in (BE 409 CANCELLATION_FEE_BEFORE_PRINTING nếu chưa). */
     agreedFee: agreedFeeSchema.optional(),
+    feeBearer: feeBearerSchema.optional(),
   })
-  .refine((value) => value.reasonCode !== "OTHER" || value.note.length > 0, {
-    path: ["note"],
-    message: NOTE_REQUIRED,
+  .superRefine((value, ctx) => {
+    if (value.reasonCode === "OTHER" && value.note.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["note"], message: NOTE_REQUIRED });
+    }
+    refineFeeBearer(value, ctx);
   });
 
 /**

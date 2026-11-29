@@ -11,11 +11,13 @@ import {
   createLoadEstimate,
   getCurrentLoadEstimate,
   getLoadEstimateOrderState,
+  listEstimateBatches,
   listEstimateVehicleTypes,
 } from "./estimate-api";
 
 import type {
   CreateEstimateInput,
+  EstimateBatch,
   EstimateVehicleType,
   LoadEstimate,
   LoadEstimateOrderState,
@@ -24,6 +26,10 @@ import type {
 export const loadEstimateKeys = {
   all: ["fulfillment-load-estimates"] as const,
   current: (orderId: string) => [...loadEstimateKeys.all, "current", orderId] as const,
+  /** Ước tính hiện hành của một đợt giao (HOP-DONG-API-2 §C4 LE2) — khoá riêng, không lẫn với ước tính cả đơn. */
+  currentOfBatch: (orderId: string, deliveryBatchId: string) =>
+    [...loadEstimateKeys.all, "current", orderId, "batch", deliveryBatchId] as const,
+  batches: (orderId: string) => [...loadEstimateKeys.all, "batches", orderId] as const,
   orderState: (orderId: string) => [...loadEstimateKeys.all, "order-state", orderId] as const,
   /**
    * Ô chọn loại xe dùng chung root `SHARED_QUERY_ROOTS.vehicleTypes` với danh mục loại xe (feature `vehicle-type`, không
@@ -38,11 +44,20 @@ function retryTransient(failureCount: number, error: unknown): boolean {
   return failureCount < 2;
 }
 
-/** Ước tính hiện hành của đơn (null = chưa có). Cần `fulfillment-load-estimates:READ` — `enabled` do người gọi quyết. */
-export function useCurrentEstimate(orderId: string, enabled: boolean) {
+/**
+ * Ước tính hiện hành của đơn, hoặc của đợt giao `deliveryBatchId` (null = chưa có). Cần `fulfillment-load-estimates:READ`
+ * — `enabled` do người gọi quyết.
+ */
+export function useCurrentEstimate(
+  orderId: string,
+  enabled: boolean,
+  deliveryBatchId: string | null = null,
+) {
   return useQuery<LoadEstimate | null, ApiError>({
-    queryKey: loadEstimateKeys.current(orderId),
-    queryFn: ({ signal }) => getCurrentLoadEstimate(orderId, signal),
+    queryKey: deliveryBatchId
+      ? loadEstimateKeys.currentOfBatch(orderId, deliveryBatchId)
+      : loadEstimateKeys.current(orderId),
+    queryFn: ({ signal }) => getCurrentLoadEstimate(orderId, signal, deliveryBatchId),
     ...QUERY_TIMES.detail,
     enabled,
     retry: retryTransient,
@@ -80,6 +95,21 @@ export function useCurrentEstimates(orderIds: readonly string[], enabled: boolea
       retry: retryTransient,
     })),
     combine: (results) => results.flatMap((result) => (result.data ? [result.data] : [])),
+  });
+}
+
+/**
+ * Đợt giao của đơn cho ô chọn "Cả đơn / Đợt N" (E-BO10). Cần `sales-order-delivery-batches:READ` — không có thì không gọi,
+ * ngăn kéo chỉ ước tính cả đơn. Lịch giao đổi theo kho (bàn giao, đóng) nên hỏi lại mỗi lần mở.
+ */
+export function useEstimateBatches(orderId: string, enabled: boolean) {
+  return useQuery<EstimateBatch[], ApiError>({
+    queryKey: loadEstimateKeys.batches(orderId),
+    queryFn: ({ signal }) => listEstimateBatches(orderId, signal),
+    ...QUERY_TIMES.detail,
+    staleTime: 0,
+    enabled: enabled && !!orderId,
+    retry: retryTransient,
   });
 }
 

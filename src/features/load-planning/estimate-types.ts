@@ -4,6 +4,7 @@ import type { z } from "zod";
 
 import type {
   CreateEstimateInputSchema,
+  EstimateBatchSchema,
   EstimateLineSchema,
   EstimateMetaSchema,
   EstimateUnplacedSchema,
@@ -27,3 +28,4 @@ export type EstimateVehicleType = z.infer<typeof EstimateVehicleTypeSchema>;
 export type CreateEstimateInput = z.infer<typeof CreateEstimateInputSchema>;
 export type StaleEstimate = z.infer<typeof StaleEstimateSchema>;
 export type LoadEstimateOrderState = z.infer<typeof LoadEstimateOrderStateSchema>;
+export type EstimateBatch = z.infer<typeof EstimateBatchSchema>;

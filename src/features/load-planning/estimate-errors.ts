@@ -4,6 +4,7 @@
  */
 
 import { LOAD_ESTIMATE_ERROR_MESSAGES as MESSAGES } from "@/constants";
+import { LOAD_ESTIMATE_SCOPE_LABELS as SCOPE } from "@/constants/labels-order";
 import { ApiError } from "@/lib/api/error";
 
 type CodedMessage = Exclude<keyof typeof MESSAGES, "generic">;
@@ -30,6 +31,10 @@ function validationMessage(error: ApiError): string {
 export function estimateErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return MESSAGES.generic;
   if (error.code === "VALIDATION_FAILED") return validationMessage(error);
+  // HOP-DONG-API-2 §C4: ước tính một đợt giao — đợt đã bàn giao / đã đóng (409) hoặc không còn thuộc đơn (404)
+  if (error.code === "LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE")
+    return SCOPE.LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE;
+  if (error.code === "DELIVERY_BATCH_NOT_FOUND") return SCOPE.DELIVERY_BATCH_NOT_FOUND;
   if (isCodedMessage(error.code)) return MESSAGES[error.code];
   if (error.status === 403) return MESSAGES.FORBIDDEN;
   return MESSAGES.generic;

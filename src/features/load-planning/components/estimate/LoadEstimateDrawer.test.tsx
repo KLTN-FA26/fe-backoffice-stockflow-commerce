@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { INVENTORY_ITEM_PERMISSIONS } from "@/constants";
+import { INVENTORY_ITEM_PERMISSIONS, ORDER_DELIVERY_BATCH_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
@@ -374,5 +374,147 @@ describe("LoadEstimateDrawer — tính ước tính (POST)", () => {
     expect(await screen.findByText(/Không tải được danh sách loại xe/)).toBeInTheDocument();
     expect(await screen.findByText(/Không tải được ước tính hiện có/)).toBeInTheDocument();
     expect(typeCalls).toBeGreaterThan(0);
+  });
+});
+
+describe("LoadEstimateDrawer — ước tính theo đợt giao (HOP-DONG-API-2 §C4 LE1/LE2, E-BO10)", () => {
+  const BATCHES = `/orders/${ORDER_ID}/delivery-batches`;
+  const ORDER_STATE = "/fulfillment/load-estimates/order-state";
+  const WITH_BATCHES = [...ESTIMATE_PERMISSION_SETS.full, ORDER_DELIVERY_BATCH_PERMISSIONS.read];
+  const schedule = () => ({
+    orderId: ORDER_ID,
+    batches: [
+      { batchId: "b-3", seq: 3, state: "IN_DELIVERY" },
+      { batchId: "b-1", seq: 1, state: "READY" },
+      { batchId: "b-2", seq: 2, state: "AWAITING_STOCK" },
+      { batchId: "b-4", seq: 4, state: "CLOSED" },
+    ],
+  });
+  /** GET ước tính hiện hành: cả đơn có, đợt chưa có (404). */
+  const currentByScope = (params: unknown) => {
+    const { deliveryBatchId } = params as { deliveryBatchId?: string };
+    if (deliveryBatchId) throw new ApiError(404, "LOAD_ESTIMATE_NOT_FOUND", "x");
+    return apiEstimate();
+  };
+
+  it("'Cả đơn' chọn sẵn; đợt Chờ hàng / Sẵn sàng chọn được, đợt đã bàn giao / đã đóng bị khoá kèm lý do", async () => {
+    await open(WITH_BATCHES, {
+      [CURRENT]: currentByScope,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+    });
+    const scope = await screen.findByRole("group", { name: "Ước tính cho" });
+    expect(within(scope).getByRole("radio", { name: "Cả đơn" })).toBeChecked();
+    expect(within(scope).getByRole("radio", { name: "Đợt 1" })).toBeEnabled();
+    expect(within(scope).getByRole("radio", { name: "Đợt 2" })).toBeEnabled();
+    const inDelivery = within(scope).getByRole("radio", { name: "Đợt 3" });
+    expect(inDelivery).toBeDisabled();
+    expect(inDelivery).toHaveAccessibleDescription(/đang giao, đã bàn giao thùng/);
+    const closed = within(scope).getByRole("radio", { name: "Đợt 4" });
+    expect(closed).toBeDisabled();
+    expect(closed).toHaveAccessibleDescription(/đợt đã đóng.*chưa bàn giao thùng nào và chưa đóng/);
+    // thứ tự theo số đợt
+    const labels = within(scope)
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label")?.textContent);
+    expect(labels).toEqual(["Cả đơn", "Đợt 1", "Đợt 2", "Đợt 3", "Đợt 4"]);
+  });
+
+  it("chọn 'Đợt 1' → GET ước tính của đợt (deliveryBatchId), POST gửi deliveryBatchId trong nguồn", async () => {
+    const { get, user } = await open(WITH_BATCHES, {
+      [CURRENT]: currentByScope,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+    });
+    const post = vi.spyOn(api, "post").mockResolvedValue({
+      data: { ...apiEstimate(), deliveryBatchId: "b-1", deliveryBatchSeq: 1 },
+    });
+    await user.click(await screen.findByRole("radio", { name: "Đợt 1" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(CURRENT, {
+        params: { sourceType: "ORDER", sourceId: ORDER_ID, deliveryBatchId: "b-1" },
+        signal: expect.anything(),
+      }),
+    );
+    // đợt chưa có ước tính → không hiện ước tính của cả đơn
+    expect(await screen.findByText(/chưa có ước tính/)).toBeInTheDocument();
+    expect(screen.queryByTestId("viewer")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ước tính" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/fulfillment/load-estimates",
+        expect.objectContaining({
+          sources: [{ type: "ORDER", id: ORDER_ID, deliveryBatchId: "b-1" }],
+        }),
+      ),
+    );
+    expect(await screen.findByText("Ước tính của đợt 1")).toBeInTheDocument();
+  });
+
+  it("'Cả đơn' → không gửi deliveryBatchId (như trước)", async () => {
+    const { user } = await open(WITH_BATCHES, {
+      [CURRENT]: currentByScope,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+    });
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiEstimate() });
+    await screen.findByRole("group", { name: "Ước tính cho" });
+    await user.click(screen.getByRole("button", { name: /^Ước tính(?: lại)?$/ }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/fulfillment/load-estimates",
+        expect.objectContaining({ sources: [{ type: "ORDER", id: ORDER_ID }] }),
+      ),
+    );
+  });
+
+  it("không có mã đọc lịch giao → không gọi lịch giao, không có ô chọn (chỉ cả đơn)", async () => {
+    const { get } = await open(ESTIMATE_PERMISSION_SETS.full, {
+      [CURRENT]: () => apiEstimate(),
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+    });
+    expect(await screen.findByTestId("viewer")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Ước tính cho" })).not.toBeInTheDocument();
+    expect(get.mock.calls.some(([url]) => url === BATCHES)).toBe(false);
+  });
+
+  it("409 LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE (đợt vừa bàn giao) → câu tiếng Việt", async () => {
+    const { user } = await open(WITH_BATCHES, {
+      [CURRENT]: currentByScope,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+    });
+    vi.spyOn(api, "post").mockRejectedValue(
+      new ApiError(409, "LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE", "English server message"),
+    );
+    await user.click(await screen.findByRole("radio", { name: "Đợt 2" }));
+    await user.click(screen.getByRole("button", { name: "Ước tính" }));
+    expect(
+      await screen.findByText("Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng."),
+    ).toBeInTheDocument();
+  });
+
+  it("ước tính cũ hết hiệu lực vì đổi kho (W-5) → nhắc theo phạm vi đang chọn khi phạm vi đó chưa có ước tính", async () => {
+    const { user } = await open(WITH_BATCHES, {
+      [CURRENT]: currentByScope,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+      [ORDER_STATE]: () => ({
+        orderId: ORDER_ID,
+        shippingWarehouseId: "wh-hcm-01",
+        stale: {
+          estimateId: "e-old",
+          warehouseId: "wh-hn-01",
+          warehouseCode: "HN01",
+          createdAt: "2026-11-20T03:00:00Z",
+        },
+      }),
+    });
+    // cả đơn có ước tính hiện hành → không nhắc
+    expect(await screen.findByTestId("viewer")).toBeInTheDocument();
+    expect(screen.queryByText(/HN01/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Đợt 1" }));
+    expect(await screen.findByText(/HN01/)).toBeInTheDocument();
   });
 });

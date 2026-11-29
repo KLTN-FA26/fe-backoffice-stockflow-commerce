@@ -135,6 +135,50 @@ describe("OrderDetail — Lô hàng hoàn về (WF-05 BO-01)", () => {
   });
 });
 
+describe("Huỷ phần chưa giao kèm phí — bên chịu phí (HOP-DONG-API-2 §C7, E-BO9)", () => {
+  async function openCancelWithFee() {
+    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [openCase]);
+    await userEvent.click(
+      await within(section).findByRole("button", { name: /Huỷ phần chưa giao/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/Lý do huỷ/), "Khách huỷ phần còn lại");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Giữ phí thoả thuận/ }));
+    await userEvent.type(within(dialog).getByLabelText(/Số tiền thoả thuận/), "100000");
+    await userEvent.type(within(dialog).getByLabelText(/Lý do giữ phí/), "Hàng đã in");
+    await userEvent.type(within(dialog).getByLabelText(/Nội dung đã thoả thuận/), "Giữ tiền in");
+    return dialog;
+  }
+
+  it("có phí: 'Bên chịu phí' không chọn sẵn, chưa chọn thì không gửi được", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: openCase });
+    const dialog = await openCancelWithFee();
+    const bearer = within(dialog).getByRole("group", { name: "Bên chịu phí" });
+    expect(within(bearer).getByRole("radio", { name: "Khách" })).not.toBeChecked();
+    expect(within(bearer).getByRole("radio", { name: "Công ty" })).not.toBeChecked();
+    expect(within(dialog).getByRole("button", { name: "Huỷ phần chưa giao" })).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("chọn Công ty → POST kèm agreedFee + feeBearer COMPANY", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: openCase });
+    const dialog = await openCancelWithFee();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Công ty" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Huỷ phần chưa giao" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        `${FAILURES_PATH}/${openCase.caseId}/cancellation`,
+        {
+          note: "Khách huỷ phần còn lại",
+          agreedFee: { amount: 100000, reason: "Hàng đã in", detail: "Giữ tiền in" },
+          feeBearer: "COMPANY",
+        },
+        expect.anything(),
+      ),
+    );
+  });
+});
+
 describe("OrderDetail — Đóng phần thất lạc (Q-12, F-5)", () => {
   const lostOrder = apiOrderWith({
     ...apiPartialOrder,

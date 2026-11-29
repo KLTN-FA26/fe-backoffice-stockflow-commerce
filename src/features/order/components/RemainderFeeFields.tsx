@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { FeeBearerField } from "./cancellation/FeeBearerField";
 import { parseFeeAmount, type AgreedFeeFields } from "./useAgreedFeeFields";
 
 import type { ReasonDialogErrors } from "./useReasonDialogValidation";
@@ -27,7 +28,8 @@ function FieldError({ message }: { message: string | undefined }) {
 
 /**
  * Khoản phí đã thoả thuận khi đóng phần còn lại (BE PR #150): tuỳ chọn, chỉ có nghĩa khi hàng in đã bắt
- * đầu in. Tối đa bằng giá trị phần hàng in bị đóng — BE kiểm tra (400), FE không đoán được con số đó.
+ * đầu in. Tối đa bằng giá trị phần hàng in bị đóng — BE kiểm tra (400), FE không đoán được con số đó. Có phí thì phải
+ * chọn bên chịu phí, không chọn sẵn (HOP-DONG-API-2 §C7, docs 17 §4.8 bước 33, D46).
  */
 export function RemainderFeeFields({
   fee,
@@ -59,6 +61,7 @@ export function RemainderFeeFields({
       </div>
       {fee.enabled && (
         <div className="space-y-3">
+          <FeeBearerField value={fee.bearer} onChange={fee.setBearer} error={errors.feeBearer} />
           <div>
             <Label htmlFor={amountId} className="text-[0.8125rem]">
               {L.amount} <span className="text-danger">*</span>

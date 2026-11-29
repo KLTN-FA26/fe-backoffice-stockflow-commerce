@@ -18,6 +18,8 @@ interface LoadEstimateDrawerProps {
   lines: readonly EstimateOrderLine[];
   canCreate: boolean;
   canRead: boolean;
+  /** `sales-order-delivery-batches:READ` — ô chọn "Cả đơn / Đợt N" (E-BO10). */
+  canReadBatches: boolean;
 }
 
 /**

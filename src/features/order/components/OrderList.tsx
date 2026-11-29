@@ -4,12 +4,13 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 
 import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS, ORDER_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ORDER_COMPANY_FEE_FILTER_LABELS } from "@/constants/labels-order";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { useCan } from "@/lib/auth";
 
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions } from "@/components/shared/HeaderActions";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { buildOrderColumns } from "./order-list/columns";
@@ -102,6 +103,14 @@ function OrderListContent() {
           onResetAll={s.resetAll}
           resetDisabled={!s.hasFilters && !s.hasColumnConfig && s.sort.key === null}
           controlsIn="summary"
+          tools={
+            // HOP-DONG-API-2 §C7 (D50): đơn có phí huỷ / đóng phần còn lại do công ty chịu — chỉ nhãn + bộ lọc
+            <ToolbarSwitch
+              label={ORDER_COMPANY_FEE_FILTER_LABELS.toggle}
+              checked={s.extra.companyBorneFee}
+              onCheckedChange={s.extra.setCompanyBorneFee}
+            />
+          }
         />
       )}
       {/* Khoảng ngày sai trên URL (link cũ / gõ tay) không gửi BE — nói rõ, vì ô lọc nằm trong popover của header cột.

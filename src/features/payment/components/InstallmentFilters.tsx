@@ -1,6 +1,6 @@
 "use client";
 
-import { Landmark } from "lucide-react";
+import { Landmark, PackageCheck } from "lucide-react";
 import { cn } from "cn";
 
 import {
@@ -247,20 +247,38 @@ export function InstallmentFilters({
           </>
         }
         actions={
-          <Button
-            type="button"
-            size="sm"
-            variant={s.receivablesOn ? "default" : "outline"}
-            aria-pressed={s.receivablesOn}
-            title={L.receivablesHint}
-            className={cn(
-              TOOLBAR_ACTION_CLASS,
-              !s.receivablesOn && "border-border-default bg-bg-surface text-ink-primary",
-            )}
-            onClick={s.toggleReceivables}
-          >
-            <Landmark className="size-3.5" aria-hidden="true" /> {L.receivablesPreset}
-          </Button>
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant={s.receivablesOn ? "default" : "outline"}
+              aria-pressed={s.receivablesOn}
+              title={L.receivablesHint}
+              className={cn(
+                TOOLBAR_ACTION_CLASS,
+                !s.receivablesOn && "border-border-default bg-bg-surface text-ink-primary",
+              )}
+              onClick={s.toggleReceivables}
+            >
+              <Landmark className="size-3.5" aria-hidden="true" /> {L.receivablesPreset}
+            </Button>
+            {/* E-BO8: lọc sẵn đợt trả sau khi giao còn nợ (`milestone=AFTER_DELIVERY&owing=true`) */}
+            <Button
+              type="button"
+              size="sm"
+              variant={s.deliveredNotCollected ? "default" : "outline"}
+              aria-pressed={s.deliveredNotCollected}
+              title={L.deliveredNotCollectedHint}
+              className={cn(
+                TOOLBAR_ACTION_CLASS,
+                !s.deliveredNotCollected && "border-border-default bg-bg-surface text-ink-primary",
+              )}
+              onClick={s.toggleDeliveredNotCollected}
+            >
+              <PackageCheck className="size-3.5" aria-hidden="true" />{" "}
+              {L.deliveredNotCollectedPreset}
+            </Button>
+          </>
         }
         facets={
           ofOrder && !s.customerId ? (

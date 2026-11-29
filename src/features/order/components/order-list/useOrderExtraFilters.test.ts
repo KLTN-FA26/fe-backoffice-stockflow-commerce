@@ -29,6 +29,16 @@ describe("useOrderExtraFilters — chỉ tham số BE GET /orders nhận mới v
     expect(extra.active).toBe(false);
   });
 
+  it("HOP-DONG-API-2 §C7: ?companyBorneFee=true → vào params (lọc 'Phí do công ty chịu'), bộ lọc đang bật", () => {
+    const on = filtersAt("?companyBorneFee=true");
+    expect(on.params.companyBorneFee).toBe(true);
+    expect(on.companyBorneFee).toBe(true);
+    expect(on.active).toBe(true);
+    const off = filtersAt("?companyBorneFee=false");
+    expect(off.params.companyBorneFee).toBeUndefined();
+    expect(off.active).toBe(false);
+  });
+
   it("không có customer → không lọc", () => {
     const extra = filtersAt("");
     expect(extra.customerId).toBe("");
@@ -37,7 +47,12 @@ describe("useOrderExtraFilters — chỉ tham số BE GET /orders nhận mới v
 
   it("?term / ?paymentTerm cũ bị bỏ qua — không có trong params, không bật bộ lọc", () => {
     const extra = filtersAt("?term=CREDIT&paymentTerm=NET_30");
-    expect(Object.keys(extra.params).sort()).toEqual(["customerId", "placedFrom", "placedTo"]);
+    expect(Object.keys(extra.params).sort()).toEqual([
+      "companyBorneFee",
+      "customerId",
+      "placedFrom",
+      "placedTo",
+    ]);
     expect(Object.values(extra.params).every((value) => value === undefined)).toBe(true);
     expect(extra.active).toBe(false);
   });

@@ -8,6 +8,24 @@ import type { InstallmentReadMilestone, RefundReadStatus, SettlementReadKind } f
 /** Giá trị BE thêm sau, FE chưa có nhãn (WF-05 BO-11). */
 const UNKNOWN_LABEL = "Không rõ";
 
+/**
+ * Bên chịu phí huỷ / phí đóng phần còn lại (HOP-DONG-API-2 §C7, E-BO9; docs 15 §4.6 bước 18–19, 17 §4.8 bước 30, 33, D46,
+ * D50). Dùng chung cho mọi hộp thoại có phí (duyệt huỷ, đóng phần còn lại, huỷ phần chưa giao) và các khối hiển thị.
+ */
+export const FEE_BEARER_LABELS = {
+  legend: "Bên chịu phí",
+  CUSTOMER: "Khách",
+  COMPANY: "Công ty",
+  /** Câu `vi` của mã BE CANCELLATION_FEE_BEARER_REQUIRED (§B1.2). */
+  required: "Chọn bên chịu phí: khách hay công ty.",
+  withoutFee: "Chỉ chọn bên chịu phí khi có phí.",
+  companyNoPercent: "Công ty chịu một số tiền thoả thuận, không theo % số tiền đã thu.",
+  companyHint:
+    "Công ty chịu: khách không trả khoản này, tiền đã thu hoàn như không có phí; số tiền, lý do và chi tiết được ghi là chi phí của công ty.",
+  /** Nhãn trên thẻ Thanh toán của đơn, kết quả tất toán và màn Hoàn tiền khi phí do công ty chịu. */
+  companyBorne: "Phí do công ty chịu",
+} as const;
+
 export const INSTALLMENT_MILESTONE_LABELS = {
   ON_SIGNING: "Khi ký hợp đồng",
   BEFORE_DELIVERY: "Trước khi giao",
@@ -17,6 +35,8 @@ export const INSTALLMENT_MILESTONE_LABELS = {
   CANCELLATION_FEE: "Phí huỷ đơn / đóng phần còn lại",
   // Dữ liệu cũ: WF-05 Q-19 bỏ phí chuyến hỏng khỏi code BE (cột DB giữ), không lập khoản mới
   FAILED_TRIP_FEE: "Phí chuyến giao không thành",
+  // HOP-DONG-API-2 §C3.1: số tiền đã gồm thuế GTGT (như dòng phí vận chuyển của đơn), đến hạn ngay, không chặn bàn giao
+  ADDRESS_CHANGE_FEE: "Phụ phí đổi địa điểm giao",
   UNKNOWN: UNKNOWN_LABEL,
 } as const satisfies Record<InstallmentReadMilestone, string>;
 
@@ -96,7 +116,13 @@ export const PAYMENT_LABELS = {
       "Đơn không tồn tại hoặc chưa thuộc hợp đồng đã ký nên chưa sinh đợt thanh toán.",
     noDueDate: "Chưa có hạn",
     batchTied: (seq: number) => `Đợt giao ${seq}`,
+    /** HOP-DONG-API-2 §C6 BS3 (E-BO8): đợt giao gắn kèm đã giao chưa, từ `deliveryBatchDeliveredAt`. */
+    batchDelivered: (seq: number, date: string) => `Đợt giao ${seq}: đã giao ngày ${date}`,
+    batchNotDelivered: (seq: number) => `Đợt giao ${seq}: chưa giao`,
     notTied: "Không gắn đợt giao",
+    /** E-BO8: lọc sẵn `milestone=AFTER_DELIVERY&owing=true` — đợt trả sau khi giao mà khách còn nợ. */
+    deliveredNotCollectedPreset: "Đã giao, chưa thu",
+    deliveredNotCollectedHint: "Các đợt trả sau khi giao mà khách còn nợ",
     handoverBlocked: "Đang chặn bàn giao",
     kpis: {
       label: "Đợt cần thu",
@@ -298,6 +324,8 @@ export const PAYMENT_LABELS = {
     feeReason: "Lý do phí",
     feeCovered: "Phí đã được tiền thu bù",
     feeOwed: "Phí còn thiếu (khách trả)",
+    /** HOP-DONG-API-2 §C7 (E-BO9): khoản phí công ty chịu — khách không trả, không trừ vào tiền đã thu. */
+    companyBorneFee: FEE_BEARER_LABELS.companyBorne,
     // WF-05 Q-19 (G2 follow-up): lô hãng hoàn về / thất lạc được miễn phần phí vận chuyển tương ứng giá trị hàng của lô
     // trên giá trị hàng của đơn; đơn kết thúc mà không giao được gì thì miễn toàn bộ phần phí vận chuyển còn lại.
     // Phí khuôn không bao giờ được miễn.

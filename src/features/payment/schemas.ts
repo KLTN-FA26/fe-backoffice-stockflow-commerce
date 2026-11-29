@@ -57,6 +57,12 @@ export const installmentDtoSchema = z.object({
   name: z.string(),
   milestone,
   deliveryBatchSeq: z.number().int().nullish(),
+  /**
+   * HOP-DONG-API-2 §C6 BS3: đợt giao gắn kèm và lúc nó được giao xong. `deliveryBatchId` có mà `deliveryBatchDeliveredAt`
+   * vắng = đợt giao chưa giao; cả hai vắng = không gắn đợt giao, hoặc BE cũ (không đoán "chưa giao").
+   */
+  deliveryBatchId: z.string().nullish(),
+  deliveryBatchDeliveredAt: z.string().nullish(),
   amount: z.number(),
   paidAmount: z.number(),
   reducedAmount: z.number(),
@@ -210,6 +216,12 @@ const settlementDtoSchema = z.object({
    * Nằm trong `reduced`, phải trả cạnh `feeOwed`. 0 / vắng với loại khác, BE cũ.
    */
   carriedToFee: z.number().nullish(),
+  /**
+   * HOP-DONG-API-2 §C7: bên chịu phí (CUSTOMER | COMPANY; mã lạ giữ chuỗi) và phần phí công ty chịu — khách không trả
+   * khoản đó. Vắng = không phí / BE cũ; người xem là khách luôn nhận null và 0.
+   */
+  feeBearer: z.string().nullish(),
+  companyBorneFee: z.number().nullish(),
 });
 
 /** BE `OrderRefundResponse`; `settlements` / `records` vắng ở danh sách. */

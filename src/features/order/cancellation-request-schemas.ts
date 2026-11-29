@@ -15,6 +15,7 @@ import {
 import { ORDER_LIMITS } from "@/constants/numbers";
 import { bePageSchema } from "@/lib/api/page-schema";
 
+import { feeBearerSchema, refineFeeBearer } from "./action-schemas";
 import { agreedFeeSchema } from "./input-schemas";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
@@ -114,11 +115,15 @@ export const approveCancellationSchema = z
       ),
     retainedPercent: retainedPercentSchema.optional(),
     agreedFee: agreedFeeSchema.optional(),
+    /** HOP-DONG-API-2 §C7: bắt buộc khi có phí, không mặc định; COMPANY không đi với `retainedPercent`. */
+    feeBearer: feeBearerSchema.optional(),
   })
-  // docs 17 §4.8 bước 30 / BE `Order#requireAgreedFee`: "Keep a percentage or an agreed amount, not both"
-  .refine((value) => !(value.retainedPercent !== undefined && value.agreedFee !== undefined), {
-    path: ["agreedFee"],
-    message: L.fee.bothChosen,
+  .superRefine((value, ctx) => {
+    // docs 17 §4.8 bước 30 / BE `Order#requireAgreedFee`: "Keep a percentage or an agreed amount, not both"
+    if (value.retainedPercent !== undefined && value.agreedFee !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["agreedFee"], message: L.fee.bothChosen });
+    }
+    refineFeeBearer(value, ctx);
   });
 
 /** Từ chối (`.../rejection`, `RejectCancellationRequest`): ghi lý do BẮT BUỘC (docs 17 §4.8 bước 28) ≤ 1000. */
@@ -150,6 +155,10 @@ const settlementSchema = z.object({
   refundable: z.number().nullish(),
   feeOwed: z.number().nullish(),
   settledAt: z.string().nullish(),
+  /** HOP-DONG-API-2 §C7: CUSTOMER | COMPANY; vắng = không phí / BE cũ. */
+  feeBearer: z.string().nullish(),
+  /** Phần phí công ty chịu (khách không trả); 0 / vắng = không có. */
+  companyBorneFee: z.number().nullish(),
 });
 
 export const orderRefundDtoSchema = z.object({

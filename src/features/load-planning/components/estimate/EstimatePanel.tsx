@@ -1,7 +1,9 @@
 "use client";
 
 import { LOAD_ESTIMATE_LABELS } from "@/constants";
-import { formatDateTime } from "@/lib/format/date";
+import { LOAD_ESTIMATE_SCOPE_LABELS } from "@/constants/labels-order";
+import { formatDate, formatDateTime } from "@/lib/format/date";
+import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +11,7 @@ import { FillLinesPicker } from "../create/FillLinesPicker";
 
 import { ESTIMATE_MODE_OPTIONS, EstimateControls } from "./EstimateControls";
 import { EstimateResult } from "./EstimateResult";
+import { EstimateScopeField } from "./EstimateScopeField";
 import { PackagingMissingLinks } from "./PackagingMissingLinks";
 import { useEstimatePanel } from "./useEstimatePanel";
 
@@ -27,6 +30,8 @@ interface EstimatePanelProps {
   canCreate: boolean;
   /** `fulfillment-load-estimates:READ` — xem ước tính hiện hành. */
   canRead: boolean;
+  /** `sales-order-delivery-batches:READ` — chọn "Đợt N" (HOP-DONG-API-2 §C4, E-BO10). */
+  canReadBatches: boolean;
 }
 
 /**
@@ -51,10 +56,25 @@ export function EstimatePanel(props: EstimatePanelProps) {
     run,
     estimate,
     blockedReason,
+    batches,
+    batchId,
+    setBatchId,
+    stale,
   } = useEstimatePanel(props);
 
   return (
     <div className="space-y-4">
+      {batches.data && batches.data.length > 0 && (
+        <EstimateScopeField batches={batches.data} value={batchId} onChange={setBatchId} />
+      )}
+      {batches.isError && (
+        <p className="text-ink-tertiary text-xs">{LOAD_ESTIMATE_SCOPE_LABELS.batchesFailed}</p>
+      )}
+      {stale && (
+        <Notice tone="warning">
+          {L.orderCard.stale(stale.warehouseCode, formatDate(stale.createdAt))}
+        </Notice>
+      )}
       {canCreate && (
         <EstimateControls
           vehicleTypes={vehicleTypes.data}
@@ -110,6 +130,11 @@ export function EstimatePanel(props: EstimatePanelProps) {
       )}
       {estimate ? (
         <>
+          {estimate.deliveryBatchSeq !== null && (
+            <p className="text-ink-primary text-[0.8125rem] font-medium">
+              {LOAD_ESTIMATE_SCOPE_LABELS.ofBatch(estimate.deliveryBatchSeq)}
+            </p>
+          )}
           {estimate.createdAt && (
             <p className="text-ink-tertiary text-xs">
               {L.current.createdAt(formatDateTime(estimate.createdAt))}

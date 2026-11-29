@@ -11,6 +11,7 @@ import {
   cancellationRequestDisplayStatus,
   cancellationRequestDtoSchema,
   cancellationRequestPageDtoSchema,
+  orderRefundDtoSchema,
   rejectCancellationSchema,
 } from "./cancellation-request-schemas";
 
@@ -110,12 +111,11 @@ describe("approveCancellationSchema (docs 17 §4.8 bước 30)", () => {
   });
 
   it("giữ theo %: lớn hơn 0, tối đa 100, tối đa 2 chữ số thập phân", () => {
-    expect(approveCancellationSchema.safeParse({ note: "", retainedPercent: 30.5 }).success).toBe(
-      true,
-    );
-    expect(approveCancellationSchema.safeParse({ note: "", retainedPercent: 100 }).success).toBe(
-      true,
-    );
+    const ok = (retainedPercent: number) =>
+      approveCancellationSchema.safeParse({ note: "", retainedPercent, feeBearer: "CUSTOMER" })
+        .success;
+    expect(ok(30.5)).toBe(true);
+    expect(ok(100)).toBe(true);
     for (const bad of [0, -5, 100.01, 12.345, Number.NaN]) {
       const result = approveCancellationSchema.safeParse({ note: "", retainedPercent: bad });
       expect(result.success).toBe(false);
@@ -125,7 +125,10 @@ describe("approveCancellationSchema (docs 17 §4.8 bước 30)", () => {
 
   it("giữ theo số tiền thoả thuận: nguyên VND > 0, kèm lý do + chi tiết", () => {
     const fee = { amount: 500_000, reason: "Phôi đã in", detail: "Thoả thuận qua điện thoại" };
-    expect(approveCancellationSchema.safeParse({ note: "", agreedFee: fee }).success).toBe(true);
+    expect(
+      approveCancellationSchema.safeParse({ note: "", agreedFee: fee, feeBearer: "CUSTOMER" })
+        .success,
+    ).toBe(true);
     for (const bad of [
       { ...fee, amount: 0 },
       { ...fee, amount: 1500.5 },
@@ -149,6 +152,61 @@ describe("approveCancellationSchema (docs 17 §4.8 bước 30)", () => {
         message: L.fee.bothChosen,
       });
     }
+  });
+
+  it("HOP-DONG-API-2 §C7: có phí thì bắt buộc chọn bên chịu phí, không mặc định", () => {
+    const fee = { amount: 500_000, reason: "Phôi đã in", detail: "Thoả thuận" };
+    for (const input of [
+      { note: "", agreedFee: fee },
+      { note: "", retainedPercent: 20 },
+    ]) {
+      const result = approveCancellationSchema.safeParse(input);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["feeBearer"],
+          message: "Chọn bên chịu phí: khách hay công ty.",
+        }),
+      );
+    }
+    expect(
+      approveCancellationSchema.parse({ note: "", agreedFee: fee, feeBearer: "COMPANY" }),
+    ).toMatchObject({ feeBearer: "COMPANY" });
+  });
+
+  it("§C7: Công ty không giữ theo %; bên chịu phí mà không có phí bị từ chối", () => {
+    const company = approveCancellationSchema.safeParse({
+      note: "",
+      retainedPercent: 20,
+      feeBearer: "COMPANY",
+    });
+    expect(company.error?.issues[0]?.path).toEqual(["retainedPercent"]);
+    expect(approveCancellationSchema.safeParse({ note: "", feeBearer: "CUSTOMER" }).success).toBe(
+      false,
+    );
+  });
+
+  it("§C7: kết quả tất toán đọc feeBearer / companyBorneFee; vắng (BE cũ) vẫn parse", () => {
+    const refund = orderRefundDtoSchema.parse({
+      orderId: "o-1",
+      currency: "VND",
+      refundStatus: "PENDING",
+      settlements: [
+        {
+          settlementId: "s-1",
+          kind: "ORDER_CANCELLED",
+          collected: 1,
+          feeBearer: "COMPANY",
+          companyBorneFee: 300_000,
+        },
+        { settlementId: "s-2", kind: "ORDER_CANCELLED", collected: 1 },
+      ],
+    });
+    expect(refund.settlements?.[0]).toMatchObject({
+      feeBearer: "COMPANY",
+      companyBorneFee: 300_000,
+    });
+    expect(refund.settlements?.[1]?.feeBearer).toBeUndefined();
   });
 
   it("ghi chú tối đa 1000 ký tự", () => {

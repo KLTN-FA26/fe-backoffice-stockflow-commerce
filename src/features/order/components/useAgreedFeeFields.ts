@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import type { FeeBearerChoice } from "./cancellation/FeeBearerField";
+
 /** Một chuỗi chữ số liền, hoặc các nhóm 3 chữ số cùng dùng một dấu nghìn (chấm, phẩy hoặc khoảng trắng). */
 const AMOUNT_TEXT = /^(?:\d+|\d{1,3}(?:([.,\s])\d{3}(?:\1\d{3})*))$/;
 
@@ -17,9 +19,13 @@ export function parseFeeAmount(text: string): number {
   return Number(trimmed.replace(/[.,\s]/g, ""));
 }
 
-/** Trạng thái ô "phí đã thoả thuận" của hộp thoại đóng phần còn lại. */
+/**
+ * Trạng thái ô "phí đã thoả thuận" của hộp thoại đóng phần còn lại, kèm bên chịu phí (HOP-DONG-API-2 §C7): không chọn
+ * sẵn bên nào; chỉ gửi `feeBearer` khi có phí (BE từ chối bên chịu phí mà không có phí).
+ */
 export function useAgreedFeeFields() {
   const [enabled, setEnabled] = useState(false);
+  const [bearer, setBearer] = useState<FeeBearerChoice>("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
@@ -28,16 +34,20 @@ export function useAgreedFeeFields() {
     amount,
     reason,
     detail,
+    bearer,
     setEnabled,
+    setBearer,
     setAmount,
     setReason,
     setDetail,
-    /** Phần gộp vào input của schema: không bật thì không gửi `agreedFee`. */
+    /** Phần gộp vào input của schema: không bật thì không gửi `agreedFee` lẫn `feeBearer`. */
     values: {
       agreedFee: enabled ? { amount: parseFeeAmount(amount), reason, detail } : undefined,
+      feeBearer: enabled && bearer ? bearer : undefined,
     },
     reset: () => {
       setEnabled(false);
+      setBearer("");
       setAmount("");
       setReason("");
       setDetail("");

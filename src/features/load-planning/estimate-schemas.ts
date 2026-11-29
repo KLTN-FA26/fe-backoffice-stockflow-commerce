@@ -108,6 +108,16 @@ export const LoadEstimateSchema = z.object({
   meta: EstimateMetaSchema,
   createdAt: z.string().nullish(),
   createdBy: z.string().nullish(),
+  /** HOP-DONG-API-2 §C4: ước tính của một đợt giao (cả hai có hoặc cả hai vắng); vắng = ước tính cả đơn. */
+  deliveryBatchId: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
+  deliveryBatchSeq: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
 });
 
 /**
@@ -157,4 +167,20 @@ export const CreateEstimateInputSchema = z.object({
   selectionMode: z.enum(LOAD_ESTIMATE_SELECTION_MODES),
   /** Dòng đơn tick là hàng chèn — chỉ với `PRIORITY_FILL` (RTM-LPGROUP). */
   fillOrderLineIds: z.array(z.string().min(1)).optional(),
+  /** HOP-DONG-API-2 §C4 LE1: ước tính một đợt giao của đơn; vắng = cả đơn. */
+  deliveryBatchId: z.string().min(1).optional(),
+});
+
+/**
+ * Đợt giao của đơn cho ô chọn "Cả đơn / Đợt N" (`GET /orders/{id}/delivery-batches`, BE `DeliveryBatchService.Schedule`,
+ * cần `sales-order-delivery-batches:READ`). Chỉ phần ngăn kéo dùng; trạng thái giữ chuỗi — chỉ hai trạng thái BE nhận
+ * (§C4) mới chọn được, mã lạ không chọn được.
+ */
+export const EstimateBatchSchema = z.object({
+  batchId: z.string(),
+  seq: z.number().int(),
+  state: z.string(),
+});
+export const EstimateBatchScheduleSchema = z.object({
+  batches: z.array(EstimateBatchSchema).default([]),
 });

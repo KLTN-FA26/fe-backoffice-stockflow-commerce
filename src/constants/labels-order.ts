@@ -5,6 +5,8 @@
  * (`order/api/HoldReason`, `DeliveryFailureReason`, `CancellationReasonCode`, `OrderShipmentStatus`).
  */
 
+import { FEE_BEARER_LABELS } from "./labels-payment";
+
 /* ── Lý do giữ đơn (BE HoldReason) ───────────────────────────────────── */
 
 /** Mọi lý do một đơn có thể đang ON_HOLD (BE `HoldReason`). */
@@ -458,6 +460,8 @@ export const ORDER_ERROR_MESSAGES = {
     "Điều khoản của khách chưa hợp lệ: “Ghi công nợ phần còn lại” cần bật công nợ (allowCredit) cùng hạn mức và số ngày nợ.",
   CANCELLATION_FEE_BEFORE_PRINTING:
     "Đơn chưa bắt đầu in nên hoàn tiền đủ, không giữ phí — bỏ khoản phí rồi gửi lại.",
+  // HOP-DONG-API-2 §B1.2, §C7: có phí mà chưa chọn bên chịu phí
+  CANCELLATION_FEE_BEARER_REQUIRED: FEE_BEARER_LABELS.required,
   // Release đơn (BE `OrderReleaseService`)
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho đã chọn. Chọn lại kho.",
   WAREHOUSE_INACTIVE: "Kho đã chọn không còn hoạt động. Chọn kho khác.",
@@ -541,4 +545,53 @@ export const RESPONSIBLE_TO_ME_LABELS = {
   chipValue: "Khách tôi phụ trách",
   /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
   allValue: "Tất cả khách",
+} as const;
+
+/**
+ * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
+ * thanh toán trước khi giao chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao.
+ */
+export const DELIVERY_BATCH_PAYMENT_LABELS = {
+  title: "Thanh toán của đợt",
+  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  eligible: "Đủ điều kiện bàn giao",
+  delivered: (date: string) => `Đã giao ngày ${date}`,
+  installments: "Các đợt thanh toán đang chặn",
+  seq: (seq: number) => `#${seq}`,
+  outstanding: (amount: string) => `còn nợ ${amount}`,
+  due: (date: string) => `hạn ${date}`,
+  noDue: "chưa có hạn",
+} as const;
+
+/** Bộ lọc danh sách đơn "Phí do công ty chịu" (HOP-DONG-API-2 §C7, E-BO9; BE `GET /orders?companyBorneFee=true`). */
+export const ORDER_COMPANY_FEE_FILTER_LABELS = {
+  toggle: FEE_BEARER_LABELS.companyBorne,
+  chip: FEE_BEARER_LABELS.companyBorne,
+  chipValue: "Chỉ đơn có phí công ty chịu",
+} as const;
+
+/**
+ * Chọn phạm vi ước tính xếp xe (HOP-DONG-API-2 §C4 LE1/LE2, E-BO10): cả đơn hoặc một đợt giao. BE chỉ nhận đợt chưa bàn
+ * giao thùng nào và chưa đóng (`AWAITING_STOCK`, `READY`) — đợt khác hiện nhưng không chọn được, kèm lý do.
+ */
+export const LOAD_ESTIMATE_SCOPE_LABELS = {
+  legend: "Ước tính cho",
+  wholeOrder: "Cả đơn",
+  batch: (seq: number) => `Đợt ${seq}`,
+  /** Lý do đợt không chọn được, theo trạng thái hiển thị của đợt (docs 17 §5.5). */
+  notEligible: {
+    IN_DELIVERY: "đang giao, đã bàn giao thùng",
+    DELIVERED: "đã giao",
+    CLOSED: "đã đóng",
+    UNKNOWN: "trạng thái không rõ",
+  },
+  notEligibleReason: (state: string) =>
+    `Không ước tính được: đợt ${state}. Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.`,
+  batchesFailed: "Không tải được các đợt giao của đơn — chỉ ước tính được cả đơn.",
+  /** Câu `vi` của mã BE LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE (§B1.2). */
+  LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE:
+    "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",
+  DELIVERY_BATCH_NOT_FOUND: "Đợt giao này không còn thuộc đơn. Đóng ngăn kéo rồi mở lại.",
+  /** Ước tính đang xem thuộc đợt nào. */
+  ofBatch: (seq: number) => `Ước tính của đợt ${seq}`,
 } as const;
