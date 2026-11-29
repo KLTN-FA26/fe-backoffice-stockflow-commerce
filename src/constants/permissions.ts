@@ -552,6 +552,16 @@ export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
 } as const;
 
 /**
+ * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
+ * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
+ * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
+  create: "sales-quote-shipping-estimates:CREATE",
+  read: "sales-quote-shipping-estimates:READ",
+} as const;
+
+/**
  * Đơn sản xuất — resource `production-orders` (BE `OrderResources.PRODUCTION_ORDERS`, PermissionMatrixTest; docs 17
  * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi cho đơn vị sản xuất, ghi nhận nhận đơn, ngày dự
  * kiến, bắt đầu sản xuất, huỷ, đóng, gửi lại mail, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
