@@ -77,9 +77,8 @@ function DetailContent({ id }: { id: string }) {
       <RefetchBar active={query.isFetching} label={PRODUCTION_LABELS.detail.loadingRefs} />
       <ObjectHeader
         name={order.code}
-        code={order.id}
-        codeLabel={PRODUCTION_LABELS.detail.idLabel}
         status={<ProductionStatusDot status={order.status} />}
+        statusInline
         actions={<ActionsCard order={order} actions={actions} />}
       />
       <div className="mb-5 space-y-3 empty:hidden">

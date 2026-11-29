@@ -217,7 +217,6 @@ export const PRODUCTION_LABELS = {
     capacityNotBlocking: "Chỉ là cảnh báo — không chặn gửi.",
     capacityFigures: "Thể tích đơn / còn trống dự kiến / còn trống nếu gửi hết đơn nháp",
     loadingRefs: "Đang tải…",
-    idLabel: "ID đơn sản xuất",
     profile: "Hồ sơ đơn sản xuất",
     lifecycle: "Vòng đời đơn sản xuất",
     progress: "Tiến độ nhập kho",
@@ -260,12 +259,21 @@ export const PRODUCTION_LABELS = {
   dispatch: {
     title: "Gửi cho đơn vị sản xuất",
     channel: "Kênh",
-    slip: "Phiếu đơn sản xuất (PDF)",
+    slip: "Phiếu PDF",
+    slipCreated: (at: string) => `xuất lúc ${at}`,
+    recipient: "Gửi tới",
     slipMissing: "Chưa có phiếu — phiếu được xuất khi gửi đơn sản xuất.",
-    downloadSlip: "Tải phiếu",
+    downloadSlip: "Tải phiếu PDF",
     downloading: "Đang lấy link…",
     messages: "Lịch sử gửi mail",
     messagesEmpty: "Chưa có mail nào.",
+    columns: {
+      attempt: "Lần gửi",
+      message: "Thư",
+      recipient: "Gửi tới",
+      at: "Thời điểm",
+      status: "Kết quả",
+    },
     resend: "Gửi lại mail",
     resendConfirm: "Gửi lại mail cho đơn vị sản xuất?",
     resendDescription:
@@ -287,7 +295,7 @@ export const PRODUCTION_LABELS = {
     pdfChannelHint: "Kênh PDF: tải phiếu và tự giao cho đơn vị sản xuất.",
     // Thư gửi đơn vị sản xuất lỗi — cảnh báo ngay cạnh trạng thái (BE#477: đơn vẫn ghi "Đã gửi")
     mailFailed:
-      "Thư gửi đơn vị sản xuất bị lỗi nên đơn vị chưa nhận được. Bấm Gửi lại mail ở mục Gửi cho đơn vị sản xuất.",
+      "Thư gửi đơn vị sản xuất bị lỗi nên đơn vị chưa nhận được. Bấm Gửi lại mail ở tab Gửi đơn vị.",
   },
   actions: {
     title: "Trạng thái & thao tác",
