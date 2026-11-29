@@ -49,3 +49,8 @@ export function producerLabel(
   if (producer) return `${producer.code} · ${producer.name}`;
   return fallbackName || EMPTY_CELL;
 }
+
+/** Dòng phụ nhỏ dưới giá trị của ô thông số (cửa sổ giao, liên hệ, còn N ngày…). */
+export const FactSub = ({ children }: { children: string }) => (
+  <span className="text-ink-tertiary block truncate text-xs font-normal">{children}</span>
+);

@@ -5,7 +5,13 @@ import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createQueryKeys } from "@/lib/api/query-factory";
 
-import { getDispatch, getProductionOrder, getSalesOrderBatches, listProductionOrders } from "./api";
+import {
+  getDispatch,
+  getProductionOrder,
+  getSalesOrderBatches,
+  listProductionOrderReceipts,
+  listProductionOrders,
+} from "./api";
 import { getProductionSchedule } from "./schedule-api";
 
 import type { ListProductionOrderParams } from "./api";
@@ -19,6 +25,7 @@ const base = createQueryKeys<ListProductionOrderParams>("production-orders");
 export const productionOrderKeys = {
   ...base,
   dispatch: (id: string, page: number) => [...base.detail(id), "dispatch", page] as const,
+  receipts: (id: string) => [...base.detail(id), "receipts"] as const,
   /** Số đơn bán + cửa sổ giao — dưới root đơn bán: dời cửa sổ giao (feature order) làm mới luôn. */
   salesOrderBatches: (salesOrderId: string) =>
     [SHARED_QUERY_ROOTS.salesOrders, "production-batches", salesOrderId] as const,
@@ -80,6 +87,17 @@ export function useProductionSchedule(params: ProductionScheduleParams, enabled 
     queryKey: scheduleKeys.view(params),
     queryFn: ({ signal }) => getProductionSchedule(params, signal),
     enabled,
+    ...QUERY_TIMES.list,
+  });
+}
+
+/** Phiếu nhập của Đơn sản xuất (tab "Phiếu nhập"). Thiếu goods-receipts:READ → tắt (403 làm tải lại quyền toàn app). */
+export function useProductionOrderReceipts(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: productionOrderKeys.receipts(id),
+    queryFn: ({ signal }) => listProductionOrderReceipts(id, signal),
+    enabled,
+    retry: noRetryOn4xx,
     ...QUERY_TIMES.list,
   });
 }

@@ -7,6 +7,7 @@ import type {
   productionOrderDto,
   productionOrderHistoryDto,
   productionOrderLineDto,
+  productionReceiptRowDto,
   salesOrderBatchesDto,
 } from "./schemas";
 
@@ -18,6 +19,7 @@ export type ProductionOrderStatusValue = ProductionOrder["status"];
 export type ProductionOrderDispatch = z.infer<typeof dispatchDto>;
 export type DispatchMessage = z.infer<typeof dispatchMessageDto>;
 export type SalesOrderBatches = z.infer<typeof salesOrderBatchesDto>;
+export type ProductionReceiptRow = z.infer<typeof productionReceiptRowDto>;
 export type ProductionOrderEditValues = z.infer<typeof productionOrderEditInput>;
 export type ExpectedDateValues = z.infer<ReturnType<typeof expectedDateInput>>;
 

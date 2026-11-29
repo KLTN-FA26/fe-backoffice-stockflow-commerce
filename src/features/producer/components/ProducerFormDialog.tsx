@@ -33,7 +33,7 @@ export function ProducerFormDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open onOpenChange={(next) => !next && onClose()}>
+    <FormDialog open onOpenChange={(next) => !next && onClose()} className="sm:max-w-[640px]">
       <ProducerForm producer={producer} onClose={onClose} />
     </FormDialog>
   );

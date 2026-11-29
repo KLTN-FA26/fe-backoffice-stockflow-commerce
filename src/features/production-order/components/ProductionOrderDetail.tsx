@@ -11,22 +11,24 @@ import {
   useProductionOrder,
   useProductionOrderDispatch,
 } from "@/features/production-order/queries";
+import { latestMailFailed } from "@/features/production-order/selectors";
 
 import { DelayAlertsPanel } from "@/components/backoffice/DelayAlertsPanel";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { DETAIL_GRID_CLASS } from "@/components/shared/DetailSection";
+import { Alert } from "@/components/shared/Alert";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
 import { ActionsCard } from "./detail/ActionsCard";
 import { CapacityWarning } from "./detail/CapacityWarning";
-import { DispatchCard } from "./detail/DispatchCard";
+import { DetailTabs } from "./detail/DetailTabs";
 import { GeneralCard } from "./detail/GeneralCard";
-import { HistoryCard } from "./detail/HistoryCard";
 import { LinesCard } from "./detail/LinesCard";
-import { SampleRoundsCard } from "./sample/SampleRoundsCard";
+import { ProductionStatusDot } from "./parts";
 
 const COPY = PRODUCTION_LABELS.order.errorCopy;
+const srTitle = <h1 className="sr-only">{PRODUCTION_LABELS.order.pageTitle}</h1>;
 
 function DetailContent({ id }: { id: string }) {
   const can = usePermissionChecker();
@@ -40,46 +42,72 @@ function DetailContent({ id }: { id: string }) {
   const dispatch = useProductionOrderDispatch(id, 0, canRead && sent);
   useBreadcrumbLabel(id, order?.code);
 
-  if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={COPY} />;
+  if (!canRead)
+    return (
+      <>
+        {srTitle}
+        <LoadErrorState inline error={null} kind="no-read" copy={COPY} />
+      </>
+    );
   if (query.isError)
     return (
-      <LoadErrorState inline error={query.error} copy={COPY} onRetry={() => void query.refetch()} />
+      <>
+        {srTitle}
+        <LoadErrorState
+          inline
+          error={query.error}
+          copy={COPY}
+          onRetry={() => void query.refetch()}
+        />
+      </>
     );
-  if (!order) return <PageSkeleton variant="detail" />;
+  if (!order)
+    return (
+      <>
+        {srTitle}
+        <PageSkeleton variant="detail" />
+      </>
+    );
 
   const actions = productionOrderActions(order, { can }, dispatch.data?.channel);
   return (
+    // Object page ERP (backoffice-erp-ui B10–B12): header đối tượng (mã, trạng thái, nút chính + "⋯") → cảnh báo → khung
+    // hồ sơ (vòng đời + thông số) → dòng sản xuất hiện thẳng → tab nhóm ít dùng.
     <>
       <RefetchBar active={query.isFetching} label={PRODUCTION_LABELS.detail.loadingRefs} />
-      <div className={DETAIL_GRID_CLASS}>
-        <div className="flex min-w-0 flex-col gap-5">
-          <DelayAlertsPanel salesOrderId={order.salesOrderId} productionOrderId={order.id} />
-          <CapacityWarning order={order} />
-          <GeneralCard order={order} me={me} />
-          <LinesCard order={order} />
-          <SampleRoundsCard order={order} />
-          {dispatch.data && (
-            <DispatchCard order={order} dispatch={dispatch.data} canResend={actions.resend} />
-          )}
-        </div>
-        <aside className="flex flex-col gap-5">
-          <ActionsCard order={order} actions={actions} dispatch={dispatch.data} />
-          <HistoryCard history={order.history ?? []} me={me} />
-        </aside>
+      <ObjectHeader
+        name={order.code}
+        status={<ProductionStatusDot status={order.status} />}
+        statusInline
+        actions={<ActionsCard order={order} actions={actions} />}
+      />
+      <div className="mb-5 space-y-3 empty:hidden">
+        <DelayAlertsPanel salesOrderId={order.salesOrderId} productionOrderId={order.id} />
+        <CapacityWarning order={order} />
+        {latestMailFailed(dispatch.data) && (
+          <Alert tone="warning">{PRODUCTION_LABELS.dispatch.mailFailed}</Alert>
+        )}
+        {actions.startBlockedBySample && (
+          <Alert tone="info">{PRODUCTION_LABELS.actions.sampleBlocksStart}</Alert>
+        )}
       </div>
+      <GeneralCard order={order} me={me} />
+      <div className="mb-6">
+        <LinesCard order={order} />
+      </div>
+      <DetailTabs order={order} me={me} dispatch={dispatch.data} canResend={actions.resend} />
     </>
   );
 }
 
 /**
- * Chi tiết Đơn sản xuất (docs 17 §4.3, §5.3) — style Vercel loại "Chi tiết": không title hiển thị, mã ở "Thông tin
- * chung" + breadcrumb. Nút thao tác theo `productionOrderActions` (trạng thái × quyền × người lập).
+ * Chi tiết Đơn sản xuất (docs 17 §4.3, §5.3) — object page ERP. Nút thao tác theo `productionOrderActions` (trạng thái
+ * × quyền × người lập).
  */
 export function ProductionOrderDetail({ id }: { id: string }) {
   return (
     <PermissionBoundary permissions={[PRODUCTION_ORDER_PERMISSIONS.viewPage]} variant="detail">
       <div className="surface-soft surface-compact">
-        <h1 className="sr-only">{PRODUCTION_LABELS.order.pageTitle}</h1>
         <DetailContent id={id} />
       </div>
     </PermissionBoundary>
