@@ -1,6 +1,7 @@
 "use client";
 
 import { QUOTE_STATUS_LABELS as S } from "@/constants";
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
@@ -11,6 +12,7 @@ import { QuoteNextStep } from "./QuoteNextStep";
 
 import type { Quote } from "@/features/quote/types";
 
+const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
 const DASH = <span className="text-ink-tertiary font-normal">—</span>;
 
 /** Thời điểm kèm tên người làm (#286 `xxxByName`, khi BE trả) — không có tên thì chỉ thời điểm, không hiện id. */
@@ -46,7 +48,7 @@ function lifecycle(status: Quote["status"]): { steps: string[]; current: number 
 }
 
 /**
- * Khung hồ sơ báo giá (backoffice-erp-ui B11): vòng đời nằm ngang ở đầu khung, 8 thông số, cuối khung là điều khoản và
+ * Khung hồ sơ báo giá (backoffice-erp-ui B11): vòng đời nằm ngang ở đầu khung, 10 thông số, cuối khung là điều khoản và
  * việc tiếp theo. Số báo giá, khách, trạng thái và nút chuyển trạng thái nằm ở header.
  */
 export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
@@ -86,6 +88,17 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
       <ProfileFact label="Ngày giao yêu cầu">
         {quote.requestedDeliveryDate ? formatDate(quote.requestedDeliveryDate) : DASH}
       </ProfileFact>
+      {/* QF (HOP-DONG-API-2 §C1, E-BO1): the delivery plan the quote is priced for. */}
+      <ProfileFact label={PLAN.batches}>
+        {quote.plannedDeliveryBatches != null ? (
+          <span className="tabular-nums">
+            {quote.plannedDeliveryBatches} {PLAN.batchesUnit}
+          </span>
+        ) : (
+          DASH
+        )}
+      </ProfileFact>
+      <ProfileFact label={PLAN.province}>{quote.deliveryProvinceName ?? DASH}</ProfileFact>
       <ProfileFact label="Tạo lúc">
         <AtBy at={quote.createdAt} by={quote.createdByName} />
       </ProfileFact>

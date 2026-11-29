@@ -43,6 +43,16 @@ export function toQuoteBody(values: QuoteFormOutput) {
     ...(values.requestedDeliveryDate
       ? { requestedDeliveryDate: values.requestedDeliveryDate }
       : {}),
+    // QF (HOP-DONG-API-2 §C1): sent like `requestedDeliveryDate` — left out when empty (an edit then clears it).
+    ...(values.plannedDeliveryBatches
+      ? { plannedDeliveryBatches: Number(values.plannedDeliveryBatches) }
+      : {}),
+    ...(values.deliveryProvinceCode && values.deliveryProvinceName
+      ? {
+          deliveryProvinceCode: values.deliveryProvinceCode,
+          deliveryProvinceName: values.deliveryProvinceName,
+        }
+      : {}),
     lines: values.lines.map((line) => ({
       sku: line.sku.trim().toUpperCase(),
       cartons: Number(line.cartons),
@@ -77,6 +87,9 @@ export function emptyQuoteForm(customerId = ""): QuoteFormValues {
     plateFees: [],
     shippingFee: "",
     hasShippingFee: false,
+    plannedDeliveryBatches: "",
+    deliveryProvinceCode: "",
+    deliveryProvinceName: "",
   };
 }
 
@@ -105,5 +118,9 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
       .map((fee) => ({ sku: fee.sku ?? "", amount: fee.amount != null ? String(fee.amount) : "" })),
     shippingFee: shipping?.amount != null ? String(shipping.amount) : "",
     hasShippingFee: !!shipping,
+    plannedDeliveryBatches:
+      quote.plannedDeliveryBatches != null ? String(quote.plannedDeliveryBatches) : "",
+    deliveryProvinceCode: quote.deliveryProvinceCode ?? "",
+    deliveryProvinceName: quote.deliveryProvinceName ?? "",
   };
 }
