@@ -4,7 +4,7 @@ import { PRODUCTION_LABELS, UI_LABELS } from "@/constants";
 import { isValidIsoDay } from "@/lib/date-range";
 import { formatDate } from "@/lib/format";
 
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { LOCKED_SCHEDULE_COLUMNS, SCHEDULE_COLUMNS } from "./useScheduleColumns";
 
@@ -67,12 +67,7 @@ function summaryItems(
       active: hasRange,
       onClear: () => set({ from: null, to: null }),
     },
-    {
-      label: L.alertsFilter,
-      value: filters.alertsOnly ? L.alertsOnly : L.all,
-      active: filters.alertsOnly,
-      onClear: () => set({ alertsOnly: false }),
-    },
+    // "Chỉ cảnh báo" không có chip: công tắc nằm sẵn trên thanh đã cho thấy và tắt được (chip chỉ lặp lại)
   ];
 }
 
@@ -86,8 +81,9 @@ function columnsItem(columns: ScheduleColumnsState): ListSummaryItem {
 }
 
 /**
- * Toolbar lịch sản xuất (Mode A, style Vercel): search chính, ẩn hiện cột, thanh `Cấu hình` gom mọi bộ lọc đang bật.
- * Các bộ lọc khác nằm ở nút lọc trên header cột của hai bảng.
+ * Toolbar lịch sản xuất (Mode A, style Vercel — backoffice-erp-ui A2–A4): hàng tìm có ô tìm + công tắc "Chỉ cảnh báo";
+ * nút "Bộ lọc" (cột Đơn vị, Kho) và "Ẩn hiện cột" ở đầu thanh cấu hình, chip của bộ lọc đang bật. Đơn bán, khoảng ngày
+ * lọc trên header cột của hai bảng.
  */
 export function ScheduleToolbar({
   state,
@@ -101,8 +97,38 @@ export function ScheduleToolbar({
   producers: HeaderFilterOption[];
   warehouses: HeaderFilterOption[];
 }) {
+  const { filters, set } = state;
+  const panelColumn = (
+    title: string,
+    options: HeaderFilterOption[],
+    value: string | null,
+    onChange: (next: string | null) => void,
+  ) =>
+    options.length > 0 && (
+      <ListFilterColumn
+        title={title}
+        searchPlaceholder={L.optionSearch}
+        emptyText={L.optionEmpty}
+        options={options}
+        isChecked={(option) => option === value}
+        onSelect={(option) => onChange(option === value ? null : option)}
+      />
+    );
   return (
     <ListToolbar<string, string, ScheduleColumn>
+      controlsIn="summary"
+      filterPanel={
+        <>
+          {panelColumn(L.producerFilter, producers, filters.producerId, (producerId) =>
+            set({ producerId }),
+          )}
+          {panelColumn(L.warehouseFilter, warehouses, filters.warehouseId, (warehouseId) =>
+            set({ warehouseId }),
+          )}
+        </>
+      }
+      hasPanelFilter={filters.producerId !== null || filters.warehouseId !== null}
+      onClearPanelFilters={() => set({ producerId: null, warehouseId: null })}
       search={state.filters.q}
       onSearchChange={(q) => state.set({ q })}
       searchPlaceholder={L.searchPlaceholder}
@@ -124,10 +150,11 @@ export function ScheduleToolbar({
         onResetColumns: columns.reset,
         hasColumnConfig: columns.hasColumnConfig,
       })}
+      // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
       summaryItems={[
         ...summaryItems(state, producers, warehouses),
         ...(columns ? [columnsItem(columns)] : []),
-      ]}
+      ].filter((item) => item.active)}
       onResetAll={() => {
         state.reset();
         columns?.reset();

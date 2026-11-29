@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PanelRight } from "lucide-react";
 
 import {
   ORDER_SHIPPING_WAREHOUSE_LABELS,
@@ -13,6 +13,7 @@ import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { CELL, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+import { Button } from "@/components/ui/button";
 
 import { formatWindow, shortId } from "../parts";
 
@@ -26,19 +27,20 @@ const batchKey = (batch: ShortDeliveryBatch) => batch.deliveryBatchId;
 
 /**
  * Đợt giao còn thiếu chưa có Đơn sản xuất phủ (docs 17 §4.12 bước 47) — nơi Điều phối sản xuất bắt đầu lập Đơn sản
- * xuất (§4.3 bước 6). `onDrawUp` vắng khi không có quyền lập → không có cột thao tác. `extraColumns` cho lịch thêm cột
+ * xuất (§4.3 bước 6). Bấm dòng / mã đơn / "Xem và lập" → `onOpen` mở panel chi tiết đợt (ai xem lịch cũng xem được;
+ * nút lập trong panel chỉ khi có quyền). `extraColumns` cho lịch thêm cột
  * cờ trễ; `headerFilters` cho lịch gắn nút lọc trên header — khi có, header luôn hiện (cả khi rỗng) để còn chỉnh lọc.
  */
 export function ShortBatchTable({
   batches,
-  onDrawUp,
+  onOpen,
   extraColumns = [],
   empty,
   headerFilters,
   stickyHeader,
 }: {
   batches: ShortDeliveryBatch[];
-  onDrawUp?: (batch: ShortDeliveryBatch) => void;
+  onOpen?: (batch: ShortDeliveryBatch) => void;
   extraColumns?: ColumnDef<ShortDeliveryBatch>[];
   empty?: ReactNode;
   /** Nút lọc trên header theo key cột (`SHORT_BATCH_COLUMNS`). */
@@ -54,7 +56,23 @@ export function ShortBatchTable({
       header: L.orderNumber,
       cell: (row) => (
         <StackText
-          main={<span className={CELL.code}>{row.orderNumber}</span>}
+          main={
+            onOpen ? (
+              <Button
+                type="button"
+                variant="link"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpen(row);
+                }}
+                className={`${CELL.code} h-auto p-0 hover:underline`}
+              >
+                {row.orderNumber}
+              </Button>
+            ) : (
+              <span className={CELL.code}>{row.orderNumber}</span>
+            )
+          }
           sub={`${L.batch} ${row.seq}`}
         />
       ),
@@ -95,7 +113,7 @@ export function ShortBatchTable({
     },
     ...extraColumns,
   ];
-  if (onDrawUp)
+  if (onOpen)
     columns.push({
       key: C.ACTION,
       header: "Thao tác",
@@ -104,7 +122,7 @@ export function ShortBatchTable({
       cell: (row) => (
         <RowActionsMenu
           label={`Thao tác — ${row.orderNumber} ${L.batch} ${row.seq}`}
-          actions={[{ label: L.dialogTitle, icon: Plus, onSelect: () => onDrawUp(row) }]}
+          actions={[{ label: L.openDetail, icon: PanelRight, onSelect: () => onOpen(row) }]}
         />
       ),
     });
@@ -116,6 +134,7 @@ export function ShortBatchTable({
       caption={L.title}
       emptyState={empty}
       stickyHeader={stickyHeader}
+      onRowClick={onOpen}
     />
   );
 }

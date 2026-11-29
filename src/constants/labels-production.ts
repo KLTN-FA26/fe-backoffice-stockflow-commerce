@@ -131,6 +131,9 @@ export const PRODUCTION_LABELS = {
     /** Chip lọc theo id khi không đọc được danh mục và chưa có dòng nào mang tên — không hiện mảnh UUID (#286). */
     pickedFilter: "Đã chọn",
     summarySearch: "Tìm trong trang",
+    viewDetail: "Xem chi tiết",
+    rowActions: (code: string) => `Thao tác — ${code}`,
+    actions: "Thao tác",
     emptyTitle: "Chưa có đơn sản xuất",
     emptyDescription: "Đơn sản xuất được lập từ đợt giao còn thiếu của đơn bán đã ký hợp đồng.",
     errorCopy: errorCopy("Đơn sản xuất", "Đơn sản xuất"),
@@ -334,6 +337,23 @@ export const PRODUCTION_LABELS = {
     producer: "Đơn vị sản xuất",
     submit: "Lập đơn nháp",
     noProducers: "Chưa có đơn vị sản xuất đang dùng — thêm ở Danh mục đơn vị sản xuất.",
+    /** Panel chi tiết đợt còn thiếu — xem đủ đơn bán, dòng, đơn đã lập trước khi lập (thay hộp chỉ chọn đơn vị). */
+    openDetail: "Xem và lập đơn sản xuất",
+    cancel: "Huỷ",
+    panelTitle: (order: string, seq: number) => `${order} · Đợt ${seq}`,
+    customer: "Khách",
+    linesTitle: "Dòng cần sản xuất",
+    linesHint:
+      "Còn thiếu = Cần − Đã giữ ở kho − Đã có đơn SX (kể cả đơn nháp) chưa về. Đây là số thùng sẽ ghi vào đơn nháp mới.",
+    lineSku: "SKU",
+    lineNeeded: "Cần (thùng)",
+    lineHeld: "Đã giữ ở kho",
+    lineArriving: "Đã có đơn SX, chưa về",
+    lineLacking: "Còn thiếu",
+    coverageUnavailable: "Không đọc được lịch giao của đơn — chỉ hiện số thùng còn thiếu.",
+    existingTitle: "Đơn sản xuất đã lập cho đơn bán này",
+    existingEmpty: "Chưa có đơn sản xuất nào cho đơn bán này.",
+    existingUnavailable: "Không tải được danh sách đơn sản xuất của đơn bán này.",
   },
   sample: {
     title: "Vòng mẫu in",
@@ -392,20 +412,23 @@ export const PRODUCTION_LABELS = {
     viewFailed: "Không mở được tệp. Thử lại.",
   },
   schedule: {
-    pageTitle: "Lịch sản xuất",
+    pageTitle: "Đơn sản xuất",
     searchPlaceholder: "Tìm theo mã đơn sản xuất, đơn bán, đơn vị, kho, SKU…",
     summarySearch: "Tìm kiếm chính",
     summaryColumnSearch: "Tìm trong cột",
     summaryColumns: "Cột hiển thị",
     // Hai tab theo việc của Điều phối sản xuất (docs 17 §4.12 bước 47): việc phải làm trước, việc theo dõi sau
-    tabs: { batches: "Cần lập đơn sản xuất", orders: "Đơn sản xuất đang mở" },
+    // Một trang "Đơn sản xuất" gộp lịch (docs 17 §4.12) và danh sách theo trạng thái (§5.3) — trước là hai mục menu trùng nhau
+    tabs: {
+      batches: "Cần lập đơn sản xuất",
+      orders: "Tiến độ đơn đang mở",
+      all: "Tất cả đơn sản xuất",
+    },
     producerFilter: "Đơn vị sản xuất",
     warehouseFilter: "Kho",
     dateRange: "Khoảng ngày",
-    alertsFilter: "Cảnh báo",
     from: "Từ ngày",
     to: "Đến ngày",
-    alertsOnly: "Chỉ dòng có cảnh báo",
     /** Công tắc hiện sẵn trên thanh công cụ (thay hộp tích trong lọc cột Cảnh báo). */
     alertsSwitch: "Chỉ cảnh báo",
     all: "Tất cả",

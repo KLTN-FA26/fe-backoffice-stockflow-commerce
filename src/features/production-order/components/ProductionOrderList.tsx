@@ -8,22 +8,35 @@ import {
   PRODUCER_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
+  STORAGE_KEYS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useProducerDirectory } from "@/lib/references/producer-options";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 
-import { buildProductionOrderColumns } from "./list/columns";
+import {
+  buildProductionOrderColumns,
+  LOCKED_PRODUCTION_ORDER_COLUMNS,
+  PRODUCTION_ORDER_COLUMN_KEYS,
+  productionOrderActionsColumn,
+} from "./list/columns";
+import { productionOrderHeaderFilters } from "./list/header-filters";
 import { ProductionOrderToolbar } from "./list/ProductionOrderToolbar";
 import { useProductionOrderListState } from "./list/useProductionOrderListState";
 
 const L = PRODUCTION_LABELS.order;
 
-function ProductionOrderListContent() {
+/**
+ * Thân danh sách (style Vercel, backoffice-erp-ui A). `embedded` = nằm trong tab "Tất cả" của trang có lịch: bỏ khung
+ * trang / h1. Không có nút lập ở đây — lập ở tab "Cần lập đơn sản xuất" (một chỗ tạo duy nhất).
+ */
+export function ProductionOrderListContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const can = usePermissionChecker();
   const canRead = can(PRODUCTION_ORDER_PERMISSIONS.read);
@@ -39,24 +52,36 @@ function ProductionOrderListContent() {
     value: w.warehouseId,
     label: `${w.code} · ${w.name}`,
   }));
+  const columnState = useColumnVisibility(
+    STORAGE_KEYS.adminProductionOrdersColumns,
+    PRODUCTION_ORDER_COLUMN_KEYS,
+    { locked: LOCKED_PRODUCTION_ORDER_COLUMNS },
+  );
+  const open = (row: { id: string }) => router.push(ADMIN_ROUTES.productionOrders.detail(row.id));
+  const columns = withHeaderFilters(
+    [...buildProductionOrderColumns(producers.byId), productionOrderActionsColumn(open)].filter(
+      (column) => columnState.visible.some((key) => key === column.key),
+    ),
+    productionOrderHeaderFilters(s, producerOptions, warehouseOptions),
+  );
 
-  return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{L.pageTitle}</h1>
+  const body = (
+    <>
       {canRead && (
         <ProductionOrderToolbar
           s={s}
           producerOptions={producerOptions}
           warehouseOptions={warehouseOptions}
-          canCreate={can(PRODUCTION_ORDER_PERMISSIONS.create)}
+          columns={columnState}
         />
       )}
       <ServerTableBody
         query={s.query}
         canRead={canRead}
-        columns={buildProductionOrderColumns(producers.byId)}
+        columns={columns}
         rowKey={(row) => row.id}
-        onRowClick={(row) => router.push(ADMIN_ROUTES.productionOrders.detail(row.id))}
+        onRowClick={open}
+        emptyInTable
         noun={L.noun}
         errorCopy={L.errorCopy}
         hasFilters={s.hasFilters}
@@ -71,6 +96,13 @@ function ProductionOrderListContent() {
         onPageSizeChange={s.changePageSize}
         stickyHeader
       />
+    </>
+  );
+  if (embedded) return body;
+  return (
+    <div className="surface-soft">
+      <h1 className="sr-only">{L.pageTitle}</h1>
+      {body}
     </div>
   );
 }
