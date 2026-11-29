@@ -107,10 +107,41 @@ describe("cancelUndeliveredInputSchema (BE Cancellation + CancellationFeeRequest
         feeAmount: "100000",
         feeReason: "Hàng đã in",
         feeDetail: "Giữ tiền in 50 thùng",
+        feeBearer: "CUSTOMER",
       }),
     ).toEqual({
       note: "Khách huỷ",
       agreedFee: { amount: 100000, reason: "Hàng đã in", detail: "Giữ tiền in 50 thùng" },
+      feeBearer: "CUSTOMER",
     });
+  });
+
+  it("HOP-DONG-API-2 §C7: giữ phí mà chưa chọn bên chịu phí → lỗi ở feeBearer; mặc định là chưa chọn", () => {
+    expect(CANCEL_UNDELIVERED_DEFAULTS.feeBearer).toBe("");
+    const result = cancelUndeliveredInputSchema.safeParse({
+      ...CANCEL_UNDELIVERED_DEFAULTS,
+      note: "Khách huỷ",
+      withFee: true,
+      feeAmount: "100000",
+      feeReason: "Hàng đã in",
+      feeDetail: "Giữ tiền in",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["feeBearer"],
+        message: "Chọn bên chịu phí: khách hay công ty.",
+      }),
+    ]);
+  });
+
+  it("§C7: không giữ phí thì không gửi bên chịu phí dù đã chọn", () => {
+    const value = cancelUndeliveredInputSchema.parse({
+      ...CANCEL_UNDELIVERED_DEFAULTS,
+      note: "Khách huỷ",
+      feeBearer: "COMPANY",
+    });
+    expect(value.feeBearer).toBeUndefined();
+    expect(value.agreedFee).toBeUndefined();
   });
 });

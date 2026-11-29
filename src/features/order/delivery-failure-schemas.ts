@@ -16,6 +16,8 @@ import {
   LOST_SHIPMENT_CLOSURE_LABELS,
 } from "@/constants/labels-order-delivery-failure";
 import { ORDER_DELIVERY_FAILURE_REASONS } from "@/constants/labels-order";
+import { FEE_BEARER_LABELS } from "@/constants/labels-payment";
+import { FEE_BEARERS } from "@/constants/payment";
 import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 
 const V = DELIVERY_FAILURE_LABELS.validation;
@@ -130,7 +132,8 @@ const wholeVnd = (message: string) =>
 /**
  * Huỷ phần chưa giao (BE `Cancellation` + `CancellationFeeRequest`): ghi chú bắt buộc; phí thoả thuận tuỳ chọn — khi
  * giữ phí thì cần đủ số tiền (> 0, nguyên), lý do (≤ 500) và nội dung (≤ 2000). Trần "không vượt giá trị hàng đã làm"
- * do BE kiểm (FE không có giá trị đó).
+ * do BE kiểm (FE không có giá trị đó). Có phí thì bắt buộc chọn bên chịu phí, không mặc định; không phí thì không gửi bên
+ * chịu phí (HOP-DONG-API-2 §C7, docs 15 §4.6 bước 19, 17 §4.8 bước 33).
  */
 export const cancelUndeliveredInputSchema = z
   .object({
@@ -139,9 +142,11 @@ export const cancelUndeliveredInputSchema = z
     feeAmount: z.string(),
     feeReason: z.string(),
     feeDetail: z.string(),
+    /** "" = chưa chọn. */
+    feeBearer: z.enum([...FEE_BEARERS, ""]),
   })
   .transform((value, ctx) => {
-    if (!value.withFee) return { note: value.note, agreedFee: undefined };
+    if (!value.withFee) return { note: value.note, agreedFee: undefined, feeBearer: undefined };
     const amount = wholeVnd(V.feeInvalid).safeParse(value.feeAmount);
     const reason = value.feeReason.trim();
     const detail = value.feeDetail.trim();
@@ -154,8 +159,12 @@ export const cancelUndeliveredInputSchema = z
     if (detail === "" || detail.length > DELIVERY_FAILURE_LIMITS.feeDetailMax) {
       ctx.addIssue({ code: "custom", path: ["feeDetail"], message: V.feeDetailRequired });
     }
-    if (!amount.success) return z.NEVER;
-    return { note: value.note, agreedFee: { amount: amount.data, reason, detail } };
+    const feeBearer = value.feeBearer;
+    if (feeBearer === "") {
+      ctx.addIssue({ code: "custom", path: ["feeBearer"], message: FEE_BEARER_LABELS.required });
+    }
+    if (!amount.success || feeBearer === "") return z.NEVER;
+    return { note: value.note, agreedFee: { amount: amount.data, reason, detail }, feeBearer };
   });
 
 export type CancelUndeliveredFormValues = z.input<typeof cancelUndeliveredInputSchema>;
@@ -167,6 +176,7 @@ export const CANCEL_UNDELIVERED_DEFAULTS: CancelUndeliveredFormValues = {
   feeAmount: "",
   feeReason: "",
   feeDetail: "",
+  feeBearer: "",
 };
 
 /* ── Đóng phần thất lạc (Q-12, F-5) ────────────────────────────────── */

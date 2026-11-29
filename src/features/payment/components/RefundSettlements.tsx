@@ -69,6 +69,12 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
                 <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
               )}
             </InfoRow>
+            {/* HOP-DONG-API-2 §C7: phí công ty chịu — khách không trả, nằm ngoài số phải hoàn / còn thiếu */}
+            {(s.feeBearer === "COMPANY" || (s.companyBorneFee ?? 0) > 0) && (
+              <InfoRow label={L.companyBorneFee}>
+                <MoneyCell amount={s.companyBorneFee ?? 0} currency={refund.currency} />
+              </InfoRow>
+            )}
             {s.feeReason && (
               <InfoRow label={L.feeReason}>
                 {s.feeReason}

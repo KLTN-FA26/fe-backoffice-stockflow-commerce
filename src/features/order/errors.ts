@@ -161,6 +161,8 @@ export function orderErrorCategory(error: Pick<ApiError, "code" | "status">): Or
     case "VALIDATION_FAILED":
     case "UNSUPPORTED_PARAMETER":
     case "MALFORMED_REQUEST":
+    // HOP-DONG-API-2 §C7 (400): thiếu bên chịu phí — người dùng chọn rồi gửi lại
+    case "CANCELLATION_FEE_BEARER_REQUIRED":
       return "validation";
     case "FORBIDDEN":
     case "OUT_OF_DATA_SCOPE":
@@ -218,6 +220,8 @@ export function commonErrorView(
     // Trạng thái đơn đã đổi so với màn hình (bảng chuyển trạng thái BE, InvalidOrderTransitionException)
     case "ORDER_INVALID_TRANSITION":
     case "ORDER_CANCELLED":
+    // HOP-DONG-API-2 §C7: mọi lệnh có phí (huỷ, duyệt huỷ, đóng phần còn lại, huỷ phần chưa giao) — giữ hộp thoại để chọn
+    case "CANCELLATION_FEE_BEARER_REQUIRED":
       return { title, detail: ORDER_ERROR_MESSAGES[error.code], traceId };
     case "UNSUPPORTED_PARAMETER":
       return {
