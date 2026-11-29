@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ScanLine } from "lucide-react";
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
+import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 import { RETURN_LIMITS } from "@/constants/returns";
 import { useScanInput } from "@/hooks/use-scan-input";
 import { Card } from "@/components/shared/Card";
@@ -12,6 +13,7 @@ import { Notice } from "@/components/shared/Notice";
 import { Input } from "@/components/ui/input";
 
 import { useScanReturnCarton } from "../mutations";
+import { lpnKey } from "../receiving";
 import { scanProblem } from "../scan-checks";
 import { returnScanErrorMessage } from "../scan-errors";
 
@@ -22,6 +24,7 @@ import { SelectedCartonBox } from "./SelectedCartonBox";
 import type { CandidateCarton, ExpectedCarton } from "../types";
 
 const D = RETURN_RECEIPT_LABELS.detail;
+const S = RETURN_RECEIVING_LABELS.selected;
 type Feedback = { tone: "positive" | "danger"; text: string };
 /** Tình trạng / số đếm gắn với thùng đang chọn (`lpn`, null = quét / gõ không chọn). */
 type Fields = { lpn: string | null; condition: string; opened: boolean; counted: string };
@@ -59,6 +62,11 @@ export function ReturnCartonScan({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const scan = useScanReturnCarton();
   const onScan = (lpn: string) => {
+    // Ô tình trạng / số đếm đang thuộc thùng đã chọn: quét thùng khác thì không gửi kèm chúng
+    if (selectedLpn && lpnKey(lpn) !== lpnKey(selectedLpn)) {
+      setFeedback({ tone: "danger", text: `${lpn}: ${S.otherSelected(selectedLpn)}` });
+      return;
+    }
     const problem = scanProblem(candidates, expectedCartons, lpn, opened, counted);
     if (problem) {
       setFeedback({ tone: "danger", text: `${lpn}: ${problem}` });

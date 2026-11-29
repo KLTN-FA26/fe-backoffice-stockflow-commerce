@@ -21,12 +21,13 @@ import { returnEvidenceErrorMessage } from "../errors";
 import { looseLineInputSchema } from "../input-schemas";
 import { useRecordLooseLine } from "../mutations";
 import { attachLoosePhoto, beginLoosePhotoUpload } from "../receipt-api";
+import { looseAllowance } from "../receiving";
 import { loosePhotoProblem } from "../selectors";
 
 import { LooseSkuField } from "./LooseSkuField";
 import { QuantityField } from "./QuantityField";
 
-import type { LooseLineFormValues, ReturnProgress } from "../types";
+import type { LooseLineFormValues, ReturnLooseLine, ReturnProgress } from "../types";
 
 const D = RETURN_RECEIPT_LABELS.detail.loose;
 const RL = RETURN_RECEIVING_LABELS.loose;
@@ -52,9 +53,12 @@ function looseErrorMessage(failure: unknown): string {
 export function ReturnLooseLineForm({
   receiptId,
   approved,
+  lines,
 }: {
   receiptId: string;
   approved: readonly ReturnProgress[] | null;
+  /** Hàng lẻ đã ghi trên phiếu — ghi lại cùng SKU + lô thì thay dòng cũ, số của dòng đó được tính lại. */
+  lines: readonly ReturnLooseLine[];
 }) {
   const photoId = useId();
   const photoRef = useRef<HTMLInputElement>(null);
@@ -70,12 +74,11 @@ export function ReturnLooseLineForm({
   });
   const { errors } = form.formState;
   const sku = useWatch({ control: form.control, name: "sku" });
+  const lot = useWatch({ control: form.control, name: "lotNumber" });
   const chosen = approved?.find((row) => row.sku === sku);
-  const skuHint = chosen
-    ? chosen.remainingQuantity > 0
-      ? RL.remaining(chosen.remainingQuantity)
-      : RL.noRemaining
-    : undefined;
+  const allowance = chosen ? looseAllowance(chosen, lines, lot) : undefined;
+  const skuHint =
+    allowance === undefined ? undefined : allowance > 0 ? RL.remaining(allowance) : RL.noRemaining;
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -88,9 +91,11 @@ export function ReturnLooseLineForm({
   // handleSubmit chạy trong sự kiện submit, không lúc render (react-hooks/refs: hàm dùng ref)
   const onValid = async (values: LooseLineFormValues) => {
     setError(null);
-    // WF-05 Q-18: không vượt số còn nhận được của SKU (BE vẫn kiểm lại — RETURN_LOOSE_EXCEEDS_APPROVED)
-    if (chosen && values.quantity > chosen.remainingQuantity) {
-      form.setError("quantity", { message: RL.aboveRemaining(chosen.remainingQuantity) });
+    // WF-05 Q-18: không vượt số còn nhận được của SKU, cộng dòng cùng SKU + lô sắp bị thay (BE vẫn kiểm lại —
+    // RETURN_LOOSE_EXCEEDS_APPROVED)
+    const limit = chosen ? looseAllowance(chosen, lines, values.lotNumber) : undefined;
+    if (limit !== undefined && values.quantity > limit) {
+      form.setError("quantity", { message: RL.aboveRemaining(limit) });
       return;
     }
     const problem = loosePhotoProblem(photo);

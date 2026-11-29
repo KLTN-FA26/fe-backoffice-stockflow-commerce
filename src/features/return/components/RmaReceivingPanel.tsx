@@ -32,7 +32,7 @@ export function RmaReceivingPanel({
   const draft = receipt.status === "DRAFT";
   return (
     <>
-      <ReturnProgressCard progress={progress} draft={draft} />
+      <ReturnProgressCard progress={progress} draft={draft} closed={receipt.status === "CLOSED"} />
       {canScan && (
         <ReturnCartonScan
           receiptId={receipt.id}

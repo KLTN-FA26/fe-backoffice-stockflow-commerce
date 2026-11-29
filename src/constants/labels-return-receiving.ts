@@ -54,6 +54,9 @@ export const RETURN_RECEIVING_LABELS = {
     clear: "Bỏ chọn",
     countedAboveMax: (max: number) =>
       `Số đếm vượt số còn nhận được (${max}). Phần vượt giữ hộ khách, báo Sale ghi biên nhận.`,
+    // Tình trạng / số đếm đang nhập thuộc thùng đã chọn — không gắn sang thùng khác vừa quét
+    otherSelected: (selected: string) =>
+      `Đang chọn thùng ${selected}. Bấm “Ghi nhận thùng” cho thùng đó hoặc “Bỏ chọn” rồi quét lại.`,
     sealedNotAllowed: (max: number) =>
       `Thùng nguyên vượt số còn nhận được (${max}). Nếu thùng đã mở, đánh dấu “Thùng đã mở” và nhập số đếm thực tế; nếu còn nguyên, để riêng giữ hộ khách.`,
   },

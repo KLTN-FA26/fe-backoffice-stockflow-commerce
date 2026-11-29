@@ -4,8 +4,6 @@ import { Controller } from "react-hook-form";
 
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 import { RETURN_LIMITS } from "@/constants/returns";
-import { fieldA11y } from "@/components/shared/FormField";
-import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectContent,
@@ -13,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { fieldA11y } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 
 import type { UseFormReturn } from "react-hook-form";

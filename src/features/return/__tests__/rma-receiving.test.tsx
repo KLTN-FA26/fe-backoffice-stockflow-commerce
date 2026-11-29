@@ -139,6 +139,34 @@ describe("RMA receiving by approved units", () => {
     expect(scan).not.toHaveBeenCalled();
   });
 
+  it("a scan of another carton while one is selected does not take the selected carton's count", async () => {
+    const { scan, user } = render(receiptJson());
+    await user.click(await screen.findByRole("button", { name: "Chọn thùng LPN-B1" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thùng đã mở" }));
+    await user.type(screen.getByLabelText("Số đếm thực tế"), "15");
+    await user.type(screen.getByLabelText("LPN"), "LPN-B2{Enter}");
+    expect(await screen.findByText(/Đang chọn thùng LPN-B1/)).toBeInTheDocument();
+    expect(scan).not.toHaveBeenCalled();
+    // The selected carton keeps what was typed for it
+    expect(screen.getByLabelText("Số đếm thực tế")).toHaveValue("15");
+  });
+
+  it("a confirmed receipt does not say everything is received while the rest is on another draft", async () => {
+    render(
+      receiptJson({
+        status: "CLOSED",
+        cartons: [{ lpn: "LPN-B1", sku: "SKU-B", quantity: 20, countedQuantity: 10, opened: true }],
+        // 10 confirmed on this receipt, 5 only counted on another draft: nothing remains, not all received
+        returnProgress: [progressRow({ currentReceiptQuantity: 10, remainingQuantity: 0 })],
+        candidateCartons: [],
+      }),
+    );
+    expect(
+      await screen.findByRole("columnheader", { name: "Nhận trên phiếu này" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Đã nhận đủ số lượng được duyệt.")).toBeNull();
+  });
+
   it("scanning and typing go through the same path as selecting", async () => {
     const receipt = receiptJson({
       candidateCartons: [

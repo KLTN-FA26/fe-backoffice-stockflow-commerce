@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api/error";
 
-import { candidateByLpn, progressPercent, rmaReceiving, splitCandidates } from "../receiving";
+import {
+  candidateByLpn,
+  looseAllowance,
+  progressPercent,
+  rmaReceiving,
+  splitCandidates,
+} from "../receiving";
 import { candidateProblem } from "../scan-checks";
 import { returnScanErrorMessage } from "../scan-errors";
 import { scanProgress } from "../selectors";
@@ -54,6 +60,30 @@ describe("rmaReceiving (WF-05 BE-22: by units of each approved SKU)", () => {
       status: "CLOSED",
     });
     expect(closed?.countedAwaitingConfirmation).toBe(false);
+    expect(closed?.received).toBe(true);
+  });
+
+  it("nothing remains because another draft holds the rest: complete, but not received", () => {
+    const closed = rmaReceiving({
+      returnRequestId: "r",
+      returnProgress: [row({ currentReceiptQuantity: 10, remainingQuantity: 0 })],
+      status: "CLOSED",
+    });
+    expect(closed).toMatchObject({ complete: true, received: false });
+    const cancelled = rmaReceiving({
+      returnRequestId: "r",
+      returnProgress: [row({ confirmedReceivedQuantity: 15, remainingQuantity: 0 })],
+      status: "CANCELLED",
+    });
+    expect(cancelled?.received).toBe(false);
+  });
+
+  it("re-recording loose units of the same SKU and lot gives back that line's quantity", () => {
+    const lines = [{ id: "l1", sku: "SKU-B", lotNumber: null, quantity: 2 }];
+    const progress = row({ currentReceiptQuantity: 2, remainingQuantity: 1 });
+    expect(looseAllowance(progress, lines, "")).toBe(3);
+    expect(looseAllowance(progress, lines, "LOT-9")).toBe(1);
+    expect(looseAllowance(progress, [], undefined)).toBe(1);
   });
 
   it("five cartons of 20, 20 approved: one carton is the whole target", () => {

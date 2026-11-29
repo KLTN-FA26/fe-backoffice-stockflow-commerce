@@ -40,9 +40,12 @@ function Bar({ row }: { row: ReturnProgress }) {
 export function ReturnProgressCard({
   progress,
   draft,
+  closed,
 }: {
   progress: RmaReceiving;
   draft: boolean;
+  /** Phiếu đã xác nhận — phiếu huỷ không "nhận" gì trên chính nó. */
+  closed: boolean;
 }) {
   return (
     <Card className="space-y-3">
@@ -67,7 +70,7 @@ export function ReturnProgressCard({
                 {P.confirmed}
               </th>
               <th scope="col" className={`${TH} text-right`}>
-                {draft ? P.currentDraft : P.currentClosed}
+                {closed ? P.currentClosed : P.currentDraft}
               </th>
               <th scope="col" className={`${TH} text-right`}>
                 {P.remaining}
@@ -96,7 +99,8 @@ export function ReturnProgressCard({
       {progress.countedAwaitingConfirmation ? (
         <Notice tone="info">{P.countedAwaitingConfirmation}</Notice>
       ) : (
-        progress.complete && !draft && <Notice tone="positive">{P.complete}</Notice>
+        // Chỉ số trên các phiếu đã xác nhận — phần nằm trên một phiếu nháp khác chưa phải hàng đã nhận
+        progress.received && <Notice tone="positive">{P.complete}</Notice>
       )}
       {draft && progress.current > 0 && !progress.countedAwaitingConfirmation && (
         <p className="text-ink-tertiary text-xs">{P.draftNote}</p>

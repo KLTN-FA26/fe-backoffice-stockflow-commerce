@@ -36,7 +36,11 @@ export function ReturnLooseLines({
       <h2 className="text-ink-primary text-sm font-semibold">{D.title}</h2>
       {editable && <p className="text-ink-tertiary text-xs">{D.hint}</p>}
       {editable && (
-        <ReturnLooseLineForm receiptId={receipt.id} approved={receipt.returnProgress ?? null} />
+        <ReturnLooseLineForm
+          receiptId={receipt.id}
+          approved={receipt.returnProgress ?? null}
+          lines={lines}
+        />
       )}
       {lines.length === 0 ? (
         <p className="text-ink-tertiary text-[0.8125rem]">{D.none}</p>

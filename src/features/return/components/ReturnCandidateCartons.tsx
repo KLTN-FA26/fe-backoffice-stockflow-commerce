@@ -70,11 +70,7 @@ export function ReturnCandidateCartons({
             {workable.map((carton) => {
               const selected = carton.lpn === selectedLpn;
               return (
-                <tr
-                  key={carton.lpn}
-                  aria-selected={selected}
-                  className={selected ? "bg-bg-muted" : ""}
-                >
+                <tr key={carton.lpn} className={selected ? "bg-bg-muted" : ""}>
                   <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lpn}</td>
                   <td className={`py-1.5 pr-3 ${MONO}`}>{carton.sku}</td>
                   <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lotNumber ?? EMPTY}</td>

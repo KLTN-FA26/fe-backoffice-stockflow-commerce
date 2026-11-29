@@ -1,7 +1,7 @@
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 
-import { candidateByLpn } from "./receiving";
+import { candidateByLpn, lpnKey } from "./receiving";
 
 import type { CandidateCarton, ExpectedCarton } from "./types";
 
@@ -46,7 +46,8 @@ export function scanProblem(
 ): string | null {
   const candidate = candidateByLpn(candidates, lpn);
   const label =
-    candidate?.quantity ?? expectedCartons.find((carton) => carton.lpn === lpn)?.quantity;
+    candidate?.quantity ??
+    expectedCartons.find((carton) => lpnKey(carton.lpn) === lpnKey(lpn))?.quantity;
   return (
     (opened ? countedProblem(counted, label) : null) ??
     candidateProblem(candidate, opened, Number(counted))

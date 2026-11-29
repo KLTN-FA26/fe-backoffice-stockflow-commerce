@@ -199,10 +199,9 @@ async function scan(receipt: MockReturnReceipt, body: Record<string, unknown>) {
       if (refused) return refused;
     }
     existing.condition = condition ?? existing.condition;
-    if (counted !== null) {
-      existing.countedQuantity = counted;
-      existing.countedBy = userId;
-    }
+    if (counted !== null) existing.countedQuantity = counted;
+    // BE `ReturnReceiptService.scan`: quét lại luôn ghi người quét là người đếm, có gửi số đếm hay không
+    existing.countedBy = userId;
     existing.opened = existing.countedQuantity < existing.quantity;
   } else {
     const carton = receipt.source.find((c) => c.lpn.toUpperCase() === lpn);

@@ -6,7 +6,7 @@
 
 import { RETURN_CARTON_CANDIDATES } from "@/constants/returns";
 
-import type { CandidateCarton, ReturnProgress, ReturnReceipt } from "./types";
+import type { CandidateCarton, ReturnLooseLine, ReturnProgress, ReturnReceipt } from "./types";
 
 export interface RmaReceiving {
   rows: readonly ReturnProgress[];
@@ -16,8 +16,13 @@ export interface RmaReceiving {
   /** Trên phiếu này: nháp = mới ghi, chưa chính thức; CLOSED = đã xác nhận trên phiếu này. */
   current: number;
   remaining: number;
-  /** Mọi SKU đã duyệt không còn gì để nhận. */
+  /** Mọi SKU đã duyệt không còn gì để nhận — tính cả số đang nằm trên phiếu nháp (của phiếu này hoặc phiếu khác). */
   complete: boolean;
+  /**
+   * Phiếu ĐÃ XÁC NHẬN và mọi SKU đã duyệt đủ số trên các phiếu đã xác nhận (phiếu khác + phiếu này). Khác `complete`:
+   * phần còn lại nằm trên một phiếu nháp khác chưa phải hàng đã nhận.
+   */
+  received: boolean;
   /** Phiếu NHÁP đã ghi đủ số còn lại — đếm xong nhưng còn phải xác nhận phiếu. */
   countedAwaitingConfirmation: boolean;
 }
@@ -41,8 +46,30 @@ export function rmaReceiving(
     current,
     remaining,
     complete,
+    received:
+      receipt.status === "CLOSED" &&
+      rows.length > 0 &&
+      rows.every(
+        (row) => row.confirmedReceivedQuantity + row.currentReceiptQuantity >= row.approvedQuantity,
+      ),
     countedAwaitingConfirmation: receipt.status === "DRAFT" && complete && current > 0,
   };
+}
+
+/**
+ * Số hàng lẻ còn ghi được cho một SKU + lô trên phiếu nháp: ghi lại cùng SKU + lô thì THAY dòng cũ, nên BE
+ * (`recordLoose`, bỏ dòng bị thay khỏi tổng) cho thêm đúng số của dòng đó vào số còn nhận được.
+ */
+export function looseAllowance(
+  row: ReturnProgress,
+  lines: readonly ReturnLooseLine[] | null | undefined,
+  lotNumber: string | null | undefined,
+): number {
+  const lot = lotNumber?.trim() ?? "";
+  const replaced = (lines ?? []).find(
+    (line) => line.sku === row.sku && (line.lotNumber?.trim() ?? "") === lot,
+  );
+  return row.remainingQuantity + (replaced?.quantity ?? 0);
 }
 
 /** Phần đã nhận (chính thức + trên phiếu) của một dòng, 0..100 — cho thanh tiến độ. */
@@ -78,6 +105,9 @@ export function candidateByLpn(
   cartons: readonly CandidateCarton[] | null | undefined,
   lpn: string,
 ): CandidateCarton | undefined {
-  const key = lpn.trim().toUpperCase();
-  return (cartons ?? []).find((carton) => carton.lpn.toUpperCase() === key);
+  const key = lpnKey(lpn);
+  return (cartons ?? []).find((carton) => lpnKey(carton.lpn) === key);
 }
+
+/** LPN so khớp như BE `normalLpn`: bỏ khoảng trắng hai đầu, không phân biệt hoa thường. */
+export const lpnKey = (lpn: string): string => lpn.trim().toUpperCase();
