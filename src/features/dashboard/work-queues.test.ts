@@ -1,0 +1,117 @@
+/**
+ * Mỗi hàng việc của "Việc của bạn" (HOP-DONG-API-1 §E2) đếm bằng MỘT lệnh BE và link của nó mở danh sách với đúng tên
+ * và giá trị tham số BE đó — số trên thẻ bằng số dòng danh sách mở ra (C-Q "count equals list").
+ */
+import { describe, expect, it } from "vitest";
+
+import { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-queues";
+
+import type { WorkQueueRow } from "./work-queues";
+
+const TODAY = "2026-11-29";
+const PROFILES = ["sales", "sales-lead", "finance"] as const;
+
+const rowsOf = (profile: (typeof PROFILES)[number]) =>
+  workQueueCards(profile, TODAY).flatMap((card) => card.rows);
+const queryOf = (href: string) =>
+  Object.fromEntries(new URL(href, "http://bo.test").searchParams.entries());
+const pathOf = (href: string) => new URL(href, "http://bo.test").pathname;
+
+/** Hàng mà màn đích dùng khoá URL riêng (§E2): chat dùng `scope`/`unread=1`; hàng chờ công nợ mở đúng tab. */
+const OWN_URL_KEYS: Record<string, Record<string, string>> = {
+  "unread-conversations": { scope: "mine", unread: "1" },
+  "contract-credit-reviews": { tab: "contracts" },
+  "credit-holds": { tab: "orders" },
+};
+
+describe.each(PROFILES)(
+  "hồ sơ %s — link mở danh sách với đúng tham số BE của lệnh đếm",
+  (profile) => {
+    it.each(rowsOf(profile).map((row) => [row.key, row] as const))(
+      "%s",
+      (_key, row: WorkQueueRow) => {
+        const href = workQueueHref(row);
+        expect(pathOf(href)).toBe(row.route);
+        expect(queryOf(href)).toEqual(OWN_URL_KEYS[row.key] ?? row.params);
+        // Một lệnh BE: trang cỡ 1 (đọc totalElements / rows.totalElements / orderCount) hoặc endpoint đếm riêng
+        const request = workQueueRequestParams(row);
+        expect(request).toEqual(
+          row.field === "count" ? row.params : { page: "0", size: "1", ...row.params },
+        );
+      },
+    );
+  },
+);
+
+describe("hàng việc theo bảng §E2", () => {
+  it("Kinh doanh: mọi hàng chỉ đếm khách mình phụ trách / đang lo thay (trừ lead và chat có lọc riêng)", () => {
+    const rows = rowsOf("sales");
+    expect(rows.map((row) => row.key)).toEqual([
+      "unread-conversations",
+      "assigned-leads",
+      "single-ready",
+      "project-ready",
+      "single-waiting-design",
+      "project-waiting-design",
+      "quote-changes-requested",
+      "quote-accepted",
+      "quote-expiring",
+      "contract-draft-rejected",
+      "contract-awaiting-customer",
+      "contract-awaiting-company",
+      "samples-awaiting-customer",
+      "orders-with-delay-alert",
+      "cancellations-pending",
+      "deliveries-to-decide",
+      "returns-open",
+      "installments-owing",
+      "installments-overdue",
+      "invoices-buyer-incomplete",
+      "invoices-email-missing",
+    ]);
+    for (const row of rows.filter(
+      (r) => !["unread-conversations", "assigned-leads"].includes(r.key),
+    ))
+      expect(row.params.responsibleToMe, row.key).toBe("true");
+    expect(rows.find((row) => row.key === "unread-conversations")?.params).toEqual({
+      mine: "true",
+      unread: "true",
+    });
+  });
+
+  it("báo giá sắp hết hạn: `validUntilTo` = ngày làm việc Việt Nam + 3 (thay cách quét 100 báo giá ở FE)", () => {
+    const expiring = rowsOf("sales").find((row) => row.key === "quote-expiring");
+    expect(expiring?.params).toEqual({
+      status: "SENT",
+      validUntilTo: "2026-12-02",
+      responsibleToMe: "true",
+    });
+    expect(workQueueHref(expiring as WorkQueueRow)).toBe(
+      "/admin/quotes?status=SENT&validUntilTo=2026-12-02&responsibleToMe=true",
+    );
+  });
+
+  it("trường đếm theo endpoint: G-1 mẫu = rows.totalElements, rủi ro = orderCount; Q-7 = count", () => {
+    const sales = rowsOf("sales");
+    expect(sales.find((row) => row.key === "samples-awaiting-customer")?.field).toBe(
+      "rows.totalElements",
+    );
+    expect(sales.find((row) => row.key === "orders-with-delay-alert")?.field).toBe("orderCount");
+    const failures = sales.find((row) => row.key === "deliveries-to-decide");
+    expect(failures?.field).toBe("count");
+    expect(failures?.path).toBe("/orders/delivery-failures/count");
+    expect(rowsOf("sales-lead").find((row) => row.key === "orders-at-risk")?.field).toBe(
+      "orderCount",
+    );
+  });
+
+  it("Quản lý kinh doanh và Kế toán không đếm theo khách phụ trách (họ thấy toàn bộ hàng chờ)", () => {
+    for (const row of [...rowsOf("sales-lead"), ...rowsOf("finance")])
+      expect(row.params.responsibleToMe, row.key).toBeUndefined();
+  });
+
+  it("mỗi hàng có quyền riêng (ẩn khi thiếu), không có hàng nào mở cho mọi người", () => {
+    for (const profile of PROFILES)
+      for (const row of rowsOf(profile)) expect(row.permissions.length, row.key).toBeGreaterThan(0);
+  });
+});

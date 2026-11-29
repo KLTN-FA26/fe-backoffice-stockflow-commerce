@@ -5,7 +5,7 @@ import { setupServer } from "msw/node";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DASHBOARD_LABELS } from "@/constants/dashboard";
+import { DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -91,5 +91,50 @@ describe("dashboard — mock mode keeps its demo widgets", () => {
       expect(await screen.findByText(title)).toBeInTheDocument();
     }
     expect(screen.queryByText("Đề xuất nhập hàng")).not.toBeInTheDocument();
+  });
+});
+
+describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", () => {
+  const ok = (data: unknown) => HttpResponse.json({ success: true, data });
+  const page = (totalElements: number) =>
+    ok({
+      items: [],
+      page: 0,
+      size: 1,
+      totalElements,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    });
+  const grant = (permissions: readonly string[]) =>
+    server.use(
+      http.get(url("/identity/me/permissions"), () =>
+        ok({ roles: ["TEST"], permissions: [...permissions], dataScope: "ALL" }),
+      ),
+    );
+
+  it("hồ sơ Kinh doanh: thẻ việc của Sale, không có dải KPI vận hành chung", async () => {
+    grant(["sales-quotes:CREATE", "sales-quotes:READ", "sales-orders:READ"]);
+    server.use(
+      http.get(url("/quotes"), () => page(2)),
+      http.get(url("/orders/delivery-failures/count"), () => ok({ count: 1 })),
+    );
+    renderPage();
+    expect(
+      await screen.findByRole("region", { name: WORK_QUEUE_LABELS.cards.quotesToContinue }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: WORK_QUEUE_LABELS.cards.afterSales })).toBeVisible();
+    // "Đơn chờ xử lý" (DashboardKpis, sales-orders:READ) chỉ còn ở bố cục "Tất cả chức năng"
+    expect(screen.queryByText(DASHBOARD_LABELS.ordersPending)).not.toBeInTheDocument();
+  });
+
+  it("không khớp hồ sơ nào (Tất cả chức năng) → giữ bố cục cũ: dải KPI vận hành", async () => {
+    grant(["sales-orders:READ"]);
+    server.use(http.get(url("/orders"), () => page(5)));
+    renderPage();
+    expect(await screen.findByText(DASHBOARD_LABELS.ordersPending)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: WORK_QUEUE_LABELS.cards.afterSales }),
+    ).not.toBeInTheDocument();
   });
 });
