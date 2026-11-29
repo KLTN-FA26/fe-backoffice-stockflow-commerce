@@ -511,7 +511,10 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
     "%s: URL ready + responsibleToMe → gửi BE đúng như vậy",
     async (_kind, path, search, ready) => {
       const api = mockApi("SALES_STAFF", {
-        get: { [path]: () => bePage(path.includes("project") ? [projectRequest()] : [request()]) },
+        get: {
+          [path]: () =>
+            bePage<unknown>(path.includes("project") ? [projectRequest()] : [request()]),
+        },
       });
       renderScreen(
         path.includes("project") ? <ProjectQuoteRequestList /> : <DesignQuoteRequestList />,
