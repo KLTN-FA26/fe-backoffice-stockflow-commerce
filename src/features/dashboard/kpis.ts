@@ -78,6 +78,7 @@ export const KPI_DEFINITIONS: readonly KpiDefinition[] = [
       statuses: DASHBOARD_PICK_OPEN_STATUSES,
       repeatStatus: false,
     },
-    href: ADMIN_ROUTES.picking.list,
+    // Lấy hàng làm theo từng kho → bước chọn kho của tab Kho (route cũ `/admin/picking` chỉ chuyển hướng tới đó)
+    href: ADMIN_ROUTES.warehouseMap.root,
   },
 ];
