@@ -91,8 +91,16 @@ export function workProfileStorageKey(userId: string): string {
   return `${STORAGE_KEYS.workProfile}:${userId}`;
 }
 
-/** Đọc lựa chọn đã lưu; trình duyệt chặn bộ nhớ hoặc giá trị lạ → `null` (về mặc định). */
+/**
+ * Lựa chọn của phiên khi không ghi được vào localStorage (chế độ riêng tư, bộ nhớ bị chặn / đầy), theo người dùng. Có
+ * mục ở đây thì nó mới hơn giá trị trong bộ nhớ (lần ghi đó đã hỏng) nên thắng; ghi được lại thì xoá.
+ */
+const sessionChoices = new Map<string, WorkProfileChoice>();
+
+/** Đọc lựa chọn đã lưu; trình duyệt chặn bộ nhớ → lựa chọn trong phiên; giá trị lạ → `null` (về mặc định). */
 export function readStoredWorkProfile(userId: string): WorkProfileChoice | null {
+  const inSession = sessionChoices.get(userId);
+  if (inSession) return inSession;
   try {
     const value = window.localStorage.getItem(workProfileStorageKey(userId));
     return CHOICES.find((choice) => choice === value) ?? null;
@@ -101,12 +109,14 @@ export function readStoredWorkProfile(userId: string): WorkProfileChoice | null 
   }
 }
 
-/** Lưu lựa chọn của người dùng (tiện ích theo trình duyệt — lỗi bộ nhớ thì bỏ qua, bố cục vẫn đổi trong phiên). */
+/** Lưu lựa chọn của người dùng (tiện ích theo trình duyệt — lỗi bộ nhớ thì giữ trong phiên, bố cục vẫn đổi). */
 export function storeWorkProfile(userId: string, choice: WorkProfileChoice): void {
   try {
     window.localStorage.setItem(workProfileStorageKey(userId), choice);
+    sessionChoices.delete(userId);
   } catch {
-    // Không lưu được (chế độ riêng tư, bộ nhớ bị chặn): vẫn báo đổi để màn hiện tại theo lựa chọn mới.
+    // Không lưu được (chế độ riêng tư, bộ nhớ bị chặn): giữ trong phiên để màn hiện tại theo lựa chọn mới.
+    sessionChoices.set(userId, choice);
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
