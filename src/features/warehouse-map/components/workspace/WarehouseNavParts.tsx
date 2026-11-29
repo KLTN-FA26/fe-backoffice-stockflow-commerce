@@ -8,8 +8,6 @@ import { UI_LABELS } from "@/constants";
 import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW } from "@/components/backoffice/SidebarNavParts";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 
-import { usePanelWarehouse } from "./use-panel-warehouse";
-
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -52,23 +50,6 @@ export function NavGroupTitle({ children, divided }: { children: ReactNode; divi
     >
       <p className="text-ink-tertiary text-[0.6875rem] font-medium">{children}</p>
     </SidebarMenuItem>
-  );
-}
-
-/**
- * Dòng tiêu đề (nút quay lại) của panel tab "Kho" — `NavGroup.panelTitle`. Đã có kho (URL hoặc kho mở gần nhất) → tên kho +
- * prefix thay chữ "Kho": các link Vận hành / Bản đồ bên dưới đều trỏ vào kho này, kể cả ở Danh mục kho / Sức chứa kho.
- */
-export function WarehouseNavTitle() {
-  const { prefix, name } = usePanelWarehouse();
-  if (!prefix) return <span className="truncate">{W.navGroup}</span>;
-  return (
-    <span title={`${W.current}: ${prefix}`} className="flex min-w-0 flex-1 items-center gap-2">
-      <span className="truncate">{name ?? prefix}</span>
-      <span className="text-ink-tertiary ml-auto shrink-0 font-[family-name:var(--font-mono)] text-xs font-normal">
-        {prefix}
-      </span>
-    </span>
   );
 }
 
