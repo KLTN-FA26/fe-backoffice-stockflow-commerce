@@ -31,7 +31,7 @@ export function ContractListFacets({
       <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
         <Checkbox
           checked={filters.responsibleToMe}
-          onCheckedChange={(checked) => set({ responsibleToMe: checked === true })}
+          onCheckedChange={(checked) => filters.setResponsibleToMe(checked === true)}
         />
         {RESPONSIBLE_TO_ME_LABELS.label}
       </label>

@@ -105,3 +105,89 @@ describe("RefundList — Khách của tôi (Q-10)", () => {
     expect(params?.get("responsibleToMe")).toBeNull();
   });
 });
+
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
+describe("Mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+  it("Đợt thanh toán — Sale ở mặc định: rỗng là hàng việc mặc định, không có Đặt lại, BE nhận responsibleToMe=true", async () => {
+    const api = mockPaymentApi(SALES_PROFILE, { get: { "/installments": () => bePage([]) } });
+    renderPaymentScreen(<InstallmentList />);
+    expect(await screen.findByText("Không còn đợt nào cần thu")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expectNoReset();
+    expect(
+      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe"),
+    ).toBe("true");
+  });
+
+  it("Đợt thanh toán — Sale tắt 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
+    const api = mockPaymentApi(SALES_PROFILE, {
+      get: { "/installments": () => bePage([installmentJson()]) },
+    });
+    renderPaymentScreen(<InstallmentList />);
+    const last = () =>
+      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe");
+    await waitFor(() => expect(last()).toBe("true"));
+    expectNoReset();
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await waitFor(() => expect(last()).toBeNull());
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Đợt thanh toán — Sale đang tắt (URL responsibleToMe=false): Đặt lại → BE nhận lại responsibleToMe=true", async () => {
+    const api = mockPaymentApi(SALES_PROFILE, {
+      get: { "/installments": () => bePage([installmentJson()]) },
+    });
+    renderPaymentScreen(<InstallmentList />, "?responsibleToMe=false");
+    const last = () =>
+      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe");
+    await waitFor(() => expect(tableCalls(api.get.mock.calls, "/installments").length).toBe(1));
+    expect(last()).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(last()).toBe("true"));
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expectNoReset();
+  });
+
+  it("Đợt thanh toán — Kế toán: mặc định tắt, không có Đặt lại; bật (URL) là lệch mặc định, Đặt lại → tắt", async () => {
+    const api = mockPaymentApi(FINANCE_PROFILE, {
+      get: { "/installments": () => bePage([installmentJson()]) },
+    });
+    renderPaymentScreen(<InstallmentList />, "?responsibleToMe=true");
+    const last = () =>
+      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe");
+    await waitFor(() => expect(last()).toBe("true"));
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(last()).toBeNull());
+    expectNoReset();
+  });
+
+  it("Hoàn tiền — Sale ở mặc định: rỗng là 'Chưa có đơn nào phải hoàn tiền', không có Đặt lại", async () => {
+    const api = mockPaymentApi(SALES_PROFILE, { get: { "/refunds": () => bePage([]) } });
+    renderPaymentScreen(<RefundList />);
+    expect(await screen.findByText("Chưa có đơn nào phải hoàn tiền")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expectNoReset();
+    expect(
+      paramsOf(tableCalls(api.get.mock.calls, "/refunds").at(-1))?.get("responsibleToMe"),
+    ).toBe("true");
+  });
+
+  it("Hoàn tiền — Sale tắt 'Khách của tôi': rỗng là 'Không tìm thấy kết quả'; 'Bỏ bộ lọc' → về responsibleToMe=true", async () => {
+    const api = mockPaymentApi(SALES_PROFILE, { get: { "/refunds": () => bePage([]) } });
+    renderPaymentScreen(<RefundList />, "?responsibleToMe=false");
+    const last = () =>
+      paramsOf(tableCalls(api.get.mock.calls, "/refunds").at(-1))?.get("responsibleToMe");
+    await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(last()).toBe("true"));
+    expect(await screen.findByText("Chưa có đơn nào phải hoàn tiền")).toBeInTheDocument();
+    expectNoReset();
+  });
+});

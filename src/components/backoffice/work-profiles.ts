@@ -359,10 +359,27 @@ export function resolveProfileNav(
 export interface ResponsibleToMeFilter {
   /** Giá trị đang áp; `undefined` khi quyền chưa tải và URL chưa nói gì — danh sách chờ, không tải "tất cả" rồi nháy. */
   value: boolean | undefined;
-  /** Đổi lọc (ghi rõ lên URL để mặc định của hồ sơ không bật lại). */
+  /**
+   * Đang ở mặc định của hồ sơ (Kinh doanh: bật; hồ sơ khác: tắt). Mặc định KHÔNG phải bộ lọc người dùng chọn: không làm
+   * rỗng thành "Không tìm thấy kết quả", không bật thanh "Cấu hình / Đặt lại" (KE-HOACH §2.4, R6 B1).
+   */
+  isDefault: boolean;
+  /** Đổi lọc. Lệch mặc định của hồ sơ thì ghi rõ lên URL (để mặc định không bật lại); trùng mặc định thì bỏ khỏi URL. */
   set: (next: boolean) => void;
-  /** "Bỏ bộ lọc" / "Đặt lại": về xem tất cả. */
-  clear: () => void;
+  /** "Bỏ bộ lọc" / "Đặt lại": về mặc định của hồ sơ (Sale: bật lại "Khách của tôi"), không bao giờ vượt qua nó. */
+  reset: () => void;
+}
+
+/**
+ * Gộp cờ trên URL (`null` = không có) với mặc định theo hồ sơ (`undefined` = chưa biết). Chưa biết mặc định thì coi giá
+ * trị đang áp là mặc định (chưa có gì để "Đặt lại").
+ */
+export function resolveResponsibleToMe(
+  fromUrl: boolean | null,
+  profileDefault: boolean | undefined,
+): Pick<ResponsibleToMeFilter, "value" | "isDefault"> {
+  const value = fromUrl ?? profileDefault;
+  return { value, isDefault: profileDefault === undefined || value === profileDefault };
 }
 
 /**
@@ -372,10 +389,10 @@ export interface ResponsibleToMeFilter {
 export function useResponsibleToMeFilter(): ResponsibleToMeFilter {
   const { profile } = useWorkProfile();
   const [flag, setFlag] = useQueryState("responsibleToMe", parseAsBoolean);
-  const value = flag ?? (profile === undefined ? undefined : profile === "sales");
+  const profileDefault = profile === undefined ? undefined : profile === "sales";
   return {
-    value,
-    set: (next) => void setFlag(next),
-    clear: () => void setFlag(profile === "sales" ? false : null),
+    ...resolveResponsibleToMe(flag, profileDefault),
+    set: (next) => void setFlag(next === profileDefault ? null : next),
+    reset: () => void setFlag(null),
   };
 }

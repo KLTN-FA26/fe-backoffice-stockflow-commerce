@@ -575,3 +575,46 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
     expect(action?.enabled).toBe(false);
   });
 });
+
+describe("Yêu cầu báo giá — mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+  const PATH = "/design-quote-requests";
+  const lastParams = (api: ReturnType<typeof mockApi>) =>
+    (callsTo(api.get, PATH).at(-1)?.[1] as { params: Params }).params;
+
+  it("Sale ở mặc định: rỗng là câu của hàng việc, 'Đặt lại' khoá, BE nhận responsibleToMe=true", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => bePage([]) } });
+    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
+    expect(await screen.findByText("Chưa có yêu cầu báo giá nào đang mở")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+    expect(lastParams(api)).toMatchObject({ responsibleToMe: true });
+  });
+
+  it("Sale tắt 'Khách của tôi': 'Đặt lại' bấm được", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => bePage([request()]) } });
+    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
+    await screen.findByText("Túi giấy kraft");
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await waitFor(() => expect(lastParams(api)?.responsibleToMe).toBeUndefined());
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Sale đang tắt (URL responsibleToMe=false): 'Đặt lại' → BE nhận lại responsibleToMe=true, 'Đặt lại' khoá", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => bePage([request()]) } });
+    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF", "?responsibleToMe=false");
+    await screen.findByText("Túi giấy kraft");
+    expect(lastParams(api)?.responsibleToMe).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ responsibleToMe: true }));
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+
+  it("Quản lý kinh doanh bật (URL): 'Đặt lại' → tắt", async () => {
+    const api = mockApi("SALES_MANAGER", { get: { [PATH]: () => bePage([request()]) } });
+    renderScreen(<DesignQuoteRequestList />, "SALES_MANAGER", "?responsibleToMe=true");
+    await screen.findByText("Túi giấy kraft");
+    await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(lastParams(api)?.responsibleToMe).toBeUndefined());
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+});

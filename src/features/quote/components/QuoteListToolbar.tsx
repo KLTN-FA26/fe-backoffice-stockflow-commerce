@@ -128,9 +128,12 @@ export function QuoteListToolbar({
         priceReview.summaryItem,
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
-          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-          active: state.responsibleToMe.value === true,
-          onClear: () => state.setResponsibleToMe(false),
+          value: state.responsibleToMe.value
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Chỉ hiện khi lệch mặc định của hồ sơ; bỏ chip = về mặc định
+          active: !state.responsibleToMe.isDefault,
+          onClear: state.resetResponsibleToMe,
         },
         ...(state.validUntilTo
           ? [

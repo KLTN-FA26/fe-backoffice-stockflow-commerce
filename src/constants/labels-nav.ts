@@ -129,4 +129,6 @@ export const RESPONSIBLE_TO_ME_LABELS = {
   toggle: "Khách của tôi",
   chip: "Khách của tôi",
   chipValue: "Đang phụ trách / lo thay",
+  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
+  allValue: "Tất cả khách",
 } as const;

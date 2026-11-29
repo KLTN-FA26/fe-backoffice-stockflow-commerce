@@ -92,6 +92,10 @@ export function useQuoteRequestFilters(storageKey: string) {
       mine.set(next);
       void setPage(1);
     },
+    resetResponsibleToMe: () => {
+      mine.reset();
+      void setPage(1);
+    },
     setReady: (next: boolean | null) => {
       void setReady(next);
       void setPage(1);
@@ -119,7 +123,8 @@ export function useQuoteRequestFilters(storageKey: string) {
       void setColumnFilters(null);
       void setStatusFilter(null);
       void setCustomerId(null);
-      mine.clear();
+      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+      mine.reset();
       void setReady(null);
       void setPage(1);
     },

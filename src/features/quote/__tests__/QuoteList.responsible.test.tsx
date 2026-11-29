@@ -23,14 +23,18 @@ afterEach(() => {
 
 type Params = URLSearchParams | undefined;
 
-function setup(role: "SALES_STAFF" | "SALES_MANAGER" | "ORDER_COORDINATOR", search = "") {
+function setup(
+  role: "SALES_STAFF" | "SALES_MANAGER" | "ORDER_COORDINATOR",
+  search = "",
+  rows: unknown[] = [QUOTE_ROW],
+) {
   const lists: URLSearchParams[] = [];
   const counts: URLSearchParams[] = [];
   mockApi(role, {
     get: {
       "/quotes": (params) => {
         lists.push(params as URLSearchParams);
-        return bePage([QUOTE_ROW]);
+        return bePage(rows);
       },
       "/quotes/status-counts": (params) => {
         counts.push(params as URLSearchParams);
@@ -87,5 +91,50 @@ describe("Báo giá — lọc Khách của tôi theo hồ sơ công việc", () 
     const { lists } = setup("SALES_STAFF", "?responsibleToMe=false");
     await screen.findByText(QUOTE_ROW.quoteNumber);
     expect(lists.every((params) => params.get("responsibleToMe") === null)).toBe(true);
+  });
+});
+
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
+describe("Báo giá — mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+  it("Sale ở mặc định: rỗng là 'Chưa có báo giá' (không phải 'Không tìm thấy kết quả'), không có Đặt lại", async () => {
+    const { last } = setup("SALES_STAFF", "", []);
+    expect(await screen.findByText("Chưa có báo giá")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expectNoReset();
+    expect(last()?.get("responsibleToMe")).toBe("true");
+  });
+
+  it("Sale tắt 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
+    const { last } = setup("SALES_STAFF");
+    await screen.findByText(QUOTE_ROW.quoteNumber);
+    expectNoReset();
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await waitFor(() => expect(last()?.get("responsibleToMe")).toBeNull());
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Sale đang tắt (URL responsibleToMe=false): Đặt lại → BE nhận lại responsibleToMe=true", async () => {
+    const { last } = setup("SALES_STAFF", "?responsibleToMe=false");
+    await screen.findByText(QUOTE_ROW.quoteNumber);
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(last()?.get("responsibleToMe")).toBe("true"));
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expectNoReset();
+  });
+
+  it("Quản lý kinh doanh: mặc định không có Đặt lại; bật (URL) thì Đặt lại → tắt", async () => {
+    const { last } = setup("SALES_MANAGER", "?responsibleToMe=true");
+    await screen.findByText(QUOTE_ROW.quoteNumber);
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(last()?.get("responsibleToMe")).toBeNull());
+    expectNoReset();
   });
 });

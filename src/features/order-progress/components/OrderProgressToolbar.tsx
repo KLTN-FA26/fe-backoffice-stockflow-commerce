@@ -53,9 +53,12 @@ export function OrderProgressToolbar({ filters }: { filters: OrderProgressFilter
       summaryItems={[
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
-          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-          active: filters.responsibleToMe,
-          onClear: () => filters.setResponsibleToMe(false),
+          value: filters.responsibleToMe
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          active: filters.responsibleToMeChanged,
+          onClear: filters.resetResponsibleToMe,
         },
         {
           label: L.filters.customer,

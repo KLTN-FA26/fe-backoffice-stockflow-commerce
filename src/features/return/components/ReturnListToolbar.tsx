@@ -30,7 +30,9 @@ export function ReturnListToolbar({
   columns,
   onResetAll,
   responsibleToMe,
+  responsibleToMeChanged,
   onResponsibleToMeChange,
+  onResponsibleToMeReset,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
@@ -42,7 +44,11 @@ export function ReturnListToolbar({
   onResetAll: () => void;
   /** Q-8 "Khách của tôi" (cờ URL `responsibleToMe`). */
   responsibleToMe: boolean;
+  /** "Khách của tôi" lệch mặc định của hồ sơ (mặc định không phải bộ lọc — không bật "Đặt lại"). */
+  responsibleToMeChanged: boolean;
   onResponsibleToMeChange: (next: boolean) => void;
+  /** Về mặc định của hồ sơ. */
+  onResponsibleToMeReset: () => void;
 }) {
   return (
     <ListToolbar<ReturnFilterStatus, never, ReturnListColumn>
@@ -92,15 +98,21 @@ export function ReturnListToolbar({
         }),
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
-          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-          active: responsibleToMe,
-          onClear: () => onResponsibleToMeChange(false),
+          value: responsibleToMe
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          active: responsibleToMeChanged,
+          onClear: onResponsibleToMeReset,
         },
         columnSummaryItem(columns),
       ]}
       onResetAll={onResetAll}
       resetDisabled={
-        !search && !status.active && !filters.active && !responsibleToMe && !columns.hasColumnConfig
+        !search &&
+        !status.active &&
+        !filters.active &&
+        !responsibleToMeChanged &&
+        !columns.hasColumnConfig
       }
     />
   );
