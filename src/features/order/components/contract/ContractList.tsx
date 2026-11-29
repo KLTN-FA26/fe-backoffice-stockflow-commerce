@@ -74,7 +74,13 @@ function ContractListContent() {
           onRetry={() => void summary.refetch()}
         />
       )}
-      {showStats && summary.data && <ContractListStats summary={summary.data} />}
+      {showStats && summary.data && (
+        <ContractListStats
+          summary={summary.data}
+          responsibleToMe={filters.responsibleToMe}
+          narrowed={filters.hasListFilters}
+        />
+      )}
       {query.isPending ? (
         <PageSkeleton variant="list" />
       ) : query.isError ? (

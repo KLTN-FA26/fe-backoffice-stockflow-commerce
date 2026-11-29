@@ -3,7 +3,7 @@
  * việc `sales` (chọn theo quyền đặc trưng, không theo tên vai trò), tắt với hồ sơ khác; `responsibleToMe` trên URL thắng mặc
  * định; tham số URL trùng tên / giá trị tham số BE và đi nguyên sang BE (ô "Việc của bạn" mở màn này bằng link).
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -32,8 +32,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Thống kê của BE: `GET /sales-contracts/summary` không nhận tham số — luôn là mọi hợp đồng của mọi khách. */
+const SUMMARY = { byStatus: { DRAFT: 9 }, awaitingCompanySignature: 4, overdueToSign: 2 };
+
 function setup(role: TestRole, search = "") {
   const params: URLSearchParams[] = [];
+  const summaryQueries: unknown[] = [];
   mockApi(
     role,
     {
@@ -42,13 +46,17 @@ function setup(role: TestRole, search = "") {
           if (query instanceof URLSearchParams) params.push(query);
           return EMPTY;
         },
+        [P.summary]: (query) => {
+          summaryQueries.push(query);
+          return SUMMARY;
+        },
         "/customers/sales-agents": () => [],
       },
     },
     { extra: [SALES_CONTRACT_PERMISSIONS.read] },
   );
   renderScreen(<ContractList />, role, search);
-  return params;
+  return Object.assign(params, { summaryQueries });
 }
 
 describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công việc", () => {
@@ -136,5 +144,48 @@ describe("Hợp đồng — mặc định 'Khách tôi phụ trách' của hồ 
     await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
     await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
     expectNoReset();
+  });
+});
+
+/**
+ * O3 (chạy thử BE1-BO1, HOP-DONG-API-1 §E2, QUYET-DINH B4): số cạnh danh sách phải cùng phạm vi với nó. BE không cho đếm
+ * thống kê hợp đồng theo "Khách tôi phụ trách" (summary không nhận tham số), nên khi danh sách đang theo khách của tôi,
+ * thống kê ghi rõ là số toàn công ty — không để Sale đọc nhầm thành số của mình.
+ */
+describe("Hợp đồng — thống kê nói rõ phạm vi khi danh sách theo 'Khách tôi phụ trách' (O3)", () => {
+  async function openStats() {
+    await userEvent.click(await screen.findByRole("button", { name: "Hiện thống kê" }));
+    return screen.findByRole("region", { name: "Thống kê hợp đồng" });
+  }
+
+  it("Sale (mặc định Khách tôi phụ trách): danh sách gửi responsibleToMe=true, thống kê ghi 'toàn công ty, mọi khách'", async () => {
+    const params = setup("SALES_STAFF");
+    const stats = await openStats();
+    expect(await within(stats).findByText("9")).toBeInTheDocument();
+    expect(within(stats).getByText("4")).toBeInTheDocument();
+    expect(
+      within(stats).getByText(
+        "Số liệu toàn công ty, mọi khách — không theo lọc “Khách tôi phụ trách” của danh sách.",
+      ),
+    ).toBeInTheDocument();
+    expect(params.at(-1)?.get("responsibleToMe")).toBe("true");
+    // BE không có tham số phạm vi cho summary: không gửi gì (không bịa `responsibleToMe`)
+    expect(params.summaryQueries.every((query) => query === undefined)).toBe(true);
+  });
+
+  it("Kế toán (mặc định mọi khách, không lọc): thống kê trùng phạm vi danh sách, không có chú thích", async () => {
+    const params = setup("ACCOUNTANT");
+    const stats = await openStats();
+    expect(await within(stats).findByText("9")).toBeInTheDocument();
+    expect(within(stats).queryByText(/Số liệu toàn công ty/)).not.toBeInTheDocument();
+    expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
+  });
+
+  it("Kế toán lọc trạng thái: thống kê ghi rõ không theo bộ lọc của danh sách", async () => {
+    setup("ACCOUNTANT", "?status=DRAFT");
+    const stats = await openStats();
+    expect(
+      await within(stats).findByText("Số liệu toàn công ty — không theo bộ lọc của danh sách."),
+    ).toBeInTheDocument();
   });
 });
