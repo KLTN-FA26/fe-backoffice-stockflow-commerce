@@ -1,0 +1,234 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { STOCK_SUMMARY_PERMISSIONS } from "@/constants/permissions";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+
+import { StockSummaryReport } from "..";
+import { resolvePeriod, stockSummaryQuery } from "../selectors";
+
+import type { PermissionCode } from "@/lib/auth/me-permissions";
+
+const files = vi.hoisted(() => ({
+  getFile: vi.fn(async () => ({ blob: new Blob(), fileName: "x.xlsx" })),
+  saveFile: vi.fn(),
+}));
+vi.mock("@/lib/api/file-download", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/file-download")>()),
+  getFile: files.getFile,
+  saveFile: files.saveFile,
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  files.getFile.mockClear();
+});
+
+const READ: PermissionCode[] = [STOCK_SUMMARY_PERMISSIONS.viewPage, STOCK_SUMMARY_PERMISSIONS.read];
+const ALL: PermissionCode[] = [...READ, STOCK_SUMMARY_PERMISSIONS.export];
+const URL_FILTER =
+  "?from=2026-11-01&to=2026-11-28&warehouseId=wh-1&customerId=cus-1&sku=LY-500&includeZero=true";
+const m = (units: number, cartons?: number) => (cartons == null ? { units } : { units, cartons });
+
+const row = {
+  warehouseId: "wh-1",
+  warehousePrefix: "HCM",
+  warehouseName: "Kho Thủ Đức",
+  sku: "LY-500",
+  ownerId: "cus-1",
+  ownerCode: "KH-001",
+  ownerName: "Công ty An Phát",
+  unitsPerCarton: 50,
+  opening: m(500, 10),
+  received: m(1000, 20),
+  returned: m(0, 0),
+  putBack: m(0, 0),
+  picked: m(1025),
+  adjustedIn: m(0, 0),
+  adjustedOut: m(0, 0),
+  otherIn: m(0, 0),
+  otherOut: m(0, 0),
+  closing: m(475),
+  cartonNote: "Có thùng lẻ — số thùng không chẵn",
+};
+const report = (rows: unknown[]) => ({ from: "2026-11-01", to: "2026-11-28", rows: bePage(rows) });
+const params = (spy: ReturnType<typeof mockApi>["get"], url: string) =>
+  spy.mock.calls
+    .filter(([called]) => called === url)
+    .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
+
+describe("Xuất–nhập–tồn — kỳ và tham số (thuần)", () => {
+  it("thiếu ngày trên URL → 30 ngày gần nhất giờ Việt Nam; quá 366 ngày → lỗi, không đổi ngầm", () => {
+    expect(resolvePeriod(null, null, "2026-11-29")).toEqual({
+      range: { from: "2026-10-31", to: "2026-11-29" },
+      error: null,
+    });
+    expect(resolvePeriod("2025-01-01", "2026-11-29").error).toBe("tooLong");
+    expect(resolvePeriod("2026-11-20", "2026-11-01").error).toBe("reversed");
+  });
+
+  it("chỉ gửi bộ lọc đang bật; xuất Excel không có page/size", () => {
+    const filter = { from: "2026-11-01", to: "2026-11-28", sku: "A", includeZero: true };
+    expect(Object.fromEntries(stockSummaryQuery(filter))).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-28",
+      sku: "A",
+      includeZero: "true",
+    });
+    expect(stockSummaryQuery(filter, { page: 2, size: 15 }).get("page")).toBe("2");
+  });
+});
+
+describe("Xuất–nhập–tồn — màn (§E9)", () => {
+  it("Kế toán đủ quyền: gọi BE đúng bộ lọc trên URL, hiện cái + thùng và ghi chú thùng lẻ", async () => {
+    const api = mockApi(
+      "ACCOUNTANT",
+      { get: { "/reports/stock-summary": () => report([row]) } },
+      { extra: ALL },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", URL_FILTER);
+    const sku = await screen.findByText("LY-500");
+    const tr = sku.closest("tr") as HTMLElement;
+    expect(within(tr).getByText("HCM · Kho Thủ Đức")).toBeInTheDocument();
+    expect(within(tr).getByText("Công ty An Phát")).toBeInTheDocument();
+    expect(within(tr).getByText("1.025 cái")).toBeInTheDocument();
+    expect(within(tr).getByText("20 thùng")).toBeInTheDocument();
+    expect(within(tr).getByRole("button", { name: row.cartonNote })).toBeInTheDocument();
+    expect(params(api.get, "/reports/stock-summary")[0]).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-28",
+      warehouseId: "wh-1",
+      customerId: "cus-1",
+      sku: "LY-500",
+      includeZero: "true",
+      page: "0",
+      size: "15",
+    });
+  });
+
+  it("có quyền EXPORT → nút Xuất Excel gửi cả bộ lọc (không theo trang)", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      { get: { "/reports/stock-summary": () => report([row]) } },
+      { extra: ALL },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", URL_FILTER);
+    await userEvent.click(await screen.findByRole("button", { name: /Xuất Excel/ }));
+    await waitFor(() => expect(files.getFile).toHaveBeenCalledTimes(1));
+    const [path] = files.getFile.mock.calls[0] as unknown as [string];
+    const [base, query] = path.split("?");
+    expect(base).toBe("/reports/stock-summary/export");
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-28",
+      warehouseId: "wh-1",
+      customerId: "cus-1",
+      sku: "LY-500",
+      includeZero: "true",
+    });
+    await waitFor(() => expect(files.saveFile).toHaveBeenCalled());
+  });
+
+  it("Quản lý kinh doanh chỉ VIEW_PAGE + READ → xem được, không có nút Xuất Excel", async () => {
+    mockApi(
+      "SALES_MANAGER",
+      { get: { "/reports/stock-summary": () => report([row]) } },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "SALES_MANAGER");
+    expect(await screen.findByText("LY-500")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Xuất Excel/ })).not.toBeInTheDocument();
+  });
+
+  it("Sale (không có quyền báo cáo) → bị chặn, không gọi BE", async () => {
+    const api = mockApi("SALES_STAFF", { get: { "/reports/stock-summary": () => report([row]) } });
+    renderScreen(<StockSummaryReport />, "SALES_STAFF");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(params(api.get, "/reports/stock-summary")).toHaveLength(0);
+  });
+
+  it("khoảng ngày quá 366 ngày → cảnh báo, không gọi BE, không cho xuất", async () => {
+    const api = mockApi(
+      "WAREHOUSE_MANAGER",
+      { get: { "/reports/stock-summary": () => report([row]), "/warehouses": () => bePage([]) } },
+      { extra: ALL },
+    );
+    renderScreen(<StockSummaryReport />, "WAREHOUSE_MANAGER", "?from=2025-01-01&to=2026-11-28");
+    expect(await screen.findByText(/dài hơn 366 ngày/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Xuất Excel/ })).toBeDisabled();
+    expect(params(api.get, "/reports/stock-summary")).toHaveLength(0);
+  });
+
+  it("bấm một dòng → ngăn chi tiết đọc R-1 với kho + SKU + kỳ của dòng", async () => {
+    const line = {
+      movementId: "mv-1",
+      occurredAt: "2026-11-10T03:00:00Z",
+      column: "PICKED",
+      movementType: "PICK",
+      lpn: "LPN-0001",
+      units: 50,
+      fromLocation: "A-01-01",
+      toLocation: "OUT-01",
+      orderId: "ord-1",
+      orderNumber: "SO-20261110-0001",
+    };
+    const api = mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          "/reports/stock-summary": () => report([row]),
+          "/reports/stock-summary/lines": () => bePage([line]),
+        },
+      },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", "?from=2026-11-01&to=2026-11-28");
+    await userEvent.click(await screen.findByText("LY-500"));
+    expect(await screen.findByText("LPN-0001")).toBeInTheDocument();
+    expect(screen.getByText("Xuất lấy hàng", { selector: "td *, td" })).toBeInTheDocument();
+    // Kế toán không mở được trang đơn → số đơn là chữ, không phải link
+    expect(screen.getByText("SO-20261110-0001").closest("a")).toBeNull();
+    expect(params(api.get, "/reports/stock-summary/lines")[0]).toEqual({
+      warehouseId: "wh-1",
+      sku: "LY-500",
+      from: "2026-11-01",
+      to: "2026-11-28",
+      page: "0",
+      size: "15",
+    });
+  });
+
+  it("BE từ chối kho khác (403 OUT_OF_DATA_SCOPE) → báo không xem được kho này", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          "/reports/stock-summary": () => {
+            throw apiError(403, "OUT_OF_DATA_SCOPE");
+          },
+        },
+      },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", "?warehouseId=wh-9");
+    expect(await screen.findByText("Bạn không xem được báo cáo của kho này.")).toBeInTheDocument();
+  });
+
+  it("BE trả 400 → câu của BE và nút Thử lại", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          "/reports/stock-summary": () => {
+            throw apiError(400, "VALIDATION_FAILED", undefined, "Kỳ báo cáo không hợp lệ");
+          },
+        },
+      },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT");
+    expect(await screen.findByText(/Kỳ báo cáo không hợp lệ/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+  });
+});

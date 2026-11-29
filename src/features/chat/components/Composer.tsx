@@ -8,7 +8,14 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-import { useChatFailure, useSendAttachment, useSendNote, useSendText } from "../mutations";
+import {
+  mentionNotReaderIds,
+  mentionNotReaderMessage,
+  useChatFailure,
+  useSendAttachment,
+  useSendNote,
+  useSendText,
+} from "../mutations";
 import { CannedPicker } from "./CannedPicker";
 import { ComposerAttachment } from "./ComposerAttachment";
 import { ComposerModeBanner, ComposerModeToggle, ReplyMentionWarning } from "./ComposerModeToggle";
@@ -48,7 +55,13 @@ export function Composer({
   const [clientMessageId, setClientMessageId] = useState(() => crypto.randomUUID());
   const area = useRef<HTMLTextAreaElement>(null);
   const bannerId = useId();
-  const mention = useMentionComposer({ enabled: mode === "note", text, setText, area });
+  const mention = useMentionComposer({
+    conversationId,
+    enabled: mode === "note",
+    text,
+    setText,
+    area,
+  });
   const sendText = useSendText();
   const sendNote = useSendNote();
   const sendFile = useSendAttachment();
@@ -63,7 +76,13 @@ export function Composer({
       setError(null);
       setClientMessageId(crypto.randomUUID());
     },
-    onError: (failure: unknown) => setError(describeError(failure)),
+    onError: (failure: unknown) => {
+      // C-5 (QUYET-DINH A4): người được nhắc không đọc được hội thoại → nêu tên họ ngay dưới ô soạn, ghi chú giữ nguyên.
+      const notReaders = mentionNotReaderIds(failure);
+      setError(
+        notReaders ? mentionNotReaderMessage(mention.namesOf(notReaders)) : describeError(failure),
+      );
+    },
   };
   const submit = () => {
     const trimmed = text.trim();

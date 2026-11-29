@@ -39,7 +39,7 @@ export const chatKeys = {
   gap: (id: string) => [...chatKeys.messages(id), "gap"] as const,
   overview: (customerId: string) => [...chatKeys.all, "overview", customerId] as const,
   transfer: (installmentId: string) => [...chatKeys.all, "transfer", installmentId] as const,
-  staff: (q: string) => [...chatKeys.all, "staff", q] as const,
+  staff: (q: string, conversationId = "") => [...chatKeys.all, "staff", q, conversationId] as const,
   agents: () => [...chatKeys.all, "agents"] as const,
   search: (q: string, page: number) => [...chatKeys.all, "search", q, page] as const,
   unread: () => [...chatKeys.all, "unread"] as const,
@@ -59,11 +59,11 @@ export function useAgents(enabled: boolean) {
   });
 }
 
-/** BE-11: ô chọn người được @nhắc; chỉ gọi khi đang gõ "@". */
-export function useStaffSearch(q: string, enabled: boolean) {
+/** BE-11 / C-5: ô chọn người được @nhắc — chỉ người đọc được hội thoại này; chỉ gọi khi đang gõ "@". */
+export function useStaffSearch(q: string, conversationId: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: chatKeys.staff(q),
-    queryFn: ({ signal }) => listStaff(q, signal),
+    queryKey: chatKeys.staff(q, conversationId),
+    queryFn: ({ signal }) => listStaff(q, conversationId, signal),
     enabled,
   });
 }

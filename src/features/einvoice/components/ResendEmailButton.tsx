@@ -17,9 +17,9 @@ import { useResendEInvoiceEmail } from "../mutations";
  * chưa có e-mail nhận hoá đơn — Sale ghi e-mail vào hồ sơ pháp lý rồi gửi lại; hoặc thư trước đi tới địa chỉ đã sửa.
  * Thư đi tới e-mail nhận hoá đơn HIỆN TẠI của khách; BE trả địa chỉ đó và màn hiện nó.
  *
- * Dùng ở chi tiết hoá đơn (Kế toán) và trên thông báo "chưa gửi được thư" trong hộp thư của Sale — Sale không có quyền
- * xem hoá đơn (`einvoices`), thông báo là chỗ duy nhất Sale thấy hoá đơn (BE `sourceId`). Quyền
- * `customer-legal-profiles:UPDATE`; không có quyền → không hiện. UI-only — BE kiểm lại.
+ * Dùng ở chi tiết hoá đơn (Kế toán, Sale xem hoá đơn của khách mình) và trên thông báo "chưa gửi được thư" trong hộp
+ * thư (BE `sourceId`). Quyền riêng `einvoice-mails:UPDATE` (QUYET-DINH F1), không phải quyền sửa hồ sơ pháp lý: Kế toán
+ * không sửa hồ sơ mà vẫn gửi lại được. Không có quyền → không hiện. UI-only — BE kiểm lại.
  */
 export function ResendEmailButton({
   einvoiceId,

@@ -1,0 +1,204 @@
+/**
+ * HOP-DONG-API-1 §E3 / §C-C — phạm vi đọc chat (QUYET-DINH A1-A5): "Tất cả" chỉ cho người giám sát, cờ URL theo tên BE,
+ * 404 nói "không còn phụ trách" kèm đường về hộp thư, @nhắc chỉ người đọc được hội thoại.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { CHAT_PERMISSIONS } from "@/constants";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+
+import { ChatConversationScreen, ChatInbox } from "..";
+import {
+  CONVERSATION_ID,
+  conversation,
+  customerText,
+  messagePage,
+  overview,
+} from "../__fixtures__/chat";
+
+import type { TestRole } from "@/test/api-screen";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(() => vi.restoreAllMocks());
+
+const INBOX = "/chat/conversations";
+const inboxCalls = (api: ReturnType<typeof mockApi>) =>
+  api.get.mock.calls
+    .filter(([url]) => url === INBOX)
+    .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
+
+function renderInbox(role: TestRole, search = "", supervisor = false) {
+  const api = mockApi(
+    role,
+    { get: { [INBOX]: () => bePage([conversation]) } },
+    supervisor ? { extra: [CHAT_PERMISSIONS.superviseRead] } : {},
+  );
+  renderScreen(<ChatInbox />, role, search);
+  return api;
+}
+
+describe("Hộp thư — phạm vi theo quyền (§E3)", () => {
+  it("Sale: không có 'Tất cả', mặc định 'Của tôi' ngay từ lần gọi đầu; 'Chưa phân công' gọi là 'Hàng chờ'", async () => {
+    const api = renderInbox("SALES_STAFF");
+    await screen.findByText("Báo giá ly logo xanh");
+    const group = screen.getByRole("group", { name: "Phạm vi" });
+    expect(within(group).queryByRole("button", { name: "Tất cả" })).toBeNull();
+    expect(within(group).getByRole("button", { name: "Hàng chờ" })).toBeInTheDocument();
+    expect(within(group).queryByRole("button", { name: "Chưa phân công" })).toBeNull();
+    const calls = inboxCalls(api);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect(call.mine).toBe("true");
+  });
+
+  it("Sale mở ?scope=all → bị đổi thành 'Của tôi' (BE cũng chỉ trả hội thoại họ đọc được)", async () => {
+    const api = renderInbox("SALES_STAFF", "?scope=all");
+    await screen.findByText("Báo giá ly logo xanh");
+    for (const call of inboxCalls(api)) expect(call.mine).toBe("true");
+    expect(
+      within(screen.getByRole("group", { name: "Phạm vi" })).getByRole("button", {
+        name: "Của tôi",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("Sales Manager không có chat-supervision:READ: cũng không có 'Tất cả'", async () => {
+    const api = renderInbox("SALES_MANAGER");
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(screen.queryByRole("button", { name: "Tất cả" })).toBeNull();
+    expect(inboxCalls(api)[0]?.mine).toBe("true");
+  });
+
+  it("người giám sát: 'Tất cả' là mặc định (không cờ phạm vi)", async () => {
+    const api = renderInbox("SALES_MANAGER", "", true);
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(screen.getByRole("button", { name: "Tất cả" })).toHaveAttribute("aria-pressed", "true");
+    const first = inboxCalls(api)[0];
+    expect(first?.mine).toBeUndefined();
+    expect(first?.unassigned).toBeUndefined();
+  });
+
+  it("Kế toán (không có quyền chat): trang bị chặn, không gọi hộp thư", async () => {
+    const api = renderInbox("ACCOUNTANT");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(inboxCalls(api)).toHaveLength(0);
+  });
+});
+
+describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Việc của bạn')", () => {
+  it("?scope=mine&unread=1 → mine=true&unread=true; nút 'Chưa đọc' bật, bấm thì bỏ", async () => {
+    const api = renderInbox("SALES_STAFF", "?scope=mine&unread=1");
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(inboxCalls(api)[0]).toMatchObject({ mine: "true", unread: "true", page: "0" });
+    const unread = screen.getByRole("button", { name: "Chưa đọc" });
+    expect(unread).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(unread);
+    await waitFor(() => expect(inboxCalls(api).at(-1)?.unread).toBeUndefined());
+  });
+
+  it.each([
+    ["?unassigned=true", "unassigned", "Hàng chờ"],
+    ["?overdue=true", "overdue", "Quá hạn"],
+  ])("người giám sát mở %s → gửi %s=true, nút '%s' bật", async (search, flag, label) => {
+    const api = renderInbox("SALES_MANAGER", search, true);
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(inboxCalls(api)[0]?.[flag]).toBe("true");
+    expect(screen.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("?status=ESCALATED và ?customerId= gửi nguyên văn", async () => {
+    const api = renderInbox("SALES_MANAGER", "?status=ESCALATED&customerId=cus-1", true);
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(inboxCalls(api)[0]).toMatchObject({ status: "ESCALATED", customerId: "cus-1" });
+  });
+});
+
+const BASE = `/chat/conversations/${CONVERSATION_ID}`;
+
+describe("Hội thoại không đọc được (C-2, QUYET-DINH A2)", () => {
+  it("404 → 'không còn phụ trách' + đường về hộp thư, không có 'Thử lại'", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [BASE]: () => {
+          throw apiError(404, "CHAT_CONVERSATION_NOT_FOUND");
+        },
+        [`${BASE}/messages`]: () => {
+          throw apiError(404, "CHAT_CONVERSATION_NOT_FOUND");
+        },
+      },
+    });
+    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    expect(
+      await screen.findByText(/Không tìm thấy hội thoại hoặc bạn không còn phụ trách khách này/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Về hộp thư" })).toHaveAttribute("href", "/admin/chat");
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+
+  it("lỗi khác (500) vẫn có 'Thử lại'", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [BASE]: () => {
+          throw apiError(500, "INTERNAL_ERROR");
+        },
+        [`${BASE}/messages`]: () => messagePage([customerText]),
+      },
+    });
+    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    expect(await screen.findByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+  });
+});
+
+describe("@nhắc chỉ người đọc được hội thoại (C-5, QUYET-DINH A4)", () => {
+  const LAN = { id: "11111111-1111-4111-8111-111111111111", name: "Lê Lan", roles: [] };
+
+  it("409 CHAT_MENTION_NOT_READER → câu lỗi tại chỗ nêu tên người đó, ghi chú giữ nguyên", async () => {
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        [BASE]: () => ({ ...conversation, assignedAgentId: "u-test" }),
+        [`${BASE}/messages`]: () => messagePage([customerText]),
+        [`/chat/customers/${conversation.customerId}/overview`]: () => overview,
+        "/chat/staff": () => [LAN],
+      },
+      post: {
+        [`${BASE}/notes`]: () => {
+          throw apiError(409, "CHAT_MENTION_NOT_READER", undefined, "BE message", {
+            userIds: [LAN.id],
+          });
+        },
+      },
+    });
+    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    await userEvent.click(await screen.findByRole("radio", { name: "Ghi chú nội bộ" }));
+    const box = screen.getByLabelText("Ghi chú nội bộ");
+    await userEvent.type(box, "Nhờ @Lê");
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        "/chat/staff",
+        expect.objectContaining({
+          params: expect.objectContaining({ conversationId: CONVERSATION_ID }),
+        }),
+      ),
+    );
+    await userEvent.click(await screen.findByRole("option", { name: /Lê Lan/ }));
+    await userEvent.type(box, "xem giúp");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" }));
+    expect(
+      await screen.findByText(/Lê Lan không xem được hội thoại này .*chuyển hội thoại/),
+    ).toBeInTheDocument();
+    expect(box).toHaveValue("Nhờ @Lê Lan xem giúp");
+  });
+});

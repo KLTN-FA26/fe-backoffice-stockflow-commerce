@@ -13,6 +13,7 @@ import {
 } from "./api";
 import { getCreditPosition } from "./credit-profile-api";
 import { listCustomerOrders, listCustomerQuotes } from "./documents-api";
+import { getPaymentSchedule } from "./payment-schedule-api";
 import { listCreditPositions, listSalesContacts } from "./list-extras-api";
 
 import type { ListCustomerParams } from "./api";
@@ -52,6 +53,16 @@ export function useCreditProfile(id: string, enabled = true) {
   return useQuery({
     queryKey: sub(id, "credit-profile"),
     queryFn: ({ signal }) => getCreditProfile(id, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** S-1: lịch thanh toán mặc định (`customer-payment-schedules:READ`). */
+export function usePaymentSchedule(id: string, enabled = true) {
+  return useQuery({
+    queryKey: sub(id, "payment-schedule"),
+    queryFn: ({ signal }) => getPaymentSchedule(id, signal),
     enabled,
     ...QUERY_TIMES.detail,
   });

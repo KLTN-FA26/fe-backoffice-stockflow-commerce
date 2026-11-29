@@ -136,6 +136,21 @@ export const EINVOICE_LABELS = {
     /** Chip lọc theo đơn khi chưa có dòng nào mang số đơn — không hiện UUID. */
     orderChipUnknown: "Đơn đã chọn",
     customerChip: "Khách hàng",
+    /**
+     * HOP-DONG-API-1 §C-I I-1 `responsibleToMe`: khách người xem đang phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4).
+     * Mặc định bật với hồ sơ công việc "Kinh doanh".
+     */
+    responsibleToMe: "Khách tôi phụ trách",
+    /** Chip lọc theo cảnh báo (`?warning=`, liên kết từ "Việc của bạn"). */
+    warningChip: "Cảnh báo",
+    /** Tên ngắn của cảnh báo trên chip lọc; cảnh báo khác hiện mã nguyên văn. */
+    warningShort: {
+      BUYER_PROFILE_INCOMPLETE: "Thiếu thông tin bên mua",
+      BUYER_EMAIL_MISSING: "Thiếu e-mail nhận hoá đơn",
+      TAX_CLASS_UNKNOWN: "Chưa xác định nhóm thuế",
+      UNKNOWN_TO_PROVIDER: "Nhà cung cấp không biết giao dịch",
+      SIGNATURE_INVALID: "Chữ ký số không hợp lệ",
+    } as Readonly<Record<string, string>>,
     clearFilters: "Bỏ bộ lọc",
     drawUp: "Lập nháp",
     emptyTitle: "Chưa có hoá đơn điện tử",
@@ -153,6 +168,18 @@ export const EINVOICE_LABELS = {
     dueAt: "Hạn phát hành",
     grandTotal: "Tổng có thuế",
     status: "Trạng thái",
+  },
+  /**
+   * HOP-DONG-API-1 §E8: người không xử lý hoá đơn (không có `einvoices:UPDATE`, vd Sale) chỉ thấy điều mình phải bổ sung
+   * trên hồ sơ pháp lý của khách — không thấy cảnh báo thuế / nhà cung cấp của Kế toán.
+   */
+  salesTodo: {
+    title: "Cần bổ sung hồ sơ pháp lý của khách",
+    BUYER_PROFILE_INCOMPLETE:
+      "Hồ sơ bên mua thiếu tên, mã số thuế hoặc địa chỉ — hoá đơn chưa phát hành được tới khi hồ sơ đủ.",
+    BUYER_EMAIL_MISSING:
+      "Khách chưa có e-mail nhận hoá đơn — ghi e-mail vào hồ sơ pháp lý để hệ thống gửi được hoá đơn cho khách.",
+    openProfile: "Mở hồ sơ pháp lý của khách",
   },
   detail: {
     general: "Thông tin chung",
