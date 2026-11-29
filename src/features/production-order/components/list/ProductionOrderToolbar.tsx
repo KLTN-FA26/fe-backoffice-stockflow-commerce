@@ -1,34 +1,22 @@
 "use client";
 
-import Link from "next/link";
-import { Plus } from "lucide-react";
-
-import {
-  ADMIN_ROUTES,
-  PRODUCTION_LABELS,
-  PRODUCTION_ORDER_STATUS_LABELS,
-  PRODUCTION_ORDER_STATUSES,
-  UI_LABELS,
-} from "@/constants";
+import { PRODUCTION_LABELS, PRODUCTION_ORDER_STATUS_LABELS } from "@/constants";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
 import { filterLabelOnRows } from "@/features/production-order/selectors";
 
-import { FilterSelect } from "@/components/backoffice/FilterSelect";
-import {
-  ListToolbar,
-  TOOLBAR_ACTION_CLASS,
-  TOOLBAR_PRIMARY_CLASS,
-} from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+
+import { PRODUCTION_ORDER_COLUMN_KEYS, PRODUCTION_ORDER_COLUMN_LABELS } from "./columns";
+import { PRODUCTION_ORDER_STATUS_OPTIONS } from "./header-filters";
 
 import type { ProductionOrderStatus } from "@/constants";
+import type { ColumnVisibility } from "@/hooks/use-column-visibility";
+import type { ProductionOrderColumn } from "./columns";
 import type { ProductionOrderListState } from "./useProductionOrderListState";
 
 const L = PRODUCTION_LABELS.order;
-// Docs 17 §5.3 (chốt lại 2026-11-20): `Pending Approval` chỉ còn trong lịch sử — lọc theo nó luôn rỗng
-const STATUS_OPTIONS = PRODUCTION_ORDER_STATUSES.filter(
-  (value) => value !== "PENDING_APPROVAL",
-).map((value) => ({ value, label: PRODUCTION_ORDER_STATUS_LABELS[value] }));
+const S = PRODUCTION_LABELS.schedule;
 
 interface Option {
   value: string;
@@ -40,36 +28,66 @@ const labelOf = (options: Option[], value: string | null, onRows: () => string |
   value ? (options.find((o) => o.value === value)?.label ?? onRows() ?? L.pickedFilter) : L.all;
 
 /**
- * Toolbar danh sách Đơn sản xuất (Mode A): tìm trong trang, lọc trạng thái (BE nhận MỘT trạng thái), facet đơn vị /
- * kho nhận (chỉ hiện khi người dùng đọc được danh mục đó), nút "Lập Đơn sản xuất" khi có quyền CREATE.
+ * Thanh tìm + cấu hình kiểu Vercel (backoffice-erp-ui A2–A4): hàng tìm chỉ có ô tìm trong trang; nút "Bộ lọc" (cột Đơn
+ * vị, Kho nhận, Trạng thái — BE nhận MỘT giá trị mỗi tham số, bấm lại để bỏ) và "Ẩn hiện cột" ở đầu thanh cấu hình.
+ * Không có nút lập: lập ở tab "Cần lập đơn sản xuất" (BR-05).
  */
 export function ProductionOrderToolbar({
   s,
   producerOptions,
   warehouseOptions,
-  canCreate,
+  columns,
 }: {
   s: ProductionOrderListState;
   producerOptions: Option[];
   warehouseOptions: Option[];
-  canCreate: boolean;
+  columns: ColumnVisibility<ProductionOrderColumn>;
 }) {
+  const panelColumn = (
+    title: string,
+    options: Option[],
+    value: string | null,
+    set: (v: string | null) => void,
+  ) =>
+    options.length > 0 && (
+      <ListFilterColumn
+        title={title}
+        searchPlaceholder={S.optionSearch}
+        emptyText={S.optionEmpty}
+        options={options}
+        isChecked={(option) => option === value}
+        onSelect={(option) => set(option === value ? null : option)}
+      />
+    );
   return (
-    <ListToolbar<ProductionOrderStatus, string, string>
+    <ListToolbar<ProductionOrderStatus, never, ProductionOrderColumn>
+      {...columnToolbarProps(columns, PRODUCTION_ORDER_COLUMN_LABELS, PRODUCTION_ORDER_COLUMN_KEYS)}
+      controlsIn="summary"
+      statusInHeader
       search={s.q}
       onSearchChange={s.setQ}
       searchPlaceholder={L.searchPlaceholder}
-      statusOptions={STATUS_OPTIONS}
+      statusOptions={PRODUCTION_ORDER_STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
-      // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
       onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
       onClearStatuses={() => s.setStatus(null)}
       hasStatusFilter={s.status !== null}
+      filterPanel={
+        <>
+          {panelColumn(L.producerFilter, producerOptions, s.producerId, s.setProducerId)}
+          {panelColumn(L.warehouseFilter, warehouseOptions, s.warehouseId, s.setWarehouseId)}
+        </>
+      }
+      hasPanelFilter={s.producerId !== null || s.warehouseId !== null}
+      onClearPanelFilters={() => {
+        s.setProducerId(null);
+        s.setWarehouseId(null);
+      }}
       summaryItems={[
         {
           label: L.summarySearch,
-          value: s.q || UI_LABELS.common.notEntered,
-          active: s.q !== "",
+          value: `“${s.q}”`,
+          active: s.q.trim() !== "",
           onClear: () => s.setQ(""),
         },
         {
@@ -94,42 +112,14 @@ export function ProductionOrderToolbar({
           active: s.warehouseId !== null,
           onClear: () => s.setWarehouseId(null),
         },
-      ]}
-      facets={
-        <>
-          {producerOptions.length > 0 && (
-            <FilterSelect
-              id="po-producer"
-              label={L.producerFilter}
-              allLabel={L.all}
-              value={s.producerId}
-              options={producerOptions}
-              onChange={s.setProducerId}
-            />
-          )}
-          {warehouseOptions.length > 0 && (
-            <FilterSelect
-              id="po-warehouse"
-              label={L.warehouseFilter}
-              allLabel={L.all}
-              value={s.warehouseId}
-              options={warehouseOptions}
-              onChange={s.setWarehouseId}
-            />
-          )}
-        </>
-      }
-      actions={
-        canCreate && (
-          <Button asChild size="sm" className={`${TOOLBAR_ACTION_CLASS} ${TOOLBAR_PRIMARY_CLASS}`}>
-            <Link href={ADMIN_ROUTES.productionScheduleDrawUp}>
-              <Plus className="size-3.5" /> {L.drawUp}
-            </Link>
-          </Button>
-        )
-      }
-      onResetAll={s.clearFilters}
-      resetDisabled={!s.hasFilters}
+        columnSummaryItem(columns),
+        // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
+      ].filter((item) => item.active)}
+      onResetAll={() => {
+        s.clearFilters();
+        columns.reset();
+      }}
+      resetDisabled={!s.hasFilters && !columns.hasColumnConfig}
     />
   );
 }

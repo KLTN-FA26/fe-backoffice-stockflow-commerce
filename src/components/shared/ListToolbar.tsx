@@ -232,6 +232,9 @@ export function ToolbarSwitch({
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-brand/30 inline-flex h-(--control-size) items-center gap-2 rounded-(--control-radius) border px-3 text-[0.8125rem] shadow-(--control-shadow) outline-none focus-visible:ring-2",
+        // Trên thanh cấu hình kiểu Vercel (`controlsIn="summary"`): cùng cỡ / bo tròn / chữ với nút "Bộ lọc", "Ẩn hiện cột"
+        "group-data-[pill]/tools:h-8 group-data-[pill]/tools:rounded-full group-data-[pill]/tools:font-medium",
+        !checked && "group-data-[pill]/tools:text-ink-primary",
         checked && "border-info bg-info/10 text-info hover:bg-info/10 hover:text-info",
       )}
     >
@@ -616,7 +619,12 @@ export function ListToolbar<Status extends string, Field extends string, Column 
           </PopoverContent>
         </Popover>
       )}
-      {tools}
+      {/* Thanh cấu hình kiểu Vercel: công cụ riêng (vd ToolbarSwitch) đổi sang dáng viên bo tròn như nút lọc / cột */}
+      {tools && (
+        <div className="group/tools contents" data-pill={pill || undefined}>
+          {tools}
+        </div>
+      )}
     </>
   );
 

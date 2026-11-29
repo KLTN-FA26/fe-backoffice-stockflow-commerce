@@ -131,6 +131,9 @@ export const PRODUCTION_LABELS = {
     /** Chip lọc theo id khi không đọc được danh mục và chưa có dòng nào mang tên — không hiện mảnh UUID (#286). */
     pickedFilter: "Đã chọn",
     summarySearch: "Tìm trong trang",
+    viewDetail: "Xem chi tiết",
+    rowActions: (code: string) => `Thao tác — ${code}`,
+    actions: "Thao tác",
     emptyTitle: "Chưa có đơn sản xuất",
     emptyDescription: "Đơn sản xuất được lập từ đợt giao còn thiếu của đơn bán đã ký hợp đồng.",
     errorCopy: errorCopy("Đơn sản xuất", "Đơn sản xuất"),
@@ -424,10 +427,8 @@ export const PRODUCTION_LABELS = {
     producerFilter: "Đơn vị sản xuất",
     warehouseFilter: "Kho",
     dateRange: "Khoảng ngày",
-    alertsFilter: "Cảnh báo",
     from: "Từ ngày",
     to: "Đến ngày",
-    alertsOnly: "Chỉ dòng có cảnh báo",
     /** Công tắc hiện sẵn trên thanh công cụ (thay hộp tích trong lọc cột Cảnh báo). */
     alertsSwitch: "Chỉ cảnh báo",
     all: "Tất cả",

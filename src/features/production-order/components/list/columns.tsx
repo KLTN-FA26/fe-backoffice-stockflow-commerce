@@ -1,5 +1,7 @@
 "use client";
 
+import { Eye } from "lucide-react";
+
 import { PRODUCTION_LABELS, PRODUCTION_ORDER_COLUMNS as C } from "@/constants";
 import { formatNumber } from "@/lib/format";
 
@@ -10,6 +12,7 @@ import {
 } from "@/features/production-order/selectors";
 
 import { CELL, codeCell, dateCell, textCell, ToneDot } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { producerLabel, ProductionStatusDot, shortId } from "../parts";
 
@@ -18,6 +21,36 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductionOrder } from "@/features/production-order/types";
 
 const L = PRODUCTION_LABELS.order;
+
+/** Key cột theo thứ tự hiển thị + cột thao tác — nguồn cho ẩn hiện cột (data-table-mode-a §4.2). */
+export const PRODUCTION_ORDER_COLUMN_KEYS = [
+  C.CODE,
+  C.PRODUCER,
+  C.WAREHOUSE,
+  C.NEED_BY,
+  C.EXPECTED,
+  C.CARTONS,
+  C.SAMPLE,
+  C.STATUS,
+  "actions",
+] as const;
+export type ProductionOrderColumn = (typeof PRODUCTION_ORDER_COLUMN_KEYS)[number];
+/** Mã (link chi tiết) và thao tác luôn hiện. */
+export const LOCKED_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] = [
+  C.CODE,
+  "actions",
+];
+export const PRODUCTION_ORDER_COLUMN_LABELS: Record<ProductionOrderColumn, string> = {
+  ...L.column,
+  actions: L.actions,
+};
+
+/** Cột "Thao tác": mọi thao tác của dòng gom vào nút "⋯" (backoffice-erp-ui A6). */
+export const productionOrderActionsColumn = (onOpen: (row: ProductionOrder) => void) =>
+  rowActionsColumn<ProductionOrder>((row) => ({
+    label: L.rowActions(row.code),
+    actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => onOpen(row) }],
+  }));
 
 /** Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. */
 export function buildProductionOrderColumns(
@@ -71,8 +104,7 @@ export function buildProductionOrderColumns(
       key: C.STATUS,
       header: col.status,
       cell: (row) => <ProductionStatusDot status={row.status} />,
-      // Ghim phải + không xuống dòng: bảng rộng hơn màn hình vẫn thấy đủ nhãn trạng thái ("Đang sản xuất"), không bị cắt
-      sticky: "right",
+      // Không xuống dòng: nhãn trạng thái dài ("Đã gửi đơn vị sản xuất") không bị cắt; cột ghim phải là "Thao tác"
       className: "whitespace-nowrap",
     },
   ];

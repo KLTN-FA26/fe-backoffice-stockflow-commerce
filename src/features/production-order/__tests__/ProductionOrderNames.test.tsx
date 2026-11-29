@@ -123,7 +123,7 @@ describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)
 });
 
 describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị cắt (S11-7)", () => {
-  it("cột Kho nhận hiện tên kho; cột Trạng thái ghim phải, không xuống dòng", async () => {
+  it("cột Kho nhận hiện tên kho; cột Trạng thái không xuống dòng, cột Thao tác ghim phải", async () => {
     mockProductionApi(PRODUCTION_ACTORS.coordinator, {
       get: {
         "/production-orders": () =>
@@ -135,8 +135,10 @@ describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị 
     renderProductionScreen(<ProductionOrderList />, COORDINATOR_ID);
     // Cột Kho nhận hiện mã kho (HNI), tên đầy đủ ở chú thích khi rê chuột
     expect(await screen.findByText("HNI")).toHaveAttribute("title", "Kho Hà Nội");
-    const status = screen.getByRole("columnheader", { name: "Trạng thái" });
-    expect(status).toHaveClass("sticky");
+    expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toHaveClass(
+      "whitespace-nowrap",
+    );
+    expect(screen.getByRole("columnheader", { name: "Thao tác" })).toHaveClass("sticky");
   });
 });
 

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -63,5 +63,24 @@ describe("Trang Đơn sản xuất — gộp lịch và danh sách (docs 17 §4.
     expect(all).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("PRD-ALL-0001")).toBeInTheDocument();
     expect(within(screen.getByRole("tablist")).getAllByRole("tab")).toHaveLength(3);
+  });
+});
+
+describe("Tab Tất cả theo chuẩn danh sách (backoffice-erp-ui A)", () => {
+  it("lọc Trạng thái trên header gửi đúng tham số BE, có chip và cột Thao tác với Xem chi tiết", async () => {
+    const user = userEvent.setup();
+    const { get } = setup(PRODUCTION_ACTORS.salesManager, "?tab=all");
+    await screen.findByText("PRD-ALL-0001");
+    expect(screen.getByRole("columnheader", { name: O.actions })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `Lọc ${O.column.status}` }));
+    await user.click(await screen.findByRole("option", { name: "Đang sản xuất" }));
+    await waitFor(() =>
+      expect(
+        get.mock.calls.filter(([url]) => url === "/production-orders").at(-1)?.[1],
+      ).toMatchObject({ params: { status: "IN_PRODUCTION" } }),
+    );
+    // Viên "Trạng thái **Đang sản xuất**" của thanh cấu hình, nút X bỏ riêng
+    const clear = await screen.findByRole("button", { name: `Xoá ${O.statusFilter}` });
+    expect(clear.parentElement).toHaveTextContent(`${O.statusFilter}Đang sản xuất`);
   });
 });

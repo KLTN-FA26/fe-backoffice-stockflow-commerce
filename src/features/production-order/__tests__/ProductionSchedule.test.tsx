@@ -175,9 +175,9 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     await user.type(screen.getByRole("textbox", { name: L.columnSearch(L.column.code) }), "0002");
     expect(screen.queryByText("PRD-20261120-0001")).not.toBeInTheDocument();
     expect(screen.getByText(OTHER)).toBeInTheDocument();
-    expect(
-      screen.getByText(`${L.summaryColumnSearch}: ${L.column.code} “0002”`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(L.summaryColumnSearch)).toHaveTextContent(
+      `${L.summaryColumnSearch}${L.column.code} “0002”`,
+    );
     expect(tab(L.tabs.orders)).toHaveTextContent("1");
     expect(scheduleCalls(get)).toBe(calls);
   });
@@ -241,7 +241,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
       await user.click(screen.getByRole("option", { name: L.column.warehouse }));
       expect(warehouseHeader()).not.toBeInTheDocument();
-      expect(screen.getByText(`${L.summaryColumns}: 9/10`)).toBeInTheDocument();
+      expect(screen.getByText(L.summaryColumns)).toHaveTextContent(`${L.summaryColumns}9/10`);
       await user.keyboard("{Escape}");
       await user.click(screen.getByRole("button", { name: `Xoá ${L.summaryColumns}` }));
       expect(warehouseHeader()).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
           within(orders)
             .getAllByRole("columnheader")
             .map((th) => th.textContent),
-        ).toEqual([L.column.code, L.column.status]),
+        ).toEqual([L.column.code, L.column.status, PRODUCTION_LABELS.order.actions]),
       );
     });
   });
