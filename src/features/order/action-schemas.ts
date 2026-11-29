@@ -9,7 +9,11 @@
 import { z } from "zod";
 
 import { ORDER_LIMITS } from "@/constants/numbers";
+import { CANCELLATION_REQUEST_LABELS } from "@/constants/labels-order-cancellation-request";
+import { FEE_BEARER_LABELS } from "@/constants/labels-order";
 import { ORDER_CANCELLATION_REASON_CODES } from "@/constants/orders";
+
+import { feeBearerSchema } from "./input-schemas";
 
 /* ── Credit hold (SCRUM-427) ─────────────────────────────────────────── */
 
@@ -66,13 +70,29 @@ export const adminCancelOrderSchema = z
       .max(ORDER_LIMITS.cancelNoteMax, `Ghi chú tối đa ${ORDER_LIMITS.cancelNoteMax} ký tự`)
       .optional(),
     retainedPercent: z
-      .number()
+      .number({ error: CANCELLATION_REQUEST_LABELS.fee.percentInvalid })
       .min(ORDER_LIMITS.retainedPercentMin, "Tỷ lệ giữ lại không được âm")
       .max(ORDER_LIMITS.retainedPercentMax, "Tỷ lệ giữ lại tối đa 100%")
       .optional(),
     agreedFee: agreedFeeSchema.optional(),
+    /** D46 / D50 (FB-STAFF): bên chịu phí — bắt buộc khi có phí, không mặc định; không có phí thì không gửi. */
+    feeBearer: feeBearerSchema.optional(),
   })
   .superRefine((value, ctx) => {
+    // D50 — BE `OrderWebMapper#toFee`: có phí (% > 0 hoặc khoản thoả thuận) thì BẮT BUỘC bên chịu phí; có bên chịu mà
+    // không có phí thì 400
+    const sharePercent = value.retainedPercent ?? 0;
+    const hasFee = value.agreedFee !== undefined || sharePercent > 0;
+    if (hasFee && value.feeBearer === undefined) {
+      ctx.addIssue({ code: "custom", path: ["feeBearer"], message: FEE_BEARER_LABELS.required });
+    }
+    if (!hasFee && value.feeBearer !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["retainedPercent"],
+        message: CANCELLATION_REQUEST_LABELS.fee.percentInvalid,
+      });
+    }
     // BE Order#cancel: reasonCode OTHER bắt buộc có note (VALIDATION_FAILED)
     if (value.reasonCode === "OTHER" && !value.note) {
       ctx.addIssue({ code: "custom", path: ["note"], message: "Lý do khác cần ghi chú" });
