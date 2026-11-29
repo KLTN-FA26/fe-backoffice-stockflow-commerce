@@ -14,8 +14,8 @@ export const lotTraceKeys = {
   ...createQueryKeys<LotListParams>("lot-traces"),
   trace: (lotId: string, warehouseId: string | null) =>
     ["lot-traces", "detail", lotId, warehouseId] as const,
-  movements: (lotId: string, page: number, size: number) =>
-    ["lot-traces", "movements", lotId, page, size] as const,
+  movements: (lotId: string, warehouseId: string | null, page: number, size: number) =>
+    ["lot-traces", "movements", lotId, warehouseId, page, size] as const,
 };
 
 export const useLots = createListQuery<Lot, LotListParams>(lotTraceKeys, listLots);
@@ -29,10 +29,17 @@ export function useLotTrace(lotId: string, warehouseId: string | null, enabled: 
   });
 }
 
-export function useLotMovements(lotId: string, page: number, size: number, enabled: boolean) {
+export function useLotMovements(
+  lotId: string,
+  warehouseId: string | null,
+  page: number,
+  size: number,
+  enabled: boolean,
+) {
   return useQuery({
-    queryKey: lotTraceKeys.movements(lotId, page, size),
-    queryFn: ({ signal }) => listLotMovements({ lotId, page, size }, signal),
+    queryKey: lotTraceKeys.movements(lotId, warehouseId, page, size),
+    queryFn: ({ signal }) =>
+      listLotMovements({ lotId, warehouseId: warehouseId ?? undefined, page, size }, signal),
     enabled,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,

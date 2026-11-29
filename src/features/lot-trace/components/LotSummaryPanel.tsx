@@ -6,7 +6,7 @@ import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 
 import { LOT_TRACE_LABELS } from "../labels";
-import { originText, unitsText } from "../selectors";
+import { originText, receivingWarehouseText, unitsText } from "../selectors";
 
 import type { Lot } from "../types";
 
@@ -32,13 +32,11 @@ export function LotSummaryPanel({ lot }: { lot: Lot }) {
           )}
         </Fact>
         <Fact label={LOT_TRACE_LABELS.columns.sku} mono>
-          {lot.sku ?? "—"}
+          {lot.sku}
         </Fact>
-        <Fact label={D.receivingWarehouse}>{lot.receivingWarehouseName ?? "—"}</Fact>
-        <Fact label={D.receivedAt}>
-          {lot.firstReceivedAt ? formatDate(lot.firstReceivedAt) : "—"}
-        </Fact>
-        <Fact label={D.received}>{unitsText(lot.received)}</Fact>
+        <Fact label={D.receivingWarehouse}>{receivingWarehouseText(lot)}</Fact>
+        <Fact label={D.receivedAt}>{lot.receivedAt ? formatDate(lot.receivedAt) : "—"}</Fact>
+        <Fact label={D.received}>{unitsText(lot.receivedQuantity)}</Fact>
         <Fact label={D.onHand}>{unitsText(lot.onHand)}</Fact>
         <Fact label={D.available}>{unitsText(lot.available)}</Fact>
         <Fact label={D.held}>{unitsText(lot.held)}</Fact>

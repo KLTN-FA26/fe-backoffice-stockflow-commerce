@@ -52,12 +52,19 @@ export async function getLotTrace(
   return lotTraceSchema.parse(data);
 }
 
-/** `GET /inventory/lots/{lotId}/movements` — sổ biến động của lô. */
+/**
+ * `GET /inventory/lots/{lotId}/movements?warehouseId` — sổ biến động của lô, cùng kho với phần tổng quan khi trang chi
+ * tiết mở theo một kho (BE thu hẹp theo kho như `GET /{lotId}`).
+ */
 export async function listLotMovements(
-  input: { lotId: string; page: number; size: number },
+  input: { lotId: string; warehouseId?: string; page: number; size: number },
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<LotMovement>> {
-  const params = { page: String(Math.max(0, input.page)), size: String(input.size) };
+  const params: Record<string, string> = {
+    page: String(Math.max(0, input.page)),
+    size: String(input.size),
+  };
+  if (input.warehouseId) params.warehouseId = input.warehouseId;
   const { data } = await api.get<unknown>(one(input.lotId, "/movements"), { params, signal });
   return lotMovementPageSchema.parse(data);
 }

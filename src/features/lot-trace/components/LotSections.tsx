@@ -1,13 +1,16 @@
 "use client";
 
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
+import { stockStatusDisplay } from "@/constants/inventory";
+import { formatDateTime } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { HiddenDuringCountBadge } from "@/components/shared/HiddenDuringCountBadge";
+import { StatusDot } from "@/components/shared/StatusDot";
 
 import { LOT_TRACE_LABELS } from "../labels";
-import { unitsText } from "../selectors";
+import { holdStatusText, unitsText } from "../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { LotBalance, LotHold, LotOrderLeg } from "../types";
@@ -17,7 +20,7 @@ const NUM = "tabular-nums whitespace-nowrap";
 const LINK = "text-accent-text font-mono hover:underline";
 
 /** Số đơn: link khi người xem mở được trang đơn (UI-only — trang đơn và BE kiểm lại). */
-function OrderLink({
+export function OrderLink({
   orderId,
   orderNumber,
 }: {
@@ -38,43 +41,60 @@ function OrderLink({
   );
 }
 
+/** Số cái ở vị trí; vị trí đang kiểm kê: BE ẩn số → "Đang kiểm kê", không bao giờ hiện 0. */
+function balanceQuantity(b: LotBalance, value: number | null | undefined) {
+  return b.hiddenDuringCount ? (
+    <HiddenDuringCountBadge />
+  ) : (
+    <span className={NUM}>{unitsText(value)}</span>
+  );
+}
+
+/** BE `Balance(locationCode, status, onHand, held, hiddenDuringCount)` — kho là tiền tố của mã vị trí. */
 const BALANCE_COLUMNS: ColumnDef<LotBalance>[] = [
-  {
-    key: "warehouse",
-    header: LOT_TRACE_LABELS.columns.warehouse,
-    cell: (b) => b.warehouseName ?? "—",
-  },
   {
     key: "location",
     header: D.location,
-    cell: (b) => <span className="font-mono">{b.locationCode ?? "—"}</span>,
+    cell: (b) => <span className="font-mono">{b.locationCode}</span>,
   },
   {
-    key: "quantity",
-    header: D.quantity,
+    key: "status",
+    header: D.status,
+    cell: (b) => <StatusDot domain="stock" status={stockStatusDisplay(b.status)} />,
+  },
+  {
+    key: "onHand",
+    header: D.locationOnHand,
     align: "right",
-    // Vị trí đang kiểm kê: BE ẩn số lượng → "Đang kiểm kê", không bao giờ hiện 0
-    cell: (b) =>
-      b.hiddenDuringCount ? (
-        <HiddenDuringCountBadge />
-      ) : (
-        <span className={NUM}>{unitsText(b.quantity)}</span>
-      ),
+    cell: (b) => balanceQuantity(b, b.onHand),
+  },
+  {
+    key: "held",
+    header: D.heldHere,
+    align: "right",
+    cell: (b) => balanceQuantity(b, b.held),
   },
 ];
 
+/** BE `Hold` — mọi lần giữ trên thùng của lô; trạng thái nói rõ còn giữ hay đã xong (không lẫn với "đang giữ"). */
 const HOLD_COLUMNS: ColumnDef<LotHold>[] = [
   { key: "order", header: D.order, cell: (h) => <OrderLink {...h} /> },
   {
-    key: "warehouse",
-    header: LOT_TRACE_LABELS.columns.warehouse,
-    cell: (h) => h.warehouseName ?? "—",
+    key: "location",
+    header: D.location,
+    cell: (h) => <span className="font-mono">{h.locationCode}</span>,
   },
   {
     key: "quantity",
     header: D.quantity,
     align: "right",
     cell: (h) => <span className={NUM}>{unitsText(h.quantity)}</span>,
+  },
+  { key: "status", header: D.holdStatus, cell: (h) => holdStatusText(h.status) },
+  {
+    key: "reservedAt",
+    header: D.reservedAt,
+    cell: (h) => <span className={NUM}>{formatDateTime(h.reservedAt)}</span>,
   },
 ];
 
@@ -92,6 +112,11 @@ const ORDER_COLUMNS: ColumnDef<LotOrderLeg>[] = [
     header: D.putBack,
     align: "right",
     cell: (o) => <span className={NUM}>{unitsText(o.putBack)}</span>,
+  },
+  {
+    key: "lastAt",
+    header: D.lastAt,
+    cell: (o) => <span className={NUM}>{formatDateTime(o.lastAt)}</span>,
   },
 ];
 
@@ -137,7 +162,7 @@ export function LotBalancesSection({ balances }: { balances: LotBalance[] }) {
       rows={balances}
       columns={BALANCE_COLUMNS}
       empty={D.balancesEmpty}
-      rowKey={(b, i) => `${b.warehouseId ?? ""}-${b.locationCode ?? ""}-${i}`}
+      rowKey={(b, i) => `${b.locationCode}-${b.status}-${i}`}
     />
   );
 }
@@ -146,10 +171,11 @@ export function LotHoldsSection({ holds }: { holds: LotHold[] }) {
   return (
     <Section
       title={D.holds}
+      description={D.holdsNote}
       rows={holds}
       columns={HOLD_COLUMNS}
       empty={D.holdsEmpty}
-      rowKey={(h, i) => `${h.orderId ?? ""}-${i}`}
+      rowKey={(h) => h.reservationId}
     />
   );
 }
@@ -162,7 +188,7 @@ export function LotOrdersSection({ orders }: { orders: LotOrderLeg[] }) {
       rows={orders}
       columns={ORDER_COLUMNS}
       empty={D.ordersEmpty}
-      rowKey={(o, i) => `${o.orderId ?? ""}-${i}`}
+      rowKey={(o) => o.orderId}
     />
   );
 }

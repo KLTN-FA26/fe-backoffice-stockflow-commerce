@@ -12,12 +12,14 @@ import { useLotMovements } from "../queries";
 import { movementTypeText, unitsText } from "../selectors";
 
 import { LOT_TRACE_COPY } from "./copy";
+import { OrderLink } from "./LotSections";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { LotMovement } from "../types";
 
 const M = LOT_TRACE_LABELS.movements;
 
+/** BE `LotTraceResponse.Movement` — không có LPN của thùng nên không có cột thùng. */
 const COLUMNS: ColumnDef<LotMovement>[] = [
   {
     key: "occurredAt",
@@ -26,17 +28,12 @@ const COLUMNS: ColumnDef<LotMovement>[] = [
       <span className="whitespace-nowrap tabular-nums">{formatDateTime(m.occurredAt)}</span>
     ),
   },
-  { key: "type", header: M.type, cell: (m) => movementTypeText(m.movementType) },
+  { key: "type", header: M.type, cell: (m) => movementTypeText(m.type) },
   {
     key: "units",
     header: M.units,
     align: "right",
-    cell: (m) => <span className="tabular-nums">{unitsText(m.units)}</span>,
-  },
-  {
-    key: "lpn",
-    header: M.lpn,
-    cell: (m) => <span className="font-mono text-xs">{m.lpn ?? "—"}</span>,
+    cell: (m) => <span className="tabular-nums">{unitsText(m.quantity)}</span>,
   },
   {
     key: "route",
@@ -47,20 +44,35 @@ const COLUMNS: ColumnDef<LotMovement>[] = [
       </span>
     ),
   },
-  { key: "reference", header: M.reference, cell: (m) => m.referenceType ?? "—" },
+  {
+    key: "order",
+    header: M.order,
+    cell: (m) => (m.orderId ? <OrderLink orderId={m.orderId} orderNumber={m.orderNumber} /> : "—"),
+  },
+  { key: "reference", header: M.reference, cell: (m) => m.referenceType },
+  { key: "actor", header: M.actor, cell: (m) => m.actorName ?? (m.actorId ? "—" : M.system) },
 ];
 
-/** Tab "Sổ biến động" của lô (`GET /inventory/lots/{lotId}/movements`) — chỉ gọi khi tab đang mở. */
-export function LotMovementsTab({ lotId }: { lotId: string }) {
+/**
+ * Tab "Sổ biến động" của lô (`GET /inventory/lots/{lotId}/movements`) — chỉ gọi khi tab đang mở; cùng kho với phần tổng
+ * quan khi trang mở theo `?warehouseId`.
+ */
+export function LotMovementsTab({
+  lotId,
+  warehouseId,
+}: {
+  lotId: string;
+  warehouseId: string | null;
+}) {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState<number>(PAGE_SIZE.md);
-  const query = useLotMovements(lotId, page, size, true);
+  const query = useLotMovements(lotId, warehouseId, page, size, true);
   return (
     <ServerTableBody
       query={query}
       canRead
       columns={COLUMNS}
-      rowKey={(m) => m.id}
+      rowKey={(m) => m.movementId}
       noun={M.noun}
       errorCopy={LOT_TRACE_COPY}
       hasFilters={false}

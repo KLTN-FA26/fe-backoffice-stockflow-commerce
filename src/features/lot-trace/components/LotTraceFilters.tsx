@@ -26,7 +26,12 @@ function useWarehouseChoices(rows: readonly Lot[], current: string | null) {
     options.set(w.warehouseId, [w.code, w.name].filter(Boolean).join(" · "));
   for (const lot of rows) {
     if (lot.receivingWarehouseId && !options.has(lot.receivingWarehouseId))
-      options.set(lot.receivingWarehouseId, lot.receivingWarehouseName ?? lot.receivingWarehouseId);
+      options.set(
+        lot.receivingWarehouseId,
+        lot.receivingWarehouseName ??
+          lot.receivingWarehouseCode ??
+          lot.receivingWarehouseId.slice(0, 8),
+      );
   }
   if (current && !options.has(current)) options.set(current, current.slice(0, 8));
   return [...options].map(([value, label]) => ({ value, label }));
@@ -61,7 +66,7 @@ function TextFilter({
   );
 }
 
-/** Bộ lọc danh sách lô (§E10): SKU, mã lô, kho, ngày nhập; đơn chỉ đến từ liên kết (chip bỏ được). */
+/** Bộ lọc danh sách lô (§E10): SKU, mã lô, kho, ngày có biến động; đơn chỉ đến từ liên kết (chip bỏ được). */
 export function LotTraceFilters({ s, rows }: { s: LotTraceFilterState; rows: readonly Lot[] }) {
   const v = s.values;
   const warehouses = useWarehouseChoices(rows, v.warehouseId);

@@ -31,8 +31,8 @@ function LotListContent() {
         query={query}
         canRead={canRead}
         columns={LOT_COLUMNS}
-        rowKey={(lot) => lot.id}
-        onRowClick={(lot) => router.push(lotDetailHref(lot.id, s.params.warehouseId))}
+        rowKey={(lot) => lot.lotId}
+        onRowClick={(lot) => router.push(lotDetailHref(lot.lotId, s.params.warehouseId))}
         noun={L.noun}
         errorCopy={LOT_TRACE_COPY}
         hasFilters={s.hasFilters}

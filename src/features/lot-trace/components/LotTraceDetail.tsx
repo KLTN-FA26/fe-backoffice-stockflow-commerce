@@ -30,7 +30,10 @@ function LotDetailContent({ lotId }: { lotId: string }) {
   const [warehouseId] = useQueryState("warehouseId", parseAsString);
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("overview"));
   const query = useLotTrace(lotId, warehouseId, canRead);
-  useBreadcrumbLabel(lotId, query.data?.lot.lotNumber);
+  useBreadcrumbLabel(
+    lotId,
+    query.data ? (query.data.lot.lotNumber ?? query.data.lot.sku) : undefined,
+  );
   const back = { href: ADMIN_ROUTES.lots.list, label: LOT_TRACE_LABELS.backToList };
 
   if (!canRead)
@@ -49,10 +52,12 @@ function LotDetailContent({ lotId }: { lotId: string }) {
 
   return (
     <div className="surface-soft surface-compact space-y-4">
-      <h1 className="sr-only">{`${LOT_TRACE_LABELS.pageTitle} ${lot.lotNumber}`}</h1>
+      <h1 className="sr-only">{`${LOT_TRACE_LABELS.pageTitle} ${lot.lotNumber ?? lot.sku}`}</h1>
       <div className="flex flex-wrap items-center gap-3">
         <BackLink href={back.href} label={back.label} />
-        <span className="text-ink-primary font-mono text-sm font-semibold">{lot.lotNumber}</span>
+        <span className="text-ink-primary font-mono text-sm font-semibold">
+          {lot.lotNumber ?? lot.sku}
+        </span>
       </div>
       <LotSummaryPanel lot={lot} />
       <PageTabs<Tab>
@@ -70,7 +75,7 @@ function LotDetailContent({ lotId }: { lotId: string }) {
             <LotOrdersSection orders={orders} />
           </div>
         ) : (
-          <LotMovementsTab lotId={lot.id} />
+          <LotMovementsTab lotId={lot.lotId} warehouseId={warehouseId} />
         )}
       </PageTabPanel>
     </div>

@@ -21,9 +21,21 @@ export function movementTypeText(type: string | null | undefined): string {
  */
 export function originText(lot: Pick<Lot, "origin" | "productionOrderCode" | "lotNumber">): string {
   if (lot.origin === "UNTRACED") return L.origin.untraced;
-  if (lot.origin === "PRODUCTION_ORDER")
-    return L.origin.productionOrder(lot.productionOrderCode ?? lot.lotNumber);
+  const code = lot.productionOrderCode ?? lot.lotNumber;
+  if (lot.origin === "PRODUCTION_ORDER" && code) return L.origin.productionOrder(code);
   return L.origin.unknown;
+}
+
+/** Trạng thái một lần giữ (BE `ReservationStatus`) bằng tiếng Việt; mã mới chưa biết thì hiện nguyên mã. */
+export function holdStatusText(status: string): string {
+  return L.holdStatus[status] ?? status;
+}
+
+/** Kho nhận của lô: tên, không có thì mã (tiền tố vị trí); BE không tra được → "—". */
+export function receivingWarehouseText(
+  lot: Pick<Lot, "receivingWarehouseName" | "receivingWarehouseCode">,
+): string {
+  return lot.receivingWarehouseName ?? lot.receivingWarehouseCode ?? "—";
 }
 
 /** "1.200 cái"; số BE không gửi → "—". */
