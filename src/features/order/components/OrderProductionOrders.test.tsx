@@ -120,7 +120,7 @@ describe("Chưa có Đơn sản xuất → lối mở thẳng hộp Lập (S11-5
     const link = await screen.findByRole("link", { name: "Lập đơn sản xuất" });
     expect(link).toHaveAttribute(
       "href",
-      `/admin/production-schedule?tab=batches&drawOrder=${apiOrder.orderId}`,
+      `/admin/production-orders?tab=batches&drawOrder=${apiOrder.orderId}`,
     );
   });
 

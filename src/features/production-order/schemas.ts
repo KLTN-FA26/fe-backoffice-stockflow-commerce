@@ -154,6 +154,17 @@ export const salesOrderBatchesDto = z.object({
         seq: z.number().int(),
         windowStart: z.string().nullish(),
         windowEnd: z.string().nullish(),
+        /** Thùng cần / đã giữ ở kho xuất theo dòng — panel lập Đơn sản xuất hiện số đã có sẵn. */
+        lines: z
+          .array(
+            z.object({
+              orderLineId: z.string(),
+              sku: z.string().nullish(),
+              cartons: z.number().int(),
+              heldCartons: z.number().int(),
+            }),
+          )
+          .default([]),
       }),
     )
     .default([]),

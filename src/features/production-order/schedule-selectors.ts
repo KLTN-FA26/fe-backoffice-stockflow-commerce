@@ -104,3 +104,56 @@ export function filterShortBatches(
       ) && matches(filters.order, batch.orderNumber),
   );
 }
+
+/** Dòng của đợt trong lịch giao (`GET /orders/{id}/delivery-batches`): thùng cần và đã giữ ở kho xuất. */
+export interface BatchCoverageLine {
+  orderLineId: string;
+  sku?: string | null;
+  cartons: number;
+  heldCartons: number;
+}
+
+/** Một dòng trong panel lập Đơn sản xuất. `needed/held/arriving` vắng khi không đọc được lịch giao. */
+export interface BatchLineBreakdown {
+  orderLineId: string;
+  sku: string;
+  /** Còn thiếu sau khi trừ hàng đã giữ và Đơn sản xuất đang mở — chính số BE sẽ ghi vào đơn nháp (docs 17 §4.3 bước 6). */
+  lacking: number;
+  needed?: number;
+  held?: number;
+  /** Thùng các Đơn sản xuất đang mở còn phải mang về = cần − đã giữ − còn thiếu (không âm). */
+  arriving?: number;
+}
+
+/**
+ * Ghép dòng thiếu của lịch sản xuất với dòng của đợt trong lịch giao. Không có lịch giao → chỉ dòng thiếu. Có → mọi
+ * dòng của đợt (dòng đã đủ có `lacking` 0), thêm dòng thiếu mà lịch giao không có.
+ */
+export function batchLineBreakdown(
+  batch: ShortDeliveryBatch,
+  coverage?: readonly BatchCoverageLine[],
+): BatchLineBreakdown[] {
+  const lackingOf = new Map(batch.lines.map((line) => [line.orderLineId, line]));
+  if (!coverage?.length)
+    return batch.lines.map((line) => ({
+      orderLineId: line.orderLineId,
+      sku: line.sku,
+      lacking: line.cartons,
+    }));
+  const rows: BatchLineBreakdown[] = coverage.map((line) => {
+    const lacking = lackingOf.get(line.orderLineId)?.cartons ?? 0;
+    return {
+      orderLineId: line.orderLineId,
+      sku: line.sku ?? lackingOf.get(line.orderLineId)?.sku ?? "",
+      lacking,
+      needed: line.cartons,
+      held: line.heldCartons,
+      arriving: Math.max(0, line.cartons - line.heldCartons - lacking),
+    };
+  });
+  const known = new Set(coverage.map((line) => line.orderLineId));
+  for (const line of batch.lines)
+    if (!known.has(line.orderLineId))
+      rows.push({ orderLineId: line.orderLineId, sku: line.sku, lacking: line.cartons });
+  return rows;
+}

@@ -19,7 +19,6 @@ import {
   Boxes,
   CalendarCheck,
   CalendarClock,
-  CalendarRange,
   ClipboardCheck,
   ClipboardList,
   Factory,
@@ -468,34 +467,28 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    // Sản xuất theo đơn bán (docs 17 §4.3, §4.12): lịch → lập Đơn sản xuất từ đợt còn thiếu → theo dõi tới nhập kho
+    // Sản xuất theo đơn bán (docs 17 §4.3, §4.12): Đơn sản xuất (lập từ đợt còn thiếu, theo dõi tới nhập kho) → tiến độ
+    // đơn của khách (§E6, góc nhìn của Sale) → đơn vị
     title: PRODUCTION_LABELS.navGroup,
     icon: Factory,
     items: [
       {
-        id: "production-schedule",
-        label: PRODUCTION_LABELS.schedule.pageTitle,
-        href: ADMIN_ROUTES.productionSchedule,
-        icon: CalendarRange,
-        // BE ProductionScheduleController route `/production/schedule`: Điều phối SX, Sale, QLKD, Quản lý kho
-        permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
-      },
-      {
-        // Tiến độ đơn của khách (§E6): đọc mới chỉ trả thông tin Sale cần (BE `GET /production-progress`, cùng
-        // `production-schedule:READ` với lịch). BE kiểm lại quyền.
-        id: "order-progress",
-        label: NAV_ITEM_LABELS.orderProgress,
-        href: ADMIN_ROUTES.orderProgress,
-        icon: Activity,
-        permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
-      },
-      {
+        // Một mục: tab "Cần lập" + "Tiến độ" (lịch, docs 17 §4.12 — hiện khi có production-schedule) và "Tất cả"
         id: "production-orders",
         label: PRODUCTION_LABELS.order.pageTitle,
         href: ADMIN_ROUTES.productionOrders.list,
         icon: ClipboardList,
         // BE ProductionOrderController route `/production/orders`
         permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
+      },
+      {
+        // Tiến độ đơn của khách (§E6): đọc mới chỉ trả thông tin Sale cần (BE `GET /production-progress`, cùng
+        // `production-schedule:READ` với tab "Tiến độ" của Đơn sản xuất). BE kiểm lại quyền.
+        id: "order-progress",
+        label: NAV_ITEM_LABELS.orderProgress,
+        href: ADMIN_ROUTES.orderProgress,
+        icon: Activity,
+        permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
       },
       {
         id: "producers",

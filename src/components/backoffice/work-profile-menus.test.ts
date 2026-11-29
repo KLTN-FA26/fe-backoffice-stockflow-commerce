@@ -529,14 +529,12 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     }
     const sales = resolveNav("sales", () => true, all);
     const other = sales.find((group) => group.title === "Khác")?.items.map((item) => item.id);
-    expect(other).toEqual(
-      expect.arrayContaining(["attributes", "production-schedule", "production-orders"]),
-    );
+    expect(other).toEqual(expect.arrayContaining(["attributes", "production-orders"]));
   });
 
   it.each([
     ["finance", ["delivery-failures"]],
-    ["sales", ["attributes", "production-schedule", "production-orders"]],
+    ["sales", ["attributes", "production-orders"]],
   ] as const)(
     "Kinh doanh + Kế toán dưới hồ sơ %s: thấy %j (mục hồ sơ ẩn) và mọi mục thấy được đúng một lần",
     (key, wereHidden) => {

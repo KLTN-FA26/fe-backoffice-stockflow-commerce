@@ -76,6 +76,7 @@ import {
   PAYMENT_RECEIPT_PERMISSIONS,
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
+import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
@@ -407,6 +408,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     QUOTE_PRICE_APPROVAL_PERMISSIONS.approve,
     ...SALES_OWNER_ALL,
     ...ROLE_SCREENS_ADMIN,
+    // Seed V20261216000050: SYSTEM_ADMIN / WAREHOUSE_MANAGER xác nhận phiếu nhập hàng hoàn có thùng mở / hàng lẻ (Q-18)
+    RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
   ],
   "USER-PROC-01": [
     SUPPLIER_PERMISSIONS.viewPage,

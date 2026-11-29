@@ -97,11 +97,10 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: lịch → tiến độ đơn của khách (§E6) → Đơn sản xuất → đơn vị sản xuất (danh mục để cuối)", () => {
+  it("Sản xuất: Đơn sản xuất (gộp lịch) → tiến độ đơn của khách (§E6) → đơn vị sản xuất (danh mục để cuối)", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
-      ADMIN_ROUTES.productionSchedule,
-      ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.productionOrders.list,
+      ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.producers,
     ]);
   });
@@ -201,6 +200,7 @@ const LEGACY_REDIRECTS = [
   "/admin/moves",
   "/admin/packing",
   "/admin/picking",
+  "/admin/production-schedule",
   "/admin/put-backs",
   "/admin/putaway",
   "/admin/variants",

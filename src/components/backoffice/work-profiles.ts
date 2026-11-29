@@ -239,7 +239,9 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "covers",
       ]),
     ],
-    hidden: ["attributes", "production-schedule", "production-orders"],
+    // Sale theo dõi sản xuất ở "Tiến độ đơn của khách"; trang "Đơn sản xuất" (tab Cần lập / Tiến độ / Tất cả) là của
+    // Điều phối sản xuất — không vào menu Sale (lịch sản xuất cũ đã gộp vào đó, develop #348)
+    hidden: ["attributes", "production-orders"],
   },
   "sales-lead": {
     key: "sales-lead",
@@ -282,7 +284,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "einvoices",
       ]),
     ],
-    hidden: ["production-schedule", "production-orders", "producers", "warehouse-capacity"],
+    // KE-HOACH §3.2: Đơn sản xuất thành tab tra cứu (mở từ đơn / tiến độ), không là mục riêng
+    hidden: ["production-orders", "producers", "warehouse-capacity"],
   },
   finance: {
     key: "finance",

@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   adminQuotesColumns: "stockflow:admin:quotes:columns",
   adminSampleRequestsConfig: "stockflow:admin:sample-requests:config",
   adminProductionOrdersConfig: "stockflow:admin:production-orders:config",
+  adminProductionOrdersColumns: "stockflow:admin:production-orders:columns",
   adminProductionScheduleConfig: "stockflow:admin:production-schedule:config",
   adminProducersConfig: "stockflow:admin:producers:config",
   adminPutawayConfig: "stockflow:admin:putaway:config",
