@@ -3,6 +3,7 @@
 import { useWatch } from "react-hook-form";
 
 import { PICK_LINE_LABELS, PICK_LINE_LIMITS } from "@/constants";
+import { sameScannedCode } from "@/features/fulfillment/pick-line-selectors";
 import { ScanInput } from "@/components/backoffice/ScanInput";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
@@ -32,9 +33,15 @@ export function PickLineConfirmCard({
   line,
   onConfirmed,
   extraActions,
+  scannedLocation,
 }: {
   taskId: string;
   line: PickLine;
+  /**
+   * Vị trí vừa quét ở dòng trước. Cùng bin với dòng này (nhiều thùng một điểm dừng) → nhận sẵn, chỉ quét LPN từng thùng.
+   * Mỗi thùng vẫn quét LPN riêng (BR-10); bin khác (kể cả tầng khác cùng cột) vẫn phải quét vị trí.
+   */
+  scannedLocation?: string | null;
   onConfirmed: (line: PickLine) => void;
   /** Thao tác phụ dưới ô quét (vd báo thiếu thùng). */
   extraActions?: ReactNode;
@@ -43,6 +50,10 @@ export function PickLineConfirmCard({
     taskId,
     line,
     onConfirmed,
+    initialLocation:
+      scannedLocation && sameScannedCode(scannedLocation, line.locationCode)
+        ? line.locationCode
+        : "",
   });
   const { errors } = form.formState;
   const confirmedLocation = useWatch({ control: form.control, name: "locationCode" });

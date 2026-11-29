@@ -59,6 +59,8 @@ export function PickingWorkArea({
   // Câu "Đã lấy dòng …" chỉ nói thao tác vừa làm: báo thiếu / phân bổ lại xong thì bỏ
   const [lastDone, setLastDone] = useState<string | null>(null);
   const clearDone = () => setLastDone(null);
+  // Vị trí picker vừa quét đúng + lấy thùng — dòng kế cùng bin chỉ cần quét LPN
+  const [atLocation, setAtLocation] = useState<string | null>(null);
 
   const data = lines.data;
   const selected = data?.find((line) => line.lineId === selectedId && isConfirmableLine(line));
@@ -81,6 +83,7 @@ export function PickingWorkArea({
   const onConfirmed = (line: PickLine) => {
     setSelectedId(undefined);
     setLastDone(L.done(line.sequenceNo));
+    setAtLocation(line.locationCode);
   };
 
   return (
@@ -129,6 +132,7 @@ export function PickingWorkArea({
             taskId={task.taskId}
             line={active}
             onConfirmed={onConfirmed}
+            scannedLocation={atLocation}
             extraActions={
               canReportShort(task, actor) && (
                 <ShortPickAction taskId={task.taskId} line={active} onReported={clearDone} />
