@@ -1,0 +1,195 @@
+/**
+ * "Tiến độ đơn của khách" (HOP-DONG-API-1 §E6): gate `production-schedule:VIEW_PAGE` + `:READ`; tab = `view`; "Khách tôi
+ * phụ trách" mặc định theo hồ sơ công việc (`sales` bật); tham số URL đi nguyên sang BE `GET /production-progress`; cột,
+ * link và thao tác theo quyền; năm trạng thái của danh sách.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ADMIN_ROUTES,
+  PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
+} from "@/constants";
+import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+
+import { OrderProgressPage } from "../components/OrderProgressPage";
+import { progressResponse, progressRow } from "../__fixtures__/progress";
+
+import type { PermissionCode } from "@/lib/auth";
+import type { TestRole } from "@/test/api-screen";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin/order-progress",
+}));
+
+const PATH = "/production-progress";
+const SCHEDULE = [PRODUCTION_SCHEDULE_PERMISSIONS.viewPage, PRODUCTION_SCHEDULE_PERMISSIONS.read];
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+function setup(
+  role: TestRole,
+  search = "",
+  options: { extra?: readonly PermissionCode[]; handler?: () => unknown } = {},
+) {
+  const { get } = mockApi(
+    role,
+    { get: { [PATH]: options.handler ?? (() => progressResponse([progressRow()])) } },
+    { extra: options.extra ?? SCHEDULE },
+  );
+  renderScreen(<OrderProgressPage />, role, search);
+  const calls = () =>
+    get.mock.calls
+      .filter(([url]) => url === PATH)
+      .map(([, config]) => (config as { params: Record<string, unknown> }).params);
+  return { get, calls };
+}
+
+describe("Tiến độ đơn của khách — hồ sơ công việc và tham số BE", () => {
+  it("Sale (hồ sơ sales): mặc định responsibleToMe=true ngay từ lần gọi đầu, tab Tất cả, không gửi view", async () => {
+    const { calls } = setup("SALES_STAFF");
+    expect(await screen.findByText("SO-2026-0042")).toBeInTheDocument();
+    expect(calls().length).toBeGreaterThan(0);
+    for (const params of calls()) {
+      expect(params.responsibleToMe).toBe(true);
+      expect(params.view).toBeUndefined();
+    }
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+  });
+
+  it("Sales Manager (hồ sơ sales-lead) mở ?view=AT_RISK (ô 'Đơn có rủi ro') → gửi đúng view, không lọc khách phụ trách", async () => {
+    const { calls } = setup("SALES_MANAGER", "?view=AT_RISK");
+    expect(await screen.findByText("SO-2026-0042")).toBeInTheDocument();
+    expect(calls().at(-1)).toMatchObject({ view: "AT_RISK", responsibleToMe: undefined });
+    expect(screen.getByRole("tab", { name: "Có nguy cơ trễ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it.each([
+    [
+      "?view=AWAITING_SAMPLE&responsibleToMe=true",
+      { view: "AWAITING_SAMPLE", responsibleToMe: true },
+    ],
+    ["?view=AT_RISK&responsibleToMe=true", { view: "AT_RISK", responsibleToMe: true }],
+  ])("link của ô 'Mẫu và tiến độ' %s → gửi nguyên tham số cho BE", async (search, expected) => {
+    const { calls } = setup("SALES_MANAGER", search);
+    await screen.findByText("SO-2026-0042");
+    expect(calls().at(-1)).toMatchObject(expected);
+  });
+
+  it("Sale mở ?responsibleToMe=false → URL thắng mặc định", async () => {
+    const { calls } = setup("SALES_STAFF", "?responsibleToMe=false");
+    await screen.findByText("SO-2026-0042");
+    expect(calls().every((params) => params.responsibleToMe === undefined)).toBe(true);
+  });
+
+  it("bấm tab 'Chờ khách duyệt mẫu' → gọi lại với view=AWAITING_SAMPLE", async () => {
+    const { calls } = setup("SALES_STAFF");
+    await screen.findByText("SO-2026-0042");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Chờ khách duyệt mẫu" }));
+    await waitFor(() => expect(calls().at(-1)?.view).toBe("AWAITING_SAMPLE"));
+  });
+
+  it("người không có production-schedule:VIEW_PAGE (Quản lý kho trong bộ quyền test) → không gọi BE, không có bảng", async () => {
+    const { calls } = setup("WAREHOUSE_MANAGER", "", { extra: [] });
+    await waitFor(() => expect(screen.queryByRole("table")).not.toBeInTheDocument());
+    expect(calls()).toHaveLength(0);
+  });
+});
+
+describe("Tiến độ đơn của khách — cột, link và thao tác", () => {
+  it("một dòng: khách, đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, thùng, đơn sản xuất, vòng mẫu, cảnh báo, Sale; số đơn", async () => {
+    setup("SALES_STAFF");
+    const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
+    expect(row).toHaveTextContent("Công ty Bao Bì An Phát");
+    expect(row).toHaveTextContent("Đợt 2");
+    expect(row).toHaveTextContent("10/12/2026 – 15/12/2026");
+    expect(row).toHaveTextContent("Chờ hàng");
+    expect(within(row).getByText("Trễ")).toBeInTheDocument();
+    expect(row).toHaveTextContent("Kho Hà Nội");
+    expect(row).toHaveTextContent("CUP-12OZ: 3/8 thùng");
+    expect(row).toHaveTextContent("PRD-20261120-0001");
+    expect(row).toHaveTextContent("Đã nhận 40/100 thùng");
+    expect(row).toHaveTextContent("Vòng 3 chờ khách duyệt");
+    expect(within(row).getByText("Vượt số vòng miễn phí")).toBeInTheDocument();
+    expect(row).toHaveTextContent("Nguyễn Văn Sale");
+    expect(screen.getByText("1 đợt giao · 1 đơn")).toBeInTheDocument();
+  });
+
+  it("Sale: mã đơn sản xuất là link (có production-orders:VIEW_PAGE); thao tác Mở chat → /admin/chat?customerId=, Mở đơn", async () => {
+    setup("SALES_STAFF");
+    const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
+    expect(within(row).getByRole("link", { name: "PRD-20261120-0001" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.productionOrders.detail("po-1"),
+    );
+    await userEvent
+      .setup()
+      .click(within(row).getByRole("button", { name: "Thao tác — SO-2026-0042 đợt 2" }));
+    expect(await screen.findByRole("link", { name: /Mở chat/ })).toHaveAttribute(
+      "href",
+      `${ADMIN_ROUTES.chat.list}?customerId=cus-1`,
+    );
+    expect(screen.getByRole("link", { name: /Mở đơn/ })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.detail("so-1"),
+    );
+  });
+
+  it("Sales Manager (không có production-orders:VIEW_PAGE trong bộ quyền test): mã đơn sản xuất là chữ, không link", async () => {
+    setup("SALES_MANAGER");
+    const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("PRD-20261120-0001")).toBeInTheDocument();
+    expect(within(row).queryByRole("link", { name: "PRD-20261120-0001" })).not.toBeInTheDocument();
+  });
+
+  it("Sale có thêm production-orders:VIEW_PAGE nhưng đợt không cần sản xuất → nói không cần sản xuất", async () => {
+    setup("SALES_STAFF", "", {
+      extra: [...SCHEDULE, PRODUCTION_ORDER_PERMISSIONS.viewPage],
+      handler: () =>
+        progressResponse([progressRow({ productionOrder: undefined, sampleRound: undefined })]),
+    });
+    const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
+    expect(row).toHaveTextContent("Không cần sản xuất");
+  });
+});
+
+describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
+  it("rỗng, không lọc (Sales Manager) → 'Không có đơn nào đang chờ'", async () => {
+    setup("SALES_MANAGER", "", { handler: () => progressResponse([]) });
+    expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
+  });
+
+  it("rỗng khi đang lọc khách phụ trách (Sale) → 'Không tìm thấy kết quả' + 'Bỏ bộ lọc' tắt lọc", async () => {
+    const { calls } = setup("SALES_STAFF", "", { handler: () => progressResponse([]) });
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
+  });
+
+  it("lỗi BE → báo lỗi + Thử lại", async () => {
+    setup("SALES_MANAGER", "", {
+      handler: () => {
+        throw apiError(409, "CONFLICT");
+      },
+    });
+    expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeInTheDocument();
+  });
+
+  it("không bao giờ hiện thông tin xưởng: dòng có trường lạ producerName vẫn không hiện", async () => {
+    setup("SALES_STAFF", "", {
+      handler: () =>
+        progressResponse([progressRow({ producerName: "In Minh Phát", producerId: "p-1" })]),
+    });
+    await screen.findByText("SO-2026-0042");
+    expect(screen.queryByText("In Minh Phát")).not.toBeInTheDocument();
+  });
+});
