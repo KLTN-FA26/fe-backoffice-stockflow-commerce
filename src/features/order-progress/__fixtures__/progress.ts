@@ -58,3 +58,38 @@ export function progressResponse(
     orderCount,
   };
 }
+
+/**
+ * BE `LatestSampleRound` (ProductionProgressService, đang làm ở nhánh sửa BE-1): vòng 3 khách yêu cầu in lại, kèm ghi
+ * chú, một ảnh và một video; trường null bị bỏ (`physicalSampleSentOn`).
+ */
+export const latestSampleRound = {
+  id: "round-3",
+  roundNo: 3,
+  state: "REPRINT_REQUESTED",
+  openedAt: "2026-11-25T03:00:00Z",
+  answeredAt: "2026-11-26T04:00:00Z",
+  customerNote: "Logo lệch trái 2 mm, in lại giúp",
+  media: [
+    {
+      id: "m-photo",
+      fileName: "mau-vong-3.jpg",
+      contentType: "image/jpeg",
+      sizeBytes: 182_000,
+      video: false,
+      uploadedAt: "2026-11-25T03:01:00Z",
+    },
+    {
+      id: "m-video",
+      fileName: "mau-vong-3.mp4",
+      contentType: "video/mp4",
+      sizeBytes: 4_200_000,
+      video: true,
+      uploadedAt: "2026-11-25T03:02:00Z",
+    },
+  ],
+};
+
+/** Đường xem ảnh của một tệp trong `latestSampleRound` (BE `ProductionSampleRoundController.view`). */
+export const sampleMediaPath = (mediaId: string) =>
+  `/production-orders/po-1/sample-rounds/round-3/media/${mediaId}/view-url`;

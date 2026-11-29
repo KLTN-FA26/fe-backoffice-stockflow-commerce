@@ -5,13 +5,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
-import { getProductionProgress } from "./api";
+import { getProductionProgress, getSampleMediaLink } from "./api";
 
 import type { ProductionProgressPage, ProductionProgressParams } from "./types";
 
 export const orderProgressKeys = {
   all: ["production-progress"] as const,
   list: (params: ProductionProgressParams) => [...orderProgressKeys.all, "list", params] as const,
+  sampleMediaLink: (productionOrderId: string, roundId: string, mediaId: string) =>
+    [...orderProgressKeys.all, "sample-media", productionOrderId, roundId, mediaId] as const,
 };
 
 /** Chỉ retry lỗi tạm thời (mạng / 5xx); 4xx (thiếu quyền, `view` lạ) lặp lại y hệt. */
@@ -32,5 +34,29 @@ export function useProductionProgress(params: ProductionProgressParams, enabled:
     placeholderData: keepPreviousData,
     enabled,
     retry: retryTransient,
+  });
+}
+
+/**
+ * Link xem một ảnh mẫu (sống vài phút): coi là cũ 30 giây trước khi hết hạn, không biết hạn thì sau 4 phút. `enabled`
+ * do ngăn quyết — chỉ khi đang mở và người xem có `production-orders:READ` (không thì không gọi: BE trả 403).
+ */
+export function useSampleMediaLink(
+  input: { productionOrderId: string; roundId: string; mediaId: string },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: orderProgressKeys.sampleMediaLink(
+      input.productionOrderId,
+      input.roundId,
+      input.mediaId,
+    ),
+    queryFn: ({ signal }) => getSampleMediaLink(input, signal),
+    enabled,
+    retry: retryTransient,
+    staleTime: (query) => {
+      const expires = query.state.data?.expiresAt ? Date.parse(query.state.data.expiresAt) : NaN;
+      return Number.isFinite(expires) ? Math.max(0, expires - Date.now() - 30_000) : 4 * 60_000;
+    },
   });
 }

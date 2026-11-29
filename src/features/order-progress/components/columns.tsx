@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, ShoppingCart } from "lucide-react";
+import { Images, MessageSquare, ShoppingCart } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -67,29 +67,60 @@ function ProductionCell({ row }: { row: ProgressRow }) {
   );
 }
 
-function SampleCell({ row }: { row: ProgressRow }) {
-  const round = row.sampleRound;
-  if (!round) return <EmptyCell />;
+/**
+ * Vòng mẫu: vòng đang chờ khách (số vòng đã tính / miễn phí, cảnh báo vượt), không thì kết quả vòng mới nhất; có vòng
+ * thì nút mở ngăn "Xem mẫu in" (ảnh, ghi chú của khách).
+ */
+function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: ProgressRow) => void }) {
+  const waiting = row.sampleRound;
+  const latest = row.latestSampleRound;
+  if (!waiting && !latest) return <EmptyCell />;
   return (
-    <div className="flex flex-col gap-0.5 text-xs">
-      <span className="text-ink-primary">{L.sampleRound(round.roundNo)}</span>
-      <span className="text-ink-secondary tabular-nums">
-        {L.sampleCounted(round.countedRounds, round.freeRounds)}
-      </span>
-      {round.freeRoundsExceeded && <Badge variant="destructive">{L.sampleExceeded}</Badge>}
+    <div className="flex flex-col items-start gap-0.5 text-xs">
+      {waiting ? (
+        <>
+          <span className="text-ink-primary">{L.sampleRound(waiting.roundNo)}</span>
+          <span className="text-ink-secondary tabular-nums">
+            {L.sampleCounted(waiting.countedRounds, waiting.freeRounds)}
+          </span>
+          {waiting.freeRoundsExceeded && <Badge variant="destructive">{L.sampleExceeded}</Badge>}
+        </>
+      ) : (
+        latest && (
+          <span className="text-ink-primary">
+            {L.latestRound(latest.roundNo, L.sampleStates[latest.state])}
+          </span>
+        )
+      )}
+      {latest && onOpen && (
+        <button
+          type="button"
+          className="text-accent-text hover:underline"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen(row);
+          }}
+        >
+          {L.actions.viewSample}
+        </button>
+      )}
     </div>
   );
 }
 
 /**
  * Cột của bảng tiến độ (HOP-DONG-API-1 §E6): khách, đơn bán (link), đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, SKU
- * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Mở chat" / "Mở đơn". Link và thao tác
+ * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Xem mẫu in" / "Mở chat" / "Mở đơn". Link và thao tác
  * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại).
  */
 export function buildOrderProgressColumns(
   can: (code: PermissionCode) => boolean,
+  onOpenSample?: (row: ProgressRow) => void,
 ): ColumnDef<ProgressRow>[] {
   const actionsOf = (row: ProgressRow): RowAction[] => [
+    ...(row.latestSampleRound && onOpenSample
+      ? [{ label: L.actions.viewSample, icon: Images, onSelect: () => onOpenSample(row) }]
+      : []),
     ...(can(CHAT_PERMISSIONS.viewPage)
       ? [
           {
@@ -174,7 +205,11 @@ export function buildOrderProgressColumns(
         ),
     },
     { key: C.PRODUCTION, header: H.production, cell: (row) => <ProductionCell row={row} /> },
-    { key: C.SAMPLE, header: H.sample, cell: (row) => <SampleCell row={row} /> },
+    {
+      key: C.SAMPLE,
+      header: H.sample,
+      cell: (row) => <SampleCell row={row} onOpen={onOpenSample} />,
+    },
     {
       key: C.ALERTS,
       header: H.alerts,

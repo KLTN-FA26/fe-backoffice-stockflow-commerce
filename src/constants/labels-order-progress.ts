@@ -9,6 +9,10 @@ export const ORDER_PROGRESS_VIEWS = ["WAITING_STOCK", "AWAITING_SAMPLE", "AT_RIS
 export type OrderProgressView = (typeof ORDER_PROGRESS_VIEWS)[number];
 export const ORDER_PROGRESS_DEFAULT_VIEW: OrderProgressView = "ALL";
 
+/** BE `LatestSampleRound.state`: chờ khách, khách duyệt, khách yêu cầu in lại. */
+export const SAMPLE_ROUND_STATES = ["WAITING", "APPROVED", "REPRINT_REQUESTED"] as const;
+export type SampleRoundState = (typeof SAMPLE_ROUND_STATES)[number];
+
 /** Cột của bảng (khoá cho ẩn hiện cột). */
 export const ORDER_PROGRESS_COLUMNS = {
   CUSTOMER: "customer",
@@ -58,11 +62,40 @@ export const ORDER_PROGRESS_LABELS = {
   sampleCounted: (counted: number, free: number) => `Đã tính ${counted}/${free} vòng miễn phí`,
   sampleExceeded: "Vượt số vòng miễn phí",
   noSample: "—",
+  /** Vòng mẫu mới nhất (đang chờ hoặc đã trả lời) — ngăn xem ảnh mẫu và ghi chú của khách. */
+  latestRound: (roundNo: number, state: string) => `Vòng ${roundNo} · ${state}`,
+  sampleStates: {
+    WAITING: "Chờ khách duyệt",
+    APPROVED: "Khách đã duyệt",
+    REPRINT_REQUESTED: "Khách yêu cầu in lại",
+    UNKNOWN: "Không rõ kết quả",
+  } satisfies Record<SampleRoundState | "UNKNOWN", string>,
+  sample: {
+    title: (orderNumber: string, seq: number) => `Mẫu in — ${orderNumber} · đợt ${seq}`,
+    subtitle: (roundNo: number) => `Vòng mẫu mới nhất: vòng ${roundNo}`,
+    state: "Kết quả",
+    openedAt: "Mở vòng lúc",
+    physicalSentOn: "Gửi mẫu vật ngày",
+    answeredAt: "Khách trả lời lúc",
+    notAnswered: "Khách chưa trả lời",
+    customerNote: "Ghi chú của khách",
+    noCustomerNote: "Khách không ghi chú.",
+    media: "Ảnh / video mẫu",
+    mediaEmpty: "Vòng này chưa có ảnh hay video.",
+    mediaLoading: (fileName: string) => `Đang tải ảnh ${fileName}`,
+    mediaFailed: "Không lấy được link xem ảnh.",
+    retry: "Thử lại",
+    openVideo: (fileName: string) => `Mở video ${fileName}`,
+    openPhoto: (fileName: string) => `Mở ảnh lớn ${fileName}`,
+    mediaNoPermission:
+      "Cần quyền xem Đơn sản xuất để mở ảnh mẫu — tên tệp vẫn hiện để trao đổi với khách.",
+  },
   noOwner: "Chưa có Sale phụ trách",
   actions: {
     menu: (orderNumber: string, seq: number) => `Thao tác — ${orderNumber} đợt ${seq}`,
     openChat: "Mở chat",
     openOrder: "Mở đơn",
+    viewSample: "Xem mẫu in",
   },
   noun: "đợt giao",
   caption: (rows: number, orders: number) => `${rows} đợt giao · ${orders} đơn`,

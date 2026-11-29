@@ -4,11 +4,14 @@
  *   GET /production-progress?view&responsibleToMe&customerId&salesOrderId&page&size — `production-schedule:READ`, chỉ back
  *       office (Quản lý kho chỉ thấy kho mình như lịch sản xuất). `view` = ALL (mặc định) | WAITING_STOCK |
  *       AWAITING_SAMPLE | AT_RISK — mã khác 400 VALIDATION_FAILED. `size` ≤ 100. Trả `{ rows: PageResponse, orderCount }`.
+ *   GET /production-orders/{poId}/sample-rounds/{roundId}/media/{mediaId}/view-url — `production-orders:READ`, back office:
+ *       link xem một ảnh / video của vòng mẫu, sống vài phút (BE `no-store`). Feature tự gọi (không import
+ *       `features/production-order` — R6 B1).
  */
 
 import { api } from "@/lib/api/client";
 
-import { productionProgressDto } from "./schemas";
+import { productionProgressDto, sampleMediaLinkDto } from "./schemas";
 
 import type { ProductionProgressPage, ProductionProgressParams } from "./types";
 
@@ -39,4 +42,22 @@ export async function getProductionProgress(
   });
   const parsed = productionProgressDto.parse(data);
   return { ...parsed.rows, orderCount: parsed.orderCount };
+}
+
+/** Link xem một ảnh / video của vòng mẫu (ngăn "Xem mẫu in"). */
+export async function getSampleMediaLink(
+  input: { productionOrderId: string; roundId: string; mediaId: string },
+  signal?: AbortSignal,
+): Promise<{ url: string; expiresAt?: string | null }> {
+  const path = [
+    "/production-orders",
+    encodeURIComponent(input.productionOrderId),
+    "sample-rounds",
+    encodeURIComponent(input.roundId),
+    "media",
+    encodeURIComponent(input.mediaId),
+    "view-url",
+  ].join("/");
+  const { data } = await api.get<unknown>(path, { signal });
+  return sampleMediaLinkDto.parse(data);
 }

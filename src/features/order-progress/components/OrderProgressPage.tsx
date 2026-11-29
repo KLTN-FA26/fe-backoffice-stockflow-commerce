@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Hourglass } from "lucide-react";
 
 import { PRODUCTION_SCHEDULE_PERMISSIONS } from "@/constants";
@@ -18,6 +19,9 @@ import { useProductionProgress } from "../queries";
 
 import { buildOrderProgressColumns } from "./columns";
 import { OrderProgressToolbar } from "./OrderProgressToolbar";
+import { SampleRoundDrawer } from "./SampleRoundDrawer";
+
+import type { ProgressRow } from "../types";
 
 const TABS = ORDER_PROGRESS_VIEWS.map((value) => ({ value, label: L.views[value] }));
 
@@ -28,6 +32,10 @@ function OrderProgressContent() {
   // §E6: "Khách tôi phụ trách" mặc định bật cho hồ sơ công việc `sales` (chọn theo quyền đặc trưng, không theo vai trò)
   const filters = useOrderProgressFilters();
   const query = useProductionProgress(filters.params, canRead && filters.ready);
+  // Ngăn "Xem mẫu in" theo đợt; dữ liệu là dòng của trang đang xem (BE gửi kèm `latestSampleRound`)
+  const [sampleBatchId, setSampleBatchId] = useState<string | null>(null);
+  const sampleRow = query.data?.items.find((row) => row.batchId === sampleBatchId);
+  const openSample = (row: ProgressRow) => setSampleBatchId(row.batchId);
   return (
     <>
       <PageTabs
@@ -48,7 +56,7 @@ function OrderProgressContent() {
           <ServerTableBody
             query={query}
             canRead={canRead}
-            columns={buildOrderProgressColumns(can)}
+            columns={buildOrderProgressColumns(can, openSample)}
             rowKey={(row) => row.batchId}
             flagRow={(row) => row.late || row.alerts.length > 0}
             noun={L.noun}
@@ -68,6 +76,7 @@ function OrderProgressContent() {
           />
         </div>
       </PageTabPanel>
+      {sampleRow && <SampleRoundDrawer row={sampleRow} onClose={() => setSampleBatchId(null)} />}
     </>
   );
 }
