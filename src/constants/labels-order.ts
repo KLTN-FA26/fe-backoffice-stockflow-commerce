@@ -520,3 +520,12 @@ export const ORDER_NEXT_STEP_LABELS = {
   "Pending Contract": { text: "Ghi nhận hợp đồng khách đã ký", anchor: "#contract" },
   "Pending Payment": { text: "Chờ khách trả đợt khi ký", anchor: "#contract" },
 } as const;
+
+/**
+ * Lối sang "Truy xuất lô" từ trang đơn (HOP-DONG-API-1 §E5, §C-L L-1): danh sách lô đã giữ / đã lấy cho đơn này. Chỉ hiện
+ * với người có `inventory-lot-traces:VIEW_PAGE`.
+ */
+export const ORDER_LOT_TRACE_LABELS = {
+  link: "Truy xuất lô",
+  hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
+} as const;
