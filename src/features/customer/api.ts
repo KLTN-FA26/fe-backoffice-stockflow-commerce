@@ -45,9 +45,13 @@ export interface ListCustomerParams extends ListQueryParams {
   status?: CustomerApiStatus;
   /** `fullName|email|createdAt|status[,asc|desc]`. */
   sort?: string;
-  /** Sale phụ trách (hợp đồng sales-owner BE-A): "Khách của tôi" (BR-S11). */
+  /** Người gọi là Sale phụ trách hiện tại (BE `mine`, BR-S11) — không gồm khách đang lo thay. */
   mine?: boolean;
-  /** "Cần giao người phụ trách" = `NEEDS_ASSIGNMENT`. */
+  /** K-1: khách người gọi đang phụ trách hoặc đang lo thay hôm nay ("Khách của tôi", QUYET-DINH B4). */
+  responsibleToMe?: boolean;
+  /** K-1: chỉ khách người gọi đang lo thay ("Đang lo thay"); BE ưu tiên khi cả hai cùng bật. */
+  coveredByMe?: boolean;
+  /** "Cần giao người phụ trách" = `NEEDS_ASSIGNMENT`; "Chưa có Sale" = `UNASSIGNED`. */
   salesOwnerState?: SalesOwnerState;
   /** Khách của một Sale. */
   salesOwnerId?: string;
@@ -67,6 +71,8 @@ export async function listCustomers(
   if (params.status) query.set("status", params.status);
   if (params.sort) query.set("sort", params.sort);
   if (params.mine) query.set("mine", "true");
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
+  if (params.coveredByMe) query.set("coveredByMe", "true");
   if (params.salesOwnerState) query.set("salesOwnerState", params.salesOwnerState);
   if (params.salesOwnerId) query.set("salesOwnerId", params.salesOwnerId);
   if (params.taxCodeMissing) query.set("taxCodeMissing", "true");
