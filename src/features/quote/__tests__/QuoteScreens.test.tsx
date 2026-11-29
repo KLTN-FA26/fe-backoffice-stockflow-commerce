@@ -588,6 +588,7 @@ describe("Quote form", () => {
     expect(await screen.findByText(/Dưới mức tối thiểu 20 thùng của bảng giá/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
     expect(await screen.findAllByText(/nhập bậc giá/)).not.toHaveLength(0);
-    expect(api.post).not.toHaveBeenCalled();
+    // No save; the shipping estimate box (E-BO2) may post to its own endpoint, which is not a save.
+    expect(api.post.mock.calls.filter(([url]) => url === "/quotes")).toHaveLength(0);
   });
 });
