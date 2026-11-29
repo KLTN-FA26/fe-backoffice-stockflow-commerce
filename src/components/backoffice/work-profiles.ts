@@ -7,15 +7,43 @@
  * giống nhau. Bố cục nhóm menu của từng hồ sơ và `resolveNav` do phần menu bổ sung vào file này.
  */
 
+import {
+  Activity,
+  Archive,
+  Banknote,
+  BookOpen,
+  Building2,
+  ChartColumn,
+  ClipboardCheck,
+  ClipboardList,
+  FileBox,
+  FileSignature,
+  Landmark,
+  LayoutDashboard,
+  LayoutGrid,
+  MessagesSquare,
+  Package,
+  ReceiptText,
+  Scale,
+  ShieldAlert,
+  Undo2,
+} from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { QUOTE_PERMISSIONS, QUOTE_PRICE_APPROVAL_PERMISSIONS, STORAGE_KEYS } from "@/constants";
+import {
+  WORK_PROFILE_GROUP_LABELS,
+  WORK_PROFILE_ITEM_LABELS,
+  WORK_PROFILE_LABELS,
+} from "@/constants/labels-nav";
 import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 
+import type { LucideIcon } from "lucide-react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
+import type { NavGroup, NavItem } from "./BackofficeShell";
 
 export type WorkProfileKey = "sales" | "sales-lead" | "finance";
 /** `all` = "Tất cả chức năng": danh mục `NAV_GROUPS` đầy đủ, bố cục mặc định. */
@@ -122,4 +150,205 @@ export function useWorkProfile(): WorkProfileState {
     matching,
     setProfile,
   };
+}
+
+/* ── Bố cục menu theo hồ sơ (§E1) ───────────────────────────────────────────────────────────────────────── */
+
+/** Một mục của nhóm: id ổn định trong danh mục `NAV_GROUPS`, nhãn riêng của hồ sơ nếu có. */
+export interface WorkProfileEntry {
+  id: string;
+  label?: string;
+}
+
+export interface WorkProfileGroup {
+  /** Tên nhóm — không trùng trong một hồ sơ (key và id panel của `SidebarNav`). */
+  title: string;
+  icon: LucideIcon;
+  entries: readonly WorkProfileEntry[];
+}
+
+export interface WorkProfile {
+  key: WorkProfileKey;
+  label: string;
+  marker: PermissionCode;
+  /** Nhóm theo thứ tự hiện trên menu. */
+  groups: readonly WorkProfileGroup[];
+  /**
+   * Mục người dùng vẫn giữ quyền (trang mở từ chứng từ khác) nhưng không thuộc công việc của hồ sơ: không lên menu,
+   * không vào "Khác". Trang vẫn mở được bằng đường dẫn — quyền thật do BE quyết định.
+   */
+  hidden: readonly string[];
+}
+
+const G = WORK_PROFILE_GROUP_LABELS;
+
+/** Nhóm của hồ sơ `key`: nhãn riêng lấy từ `WORK_PROFILE_ITEM_LABELS[key]` (một nguồn cho menu, tìm trang, breadcrumb). */
+function group(
+  key: WorkProfileKey,
+  title: string,
+  icon: LucideIcon,
+  ids: readonly string[],
+): WorkProfileGroup {
+  const overrides: Readonly<Record<string, string>> = WORK_PROFILE_ITEM_LABELS[key];
+  return { title, icon, entries: ids.map((id) => ({ id, label: overrides[id] })) };
+}
+
+/** Bảng §E1 — nhóm, thứ tự, nhãn riêng và mục ẩn của từng hồ sơ. */
+export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
+  sales: {
+    key: "sales",
+    label: WORK_PROFILE_LABELS.sales,
+    marker: WORK_PROFILE_MARKERS.sales,
+    groups: [
+      group("sales", G.startDay, LayoutDashboard, ["home"]),
+      group("sales", G.customerCare, MessagesSquare, ["chat", "customers", "leads"]),
+      group("sales", G.selling, FileSignature, [
+        "design-quote-requests",
+        "quotes",
+        "contracts",
+        "orders-sales",
+      ]),
+      group("sales", G.followUp, Activity, ["order-progress"]),
+      group("sales", G.afterSales, Undo2, ["cancellations", "delivery-failures", "returns"]),
+      group("sales", G.customerMoney, Banknote, [
+        "installments",
+        "receivables",
+        "credit-requests",
+        "credit-holds",
+        "refunds",
+        "einvoices",
+      ]),
+      group("sales", G.lookupTools, BookOpen, [
+        "products",
+        "standard-prices",
+        "customer-prices",
+        "lot-trace",
+        "canned-responses",
+        "covers",
+      ]),
+    ],
+    hidden: ["attributes", "production-schedule", "production-orders"],
+  },
+  "sales-lead": {
+    key: "sales-lead",
+    label: WORK_PROFILE_LABELS["sales-lead"],
+    marker: WORK_PROFILE_MARKERS["sales-lead"],
+    groups: [
+      group("sales-lead", G.startDay, LayoutDashboard, ["home"]),
+      group("sales-lead", G.approveCoordinate, ClipboardCheck, [
+        "quotes",
+        "contracts",
+        "assignment",
+        "leads",
+        "owner-change-requests",
+        "covers",
+      ]),
+      group("sales-lead", G.customersQuality, Building2, [
+        "customers",
+        "chat",
+        "chat-reports",
+        "canned-responses",
+      ]),
+      group("sales-lead", G.business, ClipboardList, [
+        "orders-sales",
+        "design-quote-requests",
+        "order-progress",
+        "delivery-failures",
+      ]),
+      group("sales-lead", G.productsPricing, Package, [
+        "products",
+        "taxonomy",
+        "attributes",
+        "standard-prices",
+        "customer-prices",
+      ]),
+      group("sales-lead", G.reportsReconcile, ChartColumn, ["receivables", "stock-summary"]),
+      group("sales-lead", G.rareLookup, Archive, [
+        "installments",
+        "credit-requests",
+        "refunds",
+        "einvoices",
+      ]),
+    ],
+    hidden: ["production-schedule", "production-orders", "producers", "warehouse-capacity"],
+  },
+  finance: {
+    key: "finance",
+    label: WORK_PROFILE_LABELS.finance,
+    marker: WORK_PROFILE_MARKERS.finance,
+    groups: [
+      group("finance", G.startDay, LayoutDashboard, ["home"]),
+      group("finance", G.collections, Landmark, [
+        "bank-transactions",
+        "installments",
+        "payment-receipts",
+        "receivables",
+      ]),
+      group("finance", G.creditApproval, ShieldAlert, [
+        "credit-holds",
+        "credit-requests",
+        "payment-schedule-queue",
+      ]),
+      group("finance", G.invoicesRefunds, ReceiptText, [
+        "einvoices",
+        "einvoice-register",
+        "einvoice-settings",
+        "refunds",
+        "returns",
+      ]),
+      group("finance", G.reconcile, Scale, ["customers", "contracts", "orders"]),
+      group("finance", G.warehouseDocuments, FileBox, [
+        "receipts",
+        "return-receipts",
+        "adjustments",
+      ]),
+      group("finance", G.reports, ChartColumn, ["stock-summary"]),
+    ],
+    hidden: ["delivery-failures"],
+  },
+};
+
+/** Nhãn của mục trong hồ sơ đang dùng: nhãn riêng nếu hồ sơ đổi tên, không thì nhãn danh mục. */
+export function navItemLabel(choice: WorkProfileChoice | undefined, item: NavItem): string {
+  if (!choice || choice === "all") return item.label;
+  const overrides: Readonly<Record<string, string>> = WORK_PROFILE_ITEM_LABELS[choice];
+  return overrides[item.id] ?? item.label;
+}
+
+/**
+ * Menu của hồ sơ (§E1) tính từ danh mục `catalogue` (`NAV_GROUPS`). `all` (hoặc quyền chưa tải) → bố cục danh mục.
+ * Hồ sơ → nhóm của hồ sơ theo thứ tự, nhãn riêng, bỏ mục người dùng không thấy; mọi mục thấy được mà hồ sơ không liệt kê
+ * cũng không ẩn vào nhóm cuối "Khác", nên người nhiều vai trò không mất trang nào. Nhóm rỗng thì bỏ; mỗi mục xuất hiện
+ * tối đa một lần. `canSeeItem` vẫn quyết định từng mục (UI-only — BE kiểm lại mọi lệnh).
+ */
+export function resolveProfileNav(
+  catalogue: readonly NavGroup[],
+  choice: WorkProfileChoice | undefined,
+  canSeeItem: (item: NavItem) => boolean,
+): NavGroup[] {
+  if (!choice || choice === "all") {
+    return catalogue
+      .map((navGroup) => ({ ...navGroup, items: navGroup.items.filter(canSeeItem) }))
+      .filter((navGroup) => navGroup.items.length > 0);
+  }
+  const profile = WORK_PROFILES[choice];
+  const items = catalogue.flatMap((navGroup) => navGroup.items);
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const placed = new Set<string>(profile.hidden);
+  const groups: NavGroup[] = profile.groups.map((profileGroup) => ({
+    title: profileGroup.title,
+    icon: profileGroup.icon,
+    items: profileGroup.entries.flatMap((entry) => {
+      const item = byId.get(entry.id);
+      if (!item || placed.has(entry.id) || !canSeeItem(item)) return [];
+      placed.add(entry.id);
+      return [{ ...item, label: entry.label ?? item.label }];
+    }),
+  }));
+  groups.push({
+    title: G.other,
+    icon: LayoutGrid,
+    items: items.filter((item) => !placed.has(item.id) && canSeeItem(item)),
+  });
+  return groups.filter((navGroup) => navGroup.items.length > 0);
 }

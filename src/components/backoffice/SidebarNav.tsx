@@ -20,10 +20,13 @@ import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW as ROW, WarnBadge } from "./SidebarNavP
 import type { NavGroup, NavItem } from "./BackofficeShell";
 
 interface SidebarNavProps {
+  /**
+   * Menu đã tính theo hồ sơ công việc và quyền (`resolveNav`): chỉ còn mục người dùng thấy được — cùng danh sách với
+   * tìm nhanh trang và breadcrumb, nên không lọc lại ở đây.
+   */
   groups: readonly NavGroup[];
   /** href của menu đang mở (khớp dài nhất với pathname). */
   activeHref: string | undefined;
-  canSeeItem: (item: NavItem) => boolean;
   warningCounts: Record<string, number>;
 }
 
@@ -37,10 +40,8 @@ const PANEL_IN =
  * mở sẵn màn con của nhóm đó. Nhóm chỉ có một item thấy được → item đó là link thẳng ở màn gốc.
  * Sidebar thu nhỏ thì ẩn hẳn (offcanvas) — không có bản cột icon.
  */
-export function SidebarNav({ groups, activeHref, canSeeItem, warningCounts }: SidebarNavProps) {
-  const visible = groups
-    .map((group) => ({ ...group, items: group.items.filter(canSeeItem) }))
-    .filter((group) => group.items.length > 0);
+export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProps) {
+  const visible = groups.filter((group) => group.items.length > 0);
   const activeGroup = visible.find(
     (g) => g.items.length > 1 && g.items.some((i) => i.href === activeHref),
   )?.title;
@@ -83,7 +84,7 @@ export function SidebarNav({ groups, activeHref, canSeeItem, warningCounts }: Si
             ) : (
               current.items.map((item) => (
                 <NavLinkItem
-                  key={item.href}
+                  key={item.id}
                   item={item}
                   active={item.href === activeHref}
                   warnCount={warningCounts[item.href] ?? 0}

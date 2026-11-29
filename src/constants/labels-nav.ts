@@ -110,3 +110,13 @@ export const WORK_PROFILE_ITEM_LABELS = {
     returns: "Trả hàng cần xử lý tài chính",
   },
 } as const;
+
+/**
+ * Gốc tab "Kho" khi người dùng không mở được Danh mục kho (`warehouse-warehouses:VIEW_PAGE`) — báo thay vì chuyển sang
+ * trang sẽ bị chặn (§E1, sửa lỗi "Kho" của Kế toán).
+ */
+export const WORKSPACE_ENTRY_LABELS = {
+  noCatalogueTitle: "Không chọn được kho để làm việc",
+  noCatalogueDescription:
+    "Tài khoản của bạn không xem được danh mục kho. Chứng từ kho (phiếu nhận, điều chỉnh tồn…) vẫn mở từ menu.",
+} as const;

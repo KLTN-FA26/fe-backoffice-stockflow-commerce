@@ -97,9 +97,10 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: lịch → Đơn sản xuất → đơn vị sản xuất (danh mục để cuối)", () => {
+  it("Sản xuất: lịch → tiến độ đơn của khách (§E6) → Đơn sản xuất → đơn vị sản xuất (danh mục để cuối)", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionSchedule,
+      ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.productionOrders.list,
       ADMIN_ROUTES.producers,
     ]);
@@ -120,7 +121,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Tồn kho (20): tra cứu trước (tổng quan, thùng LPN, lịch sử) rồi mới thao tác (điều chỉnh, cách ly)", () => {
+  it("Tồn kho (20): tra cứu trước (tổng quan, thùng LPN, lịch sử) rồi mới thao tác (điều chỉnh, cách ly); báo cáo XNT và truy xuất lô cuối", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.inventory)).toEqual([
       INVENTORY_ROUTES.overview,
       // Tra cứu thùng LPN (docs 20 §4.1) — module 20 sở hữu
@@ -128,6 +129,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       INVENTORY_ROUTES.movements,
       INVENTORY_ROUTES.adjustments,
       INVENTORY_ROUTES.quarantine,
+      // HOP-DONG-API-1 §E1: báo cáo xuất–nhập–tồn (§E9) và truy xuất lô (§E10)
+      ADMIN_ROUTES.reports.stockSummary,
+      ADMIN_ROUTES.lots.list,
     ]);
   });
 
@@ -151,6 +155,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       PAYMENT_ROUTES.receivables,
       ADMIN_ROUTES.orders.creditHolds,
       CREDIT_REQUEST_ROUTES.list,
+      // Hàng chờ duyệt lịch thanh toán mặc định (§E4) cạnh đề nghị hạn mức — cùng người duyệt
+      ADMIN_ROUTES.paymentSchedules,
       PAYMENT_ROUTES.refunds.list,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
