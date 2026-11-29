@@ -9,9 +9,9 @@ import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 
 import {
   ORDER_PROGRESS_DEFAULT_VIEW,
-  ORDER_PROGRESS_STORAGE_KEY,
   ORDER_PROGRESS_VIEWS,
 } from "@/constants/labels-order-progress";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
@@ -31,7 +31,7 @@ const PARSERS = {
  * `ready` = false, màn chưa gọi BE.
  */
 export function useOrderProgressFilters() {
-  const paged = usePagedList(ORDER_PROGRESS_STORAGE_KEY, NO_SORT);
+  const paged = usePagedList(STORAGE_KEYS.adminOrderProgressConfig, NO_SORT);
   const [values, setValues] = useQueryStates(PARSERS);
   const responsible = useResponsibleToMeFilter();
   const responsibleToMe = responsible.value === true;

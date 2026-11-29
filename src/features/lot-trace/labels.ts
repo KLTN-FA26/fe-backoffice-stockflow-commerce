@@ -7,9 +7,6 @@
 export const LOT_ORIGINS = ["PRODUCTION_ORDER", "UNTRACED"] as const;
 export type LotOrigin = (typeof LOT_ORIGINS)[number];
 
-/** Khoá localStorage số dòng mỗi trang (`usePagedList`). */
-export const LOT_TRACE_STORAGE_KEY = "stockflow.page-config.lot-trace";
-
 export const LOT_TRACE_LABELS = {
   pageTitle: "Truy xuất lô",
   notFoundTitle: "Không tìm thấy lô",

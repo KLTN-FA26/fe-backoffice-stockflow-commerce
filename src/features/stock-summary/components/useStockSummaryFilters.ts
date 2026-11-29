@@ -2,10 +2,10 @@
 
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePagedList } from "@/hooks/use-paged-list";
 
-import { STOCK_SUMMARY_STORAGE_KEY } from "../labels";
 import { resolvePeriod } from "../selectors";
 
 import type { StockSummaryFilter } from "../selectors";
@@ -34,7 +34,7 @@ interface Patch {
  * `includeZero`), nên link từ màn khác gửi thẳng được. Đổi lọc → về trang 1. SKU gõ tay → chờ 300 ms mới gọi BE.
  */
 export function useStockSummaryFilters() {
-  const paged = usePagedList(STOCK_SUMMARY_STORAGE_KEY, NO_SORT);
+  const paged = usePagedList(STORAGE_KEYS.adminStockSummaryConfig, NO_SORT);
   const [q, setQ] = useQueryStates(PARSERS);
   const period = resolvePeriod(q.from, q.to);
   const sku = (q.sku ?? "").trim();

@@ -7,6 +7,7 @@ import { parseAsBoolean, useQueryStates } from "nuqs";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -15,7 +16,7 @@ import { formatRatePercent } from "@/lib/format/number";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 
-import { PAYMENT_SCHEDULE_QUEUE_LABELS as L, PAYMENT_SCHEDULE_QUEUE_STORAGE_KEY } from "../labels";
+import { PAYMENT_SCHEDULE_QUEUE_LABELS as L } from "../labels";
 import { usePaymentScheduleQueue } from "../queries";
 import { afterDeliveryShare } from "../selectors";
 
@@ -87,7 +88,7 @@ const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
 function QueueContent() {
   const router = useRouter();
   const canRead = useCan(PAYMENT_SCHEDULE_PERMISSIONS.read);
-  const paged = usePagedList(PAYMENT_SCHEDULE_QUEUE_STORAGE_KEY, NO_SORT);
+  const paged = usePagedList(STORAGE_KEYS.adminPaymentSchedulesConfig, NO_SORT);
   // Tham số BE trên URL, cùng tên (`awaitingApproval` mặc định true, `responsibleToMe`) — liên kết ô việc mở đúng hàng chờ
   const [url, setUrl] = useQueryStates({
     awaitingApproval: parseAsBoolean,

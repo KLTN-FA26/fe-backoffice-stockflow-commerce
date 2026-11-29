@@ -2,10 +2,9 @@
 
 import { parseAsString, useQueryStates } from "nuqs";
 
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePagedList } from "@/hooks/use-paged-list";
-
-import { LOT_TRACE_STORAGE_KEY } from "../labels";
 
 import type { LotListParams } from "../api";
 
@@ -25,7 +24,7 @@ type Key = keyof typeof PARSERS;
  * đơn mở `?orderId=` là danh sách đã lọc sẵn (L-1). Ô gõ chữ chờ 300 ms mới gọi BE; đổi lọc → về trang 1.
  */
 export function useLotTraceFilters() {
-  const paged = usePagedList(LOT_TRACE_STORAGE_KEY, NO_SORT);
+  const paged = usePagedList(STORAGE_KEYS.adminLotTraceConfig, NO_SORT);
   const [q, setQ] = useQueryStates(PARSERS);
   const sku = useDebouncedValue((q.sku ?? "").trim(), 300);
   const lotNumber = useDebouncedValue((q.lotNumber ?? "").trim(), 300);
