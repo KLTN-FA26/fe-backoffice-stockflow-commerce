@@ -69,18 +69,13 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     await screen.findByRole("link", { name: NUMBER });
     expect(listCalls(get)[0]).toMatchObject({ warehouseId: HCM_ID, status: ["DRAFT"] });
     expect(screen.queryByRole("combobox", { name: /kho/i })).not.toBeInTheDocument();
-    // "Đang nhận | Tất cả" là hai nút chọn nhanh hiện sẵn trên thanh; mặc định (Đang nhận) đang chọn, chưa có chip
-    const picks = within(screen.getByRole("group", { name: "Lọc trạng thái" }));
-    expect(picks.getByRole("button", { name: L.tabs.draft })).toHaveAttribute(
-      "aria-pressed",
+    // "Đang nhận | Tất cả" là tab gạch chân trên bảng (backoffice-erp-ui D21); mặc định Đang nhận, chưa có chip
+    expect(screen.getByRole("tab", { name: L.tabs.draft })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
-    expect(picks.getByRole("button", { name: L.tabs.all })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    expect(screen.queryByText(`${L.summaryStatus}: ${L.tabs.draft}`)).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: L.tabs.all })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByPlaceholderText(L.searchPlaceholder)).toBeInTheDocument();
   });
 
   it("link chi tiết ở lại trong tab: phiếu Đơn sản xuất → receiving/{id}, phiếu hàng hoàn → receiving/returns/{id}", async () => {
@@ -101,31 +96,23 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     );
   });
 
-  it("lọc trạng thái chọn Tất cả → ?tab=all, bỏ status gửi BE, vẫn giữ kho; X chip → về Đang nhận", async () => {
+  it("tab Tất cả → ?tab=all, bỏ status gửi BE, vẫn giữ kho; tab Đang nhận → về mặc định", async () => {
     const user = userEvent.setup();
     const { get, onUrlUpdate } = renderTab(ROLES.warehouseStaff);
     await screen.findByRole("link", { name: NUMBER });
-    await user.click(
-      within(screen.getByRole("group", { name: "Lọc trạng thái" })).getByRole("button", {
-        name: L.tabs.all,
-      }),
-    );
+    await user.click(screen.getByRole("tab", { name: L.tabs.all }));
     await waitFor(() =>
       expect(listCalls(get).at(-1)).toMatchObject({ warehouseId: HCM_ID, status: undefined }),
     );
     expect(lastUrl(onUrlUpdate)?.get("tab")).toBe("all");
-    expect(screen.getByText(`${L.summaryStatus}: ${L.tabs.all}`)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: `Xoá ${L.summaryStatus}` }));
-    // Đang nhận đã có trong cache React Query → không gọi lại; kiểm qua nút chọn nhanh + URL (chip biến mất)
+    await user.click(screen.getByRole("tab", { name: L.tabs.draft }));
     await waitFor(() =>
-      expect(
-        within(screen.getByRole("group", { name: "Lọc trạng thái" })).getByRole("button", {
-          name: L.tabs.draft,
-        }),
-      ).toHaveAttribute("aria-pressed", "true"),
+      expect(screen.getByRole("tab", { name: L.tabs.draft })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
     );
-    expect(screen.queryByText(`${L.summaryStatus}: ${L.tabs.all}`)).not.toBeInTheDocument();
     expect(lastUrl(onUrlUpdate)?.has("tab")).toBe(false);
   });
 
@@ -133,7 +120,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     const { get } = renderTab(ROLES.warehouseStaff, apiReceiptPage(), "?tab=all");
     await screen.findByRole("link", { name: NUMBER });
     expect(listCalls(get)[0]).toMatchObject({ warehouseId: HCM_ID, status: undefined });
-    expect(screen.getByText(`${L.summaryStatus}: ${L.tabs.all}`)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: L.tabs.all })).toHaveAttribute("aria-selected", "true");
   });
 
   it("Đang nhận rỗng → kho chưa có phiếu đang nhận, không phải 'không tìm thấy'", async () => {
@@ -159,14 +146,17 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     const header = () => screen.queryByRole("columnheader", { name: DELIVERY_NOTE });
     expect(header()).toBeInTheDocument();
     // Chưa đổi cột → chưa có chip (thanh Cấu hình chỉ hiện khi có gì đang bật)
-    expect(screen.queryByText("Cột hiển thị: 6/6")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xoá Cột hiển thị" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     const numberOption = screen.getByRole("option", { name: COLUMN_LABELS.number });
     expect(numberOption).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("option", { name: DELIVERY_NOTE }));
     expect(header()).not.toBeInTheDocument();
-    expect(screen.getByText("Cột hiển thị: 5/6")).toBeInTheDocument();
+    // Viên "Cột hiển thị 5/6" trên thanh cấu hình (nhãn + giá trị tách phần chữ)
+    expect(
+      screen.getByRole("button", { name: "Xoá Cột hiển thị" }).parentElement,
+    ).toHaveTextContent("5/6");
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEYS.adminReceivingColumns) ?? "{}"),
     ).toMatchObject({ visibleColumns: expect.not.arrayContaining(["deliveryNote"]) });
@@ -174,7 +164,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Xoá Cột hiển thị" }));
     expect(header()).toBeInTheDocument();
-    expect(screen.queryByText("Cột hiển thị: 6/6")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xoá Cột hiển thị" })).not.toBeInTheDocument();
   });
 
   it("cột đã lưu có key lạ / thiếu cột khoá → bỏ key lạ, giữ Số phiếu", async () => {
@@ -194,36 +184,78 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     );
   });
 
+  it("ô tìm số phiếu → gửi BE search, chip 'Tìm kiếm chính'; rỗng → 'không tìm thấy' + Bỏ bộ lọc", async () => {
+    const user = userEvent.setup();
+    const { get } = renderTab(ROLES.warehouseStaff, apiReceiptPage([]));
+    await screen.findByText(L.emptyDraftTitle);
+    await user.type(screen.getByPlaceholderText(L.searchPlaceholder), "GR-9");
+    await waitFor(() => expect(listCalls(get).at(-1)).toMatchObject({ search: "GR-9" }));
+    expect(screen.getByText(/Tìm kiếm chính/)).toBeInTheDocument();
+    expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(screen.getByPlaceholderText(L.searchPlaceholder)).toHaveValue(""));
+  });
+
+  it("lọc Loại phiếu trên header → gửi BE receiptType, có chip; X chip bỏ lọc", async () => {
+    const user = userEvent.setup();
+    const { get, onUrlUpdate } = renderTab(ROLES.warehouseStaff);
+    await screen.findByRole("link", { name: NUMBER });
+    await user.click(screen.getByRole("button", { name: "Lọc Loại phiếu" }));
+    await user.click(await screen.findByRole("option", { name: "Hàng hoàn" }));
+    await waitFor(() => expect(listCalls(get).at(-1)).toMatchObject({ receiptType: "RETURN" }));
+    expect(lastUrl(onUrlUpdate)?.get("type")).toBe("RETURN");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: `Xoá ${L.summaryType}` }));
+    await waitFor(() => expect(lastUrl(onUrlUpdate)?.has("type")).toBe(false));
+  });
+
+  it("lọc từ link ?from=…&to=… → gửi BE khoảng ngày nhận, header vẫn hiện khi rỗng", async () => {
+    const { get } = renderTab(
+      ROLES.warehouseStaff,
+      apiReceiptPage([]),
+      "?from=2026-11-01&to=2026-11-15",
+    );
+    expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
+    expect(listCalls(get)[0]).toMatchObject({
+      receivedFrom: "2026-10-31T17:00:00.000Z",
+      receivedTo: "2026-11-15T17:00:00.000Z",
+    });
+    expect(screen.getByRole("columnheader", { name: /Ngày nhận/ })).toBeInTheDocument();
+  });
+
   it("chỉ có VIEW_PAGE (thiếu READ) → không gọi API danh sách, không có toolbar", async () => {
     const { get } = renderTab(ROLES.viewOnly);
     await waitFor(() =>
       expect(get.mock.calls.some(([url]) => url === "/identity/me/permissions")).toBe(true),
     );
     expect(listCalls(get)).toHaveLength(0);
-    expect(screen.queryByRole("group", { name: "Lọc trạng thái" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(L.searchPlaceholder)).not.toBeInTheDocument();
   });
 });
 
 describe("ReceivingList — Lập phiếu nhập ngay tại màn nhận hàng của kho (S12-2)", () => {
-  it("quản lý kho có nút 'Lập phiếu nhập' trên thanh công cụ; nhân viên chỉ đọc thì không", async () => {
+  it("quản lý kho có nút 'Tạo mới' trên thanh breadcrumb, không nằm trong thanh công cụ", async () => {
     renderTab(ROLES.warehouseManager);
-    expect(
-      await screen.findByRole("button", { name: RECEIPT_COUNT_LABELS.create.button }),
-    ).toBeInTheDocument();
+    const create = await screen.findByRole("button", { name: L.createAria });
+    expect(document.getElementById("header-actions")).toContainElement(create);
+    expect(screen.queryByRole("button", { name: RECEIPT_COUNT_LABELS.create.button })).toBeNull();
   });
 
-  it("kho chưa có phiếu: trạng thái trống có nút 'Lập phiếu nhập', toolbar vẫn còn nút của nó", async () => {
+  it("kho chưa có phiếu: trạng thái trống có nút 'Lập phiếu nhập', thanh breadcrumb vẫn có 'Tạo mới'", async () => {
     renderTab(ROLES.warehouseManager, apiReceiptPage([]));
     expect(await screen.findByText(L.emptyDraftTitle)).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: RECEIPT_COUNT_LABELS.create.button }),
-    ).toHaveLength(2);
+      screen.getByRole("button", { name: RECEIPT_COUNT_LABELS.create.button }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: L.createAria })).toBeInTheDocument();
   });
 
   it("không có goods-receipts:CREATE → không nút nào", async () => {
     renderTab(ROLES.reader);
     await screen.findByText(NUMBER);
     expect(screen.queryByRole("button", { name: RECEIPT_COUNT_LABELS.create.button })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.createAria })).toBeNull();
   });
 
   it("hộp Lập phiếu trong tab kho chỉ liệt kê Đơn sản xuất về đúng kho đó và chỉ chọn sẵn trong kho đó (không nhầm kho khác)", async () => {
@@ -253,9 +285,7 @@ describe("ReceivingList — Lập phiếu nhập ngay tại màn nhận hàng c�
         <ReceivingList />
       </WorkspaceWarehouseProvider>,
     );
-    await user.click(
-      await screen.findByRole("button", { name: RECEIPT_COUNT_LABELS.create.button }),
-    );
+    await user.click(await screen.findByRole("button", { name: L.createAria }));
     const box = await screen.findByRole("combobox", {
       name: RECEIPT_COUNT_LABELS.create.productionOrder,
     });

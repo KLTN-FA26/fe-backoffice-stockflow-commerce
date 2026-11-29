@@ -11,13 +11,14 @@ import { allowedReceiptActions, isReceiptTerminal } from "@/features/receipt/lif
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt } from "@/features/receipt/mutations";
 import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { StatusDot } from "@/components/shared/StatusDot";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { Button } from "@/components/ui/button";
 
 import type { ReceiptActionCode } from "@/features/receipt/lifecycle";
 import type { GoodsReceipt } from "@/features/receipt/types";
 
 const LABEL = UI_LABELS.receipt;
+const ACTION_CLASS = "h-(--action-h) rounded-(--action-radius) px-(--action-px) text-[0.8125rem]";
 
 /** Câu thay cho nút khi phiếu không còn thao tác cấp phiếu nào với người dùng này. */
 function noActionText(receipt: GoodsReceipt): string {
@@ -28,12 +29,10 @@ function noActionText(receipt: GoodsReceipt): string {
   return LABEL.noActions.viewOnly;
 }
 
-const BUTTON_BASE =
-  "h-(--action-h) w-full rounded-(--action-radius) border px-3 text-[0.8125rem] font-medium";
-
 /**
- * Card thao tác cột phải: trạng thái + nút "Xác nhận nhập kho" / "Huỷ phiếu" theo `allowedReceiptActions`
- * (không rải if/else). Mọi thao tác qua ConfirmDialog; đang chạy → khoá nút, chặn bấm hai lần.
+ * Việc của phiếu ở bên phải đầu trang (backoffice-erp-ui B10): "Xác nhận nhập kho" là nút chính, "Huỷ phiếu" (nguy hiểm)
+ * gom vào menu "⋯" — đều theo `allowedReceiptActions` (không rải if/else). Mọi thao tác qua ConfirmDialog; đang chạy →
+ * khoá nút, chặn bấm hai lần. Nút bị khoá vẫn hiện kèm lý do.
  */
 export function ReceiptActions({
   receipt,
@@ -59,57 +58,61 @@ export function ReceiptActions({
   const pending = confirm.isPending || cancel.isPending;
   // Lỗi dữ liệu cũ đã được mutation tự tải lại (withStaleRefetch) — ở đây chỉ đóng dialog
   const callbacks = { onSuccess: () => setDialog(null), onError: () => setDialog(null) };
+  const primary = actions.filter(({ action }) => !action.destructive);
+  const danger = actions.filter(({ action }) => action.destructive);
+  const reasons = actions.flatMap(({ disabledReason }) => (disabledReason ? [disabledReason] : []));
+  const showPutaway =
+    receipt.status === RECEIPT_STATUS.IN_PUTAWAY && can(PUTAWAY_TASK_PERMISSIONS.viewPage);
 
   return (
-    <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
-      <div className="mb-4 flex justify-center">
-        <StatusDot domain="receipt" status={receipt.status} size="md" withIcon />
-      </div>
-      <div className="space-y-2">
-        {actions.map(({ action, disabledReason }) => {
-          const Icon = action.destructive ? XCircle : CheckCircle2;
-          return (
-            <div key={action.code}>
-              <Button
-                type="button"
-                // Nút chính dùng variant default: `outline` có `dark:bg-input/30` đè `bg-brand` ở dark mode → chữ
-                // ink-inverse nằm trên nền tối mờ, gần như vô hình
-                variant={action.destructive ? "outline" : "default"}
-                size="sm"
-                disabled={pending || !!disabledReason}
-                onClick={() => setDialog(action.code)}
-                className={
-                  action.destructive
-                    ? `border-danger text-danger hover:bg-danger/10 hover:text-danger bg-transparent ${BUTTON_BASE}`
-                    : `border-border-default bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${BUTTON_BASE}`
-                }
-              >
-                <Icon className="size-3.5" /> {action.label}
-              </Button>
-              {disabledReason && (
-                <p className="text-ink-tertiary mt-1 text-center text-xs">{disabledReason}</p>
-              )}
-            </div>
-          );
-        })}
-        {actions.length === 0 && (
-          <p className="text-ink-tertiary text-center text-xs">{noActionText(receipt)}</p>
-        )}
+    <>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Docs 05 §4.2: xem nhiệm vụ cất hàng theo phiếu — chỉ khi phiếu đang chờ cất và người dùng vào được màn */}
-        {receipt.status === RECEIPT_STATUS.IN_PUTAWAY && can(PUTAWAY_TASK_PERMISSIONS.viewPage) && (
-          <Link
-            href={
-              // Có mã kho (= prefix) thì vào thẳng tab theo kho; thiếu thì route cũ tra id ra prefix
-              receipt.warehouseCode
-                ? ADMIN_ROUTES.warehouseMap.putawayForReceipt(receipt.warehouseCode, receipt.id)
-                : ADMIN_ROUTES.putaway.byReceipt(receipt.warehouseId, receipt.id)
-            }
-            className={`border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary flex items-center justify-center gap-1.5 ${BUTTON_BASE}`}
-          >
-            <PackageCheck className="text-dot-positive size-3.5" /> {LABEL.noActions.openPutaway}
-          </Link>
+        {showPutaway && (
+          <Button asChild variant="outline" className={ACTION_CLASS}>
+            <Link
+              href={
+                // Có mã kho (= prefix) thì vào thẳng tab theo kho; thiếu thì route cũ tra id ra prefix
+                receipt.warehouseCode
+                  ? ADMIN_ROUTES.warehouseMap.putawayForReceipt(receipt.warehouseCode, receipt.id)
+                  : ADMIN_ROUTES.putaway.byReceipt(receipt.warehouseId, receipt.id)
+              }
+            >
+              <PackageCheck className="text-dot-positive size-3.5" /> {LABEL.noActions.openPutaway}
+            </Link>
+          </Button>
         )}
+        {primary.map(({ action, disabledReason }) => (
+          <Button
+            key={action.code}
+            type="button"
+            disabled={pending || !!disabledReason}
+            onClick={() => setDialog(action.code)}
+            className={`bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${ACTION_CLASS}`}
+          >
+            <CheckCircle2 className="size-3.5" /> {action.label}
+          </Button>
+        ))}
+        <RowActionsMenu
+          label={LABEL.object.moreActions(receipt.number)}
+          actions={danger.map(({ action, disabledReason }) => ({
+            label: action.label,
+            icon: XCircle,
+            danger: true,
+            disabled: pending || !!disabledReason,
+            hint: disabledReason,
+            onSelect: () => setDialog(action.code),
+          }))}
+        />
       </div>
+      {reasons.map((reason) => (
+        <p key={reason} className="text-ink-tertiary max-w-sm text-xs lg:text-right">
+          {reason}
+        </p>
+      ))}
+      {actions.length === 0 && (
+        <p className="text-ink-tertiary max-w-sm text-xs lg:text-right">{noActionText(receipt)}</p>
+      )}
       <ConfirmDialog
         open={dialog === "confirm"}
         onOpenChange={(open) => !open && setDialog(null)}
@@ -132,6 +135,6 @@ export function ReceiptActions({
         closeOnConfirm={false}
         onConfirm={() => cancel.mutate(receipt.id, callbacks)}
       />
-    </section>
+    </>
   );
 }

@@ -130,7 +130,9 @@ describe("opened carton", () => {
       },
     });
     renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
-    const table = await screen.findByRole("table", { name: "Thùng đã quét" });
+    // Mục "Thùng đã quét" (DetailSection bare) chứa bảng DataTable
+    const section = await screen.findByRole("region", { name: "Thùng đã quét" });
+    const table = within(section).getByRole("table");
     expect(within(table).getByText("Đã mở · đếm 7/10")).toBeInTheDocument();
     expect(within(table).getByText("Nguyên thùng")).toBeInTheDocument();
   });

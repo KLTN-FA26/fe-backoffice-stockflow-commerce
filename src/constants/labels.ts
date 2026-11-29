@@ -253,6 +253,17 @@ export const UI_LABELS = {
         "Mua hàng đã bỏ khỏi hệ thống: phiếu này chỉ còn để xem; phiếu còn nháp thì chỉ huỷ được. Hàng chỉ còn về theo đơn sản xuất.",
       confirmNote: "Phiếu mua hàng cũ không xác nhận được — chỉ huỷ được khi còn nháp.",
     },
+    rowActions: "Thao tác",
+    // Cột bảng dòng nhận ở trang chi tiết
+    lineColumn: {
+      sku: "SKU",
+      quantity: "SL",
+      lot: "Lô",
+      location: "Vị trí nhận",
+      note: "Ghi chú",
+      putaway: "Chờ cất",
+    },
+    viewDetail: "Xem chi tiết",
     receiptType: {
       PRODUCTION: "Đơn sản xuất",
       PURCHASE: "Mua hàng (cũ)",
@@ -279,6 +290,24 @@ export const UI_LABELS = {
       receiptType: "Loại phiếu",
       productionOrder: "Đơn sản xuất",
       producer: "Đơn vị sản xuất",
+      warehouse: "Kho nhận",
+      deliveryNote: "Phiếu giao",
+      receivedAt: "Ngày nhận",
+      receivedBy: "Người nhận",
+      confirmedAt: "Ngày xác nhận",
+      confirmedBy: "Người xác nhận",
+      closedAt: "Ngày đóng",
+      cartons: "Số thùng",
+      totalQuantity: "Tổng SL nhận",
+      lines: "Số dòng",
+      note: "Ghi chú",
+    },
+    // Trang chi tiết dạng object page ERP (backoffice-erp-ui B10–B14)
+    object: {
+      idLabel: "Mã phiếu",
+      profile: "Hồ sơ phiếu nhận",
+      lifecycle: "Vòng đời phiếu nhận",
+      moreActions: (number: string) => `Thao tác khác — ${number}`,
     },
     // Cột tiến độ thùng theo dòng Đơn sản xuất (4A-5)
     productionProgress: {

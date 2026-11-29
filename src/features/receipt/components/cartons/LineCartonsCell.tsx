@@ -15,10 +15,10 @@ import type { ReceiptLineDto } from "@/features/receipt/types";
 export function LineCartonsCell({ line }: { line: ReceiptLineDto }) {
   const [open, setOpen] = useState(false);
   if (line.packages.length === 0) {
-    return <td className="text-ink-tertiary px-3 py-2 whitespace-nowrap">—</td>;
+    return <span className="text-ink-tertiary">—</span>;
   }
   return (
-    <td className="px-3 py-2 whitespace-nowrap">
+    <>
       <button
         type="button"
         aria-label={L.openCartons(line.sku ?? "")}
@@ -28,6 +28,6 @@ export function LineCartonsCell({ line }: { line: ReceiptLineDto }) {
         {L.cellSummary(line.packages.length, line.looseQuantity)}
       </button>
       {open && <LineCartonsPanel line={line} open onClose={() => setOpen(false)} />}
-    </td>
+    </>
   );
 }
