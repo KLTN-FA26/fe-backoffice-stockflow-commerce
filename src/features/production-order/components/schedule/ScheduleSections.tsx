@@ -42,10 +42,13 @@ export function ScheduleTabBar({
   tab,
   onTabChange,
   counts,
+  showAll,
 }: {
   tab: ScheduleTab | null;
   onTabChange: (tab: ScheduleTab) => void;
   counts?: { batches: number; orders: number };
+  /** Tab "Tất cả đơn sản xuất" (danh sách theo trạng thái, docs 17 §5.3) — cần `production-orders:READ`. */
+  showAll: boolean;
 }) {
   if (tab === null) return <Skeleton className="mb-3 h-9 w-[22rem] rounded-lg" />;
   return (
@@ -59,6 +62,7 @@ export function ScheduleTabBar({
       tabs={[
         { value: "batches", label: L.tabs.batches, count: counts?.batches },
         { value: "orders", label: L.tabs.orders, count: counts?.orders },
+        ...(showAll ? [{ value: "all" as const, label: L.tabs.all }] : []),
       ]}
     />
   );
@@ -74,7 +78,7 @@ export function ScheduleSections({
   onOpenBatch,
   visibleColumns,
 }: {
-  tab: ScheduleTab;
+  tab: Exclude<ScheduleTab, "all">;
   /** Đã xếp + lọc. */
   orders: ScheduledProductionOrder[];
   batches: ShortDeliveryBatch[];

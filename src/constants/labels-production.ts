@@ -409,13 +409,18 @@ export const PRODUCTION_LABELS = {
     viewFailed: "Không mở được tệp. Thử lại.",
   },
   schedule: {
-    pageTitle: "Lịch sản xuất",
+    pageTitle: "Đơn sản xuất",
     searchPlaceholder: "Tìm theo mã đơn sản xuất, đơn bán, đơn vị, kho, SKU…",
     summarySearch: "Tìm kiếm chính",
     summaryColumnSearch: "Tìm trong cột",
     summaryColumns: "Cột hiển thị",
     // Hai tab theo việc của Điều phối sản xuất (docs 17 §4.12 bước 47): việc phải làm trước, việc theo dõi sau
-    tabs: { batches: "Cần lập đơn sản xuất", orders: "Đơn sản xuất đang mở" },
+    // Một trang "Đơn sản xuất" gộp lịch (docs 17 §4.12) và danh sách theo trạng thái (§5.3) — trước là hai mục menu trùng nhau
+    tabs: {
+      batches: "Cần lập đơn sản xuất",
+      orders: "Tiến độ đơn đang mở",
+      all: "Tất cả đơn sản xuất",
+    },
     producerFilter: "Đơn vị sản xuất",
     warehouseFilter: "Kho",
     dateRange: "Khoảng ngày",

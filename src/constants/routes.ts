@@ -229,16 +229,19 @@ export const ADMIN_ROUTES = {
     create: `${ADMIN_BASE}/production-orders/create`,
     detail: (id: string) => `${ADMIN_BASE}/production-orders/${encodeURIComponent(id)}`,
   },
-  /** Lịch sản xuất & đợt giao còn thiếu (docs 17 §4.12) — BE `ProductionScheduleController`. */
+  /**
+   * Link cũ của Lịch sản xuất (docs 17 §4.12) — nay là các tab của trang Đơn sản xuất; trang này chỉ chuyển hướng sang
+   * `productionOrders.list` giữ nguyên query.
+   */
   productionSchedule: `${ADMIN_BASE}/production-schedule`,
-  /** Tab "Cần lập Đơn sản xuất" của lịch — nơi duy nhất bắt đầu lập (docs 17 §4.3 bước 6). `tab` = `useScheduleTab`. */
-  productionScheduleDrawUp: `${ADMIN_BASE}/production-schedule?tab=batches`,
+  /** Tab "Cần lập đơn sản xuất" — nơi duy nhất bắt đầu lập (docs 17 §4.3 bước 6). `tab` = `useScheduleTab`. */
+  productionScheduleDrawUp: `${ADMIN_BASE}/production-orders?tab=batches`,
   /**
    * Như trên nhưng từ một đơn bán: lịch mở thẳng hộp "Lập Đơn sản xuất" của đợt còn thiếu của đơn đó (đợt `drawBatch` nếu
    * có, không thì đợt duy nhất còn thiếu) — không bắt chọn lại ở danh sách.
    */
   productionScheduleDrawUpFor: (salesOrderId: string, batchSeq?: number) =>
-    `${ADMIN_BASE}/production-schedule?tab=batches&drawOrder=${encodeURIComponent(salesOrderId)}${
+    `${ADMIN_BASE}/production-orders?tab=batches&drawOrder=${encodeURIComponent(salesOrderId)}${
       batchSeq === undefined ? "" : `&drawBatch=${batchSeq}`
     }`,
   /** Danh mục loại xe (container, xe tải, bán tải) — BE `VehicleTypeController`, PR #153. */

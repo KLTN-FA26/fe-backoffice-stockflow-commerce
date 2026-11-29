@@ -23,7 +23,11 @@ import { useProductionOrderListState } from "./list/useProductionOrderListState"
 
 const L = PRODUCTION_LABELS.order;
 
-function ProductionOrderListContent() {
+/**
+ * Thân danh sách. `embedded` = nằm trong tab "Tất cả" của trang có lịch: bỏ khung trang / h1 và nút lập (lập ở tab
+ * "Cần lập đơn sản xuất" ngay cạnh — một chỗ tạo duy nhất).
+ */
+export function ProductionOrderListContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const can = usePermissionChecker();
   const canRead = can(PRODUCTION_ORDER_PERMISSIONS.read);
@@ -40,15 +44,14 @@ function ProductionOrderListContent() {
     label: `${w.code} · ${w.name}`,
   }));
 
-  return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{L.pageTitle}</h1>
+  const body = (
+    <>
       {canRead && (
         <ProductionOrderToolbar
           s={s}
           producerOptions={producerOptions}
           warehouseOptions={warehouseOptions}
-          canCreate={can(PRODUCTION_ORDER_PERMISSIONS.create)}
+          canCreate={!embedded && can(PRODUCTION_ORDER_PERMISSIONS.create)}
         />
       )}
       <ServerTableBody
@@ -71,6 +74,13 @@ function ProductionOrderListContent() {
         onPageSizeChange={s.changePageSize}
         stickyHeader
       />
+    </>
+  );
+  if (embedded) return body;
+  return (
+    <div className="surface-soft">
+      <h1 className="sr-only">{L.pageTitle}</h1>
+      {body}
     </div>
   );
 }

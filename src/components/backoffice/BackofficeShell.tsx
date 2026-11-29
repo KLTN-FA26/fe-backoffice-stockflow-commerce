@@ -10,7 +10,6 @@ import {
   Building2,
   Boxes,
   CalendarClock,
-  CalendarRange,
   ClipboardCheck,
   ClipboardList,
   Factory,
@@ -103,7 +102,6 @@ import {
   PRODUCER_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
-  PRODUCTION_SCHEDULE_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
@@ -421,18 +419,12 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    // Sản xuất theo đơn bán (docs 17 §4.3, §4.12): lịch → lập Đơn sản xuất từ đợt còn thiếu → theo dõi tới nhập kho
+    // Sản xuất theo đơn bán (docs 17 §4.3, §4.12): Đơn sản xuất (lập từ đợt còn thiếu, theo dõi tới nhập kho) → đơn vị
     title: PRODUCTION_LABELS.navGroup,
     icon: Factory,
     items: [
       {
-        label: PRODUCTION_LABELS.schedule.pageTitle,
-        href: ADMIN_ROUTES.productionSchedule,
-        icon: CalendarRange,
-        // BE ProductionScheduleController route `/production/schedule`: Điều phối SX, Sale, QLKD, Quản lý kho
-        permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
-      },
-      {
+        // Một mục: tab "Cần lập" + "Tiến độ" (lịch, docs 17 §4.12 — hiện khi có production-schedule) và "Tất cả"
         label: PRODUCTION_LABELS.order.pageTitle,
         href: ADMIN_ROUTES.productionOrders.list,
         icon: ClipboardList,
