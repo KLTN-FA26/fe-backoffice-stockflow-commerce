@@ -33,9 +33,12 @@ export function usePickLineConfirm({
   line,
   onConfirmed,
   onFieldError,
+  initialLocation = "",
 }: {
   taskId: string;
   line: PickLine;
+  /** Vị trí đã quét ở dòng trước, cùng bin với dòng này — không bắt quét lại (BE vẫn kiểm khi gửi). */
+  initialLocation?: string;
   onConfirmed: (line: PickLine) => void;
   /** BE trả lỗi gắn với một ô (sai vị trí / sai LPN) — màn đưa con trỏ về ô đó. */
   onFieldError?: (field: ConfirmField) => void;
@@ -47,7 +50,7 @@ export function usePickLineConfirm({
   const [errorSeq, setErrorSeq] = useState(0);
   const form = useForm<ConfirmPickFormValues, unknown, ConfirmPickValues>({
     resolver: zodResolver(confirmPickInputSchema),
-    defaultValues: EMPTY_CONFIRM,
+    defaultValues: { ...EMPTY_CONFIRM, locationCode: initialLocation },
   });
 
   const submit = form.handleSubmit((values) => {

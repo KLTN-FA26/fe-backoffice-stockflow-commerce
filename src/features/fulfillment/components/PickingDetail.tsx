@@ -14,7 +14,9 @@ import { PickingWorkArea } from "./picking/PickingWorkArea";
 import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
-function PickingDetailBody({ id }: { id: string }) {
+import type { PickRouteMapSlot } from "./picking/PickRouteSection";
+
+function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteMapSlot }) {
   const actor = useFulfillmentActor();
   const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
   const query = useFulfillmentTask(id, { enabled: canRead });
@@ -53,6 +55,7 @@ function PickingDetailBody({ id }: { id: string }) {
         <PickingWorkArea
           task={task}
           actor={actor}
+          routeMap={routeMap}
           info={
             <>
               <TaskInfo task={task} actor={actor} orderNumber={orderNumber} />
@@ -65,14 +68,17 @@ function PickingDetailBody({ id }: { id: string }) {
   );
 }
 
-/** Chi tiết lấy hàng của một task: xác nhận từng dòng, bắt đầu / hoàn tất lấy hàng, gán lại. */
-export function PickingDetail({ id }: { id: string }) {
+/**
+ * Chi tiết lấy hàng của một task: xác nhận từng dòng, bắt đầu / hoàn tất lấy hàng, gán lại. `routeMap`: bản đồ lộ trình
+ * do trang ghép từ feature bản đồ kho (feature này không import feature khác).
+ */
+export function PickingDetail({ id, routeMap }: { id: string; routeMap?: PickRouteMapSlot }) {
   return (
     <FulfillmentPermissionGate
       scope="picking"
       permissions={[FULFILLMENT_PICK_PERMISSIONS.viewPage]}
     >
-      <PickingDetailBody id={id} />
+      <PickingDetailBody id={id} routeMap={routeMap} />
     </FulfillmentPermissionGate>
   );
 }
