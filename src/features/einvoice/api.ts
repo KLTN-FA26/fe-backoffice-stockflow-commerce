@@ -65,6 +65,11 @@ export interface ListEInvoiceParams extends ListQueryParams {
    * ?warning=` (enum `EInvoice.Warning`) lọc ở máy chủ nên tổng số / số trang đúng.
    */
   warning?: string;
+  /**
+   * HOP-DONG-API-1 §C-I I-1: chỉ hoá đơn của khách người gọi đang phụ trách / đang lo thay hôm nay (QUYET-DINH B4).
+   * Chỉ gửi khi bật (mặc định của BE là `false`, cùng nghĩa với vắng).
+   */
+  responsibleToMe?: boolean;
 }
 
 export async function listEInvoices(
@@ -88,6 +93,7 @@ export async function listEInvoices(
     const value = params[key];
     if (value) query.set(key, value);
   }
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
   const { data } = await api.get<unknown>(BASE, { params: query, signal });
   return einvoicePageDtoSchema.parse(data);
 }

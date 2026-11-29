@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -38,6 +39,9 @@ function EInvoiceDetailContent({
   sections?: (invoice: EInvoice) => ReactNode;
 }) {
   const canRead = useCan(EINVOICE_PERMISSIONS.read);
+  // Nhật ký gọi nhà cung cấp là việc của Kế toán (HOP-DONG-API-1 P-5): không có mã → không hiện, không gọi BE. UI-only,
+  // BE kiểm lại (403).
+  const canReadProviderCalls = useCan(EINVOICE_SCOPE_PERMISSIONS.providerCalls);
   const query = useEInvoice(id, { enabled: canRead });
   useBreadcrumbLabel(id, query.data ? invoiceReference(query.data) : undefined);
   const back = { href: EINVOICE_ROUTES.list };
@@ -87,7 +91,7 @@ function EInvoiceDetailContent({
         <SignatureCard id={invoice.id} />
       )}
       {sections?.(invoice)}
-      <ProviderCallsCard id={invoice.id} />
+      {canReadProviderCalls && <ProviderCallsCard id={invoice.id} />}
     </div>
   );
 }

@@ -229,3 +229,14 @@ export function accountSource(
     provider.accountInDeployment ?? DEPLOYMENT_ACCOUNT_PROVIDERS.includes(provider.provider);
   return inDeployment ? "deployment" : "stored";
 }
+
+/**
+ * Cảnh báo người phụ trách khách tự sửa được trên hồ sơ pháp lý (HOP-DONG-API-1 §E8, docs 21 BR-06): bên mua thiếu tên /
+ * mã số thuế / địa chỉ, hoặc thiếu e-mail nhận hoá đơn. Người không xử lý hoá đơn chỉ thấy các cảnh báo này.
+ */
+export const SALES_FIXABLE_WARNINGS = ["BUYER_PROFILE_INCOMPLETE", "BUYER_EMAIL_MISSING"] as const;
+export type SalesFixableWarning = (typeof SALES_FIXABLE_WARNINGS)[number];
+
+export function salesTodoWarnings(invoice: Pick<EInvoice, "warnings">): SalesFixableWarning[] {
+  return SALES_FIXABLE_WARNINGS.filter((code) => invoice.warnings.includes(code));
+}

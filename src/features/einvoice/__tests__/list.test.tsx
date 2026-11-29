@@ -79,7 +79,7 @@ describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
     );
   });
 
-  it("Q-10: “Hoá đơn lập trễ” sends warning=ISSUED_LATE; a late row reads “Lập trễ N ngày”", async () => {
+  it("Q-10: “Hoá đơn lập trễ” is the URL warning=ISSUED_LATE sent as is; a late row reads “Lập trễ N ngày”", async () => {
     const lateRow = listItemJson({
       ...issued,
       warnings: ["ISSUED_LATE"],
@@ -87,7 +87,7 @@ describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
       deliveredOn: "2026-11-10",
     });
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, routes([lateRow]));
-    renderEInvoiceScreen(<EInvoiceList />, "?late=true");
+    renderEInvoiceScreen(<EInvoiceList />, "?warning=ISSUED_LATE");
     expect(await screen.findByText("Lập trễ 2 ngày")).toBeInTheDocument();
     const params = api.get.mock.calls.find(([url]) => url === "/einvoices")?.[1] as {
       params: URLSearchParams;

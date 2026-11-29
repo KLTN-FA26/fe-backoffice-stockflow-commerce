@@ -2,10 +2,21 @@
 
 import { AlertTriangle, Ban, Search, XCircle } from "lucide-react";
 
-import { EINVOICE_ISSUED_VIA_PORTAL, EINVOICE_ROUTES } from "@/constants/einvoice";
+import {
+  EINVOICE_ISSUED_VIA_PORTAL,
+  EINVOICE_PERMISSIONS,
+  EINVOICE_ROUTES,
+} from "@/constants/einvoice";
 import { CORRECTION_BASIS_LABELS, EINVOICE_LABELS } from "@/constants/labels-einvoice";
-import { ADMIN_ROUTES } from "@/constants";
+import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
+import {
+  ADMIN_ROUTES,
+  CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
+} from "@/constants";
+import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Card } from "@/components/shared/Card";
 
 import {
@@ -13,6 +24,7 @@ import {
   lateIssueBadge,
   originalInvoiceReference,
   rejectionText,
+  salesTodoWarnings,
   transactionWatchText,
   warningMessages,
 } from "../selectors";
@@ -42,13 +54,56 @@ function Party({ title, party }: { title: string; party: EInvoice["buyer"] }) {
   );
 }
 
+const TODO = EINVOICE_LABELS.salesTodo;
+
+/**
+ * Điều người không xử lý hoá đơn (Sale) phải bổ sung (HOP-DONG-API-1 §E8): chỉ hồ sơ pháp lý / e-mail của khách, kèm
+ * liên kết tới hồ sơ — mở thẳng hộp sửa khi có quyền sửa, quay lại hoá đơn này sau khi lưu. UI-only, BE kiểm lại.
+ */
+function SalesTodo({ invoice }: { invoice: EInvoice }) {
+  const canEditLegal = useCan(CUSTOMER_LEGAL_PROFILE_PERMISSIONS.update);
+  const todo = salesTodoWarnings(invoice);
+  if (todo.length === 0) return null;
+  const href = canEditLegal
+    ? ADMIN_ROUTES.customers.legalProfile(invoice.customerId, EINVOICE_ROUTES.detail(invoice.id))
+    : ADMIN_ROUTES.customers.detail(invoice.customerId);
+  return (
+    <div
+      role="alert"
+      className="border-warning/30 bg-warning/5 space-y-2 rounded-[var(--r-sm)] border p-3 text-[0.8125rem]"
+    >
+      <p className="text-ink-primary font-semibold">{TODO.title}</p>
+      <ul className="space-y-1">
+        {todo.map((code) => (
+          <li key={code} className="text-ink-primary flex gap-2">
+            <AlertTriangle aria-hidden className="text-dot-warning mt-0.5 size-3.5 shrink-0" />
+            {TODO[code]}
+          </li>
+        ))}
+      </ul>
+      <PermittedLink
+        permission={CUSTOMER_PERMISSIONS.viewPage}
+        href={href}
+        className="text-accent-text font-medium hover:underline"
+      >
+        {TODO.openProfile}
+      </PermittedLink>
+    </div>
+  );
+}
+
 /**
  * Thông tin chung của hoá đơn (docs 21 §3 Output): số / ký hiệu khi đã phát hành, đơn, lần giao,
  * ngày lập (= ngày giao thành công, §4.1), hạn phát hành, căn cứ điều chỉnh; cảnh báo của BE; lý do
  * bị từ chối hoặc huỷ nháp; bên bán và bên mua (chụp lại lúc lập, BR-06).
  */
 export function EInvoiceInfoCard({ invoice }: { invoice: EInvoice }) {
-  const warnings = warningMessages(invoice);
+  // Người xử lý hoá đơn (Kế toán) và người theo dõi mọi khách (Sales Manager) thấy mọi cảnh báo; Sale chỉ thấy phần mình
+  // bổ sung được trên hồ sơ khách (§E8). UI-only — chỉ là cách trình bày, BE quyết định ai đọc được hoá đơn.
+  const canUpdate = useCan(EINVOICE_PERMISSIONS.update);
+  const readsEveryCustomer = useCan(EINVOICE_SCOPE_PERMISSIONS.allCustomers);
+  const seesAllWarnings = canUpdate || readsEveryCustomer;
+  const warnings = seesAllWarnings ? warningMessages(invoice) : [];
   const late = lateIssueBadge(invoice);
   const watch = transactionWatchText(invoice);
   return (
@@ -75,6 +130,7 @@ export function EInvoiceInfoCard({ invoice }: { invoice: EInvoice }) {
           ))}
         </ul>
       )}
+      {!seesAllWarnings && <SalesTodo invoice={invoice} />}
       {/* Demo D-8: cảnh báo bảo gán nhóm thuế → cho gán ngay ở đây (quyền product-tax-class:UPDATE) */}
       <TaxClassAction invoice={invoice} />
       {invoice.status === "REJECTED" && (

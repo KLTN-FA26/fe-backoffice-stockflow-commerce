@@ -9,7 +9,8 @@ import { render } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
-import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
+import { EINVOICE_PERMISSIONS, EINVOICE_RESEND_EMAIL_PERMISSION } from "@/constants/einvoice";
+import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
@@ -28,12 +29,27 @@ Element.prototype.scrollIntoView ??= () => {};
 export type RouteHandler = (params: unknown, body?: unknown) => unknown;
 export type RouteTable = Record<string, RouteHandler>;
 
-/** Kế toán / Quản trị: đủ 6 action. */
-export const ACCOUNTANT_GRANTS: PermissionCode[] = Object.values(EINVOICE_PERMISSIONS);
-/** Sales Manager: chỉ xem. */
+/**
+ * Kế toán / Quản trị: đủ 6 action, hoá đơn mọi khách và nhật ký gọi nhà cung cấp (V20270130000100). Quyền gửi lại e-mail
+ * (`einvoice-mails:UPDATE`) để từng test tự thêm — nhiều test đếm nút trên hoá đơn đã phát hành.
+ */
+export const ACCOUNTANT_GRANTS: PermissionCode[] = [
+  ...Object.values(EINVOICE_PERMISSIONS),
+  EINVOICE_SCOPE_PERMISSIONS.allCustomers,
+  EINVOICE_SCOPE_PERMISSIONS.providerCalls,
+];
+/** Sales Manager: chỉ xem (hoá đơn mọi khách), gửi lại e-mail; không xem nhật ký gọi nhà cung cấp. */
 export const MANAGER_GRANTS: PermissionCode[] = [
   EINVOICE_PERMISSIONS.viewPage,
   EINVOICE_PERMISSIONS.read,
+  EINVOICE_SCOPE_PERMISSIONS.allCustomers,
+  EINVOICE_RESEND_EMAIL_PERMISSION,
+];
+/** Sale (QUYET-DINH B5/F5): xem hoá đơn của khách mình (BE lọc), gửi lại e-mail; không đọc mọi khách. */
+export const SALES_GRANTS: PermissionCode[] = [
+  EINVOICE_PERMISSIONS.viewPage,
+  EINVOICE_PERMISSIONS.read,
+  EINVOICE_RESEND_EMAIL_PERMISSION,
 ];
 export const PAGE_ONLY_GRANTS: PermissionCode[] = [EINVOICE_PERMISSIONS.viewPage];
 

@@ -217,7 +217,7 @@ describe("audit r2 M-2: portal result — the BE's missing fields are marked", (
   });
 });
 
-describe("audit r2 einvoice M-1: e-mail an issued invoice again", () => {
+describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again (einvoice-mails:UPDATE)", () => {
   const LEGAL: PermissionCode[] = [...ACCOUNTANT_GRANTS, EINVOICE_RESEND_EMAIL_PERMISSION];
 
   it("sends it and says where it went", async () => {
@@ -274,7 +274,7 @@ describe("audit r2 einvoice M-1: e-mail an issued invoice again", () => {
     ).toBeInTheDocument();
   });
 
-  it("is not offered without customer-legal-profiles:UPDATE, nor on an invoice whose signature fails", async () => {
+  it("is not offered without einvoice-mails:UPDATE (QUYET-DINH F1), nor on an invoice whose signature fails", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issuedReplacement()) });
     const view = renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();

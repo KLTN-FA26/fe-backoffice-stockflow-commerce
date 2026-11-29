@@ -2,8 +2,10 @@
 
 import { FileClock } from "lucide-react";
 
-import { EINVOICE_STATUSES, EINVOICE_TYPES } from "@/constants/einvoice";
+import { EINVOICE_LATE_WARNING, EINVOICE_STATUSES, EINVOICE_TYPES } from "@/constants/einvoice";
 import { EINVOICE_LABELS, EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
+import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
+import { useCan } from "@/lib/auth/components/Can";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { FilterChip, FilterSelect } from "@/components/backoffice/FilterSelect";
 import { DatePicker } from "@/components/shared/DatePicker";
@@ -28,11 +30,28 @@ const LABEL = "text-ink-secondary text-[0.8125rem]";
 
 /**
  * Bộ lọc hoá đơn (BE `GET /einvoices`). "Chờ phát hành" = nháp (docs 21 §4.1 bước 3); "Quá hạn phát
- * hành" gửi `dueBefore` = bây giờ. Đơn / khách chỉ lọc qua liên kết, hiện thành chip.
+ * hành" gửi `dueBefore` = bây giờ. Đơn / khách / cảnh báo (trừ "lập trễ") chỉ lọc qua liên kết, hiện thành chip.
+ * "Khách tôi phụ trách" (`responsibleToMe`, §E8): người đọc mọi khách (`einvoices-all-customers:READ`) không có khách
+ * phụ trách nên không thấy ô này, trừ khi liên kết đã bật nó (để tắt được). UI-only — BE lọc theo phạm vi của người gọi.
  */
 export function EInvoiceFilters({ s, actions }: { s: EInvoiceListState; actions?: ReactNode }) {
+  const readsEveryCustomer = useCan(EINVOICE_SCOPE_PERMISSIONS.allCustomers);
+  const showResponsible = !readsEveryCustomer || s.responsibleToMe === true;
   return (
     <div className="mb-3 flex flex-wrap items-center gap-3">
+      {showResponsible && (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="einvoice-responsible"
+            checked={s.responsibleToMe === true}
+            disabled={s.responsibleToMe === undefined}
+            onCheckedChange={(checked) => s.setResponsibleToMe(checked === true)}
+          />
+          <Label htmlFor="einvoice-responsible" className={LABEL}>
+            {L.responsibleToMe}
+          </Label>
+        </div>
+      )}
       <Button
         type="button"
         size="sm"
@@ -108,6 +127,11 @@ export function EInvoiceFilters({ s, actions }: { s: EInvoiceListState; actions?
           <span className="font-mono">
             {orderNumberOnRows(s.query.data?.items, s.orderId) ?? L.orderChipUnknown}
           </span>
+        </FilterChip>
+      )}
+      {s.warning && s.warning !== EINVOICE_LATE_WARNING && (
+        <FilterChip label={L.warningChip} onClear={() => s.setWarning(null)}>
+          {L.warningShort[s.warning] ?? s.warning}
         </FilterChip>
       )}
       {s.customerId && (
