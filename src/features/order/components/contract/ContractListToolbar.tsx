@@ -91,9 +91,12 @@ export function ContractListToolbar({
         },
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
-          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-          active: filters.responsibleToMe,
-          onClear: () => set({ responsibleToMe: false }),
+          value: filters.responsibleToMe
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          active: filters.responsibleToMeChanged,
+          onClear: filters.resetResponsibleToMe,
         },
       ]}
       onResetAll={filters.reset}

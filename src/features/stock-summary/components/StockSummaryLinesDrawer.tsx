@@ -12,7 +12,7 @@ import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 
 import { STOCK_SUMMARY_LABELS } from "../labels";
 import { useStockSummaryLines } from "../queries";
-import { warehouseLabel } from "../selectors";
+import { movementTypeText, warehouseLabel } from "../selectors";
 
 import { STOCK_SUMMARY_COPY } from "./copy";
 
@@ -71,7 +71,7 @@ const LINE_COLUMNS: ColumnDef<StockSummaryLine>[] = [
           {line.orderNumber}
         </PermittedLink>
       ) : (
-        <span className="text-ink-tertiary text-xs">{line.movementType ?? "—"}</span>
+        <span className="text-ink-tertiary text-xs">{movementTypeText(line.movementType)}</span>
       ),
   },
 ];

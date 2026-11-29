@@ -81,7 +81,8 @@ export function useInstallmentListState(canRead: boolean) {
     !!dueBefore ||
     !!customerId ||
     !!orderId ||
-    mine.value === true;
+    // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
+    !mine.isDefault;
   /** Đang thu hẹp danh sách, kể cả "Công nợ phải thu". */
   const hasFilters = narrowed || receivablesOn;
   /** Đúng hàng việc mặc định (Công nợ phải thu, không lọc gì thêm) — rỗng nghĩa là "không còn đợt nào cần thu". */
@@ -106,7 +107,8 @@ export function useInstallmentListState(canRead: boolean) {
     void setDueBefore("");
     void setCustomerId("");
     void setOrderId("");
-    mine.clear();
+    // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+    mine.reset();
     paged.clearSort();
     paged.resetPage();
   };
@@ -142,7 +144,13 @@ export function useInstallmentListState(canRead: boolean) {
     setCustomerId: filter(setCustomerId),
     setOrderId: filter(setOrderId),
     responsibleToMe: mine.value === true,
+    /** "Khách của tôi" lệch mặc định của hồ sơ (hiện chip trên thanh Cấu hình). */
+    responsibleToMeChanged: !mine.isDefault,
     setResponsibleToMe: filter(mine.set),
+    resetResponsibleToMe: () => {
+      mine.reset();
+      paged.resetPage();
+    },
     /** Bật / tắt "Công nợ phải thu"; trùng mặc định thì xoá hẳn tham số khỏi URL. */
     toggleReceivables: () => {
       const next = !receivablesOn;

@@ -16,9 +16,6 @@ export const STOCK_SUMMARY_LINE_COLUMNS = [
 ] as const;
 export type StockSummaryLineColumn = (typeof STOCK_SUMMARY_LINE_COLUMNS)[number];
 
-/** Khoá localStorage số dòng mỗi trang (`usePagedList`). */
-export const STOCK_SUMMARY_STORAGE_KEY = "stockflow.page-config.stock-summary";
-
 export const STOCK_SUMMARY_LABELS = {
   pageTitle: "Xuất–nhập–tồn",
   notFoundTitle: "Không tìm thấy kho",

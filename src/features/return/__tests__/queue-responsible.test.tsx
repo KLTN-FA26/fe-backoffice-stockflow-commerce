@@ -32,8 +32,8 @@ const SALES_PROFILE: PermissionCode[] = [...SALES_GRANTS, "sales-quotes:CREATE"]
 /** Quyền đặc trưng của hồ sơ Kế toán (lập phiếu thu). */
 const FINANCE_PROFILE: PermissionCode[] = [...ACCOUNTANT_GRANTS, "payment-receipts:CREATE"];
 
-function setup(grants: PermissionCode[], search = "") {
-  const list = vi.fn((_params: unknown) => bePage([returnRowJson()]));
+function setup(grants: PermissionCode[], search = "", rows: unknown[] = [returnRowJson()]) {
+  const list = vi.fn((_params: unknown) => bePage(rows));
   mockReturnApi(grants, { get: { "/returns": (params) => list(params) } });
   renderReturnScreen(<ReturnList />, search);
   const sent = () => list.mock.calls.map((call) => call[0] as URLSearchParams);
@@ -79,5 +79,46 @@ describe("ReturnList — Khách của tôi", () => {
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     expect(sent().at(-1)?.get("vatAdjustment")).toBe("true");
     expect(sent().at(-1)?.get("responsibleToMe")).toBeNull();
+  });
+});
+
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
+describe("ReturnList — mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+  it("Sale ở mặc định: rỗng là 'Chưa có yêu cầu trả hàng', không có Đặt lại, BE nhận responsibleToMe=true", async () => {
+    const { sent } = setup(SALES_PROFILE, "", []);
+    expect(await screen.findByText("Chưa có yêu cầu trả hàng")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expectNoReset();
+    expect(sent().at(-1)?.get("responsibleToMe")).toBe("true");
+  });
+
+  it("Sale tắt 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
+    const { sent } = setup(SALES_PROFILE);
+    await screen.findByRole("link", { name: "RMA-20261110-0001" });
+    expectNoReset();
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Sale đang tắt (URL responsibleToMe=false), rỗng: 'Bỏ bộ lọc' → BE nhận lại responsibleToMe=true", async () => {
+    const { sent } = setup(SALES_PROFILE, "?responsibleToMe=false", []);
+    await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBe("true"));
+    expect(await screen.findByText("Chưa có yêu cầu trả hàng")).toBeInTheDocument();
+    expectNoReset();
+  });
+
+  it("Kế toán bật (URL): Đặt lại → tắt", async () => {
+    const { sent } = setup(FINANCE_PROFILE, "?responsibleToMe=true");
+    await screen.findByRole("link", { name: "RMA-20261110-0001" });
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
+    expectNoReset();
   });
 });

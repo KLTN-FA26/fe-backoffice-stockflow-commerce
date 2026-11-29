@@ -175,6 +175,13 @@ describe("Truy xuất lô — chi tiết (§E10)", () => {
                 units: 1000,
                 lpn: "LPN-9",
               },
+              {
+                movementId: "mv-2",
+                occurredAt: "2026-11-03T03:00:00Z",
+                movementType: "NEW_KIND",
+                units: 10,
+                lpn: "LPN-10",
+              },
             ]),
         },
       },
@@ -182,6 +189,10 @@ describe("Truy xuất lô — chi tiết (§E10)", () => {
     );
     renderScreen(<LotTraceDetail lotId="lot-1" />, "SALES_STAFF", "?tab=movements");
     expect(await screen.findByText("LPN-9")).toBeInTheDocument();
+    // Loại biến động đọc tên tiếng Việt từ constants (BO1-11); mã BE mới chưa biết thì hiện nguyên mã
+    expect(screen.getByRole("cell", { name: "Nhập hàng" })).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "RECEIPT" })).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "NEW_KIND" })).toBeInTheDocument();
     expect(params(api.get, "/inventory/lots/lot-1/movements")[0]).toEqual({
       page: "0",
       size: "15",

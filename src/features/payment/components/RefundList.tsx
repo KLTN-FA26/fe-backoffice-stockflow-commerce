@@ -48,11 +48,12 @@ function RefundListContent() {
     },
     { enabled: canRead && mine.value !== undefined },
   );
-  const hasFilters = outstanding !== null || !!customerId || mine.value === true;
+  // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc; bỏ lọc / đặt lại trả về đúng mặc định đó
+  const hasFilters = outstanding !== null || !!customerId || !mine.isDefault;
   const clearAll = () => {
     void setOutstanding(null);
     void setCustomerId("");
-    mine.clear();
+    mine.reset();
     paged.resetPage();
   };
   const setMine = (next: boolean) => {
@@ -113,9 +114,14 @@ function RefundListContent() {
             },
             {
               label: RESPONSIBLE_TO_ME_LABELS.chip,
-              value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-              active: mine.value === true,
-              onClear: () => setMine(false),
+              value: mine.value
+                ? RESPONSIBLE_TO_ME_LABELS.chipValue
+                : RESPONSIBLE_TO_ME_LABELS.allValue,
+              active: !mine.isDefault,
+              onClear: () => {
+                mine.reset();
+                paged.resetPage();
+              },
             },
             ...(customerId
               ? [

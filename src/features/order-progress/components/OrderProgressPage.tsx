@@ -11,7 +11,6 @@ import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import { useWorkProfile } from "@/components/backoffice/work-profiles";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { useOrderProgressFilters } from "../filters";
@@ -27,8 +26,7 @@ function OrderProgressContent() {
   // UI-only — Backend phải re-check (`GET /production-progress` @RequiresPermission production-schedule:READ, back office)
   const canRead = can(PRODUCTION_SCHEDULE_PERMISSIONS.read);
   // §E6: "Khách tôi phụ trách" mặc định bật cho hồ sơ công việc `sales` (chọn theo quyền đặc trưng, không theo vai trò)
-  const { profile } = useWorkProfile();
-  const filters = useOrderProgressFilters(profile === undefined ? undefined : profile === "sales");
+  const filters = useOrderProgressFilters();
   const query = useProductionProgress(filters.params, canRead && filters.ready);
   return (
     <>

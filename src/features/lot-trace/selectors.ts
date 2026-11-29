@@ -1,11 +1,19 @@
 /** Truy xuất lô — hàm thuần: chữ nguồn gốc, số lượng, đường dẫn chi tiết. */
 
 import { ADMIN_ROUTES } from "@/constants";
+import { STOCK_MOVEMENT_LABELS, STOCK_MOVEMENT_TYPES } from "@/constants/inventory";
 import { formatNumber } from "@/lib/format/number";
 
 import { LOT_TRACE_LABELS as L } from "./labels";
 
 import type { Lot } from "./types";
+
+/** Loại biến động sổ kho (BE `movementType`) bằng tiếng Việt; mã BE mới chưa có trong constants thì hiện nguyên mã. */
+export function movementTypeText(type: string | null | undefined): string {
+  if (!type) return "—";
+  const known = STOCK_MOVEMENT_TYPES.find((value) => value === type);
+  return known ? STOCK_MOVEMENT_LABELS[known] : type;
+}
 
 /**
  * Nguồn gốc (BR-22: lô = mã Đơn sản xuất): "Đơn sản xuất {mã}"; `UNTRACED` (tồn đầu kỳ, open-question C45) → "Chưa

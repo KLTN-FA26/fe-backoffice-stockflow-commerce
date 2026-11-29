@@ -96,9 +96,12 @@ export function QuoteRequestToolbar<C extends string>({
         },
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
-          value: RESPONSIBLE_TO_ME_LABELS.chipValue,
-          active: filters.responsibleToMe.value === true,
-          onClear: () => filters.setResponsibleToMe(false),
+          value: filters.responsibleToMe.value
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          active: !filters.responsibleToMe.isDefault,
+          onClear: filters.resetResponsibleToMe,
         },
         {
           label: QUOTE_REQUEST_READY_LABELS.chip,
@@ -118,7 +121,7 @@ export function QuoteRequestToolbar<C extends string>({
       resetDisabled={
         !statusChanged &&
         !filters.customerId &&
-        filters.responsibleToMe.value !== true &&
+        filters.responsibleToMe.isDefault &&
         filters.ready === null &&
         !quoteRequestPageFilterActive(filters) &&
         !columns.hasColumnConfig

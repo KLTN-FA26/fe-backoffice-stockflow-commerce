@@ -88,7 +88,8 @@ function DesignQuoteRequestContent() {
         hasFilters={
           filters.status !== "OPEN" ||
           filters.customerId !== "" ||
-          filters.responsibleToMe.value === true ||
+          // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc
+          !filters.responsibleToMe.isDefault ||
           filters.ready !== null ||
           quoteRequestPageFilterActive(filters)
         }

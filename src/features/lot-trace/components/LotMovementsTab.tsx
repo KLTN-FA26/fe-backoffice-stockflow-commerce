@@ -9,7 +9,7 @@ import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 
 import { LOT_TRACE_LABELS } from "../labels";
 import { useLotMovements } from "../queries";
-import { unitsText } from "../selectors";
+import { movementTypeText, unitsText } from "../selectors";
 
 import { LOT_TRACE_COPY } from "./copy";
 
@@ -26,7 +26,7 @@ const COLUMNS: ColumnDef<LotMovement>[] = [
       <span className="whitespace-nowrap tabular-nums">{formatDateTime(m.occurredAt)}</span>
     ),
   },
-  { key: "type", header: M.type, cell: (m) => m.movementType ?? "—" },
+  { key: "type", header: M.type, cell: (m) => movementTypeText(m.movementType) },
   {
     key: "units",
     header: M.units,

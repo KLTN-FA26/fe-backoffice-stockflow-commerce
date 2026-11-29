@@ -162,6 +162,19 @@ describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () =
     expect(api.put).not.toHaveBeenCalled();
   });
 
+  it("lỗi của một đợt hiện thành chữ dưới dòng và là mô tả truy cập của ô (aria-describedby trỏ tới phần tử có thật) — BO1-14", async () => {
+    const api = renderCard("SALES_STAFF", { get: { [PATH]: () => configured }, put: {} });
+    const dialog = await openDialog();
+    const name = within(dialog).getByRole("textbox", { name: "Tên đợt 1" });
+    await userEvent.clear(name);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu đề xuất" }));
+    await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"));
+    expect(name).toHaveAccessibleDescription("Nhập tên đợt");
+    const describedBy = name.getAttribute("aria-describedby") ?? "";
+    expect(dialog.querySelector(`[id="${describedBy}"]`)).toHaveTextContent("Nhập tên đợt");
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
   it.each([
     [
       "CUSTOMER_OWNED_BY_OTHER_SALES",

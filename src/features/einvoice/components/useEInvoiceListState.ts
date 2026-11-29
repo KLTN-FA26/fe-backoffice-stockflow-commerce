@@ -10,24 +10,11 @@ import {
   EINVOICE_WARNINGS,
 } from "@/constants/einvoice";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { useWorkProfile } from "@/components/backoffice/work-profiles";
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
 import { useEInvoices } from "../queries";
 
 const NO_SORT = new Set<string>();
-
-/**
- * "Khách tôi phụ trách" (HOP-DONG-API-1 §E8): giá trị trên URL `responsibleToMe` thắng; vắng thì mặc định bật với hồ sơ
- * công việc "Kinh doanh", tắt với hồ sơ khác. `undefined` khi hồ sơ chưa biết (quyền đang tải) — danh sách chờ, không gọi
- * BE với mặc định sai rồi gọi lại.
- */
-function useResponsibleToMe() {
-  const { profile } = useWorkProfile();
-  const [fromUrl, setResponsibleToMe] = useQueryState("responsibleToMe", parseAsBoolean);
-  const fallback = profile === undefined ? undefined : profile === "sales";
-  const value = fromUrl ?? fallback;
-  return { value, fallback, setResponsibleToMe };
-}
 
 /**
  * Trạng thái danh sách hoá đơn — mọi bộ lọc trên URL (nuqs) với ĐÚNG tên và giá trị tham số của BE `GET /einvoices`
@@ -47,7 +34,9 @@ export function useEInvoiceListState(canRead: boolean) {
   const [warning, setWarning] = useQueryState("warning", parseAsStringLiteral(EINVOICE_WARNINGS));
   const [orderId, setOrderId] = useQueryState("orderId", parseAsString.withDefault(""));
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
-  const responsible = useResponsibleToMe();
+  // "Khách tôi phụ trách" (HOP-DONG-API-1 §E8): URL thắng; vắng thì mặc định theo hồ sơ (Kinh doanh: bật). `undefined`
+  // khi hồ sơ chưa biết (quyền đang tải) — danh sách chờ, không gọi BE với mặc định sai rồi gọi lại.
+  const responsible = useResponsibleToMeFilter();
 
   const query = useEInvoices(
     {
@@ -68,8 +57,7 @@ export function useEInvoiceListState(canRead: boolean) {
   );
 
   // "Khách tôi phụ trách" ở giá trị mặc định của hồ sơ không tính là bộ lọc (bỏ lọc trả về đúng mặc định đó).
-  const responsibleFiltered =
-    responsible.value !== undefined && responsible.value !== responsible.fallback;
+  const responsibleFiltered = !responsible.isDefault;
   const hasFilters =
     !!status ||
     !!type ||
@@ -111,16 +99,10 @@ export function useEInvoiceListState(canRead: boolean) {
     setLate: filter((on: boolean | null) => setWarning(on ? EINVOICE_LATE_WARNING : null)),
     setOrderId: filter(setOrderId),
     setCustomerId: filter(setCustomerId),
-    setResponsibleToMe: filter(responsible.setResponsibleToMe),
+    setResponsibleToMe: filter(responsible.set),
     clearFilters: () => {
-      for (const clear of [
-        setStatus,
-        setType,
-        setOverdue,
-        setWarning,
-        responsible.setResponsibleToMe,
-      ])
-        void clear(null);
+      for (const clear of [setStatus, setType, setOverdue, setWarning]) void clear(null);
+      responsible.reset();
       for (const clear of [setIssuedFrom, setIssuedTo, setOrderId, setCustomerId]) void clear("");
       paged.resetPage();
     },

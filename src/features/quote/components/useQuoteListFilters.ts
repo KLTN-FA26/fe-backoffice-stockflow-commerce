@@ -84,7 +84,8 @@ export function useQuoteListFilters() {
       !!customerId ||
       !!priceReview.value ||
       hasColumnFilters ||
-      !!mine.value ||
+      // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
+      !mine.isDefault ||
       !!validUntilTo,
     /** Lọc "Khách của tôi"; `value` chưa có khi quyền đang tải → danh sách chờ (không tải "tất cả" rồi nháy). */
     responsibleToMe: mine,
@@ -98,6 +99,10 @@ export function useQuoteListFilters() {
       mine.set(next);
       void filters.setPage(1);
     },
+    resetResponsibleToMe: () => {
+      mine.reset();
+      void filters.setPage(1);
+    },
     clearValidUntilTo: () => {
       void setValidUntilTo(null);
       void filters.setPage(1);
@@ -108,7 +113,7 @@ export function useQuoteListFilters() {
       !list.hasBaseFilters &&
       !customerId &&
       !hasColumnFilters &&
-      !mine.value &&
+      mine.isDefault &&
       !validUntilTo,
     setCustomerId: (next: string) => {
       void setCustomerIdState(next || null);
@@ -142,7 +147,8 @@ export function useQuoteListFilters() {
       void setCustomerIdState(null);
       priceReview.clear();
       void setColumnFilters(null);
-      mine.clear();
+      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+      mine.reset();
       void setValidUntilTo(null);
     },
   };

@@ -26,6 +26,3 @@ export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
     noReadDescription: "Bạn được mở trang nhưng chưa có quyền xem lịch thanh toán của khách.",
   },
 } as const;
-
-/** Cỡ trang của hàng chờ (sở thích theo trình duyệt, `usePagedList`). */
-export const PAYMENT_SCHEDULE_QUEUE_STORAGE_KEY = "stockflow:admin:payment-schedules:config";

@@ -159,12 +159,14 @@ export function InstallmentFilters({
       active: true,
       onClear: () => void s.setOrderId(""),
     });
-  if (s.responsibleToMe)
+  if (s.responsibleToMeChanged)
     summary.push({
       label: RESPONSIBLE_TO_ME_LABELS.chip,
-      value: RESPONSIBLE_TO_ME_LABELS.chipValue,
+      value: s.responsibleToMe
+        ? RESPONSIBLE_TO_ME_LABELS.chipValue
+        : RESPONSIBLE_TO_ME_LABELS.allValue,
       active: true,
-      onClear: () => s.setResponsibleToMe(false),
+      onClear: s.resetResponsibleToMe,
     });
   summary.push(columnSummaryItem(columns));
 

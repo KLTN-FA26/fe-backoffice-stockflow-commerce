@@ -2,6 +2,7 @@
  * Xuất–nhập–tồn — hàm thuần: kỳ báo cáo từ URL, tham số gửi BE, chữ số lượng của một ô.
  */
 
+import { STOCK_MOVEMENT_LABELS, STOCK_MOVEMENT_TYPES } from "@/constants/inventory";
 import { REPORTING_LIMITS } from "@/constants/reporting";
 import { presetRange, validateRange } from "@/lib/date-range";
 import { formatNumber } from "@/lib/format/number";
@@ -10,6 +11,13 @@ import { STOCK_SUMMARY_LABELS as L } from "./labels";
 
 import type { DateRange, RangeError } from "@/lib/date-range";
 import type { StockMeasure } from "./types";
+
+/** Loại biến động sổ kho (BE `movementType`) bằng tiếng Việt; mã BE mới chưa có trong constants thì hiện nguyên mã. */
+export function movementTypeText(type: string | null | undefined): string {
+  if (!type) return "—";
+  const known = STOCK_MOVEMENT_TYPES.find((value) => value === type);
+  return known ? STOCK_MOVEMENT_LABELS[known] : type;
+}
 
 /** Bộ lọc của báo cáo — đúng tên tham số BE `GET /reports/stock-summary` (và `/export`). */
 export interface StockSummaryFilter {

@@ -96,3 +96,45 @@ describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công
     expect(box).not.toBeChecked();
   });
 });
+
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
+describe("Hợp đồng — mặc định 'Khách tôi phụ trách' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+  it("Sale ở mặc định: rỗng là 'Chưa có hợp đồng', không có Đặt lại", async () => {
+    const params = setup("SALES_STAFF");
+    expect(await screen.findByText("Chưa có hợp đồng")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expectNoReset();
+    expect(params.at(-1)?.get("responsibleToMe")).toBe("true");
+  });
+
+  it("Sale bỏ tick: lệch mặc định nên hiện Đặt lại", async () => {
+    const params = setup("SALES_STAFF");
+    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
+    await waitFor(() => expect(box).toBeChecked());
+    expectNoReset();
+    await userEvent.click(box);
+    await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Sale đang tắt (URL responsibleToMe=false): 'Bỏ bộ lọc' → BE nhận lại responsibleToMe=true", async () => {
+    const params = setup("SALES_STAFF", "?responsibleToMe=false");
+    await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(params.at(-1)?.get("responsibleToMe")).toBe("true"));
+    expect(await screen.findByText("Chưa có hợp đồng")).toBeInTheDocument();
+    expectNoReset();
+  });
+
+  it("Kế toán bật (URL): Đặt lại → tắt", async () => {
+    const params = setup("ACCOUNTANT", "?responsibleToMe=true");
+    await waitFor(() => expect(params.at(-1)?.get("responsibleToMe")).toBe("true"));
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
+    expectNoReset();
+  });
+});

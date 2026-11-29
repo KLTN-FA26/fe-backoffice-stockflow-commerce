@@ -33,6 +33,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
 function setup(
   role: TestRole,
   search = "",
@@ -169,10 +175,40 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
   });
 
-  it("rỗng khi đang lọc khách phụ trách (Sale) → 'Không tìm thấy kết quả' + 'Bỏ bộ lọc' tắt lọc", async () => {
+  it("rỗng ở mặc định của Sale (Khách tôi phụ trách) → 'Không có đơn nào đang chờ', không 'Bỏ bộ lọc', không 'Đặt lại' (BO1-4)", async () => {
     const { calls } = setup("SALES_STAFF", "", { handler: () => progressResponse([]) });
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
+    expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
+    expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bỏ bộ lọc" })).not.toBeInTheDocument();
+    expectNoReset();
+    expect(calls().at(-1)?.responsibleToMe).toBe(true);
+  });
+
+  it("Sale bỏ tick 'Khách tôi phụ trách' → lệch mặc định nên hiện 'Đặt lại' (BO1-4)", async () => {
+    const { calls } = setup("SALES_STAFF");
+    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
+    await userEvent.setup().click(box);
     await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("rỗng khi Sale đã tắt lọc (URL responsibleToMe=false) → 'Không tìm thấy kết quả' + 'Bỏ bộ lọc' về lại mặc định (BO1-4)", async () => {
+    const { calls } = setup("SALES_STAFF", "?responsibleToMe=false", {
+      handler: () => progressResponse([]),
+    });
+    expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
+    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBe(true));
+    expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
+    expectNoReset();
+  });
+
+  it("Sales Manager bật lọc (URL) → 'Đặt lại' tắt lọc (BO1-4)", async () => {
+    const { calls } = setup("SALES_MANAGER", "?responsibleToMe=true");
+    await screen.findByText("SO-2026-0042");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
+    expectNoReset();
   });
 
   it("lỗi BE → báo lỗi + Thử lại", async () => {

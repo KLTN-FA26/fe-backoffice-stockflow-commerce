@@ -9,11 +9,6 @@ export const ORDER_PROGRESS_VIEWS = ["WAITING_STOCK", "AWAITING_SAMPLE", "AT_RIS
 export type OrderProgressView = (typeof ORDER_PROGRESS_VIEWS)[number];
 export const ORDER_PROGRESS_DEFAULT_VIEW: OrderProgressView = "ALL";
 
-/**
- * Số dòng / trang của màn (sở thích cá nhân — `usePageConfig`). Đặt ở đây vì `storage-keys.ts` thuộc phần nền đã đóng băng.
- */
-export const ORDER_PROGRESS_STORAGE_KEY = "stockflow:admin:order-progress:config";
-
 /** Cột của bảng (khoá cho ẩn hiện cột). */
 export const ORDER_PROGRESS_COLUMNS = {
   CUSTOMER: "customer",
