@@ -71,6 +71,12 @@ export const DELIVERY_FAILURE_LABELS = {
     title: "Chưa có lô hàng hoàn về",
     description: "Chưa có lô nào bị hãng mang về và được kho nhận lại.",
   },
+  /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
+  emptyAwaiting: {
+    title: "Không có giao hàng cần quyết định",
+    description:
+      "Hồ sơ giao thất bại chờ bạn quyết sẽ hiện ở đây. Chọn trạng thái “Tất cả” để xem lịch sử.",
+  },
   loadFailed: "Không tải được danh sách lô hàng hoàn về.",
   caption: (shown: number) => `${shown} hồ sơ, mới nhất trước`,
   /** Toolbar + lọc trên header cột (data-table-mode-a §2, §4.1). Danh sách tải một lần (≤ `listLimit`). */

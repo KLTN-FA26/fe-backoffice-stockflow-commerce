@@ -59,7 +59,7 @@ export function DeliveryFailureList() {
 function DeliveryFailureListContent() {
   const canOpenOrder = useCan(ORDER_PERMISSIONS.read);
   const filters = useDeliveryFailureFilters();
-  const query = useDeliveryFailures(filters.params);
+  const query = useDeliveryFailures(filters.params, { enabled: filters.ready });
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminDeliveryFailuresColumns,
     DELIVERY_FAILURE_COLUMNS,
@@ -100,8 +100,10 @@ function DeliveryFailureListContent() {
       ) : all.length === 0 && !filters.active ? (
         <EmptyState
           icon={<PackageX className="size-8" />}
-          title={L.emptyAll.title}
-          description={L.emptyAll.description}
+          title={filters.status === "OPEN" ? L.emptyAwaiting.title : L.emptyAll.title}
+          description={
+            filters.status === "OPEN" ? L.emptyAwaiting.description : L.emptyAll.description
+          }
         />
       ) : (
         <>
