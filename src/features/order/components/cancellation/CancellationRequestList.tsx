@@ -56,12 +56,15 @@ function CancellationRequestListContent() {
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const { config, updateConfig, columnState } = useQueuePrefs();
   const filters = useCancellationFilters();
-  const query = useCancellationRequests({
-    status: filters.status,
-    ...filters.scope,
-    page: Math.max(0, page - 1),
-    size: config.pageSize,
-  });
+  const query = useCancellationRequests(
+    {
+      status: filters.status,
+      ...filters.scope,
+      page: Math.max(0, page - 1),
+      size: config.pageSize,
+    },
+    { enabled: filters.ready },
+  );
   const columns = buildCancellationRequestColumns(
     (row) =>
       allowedCancellationRequestActions(row.status, can).length > 0 ? (

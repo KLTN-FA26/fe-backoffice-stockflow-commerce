@@ -6,6 +6,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
@@ -328,7 +329,7 @@ describe("Hàng đợi yêu cầu huỷ — responsibleToMe, customerId (HOP-DON
     expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
   });
 
-  it("mặc định không lọc theo khách phụ trách; tick → gọi lại với responsibleToMe=true", async () => {
+  it("hồ sơ khác Kinh doanh: mặc định không lọc theo khách phụ trách; tick → gọi lại với responsibleToMe=true", async () => {
     const spy = await renderQueue(WF4_PERMISSION_SETS.sales);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(sentParams(spy).some((params) => params.has("responsibleToMe"))).toBe(false);
@@ -345,5 +346,62 @@ describe("Hàng đợi yêu cầu huỷ — responsibleToMe, customerId (HOP-DON
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(sentParams(spy).at(-1)?.get("customerId")).toBe("cus-1");
     expect(screen.getAllByText(/Đang lọc một khách/).length).toBeGreaterThan(0);
+  });
+});
+
+/** Thanh "Cấu hình / Đặt lại" chỉ hiện khi danh sách lệch mặc định (R6 B1) — ẩn hẳn hoặc nút bị khoá đều là "không có". */
+function expectNoReset() {
+  const reset = screen.queryByRole("button", { name: "Đặt lại" });
+  if (reset) expect(reset).toBeDisabled();
+}
+
+describe("Hàng đợi yêu cầu huỷ — mặc định 'đang chờ, khách của tôi' cho hồ sơ Kinh doanh (KE-HOACH §2.4, FIT-4)", () => {
+  /** Hồ sơ Kinh doanh = giữ quyền đặc trưng lập báo giá. */
+  const SALES_PROFILE: readonly PermissionCode[] = [
+    ...WF4_PERMISSION_SETS.sales,
+    QUOTE_PERMISSIONS.create,
+  ];
+  const sentParams = (spy: Awaited<ReturnType<typeof renderQueue>>) =>
+    spy.mock.calls
+      .filter(([url]) => url === REQUESTS_PATH)
+      .map(([, config]) => (config as { params: URLSearchParams }).params);
+
+  it("Sale: mặc định gửi status=PENDING + responsibleToMe=true ngay lần gọi đầu, ô được tick, không có Đặt lại", async () => {
+    const spy = await renderQueue(SALES_PROFILE);
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    expect(sentParams(spy).length).toBeGreaterThan(0);
+    for (const params of sentParams(spy)) {
+      expect(params.get("status")).toBe("PENDING");
+      expect(params.get("responsibleToMe")).toBe("true");
+    }
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expectNoReset();
+  });
+
+  it("Sale, rỗng ở mặc định → câu của hàng việc 'Không có yêu cầu huỷ nào đang chờ'", async () => {
+    await renderQueue(SALES_PROFILE, () => requestPage([]));
+    expect(await screen.findByText("Không có yêu cầu huỷ nào đang chờ")).toBeInTheDocument();
+  });
+
+  it("Sale bỏ tick → lệch mặc định nên hiện Đặt lại", async () => {
+    const spy = await renderQueue(SALES_PROFILE);
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await waitFor(() => expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false));
+    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
+  });
+
+  it("Sale đang tắt (URL responsibleToMe=false): Đặt lại → BE nhận lại responsibleToMe=true", async () => {
+    const spy = await renderQueue(
+      SALES_PROFILE,
+      () => requestPage([apiCancellationRequest()]),
+      "?responsibleToMe=false",
+    );
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expectNoReset();
   });
 });
