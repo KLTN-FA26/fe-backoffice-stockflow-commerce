@@ -398,6 +398,26 @@ describe("ChatConnection: read scope closes (HOP-DONG-API-1 C-7)", () => {
     connection.stop();
   });
 
+  it("close 4002 (token expired) then 401 on the ticket request: the connection stops for good", async () => {
+    const { connection, sockets, ticketFetcher } = setup();
+    const status = vi.fn();
+    connection.onStatus(status);
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[0]?.handlers.onConnect();
+    expect(status).toHaveBeenLastCalledWith(true);
+    // The session behind the socket expired too: the fresh ticket is refused
+    ticketFetcher.mockRejectedValue(new ApiError(401, "UNAUTHORIZED", "expired"));
+    sockets[0]?.handlers.onWebSocketClose({ code: SOCKET_TOKEN_EXPIRED, reason: "token-expired" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ticketFetcher).toHaveBeenCalledTimes(2);
+    expect(status).toHaveBeenLastCalledWith(false);
+    // No retry, however long we wait: no new ticket request, no new socket
+    await vi.advanceTimersByTimeAsync(RECONNECT_MAX_MS * 3);
+    expect(ticketFetcher).toHaveBeenCalledTimes(2);
+    expect(sockets).toHaveLength(1);
+  });
+
   it("access closes in a row back off after the first, so the ticket endpoint is not hammered", async () => {
     const { connection, sockets } = setup();
     connection.start();

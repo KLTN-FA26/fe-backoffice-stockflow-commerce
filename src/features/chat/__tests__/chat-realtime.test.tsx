@@ -159,9 +159,16 @@ function renderConversation(detail: () => unknown = () => myConversation) {
   return { api, client: view.client };
 }
 
-const pollOf = (client: ReturnType<typeof renderConversation>["client"]) =>
-  client.getQueryCache().find({ queryKey: chatKeys.messages(CONVERSATION_ID), exact: true })
-    ?.observers[0]?.options.refetchInterval;
+type QueryClientOf = ReturnType<typeof renderConversation>["client"];
+
+/** Chu kỳ poll hiện hành của một query (tuỳ chọn là số hoặc hàm của chính query). */
+function intervalOf(client: QueryClientOf, queryKey: readonly unknown[]) {
+  const query = client.getQueryCache().find({ queryKey, exact: true });
+  const interval = query?.observers[0]?.options.refetchInterval;
+  return typeof interval === "function" && query ? interval(query) : interval;
+}
+
+const pollOf = (client: QueryClientOf) => intervalOf(client, chatKeys.messages(CONVERSATION_ID));
 
 describe("open conversation over the socket (A.3)", () => {
   it("subscribes to the conversation's topic and staff topic once the GET found it", async () => {
@@ -263,6 +270,41 @@ describe("open conversation over the socket (A.3)", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Về hộp thư" })).toHaveAttribute("href", "/admin/chat");
     expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+
+  it("C-2: after a 404 on the conversation (access lost) neither the conversation nor its messages poll again", async () => {
+    let gone = false;
+    const { api, client } = renderConversation(() => {
+      if (gone) throw apiError(404, "CHAT_CONVERSATION_NOT_FOUND");
+      return myConversation;
+    });
+    await screen.findByText("Em cần 60 thùng ạ");
+    expect(intervalOf(client, chatKeys.conversation(CONVERSATION_ID))).toBe(CHAT_POLL_MS);
+    expect(pollOf(client)).toBe(CHAT_POLL_MS);
+    gone = true;
+    await act(async () => {
+      await client.refetchQueries({
+        queryKey: chatKeys.conversation(CONVERSATION_ID),
+        exact: true,
+      });
+    });
+    expect(
+      await screen.findByText(/Không tìm thấy hội thoại hoặc bạn không còn phụ trách khách này/),
+    ).toBeInTheDocument();
+    // The conversation stops polling and stops refetching on focus; the messages query is switched off
+    expect(intervalOf(client, chatKeys.conversation(CONVERSATION_ID))).toBe(false);
+    const messages = client
+      .getQueryCache()
+      .find({ queryKey: chatKeys.messages(CONVERSATION_ID), exact: true });
+    expect(messages?.observers.map((observer) => observer.options.enabled)).toEqual([false]);
+    const reads = { detail: getsOf(api, BASE), messages: getsOf(api, `${BASE}/messages`) };
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await client.invalidateQueries({ queryKey: chatKeys.messages(CONVERSATION_ID) });
+    });
+    expect(getsOf(api, `${BASE}/messages`)).toBe(reads.messages);
+    expect(getsOf(api, BASE)).toBe(reads.detail);
   });
 
   it("polls fast while the socket is down and slowly while it is up; catching up on reconnect", async () => {

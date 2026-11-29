@@ -42,7 +42,9 @@ function ConversationContent({ id }: { id: string }) {
   const canRead = can(CHAT_PERMISSIONS.read);
   const conversation = useConversation(id, canRead);
   const owner = useSalesOwnerAccess(conversation.data?.customerId);
-  const messages = useMessages(id, canRead);
+  // Mất quyền đọc (404, C-2): thôi đọc tin nhắn — hội thoại tự thôi poll trong `useConversation`
+  const gone = conversation.isError && isConversationGone(conversation.error);
+  const messages = useMessages(id, canRead && !gone);
   // Socket events of this conversation, once the GET found it (A.3).
   useConversationRealtime(id, conversation.isSuccess);
   const read = useMarkRead();
