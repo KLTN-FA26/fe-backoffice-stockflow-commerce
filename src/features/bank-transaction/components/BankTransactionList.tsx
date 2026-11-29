@@ -6,9 +6,11 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { ArrowLeftRight, Eye, Link2 } from "lucide-react";
 
 import {
+  BANK_TRANSACTION_API_STATUSES,
   BANK_TRANSACTION_LABELS,
   BANK_TRANSACTION_PERMISSIONS,
   BANK_TRANSACTION_ROUTES,
+  BANK_TRANSACTION_STATUS_BY_API,
   BANK_TRANSACTION_STORAGE_KEYS,
   BANK_TRANSACTION_TABS,
 } from "@/constants/bank-transaction";
@@ -18,6 +20,7 @@ import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { statusLabelVi } from "@/lib/status-map";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderDateRangeFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { ListConfigSummary } from "@/components/shared/ListConfigSummary";
@@ -29,10 +32,10 @@ import { useBankTransactions } from "../queries";
 
 import { AmountHeaderFilter } from "./AmountHeaderFilter";
 import { AssignDialog } from "./AssignDialog";
-import { BANK_TRANSACTION_COLUMNS } from "./list-columns";
+import { BANK_TRANSACTION_COLUMNS, BANK_TRANSACTION_STATUS_LABEL } from "./list-columns";
 import { BANK_TRANSACTION_COPY } from "./primitives";
 
-import type { BankTransactionTab } from "@/constants/bank-transaction";
+import type { BankTransactionApiStatus, BankTransactionTab } from "@/constants/bank-transaction";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { BankTransaction } from "../types";
 
@@ -48,16 +51,34 @@ function dayLabel(day: string): string {
   }
 }
 
+/** Nhãn tiếng Việt của một trạng thái BE (cùng chữ với chấm trạng thái trong bảng). */
+function statusLabel(status: BankTransactionApiStatus): string {
+  const key = BANK_TRANSACTION_STATUS_BY_API[status];
+  return statusLabelVi(key, "payment") ?? key;
+}
+
 function BankTransactionListContent() {
   const router = useRouter();
   const canRead = useCan(BANK_TRANSACTION_PERMISSIONS.read);
   const can = usePermissionChecker();
   const paged = usePagedList(BANK_TRANSACTION_STORAGE_KEYS.listConfig, NO_SORT);
   // Tab trên URL; mặc định "Chờ xử lý" (NEEDS_REVIEW) — hàng chờ của Kế toán
-  const [tab, setTab] = useQueryState(
+  const [tabParam, setTab] = useQueryState(
     "tab",
     parseAsStringLiteral(BANK_TRANSACTION_TABS).withDefault("review"),
   );
+  // Đúng một trạng thái BE trên URL (`?status=RECEIVED` / `NEEDS_REVIEW` — link "Việc của bạn", §E2): gửi BE nguyên văn
+  // để số trên thẻ bằng số dòng. NEEDS_REVIEW là tab "Chờ xử lý"; trạng thái khác lọc trong tab "Tất cả" (chip bỏ được).
+  const [status, setStatus] = useQueryState(
+    "status",
+    parseAsStringLiteral(BANK_TRANSACTION_API_STATUSES),
+  );
+  const tab: BankTransactionTab = status
+    ? status === "NEEDS_REVIEW"
+      ? "review"
+      : "all"
+    : tabParam;
+  const statusFilter = status !== null && status !== "NEEDS_REVIEW" ? status : null;
   // Ngày ngân hàng ghi (BE `from` / `to`), lọc ở header cột "Thời điểm"
   const [from, setFrom] = useQueryState("from", parseAsString.withDefault(""));
   const [to, setTo] = useQueryState("to", parseAsString.withDefault(""));
@@ -71,7 +92,7 @@ function BankTransactionListContent() {
     {
       page: paged.apiPage,
       size: paged.pageSize,
-      status: review ? "NEEDS_REVIEW" : undefined,
+      status: status ?? (review ? "NEEDS_REVIEW" : undefined),
       from: from || undefined,
       to: to || undefined,
       amount: amountQuery ? Number(amountQuery) : undefined,
@@ -84,7 +105,7 @@ function BankTransactionListContent() {
     { enabled: canRead },
   );
   const hasDates = !!from || !!to;
-  const hasFilters = hasDates || !!amount;
+  const hasFilters = hasDates || !!amount || !!statusFilter;
   const clearDates = () => {
     void setFrom("");
     void setTo("");
@@ -94,9 +115,16 @@ function BankTransactionListContent() {
     void setAmount("");
     paged.resetPage();
   };
+  // Bỏ chip trạng thái → ở lại tab "Tất cả" (chip chỉ có ở tab này), không nhảy về hàng chờ
+  const clearStatus = () => {
+    void setStatus(null);
+    void setTab("all");
+    paged.resetPage();
+  };
   const clearAll = () => {
     clearDates();
     clearAmount();
+    if (statusFilter) clearStatus();
   };
 
   const tabs = BANK_TRANSACTION_TABS.map((value) => ({
@@ -147,6 +175,7 @@ function BankTransactionListContent() {
         value={tab}
         onChange={(next) => {
           void setTab(next);
+          void setStatus(null);
           paged.resetPage();
         }}
         idPrefix="bank-transactions"
@@ -155,6 +184,12 @@ function BankTransactionListContent() {
       <PageTabPanel idPrefix="bank-transactions" value={tab}>
         <ListConfigSummary
           items={[
+            {
+              label: BANK_TRANSACTION_STATUS_LABEL,
+              value: statusFilter ? statusLabel(statusFilter) : "Tất cả",
+              active: !!statusFilter,
+              onClear: clearStatus,
+            },
             {
               label: L.dateChip,
               value: `${from ? dayLabel(from) : "…"} – ${to ? dayLabel(to) : "…"}`,
@@ -206,7 +241,7 @@ function BankTransactionListContent() {
 /**
  * Giao dịch ngân hàng SePay (phần C): hàng chờ Kế toán gán vào đợt hoặc bỏ qua (tab có số đếm); tab Tất cả để tra cứu.
  * Lọc theo ngày ngân hàng ghi ở header cột "Thời điểm" (BE `from` / `to`) và đúng số tiền ở header cột "Số tiền" (BE
- * `amount`, bo-25).
+ * `amount`, bo-25). `?status=<enum BE>` (link "Việc của bạn", §E2) gửi đúng trạng thái đó.
  */
 export function BankTransactionList() {
   return (

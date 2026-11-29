@@ -338,7 +338,7 @@ function menuOf(grants: readonly PermissionCode[], choice: WorkProfileChoice) {
   const held = new Set<string>(grants);
   const can = (code: PermissionCode) => held.has(code);
   const canSeeItem = navItemVisibility(can);
-  return { groups: resolveNav(choice, canSeeItem), canSeeItem, can };
+  return { groups: resolveNav(choice, canSeeItem, matchingWorkProfiles(can)), canSeeItem, can };
 }
 
 /** Menu thành bảng chữ: [tên nhóm, ["id:nhãn", …]] — đúng như người dùng đọc trên sidebar. */
@@ -516,14 +516,63 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     expect([...shown, ...hidden].sort()).toEqual([...visible].sort());
   });
 
-  it("người khớp nhiều hồ sơ (thấy mọi mục) không mất trang nào: phần còn lại vào nhóm cuối Khác", () => {
+  // QUYET-DINH B7: "Người có nhiều vai trò thấy đủ mọi mục" — `hidden` chỉ áp khi khớp đúng MỘT hồ sơ
+  it("System Admin (khớp cả ba hồ sơ) dưới hồ sơ nào cũng thấy đủ mọi mục, kể cả mục hồ sơ ẩn", () => {
     const catalogue = NAV_GROUPS.flatMap((group) => group.items).map((item) => item.id);
-    for (const key of ["sales", "sales-lead", "finance"] as const) {
-      const groups = resolveNav(key, () => true);
+    const all = ["sales", "sales-lead", "finance"] as const;
+    for (const key of all) {
+      const groups = resolveNav(key, () => true, all);
       const shown = groups.flatMap((group) => group.items.map((item) => item.id));
       expect(new Set(shown).size).toBe(shown.length);
-      expect([...shown, ...WORK_PROFILES[key].hidden].sort()).toEqual([...catalogue].sort());
-      expect(groups.at(-1)?.title).toBe("Khác");
+      expect([...shown].sort()).toEqual([...catalogue].sort());
+      expect(groups.map((group) => group.title)).toContain("Khác");
+    }
+    const sales = resolveNav("sales", () => true, all);
+    const other = sales.find((group) => group.title === "Khác")?.items.map((item) => item.id);
+    expect(other).toEqual(
+      expect.arrayContaining(["attributes", "production-schedule", "production-orders"]),
+    );
+  });
+
+  it.each([
+    ["finance", ["delivery-failures"]],
+    ["sales", ["attributes", "production-schedule", "production-orders"]],
+  ] as const)(
+    "Kinh doanh + Kế toán dưới hồ sơ %s: thấy %j (mục hồ sơ ẩn) và mọi mục thấy được đúng một lần",
+    (key, wereHidden) => {
+      const { groups, canSeeItem, can } = menuOf(
+        [...GRANTS_20261129.sale, ...GRANTS_20261129.accountant],
+        key,
+      );
+      expect(matchingWorkProfiles(can)).toEqual(["sales", "finance"]);
+      const visible = NAV_GROUPS.flatMap((group) => group.items)
+        .filter(canSeeItem)
+        .map((item) => item.id);
+      const shown = groups.flatMap((group) => group.items.map((item) => item.id));
+      expect(new Set(shown).size).toBe(shown.length);
+      expect([...shown].sort()).toEqual([...visible].sort());
+      for (const id of wereHidden) expect(shown).toContain(id);
+    },
+  );
+
+  it("nhóm Kho của danh mục giữ panel chọn kho (không bị trải phẳng vào Khác)", () => {
+    const all = ["sales", "sales-lead", "finance"] as const;
+    const catalogueKho = NAV_GROUPS.find((group) =>
+      group.items.some((item) => item.id === "warehouse-workspace"),
+    );
+    expect(catalogueKho?.panel).toBeDefined();
+    for (const key of all) {
+      const groups = resolveNav(key, () => true, all);
+      const kho = groups.find((group) =>
+        group.items.some((item) => item.id === "warehouse-workspace"),
+      );
+      expect(kho?.title).toBe(catalogueKho?.title);
+      expect(kho?.panel).toBe(catalogueKho?.panel);
+      expect(kho?.panelTitle).toBe(catalogueKho?.panelTitle);
+      expect(kho?.href).toBe(catalogueKho?.href);
+      // Đứng sau "Khác"
+      const titles = groups.map((group) => group.title);
+      expect(titles.indexOf(kho?.title ?? "")).toBeGreaterThan(titles.indexOf("Khác"));
     }
   });
 

@@ -91,8 +91,16 @@ export function workProfileStorageKey(userId: string): string {
   return `${STORAGE_KEYS.workProfile}:${userId}`;
 }
 
-/** Đọc lựa chọn đã lưu; trình duyệt chặn bộ nhớ hoặc giá trị lạ → `null` (về mặc định). */
+/**
+ * Lựa chọn của phiên khi không ghi được vào localStorage (chế độ riêng tư, bộ nhớ bị chặn / đầy), theo người dùng. Có
+ * mục ở đây thì nó mới hơn giá trị trong bộ nhớ (lần ghi đó đã hỏng) nên thắng; ghi được lại thì xoá.
+ */
+const sessionChoices = new Map<string, WorkProfileChoice>();
+
+/** Đọc lựa chọn đã lưu; trình duyệt chặn bộ nhớ → lựa chọn trong phiên; giá trị lạ → `null` (về mặc định). */
 export function readStoredWorkProfile(userId: string): WorkProfileChoice | null {
+  const inSession = sessionChoices.get(userId);
+  if (inSession) return inSession;
   try {
     const value = window.localStorage.getItem(workProfileStorageKey(userId));
     return CHOICES.find((choice) => choice === value) ?? null;
@@ -101,12 +109,14 @@ export function readStoredWorkProfile(userId: string): WorkProfileChoice | null 
   }
 }
 
-/** Lưu lựa chọn của người dùng (tiện ích theo trình duyệt — lỗi bộ nhớ thì bỏ qua, bố cục vẫn đổi trong phiên). */
+/** Lưu lựa chọn của người dùng (tiện ích theo trình duyệt — lỗi bộ nhớ thì giữ trong phiên, bố cục vẫn đổi). */
 export function storeWorkProfile(userId: string, choice: WorkProfileChoice): void {
   try {
     window.localStorage.setItem(workProfileStorageKey(userId), choice);
+    sessionChoices.delete(userId);
   } catch {
-    // Không lưu được (chế độ riêng tư, bộ nhớ bị chặn): vẫn báo đổi để màn hiện tại theo lựa chọn mới.
+    // Không lưu được (chế độ riêng tư, bộ nhớ bị chặn): giữ trong phiên để màn hiện tại theo lựa chọn mới.
+    sessionChoices.set(userId, choice);
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -176,7 +186,8 @@ export interface WorkProfile {
   groups: readonly WorkProfileGroup[];
   /**
    * Mục người dùng vẫn giữ quyền (trang mở từ chứng từ khác) nhưng không thuộc công việc của hồ sơ: không lên menu,
-   * không vào "Khác". Trang vẫn mở được bằng đường dẫn — quyền thật do BE quyết định.
+   * không vào "Khác". Chỉ áp khi người dùng khớp đúng hồ sơ này — khớp nhiều hồ sơ thì mục vào "Khác" (QUYET-DINH B7).
+   * Trang vẫn mở được bằng đường dẫn — quyền thật do BE quyết định.
    */
   hidden: readonly string[];
 }
@@ -321,11 +332,17 @@ export function navItemLabel(choice: WorkProfileChoice | undefined, item: NavIte
  * Hồ sơ → nhóm của hồ sơ theo thứ tự, nhãn riêng, bỏ mục người dùng không thấy; mọi mục thấy được mà hồ sơ không liệt kê
  * cũng không ẩn vào nhóm cuối "Khác", nên người nhiều vai trò không mất trang nào. Nhóm rỗng thì bỏ; mỗi mục xuất hiện
  * tối đa một lần. `canSeeItem` vẫn quyết định từng mục (UI-only — BE kiểm lại mọi lệnh).
+ *
+ * `matching` = các hồ sơ người dùng khớp. `hidden` của hồ sơ chỉ áp khi khớp đúng MỘT hồ sơ: người nhiều vai trò
+ * (hay System Admin) thấy đủ mọi mục (QUYET-DINH B7), mục hồ sơ ẩn vào "Khác" như mục không liệt kê. Mục chưa xếp thuộc
+ * nhóm danh mục có màn con / trang riêng (`panel` / `href`, vd "Kho" → `WarehouseNavPanel`) giữ nguyên nhóm đó, đặt sau
+ * "Khác", để trang theo kho không mất điều hướng của panel.
  */
 export function resolveProfileNav(
   catalogue: readonly NavGroup[],
   choice: WorkProfileChoice | undefined,
   canSeeItem: (item: NavItem) => boolean,
+  matching: readonly WorkProfileKey[] = [],
 ): NavGroup[] {
   if (!choice || choice === "all") {
     return catalogue
@@ -335,7 +352,7 @@ export function resolveProfileNav(
   const profile = WORK_PROFILES[choice];
   const items = catalogue.flatMap((navGroup) => navGroup.items);
   const byId = new Map(items.map((item) => [item.id, item]));
-  const placed = new Set<string>(profile.hidden);
+  const placed = new Set<string>(matching.length > 1 ? [] : profile.hidden);
   const groups: NavGroup[] = profile.groups.map((profileGroup) => ({
     title: profileGroup.title,
     icon: profileGroup.icon,
@@ -346,11 +363,17 @@ export function resolveProfileNav(
       return [{ ...item, label: entry.label ?? item.label }];
     }),
   }));
+  const rest = (navGroup: NavGroup) =>
+    navGroup.items.filter((item) => !placed.has(item.id) && canSeeItem(item));
+  const keepsGroup = (navGroup: NavGroup) => !!navGroup.panel || !!navGroup.href;
   groups.push({
     title: G.other,
     icon: LayoutGrid,
-    items: items.filter((item) => !placed.has(item.id) && canSeeItem(item)),
+    items: catalogue.filter((navGroup) => !keepsGroup(navGroup)).flatMap(rest),
   });
+  for (const navGroup of catalogue.filter(keepsGroup)) {
+    groups.push({ ...navGroup, items: rest(navGroup) });
+  }
   return groups.filter((navGroup) => navGroup.items.length > 0);
 }
 

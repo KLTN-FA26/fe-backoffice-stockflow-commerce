@@ -268,7 +268,8 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
     expect(query.getAll("status")).toContain("CLOSED");
   });
 
-  it("Mở chat khi khách chưa có hội thoại: báo, không chuyển trang", async () => {
+  // §E3: BE chỉ trả hội thoại người gọi đọc được — rỗng không có nghĩa là khách chưa có hội thoại
+  it("Mở chat khi không có hội thoại đọc được: báo 'Không có hội thoại bạn xem được', không chuyển trang", async () => {
     const info = vi.spyOn(toast, "info").mockImplementation(() => undefined);
     mockApi("SALES_STAFF", {
       get: {
@@ -280,9 +281,7 @@ describe("Hộp yêu cầu báo giá thiết kế", () => {
     const user = userEvent.setup();
     const menu = await openMenu(user);
     await user.click(within(menu).getByRole("button", { name: "Mở chat" }));
-    await waitFor(() =>
-      expect(info).toHaveBeenCalledWith("Khách chưa có hội thoại về thiết kế này"),
-    );
+    await waitFor(() => expect(info).toHaveBeenCalledWith("Không có hội thoại bạn xem được"));
     expect(push).not.toHaveBeenCalled();
   });
 

@@ -480,6 +480,10 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   "USER-ECAD-01": [
     ...Object.values(PRODUCT_PERMISSIONS).filter((code) => code !== PRODUCT_PERMISSIONS.lifecycle),
     ...PRODUCT_STRUCTURE,
+    // V20270130000100 (HOP-DONG-API-1 §B2, QUYET-DINH F3): mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale
+    // nhận `product-taxonomy:CREATE/UPDATE` và `catalog-listings:UPDATE`
+    ...Object.values(PRODUCT_TAXONOMY_PERMISSIONS),
+    ...Object.values(CATALOG_LISTING_PERMISSIONS),
     ...Object.values(SUPPLIER_PERMISSIONS),
     ...CUSTOMER_PRICE_ALL,
     CUSTOMER_LOOKUP,

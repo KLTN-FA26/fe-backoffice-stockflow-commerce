@@ -104,11 +104,17 @@ describe("năm trạng thái của thẻ", () => {
     );
     renderDashboard(<WorkQueues profile="sales" />);
     const card = await screen.findByRole("region", { name: L.cards.quotesToContinue });
-    expect(within(card).getAllByLabelText(L.loading).length).toBeGreaterThan(0);
-    expect(within(card).queryByText("0")).not.toBeInTheDocument();
-    const link = await within(card).findByRole("link", {
-      name: L.openList(L.rows.quoteChangesRequested),
+    // Đang tải được đọc ra (tên link + aria-busy), không chỉ là khối xám
+    const loading = within(card).getByRole("link", {
+      name: new RegExp(`${L.rows.quoteChangesRequested}.*${L.loading}`),
     });
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(within(card).queryByText("0")).not.toBeInTheDocument();
+    // Tên truy cập của link có cả số đếm (BO1-10)
+    const link = await within(card).findByRole("link", {
+      name: new RegExp(`${L.rows.quoteChangesRequested}.*4`),
+    });
+    expect(link).not.toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(link).toHaveTextContent("4"));
     expect(link).toHaveAttribute(
       "href",
@@ -143,12 +149,12 @@ describe("năm trạng thái của thẻ", () => {
     expect(within(card).getByText(L.error)).toBeInTheDocument();
     // Hàng khác vẫn có số
     expect(
-      within(card).getByRole("link", { name: L.openList(L.rows.quoteChangesRequested) }),
+      within(card).getByRole("link", { name: L.openList(L.rows.quoteChangesRequested, "1") }),
     ).toHaveTextContent("1");
     fail = false;
     await userEvent.click(retry);
     expect(
-      await within(card).findByRole("link", { name: L.openList(L.rows.quoteAccepted) }),
+      await within(card).findByRole("link", { name: L.openList(L.rows.quoteAccepted, "1") }),
     ).toHaveTextContent("1");
   });
 });
@@ -185,7 +191,7 @@ describe("hàng thiếu quyền thì ẩn — theo bộ quyền của ba vai tr�
     expect(await screen.findByRole("region", { name: L.cards.unmatchedMoney })).toBeVisible();
     const credit = cardOf(L.cards.creditReview) as HTMLElement;
     expect(
-      within(credit).getByRole("link", { name: L.openList(L.rows.creditHolds) }),
+      within(credit).getByRole("link", { name: new RegExp(L.rows.creditHolds) }),
     ).toHaveAttribute("href", "/admin/orders/credit-holds?tab=orders");
     expect(cardOf(L.cards.quotesToContinue)).not.toBeInTheDocument();
   });

@@ -119,6 +119,31 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
     expect(screen.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true");
   });
 
+  // §E6 "Mở chat" → `/admin/chat?customerId=`: Sale đọc mọi hội thoại của khách mình phụ trách / lo thay (QUYET-DINH
+  // A3/B4) kể cả hội thoại đang ở hàng chờ hay giao đồng nghiệp — không ép `mine=true`, BE tự giới hạn phạm vi đọc
+  it("Sale mở ?customerId=c1 → lần gọi đầu không có cờ phạm vi; hộp thư thường vẫn mine=true", async () => {
+    const api = renderInbox("SALES_STAFF", "?customerId=c1");
+    await screen.findByText("Báo giá ly logo xanh");
+    const first = inboxCalls(api)[0];
+    expect(first).toMatchObject({ customerId: "c1" });
+    expect(first?.mine).toBeUndefined();
+    expect(first?.unassigned).toBeUndefined();
+    expect(first?.overdue).toBeUndefined();
+    const group = screen.getByRole("group", { name: "Phạm vi" });
+    expect(within(group).queryByRole("button", { name: "Tất cả" })).toBeNull();
+    // Chọn "Của tôi" rõ ràng thì gửi mine=true cùng customerId
+    await userEvent.click(within(group).getByRole("button", { name: "Của tôi" }));
+    await waitFor(() =>
+      expect(inboxCalls(api).at(-1)).toMatchObject({ mine: "true", customerId: "c1" }),
+    );
+  });
+
+  it("Sale mở ?customerId=c1&scope=mine → giữ mine=true (phạm vi đã ghi rõ)", async () => {
+    const api = renderInbox("SALES_STAFF", "?customerId=c1&scope=mine");
+    await screen.findByText("Báo giá ly logo xanh");
+    expect(inboxCalls(api)[0]).toMatchObject({ mine: "true", customerId: "c1" });
+  });
+
   it("?status=ESCALATED và ?customerId= gửi nguyên văn", async () => {
     const api = renderInbox("SALES_MANAGER", "?status=ESCALATED&customerId=cus-1", true);
     await screen.findByText("Báo giá ly logo xanh");
