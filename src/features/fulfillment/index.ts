@@ -13,6 +13,7 @@ export * from "./api";
 export * from "./pick-line-schemas";
 export * from "./pick-line-api";
 export * from "./pick-line-selectors";
+export * from "./pick-route-selectors";
 export * from "./pick-line-lifecycle";
 export * from "./pick-line-mutations";
 export * from "./put-back-schemas";

@@ -63,21 +63,22 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
       <SidebarGroupContent>
         {current ? (
           <SidebarMenu key={current.title} className={cn("gap-0.5", PANEL_IN)}>
-            {/* Tên item cha chính là nút quay lại màn gốc */}
-            <SidebarMenuItem className="mb-1">
+            {/* Tên item cha chính là nút quay lại màn gốc; có `panelTitle` thì nút chỉ còn mũi tên, phần tên do nhóm vẽ */}
+            <SidebarMenuItem className="mb-1 flex items-center gap-1">
               <SidebarMenuButton
                 type="button"
                 onClick={() => setPanel(undefined)}
                 aria-label={`${UI_LABELS.shell.navBack} ${current.title}`}
-                className={cn(ROW, "text-ink-primary hover:bg-bg-muted font-semibold")}
+                className={cn(
+                  ROW,
+                  "text-ink-primary hover:bg-bg-muted font-semibold",
+                  current.panelTitle && "w-9 shrink-0 justify-center px-0",
+                )}
               >
                 <ChevronLeft className="text-ink-tertiary size-3.5 shrink-0" />
-                {current.panelTitle ? (
-                  <current.panelTitle />
-                ) : (
-                  <span className="truncate">{current.title}</span>
-                )}
+                {!current.panelTitle && <span className="truncate">{current.title}</span>}
               </SidebarMenuButton>
+              {current.panelTitle && <current.panelTitle />}
             </SidebarMenuItem>
             {current.panel ? (
               <current.panel />

@@ -381,10 +381,9 @@ describe('tab "Kho" tách riêng', () => {
       const map = await screen.findByRole("link", { name: "Bản đồ kho" });
       expect(map).toHaveAttribute("href", ADMIN_ROUTES.warehouseMap.of("BD"));
       expect(map).not.toHaveAttribute("aria-current");
-      // Dòng tiêu đề panel (nút quay lại) đổi từ "Kho" thành tên + prefix kho đang làm việc
-      const back = screen.getByRole("button", { name: /^Quay lại Kho/ });
-      await waitFor(() => expect(back).toHaveTextContent("Kho Bình Dương"));
-      expect(back).toHaveTextContent("BD");
+      // Đầu panel là dòng đổi kho: tên + prefix kho đang làm việc
+      const switcher = await screen.findByRole("button", { name: "Đổi kho: BD" });
+      await waitFor(() => expect(switcher.parentElement).toHaveTextContent("Kho Bình Dương"));
       expect(navLink(label)).toHaveAttribute("aria-current", "page");
       expect(screen.queryByText(/bấm một kho ở Danh mục kho/)).not.toBeInTheDocument();
     },
@@ -395,7 +394,9 @@ describe('tab "Kho" tách riêng', () => {
     navigation.pathname = ADMIN_ROUTES.warehouses.list;
     await renderShell(PERMS);
     await waitFor(() => expect(screen.getByText(/bấm một kho ở Danh mục kho/)).toBeVisible());
-    expect(screen.getByRole("button", { name: /^Quay lại Kho/ })).toHaveTextContent(/^Kho$/);
+    const back = screen.getByRole("button", { name: /^Quay lại Kho/ });
+    expect(back.parentElement).toHaveTextContent(/^Kho$/);
+    expect(screen.queryByRole("button", { name: /Đổi kho/ })).toBeNull();
     expect(navLink("Bản đồ kho")).not.toBeInTheDocument();
   });
 
@@ -405,10 +406,10 @@ describe('tab "Kho" tách riêng', () => {
     await renderShell(PERMS);
     expect(navLink("Bản đồ kho")).toHaveAttribute("href", ADMIN_ROUTES.warehouseMap.of("HCM"));
     expect(navLink("Bản đồ kho")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: /^Quay lại Kho/ })).toHaveTextContent("HCM");
+    expect(screen.getByRole("button", { name: "Đổi kho: HCM" })).toBeInTheDocument();
   });
 
-  it("trong một kho → panel là các trang của kho đó; breadcrumb có kho + nút đổi kho", async () => {
+  it("trong một kho → panel là các trang của kho đó; breadcrumb có kho nhưng không có nút đổi kho", async () => {
     navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
     await renderShell(PERMS);
     expect(navLink("Bản đồ kho")).toHaveAttribute("aria-current", "page");
@@ -418,7 +419,8 @@ describe('tab "Kho" tách riêng', () => {
     );
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(crumbs).getByRole("link", { name: "Kho" })).toBeInTheDocument();
-    expect(within(crumbs).getByRole("button", { name: /Đổi kho: HCM/ })).toBeInTheDocument();
+    expect(crumbs).toHaveTextContent("HCM");
+    expect(within(crumbs).queryByRole("button", { name: /Đổi kho/ })).toBeNull();
     expect(crumbs).toHaveTextContent("Bản đồ kho");
   });
 

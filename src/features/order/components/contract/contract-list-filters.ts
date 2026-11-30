@@ -31,6 +31,14 @@ export function useContractListFilters() {
     void setValues(patch, { limitUrlUpdates: "q" in patch ? debounce(300) : undefined });
     paged.resetPage();
   };
+  const hasListFilters = !!(
+    values.status.length ||
+    values.q ||
+    values.salesOwnerId ||
+    values.mine ||
+    values.signByBefore ||
+    values.termsReview
+  );
   const deadline = new Date();
   deadline.setDate(deadline.getDate() + 7);
   return {
@@ -52,15 +60,9 @@ export function useContractListFilters() {
     },
     /** Chưa biết mặc định (quyền đang tải) và URL không nói → chưa gọi BE. */
     ready: responsible.value !== undefined,
-    hasFilters: !!(
-      values.status.length ||
-      values.q ||
-      values.salesOwnerId ||
-      values.mine ||
-      values.signByBefore ||
-      values.termsReview ||
-      !responsible.isDefault
-    ),
+    hasFilters: hasListFilters || !responsible.isDefault,
+    /** Bộ lọc ngoài phạm vi khách (trạng thái, tìm kiếm, người phụ trách, hạn ký, duyệt điều khoản). */
+    hasListFilters,
     reset: () => {
       void setValues({
         status: null,

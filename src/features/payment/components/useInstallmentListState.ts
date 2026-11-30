@@ -160,6 +160,12 @@ export function useInstallmentListState(canRead: boolean) {
     setCustomerId: filter(setCustomerId),
     setOrderId: filter(setOrderId),
     responsibleToMe: mine.value === true,
+    /** Phạm vi khách của bảng — dải số đếm đầu trang dùng đúng phạm vi này (§E2, B4). */
+    kpiScope: {
+      ready: mine.value !== undefined,
+      responsibleToMe: mine.value === true,
+      explicit: !mine.isDefault,
+    },
     /** "Khách của tôi" lệch mặc định của hồ sơ (hiện chip trên thanh Cấu hình). */
     responsibleToMeChanged: !mine.isDefault,
     setResponsibleToMe: filter(mine.set),

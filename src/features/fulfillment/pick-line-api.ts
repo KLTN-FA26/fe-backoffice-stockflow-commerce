@@ -8,13 +8,14 @@ import { PICK_LINE_LIMITS, PICK_LINE_STATUS_BY_API } from "@/constants";
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
-import { bePickLinePageSchema, bePickLineSchema } from "./pick-line-schemas";
+import { bePickLinePageSchema, bePickLineSchema, bePickRouteSchema } from "./pick-line-schemas";
 import { byWalkingOrder } from "./pick-line-selectors";
 
 import type {
   ConfirmPickLineInput,
   PickLine,
   PickLineApiDto,
+  PickRouteStop,
   ReallocateShortLineInput,
   ReportShortPickInput,
 } from "./types";
@@ -46,6 +47,18 @@ export async function listPickLines(taskId: string, signal?: AbortSignal): Promi
     lines.push(...parsed.items.map(toPickLine));
     if (!parsed.hasNext) return lines.sort(byWalkingOrder);
   }
+}
+
+/**
+ * Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17): điểm dừng theo thứ tự BE sắp — gần nhất trước, tính từ chỗ picker vừa
+ * lấy thùng, nên đọc lại sau mỗi lần xác nhận dòng. FE không sắp lại.
+ */
+export async function getPickRoute(taskId: string, signal?: AbortSignal): Promise<PickRouteStop[]> {
+  const { data } = await api.get<unknown>(
+    `/fulfillment/tasks/${encodeURIComponent(taskId)}/route`,
+    { signal },
+  );
+  return bePickRouteSchema.parse(data);
 }
 
 /**

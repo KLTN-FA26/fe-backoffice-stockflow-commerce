@@ -30,6 +30,11 @@ const PATH = `/goods-receipts/${RECEIPT_ID}`;
 const LABEL = UI_LABELS.receipt;
 const ACTION_BUTTONS = /Xác nhận nhập kho|Huỷ phiếu|Duyệt|Từ chối|Chuyển sang khu QC|Kết luận QC/;
 
+/** "Huỷ phiếu" nằm trong menu "⋯" ở đầu trang (backoffice-erp-ui B10). */
+async function openMoreActions(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: /^Thao tác khác/ }));
+}
+
 function renderDetail(permissions: readonly PermissionCode[], receipt: GoodsReceiptApiDto) {
   const spies = mockReceiptApi(
     permissions,
@@ -50,7 +55,9 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     expect(await screen.findAllByText("PO-HCM-0007")).toHaveLength(2);
     expect(screen.getByText("Xưởng in Ánh Dương")).toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn Kho")).toBeInTheDocument();
-    const table = screen.getByRole("table", { name: /Dòng nhận của phiếu/ });
+    const table = within(screen.getByRole("region", { name: LABEL.linesConfirmedTitle })).getByRole(
+      "table",
+    );
     expect(
       within(table).getByRole("columnheader", { name: "Thùng theo Đơn SX" }),
     ).toBeInTheDocument();
@@ -64,8 +71,10 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     ["NV kho", ROLES.warehouseStaff],
     ["Quản lý kho", ROLES.warehouseManager],
   ] as const)("Draft có dòng + %s → Xác nhận nhập kho và Huỷ phiếu", async (_role, permissions) => {
+    const user = userEvent.setup();
     renderDetail(permissions, apiReceipt({ lines: [apiLine()] }));
     expect(await screen.findByRole("button", { name: LABEL.action.confirm })).toBeEnabled();
+    await openMoreActions(user);
     expect(screen.getByRole("button", { name: LABEL.action.cancel })).toBeEnabled();
   });
 
@@ -100,7 +109,8 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
   it("huỷ phiếu nháp qua ConfirmDialog → POST /cancellation", async () => {
     const user = userEvent.setup();
     const { post } = renderDetail(ROLES.warehouseManager, apiReceipt({ lines: [apiLine()] }));
-    await user.click(await screen.findByRole("button", { name: LABEL.action.cancel }));
+    await openMoreActions(user);
+    await user.click(screen.getByRole("button", { name: LABEL.action.cancel }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: LABEL.action.cancel }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/cancellation`, undefined));
@@ -179,9 +189,11 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
 
 describe("ReceiptDetail — phiếu mua hàng cũ (BE 4A-8)", () => {
   it("Draft: báo phiếu mua hàng cũ, chỉ còn nút huỷ — không xác nhận được", async () => {
+    const user = userEvent.setup();
     renderDetail(ROLES.warehouseManager, apiPurchaseReceipt());
     expect(await screen.findByText(LABEL.legacyPurchase.title)).toBeInTheDocument();
     expect(screen.getByText(LABEL.receiptType.PURCHASE)).toBeInTheDocument();
+    await openMoreActions(user);
     expect(screen.getByRole("button", { name: LABEL.action.cancel })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: LABEL.action.confirm })).not.toBeInTheDocument();
   });

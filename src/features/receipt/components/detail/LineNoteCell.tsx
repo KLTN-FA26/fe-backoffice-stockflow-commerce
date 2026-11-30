@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
  */
 export function LineNoteCell({ note }: { note: string | null | undefined }) {
   return (
-    <td className="text-ink-secondary px-3 py-2">
+    <span className="text-ink-secondary">
       {note ? (
         <TooltipProvider>
           <Tooltip>
@@ -28,6 +28,6 @@ export function LineNoteCell({ note }: { note: string | null | undefined }) {
       ) : (
         "—"
       )}
-    </td>
+    </span>
   );
 }

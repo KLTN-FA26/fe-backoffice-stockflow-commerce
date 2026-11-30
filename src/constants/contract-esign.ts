@@ -77,6 +77,11 @@ export const CONTRACT_ESIGN_LABELS = {
   signBy: "Hạn ký",
   awaitingCompany: "Chờ công ty ký",
   salesOwner: "Sale phụ trách",
+  statsLabel: "Thống kê hợp đồng",
+  /** `GET /sales-contracts/summary` không nhận bộ lọc nào: thống kê luôn là của mọi khách (§E2, B4). */
+  statsAllCustomers:
+    "Số liệu toàn công ty, mọi khách — không theo lọc “Khách tôi phụ trách” của danh sách.",
+  statsUnfiltered: "Số liệu toàn công ty — không theo bộ lọc của danh sách.",
 } as const;
 export const CONTRACT_ESIGN_ERRORS: Readonly<Record<string, string>> = {
   SALES_CONTRACT_STATUS_INVALID: "Trạng thái hiện tại của hợp đồng không cho phép thao tác này",

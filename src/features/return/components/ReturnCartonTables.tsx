@@ -3,6 +3,8 @@
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 import { Card } from "@/components/shared/Card";
+import { DataTable } from "@/components/shared/DataTable";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
 
 import { cartonOpened } from "../lifecycle";
@@ -10,11 +12,11 @@ import { scanProgress } from "../selectors";
 
 import { EMPTY, MONO } from "./primitives";
 
+import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ReturnReceipt, ReturnReceiptCarton } from "../types";
 
 const D = RETURN_RECEIPT_LABELS.detail;
 const R = RETURN_RECEIVING_LABELS;
-const TH = "py-1 pr-3 font-medium";
 
 /**
  * WF-05 TH-4 / Q-18: thùng mở (đếm ít hơn nhãn) hiện "Đã mở · đếm 7/10" và không nhập tồn — phiếu NHÁP: "Sẽ không nhập
@@ -56,82 +58,75 @@ export function ReturnCartonTables({
   byUnits?: boolean;
 }) {
   const progress = scanProgress(receipt);
+  const draft = receipt.status === "DRAFT";
+  const columns: ColumnDef<ReturnReceiptCarton>[] = [
+    { key: "lpn", header: D.lpn, className: `min-w-36 ${MONO}`, cell: (c) => c.lpn },
+    { key: "sku", header: D.sku, className: `min-w-28 ${MONO}`, cell: (c) => c.sku },
+    { key: "lot", header: D.lot, className: MONO, cell: (c) => c.lotNumber ?? EMPTY },
+    {
+      key: "quantity",
+      header: D.quantity,
+      align: "right",
+      className: MONO,
+      cell: (c) => c.quantity,
+    },
+    {
+      key: "count",
+      header: D.countColumn,
+      className: "min-w-40",
+      cell: (c) => <CountCell carton={c} draft={draft} />,
+    },
+    { key: "condition", header: D.conditionColumn, cell: (c) => c.condition ?? EMPTY },
+    ...(onRemove
+      ? [
+          {
+            key: "actions",
+            header: D.remove,
+            align: "right" as const,
+            cell: (c: ReturnReceiptCarton) => (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={removing}
+                aria-label={`${D.remove} ${c.lpn}`}
+                onClick={() => onRemove(c.lpn)}
+              >
+                {D.remove}
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ];
   return (
     <>
-      <Card className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-ink-primary text-sm font-semibold">{D.scanned}</h2>
+      {/* Bảng tự có khung — mục `bare`, không bọc thêm card (backoffice-erp-ui B14) */}
+      <DetailSection
+        bare
+        title={D.scanned}
+        actions={
           <span className="text-ink-secondary text-[0.8125rem]">
             {byUnits
               ? R.recorded.count(progress.scanned)
               : D.progress(progress.scanned, progress.expected)}
           </span>
-        </div>
-        {receipt.cartons.length === 0 ? (
-          <p className="text-ink-tertiary text-[0.8125rem]">{D.noCartons}</p>
-        ) : (
-          <table className="w-full text-[0.8125rem]">
-            <caption className="sr-only">{D.scanned}</caption>
-            <thead className="text-ink-tertiary text-left">
-              <tr>
-                <th scope="col" className={TH}>
-                  {D.lpn}
-                </th>
-                <th scope="col" className={TH}>
-                  {D.sku}
-                </th>
-                <th scope="col" className={TH}>
-                  {D.lot}
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  {D.quantity}
-                </th>
-                <th scope="col" className={TH}>
-                  {D.countColumn}
-                </th>
-                <th scope="col" className={TH}>
-                  {D.conditionColumn}
-                </th>
-                {onRemove && <th scope="col" className={TH} aria-label={D.remove} />}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--table-line)]">
-              {receipt.cartons.map((carton) => (
-                <tr key={carton.lpn}>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lpn}</td>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.sku}</td>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lotNumber ?? EMPTY}</td>
-                  <td className={`py-1.5 pr-3 text-right ${MONO}`}>{carton.quantity}</td>
-                  <td className="py-1.5 pr-3">
-                    <CountCell carton={carton} draft={receipt.status === "DRAFT"} />
-                  </td>
-                  <td className="py-1.5 pr-3">{carton.condition ?? EMPTY}</td>
-                  {onRemove && (
-                    <td className="py-1.5 text-right">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={removing}
-                        aria-label={`${D.remove} ${carton.lpn}`}
-                        onClick={() => onRemove(carton.lpn)}
-                      >
-                        {D.remove}
-                      </Button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {!byUnits && progress.missing.length > 0 && receipt.status === "DRAFT" && (
-          <p className="text-ink-tertiary text-xs">{D.shortNote}</p>
+        }
+      >
+        <DataTable
+          data={receipt.cartons}
+          columns={columns}
+          rowKey={(c) => c.lpn}
+          stickyHeader
+          emptyState={<p className="text-ink-tertiary text-[0.8125rem]">{D.noCartons}</p>}
+        />
+        {!byUnits && progress.missing.length > 0 && draft && (
+          <p className="text-ink-tertiary mt-2 text-xs">{D.shortNote}</p>
         )}
         {!byUnits && progress.earlier > 0 && (
-          <p className="text-ink-tertiary text-xs">{R.earlier.note(progress.earlier)}</p>
+          <p className="text-ink-tertiary mt-2 text-xs">{R.earlier.note(progress.earlier)}</p>
         )}
-      </Card>
+      </DetailSection>
       {!byUnits && receipt.expectedCartons.length > 0 && (
         <Card className="space-y-3">
           <h2 className="text-ink-primary text-sm font-semibold">{D.expected}</h2>
