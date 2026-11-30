@@ -20,6 +20,7 @@ import {
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
+import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
 import { registerCarrierEventMockRoutes } from "./mock-routes-carrier-events";
 import { createCarrier, updateCarrier } from "./mock-dispatch-carriers";
 import { book, cancelBooking, recordDriver, startLoading } from "./mock-dispatch-booking";
@@ -251,6 +252,8 @@ export function registerDispatchMockRoutes(): void {
   registerWaybillRoutes();
   registerAttachedFilesMockRoutes();
   registerCarrierEventMockRoutes();
+  // Gợi ý địa chỉ (18 BR-13) cho ô địa chỉ điểm lấy hàng của hãng
+  registerAddressSuggestionMockRoutes();
 
   registerMockRoute("GET", LOADS, async (config) => {
     const params = readParams(config);

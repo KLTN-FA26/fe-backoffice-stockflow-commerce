@@ -6,10 +6,12 @@ import { CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
  */
 
 import {
+  ADDRESS_SUGGESTION_PERMISSIONS,
   ATTRIBUTE_PERMISSIONS,
   CHAT_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
+  CUSTOMER_ADDRESS_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
@@ -581,7 +583,22 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   ],
 };
 
+/**
+ * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
+ * giao, điểm lấy hàng của hãng) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
+ */
+const ADDRESS_ENTRY_GRANTS: readonly string[] = [
+  CUSTOMER_ADDRESS_PERMISSIONS.create,
+  CUSTOMER_ADDRESS_PERMISSIONS.update,
+  ORDER_PERMISSIONS.shippingAddress,
+  FULFILLMENT_CARRIER_PERMISSIONS.update,
+];
+
 /** Tập mã quyền của một tài khoản demo (rỗng khi không biết userId). */
 export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
-  return new Set(MOCK_USER_GRANTS[userId] ?? []);
+  const grants = new Set<PermissionCode>(MOCK_USER_GRANTS[userId] ?? []);
+  if ([...grants].some((code) => ADDRESS_ENTRY_GRANTS.includes(code))) {
+    grants.add(ADDRESS_SUGGESTION_PERMISSIONS.read);
+  }
+  return grants;
 }

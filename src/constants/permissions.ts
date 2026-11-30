@@ -514,6 +514,16 @@ export const CUSTOMER_PERMISSIONS = {
 /** Sổ địa chỉ của khách — resource `customer-addresses` (BE CustomerAddressController `GET /customers/{id}/addresses`). */
 export const CUSTOMER_ADDRESS_PERMISSIONS = {
   read: "customer-addresses:READ",
+  create: "customer-addresses:CREATE",
+  update: "customer-addresses:UPDATE",
+} as const;
+
+/**
+ * Gợi ý địa chỉ Goong khi gõ — resource `address-suggestions` (BE AddressSuggestionController, kltn-docs 18 BR-13):
+ * cấp cho mọi vai trò nhập được địa chỉ (sổ địa chỉ, đổi địa chỉ giao, điểm lấy hàng — migration V20270201000400).
+ */
+export const ADDRESS_SUGGESTION_PERMISSIONS = {
+  read: "address-suggestions:READ",
 } as const;
 
 /**
