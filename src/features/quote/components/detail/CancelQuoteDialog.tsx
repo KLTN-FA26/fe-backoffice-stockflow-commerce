@@ -24,7 +24,7 @@ export function CancelQuoteDialog({
   const accepted = quote.status === "ACCEPTED";
   const acceptedDescription = quote.legacy
     ? "Báo giá cũ (lập trước khi báo giá theo thùng SKU của khách) không tạo đơn được. Ghi lý do; lập báo giá mới theo SKU của khách nếu khách vẫn muốn mua."
-    : "Chỉ huỷ được khi có SKU trên báo giá đã ngừng bán hoặc khách không còn hoạt động (hệ thống kiểm lại). Ghi lý do; lập báo giá mới nếu khách vẫn muốn mua.";
+    : "Chỉ huỷ được khi có SKU trên báo giá không còn bán được (ngừng bán, bị khoá, hoặc quy cách gốc bị khoá) hoặc khách không còn hoạt động (hệ thống kiểm lại). Ghi lý do; lập báo giá mới nếu khách vẫn muốn mua.";
   return (
     <ConfirmDialog
       open={open}

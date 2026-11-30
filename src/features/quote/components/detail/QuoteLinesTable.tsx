@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format/money";
 
 import { DetailSection } from "@/components/shared/DetailSection";
 
+import { purchasabilityReason } from "../../purchasability";
 import { MONO } from "../copy";
 
 import type { QuoteLine } from "@/features/quote/types";
@@ -61,6 +62,7 @@ export function QuoteLinesTable({ lines }: { lines: QuoteLine[] }) {
           <tbody className="divide-y divide-[var(--table-line)]">
             {lines.map((line) => {
               const figures = lineFigures(line);
+              const unsellable = purchasabilityReason(line.purchasability);
               return (
                 <tr key={line.id}>
                   <td className={`${TD} ${MONO}`}>{line.lineNo}</td>
@@ -73,6 +75,12 @@ export function QuoteLinesTable({ lines }: { lines: QuoteLine[] }) {
                     {line.unitsPerCarton != null && (
                       <span className="text-ink-secondary block text-xs tabular-nums">
                         {line.unitsPerCarton.toLocaleString("vi-VN")} cái/thùng
+                      </span>
+                    )}
+                    {/* 01 BR-04: SKU không còn bán được → báo lý do ngay ở dòng (khách không nhận được báo giá / đơn mới). */}
+                    {unsellable && (
+                      <span className="text-danger mt-0.5 block text-xs font-medium">
+                        Không bán được: {unsellable}
                       </span>
                     )}
                   </td>

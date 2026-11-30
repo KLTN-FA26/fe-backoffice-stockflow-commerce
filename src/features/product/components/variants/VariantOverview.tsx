@@ -11,6 +11,7 @@ import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
 import { variantErrorMessage } from "../../variant-errors";
+import { CustomerSkuImpact } from "../CustomerSkuImpact";
 import { allowedVariantActions } from "../../variant-lifecycle";
 import { useTransitionVariant } from "../../variant-queries";
 
@@ -115,7 +116,19 @@ export function VariantOverview({
         confirmLabel={confirming?.label ?? "Xác nhận"}
         loading={transition.isPending}
         onConfirm={() => confirming && run(confirming)}
-      />
+      >
+        {/* BE SOURCE_VARIANT_NOT_ACTIVE: SKU riêng vẽ trên quy cách này không báo giá / lên đơn được nữa */}
+        <CustomerSkuImpact
+          productId={productId}
+          variantId={variant.variantId}
+          enabled={confirming !== null && can(VARIANT_PERMISSIONS.read)}
+          consequence={
+            confirming?.code === "obsolete"
+              ? "vẽ trên quy cách này sẽ không báo giá, lên đơn được nữa."
+              : "vẽ trên quy cách này sẽ không báo giá, lên đơn được cho tới khi quy cách được kích hoạt lại."
+          }
+        />
+      </ConfirmDialog>
     </section>
   );
 }

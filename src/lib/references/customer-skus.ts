@@ -5,11 +5,12 @@
  * `features/product`.
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
+import { bePageSchema } from "@/lib/api/page-schema";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
@@ -40,6 +41,8 @@ export const customerSkuKeys = {
   all: ["references", "customer-skus"] as const,
   list: (customerId: string, productId?: string) =>
     [...customerSkuKeys.all, customerId, productId ?? ""] as const,
+  ofProduct: (productId: string, params: ProductCustomerSkuParams) =>
+    [...customerSkuKeys.all, "product", productId, params] as const,
 };
 
 export async function fetchCustomerSkus(
@@ -63,6 +66,54 @@ export function useCustomerSkus(
     queryKey: customerSkuKeys.list(customerId ?? "", productId),
     queryFn: ({ signal }) => fetchCustomerSkus(customerId ?? "", productId, signal),
     enabled: enabled && Boolean(customerId),
+    ...QUERY_TIMES.list,
+  });
+}
+
+/**
+ * SKU riêng của mọi khách trên một sản phẩm — BE #492 `GET /products/{productId}/customer-skus?variantId=&page=&size=`
+ * (`product-variants:READ`, `PageResponse`). Mỗi dòng kèm tên + mã chủ SKU để bảng không phải tra khách.
+ */
+export const productCustomerSkuSchema = customerSkuSchema.extend({
+  ownerCustomerName: z.string().nullish(),
+  /** Mã chứng từ của khách: mã số thuế, hoặc "KH" + 8 ký tự id. */
+  ownerCustomerCode: z.string().nullish(),
+});
+export type ProductCustomerSku = z.infer<typeof productCustomerSkuSchema>;
+const productCustomerSkuPageSchema = bePageSchema(productCustomerSkuSchema);
+
+export interface ProductCustomerSkuParams {
+  /** Chỉ SKU vẽ trên quy cách gốc này (BE 404 VARIANT_NOT_FOUND khi không thuộc sản phẩm). */
+  variantId?: string | null;
+  page: number;
+  size: number;
+}
+
+export async function fetchProductCustomerSkus(
+  productId: string,
+  { variantId, page, size }: ProductCustomerSkuParams,
+  signal?: AbortSignal,
+) {
+  const params: Record<string, string | number> = { page, size };
+  if (variantId) params.variantId = variantId;
+  const { data } = await api.get<unknown>(
+    `/products/${encodeURIComponent(productId)}/customer-skus`,
+    { params, signal },
+  );
+  return productCustomerSkuPageSchema.parse(data);
+}
+
+/** `enabled = false` khi thiếu `product-variants:READ` — không gọi để khỏi 403. */
+export function useProductCustomerSkus(
+  productId: string,
+  params: ProductCustomerSkuParams,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: customerSkuKeys.ofProduct(productId, params),
+    queryFn: ({ signal }) => fetchProductCustomerSkus(productId, params, signal),
+    enabled: enabled && Boolean(productId),
+    placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
   });
 }
