@@ -222,6 +222,13 @@ const settlementDtoSchema = z.object({
    * Nằm trong `reduced`, phải trả cạnh `feeOwed`. 0 / vắng với loại khác, BE cũ.
    */
   carriedToFee: z.number().nullish(),
+  /**
+   * D46/D50 (BE #515 `Settlement.feeBearer`): bên chịu phí đã nhập — `CUSTOMER` (khách bị tính `fee`) hoặc `COMPANY` (khách
+   * bị tính 0, `feeBorneByCompany` là chi phí công ty); null khi không nhập phí, vắng ở màn khách / BE cũ.
+   */
+  feeBearer: z.string().nullish(),
+  /** D50: phần phí công ty chịu của lần tính này, đồng nguyên; 0 khi không có. */
+  feeBorneByCompany: z.number().nullish(),
 });
 
 /** BE `OrderRefundResponse`; `settlements` / `records` vắng ở danh sách. */
