@@ -37,7 +37,7 @@ const A = beVariantSchema.parse({
   position: 0,
   version: 0,
   options: [],
-  inventoryItemId: null,
+  rotatable: true,
 });
 const HREF = ADMIN_ROUTES.products.printConfig(PRODUCT, A.variantId);
 const UNITS = `/products/${PRODUCT}/variants/${A.variantId}/uom-conversions`;

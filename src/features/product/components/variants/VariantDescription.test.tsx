@@ -25,7 +25,7 @@ const variant = (description: string | null): Variant => ({
   obsoletedAt: null,
   version: 1,
   options: [],
-  inventoryItemId: null,
+  rotatable: true,
   description,
 });
 

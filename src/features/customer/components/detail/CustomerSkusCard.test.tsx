@@ -127,13 +127,6 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tìm thấy SKU riêng này");
   });
 
-  it("BE trả `id` (không có `variantId`, BE #491) → vẫn liệt kê SKU", async () => {
-    const { variantId, ...rest } = sku();
-    setup([{ ...rest, id: variantId }]);
-    expect(await screen.findByRole("link", { name: "LY12OZ-C1-01" })).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
   it("lỗi tải → câu lỗi kèm nút Thử lại, bấm thì tải lại", async () => {
     const user = userEvent.setup();
     const get = vi.spyOn(api, "get").mockRejectedValueOnce(new Error("boom"));

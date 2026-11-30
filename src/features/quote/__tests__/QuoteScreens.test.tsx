@@ -532,7 +532,7 @@ describe("Quote form", () => {
             status: "ACTIVE",
           },
           {
-            variantId: "v2",
+            id: "v2",
             productId: "p1",
             sku: "LY-16OZ-DO",
             name: "Ly 16oz đỏ",
