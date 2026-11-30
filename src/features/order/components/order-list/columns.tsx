@@ -46,7 +46,7 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
           {/* D50: công ty chịu một khoản phí của đơn — Kế toán thấy ngay ở danh sách */}
           {row.feeBorneByCompany && (
             <span className="bg-bg-muted text-ink-secondary border-border-default rounded-[var(--r-sm)] border px-1.5 py-px text-[0.6875rem] font-medium whitespace-nowrap">
-              {FEE_BEARER_LABELS.badge}
+              {FEE_BEARER_LABELS.borneByCompany}
             </span>
           )}
         </div>

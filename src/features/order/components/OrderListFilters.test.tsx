@@ -343,11 +343,12 @@ describe(
         PAYMENT_INSTALLMENT_PERMISSIONS.read,
       ]);
       await screen.findByText(apiOrder.orderNumber);
-      expect(screen.getByText("Công ty chịu phí")).toBeInTheDocument();
+      // N-3: huy hiệu theo đúng chữ của hợp đồng (§C7, E-BO9)
+      expect(screen.getByText("Phí do công ty chịu")).toBeInTheDocument();
       expect(lastListQuery().has("feeBearer")).toBe(false);
       const header = screen.getByRole("columnheader", { name: /Thanh toán/ });
       await userEvent.click(within(header).getByRole("button", { name: "Lọc bên chịu phí" }));
-      await userEvent.click(await screen.findByRole("option", { name: /Công ty chịu phí/ }));
+      await userEvent.click(await screen.findByRole("option", { name: /Phí do công ty chịu/ }));
       await waitFor(() => expect(lastListQuery().get("feeBearer")).toBe("COMPANY"));
     });
 
