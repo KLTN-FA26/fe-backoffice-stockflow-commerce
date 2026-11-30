@@ -6,15 +6,27 @@ import { QUOTE_SHIPPING_ESTIMATE_PERMISSIONS } from "@/constants/permissions";
 import { QUOTE_SHIPPING_LABELS } from "@/constants/labels-quote-shipping";
 import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
-import { useQuoteShippingEstimates } from "@/features/quote/shipping-estimate-queries";
+import {
+  useEstimateShippingVehicles,
+  useQuoteShippingEstimates,
+} from "@/features/quote/shipping-estimate-queries";
+import {
+  plannedBatchesOf,
+  shippingEstimateErrorMessage,
+  toEstimateLines,
+} from "@/features/quote/shipping-estimate-rules";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { ShippingVehiclesResult } from "./ShippingVehiclesResult";
+import { VehiclesRunButton } from "./VehiclesRunButton";
 
 import type { QuoteShippingEstimates } from "@/features/quote/shipping-estimate-schemas";
+import type { Quote } from "@/features/quote/types";
+
+type CardQuote = Pick<Quote, "id" | "status" | "lines" | "plannedDeliveryBatches">;
 
 const L = QUOTE_SHIPPING_LABELS;
 const C = L.card;
@@ -25,16 +37,19 @@ const BLOCK = "border-border-default space-y-2 rounded-[var(--r-sm)] border p-3"
  * taken at each send, newest first. Hidden, and nothing fetched, without `sales-quote-shipping-estimates:READ` (UI-only;
  * the BE re-checks). Staff only: the customer's quote carries none of it.
  */
-export function QuoteShippingEstimateCard({ quoteId }: { quoteId: string }) {
+export function QuoteShippingEstimateCard({ quote }: { quote: CardQuote }) {
   const allowed = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.read);
-  return allowed ? <EstimateCard quoteId={quoteId} /> : null;
+  return allowed ? <EstimateCard quote={quote} /> : null;
 }
 
-function EstimateCard({ quoteId }: { quoteId: string }) {
-  const query = useQuoteShippingEstimates(quoteId, true);
+function EstimateCard({ quote }: { quote: CardQuote }) {
+  const query = useQuoteShippingEstimates(quote.id, true);
+  // UI-only — the BE re-checks the code on SE2.
+  const canRun = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
   return (
     <DetailSection title={L.title} icon={Truck}>
       <div className="space-y-3">
+        {canRun && quote.status === "DRAFT" && <RunOnSavedQuote quote={quote} />}
         {query.isPending ? (
           <p role="status" className="text-ink-secondary text-[0.8125rem]">
             {C.loading}
@@ -60,6 +75,42 @@ function EstimateCard({ quoteId }: { quoteId: string }) {
         <p className="text-ink-tertiary text-xs">{L.note}</p>
       </div>
     </DetailSection>
+  );
+}
+
+/**
+ * "Ước lượng số xe" on a saved draft (review question 1): a quote saved straight from the create form has no stored run,
+ * since SE2 keeps one only with a `quoteId`, so its snapshot at sending would carry no vehicles. Run here on the draft's
+ * own lines and planned batches - what the send fingerprints - the run becomes the card's latest, and sending keeps its
+ * vehicles. Only a DRAFT: no other status is sent again with these lines.
+ */
+function RunOnSavedQuote({ quote }: { quote: CardQuote }) {
+  const vehicles = useEstimateShippingVehicles();
+  const lines = toEstimateLines(
+    quote.lines.map((line) => ({ sku: line.sku, cartons: String(line.cartons ?? "") })),
+  );
+  const run = () =>
+    vehicles.mutate({
+      quoteId: quote.id,
+      plannedDeliveryBatches: plannedBatchesOf(String(quote.plannedDeliveryBatches ?? "")),
+      lines,
+    });
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <VehiclesRunButton
+          disabled={lines.length === 0}
+          pending={vehicles.isPending}
+          onClick={run}
+        />
+        <span className="text-ink-tertiary text-xs">{C.runHint}</span>
+      </div>
+      {vehicles.isError && (
+        <Notice tone="danger" live>
+          {shippingEstimateErrorMessage(vehicles.error)}
+        </Notice>
+      )}
+    </div>
   );
 }
 

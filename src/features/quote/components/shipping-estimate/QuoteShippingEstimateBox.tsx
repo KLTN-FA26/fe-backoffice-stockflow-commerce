@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import { LoaderCircle, RotateCw, Truck } from "lucide-react";
+import { RotateCw, Truck } from "lucide-react";
 
 import { QUOTE_SHIPPING_ESTIMATE_PERMISSIONS } from "@/constants/permissions";
 import {
@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { ShippingVehiclesResult } from "./ShippingVehiclesResult";
+import { VehiclesRunButton } from "./VehiclesRunButton";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { ShippingEstimateLine } from "@/features/quote/shipping-estimate-schemas";
@@ -99,20 +100,11 @@ function EstimateBox({ form, quoteId }: Props) {
             {L.loading}
           </p>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={lines.length === 0 || vehicles.isPending}
+        <VehiclesRunButton
+          disabled={lines.length === 0}
+          pending={vehicles.isPending}
           onClick={run}
-        >
-          {vehicles.isPending ? (
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Truck className="size-3.5" aria-hidden="true" />
-          )}{" "}
-          {vehicles.isPending ? L.vehicles.running : L.vehicles.button}
-        </Button>
+        />
         {vehicles.isError && (
           <Notice tone="danger" live>
             {shippingEstimateErrorMessage(vehicles.error)}

@@ -9,8 +9,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
-import { CUSTOMER_ID, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
+import {
+  CUSTOMER_ID,
+  QUOTE_ACCEPTED,
+  QUOTE_DRAFT_PLATE_UNPRICED,
+  QUOTE_ID,
+  SKU,
+} from "../__fixtures__/quote-ds02";
 import { emptyQuoteForm } from "../form-body";
+import { quoteDtoSchema } from "../schemas";
 import { QuoteShippingEstimateBox } from "../components/shipping-estimate/QuoteShippingEstimateBox";
 import { QuoteShippingEstimateCard } from "../components/shipping-estimate/QuoteShippingEstimateCard";
 import { ShippingVehiclesResult } from "../components/shipping-estimate/ShippingVehiclesResult";
@@ -55,6 +62,13 @@ const VEHICLES = {
   computedAt: "2026-11-30T03:00:00Z",
   computedByName: "Trần Sales",
 };
+
+/** A quote already sent (no run button), and a draft saved from the create form with 3 planned batches. */
+const SENT_QUOTE = quoteDtoSchema.parse(QUOTE_ACCEPTED);
+const SAVED_DRAFT = quoteDtoSchema.parse({
+  ...QUOTE_DRAFT_PLATE_UNPRICED,
+  plannedDeliveryBatches: 3,
+});
 
 /** The quote form's relevant part: line 1's SKU is chosen, its cartons typed by the test. */
 function Harness({ quoteId, batches = "" }: { quoteId?: string; batches?: string }) {
@@ -226,7 +240,7 @@ describe("Thẻ “Ước lượng vận chuyển” ở chi tiết báo giá (E
         }),
       },
     });
-    renderScreen(<QuoteShippingEstimateCard quoteId={QUOTE_ID} />, "SALES_STAFF");
+    renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "SALES_STAFF");
     const latest = await screen.findByRole("region", { name: "Lần ước lượng gần nhất" });
     expect(within(latest).getByText("60 thùng · 1,200 m³ · 300,0 kg")).toBeVisible();
     expect(within(latest).getByRole("table", { name: "Cả đơn — ước lượng" })).toBeVisible();
@@ -243,19 +257,82 @@ describe("Thẻ “Ước lượng vận chuyển” ở chi tiết báo giá (E
 
   it("chưa có gì → “Không có ước lượng”", async () => {
     mockApi("SALES_STAFF", { get: { [SE3_URL]: () => ({ sent: [] }) } });
-    renderScreen(<QuoteShippingEstimateCard quoteId={QUOTE_ID} />, "SALES_STAFF");
+    renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "SALES_STAFF");
     expect(await screen.findByText("Không có ước lượng")).toBeVisible();
   });
 
   it("vai không có sales-quote-shipping-estimates:READ: không thẻ, không gọi SE3", async () => {
     const api = mockApi("ORDER_COORDINATOR");
-    renderScreen(<QuoteShippingEstimateCard quoteId={QUOTE_ID} />, "ORDER_COORDINATOR");
+    renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "ORDER_COORDINATOR");
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith("/identity/me/permissions", expect.anything()),
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText("Ước lượng vận chuyển")).toBeNull();
     expect(api.get.mock.calls.some(([url]) => url === SE3_URL)).toBe(false);
+  });
+});
+
+describe("“Ước lượng số xe” trên thẻ của nháp đã lưu (câu hỏi 1 của review): bản chụp lúc gửi giữ số xe", () => {
+  it("nháp + có mã CREATE → nút chạy SE2 với quoteId, số đợt và đúng các dòng của nháp; thẻ tải lại và hiện lần vừa tính", async () => {
+    let latest: unknown = undefined;
+    const api = mockApi("SALES_STAFF", {
+      get: { [SE3_URL]: () => ({ latestOnDemand: latest, sent: [] }) },
+      post: {
+        [VEHICLES_URL]: () => {
+          latest = VEHICLES;
+          return VEHICLES;
+        },
+      },
+    });
+    renderScreen(<QuoteShippingEstimateCard quote={SAVED_DRAFT} />, "SALES_STAFF");
+    expect(await screen.findByText("Không có ước lượng")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Ước lượng số xe" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(VEHICLES_URL, {
+        quoteId: QUOTE_ID,
+        plannedDeliveryBatches: 3,
+        lines: [{ sku: SKU, cartons: 60 }],
+      }),
+    );
+    const region = await screen.findByRole("region", { name: "Lần ước lượng gần nhất" });
+    expect(within(region).getByRole("table", { name: "Cả đơn — ước lượng" })).toBeVisible();
+  });
+
+  it("SE2 từ chối → câu tiếng Việt ngay trên thẻ", async () => {
+    mockApi("SALES_STAFF", {
+      get: { [SE3_URL]: () => ({ sent: [] }) },
+      post: {
+        [VEHICLES_URL]: () => {
+          throw apiError(422, "QUOTE_SHIPPING_ESTIMATE_NOTHING_ESTIMABLE");
+        },
+      },
+    });
+    renderScreen(<QuoteShippingEstimateCard quote={SAVED_DRAFT} />, "SALES_STAFF");
+    await userEvent.click(await screen.findByRole("button", { name: "Ước lượng số xe" }));
+    expect(
+      await screen.findByText(
+        "Không dòng nào có quy cách thùng đủ kích thước và khối lượng để ước lượng.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("báo giá đã gửi → không có nút (không gửi lại các dòng này)", async () => {
+    mockApi("SALES_STAFF", { get: { [SE3_URL]: () => ({ sent: [] }) } });
+    renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "SALES_STAFF");
+    expect(await screen.findByText("Không có ước lượng")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ước lượng số xe" })).toBeNull();
+  });
+
+  it("chỉ có mã READ → thấy thẻ, không có nút", async () => {
+    mockApi(
+      "ORDER_COORDINATOR",
+      { get: { [SE3_URL]: () => ({ sent: [] }) } },
+      { extra: ["sales-quote-shipping-estimates:READ"] },
+    );
+    renderScreen(<QuoteShippingEstimateCard quote={SAVED_DRAFT} />, "ORDER_COORDINATOR");
+    expect(await screen.findByText("Không có ước lượng")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ước lượng số xe" })).toBeNull();
   });
 });
 

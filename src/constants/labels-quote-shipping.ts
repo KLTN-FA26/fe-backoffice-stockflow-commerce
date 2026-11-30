@@ -60,6 +60,8 @@ export const QUOTE_SHIPPING_LABELS = {
     sent: (revision: number, at: string, by: string) => `Bản sửa ${revision} · gửi ${at} · ${by}`,
     batches: (count: number) => `${count} đợt giao dự kiến`,
     noVehicles: "Không có số xe (chưa ước lượng số xe cho đúng các dòng đã gửi).",
+    /** Beside the run button on a saved draft: the snapshot at sending keeps the vehicles of this run. */
+    runHint: "Theo đúng các dòng và số đợt của nháp này; gửi khách sẽ lưu số xe vào bản chụp.",
     empty: "Không có ước lượng",
     loading: "Đang tải ước lượng vận chuyển…",
     failed: "Không tải được ước lượng vận chuyển.",

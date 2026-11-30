@@ -76,8 +76,8 @@ function QuoteDetailContent({ id }: { id: string }) {
         <QuoteLinesTable lines={quote.lines} />
         <QuotePriceReviewSection quote={quote} />
         <QuoteFeesTotals quote={quote} />
-        {/* E-BO3: internal shipping estimate (gated inside on sales-quote-shipping-estimates:READ). */}
-        <QuoteShippingEstimateCard quoteId={quote.id} />
+        {/* E-BO3: internal shipping estimate (gated inside on sales-quote-shipping-estimates:READ / :CREATE). */}
+        <QuoteShippingEstimateCard quote={quote} />
       </div>
       <PageTabs
         tabs={[{ value: "history", label: "Lịch sử" }]}
