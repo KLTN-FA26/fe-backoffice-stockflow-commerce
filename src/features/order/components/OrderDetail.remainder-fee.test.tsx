@@ -1,7 +1,7 @@
 /**
  * Màn chi tiết đơn — đóng phần còn lại kèm phí đã thoả thuận (BE PR #150).
  */
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,12 +10,7 @@ import { ApiError } from "@/lib/api/error";
 
 import { apiPartialOrder } from "../__fixtures__/order";
 import { DETAIL_PATH, renderDetail } from "../__fixtures__/detail";
-import {
-  ORDER_PERMISSION_SETS,
-  orderAction,
-  orderActionOrNull,
-  pickSelectOption,
-} from "../__fixtures__/render";
+import { ORDER_PERMISSION_SETS, orderAction, pickSelectOption } from "../__fixtures__/render";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -33,16 +28,11 @@ describe("OrderDetail — Đóng phần còn lại kèm phí đã thoả thuận
   const submit = (user: ReturnType<typeof userEvent.setup>) =>
     user.click(screen.getAllByRole("button", { name: "Đóng phần còn lại" }).at(-1) as HTMLElement);
 
-  /** `bearer` null = để trống "Bên chịu phí" (HOP-DONG-API-2 §C7: không có mặc định). */
-  async function fillFee(
-    user: ReturnType<typeof userEvent.setup>,
-    bearer: "Khách" | "Công ty" | null = "Khách",
-  ) {
+  async function fillFee(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("checkbox", { name: /Giữ một khoản phí/ }));
     await user.type(screen.getByLabelText(/Số tiền phí/), "4.000.000");
     await user.type(screen.getByLabelText(/Lý do giữ phí/), "  Đã in 2 lô  ");
     await user.type(screen.getByLabelText(/Chi tiết đã thoả thuận/), "Khách đồng ý qua điện thoại");
-    if (bearer) await user.click(screen.getByRole("radio", { name: bearer }));
   }
 
   it("bật phí → POST kèm agreedFee {amount (số nguyên VND), reason, detail} đã trim", async () => {
@@ -64,7 +54,6 @@ describe("OrderDetail — Đóng phần còn lại kèm phí đã thoả thuận
             reason: "Đã in 2 lô",
             detail: "Khách đồng ý qua điện thoại",
           },
-          feeBearer: "CUSTOMER",
         },
         WITH_KEY,
       ),
@@ -181,66 +170,5 @@ describe("OrderDetail — Đóng phần còn lại kèm phí đã thoả thuận
 
     expect(screen.getByRole("checkbox", { name: /Giữ một khoản phí/ })).not.toBeChecked();
     expect(screen.queryByLabelText(/Số tiền phí/)).not.toBeInTheDocument();
-  });
-
-  it("HOP-DONG-API-2 §C7: 'Bên chịu phí' không chọn sẵn; có phí mà chưa chọn → chặn, báo lỗi, KHÔNG gọi API", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiPartialOrder });
-    const user = userEvent.setup();
-
-    await openClosureDialog(user);
-    await fillFee(user, null);
-    const bearer = screen.getByRole("group", { name: "Bên chịu phí" });
-    expect(within(bearer).getByRole("radio", { name: "Khách" })).not.toBeChecked();
-    expect(within(bearer).getByRole("radio", { name: "Công ty" })).not.toBeChecked();
-    await submit(user);
-
-    expect(await screen.findByText("Chọn bên chịu phí: khách hay công ty.")).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("§C7: Công ty chịu → nói rõ khách không trả, POST kèm feeBearer COMPANY", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiPartialOrder });
-    const user = userEvent.setup();
-
-    await openClosureDialog(user);
-    await fillFee(user, "Công ty");
-    expect(screen.getByText(/khách không trả khoản này/)).toBeInTheDocument();
-    await submit(user);
-
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        CLOSURE_PATH,
-        expect.objectContaining({ feeBearer: "COMPANY" }),
-        WITH_KEY,
-      ),
-    );
-  });
-
-  it("§C7: 400 CANCELLATION_FEE_BEARER_REQUIRED → câu tiếng Việt, giữ hộp thoại", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
-    vi.spyOn(api, "post").mockRejectedValue(
-      new ApiError(400, "CANCELLATION_FEE_BEARER_REQUIRED", "Choose who bears the fee"),
-    );
-    const user = userEvent.setup();
-
-    await openClosureDialog(user);
-    await fillFee(user);
-    await submit(user);
-
-    expect(await screen.findAllByText("Chọn bên chịu phí: khách hay công ty.")).not.toHaveLength(0);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-
-  it("phân quyền theo mã (3 vai): Sale có thao tác đóng phần còn lại (kèm bên chịu phí); chỉ-đọc và Kế toán không có", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
-    expect(await orderActionOrNull("Đóng phần còn lại")).not.toBeNull();
-    for (const permissions of [ORDER_PERMISSION_SETS.readOnly, ORDER_PERMISSION_SETS.accountant]) {
-      cleanup();
-      vi.restoreAllMocks();
-      await renderDetail(permissions, () => apiPartialOrder);
-      expect(await orderActionOrNull("Đóng phần còn lại")).toBeNull();
-    }
   });
 });

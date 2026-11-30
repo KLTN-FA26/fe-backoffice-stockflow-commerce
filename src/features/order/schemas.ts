@@ -268,8 +268,6 @@ export const orderCancellationDtoSchema = z.object({
   feeReason: z.string().nullish(),
   feeDetail: z.string().nullish(),
   feeAmount: z.number().nullish(),
-  /** HOP-DONG-API-2 §C7: CUSTOMER | COMPANY; vắng = không phí, đơn huỷ trước wave 2 (= khách) hoặc BE cũ. Mã lạ giữ chuỗi. */
-  feeBearer: z.string().nullish(),
 });
 
 export const orderDtoSchema = z.object({
@@ -314,11 +312,6 @@ export const orderDtoSchema = z.object({
   creditTermDays: z.number().int().nullish(),
   balancePolicy: orderBalancePolicyDtoSchema.nullish(),
   cancellation: orderCancellationDtoSchema.nullish(),
-  /**
-   * HOP-DONG-API-2 §C7: tổng phí huỷ / đóng phần còn lại do công ty chịu (0 = không có); chỉ nhân viên đọc, khách nhận
-   * null. Vắng = BE cũ.
-   */
-  companyBorneFee: z.number().nullish(),
   // ── Vòng đời (BE PR #133). Field staff (holdReason, statusBeforeHold, holdNote) vắng với khách.
   /** Staff: lý do đang giữ (ON_HOLD); vắng với đơn không bị giữ. */
   holdReason: orderHoldReasonDtoSchema.nullish(),

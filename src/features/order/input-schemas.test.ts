@@ -148,8 +148,6 @@ describe("agreedFeeSchema / remainderClosureSchema — phí đã thoả thuận 
       reasonCode: "OUT_OF_STOCK",
       note: "",
       agreedFee: fee,
-      // HOP-DONG-API-2 §C7: có phí thì phải nêu bên chịu phí
-      feeBearer: "CUSTOMER",
     });
     expect(ok.agreedFee).toEqual(fee);
     const bad = remainderClosureSchema.safeParse({

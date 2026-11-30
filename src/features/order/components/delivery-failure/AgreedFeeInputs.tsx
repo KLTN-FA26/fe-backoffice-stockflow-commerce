@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { FeeBearerField, isFeeBearer } from "../cancellation/FeeBearerField";
 import { FormFieldError, RequiredMark } from "../FormFieldError";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -21,8 +20,7 @@ const L = DELIVERY_FAILURE_LABELS.cancel;
 
 /**
  * Phí thoả thuận cho hàng đã làm khi huỷ phần chưa giao (BE `CancellationFeeRequest {amount, reason, detail}`): hàng in
- * theo thiết kế của khách mặc định không hoàn tiền. Tắt = không gửi `agreedFee`. Có phí thì chọn bên chịu phí (không chọn
- * sẵn — HOP-DONG-API-2 §C7).
+ * theo thiết kế của khách mặc định không hoàn tiền. Tắt = không gửi `agreedFee`.
  */
 export function AgreedFeeInputs({
   form,
@@ -41,17 +39,6 @@ export function AgreedFeeInputs({
       <p className="text-ink-secondary text-xs">{L.feeHint}</p>
       {enabled && (
         <div className="space-y-3">
-          <Controller
-            control={form.control}
-            name="feeBearer"
-            render={({ field }) => (
-              <FeeBearerField
-                value={isFeeBearer(field.value) ? field.value : ""}
-                onChange={field.onChange}
-                error={errors.feeBearer?.message}
-              />
-            )}
-          />
           <div className="grid gap-1.5">
             <Label htmlFor="cancel-fee-amount" className="text-xs">
               {L.feeAmount} <RequiredMark />

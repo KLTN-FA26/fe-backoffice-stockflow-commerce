@@ -4,7 +4,7 @@
  *
  * - GET  /orders/cancellation-requests?status&orderId&customerId&responsibleToMe&page&size — `sales-order-cancellations:READ`
  *   (mới nhất trước; `customerId`, `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-5)
- * - POST /orders/{orderId}/cancellation-requests/{requestId}/approval {note?, retainedPercent? | agreedFee?, feeBearer?}
+ * - POST /orders/{orderId}/cancellation-requests/{requestId}/approval {note?, retainedPercent? | agreedFee?}
  *     — `sales-order-cancellations:UPDATE`; huỷ đơn trong cùng giao dịch, trả `OrderResponse`
  * - POST /orders/{orderId}/cancellation-requests/{requestId}/rejection {note} — trả yêu cầu đã quyết
  * - GET  /refunds/orders/{orderId} — `payment-refunds:READ`: kết quả tất toán (đã thu / phí / phải hoàn / phí còn thiếu)
@@ -104,13 +104,11 @@ const decisionPath = (orderId: string, requestId: string, step: "approval" | "re
 export async function approveCancellationRequest(
   input: CancellationDecisionVars<ApproveCancellationValues>,
 ): Promise<Order> {
-  const { orderId, requestId, idempotencyKey, note, retainedPercent, agreedFee, feeBearer } = input;
+  const { orderId, requestId, idempotencyKey, note, retainedPercent, agreedFee } = input;
   const body = {
     ...(note ? { note } : {}),
     ...(retainedPercent !== undefined ? { retainedPercent } : {}),
     ...(agreedFee ? { agreedFee } : {}),
-    // HOP-DONG-API-2 §C7: bên chịu phí đi cùng phí (schema đã chặn bên chịu phí khi không có phí)
-    ...(feeBearer ? { feeBearer } : {}),
   };
   const { data } = await api.post<unknown>(
     decisionPath(orderId, requestId, "approval"),

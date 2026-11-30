@@ -216,14 +216,6 @@ export const SETTLEMENT_KINDS = [
 export type SettlementKind = (typeof SETTLEMENT_KINDS)[number];
 export type SettlementReadKind = SettlementKind | typeof PAYMENT_UNKNOWN;
 
-/**
- * Bên chịu phí huỷ / phí đóng phần còn lại (BE `order.api.FeeBearer`, HOP-DONG-API-2 §C7; docs 15 §4.6 bước 18–19, 17
- * §4.8 bước 30, 33, D46, D50). Bắt buộc, không mặc định, khi có phí; COMPANY = khách không trả gì, khoản thoả thuận là chi
- * phí của công ty — chỉ theo số tiền, không theo %.
- */
-export const FEE_BEARERS = ["CUSTOMER", "COMPANY"] as const;
-export type FeeBearer = (typeof FEE_BEARERS)[number];
-
 /* ── Giới hạn (BE `RecordReceiptRequest`, `VoidReceiptRequest`, `RecordRefundRequest`) ────── */
 
 export const PAYMENT_LIMITS = {

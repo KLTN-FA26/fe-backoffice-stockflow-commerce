@@ -103,8 +103,6 @@ export const orderCancellationSchema = z.object({
   feeReason: z.string().nullable(),
   feeDetail: z.string().nullable(),
   feeAmount: z.number().nullable(),
-  /** HOP-DONG-API-2 §C7: CUSTOMER | COMPANY (mã lạ giữ chuỗi); null = không phí / đơn cũ (= khách). */
-  feeBearer: z.string().nullable(),
 });
 
 /**
@@ -152,8 +150,6 @@ export const orderSchema = z.object({
   overdueAmount: z.number().nullish(),
   releasedAt: z.string().nullable(),
   cancellation: orderCancellationSchema.nullable(),
-  /** HOP-DONG-API-2 §C7: phí huỷ / đóng phần còn lại công ty chịu; null = BE không trả (khách, BE cũ). */
-  companyBorneFee: z.number().nullable(),
   // Vòng đời (BE PR #133)
   /** Staff: lý do đang giữ; null khi đơn không ON_HOLD. */
   holdReason: z.enum([...ORDER_HOLD_REASONS, ORDER_STATUS_UNKNOWN]).nullable(),

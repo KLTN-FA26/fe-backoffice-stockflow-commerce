@@ -222,12 +222,6 @@ const settlementDtoSchema = z.object({
    * Nằm trong `reduced`, phải trả cạnh `feeOwed`. 0 / vắng với loại khác, BE cũ.
    */
   carriedToFee: z.number().nullish(),
-  /**
-   * HOP-DONG-API-2 §C7: bên chịu phí (CUSTOMER | COMPANY; mã lạ giữ chuỗi) và phần phí công ty chịu — khách không trả
-   * khoản đó. Vắng = không phí / BE cũ; người xem là khách luôn nhận null và 0.
-   */
-  feeBearer: z.string().nullish(),
-  companyBorneFee: z.number().nullish(),
 });
 
 /** BE `OrderRefundResponse`; `settlements` / `records` vắng ở danh sách. */

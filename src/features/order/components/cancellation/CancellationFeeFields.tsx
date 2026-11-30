@@ -3,7 +3,6 @@
 import { useId } from "react";
 
 import { CANCELLATION_REQUEST_LABELS, ORDER_LIMITS } from "@/constants";
-import { FEE_BEARER_LABELS } from "@/constants/labels-payment";
 import { formatMoney } from "@/lib/format";
 import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y } from "@/components/shared/FormField";
@@ -12,8 +11,6 @@ import { NumberInput } from "@/components/shared/NumberInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-import { FeeBearerField } from "./FeeBearerField";
 
 import type { ReasonDialogErrors } from "../useReasonDialogValidation";
 import type { CancellationFeeMode, CancellationFeeState } from "./useCancellationFee";
@@ -44,8 +41,7 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
 /**
  * Phí giữ lại khi duyệt huỷ (docs 17 §4.8 bước 30): mặc định hoàn toàn bộ; chỉ khi Đơn sản xuất đã in hàng loạt mới giữ
  * được phí. BO-UX-35: khi BE cho biết (R5-6) thì hiện số khách đã trả và mốc in, và khoá hai lựa chọn có phí khi chưa in;
- * không biết thì để BE quyết (409 CANCELLATION_FEE_BEFORE_PRINTING). Lỗi gắn vào ô qua `fieldA11y`. Có phí thì chọn bên
- * chịu phí (không chọn sẵn); "Công ty" khoá cách giữ theo % (HOP-DONG-API-2 §C7, docs 17 §4.8 bước 30, D50).
+ * không biết thì để BE quyết (409 CANCELLATION_FEE_BEFORE_PRINTING). Lỗi gắn vào ô qua `fieldA11y`.
  */
 export function CancellationFeeFields({
   fee,
@@ -63,7 +59,6 @@ export function CancellationFeeFields({
   const percentId = `${baseId}-percent`;
   const notPrinted = facts?.printingStarted === false;
   const paid = facts?.paidTotal;
-  const companyBears = fee.bearer === "COMPANY";
   return (
     <fieldset className="border-border-default space-y-3 rounded-[var(--r-sm)] border p-3">
       <legend className="text-ink-primary px-1 text-[0.8125rem] font-medium">{L.legend}</legend>
@@ -89,7 +84,7 @@ export function CancellationFeeFields({
       )}
       <div className="space-y-1.5">
         {MODES.map(({ mode, label }) => {
-          const blocked = (notPrinted && mode !== "none") || (companyBears && mode === "percent");
+          const blocked = notPrinted && mode !== "none";
           return (
             <label
               key={mode}
@@ -109,12 +104,6 @@ export function CancellationFeeFields({
         })}
       </div>
       <p className="text-ink-secondary text-xs">{notPrinted ? L.notPrintedHint : L.hint}</p>
-      {fee.mode !== "none" && (
-        <FeeBearerField value={fee.bearer} onChange={fee.setBearer} error={errors.feeBearer} />
-      )}
-      {fee.mode !== "none" && companyBears && (
-        <p className="text-ink-secondary text-xs">{FEE_BEARER_LABELS.companyNoPercent}</p>
-      )}
       {fee.mode === "percent" && (
         <div>
           <Label htmlFor={percentId} className="text-[0.8125rem]">

@@ -1,4 +1,3 @@
-import { ORDER_COMPANY_FEE_FILTER_LABELS } from "@/constants/labels-order";
 import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
@@ -75,12 +74,6 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
       value: dateRange,
       active: extra.placedFrom !== "" || extra.placedTo !== "",
       onClear: extra.clearDates,
-    },
-    {
-      label: ORDER_COMPANY_FEE_FILTER_LABELS.chip,
-      value: extra.companyBorneFee ? ORDER_COMPANY_FEE_FILTER_LABELS.chipValue : "Tất cả",
-      active: extra.companyBorneFee,
-      onClear: () => extra.setCompanyBorneFee(false),
     },
     {
       label: "Sắp xếp",

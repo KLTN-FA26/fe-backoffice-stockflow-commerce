@@ -5,8 +5,6 @@
  * (`order/api/HoldReason`, `DeliveryFailureReason`, `CancellationReasonCode`, `OrderShipmentStatus`).
  */
 
-import { FEE_BEARER_LABELS } from "./labels-payment";
-
 /* ── Lý do giữ đơn (BE HoldReason) ───────────────────────────────────── */
 
 /** Mọi lý do một đơn có thể đang ON_HOLD (BE `HoldReason`). */
@@ -466,8 +464,6 @@ export const ORDER_ERROR_MESSAGES = {
     "Điều khoản của khách chưa hợp lệ: “Ghi công nợ phần còn lại” cần bật công nợ (allowCredit) cùng hạn mức và số ngày nợ.",
   CANCELLATION_FEE_BEFORE_PRINTING:
     "Đơn chưa bắt đầu in nên hoàn tiền đủ, không giữ phí — bỏ khoản phí rồi gửi lại.",
-  // HOP-DONG-API-2 §B1.2, §C7: có phí mà chưa chọn bên chịu phí
-  CANCELLATION_FEE_BEARER_REQUIRED: FEE_BEARER_LABELS.required,
   // Release đơn (BE `OrderReleaseService`)
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho đã chọn. Chọn lại kho.",
   WAREHOUSE_INACTIVE: "Kho đã chọn không còn hoạt động. Chọn kho khác.",
@@ -567,13 +563,6 @@ export const DELIVERY_BATCH_PAYMENT_LABELS = {
   outstanding: (amount: string) => `còn nợ ${amount}`,
   due: (date: string) => `hạn ${date}`,
   noDue: "chưa có hạn",
-} as const;
-
-/** Bộ lọc danh sách đơn "Phí do công ty chịu" (HOP-DONG-API-2 §C7, E-BO9; BE `GET /orders?companyBorneFee=true`). */
-export const ORDER_COMPANY_FEE_FILTER_LABELS = {
-  toggle: FEE_BEARER_LABELS.companyBorne,
-  chip: FEE_BEARER_LABELS.companyBorne,
-  chipValue: "Chỉ đơn có phí công ty chịu",
 } as const;
 
 /**

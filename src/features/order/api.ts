@@ -127,10 +127,8 @@ export function toOrder(dto: OrderDto): Order {
           feeReason: cancellation.feeReason ?? null,
           feeDetail: cancellation.feeDetail ?? null,
           feeAmount: cancellation.feeAmount ?? null,
-          feeBearer: cancellation.feeBearer ?? null,
         }
       : null,
-    companyBorneFee: dto.companyBorneFee ?? null,
     allowPartialShipment: dto.allowPartialShipment ?? null,
     printLinesReady: dto.printLinesReady ?? null,
     deliveryMode: dto.deliveryMode ?? null,
@@ -145,7 +143,7 @@ export function toOrder(dto: OrderDto): Order {
 
 /**
  * Đúng các tham số BE `OrderController#list` nhận: page, size, search, status (lặp), customerId
- * (UUID), placedFrom, placedTo, companyBorneFee, sort. KHÔNG có `paymentTerm` — BE chưa hỗ trợ lọc theo phương
+ * (UUID), placedFrom, placedTo, sort. KHÔNG có `paymentTerm` — BE chưa hỗ trợ lọc theo phương
  * thức thanh toán (field vẫn có trên `OrderResponse`, chỉ không lọc được).
  */
 export interface ListOrderParams extends ListQueryParams {
@@ -159,8 +157,6 @@ export interface ListOrderParams extends ListQueryParams {
   /** `yyyy-MM-dd`, cả hai đầu tính, múi giờ Asia/Ho_Chi_Minh (BE OrderServiceImpl). */
   placedFrom?: string;
   placedTo?: string;
-  /** HOP-DONG-API-2 §C7: chỉ đơn có phí huỷ / đóng phần còn lại do công ty chịu. `false` / vắng = không lọc. */
-  companyBorneFee?: boolean;
   /** `field,asc|desc`. */
   sort?: string;
 }
@@ -180,7 +176,6 @@ export function buildOrderListQuery(params: ListOrderParams): URLSearchParams {
   if (customerId && isValidOrderCustomerId(customerId)) query.set("customerId", customerId);
   if (params.placedFrom) query.set("placedFrom", params.placedFrom);
   if (params.placedTo) query.set("placedTo", params.placedTo);
-  if (params.companyBorneFee) query.set("companyBorneFee", "true");
   if (sort?.trim()) query.set("sort", sort.trim());
   return query;
 }
@@ -229,7 +224,7 @@ async function postOrderAction(
 }
 
 /**
- * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?, feeBearer?) — `id` và
+ * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?) — `id` và
  * `idempotencyKey` không vào body; trả `OrderResponse` đã huỷ.
  */
 export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>): Promise<Order> {
@@ -243,7 +238,7 @@ export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>
 // - POST /orders/{id}/hold              {reasonCode, note?}   — sales-order-holds:UPDATE
 // - POST /orders/{id}/hold/resolution   {note}                — sales-order-holds:UPDATE
 // - POST /orders/{id}/delivery-failure  {reasonCode, note?}   — fulfillment-delivery-outcomes:APPROVE
-// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}, feeBearer?}
+// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}}
 //                                                             — sales-order-cancellations:UPDATE
 
 export type HoldOrderInput = OrderMutationVars<HoldOrderValues>;
@@ -276,8 +271,6 @@ export function closeOrderRemainder(input: RemainderClosureInput): Promise<Order
   const body = {
     ...reasonBody(input),
     ...(input.agreedFee ? { agreedFee: input.agreedFee } : {}),
-    // HOP-DONG-API-2 §C7: chỉ đi kèm khoản phí (BE từ chối bên chịu phí khi không có phí)
-    ...(input.agreedFee && input.feeBearer ? { feeBearer: input.feeBearer } : {}),
   };
   return postOrderAction(input.id, "/remainder-closure", body, input.idempotencyKey);
 }

@@ -11,10 +11,9 @@ describe("form schemas → Input schemas (pipe)", () => {
       adminCancelFormSchema.parse({
         reasonCode: "CUSTOMER_REQUEST",
         note: "x",
-        // 0% không phải phí — % > 0 cần bên chịu phí (HOP-DONG-API-2 §C7), form huỷ không có ô đó
-        retainedPercent: "0",
+        retainedPercent: "25",
       }),
-    ).toEqual({ reasonCode: "CUSTOMER_REQUEST", note: "x", retainedPercent: 0 });
+    ).toEqual({ reasonCode: "CUSTOMER_REQUEST", note: "x", retainedPercent: 25 });
   });
 
   it("huỷ: chưa chọn lý do / OTHER thiếu ghi chú → lỗi đúng field", () => {

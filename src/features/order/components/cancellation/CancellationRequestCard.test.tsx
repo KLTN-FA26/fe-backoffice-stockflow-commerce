@@ -170,15 +170,9 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     expect(await within(dialog).findByText(/Nhập tỷ lệ lớn hơn 0/)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
     await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
-    // HOP-DONG-API-2 §C7: có phí thì phải chọn bên chịu phí
-    await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        APPROVAL_PATH,
-        { retainedPercent: 30, feeBearer: "CUSTOMER" },
-        KEY,
-      ),
+      expect(post).toHaveBeenCalledWith(APPROVAL_PATH, { retainedPercent: 30 }, KEY),
     );
   });
 
@@ -194,15 +188,11 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     await user.type(within(dialog).getByLabelText(/Số tiền phí/), "500.000");
     await user.type(within(dialog).getByLabelText(/Lý do giữ phí/), "Phôi đã in");
     await user.type(within(dialog).getByLabelText(/Chi tiết đã thoả thuận/), "Gọi điện ngày 10/11");
-    await user.click(within(dialog).getByRole("radio", { name: "Công ty" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         APPROVAL_PATH,
-        {
-          agreedFee: { amount: 500000, reason: "Phôi đã in", detail: "Gọi điện ngày 10/11" },
-          feeBearer: "COMPANY",
-        },
+        { agreedFee: { amount: 500000, reason: "Phôi đã in", detail: "Gọi điện ngày 10/11" } },
         KEY,
       ),
     );

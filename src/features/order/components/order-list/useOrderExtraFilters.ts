@@ -1,6 +1,6 @@
 "use client";
 
-import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
+import { parseAsString, useQueryState } from "nuqs";
 
 import { isValidOrderCustomerId } from "../../schemas";
 
@@ -15,8 +15,6 @@ export const ORDER_FILTER_KEYS = {
   /** Khoảng tổng tiền (BE không có tham số → chỉ lọc trang đang xem). */
   totalFrom: "ordTotalFrom",
   totalTo: "ordTotalTo",
-  /** HOP-DONG-API-2 §C7: đơn có phí huỷ / đóng phần còn lại do công ty chịu — cùng tên tham số BE. */
-  companyBorneFee: "companyBorneFee",
 } as const;
 
 /** `yyyy-MM-dd` — đúng định dạng `LocalDate` BE nhận ở `placedFrom/placedTo`. */
@@ -62,12 +60,6 @@ export function useOrderExtraFilters(resetPage: () => void) {
     parseAsString.withDefault(""),
   );
 
-  const [companyFeeRaw, setCompanyFee] = useQueryState(
-    ORDER_FILTER_KEYS.companyBorneFee,
-    parseAsBoolean,
-  );
-  const companyBorneFee = companyFeeRaw === true;
-
   const customerInput = customerRaw.trim();
   const customerId = isValidOrderCustomerId(customerInput) ? customerInput : "";
   const from = ISO_DAY.test(placedFrom) ? placedFrom : "";
@@ -93,10 +85,7 @@ export function useOrderExtraFilters(resetPage: () => void) {
       customerId: customerId || undefined,
       placedFrom: invalidRange ? undefined : from || undefined,
       placedTo: invalidRange ? undefined : to || undefined,
-      companyBorneFee: companyBorneFee || undefined,
     },
-    /** "Phí do công ty chịu" đang bật (URL `companyBorneFee=true`). */
-    companyBorneFee,
     /** Chữ lọc trên header cột Mã đơn / Người nhận (URL). */
     numberText,
     recipientText,
@@ -111,10 +100,7 @@ export function useOrderExtraFilters(resetPage: () => void) {
       numberText.trim() !== "" ||
       recipientText.trim() !== "" ||
       totalFrom !== "" ||
-      totalTo !== "" ||
-      companyBorneFee,
-    /** Bật = ghi `companyBorneFee=true` lên URL; tắt = bỏ hẳn tham số. */
-    setCompanyBorneFee: withPageReset((v: boolean) => setCompanyFee(v ? true : null)),
+      totalTo !== "",
     setCustomerId: withPageReset((v: string) => setCustomerId(v.trim() || null)),
     setPlacedFrom: withPageReset((v: string) => setPlacedFrom(v || null)),
     setPlacedTo: withPageReset((v: string) => setPlacedTo(v || null)),
@@ -142,7 +128,6 @@ export function useOrderExtraFilters(resetPage: () => void) {
       resetPage();
     },
     reset: () => {
-      void setCompanyFee(null);
       void setTotalFrom(null);
       void setTotalTo(null);
       void setNumberText(null);

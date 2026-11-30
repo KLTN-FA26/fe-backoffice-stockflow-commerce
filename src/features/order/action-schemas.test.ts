@@ -34,11 +34,7 @@ describe("adminCancelOrderSchema — BE AdminCancelOrderRequest", () => {
   it("retainedPercent ngoài 0..100 → lỗi; biên 0 và 100 hợp lệ", () => {
     const base = { reasonCode: "CUSTOMER_REQUEST" as const };
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 0 }).success).toBe(true);
-    // HOP-DONG-API-2 §C7: giữ % > 0 là có phí → phải nêu bên chịu phí
-    expect(
-      adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 100, feeBearer: "CUSTOMER" })
-        .success,
-    ).toBe(true);
+    expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 100 }).success).toBe(true);
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 101 }).success).toBe(false);
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: -1 }).success).toBe(false);
   });
@@ -73,16 +69,9 @@ describe("adminCancelOrderSchema.agreedFee — BE CancellationFeeRequest (decisi
   const agreedFee = { amount: 50000, reason: " Đã in ", detail: " Giữ tiền in " };
 
   it("khoản thoả thuận hợp lệ → trim reason / detail, không kèm retainedPercent", () => {
-    expect(
-      adminCancelOrderSchema.parse({
-        reasonCode: "CUSTOMER_REQUEST",
-        agreedFee,
-        feeBearer: "COMPANY",
-      }),
-    ).toEqual({
+    expect(adminCancelOrderSchema.parse({ reasonCode: "CUSTOMER_REQUEST", agreedFee })).toEqual({
       reasonCode: "CUSTOMER_REQUEST",
       agreedFee: { amount: 50000, reason: "Đã in", detail: "Giữ tiền in" },
-      feeBearer: "COMPANY",
     });
   });
 
@@ -189,48 +178,5 @@ describe("deliveryFailureSchema / remainderClosureSchema", () => {
     expect(
       remainderClosureSchema.safeParse({ reasonCode: "CREDIT_REJECTED", note: "" }).success,
     ).toBe(false);
-  });
-});
-
-describe("Bên chịu phí — HOP-DONG-API-2 §C7 (huỷ đơn, đóng phần còn lại)", () => {
-  const agreedFee = { amount: 50000, reason: "Đã in", detail: "Giữ tiền in" };
-  const cancel = (patch: Record<string, unknown>) =>
-    adminCancelOrderSchema.safeParse({ reasonCode: "CUSTOMER_REQUEST", ...patch });
-  const close = (patch: Record<string, unknown>) =>
-    remainderClosureSchema.safeParse({ reasonCode: "CUSTOMER_REQUEST", note: "", ...patch });
-
-  it("có khoản thoả thuận mà chưa chọn bên chịu phí → lỗi 'Chọn bên chịu phí' ở feeBearer (không mặc định)", () => {
-    for (const result of [cancel({ agreedFee }), close({ agreedFee })]) {
-      expect(result.success).toBe(false);
-      expect(result.error?.issues).toContainEqual(
-        expect.objectContaining({
-          path: ["feeBearer"],
-          message: "Chọn bên chịu phí: khách hay công ty.",
-        }),
-      );
-    }
-  });
-
-  it("giữ % > 0 mà chưa chọn bên chịu phí → lỗi; giữ 0% không phải phí", () => {
-    expect(cancel({ retainedPercent: 30 }).error?.issues[0]?.path).toEqual(["feeBearer"]);
-    expect(cancel({ retainedPercent: 0 }).success).toBe(true);
-  });
-
-  it("chọn bên chịu phí mà không có phí → lỗi (BE 400 VALIDATION_FAILED)", () => {
-    expect(cancel({ feeBearer: "CUSTOMER" }).success).toBe(false);
-    expect(close({ feeBearer: "COMPANY" }).error?.issues[0]?.path).toEqual(["feeBearer"]);
-  });
-
-  it("COMPANY không đi với % — công ty chịu một số tiền thoả thuận", () => {
-    const result = cancel({ retainedPercent: 30, feeBearer: "COMPANY" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(["retainedPercent"]);
-    expect(cancel({ retainedPercent: 30, feeBearer: "CUSTOMER" }).success).toBe(true);
-  });
-
-  it("khoản thoả thuận + Khách / Công ty → hợp lệ, giữ nguyên bên chịu phí; mã lạ bị từ chối", () => {
-    expect(close({ agreedFee, feeBearer: "COMPANY" }).data?.feeBearer).toBe("COMPANY");
-    expect(close({ agreedFee, feeBearer: "CUSTOMER" }).data?.feeBearer).toBe("CUSTOMER");
-    expect(close({ agreedFee, feeBearer: "SUPPLIER" }).success).toBe(false);
   });
 });
