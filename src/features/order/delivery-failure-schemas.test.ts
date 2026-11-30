@@ -96,6 +96,17 @@ describe("cancelUndeliveredInputSchema (BE Cancellation + CancellationFeeRequest
     ).toEqual({ note: "Khách huỷ", agreedFee: undefined, feeBearer: undefined });
   });
 
+  it("m3: bên chịu phí đã chọn mà không giữ phí → không gửi feeBearer", () => {
+    expect(
+      cancelUndeliveredInputSchema.parse({
+        ...CANCEL_UNDELIVERED_DEFAULTS,
+        note: "Khách huỷ",
+        withFee: false,
+        feeBearer: "COMPANY",
+      }),
+    ).toEqual({ note: "Khách huỷ", agreedFee: undefined, feeBearer: undefined });
+  });
+
   it("giữ phí → cần đủ số tiền, lý do, nội dung", () => {
     const base = { ...CANCEL_UNDELIVERED_DEFAULTS, note: "Khách huỷ", withFee: true };
     expect(cancelUndeliveredInputSchema.safeParse({ ...base, feeAmount: "100000" }).success).toBe(

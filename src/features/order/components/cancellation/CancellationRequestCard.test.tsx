@@ -219,6 +219,20 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
   });
+
+  it("m3 (D50): chọn bên chịu phí rồi bỏ phí → body không có feeBearer", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrderAt("CANCELLED") });
+    const { user, dialog } = await openApprove();
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Giữ theo số tiền thoả thuận với khách" }),
+    );
+    await user.type(within(dialog).getByLabelText(/Số tiền phí/), "500.000");
+    await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }));
+    await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
+    // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
+    await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
+  });
 });
 
 describe("Duyệt yêu cầu huỷ — lý do BE từ chối bằng tiếng Việt", () => {

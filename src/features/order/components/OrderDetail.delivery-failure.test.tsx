@@ -167,6 +167,29 @@ describe("OrderDetail — Huỷ phần chưa giao kèm phí: bên chịu phí (D
       ),
     );
   });
+
+  it("m3: giữ phí, chọn bên chịu phí rồi bỏ giữ phí → body chỉ có ghi chú, không có feeBearer", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: [] });
+    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, []);
+    await userEvent.click(
+      await within(section).findByRole("button", { name: /Huỷ phần chưa giao/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/Lý do huỷ/), "Khách không nhận lại hàng");
+    await userEvent.click(within(dialog).getByRole("checkbox"));
+    await userEvent.type(within(dialog).getByLabelText(/Số tiền/), "300000");
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Khách" }));
+    await userEvent.click(within(dialog).getByRole("checkbox"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Huỷ phần chưa giao" }));
+    // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        `${FAILURES_PATH}/cancellation`,
+        { note: "Khách không nhận lại hàng" },
+        expect.anything(),
+      ),
+    );
+  });
 });
 
 describe("OrderDetail — Đóng phần thất lạc (Q-12, F-5)", () => {

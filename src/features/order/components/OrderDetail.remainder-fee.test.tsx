@@ -101,6 +101,22 @@ describe("OrderDetail — Đóng phần còn lại kèm phí đã thoả thuận
     );
   });
 
+  it("m3 (D50): bật phí, chọn bên chịu phí rồi tắt phí → body không có agreedFee, không có feeBearer", async () => {
+    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiPartialOrder });
+    const user = userEvent.setup();
+
+    await openClosureDialog(user);
+    await fillFee(user);
+    await user.click(screen.getByRole("checkbox", { name: /Giữ một khoản phí/ }));
+    await submit(user);
+
+    // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(CLOSURE_PATH, { reasonCode: "CUSTOMER_REQUEST" }, WITH_KEY),
+    );
+  });
+
   it("số tiền là ô MoneyInput (chấm nghìn khi gõ, không nhận chữ); để trống thì báo lỗi; số hợp lệ hiện bản xem trước", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiPartialOrder });

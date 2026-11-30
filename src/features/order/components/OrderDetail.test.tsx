@@ -341,6 +341,30 @@ describe(
       );
     });
 
+    it("m3 (D50): chọn bên chịu phí rồi bỏ phí ('Không giữ phí') → body không có feeBearer", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
+      await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
+      await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+      await user.click(within(dialog).getByRole("radio", { name: /Không giữ phí/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+
+      // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          CANCEL_PATH,
+          { reasonCode: "CUSTOMER_REQUEST" },
+          WITH_IDEMPOTENCY_KEY,
+        ),
+      );
+    });
+
     it("FB-STAFF (D50): khoản thoả thuận → body mang agreedFee + feeBearer; chưa đủ lý do / nội dung thì báo lỗi ô, không gửi", async () => {
       const user = userEvent.setup();
       await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
