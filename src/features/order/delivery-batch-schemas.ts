@@ -39,6 +39,8 @@ export const beWindowChangeSchema = z.object({
   evidenceMessageId: z.string().nullish(),
   /** Tin nhắn dùng làm bằng chứng như đang đọc được (BE `EvidenceMessage`): nội dung + giờ gửi — màn hiện cái này, không hiện id. */
   evidenceMessage: beEvidenceMessageSchema.nullish(),
+  /** Bằng chứng là thẻ thiếu thùng: mã `TT-…` (BE-3 #513). */
+  evidenceShortageCardCode: z.string().nullish(),
   changedBy: z.string().nullish(),
   /** Tên người dời (BE #342, staff read; docs 17 BR-28 / §5.2) — thiếu thì không hiện gì, không bao giờ hiện id. */
   changedByName: z.string().nullish(),

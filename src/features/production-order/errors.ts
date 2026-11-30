@@ -2,10 +2,16 @@
 
 import { PRODUCTION_ERROR_MESSAGES } from "@/constants";
 import { ApiError } from "@/lib/api/error";
-import { apiErrorMessage, isStaleApiError } from "@/lib/api/error-message";
+import { apiErrorMessage, isStaleApiError, serverMessageOf } from "@/lib/api/error-message";
 
+/**
+ * UNH-DRAFT-RCPT (29/11): đơn còn phiếu nhập nháp thì BE nêu đúng mã phiếu và việc cần làm ("Kho huỷ phiếu nhập nháp PNK-…
+ * rồi bấm lại") — hiện nguyên văn câu đó; không có thì dùng câu chung của module.
+ */
 export const productionOrderErrorMessage = (error: unknown): string =>
-  apiErrorMessage(error, PRODUCTION_ERROR_MESSAGES);
+  (error instanceof ApiError && error.code === "PRODUCTION_ORDER_HAS_DRAFT_RECEIPTS"
+    ? serverMessageOf(error)
+    : null) ?? apiErrorMessage(error, PRODUCTION_ERROR_MESSAGES);
 
 /**
  * Dữ liệu đã cũ: version lệch, trạng thái đã đổi ở nơi khác, đợt hết thiếu — tải lại đơn / lịch để lần thử sau đúng.

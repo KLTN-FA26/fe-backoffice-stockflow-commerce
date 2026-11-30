@@ -95,7 +95,7 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
       case "credit-reject":
         return <CreditRejectAction order={order} />;
       case "remainder-closure":
-        return <OrderRemainderClosureAction order={order} />;
+        return <OrderRemainderClosureAction order={order} can={can} />;
       case "admin-cancel":
         return <OrderCancelAction order={order} />;
       default:

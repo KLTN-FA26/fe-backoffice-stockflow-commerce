@@ -70,6 +70,11 @@ export function WindowChangeHistory({ changes }: { changes: readonly DeliveryWin
             )}
             {change.note && <span className="block break-words">{change.note}</span>}
             {change.evidenceMessageId && <EvidenceMessageLine change={change} />}
+            {change.evidenceShortageCardCode && (
+              <span className="text-ink-tertiary block break-all">
+                {L.evidenceShortageCard(change.evidenceShortageCardCode)}
+              </span>
+            )}
             {change.evidenceFileName && (
               <span className="text-ink-tertiary block break-all">
                 {L.evidenceFile(change.evidenceFileName)}
