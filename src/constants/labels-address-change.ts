@@ -24,7 +24,7 @@ export const ADDRESS_CHANGE_LABELS = {
     messageRequired: "Chọn tin nhắn của khách làm bằng chứng",
     messageLabel: "Tin nhắn khách đã đồng ý",
     messageHint:
-      "Chỉ hiện tin do chính khách gửi trong chat về đơn này hoặc chưa gắn đơn, mới nhất trước.",
+      "Chỉ hiện tin do chính khách gửi trong chat về đơn này hoặc chưa gắn đơn mà bạn được xem, mới nhất trước.",
     /** Upload slot refusals that differ from the window evidence wording. */
     orderGone: "Đơn không còn đổi được địa chỉ giao (đã dán nhãn hoặc đã đổi bước). Tải lại trang.",
   },

@@ -66,7 +66,21 @@ const SIGNED = { ...contractSent, orderId: ORDER_ID, status: "SIGNED", signedOn:
 const HELP =
   "Số tiền chưa gồm thuế GTGT; hệ thống cộng thuế như dòng phí vận chuyển của đơn. 0 nếu không thu thêm";
 
-function renderAction(contract: () => unknown, returned: unknown = MOVED) {
+const CUSTOMER_MESSAGES = [
+  {
+    messageId: MESSAGE_ID,
+    kind: "TEXT",
+    text: "Bên em đồng ý giao về kho Đa Kao, không phụ phí",
+    subject: "Đơn SO",
+    sentAt: "2026-11-29T03:00:00Z",
+  },
+];
+
+function renderAction(
+  contract: () => unknown,
+  returned: unknown = MOVED,
+  messages: unknown[] = CUSTOMER_MESSAGES,
+) {
   const get = mockOrderApiGet(SALES, {
     [`/orders/${ORDER_ID}/contract`]: contract,
     [`/customers/${apiOrder.customerId}/addresses`]: () => [
@@ -82,15 +96,7 @@ function renderAction(contract: () => unknown, returned: unknown = MOVED) {
         defaultAddress: false,
       },
     ],
-    [`/orders/${ORDER_ID}/shipping-address/evidence/messages`]: () => [
-      {
-        messageId: MESSAGE_ID,
-        kind: "TEXT",
-        text: "Bên em đồng ý giao về kho Đa Kao, không phụ phí",
-        subject: "Đơn SO",
-        sentAt: "2026-11-29T03:00:00Z",
-      },
-    ],
+    [`/orders/${ORDER_ID}/shipping-address/evidence/messages`]: () => messages,
   });
   const put = vi.spyOn(api, "put").mockResolvedValue({ data: returned });
   const order = toOrder(apiOrder);
@@ -175,6 +181,17 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
       await screen.findByText("Đã đổi địa chỉ giao theo bằng chứng khách đồng ý."),
     ).toBeVisible();
     expect(screen.getByText("Phụ lục hợp đồng ghi lần đổi này:")).toBeVisible();
+  });
+
+  it("BE trả [] (Sale không được xem chat của khách, BE-2 review S2-2) → 'Không có tin nhắn bạn được xem', không báo lỗi; tải tệp vẫn dùng được", async () => {
+    const user = userEvent.setup();
+    renderAction(() => SIGNED, MOVED, []);
+    const dialog = await openAndPickAddress(user);
+    await user.click(await within(dialog).findByRole("radio", { name: "Tin nhắn của khách" }));
+    expect(await within(dialog).findByText(/^Không có tin nhắn bạn được xem/)).toBeVisible();
+    expect(within(dialog).queryByText(/Không tải được/)).toBeNull();
+    await user.click(within(dialog).getByRole("radio", { name: /Tệp đính kèm/ }));
+    expect(within(dialog).getByLabelText("Tệp bằng chứng")).toBeEnabled();
   });
 
   it("BE từ chối vì hợp đồng vừa được ký (ORDER_ADDRESS_CHANGE_EVIDENCE_REQUIRED): câu tiếng Việt, đọc lại hợp đồng", async () => {
