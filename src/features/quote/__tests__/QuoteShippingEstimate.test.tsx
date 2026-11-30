@@ -554,3 +554,40 @@ describe("Tối đa 3000 thùng một dòng (BE `@Max(3000)` của SE1 / SE2)", 
     );
   });
 });
+
+describe("SE2 với quoteId / SE3 của báo giá khách do Sale khác phụ trách (14 BR-25, 409)", () => {
+  const OWNED = "Khách này do Sale khác phụ trách";
+  const refusal = () => apiError(409, "CUSTOMER_OWNED_BY_OTHER_SALES", undefined, OWNED);
+
+  it("SE2 trên form → câu tiếng Việt của BE, không phải câu chung", async () => {
+    renderBox(
+      "SALES_STAFF",
+      {
+        [VEHICLES_URL]: () => {
+          throw refusal();
+        },
+      },
+      { quoteId: QUOTE_ID },
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "60");
+    await screen.findByText("60 thùng · 1,200 m³ · 300,0 kg");
+    await user.click(screen.getByRole("button", { name: "Ước lượng số xe" }));
+    expect(await screen.findByText(OWNED)).toBeVisible();
+    expect(screen.queryByText("Không ước lượng được số xe — thử lại sau.")).toBeNull();
+  });
+
+  it("SE3 trên thẻ → câu tiếng Việt của BE, không có nút thử lại", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [SE3_URL]: () => {
+          throw refusal();
+        },
+      },
+    });
+    renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "SALES_STAFF");
+    expect(await screen.findByText(OWNED)).toBeVisible();
+    expect(screen.queryByText("Không tải được ước lượng vận chuyển.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+});

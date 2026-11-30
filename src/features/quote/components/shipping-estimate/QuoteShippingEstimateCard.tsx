@@ -18,6 +18,7 @@ import {
   shippingEstimateErrorMessage,
   toEstimateLines,
 } from "@/features/quote/shipping-estimate-rules";
+import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,9 @@ const BLOCK = "border-border-default space-y-2 rounded-[var(--r-sm)] border p-3"
 /**
  * "Ước lượng vận chuyển" on the quote detail (HOP-DONG-API-2 §C5 SE3, E-BO3): the latest on-demand run and the snapshot
  * taken at each send, newest first. Hidden, and nothing fetched, without `sales-quote-shipping-estimates:READ` (UI-only;
- * the BE re-checks). Staff only: the customer's quote carries none of it.
+ * the BE re-checks). Staff only: the customer's quote carries none of it. The BE answers SE3 only to who may act for the
+ * quote's customer (14 BR-25): another salesperson reads the quote screens' sentence, with no retry (it would only be
+ * refused again).
  */
 export function QuoteShippingEstimateCard({ quote }: { quote: CardQuote }) {
   const allowed = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.read);
@@ -57,6 +60,8 @@ function EstimateCard({ quote }: { quote: CardQuote }) {
           <p role="status" className="text-ink-secondary text-[0.8125rem]">
             {C.loading}
           </p>
+        ) : query.isError && isSalesOwnerError(query.error) ? (
+          <Notice tone="danger">{shippingEstimateErrorMessage(query.error)}</Notice>
         ) : query.isError ? (
           <Notice tone="danger">
             <span>

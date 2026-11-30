@@ -9,6 +9,7 @@ import {
 } from "@/constants/labels-quote-shipping";
 import { ApiError } from "@/lib/api/error";
 import { formatFixed, formatNumber } from "@/lib/format/number";
+import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
 
 import type { ShippingEstimateLine, VehicleOption } from "./shipping-estimate-schemas";
 
@@ -112,13 +113,17 @@ const isKnown = (code: string): code is KnownError => code !== "fallback" && cod
 const REQUEST_LINE_CARTONS = /^lines\[(\d+)\]\.cartons$/;
 
 /**
- * SE2 errors → Vietnamese; never the BE's English sentence. A 400 on a request line's cartons (over the per-line cap)
- * names the form's line: `lineNos[i]` is the form line number of request line `i` (`estimateLineNumbers`).
+ * SE2 / SE3 errors → Vietnamese; never the BE's English sentence. Another salesperson's quote (409
+ * `CUSTOMER_OWNED_BY_OTHER_SALES`, 14 BR-25) reads as on every quote screen. A 400 on a request line's cartons (over the
+ * per-line cap) names the form's line: `lineNos[i]` is the form line number of request line `i`
+ * (`estimateLineNumbers`).
  */
 export function shippingEstimateErrorMessage(
   error: unknown,
   lineNos: readonly number[] = [],
 ): string {
+  const owned = salesOwnerErrorMessage(error);
+  if (owned) return owned;
   if (!(error instanceof ApiError)) return L.errors.fallback;
   if (isKnown(error.code)) return L.errors[error.code];
   if (error.code === "VALIDATION_FAILED") {
