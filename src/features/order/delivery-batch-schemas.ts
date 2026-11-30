@@ -63,12 +63,14 @@ export const beBlockingInstallmentSchema = z.object({
 /**
  * BE `BatchPayment` (§C6 BS1): số phải thu trước khi bàn giao đợt này; `blocksHandover` = còn phải thu > 0 và đợt chưa
  * giao / chưa đóng. Cả khối null khi đơn không trả theo hợp đồng (hoặc BE cũ) → màn ẩn cột "Thanh toán của đợt".
+ * `installments` null / vắng khi người xem không có `payment-installments:READ` (BE-2 review S2-4): số phải thu vẫn có,
+ * các đợt thanh toán đằng sau thì không — màn không liệt kê gì, không báo lỗi.
  */
 export const beBatchPaymentSchema = z.object({
   dueBeforeHandover: z.number(),
   currency: z.string(),
   blocksHandover: z.boolean(),
-  installments: z.array(beBlockingInstallmentSchema).default([]),
+  installments: z.array(beBlockingInstallmentSchema).nullish(),
 });
 
 export const beDeliveryBatchSchema = z.object({

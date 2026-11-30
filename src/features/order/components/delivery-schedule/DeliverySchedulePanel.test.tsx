@@ -308,6 +308,16 @@ describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
     expect(within(column).queryByText("Đủ điều kiện bàn giao")).not.toBeInTheDocument();
   });
 
+  it("installments null (người xem không có payment-installments:READ, BE-2 review S2-4) → vẫn hiện số đang chặn, không liệt kê đợt thanh toán, không báo lỗi", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([apiBatch({ payment: { ...blockingPayment, installments: null } })]),
+    );
+    const column = paymentGroup(await panel()) as HTMLElement;
+    expect(within(column).getByText(/^Đang chặn bàn giao: còn 5\.000\.000/)).toBeInTheDocument();
+    expect(within(column).queryByRole("list")).toBeNull();
+    expect(screen.queryByText(/Không tải được/)).toBeNull();
+  });
+
   it("payment null (đơn không trả theo hợp đồng / BE cũ) → ẩn cột", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
       apiSchedule([apiBatch({ payment: null }), apiBatch({ batchId: BATCH_2, seq: 2 })]),

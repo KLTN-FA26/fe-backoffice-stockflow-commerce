@@ -41,6 +41,7 @@ function BlockingInstallmentItem({
  * còn đợt trả khi ký / trước khi giao chưa trả → chấm đỏ "Đang chặn bàn giao: còn …" kèm các đợt đó (#, mốc, còn nợ,
  * hạn); không còn gì → "Đủ điều kiện bàn giao". Đợt đã đóng mà chưa giao thì không nói gì thêm (nhãn trạng thái "Đã
  * đóng" đã đủ, "đủ điều kiện bàn giao" sẽ sai nghĩa). Số liệu do BE tính (bằng `dueBeforeHandover`), FE không cộng lại.
+ * Người không đọc được đợt thanh toán (`payment-installments:READ`) nhận `installments` null: chỉ thấy số còn phải thu.
  */
 export function DeliveryBatchPayment({
   batch,
@@ -50,6 +51,7 @@ export function DeliveryBatchPayment({
   payment: BatchPayment;
 }) {
   let content: ReactNode;
+  const installments = payment.installments ?? [];
   if (batch.deliveredAt) {
     content = <ToneDot tone="positive" label={L.delivered(formatDate(batch.deliveredAt))} />;
   } else if (payment.blocksHandover) {
@@ -59,9 +61,9 @@ export function DeliveryBatchPayment({
           tone="danger"
           label={L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))}
         />
-        {payment.installments.length > 0 && (
+        {installments.length > 0 && (
           <ul aria-label={L.installments} className="space-y-0.5 pl-4.5">
-            {payment.installments.map((installment) => (
+            {installments.map((installment) => (
               <BlockingInstallmentItem
                 key={installment.installmentId}
                 installment={installment}
