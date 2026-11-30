@@ -352,6 +352,46 @@ describe("Kết quả tất toán sau khi duyệt (BE GET /refunds/orders/{id})"
     expect(owed.parentElement).toHaveTextContent(/300\.000/);
   });
 
+  const companyBorne = (feeBorneByCompany: number) =>
+    apiRefund({
+      settlements: [
+        {
+          settlementId: "s",
+          kind: "ORDER_CANCELLED",
+          collected: feeBorneByCompany > 0 ? 1_000_000 : 0,
+          fee: 0,
+          feePercent: 30,
+          feeCovered: 0,
+          refundable: feeBorneByCompany > 0 ? 1_000_000 : 0,
+          feeOwed: 0,
+          feeBearer: "COMPANY",
+          feeBorneByCompany,
+        },
+      ],
+    });
+
+  it("N-4 (D50): phí do công ty chịu → dòng 'Phí do công ty chịu' với số BE tính", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.sales, {
+      [REQUESTS_PATH]: approved,
+      [REFUND_PATH]: () => companyBorne(300_000),
+    });
+    const panel = (await screen.findByRole("heading", { name: "Kết quả tất toán tiền" }))
+      .parentElement as HTMLElement;
+    const borne = await within(panel).findByText("Phí do công ty chịu");
+    expect(borne.parentElement).toHaveTextContent(/300\.000/);
+  });
+
+  it("FB-4: công ty chịu một phần của 0 đã thu (số chịu = 0) → không có dòng", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.sales, {
+      [REQUESTS_PATH]: approved,
+      [REFUND_PATH]: () => companyBorne(0),
+    });
+    const panel = (await screen.findByRole("heading", { name: "Kết quả tất toán tiền" }))
+      .parentElement as HTMLElement;
+    expect(await within(panel).findByText("Khoản phí huỷ còn phải thu")).toBeInTheDocument();
+    expect(within(panel).queryByText("Phí do công ty chịu")).not.toBeInTheDocument();
+  });
+
   it("thiếu payment-refunds:READ (Sale chỉ có quyền huỷ) → không gọi API hoàn tiền, không hiện kết quả", async () => {
     const withoutRefund = WF4_PERMISSION_SETS.sales.filter(
       (code) => code !== "payment-refunds:READ",
