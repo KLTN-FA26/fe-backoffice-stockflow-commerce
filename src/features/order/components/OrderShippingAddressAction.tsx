@@ -25,9 +25,11 @@ import {
 } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Notice } from "@/components/shared/Notice";
+import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
 import { ADDRESS_CHANGE_ACTION, ADDRESS_CONSENT_CODES } from "../address-change-errors";
+import { isOrderAddress, sameOrderAddress } from "../address-change-rules";
 import {
   addressChangeFormSchema,
   emptyAddressChangeForm,
@@ -42,20 +44,29 @@ import { useOrderActionDialog } from "./useOrderActionDialog";
 
 import type { Control } from "react-hook-form";
 import type { AddressChangeFormOutput, AddressChangeFormValues } from "../address-change-schemas";
+import type { OrderAddressFields } from "../address-change-rules";
 import type { Order } from "../types";
 
 const L = ORDER_SHIPPING_ADDRESS_LABELS;
 const FIELD_ID = "order-shipping-address";
 
-type ActionOrder = Pick<Order, "orderId" | "orderNumber" | "customerId">;
+type ActionOrder = Pick<Order, "orderId" | "orderNumber" | "customerId"> & OrderAddressFields;
 
-/** Ô chọn địa chỉ giao trong sổ địa chỉ của khách (docs 14 §4.2 bước 9) — chỉ địa chỉ loại SHIPPING. */
+/** What the change came to: a new address (with the appendix when evidence was sent), or none at all. */
+type ChangeOutcome = "changed" | "changedWithAppendix" | "unchanged" | null;
+
+/**
+ * Ô chọn địa chỉ giao trong sổ địa chỉ của khách (docs 14 §4.2 bước 9) — chỉ địa chỉ loại SHIPPING. Địa chỉ đơn đang có
+ * được đánh dấu và không chọn được (review m2): đổi sang chính nó BE không ghi gì.
+ */
 function AddressChoice({
   customerId,
+  current,
   control,
   error,
 }: {
   customerId: string;
+  current: OrderAddressFields;
   control: Control<AddressChangeFormValues>;
   error: string | undefined;
 }) {
@@ -81,11 +92,22 @@ function AddressChoice({
               <SelectValue placeholder={L.addressPlaceholder} />
             </SelectTrigger>
             <TitledSelectContent title={L.addressLabel}>
-              {shipping.map((address) => (
-                <SelectItem key={address.addressId} value={address.addressId}>
-                  {`${formatAddress(address)} · ${address.phone}${address.defaultAddress ? ` (${L.defaultMark})` : ""}`}
-                </SelectItem>
-              ))}
+              {shipping.map((address) => {
+                const isCurrent = isOrderAddress(address, current);
+                const marks = [
+                  ...(address.defaultAddress ? [L.defaultMark] : []),
+                  ...(isCurrent ? [L.currentMark] : []),
+                ];
+                return (
+                  <SelectItem
+                    key={address.addressId}
+                    value={address.addressId}
+                    disabled={isCurrent}
+                  >
+                    {`${formatAddress(address)} · ${address.phone}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}`}
+                  </SelectItem>
+                );
+              })}
             </TitledSelectContent>
           </Select>
         )}
@@ -111,12 +133,20 @@ export function OrderShippingAddressAction({ order }: { order: ActionOrder }) {
     !!contract.data && contract.data.status !== "CANCELLED" && !!contract.data.signedOn;
   // No contract read code: nothing to read, the BE answers with the consent codes if one is needed.
   const contractKnown = !canReadContract || contract.isSuccess;
-  const [done, setDone] = useState(false);
+  const [outcome, setOutcome] = useState<ChangeOutcome>(null);
   const { mutate, isPending } = useChangeShippingAddress({
-    onSuccess: (_order, variables) => {
+    onSuccess: (updated, variables) => {
       dialog.hookOptions.onSuccess();
-      setDone(
-        variables.evidenceUploadId !== undefined || variables.evidenceMessageId !== undefined,
+      // Same address (picked by mistake, or changed to it meanwhile): the BE recorded nothing - no fee, no appendix.
+      if (sameOrderAddress(order, updated)) {
+        setOutcome("unchanged");
+        return;
+      }
+      toast.success(L.success);
+      setOutcome(
+        variables.evidenceUploadId !== undefined || variables.evidenceMessageId !== undefined
+          ? "changedWithAppendix"
+          : "changed",
       );
     },
     onError: (error) => {
@@ -152,13 +182,31 @@ export function OrderShippingAddressAction({ order }: { order: ActionOrder }) {
         className="h-auto p-0 text-xs"
         onClick={() => {
           form.reset(emptyAddressChangeForm(false));
-          setDone(false);
+          setOutcome(null);
           dialog.show();
         }}
       >
         <MapPin className="size-3" /> {L.button}
       </Button>
-      {done && <AddressChangeDoneNotice orderId={order.orderId} onDismiss={() => setDone(false)} />}
+      {outcome === "changedWithAppendix" && (
+        <AddressChangeDoneNotice orderId={order.orderId} onDismiss={() => setOutcome(null)} />
+      )}
+      {outcome === "unchanged" && (
+        <Notice tone="info" live className="mt-1.5">
+          <span>
+            {L.unchanged}{" "}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7"
+              onClick={() => setOutcome(null)}
+            >
+              {L.dismiss}
+            </Button>
+          </span>
+        </Notice>
+      )}
       <FormDialog open={dialog.open} onOpenChange={(open) => !open && !isPending && dialog.close()}>
         <FormDialogBody
           title={L.title}
@@ -193,6 +241,7 @@ export function OrderShippingAddressAction({ order }: { order: ActionOrder }) {
           )}
           <AddressChoice
             customerId={customerId}
+            current={order}
             control={form.control}
             error={form.formState.errors.shippingAddressId?.message}
           />

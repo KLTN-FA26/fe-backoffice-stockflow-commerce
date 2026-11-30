@@ -12,6 +12,7 @@ import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
+import { addressLineText } from "./address-change-rules";
 import { isValidOrderCustomerId, orderDtoSchema, orderPageDtoSchema } from "./schemas";
 import { mapBackendOrderStatus, toBackendOrderStatuses } from "./status-map";
 
@@ -33,15 +34,11 @@ export function orderPath(id: string, suffix = ""): string {
   return `${ORDERS_PATH}/${encodeURIComponent(id)}${suffix}`;
 }
 
-function joinParts(parts: readonly (string | null | undefined)[]): string {
-  return parts.filter((part): part is string => !!part?.trim()).join(", ");
-}
-
 /** DTO BE → model FE. Pure — export để test. */
 export function toOrder(dto: OrderDto): Order {
   const address = dto.shippingAddress ?? null;
   const addressText = address
-    ? joinParts([address.line1, address.line2, address.wardName, address.provinceName])
+    ? addressLineText([address.line1, address.line2, address.wardName, address.provinceName])
     : "";
   const cancellation = dto.cancellation ?? null;
   return {

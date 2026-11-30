@@ -218,6 +218,12 @@ export const ORDER_SHIPPING_ADDRESS_LABELS = {
   addressPlaceholder: "Chọn địa chỉ giao",
   addressRequired: "Chọn một địa chỉ giao trong sổ địa chỉ của khách",
   defaultMark: "Mặc định",
+  /** The entry the order already ships to (review m2): marked and not selectable. */
+  currentMark: "Địa chỉ hiện tại của đơn",
+  /** The BE answered without a change (the order already had that address): nothing recorded. */
+  unchanged:
+    "Địa chỉ giao không đổi: đơn đã ở địa chỉ này nên không có gì được ghi nhận (không phụ phí, không phụ lục).",
+  dismiss: "Đóng",
   loading: "Đang tải sổ địa chỉ của khách…",
   loadFailed: "Không tải được sổ địa chỉ của khách.",
   noAddress: "Khách chưa có địa chỉ giao nào khác — thêm địa chỉ vào sổ địa chỉ của khách trước.",

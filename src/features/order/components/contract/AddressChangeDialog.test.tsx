@@ -17,6 +17,8 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { pickOption } from "@/test/ui-actions";
 
+import { toOrder } from "../../api";
+
 import { contractDraft, contractSent } from "../../__fixtures__/contract";
 import { apiOrder, apiOrderWith } from "../../__fixtures__/order";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
@@ -27,6 +29,30 @@ import type { PermissionCode } from "@/lib/auth";
 
 const ORDER_ID = apiOrder.orderId;
 const ADDRESS_ID = "a0a0a0a0-0000-4000-8000-000000000009";
+const CURRENT_ADDRESS_ID = "a0a0a0a0-0000-4000-8000-000000000001";
+/** The address-book entry `apiOrder.shippingAddress` was taken from. */
+const CURRENT_ADDRESS = {
+  addressId: CURRENT_ADDRESS_ID,
+  type: "SHIPPING",
+  recipientName: "Trần Thị B",
+  phone: "0911111111",
+  line1: "12 Lê Lợi",
+  wardName: "Phường Bến Nghé",
+  provinceName: "TP. Hồ Chí Minh",
+  defaultAddress: true,
+};
+/** The order as the BE returns it once moved to the Đa Kao address. */
+const MOVED = apiOrderWith({
+  status: "PICKING",
+  shippingAddress: {
+    recipientName: "Kho Đa Kao",
+    phone: "0907654321",
+    line1: "9 Hai Bà Trưng",
+    line2: null,
+    wardName: "Phường Đa Kao",
+    provinceName: "TP. Hồ Chí Minh",
+  },
+});
 const MESSAGE_ID = "m0m0m0m0-0000-4000-8000-000000000001";
 const PUT_PATH = `/orders/${ORDER_ID}/shipping-address`;
 const SALES: PermissionCode[] = [
@@ -40,10 +66,11 @@ const SIGNED = { ...contractSent, orderId: ORDER_ID, status: "SIGNED", signedOn:
 const HELP =
   "Số tiền chưa gồm thuế GTGT; hệ thống cộng thuế như dòng phí vận chuyển của đơn. 0 nếu không thu thêm";
 
-function renderAction(contract: () => unknown) {
+function renderAction(contract: () => unknown, returned: unknown = MOVED) {
   const get = mockOrderApiGet(SALES, {
     [`/orders/${ORDER_ID}/contract`]: contract,
     [`/customers/${apiOrder.customerId}/addresses`]: () => [
+      CURRENT_ADDRESS,
       {
         addressId: ADDRESS_ID,
         type: "SHIPPING",
@@ -65,16 +92,9 @@ function renderAction(contract: () => unknown) {
       },
     ],
   });
-  const put = vi.spyOn(api, "put").mockResolvedValue({ data: apiOrderWith({ status: "PICKING" }) });
-  renderOrderScreen(
-    <OrderShippingAddressAction
-      order={{
-        orderId: ORDER_ID,
-        orderNumber: apiOrder.orderNumber,
-        customerId: apiOrder.customerId ?? null,
-      }}
-    />,
-  );
+  const put = vi.spyOn(api, "put").mockResolvedValue({ data: returned });
+  const order = toOrder(apiOrder);
+  renderOrderScreen(<OrderShippingAddressAction order={order} />);
   return { get, put };
 }
 
@@ -183,5 +203,36 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
     ).toBeVisible();
     await waitFor(() => expect(contractReads()).toBeGreaterThan(before));
     expect(await within(dialog).findByLabelText(/Phụ phí vận chuyển/)).toBeVisible();
+  });
+
+  it("địa chỉ đơn đang có được đánh dấu và không chọn được (review m2)", async () => {
+    const user = userEvent.setup();
+    renderAction(() => contractDraft);
+    await user.click(await screen.findByRole("button", { name: L.button }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(await within(dialog).findByLabelText(L.addressLabel));
+    const current = await screen.findByRole("option", { name: /Trần Thị B/ });
+    expect(current).toHaveTextContent(L.currentMark);
+    expect(current).toHaveAttribute("aria-disabled", "true");
+    const other = screen.getByRole("option", { name: /Kho Đa Kao/ });
+    expect(other).not.toHaveTextContent(L.currentMark);
+    expect(other).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("BE trả lại đơn vẫn ở địa chỉ cũ (không ghi nhận gì): không báo đã đổi / phụ lục, báo địa chỉ không đổi", async () => {
+    const user = userEvent.setup();
+    const { put } = renderAction(() => SIGNED, apiOrderWith({ status: "PICKING" }));
+    const dialog = await openAndPickAddress(user);
+    await user.type(await within(dialog).findByLabelText(/Ghi chú/), "Khách đổi kho nhận");
+    await user.click(within(dialog).getByRole("radio", { name: "Tin nhắn của khách" }));
+    const picker = within(dialog).getByRole("combobox", { name: "Tin nhắn khách đã đồng ý" });
+    await user.type(picker, "đồng ý");
+    await user.click(await screen.findByRole("option", { name: /Bên em đồng ý/ }));
+    await user.type(within(dialog).getByLabelText(/Phụ phí vận chuyển/), "500000");
+    await user.click(within(dialog).getByRole("button", { name: L.submit }));
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(await screen.findByText(L.unchanged)).toBeVisible();
+    expect(screen.queryByText("Đã đổi địa chỉ giao theo bằng chứng khách đồng ý.")).toBeNull();
+    expect(screen.queryByText("Phụ lục hợp đồng ghi lần đổi này:")).toBeNull();
   });
 });
