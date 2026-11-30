@@ -63,6 +63,12 @@ export const installmentDtoSchema = z.object({
    */
   deliveryBatchId: z.string().nullish(),
   deliveryBatchDeliveredAt: z.string().nullish(),
+  /**
+   * The tied batch was closed without ever being delivered (the order's undelivered rest closed or cancelled): it will
+   * never be delivered, so "chưa giao" would mislead. Additive boolean the BE adds in this round; absent on a BE without
+   * it (then read as not closed).
+   */
+  deliveryBatchClosed: z.boolean().nullish(),
   amount: z.number(),
   paidAmount: z.number(),
   reducedAmount: z.number(),

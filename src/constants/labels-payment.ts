@@ -119,6 +119,8 @@ export const PAYMENT_LABELS = {
     /** HOP-DONG-API-2 §C6 BS3 (E-BO8): đợt giao gắn kèm đã giao chưa, từ `deliveryBatchDeliveredAt`. */
     batchDelivered: (seq: number, date: string) => `Đợt giao ${seq}: đã giao ngày ${date}`,
     batchNotDelivered: (seq: number) => `Đợt giao ${seq}: chưa giao`,
+    /** `deliveryBatchClosed`: the batch was closed without a delivery and never will be. */
+    batchClosedUndelivered: (seq: number) => `Đợt giao ${seq}: đã đóng, không giao`,
     notTied: "Không gắn đợt giao",
     /** E-BO8: lọc sẵn `milestone=AFTER_DELIVERY&owing=true` — đợt trả sau khi giao mà khách còn nợ. */
     deliveredNotCollectedPreset: "Đã giao, chưa thu",

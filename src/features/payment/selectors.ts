@@ -95,16 +95,20 @@ export function installmentMilestoneLabel(installment: {
 /**
  * "Đợt giao 2" khi đợt gắn đợt giao (docs 15 §4.1, BR-08); không gắn → "Không gắn đợt giao". BE wave 2 (HOP-DONG-API-2
  * §C6 BS3, E-BO8) kèm đợt giao đã giao chưa: "Đợt giao 2: đã giao ngày 05/12/2026" / "Đợt giao 2: chưa giao" — chỉ nói
- * "chưa giao" khi BE gửi `deliveryBatchId` (BE cũ không gửi gì thì không đoán).
+ * "chưa giao" khi BE gửi `deliveryBatchId` (BE cũ không gửi gì thì không đoán). Đợt giao đã đóng mà chưa từng giao
+ * (`deliveryBatchClosed`) sẽ không bao giờ giao: "Đợt giao 2: đã đóng, không giao", không phải "chưa giao".
  */
 export function deliveryBatchLabel(
   installment: Pick<Installment, "deliveryBatchSeq"> &
-    Partial<Pick<Installment, "deliveryBatchId" | "deliveryBatchDeliveredAt">>,
+    Partial<
+      Pick<Installment, "deliveryBatchId" | "deliveryBatchDeliveredAt" | "deliveryBatchClosed">
+    >,
 ): string {
   const seq = installment.deliveryBatchSeq;
   if (seq == null) return L.notTied;
   if (installment.deliveryBatchDeliveredAt)
     return L.batchDelivered(seq, formatDate(installment.deliveryBatchDeliveredAt));
+  if (installment.deliveryBatchClosed) return L.batchClosedUndelivered(seq);
   return installment.deliveryBatchId ? L.batchNotDelivered(seq) : L.batchTied(seq);
 }
 

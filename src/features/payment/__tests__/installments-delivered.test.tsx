@@ -51,6 +51,23 @@ describe("deliveryBatchLabel — đợt giao đã giao chưa (§C6 BS3)", () => 
     );
   });
 
+  it("đợt giao đã đóng mà chưa từng giao (deliveryBatchClosed) → 'Đợt giao N: đã đóng, không giao', không phải 'chưa giao'", () => {
+    expect(
+      deliveryBatchLabel({
+        deliveryBatchSeq: 2,
+        deliveryBatchId: BATCH_ID,
+        deliveryBatchClosed: true,
+      }),
+    ).toBe("Đợt giao 2: đã đóng, không giao");
+    expect(
+      deliveryBatchLabel({
+        deliveryBatchSeq: 2,
+        deliveryBatchId: BATCH_ID,
+        deliveryBatchClosed: false,
+      }),
+    ).toBe("Đợt giao 2: chưa giao");
+  });
+
   it("BE cũ (không có deliveryBatchId) → chỉ 'Đợt giao N', không đoán 'chưa giao'; không gắn → 'Không gắn đợt giao'", () => {
     expect(deliveryBatchLabel({ deliveryBatchSeq: 2 })).toBe("Đợt giao 2");
     expect(deliveryBatchLabel({ deliveryBatchSeq: null })).toBe("Không gắn đợt giao");
@@ -66,6 +83,14 @@ describe("deliveryBatchLabel — đợt giao đã giao chưa (§C6 BS3)", () => 
     expect(parsed.deliveryBatchId).toBe(BATCH_ID);
     expect(parsed.deliveryBatchDeliveredAt).toBe("2026-11-20T03:00:00Z");
     expect(installmentDtoSchema.parse(installmentJson()).deliveryBatchId).toBeUndefined();
+  });
+
+  it("schema nhận deliveryBatchClosed (trường thêm của BE, tuỳ chọn) và giữ nó, không lọc bỏ", () => {
+    const parsed = installmentDtoSchema.parse(
+      installmentJson({ deliveryBatchId: BATCH_ID, deliveryBatchClosed: true }),
+    );
+    expect(parsed.deliveryBatchClosed).toBe(true);
+    expect(installmentDtoSchema.parse(installmentJson()).deliveryBatchClosed).toBeUndefined();
   });
 });
 
@@ -104,6 +129,28 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
     expect(
       await within(row as HTMLElement).findByText("Đợt giao 1: đã giao ngày 20/11/2026"),
     ).toBeInTheDocument();
+  });
+
+  it("cột 'Đợt giao' của đợt gắn đợt giao đã đóng không giao → 'đã đóng, không giao'", async () => {
+    const closed = installmentJson({
+      installmentId: "inst-5",
+      seq: 5,
+      name: "Còn lại sau giao đợt 2",
+      milestone: "AFTER_DELIVERY",
+      deliveryBatchSeq: 2,
+      deliveryBatchId: "b1b1b1b1-0000-4000-8000-000000000002",
+      deliveryBatchClosed: true,
+    });
+    mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/installments": () => bePage([closed]) } });
+    renderPaymentScreen(<InstallmentList />);
+    const row = (await screen.findAllByText("HD-20261108-000013-1"))[0]?.closest("tr");
+    expect(row).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Đợt giao" }));
+    expect(
+      await within(row as HTMLElement).findByText("Đợt giao 2: đã đóng, không giao"),
+    ).toBeInTheDocument();
+    expect(within(row as HTMLElement).queryByText(/chưa giao/)).toBeNull();
   });
 
   it("bấm 'Đã giao, chưa thu' → URL milestone=AFTER_DELIVERY&owing=true, gọi BE đúng hai bộ lọc; bấm lại thì bỏ", async () => {
