@@ -95,6 +95,7 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
       expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants`, {
         sku: "CUP_12",
         name: "Ly",
+        rotatable: true,
       }),
     );
   });
@@ -137,6 +138,43 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants`, {
         optionValueIds: ["COLOR-Trắng", "SIZE-12oz"],
+        rotatable: true,
+      }),
+    );
+  });
+
+  it("BE #490: sửa biến thể đã hoạt động — tắt 'Cho phép xoay' gửi rotatable false", async () => {
+    const user = userEvent.setup();
+    mockAxes([]);
+    const variant = {
+      variantId: "v-1",
+      productId: PRODUCT,
+      sku: "CUP_12",
+      name: "Ly",
+      status: "ACTIVE" as const,
+      defaultVariant: true,
+      position: 2,
+      version: 1,
+      options: [],
+      rotatable: true,
+    };
+    const put = vi
+      .spyOn(api, "put")
+      .mockResolvedValue({ data: { ...variant, rotatable: false, version: 2 } });
+    renderDialog(variant);
+
+    const box = await screen.findByRole("checkbox", { name: "Cho phép xoay" });
+    expect(box).toBeChecked();
+    await waitFor(() => expect(screen.queryByText(/Đang tải thuộc tính/)).not.toBeInTheDocument());
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`/products/${PRODUCT}/variants/v-1`, {
+        sku: "CUP_12",
+        name: "Ly",
+        rotatable: false,
+        position: 2,
       }),
     );
   });

@@ -15,7 +15,6 @@ import {
 
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
-import { customerSkuIdAsVariantId } from "@/lib/references/customer-skus";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
@@ -240,11 +239,12 @@ export const quoteStatusCountsDtoSchema = z.object({
 });
 
 /**
- * SKU riêng của khách — BE `CustomerSkuResponse` (`GET /customer-skus?customerId=`); BE gọi id là `id`, màn hình gọi
- * `variantId` (`customerSkuIdAsVariantId`).
+ * SKU riêng của khách — BE `CustomerSkuResponse` (`GET /customer-skus?customerId=`). BE #491: id là `id` (trước
+ * `variantId`), `sourceVariantId` là quy cách gốc.
  */
-const customerSkuDtoFields = z.object({
-  variantId: z.string(),
+export const customerSkuDtoSchema = z.object({
+  id: z.string(),
+  sourceVariantId: omittedOrNull(z.string()),
   productId: z.string(),
   sku: z.string(),
   name: omittedOrNull(z.string()),
@@ -257,7 +257,6 @@ const customerSkuDtoFields = z.object({
   unitsPerCarton: omittedOrNull(z.number().int()),
   taxRate: omittedOrNull(z.number()),
 });
-export const customerSkuDtoSchema = z.preprocess(customerSkuIdAsVariantId, customerSkuDtoFields);
 export const customerSkuListDtoSchema = z.array(customerSkuDtoSchema);
 
 /** Giá riêng của khách cho một SKU — BE `CustomerPriceResponse` (404 = chưa có giá riêng). */

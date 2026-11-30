@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { VARIANT_PERMISSIONS } from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import {
@@ -15,6 +17,7 @@ import {
   useSuspendProduct,
 } from "@/features/product";
 
+import { CustomerSkuImpact } from "./CustomerSkuImpact";
 import { DiscontinueResultDialog } from "./DiscontinueResultDialog";
 import { OpenReferencesList } from "./OpenReferencesList";
 import { ProductRejectDialog } from "./ProductRejectDialog";
@@ -43,6 +46,7 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
   const suspend = useSuspendProduct();
   const resume = useResumeProduct();
   const discontinue = useDiscontinueProduct();
+  const canReadVariants = usePermissionChecker()(VARIANT_PERMISSIONS.read);
   const remove = useDeleteProduct();
   const pending =
     suspend.isPending || resume.isPending || discontinue.isPending || remove.isPending;
@@ -125,7 +129,14 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
           );
         }}
       >
-        <DiscontinueReferences query={references} />
+        <div className="space-y-2">
+          <DiscontinueReferences query={references} />
+          <CustomerSkuImpact
+            productId={product.productId}
+            enabled={dialog === "discontinue" && product.type === "Customizable" && canReadVariants}
+            consequence="trên sản phẩm này sẽ ngừng dùng theo sản phẩm."
+          />
+        </div>
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === "delete"}

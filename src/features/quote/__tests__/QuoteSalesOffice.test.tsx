@@ -31,8 +31,8 @@ afterEach(() => {
 });
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
-const skuRow = (variantId: string, sku: string, name: string) => ({
-  variantId,
+const skuRow = (id: string, sku: string, name: string) => ({
+  id,
   productId: "p1",
   sku,
   name,

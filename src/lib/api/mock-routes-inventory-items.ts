@@ -80,8 +80,7 @@ function readLogistics(b: Record<string, unknown>, row: MockLogistics) {
     ...row,
     unitOfMeasure,
     barcode,
-    // BE `InventoryItemWebMapper.toLogistics`: `!Boolean.FALSE.equals(rotatable)` — thiếu = true
-    rotatable: b.rotatable !== false,
+    // BE #490: `rotatable` ở đây bị bỏ qua — cờ nằm ở quy cách gốc
     version: row.version + 1,
   };
   return { next };

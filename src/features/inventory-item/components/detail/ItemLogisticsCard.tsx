@@ -75,15 +75,14 @@ export function ItemLogisticsCard({
           </Button>
         )}
       </div>
-      {/* 3 thông số: lưới 3 cột trên màn rộng để không lộ ô trống */}
-      <dl className="grid grid-cols-1 gap-px bg-(--table-line) sm:grid-cols-3">
+      {/* 2 thông số: lưới 2 cột trên màn rộng để không lộ ô trống */}
+      <dl className="grid grid-cols-1 gap-px bg-(--table-line) sm:grid-cols-2">
         <ProfileFact label={L.field.unitOfMeasure} mono>
           {l.unitOfMeasure}
         </ProfileFact>
         <ProfileFact label={L.field.barcode} mono>
           {l.barcode || L.notProvided}
         </ProfileFact>
-        <ProfileFact label={L.field.rotatable}>{l.rotatable ? L.yes : L.no}</ProfileFact>
       </dl>
       <FormDialog open={editing === "logistics"} onOpenChange={(open) => !open && onDone()}>
         <ItemLogisticsForm item={item} onDone={onDone} />

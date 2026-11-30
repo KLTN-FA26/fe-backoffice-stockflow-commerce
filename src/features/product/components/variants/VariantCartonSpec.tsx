@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Pencil, Plus, RotateCw } from "lucide-react";
 
-import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
 import { formatFixed, formatNumber } from "@/lib/format/number";
 import { Button } from "@/components/ui/button";
 
@@ -24,25 +23,21 @@ const WARN = "text-warning text-xs";
  * Logistics & quy cách thùng của SKU (docs 01 §3, BR-03; BE `GET .../uom-conversions`,
  * `product-products:READ`). Thùng chọn theo đúng luật BE `UomConversion.cartonOf`; khai báo / sửa qua
  * `CartonSpecDialog` khi `canEdit`. Đây là nơi duy nhất khai kích thước / khối lượng (BE #396: hồ sơ hàng tồn
- * không còn số đo riêng). Đơn vị tính, mã vạch và cờ cho phép xoay là logistics của hồ sơ hàng tồn
- * (`inventory-inventory-items`) — chỉ có lối mở trang đó. UI-only — Backend re-check.
+ * không còn số đo riêng). Chỉ quy cách gốc có thùng (BE #490): SKU riêng của khách đóng theo thùng này. Cờ cho phép
+ * xoay nằm ở biến thể (form sửa biến thể). UI-only — Backend re-check.
  */
 export function VariantCartonSpec({
   productId,
   variantId,
-  inventoryItemId,
   canRead,
   canEdit,
-  canOpenInventoryItem,
   open,
 }: {
   productId: string;
   variantId: string;
-  inventoryItemId: string | null | undefined;
   canRead: boolean;
   /** `product-products:UPDATE`, sản phẩm nhận thay đổi, biến thể chưa ngừng (BE `SkuUnitService.editableSku`). */
   canEdit: boolean;
-  canOpenInventoryItem: boolean;
   /** Panel đang mở — đóng thì không tải. */
   open: boolean;
 }) {
@@ -148,15 +143,6 @@ export function VariantCartonSpec({
             onEdit={setEditing}
           />
         </div>
-      )}
-
-      {canOpenInventoryItem && inventoryItemId && (
-        <Link
-          href={ADMIN_ROUTES.inventoryItems.detail(inventoryItemId)}
-          className="text-info block text-xs font-medium hover:underline"
-        >
-          {L.openInventoryItem}
-        </Link>
       )}
 
       <CartonSpecDialog

@@ -8,6 +8,8 @@ import { ApiError } from "@/lib/api/error";
 import { GENERIC_API_ERROR, serverErrorMessage } from "@/lib/api/error-message";
 import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
 
+import { purchasabilityReason } from "./purchasability";
+
 export const QUOTE_ERROR_OVERRIDES: Readonly<Record<string, string>> = {
   OPTIMISTIC_LOCK: "Dữ liệu vừa thay đổi, đã tải lại.",
 };
@@ -37,7 +39,29 @@ export function quoteErrorMessage(error: unknown, ownerName?: string | null): st
   const owned = salesOwnerErrorMessage(error, ownerName);
   if (owned) return owned;
   const fallback = error instanceof ApiError ? QUOTE_ERROR_FALLBACKS[error.code] : undefined;
-  return serverErrorMessage(error, QUOTE_ERROR_OVERRIDES, fallback ?? GENERIC_API_ERROR);
+  const message = serverErrorMessage(error, QUOTE_ERROR_OVERRIDES, fallback ?? GENERIC_API_ERROR);
+  return error instanceof ApiError && error.code === "SKU_NOT_SELLABLE"
+    ? `${message}${unsellableLines(error)}`
+    : message;
+}
+
+/**
+ * `SKU_NOT_SELLABLE` (BE `QuoteService.requireActiveSkus`): câu chung của BE không nói vì sao; mỗi dòng bị từ chối là một
+ * `fieldErrors` (`lines[i].sku`, `code` = `Purchasability`) → nối lý do từng dòng. Quy cách gốc bị khoá (BE #492) thì
+ * nói thêm cách gỡ: mở lại quy cách gốc là SKU bán lại được.
+ */
+function unsellableLines(error: ApiError): string {
+  const lines = (error.fieldErrorList ?? []).filter(
+    (item) => /^lines\[\d+\]\.sku$/.test(item.field) && purchasabilityReason(item.code),
+  );
+  if (lines.length === 0) return "";
+  const parts = lines.map(
+    (item) => `${item.message.replace(/[.\s]+$/, "")}: ${purchasabilityReason(item.code)}.`,
+  );
+  const blank = lines.some((item) => item.code === "SOURCE_VARIANT_NOT_ACTIVE")
+    ? " Quy cách gốc được kích hoạt lại thì SKU riêng bán lại được."
+    : "";
+  return ` ${parts.join(" ")}${blank}`;
 }
 
 /**

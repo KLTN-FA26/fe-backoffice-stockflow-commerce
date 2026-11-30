@@ -1,7 +1,7 @@
 /**
  * API biến thể / ảnh theo biến thể (BE PR #71). Parse zod tại biên; mock adapter trả đúng hình
  * response BE nên một luồng xử lý chạy cho cả mock lẫn BE thật. Đơn vị tính / quy cách thùng của SKU ở
- * `carton-api.ts`; logistics của hồ sơ hàng tồn mở qua `inventoryItemId` (trang Hồ sơ hàng tồn).
+ * `carton-api.ts`. Biến thể không có hồ sơ hàng tồn (BE #491).
  */
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig, newIdempotencyKey } from "@/lib/api/idempotency";
@@ -42,7 +42,7 @@ export async function listVariants(productId: string, signal?: AbortSignal): Pro
 }
 
 /**
- * Form → BE `VariantRequest` (`sku`, `name`, `optionValueIds`, `position`). Bỏ trống thì không gửi:
+ * Form → BE `VariantRequest` (`sku`, `name`, `optionValueIds`, `position`, `rotatable`). Bỏ trống thì không gửi:
  * sản phẩm có trục → BE sinh SKU / tên; khi sửa → BE giữ giá trị hiện tại. BE đã bỏ
  * `attributeSignature` (tự suy ra từ các tuỳ chọn).
  */
@@ -51,6 +51,7 @@ export function variantBody(input: VariantInput) {
     sku: input.sku.trim() || undefined,
     name: input.name.trim() || undefined,
     optionValueIds: input.optionValueIds.length > 0 ? input.optionValueIds : undefined,
+    rotatable: input.rotatable,
   };
 }
 

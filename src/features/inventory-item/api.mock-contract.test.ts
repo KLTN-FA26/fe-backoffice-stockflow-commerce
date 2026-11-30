@@ -93,12 +93,12 @@ describe("GET /inventory/items/{id}", () => {
     expect(item.logistics.unitOfMeasure).toBeTruthy();
   });
 
-  it("BE #396: logistics chỉ còn đơn vị tính, mã vạch, cờ xoay — không trả số đo", async () => {
+  it("BE #396/#490: logistics chỉ còn đơn vị tính, mã vạch — không trả số đo, cờ xoay", async () => {
     const item = await firstItem();
     const { data } = await api.get<{ logistics: Record<string, unknown> }>(
       `/inventory/items/${item.id}`,
     );
-    expect(Object.keys(data.logistics).sort()).toEqual(["barcode", "rotatable", "unitOfMeasure"]);
+    expect(Object.keys(data.logistics).sort()).toEqual(["barcode", "unitOfMeasure"]);
   });
 
   it("id lạ → INVENTORY_ITEM_NOT_FOUND", async () => {
@@ -107,18 +107,15 @@ describe("GET /inventory/items/{id}", () => {
 });
 
 describe("PUT /inventory/items/{id}/logistics", () => {
-  it("hợp lệ → version + 1, logistics mới; rotatable false giữ nguyên khi đọc lại", async () => {
+  it("hợp lệ → version + 1, logistics mới, đọc lại thấy giá trị mới", async () => {
     const item = await firstItem();
     const saved = await saveItemLogistics({
       id: item.id,
       version: item.version,
-      values: { ...logisticsToForm(item.logistics), barcode: "8939999999901", rotatable: false },
+      values: { ...logisticsToForm(item.logistics), barcode: "8939999999901" },
     });
-    expect(saved).toMatchObject({
-      version: 1,
-      logistics: { barcode: "8939999999901", rotatable: false },
-    });
-    expect((await getInventoryItem(item.id)).logistics.rotatable).toBe(false);
+    expect(saved).toMatchObject({ version: 1, logistics: { barcode: "8939999999901" } });
+    expect((await getInventoryItem(item.id)).logistics.barcode).toBe("8939999999901");
   });
 
   it("client cũ còn gửi số đo (kể cả giá trị BE cũ từ chối) → bỏ qua như BE #396, không lỗi", async () => {

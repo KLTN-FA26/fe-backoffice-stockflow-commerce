@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { customerSkuKeys } from "@/lib/references/customer-skus";
 
 import {
   createProduct,
@@ -35,6 +36,11 @@ const PRODUCT_AND_LISTING = [productKeys.all, listingKeys.all];
  * `variants.activateDrafts` (Nháp → Đang dùng), `discontinue` → `variants.obsoleteAll`.
  */
 const WITH_VARIANTS = [...PRODUCT_AND_LISTING, variantKeys.all];
+/**
+ * BE `ProductVariantService.obsoleteAll`: ngừng kinh doanh cũng ngừng dùng mọi SKU riêng của khách trên sản phẩm →
+ * làm mới SKU riêng ở tab "SKU khách", thẻ ở trang khách và form báo giá (`features/quote` khoá `["customer-skus"]`).
+ */
+const WITH_CUSTOMER_SKUS = [...WITH_VARIANTS, customerSkuKeys.all, ["customer-skus"] as const];
 /** Mọi danh sách sản phẩm (`productKeys.list(params)` = `["products", "list", params]`). */
 const PRODUCT_LISTS = [...productKeys.all, "list"] as const;
 
@@ -82,7 +88,7 @@ export const useTransitionProduct = lifecycle(
 
 export const useDiscontinueProduct = lifecycle(
   createMutation<DiscontinueProductInput, DiscontinueProductResult>(discontinueProduct, {
-    invalidate: WITH_VARIANTS,
+    invalidate: WITH_CUSTOMER_SKUS,
     showErrorToast: false,
     successMessage: "Đã ngừng kinh doanh sản phẩm",
   }),

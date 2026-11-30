@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Package } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { formatNumber } from "@/lib/format/number";
 import {
   customerSkuActionError,
   useCustomerSkus,
@@ -100,10 +101,7 @@ export function CustomerSkusCard({
       ) : (
         <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
           {query.data.map((sku) => (
-            <li
-              key={sku.variantId}
-              className="flex flex-wrap items-center justify-between gap-2 py-2"
-            >
+            <li key={sku.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0">
                 <Link
                   href={ADMIN_ROUTES.products.detail(sku.productId)}
@@ -113,6 +111,12 @@ export function CustomerSkusCard({
                 </Link>
                 <p className="text-ink-primary truncate">{sku.name}</p>
                 {sku.sourceSku && <p className={NOTE}>Từ quy cách {sku.sourceSku}</p>}
+                {/* BE #490: SKU riêng không có thùng riêng — đóng theo thùng của quy cách gốc */}
+                <p className={NOTE}>
+                  {sku.unitsPerCarton == null
+                    ? "Đóng theo thùng của quy cách gốc — quy cách gốc chưa khai thùng"
+                    : `Đóng theo thùng của quy cách gốc: ${formatNumber(sku.unitsPerCarton)} cái/thùng`}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <StatusDot domain="sku" status={sku.status} size="sm" />

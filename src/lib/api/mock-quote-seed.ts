@@ -215,7 +215,10 @@ export const TSM_SKU = "LY-GIAY-DEMO-12OZ-TSM";
 
 /** BE `product.api.CustomerSku` + quy cách thùng, nhóm thuế, đã từng sản xuất (14 BR-17). */
 export interface Wf02Sku {
-  variantId: string;
+  /** BE #491: id của SKU riêng (`product.customer_skus.id`, trước là `variantId`). */
+  id: string;
+  /** Quy cách gốc `LY-GIAY-DEMO-12OZ` — `md5('demo:wf02:variant:LY-GIAY-DEMO-12OZ')` của seed BE. */
+  sourceVariantId: string;
   productId: string;
   sku: string;
   name: string;
@@ -229,10 +232,12 @@ export interface Wf02Sku {
 }
 
 const PRODUCT_LY_GIAY_DEMO = "32c25816-da24-fb3a-d680-c66c93570274";
+const VARIANT_LY_GIAY_DEMO_12OZ = "4a54c087-33d5-abeb-8c41-b103d6a7311c";
 
 export const WF02_SKUS: readonly Wf02Sku[] = [
   {
-    variantId: "90b49fe8-3d63-57f8-096e-0c7b820080d6",
+    id: "90b49fe8-3d63-57f8-096e-0c7b820080d6",
+    sourceVariantId: VARIANT_LY_GIAY_DEMO_12OZ,
     productId: PRODUCT_LY_GIAY_DEMO,
     sku: XANH_SKU,
     name: "Ly giấy 2 lớp in logo - 12 oz - logo xanh",
@@ -245,7 +250,8 @@ export const WF02_SKUS: readonly Wf02Sku[] = [
     producedBefore: false,
   },
   {
-    variantId: "6b246983-0f50-b205-73c2-6811f46f10cb",
+    id: "6b246983-0f50-b205-73c2-6811f46f10cb",
+    sourceVariantId: VARIANT_LY_GIAY_DEMO_12OZ,
     productId: PRODUCT_LY_GIAY_DEMO,
     sku: TSM_SKU,
     name: "Ly giấy 2 lớp in logo - 12 oz - Công ty CP Trà Sữa Mây",
@@ -262,21 +268,32 @@ export const WF02_SKUS: readonly Wf02Sku[] = [
 export const wf02Sku = (sku: string): Wf02Sku | undefined =>
   WF02_SKUS.find((s) => s.sku === sku.trim().toUpperCase());
 
-/** `GET /customer-skus?customerId=&productId=` — SKU riêng của khách, đúng hình BE `CustomerSkuResponse` (id tên `id`). */
-export function wf02CustomerSkus(customerId: string, productId: string | null) {
-  return WF02_SKUS.filter(
-    (s) =>
-      s.ownerCustomerId === customerId.toLowerCase() && (!productId || s.productId === productId),
-  ).map((s) => ({
-    id: s.variantId,
+export type Wf02SkuStatus = "ACTIVE" | "BLOCKED" | "OBSOLETE";
+
+/** BE `CustomerSkuResponse` của một SKU riêng (không gồm field nội bộ), với trạng thái hiện tại của mock. */
+export function wf02CustomerSkuResponse(s: Wf02Sku, status: Wf02SkuStatus) {
+  return {
+    id: s.id,
     productId: s.productId,
     sku: s.sku,
     name: s.name,
     ownerCustomerId: s.ownerCustomerId,
     designSnapshotId: s.designSnapshotId,
+    sourceVariantId: s.sourceVariantId,
     sourceSku: s.sourceSku,
-    status: s.status,
-  }));
+    status,
+    unitsPerCarton: s.unitsPerCarton,
+    taxClass: s.taxClass,
+    taxRate: taxRateOn(s.taxClass, vnDay()),
+  };
+}
+
+/** SKU riêng của một khách (`GET /customer-skus?customerId=&productId=`), lọc như BE. */
+export function wf02CustomerSkus(customerId: string, productId: string | null): Wf02Sku[] {
+  return WF02_SKUS.filter(
+    (s) =>
+      s.ownerCustomerId === customerId.toLowerCase() && (!productId || s.productId === productId),
+  );
 }
 
 /** Giá riêng theo thùng (13 BR-05, `catalog.customer_price`): bậc đầu là MOQ. Gieo vào mock giá riêng. */

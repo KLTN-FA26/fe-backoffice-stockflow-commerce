@@ -19,7 +19,7 @@ const R = L.stockRules;
 const ITEM_URL = "/inventory/items/item-1";
 const NEWER_BARCODE = "8930000000075";
 
-/** BE `InventoryItemResponse` sau BE #396 — logistics chỉ còn đơn vị tính, mã vạch, cờ xoay (docs 01 BR-03). */
+/** BE `InventoryItemResponse` sau BE #396/#490 — logistics chỉ còn đơn vị tính, mã vạch (docs 01 BR-03, Q9). */
 const item = (over: Record<string, unknown> = {}, logistics: Record<string, unknown> = {}) => ({
   id: "item-1",
   sku: "TSHIRT-RED-M",
@@ -27,7 +27,6 @@ const item = (over: Record<string, unknown> = {}, logistics: Record<string, unkn
   logistics: {
     unitOfMeasure: "PCS",
     barcode: "8930000000011",
-    rotatable: true,
     ...logistics,
   },
   ...over,
@@ -104,29 +103,30 @@ describe("InventoryItemDetail", () => {
         version: 3,
         unitOfMeasure: "PCS",
         barcode: "8930000000099",
-        rotatable: true,
       }),
     );
     await vi.waitFor(() => expect(screen.queryByLabelText(L.field.barcode)).toBeNull());
   });
 
-  it("item không cho xoay kiện → xem hiện Không; lưu logistics gửi rotatable false", async () => {
+  it("BE #490: cờ xoay không còn ở hồ sơ — không hiện, form không có ô, lưu không gửi rotatable", async () => {
+    // BE trước #490 còn trả rotatable: FE bỏ qua
     mockGet(ITEM_PERMISSION_SETS.editor, () => item({}, { rotatable: false }));
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: item({ version: 4 }) });
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
-    const term = await screen.findByText(L.field.rotatable);
-    expect(term.nextElementSibling).toHaveTextContent(L.no);
+    await screen.findByText(L.field.barcode);
+    expect(screen.queryByText(/xoay/i)).toBeNull();
     await openLogisticsForm();
 
-    expect(screen.getByLabelText(L.field.rotatable)).not.toBeChecked();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     await typeBarcode("8930000000099");
     await userEvent.click(screen.getByRole("button", { name: L.saveLogistics }));
 
     await vi.waitFor(() =>
-      expect(put).toHaveBeenCalledWith(
-        `${ITEM_URL}/logistics`,
-        expect.objectContaining({ version: 3, rotatable: false }),
-      ),
+      expect(put).toHaveBeenCalledWith(`${ITEM_URL}/logistics`, {
+        version: 3,
+        unitOfMeasure: "PCS",
+        barcode: "8930000000099",
+      }),
     );
   });
 

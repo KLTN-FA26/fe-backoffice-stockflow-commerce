@@ -5,6 +5,5 @@ export function logisticsToForm(l: ItemLogistics): LogisticsFormValues {
   return {
     unitOfMeasure: l.unitOfMeasure,
     barcode: l.barcode ?? "",
-    rotatable: l.rotatable,
   };
 }

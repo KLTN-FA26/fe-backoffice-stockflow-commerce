@@ -16,7 +16,6 @@ vi.mock("./api", () => ({
 const values: LogisticsFormValues = {
   unitOfMeasure: "EACH",
   barcode: "",
-  rotatable: true,
 };
 
 describe("inventory item mutations — invalidation", () => {

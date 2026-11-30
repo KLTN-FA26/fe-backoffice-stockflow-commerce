@@ -27,7 +27,7 @@ afterEach(() => {
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
 const sku = (extra: Record<string, unknown> = {}) => ({
-  variantId: "v1",
+  id: "v1",
   productId: "p1",
   sku: SKU,
   name: "Ly 12oz xanh",

@@ -353,7 +353,7 @@ describe("Quote form", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [
           {
-            variantId: "v1",
+            id: "v1",
             productId: "p1",
             sku: SKU,
             name: "Ly 12oz xanh",
@@ -361,7 +361,7 @@ describe("Quote form", () => {
             status: "ACTIVE",
           },
           {
-            variantId: "v2",
+            id: "v2",
             productId: "p1",
             sku: "LY-CU",
             ownerCustomerId: CUSTOMER_ID,
@@ -419,7 +419,7 @@ describe("Quote form", () => {
     expect(box).toHaveValue(SKU);
     releaseSkus([
       {
-        variantId: "v1",
+        id: "v1",
         productId: "p1",
         sku: SKU,
         name: "Ly 12oz xanh",
@@ -440,7 +440,7 @@ describe("Quote form", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [
           {
-            variantId: "v1",
+            id: "v1",
             productId: "p1",
             sku: SKU,
             name: "Ly 12oz xanh",
@@ -485,7 +485,7 @@ describe("Quote form", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [
           {
-            variantId: "v1",
+            id: "v1",
             productId: "p1",
             sku: SKU,
             name: "Ly 12oz xanh",
@@ -524,7 +524,7 @@ describe("Quote form", () => {
         // Two SKUs, so Sale picks one (BE: one line per SKU) and a second line can be added.
         "/customer-skus": () => [
           {
-            variantId: "v1",
+            id: "v1",
             productId: "p1",
             sku: SKU,
             name: "Ly 12oz xanh",
@@ -532,7 +532,7 @@ describe("Quote form", () => {
             status: "ACTIVE",
           },
           {
-            variantId: "v2",
+            id: "v2",
             productId: "p1",
             sku: "LY-16OZ-DO",
             name: "Ly 16oz đỏ",
@@ -563,7 +563,7 @@ describe("Quote form", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [
           {
-            variantId: "v1",
+            id: "v1",
             productId: "p1",
             sku: SKU,
             name: "Ly 12oz xanh",
