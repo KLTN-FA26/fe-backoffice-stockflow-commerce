@@ -7,7 +7,7 @@ import { QUOTE_SHIPPING_LABELS as L } from "@/constants/labels-quote-shipping";
 import { ApiError } from "@/lib/api/error";
 import { formatFixed, formatNumber } from "@/lib/format/number";
 
-import type { ShippingEstimateLine } from "./shipping-estimate-schemas";
+import type { ShippingEstimateLine, VehicleOption } from "./shipping-estimate-schemas";
 
 /** SE1 / SE2 accept 1..50 lines. */
 const MAX_LINES = 50;
@@ -46,6 +46,31 @@ export function totalsText(totals: {
     formatFixed(totals.volumeM3, 3),
     formatFixed(totals.weightKg, 1),
   );
+}
+
+/** What an option's vehicles would cost: vehicles × the reference rental price; null when the type has no price. */
+export function vehicleOptionTotal(option: VehicleOption): number | null {
+  return option.rentalPrice == null ? null : option.vehicles * option.rentalPrice;
+}
+
+/**
+ * The option to suggest (QUYET-DINH B9): the business hires its own vehicles, so the estimate leads with what costs it
+ * least. Only a complete option (every carton placed, the search not cut short) with a price can be it; the cheapest
+ * total wins, the first in the list on a tie. The BE already answers cheapest first, but an estimate stored before that
+ * rule is in its old order, so the cost is compared here rather than the first row taken. Null when none qualifies.
+ */
+export function suggestedVehicleOption(options: readonly VehicleOption[]): VehicleOption | null {
+  let best: VehicleOption | null = null;
+  let bestTotal = Number.POSITIVE_INFINITY;
+  for (const option of options) {
+    const total = vehicleOptionTotal(option);
+    if (option.unplacedCartons > 0 || option.budgetExhausted || total == null) continue;
+    if (total < bestTotal) {
+      best = option;
+      bestTotal = total;
+    }
+  }
+  return best;
 }
 
 type KnownError = Exclude<keyof typeof L.errors, "fallback">;

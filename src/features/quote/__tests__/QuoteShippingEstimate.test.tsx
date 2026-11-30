@@ -2,7 +2,7 @@
  * Sales shipping estimate (HOP-DONG-API-2 §C5, E-BO2 / E-BO3; QUYET-DINH C4): the box beside the quote's fees and the
  * card on the quote detail. Internal only; gated by `sales-quote-shipping-estimates:CREATE` / `:READ`.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { CUSTOMER_ID, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
 import { emptyQuoteForm } from "../form-body";
 import { QuoteShippingEstimateBox } from "../components/shipping-estimate/QuoteShippingEstimateBox";
 import { QuoteShippingEstimateCard } from "../components/shipping-estimate/QuoteShippingEstimateCard";
+import { ShippingVehiclesResult } from "../components/shipping-estimate/ShippingVehiclesResult";
 
 import type { TestRole } from "@/test/api-screen";
 import type { QuoteFormValues } from "../types";
@@ -255,5 +256,91 @@ describe("Thẻ “Ước lượng vận chuyển” ở chi tiết báo giá (E
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText("Ước lượng vận chuyển")).toBeNull();
     expect(api.get.mock.calls.some(([url]) => url === SE3_URL)).toBe(false);
+  });
+});
+
+describe("Phương án xe rẻ nhất (QUYET-DINH B9): doanh nghiệp tự chọn xe nên thấy chi phí thấp nhất", () => {
+  const SUGGESTED = "Đề xuất - chi phí thấp nhất";
+  const incomplete = (
+    name: string,
+    price: number,
+    change: { unplacedCartons?: number; budgetExhausted?: boolean },
+  ) => ({ ...option(name, 1, 100, price), ...change });
+
+  it("mỗi phương án có tổng chi phí = số xe × giá thuê; phương án hoàn chỉnh có giá rẻ nhất được đánh dấu đề xuất, kể cả khi không đứng đầu", () => {
+    render(
+      <ShippingVehiclesResult
+        plannedDeliveryBatches={1}
+        perBatch={null}
+        whole={[
+          // An estimate stored before the cheapest-first rule keeps its old order: the cheapest is not first.
+          option("Xe tải 1,25 tấn", 3, 60, 1_000_000),
+          option("Xe tải 8 tấn", 1, 80, 2_500_000),
+          option("Container 40HC", 1, 30, null),
+          incomplete("Xe bán tải", 100_000, { unplacedCartons: 2 }),
+          incomplete("Xe tải 2,5 tấn", 200_000, { budgetExhausted: true }),
+        ]}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Cả đơn — ước lượng" });
+    expect(
+      within(table).getByRole("columnheader", { name: "Tổng chi phí tham khảo" }),
+    ).toBeInTheDocument();
+    const cheapest = within(table).getByRole("row", { name: /Xe tải 8 tấn/ });
+    expect(cheapest).toHaveTextContent(SUGGESTED);
+    expect(cheapest).toHaveTextContent("2.500.000");
+    const three = within(table).getByRole("row", { name: /Xe tải 1,25 tấn/ });
+    expect(three).toHaveTextContent("3.000.000");
+    expect(three).not.toHaveTextContent(SUGGESTED);
+    expect(within(table).getAllByText(SUGGESTED)).toHaveLength(1);
+    const noPrice = within(table).getByRole("row", { name: /Container 40HC/ });
+    expect(within(noPrice).getAllByRole("cell").at(-1)).toHaveTextContent("—");
+    expect(within(table).getByRole("row", { name: /Xe bán tải/ })).not.toHaveTextContent(SUGGESTED);
+    expect(within(table).getByRole("row", { name: /Xe tải 2,5 tấn/ })).not.toHaveTextContent(
+      SUGGESTED,
+    );
+  });
+
+  it("phương án thiếu thùng, hết thời gian tính hoặc không có giá không bao giờ là đề xuất — không phương án nào đủ điều kiện thì không đánh dấu", () => {
+    render(
+      <ShippingVehiclesResult
+        plannedDeliveryBatches={1}
+        perBatch={null}
+        whole={[
+          incomplete("Xe bán tải", 100_000, { unplacedCartons: 1 }),
+          incomplete("Xe tải 2,5 tấn", 200_000, { budgetExhausted: true }),
+          option("Container 40HC", 1, 30, null),
+        ]}
+      />,
+    );
+    expect(screen.getByRole("table", { name: "Cả đơn — ước lượng" })).toBeVisible();
+    expect(screen.queryByText(SUGGESTED)).toBeNull();
+  });
+
+  it("khối mỗi đợt có đề xuất riêng, tính từ các phương án của chính đợt đó", () => {
+    render(
+      <ShippingVehiclesResult
+        plannedDeliveryBatches={3}
+        whole={[
+          option("Xe tải 8 tấn", 2, 80, 2_500_000),
+          option("Xe tải 2,5 tấn", 5, 90, 1_200_000),
+        ]}
+        perBatch={[
+          option("Xe tải 8 tấn", 1, 30, 2_500_000),
+          option("Xe tải 2,5 tấn", 2, 60, 1_200_000),
+        ]}
+      />,
+    );
+    const whole = screen.getByRole("table", { name: "Cả đơn — ước lượng" });
+    expect(within(whole).getByRole("row", { name: /Xe tải 8 tấn/ })).toHaveTextContent(SUGGESTED);
+    const perBatch = within(
+      screen.getByRole("region", { name: "Mỗi đợt (chia đều) — ước lượng" }),
+    ).getByRole("table");
+    const batchRow = within(perBatch).getByRole("row", { name: /Xe tải 2,5 tấn/ });
+    expect(batchRow).toHaveTextContent(SUGGESTED);
+    expect(batchRow).toHaveTextContent("2.400.000");
+    expect(within(perBatch).getByRole("row", { name: /Xe tải 8 tấn/ })).not.toHaveTextContent(
+      SUGGESTED,
+    );
   });
 });

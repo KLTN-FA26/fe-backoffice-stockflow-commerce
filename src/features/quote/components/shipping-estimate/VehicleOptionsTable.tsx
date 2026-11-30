@@ -1,4 +1,10 @@
+import { BadgeCheck } from "lucide-react";
+
 import { QUOTE_SHIPPING_LABELS } from "@/constants/labels-quote-shipping";
+import {
+  suggestedVehicleOption,
+  vehicleOptionTotal,
+} from "@/features/quote/shipping-estimate-rules";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 
@@ -12,8 +18,10 @@ const NUM = `${TD} text-right tabular-nums`;
 
 /**
  * Vehicles per vehicle type (SE2 / SE3 `VehicleOption`): type, vehicles, how full the last one is, reference rental
- * price. A run cut short by its time budget or leaving cartons unplaced says so under the type — an estimate, never a
- * load plan.
+ * price and what the vehicles would cost in all (vehicles × price). A run cut short by its time budget or leaving cartons
+ * unplaced says so under the type — an estimate, never a load plan. The cheapest complete, priced option is marked
+ * "Đề xuất - chi phí thấp nhất" (QUYET-DINH B9): the business hires its own vehicles, so it should see what costs it
+ * least; an option with no price or that is incomplete is never the suggestion.
  */
 export function VehicleOptionsTable({
   title,
@@ -23,9 +31,10 @@ export function VehicleOptionsTable({
   options: readonly VehicleOption[];
 }) {
   if (options.length === 0) return <p className="text-ink-tertiary text-xs">{V.empty}</p>;
+  const suggested = suggestedVehicleOption(options);
   return (
     <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
-      <table className="w-full min-w-[26rem] text-[0.8125rem]">
+      <table className="w-full min-w-[32rem] text-[0.8125rem]">
         <caption className="text-ink-secondary px-2.5 py-1.5 text-left text-xs font-medium">
           {title}
         </caption>
@@ -43,31 +52,43 @@ export function VehicleOptionsTable({
             <th scope="col" className={`${TH} text-right`}>
               {C.price}
             </th>
+            <th scope="col" className={`${TH} text-right`}>
+              {C.total}
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--table-line)]">
-          {options.map((option) => (
-            <tr key={option.vehicleTypeId}>
-              <td className={TD}>
-                <span className="text-ink-primary block">{option.name}</span>
-                {option.unplacedCartons > 0 && (
-                  <span className="text-warning-ink block text-xs">
-                    {V.unplaced(formatNumber(option.unplacedCartons))}
-                  </span>
-                )}
-                {option.budgetExhausted && (
-                  <span className="text-ink-tertiary block text-xs">{V.budgetExhausted}</span>
-                )}
-              </td>
-              <td className={NUM}>{formatNumber(option.vehicles)}</td>
-              <td className={NUM}>{`${option.lastVehicleFillPercent}%`}</td>
-              <td className={NUM}>
-                {option.rentalPrice != null
-                  ? formatMoney(option.rentalPrice, option.currency ?? "VND")
-                  : "—"}
-              </td>
-            </tr>
-          ))}
+          {options.map((option) => {
+            const total = vehicleOptionTotal(option);
+            const currency = option.currency ?? "VND";
+            return (
+              <tr key={option.vehicleTypeId}>
+                <td className={TD}>
+                  <span className="text-ink-primary block">{option.name}</span>
+                  {option === suggested && (
+                    <span className="text-accent-text inline-flex items-center gap-1 text-xs font-medium">
+                      <BadgeCheck className="text-accent size-3.5" aria-hidden="true" />
+                      {V.suggested}
+                    </span>
+                  )}
+                  {option.unplacedCartons > 0 && (
+                    <span className="text-warning-ink block text-xs">
+                      {V.unplaced(formatNumber(option.unplacedCartons))}
+                    </span>
+                  )}
+                  {option.budgetExhausted && (
+                    <span className="text-ink-tertiary block text-xs">{V.budgetExhausted}</span>
+                  )}
+                </td>
+                <td className={NUM}>{formatNumber(option.vehicles)}</td>
+                <td className={NUM}>{`${option.lastVehicleFillPercent}%`}</td>
+                <td className={NUM}>
+                  {option.rentalPrice != null ? formatMoney(option.rentalPrice, currency) : "—"}
+                </td>
+                <td className={NUM}>{total != null ? formatMoney(total, currency) : "—"}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -9,7 +9,9 @@ const V = QUOTE_SHIPPING_LABELS.vehicles;
 
 /**
  * Vehicles for the whole quote and, when more than one batch is planned, for one batch with every line split evenly
- * (SE2 `perBatch`, each line `ceil(cartons / N)` on the BE) — labelled "ước lượng" (QUYET-DINH C4).
+ * (SE2 `perBatch`, each line `ceil(cartons / N)` on the BE) — labelled "ước lượng" (QUYET-DINH C4). Each table marks
+ * its own cheapest option (QUYET-DINH B9): one batch's suggestion is worked out from that batch's options, as the BE
+ * picks that batch's vehicle types from its own cartons.
  */
 export function ShippingVehiclesResult({
   plannedDeliveryBatches,

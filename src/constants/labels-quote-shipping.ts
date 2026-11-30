@@ -33,7 +33,10 @@ export const QUOTE_SHIPPING_LABELS = {
       vehicles: "Số xe",
       lastFill: "Độ đầy xe cuối",
       price: "Giá thuê tham khảo",
+      total: "Tổng chi phí tham khảo",
     },
+    /** The cheapest complete, priced option (QUYET-DINH B9): the business hires its own vehicles. */
+    suggested: "Đề xuất - chi phí thấp nhất",
     unplaced: (cartons: string) => `còn ${cartons} thùng chưa xếp được`,
     budgetExhausted: "hết thời gian tính, có thể dư xe",
     empty: "Không có phương án xe nào.",
