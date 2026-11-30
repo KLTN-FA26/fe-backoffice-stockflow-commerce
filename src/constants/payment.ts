@@ -66,6 +66,11 @@ export const PAYMENT_ROUTES = {
       `${PAYMENT_BASE}/installments?customerId=${encodeURIComponent(customerId)}`,
     /** Công nợ phải thu (BE-5): đợt đã đến mốc và còn nợ (`owing=true`: DUE hoặc PARTIALLY_PAID). */
     receivables: `${PAYMENT_BASE}/installments?owing=true`,
+    /**
+     * "Đã giao, chưa thu" (HOP-DONG-API-2 §C6, E-BO8): đợt trả sau khi giao còn nợ — `GET /installments` đã có sẵn hai bộ
+     * lọc này, không cần BE mới.
+     */
+    deliveredNotCollected: `${PAYMENT_BASE}/installments?milestone=AFTER_DELIVERY&owing=true`,
     /** Đợt đã quá hạn (cờ `overdue`, WF-05 fix plan §8). */
     overdue: `${PAYMENT_BASE}/installments?owing=true&overdue=true`,
     /** Các đợt còn nợ của một khách — đích drill-down của trang công nợ theo khách (BO-UX-37). */
@@ -143,6 +148,8 @@ export const INSTALLMENT_MILESTONES = [
   "CANCELLATION_FEE",
   // Phí chuyến giao không thành (khách từ chối / sai địa chỉ) — trả như một đợt (BE 4B, WF-05 §2-3).
   "FAILED_TRIP_FEE",
+  // Phụ phí đổi địa điểm giao sau khi ký (HOP-DONG-API-2 §C3.1): phụ phí + thuế GTGT, đến hạn ngay, không chặn bàn giao.
+  "ADDRESS_CHANGE_FEE",
 ] as const;
 export type InstallmentMilestone = (typeof INSTALLMENT_MILESTONES)[number];
 export type InstallmentReadMilestone = InstallmentMilestone | typeof PAYMENT_UNKNOWN;
@@ -154,6 +161,7 @@ export type InstallmentReadMilestone = InstallmentMilestone | typeof PAYMENT_UNK
 export const FEE_INSTALLMENT_MILESTONES = [
   "CANCELLATION_FEE",
   "FAILED_TRIP_FEE",
+  "ADDRESS_CHANGE_FEE",
 ] as const satisfies readonly InstallmentMilestone[];
 
 /**

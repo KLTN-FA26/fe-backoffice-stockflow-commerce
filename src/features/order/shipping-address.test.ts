@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { ORDER_PERMISSIONS } from "@/constants";
 
+import {
+  addressChangeFormSchema,
+  emptyAddressChangeForm,
+  toAddressChangeBody,
+} from "./address-change-schemas";
 import { toOrderHistoryEntry } from "./history-api";
 import { shippingAddressChangeSchema } from "./input-schemas";
 import { SHIPPING_ADDRESS_CHANGE_STATUSES, canChangeShippingAddress } from "./shipping-address";
@@ -119,5 +124,67 @@ describe("shippingAddressChangeSchema — docs 14 §4.2 bước 9, 17 BR-16", ()
         shippingAddressId: "a0a0a0a0-0000-4000-8000-000000000009",
       }),
     ).toEqual({ shippingAddressId: "a0a0a0a0-0000-4000-8000-000000000009" });
+  });
+});
+
+describe("Đổi địa chỉ sau khi ký — form và body (HOP-DONG-API-2 §C3 AC3, E-BO6)", () => {
+  const signed = {
+    ...emptyAddressChangeForm(true),
+    shippingAddressId: "addr-1",
+    note: "Khách đổi kho nhận",
+    surcharge: "250000",
+  };
+  const issuesOf = (values: object) =>
+    addressChangeFormSchema.safeParse(values).error?.issues.map((issue) => issue.path.join(".")) ??
+    [];
+
+  it("bằng chứng là tệp: cần uploadId; body chỉ mang evidenceUploadId (đúng một bằng chứng)", () => {
+    expect(issuesOf(signed)).toEqual(["evidenceUploadId"]);
+    const values = { ...signed, evidenceUploadId: "up-1", evidenceMessageId: "m-stale" };
+    expect(toAddressChangeBody(addressChangeFormSchema.parse(values))).toEqual({
+      shippingAddressId: "addr-1",
+      note: "Khách đổi kho nhận",
+      evidenceUploadId: "up-1",
+      surcharge: 250000,
+    });
+  });
+
+  it("bằng chứng là tin nhắn: cần messageId; body chỉ mang evidenceMessageId", () => {
+    const message = { ...signed, evidenceKind: "message" as const, evidenceUploadId: "up-stale" };
+    expect(issuesOf(message)).toEqual(["evidenceMessageId"]);
+    expect(
+      toAddressChangeBody(addressChangeFormSchema.parse({ ...message, evidenceMessageId: "m-1" })),
+    ).toEqual({
+      shippingAddressId: "addr-1",
+      note: "Khách đổi kho nhận",
+      evidenceMessageId: "m-1",
+      surcharge: 250000,
+    });
+  });
+
+  it("phụ phí bắt buộc, 0 được (không thu thêm), tối đa 999.999.999.999; ghi chú bắt buộc", () => {
+    const withFile = { ...signed, evidenceUploadId: "up-1" };
+    expect(issuesOf({ ...withFile, surcharge: "" })).toEqual(["surcharge"]);
+    expect(issuesOf({ ...withFile, surcharge: "0" })).toEqual([]);
+    expect(issuesOf({ ...withFile, surcharge: "999999999999" })).toEqual([]);
+    expect(issuesOf({ ...withFile, surcharge: "1000000000000" })).toEqual(["surcharge"]);
+    expect(issuesOf({ ...withFile, note: "   " })).toEqual(["note"]);
+    expect(
+      toAddressChangeBody(addressChangeFormSchema.parse({ ...withFile, surcharge: "0" })).surcharge,
+    ).toBe(0);
+  });
+
+  it("đơn chưa có hợp đồng ký: chỉ cần địa chỉ; body không mang bằng chứng, phụ phí hay ghi chú", () => {
+    const draft = {
+      ...emptyAddressChangeForm(false),
+      shippingAddressId: "addr-1",
+      evidenceUploadId: "up-1",
+      surcharge: "5000",
+    };
+    expect(issuesOf(draft)).toEqual([]);
+    expect(toAddressChangeBody(addressChangeFormSchema.parse(draft))).toEqual({
+      shippingAddressId: "addr-1",
+    });
+    expect(issuesOf({ ...draft, shippingAddressId: "" })).toEqual(["shippingAddressId"]);
   });
 });

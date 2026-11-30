@@ -216,6 +216,12 @@ export const ORDER_SHIPPING_ADDRESS_LABELS = {
   addressPlaceholder: "Chọn địa chỉ giao",
   addressRequired: "Chọn một địa chỉ giao trong sổ địa chỉ của khách",
   defaultMark: "Mặc định",
+  /** The entry the order already ships to (review m2): marked and not selectable. */
+  currentMark: "Địa chỉ hiện tại của đơn",
+  /** The BE answered without a change (the order already had that address): nothing recorded. */
+  unchanged:
+    "Địa chỉ giao không đổi: đơn đã ở địa chỉ này nên không có gì được ghi nhận (không phụ phí, không phụ lục).",
+  dismiss: "Đóng",
   loading: "Đang tải sổ địa chỉ của khách…",
   loadFailed: "Không tải được sổ địa chỉ của khách.",
   noAddress: "Khách chưa có địa chỉ giao nào khác — thêm địa chỉ vào sổ địa chỉ của khách trước.",
@@ -356,6 +362,38 @@ export const ORDER_REMAINDER_FEE_LABELS = {
   detailRequired: "Nhập chi tiết đã thoả thuận",
   reasonTooLong: "Lý do tối đa 500 ký tự",
   detailTooLong: "Chi tiết tối đa 2000 ký tự",
+} as const;
+
+/* ── Bên chịu phí (D46 + D50) ─────────────────────────────────────────── */
+
+/** BE `CancellationFeeBearer`. */
+export const FEE_BEARERS = ["CUSTOMER", "COMPANY"] as const;
+export type FeeBearer = (typeof FEE_BEARERS)[number];
+
+const FEE_BEARER_NAMES = { CUSTOMER: "Khách", COMPANY: "Công ty" } as const;
+
+export const FEE_BEARER_LABELS = {
+  legend: "Bên chịu phí",
+  options: FEE_BEARER_NAMES,
+  hints: {
+    CUSTOMER: "Khách bị tính phí này như thường lệ.",
+    COMPANY: "Khách không bị tính phí; khoản này ghi là chi phí công ty để Kế toán xử lý.",
+  },
+  required: "Chọn bên chịu phí",
+  /**
+   * Chữ của hợp đồng (HOP-DONG-API-2 §C7, E-BO9): dòng ở khối tiền của đơn, panel tất toán, màn hoàn tiền và huy hiệu ở
+   * danh sách đơn — một chữ cho cả bốn chỗ.
+   */
+  borneByCompany: "Phí do công ty chịu",
+  /** Bộ lọc danh sách đơn. */
+  filter: "bên chịu phí",
+  filterSearch: "Tìm bên chịu phí…",
+  filterEmpty: "Không có lựa chọn",
+  /** Nhãn một lựa chọn của bộ lọc, cùng chữ với huy hiệu: "Phí do khách chịu" / "Phí do công ty chịu". */
+  optionLabel: (bearer: keyof typeof FEE_BEARER_NAMES) =>
+    `Phí do ${FEE_BEARER_NAMES[bearer].toLowerCase()} chịu`,
+  /** Tóm tắt bộ lọc khi chưa chọn bên nào. */
+  all: "Tất cả",
 } as const;
 
 /* ── Nhãn UI thao tác trạng thái ─────────────────────────────────────── */
@@ -541,4 +579,46 @@ export const RESPONSIBLE_TO_ME_LABELS = {
   chipValue: "Khách tôi phụ trách",
   /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
   allValue: "Tất cả khách",
+} as const;
+
+/**
+ * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
+ * thanh toán trước khi giao chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao.
+ */
+export const DELIVERY_BATCH_PAYMENT_LABELS = {
+  title: "Thanh toán của đợt",
+  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  eligible: "Đủ điều kiện bàn giao",
+  delivered: (date: string) => `Đã giao ngày ${date}`,
+  installments: "Các đợt thanh toán đang chặn",
+  seq: (seq: number) => `#${seq}`,
+  outstanding: (amount: string) => `còn nợ ${amount}`,
+  due: (date: string) => `hạn ${date}`,
+  noDue: "chưa có hạn",
+} as const;
+
+/**
+ * Chọn phạm vi ước tính xếp xe (HOP-DONG-API-2 §C4 LE1/LE2, E-BO10): cả đơn hoặc một đợt giao. BE chỉ nhận đợt chưa bàn
+ * giao thùng nào và chưa đóng (`AWAITING_STOCK`, `READY`) — đợt khác hiện nhưng không chọn được, kèm lý do.
+ */
+export const LOAD_ESTIMATE_SCOPE_LABELS = {
+  legend: "Ước tính cho",
+  wholeOrder: "Cả đơn",
+  batch: (seq: number) => `Đợt ${seq}`,
+  /** Lý do đợt không chọn được, theo trạng thái hiển thị của đợt (docs 17 §5.5). */
+  notEligible: {
+    IN_DELIVERY: "đang giao, đã bàn giao thùng",
+    DELIVERED: "đã giao",
+    CLOSED: "đã đóng",
+    UNKNOWN: "trạng thái không rõ",
+  },
+  notEligibleReason: (state: string) =>
+    `Không ước tính được: đợt ${state}. Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.`,
+  batchesFailed: "Không tải được các đợt giao của đơn — chỉ ước tính được cả đơn.",
+  /** Câu `vi` của mã BE LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE (§B1.2). */
+  LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE:
+    "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",
+  DELIVERY_BATCH_NOT_FOUND: "Đợt giao này không còn thuộc đơn. Đóng ngăn kéo rồi mở lại.",
+  /** Ước tính đang xem thuộc đợt nào. */
+  ofBatch: (seq: number) => `Ước tính của đợt ${seq}`,
 } as const;

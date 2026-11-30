@@ -90,6 +90,8 @@ const addressRefSchema = z.object({
   line1: z.string(),
   line2: z.string().nullish(),
   wardName: z.string(),
+  /** Province code (string of the VN divisions code); compared with a quote's delivery province (HOP-DONG-API-2 E-BO4). */
+  provinceCode: z.string().nullish(),
   provinceName: z.string(),
   defaultAddress: z.boolean(),
 });

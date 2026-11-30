@@ -45,6 +45,34 @@ export const beWindowChangeSchema = z.object({
   changedAt: z.string().nullish(),
 });
 
+/**
+ * BE `BlockingInstallment` (HOP-DONG-API-2 §C6 BS1): một đợt thanh toán chưa trả đang chặn bàn giao của đợt giao — trả
+ * khi ký (ON_SIGNING) hoặc trước khi giao (BEFORE_DELIVERY) của chính đợt này hoặc không gắn đợt nào (docs 15 BR-08).
+ */
+export const beBlockingInstallmentSchema = z.object({
+  installmentId: z.string(),
+  seq: z.number().int(),
+  /** Mốc BE (`InstallmentMilestone`); mã lạ giữ nguyên chuỗi, nhãn rơi về "Không rõ". */
+  milestone: z.string(),
+  deliveryBatchId: z.string().nullish(),
+  outstanding: z.number(),
+  dueDate: z.string().nullish(),
+  status: z.string().nullish(),
+});
+
+/**
+ * BE `BatchPayment` (§C6 BS1): số phải thu trước khi bàn giao đợt này; `blocksHandover` = còn phải thu > 0 và đợt chưa
+ * giao / chưa đóng. Cả khối null khi đơn không trả theo hợp đồng (hoặc BE cũ) → màn ẩn cột "Thanh toán của đợt".
+ * `installments` null / vắng khi người xem không có `payment-installments:READ` (BE-2 review S2-4): số phải thu vẫn có,
+ * các đợt thanh toán đằng sau thì không — màn không liệt kê gì, không báo lỗi.
+ */
+export const beBatchPaymentSchema = z.object({
+  dueBeforeHandover: z.number(),
+  currency: z.string(),
+  blocksHandover: z.boolean(),
+  installments: z.array(beBlockingInstallmentSchema).nullish(),
+});
+
 export const beDeliveryBatchSchema = z.object({
   batchId: z.string(),
   seq: z.number().int(),
@@ -58,6 +86,10 @@ export const beDeliveryBatchSchema = z.object({
   late: z.boolean().nullish(),
   /** Có = kho đã release đợt này. */
   releasedAt: z.string().nullish(),
+  /** HOP-DONG-API-2 §C6 BS1: lúc đợt được giao xong; vắng = chưa giao (hoặc BE cũ). */
+  deliveredAt: z.string().nullish(),
+  /** §C6 BS1: tình trạng thanh toán của đợt; vắng / null = không hiện cột. Khách không bao giờ nhận khối này. */
+  payment: beBatchPaymentSchema.nullish(),
   lines: z
     .array(
       z.object({

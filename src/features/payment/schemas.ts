@@ -57,6 +57,18 @@ export const installmentDtoSchema = z.object({
   name: z.string(),
   milestone,
   deliveryBatchSeq: z.number().int().nullish(),
+  /**
+   * HOP-DONG-API-2 §C6 BS3: đợt giao gắn kèm và lúc nó được giao xong. `deliveryBatchId` có mà `deliveryBatchDeliveredAt`
+   * vắng = đợt giao chưa giao; cả hai vắng = không gắn đợt giao, hoặc BE cũ (không đoán "chưa giao").
+   */
+  deliveryBatchId: z.string().nullish(),
+  deliveryBatchDeliveredAt: z.string().nullish(),
+  /**
+   * The tied batch was closed without ever being delivered (the order's undelivered rest closed or cancelled): it will
+   * never be delivered, so "chưa giao" would mislead. Additive boolean the BE adds in this round; absent on a BE without
+   * it (then read as not closed).
+   */
+  deliveryBatchClosed: z.boolean().nullish(),
   amount: z.number(),
   paidAmount: z.number(),
   reducedAmount: z.number(),
@@ -210,6 +222,13 @@ const settlementDtoSchema = z.object({
    * Nằm trong `reduced`, phải trả cạnh `feeOwed`. 0 / vắng với loại khác, BE cũ.
    */
   carriedToFee: z.number().nullish(),
+  /**
+   * D46/D50 (BE #515 `Settlement.feeBearer`): bên chịu phí đã nhập — `CUSTOMER` (khách bị tính `fee`) hoặc `COMPANY` (khách
+   * bị tính 0, `feeBorneByCompany` là chi phí công ty); null khi không nhập phí, vắng ở màn khách / BE cũ.
+   */
+  feeBearer: z.string().nullish(),
+  /** D50: phần phí công ty chịu của lần tính này, đồng nguyên; 0 khi không có. */
+  feeBorneByCompany: z.number().nullish(),
 });
 
 /** BE `OrderRefundResponse`; `settlements` / `records` vắng ở danh sách. */

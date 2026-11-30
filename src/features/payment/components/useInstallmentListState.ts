@@ -87,6 +87,11 @@ export function useInstallmentListState(canRead: boolean) {
   const hasFilters = narrowed || receivablesOn;
   /** Đúng hàng việc mặc định (Công nợ phải thu, không lọc gì thêm) — rỗng nghĩa là "không còn đợt nào cần thu". */
   const defaultQueue = receivablesOn && owing === null && !narrowed;
+  /**
+   * "Đã giao, chưa thu" (HOP-DONG-API-2 §C6, E-BO8): đúng `milestone=AFTER_DELIVERY&owing=true` trên URL — hai bộ lọc có
+   * sẵn của `GET /installments`, không phải tham số mới.
+   */
+  const deliveredNotCollected = milestone === "AFTER_DELIVERY" && owing === true;
   /** Khác cấu hình mặc định (để bật "Đặt lại"): bộ lọc nào đó, hoặc "Công nợ phải thu" lệch mặc định. */
   const changedFromDefault = narrowed || receivablesOn !== owingByDefault;
 
@@ -135,6 +140,17 @@ export function useInstallmentListState(canRead: boolean) {
     defaultQueue,
     changedFromDefault,
     receivablesOn,
+    deliveredNotCollected,
+    /**
+     * Bật: ghi cả hai tham số lên URL (kể cả `owing=true` dù trùng mặc định) để link gửi đi luôn ra cùng danh sách;
+     * tắt: bỏ cả hai, về mặc định.
+     */
+    toggleDeliveredNotCollected: () => {
+      const on = !deliveredNotCollected;
+      void setMilestone(on ? "AFTER_DELIVERY" : null);
+      void setOwing(on ? true : null);
+      paged.resetPage();
+    },
     setStatus: filter(setStatus),
     setMilestone: filter(setMilestone),
     setReached: filter(setReached),

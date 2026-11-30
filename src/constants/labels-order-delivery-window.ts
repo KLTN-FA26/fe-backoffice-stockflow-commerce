@@ -87,11 +87,15 @@ export const WINDOW_CHANGE_LABELS = {
     label: "Tin nhắn khách đã đồng ý",
     placeholder: "Chọn tin nhắn của khách",
     searchPlaceholder: "Gõ để tìm trong tin nhắn của khách",
-    hint: "Chỉ hiện tin do chính khách gửi trong chat của khách (về đơn này hoặc chưa gắn đơn), mới nhất trước.",
+    hint: "Chỉ hiện tin do chính khách gửi trong chat của khách mà bạn được xem (về đơn này hoặc chưa gắn đơn), mới nhất trước.",
     loading: "Đang tải tin nhắn của khách…",
     loadError: "Không tải được tin nhắn của khách. Bấm để thử lại.",
+    /**
+     * BE gives an empty list both when the customer has no usable message and when the caller may not read that
+     * customer's chat (BE-2 review S2-2): the two cannot be told apart, so say what is certain and point to the file.
+     */
     empty:
-      "Khách chưa có tin nhắn nào dùng được — chọn “Tệp đính kèm” để đính email hoặc văn bản xác nhận.",
+      "Không có tin nhắn bạn được xem — chọn “Tệp đính kèm” để đính email hoặc văn bản xác nhận.",
     noMatch: "Không có tin nhắn nào khớp.",
     attachmentOnly: "Tệp khách gửi trong chat",
     optionMeta: (when: string, subject: string | null) => (subject ? `${when} · ${subject}` : when),

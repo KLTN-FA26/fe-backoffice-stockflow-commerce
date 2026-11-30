@@ -30,6 +30,7 @@ import { useOrderInstallmentsSummary } from "../../queries";
 import { contractErrorMessage, useCreateSalesContract } from "../../sales-contract-mutations";
 import { useSalesContract } from "../../sales-contract-queries";
 import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
+import { contractBatchPlanMismatch } from "../../sales-contract-batch-plan";
 import {
   allowedContractActions,
   contractPapers,
@@ -46,6 +47,7 @@ import { ContractEsignBadges } from "./ContractEsignBadges";
 import { ContractRevisions } from "./ContractRevisions";
 import { ContractSignaturePanel } from "./ContractSignaturePanel";
 
+import { BatchPlanNotice } from "./BatchPlanNotice";
 import { ContractActions } from "./ContractActions";
 import { CancelledContractNotice } from "./CancelledContractNotice";
 import { ContractCreditReviewNotice } from "./ContractCreditReviewNotice";
@@ -101,6 +103,7 @@ export function OrderContractSection({
   if (!canRead) return null;
 
   const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
+  const batchPlan = contract ? contractBatchPlanMismatch(contract) : null;
   const outcome = signed ? signOutcomeText(order) : null;
   const startContract = () => {
     setLegalMissing(null);
@@ -286,6 +289,8 @@ export function OrderContractSection({
                   onPreviewed={() => setReviewFirst(false)}
                   owner={owner}
                 />
+                {/* E-BO5: the saved draft against the quote's plan; the editor offers the empty rows. */}
+                {!editing && batchPlan && <BatchPlanNotice mismatch={batchPlan} />}
                 {editing &&
                 contract.status === "DRAFT" &&
                 contract.creditReview !== "PENDING" &&

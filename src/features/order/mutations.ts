@@ -26,12 +26,7 @@
  * từ chối ngay trong dialog; để factory toast `error.message` (tiếng Anh) sẽ ra 2 thông báo.
  */
 
-import {
-  ORDER_ACTION_LABELS,
-  ORDER_SHIPPING_ADDRESS_LABELS,
-  SHARED_QUERY_ROOTS,
-  TOAST_MESSAGES,
-} from "@/constants";
+import { ORDER_ACTION_LABELS, SHARED_QUERY_ROOTS, TOAST_MESSAGES } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
 import { RESERVATION_CHANGE_INVALIDATIONS } from "@/lib/api/shared-query-keys";
 
@@ -170,11 +165,11 @@ export const useReleaseOrder = createMutation<ReleaseOrderInput, void>(releaseOr
  * dưới `orderKeys.all`. Nhãn giao in sau đó đọc địa chỉ mới từ đơn nên không cần làm mới gì của kho.
  * `showErrorToast: false`: dialog map lỗi (409 ORDER_ADDRESS_LOCKED, 404 ADDRESS_NOT_FOUND) qua `orderActionErrorView`.
  */
+/** No success toast here: the dialog tells a real change from a same-address answer that recorded nothing. */
 export const useChangeShippingAddress = createMutation<ChangeShippingAddressInput, Order>(
   changeShippingAddress,
   {
     invalidate: ORDER_ONLY,
-    successMessage: ORDER_SHIPPING_ADDRESS_LABELS.success,
     showErrorToast: false,
   },
 );

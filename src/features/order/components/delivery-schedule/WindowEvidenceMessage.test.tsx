@@ -161,12 +161,14 @@ describe("Bằng chứng — tin nhắn của khách", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("khách chưa có tin nào dùng được → nói rõ dưới ô và chỉ sang 'Tệp đính kèm'; nút gửi vẫn khoá", async () => {
+  it("danh sách rỗng (khách chưa có tin dùng được, hoặc Sale không được xem chat của khách — BE-2 review S2-2) → 'Không có tin nhắn bạn được xem', chỉ sang 'Tệp đính kèm' và tệp vẫn chọn được; nút gửi vẫn khoá", async () => {
     const { user, dialog } = await openDialog(() => []);
     await fillRest(user, dialog);
     await chooseMessageKind(user, dialog);
-    expect(await within(dialog).findByText(/Khách chưa có tin nhắn nào dùng được/)).toBeVisible();
+    expect(await within(dialog).findByText(/^Không có tin nhắn bạn được xem/)).toBeVisible();
     expect(submitButton(dialog)).toBeDisabled();
+    await user.click(within(dialog).getByRole("radio", { name: /Tệp đính kèm/ }));
+    expect(within(dialog).getByLabelText("Tệp bằng chứng")).toBeEnabled();
   });
 
   it("lỗi tải danh sách → có mục 'Bấm để thử lại' trong ô, không báo lỗi tiếng Anh", async () => {

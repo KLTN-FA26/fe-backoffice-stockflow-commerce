@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, FEE_BEARER_LABELS } from "@/constants";
 import { PAYMENT_LABELS, SETTLEMENT_KIND_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { SHIPMENT_PERMISSIONS } from "@/constants/permissions";
@@ -12,6 +12,16 @@ import { CodeLink, InfoRow, MoneyCell } from "./primitives";
 import type { OrderRefund } from "../types";
 
 const L = PAYMENT_LABELS.refunds;
+
+type Settlement = NonNullable<OrderRefund["settlements"]>[number];
+
+/**
+ * D50: phí của lần tính do công ty chịu — BE #515 `feeBearer = COMPANY`, hoặc `feeBorneByCompany > 0` khi BE chưa nêu bên
+ * chịu. Khi đó tỷ lệ phí thuộc phần công ty chịu, không đứng cạnh khoản 0 khách bị tính.
+ */
+function companyBears(s: Settlement): boolean {
+  return s.feeBearer === "COMPANY" || (s.feeBorneByCompany ?? 0) > 0;
+}
 
 /**
  * Các lần tính hoàn của đơn (huỷ đơn / đóng phần còn lại / trả hàng / lô hãng hoàn về — docs 15 §4.5, §4.6; WF-05 F-9):
@@ -65,10 +75,21 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
             </InfoRow>
             <InfoRow label={L.fee}>
               <MoneyCell amount={s.fee} currency={refund.currency} />
-              {s.feePercent != null && (
+              {s.feePercent != null && !companyBears(s) && (
                 <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
               )}
             </InfoRow>
+            {/* D46/D50, E-BO9: công ty chịu phí — khách bị tính 0, phần công ty chịu là chi phí công ty Kế toán xử lý.
+                Phần đó bằng 0 (giữ % mà chưa thu gì, FB-4) thì không có dòng. */}
+            {(s.feeBorneByCompany ?? 0) > 0 && (
+              <InfoRow label={FEE_BEARER_LABELS.borneByCompany}>
+                <MoneyCell amount={s.feeBorneByCompany ?? 0} currency={refund.currency} />
+                {s.feePercent != null && (
+                  <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
+                )}
+                <p className="text-ink-tertiary text-xs">{FEE_BEARER_LABELS.hints.COMPANY}</p>
+              </InfoRow>
+            )}
             {s.feeReason && (
               <InfoRow label={L.feeReason}>
                 {s.feeReason}
