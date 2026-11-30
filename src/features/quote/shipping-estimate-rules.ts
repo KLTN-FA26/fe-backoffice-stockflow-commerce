@@ -55,16 +55,17 @@ export function vehicleOptionTotal(option: VehicleOption): number | null {
 
 /**
  * The option to suggest (QUYET-DINH B9): the business hires its own vehicles, so the estimate leads with what costs it
- * least. Only a complete option (every carton placed, the search not cut short) with a price can be it; the cheapest
- * total wins, the first in the list on a tie. The BE already answers cheapest first, but an estimate stored before that
- * rule is in its old order, so the cost is compared here rather than the first row taken. Null when none qualifies.
+ * least. Only a complete option (every carton placed — a search that ran out of its budget but placed them all counts,
+ * BE-2 review business Q1), planned in time (not `timedOut`) and with a price can be it; the cheapest total wins, the
+ * first in the list on a tie. The BE already answers cheapest complete first, but an estimate stored before that rule is
+ * in its old order, so the cost is compared here rather than the first row taken. Null when none qualifies.
  */
 export function suggestedVehicleOption(options: readonly VehicleOption[]): VehicleOption | null {
   let best: VehicleOption | null = null;
   let bestTotal = Number.POSITIVE_INFINITY;
   for (const option of options) {
     const total = vehicleOptionTotal(option);
-    if (option.unplacedCartons > 0 || option.budgetExhausted || total == null) continue;
+    if (option.unplacedCartons > 0 || option.timedOut || total == null) continue;
     if (total < bestTotal) {
       best = option;
       bestTotal = total;

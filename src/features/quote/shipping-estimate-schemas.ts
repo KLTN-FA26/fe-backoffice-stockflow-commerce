@@ -41,7 +41,11 @@ export const quoteShippingTotalsSchema = z.object({
   missing: z.array(z.object({ sku: z.string(), reason: missingReasonSchema })).default([]),
 });
 
-/** One vehicle type's plan (`VehicleOption`): vehicles needed, fill of the last one, a reference rental price. */
+/**
+ * One vehicle type's plan (`VehicleOption`): vehicles needed, fill of the last one, a reference rental price.
+ * `budgetExhausted`: the search ran out of its budget — with no unplaced carton still a complete option. `timedOut`: the
+ * type was not planned in time, nothing placed (vehicles 0, every carton unplaced): it carries no figure.
+ */
 export const vehicleOptionSchema = z.object({
   vehicleTypeId: z.string(),
   code: z.string(),
@@ -52,9 +56,14 @@ export const vehicleOptionSchema = z.object({
   rentalPrice: omittedOrNull(z.number()),
   currency: omittedOrNull(z.string()),
   budgetExhausted: z.boolean().default(false),
+  timedOut: z.boolean().default(false),
 });
 
-/** SE2 `QuoteShippingVehicles` (also SE3 `latestOnDemand`). `perBatch` only when `plannedDeliveryBatches` > 1. */
+/**
+ * SE2 `QuoteShippingVehicles` (also SE3 `latestOnDemand`). `perBatch` only when `plannedDeliveryBatches` > 1. `cutOff`:
+ * every option of the whole quote, or of the even batch, timed out — the BE returns the answer but does not store it as
+ * the quote's latest (`estimateId` null); a stored one is never cut off.
+ */
 export const quoteShippingVehiclesSchema = z.object({
   estimateId: omittedOrNull(z.string()),
   quoteId: omittedOrNull(z.string()),
@@ -65,6 +74,7 @@ export const quoteShippingVehiclesSchema = z.object({
   perBatchTotals: omittedOrNull(z.object(amountsShape)),
   computedAt: z.string(),
   computedByName: omittedOrNull(z.string()),
+  cutOff: z.boolean().default(false),
 });
 
 /** SE3 `QuoteShippingSnapshot`: what was recorded when a revision was sent; vehicles only when a matching run existed. */

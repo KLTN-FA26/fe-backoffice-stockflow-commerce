@@ -39,6 +39,10 @@ export const QUOTE_SHIPPING_LABELS = {
     suggested: "Đề xuất - chi phí thấp nhất",
     unplaced: (cartons: string) => `còn ${cartons} thùng chưa xếp được`,
     budgetExhausted: "hết thời gian tính, có thể dư xe",
+    /** `timedOut`: the type was not planned in time, nothing placed — no figure to show. */
+    timedOut: "Hết thời gian tính, thử lại",
+    /** `cutOff`: every option of a set timed out; the BE returned the answer but did not keep it as the latest. */
+    cutOff: "Hết thời gian tính cho mọi loại xe — kết quả này không được lưu. Bấm lại để tính.",
     empty: "Không có phương án xe nào.",
     stale: "Các dòng đã đổi sau lần ước lượng này — bấm lại để tính theo số mới.",
     computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,

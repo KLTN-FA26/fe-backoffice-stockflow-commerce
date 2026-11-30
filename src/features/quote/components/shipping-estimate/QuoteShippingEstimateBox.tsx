@@ -115,6 +115,11 @@ function EstimateBox({ form, quoteId }: Props) {
             {ranFor !== `${key}|${planned}` && (
               <p className="text-warning-ink text-xs">{L.vehicles.stale}</p>
             )}
+            {result.cutOff && (
+              <Notice tone="warning" live>
+                {L.vehicles.cutOff}
+              </Notice>
+            )}
             <ShippingVehiclesResult
               plannedDeliveryBatches={result.plannedDeliveryBatches}
               whole={result.whole}

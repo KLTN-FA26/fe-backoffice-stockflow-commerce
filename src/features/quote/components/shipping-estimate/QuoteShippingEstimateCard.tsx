@@ -82,7 +82,8 @@ function EstimateCard({ quote }: { quote: CardQuote }) {
  * "Ước lượng số xe" on a saved draft (review question 1): a quote saved straight from the create form has no stored run,
  * since SE2 keeps one only with a `quoteId`, so its snapshot at sending would carry no vehicles. Run here on the draft's
  * own lines and planned batches - what the send fingerprints - the run becomes the card's latest, and sending keeps its
- * vehicles. Only a DRAFT: no other status is sent again with these lines.
+ * vehicles. Only a DRAFT: no other status is sent again with these lines. A run cut off in every option is not stored,
+ * so the card's latest stays as it was: say so here.
  */
 function RunOnSavedQuote({ quote }: { quote: CardQuote }) {
   const vehicles = useEstimateShippingVehicles();
@@ -108,6 +109,11 @@ function RunOnSavedQuote({ quote }: { quote: CardQuote }) {
       {vehicles.isError && (
         <Notice tone="danger" live>
           {shippingEstimateErrorMessage(vehicles.error)}
+        </Notice>
+      )}
+      {vehicles.data?.cutOff && !vehicles.isPending && (
+        <Notice tone="warning" live>
+          {L.vehicles.cutOff}
         </Notice>
       )}
     </div>

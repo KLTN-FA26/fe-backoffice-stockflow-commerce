@@ -18,6 +18,7 @@ import {
 } from "../__fixtures__/quote-ds02";
 import { emptyQuoteForm } from "../form-body";
 import { quoteDtoSchema } from "../schemas";
+import { quoteShippingVehiclesSchema } from "../shipping-estimate-schemas";
 import { QuoteShippingEstimateBox } from "../components/shipping-estimate/QuoteShippingEstimateBox";
 import { QuoteShippingEstimateCard } from "../components/shipping-estimate/QuoteShippingEstimateCard";
 import { ShippingVehiclesResult } from "../components/shipping-estimate/ShippingVehiclesResult";
@@ -50,6 +51,14 @@ const option = (name: string, vehicles: number, fill: number, price: number | nu
   rentalPrice: price,
   currency: price === null ? null : "VND",
   budgetExhausted: false,
+  timedOut: false,
+});
+/** A type the BE did not plan in time: nothing placed, every carton unplaced, cut off (BE `option(type, null, …)`). */
+const timedOut = (name: string, cartons: number, price: number | null) => ({
+  ...option(name, 0, 0, price),
+  unplacedCartons: cartons,
+  budgetExhausted: true,
+  timedOut: true,
 });
 const VEHICLES = {
   estimateId: "e-1",
@@ -61,6 +70,7 @@ const VEHICLES = {
   perBatchTotals: { cartons: 20, volumeM3: 0.4, weightKg: 100 },
   computedAt: "2026-11-30T03:00:00Z",
   computedByName: "Trần Sales",
+  cutOff: false,
 };
 
 /** A quote already sent (no run button), and a draft saved from the create form with 3 planned batches. */
@@ -355,7 +365,7 @@ describe("Phương án xe rẻ nhất (QUYET-DINH B9): doanh nghiệp tự chọ
           option("Xe tải 8 tấn", 1, 80, 2_500_000),
           option("Container 40HC", 1, 30, null),
           incomplete("Xe bán tải", 100_000, { unplacedCartons: 2 }),
-          incomplete("Xe tải 2,5 tấn", 200_000, { budgetExhausted: true }),
+          incomplete("Xe tải 2,5 tấn", 200_000, { budgetExhausted: true, unplacedCartons: 1 }),
         ]}
       />,
     );
@@ -378,14 +388,14 @@ describe("Phương án xe rẻ nhất (QUYET-DINH B9): doanh nghiệp tự chọ
     );
   });
 
-  it("phương án thiếu thùng, hết thời gian tính hoặc không có giá không bao giờ là đề xuất — không phương án nào đủ điều kiện thì không đánh dấu", () => {
+  it("phương án thiếu thùng, loại xe không tính kịp hoặc không có giá không bao giờ là đề xuất — không phương án nào đủ điều kiện thì không đánh dấu", () => {
     render(
       <ShippingVehiclesResult
         plannedDeliveryBatches={1}
         perBatch={null}
         whole={[
           incomplete("Xe bán tải", 100_000, { unplacedCartons: 1 }),
-          incomplete("Xe tải 2,5 tấn", 200_000, { budgetExhausted: true }),
+          timedOut("Xe tải 2,5 tấn", 60, 200_000),
           option("Container 40HC", 1, 30, null),
         ]}
       />,
@@ -419,5 +429,83 @@ describe("Phương án xe rẻ nhất (QUYET-DINH B9): doanh nghiệp tự chọ
     expect(within(perBatch).getByRole("row", { name: /Xe tải 8 tấn/ })).not.toHaveTextContent(
       SUGGESTED,
     );
+  });
+});
+
+describe("SE2 sau vòng sửa 1 của BE (BE-2 review): loại xe không tính kịp, kết quả bị cắt", () => {
+  const SUGGESTED = "Đề xuất - chi phí thấp nhất";
+  const TIMED_OUT = "Hết thời gian tính, thử lại";
+  const CUT_OFF =
+    "Hết thời gian tính cho mọi loại xe — kết quả này không được lưu. Bấm lại để tính.";
+
+  it("loại xe không tính kịp (timedOut) → 'Hết thời gian tính, thử lại' thay cho số; hết ngân sách mà xếp đủ thùng vẫn là phương án hoàn chỉnh, được đề xuất", () => {
+    // Parsed as the screen parses SE2: the schema must keep `timedOut`.
+    const { whole } = quoteShippingVehiclesSchema.parse({
+      ...VEHICLES,
+      plannedDeliveryBatches: 1,
+      perBatch: null,
+      whole: [
+        // BE order: cheapest complete first (a complete option may have run out of its search budget).
+        { ...option("Xe tải 2,5 tấn", 2, 90, 900_000), budgetExhausted: true },
+        option("Xe tải 8 tấn", 1, 40, 2_500_000),
+        timedOut("Xe bán tải", 60, 100_000),
+      ],
+    });
+    render(<ShippingVehiclesResult plannedDeliveryBatches={1} perBatch={null} whole={whole} />);
+    const table = screen.getByRole("table", { name: "Cả đơn — ước lượng" });
+    const complete = within(table).getByRole("row", { name: /Xe tải 2,5 tấn/ });
+    expect(complete).toHaveTextContent(SUGGESTED);
+    expect(complete).toHaveTextContent("hết thời gian tính, có thể dư xe");
+    expect(within(table).getAllByText(SUGGESTED)).toHaveLength(1);
+    const late = within(table).getByRole("row", { name: /Xe bán tải/ });
+    expect(late).toHaveTextContent(TIMED_OUT);
+    expect(late).not.toHaveTextContent("%");
+    expect(late).not.toHaveTextContent("100.000");
+    expect(late).not.toHaveTextContent("chưa xếp được");
+  });
+
+  it("cutOff → báo kết quả không được lưu, bảo bấm lại; vẫn hiện bảng", async () => {
+    renderBox(
+      "SALES_STAFF",
+      {
+        [VEHICLES_URL]: () => ({
+          ...VEHICLES,
+          estimateId: null,
+          plannedDeliveryBatches: 1,
+          perBatch: null,
+          perBatchTotals: null,
+          whole: [timedOut("Xe tải 1,5 tấn", 60, 1_800_000)],
+          cutOff: true,
+        }),
+      },
+      { quoteId: QUOTE_ID },
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "60");
+    await screen.findByText("60 thùng · 1,200 m³ · 300,0 kg");
+    await user.click(screen.getByRole("button", { name: "Ước lượng số xe" }));
+    expect(await screen.findByText(CUT_OFF)).toBeVisible();
+    const row = within(screen.getByRole("table", { name: "Cả đơn — ước lượng" })).getByRole("row", {
+      name: /Xe tải 1,5 tấn/,
+    });
+    expect(row).toHaveTextContent(TIMED_OUT);
+  });
+
+  it("thẻ của nháp đã lưu: SE2 trả cutOff → báo không lưu ngay trên thẻ (lần gần nhất của thẻ không đổi)", async () => {
+    mockApi("SALES_STAFF", {
+      get: { [SE3_URL]: () => ({ sent: [] }) },
+      post: {
+        [VEHICLES_URL]: () => ({
+          ...VEHICLES,
+          estimateId: null,
+          whole: [timedOut("Xe tải 1,5 tấn", 60, 1_800_000)],
+          cutOff: true,
+        }),
+      },
+    });
+    renderScreen(<QuoteShippingEstimateCard quote={SAVED_DRAFT} />, "SALES_STAFF");
+    await userEvent.click(await screen.findByRole("button", { name: "Ước lượng số xe" }));
+    expect(await screen.findByText(CUT_OFF)).toBeVisible();
+    expect(screen.getByText("Không có ước lượng")).toBeVisible();
   });
 });

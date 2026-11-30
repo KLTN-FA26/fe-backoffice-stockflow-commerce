@@ -19,9 +19,10 @@ const NUM = `${TD} text-right tabular-nums`;
 /**
  * Vehicles per vehicle type (SE2 / SE3 `VehicleOption`): type, vehicles, how full the last one is, reference rental
  * price and what the vehicles would cost in all (vehicles × price). A run cut short by its time budget or leaving cartons
- * unplaced says so under the type — an estimate, never a load plan. The cheapest complete, priced option is marked
- * "Đề xuất - chi phí thấp nhất" (QUYET-DINH B9): the business hires its own vehicles, so it should see what costs it
- * least; an option with no price or that is incomplete is never the suggestion.
+ * unplaced says so under the type — an estimate, never a load plan. A type not planned in time (`timedOut`) has no
+ * figure: its row reads "Hết thời gian tính, thử lại" instead of numbers. The cheapest complete, priced option planned in
+ * time is marked "Đề xuất - chi phí thấp nhất" (QUYET-DINH B9): the business hires its own vehicles, so it should see
+ * what costs it least; an option with no price, incomplete or timed out is never the suggestion.
  */
 export function VehicleOptionsTable({
   title,
@@ -59,6 +60,7 @@ export function VehicleOptionsTable({
         </thead>
         <tbody className="divide-y divide-[var(--table-line)]">
           {options.map((option) => {
+            if (option.timedOut) return <TimedOutRow key={option.vehicleTypeId} option={option} />;
             const total = vehicleOptionTotal(option);
             const currency = option.currency ?? "VND";
             return (
@@ -92,5 +94,19 @@ export function VehicleOptionsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** A type not planned in time: nothing placed, so no vehicles, fill nor cost — only that it may be asked again. */
+function TimedOutRow({ option }: { option: VehicleOption }) {
+  return (
+    <tr>
+      <td className={TD}>
+        <span className="text-ink-primary block">{option.name}</span>
+      </td>
+      <td colSpan={4} className={`${TD} text-warning-ink text-right text-xs`}>
+        {V.timedOut}
+      </td>
+    </tr>
   );
 }
