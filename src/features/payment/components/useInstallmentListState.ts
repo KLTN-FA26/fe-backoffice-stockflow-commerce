@@ -10,6 +10,8 @@ import {
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
+
 import { useInstallments } from "../queries";
 import { usePagedList } from "@/hooks/use-paged-list";
 
@@ -43,6 +45,9 @@ export function useInstallmentListState(canRead: boolean) {
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   const [orderId, setOrderId] = useQueryState("orderId", parseAsString.withDefault(""));
 
+  // Q-9: "Khách của tôi" — mặc định bật ở hồ sơ Kinh doanh (nhắc thu khách mình lo); chờ biết hồ sơ rồi mới tải
+  const mine = useResponsibleToMeFilter();
+
   const owingByDefault = !status && !customerId && !orderId;
   /** Đang xem đúng công nợ phải thu (BE-5 `owing=true`): theo URL, không có thì theo mặc định. */
   const receivablesOn = owing ?? owingByDefault;
@@ -61,8 +66,9 @@ export function useInstallmentListState(canRead: boolean) {
       dueBefore: dueBefore || undefined,
       customerId: customerId || undefined,
       orderId: orderId || undefined,
+      responsibleToMe: mine.value || undefined,
     },
-    { enabled: canRead },
+    { enabled: canRead && mine.value !== undefined },
   );
 
   /** Bộ lọc người dùng chọn (ngoài "Công nợ phải thu"). */
@@ -74,11 +80,18 @@ export function useInstallmentListState(canRead: boolean) {
     overdue !== null ||
     !!dueBefore ||
     !!customerId ||
-    !!orderId;
+    !!orderId ||
+    // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
+    !mine.isDefault;
   /** Đang thu hẹp danh sách, kể cả "Công nợ phải thu". */
   const hasFilters = narrowed || receivablesOn;
   /** Đúng hàng việc mặc định (Công nợ phải thu, không lọc gì thêm) — rỗng nghĩa là "không còn đợt nào cần thu". */
   const defaultQueue = receivablesOn && owing === null && !narrowed;
+  /**
+   * "Đã giao, chưa thu" (HOP-DONG-API-2 §C6, E-BO8): đúng `milestone=AFTER_DELIVERY&owing=true` trên URL — hai bộ lọc có
+   * sẵn của `GET /installments`, không phải tham số mới.
+   */
+  const deliveredNotCollected = milestone === "AFTER_DELIVERY" && owing === true;
   /** Khác cấu hình mặc định (để bật "Đặt lại"): bộ lọc nào đó, hoặc "Công nợ phải thu" lệch mặc định. */
   const changedFromDefault = narrowed || receivablesOn !== owingByDefault;
 
@@ -99,6 +112,8 @@ export function useInstallmentListState(canRead: boolean) {
     void setDueBefore("");
     void setCustomerId("");
     void setOrderId("");
+    // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+    mine.reset();
     paged.clearSort();
     paged.resetPage();
   };
@@ -125,6 +140,17 @@ export function useInstallmentListState(canRead: boolean) {
     defaultQueue,
     changedFromDefault,
     receivablesOn,
+    deliveredNotCollected,
+    /**
+     * Bật: ghi cả hai tham số lên URL (kể cả `owing=true` dù trùng mặc định) để link gửi đi luôn ra cùng danh sách;
+     * tắt: bỏ cả hai, về mặc định.
+     */
+    toggleDeliveredNotCollected: () => {
+      const on = !deliveredNotCollected;
+      void setMilestone(on ? "AFTER_DELIVERY" : null);
+      void setOwing(on ? true : null);
+      paged.resetPage();
+    },
     setStatus: filter(setStatus),
     setMilestone: filter(setMilestone),
     setReached: filter(setReached),
@@ -133,6 +159,20 @@ export function useInstallmentListState(canRead: boolean) {
     setDueBefore: filter(setDueBefore),
     setCustomerId: filter(setCustomerId),
     setOrderId: filter(setOrderId),
+    responsibleToMe: mine.value === true,
+    /** Phạm vi khách của bảng — dải số đếm đầu trang dùng đúng phạm vi này (§E2, B4). */
+    kpiScope: {
+      ready: mine.value !== undefined,
+      responsibleToMe: mine.value === true,
+      explicit: !mine.isDefault,
+    },
+    /** "Khách của tôi" lệch mặc định của hồ sơ (hiện chip trên thanh Cấu hình). */
+    responsibleToMeChanged: !mine.isDefault,
+    setResponsibleToMe: filter(mine.set),
+    resetResponsibleToMe: () => {
+      mine.reset();
+      paged.resetPage();
+    },
     /** Bật / tắt "Công nợ phải thu"; trùng mặc định thì xoá hẳn tham số khỏi URL. */
     toggleReceivables: () => {
       const next = !receivablesOn;

@@ -1,0 +1,250 @@
+/**
+ * HOP-DONG-API-1 §E2: link của một hàng "Việc của bạn" mở màn gửi ĐÚNG tham số BE mà hàng đã đếm — số trên thẻ bằng số
+ * dòng màn mở ra. `work-queues.test.ts` chỉ kiểm chuỗi link; ở đây render thật màn đích với query của link, bằng người
+ * dùng của đúng hồ sơ công việc có hàng đó (mặc định của hồ sơ — vd "Khách tôi phụ trách" của Sale — cũng phải khớp), và
+ * so lần gọi danh sách ĐẦU TIÊN với tham số đếm. Mỗi màn đích khai ở `TARGETS`; hàng nào trỏ tới màn chưa khai thì test
+ * "mọi hàng có màn đích" báo.
+ */
+import { screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import {
+  ADMIN_ROUTES,
+  CANCELLATION_REQUEST_PERMISSIONS,
+  CHAT_PERMISSIONS,
+  ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
+} from "@/constants";
+import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import {
+  PAYMENT_REFUND_PERMISSIONS,
+  PAYMENT_SCHEDULE_PERMISSIONS,
+  SALES_CONTRACT_PERMISSIONS,
+} from "@/constants/permissions";
+import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
+import { BankTransactionList } from "@/features/bank-transaction/components/BankTransactionList";
+import { ChatInbox } from "@/features/chat";
+import { workQueueCards, workQueueHref } from "@/features/dashboard";
+import { EInvoiceList } from "@/features/einvoice";
+import { DesignQuoteRequestList, ProjectQuoteRequestList } from "@/features/design-quote-request";
+import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
+import { ContractList } from "@/features/order/components/contract/ContractList";
+import { OrderProgressPage } from "@/features/order-progress";
+import { InstallmentList, RefundList } from "@/features/payment";
+import { PaymentScheduleQueue } from "@/features/payment-schedule";
+import { QuoteList } from "@/features/quote";
+import { ReturnList } from "@/features/return";
+import { bePage, mockApi, renderScreen } from "@/test/api-screen";
+
+import type { ReactElement } from "react";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
+import type { WorkProfileKey } from "@/components/backoffice/work-profiles";
+import type { WorkQueueRow } from "@/features/dashboard";
+import type { TestRole } from "@/test/api-screen";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+/** Người dùng của mỗi hồ sơ công việc: quyền đặc trưng khớp đúng một hồ sơ (§E1). */
+const PROFILE_ROLE: Record<WorkProfileKey, TestRole> = {
+  sales: "SALES_STAFF",
+  "sales-lead": "SALES_MANAGER",
+  finance: "ACCOUNTANT",
+};
+
+interface Target {
+  ui: () => ReactElement;
+  /**
+   * Quyền mở màn + đọc danh sách mà bộ quyền test của vai trò còn thiếu (`ROLE_PERMISSIONS` không chép mọi mã của BE).
+   * Không bao giờ thêm quyền đặc trưng của hồ sơ (lập báo giá, duyệt giá, lập phiếu thu): hồ sơ phải giữ nguyên.
+   */
+  extra?: readonly PermissionCode[];
+  /** Endpoint danh sách của màn — vắng = endpoint hàng đếm (khác khi hàng đọc endpoint đếm riêng, Q-7). */
+  endpoint?: string;
+  /** Câu trả lời rỗng của endpoint đó (mặc định một trang rỗng). */
+  empty?: () => unknown;
+  /** Lần gọi của bảng — bỏ lần đếm phụ của màn (vd số trên tab, `size=1`). */
+  isTableCall?: (params: Record<string, string>) => boolean;
+}
+
+const notCountCall = (params: Record<string, string>) => params.size !== "1";
+
+const TARGETS: Record<string, Target> = {
+  [BANK_TRANSACTION_ROUTES.list]: {
+    ui: () => <BankTransactionList />,
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.chat.list]: {
+    ui: () => <ChatInbox />,
+    // Hàng chat của quản lý cần quyền giám sát (bộ quyền test của SALES_MANAGER chưa có); hàng "Khách đang chờ trả lời"
+    // của Sale gửi đúng `awaitingReply=true`, không cờ phạm vi
+    extra: [CHAT_PERMISSIONS.superviseRead],
+  },
+  [ADMIN_ROUTES.quotes.list]: { ui: () => <QuoteList />, isTableCall: notCountCall },
+  [CONTRACT_ESIGN_PATHS.route]: {
+    ui: () => <ContractList />,
+    extra: [SALES_CONTRACT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.orderProgress]: {
+    ui: () => <OrderProgressPage />,
+    extra: [PRODUCTION_SCHEDULE_PERMISSIONS.viewPage, PRODUCTION_SCHEDULE_PERMISSIONS.read],
+    empty: () => ({ rows: bePage([]), orderCount: 0 }),
+  },
+  [ADMIN_ROUTES.designQuoteRequests.list]: {
+    ui: () => <DesignQuoteRequestList />,
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.designProjectQuoteRequests.list]: {
+    ui: () => <ProjectQuoteRequestList />,
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.orders.cancellationRequests]: {
+    ui: () => <CancellationRequestList />,
+    extra: [CANCELLATION_REQUEST_PERMISSIONS.read],
+  },
+  // Hàng đọc số đếm Q-7; màn đọc danh sách Q-6 với cùng `status` + `responsibleToMe` (danh sách không phân trang)
+  [ADMIN_ROUTES.orders.deliveryFailures]: {
+    ui: () => <DeliveryFailureList />,
+    extra: [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read],
+    endpoint: "/orders/delivery-failures",
+    empty: () => [],
+  },
+  [RETURN_ROUTES.list]: {
+    ui: () => <ReturnList />,
+    extra: [RMA_PERMISSIONS.viewPage, RMA_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [PAYMENT_ROUTES.installments.list]: {
+    ui: () => <InstallmentList />,
+    extra: [PAYMENT_INSTALLMENT_PERMISSIONS.viewPage, PAYMENT_INSTALLMENT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [PAYMENT_ROUTES.refunds.list]: {
+    ui: () => <RefundList />,
+    extra: [PAYMENT_REFUND_PERMISSIONS.viewPage, PAYMENT_REFUND_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [EINVOICE_ROUTES.list]: {
+    ui: () => <EInvoiceList />,
+    extra: [EINVOICE_PERMISSIONS.viewPage, EINVOICE_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.paymentSchedules]: {
+    ui: () => <PaymentScheduleQueue />,
+    extra: [PAYMENT_SCHEDULE_PERMISSIONS.read, PAYMENT_SCHEDULE_PERMISSIONS.approve],
+  },
+};
+
+/** Tham số không phải bộ lọc: trang, cỡ trang, trần danh sách không phân trang. */
+const PAGING = new Set(["page", "size", "limit"]);
+
+/**
+ * Tham số một lần gọi như BE nhận: `URLSearchParams` hay object đều thành `{tên: chuỗi}`; giá trị lặp (`status=A&status=B`)
+ * hoặc mảng gộp bằng dấu phẩy — Spring gắn cả hai dạng vào cùng một `List` (hàng trả hàng đếm `status=A,B,…`).
+ */
+function sentParams(config: unknown): Record<string, string> {
+  const raw = (config as { params?: unknown } | undefined)?.params;
+  const pairs: [string, string][] = [];
+  if (raw instanceof URLSearchParams) pairs.push(...raw.entries());
+  else if (raw && typeof raw === "object")
+    for (const [key, value] of Object.entries(raw)) {
+      if (value === undefined || value === null || value === "") continue;
+      for (const item of Array.isArray(value) ? value : [value]) pairs.push([key, String(item)]);
+    }
+  const out: Record<string, string> = {};
+  for (const [key, value] of pairs) out[key] = key in out ? `${out[key]},${value}` : value;
+  return out;
+}
+
+const TODAY = "2026-11-29";
+const PROFILES = ["sales", "sales-lead", "finance"] as const;
+const allRows = PROFILES.flatMap((profile) =>
+  workQueueCards(profile, TODAY).flatMap((card) => card.rows.map((row) => ({ profile, row }))),
+);
+const rows = allRows.filter(({ row }) => row.route in TARGETS);
+
+describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đếm", () => {
+  it("phủ các hàng của mọi màn đích có lệnh đếm theo bộ lọc", () => {
+    const keys = rows.map(({ row }) => row.key);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "bank-received",
+        "bank-needs-review",
+        "awaiting-reply",
+        "chats-escalated",
+        "quote-changes-requested",
+        "quote-accepted",
+        "quote-expiring",
+        "contract-draft-rejected",
+        "contract-awaiting-customer",
+        "contract-awaiting-company",
+        "samples-awaiting-customer",
+        "orders-with-delay-alert",
+        "single-ready",
+        "project-ready",
+        "single-waiting-design",
+        "project-waiting-design",
+        "cancellations-pending",
+        "deliveries-to-decide",
+        "returns-open",
+        "installments-owing",
+        "installments-overdue",
+        "refunds-outstanding",
+        "payment-schedules-awaiting",
+        "invoices-buyer-incomplete",
+        "invoices-email-missing",
+      ]),
+    );
+  });
+
+  it.each(rows.map(({ profile, row }) => [`${profile} · ${row.key}`, profile, row] as const))(
+    "%s",
+    async (_name, profile, row: WorkQueueRow) => {
+      const target = TARGETS[row.route]!;
+      const role = PROFILE_ROLE[profile];
+      const endpoint = target.endpoint ?? row.path;
+      const { get } = mockApi(
+        role,
+        { get: { [endpoint]: target.empty ?? (() => bePage([])) } },
+        { extra: target.extra },
+      );
+      const href = workQueueHref(row);
+      renderScreen(target.ui(), role, new URL(href, "http://bo.test").search);
+      const first = await vi.waitFor(
+        () => {
+          const call = get.mock.calls
+            .filter(([url]) => url === endpoint)
+            .map(([, config]) => sentParams(config))
+            .find(target.isTableCall ?? (() => true));
+          if (!call) throw new Error(`chưa gọi ${endpoint}`);
+          return call;
+        },
+        { timeout: 4000 },
+      );
+      const sent = Object.fromEntries(Object.entries(first).filter(([key]) => !PAGING.has(key)));
+      expect(sent).toEqual(row.params);
+      // Màn không gọi trước một lần với mặc định khác rồi mới gọi đúng (§E2 "không hiện số sai")
+      expect(screen.queryByText("Không có mock")).toBeNull();
+    },
+  );
+});

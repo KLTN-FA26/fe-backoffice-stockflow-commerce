@@ -8,6 +8,8 @@
 
 import { z } from "zod";
 
+import { SHIPPING_WAREHOUSE_CHANGE_LOCKS } from "@/constants/labels-order-shipping-warehouse";
+
 const cartonCount = z.number().int().nonnegative();
 const volumeM3 = z.number().nullish();
 
@@ -21,7 +23,9 @@ export const shippingLineAvailabilitySchema = z.object({
 
 /**
  * BE `Option`: một kho đơn có thể xuất từ đó + sức chứa (m³, docs 06 §4.6). `neededM3` null khi thùng của một SKU chưa có
- * kích thước; `exceedsProjected` / `exceedsIfAllApproved` là CẢNH BÁO (BR-25), không bao giờ là từ chối.
+ * kích thước; `exceedsProjected` / `exceedsIfAllApproved` là CẢNH BÁO (BR-25), không bao giờ là từ chối. Người gọi không có
+ * `warehouse-capacity:READ` (Sale — HOP-DONG-API-1 §C-W W-1, QUYET-DINH B3) nhận cả bốn số m³ rỗng (vắng khỏi JSON); hai
+ * cờ cảnh báo và `capacityComputed` vẫn có.
  */
 export const shippingWarehouseOptionSchema = z.object({
   warehouseId: z.string(),
@@ -36,13 +40,25 @@ export const shippingWarehouseOptionSchema = z.object({
   neededM3: volumeM3,
   exceedsProjected: z.boolean().default(false),
   exceedsIfAllApproved: z.boolean().default(false),
+  /** BE tính được thể tích phần phải sản xuất (mọi thùng có kích thước). */
+  capacityComputed: z.boolean().default(false),
 });
+
+/**
+ * `changeLock` (§C-W W-1). BE cũ chưa gửi → `NONE` (BE vẫn chặn bằng 409); mã lạ của BE mới → cũng `NONE`: FE không bịa
+ * lý do, nút chọn vẫn bấm được và BE trả 409 kèm câu báo.
+ */
+const changeLockSchema = z
+  .union([z.enum(SHIPPING_WAREHOUSE_CHANGE_LOCKS), z.string().transform(() => "NONE" as const)])
+  .default("NONE");
 
 /** BE `Options`: các kho xếp theo gợi ý (tốt nhất đầu danh sách — docs 17 §4.2 bước 2, C3) + kho đã chọn (nếu có). */
 export const shippingWarehouseOptionsSchema = z.object({
   orderId: z.string(),
   chosenWarehouseId: z.string().nullish(),
   warehouses: z.array(shippingWarehouseOptionSchema).default([]),
+  /** Vì sao chưa chọn / đổi kho được lúc này (BE xét theo thứ tự ORDER_STATUS → STOCK_HELD → PRODUCTION_ORDER_SENT). */
+  changeLock: changeLockSchema,
 });
 
 /** BE `LineCoverage`: một dòng hàng — cần, đã giữ, còn thiếu (thùng). */

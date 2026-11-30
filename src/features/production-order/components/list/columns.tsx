@@ -1,5 +1,7 @@
 "use client";
 
+import { Eye } from "lucide-react";
+
 import { PRODUCTION_LABELS, PRODUCTION_ORDER_COLUMNS as C } from "@/constants";
 import { formatNumber } from "@/lib/format";
 
@@ -9,7 +11,15 @@ import {
   receivingWarehouseCode,
 } from "@/features/production-order/selectors";
 
-import { CELL, codeCell, dateCell, textCell, ToneDot } from "@/components/shared/column-helpers";
+import {
+  CELL,
+  codeCell,
+  dateCell,
+  EMPTY_CELL,
+  textCell,
+  ToneDot,
+} from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { producerLabel, ProductionStatusDot, shortId } from "../parts";
 
@@ -19,20 +29,57 @@ import type { ProductionOrder } from "@/features/production-order/types";
 
 const L = PRODUCTION_LABELS.order;
 
-/** Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. */
+/** Key cột theo thứ tự hiển thị + cột thao tác — nguồn cho ẩn hiện cột (data-table-mode-a §4.2). */
+export const PRODUCTION_ORDER_COLUMN_KEYS = [
+  C.CODE,
+  C.PRODUCER,
+  C.WAREHOUSE,
+  C.NEED_BY,
+  C.EXPECTED,
+  C.CARTONS,
+  C.SAMPLE,
+  C.STATUS,
+  "actions",
+] as const;
+export type ProductionOrderColumn = (typeof PRODUCTION_ORDER_COLUMN_KEYS)[number];
+/** Mã (link chi tiết) và thao tác luôn hiện. */
+export const LOCKED_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] = [
+  C.CODE,
+  "actions",
+];
+export const PRODUCTION_ORDER_COLUMN_LABELS: Record<ProductionOrderColumn, string> = {
+  ...L.column,
+  actions: L.actions,
+};
+
+/** Cột "Thao tác": mọi thao tác của dòng gom vào nút "⋯" (backoffice-erp-ui A6). */
+export const productionOrderActionsColumn = (onOpen: (row: ProductionOrder) => void) =>
+  rowActionsColumn<ProductionOrder>((row) => ({
+    label: L.rowActions(row.code),
+    actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => onOpen(row) }],
+  }));
+
+/**
+ * Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. Cột
+ * đơn vị chỉ có khi người xem được biết đơn vị sản xuất (`production-dispatch:READ`, §C-G G-2).
+ */
 export function buildProductionOrderColumns(
   producerOf: (id: string) => ProducerRef | undefined,
+  showProducer = true,
 ): ColumnDef<ProductionOrder>[] {
   const col = L.column;
+  const producer = textCell<ProductionOrder>(
+    C.PRODUCER,
+    col.producer,
+    // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được)
+    (row) =>
+      producerLabelOf(row) ??
+      (row.producerId ? producerLabel(producerOf(row.producerId), row.producerId) : EMPTY_CELL),
+    { color: "primary" },
+  );
   return [
     codeCell<ProductionOrder>(C.CODE, col.code, (row) => row.code),
-    textCell<ProductionOrder>(
-      C.PRODUCER,
-      col.producer,
-      // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được)
-      (row) => producerLabelOf(row) ?? producerLabel(producerOf(row.producerId), row.producerId),
-      { color: "primary" },
-    ),
+    ...(showProducer ? [producer] : []),
     {
       key: C.WAREHOUSE,
       header: col.warehouse,
@@ -71,6 +118,8 @@ export function buildProductionOrderColumns(
       key: C.STATUS,
       header: col.status,
       cell: (row) => <ProductionStatusDot status={row.status} />,
+      // Không xuống dòng: nhãn trạng thái dài ("Đã gửi đơn vị sản xuất") không bị cắt; cột ghim phải là "Thao tác"
+      className: "whitespace-nowrap",
     },
   ];
 }

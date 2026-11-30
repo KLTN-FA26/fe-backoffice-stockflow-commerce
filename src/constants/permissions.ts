@@ -552,6 +552,16 @@ export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
 } as const;
 
 /**
+ * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
+ * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
+ * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
+  create: "sales-quote-shipping-estimates:CREATE",
+  read: "sales-quote-shipping-estimates:READ",
+} as const;
+
+/**
  * Đơn sản xuất — resource `production-orders` (BE `OrderResources.PRODUCTION_ORDERS`, PermissionMatrixTest; docs 17
  * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi cho đơn vị sản xuất, ghi nhận nhận đơn, ngày dự
  * kiến, bắt đầu sản xuất, huỷ, đóng, gửi lại mail, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
@@ -823,4 +833,71 @@ export const SHIPMENT_CANCELLATION_PERMISSIONS = {
 export const CUSTOMER_LEGAL_PROFILE_PERMISSIONS = {
   read: "customer-legal-profiles:READ",
   update: "customer-legal-profiles:UPDATE",
+} as const;
+
+/* ── Màn theo vai trò, đợt 1 (HOP-DONG-API-1 §B1/§B7, BE migration V20270130000100) ──────────────────────── */
+
+/**
+ * Thương hiệu & danh mục — resource riêng `product-taxonomy` (BE `ProductResources.TAXONOMY`), tách khỏi
+ * `product-products` để Sale giữ quyền sửa sản phẩm mà không sửa được cây danh mục. Đọc vẫn là `product-products:READ`.
+ * Seed: chép cho mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale (QUYET-DINH F3) — hệ thống: SM, SA.
+ */
+export const PRODUCT_TAXONOMY_PERMISSIONS = {
+  create: "product-taxonomy:CREATE",
+  update: "product-taxonomy:UPDATE",
+} as const;
+
+/**
+ * Slug và SEO của sản phẩm trên storefront — `PUT /products/{id}/ecommerce` (BE `CatalogListingsResourceDeclaration`).
+ * Xuất bản / gỡ xuất bản vẫn là `product-products:APPROVE`. Seed: SM, SA.
+ */
+export const CATALOG_LISTING_PERMISSIONS = {
+  update: "catalog-listings:UPDATE",
+} as const;
+
+/**
+ * Phạm vi hoá đơn điện tử (BE `InvoicingResources`, QUYET-DINH F1/F5):
+ * - `allCustomers`: đọc hoá đơn của mọi khách và bảng kê (`GET /einvoices/register`) — SM, ACC, SA. Không có mã này
+ *   thì BE chỉ trả hoá đơn của khách người gọi phụ trách / đang lo thay / khách chưa có Sale (404 cho hoá đơn khác).
+ * - `providerCalls`: nhật ký gọi nhà cung cấp hoá đơn (`GET /einvoices/{id}/provider-calls`) — ACC, SA.
+ * - `resendEmail`: gửi lại e-mail hoá đơn (`POST /einvoices/{id}/email`) — SS, SM, ACC, SA; thay cho
+ *   `customer-legal-profiles:UPDATE` (Kế toán mất quyền sửa hồ sơ pháp lý nhưng vẫn gửi lại được).
+ */
+export const EINVOICE_SCOPE_PERMISSIONS = {
+  allCustomers: "einvoices-all-customers:READ",
+  providerCalls: "einvoice-provider-calls:READ",
+  resendEmail: "einvoice-mails:UPDATE",
+} as const;
+
+/**
+ * Phiếu gửi đơn sản xuất, nhật ký gửi và thông tin đơn vị sản xuất (BE `OrderResources.PRODUCTION_DISPATCH`):
+ * `GET /production-orders/{id}/slip`, `/dispatch`; không có mã này thì BE trả `producerId/producerName/acceptanceNote`
+ * rỗng và từ chối lọc theo `producerId` (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
+ */
+export const PRODUCTION_DISPATCH_PERMISSIONS = {
+  read: "production-dispatch:READ",
+} as const;
+
+/**
+ * Lịch thanh toán mặc định của khách — resource `customer-payment-schedules` (BE `PaymentScheduleController`):
+ * READ xem lịch và hàng chờ duyệt (`GET /customers/payment-schedules`), UPDATE đề xuất / lưu (Sale chỉ khách mình
+ * phụ trách — BR-S12), APPROVE duyệt lịch có đợt sau giao (Kế toán). Seed sau đợt 1: UPDATE = SS, ACC, SA.
+ */
+export const PAYMENT_SCHEDULE_PERMISSIONS = {
+  read: "customer-payment-schedules:READ",
+  update: "customer-payment-schedules:UPDATE",
+  approve: "customer-payment-schedules:APPROVE",
+} as const;
+
+/** Truy xuất lô — resource `inventory-lot-traces` (BE `LotTraceController`, `/inventory/lots`). */
+export const LOT_TRACE_PERMISSIONS = {
+  viewPage: "inventory-lot-traces:VIEW_PAGE",
+  read: "inventory-lot-traces:READ",
+} as const;
+
+/** Báo cáo Xuất–nhập–tồn — resource `reporting-stock-summary` (BE `/reports/stock-summary`, `/lines`, export). */
+export const STOCK_SUMMARY_PERMISSIONS = {
+  viewPage: "reporting-stock-summary:VIEW_PAGE",
+  read: "reporting-stock-summary:READ",
+  export: "reporting-stock-summary:EXPORT",
 } as const;

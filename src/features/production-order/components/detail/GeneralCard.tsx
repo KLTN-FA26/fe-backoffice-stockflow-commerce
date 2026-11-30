@@ -61,7 +61,12 @@ export function GeneralCard({
   // Thiếu quyền đọc thì không gọi (403 làm tải lại quyền toàn app) — hiện mã rút gọn thay tên
   const can = usePermissionChecker();
   // #286: BE kèm tên đơn vị → chỉ tra danh mục khi BE cũ chưa kèm
-  const producers = useProducerDirectory(can(PRODUCER_PERMISSIONS.read) && !order.producerName);
+  // §C-G G-2 (QUYET-DINH B6): BE bỏ đơn vị sản xuất + ghi chú nhận đơn với người không có `production-dispatch:READ` →
+  // khối đó ẩn hẳn (không hiện "—", không tra danh mục).
+  const producerId = order.producerId;
+  const producers = useProducerDirectory(
+    can(PRODUCER_PERMISSIONS.read) && !!producerId && !order.producerName,
+  );
   const batches = useSalesOrderBatches(
     order.salesOrderId,
     can(ORDER_DELIVERY_BATCH_PERMISSIONS.read),
@@ -89,8 +94,11 @@ export function GeneralCard({
     <DetailSection title={L.general} icon={Info}>
       <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
         <InfoRow label={PRODUCTION_LABELS.order.column.code}>
-          <span className="inline-flex items-center gap-3">
-            <span className="font-[family-name:var(--font-mono)] font-medium">{order.code}</span>
+          {/* Mã luôn một dòng; trạng thái xuống dòng dưới để cột hẹp không bẻ mã giữa chừng */}
+          <span className="flex flex-col items-start gap-1">
+            <span className="font-[family-name:var(--font-mono)] font-medium whitespace-nowrap">
+              {order.code}
+            </span>
             <ProductionStatusDot status={order.status} />
           </span>
         </InfoRow>
@@ -118,10 +126,11 @@ export function GeneralCard({
             EMPTY_CELL
           )}
         </InfoRow>
-        <InfoRow label={L.producer}>
-          {producerLabelOf(order) ??
-            producerLabel(producers.byId(order.producerId), order.producerId)}
-        </InfoRow>
+        {producerId && (
+          <InfoRow label={L.producer}>
+            {producerLabelOf(order) ?? producerLabel(producers.byId(producerId), producerId)}
+          </InfoRow>
+        )}
         <InfoRow label={L.warehouse}>
           {codeNameLabel(receivingWarehouseCode(order), receivingWarehouseName(order)) ??
             shortId(order.receivingWarehouseId)}

@@ -76,5 +76,25 @@ export const QUOTE_FORM_LABELS = {
     readyToSend: "Báo giá đã đủ giá và phí — kiểm tra rồi bấm Gửi khách.",
   },
   send: { to: "Gửi cho", validUntil: "Hiệu lực đến hết ngày" },
-  convert: { defaultAddress: "Địa chỉ mặc định của khách" },
+  convert: {
+    defaultAddress: "Địa chỉ mặc định của khách",
+    /** E-BO4 (HOP-DONG-API-2 §C1): a warning only, never blocks the conversion. */
+    provinceDiffers: (quoteProvince: string) =>
+      `Địa chỉ giao đã chọn không ở ${quoteProvince} — tỉnh / thành giao dự kiến trên báo giá. Phí vận chuyển báo cho địa bàn đó; xem lại trước khi tạo đơn.`,
+  },
+  /** QF (HOP-DONG-API-2 §C1, E-BO1): reference values for the delivery plan, both optional. */
+  deliveryPlan: {
+    batches: "Số đợt giao dự kiến",
+    batchesUnit: "đợt",
+    batchesHint: "Từ 1 đến 20 đợt. Hợp đồng lập sau sẽ được gợi ý đúng số dòng đợt giao này.",
+    batchesInvalid: "Số đợt giao từ 1 đến 20",
+    province: "Tỉnh / thành giao",
+    provincePlaceholder: "Chọn tỉnh / thành",
+    provinceSearch: "Gõ tên tỉnh / thành…",
+    provinceLoading: "Đang tải danh sách tỉnh / thành…",
+    provinceEmpty: "Không có tỉnh / thành khớp.",
+    provinceFailed: "Không tải được danh sách tỉnh / thành.",
+    provinceRetry: "Thử lại",
+    provinceIncomplete: "Chọn lại tỉnh / thành giao trong danh sách",
+  },
 } as const;

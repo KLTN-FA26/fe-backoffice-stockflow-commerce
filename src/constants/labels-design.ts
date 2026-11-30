@@ -179,8 +179,6 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   createQuote: "Lập báo giá",
   viewDetail: "Xem chi tiết",
   close: "Đóng",
-  noConversation: "Khách chưa có hội thoại về thiết kế này",
-  noConversationProject: "Khách chưa có hội thoại về dự án này",
   quoteNotApproved: "Thiết kế chưa được duyệt hoặc chưa có SKU riêng — chưa lập báo giá được.",
   /** BE #451: lập báo giá dự án khi còn dòng chưa duyệt (`details.designIds`). */
   quoteNotApprovedNamed: (names: string) =>

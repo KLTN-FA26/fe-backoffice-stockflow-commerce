@@ -28,10 +28,10 @@ import { BackofficeShell, buildBreadcrumbItems } from "./BackofficeShell";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RoleName } from "@/lib/auth/roles";
 
-const navigation = vi.hoisted(() => ({ pathname: "/admin" }));
+const navigation = vi.hoisted(() => ({ pathname: "/admin", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: navigation.push, replace: vi.fn() }),
 }));
 
 const ADJUSTMENTS = "Điều chỉnh tồn";
@@ -41,6 +41,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   navigation.pathname = "/admin";
+  navigation.push.mockReset();
   useAppStore.setState({ focusMode: false, workspacePrefix: null });
 });
 
@@ -294,6 +295,18 @@ describe("Chế độ mở rộng (focusMode) và nút thu / mở sidebar", () =
     expect(useAppStore.getState().focusMode).toBe(false);
     expect(toggle("Thu nhỏ sidebar")).toBeInTheDocument();
   });
+
+  it("thu nhỏ sidebar → ẩn hẳn (không còn cột icon), nút trên topbar mở lại", async () => {
+    await renderShell([]);
+    await userEvent.click(toggle("Thu nhỏ sidebar"));
+    const sidebar = document.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]');
+    expect(sidebar).toHaveAttribute("data-state", "collapsed");
+    expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas");
+    // Không render bản cột icon (nút kính lúp "Tìm nhanh") — nội dung giữ nguyên bản mở rộng
+    expect(screen.queryByRole("button", { name: "Tìm nhanh" })).not.toBeInTheDocument();
+    await userEvent.click(toggle("Mở rộng sidebar"));
+    expect(sidebar).toHaveAttribute("data-state", "expanded");
+  });
 });
 
 describe("sidebar parent entries follow their visible items", () => {
@@ -315,7 +328,7 @@ describe("sidebar parent entries follow their visible items", () => {
     await showRoot();
     expect(parent("Hệ thống")).not.toBeInTheDocument();
     expect(navLink("Phân quyền")).not.toBeInTheDocument();
-    expect(navLink("Tổng quan")).toBeInTheDocument();
+    expect(navLink("Việc của bạn")).toBeInTheDocument();
   });
 
   it("a group with one allowed item shows that item as a direct link", async () => {
@@ -329,18 +342,6 @@ describe("sidebar parent entries follow their visible items", () => {
     await renderShell([IDENTITY_PERMISSIONS.rbacRead, IDENTITY_PERMISSIONS.usersRead]);
     await showRoot();
     expect(parent("Hệ thống")).toBeInTheDocument();
-  });
-
-  it("collapsed sidebar renders no separator for a group with no visible item", async () => {
-    await renderShell([]);
-    await userEvent.click(screen.getByRole("button", { name: "Thu nhỏ sidebar" }));
-    // Thu gọn: mỗi nhóm là một khối (vạch ngăn + icon) — khối nào cũng phải có ít nhất một link
-    const menu = sidebar().querySelector<HTMLElement>('[data-sidebar="menu"]');
-    if (!menu) throw new Error("Collapsed menu not rendered");
-    const groups = menu.querySelectorAll<HTMLElement>(":scope > *");
-    expect(groups.length).toBeGreaterThan(0);
-    for (const group of groups)
-      expect(within(group).queryAllByRole("link").length).toBeGreaterThan(0);
   });
 });
 
@@ -380,10 +381,9 @@ describe('tab "Kho" tách riêng', () => {
       const map = await screen.findByRole("link", { name: "Bản đồ kho" });
       expect(map).toHaveAttribute("href", ADMIN_ROUTES.warehouseMap.of("BD"));
       expect(map).not.toHaveAttribute("aria-current");
-      // Dòng tiêu đề panel (nút quay lại) đổi từ "Kho" thành tên + prefix kho đang làm việc
-      const back = screen.getByRole("button", { name: /^Quay lại Kho/ });
-      await waitFor(() => expect(back).toHaveTextContent("Kho Bình Dương"));
-      expect(back).toHaveTextContent("BD");
+      // Đầu panel là dòng đổi kho: tên + prefix kho đang làm việc
+      const switcher = await screen.findByRole("button", { name: "Đổi kho: BD" });
+      await waitFor(() => expect(switcher.parentElement).toHaveTextContent("Kho Bình Dương"));
       expect(navLink(label)).toHaveAttribute("aria-current", "page");
       expect(screen.queryByText(/bấm một kho ở Danh mục kho/)).not.toBeInTheDocument();
     },
@@ -394,7 +394,9 @@ describe('tab "Kho" tách riêng', () => {
     navigation.pathname = ADMIN_ROUTES.warehouses.list;
     await renderShell(PERMS);
     await waitFor(() => expect(screen.getByText(/bấm một kho ở Danh mục kho/)).toBeVisible());
-    expect(screen.getByRole("button", { name: /^Quay lại Kho/ })).toHaveTextContent(/^Kho$/);
+    const back = screen.getByRole("button", { name: /^Quay lại Kho/ });
+    expect(back.parentElement).toHaveTextContent(/^Kho$/);
+    expect(screen.queryByRole("button", { name: /Đổi kho/ })).toBeNull();
     expect(navLink("Bản đồ kho")).not.toBeInTheDocument();
   });
 
@@ -404,10 +406,10 @@ describe('tab "Kho" tách riêng', () => {
     await renderShell(PERMS);
     expect(navLink("Bản đồ kho")).toHaveAttribute("href", ADMIN_ROUTES.warehouseMap.of("HCM"));
     expect(navLink("Bản đồ kho")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: /^Quay lại Kho/ })).toHaveTextContent("HCM");
+    expect(screen.getByRole("button", { name: "Đổi kho: HCM" })).toBeInTheDocument();
   });
 
-  it("trong một kho → panel là các trang của kho đó; breadcrumb có kho + nút đổi kho", async () => {
+  it("trong một kho → panel là các trang của kho đó; breadcrumb có kho nhưng không có nút đổi kho", async () => {
     navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
     await renderShell(PERMS);
     expect(navLink("Bản đồ kho")).toHaveAttribute("aria-current", "page");
@@ -417,7 +419,8 @@ describe('tab "Kho" tách riêng', () => {
     );
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(crumbs).getByRole("link", { name: "Kho" })).toBeInTheDocument();
-    expect(within(crumbs).getByRole("button", { name: /Đổi kho: HCM/ })).toBeInTheDocument();
+    expect(crumbs).toHaveTextContent("HCM");
+    expect(within(crumbs).queryByRole("button", { name: /Đổi kho/ })).toBeNull();
     expect(crumbs).toHaveTextContent("Bản đồ kho");
   });
 
@@ -449,7 +452,12 @@ describe('tab "Kho" tách riêng', () => {
 
   it('trong một kho, có quyền phiếu nhận → "Nhận hàng" đứng đầu nhóm Vận hành, trước Cất hàng', async () => {
     navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
-    await renderShell([...PERMS, GOODS_RECEIPT_PERMISSIONS.viewPage]);
+    // Nhận hàng tại kho là kiểm đếm / xác nhận phiếu → gate UPDATE (HOP-DONG-API-1 §E1)
+    await renderShell([
+      ...PERMS,
+      GOODS_RECEIPT_PERMISSIONS.viewPage,
+      GOODS_RECEIPT_PERMISSIONS.update,
+    ]);
     const receiving = navLink("Nhận hàng");
     const putaway = navLink("Cất hàng");
     expect(receiving).toHaveAttribute(
@@ -461,6 +469,12 @@ describe('tab "Kho" tách riêng', () => {
     expect(
       receiving.compareDocumentPosition(putaway) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('chỉ xem phiếu nhận (VIEW_PAGE, không UPDATE — Kế toán) → không có "Nhận hàng" trong kho', async () => {
+    navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
+    await renderShell([...PERMS, GOODS_RECEIPT_PERMISSIONS.viewPage]);
+    expect(navLink("Nhận hàng")).not.toBeInTheDocument();
   });
 
   it('không có quyền phiếu nhận → panel trong kho không có "Nhận hàng"', async () => {
@@ -524,5 +538,118 @@ describe('tab "Kho" tách riêng', () => {
     ]);
     expect(navLink(MOVEMENTS)).toBeInTheDocument();
     expect(navLink("Danh mục kho")).not.toBeInTheDocument();
+  });
+});
+
+describe("Tìm nhanh trang (sidebar)", () => {
+  const openSearch = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("gõ tên trang không dấu → hiện trang, chọn thì điều hướng tới trang đó", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "dieu chinh ton");
+    await userEvent.click(within(dialog).getByRole("option", { name: new RegExp(ADJUSTMENTS) }));
+    expect(navigation.push).toHaveBeenCalledWith(INVENTORY_ROUTES.adjustments);
+  });
+
+  it("chỉ tìm thấy trang người dùng có quyền xem", async () => {
+    await renderShell([INVENTORY_PERMISSIONS.adjustmentViewPage]);
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), MOVEMENTS);
+    expect(within(dialog).queryByRole("option")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Không có trang phù hợp")).toBeInTheDocument();
+  });
+
+  it("Ctrl+K mở hộp tìm", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("phím F mở hộp tìm, nhưng gõ F trong ô nhập thì không", async () => {
+    await renderShell([]);
+    await userEvent.keyboard("f");
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByPlaceholderText("Tìm trang…");
+    await userEvent.type(input, "f");
+    expect(input).toHaveValue("f");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
+  const SALE: readonly PermissionCode[] = [
+    "sales-quotes:CREATE",
+    "sales-quotes:VIEW_PAGE",
+    "sales-orders:VIEW_PAGE",
+    "sales-order-credit-holds:VIEW_PAGE",
+    "payment-installments:VIEW_PAGE",
+    "production-schedule:VIEW_PAGE",
+    "production-orders:VIEW_PAGE",
+  ];
+  const FINANCE: readonly PermissionCode[] = [
+    "payment-receipts:CREATE",
+    "payment-receipts:VIEW_PAGE",
+    "payment-bank-transactions:VIEW_PAGE",
+  ];
+  const sidebar = () => {
+    const content = document.querySelector<HTMLElement>('[data-sidebar="content"]');
+    if (!content) throw new Error("Sidebar content not rendered");
+    return content;
+  };
+  const parent = (title: string) =>
+    within(sidebar()).queryByRole("button", { name: new RegExp(`^${title}`) });
+  const breadcrumb = () => screen.getByRole("navigation", { name: "Breadcrumb" });
+  afterEach(() => window.localStorage.clear());
+
+  it("Kinh doanh: nhóm theo việc của Sale, nhãn riêng; lịch và đơn sản xuất không lên menu", async () => {
+    await renderShell(SALE, "Sales Staff");
+    expect(parent("Tiền của khách")).toBeInTheDocument();
+    expect(parent("Sản xuất")).not.toBeInTheDocument();
+    await userEvent.click(parent("Tiền của khách") as HTMLElement);
+    expect(navLink("Lịch thu của khách")).toHaveAttribute("href", "/admin/payment/installments");
+    expect(navLink("Chờ Kế toán")).toHaveAttribute("href", "/admin/orders/credit-holds");
+    expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
+    // Một hồ sơ khớp → bố cục cố định, không có ô chọn bố cục
+    expect(screen.queryByRole("combobox", { name: "Bố cục menu" })).not.toBeInTheDocument();
+  });
+
+  it("breadcrumb mang nhãn của hồ sơ; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() => expect(within(breadcrumb()).getByText("Chờ Kế toán")).toBeInTheDocument());
+    cleanup();
+    navigation.pathname = ADMIN_ROUTES.productionOrders.list;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() => expect(within(breadcrumb()).getByText("Đơn sản xuất")).toBeInTheDocument());
+    expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
+  });
+
+  it("tìm nhanh trang dùng cùng menu đã tính (nhãn của hồ sơ, tên nhóm của hồ sơ)", async () => {
+    await renderShell(SALE, "Sales Staff");
+    await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "lich thu");
+    expect(
+      within(dialog).getByRole("option", { name: /Lịch thu của khách.*Tiền của khách/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("khớp nhiều hồ sơ → mặc định Tất cả chức năng, chọn Kế toán thì menu đổi và được nhớ theo người dùng", async () => {
+    await renderShell([...SALE, ...FINANCE], "Sales Staff");
+    const switcher = await screen.findByRole("combobox", { name: "Bố cục menu" });
+    expect(switcher).toHaveTextContent("Tất cả chức năng");
+    expect(parent("Thu tiền & công nợ")).not.toBeInTheDocument();
+    await userEvent.click(switcher);
+    await userEvent.click(await screen.findByRole("option", { name: "Kế toán" }));
+    await waitFor(() => expect(parent("Thu tiền & công nợ")).toBeInTheDocument());
+    // Mục Sale không thuộc hồ sơ Kế toán vẫn còn — trong nhóm cuối "Khác"
+    expect(parent("Khác")).toBeInTheDocument();
+    const userId = useAuthStore.getState().user?.userId;
+    expect(window.localStorage.getItem(`stockflow.work-profile:${userId}`)).toBe("finance");
   });
 });

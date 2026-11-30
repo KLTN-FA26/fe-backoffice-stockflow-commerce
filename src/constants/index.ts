@@ -59,12 +59,14 @@ export {
 export type { IdentityErrorCode } from "./labels-identity";
 export {
   CARTON_CHECK_ERROR_MESSAGES,
+  CARTON_CHECK_HOLD_ERROR_MESSAGES,
   CARTON_CHECK_FIELD_MESSAGES,
   CARTON_CHECK_INVALID_RESPONSE_MESSAGE,
   CARTON_CHECK_STALE_ERROR_CODES,
   CARTON_CHECK_VALIDATION_FIELD_MESSAGES,
   CARTON_NOT_CHECKED_MESSAGES,
   CARTON_SPEC_UNMEASURED_MESSAGES,
+  cartonCheckHoldReasonLabel,
 } from "./labels-carton-check";
 export {
   ORDER_ACTION_LABELS,
@@ -93,8 +95,11 @@ export {
   ORDER_SHIPMENT_READ_STATUSES,
   ORDER_SHIPMENT_STATUS_DISPLAY,
   ORDER_SHIPMENT_STATUSES,
+  FEE_BEARERS,
+  FEE_BEARER_LABELS,
 } from "./labels-order";
 export type { OrderErrorCode } from "./labels-order";
+export type { FeeBearer } from "./labels-order";
 export { PRODUCT_ERROR_MESSAGES, PRODUCT_REJECT_LABELS } from "./labels-product";
 export {
   MODEL3D_DIFFERENCE_MESSAGES,
@@ -206,7 +211,11 @@ export {
 } from "./labels-load-plan-editor";
 export { LOAD_PLAN_PRINT_LABELS } from "./labels-load-plan-print";
 export { LOAD_PLANNING_LABELS, PLACEMENT_RULE_LABELS } from "./labels-load-planning";
-export { SHIPPING_ERROR_MESSAGES, SHIPPING_FIELD_MESSAGES } from "./labels-shipping";
+export {
+  CARRIER_REFUSAL_CODE,
+  SHIPPING_ERROR_MESSAGES,
+  SHIPPING_FIELD_MESSAGES,
+} from "./labels-shipping";
 export {
   CARRIER_API_ENVIRONMENTS,
   CARRIER_CONFIG_LIMITS,
@@ -395,6 +404,14 @@ export {
   WAREHOUSE_LOCATION_PERMISSIONS,
   WAREHOUSE_CAPACITY_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
+  // Màn theo vai trò, đợt 1 (HOP-DONG-API-1 §B7): mã quyền mới của migration V20270130000100
+  CATALOG_LISTING_PERMISSIONS,
+  EINVOICE_SCOPE_PERMISSIONS,
+  LOT_TRACE_PERMISSIONS,
+  PAYMENT_SCHEDULE_PERMISSIONS,
+  PRODUCT_TAXONOMY_PERMISSIONS,
+  PRODUCTION_DISPATCH_PERMISSIONS,
+  STOCK_SUMMARY_PERMISSIONS,
 } from "./permissions";
 export {
   DELAY_ALERT_TYPES,
@@ -687,3 +704,8 @@ export {
   CARTON_SOURCES,
 } from "./labels-inventory-cartons";
 export type { CartonOpenTaskType, CartonSort, CartonSource } from "./labels-inventory-cartons";
+// Sale phụ trách khách: câu chữ ở đây; mã quyền, mã lỗi, API, enum, route import thẳng `@/constants/sales-owner`
+export {
+  CUSTOMER_CREATE_OWNER_LABELS,
+  SALES_OWNER_ACCESS_LABELS,
+} from "./labels-sales-owner-access";

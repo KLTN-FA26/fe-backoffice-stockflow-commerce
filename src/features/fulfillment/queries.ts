@@ -5,7 +5,7 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import { getFulfillmentTask, listFulfillmentTasks } from "./api";
-import { listPickLines } from "./pick-line-api";
+import { getPickRoute, listPickLines } from "./pick-line-api";
 import { listPutBacks } from "./put-back-api";
 import { listAssignees, listTaskCandidates } from "./reference-api";
 
@@ -24,6 +24,25 @@ export const pickLineKeys = {
   all: [...fulfillmentKeys.all, "pick-lines"] as const,
   task: (taskId: string) => [...pickLineKeys.all, taskId] as const,
 };
+
+/**
+ * Lộ trình lấy hàng — dưới `fulfillmentKeys.all`: xác nhận dòng, báo thiếu, phân bổ lại, lấy bổ sung, trả về kệ đều
+ * invalidate nhánh này nên lộ trình được tính lại từ chỗ picker đang đứng.
+ */
+export const pickRouteKeys = {
+  all: [...fulfillmentKeys.all, "pick-route"] as const,
+  task: (taskId: string) => [...pickRouteKeys.all, taskId] as const,
+};
+
+/** Điểm dừng theo thứ tự BE sắp. Thiếu quyền đọc dòng lấy hàng → không gọi (cùng quyền với `/pick-lines`). */
+export function usePickRoute(taskId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: pickRouteKeys.task(taskId),
+    queryFn: ({ signal }) => getPickRoute(taskId, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
 
 /** Hàng đợi trả về kệ — dưới `fulfillmentKeys.all`: trả xong, huỷ đơn, lấy hàng đều làm mới. */
 export const putBackKeys = {

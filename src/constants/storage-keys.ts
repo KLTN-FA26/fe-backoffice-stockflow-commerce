@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   adminQuotesColumns: "stockflow:admin:quotes:columns",
   adminSampleRequestsConfig: "stockflow:admin:sample-requests:config",
   adminProductionOrdersConfig: "stockflow:admin:production-orders:config",
+  adminProductionOrdersColumns: "stockflow:admin:production-orders:columns",
   adminProductionScheduleConfig: "stockflow:admin:production-schedule:config",
   adminProducersConfig: "stockflow:admin:producers:config",
   adminPutawayConfig: "stockflow:admin:putaway:config",
@@ -40,6 +41,14 @@ export const STORAGE_KEYS = {
   /** Thùng hàng (LPN) — cột đang hiện, số dòng / trang. */
   adminInventoryCartonsConfig: "stockflow:admin:inventory:cartons:config",
   adminLoadPlansConfig: "stockflow:admin:load-plans:config",
+  /** Truy xuất lô (§E10) — số dòng / trang. */
+  adminLotTraceConfig: "stockflow:admin:inventory:lots:config",
+  /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
+  adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
+  /** Hàng chờ duyệt lịch thanh toán của khách — số dòng / trang. */
+  adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
+  /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
+  adminOrderProgressConfig: "stockflow:admin:order-progress:config",
   /** sessionStorage — `requestId` của lần lập kế hoạch xếp xe (BE trả lại kế hoạch cũ khi gửi lại cùng id). */
   loadPlanRequest: "stockflow:admin:load-plans:create-request",
   /** sessionStorage — `requestId` của lần mở chuyến (BE trả lại chuyến cũ khi gửi lại cùng id). */
@@ -50,4 +59,9 @@ export const STORAGE_KEYS = {
   adminPackingQueueConfig: "stockflow:admin:packing:queue-config",
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
+  /**
+   * Bố cục menu (hồ sơ công việc) người dùng chọn khi giữ nhiều hồ sơ — lưu theo người: `${workProfile}:${userId}`
+   * (HOP-DONG-API-1 §E1). Chỉ là tiện ích hiển thị của từng trình duyệt, không quyết định quyền.
+   */
+  workProfile: "stockflow.work-profile",
 } as const;

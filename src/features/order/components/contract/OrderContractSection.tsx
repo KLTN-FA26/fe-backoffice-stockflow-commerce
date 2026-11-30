@@ -16,6 +16,9 @@ import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { ApiError } from "@/lib/api/error";
 import { toLocalIsoDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
+import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
+import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { Card } from "@/components/shared/Card";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Notice } from "@/components/shared/Notice";
@@ -26,9 +29,12 @@ import { Button } from "@/components/ui/button";
 import { useOrderInstallmentsSummary } from "../../queries";
 import { contractErrorMessage, useCreateSalesContract } from "../../sales-contract-mutations";
 import { useSalesContract } from "../../sales-contract-queries";
+import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
+import { contractBatchPlanMismatch } from "../../sales-contract-batch-plan";
 import {
   allowedContractActions,
   contractPapers,
+  isOwnerGatedContractAction,
   sendBlockers,
   sendBlockersText,
   signOutcomeText,
@@ -36,6 +42,12 @@ import {
 
 import { scrollToSection } from "../scroll-to-section";
 
+import { ContractEsignActions } from "./ContractEsignActions";
+import { ContractEsignBadges } from "./ContractEsignBadges";
+import { ContractRevisions } from "./ContractRevisions";
+import { ContractSignaturePanel } from "./ContractSignaturePanel";
+
+import { BatchPlanNotice } from "./BatchPlanNotice";
 import { ContractActions } from "./ContractActions";
 import { CancelledContractNotice } from "./CancelledContractNotice";
 import { ContractCreditReviewNotice } from "./ContractCreditReviewNotice";
@@ -56,6 +68,8 @@ const H = ORDER_CONTRACT_LABELS.history;
  * Khối "Hợp đồng" của chi tiết đơn (WF-02 pha B, docs 14 §4.3 bước 11–16), neo `#contract`.
  * bo-19: "Lập hợp đồng" hỏi lại trước (BE lập ngay bản nháp theo mặc định); vừa lập xong thì việc đầu tiên là xem lại
  * ("Sửa" / "Xem trước PDF"), "Gửi hợp đồng" lùi thành nút phụ cho tới khi Sale lưu lại hợp đồng hoặc xem trước PDF.
+ * BR-S12 (chế độ chặt): khách do Sale khác phụ trách → Lập / Sửa / Gửi / Huỷ hợp đồng hiện nhưng tắt, kèm lý do; việc vận
+ * hành của đơn (BR-S13) không bị chặn.
  */
 export function OrderContractSection({
   order,
@@ -76,6 +90,9 @@ export function OrderContractSection({
   const [dialog, setDialog] = useState<ContractDialog>(null);
   const [legalMissing, setLegalMissing] = useState<string | null>(null);
   const contract = query.data ?? null;
+  // BR-S12 — UI-only, Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES)
+  const owner = useSalesOwnerAccess(order.customerId);
+  const ownerBlocked = owner.blockedReason;
   const today = toLocalIsoDate(new Date().toISOString());
   // BO-UX-28: hợp đồng đã ký → đợt thật (hạn, đã thu / còn), khi người xem đọc được các đợt.
   const signedContract =
@@ -86,6 +103,7 @@ export function OrderContractSection({
   if (!canRead) return null;
 
   const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
+  const batchPlan = contract ? contractBatchPlanMismatch(contract) : null;
   const outcome = signed ? signOutcomeText(order) : null;
   const startContract = () => {
     setLegalMissing(null);
@@ -101,7 +119,8 @@ export function OrderContractSection({
           // Khách chưa có hồ sơ pháp lý: không chỉ toast, dẫn Sale tới nơi nhập (không import `features/customer`).
           if (error instanceof ApiError && error.code === "CUSTOMER_LEGAL_PROFILE_MISSING")
             setLegalMissing(contractErrorMessage(error));
-          else toast.error(contractErrorMessage(error));
+          else toast.error(contractErrorMessage(error, owner.ownerName));
+          if (isSalesOwnerError(error)) owner.refresh();
         },
       },
     );
@@ -122,7 +141,7 @@ export function OrderContractSection({
               </span>
             )}
           </h2>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {contract && (
               <StatusDot
                 domain="order"
@@ -130,6 +149,7 @@ export function OrderContractSection({
                 label={SALES_CONTRACT_STATUS_LABELS[contract.status]}
               />
             )}
+            {contract && <ContractEsignBadges contract={contract} />}
             {/* bo-18 / bo-20: MỘT chỗ mở lịch sử, trên đầu khối — không dính vào nút "Lập hợp đồng". */}
             {query.isSuccess && (
               <button
@@ -183,13 +203,23 @@ export function OrderContractSection({
               <div>
                 <Button
                   size="sm"
-                  disabled={create.isPending}
+                  disabled={create.isPending || !!ownerBlocked}
+                  title={ownerBlocked ?? undefined}
+                  aria-describedby={ownerBlocked ? "contract-owner-blocked" : undefined}
                   onClick={() => setConfirmCreate(true)}
                 >
                   {contract ? "Lập hợp đồng mới" : "Lập hợp đồng"}
                 </Button>
               </div>
             )}
+            {/* BR-S12: lý do khi có nút hợp đồng bị tắt vì người phụ trách; người lo thay thấy dòng của mình. */}
+            <SalesOwnerAccessNote
+              id="contract-owner-blocked"
+              access={{
+                blockedReason: actions.some(isOwnerGatedContractAction) ? ownerBlocked : null,
+                coverNote: owner.coverNote,
+              }}
+            />
             <ConfirmDialog
               open={confirmCreate}
               onOpenChange={(next) => !next && !create.isPending && setConfirmCreate(false)}
@@ -226,17 +256,27 @@ export function OrderContractSection({
                   contract={contract}
                   canWithdraw={actions.includes("withdraw-review")}
                 />
-                {contract.status === "DRAFT" && contract.creditReview !== "PENDING" && (
-                  <ContractCreditWarning
-                    contract={contract}
-                    onEdit={actions.includes("edit") ? () => setEditing(true) : undefined}
-                    onSend={
-                      actions.includes("send") && !sendBlockersText(sendBlockers(contract, today))
-                        ? () => setDialog("send")
-                        : undefined
-                    }
-                  />
-                )}
+                {contract.status === "DRAFT" &&
+                  contract.creditReview !== "PENDING" &&
+                  contract.termsReview !== "PENDING" && (
+                    <ContractCreditWarning
+                      contract={contract}
+                      onEdit={
+                        actions.includes("edit") && !ownerBlocked
+                          ? () => setEditing(true)
+                          : undefined
+                      }
+                      onSend={
+                        actions.includes("send") &&
+                        !contractTermsNeedApproval(contract) &&
+                        !ownerBlocked &&
+                        !sendBlockersText(sendBlockers(contract, today))
+                          ? () => setDialog("send")
+                          : undefined
+                      }
+                    />
+                  )}
+                <ContractEsignActions contract={contract} can={can} ownerBlocked={ownerBlocked} />
                 <ContractActions
                   contract={contract}
                   actions={actions}
@@ -247,8 +287,14 @@ export function OrderContractSection({
                   papers={contractPapers(contract, order.status)}
                   reviewFirst={reviewFirst}
                   onPreviewed={() => setReviewFirst(false)}
+                  owner={owner}
                 />
-                {editing && contract.status === "DRAFT" && contract.creditReview !== "PENDING" ? (
+                {/* E-BO5: the saved draft against the quote's plan; the editor offers the empty rows. */}
+                {!editing && batchPlan && <BatchPlanNotice mismatch={batchPlan} />}
+                {editing &&
+                contract.status === "DRAFT" &&
+                contract.creditReview !== "PENDING" &&
+                contract.termsReview !== "PENDING" ? (
                   <ContractEditor
                     contract={contract}
                     order={order}
@@ -266,6 +312,8 @@ export function OrderContractSection({
                     installments={installments.data?.installments}
                   />
                 )}
+                <ContractRevisions orderId={order.orderId} />
+                <ContractSignaturePanel orderId={order.orderId} />
               </>
             )}
           </>

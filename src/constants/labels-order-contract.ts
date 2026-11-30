@@ -79,4 +79,18 @@ export const ORDER_CONTRACT_LABELS = {
     error: "Không tải được công nợ của khách.",
     retry: "Thử lại",
   },
+  /**
+   * CT2 (HOP-DONG-API-2 §C2, E-BO5, QUYET-DINH C1): the quote's planned batch count against the contract's rows. A
+   * warning while drafting and at send, never a block; the system never splits cartons into batches.
+   */
+  batchPlan: {
+    mismatch: (planned: number, scheduled: number) =>
+      `Báo giá dự kiến ${planned} đợt, hợp đồng có ${scheduled} đợt`,
+    editHint:
+      "Phí vận chuyển của báo giá tính cho số đợt đó. Kiểm tra lại lịch giao (bấm Sửa) trước khi gửi.",
+    prefill: (planned: number) => `Tạo ${planned} dòng đợt giao`,
+    prefillHint:
+      "Thay lịch giao đang sửa bằng các dòng đợt trống (chưa có cửa sổ, 0 thùng) để bạn điền số thùng từng đợt.",
+    sendHint: "Vẫn gửi được; khách nhận hợp đồng với lịch giao như đang có.",
+  },
 } as const;

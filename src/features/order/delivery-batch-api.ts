@@ -11,11 +11,13 @@ import { api } from "@/lib/api/client";
 import { beDeliveryScheduleSchema } from "./delivery-batch-schemas";
 
 import type { z } from "zod";
-import type { beWindowChangeSchema } from "./delivery-batch-schemas";
+import type { beBlockingInstallmentSchema, beWindowChangeSchema } from "./delivery-batch-schemas";
 
 export type DeliverySchedule = z.infer<typeof beDeliveryScheduleSchema>;
 export type DeliveryBatch = DeliverySchedule["batches"][number];
 export type DeliveryWindowChange = z.infer<typeof beWindowChangeSchema>;
+export type BatchPayment = NonNullable<DeliveryBatch["payment"]>;
+export type BlockingInstallment = z.infer<typeof beBlockingInstallmentSchema>;
 
 export async function getDeliverySchedule(
   orderId: string,

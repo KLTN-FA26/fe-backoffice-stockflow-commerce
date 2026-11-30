@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   apiEstimate,
+  ORDER_ID,
   apiIncompleteEstimate,
   apiTwoVehicleEstimate,
   apiVehicleTypePage,
@@ -9,6 +10,7 @@ import {
 import {
   CreateEstimateInputSchema,
   EstimateVehicleTypePageSchema,
+  LoadEstimateOrderStateSchema,
   LoadEstimateSchema,
 } from "./estimate-schemas";
 
@@ -117,5 +119,76 @@ describe("EstimateVehicleTypePageSchema / CreateEstimateInputSchema", () => {
       CreateEstimateInputSchema.safeParse({ ...base, vehicleTypeIds: [], selectionMode: "ANY" })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("LoadEstimateOrderStateSchema — W-5 `GET /fulfillment/load-estimates/order-state` (HOP-DONG-API-1 §C-W)", () => {
+  it("có ước tính hiện hành ở kho xuất hiện tại: `current` đầy đủ, `stale` vắng → null", () => {
+    const state = LoadEstimateOrderStateSchema.parse({
+      orderId: ORDER_ID,
+      shippingWarehouseId: "wh-hn-01",
+      current: apiEstimate(),
+    });
+    expect(state.current?.vehicles).toHaveLength(1);
+    expect(state.stale).toBeNull();
+  });
+
+  it("đổi kho sau khi ước tính: `current` vắng → null, `stale` nêu kho cũ (mã, tên) và lúc tính — không có số liệu", () => {
+    const state = LoadEstimateOrderStateSchema.parse({
+      orderId: ORDER_ID,
+      shippingWarehouseId: "wh-hn-01",
+      stale: {
+        estimateId: "est-old",
+        warehouseId: "wh-hcm-01",
+        warehouseCode: "HCM01",
+        warehouseName: "Kho TP.HCM",
+        createdAt: "2026-11-20T03:00:00Z",
+        createdBy: "u-wm",
+      },
+    });
+    expect(state.current).toBeNull();
+    expect(state.stale).toMatchObject({
+      warehouseCode: "HCM01",
+      createdAt: "2026-11-20T03:00:00Z",
+    });
+  });
+
+  it("chưa ước tính lần nào: cả hai vắng → null", () => {
+    const state = LoadEstimateOrderStateSchema.parse({
+      orderId: ORDER_ID,
+      shippingWarehouseId: "wh-hn-01",
+    });
+    expect(state).toMatchObject({ current: null, stale: null });
+  });
+});
+
+describe("Ước tính theo đợt giao — HOP-DONG-API-2 §C4", () => {
+  it("LoadEstimateResponse: deliveryBatchId / deliveryBatchSeq có → giữ; vắng (ước tính cả đơn, BE cũ) → null", () => {
+    const batch = LoadEstimateSchema.parse({
+      ...apiEstimate(),
+      deliveryBatchId: "b-1",
+      deliveryBatchSeq: 1,
+    });
+    expect(batch.deliveryBatchId).toBe("b-1");
+    expect(batch.deliveryBatchSeq).toBe(1);
+    const whole = LoadEstimateSchema.parse(apiEstimate());
+    expect(whole.deliveryBatchId).toBeNull();
+    expect(whole.deliveryBatchSeq).toBeNull();
+  });
+
+  it("yêu cầu ước tính nhận `deliveryBatchId` tuỳ chọn; chuỗi rỗng bị từ chối", () => {
+    const base = {
+      orderId: ORDER_ID,
+      warehouseId: null,
+      vehicleTypeIds: [],
+      selectionMode: "SINGLE_TYPE",
+    };
+    expect(
+      CreateEstimateInputSchema.parse({ ...base, deliveryBatchId: "b-1" }).deliveryBatchId,
+    ).toBe("b-1");
+    expect(CreateEstimateInputSchema.parse(base).deliveryBatchId).toBeUndefined();
+    expect(CreateEstimateInputSchema.safeParse({ ...base, deliveryBatchId: "" }).success).toBe(
+      false,
+    );
   });
 });

@@ -222,8 +222,8 @@ function correctionActions(
 /**
  * "Gửi lại hoá đơn qua e-mail" (BE `EInvoiceMails.resend`, audit r2 einvoice M-1): hoá đơn đã phát hành (còn hiệu lực
  * hoặc đã bị thay thế — `wasIssued`) mà chữ ký số của bên bán hợp lệ (cảnh báo SIGNATURE_INVALID → BE 409, hoá đơn đó
- * được thay thế, không gửi). Quyền `customer-legal-profiles:UPDATE`, không phải `einvoices`. Khách chưa có e-mail → BE
- * 409 `details.missing` EMAIL, màn nói ghi e-mail trước.
+ * được thay thế, không gửi). Quyền riêng `einvoice-mails:UPDATE` (QUYET-DINH F1), không phải `einvoices` hay quyền sửa
+ * hồ sơ pháp lý. Khách chưa có e-mail → BE 409 `details.missing` EMAIL, màn nói ghi e-mail trước.
  */
 export function canResendEmail(
   invoice: Pick<EInvoice, "status" | "warnings">,

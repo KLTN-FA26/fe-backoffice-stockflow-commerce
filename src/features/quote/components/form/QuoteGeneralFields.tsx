@@ -11,6 +11,8 @@ import { DatePicker } from "@/components/shared/DatePicker";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { Textarea } from "@/components/ui/textarea";
 
+import { QuoteDeliveryPlanFields } from "./QuoteDeliveryPlanFields";
+
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 
@@ -20,7 +22,8 @@ function nextDay(iso: string): string {
 }
 
 /**
- * "Thông tin chung" của báo giá: khách, hiệu lực, ngày giao khách yêu cầu, điều khoản. Ngày chọn bằng `DatePicker`
+ * "Thông tin chung" của báo giá: khách, hiệu lực, ngày giao khách yêu cầu, số đợt giao và tỉnh / thành giao dự kiến (QF),
+ * điều khoản. Ngày chọn bằng `DatePicker`
  * dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
  */
 export function QuoteGeneralFields({
@@ -106,6 +109,7 @@ export function QuoteGeneralFields({
           )}
         />
       </FormField>
+      <QuoteDeliveryPlanFields form={form} />
       <FormField
         id="quote-terms"
         label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`}

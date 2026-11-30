@@ -45,18 +45,33 @@ export const apiOption = (patch: Record<string, unknown> = {}) => ({
   neededM3: 0,
   exceedsProjected: false,
   exceedsIfAllApproved: false,
+  capacityComputed: true,
   ...patch,
 });
 
 export const apiOptions = (
   chosenWarehouseId: string | null = null,
-  warehouses = defaultWarehouses(),
+  warehouses: readonly Record<string, unknown>[] = defaultWarehouses(),
+  changeLock: string = "NONE",
 ) => ({
   orderId: apiOrder.orderId,
   ...(chosenWarehouseId ? { chosenWarehouseId } : {}),
-  capacityComputed: true,
   warehouses,
+  // HOP-DONG-API-1 §C-W W-1: lý do chưa chọn / đổi kho được (NONE = chọn được)
+  changeLock,
 });
+
+/** Một kho như BE trả cho Sale (không có `warehouse-capacity:READ`): bốn số m³ vắng khỏi JSON, cờ cảnh báo vẫn còn. */
+export function apiOptionForSales(patch: Record<string, unknown> = {}) {
+  const {
+    projectedFreeM3: _projected,
+    pendingM3: _pending,
+    freeIfAllApprovedM3: _free,
+    neededM3: _needed,
+    ...rest
+  } = apiOption(patch);
+  return rest;
+}
 
 export function defaultWarehouses() {
   return [

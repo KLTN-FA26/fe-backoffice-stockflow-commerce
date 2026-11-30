@@ -1,6 +1,6 @@
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-export const SCHEDULE_TABS = ["batches", "orders"] as const;
+export const SCHEDULE_TABS = ["batches", "orders", "all"] as const;
 export type ScheduleTab = (typeof SCHEDULE_TABS)[number];
 
 /**

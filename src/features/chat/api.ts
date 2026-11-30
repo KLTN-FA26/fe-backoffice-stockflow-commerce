@@ -22,11 +22,24 @@ const conv = (id: string, suffix = "") => `${CONVERSATIONS}/${encodeURIComponent
 export interface InboxParams {
   scope: ChatInboxScope;
   status?: ChatConversationStatus[];
+  /** C-1: chỉ hội thoại người gọi còn tin chưa đọc (đếm như `GET /unread-count`). */
+  unread?: boolean;
+  /**
+   * "Khách đang chờ trả lời" (BE `awaitingReply`, nhánh sửa BE-1): hội thoại còn mở mà người gọi phải trả lời — được giao,
+   * hoặc của khách mình phụ trách / lo thay hôm nay — có tin của khách người gọi chưa đọc. Phạm vi riêng của BE: không đi
+   * kèm cờ phạm vi nào.
+   */
+  awaitingReply?: boolean;
+  /** Hội thoại của một khách (liên kết "Mở chat" từ màn khác). */
+  customerId?: string;
   page?: number;
   size?: number;
 }
 
-/** S1: hộp thư. `status` trống = mọi trạng thái trừ đã kết thúc (BE `InboxFilter`). */
+/**
+ * S1 / C-1: hộp thư. `status` trống = mọi trạng thái trừ đã kết thúc (BE `InboxFilter`). BE chỉ trả hội thoại người gọi
+ * đọc được (khách mình phụ trách / lo thay / chưa có Sale, hội thoại còn mở được giao) trừ người giám sát.
+ */
 export async function listConversations(params: InboxParams, signal?: AbortSignal) {
   const query = new URLSearchParams({
     page: String(Math.max(0, params.page ?? 0)),
@@ -34,6 +47,9 @@ export async function listConversations(params: InboxParams, signal?: AbortSigna
   });
   for (const status of params.status ?? []) query.append("status", status);
   if (params.scope !== "all") query.set(params.scope, "true");
+  if (params.unread) query.set("unread", "true");
+  if (params.awaitingReply) query.set("awaitingReply", "true");
+  if (params.customerId) query.set("customerId", params.customerId);
   const { data } = await api.get<unknown>(CONVERSATIONS, { params: query, signal });
   return chatConversationPageSchema.parse(data);
 }

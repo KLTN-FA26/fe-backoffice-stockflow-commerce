@@ -13,19 +13,21 @@ export const projectQuoteRequestKeys = createQueryKeys<ProjectQuoteRequestParams
   "design-project-quote-requests",
 );
 
-export function useDesignQuoteRequests(params: DesignQuoteRequestParams) {
+export function useDesignQuoteRequests(params: DesignQuoteRequestParams, enabled = true) {
   return useQuery({
     queryKey: designQuoteRequestKeys.list(params),
     queryFn: ({ signal }) => listDesignQuoteRequests(params, signal),
+    enabled,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
   });
 }
 
-export function useProjectQuoteRequests(params: ProjectQuoteRequestParams) {
+export function useProjectQuoteRequests(params: ProjectQuoteRequestParams, enabled = true) {
   return useQuery({
     queryKey: projectQuoteRequestKeys.list(params),
     queryFn: ({ signal }) => listProjectQuoteRequests(params, signal),
+    enabled,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
   });

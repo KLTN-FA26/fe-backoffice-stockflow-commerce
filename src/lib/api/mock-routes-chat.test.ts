@@ -214,12 +214,42 @@ describe("S9 / S10 / S11 / S22 — đã đọc, nhận, giao / chuyển, huy hi�
     const mine = await listConversations({ scope: "mine" });
     expect(mine.items.map((c) => [c.id, c.unread])).toEqual([[S.ds02a, 2]]);
     expect(await getStaffUnread()).toEqual({ conversations: 1, messages: 2, queued: 0 });
+    // C-1: mine=true&unread=true đếm đúng như unread-count.conversations
+    const unread = await listConversations({ scope: "mine", unread: true });
+    expect(unread.totalElements).toBe(1);
     await markRead({ id: S.ds02a });
     expect(await getStaffUnread()).toEqual({ conversations: 0, messages: 0, queued: 0 });
+    expect((await listConversations({ scope: "mine", unread: true })).totalElements).toBe(0);
     const agents = await listAgents();
     expect(agents[0]).toEqual({ userId: mockActorId(SALE), name: "Phan Thị Ngọc", online: true });
     expect(agents.map((a) => a.name)).toContain("Trần Văn Sales (demo)");
     expect(agents.map((a) => a.name)).not.toContain("Nguyễn Văn Sale (demo)");
+  });
+});
+
+describe("awaitingReply — ô 'Khách đang chờ trả lời' (BE nhánh sửa BE-1)", () => {
+  it("được giao + tin khách chưa đọc → có; số ô (size=1) bằng số dòng danh sách; đọc rồi / ghi chú nội bộ → không", async () => {
+    await assignConversation({ id: S.ds02a, agentId: mockActorId(SALE), note: "Nhờ em" });
+    actAs(SALE);
+    const tile = await listConversations({ scope: "all", awaitingReply: true, size: 1 });
+    const list = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(list.items.map((c) => c.id)).toEqual([S.ds02a]);
+    expect(tile.totalElements).toBe(list.items.length);
+    // Ghi chú nội bộ của đồng nghiệp sau dấu đã đọc: vẫn "chưa đọc" (huy hiệu) nhưng khách không "đang chờ"
+    await markRead({ id: S.ds02a });
+    actAs(ADMIN);
+    await sendNote({ id: S.ds02a, text: "Nhắc em gọi lại khách", clientMessageId: "note-aw-1" });
+    actAs(SALE);
+    expect((await listConversations({ scope: "mine", unread: true })).totalElements).toBe(1);
+    expect(
+      (await listConversations({ scope: "all", awaitingReply: true, size: 1 })).totalElements,
+    ).toBe(0);
+  });
+
+  it("hội thoại giao người khác, khách không do mình phụ trách → không có", async () => {
+    actAs(SALE);
+    const list = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(list.items.map((c) => c.id)).not.toContain(S.ds02a);
   });
 });
 

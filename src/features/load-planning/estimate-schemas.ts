@@ -108,6 +108,41 @@ export const LoadEstimateSchema = z.object({
   meta: EstimateMetaSchema,
   createdAt: z.string().nullish(),
   createdBy: z.string().nullish(),
+  /** HOP-DONG-API-2 §C4: ước tính của một đợt giao (cả hai có hoặc cả hai vắng); vắng = ước tính cả đơn. */
+  deliveryBatchId: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
+  deliveryBatchSeq: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
+});
+
+/**
+ * Ước tính cũ đã hết hiệu lực vì Sale đổi kho xuất (QUYET-DINH B1, KE-HOACH §0 Q8): BE chỉ nêu kho cũ (mã, tên) và lúc
+ * tính — không kèm số liệu, kể cả cho quản lý kho mới (HOP-DONG-API-1 §C-W W-5).
+ */
+export const StaleEstimateSchema = z.object({
+  estimateId: z.string(),
+  warehouseId: z.string(),
+  warehouseCode: z.string(),
+  warehouseName: z.string().nullish(),
+  createdAt: z.string(),
+  createdBy: z.string().nullish(),
+});
+
+/**
+ * BE `LoadEstimateOrderState` (`GET /fulfillment/load-estimates/order-state?orderId=`, §C-W W-5): ước tính hiện hành ở kho
+ * xuất hiện tại của đơn (`current`), hoặc — khi không có — ước tính mới nhất đã hết hiệu lực vì thuộc kho khác (`stale`).
+ * Cả hai vắng = đơn chưa được ước tính ở kho này.
+ */
+export const LoadEstimateOrderStateSchema = z.object({
+  orderId: z.string(),
+  shippingWarehouseId: z.string(),
+  current: LoadEstimateSchema.nullish().transform((value) => value ?? null),
+  stale: StaleEstimateSchema.nullish().transform((value) => value ?? null),
 });
 
 /** Loại xe cho ô chọn (`GET /fulfillment/vehicle-types?status=ACTIVE`): chỉ trường màn dùng. */
@@ -132,4 +167,20 @@ export const CreateEstimateInputSchema = z.object({
   selectionMode: z.enum(LOAD_ESTIMATE_SELECTION_MODES),
   /** Dòng đơn tick là hàng chèn — chỉ với `PRIORITY_FILL` (RTM-LPGROUP). */
   fillOrderLineIds: z.array(z.string().min(1)).optional(),
+  /** HOP-DONG-API-2 §C4 LE1: ước tính một đợt giao của đơn; vắng = cả đơn. */
+  deliveryBatchId: z.string().min(1).optional(),
+});
+
+/**
+ * Đợt giao của đơn cho ô chọn "Cả đơn / Đợt N" (`GET /orders/{id}/delivery-batches`, BE `DeliveryBatchService.Schedule`,
+ * cần `sales-order-delivery-batches:READ`). Chỉ phần ngăn kéo dùng; trạng thái giữ chuỗi — chỉ hai trạng thái BE nhận
+ * (§C4) mới chọn được, mã lạ không chọn được.
+ */
+export const EstimateBatchSchema = z.object({
+  batchId: z.string(),
+  seq: z.number().int(),
+  state: z.string(),
+});
+export const EstimateBatchScheduleSchema = z.object({
+  batches: z.array(EstimateBatchSchema).default([]),
 });

@@ -23,7 +23,8 @@ const CAPACITY = ADMIN_ROUTES.warehouseCapacity.list;
 const GROUPS: readonly WorkspacePage["group"][] = ["operations", "map"];
 
 /**
- * Màn con của tab "Kho" trên sidebar (thay danh sách item mặc định). Chọn kho ở trang Danh mục kho, không ở sidebar.
+ * Màn con của tab "Kho" trên sidebar (thay danh sách item mặc định). Vào kho lần đầu ở trang Danh mục kho; đã có kho
+ * thì dòng tiêu đề panel (`WarehouseSwitcher`) cho đổi sang kho khác.
  * Kho của panel theo `usePanelWarehouse` (URL, không có thì kho mở gần nhất) — sang Danh mục kho / Sức chứa kho panel
  * KHÔNG đổi, link Vận hành / Bản đồ vẫn trỏ về kho đó.
  * Chưa từng vào kho → gợi ý + nhóm "Tất cả kho". Kho không được gán → bỏ trang `assignedOnly`, chỉ còn bản đồ (06).
@@ -47,7 +48,7 @@ export function WarehouseNavPanel() {
   const canCapacity = can(WAREHOUSE_CAPACITY_PERMISSIONS.viewPage);
   return (
     <>
-      {/* Tên + prefix kho nằm ở dòng tiêu đề panel (`WarehouseNavTitle`) */}
+      {/* Kho đang làm việc + đổi kho ở dòng tiêu đề panel (`WarehouseSwitcher`), không ở breadcrumb */}
       {!prefix && <PickWarehouseHint />}
       {prefix &&
         GROUPS.map((key) => {

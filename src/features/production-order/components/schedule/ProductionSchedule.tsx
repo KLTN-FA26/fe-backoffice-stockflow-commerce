@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import {
   PRODUCER_PERMISSIONS,
   PRODUCTION_LABELS,
@@ -9,6 +7,7 @@ import {
   PRODUCTION_SCHEDULE_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
+import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useProducerDirectory } from "@/lib/references/producer-options";
@@ -27,28 +26,30 @@ import { Alert } from "@/components/shared/Alert";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
-import { DrawUpDialog } from "../draw-up/DrawUpDialog";
+import { BatchDetailPanel } from "../draw-up/BatchDetailPanel";
+import { ProductionOrderListContent } from "../ProductionOrderList";
 import { ScheduleEmpty } from "./ScheduleEmpty";
-import { scheduleHeaderFilters, withCurrent } from "./ScheduleHeaderFilters";
+import { scheduleFilterOptions, scheduleHeaderFilters } from "./ScheduleHeaderFilters";
 import { ScheduleSections, ScheduleTabBar } from "./ScheduleSections";
 import { ScheduleToolbar } from "./ScheduleToolbar";
+import { useDrawUpLink } from "./useDrawUpLink";
 import { useScheduleColumns } from "./useScheduleColumns";
 import { useScheduleFilters } from "./useScheduleFilters";
 import { useScheduleTab } from "./useScheduleTab";
-
-import type { ShortDeliveryBatch } from "@/features/production-order/schedule-schemas";
 
 const L = PRODUCTION_LABELS.schedule;
 
 function ScheduleContent() {
   const can = usePermissionChecker();
   const canRead = can(PRODUCTION_SCHEDULE_PERMISSIONS.read);
-  const filters = useScheduleFilters();
-  const columns = useScheduleColumns();
+  // Đơn vị sản xuất là thông tin nội bộ (§C-G G-2, QUYET-DINH B6): chỉ người có `production-dispatch:READ` thấy cột và
+  // lọc theo đơn vị — BE bỏ trường với người khác và trả 403 cho `producerId`. UI-only — BE kiểm lại.
+  const canSeeProducer = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
+  const filters = useScheduleFilters(canSeeProducer);
+  const columns = useScheduleColumns(canSeeProducer);
   const schedule = useProductionSchedule(filters.params, canRead);
-  const producers = useProducerDirectory(can(PRODUCER_PERMISSIONS.read));
+  const producers = useProducerDirectory(canSeeProducer && can(PRODUCER_PERMISSIONS.read));
   const warehouses = useWarehouseDirectory(can(WAREHOUSE_PERMISSIONS.read));
-  const [batch, setBatch] = useState<ShortDeliveryBatch | null>(null);
   const canDrawUp = can(PRODUCTION_ORDER_PERMISSIONS.create);
 
   const data = schedule.data;
@@ -56,6 +57,7 @@ function ScheduleContent() {
     ? filterScheduledOrders(byNeedByDate(data.productionOrders), filters.text)
     : [];
   const batches = data ? filterShortBatches(byWindowStart(data.shortBatches), filters.text) : [];
+  const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp);
   // Đếm theo dữ liệu BE trả về, không theo search chữ — gõ tìm không được làm nhảy tab mặc định. Lỗi tải → không
   // còn chờ dữ liệu nữa, chọn luôn tab mặc định thay vì giữ chỗ mãi.
   const { tab, setTab } = useScheduleTab(
@@ -64,19 +66,12 @@ function ScheduleContent() {
   );
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
-  const options = {
-    producers: withCurrent(
-      (producers.query.data ?? []).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
-      filters.filters.producerId,
-    ),
-    warehouses: withCurrent(
-      (warehouses.data ?? []).map((w) => ({
-        value: w.warehouseId,
-        label: `${w.code} · ${w.name}`,
-      })),
-      filters.filters.warehouseId,
-    ),
-  };
+  const options = scheduleFilterOptions(
+    producers.query.data,
+    warehouses.data,
+    filters.filters,
+    canSeeProducer,
+  );
   const headerFilters = scheduleHeaderFilters(filters, options);
   const empty = (title: string, description: string) => (
     <ScheduleEmpty
@@ -86,13 +81,24 @@ function ScheduleContent() {
       onClearFilters={filters.reset}
     />
   );
+  const tabBar = (
+    <ScheduleTabBar
+      tab={tab}
+      onTabChange={setTab}
+      counts={data && { batches: batches.length, orders: orders.length }}
+      showAll={can(PRODUCTION_ORDER_PERMISSIONS.read)}
+    />
+  );
+  if (tab === "all")
+    return (
+      <>
+        {tabBar}
+        <ProductionOrderListContent embedded />
+      </>
+    );
   return (
     <>
-      <ScheduleTabBar
-        tab={tab}
-        onTabChange={setTab}
-        counts={data && { batches: batches.length, orders: orders.length }}
-      />
+      {tabBar}
       <ScheduleToolbar
         state={filters}
         columns={tab === "orders" ? columns : undefined}
@@ -121,21 +127,22 @@ function ScheduleContent() {
                 batches={batches}
                 headerFilters={headerFilters}
                 empty={empty}
-                onDrawUp={canDrawUp ? setBatch : undefined}
+                onOpenBatch={drawUp.pick}
                 visibleColumns={columns.visible}
               />
             </div>
           </>
         )}
       </div>
-      {batch && <DrawUpDialog batch={batch} onClose={() => setBatch(null)} />}
+      {drawUp.open && <BatchDetailPanel batch={drawUp.open} onClose={drawUp.close} />}
     </>
   );
 }
 
 /**
- * Lịch sản xuất (docs 17 §4.12 bước 47): màn theo dõi Đơn sản xuất đang mở theo ngày cần hàng kèm cờ trễ, và đợt giao
- * còn thiếu chưa có Đơn sản xuất phủ — nơi Điều phối sản xuất bắt đầu lập. Không lập kế hoạch năng lực xưởng.
+ * Trang Đơn sản xuất có lịch (docs 17 §4.12 bước 47): tab đợt giao còn thiếu chưa có Đơn sản xuất phủ — nơi Điều phối
+ * sản xuất bắt đầu lập; tab Đơn sản xuất đang mở theo ngày cần hàng kèm cờ trễ; tab tất cả (§5.3, khi có
+ * `production-orders:READ`). Không lập kế hoạch năng lực xưởng.
  * Xem cần `production-schedule:READ` (Quản lý kho chỉ thấy kho mình — BE lọc).
  */
 export function ProductionSchedule() {

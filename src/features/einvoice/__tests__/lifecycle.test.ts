@@ -176,20 +176,23 @@ describe("allowedEInvoiceActions — three roles (docs 21 BR-02)", () => {
     ).toBeNull();
   });
 
-  it("audit r2 einvoice M-1: resend e-mail on an issued or replaced invoice whose signature holds, with customer-legal-profiles:UPDATE", () => {
-    const LEGAL = has(["customer-legal-profiles:UPDATE"]);
+  it("QUYET-DINH F1: resend e-mail on an issued or replaced invoice whose signature holds, with einvoice-mails:UPDATE", () => {
+    const LEGAL = has(["einvoice-mails:UPDATE"]);
     expect(canResendEmail({ status: "ISSUED", warnings: [] }, LEGAL)).toBe(true);
     expect(canResendEmail({ status: "REPLACED", warnings: [] }, LEGAL)).toBe(true);
     expect(canResendEmail({ status: "SUBMITTING", warnings: [] }, LEGAL)).toBe(false);
     expect(canResendEmail({ status: "ISSUED", warnings: ["SIGNATURE_INVALID"] }, LEGAL)).toBe(
       false,
     );
-    // Kế toán chỉ có quyền `einvoices` → không đủ: quyền gửi lại là của người ghi e-mail của khách
+    // Quyền `einvoices` hay quyền sửa hồ sơ pháp lý đều không đủ: gửi lại là quyền riêng (HOP-DONG-API-1 P-3)
     expect(canResendEmail({ status: "ISSUED", warnings: [] }, has(Object.values(P)))).toBe(false);
+    expect(
+      canResendEmail({ status: "ISSUED", warnings: [] }, has(["customer-legal-profiles:UPDATE"])),
+    ).toBe(false);
     expect(
       allowedEInvoiceActions(
         gate({ status: "ISSUED", hasFiles: true }),
-        has([...Object.values(P), "customer-legal-profiles:UPDATE"]),
+        has([...Object.values(P), "einvoice-mails:UPDATE"]),
         NO_CORRECTIONS,
       ),
     ).toContain("resendEmail");

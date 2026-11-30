@@ -166,13 +166,20 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrderAt("CANCELLED") });
     const { user, dialog } = await openApprove();
     await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
+    // D50: có phí thì phải chọn bên chịu phí (không chọn sẵn) — nút gửi khoá tới lúc đó
+    expect(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" })).toBeDisabled();
+    await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     expect(await within(dialog).findByText(/Nhập tỷ lệ lớn hơn 0/)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
     await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(APPROVAL_PATH, { retainedPercent: 30 }, KEY),
+      expect(post).toHaveBeenCalledWith(
+        APPROVAL_PATH,
+        { retainedPercent: 30, feeBearer: "CUSTOMER" },
+        KEY,
+      ),
     );
   });
 
@@ -182,6 +189,7 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     await user.click(
       within(dialog).getByRole("radio", { name: "Giữ theo số tiền thoả thuận với khách" }),
     );
+    await user.click(within(dialog).getByRole("radio", { name: "Công ty" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     expect(await within(dialog).findByText("Nhập số tiền nguyên lớn hơn 0")).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
@@ -192,7 +200,10 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         APPROVAL_PATH,
-        { agreedFee: { amount: 500000, reason: "Phôi đã in", detail: "Gọi điện ngày 10/11" } },
+        {
+          agreedFee: { amount: 500000, reason: "Phôi đã in", detail: "Gọi điện ngày 10/11" },
+          feeBearer: "COMPANY",
+        },
         KEY,
       ),
     );
@@ -206,6 +217,20 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
     await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
+  });
+
+  it("m3 (D50): chọn bên chịu phí rồi bỏ phí → body không có feeBearer", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrderAt("CANCELLED") });
+    const { user, dialog } = await openApprove();
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Giữ theo số tiền thoả thuận với khách" }),
+    );
+    await user.type(within(dialog).getByLabelText(/Số tiền phí/), "500.000");
+    await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }));
+    await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
+    // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
     await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
   });
 });
@@ -339,6 +364,46 @@ describe("Kết quả tất toán sau khi duyệt (BE GET /refunds/orders/{id})"
       .parentElement as HTMLElement;
     const owed = await within(panel).findByText("Khoản phí huỷ còn phải thu");
     expect(owed.parentElement).toHaveTextContent(/300\.000/);
+  });
+
+  const companyBorne = (feeBorneByCompany: number) =>
+    apiRefund({
+      settlements: [
+        {
+          settlementId: "s",
+          kind: "ORDER_CANCELLED",
+          collected: feeBorneByCompany > 0 ? 1_000_000 : 0,
+          fee: 0,
+          feePercent: 30,
+          feeCovered: 0,
+          refundable: feeBorneByCompany > 0 ? 1_000_000 : 0,
+          feeOwed: 0,
+          feeBearer: "COMPANY",
+          feeBorneByCompany,
+        },
+      ],
+    });
+
+  it("N-4 (D50): phí do công ty chịu → dòng 'Phí do công ty chịu' với số BE tính", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.sales, {
+      [REQUESTS_PATH]: approved,
+      [REFUND_PATH]: () => companyBorne(300_000),
+    });
+    const panel = (await screen.findByRole("heading", { name: "Kết quả tất toán tiền" }))
+      .parentElement as HTMLElement;
+    const borne = await within(panel).findByText("Phí do công ty chịu");
+    expect(borne.parentElement).toHaveTextContent(/300\.000/);
+  });
+
+  it("FB-4: công ty chịu một phần của 0 đã thu (số chịu = 0) → không có dòng", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.sales, {
+      [REQUESTS_PATH]: approved,
+      [REFUND_PATH]: () => companyBorne(0),
+    });
+    const panel = (await screen.findByRole("heading", { name: "Kết quả tất toán tiền" }))
+      .parentElement as HTMLElement;
+    expect(await within(panel).findByText("Khoản phí huỷ còn phải thu")).toBeInTheDocument();
+    expect(within(panel).queryByText("Phí do công ty chịu")).not.toBeInTheDocument();
   });
 
   it("thiếu payment-refunds:READ (Sale chỉ có quyền huỷ) → không gọi API hoàn tiền, không hiện kết quả", async () => {

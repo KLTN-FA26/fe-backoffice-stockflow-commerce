@@ -1,6 +1,6 @@
 "use client";
 
-import { FULFILLMENT_PICK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
+import { FULFILLMENT_PICK_PERMISSIONS, UI_LABELS, WORKSPACE_PATHS } from "@/constants";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { useFulfillmentTask } from "@/features/fulfillment/queries";
@@ -14,12 +14,14 @@ import { PickingWorkArea } from "./picking/PickingWorkArea";
 import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
-function PickingDetailBody({ id }: { id: string }) {
+import type { PickRouteMapSlot } from "./picking/PickRouteSection";
+
+function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteMapSlot }) {
   const actor = useFulfillmentActor();
   const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
   const query = useFulfillmentTask(id, { enabled: canRead });
   const listHref = useWorkspaceHref()(WORKSPACE_PATHS.picking);
-  // Breadcrumb hiện số task (PK-yyyyMMdd-nnnn) thay vì UUID
+  // Breadcrumb hiện mã rút gọn thay vì UUID đầy đủ
   useBreadcrumbLabel(
     id,
     query.data ? taskCode(query.data.taskId, query.data.taskNumber) : undefined,
@@ -47,10 +49,13 @@ function PickingDetailBody({ id }: { id: string }) {
     // Task của kho khác kho trên URL → chuyển sang đúng kho, không hiện dưới kho sai (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={task.warehouseId} path={WORKSPACE_PATHS.pickingTask(id)}>
       <div className="surface-soft surface-compact">
-        <h1 className="sr-only">{`Task ${taskCode(task.taskId, task.taskNumber)}`}</h1>
+        <h1 className="sr-only">
+          {UI_LABELS.fulfillment.taskTitle(taskCode(task.taskId, task.taskNumber))}
+        </h1>
         <PickingWorkArea
           task={task}
           actor={actor}
+          routeMap={routeMap}
           info={
             <>
               <TaskInfo task={task} actor={actor} orderNumber={orderNumber} />
@@ -63,14 +68,17 @@ function PickingDetailBody({ id }: { id: string }) {
   );
 }
 
-/** Chi tiết lấy hàng của một task: xác nhận từng dòng, bắt đầu / hoàn tất lấy hàng, gán lại. */
-export function PickingDetail({ id }: { id: string }) {
+/**
+ * Chi tiết lấy hàng của một task: xác nhận từng dòng, bắt đầu / hoàn tất lấy hàng, gán lại. `routeMap`: bản đồ lộ trình
+ * do trang ghép từ feature bản đồ kho (feature này không import feature khác).
+ */
+export function PickingDetail({ id, routeMap }: { id: string; routeMap?: PickRouteMapSlot }) {
   return (
     <FulfillmentPermissionGate
       scope="picking"
       permissions={[FULFILLMENT_PICK_PERMISSIONS.viewPage]}
     >
-      <PickingDetailBody id={id} />
+      <PickingDetailBody id={id} routeMap={routeMap} />
     </FulfillmentPermissionGate>
   );
 }

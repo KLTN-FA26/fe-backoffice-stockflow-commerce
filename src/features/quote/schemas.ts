@@ -153,6 +153,13 @@ export const quoteDtoSchema = z.object({
   validUntil: z.string(),
   terms: omittedOrNull(z.string()),
   requestedDeliveryDate: omittedOrNull(z.string()),
+  /**
+   * QF (HOP-DONG-API-2 §C1): reference values Sales gives the customer — planned delivery batches (1..20) and the
+   * delivery province (code and name together, or neither). Optional until BE-2 ships them.
+   */
+  plannedDeliveryBatches: omittedOrNull(z.number().int()),
+  deliveryProvinceCode: omittedOrNull(z.string()),
+  deliveryProvinceName: omittedOrNull(z.string()),
   /** Báo giá cũ trước rescope (theo cái): chỉ xem. */
   legacy: z.boolean().default(false),
   lines: z.array(quoteLineDtoSchema),

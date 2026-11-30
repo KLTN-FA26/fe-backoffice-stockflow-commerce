@@ -1,6 +1,6 @@
 /**
- * Audit r2 einvoice M-1: thông báo "hoá đơn đã phát hành nhưng chưa gửi được thư" của Sale có nút gửi lại hoá đơn ngay trên
- * thông báo (Sale không có quyền xem hoá đơn). Quyền `customer-legal-profiles:UPDATE`; thông báo khác → không có nút.
+ * Audit r2 einvoice M-1: thông báo "hoá đơn đã phát hành nhưng chưa gửi được thư" có nút gửi lại hoá đơn ngay trên
+ * thông báo. Quyền `einvoice-mails:UPDATE` (QUYET-DINH F1); thông báo khác → không có nút.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -96,6 +96,13 @@ describe("notificationItemAction (audit r2 einvoice M-1)", () => {
       await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(/Khách chưa có e-mail nhận hoá đơn/);
+  });
+
+  it("quyền sửa hồ sơ pháp lý thôi thì không có nút: gửi lại là quyền riêng einvoice-mails:UPDATE (QUYET-DINH F1)", async () => {
+    mount(notice(), ["customer-legal-profiles:UPDATE"]);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(EINVOICE_RESEND_EMAIL_PERMISSION).toBe("einvoice-mails:UPDATE");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("nothing without the permission, and nothing on other notices", async () => {

@@ -65,7 +65,8 @@ export const ROLE_TILES: readonly RoleTile[] = [
     icon: Hourglass,
     tone: "warning",
     permissions: [QUOTE_PERMISSIONS.read],
-    href: `${ADMIN_ROUTES.quotes.list}?status=SENT&sort=validUntil,asc`,
+    // Link tính lúc hiển thị (`RoleKpis`): cùng `status=SENT&validUntilTo=<hôm nay + 3>` với lệnh đếm (Q-1)
+    href: ADMIN_ROUTES.quotes.list,
     kind: "expiring-quotes",
   },
   {

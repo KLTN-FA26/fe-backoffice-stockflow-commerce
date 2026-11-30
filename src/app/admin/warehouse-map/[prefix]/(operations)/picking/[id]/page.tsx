@@ -1,6 +1,6 @@
-import { PickingDetail } from "@/features/fulfillment/components/PickingDetail";
+import { PickingRoutePage } from "../_components/PickingRoutePage";
 
 export default async function PickingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <PickingDetail id={id} />;
+  return <PickingRoutePage id={id} />;
 }

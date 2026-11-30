@@ -8,6 +8,8 @@ import {
   PRESENCE_HEARTBEAT_MS,
   RECONNECT_BASE_MS,
   RECONNECT_MAX_MS,
+  SOCKET_ACCESS_CHANGED,
+  SOCKET_TOKEN_EXPIRED,
   WS_TICKET_INVALID,
 } from "./chat-connection";
 
@@ -333,6 +335,102 @@ describe("ChatConnection: subscriptions on the one socket", () => {
     expect(sockets[1]?.subscribe.mock.calls.map(([destination]) => destination)).toEqual([
       "/topic/chat.inbox",
     ]);
+    connection.stop();
+  });
+});
+
+describe("ChatConnection: read scope closes (HOP-DONG-API-1 C-7)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const followedOn = (socket: FakeSocket | undefined) =>
+    socket?.subscribe.mock.calls.map(([destination]) => destination) ?? [];
+
+  it.each([
+    [SOCKET_ACCESS_CHANGED, "access-changed"],
+    [SOCKET_TOKEN_EXPIRED, "token-expired"],
+  ])(
+    "close %s (%s): reconnects at once with a fresh ticket, re-subscribes a conversation only if its GET succeeds",
+    async (code, reason) => {
+      const { connection, sockets } = setup();
+      const stillMine = vi.fn(async () => true);
+      const movedAway = vi.fn(async () => false);
+      connection.subscribe("/topic/chat.inbox", vi.fn());
+      connection.subscribe("/topic/chat.conversations.mine", vi.fn(), stillMine);
+      connection.subscribe("/topic/chat.conversations.gone", vi.fn(), movedAway);
+      connection.start();
+      await vi.advanceTimersByTimeAsync(0);
+      sockets[0]?.handlers.onConnect();
+      // First socket: no access close yet, every destination is followed without a check.
+      expect(followedOn(sockets[0])).toHaveLength(3);
+      expect(stillMine).not.toHaveBeenCalled();
+
+      sockets[0]?.handlers.onWebSocketClose({ code, reason });
+      await vi.advanceTimersByTimeAsync(0); // no backoff
+      expect(sockets[1]?.ticket).toBe("ticket-2");
+      sockets[1]?.handlers.onConnect();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(stillMine).toHaveBeenCalledTimes(1);
+      expect(movedAway).toHaveBeenCalledTimes(1);
+      expect(followedOn(sockets[1])).toEqual([
+        "/topic/chat.inbox",
+        "/topic/chat.conversations.mine",
+      ]);
+      connection.stop();
+    },
+  );
+
+  it("an ordinary drop keeps the backoff and re-subscribes without checking", async () => {
+    const { connection, sockets } = setup();
+    const check = vi.fn(async () => false);
+    connection.subscribe("/topic/chat.conversations.c1", vi.fn(), check);
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[0]?.handlers.onConnect();
+    sockets[0]?.handlers.onWebSocketClose({ code: 1006 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(RECONNECT_BASE_MS);
+    sockets[1]?.handlers.onConnect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(check).not.toHaveBeenCalled();
+    expect(followedOn(sockets[1])).toEqual(["/topic/chat.conversations.c1"]);
+    connection.stop();
+  });
+
+  it("close 4002 (token expired) then 401 on the ticket request: the connection stops for good", async () => {
+    const { connection, sockets, ticketFetcher } = setup();
+    const status = vi.fn();
+    connection.onStatus(status);
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[0]?.handlers.onConnect();
+    expect(status).toHaveBeenLastCalledWith(true);
+    // The session behind the socket expired too: the fresh ticket is refused
+    ticketFetcher.mockRejectedValue(new ApiError(401, "UNAUTHORIZED", "expired"));
+    sockets[0]?.handlers.onWebSocketClose({ code: SOCKET_TOKEN_EXPIRED, reason: "token-expired" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ticketFetcher).toHaveBeenCalledTimes(2);
+    expect(status).toHaveBeenLastCalledWith(false);
+    // No retry, however long we wait: no new ticket request, no new socket
+    await vi.advanceTimersByTimeAsync(RECONNECT_MAX_MS * 3);
+    expect(ticketFetcher).toHaveBeenCalledTimes(2);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("access closes in a row back off after the first, so the ticket endpoint is not hammered", async () => {
+    const { connection, sockets } = setup();
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[0]?.handlers.onConnect();
+    sockets[0]?.handlers.onWebSocketClose({ code: SOCKET_ACCESS_CHANGED });
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[1]?.handlers.onConnect();
+    sockets[1]?.handlers.onWebSocketClose({ code: SOCKET_ACCESS_CHANGED });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(RECONNECT_BASE_MS);
+    expect(sockets).toHaveLength(3);
     connection.stop();
   });
 });

@@ -3,7 +3,11 @@
 import { Boxes } from "lucide-react";
 import { useState } from "react";
 
-import { LOAD_ESTIMATE_LABELS, LOAD_ESTIMATE_PERMISSIONS } from "@/constants";
+import {
+  LOAD_ESTIMATE_LABELS,
+  LOAD_ESTIMATE_PERMISSIONS,
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
+} from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +24,8 @@ export interface LoadEstimateButtonProps {
   released: boolean;
   /** Dòng của đơn: ô "Hàng chèn" của chế độ "Ưu tiên + hàng chèn" (RTM-LPGROUP). */
   lines?: readonly EstimateOrderLine[];
+  /** Nhãn nút (mặc định "Ước tính xếp xe"); thẻ trên trang đơn dùng "Ước tính lại" khi ước tính cũ hết hiệu lực. */
+  label?: string;
 }
 
 /**
@@ -42,7 +48,7 @@ export function LoadEstimateButton(props: LoadEstimateButtonProps) {
         className="w-full"
         onClick={() => setOpen(true)}
       >
-        <Boxes className="size-3.5" aria-hidden="true" /> {LOAD_ESTIMATE_LABELS.open}
+        <Boxes className="size-3.5" aria-hidden="true" /> {props.label ?? LOAD_ESTIMATE_LABELS.open}
       </Button>
       {open && (
         <LoadEstimateDrawer
@@ -55,6 +61,8 @@ export function LoadEstimateButton(props: LoadEstimateButtonProps) {
           lines={props.lines ?? []}
           canCreate={canCreate}
           canRead={canRead}
+          // Ước tính từng đợt cần đọc được lịch giao (BE `sales-order-delivery-batches:READ`); thiếu thì chỉ cả đơn
+          canReadBatches={can(ORDER_DELIVERY_BATCH_PERMISSIONS.read)}
         />
       )}
     </>

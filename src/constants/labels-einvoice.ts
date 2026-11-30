@@ -100,6 +100,27 @@ export const EXTERNAL_REDUCTION_BASIS_LABELS = {
 
 export const EINVOICE_LABELS = {
   navGroup: "Hoá đơn",
+  /** Hộp "Lập hoá đơn nháp" — chọn lô giao đã giao thành công thay vì gõ mã (UX audit S21-1). */
+  drawUp: {
+    title: "Lập hoá đơn nháp",
+    description:
+      "Lập lại nháp cho một lô giao đã giao thành công mà nháp đã bị huỷ, hoặc chọn “Phần phí còn lại” để lập hoá đơn cho phí vận chuyển, phí khuôn chưa lên hoá đơn nào sau khi đóng phần chưa giao.",
+    submit: "Lập nháp",
+    shipmentLabel: "Lô giao",
+    shipmentHint:
+      "Các lô giao của đơn này đã giao thành công (kể cả lô chưa có hoá đơn hoặc nháp đã huỷ).",
+    remainderOption: "Phần phí còn lại (không gắn lô giao)",
+    invoiceState: (status: string) => `hoá đơn ${status.toLowerCase()}`,
+    noInvoice: "chưa có hoá đơn",
+    byDate: (date: string) => `Lô giao ngày ${date}`,
+    truncated: (shown: number, total: number) =>
+      `Chỉ đọc được ${shown} trong ${total} hoá đơn của đơn nên danh sách lô giao có thể thiếu.`,
+    orderLabel: "Đơn hàng",
+    orderPlaceholder: "Tìm số đơn, tên người liên hệ, SĐT…",
+    orderHint: "Chọn đơn trước, rồi chọn lô giao đã giao thành công của đơn đó.",
+    orderChosen: (orderNumber: string) => `Đơn ${orderNumber}`,
+    changeOrder: "Đổi đơn",
+  },
   list: {
     navLabel: "Hoá đơn điện tử",
     pageTitle: "Hoá đơn điện tử",
@@ -115,11 +136,25 @@ export const EINVOICE_LABELS = {
     /** Chip lọc theo đơn khi chưa có dòng nào mang số đơn — không hiện UUID. */
     orderChipUnknown: "Đơn đã chọn",
     customerChip: "Khách hàng",
+    /**
+     * HOP-DONG-API-1 §C-I I-1 `responsibleToMe`: khách người xem đang phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4).
+     * Mặc định bật với hồ sơ công việc "Kinh doanh".
+     */
+    responsibleToMe: "Khách tôi phụ trách",
+    /** Chip lọc theo cảnh báo (`?warning=`, liên kết từ "Việc của bạn"). */
+    warningChip: "Cảnh báo",
+    /** Tên ngắn của cảnh báo trên chip lọc; cảnh báo khác hiện mã nguyên văn. */
+    warningShort: {
+      BUYER_PROFILE_INCOMPLETE: "Thiếu thông tin bên mua",
+      BUYER_EMAIL_MISSING: "Thiếu e-mail nhận hoá đơn",
+      TAX_CLASS_UNKNOWN: "Chưa xác định nhóm thuế",
+      UNKNOWN_TO_PROVIDER: "Nhà cung cấp không biết giao dịch",
+      SIGNATURE_INVALID: "Chữ ký số không hợp lệ",
+    } as Readonly<Record<string, string>>,
     clearFilters: "Bỏ bộ lọc",
     drawUp: "Lập nháp",
     emptyTitle: "Chưa có hoá đơn điện tử",
-    emptyDescription:
-      "Hoá đơn nháp được hệ thống tạo khi một lần giao thành công (shipment Delivered).",
+    emptyDescription: "Hoá đơn nháp được hệ thống tạo khi một lô giao được giao thành công.",
     noReadDescription:
       "Bạn được mở trang nhưng chưa có quyền xem hoá đơn điện tử. Liên hệ quản trị để được cấp.",
   },
@@ -127,12 +162,24 @@ export const EINVOICE_LABELS = {
     reference: "Số hoá đơn",
     type: "Loại",
     order: "Đơn hàng",
-    shipment: "Lần giao",
+    shipment: "Lô giao",
     buyer: "Bên mua",
     issueDate: "Ngày lập",
     dueAt: "Hạn phát hành",
     grandTotal: "Tổng có thuế",
     status: "Trạng thái",
+  },
+  /**
+   * HOP-DONG-API-1 §E8: người không xử lý hoá đơn (không có `einvoices:UPDATE`, vd Sale) chỉ thấy điều mình phải bổ sung
+   * trên hồ sơ pháp lý của khách — không thấy cảnh báo thuế / nhà cung cấp của Kế toán.
+   */
+  salesTodo: {
+    title: "Cần bổ sung hồ sơ pháp lý của khách",
+    BUYER_PROFILE_INCOMPLETE:
+      "Hồ sơ bên mua thiếu tên, mã số thuế hoặc địa chỉ — hoá đơn chưa phát hành được tới khi hồ sơ đủ.",
+    BUYER_EMAIL_MISSING:
+      "Khách chưa có e-mail nhận hoá đơn — ghi e-mail vào hồ sơ pháp lý để hệ thống gửi được hoá đơn cho khách.",
+    openProfile: "Mở hồ sơ pháp lý của khách",
   },
   detail: {
     general: "Thông tin chung",
@@ -174,6 +221,11 @@ export const EINVOICE_LABELS = {
     voidUnsendable: "Huỷ bản không gửi được",
     reduceFailedDelivery: "Lập bản giảm do giao thất bại",
     resendEmail: "Gửi lại hoá đơn qua e-mail",
+    /**
+     * `POST /einvoices/{id}/email` trả 404 `EINVOICE_NOT_FOUND` cho hoá đơn của khách người gọi không (còn) lo — cùng câu
+     * trả như hoá đơn không có, BE không nói hoá đơn thuộc ai (C-I, nhánh sửa BE-1 MINOR-3).
+     */
+    resendEmailNotFound: "Không tìm thấy hoá đơn hoặc bạn không còn phụ trách khách này",
     downloadXml: "Tải XML",
     downloadPdf: "Tải PDF",
   },

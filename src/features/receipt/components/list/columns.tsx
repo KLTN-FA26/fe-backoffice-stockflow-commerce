@@ -1,15 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Eye } from "lucide-react";
 
 import { ADMIN_ROUTES, RECEIPT_COLUMNS, UI_LABELS } from "@/constants";
-import {
-  CELL,
-  dateCell,
-  refCell,
-  statusCell,
-  viewColumn,
-} from "@/components/shared/column-helpers";
+import { CELL, dateCell, refCell, statusCell } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { COLUMN_LABELS, SERVER_SORT_FIELDS } from "./constants";
 
@@ -94,12 +90,19 @@ export function buildReceiptColumns(
       "receipt",
       { sortable: true, withIcon: true },
     ),
-    {
-      ...viewColumn<GoodsReceiptRow>((row) => ({
-        label: `Xem chi tiết ${row.number}`,
-        onOpen: () => navigateToDetail(row),
-      })),
-      key: C.ACTIONS,
-    },
+    // Cột "Thao tác" một nút "⋯" (backoffice-erp-ui A6) — chỉ xem chi tiết; xác nhận / huỷ làm ở trang chi tiết
+    rowActionsColumn<GoodsReceiptRow>(
+      (row) => ({
+        label: `${UI_LABELS.receipt.rowActions} — ${row.number}`,
+        actions: [
+          {
+            label: UI_LABELS.receipt.viewDetail,
+            icon: Eye,
+            onSelect: () => navigateToDetail(row),
+          },
+        ],
+      }),
+      C.ACTIONS,
+    ),
   ];
 }

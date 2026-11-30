@@ -216,6 +216,12 @@ export const ORDER_SHIPPING_ADDRESS_LABELS = {
   addressPlaceholder: "Chọn địa chỉ giao",
   addressRequired: "Chọn một địa chỉ giao trong sổ địa chỉ của khách",
   defaultMark: "Mặc định",
+  /** The entry the order already ships to (review m2): marked and not selectable. */
+  currentMark: "Địa chỉ hiện tại của đơn",
+  /** The BE answered without a change (the order already had that address): nothing recorded. */
+  unchanged:
+    "Địa chỉ giao không đổi: đơn đã ở địa chỉ này nên không có gì được ghi nhận (không phụ phí, không phụ lục).",
+  dismiss: "Đóng",
   loading: "Đang tải sổ địa chỉ của khách…",
   loadFailed: "Không tải được sổ địa chỉ của khách.",
   noAddress: "Khách chưa có địa chỉ giao nào khác — thêm địa chỉ vào sổ địa chỉ của khách trước.",
@@ -236,6 +242,8 @@ export const ORDER_HISTORY_ENTRY_TYPES = [
   "ADDRESS_CHANGE",
   // WF-05 BE-52: phiếu hoàn tiền bị huỷ khi đơn còn yêu cầu trả hàng mở — trạng thái không đổi, `reason` = lý do huỷ
   "REFUND_VOIDED",
+  // WF4-F2C: kho loại một thùng ở trạm kiểm thùng — trạng thái không đổi; `cartonLpn`, `cartonRemovalReason`, `continuesPartial`
+  "CARTON_REMOVAL",
 ] as const;
 
 /**
@@ -251,7 +259,7 @@ export const ORDER_HISTORY_REASON_LABELS: Readonly<Record<string, string>> = {
   // Hợp đồng bị huỷ trước khi ký → đơn quay về nháp để lập lại (BE `Order#withdrawContract`)
   CONTRACT_CANCELLED: "Hợp đồng bị huỷ — đơn quay về nháp",
   INSTALLMENT_PAID: "Đã thu đủ các đợt thanh toán khi ký hợp đồng",
-  PRODUCTION_ORDER_SENT: "Đã gửi Đơn sản xuất",
+  PRODUCTION_ORDER_SENT: "Đã gửi đơn sản xuất",
   CREDIT_APPROVED: "Kế toán duyệt công nợ",
   // Hàng của lần giao thất bại đã về kho (BE `Order#markReturnedToOrigin`)
   RETURNED_TO_ORIGIN: "Hàng giao thất bại đã về lại kho",
@@ -304,6 +312,16 @@ export const ORDER_HISTORY_LABELS = {
   addressTo: "Thành",
   /** Mục "Huỷ phiếu hoàn tiền" (`REFUND_VOIDED`, WF-05 BE-52 / TT-3): ghi chú là lý do huỷ của Kế toán. */
   refundVoided: "Huỷ phiếu hoàn tiền",
+  /**
+   * Mục "Loại thùng" (`CARTON_REMOVAL`, WF4-F2C; docs 08 §4.2 bước 4): kho loại thùng ở trạm kiểm thùng. Đơn đã được cho
+   * giao một phần thì đi tiếp theo kiểu giao một phần; chưa thì đơn bị treo chờ Sale quyết. Ghi chú của kho nằm bên dưới.
+   */
+  cartonRemoved: (lpn: string, reason: string | null, continuesPartial: boolean) =>
+    `Kho loại thùng ${lpn}${reason ? ` (${reason})` : ""} – ${
+      continuesPartial ? "giao một phần" : "đơn treo, chờ Sale quyết"
+    }`,
+  /** Lý do loại thùng (BE `CartonCheck.RemovalReason`) — mã lạ không có nhãn thì bỏ phần ngoặc. */
+  cartonRemovalReasons: { DAMAGED: "hư hỏng" } as Readonly<Record<string, string>>,
   unknownEntry: "Thay đổi không rõ",
   by: "Bởi",
   noteLabel: "Ghi chú",
@@ -316,6 +334,7 @@ export const ORDER_HISTORY_LABELS = {
     "delivery-mode": "Hình thức giao",
     "address-change": "Địa chỉ giao",
     "refund-voided": "Phiếu hoàn tiền",
+    "carton-removal": "Loại thùng",
     unknown: "Khác",
   },
   columns: {
@@ -345,6 +364,38 @@ export const ORDER_REMAINDER_FEE_LABELS = {
   detailTooLong: "Chi tiết tối đa 2000 ký tự",
 } as const;
 
+/* ── Bên chịu phí (D46 + D50) ─────────────────────────────────────────── */
+
+/** BE `CancellationFeeBearer`. */
+export const FEE_BEARERS = ["CUSTOMER", "COMPANY"] as const;
+export type FeeBearer = (typeof FEE_BEARERS)[number];
+
+const FEE_BEARER_NAMES = { CUSTOMER: "Khách", COMPANY: "Công ty" } as const;
+
+export const FEE_BEARER_LABELS = {
+  legend: "Bên chịu phí",
+  options: FEE_BEARER_NAMES,
+  hints: {
+    CUSTOMER: "Khách bị tính phí này như thường lệ.",
+    COMPANY: "Khách không bị tính phí; khoản này ghi là chi phí công ty để Kế toán xử lý.",
+  },
+  required: "Chọn bên chịu phí",
+  /**
+   * Chữ của hợp đồng (HOP-DONG-API-2 §C7, E-BO9): dòng ở khối tiền của đơn, panel tất toán, màn hoàn tiền và huy hiệu ở
+   * danh sách đơn — một chữ cho cả bốn chỗ.
+   */
+  borneByCompany: "Phí do công ty chịu",
+  /** Bộ lọc danh sách đơn. */
+  filter: "bên chịu phí",
+  filterSearch: "Tìm bên chịu phí…",
+  filterEmpty: "Không có lựa chọn",
+  /** Nhãn một lựa chọn của bộ lọc, cùng chữ với huy hiệu: "Phí do khách chịu" / "Phí do công ty chịu". */
+  optionLabel: (bearer: keyof typeof FEE_BEARER_NAMES) =>
+    `Phí do ${FEE_BEARER_NAMES[bearer].toLowerCase()} chịu`,
+  /** Tóm tắt bộ lọc khi chưa chọn bên nào. */
+  all: "Tất cả",
+} as const;
+
 /* ── Nhãn UI thao tác trạng thái ─────────────────────────────────────── */
 
 export const ORDER_ACTION_LABELS = {
@@ -354,6 +405,9 @@ export const ORDER_ACTION_LABELS = {
     description:
       "Tạm dừng xử lý đơn này. Đơn quay lại đúng bước đang làm khi gỡ giữ. Hàng đã giữ chỗ vẫn được giữ.",
     reasonLabel: "Lý do giữ",
+    // Đã có thùng dán nhãn (BE `firstLabeledAt`): địa chỉ in trên nhãn nên không đổi được nữa (docs 08 BR-04, 17 BR-16)
+    addressLockedWarning:
+      "Đơn đã có thùng dán nhãn nên địa chỉ giao đã khoá, không đổi được. Giữ đơn lý do này chỉ chặn dán nhãn tiếp và hoàn tất kiểm thùng, và chỉ Sale gỡ giữ được.",
     noteLabel: "Ghi chú",
     submit: "Giữ đơn",
     success: "Đã giữ đơn hàng",
@@ -430,7 +484,7 @@ export const ORDER_ERROR_MESSAGES = {
   ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED:
     "Chỉ chọn được kho xuất cho đơn của hợp đồng đã ký, khi đơn đã xác nhận hoặc đang chờ hàng. Dữ liệu đã được tải lại.",
   ORDER_SHIPPING_WAREHOUSE_LOCKED:
-    "Không đổi được kho xuất nữa: đơn đã giữ hàng ở kho hiện tại, hoặc đã có Đơn sản xuất gửi về kho đó. Dữ liệu đã được tải lại.",
+    "Không đổi được kho xuất nữa: đơn đã giữ hàng ở kho hiện tại, hoặc đã có đơn sản xuất gửi về kho đó. Dữ liệu đã được tải lại.",
   // BE PR #150 — thu phần còn lại ghi công nợ; huỷ / đóng phần còn lại có phí
   BALANCE_CREDIT_LIMIT_EXCEEDED:
     "Phần còn lại ghi công nợ làm công nợ của khách vượt hạn mức. Chọn cách thu khác hoặc nhờ Kế toán nâng hạn mức.",
@@ -446,8 +500,8 @@ export const ORDER_ERROR_MESSAGES = {
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho đã chọn. Chọn lại kho.",
   WAREHOUSE_INACTIVE: "Kho đã chọn không còn hoạt động. Chọn kho khác.",
   DESIGN_SAMPLE_NOT_APPROVED:
-    "Đơn có thiết kế mới chưa có mẫu thử khách đã duyệt — chưa release được (BR-PRD-08).",
-  ORDER_DEPOSIT_NOT_RECEIVED: "Tiền cọc của đơn chưa về — chưa release được (BR-PRD-09).",
+    "Đơn có thiết kế mới chưa có mẫu thử khách đã duyệt — chưa xuất kho được (BR-PRD-08).",
+  ORDER_DEPOSIT_NOT_RECEIVED: "Tiền cọc của đơn chưa về — chưa xuất kho được (BR-PRD-09).",
 } as const;
 
 export type OrderErrorCode = keyof typeof ORDER_ERROR_MESSAGES;
@@ -503,4 +557,68 @@ export const ORDER_NEXT_STEP_LABELS = {
   Draft: { text: "Lập hợp đồng", anchor: "#contract" },
   "Pending Contract": { text: "Ghi nhận hợp đồng khách đã ký", anchor: "#contract" },
   "Pending Payment": { text: "Chờ khách trả đợt khi ký", anchor: "#contract" },
+} as const;
+
+/**
+ * Lối sang "Truy xuất lô" từ trang đơn (HOP-DONG-API-1 §E5, §C-L L-1): danh sách lô đã giữ / đã lấy cho đơn này. Chỉ hiện
+ * với người có `inventory-lot-traces:VIEW_PAGE`.
+ */
+export const ORDER_LOT_TRACE_LABELS = {
+  link: "Truy xuất lô",
+  hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
+} as const;
+
+/**
+ * Bộ lọc "Khách tôi phụ trách" của các danh sách bán hàng (BE `responsibleToMe`, HOP-DONG-API-1 §C-Q Q-2/Q-5/Q-6,
+ * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  label: "Khách tôi phụ trách",
+  hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
+  chip: "Phạm vi",
+  chipValue: "Khách tôi phụ trách",
+  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
+  allValue: "Tất cả khách",
+} as const;
+
+/**
+ * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
+ * thanh toán trước khi giao chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao.
+ */
+export const DELIVERY_BATCH_PAYMENT_LABELS = {
+  title: "Thanh toán của đợt",
+  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  eligible: "Đủ điều kiện bàn giao",
+  delivered: (date: string) => `Đã giao ngày ${date}`,
+  installments: "Các đợt thanh toán đang chặn",
+  seq: (seq: number) => `#${seq}`,
+  outstanding: (amount: string) => `còn nợ ${amount}`,
+  due: (date: string) => `hạn ${date}`,
+  noDue: "chưa có hạn",
+} as const;
+
+/**
+ * Chọn phạm vi ước tính xếp xe (HOP-DONG-API-2 §C4 LE1/LE2, E-BO10): cả đơn hoặc một đợt giao. BE chỉ nhận đợt chưa bàn
+ * giao thùng nào và chưa đóng (`AWAITING_STOCK`, `READY`) — đợt khác hiện nhưng không chọn được, kèm lý do.
+ */
+export const LOAD_ESTIMATE_SCOPE_LABELS = {
+  legend: "Ước tính cho",
+  wholeOrder: "Cả đơn",
+  batch: (seq: number) => `Đợt ${seq}`,
+  /** Lý do đợt không chọn được, theo trạng thái hiển thị của đợt (docs 17 §5.5). */
+  notEligible: {
+    IN_DELIVERY: "đang giao, đã bàn giao thùng",
+    DELIVERED: "đã giao",
+    CLOSED: "đã đóng",
+    UNKNOWN: "trạng thái không rõ",
+  },
+  notEligibleReason: (state: string) =>
+    `Không ước tính được: đợt ${state}. Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.`,
+  batchesFailed: "Không tải được các đợt giao của đơn — chỉ ước tính được cả đơn.",
+  /** Câu `vi` của mã BE LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE (§B1.2). */
+  LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE:
+    "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",
+  DELIVERY_BATCH_NOT_FOUND: "Đợt giao này không còn thuộc đơn. Đóng ngăn kéo rồi mở lại.",
+  /** Ước tính đang xem thuộc đợt nào. */
+  ofBatch: (seq: number) => `Ước tính của đợt ${seq}`,
 } as const;

@@ -75,7 +75,11 @@ export const productionOrderDto = z.object({
   customerId: z.string().nullish(),
   customerName: z.string().nullish(),
   customerCode: z.string().nullish(),
-  producerId: z.string(),
+  /**
+   * Đơn vị sản xuất và ghi chú nhận đơn — BE bỏ khỏi JSON với người không có `production-dispatch:READ` (§C-G G-2,
+   * QUYET-DINH B6); `capacity` vắng (và `capacityComputed` false) với người không có `warehouse-capacity:READ`.
+   */
+  producerId: z.string().nullish(),
   producerName: z.string().nullish(),
   producerCode: z.string().nullish(),
   receivingWarehouseId: z.string(),
@@ -150,6 +154,17 @@ export const salesOrderBatchesDto = z.object({
         seq: z.number().int(),
         windowStart: z.string().nullish(),
         windowEnd: z.string().nullish(),
+        /** Thùng cần / đã giữ ở kho xuất theo dòng — panel lập Đơn sản xuất hiện số đã có sẵn. */
+        lines: z
+          .array(
+            z.object({
+              orderLineId: z.string(),
+              sku: z.string().nullish(),
+              cartons: z.number().int(),
+              heldCartons: z.number().int(),
+            }),
+          )
+          .default([]),
       }),
     )
     .default([]),

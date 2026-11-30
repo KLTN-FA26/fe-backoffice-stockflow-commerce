@@ -42,15 +42,19 @@ function narrow(page: PaginatedResponse<ProductionOrder>, q: string) {
   };
 }
 
-/** State danh sách Đơn sản xuất — trang, trạng thái, đơn vị, kho, tìm trong trang trên URL; số dòng ở localStorage. */
-export function useProductionOrderListState(canRead: boolean) {
+/**
+ * State danh sách Đơn sản xuất — trang, trạng thái, đơn vị, kho, tìm trong trang trên URL; số dòng ở localStorage.
+ * `canFilterProducer` = có `production-dispatch:READ`: không có thì `producerId` trên URL bị bỏ qua (BE trả 403 — §C-G G-2).
+ */
+export function useProductionOrderListState(canRead: boolean, canFilterProducer = true) {
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [status, setStatus] = useQueryState(
     "status",
     parseAsStringLiteral(PRODUCTION_ORDER_STATUSES),
   );
-  const [producerId, setProducerId] = useQueryState("producerId", parseAsString);
+  const [urlProducerId, setProducerId] = useQueryState("producerId", parseAsString);
+  const producerId = canFilterProducer ? urlProducerId : null;
   const [warehouseId, setWarehouseId] = useQueryState("warehouseId", parseAsString);
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminProductionOrdersConfig,

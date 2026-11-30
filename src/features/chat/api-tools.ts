@@ -38,9 +38,14 @@ export async function listAgents(signal?: AbortSignal) {
   return chatAgentListSchema.parse(data);
 }
 
-/** BE-11: đồng nghiệp để @nhắc trong ghi chú nội bộ; BE lọc theo tên (không phân biệt hoa thường, dấu). */
-export async function listStaff(q: string, signal?: AbortSignal) {
-  const { data } = await api.get<unknown>("/chat/staff", { params: { q, limit: 20 }, signal });
+/**
+ * BE-11 / C-5: đồng nghiệp để @nhắc trong ghi chú nội bộ; BE lọc theo tên (không phân biệt hoa thường, dấu). Có
+ * `conversationId` → BE chỉ trả người đọc được hội thoại đó (QUYET-DINH A4), 404 khi chính người gọi không đọc được.
+ */
+export async function listStaff(q: string, conversationId?: string, signal?: AbortSignal) {
+  const params: Record<string, string | number> = { q, limit: 20 };
+  if (conversationId) params.conversationId = conversationId;
+  const { data } = await api.get<unknown>("/chat/staff", { params, signal });
   return chatStaffListSchema.parse(data);
 }
 

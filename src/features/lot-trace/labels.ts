@@ -1,0 +1,100 @@
+/**
+ * Truy xuất lô (HOP-DONG-API-1 §E10; docs 20 §4.7, BR-22) — chữ của màn. Đặt trong feature vì `src/constants` của đợt
+ * này đã chốt (F0-FE).
+ */
+
+/** BE `LotTraceResponse.Lot.origin`: lô theo Đơn sản xuất, hoặc tồn đầu kỳ không có phiếu nhận (`UNTRACED`). */
+export const LOT_ORIGINS = ["PRODUCTION_ORDER", "UNTRACED"] as const;
+export type LotOrigin = (typeof LOT_ORIGINS)[number];
+
+export const LOT_TRACE_LABELS = {
+  pageTitle: "Truy xuất lô",
+  notFoundTitle: "Không tìm thấy lô",
+  notFoundDescription: "Lô không tồn tại hoặc không thuộc kho bạn được xem.",
+  forbiddenDescription: "Bạn không xem được lô của kho này.",
+  noReadDescription: "Bạn chưa có quyền truy xuất lô.",
+  backToList: "Về danh sách lô",
+  noun: "lô",
+  emptyTitle: "Chưa có lô",
+  emptyDescription: "Lô hình thành khi nhập kho theo Đơn sản xuất.",
+  filters: {
+    sku: "SKU",
+    skuPlaceholder: "Mã SKU",
+    lotNumber: "Mã lô",
+    lotNumberPlaceholder: "Mã lô",
+    warehouse: "Kho",
+    warehouseAll: "Mọi kho",
+    // BE: lô có dòng sổ kho trong khoảng ngày (không chỉ ngày nhập)
+    from: "Biến động từ",
+    to: "đến",
+    orderChip: "Đơn",
+    clear: "Bỏ lọc",
+  },
+  columns: {
+    lotNumber: "Mã lô",
+    sku: "SKU",
+    origin: "Nguồn gốc",
+    warehouse: "Kho nhận",
+    receivedAt: "Ngày nhập",
+    received: "Đã nhập",
+    onHand: "Còn trong kho",
+    held: "Đang giữ",
+  },
+  origin: {
+    productionOrder: (code: string) => `Đơn sản xuất ${code}`,
+    untraced: "Chưa truy được nguồn gốc",
+    unknown: "Không rõ nguồn gốc",
+  },
+  units: (n: string) => `${n} cái`,
+  detail: {
+    tabs: { overview: "Tổng quan", movements: "Sổ biến động" },
+    tabsLabel: "Thông tin lô",
+    summary: "Thông tin lô",
+    received: "Đã nhập",
+    onHand: "Còn trong kho",
+    available: "Còn trống để giữ",
+    held: "Đang giữ cho đơn",
+    receivingWarehouse: "Kho nhận",
+    receivedAt: "Ngày nhập",
+    balances: "Tồn theo vị trí",
+    balancesEmpty: "Lô không còn thùng nào trong kho.",
+    location: "Vị trí",
+    quantity: "Số lượng",
+    locationOnHand: "Trong kho",
+    heldHere: "Đang giữ",
+    status: "Tình trạng",
+    holds: "Giữ hàng và phân bổ cho đơn",
+    holdsNote: "Mọi lần giữ trên thùng của lô, kể cả đã lấy hàng hoặc đã nhả.",
+    holdsEmpty: "Không có khoản giữ nào.",
+    holdStatus: "Trạng thái giữ",
+    reservedAt: "Giữ lúc",
+    orders: "Đơn đã lấy hàng",
+    ordersEmpty: "Chưa có đơn nào lấy hàng của lô.",
+    order: "Đơn",
+    picked: "Đã lấy hàng",
+    putBack: "Đã trả lại kệ",
+    lastAt: "Lần cuối",
+    ordersNote: "Số lấy khỏi kệ cho đơn — tình trạng giao cho khách xem ở trang đơn.",
+  },
+  /** BE `ReservationStatus` của một lần giữ (`LotTraceResponse.Hold.status`); mã lạ hiện nguyên mã. */
+  holdStatus: {
+    HELD: "Đang giữ",
+    ALLOCATED: "Đã phân bổ",
+    CONSUMED: "Đã lấy hàng",
+    RELEASED: "Đã nhả",
+    EXPIRED: "Hết hạn",
+  } as Readonly<Record<string, string>>,
+  movements: {
+    noun: "dòng sổ",
+    emptyTitle: "Chưa có biến động",
+    emptyDescription: "Lô chưa có dòng sổ kho nào.",
+    occurredAt: "Thời điểm",
+    type: "Loại",
+    units: "Số cái",
+    route: "Từ → đến",
+    order: "Đơn",
+    reference: "Chứng từ",
+    actor: "Người làm",
+    system: "Hệ thống",
+  },
+} as const;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { productionScheduleDto } from "../schedule-schemas";
 import {
+  batchLineBreakdown,
   byNeedByDate,
   byWindowStart,
   daysUntil,
@@ -18,6 +19,14 @@ describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
     void alerts;
     const parsed = productionScheduleDto.parse({ ...schedule(), productionOrders: [noAlerts] });
     expect(parsed.productionOrders[0]?.alerts).toEqual([]);
+  });
+
+  it("đợt thiếu của đơn chưa chọn kho xuất (BE bỏ shippingWarehouseId) vẫn parse được", () => {
+    const { shippingWarehouseId, shippingWarehouseCode, ...noWarehouse } = shortBatch();
+    void shippingWarehouseId;
+    void shippingWarehouseCode;
+    const parsed = productionScheduleDto.parse({ ...schedule(), shortBatches: [noWarehouse] });
+    expect(parsed.shortBatches[0]?.shippingWarehouseId).toBeUndefined();
   });
 
   it("Đơn sản xuất xếp theo ngày cần hàng, cùng ngày theo mã", () => {
@@ -100,5 +109,40 @@ describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
       expect(filterShortBatches(batches, { q: "bag-009", order: "" })).toHaveLength(1);
       expect(filterShortBatches(batches, { q: "", order: "so-x" })[0]?.deliveryBatchId).toBe("b-2");
     });
+  });
+});
+
+describe("batchLineBreakdown — panel lập Đơn sản xuất", () => {
+  const batch = shortBatch({
+    lines: [
+      { orderLineId: "ol-1", sku: "SKU-A", cartons: 4 },
+      { orderLineId: "ol-3", sku: "SKU-C", cartons: 2 },
+    ],
+  });
+
+  it("không có lịch giao → chỉ dòng thiếu, không bịa số cần / đã giữ", () => {
+    expect(batchLineBreakdown(batch)).toEqual([
+      { orderLineId: "ol-1", sku: "SKU-A", lacking: 4 },
+      { orderLineId: "ol-3", sku: "SKU-C", lacking: 2 },
+    ]);
+  });
+
+  it("có lịch giao → mọi dòng của đợt, đang sản xuất = cần − đã giữ − còn thiếu", () => {
+    const rows = batchLineBreakdown(batch, [
+      { orderLineId: "ol-1", sku: "SKU-A", cartons: 10, heldCartons: 3 },
+      { orderLineId: "ol-2", sku: "SKU-B", cartons: 5, heldCartons: 5 },
+    ]);
+    expect(rows).toEqual([
+      { orderLineId: "ol-1", sku: "SKU-A", lacking: 4, needed: 10, held: 3, arriving: 3 },
+      { orderLineId: "ol-2", sku: "SKU-B", lacking: 0, needed: 5, held: 5, arriving: 0 },
+      { orderLineId: "ol-3", sku: "SKU-C", lacking: 2 },
+    ]);
+  });
+
+  it("đang sản xuất không âm khi số giữ vượt", () => {
+    const [row] = batchLineBreakdown(batch, [
+      { orderLineId: "ol-1", sku: null, cartons: 4, heldCartons: 3 },
+    ]);
+    expect(row).toMatchObject({ sku: "SKU-A", arriving: 0 });
   });
 });

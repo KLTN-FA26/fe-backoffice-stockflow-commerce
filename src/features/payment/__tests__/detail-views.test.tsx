@@ -205,16 +205,23 @@ describe("InstallmentDetail — the receipts that paid an installment, voided on
   it("documents #5: only the recorded receipt row offers its payment confirmation, sales included", async () => {
     mockPaymentApi(SALES_GRANTS, routes);
     renderPaymentScreen(<InstallmentDetail id="inst-2" />);
-    const recorded = (await screen.findByRole("link", { name: "FT26313123456" })).closest(
-      "li",
-    ) as HTMLElement;
+    const recorded = (await screen.findByText("FT26313123456")).closest("li") as HTMLElement;
     expect(
       within(recorded).getByRole("button", { name: /Phiếu xác nhận thanh toán/ }),
     ).toBeInTheDocument();
-    const voided = screen.getByRole("link", { name: "FT26311999333" }).closest("li") as HTMLElement;
+    const voided = screen.getByText("FT26311999333").closest("li") as HTMLElement;
     expect(
       within(voided).queryByRole("button", { name: /Phiếu xác nhận thanh toán/ }),
     ).not.toBeInTheDocument();
+  });
+
+  // HOP-DONG-API-1 §E11: mã phiếu chỉ là link với người mở được trang phiếu thu (payment-receipts:VIEW_PAGE)
+  it("sales (no payment-receipts:VIEW_PAGE) sees the receipt reference as text, never a link into a 403 page", async () => {
+    mockPaymentApi(SALES_GRANTS, routes);
+    renderPaymentScreen(<InstallmentDetail id="inst-2" />);
+    expect(await screen.findByText("FT26313123456")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "FT26313123456" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "FT26311999333" })).not.toBeInTheDocument();
   });
 
   it("a Paid installment offers no receipt button; a payable one does for the accountant only", async () => {

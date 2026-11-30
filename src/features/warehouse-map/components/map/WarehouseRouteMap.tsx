@@ -21,7 +21,7 @@ const R = UI_LABELS.warehouseMap.route;
 const FRAME_CLASS = "flex h-105 flex-col";
 const NOTE_CLASS = "text-ink-tertiary text-xs";
 
-function Legend({ origin }: { origin: boolean }) {
+function Legend({ path }: { path: RouteMapPath }) {
   const item = (dot: string, text: string) => (
     <span className="flex items-center gap-1.5">
       <span className={`size-2.5 ${dot}`} aria-hidden />
@@ -30,10 +30,13 @@ function Legend({ origin }: { origin: boolean }) {
   );
   return (
     <div className={`${NOTE_CLASS} flex flex-wrap items-center gap-x-4 gap-y-1`}>
-      {item("bg-ink-primary rounded-(--r-sm)", R.legendStart)}
-      {origin && item("bg-bg-surface border-ink-primary rounded-full border-2", R.legendOrigin)}
+      {/* Lộ trình lấy hàng không có ô "Xuất phát" và chưa có điểm "đã xong" — chỉ chú thích thứ đang vẽ */}
+      {path.start && item("bg-ink-primary rounded-(--r-sm)", R.legendStart)}
+      {routeOrigin(path) !== null &&
+        item("bg-bg-surface border-ink-primary rounded-full border-2", R.legendOrigin)}
       {item("bg-dot-info rounded-full", R.legendNext)}
-      {item("bg-dot-positive rounded-full", R.legendDone)}
+      {path.stops.some((stop) => stop.state === "done") &&
+        item("bg-dot-positive rounded-full", R.legendDone)}
     </div>
   );
 }
@@ -80,7 +83,7 @@ export function WarehouseRouteMap({
           )}
         </MapFrame>
       </div>
-      <Legend origin={routeOrigin(path) !== null} />
+      <Legend path={path} />
       <p className={NOTE_CLASS}>{R.note}</p>
     </section>
   );

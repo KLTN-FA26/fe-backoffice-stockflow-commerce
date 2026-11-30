@@ -12,6 +12,7 @@ import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
+import { addressLineText } from "./address-change-rules";
 import { isValidOrderCustomerId, orderDtoSchema, orderPageDtoSchema } from "./schemas";
 import { mapBackendOrderStatus, toBackendOrderStatuses } from "./status-map";
 
@@ -33,15 +34,11 @@ export function orderPath(id: string, suffix = ""): string {
   return `${ORDERS_PATH}/${encodeURIComponent(id)}${suffix}`;
 }
 
-function joinParts(parts: readonly (string | null | undefined)[]): string {
-  return parts.filter((part): part is string => !!part?.trim()).join(", ");
-}
-
 /** DTO BE → model FE. Pure — export để test. */
 export function toOrder(dto: OrderDto): Order {
   const address = dto.shippingAddress ?? null;
   const addressText = address
-    ? joinParts([address.line1, address.line2, address.wardName, address.provinceName])
+    ? addressLineText([address.line1, address.line2, address.wardName, address.provinceName])
     : "";
   const cancellation = dto.cancellation ?? null;
   return {
@@ -121,6 +118,7 @@ export function toOrder(dto: OrderDto): Order {
     paidAmount: dto.paidAmount,
     outstandingAmount: dto.outstandingAmount,
     overdueAmount: dto.overdueAmount,
+    feeBorneByCompany: dto.feeBorneByCompany ?? false,
     releasedAt: dto.releasedAt ?? null,
     cancellation: cancellation
       ? {
@@ -130,6 +128,7 @@ export function toOrder(dto: OrderDto): Order {
           feeReason: cancellation.feeReason ?? null,
           feeDetail: cancellation.feeDetail ?? null,
           feeAmount: cancellation.feeAmount ?? null,
+          feeBearer: cancellation.feeBearer ?? null,
         }
       : null,
     allowPartialShipment: dto.allowPartialShipment ?? null,
@@ -160,6 +159,8 @@ export interface ListOrderParams extends ListQueryParams {
   /** `yyyy-MM-dd`, cả hai đầu tính, múi giờ Asia/Ho_Chi_Minh (BE OrderServiceImpl). */
   placedFrom?: string;
   placedTo?: string;
+  /** D50: chỉ đơn có phí do công ty chịu (`COMPANY`) hoặc khách chịu (`CUSTOMER`). */
+  feeBearer?: "COMPANY" | "CUSTOMER";
   /** `field,asc|desc`. */
   sort?: string;
 }
@@ -179,6 +180,7 @@ export function buildOrderListQuery(params: ListOrderParams): URLSearchParams {
   if (customerId && isValidOrderCustomerId(customerId)) query.set("customerId", customerId);
   if (params.placedFrom) query.set("placedFrom", params.placedFrom);
   if (params.placedTo) query.set("placedTo", params.placedTo);
+  if (params.feeBearer) query.set("feeBearer", params.feeBearer);
   if (sort?.trim()) query.set("sort", sort.trim());
   return query;
 }
@@ -227,7 +229,7 @@ async function postOrderAction(
 }
 
 /**
- * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?) — `id` và
+ * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?, feeBearer? — bắt buộc khi có phí, D50) — `id` và
  * `idempotencyKey` không vào body; trả `OrderResponse` đã huỷ.
  */
 export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>): Promise<Order> {
@@ -241,8 +243,9 @@ export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>
 // - POST /orders/{id}/hold              {reasonCode, note?}   — sales-order-holds:UPDATE
 // - POST /orders/{id}/hold/resolution   {note}                — sales-order-holds:UPDATE
 // - POST /orders/{id}/delivery-failure  {reasonCode, note?}   — fulfillment-delivery-outcomes:APPROVE
-// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}}
+// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}, feeBearer?}
 //                                                             — sales-order-cancellations:UPDATE
+//   `feeBearer` (CUSTOMER | COMPANY, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
 
 export type HoldOrderInput = OrderMutationVars<HoldOrderValues>;
 export type ResolveOrderHoldInput = OrderMutationVars<ResolveOrderHoldValues>;
@@ -274,6 +277,7 @@ export function closeOrderRemainder(input: RemainderClosureInput): Promise<Order
   const body = {
     ...reasonBody(input),
     ...(input.agreedFee ? { agreedFee: input.agreedFee } : {}),
+    ...(input.agreedFee && input.feeBearer ? { feeBearer: input.feeBearer } : {}),
   };
   return postOrderAction(input.id, "/remainder-closure", body, input.idempotencyKey);
 }

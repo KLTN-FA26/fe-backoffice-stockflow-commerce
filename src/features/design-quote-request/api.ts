@@ -29,6 +29,10 @@ export interface DesignQuoteRequestParams {
   customerId?: string;
   /** Trống = mọi trạng thái. */
   status?: QuoteRequestStatus;
+  /** Q-3 / Q-4: chỉ khách người gọi đang phụ trách / lo thay hôm nay. */
+  responsibleToMe?: boolean;
+  /** Q-3: thiết kế đã duyệt (`true`) / chưa (`false`); Q-4: đủ bản duyệt / chưa. Trống = mọi yêu cầu. */
+  ready?: boolean;
   /** Trang 0-based trên dây. */
   page: number;
   size: number;
@@ -38,6 +42,10 @@ export interface ProjectQuoteRequestParams {
   customerId?: string;
   /** Trống = mọi trạng thái (BE-3). */
   status?: QuoteRequestStatus;
+  /** Q-3 / Q-4: chỉ khách người gọi đang phụ trách / lo thay hôm nay. */
+  responsibleToMe?: boolean;
+  /** Q-3: thiết kế đã duyệt (`true`) / chưa (`false`); Q-4: đủ bản duyệt / chưa. Trống = mọi yêu cầu. */
+  ready?: boolean;
   page: number;
   size: number;
 }
@@ -52,6 +60,8 @@ export async function listDesignQuoteRequests(
       size: params.size,
       ...(params.customerId ? { customerId: params.customerId } : {}),
       ...(params.status ? { status: params.status } : {}),
+      ...(params.responsibleToMe ? { responsibleToMe: true } : {}),
+      ...(params.ready === undefined ? {} : { ready: params.ready }),
     },
     signal,
   });
@@ -68,6 +78,8 @@ export async function listProjectQuoteRequests(
       size: params.size,
       ...(params.customerId ? { customerId: params.customerId } : {}),
       ...(params.status ? { status: params.status } : {}),
+      ...(params.responsibleToMe ? { responsibleToMe: true } : {}),
+      ...(params.ready === undefined ? {} : { ready: params.ready }),
     },
     signal,
   });

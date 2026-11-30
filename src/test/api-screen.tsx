@@ -25,7 +25,6 @@ export const ROLE_PERMISSIONS = {
     "customer-customers:READ",
     "customer-customers:CREATE",
     "customer-customers:UPDATE",
-    "customer-customers:APPROVE",
     "customer-credit-profiles:VIEW_PAGE",
     "customer-credit-profiles:READ",
     // V20270102000100 (BE PR #490): Sale gửi đề nghị cấp hạn mức thay khách và ghi ý kiến
@@ -71,6 +70,15 @@ export const ROLE_PERMISSIONS = {
     // V20261230000100 (13 BR-04 sửa ngày 2026-11-26): Sale xem giá chuẩn, không sửa.
     "catalog-standard-prices:VIEW_PAGE",
     "catalog-standard-prices:READ",
+    // V20270130000100 (HOP-DONG-API-1 §B2, QUYET-DINH F1/F5): đọc hoá đơn của khách mình (BE lọc theo khách phụ trách) và
+    // gửi lại e-mail hoá đơn; `customer-customers:APPROVE` đã bị xoá (F2).
+    "einvoices:VIEW_PAGE",
+    "einvoices:READ",
+    "einvoice-mails:UPDATE",
+    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá. Mất design-designs:CREATE / UPDATE
+    // (không có trong bộ này: chỉ khách thiết kế, KE-HOACH §0 Q11).
+    "sales-quote-shipping-estimates:CREATE",
+    "sales-quote-shipping-estimates:READ",
   ],
   // V20261111000000 (baseline) + V20261213000200: yêu cầu báo giá, xem khách; đọc thiết kế qua yêu cầu báo giá đang mở.
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
@@ -86,7 +94,6 @@ export const ROLE_PERMISSIONS = {
     "design-designs:READ",
     "design-quote-requests:VIEW_PAGE",
     "design-quote-requests:READ",
-    "design-quote-requests:UPDATE",
     "chat-conversations:VIEW_PAGE",
     "chat-conversations:READ",
     // V20261230000100 / V20261230000200 (13 BR-04, 14 BR-10 sửa ngày 2026-11-26): giữ giá chuẩn, duyệt giá báo giá.
@@ -96,19 +103,31 @@ export const ROLE_PERMISSIONS = {
     "catalog-standard-prices:UPDATE",
     "catalog-standard-prices:DELETE",
     "sales-quote-price-approvals:APPROVE",
+    // V20270130000100 (§B2): thu `design-quote-requests:UPDATE` (đóng yêu cầu báo giá là việc của Sale, KE-HOACH §3.5);
+    // thêm thương hiệu & danh mục, slug / SEO, hoá đơn mọi khách + gửi lại e-mail, phiếu gửi đơn sản xuất.
+    "product-taxonomy:CREATE",
+    "product-taxonomy:UPDATE",
+    "catalog-listings:UPDATE",
+    "einvoices-all-customers:READ",
+    "einvoice-mails:UPDATE",
+    "production-dispatch:READ",
+    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá.
+    "sales-quote-shipping-estimates:CREATE",
+    "sales-quote-shipping-estimates:READ",
   ],
   // V20261213000200: Điều phối sản xuất duyệt thiết kế của khách (kltn-docs 12 §4.4, §4.10).
   PRODUCTION_COORDINATOR: [
     "design-designs:VIEW_PAGE",
     "design-designs:READ",
     "design-designs:APPROVE",
+    // V20270130000100 (§B2, QUYET-DINH B6): phiếu gửi đơn sản xuất và thông tin đơn vị sản xuất.
+    "production-dispatch:READ",
   ],
   ECOMMERCE_ADMIN: [
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-customers:CREATE",
     "customer-customers:UPDATE",
-    "customer-customers:APPROVE",
     "customer-status:APPROVE",
     "customer-addresses:READ",
   ],
@@ -169,6 +188,8 @@ export const ROLE_PERMISSIONS = {
     "warehouse-putaway-trips:READ",
     "warehouse-putaway-trips:UPDATE",
     "warehouse-putaway-trips:APPROVE",
+    // V20270130000100 (§B2, QUYET-DINH F4): Quản lý kho giữ phiếu và nhật ký gửi đơn sản xuất.
+    "production-dispatch:READ",
   ],
   QC_STAFF: [
     "production-sample-requests:VIEW_PAGE",
@@ -195,6 +216,11 @@ export const ROLE_PERMISSIONS = {
     "payment-bank-transactions:VIEW_PAGE",
     "payment-bank-transactions:READ",
     "payment-bank-transactions:UPDATE",
+    // V20270130000100 (§B2, QUYET-DINH F1): hoá đơn mọi khách, nhật ký gọi nhà cung cấp, gửi lại e-mail hoá đơn (Kế toán
+    // mất `customer-legal-profiles:UPDATE` — bộ này vốn không liệt kê mã đó).
+    "einvoices-all-customers:READ",
+    "einvoice-provider-calls:READ",
+    "einvoice-mails:UPDATE",
   ],
   CUSTOMER: [
     "customer-customers:VIEW_PAGE",
@@ -235,8 +261,15 @@ export function apiError(
 export function mockApi(
   role: TestRole,
   routes: { get?: RouteTable; post?: RouteTable; put?: RouteTable } = {},
-  /** Phạm vi dữ liệu + kho được gán trả về ở `/identity/me/permissions` (BE #394). Mặc định `ALL`. */
-  me: { dataScope?: MyPermissions["dataScope"]; warehouses?: AssignedWarehouse[] } = {},
+  /**
+   * Phạm vi dữ liệu + kho được gán trả về ở `/identity/me/permissions` (BE #394). Mặc định `ALL`. `extra`: quyền thêm cho
+   * một test (vd quyền mới của BE chưa có trong bộ theo vai trò ở trên).
+   */
+  me: {
+    dataScope?: MyPermissions["dataScope"];
+    warehouses?: AssignedWarehouse[];
+    extra?: readonly PermissionCode[];
+  } = {},
 ) {
   const wrap =
     (table: RouteTable | undefined, method: string) =>
@@ -245,7 +278,7 @@ export function mockApi(
         return {
           data: {
             roles: [role],
-            permissions: [...ROLE_PERMISSIONS[role]],
+            permissions: [...ROLE_PERMISSIONS[role], ...(me.extra ?? [])],
             dataScope: me.dataScope ?? "ALL",
             ...(me.warehouses ? { warehouses: me.warehouses } : {}),
           },

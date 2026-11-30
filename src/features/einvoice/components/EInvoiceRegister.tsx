@@ -6,6 +6,7 @@ import { parseAsString, useQueryState } from "nuqs";
 
 import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
 import { EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
+import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
@@ -192,11 +193,15 @@ function RegisterContent() {
 
 /**
  * Bảng kê hoá đơn đã phát hành theo kỳ (BE `GET /einvoices/register`), sắp theo ký hiệu và số; xuất
- * CSV (UTF-8 có BOM) cho phần mềm kế toán với quyền `einvoices:EXPORT`.
+ * CSV (UTF-8 có BOM) cho phần mềm kế toán với quyền `einvoices:EXPORT`. Bảng kê là của mọi khách nên cần thêm
+ * `einvoices-all-customers:READ` (HOP-DONG-API-1 P-6): Sale đọc được hoá đơn của khách mình nhưng không mở bảng kê. UI-only
+ * — BE kiểm lại (403).
  */
 export function EInvoiceRegister() {
   return (
-    <PermissionBoundary permissions={[EINVOICE_PERMISSIONS.viewPage]}>
+    <PermissionBoundary
+      permissions={[EINVOICE_PERMISSIONS.viewPage, EINVOICE_SCOPE_PERMISSIONS.allCustomers]}
+    >
       <RegisterContent />
     </PermissionBoundary>
   );

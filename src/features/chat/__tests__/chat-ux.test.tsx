@@ -435,13 +435,15 @@ describe("BO-UX-47 — inbox unread rows and scope filter", () => {
     expect(screen.getByText("Đã đọc hết")).not.toHaveClass("font-bold");
     expect(screen.getByText("3 tin chưa đọc")).toHaveClass("sr-only");
 
+    // §E3: a Sale without chat-supervision:READ has no "Tất cả"; "Của tôi" is the default
     const group = screen.getByRole("group", { name: "Phạm vi" });
-    expect(within(group).getByRole("button", { name: "Tất cả" })).toHaveAttribute(
+    expect(within(group).queryByRole("button", { name: "Tất cả" })).toBeNull();
+    expect(within(group).getByRole("button", { name: "Của tôi" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await userEvent.click(within(group).getByRole("button", { name: "Của tôi" }));
-    expect(within(group).getByRole("button", { name: "Của tôi" })).toHaveAttribute(
+    await userEvent.click(within(group).getByRole("button", { name: "Hàng chờ" }));
+    expect(within(group).getByRole("button", { name: "Hàng chờ" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

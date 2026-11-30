@@ -3,7 +3,7 @@
  * `errorCode`, ErrorCode.java). Không hiện chữ của BE.
  */
 
-import { WITHDRAWAL_PROVIDER_STATE_LABELS } from "@/constants/labels-einvoice";
+import { EINVOICE_LABELS, WITHDRAWAL_PROVIDER_STATE_LABELS } from "@/constants/labels-einvoice";
 import { ApiError } from "@/lib/api/error";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/format/date";
@@ -23,9 +23,9 @@ export const EINVOICE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   // docs 21 BR-06: tên, mã số thuế, địa chỉ bên mua bắt buộc trước khi phát hành
   EINVOICE_BUYER_PROFILE_INCOMPLETE:
     "Thiếu tên, mã số thuế hoặc địa chỉ bên mua. Nhờ Sale bổ sung hồ sơ khách rồi bấm “Làm mới bên mua”.",
-  EINVOICE_NOT_INVOICEABLE: "Lần giao này chưa giao thành công nên chưa lập được hoá đơn.",
+  EINVOICE_NOT_INVOICEABLE: "Lô giao này chưa giao thành công nên chưa lập được hoá đơn.",
   EINVOICE_DELIVERY_TIME_MISSING:
-    "Lần giao chưa có thời điểm giao thành công để ghi ngày lập. Nhờ Quản lý kho ghi nhận trước.",
+    "Lô giao chưa có thời điểm giao thành công để ghi ngày lập. Nhờ Quản lý kho ghi nhận trước.",
   EINVOICE_SERIES_NOT_CONFIGURED:
     "Chưa cấu hình ký hiệu hoá đơn cho năm của hoá đơn. Nhờ Quản trị hệ thống cấu hình.",
   // BE `findEarlierSubmitting`: hoá đơn cùng NCC / mẫu số / ký hiệu, ngày lập sớm hơn, đang SUBMITTING —
@@ -214,12 +214,14 @@ export function applyEInvoiceFieldErrors<TField extends string>(
 }
 
 /**
- * "Gửi lại hoá đơn qua e-mail" (BE `EInvoiceMails.resend`, audit r2 einvoice M-1): ba mã có nghĩa riêng ở thao tác này —
+ * "Gửi lại hoá đơn qua e-mail" (BE `EInvoiceMails.resend`, audit r2 einvoice M-1): bốn mã có nghĩa riêng ở thao tác này —
+ * hoá đơn không thấy (404: không có, hoặc của khách người gọi không còn lo — BE kiểm phạm vi đọc trước khi gửi, C-I),
  * khách chưa có e-mail (`details.missing` EMAIL), chữ ký số không hợp lệ (`details.reason` SIGNATURE_INVALID), hoá đơn
  * chưa phát hành. Mã khác → câu chung của module.
  */
 export function resendEmailErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return einvoiceErrorMessage(error);
+  if (error.status === 404) return EINVOICE_LABELS.actions.resendEmailNotFound;
   if (error.code === "EINVOICE_BUYER_PROFILE_INCOMPLETE") {
     const parsed = profileMissingDetailsSchema.safeParse(error.details ?? {});
     const missing = parsed.success ? parsed.data.missing : [];

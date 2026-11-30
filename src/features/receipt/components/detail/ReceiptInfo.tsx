@@ -1,70 +1,93 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
+import { RECEIPT_STATUS, UI_LABELS } from "@/constants";
+import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDateTime } from "@/lib/format/date";
 import { totalReceivedQuantity } from "@/features/receipt/selectors";
+import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
-import { InfoItem, Section } from "../primitives";
-
+import type { ReceiptStatus } from "@/constants";
 import type { GoodsReceipt } from "@/features/receipt/types";
 
 const FIELD = UI_LABELS.receipt.field;
+const O = UI_LABELS.receipt.object;
+const MONO = "font-[family-name:var(--font-mono)]";
+const NUM = `${MONO} tabular-nums`;
 
 const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
 
-/** Người trong phiếu: tên BE trả kèm (nếu có), tooltip là id. */
-const person = (id: string | null | undefined, name: string | null | undefined) => (
-  <span title={id ?? undefined}>{name ?? id ?? "—"}</span>
-);
-
-export function ReceiptInfo({ receipt }: { receipt: GoodsReceipt }) {
-  return (
-    <Section title="Thông tin phiếu">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {/* Trang chi tiết không có tiêu đề — số phiếu nằm ở đây */}
-        <InfoItem label="Số phiếu" value={receipt.number} mono />
-        <InfoItem
-          label={FIELD.receiptType}
-          value={UI_LABELS.receipt.receiptType[receipt.receiptType]}
-        />
-        <InfoItem label={FIELD.productionOrder} value={receipt.productionOrderCode ?? "—"} mono />
-        <InfoItem label={FIELD.producer} value={receipt.producerName ?? "—"} />
-        <InfoItem label="Kho nhận" value={receipt.warehouseName ?? receipt.warehouseCode ?? "—"} />
-        <InfoItem label="Phiếu giao" value={receipt.deliveryNote ?? "—"} mono />
-        <InfoItem label="Ngày nhận" value={dt(receipt.receivedAt)} />
-        <InfoItem label="Người nhận" value={person(receipt.receivedBy, receipt.receivedByName)} />
-        <InfoItem label="Ngày xác nhận" value={dt(receipt.confirmedAt)} />
-        <InfoItem
-          label="Người xác nhận"
-          value={person(receipt.confirmedBy, receipt.confirmedByName)}
-        />
-        <InfoItem label="Ngày đóng" value={dt(receipt.closedAt)} />
-        <InfoItem label="Ghi chú" value={receipt.note ?? "—"} />
-      </div>
-    </Section>
+/**
+ * Phiếu theo Đơn sản xuất đi Nháp → Chờ cất hàng → Đã đóng (docs 03 §5); Huỷ là nhánh rẽ từ Nháp — dừng ở bước 2, không
+ * tô xanh như đã xong. Phiếu cũ Confirmed nằm cùng bước với Chờ cất hàng.
+ */
+function lifecycleOf(status: ReceiptStatus) {
+  if (status === RECEIPT_STATUS.CANCELLED) {
+    return { steps: [STATUS_LABEL_VI[RECEIPT_STATUS.DRAFT], STATUS_LABEL_VI[status]], current: 1 };
+  }
+  const steps = [RECEIPT_STATUS.DRAFT, RECEIPT_STATUS.IN_PUTAWAY, RECEIPT_STATUS.CLOSED].map(
+    (step) => STATUS_LABEL_VI[step],
   );
+  const current =
+    status === RECEIPT_STATUS.CLOSED
+      ? steps.length
+      : status === RECEIPT_STATUS.IN_PUTAWAY || status === RECEIPT_STATUS.CONFIRMED
+        ? 1
+        : 0;
+  return { steps, current };
 }
 
-/** Cột phải — số liệu derive từ dòng BE trả về. */
-export function ReceiptOverviewCard({ receipt }: { receipt: GoodsReceipt }) {
-  const rows = [
-    { label: "Số dòng", value: receipt.lines.length },
-    { label: "Tổng SL nhận", value: totalReceivedQuantity(receipt) },
-    { label: "Số thùng", value: receipt.lines.reduce((sum, l) => sum + l.packages.length, 0) },
-  ];
+/** Người trong phiếu: tên BE trả kèm (nếu có), tooltip là id. */
+function person(id: string | null | undefined, name: string | null | undefined) {
+  return <span title={id ?? undefined}>{name ?? id ?? "—"}</span>;
+}
+
+/**
+ * Khung hồ sơ (backoffice-erp-ui B11): vòng đời → 12 ô thông số (số thùng / tổng SL đếm từ dòng BE trả về) → ghi chú.
+ */
+export function ReceiptProfile({ receipt }: { receipt: GoodsReceipt }) {
+  const { steps, current } = lifecycleOf(receipt.status);
+  const cartons = receipt.lines.reduce((sum, line) => sum + line.packages.length, 0);
   return (
-    <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
-      <h2 className="text-ink-primary mb-3 text-[0.9375rem] font-semibold">Tổng quan</h2>
-      <dl className="space-y-2 text-[0.8125rem]">
-        {rows.map((row) => (
-          <div key={row.label} className="flex justify-between">
-            <dt className="text-ink-secondary">{row.label}</dt>
-            <dd className="text-ink-primary font-[family-name:var(--font-mono)] font-medium tabular-nums">
-              {row.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <ProfileFrame
+      label={O.profile}
+      head={<LifecycleSteps label={O.lifecycle} steps={steps} current={current} />}
+      footer={
+        receipt.note ? (
+          <p className="text-ink-secondary text-[0.8125rem] break-words">
+            <span className="text-ink-tertiary">{FIELD.note}: </span>
+            {receipt.note}
+          </p>
+        ) : undefined
+      }
+    >
+      <ProfileFact label={FIELD.receiptType}>
+        {UI_LABELS.receipt.receiptType[receipt.receiptType]}
+      </ProfileFact>
+      <ProfileFact label={FIELD.productionOrder}>
+        <span className={MONO}>{receipt.productionOrderCode ?? "—"}</span>
+      </ProfileFact>
+      <ProfileFact label={FIELD.producer}>{receipt.producerName ?? "—"}</ProfileFact>
+      <ProfileFact label={FIELD.warehouse}>
+        {receipt.warehouseName ?? receipt.warehouseCode ?? "—"}
+      </ProfileFact>
+      <ProfileFact label={FIELD.deliveryNote}>
+        <span className={MONO}>{receipt.deliveryNote ?? "—"}</span>
+      </ProfileFact>
+      <ProfileFact label={FIELD.receivedAt}>{dt(receipt.receivedAt)}</ProfileFact>
+      <ProfileFact label={FIELD.receivedBy}>
+        {person(receipt.receivedBy, receipt.receivedByName)}
+      </ProfileFact>
+      <ProfileFact label={FIELD.confirmedAt}>{dt(receipt.confirmedAt)}</ProfileFact>
+      <ProfileFact label={FIELD.confirmedBy}>
+        {person(receipt.confirmedBy, receipt.confirmedByName)}
+      </ProfileFact>
+      <ProfileFact label={FIELD.closedAt}>{dt(receipt.closedAt)}</ProfileFact>
+      <ProfileFact label={FIELD.totalQuantity}>
+        <span className={NUM}>{totalReceivedQuantity(receipt)}</span>
+      </ProfileFact>
+      <ProfileFact label={FIELD.cartons}>
+        <span className={NUM}>{cartons}</span>
+      </ProfileFact>
+    </ProfileFrame>
   );
 }

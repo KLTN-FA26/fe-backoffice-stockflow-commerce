@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCT_PERMISSIONS } from "@/constants";
+import { CATALOG_LISTING_PERMISSIONS } from "@/constants/permissions";
+
+/** Slug / SEO là quyền riêng `catalog-listings:UPDATE` (HOP-DONG-API-1 §B1 P-2). */
+const LISTING = CATALOG_LISTING_PERMISSIONS.update;
 import { ApiError } from "@/lib/api/error";
 
 import { installApi, renderApp } from "../product-test-utils";
@@ -53,6 +57,13 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
     expect(within(panel()).queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
   });
 
+  it("sửa được sản phẩm (product-products:UPDATE, Sale) nhưng không có catalog-listings:UPDATE → không có nút sửa", async () => {
+    setup([PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.update]);
+    renderApp(<ProductListingSection productId={PRODUCT} status="Approved" />);
+    await screen.findByText("ly-giay");
+    expect(within(panel()).queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
+  });
+
   it("projectionPending nhắc rằng thay đổi chưa lên cửa hàng", async () => {
     setup([], listing({ projectionPending: true }));
     renderApp(<ProductListingSection productId={PRODUCT} status="Published" />);
@@ -60,7 +71,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   });
 
   it("sửa: slug xem trước dạng chuẩn hoá, gửi revision của lần đọc, SEO trống thì bỏ", async () => {
-    const { put } = setup([PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.update]);
+    const { put } = setup([PRODUCT_PERMISSIONS.read, LISTING]);
     const user = userEvent.setup();
     renderApp(<ProductListingSection productId={PRODUCT} status="Approved" />);
     await user.click(await editButton());
@@ -82,7 +93,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   });
 
   it("slug không còn chữ / số sau chuẩn hoá thì không lưu được", async () => {
-    setup([PRODUCT_PERMISSIONS.update]);
+    setup([LISTING]);
     const user = userEvent.setup();
     renderApp(<ProductListingSection productId={PRODUCT} status="Approved" />);
     await user.click(await editButton());
@@ -95,7 +106,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   });
 
   it("slug đã có người dùng (CATALOG_SLUG_EXISTS) → báo trong hộp thoại bằng tiếng Việt", async () => {
-    setup([PRODUCT_PERMISSIONS.update], listing(), () => {
+    setup([LISTING], listing(), () => {
       throw new ApiError(409, "CATALOG_SLUG_EXISTS", "taken");
     });
     const user = userEvent.setup();
@@ -109,7 +120,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   });
 
   it("CONFLICT giải thích cả ba nguyên nhân (revision lệch, đã ngừng kinh doanh, slug cố định sau khi xuất bản)", async () => {
-    setup([PRODUCT_PERMISSIONS.update], listing(), () => {
+    setup([LISTING], listing(), () => {
       throw new ApiError(409, "CONFLICT", "Conflicting state");
     });
     const user = userEvent.setup();
@@ -124,7 +135,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   });
 
   it("sản phẩm đã ngừng kinh doanh: không có nút sửa dù có quyền", async () => {
-    setup([PRODUCT_PERMISSIONS.update]);
+    setup([LISTING]);
     renderApp(<ProductListingSection productId={PRODUCT} status="Discontinued" />);
     await screen.findByText("ly-giay");
     expect(within(panel()).queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
@@ -133,7 +144,7 @@ describe("ProductListingSection — GET/PUT /products/{id}/ecommerce", () => {
   it("CONFLICT: lấy lại listing (và sản phẩm) để lần lưu sau mang revision đúng", async () => {
     let revision = 3;
     const { get } = installApi({
-      permissions: [PRODUCT_PERMISSIONS.update],
+      permissions: [LISTING],
       get: (url) => (url === `/products/${PRODUCT}/ecommerce` ? listing({ revision }) : undefined),
       put: () => {
         revision = 9;

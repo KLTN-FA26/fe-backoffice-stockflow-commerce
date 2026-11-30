@@ -6,6 +6,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { CHAT_BADGE_POLL_MS } from "@/constants";
+import { ApiError } from "@/lib/api/error";
 
 import {
   attachmentLink,
@@ -39,7 +40,7 @@ export const chatKeys = {
   gap: (id: string) => [...chatKeys.messages(id), "gap"] as const,
   overview: (customerId: string) => [...chatKeys.all, "overview", customerId] as const,
   transfer: (installmentId: string) => [...chatKeys.all, "transfer", installmentId] as const,
-  staff: (q: string) => [...chatKeys.all, "staff", q] as const,
+  staff: (q: string, conversationId = "") => [...chatKeys.all, "staff", q, conversationId] as const,
   agents: () => [...chatKeys.all, "agents"] as const,
   search: (q: string, page: number) => [...chatKeys.all, "search", q, page] as const,
   unread: () => [...chatKeys.all, "unread"] as const,
@@ -59,11 +60,11 @@ export function useAgents(enabled: boolean) {
   });
 }
 
-/** BE-11: ô chọn người được @nhắc; chỉ gọi khi đang gõ "@". */
-export function useStaffSearch(q: string, enabled: boolean) {
+/** BE-11 / C-5: ô chọn người được @nhắc — chỉ người đọc được hội thoại này; chỉ gọi khi đang gõ "@". */
+export function useStaffSearch(q: string, conversationId: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: chatKeys.staff(q),
-    queryFn: ({ signal }) => listStaff(q, signal),
+    queryKey: chatKeys.staff(q, conversationId),
+    queryFn: ({ signal }) => listStaff(q, conversationId, signal),
     enabled,
   });
 }
@@ -129,22 +130,43 @@ export function useInbox(params: InboxParams, enabled: boolean) {
   });
 }
 
+/**
+ * 404 của một hội thoại (C-2, QUYET-DINH A2): không có, hoặc người gọi không còn đọc được (khách đã chuyển Sale, hết lo
+ * thay, hội thoại đã đóng với người được giao). Hỏi lại chỉ nhận cùng câu trả lời — thôi poll và thôi tải lại khi quay về
+ * tab, cho tới khi người dùng mở lại trang.
+ */
+const lostAccess = (error: unknown) => error instanceof ApiError && error.status === 404;
+
+/** Poll như `usePolling`, nhưng dừng hẳn khi lần đọc cuối của chính query đó là 404. */
+function useConversationPolling() {
+  const { refetchInterval, refetchIntervalInBackground } = usePolling();
+  return {
+    refetchInterval: (query: { state: { error: unknown } }) =>
+      lostAccess(query.state.error) ? false : refetchInterval,
+    refetchIntervalInBackground,
+    refetchOnWindowFocus: (query: { state: { error: unknown } }) => !lostAccess(query.state.error),
+  } as const;
+}
+
 export function useConversation(id: string, enabled: boolean) {
   return useQuery({
     queryKey: chatKeys.conversation(id),
     queryFn: ({ signal }) => getConversation(id, signal),
     enabled,
-    ...usePolling(),
+    ...useConversationPolling(),
   });
 }
 
-/** 50 tin mới nhất (BE trả mới nhất trước khi đọc bằng `before`; không truyền = mới nhất). */
+/**
+ * 50 tin mới nhất (BE trả mới nhất trước khi đọc bằng `before`; không truyền = mới nhất). Màn tắt `enabled` khi hội thoại
+ * trả 404; tự query cũng thôi poll khi chính nó nhận 404.
+ */
 export function useMessages(id: string, enabled: boolean) {
   return useQuery({
     queryKey: chatKeys.messages(id),
     queryFn: ({ signal }) => listMessages(id, undefined, signal),
     enabled,
-    ...usePolling(),
+    ...useConversationPolling(),
   });
 }
 

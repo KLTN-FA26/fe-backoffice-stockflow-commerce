@@ -17,6 +17,8 @@ export const INSTALLMENT_MILESTONE_LABELS = {
   CANCELLATION_FEE: "Phí huỷ đơn / đóng phần còn lại",
   // Dữ liệu cũ: WF-05 Q-19 bỏ phí chuyến hỏng khỏi code BE (cột DB giữ), không lập khoản mới
   FAILED_TRIP_FEE: "Phí chuyến giao không thành",
+  // HOP-DONG-API-2 §C3.1: số tiền đã gồm thuế GTGT (như dòng phí vận chuyển của đơn), đến hạn ngay, không chặn bàn giao
+  ADDRESS_CHANGE_FEE: "Phụ phí đổi địa điểm giao",
   UNKNOWN: UNKNOWN_LABEL,
 } as const satisfies Record<InstallmentReadMilestone, string>;
 
@@ -96,7 +98,15 @@ export const PAYMENT_LABELS = {
       "Đơn không tồn tại hoặc chưa thuộc hợp đồng đã ký nên chưa sinh đợt thanh toán.",
     noDueDate: "Chưa có hạn",
     batchTied: (seq: number) => `Đợt giao ${seq}`,
+    /** HOP-DONG-API-2 §C6 BS3 (E-BO8): đợt giao gắn kèm đã giao chưa, từ `deliveryBatchDeliveredAt`. */
+    batchDelivered: (seq: number, date: string) => `Đợt giao ${seq}: đã giao ngày ${date}`,
+    batchNotDelivered: (seq: number) => `Đợt giao ${seq}: chưa giao`,
+    /** `deliveryBatchClosed`: the batch was closed without a delivery and never will be. */
+    batchClosedUndelivered: (seq: number) => `Đợt giao ${seq}: đã đóng, không giao`,
     notTied: "Không gắn đợt giao",
+    /** E-BO8: lọc sẵn `milestone=AFTER_DELIVERY&owing=true` — đợt trả sau khi giao mà khách còn nợ. */
+    deliveredNotCollectedPreset: "Đã giao, chưa thu",
+    deliveredNotCollectedHint: "Các đợt trả sau khi giao mà khách còn nợ",
     handoverBlocked: "Đang chặn bàn giao",
     kpis: {
       label: "Đợt cần thu",

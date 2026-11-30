@@ -8,6 +8,10 @@ import {
   ORDER_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
+import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
+import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
+import { useSalesOwnerDetail } from "@/lib/references/sales-owner";
 import { canResendInvitation, canViewInvitation } from "@/features/customer/lifecycle";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
@@ -16,21 +20,34 @@ import { CustomerOrdersTab, CustomerQuotesTab } from "./CustomerDocumentsTab";
 import { CUSTOMER_DOCUMENTS_COPY } from "./documents-copy";
 import { InvitationCard } from "./InvitationCard";
 import { LegalProfileCard } from "./LegalProfileCard";
+import { PAYMENT_SCHEDULE_COPY } from "./payment-schedule-copy";
+import { PaymentScheduleCard } from "./PaymentScheduleCard";
+import { SalesOwnerHistoryTab } from "./SalesOwnerHistoryTab";
 import { StatusHistoryCard } from "./StatusHistoryCard";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Customer } from "@/features/customer/types";
 
-const TABS = ["profile", "quotes", "orders", "portal", "history"] as const;
+const TABS = [
+  "profile",
+  "payment-schedule",
+  "quotes",
+  "orders",
+  "portal",
+  "history",
+  "owners",
+] as const;
 type TabKey = (typeof TABS)[number];
 const LABEL: Record<TabKey, string> = {
   // Pháp lý và công nợ ít dữ liệu, cùng là hồ sơ thương mại → chung một tab (mặc định, để link "sửa pháp lý / công nợ"
   // từ trang khác mở đúng chỗ)
   profile: "Pháp lý & công nợ",
+  "payment-schedule": PAYMENT_SCHEDULE_COPY.tab,
   quotes: CUSTOMER_DOCUMENTS_COPY.quotes.tab,
   orders: CUSTOMER_DOCUMENTS_COPY.orders.tab,
   portal: "Lời mời portal",
   history: "Lịch sử trạng thái",
+  owners: SALES_OWNER_LABELS.history.tab,
 };
 
 /**
@@ -46,12 +63,18 @@ export function CustomerDetailTabs({
   can: (permission: PermissionCode) => boolean;
 }) {
   // Tab không có quyền xem thì ẩn (B12). Báo giá / đơn của khách: BE `GET /quotes`, `GET /orders` lọc `customerId`.
+  // Lịch sử phụ trách: cần `customer-sales-owners:READ`; BE chưa có endpoint (`null`) → ẩn tab.
+  const canReadOwner = can(SALES_OWNER_PERMISSIONS.read);
+  const owner = useSalesOwnerDetail(customer.customerId, canReadOwner);
   const visible: Record<TabKey, boolean> = {
     profile: true,
+    // HOP-DONG-API-1 §E4: lịch thanh toán mặc định — `customer-payment-schedules:READ` (UI-only, BE kiểm lại)
+    "payment-schedule": can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     quotes: can(QUOTE_PERMISSIONS.read),
     orders: can(ORDER_PERMISSIONS.read),
     portal: canViewInvitation(can),
     history: true,
+    owners: canReadOwner && owner.data != null,
   };
   const tabs = TABS.filter((key) => visible[key]);
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS));
@@ -76,6 +99,7 @@ export function CustomerDetailTabs({
       <PageTabPanel idPrefix="customer-detail" value={current}>
         {current === "profile" && (
           <div className="space-y-5">
+            {/* Sửa hồ sơ pháp lý: `customer-legal-profiles:UPDATE` — Kế toán không còn mã này (QUYET-DINH F1), vẫn đọc được */}
             <LegalProfileCard
               customerId={customer.customerId}
               customer={customer}
@@ -89,6 +113,7 @@ export function CustomerDetailTabs({
             />
           </div>
         )}
+        {current === "payment-schedule" && <PaymentScheduleCard customerId={customer.customerId} />}
         {current === "quotes" && <CustomerQuotesTab customerId={customer.customerId} />}
         {current === "orders" && <CustomerOrdersTab customerId={customer.customerId} />}
         {current === "portal" && (
@@ -99,6 +124,7 @@ export function CustomerDetailTabs({
           />
         )}
         {current === "history" && <StatusHistoryCard customerId={customer.customerId} />}
+        {current === "owners" && <SalesOwnerHistoryTab customerId={customer.customerId} />}
       </PageTabPanel>
     </>
   );

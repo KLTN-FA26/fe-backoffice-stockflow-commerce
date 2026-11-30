@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 
-import { PRODUCT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
+import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
@@ -50,8 +51,8 @@ export function TaxonomyManager() {
   const [{ tab }, setUrl] = useQueryStates(URL_PARSERS);
   const [creating, setCreating] = useState(false);
   const isBrands = tab === "brands";
-  // UI-only — Backend phải re-check (@RequiresPermission product-products:CREATE)
-  const canCreate = can(PRODUCT_PERMISSIONS.create);
+  // UI-only — Backend phải re-check (@RequiresPermission product-taxonomy:CREATE, HOP-DONG-API-1 §B1/§E11)
+  const canCreate = can(PRODUCT_TAXONOMY_PERMISSIONS.create);
 
   return (
     // Giao diện kiểu Vercel như trang danh sách sản phẩm (globals.css `.surface-soft`)

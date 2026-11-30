@@ -9,9 +9,12 @@ import { FORM_INPUT_CLASS, fieldA11y } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { editedBatchPlanMismatch, emptyBatchRows } from "../../sales-contract-batch-plan";
 import { cartonGaps } from "../../sales-contract-rules";
 
 import { RequiredMark } from "../FormFieldError";
+
+import { BatchPlanNotice } from "./BatchPlanNotice";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { ContractFormValues } from "../../sales-contract-form";
@@ -34,9 +37,12 @@ function FieldError({ id, message }: { id?: string; message?: string }) {
 export function DeliveryScheduleEditor({
   form,
   lines,
+  plannedBatches,
 }: {
   form: UseFormReturn<ContractFormValues>;
   lines: readonly Order["lines"][number][];
+  /** CT2: the quote's planned delivery batches (E-BO5) — a mismatch with the rows is warned, never blocked. */
+  plannedBatches?: number | null;
 }) {
   const { control, register, formState } = form;
   const batches = useFieldArray({ control, name: "deliverySchedule" });
@@ -46,10 +52,25 @@ export function DeliveryScheduleEditor({
   const today = toLocalIsoDate(new Date().toISOString());
   const errors = formState.errors.deliverySchedule;
   const listError = errors?.root?.message ?? errors?.message;
+  const mismatch = editedBatchPlanMismatch(plannedBatches, batches.fields.length);
 
   return (
     <fieldset className="space-y-3">
       <legend className="text-ink-primary text-sm font-semibold">Lịch giao</legend>
+      {mismatch && (
+        <BatchPlanNotice
+          mismatch={mismatch}
+          // Empty rows only — the split of cartons is agreed with the customer, never guessed (QUYET-DINH C1).
+          onPrefill={() =>
+            batches.replace(
+              emptyBatchRows(
+                mismatch.planned,
+                lines.map((line) => line.lineId),
+              ),
+            )
+          }
+        />
+      )}
       {listError && (
         <p role="alert" className="text-danger text-xs">
           {listError}

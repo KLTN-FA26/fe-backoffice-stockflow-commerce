@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
 import { isUndecidedCase, newestFirst } from "../../delivery-failure-lifecycle";
-import { useDeliveryFailures } from "../../delivery-failure-queries";
+import { useDeliveryFailureCount, useDeliveryFailures } from "../../delivery-failure-queries";
 import { matchesDeliveryFailure } from "../../list-filters";
 import { FilteredEmpty } from "../FilteredEmpty";
 import { OrderLoadError } from "../OrderLoadError";
@@ -59,7 +59,7 @@ export function DeliveryFailureList() {
 function DeliveryFailureListContent() {
   const canOpenOrder = useCan(ORDER_PERMISSIONS.read);
   const filters = useDeliveryFailureFilters();
-  const query = useDeliveryFailures({ status: filters.status ?? undefined });
+  const query = useDeliveryFailures(filters.params, { enabled: filters.ready });
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminDeliveryFailuresColumns,
     DELIVERY_FAILURE_COLUMNS,
@@ -86,6 +86,8 @@ function DeliveryFailureListContent() {
     : all;
   // BE trả cũ nhất trước và cắt ở `limit`: chạm trần thì hồ sơ mới nhất có thể không có trong danh sách
   const truncated = all.length >= DELIVERY_FAILURE_LIMITS.listLimit;
+  // Chạm trần → hỏi tổng thật cùng bộ lọc (Q-7) để nói còn bao nhiêu hồ sơ chưa hiện
+  const total = useDeliveryFailureCount(filters.params, truncated);
 
   return (
     <div className="surface-soft">
@@ -98,15 +100,19 @@ function DeliveryFailureListContent() {
       ) : all.length === 0 && !filters.active ? (
         <EmptyState
           icon={<PackageX className="size-8" />}
-          title={L.emptyAll.title}
-          description={L.emptyAll.description}
+          title={filters.status === "OPEN" ? L.emptyAwaiting.title : L.emptyAll.title}
+          description={
+            filters.status === "OPEN" ? L.emptyAwaiting.description : L.emptyAll.description
+          }
         />
       ) : (
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
           {truncated && (
             <p role="status" className="text-warning-ink mb-2 text-xs">
-              {L.truncated(DELIVERY_FAILURE_LIMITS.listLimit)}
+              {total.data !== undefined
+                ? L.truncatedOf(DELIVERY_FAILURE_LIMITS.listLimit, total.data)
+                : L.truncated(DELIVERY_FAILURE_LIMITS.listLimit)}
             </p>
           )}
           <DataTable

@@ -5,6 +5,10 @@
 
 import { z } from "zod";
 
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+
+const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
+
 /* ── Input (form) ────────────────────────────────────────────────────── */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -117,6 +121,12 @@ export const quoteFormSchema = z
     /** Phí vận chuyển: tối đa một dòng, số tiền > 0 (14 BR-20). "" = không thu. */
     shippingFee: z.string().trim(),
     hasShippingFee: z.boolean(),
+    /** QF (HOP-DONG-API-2 §C1): "" = not planned; else 1..20 (`ContractTerms.MAX_ROWS`). */
+    // Optional: older callers (mock routes, fixtures) that predate the fields stay valid as "not set".
+    plannedDeliveryBatches: z.string().trim().optional(),
+    /** QF: province picked from the list — code and name always travel together ("" = none). */
+    deliveryProvinceCode: z.string().trim().optional(),
+    deliveryProvinceName: z.string().trim().optional(),
   })
   .superRefine((form, ctx) => {
     // BE: validUntil phải ở tương lai.
@@ -166,6 +176,21 @@ export const quoteFormSchema = z
         code: "custom",
         path: ["shippingFee"],
         message: "Phí vận chuyển là số nguyên VND > 0",
+      });
+    // QF (HOP-DONG-API-2 §C1, BE `@Min(1) @Max(20)`, `ck_quote_planned_delivery_batches`).
+    const batches = form.plannedDeliveryBatches;
+    if (batches && (!INT.test(batches) || Number(batches) < 1 || Number(batches) > 20))
+      ctx.addIssue({
+        code: "custom",
+        path: ["plannedDeliveryBatches"],
+        message: PLAN.batchesInvalid,
+      });
+    // QF: both province fields or none (BE 400 VALIDATION_FAILED on `deliveryProvinceName`, `ck_quote_delivery_province`).
+    if (!form.deliveryProvinceCode !== !form.deliveryProvinceName)
+      ctx.addIssue({
+        code: "custom",
+        path: ["deliveryProvinceName"],
+        message: PLAN.provinceIncomplete,
       });
   });
 

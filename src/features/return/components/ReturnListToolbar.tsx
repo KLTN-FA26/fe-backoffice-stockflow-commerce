@@ -1,9 +1,10 @@
 "use client";
 
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { RETURN_LIST_COLUMN_LABELS, RETURN_LIST_COLUMNS } from "./return-columns";
 import { CHANNEL_OPTIONS, FILTER_LABELS, labelOf, REASON_OPTIONS } from "./return-table-config";
@@ -28,6 +29,10 @@ export function ReturnListToolbar({
   onStatusChange,
   columns,
   onResetAll,
+  responsibleToMe,
+  responsibleToMeChanged,
+  onResponsibleToMeChange,
+  onResponsibleToMeReset,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
@@ -37,6 +42,13 @@ export function ReturnListToolbar({
   onStatusChange: () => void;
   columns: ColumnVisibility<ReturnListColumn>;
   onResetAll: () => void;
+  /** Q-8 "Khách của tôi" (cờ URL `responsibleToMe`). */
+  responsibleToMe: boolean;
+  /** "Khách của tôi" lệch mặc định của hồ sơ (mặc định không phải bộ lọc — không bật "Đặt lại"). */
+  responsibleToMeChanged: boolean;
+  onResponsibleToMeChange: (next: boolean) => void;
+  /** Về mặc định của hồ sơ. */
+  onResponsibleToMeReset: () => void;
 }) {
   return (
     <ListToolbar<ReturnFilterStatus, never, ReturnListColumn>
@@ -56,6 +68,13 @@ export function ReturnListToolbar({
         onStatusChange();
       }}
       hasStatusFilter={status.active}
+      tools={
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.toggle}
+          checked={responsibleToMe}
+          onCheckedChange={onResponsibleToMeChange}
+        />
+      }
       summaryItems={[
         {
           label: L.statusFilter,
@@ -77,10 +96,24 @@ export function ReturnListToolbar({
           rtReason: labelOf(REASON_OPTIONS),
           rtChannel: labelOf(CHANNEL_OPTIONS),
         }),
+        {
+          label: RESPONSIBLE_TO_ME_LABELS.chip,
+          value: responsibleToMe
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          active: responsibleToMeChanged,
+          onClear: onResponsibleToMeReset,
+        },
         columnSummaryItem(columns),
       ]}
       onResetAll={onResetAll}
-      resetDisabled={!search && !status.active && !filters.active && !columns.hasColumnConfig}
+      resetDisabled={
+        !search &&
+        !status.active &&
+        !filters.active &&
+        !responsibleToMeChanged &&
+        !columns.hasColumnConfig
+      }
     />
   );
 }

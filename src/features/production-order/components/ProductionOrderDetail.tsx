@@ -1,6 +1,7 @@
 "use client";
 
 import { PRODUCTION_LABELS, PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -35,9 +36,11 @@ function DetailContent({ id }: { id: string }) {
   const query = useProductionOrder(id, { enabled: canRead });
   const order = query.data;
   // Chỉ khi gửi mới có phiếu và mail cho đơn vị sản xuất (BE ghi `sentAt`) — đơn huỷ từ nháp chưa gửi gì, không gọi `/dispatch`
-  // (docs 17 §4.3 bước 7).
+  // (docs 17 §4.3 bước 7). Phiếu và nhật ký gửi là thông tin nội bộ của xưởng: chỉ người có `production-dispatch:READ`
+  // (§C-P P-4, QUYET-DINH B6/F4) — không có thì không gọi, thẻ "Gửi cho đơn vị sản xuất" không hiện. UI-only — BE kiểm lại.
   const sent = Boolean(order?.sentAt);
-  const dispatch = useProductionOrderDispatch(id, 0, canRead && sent);
+  const canReadDispatch = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
+  const dispatch = useProductionOrderDispatch(id, 0, canRead && canReadDispatch && sent);
   useBreadcrumbLabel(id, order?.code);
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={COPY} />;
@@ -63,7 +66,7 @@ function DetailContent({ id }: { id: string }) {
           )}
         </div>
         <aside className="flex flex-col gap-5">
-          <ActionsCard order={order} actions={actions} />
+          <ActionsCard order={order} actions={actions} dispatch={dispatch.data} />
           <HistoryCard history={order.history ?? []} me={me} />
         </aside>
       </div>

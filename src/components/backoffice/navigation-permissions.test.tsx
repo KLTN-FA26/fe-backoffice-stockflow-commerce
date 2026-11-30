@@ -29,6 +29,7 @@ import {
   LOAD_PLAN_PERMISSIONS,
   ORDER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
+  PRODUCT_TAXONOMY_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
   VEHICLE_TYPE_PERMISSIONS,
@@ -105,7 +106,7 @@ describe("declared navigation permissions", () => {
     mount();
     for (const name of ["Khách hàng", "Đơn hàng", "Phân quyền"])
       expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sản phẩm & SKU" })).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Khách hàng" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Đơn hàng" })).not.toBeInTheDocument();
@@ -121,7 +122,7 @@ describe("declared navigation permissions", () => {
       ).toBe("error"),
     );
     expect(screen.queryByRole("link", { name: "Khách hàng" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
   });
   it.each([
     ["stock READ", [INVENTORY_OVERVIEW_PERMISSIONS.stockRead], true],
@@ -140,9 +141,14 @@ describe("declared navigation permissions", () => {
     const link = screen.queryByRole("link", { name: INVENTORY_LABELS.overviewTitle });
     expect(link !== null).toBe(visible);
   });
-  it("brands & categories follow product-products:VIEW_PAGE (ProductTaxonomyController)", async () => {
+  // HOP-DONG-API-1 §E1/§B1: mục cây danh mục dành cho người tạo / sửa được (product-taxonomy), không cho người chỉ xem
+  it("brands & categories need product-products:VIEW_PAGE and a product-taxonomy write code", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
-      data: { roles: [], permissions: [PRODUCT_PERMISSIONS.viewPage], dataScope: "ALL" },
+      data: {
+        roles: [],
+        permissions: [PRODUCT_PERMISSIONS.viewPage, PRODUCT_TAXONOMY_PERMISSIONS.update],
+        dataScope: "ALL",
+      },
     });
     mount();
     expect(screen.queryByRole("link", { name: "Thương hiệu & danh mục" })).not.toBeInTheDocument();
@@ -151,6 +157,14 @@ describe("declared navigation permissions", () => {
       "/admin/taxonomy",
     );
     expect(screen.queryByRole("link", { name: "Từ điển thuộc tính" })).not.toBeInTheDocument();
+  });
+  it("product-products:VIEW_PAGE alone (Sale: sửa sản phẩm, không sửa cây danh mục) → no brands & categories entry", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({
+      data: { roles: [], permissions: [PRODUCT_PERMISSIONS.viewPage], dataScope: "ALL" },
+    });
+    mount();
+    expect(await screen.findByRole("link", { name: "Sản phẩm & SKU" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thương hiệu & danh mục" })).not.toBeInTheDocument();
   });
   it.each([
     [
@@ -328,7 +342,7 @@ describe("declared navigation permissions", () => {
     });
     mockMode.isMock = false;
     mount();
-    expect(await screen.findByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Lô giao" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Chuyến xe" })).not.toBeInTheDocument();
   });
@@ -357,7 +371,7 @@ describe("declared navigation permissions", () => {
     });
     mockMode.isMock = true;
     mount();
-    expect(await screen.findByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
     for (const name of [
       "Đề xuất nhập hàng",
       "Nhà cung cấp",
@@ -375,7 +389,7 @@ describe("declared navigation permissions", () => {
     });
     mockMode.isMock = true;
     mount();
-    expect(await screen.findByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Hoá đơn NCC" })).not.toBeInTheDocument();
     mockMode.isMock = false;
   });
@@ -393,7 +407,7 @@ describe("declared navigation permissions", () => {
       data: { roles: [], permissions: [], dataScope: "ALL" },
     });
     mount();
-    await screen.findByRole("link", { name: "Tổng quan" });
+    await screen.findByRole("link", { name: "Việc của bạn" });
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: "Từ điển thuộc tính" })).not.toBeInTheDocument(),
     );

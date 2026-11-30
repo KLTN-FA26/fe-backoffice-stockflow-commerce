@@ -19,6 +19,7 @@ import {
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
+import type { OnUrlUpdateFunction } from "nuqs/adapters/testing";
 import type { PermissionCode } from "@/lib/auth";
 
 // jsdom không có ResizeObserver / pointer capture / scrollIntoView mà Select và Checkbox (Radix) dùng.
@@ -80,7 +81,12 @@ export function mockPaymentApi(
   };
 }
 
-export function renderPaymentScreen(ui: React.ReactElement, searchParams = "") {
+/** `onUrlUpdate`: nhận mỗi lần màn ghi lên URL (nuqs) — để test kiểm đúng tham số trên link. */
+export function renderPaymentScreen(
+  ui: React.ReactElement,
+  searchParams = "",
+  onUrlUpdate?: OnUrlUpdateFunction,
+) {
   useAuthStore.setState({
     user: {
       userId: "u-test",
@@ -99,7 +105,7 @@ export function renderPaymentScreen(ui: React.ReactElement, searchParams = "") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+      <NuqsTestingAdapter searchParams={searchParams} hasMemory onUrlUpdate={onUrlUpdate}>
         <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
