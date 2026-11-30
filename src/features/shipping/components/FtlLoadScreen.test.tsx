@@ -48,13 +48,18 @@ interface Handlers {
   unloads?: Handler;
   scans?: Handler;
   handover?: Handler;
+  /** GET bảng giá tham khảo (09 BR-30); không có = lời gọi lỗi. */
+  estimate?: (params: unknown) => unknown;
 }
 
 function renderFtl(actor: TestActor, load: Load, handlers: Handlers = {}) {
   const run = (handler: Handler | undefined) => (_p: unknown, body?: unknown) =>
     (handler ?? (() => load))((body ?? {}) as Record<string, unknown>);
   const spies = mockShippingApi(actor, {
-    get: { [PATH]: () => load },
+    get: {
+      [PATH]: () => load,
+      ...(handlers.estimate ? { [`${PATH}/carrier-estimate`]: handlers.estimate } : {}),
+    },
     post: {
       [`${PATH}/booking`]: run(handlers.booking),
       [`${PATH}/booking-cancellation`]: run(handlers.bookingCancellation),
@@ -126,6 +131,56 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     // Chuyến sang VEHICLE_BOOKED: hộp thoại đóng, hiện nút bắt đầu xếp hàng
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByRole("button", { name: F.booking.start })).toBeInTheDocument();
+  });
+
+  it("09 BR-30: chọn hãng đặt xe qua API → hỏi bảng giá theo hãng; dòng xe theo kế hoạch đánh dấu; nút tạo đơn không bị khoá vì bảng", async () => {
+    const user = userEvent.setup();
+    const estimate = vi.fn(() => ({
+      takenAt: "2026-12-20T02:05:00Z",
+      available: true,
+      plannedVehicleTypeId: "vt-1t25",
+      rows: [
+        {
+          vehicleTypeId: "vt-1t25",
+          vehicleTypeName: "Xe 1,25 tấn",
+          serviceCode: "SGN-TRUCK-1000",
+          planned: true,
+          totalPrice: 464000,
+          distance: 9.5,
+        },
+        {
+          vehicleTypeId: "vt-2t5",
+          serviceCode: "SGN-TRUCK-2000",
+          planned: false,
+          refusalCode: "INVALID_DELIVERY_AREA",
+          refusal: "Có điểm giao nằm ngoài khu vực hãng phục vụ. Nhân viên Sale kiểm địa chỉ giao.",
+        },
+      ],
+    }));
+    renderFtl(ACTORS.warehouseStaff, plannedLoad(), { estimate });
+    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: /Ahamove/ }));
+
+    expect(await within(dialog).findByText(F.estimate.planned)).toBeInTheDocument();
+    expect(estimate).toHaveBeenCalledWith(expect.objectContaining({ carrierId: "car-ahm" }));
+    expect(within(dialog).getByText(/Nhân viên Sale kiểm địa chỉ giao/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: L.waybill.apiBooking.submit }),
+    ).not.toBeDisabled();
+  });
+
+  it("09 BR-30: hãng đặt xe ngoài hệ thống → không hỏi bảng giá", async () => {
+    const user = userEvent.setup();
+    const { get } = renderFtl(ACTORS.warehouseStaff, plannedLoad());
+    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: /Giao Hàng Nhanh/ }));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(get.mock.calls.some(([url]) => String(url).endsWith("/carrier-estimate"))).toBe(false);
+    expect(within(dialog).queryByText(F.estimate.title)).not.toBeInTheDocument();
   });
 
   it("hãng đã ngừng dùng (409 CARRIER_INACTIVE) → lỗi tiếng Việt trong hộp thoại, hộp thoại giữ nguyên", async () => {

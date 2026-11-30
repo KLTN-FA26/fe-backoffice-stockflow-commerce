@@ -244,6 +244,7 @@ export {
   SHIPPING_DELIVERY_TIME_MESSAGES,
 } from "./labels-shipping-outcome";
 export {
+  CARRIER_ESTIMATE_TIMES,
   SHIPPING_WRONG_VEHICLE_MESSAGE,
   SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE,
 } from "./labels-shipping-ftl";
