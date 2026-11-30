@@ -30,7 +30,9 @@ export const loadEstimateKeys = {
   currentOfBatch: (orderId: string, deliveryBatchId: string) =>
     [...loadEstimateKeys.all, "current", orderId, "batch", deliveryBatchId] as const,
   batches: (orderId: string) => [...loadEstimateKeys.all, "batches", orderId] as const,
-  orderState: (orderId: string) => [...loadEstimateKeys.all, "order-state", orderId] as const,
+  /** Tình trạng ước tính (W-5) của cả đơn (`null`) hoặc của một đợt giao — mỗi phạm vi một khoá. */
+  orderState: (orderId: string, deliveryBatchId: string | null = null) =>
+    [...loadEstimateKeys.all, "order-state", orderId, deliveryBatchId] as const,
   /**
    * Ô chọn loại xe dùng chung root `SHARED_QUERY_ROOTS.vehicleTypes` với danh mục loại xe (feature `vehicle-type`, không
    * import chéo): thêm / sửa / ngừng dùng một loại xe làm mới luôn ô chọn này.
@@ -68,11 +70,16 @@ export function useCurrentEstimate(
  * Thẻ "Xếp xe" của đơn (W-5): ước tính hiện hành ở kho xuất hiện tại hoặc ước tính cũ đã hết hiệu lực. Cần
  * `fulfillment-load-estimates:READ` — `enabled` do người gọi quyết, không có quyền thì không gọi. Kho xuất có thể vừa đổi
  * (Sale chọn lại kho ở màn khác) nên luôn hỏi lại khi thẻ mở (`staleTime` 0); ước tính mới (POST) làm mới qua `all`.
+ * `deliveryBatchId` hỏi tình trạng của một đợt giao (HOP-DONG-API-2 §C4, E-BO10) thay vì cả đơn.
  */
-export function useLoadEstimateOrderState(orderId: string, enabled: boolean) {
+export function useLoadEstimateOrderState(
+  orderId: string,
+  enabled: boolean,
+  deliveryBatchId: string | null = null,
+) {
   return useQuery<LoadEstimateOrderState, ApiError>({
-    queryKey: loadEstimateKeys.orderState(orderId),
-    queryFn: ({ signal }) => getLoadEstimateOrderState(orderId, signal),
+    queryKey: loadEstimateKeys.orderState(orderId, deliveryBatchId),
+    queryFn: ({ signal }) => getLoadEstimateOrderState(orderId, signal, deliveryBatchId),
     ...QUERY_TIMES.detail,
     staleTime: 0,
     enabled: enabled && !!orderId,

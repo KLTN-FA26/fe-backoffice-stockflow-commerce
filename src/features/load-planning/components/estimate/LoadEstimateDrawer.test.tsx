@@ -495,26 +495,66 @@ describe("LoadEstimateDrawer — ước tính theo đợt giao (HOP-DONG-API-2 �
     ).toBeInTheDocument();
   });
 
-  it("ước tính cũ hết hiệu lực vì đổi kho (W-5) → nhắc theo phạm vi đang chọn khi phạm vi đó chưa có ước tính", async () => {
-    const { user } = await open(WITH_BATCHES, {
-      [CURRENT]: currentByScope,
+  /** W-5 theo phạm vi: `stale` của từng phạm vi (cả đơn = khoá rỗng), như BE trả theo `deliveryBatchId`. */
+  const orderStateByScope = (staleByScope: Record<string, string>) => (params: unknown) => {
+    const { orderId, deliveryBatchId } = params as { orderId: string; deliveryBatchId?: string };
+    const code = staleByScope[deliveryBatchId ?? ""];
+    return {
+      orderId,
+      shippingWarehouseId: "wh-hcm-01",
+      stale: code
+        ? {
+            estimateId: `e-old-${deliveryBatchId ?? "order"}`,
+            warehouseId: "wh-old",
+            warehouseCode: code,
+            createdAt: "2026-11-20T03:00:00Z",
+          }
+        : null,
+    };
+  };
+
+  it("W-5 theo đợt: đợt 1 ước tính ở kho cũ (cả đơn chưa từng) → chọn 'Đợt 1' hỏi tình trạng của đợt và nhắc HN01", async () => {
+    const { get, user } = await open(WITH_BATCHES, {
+      [CURRENT]: notFound,
       [TYPES]: () => apiVehicleTypePage,
       [BATCHES]: schedule,
-      [ORDER_STATE]: () => ({
-        orderId: ORDER_ID,
-        shippingWarehouseId: "wh-hcm-01",
-        stale: {
-          estimateId: "e-old",
-          warehouseId: "wh-hn-01",
-          warehouseCode: "HN01",
-          createdAt: "2026-11-20T03:00:00Z",
-        },
-      }),
+      [ORDER_STATE]: orderStateByScope({ "b-1": "HN01" }),
     });
-    // cả đơn có ước tính hiện hành → không nhắc
-    expect(await screen.findByTestId("viewer")).toBeInTheDocument();
+    // cả đơn không có ước tính cũ → không nhắc
+    await screen.findByRole("group", { name: "Ước tính cho" });
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(ORDER_STATE, {
+        params: { orderId: ORDER_ID },
+        signal: expect.anything(),
+      }),
+    );
     expect(screen.queryByText(/HN01/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Đợt 1" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(ORDER_STATE, {
+        params: { orderId: ORDER_ID, deliveryBatchId: "b-1" },
+        signal: expect.anything(),
+      }),
+    );
     expect(await screen.findByText(/HN01/)).toBeInTheDocument();
+  });
+
+  it("W-5 theo đợt: cả đơn ước tính ở kho cũ, đợt 2 chưa từng → 'Đợt 2' không mượn lời nhắc của cả đơn", async () => {
+    const { get, user } = await open(WITH_BATCHES, {
+      [CURRENT]: notFound,
+      [TYPES]: () => apiVehicleTypePage,
+      [BATCHES]: schedule,
+      [ORDER_STATE]: orderStateByScope({ "": "HN01" }),
+    });
+    expect(await screen.findByText(/HN01/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Đợt 2" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(ORDER_STATE, {
+        params: { orderId: ORDER_ID, deliveryBatchId: "b-2" },
+        signal: expect.anything(),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText(/HN01/)).not.toBeInTheDocument());
+    expect(screen.getByText(/chưa có ước tính/)).toBeInTheDocument();
   });
 });

@@ -53,7 +53,7 @@ export function useEstimatePanel({
   const [batchId, setBatchId] = useState<string | null>(null);
   const batches = useEstimateBatches(orderId, canReadBatches);
   const current = useCurrentEstimate(orderId, canRead, batchId);
-  const orderState = useLoadEstimateOrderState(orderId, canRead);
+  const orderState = useLoadEstimateOrderState(orderId, canRead, batchId);
   const vehicleTypes = useEstimateVehicleTypes(canCreate);
   const create = useCreateLoadEstimate();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -111,8 +111,8 @@ export function useEstimatePanel({
     // Kết quả vừa tính chỉ hiện khi đúng phạm vi đang chọn
     estimate: created ?? current.data ?? null,
     /**
-     * Ước tính cũ đã hết hiệu lực vì Sale đổi kho xuất (W-5): đổi kho thay thế mọi ước tính hiện hành của đơn, kể cả của
-     * từng đợt, nên phạm vi đang chọn chưa có ước tính nào thì nhắc như thẻ "Xếp xe".
+     * Ước tính cũ đã hết hiệu lực vì Sale đổi kho xuất (W-5), của đúng phạm vi đang chọn (BE trả theo `deliveryBatchId`):
+     * đợt được ước tính ở kho cũ thì nhắc, đợt chưa từng ước tính thì không mượn lời nhắc của cả đơn.
      */
     stale: current.data === null && !created ? (orderState.data?.stale ?? null) : null,
     blockedReason: !released && !warehouseId ? L.selectWarehouseFirst : null,

@@ -11,8 +11,9 @@
  *        AWAITING_STOCK / READY — 409 LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE; đợt không của đơn 404 DELIVERY_BATCH_NOT_FOUND).
  *   GET  /orders/{orderId}/delivery-batches → các đợt giao của đơn (ô chọn); cần `sales-order-delivery-batches:READ`.
  *   GET  /fulfillment/vehicle-types?status=ACTIVE → loại xe đang dùng (ô chọn); cần `fulfillment-vehicle-types:READ`.
- *   GET  /fulfillment/load-estimates/order-state?orderId= (HOP-DONG-API-1 §C-W W-5) → ước tính hiện hành ở kho xuất hiện
- *        tại, hoặc ước tính cũ đã hết hiệu lực vì đổi kho; cần `:READ`, phạm vi = kho xuất của đơn (403 OUT_OF_DATA_SCOPE
+ *   GET  /fulfillment/load-estimates/order-state?orderId=[&deliveryBatchId=] (HOP-DONG-API-1 §C-W W-5, HOP-DONG-API-2 §C4)
+ *        → ước tính hiện hành ở kho xuất hiện tại, hoặc ước tính cũ đã hết hiệu lực vì đổi kho — của đợt giao khi có
+ *        `deliveryBatchId`, của cả đơn khi không (hai thứ không thay nhau); cần `:READ`, phạm vi = kho xuất của đơn (403 OUT_OF_DATA_SCOPE
  *        với quản lý kho khác), 409 LOAD_ESTIMATE_WAREHOUSE_NOT_CHOSEN khi đơn chưa có kho xuất, 404 NOT_FOUND.
  */
 
@@ -86,13 +87,17 @@ export async function getCurrentLoadEstimate(
   }
 }
 
-/** Tình trạng ước tính của đơn ở kho xuất hiện tại (W-5) — lỗi (403 / 409 / 404) để màn quyết định ẩn hay báo. */
+/**
+ * Tình trạng ước tính của đơn (hoặc của đợt giao `deliveryBatchId`) ở kho xuất hiện tại (W-5) — lỗi (403 / 409 / 404) để
+ * màn quyết định ẩn hay báo. Ước tính cũ của một đợt chỉ BE trả khi hỏi đúng đợt đó: hỏi cả đơn thì không thấy.
+ */
 export async function getLoadEstimateOrderState(
   orderId: string,
   signal?: AbortSignal,
+  deliveryBatchId?: string | null,
 ): Promise<LoadEstimateOrderState> {
   const { data } = await api.get<unknown>(LOAD_ESTIMATE_ORDER_STATE_PATH, {
-    params: { orderId },
+    params: { orderId, ...(deliveryBatchId ? { deliveryBatchId } : {}) },
     signal,
   });
   return LoadEstimateOrderStateSchema.parse(data);

@@ -138,6 +138,17 @@ describe("W-5 tình trạng ước tính của đơn (HOP-DONG-API-1 §C-W)", ()
     expect(state.current?.id).toBe(apiEstimate().id);
   });
 
+  it("có deliveryBatchId → hỏi tình trạng của đợt đó (HOP-DONG-API-2 §C4, E-BO10)", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({
+      data: { orderId: ORDER_ID, shippingWarehouseId: WAREHOUSE_ID, current: null, stale: null },
+    });
+    await getLoadEstimateOrderState(ORDER_ID, undefined, "b-1");
+    expect(get).toHaveBeenCalledWith("/fulfillment/load-estimates/order-state", {
+      params: { orderId: ORDER_ID, deliveryBatchId: "b-1" },
+      signal: undefined,
+    });
+  });
+
   it("lỗi BE (409 chưa có kho xuất) được ném lại để thẻ tự quyết ẩn", async () => {
     vi.spyOn(api, "get").mockRejectedValue(
       new ApiError(409, "LOAD_ESTIMATE_WAREHOUSE_NOT_CHOSEN", "x"),
