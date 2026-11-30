@@ -5,8 +5,11 @@
  *        `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-6)
  *   GET  /orders/delivery-failures/count?status&responsibleToMe → {count} — cùng guard (Q-7): tổng thật khi danh sách bị cắt
  *   GET  /orders/{orderId}/delivery-failures               — sales-orders:READ
- *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation {note, agreedFee?}     — sales-order-cancellations:UPDATE
- *   POST /orders/{orderId}/delivery-failures/cancellation  {note, agreedFee?}  (chưa có hồ sơ) — sales-order-cancellations:UPDATE
+ *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation {note, agreedFee?, feeBearer?}
+ *        — sales-order-cancellations:UPDATE
+ *   POST /orders/{orderId}/delivery-failures/cancellation  {note, agreedFee?, feeBearer?}  (chưa có hồ sơ)
+ *        — sales-order-cancellations:UPDATE
+ *   `feeBearer` (`CUSTOMER` | `COMPANY`, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
  *
  * "Giao lại" (`…/redelivery`) BE đã xoá ở PR #377 (gửi lại = đơn mới, Q-12) — FE không gọi nữa (WF-05 BO-01). Hai lệnh
  * huỷ chỉ còn cho đơn cũ đang giữ vì giao thất bại (Q-13).

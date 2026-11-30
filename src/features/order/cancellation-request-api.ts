@@ -4,8 +4,9 @@
  *
  * - GET  /orders/cancellation-requests?status&orderId&customerId&responsibleToMe&page&size — `sales-order-cancellations:READ`
  *   (mới nhất trước; `customerId`, `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-5)
- * - POST /orders/{orderId}/cancellation-requests/{requestId}/approval {note?, retainedPercent? | agreedFee?}
- *     — `sales-order-cancellations:UPDATE`; huỷ đơn trong cùng giao dịch, trả `OrderResponse`
+ * - POST /orders/{orderId}/cancellation-requests/{requestId}/approval {note?, retainedPercent? | agreedFee?, feeBearer?}
+ *     — `sales-order-cancellations:UPDATE`; huỷ đơn trong cùng giao dịch, trả `OrderResponse`. `feeBearer`
+ *     (`CUSTOMER` | `COMPANY`, D46/D50) đi kèm phí và chỉ khi có phí — BE trả 400 với bên chịu mà không phí
  * - POST /orders/{orderId}/cancellation-requests/{requestId}/rejection {note} — trả yêu cầu đã quyết
  * - GET  /refunds/orders/{orderId} — `payment-refunds:READ`: kết quả tất toán (đã thu / phí / phải hoàn / phí còn thiếu)
  */

@@ -243,8 +243,9 @@ export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>
 // - POST /orders/{id}/hold              {reasonCode, note?}   — sales-order-holds:UPDATE
 // - POST /orders/{id}/hold/resolution   {note}                — sales-order-holds:UPDATE
 // - POST /orders/{id}/delivery-failure  {reasonCode, note?}   — fulfillment-delivery-outcomes:APPROVE
-// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}}
+// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}, feeBearer?}
 //                                                             — sales-order-cancellations:UPDATE
+//   `feeBearer` (CUSTOMER | COMPANY, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
 
 export type HoldOrderInput = OrderMutationVars<HoldOrderValues>;
 export type ResolveOrderHoldInput = OrderMutationVars<ResolveOrderHoldValues>;
