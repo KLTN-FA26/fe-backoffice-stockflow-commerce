@@ -8,7 +8,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
-import { listDeliveryFailures, listOrderDeliveryFailures } from "./delivery-failure-api";
+import {
+  countDeliveryFailures,
+  listDeliveryFailures,
+  listOrderDeliveryFailures,
+} from "./delivery-failure-api";
 import { orderKeys } from "./queries";
 
 import type { ListDeliveryFailureParams } from "./delivery-failure-api";
@@ -19,6 +23,8 @@ export const deliveryFailureKeys = {
   list: (params: ListDeliveryFailureParams) =>
     [...deliveryFailureKeys.all, "list", params] as const,
   ofOrder: (orderId: string) => [...deliveryFailureKeys.all, "order", orderId] as const,
+  count: (params: ListDeliveryFailureParams) =>
+    [...deliveryFailureKeys.all, "count", params] as const,
 };
 
 /** Chỉ retry lỗi tạm thời (mạng / 5xx); 4xx và lỗi parse không retry. */
@@ -42,6 +48,17 @@ export function useDeliveryFailures(
 }
 
 /** Hồ sơ hàng hoàn về của một đơn — khối "Lô hàng hoàn về" trên chi tiết đơn. */
+/** Tổng số hồ sơ khớp bộ lọc (Q-7) — chỉ gọi khi danh sách chạm trần `limit`. */
+export function useDeliveryFailureCount(params: ListDeliveryFailureParams, enabled: boolean) {
+  return useQuery<number, ApiError>({
+    queryKey: deliveryFailureKeys.count(params),
+    queryFn: ({ signal }) => countDeliveryFailures(params, signal),
+    ...QUERY_TIMES.detail,
+    enabled,
+    retry: retryTransient,
+  });
+}
+
 export function useOrderDeliveryFailures(orderId: string, options: { enabled?: boolean } = {}) {
   return useQuery<DeliveryFailureCase[], ApiError>({
     queryKey: deliveryFailureKeys.ofOrder(orderId),

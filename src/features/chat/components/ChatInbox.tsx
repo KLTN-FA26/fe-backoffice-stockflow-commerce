@@ -2,15 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { MessagesSquare, Plus } from "lucide-react";
-import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 
-import {
-  CHAT_CONVERSATION_STATUSES,
-  CHAT_INBOX_SCOPES,
-  CHAT_PERMISSIONS,
-  CHAT_SEARCH_MAX,
-  CHAT_SEARCH_MIN,
-} from "@/constants";
+import { CHAT_PERMISSIONS, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN } from "@/constants";
+import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCan } from "@/lib/auth";
 import { useSalesOwners } from "@/lib/references/sales-owner-queries";
@@ -29,6 +24,7 @@ import { InboxFilters } from "./InboxFilters";
 import { InboxRow } from "./InboxRow";
 import { OpenConversationDialog } from "./OpenConversationDialog";
 import { SearchResults } from "./SearchResults";
+import { useInboxFilters } from "./useInboxFilters";
 
 /** Tìm trong tin nhắn (S21): gõ → 300 ms → URL `q`; dưới 2 ký tự thì chưa tìm (BE trả 400). */
 function useInboxSearch() {
@@ -48,30 +44,14 @@ function useInboxSearch() {
 
 function Inbox({ canRead }: { canRead: boolean }) {
   // Bộ lọc trên URL (nuqs, state-persistence): F5 / gửi link giữ nguyên.
-  const [scope, setScope] = useQueryState(
-    "scope",
-    parseAsStringLiteral(CHAT_INBOX_SCOPES).withDefault("all"),
-  );
-  const [status, setStatus] = useQueryState(
-    "status",
-    parseAsStringLiteral(CHAT_CONVERSATION_STATUSES),
-  );
-  const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
-  const query = useInbox(
-    { scope, status: status ? [status] : undefined, page: Math.max(0, page - 1) },
-    canRead,
-  );
-  const filtered = scope !== "all" || !!status;
+  const filters = useInboxFilters();
+  const { page, setPage } = filters;
+  const query = useInbox(filters.params, canRead && filters.ready);
   const owners = useSalesOwners(query.data?.items.map((item) => item.customerId) ?? []);
 
   return (
     <>
-      <InboxFilters
-        scope={scope}
-        status={status}
-        onScope={(value) => void Promise.all([setScope(value), setPage(1)])}
-        onStatus={(value) => void Promise.all([setStatus(value), setPage(1)])}
-      />
+      <InboxFilters filters={filters} />
       {query.isPending ? (
         <PageSkeleton variant="list" />
       ) : query.isError ? (
@@ -82,16 +62,13 @@ function Inbox({ canRead }: { canRead: boolean }) {
           </Button>
         </Notice>
       ) : query.data.items.length === 0 ? (
-        filtered ? (
+        filters.filtered ? (
           <EmptyState
             icon={<MessagesSquare className="size-8" />}
             title="Không tìm thấy hội thoại"
             description="Không có hội thoại khớp bộ lọc."
             action={
-              <Button
-                variant="outline"
-                onClick={() => void Promise.all([setScope("all"), setStatus(null), setPage(1)])}
-              >
+              <Button variant="outline" onClick={filters.reset}>
                 Bỏ bộ lọc
               </Button>
             }
@@ -99,8 +76,8 @@ function Inbox({ canRead }: { canRead: boolean }) {
         ) : (
           <EmptyState
             icon={<MessagesSquare className="size-8" />}
-            title="Chưa có hội thoại"
-            description="Hội thoại mới của khách sẽ hiện ở đây."
+            title={CHAT_READ_SCOPE_LABELS.noneReadable}
+            description={CHAT_READ_SCOPE_LABELS.noneReadableHint}
           />
         )
       ) : (
@@ -116,7 +93,7 @@ function Inbox({ canRead }: { canRead: boolean }) {
             size="sm"
             variant="outline"
             disabled={!query.data.hasPrevious}
-            onClick={() => void setPage(page - 1)}
+            onClick={() => setPage(page - 1)}
           >
             Trang trước
           </Button>
@@ -124,7 +101,7 @@ function Inbox({ canRead }: { canRead: boolean }) {
             size="sm"
             variant="outline"
             disabled={!query.data.hasNext}
-            onClick={() => void setPage(page + 1)}
+            onClick={() => setPage(page + 1)}
           >
             Trang sau
           </Button>
@@ -179,8 +156,8 @@ function InboxContent() {
 }
 
 /**
- * Hộp thư của Sale (WF-02 pha E2, BE S1): lọc của tôi / chưa phân công / quá hạn / theo trạng thái; tìm trong
- * tin nhắn (S21).
+ * Hộp thư của Sale (WF-02 pha E2, BE S1 / C-1): lọc của tôi / hàng chờ / quá hạn / chưa đọc / theo trạng thái / theo
+ * khách; "Tất cả" chỉ cho người giám sát; tìm trong tin nhắn (S21). BE chỉ trả hội thoại người xem đọc được.
  */
 export function ChatInbox() {
   return (

@@ -17,6 +17,7 @@ import {
 } from "../__fixtures__/production-order";
 import { schedule, scheduledOrder, shortBatch } from "../__fixtures__/schedule";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { mockProductionApi as MockApi } from "@/test/production-screen";
 import type {
   ProductionSchedule as ProductionScheduleDto,
@@ -480,5 +481,106 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
         }),
       );
     });
+  });
+});
+
+describe("ProductionSchedule — đơn vị sản xuất chỉ cho người có production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
+  it("Sale: không có cột / nút lọc đơn vị sản xuất; producerId trên URL không được gửi lên BE (BE trả 403)", async () => {
+    // BE G-2 bỏ producerId / producerCode / producerName khỏi dòng với người gọi này
+    const { get } = mockProductionApi(PRODUCTION_ACTORS.sales, {
+      get: {
+        "/production-schedule": () =>
+          schedule({
+            productionOrders: [
+              scheduledOrder({ producerId: null, producerCode: null, producerName: null }),
+            ],
+          }),
+      },
+    });
+    renderProductionScreen(
+      <ProductionSchedule />,
+      "u-test",
+      `${ORDERS_TAB}&producerId=${PRODUCER_ID}`,
+    );
+    const table = await panel();
+    expect(await within(table).findByText("PRD-20261120-0001")).toBeInTheDocument();
+    expect(
+      within(table).queryByRole("columnheader", { name: new RegExp(L.column.producer) }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(table).queryByRole("button", { name: `Lọc ${L.column.producer}` }),
+    ).not.toBeInTheDocument();
+    expect(lastScheduleParams(get)).not.toHaveProperty("producerId", PRODUCER_ID);
+    // Không tra danh mục đơn vị (Sale mất sales-producers:READ)
+    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
+  });
+
+  it.each([
+    ["Sales Manager", PRODUCTION_ACTORS.salesManager],
+    ["Điều phối sản xuất", PRODUCTION_ACTORS.coordinator],
+  ])("%s: có cột đơn vị sản xuất", async (_role, actor) => {
+    setup(actor, ORDERS_TAB);
+    const table = await panel();
+    expect(
+      await within(table).findByRole("columnheader", { name: new RegExp(L.column.producer) }),
+    ).toBeInTheDocument();
+    expect(within(table).getByText("In Minh Phát")).toBeInTheDocument();
+  });
+});
+
+describe("Panel chi tiết đợt (develop #348) — đơn vị sản xuất theo §E7 / §C-G G-2", () => {
+  async function openBatchPanel(permissions: readonly PermissionCode[]) {
+    const user = userEvent.setup();
+    const spies = mockProductionApi(permissions, {
+      get: {
+        "/production-schedule": () => schedule(),
+        "/producers": () => bePage([producerDto]),
+        // BE G-2: không có production-dispatch:READ → không có tên đơn vị trên dòng
+        "/production-orders": () =>
+          bePage([
+            productionOrder({
+              code: "PRD-EXIST-01",
+              producerId: null,
+              producerCode: null,
+              producerName: null,
+            }),
+          ]),
+      },
+    });
+    renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
+    await screen.findByText("SO-2026-0050");
+    await clickRowAction(user, D.openDetail, await panel());
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("PRD-EXIST-01");
+    return { dialog, ...spies };
+  }
+
+  it("Sale: bảng Đơn sản xuất đã lập không có cột đơn vị, không lập được và không gọi danh bạ đơn vị", async () => {
+    const { dialog, get } = await openBatchPanel(PRODUCTION_ACTORS.sales);
+    const existing = within(dialog).getByRole("region", { name: D.existingTitle });
+    expect(
+      within(existing).queryByRole("columnheader", {
+        name: PRODUCTION_LABELS.order.column.producer,
+      }),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
+    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
+  });
+
+  it("người lập được nhưng không đọc được danh bạ đơn vị: không gọi /producers (BE trả 403)", async () => {
+    const actor = PRODUCTION_ACTORS.coordinator.filter(
+      (code) => !code.startsWith("sales-producers:"),
+    );
+    const { dialog, get } = await openBatchPanel(actor);
+    expect(within(dialog).getByRole("button", { name: D.submit })).toBeDisabled();
+    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
+  });
+
+  it("Điều phối sản xuất: có cột đơn vị trong bảng Đơn sản xuất đã lập", async () => {
+    const { dialog } = await openBatchPanel(PRODUCTION_ACTORS.coordinator);
+    const existing = within(dialog).getByRole("region", { name: D.existingTitle });
+    expect(
+      within(existing).getByRole("columnheader", { name: PRODUCTION_LABELS.order.column.producer }),
+    ).toBeInTheDocument();
   });
 });

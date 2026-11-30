@@ -11,18 +11,21 @@ import {
   cartonTotals,
   defaultWarehouseId,
   holdOutcome,
+  hasCapacityWarning,
   isWarehouseLocked,
-  recommendedWarehouse,
+  recommendedStockSkipped,
   shippingWarehouseControl,
 } from "./shipping-warehouse-rules";
 import {
   shippingCoverageSchema,
   shippingWarehouseOptionSchema,
+  shippingWarehouseOptionsSchema,
 } from "./shipping-warehouse-schemas";
 
 import {
   apiCoverage,
   apiOption,
+  apiOptions,
   SHIPPING_PERMISSION_SETS,
   WH_HCM,
   WH_HN,
@@ -152,52 +155,64 @@ describe("isWarehouseLocked — đã giữ hàng thì không đổi kho (BR-22)"
   });
 });
 
-describe("recommendedWarehouse / defaultWarehouseId — gợi ý kho xuất theo docs 17 §4.2 bước 2 (S10-1)", () => {
-  const full = shippingWarehouseOptionSchema.parse(apiOption());
-  const short = shippingWarehouseOptionSchema.parse(
-    apiOption({
-      warehouseId: WH_HN,
-      holdsEveryLine: false,
-      availableCartons: 5,
-      projectedFreeM3: 40,
-      neededM3: 10,
-      exceedsProjected: false,
-    }),
+describe("chọn kho — kho gợi ý, xác nhận bỏ hàng có sẵn, cảnh báo sức chứa (KE-HOACH §5.1, HOP-DONG-API-1 §E5)", () => {
+  const first = shippingWarehouseOptionSchema.parse(apiOption());
+  const second = shippingWarehouseOptionSchema.parse(
+    apiOption({ warehouseId: WH_HN, holdsEveryLine: false, availableCartons: 5 }),
   );
-  const noRoom = shippingWarehouseOptionSchema.parse(
-    apiOption({ warehouseId: WH_HN, holdsEveryLine: false, exceedsProjected: true, neededM3: 9 }),
+  const emptyFirst = shippingWarehouseOptionSchema.parse(
+    apiOption({ holdsEveryLine: false, availableCartons: 0 }),
   );
 
-  it("kho đầu danh sách đủ hàng → lý do 'đủ hàng'", () => {
-    expect(recommendedWarehouse([full, short])).toEqual({
-      warehouseId: WH_HCM,
-      reason: "holdsEveryLine",
-    });
+  it("chọn sẵn kho đầu danh sách (thứ tự gợi ý của BE); đang đổi kho thì không chọn sẵn", () => {
+    expect(defaultWarehouseId([first, second], null)).toBe(WH_HCM);
+    expect(defaultWarehouseId([second], null)).toBe(WH_HN);
+    expect(defaultWarehouseId([], null)).toBe("");
+    expect(defaultWarehouseId([first, second], WH_HN)).toBe("");
   });
 
-  it("kho đầu không đủ hàng nhưng còn chỗ cho phần phải sản xuất → lý do 'còn chỗ'", () => {
-    expect(recommendedWarehouse([short, noRoom])).toEqual({
-      warehouseId: WH_HN,
-      reason: "roomForProduction",
-    });
+  it("chọn kho khác kho gợi ý khi kho gợi ý đang có hàng → cần xác nhận; kho gợi ý không có hàng / chọn đúng kho gợi ý → không hỏi", () => {
+    expect(recommendedStockSkipped([first, second], WH_HN)?.warehouseId).toBe(WH_HCM);
+    expect(recommendedStockSkipped([first, second], WH_HCM)).toBeNull();
+    expect(recommendedStockSkipped([emptyFirst, second], WH_HN)).toBeNull();
+    expect(recommendedStockSkipped([], WH_HN)).toBeNull();
   });
 
-  it("kho đầu thiếu cả hàng lẫn chỗ (xếp theo số thùng, không có trong docs) → không có lý do để nói", () => {
-    expect(recommendedWarehouse([noRoom, short])).toBeNull();
-    expect(recommendedWarehouse([])).toBeNull();
+  it("một câu cảnh báo cho cả hai cờ sức chứa (BR-25)", () => {
+    expect(hasCapacityWarning(first)).toBe(false);
+    for (const flags of [
+      { exceedsProjected: true },
+      { exceedsIfAllApproved: true },
+      { exceedsProjected: true, exceedsIfAllApproved: true },
+    ])
+      expect(hasCapacityWarning(shippingWarehouseOptionSchema.parse(apiOption(flags)))).toBe(true);
+  });
+});
+
+describe("schema Options (§C-W W-1) — Sale không có số m³, changeLock", () => {
+  it("BE bỏ bốn số m³ với người không có warehouse-capacity:READ → null, cờ cảnh báo vẫn còn", () => {
+    const {
+      projectedFreeM3: _p,
+      pendingM3: _q,
+      freeIfAllApprovedM3: _f,
+      neededM3: _n,
+      ...rest
+    } = apiOption({ exceedsProjected: true });
+    const option = shippingWarehouseOptionSchema.parse(rest);
+    expect(option.projectedFreeM3 ?? null).toBeNull();
+    expect(option.neededM3 ?? null).toBeNull();
+    expect(option.exceedsProjected).toBe(true);
   });
 
-  it("thể tích không tính được (thùng chưa có kích thước) không phải là 'còn chỗ'", () => {
-    const unknown = shippingWarehouseOptionSchema.parse(
-      apiOption({ holdsEveryLine: false, neededM3: null }),
-    );
-    expect(recommendedWarehouse([unknown])).toBeNull();
-  });
-
-  it("chọn sẵn: kho gợi ý có lý do, hoặc kho duy nhất; đang đổi kho thì không chọn sẵn", () => {
-    expect(defaultWarehouseId([full, short], null)).toBe(WH_HCM);
-    expect(defaultWarehouseId([noRoom], null)).toBe(WH_HN);
-    expect(defaultWarehouseId([noRoom, short], null)).toBe("");
-    expect(defaultWarehouseId([full, short], WH_HN)).toBe("");
+  it("changeLock: bốn giá trị BE; BE cũ không gửi hoặc mã lạ → NONE", () => {
+    for (const lock of ["NONE", "ORDER_STATUS", "STOCK_HELD", "PRODUCTION_ORDER_SENT"] as const)
+      expect(
+        shippingWarehouseOptionsSchema.parse({ ...apiOptions(), changeLock: lock }).changeLock,
+      ).toBe(lock);
+    expect(shippingWarehouseOptionsSchema.parse(apiOptions()).changeLock).toBe("NONE");
+    expect(
+      shippingWarehouseOptionsSchema.parse({ ...apiOptions(), changeLock: "SOMETHING_NEW" })
+        .changeLock,
+    ).toBe("NONE");
   });
 });

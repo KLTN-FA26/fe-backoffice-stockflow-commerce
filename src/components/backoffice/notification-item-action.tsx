@@ -11,9 +11,9 @@ import type { Notification } from "@/features/notification";
 
 /**
  * Thông báo "hoá đơn đã phát hành nhưng chưa gửi được thư" của Sale (BE `EInvoiceIssuedNotificationListener`,
- * `EINVOICE_BUYER_EMAIL_MISSING`, `sourceType` EINVOICE, `sourceId` = mã hoá đơn; audit r2 einvoice M-1): Sale không có
- * quyền xem hoá đơn, nên nút gửi lại nằm ngay trên thông báo — sau khi Sale ghi e-mail vào hồ sơ pháp lý của khách (link
- * của thông báo mở hồ sơ khách).
+ * `EINVOICE_BUYER_EMAIL_MISSING`, `sourceType` EINVOICE, `sourceId` = mã hoá đơn): thông báo đi tới người giữ
+ * `einvoice-mails:UPDATE` (HOP-DONG-API-1 P-7), nên nút gửi lại nằm ngay trên thông báo — sau khi Sale ghi e-mail vào hồ
+ * sơ pháp lý của khách (link của thông báo mở hồ sơ khách). Gate cùng mã đó (QUYET-DINH F1); UI-only, BE kiểm lại.
  */
 function EInvoiceEmailMissingAction({ einvoiceId }: { einvoiceId: string }) {
   const canResend = useCan(EINVOICE_RESEND_EMAIL_PERMISSION);

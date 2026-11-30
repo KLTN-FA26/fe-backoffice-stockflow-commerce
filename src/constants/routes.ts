@@ -256,6 +256,19 @@ export const ADMIN_ROUTES = {
   },
   /** "Ước tính thử" từ file Excel EasyCargo (SCRUM-474 TRIAL-FLOW, LP2-9): chạy thử, không lưu — BE `POST /fulfillment/load-estimates/trial`. */
   loadEstimateTrial: `${ADMIN_BASE}/load-estimates/trial`,
+  /** "Tiến độ đơn của khách" — BE `GET /production-progress` (HOP-DONG-API-1 §C-G, §E6). */
+  orderProgress: `${ADMIN_BASE}/order-progress`,
+  /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
+  reports: {
+    stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
+  },
+  /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */
+  lots: {
+    list: `${ADMIN_BASE}/inventory/lots`,
+    detail: (id: string) => `${ADMIN_BASE}/inventory/lots/${id}`,
+  },
+  /** Hàng chờ duyệt lịch thanh toán mặc định của khách (BE `GET /customers/payment-schedules`, §E4). */
+  paymentSchedules: `${ADMIN_BASE}/payment/payment-schedules`,
 } as const;
 
 /** Portal khách hàng B2B (Mode B) — tách khỏi back-office, cùng phiên đăng nhập BFF. */

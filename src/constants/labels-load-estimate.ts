@@ -67,6 +67,21 @@ export const LOAD_ESTIMATE_LABELS = {
     none: "Đơn này chưa có ước tính. Chọn loại xe rồi bấm “Ước tính”.",
     createdAt: (when: string) => `Tính lúc ${when}`,
   },
+  /** Thẻ "Xếp xe" trên trang đơn (HOP-DONG-API-1 §E5, W-5) — chỉ người có `fulfillment-load-estimates:READ`. */
+  orderCard: {
+    loading: "Đang tải ước tính xếp xe…",
+    loadFailed: "Không tải được ước tính xếp xe.",
+    retry: "Thử lại",
+    current: (vehicles: number, when: string | null) =>
+      when
+        ? `Ước tính hiện hành: ${vehicles} xe · tính lúc ${when}`
+        : `Ước tính hiện hành: ${vehicles} xe`,
+    /** Sale đổi kho xuất sau khi đã ước tính (KE-HOACH §0 Q8, QUYET-DINH B1). */
+    stale: (warehouseCode: string, date: string) =>
+      `Ước tính cũ theo kho ${warehouseCode} (${date}) đã hết hiệu lực — cần ước tính lại`,
+    none: "Đơn chưa có ước tính xếp xe ở kho xuất hiện tại.",
+    reEstimate: "Ước tính lại",
+  },
   result: {
     metricsTitle: "Kết quả",
     vehicleSwitcher: "Chọn xe",

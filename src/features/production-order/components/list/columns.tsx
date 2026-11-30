@@ -11,7 +11,14 @@ import {
   receivingWarehouseCode,
 } from "@/features/production-order/selectors";
 
-import { CELL, codeCell, dateCell, textCell, ToneDot } from "@/components/shared/column-helpers";
+import {
+  CELL,
+  codeCell,
+  dateCell,
+  EMPTY_CELL,
+  textCell,
+  ToneDot,
+} from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { producerLabel, ProductionStatusDot, shortId } from "../parts";
@@ -52,20 +59,27 @@ export const productionOrderActionsColumn = (onOpen: (row: ProductionOrder) => v
     actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => onOpen(row) }],
   }));
 
-/** Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. */
+/**
+ * Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. Cột
+ * đơn vị chỉ có khi người xem được biết đơn vị sản xuất (`production-dispatch:READ`, §C-G G-2).
+ */
 export function buildProductionOrderColumns(
   producerOf: (id: string) => ProducerRef | undefined,
+  showProducer = true,
 ): ColumnDef<ProductionOrder>[] {
   const col = L.column;
+  const producer = textCell<ProductionOrder>(
+    C.PRODUCER,
+    col.producer,
+    // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được)
+    (row) =>
+      producerLabelOf(row) ??
+      (row.producerId ? producerLabel(producerOf(row.producerId), row.producerId) : EMPTY_CELL),
+    { color: "primary" },
+  );
   return [
     codeCell<ProductionOrder>(C.CODE, col.code, (row) => row.code),
-    textCell<ProductionOrder>(
-      C.PRODUCER,
-      col.producer,
-      // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được)
-      (row) => producerLabelOf(row) ?? producerLabel(producerOf(row.producerId), row.producerId),
-      { color: "primary" },
-    ),
+    ...(showProducer ? [producer] : []),
     {
       key: C.WAREHOUSE,
       header: col.warehouse,

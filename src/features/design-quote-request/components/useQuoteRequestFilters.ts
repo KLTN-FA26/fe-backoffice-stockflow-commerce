@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  parseAsBoolean,
   parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
@@ -11,6 +12,8 @@ import {
 import { PAGE_SIZE } from "@/constants";
 
 import { usePageConfig } from "@/hooks/use-page-config";
+
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
 import type { QuoteRequestStatus } from "../types";
 
@@ -61,6 +64,9 @@ export function useQuoteRequestFilters(storageKey: string) {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   // Lọc trên header cột — cũng chỉ xét trang đang xem (BE không có tham số tên / SKU / ngày).
   const [columnFilters, setColumnFilters] = useQueryStates(COLUMN_FILTER_PARSERS);
+  // Q-3 / Q-4: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và "sẵn sàng" — tham số BE trên URL
+  const mine = useResponsibleToMeFilter();
+  const [ready, setReady] = useQueryState("ready", parseAsBoolean);
 
   const status: QuoteRequestStatus | undefined = statusFilter === "ALL" ? undefined : statusFilter;
   const list = {
@@ -76,6 +82,24 @@ export function useQuoteRequestFilters(storageKey: string) {
   return {
     list,
     status,
+    responsibleToMe: mine,
+    ready,
+    /** Tham số BE của Q-3 / Q-4 (gửi cùng `status`, `customerId`). */
+    scope: { responsibleToMe: mine.value || undefined, ready: ready ?? undefined },
+    /** Biết hồ sơ công việc rồi mới tải (mặc định "Khách của tôi" không nháy). */
+    loaded: mine.value !== undefined,
+    setResponsibleToMe: (next: boolean) => {
+      mine.set(next);
+      void setPage(1);
+    },
+    resetResponsibleToMe: () => {
+      mine.reset();
+      void setPage(1);
+    },
+    setReady: (next: boolean | null) => {
+      void setReady(next);
+      void setPage(1);
+    },
     statusFilter,
     customerId,
     q,
@@ -99,6 +123,9 @@ export function useQuoteRequestFilters(storageKey: string) {
       void setColumnFilters(null);
       void setStatusFilter(null);
       void setCustomerId(null);
+      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+      mine.reset();
+      void setReady(null);
       void setPage(1);
     },
   };

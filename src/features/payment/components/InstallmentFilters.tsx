@@ -8,6 +8,7 @@ import {
   PAYMENT_LABELS,
   PAYMENT_LIST_LABELS as LL,
 } from "@/constants/labels-payment";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { INSTALLMENT_FILTER_STATUSES, INSTALLMENT_MILESTONES } from "@/constants/payment";
 
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
@@ -17,7 +18,7 @@ import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { FilterSelect } from "@/components/backoffice/FilterSelect";
 import { DatePicker } from "@/components/shared/DatePicker";
-import { ListToolbar, TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
+import { ListToolbar, TOOLBAR_ACTION_CLASS, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -158,6 +159,15 @@ export function InstallmentFilters({
       active: true,
       onClear: () => void s.setOrderId(""),
     });
+  if (s.responsibleToMeChanged)
+    summary.push({
+      label: RESPONSIBLE_TO_ME_LABELS.chip,
+      value: s.responsibleToMe
+        ? RESPONSIBLE_TO_ME_LABELS.chipValue
+        : RESPONSIBLE_TO_ME_LABELS.allValue,
+      active: true,
+      onClear: s.resetResponsibleToMe,
+    });
   summary.push(columnSummaryItem(columns));
 
   return (
@@ -168,59 +178,73 @@ export function InstallmentFilters({
         searchPlaceholder={L.customerSearch}
         {...columnToolbarProps(columns, INSTALLMENT_COLUMN_LABELS, INSTALLMENT_COLUMNS)}
         tools={
-          <ToolbarFilterPopover label={LL.filters} active={popoverActive} onClear={clearPopover}>
-            <FilterSelect
-              id="installment-status"
-              label={LL.status}
-              allLabel={L.statusAll}
-              value={s.status}
-              options={STATUS_OPTIONS}
-              onChange={(value) => void s.setStatus(value)}
+          <>
+            {/* Q-9: đợt của khách mình phụ trách / đang lo thay (mặc định bật ở hồ sơ Kinh doanh) */}
+            <ToolbarSwitch
+              label={RESPONSIBLE_TO_ME_LABELS.toggle}
+              checked={s.responsibleToMe}
+              onCheckedChange={s.setResponsibleToMe}
             />
-            <FilterSelect
-              id="installment-milestone"
-              label={LL.milestone}
-              allLabel={L.milestoneAll}
-              value={s.milestone}
-              options={MILESTONE_OPTIONS}
-              onChange={(value) => void s.setMilestone(value)}
-            />
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="installment-reached"
-                checked={s.reached === true}
-                onCheckedChange={(checked) => void s.setReached(checked === true ? true : null)}
+            <ToolbarFilterPopover label={LL.filters} active={popoverActive} onClear={clearPopover}>
+              <FilterSelect
+                id="installment-status"
+                label={LL.status}
+                allLabel={L.statusAll}
+                value={s.status}
+                options={STATUS_OPTIONS}
+                onChange={(value) => void s.setStatus(value)}
               />
-              <Label htmlFor="installment-reached" className="text-ink-secondary text-[0.8125rem]">
-                {L.reachedOnly}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="installment-overdue"
-                checked={s.overdue === true}
-                onCheckedChange={(checked) => void s.setOverdue(checked === true ? true : null)}
+              <FilterSelect
+                id="installment-milestone"
+                label={LL.milestone}
+                allLabel={L.milestoneAll}
+                value={s.milestone}
+                options={MILESTONE_OPTIONS}
+                onChange={(value) => void s.setMilestone(value)}
               />
-              <Label htmlFor="installment-overdue" className="text-ink-secondary text-[0.8125rem]">
-                {L.overdueOnly}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label
-                htmlFor="installment-due-before"
-                className="text-ink-secondary text-[0.8125rem]"
-              >
-                {L.dueBefore}
-              </Label>
-              <DatePicker
-                id="installment-due-before"
-                value={s.dueBefore}
-                onChange={(value) => void s.setDueBefore(value)}
-                clearable
-                className="h-8 w-[10.5rem]"
-              />
-            </div>
-          </ToolbarFilterPopover>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="installment-reached"
+                  checked={s.reached === true}
+                  onCheckedChange={(checked) => void s.setReached(checked === true ? true : null)}
+                />
+                <Label
+                  htmlFor="installment-reached"
+                  className="text-ink-secondary text-[0.8125rem]"
+                >
+                  {L.reachedOnly}
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="installment-overdue"
+                  checked={s.overdue === true}
+                  onCheckedChange={(checked) => void s.setOverdue(checked === true ? true : null)}
+                />
+                <Label
+                  htmlFor="installment-overdue"
+                  className="text-ink-secondary text-[0.8125rem]"
+                >
+                  {L.overdueOnly}
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="installment-due-before"
+                  className="text-ink-secondary text-[0.8125rem]"
+                >
+                  {L.dueBefore}
+                </Label>
+                <DatePicker
+                  id="installment-due-before"
+                  value={s.dueBefore}
+                  onChange={(value) => void s.setDueBefore(value)}
+                  clearable
+                  className="h-8 w-[10.5rem]"
+                />
+              </div>
+            </ToolbarFilterPopover>
+          </>
         }
         actions={
           <Button

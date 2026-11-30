@@ -31,10 +31,14 @@ import {
   isEndedStatus,
   isOverdue,
   messagesOf,
+  customerUnreadOf,
   messageView,
   postMessage,
+  unreadOf,
 } from "./mock-chat-store";
 import { registerChatExtraRoutes } from "./mock-chat-extras";
+import { activeCoverOf } from "./mock-routes-sales-work";
+import { salesOwnerStore } from "./mock-sales-owner-store";
 import { registerChatToolRoutes } from "./mock-chat-tools";
 import { bodyOf, ok, pageOf, queryOf, text } from "./mock-route-utils";
 
@@ -56,6 +60,27 @@ async function detail(c: MockConversation, caller: ChatCaller) {
   return ok(conversationView(c, caller, await chatPeople(), true));
 }
 
+/**
+ * Khách người gọi phải trả lời hôm nay (QUYET-DINH B4): người phụ trách đang ASSIGNED là người gọi, hoặc người gọi đang
+ * lo thay cho người phụ trách. Khách chưa có ai không tính (việc chung, ai cũng nhận được).
+ */
+async function customersAnsweredBy(callerId: string): Promise<Set<string>> {
+  const owners = (await salesOwnerStore()).owners;
+  const mine = new Set<string>();
+  const coverOf = new Map<string, string | null>();
+  for (const [customerId, owner] of owners) {
+    if (owner.state !== "ASSIGNED" || !owner.ownerId) continue;
+    if (owner.ownerId === callerId) {
+      mine.add(customerId);
+      continue;
+    }
+    if (!coverOf.has(owner.ownerId))
+      coverOf.set(owner.ownerId, (await activeCoverOf(owner.ownerId))?.userId ?? null);
+    if (coverOf.get(owner.ownerId) === callerId) mine.add(customerId);
+  }
+  return mine;
+}
+
 /* ── S1 hộp thư, S3 chi tiết, S4 tin nhắn ─────────────────────────────────────────────────── */
 
 async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
@@ -74,12 +99,24 @@ async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
   const customerId = query.get("customerId");
   const now = Date.now();
   const last = (c: MockConversation) => Date.parse(c.lastMessageAt ?? c.createdAt);
+  // BE `awaitingReply` (nhánh sửa BE-1): hội thoại còn mở được giao cho người gọi hoặc của khách người gọi phụ trách /
+  // lo thay hôm nay, có tin của khách người gọi chưa đọc
+  const answered = flag("awaitingReply") ? await customersAnsweredBy(req.caller.id) : null;
   const rows = chatState()
     .conversations.filter((c) => shown(c.status))
     .filter((c) => !flag("mine") || c.assignedAgentId === req.caller.id)
     .filter((c) => !flag("unassigned") || c.assignedAgentId === null)
     .filter((c) => !flag("overdue") || isOverdue(c, now))
     .filter((c) => !customerId || c.customerId === customerId)
+    // HOP-DONG-API-1 C-1: chỉ hội thoại người gọi còn tin chưa đọc
+    .filter((c) => !flag("unread") || unreadOf(c.id, req.caller.id) > 0)
+    .filter(
+      (c) =>
+        !answered ||
+        (!isEndedStatus(c.status) &&
+          (c.assignedAgentId === req.caller.id || answered.has(c.customerId)) &&
+          customerUnreadOf(c.id, req.caller.id) > 0),
+    )
     .sort((a, b) => Number(isOverdue(b, now)) - Number(isOverdue(a, now)) || last(b) - last(a));
   const people = await chatPeople();
   const page = pageOf(rows, pageIndex(query.get("page")), clampSize(query.get("size"), 20));

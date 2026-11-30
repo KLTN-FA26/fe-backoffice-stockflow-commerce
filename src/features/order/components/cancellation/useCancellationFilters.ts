@@ -4,6 +4,7 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } fr
 
 import { CANCELLATION_REQUEST_STATUSES } from "@/constants";
 import { useColumnTextFilters } from "@/hooks/use-column-text-filters";
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
 import { CANCELLATION_FILTER_KEYS } from "../../list-filters";
 
@@ -14,10 +15,13 @@ type StatusFilter = (typeof STATUS_FILTERS)[number];
 export const DEFAULT_REQUEST_STATUS: RequestStatus = "PENDING";
 
 /**
- * Bộ lọc trên URL (nuqs) của trang yêu cầu huỷ:
+ * Bộ lọc trên URL (nuqs) của trang yêu cầu huỷ — tên và giá trị trùng tham số BE (ô "Việc của bạn" mở
+ * `?status=PENDING&responsibleToMe=true`):
  * - `status` → BE (`GET /orders/cancellation-requests?status`, MỘT giá trị; `ALL` = không gửi). Mặc định PENDING.
+ * - `responsibleToMe`, `customerId` → BE (§C-Q Q-5). `responsibleToMe` mặc định bật ở hồ sơ Kinh doanh (KE-HOACH §2.4
+ *   "Yêu cầu huỷ: mặc định đang chờ, khách của tôi", như hợp đồng); mặc định đó không phải bộ lọc, "Đặt lại" trả về nó.
  * - `q` + lọc header cột → BE không có tham số tìm: chỉ xét trang đang xem, không gọi lại API.
- * Đổi trạng thái → về trang đầu.
+ * Đổi bộ lọc BE → về trang đầu.
  */
 export function useCancellationFilters() {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
@@ -25,10 +29,15 @@ export function useCancellationFilters() {
     "status",
     parseAsStringLiteral(STATUS_FILTERS).withDefault(DEFAULT_REQUEST_STATUS),
   );
+  const responsible = useResponsibleToMeFilter();
+  const responsibleToMe = responsible.value === true;
+  const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   const [, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const columns = useColumnTextFilters(CANCELLATION_FILTER_KEYS);
   const statusChanged = statusFilter !== DEFAULT_REQUEST_STATUS;
   const rowFilterActive = q.trim() !== "" || columns.active;
+  /** Bộ lọc BE ngoài trạng thái đang bật ("Khách tôi phụ trách" ở mặc định của hồ sơ không tính). */
+  const scopeActive = !responsible.isDefault || customerId !== "";
   return {
     q,
     setQ: (next: string) => void setQ(next || null),
@@ -40,12 +49,39 @@ export function useCancellationFilters() {
       void setStatusFilter(next === DEFAULT_REQUEST_STATUS ? null : next);
       void setPage(null);
     },
+    responsibleToMe,
+    /** "Khách tôi phụ trách" lệch mặc định của hồ sơ. */
+    responsibleToMeChanged: !responsible.isDefault,
+    setResponsibleToMe: (next: boolean) => {
+      responsible.set(next);
+      void setPage(null);
+    },
+    resetResponsibleToMe: () => {
+      responsible.reset();
+      void setPage(null);
+    },
+    /** Hồ sơ công việc đã biết (hoặc URL đã nói) → gọi BE được với đúng mặc định, không tải "tất cả" rồi nháy. */
+    ready: responsible.value !== undefined,
+    customerId,
+    setCustomerId: (next: string) => {
+      void setCustomerId(next || null);
+      void setPage(null);
+    },
+    /** Tham số phạm vi gửi BE (Q-5). */
+    scope: {
+      responsibleToMe: responsibleToMe || undefined,
+      customerId: customerId || undefined,
+    },
+    scopeActive,
     columns,
     rowFilterActive,
-    active: rowFilterActive || statusChanged,
+    active: rowFilterActive || statusChanged || scopeActive,
     clear: () => {
       void setQ(null);
       void setStatusFilter(null);
+      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách tôi phụ trách")
+      responsible.reset();
+      void setCustomerId(null);
       void setPage(null);
       columns.clear();
     },

@@ -30,6 +30,8 @@ export interface ListReturnParams extends ListQueryParams {
   search?: string;
   /** true = đã hoàn tiền, cần hoá đơn điều chỉnh giảm (docs 21 §4.4). */
   vatAdjustment?: boolean;
+  /** Q-8: chỉ khách người gọi đang phụ trách / lo thay hôm nay (BE `SalesReach.responsible()`). */
+  responsibleToMe?: boolean;
 }
 
 export async function listReturns(
@@ -45,6 +47,7 @@ export async function listReturns(
   if (params.orderId) query.set("orderId", params.orderId);
   if (params.search?.trim()) query.set("search", params.search.trim());
   if (params.vatAdjustment !== undefined) query.set("vatAdjustment", String(params.vatAdjustment));
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
   if (params.sort) query.set("sort", params.sort);
   const { data } = await api.get<unknown>(RETURNS, { params: query, signal });
   return returnPageDtoSchema.parse(data);

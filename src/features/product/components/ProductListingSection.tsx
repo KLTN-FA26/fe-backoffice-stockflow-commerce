@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 
-import { PRODUCT_PERMISSIONS, PRODUCT_STATUS } from "@/constants";
+import { PRODUCT_STATUS } from "@/constants";
+import { CATALOG_LISTING_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export function ProductListingSection({
   const can = usePermissionChecker();
   const query = useListing(productId);
   const [editing, setEditing] = useState(false);
-  const canEdit = can(PRODUCT_PERMISSIONS.update) && status !== PRODUCT_STATUS.DISCONTINUED;
+  // UI-only — BE `PUT /products/{id}/ecommerce` kiểm `catalog-listings:UPDATE` (HOP-DONG-API-1 §B1 P-2): slug / SEO trên
+  // storefront là quyền riêng, không đi theo quyền sửa sản phẩm
+  const canEdit = can(CATALOG_LISTING_PERMISSIONS.update) && status !== PRODUCT_STATUS.DISCONTINUED;
 
   if (query.isLoading) return <p className="text-ink-tertiary text-[0.8125rem]">Đang tải…</p>;
   if (query.isError || !query.data) {

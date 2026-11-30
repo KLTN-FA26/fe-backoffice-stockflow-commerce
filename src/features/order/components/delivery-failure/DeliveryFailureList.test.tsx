@@ -6,10 +6,14 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_PERMISSIONS } from "@/constants";
+
 import { DeliveryFailureList } from "./DeliveryFailureList";
 
 import { WF4_PERMISSION_SETS, callsTo } from "../../__fixtures__/wf4";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
+
+import type { PermissionCode } from "@/lib/auth";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -91,5 +95,109 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
     expect(screen.getByRole("link", { name: "SO-20261101-000002" })).toBeInTheDocument();
     expect(screen.getByText("Phiếu nhận hàng hoàn “0002”")).toBeInTheDocument();
     expect(callsTo(spy, LIST_PATH)).toBe(before);
+  });
+});
+
+describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API-1 §C-Q Q-6, Q-7)", () => {
+  const COUNT_PATH = "/orders/delivery-failures/count";
+
+  it("link của ô 'Giao hàng cần quyết định' (?status=OPEN&responsibleToMe=true) → gửi nguyên hai tham số; chưa chạm trần thì không hỏi số đếm", async () => {
+    const spy = await renderList("?status=OPEN&responsibleToMe=true");
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy)).toMatchObject({ status: "OPEN", responsibleToMe: true });
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(callsTo(spy, COUNT_PATH)).toBe(0);
+  });
+
+  it("tick 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true; mặc định không gửi", async () => {
+    const spy = await renderList();
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy).responsibleToMe).toBeUndefined();
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await vi.waitFor(() => expect(lastParams(spy).responsibleToMe).toBe(true));
+  });
+
+  it("danh sách chạm trần 200 → hỏi tổng thật cùng bộ lọc (Q-7) và nói 200 / tổng", async () => {
+    const cases = Array.from({ length: 200 }, (_, i) =>
+      apiCase({ caseId: `c-${i}`, orderId: `o-${i}`, orderNumber: `SO-${i}` }),
+    );
+    const spy = mockOrderApiGet(WF4_PERMISSION_SETS.sales, {
+      [LIST_PATH]: () => cases,
+      [COUNT_PATH]: () => ({ count: 250 }),
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />, "?responsibleToMe=true");
+    });
+    expect(await screen.findByText(/Đang hiện 200 \/ 250 hồ sơ/)).toBeInTheDocument();
+    const countCall = spy.mock.calls.find(([url]) => url === COUNT_PATH);
+    expect((countCall?.[1] as { params: unknown }).params).toEqual({
+      status: undefined,
+      responsibleToMe: true,
+    });
+  });
+});
+
+describe("Lô hàng hoàn về — mặc định theo hồ sơ công việc (KE-HOACH §2.4, như mọi danh sách của Sale)", () => {
+  /** Quyền đặc trưng của hồ sơ Kinh doanh: lập báo giá (§E1). */
+  const SALES_PROFILE: PermissionCode[] = [...WF4_PERMISSION_SETS.sales, QUOTE_PERMISSIONS.create];
+
+  async function renderAs(
+    permissions: typeof SALES_PROFILE,
+    searchParams = "",
+    rows: unknown[] = [],
+  ) {
+    const spy = mockOrderApiGet(permissions, { [LIST_PATH]: () => rows });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />, searchParams);
+    });
+    return spy;
+  }
+  const allParams = (spy: Awaited<ReturnType<typeof renderAs>>) =>
+    spy.mock.calls
+      .filter((c) => c[0] === LIST_PATH)
+      .map((c) => {
+        const { status, responsibleToMe } = (c[1] as { params: Record<string, unknown> }).params;
+        return { status, responsibleToMe };
+      });
+
+  it("Sale: lần gọi đầu đã là status=OPEN&responsibleToMe=true (= ô 'Giao hàng cần quyết định'); không thanh 'Đặt lại'", async () => {
+    const spy = await renderAs(SALES_PROFILE);
+    expect(await screen.findByText("Không có giao hàng cần quyết định")).toBeInTheDocument();
+    const calls = allParams(spy);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const params of calls) expect(params).toEqual({ status: "OPEN", responsibleToMe: true });
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    const reset = screen.queryByRole("button", { name: "Đặt lại" });
+    if (reset) expect(reset).toBeDisabled();
+  });
+
+  it("Sale bỏ 'Khách tôi phụ trách' → gọi lại không có tham số; 'Đặt lại' bật lại mặc định", async () => {
+    const spy = await renderAs(SALES_PROFILE, "", [apiCase({ status: "OPEN", closure: null })]);
+    await screen.findByText("SO-20261101-000001");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await vi.waitFor(() =>
+      expect(allParams(spy).at(-1)).toEqual({ status: "OPEN", responsibleToMe: undefined }),
+    );
+    await user.click(screen.getByRole("button", { name: "Đặt lại" }));
+    // Về mặc định của hồ sơ (danh sách của bộ tham số đó đã có trong bộ nhớ đệm)
+    await vi.waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked(),
+    );
+    expect(await screen.findByText("SO-20261101-000001")).toBeInTheDocument();
+  });
+
+  it("Sale chọn 'Tất cả' trạng thái → ghi status=ALL trên URL, không gửi status (xem lịch sử)", async () => {
+    const spy = await renderAs(SALES_PROFILE, "?status=ALL");
+    await vi.waitFor(() =>
+      expect(allParams(spy).at(-1)).toEqual({ status: undefined, responsibleToMe: true }),
+    );
+    expect(allParams(spy).some((params) => params.status === "OPEN")).toBe(false);
+  });
+
+  it("hồ sơ khác (kho, kế toán): lịch sử mọi trạng thái, mọi khách như trước", async () => {
+    const spy = await renderAs(WF4_PERMISSION_SETS.accountant);
+    await screen.findByText("Chưa có lô hàng hoàn về");
+    expect(allParams(spy)).toEqual([{ status: undefined, responsibleToMe: undefined }]);
   });
 });

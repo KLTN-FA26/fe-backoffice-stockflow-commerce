@@ -23,10 +23,16 @@ export interface StompSocket {
   subscribe(destination: string, onMessage: (body: string) => void): SocketSubscription;
 }
 
+/** The WebSocket close frame: the BE closes with its own codes (4001 access changed, 4002 token expired, C-7). */
+export interface SocketCloseInfo {
+  code: number;
+  reason?: string;
+}
+
 export interface StompSocketHandlers {
   onConnect(): void;
   onStompError(frame: Pick<IFrame, "headers" | "body">): void;
-  onWebSocketClose(): void;
+  onWebSocketClose(close?: SocketCloseInfo): void;
 }
 
 export type StompSocketFactory = (
@@ -49,7 +55,8 @@ export const createStompSocket: StompSocketFactory = (url, ticket, handlers) => 
     discardWebsocketOnCommFailure: true,
     onConnect: () => handlers.onConnect(),
     onStompError: (frame) => handlers.onStompError(frame),
-    onWebSocketClose: () => handlers.onWebSocketClose(),
+    onWebSocketClose: (event: CloseEvent | undefined) =>
+      handlers.onWebSocketClose(event ? { code: event.code, reason: event.reason } : undefined),
   });
   return {
     activate: () => client.activate(),

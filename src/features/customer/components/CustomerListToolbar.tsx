@@ -8,16 +8,30 @@ import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 
 import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 
+import { CUSTOMER_SCOPE_LABELS } from "./copy";
 import { ownerFilterOptions } from "./customer-header-filters";
 import { CUSTOMER_COLUMN_LABELS, CUSTOMER_COLUMNS, STATUS_OPTIONS } from "./list-columns";
-import { OWNER_FILTER_MINE, OWNER_FILTER_NEEDS } from "./useCustomerListFilters";
+import {
+  OWNER_FILTER_COVERED,
+  OWNER_FILTER_MINE,
+  OWNER_FILTER_NEEDS,
+} from "./useCustomerListFilters";
 
 import type { CustomerApiStatus } from "@/constants";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { SalesOption } from "@/lib/references/sales-workload";
 import type { CustomerColumn } from "./list-columns";
 import type { CustomerListFilters } from "./useCustomerListFilters";
+
+/** "Khách của tôi" / "Đang lo thay" / "Tất cả" (§E4): `responsibleToMe` / `coveredByMe` / không lọc. */
+const SCOPE_VALUES = [OWNER_FILTER_MINE, OWNER_FILTER_COVERED, ""] as const;
+const SCOPE_OPTIONS = [
+  { value: OWNER_FILTER_MINE, label: CUSTOMER_SCOPE_LABELS.responsible },
+  { value: OWNER_FILTER_COVERED, label: CUSTOMER_SCOPE_LABELS.covered },
+  { value: "", label: CUSTOMER_SCOPE_LABELS.all },
+] as const;
 
 /** Tóm tắt lọc cột đang bật, vd `Khách hàng “An”, Email “@abc”`. */
 function columnSearchSummary(filters: CustomerListFilters): string {
@@ -62,31 +76,29 @@ export function CustomerListToolbar({
       {...columnToolbarProps(columns, CUSTOMER_COLUMN_LABELS, shown)}
       controlsIn="summary"
       tools={
-        (owners || taxCodeFlag) && (
-          <>
-            {owners && (
-              <>
-                <ToolbarSwitch
-                  label={SALES_OWNER_LABELS.list.mine}
-                  checked={owner === OWNER_FILTER_MINE}
-                  onCheckedChange={(on) => filters.setOwner(on ? OWNER_FILTER_MINE : "")}
-                />
-                <ToolbarSwitch
-                  label={SALES_OWNER_LABELS.list.needsAssignment}
-                  checked={owner === OWNER_FILTER_NEEDS}
-                  onCheckedChange={(on) => filters.setOwner(on ? OWNER_FILTER_NEEDS : "")}
-                />
-              </>
-            )}
-            {taxCodeFlag && (
-              <ToolbarSwitch
-                label={SALES_OWNER_LABELS.list.taxCodeMissing}
-                checked={filters.taxCodeMissing}
-                onCheckedChange={filters.setTaxCodeMissing}
-              />
-            )}
-          </>
-        )
+        <>
+          {/* K-1: phạm vi theo khách người xem phụ trách / lo thay — BE lọc theo người gọi, UI-only */}
+          <SegmentedControl
+            label={CUSTOMER_SCOPE_LABELS.group}
+            value={SCOPE_VALUES.find((value) => value === owner) ?? undefined}
+            onChange={(value) => filters.setOwner(value)}
+            options={SCOPE_OPTIONS}
+          />
+          {owners && (
+            <ToolbarSwitch
+              label={SALES_OWNER_LABELS.list.needsAssignment}
+              checked={owner === OWNER_FILTER_NEEDS}
+              onCheckedChange={(on) => filters.setOwner(on ? OWNER_FILTER_NEEDS : "")}
+            />
+          )}
+          {taxCodeFlag && (
+            <ToolbarSwitch
+              label={SALES_OWNER_LABELS.list.taxCodeMissing}
+              checked={filters.taxCodeMissing}
+              onCheckedChange={filters.setTaxCodeMissing}
+            />
+          )}
+        </>
       }
       search={q}
       onSearchChange={(value) => void filters.filters.setQ(value)}
@@ -135,7 +147,8 @@ export function CustomerListToolbar({
               },
             ]
           : []),
-        ...(owner
+        // Phạm vi "Khách của tôi" / "Đang lo thay" đã hiện ở ô chọn phạm vi → chỉ chip cho lọc theo Sale / trạng thái giao
+        ...(owner && !SCOPE_VALUES.some((value) => value === owner)
           ? [
               {
                 label: SALES_OWNER_LABELS.list.bySales,

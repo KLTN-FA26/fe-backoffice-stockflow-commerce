@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { AlarmClock } from "lucide-react";
 
 import {
@@ -9,6 +8,7 @@ import {
   DELAY_ALERT_LABELS,
   DELAY_ALERT_PERMISSIONS,
   PRODUCTION_LABELS,
+  PRODUCTION_ORDER_PERMISSIONS,
   UI_LABELS,
 } from "@/constants";
 import { useCan } from "@/lib/auth";
@@ -20,6 +20,7 @@ import { DETAIL_CARD_CLASS, DetailCardTitle } from "@/components/shared/DetailSe
 import { Button } from "@/components/ui/button";
 
 import { DELAY_ALERT_TONE } from "./DelayFlags";
+import { PermittedLink } from "./PermittedLink";
 
 import type { DelayAlert } from "@/lib/references/delay-alerts";
 
@@ -33,15 +34,18 @@ const ordered = (alerts: readonly DelayAlert[]) =>
         Number(DELAY_ALERT_TONE[b.type] !== "danger") || a.openedAt.localeCompare(b.openedAt),
   );
 
+/** Chủ thể của cờ: Đơn sản xuất (link chỉ khi mở được trang — `production-orders:VIEW_PAGE`, AUTH-8) hoặc đợt giao. */
 function Subject({ alert }: { alert: DelayAlert }) {
   if (alert.productionOrderId && alert.productionOrderCode)
     return (
-      <Link
+      <PermittedLink
+        permission={PRODUCTION_ORDER_PERMISSIONS.viewPage}
         href={ADMIN_ROUTES.productionOrders.detail(alert.productionOrderId)}
         className="text-accent-text font-[family-name:var(--font-mono)] hover:underline"
+        plainClassName="font-[family-name:var(--font-mono)]"
       >
         {L.productionOrder(alert.productionOrderCode)}
-      </Link>
+      </PermittedLink>
     );
   if (alert.deliveryBatchSeq != null) return <span>{L.batch(alert.deliveryBatchSeq)}</span>;
   return null;

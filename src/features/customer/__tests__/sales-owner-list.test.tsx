@@ -71,17 +71,20 @@ describe("Danh sách khách — cột và lọc 'Sale phụ trách' (BR-S11)", (
     expect(within(third as HTMLElement).getByText("Chưa có người phụ trách")).toBeInTheDocument();
   });
 
-  it("'Khách của tôi' → mine=true; 'Cần giao người phụ trách' → salesOwnerState, loại trừ nhau", async () => {
-    const api = mockSalesOwnerApi("SALES_STAFF", routes);
-    renderScreen(<CustomerList />, "SALES_STAFF");
+  it("'Khách của tôi' → responsibleToMe=true (K-1); 'Cần giao người phụ trách' → salesOwnerState, loại trừ nhau", async () => {
+    const api = mockSalesOwnerApi("SALES_MANAGER", routes);
+    renderScreen(<CustomerList />, "SALES_MANAGER");
     await screen.findByText("Công ty An");
+    // Hồ sơ khác Kinh doanh: mặc định "Tất cả"
+    expect(lastParams(api).get("responsibleToMe")).toBeNull();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => expect(lastParams(api).get("mine")).toBe("true"));
+    await user.click(screen.getByRole("radio", { name: "Khách của tôi" }));
+    await waitFor(() => expect(lastParams(api).get("responsibleToMe")).toBe("true"));
+    expect(lastParams(api).get("mine")).toBeNull();
     await user.click(screen.getByRole("switch", { name: "Cần giao người phụ trách" }));
     await waitFor(() => expect(lastParams(api).get("salesOwnerState")).toBe("NEEDS_ASSIGNMENT"));
-    expect(lastParams(api).get("mine")).toBeNull();
-    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toHaveAttribute(
+    expect(lastParams(api).get("responsibleToMe")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Khách của tôi" })).toHaveAttribute(
       "aria-checked",
       "false",
     );
@@ -156,12 +159,13 @@ describe("Danh sách khách — cột và lọc 'Sale phụ trách' (BR-S11)", (
     expect(lastParams(api).get("salesOwnerState")).toBe("NEEDS_ASSIGNMENT");
   });
 
-  it("không có customer-sales-owners:READ → không cột, không công tắc, không tham số mới", async () => {
+  it("không có customer-sales-owners:READ → không cột, không công tắc 'Cần giao'; phạm vi khách vẫn có (BE lọc)", async () => {
     const api = mockSalesOwnerApi("SALES_STAFF", routes, []);
     renderScreen(<CustomerList />, "SALES_STAFF");
     await screen.findByText("Công ty An");
     expect(screen.queryByRole("columnheader", { name: /^Sale phụ trách/ })).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Cần giao người phụ trách" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Khách của tôi" })).toBeInTheDocument();
     expect(lastParams(api).get("mine")).toBeNull();
     expect(api.get.mock.calls.some((c) => c[0] === "/chat/agents")).toBe(false);
   });

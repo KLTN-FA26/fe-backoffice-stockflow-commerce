@@ -5,9 +5,20 @@ import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { toLocalIsoDate } from "@/lib/format/date";
 
+import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
+
 const NO_SORT = new Set<string>();
+
+/**
+ * Bộ lọc danh sách hợp đồng trên URL, tên và giá trị trùng tham số BE `GET /sales-contracts` (ô "Việc của bạn" mở màn này
+ * bằng đúng các tham số nó đếm, vd `?status=DRAFT&termsReview=REJECTED&responsibleToMe=true`). `responsibleToMe` (Q-2,
+ * QUYET-DINH B4: khách đang phụ trách / lo thay hôm nay) mặc định bật cho hồ sơ công việc `sales` (§E5); có trên URL thì
+ * thắng mặc định; mặc định đó KHÔNG phải bộ lọc ("Bỏ bộ lọc" / "Đặt lại" trả về đúng nó). `mine` giữ nghĩa cũ (người phụ
+ * trách lúc lập — BR-26).
+ */
 export function useContractListFilters() {
   const paged = usePagedList(CONTRACT_ESIGN_PATHS.storage, NO_SORT);
+  const responsible = useResponsibleToMeFilter();
   const [values, setValues] = useQueryStates({
     status: parseAsArrayOf(parseAsString).withDefault([]),
     q: parseAsString.withDefault(""),
@@ -20,6 +31,14 @@ export function useContractListFilters() {
     void setValues(patch, { limitUrlUpdates: "q" in patch ? debounce(300) : undefined });
     paged.resetPage();
   };
+  const hasListFilters = !!(
+    values.status.length ||
+    values.q ||
+    values.salesOwnerId ||
+    values.mine ||
+    values.signByBefore ||
+    values.termsReview
+  );
   const deadline = new Date();
   deadline.setDate(deadline.getDate() + 7);
   return {
@@ -27,16 +46,34 @@ export function useContractListFilters() {
     set,
     paged,
     soonDate: toLocalIsoDate(deadline.toISOString()),
-    hasFilters: !!(
-      values.status.length ||
-      values.q ||
-      values.salesOwnerId ||
-      values.mine ||
-      values.signByBefore ||
-      values.termsReview
-    ),
+    /** Đang lọc "Khách tôi phụ trách" (từ URL hoặc mặc định theo hồ sơ). */
+    responsibleToMe: responsible.value === true,
+    /** "Khách tôi phụ trách" lệch mặc định của hồ sơ. */
+    responsibleToMeChanged: !responsible.isDefault,
+    setResponsibleToMe: (next: boolean) => {
+      responsible.set(next);
+      paged.resetPage();
+    },
+    resetResponsibleToMe: () => {
+      responsible.reset();
+      paged.resetPage();
+    },
+    /** Chưa biết mặc định (quyền đang tải) và URL không nói → chưa gọi BE. */
+    ready: responsible.value !== undefined,
+    hasFilters: hasListFilters || !responsible.isDefault,
+    /** Bộ lọc ngoài phạm vi khách (trạng thái, tìm kiếm, người phụ trách, hạn ký, duyệt điều khoản). */
+    hasListFilters,
     reset: () => {
-      void setValues(null);
+      void setValues({
+        status: null,
+        q: null,
+        salesOwnerId: null,
+        mine: null,
+        signByBefore: null,
+        termsReview: null,
+      });
+      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách tôi phụ trách")
+      responsible.reset();
       paged.resetPage();
     },
     params: {
@@ -48,6 +85,7 @@ export function useContractListFilters() {
       mine: values.mine || undefined,
       signByBefore: values.signByBefore || undefined,
       termsReview: values.termsReview || undefined,
+      responsibleToMe: responsible.value || undefined,
     },
   };
 }

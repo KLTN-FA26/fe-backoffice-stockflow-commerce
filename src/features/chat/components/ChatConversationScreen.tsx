@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
-import { CHAT_PERMISSIONS, CHAT_STATUS_LABELS, CHAT_STATUS_TONE_KEY } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CHAT_PERMISSIONS,
+  CHAT_STATUS_LABELS,
+  CHAT_STATUS_TONE_KEY,
+} from "@/constants";
+import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
 import { useAuthStore, usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
@@ -20,7 +27,7 @@ import {
   staffConversationActions,
   staffConversationTools,
 } from "../lifecycle";
-import { chatErrorMessage, useMarkRead } from "../mutations";
+import { chatErrorMessage, isConversationGone, useMarkRead } from "../mutations";
 import { useConversation, useMessages } from "../queries";
 import { useConversationRealtime } from "../realtime";
 
@@ -35,7 +42,9 @@ function ConversationContent({ id }: { id: string }) {
   const canRead = can(CHAT_PERMISSIONS.read);
   const conversation = useConversation(id, canRead);
   const owner = useSalesOwnerAccess(conversation.data?.customerId);
-  const messages = useMessages(id, canRead);
+  // Mất quyền đọc (404, C-2): thôi đọc tin nhắn — hội thoại tự thôi poll trong `useConversation`
+  const gone = conversation.isError && isConversationGone(conversation.error);
+  const messages = useMessages(id, canRead && !gone);
   // Socket events of this conversation, once the GET found it (A.3).
   useConversationRealtime(id, conversation.isSuccess);
   const read = useMarkRead();
@@ -53,6 +62,19 @@ function ConversationContent({ id }: { id: string }) {
 
   if (!canRead) return <Notice tone="warning">Bạn không có quyền xem hội thoại.</Notice>;
   if (conversation.isPending) return <PageSkeleton variant="detail" />;
+  if (conversation.isError && isConversationGone(conversation.error))
+    // C-2 (QUYET-DINH A2): không đọc được = không tồn tại; thử lại không đổi được gì → chỉ đường về hộp thư.
+    return (
+      <Notice tone="warning">
+        {CHAT_READ_SCOPE_LABELS.notFound}.{" "}
+        <Link
+          href={ADMIN_ROUTES.chat.list}
+          className="text-accent-text font-medium hover:underline"
+        >
+          {CHAT_READ_SCOPE_LABELS.backToInbox}
+        </Link>
+      </Notice>
+    );
   if (conversation.isError)
     return (
       <Notice tone="danger">

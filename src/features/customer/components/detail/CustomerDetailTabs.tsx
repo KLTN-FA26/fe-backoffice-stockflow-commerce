@@ -9,6 +9,7 @@ import {
   QUOTE_PERMISSIONS,
 } from "@/constants";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
 import { useSalesOwnerDetail } from "@/lib/references/sales-owner";
 import { canResendInvitation, canViewInvitation } from "@/features/customer/lifecycle";
@@ -19,18 +20,29 @@ import { CustomerOrdersTab, CustomerQuotesTab } from "./CustomerDocumentsTab";
 import { CUSTOMER_DOCUMENTS_COPY } from "./documents-copy";
 import { InvitationCard } from "./InvitationCard";
 import { LegalProfileCard } from "./LegalProfileCard";
+import { PAYMENT_SCHEDULE_COPY } from "./payment-schedule-copy";
+import { PaymentScheduleCard } from "./PaymentScheduleCard";
 import { SalesOwnerHistoryTab } from "./SalesOwnerHistoryTab";
 import { StatusHistoryCard } from "./StatusHistoryCard";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Customer } from "@/features/customer/types";
 
-const TABS = ["profile", "quotes", "orders", "portal", "history", "owners"] as const;
+const TABS = [
+  "profile",
+  "payment-schedule",
+  "quotes",
+  "orders",
+  "portal",
+  "history",
+  "owners",
+] as const;
 type TabKey = (typeof TABS)[number];
 const LABEL: Record<TabKey, string> = {
   // Pháp lý và công nợ ít dữ liệu, cùng là hồ sơ thương mại → chung một tab (mặc định, để link "sửa pháp lý / công nợ"
   // từ trang khác mở đúng chỗ)
   profile: "Pháp lý & công nợ",
+  "payment-schedule": PAYMENT_SCHEDULE_COPY.tab,
   quotes: CUSTOMER_DOCUMENTS_COPY.quotes.tab,
   orders: CUSTOMER_DOCUMENTS_COPY.orders.tab,
   portal: "Lời mời portal",
@@ -56,6 +68,8 @@ export function CustomerDetailTabs({
   const owner = useSalesOwnerDetail(customer.customerId, canReadOwner);
   const visible: Record<TabKey, boolean> = {
     profile: true,
+    // HOP-DONG-API-1 §E4: lịch thanh toán mặc định — `customer-payment-schedules:READ` (UI-only, BE kiểm lại)
+    "payment-schedule": can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     quotes: can(QUOTE_PERMISSIONS.read),
     orders: can(ORDER_PERMISSIONS.read),
     portal: canViewInvitation(can),
@@ -85,6 +99,7 @@ export function CustomerDetailTabs({
       <PageTabPanel idPrefix="customer-detail" value={current}>
         {current === "profile" && (
           <div className="space-y-5">
+            {/* Sửa hồ sơ pháp lý: `customer-legal-profiles:UPDATE` — Kế toán không còn mã này (QUYET-DINH F1), vẫn đọc được */}
             <LegalProfileCard
               customerId={customer.customerId}
               customer={customer}
@@ -98,6 +113,7 @@ export function CustomerDetailTabs({
             />
           </div>
         )}
+        {current === "payment-schedule" && <PaymentScheduleCard customerId={customer.customerId} />}
         {current === "quotes" && <CustomerQuotesTab customerId={customer.customerId} />}
         {current === "orders" && <CustomerOrdersTab customerId={customer.customerId} />}
         {current === "portal" && (

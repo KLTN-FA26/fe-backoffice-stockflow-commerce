@@ -1,6 +1,8 @@
 "use client";
 
 import { SALES_CONTRACT_STATUSES, SALES_CONTRACT_STATUS_LABELS } from "@/constants";
+import { CONTRACT_TERMS_LABELS } from "@/constants/contract-esign";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useAssignableSales } from "@/lib/references/sales-agents";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
@@ -80,9 +82,21 @@ export function ContractListToolbar({
         },
         {
           label: "Điều khoản",
-          value: "Chờ duyệt",
+          // Link từ "Việc của bạn" có thể lọc `termsReview=REJECTED` (nháp bị trả lại) — nói đúng giá trị đang lọc
+          value:
+            CONTRACT_TERMS_LABELS[values.termsReview as keyof typeof CONTRACT_TERMS_LABELS] ??
+            values.termsReview,
           active: !!values.termsReview,
           onClear: () => set({ termsReview: "" }),
+        },
+        {
+          label: RESPONSIBLE_TO_ME_LABELS.chip,
+          value: filters.responsibleToMe
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          active: filters.responsibleToMeChanged,
+          onClear: filters.resetResponsibleToMe,
         },
       ]}
       onResetAll={filters.reset}

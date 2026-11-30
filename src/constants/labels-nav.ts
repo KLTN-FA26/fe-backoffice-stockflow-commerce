@@ -24,3 +24,111 @@ export const NAV_GROUP_LABELS = {
   /** Người dùng và phân quyền (docs 00 §2.5). */
   system: "Hệ thống",
 } as const;
+
+/**
+ * Nhãn mục menu mới hoặc đổi tên trong danh mục `NAV_GROUPS` (HOP-DONG-API-1 §E1). `home` thay "Tổng quan" — trang chủ
+ * back-office là danh sách việc cần làm của người đăng nhập (cùng nhãn với `DASHBOARD_LABELS.title`).
+ */
+export const NAV_ITEM_LABELS = {
+  home: "Việc của bạn",
+  orderProgress: "Tiến độ đơn của khách",
+  stockSummary: "Xuất–nhập–tồn",
+  lotTrace: "Truy xuất lô",
+  paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
+} as const;
+
+/**
+ * Hồ sơ công việc — bố cục menu chọn theo quyền đặc trưng (QUYET-DINH B7, §E1), không theo tên vai trò. Khoá là tên
+ * công việc; `all` = danh mục đầy đủ "Tất cả chức năng" (bố cục của `NAV_GROUPS`).
+ */
+export const WORK_PROFILE_LABELS = {
+  sales: "Kinh doanh",
+  "sales-lead": "Quản lý kinh doanh",
+  finance: "Kế toán",
+  all: "Tất cả chức năng",
+  /** Nhãn ô chuyển bố cục ở chân sidebar (chỉ hiện khi người dùng khớp nhiều hồ sơ). */
+  switcher: "Bố cục menu",
+} as const;
+
+/**
+ * Tên nhóm menu của các hồ sơ công việc (§E1). Trong một hồ sơ tên nhóm không được trùng (tên nhóm là key và id panel
+ * của `SidebarNav`). `other` = nhóm cuối chứa mọi mục người dùng thấy được mà hồ sơ không liệt kê cũng không ẩn.
+ */
+export const WORK_PROFILE_GROUP_LABELS = {
+  startDay: "Bắt đầu ngày",
+  // sales
+  customerCare: "Chăm sóc khách",
+  selling: "Bán hàng",
+  followUp: "Theo dõi thực hiện",
+  afterSales: "Sau bán",
+  customerMoney: "Tiền của khách",
+  lookupTools: "Tra cứu & công cụ",
+  // sales-lead
+  approveCoordinate: "Duyệt & điều phối",
+  customersQuality: "Khách hàng & chất lượng",
+  business: "Kinh doanh",
+  productsPricing: "Sản phẩm & giá",
+  reportsReconcile: "Báo cáo & đối chiếu",
+  rareLookup: "Tra cứu ít dùng",
+  // finance
+  collections: "Thu tiền & công nợ",
+  creditApproval: "Duyệt tín dụng",
+  invoicesRefunds: "Hoá đơn & hoàn",
+  reconcile: "Đối chiếu",
+  warehouseDocuments: "Chứng từ kho",
+  reports: "Báo cáo",
+  other: "Khác",
+} as const;
+
+/**
+ * Nhãn riêng của một mục menu trong từng hồ sơ (§E1), theo id ổn định của mục trong danh mục. Breadcrumb và tìm trang
+ * nhanh dùng cùng nhãn này.
+ */
+export const WORK_PROFILE_ITEM_LABELS = {
+  sales: {
+    "orders-sales": "Đơn hàng",
+    "order-progress": "Tiến độ đơn của khách",
+    "delivery-failures": "Giao hàng cần xử lý",
+    installments: "Lịch thu của khách",
+    "credit-holds": "Chờ Kế toán",
+    refunds: "Tiến độ hoàn tiền",
+    einvoices: "Hoá đơn của khách",
+    "lot-trace": "Truy xuất lô",
+  },
+  "sales-lead": {
+    quotes: "Duyệt giá & báo giá",
+    contracts: "Duyệt điều khoản & ký",
+    chat: "Giám sát chat",
+    "order-progress": "Tiến độ & rủi ro giao",
+    "delivery-failures": "Ngoại lệ giao hàng",
+    "stock-summary": "Xuất–nhập–tồn",
+  },
+  finance: {
+    "credit-holds": "Duyệt công nợ hợp đồng & đơn",
+    "payment-schedule-queue": "Lịch thanh toán chờ duyệt",
+    "einvoice-settings": "Thông tin phát hành",
+    returns: "Trả hàng cần xử lý tài chính",
+  },
+} as const;
+
+/**
+ * Gốc tab "Kho" khi người dùng không mở được Danh mục kho (`warehouse-warehouses:VIEW_PAGE`) — báo thay vì chuyển sang
+ * trang sẽ bị chặn (§E1, sửa lỗi "Kho" của Kế toán).
+ */
+export const WORKSPACE_ENTRY_LABELS = {
+  noCatalogueTitle: "Không chọn được kho để làm việc",
+  noCatalogueDescription:
+    "Tài khoản của bạn không xem được danh mục kho. Chứng từ kho (phiếu nhận, điều chỉnh tồn…) vẫn mở từ menu.",
+} as const;
+
+/**
+ * Lọc "của tôi" trên danh sách (HOP-DONG-API-1 §C-Q, QUYET-DINH B4): khách mình đang phụ trách hoặc đang lo thay hôm
+ * nay — BE `responsibleToMe=true`. Mặc định bật ở hồ sơ Kinh doanh.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  toggle: "Khách của tôi",
+  chip: "Khách của tôi",
+  chipValue: "Đang phụ trách / lo thay",
+  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
+  allValue: "Tất cả khách",
+} as const;

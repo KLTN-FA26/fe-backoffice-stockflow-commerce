@@ -520,3 +520,25 @@ export const ORDER_NEXT_STEP_LABELS = {
   "Pending Contract": { text: "Ghi nhận hợp đồng khách đã ký", anchor: "#contract" },
   "Pending Payment": { text: "Chờ khách trả đợt khi ký", anchor: "#contract" },
 } as const;
+
+/**
+ * Lối sang "Truy xuất lô" từ trang đơn (HOP-DONG-API-1 §E5, §C-L L-1): danh sách lô đã giữ / đã lấy cho đơn này. Chỉ hiện
+ * với người có `inventory-lot-traces:VIEW_PAGE`.
+ */
+export const ORDER_LOT_TRACE_LABELS = {
+  link: "Truy xuất lô",
+  hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
+} as const;
+
+/**
+ * Bộ lọc "Khách tôi phụ trách" của các danh sách bán hàng (BE `responsibleToMe`, HOP-DONG-API-1 §C-Q Q-2/Q-5/Q-6,
+ * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
+ */
+export const RESPONSIBLE_TO_ME_LABELS = {
+  label: "Khách tôi phụ trách",
+  hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
+  chip: "Phạm vi",
+  chipValue: "Khách tôi phụ trách",
+  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
+  allValue: "Tất cả khách",
+} as const;

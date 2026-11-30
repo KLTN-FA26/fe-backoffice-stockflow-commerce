@@ -51,8 +51,10 @@ describe("Trang Đơn sản xuất — gộp lịch và danh sách (docs 17 §4.
     expect(screen.queryByRole("link", { name: new RegExp(O.drawUp) })).not.toBeInTheDocument();
   });
 
-  it("Sale (không xem được lịch): chỉ danh sách, không có tab", async () => {
-    setup(PRODUCTION_ACTORS.sales);
+  // Bộ quyền BO-1 của Sale có `production-schedule:VIEW_PAGE` (họ dùng nó cho "Tiến độ đơn của khách"); người chỉ có
+  // quyền Đơn sản xuất mà không có lịch là Quản lý kho trong bộ quyền test
+  it("người không xem được lịch (Quản lý kho): chỉ danh sách, không có tab", async () => {
+    setup(PRODUCTION_ACTORS.warehouseManager);
     expect(await screen.findByText("PRD-ALL-0001")).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });

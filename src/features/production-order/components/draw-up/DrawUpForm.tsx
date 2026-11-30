@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { ADMIN_ROUTES, PRODUCTION_LABELS } from "@/constants";
+import { ADMIN_ROUTES, PRODUCER_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
+import { useCan } from "@/lib/auth";
 import { useProducerDirectory } from "@/lib/references/producer-options";
 
 import { productionOrderErrorMessage } from "@/features/production-order/errors";
@@ -26,7 +27,8 @@ const L = PRODUCTION_LABELS.drawUp;
 export function DrawUpForm({ batch, onClose }: { batch: ShortDeliveryBatch; onClose: () => void }) {
   const router = useRouter();
   const drawUp = useDrawUpProductionOrder();
-  const { active } = useProducerDirectory();
+  // Danh bạ đơn vị cần `sales-producers:READ` — không có thì không gọi (BE trả 403), form báo không có đơn vị để chọn
+  const { active } = useProducerDirectory(useCan(PRODUCER_PERMISSIONS.read));
   const [chosenId, setChosenId] = useState("");
   // Chỉ có một đơn vị đang dùng → chọn sẵn (R6); người dùng vẫn đổi được nếu sau này có thêm
   const producerId = chosenId || (active.length === 1 ? (active[0]?.id ?? "") : "");

@@ -61,7 +61,12 @@ export function GeneralCard({
   // Thiếu quyền đọc thì không gọi (403 làm tải lại quyền toàn app) — hiện mã rút gọn thay tên
   const can = usePermissionChecker();
   // #286: BE kèm tên đơn vị → chỉ tra danh mục khi BE cũ chưa kèm
-  const producers = useProducerDirectory(can(PRODUCER_PERMISSIONS.read) && !order.producerName);
+  // §C-G G-2 (QUYET-DINH B6): BE bỏ đơn vị sản xuất + ghi chú nhận đơn với người không có `production-dispatch:READ` →
+  // khối đó ẩn hẳn (không hiện "—", không tra danh mục).
+  const producerId = order.producerId;
+  const producers = useProducerDirectory(
+    can(PRODUCER_PERMISSIONS.read) && !!producerId && !order.producerName,
+  );
   const batches = useSalesOrderBatches(
     order.salesOrderId,
     can(ORDER_DELIVERY_BATCH_PERMISSIONS.read),
@@ -121,10 +126,11 @@ export function GeneralCard({
             EMPTY_CELL
           )}
         </InfoRow>
-        <InfoRow label={L.producer}>
-          {producerLabelOf(order) ??
-            producerLabel(producers.byId(order.producerId), order.producerId)}
-        </InfoRow>
+        {producerId && (
+          <InfoRow label={L.producer}>
+            {producerLabelOf(order) ?? producerLabel(producers.byId(producerId), producerId)}
+          </InfoRow>
+        )}
         <InfoRow label={L.warehouse}>
           {codeNameLabel(receivingWarehouseCode(order), receivingWarehouseName(order)) ??
             shortId(order.receivingWarehouseId)}

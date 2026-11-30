@@ -60,7 +60,7 @@ function CustomerListContent() {
       ...state.ownerParams,
       ...(state.taxCodeMissing ? { taxCodeMissing: true } : {}),
     },
-    { enabled: canRead },
+    { enabled: canRead && state.ready },
   );
   const { canRead: canReadOwner, sales } = useCustomerOwners();
   // D41: BE cũ không gửi `taxCodeMissing` → không có cờ, không có lọc (đang lọc thì giữ công tắc để tắt được)

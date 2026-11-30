@@ -5,14 +5,17 @@
  * `Unknown` / `Cancelled` — BE dùng `REJECTED`, cờ `UNKNOWN_TO_PROVIDER`, `VOIDED_DRAFT`).
  */
 
+import { EINVOICE_SCOPE_PERMISSIONS } from "./permissions";
+
 /* ── Quyền (BE `InvoicingResources`, V20261120000300) ──────────────────────────────────── */
 
 /**
  * Resource `einvoices` (seed V20261120000300): Kế toán và Quản trị đủ 6 action — CREATE (lập nháp từ
  * shipment đã giao, lập điều chỉnh / thay thế), UPDATE (sửa / huỷ / mở lại nháp, gắn thoả thuận),
  * APPROVE (phát hành, kiểm tra lại, gửi lại, gửi thông báo sai sót), EXPORT (bảng kê) — docs 21 BR-02;
- * Sales Manager chỉ VIEW_PAGE + READ. Sales Staff không có quyền (docs 21 §2 ghi Sale xem được hoá
- * đơn đơn mình — BE chưa cấp). Khách: READ, chỉ qua `/einvoices/me`.
+ * Sales Manager chỉ VIEW_PAGE + READ. Sales Staff VIEW_PAGE + READ từ V20270130000100 (QUYET-DINH B5/F5): BE chỉ trả
+ * hoá đơn của khách Sale phụ trách / đang lo thay / khách chưa có Sale, hoá đơn khác là 404; đọc mọi khách cần thêm
+ * `einvoices-all-customers:READ` (`EINVOICE_SCOPE_PERMISSIONS`). Khách: READ, chỉ qua `/einvoices/me`.
  */
 export const EINVOICE_PERMISSIONS = {
   viewPage: "einvoices:VIEW_PAGE",
@@ -24,11 +27,12 @@ export const EINVOICE_PERMISSIONS = {
 } as const;
 
 /**
- * Gửi lại hoá đơn đã phát hành qua e-mail (BE `POST /einvoices/{id}/email`, audit r2 einvoice M-1): KHÔNG phải quyền
- * `einvoices` mà `customer-legal-profiles:UPDATE` — người ghi e-mail nhận hoá đơn của khách (Sale, Sales Manager, Kế
- * toán) là người gửi lại (BE `InvoicingResources.LEGAL_PROFILES`).
+ * Gửi lại hoá đơn đã phát hành qua e-mail (BE `POST /einvoices/{id}/email`): quyền riêng `einvoice-mails:UPDATE`
+ * (QUYET-DINH F1, HOP-DONG-API-1 §C-P P-3) — tách khỏi `customer-legal-profiles:UPDATE` để Kế toán mất quyền sửa hồ sơ
+ * pháp lý mà vẫn gửi lại được. Seed: Sale, Sales Manager, Kế toán, Quản trị; BE kiểm lại (chỉ back-office). Một nguồn
+ * duy nhất: trỏ vào `EINVOICE_SCOPE_PERMISSIONS.resendEmail`.
  */
-export const EINVOICE_RESEND_EMAIL_PERMISSION = "customer-legal-profiles:UPDATE";
+export const EINVOICE_RESEND_EMAIL_PERMISSION = EINVOICE_SCOPE_PERMISSIONS.resendEmail;
 
 /**
  * Gán / đổi nhóm thuế của sản phẩm ở mọi trạng thái (BE `ProductTaxClassController`, demo D-8): Kế toán và Trưởng KD

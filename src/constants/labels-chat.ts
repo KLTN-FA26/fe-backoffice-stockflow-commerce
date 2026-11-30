@@ -91,15 +91,42 @@ export const CHAT_CONTEXT_LABELS: Readonly<Record<string, string>> = {
   EINVOICE: "Hoá đơn điện tử",
 };
 
-/** Bộ lọc hộp thư (S1): của tôi / chưa phân công / quá hạn. */
+/**
+ * Bộ lọc hộp thư (S1): tất cả / của tôi / hàng chờ (chưa ai nhận) / quá hạn. Mỗi phạm vi trừ `all` là một cờ BE cùng tên
+ * (`mine`, `unassigned`, `overdue` = true). "Tất cả" chỉ cho người giám sát chat (`chat-supervision:READ`, HOP-DONG-API-1
+ * §E3): người khác chỉ đọc hội thoại của khách mình (BE lọc), nên phạm vi mặc định của họ là "Của tôi".
+ */
 export const CHAT_INBOX_SCOPES = ["all", "mine", "unassigned", "overdue"] as const;
 export type ChatInboxScope = (typeof CHAT_INBOX_SCOPES)[number];
 export const CHAT_INBOX_SCOPE_LABELS = {
   all: "Tất cả",
   mine: "Của tôi",
-  unassigned: "Chưa phân công",
+  unassigned: "Hàng chờ",
   overdue: "Quá hạn",
 } as const satisfies Record<ChatInboxScope, string>;
+
+/**
+ * Phạm vi đọc chat (HOP-DONG-API-1 §C-C, §E3; QUYET-DINH A1-A5): hội thoại người xem không đọc được BE trả 404 như một
+ * id không tồn tại; người được @nhắc phải đọc được hội thoại (409 `CHAT_MENTION_NOT_READER`).
+ */
+export const CHAT_READ_SCOPE_LABELS = {
+  notFound: "Không tìm thấy hội thoại hoặc bạn không còn phụ trách khách này",
+  backToInbox: "Về hộp thư",
+  noneReadable: "Không có hội thoại bạn xem được",
+  noneReadableHint: "Hội thoại của khách bạn phụ trách, đang lo thay hoặc được giao sẽ hiện ở đây.",
+  /** Cờ URL `unread=1` → BE `unread=true` (C-1). */
+  unreadOnly: "Chưa đọc",
+  customerChip: "Khách",
+  /**
+   * Cờ URL `awaitingReply=1` → BE `awaitingReply=true` (ô "Khách đang chờ trả lời"): hội thoại còn mở mà mình phải trả
+   * lời — được giao, hoặc của khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc.
+   */
+  awaitingReplyChip: "Việc",
+  awaitingReply: "Khách đang chờ trả lời",
+  mentionNotReader: (names: string) =>
+    `${names} không xem được hội thoại này nên không nhắc tên được — hãy chuyển hội thoại cho người đó.`,
+  someone: "Một người được nhắc",
+} as const;
 
 /** Socket chat chưa nối (hoặc không có `NEXT_PUBLIC_WS_URL`): hội thoại cập nhật bằng polling 5 giây. */
 export const CHAT_POLL_MS = 5_000;

@@ -10,6 +10,7 @@ import {
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
 } from "@/constants";
+import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { ProductionOrder } from "../types";
@@ -21,6 +22,8 @@ export const PRODUCER_ID = "33333333-3333-4333-8333-333333333333";
 const PO = PRODUCTION_ORDER_PERMISSIONS;
 // BE V20261124000650: mọi vai đọc hợp đồng (Sale, Sales Manager, Điều phối sản xuất) và vai release đọc lịch giao
 const BATCHES = ORDER_DELIVERY_BATCH_PERMISSIONS.read;
+// V20270130000100 (HOP-DONG-API-1 §B2, QUYET-DINH B6/F4): phiếu gửi xưởng + đơn vị sản xuất — PC, SM, WM; Sale không có
+const DISPATCH = PRODUCTION_DISPATCH_PERMISSIONS.read;
 
 /** Mã quyền theo BE PermissionMatrixTest — FE chỉ đọc mã, không đọc tên vai trò. */
 export const PRODUCTION_ACTORS = {
@@ -38,6 +41,7 @@ export const PRODUCTION_ACTORS = {
     BATCHES,
     // BE V20261209000400: Điều phối sản xuất đọc cảnh báo trễ (BE bỏ DELIVERY_LATE — BR-30)
     DELAY_ALERT_PERMISSIONS.read,
+    DISPATCH,
   ] as PermissionCode[],
   // Chốt lại 2026-11-20 (BE V20261213000200): không còn duyệt — Sales Manager chỉ đọc
   salesManager: [
@@ -48,15 +52,25 @@ export const PRODUCTION_ACTORS = {
     PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
     PRODUCTION_SCHEDULE_PERMISSIONS.read,
     BATCHES,
+    DISPATCH,
   ] as PermissionCode[],
+  // V20270130000100: Sale mất `sales-producers:READ` (đơn vị sản xuất là thông tin nội bộ — B6), không có `production-
+  // dispatch:READ`; vẫn mở được trang danh mục đơn vị (VIEW_PAGE) và lịch sản xuất.
   sales: [
     PO.viewPage,
     PO.read,
     PRODUCER_PERMISSIONS.viewPage,
-    PRODUCER_PERMISSIONS.read,
+    PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
+    PRODUCTION_SCHEDULE_PERMISSIONS.read,
     BATCHES,
   ] as PermissionCode[],
-  warehouseManager: [PO.viewPage, PO.read, PRODUCER_PERMISSIONS.read, BATCHES] as PermissionCode[],
+  warehouseManager: [
+    PO.viewPage,
+    PO.read,
+    PRODUCER_PERMISSIONS.read,
+    BATCHES,
+    DISPATCH,
+  ] as PermissionCode[],
 };
 
 export const actorOf = (codes: readonly PermissionCode[]) => (code: PermissionCode) =>

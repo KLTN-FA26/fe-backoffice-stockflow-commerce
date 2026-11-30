@@ -8,6 +8,7 @@ import {
   ACCOUNTANT_GRANTS,
   MANAGER_GRANTS,
   mockEInvoiceApi,
+  SALES_GRANTS,
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceRegister } from "../components/EInvoiceRegister";
@@ -85,5 +86,12 @@ describe("EInvoiceRegister", () => {
     await screen.findByText(/Không có hoá đơn/);
     expect(screen.queryByRole("button", { name: /Xuất CSV/ })).not.toBeInTheDocument();
     expect(MANAGER_GRANTS).not.toContain(EINVOICE_PERMISSIONS.export);
+  });
+
+  it("Sale (không có einvoices-all-customers:READ) không mở được bảng kê, không gọi BE (HOP-DONG-API-1 P-6)", async () => {
+    const api = mockEInvoiceApi(SALES_GRANTS, { get: { "/einvoices/register": () => [] } });
+    renderEInvoiceScreen(<EInvoiceRegister />, "?from=2026-11-01&to=2026-11-30");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(api.get.mock.calls.some(([url]) => url === "/einvoices/register")).toBe(false);
   });
 });

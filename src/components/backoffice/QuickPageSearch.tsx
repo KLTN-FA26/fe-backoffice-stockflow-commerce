@@ -32,7 +32,8 @@ function isTyping(target: EventTarget | null): boolean {
 
 /**
  * Ô "Tìm nhanh" ở sidebar kiểu Vercel: bấm, phím F hoặc Ctrl/⌘+K mở khung tìm ngay tại chỗ
- * (đè lên ô, xổ xuống), liệt kê các trang trong menu người dùng thấy được.
+ * (đè lên ô, xổ xuống), liệt kê các trang trong menu người dùng thấy được — `groups` là menu đã tính theo hồ sơ công
+ * việc (`resolveNav`), nên tên trang và tên nhóm giống hệt sidebar.
  */
 export function QuickPageSearch({ groups }: { groups: readonly NavGroup[] }) {
   const router = useRouter();
@@ -101,7 +102,7 @@ export function QuickPageSearch({ groups }: { groups: readonly NavGroup[] }) {
               {groups.flatMap((group) =>
                 group.items.map((item) => (
                   <CommandPrimitive.Item
-                    key={item.href}
+                    key={item.id}
                     value={item.href}
                     keywords={[item.label, group.title]}
                     onSelect={() => go(item.href)}

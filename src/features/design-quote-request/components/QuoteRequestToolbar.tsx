@@ -1,14 +1,15 @@
 "use client";
 
 import { DESIGN_QUOTE_REQUEST_LABELS as COPY } from "@/constants";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
-import { QUOTE_REQUEST_STATUS_OPTIONS } from "./copy";
+import { QUOTE_REQUEST_READY_LABELS, QUOTE_REQUEST_STATUS_OPTIONS } from "./copy";
 import { quoteRequestPageFilterActive } from "./quote-request-header-filters";
 
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
@@ -57,6 +58,13 @@ export function QuoteRequestToolbar<C extends string>({
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}
       onClearStatuses={() => filters.setStatus("OPEN")}
       hasStatusFilter={statusChanged}
+      tools={
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.toggle}
+          checked={filters.responsibleToMe.value === true}
+          onCheckedChange={filters.setResponsibleToMe}
+        />
+      }
       filterPanel={
         <section aria-label={COPY.columns.customer} className="min-w-0 px-5 py-3">
           <CustomerPicker
@@ -86,6 +94,24 @@ export function QuoteRequestToolbar<C extends string>({
           active: !!filters.customerId,
           onClear: () => filters.setCustomerId(""),
         },
+        {
+          label: RESPONSIBLE_TO_ME_LABELS.chip,
+          value: filters.responsibleToMe.value
+            ? RESPONSIBLE_TO_ME_LABELS.chipValue
+            : RESPONSIBLE_TO_ME_LABELS.allValue,
+          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          active: !filters.responsibleToMe.isDefault,
+          onClear: filters.resetResponsibleToMe,
+        },
+        {
+          label: QUOTE_REQUEST_READY_LABELS.chip,
+          value:
+            filters.ready === false
+              ? QUOTE_REQUEST_READY_LABELS.waiting
+              : QUOTE_REQUEST_READY_LABELS.ready,
+          active: filters.ready !== null,
+          onClear: () => filters.setReady(null),
+        },
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {
@@ -95,6 +121,8 @@ export function QuoteRequestToolbar<C extends string>({
       resetDisabled={
         !statusChanged &&
         !filters.customerId &&
+        filters.responsibleToMe.isDefault &&
+        filters.ready === null &&
         !quoteRequestPageFilterActive(filters) &&
         !columns.hasColumnConfig
       }

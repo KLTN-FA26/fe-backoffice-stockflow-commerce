@@ -59,8 +59,11 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
     label: RECEIVING_LABELS.title,
     // Icon riêng: PackagePlus / PackageOpen đã dùng ở nhóm Nhập kho, sidebar thu gọn chỉ còn icon
     icon: Inbox,
-    // BE `GoodsReceiptController` + `ReturnReceiptController`, resource procurement-goods-receipts
-    permission: GOODS_RECEIPT_PERMISSIONS.viewPage,
+    // Việc tại kho là kiểm đếm / xác nhận phiếu (BE `GoodsReceiptController` + `ReturnReceiptController`, resource
+    // procurement-goods-receipts) → gate UPDATE. Người chỉ xem chứng từ (Kế toán giữ VIEW_PAGE + READ, không UPDATE —
+    // HOP-DONG-API-1 §E1) đọc phiếu ở nhóm Nhập kho, không thấy tab "Kho". Quản lý / nhân viên kho giữ cả hai mã.
+    // BE kiểm lại từng lệnh.
+    permission: GOODS_RECEIPT_PERMISSIONS.update,
     assignedOnly: true,
   },
   {

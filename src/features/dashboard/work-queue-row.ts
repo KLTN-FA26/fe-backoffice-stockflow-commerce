@@ -1,0 +1,62 @@
+/** Hàng việc của "Việc của bạn" (§E2): kiểu, link và tham số của MỘT lệnh đếm BE — dùng chung cho ba hồ sơ. */
+
+import type { PermissionCode } from "@/lib/auth";
+
+/** Trường đọc số đếm: trang cỡ 1 (`totalElements`), G-1 (`rows.totalElements` / `orderCount`), Q-7 (`count`). */
+export type WorkQueueCountField = "totalElements" | "rows.totalElements" | "orderCount" | "count";
+
+export interface WorkQueueRow {
+  key: string;
+  label: string;
+  /** Mọi mã phải có (quyền của endpoint + mã §E2 của hàng). Thiếu → hàng ẩn. */
+  permissions: readonly PermissionCode[];
+  /** Endpoint BE đếm. */
+  path: string;
+  /** Tham số BE (không gồm `page` / `size`) — cũng là query của link, trừ khi có `linkParams`. */
+  params: Readonly<Record<string, string>>;
+  field: WorkQueueCountField;
+  /** Danh sách hàng mở. */
+  route: string;
+  /** Khoá URL riêng của màn đích khi khác tham số BE (chat §E2, tab hàng chờ công nợ). */
+  linkParams?: Readonly<Record<string, string>>;
+}
+
+export interface WorkQueueCardDef {
+  key: string;
+  title: string;
+  rows: readonly WorkQueueRow[];
+}
+
+/** Link của hàng: route + đúng tham số BE (hoặc khoá URL riêng đã khai). */
+export function workQueueHref(row: WorkQueueRow): string {
+  const query = new URLSearchParams({ ...(row.linkParams ?? row.params) }).toString();
+  return query ? `${row.route}?${query}` : row.route;
+}
+
+/** Tham số gửi BE: endpoint đếm riêng (Q-7) không phân trang; còn lại một trang cỡ 1. */
+export function workQueueRequestParams(row: WorkQueueRow): Record<string, string> {
+  return row.field === "count" ? { ...row.params } : { page: "0", size: "1", ...row.params };
+}
+
+export const MINE = { responsibleToMe: "true" } as const;
+
+export function row(
+  key: string,
+  label: string,
+  permissions: readonly PermissionCode[],
+  path: string,
+  params: Readonly<Record<string, string>>,
+  route: string,
+  extra: Partial<Pick<WorkQueueRow, "field" | "linkParams">> = {},
+): WorkQueueRow {
+  return {
+    key,
+    label,
+    permissions,
+    path,
+    params,
+    route,
+    field: extra.field ?? "totalElements",
+    ...extra,
+  };
+}

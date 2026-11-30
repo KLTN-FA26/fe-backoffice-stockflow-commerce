@@ -6,7 +6,8 @@
  *
  * | Destination                               | Event                                   | Cache                                |
  * | ----------------------------------------- | --------------------------------------- | ------------------------------------ |
- * | `/topic/chat.inbox`, `/user/queue/chat`   | `conversation.updated` (staff row)      | inbox row replaced by id; inbox + badge refetched |
+ * | `/topic/chat.inbox`                       | `conversation.updated`, `data: null`    | inbox + badge refetched (C-6: no content) |
+ * | `/user/queue/chat`                        | `conversation.updated` (staff row)      | inbox row replaced by id; inbox + badge refetched |
  * | `/user/queue/chat`                        | `message.created` (an @mention)         | badge refetched, toast               |
  * | `/topic/chat.conversations.{id}[.staff]`  | `message.created` / `message.updated`   | message upserted by id; detail refetched (new one) |
  * | `/topic/chat.conversations.{id}`          | `conversation.updated` (customer's row) | detail refetched — never copied      |
@@ -23,6 +24,7 @@ import { ADMIN_ROUTES, CHAT_REALTIME_COALESCE_MS, CHAT_REALTIME_LABELS } from "@
 import { useChatSocketStatus, useChatSubscription } from "@/lib/realtime";
 import { toast } from "@/components/shared/Toast";
 
+import { getConversation } from "./api";
 import { chatKeys } from "./queries";
 import { replaceInboxRow, replaceMessageInPages, upsertMessage } from "./realtime-cache";
 import { chatConversationSchema, chatMessageSchema } from "./schemas";
@@ -172,8 +174,22 @@ export function useConversationRealtime(id: string, enabled: boolean) {
     }
     // `message.read`, `typing`: nothing on this screen shows them.
   };
-  useChatSubscription(enabled ? CHAT_DESTINATIONS.conversation(id) : null, onEvent);
-  useChatSubscription(enabled ? CHAT_DESTINATIONS.staff(id) : null, onEvent);
+  // C-7: after the BE closed the socket for access (4001/4002) both topics come back only if the GET still finds the
+  // conversation; a 404 shows the "no longer yours" notice instead of a refused SUBSCRIBE.
+  const stillReadable = useCallback(async () => {
+    try {
+      await queryClient.fetchQuery({
+        queryKey: chatKeys.conversation(id),
+        queryFn: ({ signal }) => getConversation(id, signal),
+        staleTime: 0,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, [id, queryClient]);
+  useChatSubscription(enabled ? CHAT_DESTINATIONS.conversation(id) : null, onEvent, stillReadable);
+  useChatSubscription(enabled ? CHAT_DESTINATIONS.staff(id) : null, onEvent, stillReadable);
   useOnReconnect(live, () => {
     if (enabled) catchUp();
   });

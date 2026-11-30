@@ -10,14 +10,21 @@ import { createMutation } from "@/lib/api/query-factory";
 import {
   createLoadEstimate,
   getCurrentLoadEstimate,
+  getLoadEstimateOrderState,
   listEstimateVehicleTypes,
 } from "./estimate-api";
 
-import type { CreateEstimateInput, EstimateVehicleType, LoadEstimate } from "./estimate-types";
+import type {
+  CreateEstimateInput,
+  EstimateVehicleType,
+  LoadEstimate,
+  LoadEstimateOrderState,
+} from "./estimate-types";
 
 export const loadEstimateKeys = {
   all: ["fulfillment-load-estimates"] as const,
   current: (orderId: string) => [...loadEstimateKeys.all, "current", orderId] as const,
+  orderState: (orderId: string) => [...loadEstimateKeys.all, "order-state", orderId] as const,
   /**
    * Ô chọn loại xe dùng chung root `SHARED_QUERY_ROOTS.vehicleTypes` với danh mục loại xe (feature `vehicle-type`, không
    * import chéo): thêm / sửa / ngừng dùng một loại xe làm mới luôn ô chọn này.
@@ -38,6 +45,22 @@ export function useCurrentEstimate(orderId: string, enabled: boolean) {
     queryFn: ({ signal }) => getCurrentLoadEstimate(orderId, signal),
     ...QUERY_TIMES.detail,
     enabled,
+    retry: retryTransient,
+  });
+}
+
+/**
+ * Thẻ "Xếp xe" của đơn (W-5): ước tính hiện hành ở kho xuất hiện tại hoặc ước tính cũ đã hết hiệu lực. Cần
+ * `fulfillment-load-estimates:READ` — `enabled` do người gọi quyết, không có quyền thì không gọi. Kho xuất có thể vừa đổi
+ * (Sale chọn lại kho ở màn khác) nên luôn hỏi lại khi thẻ mở (`staleTime` 0); ước tính mới (POST) làm mới qua `all`.
+ */
+export function useLoadEstimateOrderState(orderId: string, enabled: boolean) {
+  return useQuery<LoadEstimateOrderState, ApiError>({
+    queryKey: loadEstimateKeys.orderState(orderId),
+    queryFn: ({ signal }) => getLoadEstimateOrderState(orderId, signal),
+    ...QUERY_TIMES.detail,
+    staleTime: 0,
+    enabled: enabled && !!orderId,
     retry: retryTransient,
   });
 }

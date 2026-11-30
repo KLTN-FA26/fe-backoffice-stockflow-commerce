@@ -7,6 +7,7 @@ import {
   PRODUCTION_SCHEDULE_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
+import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useProducerDirectory } from "@/lib/references/producer-options";
@@ -41,10 +42,13 @@ const L = PRODUCTION_LABELS.schedule;
 function ScheduleContent() {
   const can = usePermissionChecker();
   const canRead = can(PRODUCTION_SCHEDULE_PERMISSIONS.read);
-  const filters = useScheduleFilters();
-  const columns = useScheduleColumns();
+  // Đơn vị sản xuất là thông tin nội bộ (§C-G G-2, QUYET-DINH B6): chỉ người có `production-dispatch:READ` thấy cột và
+  // lọc theo đơn vị — BE bỏ trường với người khác và trả 403 cho `producerId`. UI-only — BE kiểm lại.
+  const canSeeProducer = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
+  const filters = useScheduleFilters(canSeeProducer);
+  const columns = useScheduleColumns(canSeeProducer);
   const schedule = useProductionSchedule(filters.params, canRead);
-  const producers = useProducerDirectory(can(PRODUCER_PERMISSIONS.read));
+  const producers = useProducerDirectory(canSeeProducer && can(PRODUCER_PERMISSIONS.read));
   const warehouses = useWarehouseDirectory(can(WAREHOUSE_PERMISSIONS.read));
   const canDrawUp = can(PRODUCTION_ORDER_PERMISSIONS.create);
 
@@ -62,7 +66,12 @@ function ScheduleContent() {
   );
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
-  const options = scheduleFilterOptions(producers.query.data, warehouses.data, filters.filters);
+  const options = scheduleFilterOptions(
+    producers.query.data,
+    warehouses.data,
+    filters.filters,
+    canSeeProducer,
+  );
   const headerFilters = scheduleHeaderFilters(filters, options);
   const empty = (title: string, description: string) => (
     <ScheduleEmpty

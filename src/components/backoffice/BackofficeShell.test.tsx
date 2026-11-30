@@ -328,7 +328,7 @@ describe("sidebar parent entries follow their visible items", () => {
     await showRoot();
     expect(parent("Hệ thống")).not.toBeInTheDocument();
     expect(navLink("Phân quyền")).not.toBeInTheDocument();
-    expect(navLink("Tổng quan")).toBeInTheDocument();
+    expect(navLink("Việc của bạn")).toBeInTheDocument();
   });
 
   it("a group with one allowed item shows that item as a direct link", async () => {
@@ -452,7 +452,12 @@ describe('tab "Kho" tách riêng', () => {
 
   it('trong một kho, có quyền phiếu nhận → "Nhận hàng" đứng đầu nhóm Vận hành, trước Cất hàng', async () => {
     navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
-    await renderShell([...PERMS, GOODS_RECEIPT_PERMISSIONS.viewPage]);
+    // Nhận hàng tại kho là kiểm đếm / xác nhận phiếu → gate UPDATE (HOP-DONG-API-1 §E1)
+    await renderShell([
+      ...PERMS,
+      GOODS_RECEIPT_PERMISSIONS.viewPage,
+      GOODS_RECEIPT_PERMISSIONS.update,
+    ]);
     const receiving = navLink("Nhận hàng");
     const putaway = navLink("Cất hàng");
     expect(receiving).toHaveAttribute(
@@ -464,6 +469,12 @@ describe('tab "Kho" tách riêng', () => {
     expect(
       receiving.compareDocumentPosition(putaway) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('chỉ xem phiếu nhận (VIEW_PAGE, không UPDATE — Kế toán) → không có "Nhận hàng" trong kho', async () => {
+    navigation.pathname = ADMIN_ROUTES.warehouseMap.of("HCM");
+    await renderShell([...PERMS, GOODS_RECEIPT_PERMISSIONS.viewPage]);
+    expect(navLink("Nhận hàng")).not.toBeInTheDocument();
   });
 
   it('không có quyền phiếu nhận → panel trong kho không có "Nhận hàng"', async () => {
@@ -567,5 +578,78 @@ describe("Tìm nhanh trang (sidebar)", () => {
     expect(input).toHaveValue("f");
     await userEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
+  const SALE: readonly PermissionCode[] = [
+    "sales-quotes:CREATE",
+    "sales-quotes:VIEW_PAGE",
+    "sales-orders:VIEW_PAGE",
+    "sales-order-credit-holds:VIEW_PAGE",
+    "payment-installments:VIEW_PAGE",
+    "production-schedule:VIEW_PAGE",
+    "production-orders:VIEW_PAGE",
+  ];
+  const FINANCE: readonly PermissionCode[] = [
+    "payment-receipts:CREATE",
+    "payment-receipts:VIEW_PAGE",
+    "payment-bank-transactions:VIEW_PAGE",
+  ];
+  const sidebar = () => {
+    const content = document.querySelector<HTMLElement>('[data-sidebar="content"]');
+    if (!content) throw new Error("Sidebar content not rendered");
+    return content;
+  };
+  const parent = (title: string) =>
+    within(sidebar()).queryByRole("button", { name: new RegExp(`^${title}`) });
+  const breadcrumb = () => screen.getByRole("navigation", { name: "Breadcrumb" });
+  afterEach(() => window.localStorage.clear());
+
+  it("Kinh doanh: nhóm theo việc của Sale, nhãn riêng; lịch và đơn sản xuất không lên menu", async () => {
+    await renderShell(SALE, "Sales Staff");
+    expect(parent("Tiền của khách")).toBeInTheDocument();
+    expect(parent("Sản xuất")).not.toBeInTheDocument();
+    await userEvent.click(parent("Tiền của khách") as HTMLElement);
+    expect(navLink("Lịch thu của khách")).toHaveAttribute("href", "/admin/payment/installments");
+    expect(navLink("Chờ Kế toán")).toHaveAttribute("href", "/admin/orders/credit-holds");
+    expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
+    // Một hồ sơ khớp → bố cục cố định, không có ô chọn bố cục
+    expect(screen.queryByRole("combobox", { name: "Bố cục menu" })).not.toBeInTheDocument();
+  });
+
+  it("breadcrumb mang nhãn của hồ sơ; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() => expect(within(breadcrumb()).getByText("Chờ Kế toán")).toBeInTheDocument());
+    cleanup();
+    navigation.pathname = ADMIN_ROUTES.productionOrders.list;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() => expect(within(breadcrumb()).getByText("Đơn sản xuất")).toBeInTheDocument());
+    expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
+  });
+
+  it("tìm nhanh trang dùng cùng menu đã tính (nhãn của hồ sơ, tên nhóm của hồ sơ)", async () => {
+    await renderShell(SALE, "Sales Staff");
+    await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "lich thu");
+    expect(
+      within(dialog).getByRole("option", { name: /Lịch thu của khách.*Tiền của khách/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("khớp nhiều hồ sơ → mặc định Tất cả chức năng, chọn Kế toán thì menu đổi và được nhớ theo người dùng", async () => {
+    await renderShell([...SALE, ...FINANCE], "Sales Staff");
+    const switcher = await screen.findByRole("combobox", { name: "Bố cục menu" });
+    expect(switcher).toHaveTextContent("Tất cả chức năng");
+    expect(parent("Thu tiền & công nợ")).not.toBeInTheDocument();
+    await userEvent.click(switcher);
+    await userEvent.click(await screen.findByRole("option", { name: "Kế toán" }));
+    await waitFor(() => expect(parent("Thu tiền & công nợ")).toBeInTheDocument());
+    // Mục Sale không thuộc hồ sơ Kế toán vẫn còn — trong nhóm cuối "Khác"
+    expect(parent("Khác")).toBeInTheDocument();
+    const userId = useAuthStore.getState().user?.userId;
+    expect(window.localStorage.getItem(`stockflow.work-profile:${userId}`)).toBe("finance");
   });
 });

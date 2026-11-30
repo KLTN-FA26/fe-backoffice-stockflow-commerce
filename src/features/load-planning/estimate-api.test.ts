@@ -7,6 +7,7 @@ import { apiEstimate, apiVehicleTypePage, ORDER_ID, WAREHOUSE_ID } from "./__fix
 import {
   createLoadEstimate,
   getCurrentLoadEstimate,
+  getLoadEstimateOrderState,
   listEstimateVehicleTypes,
   toEstimateBody,
 } from "./estimate-api";
@@ -78,6 +79,29 @@ describe("estimate API", () => {
     expect(get).toHaveBeenCalledWith("/fulfillment/vehicle-types", {
       params: { status: "ACTIVE", page: 0, size: 200 },
       signal: undefined,
+    });
+  });
+});
+
+describe("W-5 tình trạng ước tính của đơn (HOP-DONG-API-1 §C-W)", () => {
+  it("GET /fulfillment/load-estimates/order-state?orderId= → parse tại biên", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({
+      data: { orderId: ORDER_ID, shippingWarehouseId: WAREHOUSE_ID, current: apiEstimate() },
+    });
+    const state = await getLoadEstimateOrderState(ORDER_ID);
+    expect(get).toHaveBeenCalledWith("/fulfillment/load-estimates/order-state", {
+      params: { orderId: ORDER_ID },
+      signal: undefined,
+    });
+    expect(state.current?.id).toBe(apiEstimate().id);
+  });
+
+  it("lỗi BE (409 chưa có kho xuất) được ném lại để thẻ tự quyết ẩn", async () => {
+    vi.spyOn(api, "get").mockRejectedValue(
+      new ApiError(409, "LOAD_ESTIMATE_WAREHOUSE_NOT_CHOSEN", "x"),
+    );
+    await expect(getLoadEstimateOrderState(ORDER_ID)).rejects.toMatchObject({
+      code: "LOAD_ESTIMATE_WAREHOUSE_NOT_CHOSEN",
     });
   });
 });

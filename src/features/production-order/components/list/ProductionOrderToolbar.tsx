@@ -37,11 +37,14 @@ export function ProductionOrderToolbar({
   producerOptions,
   warehouseOptions,
   columns,
+  columnKeys = PRODUCTION_ORDER_COLUMN_KEYS,
 }: {
   s: ProductionOrderListState;
   producerOptions: Option[];
   warehouseOptions: Option[];
   columns: ColumnVisibility<ProductionOrderColumn>;
+  /** Cột người xem có thể có (không có `production-dispatch:READ` → không có cột đơn vị, §C-G G-2). */
+  columnKeys?: readonly ProductionOrderColumn[];
 }) {
   const panelColumn = (
     title: string,
@@ -61,7 +64,7 @@ export function ProductionOrderToolbar({
     );
   return (
     <ListToolbar<ProductionOrderStatus, never, ProductionOrderColumn>
-      {...columnToolbarProps(columns, PRODUCTION_ORDER_COLUMN_LABELS, PRODUCTION_ORDER_COLUMN_KEYS)}
+      {...columnToolbarProps(columns, PRODUCTION_ORDER_COLUMN_LABELS, columnKeys)}
       controlsIn="summary"
       statusInHeader
       search={s.q}

@@ -74,7 +74,8 @@ export function CreditProfileCard({
   }, []);
 
   // A2 (BE PR #490): Sale không sửa hạn mức trực tiếp mà gửi đề nghị thay khách cho Kế toán duyệt. Form tạo nằm ở
-  // trang đề nghị (`?create=<customerId>`) — không import feature khác. UI-only, Backend re-check (CREATE).
+  // trang đề nghị (`?create=<customerId>`) — không import feature khác. UI-only, Backend re-check (CREATE). Sales Manager
+  // không còn `customer-credit-requests:CREATE` (V20270130000100, KE-HOACH §3.5) nên không thấy lối này.
   const canRequest = useCan(CREDIT_REQUEST_PERMISSIONS.create);
   const data = profile.data;
   const request = canRequest ? (

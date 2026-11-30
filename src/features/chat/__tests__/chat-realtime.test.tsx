@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_BADGE_POLL_MS, CHAT_LIVE_POLL_MS, CHAT_POLL_MS } from "@/constants";
 import { toast } from "@/components/shared/Toast";
-import { bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ChatConversationScreen, ChatInbox, useStaffChatBadge } from "..";
 import {
@@ -24,6 +24,8 @@ import { chatConversationSchema, chatMessagePageSchema, chatMessageSchema } from
 const socket = vi.hoisted(() => ({
   live: false,
   listeners: new Map<string, Set<(event: unknown) => void>>(),
+  /** destination → the check the screen gave for re-subscribing after a 4001/4002 close (C-7). */
+  verifiers: new Map<string, () => Promise<boolean>>(),
   statusSubscribers: new Set<() => void>(),
 }));
 vi.mock("@/lib/realtime", async () => {
@@ -37,10 +39,17 @@ vi.mock("@/lib/realtime", async () => {
         },
         () => socket.live,
       ),
-    useChatSubscription: (destination: string | null, listener: (event: unknown) => void) => {
+    useChatSubscription: (
+      destination: string | null,
+      listener: (event: unknown) => void,
+      verify?: () => Promise<boolean>,
+    ) => {
       const latest = useRef(listener);
       useEffect(() => {
         latest.current = listener;
+      });
+      useEffect(() => {
+        if (destination && verify) socket.verifiers.set(destination, verify);
       });
       useEffect(() => {
         if (!destination) return;
@@ -80,6 +89,7 @@ const getsOf = (api: ReturnType<typeof mockApi>, url: string) =>
 beforeEach(() => {
   socket.live = false;
   socket.listeners.clear();
+  socket.verifiers.clear();
   socket.statusSubscribers.clear();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -136,10 +146,10 @@ describe("realtime cache updates (pure)", () => {
   });
 });
 
-function renderConversation() {
+function renderConversation(detail: () => unknown = () => myConversation) {
   const api = mockApi("SALES_STAFF", {
     get: {
-      [BASE]: () => myConversation,
+      [BASE]: detail,
       [`${BASE}/messages`]: () => messagePage([internalNote, customerText]),
       [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
     },
@@ -149,9 +159,16 @@ function renderConversation() {
   return { api, client: view.client };
 }
 
-const pollOf = (client: ReturnType<typeof renderConversation>["client"]) =>
-  client.getQueryCache().find({ queryKey: chatKeys.messages(CONVERSATION_ID), exact: true })
-    ?.observers[0]?.options.refetchInterval;
+type QueryClientOf = ReturnType<typeof renderConversation>["client"];
+
+/** Chu kỳ poll hiện hành của một query (tuỳ chọn là số hoặc hàm của chính query). */
+function intervalOf(client: QueryClientOf, queryKey: readonly unknown[]) {
+  const query = client.getQueryCache().find({ queryKey, exact: true });
+  const interval = query?.observers[0]?.options.refetchInterval;
+  return typeof interval === "function" && query ? interval(query) : interval;
+}
+
+const pollOf = (client: QueryClientOf) => intervalOf(client, chatKeys.messages(CONVERSATION_ID));
 
 describe("open conversation over the socket (A.3)", () => {
   it("subscribes to the conversation's topic and staff topic once the GET found it", async () => {
@@ -224,6 +241,72 @@ describe("open conversation over the socket (A.3)", () => {
     expect(screen.queryByText("Không phải ở đây")).not.toBeInTheDocument();
   });
 
+  it("C-7: after a 4001/4002 close the topics come back only if the conversation's GET still succeeds", async () => {
+    const { api } = renderConversation();
+    await screen.findByText("Em cần 60 thùng ạ");
+    const check = socket.verifiers.get(TOPIC);
+    expect(check).toBeDefined();
+    expect(socket.verifiers.get(`${TOPIC}.staff`)).toBeDefined();
+    const reads = getsOf(api, BASE);
+    await expect(check?.()).resolves.toBe(true);
+    expect(getsOf(api, BASE)).toBe(reads + 1);
+  });
+
+  it("C-7: the customer moved to another Sale → the check answers false and the screen says so, with no retry", async () => {
+    let gone = false;
+    renderConversation(() => {
+      if (gone) throw apiError(404, "CHAT_CONVERSATION_NOT_FOUND");
+      return myConversation;
+    });
+    await screen.findByText("Em cần 60 thùng ạ");
+    gone = true;
+    let readable: boolean | undefined;
+    await act(async () => {
+      readable = await socket.verifiers.get(TOPIC)?.();
+    });
+    expect(readable).toBe(false);
+    expect(
+      await screen.findByText(/Không tìm thấy hội thoại hoặc bạn không còn phụ trách khách này/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Về hộp thư" })).toHaveAttribute("href", "/admin/chat");
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+
+  it("C-2: after a 404 on the conversation (access lost) neither the conversation nor its messages poll again", async () => {
+    let gone = false;
+    const { api, client } = renderConversation(() => {
+      if (gone) throw apiError(404, "CHAT_CONVERSATION_NOT_FOUND");
+      return myConversation;
+    });
+    await screen.findByText("Em cần 60 thùng ạ");
+    expect(intervalOf(client, chatKeys.conversation(CONVERSATION_ID))).toBe(CHAT_POLL_MS);
+    expect(pollOf(client)).toBe(CHAT_POLL_MS);
+    gone = true;
+    await act(async () => {
+      await client.refetchQueries({
+        queryKey: chatKeys.conversation(CONVERSATION_ID),
+        exact: true,
+      });
+    });
+    expect(
+      await screen.findByText(/Không tìm thấy hội thoại hoặc bạn không còn phụ trách khách này/),
+    ).toBeInTheDocument();
+    // The conversation stops polling and stops refetching on focus; the messages query is switched off
+    expect(intervalOf(client, chatKeys.conversation(CONVERSATION_ID))).toBe(false);
+    const messages = client
+      .getQueryCache()
+      .find({ queryKey: chatKeys.messages(CONVERSATION_ID), exact: true });
+    expect(messages?.observers.map((observer) => observer.options.enabled)).toEqual([false]);
+    const reads = { detail: getsOf(api, BASE), messages: getsOf(api, `${BASE}/messages`) };
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await client.invalidateQueries({ queryKey: chatKeys.messages(CONVERSATION_ID) });
+    });
+    expect(getsOf(api, `${BASE}/messages`)).toBe(reads.messages);
+    expect(getsOf(api, BASE)).toBe(reads.detail);
+  });
+
   it("polls fast while the socket is down and slowly while it is up; catching up on reconnect", async () => {
     const { api, client } = renderConversation();
     await screen.findByText("Em cần 60 thùng ạ");
@@ -268,11 +351,27 @@ describe("staff queue over the socket (A.3)", () => {
     expect(subscribed("/user/queue/chat")).toBe(true);
   });
 
-  it("a queue event replaces the row by id at once (keeping my unread count) and reloads the inbox", async () => {
+  it("C-6: a /topic/chat.inbox frame carries no row (data null) → the inbox and the badge are read again", async () => {
     const api = renderInbox();
     await screen.findByText("Báo giá ly logo xanh");
     const reads = getsOf(api, "/chat/conversations");
+    const badgeReads = getsOf(api, "/chat/unread-count");
     emit("/topic/chat.inbox", {
+      type: "conversation.updated",
+      conversationId: CONVERSATION_ID,
+      data: null,
+      at: "2026-11-29T03:00:00Z",
+    });
+    await waitFor(() => expect(getsOf(api, "/chat/conversations")).toBe(reads + 1));
+    await waitFor(() => expect(getsOf(api, "/chat/unread-count")).toBe(badgeReads + 1));
+    expect(screen.getByText("Báo giá ly logo xanh")).toBeInTheDocument();
+  });
+
+  it("a row on my own queue replaces the row by id at once (keeping my unread count) and reloads the inbox", async () => {
+    const api = renderInbox();
+    await screen.findByText("Báo giá ly logo xanh");
+    const reads = getsOf(api, "/chat/conversations");
+    emit("/user/queue/chat", {
       type: "conversation.updated",
       conversationId: CONVERSATION_ID,
       data: { ...myConversation, subject: "Báo giá ly logo xanh (đổi)", unread: 0 },

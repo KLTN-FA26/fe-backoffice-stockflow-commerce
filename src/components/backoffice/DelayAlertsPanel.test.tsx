@@ -2,7 +2,13 @@ import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DELAY_ALERT_LABELS, DELAY_ALERT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  DELAY_ALERT_LABELS,
+  DELAY_ALERT_PERMISSIONS,
+  PRODUCTION_LABELS,
+  PRODUCTION_ORDER_PERMISSIONS,
+} from "@/constants";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 
 import { DelayAlertsPanel } from "./DelayAlertsPanel";
@@ -114,5 +120,22 @@ describe("DelayAlertsPanel — cờ trễ trên trang đơn (docs 17 §4.12 bư�
     expect(screen.getByText(DELAY_ALERT_LABELS.AT_RISK)).toBeInTheDocument();
     expect(screen.queryByText(L.loadFailed)).not.toBeInTheDocument();
     act(() => focusManager.setFocused(undefined));
+  });
+
+  it("mã Đơn sản xuất là link chỉ với người mở được trang (production-orders:VIEW_PAGE); không có thì là chữ", async () => {
+    mockProductionApi([...SALES, PRODUCTION_ORDER_PERMISSIONS.viewPage], {
+      get: { "/delay-alerts": () => page(alerts) },
+    });
+    const view = renderProductionScreen(<DelayAlertsPanel salesOrderId="so-1" />);
+    expect(
+      await screen.findByRole("link", { name: L.productionOrder("PRD-20261120-0001") }),
+    ).toHaveAttribute("href", ADMIN_ROUTES.productionOrders.detail("po-1"));
+    view.unmount();
+    vi.restoreAllMocks();
+
+    mockProductionApi(SALES, { get: { "/delay-alerts": () => page(alerts) } });
+    renderProductionScreen(<DelayAlertsPanel salesOrderId="so-1" />);
+    expect(await screen.findByText(L.productionOrder("PRD-20261120-0001"))).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
