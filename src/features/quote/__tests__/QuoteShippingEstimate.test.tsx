@@ -18,6 +18,7 @@ import {
 } from "../__fixtures__/quote-ds02";
 import { emptyQuoteForm } from "../form-body";
 import { quoteDtoSchema } from "../schemas";
+import { shippingEstimateErrorMessage } from "../shipping-estimate-rules";
 import { quoteShippingVehiclesSchema } from "../shipping-estimate-schemas";
 import { QuoteShippingEstimateBox } from "../components/shipping-estimate/QuoteShippingEstimateBox";
 import { QuoteShippingEstimateCard } from "../components/shipping-estimate/QuoteShippingEstimateCard";
@@ -507,5 +508,49 @@ describe("SE2 sau vòng sửa 1 của BE (BE-2 review): loại xe không tính k
     await userEvent.click(await screen.findByRole("button", { name: "Ước lượng số xe" }));
     expect(await screen.findByText(CUT_OFF)).toBeVisible();
     expect(screen.getByText("Không có ước lượng")).toBeVisible();
+  });
+});
+
+describe("Tối đa 3000 thùng một dòng (BE `@Max(3000)` của SE1 / SE2)", () => {
+  const OVER_CAP = "Dòng 1: quá 3.000 thùng — ước lượng tối đa 3.000 thùng một dòng.";
+
+  it("dòng quá 3000 thùng → nêu dòng, không gọi SE1 / SE2, nút ước lượng số xe khoá", async () => {
+    const api = renderBox();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "3001");
+    expect(await screen.findByText(OVER_CAP)).toBeVisible();
+    // Past the debounce: an estimating box would have posted by now.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(totalsCalls(api)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Ước lượng số xe" })).toBeDisabled();
+    await user.clear(screen.getByLabelText("Số thùng dòng 1"));
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "3000");
+    expect(await screen.findByText("3.000 thùng · 1,200 m³ · 300,0 kg")).toBeVisible();
+    expect(screen.queryByText(OVER_CAP)).toBeNull();
+  });
+
+  it("400 VALIDATION_FAILED trên lines[i].cartons → câu tiếng Việt nêu đúng dòng của form", async () => {
+    renderBox("SALES_STAFF", {
+      [VEHICLES_URL]: () => {
+        throw apiError(400, "VALIDATION_FAILED", {
+          "lines[0].cartons": "cartons must be at most 3000",
+        });
+      },
+    });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "60");
+    await screen.findByText("60 thùng · 1,200 m³ · 300,0 kg");
+    await user.click(screen.getByRole("button", { name: "Ước lượng số xe" }));
+    expect(await screen.findByText(OVER_CAP)).toBeVisible();
+    expect(screen.queryByText(/cartons must be/)).toBeNull();
+  });
+
+  it("dòng của request ≠ dòng của form (dòng trống không gửi): lines[1] là dòng thứ hai được gửi", () => {
+    const error = apiError(400, "VALIDATION_FAILED", {
+      "lines[1].cartons": "cartons must be at most 3000",
+    });
+    expect(shippingEstimateErrorMessage(error, [1, 3])).toBe(
+      "Dòng 3: quá 3.000 thùng — ước lượng tối đa 3.000 thùng một dòng.",
+    );
   });
 });

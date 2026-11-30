@@ -12,6 +12,9 @@ import {
 import { useCan } from "@/lib/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
+  estimateLineNumbers,
+  overCapLineNumbers,
+  overCapMessage,
   plannedBatchesOf,
   shippingEstimateErrorMessage,
   toEstimateLines,
@@ -38,7 +41,8 @@ type Props = { form: UseFormReturn<QuoteFormValues>; quoteId?: string };
  * Sales shipping estimate beside the quote's fees (HOP-DONG-API-2 §C5, E-BO2; QUYET-DINH C4): cartons, m³ and kg follow
  * the lines at once (SE1, 400 ms after the last change), "Ước lượng số xe" runs the load planner per vehicle type (SE2).
  * Internal reference only — never on the quote PDF, never for the customer. Hidden, and no request made, without
- * `sales-quote-shipping-estimates:CREATE` (UI-only; the BE re-checks the code on SE1 / SE2).
+ * `sales-quote-shipping-estimates:CREATE` (UI-only; the BE re-checks the code on SE1 / SE2). A line over 3000 cartons is
+ * not estimated (the BE refuses it): the box names it and sends nothing until it is brought down.
  */
 export function QuoteShippingEstimateBox(props: Props) {
   const allowed = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
@@ -56,13 +60,18 @@ function EstimateBox({ form, quoteId }: Props) {
     QUOTE_SHIPPING_ESTIMATE_DEBOUNCE_MS,
   );
   const lines = JSON.parse(key) as ShippingEstimateLine[];
-  const totals = useShippingTotals(lines, true);
+  const overCap = overCapLineNumbers(formLines);
+  const blocked = overCap.length > 0;
+  const totals = useShippingTotals(lines, !blocked);
   const vehicles = useEstimateShippingVehicles();
   const [ranFor, setRanFor] = useState<string | null>(null);
+  // The form line of each request line, as of the last run: a 400 on `lines[i]` names the line the user sees.
+  const [ranLineNos, setRanLineNos] = useState<number[]>([]);
   const planned = plannedBatchesOf(batches);
   const run = () => {
     const runKey = `${key}|${planned}`;
     setRanFor(runKey);
+    setRanLineNos(estimateLineNumbers(formLines));
     vehicles.mutate({ quoteId, plannedDeliveryBatches: planned, lines });
   };
   const result = vehicles.data;
@@ -76,7 +85,11 @@ function EstimateBox({ form, quoteId }: Props) {
         >
           <Truck className="size-3.5" aria-hidden="true" /> {L.title}
         </h2>
-        {lines.length === 0 ? (
+        {blocked ? (
+          <Notice tone="warning" live>
+            {overCapMessage(overCap)}
+          </Notice>
+        ) : lines.length === 0 ? (
           <p className="text-ink-tertiary text-[0.8125rem]">{L.noLines}</p>
         ) : totals.isError ? (
           <Notice tone="danger">
@@ -101,13 +114,13 @@ function EstimateBox({ form, quoteId }: Props) {
           </p>
         )}
         <VehiclesRunButton
-          disabled={lines.length === 0}
+          disabled={lines.length === 0 || blocked}
           pending={vehicles.isPending}
           onClick={run}
         />
         {vehicles.isError && (
           <Notice tone="danger" live>
-            {shippingEstimateErrorMessage(vehicles.error)}
+            {shippingEstimateErrorMessage(vehicles.error, ranLineNos)}
           </Notice>
         )}
         {result && !vehicles.isPending && (

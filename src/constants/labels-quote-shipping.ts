@@ -6,6 +6,12 @@
 /** E-BO2: SE1 waits this long after the last line change (the contract fixes 400 ms). */
 export const QUOTE_SHIPPING_ESTIMATE_DEBOUNCE_MS = 400;
 
+/**
+ * SE1 / SE2 take at most this many cartons on one line (BE `QuoteShippingEstimateRequests.Line` `@Max(3000)`, BE-2 review
+ * S2-1): no estimate places more. A quote line may carry more; the estimate box simply does not estimate it.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_MAX_LINE_CARTONS = 3000;
+
 export const QUOTE_SHIPPING_LABELS = {
   title: "Ước lượng vận chuyển",
   /** Fixed note under every estimate (E-BO2). */
@@ -16,6 +22,12 @@ export const QUOTE_SHIPPING_LABELS = {
   loading: "Đang tính số thùng, thể tích và khối lượng…",
   failed: "Không tính được số thùng, thể tích và khối lượng.",
   retry: "Thử lại",
+  /**
+   * A form line over `QUOTE_SHIPPING_ESTIMATE_MAX_LINE_CARTONS`: not sent to SE1 / SE2; also what a 400 on
+   * `lines[i].cartons` reads, named by the form's line number.
+   */
+  lineOverCap: (lineNos: string, max: string) =>
+    `Dòng ${lineNos}: quá ${max} thùng — ước lượng tối đa ${max} thùng một dòng.`,
   missingTitle: "chưa ước lượng được",
   missingReason: {
     NO_CARTON: "chưa có quy cách thùng",

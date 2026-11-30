@@ -11,6 +11,9 @@ import {
   useQuoteShippingEstimates,
 } from "@/features/quote/shipping-estimate-queries";
 import {
+  estimateLineNumbers,
+  overCapLineNumbers,
+  overCapMessage,
   plannedBatchesOf,
   shippingEstimateErrorMessage,
   toEstimateLines,
@@ -83,13 +86,16 @@ function EstimateCard({ quote }: { quote: CardQuote }) {
  * since SE2 keeps one only with a `quoteId`, so its snapshot at sending would carry no vehicles. Run here on the draft's
  * own lines and planned batches - what the send fingerprints - the run becomes the card's latest, and sending keeps its
  * vehicles. Only a DRAFT: no other status is sent again with these lines. A run cut off in every option is not stored,
- * so the card's latest stays as it was: say so here.
+ * so the card's latest stays as it was: say so here. A line over 3000 cartons is not estimated at all (the BE refuses it).
  */
 function RunOnSavedQuote({ quote }: { quote: CardQuote }) {
   const vehicles = useEstimateShippingVehicles();
-  const lines = toEstimateLines(
-    quote.lines.map((line) => ({ sku: line.sku, cartons: String(line.cartons ?? "") })),
-  );
+  const formLines = quote.lines.map((line) => ({
+    sku: line.sku,
+    cartons: String(line.cartons ?? ""),
+  }));
+  const lines = toEstimateLines(formLines);
+  const overCap = overCapLineNumbers(formLines);
   const run = () =>
     vehicles.mutate({
       quoteId: quote.id,
@@ -100,15 +106,16 @@ function RunOnSavedQuote({ quote }: { quote: CardQuote }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <VehiclesRunButton
-          disabled={lines.length === 0}
+          disabled={lines.length === 0 || overCap.length > 0}
           pending={vehicles.isPending}
           onClick={run}
         />
         <span className="text-ink-tertiary text-xs">{C.runHint}</span>
       </div>
+      {overCap.length > 0 && <Notice tone="warning">{overCapMessage(overCap)}</Notice>}
       {vehicles.isError && (
         <Notice tone="danger" live>
-          {shippingEstimateErrorMessage(vehicles.error)}
+          {shippingEstimateErrorMessage(vehicles.error, estimateLineNumbers(formLines))}
         </Notice>
       )}
       {vehicles.data?.cutOff && !vehicles.isPending && (
