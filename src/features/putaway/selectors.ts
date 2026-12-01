@@ -8,7 +8,7 @@ import { formatDecimal } from "@/lib/format/number";
 import type { PutawayTask } from "./types";
 
 export interface PutawayTextFilters {
-  /** Tìm kiếm chính: LPN, SKU, lô, vị trí đang ở. */
+  /** Tìm kiếm chính: LPN, SKU, lô, vị trí đang ở; thùng gỡ cách ly thêm đơn, shipment, phiếu hoàn. */
   q: string;
 }
 
@@ -25,7 +25,17 @@ export function filterPutawayTasks(
   filters: PutawayTextFilters,
 ): PutawayTask[] {
   return rows.filter((row) =>
-    matches(filters.q, row.lpn, row.sku, row.lotNumber, row.sourceLocationCode),
+    matches(
+      filters.q,
+      row.lpn,
+      row.sku,
+      row.lotNumber,
+      row.sourceLocationCode,
+      // WF-05: tìm thùng gỡ cách ly theo đơn / shipment / phiếu hoàn của nó
+      row.returnOrigin?.orderNumber,
+      row.returnOrigin?.shipmentCode,
+      row.returnOrigin?.returnReceiptNumber,
+    ),
   );
 }
 

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { INVENTORY_QUERY_KEYS } from "@/constants/inventory";
+import { PUTAWAY_QUERY_KEYS } from "@/constants/putaway";
 
 import { quarantineCarton, releaseCarton } from "./quarantine-api";
 import { cartonKeys } from "./quarantine-queries";
@@ -15,6 +16,8 @@ function useCartonInvalidation() {
     await Promise.all([
       client.invalidateQueries({ queryKey: cartonKeys.all }),
       client.invalidateQueries({ queryKey: [INVENTORY_QUERY_KEYS.stock] }),
+      // Gỡ cách ly mở nhiệm vụ cất (docs 05 §4.4): danh sách cất hàng phải thấy thùng vừa gỡ
+      client.invalidateQueries({ queryKey: [PUTAWAY_QUERY_KEYS.all] }),
     ]);
   };
 }
@@ -27,7 +30,8 @@ export function useQuarantineCarton(lpn: string) {
   });
 }
 
-export function useReleaseCarton(lpn: string) {
+/** `returnReceiptId` (WF-05): gỡ trong lúc xử lý một phiếu hoàn — BE kiểm thùng đúng phiếu (backend phải re-check). */
+export function useReleaseCarton(lpn: string, returnReceiptId?: string | null) {
   const onSuccess = useCartonInvalidation();
-  return useMutation({ mutationFn: () => releaseCarton(lpn), onSuccess });
+  return useMutation({ mutationFn: () => releaseCarton(lpn, returnReceiptId), onSuccess });
 }
