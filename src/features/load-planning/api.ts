@@ -18,11 +18,9 @@ import { api } from "@/lib/api/client";
 import {
   beCandidateListSchema,
   beConsolidationSettingSchema,
-  beLayoutListSchema,
-  bePlanDetailSchema,
-  bePlanRowPageSchema,
   beVehicleTypeOptionPageSchema,
-} from "./plan-schemas";
+} from "./plan-choice-schemas";
+import { beLayoutListSchema, bePlanDetailSchema, bePlanRowPageSchema } from "./plan-schemas";
 import { beReconciliationSchema } from "./reconciliation-schemas";
 
 import type { LoadPlanStatus } from "@/constants";

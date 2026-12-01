@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { SHIPPING_FIELD_MESSAGES as MSG, SHIPPING_LIMITS } from "@/constants";
 
+import { bookingInputSchema } from "./booking-input-schema";
 import {
-  bookingInputSchema,
   cancelBookingInputSchema,
   controlledCancelInputSchema,
   deliveryOutcomeInputSchema,

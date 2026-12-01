@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
 
 import { apiLoad } from "./__fixtures__/load";
 import { beCarrierEstimateSchema } from "./estimate-schemas";
+import { bookingInputSchema } from "./booking-input-schema";
 import {
   agreedPriceSchema,
   freightBudgetSchema,
   freightOverrunRequestInputSchema,
 } from "./freight-schemas";
-import { bookingInputSchema } from "./input-schemas";
 import { beLoadSchema } from "./load-schemas";
 
 const REVIEW = {

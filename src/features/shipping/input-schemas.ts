@@ -1,6 +1,6 @@
 /**
- * Shipping — Input schemas (quét kiện, đặt xe, mã vận đơn, bàn giao, huỷ đặt xe, kết quả giao). Giới hạn độ dài theo
- * BE `LoadScanRequest` / `BookingRequest` / `WaybillRequest` / `HandoverRequest` / `CancelLoadRequest` /
+ * Shipping — Input schemas (quét kiện, mã vận đơn, bàn giao, huỷ đặt xe, kết quả giao; đặt xe ở `booking-input-schema.ts`).
+ * Giới hạn độ dài theo BE `LoadScanRequest` / `WaybillRequest` / `HandoverRequest` / `CancelLoadRequest` /
  * `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
  */
 
@@ -13,14 +13,10 @@ import {
   SHIPPING_FIELD_MESSAGES as MSG,
   SHIPPING_LIMITS,
 } from "@/constants";
-import { FREIGHT_FIELD_MESSAGES as FREIGHT_MSG } from "@/constants/labels-freight";
-import { FREIGHT_PRICE_MAX_DIGITS } from "@/constants/numbers";
 
 /** Mã vạch kiện chỉ gồm ký tự ASCII in được, không khoảng trắng. */
-const PRINTABLE_ASCII = /^[\x21-\x7E]+$/;
+export const PRINTABLE_ASCII = /^[\x21-\x7E]+$/;
 const L = SHIPPING_LIMITS;
-/** `yyyy-MM-ddTHH:mm` — dạng giờ hẹn mà `pickupInstant()` đổi sang Instant. */
-const PICKUP_AT_SHAPE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 /** Ô tuỳ chọn: cắt khoảng trắng, rỗng → `undefined` (BE bỏ qua field vắng, không nhận chuỗi rỗng). */
 export const optionalText = (max: number) =>
@@ -80,57 +76,6 @@ const waybillNo = z
   .min(1, MSG.waybillRequired)
   .max(L.waybillNoMax, MSG.waybillInvalid)
   .regex(PRINTABLE_ASCII, MSG.waybillInvalid);
-
-/** Ô mã vận đơn tuỳ chọn (lúc đặt xe): rỗng → vắng; có thì phải đúng dạng. */
-const optionalWaybillNo = z
-  .string()
-  .trim()
-  .max(L.waybillNoMax, MSG.waybillInvalid)
-  .refine((value) => value === "" || PRINTABLE_ASCII.test(value), MSG.waybillInvalid)
-  .optional()
-  .transform((value) => value || undefined);
-
-/**
- * Ghi nhận đặt xe của một xe trong kế hoạch (BE `BookingRequest`, docs 09 §4.2 bước 6): hãng bắt buộc; biển số, tài xế
- * và mã vận đơn "nếu đã có" — có thể về sau (webhook, file, nhập tay) nhưng phải có mã vận đơn trước khi ký (BR-23).
- * Hãng tích hợp API đặt xe (BR-29) không nhập biển số / tài xế / mã vận đơn mà chỉ nhập giờ hẹn lấy hàng (`pickupAt`,
- * ô `datetime-local`; vắng = càng sớm càng tốt) và thứ tự điểm giao — xem `booking.ts`. Đặt lại khi còn
- * VEHICLE_BOOKED = thay thông tin cũ.
- *
- * VC-11 (HOP-DONG-API §3.4 F1, BREAKING): hãng không có API bắt buộc nhập giá đã thoả thuận, CHƯA VAT (§8 O-8), số VND
- * nguyên ≤ 13 chữ số; hãng API không gửi giá (BE tự lấy ước tính của loại xe đã xếp). `apiBooking` là cờ của form (hãng
- * đang chọn có đặt xe qua API không), không gửi BE.
- */
-export const bookingInputSchema = z
-  .object({
-    carrierId: z.string().min(1, MSG.carrierRequired),
-    vehiclePlate: optionalText(L.vehiclePlateMax),
-    driverName: optionalText(L.driverNameMax),
-    driverPhone: optionalText(L.driverPhoneMax),
-    waybillNo: optionalWaybillNo,
-    // Ô giờ hẹn gõ tay (`DateTimePicker`): chữ chưa thành `yyyy-MM-ddTHH:mm` (dở, 31/11, 25:00) báo lỗi ở ô thay vì
-    // bị coi là "bỏ trống = càng sớm càng tốt" và gửi đi với một giờ người dùng không chọn.
-    pickupAt: optionalText(L.pickupAtMax).refine((value) => !value || PICKUP_AT_SHAPE.test(value), {
-      message: MSG.pickupAtInvalid,
-    }),
-    // Chuỗi chữ số của `MoneyInput`; rỗng → vắng
-    agreedPrice: z
-      .string()
-      .max(FREIGHT_PRICE_MAX_DIGITS, FREIGHT_MSG.agreedPriceTooLarge)
-      .optional()
-      .transform((value) => (value ? Number(value) : undefined)),
-    apiBooking: z.boolean(),
-  })
-  .strict()
-  // VC-11: giá đặt của hãng không có API là giá Điều phối nhập — thiếu thì BE 400 VALIDATION_FAILED `agreedPrice`
-  .superRefine((value, ctx) => {
-    if (!value.apiBooking && value.agreedPrice === undefined)
-      ctx.addIssue({
-        code: "custom",
-        path: ["agreedPrice"],
-        message: FREIGHT_MSG.agreedPriceRequired,
-      });
-  });
 
 /**
  * Nhập tay mã vận đơn của một chuyến (BE `WaybillRequest`, docs 09 §4.4 (3)). Trước khi rời kho: kèm biển số / tài xế

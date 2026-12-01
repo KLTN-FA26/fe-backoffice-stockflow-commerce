@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { FREIGHT_CONSOLIDATION_LABELS as FC } from "@/constants/labels-freight";
-import { beCandidateShipmentSchema } from "@/features/load-planning/plan-schemas";
+import { beCandidateShipmentSchema } from "@/features/load-planning/plan-choice-schemas";
 
 import { ShipmentPicker } from "./ShipmentPicker";
 

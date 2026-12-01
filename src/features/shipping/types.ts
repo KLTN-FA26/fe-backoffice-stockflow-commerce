@@ -7,9 +7,9 @@ import type {
   handoverWarningSchema,
   pendingUnloadSchema,
 } from "./ftl-schemas";
+import type { bookingInputSchema } from "./booking-input-schema";
 import type { carrierInputSchema } from "./carrier-schemas";
 import type {
-  bookingInputSchema,
   cancelBookingInputSchema,
   deliveryOutcomeInputSchema,
   driverInputSchema,

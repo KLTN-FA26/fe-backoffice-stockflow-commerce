@@ -17,7 +17,7 @@ import { useCarrierEstimate } from "@/features/shipping/estimate-api";
 import { useLoadFreightBudget } from "@/features/shipping/freight-queries";
 import { typedPrice } from "@/features/shipping/freight-selectors";
 import { useBookLoad } from "@/features/shipping/ftl-mutations";
-import { bookingInputSchema } from "@/features/shipping/input-schemas";
+import { bookingInputSchema } from "@/features/shipping/booking-input-schema";
 import { useActiveCarriers } from "@/features/shipping/queries";
 
 import { useCarrierDefaults } from "./useCarrierDefaults";

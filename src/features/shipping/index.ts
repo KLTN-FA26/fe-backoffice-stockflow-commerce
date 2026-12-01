@@ -8,6 +8,7 @@ export * from "./types";
 export * from "./schemas";
 export * from "./load-schemas";
 export * from "./input-schemas";
+export * from "./booking-input-schema";
 export * from "./carrier-schemas";
 export * from "./api";
 export * from "./carrier-api";

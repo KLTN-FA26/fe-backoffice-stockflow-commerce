@@ -27,12 +27,8 @@ import {
 } from "./__fixtures__/mock-contract";
 import { LAYOUT_PICKUP_KIT } from "./__fixtures__/layouts";
 import { checkLayout } from "./lib/layout-check";
-import {
-  beCandidateListSchema,
-  beLayoutListSchema,
-  bePlanDetailSchema,
-  bePlanRowPageSchema,
-} from "./plan-schemas";
+import { beCandidateListSchema } from "./plan-choice-schemas";
+import { beLayoutListSchema, bePlanDetailSchema, bePlanRowPageSchema } from "./plan-schemas";
 import { beReconciliationSchema } from "./reconciliation-schemas";
 
 import type { PlanDetail } from "./plan-types";
