@@ -10,7 +10,11 @@
 import { z } from "zod";
 
 import { FREIGHT_BUDGET_STATUSES, FREIGHT_PRICE_SOURCES } from "@/constants/freight";
-import { FREIGHT_OVERRUN_REVIEW_STATUSES, LOAD_STATUSES } from "@/constants/statuses";
+import {
+  FREIGHT_CHECKS,
+  FREIGHT_OVERRUN_REVIEW_STATUSES,
+  LOAD_STATUSES,
+} from "@/constants/statuses";
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
@@ -21,8 +25,10 @@ function tolerant<const T extends readonly [string, ...string[]]>(values: T) {
 export const freightOverrunStatusSchema = tolerant(FREIGHT_OVERRUN_REVIEW_STATUSES);
 /** §1.9: FULL | PARTIAL | NONE. */
 export const freightBudgetStatusSchema = tolerant(FREIGHT_BUDGET_STATUSES);
-/** VC-11: CARRIER_ESTIMATE | DISPATCHER. */
+/** VC-11: CARRIER_ESTIMATE | DISPATCHER | UNAVAILABLE (review fix 2026-12-01: an unchecked trip the carrier did not price). */
 export const freightPriceSourceSchema = tolerant(FREIGHT_PRICE_SOURCES);
+/** §1.9 review fix 2026-12-01: CHECKED (FULL) | SKIPPED_NO_BUDGET (NONE) | SKIPPED_INCOMPLETE_BUDGET (PARTIAL). */
+export const freightCheckSchema = tolerant(FREIGHT_CHECKS);
 
 export const freightOverrunOrderSchema = z.object({
   orderId: z.string(),
@@ -73,3 +79,4 @@ export type FreightOverrunReview = z.infer<typeof freightOverrunReviewSchema>;
 export type FreightOverrunReviewReadStatus = FreightOverrunReview["status"];
 export type FreightBudgetReadStatus = z.infer<typeof freightBudgetStatusSchema>;
 export type FreightPriceReadSource = z.infer<typeof freightPriceSourceSchema>;
+export type FreightCheckRead = z.infer<typeof freightCheckSchema>;

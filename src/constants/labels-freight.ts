@@ -5,7 +5,7 @@
  */
 
 import type { FreightBudgetStatus, FreightPriceSource } from "./freight";
-import type { FreightOverrunReviewStatus } from "./statuses";
+import type { FreightCheck, FreightOverrunReviewStatus } from "./statuses";
 
 /** Nhãn trạng thái yêu cầu duyệt (tone ở `lib/status-map`). */
 export const FREIGHT_OVERRUN_STATUS_LABELS = {
@@ -29,8 +29,18 @@ export const FREIGHT_BUDGET_STATUS_LABELS = {
 export const FREIGHT_PRICE_SOURCE_LABELS = {
   CARRIER_ESTIMATE: "Ước tính của hãng lúc đặt",
   DISPATCHER: "Điều phối nhập (đã thoả thuận)",
+  // Review fix 2026-12-01: chuyến không được kiểm, hãng API không báo giá loại xe đã xếp — đặt như cũ, không có giá
+  UNAVAILABLE: "Không lấy được giá của hãng",
   UNKNOWN: "Không rõ",
 } as const satisfies Record<FreightPriceSource | "UNKNOWN", string>;
+
+/** Giá đặt xe có được so với ngân sách chuyến không (§1.9 review fix 2026-12-01, `freightCheck`). */
+export const FREIGHT_CHECK_LABELS = {
+  CHECKED: "Đã so với ngân sách chuyến",
+  SKIPPED_NO_BUDGET: "Không kiểm tra: chuyến không có ngân sách (đơn trước khi áp dụng)",
+  SKIPPED_INCOMPLETE_BUDGET:
+    "Không kiểm tra: ngân sách chuyến chưa đầy đủ (có đơn trước khi áp dụng)",
+} as const satisfies Record<FreightCheck, string>;
 
 /** Hộp đặt xe, ngân sách chuyến, gửi duyệt (VC-11, VC-12). */
 export const FREIGHT_BOOKING_LABELS = {
@@ -78,6 +88,7 @@ export const FREIGHT_BOOKING_LABELS = {
   bookedVat: "VAT của hãng",
   bookedSource: "Nguồn giá",
   bookedBudget: "Ngân sách chuyến",
+  freightCheck: "Kiểm ngân sách",
   unpriced: "Chưa ghi giá (đặt trước khi áp dụng)",
 } as const;
 
@@ -244,9 +255,11 @@ export const FREIGHT_REPORT_LABELS = {
     orders: "Đơn",
     loads: "Chuyến",
     unpricedLoads: "Chuyến chưa có giá",
+    // Review fix 2026-12-01 (§1.12): của các chuyến chưa có giá, những chuyến đặt sau khi áp dụng mà hãng không báo giá
+    priceUnavailableLoads: "Chuyến không lấy được giá",
   },
   unpricedNote: (count: number) =>
-    `${count} chuyến đặt trước khi ghi giá — không tính cước, chênh lệch có thể cao hơn thực tế.`,
+    `${count} chuyến chưa có giá (đặt trước khi ghi giá, hoặc hãng không báo giá) — không tính cước, chênh lệch có thể cao hơn thực tế.`,
   columns: {
     order: "Đơn",
     feeAllocated: "Phí phân bổ cho kỳ",
@@ -267,6 +280,7 @@ export const FREIGHT_REPORT_LABELS = {
     UNKNOWN: "—",
   },
   unpricedRow: (count: number) => `${count} chuyến chưa có giá`,
+  priceUnavailableRow: (count: number) => `${count} chuyến không lấy được giá`,
 } as const;
 
 /** Câu kiểm tra ô nhập (Input schema — khớp ràng buộc BE của HOP-DONG-API §3). */
@@ -289,7 +303,9 @@ export const FREIGHT_ERROR_MESSAGES = {
   FREIGHT_PRICE_UNAVAILABLE: "Hãng chưa báo giá cho loại xe đã xếp; thử lại sau giây lát.",
   FREIGHT_OVERRUN_APPROVAL_REQUIRED:
     "Giá xe vượt ngân sách chuyến từ ngưỡng trở lên: cần Quản lý kinh doanh duyệt.",
-  FREIGHT_OVERRUN_NOT_NEEDED: "Giá này dưới ngưỡng duyệt: đặt xe luôn, không cần duyệt.",
+  // Review fix 2026-12-01: cả khi giá dưới ngưỡng lẫn khi một lần duyệt còn dùng được đã phủ giá này (§1.10)
+  FREIGHT_OVERRUN_NOT_NEEDED:
+    "Không cần xin duyệt: giá dưới ngưỡng hoặc đã có duyệt cho mức giá này",
   FREIGHT_OVERRUN_REVIEW_PENDING: "Chuyến này đã có yêu cầu đang chờ duyệt.",
   FREIGHT_OVERRUN_REVIEW_NOT_PENDING: "Yêu cầu không còn chờ duyệt.",
   FREIGHT_OVERRUN_REVIEW_SELF: "Người duyệt phải khác người gửi yêu cầu.",

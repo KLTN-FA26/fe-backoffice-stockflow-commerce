@@ -67,6 +67,23 @@ describe("DTO báo giá có phí vận chuyển (§3.3 Q2)", () => {
   });
 });
 
+describe("Giá trị mới của review fix 2026-12-01 (§1.3–§1.4, §3.3)", () => {
+  it("routeKind UNKNOWN và lý do TOO_MANY_COMPOSITIONS / NOTHING_ESTIMABLE của một đợt là mã thật", () => {
+    const budget = quoteShippingBudgetSchema.parse({
+      ...BUDGET_PRICED,
+      routeKind: "UNKNOWN",
+      status: "NOT_PRICED",
+      notPricedReason: "TOO_MANY_COMPOSITIONS",
+      batches: [
+        { ...BUDGET_PRICED.batches[0], status: "NOT_PRICED", notPricedReason: "NOTHING_ESTIMABLE" },
+      ],
+    });
+    expect(budget.routeKind).toBe("UNKNOWN");
+    expect(budget.notPricedReason).toBe("TOO_MANY_COMPOSITIONS");
+    expect(budget.batches[0]?.notPricedReason).toBe("NOTHING_ESTIMABLE");
+  });
+});
+
 describe("Form: số thùng từng đợt (14 BR-33 sửa 2026-12-01, §1.2) và phụ phí (VC-2, §1.6)", () => {
   it("chia đều (không gõ ô nào) hợp lệ; gõ tay đủ tổng hợp lệ", () => {
     expect(messages(form([line(SKU, "60"), line(OTHER, "100", ["60", "40"])]))).toEqual([]);

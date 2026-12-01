@@ -57,6 +57,8 @@ export interface MockBookedPrice {
   freightBudgetStatus: "FULL";
   overrunThresholdPercent: number;
   overrunReviewId: string | null;
+  /** §1.9 review fix 2026-12-01: mock trips are all fully budgeted, so always checked. */
+  freightCheck: "CHECKED";
 }
 
 export const freightMock = {
@@ -155,6 +157,7 @@ export function checkManualFreight(
     freightBudgetStatus: "FULL",
     overrunThresholdPercent: threshold,
     overrunReviewId: covering?.id ?? null,
+    freightCheck: "CHECKED",
   });
   return { ok: true };
 }

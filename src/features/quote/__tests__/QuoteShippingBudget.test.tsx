@@ -149,6 +149,27 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     expect(screen.getByText("Ngân sách").nextSibling).toHaveTextContent("chưa có ngân sách");
   });
 
+  it("review fix 2026-12-01: tuyến UNKNOWN và đợt TOO_MANY_COMPOSITIONS có câu riêng", async () => {
+    renderBox("SALES_STAFF", () => ({
+      ...BUDGET_NOT_PRICED,
+      routeKind: "UNKNOWN",
+      notPricedReason: "TOO_MANY_COMPOSITIONS",
+      batches: BUDGET_NOT_PRICED.batches.map((batch) => ({
+        ...batch,
+        notPricedReason: "TOO_MANY_COMPOSITIONS",
+      })),
+    }));
+    await userEvent.click(await screen.findByRole("button", { name: RUN }));
+    expect(
+      await screen.findByText(
+        /quá nhiều kiểu đợt khác nhau — gộp bớt hoặc nhập phụ phí tay\. Nhập phụ phí/,
+      ),
+    ).toBeVisible();
+    expect(screen.getAllByText(/Chưa có giá: quá nhiều kiểu đợt khác nhau — gộp bớt/)).toHaveLength(
+      2,
+    );
+  });
+
   it("chưa chọn kho → nút khoá và nói vì sao", async () => {
     renderBox("SALES_STAFF", () => BUDGET_PRICED, { warehouse: "" });
     expect(await screen.findByRole("button", { name: RUN })).toBeDisabled();

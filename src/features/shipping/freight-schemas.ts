@@ -11,6 +11,7 @@ import { FREIGHT_NOTE_MAX, FREIGHT_PRICE_MAX_DIGITS } from "@/constants/numbers"
 
 import {
   freightBudgetStatusSchema,
+  freightCheckSchema,
   freightOverrunReviewSchema,
   freightPriceSourceSchema,
 } from "@/lib/domain/freight";
@@ -30,7 +31,8 @@ export const freightBudgetOrderSchema = z.object({
 /**
  * BE `FreightBudgetResponse` (F3, cũng là `freight` của F2): ngân sách chuyến B_L = phần ngân sách của hàng trên xe theo
  * thể tích (VC-11), tình trạng FULL / PARTIAL / NONE, ngưỡng đang dùng, yêu cầu duyệt đang chờ, các lần duyệt còn dùng được
- * (cùng ngân sách) và lần từ chối gần nhất.
+ * (cùng ngân sách) và lần từ chối gần nhất. `freightCheck` (review fix 2026-12-01): giá có được so với ngân sách không — chỉ
+ * chuyến FULL; vắng ở BE cũ → suy từ `budgetStatus` (`freightCheckOf`).
  */
 export const freightBudgetSchema = z.object({
   loadId: z.string(),
@@ -48,11 +50,14 @@ export const freightBudgetSchema = z.object({
     .nullish()
     .transform((rows) => rows ?? []),
   lastRejected: omittedOrNull(freightOverrunReviewSchema),
+  freightCheck: omittedOrNull(freightCheckSchema),
 });
 
 /**
  * F4 — `LoadResponse` thêm giá đặt xe (VC-11): giá chưa VAT, VAT của hãng (chỉ giá ước tính của hãng API), nguồn giá, lúc
  * ghi, ngân sách chuyến + tình trạng, ngưỡng dùng lúc kiểm và lần duyệt đã cho phép. Chuyến đặt trước khi áp dụng: vắng hết.
+ * Review fix 2026-12-01: nguồn `UNAVAILABLE` (giá null — hãng không báo giá, chuyến không được kiểm) và `freightCheck` (vắng
+ * khi chưa đặt).
  */
 export const freightLoadFields = {
   bookedPrice: z.number().nullish(),
@@ -63,6 +68,7 @@ export const freightLoadFields = {
   freightBudgetStatus: freightBudgetStatusSchema.nullish(),
   overrunThresholdPercent: z.number().nullish(),
   overrunReviewId: z.string().nullish(),
+  freightCheck: freightCheckSchema.nullish(),
 };
 
 /** Giá VND nguyên, ≥ 0, tối đa 13 chữ số — BE `@DecimalMin("0") @Digits(integer = 13, fraction = 0)` (F1, F5). */

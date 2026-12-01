@@ -19,6 +19,7 @@ import { loadDetailView } from "./mock-dispatch-view";
 import {
   approvalLimitOf,
   budgetOfCartons,
+  coveringReview,
   freightMock,
   overrunNeeded,
   reviewView,
@@ -160,6 +161,7 @@ async function loadBudget(loadId: string) {
         .filter((r) => r.status === S.APPROVED && r.freightBudget === budget)
         .map(reviewView),
       lastRejected: null,
+      freightCheck: "CHECKED",
     },
   };
 }
@@ -182,8 +184,12 @@ function registerReviewRoutes() {
       if (replay) return ok(reviewView(replay));
       const price = Number(body.agreedPrice ?? 0);
       const { freightBudget, thresholdPercent } = found.response;
-      if (!overrunNeeded(price, freightBudget, thresholdPercent))
-        return fail(409, "FREIGHT_OVERRUN_NOT_NEEDED", "Under the threshold");
+      // §1.10 review fix 2026-12-01: under the threshold, or an approval already covers this price
+      if (
+        !overrunNeeded(price, freightBudget, thresholdPercent) ||
+        coveringReview(found.load.loadId, text(body.carrierId), price, freightBudget)
+      )
+        return fail(409, "FREIGHT_OVERRUN_NOT_NEEDED", "No review needed");
       if (found.response.pendingReview)
         return fail(409, "FREIGHT_OVERRUN_REVIEW_PENDING", "A request is already pending");
       const review: MockReview = {
@@ -290,6 +296,7 @@ function registerReportRoutes() {
           loads: 1,
           cartons: price.cartons,
           unpricedLoads: 0,
+          priceUnavailableLoads: 0,
           weightBasis: "BUDGET",
           shareBasis: "VOLUME",
         };
@@ -304,6 +311,7 @@ function registerReportRoutes() {
           orders: rows.length,
           loads: rows.length,
           unpricedLoads: 0,
+          priceUnavailableLoads: 0,
           feeAllocated: sum("feeAllocated"),
           cost: sum("cost"),
           margin: sum("margin"),

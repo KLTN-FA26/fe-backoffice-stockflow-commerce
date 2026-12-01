@@ -1,12 +1,13 @@
 /**
  * Quy tắc vượt ngân sách chuyến trên hộp đặt xe (QUYET-DINH VC-12; HOP-DONG-API §1.10 và ví dụ §1.13): B_L = 1 760 000,
- * ngưỡng 10 % → từ 1 936 000 trở lên cần duyệt (bằng ngưỡng cũng cần), chuyến NONE không kiểm, ngân sách 0.
+ * ngưỡng 10 % → từ 1 936 000 trở lên cần duyệt (bằng ngưỡng cũng cần), chuyến NONE / PARTIAL không kiểm, ngân sách 0.
  */
 
 import { describe, expect, it } from "vitest";
 
 import {
   approvalCovers,
+  freightCheckOf,
   freightPanelState,
   needsApproval,
   overrunPercent,
@@ -63,6 +64,7 @@ const budget = (patch: Partial<FreightBudget> = {}): FreightBudget => ({
   pendingReview: null,
   approvedReviews: [],
   lastRejected: null,
+  freightCheck: "CHECKED",
   ...patch,
 });
 
@@ -93,8 +95,8 @@ describe("needsApproval — §1.10 P × 100 ≥ B_L × (100 + t)", () => {
     expect(needsApproval(0, budget())).toBe(false);
   });
 
-  it("PARTIAL vẫn kiểm (§8 O-9); ngân sách 0 → mọi giá > 0 cần duyệt", () => {
-    expect(needsApproval(1_936_000, budget({ budgetStatus: "PARTIAL" }))).toBe(true);
+  it("review fix 2026-12-01: PARTIAL bỏ qua như NONE; ngân sách 0 (FULL) → mọi giá > 0 cần duyệt", () => {
+    expect(needsApproval(9_000_000, budget({ budgetStatus: "PARTIAL" }))).toBe(false);
     expect(needsApproval(1, budget({ freightBudget: 0 }))).toBe(true);
   });
 });
@@ -129,8 +131,15 @@ describe("freightPanelState — chữ và nút của khối ngân sách", () => 
   const at = (price: number | null, b = budget()) =>
     freightPanelState(b, { carrierId: "car-ghn", price });
 
-  it("NONE → không kiểm; chưa nhập giá → nhắc nhập; dưới ngưỡng → đặt luôn", () => {
-    expect(at(2_300_000, budget({ budgetStatus: "NONE", freightBudget: null }))).toBe("none");
+  it("NONE / PARTIAL → không kiểm; chưa nhập giá → nhắc nhập; dưới ngưỡng → đặt luôn", () => {
+    // BE cũ không gửi freightCheck → suy từ tình trạng ngân sách
+    expect(
+      at(2_300_000, budget({ budgetStatus: "NONE", freightBudget: null, freightCheck: null })),
+    ).toBe("skipped");
+    expect(at(2_300_000, budget({ budgetStatus: "PARTIAL", freightCheck: null }))).toBe("skipped");
+    expect(
+      at(2_300_000, budget({ budgetStatus: "PARTIAL", freightCheck: "SKIPPED_INCOMPLETE_BUDGET" })),
+    ).toBe("skipped");
     expect(at(null)).toBe("noPrice");
     expect(at(1_935_999)).toBe("within");
   });
@@ -143,6 +152,17 @@ describe("freightPanelState — chữ và nút của khối ngân sách", () => 
     expect(at(2_300_000, budget({ approvedReviews: [review()] }))).toBe("covered");
     // Lần duyệt cũ cho giá thấp hơn không phủ giá mới
     expect(at(2_400_000, budget({ approvedReviews: [review()] }))).toBe("needsRequest");
+  });
+
+  it("freightCheck của BE thắng; vắng / mã lạ → suy từ tình trạng ngân sách", () => {
+    expect(freightCheckOf({ budgetStatus: "FULL", freightCheck: "SKIPPED_NO_BUDGET" })).toBe(
+      "SKIPPED_NO_BUDGET",
+    );
+    expect(freightCheckOf({ budgetStatus: "FULL" })).toBe("CHECKED");
+    expect(freightCheckOf({ budgetStatus: "PARTIAL", freightCheck: "UNKNOWN" })).toBe(
+      "SKIPPED_INCOMPLETE_BUDGET",
+    );
+    expect(freightCheckOf({ budgetStatus: null })).toBe("SKIPPED_NO_BUDGET");
   });
 
   it("ô giá rỗng → null; chuỗi chữ số → số", () => {

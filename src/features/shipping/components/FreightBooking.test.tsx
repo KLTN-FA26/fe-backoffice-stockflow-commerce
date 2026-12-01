@@ -11,19 +11,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { UI_LABELS } from "@/constants";
 import {
   FREIGHT_BOOKING_LABELS as FB,
-  FREIGHT_BUDGET_STATUS_LABELS,
+  FREIGHT_CHECK_LABELS,
   FREIGHT_ERROR_MESSAGES,
   FREIGHT_FIELD_MESSAGES,
+  FREIGHT_PRICE_SOURCE_LABELS,
 } from "@/constants/labels-freight";
 
 import { ApiError } from "@/lib/api/error";
 
-import { FTL_ID, plannedLoad } from "../__fixtures__/ftl-load";
+import { ftlLoad, FTL_ID, plannedLoad } from "../__fixtures__/ftl-load";
 import {
   SHIPPING_ACTORS as ACTORS,
   mockShippingApi,
   renderShippingScreen,
 } from "../__fixtures__/render";
+import { BookingInfo } from "./ftl/BookingInfo";
 import { LoadScreen } from "./LoadScreen";
 
 import type { FreightBudget, FreightOverrunReview } from "../types";
@@ -88,6 +90,7 @@ const budget = (patch: Partial<FreightBudget> = {}): FreightBudget => ({
   pendingReview: null,
   approvedReviews: [],
   lastRejected: null,
+  freightCheck: "CHECKED",
   ...patch,
 });
 
@@ -178,11 +181,39 @@ describe("Ngân sách chuyến trên hộp đặt xe (VC-11, VC-12)", () => {
 
   it("chuyến không có ngân sách (đơn trước khi áp dụng) → không kiểm", async () => {
     const { panel, typePrice } = await openBooking(
-      budget({ budgetStatus: "NONE", freightBudget: null, approvalLimit: null }),
+      budget({
+        budgetStatus: "NONE",
+        freightBudget: null,
+        approvalLimit: null,
+        freightCheck: "SKIPPED_NO_BUDGET",
+      }),
     );
     await typePrice("9000000");
-    expect(await panel().findByText(FREIGHT_BUDGET_STATUS_LABELS.NONE)).toBeInTheDocument();
+    expect(await panel().findByText(FREIGHT_CHECK_LABELS.SKIPPED_NO_BUDGET)).toBeInTheDocument();
     expect(panel().queryByRole("button", { name: FB.requestAction })).not.toBeInTheDocument();
+  });
+
+  it("review fix 2026-12-01: chuyến PARTIAL (lẫn đơn trước khi áp dụng) cũng không kiểm, không gửi duyệt", async () => {
+    const { panel, typePrice } = await openBooking(
+      budget({
+        budgetStatus: "PARTIAL",
+        approvalLimit: null,
+        cartonsWithoutBudget: 60,
+        freightCheck: "SKIPPED_INCOMPLETE_BUDGET",
+      }),
+    );
+    await typePrice("9000000");
+    expect(
+      await panel().findByText(FREIGHT_CHECK_LABELS.SKIPPED_INCOMPLETE_BUDGET),
+    ).toBeInTheDocument();
+    expect(panel().getByText(FB.cartonsWithoutBudget(60, 210))).toBeInTheDocument();
+    expect(panel().queryByRole("button", { name: FB.requestAction })).not.toBeInTheDocument();
+  });
+
+  it("BE 409 FREIGHT_OVERRUN_NOT_NEEDED (dưới ngưỡng hoặc đã có duyệt phủ giá) → câu tiếng Việt", () => {
+    expect(FREIGHT_ERROR_MESSAGES.FREIGHT_OVERRUN_NOT_NEEDED).toBe(
+      "Không cần xin duyệt: giá dưới ngưỡng hoặc đã có duyệt cho mức giá này",
+    );
   });
 
   it("BE 409 FREIGHT_OVERRUN_APPROVAL_REQUIRED → lỗi tiếng Việt + mở hộp gửi duyệt; gửi F5 {requestId, carrierId, agreedPrice, note}", async () => {
@@ -212,5 +243,40 @@ describe("Ngân sách chuyến trên hộp đặt xe (VC-11, VC-12)", () => {
       agreedPrice: 2_300_000,
       note: "Hết xe giá thấp",
     });
+  });
+});
+
+describe("Giá đặt xe đã lưu trên chuyến (F4, review fix 2026-12-01)", () => {
+  it("hãng không báo giá, chuyến không được kiểm → 'Không lấy được giá của hãng' và lý do không kiểm", () => {
+    renderShippingScreen(
+      <BookingInfo
+        load={ftlLoad({
+          bookedPrice: null,
+          bookedPriceSource: "UNAVAILABLE",
+          freightBudget: 1_200_000,
+          freightBudgetStatus: "PARTIAL",
+          freightCheck: "SKIPPED_INCOMPLETE_BUDGET",
+        })}
+      />,
+    );
+    expect(screen.getAllByText(FREIGHT_PRICE_SOURCE_LABELS.UNAVAILABLE)).toHaveLength(2);
+    expect(screen.getByText(FREIGHT_CHECK_LABELS.SKIPPED_INCOMPLETE_BUDGET)).toBeInTheDocument();
+    expect(screen.queryByText(FB.unpriced)).not.toBeInTheDocument();
+  });
+
+  it("chuyến đủ ngân sách có giá → giá, nguồn và 'Đã so với ngân sách chuyến'", () => {
+    renderShippingScreen(
+      <BookingInfo
+        load={ftlLoad({
+          bookedPrice: 1_900_000,
+          bookedPriceSource: "DISPATCHER",
+          freightBudget: 1_760_000,
+          freightBudgetStatus: "FULL",
+          freightCheck: "CHECKED",
+        })}
+      />,
+    );
+    expect(screen.getByText("1.900.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText(FREIGHT_CHECK_LABELS.CHECKED)).toBeInTheDocument();
   });
 });

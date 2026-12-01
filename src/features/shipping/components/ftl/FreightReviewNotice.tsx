@@ -35,7 +35,7 @@ export function FreightReviewNotice({
   carrierName,
   onRequest,
 }: {
-  state: Exclude<FreightPanelState, "none">;
+  state: Exclude<FreightPanelState, "skipped">;
   budget: FreightBudget;
   price: number | null;
   overrun: number | null;

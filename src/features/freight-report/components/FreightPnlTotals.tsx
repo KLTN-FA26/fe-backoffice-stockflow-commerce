@@ -19,13 +19,14 @@ const ICON_TONE = { danger: "danger", positive: "positive", neutral: "neutral" }
 
 /**
  * Tổng của kỳ (VC-15, §1.12): phí thu khách đã phân bổ cho các thùng đi trong kỳ, cước đã đặt của các chuyến rời kho,
- * chênh lệch và %, số đơn / chuyến, chuyến đặt trước khi ghi giá (không tính cước). BE cộng chưa làm tròn rồi làm tròn
+ * chênh lệch và %, số đơn / chuyến, chuyến chưa có giá (không tính cước) và trong đó chuyến hãng không báo giá (review fix
+ * 2026-12-01). BE cộng chưa làm tròn rồi làm tròn
  * một lần — có thể lệch tổng các dòng tối đa 1 đồng mỗi dòng.
  */
 export function FreightPnlTotals({ totals }: { totals: Totals }) {
   const money = (amount: number) => formatMoney(amount, "VND");
   return (
-    <StatStrip columns="grid-cols-2 md:grid-cols-4 xl:grid-cols-7" className="mb-3">
+    <StatStrip columns="grid-cols-2 md:grid-cols-4 xl:grid-cols-8" className="mb-3">
       <StatCell
         label={T.feeAllocated}
         value={money(totals.feeAllocated)}
@@ -45,6 +46,10 @@ export function FreightPnlTotals({ totals }: { totals: Totals }) {
       <StatCell label={T.orders} value={formatNumber(totals.orders)} />
       <StatCell label={T.loads} value={formatNumber(totals.loads)} />
       <StatCell label={T.unpricedLoads} value={formatNumber(totals.unpricedLoads)} />
+      <StatCell
+        label={T.priceUnavailableLoads}
+        value={formatNumber(totals.priceUnavailableLoads)}
+      />
     </StatStrip>
   );
 }

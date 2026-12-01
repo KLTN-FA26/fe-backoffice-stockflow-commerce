@@ -6,21 +6,16 @@
 
 import { z } from "zod";
 
-import { FREIGHT_ESTIMATE_STATUSES } from "@/constants/statuses";
+import {
+  FREIGHT_ESTIMATE_STATUSES,
+  FREIGHT_NOT_PRICED_REASONS,
+  FREIGHT_ROUTE_KINDS,
+} from "@/constants/statuses";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 /** An enum read tolerantly: a value the screen does not know yet reads "UNKNOWN" instead of breaking the page. */
 export const tolerantEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
   z.union([z.enum(values), z.string().transform((): "UNKNOWN" => "UNKNOWN")]);
-
-export const FREIGHT_ROUTE_KINDS = ["INTRA_PROVINCE", "INTER_PROVINCE", "PROVINCE_ONLY"] as const;
-export const FREIGHT_NOT_PRICED_REASONS = [
-  "TIMED_OUT",
-  "NO_PRICED_VEHICLE",
-  "TOO_MANY_CARTONS",
-  "NOTHING_ESTIMABLE",
-  "NO_VEHICLE_TYPE",
-] as const;
 
 export const freightStatusSchema = tolerantEnum(FREIGHT_ESTIMATE_STATUSES);
 export const freightRouteKindSchema = tolerantEnum(FREIGHT_ROUTE_KINDS);

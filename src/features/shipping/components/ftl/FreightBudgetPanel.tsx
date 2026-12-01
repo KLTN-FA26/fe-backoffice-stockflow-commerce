@@ -1,15 +1,16 @@
 "use client";
 
 import { FREIGHT_BUDGET_STATUS } from "@/constants/freight";
-import {
-  FREIGHT_BOOKING_LABELS as FB,
-  FREIGHT_BUDGET_STATUS_LABELS,
-} from "@/constants/labels-freight";
+import { FREIGHT_BOOKING_LABELS as FB, FREIGHT_CHECK_LABELS } from "@/constants/labels-freight";
 
 import { formatMoney } from "@/lib/format/money";
 import { formatRatePercent } from "@/lib/format/number";
 
-import { freightPanelState, overrunPercent } from "@/features/shipping/freight-selectors";
+import {
+  freightCheckOf,
+  freightPanelState,
+  overrunPercent,
+} from "@/features/shipping/freight-selectors";
 
 import { Skeleton } from "@/components/shared/Skeleton";
 
@@ -37,7 +38,8 @@ const money = (amount: number | null | undefined) =>
 /**
  * Ngân sách của chuyến trên hộp đặt xe (QUYET-DINH VC-11, VC-12; HOP-DONG-API §1.9–§1.10): ngân sách của hàng trên xe, ngưỡng
  * đang dùng, mức bắt đầu cần duyệt, giá đang đặt (chưa VAT) và % chênh; rồi việc tiếp theo — đặt luôn, đã được duyệt, đang
- * chờ duyệt, hoặc "Gửi duyệt vượt ngân sách". Chuyến không có ngân sách (đơn trước khi áp dụng) không kiểm. Chỉ báo trước:
+ * chờ duyệt, hoặc "Gửi duyệt vượt ngân sách". Chỉ chuyến đủ ngân sách được kiểm (`freightCheck`, review fix 2026-12-01):
+ * chuyến không có hoặc chưa đủ ngân sách (có đơn trước khi áp dụng) nói vì sao không kiểm. Chỉ báo trước:
  * nút đặt xe không bị khoá, BE quyết định (409 FREIGHT_OVERRUN_APPROVAL_REQUIRED).
  */
 export function FreightBudgetPanel({
@@ -105,8 +107,18 @@ function FreightBudgetBody({
   onRequest: () => void;
 }) {
   const state = freightPanelState(budget, { carrierId, price });
-  if (state === "none")
-    return <p className="text-ink-secondary text-xs">{FREIGHT_BUDGET_STATUS_LABELS.NONE}</p>;
+  // §1.9 review fix 2026-12-01: only a FULL trip is checked; NONE / PARTIAL book as before and say why
+  if (state === "skipped")
+    return (
+      <>
+        <p className="text-ink-secondary text-xs">{FREIGHT_CHECK_LABELS[freightCheckOf(budget)]}</p>
+        {budget.budgetStatus === FREIGHT_BUDGET_STATUS.PARTIAL && (
+          <p className="text-ink-tertiary text-xs">
+            {FB.cartonsWithoutBudget(budget.cartonsWithoutBudget, budget.cartons)}
+          </p>
+        )}
+      </>
+    );
   const overrun = overrunPercent(price, budget.freightBudget);
   return (
     <>
@@ -117,11 +129,6 @@ function FreightBudgetBody({
         <Fact label={FB.price}>{price == null ? DASH : money(price)}</Fact>
         <Fact label={FB.overrun}>{overrun == null ? DASH : formatRatePercent(overrun)}</Fact>
       </dl>
-      {budget.budgetStatus === FREIGHT_BUDGET_STATUS.PARTIAL && (
-        <p className="text-ink-secondary text-xs">
-          {FB.cartonsWithoutBudget(budget.cartonsWithoutBudget, budget.cartons)}
-        </p>
-      )}
       <FreightReviewNotice
         state={state}
         budget={budget}

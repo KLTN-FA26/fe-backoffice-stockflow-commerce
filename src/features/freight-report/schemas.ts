@@ -22,6 +22,8 @@ export const freightPnlTotalsSchema = z.object({
   orders: z.number().int(),
   loads: z.number().int(),
   unpricedLoads: z.number().int(),
+  /** Review fix 2026-12-01 (§1.12): của `unpricedLoads`, những chuyến đặt sau khi áp dụng mà hãng không báo giá. */
+  priceUnavailableLoads: z.number().int(),
   feeAllocated: z.number(),
   cost: z.number(),
   margin: z.number(),
@@ -43,6 +45,7 @@ export const freightPnlRowSchema = z.object({
   loads: z.number().int(),
   cartons: z.number().int(),
   unpricedLoads: z.number().int(),
+  priceUnavailableLoads: z.number().int(),
   weightBasis: tolerant(FREIGHT_PNL_WEIGHT_BASES),
   shareBasis: tolerant(FREIGHT_PNL_SHARE_BASES),
 });

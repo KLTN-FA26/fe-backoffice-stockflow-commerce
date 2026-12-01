@@ -60,6 +60,11 @@ export const FREIGHT_PNL_COLUMNS: ColumnDef<FreightPnlRow>[] = [
         {row.unpricedLoads > 0 && (
           <span className="text-warning-ink text-xs">{L.unpricedRow(row.unpricedLoads)}</span>
         )}
+        {row.priceUnavailableLoads > 0 && (
+          <span className="text-warning-ink text-xs">
+            {L.priceUnavailableRow(row.priceUnavailableLoads)}
+          </span>
+        )}
       </span>
     ),
   },

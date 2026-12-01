@@ -4,8 +4,10 @@
  */
 
 import { FREIGHT_BUDGET_STATUS } from "@/constants/freight";
-import { FREIGHT_OVERRUN_REVIEW_STATUS } from "@/constants/statuses";
+import { FREIGHT_CHECK, FREIGHT_OVERRUN_REVIEW_STATUS } from "@/constants/statuses";
 
+import type { FreightCheck } from "@/constants/statuses";
+import type { FreightBudgetReadStatus, FreightCheckRead } from "@/lib/domain/freight";
 import type { FreightBudget, FreightOverrunReview } from "./types";
 
 /** Hệ số đổi % (2 chữ số thập phân) sang số nguyên: so sánh bằng BigInt, không lệch dấu phẩy động ở mức "bằng ngưỡng". */
@@ -14,16 +16,32 @@ const HUNDRED = 100;
 
 type BudgetFigures = Pick<FreightBudget, "budgetStatus" | "freightBudget" | "thresholdPercent">;
 
+const CHECK_OF_STATUS: Record<FreightBudgetReadStatus, FreightCheck> = {
+  [FREIGHT_BUDGET_STATUS.FULL]: FREIGHT_CHECK.CHECKED,
+  [FREIGHT_BUDGET_STATUS.PARTIAL]: FREIGHT_CHECK.SKIPPED_INCOMPLETE_BUDGET,
+  [FREIGHT_BUDGET_STATUS.NONE]: FREIGHT_CHECK.SKIPPED_NO_BUDGET,
+  UNKNOWN: FREIGHT_CHECK.SKIPPED_NO_BUDGET,
+};
+
 /**
- * §1.10 (VC-12, "từ ngưỡng trở lên"): cần duyệt ⇔ chuyến có ngân sách (≠ NONE) ∧ P > 0 ∧ P × 100 ≥ B_L × (100 + t) — so
- * chính xác, BẰNG ngưỡng cũng cần duyệt. Chuyến NONE (đơn trước khi áp dụng) không kiểm (§8 O-9).
+ * Giá có được so với ngân sách chuyến không (§1.9 review fix 2026-12-01): BE nói ở `freightCheck`; BE cũ (vắng / mã lạ) →
+ * suy từ tình trạng ngân sách theo đúng luật đó — chỉ FULL được kiểm, PARTIAL và NONE bỏ qua.
+ */
+export function freightCheckOf(figures: {
+  budgetStatus: FreightBudgetReadStatus | null | undefined;
+  freightCheck?: FreightCheckRead | null;
+}): FreightCheck {
+  if (figures.freightCheck && figures.freightCheck !== "UNKNOWN") return figures.freightCheck;
+  return CHECK_OF_STATUS[figures.budgetStatus ?? FREIGHT_BUDGET_STATUS.NONE];
+}
+
+/**
+ * §1.10 (VC-12, "từ ngưỡng trở lên"): cần duyệt ⇔ chuyến FULL ∧ P > 0 ∧ P × 100 ≥ B_L × (100 + t) — so chính xác, BẰNG
+ * ngưỡng cũng cần duyệt. Review fix 2026-12-01: chỉ FULL — chuyến PARTIAL (có đơn trước khi áp dụng, thùng của chúng tính
+ * 0) bỏ qua như NONE, kẻo mọi chuyến lẫn đơn cũ đều "vượt".
  */
 export function needsApproval(price: number | null | undefined, budget: BudgetFigures): boolean {
-  if (
-    budget.budgetStatus !== FREIGHT_BUDGET_STATUS.FULL &&
-    budget.budgetStatus !== FREIGHT_BUDGET_STATUS.PARTIAL
-  )
-    return false;
+  if (budget.budgetStatus !== FREIGHT_BUDGET_STATUS.FULL) return false;
   if (price == null || budget.freightBudget == null || !(price > 0)) return false;
   const scale = BigInt(HUNDRED * PERCENT_SCALE);
   const threshold = BigInt(Math.round(budget.thresholdPercent * PERCENT_SCALE));
@@ -65,8 +83,8 @@ export function approvalCovers(
 
 /** Trạng thái của khối "Ngân sách chuyến" trên hộp đặt xe — một nguồn cho chữ và nút. */
 export type FreightPanelState =
-  /** Chuyến không có ngân sách: đặt như trước, không kiểm. */
-  | "none"
+  /** Chuyến không được kiểm (NONE / PARTIAL): đặt như trước. */
+  | "skipped"
   /** Chưa có giá để so. */
   | "noPrice"
   /** Dưới ngưỡng: đặt luôn. */
@@ -82,11 +100,7 @@ export function freightPanelState(
   budget: FreightBudget,
   booking: { carrierId: string; price: number | null | undefined },
 ): FreightPanelState {
-  if (
-    budget.budgetStatus !== FREIGHT_BUDGET_STATUS.FULL &&
-    budget.budgetStatus !== FREIGHT_BUDGET_STATUS.PARTIAL
-  )
-    return "none";
+  if (freightCheckOf(budget) !== FREIGHT_CHECK.CHECKED) return "skipped";
   const price = booking.price;
   if (price == null || !(price > 0)) return "noPrice";
   if (!needsApproval(price, budget)) return "within";

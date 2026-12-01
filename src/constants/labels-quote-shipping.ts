@@ -4,6 +4,8 @@
  * but the one SHIPPING_FEE line is internal: never on the quote PDF, never shown to the customer.
  */
 
+import type { FreightNotPricedReasonCode, FreightRouteKindCode } from "./statuses";
+
 /** HOP-DONG-API §1.6, O-21: surcharge per carton, whole VND 0..10 000 000 (BE `@DecimalMax("10000000")`). */
 export const QUOTE_SHIPPING_SURCHARGE_MAX = 10_000_000;
 
@@ -93,23 +95,27 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     routeKind: "Tuyến",
     goods: "Hàng",
   },
+  /** UNKNOWN (§1.3 review fix): an address, but no API carrier pickup point at the origin warehouse — or a new code. */
   routeKind: {
     INTRA_PROVINCE: "Nội tỉnh",
     INTER_PROVINCE: "Liên tỉnh",
     PROVINCE_ONLY: "Theo tỉnh / thành (chưa có địa chỉ)",
-    UNKNOWN: "—",
-  },
+    UNKNOWN: "Chưa xác định tuyến",
+  } satisfies Record<FreightRouteKindCode, string>,
   notPriced: {
     title: "Chưa ra được ngân sách",
     manual: "Nhập phụ phí từng dòng theo thoả thuận với khách.",
+    /** Said of the estimate and of one batch alike (§1.3–§1.4, review fix 2026-12-01). */
     reason: {
       TIMED_OUT: "hết thời gian xếp xe cho mọi loại xe",
-      NO_PRICED_VEHICLE: "không loại xe nào xếp đủ hàng và có giá",
+      // §1.3 review fix: the batch is priced on the first (cheapest complete) vehicle type only
+      NO_PRICED_VEHICLE: "không loại xe nào xếp đủ hàng, hoặc loại xe được chọn chưa có giá",
       TOO_MANY_CARTONS: "một đợt quá 3.000 thùng, không ước tính",
-      NOTHING_ESTIMABLE: "không dòng nào có thùng đủ kích thước và khối lượng",
+      NOTHING_ESTIMABLE: "không có thùng nào đo được kích thước và khối lượng",
       NO_VEHICLE_TYPE: "chưa có loại xe nào đang dùng",
+      TOO_MANY_COMPOSITIONS: "quá nhiều kiểu đợt khác nhau — gộp bớt hoặc nhập phụ phí tay",
       UNKNOWN: "chưa đủ dữ liệu",
-    },
+    } satisfies Record<FreightNotPricedReasonCode | "UNKNOWN", string>,
   },
   batches: {
     caption: "Xe và giá từng đợt",
@@ -139,7 +145,8 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     NO_PICKUP_POINT: "kho chưa có điểm lấy hàng của hãng",
     INTER_PROVINCE: "tuyến liên tỉnh (Ahamove chỉ chạy nội tỉnh)",
     NO_SERVICE_CODE: "loại xe chưa gắn mã dịch vụ của hãng",
-    CARRIER_REFUSED: "hãng từ chối báo giá",
+    // §1.3 review fix: the batch then takes this vehicle type's own rental price, never another type's carrier price
+    CARRIER_REFUSED: "hãng từ chối báo giá loại xe này",
     CARRIER_NO_ANSWER: "hãng không trả lời",
     UNKNOWN: "không dùng được giá hãng",
   },

@@ -42,16 +42,18 @@ const row = {
   loads: 1,
   cartons: 210,
   unpricedLoads: 0,
+  priceUnavailableLoads: 0,
   weightBasis: "BUDGET",
   shareBasis: "VOLUME",
 };
-const report = (rows: unknown[], unpricedLoads = 0) => ({
+const report = (rows: unknown[], unpricedLoads = 0, priceUnavailableLoads = 0) => ({
   from: "2026-12-01",
   to: "2026-12-15",
   totals: {
     orders: rows.length,
     loads: 1,
     unpricedLoads,
+    priceUnavailableLoads,
     feeAllocated: 1_706_773,
     cost: 1_900_000,
     margin: -193_227,
@@ -135,6 +137,22 @@ describe("màn báo cáo", () => {
     mockApi("ACCOUNTANT", { get: { [PNL]: () => report([row], 2) } }, { extra: READ });
     renderScreen(<FreightPnlReport />, "ACCOUNTANT", "?from=2026-12-01&to=2026-12-15");
     expect(await screen.findByText(L.unpricedNote(2))).toBeInTheDocument();
+  });
+
+  it("review fix 2026-12-01: chuyến không lấy được giá đếm riêng ở tổng và ở dòng", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          [PNL]: () => report([{ ...row, unpricedLoads: 1, priceUnavailableLoads: 1 }], 1, 1),
+        },
+      },
+      { extra: READ },
+    );
+    renderScreen(<FreightPnlReport />, "ACCOUNTANT", "?from=2026-12-01&to=2026-12-15");
+    expect(await screen.findByText(L.totals.priceUnavailableLoads)).toBeInTheDocument();
+    expect(screen.getByText(L.priceUnavailableRow(1))).toBeInTheDocument();
+    expect(screen.getByText(L.unpricedRow(1))).toBeInTheDocument();
   });
 
   it("kỳ quá 366 ngày → cảnh báo, KHÔNG gọi BE", async () => {

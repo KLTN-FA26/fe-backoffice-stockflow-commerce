@@ -34,8 +34,8 @@ export const FREIGHT_REVIEW_ACTION_PATHS = {
 } as const;
 
 /**
- * Ngân sách của chuyến (HOP-DONG-API §1.9): FULL — mọi thùng có ngân sách; PARTIAL — một phần (thùng thiếu tính 0, vẫn
- * kiểm, §8 O-9); NONE — đơn lên trước khi áp dụng, không kiểm vượt ngân sách.
+ * Ngân sách của chuyến (HOP-DONG-API §1.9): FULL — mọi thùng có ngân sách, giá được kiểm; PARTIAL — một phần (thùng thiếu
+ * tính 0; review fix 2026-12-01: KHÔNG kiểm, như NONE); NONE — đơn lên trước khi áp dụng, không kiểm vượt ngân sách.
  */
 export const FREIGHT_BUDGET_STATUSES = ["FULL", "PARTIAL", "NONE"] as const;
 export type FreightBudgetStatus = (typeof FREIGHT_BUDGET_STATUSES)[number];
@@ -45,12 +45,17 @@ export const FREIGHT_BUDGET_STATUS = {
   NONE: "NONE",
 } as const satisfies Record<string, FreightBudgetStatus>;
 
-/** Nguồn giá xe lúc đặt (VC-11, §1.10): ước tính của hãng có API, hoặc giá Điều phối nhập (đã thoả thuận, chưa VAT). */
-export const FREIGHT_PRICE_SOURCES = ["CARRIER_ESTIMATE", "DISPATCHER"] as const;
+/**
+ * Nguồn giá xe lúc đặt (VC-11, §1.10): ước tính của hãng có API, hoặc giá Điều phối nhập (đã thoả thuận, chưa VAT). Review
+ * fix 2026-12-01: UNAVAILABLE — chuyến không được kiểm (NONE / PARTIAL) đặt qua hãng API mà hãng không báo giá loại xe đã
+ * xếp: đặt như cũ, giá null (P&L đếm riêng, `priceUnavailableLoads`).
+ */
+export const FREIGHT_PRICE_SOURCES = ["CARRIER_ESTIMATE", "DISPATCHER", "UNAVAILABLE"] as const;
 export type FreightPriceSource = (typeof FREIGHT_PRICE_SOURCES)[number];
 export const FREIGHT_PRICE_SOURCE = {
   CARRIER_ESTIMATE: "CARRIER_ESTIMATE",
   DISPATCHER: "DISPATCHER",
+  UNAVAILABLE: "UNAVAILABLE",
 } as const satisfies Record<string, FreightPriceSource>;
 
 /** Báo cáo lãi lỗ (§1.12, §3.5): phí của đơn chia theo ngân sách từng thùng hay theo số thùng. */
