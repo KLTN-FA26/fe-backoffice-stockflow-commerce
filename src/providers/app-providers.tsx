@@ -8,6 +8,8 @@
  *  - Auth session (added in Phase 0b)
  *  - Mock mode flag (read server-side from USE_MOCK, threaded via context —
  *    see `useIsMock`)
+ *  - Assistant UI flag (read server-side from ASSISTANT_UI, threaded the same
+ *    way — see `useAssistantUi`)
  */
 
 "use client";
@@ -26,7 +28,25 @@ export function useIsMock(): boolean {
   return useContext(MockModeContext);
 }
 
-export function AppProviders({ children, isMock }: { children: React.ReactNode; isMock: boolean }) {
+const AssistantUiContext = createContext(false);
+
+/** Whether the AI assistant UI is switched on (server-derived, see `src/lib/config.ts`). Off by default. */
+export function useAssistantUi(): boolean {
+  return useContext(AssistantUiContext);
+}
+
+/** Đặt cờ trợ lý cho một cây con — test dùng để bật / tắt cờ mà không dựng cả `AppProviders`. */
+export const AssistantUiProvider = AssistantUiContext.Provider;
+
+export function AppProviders({
+  children,
+  isMock,
+  assistantUi = false,
+}: {
+  children: React.ReactNode;
+  isMock: boolean;
+  assistantUi?: boolean;
+}) {
   const [queryClient] = useState(() => makeQueryClient());
 
   // Activate the mock adapter synchronously on first render, BEFORE any
@@ -57,7 +77,9 @@ export function AppProviders({ children, isMock }: { children: React.ReactNode; 
   return (
     <MockModeContext.Provider value={isMock}>
       <QueryClientProvider client={queryClient}>
-        <NuqsAdapter>{children}</NuqsAdapter>
+        <NuqsAdapter>
+          <AssistantUiContext.Provider value={assistantUi}>{children}</AssistantUiContext.Provider>
+        </NuqsAdapter>
       </QueryClientProvider>
     </MockModeContext.Provider>
   );

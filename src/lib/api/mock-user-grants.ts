@@ -83,6 +83,7 @@ import {
   PAYMENT_RECEIPT_PERMISSIONS,
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
+import { ASSISTANT_PERMISSIONS } from "@/constants/assistant";
 import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -631,6 +632,32 @@ const ADDRESS_ENTRY_GRANTS: readonly string[] = [
   FULFILLMENT_CARRIER_PERMISSIONS.update,
 ];
 
+/**
+ * Trợ lý AI, như seed BE: `assistant-conversations` VIEW_PAGE / READ / CREATE cho WAREHOUSE_MANAGER, SALES_STAFF,
+ * ACCOUNTANT, SYSTEM_ADMIN (V20270120000200) và WAREHOUSE_STAFF (V20270120000500); `assistant-feedback:READ` và
+ * `assistant-usage:READ` cho SYSTEM_ADMIN (V20270120001300). Mock admin là System Admin + Warehouse Manager.
+ */
+const ASSISTANT_CHAT = [
+  ASSISTANT_PERMISSIONS.conversationsViewPage,
+  ASSISTANT_PERMISSIONS.conversationsRead,
+  ASSISTANT_PERMISSIONS.conversationsCreate,
+];
+const ASSISTANT_GRANTS: Readonly<Record<string, readonly PermissionCode[]>> = {
+  "USER-ADMIN-01": [
+    ...ASSISTANT_CHAT,
+    ASSISTANT_PERMISSIONS.feedbackRead,
+    ASSISTANT_PERMISSIONS.usageRead,
+  ],
+  "USER-WH-01": ASSISTANT_CHAT,
+  "USER-WH-02": ASSISTANT_CHAT,
+  "USER-WH-03": ASSISTANT_CHAT,
+  "USER-WH-04": ASSISTANT_CHAT,
+  "USER-ACC-01": ASSISTANT_CHAT,
+  "USER-SALE-01": ASSISTANT_CHAT,
+  "USER-SALE-02": ASSISTANT_CHAT,
+  "USER-SALE-03": ASSISTANT_CHAT,
+};
+
 /** Tập mã quyền của một tài khoản demo (rỗng khi không biết userId). */
 export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   const grants = new Set<PermissionCode>(MOCK_USER_GRANTS[userId] ?? []);
@@ -639,5 +666,6 @@ export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   }
   for (const [holders, granted] of FREIGHT_JOIN_GRANTS)
     if ([...grants].some((code) => holders.includes(code))) grants.add(granted);
+  for (const code of ASSISTANT_GRANTS[userId] ?? []) grants.add(code);
   return grants;
 }
