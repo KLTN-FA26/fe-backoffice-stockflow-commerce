@@ -9,6 +9,7 @@ import {
   getDispatch,
   getProductionOrder,
   getSalesOrderBatches,
+  getSalesOrderLines,
   listProductionOrderReceipts,
   listProductionOrders,
 } from "./api";
@@ -29,6 +30,8 @@ export const productionOrderKeys = {
   /** Số đơn bán + cửa sổ giao — dưới root đơn bán: dời cửa sổ giao (feature order) làm mới luôn. */
   salesOrderBatches: (salesOrderId: string) =>
     [SHARED_QUERY_ROOTS.salesOrders, "production-batches", salesOrderId] as const,
+  salesOrderLines: (salesOrderId: string) =>
+    [SHARED_QUERY_ROOTS.salesOrders, "production-lines", salesOrderId] as const,
 };
 
 export const scheduleKeys = {
@@ -77,6 +80,17 @@ export function useSalesOrderBatches(salesOrderId: string | undefined, enabled =
     queryKey: productionOrderKeys.salesOrderBatches(salesOrderId ?? ""),
     queryFn: ({ signal }) => getSalesOrderBatches(salesOrderId ?? "", signal),
     enabled: enabled && Boolean(salesOrderId),
+    retry: noRetryOn4xx,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** Thiết kế của từng dòng đơn bán — panel lập Đơn sản xuất hiện hàng in là hàng nào. */
+export function useSalesOrderLines(salesOrderId: string, enabled = true) {
+  return useQuery({
+    queryKey: productionOrderKeys.salesOrderLines(salesOrderId),
+    queryFn: ({ signal }) => getSalesOrderLines(salesOrderId, signal),
+    enabled,
     retry: noRetryOn4xx,
     ...QUERY_TIMES.detail,
   });

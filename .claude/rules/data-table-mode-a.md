@@ -60,8 +60,12 @@ Một hàng data-dense: search input bên trái → icon công cụ → nút exp
 | Xoá/bulk destructive          | —              | `danger`                                            |
 
 - **Ít lựa chọn thì hiện sẵn, không giấu sau biểu tượng** (WF4 UX S01-4): lọc trạng thái có 2–4 giá trị → nút chọn
-  nhanh nằm trên thanh (`ListToolbar` tự làm, `LIST_TOOLBAR_LIMITS.statusInlineMax`); lọc hai trạng thái kiểu "Chỉ cảnh
-  báo" → `ToolbarSwitch` trong `tools`. Danh sách chọn (trạng thái / `Tìm theo` / cột) chỉ có ô "Tìm…" khi > 10 mục.
+  nhanh nằm trên thanh (`ListToolbar` tự làm, `LIST_TOOLBAR_LIMITS.statusInlineMax`). Danh sách chọn (trạng thái /
+  `Tìm theo` / cột / cột của bảng "Bộ lọc") chỉ có ô "Tìm…" khi > 10 mục.
+- **Lọc hai trạng thái kiểu "Chỉ cảnh báo"** (chốt 2026-12-01, thay `ToolbarSwitch`): KHÔNG đặt công tắc rời trên hàng
+  tìm kiếm. Đặt thành lọc trên header cột tương ứng (`HeaderOptionFilter` một lựa chọn) và một cột ô tick trong bảng
+  "Bộ lọc" — cùng một khoá URL; bật thì có chip trên thanh cấu hình để bỏ. Mẫu: lịch sản xuất (`ScheduleToolbar`,
+  `ScheduleHeaderFilters`).
 - Mặc định button công cụ nền/viền **trung tính**, chỉ icon có màu tone (thang tươi `--dot-*`).
 - **Active state chỉ bật khi config thật sự khác mặc định** (border tone + bg tone ~10%).
   `open`, `focus-visible`, hover, auto-highlight của `cmdk` **không được** trông như active.

@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 
 const FRAME =
   "border-border-default bg-bg-subtle flex items-center justify-center overflow-hidden rounded-[var(--r-sm)] border";
-const SIZE = { full: "h-72 w-full", thumb: "size-32 shrink-0" } as const;
+// `row`: ảnh nhỏ nằm trong một dòng bảng (cột ảnh) — không làm dòng cao quá
+const SIZE = { full: "h-72 w-full", thumb: "size-32 shrink-0", row: "size-20 shrink-0" } as const;
 
 /**
  * Xem trước file qua link ký ngắn hạn của BE (không qua next/image — domain đổi theo kho lưu trữ).

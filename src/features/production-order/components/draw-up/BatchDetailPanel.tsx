@@ -4,14 +4,16 @@ import Link from "next/link";
 
 import {
   ADMIN_ROUTES,
+  DESIGN_SNAPSHOT_PERMISSIONS,
   ORDER_DELIVERY_BATCH_PERMISSIONS,
+  ORDER_PERMISSIONS,
   ORDER_SHIPPING_WAREHOUSE_LABELS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
 } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 
-import { useSalesOrderBatches } from "@/features/production-order/queries";
+import { useSalesOrderBatches, useSalesOrderLines } from "@/features/production-order/queries";
 import { batchLineBreakdown, sortFlags } from "@/features/production-order/schedule-selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
@@ -20,7 +22,7 @@ import { Alert } from "@/components/shared/Alert";
 import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 
-import { formatWindow, shortId } from "../parts";
+import { formatWindow } from "../parts";
 import { BatchLinesTable } from "./BatchLinesTable";
 import { DrawUpForm } from "./DrawUpForm";
 import { SalesOrderProductionOrders } from "./SalesOrderProductionOrders";
@@ -77,6 +79,9 @@ export function BatchDetailPanel({
   const current = batches.find((item) => item.seq === batch.seq);
   const rows = batchLineBreakdown(batch, current?.lines);
   const seqOf = (batchId: string) => batches.find((item) => item.batchId === batchId)?.seq;
+  // Hàng in là hàng nào: thiết kế của từng dòng đơn bán (cần đọc được đơn bán; xem ảnh cần design-snapshots:READ)
+  const orderLines = useSalesOrderLines(batch.salesOrderId, can(ORDER_PERMISSIONS.read));
+  const designs = new Map((orderLines.data?.lines ?? []).map((line) => [line.lineId, line]));
 
   return (
     <SlideOverPanel
@@ -107,17 +112,24 @@ export function BatchDetailPanel({
             )}
           </Fact>
           <Fact label={L.warehouse} mono>
+            {/* Có kho mà BE chưa kèm mã → "—", không hiện id (backoffice-erp-ui B17b) */}
             {batch.shippingWarehouseCode ??
-              (batch.shippingWarehouseId
-                ? shortId(batch.shippingWarehouseId)
-                : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none)}
+              (batch.shippingWarehouseId ? "—" : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none)}
           </Fact>
         </FactGrid>
         {batch.alerts.length > 0 && <DelayFlags flags={sortFlags(batch.alerts)} />}
 
         <Section id="batch-lines" title={L.linesTitle} hint={L.linesHint}>
           {schedule.isError && <Alert tone="info">{L.coverageUnavailable}</Alert>}
-          <BatchLinesTable rows={rows} withCoverage={Boolean(current?.lines.length)} />
+          <BatchLinesTable
+            rows={rows}
+            withCoverage={Boolean(current?.lines.length)}
+            designOf={orderLines.data ? (id) => designs.get(id) : undefined}
+            onRefreshPreview={() => void orderLines.refetch()}
+            previewCustomerId={
+              can(DESIGN_SNAPSHOT_PERMISSIONS.read) ? (batch.customerId ?? null) : null
+            }
+          />
         </Section>
 
         <Section id="batch-production-orders" title={L.existingTitle}>

@@ -2,7 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DELAY_ALERT_LABELS, PRODUCTION_LABELS, STORAGE_KEYS } from "@/constants";
+import {
+  DELAY_ALERT_LABELS,
+  ORDER_PERMISSIONS,
+  PRODUCTION_LABELS,
+  STORAGE_KEYS,
+} from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 import { clickRowAction, openRowMenu } from "@/test/ui-actions";
@@ -221,13 +226,48 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     await waitFor(() => expect(lastScheduleParams(get)).toMatchObject({ producerId: PRODUCER_ID }));
   });
 
-  it("công tắc Chỉ cảnh báo hiện sẵn trên thanh công cụ → bật gửi alertsOnly cho BE", async () => {
+  it("lọc trên header cột Cảnh báo → gửi alertsOnly, cùng state với Bộ lọc", async () => {
     const user = userEvent.setup();
     const { get } = setup();
     await screen.findByText("SO-2026-0050");
-    await user.click(screen.getByRole("switch", { name: L.alertsSwitch }));
+    const header = within(await panel()).getByRole("columnheader", { name: /^Cảnh báo/ });
+    await user.click(within(header).getByRole("button", { name: `Lọc ${D.alerts}` }));
+    await user.click(await screen.findByRole("option", { name: L.alertsOnly }));
     await waitFor(() => expect(lastScheduleParams(get)).toMatchObject({ alertsOnly: true }));
-    expect(screen.getByRole("switch", { name: L.alertsSwitch })).toBeChecked();
+    expect(screen.getByRole("button", { name: `Xoá ${L.alertsFilter}` })).toBeInTheDocument();
+  });
+
+  it("cột Dòng thiếu nhiều SKU: dấu phẩy nằm ngoài khối không bẻ dòng (để xuống dòng được, không đè cột bên)", async () => {
+    setupData({
+      shortBatches: [
+        shortBatch({
+          lines: [
+            { orderLineId: "ol-1", sku: "LY-GIAY-0318800259-02", cartons: 6 },
+            { orderLineId: "ol-2", sku: "LY-NHUA-0318800259-03", cartons: 4 },
+          ],
+        }),
+      ],
+    });
+    const sku = await screen.findByText("LY-GIAY-0318800259-02 × 6");
+    expect(sku).toHaveClass("whitespace-nowrap");
+    expect(sku.parentElement?.textContent).toBe(
+      "LY-GIAY-0318800259-02 × 6, LY-NHUA-0318800259-03 × 4",
+    );
+    expect(sku.textContent).not.toContain(",");
+  });
+
+  it("'Chỉ dòng có cảnh báo' nằm trong Bộ lọc (không còn công tắc rời) → tick gửi alertsOnly, có chip để bỏ", async () => {
+    const user = userEvent.setup();
+    const { get } = setup();
+    await screen.findByText("SO-2026-0050");
+    expect(screen.queryByRole("switch")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    await user.click(await screen.findByRole("option", { name: L.alertsOnly }));
+    await waitFor(() => expect(lastScheduleParams(get)).toMatchObject({ alertsOnly: true }));
+    await user.keyboard("{Escape}");
+    // Bỏ lọc → tham số trùng lần tải đầu nên React Query dùng cache, không gọi lại — kiểm chip biến mất
+    await user.click(screen.getByRole("button", { name: `Xoá ${L.alertsFilter}` }));
+    expect(screen.queryByRole("button", { name: `Xoá ${L.alertsFilter}` })).toBeNull();
   });
 
   describe("ẩn hiện cột (tab Đơn sản xuất đang mở)", () => {
@@ -410,9 +450,12 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
   describe("panel chi tiết đợt — đủ thông tin trước khi lập", () => {
     const SO_BATCHES = "/orders/so-2/delivery-batches";
 
-    function setupPanel(routes: Record<string, () => unknown> = {}) {
+    function setupPanel(
+      routes: Record<string, () => unknown> = {},
+      permissions: readonly PermissionCode[] = PRODUCTION_ACTORS.coordinator,
+    ) {
       const user = userEvent.setup();
-      const spies = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
+      const spies = mockProductionApi(permissions, {
         get: {
           "/production-schedule": () => schedule(),
           "/producers": () => bePage([producerDto]),
@@ -458,6 +501,45 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
           .map((cell) => cell.textContent),
       ).toEqual(["CUS-BAG-009", "10", "1", "3", "6"]);
       expect(await within(dialog).findByText("PRD-EXIST-01")).toBeInTheDocument();
+    });
+
+    it("đọc được đơn bán → cột Ảnh hiện ảnh nhỏ (previewUrl BE ký sẵn) và cột Thiết kế hiện tên", async () => {
+      const { user } = setupPanel(
+        {
+          // Dạng dữ liệu thật: dòng có tên + ảnh ký sẵn, không có designSnapshotId
+          "/orders/so-2": () => ({
+            lines: [
+              {
+                lineId: "ol-9",
+                designName: "Túi giấy logo ACME",
+                previewUrl: "https://files.example.com/preview.png",
+              },
+            ],
+          }),
+        },
+        [...PRODUCTION_ACTORS.coordinator, ORDER_PERMISSIONS.read],
+      );
+      const dialog = await openPanel(user);
+      const lines = within(dialog).getByRole("region", { name: D.linesTitle });
+      expect(await within(lines).findByText("Túi giấy logo ACME")).toBeInTheDocument();
+      // Ảnh là cột riêng, hiện thẳng trong dòng (không phải nút mở)
+      expect(
+        within(lines).getByRole("columnheader", { name: PRODUCTION_LABELS.detail.lineImage }),
+      ).toBeInTheDocument();
+      expect(
+        within(lines).getByRole("img", { name: "Thiết kế: Túi giấy logo ACME" }),
+      ).toHaveAttribute("src", "https://files.example.com/preview.png");
+      expect(within(lines).queryByText(PRODUCTION_LABELS.detail.designNone)).toBeNull();
+    });
+
+    it("không có quyền đọc đơn bán → không gọi /orders/{id}, không có cột Thiết kế", async () => {
+      const { user, get } = setupPanel();
+      const dialog = await openPanel(user);
+      const lines = within(dialog).getByRole("region", { name: D.linesTitle });
+      expect(
+        within(lines).queryByRole("columnheader", { name: PRODUCTION_LABELS.detail.lineDesign }),
+      ).toBeNull();
+      expect(get.mock.calls.some(([url]) => url === "/orders/so-2")).toBe(false);
     });
 
     it("không đọc được lịch giao → báo, vẫn hiện số còn thiếu và vẫn lập được với body không đổi", async () => {

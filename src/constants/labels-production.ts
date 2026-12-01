@@ -229,6 +229,7 @@ export const PRODUCTION_LABELS = {
     notes: "Ghi chú & lý do",
     lineRemaining: "Còn thiếu",
     lineDesign: "Thiết kế",
+    lineImage: "Ảnh",
     viewDesign: (sku: string) => `Xem thiết kế ${sku}`,
     designNone: "Chưa gắn thiết kế",
     moreActions: "Thao tác khác với đơn sản xuất",
@@ -489,8 +490,9 @@ export const PRODUCTION_LABELS = {
     dateRange: "Khoảng ngày",
     from: "Từ ngày",
     to: "Đến ngày",
-    /** Công tắc hiện sẵn trên thanh công cụ (thay hộp tích trong lọc cột Cảnh báo). */
-    alertsSwitch: "Chỉ cảnh báo",
+    /** Cột "Cảnh báo" trong bảng "Bộ lọc" — một ô tick, gom cùng các lọc khác thay vì công tắc rời trên thanh. */
+    alertsFilter: "Cảnh báo",
+    alertsOnly: "Chỉ dòng có cảnh báo",
     all: "Tất cả",
     optionSearch: "Gõ để tìm…",
     optionEmpty: "Không có lựa chọn khớp",
