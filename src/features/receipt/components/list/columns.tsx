@@ -65,9 +65,7 @@ export function buildReceiptColumns(
       cell: (row) =>
         row.productionOrderCode ? (
           <span className="inline-flex flex-col">
-            <span className={CELL.ref} title={row.productionOrderId ?? undefined}>
-              {row.productionOrderCode}
-            </span>
+            <span className={CELL.ref}>{row.productionOrderCode}</span>
             {row.producerName && (
               <span className="text-ink-tertiary mt-0.5 text-xs">{row.producerName}</span>
             )}

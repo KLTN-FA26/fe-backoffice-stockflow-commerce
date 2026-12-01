@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 import { Plus } from "lucide-react";
 
@@ -13,8 +13,6 @@ import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { CreateProductionReceiptDialog } from "./CreateProductionReceiptDialog";
-
-const REASON_ID = "gr-create-disabled-reason";
 
 /**
  * Nút "Lập phiếu nhập" trong `ListToolbar actions` (data-table-mode-a §1), hoặc `header`: nút "Tạo mới" trên thanh
@@ -39,6 +37,7 @@ export function CreateReceiptAction({
   const can = usePermissionChecker();
   const gate = productionReceiptCreateGate(can);
   const [clicked, setClicked] = useState(false);
+  const reasonId = useId();
   // `?createFor=` (khác `?productionOrder=` là bộ lọc danh sách) — mở từ một Đơn sản xuất: hộp Lập mở sẵn với đơn đó đã chọn (bỏ tham số khi đóng)
   const [linked, setLinked] = useQueryState("createFor", parseAsString);
   const open = clicked || (handleLink && !!linked && !!gate && !gate.disabledReason);
@@ -54,6 +53,7 @@ export function CreateReceiptAction({
       <HeaderCreateButton
         disabled={!!reason}
         aria-label={RECEIVING_LABELS.createAria}
+        aria-describedby={reason ? reasonId : undefined}
         tooltip={reason ?? RECEIPT_COUNT_LABELS.create.title}
         onClick={() => setClicked(true)}
       />
@@ -63,7 +63,7 @@ export function CreateReceiptAction({
       <Button
         type="button"
         disabled={!!reason}
-        aria-describedby={reason ? REASON_ID : undefined}
+        aria-describedby={reason ? reasonId : undefined}
         onClick={() => setClicked(true)}
         className={cn(
           "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse",
@@ -78,8 +78,9 @@ export function CreateReceiptAction({
   return (
     <>
       {button}
-      {reason && !header && (
-        <span id={REASON_ID} className="sr-only">
+      {/* Lý do khoá cho trình đọc màn hình — tooltip không đọc được khi nút bị khoá */}
+      {reason && (
+        <span id={reasonId} className="sr-only">
           {reason}
         </span>
       )}

@@ -86,7 +86,6 @@ export const DESIGN_DETAIL_LABELS = {
   lifecycle: "Vòng đời thiết kế",
   steps: { DRAFT: "Khách soạn", PENDING_REVIEW: "Chờ duyệt", APPROVED: "Đã duyệt" },
   archived: "Đã lưu trữ",
-  code: "Mã thiết kế",
   customer: "Khách hàng",
   product: "Sản phẩm · biến thể",
   sku: "SKU phôi",
@@ -116,7 +115,6 @@ export const DESIGN_DETAIL_LABELS = {
 
 /** Chữ trang chi tiết vòng duyệt dự án (object page ERP). */
 export const ROUND_DETAIL_LABELS = {
-  code: "Mã vòng duyệt",
   profile: "Hồ sơ vòng duyệt",
   lifecycle: "Vòng đời vòng duyệt",
   customer: "Khách hàng",

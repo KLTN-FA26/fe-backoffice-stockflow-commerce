@@ -1,48 +1,39 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { PackageOpen, Plus } from "lucide-react";
+import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
+import { PackageOpen } from "lucide-react";
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { GOODS_RECEIPT_PERMISSIONS } from "@/constants/permissions";
-import { RETURN_ROUTES, RETURN_STORAGE_KEYS } from "@/constants/returns";
-import { usePagedList } from "@/hooks/use-paged-list";
+import { RETURN_ROUTES } from "@/constants/returns";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageTabs } from "@/components/shared/PageTabs";
-import { Button } from "@/components/ui/button";
-
-import { useReturnReceipts } from "../queries";
 
 import { CreateReturnReceiptDialog } from "./CreateReturnReceiptDialog";
 import { RETURN_RECEIPT_COPY } from "./primitives";
-import { RETURN_RECEIPT_COLUMNS } from "./receipt-columns";
+import { returnReceiptColumns } from "./receipt-columns";
+import { ReturnReceiptListToolbar } from "./ReturnReceiptListToolbar";
+import { useReturnReceiptListState } from "./useReturnReceiptListState";
 
 const L = RETURN_RECEIPT_LABELS;
-const NO_SORT = new Set<string>();
-const TABS = ["draft", "all"] as const;
 const ROUTE_SEGMENT = RETURN_ROUTES.receipts.list.split("/").at(-1);
 
 function ReturnReceiptListContent() {
   const router = useRouter();
-  const canRead = useCan(GOODS_RECEIPT_PERMISSIONS.read);
   // UI-only — Backend phải re-check (`procurement-goods-receipts:CREATE`, ReturnReceiptController)
   const canCreate = useCan(GOODS_RECEIPT_PERMISSIONS.create);
-  const paged = usePagedList(RETURN_STORAGE_KEYS.receiptsConfig, NO_SORT);
-  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("draft"));
+  const s = useReturnReceiptListState();
   // Link "Lập phiếu nhập hàng hoàn" từ chi tiết RMA: `?create=true&returnRequestId=…`
   const [creating, setCreating] = useQueryState("create", parseAsBoolean);
   const [returnRequestId, setReturnRequestId] = useQueryState("returnRequestId", parseAsString);
-  const query = useReturnReceipts(
-    {
-      page: paged.apiPage,
-      size: paged.pageSize,
-      statuses: tab === "draft" ? ["DRAFT"] : undefined,
-    },
-    { enabled: canRead },
+  const columns = returnReceiptColumns(
+    s.columnState.visible,
+    s.tab === "all" ? { values: s.statuses, onChange: s.setStatuses } : null,
   );
   const closeCreate = () => {
     void setCreating(null);
@@ -52,44 +43,58 @@ function ReturnReceiptListContent() {
   return (
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageTabs
-          idPrefix="return-receipts"
-          ariaLabel={L.pageTitle}
-          value={tab}
-          onChange={(next) => {
-            void setTab(next);
-            paged.resetPage();
-          }}
-          tabs={[
-            { value: "draft", label: L.tabs.draft },
-            { value: "all", label: L.tabs.all },
-          ]}
-        />
-        {canCreate && (
-          <Button size="sm" onClick={() => void setCreating(true)}>
-            <Plus className="size-3.5" /> {L.create}
-          </Button>
-        )}
-      </div>
+      {/* Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1) */}
+      {canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={L.createAria}
+            tooltip={L.createTooltip}
+            onClick={() => void setCreating(true)}
+          />
+        </HeaderActions>
+      )}
+      {s.canRead && (
+        <>
+          <PageTabs
+            idPrefix="return-receipts"
+            ariaLabel={L.pageTitle}
+            value={s.tab}
+            onChange={s.changeTab}
+            tabs={[
+              { value: "draft", label: L.tabs.draft },
+              { value: "all", label: L.tabs.all },
+            ]}
+          />
+          <ReturnReceiptListToolbar
+            search={s.q}
+            onSearchChange={s.setSearch}
+            statuses={s.statuses}
+            onClearStatuses={() => s.setStatuses([])}
+            columns={s.columnState}
+            onResetAll={s.resetAll}
+          />
+        </>
+      )}
       <ServerTableBody
-        query={query}
-        canRead={canRead}
-        columns={RETURN_RECEIPT_COLUMNS}
+        query={s.query}
+        canRead={s.canRead}
+        columns={columns}
         rowKey={(row) => row.id}
         onRowClick={(row) => router.push(RETURN_ROUTES.receipts.detail(row.id))}
         noun="phiếu nhập hàng hoàn"
         errorCopy={RETURN_RECEIPT_COPY}
-        hasFilters={false}
-        onClearFilters={paged.resetPage}
+        hasFilters={s.hasFilters}
+        onClearFilters={s.clearFilters}
         empty={{
           icon: <PackageOpen className="size-8" />,
           title: L.emptyTitle,
           description: L.emptyDescription,
         }}
-        pageSize={paged.pageSize}
-        onPageChange={paged.goToPage}
-        onPageSizeChange={paged.changePageSize}
+        pageSize={s.paged.pageSize}
+        onPageChange={s.paged.goToPage}
+        onPageSizeChange={s.paged.changePageSize}
+        stickyHeader
+        emptyInTable
       />
       <CreateReturnReceiptDialog
         open={canCreate && creating === true}

@@ -56,8 +56,6 @@ function QuoteDetailContent({ id }: { id: string }) {
             ? `${quote.quoteNumber} · ${QUOTE_LIST_LABELS.revision(quote.revision)}`
             : quote.quoteNumber
         }
-        code={quote.id}
-        codeLabel="ID báo giá"
         status={{
           tone: QUOTE_STATUS_TONE_KEY[quote.status],
           label: QUOTE_STATUS_LABELS[quote.status],
