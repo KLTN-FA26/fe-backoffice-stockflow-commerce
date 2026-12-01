@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { MapPin } from "lucide-react";
 
 import { ADDRESS_SUGGESTION_LABELS as L } from "@/constants";
@@ -52,7 +52,8 @@ export function AddressAutocomplete({
   id,
 }: AddressAutocompleteProps) {
   const [open, setOpen] = useState(false);
-  const statusId = `${id ?? ariaLabel}-location-status`;
+  // useId, not the label: an id built from "Địa chỉ lấy hàng" would hold spaces, which aria-describedby splits on.
+  const statusId = `${useId()}-location-status`;
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <InputCombobox

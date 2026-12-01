@@ -91,6 +91,30 @@ describe("AddressAutocomplete (kltn-docs 18 BR-13)", () => {
     expect(box).toHaveValue("36 Trần Duy Hưng");
   });
 
+  it("dòng trạng thái là mô tả của ô, kể cả khi nhãn có dấu cách; hai ô không trùng id", () => {
+    render(
+      <>
+        <Harness />
+        <AddressAutocomplete
+          ariaLabel="Địa chỉ lấy hàng"
+          value=""
+          located
+          suggestions={[]}
+          onChange={() => {}}
+          onPick={() => {}}
+        />
+      </>,
+    );
+    const first = screen.getByRole("combobox", { name: "Địa chỉ" });
+    const second = screen.getByRole("combobox", { name: "Địa chỉ lấy hàng" });
+
+    expect(first).toHaveAccessibleDescription(L.notLocated);
+    expect(second).toHaveAccessibleDescription(L.located);
+    expect(first.getAttribute("aria-describedby")).not.toBe(
+      second.getAttribute("aria-describedby"),
+    );
+  });
+
   it("AddressLocationStatus: chữ theo có / không toạ độ", () => {
     const { rerender } = render(<AddressLocationStatus located={false} />);
     expect(screen.getByText(L.notLocated)).toBeInTheDocument();
