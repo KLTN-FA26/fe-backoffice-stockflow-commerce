@@ -34,6 +34,7 @@ const MESSAGES = {
   CHAT_CLIENT_MESSAGE_ID_REUSED: [409, "Mã tin nhắn phía máy khách đã dùng cho một tin nhắn khác"],
   CHAT_CARD_ACTION_NOT_ALLOWED: [409, "Thao tác này không dùng được trên thẻ này"],
   CHAT_DESIGN_NOT_APPROVED: [409, "Bản thiết kế chưa được duyệt; báo giá chỉ lập sau khi duyệt"],
+  DESIGN_QUOTE_REQUEST_CLOSED: [409, "Yêu cầu báo giá đã đóng"],
   PAYLOAD_TOO_LARGE: [413, "Tệp quá lớn"],
   UNSUPPORTED_MEDIA_TYPE: [415, "Định dạng tệp không được chấp nhận"],
 } as const satisfies Record<string, readonly [number, string]>;

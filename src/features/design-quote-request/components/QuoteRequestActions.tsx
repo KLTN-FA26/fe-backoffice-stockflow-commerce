@@ -22,9 +22,9 @@ import { quoteRequestActions, quoteRequestName } from "../lifecycle";
 import type { LucideIcon } from "lucide-react";
 import type { QuoteRequestAction } from "../lifecycle";
 import type { CloseRequestInput } from "../mutations";
-import type { QuoteRequest } from "../types";
+import type { ProjectQuoteRequest } from "../types";
 
-/** Phần của mutation đóng mà ô hành động cần; mỗi danh sách tự giữ hook đóng của loại yêu cầu mình. */
+/** Phần của mutation đóng mà ô hành động cần; danh sách giữ một hook đóng cho mọi dòng. */
 export interface CloseRequestMutation {
   mutate: (input: CloseRequestInput, options?: { onSuccess?: () => void }) => void;
   isPending: boolean;
@@ -51,8 +51,8 @@ const PRIMARY_CLASS =
 /**
  * Ô "Thao tác" (backoffice-erp-ui A6) và nút của header trang chi tiết: "Lập báo giá" là việc chính của hộp yêu cầu nên
  * hiện thành nút riêng khi lập được (rà UI WF-02 bo-02 — không giấu trong "⋯"); "Mở chat", "Đóng" (cuối, chữ đỏ) và
- * "Lập báo giá" khi đang tắt (kèm lý do ở dòng phụ) nằm trong menu "⋯". Tên truy cập của các nút kèm tên thiết kế / dự
- * án của dòng. Nút nào hiện, nút nào tắt do `quoteRequestActions` quyết.
+ * "Lập báo giá" khi đang tắt (kèm lý do ở dòng phụ) nằm trong menu "⋯". Tên truy cập của các nút kèm tên dự án của
+ * dòng. Nút nào hiện, nút nào tắt do `quoteRequestActions` quyết.
  */
 export function QuoteRequestActions({
   row,
@@ -60,7 +60,7 @@ export function QuoteRequestActions({
   viewHref,
   placement = "row",
 }: {
-  row: QuoteRequest;
+  row: ProjectQuoteRequest;
   close: CloseRequestMutation;
   /** Có → mục đầu "Xem chi tiết" dẫn tới trang chi tiết của yêu cầu dự án. */
   viewHref?: string;
@@ -70,8 +70,7 @@ export function QuoteRequestActions({
   const router = useRouter();
   const can = usePermissionChecker();
   const [confirming, setConfirming] = useState(false);
-  // A project request is closed with a reason the customer reads (BE #451); a design's request is not.
-  const needsReason = "lines" in row;
+  // Closing without a quote takes a reason the customer reads (BE #451).
   const [reason, setReason] = useState("");
   const [reasonTouched, setReasonTouched] = useState(false);
   const trimmed = reason.trim();
@@ -140,7 +139,7 @@ export function QuoteRequestActions({
           open={confirming}
           onOpenChange={setConfirming}
           title={COPY.closeTitle}
-          description={needsReason ? COPY.closeProjectDescription : COPY.closeDescription}
+          description={COPY.closeProjectDescription}
           confirmLabel={COPY.close}
           variant="default"
           closeOnConfirm={false}
@@ -151,38 +150,37 @@ export function QuoteRequestActions({
               : undefined
           }
           onConfirm={() => {
-            if (needsReason && !reasonValid) {
+            if (!reasonValid) {
               setReasonTouched(true);
               return;
             }
-            close.mutate(needsReason ? { id: row.id, reason: trimmed } : { id: row.id }, {
-              onSuccess: () => setConfirming(false),
-            });
+            close.mutate(
+              { id: row.id, reason: trimmed },
+              { onSuccess: () => setConfirming(false) },
+            );
           }}
         >
-          {needsReason && (
-            <div className="space-y-1.5">
-              <Label htmlFor={`close-reason-${row.id}`}>{COPY.closeReasonLabel}</Label>
-              <Textarea
-                id={`close-reason-${row.id}`}
-                value={reason}
-                maxLength={CLOSE_REASON_MAX}
-                rows={3}
-                placeholder={COPY.closeReasonPlaceholder}
-                aria-invalid={reasonTouched && !reasonValid ? true : undefined}
-                aria-describedby={
-                  reasonTouched && !reasonValid ? `close-reason-${row.id}-error` : undefined
-                }
-                onChange={(event) => setReason(event.target.value)}
-                onBlur={() => setReasonTouched(true)}
-              />
-              {reasonTouched && !reasonValid && (
-                <p id={`close-reason-${row.id}-error`} role="alert" className="text-danger text-xs">
-                  {COPY.closeReasonRequired}
-                </p>
-              )}
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <Label htmlFor={`close-reason-${row.id}`}>{COPY.closeReasonLabel}</Label>
+            <Textarea
+              id={`close-reason-${row.id}`}
+              value={reason}
+              maxLength={CLOSE_REASON_MAX}
+              rows={3}
+              placeholder={COPY.closeReasonPlaceholder}
+              aria-invalid={reasonTouched && !reasonValid ? true : undefined}
+              aria-describedby={
+                reasonTouched && !reasonValid ? `close-reason-${row.id}-error` : undefined
+              }
+              onChange={(event) => setReason(event.target.value)}
+              onBlur={() => setReasonTouched(true)}
+            />
+            {reasonTouched && !reasonValid && (
+              <p id={`close-reason-${row.id}-error`} role="alert" className="text-danger text-xs">
+                {COPY.closeReasonRequired}
+              </p>
+            )}
+          </div>
         </ConfirmDialog>
       </RowActionsMenu>
     </div>

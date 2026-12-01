@@ -61,19 +61,30 @@ export function quoteRequestView(card: ChatCard): QuoteRequestView {
 }
 
 /**
- * Vì sao thẻ yêu cầu báo giá chưa lập báo giá được (không có `CREATE_QUOTE`): câu một dòng theo trạng thái thiết kế,
- * `null` khi không có lý do liên quan tới thiết kế. Bản trả lại (DRAFT) và đã xoá (ARCHIVED) không phải "chờ duyệt".
+ * Thẻ có `scope = "DESIGN"` là yêu cầu báo giá từng bản — đã bỏ (BE PR #560): BE đã đóng các yêu cầu đó, bấm "Lập báo
+ * giá" thì nhận 409 `DESIGN_QUOTE_REQUEST_CLOSED`. Chỉ thẻ yêu cầu dự án còn lập báo giá được.
+ */
+export const isLegacyDesignQuoteRequest = (view: QuoteRequestView): boolean =>
+  view.scope === "DESIGN";
+
+/**
+ * "Lập báo giá" trên thẻ: theo `card.staffActions` của BE (`CREATE_QUOTE`), trừ thẻ yêu cầu từng bản cũ — không vẽ nút dù
+ * BE còn liệt kê.
+ */
+export function offersCreateQuote(card: ChatCard): boolean {
+  return (
+    !isLegacyDesignQuoteRequest(quoteRequestView(card)) &&
+    card.staffActions.includes("CREATE_QUOTE")
+  );
+}
+
+/**
+ * Vì sao thẻ yêu cầu báo giá dự án chưa lập báo giá được (không có `CREATE_QUOTE`): còn thiết kế chưa duyệt. `null` khi
+ * không có lý do liên quan tới thiết kế, và cho thẻ yêu cầu từng bản cũ (không bao giờ lập báo giá được nữa).
  */
 export function designWaitNote(view: QuoteRequestView): string | null {
-  if (view.scope === "PROJECT") {
-    return view.lines.some((line) => line.designStatus !== "APPROVED")
-      ? "Chờ duyệt thiết kế"
-      : null;
-  }
-  if (view.designStatus === null || view.designStatus === "APPROVED") return null;
-  if (view.designStatus === "ARCHIVED") return "Thiết kế đã bị xoá";
-  if (view.designStatus === "DRAFT") return "Khách đang sửa thiết kế";
-  return "Chờ duyệt thiết kế";
+  if (isLegacyDesignQuoteRequest(view)) return null;
+  return view.lines.some((line) => line.designStatus !== "APPROVED") ? "Chờ duyệt thiết kế" : null;
 }
 
 export const DESIGN_STATUS_LABELS: Readonly<Record<string, string>> = {

@@ -41,7 +41,7 @@ export interface RoleTile {
 }
 
 /**
- * Sale: yêu cầu báo giá mới (đơn lẻ + dự án, OPEN), báo giá sắp hết hạn, tin chat chưa đọc. Kế toán (người lập phiếu
+ * Sale: yêu cầu báo giá mới (theo dự án, OPEN), báo giá sắp hết hạn, tin chat chưa đọc. Kế toán (người lập phiếu
  * thu): đợt đến hạn chưa thu (`owing=true`, BE-5), đợt quá hạn (`overdue=true`), đơn chờ duyệt công nợ (FLOW-1). Mỗi ô
  * dẫn tới danh sách đã lọc đúng tập nó đếm.
  */
@@ -52,12 +52,9 @@ export const ROLE_TILES: readonly RoleTile[] = [
     icon: FileInput,
     tone: "info",
     permissions: [DESIGN_QUOTE_REQUEST_PERMISSIONS.read],
-    href: ADMIN_ROUTES.designQuoteRequests.list,
+    href: ADMIN_ROUTES.designProjectQuoteRequests.list,
     kind: "count",
-    sources: [
-      { path: ROLE_DASHBOARD_API.designQuoteRequests, params: { status: "OPEN" } },
-      { path: ROLE_DASHBOARD_API.projectQuoteRequests, params: { status: "OPEN" } },
-    ],
+    sources: [{ path: ROLE_DASHBOARD_API.projectQuoteRequests, params: { status: "OPEN" } }],
   },
   {
     key: "expiring-quotes",

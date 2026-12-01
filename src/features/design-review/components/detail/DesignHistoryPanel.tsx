@@ -73,7 +73,7 @@ const uniqueOptions = (pairs: readonly (readonly [string, string])[]) =>
   [...new Map(pairs).entries()].map(([value, label]) => ({ value, label }));
 
 /**
- * Lịch sử quyết định của thiết kế dạng bảng trong tab "Lịch sử" (backoffice-erp-ui B16, cùng dáng bảng lịch sử sản phẩm; tên tab là tiêu đề): lọc trên header
+ * Lịch sử quyết định của thiết kế dạng bảng dưới mục "Lịch sử" (backoffice-erp-ui B16, cùng dáng bảng lịch sử sản phẩm): lọc trên header
  * (thời gian, thay đổi, người thực hiện, ghi chú), sắp xếp, phân trang. BE không có tham số lọc → tải tối đa 200 dòng
  * mới nhất một lần rồi lọc ở FE; ghi rõ phạm vi khi tổng nhiều hơn. Ghi chú chỉ hiện phần do người gõ (`historyNote`).
  */

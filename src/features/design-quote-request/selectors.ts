@@ -4,7 +4,7 @@
 
 import { QUOTE_REQUEST_WAIT_HOURS } from "@/constants/numbers";
 
-import type { QuoteRequest } from "./types";
+import type { ProjectQuoteRequest } from "./types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -23,7 +23,7 @@ export interface Waiting {
  * Yêu cầu đã đóng thì không còn chờ → `null`.
  */
 export function waitingOf(
-  row: Pick<QuoteRequest, "status" | "requestedAt">,
+  row: Pick<ProjectQuoteRequest, "status" | "requestedAt">,
   now: Date,
 ): Waiting | null {
   if (row.status !== "OPEN") return null;

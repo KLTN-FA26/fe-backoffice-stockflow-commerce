@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_PERMISSIONS } from "@/constants";
+
+import { isStaleApiError } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
-import { bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
 import { ChatConversationScreen, ChatInbox } from "..";
@@ -15,11 +17,13 @@ import {
   conversation,
   customerText,
   internalNote,
+  legacyDesignQuoteRequestCard,
   messagePage,
   overview,
   quoteRequestCard,
 } from "../__fixtures__/chat";
 import { CONVERSATION_TRANSITIONS, staffConversationActions } from "../lifecycle";
+import { CHAT_RELOAD_CODES, chatErrorMessage } from "../mutations";
 import { chatConversationSchema } from "../schemas";
 
 const push = vi.fn();
@@ -83,29 +87,61 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
   });
 
-  it("thiết kế bị trả lại (DRAFT + returnReason) → 'Khách đang sửa thiết kế', không còn 'Chờ duyệt thiết kế'", async () => {
+  it("thẻ dự án: thiết kế bị trả lại hiện lý do trả lại của dòng, không có nút", async () => {
     const card = quoteRequestCard([], "DRAFT");
+    const [line] = card.card.payload.lines;
     renderConversation([
       {
         ...card,
-        card: { ...card.card, payload: { ...card.card.payload, returnReason: "Thiếu vùng cắt" } },
+        card: {
+          ...card.card,
+          payload: { ...card.card.payload, lines: [{ ...line, returnReason: "Thiếu vùng cắt" }] },
+        },
       },
     ]);
-    expect(await screen.findByText("Khách đang sửa thiết kế")).toBeInTheDocument();
-    expect(screen.getByText(/Thiếu vùng cắt/)).toBeInTheDocument();
-    expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+    expect(await screen.findByText(/Thiếu vùng cắt/)).toBeInTheDocument();
+    expect(screen.getByText("Đã duyệt 0/1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
   });
 
-  it("thiết kế DRAFT không có returnReason vẫn là 'Khách đang sửa thiết kế'", async () => {
-    renderConversation([quoteRequestCard([], "DRAFT")]);
-    expect(await screen.findByText("Khách đang sửa thiết kế")).toBeInTheDocument();
-    expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+  // BE PR #560: yêu cầu báo giá từng bản đã bỏ — thẻ DESIGN cũ đã bị đóng, bấm "Lập báo giá" thì 409.
+  it("thẻ DESIGN cũ không có nút 'Lập báo giá' dù BE còn liệt kê CREATE_QUOTE; thẻ PROJECT thì có", async () => {
+    renderConversation([
+      quoteRequestCard(["CREATE_QUOTE"]),
+      { ...legacyDesignQuoteRequestCard(["CREATE_QUOTE"]), seq: 2 },
+    ]);
+    // Cả hai thẻ đều hiện; chỉ thẻ dự án có nút
+    expect(await screen.findByText("Bộ ly Tết")).toBeInTheDocument();
+    expect(screen.getByText("Ly giấy 12oz logo xanh", { selector: "div" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Lập báo giá/ })).toHaveLength(1);
   });
 
-  it("thiết kế đã xoá (ARCHIVED) → 'Thiết kế đã bị xoá', không còn 'Chờ duyệt thiết kế'", async () => {
-    renderConversation([quoteRequestCard([], "ARCHIVED")]);
-    expect(await screen.findByText("Thiết kế đã bị xoá")).toBeInTheDocument();
+  it("thẻ DESIGN cũ còn mở: không có câu 'Chờ duyệt thiết kế' (không bao giờ lập được nữa)", async () => {
+    const legacy = legacyDesignQuoteRequestCard([]);
+    renderConversation([
+      {
+        ...legacy,
+        card: {
+          ...legacy.card,
+          payload: { ...legacy.card.payload, designStatus: "PENDING_REVIEW", customerSku: null },
+        },
+      },
+    ]);
+    expect(
+      await screen.findByText("Ly giấy 12oz logo xanh", { selector: "div" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+  });
+
+  // Phòng thủ của bảng mã lỗi: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (ChatCardActions.staffAct, kiểm đầu tiên),
+  // mà nút đã ẩn trên thẻ đó — giao diện không tới được ca này; thẻ dự án đã đóng nhận CHAT_CARD_ACTION_NOT_ALLOWED.
+  it("phòng thủ (bảng mã lỗi): DESIGN_QUOTE_REQUEST_CLOSED có câu tiếng Việt và tải lại hội thoại", () => {
+    const error = apiError(409, "DESIGN_QUOTE_REQUEST_CLOSED", undefined, "Quote request closed");
+    expect(chatErrorMessage(error)).toBe(
+      "Yêu cầu báo giá này đã đóng, không lập báo giá từ thẻ này được nữa.",
+    );
+    expect(isStaleApiError(error, CHAT_RELOAD_CODES)).toBe(true);
   });
 
   it("ghi chú nội bộ hiện riêng, ghi rõ 'Khách không thấy'; gửi ghi chú đi /notes", async () => {

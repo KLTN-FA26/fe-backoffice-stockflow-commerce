@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { quoteRequestView } from "../selectors";
+import { designWaitNote, offersCreateQuote, quoteRequestView } from "../selectors";
 
 import type { ChatCard } from "../schemas";
 
@@ -38,5 +38,35 @@ describe("quoteRequestView: project request card (BE #451)", () => {
       approvedCount: null,
       lineCount: null,
     });
+  });
+});
+
+describe("legacy design quote request card (BE PR #560: quote by project only)", () => {
+  const offered = (payload: Record<string, unknown>) =>
+    ({ payload, staffActions: ["CREATE_QUOTE"] }) as unknown as ChatCard;
+
+  it("offers 'Lập báo giá' on a PROJECT card only, even when a DESIGN card still lists CREATE_QUOTE", () => {
+    expect(offersCreateQuote(offered({ scope: "PROJECT", lines: [] }))).toBe(true);
+    expect(offersCreateQuote(offered({ scope: "DESIGN", designStatus: "APPROVED" }))).toBe(false);
+    expect(
+      offersCreateQuote({
+        payload: { scope: "PROJECT" },
+        staffActions: [],
+      } as unknown as ChatCard),
+    ).toBe(false);
+  });
+
+  it("has no waiting note on a DESIGN card; a PROJECT card waits while a line is not approved", () => {
+    expect(designWaitNote(quoteRequestView(card({ designStatus: "PENDING_REVIEW" })))).toBeNull();
+    expect(
+      designWaitNote(
+        quoteRequestView(card({ scope: "PROJECT", lines: [{ designStatus: "PENDING_REVIEW" }] })),
+      ),
+    ).toBe("Chờ duyệt thiết kế");
+    expect(
+      designWaitNote(
+        quoteRequestView(card({ scope: "PROJECT", lines: [{ designStatus: "APPROVED" }] })),
+      ),
+    ).toBeNull();
   });
 });

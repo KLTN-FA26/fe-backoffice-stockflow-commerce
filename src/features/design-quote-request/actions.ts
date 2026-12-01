@@ -9,27 +9,19 @@ import { findConversationAbout } from "@/lib/references/chat-lookup";
 
 import { toast } from "@/components/shared/Toast";
 
-import { createQuoteFromDesignRequest, createQuoteFromProjectRequest } from "./api";
+import { createQuoteFromProjectRequest } from "./api";
 
-import type { ChatContextKind } from "@/lib/references/chat-lookup";
-import type { QuoteRequest } from "./types";
+import type { ProjectQuoteRequest } from "./types";
 
 export type Navigate = (href: string) => void;
-
-/** Thẻ yêu cầu báo giá gắn vào hội thoại về thiết kế (đơn lẻ) hoặc dự án (BE `DocumentCards.java:93-118`). */
-function chatSubject(row: QuoteRequest): { kind: ChatContextKind; id: string } {
-  return "lines" in row
-    ? { kind: "DESIGN_PROJECT", id: row.projectId }
-    : { kind: "DESIGN", id: row.designId };
-}
 
 /**
  * Có hội thoại → vào chat; không → báo, không tự mở hội thoại mới. BE chỉ trả hội thoại người gọi đọc được (§C-C), nên
  * rỗng không có nghĩa khách chưa có hội thoại — câu chung của §E3 "Không có hội thoại bạn xem được".
  */
-export async function openChatAbout(row: QuoteRequest, navigate: Navigate): Promise<void> {
-  const { kind, id } = chatSubject(row);
-  const conversationId = await findConversationAbout(kind, id);
+export async function openChatAbout(row: ProjectQuoteRequest, navigate: Navigate): Promise<void> {
+  // Thẻ yêu cầu báo giá dự án gắn vào hội thoại về dự án (BE `DocumentCards`).
+  const conversationId = await findConversationAbout("DESIGN_PROJECT", row.projectId);
   if (conversationId) {
     navigate(ADMIN_ROUTES.chat.detail(conversationId));
     return;
@@ -39,13 +31,13 @@ export async function openChatAbout(row: QuoteRequest, navigate: Navigate): Prom
 
 /**
  * Lập báo giá từ một yêu cầu: BE tạo (hoặc trả lại) báo giá và tự đóng yêu cầu → mở màn sửa khi còn nháp, ngược lại
- * (đã gửi khách từ trước) mở trang chi tiết. Không cần hội thoại chat. Một thân hàm duy nhất nên các nơi gọi không đổi.
+ * (đã gửi khách từ trước) mở trang chi tiết. Không cần hội thoại chat.
  */
-export async function startQuoteFromRequest(row: QuoteRequest, navigate: Navigate): Promise<void> {
-  const quote =
-    "lines" in row
-      ? await createQuoteFromProjectRequest(row.id)
-      : await createQuoteFromDesignRequest(row.id);
+export async function startQuoteFromRequest(
+  row: ProjectQuoteRequest,
+  navigate: Navigate,
+): Promise<void> {
+  const quote = await createQuoteFromProjectRequest(row.id);
   navigate(
     quote.status === "DRAFT"
       ? ADMIN_ROUTES.quotes.edit(quote.id)
