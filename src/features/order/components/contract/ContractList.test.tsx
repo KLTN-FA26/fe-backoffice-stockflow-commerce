@@ -38,6 +38,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Lọc của danh sách hợp đồng nằm trong bảng "Bộ lọc" (backoffice-erp-ui A4) — mở nếu chưa mở rồi trả về dòng lựa chọn. */
+async function panelOption(name: string) {
+  if (!screen.queryByRole("option", { name }))
+    await userEvent.click(await screen.findByRole("button", { name: "Bộ lọc" }));
+  return screen.findByRole("option", { name });
+}
+
 describe("contracts list", () => {
   it("reads filters from URL, keeps headers on empty results, and resets server filters", async () => {
     const params: URLSearchParams[] = [];
@@ -60,6 +67,13 @@ describe("contracts list", () => {
     expect(link).toHaveAttribute("href", expect.stringContaining(contractDraft.orderId));
     expect(screen.getByText("Khách đã ký")).toBeInTheDocument();
     await waitFor(() => expect(params.at(-1)?.has("mine")).toBe(false));
+    // Chuẩn danh sách ERP: không còn ô tick rời trên thanh; mọi thao tác dòng gom vào "⋯"
+    expect(
+      screen.queryAllByRole("checkbox", { name: /Của tôi|Chờ duyệt điều khoản/ }),
+    ).toHaveLength(0);
+    expect(
+      screen.getByRole("button", { name: `Thao tác — ${contractDraft.contractNumber}` }),
+    ).toBeInTheDocument();
   });
   it("sends search, owner, pending review and deadline filters and loads summary on demand", async () => {
     const params: URLSearchParams[] = [];
@@ -79,15 +93,14 @@ describe("contracts list", () => {
       "HD",
     );
     await waitFor(() => expect(params.at(-1)?.get("q")).toBe("HD"));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Chờ duyệt điều khoản" }));
+    await userEvent.click(await panelOption("Chờ duyệt điều khoản"));
     await waitFor(() => expect(params.at(-1)?.get("termsReview")).toBe("PENDING"));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Sắp hết hạn ký (7 ngày)" }));
+    await userEvent.click(await panelOption("Sắp hết hạn ký (7 ngày)"));
     await waitFor(() => expect(params.at(-1)?.get("signByBefore")).toMatch(/^\d{4}-\d{2}-\d{2}$/));
     await userEvent.click(screen.getByRole("button", { name: "Hiện thống kê" }));
     expect(await screen.findByText("Chờ công ty ký")).toBeInTheDocument();
-    const owner = screen.getByRole("combobox", { name: "Sale phụ trách" });
-    await userEvent.type(owner, "Người");
-    await userEvent.click(await screen.findByRole("option", { name: "Người phụ trách" }));
+    // Sale phụ trách là một cột trong "Bộ lọc" (chọn một)
+    await userEvent.click(await panelOption("Người phụ trách"));
     await waitFor(() => expect(params.at(-1)?.get("salesOwnerId")).toBe("sales-one"));
   });
   it.each([400, 403, 404, 405])("keeps unsupported lists contained (%s)", async (status) => {
