@@ -94,7 +94,7 @@ export const DESIGN_DETAIL_LABELS = {
   waiting: "Thời gian chờ",
   scope: "Phạm vi duyệt",
   scopeProject: "Trong vòng duyệt dự án",
-  scopeSingle: "Thiết kế đơn lẻ",
+  scopeSingle: "Gửi lẻ (trước 01/12)",
   updatedAt: "Cập nhật lúc",
   preview: "Xem trước",
   noPreview: "Chưa có ảnh xem trước.",

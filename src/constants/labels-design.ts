@@ -84,10 +84,12 @@ export const DESIGN_QUOTE_REQUEST_STATUS_LABELS: Readonly<Record<string, string>
 /** Chữ trên màn duyệt thiết kế. */
 export const DESIGN_REVIEW_LABELS = {
   queueTitle: "Duyệt thiết kế",
-  tabSingle: "Thiết kế đơn lẻ",
+  /** Chỉ còn thiết kế gửi lẻ trước 01/12/2026: từ đó khách chỉ gửi duyệt qua dự án (docs 12 BR-19). */
+  tabSingle: "Gửi lẻ (trước 01/12)",
   tabProject: "Theo dự án",
-  queueEmptyTitle: "Không có thiết kế nào chờ duyệt",
-  queueEmptyDescription: "Thiết kế khách gửi duyệt sẽ hiện ở đây, chờ lâu nhất trước.",
+  queueEmptyTitle: "Không có thiết kế gửi lẻ nào chờ duyệt",
+  queueEmptyDescription:
+    "Từ 01/12/2026 khách chỉ gửi duyệt qua dự án, kể cả khi gửi một bản: xem tab Theo dự án. Tab này chỉ còn thiết kế gửi lẻ từ trước.",
   notFoundTitle: "Thiết kế không còn chờ duyệt",
   notFoundDescription: "Thiết kế đã được duyệt, trả lại hoặc khách đã xoá.",
   backToQueue: "Về hàng đợi",
@@ -126,7 +128,8 @@ export const DESIGN_ROUND_LABELS = {
   /** Kết quả "Duyệt tất cả" cho thiết kế BE không gửi tên (thay cho mảnh UUID). */
   unnamedDesign: "Thiết kế chưa đặt tên",
   emptyTitle: "Không có vòng duyệt nào đang chờ",
-  emptyDescription: "Dự án khách gửi duyệt cả bộ thiết kế sẽ hiện ở đây, chờ lâu nhất trước.",
+  emptyDescription:
+    "Thiết kế khách gửi duyệt qua dự án (một hoặc nhiều bản) sẽ hiện ở đây, chờ lâu nhất trước.",
   notFoundTitle: "Không tìm thấy vòng duyệt",
   notFoundDescription: "Vòng duyệt không tồn tại hoặc đường dẫn không hợp lệ.",
   statusOpen: "Đang chờ",
