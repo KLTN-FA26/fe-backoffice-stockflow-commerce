@@ -1,13 +1,17 @@
 import { QUOTE_SHIPPING_LABELS as L } from "@/constants/labels-quote-shipping";
 import { totalsText } from "@/features/quote/shipping-estimate-rules";
 
-import type { QuoteShippingTotals } from "@/features/quote/shipping-estimate-schemas";
+import type { QuoteShippingTotals } from "@/features/quote/types";
 
 /**
  * The instant line "N thùng · X m³ · Y kg" and the SKUs left out because their carton has no size or weight (SE1
  * `missing`): the numbers cover only the estimable lines, so the missing ones are named, never silently dropped.
  */
-export function ShippingTotalsSummary({ totals }: { totals: QuoteShippingTotals }) {
+export function ShippingTotalsSummary({
+  totals,
+}: {
+  totals: Pick<QuoteShippingTotals, "cartons" | "volumeM3" | "weightKg" | "missing">;
+}) {
   return (
     <div className="space-y-1">
       <p className="text-ink-primary text-[0.8125rem] font-medium tabular-nums">

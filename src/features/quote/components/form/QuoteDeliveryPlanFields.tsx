@@ -7,32 +7,47 @@ import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
 
 import { ProvinceCombobox } from "./ProvinceCombobox";
+import { QuoteDeliveryAddressField } from "./QuoteDeliveryAddressField";
+import { QuoteOriginWarehouseField } from "./QuoteOriginWarehouseField";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 const L = QUOTE_FORM_LABELS.deliveryPlan;
 const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
 
 /**
- * QF (HOP-DONG-API-2 §C1, E-BO1): planned delivery batches (1–20) and the delivery province — the plan the quote's
- * shipping fee is priced for. Both optional and for reference: the contract is later offered that many batch rows
- * (QUYET-DINH C1) and the conversion warns when the order's address lies in another province.
+ * The delivery plan the shipping fee is priced for (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.7):
+ * - the delivery address (VC-7) and the warehouse the goods should leave from (VC-9);
+ * - planned batches 1..20 (VC-10) — changing it splits every line evenly again (§1.2 default);
+ * - while no address is chosen, the province alone — a draft may estimate by province ("ước lượng thử theo tỉnh").
  */
-export function QuoteDeliveryPlanFields({ form }: { form: UseFormReturn<QuoteFormValues> }) {
+export function QuoteDeliveryPlanFields({
+  form,
+  quote,
+}: {
+  form: UseFormReturn<QuoteFormValues>;
+  quote?: Quote;
+}) {
   const { control, formState, setValue } = form;
   const { errors } = formState;
-  const [code, name] = useWatch({
+  const [code, name, customerId, addressId] = useWatch({
     control,
-    name: ["deliveryProvinceCode", "deliveryProvinceName"],
+    name: ["deliveryProvinceCode", "deliveryProvinceName", "customerId", "deliveryAddressId"],
   });
   const provinceError =
     errors.deliveryProvinceName?.message ?? errors.deliveryProvinceCode?.message;
+  const snapshot = quote?.deliveryAddress
+    ? { address: quote.deliveryAddress, addressId: quote.deliveryAddressId }
+    : null;
   return (
     <>
+      <QuoteDeliveryAddressField form={form} customerId={customerId ?? ""} snapshot={snapshot} />
+      <QuoteOriginWarehouseField form={form} savedName={quote?.originWarehouseName} />
       <FormField
         id="quote-batches"
-        label={`${L.batches} ${QUOTE_FORM_LABELS.optional}`}
+        label={L.batches}
+        required
         error={errors.plannedDeliveryBatches?.message}
         hint={L.batchesHint}
       >
@@ -44,6 +59,7 @@ export function QuoteDeliveryPlanFields({ form }: { form: UseFormReturn<QuoteFor
               name={field.name}
               ref={field.ref}
               value={field.value ?? ""}
+              // §1.2: another batch count splits every line evenly again (useBatchSplitReset).
               onChange={(event) => field.onChange(event.target.value.slice(0, 2))}
               onBlur={field.onBlur}
               suffix={L.batchesUnit}
@@ -53,22 +69,27 @@ export function QuoteDeliveryPlanFields({ form }: { form: UseFormReturn<QuoteFor
           )}
         />
       </FormField>
-      <FormField
-        id="quote-province"
-        label={`${L.province} ${QUOTE_FORM_LABELS.optional}`}
-        error={provinceError}
-      >
-        <ProvinceCombobox
+      {!addressId && (
+        <FormField
           id="quote-province"
-          value={{ code: code ?? "", name: name ?? "" }}
-          onChange={(next) => {
-            setValue("deliveryProvinceCode", next.code, DIRTY);
-            setValue("deliveryProvinceName", next.name, DIRTY);
-          }}
+          label={`${L.province} ${QUOTE_FORM_LABELS.optional}`}
           error={provinceError}
-          describedBy={provinceError ? "quote-province-error" : undefined}
-        />
-      </FormField>
+          hint={L.provinceHint}
+        >
+          <ProvinceCombobox
+            id="quote-province"
+            value={{ code: code ?? "", name: name ?? "" }}
+            onChange={(next) => {
+              setValue("deliveryProvinceCode", next.code, DIRTY);
+              setValue("deliveryProvinceName", next.name, DIRTY);
+            }}
+            error={provinceError}
+            describedBy={[provinceError ? "quote-province-error" : null, "quote-province-hint"]
+              .filter(Boolean)
+              .join(" ")}
+          />
+        </FormField>
+      )}
     </>
   );
 }

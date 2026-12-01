@@ -1,113 +1,28 @@
 /**
- * Báo giá — schema của form lập / sửa (BE `QuoteRequests.Create` / `Edit`, origin/develop 438fe6fb).
- * Giá trị form là chuỗi (ô nhập); `api.ts` đổi sang số khi gửi.
+ * Báo giá — schema của form lập / sửa (BE `QuoteRequests.Create` / `Edit`, origin/develop 438fe6fb, + phí vận chuyển
+ * theo ngân sách xe — HOP-DONG-API shipping-fee-2026-12-01 §3.3 Q1). Giá trị form là chuỗi (ô nhập); `form-body.ts` đổi
+ * sang body BE (`quoteSaveBodySchema`, strict). Form strict: khoá lạ là lỗi, không lọt sang BE.
  */
 
 import { z } from "zod";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { phone } from "@/lib/validation/primitives";
+
+import { quoteLineInputSchema, todayVn } from "./form-line-schema";
+import { refineBatchSplit } from "./form-refines";
+import { plannedBatchesOf, wholeOf } from "./shipping-estimate-rules";
+
+export { quoteLineInputSchema, tierInputSchema, todayVn } from "./form-line-schema";
 
 const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
+const ADDRESS = QUOTE_FORM_LABELS.addressDialog.errors;
 
 /* ── Input (form) ────────────────────────────────────────────────────── */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const INT = /^\d+$/;
-
-/** Hôm nay theo giờ Việt Nam, `YYYY-MM-DD` (BE `BusinessCalendar`). */
-export function todayVn(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
-}
-
-const positiveInt = (message: string) =>
-  z
-    .string()
-    .trim()
-    .regex(INT, message)
-    .refine((v) => Number(v) >= 1, message);
-
-export const tierInputSchema = z.object({
-  // BE `QuoteRequests.Tier`: minQuantity ≥ 1 (thùng), unitPrice nguyên VND ≥ 1 (`@Digits(15,0)`).
-  minQuantity: positiveInt("Số thùng tối thiểu là số nguyên ≥ 1"),
-  unitPrice: positiveInt("Đơn giá là số nguyên VND ≥ 1").refine((v) => v.length <= 15, {
-    message: "Đơn giá quá lớn",
-  }),
-});
-
-export const quoteLineInputSchema = z
-  .object({
-    /** SKU riêng của khách (14 BR-04): chỉ chọn từ danh sách, không gõ tự do. */
-    sku: z.string().trim().min(1, "Chọn SKU riêng của khách"),
-    cartons: positiveInt("Số thùng là số nguyên ≥ 1").refine(
-      (v) => Number(v) <= 1_000_000,
-      "Tối đa 1.000.000 thùng",
-    ),
-    /**
-     * Dòng có giá tham chiếu để BE tự lấy khi bỏ trống bậc giá: giá riêng của khách (`GET /catalog/customer-prices/…`),
-     * không có thì giá chuẩn của quy cách (`GET /catalog/standard-prices/…`, 13 BR-04 sửa ngày 2026-11-26). Tên giữ từ
-     * trước khi có giá chuẩn; form điền theo `useLinePriceSuggestion`.
-     */
-    hasCustomerPrice: z.boolean(),
-    /** MOQ (thùng) của giá tham chiếu đó, do form điền cùng `hasCustomerPrice`; vắng = chưa biết. */
-    customerPriceMoq: z.number().nullish(),
-    tiers: z.array(z.object({ minQuantity: z.string().trim(), unitPrice: z.string().trim() })),
-  })
-  .superRefine((line, ctx) => {
-    // 13 BR-05 / BR-04: bỏ trống bậc giá = BE lấy giá riêng của khách, không có thì giá chuẩn; không có cả hai thì nhập.
-    const cartons = INT.test(line.cartons) ? Number(line.cartons) : null;
-    if (line.tiers.length === 0) {
-      // BE `defaultTiers`: dưới MOQ của giá riêng thì 400 `refusal.quote.belowOwnPriceMinimum`.
-      if (
-        line.hasCustomerPrice &&
-        cartons !== null &&
-        line.customerPriceMoq != null &&
-        cartons < line.customerPriceMoq
-      )
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers"],
-          message: `Dưới mức tối thiểu ${line.customerPriceMoq} thùng của bảng giá — nhập bậc giá đã thoả thuận`,
-        });
-      if (!line.hasCustomerPrice)
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers"],
-          message:
-            "Chưa có giá riêng của khách lẫn giá chuẩn cho SKU này — nhập ít nhất một bậc giá",
-        });
-      return;
-    }
-    if (line.tiers.length > 20)
-      ctx.addIssue({ code: "custom", path: ["tiers"], message: "Tối đa 20 bậc giá" });
-    line.tiers.forEach((tier, index) => {
-      for (const issue of tierInputSchema.safeParse(tier).error?.issues ?? [])
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers", index, ...issue.path],
-          message: issue.message,
-        });
-    });
-    // BE `Quote.java` (QUOTE_BELOW_MOQ, 409): số thùng của SKU phải đạt bậc thấp nhất (= MOQ) của bậc giá nhập tay.
-    const minTier = Math.min(
-      ...line.tiers
-        .filter((tier) => INT.test(tier.minQuantity))
-        .map((tier) => Number(tier.minQuantity)),
-    );
-    if (cartons !== null && Number.isFinite(minTier) && cartons < minTier)
-      ctx.addIssue({
-        code: "custom",
-        path: ["cartons"],
-        message: `Thấp hơn MOQ ${minTier} thùng của bậc giá đã nhập`,
-      });
-    const mins = line.tiers.map((tier) => tier.minQuantity);
-    if (new Set(mins).size !== mins.length)
-      ctx.addIssue({
-        code: "custom",
-        path: ["tiers"],
-        message: "Hai bậc giá trùng số thùng tối thiểu",
-      });
-  });
 
 export const quoteFormSchema = z
   .object({
@@ -116,18 +31,22 @@ export const quoteFormSchema = z
     requestedDeliveryDate: z.string().trim(),
     terms: z.string().trim().max(2000, "Tối đa 2.000 ký tự"),
     lines: z.array(quoteLineInputSchema).min(1, "Cần ít nhất một dòng").max(50, "Tối đa 50 dòng"),
-    /** Phí khuôn BE tự thêm cho SKU sản xuất lần đầu (14 BR-17); để trống được khi lưu nháp. */
+    /**
+     * Phí khuôn BE tự thêm cho SKU sản xuất lần đầu (14 BR-17); để trống được khi lưu nháp. Phí vận chuyển không còn nhập
+     * tay: BE tính bằng tổng phụ phí × thùng (VC-1, HOP-DONG-API §1.6, `QUOTE_SHIPPING_FEE_DERIVED`).
+     */
     plateFees: z.array(z.object({ sku: z.string(), amount: z.string().trim() })),
-    /** Phí vận chuyển: tối đa một dòng, số tiền > 0 (14 BR-20). "" = không thu. */
-    shippingFee: z.string().trim(),
-    hasShippingFee: z.boolean(),
-    /** QF (HOP-DONG-API-2 §C1): "" = not planned; else 1..20 (`ContractTerms.MAX_ROWS`). */
-    // Optional: older callers (mock routes, fixtures) that predate the fields stay valid as "not set".
-    plannedDeliveryBatches: z.string().trim().optional(),
-    /** QF: province picked from the list — code and name always travel together ("" = none). */
+    /** VC-10 (§1.2): 1..20, luôn gửi (mặc định 1). */
+    plannedDeliveryBatches: z.string().trim().default("1"),
+    /** VC-7 (14 BR-38 mới, §1.7): một địa chỉ SHIPPING của khách; "" = chưa chọn (nháp vẫn lưu, chưa gửi được). */
+    deliveryAddressId: z.string().trim().default(""),
+    /** VC-9 (§1.7): kho dự kiến xuất, chỉ để tính tuyến; "" = chưa chọn. */
+    originWarehouseId: z.string().trim().default(""),
+    /** QF: province — code and name together ("" = none); taken from the address once one is chosen (§1.7). */
     deliveryProvinceCode: z.string().trim().optional(),
     deliveryProvinceName: z.string().trim().optional(),
   })
+  .strict()
   .superRefine((form, ctx) => {
     // BE: validUntil phải ở tương lai.
     if (form.validUntil && form.validUntil <= todayVn())
@@ -171,20 +90,15 @@ export const quoteFormSchema = z
           message: "Số tiền nguyên VND, ≥ 0",
         });
     });
-    if (form.hasShippingFee && (!INT.test(form.shippingFee) || Number(form.shippingFee) <= 0))
-      ctx.addIssue({
-        code: "custom",
-        path: ["shippingFee"],
-        message: "Phí vận chuyển là số nguyên VND > 0",
-      });
-    // QF (HOP-DONG-API-2 §C1, BE `@Min(1) @Max(20)`, `ck_quote_planned_delivery_batches`).
-    const batches = form.plannedDeliveryBatches;
-    if (batches && (!INT.test(batches) || Number(batches) < 1 || Number(batches) > 20))
+    // QF (HOP-DONG-API-2 §C1, BE `@Min(1) @Max(20)`, `ck_quote_planned_delivery_batches`); VC-10: luôn có số đợt.
+    const batches = wholeOf(form.plannedDeliveryBatches);
+    if (batches === null || batches !== plannedBatchesOf(form.plannedDeliveryBatches))
       ctx.addIssue({
         code: "custom",
         path: ["plannedDeliveryBatches"],
         message: PLAN.batchesInvalid,
       });
+    else refineBatchSplit(form.lines, batches, ctx);
     // QF: both province fields or none (BE 400 VALIDATION_FAILED on `deliveryProvinceName`, `ck_quote_delivery_province`).
     if (!form.deliveryProvinceCode !== !form.deliveryProvinceName)
       ctx.addIssue({
@@ -199,3 +113,26 @@ export const cancelReasonSchema = z
   .trim()
   .min(1, "Ghi lý do huỷ")
   .max(500, "Tối đa 500 ký tự");
+
+const required = (message: string, max: number) =>
+  z.string().trim().min(1, message).max(max, ADDRESS.tooLong(max));
+
+/**
+ * VC-7 (14 BR-38 mới, HOP-DONG-API §1.7, O-22): địa chỉ giao Sale gõ mới trên báo giá, lưu vào sổ địa chỉ của khách. Cần
+ * người nhận, số điện thoại và phường / xã — đơn cần đủ ba thứ khi lên đơn (`OrderAddressSnapshot`); giới hạn độ dài như
+ * BE `SaveAddressRequest`. Toạ độ của gợi ý Goong đã chọn (18 BR-13): có đủ hoặc không có.
+ */
+export const quoteAddressFormSchema = z
+  .object({
+    recipientName: required(ADDRESS.recipient, 200),
+    phone: z.string().trim().pipe(phone),
+    line1: required(ADDRESS.line1, 255),
+    line2: z.string().trim().max(255, ADDRESS.tooLong(255)),
+    provinceCode: z.string().trim().min(1, ADDRESS.province),
+    provinceName: required(ADDRESS.province, 120),
+    wardCode: z.string().trim().min(1, ADDRESS.ward),
+    wardName: required(ADDRESS.ward, 120),
+    latitude: z.number().nullable(),
+    longitude: z.number().nullable(),
+  })
+  .strict();

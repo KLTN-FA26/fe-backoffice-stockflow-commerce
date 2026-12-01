@@ -19,6 +19,12 @@ import {
   submitForPriceReview,
   decide,
 } from "./mock-quote-price-review";
+import { recordSentSnapshot } from "./mock-quote-budget";
+import {
+  readQuoteFreight,
+  requireConversionAddress,
+  requireFreightSendable,
+} from "./mock-quote-freight-fields";
 import { NOT_FOUND_MESSAGE, VALIDATION_MESSAGE, refuse, refuseInvalid } from "./mock-quote-refusal";
 import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, taxRateOn, vnDay, wf02Sku } from "./mock-quote-seed";
 import {
@@ -66,6 +72,8 @@ interface DraftLine {
   sku: string;
   cartons: number;
   tiers: MockQuoteTier[] | null;
+  batchCartons: number[] | null;
+  shippingSurchargePerCarton: number | null;
 }
 interface DraftFee {
   kind: QuoteFeeKind | null;
@@ -115,7 +123,18 @@ function readLines(raw: unknown, errors: MockFieldError[]): DraftLine[] {
         return { minQuantity: minQuantity ?? 0, unitPrice: unitPrice ?? 0 };
       });
     }
-    return { sku: sku.toUpperCase(), cartons: cartons ?? 0, tiers };
+    // HOP-DONG-API shipping-fee §1.2 / §1.6: kept as sent; the mock does not re-check the batch rules.
+    const batchCartons = Array.isArray(line.batchCartons)
+      ? line.batchCartons.map((value) => wholeNumber(value, 0) ?? 0)
+      : null;
+    const shippingSurchargePerCarton = wholeNumber(line.shippingSurchargePerCarton, 0);
+    return {
+      sku: sku.toUpperCase(),
+      cartons: cartons ?? 0,
+      tiers,
+      batchCartons,
+      shippingSurchargePerCarton,
+    };
   });
 }
 
@@ -356,9 +375,34 @@ function buildOffer(customerId: string, draft: Draft): Offer {
       taxRate: taxClass === null ? null : taxRateOn(taxClass, today),
       acceptedCartons: null,
       acceptedUnitPrice: null,
+      batchCartons: line.batchCartons,
+      shippingSurchargePerCarton: line.shippingSurchargePerCarton,
     };
   });
   const fees = buildFees(draft.fees, skus, today);
+  // VC-1 / VC-2 (§1.6): with surcharges the shipping fee is Σ surcharge × cartons, never typed.
+  const surcharged = draft.lines.filter((line) => line.shippingSurchargePerCarton !== null);
+  if (surcharged.length > 0) {
+    if (fees.some((fee) => fee.kind === "SHIPPING_FEE"))
+      refuse(
+        400,
+        "QUOTE_SHIPPING_FEE_DERIVED",
+        "Phí vận chuyển bằng tổng phụ phí theo thùng của các dòng, không nhập tay.",
+      );
+    const shipping = surcharged.reduce(
+      (sum, line) => sum + (line.shippingSurchargePerCarton ?? 0) * line.cartons,
+      0,
+    );
+    if (shipping > 0)
+      fees.push({
+        id: crypto.randomUUID(),
+        kind: "SHIPPING_FEE",
+        sku: null,
+        amount: shipping,
+        taxClass: "STANDARD",
+        taxRate: taxRateOn("STANDARD", today),
+      });
+  }
   if (draft.requestedDeliveryDate && draft.requestedDeliveryDate < today)
     refuseInvalid("Ngày giao khách yêu cầu không được ở quá khứ.");
   const twice = skus.find((sku, i) => skus.indexOf(sku) !== i);
@@ -430,6 +474,7 @@ export function createQuote(body: Record<string, unknown>): MockQuote {
   }
   requireNewWorkFor(customerId);
   const offer = buildOffer(customerId, draft);
+  const freight = readQuoteFreight(customerId, body);
   const now = new Date().toISOString();
   const quote: MockQuote = {
     id: crypto.randomUUID(),
@@ -439,6 +484,7 @@ export function createQuote(body: Record<string, unknown>): MockQuote {
     status: "DRAFT",
     revision: 1,
     ...offer,
+    ...freight,
     sentAt: null,
     sentBy: null,
     respondedAt: null,
@@ -468,7 +514,7 @@ export function editQuote(id: string, body: Record<string, unknown>): MockQuote 
   refuseWhilePending(quote);
   const offer = buildOffer(quote.customerId, draft);
   if (quote.status !== "DRAFT") transitionRefused(quote, "sửa");
-  Object.assign(quote, offer);
+  Object.assign(quote, offer, readQuoteFreight(quote.customerId, body));
   quote.version += 1;
   return quote;
 }
@@ -529,6 +575,8 @@ export function sendQuote(
     refuseInvalid(
       `Báo giá ${quote.quoteNumber} có hiệu lực đến ${viDateTime(quote.validUntil)}, đã qua: đặt hạn hiệu lực mới trước khi gửi.`,
     );
+  // HOP-DONG-API shipping-fee §3.3 Q5: also before a price review (a quote that could not be sent never reaches it).
+  requireFreightSendable(quote);
   if (priceCheckOf(quote).needsApproval) return submitForPriceReview(quote, actor);
   return markSent(quote, actor.id);
 }
@@ -539,6 +587,8 @@ export function markSent(quote: MockQuote, by: string): MockQuote {
   quote.sentAt = new Date().toISOString();
   quote.sentBy = by;
   record(quote, "DRAFT", "SENT", null, by);
+  // §1.8: the snapshot of the budget the offer was sent with (append-only).
+  recordSentSnapshot(quote, null);
   quote.version += 1;
   return quote;
 }
@@ -698,7 +748,8 @@ export function cancelQuote(id: string, body: Record<string, unknown>): MockQuot
 /**
  * `POST /quotes/{id}/conversion` — ACCEPTED → CONVERTED + đơn NHÁP ở số thùng và đơn giá khách đã chấp nhận (14 §4.2
  * bước 7). Báo giá đã chuyển: trả lại như cũ, không lập đơn thứ hai (BE trả lời lần gọi lại, không làm lại).
- * Mock bỏ qua `shippingAddressId` / `billingAddressId`: đơn luôn lấy địa chỉ mặc định của khách (seed).
+ * VC-8 (HOP-DONG-API shipping-fee §1.7, Q7): báo giá có địa chỉ giao → đơn tới đó, không đổi ở đây; báo giá cũ phải
+ * chọn một địa chỉ (không còn địa chỉ mặc định). Đơn mock vẫn ghi địa chỉ của seed khách (`mock-contract-orders`).
  */
 export function convertQuote(id: string, body: Record<string, unknown>): MockQuote {
   const errors: MockFieldError[] = [];
@@ -722,6 +773,7 @@ export function convertQuote(id: string, body: Record<string, unknown>): MockQuo
     quote.customerId,
     quote.lines.map((line) => line.sku),
   );
+  requireConversionAddress(quote, body);
   const order = placeQuotedOrder({
     requestId: `quote-conversion:${quote.id}`,
     customerId: quote.customerId,

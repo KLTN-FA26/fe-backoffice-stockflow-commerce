@@ -15,28 +15,15 @@ import { emptyQuoteForm, toQuoteFormValues } from "@/features/quote/form-body";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { useCreateQuote, useUpdateQuote } from "@/features/quote/mutations";
 
+import { useQuoteShippingBudget } from "../shipping-estimate/useQuoteShippingBudget";
+import { FIELD_BY_CODE, bodyFieldPath, toFormPath } from "./quote-form-fields";
+import { useBatchSplitReset } from "./useBatchSplitReset";
+
 import type { Path } from "react-hook-form";
 import type { Quote, QuoteFormOutput, QuoteFormValues } from "@/features/quote/types";
 
 /** Tham số URL của trang báo giá: mở sẵn hộp xác nhận gửi sau khi "Lưu và gửi" trên form. */
 export const QUOTE_SEND_PARAM = "send";
-
-/** `lines[2].cartons` (BE) → `lines.2.cartons` (react-hook-form). */
-export function toFormPath(field: string): string {
-  return field.replace(/\[(\d+)\]/g, ".$1");
-}
-
-/** `fees[i]` của BE trỏ vào body đã gửi: phí khuôn trước, phí vận chuyển cuối (form-body.ts). */
-function feeFieldPath(field: string, values: QuoteFormValues): string | null {
-  const match = /^fees\[(\d+)\](?:\.(\w+))?$/.exec(field);
-  if (!match) return null;
-  const index = Number(match[1]);
-  return index < values.plateFees.length ? `plateFees.${index}.amount` : "shippingFee";
-}
-
-const FIELD_BY_CODE: Readonly<Record<string, Path<QuoteFormValues>>> = {
-  CUSTOMER_NOT_ACTIVE: "customerId",
-};
 
 export function useQuoteForm({
   quote,
@@ -55,6 +42,9 @@ export function useQuoteForm({
     mode: "onTouched",
   });
   const lines = useFieldArray({ control: form.control, name: "lines" });
+  useBatchSplitReset(form);
+  // VC-4 / §1.8: the budget run of this form (shared by the box and the summary's "before sending" list).
+  const budget = useQuoteShippingBudget(form, quote);
   const customerId = useWatch({ control: form.control, name: "customerId" });
   // BR-S12: khách có người phụ trách khác → không lưu / gửi được (BE 409 CUSTOMER_OWNED_BY_OTHER_SALES). UI-only.
   const owner = useSalesOwnerAccess(customerId || undefined);
@@ -71,7 +61,7 @@ export function useQuoteForm({
     setBaseVersion(quote.version);
     setFormError(null);
   };
-  const pending = create.isPending || update.isPending;
+  const pending = create.isPending || update.isPending || budget.pending;
   useUnsavedChangesWarning(form.formState.isDirty && !create.isSuccess && !update.isSuccess);
 
   const onError = (error: unknown) => {
@@ -93,7 +83,7 @@ export function useQuoteForm({
     }
     const fieldErrors = error instanceof ApiError ? Object.entries(error.fieldErrors ?? {}) : [];
     for (const [name, fieldMessage] of fieldErrors) {
-      const path = feeFieldPath(name, form.getValues()) ?? toFormPath(name);
+      const path = bodyFieldPath(name) ?? toFormPath(name);
       form.setError(path as Path<QuoteFormValues>, { type: "server", message: fieldMessage });
     }
     if (!field) setFormError(message);
@@ -106,12 +96,17 @@ export function useQuoteForm({
   const submitWith = (after: "detail" | "send") =>
     form.handleSubmit((values) => {
       setFormError(null);
+      // §1.8: an estimate run before the quote existed is kept on it before the detail opens, so a send finds it.
       const onSuccess = (saved: Quote) =>
-        router.replace(
-          after === "send"
-            ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
-            : ADMIN_ROUTES.quotes.detail(saved.id),
-        );
+        void budget
+          .storeFor(saved.id)
+          .finally(() =>
+            router.replace(
+              after === "send"
+                ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
+                : ADMIN_ROUTES.quotes.detail(saved.id),
+            ),
+          );
       if (quote)
         update.mutate(
           { id: quote.id, version: baseVersion ?? quote.version, values },
@@ -133,5 +128,6 @@ export function useQuoteForm({
     formError,
     stale,
     reload,
+    budget,
   };
 }

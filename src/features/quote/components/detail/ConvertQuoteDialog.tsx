@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { ADMIN_ROUTES, CUSTOMER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CUSTOMER_ADDRESS_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
@@ -17,10 +17,12 @@ import { SelectItem, SelectTrigger, SelectValue } from "@/components/shared/comb
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Notice } from "@/components/shared/Notice";
 
+import { ConvertShippingAddress } from "./ConvertShippingAddress";
+
 import type { CustomerAddressRef } from "@/lib/references/customer-lookup";
 import type { Quote } from "@/features/quote/types";
 
-/** A select item has no empty value: stands for "" = the default address (the BE takes it). */
+/** A select item has no empty value: stands for "" = the default billing address (the BE takes it). */
 const DEFAULT_ADDRESS = "default";
 
 /** Nhãn ngắn trong ô chọn: người nhận và nơi giao; địa chỉ đầy đủ viết ở dòng dưới ô (không bị cắt chữ). */
@@ -33,7 +35,7 @@ function shortAddress(address: CustomerAddressRef): string {
     .join(" — ");
 }
 
-/** The address the order will get: the picked one, else the default (or the only one) the BE takes. */
+/** The billing address the order will get: the picked one, else the default (or the only one) the BE takes. */
 function chosenAddress(
   addresses: readonly CustomerAddressRef[],
   value: string,
@@ -46,7 +48,7 @@ function chosenAddress(
 }
 
 /**
- * Địa chỉ của đơn: "" = địa chỉ mặc định (BE tự lấy). Chỉ có một địa chỉ (hoặc chưa tải được sổ địa chỉ) thì không có gì
+ * Địa chỉ xuất hoá đơn của đơn (không đổi theo VC-8): "" = địa chỉ mặc định (BE tự lấy). Chỉ có một địa chỉ (hoặc chưa tải được sổ địa chỉ) thì không có gì
  * để chọn → hiện chữ, không hiện ô chọn (R6, S03-2).
  */
 function AddressField({
@@ -106,7 +108,8 @@ function AddressField({
 }
 
 function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) {
-  const canReadAddresses = useCan(CUSTOMER_PERMISSIONS.read);
+  // UI-only — Backend phải re-check (`customer-addresses:READ` of CustomerAddressController).
+  const canReadAddresses = useCan(CUSTOMER_ADDRESS_PERMISSIONS.read);
   const addresses = useCustomerAddressOptions(quote.customerId, canReadAddresses);
   const [shipping, setShipping] = useState("");
   const [billing, setBilling] = useState("");
@@ -115,25 +118,22 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
   const router = useRouter();
   const ofType = (type: "SHIPPING" | "BILLING") =>
     (addresses.data ?? []).filter((address) => address.type === type);
-  // One address of the type and it is not marked default: the BE would find no default to take, so send it by id.
-  const soleAddressId = (type: "SHIPPING" | "BILLING") => {
-    const only = ofType(type);
-    return only.length === 1 && !only[0]?.defaultAddress ? only[0]?.addressId : undefined;
-  };
-  const shippingAddress = chosenAddress(ofType("SHIPPING"), shipping);
-  // E-BO4 (HOP-DONG-API-2 §C1): the quote's shipping fee is priced for its delivery province; another province is only a
-  // warning — the BE never refuses a conversion for it. No code on either side → nothing to compare, no warning.
-  const provinceDiffers =
-    !!quote.deliveryProvinceCode &&
-    !!shippingAddress?.provinceCode &&
-    shippingAddress.provinceCode !== quote.deliveryProvinceCode;
+  // One billing address not marked default: the BE would find no default to take, so send it by id.
+  const billingOnly = ofType("BILLING");
+  const soleBillingId =
+    billingOnly.length === 1 && !billingOnly[0]?.defaultAddress
+      ? billingOnly[0]?.addressId
+      : undefined;
+  // VC-8: the quote's address is fixed; a quote without one needs a shipping address chosen by hand (no default).
+  const fixed = quote.deliveryAddress;
+  const canSubmit = !!fixed || shipping !== "";
 
   return (
     <FormDialogBody
       title={`Tạo đơn từ ${quote.quoteNumber}`}
       description="Tạo đơn Nháp từ báo giá đã chấp nhận. Đơn chưa giữ hàng; bước tiếp theo là lập hợp đồng."
       submitLabel="Tạo đơn"
-      canSubmit
+      canSubmit={canSubmit}
       isPending={convert.isPending}
       error={error}
       onCancel={onClose}
@@ -143,8 +143,8 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
           {
             id: quote.id,
             version: quote.version,
-            shippingAddressId: shipping || soleAddressId("SHIPPING"),
-            billingAddressId: billing || soleAddressId("BILLING"),
+            shippingAddressId: fixed ? undefined : shipping,
+            billingAddressId: billing || soleBillingId,
           },
           {
             onSuccess: (saved) => {
@@ -158,31 +158,23 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
         );
       }}
     >
-      {addresses.isError && (
-        <Notice tone="warning">
-          Không tải được sổ địa chỉ — đơn sẽ dùng địa chỉ mặc định của khách.
-        </Notice>
-      )}
-      {provinceDiffers && (
-        <Notice tone="warning">
-          {QUOTE_FORM_LABELS.convert.provinceDiffers(
-            quote.deliveryProvinceName ?? quote.deliveryProvinceCode ?? "",
-          )}
-        </Notice>
-      )}
-      <AddressField
-        id="convert-shipping"
-        label="Địa chỉ giao hàng"
+      <ConvertShippingAddress
+        fixed={fixed}
+        addresses={ofType("SHIPPING")}
+        loading={canReadAddresses && addresses.isPending}
+        failed={!canReadAddresses || addresses.isError}
         value={shipping}
         onChange={setShipping}
-        addresses={ofType("SHIPPING")}
       />
+      {addresses.isError && (
+        <Notice tone="warning">{QUOTE_FORM_LABELS.convert.billingFallback}</Notice>
+      )}
       <AddressField
         id="convert-billing"
-        label="Địa chỉ xuất hoá đơn"
+        label={QUOTE_FORM_LABELS.convert.billingLabel}
         value={billing}
         onChange={setBilling}
-        addresses={ofType("BILLING")}
+        addresses={billingOnly}
       />
     </FormDialogBody>
   );
