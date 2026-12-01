@@ -525,16 +525,18 @@ describe("WF-05: returns waiting in quarantine, worked one return receipt at a t
     server.use(inventoryPermissions(MANAGER), http.get(returnsEndpoint, () => ok([returned])));
     renderInventory(<QuarantineDecision />, `?receipt=${RECEIPT}`);
     const scan = await screen.findByLabelText(RL.selected.scanLabel);
+    // Lỗi quét hiện hai lần (dòng dưới ô + vùng đọc ngay `role=alert`): kiểm qua alert, như ScanInput.test
+    const alerted = (text: string) =>
+      screen.getAllByRole("alert").some((alert) => alert.textContent?.includes(text) ?? false);
     await userEvent.type(scan, "LPN-OTHER-ORDER{Enter}");
-    expect(
-      await screen.findByText(RL.scan.notInReturn("LPN-OTHER-ORDER", "RR-20261201-0001")),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(alerted(RL.scan.notInReturn("LPN-OTHER-ORDER", "RR-20261201-0001"))).toBe(true),
+    );
     await userEvent.type(scan, "lpn-20261110-000002{Enter}");
-    expect(
-      await screen.findByText(
-        RL.scan.notActionable("LPN-20261110-000002", RL.stateLabels.PUTAWAY_PENDING),
-      ),
-    ).toBeInTheDocument();
+    const released = RL.scan.notActionable("LPN-20261110-000002", RL.stateLabels.PUTAWAY_PENDING);
+    await waitFor(() => expect(alerted(released)).toBe(true));
+    // Từ chối thì không mở thùng
+    expect(screen.getByText(RL.selected.caption)).toBeInTheDocument();
   });
 
   it("releases a matched carton naming the return receipt, so the backend checks it is that return's", async () => {
