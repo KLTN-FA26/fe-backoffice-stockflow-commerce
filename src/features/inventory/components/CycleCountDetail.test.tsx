@@ -263,7 +263,8 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: L.submit }),
     );
-    expect(await screen.findByText("Đã nộp")).toBeInTheDocument();
+    // The header status dot (the stepper also names every step, so match the dot by its title)
+    expect(await screen.findByTitle(/^Đã nộp/)).toBeInTheDocument();
     expect(submitted).toHaveBeenCalledTimes(1);
     // Completed: no scan box, no per-line buttons, no submit; a counter has no recount either.
     expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
@@ -427,7 +428,8 @@ describe("the manager's view (docs 20 §4.2 d–e, BR-07)", () => {
     await userEvent.type(within(dialog).getByLabelText(/Lý do huỷ/), "Kho kiểm lại sau");
     await userEvent.click(within(dialog).getByRole("button", { name: L.cancel }));
     await waitFor(() => expect(bodies).toHaveBeenCalledWith({ reason: "Kho kiểm lại sau" }));
-    expect(await screen.findByText("Đã huỷ")).toBeInTheDocument();
+    // The header status dot (the stepper also names every step, so match the dot by its title)
+    expect(await screen.findByTitle(/^Đã huỷ/)).toBeInTheDocument();
     // Cancelled is terminal: no scan box, no action.
     expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.cancel })).not.toBeInTheDocument();

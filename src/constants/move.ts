@@ -60,6 +60,7 @@ export const MOVE_LABELS = {
   subtitle:
     "Chuyển nguyên thùng (quét theo LPN) tới một vị trí khác trong cùng kho. Tổng tồn của kho không đổi.",
   formTitle: "Tạo lệnh di chuyển",
+  createAria: "Tạo mới lệnh di chuyển",
   scan: "Quét hoặc nhập LPN",
   scanHelp: "Quét từng thùng — thùng hợp lệ được thêm vào danh sách bên dưới.",
   scanning: "Đang tra thùng…",

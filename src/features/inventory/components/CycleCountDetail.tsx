@@ -65,24 +65,27 @@ function CycleCountSheet({ count, busy }: { count: CycleCount; busy: boolean }) 
     setPicked(next);
   };
   return (
-    // Giao diện kiểu Vercel như chi tiết điều chỉnh (`.surface-soft`); không hiện tiêu đề — mã phiếu nằm ở đầu khối
-    // thông tin, h1 giữ cho screen reader.
-    <div className="surface-soft surface-compact space-y-[var(--card-pad)]" aria-busy={busy}>
-      <h1 className="sr-only">{count.countNumber}</h1>
+    // Object page ERP kiểu Vercel (`.surface-soft`, backoffice-erp-ui B10–B11): đầu trang có mã phiếu + trạng thái + việc
+    // chuyển trạng thái, khung hồ sơ, rồi bảng dòng đếm hiện thẳng.
+    <div className="surface-soft surface-compact" aria-busy={busy}>
       <InventoryOffline />
-      <CycleCountHeader count={count} />
-      {canCount && <CycleCountScan count={count} />}
-      <CycleCountLines
+      <CycleCountHeader
         count={count}
-        canCount={canCount}
-        recount={{
-          enabled: selectable.size > 0 && can(CYCLE_COUNT_PERMISSIONS.approve),
-          selectable,
-          selected,
-        }}
-        onToggleRecount={toggle}
+        actions={<CycleCountActions count={count} recountLineIds={[...selected]} />}
       />
-      <CycleCountActions count={count} recountLineIds={[...selected]} />
+      <div className="space-y-[var(--card-pad)]">
+        {canCount && <CycleCountScan count={count} />}
+        <CycleCountLines
+          count={count}
+          canCount={canCount}
+          recount={{
+            enabled: selectable.size > 0 && can(CYCLE_COUNT_PERMISSIONS.approve),
+            selectable,
+            selected,
+          }}
+          onToggleRecount={toggle}
+        />
+      </div>
     </div>
   );
 }

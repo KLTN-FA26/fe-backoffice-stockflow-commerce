@@ -6,7 +6,6 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 import { COLUMN_LABELS, DATA_COLUMNS, LOCKED_COLUMNS, defaultColumns } from "./constants";
 import { pickStatusLabel } from "./useTaskFilterLabels";
 
-import type { ReactNode } from "react";
 import type { PickApiStatus } from "@/constants";
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { TaskFilterLabels } from "./useTaskFilterLabels";
@@ -54,26 +53,25 @@ function summaryItems(
 /**
  * Toolbar danh sách task (Mode A, style Vercel — data-table-mode-a §2–§3): BE không có tìm kiếm task nên không có
  * ô search; lọc một trạng thái pick (BE `status`) qua công cụ Lọc trạng thái, người được gán lọc trên header cột, ẩn
- * hiện cột, nút của trang ở `actions`. "Đặt lại" xoá cả lọc lẫn cột.
+ * hiện cột nằm trên thanh cấu hình (`controlsIn="summary"`); nút tạo ở thanh breadcrumb. "Đặt lại" xoá cả lọc lẫn cột.
  */
 export function TaskListToolbar({
   s,
   scopeNote,
   labels,
   showAssignee,
-  actions,
 }: {
   s: TaskListState;
   scopeNote: string;
   labels: TaskFilterLabels;
   /** Người dùng lọc được người được gán (chip luôn hiện); không thì chip chỉ hiện khi URL đang lọc. */
   showAssignee: boolean;
-  actions?: ReactNode;
 }) {
   // BE nhận MỘT trạng thái: chọn mục khác thay mục cũ, bấm lại mục đang chọn để bỏ
   const toggleStatus = (value: PickApiStatus) => s.setStatus(s.status === value ? null : value);
   return (
     <ListToolbar<PickApiStatus, string, string>
+      controlsIn="summary"
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
       onToggleStatus={toggleStatus}
@@ -90,7 +88,6 @@ export function TaskListToolbar({
       // Phạm vi do BE quyết theo quyền — chỉ để đọc: một dòng chữ luôn hiện, không phải chip của thanh Cấu hình
       note={`${F.scope}: ${scopeNote}`}
       summaryItems={summaryItems(s, labels, showAssignee)}
-      actions={actions}
       onResetAll={() => {
         s.clearFilters();
         s.resetColumns();

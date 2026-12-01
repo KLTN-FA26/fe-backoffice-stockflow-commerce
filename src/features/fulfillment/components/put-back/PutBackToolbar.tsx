@@ -23,6 +23,7 @@ export function PutBackToolbar({ s }: { s: PutBackListState }) {
   ];
   return (
     <ListToolbar
+      controlsIn="summary"
       search={s.q}
       onSearchChange={s.setQ}
       searchPlaceholder={P.searchPlaceholder}

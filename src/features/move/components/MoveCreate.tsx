@@ -1,24 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
-import { Plus } from "lucide-react";
 
 import { MOVE_LABELS } from "@/constants/move";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
 import { useCan } from "@/lib/auth";
 
-import { TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { MoveCreateDialog } from "./MoveCreateDialog";
 
 import type { DestinationMap } from "./destination-map";
 
 /**
- * Nút "Tạo lệnh di chuyển" cho `ListToolbar actions` của trang Di chuyển nội bộ — mở modal tạo lệnh (như "Lập phiếu" của
- * Kiểm kê). Chỉ hiện khi có inventory-stock-items:UPDATE — cùng guard với BE `POST /inventory/movements`.
+ * Nút "Tạo mới" (lệnh di chuyển) trên thanh breadcrumb của trang Di chuyển nội bộ (backoffice-erp-ui A1) — mở modal tạo
+ * lệnh (như phiếu Kiểm kê). Chỉ hiện khi có inventory-stock-items:UPDATE — cùng guard với BE `POST /inventory/movements`.
  * UI-only — Backend phải re-check (@RequiresPermission inventory-stock-items:UPDATE).
  * `destinationMap`: bản đồ chọn đích do tầng route ghép (feature bản đồ kho); không truyền thì chỉ có ô nhập mã.
  */
@@ -28,14 +25,13 @@ export function MoveCreate({ destinationMap }: { destinationMap?: DestinationMap
   if (!canMove) return null;
   return (
     <>
-      <Button
-        size="sm"
-        className={cn(TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS)}
-        onClick={() => setOpen(true)}
-      >
-        <Plus className="size-3.5" />
-        {MOVE_LABELS.formTitle}
-      </Button>
+      <HeaderActions>
+        <HeaderCreateButton
+          aria-label={MOVE_LABELS.createAria}
+          tooltip={MOVE_LABELS.formTitle}
+          onClick={() => setOpen(true)}
+        />
+      </HeaderActions>
       <MoveCreateDialog open={open} onOpenChange={setOpen} destinationMap={destinationMap} />
     </>
   );

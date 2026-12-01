@@ -84,7 +84,7 @@ export function TripCartTable({
   unloadPending?: boolean;
 }) {
   return (
-    <DetailSection title={L.title} icon={Package}>
+    <DetailSection bare title={L.title} icon={Package}>
       <DataTable
         data={[...cartons]}
         columns={columns(onUnload, unloadPending)}

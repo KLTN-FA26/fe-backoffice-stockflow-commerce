@@ -3,14 +3,16 @@
 import { useState } from "react";
 
 import { WORKSPACE_PATHS } from "@/constants";
-import { CYCLE_COUNT_LABELS } from "@/constants/cycle-count";
+import { CYCLE_COUNT_CREATE_LABELS, CYCLE_COUNT_LABELS } from "@/constants/cycle-count";
 import { INVENTORY_PAGE_SIZES } from "@/constants/inventory";
 import { CYCLE_COUNT_PERMISSIONS } from "@/constants/permissions";
 
 import { useCan } from "@/lib/auth";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { DataTable } from "@/components/shared/DataTable";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
@@ -62,19 +64,24 @@ function CycleCountListContent() {
   });
   return (
     // Trang danh sách style Vercel (`.surface-soft`, mẫu ProductList): không tiêu đề hiển thị — breadcrumb là tên
-    // trang. Phiếu do quản lý kho lập tay (nút "Lập phiếu" trên toolbar) hoặc hệ thống tự mở khi báo thiếu thùng.
+    // trang. Phiếu do quản lý kho lập tay (nút "Tạo mới" trên thanh breadcrumb) hoặc hệ thống tự mở khi báo thiếu thùng.
     <div className="surface-soft">
       <h1 className="sr-only">{L.title}</h1>
       {/* Banner mất mạng cách toolbar như thanh Cấu hình; online → div rỗng, ẩn */}
       <div className="mb-3 empty:hidden">
         <InventoryOffline />
       </div>
-      <CycleCountToolbar
-        state={state}
-        columns={visibleColumns}
-        canPlan={canPlan}
-        onPlan={() => setPlanning(true)}
-      />
+      {/* Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1), không nằm trong toolbar */}
+      {canPlan && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={CYCLE_COUNT_CREATE_LABELS.createAria}
+            tooltip={CYCLE_COUNT_CREATE_LABELS.title}
+            onClick={() => setPlanning(true)}
+          />
+        </HeaderActions>
+      )}
+      <CycleCountToolbar state={state} columns={visibleColumns} />
       {planning && <CycleCountCreateDialog onClose={() => setPlanning(false)} />}
       {query.isLoading ? (
         <PageSkeleton variant="list" />
@@ -88,25 +95,37 @@ function CycleCountListContent() {
               label={L.fetching}
               className="-mt-0.5"
             />
-            {query.data.items.length ? (
-              <DataTable
-                stickyHeader
-                columns={columns}
-                data={query.data.items}
-                rowKey={(row) => row.id}
-                flagRow={isOpenCycleCount}
-                caption={L.title}
-                pageSize={state.size}
-                pageSizeOptions={INVENTORY_PAGE_SIZES}
-                serverPagination={serverPage(query.data, state)}
-              />
-            ) : isInvalidPage(query.data) ? (
-              <InventoryInvalidPage toFirstPage={() => void state.setPage(1)} />
-            ) : state.hasFilters ? (
-              <InventoryNoFilterResults reset={() => void state.reset()} />
-            ) : (
-              <EmptyState title={L.noCounts} description={L.noCountsDescription} />
-            )}
+            {/* Rỗng vẫn giữ bảng + header, thông báo nằm trong thân bảng (backoffice-erp-ui A7) */}
+            <DataTable
+              stickyHeader
+              columns={columns}
+              data={query.data.items}
+              rowKey={(row) => row.id}
+              flagRow={isOpenCycleCount}
+              caption={L.title}
+              pageSize={state.size}
+              pageSizeOptions={INVENTORY_PAGE_SIZES}
+              serverPagination={serverPage(query.data, state)}
+              emptyState={
+                isInvalidPage(query.data) ? (
+                  <InventoryInvalidPage
+                    className={IN_TABLE_EMPTY_CLASS}
+                    toFirstPage={() => void state.setPage(1)}
+                  />
+                ) : state.hasFilters ? (
+                  <InventoryNoFilterResults
+                    className={IN_TABLE_EMPTY_CLASS}
+                    reset={() => void state.reset()}
+                  />
+                ) : (
+                  <EmptyState
+                    className={IN_TABLE_EMPTY_CLASS}
+                    title={L.noCounts}
+                    description={L.noCountsDescription}
+                  />
+                )
+              }
+            />
           </section>
         )
       )}

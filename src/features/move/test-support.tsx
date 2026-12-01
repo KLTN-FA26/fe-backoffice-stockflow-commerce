@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
@@ -55,7 +56,10 @@ export function renderMove(ui: ReactNode) {
   });
   return render(
     <QueryClientProvider client={client}>
-      <WorkspaceWarehouseProvider value={MOVE_TAB_WAREHOUSE}>{ui}</WorkspaceWarehouseProvider>
+      <WorkspaceWarehouseProvider value={MOVE_TAB_WAREHOUSE}>
+        {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+        <TooltipProvider>{ui}</TooltipProvider>
+      </WorkspaceWarehouseProvider>
     </QueryClientProvider>,
   );
 }

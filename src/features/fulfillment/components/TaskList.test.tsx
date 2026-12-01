@@ -55,6 +55,10 @@ const GONE_USER_ID = "bbbbbbbb-0000-4000-8000-00000000000b";
 const STATUS_TOOL = "Lọc trạng thái";
 const COLUMNS_TOOL = "Chọn cột hiển thị";
 const ASSIGNEE_FILTER = `Lọc ${FILTER.assignee}`;
+/** Viên cấu hình (`controlsIn="summary"`): "Nhãn **Giá trị**"; đang bật thì có nút X "Xoá <nhãn>". */
+const pill = (label: string, value: string) =>
+  screen.queryByText((_, el) => el?.tagName === "SPAN" && el.textContent === `${label}${value}`);
+const pillClear = (label: string) => screen.queryByRole("button", { name: `Xoá ${label}` });
 
 const OTHER_WAREHOUSE_ID = "wh-hn-0002";
 const WAREHOUSES = [
@@ -121,7 +125,7 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     // BE chỉ nhận page + size
     const listCall = get.mock.calls.find(([url]) => url === "/fulfillment/tasks");
     expect(listCall?.[1]).toMatchObject({ params: { page: 0, size: 15 } });
-    expect(screen.queryByRole("button", { name: fulfillment.action.create })).toBeNull();
+    expect(screen.queryByRole("button", { name: fulfillment.action.createAria })).toBeNull();
     expect(screen.queryByRole("button", { name: /Gán lại/ })).toBeNull();
   });
 
@@ -173,7 +177,7 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
 
     expect(await screen.findByText("SO-20261010-000431")).toBeInTheDocument();
     expect(await screen.findByText("Nguyễn Văn Đạt")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: fulfillment.action.create })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: fulfillment.action.createAria })).toBeInTheDocument();
 
     await clickRowAction(user, fulfillment.action.assign, rowOf("3F4A5B6C"));
     const dialog = await screen.findByRole("dialog");
@@ -235,7 +239,7 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
       [],
     );
 
-    await user.click(await screen.findByRole("button", { name: fulfillment.action.create }));
+    await user.click(await screen.findByRole("button", { name: fulfillment.action.createAria }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(fulfillment.noAssignTitle)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: fulfillment.action.create })).toBeDisabled();
@@ -267,17 +271,17 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     expect(get.mock.calls.some(([url]) => url === "/fulfillment/tasks")).toBe(false);
   });
 
-  it("chưa có task → EmptyState riêng trong bảng (header vẫn hiện); nút tạo chỉ có một, ở toolbar", async () => {
+  it("chưa có task → EmptyState riêng trong bảng (header vẫn hiện); nút tạo chỉ có một, trên thanh breadcrumb", async () => {
     renderList(<PickingList />, IDENTITIES.warehouseManager, []);
     expect(await screen.findByText("Chưa có nhiệm vụ lấy hàng")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: fulfillment.field.order })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: fulfillment.action.create })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: fulfillment.action.createAria })).toHaveLength(1);
   });
 
   it("NV kho chưa có task → EmptyState không có nút tạo", async () => {
     renderList(<PickingList />, IDENTITIES.warehouseStaff, []);
     expect(await screen.findByText("Chưa có nhiệm vụ lấy hàng")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: fulfillment.action.create })).toBeNull();
+    expect(screen.queryByRole("button", { name: fulfillment.action.createAria })).toBeNull();
   });
 });
 
@@ -299,7 +303,7 @@ describe("Tạo task lấy hàng", () => {
     );
     renderFulfillmentScreen(<PickingList />);
 
-    await user.click(await screen.findByRole("button", { name: fulfillment.action.create }));
+    await user.click(await screen.findByRole("button", { name: fulfillment.action.createAria }));
     const dialog = await screen.findByRole("dialog");
     // Mỗi lựa chọn: số đơn, tên khách, số dòng / số lượng, ngày đặt
     await openOrderList(user);
@@ -359,7 +363,7 @@ describe("Tạo task lấy hàng — danh sách đơn chờ xuất kho", () => {
       "/fulfillment/task-candidates": candidates,
     });
     renderFulfillmentScreen(<PickingList />);
-    await user.click(await screen.findByRole("button", { name: fulfillment.action.create }));
+    await user.click(await screen.findByRole("button", { name: fulfillment.action.createAria }));
     return { user, dialog: await screen.findByRole("dialog") };
   }
 
@@ -446,8 +450,9 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     });
     await screen.findByRole("link", { name: "3F4A5B6C" });
     expect(lastListParams(get)).toMatchObject({ status: "PICKING", warehouseId: WAREHOUSE_ID });
-    expect(await screen.findByText(`${FILTER.status}: Đang lấy hàng`)).toBeInTheDocument();
-    expect(screen.queryByText(new RegExp(`^${FILTER.warehouse}: `))).toBeNull();
+    await waitFor(() => expect(pill(FILTER.status, "Đang lấy hàng")).toBeInTheDocument());
+    expect(pillClear(FILTER.status)).toBeInTheDocument();
+    expect(pillClear(FILTER.warehouse)).toBeNull();
   });
 
   it("?assignee= → nút lọc trên header Người được gán bật, chip hiện tên từ danh sách người của kho, X bỏ lọc", async () => {
@@ -460,16 +465,15 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
       expect(lastListParams(get)).toMatchObject({ assignedUserId: OTHER_PICKER_ID }),
     );
     // Kho của tab đã biết → tên lấy từ danh sách người của kho (không cần tên trên task)
-    expect(await screen.findByText(`${FILTER.assignee}: Nguyễn Văn Đạt`)).toBeInTheDocument();
+    await waitFor(() => expect(pill(FILTER.assignee, "Nguyễn Văn Đạt")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: ASSIGNEE_FILTER })).toBeInTheDocument();
     // Không lộ id người dùng ở header lẫn badge "Cấu hình"
     expect(screen.queryByText(OTHER_PICKER_ID, { exact: false })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.assignee}` }));
     await waitFor(() => expect(lastListParams(get)).not.toHaveProperty("assignedUserId"));
-    // Hết lọc → thanh Cấu hình biến mất, không còn chip "Tất cả người"
-    expect(
-      screen.queryByText(`${FILTER.assignee}: ${FILTER.allAssignees}`),
-    ).not.toBeInTheDocument();
+    // Hết lọc → viên về "Tất cả người", không còn nút X
+    expect(pill(FILTER.assignee, FILTER.allAssignees)).toBeInTheDocument();
+    expect(pillClear(FILTER.assignee)).not.toBeInTheDocument();
   });
 
   it("?assignee= người không còn trong kho, không còn task → header vẫn có nút lọc, nhãn người đang lọc, không hiện id", async () => {
@@ -478,9 +482,7 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
       searchParams: `?assignee=${GONE_USER_ID}`,
     });
     expect(await screen.findByText(FILTER.noMatchTitle)).toBeInTheDocument();
-    expect(
-      await screen.findByText(`${FILTER.assignee}: ${FILTER.filteredAssignee}`),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(pill(FILTER.assignee, FILTER.filteredAssignee)).toBeInTheDocument());
     // Lọc ra 0 dòng vẫn giữ header (EmptyState nằm trong bảng) → còn chỗ đổi người
     await user.click(screen.getByRole("button", { name: ASSIGNEE_FILTER }));
     const current = await screen.findByRole("option", { name: FILTER.filteredAssignee });
@@ -494,7 +496,7 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     const { get } = renderList(<PickingList />, IDENTITIES.warehouseStaff);
     await screen.findByRole("link", { name: "3F4A5B6C" });
     expect(screen.queryByRole("button", { name: ASSIGNEE_FILTER })).toBeNull();
-    expect(screen.queryByText(new RegExp(`^${FILTER.assignee}: `))).toBeNull();
+    expect(pill(FILTER.assignee, FILTER.allAssignees)).toBeNull();
     expect(get.mock.calls.some(([url]) => url === "/fulfillment/assignees")).toBe(false);
   });
 
@@ -525,7 +527,7 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     await user.click(await screen.findByRole("option", { name: "Đang lấy hàng" }));
     await waitFor(() => expect(lastListParams(get)).toMatchObject({ status: "PICKING" }));
     expect(urls.at(-1)).toContain("status=PICKING");
-    expect(screen.getByText(`${FILTER.status}: Đang lấy hàng`)).toBeInTheDocument();
+    expect(pill(FILTER.status, "Đang lấy hàng")).toBeInTheDocument();
     // BE nhận MỘT trạng thái — chọn mục khác thay mục cũ
     await user.click(screen.getByRole("option", { name: "Chờ xử lý" }));
     await waitFor(() => expect(lastListParams(get)).toMatchObject({ status: "PENDING" }));
@@ -534,8 +536,9 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     // Bỏ lọc → về khoá query ban đầu (đã có trong cache), không cần gọi lại — kiểm URL + chip
     await waitFor(() => expect(urls.at(-1)).not.toContain("status="));
-    expect(screen.queryByText(`${FILTER.status}: ${FILTER.allStatuses}`)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Đặt lại" })).not.toBeInTheDocument();
+    expect(pill(FILTER.status, FILTER.allStatuses)).toBeInTheDocument();
+    expect(pillClear(FILTER.status)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
 
   it("lọc ra 0 dòng → 'Không có task khớp bộ lọc' + Bỏ lọc, khác trạng thái chưa có task", async () => {
@@ -555,7 +558,8 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     });
     await screen.findByRole("link", { name: "3F4A5B6C" });
     expect(lastListParams(get)).not.toHaveProperty("status");
-    expect(screen.queryByText(`${FILTER.status}: ${FILTER.allStatuses}`)).not.toBeInTheDocument();
+    expect(pill(FILTER.status, FILTER.allStatuses)).toBeInTheDocument();
+    expect(pillClear(FILTER.status)).not.toBeInTheDocument();
   });
 
   it("kho của tab ngoài phạm vi → 403 OUT_OF_DATA_SCOPE: câu báo + đường chọn kho khác", async () => {
@@ -582,8 +586,9 @@ describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
     const user = userEvent.setup();
     renderList(<PickingList />, IDENTITIES.warehouseManager);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    // Cột chưa đổi → chưa có chip (thanh Cấu hình chỉ hiện khi có gì đang bật)
-    expect(screen.queryByText(`${FILTER.columns}: 6/9`)).not.toBeInTheDocument();
+    // Cột chưa đổi → viên Cột hiển thị 6/9, chưa có nút X
+    expect(pill(FILTER.columns, "6/9")).toBeInTheDocument();
+    expect(pillClear(FILTER.columns)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: COLUMNS_TOOL }));
     // Cột mã task (link sang chi tiết) luôn hiện — không tắt được
@@ -592,12 +597,14 @@ describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
     await user.click(screen.getByRole("option", { name: FIELD.assignee }));
     expect(header(FIELD.assignee)).not.toBeInTheDocument();
     expect(header(FIELD.task)).toBeInTheDocument();
-    expect(screen.getByText(`${FILTER.columns}: 5/9`)).toBeInTheDocument();
+    expect(pill(FILTER.columns, "5/9")).toBeInTheDocument();
+    expect(pillClear(FILTER.columns)).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.columns}` }));
     expect(header(FIELD.assignee)).toBeInTheDocument();
-    expect(screen.queryByText(`${FILTER.columns}: 6/9`)).not.toBeInTheDocument();
+    expect(pill(FILTER.columns, "6/9")).toBeInTheDocument();
+    expect(pillClear(FILTER.columns)).not.toBeInTheDocument();
   });
 
   it("cấu hình đã lưu có key lạ, thiếu cột khoá → bỏ key lạ, giữ Mã task + Thao tác", async () => {
@@ -615,6 +622,6 @@ describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
     expect(
       within(menu).getByRole("button", { name: fulfillment.action.assign }),
     ).toBeInTheDocument();
-    expect(screen.getByText(`${FILTER.columns}: 2/9`)).toBeInTheDocument();
+    expect(pill(FILTER.columns, "2/9")).toBeInTheDocument();
   });
 });

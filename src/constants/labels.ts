@@ -356,6 +356,7 @@ export const UI_LABELS = {
       "Bạn được mở trang nhưng chưa được cấp quyền xem nhiệm vụ lấy hàng. Liên hệ quản trị để được cấp.",
     action: {
       create: "Tạo nhiệm vụ lấy hàng",
+      createAria: "Tạo mới nhiệm vụ lấy hàng",
       assign: "Gán lại",
       changeDestination: "Đổi đích",
       startPicking: "Bắt đầu lấy hàng",
@@ -425,6 +426,17 @@ export const UI_LABELS = {
       "Danh sách người nhận nhiệm vụ chỉ hiện cho tài khoản được cấp quyền gán nhiệm vụ — liên hệ quản trị để được cấp.",
     alreadyAssigned: "Nhiệm vụ đang được gán cho người này — chọn người khác để gán lại.",
     noTaskLines: "Nhiệm vụ chưa có dòng hàng.",
+    orderLines: {
+      title: "Dòng đơn hàng",
+      description:
+        "SKU và số lượng theo đơn. Lấy hàng ghi nhận theo từng dòng ở danh sách lấy hàng phía trên.",
+      index: "#",
+      sku: "SKU",
+      quantity: "SL đặt",
+      kind: "Loại dòng",
+      printLine: "Tuỳ chỉnh · có thiết kế đã khoá",
+      stockLine: "Hàng thường",
+    },
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem nhiệm vụ này.",
       notAssignee: "Chỉ nhân viên được gán mới thao tác được trên nhiệm vụ này.",

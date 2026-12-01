@@ -69,7 +69,7 @@ export function LocationContents({
   const canRead = useCan(STOCK_PACKAGE_PERMISSIONS.read) && enabled;
   const query = useLocationSummary(locationCode, canRead);
   return (
-    <DetailSection title={D.contents} icon={Boxes}>
+    <DetailSection bare title={D.contents} icon={Boxes}>
       <SectionState
         canRead={canRead}
         noPermission={D.contentsNoPermission}

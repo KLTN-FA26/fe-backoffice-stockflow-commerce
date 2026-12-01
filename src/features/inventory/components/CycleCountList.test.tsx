@@ -35,6 +35,9 @@ const { viewPage, read } = CYCLE_COUNT_PERMISSIONS;
 const RESET_ALL = "Đặt lại";
 const STATUS_TOOL = "Lọc trạng thái";
 const COLUMNS_TOOL = "Chọn cột hiển thị";
+/** Viên cấu hình đang bật của thanh `controlsIn="summary"`: "Nhãn **Giá trị**" + nút X "Xoá <nhãn>". */
+const chipClear = (label: string) => screen.queryByRole("button", { name: `Xoá ${label}` });
+const chip = (label: string) => screen.getByRole("button", { name: `Xoá ${label}` }).parentElement;
 const page = (items: unknown[]) => ({
   items,
   page: 0,
@@ -155,7 +158,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     // Chỉ phiếu của kho trong tab theo kho
     expect(warehouses).toHaveBeenLastCalledWith(INVENTORY_TAB_WAREHOUSE.id);
     // The status chip on the config bar; "Đặt lại" of the toolbar clears the filter like the empty state's way out.
-    expect(screen.getByText(`${CYCLE_COUNT_LABELS.status}: Đang đếm`)).toBeInTheDocument();
+    expect(chip(CYCLE_COUNT_LABELS.status)).toHaveTextContent("Đang đếm");
     expect(screen.getByRole("button", { name: INVENTORY_LABELS.reset })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: RESET_ALL }));
     await screen.findByText(CYCLE_COUNT_LABELS.noCounts);
@@ -175,8 +178,9 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     renderInventory(<CycleCountList />);
     await screen.findByText(CYCLE_COUNT_LABELS.noCounts);
     expect(statuses).toHaveBeenLastCalledWith(null);
-    // Chưa lọc gì → không có thanh Cấu hình, không có nút Đặt lại
-    expect(screen.queryByRole("button", { name: RESET_ALL })).not.toBeInTheDocument();
+    // Chưa lọc gì → viên Trạng thái không có X, nút Đặt lại bị khoá
+    expect(chipClear(CYCLE_COUNT_LABELS.status)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RESET_ALL })).toBeDisabled();
     // Bốn trạng thái → nút chọn nhanh hiện sẵn trên thanh, không phải bấm biểu tượng phễu
     const group = screen.getByRole("group", { name: STATUS_TOOL });
     const options = within(group).getAllByRole("button");
@@ -189,12 +193,13 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     await user.click(within(group).getByRole("button", { name: "Đang đếm" }));
     await waitFor(() => expect(statuses).toHaveBeenLastCalledWith("IN_PROGRESS"));
     expect(await screen.findByText(INVENTORY_LABELS.noResults)).toBeInTheDocument();
-    expect(screen.getByText(`${CYCLE_COUNT_LABELS.status}: Đang đếm`)).toBeInTheDocument();
+    expect(chip(CYCLE_COUNT_LABELS.status)).toHaveTextContent("Đang đếm");
     expect(screen.getByRole("button", { name: RESET_ALL })).toBeEnabled();
     // BE nhận một trạng thái: chọn lại cùng nút là bỏ lọc
     await user.click(within(group).getByRole("button", { name: "Đang đếm" }));
     await waitFor(() => expect(statuses).toHaveBeenLastCalledWith(null));
     expect(await screen.findByText(CYCLE_COUNT_LABELS.noCounts)).toBeInTheDocument();
+    expect(chipClear(CYCLE_COUNT_LABELS.status)).not.toBeInTheDocument();
   });
 
   it("hides a column from the toolbar, keeps the locked number column, and the chip brings it back", async () => {
@@ -212,7 +217,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     const user = userEvent.setup();
     renderInventory(<CycleCountList />);
     await screen.findByRole("link", { name: "CC-COL-1" });
-    expect(screen.queryByText(`${CYCLE_COUNT_LABELS.summaryColumns}: 7/7`)).not.toBeInTheDocument();
+    expect(chipClear(CYCLE_COUNT_LABELS.summaryColumns)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: COLUMNS_TOOL }));
     // Mã phiếu là link sang chi tiết — khoá, không tắt được
     expect(await screen.findByRole("option", { name: CYCLE_COUNT_LABELS.number })).toHaveAttribute(
@@ -232,7 +237,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(
       screen.getByRole("button", { name: `${CYCLE_COUNT_LABELS.open} CC-COL-1` }),
     ).toBeInTheDocument();
-    expect(screen.getByText(`${CYCLE_COUNT_LABELS.summaryColumns}: 6/7`)).toBeInTheDocument();
+    expect(chip(CYCLE_COUNT_LABELS.summaryColumns)).toHaveTextContent("6/7");
     // Sở thích cá nhân → localStorage, không lên URL, không gọi lại API
     expect(
       JSON.parse(localStorage.getItem(CYCLE_COUNT_STORAGE_KEYS.columns) ?? "{}").visibleColumns,
@@ -245,8 +250,9 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(
       await screen.findByRole("columnheader", { name: CYCLE_COUNT_LABELS.trigger }),
     ).toBeInTheDocument();
-    // Cột về mặc định → thanh Cấu hình biến mất cùng chip
-    expect(screen.queryByText(`${CYCLE_COUNT_LABELS.summaryColumns}: 7/7`)).not.toBeInTheDocument();
+    // Cột về mặc định → viên Cột hiển thị mất nút X, Đặt lại khoá lại
+    expect(chipClear(CYCLE_COUNT_LABELS.summaryColumns)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RESET_ALL })).toBeDisabled();
   });
 
   it("a stored column config with a removed key drops it and keeps the locked number column", async () => {
@@ -266,8 +272,9 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     renderInventory(<CycleCountList />);
     await screen.findByRole("link", { name: "CC-OLD-1" });
     expect(
-      await screen.findByText(`${CYCLE_COUNT_LABELS.summaryColumns}: 2/7`),
-    ).toBeInTheDocument();
+      (await screen.findByRole("button", { name: `Xoá ${CYCLE_COUNT_LABELS.summaryColumns}` }))
+        .parentElement,
+    ).toHaveTextContent("2/7");
     expect(
       screen.getByRole("columnheader", { name: CYCLE_COUNT_LABELS.number }),
     ).toBeInTheDocument();
@@ -363,22 +370,24 @@ describe("planning a count by hand (docs 20 §4.2 a, BR-12)", () => {
     navigation.push.mockClear();
   });
 
-  it("a counter without inventory-cycle-counts:CREATE has no Lập phiếu button", async () => {
+  it("a counter without inventory-cycle-counts:CREATE has no create button on the breadcrumb", async () => {
     server.use(
       inventoryPermissions([CYCLE_COUNT_PERMISSIONS.viewPage, CYCLE_COUNT_PERMISSIONS.read]),
       http.get(endpoint, () => ok(page([]))),
     );
     renderInventory(<CycleCountList />);
     await screen.findByText(CYCLE_COUNT_LABELS.noCounts);
-    expect(screen.queryByRole("button", { name: C.action })).toBeNull();
+    expect(screen.queryByRole("button", { name: C.createAria })).toBeNull();
   });
 
-  it("a manager with inventory-cycle-counts:CREATE gets Lập phiếu on the toolbar, which opens the dialog", async () => {
+  it("a manager with inventory-cycle-counts:CREATE gets the create button on the breadcrumb, which opens the dialog", async () => {
     handlers(() => ok({}));
     const user = userEvent.setup();
     renderInventory(<CycleCountList />);
     await screen.findByText(CYCLE_COUNT_LABELS.noCounts);
-    await user.click(screen.getByRole("button", { name: C.action }));
+    // Only one create button: on the breadcrumb, none in the toolbar or the empty table
+    expect(screen.getAllByRole("button", { name: C.createAria })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: C.createAria }));
     expect(
       within(await screen.findByRole("dialog")).getByRole("heading", { name: C.title }),
     ).toBeInTheDocument();
@@ -389,7 +398,7 @@ describe("planning a count by hand (docs 20 §4.2 a, BR-12)", () => {
     handlers(plan);
     const user = userEvent.setup();
     renderInventory(<CycleCountList />);
-    await user.click(await screen.findByRole("button", { name: C.action }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await screen.findByRole("dialog");
     // A tall form scrolls inside the dialog: the fields do, the Lập phiếu button stays reachable on a 768 px screen
     expect(within(dialog).getByLabelText(C.skus).closest(".overflow-y-auto")).not.toBeNull();
@@ -411,7 +420,7 @@ describe("planning a count by hand (docs 20 §4.2 a, BR-12)", () => {
     });
     const user = userEvent.setup();
     renderInventory(<CycleCountList />);
-    await user.click(await screen.findByRole("button", { name: C.action }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await screen.findByRole("dialog");
     expectNoWarehousePicker(dialog);
     await user.click(await within(dialog).findByRole("checkbox", { name: "Khu A" }));
@@ -449,7 +458,7 @@ describe("planning a count by hand (docs 20 §4.2 a, BR-12)", () => {
     );
     const user = userEvent.setup();
     renderInventory(<CycleCountList />);
-    await user.click(await screen.findByRole("button", { name: C.action }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await screen.findByRole("dialog");
     expectNoWarehousePicker(dialog);
     await user.type(within(dialog).getByLabelText(C.skus), "MUG-RED");

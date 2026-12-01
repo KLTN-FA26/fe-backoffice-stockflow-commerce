@@ -128,7 +128,7 @@ const cartonList = () => screen.getByRole("region", { name: MOVE_LABELS.cartonsT
 /** Trang Di chuyển nội bộ: form nằm trong modal mở từ nút "Tạo lệnh di chuyển" của toolbar. */
 async function openMove(destinationMap?: DestinationMap) {
   renderMove(<MoveCreate destinationMap={destinationMap} />);
-  await userEvent.click(await screen.findByRole("button", { name: MOVE_LABELS.formTitle }));
+  await userEvent.click(await screen.findByRole("button", { name: MOVE_LABELS.createAria }));
   await screen.findByLabelText(MOVE_LABELS.scan);
 }
 
@@ -158,7 +158,7 @@ describe("move form — permission gate", () => {
       </>,
     );
     expect(await screen.findByText("permissions-ready")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: MOVE_LABELS.formTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: MOVE_LABELS.createAria })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(MOVE_LABELS.scan)).not.toBeInTheDocument();
   });
 });

@@ -1,23 +1,14 @@
 "use client";
 
-import { cn } from "cn";
-import { Plus } from "lucide-react";
-
 import {
   CYCLE_COUNT_COLUMNS as C,
-  CYCLE_COUNT_CREATE_LABELS,
   CYCLE_COUNT_LABELS,
   CYCLE_COUNT_STATUSES,
 } from "@/constants/cycle-count";
 
 import { statusLabelVi } from "@/lib/status-map";
 
-import {
-  ListToolbar,
-  TOOLBAR_ACTION_CLASS,
-  TOOLBAR_PRIMARY_CLASS,
-} from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { CYCLE_COUNT_DATA_COLUMNS, LOCKED_CYCLE_COUNT_COLUMNS } from "./useCycleCountColumns";
 
@@ -65,23 +56,20 @@ function summaryItems(state: FiltersState, columns: CycleCountColumnsState): Lis
 
 /**
  * Toolbar danh sách phiếu kiểm kê (Mode A, style Vercel): không có search chính — BE không có tham số tìm cho danh
- * sách phân trang phía server. Lọc trạng thái (một giá trị, trên URL), ẩn hiện cột, nút "Lập phiếu" theo quyền.
+ * sách phân trang phía server. Lọc trạng thái (một giá trị, trên URL) và ẩn hiện cột nằm trên thanh cấu hình
+ * (`controlsIn="summary"`, backoffice-erp-ui A3); nút lập phiếu ở thanh breadcrumb (`CycleCountList`).
  */
 export function CycleCountToolbar({
   state,
   columns,
-  canPlan,
-  onPlan,
 }: {
   state: FiltersState;
   columns: CycleCountColumnsState;
-  /** UI-only — Backend phải re-check (inventory-cycle-counts:CREATE, docs 20 §4.2 a). */
-  canPlan: boolean;
-  onPlan: () => void;
 }) {
   const status = state.status;
   return (
     <ListToolbar<CycleCountStatus, string, CycleCountColumn>
+      controlsIn="summary"
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={status ? [status] : []}
       // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
@@ -102,19 +90,6 @@ export function CycleCountToolbar({
         columns.reset();
       }}
       resetDisabled={!state.hasFilters && !columns.hasColumnConfig}
-      actions={
-        canPlan && (
-          <Button
-            type="button"
-            size="sm"
-            className={cn(TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS)}
-            onClick={onPlan}
-          >
-            <Plus className="size-3.5" />
-            {CYCLE_COUNT_CREATE_LABELS.action}
-          </Button>
-        )
-      }
     />
   );
 }

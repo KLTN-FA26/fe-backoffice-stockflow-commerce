@@ -24,6 +24,7 @@ export function QueueToolbar({ s }: { s: CartonCheckQueueState }) {
   const toggleStatus = (value: QueueStatus) => s.setStatus(s.status === value ? "" : value);
   return (
     <ListToolbar<QueueStatus, string, string>
+      controlsIn="summary"
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
       onToggleStatus={toggleStatus}

@@ -130,9 +130,9 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     await screen.findByText("SO-20261010-000431");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("combobox", { name: L.filters.warehouse })).toBeNull();
-    // Chưa lọc gì → thanh Cấu hình không hiện (không "Trạng thái: …(mặc định)", không nút Đặt lại khoá)
-    expect(screen.queryByText(`${L.filters.status}: ${L.filters.allWaiting}`)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Đặt lại" })).toBeNull();
+    // Chưa lọc gì → viên Trạng thái không có X, nút Đặt lại bị khoá
+    expect(screen.queryByRole("button", { name: `Xoá ${L.filters.status}` })).toBeNull();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
 
     await pickStatus(user, L.statusFilter.IN_PROGRESS);
     await waitFor(() =>
@@ -144,12 +144,12 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     );
     expect(urls.at(-1)).toContain("status=IN_PROGRESS");
     expect(
-      screen.getByText(`${L.filters.status}: ${L.statusFilter.IN_PROGRESS}`),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: `Xoá ${L.filters.status}` }).parentElement,
+    ).toHaveTextContent(L.statusFilter.IN_PROGRESS);
 
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     await waitFor(() => expect(urls.at(-1)).not.toContain("status="));
-    expect(screen.queryByRole("button", { name: "Đặt lại" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
 
   it("BE nhận một trạng thái: chọn mục khác thay mục cũ; X trên chip bỏ lọc", async () => {

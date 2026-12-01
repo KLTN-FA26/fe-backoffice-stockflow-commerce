@@ -34,9 +34,9 @@ const NOTE = `${INVENTORY_LABELS.movementType}: ${STOCK_MOVEMENT_LABELS.MOVE} ·
 
 /**
  * Danh sách chính của trang Di chuyển nội bộ: các lần chuyển vị trí gần đây của một kho — sổ kho lọc `type=MOVE` +
- * `warehouseId` (BE `GET /inventory/movements`, inventory-stock-movements:READ). Toolbar chuẩn Mode A: `actions` do trang
- * ghép (nút tạo lệnh của feature move) + link "Xem sổ kho". Không có quyền đọc sổ kho → vẫn có toolbar để tạo lệnh,
- * thân trang chỉ là ghi chú, không gọi API.
+ * `warehouseId` (BE `GET /inventory/movements`, inventory-stock-movements:READ). Toolbar chuẩn Mode A: link "Xem sổ kho" +
+ * `actions` tuỳ trang (nút tạo lệnh nằm trên thanh breadcrumb, do trang ghép). Không có quyền đọc sổ kho → thân trang chỉ
+ * là ghi chú, không gọi API.
  */
 export function RecentMoves({
   warehouseId,

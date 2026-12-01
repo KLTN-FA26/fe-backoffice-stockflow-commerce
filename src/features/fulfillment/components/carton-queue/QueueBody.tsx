@@ -3,6 +3,7 @@
 import { PackageSearch } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -51,9 +52,23 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-orders" || s.emptyState === "no-match") {
-    return (
+  // Rỗng vẫn giữ bảng + header, thông báo nằm trong thân bảng (backoffice-erp-ui A7)
+  const empty =
+    s.emptyState === "invalid-page" ? (
       <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
+        icon={<PackageSearch className="size-8" />}
+        title={UI_LABELS.emptyList.invalidPageTitle}
+        description={UI_LABELS.emptyList.invalidPageDescription}
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={() => void s.setPage(1)}>
+            {UI_LABELS.emptyList.firstPage}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
         icon={<PackageSearch className="size-8" />}
         title={s.emptyState === "no-match" ? UI_LABELS.emptyList.noResultsTitle : L.emptyTitle}
         description={L.emptyDescription}
@@ -66,21 +81,6 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
         }
       />
     );
-  }
-  if (s.emptyState === "invalid-page") {
-    return (
-      <EmptyState
-        icon={<PackageSearch className="size-8" />}
-        title={UI_LABELS.emptyList.invalidPageTitle}
-        description={UI_LABELS.emptyList.invalidPageDescription}
-        action={
-          <Button type="button" variant="outline" size="sm" onClick={() => void s.setPage(1)}>
-            {UI_LABELS.emptyList.firstPage}
-          </Button>
-        }
-      />
-    );
-  }
 
   const page = query.data;
   const columns = buildQueueColumns({ selfId, detailHref: s.detailHref });
@@ -94,6 +94,7 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
         rowKey={(row) => row.taskId}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.queueCaption}`}
         onRowClick={s.navigateToDetail}
+        emptyState={empty}
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         serverPagination={{

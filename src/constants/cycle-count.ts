@@ -102,6 +102,8 @@ export const CYCLE_COUNT_LINE_STATE = {
 
 export const CYCLE_COUNT_LABELS = {
   title: "Kiểm kê",
+  profile: "Hồ sơ phiếu kiểm kê",
+  lifecycle: "Vòng đời phiếu kiểm kê",
   number: "Mã phiếu kiểm kê",
   trigger: "Nguồn phiếu",
   status: "Trạng thái",
@@ -190,6 +192,7 @@ export const CYCLE_COUNT_LABELS = {
 export const CYCLE_COUNT_CREATE_LABELS = {
   action: "Lập phiếu",
   title: "Lập phiếu kiểm kê",
+  createAria: "Tạo mới phiếu kiểm kê",
   description:
     "Chọn kho và phạm vi cần đếm: khu, kệ, vị trí hoặc SKU. Phiếu tối đa 500 thùng; thùng đang nằm trên phiếu khác sẽ được bỏ qua.",
   warehouse: "Kho",

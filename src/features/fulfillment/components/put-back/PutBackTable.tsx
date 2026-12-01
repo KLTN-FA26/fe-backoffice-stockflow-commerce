@@ -12,6 +12,7 @@ import {
 } from "@/constants";
 import { useWorkspaceHref } from "@/lib/workspace";
 import { isOutOfDataScope } from "@/features/fulfillment/errors";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -72,12 +73,11 @@ export function PutBackTable({
     );
   }
   if (query.isPending) return <PageSkeleton variant="list" />;
-  if (s.emptyState === "no-rows-in-warehouse") {
-    return <EmptyState icon={<Undo2 className="size-8" />} title={P.emptyInWarehouse} />;
-  }
-  if (s.emptyState === "no-match") {
-    return (
+  // Rỗng vẫn giữ bảng + header, thông báo nằm trong thân bảng (backoffice-erp-ui A7)
+  const empty =
+    s.emptyState === "no-match" ? (
       <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
         icon={<FilterX className="size-8" />}
         title={P.noMatch}
         description={P.noMatchDescription}
@@ -87,8 +87,13 @@ export function PutBackTable({
           </Button>
         }
       />
+    ) : (
+      <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
+        icon={<Undo2 className="size-8" />}
+        title={P.emptyInWarehouse}
+      />
     );
-  }
   return (
     <>
       <RefetchBar active={query.isFetching} label={P.title} />
@@ -103,6 +108,7 @@ export function PutBackTable({
         data={s.rows}
         rowKey={(row) => row.lineId}
         caption={`${P.title}: ${s.rows.length} dòng`}
+        emptyState={empty}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
       />
     </>
