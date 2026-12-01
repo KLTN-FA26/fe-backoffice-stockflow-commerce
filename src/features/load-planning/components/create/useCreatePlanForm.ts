@@ -11,7 +11,11 @@ import {
   orderIdsOf,
   totalsOf,
 } from "@/features/load-planning/plan-selectors";
-import { useActiveVehicleTypes, useLoadPlanCandidates } from "@/features/load-planning/queries";
+import {
+  useActiveVehicleTypes,
+  useConsolidationAllowed,
+  useLoadPlanCandidates,
+} from "@/features/load-planning/queries";
 
 import { shipmentIdsToSend } from "./shipment-selection";
 import { usePlanInputsState } from "./usePlanInputsState";
@@ -49,6 +53,8 @@ export function useCreatePlanForm() {
   const types = useActiveVehicleTypes();
   const starter = useStartLoadPlan();
   const canEstimate = useCan(LOAD_ESTIMATE_PERMISSIONS.read);
+  // VC-13: kế hoạch lập mới chụp công tắc hiện tại — tắt thì chỉ một khách tới một địa chỉ
+  const consolidationAllowed = useConsolidationAllowed();
 
   const candidateList = candidates.data ?? NO_CANDIDATES;
   const totals = totalsOf(candidateList, inputs.shipments);
@@ -121,6 +127,8 @@ export function useCreatePlanForm() {
     load: { weightKg: totals.weightKg, volumeMm3: totals.volumeMm3 },
     /** Mã loại xe mà ước tính của các đơn đã chọn dùng (rỗng khi chưa có ước tính). */
     estimatedCodes,
+    /** Công tắc ghép đơn hiện tại (VC-13); `null` = chưa biết. */
+    consolidationAllowed,
     /** Việc còn thiếu trước khi tạo được kế hoạch (rỗng = tạo được). */
     missing,
     submit,

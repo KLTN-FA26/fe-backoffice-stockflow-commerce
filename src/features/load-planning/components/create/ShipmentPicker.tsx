@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { LOAD_PLAN_LIMITS, UI_LABELS } from "@/constants";
+import { FREIGHT_CONSOLIDATION_LABELS as FC } from "@/constants/labels-freight";
 import { formatNumber } from "@/lib/format";
 import { formatM3Value } from "@/features/load-planning/lib/dims";
 import { shipmentMatches, sortByReadyAt, totalsOf } from "@/features/load-planning/plan-selectors";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { blockedShipmentIds, lockedDeliveryKey, selectableForAll } from "./shipment-selection";
 import { ShipmentTable } from "./ShipmentTable";
 
 import type { CandidateShipment } from "@/features/load-planning/plan-types";
@@ -26,6 +28,11 @@ interface ShipmentPickerProps {
   selected: ReadonlySet<string>;
   onToggle: (shipmentId: string) => void;
   onSetAll: (shipmentIds: readonly string[]) => void;
+  /**
+   * VC-13: công tắc ghép đơn của kế hoạch (lập mới: giá trị hiện tại; đổi đầu vào: ảnh chụp của kế hoạch). `false` → một
+   * khách tới một địa chỉ; `null` = chưa biết (không khoá trước, BE vẫn chặn).
+   */
+  consolidationAllowed?: boolean | null;
 }
 
 /**
@@ -42,6 +49,7 @@ export function ShipmentPicker({
   selected,
   onToggle,
   onSetAll,
+  consolidationAllowed = null,
 }: ShipmentPickerProps) {
   const [query, setQuery] = useState("");
   if (!warehouseId) return <p className="text-ink-tertiary text-sm">{L.pickWarehouseFirst}</p>;
@@ -50,14 +58,15 @@ export function ShipmentPicker({
   if (!candidates || candidates.length === 0)
     return <p className="text-ink-tertiary text-sm">{L.shipmentsEmpty}</p>;
   const totals = totalsOf(candidates, selected);
-  const shown = sortByReadyAt(candidates).filter((c) => shipmentMatches(c, query));
+  const ordered = sortByReadyAt(candidates);
+  const shown = ordered.filter((c) => shipmentMatches(c, query));
+  const key = lockedDeliveryKey(ordered, selected, consolidationAllowed);
+  const pickable = selectableForAll(ordered, key, consolidationAllowed);
   // S01-17: một kế hoạch nhận tối đa `shipmentsMax` lô; nhiều hơn thì "Chọn tất cả" chỉ lấy các lô sẵn sàng sớm nhất — nói rõ,
   // không âm thầm cắt
   const limit = LOAD_PLAN_LIMITS.shipmentsMax;
   const overLimit = candidates.length > limit;
-  const allSelected = overLimit
-    ? selected.size >= limit
-    : candidates.every((c) => selected.has(c.shipmentId));
+  const allSelected = overLimit ? selected.size >= limit : pickable.every((id) => selected.has(id));
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -73,20 +82,13 @@ export function ShipmentPicker({
           type="button"
           variant="outline"
           size="xs"
-          onClick={() =>
-            onSetAll(
-              allSelected
-                ? []
-                : sortByReadyAt(candidates)
-                    .slice(0, limit)
-                    .map((c) => c.shipmentId),
-            )
-          }
+          onClick={() => onSetAll(allSelected ? [] : pickable.slice(0, limit))}
         >
           {allSelected ? L.clearAll : overLimit ? L.selectFirst(limit) : L.selectAll}
         </Button>
       </div>
       {overLimit && <Alert tone="info">{L.overLimit(candidates.length, limit)}</Alert>}
+      {consolidationAllowed === false && <Alert tone="info">{FC.offNotice}</Alert>}
       {candidates.length >= LOAD_PLAN_LIMITS.shipmentSearchFrom && (
         <Input
           type="search"
@@ -97,7 +99,12 @@ export function ShipmentPicker({
           className="h-8 max-w-sm text-[0.8125rem]"
         />
       )}
-      <ShipmentTable shipments={shown} selected={selected} onToggle={onToggle} />
+      <ShipmentTable
+        shipments={shown}
+        selected={selected}
+        onToggle={onToggle}
+        blocked={blockedShipmentIds(ordered, selected, key)}
+      />
     </div>
   );
 }

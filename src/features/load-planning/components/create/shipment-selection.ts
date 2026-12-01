@@ -3,7 +3,7 @@ import {
   hasCreatePlanRequestId,
 } from "@/features/load-planning/request-ids";
 
-import type { CreatePlanInput } from "@/features/load-planning/plan-types";
+import type { CandidateShipment, CreatePlanInput } from "@/features/load-planning/plan-types";
 
 /**
  * Lô gửi đi khi lập kế hoạch. Thường chỉ gửi các lô còn trong danh sách ứng viên (lô bị kế hoạch khác lấy mất thì bỏ,
@@ -20,4 +20,48 @@ export function shipmentIdsToSend(
     createPlanFingerprint({ ...rest, shipmentIds: [...selected] }),
   );
   return replay ? [...selected] : selected.filter((id) => known.has(id));
+}
+
+/**
+ * VC-13 (HOP-DONG-API §1.11): khi tắt ghép đơn, một kế hoạch chỉ gồm hàng của MỘT khách tới MỘT địa chỉ. Khoá giao của lô đã
+ * chọn đầu tiên (theo thứ tự danh sách) khoá các lô khác khoá; bật ghép đơn / chưa chọn gì / BE cũ không gửi khoá → `null`
+ * (không khoá). Chỉ báo trước — BE chặn (409 LOAD_PLAN_CONSOLIDATION_OFF).
+ */
+export function lockedDeliveryKey(
+  candidates: readonly Pick<CandidateShipment, "shipmentId" | "deliveryKey">[],
+  selected: ReadonlySet<string>,
+  consolidationAllowed: boolean | null,
+): string | null {
+  if (consolidationAllowed !== false) return null;
+  return candidates.find((c) => selected.has(c.shipmentId) && c.deliveryKey)?.deliveryKey ?? null;
+}
+
+/** Lô bị khoá vì khác khách / địa chỉ với lô đã chọn (lô đang chọn thì không khoá — người dùng vẫn bỏ chọn được). */
+export function blockedShipmentIds(
+  candidates: readonly Pick<CandidateShipment, "shipmentId" | "deliveryKey">[],
+  selected: ReadonlySet<string>,
+  key: string | null,
+): ReadonlySet<string> {
+  if (key === null) return new Set();
+  return new Set(
+    candidates
+      .filter((c) => !selected.has(c.shipmentId) && !!c.deliveryKey && c.deliveryKey !== key)
+      .map((c) => c.shipmentId),
+  );
+}
+
+/**
+ * "Chọn tất cả" khi tắt ghép đơn: chỉ các lô cùng khoá giao với lô đã chọn, chưa chọn gì thì cùng khoá với lô đầu danh sách
+ * (`ordered` đã sắp theo giờ sẵn sàng) — không bao giờ tạo ra một lựa chọn BE sẽ từ chối.
+ */
+export function selectableForAll(
+  ordered: readonly Pick<CandidateShipment, "shipmentId" | "deliveryKey">[],
+  key: string | null,
+  consolidationAllowed: boolean | null,
+): string[] {
+  if (consolidationAllowed !== false) return ordered.map((c) => c.shipmentId);
+  const target = key ?? ordered.find((c) => c.deliveryKey)?.deliveryKey ?? null;
+  return ordered
+    .filter((c) => target === null || !c.deliveryKey || c.deliveryKey === target)
+    .map((c) => c.shipmentId);
 }

@@ -1,10 +1,8 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { formatDateTime, formatFixed, formatNumber } from "@/lib/format";
-import { formatM3 } from "@/features/load-planning/lib/dims";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { FREIGHT_CONSOLIDATION_LABELS as FC } from "@/constants/labels-freight";
+
 import {
   Table,
   TableBody,
@@ -14,9 +12,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { ShipmentTableRow } from "./ShipmentTableRow";
+
 import type { CandidateShipment } from "@/features/load-planning/plan-types";
+import type { ShipmentTableShows } from "./ShipmentTableRow";
 
 const L = UI_LABELS.loadPlan.createForm;
+const NONE: ReadonlySet<string> = new Set();
 
 interface Column {
   label: string;
@@ -24,16 +26,17 @@ interface Column {
 }
 
 /**
- * Cột của bảng lô chờ xuất (cột đầu là ô tick, không nhãn); số cột cho dòng "không có lô nào khớp". Cột "Khách hàng" và
- * "Tỉnh giao" chỉ hiện khi BE gửi (BE PR #488) — BE cũ thì bảng như trước, không có cột trống.
+ * Cột của bảng lô chờ xuất (cột đầu là ô tick, không nhãn); số cột cho dòng "không có lô nào khớp". Cột "Khách hàng",
+ * "Tỉnh giao" (BE PR #488) và "Địa chỉ giao" (VC-13) chỉ hiện khi BE gửi — BE cũ thì bảng như trước, không có cột trống.
  */
-function columnsOf(hasCustomer: boolean, hasProvince: boolean): readonly Column[] {
+function columnsOf(shows: ShipmentTableShows): readonly Column[] {
   return [
     { label: "" },
     { label: L.shipmentCode },
     { label: L.order },
-    ...(hasCustomer ? [{ label: L.customer }] : []),
-    ...(hasProvince ? [{ label: L.province }] : []),
+    ...(shows.customer ? [{ label: L.customer }] : []),
+    ...(shows.province ? [{ label: L.province }] : []),
+    ...(shows.address ? [{ label: FC.address }] : []),
     { label: L.packageCount, right: true },
     { label: L.weight, right: true },
     { label: L.volume, right: true },
@@ -41,25 +44,33 @@ function columnsOf(hasCustomer: boolean, hasProvince: boolean): readonly Column[
   ];
 }
 
-/** Bảng lô giao ứng viên: tick chọn, mã lô, đơn (kèm có cho giao một phần không), số kiện, khối lượng, thể tích, giờ sẵn sàng. */
+/**
+ * Bảng lô giao ứng viên: tick chọn, mã lô, đơn (kèm có cho giao một phần không), khách / tỉnh / địa chỉ giao, số kiện, khối
+ * lượng, thể tích, giờ sẵn sàng. `blocked` (VC-13): lô bị khoá vì khác khách / địa chỉ với lô đã chọn khi tắt ghép đơn.
+ */
 export function ShipmentTable({
   shipments,
   selected,
   onToggle,
+  blocked = NONE,
 }: {
   shipments: readonly CandidateShipment[];
   selected: ReadonlySet<string>;
   onToggle: (shipmentId: string) => void;
+  blocked?: ReadonlySet<string>;
 }) {
-  const hasCustomer = shipments.some((c) => !!c.customerName);
-  const hasProvince = shipments.some((c) => !!c.deliveryProvinceName);
-  const COLUMNS = columnsOf(hasCustomer, hasProvince);
+  const shows: ShipmentTableShows = {
+    customer: shipments.some((c) => !!c.customerName),
+    province: shipments.some((c) => !!c.deliveryProvinceName),
+    address: shipments.some((c) => !!c.deliveryAddressLine),
+  };
+  const columns = columnsOf(shows);
   return (
     <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
       <Table>
         <TableHeader>
           <TableRow>
-            {COLUMNS.map((column) => (
+            {columns.map((column) => (
               <TableHead
                 key={column.label || "select"}
                 className={column.right ? "text-right" : column.label ? undefined : "w-8"}
@@ -73,7 +84,7 @@ export function ShipmentTable({
           {shipments.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={COLUMNS.length}
+                colSpan={columns.length}
                 className="text-ink-tertiary text-center text-[0.8125rem]"
               >
                 {L.searchEmpty}
@@ -81,54 +92,14 @@ export function ShipmentTable({
             </TableRow>
           )}
           {shipments.map((candidate) => (
-            <TableRow
+            <ShipmentTableRow
               key={candidate.shipmentId}
-              data-state={selected.has(candidate.shipmentId) ? "selected" : undefined}
-            >
-              <TableCell>
-                {/* Bọc flex: input ẩn (absolute) của Checkbox nằm cạnh nút thay vì rơi xuống dưới ô, làm bảng
-                    có thanh cuộn dọc thừa */}
-                <div className="flex">
-                  <Checkbox
-                    checked={selected.has(candidate.shipmentId)}
-                    onCheckedChange={() => onToggle(candidate.shipmentId)}
-                    aria-label={`${L.shipmentCode} ${candidate.code}`}
-                  />
-                </div>
-              </TableCell>
-              <TableCell className="font-mono text-[0.8125rem]">{candidate.code}</TableCell>
-              <TableCell className="text-[0.8125rem]">
-                <span className="font-mono">{candidate.orderNumber ?? "—"}</span>
-                <Badge variant="outline" className="ml-2">
-                  {candidate.allowPartialShipment ? L.partialAllowed : L.partialNotAllowed}
-                </Badge>
-              </TableCell>
-              {hasCustomer && (
-                <TableCell className="text-[0.8125rem]">{candidate.customerName ?? "—"}</TableCell>
-              )}
-              {hasProvince && (
-                <TableCell className="text-[0.8125rem] whitespace-nowrap">
-                  {candidate.deliveryProvinceName ?? "—"}
-                </TableCell>
-              )}
-              <TableCell className="text-right tabular-nums">
-                {formatNumber(candidate.packageCount)}
-                {candidate.packagesInOtherPlans > 0 && (
-                  <span className="text-warning block text-xs">
-                    {L.inOtherPlans(candidate.packagesInOtherPlans)}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatFixed(candidate.weightKg, 1)} kg
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatM3(candidate.volumeMm3)}
-              </TableCell>
-              <TableCell className="text-ink-secondary text-[0.8125rem] whitespace-nowrap">
-                {candidate.readyAt ? formatDateTime(candidate.readyAt) : "—"}
-              </TableCell>
-            </TableRow>
+              candidate={candidate}
+              checked={selected.has(candidate.shipmentId)}
+              blocked={blocked.has(candidate.shipmentId)}
+              shows={shows}
+              onToggle={onToggle}
+            />
           ))}
         </TableBody>
       </Table>

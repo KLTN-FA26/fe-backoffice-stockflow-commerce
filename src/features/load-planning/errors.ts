@@ -10,9 +10,11 @@ import {
   LOAD_PLAN_ERROR_MESSAGES as MESSAGES,
   LOAD_PLAN_PARTIAL_SHIPMENT_ORDER,
 } from "@/constants";
+import { FREIGHT_ERROR_MESSAGES } from "@/constants/labels-freight";
 import { ApiError } from "@/lib/api/error";
 
 const NOT_ON_TRAY = "LOAD_PLAN_PACKAGE_NOT_ON_TRAY";
+const CONSOLIDATION_OFF = "LOAD_PLAN_CONSOLIDATION_OFF";
 
 type KnownCode = Exclude<keyof typeof MESSAGES, "generic">;
 
@@ -62,6 +64,8 @@ export function loadPlanErrorMessage(error: unknown): string {
       ? LOAD_PLAN_PARTIAL_SHIPMENT_ORDER(orders)
       : MESSAGES.ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED;
   }
+  // VC-13: tắt ghép đơn mà lựa chọn có hai khách / địa chỉ (HOP-DONG-API §1.11)
+  if (error.code === CONSOLIDATION_OFF) return FREIGHT_ERROR_MESSAGES.LOAD_PLAN_CONSOLIDATION_OFF;
   if (isKnownCode(error.code)) return MESSAGES[error.code];
   if (error.status === 403) return MESSAGES.FORBIDDEN;
   return MESSAGES.generic;

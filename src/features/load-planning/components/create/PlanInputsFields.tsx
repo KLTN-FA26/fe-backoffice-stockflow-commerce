@@ -23,6 +23,7 @@ export function PlanInputsFields({
   types,
   inputs,
   recommendedCodes,
+  consolidationAllowed = null,
 }: {
   idPrefix: string;
   warehouseId: string;
@@ -32,6 +33,8 @@ export function PlanInputsFields({
   inputs: PlanInputsState;
   /** Mã loại xe mà ước tính tải của các đơn đã chọn dùng (chỉ màn lập mới có) — hiện "Gợi ý". */
   recommendedCodes?: ReadonlySet<string>;
+  /** VC-13: công tắc ghép đơn áp cho kế hoạch này (`null` = chưa biết). */
+  consolidationAllowed?: boolean | null;
 }) {
   const { weightKg, volumeMm3 } = totalsOf(candidates.data ?? [], inputs.shipments);
   const hasRecommendation = (recommendedCodes?.size ?? 0) > 0;
@@ -54,6 +57,7 @@ export function PlanInputsFields({
           selected={inputs.shipments}
           onToggle={inputs.toggleShipment}
           onSetAll={inputs.setShipments}
+          consolidationAllowed={consolidationAllowed}
         />
       </section>
       <section aria-labelledby={`${idPrefix}-types`} className="space-y-2">

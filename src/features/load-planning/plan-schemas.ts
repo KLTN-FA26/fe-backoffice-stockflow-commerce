@@ -69,6 +69,13 @@ export const beCandidateShipmentSchema = z.object({
   /** Tên khách và tỉnh giao của lô (BE PR #488); vắng khi BE cũ — màn chỉ hiện khi có. */
   customerName: z.string().nullish(),
   deliveryProvinceName: z.string().nullish(),
+  /**
+   * VC-13 (HOP-DONG-API §1.11, §3.4 F11): khách, khoá giao (khách + phường + tỉnh + địa chỉ chuẩn hoá) và địa chỉ giao đọc
+   * được. Khi tắt ghép đơn, một kế hoạch chỉ gồm lô cùng khoá giao. Vắng ở BE cũ → không khoá được, BE vẫn chặn.
+   */
+  customerId: z.string().nullish(),
+  deliveryKey: z.string().nullish(),
+  deliveryAddressLine: z.string().nullish(),
   weightKg: beDecimal,
   volumeMm3: z.number(),
   packages: z.array(beParcelSchema),
@@ -198,8 +205,18 @@ export const bePlanDetailSchema = z.object({
    * không mở lại, không huỷ thường (BE 409 LOAD_PLAN_CONTROLLED_CANCELLED). Vắng = false.
    */
   controlledCancelled: z.boolean().default(false),
+  /**
+   * VC-13: công tắc ghép đơn chụp lại lúc lập kế hoạch (§1.11) — false = kế hoạch chỉ một khách tới một địa chỉ. Kế hoạch
+   * lập trước khi có công tắc: true. Vắng ở BE cũ → coi như cho ghép (như trước).
+   */
+  consolidationAllowed: z.boolean().nullish(),
   createdAt: z.string(),
   version: z.number().int(),
+});
+
+/** S4 `ConsolidationSettingResponse` — màn lập kế hoạch chỉ cần giá trị hiện tại của công tắc (VC-13). */
+export const beConsolidationSettingSchema = z.object({
+  consolidationAllowed: z.boolean(),
 });
 
 /** `GET load-plans/{id}/layouts`: Layout của từng xe theo `seq`. */

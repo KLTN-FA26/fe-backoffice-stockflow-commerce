@@ -5,7 +5,12 @@ import {
   createPlanFingerprint,
   createPlanRequestId,
 } from "../../request-ids";
-import { shipmentIdsToSend } from "./shipment-selection";
+import {
+  blockedShipmentIds,
+  lockedDeliveryKey,
+  selectableForAll,
+  shipmentIdsToSend,
+} from "./shipment-selection";
 
 const rest = {
   warehouseId: "WH-HN-01",
@@ -39,5 +44,43 @@ describe("shipmentIdsToSend", () => {
     createPlanRequestId(createPlanFingerprint({ ...rest, shipmentIds: ["s-1"] }));
     clearCreatePlanRequestId();
     expect(shipmentIdsToSend(["s-1"], new Set(), rest)).toEqual([]);
+  });
+});
+
+/**
+ * VC-13 (HOP-DONG-API §1.11): tắt ghép đơn → một kế hoạch chỉ gồm hàng của một khách tới một địa chỉ. Khoá giao = khách +
+ * phường + tỉnh + địa chỉ chuẩn hoá (BE gửi sẵn `deliveryKey`).
+ */
+describe("tắt ghép đơn — lô đầu tiên chọn khoá các lô khác khách / địa chỉ", () => {
+  const A1 = { shipmentId: "s-a1", deliveryKey: "cus-a|w1|p1|12 le loi|" };
+  const A2 = { shipmentId: "s-a2", deliveryKey: "cus-a|w1|p1|12 le loi|" };
+  const A_OTHER = { shipmentId: "s-a3", deliveryKey: "cus-a|w2|p1|99 tran phu|" };
+  const B = { shipmentId: "s-b1", deliveryKey: "cus-b|w1|p1|12 le loi|" };
+  const OLD = { shipmentId: "s-old", deliveryKey: null };
+  const all = [A1, A2, A_OTHER, B, OLD];
+
+  it("chưa chọn gì / đang bật ghép đơn / chưa biết công tắc → không khoá", () => {
+    expect(lockedDeliveryKey(all, new Set(), false)).toBeNull();
+    expect(lockedDeliveryKey(all, new Set(["s-a1"]), true)).toBeNull();
+    expect(lockedDeliveryKey(all, new Set(["s-a1"]), null)).toBeNull();
+  });
+
+  it("chọn một lô của khách A tại địa chỉ 1 → khoá cùng khách địa chỉ khác và khách khác; lô BE cũ (không khoá) để BE quyết", () => {
+    const selected = new Set(["s-a1"]);
+    const key = lockedDeliveryKey(all, selected, false);
+    expect(key).toBe(A1.deliveryKey);
+    expect([...blockedShipmentIds(all, selected, key)].sort()).toEqual(["s-a3", "s-b1"]);
+  });
+
+  it("lô đang chọn không bị khoá (vẫn bỏ chọn được)", () => {
+    const selected = new Set(["s-a1", "s-b1"]);
+    const key = lockedDeliveryKey(all, selected, false);
+    expect(blockedShipmentIds(all, selected, key).has("s-b1")).toBe(false);
+  });
+
+  it("'Chọn tất cả' khi tắt: chỉ lô cùng khoá với lô đã chọn, chưa chọn thì cùng khoá lô đầu danh sách; khi bật: tất cả", () => {
+    expect(selectableForAll(all, A1.deliveryKey, false)).toEqual(["s-a1", "s-a2", "s-old"]);
+    expect(selectableForAll([B, A1, A2], null, false)).toEqual(["s-b1"]);
+    expect(selectableForAll(all, null, true)).toEqual(all.map((c) => c.shipmentId));
   });
 });
