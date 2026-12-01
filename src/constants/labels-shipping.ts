@@ -288,11 +288,11 @@ export const SHIPPING_UI_LABELS = {
         description:
           "Hãng báo không giao được. Chọn lý do; hãng có thể giao lại, hoặc hàng hoàn về kho.",
       },
-      // WF-05 BO-05 (Q-7, Q-2, Q-19, C-5): nói rõ hậu quả cho đơn và tiền — không sửa lại được
+      // WF-05 BO-05 + D58: nói rõ hậu quả cho đơn và tiền theo lý do — không sửa lại được
       RETURNED: {
         title: "Ghi nhận hàng hoàn về kho",
         description:
-          "Hãng đã trả kiện về kho. Phần hàng của lô này bị đóng khỏi đơn, không giao lại trên đơn này — muốn gửi lại hàng phải tạo đơn mới. Tiền được tính khi Quản lý kho xác nhận phiếu nhận hàng hoàn: trừ đợt của lô này trước, rồi nợ cũ, phần đã thu vượt thành số phải hoàn; phần phí vận chuyển tương ứng giá trị hàng của lô được miễn (đơn không giao được gì thì miễn toàn bộ phí vận chuyển). Ghi nhận này không sửa lại được.",
+          "Hãng đã trả kiện về kho. Lý do không do lỗi hãng: đơn tạm giữ, kho chỉ nhập hàng khi xác nhận phiếu nhập hàng hoàn, tiền giữ nguyên; Sale quyết giao lại (riêng hoặc kèm đợt sau) hay chấm dứt phần chưa giao trong hạn khách trả lời. Hàng hư hỏng / thất lạc do hãng: phần hàng của lô bị đóng khỏi đơn, tiền được tính khi Quản lý kho xác nhận phiếu. Ghi nhận này không sửa lại được.",
       },
       reason: "Lý do",
       reasonPlaceholder: "Chọn lý do",
@@ -418,6 +418,9 @@ export const SHIPPING_ERROR_MESSAGES = {
     "Đơn của lô này không cho phép bàn giao lúc này (đơn huỷ, lô xung đột hoặc vượt số lượng).",
   generic: "Không thực hiện được thao tác. Thử lại sau.",
   ...SHIPPING_AFTER_HANDOVER_ERROR_MESSAGES,
+  // D58 §2.H (bàn giao): BE nêu mã lô ở `shipmentCode` → câu có tiền tố "Lô <mã>:"
+  DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER:
+    "chở hàng giao lại cùng đợt sau: xếp lô này lên một xe của kế hoạch đang chở đợt đó (thêm đợt vào kế hoạch nếu chưa có).",
 } as const;
 
 export const SHIPPING_FIELD_MESSAGES = {

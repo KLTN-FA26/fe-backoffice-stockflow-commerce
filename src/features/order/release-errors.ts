@@ -6,12 +6,27 @@
  * riêng rơi về `orderActionErrorView(error, "release")` (403, mạng, 5xx…).
  */
 
-import { ORDER_RELEASE_LABELS, ORDER_RELEASE_REFUSAL_LABELS } from "@/constants";
+import {
+  ORDER_RELEASE_LABELS,
+  ORDER_RELEASE_PLAN_LABELS,
+  ORDER_RELEASE_REFUSAL_LABELS,
+} from "@/constants";
 
 import { orderActionErrorView } from "./errors";
 
 import type { ApiError } from "@/lib/api/error";
 import type { OrderErrorView } from "./errors";
+import type { ReleasePlan } from "./release-schemas";
+
+/** Ngữ cảnh của lần release (D58 §2.F): loại lệnh theo `plan` và tên kho hàng hoàn về (cho câu lỗi). */
+export interface ReleaseErrorContext {
+  planKind?: ReleasePlan["kind"];
+  /** Tên kho hàng hoàn về (REDELIVERY) — để nói "release từ kho đó". */
+  warehouseName?: string | null;
+}
+
+const isRedelivery = (kind: ReleasePlan["kind"] | undefined) =>
+  kind === "REDELIVERY" || kind === "REDELIVERY_WITH_NEXT_BATCH";
 
 const R = ORDER_RELEASE_REFUSAL_LABELS;
 
@@ -47,9 +62,29 @@ export function releaseFieldErrors(error: ApiError): { warehouseId?: string } {
     : {};
 }
 
-export function releaseErrorView(error: ApiError): OrderErrorView {
+export function releaseErrorView(
+  error: ApiError,
+  context: ReleaseErrorContext = {},
+): OrderErrorView {
   const title = ORDER_RELEASE_LABELS.failedTitle;
   const traceId = error.traceId;
+  const P = ORDER_RELEASE_PLAN_LABELS;
+  // D58 §2.F: lỗi của lệnh xuất hàng giao lại nói theo hàng hoàn
+  if (isRedelivery(context.planKind)) {
+    if (error.code === "ORDER_STOCK_NOT_HELD") {
+      return { title, detail: P.redeliveryStockNotHeld, rule: R.stockNotHeldRule, traceId };
+    }
+    if (error.code === "CONFLICT" && context.planKind === "REDELIVERY") {
+      const warehouse = context.warehouseName ?? P.planWarehouseUnknown.toLocaleLowerCase("vi");
+      return { title, detail: P.redeliveryWrongWarehouse(warehouse), traceId };
+    }
+    if (
+      error.code === "DELIVERY_BATCH_NOT_NEXT" &&
+      context.planKind === "REDELIVERY_WITH_NEXT_BATCH"
+    ) {
+      return { title, detail: P.blockedBy.DELIVERY_BATCH_NOT_NEXT ?? R.batchNotNext, traceId };
+    }
+  }
   switch (error.code) {
     case "ORDER_SHIPPING_WAREHOUSE_MISMATCH":
       return { title, detail: R.warehouseMismatch, rule: R.warehouseMismatchRule, traceId };

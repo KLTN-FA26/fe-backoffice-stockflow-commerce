@@ -83,6 +83,8 @@ export const PAYMENT_ROUTES = {
   },
   /** Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`). */
   receivables: `${PAYMENT_BASE}/receivables`,
+  /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
+  redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
   refunds: {
     list: `${PAYMENT_BASE}/refunds`,
     ofOrder: (orderId: string) => `${PAYMENT_BASE}/refunds/${encodeURIComponent(orderId)}`,

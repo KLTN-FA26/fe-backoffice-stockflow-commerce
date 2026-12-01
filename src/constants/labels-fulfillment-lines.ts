@@ -206,6 +206,16 @@ export const PUT_BACK_ERROR_MESSAGES = {
     "Một phần thùng đã được lấy ra lúc kiểm nên không cất nguyên thùng về ô kệ được — báo quản lý kho.",
   notRequired: "Dòng này đã được trả về kệ hoặc không cần trả. Danh sách đã được tải lại.",
   notFound: "Không tìm thấy dòng này nữa. Danh sách đã được tải lại.",
+  // D58 vòng 3: BE PUT_BACK_GOODS_LEFT (409) — thùng đã rời kho trong một lô hàng (bàn giao / giao / hoàn về)
+  goodsLeft: "Thùng này đã rời kho theo một lô hàng - không cất lại. Dữ liệu đã được tải lại.",
   outOfScope: "Kho này nằm ngoài phạm vi kho bạn phụ trách.",
   network: "Không gửi được — kiểm tra mạng rồi thử lại.",
+} as const;
+
+/** Task lấy hàng của ca giao lại hàng hoàn (D58 §2.G, BE `FulfillmentTaskResponse.redeliveryCaseId` / `travelsWithBatchSeq`). */
+export const REDELIVERY_TASK_LABELS = {
+  badge: "Giao lại hàng hoàn",
+  travelsWith: (seq: number) => `Đi cùng đợt ${seq}, lên xe chở đợt đó`,
+  field: "Giao lại",
+  openCase: "Xem ca hàng hoàn",
 } as const;

@@ -128,7 +128,7 @@ describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
     expect(screen.getByText("Khách từ chối nhận")).toBeInTheDocument();
   });
 
-  it("WF-05 BO-05 (C-5): hộp thoại hàng hoàn về nói rõ phần hàng bị đóng, tiền tính lúc xác nhận phiếu, gửi lại = đơn mới", async () => {
+  it("WF-05 BO-05 + D58: hộp thoại hàng hoàn về nói rõ hậu quả theo lý do — chờ Sale quyết giao lại / chấm dứt, lỗi hãng thì đóng phần hàng", async () => {
     renderShipment(
       ACTORS.warehouseManagerFull,
       shipment({ status: "DELIVERY_FAILED", failureReason: "REFUSED" }),
@@ -136,8 +136,8 @@ describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
     await userEvent.click(await screen.findByRole("button", { name: L.outcomeAction.RETURNED }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/bị đóng khỏi đơn/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/xác nhận phiếu nhận hàng hoàn/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/tạo đơn mới/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Sale quyết giao lại/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/tạo đơn mới/)).not.toBeInTheDocument();
     expect(within(dialog).getByText(/không sửa lại được/)).toBeInTheDocument();
   });
 

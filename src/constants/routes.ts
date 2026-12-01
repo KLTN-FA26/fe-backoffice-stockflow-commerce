@@ -146,6 +146,8 @@ export const ADMIN_ROUTES = {
     contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
     cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
+    /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
+    deliveryFailureCases: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
     list: `${ADMIN_BASE}/orders`,
   },
   receipts: {

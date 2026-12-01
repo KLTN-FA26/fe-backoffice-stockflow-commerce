@@ -168,6 +168,8 @@ export const WORK_QUEUE_LABELS = {
     ordersWithDelayAlert: "Đơn có cảnh báo trễ",
     cancellationsPending: "Yêu cầu huỷ chờ xử lý",
     deliveriesToDecide: "Giao hàng cần quyết định",
+    // D58 §2.I: ca chờ quyết đã quá hạn khách trả lời — Sale gửi thông báo rồi chấm dứt (`NOTICE`)
+    deliveriesOverdue: "Hàng hoàn quá hạn trả lời",
     returnsOpen: "Trả hàng đang mở",
     installmentsOwing: "Đợt đến hạn còn thiếu",
     installmentsOverdue: "Trong đó quá hạn",

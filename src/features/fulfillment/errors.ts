@@ -81,6 +81,8 @@ const STALE_CODES: readonly string[] = [
   // Hoàn tất khi BE còn dòng chưa lấy (dòng vừa lập / phân bổ lại ở máy khác)
   "PICK_LINES_INCOMPLETE",
   "PUT_BACK_NOT_REQUIRED",
+  // D58 vòng 3: dòng có thùng đã rời kho theo một lô hàng — hàng đợi put-back không còn liệt kê
+  "PUT_BACK_GOODS_LEFT",
   "OPTIMISTIC_LOCK",
 ];
 
