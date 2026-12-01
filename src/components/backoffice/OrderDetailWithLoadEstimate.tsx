@@ -1,5 +1,6 @@
 "use client";
 
+import { NextStepsPanel } from "@/features/assistant/components/slots";
 import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-planning";
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";
@@ -7,6 +8,7 @@ import { OrderReturnsCard } from "@/features/return";
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
 import type { OrderEstimateSlot, OrderReturnsSlot, OrderSettlementSlot } from "@/features/order";
+import type { OrderAssistantSlot } from "@/features/order/assistant-slot";
 
 /**
  * Chỗ ghép màn chi tiết đơn với "Ước tính xếp xe" (SCRUM-287 F3). Hai feature không import chéo nhau
@@ -30,6 +32,10 @@ const renderEstimate: OrderEstimateSlot = ({ placement, ...props }) =>
 const renderSettlement: OrderSettlementSlot = (props) => <OrderSettlementPanel {...props} />;
 /** WF-05 BO-13: yêu cầu trả hàng của đơn và nút Sale mở thay khách (`return`). */
 const renderReturns: OrderReturnsSlot = (props) => <OrderReturnsCard {...props} />;
+/** Kế hoạch v2 FE-4a: "Vì sao đơn chưa chạy?" của trợ lý (`assistant`) — tự ẩn khi cờ `ASSISTANT_UI` tắt / thiếu quyền. */
+const renderAssistant: OrderAssistantSlot = ({ orderNumber }) => (
+  <NextStepsPanel orderNumber={orderNumber} />
+);
 
 export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -38,6 +44,7 @@ export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: 
       estimateSlot={renderEstimate}
       settlementSlot={renderSettlement}
       returnsSlot={renderReturns}
+      assistantSlot={renderAssistant}
     />
   );
 }

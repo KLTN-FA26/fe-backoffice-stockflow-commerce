@@ -1,6 +1,6 @@
-import { ChatConversationScreen } from "@/features/chat";
+import { ChatConversationWithAssistant } from "@/components/backoffice/ChatConversationWithAssistant";
 
 export default async function ChatConversationPage({ params }: PageProps<"/admin/chat/[id]">) {
   const { id } = await params;
-  return <ChatConversationScreen id={id} />;
+  return <ChatConversationWithAssistant id={id} />;
 }

@@ -29,6 +29,7 @@ import { useCartonFilters } from "./useCartonFilters";
 import { useCartonWarehouses } from "./useCartonWarehouses";
 
 import type { CartonSort } from "@/constants";
+import type { CartonExtraSlot } from "@/features/inventory/carton-extra-slot";
 
 /** Cột bấm sắp xếp được ↔ `sort` của BE (`StockPackageSearch.SORTABLE`). */
 const SORT_OF: Partial<Record<string, CartonSort>> = {
@@ -39,7 +40,7 @@ const SORT_OF: Partial<Record<string, CartonSort>> = {
 };
 const COLUMN_OF = Object.fromEntries(Object.entries(SORT_OF).map(([key, sort]) => [sort, key]));
 
-function CartonContent() {
+function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
   const columns = useCartonColumns();
   const filters = useCartonFilters(columns.pageSize);
   const canRead = useCan(STOCK_PACKAGE_PERMISSIONS.read);
@@ -104,7 +105,11 @@ function CartonContent() {
           </div>
         )}
       </div>
-      <CartonDetailPanel lpn={state.lpn} onClose={() => filters.openDetail(null)} />
+      <CartonDetailPanel
+        lpn={state.lpn}
+        onClose={() => filters.openDetail(null)}
+        extraSlot={extraSlot}
+      />
     </>
   );
 }
@@ -114,12 +119,17 @@ function CartonContent() {
  * kèm sản phẩm, trạng thái tồn, nguồn gốc, đơn đang giữ và việc đang làm (docs 20 §4.1; BE #454). Mã LPN sao chép được
  * để dán vào ô quét thay vì phải in tem.
  */
-export function CartonList() {
+export function CartonList({
+  extraSlot,
+}: {
+  /** Khối thêm ở đầu panel chi tiết thùng (kế hoạch v2 FE-4b — xem `carton-extra-slot.ts`). */
+  extraSlot?: CartonExtraSlot;
+}) {
   return (
     <PermissionBoundary permissions={[STOCK_PACKAGE_PERMISSIONS.viewPage]} variant="list">
       <div className="surface-soft">
         <h1 className="sr-only">{L.title}</h1>
-        <CartonContent />
+        <CartonContent extraSlot={extraSlot} />
       </div>
     </PermissionBoundary>
   );

@@ -5,6 +5,7 @@ import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 
 import { useCan } from "@/lib/auth/components/Can";
 
+import { AssistantWorkQueue } from "@/features/assistant/components/slots";
 import { useStaffChatBadge } from "@/features/chat";
 import { DashboardKpis, MockDashboardPanels, RoleKpis, WorkQueues } from "@/features/dashboard";
 import { SalesSection } from "@/features/reporting";
@@ -49,6 +50,8 @@ export default function AdminDashboardPage() {
           {profile !== "sales" && <SalesSection />}
         </>
       )}
+      {/* Kế hoạch v2 FE-1: việc cần xử lý của trợ lý, sau mọi khối cũ — tự ẩn khi cờ ASSISTANT_UI tắt / thiếu quyền */}
+      <AssistantWorkQueue />
       {isMock && !canViewFloor && <MockDashboardPanels />}
     </div>
   );

@@ -26,10 +26,13 @@ import { reviewReasonText } from "../selectors";
 import { BankTransactionActions } from "./BankTransactionActions";
 import { MatchingInstallments } from "./MatchingInstallments";
 import { BANK_TRANSACTION_COPY, BankTransactionStatusDot, MONO } from "./primitives";
+import { SuggestionSlotHost } from "./SuggestionSlotHost";
+
+import type { BankTransactionDetailProps } from "../suggestion-slot";
 
 const DASH = "—";
 
-function BankTransactionDetailContent({ id }: { id: string }) {
+function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDetailProps) {
   const canRead = useCan(BANK_TRANSACTION_PERMISSIONS.read);
   const can = usePermissionChecker();
   const query = useBankTransaction(id, { enabled: canRead });
@@ -98,6 +101,10 @@ function BankTransactionDetailContent({ id }: { id: string }) {
         </p>
       </DetailPanel>
       {actions.includes("assign") && <MatchingInstallments transaction={t} />}
+      {/* Kế hoạch v2 FE-4b: gợi ý khớp của trợ lý, cùng điều kiện; không truyền khe → không vẽ gì */}
+      {actions.includes("assign") && suggestionSlot && (
+        <SuggestionSlotHost transaction={t} slot={suggestionSlot} />
+      )}
       {(t.status === "APPLIED" || t.status === "IGNORED") && (
         <DetailPanel title="Kết quả">
           <FactGrid>
@@ -128,10 +135,10 @@ function BankTransactionDetailContent({ id }: { id: string }) {
 }
 
 /** Chi tiết giao dịch ngân hàng SePay — gán vào đợt / bỏ qua khi đang chờ xử lý. */
-export function BankTransactionDetail({ id }: { id: string }) {
+export function BankTransactionDetail({ id, suggestionSlot }: BankTransactionDetailProps) {
   return (
     <PermissionBoundary permissions={[BANK_TRANSACTION_PERMISSIONS.viewPage]}>
-      <BankTransactionDetailContent id={id} />
+      <BankTransactionDetailContent id={id} suggestionSlot={suggestionSlot} />
     </PermissionBoundary>
   );
 }

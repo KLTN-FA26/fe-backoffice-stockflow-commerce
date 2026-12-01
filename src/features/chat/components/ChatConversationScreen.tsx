@@ -35,9 +35,14 @@ import { Composer } from "./Composer";
 import { ConversationActions } from "./ConversationActions";
 import { CustomerPanel } from "./CustomerPanel";
 import { MessageList } from "./MessageList";
+import { useInsertRequest } from "./use-composer-insert";
 
-function ConversationContent({ id }: { id: string }) {
+import type { ChatConversationScreenProps } from "../assistant-slot";
+
+function ConversationContent({ id, assistantSlot }: ChatConversationScreenProps) {
   const can = usePermissionChecker();
+  // "Đưa vào ô nhập" từ khe trợ lý → ô trả lời khách (kế hoạch v2 §1b)
+  const insertion = useInsertRequest();
   const meId = useAuthStore((state) => state.user?.userId ?? null);
   const canRead = can(CHAT_PERMISSIONS.read);
   const conversation = useConversation(id, canRead);
@@ -143,12 +148,19 @@ function ConversationContent({ id }: { id: string }) {
               quoteGate={quoteGate}
             />
           )}
+          {/* Kế hoạch v2 FE-5: nháp / tóm tắt của trợ lý; không truyền khe → không vẽ gì */}
+          {assistantSlot?.({
+            conversationId: id,
+            canInsert: actions.reply,
+            onInsert: insertion.insert,
+          })}
           <Composer
             conversationId={id}
             canReply={actions.reply}
             canNote={actions.note}
             canUseCanned={tools.canned}
             replyBlockedHint={isEnded(data.status) ? null : hint}
+            insertRequest={insertion.request}
           />
         </Card>
         <CustomerPanel conversation={data} canSend={actions.reply} canAttach={tools.attach} />
@@ -158,10 +170,10 @@ function ConversationContent({ id }: { id: string }) {
 }
 
 /** Chi tiết hội thoại của Sale (WF-02 pha E2): tin + thẻ, nhận / đổi trạng thái, gửi chữ / file / ghi chú. */
-export function ChatConversationScreen({ id }: { id: string }) {
+export function ChatConversationScreen({ id, assistantSlot }: ChatConversationScreenProps) {
   return (
     <PermissionBoundary permissions={[CHAT_PERMISSIONS.viewPage]}>
-      <ConversationContent id={id} />
+      <ConversationContent id={id} assistantSlot={assistantSlot} />
     </PermissionBoundary>
   );
 }
