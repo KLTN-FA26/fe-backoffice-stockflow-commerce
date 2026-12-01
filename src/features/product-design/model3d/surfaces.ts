@@ -3,20 +3,27 @@
 import { createCupSurface } from "./surface-cup";
 import { createRectSurface } from "./surface-rect";
 
-import type { CustomizationTemplate, PrintArea, PrintAreaCode, ProductModel } from "./model-types";
+import type {
+  BagModel,
+  CustomizationTemplate,
+  PrintArea,
+  PrintAreaCode,
+  ProductModel,
+} from "./model-types";
 import type { PrintSurface, SurfaceSet } from "./surface-types";
 
-/** A bag face: `u = x`, `v = y` from the trim's top-left; gussets get a centre crease guide. */
-export function createBagSurface(area: PrintArea): PrintSurface {
+/**
+ * A bag side: the area spans the side's width under the top fold (BE `PrintConfigRules.bagAreas`);
+ * `u = x`, `v = y` from the area's top-left. The product line is the whole side, top fold included.
+ */
+export function createBagSurface(model: BagModel, area: PrintArea): PrintSurface {
   return createRectSurface({
     code: area.code,
     widthMm: area.widthMm,
     heightMm: area.heightMm,
-    bleedMm: area.bleedMm,
-    safeMarginMm: area.safeMarginMm,
+    productHeightMm: Math.max(model.heightMm, area.heightMm),
+    topMm: Math.max(model.heightMm - area.heightMm, 0),
     vOffsetMm: 0,
-    seamMm: 0,
-    crease: area.code === "LEFT" || area.code === "RIGHT",
   });
 }
 
@@ -25,7 +32,7 @@ function createSurface(model: ProductModel, area: PrintArea): PrintSurface {
     case "parametric-cup":
       return createCupSurface(model, area);
     case "parametric-bag":
-      return createBagSurface(area);
+      return createBagSurface(model, area);
     case "gltf":
       throw new Error(`glTF templates are not enabled yet (print area ${area.code})`);
   }

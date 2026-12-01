@@ -47,11 +47,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function setSeam(user: ReturnType<typeof userEvent.setup>, seam: string) {
+async function setRim(user: ReturnType<typeof userEvent.setup>, rim: string) {
   await screen.findByRole("region", DEFAULTS_SECTION);
-  const field = screen.getByLabelText("Mép dán (mm)");
+  const field = screen.getByLabelText("Vành miệng ly (mm)");
   await user.clear(field);
-  await user.type(field, seam);
+  await user.type(field, rim);
 }
 
 describe("a template written before files were required (no file)", () => {
@@ -64,7 +64,7 @@ describe("a template written before files were required (no file)", () => {
     expect(await screen.findByText("Cấu hình cũ chưa có file 3D")).toBeInTheDocument();
     expect(screen.getByText(/chỉ sửa được tên, giới hạn tải lên/)).toBeInTheDocument();
 
-    await setSeam(user, "6");
+    await setRim(user, "6");
     expect(screen.getByText(/Chỉ lưu các giá trị sửa được khi chưa có file/)).toBeInTheDocument();
     await saveStored(user);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
@@ -72,11 +72,11 @@ describe("a template written before files were required (no file)", () => {
     expect(body).not.toBeInstanceOf(FormData);
     expect(body).toMatchObject({
       version: 4,
-      model: { seamMm: 6, topDiameterMm: 90.123456, heightMm: 110 },
+      model: { rimMm: 6, topDiameterMm: 90.123456, heightMm: 110 },
     });
     const defaults = within(await screen.findByRole("table", { name: "Số không lấy từ file 3D" }));
     await waitFor(() =>
-      expect(defaults.getByRole("row", { name: /Mép dán.*6,0 mm/ })).toBeInTheDocument(),
+      expect(defaults.getByRole("row", { name: /Vành miệng ly.*6,0 mm/ })).toBeInTheDocument(),
     );
   });
 
@@ -95,25 +95,22 @@ describe("a template written before files were required (no file)", () => {
       await editStored(user);
       expect(await screen.findByText("Cấu hình cũ chưa có file 3D")).toBeInTheDocument();
       await screen.findByRole("region", DEFAULTS_SECTION);
-      const margin = screen.getByLabelText("Lề an toàn (mm)");
-      await user.clear(margin);
-      await user.type(margin, "6");
+      const dpi = screen.getByLabelText("Độ phân giải tối thiểu (dpi)");
+      await user.clear(dpi);
+      await user.type(dpi, "450");
       await saveStored(user);
       await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
       const body = put.mock.calls[0]?.[1] as {
-        printAreas: { code: string; safeMarginMm: number }[];
+        minDpi: number;
+        printAreas: { code: string }[];
         model3d: unknown;
         model: unknown;
       };
-      expect(body.printAreas.map((a) => [a.code, a.safeMarginMm])).toEqual([
-        ["FRONT", 6],
-        ["BACK", 6],
-        ["LEFT", 6],
-        ["RIGHT", 6],
-      ]);
+      expect(body.minDpi).toBe(450);
+      expect(body.printAreas.map((a) => a.code)).toEqual(["FRONT", "BACK", "LEFT", "RIGHT"]);
       expect(body.model3d).toEqual({ surfaces: table });
       expect(body.model).toMatchObject({ widthMm: bag.widthMm, heightMm: bag.heightMm });
-      // the BE (mock) took it: the saved margin shows, no error
+      // the BE (mock) took it: no error
       await screen.findByRole("button", EDIT_BUTTON); // the save went back to the view mode
       expect(screen.queryByText("Không lưu được cấu hình in")).not.toBeInTheDocument();
     },
@@ -137,7 +134,6 @@ function plantModel() {
     bottomDiameterMm: 60,
     heightMm: 110,
     rimMm: 3,
-    seamMm: 8,
     bandTopOffsetMm: 6,
     bandBottomOffsetMm: 8,
     material: "paper-white" as const,
@@ -162,7 +158,7 @@ describe("a template with a file whose area ↔ mesh table the BE refuses", () =
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Kích hoạt" })).not.toBeInTheDocument();
 
-    await setSeam(user, "6");
+    await setRim(user, "6");
     expect(screen.getByRole("button", { name: SAVE.name })).toBeDisabled();
     expect(screen.getByText("Cần chọn file .glb để lưu cấu hình này.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: SAVE.name }));

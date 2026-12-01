@@ -13,7 +13,6 @@ import { blobBytes } from "@/lib/crypto/blob-bytes";
 import { printAreaCodeSchema } from "@/features/product-design/model3d/model-types";
 import { AREAS_OF, printModelSchema } from "@/features/product-design/schemas";
 
-import { bagFlapsFault, withBagFlaps } from "./mock-print-config-bag";
 import { bodyOf, fail, text, validationFailed } from "./mock-route-utils";
 
 import type { AxiosRequestConfig } from "axios";
@@ -88,10 +87,6 @@ export function checkRequest(
     const area = record(raw);
     if (!text(area.code)) return validationFailed(`printAreas[${i}].code`, "code is required");
     if (!text(area.name)) return validationFailed(`printAreas[${i}].name`, "name is required");
-    for (const margin of ["safeMarginMm", "bleedMm"] as const) {
-      if (typeof area[margin] !== "number")
-        return validationFailed(`printAreas[${i}].${margin}`, `${margin} is required`);
-    }
   }
   const version = typeof b.version === "number" ? b.version : null;
   if (update && version === null) return validationFailed("version", "version is required");
@@ -99,19 +94,17 @@ export function checkRequest(
 }
 
 /**
- * `CustomizationTemplateWebMapper.toModel`: a kind the BE does not know is 400 PRINT_CONFIG_INVALID; a bag without a
- * glue flap or bottom fold takes the defaults, one out of range is refused with its field (`requireBag`).
+ * `CustomizationTemplateWebMapper.toModel`: a kind the BE does not know is 400 PRINT_CONFIG_INVALID. A glue flap, bottom
+ * fold or seam sent anyway is ignored (owner decision 2026-12-01).
  */
 export function modelOf(b: Record<string, unknown>): Model | MockResponseShape {
-  const fault = bagFlapsFault(record(b.model));
-  if (fault) return fault;
   const model = printModelSchema.safeParse(b.model);
   return model.success
-    ? withBagFlaps(model.data)
+    ? model.data
     : fail(400, "PRINT_CONFIG_INVALID", "The model kind is parametric-cup or parametric-bag");
 }
 
-/** `PrintConfigRules.areas`: the model's areas exactly once each, a name, margins in range. */
+/** `PrintConfigRules.areas`: the model's areas exactly once each, with a name (margins sent anyway are ignored). */
 export function areasOf(
   b: Record<string, unknown>,
   model: Model,
@@ -121,25 +114,15 @@ export function areasOf(
     const r = record(row);
     const code = printAreaCodeSchema.safeParse(r.code);
     if (!code.success) return fail(400, "PRINT_CONFIG_INVALID", "Unknown print area");
-    areas.push({
-      code: code.data,
-      name: text(r.name),
-      safeMarginMm: Number(r.safeMarginMm),
-      bleedMm: Number(r.bleedMm),
-    });
+    areas.push({ code: code.data, name: text(r.name) });
   }
   const expected: readonly string[] = AREAS_OF[model.kind];
   const codes: string[] = areas.map((a) => a.code);
   const bad =
     codes.length !== expected.length ||
     new Set(codes).size !== codes.length ||
-    expected.some((c) => !codes.includes(c)) ||
-    areas.some(
-      (a) => !(a.bleedMm >= 0 && a.bleedMm <= LIMITS.bleedMaxMm) || !(a.safeMarginMm >= 0),
-    );
-  return bad
-    ? fail(400, "PRINT_CONFIG_INVALID", "A missing or extra print area, or bad margins")
-    : areas;
+    expected.some((c) => !codes.includes(c));
+  return bad ? fail(400, "PRINT_CONFIG_INVALID", "A missing or extra print area") : areas;
 }
 
 /**

@@ -104,7 +104,8 @@ export const DESIGN_DETAIL_LABELS = {
   noFiles: "Khách chưa gửi file nào.",
   previousFiles: "Các lần gửi trước",
   preflight: "Kiểm tra file in",
-  preflightDescription: "Font, độ phân giải, hệ màu và tràn lề của file in. Có thể mất vài giây.",
+  preflightDescription:
+    "Font, độ phân giải, hệ màu và kích thước trang của file mô tả thiết kế. Có thể mất vài giây.",
   preflightRun: "Chạy kiểm tra",
   preflightRetry: "Thử lại",
   preflightIdle: "Chưa chạy kiểm tra — bấm “Chạy kiểm tra” khi cần.",

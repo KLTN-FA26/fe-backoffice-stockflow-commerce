@@ -8,9 +8,8 @@ const GRID_TOKENS: Record<keyof GridColors, string> = {
   minor: "--border-default",
   major: "--ink-tertiary",
   number: "--ink-primary",
-  trim: "--accent",
-  safe: "--positive",
-  bleed: "--danger",
+  product: "--ink-tertiary",
+  area: "--danger",
   top: "--accent",
   left: "--warning",
 };
@@ -24,9 +23,8 @@ export function readGridColors(): GridColors {
     minor: read(GRID_TOKENS.minor),
     major: read(GRID_TOKENS.major),
     number: read(GRID_TOKENS.number),
-    trim: read(GRID_TOKENS.trim),
-    safe: read(GRID_TOKENS.safe),
-    bleed: read(GRID_TOKENS.bleed),
+    product: read(GRID_TOKENS.product),
+    area: read(GRID_TOKENS.area),
     top: read(GRID_TOKENS.top),
     left: read(GRID_TOKENS.left),
   };

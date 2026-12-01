@@ -531,34 +531,21 @@ export const MODEL3D_LIMITS = {
 } as const;
 
 /**
- * Điều file không nói được nên lấy mặc định (§6): mép dán của ly, vành miệng ly (chỉ để dựng mẫu
- * thay thế), và lề an toàn / tràn lề / quy tắc file in. Thật sự do nhà in quyết định.
+ * Điều file không nói được nên lấy mặc định (§6): vành miệng ly (chỉ để dựng mẫu thay thế) và quy tắc file
+ * in. Không còn lề an toàn, tràn lề, mép dán (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất
+ * tự dựng bản in.
  */
-export const MODEL3D_MODEL_DEFAULTS = { seamMm: 8, rimMm: 3 } as const;
+export const MODEL3D_MODEL_DEFAULTS = { rimMm: 3 } as const;
 
 export const PRINT_TEMPLATE_DEFAULTS = {
-  cup: { safeMarginMm: 3, bleedMm: 2, maxColors: null },
+  cup: { maxColors: null },
   // The bag used to default to 4 ink colours: a guess nobody confirmed, and the storefront shows the limit as a hint on
   // every picture. No limit (null, as the BE reads it) until the printer states one; the field offers "Không giới hạn".
-  bag: { safeMarginMm: 5, bleedMm: 3, maxColors: null },
+  bag: { maxColors: null },
   minDpi: 300,
   maxFileSizeMb: 50,
   colorMode: "CMYK",
   allowedFileFormats: ["image/png", "image/jpeg"],
-} as const;
-
-/**
- * Tấm trải phẳng của túi giấy: mép dán dọc và phần gấp đáy (spec storefront 2026-11-18 §2). Nguồn: BE
- * `BagModel.DEFAULT_GLUE_FLAP_MM` / `DEFAULT_BOTTOM_FOLD_SHARE` và `PrintConfigRules.MAX_GLUE_FLAP_MM`
- * (origin/develop 3672ffb7). ⚠️ ASSUMPTION: hai số mặc định là số tạm, chờ xưởng xác nhận khuôn thật.
- */
-export const BAG_SHEET_LIMITS = {
-  /** Mép dán điền sẵn, và BE dùng khi request không gửi hoặc bản ghi cũ chưa có. */
-  glueFlapDefaultMm: 20,
-  /** Gấp đáy điền sẵn = `round2(0,6 × hông túi)`. */
-  bottomFoldShare: 0.6,
-  /** Mép dán từ 0 đến 100 mm. */
-  glueFlapMaxMm: 100,
 } as const;
 
 /**
@@ -586,12 +573,6 @@ export const PRINT_CONFIG_LIMITS = {
   colorModes: ["CMYK", "RGB"],
   /** `allowedFontCodes` entries are 1–64 characters. */
   fontCodeMaxLength: 64,
-  /** `bleedMm` 0–20. */
-  bleedMaxMm: 20,
-  /** `safeMarginMm` của mỗi vùng in 0–500 (BE `PrintConfigRules.areas`). */
-  safeMarginMaxMm: 500,
-  /** Mép dán của ly (`seamMm`) 0–100 (BE `PrintConfigRules.MAX_SEAM_MM`). */
-  seamMaxMm: 100,
   /** Mọi số đo của model tối đa 2000 mm (BE `PrintConfigRules.requirePositive` / `requireNonNegative`). */
   modelFigureMaxMm: 2000,
   /** Đường kính miệng, đáy và chiều cao của ly tối thiểu 10 mm (BE `PrintConfigRules.MIN_CUP_DIAMETER_MM`). */
