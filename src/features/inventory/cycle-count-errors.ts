@@ -25,6 +25,8 @@ function messageOf(code: string): string | null {
       return M.notAssignee;
     case "CYCLE_COUNT_LINE_COUNTED_BY_OTHER":
       return M.countedByOther;
+    case "CYCLE_COUNT_LPN_MISMATCH":
+      return M.lpnMismatch;
     case "CYCLE_COUNT_LINE_NOT_COUNTED":
       return M.notCounted;
     case "CYCLE_COUNT_SLOT_BUSY":

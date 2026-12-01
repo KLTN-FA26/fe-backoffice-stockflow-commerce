@@ -85,8 +85,15 @@ export const cycleCountListInput = z.object({
 });
 
 // CountLineRequest: the carton scanned at its bin (true) or not found there (false) — never a number of units
-// (docs 20 §4.2 b4, BR-14).
-export const countLineInput = z.object({ found: z.boolean() });
+// (docs 20 §4.2 b4, BR-14). "Có mặt" means the counter scanned that carton's own LPN, so `found: true` carries it and
+// the BE checks it (like picking, docs 07 BR-10); `found: false` sends no LPN — nothing was scanned.
+export const countLineInput = z.discriminatedUnion("found", [
+  z.object({
+    found: z.literal(true),
+    lpn: requiredString(INVENTORY_MESSAGES.required).max(CYCLE_COUNT_LIMITS.countLpnLength),
+  }),
+  z.object({ found: z.literal(false) }),
+]);
 
 // AddCountLineRequest (docs 20 §4.2 b5): a carton found that the plan did not list, scanned in the bin it was found.
 export const addCountLineInput = z.object({
