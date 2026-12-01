@@ -148,6 +148,16 @@ export const FREIGHT_OVERRUN_LABELS = {
   rejectReason: "Lý do từ chối",
 } as const;
 
+const BUDGET_DESCRIPTION =
+  "Áp cho mỗi lần ước tính ngân sách của báo giá và mỗi lần đặt xe từ nay; giá trị đang dùng được chụp lại mỗi lần.";
+const READ_ONLY_BUDGET = "Chỉ Quản lý kinh doanh sửa được.";
+const SWITCH_DESCRIPTION = "Chỉ áp cho kế hoạch xếp xe lập mới; kế hoạch đã lập giữ cách cũ.";
+const READ_ONLY_SWITCH = "Chỉ Quản trị hệ thống bật / tắt được.";
+
+/** Mô tả của panel, kèm câu "chỉ … sửa được" cho người chỉ xem. */
+const panelDescription = (description: string, readOnlyNote: string) => (canEdit: boolean) =>
+  canEdit ? description : `${description} ${readOnlyNote}`;
+
 /** Tham số vận chuyển (VC-13, VC-14). */
 export const FREIGHT_SETTINGS_LABELS = {
   pageTitle: "Tham số vận chuyển",
@@ -156,15 +166,14 @@ export const FREIGHT_SETTINGS_LABELS = {
   forbiddenDescription: "Bạn không xem được tham số vận chuyển.",
   noReadDescription: "Bạn chưa có quyền xem tham số vận chuyển.",
   budgetTitle: "Ngân sách vận chuyển",
-  budgetDescription:
-    "Áp cho mỗi lần ước tính ngân sách của báo giá và mỗi lần đặt xe từ nay; giá trị đang dùng được chụp lại mỗi lần.",
+  budgetDescription: panelDescription(BUDGET_DESCRIPTION, READ_ONLY_BUDGET),
+  loading: "Đang tải tham số",
   contingency: "% dự phòng",
   threshold: "Ngưỡng duyệt vượt ngân sách",
   updated: "Sửa lần cuối",
   never: "Chưa sửa",
   combined: (percent: string) =>
     `Với hai mức này, giá xe thật phải cao hơn ước tính gốc khoảng ${percent} mới cần duyệt.`,
-  readOnlyBudget: "Chỉ Quản lý kinh doanh sửa được.",
   edit: "Sửa",
   editTitle: "Sửa ngân sách vận chuyển",
   editDescription:
@@ -174,13 +183,12 @@ export const FREIGHT_SETTINGS_LABELS = {
   noteHint: "Không bắt buộc — lưu vào nhật ký thay đổi.",
   save: "Lưu",
   switchTitle: "Ghép đơn trên xe",
-  switchDescription: "Chỉ áp cho kế hoạch xếp xe lập mới; kế hoạch đã lập giữ cách cũ.",
+  switchDescription: panelDescription(SWITCH_DESCRIPTION, READ_ONLY_SWITCH),
   switchState: "Hiện tại",
   switchOn: "Đang bật",
   switchOff: "Đang tắt",
   switchOnMeaning: "Một xe được chở hàng của nhiều khách, nhiều địa chỉ.",
   switchOffMeaning: "Mỗi kế hoạch xếp xe chỉ gồm hàng của một khách tới một địa chỉ.",
-  readOnlySwitch: "Chỉ Quản trị hệ thống bật / tắt được.",
   turnOn: "Bật ghép đơn",
   turnOff: "Tắt ghép đơn",
   turnOnTitle: "Bật ghép đơn trên xe?",

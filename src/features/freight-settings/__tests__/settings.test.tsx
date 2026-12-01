@@ -67,7 +67,8 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
     mockApi("SALES_STAFF", { get: routes }, { extra: [BS.read] });
     renderScreen(<FreightSettingsPage />, "SALES_STAFF");
     expect(await screen.findByRole("region", { name: L.budgetTitle })).toBeInTheDocument();
-    expect(panel(L.budgetTitle).getAllByText("10%")).toHaveLength(2);
+    // Lần tải đầu: khung panel với ô thông số giả, rồi số thật
+    expect(await panel(L.budgetTitle).findAllByText("10%")).toHaveLength(2);
     expect(panel(L.budgetTitle).queryByRole("button", { name: L.edit })).not.toBeInTheDocument();
     expect(await screen.findByText("Giá xăng tăng")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: L.switchTitle })).not.toBeInTheDocument();
@@ -84,7 +85,7 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
       { extra: [BS.read, BS.update, CS.read] },
     );
     renderScreen(<FreightSettingsPage />, "SALES_MANAGER");
-    await user.click((await panelOf(L.budgetTitle)).getByRole("button", { name: L.edit }));
+    await user.click(await (await panelOf(L.budgetTitle)).findByRole("button", { name: L.edit }));
     const dialog = await screen.findByRole("dialog");
     const contingency = within(dialog).getByRole("textbox", { name: /% dự phòng/ });
     await user.clear(contingency);
@@ -100,7 +101,7 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
       }),
     );
     // QLKD đọc được công tắc nhưng không bật / tắt
-    expect((await panelOf(L.switchTitle)).getByText(L.switchOff)).toBeInTheDocument();
+    expect(await (await panelOf(L.switchTitle)).findByText(L.switchOff)).toBeInTheDocument();
     expect(panel(L.switchTitle).queryByRole("button", { name: L.turnOn })).not.toBeInTheDocument();
   });
 
@@ -115,7 +116,7 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
       { extra: [CS.read, CS.update] },
     );
     renderScreen(<FreightSettingsPage />, "SALES_MANAGER");
-    await user.click((await panelOf(L.switchTitle)).getByRole("button", { name: L.turnOn }));
+    await user.click(await (await panelOf(L.switchTitle)).findByRole("button", { name: L.turnOn }));
     const dialog = await screen.findByRole("dialog", { name: L.turnOnTitle });
     await user.click(within(dialog).getByRole("button", { name: L.turnOn }));
     await waitFor(() =>
@@ -125,6 +126,19 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
         note: undefined,
       }),
     );
+  });
+
+  it("lần tải đầu: khung panel và ô thông số giả, không skeleton cả trang, chưa có nút Sửa", async () => {
+    mockApi(
+      "SALES_MANAGER",
+      { get: { ...routes, [BUDGET]: () => new Promise<never>(() => {}) } },
+      { extra: [BS.read, BS.update] },
+    );
+    renderScreen(<FreightSettingsPage />, "SALES_MANAGER");
+    const budget = await panelOf(L.budgetTitle);
+    expect(budget.getByRole("status", { name: L.loading })).toBeInTheDocument();
+    expect(budget.queryByRole("button", { name: L.edit })).not.toBeInTheDocument();
+    expect(budget.queryByRole("status", { name: "Đang tải nội dung" })).not.toBeInTheDocument();
   });
 
   it("không giữ quyền đọc nào → báo thiếu quyền, không gọi BE", async () => {

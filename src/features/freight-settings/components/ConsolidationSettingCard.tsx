@@ -16,7 +16,6 @@ import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -24,6 +23,7 @@ import { useUpdateConsolidationSetting } from "../mutations";
 import { useConsolidationSetting } from "../queries";
 import { consolidationSettingFormSchema } from "../schemas";
 import { FREIGHT_SETTINGS_COPY } from "./copy";
+import { SettingFactsSkeleton } from "./SettingFactsSkeleton";
 
 import type { ConsolidationSetting, ConsolidationSettingFormValues } from "../types";
 
@@ -93,37 +93,45 @@ export function ConsolidationSettingCard({ canEdit }: { canEdit: boolean }) {
         onRetry={() => void query.refetch()}
       />
     );
-  if (query.isPending) return <PageSkeleton variant="detail" />;
   const setting = query.data;
-  const on = setting.consolidationAllowed;
+  const on = setting?.consolidationAllowed ?? false;
   const Icon = on ? ToggleLeft : ToggleRight;
   return (
     <DetailPanel
       title={L.switchTitle}
-      description={canEdit ? L.switchDescription : `${L.switchDescription} ${L.readOnlySwitch}`}
+      description={L.switchDescription(canEdit)}
       actions={
-        canEdit ? (
+        canEdit && setting ? (
           <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
             <Icon className="size-3.5" aria-hidden /> {on ? L.turnOff : L.turnOn}
           </Button>
         ) : undefined
       }
     >
-      <FactGrid columns={3}>
-        <Fact label={L.switchState}>
-          {on ? L.switchOn : L.switchOff}
-          <span className="text-ink-tertiary block font-normal">
-            {on ? L.switchOnMeaning : L.switchOffMeaning}
-          </span>
-        </Fact>
-        <Fact label={L.updated}>
-          {setting.updatedAt ? formatDateTime(setting.updatedAt) : L.never}
-          {setting.updatedByName && (
-            <span className="text-ink-tertiary block font-normal">{setting.updatedByName}</span>
-          )}
-        </Fact>
-      </FactGrid>
-      {confirming && <SwitchDialog setting={setting} onClose={() => setConfirming(false)} />}
+      {setting ? <SwitchFacts setting={setting} /> : <SettingFactsSkeleton facts={2} />}
+      {confirming && setting && (
+        <SwitchDialog setting={setting} onClose={() => setConfirming(false)} />
+      )}
     </DetailPanel>
+  );
+}
+
+function SwitchFacts({ setting }: { setting: ConsolidationSetting }) {
+  const on = setting.consolidationAllowed;
+  return (
+    <FactGrid columns={3}>
+      <Fact label={L.switchState}>
+        {on ? L.switchOn : L.switchOff}
+        <span className="text-ink-tertiary block font-normal">
+          {on ? L.switchOnMeaning : L.switchOffMeaning}
+        </span>
+      </Fact>
+      <Fact label={L.updated}>
+        {setting.updatedAt ? formatDateTime(setting.updatedAt) : L.never}
+        {setting.updatedByName && (
+          <span className="text-ink-tertiary block font-normal">{setting.updatedByName}</span>
+        )}
+      </Fact>
+    </FactGrid>
   );
 }
