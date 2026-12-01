@@ -9,7 +9,6 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 import { toQuoteBody } from "./form-body";
-import { quoteSaveBodySchema } from "./request-schemas";
 import {
   customerPriceDtoSchema,
   customerSkuListDtoSchema,
@@ -124,7 +123,7 @@ export async function createQuote(input: {
   const { data } = await api.post<unknown>(QUOTES, {
     requestId: input.requestId,
     customerId: input.values.customerId,
-    ...quoteSaveBodySchema.parse(toQuoteBody(input.values)),
+    ...toQuoteBody(input.values),
   });
   return quoteDtoSchema.parse(data);
 }
@@ -136,7 +135,7 @@ export async function updateQuote(input: {
 }): Promise<Quote> {
   const { data } = await api.put<unknown>(byId(input.id), {
     version: input.version,
-    ...quoteSaveBodySchema.parse(toQuoteBody(input.values)),
+    ...toQuoteBody(input.values),
   });
   return quoteDtoSchema.parse(data);
 }

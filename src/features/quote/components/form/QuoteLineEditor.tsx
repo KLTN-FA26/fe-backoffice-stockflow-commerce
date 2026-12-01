@@ -156,10 +156,7 @@ export function QuoteLineEditor({
           }
         >
           <Input
-            {...register(`lines.${index}.cartons`, {
-              // VC-10 (HOP-DONG-API §1.2): new cartons → the line is split evenly again.
-              onChange: () => setValue(`lines.${index}.batchCartons`, [], { shouldDirty: true }),
-            })}
+            {...register(`lines.${index}.cartons`)}
             {...fieldA11y(`${prefix}-cartons`, errors?.cartons?.message, true)}
             inputMode="numeric"
             className={`${FORM_INPUT_CLASS} text-right ${NUM}`}

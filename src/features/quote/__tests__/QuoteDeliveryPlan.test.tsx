@@ -11,12 +11,13 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
-import { ADDRESS_ID, WAREHOUSE_ID } from "../__fixtures__/quote-freight";
+import { ADDRESS_ID, BUDGET_PRICED, WAREHOUSE_ID } from "../__fixtures__/quote-freight";
 
 import type { PermissionCode } from "@/lib/auth";
 
+const replace = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace }),
   useSearchParams: () => new URLSearchParams(`customerId=${CUSTOMER_ID}`),
 }));
 
@@ -45,7 +46,10 @@ vi.mock("@/lib/references/vn-divisions", () => {
   };
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  replace.mockReset();
+});
 
 const BOOK = [
   {
@@ -68,6 +72,11 @@ function renderCreate(extra: readonly PermissionCode[] = []) {
     {
       post: {
         "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED,
+        // The BE stores (and names) the quote only when the request names one.
+        "/quote-shipping-estimates/budget": (_p, body) => ({
+          ...BUDGET_PRICED,
+          quoteId: (body as { quoteId?: string }).quoteId,
+        }),
         [`/customers/${CUSTOMER_ID}/addresses`]: (_p, body) => ({
           ...(body as object),
           addressId: NEW_ID,
@@ -246,5 +255,48 @@ describe("Số thùng từng đợt (VC-10, 14 BR-33 sửa 2026-12-01)", () => {
         "Đợt 3 không có thùng nào — giảm số đợt hoặc chuyển thùng sang đợt đó",
       ),
     ).toBeVisible();
+  });
+});
+
+describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): Sale không phải ước tính hai lần", () => {
+  const budgets = (api: ReturnType<typeof mockApi>) =>
+    api.post.mock.calls
+      .filter(([url]) => url === "/quote-shipping-estimates/budget")
+      .map(([, body]) => body as Record<string, unknown>);
+
+  async function fillAndEstimate() {
+    const api = renderCreate();
+    const user = userEvent.setup();
+    await screen.findByText("Ly 12oz xanh");
+    await pick("Địa chỉ giao", /Kho A/);
+    await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
+    await user.type(screen.getByLabelText(/Số thùng/), "60");
+    await user.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1")).toHaveValue("7.334"),
+    );
+    return { api, user };
+  }
+
+  it("đầu vào không đổi → sau khi lưu, gọi lại /budget với quoteId của báo giá mới rồi mới mở trang báo giá", async () => {
+    const { api, user } = await fillAndEstimate();
+    expect(budgets(api)).toHaveLength(1);
+    expect(budgets(api)[0]).not.toHaveProperty("quoteId");
+    await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(budgets(api)).toHaveLength(2);
+    expect(budgets(api)[1]).toEqual({ ...budgets(api)[0], quoteId: QUOTE_DRAFT_PLATE_UNPRICED.id });
+    // The second call ran before the detail page opened.
+    const order = api.post.mock.invocationCallOrder.at(-1) ?? 0;
+    expect(order).toBeLessThan(replace.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("đổi số thùng sau khi ước tính → lưu không gọi lại /budget (trang báo giá sẽ nhắc ước tính lại)", async () => {
+    const { api, user } = await fillAndEstimate();
+    await user.clear(screen.getByLabelText(/Số thùng/));
+    await user.type(screen.getByLabelText(/Số thùng/), "80");
+    await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(budgets(api)).toHaveLength(1);
   });
 });

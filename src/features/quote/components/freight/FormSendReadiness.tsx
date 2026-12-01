@@ -2,6 +2,8 @@
 
 import { useWatch } from "react-hook-form";
 
+import { Card } from "@/components/shared/Card";
+
 import { SendReadinessList } from "./SendReadinessList";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -34,5 +36,9 @@ export function FormSendReadiness({
     },
     { key: "estimate", ok: estimateReady },
   ];
-  return <SendReadinessList items={items} />;
+  return (
+    <Card>
+      <SendReadinessList items={items} />
+    </Card>
+  );
 }

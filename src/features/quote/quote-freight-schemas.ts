@@ -87,3 +87,27 @@ export const createdCustomerAddressDtoSchema = z.object({
   longitude: z.number().nullish(),
   geoSource: z.string().nullish(),
 });
+
+/**
+ * HOP-DONG-API shipping-fee §3.3 Q2 — the line fields (staff copy; null for the customer and on legacy lines): cartons
+ * per planned batch (VC-10), the surcharge per carton Sales set (VC-2), the budget per carton fixed at the send (VC-11).
+ */
+export const quoteLineFreightFields = {
+  batchCartons: omittedOrNull(z.array(z.number().int())),
+  shippingSurchargePerCarton: omittedOrNull(z.number()),
+  freightBudgetPerCarton: omittedOrNull(z.number()),
+};
+
+/**
+ * HOP-DONG-API shipping-fee §3.3 Q2 — the quote fields: the delivery address chosen (VC-7; `deliveryAddressId` turns null
+ * when the book entry is deleted, the snapshot stays, §1.7), the warehouse the route is priced from (VC-9), whether the
+ * SHIPPING_FEE line is the sum of the surcharges (VC-1 / VC-2) and the newest budget estimate (VC-4, §1.8; staff only).
+ */
+export const quoteFreightFields = {
+  deliveryAddressId: omittedOrNull(z.string()),
+  deliveryAddress: omittedOrNull(quoteDeliveryAddressDtoSchema),
+  originWarehouseId: omittedOrNull(z.string()),
+  originWarehouseName: omittedOrNull(z.string()),
+  shippingFeeDerived: z.boolean().default(false),
+  freight: omittedOrNull(quoteFreightDtoSchema),
+};

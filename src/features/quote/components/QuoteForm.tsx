@@ -15,14 +15,13 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { ChangeRequestNotice } from "./detail/QuoteNotices";
-import { QuoteBatchCartonsGrid } from "./form/QuoteBatchCartonsGrid";
-import { QuoteFeesEditor } from "./form/QuoteFeesEditor";
 import { QuoteGeneralFields } from "./form/QuoteGeneralFields";
 import { QuoteLineEditor } from "./form/QuoteLineEditor";
+import { QuoteStaleNotice } from "./form/QuoteStaleNotice";
 import { QuoteSummaryPanel } from "./form/QuoteSummaryPanel";
 import { useQuoteForm } from "./form/useQuoteForm";
-import { QuoteShippingBudgetBox } from "./shipping-estimate/QuoteShippingBudgetBox";
-import { useQuoteShippingBudget } from "./shipping-estimate/useQuoteShippingBudget";
+import { FormSendReadiness } from "./freight/FormSendReadiness";
+import { QuoteFreightSections } from "./freight/QuoteFreightSections";
 
 import type { CustomerSku, Quote } from "@/features/quote/types";
 
@@ -44,8 +43,6 @@ export function QuoteForm({
   const canSend = useCan(QUOTE_PERMISSIONS.update);
   const q = useQuoteForm({ quote, initialCustomerId });
   const { form } = q;
-  // VC-4 / §1.8: the budget run, shared by the box and the summary panel's "before sending" list.
-  const budget = useQuoteShippingBudget(form, quote);
   const { errors } = form.formState;
   const skusQuery = useCustomerSkus(q.customerId || undefined);
   // 14 BR-04: chỉ SKU riêng đang ACTIVE; giữ SKU đã có trên báo giá để không mất dòng khi sửa.
@@ -71,22 +68,7 @@ export function QuoteForm({
       <h1 className="sr-only">{quote ? `Sửa báo giá ${quote.quoteNumber}` : "Tạo báo giá"}</h1>
       <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-4 pb-8">
         {quote?.status === "DRAFT" && <ChangeRequestNotice history={quote.history} />}
-        {q.stale && (
-          <Notice tone="warning" live>
-            <span>
-              Báo giá vừa được người khác lưu (bản mới). Thay đổi của bạn chưa được lưu.{" "}
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0"
-                onClick={q.reload}
-              >
-                Tải lại theo bản mới
-              </Button>
-            </span>
-          </Notice>
-        )}
+        {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
@@ -160,14 +142,12 @@ export function QuoteForm({
                 )}
               </section>
             )}
-            {q.customerId && <QuoteBatchCartonsGrid form={form} />}
-            {q.customerId && <QuoteFeesEditor form={form} quote={quote} />}
-            {/* VC-1…VC-5: the budget, the surcharges and the fee they make (estimate gated inside, never on the PDF). */}
-            {q.customerId && (
-              <QuoteShippingBudgetBox form={form} budget={budget} isNewQuote={!quote} />
-            )}
+            {q.customerId && <QuoteFreightSections form={form} quote={quote} budget={q.budget} />}
           </div>
-          <aside aria-label={QUOTE_FORM_LABELS.summary.region} className="xl:sticky xl:top-4">
+          <aside
+            aria-label={QUOTE_FORM_LABELS.summary.region}
+            className="space-y-3 xl:sticky xl:top-4"
+          >
             <QuoteSummaryPanel
               form={form}
               customerId={q.customerId}
@@ -178,10 +158,12 @@ export function QuoteForm({
               stale={q.stale}
               canSend={canSend}
               ownerAccess={q.owner}
-              estimateReady={budget.estimateReady}
               onSend={() => void q.submitAndSend()}
               onDiscard={() => router.push(backHref)}
             />
+            {canSend && q.customerId && (
+              <FormSendReadiness form={form} estimateReady={q.budget.estimateReady} />
+            )}
           </aside>
         </div>
       </form>

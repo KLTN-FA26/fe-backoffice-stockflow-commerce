@@ -9,6 +9,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { QUOTE_DEFAULT_VALIDITY_DAYS } from "@/constants/numbers";
 
 import { todayVn } from "./form-schemas";
+import { quoteSaveBodySchema } from "./request-schemas";
 import { defaultBatchSplit, effectiveSplit, plannedBatchesOf } from "./shipping-estimate-rules";
 
 import type {
@@ -29,10 +30,11 @@ export function endOfDayVn(day: string): string {
   return new Date(`${day}T23:59:59+07:00`).toISOString();
 }
 
+/** The save body, checked against the strict mirror of `QuoteRequests.Create` / `Edit` before it leaves. */
 export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
   const skus = new Set(values.lines.map((line) => line.sku.trim().toUpperCase()));
   const batches = plannedBatchesOf(values.plannedDeliveryBatches);
-  return {
+  return quoteSaveBodySchema.parse({
     validUntil: endOfDayVn(values.validUntil),
     ...(values.terms ? { terms: values.terms } : {}),
     ...(values.requestedDeliveryDate
@@ -79,7 +81,7 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
         sku: fee.sku,
         ...(fee.amount ? { amount: Number(fee.amount) } : {}),
       })),
-  };
+  });
 }
 
 export const EMPTY_LINE: QuoteLineFormValues = {

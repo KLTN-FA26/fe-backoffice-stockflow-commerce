@@ -22,8 +22,8 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  * - the request for the form as it stands, what keeps it off, and whether the last result still describes the form
  *   (the same lines, batches, address, warehouse — surcharges, prices and validity do not move the trucks);
  * - a run prefills the surcharges still empty with the suggestion (VC-3); "Dùng gợi ý" overwrites them all;
- * - `estimateReady`: a send will find an estimate matching the offer — a run stored on this quote that is still
- *   current, or the quote's saved estimate when the form still holds what was saved. A new quote's run is not stored.
+ * - `estimateReady`: a send will find an estimate matching the offer — a current run (one made before the quote existed
+ *   is stored on it by `storeFor` at the save), or the quote's saved estimate when the form still holds what was saved.
  */
 export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quote?: Quote) {
   const [
@@ -69,6 +69,15 @@ export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quo
       form.setValue(`lines.${index}.shippingSurchargePerCarton`, String(suggested), DIRTY);
     });
   };
+  /**
+   * After a save: a run made before the quote existed (no `quoteId`, so not stored) is run again on the saved quote when
+   * the form still holds what it ran on — the carrier's answer is cached for 3 minutes, so Sales do not wait twice. A
+   * changed form keeps the "estimate again" prompt instead. Failure is quiet: the detail card offers the run.
+   */
+  const storeFor = async (quoteId: string) => {
+    if (!result || !current || !request.input || result.quoteId === quoteId) return;
+    await estimate.mutateAsync({ ...request.input, quoteId }).catch(() => undefined);
+  };
   const run = () => {
     if (!request.input) return;
     setRanKey(key);
@@ -79,13 +88,14 @@ export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quo
     request,
     blocker: budgetBlockerMessage(request),
     run,
+    storeFor,
     pending: estimate.isPending,
     error: estimate.isError ? estimate.error : null,
     result,
     current,
     /** The quote's saved estimate no longer matches the saved offer (shown until a run replaces it). */
     savedStale: !!quote?.freight && !quote.freight.matchesOffer && result === null,
-    estimateReady: (!!quote && current) || (savedMatches && result === null),
+    estimateReady: current || (savedMatches && result === null),
     applySuggestions: () => {
       if (result) fillSuggestions(result, false);
     },

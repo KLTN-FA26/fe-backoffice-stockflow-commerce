@@ -55,7 +55,7 @@ export const FREIGHT_READY = {
   },
 };
 
-const batch = (batchNo: number) => ({
+const batch = (batchNo: number, carrierEnvironment = "PRODUCTION") => ({
   batchNo,
   cartons: 30,
   volumeM3: 2.4,
@@ -72,6 +72,7 @@ const batch = (batchNo: number) => ({
   priceSource: "AHAMOVE_ESTIMATE",
   carrierCode: "AHAMOVE",
   serviceCode: "SGN-TRUCK-1000",
+  carrierEnvironment,
   unitPriceInclVat: 216000,
   unitVat: 16000,
   unitPriceExclVat: 200000,
@@ -90,7 +91,8 @@ export const BUDGET_PRICED = {
   contingencyPercent: 10,
   status: "PRICED",
   totals: { cartons: 60, volumeM3: 4.8, weightKg: 300, missing: [] },
-  batches: [batch(1), batch(2)],
+  // Batch 2 was priced by the carrier's test environment (§1.3 `carrierEnvironment`).
+  batches: [batch(1), batch(2, "STAGING")],
   estimatedCost: 400000,
   budget: 440000,
   lines: [

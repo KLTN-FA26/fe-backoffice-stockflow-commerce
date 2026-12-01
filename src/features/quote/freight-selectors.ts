@@ -5,6 +5,8 @@
 
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 
+import { sendBlockReason } from "./selectors";
+
 import type { Quote, QuoteDeliveryAddress } from "./types";
 
 /** One condition of a send (VC-7 address, VC-9 warehouse, VC-2 surcharges, §1.8 an estimate matching the offer). */
@@ -46,6 +48,16 @@ export function freightReadiness(quote: FreightQuote): FreightReadinessItem[] {
 export function freightSendBlockReason(quote: FreightQuote): string | null {
   const missing = freightReadiness(quote).find((item) => !item.ok);
   return missing ? QUOTE_FREIGHT_ERROR_MESSAGES[REFUSAL[missing.key]] : null;
+}
+
+/**
+ * Why the quote cannot be sent yet: the price / fee / tax / validity reasons of `sendBlockReason` first, then the
+ * shipping fee's (Q5 order: the BE runs the new checks after the existing ones). Shown under the send button.
+ */
+export function quoteSendBlockReason(
+  quote: Parameters<typeof sendBlockReason>[0] & FreightQuote,
+): string | null {
+  return sendBlockReason(quote) ?? freightSendBlockReason(quote);
 }
 
 /** A delivery address snapshot in one line: recipient, phone, street, ward, province (empty parts left out). */

@@ -2,6 +2,7 @@ import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-ship
 import { formatMoney } from "@/lib/format/money";
 import { formatDecimal, formatFixed, formatNumber } from "@/lib/format/number";
 import { roundHalfUp } from "@/features/quote/shipping-estimate-rules";
+import { Badge } from "@/components/ui/badge";
 
 import { notPricedText } from "./BudgetSummary";
 
@@ -15,7 +16,10 @@ const NUM = `${TD} text-right tabular-nums font-[family-name:var(--font-mono)]`;
 const money = (value: number | null) =>
   value === null ? "—" : formatMoney(roundHalfUp(value, 0), "VND");
 
-/** Where the batch's price came from, and why the carrier's was not used (VC-5: the source is always recorded). */
+/**
+ * Where the batch's price came from, and why the carrier's was not used (VC-5: the source is always recorded). A price
+ * from the carrier's test environment (`carrierEnvironment` other than PRODUCTION — STAGING, FAKE) says so.
+ */
 function PriceSource({ batch }: { batch: BudgetBatch }) {
   const why = batch.carrierPriceMissing ? B.carrierPriceMissing[batch.carrierPriceMissing] : null;
   return (
@@ -28,6 +32,14 @@ function PriceSource({ batch }: { batch: BudgetBatch }) {
           {B.whyNotCarrier(why)}
           {batch.carrierRefusalCode ? ` (${B.refusalCode(batch.carrierRefusalCode)})` : ""}
         </span>
+      )}
+      {batch.carrierEnvironment !== null && batch.carrierEnvironment !== "PRODUCTION" && (
+        <Badge
+          variant="outline"
+          className="mt-0.5 rounded-[var(--r-sm)] font-normal whitespace-normal"
+        >
+          {B.testPrice}
+        </Badge>
       )}
     </>
   );

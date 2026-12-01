@@ -83,7 +83,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     "Dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi sau lần ước tính này — bấm Ước tính ngân sách để tính lại.",
   savedStale: "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
   unsavedQuote:
-    "Báo giá chưa lưu nên ước tính này chưa được lưu. Sau khi lưu nháp, bấm Ước tính ngân sách ở trang báo giá rồi mới gửi khách.",
+    "Báo giá chưa lưu: lưu nháp sẽ lưu luôn ước tính này nếu địa chỉ, kho, số đợt và số thùng từng đợt không đổi.",
   computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,
   summary: {
     region: "Ngân sách vận chuyển",
@@ -144,6 +144,8 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     UNKNOWN: "không dùng được giá hãng",
   },
   whyNotCarrier: (reason: string) => `Không dùng giá Ahamove: ${reason}`,
+  /** The carrier answered from a test environment (`carrierEnvironment` STAGING / FAKE, §1.3): not its real price. */
+  testPrice: "Giá thử nghiệm — không phải giá thật của hãng",
   refusalCode: (code: string) => `mã ${code}`,
   surcharge: {
     title: "Phụ phí vận chuyển / thùng",

@@ -90,6 +90,10 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     expect(first).toHaveTextContent("1 × Xe tải 1 tấn");
     expect(first).toHaveTextContent("Giá Ahamove");
     expect(first).toHaveTextContent("200.000");
+    // A price from the carrier's test environment says so; a PRODUCTION one does not.
+    const TEST_PRICE = "Giá thử nghiệm — không phải giá thật của hãng";
+    expect(first).not.toHaveTextContent(TEST_PRICE);
+    expect(within(batches).getByRole("row", { name: /Đợt 2/ })).toHaveTextContent(TEST_PRICE);
     expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
     expect(screen.getByText("Nội tỉnh")).toBeVisible();
     // F = 7 334 × 60 = 440 040; D = +40 (0,01%).

@@ -29,7 +29,7 @@ export function QuoteDeliveryPlanFields({
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
 }) {
-  const { control, formState, setValue, getValues } = form;
+  const { control, formState, setValue } = form;
   const { errors } = formState;
   const [code, name, customerId, addressId] = useWatch({
     control,
@@ -59,13 +59,8 @@ export function QuoteDeliveryPlanFields({
               name={field.name}
               ref={field.ref}
               value={field.value ?? ""}
-              onChange={(event) => {
-                field.onChange(event.target.value.slice(0, 2));
-                // §1.2: another batch count splits every line evenly again.
-                getValues("lines").forEach((_, index) =>
-                  setValue(`lines.${index}.batchCartons`, [], { shouldDirty: true }),
-                );
-              }}
+              // §1.2: another batch count splits every line evenly again (useBatchSplitReset).
+              onChange={(event) => field.onChange(event.target.value.slice(0, 2))}
               onBlur={field.onBlur}
               suffix={L.batchesUnit}
               className="w-32"

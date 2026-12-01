@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { QUOTE_PERMISSIONS } from "@/constants";
 
 import { QUOTE_ACCEPTED } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
 import { QUOTE_TRANSITIONS, allowedStaffQuoteActions } from "../lifecycle";
 import { quoteDtoSchema } from "../schemas";
 import {
@@ -177,20 +176,7 @@ describe("lastChangeRequest — ý khách ở dòng lịch sử cuối có toSta
 });
 
 describe("sendBlockReason — nhóm thuế (BE QUOTE_TAX_CLASS_MISSING)", () => {
-  // Phí vận chuyển đã đủ (HOP-DONG-API shipping-fee §3.3 Q5): chỉ còn luật thuế được thử ở đây.
-  const base = {
-    fees: [],
-    priced: true,
-    validUntil: "2099-01-01T00:00:00Z",
-    ...quoteDtoSchema
-      .pick({
-        deliveryAddress: true,
-        originWarehouseId: true,
-        shippingFeeDerived: true,
-        freight: true,
-      })
-      .parse(FREIGHT_READY),
-  };
+  const base = { fees: [], priced: true, validUntil: "2099-01-01T00:00:00Z" };
   it("dòng chưa có taxRate → chặn, nêu dòng và SKU", () => {
     const reason = sendBlockReason({
       ...base,

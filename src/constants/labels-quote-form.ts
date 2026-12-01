@@ -65,6 +65,11 @@ export const QUOTE_FORM_LABELS = {
     saveAndSendForApproval: "Lưu và gửi duyệt giá",
     saveAndSendHint: "Lưu nháp rồi mở hộp xác nhận gửi với tổng tiền hệ thống đã tính.",
   },
+  /** Another user saved the quote meanwhile (WF-02 N2): nothing of this form was saved. */
+  staleNotice: {
+    text: "Báo giá vừa được người khác lưu (bản mới). Thay đổi của bạn chưa được lưu.",
+    reload: "Tải lại theo bản mới",
+  },
   skuLoad: {
     failed: "Không tải được SKU riêng của khách.",
     next: "Bấm Thử lại; vẫn lỗi thì tải lại trang hoặc báo quản trị hệ thống.",
