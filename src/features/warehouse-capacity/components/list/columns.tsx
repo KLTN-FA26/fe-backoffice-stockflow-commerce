@@ -1,10 +1,13 @@
 "use client";
 
+import { Eye } from "lucide-react";
+
 import { ADMIN_ROUTES, UI_LABELS, WAREHOUSE_CAPACITY_COLUMNS as C } from "@/constants";
 
 import { factorPercentText } from "@/features/warehouse-capacity/selectors";
 
-import { CELL, viewColumn } from "@/components/shared/column-helpers";
+import { CELL } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { formatShare, UsageBar, VolumeText } from "../parts";
 
@@ -91,10 +94,17 @@ export function buildCapacityColumns(): ColumnDef<CapacityBoard>[] {
       title: L.hint.outgoing,
       muted: true,
     }),
-    viewColumn(
+    // Một nút "⋯" (backoffice-erp-ui A6) thay nút xem rời trong ô
+    rowActionsColumn<CapacityBoard>(
       (row) => ({
-        label: `${L.detailTitle} ${row.warehouseCode}`,
-        href: ADMIN_ROUTES.warehouseCapacity.detail(row.warehouseCode),
+        label: `Thao tác — ${row.warehouseCode}`,
+        actions: [
+          {
+            label: "Xem chi tiết",
+            icon: Eye,
+            href: ADMIN_ROUTES.warehouseCapacity.detail(row.warehouseCode),
+          },
+        ],
       }),
       C.ACTIONS,
     ),
