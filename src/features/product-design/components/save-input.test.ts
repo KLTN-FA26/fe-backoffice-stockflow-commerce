@@ -40,10 +40,11 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: { model: CUP, printMeshes: BODY_MESH },
       stored: null,
-      defaults: { ...defaultsFor("parametric-cup", null), rimMm: 2, cupMaterial: "kraft" },
+      defaults: { ...defaultsFor("parametric-cup", null), cupMaterial: "kraft" },
       file: savedFile(),
     });
-    expect(input?.config.model).toEqual({ ...CUP, rimMm: 2, material: "kraft" });
+    // the rim is the measured one: no default touches it
+    expect(input?.config.model).toEqual({ ...CUP, material: "kraft" });
     // Owner decision 2026-12-01: an area is its code and name only, no margin or bleed.
     expect(input?.config.printAreas[0]).toEqual({ code: "BODY", name: "Thân ly" });
   });
@@ -81,12 +82,12 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored,
-      defaults: { ...defaultsFor("parametric-cup", stored), rimMm: 6 },
+      defaults: { ...defaultsFor("parametric-cup", stored), cupMaterial: "kraft" },
     });
     expect(input?.file).toBeUndefined();
     expect(input).not.toHaveProperty("modelFileChecksum");
     expect(input?.stored).toMatchObject({ hasFile: true });
-    expect(input?.config.model).toEqual({ ...CUP, rimMm: 6 });
+    expect(input?.config.model).toEqual({ ...CUP, material: "kraft" });
     expect(input?.config.code).toBe(stored.code);
     expect(input?.stored).toMatchObject({ templateId: "tpl-1", version: 3 });
     expect(input?.config.surfaces).toEqual(stored.model3d?.surfaces);
@@ -160,9 +161,9 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored: legacy,
-      defaults: { ...defaultsFor("parametric-cup", legacy), rimMm: 4 },
+      defaults: { ...defaultsFor("parametric-cup", legacy), cupMaterial: "kraft" },
     });
-    expect(input?.config.model).toEqual({ ...CUP, topDiameterMm: 90.123456, rimMm: 4 });
+    expect(input?.config.model).toEqual({ ...CUP, topDiameterMm: 90.123456, material: "kraft" });
     expect(input?.config.surfaces).toEqual([]);
     expect(input?.stored).toMatchObject({ hasFile: false, surfaces: [] });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
@@ -204,7 +205,9 @@ describe("buildSaveInput: a template written before files were required, saving 
       stored,
       defaults: {
         ...defaultsFor(kind, stored),
-        ...(kind === "parametric-bag" ? { handle: "flat" as const } : { rimMm: 4 }),
+        ...(kind === "parametric-bag"
+          ? { handle: "flat" as const }
+          : { cupMaterial: "kraft" as const }),
       },
     });
 
@@ -243,7 +246,11 @@ describe("buildSaveInput: a template written before files were required, saving 
     if (!checked.success) return;
     expect(checked.data.config.printAreas.map((a) => a.code)).toEqual(["BODY"]);
     expect(checked.data.config.surfaces).toEqual([]);
-    expect(checked.data.config.model).toMatchObject({ rimMm: 4, topDiameterMm: 90 });
+    expect(checked.data.config.model).toMatchObject({
+      material: "kraft",
+      rimMm: 3,
+      topDiameterMm: 90,
+    });
   });
 
   it("a bag whose stored template has no print area at all gives nothing to save instead of throwing", () => {
@@ -311,13 +318,15 @@ describe("buildSaveInput: bag top fold, kind change", () => {
 
 describe("defaultsFor", () => {
   it("starts from the constants, per kind", () => {
-    expect(defaultsFor("parametric-cup", null)).toMatchObject({ rimMm: 3 });
+    expect(defaultsFor("parametric-cup", null)).toMatchObject({ cupMaterial: "paper-white" });
+    // the rim is measured from the file, not a default
+    expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("rimMm");
     expect(defaultsFor("parametric-bag", null)).toMatchObject({ topFoldMm: 0 });
   });
 
   it("reads the stored configuration when it is of the same kind, the constants when it is not", () => {
     const same = cupDto({ model: { ...CUP, rimMm: 5, material: "kraft" } });
-    expect(defaultsFor("parametric-cup", same)).toMatchObject({ rimMm: 5, cupMaterial: "kraft" });
+    expect(defaultsFor("parametric-cup", same)).toMatchObject({ cupMaterial: "kraft" });
     expect(defaultsFor("parametric-bag", same)).toMatchObject({ topFoldMm: 0 });
   });
 });

@@ -15,10 +15,7 @@ const ADVANCED = PRINT_CONFIG_SCREEN_LABELS.advanced;
 
 export function defaultRows(kind: ModelKind, d: PrintDefaultsValues): ValueRow[] {
   if (kind === "parametric-cup") {
-    return [
-      { label: ROWS.rimMm, value: formatMm(d.rimMm) },
-      { label: ROWS.cupMaterial, value: ADVANCED.cupMaterials[d.cupMaterial] },
-    ];
+    return [{ label: ROWS.cupMaterial, value: ADVANCED.cupMaterials[d.cupMaterial] }];
   }
   return [
     { label: ROWS.topFoldMm, value: formatMm(d.topFoldMm) },

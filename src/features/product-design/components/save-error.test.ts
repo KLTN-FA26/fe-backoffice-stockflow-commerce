@@ -140,12 +140,12 @@ describe("saveErrorView", () => {
   it("puts the server's field errors on the fields they name", () => {
     const error = new ApiError(422, "VALIDATION_FAILED", "x", {
       "printAreas[0].name": "too long",
-      "model.rimMm": "bad",
+      "model.topFoldMm": "bad",
       "model.material": "bad",
       surfaces: "unknown",
     });
     const view = saveErrorView(error, "parametric-bag");
-    expect(view.fields.map((f) => f.field).sort()).toEqual(["bagMaterial", "rimMm"]);
+    expect(view.fields.map((f) => f.field).sort()).toEqual(["bagMaterial", "topFoldMm"]);
   });
 
   it("a field the BE no longer has (seam, margins, glue flap) goes on no input, only the general sentence", () => {
@@ -174,13 +174,13 @@ describe("saveErrorView: the fields of BE PrintConfigRules (origin/develop 3672f
       [{ field, message: "English", code }],
     );
 
-  it.each([
-    ["model.rimMm", "Range", "rimMm"],
-    ["model.topFoldMm", "Range", "topFoldMm"],
-  ])("%s (%s) goes to the %s input", (path, code, field) => {
-    const view = saveErrorView(invalid(path, code), "parametric-cup");
-    expect(view.fields.map((f) => f.field)).toEqual([field]);
-  });
+  it.each([["model.topFoldMm", "Range", "topFoldMm"]])(
+    "%s (%s) goes to the %s input",
+    (path, code, field) => {
+      const view = saveErrorView(invalid(path, code), "parametric-cup");
+      expect(view.fields.map((f) => f.field)).toEqual([field]);
+    },
+  );
 
   it.each([
     ["model.bottomDiameterMm", "BaseWiderThanRim"],

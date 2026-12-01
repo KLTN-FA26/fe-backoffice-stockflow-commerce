@@ -21,7 +21,7 @@ export interface SaveErrorView {
   fields: { field: keyof PrintDefaultsValues; message: string }[];
 }
 
-/** BE field path (`printAreas[0].name`, `model.rimMm`, …) → the form field it belongs to. */
+/** BE field path (`printAreas[0].name`, `model.topFoldMm`, …) → the form field it belongs to. */
 function formFieldOf(path: string, kind: ModelKind | null): keyof PrintDefaultsValues | null {
   const name = (path.split(".").pop() ?? path).replace(/\[\d+\]$/, "");
   switch (name) {
@@ -31,7 +31,6 @@ function formFieldOf(path: string, kind: ModelKind | null): keyof PrintDefaultsV
     case "maxFileSizeMb":
     case "maxColors":
     case "allowedFontCodes":
-    case "rimMm":
     case "topFoldMm":
     case "handle":
       return name;

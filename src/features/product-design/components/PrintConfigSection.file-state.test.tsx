@@ -49,7 +49,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function setRim(user: ReturnType<typeof userEvent.setup>, rim: string) {
   await screen.findByRole("region", DEFAULTS_SECTION);
-  const field = screen.getByLabelText("Vành miệng ly (mm)");
+  const field = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
   await user.clear(field);
   await user.type(field, rim);
 }
@@ -72,11 +72,14 @@ describe("a template written before files were required (no file)", () => {
     expect(body).not.toBeInstanceOf(FormData);
     expect(body).toMatchObject({
       version: 4,
-      model: { rimMm: 6, topDiameterMm: 90.123456, heightMm: 110 },
+      maxFileSizeMb: 6,
+      model: { rimMm: 3, topDiameterMm: 90.123456, heightMm: 110 },
     });
-    const defaults = within(await screen.findByRole("table", { name: "Số không lấy từ file 3D" }));
+    const rules = within(await screen.findByRole("table", { name: "Ràng buộc file" }));
     await waitFor(() =>
-      expect(defaults.getByRole("row", { name: /Vành miệng ly.*6,0 mm/ })).toBeInTheDocument(),
+      expect(
+        rules.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+      ).toBeInTheDocument(),
     );
   });
 

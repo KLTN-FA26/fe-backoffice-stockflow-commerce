@@ -119,7 +119,6 @@ export const cupDto = (extra: Partial<PrintConfigDto> = {}): PrintConfigDto => (
   model: CUP,
   maxColors: null,
   allowedFontCodes: null,
-  referenceFileName: null,
   printVersion: null,
   pendingReviewCount: null,
   model3d: noModel3d,

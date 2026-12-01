@@ -531,12 +531,9 @@ export const MODEL3D_LIMITS = {
 } as const;
 
 /**
- * Điều file không nói được nên lấy mặc định (§6): vành miệng ly (chỉ để dựng mẫu thay thế) và quy tắc file
- * in. Không còn lề an toàn, tràn lề, mép dán (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất
- * tự dựng bản in.
+ * Quy tắc file in mặc định (§6). Vành miệng ly đo từ file 3D (`cupModelOf`). Không còn lề an toàn, tràn lề, mép dán
+ * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất tự dựng bản in.
  */
-export const MODEL3D_MODEL_DEFAULTS = { rimMm: 3 } as const;
-
 export const PRINT_TEMPLATE_DEFAULTS = {
   cup: { maxColors: null },
   // The bag used to default to 4 ink colours: a guess nobody confirmed, and the storefront shows the limit as a hint on

@@ -22,7 +22,6 @@ function refused(schema: typeof printDefaultsSchema, values: PrintDefaultsValues
 
 describe("printDefaultsSchema: each value on its own", () => {
   it.each([
-    ["rimMm", 2000, 2000.01, "Tối đa 2000 mm."], // requireNonNegative
     ["topFoldMm", 2000, 2000.01, "Tối đa 2000 mm."], // requireNonNegative
   ] as const)("%s: %d passes, %d is refused", (field, ok, over, message) => {
     expect(refused(printDefaultsSchema, { ...CUP_FORM, [field]: ok })).toEqual([]);
