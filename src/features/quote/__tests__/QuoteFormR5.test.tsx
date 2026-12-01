@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,11 @@ import {
   QUOTE_ID,
   SKU,
 } from "../__fixtures__/quote-ds02";
+
+// The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
+// 5 s per test and 1 s per `findBy` are too short for the whole form to render.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 3_000 });
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({

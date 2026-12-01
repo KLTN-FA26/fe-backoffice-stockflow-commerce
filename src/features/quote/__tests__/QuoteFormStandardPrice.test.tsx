@@ -2,7 +2,7 @@
  * 13 BR-04 (sửa ngày 2026-11-26): dòng báo giá của SKU mà khách chưa có giá riêng gợi ý giá chuẩn của quy cách SKU được
  * làm từ đó — được để trống bậc giá (BE tự lấy giá chuẩn), như với giá riêng của khách.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,11 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
+
+// The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
+// 5 s per test and 1 s per `findBy` are too short for the whole form to render.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 3_000 });
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

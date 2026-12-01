@@ -58,6 +58,8 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
     batches,
   );
   const empty = emptyBatches(totals);
+  const batchEmptyText = G.batchEmpty(empty.join(", "));
+  const batchError = form.formState.errors.plannedDeliveryBatches?.message;
   const setCell = (index: number, k: number, value: string) => {
     const row = rows[index];
     if (!row) return;
@@ -134,9 +136,10 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
             </tfoot>
           </table>
         </div>
-        {empty.length > 0 && (
+        {/* Said once: the batch count's own error already carries it after a save attempt. */}
+        {empty.length > 0 && batchEmptyText !== batchError && (
           <p role="alert" className="text-danger text-xs">
-            {G.batchEmpty(empty.join(", "))}
+            {batchEmptyText}
           </p>
         )}
       </section>

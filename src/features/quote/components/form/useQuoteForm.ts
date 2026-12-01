@@ -16,6 +16,7 @@ import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { useCreateQuote, useUpdateQuote } from "@/features/quote/mutations";
 
 import { useQuoteShippingBudget } from "../shipping-estimate/useQuoteShippingBudget";
+import { FIELD_BY_CODE, bodyFieldPath, toFormPath } from "./quote-form-fields";
 import { useBatchSplitReset } from "./useBatchSplitReset";
 
 import type { Path } from "react-hook-form";
@@ -23,30 +24,6 @@ import type { Quote, QuoteFormOutput, QuoteFormValues } from "@/features/quote/t
 
 /** Tham số URL của trang báo giá: mở sẵn hộp xác nhận gửi sau khi "Lưu và gửi" trên form. */
 export const QUOTE_SEND_PARAM = "send";
-
-/** `lines[2].cartons` (BE) → `lines.2.cartons` (react-hook-form). */
-export function toFormPath(field: string): string {
-  return field.replace(/\[(\d+)\]/g, ".$1");
-}
-
-/**
- * A BE field of the body → the form's: `fees[i]` are the plate fees in order (form-body.ts; no shipping fee is sent any
- * more, VC-1); `batches[k]` is a batch left empty (§1.2 rule 3) — shown on the batch count, as the form shows it.
- */
-function bodyFieldPath(field: string): string | null {
-  const fee = /^fees\[(\d+)\]/.exec(field);
-  if (fee) return `plateFees.${fee[1]}.amount`;
-  return /^batches\[\d+\]$/.test(field) ? "plannedDeliveryBatches" : null;
-}
-
-/** Refusals that belong to one field of the form (HOP-DONG-API shipping-fee §3.3 Q1 for the address / warehouse ones). */
-const FIELD_BY_CODE: Readonly<Record<string, Path<QuoteFormValues>>> = {
-  CUSTOMER_NOT_ACTIVE: "customerId",
-  ADDRESS_NOT_FOUND: "deliveryAddressId",
-  QUOTE_DELIVERY_ADDRESS_INCOMPLETE: "deliveryAddressId",
-  WAREHOUSE_NOT_FOUND: "originWarehouseId",
-  QUOTE_ORIGIN_WAREHOUSE_INACTIVE: "originWarehouseId",
-};
 
 export function useQuoteForm({
   quote,

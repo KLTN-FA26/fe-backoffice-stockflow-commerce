@@ -124,13 +124,15 @@ async function estimated(quoteId: string): Promise<Quote> {
 /** Bậc 20 thùng 1.000 đ — thấp hơn giá riêng 1.250 đ là 20% (> 10%). */
 const LOW = [{ minQuantity: "20", unitPrice: "1000" }];
 
-beforeAll(() => {
+beforeAll(async () => {
   // Mock server có lỗi ngẫu nhiên 5% — ghim như mock-routes-quotes.test.ts
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
   activateMockAdapter();
-});
+  // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
+  await api.get("/quotes", { params: { page: 0, size: 1 } });
+}, 30_000);
 beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();

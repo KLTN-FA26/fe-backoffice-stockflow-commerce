@@ -80,13 +80,15 @@ const estimateOf = (quote: Pick<Quote, "id">, cartons = 60) =>
     lines: [{ sku: XANH_SKU, cartons, batchCartons: [cartons] }],
   });
 
-beforeAll(() => {
+beforeAll(async () => {
   // The mock server fails 5 % of calls at random; pin it off, as the other mock route tests do.
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
   activateMockAdapter();
-});
+  // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
+  await api.get("/quotes", { params: { page: 0, size: 1 } });
+}, 30_000);
 beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();
