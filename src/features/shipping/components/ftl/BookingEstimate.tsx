@@ -94,9 +94,10 @@ function EstimateTable({ estimate }: { estimate: CarrierEstimate }) {
       </thead>
       <tbody>
         {orderedRows(estimate).flatMap((row) => {
+          // Keyed by vehicle type, the row's identity: two types may be mapped to the same service code.
           const cells = (
             <tr
-              key={row.serviceCode}
+              key={row.vehicleTypeId}
               aria-current={row.planned ? "true" : undefined}
               className={row.planned ? "bg-bg-subtle text-ink-primary" : "text-ink-secondary"}
             >
@@ -118,7 +119,7 @@ function EstimateTable({ estimate }: { estimate: CarrierEstimate }) {
           return row.refusal
             ? [
                 cells,
-                <tr key={`${row.serviceCode}-why`}>
+                <tr key={`${row.vehicleTypeId}-why`}>
                   <td colSpan={4} className="text-ink-secondary pb-1.5 text-xs">
                     {row.refusal}
                   </td>
