@@ -3,6 +3,8 @@
  * form và luôn ghi rõ "tạm tính"; số chốt luôn đọc lại từ `proposed` / `accepted` của BE.
  */
 
+import { freightSendBlockReason } from "./freight-selectors";
+
 import type { CustomerApiStatus } from "@/constants";
 import type { Quote, QuoteLine, QuoteTier, QuoteTotals, QuoteTransition } from "./types";
 
@@ -100,11 +102,20 @@ export function unpricedPlateFees(quote: Pick<Quote, "fees">): number {
 }
 
 /**
- * Lý do chưa gửi được (BE QUOTE_PLATE_FEE_MISSING / QUOTE_NOT_PRICED / QUOTE_TAX_CLASS_MISSING / hạn đã qua) —
- * báo ngay trên nút.
+ * Lý do chưa gửi được (BE QUOTE_PLATE_FEE_MISSING / QUOTE_NOT_PRICED / QUOTE_TAX_CLASS_MISSING / hạn đã qua, rồi phần
+ * phí vận chuyển — địa chỉ, kho, phụ phí, ước tính khớp báo giá: HOP-DONG-API shipping-fee §3.3 Q5) — báo ngay trên nút.
  */
 export function sendBlockReason(
-  quote: Pick<Quote, "fees" | "priced" | "validUntil"> & {
+  quote: Pick<
+    Quote,
+    | "fees"
+    | "priced"
+    | "validUntil"
+    | "deliveryAddress"
+    | "originWarehouseId"
+    | "shippingFeeDerived"
+    | "freight"
+  > & {
     lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
   },
 ): string | null {
@@ -119,7 +130,7 @@ export function sendBlockReason(
   if (noTaxFee)
     return `Phí khuôn ${noTaxFee.sku ?? ""}: sản phẩm chưa có nhóm thuế`.replace("  ", " ");
   if (isExpired(quote.validUntil)) return "Hạn hiệu lực đã qua — sửa ngày hết hiệu lực";
-  return null;
+  return freightSendBlockReason(quote);
 }
 
 /**

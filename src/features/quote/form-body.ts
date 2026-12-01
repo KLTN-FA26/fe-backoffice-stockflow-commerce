@@ -1,5 +1,6 @@
 /**
- * Đổi qua lại giữa form báo giá và body `QuoteRequests.Create` / `Edit` của BE (origin/develop 438fe6fb).
+ * Đổi qua lại giữa form báo giá và body `QuoteRequests.Create` / `Edit` của BE (origin/develop 438fe6fb, + phí vận chuyển
+ * theo ngân sách xe — HOP-DONG-API shipping-fee-2026-12-01 §3.3 Q1), và form địa chỉ mới → `SaveAddressRequest`.
  * Thuần — không gọi API.
  */
 
@@ -8,8 +9,15 @@ import { addDays, format, parseISO } from "date-fns";
 import { QUOTE_DEFAULT_VALIDITY_DAYS } from "@/constants/numbers";
 
 import { todayVn } from "./form-schemas";
+import { defaultBatchSplit, effectiveSplit, plannedBatchesOf } from "./shipping-estimate-rules";
 
-import type { Quote, QuoteFormOutput, QuoteFormValues, QuoteLineFormValues } from "./types";
+import type {
+  Quote,
+  QuoteFormOutput,
+  QuoteFormValues,
+  QuoteLineFormValues,
+  QuoteSaveBody,
+} from "./types";
 
 /** Ngày hết hiệu lực điền sẵn (`YYYY-MM-DD`, giờ VN). */
 export function defaultValidUntil(today = todayVn()): string {
@@ -21,52 +29,56 @@ export function endOfDayVn(day: string): string {
   return new Date(`${day}T23:59:59+07:00`).toISOString();
 }
 
-export function toQuoteBody(values: QuoteFormOutput) {
+export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
   const skus = new Set(values.lines.map((line) => line.sku.trim().toUpperCase()));
-  const fees = [
-    // 14 BR-17: phí khuôn do BE tự thêm; FE chỉ gửi lại số tiền (bỏ trống = chưa định giá).
-    ...values.plateFees
-      .filter((fee) => skus.has(fee.sku.toUpperCase()))
-      .map((fee) => ({
-        kind: "PLATE_FEE" as const,
-        sku: fee.sku,
-        ...(fee.amount ? { amount: Number(fee.amount) } : {}),
-      })),
-    // 14 BR-20: tối đa một dòng phí vận chuyển, có số tiền.
-    ...(values.hasShippingFee
-      ? [{ kind: "SHIPPING_FEE" as const, amount: Number(values.shippingFee) }]
-      : []),
-  ];
+  const batches = plannedBatchesOf(values.plannedDeliveryBatches);
   return {
     validUntil: endOfDayVn(values.validUntil),
     ...(values.terms ? { terms: values.terms } : {}),
     ...(values.requestedDeliveryDate
       ? { requestedDeliveryDate: values.requestedDeliveryDate }
       : {}),
-    // QF (HOP-DONG-API-2 §C1): sent like `requestedDeliveryDate` — left out when empty (an edit then clears it).
-    ...(values.plannedDeliveryBatches
-      ? { plannedDeliveryBatches: Number(values.plannedDeliveryBatches) }
-      : {}),
+    // VC-10 (HOP-DONG-API §1.2): luôn gửi số đợt (mặc định 1) và số thùng từng đợt của mọi dòng.
+    plannedDeliveryBatches: batches,
+    // §1.7: có địa chỉ thì tỉnh là tỉnh của địa chỉ (form điền khi chọn); chưa có địa chỉ thì nháp ước lượng theo tỉnh.
     ...(values.deliveryProvinceCode && values.deliveryProvinceName
       ? {
           deliveryProvinceCode: values.deliveryProvinceCode,
           deliveryProvinceName: values.deliveryProvinceName,
         }
       : {}),
-    lines: values.lines.map((line) => ({
-      sku: line.sku.trim().toUpperCase(),
-      cartons: Number(line.cartons),
-      // Bỏ `tiers` = BE lấy giá riêng của khách cho SKU (13 BR-05).
-      ...(line.tiers.length
-        ? {
-            tiers: line.tiers.map((tier) => ({
-              minQuantity: Number(tier.minQuantity),
-              unitPrice: Number(tier.unitPrice),
-            })),
-          }
-        : {}),
-    })),
-    fees,
+    ...(values.deliveryAddressId ? { deliveryAddressId: values.deliveryAddressId } : {}),
+    ...(values.originWarehouseId ? { originWarehouseId: values.originWarehouseId } : {}),
+    lines: values.lines.map((line) => {
+      const cartons = Number(line.cartons);
+      return {
+        sku: line.sku.trim().toUpperCase(),
+        cartons,
+        // Bỏ `tiers` = BE lấy giá riêng của khách cho SKU (13 BR-05).
+        ...(line.tiers.length
+          ? {
+              tiers: line.tiers.map((tier) => ({
+                minQuantity: Number(tier.minQuantity),
+                unitPrice: Number(tier.unitPrice),
+              })),
+            }
+          : {}),
+        batchCartons: effectiveSplit(line, batches) ?? defaultBatchSplit(cartons, batches),
+        // VC-2 (§1.6): phụ phí / thùng; trống = chưa nhập (BE chặn lúc gửi, không chặn lúc lưu nháp).
+        ...(line.shippingSurchargePerCarton !== ""
+          ? { shippingSurchargePerCarton: Number(line.shippingSurchargePerCarton) }
+          : {}),
+      };
+    }),
+    // 14 BR-17: phí khuôn do BE tự thêm; FE chỉ gửi lại số tiền (bỏ trống = chưa định giá). Không còn phí vận chuyển gõ
+    // tay: BE tính dòng phí từ phụ phí (VC-1, §1.6 — gõ tay bên cạnh phụ phí bị 400 QUOTE_SHIPPING_FEE_DERIVED).
+    fees: values.plateFees
+      .filter((fee) => skus.has(fee.sku.toUpperCase()))
+      .map((fee) => ({
+        kind: "PLATE_FEE" as const,
+        sku: fee.sku,
+        ...(fee.amount ? { amount: Number(fee.amount) } : {}),
+      })),
   };
 }
 
@@ -75,6 +87,8 @@ export const EMPTY_LINE: QuoteLineFormValues = {
   cartons: "",
   hasCustomerPrice: false,
   tiers: [],
+  batchCartons: [],
+  shippingSurchargePerCarton: "",
 };
 
 export function emptyQuoteForm(customerId = ""): QuoteFormValues {
@@ -85,17 +99,25 @@ export function emptyQuoteForm(customerId = ""): QuoteFormValues {
     terms: "",
     lines: [EMPTY_LINE],
     plateFees: [],
-    shippingFee: "",
-    hasShippingFee: false,
-    plannedDeliveryBatches: "",
+    plannedDeliveryBatches: "1",
+    deliveryAddressId: "",
+    originWarehouseId: "",
     deliveryProvinceCode: "",
     deliveryProvinceName: "",
   };
 }
 
+/** A stored split as form cells: `[]` when it is the even split (the form keeps following the cartons then). */
+function splitCells(line: Quote["lines"][number], batches: number): string[] {
+  const stored = line.batchCartons ?? [];
+  const even = defaultBatchSplit(line.cartons ?? 0, batches);
+  const same = stored.length === even.length && stored.every((value, k) => value === even[k]);
+  return stored.length === 0 || same ? [] : stored.map(String);
+}
+
 /** Báo giá nháp → giá trị form. Bậc giá đã chụp trên báo giá giữ nguyên khi sửa. */
 export function toQuoteFormValues(quote: Quote): QuoteFormValues {
-  const shipping = quote.fees.find((fee) => fee.kind === "SHIPPING_FEE");
+  const batches = quote.plannedDeliveryBatches ?? 1;
   return {
     customerId: quote.customerId,
     validUntil: new Date(quote.validUntil).toLocaleDateString("sv-SE", {
@@ -112,14 +134,16 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
         minQuantity: String(tier.minQuantity),
         unitPrice: String(tier.unitPrice),
       })),
+      batchCartons: splitCells(line, batches),
+      shippingSurchargePerCarton:
+        line.shippingSurchargePerCarton != null ? String(line.shippingSurchargePerCarton) : "",
     })),
     plateFees: quote.fees
       .filter((fee) => fee.kind === "PLATE_FEE" && fee.sku)
       .map((fee) => ({ sku: fee.sku ?? "", amount: fee.amount != null ? String(fee.amount) : "" })),
-    shippingFee: shipping?.amount != null ? String(shipping.amount) : "",
-    hasShippingFee: !!shipping,
-    plannedDeliveryBatches:
-      quote.plannedDeliveryBatches != null ? String(quote.plannedDeliveryBatches) : "",
+    plannedDeliveryBatches: String(batches),
+    deliveryAddressId: quote.deliveryAddressId ?? "",
+    originWarehouseId: quote.originWarehouseId ?? "",
     deliveryProvinceCode: quote.deliveryProvinceCode ?? "",
     deliveryProvinceName: quote.deliveryProvinceName ?? "",
   };

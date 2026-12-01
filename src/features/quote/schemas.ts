@@ -16,6 +16,10 @@ import {
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
+import { quoteDeliveryAddressDtoSchema, quoteFreightDtoSchema } from "./quote-freight-schemas";
+
+export { quoteDeliveryAddressDtoSchema, quoteFreightDtoSchema } from "./quote-freight-schemas";
+
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
 /** Bậc giá: từ `minQuantity` thùng trở lên, `unitPrice` VND một cái. */
@@ -61,6 +65,13 @@ export const quoteLineDtoSchema = z.object({
   taxRate: omittedOrNull(z.number()),
   proposedTax: omittedOrNull(z.number()),
   acceptedTax: omittedOrNull(z.number()),
+  /**
+   * HOP-DONG-API shipping-fee §3.3 Q2 (staff copy; null for the customer and on legacy lines): cartons per planned batch
+   * (VC-10), the surcharge per carton Sales set (VC-2) and the budget per carton fixed at the send (VC-11).
+   */
+  batchCartons: omittedOrNull(z.array(z.number().int())),
+  shippingSurchargePerCarton: omittedOrNull(z.number()),
+  freightBudgetPerCarton: omittedOrNull(z.number()),
 });
 
 export const quoteFeeDtoSchema = z.object({
@@ -160,6 +171,18 @@ export const quoteDtoSchema = z.object({
   plannedDeliveryBatches: omittedOrNull(z.number().int()),
   deliveryProvinceCode: omittedOrNull(z.string()),
   deliveryProvinceName: omittedOrNull(z.string()),
+  /**
+   * HOP-DONG-API shipping-fee §3.3 Q2: the delivery address chosen on the quote (VC-7) — `deliveryAddressId` turns null
+   * when the book entry is deleted, the snapshot stays (§1.7) — and the warehouse the route is priced from (VC-9).
+   */
+  deliveryAddressId: omittedOrNull(z.string()),
+  deliveryAddress: omittedOrNull(quoteDeliveryAddressDtoSchema),
+  originWarehouseId: omittedOrNull(z.string()),
+  originWarehouseName: omittedOrNull(z.string()),
+  /** VC-1 / VC-2: every carton line carries a surcharge, so the SHIPPING_FEE line is their sum (never typed). */
+  shippingFeeDerived: z.boolean().default(false),
+  /** VC-4 / §1.8: the newest budget estimate of the quote and whether it still matches the offer (staff only). */
+  freight: omittedOrNull(quoteFreightDtoSchema),
   /** Báo giá cũ trước rescope (theo cái): chỉ xem. */
   legacy: z.boolean().default(false),
   lines: z.array(quoteLineDtoSchema),
