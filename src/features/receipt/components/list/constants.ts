@@ -46,9 +46,6 @@ export const SERVER_SORT_FIELDS = {
 } as const satisfies Record<string, string>;
 export type SortableColumn = keyof typeof SERVER_SORT_FIELDS;
 
-/** BE search chỉ so khớp số phiếu (`Specs.contains("receiptNumber", …)`). */
-export const SEARCH_SCOPE_LABEL = "Số phiếu nhận";
-
 export const COLUMN_LABELS: Record<string, string> = {
   [C.NUMBER]: "Số phiếu",
   [C.RECEIPT_TYPE]: UI_LABELS.receipt.field.receiptType,

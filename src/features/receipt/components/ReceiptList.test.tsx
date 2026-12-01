@@ -1,7 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UI_LABELS } from "@/constants";
+import { RECEIVING_LABELS, UI_LABELS } from "@/constants";
 
 import {
   PRODUCTION_ORDER_ID,
@@ -78,10 +79,11 @@ describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", (
     expect(screen.queryByText(PRODUCTION_ORDER_ID)).not.toBeInTheDocument();
   });
 
-  it("lọc theo Đơn sản xuất mà không phiếu nào khớp → chip đành hiện id", async () => {
+  it("lọc theo Đơn sản xuất không khớp, không tra được mã đơn → chip chữ chung, không hiện id (B17b)", async () => {
     renderList(ROLES.reader, bePage([]), `?productionOrder=${PRODUCTION_ORDER_ID}`);
     expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
-    expect(screen.getAllByText(PRODUCTION_ORDER_ID).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(UI_LABELS.receipt.productionOrderUnknown)).toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_ORDER_ID)).not.toBeInTheDocument();
   });
 
   it("chưa có phiếu → EmptyState 'Chưa có phiếu nhận' không có nút tạo", async () => {
@@ -126,5 +128,66 @@ describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", (
   it("khoảng ngày ngược (từ > đến) → cảnh báo ngay dưới bộ lọc", async () => {
     renderList(ROLES.warehouseManager, apiReceiptPage([]), "?from=2026-10-09&to=2026-10-01");
     expect(await screen.findByText(/Ngày bắt đầu sau ngày kết thúc/)).toBeInTheDocument();
+  });
+
+  it("nút 'Tạo mới' nằm trên thanh breadcrumb, không còn nút lập phiếu trong toolbar", async () => {
+    renderList(ROLES.warehouseManager);
+    const create = await screen.findByRole("button", { name: RECEIVING_LABELS.createAria });
+    expect(document.getElementById("header-actions")).toContainElement(create);
+    expect(screen.queryByRole("button", { name: "Lập phiếu nhập" })).not.toBeInTheDocument();
+  });
+
+  it("lọc trạng thái trên header cột gửi đúng `status` BE", async () => {
+    const user = userEvent.setup();
+    const { get } = renderList(ROLES.reader);
+    await screen.findByRole("link", { name: "GR-20261009-0001" });
+    const header = screen.getByRole("columnheader", { name: /Trạng thái/ });
+    await user.click(within(header).getByRole("button", { name: "Lọc trạng thái" }));
+    await user.click(await screen.findByRole("option", { name: "Đang cất" }));
+    await waitFor(() => {
+      const last = get.mock.calls.filter(([url]) => url === "/goods-receipts").at(-1)?.[1] as
+        { params?: Record<string, unknown> } | undefined;
+      expect(last?.params).toMatchObject({ status: ["IN_PUTAWAY"] });
+    });
+  });
+
+  it("lọc ngày nhận nằm trên header cột, không còn hàng lọc riêng dưới toolbar", async () => {
+    renderList(ROLES.reader);
+    await screen.findByRole("link", { name: "GR-20261009-0001" });
+    expect(screen.getByRole("button", { name: "Lọc ngày nhận" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Ngày nhận từ")).not.toBeInTheDocument();
+  });
+
+  it("lọc từ link không khớp → header bảng vẫn hiện, 'Bỏ bộ lọc' trả lại dòng", async () => {
+    const user = userEvent.setup();
+    const spies = mockReceiptApi(ROLES.reader, {
+      "/goods-receipts": (params) =>
+        (params as { status?: string[] }).status?.length ? bePage([]) : apiReceiptPage(),
+    });
+    renderReceiptScreen(<ReceiptList />, "?status=Closed");
+    expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Số phiếu/ })).toBeInTheDocument();
+    const header = screen.getByRole("columnheader", { name: /Trạng thái/ });
+    expect(within(header).getByRole("button", { name: "Lọc trạng thái" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
+    expect(await screen.findByRole("link", { name: "GR-20261009-0001" })).toBeInTheDocument();
+    expect(spies.get).toHaveBeenCalled();
+  });
+
+  it("lọc theo Đơn sản xuất không phiếu nào khớp, có quyền xem đơn → chip hiện mã đơn, không hiện id", async () => {
+    mockReceiptApi(ROLES.warehouseManager, {
+      "/goods-receipts": () => bePage([]),
+      [`/production-orders/${PRODUCTION_ORDER_ID}`]: () => ({
+        id: PRODUCTION_ORDER_ID,
+        code: "PRD-20261124-7078",
+        status: "IN_PRODUCTION",
+        receivingWarehouseId: "wh-1",
+        sampleApprovalRequired: false,
+      }),
+    });
+    renderReceiptScreen(<ReceiptList />, `?productionOrder=${PRODUCTION_ORDER_ID}`);
+    // Hai lần gọi nối nhau (danh sách rỗng → tra đơn theo id) — chạy cùng các file khác có thể quá 1s mặc định
+    expect(await screen.findByText("PRD-20261124-7078", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_ORDER_ID)).not.toBeInTheDocument();
   });
 });

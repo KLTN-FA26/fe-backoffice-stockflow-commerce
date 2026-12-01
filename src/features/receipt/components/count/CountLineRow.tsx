@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { RECEIPT_COUNT_LABELS } from "@/constants";
 import { countRowTotal } from "@/features/receipt/count-schemas";
 import { countResult } from "@/features/receipt/count-selectors";
+import { formatNumber } from "@/lib/format/number";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
@@ -48,18 +49,19 @@ export function CountLineRow({
   const result = countResult(row);
 
   return (
-    <tr className="border-t border-(--table-line) align-top">
+    <tr className="border-t border-(--table-line) align-middle">
       {/* SKU / lô không bẻ dòng: cột SKU đủ rộng, bảng cuộn ngang (có bóng mép) thay vì ép mã xuống 3 dòng */}
       <th scope="row" className="px-3 py-2 text-left font-normal whitespace-nowrap">
         <div className={`text-ink-primary ${MONO}`}>{row.sku}</div>
         <div className="text-ink-tertiary text-xs">{C.lot(lot)}</div>
       </th>
-      <td className={`px-3 py-2 whitespace-nowrap ${NUM}`}>
-        <div className="text-ink-primary">
+      <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+        <div className="text-ink-primary font-medium">
           {C.receivedOfOrdered(row.receivedCartons, row.orderedCartons)}
         </div>
-        <div className="text-ink-tertiary text-xs">{C.openCartons(row.maxCartons)}</div>
-        <div className="text-ink-tertiary text-xs">{C.perCarton(row.unitsPerCarton)}</div>
+        <div className="text-ink-tertiary text-xs">
+          {C.openAndPerCarton(row.maxCartons, formatNumber(row.unitsPerCarton))}
+        </div>
       </td>
       <td className="w-44 px-3 py-2">
         <Controller
@@ -118,25 +120,25 @@ export function CountLineRow({
             ))}
           </div>
         )}
-        <label htmlFor={ids.cartons} className="text-ink-secondary mb-1 block text-xs">
-          {C.newCartons}
-          {row.existing.length > 0 && (
-            <span className="text-ink-tertiary block">
-              {C.existingCartons(row.existing.length)}
-            </span>
-          )}
-        </label>
-        <Input
-          type="number"
-          min={0}
-          inputMode="numeric"
-          aria-label={C.newCartonsAria(row.sku)}
-          aria-invalid={!!cartonsError}
-          aria-describedby={cartonsError ? `${ids.cartons}-error` : undefined}
-          className={`${FORM_INPUT_CLASS} w-24 ${NUM}`}
-          id={ids.cartons}
-          {...register(`rows.${index}.newCartons`, { valueAsNumber: true })}
-        />
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            aria-label={C.newCartonsAria(row.sku)}
+            aria-invalid={!!cartonsError}
+            aria-describedby={cartonsError ? `${ids.cartons}-error` : undefined}
+            className={`${FORM_INPUT_CLASS} w-24 ${NUM}`}
+            id={ids.cartons}
+            {...register(`rows.${index}.newCartons`, { valueAsNumber: true })}
+          />
+          <label htmlFor={ids.cartons} className="text-ink-secondary text-xs whitespace-nowrap">
+            {C.newCartons}
+          </label>
+        </div>
+        {row.existing.length > 0 && (
+          <p className="text-ink-tertiary mt-1 text-xs">{C.existingCartons(row.existing.length)}</p>
+        )}
         <FieldError id={`${ids.cartons}-error`}>{cartonsError}</FieldError>
       </td>
       <CountResultCell row={row} total={total} result={result} />

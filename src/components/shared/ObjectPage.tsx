@@ -18,7 +18,7 @@ function isToneStatus(value: unknown): value is { tone: string; label: string } 
   return typeof value === "object" && value !== null && "tone" in value && "label" in value;
 }
 
-/** Đầu trang: tên lớn font display, mã mono rút gọn (đầy đủ ở `title`), trạng thái; việc chính bên phải. */
+/** Đầu trang: tên lớn font display, mã nghiệp vụ (nếu có, mono rút gọn), trạng thái; việc chính bên phải. */
 export function ObjectHeader({
   name,
   code,
@@ -28,8 +28,12 @@ export function ObjectHeader({
   actions,
 }: {
   name: string;
-  code: string;
-  codeLabel: string;
+  /**
+   * Mã nghiệp vụ người đọc dùng được (vd mã giao dịch ngân hàng). KHÔNG truyền id kỹ thuật (UUID) — tên / số chứng từ
+   * ở `name` đã định danh đối tượng (backoffice-erp-ui B17).
+   */
+  code?: string;
+  codeLabel?: string;
   /** Chấm trạng thái (domain `order`), hoặc truyền sẵn một node trạng thái riêng. */
   status: { tone: string; label: string } | ReactNode;
   meta?: ReactNode;
@@ -42,13 +46,15 @@ export function ObjectHeader({
           {name}
         </h1>
         <div className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
-          <span
-            title={code}
-            aria-label={`${codeLabel} ${code}`}
-            className="text-accent-text font-[family-name:var(--font-mono)] font-medium"
-          >
-            {shortId(code)}
-          </span>
+          {code && (
+            <span
+              title={code}
+              aria-label={codeLabel ? `${codeLabel} ${code}` : code}
+              className="text-accent-text font-[family-name:var(--font-mono)] font-medium"
+            >
+              {shortId(code)}
+            </span>
+          )}
           {isToneStatus(status) ? (
             <StatusDot domain="order" status={status.tone} label={status.label} size="sm" />
           ) : (
