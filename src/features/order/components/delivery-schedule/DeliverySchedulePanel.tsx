@@ -3,9 +3,13 @@
 import {
   DELIVERY_SCHEDULE_LABELS as L,
   ORDER_DELIVERY_BATCH_PERMISSIONS,
+  ORDER_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
 } from "@/constants";
 
+import { ridersOfBatch } from "../../delivery-failure-display";
+import { mayHaveDeliveryFailures } from "../../delivery-failure-lifecycle";
+import { useOrderDeliveryFailures } from "../../delivery-failure-queries";
 import { isWindowMovable } from "../../delivery-window-rules";
 import { useDeliverySchedule } from "../../queries";
 
@@ -16,7 +20,7 @@ import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "../../types";
 
 interface DeliverySchedulePanelProps {
-  order: Pick<Order, "orderId" | "orderNumber">;
+  order: Pick<Order, "orderId" | "orderNumber" | "shipments" | "holdReason">;
   can: (code: PermissionCode) => boolean;
 }
 
@@ -33,6 +37,10 @@ export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps
   const canRead = can(ORDER_DELIVERY_BATCH_PERMISSIONS.read);
   const canMove = can(SALES_CONTRACT_PERMISSIONS.update);
   const query = useDeliverySchedule(order.orderId, { enabled: canRead });
+  // D58: hàng hoàn giao kèm đợt sau → ghi trên đợt đó (§2.E mục 5); chỉ tải ca khi đơn có thể có hàng hoàn
+  const failures = useOrderDeliveryFailures(order.orderId, {
+    enabled: canRead && can(ORDER_PERMISSIONS.read) && mayHaveDeliveryFailures(order),
+  });
   if (!canRead || query.isPending) return null;
   if (query.isError) {
     return (
@@ -60,6 +68,7 @@ export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps
             <DeliveryBatchRow
               key={batch.batchId}
               batch={batch}
+              riders={ridersOfBatch(failures.data ?? [], batch.batchId)}
               action={
                 canMove && movable ? (
                   <DeliveryWindowAction order={order} batch={batch} batches={ordered} />

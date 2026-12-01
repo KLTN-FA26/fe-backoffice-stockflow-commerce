@@ -58,6 +58,8 @@ export const CYCLE_COUNT_LIMITS = {
   shelfLength: 20,
   skuLength: 64,
   lpnLength: 30,
+  // BE `CountLineRequest.lpn` (issue #288): LPN vừa quét khi đánh dòng có mặt
+  countLpnLength: 64,
   locationLength: 64,
   reasonLength: 500,
   noteLength: 500,
@@ -225,6 +227,7 @@ export const CYCLE_COUNT_ERROR_MESSAGES = {
   notOpen: "Phiếu kiểm kê đã nộp hoặc đã huỷ nên không đếm thêm được.",
   notAssignee: "Phiếu này đã giao cho người khác đếm.",
   countedByOther: "Dòng này đã được người khác đếm; chỉ người được giao mới đếm lại được.",
+  lpnMismatch: "Thùng đã quét không phải thùng của dòng kiểm kê này.",
   notCounted: "Còn thùng chưa đếm. Đếm hết mọi thùng rồi nộp phiếu.",
   slotBusy: "Thùng này đang nằm trên một phiếu kiểm kê khác hoặc đang chờ duyệt chênh lệch.",
   stale: "Tồn kho đã thay đổi sau khi đếm. Đếm lại dòng được báo.",

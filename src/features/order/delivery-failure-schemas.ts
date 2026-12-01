@@ -1,9 +1,9 @@
 /**
- * Lô hàng hoàn về (WF-05 GH-1; docs 09 §4.3, 17 §4.8) — DTO + input của BE `DeliveryFailureController`.
+ * Lô hàng hoàn về — DTO của BE `DeliveryFailureCaseResponse` (WF-05 GH-1, D58; docs 17 §4.15, §5.7). Input của các
+ * lệnh ghi nằm ở `delivery-failure-input-schemas.ts` (chấm dứt, đóng phần thất lạc) và `redelivery-schemas.ts`.
  *
- * DTO `DeliveryFailureCaseResponse`: field null bị BỎ khỏi JSON (Jackson non_null) → `.nullish()` rồi chuẩn hoá null.
- * Input `DeliveryFailureCaseRequests.Cancellation {note, agreedFee?}` (đơn cũ). Đóng phần thất lạc: `{note,
- * evidenceUploadId}` (Q-12, F-5).
+ * Field null bị BỎ khỏi JSON (Jackson non_null) → `.nullish()` rồi chuẩn hoá null. Enum BE có thể thêm giá trị mới
+ * (`decisionOptions`, `redeliveryMode`, `redeliveryFeeState`…) → đọc dễ dãi: giá trị lạ không làm hỏng trang.
  */
 
 import { z } from "zod";
@@ -11,29 +11,56 @@ import { z } from "zod";
 import {
   DELIVERY_FAILURE_CASE_STATUSES,
   DELIVERY_FAILURE_CLOSURES,
-  DELIVERY_FAILURE_LABELS,
-  DELIVERY_FAILURE_LIMITS,
-  LOST_SHIPMENT_CLOSURE_LABELS,
-} from "@/constants/labels-order-delivery-failure";
-import { FEE_BEARER_LABELS, ORDER_DELIVERY_FAILURE_REASONS } from "@/constants/labels-order";
+  DELIVERY_FAILURE_DECISION_OPTIONS,
+  FEE_BEARERS,
+  ORDER_DELIVERY_FAILURE_REASONS,
+  REDELIVERY_FEE_STATES,
+  REDELIVERY_MODES,
+  TERMINATION_BASES,
+} from "@/constants";
 import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 
-import { feeBearerSchema } from "./input-schemas";
-
-const V = DELIVERY_FAILURE_LABELS.validation;
-
-/** Giá trị lạ (BE thêm sau) → "UNKNOWN": hiển thị "Không rõ", không mở thao tác nào. */
+/** Giá trị lạ (BE thêm sau) → "UNKNOWN": "Không rõ", không mở thao tác nào. */
 const caseStatus = z
   .enum([...DELIVERY_FAILURE_CASE_STATUSES, ORDER_STATUS_UNKNOWN])
   .catch(ORDER_STATUS_UNKNOWN);
-const failureReason = z
-  .enum([...ORDER_DELIVERY_FAILURE_REASONS, ORDER_STATUS_UNKNOWN])
-  .catch(ORDER_STATUS_UNKNOWN);
-/**
- * F-4: ai đóng hồ sơ CANCELLED — kho khi nhận hàng hoàn về (`RECORDED_ON_RETURN`, hệ thống) hay Sale huỷ phần chưa giao
- * (`CANCELLED_BY_SALES`). Vắng (BE cũ) hoặc giá trị lạ → null: nhãn trung tính "Đã đóng", không đoán.
- */
+const reasonEnum = z.enum([...ORDER_DELIVERY_FAILURE_REASONS, ORDER_STATUS_UNKNOWN]);
+const failureReason = reasonEnum.catch(ORDER_STATUS_UNKNOWN);
+/** Nguyên nhân Sale ghi khi quyết (D58) — vắng khi chưa quyết; lạ → UNKNOWN. */
+const decidedCause = reasonEnum.nullish().catch(ORDER_STATUS_UNKNOWN);
+/** F-4: ai đóng hồ sơ CANCELLED. Vắng hoặc lạ → null: nhãn trung tính "Đã đóng", không đoán. */
 const closure = z.enum(DELIVERY_FAILURE_CLOSURES).nullish().catch(null);
+const redeliveryMode = z.enum(REDELIVERY_MODES).nullish().catch(null);
+const terminationBasis = z.enum(TERMINATION_BASES).nullish().catch(null);
+const terminationFeeBearer = z.enum(FEE_BEARERS).nullish().catch(null);
+/** Trạng thái phí giao lại (vòng 3, `TripFee.decide`); null = phí 0 hoặc chưa bàn giao; lạ → UNKNOWN (không hiện dòng). */
+const redeliveryFeeState = z
+  .enum([...REDELIVERY_FEE_STATES, ORDER_STATUS_UNKNOWN])
+  .nullish()
+  .catch(ORDER_STATUS_UNKNOWN);
+
+type DecisionOption = (typeof DELIVERY_FAILURE_DECISION_OPTIONS)[number];
+const isDecisionOption = (value: string): value is DecisionOption =>
+  (DELIVERY_FAILURE_DECISION_OPTIONS as readonly string[]).includes(value);
+/** Lựa chọn quyết định BE tính (`DeliveryFailureService.view`); giá trị lạ bỏ qua — FE không đoán thao tác. */
+const decisionOptions = z
+  .array(z.string())
+  .nullish()
+  .catch(null)
+  .transform((options) => (options ?? []).filter(isDecisionOption));
+
+/** Đợt có thể đi kèm NGAY BÂY GIỜ (null → không có `WITH_NEXT_BATCH`). */
+const nextBatch = z
+  .object({
+    id: z.string(),
+    seq: z.number(),
+    windowStart: z.string().nullish(),
+    windowEnd: z.string().nullish(),
+  })
+  .nullish()
+  .catch(null);
+
+const money = z.number().nullish();
 
 /** BE `DeliveryFailureCaseResponse` → model FE (field vắng → null, danh sách vắng → rỗng). */
 export const deliveryFailureCaseSchema = z
@@ -42,32 +69,58 @@ export const deliveryFailureCaseSchema = z
     orderId: z.string(),
     orderNumber: z.string(),
     customerId: z.string().nullish(),
-    /** ON_HOLD khi còn hồ sơ chờ Sale; PARTIALLY_FULFILLED khi hàng sắp giao lại. Chỉ hiển thị. */
+    customerName: z.string().nullish(),
+    customerCode: z.string().nullish(),
     orderStatus: z.string().nullish(),
     shipmentId: z.string(),
     deliveryBatchId: z.string().nullish(),
     receiptId: z.string().nullish(),
     receiptNumber: z.string().nullish(),
     warehouseId: z.string().nullish(),
-    failureReason,
+    warehouseCode: z.string().nullish(),
+    warehouseName: z.string().nullish(),
+    failureReason, // lý do hãng báo — khác `decidedCause`
     failureNote: z.string().nullish(),
-    /** REFUSED / WRONG_ADDRESS: giao lại phải tính phí chuyến hỏng cho khách. */
-    customerPaysFailedTrip: z.boolean(),
+    customerAttributable: z.boolean().nullish(),
     status: caseStatus,
     closure,
     openedAt: z.string(),
+    awaitingReceipt: z.boolean().nullish(),
+    awaitingDecision: z.boolean().nullish(),
+    goodsBackAt: z.string().nullish(),
+    replyDays: z.number().nullish(),
+    /** Đầu ngày SAU ngày cuối, tính từ `goodsBackAt` (mô tả OpenAPI "from openedAt" là sai — §6.5). */
+    decisionDueAt: z.string().nullish(),
+    overdue: z.boolean().nullish(),
+    contractHasFailedDeliveryClause: z.boolean().nullish(),
+    decisionOptions,
+    noticeAllowed: z.boolean().nullish(),
+    nextBatch,
     decidedBy: z.string().nullish(),
-    /** Tên người quyết (#286) — BE cũ chưa trả thì vắng. */
     decidedByName: z.string().nullish(),
     decidedAt: z.string().nullish(),
+    decidedCause,
     decisionNote: z.string().nullish(),
-    failedTripFee: z.number().nullish(),
+    redeliveryMode,
+    travelsWithBatchId: z.string().nullish(),
+    travelsWithBatchSeq: z.number().nullish(),
+    redeliveryFeeNet: money,
+    redeliveryFeeTaxRate: money,
+    redeliveryFeeTax: money,
+    redeliveryFeeTotal: money,
+    redeliveryFeeSuggested: money,
+    feeSuggestionSource: z.string().nullish(),
+    redeliveryFeeState,
+    redeliveryFeeCancelledAt: z.string().nullish(),
+    redeliveryFeeRefundOwed: money, // 0 nếu không; không giảm sau khi Kế toán hoàn (§6.13)
+    failedTripFee: money,
     feeInstallmentId: z.string().nullish(),
+    terminationBasis,
+    terminationFee: money,
+    terminationFeeBearer,
     carrierClaim: z.boolean().nullish(),
     readyForRelease: z.boolean().nullish(),
     releasedAt: z.string().nullish(),
-    releasedBy: z.string().nullish(),
-    /** Tên Quản lý kho đã release hàng để giao lại (#286) — BE cũ chưa trả thì vắng. */
     releasedByName: z.string().nullish(),
     redeliveryShipmentId: z.string().nullish(),
     redeliveredAt: z.string().nullish(),
@@ -91,18 +144,51 @@ export const deliveryFailureCaseSchema = z
   .transform((dto) => ({
     ...dto,
     customerId: dto.customerId ?? null,
+    customerName: dto.customerName ?? null,
+    customerCode: dto.customerCode ?? null,
     orderStatus: dto.orderStatus ?? null,
-    closure: dto.closure ?? null,
     receiptNumber: dto.receiptNumber ?? null,
+    warehouseCode: dto.warehouseCode ?? null,
+    warehouseName: dto.warehouseName ?? null,
     failureNote: dto.failureNote ?? null,
-    decidedAt: dto.decidedAt ?? null,
+    closure: dto.closure ?? null,
+    awaitingReceipt: dto.awaitingReceipt ?? false,
+    awaitingDecision: dto.awaitingDecision ?? false,
+    goodsBackAt: dto.goodsBackAt ?? null,
+    replyDays: dto.replyDays ?? null,
+    decisionDueAt: dto.decisionDueAt ?? null,
+    overdue: dto.overdue ?? false,
+    // Vắng (BE cũ) → coi như có điều khoản: không khoá phí khi không biết; BE vẫn từ chối (409 FEE_NOT_IN_CONTRACT)
+    contractHasFailedDeliveryClause: dto.contractHasFailedDeliveryClause ?? true,
+    noticeAllowed: dto.noticeAllowed ?? false,
+    nextBatch: dto.nextBatch ?? null,
     decidedByName: dto.decidedByName ?? null,
-    releasedAt: dto.releasedAt ?? null,
-    releasedByName: dto.releasedByName ?? null,
+    decidedAt: dto.decidedAt ?? null,
+    decidedCause: dto.decidedCause ?? null,
     decisionNote: dto.decisionNote ?? null,
+    redeliveryMode: dto.redeliveryMode ?? null,
+    travelsWithBatchId: dto.travelsWithBatchId ?? null,
+    travelsWithBatchSeq: dto.travelsWithBatchSeq ?? null,
+    redeliveryFeeNet: dto.redeliveryFeeNet ?? null,
+    redeliveryFeeTaxRate: dto.redeliveryFeeTaxRate ?? null,
+    redeliveryFeeTax: dto.redeliveryFeeTax ?? null,
+    redeliveryFeeTotal: dto.redeliveryFeeTotal ?? null,
+    redeliveryFeeSuggested: dto.redeliveryFeeSuggested ?? null,
+    feeSuggestionSource: dto.feeSuggestionSource ?? null,
+    redeliveryFeeState: dto.redeliveryFeeState ?? null,
+    redeliveryFeeCancelledAt: dto.redeliveryFeeCancelledAt ?? null,
+    redeliveryFeeRefundOwed: dto.redeliveryFeeRefundOwed ?? 0,
     failedTripFee: dto.failedTripFee ?? null,
+    feeInstallmentId: dto.feeInstallmentId ?? null,
+    terminationBasis: dto.terminationBasis ?? null,
+    terminationFee: dto.terminationFee ?? null,
+    terminationFeeBearer: dto.terminationFeeBearer ?? null,
     carrierClaim: dto.carrierClaim ?? false,
     readyForRelease: dto.readyForRelease ?? false,
+    releasedAt: dto.releasedAt ?? null,
+    releasedByName: dto.releasedByName ?? null,
+    redeliveryShipmentId: dto.redeliveryShipmentId ?? null,
+    redeliveredAt: dto.redeliveredAt ?? null,
     lines: dto.lines ?? [],
     cartons: dto.cartons ?? [],
   }));
@@ -111,95 +197,4 @@ export const deliveryFailureCaseListSchema = z.array(deliveryFailureCaseSchema);
 
 export type DeliveryFailureCase = z.output<typeof deliveryFailureCaseSchema>;
 export type DeliveryFailureCaseStatus = DeliveryFailureCase["status"];
-
-/* ── Input ───────────────────────────────────────────────────────────── */
-
-const note = z
-  .string()
-  .trim()
-  .min(1, V.noteRequired)
-  .max(DELIVERY_FAILURE_LIMITS.noteMax, V.noteTooLong);
-
-/** Ô tiền dạng chữ → số nguyên VND > 0 (BE `@DecimalMin(0, exclusive) @Digits(fraction = 0)`). */
-const wholeVnd = (message: string) =>
-  z
-    .string()
-    .trim()
-    .regex(/^\d+$/, message)
-    .transform(Number)
-    .refine((value) => value > 0, message);
-
-/**
- * Huỷ phần chưa giao (BE `Cancellation` + `CancellationFeeRequest`): ghi chú bắt buộc; phí thoả thuận tuỳ chọn — khi
- * giữ phí thì cần đủ số tiền (> 0, nguyên), lý do (≤ 500) và nội dung (≤ 2000). Trần "không vượt giá trị hàng đã làm"
- * do BE kiểm (FE không có giá trị đó).
- */
-export const cancelUndeliveredInputSchema = z
-  .object({
-    note,
-    withFee: z.boolean(),
-    feeAmount: z.string(),
-    feeReason: z.string(),
-    feeDetail: z.string(),
-    /** D50: "" = chưa chọn; bắt buộc khi giữ phí, không mặc định. */
-    feeBearer: z.string(),
-  })
-  .transform((value, ctx) => {
-    if (!value.withFee) return { note: value.note, agreedFee: undefined, feeBearer: undefined };
-    const amount = wholeVnd(V.feeInvalid).safeParse(value.feeAmount);
-    const reason = value.feeReason.trim();
-    const detail = value.feeDetail.trim();
-    if (!amount.success) {
-      ctx.addIssue({ code: "custom", path: ["feeAmount"], message: V.feeInvalid });
-    }
-    if (reason === "" || reason.length > DELIVERY_FAILURE_LIMITS.feeReasonMax) {
-      ctx.addIssue({ code: "custom", path: ["feeReason"], message: V.feeReasonRequired });
-    }
-    if (detail === "" || detail.length > DELIVERY_FAILURE_LIMITS.feeDetailMax) {
-      ctx.addIssue({ code: "custom", path: ["feeDetail"], message: V.feeDetailRequired });
-    }
-    const bearer = feeBearerSchema.safeParse(value.feeBearer);
-    if (!bearer.success) {
-      ctx.addIssue({ code: "custom", path: ["feeBearer"], message: FEE_BEARER_LABELS.required });
-    }
-    if (!amount.success || !bearer.success) return z.NEVER;
-    return {
-      note: value.note,
-      agreedFee: { amount: amount.data, reason, detail },
-      feeBearer: bearer.data,
-    };
-  });
-
-export type CancelUndeliveredFormValues = z.input<typeof cancelUndeliveredInputSchema>;
-export type CancelUndeliveredValues = z.output<typeof cancelUndeliveredInputSchema>;
-
-export const CANCEL_UNDELIVERED_DEFAULTS: CancelUndeliveredFormValues = {
-  note: "",
-  withFee: false,
-  feeAmount: "",
-  feeReason: "",
-  feeDetail: "",
-  feeBearer: "",
-};
-
-/* ── Đóng phần thất lạc (Q-12, F-5) ────────────────────────────────── */
-
-const LOST = LOST_SHIPMENT_CLOSURE_LABELS;
-
-/**
- * Đóng phần thất lạc: ghi chú 1..1000 (BE F-5) + tệp xác nhận thất lạc của hãng BẮT BUỘC (PR-0
- * `ORDER_SHIPMENT_LOSS_EVIDENCE_REQUIRED`). `evidenceUploadId` do `useEvidenceUpload` điền khi tệp đã tải xong; "" = chưa có.
- */
-export const lostClosureInputSchema = z.object({
-  note: z
-    .string()
-    .trim()
-    .min(1, LOST.noteRequired)
-    .max(DELIVERY_FAILURE_LIMITS.noteMax, LOST.noteTooLong),
-  evidenceUploadId: z.string().min(1, LOST.evidenceRequired),
-});
-
-export type LostClosureFormValues = z.input<typeof lostClosureInputSchema>;
-export type LostClosureValues = z.output<typeof lostClosureInputSchema>;
-
-export const LOST_CLOSURE_DEFAULTS: LostClosureFormValues = { note: "", evidenceUploadId: "" };
+export type DeliveryFailureDecisionOption = DecisionOption;

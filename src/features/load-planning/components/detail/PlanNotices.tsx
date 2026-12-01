@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { ADMIN_ROUTES, LOAD_PLAN_STATUS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, LOAD_PLAN_RIDE_LABELS, LOAD_PLAN_STATUS, UI_LABELS } from "@/constants";
+import { planRideWarnings } from "@/features/load-planning/ride-together";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 
@@ -34,6 +35,8 @@ export function PlanNotices({
   const needsRecalc = plan.vehicles.some((vehicle) => vehicle.needsRecalculation);
   // Sau khi chốt, mỗi xe là một chuyến xe (docs 09 §4.2 bước 5): nói bước tiếp và mở thẳng chuyến (S16-6)
   const loads = plan.vehicles.flatMap((vehicle) => (vehicle.load ? [vehicle.load] : []));
+  // D58 §2.H: hàng giao lại kèm đợt sau chưa đi cùng đợt — BE từ chối khi xác nhận kế hoạch / bàn giao
+  const rides = final ? [] : planRideWarnings(plan);
   return (
     <div className="space-y-2 empty:hidden">
       {notice && (
@@ -67,6 +70,19 @@ export function PlanNotices({
         </Alert>
       )}
       {needsRecalc && !final && <Alert tone="warning">{L.needsRecalculationAlert}</Alert>}
+      {rides.length > 0 && (
+        <Alert tone="warning" title={LOAD_PLAN_RIDE_LABELS.warningsTitle}>
+          <ul className="space-y-0.5">
+            {rides.map((warning) => (
+              <li key={`${warning.kind}-${warning.code}`}>
+                {warning.kind === "not-in-plan"
+                  ? LOAD_PLAN_RIDE_LABELS.notInPlan(warning.code)
+                  : LOAD_PLAN_RIDE_LABELS.apart(warning.code, warning.companions.join(", "))}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
       {final && <Alert tone="info">{L.finalState}</Alert>}
       {!final && !canWrite && <Alert tone="info">{L.viewOnly}</Alert>}
     </div>

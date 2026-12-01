@@ -68,7 +68,11 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
     thanh tiêu đề (tên, số lượng, một dòng mô tả) + nút
     sửa **bên phải thanh tiêu đề**, không đặt nút dưới nội dung; thông số trong panel dùng `FactGrid`
     (khoảng cách thoáng, không kẻ vạch).
-14. **Không khung lồng khung** — bảng tự có khung thì không bọc thêm card; tiêu đề trùng tên tab thì bỏ.
+14. **Không khung lồng khung** — `DataTable` đã tự có khung (viền, bo góc, bóng), nên **không bao giờ** đặt bảng
+    trong một card / `DetailSection` có khung: card trắng → bảng có viền bên trong là sai. Mục chỉ chứa bảng thì dùng
+    `<DetailSection bare>` (tiêu đề + nút nằm trên, bảng ngay dưới, không viền ngoài); trong tab / panel / dialog thì
+    đặt thẳng `DataTable`. Card chỉ dành cho nội dung **không** tự có khung (lưới thông số, danh sách chữ, form). Tiêu đề
+    trùng tên tab thì bỏ.
 15. **Không đóng / mở mục** — mục chi tiết luôn hiện; `DetailSection` không thu gọn (`bare` khi nội dung
     đã có khung).
 16. **Bảng trong trang chi tiết** — `DataTable`: khung cố định, cuộn ngang / dọc, header dính

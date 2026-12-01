@@ -10,20 +10,39 @@ import {
   PRODUCTION_LABELS,
 } from "@/constants";
 
-import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y, FormField } from "@/components/shared/FormField";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { ProducerTextField } from "./ProducerTextField";
+
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { ProducerFormValues } from "@/features/producer/types";
+import type { TextName, TextOptions } from "./ProducerTextField";
 
 const F = PRODUCTION_LABELS.producer.form;
 
-type TextName = "code" | "name" | "email" | "contactName" | "contactPhone" | "standardLeadDays";
+const ROW = "grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2";
 
-/** Ô của form đơn vị sản xuất. Mã chỉ nhập khi tạo; trạng thái chỉ chọn khi sửa. */
+/** Một nhóm ô: tiêu đề nhỏ + vạch ngăn phía trên (trừ nhóm đầu), mọi hàng cùng lưới 2 cột bằng nhau. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section
+      className="space-y-3 border-t border-(--table-line) pt-4 first:border-t-0 first:pt-0"
+      aria-label={title}
+    >
+      <h3 className="text-ink-secondary text-[0.8125rem] font-semibold">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Ô của form đơn vị sản xuất, chia nhóm: thông tin đơn vị · cách nhận đơn · liên hệ · ghi chú. Mã chỉ nhập khi tạo;
+ * trạng thái chỉ chọn khi sửa.
+ */
 export function ProducerFields({
   form,
   editing,
@@ -33,43 +52,35 @@ export function ProducerFields({
 }) {
   const errors = form.formState.errors;
   const channel = useWatch({ control: form.control, name: "channel" });
-  const text = (
-    name: TextName,
-    label: string,
-    opts: { required?: boolean; hint?: string; className?: string; disabled?: boolean } = {},
-  ) => {
-    const id = `producer-${name}`;
-    const error = errors[name]?.message;
-    return (
-      <FormField id={id} label={label} required={opts.required} hint={opts.hint} error={error}>
-        <Input
-          {...fieldA11y(id, error, Boolean(opts.hint))}
-          autoComplete="off"
-          disabled={opts.disabled}
-          className={`${FORM_INPUT_CLASS} ${opts.className ?? ""}`}
-          {...form.register(name)}
-        />
-      </FormField>
-    );
-  };
+  const text = (name: TextName, label: string, opts: TextOptions = {}) => (
+    <ProducerTextField form={form} name={name} label={label} {...opts} />
+  );
   const select = <T extends string>(
     name: "channel" | "status",
     label: string,
     values: readonly T[],
     labels: Record<T, string>,
+    hint?: string,
   ) => (
     <Controller
       control={form.control}
       name={name}
       render={({ field }) => (
-        <FormField id={`producer-${name}`} label={label} required error={errors[name]?.message}>
+        <FormField
+          id={`producer-${name}`}
+          label={label}
+          required
+          hint={hint}
+          error={errors[name]?.message}
+        >
           {/* 2 giá trị cố định: hiện sẵn cả hai, một lần bấm (UX audit S01-6) */}
           <SegmentedControl<string>
-            {...fieldA11y(`producer-${name}`, errors[name]?.message)}
+            {...fieldA11y(`producer-${name}`, errors[name]?.message, Boolean(hint))}
             label={label}
             value={field.value}
             onChange={(value) => field.onChange(value)}
             options={values.map((value) => ({ value, label: labels[value] }))}
+            className="grid w-full grid-cols-2"
           />
         </FormField>
       )}
@@ -77,36 +88,57 @@ export function ProducerFields({
   );
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {text("code", F.code, {
-        required: !editing,
-        disabled: editing,
-        hint: editing ? undefined : F.codeHint,
-        className: "font-[family-name:var(--font-mono)] uppercase",
-      })}
-      {text("name", F.name, { required: true })}
-      {select("channel", F.channel, PRODUCER_CHANNELS, PRODUCER_CHANNEL_LABELS)}
-      {text("email", F.email, { required: channel === "EMAIL", hint: F.emailHint })}
-      {text("contactName", F.contactName)}
-      {text("contactPhone", F.contactPhone)}
-      {text("standardLeadDays", F.leadDays, {
-        hint: F.leadDaysHint,
-        className: "text-right tabular-nums",
-      })}
-      {editing && select("status", F.status, PRODUCER_STATUSES, PRODUCER_STATUS_LABELS)}
-      <FormField
-        id="producer-note"
-        label={F.note}
-        error={errors.note?.message}
-        className="sm:col-span-2"
-      >
-        <Textarea
-          {...fieldA11y("producer-note", errors.note?.message)}
-          rows={2}
-          className={FORM_TEXTAREA_CLASS}
-          {...form.register("note")}
-        />
-      </FormField>
+    // Màn thấp: thân form tự cuộn, nút Huỷ / Thêm luôn thấy
+    <div className="-mr-1 max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+      <Group title={F.groupIdentity}>
+        <div className={ROW}>
+          {text("code", F.code, {
+            required: !editing,
+            disabled: editing,
+            placeholder: F.codePlaceholder,
+            className: "font-[family-name:var(--font-mono)] uppercase",
+          })}
+          {text("name", F.name, { required: true, placeholder: F.namePlaceholder })}
+        </div>
+        {editing &&
+          select("status", F.status, PRODUCER_STATUSES, PRODUCER_STATUS_LABELS, F.statusHint)}
+      </Group>
+      <Group title={F.groupReceiving}>
+        {select(
+          "channel",
+          F.channel,
+          PRODUCER_CHANNELS,
+          PRODUCER_CHANNEL_LABELS,
+          channel === "EMAIL" ? F.channelEmailHint : F.channelPdfHint,
+        )}
+        <div className={ROW}>
+          {text("email", F.email, {
+            required: channel === "EMAIL",
+            inputMode: "email",
+            placeholder: F.emailPlaceholder,
+          })}
+          {text("standardLeadDays", F.leadDays, {
+            suffix: F.daysSuffix,
+            inputMode: "numeric",
+            className: "tabular-nums",
+          })}
+        </div>
+      </Group>
+      <Group title={F.groupContact}>
+        <div className={ROW}>
+          {text("contactName", F.contactName)}
+          {text("contactPhone", F.contactPhone, { inputMode: "tel" })}
+        </div>
+        <FormField id="producer-note" label={F.note} error={errors.note?.message}>
+          <Textarea
+            {...fieldA11y("producer-note", errors.note?.message)}
+            rows={2}
+            placeholder={F.notePlaceholder}
+            className={FORM_TEXTAREA_CLASS}
+            {...form.register("note")}
+          />
+        </FormField>
+      </Group>
     </div>
   );
 }

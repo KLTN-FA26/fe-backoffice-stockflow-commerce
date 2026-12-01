@@ -51,7 +51,7 @@ export function CycleCountScan({ count }: { count: CycleCount }) {
         say("danger", L.scanWrongLocation(lpn, scan.line.locationCode));
       } else if (scan.kind === "present") {
         if (scan.line.found !== true) {
-          await countLine.mutateAsync({ lineId: scan.line.id, input: { found: true } });
+          await countLine.mutateAsync({ lineId: scan.line.id, input: { found: true, lpn } });
         }
         say("positive", L.scanPresent(lpn));
       } else {

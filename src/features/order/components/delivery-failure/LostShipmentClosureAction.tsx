@@ -18,7 +18,10 @@ import {
   lostEvidenceUploadErrorMessage,
 } from "../../delivery-failure-errors";
 import { useCloseLostShipment } from "../../delivery-failure-mutations";
-import { LOST_CLOSURE_DEFAULTS, lostClosureInputSchema } from "../../delivery-failure-schemas";
+import {
+  LOST_CLOSURE_DEFAULTS,
+  lostClosureInputSchema,
+} from "../../delivery-failure-input-schemas";
 import { beginLostEvidenceUpload } from "../../lost-closure-api";
 import { DANGER_OUTLINE_BUTTON } from "../button-styles";
 import { useEvidenceUpload } from "../delivery-schedule/useEvidenceUpload";
@@ -28,7 +31,10 @@ import { OrderRefusalAlert } from "../OrderRefusalAlert";
 import { useOrderActionErrors } from "../useOrderActionErrors";
 import { usePendingSafeDialog } from "../usePendingSafeDialog";
 
-import type { LostClosureFormValues, LostClosureValues } from "../../delivery-failure-schemas";
+import type {
+  LostClosureFormValues,
+  LostClosureValues,
+} from "../../delivery-failure-input-schemas";
 
 const L = LOST_SHIPMENT_CLOSURE_LABELS;
 

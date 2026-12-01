@@ -147,7 +147,7 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     await scan(L.scanLocation, BIN);
     await expectFeedback(L.scanLocationSet(BIN));
     await scan(L.scanCarton, LPN.toLowerCase());
-    await waitFor(() => expect(bodies).toHaveBeenCalledWith({ found: true }));
+    await waitFor(() => expect(bodies).toHaveBeenCalledWith({ found: true, lpn: LPN }));
     await expectFeedback(L.scanPresent(LPN));
     const row = screen.getByText(LPN).closest("tr");
     if (!row) throw new Error("line not rendered");

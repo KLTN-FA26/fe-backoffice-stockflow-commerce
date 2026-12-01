@@ -403,6 +403,31 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
     "Có kiện không còn ở khay chưa xếp (vừa được xếp hoặc bị gỡ khỏi kế hoạch). Đã tải lại kế hoạch — chọn lại các kiện rồi thử lại.",
   VALIDATION_FAILED: "Dữ liệu gửi lên chưa hợp lệ.",
   NETWORK_ERROR: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+  // D58 §2.H: hàng giao lại kèm đợt sau phải lên một xe đang chở đợt đó (khi xác nhận kế hoạch); câu có mã lô ở
+  // `LOAD_PLAN_REDELIVERY_NOT_TOGETHER`
+  DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER:
+    "Có lô chở hàng giao lại cùng đợt sau chưa nằm trên xe nào của kế hoạch đang chở đợt đó: xếp lại (thêm đợt vào kế hoạch nếu chưa có).",
+} as const;
+
+/** D58 §2.H: BE nêu mã lô chở hàng giao lại ở `fieldErrors[{field: "shipmentCode"}]`. */
+export const LOAD_PLAN_REDELIVERY_NOT_TOGETHER = (shipmentCode: string) =>
+  `Lô ${shipmentCode} chở hàng giao lại cùng đợt sau: xếp lô này lên một xe của kế hoạch đang chở đợt đó (thêm đợt vào kế hoạch nếu chưa có).`;
+
+/**
+ * Lô phải đi cùng xe (D58 §2.H, BE `ridesWithShipmentIds`): hàng giao lại kèm đợt sau ↔ các lô của đợt đó. Đợt được trải
+ * nhiều xe; chỉ lô chở hàng giao lại bị buộc lên một xe đang chở đợt.
+ */
+export const LOAD_PLAN_RIDE_LABELS = {
+  ridesWith: (codes: string) => `Đi cùng ${codes}`,
+  autoSelected: "Chọn lô này sẽ chọn luôn các lô phải đi cùng.",
+  missingTitle: "Lô phải đi cùng chưa được chọn",
+  missing: (code: string, codes: string) =>
+    `Lô ${code} phải đi cùng ${codes}: chọn thêm, nếu không xác nhận kế hoạch sẽ bị từ chối.`,
+  notInPlan: (code: string) =>
+    `Lô ${code} có hàng giao lại kèm đợt sau nhưng lô đi cùng chưa có trong kế hoạch: hàng giao lại phải đi cùng đợt của nó — thêm lô còn thiếu vào kế hoạch.`,
+  apart: (code: string, codes: string) =>
+    `Lô ${code} phải lên một xe đang chở ${codes}: hiện chưa nằm chung xe nào — xếp lại trước khi xác nhận.`,
+  warningsTitle: "Hàng giao lại chưa đi cùng đợt",
 } as const;
 
 /** Câu LP-4 nêu MỌI đơn vi phạm BE báo ở `fieldErrors[].orderNumber`. */

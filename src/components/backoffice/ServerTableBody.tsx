@@ -54,7 +54,7 @@ interface ServerTableBodyProps<T> {
 }
 
 /** EmptyState bỏ khung khi nằm trong thân bảng. */
-const IN_TABLE_EMPTY_CLASS = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
+export const IN_TABLE_EMPTY_CLASS = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 
 /**
  * Vùng bảng danh sách phân trang phía server — tách đủ trạng thái (api-conventions §8):

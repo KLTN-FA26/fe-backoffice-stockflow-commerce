@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DELAY_ALERT_LABELS, PRODUCTION_LABELS } from "@/constants";
+import { DELAY_ALERT_LABELS, GOODS_RECEIPT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
 
 import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
 import {
@@ -51,6 +51,17 @@ function setup(
         ],
       }),
       [`${URL}/dispatch`]: () => ({ channel: "EMAIL", messages: bePage([]) }),
+      "/goods-receipts": () =>
+        bePage([
+          {
+            id: "gr-1",
+            number: "GR-20261126-0001",
+            warehouseCode: "HNI",
+            status: "CLOSED",
+            receivedAt: "2026-11-26T01:00:00Z",
+            receivedByName: "Lý Văn Tâm",
+          },
+        ]),
       [`${URL}/sample-rounds`]: () =>
         sampleRounds({ status: order.status, rounds: [], waitingRoundId: null }),
     },
@@ -70,9 +81,14 @@ afterEach(() => vi.restoreAllMocks());
 describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt lại 2026-11-20)", () => {
   it("Draft + Điều phối sản xuất (chính người lập) → Gửi cho đơn vị sản xuất, Sửa nháp, Huỷ đơn", async () => {
     setup(productionOrder(), PRODUCTION_ACTORS.coordinator, COORDINATOR_ID);
+    // Header đối tượng (backoffice-erp-ui B10): gửi là nút chính; sửa / huỷ trong menu "⋯", huỷ chữ đỏ ở cuối
     expect(await screen.findByRole("button", { name: A.send })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: A.edit })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: A.cancel })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.edit })).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: PRODUCTION_LABELS.detail.moreActions }));
+    expect(await screen.findByRole("button", { name: A.edit })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: A.cancel })).toHaveClass("text-danger");
     expect(await screen.findByText("SO-2026-0042")).toBeInTheDocument();
   });
 
@@ -176,6 +192,34 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
     expect(await screen.findByText(PRODUCTION_LABELS.detail.capacityTitle)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: A.send })).toBeEnabled();
   });
+
+  it("tab Phiếu nhập: có quyền đọc phiếu → bảng phiếu của đơn; thiếu quyền → không tab, không gọi API", async () => {
+    const user = userEvent.setup();
+    const order = productionOrder({ status: "PARTIALLY_RECEIVED", sentAt: "2026-11-20T03:00:00Z" });
+    const { get } = setup(
+      order,
+      [...PRODUCTION_ACTORS.coordinator, GOODS_RECEIPT_PERMISSIONS.read],
+      COORDINATOR_ID,
+    );
+    await user.click(
+      await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.receipts }),
+    );
+    expect(await screen.findByRole("link", { name: "GR-20261126-0001" })).toHaveAttribute(
+      "href",
+      "/admin/receipts/gr-1",
+    );
+    expect(get).toHaveBeenCalledWith(
+      "/goods-receipts",
+      expect.objectContaining({ params: expect.objectContaining({ productionOrderId: ID }) }),
+    );
+  });
+
+  it("thiếu quyền đọc phiếu nhập → không có tab Phiếu nhập", async () => {
+    const { get } = setup(productionOrder(), PRODUCTION_ACTORS.salesManager, MANAGER_ID);
+    await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.history });
+    expect(screen.queryByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.receipts })).toBeNull();
+    expect(get.mock.calls.some(([url]) => url === "/goods-receipts")).toBe(false);
+  });
 });
 
 describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
@@ -205,7 +249,7 @@ describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo pr
     expect(screen.queryByText(PRODUCTION_LABELS.detail.acceptanceNote)).not.toBeInTheDocument();
     expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+      screen.queryByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
     ).not.toBeInTheDocument();
     expect(dispatchCalls(get)).toBe(0);
   });
@@ -214,7 +258,7 @@ describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo pr
     const order = sentOrder({ producerName: "In Minh Phát", producerCode: "IN-MINHPHAT" });
     const { get } = setup(order, PRODUCTION_ACTORS.warehouseManager, "wm");
     expect(
-      await screen.findByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+      await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
     ).toBeInTheDocument();
     expect(screen.getByText(PRODUCTION_LABELS.detail.producer)).toBeInTheDocument();
     expect(screen.getByText("IN-MINHPHAT · In Minh Phát")).toBeInTheDocument();
@@ -228,7 +272,7 @@ describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo pr
       MANAGER_ID,
     );
     expect(
-      await screen.findByRole("region", { name: PRODUCTION_LABELS.dispatch.title }),
+      await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
     ).toBeInTheDocument();
     expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
     expect(dispatchCalls(get)).toBeGreaterThan(0);

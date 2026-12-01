@@ -1,14 +1,16 @@
 /**
- * Lô hàng hoàn về (WF-05 GH-1; docs 09 §4.3, 17 §4.8) — BE `DeliveryFailureController` / `DeliveryFailureService`.
+ * Lô hàng hoàn về (WF-05 GH-1, D58; docs 09 §4.3, 17 §4.15 bước 61–67) — BE `DeliveryFailureController` /
+ * `DeliveryFailureService` (`feat/wf05-rto-redelivery`).
  *
- * Từ BE PR #377 không còn "giao lại" trên đơn cũ (gửi lại = đơn mới, quyết định Q-12): hãng mang lô về, Quản lý kho ghi
- * "hàng hoàn về" (cần APPROVE, Q-7), kho lập và xác nhận phiếu nhận hàng hoàn → BE mở hồ sơ và đóng ngay
- * (`closure = RECORDED_ON_RETURN`), lúc xác nhận phiếu mới tính tiền. Màn này vì vậy là LỊCH SỬ chỉ đọc. Hồ sơ `OPEN` /
- * `REDELIVERY` chỉ còn ở đơn cũ trước #377 (Q-13): Sale chỉ còn "Huỷ phần chưa giao" khi đơn cũ đang giữ vì giao thất bại.
- * Enum lấy nguyên văn từ BE `DeliveryFailureCase.Status`.
+ * D58 (chốt 01/12): hàng hoàn không do lỗi hãng mở ca `OPEN` ngay khi hãng báo hoàn (`awaitingReceipt`), đơn tạm giữ
+ * (`DELIVERY_FAILED`); kho xác nhận phiếu nhập hàng hoàn chỉ nhập hàng, tiền giữ nguyên, khách có N ngày trả lời. Sale quyết
+ * trên CÙNG đơn: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt. `LOST` / `DAMAGED` (lỗi hãng) giữ luật cũ: kho nhận hàng là
+ * tất toán, ca đóng `closure = RECORDED_ON_RETURN`. Enum lấy nguyên văn từ BE `DeliveryFailureCase.Status`.
  */
 
-/** BE `DeliveryFailureCase.Status` (REDELIVERY / REDELIVERED chỉ còn ở hồ sơ cũ). */
+import { REDELIVERY_ERROR_MESSAGES } from "./labels-order-redelivery";
+
+/** BE `DeliveryFailureCase.Status`. */
 export const DELIVERY_FAILURE_CASE_STATUSES = [
   "OPEN",
   "REDELIVERY",
@@ -16,15 +18,19 @@ export const DELIVERY_FAILURE_CASE_STATUSES = [
   "CANCELLED",
 ] as const;
 
-/** Hồ sơ chưa đóng (BE `Status#isClosed` = false): đơn cũ còn huỷ phần chưa giao được. */
+/** Ca chưa đóng (BE `Status#isClosed` = false). */
 export const DELIVERY_FAILURE_UNDECIDED_STATUSES = ["OPEN", "REDELIVERY"] as const;
 
 /** BE `DeliveryFailureCaseResponse.closure` (contract F-4): ai đóng hồ sơ CANCELLED. */
 export const DELIVERY_FAILURE_CLOSURES = ["RECORDED_ON_RETURN", "CANCELLED_BY_SALES"] as const;
 
-/** Trạng thái hồ sơ → chuỗi status sẵn có của `StatusDot` (chỉ để lấy tone); nhãn Việt ở `statusLabels`. */
+/** Trạng thái hồ sơ → chuỗi status sẵn có của `StatusDot` (chỉ để lấy tone); nhãn Việt ở `DELIVERY_FAILURE_CASE_LABELS`. */
 export const DELIVERY_FAILURE_CASE_STATUS_DISPLAY = {
   OPEN: "On Hold",
+  /** Hàng đang trên đường về kho: chưa ai làm được gì, chỉ chờ. */
+  AWAITING_RECEIPT: "In Progress",
+  /** Bản ghi `OPEN` mà đơn không còn nợ hàng của lô. */
+  STRAY: "Returned",
   REDELIVERY: "In Progress",
   REDELIVERED: "Delivered",
   CANCELLED: "Cancelled",
@@ -45,11 +51,11 @@ export const DELIVERY_FAILURE_LABELS = {
   /** Mục menu + tiêu đề (ẩn) của trang. */
   title: "Lô hàng hoàn về",
   subtitle:
-    "Lịch sử các lô hãng mang về và kho đã nhận lại trên phiếu nhận hàng hoàn. Tiền của lô được tính khi Quản lý kho xác nhận phiếu; muốn gửi lại hàng thì tạo đơn mới.",
+    "Các lô hãng mang về. Hàng không do lỗi hãng chờ Sale quyết: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt phần chưa giao.",
   statusLabels: {
-    OPEN: "Chờ xử lý (đơn cũ)",
-    REDELIVERY: "Đang giao lại (đơn cũ)",
-    REDELIVERED: "Đã giao lại (đơn cũ)",
+    OPEN: "Chờ Sale quyết định",
+    REDELIVERY: "Đang giao lại",
+    REDELIVERED: "Đã giao lại",
     /** CANCELLED khi BE chưa trả `closure` (BE cũ) — không đoán ai đóng. */
     CANCELLED: "Đã đóng",
     UNKNOWN: "Không rõ",
@@ -57,19 +63,23 @@ export const DELIVERY_FAILURE_LABELS = {
   /** CANCELLED theo `closure` (F-4). */
   closureLabels: {
     RECORDED_ON_RETURN: "Đã ghi nhận hàng hoàn về",
-    CANCELLED_BY_SALES: "Đã huỷ phần chưa giao",
+    CANCELLED_BY_SALES: "Đã chấm dứt",
   },
   columns: {
     order: "Đơn hàng",
     receipt: "Phiếu nhận hàng hoàn",
     reason: "Lý do giao thất bại",
-    openedAt: "Nhận về lúc",
+    openedAt: "Hãng báo hoàn lúc",
+    due: "Hạn trả lời",
+    mode: "Cách giao lại",
+    fee: "Phí giao lại",
+    decidedCause: "Nguyên nhân Sale ghi",
     status: "Trạng thái",
     actions: "Thao tác",
   },
   emptyAll: {
     title: "Chưa có lô hàng hoàn về",
-    description: "Chưa có lô nào bị hãng mang về và được kho nhận lại.",
+    description: "Chưa có lô nào bị hãng báo hoàn.",
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
@@ -89,6 +99,12 @@ export const DELIVERY_FAILURE_LABELS = {
     reasonEmpty: "Không có lý do",
     noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
     filteredCaption: (shown: number, total: number) => `${shown} / ${total} hồ sơ khớp bộ lọc`,
+    /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
+    overdue: "Quá hạn trả lời",
+    overdueChip: "Quá hạn",
+    overdueOnly: "Chỉ ca quá hạn",
+    feeExcludingVat: (net: string) => `${net} chưa VAT`,
+    feeDropped: "Đã bỏ phí",
   },
   /** Máy chủ trả tối đa `listLimit` hồ sơ, cũ nhất trước — chạm trần thì các hồ sơ mới nhất có thể bị thiếu. */
   /** Như trên, kèm tổng thật cùng bộ lọc (BE `GET /orders/delivery-failures/count`, HOP-DONG-API-1 §C-Q Q-7). */
@@ -101,13 +117,10 @@ export const DELIVERY_FAILURE_LABELS = {
     title: "Lô hàng hoàn về",
     loading: "Đang tải hồ sơ hàng hoàn về…",
     failed: "Không tải được hồ sơ hàng hoàn về của đơn.",
-    none: "Đơn chưa có lô nào được kho nhận lại.",
-    /** Đơn cũ (trước #377) giữ vì giao thất bại, lô về chưa có hồ sơ. */
+    none: "Đơn chưa có lô hàng hoàn nào.",
+    /** Đơn giữ vì giao thất bại, có lô hãng báo hoàn mà chưa có ca. */
     uncased:
-      "Đơn cũ đang giữ vì giao thất bại: có lô hãng đã mang về nhưng kho chưa lập phiếu nhận hàng hoàn. Có thể huỷ phần chưa giao ngay mà không chờ hàng về.",
-    /** Đơn cũ còn hồ sơ chưa đóng. */
-    legacy:
-      "Đơn cũ (trước khi bỏ “Giao lại”): không giao lại trên đơn này nữa. Huỷ phần chưa giao để tính tiền; muốn gửi lại hàng thì tạo đơn mới.",
+      "Có lô hãng đã báo hoàn nhưng chưa có hồ sơ. Nếu khách đồng ý huỷ, có thể chấm dứt phần chưa giao ngay mà không chờ hàng về.",
     receipt: (number: string) => `Phiếu ${number}`,
     openedAt: (when: string) => `Nhận về lúc ${when}`,
     decidedAt: (when: string) => `Quyết định lúc ${when}`,
@@ -115,30 +128,30 @@ export const DELIVERY_FAILURE_LABELS = {
     releasedBy: "Người cho giao lại",
     decisionNote: "Ghi chú quyết định",
     failureNote: "Ghi chú của hãng / kho",
-    failedTripFee: "Phí chuyến giao hỏng (đơn cũ)",
+    failedTripFee: "Phí giao lại đã thu",
     carrierClaim: "Không thu khách — đòi hãng vận chuyển",
     readyForRelease: "Đã giữ đủ hàng — chờ Quản lý kho ra lệnh xuất kho để giao lại",
     units: (units: number, held: number) => `${units} sp về kho · đã giữ lại ${held}`,
     cartons: (count: number) => `${count} thùng`,
   },
   cancel: {
-    button: "Huỷ phần chưa giao",
-    title: "Huỷ phần chưa giao",
+    button: "Chấm dứt phần chưa giao",
+    title: "Chấm dứt phần chưa giao",
     description: (orderNumber: string) =>
-      `Phần chưa giao của đơn ${orderNumber} bị đóng cùng mọi hồ sơ chưa quyết; tiền đã thu vượt phần đã giao và phí thoả thuận thành số phải hoàn. Không hoàn tác được.`,
+      `Phần chưa giao của đơn ${orderNumber} bị đóng cùng mọi ca chưa đóng. Không hoàn tác được.`,
     descriptionWithoutCase: (orderNumber: string) =>
-      `Kho chưa nhận lại hàng nhưng khách không chờ: phần chưa giao của đơn ${orderNumber} bị đóng ngay. Hàng về sau sẽ mở hồ sơ đã huỷ. Không hoàn tác được.`,
-    note: "Lý do huỷ",
-    notePlaceholder: "VD: Khách không nhận lại hàng; hai bên thống nhất huỷ phần chưa giao",
+      `Hàng chưa về và chưa có hồ sơ nhưng khách đồng ý huỷ: phần chưa giao của đơn ${orderNumber} bị đóng ngay. Không hoàn tác được.`,
+    note: "Ghi chú",
+    notePlaceholder: "VD: Khách đồng ý huỷ phần chưa giao qua email ngày 02/12",
     feeToggle: "Giữ phí thoả thuận cho hàng đã sản xuất",
     feeHint:
       "Hàng in theo thiết kế của khách mặc định không hoàn tiền. Tiền đã thu trả phí trước; phần thiếu ghi thành khoản phải thu.",
     feeAmount: "Số tiền thoả thuận (VND)",
     feeReason: "Lý do giữ phí",
     feeDetail: "Nội dung đã thoả thuận",
-    submit: "Huỷ phần chưa giao",
-    success: "Đã huỷ phần chưa giao của đơn",
-    failedTitle: "Không huỷ được phần chưa giao",
+    submit: "Chấm dứt",
+    success: "Đã chấm dứt phần chưa giao của đơn",
+    failedTitle: "Không chấm dứt được phần chưa giao",
   },
   validation: {
     noteRequired: "Nhập ghi chú quyết định.",
@@ -154,14 +167,15 @@ export const DELIVERY_FAILURE_LABELS = {
  * `ORDER_ERROR_MESSAGES`) để màn trả hàng / hoá đơn chạy song song không đụng cùng bảng.
  */
 export const DELIVERY_FAILURE_ERROR_MESSAGES = {
+  ...REDELIVERY_ERROR_MESSAGES,
   DELIVERY_FAILURE_CASE_NOT_FOUND:
     "Không tìm thấy hồ sơ giao thất bại này trên đơn. Dữ liệu đã được tải lại.",
   DELIVERY_FAILURE_INVALID_TRANSITION:
-    "Hồ sơ không còn ở bước này (đã được quyết định, hoặc hàng giao lại đã được lấy). Dữ liệu đã được tải lại.",
+    "Hồ sơ không còn ở bước này (đã được quyết định, hoặc đơn không còn nợ hàng của lô này). Dữ liệu đã được tải lại.",
   DELIVERY_FAILURE_REST_NOT_CLOSABLE:
     "Chưa huỷ được phần chưa giao: đơn đang bị giữ vì lý do khác hoặc còn hàng đã đóng gói chưa rời kho. Gỡ giữ / chờ hàng đi trước.",
   ORDER_DELIVERY_FAILURE_USE_DECISION:
-    "Đơn cũ bị giữ vì giao thất bại — không gỡ giữ tại đây. Huỷ phần chưa giao ở khối “Lô hàng hoàn về”; muốn gửi lại hàng thì tạo đơn mới.",
+    "Đơn đang giữ vì hàng hoàn chờ quyết định; hãy chọn giao lại hoặc chấm dứt trên ca giao thất bại.",
   ORDER_DELIVERY_NOT_CORRECTABLE:
     "Không sửa được kết quả giao này nữa: đơn đã hoàn tất, hoặc lần giao đã ghi công nợ cho khách.",
   ORDER_DELIVERY_HAS_RETURN:

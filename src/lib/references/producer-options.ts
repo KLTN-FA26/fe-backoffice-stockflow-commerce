@@ -18,6 +18,10 @@ const producerRefSchema = z.object({
   channel: z.enum(PRODUCER_CHANNELS),
   status: z.enum(PRODUCER_STATUSES),
   standardLeadDays: z.number().int(),
+  // Liên hệ hiện ở chi tiết Đơn sản xuất (BE `ProducerResponse` luôn có; vắng ở fixture cũ)
+  contactName: z.string().nullish(),
+  contactPhone: z.string().nullish(),
+  email: z.string().nullish(),
 });
 const producerRefPageSchema = z.object({ items: z.array(producerRefSchema) });
 

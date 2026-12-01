@@ -1,4 +1,4 @@
-import { DELIVERY_SCHEDULE_LABELS as L } from "@/constants";
+import { DELIVERY_FAILURE_CASE_LABELS, DELIVERY_SCHEDULE_LABELS as L } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 
 import { formatWindowRange, isWindowMoved } from "../../delivery-window-rules";
@@ -19,10 +19,13 @@ const CHIP = "rounded-[var(--r-sm)] px-1.5 py-0.5 text-xs font-medium";
  */
 export function DeliveryBatchRow({
   batch,
+  riders = [],
   action,
   lockedHint,
 }: {
   batch: DeliveryBatch;
+  /** Phiếu nhập hàng hoàn của các ca giao kèm đợt này (D58, §2.E mục 5). */
+  riders?: readonly string[];
   action: ReactNode;
   /** Lý do không dời được (đã bàn giao…), chỉ truyền cho người có quyền dời. */
   lockedHint: string | null;
@@ -59,6 +62,11 @@ export function DeliveryBatchRow({
         <span className="text-ink-tertiary block text-xs tabular-nums">
           {batch.releasedAt ? L.released(formatDateTime(batch.releasedAt)) : L.notReleased}
         </span>
+        {riders.length > 0 && (
+          <span className="text-ink-secondary block text-xs">
+            {DELIVERY_FAILURE_CASE_LABELS.riders(riders.join(", "))}
+          </span>
+        )}
       </div>
       {batch.lines.length > 0 ? (
         <ul aria-label={L.cartonsHeader} className="text-ink-secondary space-y-0.5 text-xs">
