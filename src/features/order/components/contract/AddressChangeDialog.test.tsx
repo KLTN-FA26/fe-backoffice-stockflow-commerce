@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ADDRESS_SUGGESTION_LABELS,
   CUSTOMER_ADDRESS_PERMISSIONS,
   ORDER_PERMISSIONS,
   ORDER_SHIPPING_ADDRESS_LABELS as L,
@@ -80,6 +81,8 @@ function renderAction(
   contract: () => unknown,
   returned: unknown = MOVED,
   messages: unknown[] = CUSTOMER_MESSAGES,
+  /** Trường thêm cho địa chỉ được chọn (vd toạ độ — 18 BR-13). */
+  picked: Record<string, unknown> = {},
 ) {
   const get = mockOrderApiGet(SALES, {
     [`/orders/${ORDER_ID}/contract`]: contract,
@@ -94,6 +97,7 @@ function renderAction(
         wardName: "Phường Đa Kao",
         provinceName: "TP. Hồ Chí Minh",
         defaultAddress: false,
+        ...picked,
       },
     ],
     [`/orders/${ORDER_ID}/shipping-address/evidence/messages`]: () => messages,
@@ -129,6 +133,24 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
         expect.anything(),
       ),
     );
+  });
+
+  it("17 BR-32 / 18 BR-13: địa chỉ chọn có toạ độ hay không hiện ở dòng trạng thái (đơn chép theo)", async () => {
+    const user = userEvent.setup();
+    renderAction(() => contractDraft, MOVED, CUSTOMER_MESSAGES);
+    const dialog = await openAndPickAddress(user);
+    expect(within(dialog).getByText(ADDRESS_SUGGESTION_LABELS.notLocated)).toBeInTheDocument();
+  });
+
+  it("18 BR-13: địa chỉ đã chọn trên bản đồ → 'Đã xác định vị trí trên bản đồ'", async () => {
+    const user = userEvent.setup();
+    renderAction(() => contractDraft, MOVED, CUSTOMER_MESSAGES, {
+      latitude: 10.789,
+      longitude: 106.7,
+      geoSource: "GOONG",
+    });
+    const dialog = await openAndPickAddress(user);
+    expect(within(dialog).getByText(ADDRESS_SUGGESTION_LABELS.located)).toBeInTheDocument();
   });
 
   it("hợp đồng đã ký: ghi chú, bằng chứng và phụ phí là bắt buộc — thiếu thì không gửi", async () => {

@@ -1,8 +1,12 @@
 /**
  * Shipping — bảng điểm lấy hàng của hãng theo kho (BE `CarrierPickupPoints`): mỗi kho một điểm, địa chỉ ≤ 500 (như hãng đọc),
- * người liên hệ ≤ 120, điện thoại ≤ 32, tối đa 200 dòng. Pure.
+ * người liên hệ ≤ 120, điện thoại ≤ 32, tối đa 200 dòng. Toạ độ (kltn-docs 09 BR-29, 18 BR-13) chỉ có khi Quản lý kho chọn
+ * một gợi ý địa chỉ; sửa chữ địa chỉ thì toạ độ bỏ; không có toạ độ thì không gửi (hãng tự định vị theo chữ). Pure.
  */
 
+import { ADDRESS_GEO_SOURCE } from "@/constants";
+
+import type { AddressGeo } from "@/lib/references/address-suggestions";
 import type { PickupPointBody, PickupPointRecord } from "./carrier-config-schemas";
 
 import {
@@ -23,6 +27,8 @@ export interface PickupPointRow {
   address: string;
   contactName: string;
   contactPhone: string;
+  /** Toạ độ của gợi ý đã chọn; `null` = chưa xác định vị trí trên bản đồ. */
+  geo: AddressGeo | null;
 }
 type PickupField = "warehouseId" | "provinceCode" | "address" | "contactName" | "contactPhone";
 
@@ -34,6 +40,10 @@ export function pickupPointRowsFrom(records: readonly PickupPointRecord[]): Pick
     address: record.address,
     contactName: record.contactName ?? "",
     contactPhone: record.contactPhone ?? "",
+    geo:
+      record.latitude != null && record.longitude != null && record.geoSource != null
+        ? { latitude: record.latitude, longitude: record.longitude, geoSource: ADDRESS_GEO_SOURCE }
+        : null,
   }));
 }
 
@@ -44,7 +54,29 @@ export const emptyPickupPointRow = (): PickupPointRow => ({
   address: "",
   contactName: "",
   contactPhone: "",
+  geo: null,
 });
+
+/** 18 BR-13: sửa chữ địa chỉ sau khi chọn gợi ý → bỏ toạ độ (địa chỉ không còn là địa chỉ đã chọn trên bản đồ). */
+export const withTypedAddress = (row: PickupPointRow, address: string): PickupPointRow => ({
+  ...row,
+  address,
+  geo: null,
+});
+
+/**
+ * Toạ độ của gợi ý vừa chọn tới sau lời gọi chi tiết: chỉ gắn khi dòng vẫn giữ đúng chữ đã chọn (người dùng chưa gõ lại
+ * trong lúc chờ); tỉnh điền theo mã khớp duy nhất nếu có, không thì giữ tỉnh người dùng đã chọn.
+ */
+export function withPickedPlace(
+  row: PickupPointRow,
+  picked: string,
+  geo: AddressGeo,
+  provinceCode: string | null,
+): PickupPointRow {
+  if (row.address !== picked) return row;
+  return { ...row, geo, provinceCode: provinceCode ?? row.provinceCode };
+}
 
 const pickupStarted = (row: PickupPointRow) =>
   !(
@@ -85,6 +117,7 @@ export function pickupPointBodies(rows: readonly PickupPointRow[]): PickupPointB
     address: row.address.trim(),
     contactName: row.contactName.trim() || undefined,
     contactPhone: row.contactPhone.trim() || undefined,
+    ...(row.geo ?? {}),
   }));
 }
 
@@ -97,6 +130,8 @@ export const pickupPointSignature = (rows: readonly PickupPointRow[]): string =>
         b.address,
         b.contactName ?? "",
         b.contactPhone ?? "",
+        b.latitude ?? "",
+        b.longitude ?? "",
       ])
       .sort(),
   );

@@ -14,6 +14,7 @@ import { ADDRESS_CHANGE_LABELS as A } from "@/constants/labels-address-change";
 import { ApiError } from "@/lib/api/error";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
+import { AddressLocationStatus } from "@/components/shared/AddressAutocomplete";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
@@ -87,29 +88,37 @@ function AddressChoice({
         control={control}
         name="shippingAddressId"
         render={({ field }) => (
-          <Select name={field.name} value={field.value} onValueChange={field.onChange}>
-            <SelectTrigger id={FIELD_ID} onBlur={field.onBlur} className={FORM_SELECT_CLASS}>
-              <SelectValue placeholder={L.addressPlaceholder} />
-            </SelectTrigger>
-            <TitledSelectContent title={L.addressLabel}>
-              {shipping.map((address) => {
-                const isCurrent = isOrderAddress(address, current);
-                const marks = [
-                  ...(address.defaultAddress ? [L.defaultMark] : []),
-                  ...(isCurrent ? [L.currentMark] : []),
-                ];
-                return (
-                  <SelectItem
-                    key={address.addressId}
-                    value={address.addressId}
-                    disabled={isCurrent}
-                  >
-                    {`${formatAddress(address)} · ${address.phone}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}`}
-                  </SelectItem>
-                );
-              })}
-            </TitledSelectContent>
-          </Select>
+          <>
+            <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger id={FIELD_ID} onBlur={field.onBlur} className={FORM_SELECT_CLASS}>
+                <SelectValue placeholder={L.addressPlaceholder} />
+              </SelectTrigger>
+              <TitledSelectContent title={L.addressLabel}>
+                {shipping.map((address) => {
+                  const isCurrent = isOrderAddress(address, current);
+                  const marks = [
+                    ...(address.defaultAddress ? [L.defaultMark] : []),
+                    ...(isCurrent ? [L.currentMark] : []),
+                  ];
+                  return (
+                    <SelectItem
+                      key={address.addressId}
+                      value={address.addressId}
+                      disabled={isCurrent}
+                    >
+                      {`${formatAddress(address)} · ${address.phone}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}`}
+                    </SelectItem>
+                  );
+                })}
+              </TitledSelectContent>
+            </Select>
+            {/* 17 BR-32: the order takes the chosen address's point (or none); booking sends it (09 BR-29) */}
+            {shipping.some((a) => a.addressId === field.value) && (
+              <AddressLocationStatus
+                located={shipping.some((a) => a.addressId === field.value && a.latitude != null)}
+              />
+            )}
+          </>
         )}
       />
     </FormField>
