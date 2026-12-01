@@ -224,6 +224,8 @@ export const DS02A_DESIGN_REQUEST = {
   designName: "Ly giấy 12oz logo xanh",
   sku: "LY-GIAY-DEMO-12OZ",
   customerSku: "LY-GIAY-DEMO-12OZ-XANH",
+  // ASSUMPTION (seed chưa có dự án cho DS-02a): tên dự án của thẻ yêu cầu báo giá dự án trong test mock.
+  projectName: "Dự án ly giấy 12oz",
 } as const;
 
 const vnDate = (ms: number) => VN_DATE.format(new Date(ms));

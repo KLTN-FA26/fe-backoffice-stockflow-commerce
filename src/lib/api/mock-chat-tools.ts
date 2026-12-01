@@ -173,7 +173,8 @@ async function overview(config: AxiosRequestConfig): Promise<MockResponseShape> 
 
 /**
  * S17 (`ChatCardActions.staffAct`): hành động của khách → từ chối; không được mời trên thẻ → thẻ yêu cầu báo giá đang mở
- * là CHAT_DESIGN_NOT_APPROVED, còn lại CHAT_CARD_ACTION_NOT_ALLOWED; rồi mới kiểm người phụ trách.
+ * là CHAT_DESIGN_NOT_APPROVED, còn lại CHAT_CARD_ACTION_NOT_ALLOWED; rồi mới kiểm người phụ trách. Lập báo giá từ thẻ yêu
+ * cầu từng bản cũ (`scope = "DESIGN"`): BE PR #560 đã đóng mọi yêu cầu đó → 409 DESIGN_QUOTE_REQUEST_CLOSED.
  */
 async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape> {
   const req = await guard(config, UPDATE, ["id", "messageId"]);
@@ -197,6 +198,7 @@ async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape
   }
   const refused = inChargeError(c, req.caller);
   if (refused) return refused;
+  if (card.card.payload.scope === "DESIGN") return chatError("DESIGN_QUOTE_REQUEST_CLOSED");
   actCreateQuote(c, card);
   return ok(messageView(card, await chatPeople()));
 }

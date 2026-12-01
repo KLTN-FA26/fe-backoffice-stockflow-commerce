@@ -33,7 +33,7 @@ import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { activateMockAdapter } from "./mock-adapter";
-import { postDesignQuoteRequestCard, vietQrPayload } from "./mock-chat-cards";
+import { postQuoteRequestCard, vietQrPayload } from "./mock-chat-cards";
 import { CHAT_SEED } from "./mock-chat-seed";
 import { chatState, resetChatMockState } from "./mock-chat-store";
 import { mockActorId } from "./mock-routes-inventory";
@@ -315,8 +315,11 @@ describe("S13 / S16 — chứng từ của khách", () => {
 });
 
 describe("S17 — CREATE_QUOTE trên thẻ yêu cầu báo giá", () => {
+  const projectCard = () =>
+    postQuoteRequestCard({ scope: "PROJECT", cartons: 60, desiredDeliveryDate: null });
+
   it("chỉ khi thẻ mời; kiểm người phụ trách sau; thẻ → ACTED kèm quoteId / quoteNumber", async () => {
-    const card = postDesignQuoteRequestCard({ cartons: 60, desiredDeliveryDate: null });
+    const card = projectCard();
     if (!card) throw new Error("seed");
     const shown = (await listMessages(S.ds02a)).items[0];
     expect(shown?.card?.staffActions).toEqual(["CREATE_QUOTE"]);
@@ -328,20 +331,35 @@ describe("S17 — CREATE_QUOTE trên thẻ yêu cầu báo giá", () => {
     const acted = await act("CREATE_QUOTE");
     expect([acted.card?.state, acted.card?.staffActions]).toEqual(["ACTED", []]);
     expect(acted.card?.payload).toMatchObject({
+      scope: "PROJECT",
       quoteId: S.quote,
       quoteNumber: S.quoteNumber,
-      requestStatus: "CLOSED",
+      status: "CLOSED",
     });
     expect(await codeOf(act("CREATE_QUOTE"))).toEqual([409, "CHAT_CARD_ACTION_NOT_ALLOWED"]);
   });
 
   it("thiết kế chưa duyệt → CHAT_DESIGN_NOT_APPROVED", async () => {
-    const card = postDesignQuoteRequestCard({ cartons: 60, desiredDeliveryDate: null });
+    const card = projectCard();
     if (!card?.card) throw new Error("seed");
-    card.card.payload = { ...card.card.payload, designStatus: "PENDING_REVIEW", customerSku: null };
+    card.card.payload = {
+      ...card.card.payload,
+      approvedCount: 0,
+      lines: [{ designName: "Ly", designStatus: "PENDING_REVIEW", customerSku: null, cartons: 60 }],
+    };
     expect(
       await codeOf(staffCardAction({ id: S.ds02a, messageId: card.id, action: "CREATE_QUOTE" })),
     ).toEqual([409, "CHAT_DESIGN_NOT_APPROVED"]);
+  });
+
+  // BE PR #560: yêu cầu báo giá từng bản đã bỏ, các yêu cầu cũ đã bị đóng.
+  it("thẻ yêu cầu từng bản cũ (scope DESIGN) → 409 DESIGN_QUOTE_REQUEST_CLOSED, thẻ không đổi", async () => {
+    const card = postQuoteRequestCard({ scope: "DESIGN", cartons: 60, desiredDeliveryDate: null });
+    if (!card?.card) throw new Error("seed");
+    expect(
+      await codeOf(staffCardAction({ id: S.ds02a, messageId: card.id, action: "CREATE_QUOTE" })),
+    ).toEqual([409, "DESIGN_QUOTE_REQUEST_CLOSED"]);
+    expect([card.card.state, card.card.payload.quoteId]).toEqual(["OPEN", undefined]);
   });
 });
 

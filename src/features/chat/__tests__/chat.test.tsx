@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_PERMISSIONS } from "@/constants";
 import { formatMoney } from "@/lib/format/money";
-import { bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { toast } from "@/components/shared/Toast";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
 import { ChatConversationScreen, ChatInbox } from "..";
@@ -15,6 +16,7 @@ import {
   conversation,
   customerText,
   internalNote,
+  legacyDesignQuoteRequestCard,
   messagePage,
   overview,
   quoteRequestCard,
@@ -83,29 +85,70 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
   });
 
-  it("thiết kế bị trả lại (DRAFT + returnReason) → 'Khách đang sửa thiết kế', không còn 'Chờ duyệt thiết kế'", async () => {
+  it("thẻ dự án: thiết kế bị trả lại hiện lý do trả lại của dòng, không có nút", async () => {
     const card = quoteRequestCard([], "DRAFT");
+    const [line] = card.card.payload.lines;
     renderConversation([
       {
         ...card,
-        card: { ...card.card, payload: { ...card.card.payload, returnReason: "Thiếu vùng cắt" } },
+        card: {
+          ...card.card,
+          payload: { ...card.card.payload, lines: [{ ...line, returnReason: "Thiếu vùng cắt" }] },
+        },
       },
     ]);
-    expect(await screen.findByText("Khách đang sửa thiết kế")).toBeInTheDocument();
-    expect(screen.getByText(/Thiếu vùng cắt/)).toBeInTheDocument();
-    expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+    expect(await screen.findByText(/Thiếu vùng cắt/)).toBeInTheDocument();
+    expect(screen.getByText("Đã duyệt 0/1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
   });
 
-  it("thiết kế DRAFT không có returnReason vẫn là 'Khách đang sửa thiết kế'", async () => {
-    renderConversation([quoteRequestCard([], "DRAFT")]);
-    expect(await screen.findByText("Khách đang sửa thiết kế")).toBeInTheDocument();
-    expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+  // BE PR #560: yêu cầu báo giá từng bản đã bỏ — thẻ DESIGN cũ đã bị đóng, bấm "Lập báo giá" thì 409.
+  it("thẻ DESIGN cũ không có nút 'Lập báo giá' dù BE còn liệt kê CREATE_QUOTE; thẻ PROJECT thì có", async () => {
+    renderConversation([
+      quoteRequestCard(["CREATE_QUOTE"]),
+      { ...legacyDesignQuoteRequestCard(["CREATE_QUOTE"]), seq: 2 },
+    ]);
+    // Cả hai thẻ đều hiện; chỉ thẻ dự án có nút
+    expect(await screen.findByText("Bộ ly Tết")).toBeInTheDocument();
+    expect(screen.getByText("Ly giấy 12oz logo xanh", { selector: "div" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Lập báo giá/ })).toHaveLength(1);
   });
 
-  it("thiết kế đã xoá (ARCHIVED) → 'Thiết kế đã bị xoá', không còn 'Chờ duyệt thiết kế'", async () => {
-    renderConversation([quoteRequestCard([], "ARCHIVED")]);
-    expect(await screen.findByText("Thiết kế đã bị xoá")).toBeInTheDocument();
+  it("thẻ DESIGN cũ còn mở: không có câu 'Chờ duyệt thiết kế' (không bao giờ lập được nữa)", async () => {
+    const legacy = legacyDesignQuoteRequestCard([]);
+    renderConversation([
+      {
+        ...legacy,
+        card: {
+          ...legacy.card,
+          payload: { ...legacy.card.payload, designStatus: "PENDING_REVIEW", customerSku: null },
+        },
+      },
+    ]);
+    expect(
+      await screen.findByText("Ly giấy 12oz logo xanh", { selector: "div" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+  });
+
+  it("409 DESIGN_QUOTE_REQUEST_CLOSED khi lập báo giá → câu tiếng Việt, tải lại hội thoại, không chuyển trang", async () => {
+    const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
+    const api = renderConversation([quoteRequestCard(["CREATE_QUOTE"])], {
+      [`${BASE}/cards/m-card/actions`]: () => {
+        throw apiError(409, "DESIGN_QUOTE_REQUEST_CLOSED", undefined, "Quote request closed");
+      },
+    });
+    const messageCalls = () =>
+      api.get.mock.calls.filter((call) => call[0] === `${BASE}/messages`).length;
+    await userEvent.click(await screen.findByRole("button", { name: /Lập báo giá/ }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "Yêu cầu báo giá này đã đóng, không lập báo giá từ thẻ này được nữa.",
+      ),
+    );
+    await waitFor(() => expect(messageCalls()).toBeGreaterThan(1));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("ghi chú nội bộ hiện riêng, ghi rõ 'Khách không thấy'; gửi ghi chú đi /notes", async () => {

@@ -113,6 +113,8 @@ export function chatErrorMessage(error: unknown, ownerName?: string | null): str
   return serverErrorMessage(error, {
     PAYLOAD_TOO_LARGE: fileTooLargeMessage("chatAttachment"),
     CHAT_NOT_ASSIGNEE: "Chỉ người phụ trách hội thoại hoặc người giám sát chat làm được việc này.",
+    DESIGN_QUOTE_REQUEST_CLOSED:
+      "Yêu cầu báo giá này đã đóng, không lập báo giá từ thẻ này được nữa.",
   });
 }
 
@@ -133,9 +135,14 @@ export function mentionNotReaderMessage(names: readonly string[]): string {
   );
 }
 
-/** Lỗi cho biết hội thoại đã đổi người phụ trách → tải lại hội thoại (ngoài các mã chung OPTIMISTIC_LOCK, CONFLICT…). */
+/**
+ * Lỗi cho biết hội thoại đã cũ (đổi người phụ trách, thẻ yêu cầu báo giá đã đóng) → tải lại hội thoại (ngoài các mã chung
+ * OPTIMISTIC_LOCK, CONFLICT…).
+ */
 export const CHAT_RELOAD_CODES = [
   "CHAT_NOT_ASSIGNEE",
+  // Thẻ yêu cầu báo giá đã đóng (yêu cầu từng bản cũ, hoặc yêu cầu dự án vừa đóng) → tải lại để thẻ đổi trạng thái.
+  "DESIGN_QUOTE_REQUEST_CLOSED",
   // Người phụ trách khách đã đổi so với màn đang hiện (BR-S05, BR-S12).
   SALES_OWNER_ERROR_CODES.claimOnly,
   SALES_OWNER_ERROR_CODES.ownedByOther,
