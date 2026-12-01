@@ -91,7 +91,7 @@ export function ShipmentTableRow({
       <TableCell className="text-right tabular-nums">
         {formatNumber(candidate.packageCount)}
         {candidate.packagesInOtherPlans > 0 && (
-          <span className="text-warning block text-xs">
+          <span className="text-warning-ink block text-xs">
             {L.inOtherPlans(candidate.packagesInOtherPlans)}
           </span>
         )}
