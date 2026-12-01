@@ -3,7 +3,11 @@
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_OVERRUN_PERMISSIONS,
+  FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -51,6 +55,8 @@ import {
   PenTool,
   RadioTower,
   ReceiptText,
+  Scale,
+  Settings2,
   ShieldCheck,
   ShieldAlert,
   UserCog,
@@ -413,6 +419,15 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: QUOTE_PERMISSIONS.viewPage,
       },
       {
+        // VC-12: giá xe vượt ngân sách chuyến chờ Quản lý kinh doanh duyệt — cạnh báo giá (nơi ra ngân sách vận chuyển).
+        // Resource `fulfillment-freight-overruns` không có VIEW_PAGE: cổng theo READ (Điều phối cũng xem kết quả)
+        id: "freight-overruns",
+        label: NAV_ITEM_LABELS.freightOverruns,
+        href: ADMIN_ROUTES.freightOverruns.list,
+        icon: Scale,
+        permission: FREIGHT_OVERRUN_PERMISSIONS.read,
+      },
+      {
         id: "contracts",
         label: CONTRACT_ESIGN_LABELS.title,
         href: CONTRACT_ESIGN_PATHS.route,
@@ -625,6 +640,15 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
       },
       {
+        // VC-15: lãi lỗ vận chuyển (phí thu khách so với cước đã đặt) — BE `reporting-freight-pnl`, cạnh báo cáo XNT
+        id: "freight-pnl",
+        label: NAV_ITEM_LABELS.freightPnl,
+        href: ADMIN_ROUTES.reports.freightPnl,
+        icon: ChartColumn,
+        permission: FREIGHT_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [FREIGHT_REPORT_PERMISSIONS.read],
+      },
+      {
         // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
         id: "lot-trace",
         label: NAV_ITEM_LABELS.lotTrace,
@@ -815,6 +839,18 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.permissions,
         icon: ShieldCheck,
         permission: IDENTITY_PERMISSIONS.rbacRead,
+      },
+      {
+        // VC-13, VC-14: % dự phòng, ngưỡng duyệt (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
+        id: "freight-settings",
+        label: NAV_ITEM_LABELS.freightSettings,
+        href: ADMIN_ROUTES.freightSettings,
+        icon: Settings2,
+        anyPermission: [
+          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+          CONSOLIDATION_SETTING_PERMISSIONS.read,
+        ],
       },
     ],
   },

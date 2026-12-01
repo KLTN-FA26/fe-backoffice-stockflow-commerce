@@ -345,20 +345,44 @@ function menuOf(grants: readonly PermissionCode[], choice: WorkProfileChoice) {
 const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
+/**
+ * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1, phí vận chuyển theo ngân sách xe VC-12 … VC-15): Sale đọc
+ * tham số vận chuyển; Quản lý kinh doanh đọc / sửa tham số, đọc công tắc ghép đơn, đọc / duyệt yêu cầu vượt ngân sách, đọc báo
+ * cáo lãi lỗ; Kế toán đọc báo cáo lãi lỗ.
+ */
+const GRANTS: typeof GRANTS_20261129 = {
+  sale: [...GRANTS_20261129.sale, "sales-freight-budget-settings:READ"],
+  salesManager: [
+    ...GRANTS_20261129.salesManager,
+    "fulfillment-consolidation-settings:READ",
+    "fulfillment-freight-overruns:APPROVE",
+    "fulfillment-freight-overruns:READ",
+    "reporting-freight-pnl:READ",
+    "reporting-freight-pnl:VIEW_PAGE",
+    "sales-freight-budget-settings:READ",
+    "sales-freight-budget-settings:UPDATE",
+  ],
+  accountant: [
+    ...GRANTS_20261129.accountant,
+    "reporting-freight-pnl:READ",
+    "reporting-freight-pnl:VIEW_PAGE",
+  ],
+};
+
 describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () => {
   it.each([
     ["sale", ["sales"]],
     ["salesManager", ["sales-lead"]],
     ["accountant", ["finance"]],
   ] as const)("%s khớp đúng một hồ sơ", (who, expected) => {
-    const { can } = menuOf(GRANTS_20261129[who], "all");
+    const { can } = menuOf(GRANTS[who], "all");
     expect(matchingWorkProfiles(can)).toEqual(expected);
   });
 });
 
 describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () => {
   it("Kinh doanh: bắt đầu ngày → chăm sóc khách → bán → theo dõi → sau bán → tiền của khách → tra cứu", () => {
-    expect(layout(menuOf(GRANTS_20261129.sale, "sales").groups)).toEqual([
+    expect(layout(menuOf(GRANTS.sale, "sales").groups)).toEqual([
       ["Bắt đầu ngày", ["home:Việc của bạn"]],
       ["Chăm sóc khách", ["chat:Chat với khách", "customers:Khách hàng", "leads:Khách tiềm năng"]],
       [
@@ -397,6 +421,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
+          "freight-settings:Tham số vận chuyển",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -405,12 +430,13 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
   });
 
   it("Quản lý kinh doanh: duyệt & điều phối lên đầu; lịch SX, đơn SX, đơn vị SX, sức chứa không lên menu", () => {
-    expect(layout(menuOf(GRANTS_20261129.salesManager, "sales-lead").groups)).toEqual([
+    expect(layout(menuOf(GRANTS.salesManager, "sales-lead").groups)).toEqual([
       ["Bắt đầu ngày", ["home:Việc của bạn"]],
       [
         "Duyệt & điều phối",
         [
           "quotes:Duyệt giá & báo giá",
+          "freight-overruns:Duyệt giá xe vượt ngân sách",
           "contracts:Duyệt điều khoản & ký",
           "assignment:Phân công khách",
           "leads:Khách tiềm năng",
@@ -444,9 +470,17 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
+          "freight-settings:Tham số vận chuyển",
         ],
       ],
-      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất–nhập–tồn"]],
+      [
+        "Báo cáo & đối chiếu",
+        [
+          "receivables:Công nợ phải thu",
+          "stock-summary:Xuất–nhập–tồn",
+          "freight-pnl:Lãi lỗ vận chuyển",
+        ],
+      ],
       [
         "Tra cứu ít dùng",
         [
@@ -460,7 +494,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
   });
 
   it("Kế toán: thu tiền → duyệt tín dụng → hoá đơn → đối chiếu → chứng từ kho → báo cáo; không còn tab Kho", () => {
-    expect(layout(menuOf(GRANTS_20261129.accountant, "finance").groups)).toEqual([
+    expect(layout(menuOf(GRANTS.accountant, "finance").groups)).toEqual([
       ["Bắt đầu ngày", ["home:Việc của bạn"]],
       [
         "Thu tiền & công nợ",
@@ -469,6 +503,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "installments:Đợt thanh toán",
           "payment-receipts:Phiếu thu",
           "receivables:Công nợ phải thu",
+          "freight-pnl:Lãi lỗ vận chuyển",
         ],
       ],
       [
@@ -500,13 +535,13 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
 });
 
 describe("mỗi mục thấy được nằm đúng một chỗ", () => {
-  const cases: [keyof typeof GRANTS_20261129, WorkProfileKey][] = [
+  const cases: [keyof typeof GRANTS, WorkProfileKey][] = [
     ["sale", "sales"],
     ["salesManager", "sales-lead"],
     ["accountant", "finance"],
   ];
   it.each(cases)("%s / %s: thấy được = (các nhóm) ∪ (ẩn), không trùng", (who, key) => {
-    const { groups, canSeeItem } = menuOf(GRANTS_20261129[who], key);
+    const { groups, canSeeItem } = menuOf(GRANTS[who], key);
     const catalogue = NAV_GROUPS.flatMap((group) => group.items);
     const visible = catalogue.filter(canSeeItem).map((item) => item.id);
     const hidden = WORK_PROFILES[key].hidden.filter((id) => visible.includes(id));
@@ -538,10 +573,7 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
   ] as const)(
     "Kinh doanh + Kế toán dưới hồ sơ %s: thấy %j (mục hồ sơ ẩn) và mọi mục thấy được đúng một lần",
     (key, wereHidden) => {
-      const { groups, canSeeItem, can } = menuOf(
-        [...GRANTS_20261129.sale, ...GRANTS_20261129.accountant],
-        key,
-      );
+      const { groups, canSeeItem, can } = menuOf([...GRANTS.sale, ...GRANTS.accountant], key);
       expect(matchingWorkProfiles(can)).toEqual(["sales", "finance"]);
       const visible = NAV_GROUPS.flatMap((group) => group.items)
         .filter(canSeeItem)
