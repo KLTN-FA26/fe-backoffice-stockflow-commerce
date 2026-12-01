@@ -636,7 +636,12 @@ describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", 
   const collectionsGroup = (flag: boolean) => {
     const held = new Set<string>(GRANTS.accountant);
     const can = (code: PermissionCode) => held.has(code);
-    const groups = resolveNav("finance", navItemVisibility(can, flag), matchingWorkProfiles(can));
+    const groups = resolveNav(
+      "finance",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
     return groups.find((group) => group.title === "Thu tiền & công nợ")?.items.map((i) => i.id);
   };
 

@@ -21,6 +21,8 @@ import { SALES_ROUTES } from "@/constants/sales-owner";
 import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
 import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
+// Trợ lý AI: danh mục theo cờ `ASSISTANT_UI` (mục trợ lý không nằm trong `NAV_GROUPS`)
+import { navGroupsFor, visibleNavGroups } from "./BackofficeShell";
 
 const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
@@ -102,8 +104,6 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
   it("Sản xuất: Đơn sản xuất (gộp lịch) → tiến độ đơn của khách (§E6) → đơn vị sản xuất (danh mục để cuối)", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
-      // Trợ lý AI (FE-3): chỉ hiện khi bật cờ
-      ASSISTANT_ROUTES.productionFollowUps,
       ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.producers,
     ]);
@@ -155,8 +155,6 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
   it("Thanh toán (15, 21): thu tiền → đối soát → công nợ → hoàn tiền → hoá đơn; đơn treo công nợ do Kế toán duyệt (15 §4.3)", () => {
     expect(hrefsOf(PAYMENT_LABELS.navGroup)).toEqual([
       PAYMENT_ROUTES.installments.list,
-      // Trợ lý AI (FE-2): chỉ hiện khi bật cờ
-      ASSISTANT_ROUTES.collections,
       PAYMENT_ROUTES.receipts.list,
       BANK_TRANSACTION_ROUTES.list,
       PAYMENT_ROUTES.receivables,
@@ -178,9 +176,6 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.permissions,
       // VC-13, VC-14: tham số vận chuyển
       ADMIN_ROUTES.freightSettings,
-      // Trợ lý AI (FE-7): chỉ hiện khi bật cờ `ASSISTANT_UI`
-      ASSISTANT_ROUTES.markedAnswers,
-      ASSISTANT_ROUTES.usage,
     ]);
   });
 
@@ -290,7 +285,9 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
 
 describe("mục trợ lý AI (kế hoạch v2 FE-2, FE-3): chỉ hiện khi bật cờ ASSISTANT_UI và có quyền", () => {
   const item = (id: string) => {
-    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    const found = navGroupsFor(true)
+      .flatMap((group) => group.items)
+      .find((entry) => entry.id === id);
     if (!found) throw new Error(id);
     return found;
   };
@@ -318,7 +315,9 @@ describe("mục trợ lý AI (kế hoạch v2 FE-2, FE-3): chỉ hiện khi bậ
 
 describe("mục quản trị trợ lý AI (FE-7) — theo cờ ASSISTANT_UI và mã quyền", () => {
   const item = (id: string) => {
-    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    const found = navGroupsFor(true)
+      .flatMap((group) => group.items)
+      .find((entry) => entry.id === id);
     if (!found) throw new Error(id);
     return found;
   };
@@ -339,5 +338,42 @@ describe("mục quản trị trợ lý AI (FE-7) — theo cờ ASSISTANT_UI và 
     const visible = visibleWith([ASSISTANT_PERMISSIONS.usageRead], true);
     expect(visible(item("assistant-usage"))).toBe(true);
     expect(visible(item("assistant-feedback"))).toBe(false);
+  });
+});
+
+describe("navGroupsFor — mục trợ lý chỉ có trong danh mục khi bật cờ", () => {
+  const ids = (groups: ReturnType<typeof navGroupsFor>, title: string) =>
+    groups.find((group) => group.title === title)?.items.map((item) => item.id) ?? [];
+  const assistantIds = [
+    "assistant-collections",
+    "assistant-follow-ups",
+    "assistant-feedback",
+    "assistant-usage",
+  ];
+
+  it("cờ tắt: đúng NAV_GROUPS, không có mục trợ lý", () => {
+    expect(navGroupsFor(false)).toBe(NAV_GROUPS);
+    const all = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.id));
+    for (const id of assistantIds) expect(all).not.toContain(id);
+  });
+
+  it("cờ bật: chèn đúng chỗ — sau Đơn sản xuất, sau Đợt thanh toán, cuối Hệ thống", () => {
+    const groups = navGroupsFor(true);
+    const production = ids(groups, PRODUCTION_LABELS.navGroup);
+    expect(production[production.indexOf("production-orders") + 1]).toBe("assistant-follow-ups");
+    const payment = ids(groups, PAYMENT_LABELS.navGroup);
+    expect(payment[payment.indexOf("installments") + 1]).toBe("assistant-collections");
+    expect(ids(groups, NAV_GROUP_LABELS.system).slice(-2)).toEqual([
+      "assistant-feedback",
+      "assistant-usage",
+    ]);
+  });
+
+  it("visibleNavGroups: cờ bật + đủ quyền → thấy 'Cần thu'; cờ tắt → không", () => {
+    const can = navItemVisibility(() => true, true);
+    const hrefs = (flag: boolean) =>
+      visibleNavGroups(can, flag).flatMap((group) => group.items.map((item) => item.href));
+    expect(hrefs(true)).toContain(ASSISTANT_ROUTES.collections);
+    expect(hrefs(false)).not.toContain(ASSISTANT_ROUTES.collections);
   });
 });
