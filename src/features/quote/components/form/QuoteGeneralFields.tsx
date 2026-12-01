@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { QuoteDeliveryPlanFields } from "./QuoteDeliveryPlanFields";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 /** Ngày sau `iso` (`YYYY-MM-DD`): hiệu lực phải ở tương lai (BE, form-schemas). */
 function nextDay(iso: string): string {
@@ -22,16 +22,19 @@ function nextDay(iso: string): string {
 }
 
 /**
- * "Thông tin chung" của báo giá: khách, hiệu lực, ngày giao khách yêu cầu, số đợt giao và tỉnh / thành giao dự kiến (QF),
- * điều khoản. Ngày chọn bằng `DatePicker`
+ * "Thông tin chung" của báo giá: khách, hiệu lực, ngày giao khách yêu cầu, địa chỉ giao, kho dự kiến xuất, số đợt giao
+ * (VC-7, VC-9, VC-10), điều khoản. Ngày chọn bằng `DatePicker`
  * dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
  */
 export function QuoteGeneralFields({
   form,
   customerLocked,
+  quote,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   customerLocked: boolean;
+  /** The saved quote: its delivery address snapshot and warehouse name show before the lists load. */
+  quote?: Quote;
 }) {
   const { control, formState, register } = form;
   const { errors } = formState;
@@ -109,7 +112,7 @@ export function QuoteGeneralFields({
           )}
         />
       </FormField>
-      <QuoteDeliveryPlanFields form={form} />
+      <QuoteDeliveryPlanFields form={form} quote={quote} />
       <FormField
         id="quote-terms"
         label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`}

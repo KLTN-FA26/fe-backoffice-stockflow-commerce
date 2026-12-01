@@ -248,6 +248,11 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
     await user.click(await screen.findByRole("button", { name: F.booking.book }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("combobox")).toHaveTextContent("Giao Hàng Nhanh");
+    // VC-11: hãng không có API → còn thiếu giá đã thoả thuận; có giá là gửi được, không phải chọn hãng
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
+      "1900000",
+    );
     await waitFor(() =>
       expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeEnabled(),
     );

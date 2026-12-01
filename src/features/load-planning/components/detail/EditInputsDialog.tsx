@@ -104,6 +104,8 @@ export function EditInputsDialog({ plan, onClose }: { plan: PlanDetail; onClose:
               candidates={candidates}
               types={types}
               inputs={inputs}
+              // VC-13: kế hoạch giữ ảnh chụp công tắc lúc lập (§1.11), không đọc công tắc hiện tại
+              consolidationAllowed={current.consolidationAllowed ?? null}
             />
           </DialogScrollArea>
         </FormDialogBody>

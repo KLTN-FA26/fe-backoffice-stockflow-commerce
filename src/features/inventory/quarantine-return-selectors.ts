@@ -4,10 +4,7 @@
  * theo phiếu (`STOCK_PACKAGE_NOT_IN_RETURN`).
  */
 
-import type {
-  QuarantinedReturn,
-  QuarantinedReturnCarton,
-} from "./quarantine-return-schemas";
+import type { QuarantinedReturn, QuarantinedReturnCarton } from "./quarantine-return-schemas";
 
 const normal = (lpn: string) => lpn.trim().toUpperCase();
 

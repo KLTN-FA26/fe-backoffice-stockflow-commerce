@@ -9,6 +9,7 @@ import {
   SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE,
   UI_LABELS,
 } from "@/constants";
+import { FREIGHT_ERROR_MESSAGES } from "@/constants/labels-freight";
 import { ApiError } from "@/lib/api/error";
 
 type KnownErrorCode = Exclude<keyof typeof SHIPPING_ERROR_MESSAGES, "generic" | "shipmentRefused">;
@@ -17,6 +18,24 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
   return (
     code !== "generic" && code !== "shipmentRefused" && Object.hasOwn(SHIPPING_ERROR_MESSAGES, code)
   );
+}
+
+type FreightErrorCode = keyof typeof FREIGHT_ERROR_MESSAGES;
+
+function isFreightErrorCode(code: string): code is FreightErrorCode {
+  return Object.hasOwn(FREIGHT_ERROR_MESSAGES, code);
+}
+
+/** Lỗi của giá đặt xe / ngân sách chuyến (VC-11, VC-12; HOP-DONG-API §3.1) → câu tiếng Việt; mã khác → `undefined`. */
+export function freightErrorMessage(error: unknown): string | undefined {
+  return error instanceof ApiError && isFreightErrorCode(error.code)
+    ? FREIGHT_ERROR_MESSAGES[error.code]
+    : undefined;
+}
+
+/** BE 409 khi giá đặt vượt ngân sách chuyến từ ngưỡng trở lên mà chưa có lần duyệt cho phép (§1.10). */
+export function isOverrunApprovalRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "FREIGHT_OVERRUN_APPROVAL_REQUIRED";
 }
 
 /** Mã lô giao mà BE nêu tên trong lỗi bàn giao (`fieldErrors.shipmentCode`). */
@@ -79,6 +98,8 @@ export function shippingErrorMessage(error: unknown): string {
       ? `${SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED} Lý do hãng nêu: ${words}`
       : SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED;
   }
+  const freight = freightErrorMessage(error);
+  if (freight) return freight;
   const shipmentCode = shipmentCodeOf(error);
   if (!isKnownErrorCode(error.code)) {
     return shipmentCode

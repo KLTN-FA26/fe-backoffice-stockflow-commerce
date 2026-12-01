@@ -6,10 +6,17 @@ import { ADMIN_ROUTES, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { QUOTE_PRICE_MISSING_CODES, isQuoteErrorCode } from "@/features/quote/errors";
+import {
+  QUOTE_FREIGHT_EDIT_CODES,
+  QUOTE_PRICE_MISSING_CODES,
+  isQuoteErrorCode,
+} from "@/features/quote/errors";
+import { formatDeliveryAddress, freightReadiness } from "@/features/quote/freight-selectors";
 import { useSendQuote } from "@/features/quote/mutations";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+
+import { SendReadinessList } from "../freight/SendReadinessList";
 
 import type { Quote } from "@/features/quote/types";
 
@@ -17,6 +24,8 @@ import type { Quote } from "@/features/quote/types";
  * Xác nhận gửi báo giá cho khách (gửi kèm `version`); BE từ chối vì thiếu phí khuôn / giá → về form sửa để nhập.
  * 14 BR-10: kiểm tra giá của nháp (`priceCheck.needsApproval`) nói trước khi gửi rằng báo giá sẽ chuyển Quản lý kinh doanh
  * duyệt giá thay vì đến khách; BE quyết định lại lúc gửi và câu báo sau khi gửi đọc theo response (`useSendQuote`).
+ * Phí vận chuyển (HOP-DONG-API shipping-fee §3.3 Q5): hộp nêu địa chỉ giao khách sẽ thấy (VC-8) và danh sách điều kiện gửi
+ * — địa chỉ, kho, phụ phí, ước tính khớp báo giá; BE từ chối vì thiếu địa chỉ / kho / phụ phí → về form sửa.
  */
 export function SendQuoteDialog({
   quote,
@@ -58,8 +67,10 @@ export function SendQuoteDialog({
             onError: (error) => {
               onClose();
               onError(error);
-              // Thiếu phí khuôn / giá → về form sửa để nhập (plan §4).
-              if (isQuoteErrorCode(error, QUOTE_PRICE_MISSING_CODES))
+              // Thiếu phí khuôn / giá, hay địa chỉ / kho / phụ phí → về form sửa để nhập (plan §4).
+              if (
+                isQuoteErrorCode(error, [...QUOTE_PRICE_MISSING_CODES, ...QUOTE_FREIGHT_EDIT_CODES])
+              )
                 router.push(ADMIN_ROUTES.quotes.edit(quote.id));
             },
           },
@@ -74,7 +85,14 @@ export function SendQuoteDialog({
         </dd>
         <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.send.validUntil}</dt>
         <dd className="text-ink-primary tabular-nums">{formatDate(quote.validUntil)}</dd>
+        {quote.deliveryAddress && (
+          <>
+            <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.deliveryAddress.label}</dt>
+            <dd className="text-ink-primary">{formatDeliveryAddress(quote.deliveryAddress)}</dd>
+          </>
+        )}
       </dl>
+      <SendReadinessList items={freightReadiness(quote)} />
     </ConfirmDialog>
   );
 }

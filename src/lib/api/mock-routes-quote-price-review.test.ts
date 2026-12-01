@@ -19,6 +19,7 @@ import {
   withdrawQuotePriceReview,
 } from "@/features/quote/api";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
+import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import {
   createStandardPrice,
   deleteStandardPrice,
@@ -32,11 +33,13 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { deleteCustomerPrice, resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { activateMockAdapter } from "./mock-adapter";
+import { customerAddresses } from "./mock-quote-address-book";
 import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
 import { resetQuoteMockStore } from "./mock-quote-store";
+import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
 import { resetStandardPriceMockStore } from "./mock-standard-price-store";
 
-import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 const MANAGER = "aaaa0000-0000-4000-8000-00000000000a";
@@ -70,35 +73,66 @@ function signInAs(userId: string, fullName: string) {
 }
 
 function form(tiers: { minQuantity: string; unitPrice: string }[]) {
-  const raw: QuoteFormValues = {
+  const raw: QuoteFormOutput = {
     customerId: WF02_DEMO_CUSTOMER_ID,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
-    lines: [{ sku: XANH_SKU, cartons: "60", hasCustomerPrice: true, tiers }],
+    lines: [
+      {
+        sku: XANH_SKU,
+        cartons: "60",
+        hasCustomerPrice: true,
+        tiers,
+        batchCartons: [],
+        // HOP-DONG-API shipping-fee §1.7–§1.8: what a send needs (no fee line: the price checks are unchanged, VC-6).
+        shippingSurchargePerCarton: "0",
+      },
+    ],
     plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
-    shippingFee: "",
-    hasShippingFee: false,
+    plannedDeliveryBatches: "1",
+    deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
+    originWarehouseId: MOCK_WAREHOUSE_ID,
   };
   return quoteFormSchema.parse(raw);
 }
 
-/** Nháp đã đủ giá + phí khuôn, sẵn sàng gửi. */
+/** Nháp đã đủ giá + phí khuôn, có ước tính ngân sách khớp báo giá, sẵn sàng gửi. */
 async function draft(tiers: { minQuantity: string; unitPrice: string }[]): Promise<Quote> {
   const created = await createQuote({ requestId: crypto.randomUUID(), values: form([]) });
-  return updateQuote({ id: created.id, version: created.version, values: form(tiers) });
+  const priced = await updateQuote({
+    id: created.id,
+    version: created.version,
+    values: form(tiers),
+  });
+  return estimated(priced.id);
+}
+
+/** §1.8: the budget estimate a send matches, stored on the quote. */
+async function estimated(quoteId: string): Promise<Quote> {
+  const values = form([]);
+  await estimateShippingBudget({
+    quoteId,
+    originWarehouseId: values.originWarehouseId,
+    deliveryAddressId: values.deliveryAddressId,
+    plannedDeliveryBatches: 1,
+    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
+  });
+  return getQuote(quoteId);
 }
 
 /** Bậc 20 thùng 1.000 đ — thấp hơn giá riêng 1.250 đ là 20% (> 10%). */
 const LOW = [{ minQuantity: "20", unitPrice: "1000" }];
 
-beforeAll(() => {
+beforeAll(async () => {
   // Mock server có lỗi ngẫu nhiên 5% — ghim như mock-routes-quotes.test.ts
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
   activateMockAdapter();
-});
+  // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
+  await api.get("/quotes", { params: { page: 0, size: 1 } });
+}, 30_000);
 beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();
@@ -140,6 +174,7 @@ describe("kiểm tra giá của nháp (14 BR-10)", () => {
     });
     expect(priced.priceCheck?.needsApproval).toBe(false);
     expect(priced.priceCheck?.lines[0]?.tiers[0]).toMatchObject({ source: "STANDARD_PRICE" });
+    await estimated(priced.id);
     const sent = await sendQuote({ id: priced.id, version: priced.version });
     expect([sent.status, sent.priceReviewPending]).toEqual(["SENT", false]);
   });

@@ -19,6 +19,7 @@ import {
   QUOTE_ROW,
   SKU,
 } from "../__fixtures__/quote-ds02";
+import { FREIGHT_READY } from "../__fixtures__/quote-freight";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -60,6 +61,8 @@ const LINES = [
 
 const DRAFT = {
   ...QUOTE_ACCEPTED,
+  // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate (VC-6: price review unchanged).
+  ...FREIGHT_READY,
   status: "DRAFT",
   accepted: undefined,
   sentAt: undefined,

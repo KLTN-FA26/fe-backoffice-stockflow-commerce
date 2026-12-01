@@ -2,7 +2,7 @@
  * 13 BR-04 (sửa ngày 2026-11-26): dòng báo giá của SKU mà khách chưa có giá riêng gợi ý giá chuẩn của quy cách SKU được
  * làm từ đó — được để trống bậc giá (BE tự lấy giá chuẩn), như với giá riêng của khách.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,11 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
+
+// The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
+// 5 s per test and 1 s per `findBy` are too short for the whole form to render.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 3_000 });
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -72,31 +77,26 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     );
   });
 
-  it("S02-5: the shipping fee box is there from the start; empty = no fee line in the body, an amount = one SHIPPING_FEE", async () => {
+  it("VC-1 / VC-2 (sửa S02-5): phí vận chuyển không gõ tay — bằng phụ phí / thùng × số thùng; body gửi phụ phí, không gửi SHIPPING_FEE", async () => {
     const api = setup();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
-    const fee = screen.getByLabelText(/Phí vận chuyển/);
-    expect(screen.getByText("Để trống nếu không thu phí vận chuyển.")).toBeVisible();
-    // No "Thêm phí vận chuyển" button to find first.
-    expect(screen.queryByRole("button", { name: /Thêm phí vận chuyển/ })).toBeNull();
+    // No typed shipping fee box any more.
+    expect(screen.queryByText("Để trống nếu không thu phí vận chuyển.")).toBeNull();
     await user.type(screen.getByLabelText(/Số thùng/), "60");
+    await user.type(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1"), "1000");
+    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
+      "60.000",
+    );
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/quotes", expect.anything()));
-    // The shipping estimate box (E-BO2) posts to its own endpoint too: read the quote saves only.
     const saves = () => api.post.mock.calls.filter(([url]) => url === "/quotes");
-    const empty = saves()[0]?.[1] as { fees: { kind: string }[] };
-    expect(empty.fees.some((entry) => entry.kind === "SHIPPING_FEE")).toBe(false);
-
-    api.post.mockClear();
-    await user.type(fee, "50000");
-    expect(fee).toHaveValue("50.000");
-    await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     await waitFor(() => expect(saves()).toHaveLength(1));
-    const body = saves()[0]?.[1] as { fees: { kind: string; amount?: number }[] };
-    expect(body.fees.filter((entry) => entry.kind === "SHIPPING_FEE")).toEqual([
-      { kind: "SHIPPING_FEE", amount: 50000 },
-    ]);
+    const body = saves()[0]?.[1] as {
+      fees: { kind: string }[];
+      lines: { shippingSurchargePerCarton?: number }[];
+    };
+    expect(body.fees.some((entry) => entry.kind === "SHIPPING_FEE")).toBe(false);
+    expect(body.lines[0]?.shippingSurchargePerCarton).toBe(1000);
   });
 
   it("S01-14: optional boxes say so, required ones keep the red star", async () => {

@@ -288,6 +288,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-wf02"),
     import("./mock-routes-putaway"),
     import("./mock-routes-putaway-trips"),
+    import("./mock-routes-freight"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -325,8 +326,11 @@ export function activateMockAdapter(): void {
       { registerWf02MockRoutes },
       { registerPutawayMockRoutes },
       { registerPutawayTripMockRoutes },
+      { registerFreightMockRoutes },
     ]) => {
       registerAllMockRoutes();
+      // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
+      registerFreightMockRoutes();
       registerPutawayMockRoutes();
       registerPutawayTripMockRoutes();
       // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi

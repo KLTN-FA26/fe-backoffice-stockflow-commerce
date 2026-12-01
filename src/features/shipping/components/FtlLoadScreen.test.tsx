@@ -37,6 +37,8 @@ afterEach(() => {
 });
 
 const PATH = `/fulfillment/loads/${FTL_ID}`;
+/** Ô giá đã thoả thuận của hãng không có API (VC-11) — nhãn có dấu * bắt buộc. */
+const AGREED_PRICE = /Giá xe đã thoả thuận/;
 const L = UI_LABELS.shipping;
 const F = L.ftl;
 
@@ -118,6 +120,9 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     await user.click(await screen.findByRole("option", { name: /Giao Hàng Nhanh/ }));
     await user.type(within(dialog).getByLabelText(F.bookDialog.vehiclePlate), "51C-628.14");
     await user.type(within(dialog).getByLabelText(F.bookDialog.driverName), "Lê Văn Xế");
+    // VC-11: hãng không có API phải có giá đã thoả thuận (chưa VAT) mới gửi được
+    expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
+    await user.type(within(dialog).getByRole("textbox", { name: AGREED_PRICE }), "1900000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`${PATH}/booking`, {
@@ -126,6 +131,7 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
         driverName: "Lê Văn Xế",
         driverPhone: undefined,
         waybillNo: undefined,
+        agreedPrice: 1_900_000,
       }),
     );
     // Chuyến sang VEHICLE_BOOKED: hộp thoại đóng, hiện nút bắt đầu xếp hàng
@@ -191,6 +197,7 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("combobox"));
     await user.click(await screen.findByRole("option", { name: /Viettel Post/ }));
+    await user.type(within(dialog).getByRole("textbox", { name: AGREED_PRICE }), "1900000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     expect(await within(dialog).findByText(ERR.CARRIER_INACTIVE)).toBeInTheDocument();
   });

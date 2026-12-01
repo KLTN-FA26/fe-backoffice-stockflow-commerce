@@ -3,7 +3,7 @@ import { totalsText } from "@/features/quote/shipping-estimate-rules";
 
 import { VehicleOptionsTable } from "./VehicleOptionsTable";
 
-import type { VehicleOption } from "@/features/quote/shipping-estimate-schemas";
+import type { VehicleOption } from "@/features/quote/types";
 
 const V = QUOTE_SHIPPING_LABELS.vehicles;
 

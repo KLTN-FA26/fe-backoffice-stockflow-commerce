@@ -10,12 +10,15 @@ import { registerContractListMockRoutes } from "./mock-routes-contract-list";
 
 import { registerContractMockRoutes } from "./mock-routes-contracts";
 import { registerLegalProfileMockRoutes } from "./mock-routes-legal-profile";
+import { registerQuoteFreightMockRoutes } from "./mock-routes-quote-freight";
 import { registerQuoteMockRoutes } from "./mock-routes-quotes";
 
 export function registerWf02MockRoutes(): void {
   // Giấy tờ WF-05 (BE feat/business-documents): đăng ký ở đây vì nhóm này chạy trước module đơn / thanh toán / hoá đơn
   registerBusinessDocumentMockRoutes();
   registerQuoteMockRoutes();
+  // Phí vận chuyển theo ngân sách xe (HOP-DONG-API shipping-fee §3.3): /budget, ước tính của báo giá, sổ địa chỉ.
+  registerQuoteFreightMockRoutes();
   registerContractMockRoutes();
   registerContractEsignMockRoutes();
   registerContractListMockRoutes();

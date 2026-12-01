@@ -18,6 +18,7 @@ import {
 } from "@/constants";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { FREIGHT_OVERRUN_PERMISSIONS } from "@/constants/permissions";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import {
   PAYMENT_REFUND_PERMISSIONS,
@@ -30,6 +31,7 @@ import { ChatInbox } from "@/features/chat";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
 import { EInvoiceList } from "@/features/einvoice";
 import { DesignQuoteRequestList, ProjectQuoteRequestList } from "@/features/design-quote-request";
+import { FreightOverrunList } from "@/features/freight-overrun";
 import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
 import { ContractList } from "@/features/order/components/contract/ContractList";
 import { OrderProgressPage } from "@/features/order-progress";
@@ -153,6 +155,11 @@ const TARGETS: Record<string, Target> = {
     ui: () => <PaymentScheduleQueue />,
     extra: [PAYMENT_SCHEDULE_PERMISSIONS.read, PAYMENT_SCHEDULE_PERMISSIONS.approve],
   },
+  // VC-12 (HOP-DONG-API §5.2): hàng chờ duyệt vượt ngân sách đọc `status` từ URL — gửi đúng `status=REQUESTED` như ô đếm
+  [ADMIN_ROUTES.freightOverruns.list]: {
+    ui: () => <FreightOverrunList />,
+    extra: [FREIGHT_OVERRUN_PERMISSIONS.read, FREIGHT_OVERRUN_PERMISSIONS.approve],
+  },
 };
 
 /** Tham số không phải bộ lọc: trang, cỡ trang, trần danh sách không phân trang. */
@@ -213,6 +220,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "payment-schedules-awaiting",
         "invoices-buyer-incomplete",
         "invoices-email-missing",
+        "freight-overrun-pending",
       ]),
     );
   });

@@ -74,6 +74,7 @@ export const QUARANTINE_RETURN_LABELS = {
     matched: (lpn: string) => `${lpn} thuộc phiếu hoàn này.`,
     notInReturn: (lpn: string, receipt: string) =>
       `${lpn} không thuộc phiếu hoàn ${receipt} — không xử lý thùng này ở đây.`,
-    notActionable: (lpn: string, state: string) => `${lpn} thuộc phiếu hoàn này nhưng đang "${state}".`,
+    notActionable: (lpn: string, state: string) =>
+      `${lpn} thuộc phiếu hoàn này nhưng đang "${state}".`,
   },
 } as const;

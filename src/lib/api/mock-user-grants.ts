@@ -9,6 +9,10 @@ import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 import {
   ADDRESS_SUGGESTION_PERMISSIONS,
   ATTRIBUTE_PERMISSIONS,
+  CONSOLIDATION_SETTING_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_OVERRUN_PERMISSIONS,
+  FREIGHT_REPORT_PERMISSIONS,
   CHAT_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
@@ -353,7 +357,20 @@ const ROLE_SCREENS_ADMIN = [
   ...EINVOICE_SCOPE_ALL,
   PRODUCTION_DISPATCH_PERMISSIONS.read,
 ];
-const SALES_WF02 = [...QUOTE_SALES, ...CONTRACT_SALES, ...LEGAL_PROFILE_ALL];
+const SALES_WF02 = [
+  ...QUOTE_SALES,
+  ...CONTRACT_SALES,
+  ...LEGAL_PROFILE_ALL,
+  // V20270203000130 (VC-14): Sale xem % dự phòng và ngưỡng duyệt, không sửa
+  FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+];
+// V20270203000130 (HOP-DONG-API §2.1): tám mã phí vận chuyển — SYSTEM_ADMIN giữ đủ (VC-12 … VC-15)
+const FREIGHT_ALL = [
+  ...Object.values(FREIGHT_BUDGET_SETTING_PERMISSIONS),
+  ...Object.values(CONSOLIDATION_SETTING_PERMISSIONS),
+  ...Object.values(FREIGHT_OVERRUN_PERMISSIONS),
+  ...Object.values(FREIGHT_REPORT_PERMISSIONS),
+];
 // Sale phụ trách khách (hợp đồng sales-owner §Permissions): Sale xem người phụ trách, lập / huỷ lịch thay của mình, xử lý
 // lead được giao; quản lý (mock: System Admin) thêm đổi người phụ trách, bảng tải, quyết yêu cầu đổi Sale
 const SALES_OWNER_STAFF = [
@@ -416,6 +433,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...ROLE_SCREENS_ADMIN,
     // Seed V20261216000050: SYSTEM_ADMIN / WAREHOUSE_MANAGER xác nhận phiếu nhập hàng hoàn có thùng mở / hàng lẻ (Q-18)
     RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
+    // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ cả tám mã phí vận chuyển (VC-12 … VC-15)
+    ...FREIGHT_ALL,
   ],
   "USER-PROC-01": [
     SUPPLIER_PERMISSIONS.viewPage,
@@ -461,6 +480,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   ],
   // ACCOUNTANT: xem danh sách / chi tiết đơn (BE PR #148 "ACCREAD"); KHÔNG có hàng chờ yêu cầu huỷ
   "USER-ACC-01": [
+    // V20270203000130: Kế toán đọc báo cáo lãi lỗ vận chuyển (VC-15, §8 O-17)
+    ...Object.values(FREIGHT_REPORT_PERMISSIONS),
     SUPPLIER_PERMISSIONS.viewPage,
     SUPPLIER_PERMISSIONS.read,
     ORDER_PERMISSIONS.viewPage,
@@ -588,6 +609,18 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
 };
 
 /**
+ * Như migration BE V20270203000130 (HOP-DONG-API §2.1): ai đặt xe (`fulfillment-dispatch:UPDATE`) thì đọc được yêu cầu duyệt
+ * vượt ngân sách; ai lập / sửa kế hoạch xếp xe thì đọc được công tắc ghép đơn — chọn theo quyền, không theo tên vai trò.
+ */
+const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode])[] = [
+  [[FULFILLMENT_DISPATCH_PERMISSIONS.update], FREIGHT_OVERRUN_PERMISSIONS.read],
+  [
+    [LOAD_PLAN_PERMISSIONS.create, LOAD_PLAN_PERMISSIONS.update],
+    CONSOLIDATION_SETTING_PERMISSIONS.read,
+  ],
+];
+
+/**
  * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
  * giao, điểm lấy hàng của hãng) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
  */
@@ -604,5 +637,7 @@ export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   if ([...grants].some((code) => ADDRESS_ENTRY_GRANTS.includes(code))) {
     grants.add(ADDRESS_SUGGESTION_PERMISSIONS.read);
   }
+  for (const [holders, granted] of FREIGHT_JOIN_GRANTS)
+    if ([...grants].some((code) => holders.includes(code))) grants.add(granted);
   return grants;
 }
