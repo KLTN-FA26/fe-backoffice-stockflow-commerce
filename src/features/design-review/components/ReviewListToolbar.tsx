@@ -160,7 +160,8 @@ export function ReviewListToolbar<T, C extends string>({
           onClear: filters.clearWaits,
         },
         columnSummaryItem(columns),
-      ]}
+        // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
+      ].filter((item) => item.active)}
       onResetAll={() => {
         filters.clear();
         columns.reset();
