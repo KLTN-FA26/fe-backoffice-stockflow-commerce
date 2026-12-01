@@ -401,3 +401,16 @@ describe("tab Kho (fixedWarehouse)", () => {
     expect(within(holds).queryByRole("checkbox")).toBeNull();
   });
 });
+
+describe("trạng thái hiện chữ tiếng Việt, không phải mã BE", () => {
+  it("tồn AVAILABLE → 'Khả dụng', giữ chỗ HELD → 'Đang giữ'", async () => {
+    const user = await openFor("CUP-PP-500");
+    await openWarehouse(user, "HN01");
+    const items = await region(/Tồn theo vị trí và lô/);
+    expect(await within(items).findAllByText("Khả dụng")).not.toHaveLength(0);
+    expect(within(items).queryByText("AVAILABLE")).toBeNull();
+    const holds = await region(INVENTORY_LABELS.reservationsTitle);
+    expect(await within(holds).findByText("Đang giữ")).toBeInTheDocument();
+    expect(within(holds).queryByText("HELD")).toBeNull();
+  });
+});

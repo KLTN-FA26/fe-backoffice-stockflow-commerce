@@ -1,8 +1,9 @@
-import { INVENTORY_LABELS } from "@/constants/inventory";
+import { INVENTORY_LABELS, reservationStatusDisplay } from "@/constants/inventory";
 
 import { formatDateTime } from "@/lib/format/date";
 
 import { CELL } from "@/components/shared/column-helpers";
+import { StatusDot } from "@/components/shared/StatusDot";
 
 import {
   Table,
@@ -57,7 +58,9 @@ export function ReservationsTable({ items }: { items: readonly StockReservation[
             <TableCell className="text-right font-mono tabular-nums">
               <CartonFigure cartons={hold.cartons} units={hold.quantity} />
             </TableCell>
-            <TableCell className="font-mono text-xs">{hold.status}</TableCell>
+            <TableCell>
+              <StatusDot domain="stock" status={reservationStatusDisplay(hold.status)} />
+            </TableCell>
             <TableCell className="tabular-nums">{time(hold.reservedAt)}</TableCell>
             <TableCell className="font-mono text-xs">{hold.releaseReason ?? missing}</TableCell>
             <TableCell className="tabular-nums">{time(hold.closedAt)}</TableCell>

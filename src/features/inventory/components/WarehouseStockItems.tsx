@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { INVENTORY_LABELS } from "@/constants/inventory";
+import { INVENTORY_LABELS, stockStatusDisplay } from "@/constants/inventory";
 import { PAGE_SIZE } from "@/constants/table";
 
 import { formatDateTime } from "@/lib/format/date";
@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { HiddenDuringCountBadge } from "@/components/shared/HiddenDuringCountBadge";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
 import {
   Table,
@@ -97,7 +98,13 @@ export function WarehouseStockItems({
                   <TableRow key={item.stockItemId}>
                     <TableCell className={CELL.code}>{item.locationCode}</TableCell>
                     <TableCell className={CELL.code}>{item.lotNumber ?? missing}</TableCell>
-                    <TableCell className="font-mono text-xs">{item.status ?? missing}</TableCell>
+                    <TableCell>
+                      {item.status ? (
+                        <StatusDot domain="stock" status={stockStatusDisplay(item.status)} />
+                      ) : (
+                        missing
+                      )}
+                    </TableCell>
                     {item.hiddenDuringCount ? (
                       <TableCell colSpan={3} className="text-right">
                         <HiddenDuringCountBadge />

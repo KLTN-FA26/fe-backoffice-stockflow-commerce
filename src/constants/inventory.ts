@@ -62,6 +62,20 @@ export const STOCK_ITEM_SORT_FIELDS = [
 ] as const;
 // ReservationStatus / ReleaseReason.
 export const RESERVATION_STATUSES = ["HELD", "CONSUMED", "RELEASED", "EXPIRED"] as const;
+
+/** Trạng thái giữ chỗ BE → chuỗi của `StatusDot` (nhãn + màu ở `lib/status-map.ts`); giá trị lạ giữ nguyên. */
+const RESERVATION_STATUS_DISPLAY = {
+  HELD: "Held",
+  CONSUMED: "Consumed",
+  RELEASED: "Released",
+  EXPIRED: "Expired",
+} as const satisfies Record<(typeof RESERVATION_STATUSES)[number], string>;
+
+export function reservationStatusDisplay(status: string): string {
+  const known = RESERVATION_STATUSES.find((value) => value === status);
+  return known ? RESERVATION_STATUS_DISPLAY[known] : status;
+}
+
 export const RESERVATION_RELEASE_REASONS = [
   "ORDER_CANCELLED",
   "PAYMENT_FAILED",

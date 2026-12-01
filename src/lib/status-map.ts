@@ -80,6 +80,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "DISPATCHED",
   ],
   info: [
+    // Giữ chỗ hàng cho đơn, chưa lấy (BE ReservationStatus.HELD)
+    "Held",
     // Đơn kết thúc bằng trả hàng mà khách còn giữ hàng (BE CustomerOrders.StatusGroup.PARTIALLY_RETURNED, BE-35)
     "Partially Returned",
     // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
@@ -208,6 +210,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "In QC",
   ],
   danger: [
+    // Tồn hư hỏng, không bán được (BE StockStatus.DAMAGED)
+    "Damaged",
     // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
     "INVALID_SIGNATURE",
     // Thùng bị loại khỏi đơn (BE PackageStatus.REMOVED, docs 08 §5.2)
@@ -460,6 +464,8 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   Short: "Thiếu",
   Discrepancy: "Chênh lệch",
   Quarantine: "Cách ly",
+  Damaged: "Hư hỏng",
+  Held: "Đang giữ",
   Blocked: "Bị chặn",
   BLOCKED: "Tạm chặn",
   "Low stock": "Sắp hết hàng",
