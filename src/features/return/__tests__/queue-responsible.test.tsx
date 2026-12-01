@@ -27,6 +27,13 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => vi.restoreAllMocks());
 
+/** "Khách của tôi" nằm trong bảng "Bộ lọc" (cột Phạm vi — backoffice-erp-ui A4), không còn công tắc rời. */
+async function toggleMine() {
+  await userEvent.click(screen.getByRole("button", { name: /^Bộ lọc/ }));
+  await userEvent.click(await screen.findByRole("option", { name: "Khách của tôi" }));
+  await userEvent.keyboard("{Escape}");
+}
+
 /** Quyền đặc trưng của hồ sơ Kinh doanh (lập báo giá). */
 const SALES_PROFILE: PermissionCode[] = [...SALES_GRANTS, "sales-quotes:CREATE"];
 /** Quyền đặc trưng của hồ sơ Kế toán (lập phiếu thu). */
@@ -41,11 +48,11 @@ function setup(grants: PermissionCode[], search = "", rows: unknown[] = [returnR
 }
 
 describe("ReturnList — Khách của tôi", () => {
-  it("hồ sơ Kinh doanh: mặc định gửi responsibleToMe=true; tắt công tắc thì bỏ", async () => {
+  it("hồ sơ Kinh doanh: mặc định gửi responsibleToMe=true; bỏ tick ở Bộ lọc thì bỏ", async () => {
     const { sent } = setup(SALES_PROFILE);
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     expect(sent().every((params) => params.get("responsibleToMe") === "true")).toBe(true);
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await toggleMine();
     await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
   });
 
@@ -101,7 +108,7 @@ describe("ReturnList — mặc định 'Khách của tôi' của hồ sơ không
     const { sent } = setup(SALES_PROFILE);
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     expectNoReset();
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    await toggleMine();
     await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
