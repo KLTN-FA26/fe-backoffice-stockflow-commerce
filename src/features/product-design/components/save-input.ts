@@ -1,7 +1,7 @@
 /**
  * From what the screen holds (a measurement of a chosen file, or the stored configuration; the defaults the person
  * confirmed) to the input of `savePrintConfig`. Pure. The measured figures are never changed here: only the defaults
- * (seam, rim, material, top fold, glue flap, bottom fold, handle, margins) and the file rules are applied on top of them.
+ * (rim, material, top fold, handle) and the file rules are applied on top of them.
  */
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 
@@ -44,13 +44,11 @@ export function withDefaults(
   d: PrintDefaultsValues,
 ): CupModel | BagModel {
   return model.kind === "parametric-cup"
-    ? { ...model, seamMm: d.seamMm, rimMm: d.rimMm, material: d.cupMaterial }
+    ? { ...model, rimMm: d.rimMm, material: d.cupMaterial }
     : {
         ...model,
         heightMm: bagHeightFor(model, d.topFoldMm),
         topFoldMm: d.topFoldMm,
-        glueFlapMm: d.glueFlapMm,
-        bottomFoldMm: d.bottomFoldMm,
         handle: d.handle,
         material: d.bagMaterial,
       };
@@ -65,12 +63,11 @@ function sourceOfStored(stored: PrintConfigDto | null): ModelSource | null {
   return { model: stored.model, printMeshes: stored.model3d.surfaces };
 }
 
-/** The measured model with the confirmed defaults on it, and the template derived from it (margins, file rules). */
+/** The measured model with the confirmed defaults on it, and the template derived from it (areas, file rules). */
 export function templateOfSource({ source, stored, defaults }: Omit<BuildSaveArgs, "file">) {
   const base = source ?? sourceOfStored(stored);
   if (!base) return null;
   const model = withDefaults(base.model, defaults);
-  const margins = { safeMarginMm: defaults.safeMarginMm, bleedMm: defaults.bleedMm };
   // The print areas: a new file's faces; without one, the stored template's own areas, never its area ↔ mesh table,
   // which a template written before files were required has empty or partial (BE `model_surfaces_json` defaults to
   // `[]`, and `updateLocked` asks for a complete table only with a file).
@@ -85,39 +82,10 @@ export function templateOfSource({ source, stored, defaults }: Omit<BuildSaveArg
     colorMode: defaults.colorMode,
     allowedFileFormats: defaults.allowedFileFormats,
     maxFileSizeMb: defaults.maxFileSizeMb,
-    cup: { ...margins, maxColors: defaults.maxColors },
-    bag: { ...margins, maxColors: defaults.maxColors },
+    cup: { maxColors: defaults.maxColors },
+    bag: { maxColors: defaults.maxColors },
   });
   return { base, model, template };
-}
-
-/**
- * The margin an area is saved with. Faces with their own margins keep them, unless the person typed a value of their own
- * (one that is not the first area's, which is what the form shows). `kept`: the stored configuration of the same kind.
- */
-export function keptAreaMargin(
-  kept: PrintConfigDto | null,
-  code: PrintAreaCode,
-  field: "safeMarginMm" | "bleedMm",
-  value: number,
-): number {
-  const areas = kept?.printAreas;
-  if (!areas || areas[0]?.[field] !== value) return value;
-  return areas.find((area) => area.code === code)?.[field] ?? value;
-}
-
-/** The safe margin each stored area is saved with, for the geometry check (BD-6: the BE checks each area's own). */
-export function savedSafeMargins(
-  stored: PrintConfigDto | null,
-  model: CupModel | BagModel,
-  typedMm: number,
-): Partial<Record<PrintAreaCode, number>> {
-  const kept = stored?.model?.kind === model.kind ? stored : null;
-  const margins: Partial<Record<PrintAreaCode, number>> = {};
-  for (const { code } of kept?.printAreas ?? []) {
-    margins[code] = keptAreaMargin(kept, code, "safeMarginMm", typedMm);
-  }
-  return margins;
 }
 
 /** `null` when there is nothing to save: no measurement and no stored file. */
@@ -137,8 +105,6 @@ export function buildSaveInput({
   // One saved before models existed has no kind to clash with: it keeps its own code and name (the BE ignores
   // `code` on update and would take the new name, BD-13).
   const identity = kept ?? (stored && !stored.model ? stored : null);
-  const margin = (code: PrintAreaCode, field: "safeMarginMm" | "bleedMm", value: number) =>
-    keptAreaMargin(kept, code, field, value);
   return {
     config: {
       code: identity?.code ?? fresh.code,
@@ -150,12 +116,7 @@ export function buildSaveInput({
       maxColors: template.maxColors,
       allowedFontCodes: defaults.allowedFontCodes,
       model,
-      printAreas: template.printAreas.map(({ code, name, safeMarginMm, bleedMm }) => ({
-        code,
-        name,
-        safeMarginMm: margin(code, "safeMarginMm", safeMarginMm),
-        bleedMm: margin(code, "bleedMm", bleedMm),
-      })),
+      printAreas: template.printAreas.map(({ code, name }) => ({ code, name })),
       surfaces: base.printMeshes.map(({ printAreaCode, meshName }) => ({
         printAreaCode,
         meshName,

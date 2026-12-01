@@ -132,10 +132,7 @@ describe("PrintConfigBody rules", () => {
   it("a cup has only BODY, a bag exactly the four faces, none twice", () => {
     const cup = printConfigBodySchema.safeParse({
       ...CUP_BODY,
-      printAreas: [
-        ...CUP_BODY.printAreas,
-        { code: "FRONT", name: "F", safeMarginMm: 3, bleedMm: 2 },
-      ],
+      printAreas: [...CUP_BODY.printAreas, { code: "FRONT", name: "F" }],
     });
     expect(messages(cup)).toContain("Ly chỉ có một vùng in là BODY.");
     const bag = printConfigBodySchema.safeParse({
@@ -236,7 +233,7 @@ describe("PrintConfigSaveInput rules (the BE's, checked before sending)", () => 
     const free = {
       ...CUP_BODY,
       name: "Khác",
-      model: { ...CUP, seamMm: 9, material: "kraft" as const },
+      model: { ...CUP, rimMm: 9, material: "kraft" as const },
     };
     expect(parse({ config: free, stored: storedWith(true) }).success).toBe(true);
     expect(parse({ config: free, stored: storedWith(false) }).success).toBe(true);
@@ -313,14 +310,12 @@ describe("printConfigBodySchema: BE PrintConfigRules before the save is sent", (
     expect(paths(withModel({ topDiameterMm: 2000.01 }))).toEqual(["model.topDiameterMm"]);
   });
 
-  it("a print area's safe margin is at most 500 mm", () => {
-    const area = (safeMarginMm: number) =>
-      printConfigBodySchema.safeParse({
-        ...CUP_BODY,
-        printAreas: [{ ...CUP_BODY.printAreas[0], safeMarginMm }],
-      });
-    expect(area(500).success).toBe(true);
-    expect(paths(area(500.01))).toEqual(["printAreas.0.safeMarginMm"]);
+  it("a print area is its code and name: margins sent anyway are stripped (owner decision 2026-12-01)", () => {
+    const parsed = printConfigBodySchema.safeParse({
+      ...CUP_BODY,
+      printAreas: [{ ...CUP_BODY.printAreas[0], safeMarginMm: 3, bleedMm: 2 }],
+    });
+    expect(parsed.success && parsed.data.printAreas[0]).toEqual({ code: "BODY", name: "Thân ly" });
   });
 });
 

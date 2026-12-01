@@ -65,3 +65,26 @@ export function selectableForAll(
     .filter((c) => target === null || !c.deliveryKey || c.deliveryKey === target)
     .map((c) => c.shipmentId);
 }
+
+/**
+ * D58 §2.H × VC-13: lô đi cùng (hàng giao lại của CÙNG đơn — HOP-DONG-API §1.11 "redelivery riders are of the same order")
+ * dùng chung khoá giao với lô được chọn, nên thường đi qua khoá. Phòng khi không như vậy: lô đi cùng khác khoá (`key`, hoặc
+ * khoá của chính lô vừa chọn khi chưa khoá) KHÔNG được tự thêm — cảnh báo "thiếu lô đi cùng" nói việc còn lại, BE quyết.
+ * Bật ghép đơn / chưa biết công tắc → giữ nguyên.
+ */
+export function companionsWithinKey(
+  candidates: readonly Pick<CandidateShipment, "shipmentId" | "deliveryKey">[],
+  shipmentId: string,
+  companions: readonly string[],
+  key: string | null,
+  consolidationAllowed: boolean | null,
+): string[] {
+  if (consolidationAllowed !== false) return [...companions];
+  const keyOf = new Map(candidates.map((c) => [c.shipmentId, c.deliveryKey ?? null]));
+  const target = key ?? keyOf.get(shipmentId) ?? null;
+  if (target === null) return [...companions];
+  return companions.filter((id) => {
+    const own = keyOf.get(id) ?? null;
+    return own === null || own === target;
+  });
+}

@@ -52,7 +52,6 @@ export type {
   PathCmd,
   PrintSurface,
   SurfacePoint,
-  SurfaceRegion,
   SurfaceSet,
   SurfaceTarget,
 } from "./surface-types";

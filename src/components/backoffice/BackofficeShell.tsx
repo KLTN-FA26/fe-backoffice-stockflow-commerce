@@ -108,6 +108,7 @@ import {
   ORDER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   QUOTE_PERMISSIONS,
+  REDELIVERY_REFUND_LABELS,
   CHAT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -791,6 +792,16 @@ export const NAV_GROUPS: NavGroup[] = [
         href: PAYMENT_ROUTES.refunds.list,
         icon: Undo2,
         permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
+      },
+      {
+        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay. Việc của người làm hoàn tiền (VIEW_PAGE
+        // hoàn tiền) và đọc được ca (`sales-orders:READ` của endpoint `refunds-owed`); BE kiểm lại.
+        id: "redelivery-refunds",
+        label: REDELIVERY_REFUND_LABELS.navLabel,
+        href: PAYMENT_ROUTES.redeliveryRefunds,
+        icon: Undo2,
+        permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
+        allPermissions: [ORDER_PERMISSIONS.read],
       },
       {
         // Hoá đơn VAT điện tử theo lần giao (docs 21) — BE `einvoices` (route `/invoicing/einvoices`)

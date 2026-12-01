@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
 
+import { RidesWithBadge } from "./RidesWithBadge";
+
 import type { CandidateShipment } from "@/features/load-planning/plan-types";
 
 const L = UI_LABELS.loadPlan.createForm;
@@ -23,17 +25,20 @@ export interface ShipmentTableShows {
 }
 
 /**
- * Một lô ứng viên. `blocked` (VC-13, tắt ghép đơn): lô khác khách / địa chỉ với lô đã chọn — ô tick khoá và dòng nói vì
+ * Một lô ứng viên, kèm huy hiệu "Đi cùng …" của hàng giao lại (D58 §2.H). `blocked` (VC-13, tắt ghép đơn): lô khác khách / địa chỉ với lô đã chọn — ô tick khoá và dòng nói vì
  * sao (không chỉ ở `title`, S01-13 / R7).
  */
 export function ShipmentTableRow({
   candidate,
+  allShipments,
   checked,
   blocked,
   shows,
   onToggle,
 }: {
   candidate: CandidateShipment;
+  /** Mọi ứng viên (kể cả dòng đang bị ô tìm lọc) — để đổi id lô đi cùng thành mã (D58 §2.H). */
+  allShipments: readonly CandidateShipment[];
   checked: boolean;
   blocked: boolean;
   shows: ShipmentTableShows;
@@ -57,6 +62,7 @@ export function ShipmentTableRow({
       </TableCell>
       <TableCell className="text-[0.8125rem]">
         <span className="font-mono">{candidate.code}</span>
+        <RidesWithBadge candidate={candidate} allShipments={allShipments} />
         {blocked && (
           <span id={whyId} className="text-ink-tertiary block text-xs">
             {FC.otherDelivery}

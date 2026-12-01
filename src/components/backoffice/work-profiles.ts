@@ -243,7 +243,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     ],
     // Sale theo dõi sản xuất ở "Tiến độ đơn của khách"; trang "Đơn sản xuất" (tab Cần lập / Tiến độ / Tất cả) là của
     // Điều phối sản xuất — không vào menu Sale (lịch sản xuất cũ đã gộp vào đó, develop #348)
-    hidden: ["attributes", "production-orders"],
+    // Phí giao lại phải hoàn (D58 §2.L) là việc Kế toán hoàn tay — Sale theo dõi ở "Tiến độ hoàn tiền"
+    hidden: ["attributes", "production-orders", "redelivery-refunds"],
   },
   "sales-lead": {
     key: "sales-lead",
@@ -296,7 +297,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
     ],
     // KE-HOACH §3.2: Đơn sản xuất thành tab tra cứu (mở từ đơn / tiến độ), không là mục riêng
-    hidden: ["production-orders", "producers", "warehouse-capacity"],
+    hidden: ["production-orders", "producers", "warehouse-capacity", "redelivery-refunds"],
   },
   finance: {
     key: "finance",
@@ -322,6 +323,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "einvoice-register",
         "einvoice-settings",
         "refunds",
+        "redelivery-refunds",
         "returns",
       ]),
       group("finance", G.reconcile, Scale, ["customers", "contracts", "orders"]),

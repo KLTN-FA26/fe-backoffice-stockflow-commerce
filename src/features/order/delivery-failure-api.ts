@@ -1,20 +1,17 @@
 /**
- * Lô hàng hoàn về — API (BE `DeliveryFailureController`, WF-05 GH-1; docs 09 §4.3, 17 §4.8):
+ * Lô hàng hoàn về — API đọc + chấm dứt (BE `DeliveryFailureController`, WF-05 GH-1, D58; docs 17 §4.15):
  *
- *   GET  /orders/delivery-failures?status&responsibleToMe&limit — sales-orders:READ (back office; WM chỉ thấy kho mình;
- *        `responsibleToMe` — HOP-DONG-API-1 §C-Q Q-6)
- *   GET  /orders/delivery-failures/count?status&responsibleToMe → {count} — cùng guard (Q-7): tổng thật khi danh sách bị cắt
- *   GET  /orders/{orderId}/delivery-failures               — sales-orders:READ
- *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation {note, agreedFee?, feeBearer?}
- *        — sales-order-cancellations:UPDATE
- *   POST /orders/{orderId}/delivery-failures/cancellation  {note, agreedFee?, feeBearer?}  (chưa có hồ sơ)
- *        — sales-order-cancellations:UPDATE
+ *   GET  /orders/delivery-failures?status&responsibleToMe&overdue&limit — sales-orders:READ (WM chỉ thấy ca hàng về kho
+ *        mình; `responsibleToMe` Q-6; `overdue` D58: quá hạn khách trả lời)
+ *   GET  /orders/delivery-failures/count?status&responsibleToMe&overdue → {count} — cùng guard (Q-7)
+ *   GET  /orders/{orderId}/delivery-failures               — sales-orders:READ, ca cũ nhất trước
+ *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation
+ *        {note, agreedFee?, feeBearer?, cause?, basis?, otherCauses?} — sales-order-cancellations:UPDATE
+ *   POST /orders/{orderId}/delivery-failures/cancellation  (chưa có ca) — cùng body, thực tế chỉ `basis = AGREED`
  *   `feeBearer` (`CUSTOMER` | `COMPANY`, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
  *
- * "Giao lại" (`…/redelivery`) BE đã xoá ở PR #377 (gửi lại = đơn mới, Q-12) — FE không gọi nữa (WF-05 BO-01). Hai lệnh
- * huỷ chỉ còn cho đơn cũ đang giữ vì giao thất bại (Q-13).
- *
- * Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200). Mọi thao tác ghi gửi kèm Idempotency-Key.
+ * Giao lại / rút quyết định / gợi ý phí: `redelivery-api.ts`. Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
+ * Mọi thao tác ghi gửi kèm Idempotency-Key.
  */
 
 import { z } from "zod";
@@ -29,25 +26,31 @@ import {
   deliveryFailureCaseSchema,
 } from "./delivery-failure-schemas";
 
-import type { CancelUndeliveredValues, DeliveryFailureCase } from "./delivery-failure-schemas";
+import type { CancelUndeliveredValues } from "./delivery-failure-input-schemas";
+import type { DeliveryFailureCase } from "./delivery-failure-schemas";
 
 export interface ListDeliveryFailureParams {
   /** BE `DeliveryFailureCase.Status`; vắng = mọi trạng thái. */
   status?: "OPEN" | "REDELIVERY" | "REDELIVERED" | "CANCELLED";
   /** Q-6: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
   responsibleToMe?: boolean;
+  /** D58: chỉ ca quá hạn khách trả lời (BE mặc định false). */
+  overdue?: boolean;
 }
+
+/** Tham số query chung của danh sách và số đếm: cờ false không gửi (BE mặc định false). */
+const listQuery = (params: ListDeliveryFailureParams) => ({
+  status: params.status,
+  responsibleToMe: params.responsibleToMe || undefined,
+  overdue: params.overdue || undefined,
+});
 
 export async function listDeliveryFailures(
   params: ListDeliveryFailureParams,
   signal?: AbortSignal,
 ): Promise<DeliveryFailureCase[]> {
   const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures`, {
-    params: {
-      status: params.status,
-      responsibleToMe: params.responsibleToMe || undefined,
-      limit: DELIVERY_FAILURE_LIMITS.listLimit,
-    },
+    params: { ...listQuery(params), limit: DELIVERY_FAILURE_LIMITS.listLimit },
     signal,
   });
   return deliveryFailureCaseListSchema.parse(data);
@@ -62,10 +65,25 @@ export async function countDeliveryFailures(
   signal?: AbortSignal,
 ): Promise<number> {
   const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures/count`, {
-    params: { status: params.status, responsibleToMe: params.responsibleToMe || undefined },
+    params: listQuery(params),
     signal,
   });
   return countSchema.parse(data).count;
+}
+
+/**
+ * Ca có phí giao lại phải hoàn tay (D58 §2.L): `GET /orders/delivery-failures/refunds-owed?limit&responsibleToMe`,
+ * `sales-orders:READ` (không giới hạn kho), mới nhất trước, chỉ ca có `redeliveryFeeRefundOwed > 0`.
+ */
+export async function listRedeliveryRefundsOwed(
+  params: { limit: number; responsibleToMe?: boolean },
+  signal?: AbortSignal,
+): Promise<DeliveryFailureCase[]> {
+  const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures/refunds-owed`, {
+    params: { limit: params.limit, responsibleToMe: params.responsibleToMe || undefined },
+    signal,
+  });
+  return deliveryFailureCaseListSchema.parse(data);
 }
 
 export async function listOrderDeliveryFailures(
@@ -81,17 +99,20 @@ const casePath = (orderId: string, caseId: string, step: string) =>
 
 export type CancelUndeliveredInput = CancelUndeliveredValues & {
   orderId: string;
-  /** Vắng = huỷ khi chưa có hồ sơ (hàng mất trên đường về / kho chưa lập phiếu nhận hàng hoàn). */
+  /** Vắng = chấm dứt khi lô hoàn chưa có ca. */
   caseId?: string;
   idempotencyKey?: string;
 };
 
-/** Huỷ phần chưa giao — theo hồ sơ, hoặc (không `caseId`) khi lô về chưa có hồ sơ. Trả các hồ sơ bị ảnh hưởng. */
+/**
+ * Chấm dứt phần chưa giao — theo ca, hoặc (không `caseId`) khi lô hoàn chưa có ca. Phí 0 thì KHÔNG gửi `agreedFee` /
+ * `feeBearer`. Trả các ca bị ảnh hưởng.
+ */
 export async function cancelUndelivered(
   input: CancelUndeliveredInput,
 ): Promise<DeliveryFailureCase[]> {
-  const { orderId, caseId, idempotencyKey, note, agreedFee, feeBearer } = input;
-  const body = agreedFee ? { note, agreedFee, feeBearer } : { note };
+  const { orderId, caseId, idempotencyKey, agreedFee, feeBearer, ...rest } = input;
+  const body = agreedFee ? { ...rest, agreedFee, feeBearer } : rest;
   const config = idempotencyRequestConfig(idempotencyKey);
   if (caseId) {
     const { data } = await api.post<unknown>(

@@ -84,8 +84,6 @@ export function PrintConfigSummary({
             <TableRow>
               <TableHead>{TEXT.areaColumns.area}</TableHead>
               <TableHead>{TEXT.areaColumns.size}</TableHead>
-              <TableHead>{TEXT.areaColumns.safeMargin}</TableHead>
-              <TableHead>{TEXT.areaColumns.bleed}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -98,8 +96,6 @@ export function PrintConfigSummary({
                     formatMm(area.heightMm),
                   )}
                 </TableCell>
-                <TableCell className="tabular-nums">{formatMm(area.safeMarginMm)}</TableCell>
-                <TableCell className="tabular-nums">{formatMm(area.bleedMm)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

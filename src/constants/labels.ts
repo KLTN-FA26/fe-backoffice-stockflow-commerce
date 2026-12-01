@@ -304,7 +304,6 @@ export const UI_LABELS = {
     },
     // Trang chi tiết dạng object page ERP (backoffice-erp-ui B10–B14)
     object: {
-      idLabel: "Mã phiếu",
       profile: "Hồ sơ phiếu nhận",
       lifecycle: "Vòng đời phiếu nhận",
       moreActions: (number: string) => `Thao tác khác — ${number}`,
@@ -325,6 +324,8 @@ export const UI_LABELS = {
         `Huỷ ${number}? Chỉ phiếu nháp mới huỷ được; thùng đã cấp mã bị huỷ theo. Không thể khôi phục.`,
     },
     dateRangeInvalid: "Ngày bắt đầu sau ngày kết thúc — không có phiếu nào khớp.",
+    /** Chip lọc Đơn sản xuất khi chưa tra được mã đơn — không hiện id (backoffice-erp-ui B17b). */
+    productionOrderUnknown: "Đơn đang chọn",
   },
   shipping: SHIPPING_UI_LABELS,
   vehicleType: VEHICLE_TYPE_UI_LABELS,

@@ -16,8 +16,52 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { GoodsReceiptRow } from "@/features/receipt/types";
 import type { ReceiptListState } from "./useReceiptListState";
 
+/** EmptyState bỏ khung khi nằm trong thân bảng (backoffice-erp-ui A7). */
+const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
+
 /**
- * Vùng bảng — tách 4 trạng thái (api-conventions §8): tải lần đầu, lỗi tải, chưa có phiếu, lọc
+ * Rỗng nằm TRONG thân bảng — giữ header và nút lọc ở header cột để còn bỏ lọc (backoffice-erp-ui A7). Hai loại
+ * rỗng tách riêng: chưa có phiếu khác lọc không ra kết quả.
+ */
+function ReceiptEmpty({ s }: { s: ReceiptListState }) {
+  if (s.emptyState === "none") return null;
+  if (s.emptyState === "no-receipts") {
+    return (
+      <EmptyState
+        className={IN_TABLE}
+        icon={<FileText className="size-8" />}
+        title="Chưa có phiếu nhận"
+        description="Chưa có lần nhận hàng nào. Phiếu nhập được lập theo Đơn sản xuất khi hàng về."
+      />
+    );
+  }
+  const invalidPage = s.emptyState === "invalid-page";
+  return (
+    <EmptyState
+      className={IN_TABLE}
+      icon={<FileText className="size-8" />}
+      title={invalidPage ? "Trang không còn dữ liệu" : "Không tìm thấy kết quả"}
+      description={
+        invalidPage
+          ? "Trang hiện tại vượt quá số trang có dữ liệu."
+          : "Không có phiếu nhận nào khớp từ khoá hoặc bộ lọc hiện tại."
+      }
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => (invalidPage ? void s.filters.setPage(1) : s.clearFilters())}
+        >
+          {invalidPage ? "Về trang đầu" : "Bỏ bộ lọc"}
+        </Button>
+      }
+    />
+  );
+}
+
+/**
+ * Vùng bảng — tách các trạng thái (api-conventions §8): tải lần đầu, lỗi tải, chưa có phiếu, lọc
  * không ra kết quả. Lỗi tải KHÔNG bị nuốt thành "Không có dữ liệu".
  */
 export function ReceiptListBody({
@@ -41,40 +85,6 @@ export function ReceiptListBody({
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-receipts") {
-    return (
-      <EmptyState
-        icon={<FileText className="size-8" />}
-        title="Chưa có phiếu nhận"
-        description="Chưa có lần nhận hàng nào. Phiếu nhập được lập theo Đơn sản xuất khi hàng về."
-      />
-    );
-  }
-  if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
-    const invalidPage = s.emptyState === "invalid-page";
-    return (
-      <EmptyState
-        icon={<FileText className="size-8" />}
-        title={invalidPage ? "Trang không còn dữ liệu" : "Không tìm thấy kết quả"}
-        description={
-          invalidPage
-            ? "Trang hiện tại vượt quá số trang có dữ liệu."
-            : "Không có phiếu nhận nào khớp từ khoá hoặc bộ lọc hiện tại."
-        }
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => (invalidPage ? void filters.setPage(1) : s.clearFilters())}
-          >
-            {invalidPage ? "Về trang đầu" : "Bỏ bộ lọc"}
-          </Button>
-        }
-      />
-    );
-  }
-
   const page = query.data;
   return (
     <>
@@ -102,6 +112,7 @@ export function ReceiptListBody({
           onPageSizeChange: s.changePageSize,
         }}
         serverSorting={{ key: s.sort.key, direction: s.sort.direction, onChange: s.changeSort }}
+        emptyState={<ReceiptEmpty s={s} />}
       />
     </>
   );

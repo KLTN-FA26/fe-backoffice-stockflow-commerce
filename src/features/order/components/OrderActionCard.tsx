@@ -17,6 +17,7 @@ import { releaseBlockers } from "../release-rules";
 
 import { CreditApproveAction } from "./credit-hold/CreditApproveAction";
 import { CreditRejectAction } from "./credit-hold/CreditRejectAction";
+import { useRemainderClosureGate } from "./delivery-failure/useRemainderClosureGate";
 import { DANGER_ORDER, holdGuidanceFor, noActionReason, PRIMARY_ORDER } from "./order-action-rules";
 import { OrderCancelAction } from "./OrderCancelAction";
 import { OrderCreateTaskLink } from "./OrderCreateTaskLink";
@@ -57,7 +58,9 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
     enabled:
       canRelease && can(PAYMENT_INSTALLMENT_PERMISSIONS.read) && order.status === "Pending Payment",
   });
-  const actions = allowedOrderActions(order.status, can, orderActionContextOf(order));
+  const allowed = allowedOrderActions(order.status, can, orderActionContextOf(order));
+  const remainder = useRemainderClosureGate(order, allowed, can);
+  const actions = remainder.actions;
   const has = (code: OrderActionCode) => actions.some((a) => a.code === code);
   const onHold = order.status === "On Hold";
   // Giữ do hệ thống: nói rõ phải xử lý ở đâu thay vì để người dùng tìm nút "Gỡ giữ" không có
@@ -69,7 +72,7 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
     can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve)
       ? ORDER_ACTION_LABELS.shipmentsHint
       : null;
-  const guidance = holdGuidance ?? shipmentsHint;
+  const guidance = holdGuidance ?? shipmentsHint ?? remainder.hint;
   // Lý do biết trước chưa ra lệnh xuất kho được: chỉ cho người có quyền release; nói ra thay vì ẩn nút.
   // UI-only — Backend phải re-check (docs 07 BR-01, 15 BR-07, 17 BR-02).
   const blockers = canRelease ? releaseBlockers(order, payment.data) : [];

@@ -70,6 +70,11 @@ export const beLoadShipmentSchema = z.object({
   loadedCount: count,
   taskId: z.string().nullish(),
   packages: z.array(beLoadParcelSchema),
+  /** D58 §2.H: lô phải đi cùng xe (hàng giao lại ↔ lô của đợt); vắng → rỗng. */
+  ridesWithShipmentIds: z
+    .array(z.string())
+    .nullish()
+    .transform((ids) => ids ?? []),
 });
 
 /**

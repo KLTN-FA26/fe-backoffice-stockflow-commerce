@@ -21,6 +21,12 @@ import { LayoutSchema } from "./schemas";
 /** BE `UnloadReasonCode` (SCRUM-474 UNLOAD-DESIGN điểm 7): XE_HONG, SAI_XE, KIEN_KHONG_VUA, KHAC. */
 const unloadReasonCodeSchema = z.enum(UNLOAD_REASON_CODES);
 
+/** `ridesWithShipmentIds` (D58 §2.H): rỗng nếu không ràng buộc; vắng (BE cũ) → rỗng. */
+const ridesWith = z
+  .array(z.string())
+  .nullish()
+  .transform((ids) => ids ?? []);
+
 export const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
 
 /** `LoadPlans.ParcelView`: kiện kèm xe đã xếp (`vehicleSeq`) hoặc lý do chưa xếp (`unplacedReason`). */
@@ -79,6 +85,8 @@ export const beCandidateShipmentSchema = z.object({
   weightKg: beDecimal,
   volumeMm3: z.number(),
   packages: z.array(beParcelSchema),
+  /** D58 §2.H: lô phải đi cùng (hàng giao lại ↔ lô của đợt); vắng / BE cũ → không ràng buộc. */
+  ridesWithShipmentIds: ridesWith,
 });
 
 export const beCandidateListSchema = z.array(beCandidateShipmentSchema);
@@ -121,6 +129,7 @@ const beShipmentInPlanSchema = z.object({
   orderNumber: z.string().nullish(),
   allowPartialShipment: z.boolean(),
   packageCount: z.number().int(),
+  ridesWithShipmentIds: ridesWith,
 });
 
 /** Chuyến xe (dispatch load) mà một xe đã chốt trở thành; PLANNED tới khi PR E đặt xe. */

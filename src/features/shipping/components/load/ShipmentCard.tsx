@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 
-import { UI_LABELS } from "@/constants";
+import { LOAD_PLAN_RIDE_LABELS, UI_LABELS } from "@/constants";
 import { isShipmentComplete } from "@/features/shipping/selectors";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,11 @@ const L = UI_LABELS.shipping.load;
 
 interface ShipmentCardProps {
   shipment: LoadShipment;
+  /**
+   * D58 §2.H: mã các lô trên chuyến mà lô này phải đi cùng (hàng giao lại ↔ lô của đợt) — để kho biết khi quét và bàn
+   * giao. Lô đi cùng không nằm trên chuyến này thì không có mã ở đây (BE vẫn chặn bàn giao nếu sai).
+   */
+  ridesWithCodes?: readonly string[];
   /** Lô này chặn việc bàn giao (BE nêu tên lô) → viền đỏ + lý do. */
   refusal?: HandoverRefusal | null;
   canUnscan: boolean;
@@ -32,6 +37,7 @@ interface ShipmentCardProps {
  */
 export function ShipmentCard({
   shipment,
+  ridesWithCodes = [],
   refusal,
   canUnscan,
   unscanning,
@@ -49,6 +55,11 @@ export function ShipmentCard({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <ShipmentIdentity shipment={shipment} />
+          {ridesWithCodes.length > 0 && (
+            <span className="bg-bg-muted text-ink-secondary rounded-[var(--r-sm)] px-1.5 py-0.5 text-xs font-medium">
+              {LOAD_PLAN_RIDE_LABELS.ridesWith(ridesWithCodes.join(", "))}
+            </span>
+          )}
           {complete && (
             <span className="text-positive inline-flex items-center gap-1 text-xs font-medium">
               <CheckCircle2 className="size-3.5" aria-hidden /> {L.shipmentComplete}

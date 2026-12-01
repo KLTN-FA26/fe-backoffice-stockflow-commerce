@@ -29,7 +29,10 @@ export function ObjectHeader({
   statusInline = false,
 }: {
   name: string;
-  /** Mã / id phụ dưới tên. Bỏ khi tên đã là mã người đọc được (vd số chứng từ) — không lộ UUID vô nghĩa. */
+  /**
+   * Mã nghiệp vụ phụ dưới tên (vd mã giao dịch ngân hàng). KHÔNG truyền id kỹ thuật (UUID) — tên / số chứng từ ở
+   * `name` đã định danh đối tượng (backoffice-erp-ui B17b).
+   */
   code?: string;
   codeLabel?: string;
   /** Chấm trạng thái (domain `order`), hoặc truyền sẵn một node trạng thái riêng. */

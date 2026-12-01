@@ -23,6 +23,8 @@ interface ReleaseWarehouseFieldProps {
   chosenWarehouseId?: string | null;
   /** Tên kho BE kèm sẵn trên đơn (nếu có) — dùng thay cho tra danh mục kho. */
   chosenWarehouseName?: string | null;
+  /** Dòng giải thích dưới kho đã khoá (mặc định: kho Sale chọn; D58: kho hàng hoàn về). */
+  chosenHint?: string;
 }
 
 /**
@@ -36,6 +38,7 @@ export function ReleaseWarehouseField({
   error,
   chosenWarehouseId,
   chosenWarehouseName,
+  chosenHint,
 }: ReleaseWarehouseFieldProps) {
   const L = ORDER_RELEASE_LABELS;
   const id = useId();
@@ -65,7 +68,7 @@ export function ReleaseWarehouseField({
                 : chosen.name
               : L.chosenWarehouseUnknown)}
         </p>
-        <p className="text-ink-tertiary mt-0.5 text-xs">{L.chosenWarehouseHint}</p>
+        <p className="text-ink-tertiary mt-0.5 text-xs">{chosenHint ?? L.chosenWarehouseHint}</p>
         {error && (
           <p role="alert" className="text-danger mt-1 text-xs">
             {error}

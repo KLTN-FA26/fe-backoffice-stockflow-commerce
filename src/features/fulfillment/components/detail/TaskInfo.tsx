@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 
-import { ADMIN_ROUTES, ORDER_PERMISSIONS, PICK_DESTINATION, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  ORDER_PERMISSIONS,
+  PICK_DESTINATION,
+  REDELIVERY_TASK_LABELS,
+  UI_LABELS,
+} from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 
 import { InfoItem, Section, assigneeLabel, orderLabel } from "../primitives";
+import { RedeliveryTaskBadge } from "../RedeliveryTaskBadge";
 
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
 import type { FulfillmentTask } from "@/features/fulfillment/types";
@@ -50,6 +57,25 @@ export function TaskInfo({
             )
           }
         />
+        {task.redeliveryCaseId && (
+          // D58 §2.G: task của ca giao lại → link sang khối "Lô hàng hoàn về" của đơn
+          <InfoItem
+            label={REDELIVERY_TASK_LABELS.field}
+            value={
+              <span className="inline-flex flex-col items-start gap-1">
+                <RedeliveryTaskBadge task={task} />
+                {actor.can(ORDER_PERMISSIONS.viewPage) && (
+                  <Link
+                    href={ADMIN_ROUTES.orders.deliveryFailureCases(task.orderId)}
+                    className="text-accent-text text-xs hover:underline"
+                  >
+                    {REDELIVERY_TASK_LABELS.openCase}
+                  </Link>
+                )}
+              </span>
+            }
+          />
+        )}
         <InfoItem
           label={FIELD.assignee}
           value={

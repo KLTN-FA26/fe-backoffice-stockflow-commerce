@@ -41,8 +41,34 @@ export const RECEIPT_COUNT_LABELS = {
         .filter(Boolean)
         .join(" · "),
     retry: "Thử lại",
-    deliveryNote: "Số phiếu giao",
-    deliveryNotePlaceholder: "Số phiếu giao của đơn vị sản xuất",
+    /** Khối tóm tắt Đơn sản xuất vừa chọn — đủ để biết sẽ nhận gì trước khi lập phiếu. */
+    summary: {
+      title: "Hàng sẽ nhận theo đơn này",
+      producer: "Đơn vị giao (sản xuất)",
+      producerMissing: "Đơn chưa ghi đơn vị sản xuất",
+      // BE chỉ trả đơn vị sản xuất cho người có `production-dispatch:READ` (QUYET-DINH B6, F4)
+      producerHidden: "Ẩn với quyền của bạn — xem trên phiếu giao",
+      expected: "Giao dự kiến",
+      needBy: "Cần hàng trước",
+      remaining: "Còn nhận",
+      remainingValue: (cartons: number, ordered: number, units: string) =>
+        `${cartons}/${ordered} thùng · ${units} sp`,
+      caption: "Dòng của đơn sản xuất: số thùng đặt, đã nhận và còn nhận",
+      sku: "SKU",
+      ordered: "Thùng đặt",
+      received: "Đã nhận",
+      open: "Còn nhận",
+      perCarton: "SL/thùng",
+      openUnits: "SL còn nhận",
+      done: "Đã nhận đủ",
+      hint: "Kiểm đếm theo thùng ở bước sau; số nhận vượt số còn lại sẽ bị chặn.",
+    },
+    // Không bắt buộc: bước bắt buộc chỉ là chọn đúng Đơn sản xuất (docs 03 §4.1 bước 1); phiếu giao là giấy của đơn
+    // vị sản xuất gửi kèm hàng (glossary "Delivery note") — ghi lại để đối chiếu khi số thùng lệch
+    deliveryNote: "Số phiếu giao (không bắt buộc)",
+    deliveryNotePlaceholder: "Số in trên phiếu giao, vd PXK-PRD-…",
+    deliveryNoteHint: (producer: string | null | undefined) =>
+      `Số trên phiếu giao ${producer ?? "đơn vị sản xuất"} gửi kèm hàng — ghi để đối chiếu khi số thùng lệch.`,
     note: "Ghi chú",
     submit: "Lập phiếu",
   },
@@ -56,15 +82,15 @@ export const RECEIPT_COUNT_LABELS = {
     caption: "Kiểm đếm theo dòng đơn sản xuất",
     headers: {
       sku: "SKU",
-      production: "Đã nhận / đặt (thùng)",
+      production: "Đã nhận / đặt",
       location: "Khu nhận",
       cartons: "Thùng phiếu này",
       result: "Đối chiếu",
     },
-    openCartons: (cartons: number) => `còn nhận ${cartons} thùng`,
     /** Số thùng đã nhận / đặt của dòng Đơn sản xuất — có đơn vị (S12-4). */
-    receivedOfOrdered: (received: number, ordered: number) =>
-      `Đã nhận ${received}/${ordered} thùng`,
+    receivedOfOrdered: (received: number, ordered: number) => `${received}/${ordered} thùng`,
+    /** Dòng phụ dưới số đã nhận: còn bao nhiêu thùng, mỗi thùng bao nhiêu cái (số cái đã định dạng). */
+    openAndPerCarton: (open: number, units: string) => `còn ${open} · ${units} cái/thùng`,
     /** Thùng đã đếm trong phiếu này của dòng: "Đã đếm 10/10 thùng". */
     countedOfOpen: (counted: number, open: number) => `Đã đếm ${counted}/${open} thùng`,
     // Một khu nhận cho cả phiếu (sửa riêng từng dòng khi cần)
@@ -72,12 +98,12 @@ export const RECEIPT_COUNT_LABELS = {
     allLocationPlaceholder: "Chọn khu cho mọi dòng",
     allLocationMixed: "Mỗi dòng một khu",
     allLocationHint: "Áp cho mọi dòng; sửa riêng từng dòng ở cột Khu nhận.",
-    perCarton: (units: number) => `${units} cái / thùng`,
     lot: (code: string) => `Lô ${code} (tự gán)`,
     cartonsAndUnits: (cartons: number, units: number) => `${cartons} thùng · ${units} cái`,
     unitsOnly: (units: number) => `${units} cái`,
-    newCartons: "Thêm thùng mới",
-    existingCartons: (count: number) => `Đã có ${count} thùng — nhập số thùng thêm`,
+    // Nhãn nằm bên phải ô số (cùng hàng với ô Khu nhận), không đặt trên ô làm lệch hàng
+    newCartons: "thùng mới",
+    existingCartons: (count: number) => `Đã có ${count} thùng — nhập số thêm`,
     newCartonsAria: (sku: string) => `Số thùng mới của ${sku}`,
     locationAria: (sku: string) => `Khu nhận của ${sku}`,
     locationPlaceholder: "Chọn khu",
@@ -87,7 +113,7 @@ export const RECEIPT_COUNT_LABELS = {
     areasLoadError: "Không tải được danh sách khu nhận hàng của kho",
     removeCarton: (lpn: string) => `Bỏ thùng ${lpn}`,
     restoreCarton: (lpn: string) => `Giữ lại thùng ${lpn}`,
-    voidHint: "Thùng gạch ngang sẽ thành Void khi lưu.",
+    voidHint: "Thùng gạch ngang sẽ bị bỏ khỏi phiếu khi lưu.",
     save: "Lưu kiểm đếm",
     discard: "Bỏ thay đổi",
     dirtyBlocksConfirm: "Còn thay đổi kiểm đếm chưa lưu — lưu trước khi xác nhận",

@@ -13,10 +13,10 @@ import type {
   PrintAreaCode,
 } from "./model-types";
 
-/** What a measured model cannot tell: margins and file rules (spec 2026-11-13 print-config §6). */
+/** What a measured model cannot tell: the file rules (spec 2026-11-13 print-config §6). No margins (owner decision 2026-12-01). */
 export type TemplateDefaults = {
-  cup: { safeMarginMm: number; bleedMm: number; maxColors: number | null };
-  bag: { safeMarginMm: number; bleedMm: number; maxColors: number | null };
+  cup: { maxColors: number | null };
+  bag: { maxColors: number | null };
   minDpi: number;
   allowedFileFormats: string[];
   maxFileSizeMb: number;
@@ -24,8 +24,8 @@ export type TemplateDefaults = {
 };
 
 /**
- * The figures the design mock uses (bleed 2-3 mm, safe margin 3-5 mm; B34: 300 dpi, PNG/JPG,
- * 50 MB). Real values come from the printer; the convention document leaves them open.
+ * The figures the design mock uses (B34: 300 dpi, PNG/JPG, 50 MB). Real values come from the
+ * printer; the convention document leaves them open.
  */
 export const DEFAULT_TEMPLATE_DEFAULTS: TemplateDefaults = {
   cup: { ...PRINT_TEMPLATE_DEFAULTS.cup },
@@ -38,15 +38,12 @@ export const DEFAULT_TEMPLATE_DEFAULTS: TemplateDefaults = {
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
-function cupArea(model: CupModel, margins: TemplateDefaults["cup"]): PrintArea {
-  const { safeMarginMm, bleedMm } = margins;
+function cupArea(model: CupModel): PrintArea {
   const base = {
     code: "BODY" as const,
     name: MODEL3D_TEMPLATE_LABELS.cupBody,
     xMm: 0,
     yMm: 0,
-    safeMarginMm,
-    bleedMm,
     uvMapping: { meshPart: "body" },
   };
   const sector = isCylindricalCup(model) ? null : cupSector(model);
@@ -56,11 +53,9 @@ function cupArea(model: CupModel, margins: TemplateDefaults["cup"]): PrintArea {
         innerRadiusMm: round2(sector.trimInnerMm),
         outerRadiusMm: round2(sector.trimOuterMm),
         sweepRad: round5(sector.sweepRad),
-        seamMm: model.seamMm,
       }
     : { type: "rect" };
-  // The box is the trim's bounding box (the mock's templates carry it so), i.e. the surface
-  // without its bleed ring.
+  // The box is the band's own bounding box (BE `CupGeometry.box`): the surface's `areaBounds`.
   const trim = trimBoundsOf(model);
   return {
     ...base,
@@ -73,7 +68,6 @@ function cupArea(model: CupModel, margins: TemplateDefaults["cup"]): PrintArea {
 function bagAreas(
   model: BagModel,
   printMeshes: readonly { printAreaCode: PrintAreaCode }[],
-  margins: TemplateDefaults["bag"],
 ): PrintArea[] {
   const present = new Set(printMeshes.map((mesh) => mesh.printAreaCode));
   const printableMm = model.heightMm - model.topFoldMm;
@@ -84,15 +78,13 @@ function bagAreas(
     yMm: 0,
     widthMm: code === "FRONT" || code === "BACK" ? model.widthMm : model.gussetMm,
     heightMm: printableMm,
-    safeMarginMm: margins.safeMarginMm,
-    bleedMm: margins.bleedMm,
     shape: { type: "rect" as const },
     uvMapping: { meshPart: code.toLowerCase() },
   }));
 }
 
 /**
- * A full template (print areas, margins, file rules) for a measured model, so the page can draw
+ * A full template (print areas, file rules) for a measured model, so the page can draw
  * the 2D mould and drive the viewer before any back-office screen exists. A cup gets its one
  * `BODY` area, derived from the measured numbers the way the engine derives it; a bag gets a rect
  * for each face the file has (`printMeshes`). The result passes `customizationTemplateSchema`.
@@ -105,9 +97,7 @@ export function templateFromModel(
   const rules = { ...DEFAULT_TEMPLATE_DEFAULTS, ...defaults };
   const margins = model.kind === "parametric-cup" ? rules.cup : rules.bag;
   const printAreas =
-    model.kind === "parametric-cup"
-      ? [cupArea(model, rules.cup)]
-      : bagAreas(model, printMeshes, rules.bag);
+    model.kind === "parametric-cup" ? [cupArea(model)] : bagAreas(model, printMeshes);
   if (printAreas.length === 0) throw new Error("A bag template needs at least one printed face");
   return {
     templateId: "tpl-model-check",

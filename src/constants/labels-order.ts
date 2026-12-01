@@ -17,8 +17,8 @@ export const ORDER_HOLD_REASONS = [
   "CUSTOMER",
   "FRAUD",
   "OTHER",
-  // Đơn cũ trước BE PR #377: lô hãng mang về giữ đơn tới khi Sale quyết hồ sơ (không gỡ tay — HoldReason#resolvedByNote).
-  // Từ #377 lô hoàn về không giữ đơn nữa; mã còn trên đơn cũ (WF-05 Q-13).
+  // D58: hãng báo hoàn (không do lỗi hãng) giữ đơn tới khi Sale quyết mọi ca OPEN — không gỡ tay
+  // (HoldReason#resolvedByNote, BE ORDER_DELIVERY_FAILURE_USE_DECISION).
   "DELIVERY_FAILED",
 ] as const;
 
@@ -47,7 +47,7 @@ export const ORDER_HOLD_REASON_LABELS = {
   CUSTOMER: "Chờ khách xác nhận thay đổi",
   FRAUD: "Nghi ngờ gian lận",
   OTHER: "Lý do khác",
-  DELIVERY_FAILED: "Giao thất bại (đơn cũ) — chờ Sale huỷ phần chưa giao",
+  DELIVERY_FAILED: "Hàng giao không thành công chờ Sale quyết định",
 } as const satisfies Record<(typeof ORDER_HOLD_REASONS)[number], string>;
 
 /**
@@ -58,7 +58,7 @@ export const ORDER_HOLD_GUIDANCE = {
   CREDIT:
     "Đơn bị giữ chờ duyệt công nợ (khách quá hạn hoặc vượt hạn mức) — không gỡ giữ tại đây. Duyệt hoặc từ chối ở màn duyệt công nợ.",
   DELIVERY_FAILED:
-    "Đơn cũ bị giữ vì giao thất bại — không gỡ giữ tại đây. Huỷ phần chưa giao ở khối “Lô hàng hoàn về”; muốn gửi lại hàng thì tạo đơn mới.",
+    "Hàng giao không thành công đã về kho; đơn tạm dừng, chưa xuất được đợt sau. Quyết định ở khối “Lô hàng hoàn về” (giao lại hoặc chấm dứt) trong hạn khách trả lời.",
   UNRESOLVABLE: "Không xác định được lý do giữ — chưa thể gỡ giữ từ màn này. Tải lại trang.",
 } as const;
 
@@ -66,6 +66,8 @@ export const ORDER_HOLD_GUIDANCE = {
 export const ORDER_HOLD_PUBLIC_LABELS: Readonly<Record<string, string>> = {
   AWAITING_CREDIT_APPROVAL: "Chờ duyệt hạn mức công nợ",
   UNDER_REVIEW: "Đang được xem xét",
+  // D58: đơn giữ vì hàng hoàn chờ quyết (BE `HoldReason.DELIVERY_FAILED` → công khai)
+  AWAITING_DELIVERY_DECISION: "Chờ khách chọn giao lại hoặc huỷ phần chưa giao",
 };
 
 /* ── Lý do giao thất bại (BE DeliveryFailureReason) ──────────────────── */

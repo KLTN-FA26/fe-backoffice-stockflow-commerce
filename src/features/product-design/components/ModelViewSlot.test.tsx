@@ -114,12 +114,10 @@ describe("ModelViewSlot: a clean file", () => {
     expect(
       screen.getByRole("img", { name: "Khuôn phẳng của Thân ly, có lưới đánh số" }),
     ).toBeVisible();
-    expect(
-      screen.getByText(/Thân ly: phần in .* mm × .* mm, tràn lề .* mm, lề an toàn .* mm/),
-    ).toBeVisible();
+    expect(screen.getByText(/^Thân ly: phần in .* mm × .* mm$/)).toBeVisible();
     expect(screen.getByText(/Đường mỏng cách nhau 10 mm, đường đậm cách nhau 50 mm/)).toBeVisible();
     expect(screen.getByText(/giãn rộng dần về phía miệng ly/)).toBeVisible();
-    expect(screen.getByText(/Tràn lề: phần hình kéo ra ngoài/)).toBeVisible();
+    expect(screen.getByText(/Đường xám: thân sản phẩm. Đường đỏ: vùng in/)).toBeVisible();
     const turn = screen.getByRole("group", { name: "Xoay model tới từng phần in" });
     expect(turn).toHaveTextContent("Xoay tới mặt trước ly");
     expect(turn).toHaveTextContent("Xoay tới mặt sau ly (đường nối)");

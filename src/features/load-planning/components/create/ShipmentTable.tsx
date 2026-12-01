@@ -45,16 +45,19 @@ function columnsOf(shows: ShipmentTableShows): readonly Column[] {
 }
 
 /**
- * Bảng lô giao ứng viên: tick chọn, mã lô, đơn (kèm có cho giao một phần không), khách / tỉnh / địa chỉ giao, số kiện, khối
+ * Bảng lô giao ứng viên: tick chọn, mã lô (kèm "Đi cùng …", D58 §2.H), đơn (kèm có cho giao một phần không), khách / tỉnh / địa chỉ giao, số kiện, khối
  * lượng, thể tích, giờ sẵn sàng. `blocked` (VC-13): lô bị khoá vì khác khách / địa chỉ với lô đã chọn khi tắt ghép đơn.
  */
 export function ShipmentTable({
   shipments,
+  allShipments,
   selected,
   onToggle,
   blocked = NONE,
 }: {
   shipments: readonly CandidateShipment[];
+  /** Mọi ứng viên (kể cả dòng đang bị ô tìm lọc) — để đổi id lô đi cùng thành mã. */
+  allShipments: readonly CandidateShipment[];
   selected: ReadonlySet<string>;
   onToggle: (shipmentId: string) => void;
   blocked?: ReadonlySet<string>;
@@ -95,6 +98,7 @@ export function ShipmentTable({
             <ShipmentTableRow
               key={candidate.shipmentId}
               candidate={candidate}
+              allShipments={allShipments}
               checked={selected.has(candidate.shipmentId)}
               blocked={blocked.has(candidate.shipmentId)}
               shows={shows}

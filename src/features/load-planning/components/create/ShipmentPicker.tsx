@@ -4,15 +4,25 @@ import { useState } from "react";
 
 import { LOAD_PLAN_LIMITS, UI_LABELS } from "@/constants";
 import { FREIGHT_CONSOLIDATION_LABELS as FC } from "@/constants/labels-freight";
+
 import { formatNumber } from "@/lib/format";
+
 import { formatM3Value } from "@/features/load-planning/lib/dims";
 import { shipmentMatches, sortByReadyAt, totalsOf } from "@/features/load-planning/plan-selectors";
+import { companionsToAdd, missingCompanions } from "@/features/load-planning/ride-together";
+
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { blockedShipmentIds, lockedDeliveryKey, selectableForAll } from "./shipment-selection";
+import { MissingCompanionsAlert } from "./MissingCompanionsAlert";
+import {
+  blockedShipmentIds,
+  companionsWithinKey,
+  lockedDeliveryKey,
+  selectableForAll,
+} from "./shipment-selection";
 import { ShipmentTable } from "./ShipmentTable";
 
 import type { CandidateShipment } from "@/features/load-planning/plan-types";
@@ -39,7 +49,8 @@ interface ShipmentPickerProps {
  * Chọn lô giao nguyên xe chờ xuất của kho (LP-5: chọn NGUYÊN lô — kế hoạch lấy mọi kiện của lô mà kế hoạch khác chưa
  * giữ). Lô có kiện đang ở kế hoạch khác được nhắc rõ; đơn không cho giao một phần được đánh dấu (LP-4). Sắp theo giờ
  * sẵn sàng (sớm nhất trước), ô tìm theo mã lô / số đơn (ô tìm thường — lọc bảng, R2), tổng đang chọn gồm khối lượng và
- * thể tích để so với tải trọng loại xe. BE chưa trả tên khách / tỉnh giao của lô nên bảng chưa có hai cột đó.
+ * thể tích để so với tải trọng loại xe. Chọn lô có cờ đi cùng kéo theo các lô đi cùng (D58 §2.H); tắt ghép đơn thì lô đã
+ * chọn khoá các lô khác khách / địa chỉ (VC-13) và lô đi cùng khác khoá không được tự thêm.
  */
 export function ShipmentPicker({
   warehouseId,
@@ -67,6 +78,19 @@ export function ShipmentPicker({
   const limit = LOAD_PLAN_LIMITS.shipmentsMax;
   const overLimit = candidates.length > limit;
   const allSelected = overLimit ? selected.size >= limit : pickable.every((id) => selected.has(id));
+  // D58 §2.H: chọn lô có cờ đi cùng → chọn luôn các lô đi cùng (trong khoá giao khi tắt ghép đơn); bỏ chọn thì không kéo
+  // theo, chỉ cảnh báo
+  const toggle = (shipmentId: string) => {
+    const companions = companionsWithinKey(
+      candidates,
+      shipmentId,
+      companionsToAdd(candidates, selected, shipmentId),
+      key,
+      consolidationAllowed,
+    );
+    if (companions.length === 0) onToggle(shipmentId);
+    else onSetAll([...selected, shipmentId, ...companions]);
+  };
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -99,10 +123,12 @@ export function ShipmentPicker({
           className="h-8 max-w-sm text-[0.8125rem]"
         />
       )}
+      <MissingCompanionsAlert missing={missingCompanions(candidates, selected)} />
       <ShipmentTable
         shipments={shown}
+        allShipments={candidates}
         selected={selected}
-        onToggle={onToggle}
+        onToggle={toggle}
         blocked={blockedShipmentIds(ordered, selected, key)}
       />
     </div>

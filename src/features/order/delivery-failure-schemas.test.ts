@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CANCEL_UNDELIVERED_DEFAULTS,
-  LOST_CLOSURE_DEFAULTS,
-  cancelUndeliveredInputSchema,
-  deliveryFailureCaseSchema,
-  lostClosureInputSchema,
-} from "./delivery-failure-schemas";
+import { deliveryFailureCaseSchema } from "./delivery-failure-schemas";
 
 /** Fixture theo BE `DeliveryFailureCaseResponse` (Jackson non_null: field null bị bỏ). */
 const beCase = {
@@ -20,7 +14,6 @@ const beCase = {
   receiptNumber: "RR-20261110-0001",
   warehouseId: "w0000000-0000-4000-8000-000000000001",
   failureReason: "REFUSED",
-  customerPaysFailedTrip: true,
   status: "OPEN",
   openedAt: "2026-11-10T03:00:00Z",
   carrierClaim: false,
@@ -62,77 +55,63 @@ describe("deliveryFailureCaseSchema (contract BE DeliveryFailureCaseResponse)", 
   });
 });
 
-describe("lostClosureInputSchema (Q-12, F-5 + PR-0 ORDER_SHIPMENT_LOSS_EVIDENCE_REQUIRED)", () => {
-  it("ghi chú bắt buộc, tối đa 1000", () => {
-    expect(
-      lostClosureInputSchema.safeParse({ ...LOST_CLOSURE_DEFAULTS, evidenceUploadId: "u-1" })
-        .success,
-    ).toBe(false);
-    expect(
-      lostClosureInputSchema.safeParse({ note: "x".repeat(1001), evidenceUploadId: "u-1" }).success,
-    ).toBe(false);
+describe("deliveryFailureCaseSchema — trường D58 (§3.3)", () => {
+  it("BE cũ vắng trường mới → mặc định an toàn: không chờ, không quá hạn, có điều khoản, không lựa chọn, nợ hoàn 0", () => {
+    const parsed = deliveryFailureCaseSchema.parse(beCase);
+    expect(parsed.awaitingReceipt).toBe(false);
+    expect(parsed.awaitingDecision).toBe(false);
+    expect(parsed.overdue).toBe(false);
+    expect(parsed.contractHasFailedDeliveryClause).toBe(true);
+    expect(parsed.decisionOptions).toEqual([]);
+    expect(parsed.nextBatch).toBeNull();
+    expect(parsed.redeliveryFeeState).toBeNull();
+    expect(parsed.redeliveryFeeRefundOwed).toBe(0);
+    expect(parsed.noticeAllowed).toBe(false);
   });
 
-  it("thiếu tệp xác nhận của hãng → không gửi được", () => {
-    const result = lostClosureInputSchema.safeParse({
-      note: "GHN xác nhận mất",
-      evidenceUploadId: "",
+  it("parse ca đã quyết giao kèm đợt sau đủ trường", () => {
+    const parsed = deliveryFailureCaseSchema.parse({
+      ...beCase,
+      status: "REDELIVERY",
+      awaitingDecision: false,
+      goodsBackAt: "2026-11-11T02:00:00Z",
+      replyDays: 7,
+      decisionDueAt: "2026-11-18T17:00:00Z",
+      decidedCause: "CUSTOMER_ABSENT",
+      redeliveryMode: "WITH_NEXT_BATCH",
+      travelsWithBatchId: "b-3",
+      travelsWithBatchSeq: 3,
+      redeliveryFeeNet: 500000,
+      redeliveryFeeTaxRate: 8,
+      redeliveryFeeTax: 40000,
+      redeliveryFeeTotal: 540000,
+      decisionOptions: ["TERMINATE", "WITHDRAW"],
+      terminationFeeBearer: "COMPANY",
+      redeliveryFeeState: "PENDING",
     });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(["evidenceUploadId"]);
+    expect(parsed.redeliveryMode).toBe("WITH_NEXT_BATCH");
+    expect(parsed.travelsWithBatchSeq).toBe(3);
+    expect(parsed.redeliveryFeeTotal).toBe(540000);
+    expect(parsed.decisionOptions).toEqual(["TERMINATE", "WITHDRAW"]);
+    expect(parsed.decidedCause).toBe("CUSTOMER_ABSENT");
+    expect(parsed.terminationFeeBearer).toBe("COMPANY");
   });
 
-  it("đủ → trim ghi chú", () => {
-    expect(
-      lostClosureInputSchema.parse({ note: "  GHN xác nhận mất ", evidenceUploadId: "u-1" }),
-    ).toEqual({ note: "GHN xác nhận mất", evidenceUploadId: "u-1" });
-  });
-});
-
-describe("cancelUndeliveredInputSchema (BE Cancellation + CancellationFeeRequest)", () => {
-  it("không giữ phí → chỉ gửi ghi chú", () => {
-    expect(
-      cancelUndeliveredInputSchema.parse({ ...CANCEL_UNDELIVERED_DEFAULTS, note: "Khách huỷ" }),
-    ).toEqual({ note: "Khách huỷ", agreedFee: undefined, feeBearer: undefined });
-  });
-
-  it("m3: bên chịu phí đã chọn mà không giữ phí → không gửi feeBearer", () => {
-    expect(
-      cancelUndeliveredInputSchema.parse({
-        ...CANCEL_UNDELIVERED_DEFAULTS,
-        note: "Khách huỷ",
-        withFee: false,
-        feeBearer: "COMPANY",
-      }),
-    ).toEqual({ note: "Khách huỷ", agreedFee: undefined, feeBearer: undefined });
-  });
-
-  it("giữ phí → cần đủ số tiền, lý do, nội dung", () => {
-    const base = { ...CANCEL_UNDELIVERED_DEFAULTS, note: "Khách huỷ", withFee: true };
-    expect(cancelUndeliveredInputSchema.safeParse({ ...base, feeAmount: "100000" }).success).toBe(
-      false,
-    );
-    expect(
-      cancelUndeliveredInputSchema.parse({
-        ...base,
-        feeAmount: "100000",
-        feeReason: "Hàng đã in",
-        feeDetail: "Giữ tiền in 50 thùng",
-        feeBearer: "COMPANY",
-      }),
-    ).toEqual({
-      note: "Khách huỷ",
-      agreedFee: { amount: 100000, reason: "Hàng đã in", detail: "Giữ tiền in 50 thùng" },
-      feeBearer: "COMPANY",
+  it("đọc dễ dãi: lựa chọn / cách giao / trạng thái phí / nguyên nhân lạ không làm hỏng trang", () => {
+    const parsed = deliveryFailureCaseSchema.parse({
+      ...beCase,
+      decisionOptions: ["OWN_TRIP", "TELEPORT"],
+      redeliveryMode: "DRONE",
+      redeliveryFeeState: "REFUNDED",
+      decidedCause: "STORM",
+      terminationBasis: "COURT",
+      nextBatch: { seq: "x" },
     });
-    // D50: đủ phí mà chưa chọn bên chịu phí → chặn
-    expect(
-      cancelUndeliveredInputSchema.safeParse({
-        ...base,
-        feeAmount: "100000",
-        feeReason: "Hàng đã in",
-        feeDetail: "Giữ tiền in 50 thùng",
-      }).success,
-    ).toBe(false);
+    expect(parsed.decisionOptions).toEqual(["OWN_TRIP"]);
+    expect(parsed.redeliveryMode).toBeNull();
+    expect(parsed.redeliveryFeeState).toBe("UNKNOWN");
+    expect(parsed.decidedCause).toBe("UNKNOWN");
+    expect(parsed.terminationBasis).toBeNull();
+    expect(parsed.nextBatch).toBeNull();
   });
 });

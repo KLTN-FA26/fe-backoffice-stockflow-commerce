@@ -2,7 +2,7 @@
  * "Lô hàng hoàn về" (`/admin/orders/delivery-failures`, WF-05 BO-01): toolbar kiểu Vercel — trạng thái gửi BE, ô tìm +
  * lọc cột chạy ở FE trên mọi hồ sơ đã tải (BE trả cả danh sách, không phân trang).
  */
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -29,7 +29,6 @@ const apiCase = (patch: Record<string, unknown> = {}) => ({
   receiptNumber: "RR-20261120-0001",
   failureReason: "REFUSED",
   failureNote: "Khách không nhận",
-  customerPaysFailedTrip: true,
   status: "CANCELLED",
   closure: "RECORDED_ON_RETURN",
   openedAt: "2026-11-20T03:00:00Z",
@@ -134,6 +133,47 @@ describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API
       status: undefined,
       responsibleToMe: true,
     });
+  });
+});
+
+describe("Lô hàng hoàn về — Quá hạn trả lời + cột D58 (§2.A)", () => {
+  it("link của ô 'Hàng hoàn quá hạn trả lời' (?status=OPEN&overdue=true) → gửi overdue=true, công tắc bật, có chip", async () => {
+    const spy = await renderList("?status=OPEN&overdue=true");
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy)).toMatchObject({ status: "OPEN", overdue: true });
+    expect(screen.getByRole("switch", { name: "Quá hạn trả lời" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Xoá Quá hạn" })).toBeInTheDocument();
+  });
+
+  it("mặc định không gửi overdue; bật công tắc → gọi lại với overdue=true", async () => {
+    const spy = await renderList();
+    await screen.findByText("SO-20261101-000001");
+    expect(lastParams(spy).overdue).toBeUndefined();
+    await userEvent.setup().click(screen.getByRole("switch", { name: "Quá hạn trả lời" }));
+    await vi.waitFor(() => expect(lastParams(spy).overdue).toBe(true));
+  });
+
+  it("ca chờ quyết: hạn hiện NGÀY CUỐI, huy hiệu Quá hạn, phí giao lại", async () => {
+    mockOrderApiGet(WF4_PERMISSION_SETS.sales, {
+      [LIST_PATH]: () => [
+        apiCase({
+          status: "OPEN",
+          closure: undefined,
+          awaitingDecision: true,
+          decisionDueAt: "2026-11-18T17:00:00Z",
+          replyDays: 7,
+          overdue: true,
+          redeliveryFeeNet: 500000,
+        }),
+      ],
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />, "?status=OPEN");
+    });
+    expect(await screen.findByText("hết ngày 18/11/2026 (7 ngày)")).toBeInTheDocument();
+    // chip "Quá hạn" của thanh cấu hình cũng có chữ này — chỉ xét huy hiệu trong bảng
+    expect(within(screen.getByRole("table")).getByText("Quá hạn")).toBeInTheDocument();
+    expect(screen.getByText(/chưa VAT/)).toBeInTheDocument();
   });
 });
 

@@ -79,8 +79,12 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
     (`stickyHeader`), phân trang; cột có `min-w-*` để cuộn ngang thay vì bóp chữ; có lọc header như mục 5.
     BE không có tham số lọc → tải một lần (tối đa `Pages.MAX_PAGE_SIZE` = 200) rồi lọc + phân trang ở FE,
     ghi rõ phạm vi khi tổng vượt giới hạn.
-17. **Mã kỹ thuật từ BE** (vd `unit:THUNG`, enum, id) đổi sang chữ người đọc được trước khi hiện
-    (vd "Đơn vị: THUNG"); id dài rút gọn, bản đầy đủ ở `title`.
+17. **Mã kỹ thuật từ BE** (vd `unit:THUNG`, enum) đổi sang chữ người đọc được trước khi hiện
+    (vd "Đơn vị: THUNG").
+    17b. **Không hiện id kỹ thuật (UUID) lên UI** — kể cả rút gọn (`01a22d89…29b1`), ở header đối tượng, ô thông số,
+    cột bảng hay chip lọc. Đối tượng định danh bằng mã / số chứng từ người dùng biết (`GR-…`, `PRD-…`, `SO-…`) hoặc tên;
+    BE chưa trả mã đó → tra theo id (`lib/references`) hoặc ghi issue BE, không lấy id thế vào. `ObjectHeader` chỉ nhận
+    `code` là mã nghiệp vụ (vd mã giao dịch ngân hàng); không có thì bỏ trống. id vẫn dùng trong URL, `key`, tham số API.
 
 ## C. Ô nhập & chọn
 
