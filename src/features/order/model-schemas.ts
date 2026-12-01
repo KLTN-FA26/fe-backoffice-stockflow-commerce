@@ -29,8 +29,9 @@ export const orderLineSchema = z.object({
   lineId: z.string(),
   sku: z.string(),
   quantity: z.number().int(),
-  unitPrice: z.number(),
-  lineTotal: z.number(),
+  /** null khi người đọc không xem tiền của đơn (Kho, Điều phối SX). */
+  unitPrice: z.number().nullable(),
+  lineTotal: z.number().nullable(),
   isCustom: z.boolean(),
   designSnapshotId: z.string().nullable(),
   /** Phiếu giữ hàng của dòng — BE chỉ trả mã, chưa có API xem chi tiết reservation. */
@@ -122,7 +123,8 @@ export const orderSchema = z.object({
   sourceQuoteId: z.string().nullish(),
   sourceQuoteNumber: z.string().nullish(),
   status: z.enum(ORDER_READ_STATUSES),
-  totalAmount: z.number(),
+  /** null khi người đọc không xem tiền của đơn (Kho, Điều phối SX). */
+  totalAmount: z.number().nullable(),
   currency: currencyCode,
   placedAt: z.string(),
   recipientName: z.string(),

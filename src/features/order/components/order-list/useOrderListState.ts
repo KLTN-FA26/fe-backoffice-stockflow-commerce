@@ -83,8 +83,9 @@ export function useOrderListState(canRead = true) {
   const totalFrom = extra.totalFrom === "" ? null : Number(extra.totalFrom);
   const totalTo = extra.totalTo === "" ? null : Number(extra.totalTo);
   const rowMatches = (order: Order) =>
-    (totalFrom === null || order.totalAmount >= totalFrom) &&
-    (totalTo === null || order.totalAmount <= totalTo) &&
+    // Đơn không kèm tổng (người đọc không xem tiền) không khớp khi đã lọc theo tổng
+    (totalFrom === null || (order.totalAmount !== null && order.totalAmount >= totalFrom)) &&
+    (totalTo === null || (order.totalAmount !== null && order.totalAmount <= totalTo)) &&
     textIncludes(order.orderNumber, numberText) &&
     (textIncludes(order.recipientName, recipientText) ||
       textIncludes(order.recipientPhone, recipientText));
