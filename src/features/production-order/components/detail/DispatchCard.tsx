@@ -10,10 +10,10 @@ import { formatDateTime } from "@/lib/format/date";
 import { getSlipLink } from "@/features/production-order/api";
 import { productionOrderErrorMessage } from "@/features/production-order/errors";
 
-import { DETAIL_CARD_CLASS, DetailCardTitle, InfoRow } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
 
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
+import { DispatchMessagesTable } from "./DispatchMessagesTable";
 
 import type { ProductionOrder, ProductionOrderDispatch } from "@/features/production-order/types";
 
@@ -49,64 +49,59 @@ export function DispatchCard({
   };
   const messages = dispatch.messages.items;
 
+  const recipient = messages.find((m) => m.recipient)?.recipient;
+  const facts: [string, string][] = [
+    [L.channel, PRODUCER_CHANNEL_LABELS[dispatch.channel]],
+    ...(recipient ? [[L.recipient, recipient] as [string, string]] : []),
+    [
+      L.slip,
+      dispatch.slip ? L.slipCreated(formatDateTime(dispatch.slip.createdAt)) : L.slipMissing,
+    ],
+  ];
+
   return (
-    <section className={DETAIL_CARD_CLASS} aria-label={L.title}>
-      <DetailCardTitle icon={Send}>{L.title}</DetailCardTitle>
-      <InfoRow label={L.channel}>{PRODUCER_CHANNEL_LABELS[dispatch.channel]}</InfoRow>
-      <InfoRow label={L.slip}>
-        {dispatch.slip ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void openSlip()}
-            disabled={opening}
-          >
-            <Download className="size-3.5" /> {opening ? L.downloading : L.downloadSlip}
-          </Button>
-        ) : (
-          <span className="text-ink-tertiary">{L.slipMissing}</span>
-        )}
-      </InfoRow>
+    // Trong tab "Gửi đơn vị": không card / tiêu đề lặp tên tab (backoffice-erp-ui B14) — hàng tóm tắt + nút bên phải,
+    // lịch sử mail là bảng
+    <section aria-label={L.title} className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[0.8125rem]">
+          {facts.map(([label, value]) => (
+            <div key={label} className="flex items-baseline gap-2">
+              <dt className="text-ink-tertiary">{label}</dt>
+              <dd className="text-ink-primary font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex items-center gap-2">
+          {dispatch.slip && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void openSlip()}
+              disabled={opening}
+            >
+              <Download className="text-dot-info size-3.5" aria-hidden />
+              {opening ? L.downloading : L.downloadSlip}
+            </Button>
+          )}
+          {canResend && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setResending(true)}>
+              <Send className="text-dot-info size-3.5" aria-hidden />
+              {L.resend}
+            </Button>
+          )}
+        </div>
+      </div>
       {error && (
         <p role="alert" className="text-danger text-xs">
           {error}
         </p>
       )}
       {dispatch.channel === "PDF" ? (
-        <p className="text-ink-tertiary mt-2 text-xs">{L.pdfChannelHint}</p>
+        <p className="text-ink-tertiary text-xs">{L.pdfChannelHint}</p>
       ) : (
-        <div className="mt-3">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-ink-secondary text-xs font-medium">{L.messages}</h3>
-            {canResend && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setResending(true)}>
-                {L.resend}
-              </Button>
-            )}
-          </div>
-          {messages.length === 0 ? (
-            <p className="text-ink-tertiary text-xs">{L.messagesEmpty}</p>
-          ) : (
-            <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
-              {messages.map((m) => (
-                <li key={`${m.generation}-${m.attemptNumber}-${m.message}`} className="py-1.5">
-                  <p className="text-ink-primary">
-                    {L.message[m.message] ?? m.message} · {L.deliveryStatus[m.status] ?? m.status}
-                    {m.failure ? ` · ${m.failure}` : ""}
-                  </p>
-                  <p className="text-ink-tertiary text-xs tabular-nums">
-                    {L.attempt(m.attemptNumber, m.generation)}
-                    {m.recipient ? ` · ${m.recipient}` : ""}
-                    {m.sentAt || m.attemptedAt
-                      ? ` · ${formatDateTime(m.sentAt ?? m.attemptedAt ?? "")}`
-                      : ""}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <DispatchMessagesTable messages={messages} />
       )}
       {resending && (
         <ConfirmActionDialog kind="resend" order={order} onClose={() => setResending(false)} />

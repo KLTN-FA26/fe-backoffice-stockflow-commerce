@@ -26,36 +26,56 @@ export function ObjectHeader({
   status,
   meta,
   actions,
+  statusInline = false,
 }: {
   name: string;
-  code: string;
-  codeLabel: string;
+  /** Mã / id phụ dưới tên. Bỏ khi tên đã là mã người đọc được (vd số chứng từ) — không lộ UUID vô nghĩa. */
+  code?: string;
+  codeLabel?: string;
   /** Chấm trạng thái (domain `order`), hoặc truyền sẵn một node trạng thái riêng. */
   status: { tone: string; label: string } | ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
+  /** Trạng thái nằm cùng hàng với tên (tên ngắn như số chứng từ); dòng dưới chỉ còn mã + `meta`. */
+  statusInline?: boolean;
 }) {
+  const statusNode = isToneStatus(status) ? (
+    <StatusDot domain="order" status={status.tone} label={status.label} size="sm" />
+  ) : (
+    status
+  );
+  const title = (
+    <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight break-words">
+      {name}
+    </h1>
+  );
+  const subline = code || meta || !statusInline;
   return (
     <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0 space-y-1.5">
-        <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight break-words">
-          {name}
-        </h1>
-        <div className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
-          <span
-            title={code}
-            aria-label={`${codeLabel} ${code}`}
-            className="text-accent-text font-[family-name:var(--font-mono)] font-medium"
-          >
-            {shortId(code)}
-          </span>
-          {isToneStatus(status) ? (
-            <StatusDot domain="order" status={status.tone} label={status.label} size="sm" />
-          ) : (
-            status
-          )}
-          {meta}
-        </div>
+        {statusInline ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {title}
+            {statusNode}
+          </div>
+        ) : (
+          title
+        )}
+        {subline && (
+          <div className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
+            {code && (
+              <span
+                title={code}
+                aria-label={`${codeLabel ?? ""} ${code}`.trim()}
+                className="text-accent-text font-[family-name:var(--font-mono)] font-medium"
+              >
+                {shortId(code)}
+              </span>
+            )}
+            {!statusInline && statusNode}
+            {meta}
+          </div>
+        )}
       </div>
       {actions && (
         <div className="flex shrink-0 flex-col items-stretch gap-2 lg:items-end">{actions}</div>

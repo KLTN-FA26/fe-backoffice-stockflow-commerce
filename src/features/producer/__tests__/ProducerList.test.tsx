@@ -39,12 +39,13 @@ const page = (items: unknown[]) => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe("ProducerList (docs 17 §4.3)", () => {
-  it("Sales Manager chỉ xem: thấy bảng, không có nút thêm / sửa", async () => {
+  it("Sales Manager chỉ xem: thấy bảng, nút tạo mới bị khoá, không có sửa", async () => {
     mockProductionApi(SALES_MANAGER, { get: { "/producers": () => page([producer]) } });
     renderProductionScreen(<ProducerList />);
     expect(await screen.findByText("IN-MINHPHAT")).toBeInTheDocument();
     expect(screen.getByText(L.days(14))).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.create })).not.toBeInTheDocument();
+    // Nút "Tạo mới" ở thanh breadcrumb (backoffice-erp-ui A1): vẫn hiện nhưng khoá
+    expect(screen.getByRole("button", { name: L.createAria })).toBeDisabled();
     // Không được sửa: dòng không có menu "⋯" nên không có thao tác sửa
     expect(
       screen.queryByRole("button", { name: "Thao tác — IN-MINHPHAT" }),
@@ -76,7 +77,7 @@ describe("ProducerList (docs 17 §4.3)", () => {
     const user = userEvent.setup();
     mockProductionApi(COORDINATOR, { get: { "/producers": () => page([]) } });
     renderProductionScreen(<ProducerList />);
-    await user.click(await screen.findByRole("button", { name: new RegExp(L.create) }));
+    await user.click(await screen.findByRole("button", { name: L.createAria }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.code}`)), "IN-B");
     await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.name}`)), "In B");
@@ -84,5 +85,24 @@ describe("ProducerList (docs 17 §4.3)", () => {
     await waitFor(() => expect(submit).toBeDisabled());
     await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.email}`)), "don@b.vn");
     await waitFor(() => expect(submit).toBeEnabled());
+  });
+
+  it("lọc trạng thái trên header gửi status cho BE, có chip và cột thao tác", async () => {
+    const user = userEvent.setup();
+    const { get } = mockProductionApi(COORDINATOR, {
+      get: { "/producers": () => page([producer]) },
+    });
+    renderProductionScreen(<ProducerList />);
+    await screen.findByText("IN-MINHPHAT");
+    expect(screen.getByRole("columnheader", { name: L.column.actions })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `Lọc ${L.column.status}` }));
+    await user.click(await screen.findByRole("option", { name: "Ngừng dùng" }));
+    await waitFor(() =>
+      expect(get.mock.calls.filter(([url]) => url === "/producers").at(-1)?.[1]).toMatchObject({
+        params: { status: "INACTIVE" },
+      }),
+    );
+    const clear = await screen.findByRole("button", { name: `Xoá ${L.statusFilter}` });
+    expect(clear.parentElement).toHaveTextContent(`${L.statusFilter}Ngừng dùng`);
   });
 });
