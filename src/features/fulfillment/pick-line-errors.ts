@@ -174,6 +174,9 @@ export function putBackError(
       return { message: M.notRequired, stale: true };
     case "NOT_FOUND":
       return { message: M.notFound, stale: true };
+    // D58 vòng 3: thùng đã rời kho theo một lô hàng → hàng đợi không còn dòng này, tải lại
+    case "PUT_BACK_GOODS_LEFT":
+      return { message: M.goodsLeft, stale: true };
     case "OUT_OF_DATA_SCOPE":
       return { message: M.outOfScope, stale: false };
     case "NETWORK_ERROR":

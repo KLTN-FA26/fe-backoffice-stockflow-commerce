@@ -9,6 +9,7 @@ import { CELL, dateCell, statusCell } from "@/components/shared/column-helpers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import { assigneeLabel, orderLabel, taskCode } from "../primitives";
+import { RedeliveryTaskBadge } from "../RedeliveryTaskBadge";
 import { COLUMN_LABELS } from "./constants";
 
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
@@ -59,9 +60,13 @@ export function buildTaskColumns({
       key: C.ORDER,
       header: COLUMN_LABELS[C.ORDER] ?? C.ORDER,
       cell: (row) => (
-        <span className={CELL.ref} title={row.orderId}>
-          {orderLabel(row.orderId, row.orderNumber)}
-        </span>
+        <div className="flex flex-col items-start gap-1">
+          <span className={CELL.ref} title={row.orderId}>
+            {orderLabel(row.orderId, row.orderNumber)}
+          </span>
+          {/* D58 §2.G: task giao lại hàng hoàn */}
+          <RedeliveryTaskBadge task={row} />
+        </div>
       ),
     },
     {
