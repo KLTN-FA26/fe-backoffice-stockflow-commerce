@@ -77,8 +77,6 @@ export function ReturnReceiptHeader({
   return (
     <ObjectHeader
       name={receipt.number}
-      code={receipt.id}
-      codeLabel={D.idLabel}
       status={<ReturnReceiptStatusDot status={receipt.status} />}
       actions={
         <>
