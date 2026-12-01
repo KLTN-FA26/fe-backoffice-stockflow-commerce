@@ -39,7 +39,8 @@ function CreateForm({
   const form = useForm<QuoteAddressFormValues, unknown, QuoteAddressFormOutput>({
     resolver: zodResolver(quoteAddressFormSchema),
     defaultValues: EMPTY_ADDRESS_FORM,
-    mode: "onTouched",
+    // Realtime (mode-a-backoffice "Validate realtime"): errors under the boxes as one types, "Lưu và chọn" disabled until valid
+    mode: "onChange",
   });
   const submit = form.handleSubmit((values) => {
     setError(null);
@@ -66,7 +67,7 @@ function CreateForm({
       title={L.title}
       description={L.description}
       submitLabel={L.submit}
-      canSubmit
+      canSubmit={form.formState.isValid}
       isPending={create.isPending}
       error={error}
       onCancel={onClose}

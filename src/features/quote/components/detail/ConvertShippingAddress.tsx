@@ -26,6 +26,7 @@ const ID = "convert-shipping";
 export function ConvertShippingAddress({
   fixed,
   addresses,
+  canRead,
   loading,
   failed,
   value,
@@ -33,6 +34,8 @@ export function ConvertShippingAddress({
 }: {
   fixed: QuoteDeliveryAddress | null;
   addresses: readonly CustomerAddressRef[];
+  /** Holds `customer-addresses:READ` — without it the book is not read, which is not a failed load. */
+  canRead: boolean;
   loading: boolean;
   failed: boolean;
   value: string;
@@ -50,7 +53,9 @@ export function ConvertShippingAddress({
   return (
     <div className="space-y-2">
       <Notice tone="warning">{C.legacyRequired}</Notice>
-      {failed ? (
+      {!canRead ? (
+        <Notice tone="danger">{C.noAccess}</Notice>
+      ) : failed ? (
         <Notice tone="danger">{C.loadFailed}</Notice>
       ) : !loading && addresses.length === 0 ? (
         <Notice tone="danger">{C.noShipping}</Notice>

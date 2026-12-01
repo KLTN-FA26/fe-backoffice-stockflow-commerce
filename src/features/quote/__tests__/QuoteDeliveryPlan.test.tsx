@@ -179,6 +179,8 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
     await screen.findByText("Ly 12oz xanh");
     await user.click(screen.getByRole("button", { name: "Thêm địa chỉ mới" }));
     const dialog = await screen.findByRole("dialog");
+    // Realtime validation: nothing to save until the address is complete.
+    expect(within(dialog).getByRole("button", { name: "Lưu và chọn" })).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/^Người nhận/), "Chị Lan");
     await user.type(within(dialog).getByLabelText(/^Số điện thoại/), "0912345678");
     await user.type(within(dialog).getByRole("combobox", { name: "Số nhà, tên đường" }), "1 Lê");

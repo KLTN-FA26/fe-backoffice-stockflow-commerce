@@ -161,8 +161,9 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
       <ConvertShippingAddress
         fixed={fixed}
         addresses={ofType("SHIPPING")}
+        canRead={canReadAddresses}
         loading={canReadAddresses && addresses.isPending}
-        failed={!canReadAddresses || addresses.isError}
+        failed={addresses.isError}
         value={shipping}
         onChange={setShipping}
       />

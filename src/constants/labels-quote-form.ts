@@ -93,6 +93,8 @@ export const QUOTE_FORM_LABELS = {
     shippingMissing: "Chọn địa chỉ giao cho đơn",
     noShipping: "Khách chưa có địa chỉ giao trong sổ địa chỉ — thêm địa chỉ cho khách rồi tạo đơn.",
     loadFailed: "Không tải được sổ địa chỉ của khách — chưa tạo đơn được, thử lại sau.",
+    /** Without `customer-addresses:READ` the address book cannot be read, so the address cannot be chosen here. */
+    noAccess: "Bạn không xem được sổ địa chỉ của khách nên chưa chọn được địa chỉ giao cho đơn.",
     billingFallback: "Không tải được sổ địa chỉ — hoá đơn dùng địa chỉ mặc định của khách.",
   },
   /** Delivery plan of the quote (VC-7, VC-9, VC-10; HOP-DONG-API §1.2, §1.7). */

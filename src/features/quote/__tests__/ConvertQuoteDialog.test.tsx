@@ -3,9 +3,11 @@
  * the customer accepted, the order goes there — shown, nothing to choose, no `shippingAddressId` sent; a quote sent before
  * the address existed must have a shipping address chosen by hand (no default any more). Billing is unchanged.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
@@ -13,6 +15,7 @@ import "@/test/jsdom-popover";
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID } from "../__fixtures__/quote-ds02";
 import { QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-freight";
+import { ConvertShippingAddress } from "../components/detail/ConvertShippingAddress";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -124,5 +127,21 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
       await within(dialog).findByText(/Khách chưa có địa chỉ giao trong sổ địa chỉ/),
     ).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Tạo đơn" })).toBeDisabled();
+  });
+
+  it("không giữ customer-addresses:READ → câu thiếu quyền riêng, không phải 'không tải được'", () => {
+    render(
+      <ConvertShippingAddress
+        fixed={null}
+        addresses={[]}
+        canRead={false}
+        loading={false}
+        failed={false}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(QUOTE_FORM_LABELS.convert.noAccess)).toBeVisible();
+    expect(screen.queryByText(QUOTE_FORM_LABELS.convert.loadFailed)).toBeNull();
   });
 });
