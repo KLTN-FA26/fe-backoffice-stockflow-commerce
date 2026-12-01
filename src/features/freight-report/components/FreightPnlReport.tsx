@@ -37,7 +37,6 @@ function ReportContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <p className="text-ink-secondary mb-3 max-w-[68ch] text-[0.8125rem]">{L.scope}</p>
       {canRead && <FreightPnlFilters s={s} />}
       {canRead && periodError ? (
         <Notice tone="warning">{L.range[periodError]}</Notice>

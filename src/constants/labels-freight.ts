@@ -216,8 +216,6 @@ export const FREIGHT_REPORT_LABELS = {
   emptyTitle: "Không có chuyến nào rời kho trong kỳ",
   emptyDescription: "Báo cáo chỉ tính chuyến đã bàn giao cho hãng trong kỳ đã chọn.",
   retry: "Thử lại",
-  scope:
-    "Phí vận chuyển thu khách (chưa VAT, trừ phần miễn) so với cước đã đặt của các chuyến rời kho trong kỳ. Không phải lợi nhuận đơn hàng.",
   filters: {
     from: "Từ ngày",
     to: "Đến ngày",
