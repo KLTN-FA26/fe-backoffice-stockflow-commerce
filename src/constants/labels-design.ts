@@ -160,20 +160,14 @@ export const DESIGN_REVIEW_STORAGE_KEYS = {
   roundsConfig: "stockflow:admin:design-review-rounds:config",
   queueColumns: "stockflow:admin:designs:review-queue:columns",
   roundsColumns: "stockflow:admin:design-review-rounds:columns",
-  quoteRequestsConfig: "stockflow:admin:design-quote-requests:config",
   projectQuoteRequestsConfig: "stockflow:admin:design-project-quote-requests:config",
-  quoteRequestsColumns: "stockflow:admin:design-quote-requests:columns",
   projectQuoteRequestsColumns: "stockflow:admin:design-project-quote-requests:columns",
 } as const;
 
-/** Hộp yêu cầu báo giá thiết kế (đơn lẻ + dự án). */
+/** Hộp yêu cầu báo giá thiết kế — chỉ còn yêu cầu theo dự án (BE PR #560). */
 export const DESIGN_QUOTE_REQUEST_LABELS = {
   navLabel: "Yêu cầu báo giá thiết kế",
   title: "Yêu cầu báo giá thiết kế",
-  tabSingle: "Thiết kế đơn lẻ",
-  tabProject: "Dự án",
-  emptyTitle: "Chưa có yêu cầu báo giá nào đang mở",
-  emptyDescription: "Khi khách gửi yêu cầu báo giá cho thiết kế đã duyệt, yêu cầu sẽ hiện ở đây.",
   projectEmptyTitle: "Chưa có yêu cầu báo giá dự án nào",
   projectEmptyDescription: "Yêu cầu báo giá cả bộ thiết kế của dự án sẽ hiện ở đây.",
   statusFilter: "Trạng thái",
@@ -188,8 +182,6 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
     `Chưa lập báo giá được: còn thiết kế chưa duyệt (${names}).`,
   quoteRequestClosed: "Yêu cầu đã được đóng mà không lập báo giá.",
   closeTitle: "Đóng yêu cầu báo giá?",
-  closeDescription:
-    "Đóng yêu cầu này khi đã báo giá hoặc đã thống nhất với khách ngoài chat. Khách sẽ phải gửi yêu cầu mới cho lần sau.",
   closed: "Đã đóng yêu cầu báo giá",
   /** Đóng yêu cầu dự án không báo giá: lý do bắt buộc, khách đọc được (BE #451). */
   closeProjectDescription:
@@ -212,21 +204,14 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   quotedAs: "Đã báo giá",
   closedByStaff: "Đóng không báo giá",
   columns: {
-    design: "Thiết kế",
-    designStatus: "Trạng thái thiết kế",
     customer: "Khách hàng",
-    sku: "SKU phôi",
-    customerSku: "SKU riêng",
-    cartons: "Số thùng",
     delivery: "Giao mong muốn",
     requestedAt: "Yêu cầu lúc",
     status: "Trạng thái",
-    returnReason: "Lý do trả lại",
     /** Cột thao tác: tiêu đề "Thao tác", không ẩn được (backoffice-erp-ui §6). */
     actions: "Thao tác",
     project: "Dự án",
     designs: "Số thiết kế",
     totalCartons: "Tổng số thùng",
-    lines: "Các dòng",
   },
 } as const;

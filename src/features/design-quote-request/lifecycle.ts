@@ -12,7 +12,7 @@ import {
 
 import type { DesignStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
-import type { QuoteRequest } from "./types";
+import type { ProjectQuoteRequest } from "./types";
 
 export type QuoteRequestActionId = "open-chat" | "create-quote" | "close";
 
@@ -30,18 +30,17 @@ const BLOCKED_BY_STATUS: Partial<Record<DesignStatus, string>> = {
   ARCHIVED: COPY.blockedArchived,
 };
 
-/** Lý do chưa lập báo giá được, hoặc `null` khi đủ điều kiện (thiết kế đã duyệt, có SKU riêng). */
-export function quoteBlocker(row: QuoteRequest): string | null {
-  if ("lines" in row) {
-    if (row.lines.length === 0) return COPY.blockedEmpty;
-    for (const line of row.lines) {
-      const blocked = BLOCKED_BY_STATUS[line.designStatus];
-      if (blocked) return blocked;
-    }
-    return row.lines.every((line) => line.customerSku) ? null : COPY.blockedNoSku;
+/**
+ * Lý do chưa lập báo giá được, hoặc `null` khi đủ điều kiện: BE chỉ lập khi `approvedCount == lineCount` (BR-25.2) —
+ * mọi thiết kế của yêu cầu đã duyệt, có SKU riêng (thiếu → 409 DESIGN_NOT_APPROVED).
+ */
+export function quoteBlocker(row: ProjectQuoteRequest): string | null {
+  if (row.lines.length === 0) return COPY.blockedEmpty;
+  for (const line of row.lines) {
+    const blocked = BLOCKED_BY_STATUS[line.designStatus];
+    if (blocked) return blocked;
   }
-  // BE `QuoteFromRequestService` refuses a design without its customer SKU (409 DESIGN_NOT_APPROVED), as for a project.
-  return BLOCKED_BY_STATUS[row.designStatus] ?? (row.customerSku ? null : COPY.blockedNoSku);
+  return row.lines.every((line) => line.customerSku) ? null : COPY.blockedNoSku;
 }
 
 /**
@@ -50,7 +49,7 @@ export function quoteBlocker(row: QuoteRequest): string | null {
  * UI-only — Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES).
  */
 export function quoteRequestActions(
-  row: QuoteRequest,
+  row: ProjectQuoteRequest,
   can: (permission: PermissionCode) => boolean,
   ownerBlocked: string | null = null,
 ): QuoteRequestAction[] {
@@ -72,9 +71,9 @@ export function quoteRequestActions(
   return actions;
 }
 
-/** Tên của dòng (thiết kế hoặc dự án) — ghép vào tên truy cập của nút để mỗi dòng nói nút của ai (BO-UX-11). */
-export function quoteRequestName(row: QuoteRequest): string {
-  return "lines" in row ? row.projectName : row.designName;
+/** Tên của dòng (dự án) — ghép vào tên truy cập của nút để mỗi dòng nói nút của ai (BO-UX-11). */
+export function quoteRequestName(row: ProjectQuoteRequest): string {
+  return row.projectName;
 }
 
 /**

@@ -30,7 +30,7 @@ afterAll(() => server.close());
 const tile = (label: string) => screen.getByText(label).closest("a") as HTMLElement;
 
 describe("Việc của bạn — bảng điều khiển theo vai trò (L-12)", () => {
-  it("Sale: yêu cầu báo giá mới (đơn lẻ + dự án OPEN), báo giá sắp hết hạn, chat chưa đọc", async () => {
+  it("Sale: yêu cầu báo giá mới (dự án OPEN), báo giá sắp hết hạn, chat chưa đọc", async () => {
     const seen: URLSearchParams[] = [];
     const quoteParams: URLSearchParams[] = [];
     server.use(
@@ -41,11 +41,11 @@ describe("Việc của bạn — bảng điều khiển theo vai trò (L-12)", (
         // Sale đọc được đợt nhưng không lập phiếu thu → không có ô của Kế toán
         "payment-installments:READ",
       ]),
-      http.get(dashboardEndpoint("/design-quote-requests"), ({ request }) => {
+      // Chỉ còn yêu cầu theo dự án (BE PR #560): không còn lệnh đếm yêu cầu từng bản (gọi lạ là lỗi, onUnhandledRequest)
+      http.get(dashboardEndpoint("/design-project-quote-requests"), ({ request }) => {
         seen.push(new URL(request.url).searchParams);
-        return countPage(3);
+        return countPage(2);
       }),
-      http.get(dashboardEndpoint("/design-project-quote-requests"), () => countPage(2)),
       http.get(dashboardEndpoint("/quotes"), ({ request }) => {
         quoteParams.push(new URL(request.url).searchParams);
         return countPage(2);
@@ -53,9 +53,13 @@ describe("Việc của bạn — bảng điều khiển theo vai trò (L-12)", (
     );
     renderDashboard(<RoleKpis unreadChats={4} />);
     await waitFor(() =>
-      expect(within(tile(L.newQuoteRequests)).getByText("5")).toBeInTheDocument(),
+      expect(within(tile(L.newQuoteRequests)).getByText("2")).toBeInTheDocument(),
     );
     expect(seen[0]?.get("status")).toBe("OPEN");
+    expect(tile(L.newQuoteRequests)).toHaveAttribute(
+      "href",
+      "/admin/design-project-quote-requests",
+    );
     await waitFor(() => expect(within(tile(L.expiringQuotes)).getByText("2")).toBeInTheDocument());
     // Q-1: BE đếm SENT hết hiệu lực tới hôm nay + 3 (giờ Việt Nam); link mang đúng tham số đó
     const validUntilTo = addDays(todayIso(), 3);

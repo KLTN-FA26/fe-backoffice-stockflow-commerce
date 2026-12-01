@@ -101,10 +101,10 @@ export const ADMIN_ROUTES = {
     list: `${ADMIN_BASE}/design-review-rounds`,
     detail: (id: string) => `${ADMIN_BASE}/design-review-rounds/${encodeURIComponent(id)}`,
   },
-  /** Hộp yêu cầu báo giá thiết kế (BO-5) — link thông báo BE. */
-  designQuoteRequests: {
-    list: `${ADMIN_BASE}/design-quote-requests`,
-  },
+  /**
+   * Hộp yêu cầu báo giá thiết kế (BO-5) — chỉ còn yêu cầu theo dự án (BE PR #560); link thông báo BE. Route cũ của
+   * hộp yêu cầu từng bản chỉ còn chuyển hướng về đây (thông báo in-app cũ).
+   */
   designProjectQuoteRequests: {
     list: `${ADMIN_BASE}/design-project-quote-requests`,
     /** BE không có GET theo id → kèm `customer` để tải yêu cầu của khách rồi tìm theo id. */

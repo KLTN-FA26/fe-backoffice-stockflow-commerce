@@ -1,6 +1,6 @@
 /**
- * Yêu cầu báo giá thiết kế — BE origin/develop 5fe7b9a16 (`DesignQuoteRequestResponse.java:13-16`,
- * `DesignProjectQuoteRequestResponse.java:14-21`). Jackson `non_null` → trường null bị bỏ → `omittedOrNull`.
+ * Yêu cầu báo giá thiết kế — chỉ còn yêu cầu theo dự án (BE PR #560, `DesignProjectQuoteRequestResponse`; yêu cầu từng
+ * bản đã bỏ, endpoint cũ trả 404). Jackson `non_null` → trường null bị bỏ → `omittedOrNull`.
  */
 
 import { z } from "zod";
@@ -12,43 +12,6 @@ import { omittedOrNull } from "@/lib/validation/primitives";
 
 export const QUOTE_REQUEST_STATUSES = ["OPEN", "CLOSED"] as const;
 const requestStatusSchema = z.enum(QUOTE_REQUEST_STATUSES);
-
-/**
- * R5-5 (BE round 5, có thể chưa có): yêu cầu đóng vì đã lập báo giá (`QUOTED` + số báo giá) hay Sale đóng tay. Đọc lỏng
- * — giá trị lạ / vắng → null, màn hình chỉ hiện "Đã đóng" như trước.
- */
-const closedOutcomeFields = {
-  closedOutcome: z
-    .string()
-    .nullish()
-    .transform((value) => (value === "QUOTED" || value === "CLOSED_BY_STAFF" ? value : null)),
-  quoteId: omittedOrNull(z.string()),
-  quoteNumber: omittedOrNull(z.string()),
-};
-
-export const designQuoteRequestDtoSchema = z.object({
-  id: z.string(),
-  designId: z.string(),
-  designName: z.string(),
-  designStatus: z.enum(DESIGN_STATUSES),
-  customerId: z.string(),
-  customerName: omittedOrNull(z.string()),
-  /** SKU phôi. */
-  sku: z.string(),
-  /** SKU riêng — chỉ khi thiết kế APPROVED. */
-  customerSku: omittedOrNull(z.string()),
-  returnReason: omittedOrNull(z.string()),
-  cartons: z.number().int(),
-  desiredDeliveryDate: omittedOrNull(z.string()),
-  status: requestStatusSchema,
-  requestedBy: z.string(),
-  requestedAt: z.string(),
-  closedAt: omittedOrNull(z.string()),
-  /** Vắng khi đóng vì khách xoá nháp. */
-  closedBy: omittedOrNull(z.string()),
-  ...closedOutcomeFields,
-});
-export const designQuoteRequestPageSchema = bePageSchema(designQuoteRequestDtoSchema);
 
 export const projectQuoteRequestLineSchema = z.object({
   designId: z.string(),
@@ -72,7 +35,16 @@ export const projectQuoteRequestDtoSchema = z.object({
   status: requestStatusSchema,
   closedAt: omittedOrNull(z.string()),
   closedBy: omittedOrNull(z.string()),
-  ...closedOutcomeFields,
+  /**
+   * Yêu cầu đóng thế nào: `QUOTED` (đã lập báo giá, kèm số báo giá) hay `CLOSED_BY_STAFF` (Sale đóng kèm lý do); vắng
+   * khi khách bỏ hết dòng hoặc mọi thiết kế đã bị xoá. Đọc lỏng — giá trị lạ / vắng → null, màn hình chỉ hiện "Đã đóng".
+   */
+  closedOutcome: z
+    .string()
+    .nullish()
+    .transform((value) => (value === "QUOTED" || value === "CLOSED_BY_STAFF" ? value : null)),
+  quoteId: omittedOrNull(z.string()),
+  quoteNumber: omittedOrNull(z.string()),
   lines: z.array(projectQuoteRequestLineSchema).default([]),
   /** Lý do Sale ghi khi đóng không báo giá (BE #451: bắt buộc khi đóng); khách đọc được. */
   closeReason: omittedOrNull(z.string()),

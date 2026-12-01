@@ -108,8 +108,6 @@ export const DESIGN_DETAIL_LABELS = {
   preflightRun: "Chạy kiểm tra",
   preflightRetry: "Thử lại",
   preflightIdle: "Chưa chạy kiểm tra — bấm “Chạy kiểm tra” khi cần.",
-  quoteRequests: "Yêu cầu báo giá đi kèm",
-  quoteRequestsDescription: "Duyệt xong sẽ có báo giá cần lập cho các yêu cầu này.",
   history: "Lịch sử",
 } as const;
 

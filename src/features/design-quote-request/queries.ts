@@ -3,25 +3,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createQueryKeys } from "@/lib/api/query-factory";
 
-import { getDesignPreview, listDesignQuoteRequests, listProjectQuoteRequests } from "./api";
+import { getDesignPreview, listProjectQuoteRequests } from "./api";
 
-import type { DesignQuoteRequestParams, ProjectQuoteRequestParams } from "./api";
+import type { ProjectQuoteRequestParams } from "./api";
 
-export const designQuoteRequestKeys =
-  createQueryKeys<DesignQuoteRequestParams>("design-quote-requests");
 export const projectQuoteRequestKeys = createQueryKeys<ProjectQuoteRequestParams>(
   "design-project-quote-requests",
 );
-
-export function useDesignQuoteRequests(params: DesignQuoteRequestParams, enabled = true) {
-  return useQuery({
-    queryKey: designQuoteRequestKeys.list(params),
-    queryFn: ({ signal }) => listDesignQuoteRequests(params, signal),
-    enabled,
-    placeholderData: keepPreviousData,
-    ...QUERY_TIMES.list,
-  });
-}
 
 export function useProjectQuoteRequests(params: ProjectQuoteRequestParams, enabled = true) {
   return useQuery({

@@ -26,54 +26,10 @@ import type { DesignStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CloseRequestMutation } from "./QuoteRequestActions";
 import type { WaitLevel } from "../selectors";
-import type { DesignQuoteRequest, ProjectQuoteRequest, QuoteRequest } from "../types";
+import type { ProjectQuoteRequest } from "../types";
 
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums";
 const DASH = <span className="text-ink-tertiary">—</span>;
 const C = COPY.columns;
-
-/** Cột của hộp yêu cầu đơn lẻ, theo thứ tự hiển thị. */
-export const DESIGN_REQUEST_COLUMNS = [
-  "design",
-  "designStatus",
-  "customer",
-  "sku",
-  "customerSku",
-  "cartons",
-  "delivery",
-  "requestedAt",
-  "status",
-  "returnReason",
-  "actions",
-] as const;
-export type DesignRequestColumn = (typeof DESIGN_REQUEST_COLUMNS)[number];
-/**
- * Ẩn mặc định (BO-UX-10): trạng thái thiết kế (lý do chưa lập báo giá đã nằm cạnh nút), SKU phôi, lý do trả lại (hiện
- * thành icon trên ô trạng thái), SKU riêng (đã ở dòng phụ dưới tên thiết kế — bảng vừa 1440px, bo-01). Bật lại được qua
- * `Ẩn hiện cột`.
- */
-export const DESIGN_REQUEST_DEFAULT_COLUMNS: readonly DesignRequestColumn[] =
-  DESIGN_REQUEST_COLUMNS.filter(
-    (column) =>
-      column !== "designStatus" &&
-      column !== "sku" &&
-      column !== "returnReason" &&
-      column !== "customerSku",
-  );
-export const DESIGN_REQUEST_LOCKED_COLUMNS: readonly DesignRequestColumn[] = ["design", "actions"];
-export const DESIGN_REQUEST_COLUMN_LABELS: Record<DesignRequestColumn, string> = {
-  design: C.design,
-  designStatus: C.designStatus,
-  customer: C.customer,
-  sku: C.sku,
-  customerSku: C.customerSku,
-  cartons: C.cartons,
-  delivery: C.delivery,
-  requestedAt: C.requestedAt,
-  status: C.status,
-  returnReason: C.returnReason,
-  actions: C.actions,
-};
 
 export const PROJECT_REQUEST_COLUMNS = [
   "project",
@@ -132,12 +88,11 @@ export function ReturnReasonIcon({ reason, name }: { reason: string; name: strin
 }
 
 /**
- * Trạng thái yêu cầu; đóng vì đã có báo giá (R5-5 `closedOutcome=QUOTED`) → "Đã báo giá QT-…" dẫn tới báo giá, thay vì
- * chỉ "Đã đóng".
+ * Trạng thái yêu cầu theo `closedOutcome`: đóng vì đã có báo giá (`QUOTED`) → "Đã báo giá QT-…" dẫn tới báo giá; Sale
+ * đóng (`CLOSED_BY_STAFF`) → "Đóng không báo giá" kèm lý do; trống (khách bỏ hết dòng) → "Đã đóng".
  */
-export function RequestStatus({ row }: { row: QuoteRequest }) {
+export function RequestStatus({ row }: { row: ProjectQuoteRequest }) {
   const quoted = row.status === "CLOSED" && row.closedOutcome === "QUOTED" && row.quoteId;
-  const returnReason = "returnReason" in row ? row.returnReason : null;
   return (
     // Stacked, not side by side: the quote link must not run under the pinned actions column at 1366 px.
     <span className="inline-flex flex-col items-start gap-0.5">
@@ -158,10 +113,7 @@ export function RequestStatus({ row }: { row: QuoteRequest }) {
           {COPY.quotedAs} {row.quoteNumber ?? ""}
         </Link>
       )}
-      {returnReason && "designName" in row && (
-        <ReturnReasonIcon reason={returnReason} name={row.designName} />
-      )}
-      {"closeReason" in row && row.closeReason && row.closedOutcome === "CLOSED_BY_STAFF" && (
+      {row.closeReason && row.closedOutcome === "CLOSED_BY_STAFF" && (
         <span className="text-ink-tertiary line-clamp-2 max-w-[14rem] text-xs">
           {COPY.closeReason}: {row.closeReason}
         </span>
@@ -171,7 +123,7 @@ export function RequestStatus({ row }: { row: QuoteRequest }) {
 }
 
 // Tên khách dài cắt bằng "…" (đủ tên ở tooltip của ô) để bảng vừa màn 1440px (bo-01).
-const customerCell = (row: QuoteRequest) => (
+const customerCell = (row: ProjectQuoteRequest) => (
   <span className="block max-w-[11rem] truncate" title={row.customerName ?? undefined}>
     <CustomerName id={row.customerId} name={row.customerName} />
     {/* KE-HOACH sales-owner §10.2: hộp yêu cầu báo giá hiện ai phụ trách khách. */}
@@ -179,7 +131,7 @@ const customerCell = (row: QuoteRequest) => (
   </span>
 );
 
-const deliveryCell = (row: QuoteRequest) =>
+const deliveryCell = (row: ProjectQuoteRequest) =>
   row.desiredDeliveryDate ? (
     <span className="tabular-nums">{formatDate(row.desiredDeliveryDate)}</span>
   ) : (
@@ -193,7 +145,7 @@ const WAIT_CLASS: Record<WaitLevel, string> = {
 };
 
 /** Giờ gửi + "Đã chờ …" của yêu cầu đang mở (bo-01): chờ lâu tô cam / đỏ, kèm icon và chữ (không chỉ màu). */
-const requestedAtCell = (row: QuoteRequest, now: Date) => {
+const requestedAtCell = (row: ProjectQuoteRequest, now: Date) => {
   const waiting = waitingOf(row, now);
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
@@ -217,150 +169,24 @@ const byNumber =
   <T,>(get: (row: T) => number) =>
   (a: T, b: T) =>
     get(a) - get(b);
-const SORT_NAME_DESIGN = byText<DesignQuoteRequest>((row) => row.designName);
-const SORT_CUSTOMER = byText<QuoteRequest>((row) => row.customerName);
-const SORT_DELIVERY = byText<QuoteRequest>((row) => row.desiredDeliveryDate);
-const SORT_REQUESTED = byText<QuoteRequest>((row) => row.requestedAt);
-const SORT_STATUS = byText<QuoteRequest>((row) => row.status);
+const SORT_CUSTOMER = byText<ProjectQuoteRequest>((row) => row.customerName);
+const SORT_DELIVERY = byText<ProjectQuoteRequest>((row) => row.desiredDeliveryDate);
+const SORT_REQUESTED = byText<ProjectQuoteRequest>((row) => row.requestedAt);
+const SORT_STATUS = byText<ProjectQuoteRequest>((row) => row.status);
 export const totalCartons = (row: ProjectQuoteRequest) =>
   row.lines.reduce((sum, line) => sum + line.cartons, 0);
 
 /** Cột thao tác ghim phải: nút chính luôn thấy được dù bảng cuộn ngang (BO-UX-10). */
-const actionsColumn = <T extends QuoteRequest>(
+const actionsColumn = (
   close: CloseRequestMutation,
-  viewHref?: (row: T) => string,
-): ColumnDef<T> => ({
+  viewHref: (row: ProjectQuoteRequest) => string,
+): ColumnDef<ProjectQuoteRequest> => ({
   key: "actions",
   header: C.actions,
   align: "right",
   sticky: "right",
-  cell: (row) => <QuoteRequestActions row={row} close={close} viewHref={viewHref?.(row)} />,
+  cell: (row) => <QuoteRequestActions row={row} close={close} viewHref={viewHref(row)} />,
 });
-
-/**
- * Tên thiết kế dẫn tới trang thiết kế khi người dùng mở được (`design-designs:VIEW_PAGE`); SKU riêng ở dòng phụ. Tên dài
- * cắt bằng "…" (đủ tên ở tooltip) để bảng vừa màn 1440px (bo-01).
- */
-function DesignNameCell({
-  row,
-  canOpenDesign,
-}: {
-  row: DesignQuoteRequest;
-  canOpenDesign: boolean;
-}) {
-  return (
-    <span className="flex max-w-[14rem] min-w-0 flex-col">
-      {canOpenDesign ? (
-        <Link
-          href={ADMIN_ROUTES.designs.detail(row.designId)}
-          title={row.designName}
-          className="text-accent-text truncate font-medium hover:underline"
-        >
-          {row.designName}
-        </Link>
-      ) : (
-        <span title={row.designName} className="text-ink-primary truncate font-medium">
-          {row.designName}
-        </span>
-      )}
-      {row.customerSku && (
-        <span className="text-ink-tertiary truncate font-[family-name:var(--font-mono)] text-xs">
-          {row.customerSku}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** Cột của hộp yêu cầu báo giá đơn lẻ (xem `DESIGN_REQUEST_COLUMNS`). */
-export function designQuoteRequestColumns(
-  close: CloseRequestMutation,
-  canOpenDesign: boolean,
-  now: Date,
-): ColumnDef<DesignQuoteRequest>[] {
-  return [
-    {
-      key: "design",
-      header: C.design,
-      sortable: true,
-      compare: SORT_NAME_DESIGN,
-      cell: (row) => <DesignNameCell row={row} canOpenDesign={canOpenDesign} />,
-    },
-    {
-      key: "designStatus",
-      header: C.designStatus,
-      sortable: true,
-      compare: byText((row) => row.designStatus),
-      cell: (row) => <DesignStatusDot status={row.designStatus} />,
-    },
-    {
-      key: "customer",
-      header: C.customer,
-      sortable: true,
-      compare: SORT_CUSTOMER,
-      cell: customerCell,
-    },
-    {
-      key: "sku",
-      header: C.sku,
-      sortable: true,
-      compare: byText((row) => row.sku),
-      cell: (row) => <span className={MONO}>{row.sku}</span>,
-    },
-    {
-      key: "customerSku",
-      header: C.customerSku,
-      sortable: true,
-      compare: byText((row) => row.customerSku),
-      cell: (row) => (row.customerSku ? <span className={MONO}>{row.customerSku}</span> : DASH),
-    },
-    {
-      key: "cartons",
-      header: C.cartons,
-      align: "right",
-      sortable: true,
-      compare: byNumber((row) => row.cartons),
-      cell: (row) => <span className="tabular-nums">{row.cartons}</span>,
-    },
-    {
-      key: "delivery",
-      header: C.delivery,
-      align: "right",
-      sortable: true,
-      compare: SORT_DELIVERY,
-      cell: deliveryCell,
-    },
-    {
-      key: "requestedAt",
-      header: C.requestedAt,
-      align: "right",
-      sortable: true,
-      compare: SORT_REQUESTED,
-      cell: (row) => requestedAtCell(row, now),
-    },
-    {
-      key: "status",
-      header: C.status,
-      sortable: true,
-      compare: SORT_STATUS,
-      cell: (row) => <RequestStatus row={row} />,
-    },
-    {
-      key: "returnReason",
-      header: C.returnReason,
-      className: "max-w-[14rem]",
-      cell: (row) =>
-        row.returnReason ? (
-          <span className="text-ink-secondary line-clamp-2 text-[0.8125rem]">
-            {row.returnReason}
-          </span>
-        ) : (
-          DASH
-        ),
-    },
-    actionsColumn(close),
-  ];
-}
 
 /** "Đã duyệt x/y": BE trả `approvedCount` / `lineCount` (BE #451); BE cũ thì đếm từ dòng. */
 export function approvedProgress(row: ProjectQuoteRequest): { approved: number; total: number } {
@@ -383,7 +209,7 @@ export function projectQuoteRequestColumns(
       header: C.project,
       sortable: true,
       compare: byText((row) => row.projectName),
-      // Tên dự án dẫn tới trang chi tiết yêu cầu, như tên thiết kế ở tab đơn lẻ (bo-04).
+      // Tên dự án dẫn tới trang chi tiết yêu cầu (bo-04).
       cell: (row) => (
         <Link
           href={viewHref(row)}

@@ -20,10 +20,11 @@ import { useDesign, useDesignArtifacts } from "@/features/design-review/queries"
 import { currentSubmission } from "@/features/design-review/selectors";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-import { DESIGN_DETAIL_COPY } from "./copy";
-import { DesignDetailTabs } from "./detail/DesignDetailTabs";
+import { DESIGN_DETAIL_COPY, DESIGN_DETAIL_LABELS } from "./copy";
+import { DesignHistoryPanel } from "./detail/DesignHistoryPanel";
 import { DesignOverviewPanel } from "./detail/DesignOverviewPanel";
 import { DesignPreview } from "./detail/DesignPreview";
 import { PreflightPanel } from "./detail/PreflightPanel";
@@ -76,7 +77,8 @@ function DesignReviewDetailContent({ id }: { id: string }) {
 
   return (
     // Object page ERP (backoffice-erp-ui B10): header đối tượng (tên, mã, trạng thái, nút quyết định) → khung hồ sơ →
-    // thứ đang duyệt (ảnh | bộ file, kiểm tra file in) hiện thẳng → tab Yêu cầu báo giá / Lịch sử (cùng mẫu trang sản phẩm).
+    // thứ đang duyệt (ảnh | bộ file, kiểm tra file in) hiện thẳng → Lịch sử. Tab "Yêu cầu báo giá" đã bỏ cùng yêu cầu
+    // báo giá từng bản (BE PR #560: `GET /designs/{id}/quote-requests` trả 404); chỉ còn một nhóm nên không cần tab.
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={design.name}
@@ -101,7 +103,12 @@ function DesignReviewDetailContent({ id }: { id: string }) {
           <FilesBlocks design={design} />
         </div>
       </div>
-      <DesignDetailTabs designId={design.id} />
+      {/* Bảng tự có khung → mục không khung (backoffice-erp-ui B14). */}
+      <div className="mt-6">
+        <DetailSection title={DESIGN_DETAIL_LABELS.history} bare>
+          <DesignHistoryPanel designId={design.id} />
+        </DetailSection>
+      </div>
     </div>
   );
 }
