@@ -30,22 +30,24 @@ import { OrderTableSkeleton } from "../OrderSkeletons";
 import {
   buildDeliveryFailureColumns,
   DELIVERY_FAILURE_COLUMNS,
+  DELIVERY_FAILURE_DEFAULT_COLUMNS,
   DELIVERY_FAILURE_LOCKED,
 } from "./columns";
 import { failureReasonLabel } from "./DeliveryFailureStatus";
+import { DeliveryFailureToolbar } from "./DeliveryFailureToolbar";
 import {
-  DeliveryFailureToolbar,
   deliveryFailureHeaderFilters,
   useDeliveryFailureFilters,
-} from "./DeliveryFailureToolbar";
+} from "./useDeliveryFailureFilters";
 
 const L = DELIVERY_FAILURE_LABELS;
 const ROUTE_SEGMENT = ADMIN_ROUTES.orders.deliveryFailures.split("/").at(-1);
 
 /**
- * "Lô hàng hoàn về" (WF-05 BO-01; BE `GET /orders/delivery-failures`): lịch sử CHỈ ĐỌC các lô hãng mang về đã được kho
- * nhận lại, mọi trạng thái. Từ BE #377 không còn hồ sơ chờ Sale quyết (hàng đợi OPEN luôn rỗng) và không còn "Giao lại";
- * "Huỷ phần chưa giao" của đơn cũ ở chi tiết đơn. Đọc cần `sales-orders:READ`.
+ * "Lô hàng hoàn về" (WF-05, D58 §2.A; BE `GET /orders/delivery-failures`): các ca hãng báo hoàn — Sale mặc định thấy ca
+ * chờ quyết (`OPEN`: mọi hàng hoàn trừ LOST / DAMAGED, kể cả hàng còn đang về). Cột hạn trả lời, cách giao lại, phí; lọc
+ * "Quá hạn trả lời" trên URL. Danh sách chỉ dẫn sang trang đơn — quyết định ở khối ca của chi tiết đơn. Đọc cần
+ * `sales-orders:READ` (WM chỉ thấy ca hàng về kho mình).
  */
 export function DeliveryFailureList() {
   useBreadcrumbLabel(ROUTE_SEGMENT, L.title);
@@ -63,7 +65,7 @@ function DeliveryFailureListContent() {
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminDeliveryFailuresColumns,
     DELIVERY_FAILURE_COLUMNS,
-    { locked: DELIVERY_FAILURE_LOCKED },
+    { locked: DELIVERY_FAILURE_LOCKED, defaults: DELIVERY_FAILURE_DEFAULT_COLUMNS },
   );
   // UI-only — Backend phải re-check (DeliveryFailureController @RequiresPermission sales-orders:READ)
   const columns = withHeaderFilters(

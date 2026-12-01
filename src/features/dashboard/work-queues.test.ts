@@ -65,6 +65,7 @@ describe("hàng việc theo bảng §E2", () => {
       "orders-with-delay-alert",
       "cancellations-pending",
       "deliveries-to-decide",
+      "deliveries-overdue",
       "returns-open",
       "installments-owing",
       "installments-overdue",
@@ -100,6 +101,13 @@ describe("hàng việc theo bảng §E2", () => {
     const failures = sales.find((row) => row.key === "deliveries-to-decide");
     expect(failures?.field).toBe("count");
     expect(failures?.path).toBe("/orders/delivery-failures/count");
+    // D58 §2.I: ô quá hạn đếm cùng endpoint với overdue=true, link mở đúng bộ lọc của danh sách
+    const overdue = sales.find((row) => row.key === "deliveries-overdue");
+    expect(overdue?.field).toBe("count");
+    expect(overdue?.params).toEqual({ status: "OPEN", overdue: "true", responsibleToMe: "true" });
+    expect(workQueueHref(overdue as WorkQueueRow)).toBe(
+      "/admin/orders/delivery-failures?status=OPEN&overdue=true&responsibleToMe=true",
+    );
     expect(rowsOf("sales-lead").find((row) => row.key === "orders-at-risk")?.field).toBe(
       "orderCount",
     );

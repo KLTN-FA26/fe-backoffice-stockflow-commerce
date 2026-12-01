@@ -12,6 +12,7 @@ import {
   countDeliveryFailures,
   listDeliveryFailures,
   listOrderDeliveryFailures,
+  listRedeliveryRefundsOwed,
 } from "./delivery-failure-api";
 import { orderKeys } from "./queries";
 import { listRedeliveryFeeSuggestions } from "./redelivery-api";
@@ -27,6 +28,8 @@ export const deliveryFailureKeys = {
   ofOrder: (orderId: string) => [...deliveryFailureKeys.all, "order", orderId] as const,
   count: (params: ListDeliveryFailureParams) =>
     [...deliveryFailureKeys.all, "count", params] as const,
+  refundsOwed: (limit: number) =>
+    [...orderKeys.all, "delivery-failures", "refunds-owed", limit] as const,
   feeSuggestionsAll: [...orderKeys.all, "delivery-failures", "fee-suggestions"] as const,
   feeSuggestions: (orderId: string, caseId: string) =>
     [...deliveryFailureKeys.feeSuggestionsAll, orderId, caseId] as const,
@@ -81,6 +84,16 @@ export function useRedeliveryFeeSuggestions(orderId: string, caseId: string, ena
     queryFn: ({ signal }) => listRedeliveryFeeSuggestions(orderId, caseId, signal),
     ...QUERY_TIMES.detail,
     enabled,
+    retry: retryTransient,
+  });
+}
+
+/** Ca có phí giao lại phải hoàn tay (§2.L) — màn Kế toán, chỉ đọc. */
+export function useRedeliveryRefundsOwed(limit: number) {
+  return useQuery<DeliveryFailureCase[], ApiError>({
+    queryKey: deliveryFailureKeys.refundsOwed(limit),
+    queryFn: ({ signal }) => listRedeliveryRefundsOwed({ limit }, signal),
+    ...QUERY_TIMES.detail,
     retry: retryTransient,
   });
 }

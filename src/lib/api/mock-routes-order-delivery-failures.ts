@@ -17,6 +17,8 @@ const orderNotFound = () => fail(404, "NOT_FOUND", "Resource not found");
 
 export function registerOrderDeliveryFailureMockRoutes(): void {
   registerMockRoute("GET", "/orders/delivery-failures", async () => ok([]));
+  // D58 §2.L: không có ca → không có phí giao lại phải hoàn
+  registerMockRoute("GET", "/orders/delivery-failures/refunds-owed", async () => ok([]));
 
   registerMockRoute("GET", "/orders/:id/delivery-failures", async (config) => {
     const order = await findOrder(pathParams(config).id ?? "");

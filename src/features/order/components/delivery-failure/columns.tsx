@@ -1,37 +1,54 @@
 import Link from "next/link";
 
-import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS } from "@/constants";
+import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS, REDELIVERY_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 
-import { DeliveryFailureStatus, failureReasonLabel } from "./DeliveryFailureStatus";
+import { DueCell, FeeCell } from "./DeliveryFailureCells";
+import {
+  DeliveryFailureFlags,
+  DeliveryFailureStatus,
+  failureReasonLabel,
+} from "./DeliveryFailureStatus";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 
 const C = DELIVERY_FAILURE_LABELS.columns;
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
+const META = "text-ink-tertiary text-xs tabular-nums";
 
 export const DELIVERY_FAILURE_COLUMNS = [
   "order",
   "receipt",
   "reason",
   "openedAt",
+  "due",
+  "mode",
+  "fee",
+  "decidedCause",
   "status",
 ] as const;
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
 /** Cột mã đơn (link sang chi tiết) luôn hiện. */
 export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order"];
+/** Mặc định ẩn "Nguyên nhân Sale ghi" (mở khi cần đối chiếu với lý do hãng báo). */
+export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
+  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
   order: C.order,
   receipt: C.receipt,
   reason: C.reason,
   openedAt: C.openedAt,
+  due: C.due,
+  mode: C.mode,
+  fee: C.fee,
+  decidedCause: C.decidedCause,
   status: C.status,
 };
 
 /**
- * Cột lịch sử lô hàng hoàn về (WF-05 BO-01) — chỉ đọc: không còn "Giao lại"; "Huỷ phần chưa giao" của đơn cũ nằm trong
- * chi tiết đơn (cần lý do giữ của đơn, dòng ở đây không có).
+ * Cột danh sách ca (§2.A) — danh sách chỉ dẫn sang trang đơn, không quyết ngay trên dòng. Lý do hãng báo (`failureReason`)
+ * khác nguyên nhân Sale ghi (`decidedCause`) — hai cột riêng.
  */
 export function buildDeliveryFailureColumns(
   canOpenOrder: boolean,
@@ -74,16 +91,52 @@ export function buildDeliveryFailureColumns(
     {
       key: "openedAt",
       header: C.openedAt,
-      cell: (row) => (
-        <span className="text-ink-secondary text-xs tabular-nums">
-          {formatDateTime(row.openedAt)}
-        </span>
-      ),
+      cell: (row) => <span className={META}>{formatDateTime(row.openedAt)}</span>,
+    },
+    { key: "due", header: C.due, cell: (row) => <DueCell row={row} />, className: "min-w-36" },
+    {
+      key: "mode",
+      header: C.mode,
+      cell: (row) =>
+        row.redeliveryMode === null ? (
+          <span className={META}>—</span>
+        ) : (
+          <span className="text-ink-primary text-[0.8125rem]">
+            {row.redeliveryMode === "OWN_TRIP"
+              ? REDELIVERY_LABELS.modeOnCase.OWN_TRIP
+              : REDELIVERY_LABELS.modeOnCase.WITH_NEXT_BATCH(row.travelsWithBatchSeq)}
+          </span>
+        ),
+    },
+    {
+      key: "fee",
+      header: C.fee,
+      align: "right",
+      cell: (row) => <FeeCell row={row} />,
+      className: "min-w-32",
+    },
+    {
+      key: "decidedCause",
+      header: C.decidedCause,
+      cell: (row) =>
+        row.decidedCause ? (
+          <span className="text-ink-primary text-[0.8125rem]">
+            {failureReasonLabel(row.decidedCause)}
+          </span>
+        ) : (
+          <span className={META}>—</span>
+        ),
     },
     {
       key: "status",
       header: C.status,
-      cell: (row) => <DeliveryFailureStatus failure={row} />,
+      cell: (row) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DeliveryFailureStatus failure={row} />
+          <DeliveryFailureFlags failure={row} />
+        </div>
+      ),
+      className: "min-w-44",
     },
   ];
 }

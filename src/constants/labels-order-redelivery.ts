@@ -283,3 +283,36 @@ export const FEE_SUGGESTION_ERROR_MESSAGES = {
   DELIVERY_BATCH_NOT_NEXT: "Đợt đi kèm đã thay đổi; tải lại hộp thoại.",
   DELIVERY_FAILURE_CASE_NOT_FOUND: "Không tìm thấy hồ sơ.",
 } as const;
+
+/**
+ * Kế toán: phí giao lại phải hoàn tay (D58 §2.L, BE `GET /orders/delivery-failures/refunds-owed`). Khoản `FAILED_TRIP_FEE`
+ * bị huỷ sau khi khách đã trả → số đã trả vào `redeliveryFeeRefundOwed`; KHÔNG nằm trong khoản hoàn của đơn. BE chưa có
+ * lệnh ghi "đã hoàn" (§6.13) — màn chỉ đọc.
+ */
+export const REDELIVERY_REFUND_LABELS = {
+  navLabel: "Phí giao lại phải hoàn",
+  title: "Phí giao lại phải hoàn tay",
+  note: "Khoản phí giao lại đã bị huỷ sau khi khách trả. Chuyển hoàn ngoài hệ thống. Khoản đã huỷ xem ở Khoản thu (số đã trả). Chưa có bước ghi nhận “đã hoàn”: ca vẫn nằm trong danh sách sau khi chuyển tiền.",
+  search: "Tìm mã đơn, khách, phiếu nhập hàng hoàn…",
+  columns: {
+    order: "Đơn hàng",
+    customer: "Khách",
+    receipt: "Phiếu nhập hàng hoàn",
+    feeTotal: "Phí đã nhập",
+    feeState: "Trạng thái phí",
+    refundOwed: "Số phải hoàn",
+    cancelledAt: "Huỷ phí lúc",
+  },
+  feeStates: { PENDING: "Chờ kết quả", CHARGED: "Đã thu", DROPPED: "Đã bỏ" },
+  empty: {
+    title: "Không có phí giao lại phải hoàn",
+    description: "Khi khoản phí giao lại đã trả bị huỷ, ca sẽ hiện ở đây để Kế toán hoàn tay.",
+  },
+  noMatch: "Không có ca nào khớp từ khoá.",
+  caption: (count: number) => `${count} ca phải hoàn, mới nhất trước`,
+  filteredCaption: (shown: number, total: number) => `${shown} / ${total} ca khớp từ khoá`,
+  searchChip: "Tìm kiếm chính",
+  loadFailed: "Không tải được danh sách phí giao lại phải hoàn.",
+  /** BE `limit` mặc định 50, tối đa 200. */
+  limit: 200,
+} as const;
