@@ -71,6 +71,21 @@ export async function countDeliveryFailures(
   return countSchema.parse(data).count;
 }
 
+/**
+ * Ca có phí giao lại phải hoàn tay (D58 §2.L): `GET /orders/delivery-failures/refunds-owed?limit&responsibleToMe`,
+ * `sales-orders:READ` (không giới hạn kho), mới nhất trước, chỉ ca có `redeliveryFeeRefundOwed > 0`.
+ */
+export async function listRedeliveryRefundsOwed(
+  params: { limit: number; responsibleToMe?: boolean },
+  signal?: AbortSignal,
+): Promise<DeliveryFailureCase[]> {
+  const { data } = await api.get<unknown>(`${ORDERS_PATH}/delivery-failures/refunds-owed`, {
+    params: { limit: params.limit, responsibleToMe: params.responsibleToMe || undefined },
+    signal,
+  });
+  return deliveryFailureCaseListSchema.parse(data);
+}
+
 export async function listOrderDeliveryFailures(
   orderId: string,
   signal?: AbortSignal,

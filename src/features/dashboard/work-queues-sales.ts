@@ -255,6 +255,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           ADMIN_ROUTES.orders.deliveryFailures,
           { field: "count" },
         ),
+        // D58 §2.I: cùng endpoint đếm + `overdue=true`; link mở danh sách với đúng bộ lọc (khoá URL `overdue`)
+        row(
+          "deliveries-overdue",
+          R.deliveriesOverdue,
+          [ORDER_PERMISSIONS.read],
+          API.deliveryFailureCount,
+          { status: "OPEN", overdue: "true", ...MINE },
+          ADMIN_ROUTES.orders.deliveryFailures,
+          { field: "count" },
+        ),
         row(
           "returns-open",
           R.returnsOpen,

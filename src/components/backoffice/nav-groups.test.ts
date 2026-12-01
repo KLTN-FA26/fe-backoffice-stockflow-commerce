@@ -157,6 +157,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       // Hàng chờ duyệt lịch thanh toán mặc định (§E4) cạnh đề nghị hạn mức — cùng người duyệt
       ADMIN_ROUTES.paymentSchedules,
       PAYMENT_ROUTES.refunds.list,
+      PAYMENT_ROUTES.redeliveryRefunds,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,

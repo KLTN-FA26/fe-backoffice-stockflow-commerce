@@ -69,13 +69,17 @@ export const DELIVERY_FAILURE_LABELS = {
     order: "Đơn hàng",
     receipt: "Phiếu nhận hàng hoàn",
     reason: "Lý do giao thất bại",
-    openedAt: "Nhận về lúc",
+    openedAt: "Hãng báo hoàn lúc",
+    due: "Hạn trả lời",
+    mode: "Cách giao lại",
+    fee: "Phí giao lại",
+    decidedCause: "Nguyên nhân Sale ghi",
     status: "Trạng thái",
     actions: "Thao tác",
   },
   emptyAll: {
     title: "Chưa có lô hàng hoàn về",
-    description: "Chưa có lô nào bị hãng mang về và được kho nhận lại.",
+    description: "Chưa có lô nào bị hãng báo hoàn.",
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
@@ -95,6 +99,12 @@ export const DELIVERY_FAILURE_LABELS = {
     reasonEmpty: "Không có lý do",
     noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
     filteredCaption: (shown: number, total: number) => `${shown} / ${total} hồ sơ khớp bộ lọc`,
+    /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
+    overdue: "Quá hạn trả lời",
+    overdueChip: "Quá hạn",
+    overdueOnly: "Chỉ ca quá hạn",
+    feeExcludingVat: (net: string) => `${net} chưa VAT`,
+    feeDropped: "Đã bỏ phí",
   },
   /** Máy chủ trả tối đa `listLimit` hồ sơ, cũ nhất trước — chạm trần thì các hồ sơ mới nhất có thể bị thiếu. */
   /** Như trên, kèm tổng thật cùng bộ lọc (BE `GET /orders/delivery-failures/count`, HOP-DONG-API-1 §C-Q Q-7). */
