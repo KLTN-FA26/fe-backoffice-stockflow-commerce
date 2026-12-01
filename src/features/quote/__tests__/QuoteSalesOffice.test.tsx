@@ -16,6 +16,7 @@ import {
   QUOTE_ID,
   SKU,
 } from "../__fixtures__/quote-ds02";
+import { FREIGHT_READY } from "../__fixtures__/quote-freight";
 import { defaultValidUntil, emptyQuoteForm } from "../form-body";
 import { pickSku } from "./sku-picker";
 
@@ -148,6 +149,8 @@ describe("Quote line — SKU box (S02-1)", () => {
 describe("Quote detail — next step and send confirmation (S03-1)", () => {
   const priced = {
     ...QUOTE_DRAFT_PLATE_UNPRICED,
+    // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
+    ...FREIGHT_READY,
     fees: QUOTE_ACCEPTED.fees,
     priced: true,
     proposed: QUOTE_ACCEPTED.proposed,
