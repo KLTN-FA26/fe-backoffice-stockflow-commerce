@@ -6,11 +6,9 @@ import { MODEL3D_VIEW } from "@/constants/numbers";
 
 import type { PrintDefaultsValues } from "./print-defaults";
 
-/** The figures the grid depends on (margins, seam, fold) are all numbers, not negative: a half-typed field is not. */
+/** The figures the grid depends on (rim, fold) are all numbers, not negative: a half-typed field is not. */
 const usable = (d: PrintDefaultsValues) =>
-  [d.safeMarginMm, d.bleedMm, d.seamMm, d.rimMm, d.topFoldMm].every(
-    (n) => Number.isFinite(n) && n >= 0,
-  );
+  [d.rimMm, d.topFoldMm].every((n) => Number.isFinite(n) && n >= 0);
 
 /**
  * The defaults of the form once the person has stopped typing (and only when they are usable): the grid is painted

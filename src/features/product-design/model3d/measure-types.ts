@@ -3,9 +3,8 @@ import { MODEL3D_MODEL_DEFAULTS } from "@/constants/numbers";
 
 import type { BagModel, CupModel } from "./model-types";
 
-/** What a model cannot tell: the glue seam, the stock and the handle come from the caller. */
+/** What a model cannot tell: the stock and the handle come from the caller. */
 export type ModelDefaults = {
-  seamMm: number;
   /** only shapes the rim of the number-built fallback model */
   rimMm: number;
   cupMaterial: CupModel["material"];
@@ -14,7 +13,6 @@ export type ModelDefaults = {
 };
 
 export const DEFAULT_MODEL_DEFAULTS: ModelDefaults = {
-  seamMm: MODEL3D_MODEL_DEFAULTS.seamMm,
   rimMm: MODEL3D_MODEL_DEFAULTS.rimMm,
   cupMaterial: "paper-white",
   bagMaterial: "kraft-brown",

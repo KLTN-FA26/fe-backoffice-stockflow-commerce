@@ -49,6 +49,11 @@ function renderDetail(permissions: readonly PermissionCode[], receipt: GoodsRece
 }
 
 describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", () => {
+  it("phiếu nháp + chỉ có quyền xem → vẫn hiện bảng 'Dòng kiểm đếm'", async () => {
+    renderDetail(ROLES.reader, apiReceipt({ status: "DRAFT", lines: [apiLine()] }));
+    expect(await screen.findByRole("heading", { name: LABEL.linesDraftTitle })).toBeInTheDocument();
+  });
+
   it("hiện Đơn sản xuất, đơn vị sản xuất, người nhận và tiến độ thùng của dòng", async () => {
     renderDetail(ROLES.reader, apiReceipt({ status: "IN_PUTAWAY", lines: [apiLine()] }));
     // Mã Đơn sản xuất vừa ở thông tin phiếu vừa là lô của dòng (lô = mã Đơn sản xuất)

@@ -2,7 +2,7 @@
  * "Lô hàng hoàn về" (`/admin/orders/delivery-failures`, WF-05 BO-01): toolbar kiểu Vercel — trạng thái gửi BE, ô tìm +
  * lọc cột chạy ở FE trên mọi hồ sơ đã tải (BE trả cả danh sách, không phân trang).
  */
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -171,7 +171,8 @@ describe("Lô hàng hoàn về — Quá hạn trả lời + cột D58 (§2.A)", 
       renderOrderScreen(<DeliveryFailureList />, "?status=OPEN");
     });
     expect(await screen.findByText("hết ngày 18/11/2026 (7 ngày)")).toBeInTheDocument();
-    expect(screen.getByText("Quá hạn")).toBeInTheDocument();
+    // chip "Quá hạn" của thanh cấu hình cũng có chữ này — chỉ xét huy hiệu trong bảng
+    expect(within(screen.getByRole("table")).getByText("Quá hạn")).toBeInTheDocument();
     expect(screen.getByText(/chưa VAT/)).toBeInTheDocument();
   });
 });

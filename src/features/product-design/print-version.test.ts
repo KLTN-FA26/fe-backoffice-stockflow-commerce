@@ -20,12 +20,7 @@ const unchanged = (from: PrintConfigDto = stored()): PrintConfigBody => ({
   maxColors: from.maxColors,
   allowedFontCodes: from.allowedFontCodes,
   model: from.model ?? CUP,
-  printAreas: from.printAreas.map(({ code, name, safeMarginMm, bleedMm }) => ({
-    code,
-    name,
-    safeMarginMm,
-    bleedMm,
-  })),
+  printAreas: from.printAreas.map(({ code, name }) => ({ code, name })),
   surfaces: from.model3d.surfaces,
 });
 const firstArea = (body: PrintConfigBody) => body.printAreas[0] ?? CUP_BODY.printAreas[0]!;
@@ -51,15 +46,13 @@ describe("changesPrintVersion", () => {
   });
 
   it.each<[string, (body: PrintConfigBody) => PrintConfigBody]>([
-    ["safe margin", (b) => ({ ...b, printAreas: [{ ...firstArea(b), safeMarginMm: 4 }] })],
-    ["bleed", (b) => ({ ...b, printAreas: [{ ...firstArea(b), bleedMm: 3 }] })],
     ["minimum dpi", (b) => ({ ...b, minDpi: 450 })],
     ["colour mode", (b) => ({ ...b, colorMode: "RGB" })],
     ["file formats", (b) => ({ ...b, allowedFileFormats: ["image/png"] })],
     ["maximum file size", (b) => ({ ...b, maxFileSizeMb: 20 })],
     ["maximum colours", (b) => ({ ...b, maxColors: 6 })],
     ["fonts: every font to a list", (b) => ({ ...b, allowedFontCodes: ["lobster"] })],
-    ["a model figure", (b) => ({ ...b, model: { ...CUP, seamMm: 6 } })],
+    ["a model figure", (b) => ({ ...b, model: { ...CUP, rimMm: 6 } })],
     [
       "the mesh map",
       (b) => ({ ...b, surfaces: [{ printAreaCode: "BODY", meshName: "print:OTHER" }] }),

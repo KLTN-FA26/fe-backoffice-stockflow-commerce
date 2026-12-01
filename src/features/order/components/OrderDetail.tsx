@@ -144,8 +144,6 @@ function OrderDetailContent({
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={order.orderNumber}
-        code={order.orderId}
-        codeLabel="ID đơn hàng"
         status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
         meta={<span>{subtitle}</span>}
         actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
