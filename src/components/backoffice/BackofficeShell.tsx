@@ -940,10 +940,20 @@ function findNavItem(
     : undefined;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Đoạn URL làm nhãn khi trang chưa / không gắn nhãn: mã người đọc được (`BDG`, `GR-…`) giữ nguyên; UUID thì "Chi tiết" —
+ * không hiện id kỹ thuật lên UI (backoffice-erp-ui B17b), kể cả lúc nhãn thật đang tải hay trang 404.
+ */
+function readableSegment(segment: string): string {
+  const text = segment ? decodeURIComponent(segment) : "";
+  return text && !UUID_RE.test(text) ? text : "Chi tiết";
+}
+
 export function buildBreadcrumbItems(
   pathname: string,
   canSeeItem: (item: NavItem) => boolean = () => true,
-  /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện id. */
+  /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện đoạn URL, trừ UUID (→ "Chi tiết", B17b). */
   labelFor: (id: string) => string | undefined = () => undefined,
   /** Nhãn mục menu theo hồ sơ công việc đang dùng (`navItemLabel`) — breadcrumb đổi tên theo menu. */
   itemLabel: (item: NavItem) => string = (item) => item.label,
@@ -989,17 +999,14 @@ export function buildBreadcrumbItems(
       const deep = last === "print" || last === PRINT_CONFIG_SEGMENT;
       const id = (deep ? rest.slice(0, 1) : rest.slice(0, -1)).join("/");
       items.push({
-        label: labelFor(id) ?? decodeURIComponent(id),
+        label: labelFor(id) ?? readableSegment(id),
         href: linkable ? `${navItem.href}/${id}` : undefined,
       });
       items.push({ label: subpage });
     } else {
       const last = pathname.split("/").at(-1) ?? "";
       items.push({
-        label:
-          DETAIL_LABEL_BY_ROUTE[pathname] ??
-          labelFor(last) ??
-          (last ? decodeURIComponent(last) : "Chi tiết"),
+        label: DETAIL_LABEL_BY_ROUTE[pathname] ?? labelFor(last) ?? readableSegment(last),
       });
     }
   }
