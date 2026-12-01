@@ -96,8 +96,6 @@ function ReviewRoundDetailContent({ roundId }: { roundId: string }) {
         {/* Object page ERP (backoffice-erp-ui B10): header đối tượng → khung hồ sơ → bảng thiết kế hiện thẳng. */}
         <ObjectHeader
           name={round.projectName}
-          code={round.id}
-          codeLabel={L.code}
           status={
             open
               ? { tone: "PENDING_APPROVAL", label: DESIGN_ROUND_LABELS.statusOpen }

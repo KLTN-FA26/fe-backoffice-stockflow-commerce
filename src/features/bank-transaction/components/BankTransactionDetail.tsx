@@ -55,7 +55,7 @@ function BankTransactionDetailContent({ id }: { id: string }) {
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={`${BANK_TRANSACTION_LABELS.pageTitle} ${formatMoney(t.amount, t.currency)}`}
-        code={t.providerTransactionId ?? t.id}
+        code={t.providerTransactionId ?? undefined}
         codeLabel="Mã giao dịch SePay"
         status={<BankTransactionStatusDot status={t.status} />}
         meta={<span>{t.source === "CATCH_UP" ? "Đối soát bù" : "Webhook"}</span>}
