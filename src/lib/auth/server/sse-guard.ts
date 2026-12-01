@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ASSISTANT_STREAM_EVENTS } from "@/constants/assistant";
-import { ASSISTANT_STREAM_LIMITS } from "@/constants/assistant-stream";
+import { ASSISTANT_STREAM_BFF_CODES, ASSISTANT_STREAM_LIMITS } from "@/constants/assistant-stream";
 import { BFF_ERROR_MESSAGE, PROXY_ERROR_CODES } from "@/constants/auth";
 
 import { containsCredential } from "./handlers";
@@ -86,7 +86,7 @@ export function guardEventStream(
       return false;
     }
     if (pending.length > ASSISTANT_STREAM_LIMITS.pendingEventChars) {
-      fail(controller, PROXY_ERROR_CODES.unsafeUpstreamResponse);
+      fail(controller, ASSISTANT_STREAM_BFF_CODES.tooLarge);
       return false;
     }
     return true;

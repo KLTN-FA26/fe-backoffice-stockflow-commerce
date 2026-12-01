@@ -54,7 +54,7 @@ export function AnswerFeedback({
         aria-pressed={active}
         disabled={rate.isPending}
         onClick={() => (verdict === "UP" ? submit({ verdict }) : setDialogOpen(true))}
-        className={cn("text-ink-tertiary", active && "bg-bg-muted text-ink-primary")}
+        className={cn("text-ink-secondary", active && "bg-bg-muted text-ink-primary")}
       >
         <Icon className="size-3.5" aria-hidden="true" />
       </Button>
@@ -66,7 +66,7 @@ export function AnswerFeedback({
       {button("UP")}
       {button("DOWN")}
       {saved && !rate.isError && (
-        <span role="status" className="text-ink-tertiary text-[0.6875rem]">
+        <span role="status" className="text-ink-secondary text-[0.6875rem]">
           {L.saved}
         </span>
       )}

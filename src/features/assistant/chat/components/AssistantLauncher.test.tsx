@@ -147,11 +147,16 @@ describe("AssistantLauncher — Lỗi gần đây (interceptor chỉ quan sát)"
     await failingRequest("LOAD_HANDOVER_BLOCKED").catch(() => undefined);
     await failingRequest("ASSISTANT_BUSY").catch(() => undefined);
     await userEvent.click(launcher);
-    expect(await screen.findByText("LOAD_HANDOVER_BLOCKED")).toBeInTheDocument();
+    // Dòng chính là câu báo, mã mono là dòng phụ
+    expect(await screen.findByText("Không bàn giao được")).toBeInTheDocument();
+    expect(screen.getByText("LOAD_HANDOVER_BLOCKED")).toBeInTheDocument();
     expect(screen.queryByText("ASSISTANT_BUSY")).toBeNull();
-    await userEvent.click(
-      screen.getByRole("button", { name: L.recentErrors.whyFor("LOAD_HANDOVER_BLOCKED") }),
-    );
+    // Tên nút khớp chữ nhìn thấy; lỗi nào qua mô tả, trạng thái qua aria-expanded
+    const why = screen.getByRole("button", { name: L.recentErrors.why });
+    expect(why).toHaveAccessibleDescription(/LOAD_HANDOVER_BLOCKED/);
+    expect(why).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(why);
+    expect(why).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("15 BR-08 — Thanh toán trước khi giao")).toBeInTheDocument();
     expect(screen.getByText("Nhắc khách thanh toán đợt còn nợ")).toBeInTheDocument();
     // href của quy tắc luôn null → chữ, không link
@@ -173,9 +178,7 @@ describe("AssistantLauncher — Lỗi gần đây (interceptor chỉ quan sát)"
     const launcher = await screen.findByRole("button", { name: L.launcher });
     await failingRequest("SOME_CODE").catch(() => undefined);
     await userEvent.click(launcher);
-    await userEvent.click(
-      await screen.findByRole("button", { name: L.recentErrors.whyFor("SOME_CODE") }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: L.recentErrors.why }));
     expect(await screen.findByText(L.recentErrors.none)).toBeInTheDocument();
     expect(screen.getByText("Không làm được")).toBeInTheDocument();
   });

@@ -68,7 +68,7 @@ export function ChatComposer({
           type="submit"
           size="sm"
           disabled={!canSend}
-          className="h-10 shrink-0 rounded-(--action-radius)"
+          className="h-10 shrink-0 rounded-(--r-md)"
         >
           {pending ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -81,7 +81,9 @@ export function ChatComposer({
       <p
         id={`${id}-hint`}
         className={
-          tooLong ? "text-danger text-[0.6875rem]" : "text-ink-tertiary text-right text-[0.6875rem]"
+          tooLong
+            ? "text-danger text-[0.6875rem]"
+            : "text-ink-secondary text-right text-[0.6875rem]"
         }
       >
         {tooLong ? L.tooLong : L.counter(length, MAX)}

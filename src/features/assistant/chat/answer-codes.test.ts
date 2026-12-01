@@ -46,8 +46,9 @@ describe("splitAnswerText", () => {
 
 describe("Lỗi gần đây — hàm thuần", () => {
   it("mới nhất lên đầu, không trùng, tối đa N", () => {
-    expect(pushRecentError(["A", "B"], "B", 3)).toEqual(["B", "A"]);
-    expect(pushRecentError(["A", "B", "C"], "D", 3)).toEqual(["D", "A", "B"]);
+    const e = (code: string, message = code) => ({ code, message });
+    expect(pushRecentError([e("A"), e("B")], e("B", "mới"), 3)).toEqual([e("B", "mới"), e("A")]);
+    expect(pushRecentError([e("A"), e("B"), e("C")], e("D"), 3)).toEqual([e("D"), e("A"), e("B")]);
   });
   it("chỉ ghi lỗi nghiệp vụ có mã: bỏ lỗi của trợ lý, mất mạng, HTTP_xxx, 401", () => {
     expect(shouldRecordError(new ApiError(409, "LOAD_HANDOVER_BLOCKED", "x"))).toBe(true);

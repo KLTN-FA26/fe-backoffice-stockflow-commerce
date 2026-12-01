@@ -46,8 +46,9 @@ export const assistantKeys = {
   conversationPage: (page: number) => [...assistantKeys.conversations(), page] as const,
   transcripts: () => [...assistantKeys.all, "transcript"] as const,
   transcript: (conversationId: string) => [...assistantKeys.transcripts(), conversationId] as const,
+  markedAnswersAll: () => [...assistantKeys.all, "marked-answers"] as const,
   markedAnswers: (params: MarkedAnswerParams) =>
-    [...assistantKeys.all, "marked-answers", params] as const,
+    [...assistantKeys.markedAnswersAll(), params] as const,
   usage: (params: UsageParams) => [...assistantKeys.all, "usage", params] as const,
 };
 

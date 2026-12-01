@@ -1,9 +1,10 @@
 "use client";
 
-import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
-import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
+import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
+import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
@@ -16,7 +17,6 @@ import {
   SALES_CONTRACT_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
 } from "@/constants/permissions";
-import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 
 import {
   Activity,
@@ -43,7 +43,6 @@ import {
   History as HistoryIcon,
   Landmark,
   BadgeDollarSign,
-  BellRing,
   HandCoins,
   LayoutDashboard,
   ListChecks,
@@ -506,7 +505,7 @@ export const NAV_GROUPS: NavGroup[] = [
         id: "assistant-follow-ups",
         label: ASSISTANT_NAV_LABELS.followUps,
         href: ASSISTANT_ROUTES.productionFollowUps,
-        icon: BellRing,
+        icon: CalendarClock,
         permission: ASSISTANT_PERMISSIONS.productionFollowUps,
         assistantOnly: true,
       },

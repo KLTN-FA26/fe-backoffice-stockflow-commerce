@@ -1,5 +1,6 @@
 "use client";
 
+import { ASSISTANT_LABELS } from "@/constants/labels-assistant";
 import { FOLLOW_UPS_LABELS as L } from "@/constants/labels-assistant-lists";
 
 import { useDraftProducerMessage } from "../../mutations";
@@ -35,6 +36,7 @@ export function ProducerMessageDialog({
       // Mỗi lần bấm là một lệnh mới (không Idempotency-Key — kế hoạch v2 §3 "Bản nháp")
       onGenerate={() => draft.mutate({ productionOrderId: item.productionOrderId })}
       canGenerate={!isAssistantOff(draft.error)}
+      disabledReason={isAssistantOff(draft.error) ? ASSISTANT_LABELS.disabledTooltip : undefined}
     />
   );
 }

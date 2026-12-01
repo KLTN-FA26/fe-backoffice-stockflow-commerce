@@ -78,6 +78,7 @@ export const USAGE_LABELS = {
   chartTitle: "Lượt dùng theo ngày",
   chartDescription: (total: string) => `Tổng ${total} lượt trong khoảng đã chọn`,
   chartLoading: "Đang tải biểu đồ…",
+  pageLoading: "Đang tải thống kê trợ lý…",
   uses: "Lượt dùng",
   columns: { day: "Ngày", feature: "Tính năng", role: "Vai trò", uses: "Lượt dùng" },
   tableCaption: "Số lượt dùng theo ngày, tính năng và vai trò",

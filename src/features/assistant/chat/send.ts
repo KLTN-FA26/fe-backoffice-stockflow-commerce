@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/error";
 import { createIdempotencyAttempt } from "@/lib/api/idempotency";
 
-import { useAskQuestion, useStartConversation } from "../mutations";
+import { invalidateAfterAnswer, useAskQuestion, useStartConversation } from "../mutations";
 import { assistantKeys } from "../queries";
 import { askInput } from "../schemas-chat";
 import { shouldFallBackToAsk } from "./stream-fallback";
@@ -37,6 +37,8 @@ export interface SendState {
   error: unknown;
 }
 
+const ABORT_ERROR = "AbortError";
+
 const IDLE: SendState = { pending: false, question: null, tools: [], partial: "", error: null };
 
 /**
@@ -59,20 +61,25 @@ export function useSendQuestion({
   const attempt = useRef(createIdempotencyAttempt());
   const inFlight = useRef(false);
   const [state, setState] = useState<SendState>(IDLE);
+  /** Stream đang chạy: huỷ khi đóng drawer (`cancel`) hoặc khi khung chat unmount. */
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
 
   async function viaStream(stream: StreamAsk, conversationId: string, text: string) {
-    const controller = new AbortController();
-    const answer = await stream(conversationId, text, {
-      signal: controller.signal,
-      onTool: (event) => setState((s) => ({ ...s, tools: [...s.tools, event] })),
-      onText: (full) => setState((s) => ({ ...s, partial: full })),
-    });
-    // Stream đi ngoài `useAskQuestion` → tự làm mới lịch sử + danh sách như factory của nó
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: assistantKeys.transcripts() }),
-      queryClient.invalidateQueries({ queryKey: assistantKeys.conversations() }),
-    ]);
-    return answer;
+    const current = new AbortController();
+    controller.current = current;
+    try {
+      const answer = await stream(conversationId, text, {
+        signal: current.signal,
+        onTool: (event) => setState((s) => ({ ...s, tools: [...s.tools, event] })),
+        onText: (full) => setState((s) => ({ ...s, partial: full })),
+      });
+      // Stream đi ngoài `useAskQuestion` → làm mới đúng như factory của nó
+      await invalidateAfterAnswer(queryClient);
+      return answer;
+    } finally {
+      if (controller.current === current) controller.current = null;
+    }
   }
 
   async function viaAsk(conversationId: string, text: string) {
@@ -112,7 +119,13 @@ export function useSendQuestion({
       setState(IDLE);
       return answer;
     } catch (error: unknown) {
-      setState({ ...IDLE, question: text, error });
+      // Người dùng tự huỷ (đóng drawer): không phải lỗi để báo
+      const cancelled =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === ABORT_ERROR;
+      setState(cancelled ? IDLE : { ...IDLE, question: text, error });
       return null;
     } finally {
       inFlight.current = false;
@@ -121,5 +134,11 @@ export function useSendQuestion({
     }
   }
 
-  return { ...state, send, clearError: () => setState(IDLE) };
+  return {
+    ...state,
+    send,
+    clearError: () => setState(IDLE),
+    /** Huỷ stream đang chạy (đóng drawer). Lệnh hỏi thường đã gửi thì không huỷ được. */
+    cancel: () => controller.current?.abort(),
+  };
 }

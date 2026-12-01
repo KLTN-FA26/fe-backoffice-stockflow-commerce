@@ -24,7 +24,7 @@ export function AssistantLink({
     <Link
       href={safe}
       className={cn(
-        "text-accent-text focus-visible:ring-accent/40 rounded-(--r-sm) underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none",
+        "text-accent-text focus-visible:ring-border-strong rounded-(--r-sm) underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none",
         className,
       )}
     >

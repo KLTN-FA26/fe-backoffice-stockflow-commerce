@@ -30,7 +30,7 @@ export function ConversationList({
 
   if (query.isPending) {
     return (
-      <div aria-busy="true" aria-label={L.conversations} className="space-y-1.5">
+      <div role="status" aria-busy="true" aria-label={L.conversations} className="space-y-1.5">
         <Skeleton className="h-11 w-full" />
         <Skeleton className="h-11 w-full" />
         <Skeleton className="h-11 w-full" />
@@ -67,7 +67,7 @@ export function ConversationList({
     <div className="space-y-2">
       <ul
         aria-label={L.conversations}
-        className="border-border-default divide-y divide-(--table-line) rounded-(--card-radius) border"
+        className="border-border-default divide-y divide-(--table-line) rounded-(--r-md) border"
       >
         {data.items.map((conversation) => (
           <li key={conversation.id}>
@@ -79,7 +79,7 @@ export function ConversationList({
               <span className="text-ink-primary min-w-0 truncate text-[0.8125rem]">
                 {conversation.title || L.untitled}
               </span>
-              <span className="text-ink-tertiary shrink-0 text-[0.6875rem] tabular-nums">
+              <span className="text-ink-secondary shrink-0 text-[0.6875rem] tabular-nums">
                 {L.messageCount(conversation.messageCount)} ·{" "}
                 {formatDateTime(conversation.lastActivityAt ?? conversation.createdAt)}
               </span>

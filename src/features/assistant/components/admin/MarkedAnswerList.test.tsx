@@ -47,7 +47,12 @@ describe("MarkedAnswerList (contract §5.1)", () => {
     setup();
     expect(await screen.findByText("Còn bao nhiêu CUP-A?")).toBeInTheDocument();
     expect(screen.getByText("Kho HCM còn 10.")).toBeInTheDocument();
-    expect(screen.getByText("getStockLevels · Đã tra")).toBeInTheDocument();
+    // Chỉ tên công cụ là mono; chip đọc thành "getStockLevels · Đã tra"
+    const tool = screen.getByText("getStockLevels");
+    expect(tool).toHaveClass("font-mono");
+    expect(tool.parentElement).toHaveTextContent("getStockLevels · Đã tra");
+    // Cột "Đánh giá" bằng chữ
+    expect(screen.getAllByText("Bị chấm sai").length).toBeGreaterThan(0);
     expect(screen.getByText("Số tồn của kho EVN không đúng")).toBeInTheDocument();
     expect(screen.getByText("Quản lý kho")).toBeInTheDocument();
     expect(screen.getByText("HCM")).toBeInTheDocument();

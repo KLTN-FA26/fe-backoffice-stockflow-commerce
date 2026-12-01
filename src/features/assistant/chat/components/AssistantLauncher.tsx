@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
 import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
@@ -54,16 +53,15 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        initial={reduce ? false : { opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: FADE_S }}
-        className={cn(
-          "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong fixed right-4 z-(--z-floating) flex size-11 items-center justify-center rounded-full border shadow-[var(--sh-lg)] transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none print:hidden",
-          // RoleSwitcher (chỉ ở mock) chiếm góc dưới phải → nút đứng trên nó
-          isMock ? "bottom-16" : "bottom-4",
-        )}
+        // Tab nửa viên dính mép phải, giữa chiều cao: không che phân trang góc dưới phải của trang danh sách
+        // (`DataTable stickyHeader` đặt chân bảng sát đáy màn) và không đè `RoleSwitcher` ở chế độ mock. Rộng 24px:
+        // chỉ lấn ~8px vào lề nội dung `<main p-4>`, vẫn đủ vùng bấm tối thiểu 24×24 (WCAG 2.5.8).
+        className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong fixed top-1/2 right-0 z-(--z-floating) flex h-11 w-6 -translate-y-1/2 items-center justify-center rounded-l-full border border-r-0 shadow-[var(--sh-md)] transition-colors focus-visible:ring-2 focus-visible:outline-none print:hidden"
       >
-        <Sparkles className="text-dot-info size-4" aria-hidden="true" />
+        <Sparkles className="text-dot-info size-3.5" aria-hidden="true" />
       </motion.button>
       <AssistantDrawer
         open={open}

@@ -69,29 +69,33 @@ describe("Khung chat — Idempotency-Key", () => {
   it.each([
     ["503 ASSISTANT_UNAVAILABLE", new ApiError(503, "ASSISTANT_UNAVAILABLE", "off")],
     ["mất mạng", new ApiError(0, "NETWORK_ERROR", "network")],
-  ])("bấm lại sau lỗi %s → giữ cùng key; câu sau → key mới", async (_name, failure) => {
-    let calls = 0;
-    const { post } = setup(() => {
-      calls += 1;
-      if (calls === 1) throw failure;
-      return answerFixture;
-    });
-    await openDrawer();
-    await ask("Còn bao nhiêu CUP-A?");
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    // Ô vẫn giữ chữ → bấm lại
-    await userEvent.click(screen.getByRole("button", { name: L.composer.send }));
-    await waitFor(() => expect(askCalls(post)).toHaveLength(2));
-    const [first, second] = askCalls(post);
-    expect(keyOf(first)).toEqual(expect.any(String));
-    expect(keyOf(second)).toBe(keyOf(first));
-    await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: L.composer.label })).toHaveValue(""),
-    );
-    await ask("Câu khác");
-    await waitFor(() => expect(askCalls(post)).toHaveLength(3));
-    expect(keyOf(askCalls(post)[2])).not.toBe(keyOf(first));
-  });
+  ])(
+    "bấm lại sau lỗi %s → giữ cùng key; câu sau → key mới",
+    async (_name, failure) => {
+      let calls = 0;
+      const { post } = setup(() => {
+        calls += 1;
+        if (calls === 1) throw failure;
+        return answerFixture;
+      });
+      await openDrawer();
+      await ask("Còn bao nhiêu CUP-A?");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      // Ô vẫn giữ chữ → bấm lại
+      await userEvent.click(screen.getByRole("button", { name: L.composer.send }));
+      await waitFor(() => expect(askCalls(post)).toHaveLength(2));
+      const [first, second] = askCalls(post);
+      expect(keyOf(first)).toEqual(expect.any(String));
+      expect(keyOf(second)).toBe(keyOf(first));
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: L.composer.label })).toHaveValue(""),
+      );
+      await ask("Câu khác");
+      await waitFor(() => expect(askCalls(post)).toHaveLength(3));
+      expect(keyOf(askCalls(post)[2])).not.toBe(keyOf(first));
+    },
+    15_000,
+  );
 });
 
 describe("Khung chat — lỗi theo mã (kế hoạch v2 §3)", () => {

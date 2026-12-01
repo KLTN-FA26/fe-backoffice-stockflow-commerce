@@ -17,11 +17,12 @@ import { ConversationList } from "./ConversationList";
 import { RecentErrors } from "./RecentErrors";
 import { TodayPanel } from "./TodayPanel";
 
+import type { RecentError } from "../recent-errors";
 import type { StreamAsk } from "../send";
 import type { Capabilities } from "../../types";
 
 const L = ASSISTANT_CHAT_LABELS;
-const TOP_BUTTON = "h-8 rounded-(--action-radius) text-[0.8125rem]";
+const TOP_BUTTON = "h-8 rounded-(--r-md) text-[0.8125rem]";
 
 export interface AssistantDrawerProps {
   open: boolean;
@@ -31,7 +32,7 @@ export interface AssistantDrawerProps {
   /** Gate hỏi / chấm (`assistant-conversations:CREATE`). Backend phải re-check. */
   canAsk: boolean;
   capabilities: Capabilities | undefined;
-  recentErrors: readonly string[];
+  recentErrors: readonly RecentError[];
   streamAsk?: StreamAsk;
 }
 
@@ -62,7 +63,11 @@ export function AssistantDrawer(props: AssistantDrawerProps) {
   return (
     <SlideOverPanel
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        // Đóng drawer → dừng stream đang chạy (không treo kết nối, không cập nhật màn đã đóng)
+        sending.cancel();
+        onClose();
+      }}
       title={L.drawerTitle}
       subtitle={
         capabilities ? L.quota(capabilities.askedToday, capabilities.dailyLimit) : L.drawerSubtitle
@@ -127,7 +132,7 @@ export function AssistantDrawer(props: AssistantDrawerProps) {
               <h3 className="text-ink-primary text-[0.8125rem] font-semibold">{L.conversations}</h3>
               <ConversationList enabled={enabled} onSelect={openConversation} />
             </section>
-            <RecentErrors codes={props.recentErrors} enabled={enabled} />
+            <RecentErrors errors={props.recentErrors} enabled={enabled} />
           </>
         )}
       </div>

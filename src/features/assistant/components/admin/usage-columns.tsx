@@ -22,7 +22,7 @@ export const USAGE_COLUMNS: ColumnDef<UsageRow>[] = [
     sortable: true,
     compare: (a, b) => a.day.localeCompare(b.day),
     className: "whitespace-nowrap",
-    cell: (row) => <span className="font-mono tabular-nums">{formatDate(row.day)}</span>,
+    cell: (row) => <span className="tabular-nums">{formatDate(row.day)}</span>,
   },
   {
     key: "feature",

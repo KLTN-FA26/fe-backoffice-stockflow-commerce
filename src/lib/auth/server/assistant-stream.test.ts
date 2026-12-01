@@ -184,11 +184,13 @@ describe("assistantStreamHandler — quét token rò trên từng event", () => 
     expect(await (await assistantStreamHandler(request(), paths)).text()).toBe(toolEvent + unsafe);
   });
 
-  it("phần chưa thành event quá giới hạn → cắt stream", async () => {
+  it("phần chưa thành event quá giới hạn → cắt stream bằng mã riêng (không phải lộ token)", async () => {
     fetchMock.mockResolvedValueOnce(
       sse([`data:${"x".repeat(4 * 1024 * 1024 + 1)}`], true).response,
     );
-    expect(await (await assistantStreamHandler(request(), paths)).text()).toBe(unsafe);
+    expect(await (await assistantStreamHandler(request(), paths)).text()).toBe(
+      errorOf("ASSISTANT_STREAM_TOO_LARGE"),
+    );
   });
 });
 

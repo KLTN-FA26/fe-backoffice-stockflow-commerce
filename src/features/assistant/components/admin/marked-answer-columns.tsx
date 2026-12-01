@@ -1,5 +1,5 @@
 import { TOOL_OUTCOME_LABELS } from "@/constants/labels-assistant";
-import { MARKED_ANSWERS_LABELS } from "@/constants/labels-assistant-admin";
+import { ANSWER_VERDICT_LABELS, MARKED_ANSWERS_LABELS } from "@/constants/labels-assistant-admin";
 
 import { formatDateTime } from "@/lib/format/date";
 
@@ -15,7 +15,7 @@ const C = L.columns;
 const TEXT = "text-ink-primary text-[0.8125rem] whitespace-pre-line";
 const MUTED = "text-ink-tertiary text-[0.8125rem]";
 
-/** Công cụ trợ lý đã gọi: tên công cụ (mono) + kết quả, tông ở chấm (contract §5.1 `tools[]`). */
+/** Công cụ trợ lý đã gọi: tên công cụ (chỉ phần này mono) + kết quả, tông ở chấm (contract §5.1 `tools[]`). */
 function ToolChips({ tools }: { tools: MarkedAnswer["tools"] }) {
   if (tools.length === 0) return <span className={MUTED}>{L.noTools}</span>;
   return (
@@ -24,8 +24,12 @@ function ToolChips({ tools }: { tools: MarkedAnswer["tools"] }) {
         <li key={`${call.step}-${call.tool}-${index}`}>
           <AssistantChip
             tone={toolOutcomeTone(call.outcome)}
-            label={`${call.tool} · ${labelOf(TOOL_OUTCOME_LABELS, call.outcome)}`}
-            className="font-mono"
+            label={
+              <>
+                <span className="font-mono">{call.tool}</span>
+                {` · ${labelOf(TOOL_OUTCOME_LABELS, call.outcome)}`}
+              </>
+            }
           />
         </li>
       ))}
@@ -72,6 +76,17 @@ export const MARKED_ANSWER_COLUMNS: ColumnDef<MarkedAnswer>[] = [
     ),
   },
   {
+    key: "verdict",
+    header: L.verdict,
+    className: "whitespace-nowrap",
+    cell: (row) => (
+      <AssistantChip
+        tone={row.verdict === "DOWN" ? "danger" : row.verdict === "UP" ? "positive" : "neutral"}
+        label={labelOf(ANSWER_VERDICT_LABELS, row.verdict)}
+      />
+    ),
+  },
+  {
     key: "tools",
     header: C.tools,
     className: "min-w-48",
@@ -99,7 +114,7 @@ export const MARKED_ANSWER_COLUMNS: ColumnDef<MarkedAnswer>[] = [
     header: C.givenAt,
     className: "min-w-36 whitespace-nowrap",
     cell: (row) => (
-      <span className="text-ink-secondary font-mono text-[0.8125rem] tabular-nums">
+      <span className="text-ink-secondary text-[0.8125rem] tabular-nums">
         {formatDateTime(row.givenAt)}
       </span>
     ),

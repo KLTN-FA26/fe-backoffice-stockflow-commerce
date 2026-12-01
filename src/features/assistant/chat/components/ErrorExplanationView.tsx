@@ -17,14 +17,19 @@ const L = ASSISTANT_CHAT_LABELS.recentErrors;
  */
 export function ErrorExplanationView({ code, enabled }: { code: string; enabled: boolean }) {
   const query = useErrorExplanation(code, enabled);
-  if (query.isPending) return <Skeleton aria-label={L.why} className="h-16 w-full" />;
+  if (query.isPending)
+    return (
+      <div role="status" aria-label={L.why}>
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
   if (query.isError) return <Notice tone="danger">{assistantErrorMessage(query.error)}</Notice>;
   const { message, rules, nextSteps } = query.data;
   const empty = rules.length === 0 && nextSteps.length === 0;
   return (
-    <div className="border-border-default bg-bg-subtle space-y-2 rounded-(--r-sm) border px-3 py-2 text-[0.75rem]">
+    <div className="border-border-default bg-bg-subtle space-y-2 rounded-(--r-md) border px-3 py-2 text-[0.75rem]">
       <p className="text-ink-primary">{message}</p>
-      {empty && <p className="text-ink-tertiary">{L.none}</p>}
+      {empty && <p className="text-ink-secondary">{L.none}</p>}
       {rules.length > 0 && (
         <div className="space-y-1">
           <p className="text-ink-secondary font-medium">{L.rules}</p>

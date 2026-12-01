@@ -41,6 +41,15 @@ export const ASSISTANT_STREAM_CLIENT_CODES = {
 } as const;
 
 /**
+ * Mã BFF gửi trong event `error` khi tự cắt stream vì một event vượt `pendingEventChars` (4 MiB). Tách khỏi
+ * `UNSAFE_UPSTREAM_RESPONSE` (lộ token): câu trả lời quá lớn không phải sự cố bảo mật, khung chat được quay về lệnh hỏi
+ * thường (không giới hạn này); còn lộ token thì không hỏi lại.
+ */
+export const ASSISTANT_STREAM_BFF_CODES = {
+  tooLarge: "ASSISTANT_STREAM_TOO_LARGE",
+} as const;
+
+/**
  * HTTP status gán cho `ApiError` dựng từ event `error`, bằng đúng status mà lệnh hỏi thường trả cho cùng mã (BE
  * `AssistantController.ask`), để màn xử lý hai đường như nhau. Mã khác (lỗi BFF, INTERNAL_ERROR) → 502.
  */

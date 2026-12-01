@@ -1,22 +1,21 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Loader2 } from "lucide-react";
 
 import { ASSISTANT_LIMITS } from "@/constants/assistant";
 import { ASSISTANT_CHAT_LABELS } from "@/constants/labels-assistant-chat";
 
-import { FormDialog } from "@/components/shared/FormDialog";
-import { Notice } from "@/components/shared/Notice";
-import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 const L = ASSISTANT_CHAT_LABELS.feedback;
 const MAX = ASSISTANT_LIMITS.feedbackCommentMax;
 
-/** Hộp góp ý khi chấm 👎: ô chữ ≤ 500 ký tự (`feedbackInput`), lỗi hiện ngay trong hộp. Lớp `--z-dialog-on-drawer`. */
+/**
+ * Hộp góp ý khi chấm 👎: ô chữ ≤ 500 ký tự (`feedbackInput`), lỗi hiện ngay trong hộp. Khung chuẩn `FormDialogBody`
+ * (header / footer dùng chung), lớp `--z-dialog-on-drawer` qua `FormDialog`.
+ */
 export function FeedbackDialog({
   open,
   onOpenChange,
@@ -56,24 +55,20 @@ function FeedbackForm({
 }) {
   const id = useId();
   const [reason, setReason] = useState("");
-  const tooLong = reason.trim().length > MAX;
+  const length = reason.trim().length;
+  const tooLong = length > MAX;
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (tooLong || isPending) return;
-        onSubmit(reason.trim() || undefined);
-      }}
+    <FormDialogBody
+      title={L.dialogTitle}
+      description={L.dialogDescription}
+      submitLabel={L.submit}
+      canSubmit={!tooLong}
+      isPending={isPending}
+      error={error}
+      onSubmit={() => onSubmit(reason.trim() || undefined)}
+      onCancel={onCancel}
     >
-      <DialogHeader className="border-border-default border-b px-[18px] py-4">
-        <DialogTitle className="text-ink-primary text-[1.05rem] font-semibold">
-          {L.dialogTitle}
-        </DialogTitle>
-        <DialogDescription className="text-ink-secondary text-[0.8125rem]">
-          {L.dialogDescription}
-        </DialogDescription>
-      </DialogHeader>
-      <div className="space-y-2 px-[18px] py-[18px]">
+      <div className="space-y-1">
         <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
           {L.comment}
         </Label>
@@ -89,36 +84,11 @@ function FeedbackForm({
         />
         <p
           id={`${id}-count`}
-          className={tooLong ? "text-danger text-[0.75rem]" : "text-ink-tertiary text-[0.75rem]"}
+          className={tooLong ? "text-danger text-[0.75rem]" : "text-ink-secondary text-[0.75rem]"}
         >
-          {tooLong ? L.tooLong : `${reason.trim().length} / ${MAX}`}
+          {tooLong ? L.tooLong : `${length} / ${MAX}`}
         </p>
-        {error && (
-          <Notice tone="danger" live>
-            {error}
-          </Notice>
-        )}
       </div>
-      <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={onCancel}
-          className="rounded-(--action-radius)"
-        >
-          {L.cancel}
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={tooLong || isPending}
-          className="rounded-(--action-radius)"
-        >
-          {isPending && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-          {L.submit}
-        </Button>
-      </DialogFooter>
-    </form>
+    </FormDialogBody>
   );
 }

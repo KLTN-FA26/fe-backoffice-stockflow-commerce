@@ -38,7 +38,7 @@ export function ChatThread({
   const transcript = useTranscript(conversationId, enabled);
   if (conversationId && transcript.isPending) {
     return (
-      <div aria-busy="true" aria-label={L.thinking} className="space-y-3">
+      <div role="status" aria-busy="true" aria-label={L.thinking} className="space-y-3">
         <Skeleton className="ml-auto h-8 w-2/3" />
         <Skeleton className="h-20 w-full" />
       </div>
@@ -62,21 +62,27 @@ export function ChatThread({
   const entries = transcript.data ?? [];
   const suggest = canAsk && !sending.pending ? onAsk : undefined;
   return (
-    <ol className="space-y-3" aria-label={L.conversations}>
+    // Câu trả lời mới được đọc cho trình đọc màn hình (thêm dòng vào danh sách, không đọc lại cả lịch sử)
+    <ol
+      className="space-y-3"
+      aria-label={L.conversations}
+      aria-live="polite"
+      aria-relevant="additions"
+    >
       {entries.length === 0 && !sending.question && (
-        <li className="text-ink-tertiary text-[0.8125rem]">{L.emptyThread}</li>
+        <li className="text-ink-secondary text-[0.8125rem]">{L.emptyThread}</li>
       )}
       {entries.map((entry) =>
         entry.role === "USER" ? (
           <li key={entry.messageId} className="flex justify-end">
-            <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--card-radius) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
+            <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--r-md) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
               <span className="sr-only">{L.you}: </span>
               {entry.text}
             </p>
           </li>
         ) : (
           <li key={entry.messageId} className="space-y-1">
-            <p className="text-ink-tertiary text-[0.6875rem]">
+            <p className="text-ink-secondary text-[0.6875rem]">
               {L.assistant} · {formatDateTime(entry.at)}
             </p>
             <AnswerBody answer={entry} onAsk={suggest} />

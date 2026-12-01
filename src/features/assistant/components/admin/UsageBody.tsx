@@ -29,7 +29,11 @@ const L = USAGE_LABELS;
 // recharts nặng: nạp riêng, không vào bundle đầu của route (api-conventions §9)
 const UsageChart = dynamic(() => import("./UsageChart"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[260px] w-full" aria-label={L.chartLoading} />,
+  loading: () => (
+    <div role="status" aria-label={L.chartLoading}>
+      <Skeleton className="h-65 w-full" />
+    </div>
+  ),
 });
 
 /** Biểu đồ + bảng của thống kê, đủ trạng thái: tải (skeleton đúng hình), lỗi (403 riêng), rỗng hai loại. */
@@ -46,8 +50,13 @@ export function UsageBody({ s }: { s: UsageState }) {
     );
   if (query.isPending)
     return (
-      <div className="flex flex-col gap-3" aria-busy="true">
-        <Skeleton className="h-[320px] w-full rounded-(--section-radius)" />
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={L.chartLoading}
+        className="flex flex-col gap-3"
+      >
+        <Skeleton className="h-80 w-full rounded-(--section-radius)" />
         <Skeleton className="h-64 w-full rounded-(--section-radius)" />
       </div>
     );
@@ -86,6 +95,7 @@ export function UsageBody({ s }: { s: UsageState }) {
         </DetailPanel>
       )}
       <DataTable
+        stickyHeader
         columns={USAGE_COLUMNS}
         data={s.rows}
         rowKey={usageRowKey}

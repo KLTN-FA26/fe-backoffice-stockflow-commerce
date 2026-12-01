@@ -99,7 +99,8 @@ describe("useSendQuestion", () => {
   it.each([
     ["mất mạng", new ApiError(0, "NETWORK_ERROR", "network")],
     ["stream đứt trước câu trả lời", new ApiError(502, "ASSISTANT_STREAM_INCOMPLETE", "cut")],
-    ["502 của BFF", new ApiError(502, "UNSAFE_UPSTREAM_RESPONSE", "unsafe")],
+    ["502 của BFF", new ApiError(502, "BACKEND_UNAVAILABLE", "down")],
+    ["event quá 4 MiB", new ApiError(502, "ASSISTANT_STREAM_TOO_LARGE", "big")],
     ["404 (route stream không có)", new ApiError(404, "NOT_FOUND", "none")],
     ["event sai hình", Object.assign(new Error("bad"), { name: "ZodError" })],
   ])("stream lỗi (%s) → quay về lệnh hỏi thường (có Idempotency-Key)", async (_name, failure) => {
@@ -129,7 +130,7 @@ describe("useSendQuestion", () => {
     ["503 ASSISTANT_DISABLED", new ApiError(503, "ASSISTANT_DISABLED", "off")],
     ["503 ASSISTANT_MISCONFIGURED", new ApiError(503, "ASSISTANT_MISCONFIGURED", "bad")],
     ["400 khác", new ApiError(400, "VALIDATION_FAILED", "bad")],
-    ["người dùng tự huỷ", new DOMException("aborted", "AbortError")],
+    ["BFF cắt vì lộ token", new ApiError(502, "UNSAFE_UPSTREAM_RESPONSE", "unsafe")],
   ])("stream lỗi rõ ràng (%s) → không hỏi lại, báo lỗi", async (_name, failure) => {
     const post = vi.spyOn(api, "post");
     const streamAsk = vi.fn<StreamAsk>(async () => {
@@ -165,5 +166,47 @@ describe("useSendQuestion", () => {
     });
     expect(onConversation).toHaveBeenCalledWith(CONV);
     expect(askCount(post)).toBe(1);
+  });
+
+  it("người dùng tự huỷ (AbortError) → không hỏi lại, không báo lỗi", async () => {
+    const post = vi.spyOn(api, "post");
+    const streamAsk = vi.fn<StreamAsk>(async () => {
+      throw new DOMException("aborted", "AbortError");
+    });
+    const { result } = renderHook(
+      () => useSendQuestion({ streamAsk, onConversation: () => undefined }),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.send(CONV, "Còn bao nhiêu CUP-A?");
+    });
+    expect(askCount(post)).toBe(0);
+    expect(result.current.error).toBeNull();
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("cancel() huỷ stream đang chạy qua signal", async () => {
+    let seen: AbortSignal | undefined;
+    const streamAsk = vi.fn<StreamAsk>(
+      (_id, _text, { signal }) =>
+        new Promise((_resolve, reject) => {
+          seen = signal;
+          signal?.addEventListener("abort", () => reject(signal.reason));
+        }),
+    );
+    const { result } = renderHook(
+      () => useSendQuestion({ streamAsk, onConversation: () => undefined }),
+      { wrapper },
+    );
+    let pending: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      pending = result.current.send(CONV, "Còn bao nhiêu CUP-A?");
+    });
+    await act(async () => {
+      result.current.cancel();
+      await pending;
+    });
+    expect(seen?.aborted).toBe(true);
+    expect(result.current.error).toBeNull();
   });
 });

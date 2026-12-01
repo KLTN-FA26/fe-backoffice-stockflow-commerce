@@ -47,7 +47,7 @@ export function AnswerBody({
   return (
     <div className="space-y-2">
       <AnswerMarkdown text={answer.text} unverified={unverified} />
-      {unverified.length > 0 && <p className="text-ink-tertiary text-[0.75rem]">{L.unverified}</p>}
+      {unverified.length > 0 && <p className="text-ink-secondary text-[0.75rem]">{L.unverified}</p>}
       {answer.cutShort && <Notice tone="warning">{L.cutShort}</Notice>}
       {answer.instructionLike.length > 0 && <Notice tone="warning">{L.instructionLike}</Notice>}
       <AnswerTables tables={answer.tables} />
@@ -77,7 +77,7 @@ export function AnswerBody({
                 variant="outline"
                 size="sm"
                 onClick={() => onAsk(suggestion)}
-                className="h-auto max-w-full rounded-(--r-sm) py-1 text-left text-[0.75rem] whitespace-normal"
+                className="h-auto max-w-full rounded-(--r-md) py-1 text-left text-[0.75rem] whitespace-normal"
               >
                 {suggestion}
               </Button>

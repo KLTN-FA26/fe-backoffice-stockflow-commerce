@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { UsageSkeleton } from "@/features/assistant/admin";
 
 export default function Loading() {
-  return <PageSkeleton variant="list" />;
+  return <UsageSkeleton />;
 }

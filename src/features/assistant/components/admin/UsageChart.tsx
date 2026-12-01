@@ -26,7 +26,7 @@ function shortDay(iso: string): string {
  */
 export default function UsageChart({ days }: { days: readonly UsageDay[] }) {
   return (
-    <div className="h-[260px] w-full">
+    <div className="h-65 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={[...days]} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
           <CartesianGrid

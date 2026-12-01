@@ -5,6 +5,8 @@ import { Loader2 } from "lucide-react";
 
 import { ASSISTANT_CHAT_LABELS } from "@/constants/labels-assistant-chat";
 
+import { lookingUpLabel } from "../answer-labels";
+
 import type { SendState } from "../send";
 
 const L = ASSISTANT_CHAT_LABELS;
@@ -24,18 +26,15 @@ export function PendingTurn({ sending }: { sending: SendState }) {
   return (
     <>
       <motion.li {...fade} className="flex justify-end">
-        <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--card-radius) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
+        <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--r-md) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
           <span className="sr-only">{L.you}: </span>
           {sending.question}
         </p>
       </motion.li>
       <motion.li {...fade} className="space-y-1" aria-live="polite">
         {sending.tools.map((event, index) => (
-          <p
-            key={`${event.tool}-${index}`}
-            className="text-ink-tertiary font-[family-name:var(--font-mono)] text-[0.6875rem]"
-          >
-            {L.lookingUp(event.tool)}
+          <p key={`${event.tool}-${index}`} className="text-ink-secondary text-[0.6875rem]">
+            {lookingUpLabel(event.tool)}
           </p>
         ))}
         {sending.partial && (

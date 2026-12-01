@@ -46,7 +46,8 @@ export const ASSISTANT_API = {
 export const ASSISTANT_STREAM = {
   base: "/api/assistant-stream",
   /** Đường dẫn duy nhất route này chấp nhận, tương đối `/api/v1`. */
-  allowedPath: /^assistant\/conversations\/[0-9a-fA-F-]{36}\/messages\/stream$/,
+  allowedPath:
+    /^assistant\/conversations\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/messages\/stream$/,
 } as const;
 
 /**

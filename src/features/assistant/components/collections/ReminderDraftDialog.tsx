@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import { REMINDER_TONES } from "@/constants/assistant";
-import { REMINDER_TONE_LABELS } from "@/constants/labels-assistant";
+import { ASSISTANT_LABELS, REMINDER_TONE_LABELS } from "@/constants/labels-assistant";
 import { COLLECTIONS_LABELS as L } from "@/constants/labels-assistant-lists";
 
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
@@ -50,6 +50,7 @@ export function ReminderDraftDialog({
       // Mỗi lần bấm là một lệnh mới (không Idempotency-Key — kế hoạch v2 §3 "Bản nháp")
       onGenerate={() => draft.mutate({ installmentId: item.installmentId, input: { tone } })}
       canGenerate={!isAssistantOff(draft.error)}
+      disabledReason={isAssistantOff(draft.error) ? ASSISTANT_LABELS.disabledTooltip : undefined}
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <span id={toneLabelId} className="text-ink-secondary text-[0.8125rem] font-medium">
