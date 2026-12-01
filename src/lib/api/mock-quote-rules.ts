@@ -21,6 +21,7 @@ import {
 } from "./mock-quote-price-review";
 import { recordSentSnapshot } from "./mock-quote-budget";
 import {
+  conversionAddress,
   readQuoteFreight,
   requireConversionAddress,
   requireFreightSendable,
@@ -749,7 +750,7 @@ export function cancelQuote(id: string, body: Record<string, unknown>): MockQuot
  * `POST /quotes/{id}/conversion` — ACCEPTED → CONVERTED + đơn NHÁP ở số thùng và đơn giá khách đã chấp nhận (14 §4.2
  * bước 7). Báo giá đã chuyển: trả lại như cũ, không lập đơn thứ hai (BE trả lời lần gọi lại, không làm lại).
  * VC-8 (HOP-DONG-API shipping-fee §1.7, Q7): báo giá có địa chỉ giao → đơn tới đó, không đổi ở đây; báo giá cũ phải
- * chọn một địa chỉ (không còn địa chỉ mặc định). Đơn mock vẫn ghi địa chỉ của seed khách (`mock-contract-orders`).
+ * chọn một địa chỉ (không còn địa chỉ mặc định). Đơn mock ghi đúng địa chỉ đó (`conversionAddress`).
  */
 export function convertQuote(id: string, body: Record<string, unknown>): MockQuote {
   const errors: MockFieldError[] = [];
@@ -775,6 +776,7 @@ export function convertQuote(id: string, body: Record<string, unknown>): MockQuo
   );
   requireConversionAddress(quote, body);
   const order = placeQuotedOrder({
+    shippingAddress: conversionAddress(quote, body),
     requestId: `quote-conversion:${quote.id}`,
     customerId: quote.customerId,
     quoteNumber: quote.quoteNumber,

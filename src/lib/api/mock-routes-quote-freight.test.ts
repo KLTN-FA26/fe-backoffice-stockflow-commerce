@@ -6,6 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getOrder } from "@/features/order/api";
 import { convertQuote, createQuote, getQuote, sendQuote, updateQuote } from "@/features/quote/api";
 import { createQuoteDeliveryAddress } from "@/features/quote/delivery-address-api";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
@@ -276,5 +277,58 @@ describe("Nháp → ước tính → gửi → chấp nhận → tạo đơn (VC
       shippingAddressId: ADDRESS(),
     });
     expect(converted.status).toBe("CONVERTED");
+  });
+});
+
+describe("Đơn chuyển từ báo giá giao tới địa chỉ trên báo giá (VC-8, Q7)", () => {
+  async function acceptedQuote() {
+    const quote = await draft();
+    await estimateOf(quote);
+    const ready = await getQuote(quote.id);
+    const sent = await sendQuote({ id: ready.id, version: ready.version });
+    await api.post(`/quotes/${sent.id}/acceptance`, { version: sent.version });
+    return sent.id;
+  }
+
+  it("đơn ghi ảnh chụp địa chỉ khách đã chấp nhận trên báo giá, không phải địa chỉ mặc định của khách", async () => {
+    const id = await acceptedQuote();
+    // Ảnh chụp trên báo giá khác địa chỉ mặc định của seed khách (12 Nguyễn Huệ)
+    const stored = mockQuotes().find((q) => q.id === id);
+    if (stored?.deliveryAddress)
+      Object.assign(stored.deliveryAddress, { line1: "1 Lê Duẩn", line2: "Tầng 3" });
+    const accepted = await getQuote(id);
+    const converted = await convertQuote({ id, version: accepted.version });
+    const order = await getOrder(converted.convertedOrder?.orderId ?? "");
+    expect(order.shippingAddressText).toMatch(/^1 Lê Duẩn, Tầng 3/);
+  });
+
+  it("báo giá cũ không có địa chỉ: đơn ghi địa chỉ Sale chọn lúc tạo đơn", async () => {
+    const id = await acceptedQuote();
+    const stored = mockQuotes().find((q) => q.id === id);
+    if (stored) Object.assign(stored, { deliveryAddressId: null, deliveryAddress: null });
+    const chosen = await createQuoteDeliveryAddress({
+      customerId: WF02_DEMO_CUSTOMER_ID,
+      body: {
+        type: "SHIPPING",
+        recipientName: "Chị Lan",
+        phone: "0912345678",
+        line1: "5 Hai Bà Trưng",
+        wardCode: "26734",
+        wardName: "Phường Sài Gòn",
+        provinceCode: "79",
+        provinceName: "Thành phố Hồ Chí Minh",
+        countryCode: "VN",
+        defaultAddress: false,
+      },
+    });
+    const accepted = await getQuote(id);
+    const converted = await convertQuote({
+      id,
+      version: accepted.version,
+      shippingAddressId: chosen.addressId,
+    });
+    const order = await getOrder(converted.convertedOrder?.orderId ?? "");
+    expect(order.shippingAddressText).toMatch(/^5 Hai Bà Trưng/);
+    expect(order.recipientName).toBe("Chị Lan");
   });
 });

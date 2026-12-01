@@ -12,6 +12,7 @@ import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { text } from "./mock-route-utils";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
+import type { Wf02OrderAddress } from "./mock-contract-orders";
 import type { MockQuote } from "./mock-quote-store";
 
 type FreightFields = Pick<
@@ -99,4 +100,32 @@ export function requireConversionAddress(quote: MockQuote, body: Record<string, 
     refuse(422, "QUOTE_CONVERSION_ADDRESS_REQUIRED", M.QUOTE_CONVERSION_ADDRESS_REQUIRED);
   if (!findCustomerAddress(quote.customerId, requested))
     refuse(404, "ADDRESS_NOT_FOUND", "Không tìm thấy địa chỉ.");
+}
+
+/**
+ * Q7 (VC-8): địa chỉ đơn ghi khi chuyển — ảnh chụp trên báo giá (địa chỉ khách đã chấp nhận, kể cả khi sổ địa chỉ đổi sau
+ * đó), hoặc địa chỉ Sale chọn cho báo giá cũ. Gọi sau `requireConversionAddress`.
+ */
+export function conversionAddress(
+  quote: MockQuote,
+  body: Record<string, unknown>,
+): Wf02OrderAddress | undefined {
+  const snapshot =
+    quote.deliveryAddress ??
+    (() => {
+      const chosen = findCustomerAddress(quote.customerId, text(body.shippingAddressId));
+      return chosen ? addressSnapshot(chosen) : undefined;
+    })();
+  if (!snapshot) return undefined;
+  return {
+    recipientName: snapshot.recipientName,
+    phone: snapshot.phone,
+    line1: snapshot.line1,
+    line2: snapshot.line2,
+    wardCode: snapshot.wardCode,
+    wardName: snapshot.wardName,
+    provinceCode: snapshot.provinceCode,
+    provinceName: snapshot.provinceName,
+    countryCode: snapshot.countryCode,
+  };
 }
