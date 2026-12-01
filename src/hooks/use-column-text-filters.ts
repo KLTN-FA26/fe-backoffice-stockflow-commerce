@@ -12,7 +12,8 @@ interface ColumnFilterSummaryItem {
   onClear: () => void;
 }
 
-const SUMMARY_LABEL = "Search trong cột";
+// Nhãn tiếng Việt, không chữ kỹ thuật (data-table-mode-a §3)
+const SUMMARY_LABEL = "Tìm trong cột";
 
 const TEXT = parseAsString.withDefault("");
 

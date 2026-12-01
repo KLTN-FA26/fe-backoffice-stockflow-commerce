@@ -250,7 +250,7 @@ describe("Toolbar + lọc header cột (data-table-mode-a §4.1, §4.3)", () => 
     expect(callsTo(spy, REQUESTS_PATH)).toBe(before);
   });
 
-  it("lọc chữ trên header cột Đơn hàng: thu hẹp dòng + chip 'Search trong cột', X trả lại dòng", async () => {
+  it("lọc chữ trên header cột Đơn hàng: thu hẹp dòng + chip 'Tìm trong cột', X trả lại dòng", async () => {
     const spy = await renderQueue(WF4_PERMISSION_SETS.sales, twoRequests);
     await screen.findByRole("link", { name: "SO-A-0001" });
     const before = callsTo(spy, REQUESTS_PATH);
@@ -265,7 +265,7 @@ describe("Toolbar + lọc header cột (data-table-mode-a §4.1, §4.3)", () => 
     expect(callsTo(spy, REQUESTS_PATH)).toBe(before);
 
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Xoá Search trong cột" }));
+    await user.click(screen.getByRole("button", { name: "Xoá Tìm trong cột" }));
     expect(await screen.findByRole("link", { name: "SO-A-0001" })).toBeInTheDocument();
   });
 
