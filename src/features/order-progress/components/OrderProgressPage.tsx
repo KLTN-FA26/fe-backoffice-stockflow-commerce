@@ -3,15 +3,18 @@
 import { useState } from "react";
 import { Hourglass } from "lucide-react";
 
-import { PRODUCTION_SCHEDULE_PERMISSIONS } from "@/constants";
+import { PRODUCTION_SCHEDULE_PERMISSIONS, STORAGE_KEYS } from "@/constants";
 import {
+  ORDER_PROGRESS_COLUMNS,
   ORDER_PROGRESS_LABELS as L,
   ORDER_PROGRESS_VIEWS,
 } from "@/constants/labels-order-progress";
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { useOrderProgressFilters } from "../filters";
@@ -19,11 +22,18 @@ import { useProductionProgress } from "../queries";
 
 import { buildOrderProgressColumns } from "./columns";
 import { OrderProgressToolbar } from "./OrderProgressToolbar";
+import { progressHeaderFilters } from "./progress-header-filters";
 import { SampleRoundDrawer } from "./SampleRoundDrawer";
 
 import type { ProgressRow } from "../types";
 
 const TABS = ORDER_PROGRESS_VIEWS.map((value) => ({ value, label: L.views[value] }));
+const COLUMN_KEYS = [...Object.values(ORDER_PROGRESS_COLUMNS), "actions"] as const;
+type ProgressColumn = (typeof COLUMN_KEYS)[number];
+/** Khách và Đơn bán (mở đơn) + Thao tác luôn hiện. */
+const COLUMN_OPTIONS = {
+  locked: [ORDER_PROGRESS_COLUMNS.CUSTOMER, ORDER_PROGRESS_COLUMNS.ORDER, "actions"] as const,
+};
 
 function OrderProgressContent() {
   const can = usePermissionChecker();
@@ -36,6 +46,17 @@ function OrderProgressContent() {
   const [sampleBatchId, setSampleBatchId] = useState<string | null>(null);
   const sampleRow = query.data?.items.find((row) => row.batchId === sampleBatchId);
   const openSample = (row: ProgressRow) => setSampleBatchId(row.batchId);
+  const columnState = useColumnVisibility<ProgressColumn>(
+    STORAGE_KEYS.adminOrderProgressColumns,
+    COLUMN_KEYS,
+    COLUMN_OPTIONS,
+  );
+  const columns = withHeaderFilters(
+    buildOrderProgressColumns(can, openSample).filter((c) =>
+      columnState.visible.some((key) => key === c.key),
+    ),
+    progressHeaderFilters(filters, can),
+  );
   return (
     <>
       <PageTabs
@@ -47,16 +68,17 @@ function OrderProgressContent() {
       />
       <PageTabPanel idPrefix="order-progress" value={filters.view}>
         <div className="space-y-3">
-          <OrderProgressToolbar filters={filters} />
-          {query.data && (
-            <p className="text-ink-secondary text-xs tabular-nums">
-              {L.caption(query.data.totalElements, query.data.orderCount)}
-            </p>
-          )}
+          <OrderProgressToolbar
+            filters={filters}
+            columns={columnState}
+            labels={L.columns}
+            all={COLUMN_KEYS}
+            note={query.data && L.caption(query.data.totalElements, query.data.orderCount)}
+          />
           <ServerTableBody
             query={query}
             canRead={canRead}
-            columns={buildOrderProgressColumns(can, openSample)}
+            columns={columns}
             rowKey={(row) => row.batchId}
             flagRow={(row) => row.late || row.alerts.length > 0}
             noun={L.noun}

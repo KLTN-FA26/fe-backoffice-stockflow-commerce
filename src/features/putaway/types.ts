@@ -20,6 +20,7 @@ export type PutawaySuggestion = z.infer<typeof bePutawaySuggestionSchema>;
 export type PutawayTaskStatus = PutawayTask["status"];
 export type PutawaySource = PutawayTask["source"];
 export type PutawaySuggestionReason = PutawaySuggestion["reason"];
+export type PutawayReturnOrigin = NonNullable<PutawayTask["returnOrigin"]>;
 
 /** Giá trị form (trước zod) và sau khi parse (đã trim). */
 export type PutawayConfirmFormValues = z.input<typeof putawayConfirmInputSchema>;

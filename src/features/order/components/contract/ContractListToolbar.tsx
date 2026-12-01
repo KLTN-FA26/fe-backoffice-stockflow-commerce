@@ -4,6 +4,7 @@ import { SALES_CONTRACT_STATUSES, SALES_CONTRACT_STATUS_LABELS } from "@/constan
 import { CONTRACT_TERMS_LABELS } from "@/constants/contract-esign";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useAssignableSales } from "@/lib/references/sales-agents";
+import { formatDate } from "@/lib/format/date";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
@@ -42,12 +43,25 @@ export function ContractListToolbar({
       }
       onClearStatuses={() => set({ status: [] })}
       hasStatusFilter={!!values.status.length}
-      actions={
-        <Button variant="outline" onClick={onToggleStats}>
+      controlsIn="summary"
+      // Nút thống kê nằm ở hàng cấu hình cạnh "Bộ lọc" — hàng tìm chỉ còn ô tìm (backoffice-erp-ui A2)
+      tools={
+        <Button variant="outline" size="sm" className="h-8 rounded-full" onClick={onToggleStats}>
           {showStats ? "Ẩn thống kê" : "Hiện thống kê"}
         </Button>
       }
-      facets={<ContractListFacets filters={filters} sales={sales} />}
+      filterPanel={<ContractListFacets filters={filters} sales={sales} />}
+      hasPanelFilter={
+        !!values.salesOwnerId ||
+        values.mine ||
+        filters.responsibleToMeChanged ||
+        !!values.signByBefore ||
+        !!values.termsReview
+      }
+      onClearPanelFilters={() => {
+        set({ salesOwnerId: "", mine: false, signByBefore: "", termsReview: "" });
+        filters.resetResponsibleToMe();
+      }}
       summaryItems={[
         {
           label: "Trạng thái",
@@ -76,7 +90,7 @@ export function ContractListToolbar({
         },
         {
           label: "Hạn ký",
-          value: values.signByBefore,
+          value: values.signByBefore ? `trước ${formatDate(values.signByBefore)}` : "",
           active: !!values.signByBefore,
           onClear: () => set({ signByBefore: "" }),
         },
@@ -98,7 +112,8 @@ export function ContractListToolbar({
           active: filters.responsibleToMeChanged,
           onClear: filters.resetResponsibleToMe,
         },
-      ]}
+        // Chỉ chip của nhóm đang bật (data-table-mode-a §3)
+      ].filter((item) => item.active)}
       onResetAll={filters.reset}
       resetDisabled={!filters.hasFilters}
     />

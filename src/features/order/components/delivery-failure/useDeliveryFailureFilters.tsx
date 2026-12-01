@@ -8,6 +8,7 @@ import {
   ORDER_DELIVERY_FAILURE_LABELS,
   ORDER_DELIVERY_FAILURE_REASONS,
 } from "@/constants";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useColumnTextFilters } from "@/hooks/use-column-text-filters";
 
 import { useResponsibleToMeFilter, useWorkProfile } from "@/components/backoffice/work-profiles";
@@ -110,6 +111,11 @@ export function useDeliveryFailureFilters() {
 export type DeliveryFailureFilters = ReturnType<typeof useDeliveryFailureFilters>;
 
 /** Nút lọc trên header cột Đơn hàng, Phiếu nhận hàng hoàn (gõ chữ) và Lý do (chọn một mã). */
+const OVERDUE = "overdue";
+export const OVERDUE_OPTIONS = [{ value: OVERDUE, label: L.list.overdueOnly }];
+const MINE = "mine";
+export const MINE_OPTIONS = [{ value: MINE, label: RESPONSIBLE_TO_ME_LABELS.label }];
+
 export function deliveryFailureHeaderFilters(
   filters: DeliveryFailureFilters,
 ): Partial<Record<DeliveryFailureColumn, ReactNode>> {
@@ -123,6 +129,17 @@ export function deliveryFailureHeaderFilters(
     />
   );
   return {
+    // Lọc hai trạng thái trên header cột Hạn trả lời — cùng state `overdue` (URL) với cột "Quá hạn" trong Bộ lọc
+    due: (
+      <HeaderOptionFilter
+        label={L.columns.due.toLocaleLowerCase("vi")}
+        value={filters.overdue ? OVERDUE : null}
+        options={OVERDUE_OPTIONS}
+        onChange={(value) => filters.setOverdue(value !== null)}
+        searchPlaceholder={L.list.overdueSearch}
+        emptyLabel={L.list.optionEmpty}
+      />
+    ),
     order: text("dfOrder"),
     receipt: text("dfReceipt"),
     reason: (

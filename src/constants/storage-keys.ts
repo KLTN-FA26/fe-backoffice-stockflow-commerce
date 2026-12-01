@@ -44,6 +44,7 @@ export const STORAGE_KEYS = {
   adminLoadPlansConfig: "stockflow:admin:load-plans:config",
   /** Truy xuất lô (§E10) — số dòng / trang. */
   adminLotTraceConfig: "stockflow:admin:inventory:lots:config",
+  adminLotTraceColumns: "stockflow:admin:inventory:lots:columns",
   /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
   adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
   /** Hàng chờ duyệt lịch thanh toán của khách — số dòng / trang. */
@@ -56,6 +57,7 @@ export const STORAGE_KEYS = {
   adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
   /** Nhật ký đổi tham số vận chuyển (VC-13, VC-14) — số dòng / trang của hai bảng. */
   adminFreightSettingsConfig: "stockflow:admin:freight-settings:config",
+  adminOrderProgressColumns: "stockflow:admin:order-progress:columns",
   /** sessionStorage — `requestId` của lần lập kế hoạch xếp xe (BE trả lại kế hoạch cũ khi gửi lại cùng id). */
   loadPlanRequest: "stockflow:admin:load-plans:create-request",
   /** sessionStorage — `requestId` của lần mở chuyến (BE trả lại chuyến cũ khi gửi lại cùng id). */

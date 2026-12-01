@@ -25,6 +25,7 @@ import {
   productionOrderPageDto,
   productionReceiptPageDto,
   salesOrderBatchesDto,
+  salesOrderLinesDto,
 } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
@@ -39,6 +40,7 @@ import type {
   ProductionReceiptRow,
   ReasonInput,
   SalesOrderBatches,
+  SalesOrderLines,
   VersionInput,
 } from "./types";
 
@@ -164,6 +166,17 @@ export async function getSalesOrderBatches(
     { signal },
   );
   return salesOrderBatchesDto.parse(data);
+}
+
+/** Dòng đơn bán — thiết kế của từng dòng (`GET /orders/{id}`, sales-orders:READ). */
+export async function getSalesOrderLines(
+  salesOrderId: string,
+  signal?: AbortSignal,
+): Promise<SalesOrderLines> {
+  const { data } = await api.get<unknown>(`/orders/${encodeURIComponent(salesOrderId)}`, {
+    signal,
+  });
+  return salesOrderLinesDto.parse(data);
 }
 
 /** Phiếu nhập của Đơn sản xuất, mới nhất trước (`GET /goods-receipts?productionOrderId=`, goods-receipts:READ). */

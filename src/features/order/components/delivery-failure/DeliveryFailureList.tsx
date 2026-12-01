@@ -99,14 +99,6 @@ function DeliveryFailureListContent() {
         <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <OrderTableSkeleton />
-      ) : all.length === 0 && !filters.active ? (
-        <EmptyState
-          icon={<PackageX className="size-8" />}
-          title={filters.status === "OPEN" ? L.emptyAwaiting.title : L.emptyAll.title}
-          description={
-            filters.status === "OPEN" ? L.emptyAwaiting.description : L.emptyAll.description
-          }
-        />
       ) : (
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
@@ -123,7 +115,21 @@ function DeliveryFailureListContent() {
             data={rows}
             rowKey={(row) => row.caseId}
             flagRow={isUndecidedCase}
-            emptyState={<FilteredEmpty description={L.list.noMatch} onClear={filters.clear} />}
+            // Rỗng nằm TRONG thân bảng, giữ header để còn lọc ở cột (backoffice-erp-ui A7); hai loại rỗng tách riêng
+            emptyState={
+              all.length === 0 && !filters.active ? (
+                <EmptyState
+                  className="rounded-none border-0 bg-transparent py-10 whitespace-normal"
+                  icon={<PackageX className="size-8" />}
+                  title={filters.status === "OPEN" ? L.emptyAwaiting.title : L.emptyAll.title}
+                  description={
+                    filters.status === "OPEN" ? L.emptyAwaiting.description : L.emptyAll.description
+                  }
+                />
+              ) : (
+                <FilteredEmpty description={L.list.noMatch} onClear={filters.clear} />
+              )
+            }
             caption={
               filters.rowFilterActive
                 ? L.list.filteredCaption(rows.length, all.length)

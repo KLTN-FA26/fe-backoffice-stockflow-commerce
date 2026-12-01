@@ -143,6 +143,28 @@ export const dispatchDto = z.object({
   messages: bePageSchema(dispatchMessageDto),
 });
 
+/**
+ * Dòng đơn bán (`GET /orders/{id}`, BE `OrderResponse.Line`) — chỉ phần panel lập Đơn sản xuất cần để biết hàng in là
+ * hàng nào: tên thiết kế và snapshot khách đã xác nhận (xem ảnh). Feature không import chéo `order`.
+ */
+export const salesOrderLinesDto = z.object({
+  /** Tên + mã khách BE kèm sẵn trên đơn (BE-15) — panel không cần quyền đọc danh mục khách. */
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
+  lines: z
+    .array(
+      z.object({
+        lineId: z.string(),
+        designSnapshotId: z.string().nullish(),
+        designName: z.string().nullish(),
+        /** Ảnh xem trước BE ký sẵn (link ngắn hạn) — đa số dòng có cái này thay cho snapshot. */
+        previewUrl: z.string().nullish(),
+        unitsPerCarton: z.number().int().nullish(),
+      }),
+    )
+    .default([]),
+});
+
 /** Phần lịch giao của đơn bán FE cần để hiện số đơn + cửa sổ giao (`GET /orders/{id}/delivery-batches`). */
 export const salesOrderBatchesDto = z.object({
   orderId: z.string(),

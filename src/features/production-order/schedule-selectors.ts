@@ -157,3 +157,24 @@ export function batchLineBreakdown(
       rows.push({ orderLineId: line.orderLineId, sku: line.sku, lacking: line.cartons });
   return rows;
 }
+
+/**
+ * Tổng còn thiếu của đợt: số dòng có thiếu, số thùng, và số sản phẩm (thùng × SL/thùng của dòng đơn bán). Thiếu SL/thùng
+ * ở bất kỳ dòng nào → `units` null (không tính một phần rồi hiện như đủ).
+ */
+export function lackingTotals(
+  rows: readonly Pick<BatchLineBreakdown, "orderLineId" | "lacking">[],
+  unitsPerCartonOf: (orderLineId: string) => number | null | undefined,
+): { lines: number; cartons: number; units: number | null } {
+  const lacking = rows.filter((row) => row.lacking > 0);
+  let units: number | null = 0;
+  for (const row of lacking) {
+    const per = unitsPerCartonOf(row.orderLineId);
+    units = units === null || per == null ? null : units + row.lacking * per;
+  }
+  return {
+    lines: lacking.length,
+    cartons: lacking.reduce((sum, row) => sum + row.lacking, 0),
+    units,
+  };
+}

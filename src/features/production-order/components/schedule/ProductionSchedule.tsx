@@ -57,7 +57,7 @@ function ScheduleContent() {
     ? filterScheduledOrders(byNeedByDate(data.productionOrders), filters.text)
     : [];
   const batches = data ? filterShortBatches(byWindowStart(data.shortBatches), filters.text) : [];
-  const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp);
+  const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp, batches);
   // Đếm theo dữ liệu BE trả về, không theo search chữ — gõ tìm không được làm nhảy tab mặc định. Lỗi tải → không
   // còn chờ dữ liệu nữa, chọn luôn tab mặc định thay vì giữ chỗ mãi.
   const { tab, setTab } = useScheduleTab(
@@ -134,7 +134,10 @@ function ScheduleContent() {
           </>
         )}
       </div>
-      {drawUp.open && <BatchDetailPanel batch={drawUp.open} onClose={drawUp.close} />}
+      {drawUp.open && (
+        // key: đổi đợt → dựng lại panel (form, lỗi của đợt trước không mang sang)
+        <BatchDetailPanel key={drawUp.open.deliveryBatchId} batch={drawUp.open} {...drawUp.panel} />
+      )}
     </>
   );
 }

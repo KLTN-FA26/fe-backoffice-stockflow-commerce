@@ -886,3 +886,20 @@ describe("OrderResponse.settlementReadiness (WF-05 F-1, BO-02)", () => {
     ).toBeNull();
   });
 });
+
+describe("toOrder — người đọc không xem tiền của đơn (Kho, Điều phối SX)", () => {
+  it("BE bỏ tổng và giá dòng (JSON không có field) → null, không thành 0; hàng vẫn đủ", () => {
+    const { totalAmount: _total, ...withoutTotal } = beOrder;
+    const order = toOrder(
+      orderDtoSchema.parse({
+        ...withoutTotal,
+        lines: beOrder.lines.map(({ unitPrice: _price, lineTotal: _line, ...line }) => line),
+      }),
+    );
+    expect(order.totalAmount).toBeNull();
+    expect(order.lines.length).toBeGreaterThan(0);
+    for (const line of order.lines) {
+      expect(line).toMatchObject({ unitPrice: null, lineTotal: null, sku: expect.any(String) });
+    }
+  });
+});

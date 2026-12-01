@@ -5,6 +5,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
+import { QUARANTINE_RETURN_LABELS as RL } from "@/constants/labels-quarantine-returns";
 import { INVENTORY_PERMISSIONS, STOCK_PACKAGE_PERMISSIONS } from "@/constants/permissions";
 import {
   QUARANTINE_API,
@@ -21,7 +22,6 @@ import {
 } from "../test-support";
 import { QuarantineDecision } from "./QuarantineDecision";
 
-const server = setupServer();
 const SP = STOCK_PACKAGE_PERMISSIONS;
 const LPN = "LPN-20261110-000001";
 const MANAGER = [SP.viewPage, SP.read, SP.create, SP.update, INVENTORY_PERMISSIONS.stockUpdate];
@@ -31,6 +31,9 @@ const cartonEndpoint = inventoryEndpoint(QUARANTINE_API.carton(LPN));
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 const fail = (errorCode: string, status: number) =>
   HttpResponse.json({ success: false, errorCode, message: "English backend prose" }, { status });
+// WF-05: màn luôn đọc danh sách phiếu hoàn đang cách ly — mặc định rỗng, test riêng ghi đè
+const returnsEndpoint = inventoryEndpoint(QUARANTINE_API.returns);
+const server = setupServer(http.get(returnsEndpoint, () => ok([])));
 
 function cartonBody(stockStatus: string, extra: Record<string, unknown> = {}) {
   return {
@@ -463,6 +466,128 @@ describe("audit r3 RAD-4: a carton waiting for its return's refund decision", ()
     await userEvent.click(within(dialog).getByRole("button", { name: L.release }));
     expect(
       await within(dialog).findByText(QUARANTINE_ERROR_MESSAGES.decisionPending),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("WF-05: returns waiting in quarantine, worked one return receipt at a time (docs 20 §4.4)", () => {
+  const RECEIPT = "rr-1";
+  const returned = {
+    origin: {
+      returnReceiptId: RECEIPT,
+      returnReceiptNumber: "RR-20261201-0001",
+      orderId: "order-a",
+      orderNumber: "SO-20261120-0007",
+      shipmentId: "shp-1",
+      shipmentCode: "SHP-0001",
+      returnRequestId: null,
+      rmaNumber: null,
+      deliveryFailureCaseId: "case-1",
+      deliveryFailureCaseStatus: "OPEN",
+      receivedAt: "2026-12-01T03:00:00Z",
+    },
+    warehouseId: "wh-1",
+    warehouseCode: "HCM",
+    cartons: [
+      {
+        lpn: LPN,
+        sku: "CUP-PP-500",
+        lotNumber: "PO-1001",
+        quantity: 120,
+        locationCode: "HCM-QC01",
+        state: "AWAITING_DECISION",
+        putawayTaskId: null,
+      },
+      {
+        lpn: "LPN-20261110-000002",
+        sku: "CUP-PP-500",
+        lotNumber: "PO-1001",
+        quantity: 120,
+        locationCode: "HCM-QC01",
+        state: "PUTAWAY_PENDING",
+        putawayTaskId: "task-2",
+      },
+    ],
+  };
+
+  it("lists the orders with returns in quarantine, then the expected LPNs of the one chosen", async () => {
+    server.use(
+      inventoryPermissions(MANAGER),
+      http.get(returnsEndpoint, () => ok([returned])),
+    );
+    renderInventory(<QuarantineDecision />);
+    // Mã đơn là link sang đơn (không chọn dòng) — bấm ô đếm thùng để mở LPN của phiếu
+    expect(await screen.findByText("SO-20261120-0007")).toBeInTheDocument();
+    await userEvent.click(screen.getByText(RL.cartonsCount(1, 2)));
+    expect(await screen.findByText(RL.selected.caption)).toBeInTheDocument();
+    expect(screen.getByText(LPN)).toBeInTheDocument();
+    expect(screen.getByText(RL.stateLabels.PUTAWAY_PENDING)).toBeInTheDocument();
+  });
+
+  it("refuses an LPN that is not on the chosen return receipt, and one already released", async () => {
+    server.use(
+      inventoryPermissions(MANAGER),
+      http.get(returnsEndpoint, () => ok([returned])),
+    );
+    renderInventory(<QuarantineDecision />, `?receipt=${RECEIPT}`);
+    const scan = await screen.findByLabelText(RL.selected.scanLabel);
+    // Lỗi quét hiện hai lần (dòng dưới ô + vùng đọc ngay `role=alert`): kiểm qua alert, như ScanInput.test
+    const alerted = (text: string) =>
+      screen.getAllByRole("alert").some((alert) => alert.textContent?.includes(text) ?? false);
+    await userEvent.type(scan, "LPN-OTHER-ORDER{Enter}");
+    await waitFor(() =>
+      expect(alerted(RL.scan.notInReturn("LPN-OTHER-ORDER", "RR-20261201-0001"))).toBe(true),
+    );
+    await userEvent.type(scan, "lpn-20261110-000002{Enter}");
+    const released = RL.scan.notActionable("LPN-20261110-000002", RL.stateLabels.PUTAWAY_PENDING);
+    await waitFor(() => expect(alerted(released)).toBe(true));
+    // Từ chối thì không mở thùng
+    expect(screen.getByText(RL.selected.caption)).toBeInTheDocument();
+  });
+
+  it("releases a matched carton naming the return receipt, so the backend checks it is that return's", async () => {
+    let asked: string | null = null;
+    server.use(
+      inventoryPermissions(MANAGER),
+      http.get(returnsEndpoint, () => ok([returned])),
+      http.get(cartonEndpoint, () => ok(cartonBody("QUARANTINE"))),
+      http.post(inventoryEndpoint(QUARANTINE_API.release(LPN)), ({ request }) => {
+        asked = new URL(request.url).searchParams.get("returnReceiptId");
+        return ok({ id: "task-1", lpn: LPN, status: "PENDING", sourceLocationCode: "HCM-QC01" });
+      }),
+    );
+    renderInventory(<QuarantineDecision />, `?receipt=${RECEIPT}`);
+    await userEvent.type(await screen.findByLabelText(RL.selected.scanLabel), `${LPN}{Enter}`);
+    await userEvent.click(await screen.findByRole("button", { name: L.release }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: L.release }),
+    );
+    await waitFor(() => expect(asked).toBe(RECEIPT));
+  });
+
+  it("names the order a carton really came back for when the backend refuses it", async () => {
+    server.use(
+      inventoryPermissions(MANAGER),
+      http.get(returnsEndpoint, () => ok([returned])),
+      http.get(cartonEndpoint, () => ok(cartonBody("QUARANTINE"))),
+      http.post(inventoryEndpoint(QUARANTINE_API.release(LPN)), () =>
+        HttpResponse.json(
+          {
+            success: false,
+            errorCode: "STOCK_PACKAGE_NOT_IN_RETURN",
+            message: "English backend prose",
+            details: { lpn: LPN, orderNumber: "SO-OTHER" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderInventory(<QuarantineDecision />, `?receipt=${RECEIPT}&lpn=${LPN}`);
+    await userEvent.click(await screen.findByRole("button", { name: L.release }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: L.release }));
+    expect(
+      await within(dialog).findByText(QUARANTINE_ERROR_MESSAGES.notInReturn("SO-OTHER")),
     ).toBeInTheDocument();
   });
 });

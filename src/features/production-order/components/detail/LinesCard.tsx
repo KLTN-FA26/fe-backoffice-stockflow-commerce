@@ -1,6 +1,6 @@
 "use client";
 
-import { Image as ImageIcon, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 
 import { DESIGN_SNAPSHOT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
@@ -8,12 +8,11 @@ import { formatNumber } from "@/lib/format";
 
 import { productionOrderTotals } from "@/features/production-order/selectors";
 
-import { DesignSnapshotPreview } from "@/components/backoffice/DesignSnapshotPreview";
 import { CELL, EMPTY_CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+import { DesignCell } from "../DesignCell";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductionOrder, ProductionOrderLine } from "@/features/production-order/types";
@@ -36,28 +35,6 @@ const count = (
   ),
 });
 
-/** Ảnh thiết kế khách đã xác nhận — chỉ tải khi bấm mở (link ký ngắn hạn, không gọi trước cho mọi dòng). */
-function DesignCell({ line, customerId }: { line: ProductionOrderLine; customerId: string }) {
-  if (!line.designSnapshotId)
-    return <span className="text-ink-tertiary text-xs">{L.designNone}</span>;
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={L.viewDesign(line.sku)}>
-          <ImageIcon className="text-dot-info size-3.5" aria-hidden />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-2">
-        <DesignSnapshotPreview
-          snapshotId={line.designSnapshotId}
-          customerId={customerId}
-          name={line.sku}
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 /**
  * Dòng sản xuất (docs 17 §4.3): SKU riêng của khách, ảnh thiết kế đã xác nhận (cần `design-snapshots:READ`), số thùng,
  * cái / thùng, tổng cái, yêu cầu đóng gói / dán nhãn, đã nhập và còn thiếu (§4.3 bước 11 — nhập theo số thùng).
@@ -75,7 +52,13 @@ export function LinesCard({ order }: { order: ProductionOrder }) {
           {
             key: "design",
             header: L.lineDesign,
-            cell: (row: ProductionOrderLine) => <DesignCell line={row} customerId={customerId} />,
+            cell: (row: ProductionOrderLine) => (
+              <DesignCell
+                sku={row.sku}
+                designSnapshotId={row.designSnapshotId}
+                customerId={customerId}
+              />
+            ),
           },
         ]
       : []),

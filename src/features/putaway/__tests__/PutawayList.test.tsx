@@ -168,7 +168,7 @@ describe("PutawayList (docs 05 §4.2)", () => {
     expect(screen.getByRole("columnheader", { name: /LPN/ })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /SKU/ })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /^Lô/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/2\/7/)).toBeInTheDocument();
+    expect(screen.getByText(/2\/10/)).toBeInTheDocument();
   });
 
   it("vai trò không có quyền cất hàng → báo không có quyền, không gọi API", async () => {

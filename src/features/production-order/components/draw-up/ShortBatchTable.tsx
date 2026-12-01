@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { PanelRight } from "lucide-react";
 
 import {
@@ -105,9 +106,16 @@ export function ShortBatchTable({
     {
       key: C.LINES,
       header: L.lines,
+      // Nhiều SKU thì xuống dòng trong khung rộng cố định (ô bảng mặc định không bẻ dòng); mỗi "SKU × n" không bị bẻ giữa mã
       cell: (row) => (
-        <span className={CELL.ref}>
-          {row.lines.map((line) => `${line.sku} × ${line.cartons}`).join(", ")}
+        <span className={`${CELL.ref} block max-w-96 min-w-56 whitespace-normal`}>
+          {/* Dấu ", " nằm NGOÀI khối không bẻ dòng — đó là chỗ trình duyệt được phép xuống dòng */}
+          {row.lines.map((line, i) => (
+            <Fragment key={`${line.sku}-${i}`}>
+              {i > 0 && ", "}
+              <span className="whitespace-nowrap">{`${line.sku} × ${line.cartons}`}</span>
+            </Fragment>
+          ))}
         </span>
       ),
     },
