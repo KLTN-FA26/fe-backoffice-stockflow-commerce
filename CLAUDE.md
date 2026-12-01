@@ -63,6 +63,11 @@ git checkout -b <loại>/<tên-ngắn> origin/develop   # loại: feat | fix | c
 
 Dự án dùng **pnpm** — KHÔNG `npm install` (crash trên cây symlink pnpm).
 
+**Đang sửa giao diện theo từng lượt góp ý:** mỗi lượt chỉ kiểm phần vừa sửa —
+`npx vitest run <thư mục feature / file test liên quan>` + `npx eslint <file đã sửa>` + `pnpm run typecheck`.
+KHÔNG chạy cả bộ test / build mỗi lượt. Chỉ chạy đủ verify bên dưới khi người dùng xác nhận đã xong
+(hoặc trước khi commit / mở PR).
+
 1. `pnpm run build` 2. `pnpm run lint` 3. `pnpm run typecheck` + `pnpm run test`
    (hoặc gộp `pnpm run validate`)
 

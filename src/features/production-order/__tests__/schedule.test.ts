@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { productionScheduleDto } from "../schedule-schemas";
 import {
+  lackingTotals,
   batchLineBreakdown,
   byNeedByDate,
   byWindowStart,
@@ -144,5 +145,34 @@ describe("batchLineBreakdown — panel lập Đơn sản xuất", () => {
       { orderLineId: "ol-1", sku: null, cartons: 4, heldCartons: 3 },
     ]);
     expect(row).toMatchObject({ sku: "SKU-A", arriving: 0 });
+  });
+});
+
+describe("lackingTotals — tổng còn thiếu của đợt (xem trước đơn nháp)", () => {
+  const rows = [
+    { orderLineId: "a", lacking: 2 },
+    { orderLineId: "b", lacking: 3 },
+    { orderLineId: "c", lacking: 0 },
+  ];
+
+  it("đếm dòng còn thiếu, cộng thùng và sản phẩm theo SL/thùng của từng dòng", () => {
+    const per: Record<string, number> = { a: 1000, b: 500, c: 50 };
+    expect(lackingTotals(rows, (id) => per[id])).toEqual({ lines: 2, cartons: 5, units: 3500 });
+  });
+
+  it("một dòng còn thiếu không biết SL/thùng → units null (không hiện tổng sp sai)", () => {
+    expect(lackingTotals(rows, (id) => (id === "a" ? 1000 : null))).toEqual({
+      lines: 2,
+      cartons: 5,
+      units: null,
+    });
+  });
+
+  it("dòng không thiếu (0) không cần SL/thùng", () => {
+    expect(lackingTotals([{ orderLineId: "c", lacking: 0 }], () => null)).toEqual({
+      lines: 0,
+      cartons: 0,
+      units: 0,
+    });
   });
 });
