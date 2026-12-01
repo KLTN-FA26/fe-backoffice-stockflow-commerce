@@ -4,6 +4,7 @@ import { Warehouse as WarehouseIcon } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { classifyLoadError } from "@/lib/api/load-error";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -48,7 +49,7 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
 
 /**
  * Vùng bảng — tách trạng thái (api-conventions §8): tải lần đầu, lỗi tải, chưa có kho, lọc không
- * ra kết quả. Hai loại empty là hai thông điệp khác nhau.
+ * ra kết quả. Hai loại empty là hai thông điệp khác nhau, nằm trong thân bảng.
  */
 export function WarehouseListBody({
   s,
@@ -67,19 +68,21 @@ export function WarehouseListBody({
     return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
   }
   if (query.isPending) return <PageSkeleton variant="list" />;
-  if (s.emptyState === "no-data") {
-    return (
+  const page = query.data;
+  if (!page) return <PageSkeleton variant="list" />;
+  // Rỗng vẫn giữ bảng + header (còn nút lọc cột), thông báo nằm trong thân bảng (backoffice-erp-ui A7)
+  const invalidPage = s.emptyState === "invalid-page";
+  const empty =
+    s.emptyState === "no-data" ? (
       <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
         icon={<WarehouseIcon className="size-8" />}
         title={L.empty.noDataTitle}
         description={L.empty.noDataDescription}
       />
-    );
-  }
-  if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
-    const invalidPage = s.emptyState === "invalid-page";
-    return (
+    ) : (
       <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
         icon={<WarehouseIcon className="size-8" />}
         title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
         description={invalidPage ? E.invalidPageDescription : L.empty.noResultsDescription}
@@ -95,9 +98,6 @@ export function WarehouseListBody({
         }
       />
     );
-  }
-  const page = query.data;
-  if (!page) return <PageSkeleton variant="list" />;
   return (
     <>
       {/* Tải lại ngầm thất bại nhưng đã có dữ liệu → báo nhỏ, giữ bảng */}
@@ -117,7 +117,8 @@ export function WarehouseListBody({
       <RefetchBar active={query.isFetching} label={L.refetching} />
       <DataTable
         columns={columns}
-        data={page.items}
+        data={s.rows}
+        emptyState={empty}
         rowKey={(row) => row.id}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={onRowClick}
