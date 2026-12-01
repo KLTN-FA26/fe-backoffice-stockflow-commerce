@@ -13,7 +13,7 @@ import {
 } from "@/features/quote/shipping-estimate-rules";
 import { Card } from "@/components/shared/Card";
 
-import { BatchGridRow } from "./BatchGridRow";
+import { BatchGridRow, STICKY_LINE_CELL } from "./BatchGridRow";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
@@ -37,7 +37,8 @@ function lineProblem(cells: readonly string[], cartons: number | null, batches: 
  * VC-10 (14 BR-33 sửa 2026-12-01, HOP-DONG-API §1.2): cartons of each line in each planned batch — the even split by
  * default (a line with no typed cell keeps following its cartons), any cell typed over, "Chia đều" puts a line back.
  * Row sums and batch totals are shown live; a line whose batches do not add up to its cartons, or a batch left without a
- * carton, is named at once (the BE refuses both with 400). Shown only with two batches or more.
+ * carton, is named at once (the BE refuses both with 400). Shown only with two batches or more. Twenty batches do not
+ * fit a form column: the grid scrolls sideways with the line column pinned.
  */
 export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormValues> }) {
   const [lines, batchesText] = useWatch({
@@ -81,7 +82,7 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
             <caption className="sr-only">{G.title}</caption>
             <thead className="bg-bg-subtle text-ink-secondary border-y border-(--table-line) text-left">
               <tr>
-                <th scope="col" className={TH}>
+                <th scope="col" className={`${TH} ${STICKY_LINE_CELL} bg-bg-subtle`}>
                   {G.line}
                 </th>
                 <th scope="col" className={`${TH} text-right`}>
@@ -119,7 +120,7 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
                 <th
                   scope="row"
                   colSpan={2}
-                  className={`${TD} text-ink-secondary text-left font-medium`}
+                  className={`${TD} ${STICKY_LINE_CELL} bg-bg-surface text-ink-secondary text-left font-medium`}
                 >
                   {G.batchTotals}
                 </th>

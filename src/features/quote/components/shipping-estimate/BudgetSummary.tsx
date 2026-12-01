@@ -1,17 +1,22 @@
 import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-shipping";
+import { FREIGHT_ESTIMATE_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format/money";
-import { formatDecimal } from "@/lib/format/number";
+import { formatRatePercent } from "@/lib/format/number";
 import { roundHalfUp } from "@/features/quote/shipping-estimate-rules";
 import { Notice } from "@/components/shared/Notice";
 
-import type { FreightNotPricedReason, FreightRouteKind } from "@/features/quote/types";
+import type {
+  FreightEstimateReadStatus,
+  FreightNotPricedReason,
+  FreightRouteKind,
+} from "@/features/quote/types";
 
 const S = B.summary;
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 
 /** The budget figures a run or a sent snapshot carries (HOP-DONG-API shipping-fee-2026-12-01 §1.4). */
 export interface BudgetFigures {
-  status: "PRICED" | "NOT_PRICED" | "UNKNOWN" | null;
+  status: FreightEstimateReadStatus | null;
   notPricedReason: FreightNotPricedReason | null;
   routeKind: FreightRouteKind | null;
   contingencyPercent: number | null;
@@ -30,7 +35,7 @@ export function notPricedText(reason: FreightNotPricedReason | null): string {
  * (§1.4: never an error). Internal only.
  */
 export function BudgetSummary({ figures }: { figures: BudgetFigures }) {
-  if (figures.status === "NOT_PRICED")
+  if (figures.status === FREIGHT_ESTIMATE_STATUS.NOT_PRICED)
     return (
       <Notice tone="warning">
         <span className="font-medium">{B.notPriced.title}</span>
@@ -53,7 +58,7 @@ export function BudgetSummary({ figures }: { figures: BudgetFigures }) {
         <dd className={`text-ink-primary ${MONO}`}>
           {figures.contingencyPercent === null
             ? "—"
-            : `${formatDecimal(figures.contingencyPercent, 2)}%`}
+            : formatRatePercent(figures.contingencyPercent)}
         </dd>
       </div>
       <div>

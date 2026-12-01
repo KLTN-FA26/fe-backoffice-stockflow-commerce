@@ -518,6 +518,15 @@ export const QUOTE_API_STATUSES = [
   "CONVERTED",
 ] as const;
 export type QuoteApiStatus = (typeof QUOTE_API_STATUSES)[number];
+export const QUOTE_API_STATUS = {
+  DRAFT: "DRAFT",
+  SENT: "SENT",
+  CHANGES_REQUESTED: "CHANGES_REQUESTED",
+  ACCEPTED: "ACCEPTED",
+  EXPIRED: "EXPIRED",
+  CANCELLED: "CANCELLED",
+  CONVERTED: "CONVERTED",
+} as const satisfies Record<QuoteApiStatus, QuoteApiStatus>;
 export const QUOTE_STATUS_BY_API = {
   DRAFT: "Draft",
   SENT: "Sent",
@@ -786,3 +795,14 @@ export const FREIGHT_OVERRUN_REVIEW_STATUS = {
   REJECTED: "REJECTED",
   WITHDRAWN: "WITHDRAWN",
 } as const satisfies Record<string, FreightOverrunReviewStatus>;
+
+/**
+ * BE `FreightEstimate.status` của một lần ước tính ngân sách vận chuyển (HOP-DONG-API shipping-fee-2026-12-01 §1.4): mọi
+ * đợt có giá → PRICED; không tính được giá → NOT_PRICED — là một câu trả lời (200), không phải lỗi: Sale gõ phụ phí tay.
+ */
+export const FREIGHT_ESTIMATE_STATUSES = ["PRICED", "NOT_PRICED"] as const;
+export type FreightEstimateStatus = (typeof FREIGHT_ESTIMATE_STATUSES)[number];
+export const FREIGHT_ESTIMATE_STATUS = {
+  PRICED: "PRICED",
+  NOT_PRICED: "NOT_PRICED",
+} as const satisfies Record<FreightEstimateStatus, FreightEstimateStatus>;

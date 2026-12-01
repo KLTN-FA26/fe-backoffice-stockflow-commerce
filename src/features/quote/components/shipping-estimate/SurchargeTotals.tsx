@@ -1,7 +1,9 @@
 import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-shipping";
 import { formatMoney } from "@/lib/format/money";
-import { formatDecimal } from "@/lib/format/number";
+import { formatRatePercent } from "@/lib/format/number";
 import { budgetDifference } from "@/features/quote/shipping-estimate-rules";
+
+import { MONO } from "../copy";
 
 import type { QuoteShippingBudget } from "@/features/quote/types";
 
@@ -29,23 +31,27 @@ export function SurchargeTotals({
         className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-(--table-line) pt-2 text-[0.8125rem]"
       >
         <dt className="text-ink-primary font-semibold">{B.surcharge.fee}</dt>
-        <dd className="text-ink-primary text-right font-semibold tabular-nums">{vnd(fee.fee)}</dd>
+        <dd className={`text-ink-primary text-right font-semibold ${MONO}`}>{vnd(fee.fee)}</dd>
         {budget?.suggestedFee != null && (
           <>
             <dt className="text-ink-secondary">{B.surcharge.suggestedFee}</dt>
-            <dd className="text-right tabular-nums">{vnd(budget.suggestedFee)}</dd>
+            <dd className={`text-ink-primary text-right ${MONO}`}>{vnd(budget.suggestedFee)}</dd>
           </>
         )}
         <dt className="text-ink-secondary">{B.surcharge.budget}</dt>
-        <dd className="text-right tabular-nums">
-          {budget?.budget != null ? vnd(budget.budget) : B.surcharge.noBudget}
+        <dd className="text-ink-primary text-right">
+          {budget?.budget != null ? (
+            <span className={MONO}>{vnd(budget.budget)}</span>
+          ) : (
+            B.surcharge.noBudget
+          )}
         </dd>
         {difference && (
           <>
             <dt className="text-ink-secondary">{B.surcharge.difference}</dt>
-            <dd className="text-right tabular-nums">
+            <dd className={`text-ink-primary text-right ${MONO}`}>
               {vnd(difference.difference)}
-              {difference.percent !== null && ` (${formatDecimal(difference.percent, 2)}%)`}
+              {difference.percent !== null && ` (${formatRatePercent(difference.percent)})`}
             </dd>
           </>
         )}

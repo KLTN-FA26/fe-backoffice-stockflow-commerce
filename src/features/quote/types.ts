@@ -5,6 +5,7 @@ import type {
   createdCustomerAddressDtoSchema,
   freightNotPricedReasonSchema,
   freightRouteKindSchema,
+  freightStatusSchema,
   quoteDeliveryAddressDtoSchema,
   quoteFreightDtoSchema,
 } from "./quote-freight-schemas";
@@ -70,6 +71,8 @@ export type QuoteDeliveryAddress = z.infer<typeof quoteDeliveryAddressDtoSchema>
 export type QuoteFreight = z.infer<typeof quoteFreightDtoSchema>;
 export type FreightNotPricedReason = NonNullable<z.infer<typeof freightNotPricedReasonSchema>>;
 export type FreightRouteKind = z.infer<typeof freightRouteKindSchema>;
+/** PRICED / NOT_PRICED as read (tolerant: a status the screen does not know yet is "UNKNOWN"). */
+export type FreightEstimateReadStatus = z.infer<typeof freightStatusSchema>;
 export type CreatedCustomerAddress = z.infer<typeof createdCustomerAddressDtoSchema>;
 export type QuoteShippingBudget = z.infer<typeof quoteShippingBudgetSchema>;
 export type QuoteShippingBudgetInput = z.input<typeof quoteShippingBudgetInputSchema>;

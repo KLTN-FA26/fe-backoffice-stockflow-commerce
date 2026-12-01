@@ -7,6 +7,7 @@ import {
   QUOTE_SHIPPING_BUDGET_LABELS as B,
   QUOTE_SHIPPING_LABELS as L,
 } from "@/constants/labels-quote-shipping";
+import { QUOTE_API_STATUS } from "@/constants/statuses";
 import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
@@ -27,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { BudgetBatchTable } from "./BudgetBatchTable";
 import { BudgetRunButton } from "./BudgetRunButton";
 import { BudgetSummary } from "./BudgetSummary";
+import { EstimateSkeleton } from "./EstimateSkeleton";
 import { FeeDifferenceFacts } from "./FeeDifferenceFacts";
 import { SentSnapshotList } from "./SentSnapshotList";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
@@ -48,17 +50,17 @@ export function QuoteShippingEstimateCard({ quote }: { quote: Quote }) {
 
 function EstimateCard({ quote }: { quote: Quote }) {
   const query = useQuoteShippingEstimates(quote.id, true);
-  // UI-only — the BE re-checks the code on Q3.
-  const canRun = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
+  const canRun = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create); // UI-only — the BE re-checks it on Q3
   const freight = quote.freight;
+  const draft = quote.status === QUOTE_API_STATUS.DRAFT;
   return (
     <DetailSection title={C.title} icon={Truck}>
       <div className="space-y-3">
-        {canRun && quote.status === "DRAFT" && !quote.legacy && <RunOnSavedQuote quote={quote} />}
-        {freight && !freight.matchesOffer && quote.status === "DRAFT" && (
+        {canRun && draft && !quote.legacy && <RunOnSavedQuote quote={quote} />}
+        {freight && !freight.matchesOffer && draft && (
           <Notice tone="warning">{B.savedStale}</Notice>
         )}
-        {quote.status === "DRAFT" && freight && (
+        {draft && freight && (
           <FeeDifferenceFacts
             feeLabel={C.currentFee}
             fee={freight.fee}
@@ -68,9 +70,7 @@ function EstimateCard({ quote }: { quote: Quote }) {
           />
         )}
         {query.isPending ? (
-          <p role="status" className="text-ink-secondary text-[0.8125rem]">
-            {C.loading}
-          </p>
+          <EstimateSkeleton />
         ) : query.isError && isSalesOwnerError(query.error) ? (
           <Notice tone="danger">{shippingBudgetErrorMessage(query.error)}</Notice>
         ) : query.isError ? (

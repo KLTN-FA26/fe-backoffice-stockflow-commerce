@@ -11,6 +11,8 @@ import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Notice } from "@/components/shared/Notice";
 
+import { MONO } from "../copy";
+
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
@@ -90,8 +92,12 @@ export function QuoteFeesEditor({
           {QUOTE_FEE_LABELS.SHIPPING_FEE}
           <span className="text-ink-tertiary block text-xs">{F.shippingDerived}</span>
         </dt>
-        <dd className="text-ink-primary text-right font-medium tabular-nums">
-          {fee.fee > 0 ? formatMoney(fee.fee, "VND") : F.shippingNone}
+        <dd className="text-ink-primary text-right font-medium">
+          {fee.fee > 0 ? (
+            <span className={MONO}>{formatMoney(fee.fee, "VND")}</span>
+          ) : (
+            F.shippingNone
+          )}
           {fee.missing > 0 && (
             <span className="text-warning-ink block text-xs font-normal">
               {F.shippingMissing(fee.missing)}

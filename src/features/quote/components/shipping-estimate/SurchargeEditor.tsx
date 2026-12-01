@@ -19,6 +19,12 @@ const C = B.surcharge.columns;
 const TH = "px-2 py-1.5 font-medium";
 const TD = "px-2 py-1.5 align-top";
 const NUM = `${TD} text-right tabular-nums font-[family-name:var(--font-mono)]`;
+/**
+ * Secondary columns (carton volume, suggested surcharge): shown only when the table's box is wide enough (`@container`).
+ * In the quote form's left column (≈ 42rem at 1366 px) line + cartons + the input + the line fee fit without a sideways
+ * scroll; "Dùng gợi ý" still applies the suggestions and the totals below show the suggested fee.
+ */
+const WIDE_ONLY = "hidden @3xl:table-cell";
 const vnd = (value: number) => formatMoney(value, "VND");
 
 /**
@@ -61,8 +67,8 @@ export function SurchargeEditor({
         )}
       </div>
       <p className="text-ink-tertiary text-xs">{B.surcharge.hint}</p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] text-[0.8125rem]">
+      <div className="@container overflow-x-auto">
+        <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{B.surcharge.title}</caption>
           <thead className="bg-bg-subtle text-ink-secondary border-y border-(--table-line) text-left">
             <tr>
@@ -72,10 +78,10 @@ export function SurchargeEditor({
               <th scope="col" className={`${TH} text-right`}>
                 {C.cartons}
               </th>
-              <th scope="col" className={`${TH} text-right`}>
+              <th scope="col" className={`${TH} ${WIDE_ONLY} text-right`}>
                 {C.volume}
               </th>
-              <th scope="col" className={`${TH} text-right`}>
+              <th scope="col" className={`${TH} ${WIDE_ONLY} text-right`}>
                 {C.suggested}
               </th>
               <th scope="col" className={`${TH} text-right`}>
@@ -95,14 +101,20 @@ export function SurchargeEditor({
                     <span className="text-ink-tertiary block font-[family-name:var(--font-mono)] text-xs">
                       {row.sku || "—"}
                     </span>
+                    {/* The suggested column is hidden in a narrow box: say here why there is no suggestion. */}
+                    {row.estimate && !row.estimate.estimable && (
+                      <span className="text-warning-ink block text-xs @3xl:hidden">
+                        {B.surcharge.unmeasured}
+                      </span>
+                    )}
                   </th>
                   <td className={NUM}>{formatNumber(row.cartons)}</td>
-                  <td className={NUM}>
+                  <td className={`${NUM} ${WIDE_ONLY}`}>
                     {row.estimate?.cartonVolumeM3 != null
                       ? formatFixed(row.estimate.cartonVolumeM3, 3)
                       : "—"}
                   </td>
-                  <td className={NUM}>
+                  <td className={`${NUM} ${WIDE_ONLY}`}>
                     {row.estimate?.suggestedSurchargePerCarton != null ? (
                       vnd(row.estimate.suggestedSurchargePerCarton)
                     ) : row.estimate && !row.estimate.estimable ? (
