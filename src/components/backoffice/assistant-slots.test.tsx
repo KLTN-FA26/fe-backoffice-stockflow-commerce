@@ -109,10 +109,14 @@ describe("BankTransactionDetailWithSuggestions — gợi ý khớp", () => {
     reasons: ["CONTRACT_NUMBER_IN_CONTENT"],
     href: `/admin/payment/installments/${INSTALLMENT}`,
   };
-  function render(flag: boolean, pick: Record<string, unknown> = suggestion) {
+  function render(
+    flag: boolean,
+    pick: Record<string, unknown> = suggestion,
+    tx: Record<string, unknown> = transaction,
+  ) {
     const api = mockApi("ACCOUNTANT", {
       get: {
-        [`/bank-transactions/${ID}`]: () => transaction,
+        [`/bank-transactions/${ID}`]: () => tx,
         "/installments": () => bePage([]),
         [`/customers/${CUSTOMER}`]: () => ({ customerId: CUSTOMER, name: "Công ty Ly Giấy Xanh" }),
         [ASSISTANT_API.matchSuggestions(ID)]: () => ({
@@ -155,6 +159,31 @@ describe("BankTransactionDetailWithSuggestions — gợi ý khớp", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await pause();
     expect(get.mock.calls.some(([url]) => url === `/customers/${CUSTOMER}`)).toBe(false);
+  });
+
+  it("gợi ý thiếu customerId nhưng giao dịch nhận ra khách → hộp gán chọn sẵn khách của giao dịch", async () => {
+    const { get } = render(
+      true,
+      { ...suggestion, customerId: undefined },
+      { ...transaction, customerId: CUSTOMER },
+    );
+    const panel = await screen.findByRole("region", { name: "Gợi ý khớp (trợ lý)" });
+    const button = await within(panel).findByRole("button", { name: /^Chọn / });
+    // Đợt của MỘT khách trong hộp gán (`?customerId=`, không có `outstanding` như khối "Đợt có thể khớp")
+    const installmentsOf = () =>
+      get.mock.calls.filter(([url, config]) => {
+        const params = (config as { params?: URLSearchParams } | undefined)?.params;
+        return (
+          url === "/installments" &&
+          params?.get("customerId") === CUSTOMER &&
+          !params.has("outstanding")
+        );
+      }).length;
+    const before = installmentsOf();
+    await userEvent.click(button);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // Hộp gán đọc đợt của khách đã chọn sẵn
+    await waitFor(() => expect(installmentsOf()).toBeGreaterThan(before));
   });
 
   it("cờ tắt → không khối, không lệnh /assistant", async () => {

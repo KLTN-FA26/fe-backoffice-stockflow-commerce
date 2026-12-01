@@ -5,7 +5,7 @@ import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 
 import { useCan } from "@/lib/auth/components/Can";
 
-import { AssistantWorkQueue } from "@/features/assistant/components/slots";
+import { AssistantWorkQueue } from "@/features/assistant";
 import { useStaffChatBadge } from "@/features/chat";
 import { DashboardKpis, MockDashboardPanels, RoleKpis, WorkQueues } from "@/features/dashboard";
 import { SalesSection } from "@/features/reporting";

@@ -1,6 +1,6 @@
 "use client";
 
-import { CartonWhereToLook } from "@/features/assistant/components/slots";
+import { CartonWhereToLook } from "@/features/assistant";
 import { CartonList } from "@/features/inventory";
 
 import type { CartonExtraSlot } from "@/features/inventory/carton-extra-slot";

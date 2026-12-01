@@ -41,7 +41,6 @@ import type { ChatConversationScreenProps } from "../assistant-slot";
 
 function ConversationContent({ id, assistantSlot }: ChatConversationScreenProps) {
   const can = usePermissionChecker();
-  // "Đưa vào ô nhập" từ khe trợ lý → ô trả lời khách (kế hoạch v2 §1b)
   const insertion = useInsertRequest();
   const meId = useAuthStore((state) => state.user?.userId ?? null);
   const canRead = can(CHAT_PERMISSIONS.read);
@@ -148,7 +147,6 @@ function ConversationContent({ id, assistantSlot }: ChatConversationScreenProps)
               quoteGate={quoteGate}
             />
           )}
-          {/* Kế hoạch v2 FE-5: nháp / tóm tắt của trợ lý; không truyền khe → không vẽ gì */}
           {assistantSlot?.({
             conversationId: id,
             canInsert: actions.reply,

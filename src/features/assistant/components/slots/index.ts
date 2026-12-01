@@ -10,4 +10,5 @@ export { MatchSuggestionsPanel } from "./MatchSuggestionsPanel";
 export type { MatchPick } from "./MatchSuggestionsPanel";
 export { NextStepsPanel } from "./NextStepsPanel";
 export { PriceReviewPanel } from "./PriceReviewPanel";
-export { AssistantShiftSummary, AssistantWorkQueue } from "./work-queue/AssistantWorkQueue";
+export { AssistantShiftSummary } from "./work-queue/AssistantShiftSummary";
+export { AssistantWorkQueue } from "./work-queue/AssistantWorkQueue";

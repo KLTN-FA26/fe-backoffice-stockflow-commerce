@@ -42,6 +42,7 @@ describe("MatchSuggestionsPanel (contract §2.1)", () => {
       first?.href ?? "",
     );
     expect(within(panel).getByText("Nội dung có số hợp đồng")).toBeInTheDocument();
+    expect(within(panel).getByText("SO-20261117-0123").className).toContain("font-mono");
     expect(within(panel).queryByText(/Có nhiều đợt giống nhau/)).not.toBeInTheDocument();
     await userEvent.click(
       within(panel).getByRole("button", { name: /^Chọn HD-20261117-000123-1/ }),

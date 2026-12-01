@@ -1,6 +1,6 @@
 "use client";
 
-import { PriceReviewPanel } from "@/features/assistant/components/slots";
+import { PriceReviewPanel } from "@/features/assistant";
 import { QuoteDetail } from "@/features/quote";
 
 import type { QuoteAssistantSlot } from "@/features/quote/assistant-slot";

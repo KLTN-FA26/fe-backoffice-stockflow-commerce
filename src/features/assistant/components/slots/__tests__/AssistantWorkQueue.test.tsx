@@ -7,11 +7,24 @@ import { ApiError } from "@/lib/api/error";
 
 import { workQueueFixture } from "../../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../../__fixtures__/render";
-import { AssistantShiftSummary, AssistantWorkQueue } from "../work-queue/AssistantWorkQueue";
+import { AssistantShiftSummary } from "../work-queue/AssistantShiftSummary";
+import { AssistantWorkQueue } from "../work-queue/AssistantWorkQueue";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
 afterEach(() => vi.restoreAllMocks());
+
+/** Chờ lệnh đã gọi trả kết quả (khối ẩn thì không có gì trên DOM để chờ). */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+/** Lệnh hàng việc treo mãi (đang tải). Lệnh đọc quyền đã chạy lúc render nên giữ nguyên. */
+function hang(get: ReturnType<typeof mockAssistantApi>["get"]) {
+  get.mockImplementation(async (url: string) =>
+    url === "/identity/me/permissions"
+      ? { data: { roles: ["TEST"], permissions: READER, dataScope: "ALL" } }
+      : new Promise(() => undefined),
+  );
+}
 
 const READER: PermissionCode[] = [ASSISTANT_PERMISSIONS.conversationsRead];
 const TITLE = "Việc cần xử lý (trợ lý)";
@@ -76,12 +89,12 @@ describe("AssistantWorkQueue (contract §3.1)", () => {
     expect(within(card).getByText("Hoá đơn nháp 1")).toBeInTheDocument();
   });
 
-  it("đang tải: khung chờ đúng lưới", async () => {
-    setup(READER, () => new Promise(() => undefined));
-    expect(await screen.findByLabelText("Đang tải việc cần xử lý")).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+  it("đang tải: chưa vẽ gì (kết quả có thể là ẩn — không vẽ khung rồi xoá)", async () => {
+    const { get } = setup(READER);
+    hang(get);
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    expect(screen.queryByRole("region", { name: TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: TITLE })).not.toBeInTheDocument();
   });
 
   it("lỗi 5xx: báo lỗi + Thử lại", async () => {
@@ -96,20 +109,16 @@ describe("AssistantWorkQueue (contract §3.1)", () => {
     const { get } = setup(READER, () => {
       throw new ApiError(403, "FORBIDDEN", "Access denied");
     });
-    await waitFor(() => {
-      expect(assistantCalls(get)).toBe(1);
-      expect(screen.queryByLabelText("Đang tải việc cần xử lý")).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    await settle();
     expect(screen.queryByRole("region", { name: TITLE })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("không section nào (người dùng không có quyền màn nào) → ẩn", async () => {
     const { get } = setup(READER, () => ({ generatedAt: "2026-12-02T01:30:00Z", sections: [] }));
-    await waitFor(() => {
-      expect(assistantCalls(get)).toBe(1);
-      expect(screen.queryByLabelText("Đang tải việc cần xử lý")).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    await settle();
     expect(screen.queryByRole("region", { name: TITLE })).not.toBeInTheDocument();
   });
 
@@ -141,9 +150,31 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
       true,
       <AssistantShiftSummary prefix="HCM" />,
     );
-    expect(await screen.findByRole("region", { name: "Tóm tắt đầu ca — kho HCM" })).toBeVisible();
+    const strip = await screen.findByRole("region", { name: "Tóm tắt đầu ca — kho HCM" });
+    // Biến thể gọn: mỗi section một ô (tên + số), section lỗi ghi rõ, href /admin thành link
+    expect(await within(strip).findByRole("link", { name: "Đơn đang giữ 2" })).toHaveAttribute(
+      "href",
+      "/admin/orders?status=On%20Hold",
+    );
+    expect(
+      within(strip).getByText("Lệnh sản xuất trễ: Không tải được phần này"),
+    ).toBeInTheDocument();
+    expect(within(strip).queryByRole("region", { name: "Đơn đang giữ" })).not.toBeInTheDocument();
     const call = get.mock.calls.find(([url]) => url === ASSISTANT_API.workQueue);
     expect(call?.[1]).toMatchObject({ params: { warehouse: "HCM" } });
+  });
+
+  it("đang tải: khung chờ một hàng thấp, không phải lưới thẻ", async () => {
+    const { get } = setup(
+      READER,
+      () => workQueueFixture,
+      true,
+      <AssistantShiftSummary prefix="HCM" />,
+    );
+    hang(get);
+    const busy = await screen.findByLabelText("Đang tải việc cần xử lý");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy.className).toContain("h-5");
   });
 
   it("404 WAREHOUSE_NOT_FOUND → khối tự ẩn", async () => {
@@ -155,10 +186,8 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
       true,
       <AssistantShiftSummary prefix="XYZ" />,
     );
-    await waitFor(() => {
-      expect(assistantCalls(get)).toBe(1);
-      expect(screen.queryByLabelText("Đang tải việc cần xử lý")).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    await settle();
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -171,7 +200,7 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
       <AssistantShiftSummary prefix="HCM" />,
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(document.querySelector(".surface-soft")).toBeNull();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
     expect(assistantCalls(get)).toBe(0);
   });
 });

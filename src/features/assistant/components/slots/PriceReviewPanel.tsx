@@ -84,7 +84,7 @@ export function PriceReviewPanel({ quoteId }: { quoteId: string }) {
   if (query.isError && isForbidden(query.error)) return null;
   return (
     <DetailSection bare title={L.title}>
-      <p className="text-ink-tertiary -mt-2 mb-3 text-xs">{L.hint}</p>
+      <p className="text-ink-tertiary mb-3 text-xs">{L.hint}</p>
       {query.isPending ? (
         <div aria-busy="true" aria-label={L.loading} className="space-y-2">
           <Skeleton className="h-6 w-1/2" />

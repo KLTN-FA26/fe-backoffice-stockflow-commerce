@@ -46,7 +46,9 @@ describe("PriceReviewPanel (contract §1.4)", () => {
     expect(cells.getByText(money(1000))).toBeInTheDocument();
     expect(cells.getByText(money(1100))).toBeInTheDocument();
     expect(cells.getByText(money(980))).toBeInTheDocument();
-    expect(cells.getByText("02/10/2026 · SO-20261002-0010")).toBeInTheDocument();
+    expect(first).toHaveTextContent("02/10/2026 · SO-20261002-0010");
+    // Số đơn là mã → font mono riêng
+    expect(cells.getByText("SO-20261002-0010").className).toContain("font-mono");
     expect(cells.getByText("-5%")).toBeInTheDocument();
     expect(cells.getByText("Thấp hơn giá tham chiếu")).toBeInTheDocument();
     // Dòng chưa có giá: "—", cờ NOT_PRICED

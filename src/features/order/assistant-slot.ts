@@ -8,11 +8,10 @@
 import type { ReactNode } from "react";
 
 export interface OrderAssistantSlotProps {
-  orderId: string;
   /** Mã đơn (SO-…) — khoá của endpoint trợ lý. */
   orderNumber: string;
-  /** Trạng thái hiển thị của đơn. */
-  status: string;
+  /** Tiền tệ của đơn (`OrderResponse.currency`) — số tiền trong khối hiện theo tiền tệ này. */
+  currency: string;
 }
 
 export type OrderAssistantSlot = (props: OrderAssistantSlotProps) => ReactNode;

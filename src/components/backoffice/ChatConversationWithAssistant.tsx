@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatAssistantTools } from "@/features/assistant/components/slots";
+import { ChatAssistantTools } from "@/features/assistant";
 import { ChatConversationScreen } from "@/features/chat";
 
 import type { ChatAssistantSlot } from "@/features/chat/assistant-slot";
@@ -10,7 +10,10 @@ import type { ChatAssistantSlot } from "@/features/chat/assistant-slot";
  * feature không import chéo nhau (feature-architecture.md), nên đây là nơi duy nhất biết cả hai. Khối tự ẩn khi cờ
  * `ASSISTANT_UI` tắt hoặc thiếu `chat-conversations:READ`.
  */
-const renderAssistant: ChatAssistantSlot = (props) => <ChatAssistantTools {...props} />;
+// `key`: nháp / tóm tắt gắn với một hội thoại — đổi hội thoại (cùng màn) thì bỏ kết quả cũ, không đưa nhầm vào ô nhập
+const renderAssistant: ChatAssistantSlot = (props) => (
+  <ChatAssistantTools key={props.conversationId} {...props} />
+);
 
 export function ChatConversationWithAssistant({ id }: { id: string }) {
   return <ChatConversationScreen id={id} assistantSlot={renderAssistant} />;

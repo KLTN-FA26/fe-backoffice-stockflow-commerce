@@ -15,7 +15,7 @@ const C = L.columns;
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 const DASH = "—";
 
-/** Giá mỗi chiếc (contract §1.4: tiền VND nguyên); null → "—". */
+/** Giá mỗi chiếc; null → "—". Contract §0 "money whole VND numbers" (DTO soát giá không mang tiền tệ) → VND. */
 function Price({ value }: { value: number | null | undefined }) {
   return value == null ? (
     <span className="text-ink-tertiary">{DASH}</span>
@@ -24,7 +24,7 @@ function Price({ value }: { value: number | null | undefined }) {
   );
 }
 
-/** Chênh lệch so với giá tham chiếu (%), âm là thấp hơn — tông chỉ ở chữ phụ, không tô nền dòng. */
+/** Chênh lệch so với giá tham chiếu (%, có dấu), âm là thấp hơn. Không tô màu: tín hiệu nằm ở chip của cột "Cờ". */
 function Delta({ value }: { value: number | null | undefined }) {
   if (value == null) return <span className="text-ink-tertiary">{DASH}</span>;
   const signed = `${value > 0 ? "+" : ""}${formatDecimal(value, 2)}`;
@@ -74,7 +74,13 @@ export function priceReviewColumns(): ColumnDef<PriceReviewLine>[] {
           <Price value={row.lastSoldUnitPrice} />
           {row.lastSoldOn && (
             <span className="text-ink-tertiary text-xs">
-              {L.lastSoldMeta(formatDate(row.lastSoldOn), row.lastSoldOrderNumber ?? null)}
+              {formatDate(row.lastSoldOn)}
+              {row.lastSoldOrderNumber && (
+                <>
+                  {" · "}
+                  <span className={MONO}>{row.lastSoldOrderNumber}</span>
+                </>
+              )}
             </span>
           )}
         </div>

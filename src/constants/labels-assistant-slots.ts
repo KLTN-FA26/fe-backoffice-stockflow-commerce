@@ -46,8 +46,6 @@ export const ASSISTANT_PRICE_REVIEW_LABELS = {
     delta: "Chênh lệch",
     flags: "Cờ",
   },
-  lastSoldMeta: (date: string, orderNumber: string | null) =>
-    orderNumber ? `${date} · ${orderNumber}` : date,
   delta: (percent: string) => `${percent}%`,
   credit: {
     title: "Tín dụng của khách",

@@ -24,6 +24,7 @@ import { SlotLoadError } from "./SlotLoadError";
 import type { MatchSuggestion } from "../../types";
 
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
+// Contract §0: "money whole VND numbers" — DTO gợi ý khớp không mang tiền tệ, nên `formatMoney` mặc định VND.
 
 /** Đợt người dùng chọn: `customerId` null khi BE chưa trả (trước BE-1) → hộp gán mở không chọn sẵn khách. */
 export interface MatchPick {
@@ -38,11 +39,6 @@ function SuggestionItem({
   suggestion: MatchSuggestion;
   onPick: (pick: MatchPick) => void;
 }) {
-  const meta = [
-    suggestion.customerName,
-    suggestion.orderNumber,
-    suggestion.dueDate ? L.due(formatDate(suggestion.dueDate)) : null,
-  ].filter(Boolean);
   return (
     <li className="flex flex-wrap items-start gap-3 py-2.5 text-[0.8125rem] first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1 space-y-1">
@@ -52,7 +48,11 @@ function SuggestionItem({
           </AssistantLink>{" "}
           · {suggestion.label}
         </p>
-        <p className="text-ink-tertiary text-xs">{meta.join(" · ")}</p>
+        <p className="text-ink-tertiary text-xs">
+          {suggestion.customerName && <>{suggestion.customerName} · </>}
+          <span className={MONO}>{suggestion.orderNumber}</span>
+          {suggestion.dueDate && <> · {L.due(formatDate(suggestion.dueDate))}</>}
+        </p>
         <div className="flex flex-wrap gap-1">
           {suggestion.reasons.map((reason, index) => (
             <AssistantChip
@@ -76,6 +76,7 @@ function SuggestionItem({
         size="sm"
         variant="outline"
         aria-label={L.pickLabel(suggestion.contractNumber, suggestion.label)}
+        className="h-(--action-h) rounded-(--action-radius)"
         onClick={() =>
           onPick({
             customerId: suggestion.customerId ?? null,

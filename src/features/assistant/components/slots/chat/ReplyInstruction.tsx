@@ -40,7 +40,7 @@ export function ReplyInstruction({
         className={FORM_TEXTAREA_CLASS}
       />
       <p id={`${id}-count`} className="flex justify-between gap-2 text-xs">
-        <span role={tooLong ? "alert" : undefined} className="text-danger">
+        <span aria-live="polite" className="text-danger">
           {tooLong ? ASSISTANT_VALIDATION_MESSAGES.instructionTooLong : null}
         </span>
         <span className="text-ink-tertiary font-[family-name:var(--font-mono)] tabular-nums">

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { AssistantShiftSummary } from "@/features/assistant/components/slots";
+import { AssistantShiftSummary } from "@/features/assistant";
 import { WarehouseMapView } from "@/features/warehouse-map/components/map/WarehouseMapView";
 
 import { PageSkeleton } from "@/components/shared/PageSkeleton";

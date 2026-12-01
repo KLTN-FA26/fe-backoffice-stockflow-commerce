@@ -70,7 +70,10 @@ describe("ChatAssistantTools (contract §1.2, §1.3)", () => {
     const field = within(dialog).getByLabelText("Hướng dẫn cho trợ lý (không bắt buộc)");
     await userEvent.click(field);
     await userEvent.paste("a".repeat(301));
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("Hướng dẫn tối đa 300 ký tự");
+    expect(within(dialog).getByText("Hướng dẫn tối đa 300 ký tự")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
     expect(within(dialog).getByRole("button", { name: /Soạn nháp/ })).toBeDisabled();
     expect(assistantCalls(post)).toBe(0);
   });

@@ -48,7 +48,7 @@ export function WorkQueueSectionCard({ section }: { section: WorkQueueSection })
             <li key={`${item.label}-${index}`} className="py-2 first:pt-0 last:pb-0">
               <AssistantLink
                 href={item.href}
-                className="text-ink-primary block truncate text-[0.8125rem] font-medium"
+                className="block truncate text-[0.8125rem] font-medium"
               >
                 {item.label}
               </AssistantLink>

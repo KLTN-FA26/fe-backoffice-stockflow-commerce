@@ -25,7 +25,7 @@ import type { Blocker, NextSteps } from "../../types";
 
 const MONEY = "font-[family-name:var(--font-mono)] tabular-nums";
 
-function BlockerItem({ blocker }: { blocker: Blocker }) {
+function BlockerItem({ blocker, currency }: { blocker: Blocker; currency: string }) {
   return (
     <li className="space-y-1 py-2.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -49,7 +49,8 @@ function BlockerItem({ blocker }: { blocker: Blocker }) {
           {blocker.batchSeq != null && <span>{L.batch(blocker.batchSeq)}</span>}
           {blocker.amountDue != null && (
             <span>
-              {L.amountDue}: <span className={MONEY}>{formatMoney(blocker.amountDue)}</span>
+              {L.amountDue}:{" "}
+              <span className={MONEY}>{formatMoney(blocker.amountDue, currency)}</span>
             </span>
           )}
         </p>
@@ -58,7 +59,7 @@ function BlockerItem({ blocker }: { blocker: Blocker }) {
   );
 }
 
-function NextStepsBody({ steps }: { steps: NextSteps }) {
+function NextStepsBody({ steps, currency }: { steps: NextSteps; currency: string }) {
   const state = nextStepsState(steps);
   const unchecked = steps.notChecked
     .map((part) => labelOf(NOT_CHECKED_LABELS, part))
@@ -73,7 +74,7 @@ function NextStepsBody({ steps }: { steps: NextSteps }) {
       {steps.blockers.length > 0 && (
         <ul className="divide-y divide-(--table-line)">
           {steps.blockers.map((blocker, index) => (
-            <BlockerItem key={`${blocker.code}-${index}`} blocker={blocker} />
+            <BlockerItem key={`${blocker.code}-${index}`} blocker={blocker} currency={currency} />
           ))}
         </ul>
       )}
@@ -93,7 +94,14 @@ function NextStepsBody({ steps }: { steps: NextSteps }) {
  * "Vì sao đơn chưa chạy?" (contract §1.1) — khe `assistantSlot` của chi tiết đơn, đặt sau các khối cũ. Gợi ý của trợ lý,
  * không đổi gì trên đơn. Phần chưa kiểm được hiện "Chưa kiểm được: …", không bao giờ "không có gì chặn".
  */
-export function NextStepsPanel({ orderNumber }: { orderNumber: string }) {
+export function NextStepsPanel({
+  orderNumber,
+  currency = "VND",
+}: {
+  orderNumber: string;
+  /** Tiền tệ của đơn. `amountDue` là số tiền đợt của đơn; contract §0 ghi "money whole VND numbers" → mặc định VND. */
+  currency?: string;
+}) {
   // Backend phải re-check: `@RequiresPermission(sales-orders:READ)` + phạm vi kho như danh sách đơn
   const enabled = useAssistantGate(ASSISTANT_PERMISSIONS.nextSteps);
   const query = useNextSteps(orderNumber, enabled);
@@ -114,7 +122,7 @@ export function NextStepsPanel({ orderNumber }: { orderNumber: string }) {
             onRetry={() => void query.refetch()}
           />
         ) : (
-          <NextStepsBody steps={query.data} />
+          <NextStepsBody steps={query.data} currency={currency} />
         )}
       </DetailPanel>
     </div>

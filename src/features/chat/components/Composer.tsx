@@ -46,7 +46,7 @@ export function Composer({
   canUseCanned?: boolean;
   /** Không phải người phụ trách: chỉ còn ghi chú nội bộ, kèm câu này. */
   replyBlockedHint?: string | null;
-  /** "Đưa vào ô nhập" của trợ lý (kế hoạch v2 §1b): mỗi `id` mới chèn chữ vào ô trả lời khách, không tự gửi. */
+  /** "Đưa vào ô nhập" của trợ lý: mỗi `id` mới chèn chữ vào ô trả lời khách, không tự gửi. */
   insertRequest?: ComposerInsertRequest | null;
 }) {
   const describeError = useChatFailure();
@@ -58,13 +58,7 @@ export function Composer({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [clientMessageId, setClientMessageId] = useState(() => crypto.randomUUID());
-  // Chèn như câu trả lời mẫu: sang chế độ trả lời khách, thay chữ, tin mới (id yêu cầu là UUID mới) — chỉ khi được trả lời
-  useComposerInsert(insertRequest, (request) => {
-    if (!canReply) return;
-    setMode("reply");
-    setText(request.text);
-    setClientMessageId(request.id);
-  });
+  useComposerInsert(insertRequest, canReply, { setMode, setText, setClientMessageId });
   const area = useRef<HTMLTextAreaElement>(null);
   const bannerId = useId();
   const mention = useMentionComposer({

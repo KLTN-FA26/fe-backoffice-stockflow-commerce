@@ -29,7 +29,7 @@ import { useCartonFilters } from "./useCartonFilters";
 import { useCartonWarehouses } from "./useCartonWarehouses";
 
 import type { CartonSort } from "@/constants";
-import type { CartonExtraSlot } from "@/features/inventory/carton-extra-slot";
+import type { CartonExtraSlot } from "../../carton-extra-slot";
 
 /** Cột bấm sắp xếp được ↔ `sort` của BE (`StockPackageSearch.SORTABLE`). */
 const SORT_OF: Partial<Record<string, CartonSort>> = {

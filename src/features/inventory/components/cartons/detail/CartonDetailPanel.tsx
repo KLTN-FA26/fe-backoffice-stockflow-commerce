@@ -16,7 +16,7 @@ import { CartonHistory } from "./CartonHistory";
 import { CartonInfo } from "./CartonInfo";
 import { CartonWork } from "./CartonWork";
 
-import type { CartonExtraSlot } from "@/features/inventory/carton-extra-slot";
+import type { CartonExtraSlot } from "../../../carton-extra-slot";
 
 /**
  * Chi tiết một thùng (`?lpn=` trên URL — gửi link là mở đúng thùng): thông tin chung, hàng trong thùng, đơn đang giữ,

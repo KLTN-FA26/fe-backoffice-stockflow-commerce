@@ -57,6 +57,14 @@ describe("NextStepsPanel (contract §1.1)", () => {
     expect(within(panel).queryByText("Còn vướng mắc khác")).not.toBeInTheDocument();
   });
 
+  it("số tiền theo tiền tệ của đơn truyền qua khe", async () => {
+    mockAssistantApi(SALES, { get: { [URL]: () => nextStepsFixture } });
+    renderAssistant(<NextStepsPanel orderNumber={ORDER} currency="USD" />);
+    expect(
+      await screen.findByText(formatMoney(50_000_000, "USD").replace(/\s/g, " ")),
+    ).toBeInTheDocument();
+  });
+
   it("movingNormally → một dòng 'Đơn đang chạy bình thường'", async () => {
     setup(() => ({ ...nextStepsFixture, blockers: [], notChecked: [], movingNormally: true }));
     expect(await screen.findByText("Đơn đang chạy bình thường")).toBeInTheDocument();

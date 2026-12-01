@@ -44,7 +44,7 @@ interface OrderDetailProps {
   settlementSlot?: OrderSettlementSlot;
   /** Khe "Trả hàng" (WF-05 BO-13 — xem `returns-slot.ts`). */
   returnsSlot?: OrderReturnsSlot;
-  /** Khe "Vì sao đơn chưa chạy?" của trợ lý (kế hoạch v2 FE-4a — xem `assistant-slot.ts`). */
+  /** Khe trợ lý "Vì sao đơn chưa chạy?" (xem `assistant-slot.ts`). */
   assistantSlot?: OrderAssistantSlot;
 }
 
@@ -218,12 +218,7 @@ function OrderDetailContent({
           returnWindowDays: contractReturnWindowDays,
         })}
       />
-      {/* Khối trợ lý đặt sau mọi khối cũ; không truyền khe → không vẽ gì */}
-      {assistantSlot?.({
-        orderId: order.orderId,
-        orderNumber: order.orderNumber,
-        status: order.status,
-      })}
+      {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
     </div>
   );
 }

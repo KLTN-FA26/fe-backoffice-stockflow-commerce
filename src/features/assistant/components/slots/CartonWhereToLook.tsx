@@ -1,10 +1,12 @@
 "use client";
 
+import { MapPinned } from "lucide-react";
+
 import { ASSISTANT_ERROR_CODES, ASSISTANT_PERMISSIONS } from "@/constants/assistant";
 import { CARTON_TIMELINE_WITHHELD_LABELS, CARTON_WHERE_LABELS } from "@/constants/labels-assistant";
 import { ASSISTANT_CARTON_LABELS as L } from "@/constants/labels-assistant-slots";
 
-import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
 
@@ -66,7 +68,9 @@ export function CartonWhereToLook({ lpn }: { lpn: string }) {
   const explained = code !== null && EXPLAINED.includes(code);
   if (query.isError && isForbidden(query.error) && !explained) return null;
   return (
-    <DetailPanel title={L.title} description={L.description}>
+    // `DetailSection` có icon: cùng nhịp với các mục khác của panel thùng (`CartonInfo`, `CartonWork`)
+    <DetailSection title={L.title} icon={MapPinned}>
+      <p className="text-ink-tertiary mb-2 text-xs">{L.description}</p>
       {query.isPending ? (
         <div aria-busy="true" aria-label={L.loading} className="space-y-2">
           <Skeleton className="h-5 w-2/3" />
@@ -83,6 +87,6 @@ export function CartonWhereToLook({ lpn }: { lpn: string }) {
       ) : (
         <WhereToLookList data={query.data} />
       )}
-    </DetailPanel>
+    </DetailSection>
   );
 }

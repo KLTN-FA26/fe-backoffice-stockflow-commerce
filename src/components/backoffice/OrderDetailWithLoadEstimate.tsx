@@ -1,6 +1,6 @@
 "use client";
 
-import { NextStepsPanel } from "@/features/assistant/components/slots";
+import { NextStepsPanel } from "@/features/assistant";
 import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-planning";
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";
@@ -33,8 +33,8 @@ const renderSettlement: OrderSettlementSlot = (props) => <OrderSettlementPanel {
 /** WF-05 BO-13: yêu cầu trả hàng của đơn và nút Sale mở thay khách (`return`). */
 const renderReturns: OrderReturnsSlot = (props) => <OrderReturnsCard {...props} />;
 /** Kế hoạch v2 FE-4a: "Vì sao đơn chưa chạy?" của trợ lý (`assistant`) — tự ẩn khi cờ `ASSISTANT_UI` tắt / thiếu quyền. */
-const renderAssistant: OrderAssistantSlot = ({ orderNumber }) => (
-  <NextStepsPanel orderNumber={orderNumber} />
+const renderAssistant: OrderAssistantSlot = ({ orderNumber, currency }) => (
+  <NextStepsPanel orderNumber={orderNumber} currency={currency} />
 );
 
 export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: string }> }) {
