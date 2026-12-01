@@ -32,7 +32,7 @@ export function useQuarantineReturnScan(
       return;
     }
     const match = matchScannedLpn(entry, lpn);
-    const receipt = entry.origin.returnReceiptNumber ?? entry.origin.returnReceiptId;
+    const receipt = entry.origin.returnReceiptNumber ?? L.unnamedReceipt;
     if (match.kind === "notInReturn") {
       say("danger", L.scan.notInReturn(match.lpn, receipt));
       return;

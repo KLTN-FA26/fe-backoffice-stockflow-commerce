@@ -28,6 +28,8 @@ export const QUARANTINE_RETURN_LABELS = {
     "Chỉ hiện phiếu nhập hàng hoàn đã xác nhận còn thùng đang ở khu cách ly. Vẫn có thể quét LPN hoặc xem theo khu bên dưới.",
   loadError: "Không tải được danh sách hàng hoàn đang cách ly",
   open: "Xem LPN",
+  /** Phiếu chưa có số (BE không trả) — không hiện id kỹ thuật thay vào (backoffice-erp-ui 17b). */
+  unnamedReceipt: "đang chọn",
   columns: {
     order: "Đơn hàng",
     shipment: "Shipment / yêu cầu trả",

@@ -112,9 +112,7 @@ export function returnListColumns(
       ),
     },
     rowActionsColumn((entry) => ({
-      label: `${L.columns.action} — ${
-        entry.origin.returnReceiptNumber ?? entry.origin.returnReceiptId
-      }`,
+      label: `${L.columns.action} — ${entry.origin.returnReceiptNumber ?? L.unnamedReceipt}`,
       actions: [
         { label: L.open, icon: ListChecks, onSelect: () => onOpen(entry.origin.returnReceiptId) },
       ],
