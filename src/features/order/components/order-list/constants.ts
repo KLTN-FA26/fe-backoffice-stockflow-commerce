@@ -35,9 +35,6 @@ export const DEFAULT_CONFIG: OrderPageConfig = {
 export const SERVER_SORT_FIELDS = ["orderNumber", "placedAt", "totalAmount", "status"] as const;
 export type ServerSortField = (typeof SERVER_SORT_FIELDS)[number];
 
-/** BE OrderRepositoryAdapter: search "contains" trên mã đơn, tên/SĐT liên hệ, tên/SĐT người nhận. */
-export const SEARCH_SCOPE_LABEL = "Mã đơn, người liên hệ / người nhận, SĐT";
-
 /** Nhãn bộ lọc riêng — dùng ở hàng bộ lọc và thanh Cấu hình. */
 export const FILTER_LABELS = {
   // BE lọc theo UUID khách (`customerId`) — người dùng chọn theo tên / MST, không bao giờ gõ UUID (R3)
