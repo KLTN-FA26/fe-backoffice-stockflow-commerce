@@ -41,6 +41,11 @@ interface InputComboboxProps {
   /** Có thì hiện nút ✕ bên phải khi đang giữ một giá trị — bấm xoá giá trị (caller đặt lại state về rỗng). */
   onClear?: () => void;
   onBlur?: () => void;
+  /**
+   * Ô chữ tự do có gợi ý (vd địa chỉ, kltn-docs 18 BR-13): chữ gõ CHÍNH là giá trị — ô luôn hiện `search`, gõ thêm không
+   * tách phần đã chọn, xoá hết chữ không gọi `onClear`, không có nút mũi tên (không có danh sách khi chưa gõ).
+   */
+  freeText?: boolean;
   contentClassName?: string;
   /** Nội dung dropdown: `CommandList` + item của caller. */
   children: ReactNode;
@@ -85,6 +90,7 @@ function ComboboxField({
   mono,
   onClear,
   onBlur,
+  freeText = false,
   contentClassName,
   children,
   syncInputRef,
@@ -125,6 +131,12 @@ function ComboboxField({
   };
 
   const onType = (typed: string) => {
+    if (freeText) {
+      setSearch(typed);
+      if (typed !== "" && !open) onOpenChange(true);
+      else if (typed === "" && open) onOpenChange(false);
+      return;
+    }
     // Ô đang đóng và giữ một giá trị: chữ trong ô là tên đang chọn + ký tự vừa gõ → chỉ lấy phần gõ thêm làm từ khoá
     const next =
       !open && displayValue && typed.includes(displayValue)
@@ -194,8 +206,8 @@ function ComboboxField({
             aria-describedby={describedBy}
             disabled={disabled}
             autoFocus={autoFocus}
-            value={open ? search : displayValue}
-            placeholder={open ? displayValue || searchPlaceholder : placeholder}
+            value={open || freeText ? search : displayValue}
+            placeholder={open && !freeText ? displayValue || searchPlaceholder : placeholder}
             onChange={(e) => onType(e.target.value)}
             onKeyDown={onKeyDown}
             onBlur={() => {
@@ -204,7 +216,7 @@ function ComboboxField({
             }}
             className={cn(
               "text-ink-primary placeholder:text-ink-tertiary h-full min-w-0 flex-1 truncate bg-transparent pl-2.5 text-[0.8125rem] outline-none disabled:cursor-not-allowed",
-              showClear ? "pr-14" : "pr-7",
+              showClear ? "pr-14" : freeText ? "pr-2.5" : "pr-7",
               mono && !open && displayValue && "font-[family-name:var(--font-mono)]",
             )}
           />
@@ -225,29 +237,31 @@ function ComboboxField({
               <X aria-hidden className="size-3.5" />
             </button>
           )}
-          <button
-            type="button"
-            tabIndex={-1}
-            disabled={disabled}
-            aria-label={L.open(ariaLabel)}
-            aria-expanded={open}
-            // Bấm mũi tên: giữ focus ở ô input rồi bật/tắt danh sách
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              inputRef.current?.focus();
-              if (open) setOpen(false);
-              else openFromButton();
-            }}
-            className={cn(
-              "text-ink-tertiary absolute right-1.5 grid size-5 place-items-center rounded-sm",
-              !disabled && "hover:text-ink-primary cursor-pointer",
-            )}
-          >
-            <ChevronDown
-              aria-hidden
-              className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")}
-            />
-          </button>
+          {!freeText && (
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={disabled}
+              aria-label={L.open(ariaLabel)}
+              aria-expanded={open}
+              // Bấm mũi tên: giữ focus ở ô input rồi bật/tắt danh sách
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                inputRef.current?.focus();
+                if (open) setOpen(false);
+                else openFromButton();
+              }}
+              className={cn(
+                "text-ink-tertiary absolute right-1.5 grid size-5 place-items-center rounded-sm",
+                !disabled && "hover:text-ink-primary cursor-pointer",
+              )}
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")}
+              />
+            </button>
+          )}
         </div>
       </PopoverAnchor>
       <PopoverContent

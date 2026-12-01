@@ -4,6 +4,7 @@ import { CARRIER_CONFIG_LIMITS as L, UI_LABELS } from "@/constants";
 import { emptyPickupPointRow } from "@/features/shipping/carrier-pickup-rows";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 
+import { PickupAddressCell } from "./PickupAddressCell";
 import { ProvinceCell } from "./ProvinceCell";
 import { SelectCell, TextCell } from "./RowCells";
 import { RemoveRowButton, RowsHead, RowsSection } from "./RowsSection";
@@ -24,9 +25,13 @@ export function CarrierPickupPointTable({
   errors: readonly RowErrors<Field>[];
 }) {
   const { data: warehouses = [] } = useWarehouseDirectory();
-  const { rows, setRows } = editor;
+  const { rows, setRows, updateRows } = editor;
   const patch = (key: string, change: Partial<PickupPointRow>) =>
     setRows(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  const replace = (next: PickupPointRow) =>
+    setRows(rows.map((row) => (row.key === next.key ? next : row)));
+  const update = (key: string, change: (row: PickupPointRow) => PickupPointRow) =>
+    updateRows((current) => current.map((row) => (row.key === key ? change(row) : row)));
   const taken = new Set(rows.map((row) => row.warehouseId));
   return (
     <RowsSection
@@ -79,13 +84,14 @@ export function CarrierPickupPointTable({
                 error={errors[index]?.provinceCode}
                 onChange={(provinceCode) => patch(row.key, { provinceCode })}
               />
-              <TextCell
+              <PickupAddressCell
+                row={row}
                 label={`${P.address} ${index + 1}`}
-                value={row.address}
                 placeholder={P.addressPlaceholder}
                 maxLength={L.pickupAddressMax}
                 error={errors[index]?.address}
-                onChange={(address) => patch(row.key, { address })}
+                setRow={replace}
+                updateRow={(change) => update(row.key, change)}
               />
               <TextCell
                 label={`${P.contactName} ${index + 1}`}

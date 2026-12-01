@@ -10,6 +10,8 @@ export interface RowsEditor<Row extends { key: string }> {
   retry: () => void;
   /** Sửa dòng đang hiện (thêm / xoá / đổi ô). */
   setRows: (next: Row[]) => void;
+  /** Sửa theo bản MỚI NHẤT — cho thay đổi tới sau một lời gọi (vd toạ độ của gợi ý địa chỉ), không ghi đè chữ gõ sau đó. */
+  updateRows: (update: (current: Row[]) => Row[]) => void;
   /** Bản người dùng đã sửa so với bản đã lưu. */
   dirty: boolean;
   /** Ghi nhận rằng `saved` là bản đã lưu ở BE (sau khi PUT thành công): bảng và mốc so sánh đổi theo. */
@@ -48,6 +50,8 @@ export function useRowsEditor<Row extends { key: string }, Rec>(options: {
     status,
     retry: () => void query.refetch(),
     setRows: (next) => setState((current) => (current ? { ...current, rows: next } : current)),
+    updateRows: (update) =>
+      setState((current) => (current ? { ...current, rows: update(current.rows) } : current)),
     dirty: state !== null && signature(state.rows) !== state.baseline,
     markSaved: (saved) => setState({ rows: saved, baseline: signature(saved) }),
   };
@@ -65,6 +69,7 @@ export function useStaticRowsEditor<Row extends { key: string }>(
     status: "ready",
     retry: () => undefined,
     setRows,
+    updateRows: (update) => setRows(update),
     dirty: signature(rows) !== baseline,
     markSaved: (saved) => {
       setRows(saved);
