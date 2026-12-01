@@ -4,6 +4,7 @@ import { PackageSearch } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { FulfillmentLoadError } from "../FulfillmentLoadError";
 import { buildQueueColumns } from "./columns";
 import { PAGE_SIZE_OPTIONS } from "./constants";
+import { queueHeaderFilters } from "./queue-header-filters";
 
 import type { CartonCheckQueueRow } from "../../carton-check-types";
 import type { CartonCheckQueueState } from "./useCartonCheckQueueState";
@@ -23,7 +25,16 @@ const L = UI_LABELS.cartonCheck;
  * Vùng bảng hàng chờ — tách các trạng thái (api-conventions §8): tải lần đầu, lỗi tải, chưa có đơn, bộ lọc không ra
  * kết quả, trang vượt quá dữ liệu.
  */
-export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: string | null }) {
+export function QueueBody({
+  s,
+  selfId,
+  visible,
+}: {
+  s: CartonCheckQueueState;
+  selfId: string | null;
+  /** Cột đang bật (`useColumnVisibility`). */
+  visible: readonly string[];
+}) {
   const { query } = s;
 
   if (!s.canRead)
@@ -83,14 +94,19 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
     );
 
   const page = query.data;
-  const columns = buildQueueColumns({ selfId, detailHref: s.detailHref });
+  const columns = withHeaderFilters(
+    buildQueueColumns({ selfId, detailHref: s.detailHref }).filter((column) =>
+      visible.includes(column.key),
+    ),
+    queueHeaderFilters(s),
+  );
   return (
     <>
       <RefetchBar active={query.isFetching} label={L.refetching} />
       <DataTable<CartonCheckQueueRow>
         stickyHeader
         columns={columns}
-        data={page.items}
+        data={s.rows}
         rowKey={(row) => row.taskId}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.queueCaption}`}
         onRowClick={s.navigateToDetail}

@@ -49,10 +49,12 @@ afterEach(() => {
 
 const { fulfillment, loadError } = UI_LABELS;
 const FILTER = fulfillment.filter;
+const FIELD = fulfillment.field;
 const HELD_ID = "aaaaaaaa-0000-4000-8000-00000000000a";
 /** Người không còn trong danh sách người của kho (`assignees`) — lọc từ link cũ. */
 const GONE_USER_ID = "bbbbbbbb-0000-4000-8000-00000000000b";
-const STATUS_TOOL = "Lọc trạng thái";
+/** Trạng thái là một cột của bảng "Bộ lọc" (backoffice-erp-ui A3–A4). */
+const STATUS_TOOL = "Bộ lọc";
 const COLUMNS_TOOL = "Chọn cột hiển thị";
 const ASSIGNEE_FILTER = `Lọc ${FILTER.assignee}`;
 /** Viên cấu hình (`controlsIn="summary"`): "Nhãn **Giá trị**"; đang bật thì có nút X "Xoá <nhãn>". */
@@ -148,20 +150,41 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
       `/admin/warehouse-map/HCM/picking/${TASK_ID}`,
     );
     expect(screen.getByRole("button", { name: STATUS_TOOL })).toBeInTheDocument();
-    expect(screen.getByText(/Phạm vi: mọi nhiệm vụ/)).toBeInTheDocument();
+    expect(screen.getByText(/Đang xem: mọi nhiệm vụ của kho/)).toBeInTheDocument();
+  });
+
+  it("lọc Mã task trên header cột: thu hẹp trang đang xem, chip 'Tìm trong cột', không gọi lại API; X trả lại dòng", async () => {
+    const user = userEvent.setup();
+    const { get } = renderList(<PickingList />, IDENTITIES.warehouseStaff);
+    await screen.findByRole("link", { name: "3F4A5B6C" });
+    const calls = get.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: `Lọc ${FIELD.task}` }));
+    await user.type(
+      await screen.findByPlaceholderText(FILTER.columnSearch(FIELD.task)),
+      "khong-co",
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "3F4A5B6C" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(FILTER.noMatchTitle)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(FILTER.pageScope))).toBeInTheDocument();
+    expect(get.mock.calls.length).toBe(calls);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.summaryColumnSearch}` }));
+    expect(await screen.findByRole("link", { name: "3F4A5B6C" })).toBeInTheDocument();
   });
 
   it("ghi chú phạm vi theo mã quyền: oversight → mọi task; còn lại (kể cả QC — BE bỏ phạm vi design-reverification) → của mình", async () => {
     renderList(<PickingList />, IDENTITIES.warehouseStaff);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    expect(screen.getByText(/Phạm vi: nhiệm vụ được gán cho bạn/)).toBeInTheDocument();
+    expect(screen.getByText(/Đang xem: nhiệm vụ được gán cho bạn/)).toBeInTheDocument();
     cleanup();
 
     renderList(<PickingList />, {
       permissions: [...IDENTITIES.qcStaff.permissions, "fulfillment-pick-lists:VIEW_PAGE" as const],
     });
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    expect(screen.getByText(/Phạm vi: nhiệm vụ được gán cho bạn/)).toBeInTheDocument();
+    expect(screen.getByText(/Đang xem: nhiệm vụ được gán cho bạn/)).toBeInTheDocument();
     expect(screen.queryByText(/kiện đang bị giữ do lệch thiết kế/)).toBeNull();
   });
 
@@ -578,7 +601,6 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
 });
 
 describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
-  const FIELD = fulfillment.field;
   const header = (label: string) =>
     screen.queryByRole("columnheader", { name: new RegExp(`^${label}`) });
 

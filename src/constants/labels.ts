@@ -387,9 +387,15 @@ export const UI_LABELS = {
       // Lọc người được gán trên header cột (data-table-mode-a §4.1)
       assigneeSearch: "Tìm người…",
       assigneeEmpty: "Không có người phù hợp.",
+      statusSearch: "Tìm trạng thái…",
+      statusEmpty: "Không có trạng thái phù hợp.",
+      // Lọc chữ trên header cột Mã task / Đơn hàng — BE không có tham số tìm
+      columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+      summaryColumnSearch: "Tìm trong cột",
+      pageScope: "Lọc trong trang đang xem",
       // Chip thanh "Cấu hình" — phạm vi dữ liệu do BE quyết theo mã quyền (task-oversight:READ)
-      scope: "Phạm vi",
-      scopeAll: "mọi nhiệm vụ",
+      scope: "Đang xem",
+      scopeAll: "mọi nhiệm vụ của kho",
       scopeOwn: "nhiệm vụ được gán cho bạn",
       columns: "Cột hiển thị",
       actions: "Thao tác",

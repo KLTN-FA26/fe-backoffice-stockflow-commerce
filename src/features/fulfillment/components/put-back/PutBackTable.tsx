@@ -13,6 +13,7 @@ import {
 import { useWorkspaceHref } from "@/lib/workspace";
 import { isOutOfDataScope } from "@/features/fulfillment/errors";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { ColumnFilterButton, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -22,6 +23,8 @@ import { Button } from "@/components/ui/button";
 import { FulfillmentLoadError } from "../FulfillmentLoadError";
 import { PAGE_SIZE_OPTIONS } from "../list/constants";
 import { putBackColumns } from "./put-back-columns";
+import { PUT_BACK_FILTER_LABELS } from "./PutBackToolbar";
+import { PUT_BACK_COLUMN_FILTERS } from "./usePutBackListState";
 
 import type { PutBackRow } from "@/features/fulfillment/types";
 import type { PutBackListState } from "./usePutBackListState";
@@ -99,12 +102,26 @@ export function PutBackTable({
       <RefetchBar active={query.isFetching} label={P.title} />
       <DataTable
         stickyHeader
-        columns={putBackColumns({
-          canAct,
-          canOpenTask,
-          onPutBack,
-          taskHref: (taskId) => href(WORKSPACE_PATHS.pickingTask(taskId)),
-        })}
+        columns={withHeaderFilters(
+          putBackColumns({
+            canAct,
+            canOpenTask,
+            onPutBack,
+            taskHref: (taskId) => href(WORKSPACE_PATHS.pickingTask(taskId)),
+          }),
+          Object.fromEntries(
+            PUT_BACK_COLUMN_FILTERS.map((key) => [
+              key,
+              <ColumnFilterButton
+                key={key}
+                label={PUT_BACK_FILTER_LABELS[key]}
+                value={s.columnFilters[key]}
+                placeholder={P.columnSearch(PUT_BACK_FILTER_LABELS[key])}
+                onChange={(value) => s.setColumnFilter(key, value)}
+              />,
+            ]),
+          ),
+        )}
         data={s.rows}
         rowKey={(row) => row.lineId}
         caption={`${P.title}: ${s.rows.length} dòng`}

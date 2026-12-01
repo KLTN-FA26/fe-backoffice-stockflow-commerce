@@ -4,7 +4,9 @@
 
 import { FULFILLMENT_LIMITS, TASK_CANDIDATE_AWAITING_STOCK } from "@/constants";
 
-import type { TaskCandidate } from "./types";
+import { textIncludes } from "@/lib/text-match";
+
+import type { FulfillmentTask, TaskCandidate } from "./types";
 
 /**
  * UUID rút gọn để hiện khi BE không trả mã đọc được. Lấy phần ĐUÔI: id của BE sinh theo thời gian
@@ -22,5 +24,23 @@ export function shortId(id: string): string {
 export function prePickStagingOnly(candidate: TaskCandidate | undefined): boolean {
   return (
     candidate?.orderStatus === TASK_CANDIDATE_AWAITING_STOCK && !candidate.partialShipmentAllowed
+  );
+}
+
+/**
+ * Lọc chữ trên header cột Mã task / Đơn hàng — BE `GET /fulfillment/tasks` không có tham số tìm, nên chỉ lọc trên trang
+ * đang xem (backoffice-erp-ui A5). So khớp cả số chứng từ lẫn id (người dùng có thể dán id), bỏ dấu, không phân biệt hoa
+ * thường.
+ */
+export function filterTasksOnPage(
+  rows: readonly FulfillmentTask[],
+  filters: { task: string; order: string },
+): FulfillmentTask[] {
+  const task = filters.task.trim();
+  const order = filters.order.trim();
+  return rows.filter(
+    (row) =>
+      (!task || textIncludes(row.taskNumber, task) || textIncludes(row.taskId, task)) &&
+      (!order || textIncludes(row.orderNumber, order) || textIncludes(row.orderId, order)),
   );
 }

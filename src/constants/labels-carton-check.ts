@@ -27,6 +27,11 @@ export const CARTON_CHECK_UI_LABELS = {
     status: "Trạng thái",
     all: "Tất cả",
     allWaiting: "Đang chờ (mặc định)",
+    statusSearch: "Tìm trạng thái…",
+    statusEmpty: "Không có trạng thái phù hợp.",
+    columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+    summaryColumnSearch: "Tìm trong cột",
+    pageScope: "Lọc trong trang đang xem",
     warehouseLoadFailed: "Không tải được danh sách kho.",
   },
   statusFilter: {
@@ -42,6 +47,7 @@ export const CARTON_CHECK_UI_LABELS = {
     status: "Trạng thái",
     cartons: "Thùng",
     shipments: "Lô giao",
+    actions: "Thao tác",
   },
   noStarter: "Chưa bắt đầu",
   /**

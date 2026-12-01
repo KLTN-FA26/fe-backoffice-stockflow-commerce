@@ -33,7 +33,7 @@ const endpoint = inventoryEndpoint(CYCLE_COUNT_API.list);
 const { viewPage, read } = CYCLE_COUNT_PERMISSIONS;
 // ListToolbar / ListConfigSummary (shared, unlabelled constants)
 const RESET_ALL = "Đặt lại";
-const STATUS_TOOL = "Lọc trạng thái";
+const FILTER_TOOL = "Bộ lọc";
 const COLUMNS_TOOL = "Chọn cột hiển thị";
 /** Viên cấu hình đang bật của thanh `controlsIn="summary"`: "Nhãn **Giá trị**" + nút X "Xoá <nhãn>". */
 const chipClear = (label: string) => screen.queryByRole("button", { name: `Xoá ${label}` });
@@ -181,25 +181,75 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     // Chưa lọc gì → viên Trạng thái không có X, nút Đặt lại bị khoá
     expect(chipClear(CYCLE_COUNT_LABELS.status)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: RESET_ALL })).toBeDisabled();
-    // Bốn trạng thái → nút chọn nhanh hiện sẵn trên thanh, không phải bấm biểu tượng phễu
-    const group = screen.getByRole("group", { name: STATUS_TOOL });
-    const options = within(group).getAllByRole("button");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Đã lập phiếu",
-      "Đang đếm",
-      expect.any(String),
-      expect.any(String),
-    ]);
-    await user.click(within(group).getByRole("button", { name: "Đang đếm" }));
+    // Trạng thái là một cột của bảng "Bộ lọc" (backoffice-erp-ui A3–A4), cạnh cột Nguồn phiếu — không phải nút chọn nhanh
+    await user.click(screen.getByRole("button", { name: FILTER_TOOL }));
+    const statusColumn = await screen.findByRole("region", { name: CYCLE_COUNT_LABELS.status });
+    expect(screen.getByRole("region", { name: CYCLE_COUNT_LABELS.trigger })).toBeInTheDocument();
+    expect(within(statusColumn).getAllByRole("option")).toHaveLength(4);
+    await user.click(within(statusColumn).getByRole("option", { name: "Đang đếm" }));
     await waitFor(() => expect(statuses).toHaveBeenLastCalledWith("IN_PROGRESS"));
     expect(await screen.findByText(INVENTORY_LABELS.noResults)).toBeInTheDocument();
     expect(chip(CYCLE_COUNT_LABELS.status)).toHaveTextContent("Đang đếm");
     expect(screen.getByRole("button", { name: RESET_ALL })).toBeEnabled();
-    // BE nhận một trạng thái: chọn lại cùng nút là bỏ lọc
-    await user.click(within(group).getByRole("button", { name: "Đang đếm" }));
+    // BE nhận một trạng thái: chọn lại cùng mục là bỏ lọc
+    await user.click(
+      within(screen.getByRole("region", { name: CYCLE_COUNT_LABELS.status })).getByRole("option", {
+        name: "Đang đếm",
+      }),
+    );
     await waitFor(() => expect(statuses).toHaveBeenLastCalledWith(null));
     expect(await screen.findByText(CYCLE_COUNT_LABELS.noCounts)).toBeInTheDocument();
     expect(chipClear(CYCLE_COUNT_LABELS.status)).not.toBeInTheDocument();
+  });
+
+  it("lọc mã phiếu trên header cột và nguồn phiếu trong Bộ lọc: thu hẹp trang đang xem, có chip, không gọi lại API", async () => {
+    const fetched = vi.fn();
+    server.use(
+      inventoryPermissions([viewPage, read]),
+      http.get(endpoint, () => {
+        fetched();
+        return HttpResponse.json({
+          success: true,
+          data: page([
+            cycleCountSummaryFixture({ countNumber: "CC-A-1", triggerType: "MANUAL" }),
+            cycleCountSummaryFixture({ countNumber: "CC-B-2", triggerType: "SHORT_PICK" }),
+          ]),
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderInventory(<CycleCountList />);
+    await screen.findByRole("link", { name: "CC-A-1" });
+    const calls = fetched.mock.calls.length;
+
+    await user.click(screen.getByRole("button", { name: `Lọc ${CYCLE_COUNT_LABELS.number}` }));
+    await user.type(
+      await screen.findByPlaceholderText(
+        CYCLE_COUNT_LABELS.columnSearch(CYCLE_COUNT_LABELS.number),
+      ),
+      "b-2",
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "CC-A-1" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: "CC-B-2" })).toBeInTheDocument();
+    expect(chip(CYCLE_COUNT_LABELS.summaryColumnSearch)).toHaveTextContent("b-2");
+    expect(screen.getByText(new RegExp(CYCLE_COUNT_LABELS.pageScope))).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: `Xoá ${CYCLE_COUNT_LABELS.summaryColumnSearch}` }),
+    );
+    expect(await screen.findByRole("link", { name: "CC-A-1" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: FILTER_TOOL }));
+    const triggerColumn = await screen.findByRole("region", { name: CYCLE_COUNT_LABELS.trigger });
+    await user.click(within(triggerColumn).getByRole("option", { name: "Báo thiếu khi lấy hàng" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "CC-A-1" })).not.toBeInTheDocument(),
+    );
+    expect(chip(CYCLE_COUNT_LABELS.trigger)).toHaveTextContent("Báo thiếu khi lấy hàng");
+    // Lọc trên trang đang xem — không gọi lại BE
+    expect(fetched).toHaveBeenCalledTimes(calls);
   });
 
   it("hides a column from the toolbar, keeps the locked number column, and the chip brings it back", async () => {

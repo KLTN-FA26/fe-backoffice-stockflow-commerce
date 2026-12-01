@@ -30,13 +30,14 @@ afterEach(() => {
 });
 
 const L = UI_LABELS.cartonCheck;
-const STATUS_TOOL = "Lọc trạng thái";
+const FILTER_TOOL = "Bộ lọc";
 
-/** Chọn một trạng thái bằng nút chọn nhanh hiện sẵn trên toolbar (nhóm "Lọc trạng thái", ≤ 4 trạng thái). */
+/** Chọn một trạng thái trong cột "Trạng thái" của bảng "Bộ lọc" (backoffice-erp-ui A3–A4); đóng bảng sau khi chọn. */
 async function pickStatus(user: ReturnType<typeof userEvent.setup>, label: string) {
-  await user.click(
-    within(screen.getByRole("group", { name: STATUS_TOOL })).getByRole("button", { name: label }),
-  );
+  await user.click(screen.getByRole("button", { name: FILTER_TOOL }));
+  const column = await screen.findByRole("region", { name: L.filters.status });
+  await user.click(within(column).getByRole("option", { name: label }));
+  await user.keyboard("{Escape}");
 }
 const WAREHOUSES = bePage([
   { id: "wh-1", prefix: "HN01", name: "Kho Hà Nội", status: "ACTIVE" },
@@ -108,7 +109,33 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(within(row).getByText(L.status.you)).toBeInTheDocument();
   });
 
-  it("nút Mở trạm là link; bấm hàng → sang trạm kiểm thùng của task", async () => {
+  it("lọc Người lấy trên header cột: thu hẹp trang đang xem, chip 'Tìm trong cột', không gọi lại API; X trả lại", async () => {
+    const user = userEvent.setup();
+    const { get } = renderQueue([
+      queueRow(),
+      queueRow({
+        taskId: "4a3d0b21-8c2e-4f66-8d1b-2e3f4a5b6c7d",
+        orderNumber: "SO-20261010-000500",
+        pickerName: "Lê Thu Hà",
+      }),
+    ]);
+    await screen.findByText("SO-20261010-000500");
+    const calls = queueCalls(get).length;
+    await user.click(screen.getByRole("button", { name: `Lọc ${L.queueColumns.picker}` }));
+    await user.type(
+      await screen.findByPlaceholderText(L.filters.columnSearch(L.queueColumns.picker)),
+      "thu ha",
+    );
+    await waitFor(() => expect(screen.queryByText("SO-20261010-000431")).toBeNull());
+    expect(screen.getByText("SO-20261010-000500")).toBeInTheDocument();
+    expect(screen.getByText(L.filters.pageScope)).toBeInTheDocument();
+    expect(queueCalls(get)).toHaveLength(calls);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: `Xoá ${L.filters.summaryColumnSearch}` }));
+    expect(await screen.findByText("SO-20261010-000431")).toBeInTheDocument();
+  });
+
+  it("số đơn và mục Xem chi tiết là link sang trạm; bấm hàng → sang trạm kiểm thùng của task", async () => {
     const user = userEvent.setup();
     renderQueue([queueRow()]);
     await user.click(await screen.findByRole("button", { name: new RegExp(L.openStation) }));
@@ -118,7 +145,11 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
       "/admin/warehouse-map/HCM/packing/3f2c9a10-7b1d-4e55-9c0a-1d2e3f4a5b6c",
     );
     await user.keyboard("{Escape}");
-    await user.click(screen.getByText("SO-20261010-000431"));
+    expect(screen.getByRole("link", { name: "SO-20261010-000431" })).toHaveAttribute(
+      "href",
+      "/admin/warehouse-map/HCM/packing/3f2c9a10-7b1d-4e55-9c0a-1d2e3f4a5b6c",
+    );
+    await user.click(screen.getByText("Chưa bắt đầu"));
     expect(push).toHaveBeenCalledWith(
       "/admin/warehouse-map/HCM/packing/3f2c9a10-7b1d-4e55-9c0a-1d2e3f4a5b6c",
     );

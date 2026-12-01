@@ -4,11 +4,18 @@ import {
   CYCLE_COUNT_COLUMNS as C,
   CYCLE_COUNT_LABELS,
   CYCLE_COUNT_STATUSES,
+  CYCLE_COUNT_TRIGGER_LABELS,
 } from "@/constants/cycle-count";
 
-import { statusLabelVi } from "@/lib/status-map";
+import { formatDate } from "@/lib/format/date";
 
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+
+import {
+  CYCLE_COUNT_STATUS_OPTIONS,
+  CYCLE_COUNT_TRIGGER_OPTIONS,
+  cycleCountStatusLabel,
+} from "./cycle-count-header-filters";
 
 import { CYCLE_COUNT_DATA_COLUMNS, LOCKED_CYCLE_COUNT_COLUMNS } from "./useCycleCountColumns";
 
@@ -20,8 +27,6 @@ type CycleCountStatus = (typeof CYCLE_COUNT_STATUSES)[number];
 type FiltersState = ReturnType<typeof useCycleCountFilters>;
 
 const L = CYCLE_COUNT_LABELS;
-const statusLabel = (status: CycleCountStatus) => statusLabelVi(status, "stock") ?? status;
-const STATUS_OPTIONS = CYCLE_COUNT_STATUSES.map((value) => ({ value, label: statusLabel(value) }));
 const COLUMN_LABELS: Record<CycleCountColumn, string> = {
   [C.NUMBER]: L.number,
   [C.TRIGGER]: L.trigger,
@@ -36,15 +41,53 @@ const COLUMN_OPTIONS = CYCLE_COUNT_DATA_COLUMNS.map((value) => ({
   label: COLUMN_LABELS[value],
 }));
 
+// Ngày trên URL sai định dạng → hiện nguyên chữ (formatDate ném lỗi), data-table-mode-a §4.1
+function dayLabel(day: string): string {
+  if (!day) return "…";
+  try {
+    return formatDate(day);
+  } catch {
+    return day;
+  }
+}
+
 /** Chip thanh `Cấu hình` (data-table-mode-a §3): mỗi nhóm một chip, X bỏ riêng nhóm đó. */
 function summaryItems(state: FiltersState, columns: CycleCountColumnsState): ListSummaryItem[] {
   return [
     {
       label: L.status,
-      value: state.status ? statusLabel(state.status) : L.all,
+      value: state.status ? cycleCountStatusLabel(state.status) : L.all,
       active: Boolean(state.status),
       onClear: () => void state.setStatus(null),
     },
+    {
+      label: L.trigger,
+      value: state.pageFilters.trigger
+        ? CYCLE_COUNT_TRIGGER_LABELS[state.pageFilters.trigger]
+        : L.all,
+      active: Boolean(state.pageFilters.trigger),
+      onClear: () => void state.setTrigger(null),
+    },
+    ...(state.pageFilters.code.trim()
+      ? [
+          {
+            label: L.summaryColumnSearch,
+            value: `${L.number} “${state.pageFilters.code}”`,
+            active: true,
+            onClear: () => void state.setCode(""),
+          },
+        ]
+      : []),
+    ...(state.pageFilters.from || state.pageFilters.to
+      ? [
+          {
+            label: L.plannedDate,
+            value: `${dayLabel(state.pageFilters.from)} – ${dayLabel(state.pageFilters.to)}`,
+            active: true,
+            onClear: () => void state.setRange({ from: "", to: "" }),
+          },
+        ]
+      : []),
     {
       label: L.summaryColumns,
       value: `${columns.visible.length}/${CYCLE_COUNT_DATA_COLUMNS.length}`,
@@ -56,8 +99,9 @@ function summaryItems(state: FiltersState, columns: CycleCountColumnsState): Lis
 
 /**
  * Toolbar danh sách phiếu kiểm kê (Mode A, style Vercel): không có search chính — BE không có tham số tìm cho danh
- * sách phân trang phía server. Lọc trạng thái (một giá trị, trên URL) và ẩn hiện cột nằm trên thanh cấu hình
- * (`controlsIn="summary"`, backoffice-erp-ui A3); nút lập phiếu ở thanh breadcrumb (`CycleCountList`).
+ * sách phân trang phía server. "Bộ lọc" (Nguồn phiếu + Trạng thái) và "Ẩn hiện cột" nằm trên thanh cấu hình
+ * (`controlsIn="summary"`, backoffice-erp-ui A3–A4); lọc từng cột ở header (`cycle-count-header-filters`); nút lập phiếu ở
+ * thanh breadcrumb (`CycleCountList`).
  */
 export function CycleCountToolbar({
   state,
@@ -70,7 +114,24 @@ export function CycleCountToolbar({
   return (
     <ListToolbar<CycleCountStatus, string, CycleCountColumn>
       controlsIn="summary"
-      statusOptions={STATUS_OPTIONS}
+      filterPanel={
+        <ListFilterColumn
+          title={L.trigger}
+          searchPlaceholder={L.triggerSearch}
+          emptyText={L.triggerEmpty}
+          options={CYCLE_COUNT_TRIGGER_OPTIONS}
+          isChecked={(value) => value === state.pageFilters.trigger}
+          // Chọn một: bấm lại mục đang chọn để bỏ
+          onSelect={(value) =>
+            void state.setTrigger(value === state.pageFilters.trigger ? null : value)
+          }
+        />
+      }
+      hasPanelFilter={Boolean(state.pageFilters.trigger)}
+      // Mã / nguồn / ngày kiểm lọc phía FE: chỉ thấy dòng của trang đã tải (backoffice-erp-ui A5)
+      note={state.pageFiltered ? L.pageScope : undefined}
+      onClearPanelFilters={() => void state.setTrigger(null)}
+      statusOptions={CYCLE_COUNT_STATUS_OPTIONS}
       selectedStatuses={status ? [status] : []}
       // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
       onToggleStatus={(value) => void state.setStatus(status === value ? null : value)}

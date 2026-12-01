@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  filterCycleCountsOnPage,
   classifyCartonScan,
   countProgress,
   isFullyCounted,
@@ -9,7 +10,7 @@ import {
   recountableLines,
   showsBooks,
 } from "./cycle-count-selectors";
-import { cycleCountLineFixture as line } from "./test-support";
+import { cycleCountLineFixture as line, cycleCountSummaryFixture as summary } from "./test-support";
 
 const adjustment = (status: string) => ({
   id: crypto.randomUUID(),
@@ -94,5 +95,35 @@ describe("scan classification (docs 20 §4.2 b4–b5)", () => {
     expect(classifyCartonScan([line({ lpn: null })], "LPN-1", here)).toEqual({
       kind: "unexpected",
     });
+  });
+});
+
+describe("filterCycleCountsOnPage (lọc trên trang đang xem — BE không có tham số)", () => {
+  const rows = [
+    summary({ countNumber: "CC-20261127-7004", triggerType: "MANUAL", plannedDate: "2026-11-27" }),
+    summary({
+      countNumber: "CC-20261125-7001",
+      triggerType: "SHORT_PICK",
+      plannedDate: "2026-11-25",
+    }),
+    summary({ countNumber: "CC-20261124-7001", triggerType: "MANUAL", plannedDate: null }),
+  ];
+  const none = { code: "", trigger: null, from: "", to: "" };
+  const ids = (filters: Parameters<typeof filterCycleCountsOnPage>[1]) =>
+    filterCycleCountsOnPage(rows, filters).map((row) => row.countNumber.slice(-9));
+
+  it("không lọc → giữ nguyên", () => {
+    expect(ids(none)).toEqual(["1127-7004", "1125-7001", "1124-7001"]);
+  });
+  it("mã phiếu: trim, không phân biệt hoa thường", () => {
+    expect(ids({ ...none, code: "  cc-20261125 " })).toEqual(["1125-7001"]);
+  });
+  it("nguồn phiếu: đúng một giá trị", () => {
+    expect(ids({ ...none, trigger: "MANUAL" })).toEqual(["1127-7004", "1124-7001"]);
+  });
+  it("ngày kiểm từ – đến (bao gồm hai đầu); phiếu không có ngày bị loại khi đang lọc ngày", () => {
+    expect(ids({ ...none, from: "2026-11-25", to: "2026-11-25" })).toEqual(["1125-7001"]);
+    expect(ids({ ...none, from: "2026-11-26" })).toEqual(["1127-7004"]);
+    expect(ids({ ...none, to: "2026-11-26" })).toEqual(["1125-7001"]);
   });
 });

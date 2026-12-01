@@ -4,7 +4,6 @@ import { useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 
 import {
-  FULFILLMENT_COLUMNS,
   FULFILLMENT_PICK_PERMISSIONS,
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   FULFILLMENT_TASK_OVERSIGHT_PERMISSIONS,
@@ -20,6 +19,7 @@ import { AssignDialog } from "./assign/AssignDialog";
 import { CreateTaskDialog } from "./assign/CreateTaskDialog";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
 import { buildTaskColumns } from "./list/columns";
+import { taskHeaderFilters } from "./list/task-header-filters";
 import { TaskListBody } from "./list/TaskListBody";
 import { TaskListToolbar } from "./list/TaskListToolbar";
 import { useAssigneeHeaderFilter } from "./list/useAssigneeHeaderFilter";
@@ -94,13 +94,12 @@ function TaskListContent({ scope }: { scope: FulfillmentScope }) {
           scopeNote={scopeNote(actor)}
           labels={labels}
           showAssignee={canFilterAssignee}
+          assigneeOptions={assigneeFilter.options}
         />
       )}
       <TaskListBody
         s={s}
-        columns={withHeaderFilters(columns, {
-          [FULFILLMENT_COLUMNS.ASSIGNEE]: assigneeFilter,
-        })}
+        columns={withHeaderFilters(columns, taskHeaderFilters(s, assigneeFilter.header))}
       />
       {assigning && <AssignDialog task={assigning} onClose={() => setAssigning(null)} />}
       {(creating || linkedCreate) && (

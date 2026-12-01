@@ -11,6 +11,7 @@ import { useCan } from "@/lib/auth";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -18,8 +19,10 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
 import { useCycleCounts } from "../cycle-count-queries";
+import { filterCycleCountsOnPage } from "../cycle-count-selectors";
 import { useCycleCountFilters } from "../use-cycle-count-filters";
 import { buildCycleCountColumns, isOpenCycleCount } from "./cycle-count-columns";
+import { cycleCountHeaderFilters } from "./cycle-count-header-filters";
 import { CycleCountCreateDialog } from "./CycleCountCreateDialog";
 import { CycleCountToolbar } from "./CycleCountToolbar";
 import {
@@ -53,8 +56,9 @@ function CycleCountListContent() {
   const [planning, setPlanning] = useState(false);
   const warehouse = useWorkspaceWarehouse();
   const href = useWorkspaceHref();
-  const columns = buildCycleCountColumns(visibleColumns.visible, (id) =>
-    href(WORKSPACE_PATHS.cycleCount(id)),
+  const columns = withHeaderFilters(
+    buildCycleCountColumns(visibleColumns.visible, (id) => href(WORKSPACE_PATHS.cycleCount(id))),
+    cycleCountHeaderFilters(state),
   );
   const query = useCycleCounts({
     page: state.page - 1,
@@ -99,7 +103,7 @@ function CycleCountListContent() {
             <DataTable
               stickyHeader
               columns={columns}
-              data={query.data.items}
+              data={filterCycleCountsOnPage(query.data.items, state.pageFilters)}
               rowKey={(row) => row.id}
               flagRow={isOpenCycleCount}
               caption={L.title}
@@ -113,6 +117,7 @@ function CycleCountListContent() {
                     toFirstPage={() => void state.setPage(1)}
                   />
                 ) : state.hasFilters ? (
+                  // Có lọc (kể cả lọc trên trang) → "không tìm thấy" + Bỏ bộ lọc, khác "chưa có phiếu"
                   <InventoryNoFilterResults
                     className={IN_TABLE_EMPTY_CLASS}
                     reset={() => void state.reset()}

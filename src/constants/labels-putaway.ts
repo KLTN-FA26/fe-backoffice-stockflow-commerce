@@ -33,11 +33,6 @@ export const PUTAWAY_LABELS = {
   putAwayShort: "Cất",
   viewShort: "Xem",
   // Ô quét LPN ngay trên danh sách: quét là mở đúng thùng đó
-  scanLabel: "Quét LPN để mở thùng",
-  scanPlaceholder: "Quét hoặc nhập LPN của thùng",
-  scanHint: "Quét mã trên nhãn thùng — mở thẳng màn cất thùng đó.",
-  scanOpened: (lpn: string) => `Mở thùng ${lpn}`,
-  scanNotFound: (lpn: string) => `Không có thùng ${lpn} trong danh sách đang xem.`,
   view: (lpn: string) => `Xem thùng ${lpn}`,
   // Lọc theo phiếu: BE trả mọi nhiệm vụ của phiếu, kể cả đã cất (docs 05 §4.2)
   truncated: (shown: number, total: number) =>

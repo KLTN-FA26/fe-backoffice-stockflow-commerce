@@ -177,23 +177,10 @@ describe("PutawayList (docs 05 §4.2)", () => {
     expect(taskCalls(spies)).toHaveLength(0);
   });
 
-  it("ô quét LPN ngay trên danh sách: quét LPN (không phân biệt hoa thường) → mở đúng thùng đó (S13-2)", async () => {
-    const user = userEvent.setup();
+  it("danh sách không còn ô quét LPN riêng — mở thùng qua mã LPN / menu của dòng", async () => {
     setup();
     await screen.findByText("LPN-1");
-    const scan = screen.getByLabelText(L.scanLabel);
-    expect(scan).toHaveClass("h-12");
-    await user.type(scan, "lpn-2{Enter}");
-    expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway/t-2");
-  });
-
-  it("quét LPN không có trong danh sách chờ cất → báo ngay tại ô quét, không chuyển trang", async () => {
-    const user = userEvent.setup();
-    setup();
-    await screen.findByText("LPN-1");
-    await user.type(screen.getByLabelText(L.scanLabel), "LPN-404{Enter}");
-    expect((await screen.findAllByText(L.scanNotFound("LPN-404"))).length).toBeGreaterThan(0);
-    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox", { name: /quét/i })).not.toBeInTheDocument();
   });
 
   it("thao tác của dòng gom vào một menu '⋯': đang chờ cất → 'Cất thùng', đã xong → 'Xem chi tiết'; không nút rời", async () => {
