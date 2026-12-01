@@ -11,6 +11,8 @@ import { formatRatePercent } from "@/lib/format/number";
 
 import { freightPanelState, overrunPercent } from "@/features/shipping/freight-selectors";
 
+import { Skeleton } from "@/components/shared/Skeleton";
+
 import { MONO } from "../primitives";
 import { FreightReviewNotice } from "./FreightReviewNotice";
 
@@ -55,9 +57,7 @@ export function FreightBudgetPanel({
     <section aria-label={FB.panelTitle} className="flex flex-col gap-1.5">
       <p className="text-ink-secondary text-xs font-medium">{FB.panelTitle}</p>
       {query.isPending ? (
-        <p role="status" className="text-ink-tertiary text-xs">
-          {FB.panelLoading}
-        </p>
+        <FreightBudgetSkeleton />
       ) : query.isError ? (
         <p className="text-ink-tertiary text-xs">{FB.panelFailed}</p>
       ) : (
@@ -70,6 +70,24 @@ export function FreightBudgetPanel({
         />
       )}
     </section>
+  );
+}
+
+/** First load in the shape of the facts below (api-conventions: skeleton, not a sentence): five label / value pairs. */
+function FreightBudgetSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label={FB.panelLoading}
+      className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3"
+    >
+      {[0, 1, 2, 3, 4].map((item) => (
+        <div key={item} className="space-y-1">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-4 w-28 max-w-full" />
+        </div>
+      ))}
+    </div>
   );
 }
 
