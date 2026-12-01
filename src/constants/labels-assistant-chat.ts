@@ -1,0 +1,73 @@
+/**
+ * Chữ của khung chat trợ lý (FE-6, kế hoạch v2 §4): nút nổi, drawer, hội thoại, câu trả lời, phản hồi, "Lỗi gần đây".
+ * File riêng của phần chat để các PR song song không sửa chung `labels-assistant.ts`.
+ */
+
+export const ASSISTANT_CHAT_LABELS = {
+  launcher: "Mở trợ lý",
+  drawerTitle: "Trợ lý",
+  drawerSubtitle: "Hỏi về đơn, tồn kho, công nợ trong phạm vi quyền của bạn",
+  quota: (asked: number, limit: number) => `Đã hỏi ${asked} / ${limit} lượt hôm nay`,
+  newConversation: "Hội thoại mới",
+  backToList: "Danh sách hội thoại",
+  conversations: "Hội thoại của bạn",
+  untitled: "Hội thoại chưa đặt tên",
+  messageCount: (count: number) => `${count} tin`,
+  noConversations: "Chưa có hội thoại nào",
+  noConversationsHint: "Gõ câu hỏi bên dưới để bắt đầu.",
+  emptyThread: "Chưa có câu hỏi nào trong hội thoại này",
+  pageOf: (page: number, total: number) => `Trang ${page} / ${total}`,
+  prevPage: "Trang trước",
+  nextPage: "Trang sau",
+  loadFailed: "Không tải được dữ liệu của trợ lý.",
+  retry: "Thử lại",
+  today: "Hôm nay",
+  todayEmpty: "Chưa có việc nào cần chú ý hôm nay",
+  you: "Bạn",
+  assistant: "Trợ lý",
+  composer: {
+    label: "Câu hỏi cho trợ lý",
+    placeholder: "Hỏi trợ lý… (Enter để gửi, Shift+Enter xuống dòng)",
+    send: "Gửi",
+    sending: "Đang gửi…",
+    tooLong: "Câu hỏi tối đa 4000 ký tự",
+    counter: (length: number, max: number) => `${length} / ${max}`,
+    readOnly: "Bạn chỉ có quyền xem hội thoại, không gửi được câu hỏi.",
+  },
+  thinking: "Trợ lý đang trả lời…",
+  lookingUp: (tool: string) => `Đang tra ${tool}…`,
+  dailyLimitCount: (asked: number, limit: number) => `Đã dùng ${asked} / ${limit} lượt.`,
+  answer: {
+    cutShort: "Câu trả lời bị cắt vì quá dài, có thể chưa đủ. Hỏi hẹp hơn để xem phần còn lại.",
+    instructionLike:
+      "Dữ liệu tra được có ghi chú giống lời ra lệnh cho trợ lý. Câu trả lời có thể dựa vào ghi chú đó — mở màn của chứng từ để đọc ghi chú.",
+    unverified:
+      "Phần tô nền: mã / số trợ lý viết mà không thấy trong dữ liệu đã tra. Kiểm lại trước khi dùng.",
+    citations: "Nguồn quy tắc",
+    suggestions: "Hỏi tiếp",
+    tableRows: (shown: number, total: number) => `Hiện ${shown} / ${total} dòng`,
+    tableCaption: (key: string) => `Dữ liệu tra được: ${key}`,
+    tools: "Đã tra",
+  },
+  feedback: {
+    up: "Câu trả lời hữu ích",
+    down: "Câu trả lời chưa đúng",
+    dialogTitle: "Góp ý cho câu trả lời",
+    dialogDescription: "Câu trả lời sai hoặc thiếu ở đâu? Góp ý giúp quản trị sửa trợ lý.",
+    comment: "Góp ý (không bắt buộc)",
+    tooLong: "Góp ý tối đa 500 ký tự",
+    submit: "Gửi đánh giá",
+    cancel: "Huỷ",
+    saved: "Đã ghi nhận đánh giá",
+  },
+  recentErrors: {
+    title: "Lỗi gần đây",
+    empty: "Chưa gặp lỗi nào trong phiên này",
+    why: "Vì sao?",
+    whyFor: (code: string) => `Vì sao gặp lỗi ${code}?`,
+    rules: "Quy tắc liên quan",
+    nextSteps: "Nên làm gì",
+    none: "Chưa có giải thích cho lỗi này",
+    hide: "Ẩn giải thích",
+  },
+} as const;
