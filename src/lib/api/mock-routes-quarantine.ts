@@ -229,6 +229,9 @@ async function release(config: AxiosRequestConfig) {
 
 export function registerQuarantineMockRoutes(): void {
   registerMockRoute("GET", STOCK_PACKAGES, list);
+  // WF-05: phiếu hoàn còn thùng cách ly — kho mock không có sổ kho của phiếu hoàn nên trả rỗng (không bịa đơn / LPN).
+  // Đăng ký trước `:lpn` để không bị đọc như một LPN.
+  registerMockRoute("GET", QUARANTINE_API.returns, async () => ok([]));
   registerLocationSummaryMockRoute();
   registerMockRoute("GET", `${STOCK_PACKAGES}/:lpn`, async (config) => {
     const loaded = await load(config);

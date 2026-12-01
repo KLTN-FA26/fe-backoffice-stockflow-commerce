@@ -4,7 +4,7 @@ import { QUARANTINE_QUERY_KEYS } from "@/constants/quarantine";
 
 import { useAppStore } from "@/lib/store/use-app-store";
 
-import { getCarton, listCartons } from "./quarantine-api";
+import { getCarton, listCartons, listQuarantinedReturns } from "./quarantine-api";
 
 import type { StockPackageListParams } from "./quarantine-types";
 
@@ -15,6 +15,9 @@ export const cartonKeys = {
   /** Dưới `cartonKeys.all`: cách ly / gỡ cách ly (invalidate `cartonKeys.all`) làm mới cả danh sách khu. */
   list: (params: StockPackageListParams, warehouseId: string | null) =>
     [...cartonKeys.all, QUARANTINE_QUERY_KEYS.list, warehouseId, params] as const,
+  /** Dưới `cartonKeys.all`: gỡ cách ly làm mới cả danh sách phiếu hoàn đang cách ly (trạng thái từng thùng). */
+  returns: (warehouseId: string | null) =>
+    [...cartonKeys.all, QUARANTINE_QUERY_KEYS.returns, warehouseId] as const,
 };
 
 /** Chỉ tra khi đã có LPN; không tự thử lại 404 (LPN sai) — retry của QueryClient bỏ qua 4xx. */
@@ -36,5 +39,14 @@ export function useQuarantineCartons(params: StockPackageListParams) {
     enabled: Boolean(params.location),
     placeholderData: (previous, query) =>
       query?.queryKey[2] === warehouseId ? previous : undefined,
+  });
+}
+
+/** WF-05: phiếu hoàn còn thùng đang cách ly của kho đang chọn (không chọn kho → mọi kho được xem). */
+export function useQuarantinedReturns() {
+  const warehouseId = useAppStore((state) => state.warehouseId);
+  return useQuery({
+    queryKey: cartonKeys.returns(warehouseId),
+    queryFn: ({ signal }) => listQuarantinedReturns(warehouseId, signal),
   });
 }

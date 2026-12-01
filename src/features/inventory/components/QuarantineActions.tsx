@@ -39,12 +39,19 @@ const L = QUARANTINE_LABELS;
  * Cách ly / gỡ cách ly / ghi giảm một thùng (docs 20 §4.8). Quyết định do `allowedQuarantineActions(carton, can)`;
  * cách ly và gỡ cách ly không qua duyệt (đổi trạng thái, không đổi số lượng), ghi giảm đi qua phiếu điều chỉnh.
  */
-export function QuarantineActions({ carton }: { carton: StockPackageDetail }) {
+export function QuarantineActions({
+  carton,
+  returnReceiptId,
+}: {
+  carton: StockPackageDetail;
+  /** WF-05: đang xử lý thùng của một phiếu hoàn — BE từ chối gỡ thùng không về theo phiếu này. */
+  returnReceiptId?: string | null;
+}) {
   const can = usePermissionChecker();
   const actions = allowedQuarantineActions(carton, can);
   const openedNotice = openedOnReturnNotice(carton);
   const quarantine = useQuarantineCarton(carton.lpn);
-  const release = useReleaseCarton(carton.lpn);
+  const release = useReleaseCarton(carton.lpn, returnReceiptId);
   const [action, setAction] = useState<QuarantineAction | null>(null);
   const [location, setLocation] = useState("");
   const [released, setReleased] = useState(false);
