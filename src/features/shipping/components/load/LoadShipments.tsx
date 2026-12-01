@@ -40,6 +40,9 @@ export function LoadShipments({ load, canUnscan, refusal, onDismissRefusal }: Lo
         <ShipmentCard
           key={shipment.shipmentId}
           shipment={shipment}
+          ridesWithCodes={load.shipments
+            .filter((other) => shipment.ridesWithShipmentIds.includes(other.shipmentId))
+            .map((other) => other.code)}
           refusal={activeRefusal?.shipmentCode === shipment.code ? activeRefusal : null}
           canUnscan={canUnscan}
           unscanning={unscan.isPending}

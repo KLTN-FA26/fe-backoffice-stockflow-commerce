@@ -9,6 +9,7 @@ import {
   LOAD_PLAN_EDITOR_STALE_MESSAGES as EDITOR_STALE,
   LOAD_PLAN_ERROR_MESSAGES as MESSAGES,
   LOAD_PLAN_PARTIAL_SHIPMENT_ORDER,
+  LOAD_PLAN_REDELIVERY_NOT_TOGETHER,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
@@ -61,6 +62,15 @@ export function loadPlanErrorMessage(error: unknown): string {
     return orders.length > 0
       ? LOAD_PLAN_PARTIAL_SHIPMENT_ORDER(orders)
       : MESSAGES.ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED;
+  }
+  // D58 §2.H: xác nhận kế hoạch khi hàng giao lại không nằm trên xe chở đợt của nó — BE nêu mã lô ở `shipmentCode`
+  if (error.code === "DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER") {
+    const shipmentCode =
+      (error.fieldErrorList ?? []).find((entry) => entry.field === "shipmentCode")?.message ??
+      error.fieldErrors?.shipmentCode;
+    return shipmentCode
+      ? LOAD_PLAN_REDELIVERY_NOT_TOGETHER(shipmentCode)
+      : MESSAGES.DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER;
   }
   if (isKnownCode(error.code)) return MESSAGES[error.code];
   if (error.status === 403) return MESSAGES.FORBIDDEN;
