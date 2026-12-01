@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { ADMIN_ROUTES, RECEIPT_COUNT_LABELS } from "@/constants";
@@ -10,11 +10,13 @@ import { useReceivableProductionOrders } from "@/lib/references/production-order
 import { productionReceiptCreateInputSchema } from "@/features/receipt/count-schemas";
 import { receiptErrorMessage } from "@/features/receipt/errors";
 import { useCreateProductionReceipt } from "@/features/receipt/mutations";
+import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 
 import { CreateReceiptNoteFields } from "./CreateReceiptNoteFields";
 import { ProductionOrderCombobox } from "./ProductionOrderCombobox";
+import { ProductionOrderSummary } from "./ProductionOrderSummary";
 
 import type {
   ProductionReceiptCreateInput,
@@ -47,6 +49,8 @@ function CreateForm({
   // Chỉ có đúng một Đơn sản xuất nhận được hàng → chọn sẵn (R6), người dùng vẫn đổi / xoá được
   const receivable = useReceivableProductionOrders(true, warehouseId);
   const onlyId = receivable.data.length === 1 ? receivable.data[0]?.id : undefined;
+  const pickedId = useWatch({ control: form.control, name: "productionOrderId" });
+  const picked = receivable.data.find((order) => order.id === pickedId);
   useEffect(() => {
     if (onlyId && !form.getValues("productionOrderId")) {
       form.setValue("productionOrderId", onlyId, { shouldValidate: false });
@@ -96,7 +100,11 @@ function CreateForm({
           )}
         />
       </FormField>
-      <CreateReceiptNoteFields form={form} />
+      {/* Đơn nhiều SKU làm hộp cao quá màn hình — phần dưới ô chọn cuộn, nút Lập phiếu luôn thấy được */}
+      <DialogScrollArea>
+        {picked && <ProductionOrderSummary order={picked} />}
+        <CreateReceiptNoteFields form={form} producer={picked?.producerName} />
+      </DialogScrollArea>
     </FormDialogBody>
   );
 }
@@ -119,7 +127,12 @@ export function CreateProductionReceiptDialog({
   warehouseId?: string;
 }) {
   return (
-    <FormDialog open={open} onOpenChange={(next) => !next && onClose()}>
+    // Rộng hơn mặc định để bảng dòng của Đơn sản xuất đã chọn đọc được đủ cột
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      className="sm:max-w-[640px]"
+    >
       {open && (
         <CreateForm
           onClose={onClose}

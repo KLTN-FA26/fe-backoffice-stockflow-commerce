@@ -2,9 +2,18 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { ADMIN_ROUTES, RECEIPT_COLUMNS, RECEIPT_STATUSES, STORAGE_KEYS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PRODUCTION_ORDER_PERMISSIONS,
+  RECEIPT_COLUMNS,
+  RECEIPT_STATUSES,
+  STORAGE_KEYS,
+  UI_LABELS,
+} from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useUrlFilters } from "@/hooks/use-url-filters";
+import { useCan } from "@/lib/auth";
+import { useProductionOrderRef } from "@/lib/references/production-orders";
 import { useGoodsReceipts } from "@/features/receipt/queries";
 import { productionOrderCodeOf } from "@/features/receipt/selectors";
 
@@ -81,9 +90,14 @@ export function useReceiptListState(canRead = true) {
     !!receivedFrom ||
     !!receivedTo;
   const page = query.data;
-  // Chip lọc hiện mã Đơn sản xuất thay cho id trên URL; chưa có dòng khớp thì đành hiện id
+  // Chip lọc hiện mã Đơn sản xuất thay cho id trên URL: lấy từ dòng khớp, không có dòng nào thì tra đơn theo id
+  // (cần xem được Đơn sản xuất); tra không được thì chữ chung — không bao giờ hiện id (backoffice-erp-ui B17b)
+  const codeFromRows = productionOrderCodeOf(page?.items ?? [], productionOrder);
+  const canReadOrder = useCan(PRODUCTION_ORDER_PERMISSIONS.read);
+  // Chỉ tra khi danh sách đã về — lúc đang tải, dòng chưa có nên chưa biết có cần tra không
+  const orderRef = useProductionOrderRef(productionOrder, canReadOrder && !!page && !codeFromRows);
   const productionOrderLabel =
-    productionOrderCodeOf(page?.items ?? [], productionOrder) ?? productionOrder;
+    codeFromRows ?? orderRef.data?.code ?? UI_LABELS.receipt.productionOrderUnknown;
   const emptyState: ReceiptListEmptyState = !page
     ? "none"
     : page.totalElements === 0

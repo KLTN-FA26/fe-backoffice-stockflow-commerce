@@ -20,14 +20,7 @@ export type RuleField =
   | "allowedFileFormats"
   | "allowedFontCodes";
 
-export type FigureField =
-  | "safeMarginMm"
-  | "bleedMm"
-  | "seamMm"
-  | "rimMm"
-  | "topFoldMm"
-  | "glueFlapMm"
-  | "bottomFoldMm";
+export type FigureField = "rimMm" | "topFoldMm";
 
 export type ChoiceField = "cupMaterial" | "bagMaterial" | "handle";
 

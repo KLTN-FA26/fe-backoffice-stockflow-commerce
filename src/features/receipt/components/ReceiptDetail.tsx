@@ -3,8 +3,9 @@
 import { useState } from "react";
 
 import { GOODS_RECEIPT_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
-import { useCan } from "@/lib/auth";
+import { useCan, usePermissionChecker } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { receiptCountGate } from "@/features/receipt/lifecycle";
 import { useGoodsReceipt } from "@/features/receipt/queries";
 import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { Alert } from "@/components/shared/Alert";
@@ -37,6 +38,8 @@ function ReceiptDetailBody({ id }: { id: string }) {
   const canRead = useCan(GOODS_RECEIPT_PERMISSIONS.read);
   const query = useGoodsReceipt(id, { enabled: canRead });
   const [countDirty, setCountDirty] = useState(false);
+  const [countFailed, setCountFailed] = useState(false);
+  const can = usePermissionChecker();
   // Breadcrumb hiện số phiếu thay vì id (UUID của BE)
   useBreadcrumbLabel(id, query.data?.number);
 
@@ -47,13 +50,15 @@ function ReceiptDetailBody({ id }: { id: string }) {
   const receipt = query.data;
   const draftLike =
     receipt.status === RECEIPT_STATUS.DRAFT || receipt.status === RECEIPT_STATUS.CANCELLED;
+  // Phiếu nháp đang có bảng kiểm đếm nhập được → bảng dòng chỉ lặp lại số vừa lưu, ẩn đi. Không có quyền kiểm đếm
+  // (chỉ xem) hoặc form không dựng được (lỗi tải Đơn sản xuất) thì vẫn hiện — đó là chỗ duy nhất thấy số đã đếm.
+  const gate = receiptCountGate(receipt, can);
+  const counting = !!gate && !gate.disabledReason && !countFailed;
 
   return (
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={receipt.number}
-        code={receipt.id}
-        codeLabel={LABEL.object.idLabel}
         status={<StatusDot domain="receipt" status={receipt.status} size="sm" withIcon />}
         actions={<ReceiptActions receipt={receipt} countDirty={countDirty} />}
       />
@@ -65,18 +70,24 @@ function ReceiptDetailBody({ id }: { id: string }) {
             {LABEL.legacyPurchase.description}
           </Alert>
         )}
-        <ReceiptCountSection receipt={receipt} onDirtyChange={setCountDirty} />
-        <DetailSection
-          bare
-          title={draftLike ? LABEL.linesDraftTitle : LABEL.linesConfirmedTitle}
-          actions={
-            <span className="text-ink-tertiary text-xs">
-              {linesDescription(receipt.status, draftLike)}
-            </span>
-          }
-        >
-          <ReceiptLinesTable receipt={receipt} draft={draftLike} />
-        </DetailSection>
+        <ReceiptCountSection
+          receipt={receipt}
+          onDirtyChange={setCountDirty}
+          onFailedChange={setCountFailed}
+        />
+        {!counting && (
+          <DetailSection
+            bare
+            title={draftLike ? LABEL.linesDraftTitle : LABEL.linesConfirmedTitle}
+            actions={
+              <span className="text-ink-tertiary text-xs">
+                {linesDescription(receipt.status, draftLike)}
+              </span>
+            }
+          >
+            <ReceiptLinesTable receipt={receipt} draft={draftLike} />
+          </DetailSection>
+        )}
       </div>
     </div>
   );

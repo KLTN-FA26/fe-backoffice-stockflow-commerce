@@ -23,7 +23,6 @@ import { buildSaveInput } from "./save-input";
 import { defaultsFor, printDefaultsSchemaFor } from "./print-defaults";
 import { saveErrorView } from "./save-error";
 import { saveHint } from "./save-hint";
-import { sheetOfForm } from "./sheet-of-form";
 import { useFileChecks } from "./use-file-checks";
 import { useGlbReading } from "./use-glb-reading";
 
@@ -67,7 +66,7 @@ export function usePrintConfigEditor({
   const storedKind: ModelKind = config?.model?.kind ?? "parametric-cup";
   const model = result ? result.model : (config?.model ?? null);
   const form = useForm<PrintDefaultsValues>({
-    resolver: zodResolver(printDefaultsSchemaFor(model, config)),
+    resolver: zodResolver(printDefaultsSchemaFor(model)),
     defaultValues: defaultsFor(formKind, config),
   });
   // `useWatch` types every field optional: complete it from the starting values.
@@ -88,7 +87,6 @@ export function usePrintConfigEditor({
 
   const { issues, blockedReason } = useFileChecks(result, defaults);
   const source = result?.model ? { model: result.model, printMeshes: result.parts } : null;
-  const sheet = sheetOfForm({ source, stored: config, defaults }); // `null` unless a bag is in play
 
   const fileState = config ? modelFileStateOf(config) : null;
   const withoutFile = fileState !== null && editableWithoutFile(fileState);
@@ -119,14 +117,7 @@ export function usePrintConfigEditor({
     } else if (read.kind && kindOf(read.kind) !== formKind) {
       // Another kind of product: its own defaults replace the other kind's.
       setFormKind(kindOf(read.kind));
-      form.reset(defaultsFor(kindOf(read.kind), config, read.model));
-    } else if (
-      read.model?.kind === "parametric-bag" &&
-      !form.getFieldState("bottomFoldMm").isDirty
-    ) {
-      // Another bag file: an untyped bottom fold follows its gusset (a stored fold is kept).
-      const { bottomFoldMm } = defaultsFor("parametric-bag", config, read.model);
-      form.resetField("bottomFoldMm", { defaultValue: bottomFoldMm });
+      form.reset(defaultsFor(kindOf(read.kind), config));
     }
   }
 
@@ -207,7 +198,6 @@ export function usePrintConfigEditor({
     kind,
     form,
     defaults,
-    sheet,
     issues,
     chooseFile,
     discard,

@@ -3,7 +3,7 @@
  *
  * BE (WF-02 decision 1, `printVersion`): a design in review is compared with the print version it was made on, so a
  * save that moves it makes every `PENDING_REVIEW` design on the configuration un-reviewable (the customer must resubmit).
- * What belongs to it: the model and the print areas (position, size, safe margin, bleed, shape, mesh part), the minimum
+ * What belongs to it: the model and the print areas (position, size, shape, mesh part; BE `PrintFacts.Area`), the minimum
  * dpi, colour mode, file formats, maximum file size, maximum colours, the allowed fonts, and the 3D model file with its
  * area ↔ mesh table. What does not: the configuration's name and the print areas' names.
  *
@@ -59,18 +59,10 @@ export function changesPrintVersion(
     return true;
   }
   if (!sameJson(stored.model, values.model)) return true;
-  // Print areas: the codes and the margins the form sends (position, size and shape follow from the model and margins).
+  // Print areas: the codes the form sends (position, size and shape follow from the model; BE `PrintFacts.Area`).
   const areas = stored.printAreas;
   const sent = values.printAreas;
-  if (
-    areas.length !== sent.length ||
-    areas.some(
-      (area, i) =>
-        area.code !== sent[i]?.code ||
-        area.safeMarginMm !== sent[i]?.safeMarginMm ||
-        area.bleedMm !== sent[i]?.bleedMm,
-    )
-  ) {
+  if (areas.length !== sent.length || areas.some((area, i) => area.code !== sent[i]?.code)) {
     return true;
   }
   return !sameJson(stored.model3d.surfaces, values.surfaces);

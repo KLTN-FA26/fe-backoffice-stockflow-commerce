@@ -275,7 +275,6 @@ describe("measureModel: cup", () => {
       rimMm: DEFAULT_MODEL_DEFAULTS.rimMm,
       bandTopOffsetMm: 0,
       bandBottomOffsetMm: 0,
-      seamMm: DEFAULT_MODEL_DEFAULTS.seamMm,
       material: DEFAULT_MODEL_DEFAULTS.cupMaterial,
     });
     expect(cupModelSchema.safeParse(r.model).success).toBe(true);
@@ -315,8 +314,8 @@ describe("measureModel: cup", () => {
   });
 
   it("takes caller defaults for what a model cannot tell", () => {
-    const r = measure(rootOf(cupBody()), undefined, { seamMm: 7, cupMaterial: "kraft" });
-    expect(r.model).toMatchObject({ seamMm: 7, material: "kraft" });
+    const r = measure(rootOf(cupBody()), undefined, { rimMm: 7, cupMaterial: "kraft" });
+    expect(r.model).toMatchObject({ rimMm: 7, material: "kraft" });
   });
 
   it("accepts a cylinder and intermediate rings", () => {
@@ -825,10 +824,9 @@ describe("measureModel: size limits", () => {
   });
 });
 
-describe("measureModel: the glue seam default", () => {
-  it("is 8 mm, the seam every cup of the design mock uses", () => {
-    expect(DEFAULT_MODEL_DEFAULTS.seamMm).toBe(8);
-    expect(cupOf().model).toMatchObject({ seamMm: 8 });
+describe("measureModel: no glue seam (owner decision 2026-12-01)", () => {
+  it("a measured cup has no seam: the band closes exactly once round the cup", () => {
+    expect(cupOf().model).not.toHaveProperty("seamMm");
   });
 });
 

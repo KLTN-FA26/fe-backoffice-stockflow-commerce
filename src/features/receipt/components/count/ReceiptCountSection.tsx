@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { WAREHOUSE_LOCATION_PERMISSIONS, RECEIPT_COUNT_LABELS } from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 import { useProductionOrderRef } from "@/lib/references/production-orders";
@@ -20,11 +22,16 @@ const C = RECEIPT_COUNT_LABELS.count;
 function CountBody({
   receipt,
   onDirtyChange,
+  onFailedChange,
 }: {
   receipt: GoodsReceipt;
   onDirtyChange: (dirty: boolean) => void;
+  onFailedChange?: (failed: boolean) => void;
 }) {
   const order = useProductionOrderRef(receipt.productionOrderId);
+  const failed = !order.isLoading && !order.data;
+  // Báo trang chi tiết: không dựng được form thì trang hiện lại bảng dòng đã lưu (chỗ duy nhất còn thấy số đã đếm)
+  useEffect(() => onFailedChange?.(failed), [failed, onFailedChange]);
   const canReadLocations = useCan(WAREHOUSE_LOCATION_PERMISSIONS.read);
   const areas = useWarehouseAreas(receipt.warehouseId, canReadLocations);
   // Docs 03 §3 Input: khu nhận là Area `RECEIVING` của kho nhận
@@ -77,9 +84,12 @@ function CountBody({
 export function ReceiptCountSection({
   receipt,
   onDirtyChange,
+  onFailedChange,
 }: {
   receipt: GoodsReceipt;
   onDirtyChange: (dirty: boolean) => void;
+  /** Không tải được dòng của Đơn sản xuất (form không dựng được). */
+  onFailedChange?: (failed: boolean) => void;
 }) {
   const gate = receiptCountGate(receipt, usePermissionChecker());
   if (!gate) return null;
@@ -88,7 +98,11 @@ export function ReceiptCountSection({
       {gate.disabledReason ? (
         <Alert tone="info">{gate.disabledReason}</Alert>
       ) : (
-        <CountBody receipt={receipt} onDirtyChange={onDirtyChange} />
+        <CountBody
+          receipt={receipt}
+          onDirtyChange={onDirtyChange}
+          onFailedChange={onFailedChange}
+        />
       )}
     </Section>
   );

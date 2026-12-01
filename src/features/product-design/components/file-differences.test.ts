@@ -68,6 +68,6 @@ describe("fileDifferences: the file against the model that will be saved", () =>
     ) as ArrayBuffer;
     const r = measureModel(await loadGlb(bytes), { byteLength: bytes.byteLength });
     const model = r.model as CupModel;
-    expect(fileDifferences({ ...model, seamMm: 6, rimMm: 2 }, r.printMeshes)).toEqual([]);
+    expect(fileDifferences({ ...model, rimMm: 2, material: "kraft" }, r.printMeshes)).toEqual([]);
   });
 });

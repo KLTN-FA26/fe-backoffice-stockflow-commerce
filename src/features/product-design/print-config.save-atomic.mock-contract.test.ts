@@ -37,7 +37,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const taller = { ...CUP_BODY, model: { ...CUP, heightMm: 120 } };
 /** A change of a free default only: it needs no new file. */
-const seamier = { ...CUP_BODY, model: { ...CUP, seamMm: 9 } };
+const seamier = { ...CUP_BODY, model: { ...CUP, rimMm: 9 } };
 
 async function caught(p: Promise<unknown>): Promise<unknown> {
   return p.then(
@@ -118,7 +118,7 @@ describe("one request per save", () => {
     expect(requests.seen).toHaveLength(1);
     expect(requests.seen[0]?.method).toBe("put");
     expect(requests.seen[0]?.headers.getContentType()).toBe("application/json");
-    expect(saved.model).toMatchObject({ seamMm: 9 });
+    expect(saved.model).toMatchObject({ rimMm: 9 });
     expect(saved.model3d).toEqual(before.model3d);
     expect(saved.version).toBeGreaterThan(before.version);
   });
@@ -248,13 +248,13 @@ describe("measured values are sent exactly as they were read", () => {
     if (!stored) throw new Error("planted template missing");
     const put = vi.spyOn(api, "put");
     const saved = await savePrintConfig(EMPTY.productId, EMPTY.variantId, {
-      config: { ...CUP_BODY, code: stored.code, model: { ...odd, seamMm: 9 } },
+      config: { ...CUP_BODY, code: stored.code, model: { ...odd, rimMm: 9 } },
       stored: storedOf(stored),
     });
     expect(put.mock.calls[0]?.[1]).toMatchObject({
       model: { topDiameterMm: 90.123456, heightMm: 110.004 },
     });
-    expect(saved.model).toMatchObject({ topDiameterMm: 90.123456, seamMm: 9 });
+    expect(saved.model).toMatchObject({ topDiameterMm: 90.123456, rimMm: 9 });
   });
 });
 

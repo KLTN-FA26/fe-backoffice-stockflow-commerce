@@ -44,10 +44,10 @@ describe("the real sample cup, loaded from its bytes (all numbers typed here)", 
     near(model.heightMm, 110, 0.02);
     near(model.bandTopOffsetMm, 6, 0.02);
     near(model.bandBottomOffsetMm, 8, 0.02);
-    expect(model.seamMm).toBe(8);
+    expect(model).not.toHaveProperty("seamMm"); // no glue flap (owner decision 2026-12-01)
   });
 
-  it("gives the sector 230.04 / 327.05 / 0.84894 rad and the box 279.67 x 120.85, and parses", async () => {
+  it("gives the sector 230.04 / 327.05 / 0.84894 rad and the box 269.39 x 117.43, and parses", async () => {
     const measured = await measureSample();
     if (!measured.model) throw new Error("expected a model");
     const template = templateFromModel({ ...measured.model }, measured.printMeshes);
@@ -57,9 +57,8 @@ describe("the real sample cup, loaded from its bytes (all numbers typed here)", 
     near(area.shape.innerRadiusMm, 230.04, 0.05);
     near(area.shape.outerRadiusMm, 327.05, 0.05);
     near(area.shape.sweepRad, 0.84894, 0.001);
-    expect(area.shape.seamMm).toBe(8);
-    near(area.widthMm, 279.67, 0.05);
-    near(area.heightMm, 120.85, 0.05);
+    near(area.widthMm, 269.39, 0.05);
+    near(area.heightMm, 117.43, 0.05);
   });
 
   it("has no difference between its print mesh and the template made from it", async () => {
