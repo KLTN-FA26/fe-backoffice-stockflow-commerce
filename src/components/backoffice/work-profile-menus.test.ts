@@ -631,3 +631,27 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     expect(resolveNav(undefined, () => true).map((group) => group.title)).toEqual(titles);
   });
 });
+
+describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", () => {
+  const collectionsGroup = (flag: boolean) => {
+    const held = new Set<string>(GRANTS.accountant);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav("finance", navItemVisibility(can, flag), matchingWorkProfiles(can));
+    return groups.find((group) => group.title === "Thu tiền & công nợ")?.items.map((i) => i.id);
+  };
+
+  it("cờ bật: 'Cần thu' đứng ngay sau 'Đợt thanh toán'", () => {
+    expect(collectionsGroup(true)).toEqual([
+      "bank-transactions",
+      "installments",
+      "assistant-collections",
+      "payment-receipts",
+      "receivables",
+      "freight-pnl",
+    ]);
+  });
+
+  it("cờ tắt: không có mục trợ lý", () => {
+    expect(collectionsGroup(false)).not.toContain("assistant-collections");
+  });
+});
