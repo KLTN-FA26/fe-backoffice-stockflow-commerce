@@ -16,7 +16,6 @@ import {
   SALES_CONTRACT_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
 } from "@/constants/permissions";
-import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 
 import {

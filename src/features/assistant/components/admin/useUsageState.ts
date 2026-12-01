@@ -20,7 +20,7 @@ export function useUsageState(enabled: boolean) {
   const [fromParam, setFrom] = useQueryState("from", parseAsString);
   const [toParam, setTo] = useQueryState("to", parseAsString);
   const [features, setFeatures] = useQueryState("feature", LIST);
-  const [roles, setRoles] = useQueryState("role", LIST);
+  const [roleFilter, setRoleFilter] = useQueryState("role", LIST);
   const from = fromParam ?? fallback.from;
   const to = toParam ?? fallback.to;
 
@@ -34,8 +34,8 @@ export function useUsageState(enabled: boolean) {
   const query = useUsage(parsed.success ? parsed.data : { from, to }, enabled && parsed.success);
 
   const allRows = query.data?.rows ?? [];
-  const rows = filterUsageRows(allRows, features, roles);
-  const hasFilters = features.length > 0 || roles.length > 0;
+  const rows = filterUsageRows(allRows, features, roleFilter);
+  const hasFilters = features.length > 0 || roleFilter.length > 0;
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
@@ -49,23 +49,23 @@ export function useUsageState(enabled: boolean) {
     setFrom: (value: string) => void setFrom(value),
     setTo: (value: string) => void setTo(value),
     features,
-    roles,
+    roleFilter,
     featureKeys: query.data?.featureKeys ?? [],
     roleOptions: usageRoles(allRows),
     rows,
     allRows,
     hasFilters,
     toggleFeature: (key: string) => void setFeatures(toggle(features, key)),
-    toggleRole: (role: string) => void setRoles(toggle(roles, role)),
+    toggleRole: (role: string) => void setRoleFilter(toggle(roleFilter, role)),
     clearFeatures: () => void setFeatures(null),
-    clearRoles: () => void setRoles(null),
+    clearRoles: () => void setRoleFilter(null),
     clearFilters: () => {
       void setFeatures(null);
-      void setRoles(null);
+      void setRoleFilter(null);
     },
     resetAll: () => {
       void setFeatures(null);
-      void setRoles(null);
+      void setRoleFilter(null);
       void setFrom(null);
       void setTo(null);
     },

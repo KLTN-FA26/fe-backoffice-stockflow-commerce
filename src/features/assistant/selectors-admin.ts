@@ -69,12 +69,12 @@ export function usageRoles(rows: readonly UsageRow[]): string[] {
 export function filterUsageRows(
   rows: readonly UsageRow[],
   features: readonly string[],
-  roles: readonly string[],
+  roleFilter: readonly string[],
 ): UsageRow[] {
   return rows.filter(
     (row) =>
       (features.length === 0 || features.includes(row.featureKey)) &&
-      (roles.length === 0 || roles.includes(row.role)),
+      (roleFilter.length === 0 || roleFilter.includes(row.role)),
   );
 }
 

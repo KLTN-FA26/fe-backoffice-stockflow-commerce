@@ -47,7 +47,7 @@ function UsageToolbar({ s }: { s: UsageState }) {
             searchPlaceholder={L.searchRole}
             emptyText={L.emptyOption}
             options={roleOptions}
-            isChecked={(value) => s.roles.includes(value)}
+            isChecked={(value) => s.roleFilter.includes(value)}
             onSelect={s.toggleRole}
           />
         </>
@@ -56,7 +56,7 @@ function UsageToolbar({ s }: { s: UsageState }) {
       onClearPanelFilters={s.clearFilters}
       summaryItems={[
         ...chip(L.feature, s.features, featureLabel, s.clearFeatures),
-        ...chip(L.role, s.roles, usageRoleLabel, s.clearRoles),
+        ...chip(L.role, s.roleFilter, usageRoleLabel, s.clearRoles),
       ]}
       onResetAll={s.resetAll}
       resetDisabled={!s.hasFilters && !s.rangeChanged}
