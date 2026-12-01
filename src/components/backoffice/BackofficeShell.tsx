@@ -171,6 +171,7 @@ import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/works
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+import { useAssistantUi } from "@/providers/app-providers";
 import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
@@ -231,6 +232,8 @@ export interface NavItem {
   ) => BreadcrumbItem[];
   /** Route anh em chia chung mục menu này (vd tab "Dự án"): sáng menu và breadcrumb theo mục. */
   matchPrefixes?: readonly string[];
+  /** Mục của trợ lý AI: chỉ hiện khi bật cờ `ASSISTANT_UI` (kế hoạch v2 §3 "Cờ tính năng"). Không khai báo = như cũ. */
+  assistantOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -886,8 +889,11 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
 /** Luật thấy một mục theo bộ kiểm quyền `can` — thiếu mã bắt buộc thì ẩn; mục không khai quyền luôn hiện. */
 export function navItemVisibility(
   can: (code: PermissionCode) => boolean,
+  /** Cờ trợ lý AI; tắt (mặc định) → ẩn mục `assistantOnly`. */
+  assistantUi = false,
 ): (item: NavItem) => boolean {
   return (item) =>
+    (!item.assistantOnly || assistantUi) &&
     (!item.permission || can(item.permission)) &&
     (!item.anyPermission || item.anyPermission.some(can)) &&
     (!item.allPermissions || item.allPermissions.every(can)) &&
@@ -896,7 +902,7 @@ export function navItemVisibility(
 
 /** Required capabilities fail closed; unassigned items remain visible. */
 export function useCanSeeNavItem(): (item: NavItem) => boolean {
-  return navItemVisibility(usePermissionChecker());
+  return navItemVisibility(usePermissionChecker(), useAssistantUi());
 }
 
 /** Mỗi mục tự gate theo quyền của chính nó; nhóm không còn mục nào thì bỏ (không hiện tiêu đề rỗng). */
