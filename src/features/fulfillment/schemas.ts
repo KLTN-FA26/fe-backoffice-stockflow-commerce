@@ -70,6 +70,9 @@ export const beFulfillmentTaskSchema = z.object({
   paymentDue: bePaymentDueSchema.nullish(),
   // Chỉ có ở `GET /tasks/{id}`: đơn còn thùng đã giữ cho task mà chưa có dòng — nút "Lấy bổ sung" (docs 07 §4.3 bước 7)
   topUpAvailable: z.boolean().nullish(),
+  // D58 §2.G: task giao lại hàng hoàn — id ca (null với task thường) và đợt đi kèm (chỉ khi giao kèm đợt sau)
+  redeliveryCaseId: z.string().nullish(),
+  travelsWithBatchSeq: z.number().nullish(),
 });
 
 export const beFulfillmentTaskPageSchema = bePageSchema(beFulfillmentTaskSchema);
