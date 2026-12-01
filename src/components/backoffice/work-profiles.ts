@@ -228,6 +228,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "credit-requests",
         "credit-holds",
         "refunds",
+        "redelivery-refunds",
         "einvoices",
       ]),
       group("sales", G.lookupTools, BookOpen, [
@@ -281,6 +282,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "installments",
         "credit-requests",
         "refunds",
+        "redelivery-refunds",
         "einvoices",
       ]),
     ],
@@ -309,6 +311,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "einvoice-register",
         "einvoice-settings",
         "refunds",
+        "redelivery-refunds",
         "returns",
       ]),
       group("finance", G.reconcile, Scale, ["customers", "contracts", "orders"]),

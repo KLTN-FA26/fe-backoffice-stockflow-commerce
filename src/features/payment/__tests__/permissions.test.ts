@@ -66,6 +66,7 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       // Đơn treo vì tín dụng — Kế toán duyệt (docs 15 §4.3 bước 10)
       ADMIN_ROUTES.orders.creditHolds,
       PAYMENT_ROUTES.refunds.list,
+      PAYMENT_ROUTES.redeliveryRefunds,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       // Kế toán đọc cấu hình hoá đơn (seed V20261120000300: einvoice-settings READ)
@@ -80,6 +81,7 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       // Sale xem hàng đợi đơn treo công nợ (sales-order-credit-holds:VIEW_PAGE), chỉ Kế toán duyệt
       ADMIN_ROUTES.orders.creditHolds,
       PAYMENT_ROUTES.refunds.list,
+      PAYMENT_ROUTES.redeliveryRefunds,
       // V20270130000100 (§B2, QUYET-DINH F5): Sale đọc hoá đơn của khách mình; bảng kê toàn công ty gate EXPORT (§E1)
       EINVOICE_ROUTES.list,
     ]);
