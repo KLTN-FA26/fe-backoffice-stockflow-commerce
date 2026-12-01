@@ -45,8 +45,8 @@ export function SkuStockSections({
       {can(reservationRead) && (
         <InventoryReservationsSection
           sku={sku}
-          // Chỉ kho đã đổi được ở mục tồn (stock + danh mục READ) mới được thu hẹp giữ chỗ.
-          warehouseCode={canResolveWarehouse ? warehouseCode : null}
+          // Tab "Kho": mã kho của tab, luôn lọc. Ngoài tab: chỉ kho đã đổi được ở mục tồn (stock + danh mục READ).
+          warehouseCode={fixedWarehouse ?? (canResolveWarehouse ? warehouseCode : null)}
           lockWarehouse={fixedWarehouse !== undefined}
         />
       )}

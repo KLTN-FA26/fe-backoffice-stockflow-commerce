@@ -37,10 +37,6 @@ export function resetUomConversionMockStore(): void {
   units.clear();
 }
 
-/** BE `packingUnitUses`: SKU (theo id biến thể) đã có đơn vị đóng gói mang mã này chưa. */
-export const mockPackingUnitUses = (variantId: string, code: string): boolean =>
-  (units.get(variantId) ?? []).some((u) => !u.base && u.unitOfMeasure === code);
-
 /** Seed lần đầu: chỉ đơn vị cơ sở (là đơn vị giao mặc định) — thùng do người dùng khai ở quy cách thùng. */
 function seed(variantId: string, row: MockLogistics): MockUnit[] {
   const base: MockUnit = {

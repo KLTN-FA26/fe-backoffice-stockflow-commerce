@@ -37,12 +37,17 @@ export function InventoryReservationsSection({
   const [size, setSize] = useState<number>(PAGE_SIZE.md);
   const [onlyWarehouse, setOnlyWarehouse] = useState(lockWarehouse);
   // A selected display code is not an identity until the permitted directory resolves it.
-  const directory = useWarehouseDirectory(warehouseCode !== null);
+  // Khoá theo kho của tab: tab đã biết mã kho — không cần tra danh mục, không có lúc nào gửi thiếu kho
+  const directory = useWarehouseDirectory(warehouseCode !== null && !lockWarehouse);
   const resolvedWarehouse =
     warehouseCode && directory.data && !directory.isError
       ? selectWarehouseByCode(directory.data, warehouseCode)
       : null;
-  const warehouse = onlyWarehouse && resolvedWarehouse ? resolvedWarehouse.code : undefined;
+  const warehouse = lockWarehouse
+    ? (warehouseCode ?? undefined)
+    : onlyWarehouse && resolvedWarehouse
+      ? resolvedWarehouse.code
+      : undefined;
   // Another warehouse opened while narrowed is a different filter: start again at page 1.
   const [pagedFor, setPagedFor] = useState(warehouse);
   if (pagedFor !== warehouse) {

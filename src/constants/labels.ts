@@ -3,7 +3,7 @@
  */
 
 import { IDENTITY_TOAST_MESSAGES } from "./labels-identity";
-import { INVENTORY_ITEM_TOAST_MESSAGES, INVENTORY_ITEM_UI_LABELS } from "./labels-inventory-item";
+import { INVENTORY_ITEM_UI_LABELS } from "./labels-inventory-item";
 import { LOAD_PLAN_TOAST_MESSAGES, LOAD_PLAN_UI_LABELS } from "./labels-load-plan";
 import { CARTON_CHECK_TOAST_MESSAGES, CARTON_CHECK_UI_LABELS } from "./labels-carton-check";
 import { CARTON_SPEC_UI_LABELS } from "./labels-carton-spec";
@@ -645,7 +645,6 @@ export const TOAST_MESSAGES = {
   taxonomy: TAXONOMY_TOAST_MESSAGES,
   user: IDENTITY_TOAST_MESSAGES.user,
   role: IDENTITY_TOAST_MESSAGES.role,
-  inventoryItem: INVENTORY_ITEM_TOAST_MESSAGES,
   fulfillment: {
     created: "Đã tạo nhiệm vụ lấy hàng",
     // BE trả lại task đã có của đơn (vẫn 201) thay vì tạo mới

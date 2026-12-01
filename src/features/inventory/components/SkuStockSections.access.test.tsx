@@ -159,3 +159,23 @@ describe("warehouse directory authorization", () => {
     act(() => focusManager.setFocused(undefined));
   });
 });
+
+describe("tab Kho — giữ chỗ luôn theo kho của tab", () => {
+  it("không có warehouse READ: vẫn gửi warehouse của tab ngay request đầu, không đọc danh mục kho", async () => {
+    server.use(inventoryPermissions([reservationRead]), ...overviewHandlers());
+    renderInventory(<SkuStockSections sku="CUP-PP-500" fixedWarehouse="HN01" />);
+    await waitFor(() => expect(sentTo("/inventory/reservations")).toHaveLength(1));
+    expect(sentTo("/inventory/reservations")[0]).toContain("warehouse=HN01");
+    expect(sentTo("/warehouses")).toEqual([]);
+  });
+
+  it("có warehouse READ: request đầu tiên đã có warehouse, không có lần nào gửi thiếu", async () => {
+    server.use(
+      inventoryPermissions([stockRead, reservationRead, warehouseRead]),
+      ...overviewHandlers(),
+    );
+    renderInventory(<SkuStockSections sku="CUP-PP-500" fixedWarehouse="HN01" />);
+    await waitFor(() => expect(sentTo("/inventory/reservations").length).toBeGreaterThan(0));
+    for (const url of sentTo("/inventory/reservations")) expect(url).toContain("warehouse=HN01");
+  });
+});
