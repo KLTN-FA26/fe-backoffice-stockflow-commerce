@@ -23,6 +23,8 @@ interface WindowEvidenceFieldProps {
   onMessageChange: (messageId: string) => void;
   /** Lỗi ô chọn tin nhắn (chưa chọn / không hợp lệ). */
   messageError: string | undefined;
+  /** Lỗi ô tệp (chưa chọn tệp / chưa tải xong). */
+  fileError?: string | undefined;
   idPrefix: string;
 }
 
@@ -45,6 +47,7 @@ export function WindowEvidenceField({
   messageId,
   onMessageChange,
   messageError,
+  fileError,
   idPrefix,
 }: WindowEvidenceFieldProps) {
   const id = (name: string) => `${idPrefix}-${name}`;
@@ -69,7 +72,12 @@ export function WindowEvidenceField({
       </div>
       {kind === "file" ? (
         <>
-          <WindowEvidenceFile upload={upload} inputId={id("file")} describedBy={id("file-hint")} />
+          <WindowEvidenceFile
+            upload={upload}
+            inputId={id("file")}
+            describedBy={id("file-hint")}
+            error={fileError}
+          />
           <p id={id("file-hint")} className="text-ink-tertiary text-xs">
             {L.file.hint}
           </p>
