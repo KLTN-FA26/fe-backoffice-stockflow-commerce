@@ -1,55 +1,52 @@
 "use client";
 
-import { CUSTOMER_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { ORDER_PROGRESS_LABELS as L } from "@/constants/labels-order-progress";
-import { usePermissionChecker } from "@/lib/auth";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { OrderPicker } from "@/components/backoffice/OrderPicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
+import type { ReactNode } from "react";
+import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { OrderProgressFilters } from "../filters";
 
+const MINE = [{ value: "mine", label: RESPONSIBLE_TO_ME_LABELS.label }];
+
 /**
- * Toolbar của "Tiến độ đơn của khách": BE không có tham số tìm chữ → không có ô tìm (lọc chữ chỉ thấy trang đang tải sẽ
- * gây hiểu sai). Bộ lọc: "Khách tôi phụ trách", khách, đơn bán — đều là tham số BE; ô chọn khách / đơn chỉ hiện khi người
- * xem đọc được danh mục đó (UI-only, BE kiểm lại), tham số đến từ link vẫn được gửi và có chip để bỏ.
+ * Toolbar kiểu Vercel của "Tiến độ đơn của khách" (backoffice-erp-ui A2–A4): BE không có tham số tìm chữ → không có ô
+ * tìm (lọc chữ chỉ thấy trang đang tải sẽ gây hiểu sai). "Bộ lọc" có "Phạm vi" (Khách tôi phụ trách — không còn ô tick rời
+ * trên thanh); khách và đơn bán lọc trên header cột. Chỉ chip của nhóm đang bật; số đợt / đơn là ghi chú dưới thanh.
  */
-export function OrderProgressToolbar({ filters }: { filters: OrderProgressFilters }) {
-  const can = usePermissionChecker();
+export function OrderProgressToolbar<C extends string>({
+  filters,
+  columns,
+  labels,
+  all,
+  note,
+}: {
+  filters: OrderProgressFilters;
+  columns: ColumnVisibility<C>;
+  labels: Record<C, string>;
+  all: readonly C[];
+  note?: ReactNode;
+}) {
   return (
-    <ListToolbar<never, never, never>
-      facets={
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
-            <Checkbox
-              checked={filters.responsibleToMe}
-              onCheckedChange={(checked) => filters.setResponsibleToMe(checked === true)}
-            />
-            {RESPONSIBLE_TO_ME_LABELS.label}
-          </label>
-          {can(CUSTOMER_PERMISSIONS.read) && (
-            <div className="w-full sm:w-72">
-              <CustomerPicker
-                mode="filter"
-                idPrefix="order-progress-customer"
-                value={filters.customerId}
-                onChange={filters.setCustomerId}
-              />
-            </div>
-          )}
-          {can(ORDER_PERMISSIONS.read) && (
-            <OrderPicker
-              id="order-progress-order"
-              label={L.filters.order}
-              placeholder={L.filters.orderPlaceholder}
-              onSelect={(order) => filters.setSalesOrderId(order.orderId)}
-            />
-          )}
-        </div>
+    <ListToolbar<never, never, C>
+      {...columnToolbarProps(columns, labels, all)}
+      controlsIn="summary"
+      note={note}
+      filterPanel={
+        <ListFilterColumn
+          title={L.filters.scopeTitle}
+          searchPlaceholder={L.filters.optionSearch}
+          emptyText={L.filters.optionEmpty}
+          options={MINE}
+          isChecked={() => filters.responsibleToMe}
+          onSelect={() => filters.setResponsibleToMe(!filters.responsibleToMe)}
+        />
       }
+      hasPanelFilter={filters.responsibleToMeChanged}
+      onClearPanelFilters={filters.resetResponsibleToMe}
       summaryItems={[
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
@@ -72,9 +69,13 @@ export function OrderProgressToolbar({ filters }: { filters: OrderProgressFilter
           active: filters.salesOrderId !== "",
           onClear: () => filters.setSalesOrderId(""),
         },
-      ]}
-      onResetAll={filters.reset}
-      resetDisabled={!filters.hasFilters}
+        columnSummaryItem(columns),
+      ].filter((item) => item.active)}
+      onResetAll={() => {
+        filters.reset();
+        columns.reset();
+      }}
+      resetDisabled={!filters.hasFilters && !columns.hasColumnConfig}
     />
   );
 }

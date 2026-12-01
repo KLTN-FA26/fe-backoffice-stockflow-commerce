@@ -50,6 +50,7 @@ export const STORAGE_KEYS = {
   adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
   /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
   adminOrderProgressConfig: "stockflow:admin:order-progress:config",
+  adminOrderProgressColumns: "stockflow:admin:order-progress:columns",
   /** sessionStorage — `requestId` của lần lập kế hoạch xếp xe (BE trả lại kế hoạch cũ khi gửi lại cùng id). */
   loadPlanRequest: "stockflow:admin:load-plans:create-request",
   /** sessionStorage — `requestId` của lần mở chuyến (BE trả lại chuyến cũ khi gửi lại cùng id). */
