@@ -3,6 +3,8 @@
 import { PackageSearch } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -12,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { FulfillmentLoadError } from "../FulfillmentLoadError";
 import { buildQueueColumns } from "./columns";
 import { PAGE_SIZE_OPTIONS } from "./constants";
+import { queueHeaderFilters } from "./queue-header-filters";
 
 import type { CartonCheckQueueRow } from "../../carton-check-types";
 import type { CartonCheckQueueState } from "./useCartonCheckQueueState";
@@ -22,7 +25,16 @@ const L = UI_LABELS.cartonCheck;
  * Vùng bảng hàng chờ — tách các trạng thái (api-conventions §8): tải lần đầu, lỗi tải, chưa có đơn, bộ lọc không ra
  * kết quả, trang vượt quá dữ liệu.
  */
-export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: string | null }) {
+export function QueueBody({
+  s,
+  selfId,
+  visible,
+}: {
+  s: CartonCheckQueueState;
+  selfId: string | null;
+  /** Cột đang bật (`useColumnVisibility`). */
+  visible: readonly string[];
+}) {
   const { query } = s;
 
   if (!s.canRead)
@@ -51,9 +63,23 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-orders" || s.emptyState === "no-match") {
-    return (
+  // Rỗng vẫn giữ bảng + header, thông báo nằm trong thân bảng (backoffice-erp-ui A7)
+  const empty =
+    s.emptyState === "invalid-page" ? (
       <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
+        icon={<PackageSearch className="size-8" />}
+        title={UI_LABELS.emptyList.invalidPageTitle}
+        description={UI_LABELS.emptyList.invalidPageDescription}
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={() => void s.setPage(1)}>
+            {UI_LABELS.emptyList.firstPage}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        className={IN_TABLE_EMPTY_CLASS}
         icon={<PackageSearch className="size-8" />}
         title={s.emptyState === "no-match" ? UI_LABELS.emptyList.noResultsTitle : L.emptyTitle}
         description={L.emptyDescription}
@@ -66,34 +92,25 @@ export function QueueBody({ s, selfId }: { s: CartonCheckQueueState; selfId: str
         }
       />
     );
-  }
-  if (s.emptyState === "invalid-page") {
-    return (
-      <EmptyState
-        icon={<PackageSearch className="size-8" />}
-        title={UI_LABELS.emptyList.invalidPageTitle}
-        description={UI_LABELS.emptyList.invalidPageDescription}
-        action={
-          <Button type="button" variant="outline" size="sm" onClick={() => void s.setPage(1)}>
-            {UI_LABELS.emptyList.firstPage}
-          </Button>
-        }
-      />
-    );
-  }
 
   const page = query.data;
-  const columns = buildQueueColumns({ selfId, detailHref: s.detailHref });
+  const columns = withHeaderFilters(
+    buildQueueColumns({ selfId, detailHref: s.detailHref }).filter((column) =>
+      visible.includes(column.key),
+    ),
+    queueHeaderFilters(s),
+  );
   return (
     <>
       <RefetchBar active={query.isFetching} label={L.refetching} />
       <DataTable<CartonCheckQueueRow>
         stickyHeader
         columns={columns}
-        data={page.items}
+        data={s.rows}
         rowKey={(row) => row.taskId}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.queueCaption}`}
         onRowClick={s.navigateToDetail}
+        emptyState={empty}
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         serverPagination={{

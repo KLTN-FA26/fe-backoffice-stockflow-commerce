@@ -25,7 +25,7 @@ const F = fulfillment.filter;
  * Vùng bảng — tách các trạng thái (api-conventions §8): tải lần đầu, lỗi tải, kho lọc ngoài phạm vi,
  * chưa có task, lọc không ra kết quả (EmptyState riêng + Bỏ lọc), trang vượt quá dữ liệu.
  * Hai loại rỗng nằm TRONG bảng (`DataTable emptyState`) để header — và nút lọc người được gán trên header — vẫn còn
- * (data-table-mode-a §4.1). EmptyState không lặp lại nút tạo task — nút duy nhất nằm ở toolbar.
+ * (data-table-mode-a §4.1). EmptyState không lặp lại nút tạo task — nút duy nhất nằm trên thanh breadcrumb.
  */
 export function TaskListBody({
   s,
@@ -119,7 +119,7 @@ export function TaskListBody({
       <DataTable
         stickyHeader
         columns={columns}
-        data={page.items}
+        data={s.rows}
         rowKey={(row) => row.taskId}
         caption={UI_LABELS.fulfillment.taskTableCaption(page.items.length, page.totalElements)}
         onRowClick={s.navigateToDetail}

@@ -102,6 +102,8 @@ export const CYCLE_COUNT_LINE_STATE = {
 
 export const CYCLE_COUNT_LABELS = {
   title: "Kiểm kê",
+  profile: "Hồ sơ phiếu kiểm kê",
+  lifecycle: "Vòng đời phiếu kiểm kê",
   number: "Mã phiếu kiểm kê",
   trigger: "Nguồn phiếu",
   status: "Trạng thái",
@@ -125,6 +127,14 @@ export const CYCLE_COUNT_LABELS = {
     "Phiếu kiểm kê do quản lý kho lập, hoặc hệ thống tự mở khi nhân viên báo thiếu thùng lúc lấy hàng.",
   all: "Tất cả",
   summaryColumns: "Cột hiển thị",
+  // Lọc (backoffice-erp-ui A3–A5)
+  summaryColumnSearch: "Tìm trong cột",
+  columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+  statusSearch: "Tìm trạng thái…",
+  statusEmpty: "Không có trạng thái phù hợp.",
+  triggerSearch: "Tìm nguồn phiếu…",
+  triggerEmpty: "Không có nguồn phiếu phù hợp.",
+  pageScope: "Lọc trong trang đang xem",
   open: "Mở phiếu",
   fetching: "Đang cập nhật dữ liệu",
   trace: "Mã tra cứu",
@@ -190,6 +200,7 @@ export const CYCLE_COUNT_LABELS = {
 export const CYCLE_COUNT_CREATE_LABELS = {
   action: "Lập phiếu",
   title: "Lập phiếu kiểm kê",
+  createAria: "Tạo mới phiếu kiểm kê",
   description:
     "Chọn kho và phạm vi cần đếm: khu, kệ, vị trí hoặc SKU. Phiếu tối đa 500 thùng; thùng đang nằm trên phiếu khác sẽ được bỏ qua.",
   warehouse: "Kho",

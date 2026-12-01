@@ -1,19 +1,18 @@
 "use client";
 
-import { PICK_API_STATUSES, UI_LABELS } from "@/constants";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { FULFILLMENT_COLUMNS as C, UI_LABELS } from "@/constants";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { COLUMN_LABELS, DATA_COLUMNS, LOCKED_COLUMNS, defaultColumns } from "./constants";
-import { pickStatusLabel } from "./useTaskFilterLabels";
+import { PICK_STATUS_OPTIONS } from "./task-header-filters";
 
-import type { ReactNode } from "react";
 import type { PickApiStatus } from "@/constants";
+import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { TaskFilterLabels } from "./useTaskFilterLabels";
 import type { TaskListState } from "./useTaskListState";
 
 const F = UI_LABELS.fulfillment.filter;
-const STATUS_OPTIONS = PICK_API_STATUSES.map((value) => ({ value, label: pickStatusLabel(value) }));
 const COLUMN_OPTIONS = DATA_COLUMNS.map((value) => ({
   value,
   label: COLUMN_LABELS[value] ?? value,
@@ -42,6 +41,24 @@ function summaryItems(
           },
         ]
       : []),
+    ...(s.pageFiltered
+      ? [
+          {
+            label: F.summaryColumnSearch,
+            value: [
+              s.taskQ.trim() && `${COLUMN_LABELS[C.TASK]} “${s.taskQ.trim()}”`,
+              s.orderQ.trim() && `${COLUMN_LABELS[C.ORDER]} “${s.orderQ.trim()}”`,
+            ]
+              .filter(Boolean)
+              .join(", "),
+            active: true,
+            onClear: () => {
+              s.setTaskQ("");
+              s.setOrderQ("");
+            },
+          },
+        ]
+      : []),
     {
       label: F.columns,
       value: `${s.visibleColumnCount}/${DATA_COLUMNS.length}`,
@@ -54,27 +71,46 @@ function summaryItems(
 /**
  * Toolbar danh sách task (Mode A, style Vercel — data-table-mode-a §2–§3): BE không có tìm kiếm task nên không có
  * ô search; lọc một trạng thái pick (BE `status`) qua công cụ Lọc trạng thái, người được gán lọc trên header cột, ẩn
- * hiện cột, nút của trang ở `actions`. "Đặt lại" xoá cả lọc lẫn cột.
+ * hiện cột nằm trên thanh cấu hình (`controlsIn="summary"`); nút tạo ở thanh breadcrumb. "Đặt lại" xoá cả lọc lẫn cột.
  */
 export function TaskListToolbar({
   s,
   scopeNote,
   labels,
   showAssignee,
-  actions,
+  assigneeOptions,
 }: {
   s: TaskListState;
   scopeNote: string;
   labels: TaskFilterLabels;
   /** Người dùng lọc được người được gán (chip luôn hiện); không thì chip chỉ hiện khi URL đang lọc. */
   showAssignee: boolean;
-  actions?: ReactNode;
+  /** Người của kho cho cột "Người được gán" của bảng "Bộ lọc". */
+  assigneeOptions: readonly HeaderFilterOption[];
 }) {
   // BE nhận MỘT trạng thái: chọn mục khác thay mục cũ, bấm lại mục đang chọn để bỏ
   const toggleStatus = (value: PickApiStatus) => s.setStatus(s.status === value ? null : value);
   return (
     <ListToolbar<PickApiStatus, string, string>
-      statusOptions={STATUS_OPTIONS}
+      controlsIn="summary"
+      // Bảng "Bộ lọc" (backoffice-erp-ui A3–A4): cột Người được gán (nếu được lọc) + cột Trạng thái do ListToolbar thêm
+      filterPanel={
+        showAssignee && assigneeOptions.length > 0 ? (
+          <ListFilterColumn
+            title={F.assignee}
+            searchPlaceholder={F.assigneeSearch}
+            emptyText={F.assigneeEmpty}
+            options={assigneeOptions}
+            isChecked={(value) => value === s.assignee}
+            onSelect={(value) => s.setAssignee(value === s.assignee ? null : value)}
+          />
+        ) : (
+          <></>
+        )
+      }
+      hasPanelFilter={s.assignee !== null}
+      onClearPanelFilters={() => s.setAssignee(null)}
+      statusOptions={PICK_STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
       onToggleStatus={toggleStatus}
       onClearStatuses={() => s.setStatus(null)}
@@ -88,9 +124,10 @@ export function TaskListToolbar({
       onResetColumns={s.resetColumns}
       hasColumnConfig={s.hasColumnConfig}
       // Phạm vi do BE quyết theo quyền — chỉ để đọc: một dòng chữ luôn hiện, không phải chip của thanh Cấu hình
-      note={`${F.scope}: ${scopeNote}`}
+      note={
+        s.pageFiltered ? `${F.scope}: ${scopeNote} · ${F.pageScope}` : `${F.scope}: ${scopeNote}`
+      }
       summaryItems={summaryItems(s, labels, showAssignee)}
-      actions={actions}
       onResetAll={() => {
         s.clearFilters();
         s.resetColumns();

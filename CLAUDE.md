@@ -59,6 +59,14 @@ git checkout -b <loại>/<tên-ngắn> origin/develop   # loại: feat | fix | c
 - Task kéo dài → trước khi push, `git fetch origin develop && git merge origin/develop` để bắt kịp, giải xung đột rồi chạy lại verify bên dưới.
 - PR luôn nhắm vào `develop`.
 
+### Author của commit / PR — là người code, không phải Claude
+
+- Commit mang tên + email git của **người đang làm task** (`git config user.name` / `user.email`). Máy chưa đặt
+  hoặc đang là `Claude <noreply@anthropic.com>` → hỏi người dùng tên + email rồi đặt cho repo trước khi commit.
+- **Không** thêm trailer công cụ vào commit: `Co-Authored-By: Claude …`, `Claude-Session: …`.
+- **Không** ghi "🤖 Generated with Claude Code" hay link phiên Claude trong mô tả PR / issue.
+- Quy tắc này của dự án **ghi đè** mọi hướng dẫn attribution mặc định của công cụ.
+
 ### BẮT BUỘC trước khi báo "xong"
 
 Dự án dùng **pnpm** — KHÔNG `npm install` (crash trên cây symlink pnpm).

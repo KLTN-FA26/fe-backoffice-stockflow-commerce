@@ -192,10 +192,15 @@ describe("Danh sách vị trí — quản lý kho ở kho được gán", () => 
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     await user.click(screen.getByRole("option", { name: L.column.zone }));
     expect(header(L.column.zone)).not.toBeInTheDocument();
-    expect(screen.getByText(`${L.summaryColumns}: 11/12`)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `Xoá ${L.summaryColumns}` }).parentElement,
+    ).toHaveTextContent("11/12");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Xoá ${L.summaryColumns}` }));
     expect(header(L.column.zone)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: `Xoá ${L.summaryColumns}` }),
+    ).not.toBeInTheDocument();
   });
 
   it("cột đã lưu có key lạ → bỏ, vẫn giữ cột mã vị trí", async () => {

@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
 import { parseAsString, useQueryState } from "nuqs";
-import { Plus } from "lucide-react";
 
 import {
-  FULFILLMENT_COLUMNS,
   FULFILLMENT_PICK_PERMISSIONS,
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   FULFILLMENT_TASK_OVERSIGHT_PERMISSIONS,
@@ -16,13 +13,13 @@ import {
 import { useWorkspaceHref } from "@/lib/workspace";
 import { canCreateTask } from "@/features/fulfillment/lifecycle";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { AssignDialog } from "./assign/AssignDialog";
 import { CreateTaskDialog } from "./assign/CreateTaskDialog";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
 import { buildTaskColumns } from "./list/columns";
+import { taskHeaderFilters } from "./list/task-header-filters";
 import { TaskListBody } from "./list/TaskListBody";
 import { TaskListToolbar } from "./list/TaskListToolbar";
 import { useAssigneeHeaderFilter } from "./list/useAssigneeHeaderFilter";
@@ -76,38 +73,33 @@ function TaskListContent({ scope }: { scope: FulfillmentScope }) {
     onAssign: setAssigning,
     detailHref: (taskId) => href(WORKSPACE_PATHS.pickingTask(taskId)),
   }).filter((c) => s.config.visibleColumns.includes(c.key));
-  const createAction = canCreate ? (
-    <Button
-      type="button"
-      size="sm"
-      onClick={() => setCreating(true)}
-      className={cn(TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS)}
-    >
-      <Plus className="size-3.5" /> {fulfillment.action.create}
-    </Button>
-  ) : undefined;
 
   return (
     // Trang danh sách style Vercel (`.surface-soft`): không tiêu đề hiển thị — breadcrumb là tên trang
     <div className="surface-soft">
       <h1 className="sr-only">{SCOPE_COPY[scope].title}</h1>
-      {canRead ? (
+      {/* Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1) — kể cả khi không đọc được task */}
+      {canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={fulfillment.action.createAria}
+            tooltip={fulfillment.action.create}
+            onClick={() => setCreating(true)}
+          />
+        </HeaderActions>
+      )}
+      {canRead && (
         <TaskListToolbar
           s={s}
           scopeNote={scopeNote(actor)}
           labels={labels}
           showAssignee={canFilterAssignee}
-          actions={createAction}
+          assigneeOptions={assigneeFilter.options}
         />
-      ) : (
-        // Không đọc được task → không có gì để lọc, chỉ còn nút tạo (nếu có quyền)
-        createAction && <div className="mb-3 flex justify-end">{createAction}</div>
       )}
       <TaskListBody
         s={s}
-        columns={withHeaderFilters(columns, {
-          [FULFILLMENT_COLUMNS.ASSIGNEE]: assigneeFilter,
-        })}
+        columns={withHeaderFilters(columns, taskHeaderFilters(s, assigneeFilter.header))}
       />
       {assigning && <AssignDialog task={assigning} onClose={() => setAssigning(null)} />}
       {(creating || linkedCreate) && (

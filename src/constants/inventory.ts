@@ -180,6 +180,7 @@ export const INVENTORY_ROUTES = {
 export const INVENTORY_STORAGE_KEYS = {
   movements: "stockflow:admin:movements:config",
   adjustments: "stockflow:admin:inventory:adjustments:config",
+  recentMoves: "stockflow:admin:warehouse-map:moves:config",
 } as const;
 
 export const INVENTORY_PAGE_SIZES = [10, 15, 20, 50] as const;

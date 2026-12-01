@@ -177,6 +177,30 @@ describe("PutBackScreen — hàng đợi trả hàng về kệ (BE GET /fulfillm
     expect(await screen.findByText("MUG-WHT")).toBeInTheDocument();
   });
 
+  it("lọc Vị trí lấy trên header cột: lọc client riêng với ô tìm, chip 'Tìm trong cột', X trả lại dòng", async () => {
+    const user = userEvent.setup();
+    const { get } = renderScreen(IDENTITIES.warehouseStaff, {
+      rows: [
+        apiPutBackRow(),
+        apiPutBackRow({ lineId: PICK_LINE_2, sku: "MUG-WHT", fromLocationCode: "HN-B01" }),
+      ],
+    });
+    expect(await screen.findByText("MUG-WHT")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `Lọc ${P.column.fromLocation}` }));
+    await user.type(
+      await screen.findByPlaceholderText(P.columnSearch(P.column.fromLocation)),
+      "hn-b01",
+    );
+    await waitFor(() => expect(screen.queryByText("TEE-BLK-M")).toBeNull());
+    expect(screen.getByText("MUG-WHT")).toBeInTheDocument();
+    // Ô tìm chính không bị ghi đè
+    expect(screen.getByPlaceholderText(P.searchPlaceholder)).toHaveValue("");
+    expect(listCalls(get)).toHaveLength(1);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: `Xoá ${P.summaryColumnSearch}` }));
+    expect(await screen.findByText("TEE-BLK-M")).toBeInTheDocument();
+  });
+
   it("từ khoá không khớp → EmptyState 'không tìm thấy' + Bỏ lọc", async () => {
     const user = userEvent.setup();
     renderScreen(IDENTITIES.warehouseStaff);

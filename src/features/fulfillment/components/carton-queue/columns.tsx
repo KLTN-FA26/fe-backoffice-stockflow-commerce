@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { cartonCheckHoldReasonLabel, UI_LABELS } from "@/constants";
 import { CELL, dateCell, ViewAction } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -31,10 +33,16 @@ export function buildQueueColumns({
     {
       key: "order",
       header: COLUMNS.order,
+      // Cột mã là link sang trạm kiểm thùng (data-table-mode-a — cột mã chứng từ link tới chi tiết)
       cell: (row) => (
-        <span className={`${CELL.code} ${dim(row) ?? ""}`} title={row.orderId}>
+        <Link
+          href={detailHref(row.taskId)}
+          className={`${CELL.code} hover:underline ${dim(row) ?? ""}`}
+          title={row.orderId}
+          onClick={(event) => event.stopPropagation()}
+        >
           {row.orderNumber ?? orderLabel(row.orderId, undefined)}
-        </span>
+        </Link>
       ),
     },
     dateCell<CartonCheckQueueRow>("pickedAt", COLUMNS.pickedAt, (row) => row.pickedAt, {
@@ -93,7 +101,7 @@ export function buildQueueColumns({
     },
     {
       key: "actions",
-      header: "Thao tác",
+      header: COLUMNS.actions,
       align: "right",
       className: "w-20",
       cell: (row) => (

@@ -6,6 +6,7 @@ import { FULFILLMENT_COLUMNS, PICK_API_STATUSES, WORKSPACE_PATHS } from "@/const
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useFulfillmentTasks } from "@/features/fulfillment/queries";
+import { filterTasksOnPage } from "@/features/fulfillment/selectors";
 
 import {
   ALL_COLUMNS,
@@ -25,7 +26,7 @@ import type { TaskPageConfig } from "./constants";
 export type TaskListEmptyState = "none" | "no-tasks" | "no-match" | "invalid-page";
 
 /**
- * State danh sách task — trang + bộ lọc trên URL (nuqs: `page`, `status`, `assignee`), cột + số dòng trong
+ * State danh sách task — trang + bộ lọc trên URL (nuqs: `page`, `status`, `assignee`, lọc chữ cột `taskQ` / `orderQ`), cột + số dòng trong
  * localStorage (state-persistence.md). Kho là kho của tab theo kho (đường dẫn, spec 2026-11-22). BE
  * `GET /fulfillment/tasks` lọc theo một trạng thái pick, kho và người được gán (SCRUM-466); không có tìm kiếm / sắp
  * xếp. Trạng thái lạ trên URL → coi như không lọc.
@@ -37,6 +38,9 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
   const warehouse = useWorkspaceWarehouse().id;
   const href = useWorkspaceHref();
   const [assignee, setAssigneeParam] = useQueryState("assignee", parseAsString);
+  // Lọc chữ trên header cột (mỗi cột một khoá URL) — BE không có tham số tìm → lọc trên trang đang xem
+  const [taskQ, setTaskQParam] = useQueryState("taskQ", parseAsString.withDefault(""));
+  const [orderQ, setOrderQParam] = useQueryState("orderQ", parseAsString.withDefault(""));
   const { config, updateConfig } = usePageConfig<TaskPageConfig>(
     STORAGE_KEY[scope],
     defaultConfig(scope),
@@ -53,8 +57,10 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     { enabled: canRead },
   );
 
-  const hasFilters = status !== null || assignee !== null;
+  const pageFiltered = taskQ.trim() !== "" || orderQ.trim() !== "";
+  const hasFilters = status !== null || assignee !== null || pageFiltered;
   const data = query.data;
+  const rows = data ? filterTasksOnPage(data.items, { task: taskQ, order: orderQ }) : [];
   const emptyState: TaskListEmptyState = !data
     ? "none"
     : data.totalElements === 0
@@ -63,7 +69,9 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
         : "no-tasks"
       : data.items.length === 0
         ? "invalid-page"
-        : "none";
+        : rows.length === 0
+          ? "no-match"
+          : "none";
 
   const navigateToDetail = useCallback(
     (row: FulfillmentTask) => router.push(href(WORKSPACE_PATHS.pickingTask(row.taskId))),
@@ -79,9 +87,19 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     void setAssigneeParam(value);
     void setPage(1);
   };
+  const setTaskQ = (value: string) => {
+    void setTaskQParam(value || null);
+    void setPage(1);
+  };
+  const setOrderQ = (value: string) => {
+    void setOrderQParam(value || null);
+    void setPage(1);
+  };
   const clearFilters = () => {
     void setStatusParam(null);
     void setAssigneeParam(null);
+    void setTaskQParam(null);
+    void setOrderQParam(null);
     void setPage(1);
   };
 
@@ -112,6 +130,10 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     status,
     warehouse,
     assignee,
+    taskQ,
+    orderQ,
+    rows,
+    pageFiltered,
     hasFilters,
     visibleColumnCount: config.visibleColumns.filter((c) => c !== FULFILLMENT_COLUMNS.ACTIONS)
       .length,
@@ -119,6 +141,8 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     setPage,
     setStatus,
     setAssignee,
+    setTaskQ,
+    setOrderQ,
     clearFilters,
     navigateToDetail,
     toggleColumn,

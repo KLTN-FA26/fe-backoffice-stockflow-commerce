@@ -38,18 +38,25 @@ function MyTripContent({ routeMap }: { routeMap?: TripRouteMapSlot }) {
     );
   }
   const refetch = () => void query.refetch();
+  // Chuyến hiện ra có h1 ở đầu trang (ObjectHeader); các nhánh khác giữ h1 sr-only cho screen reader
   if (query.data && query.data.warehouseId !== warehouse.id)
     return (
-      <TripElsewhere
-        warehouseId={query.data.warehouseId}
-        warehouseCode={query.data.warehouseCode}
-        mine
-      />
+      <>
+        <h1 className="sr-only">{L.myTrip}</h1>
+        <TripElsewhere
+          warehouseId={query.data.warehouseId}
+          warehouseCode={query.data.warehouseCode}
+          mine
+        />
+      </>
     );
   return query.data ? (
     <TripView trip={query.data} onStale={refetch} routeMap={routeMap} />
   ) : (
-    <TripStart onStale={refetch} />
+    <>
+      <h1 className="sr-only">{L.myTrip}</h1>
+      <TripStart onStale={refetch} />
+    </>
   );
 }
 
@@ -71,12 +78,15 @@ function TripContent({ tripId, routeMap }: { tripId: string; routeMap?: TripRout
   }
   if (query.data.warehouseId !== warehouse.id)
     return (
-      <TripElsewhere
-        warehouseId={query.data.warehouseId}
-        warehouseCode={query.data.warehouseCode}
-        tripId={tripId}
-        mine={false}
-      />
+      <>
+        <h1 className="sr-only">{L.title}</h1>
+        <TripElsewhere
+          warehouseId={query.data.warehouseId}
+          warehouseCode={query.data.warehouseCode}
+          tripId={tripId}
+          mine={false}
+        />
+      </>
     );
   return <TripView trip={query.data} onStale={() => void query.refetch()} routeMap={routeMap} />;
 }
@@ -85,7 +95,6 @@ function TripContent({ tripId, routeMap }: { tripId: string; routeMap?: TripRout
 export function MyTripPage({ routeMap }: { routeMap?: TripRouteMapSlot }) {
   return (
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{L.myTrip}</h1>
       <PermissionBoundary permissions={[PUTAWAY_TRIP_PERMISSIONS.read]} variant="detail">
         <MyTripContent routeMap={routeMap} />
       </PermissionBoundary>
@@ -97,7 +106,6 @@ export function MyTripPage({ routeMap }: { routeMap?: TripRouteMapSlot }) {
 export function TripPage({ tripId, routeMap }: { tripId: string; routeMap?: TripRouteMapSlot }) {
   return (
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{L.title}</h1>
       <PermissionBoundary permissions={[PUTAWAY_TRIP_PERMISSIONS.read]} variant="detail">
         <TripContent tripId={tripId} routeMap={routeMap} />
       </PermissionBoundary>

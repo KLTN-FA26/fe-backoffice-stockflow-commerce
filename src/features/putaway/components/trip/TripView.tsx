@@ -90,43 +90,46 @@ export function TripView({
   );
 
   return (
-    <div className={DETAIL_GRID_CLASS}>
-      <div className="min-w-0 space-y-5">
-        <TripInfoSection trip={trip} />
-        {trip.status === PUTAWAY_TRIP_STATUS.IN_PROGRESS ? (
-          <TripRouteSection
-            trip={trip}
-            pendingLpn={reassigning}
-            map={routeMap?.(trip)}
-            onReassign={
-              actions.place
-                ? (lpn) => {
-                    setReassigning(lpn);
-                    reassign.mutate(
-                      { tripId: trip.id, lpn },
-                      tripCallbacks(onStale, () => setReassigning(null)),
-                    );
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <TripCartTable
-            cartons={trip.cartons}
-            onUnload={
-              actions.load
-                ? (lpn) => {
-                    // Chặn bấm đúp: lần thứ hai sẽ báo "thùng không có trên xe"
-                    if (!unload.isPending)
-                      unload.mutate({ tripId: trip.id, lpn }, tripCallbacks(onStale));
-                  }
-                : undefined
-            }
-            unloadPending={unload.isPending}
-          />
-        )}
+    <>
+      {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc */}
+      <TripInfoSection trip={trip} />
+      <div className={DETAIL_GRID_CLASS}>
+        <div className="min-w-0 space-y-5">
+          {trip.status === PUTAWAY_TRIP_STATUS.IN_PROGRESS ? (
+            <TripRouteSection
+              trip={trip}
+              pendingLpn={reassigning}
+              map={routeMap?.(trip)}
+              onReassign={
+                actions.place
+                  ? (lpn) => {
+                      setReassigning(lpn);
+                      reassign.mutate(
+                        { tripId: trip.id, lpn },
+                        tripCallbacks(onStale, () => setReassigning(null)),
+                      );
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <TripCartTable
+              cartons={trip.cartons}
+              onUnload={
+                actions.load
+                  ? (lpn) => {
+                      // Chặn bấm đúp: lần thứ hai sẽ báo "thùng không có trên xe"
+                      if (!unload.isPending)
+                        unload.mutate({ tripId: trip.id, lpn }, tripCallbacks(onStale));
+                    }
+                  : undefined
+              }
+              unloadPending={unload.isPending}
+            />
+          )}
+        </div>
+        <div className="space-y-5">{side}</div>
       </div>
-      <div className="space-y-5">{side}</div>
-    </div>
+    </>
   );
 }

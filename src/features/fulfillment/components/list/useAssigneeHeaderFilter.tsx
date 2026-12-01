@@ -33,16 +33,16 @@ export function useAssigneeHeaderFilter(
   s: TaskListState,
   canFilterAssignee: boolean,
   currentLabel: string | null,
-): ReactNode {
+): { header: ReactNode; options: HeaderFilterOption[] } {
   const assignees = useAssignees(s.warehouse, canFilterAssignee);
-  if (!canFilterAssignee) return null;
+  if (!canFilterAssignee) return { header: null, options: [] };
   const options = withCurrent(
     (assignees.data ?? []).map((user) => ({ value: user.userId, label: assigneeName(user) })),
     s.assignee,
     currentLabel,
   );
-  if (options.length === 0 && !assignees.isError) return null;
-  return (
+  if (options.length === 0 && !assignees.isError) return { header: null, options };
+  const header = (
     <HeaderOptionFilter
       label={F.assignee}
       value={s.assignee}
@@ -52,4 +52,6 @@ export function useAssigneeHeaderFilter(
       emptyLabel={assignees.isError ? F.assigneesFailed : F.assigneeEmpty}
     />
   );
+  // `options` dùng lại cho cột "Người được gán" của bảng "Bộ lọc" (backoffice-erp-ui A4)
+  return { header, options };
 }

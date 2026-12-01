@@ -62,6 +62,7 @@ export const STORAGE_KEYS = {
   shipmentRejectedScans: "stockflow:admin:shipments:rejected-scans",
   /** Hàng chờ kiểm thùng: số dòng / trang (localStorage, bộ lọc nằm trên URL). */
   adminPackingQueueConfig: "stockflow:admin:packing:queue-config",
+  adminPackingQueueColumns: "stockflow:admin:warehouse-map:packing:columns",
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
   /**

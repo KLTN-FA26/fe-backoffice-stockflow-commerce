@@ -52,7 +52,7 @@ export function CartonsTable({
     L.colActions,
   ];
   return (
-    <ScrollShadowBox>
+    <ScrollShadowBox className="bg-bg-surface">
       <table className="w-full">
         <caption className="sr-only">{L.title}</caption>
         <thead className="bg-bg-subtle border-border-default border-b">

@@ -356,6 +356,7 @@ export const UI_LABELS = {
       "Bạn được mở trang nhưng chưa được cấp quyền xem nhiệm vụ lấy hàng. Liên hệ quản trị để được cấp.",
     action: {
       create: "Tạo nhiệm vụ lấy hàng",
+      createAria: "Tạo mới nhiệm vụ lấy hàng",
       assign: "Gán lại",
       changeDestination: "Đổi đích",
       startPicking: "Bắt đầu lấy hàng",
@@ -386,9 +387,15 @@ export const UI_LABELS = {
       // Lọc người được gán trên header cột (data-table-mode-a §4.1)
       assigneeSearch: "Tìm người…",
       assigneeEmpty: "Không có người phù hợp.",
+      statusSearch: "Tìm trạng thái…",
+      statusEmpty: "Không có trạng thái phù hợp.",
+      // Lọc chữ trên header cột Mã task / Đơn hàng — BE không có tham số tìm
+      columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+      summaryColumnSearch: "Tìm trong cột",
+      pageScope: "Lọc trong trang đang xem",
       // Chip thanh "Cấu hình" — phạm vi dữ liệu do BE quyết theo mã quyền (task-oversight:READ)
-      scope: "Phạm vi",
-      scopeAll: "mọi nhiệm vụ",
+      scope: "Đang xem",
+      scopeAll: "mọi nhiệm vụ của kho",
       scopeOwn: "nhiệm vụ được gán cho bạn",
       columns: "Cột hiển thị",
       actions: "Thao tác",
@@ -425,6 +432,17 @@ export const UI_LABELS = {
       "Danh sách người nhận nhiệm vụ chỉ hiện cho tài khoản được cấp quyền gán nhiệm vụ — liên hệ quản trị để được cấp.",
     alreadyAssigned: "Nhiệm vụ đang được gán cho người này — chọn người khác để gán lại.",
     noTaskLines: "Nhiệm vụ chưa có dòng hàng.",
+    orderLines: {
+      title: "Dòng đơn hàng",
+      description:
+        "SKU và số lượng theo đơn. Lấy hàng ghi nhận theo từng dòng ở danh sách lấy hàng phía trên.",
+      index: "#",
+      sku: "SKU",
+      quantity: "SL đặt",
+      kind: "Loại dòng",
+      printLine: "Tuỳ chỉnh · có thiết kế đã khoá",
+      stockLine: "Hàng thường",
+    },
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem nhiệm vụ này.",
       notAssignee: "Chỉ nhân viên được gán mới thao tác được trên nhiệm vụ này.",
@@ -460,6 +478,11 @@ export const UI_LABELS = {
     // Chữ của màn nhiệm vụ lấy hàng (đặt ở đây, không viết thẳng trong component)
     taskTitle: (code: string) => `Nhiệm vụ ${code}`,
     taskInfoTitle: "Thông tin nhiệm vụ",
+    // Object page ERP (backoffice-erp-ui B10–B11)
+    taskProfile: "Hồ sơ nhiệm vụ lấy hàng",
+    taskLifecycle: "Vòng đời lấy hàng",
+    startedAt: "Bắt đầu lấy hàng",
+    pickedAt: "Lấy hàng xong",
     taskLinesCaption: "Dòng hàng của nhiệm vụ",
     taskEmptyTitle: "Chưa có nhiệm vụ lấy hàng",
     taskTableCaption: (shown: number, total: number) =>

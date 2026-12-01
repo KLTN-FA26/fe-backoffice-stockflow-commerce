@@ -1,7 +1,10 @@
 import { CYCLE_COUNT_LINE_STATE } from "@/constants/cycle-count";
 import { STOCK_ADJUSTMENT_STATUS } from "@/constants/statuses";
 
-import type { CycleCountLine } from "./cycle-count-types";
+import { textIncludes } from "@/lib/text-match";
+
+import type { CYCLE_COUNT_TRIGGERS } from "@/constants/cycle-count";
+import type { CycleCountLine, CycleCountSummary } from "./cycle-count-types";
 
 type LineState = (typeof CYCLE_COUNT_LINE_STATE)[keyof typeof CYCLE_COUNT_LINE_STATE];
 
@@ -76,4 +79,28 @@ export function classifyCartonScan(
   return line.locationCode.toUpperCase() === here
     ? { kind: "present", line }
     : { kind: "wrong-location", line };
+}
+
+/** Lọc trên trang đang xem — BE `GET /inventory/cycle-counts` không có tham số mã / nguồn / ngày (backoffice-erp-ui A5). */
+export interface CycleCountPageFilters {
+  code: string;
+  trigger: (typeof CYCLE_COUNT_TRIGGERS)[number] | null;
+  /** `YYYY-MM-DD`, rỗng = không giới hạn. */
+  from: string;
+  to: string;
+}
+
+export function filterCycleCountsOnPage(
+  rows: readonly CycleCountSummary[],
+  filters: CycleCountPageFilters,
+): CycleCountSummary[] {
+  const code = filters.code.trim();
+  return rows.filter((row) => {
+    if (code && !textIncludes(row.countNumber, code)) return false;
+    if (filters.trigger && row.triggerType !== filters.trigger) return false;
+    const day = row.plannedDate?.slice(0, 10) ?? "";
+    if (filters.from && (!day || day < filters.from)) return false;
+    if (filters.to && (!day || day > filters.to)) return false;
+    return true;
+  });
 }
