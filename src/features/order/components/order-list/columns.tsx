@@ -81,9 +81,12 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       header: COLUMN_LABELS.totalAmount,
       align: "right",
       sortable: true,
-      cell: (row) => (
-        <span className={CELL.number}>{formatMoney(row.totalAmount, row.currency)}</span>
-      ),
+      cell: (row) =>
+        row.totalAmount === null ? (
+          <EmptyCell />
+        ) : (
+          <span className={CELL.number}>{formatMoney(row.totalAmount, row.currency)}</span>
+        ),
     },
     // bo-17: đã thu / còn phải thu của các đợt (BE PR #497 kèm trên dòng `GET /orders`), phần quá hạn tô đỏ.
     {

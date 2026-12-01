@@ -235,7 +235,9 @@ export function OrderContractSection({
               <dl className="border-border-default grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-[var(--r-sm)] border px-3 py-2 text-[0.8125rem]">
                 <dt className="text-ink-secondary">{C.total}</dt>
                 <dd className="text-ink-primary text-right font-medium tabular-nums">
-                  {formatMoney(order.totalAmount, order.currency)}
+                  {order.totalAmount === null
+                    ? "—"
+                    : formatMoney(order.totalAmount, order.currency)}
                 </dd>
                 <dt className="text-ink-secondary">{C.lines}</dt>
                 <dd className="text-ink-primary text-right tabular-nums">{order.lines.length}</dd>

@@ -117,12 +117,17 @@ export function OrderLines({
                 )}
                 <div className="text-ink-secondary mt-1 flex items-center gap-3 text-xs">
                   <span className="text-ink-primary tabular-nums">{quantityText(line)}</span>
-                  <span className="font-mono tabular-nums">
-                    {formatMoney(line.unitPrice, currency)}/cái
-                  </span>
-                  <span className="text-ink-primary ml-auto font-mono font-medium tabular-nums">
-                    {formatMoney(line.lineTotal, currency)}
-                  </span>
+                  {/* Không có giá khi người đọc không xem tiền của đơn (Kho, Điều phối SX) */}
+                  {line.unitPrice !== null && (
+                    <span className="font-mono tabular-nums">
+                      {formatMoney(line.unitPrice, currency)}/cái
+                    </span>
+                  )}
+                  {line.lineTotal !== null && (
+                    <span className="text-ink-primary ml-auto font-mono font-medium tabular-nums">
+                      {formatMoney(line.lineTotal, currency)}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1.5 text-xs">
                   <Reservations ids={line.reservationIds} />

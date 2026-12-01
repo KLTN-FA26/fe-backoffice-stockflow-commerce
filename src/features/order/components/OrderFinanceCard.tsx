@@ -54,7 +54,7 @@ export function OrderFinanceCard({ order, can }: OrderFinanceCardProps) {
       <div className="mb-3 flex items-baseline justify-between text-[0.875rem]">
         <span className="text-ink-primary font-bold">{L.total}</span>
         <span className="text-ink-primary font-[family-name:var(--font-display)] text-[1.25rem] font-bold tabular-nums">
-          {formatMoney(order.totalAmount, currency)}
+          {order.totalAmount === null ? EMPTY : formatMoney(order.totalAmount, currency)}
         </span>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 text-[0.8125rem]">

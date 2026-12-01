@@ -143,8 +143,9 @@ export const orderLineDtoSchema = z.object({
   lineId: z.string(),
   sku: z.string(),
   quantity: z.number().int(),
-  unitPrice: z.number(),
-  lineTotal: z.number(),
+  /** null / vắng khi người đọc không xem tiền của đơn (BE: không có payment-installments:READ — Kho, Điều phối SX). */
+  unitPrice: z.number().nullish(),
+  lineTotal: z.number().nullish(),
   reservationIds: z.array(z.string()).default([]),
   designSnapshotId: z.string().nullish(),
   designChecksum: z.string().nullish(),
@@ -283,7 +284,8 @@ export const orderDtoSchema = z.object({
   sourceQuoteId: z.string().nullish(),
   sourceQuoteNumber: z.string().nullish(),
   status: orderStatusDtoSchema,
-  totalAmount: z.number(),
+  /** null / vắng khi người đọc không xem tiền của đơn (BE: không có payment-installments:READ — Kho, Điều phối SX). */
+  totalAmount: z.number().nullish(),
   currency: currencyCode,
   lines: z.array(orderLineDtoSchema),
   placedAt: z.string(),

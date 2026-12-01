@@ -405,7 +405,7 @@ describe("POST /orders/:id/remainder-closure", () => {
     const after = await getOrder(source.orderId);
     expect(after.status).toBe("Shipped");
     expect(after.lines[0]?.cancelledQuantity).toBeGreaterThan(0);
-    expect(after.effectiveTotal).toBeLessThan(before.totalAmount);
+    expect(after.effectiveTotal).toBeLessThan(before.totalAmount ?? 0);
 
     // Đóng lần hai: đơn không còn PARTIALLY_FULFILLED
     const again = await captureError(
