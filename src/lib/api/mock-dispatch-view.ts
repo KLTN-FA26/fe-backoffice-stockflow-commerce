@@ -12,6 +12,7 @@ import {
 } from "./mock-dispatch-ftl-view";
 
 import { MOCK_DISPATCHER } from "./mock-dispatch-store";
+import { bookedPriceFields } from "./mock-freight-store";
 
 import type {
   DispatchState,
@@ -175,6 +176,8 @@ export function loadDetailView(
     loadedPackageCount: loaded,
     version: load.version,
     ...ftlDetailFields(load, carrier),
+    // VC-11 (HOP-DONG-API §3.4 F4): giá đặt xe đã lưu
+    ...bookedPriceFields(load.loadId),
     handoverWarnings: warnings.length > 0 ? warnings : undefined,
     shipments: members.map((shipment) => ({
       shipmentId: shipment.shipmentId,
