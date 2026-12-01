@@ -44,6 +44,7 @@ export const STORAGE_KEYS = {
   adminLoadPlansConfig: "stockflow:admin:load-plans:config",
   /** Truy xuất lô (§E10) — số dòng / trang. */
   adminLotTraceConfig: "stockflow:admin:inventory:lots:config",
+  adminLotTraceColumns: "stockflow:admin:inventory:lots:columns",
   /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
   adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
   /** Hàng chờ duyệt lịch thanh toán của khách — số dòng / trang. */

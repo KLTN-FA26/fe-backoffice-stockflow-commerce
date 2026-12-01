@@ -16,6 +16,7 @@ import {
   PO_ID,
   WAREHOUSE_ID,
 } from "../__fixtures__/lot-trace";
+import { LOT_TRACE_LABELS } from "../labels";
 import { lotMovementPageSchema, lotPageSchema, lotTraceSchema } from "../schemas";
 import { lotDetailHref, originText } from "../selectors";
 
@@ -154,6 +155,8 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       "1.000 cái",
       "400 cái",
       "100 cái",
+      // Cột Thao tác: chỉ một nút "⋯" (không có chữ)
+      "",
     ]);
     expect(params(api.get, "/inventory/lots")[0]).toEqual({
       orderId: ORDER_ID,
@@ -162,11 +165,52 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       page: "0",
       size: "15",
     });
-    expect(screen.getByText(/Đơn:/)).toBeInTheDocument();
+    // Đơn đến từ link trang đơn → chip trên thanh cấu hình, không hiện id (B17b)
+    expect(screen.getByText(LOT_TRACE_LABELS.filters.orderValue)).toBeInTheDocument();
+    expect(screen.queryByText(ORDER_ID)).toBeNull();
     await userEvent.click(row);
     expect(nav.push).toHaveBeenCalledWith(`/admin/inventory/lots/${LOT_ID}`);
     await userEvent.click(screen.getByRole("button", { name: "Bỏ lọc đơn" }));
-    expect(screen.queryByText(/Đơn:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(LOT_TRACE_LABELS.filters.orderValue)).not.toBeInTheDocument();
+  });
+
+  it("chuẩn danh sách ERP: ô tìm = mã lô (BE lotNumber), SKU lọc trên header cột, có nút ⋯ và Ẩn hiện cột", async () => {
+    const api = mockApi(
+      "SALES_STAFF",
+      { get: { "/inventory/lots": () => bePage([beLot]) } },
+      { extra: LOTS },
+    );
+    renderScreen(<LotTraceList />, "SALES_STAFF");
+    await screen.findByText("LY-500", { selector: "td *" });
+    expect(screen.queryByLabelText("SKU")).toBeNull(); // không còn hàng ô lọc riêng
+    await userEvent.type(
+      screen.getByPlaceholderText(LOT_TRACE_LABELS.filters.searchPlaceholder),
+      "PRD-2026",
+    );
+    await vi.waitFor(() =>
+      expect(params(api.get, "/inventory/lots").at(-1)).toMatchObject({ lotNumber: "PRD-2026" }),
+    );
+    const skuHeader = screen.getByRole("columnheader", { name: /^SKU/ });
+    await userEvent.click(within(skuHeader).getByRole("button", { name: "Lọc SKU" }));
+    await userEvent.type(
+      await screen.findByPlaceholderText(LOT_TRACE_LABELS.filters.skuSearch),
+      "LY-5",
+    );
+    await vi.waitFor(() =>
+      expect(params(api.get, "/inventory/lots").at(-1)).toMatchObject({ sku: "LY-5" }),
+    );
+    expect(screen.getByRole("button", { name: "Chọn cột hiển thị" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: LOT_TRACE_LABELS.rowActions("PRD-20261101-0001") })
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("lọc theo kho không có trong danh mục → chip 'Kho đang lọc', không hiện id kho", async () => {
+    mockApi("SALES_STAFF", { get: { "/inventory/lots": () => bePage([]) } }, { extra: LOTS });
+    renderScreen(<LotTraceList />, "SALES_STAFF", "?warehouseId=wh-unknown-uuid-1234");
+    expect(await screen.findByText(LOT_TRACE_LABELS.filters.warehouseCurrent)).toBeInTheDocument();
+    expect(screen.queryByText(/wh-unkno/)).toBeNull();
   });
 
   it("lô UNTRACED (BE bỏ kho nhận, ngày nhập): '—' chỉ ở chỗ BE thật sự không gửi", async () => {
@@ -188,6 +232,7 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       "0 cái",
       "24 cái",
       "0 cái",
+      "",
     ]);
   });
 
