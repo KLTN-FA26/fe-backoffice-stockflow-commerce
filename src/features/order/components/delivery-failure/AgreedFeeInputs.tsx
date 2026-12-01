@@ -15,7 +15,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type {
   CancelUndeliveredFormValues,
   CancelUndeliveredValues,
-} from "../../delivery-failure-schemas";
+} from "../../delivery-failure-input-schemas";
 
 const L = DELIVERY_FAILURE_LABELS.cancel;
 

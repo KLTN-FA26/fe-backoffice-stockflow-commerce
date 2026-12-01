@@ -19,7 +19,7 @@ import { orderPath, toOrder } from "./api";
 import { orderDtoSchema } from "./schemas";
 
 import type { UploadDeclaration, UploadSlot } from "@/lib/api/direct-upload";
-import type { LostClosureValues } from "./delivery-failure-schemas";
+import type { LostClosureValues } from "./delivery-failure-input-schemas";
 import type { Order } from "./types";
 
 const lostClosurePath = (orderId: string, shipmentId: string, suffix = "") =>

@@ -1,56 +1,126 @@
 /**
- * Lô hàng hoàn về — vòng đời hồ sơ + action-gating (WF-05 GH-1, BO-01; docs 09 §4.3, 17 §4.8).
+ * Lô hàng hoàn về — vòng đời ca + action-gating (WF-05 GH-1, D58; docs 17 §4.15 bước 61–67, §5.7).
  *
- * Bảng chuyển trạng thái chép từ BE `DeliveryFailureCase`, sau PR #377 (không còn "giao lại", Q-12/Q-13):
- * - Hồ sơ mới: BE mở rồi đóng ngay khi kho nhận hàng hoàn về (`CANCELLED`, `closure = RECORDED_ON_RETURN`).
- * - OPEN / REDELIVERY chỉ còn ở đơn cũ trước #377: lối ra duy nhất là CANCELLED (Sale huỷ phần chưa giao). BE không còn
- *   gọi `redelivered`, nên REDELIVERY → REDELIVERED không xảy ra nữa.
+ * Bảng chuyển trạng thái chép từ BE `DeliveryFailureCase` (`feat/wf05-rto-redelivery`):
+ * - OPEN → REDELIVERY (Sale quyết giao lại riêng / kèm đợt sau) hoặc CANCELLED (chấm dứt; kho tất toán hàng lỗi hãng).
+ * - REDELIVERY → OPEN (rút quyết định khi chưa release, hoặc BE tự rút khi lỡ chuyến), REDELIVERED (chuyến giao lại bàn
+ *   giao), CANCELLED (chấm dứt — rút luôn chuyến giao lại chưa bàn giao).
  * - REDELIVERED, CANCELLED: đóng (`Status#isClosed`).
+ * Nút nào hiện do BE tính (`decisionOptions`); FE chỉ thêm lớp quyền và chặn trạng thái không có cạnh tương ứng.
  * UI-only — Backend phải re-check (DELIVERY_FAILURE_INVALID_TRANSITION, @RequiresPermission).
  */
 
-import {
-  DELIVERY_FAILURE_CASE_STATUS_DISPLAY,
-  DELIVERY_FAILURE_LABELS,
-  DELIVERY_FAILURE_UNDECIDED_STATUSES,
-  ORDER_PERMISSIONS,
-} from "@/constants";
+import { DELIVERY_FAILURE_UNDECIDED_STATUSES, ORDER_PERMISSIONS } from "@/constants";
 
 import type { PermissionCode } from "@/lib/auth";
+import type { TerminationContext } from "./delivery-failure-input-schemas";
 import type { DeliveryFailureCase, DeliveryFailureCaseStatus } from "./delivery-failure-schemas";
 import type { Order, OrderShipment } from "./types";
 
 export const DELIVERY_FAILURE_TRANSITIONS: Readonly<
   Record<DeliveryFailureCaseStatus, readonly DeliveryFailureCaseStatus[]>
 > = {
-  OPEN: ["CANCELLED"],
-  REDELIVERY: ["CANCELLED"],
+  OPEN: ["REDELIVERY", "CANCELLED"],
+  REDELIVERY: ["OPEN", "REDELIVERED", "CANCELLED"],
   REDELIVERED: [],
   CANCELLED: [],
   // Trạng thái BE thêm sau: FE không đoán — không thao tác
   UNKNOWN: [],
 };
 
-export type DeliveryFailureActionCode = "cancel-undelivered";
+export type DeliveryFailureActionCode =
+  "redeliver-own-trip" | "redeliver-with-next-batch" | "terminate" | "withdraw";
 
-/** Đơn cũ (trước #377) đang giữ vì giao thất bại — chỉ đơn này còn "Huỷ phần chưa giao" (Q-13). */
-export function isLegacyDeliveryFailureHold(order: Pick<Order, "status" | "holdReason">): boolean {
+type GatedCase = Pick<DeliveryFailureCase, "status" | "decisionOptions" | "nextBatch">;
+
+/**
+ * Thao tác trên một ca, theo `decisionOptions` của BE (§2.B) + quyền: giao lại / rút cần `sales-order-holds:UPDATE`,
+ * chấm dứt cần `sales-order-cancellations:UPDATE`. `WITH_NEXT_BATCH` chỉ khi có `nextBatch`. Lựa chọn mà trạng thái ca
+ * không có cạnh tương ứng (dữ liệu lệch) thì bỏ. Mọi Sale đều quyết được, kể cả ca của khách mình không phụ trách (BE ghi
+ * "làm hộ") — FE không chặn theo người phụ trách.
+ */
+export function allowedDeliveryFailureActions(
+  failure: GatedCase,
+  can: (code: PermissionCode) => boolean,
+): DeliveryFailureActionCode[] {
+  const edges = DELIVERY_FAILURE_TRANSITIONS[failure.status];
+  const options = new Set(failure.decisionOptions);
+  const canDecide = can(ORDER_PERMISSIONS.hold);
+  const actions: DeliveryFailureActionCode[] = [];
+  if (canDecide && edges.includes("REDELIVERY")) {
+    if (options.has("OWN_TRIP")) actions.push("redeliver-own-trip");
+    if (options.has("WITH_NEXT_BATCH") && failure.nextBatch) {
+      actions.push("redeliver-with-next-batch");
+    }
+  }
+  if (options.has("TERMINATE") && edges.includes("CANCELLED") && can(ORDER_PERMISSIONS.cancel)) {
+    actions.push("terminate");
+  }
+  if (options.has("WITHDRAW") && edges.includes("OPEN") && canDecide) actions.push("withdraw");
+  return actions;
+}
+
+/** Đơn đang giữ vì hàng hoàn chờ quyết (D58) — gỡ bằng quyết định ca, không gỡ tay. */
+export function isDeliveryFailureHold(order: Pick<Order, "status" | "holdReason">): boolean {
   return order.status === "On Hold" && order.holdReason === "DELIVERY_FAILED";
 }
 
+/** Đơn có thể có ca: đang giữ vì giao thất bại, hoặc có lô hãng báo không giao được / đã hoàn (ca mở ngay khi báo). */
+export function mayHaveDeliveryFailures(order: Pick<Order, "shipments" | "holdReason">): boolean {
+  return (
+    order.holdReason === "DELIVERY_FAILED" ||
+    order.shipments.some(
+      (shipment) => shipment.status === "RETURNED" || shipment.status === "DELIVERY_FAILED",
+    )
+  );
+}
+
+/** Ca chưa đóng. */
+export function isUndecidedCase(failure: Pick<DeliveryFailureCase, "status">): boolean {
+  return (DELIVERY_FAILURE_UNDECIDED_STATUSES as readonly string[]).includes(failure.status);
+}
+
+/** Bản ghi `OPEN` lạc: đơn không còn nợ hàng của lô (§2.C', §4 "đơn có yêu cầu trả hàng"). */
+export function isStrayRecord(failure: Pick<DeliveryFailureCase, "status" | "awaitingDecision">) {
+  return failure.status === "OPEN" && !failure.awaitingDecision;
+}
+
+/** Ca còn chờ Sale quyết (đơn giữ tới khi ca cuối được quyết). */
+export function isAwaitingDecision(
+  failure: Pick<DeliveryFailureCase, "status" | "awaitingDecision">,
+) {
+  return failure.status === "OPEN" && failure.awaitingDecision;
+}
+
 /**
- * Thao tác trên một hồ sơ: chỉ "Huỷ phần chưa giao" (`POST …/cancellation`, `sales-order-cancellations:UPDATE`), chỉ khi
- * hồ sơ chưa đóng VÀ đơn là đơn cũ đang giữ vì giao thất bại. Hàng đợi chung là lịch sử chỉ đọc (dòng không mang lý do
- * giữ của đơn), nên chỉ khối trong chi tiết đơn gọi hàm này.
+ * Ngữ cảnh hộp thoại chấm dứt (§2.C'): `cause` bắt buộc khi ca `OPEN`; bản ghi lạc chỉ đóng chính nó (không căn cứ, không
+ * phí, không đụng ca khác); còn lại cần nguyên nhân cho MỖI ca `OPEN` khác của đơn, kể cả ca hàng đang về. `failure` null =
+ * chấm dứt khi chưa có ca.
  */
-export function allowedDeliveryFailureActions(
-  failure: Pick<DeliveryFailureCase, "status">,
-  order: Pick<Order, "status" | "holdReason">,
-  can: (code: PermissionCode) => boolean,
-): DeliveryFailureActionCode[] {
-  if (!isLegacyDeliveryFailureHold(order)) return [];
-  if (!DELIVERY_FAILURE_TRANSITIONS[failure.status].includes("CANCELLED")) return [];
-  return can(ORDER_PERMISSIONS.cancel) ? ["cancel-undelivered"] : [];
+export function terminationContext(
+  failure: Pick<DeliveryFailureCase, "caseId" | "status" | "awaitingDecision"> | null,
+  cases: readonly Pick<DeliveryFailureCase, "caseId" | "status">[],
+): TerminationContext {
+  const strayRecord = failure !== null && isStrayRecord(failure);
+  return {
+    needsCause: failure?.status === "OPEN",
+    strayRecord,
+    otherOpenCaseIds: strayRecord
+      ? []
+      : cases
+          .filter((other) => other.status === "OPEN" && other.caseId !== failure?.caseId)
+          .map((other) => other.caseId),
+  };
+}
+
+/**
+ * "Đóng phần còn lại" bị BE từ chối (409 ORDER_DELIVERY_FAILURE_USE_DECISION) khi còn hàng đang về chờ quyết, ca `OPEN`
+ * đơn còn nợ, hoặc ca `REDELIVERY` (§2.E mục 3) — FE ẩn nút và chỉ sang "Chấm dứt" trên ca.
+ */
+export function blocksRemainderClosure(
+  cases: readonly Pick<DeliveryFailureCase, "status" | "awaitingDecision">[],
+): boolean {
+  return cases.some((failure) => isAwaitingDecision(failure) || failure.status === "REDELIVERY");
 }
 
 /**
@@ -67,55 +137,16 @@ export function newestFirst<T extends Pick<DeliveryFailureCase, "openedAt">>(
   return [...cases].sort((a, b) => time(b.openedAt) - time(a.openedAt));
 }
 
-/** Hồ sơ còn chưa đóng (chỉ đơn cũ). */
-export function isUndecidedCase(failure: Pick<DeliveryFailureCase, "status">): boolean {
-  return (DELIVERY_FAILURE_UNDECIDED_STATUSES as readonly string[]).includes(failure.status);
-}
-
 /**
- * Nhãn + tone của hồ sơ. CANCELLED theo `closure` (F-4): kho ghi nhận hàng hoàn về khác hẳn Sale huỷ phần chưa giao;
- * BE chưa trả `closure` → "Đã đóng" (trung tính, không đoán ai đóng).
- */
-export function deliveryFailureCaseDisplay(
-  failure: Pick<DeliveryFailureCase, "status" | "closure">,
-): { label: string; tone: string } {
-  const L = DELIVERY_FAILURE_LABELS;
-  if (failure.status === "CANCELLED" && failure.closure) {
-    return {
-      label: L.closureLabels[failure.closure],
-      tone:
-        failure.closure === "RECORDED_ON_RETURN"
-          ? DELIVERY_FAILURE_CASE_STATUS_DISPLAY.RECORDED_ON_RETURN
-          : DELIVERY_FAILURE_CASE_STATUS_DISPLAY.CANCELLED,
-    };
-  }
-  return {
-    label: L.statusLabels[failure.status],
-    tone: DELIVERY_FAILURE_CASE_STATUS_DISPLAY[failure.status],
-  };
-}
-
-/**
- * Ghi chú quyết định có hiện không: BE cũ ghi một câu hệ thống tiếng Anh vào `decisionNote` khi kho đóng hồ sơ lúc nhận
- * hàng (F-4 để null). `closure = RECORDED_ON_RETURN` không phải quyết định của người → không hiện.
- */
-export function showsDecisionNote(
-  failure: Pick<DeliveryFailureCase, "decisionNote" | "closure">,
-): boolean {
-  return !!failure.decisionNote && failure.closure !== "RECORDED_ON_RETURN";
-}
-
-/**
- * Huỷ phần chưa giao khi CHƯA có hồ sơ (`POST /orders/{id}/delivery-failures/cancellation`, WF-05 review F6.1): đơn cũ
- * đang giữ vì giao thất bại VÀ có lô đã về (RETURNED) mà chưa có hồ sơ — hàng mất trên đường về, hoặc kho chưa lập phiếu
- * nhận hàng hoàn. BE `uncased` còn xét "lô còn nợ đơn vị" (FE không biết) → BE vẫn có thể từ chối (409).
+ * Chấm dứt khi CHƯA có ca (`POST /orders/{id}/delivery-failures/cancellation`): đơn giữ vì giao thất bại VÀ có lô hãng đã
+ * báo hoàn mà chưa có ca. BE `uncased` còn xét "lô còn nợ đơn vị" (FE không biết) → BE vẫn có thể từ chối (409).
  */
 export function canCancelWithoutCase(
   order: Pick<Order, "status" | "holdReason" | "shipments">,
   cases: readonly Pick<DeliveryFailureCase, "shipmentId">[],
   can: (code: PermissionCode) => boolean,
 ): boolean {
-  if (!isLegacyDeliveryFailureHold(order)) return false;
+  if (!isDeliveryFailureHold(order)) return false;
   if (!can(ORDER_PERMISSIONS.cancel)) return false;
   const cased = new Set(cases.map((failure) => failure.shipmentId));
   return order.shipments.some(
@@ -132,11 +163,9 @@ const LOST_CLOSURE_BLOCKED_ORDER_STATUSES: readonly Order["status"][] = [
 ];
 
 /**
- * "Đóng phần thất lạc" (Q-12, F-5), quyền `sales-lost-shipment-closures:APPROVE`. BE G1 trả `lostClosable` trên mỗi lô
- * của chi tiết đơn: lô giao thất bại vì thất lạc (`LOST`), HOẶC lô hãng báo đã hoàn (RETURNED) mà hàng chưa về kho
- * (chưa có phiếu nhập hàng hoàn), và đơn còn nợ đơn vị của lô; false khi đã đóng. Có cờ thì FE theo đúng cờ (không tự
- * tính); vắng (BE cũ) → luật dự phòng DELIVERY_FAILED + LOST, BE vẫn từ chối khi không đúng (409
- * ORDER_SHIPMENT_NOT_LOST_CLOSABLE, hộp thoại báo và tải lại). UI-only — Backend re-check.
+ * "Đóng phần thất lạc" (Q-12, F-5), quyền `sales-lost-shipment-closures:APPROVE`. BE G1 trả `lostClosable` trên mỗi lô:
+ * có cờ thì FE theo đúng cờ; vắng (BE cũ) → luật dự phòng DELIVERY_FAILED + LOST. UI-only — Backend re-check (409
+ * ORDER_SHIPMENT_NOT_LOST_CLOSABLE).
  */
 export function canCloseLostShipment(
   order: Pick<Order, "status">,

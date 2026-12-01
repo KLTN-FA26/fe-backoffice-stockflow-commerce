@@ -15,8 +15,8 @@ export const INSTALLMENT_MILESTONE_LABELS = {
   // Khoản phí lập khi huỷ đơn hoặc khi đóng phần còn lại (kể cả phần phí của các đợt giao đóng cả lô chuyển sang — audit r3
   // LM-3); nhãn của từng khoản theo tên BE: `installmentMilestoneLabel`
   CANCELLATION_FEE: "Phí huỷ đơn / đóng phần còn lại",
-  // Dữ liệu cũ: WF-05 Q-19 bỏ phí chuyến hỏng khỏi code BE (cột DB giữ), không lập khoản mới
-  FAILED_TRIP_FEE: "Phí chuyến giao không thành",
+  // D58: phí giao lại hàng hoàn (gồm VAT, đến hạn ngay) — BE `payment.fee-item-name.FAILED_TRIP_FEE`
+  FAILED_TRIP_FEE: "Phí giao lại hàng",
   // HOP-DONG-API-2 §C3.1: số tiền đã gồm thuế GTGT (như dòng phí vận chuyển của đơn), đến hạn ngay, không chặn bàn giao
   ADDRESS_CHANGE_FEE: "Phụ phí đổi địa điểm giao",
   UNKNOWN: UNKNOWN_LABEL,
