@@ -1,6 +1,6 @@
 import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-shipping";
 import { formatMoney } from "@/lib/format/money";
-import { formatDecimal } from "@/lib/format/number";
+import { formatRatePercent } from "@/lib/format/number";
 
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 
@@ -35,7 +35,7 @@ export function FeeDifferenceFacts({
           <dt className="text-ink-secondary">{B.surcharge.difference}</dt>
           <dd className={`text-right ${MONO}`}>
             {vnd(difference)}
-            {differencePercent !== null && ` (${formatDecimal(differencePercent, 2)}%)`}
+            {differencePercent !== null && ` (${formatRatePercent(differencePercent)})`}
           </dd>
         </>
       )}
