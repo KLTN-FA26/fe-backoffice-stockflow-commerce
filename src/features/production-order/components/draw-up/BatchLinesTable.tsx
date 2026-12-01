@@ -3,6 +3,8 @@
 import { PRODUCTION_LABELS } from "@/constants";
 import { formatNumber } from "@/lib/format";
 
+import { lackingTotals } from "@/features/production-order/schedule-selectors";
+
 import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 
@@ -13,6 +15,7 @@ import type { SalesOrderLines } from "@/features/production-order/types";
 import type { BatchLineBreakdown } from "@/features/production-order/schedule-selectors";
 
 const L = PRODUCTION_LABELS.drawUp;
+const D = PRODUCTION_LABELS.detail;
 
 const count = (key: keyof BatchLineBreakdown, header: string): ColumnDef<BatchLineBreakdown> => ({
   key,
@@ -21,42 +24,43 @@ const count = (key: keyof BatchLineBreakdown, header: string): ColumnDef<BatchLi
   cell: (row) => <span className={CELL.number}>{formatNumber(Number(row[key] ?? 0))}</span>,
 });
 
-type DesignOf = (orderLineId: string) => SalesOrderLines["lines"][number] | undefined;
+export type OrderLineOf = (orderLineId: string) => SalesOrderLines["lines"][number] | undefined;
 
 /**
- * Dòng của đợt còn thiếu: SKU, thiết kế sẽ in, cần / đã giữ ở kho xuất / Đơn sản xuất đang mở còn mang về / còn thiếu
- * (docs 17 §4.3 bước 6). `withCoverage` false (không đọc được lịch giao) → chỉ SKU và còn thiếu — không bịa số.
- * `designOf` vắng (không đọc được đơn bán) → không có cột Thiết kế.
+ * Dòng của đợt còn thiếu: SKU, ảnh + tên thiết kế sẽ in, cần / đã giữ ở kho xuất / đang sản xuất / còn thiếu, SL mỗi
+ * thùng và số sản phẩm còn thiếu (docs 17 §4.3 bước 6). `withCoverage` false (không đọc được lịch giao) → không có cột
+ * cần / đã giữ / đang SX — không bịa số. `lineOf` vắng (không đọc được đơn bán) → không có cột ảnh / thiết kế / sản phẩm.
  */
 export function BatchLinesTable({
   rows,
   withCoverage,
-  designOf,
+  lineOf,
   previewCustomerId,
   onRefreshPreview,
 }: {
   rows: BatchLineBreakdown[];
   withCoverage: boolean;
-  designOf?: DesignOf;
+  lineOf?: OrderLineOf;
+  /** Khách của đơn — chỉ truyền khi được xem ảnh snapshot (`design-snapshots:READ`). */
+  previewCustomerId: string | null;
   /** Link ảnh ký hết hạn → tải lại dòng đơn bán. */
   onRefreshPreview?: () => void;
-  /** Khách của đơn — chỉ truyền khi được xem ảnh thiết kế (`design-snapshots:READ`). */
-  previewCustomerId: string | null;
 }) {
+  const perCarton = (row: BatchLineBreakdown) => lineOf?.(row.orderLineId)?.unitsPerCarton;
   const columns: ColumnDef<BatchLineBreakdown>[] = [
     {
       key: "sku",
       header: L.lineSku,
       cell: (row) => <span className={CELL.code}>{row.sku}</span>,
     },
-    ...(designOf
+    ...(lineOf
       ? [
           {
             key: "image",
-            header: PRODUCTION_LABELS.detail.lineImage,
+            header: D.lineImage,
             className: "w-24",
             cell: (row: BatchLineBreakdown) => {
-              const line = designOf(row.orderLineId);
+              const line = lineOf(row.orderLineId);
               return (
                 <DesignThumb
                   sku={row.sku}
@@ -71,15 +75,13 @@ export function BatchLinesTable({
           },
           {
             key: "design",
-            header: PRODUCTION_LABELS.detail.lineDesign,
+            header: D.lineDesign,
             cell: (row: BatchLineBreakdown) => {
-              const name = designOf(row.orderLineId)?.designName;
+              const name = lineOf(row.orderLineId)?.designName;
               return name ? (
                 <span className="text-ink-primary block max-w-72 whitespace-normal">{name}</span>
               ) : (
-                <span className="text-ink-tertiary text-xs">
-                  {PRODUCTION_LABELS.detail.designNone}
-                </span>
+                <span className="text-ink-tertiary text-xs">{D.designNone}</span>
               );
             },
           },
@@ -100,6 +102,43 @@ export function BatchLinesTable({
         <span className={`${CELL.number} font-semibold`}>{formatNumber(row.lacking)}</span>
       ),
     },
+    ...(lineOf
+      ? [
+          {
+            key: "perCarton",
+            header: L.linePerCarton,
+            align: "right" as const,
+            cell: (row: BatchLineBreakdown) => {
+              const per = perCarton(row);
+              return <span className={CELL.number}>{per == null ? "—" : formatNumber(per)}</span>;
+            },
+          },
+          {
+            key: "lackingUnits",
+            header: L.lineLackingUnits,
+            align: "right" as const,
+            cell: (row: BatchLineBreakdown) => {
+              const per = perCarton(row);
+              return (
+                <span className={CELL.number}>
+                  {per == null ? "—" : formatNumber(row.lacking * per)}
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
   ];
-  return <DataTable columns={columns} data={rows} rowKey={(row) => row.orderLineId} />;
+  const totals = lackingTotals(rows, (id) => lineOf?.(id)?.unitsPerCarton);
+  return (
+    <DataTable
+      columns={columns}
+      data={rows}
+      rowKey={(row) => row.orderLineId}
+      caption={L.linesTotal(
+        formatNumber(totals.cartons),
+        lineOf && totals.units !== null ? formatNumber(totals.units) : null,
+      )}
+    />
+  );
 }

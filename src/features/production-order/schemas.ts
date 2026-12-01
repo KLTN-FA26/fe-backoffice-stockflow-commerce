@@ -148,6 +148,9 @@ export const dispatchDto = z.object({
  * hàng nào: tên thiết kế và snapshot khách đã xác nhận (xem ảnh). Feature không import chéo `order`.
  */
 export const salesOrderLinesDto = z.object({
+  /** Tên + mã khách BE kèm sẵn trên đơn (BE-15) — panel không cần quyền đọc danh mục khách. */
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
   lines: z
     .array(
       z.object({
@@ -156,6 +159,7 @@ export const salesOrderLinesDto = z.object({
         designName: z.string().nullish(),
         /** Ảnh xem trước BE ký sẵn (link ngắn hạn) — đa số dòng có cái này thay cho snapshot. */
         previewUrl: z.string().nullish(),
+        unitsPerCarton: z.number().int().nullish(),
       }),
     )
     .default([]),

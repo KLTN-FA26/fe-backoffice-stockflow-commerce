@@ -405,12 +405,36 @@ export const PRODUCTION_LABELS = {
     customer: "Khách",
     linesTitle: "Dòng cần sản xuất",
     linesHint:
-      "Còn thiếu = Cần − Đã giữ ở kho − Đã có đơn SX (kể cả đơn nháp) chưa về. Đây là số thùng sẽ ghi vào đơn nháp mới.",
+      "Còn thiếu = Cần − Đã giữ ở kho − Đang SX (kể cả đơn nháp) — số thùng ghi vào đơn nháp mới.",
     lineSku: "SKU",
     lineNeeded: "Cần (thùng)",
     lineHeld: "Đã giữ ở kho",
-    lineArriving: "Đã có đơn SX, chưa về",
+    lineArriving: "Đang SX",
     lineLacking: "Còn thiếu",
+    linePerCarton: "SL/thùng",
+    lineLackingUnits: "Thiếu (sp)",
+    linesTotal: (cartons: string, units: string | null) =>
+      units === null ? `Còn thiếu: ${cartons} thùng` : `Còn thiếu: ${cartons} thùng · ${units} sp`,
+    /** Dòng phụ dưới tiêu đề panel — thông tin mới, không lặp số đơn / đợt đã có ở tiêu đề. */
+    panelSummary: (cartons: number, window: string) => `Thiếu ${cartons} thùng · giao ${window}`,
+    noWarehouse: "Chưa chọn kho xuất",
+    // Điều hướng hàng đợi trong panel (đợt trước / sau trong danh sách đang lọc)
+    queuePosition: (index: number, total: number) => `${index}/${total}`,
+    prevBatch: "Đợt trước",
+    nextBatch: "Đợt sau",
+    drawnNotice: (code: string) => `Đã lập đơn nháp ${code} — đang hiện đợt kế tiếp.`,
+    drawnOpen: "Mở đơn nháp",
+    // Xem trước đơn nháp sẽ tạo (BE tự điền theo docs 17 §4.3 bước 6, BR-26)
+    previewTitle: "Đơn nháp sẽ tạo",
+    preview: (lines: number, cartons: string, units: string | null) =>
+      `${lines} dòng · ${cartons} thùng${units === null ? "" : ` · ${units} sp`}`,
+    previewWarehouse: (code: string) => `Kho nhận ${code}`,
+    previewNeedBy: (day: string) => `Cần hàng ${day}`,
+    // Lý do khoá nút "Lập đơn nháp" (backoffice-erp-ui A1: nút bị khoá phải nói lý do)
+    blockedNoWarehouse:
+      "Đơn bán chưa chọn kho xuất — chọn kho xuất và giữ hàng ở đơn bán trước (BE từ chối lập khi thiếu kho).",
+    blockedNoProducer: "Chọn đơn vị sản xuất trước.",
+    goToOrder: "Mở đơn bán",
     coverageUnavailable: "Không đọc được lịch giao của đơn — chỉ hiện số thùng còn thiếu.",
     existingTitle: "Đơn sản xuất đã lập cho đơn bán này",
     existingEmpty: "Chưa có đơn sản xuất nào cho đơn bán này.",

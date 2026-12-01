@@ -31,6 +31,8 @@ import type {
 
 const L = PRODUCTION_LABELS.schedule;
 const D = PRODUCTION_LABELS.drawUp;
+/** Tiêu đề mục kèm số dòng: "Dòng cần sản xuất (n)". */
+const LINES_REGION = new RegExp(`^${D.linesTitle}`);
 
 function setup(permissions = PRODUCTION_ACTORS.coordinator, searchParams = "") {
   const spies = mockProductionApi(permissions, {
@@ -329,7 +331,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     await screen.findByText("SO-2026-0050");
     await clickRowAction(user, D.openDetail, await panel());
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("region", { name: D.linesTitle })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: LINES_REGION })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("combobox", { name: new RegExp(D.producer) })).toBeNull();
   });
@@ -356,7 +358,9 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     it("đúng một đợt còn thiếu của đơn đó → hộp 'Lập Đơn sản xuất' mở thẳng, không phải bấm 'Lập' ở dòng", async () => {
       setup(PRODUCTION_ACTORS.coordinator, "?tab=batches&drawOrder=so-2");
       const dialog = await screen.findByRole("dialog");
-      expect(within(dialog).getByText(D.dialogDescription("SO-2026-0050", 2))).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("heading", { name: D.panelTitle("SO-2026-0050", 2) }),
+      ).toBeInTheDocument();
     });
 
     it("kèm ?drawBatch= → chọn đúng đợt; đợt không có → để danh sách, không mở hộp", async () => {
@@ -370,7 +374,9 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
         "?tab=batches&drawOrder=so-2&drawBatch=2",
       );
       const dialog = await screen.findByRole("dialog");
-      expect(within(dialog).getByText(D.dialogDescription("SO-2026-0050", 2))).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("heading", { name: D.panelTitle("SO-2026-0050", 2) }),
+      ).toBeInTheDocument();
     });
 
     it("nhiều đợt cùng đơn mà không chỉ rõ đợt → không đoán, hiện danh sách", async () => {
@@ -447,6 +453,103 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     });
   });
 
+  describe("panel đợt kiểu ERP — thanh đáy, khoá có lý do, hàng đợi", () => {
+    const BATCH_A = shortBatch();
+    const BATCH_B = shortBatch({
+      salesOrderId: "so-3",
+      orderNumber: "SO-2026-0060",
+      deliveryBatchId: "batch-10",
+      seq: 1,
+      windowStart: "2026-12-08",
+      windowEnd: "2026-12-12",
+    });
+
+    function setupQueue(batches = [BATCH_A, BATCH_B], extra: Record<string, () => unknown> = {}) {
+      const user = userEvent.setup();
+      const spies = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
+        get: {
+          "/production-schedule": () => schedule({ shortBatches: batches }),
+          "/producers": () => bePage([producerDto]),
+          ...extra,
+        },
+        post: { "/production-orders": () => productionOrder({ id: "po-new", code: "PRD-NEW-01" }) },
+      });
+      renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
+      return { user, ...spies };
+    }
+
+    async function openFirst(user: ReturnType<typeof userEvent.setup>) {
+      await screen.findByText("SO-2026-0050");
+      await clickRowAction(user, D.openDetail, await panel());
+      return screen.findByRole("dialog");
+    }
+
+    it("thanh đáy: xem trước đơn nháp (dòng, thùng, kho nhận, ngày cần hàng) + nút Lập", async () => {
+      const { user } = setupQueue([BATCH_A]);
+      const dialog = await openFirst(user);
+      expect(
+        within(dialog).getByText(/1 dòng · 6 thùng · Kho nhận HCM · Cần hàng 01\/12\/2026/),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: D.submit })).toBeEnabled();
+    });
+
+    it("đơn bán chưa chọn kho xuất → nút Lập khoá kèm lý do và link mở đơn bán (BE từ chối khi thiếu kho)", async () => {
+      const { user, post } = setupQueue([
+        shortBatch({ shippingWarehouseId: undefined, shippingWarehouseCode: undefined }),
+      ]);
+      const dialog = await openFirst(user);
+      expect(
+        within(dialog).getByText(new RegExp(D.blockedNoWarehouse.slice(0, 30))),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: D.goToOrder })).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: D.submit })).toBeDisabled();
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it("chuyển đợt trong panel: 1/2 → Đợt sau → đợt kế tiếp; đầu hàng đợi không có Đợt trước", async () => {
+      const { user } = setupQueue();
+      const dialog = await openFirst(user);
+      expect(within(dialog).getByText("1/2")).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: D.prevBatch })).toBeDisabled();
+      await user.click(within(dialog).getByRole("button", { name: D.nextBatch }));
+      expect(
+        await screen.findByRole("heading", { name: D.panelTitle("SO-2026-0060", 1) }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("2/2")).toBeInTheDocument();
+    });
+
+    it("lập xong → tự sang đợt kế tiếp, báo đơn nháp vừa lập kèm link mở", async () => {
+      const { user, post } = setupQueue();
+      const dialog = await openFirst(user);
+      await user.click(within(dialog).getByRole("button", { name: D.submit }));
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      expect(
+        await screen.findByRole("heading", { name: D.panelTitle("SO-2026-0060", 1) }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(new RegExp(D.drawnNotice("PRD-NEW-01").slice(0, 25))),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: D.drawnOpen })).toHaveAttribute(
+        "href",
+        "/admin/production-orders/po-new",
+      );
+    });
+
+    it("đọc được đơn bán → tên khách lấy từ đơn (không cần quyền đọc danh mục khách)", async () => {
+      const user = userEvent.setup();
+      mockProductionApi([...PRODUCTION_ACTORS.coordinator, ORDER_PERMISSIONS.read], {
+        get: {
+          "/production-schedule": () => schedule({ shortBatches: [BATCH_A] }),
+          "/producers": () => bePage([producerDto]),
+          "/orders/so-2": () => ({ customerName: "Công ty TNHH Tào Phớ Mát", lines: [] }),
+        },
+      });
+      renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
+      const dialog = await openFirst(user);
+      expect(await within(dialog).findByText("Công ty TNHH Tào Phớ Mát")).toBeInTheDocument();
+    });
+  });
+
   describe("panel chi tiết đợt — đủ thông tin trước khi lập", () => {
     const SO_BATCHES = "/orders/so-2/delivery-batches";
 
@@ -491,7 +594,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
           bePage([productionOrder({ code: "PRD-EXIST-01", deliveryBatchId: "batch-9" })]),
       });
       const dialog = await openPanel(user);
-      const lines = await within(dialog).findByRole("region", { name: D.linesTitle });
+      const lines = await within(dialog).findByRole("region", { name: LINES_REGION });
       await within(lines).findByRole("columnheader", { name: D.lineHeld });
       const row = within(lines).getByRole("row", { name: /CUS-BAG-009/ });
       // cần 10, đã giữ 1, còn thiếu 6 → đang sản xuất 3
@@ -520,7 +623,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
         [...PRODUCTION_ACTORS.coordinator, ORDER_PERMISSIONS.read],
       );
       const dialog = await openPanel(user);
-      const lines = within(dialog).getByRole("region", { name: D.linesTitle });
+      const lines = within(dialog).getByRole("region", { name: LINES_REGION });
       expect(await within(lines).findByText("Túi giấy logo ACME")).toBeInTheDocument();
       // Ảnh là cột riêng, hiện thẳng trong dòng (không phải nút mở)
       expect(
@@ -535,7 +638,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     it("không có quyền đọc đơn bán → không gọi /orders/{id}, không có cột Thiết kế", async () => {
       const { user, get } = setupPanel();
       const dialog = await openPanel(user);
-      const lines = within(dialog).getByRole("region", { name: D.linesTitle });
+      const lines = within(dialog).getByRole("region", { name: LINES_REGION });
       expect(
         within(lines).queryByRole("columnheader", { name: PRODUCTION_LABELS.detail.lineDesign }),
       ).toBeNull();
@@ -549,7 +652,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       const { user, post } = setupPanel({ [SO_BATCHES]: denied, "/production-orders": denied });
       const dialog = await openPanel(user);
       expect(await within(dialog).findByText(D.coverageUnavailable)).toBeInTheDocument();
-      const lines = within(dialog).getByRole("region", { name: D.linesTitle });
+      const lines = within(dialog).getByRole("region", { name: LINES_REGION });
       expect(within(lines).getAllByRole("columnheader")).toHaveLength(2);
       expect(await within(dialog).findByText(D.existingUnavailable)).toBeInTheDocument();
       const submit = within(dialog).getByRole("button", { name: D.submit });
