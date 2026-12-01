@@ -20,7 +20,6 @@ import {
 
 import { savedHint } from "./saved-values";
 
-import type { ReactNode } from "react";
 import type { Control, UseFormRegister, FieldErrors } from "react-hook-form";
 import type { ModelKind, PrintDefaultsValues } from "./print-defaults";
 import type { ChoiceField as Choice, FigureField } from "./saved-values";
@@ -28,8 +27,8 @@ import type { ChoiceField as Choice, FigureField } from "./saved-values";
 const TEXT = PRINT_CONFIG_SCREEN_LABELS.advanced;
 
 const FIGURES: Record<ModelKind, readonly FigureField[]> = {
-  "parametric-cup": ["safeMarginMm", "bleedMm", "seamMm", "rimMm"],
-  "parametric-bag": ["safeMarginMm", "bleedMm", "topFoldMm", "glueFlapMm", "bottomFoldMm"],
+  "parametric-cup": ["rimMm"],
+  "parametric-bag": ["topFoldMm"],
 };
 const CHOICES: Record<ModelKind, readonly Choice[]> = {
   "parametric-cup": ["cupMaterial"],
@@ -83,11 +82,9 @@ function ChoiceField({
 }
 
 /**
- * "Số mặc định": the defaults the file cannot tell (seam, rim, material, margins, top fold, glue flap, bottom fold,
- * handle). Prefilled, editable, validated by zod through react-hook-form; the person confirms them with the
+ * "Số mặc định": the defaults the file cannot tell (rim, material, top fold, handle). Prefilled, editable, validated by zod through react-hook-form; the person confirms them with the
  * manufacturer or the printer. A card of the page like the others, closed until opened, and kept open while a field
- * of the kind has an error so the refused value is seen on its input. `preview` (a bag's flat sheet) is shown under
- * the fields. With `saved` (the stored configuration's values, same kind), a changed field says what is stored under
+ * of the kind has an error so the refused value is seen on its input. With `saved` (the stored configuration's values, same kind), a changed field says what is stored under
  * it, so the edit needs no second card to compare with.
  */
 export function PrintDefaultsForm({
@@ -96,7 +93,6 @@ export function PrintDefaultsForm({
   control,
   errors,
   disabled,
-  preview,
   saved = null,
 }: {
   kind: ModelKind;
@@ -104,7 +100,6 @@ export function PrintDefaultsForm({
   control: Control<PrintDefaultsValues>;
   errors: FieldErrors<PrintDefaultsValues>;
   disabled: boolean;
-  preview?: ReactNode;
   saved?: PrintDefaultsValues | null;
 }) {
   const current = useWatch({ control });
@@ -144,7 +139,6 @@ export function PrintDefaultsForm({
             />
           ))}
         </fieldset>
-        {preview}
       </div>
     </DetailSection>
   );

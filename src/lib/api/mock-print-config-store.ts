@@ -14,7 +14,6 @@ import {
   trimBoundsOf,
 } from "@/features/product-design/model3d/cup-sector";
 
-import { withBagFlaps } from "./mock-print-config-bag";
 import { seedTemplates } from "./mock-print-config-seed";
 
 import type { PrintConfigDto, PrintSurface } from "@/features/product-design";
@@ -27,8 +26,6 @@ type Model = NonNullable<PrintConfigDto["model"]>;
 export interface MockAreaInput {
   code: PrintAreaCode;
   name: string;
-  safeMarginMm: number;
-  bleedMm: number;
 }
 
 export interface MockModelFile {
@@ -120,7 +117,6 @@ function areaGeometry(model: Model, code: PrintAreaCode) {
       innerRadiusMm: s.trimInnerMm,
       outerRadiusMm: s.trimOuterMm,
       sweepRad: s.sweepRad,
-      seamMm: model.seamMm,
     } as const;
     return { width, height, shape };
   }
@@ -144,8 +140,7 @@ export function responseOf(t: MockPrintTemplate) {
     maxColors: t.maxColors,
     allowedFontCodes: t.allowedFontCodes,
     active: t.active,
-    // A bag stored before its glue flap and bottom fold is returned with the defaults, as the BE fills them.
-    model: withBagFlaps(t.model),
+    model: t.model,
     printAreas: t.areas.map((area) => {
       const { width, height, shape } = areaGeometry(t.model, area.code);
       return {
@@ -155,8 +150,6 @@ export function responseOf(t: MockPrintTemplate) {
         yMm: 0,
         widthMm: width,
         heightMm: height,
-        safeMarginMm: area.safeMarginMm,
-        bleedMm: area.bleedMm,
         shape,
         uvMapping: { meshPart: `print:${area.code}` },
       };
