@@ -1,0 +1,176 @@
+/**
+ * The budget box of the quote form (VC-1 … VC-5; HOP-DONG-API shipping-fee-2026-12-01 §1.3–§1.6, §5.1): estimate →
+ * suggestions prefilled → Sales edit → fee and difference; NOT_PRICED leaves manual entry; a change after the run marks
+ * it stale; the estimate needs `sales-quote-shipping-estimates:CREATE`, the surcharges do not.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useForm } from "react-hook-form";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+
+import { CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
+import {
+  ADDRESS_ID,
+  BUDGET_NOT_PRICED,
+  BUDGET_PRICED,
+  WAREHOUSE_ID,
+} from "../__fixtures__/quote-freight";
+import { QuoteShippingBudgetBox } from "../components/shipping-estimate/QuoteShippingBudgetBox";
+import { useQuoteShippingBudget } from "../components/shipping-estimate/useQuoteShippingBudget";
+import { emptyQuoteForm } from "../form-body";
+import { quoteDtoSchema } from "../schemas";
+
+import type { TestRole } from "@/test/api-screen";
+import type { QuoteFormValues } from "../types";
+
+afterEach(() => vi.restoreAllMocks());
+
+const BUDGET_URL = "/quote-shipping-estimates/budget";
+const SAVED = quoteDtoSchema.parse(QUOTE_DRAFT_PLATE_UNPRICED);
+
+function Harness({ warehouse = WAREHOUSE_ID }: { warehouse?: string }) {
+  const form = useForm<QuoteFormValues>({
+    defaultValues: {
+      ...emptyQuoteForm(CUSTOMER_ID),
+      plannedDeliveryBatches: "2",
+      deliveryAddressId: ADDRESS_ID,
+      originWarehouseId: warehouse,
+      lines: [
+        {
+          sku: SKU,
+          cartons: "60",
+          hasCustomerPrice: true,
+          tiers: [],
+          batchCartons: [],
+          shippingSurchargePerCarton: "",
+        },
+      ],
+    },
+  });
+  const budget = useQuoteShippingBudget(form, SAVED);
+  return (
+    <form>
+      <label htmlFor="cartons">Số thùng dòng 1</label>
+      <input id="cartons" {...form.register("lines.0.cartons")} />
+      <QuoteShippingBudgetBox form={form} budget={budget} isNewQuote={false} />
+    </form>
+  );
+}
+
+function renderBox(
+  role: TestRole = "SALES_STAFF",
+  answer: () => unknown = () => BUDGET_PRICED,
+  props: { warehouse?: string } = {},
+) {
+  const api = mockApi(role, { post: { [BUDGET_URL]: answer } });
+  renderScreen(<Harness {...props} />, role);
+  return api;
+}
+const surcharge = () => screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1");
+const RUN = "Ước tính ngân sách";
+
+describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", () => {
+  it("gửi /budget với quoteId, khách, kho, địa chỉ, số đợt và số thùng từng đợt; gợi ý điền vào phụ phí trống", async () => {
+    const api = renderBox();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: RUN }));
+    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    expect(api.post).toHaveBeenCalledWith(BUDGET_URL, {
+      quoteId: SAVED.id,
+      customerId: CUSTOMER_ID,
+      originWarehouseId: WAREHOUSE_ID,
+      deliveryAddressId: ADDRESS_ID,
+      plannedDeliveryBatches: 2,
+      lines: [{ sku: SKU, cartons: 60, batchCartons: [30, 30] }],
+    });
+    const batches = screen.getByRole("table", { name: "Xe và giá từng đợt" });
+    const first = within(batches).getByRole("row", { name: /Đợt 1/ });
+    expect(first).toHaveTextContent("1 × Xe tải 1 tấn");
+    expect(first).toHaveTextContent("Giá Ahamove");
+    expect(first).toHaveTextContent("200.000");
+    expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
+    expect(screen.getByText("Nội tỉnh")).toBeVisible();
+    // F = 7 334 × 60 = 440 040; D = +40 (0,01%).
+    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
+      "440.040",
+    );
+    expect(screen.getByText("Chênh lệch so với ngân sách").nextSibling).toHaveTextContent(
+      "40 ₫ (0,01%)",
+    );
+  });
+
+  it("Sale hạ phụ phí → phí tính lại, chênh lệch âm, không chặn", async () => {
+    renderBox();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: RUN }));
+    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    await user.clear(surcharge());
+    await user.type(surcharge(), "7000");
+    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
+      "420.000",
+    );
+    expect(screen.getByText("Chênh lệch so với ngân sách").nextSibling).toHaveTextContent(
+      "-20.000 ₫ (-4,55%)",
+    );
+    // "Dùng gợi ý" puts the suggestion back.
+    await user.click(screen.getByRole("button", { name: "Dùng gợi ý" }));
+    expect(surcharge()).toHaveValue("7.334");
+  });
+
+  it("đổi số thùng sau khi ước tính → báo ước tính đã cũ, không còn gợi ý / chênh lệch", async () => {
+    renderBox();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: RUN }));
+    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    await user.clear(screen.getByLabelText("Số thùng dòng 1"));
+    await user.type(screen.getByLabelText("Số thùng dòng 1"), "80");
+    expect(await screen.findByText(/đã đổi sau lần ước tính này/)).toBeVisible();
+    expect(screen.queryByText("Chênh lệch so với ngân sách")).toBeNull();
+  });
+
+  it("NOT_PRICED → nói lý do, Sale nhập phụ phí tay; phí vẫn tính", async () => {
+    renderBox("SALES_STAFF", () => BUDGET_NOT_PRICED);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: RUN }));
+    expect(
+      await screen.findByText(/hết thời gian xếp xe cho mọi loại xe\. Nhập phụ phí từng dòng/),
+    ).toBeVisible();
+    expect(surcharge()).toHaveValue("");
+    await user.type(surcharge(), "5000");
+    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
+      "300.000",
+    );
+    expect(screen.getByText("Ngân sách").nextSibling).toHaveTextContent("chưa có ngân sách");
+  });
+
+  it("chưa chọn kho → nút khoá và nói vì sao", async () => {
+    renderBox("SALES_STAFF", () => BUDGET_PRICED, { warehouse: "" });
+    expect(await screen.findByRole("button", { name: RUN })).toBeDisabled();
+    expect(screen.getByText("Chọn kho dự kiến xuất để ước tính.")).toBeVisible();
+  });
+
+  it("BE từ chối (địa chỉ thiếu người nhận) → câu tiếng Việt, không phải câu của BE", async () => {
+    renderBox("SALES_STAFF", () => {
+      throw apiError(422, "QUOTE_DELIVERY_ADDRESS_INCOMPLETE");
+    });
+    await userEvent.click(await screen.findByRole("button", { name: RUN }));
+    expect(
+      await screen.findByText("Địa chỉ giao cần có người nhận, số điện thoại và phường / xã."),
+    ).toBeVisible();
+  });
+});
+
+describe("Gating ước tính (sales-quote-shipping-estimates:CREATE) — phụ phí vẫn nhập được", () => {
+  it("vai không có mã CREATE: không nút ước tính, không gọi /budget; ô phụ phí vẫn có", async () => {
+    const api = mockApi("ORDER_COORDINATOR");
+    renderScreen(<Harness />, "ORDER_COORDINATOR");
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith("/identity/me/permissions", expect.anything()),
+    );
+    expect(surcharge()).toBeVisible();
+    expect(screen.queryByRole("button", { name: RUN })).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+});

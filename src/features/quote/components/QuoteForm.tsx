@@ -15,12 +15,14 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { ChangeRequestNotice } from "./detail/QuoteNotices";
+import { QuoteBatchCartonsGrid } from "./form/QuoteBatchCartonsGrid";
 import { QuoteFeesEditor } from "./form/QuoteFeesEditor";
 import { QuoteGeneralFields } from "./form/QuoteGeneralFields";
 import { QuoteLineEditor } from "./form/QuoteLineEditor";
 import { QuoteSummaryPanel } from "./form/QuoteSummaryPanel";
 import { useQuoteForm } from "./form/useQuoteForm";
-import { QuoteShippingEstimateBox } from "./shipping-estimate/QuoteShippingEstimateBox";
+import { QuoteShippingBudgetBox } from "./shipping-estimate/QuoteShippingBudgetBox";
+import { useQuoteShippingBudget } from "./shipping-estimate/useQuoteShippingBudget";
 
 import type { CustomerSku, Quote } from "@/features/quote/types";
 
@@ -42,6 +44,8 @@ export function QuoteForm({
   const canSend = useCan(QUOTE_PERMISSIONS.update);
   const q = useQuoteForm({ quote, initialCustomerId });
   const { form } = q;
+  // VC-4 / §1.8: the budget run, shared by the box and the summary panel's "before sending" list.
+  const budget = useQuoteShippingBudget(form, quote);
   const { errors } = form.formState;
   const skusQuery = useCustomerSkus(q.customerId || undefined);
   // 14 BR-04: chỉ SKU riêng đang ACTIVE; giữ SKU đã có trên báo giá để không mất dòng khi sửa.
@@ -86,7 +90,7 @@ export function QuoteForm({
         <FormErrorNotice message={q.formError} />
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
-            <QuoteGeneralFields form={form} customerLocked={!!quote} />
+            <QuoteGeneralFields form={form} customerLocked={!!quote} quote={quote} />
             {!q.customerId ? (
               <p className="text-ink-tertiary text-[0.8125rem]">
                 Chọn khách hàng trước để thêm dòng báo giá.
@@ -156,9 +160,12 @@ export function QuoteForm({
                 )}
               </section>
             )}
-            {q.customerId && <QuoteFeesEditor form={form} />}
-            {/* E-BO2: internal shipping estimate beside the fees (gated inside, never on the PDF). */}
-            {q.customerId && <QuoteShippingEstimateBox form={form} quoteId={quote?.id} />}
+            {q.customerId && <QuoteBatchCartonsGrid form={form} />}
+            {q.customerId && <QuoteFeesEditor form={form} quote={quote} />}
+            {/* VC-1…VC-5: the budget, the surcharges and the fee they make (estimate gated inside, never on the PDF). */}
+            {q.customerId && (
+              <QuoteShippingBudgetBox form={form} budget={budget} isNewQuote={!quote} />
+            )}
           </div>
           <aside aria-label={QUOTE_FORM_LABELS.summary.region} className="xl:sticky xl:top-4">
             <QuoteSummaryPanel
@@ -171,6 +178,7 @@ export function QuoteForm({
               stale={q.stale}
               canSend={canSend}
               ownerAccess={q.owner}
+              estimateReady={budget.estimateReady}
               onSend={() => void q.submitAndSend()}
               onDiscard={() => router.push(backHref)}
             />

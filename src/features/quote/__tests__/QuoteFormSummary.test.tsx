@@ -141,7 +141,10 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
   it("the MOQ note sits under the tier table, not between two tier rows", async () => {
     const user = userEvent.setup();
     renderCreate();
-    await user.click(await screen.findByRole("button", { name: /Dùng giá gợi ý/ }));
+    // The form also loads the address book and warehouses now (VC-7, VC-9): allow the suggestion a little longer.
+    await user.click(
+      await screen.findByRole("button", { name: /Dùng giá gợi ý/ }, { timeout: 3000 }),
+    );
     const table = screen.getByRole("table", { name: "Bậc giá" });
     const note = within(table).getByText("Bậc đầu là số thùng tối thiểu của báo giá");
     expect(note.closest("tfoot")).not.toBeNull();

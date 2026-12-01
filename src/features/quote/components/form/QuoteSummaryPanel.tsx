@@ -21,6 +21,7 @@ import { Card } from "@/components/shared/Card";
 import { DiscardChangesButton } from "@/components/shared/DiscardChangesButton";
 import { Button } from "@/components/ui/button";
 
+import { FormSendReadiness } from "../freight/FormSendReadiness";
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
 import { QuoteTotalsPreview } from "./QuoteTotalsPreview";
 import { skuLabel } from "./QuoteSkuField";
@@ -182,6 +183,7 @@ export function QuoteSummaryPanel({
   stale,
   canSend,
   ownerAccess,
+  estimateReady,
   onSend,
   onDiscard,
 }: {
@@ -196,6 +198,8 @@ export function QuoteSummaryPanel({
   canSend: boolean;
   /** BR-S12: người phụ trách của khách đang chọn — chặn Lưu / Gửi khi khách do người khác phụ trách. */
   ownerAccess?: Pick<SalesOwnerAccess, "blockedReason" | "coverNote">;
+  /** §1.8: a send will find a budget estimate matching the offer (`useQuoteShippingBudget`). */
+  estimateReady: boolean;
   onSend: () => void;
   onDiscard: () => void;
 }) {
@@ -279,6 +283,7 @@ export function QuoteSummaryPanel({
             {S.saveAndSendHint}
           </p>
         )}
+        {canSend && customerId && <FormSendReadiness form={form} estimateReady={estimateReady} />}
         <p className="text-ink-tertiary text-xs">{S.note}</p>
       </Card>
     </div>

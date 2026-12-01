@@ -26,16 +26,23 @@ export function toFormPath(field: string): string {
   return field.replace(/\[(\d+)\]/g, ".$1");
 }
 
-/** `fees[i]` của BE trỏ vào body đã gửi: phí khuôn trước, phí vận chuyển cuối (form-body.ts). */
-function feeFieldPath(field: string, values: QuoteFormValues): string | null {
-  const match = /^fees\[(\d+)\](?:\.(\w+))?$/.exec(field);
-  if (!match) return null;
-  const index = Number(match[1]);
-  return index < values.plateFees.length ? `plateFees.${index}.amount` : "shippingFee";
+/**
+ * A BE field of the body → the form's: `fees[i]` are the plate fees in order (form-body.ts; no shipping fee is sent any
+ * more, VC-1); `batches[k]` is a batch left empty (§1.2 rule 3) — shown on the batch count, as the form shows it.
+ */
+function bodyFieldPath(field: string): string | null {
+  const fee = /^fees\[(\d+)\]/.exec(field);
+  if (fee) return `plateFees.${fee[1]}.amount`;
+  return /^batches\[\d+\]$/.test(field) ? "plannedDeliveryBatches" : null;
 }
 
+/** Refusals that belong to one field of the form (HOP-DONG-API shipping-fee §3.3 Q1 for the address / warehouse ones). */
 const FIELD_BY_CODE: Readonly<Record<string, Path<QuoteFormValues>>> = {
   CUSTOMER_NOT_ACTIVE: "customerId",
+  ADDRESS_NOT_FOUND: "deliveryAddressId",
+  QUOTE_DELIVERY_ADDRESS_INCOMPLETE: "deliveryAddressId",
+  WAREHOUSE_NOT_FOUND: "originWarehouseId",
+  QUOTE_ORIGIN_WAREHOUSE_INACTIVE: "originWarehouseId",
 };
 
 export function useQuoteForm({
@@ -93,7 +100,7 @@ export function useQuoteForm({
     }
     const fieldErrors = error instanceof ApiError ? Object.entries(error.fieldErrors ?? {}) : [];
     for (const [name, fieldMessage] of fieldErrors) {
-      const path = feeFieldPath(name, form.getValues()) ?? toFormPath(name);
+      const path = bodyFieldPath(name) ?? toFormPath(name);
       form.setError(path as Path<QuoteFormValues>, { type: "server", message: fieldMessage });
     }
     if (!field) setFormError(message);
