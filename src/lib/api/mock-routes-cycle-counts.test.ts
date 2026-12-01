@@ -189,9 +189,9 @@ describe("WF4-X01: the carton is not on the shelf (docs 20 §4.2, §4.3)", () =>
     if (!found || !missing) throw new Error("expected two lines");
     actAs(COUNTER);
     // A line is stated present or not found, never in units.
-    expect((await countCycleCountLine(count.id, found.id, { found: true })).status).toBe(
-      "IN_PROGRESS",
-    );
+    expect(
+      (await countCycleCountLine(count.id, found.id, { found: true, lpn: lpnOf(found) })).status,
+    ).toBe("IN_PROGRESS");
     // Submitting before every carton is counted is refused and the sheet stays open.
     expect(await captureError(submitCycleCount(count.id))).toMatchObject({
       status: 409,
@@ -334,13 +334,45 @@ describe("counting rules", () => {
     ).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
     expect(
       await captureError(
-        countCycleCountLine(count.id, "00000000-0000-4000-8000-0000000000ff", { found: true }),
+        countCycleCountLine(count.id, "00000000-0000-4000-8000-0000000000ff", {
+          found: true,
+          lpn: lpnOf(line),
+        }),
       ),
     ).toMatchObject({ status: 404 });
     await cancelCycleCount(count.id, { reason: "Hết cần" });
     expect(
-      await captureError(countCycleCountLine(count.id, line.id, { found: true })),
+      await captureError(countCycleCountLine(count.id, line.id, { found: true, lpn: lpnOf(line) })),
     ).toMatchObject({ status: 409, code: "CYCLE_COUNT_NOT_OPEN" });
+  });
+
+  it("present carries the scanned LPN of that line's carton; not found carries none (#288)", async () => {
+    const { count } = await planBinA();
+    const [line, other] = count.lines;
+    if (!line || !other) throw new Error("expected two lines");
+    const put = (data: unknown) =>
+      captureError(
+        inventoryRequest(
+          { url: CYCLE_COUNT_API.line(count.id, line.id), method: "PUT", data },
+          cycleCountDto,
+        ),
+      );
+    expect(await put({ found: true })).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
+    expect(await put({ found: false, lpn: lpnOf(line) })).toMatchObject({
+      status: 400,
+      code: "VALIDATION_FAILED",
+    });
+    expect(
+      await captureError(
+        countCycleCountLine(count.id, line.id, { found: true, lpn: lpnOf(other) }),
+      ),
+    ).toMatchObject({ status: 409, code: "CYCLE_COUNT_LPN_MISMATCH" });
+    // Case and surrounding spaces do not matter.
+    const counted = await countCycleCountLine(count.id, line.id, {
+      found: true,
+      lpn: ` ${lpnOf(line).toLowerCase()} `,
+    });
+    expect(counted.lines.find((row) => row.id === line.id)?.found).toBe(true);
   });
 
   it("cancelling needs APPROVE and a reason; the counter cannot", async () => {
@@ -363,14 +395,12 @@ describe("counting rules", () => {
     const line = count.lines[0];
     if (!line) throw new Error("expected a line");
     actAs(COUNTER);
-    expect(await captureError(countFound(count.id, line.id))).toMatchObject({
+    expect(await captureError(countFound(count.id, line))).toMatchObject({
       status: 403,
       code: "CYCLE_COUNT_NOT_ASSIGNEE",
     });
     actAs(MANAGER);
-    expect((await countCycleCountLine(count.id, line.id, { found: true })).status).toBe(
-      "IN_PROGRESS",
-    );
+    expect((await countFound(count.id, line)).status).toBe("IN_PROGRESS");
   });
 
   it("filters by status and pages from zero", async () => {
@@ -391,6 +421,11 @@ describe("counting rules", () => {
   });
 });
 
-function countFound(id: string, lineId: string) {
-  return countCycleCountLine(id, lineId, { found: true });
+// Seeded lines always carry an LPN; an empty one would fail validation loudly.
+function lpnOf(line: { lpn?: string | null }) {
+  return line.lpn ?? "";
+}
+
+function countFound(id: string, line: { id: string; lpn?: string | null }) {
+  return countCycleCountLine(id, line.id, { found: true, lpn: lpnOf(line) });
 }

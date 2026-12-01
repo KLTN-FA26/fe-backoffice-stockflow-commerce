@@ -90,8 +90,16 @@ describe("cycle count request contracts", () => {
   });
 
   it("counting a line states present or not found — never a number of units (docs 20 BR-14)", () => {
-    expect(countLineInput.parse({ found: true })).toEqual({ found: true });
-    expect(countLineInput.parse({ found: false, countedQty: 7 })).toEqual({ found: false });
+    expect(countLineInput.parse({ found: true, lpn: " LPN-1 " })).toEqual({
+      found: true,
+      lpn: "LPN-1",
+    });
+    // #288: present needs the scanned LPN; missing never sends one.
+    expect(countLineInput.safeParse({ found: true }).success).toBe(false);
+    expect(countLineInput.safeParse({ found: true, lpn: " " }).success).toBe(false);
+    expect(countLineInput.parse({ found: false, lpn: "LPN-1", countedQty: 7 })).toEqual({
+      found: false,
+    });
     expect(countLineInput.safeParse({}).success).toBe(false);
     expect(countLineInput.safeParse({ found: "yes" }).success).toBe(false);
   });

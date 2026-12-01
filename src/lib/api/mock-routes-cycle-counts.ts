@@ -336,8 +336,13 @@ async function listCounts(config: AxiosRequestConfig) {
 async function countLine(config: AxiosRequestConfig) {
   const me = await caller();
   if (!me) return unauthenticated();
-  const found = parseJsonBody(config.data).found;
+  const body = parseJsonBody(config.data);
+  const found = body.found;
   if (typeof found !== "boolean") return validation("found", "found is required", "NotNull");
+  // #288: "có mặt" carries the scanned LPN; "không thấy" has nothing scanned (docs 20 §4.2 b4).
+  const lpn = typeof body.lpn === "string" ? body.lpn.trim() : "";
+  if (found && !lpn) return validation("lpn", "lpn is required when found", "NotBlank");
+  if (!found && lpn) return validation("lpn", "lpn must be empty when not found", "Null");
   const loaded = load(config);
   if (loaded.error) return loaded.error;
   const { count } = loaded;
@@ -353,6 +358,9 @@ async function countLine(config: AxiosRequestConfig) {
     line.countedBy !== me.actor
   ) {
     return beError(403, "CYCLE_COUNT_LINE_COUNTED_BY_OTHER", "Counted by someone else");
+  }
+  if (found && lpn.toUpperCase() !== line.lpn.toUpperCase()) {
+    return beError(409, "CYCLE_COUNT_LPN_MISMATCH", "The scanned carton is not this line's carton");
   }
   const carton = await findMockCarton(line.lpn);
   if (found && carton && !countable(carton)) {
