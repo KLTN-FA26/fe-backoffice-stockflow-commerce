@@ -12,15 +12,15 @@
  */
 
 import { LOAD_PLAN_LIMITS, PAGE_SIZE, VEHICLE_TYPE_STATUS } from "@/constants";
+import { FREIGHT_API } from "@/constants/freight";
 import { api } from "@/lib/api/client";
 
 import {
   beCandidateListSchema,
-  beLayoutListSchema,
-  bePlanDetailSchema,
-  bePlanRowPageSchema,
+  beConsolidationSettingSchema,
   beVehicleTypeOptionPageSchema,
-} from "./plan-schemas";
+} from "./plan-choice-schemas";
+import { beLayoutListSchema, bePlanDetailSchema, bePlanRowPageSchema } from "./plan-schemas";
 import { beReconciliationSchema } from "./reconciliation-schemas";
 
 import type { LoadPlanStatus } from "@/constants";
@@ -87,6 +87,15 @@ export async function getLoadPlanReconciliation(
 }
 
 /** `loadPlanId`: kiện của chính kế hoạch đó được tính là còn trống (khi đổi đầu vào). */
+/**
+ * Công tắc ghép đơn hiện tại (VC-13, `GET /fulfillment/consolidation-setting`, `fulfillment-consolidation-settings:READ`) — kế
+ * hoạch lập mới chụp lại giá trị này. Chỉ để khoá trước trên màn; BE chặn (409 LOAD_PLAN_CONSOLIDATION_OFF).
+ */
+export async function getConsolidationSetting(signal?: AbortSignal): Promise<boolean> {
+  const { data } = await api.get<unknown>(FREIGHT_API.consolidationSetting, { signal });
+  return beConsolidationSettingSchema.parse(data).consolidationAllowed;
+}
+
 export async function listLoadPlanCandidates(
   warehouseId: string,
   loadPlanId?: string,

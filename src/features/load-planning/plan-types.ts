@@ -3,14 +3,13 @@
 import type { z } from "zod";
 
 import type { LoadPlanSelectionMode, UnloadReasonCode } from "@/constants";
+import type { beCandidateShipmentSchema, beVehicleTypeOptionSchema } from "./plan-choice-schemas";
 import type {
-  beCandidateShipmentSchema,
   beParcelSchema,
   bePlanDetailSchema,
   bePlanPendingUnloadSchema,
   bePlanRowSchema,
   beVehicleSummarySchema,
-  beVehicleTypeOptionSchema,
 } from "./plan-schemas";
 import type { beReconciliationSchema } from "./reconciliation-schemas";
 

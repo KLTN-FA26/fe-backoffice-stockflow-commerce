@@ -70,3 +70,14 @@ export const joinVnAddress = (street: string, ward: string, province: string): s
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");
+
+/**
+ * The list as options of a combobox: value = the numeric code as a string (as addresses carry it), label = the name, and
+ * the unaccented `codename` as a keyword so "thu dau mot" still matches.
+ */
+export const toVnDivisionOptions = (items: readonly VnDivision[] = []) =>
+  items.map((item) => ({
+    value: String(item.code),
+    label: item.name,
+    keywords: [item.codename.replaceAll("_", " ")],
+  }));

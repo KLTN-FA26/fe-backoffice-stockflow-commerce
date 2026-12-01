@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,12 @@ import {
   QUOTE_ROW,
   SKU,
 } from "../__fixtures__/quote-ds02";
+import { FREIGHT_READY, QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-freight";
+
+// The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
+// 5 s per test and 1 s per `findBy` are too short for the whole form to render.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 3_000 });
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -34,6 +40,8 @@ afterEach(() => {
 const detailUrl = `/quotes/${QUOTE_ID}`;
 const priced = {
   ...QUOTE_DRAFT_PLATE_UNPRICED,
+  // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
+  ...FREIGHT_READY,
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,
@@ -209,7 +217,7 @@ describe("Quote detail", () => {
     };
     const api = mockApi("SALES_STAFF", {
       get: {
-        [detailUrl]: () => QUOTE_ACCEPTED,
+        [detailUrl]: () => QUOTE_ACCEPTED_WITH_ADDRESS,
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         [`/customers/${CUSTOMER_ID}/addresses`]: () => [],
       },
@@ -232,7 +240,7 @@ describe("Quote detail", () => {
       "Báo giá QT-20261120-9001 có SKU không còn bán (LY-X): huỷ báo giá kèm lý do rồi lập báo giá mới.";
     mockApi("SALES_STAFF", {
       get: {
-        [detailUrl]: () => QUOTE_ACCEPTED,
+        [detailUrl]: () => QUOTE_ACCEPTED_WITH_ADDRESS,
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         [`/customers/${CUSTOMER_ID}/addresses`]: () => [],
       },

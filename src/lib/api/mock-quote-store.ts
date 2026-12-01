@@ -7,6 +7,7 @@
 
 import { WF02_SEED_ORDERS, findWf02Order, orderTotal } from "./mock-contract-orders";
 import { findMockCustomer } from "./mock-customer-store";
+import { quoteFreightView } from "./mock-quote-freight-fields";
 import { percentOf } from "./mock-quote-money";
 import { priceReviewView } from "./mock-quote-price-review";
 import {
@@ -22,6 +23,7 @@ import {
 } from "./mock-quote-seed";
 
 import type { QuoteApiStatus, QuoteFeeKind } from "@/constants";
+import type { MockAddressSnapshot } from "./mock-quote-address-book";
 import type { MockPriceReview } from "./mock-quote-price-review";
 
 export interface MockQuoteTier {
@@ -41,6 +43,9 @@ export interface MockQuoteLine {
   taxRate: number | null;
   acceptedCartons: number | null;
   acceptedUnitPrice: number | null;
+  /** VC-10 / VC-2 (HOP-DONG-API shipping-fee §1.2, §1.6): cartons per batch and the surcharge per carton, when sent. */
+  batchCartons?: number[] | null;
+  shippingSurchargePerCarton?: number | null;
 }
 
 export interface MockQuoteFee {
@@ -93,6 +98,16 @@ export interface MockQuote {
   priceReviewPending?: boolean;
   /** 14 BR-10: các lần gửi duyệt giá, cũ trước (BE `ordering.quote_price_review`). */
   priceReviews?: MockPriceReview[];
+  /**
+   * HOP-DONG-API shipping-fee §1.2, §1.7 (`mock-quote-freight-fields.ts`): planned batches, the province, the delivery
+   * address chosen and its snapshot, the warehouse the route is priced from. Seed quotes have none (legacy offers).
+   */
+  plannedDeliveryBatches?: number | null;
+  deliveryProvinceCode?: string | null;
+  deliveryProvinceName?: string | null;
+  deliveryAddressId?: string | null;
+  deliveryAddress?: MockAddressSnapshot | null;
+  originWarehouseId?: string | null;
 }
 
 /* ── Giá (BE `QuoteLine`) ────────────────────────────────────────────── */
@@ -394,6 +409,8 @@ export function quoteView(quote: MockQuote) {
       taxRate: line.taxRate,
       proposedTax,
       acceptedTax,
+      batchCartons: line.batchCartons ?? null,
+      shippingSurchargePerCarton: line.shippingSurchargePerCarton ?? null,
     };
   });
   const fees = quote.fees.map((fee) => {
@@ -418,6 +435,11 @@ export function quoteView(quote: MockQuote) {
     revision: quote.revision,
     validUntil: quote.validUntil,
     terms: quote.terms,
+    ...quoteFreightView(quote),
+    // VC-1: the shipping fee line is derived when every line carries its surcharge.
+    shippingFeeDerived:
+      quote.lines.length > 0 &&
+      quote.lines.every((line) => line.shippingSurchargePerCarton != null),
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
     lines,

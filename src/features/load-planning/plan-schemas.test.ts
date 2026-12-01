@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { LayoutSchema } from "./schemas";
+import { beCandidateListSchema } from "./plan-choice-schemas";
 import {
-  beCandidateListSchema,
   beLayoutListSchema,
   bePlanDetailSchema,
   bePlanRowPageSchema,

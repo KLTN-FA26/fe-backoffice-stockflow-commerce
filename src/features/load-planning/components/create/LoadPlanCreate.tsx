@@ -52,6 +52,7 @@ function CreateForm() {
           types={form.types}
           inputs={form.inputs}
           recommendedCodes={form.estimatedCodes}
+          consolidationAllowed={form.consolidationAllowed}
         />
         <div className="max-w-xl space-y-1.5">
           <Label htmlFor="lp-create-note">{F.note}</Label>

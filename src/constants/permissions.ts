@@ -911,3 +911,31 @@ export const STOCK_SUMMARY_PERMISSIONS = {
   read: "reporting-stock-summary:READ",
   export: "reporting-stock-summary:EXPORT",
 } as const;
+
+/**
+ * Phí vận chuyển theo ngân sách xe (QUYET-DINH VC-12 … VC-15; HOP-DONG-API §2.1 `V20270203000130`). Không gắn theo tên vai
+ * trò — BE seed:
+ * - `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14: % dự phòng, ngưỡng duyệt).
+ * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
+ * - `fulfillment-freight-overruns`: READ = QLKD, Admin, mọi vai trò đặt xe; APPROVE = QLKD, Admin (VC-12).
+ * - `reporting-freight-pnl`: VIEW_PAGE + READ = QLKD, Kế toán, Admin (VC-15, §8 O-17).
+ */
+export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
+  read: "sales-freight-budget-settings:READ",
+  update: "sales-freight-budget-settings:UPDATE",
+} as const;
+
+export const CONSOLIDATION_SETTING_PERMISSIONS = {
+  read: "fulfillment-consolidation-settings:READ",
+  update: "fulfillment-consolidation-settings:UPDATE",
+} as const;
+
+export const FREIGHT_OVERRUN_PERMISSIONS = {
+  read: "fulfillment-freight-overruns:READ",
+  approve: "fulfillment-freight-overruns:APPROVE",
+} as const;
+
+export const FREIGHT_REPORT_PERMISSIONS = {
+  viewPage: "reporting-freight-pnl:VIEW_PAGE",
+  read: "reporting-freight-pnl:READ",
+} as const;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+import { FREIGHT_BOOKING_LABELS as FB } from "@/constants/labels-freight";
 import { formatMoney } from "@/lib/format";
 import {
   distanceLabel,
@@ -17,12 +18,14 @@ import { MONO } from "../primitives";
 import type { CarrierEstimate } from "@/features/shipping/estimate-schemas";
 
 const E = UI_LABELS.shipping.ftl.estimate;
+const DASH = "—";
 
 /**
  * Bảng giá tham khảo khi đặt xe qua API (kltn-docs 09 BR-30): mọi loại xe đã khai báo mã dịch vụ ở tỉnh của kho xuất,
  * dòng **loại xe theo kế hoạch xếp xe** đánh dấu và là loại được đặt; dòng khác chỉ để so sánh (không chọn được). Lý do
  * hãng từ chối (từng dòng hoặc cả bảng) hiện bằng chữ, nói ai sửa — không toast, không khoá nút tạo đơn: chặn hay không
- * là việc của chính lời gọi tạo đơn. Giá không bao giờ là giá đặt xe hay phí của khách (14 BR-20).
+ * là việc của chính lời gọi tạo đơn. Giá không bao giờ là phí của khách (14 BR-20). VC-11: giá chưa VAT của dòng đã xếp là
+ * giá đặt được lưu; dòng từ ngưỡng trở lên so với ngân sách chuyến đánh dấu "Cần duyệt" (VC-12, BE `needsApproval`).
  */
 export function BookingEstimate({
   estimate,
@@ -87,6 +90,9 @@ function EstimateTable({ estimate }: { estimate: CarrierEstimate }) {
           <th scope="col" className="py-1 pr-2 text-right">
             {E.price}
           </th>
+          <th scope="col" className="py-1 pr-2 text-right">
+            {FB.priceExclVat}
+          </th>
           <th scope="col" className="py-1 text-right">
             {E.distance}
           </th>
@@ -105,11 +111,15 @@ function EstimateTable({ estimate }: { estimate: CarrierEstimate }) {
                 <span className="flex flex-col gap-0.5">
                   <span>{vehicleLabel(row)}</span>
                   {row.planned && <ToneDot tone="info" label={E.planned} />}
+                  {row.needsApproval && <ToneDot tone="warning" label={FB.needsApproval} />}
                 </span>
               </td>
               <td className={`py-1 pr-2 align-top ${MONO}`}>{row.serviceCode}</td>
               <td className="py-1 pr-2 text-right align-top tabular-nums">
                 {row.totalPrice == null ? E.noPrice : formatMoney(row.totalPrice, "VND")}
+              </td>
+              <td className="py-1 pr-2 text-right align-top tabular-nums">
+                {row.priceExclVat == null ? DASH : formatMoney(row.priceExclVat, "VND")}
               </td>
               <td className="py-1 text-right align-top tabular-nums">
                 {distanceLabel(row.distance)}
@@ -120,7 +130,7 @@ function EstimateTable({ estimate }: { estimate: CarrierEstimate }) {
             ? [
                 cells,
                 <tr key={`${row.vehicleTypeId}-why`}>
-                  <td colSpan={4} className="text-ink-secondary pb-1.5 text-xs">
+                  <td colSpan={5} className="text-ink-secondary pb-1.5 text-xs">
                     {row.refusal}
                   </td>
                 </tr>,

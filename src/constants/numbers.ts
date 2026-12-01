@@ -239,6 +239,16 @@ export const CUSTOMER_PRICE_LIMITS = PRICE_TIER_LIMITS;
 export const QUOTE_PRICE_REVIEW_LIMITS = { noteMax: 500 } as const;
 
 /**
+ * Địa chỉ trong sổ địa chỉ của khách (VC-7: địa chỉ giao Sale gõ mới trên báo giá) — độ dài như BE `SaveAddressRequest`
+ * (`@Size`: `recipientName` 200, `line1` / `line2` 255, `wardName` / `provinceName` 120; cột `customer.customer_address`).
+ */
+export const CUSTOMER_ADDRESS_LIMITS = {
+  recipientNameMax: 200,
+  lineMax: 255,
+  divisionNameMax: 120,
+} as const;
+
+/**
  * Ngưỡng duyệt giá mặc định của BE (`stockflow.order.quote.price-approval-percent`, mặc định 10; 14 BR-10): bậc giá thấp
  * hơn giá tham chiếu QUÁ ngưỡng này thì báo giá chờ Quản lý kinh doanh duyệt. Form chỉ dùng để XEM TRƯỚC khi báo giá
  * chưa có `priceCheck.thresholdPercent` (báo giá mới, chưa lưu) — BE quyết định lại lúc gửi.
@@ -654,3 +664,17 @@ export const CARTON_LIST_LIMITS = {
   pageSizes: [10, 15, 20, 50] as const,
   defaultPageSize: 20,
 } as const;
+
+/**
+ * Phí vận chuyển theo ngân sách xe (HOP-DONG-API §3.2, §3.4, §3.5; §8 O-21):
+ * - `FREIGHT_PERCENT_MAX`: % dự phòng và ngưỡng duyệt vượt ngân sách 0..100 (VC-12, VC-14; BE NUMERIC(5,2)).
+ * - `FREIGHT_PERCENT_DECIMALS`: tối đa 2 chữ số thập phân của hai % đó.
+ * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số, lời xin duyệt, lý do từ chối ≤ 500 ký tự (VC-12, VC-14).
+ * - `FREIGHT_PNL_MAX_DAYS`: báo cáo lãi lỗ vận chuyển xem tối đa 366 ngày một lần (VC-15; BE 400 nếu dài hơn).
+ * - `FREIGHT_PRICE_MAX_DIGITS`: giá xe đã thoả thuận là số nguyên VND ≤ 13 chữ số (BE `@Digits(integer = 13, fraction = 0)`).
+ */
+export const FREIGHT_PERCENT_MAX = 100;
+export const FREIGHT_PERCENT_DECIMALS = 2;
+export const FREIGHT_NOTE_MAX = 500;
+export const FREIGHT_PNL_MAX_DAYS = 366;
+export const FREIGHT_PRICE_MAX_DIGITS = 13;

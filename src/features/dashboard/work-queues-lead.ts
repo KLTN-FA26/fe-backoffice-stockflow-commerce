@@ -9,7 +9,8 @@ import {
 } from "@/constants";
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
 import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
-import { SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
+import { FREIGHT_OVERRUN_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
+import { FREIGHT_OVERRUN_REVIEW_STATUS } from "@/constants/statuses";
 import {
   OWNER_CHANGE_REQUEST_PERMISSIONS,
   SALES_LEAD_PERMISSIONS,
@@ -67,6 +68,16 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           // Danh sách sản phẩm giữ lọc trạng thái ở khoá `productStatus` (nhãn FE) và gửi BE đúng
           // `status=PENDING_APPROVAL` (`PRODUCT_LIST_API_STATUS`) — cùng tập với số đếm
           { linkParams: { productStatus: "Pending Approval" } },
+        ),
+        // VC-12 (HOP-DONG-API §5.2): chuyến xe có giá vượt ngân sách chờ Quản lý kinh doanh duyệt — hàng chờ đọc `status`
+        // từ URL cùng khoá nên gửi đúng `status=REQUESTED` như lệnh đếm
+        row(
+          "freight-overrun-pending",
+          R.freightOverrunPending,
+          [FREIGHT_OVERRUN_PERMISSIONS.read, FREIGHT_OVERRUN_PERMISSIONS.approve],
+          API.freightOverrunReviews,
+          { status: FREIGHT_OVERRUN_REVIEW_STATUS.REQUESTED },
+          ADMIN_ROUTES.freightOverruns.list,
         ),
       ],
     },

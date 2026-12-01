@@ -81,6 +81,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.standardPrices.list,
       ADMIN_ROUTES.customerPrices.list,
       ADMIN_ROUTES.quotes.list,
+      // VC-12: duyệt giá xe vượt ngân sách cạnh báo giá (nơi ra ngân sách vận chuyển)
+      ADMIN_ROUTES.freightOverruns.list,
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
       ADMIN_ROUTES.orders.list,
@@ -129,6 +131,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       INVENTORY_ROUTES.quarantine,
       // HOP-DONG-API-1 §E1: báo cáo xuất–nhập–tồn (§E9) và truy xuất lô (§E10)
       ADMIN_ROUTES.reports.stockSummary,
+      // VC-15: lãi lỗ vận chuyển cạnh báo cáo XNT
+      ADMIN_ROUTES.reports.freightPnl,
       ADMIN_ROUTES.lots.list,
     ]);
   });
@@ -167,6 +171,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.system)).toEqual([
       ADMIN_ROUTES.users.list,
       ADMIN_ROUTES.permissions,
+      // VC-13, VC-14: tham số vận chuyển
+      ADMIN_ROUTES.freightSettings,
     ]);
   });
 
@@ -266,6 +272,8 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
       "customer-payment-schedules:READ",
     ],
     ["order-progress", ["production-schedule:VIEW_PAGE"], "production-schedule:READ"],
+    // VC-15: cổng trang lãi lỗ vận chuyển VIEW_PAGE + READ
+    ["freight-pnl", ["reporting-freight-pnl:VIEW_PAGE"], "reporting-freight-pnl:READ"],
   ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
     expect(visibleWith(partial)(item(id))).toBe(false);
     expect(visibleWith([...partial, missing])(item(id))).toBe(true);

@@ -10,6 +10,7 @@ export * from "./schemas";
 export * from "./selectors";
 export * from "./plan-types";
 export * from "./plan-schemas";
+export * from "./plan-choice-schemas";
 export * from "./reconciliation-schemas";
 export * from "./plan-selectors";
 export * from "./input-schemas";

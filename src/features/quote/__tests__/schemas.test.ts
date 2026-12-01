@@ -70,13 +70,14 @@ describe("quote form → BE body", () => {
     terms: "",
     lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", hasCustomerPrice: true, tiers: [] }],
     plateFees: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", amount: "1500000" }],
-    shippingFee: "",
-    hasShippingFee: false,
   };
 
   it("no tiers = customer's own price; plate fee sent with its sku and amount", () => {
     const body = toQuoteBody(quoteFormSchema.parse(base));
-    expect(body.lines).toEqual([{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: 60 }]);
+    // VC-10 (HOP-DONG-API shipping-fee §1.2): one batch by default, its split always sent.
+    expect(body.lines).toEqual([
+      { sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: 60, batchCartons: [60] },
+    ]);
     expect(body.fees).toEqual([
       { kind: "PLATE_FEE", sku: "LY-GIAY-DEMO-12OZ-XANH", amount: 1500000 },
     ]);
@@ -90,15 +91,13 @@ describe("quote form → BE body", () => {
     expect(result.success).toBe(false);
   });
 
-  it("a SKU appears on one line only; shipping fee must be > 0", () => {
-    const result = quoteFormSchema.safeParse({
-      ...base,
-      lines: [base.lines[0], base.lines[0]],
-      hasShippingFee: true,
-      shippingFee: "0",
-    });
+  it("a SKU appears on one line only; the shipping fee is no longer typed (VC-1)", () => {
+    const result = quoteFormSchema.safeParse({ ...base, lines: [base.lines[0], base.lines[0]] });
     const paths = result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
-    expect(paths).toEqual(expect.arrayContaining(["lines.1.sku", "shippingFee"]));
+    expect(paths).toEqual(expect.arrayContaining(["lines.1.sku"]));
+    expect(toQuoteBody(quoteFormSchema.parse(base)).fees).not.toContainEqual(
+      expect.objectContaining({ kind: "SHIPPING_FEE" }),
+    );
   });
   describe("MOQ (BE refusal.quote.belowOwnPriceMinimum / QUOTE_BELOW_MOQ)", () => {
     const issuesOf = (line: object) =>
@@ -142,9 +141,7 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
     terms: "",
     lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", hasCustomerPrice: true, tiers: [] }],
     plateFees: [],
-    shippingFee: "",
-    hasShippingFee: false,
-    plannedDeliveryBatches: "",
+    plannedDeliveryBatches: "1",
     deliveryProvinceCode: "",
     deliveryProvinceName: "",
   };
@@ -171,11 +168,11 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
     expect(without.deliveryProvinceName).toBeNull();
   });
 
-  it("số đợt từ 1 đến 20; 0, 21 và chữ bị chặn; để trống được", () => {
+  it("số đợt từ 1 đến 20; 0, 21, chữ và trống bị chặn (VC-10: luôn có số đợt)", () => {
     expect(issuesOf({ plannedDeliveryBatches: "1" })).toEqual([]);
+    // 60 cartons over 20 batches: every batch keeps 3 cartons (§1.2 rule 3).
     expect(issuesOf({ plannedDeliveryBatches: "20" })).toEqual([]);
-    expect(issuesOf({ plannedDeliveryBatches: "" })).toEqual([]);
-    for (const bad of ["0", "21", "2a"])
+    for (const bad of ["0", "21", "2a", ""])
       expect(issuesOf({ plannedDeliveryBatches: bad })).toEqual(["plannedDeliveryBatches"]);
   });
 
@@ -185,7 +182,7 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
     expect(issuesOf({ deliveryProvinceName: "TP HCM" })).toEqual(["deliveryProvinceName"]);
   });
 
-  it("body gửi BE mang ba trường khi có, bỏ hẳn khi trống (như requestedDeliveryDate)", () => {
+  it("body gửi BE: số đợt luôn có (VC-10); tỉnh có khi chọn, bỏ hẳn khi trống", () => {
     const body = toQuoteBody(
       quoteFormSchema.parse({
         ...base,
@@ -200,7 +197,7 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
       deliveryProvinceName: "Thành phố Hồ Chí Minh",
     });
     const empty = toQuoteBody(quoteFormSchema.parse(base));
-    expect(empty).not.toHaveProperty("plannedDeliveryBatches");
+    expect(empty.plannedDeliveryBatches).toBe(1);
     expect(empty).not.toHaveProperty("deliveryProvinceCode");
     expect(empty).not.toHaveProperty("deliveryProvinceName");
   });

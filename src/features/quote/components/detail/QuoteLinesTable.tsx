@@ -2,6 +2,8 @@
 
 import { Boxes } from "lucide-react";
 
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_SHIPPING_BUDGET_LABELS } from "@/constants/labels-quote-shipping";
 import { formatMoney } from "@/lib/format/money";
 
 import { DetailSection } from "@/components/shared/DetailSection";
@@ -38,8 +40,21 @@ const HEADERS: [string, boolean][] = [
   ["Thuế (suất)", true],
 ];
 
-/** Bảng dòng báo giá theo thùng — số liệu đọc nguyên từ BE, FE không tự tính giá. */
+/** Cột nội bộ của phí vận chuyển (VC-10, VC-2): thùng từng đợt, phụ phí / thùng — chỉ bản của nhân viên có. */
+const FREIGHT_HEADERS: [string, boolean][] = [
+  [QUOTE_FORM_LABELS.batchGrid.title, false],
+  [QUOTE_SHIPPING_BUDGET_LABELS.surcharge.columns.surcharge, true],
+];
+
+/**
+ * Bảng dòng báo giá theo thùng — số liệu đọc nguyên từ BE, FE không tự tính giá. Báo giá có phí vận chuyển theo ngân sách
+ * (HOP-DONG-API shipping-fee §3.3 Q2) thêm hai cột nội bộ: số thùng từng đợt và phụ phí vận chuyển / thùng.
+ */
 export function QuoteLinesTable({ lines }: { lines: QuoteLine[] }) {
+  const freight = lines.some(
+    (line) => line.batchCartons != null || line.shippingSurchargePerCarton != null,
+  );
+  const headers = freight ? [...HEADERS, ...FREIGHT_HEADERS] : HEADERS;
   return (
     <DetailSection title="Dòng báo giá" icon={Boxes}>
       <div
@@ -52,7 +67,7 @@ export function QuoteLinesTable({ lines }: { lines: QuoteLine[] }) {
           <caption className="sr-only">Các dòng của báo giá</caption>
           <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line) text-left">
             <tr>
-              {HEADERS.map(([label, right]) => (
+              {headers.map(([label, right]) => (
                 <th key={label} scope="col" className={`${TH} ${right ? "text-right" : ""}`}>
                   {label}
                 </th>
@@ -112,6 +127,16 @@ export function QuoteLinesTable({ lines }: { lines: QuoteLine[] }) {
                       <span className="text-ink-secondary block text-xs">{line.taxRate}%</span>
                     )}
                   </td>
+                  {freight && (
+                    <>
+                      <td className={`${TD} ${MONO}`}>{line.batchCartons?.join(" · ") ?? "—"}</td>
+                      <td className={NUM}>
+                        {line.shippingSurchargePerCarton != null
+                          ? formatMoney(line.shippingSurchargePerCarton, "VND")
+                          : "—"}
+                      </td>
+                    </>
+                  )}
                 </tr>
               );
             })}

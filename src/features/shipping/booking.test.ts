@@ -11,6 +11,8 @@ const values = (patch: Partial<BookingValues> = {}): BookingValues => ({
   driverPhone: "0903123456",
   waybillNo: "GHN-1",
   pickupAt: "2026-11-20T08:30",
+  agreedPrice: 1_900_000,
+  apiBooking: false,
   ...patch,
 });
 
@@ -52,7 +54,8 @@ describe("bookingRequestBody", () => {
       stopShipmentIds: ["shp-2", "shp-1"],
     });
     const body = bookingRequestBody(values(), true, ["shp-1"]);
-    for (const key of ["vehiclePlate", "driverName", "driverPhone", "waybillNo"]) {
+    // VC-11 / §8 O-7: giá của hãng API là ước tính BE tự lấy — gửi giá là 400
+    for (const key of ["vehiclePlate", "driverName", "driverPhone", "waybillNo", "agreedPrice"]) {
       expect(body).not.toHaveProperty(key);
     }
   });
@@ -64,7 +67,7 @@ describe("bookingRequestBody", () => {
     expect(body.carrierId).toBe("car-1");
   });
 
-  it("hãng thường: hãng + biển số / tài xế / SĐT / mã vận đơn; không giờ hẹn, không điểm giao", () => {
+  it("hãng thường: hãng + biển số / tài xế / SĐT / mã vận đơn + giá đã thoả thuận chưa VAT (VC-11); không giờ hẹn, không điểm giao", () => {
     const body = bookingRequestBody(values(), false, ["shp-1"]);
     expect(body).toEqual({
       carrierId: "car-1",
@@ -72,6 +75,7 @@ describe("bookingRequestBody", () => {
       driverName: "Lê Văn Xế",
       driverPhone: "0903123456",
       waybillNo: "GHN-1",
+      agreedPrice: 1_900_000,
     });
     expect(body).not.toHaveProperty("pickupAt");
     expect(body).not.toHaveProperty("stopShipmentIds");

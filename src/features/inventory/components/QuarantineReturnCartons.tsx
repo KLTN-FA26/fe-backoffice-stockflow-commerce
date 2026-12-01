@@ -81,7 +81,10 @@ export function QuarantineReturnCartons({
             />
           </Fact>
           <Fact label={S.failureCase}>
-            <DeliveryFailureCaseDot status={origin.deliveryFailureCaseStatus} orderId={origin.orderId} />
+            <DeliveryFailureCaseDot
+              status={origin.deliveryFailureCaseStatus}
+              orderId={origin.orderId}
+            />
           </Fact>
           <Fact label={S.receivedAt}>
             {origin.receivedAt ? formatDateTime(origin.receivedAt) : <EmptyCell />}
