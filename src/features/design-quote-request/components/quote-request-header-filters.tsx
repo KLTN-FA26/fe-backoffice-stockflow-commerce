@@ -1,5 +1,7 @@
 "use client";
 
+import { DESIGN_QUOTE_REQUEST_LABELS as COPY } from "@/constants";
+
 import { toLocalIsoDate } from "@/lib/format/date";
 import { textIncludes } from "@/lib/text-match";
 
@@ -33,9 +35,9 @@ export function quoteRequestHeaderFilters(
   return {
     project: (
       <ColumnFilterButton
-        label="dự án"
+        label={COPY.projectFilter}
         value={f.qrName}
-        placeholder="Tìm theo tên dự án…"
+        placeholder={COPY.columnSearch(COPY.projectFilter)}
         onChange={(value) => set({ qrName: value })}
       />
     ),

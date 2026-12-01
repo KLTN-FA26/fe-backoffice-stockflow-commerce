@@ -136,12 +136,13 @@ export function mentionNotReaderMessage(names: readonly string[]): string {
 }
 
 /**
- * Lỗi cho biết hội thoại đã cũ (đổi người phụ trách, thẻ yêu cầu báo giá đã đóng) → tải lại hội thoại (ngoài các mã chung
+ * Lỗi cho biết hội thoại đã cũ (đổi người phụ trách, thẻ yêu cầu từng bản cũ) → tải lại hội thoại (ngoài các mã chung
  * OPTIMISTIC_LOCK, CONFLICT…).
  */
 export const CHAT_RELOAD_CODES = [
   "CHAT_NOT_ASSIGNEE",
-  // Thẻ yêu cầu báo giá đã đóng (yêu cầu từng bản cũ, hoặc yêu cầu dự án vừa đóng) → tải lại để thẻ đổi trạng thái.
+  // Phòng thủ: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (BE PR #560) — nút đã ẩn trên thẻ đó; thẻ dự án đã đóng
+  // nhận CHAT_CARD_ACTION_NOT_ALLOWED. Gặp thì tải lại hội thoại.
   "DESIGN_QUOTE_REQUEST_CLOSED",
   // Người phụ trách khách đã đổi so với màn đang hiện (BR-S05, BR-S12).
   SALES_OWNER_ERROR_CODES.claimOnly,

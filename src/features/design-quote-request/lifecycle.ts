@@ -31,8 +31,8 @@ const BLOCKED_BY_STATUS: Partial<Record<DesignStatus, string>> = {
 };
 
 /**
- * Lý do chưa lập báo giá được, hoặc `null` khi đủ điều kiện: BE chỉ lập khi `approvedCount == lineCount` (BR-25.2) —
- * mọi thiết kế của yêu cầu đã duyệt, có SKU riêng (thiếu → 409 DESIGN_NOT_APPROVED).
+ * Lý do chưa lập báo giá được, hoặc `null` khi đủ điều kiện. Xét từng dòng của yêu cầu: có ít nhất một dòng, mọi thiết kế
+ * đã duyệt (APPROVED) và có SKU riêng — cùng điều kiện BE kiểm khi lập (BR-25.2; thiếu → 409 DESIGN_NOT_APPROVED).
  */
 export function quoteBlocker(row: ProjectQuoteRequest): string | null {
   if (row.lines.length === 0) return COPY.blockedEmpty;

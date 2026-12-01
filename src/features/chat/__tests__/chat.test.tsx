@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_PERMISSIONS } from "@/constants";
+
+import { isStaleApiError } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
-import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
@@ -22,6 +23,7 @@ import {
   quoteRequestCard,
 } from "../__fixtures__/chat";
 import { CONVERSATION_TRANSITIONS, staffConversationActions } from "../lifecycle";
+import { CHAT_RELOAD_CODES, chatErrorMessage } from "../mutations";
 import { chatConversationSchema } from "../schemas";
 
 const push = vi.fn();
@@ -132,23 +134,14 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
   });
 
-  it("409 DESIGN_QUOTE_REQUEST_CLOSED khi lập báo giá → câu tiếng Việt, tải lại hội thoại, không chuyển trang", async () => {
-    const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
-    const api = renderConversation([quoteRequestCard(["CREATE_QUOTE"])], {
-      [`${BASE}/cards/m-card/actions`]: () => {
-        throw apiError(409, "DESIGN_QUOTE_REQUEST_CLOSED", undefined, "Quote request closed");
-      },
-    });
-    const messageCalls = () =>
-      api.get.mock.calls.filter((call) => call[0] === `${BASE}/messages`).length;
-    await userEvent.click(await screen.findByRole("button", { name: /Lập báo giá/ }));
-    await waitFor(() =>
-      expect(error).toHaveBeenCalledWith(
-        "Yêu cầu báo giá này đã đóng, không lập báo giá từ thẻ này được nữa.",
-      ),
+  // Phòng thủ của bảng mã lỗi: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (ChatCardActions.staffAct, kiểm đầu tiên),
+  // mà nút đã ẩn trên thẻ đó — giao diện không tới được ca này; thẻ dự án đã đóng nhận CHAT_CARD_ACTION_NOT_ALLOWED.
+  it("phòng thủ (bảng mã lỗi): DESIGN_QUOTE_REQUEST_CLOSED có câu tiếng Việt và tải lại hội thoại", () => {
+    const error = apiError(409, "DESIGN_QUOTE_REQUEST_CLOSED", undefined, "Quote request closed");
+    expect(chatErrorMessage(error)).toBe(
+      "Yêu cầu báo giá này đã đóng, không lập báo giá từ thẻ này được nữa.",
     );
-    await waitFor(() => expect(messageCalls()).toBeGreaterThan(1));
-    expect(push).not.toHaveBeenCalled();
+    expect(isStaleApiError(error, CHAT_RELOAD_CODES)).toBe(true);
   });
 
   it("ghi chú nội bộ hiện riêng, ghi rõ 'Khách không thấy'; gửi ghi chú đi /notes", async () => {

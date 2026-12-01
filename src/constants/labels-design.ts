@@ -169,7 +169,12 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   navLabel: "Yêu cầu báo giá thiết kế",
   title: "Yêu cầu báo giá thiết kế",
   projectEmptyTitle: "Chưa có yêu cầu báo giá dự án nào",
-  projectEmptyDescription: "Yêu cầu báo giá cả bộ thiết kế của dự án sẽ hiện ở đây.",
+  projectEmptyDescription: "Yêu cầu báo giá theo dự án của khách sẽ hiện ở đây.",
+  /** BE `GET /design-project-quote-requests` không có tham số tìm → ô tìm chỉ lọc trang đang xem, nói rõ ngay trong ô. */
+  searchPlaceholder: "Tìm trong trang đang xem: dự án, khách, SKU riêng…",
+  /** Lọc tên dự án trên header cột (chỉ trang đang xem). */
+  projectFilter: "dự án",
+  columnSearch: (label: string) => `Tìm theo tên ${label.toLocaleLowerCase("vi")}…`,
   statusFilter: "Trạng thái",
   statusAll: "Tất cả",
   openChat: "Mở chat",

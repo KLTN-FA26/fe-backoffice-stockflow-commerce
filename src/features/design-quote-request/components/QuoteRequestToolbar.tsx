@@ -18,9 +18,6 @@ import type { QuoteRequestFilters } from "./useQuoteRequestFilters";
 
 const STATUS_OPTIONS = [...QUOTE_REQUEST_STATUS_OPTIONS];
 
-/** BE `GET /design-project-quote-requests` không có tham số tìm → ô tìm chỉ lọc trang đang xem, nói rõ ngay trong ô. */
-const COPY_SEARCH = "Tìm trong trang đang xem: dự án, khách, SKU riêng…";
-
 /**
  * Toolbar của hộp yêu cầu báo giá dự án — thanh cấu hình kiểu Vercel (backoffice-erp-ui §3): nút "Bộ lọc" + "Ẩn hiện
  * cột" đầu hàng, viên "Nhãn **Giá trị**", "Đặt lại" bên phải. Bảng "Bộ lọc" có cột Khách hàng và cột Trạng thái (BE nhận
@@ -52,7 +49,7 @@ export function QuoteRequestToolbar<C extends string>({
       controlsIn="summary"
       search={filters.q}
       onSearchChange={filters.setQ}
-      searchPlaceholder={COPY_SEARCH}
+      searchPlaceholder={COPY.searchPlaceholder}
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={filters.status ? [filters.status] : []}
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}

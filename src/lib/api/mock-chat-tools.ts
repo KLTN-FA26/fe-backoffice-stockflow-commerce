@@ -172,9 +172,9 @@ async function overview(config: AxiosRequestConfig): Promise<MockResponseShape> 
 }
 
 /**
- * S17 (`ChatCardActions.staffAct`): hành động của khách → từ chối; không được mời trên thẻ → thẻ yêu cầu báo giá đang mở
- * là CHAT_DESIGN_NOT_APPROVED, còn lại CHAT_CARD_ACTION_NOT_ALLOWED; rồi mới kiểm người phụ trách. Lập báo giá từ thẻ yêu
- * cầu từng bản cũ (`scope = "DESIGN"`): BE PR #560 đã đóng mọi yêu cầu đó → 409 DESIGN_QUOTE_REQUEST_CLOSED.
+ * S17 (`ChatCardActions.staffAct`): thẻ yêu cầu báo giá không phải của dự án (thẻ từng bản cũ, BE PR #560) → 409
+ * DESIGN_QUOTE_REQUEST_CLOSED, kiểm ĐẦU TIÊN; rồi hành động của khách → từ chối; không được mời trên thẻ → thẻ yêu cầu báo
+ * giá đang mở là CHAT_DESIGN_NOT_APPROVED, còn lại CHAT_CARD_ACTION_NOT_ALLOWED; rồi mới kiểm người phụ trách.
  */
 async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape> {
   const req = await guard(config, UPDATE, ["id", "messageId"]);
@@ -185,6 +185,8 @@ async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape
     (m) => m.id === req.params.messageId && m.conversationId === c.id && m.kind === "CARD",
   );
   if (!card?.card) return chatError("CHAT_MESSAGE_NOT_FOUND");
+  if (card.card.kind === "QUOTE_REQUEST" && card.card.payload.scope !== "PROJECT")
+    return chatError("DESIGN_QUOTE_REQUEST_CLOSED");
   const action = text(bodyOf(config).action).toUpperCase();
   if (CUSTOMER_ACTIONS.includes(action))
     return chatError("CHAT_CARD_ACTION_NOT_ALLOWED", REFUSAL.customerAction);
@@ -198,7 +200,6 @@ async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape
   }
   const refused = inChargeError(c, req.caller);
   if (refused) return refused;
-  if (card.card.payload.scope === "DESIGN") return chatError("DESIGN_QUOTE_REQUEST_CLOSED");
   actCreateQuote(c, card);
   return ok(messageView(card, await chatPeople()));
 }

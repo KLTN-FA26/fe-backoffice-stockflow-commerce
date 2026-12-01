@@ -77,8 +77,7 @@ function DesignReviewDetailContent({ id }: { id: string }) {
 
   return (
     // Object page ERP (backoffice-erp-ui B10): header đối tượng (tên, mã, trạng thái, nút quyết định) → khung hồ sơ →
-    // thứ đang duyệt (ảnh | bộ file, kiểm tra file in) hiện thẳng → Lịch sử. Tab "Yêu cầu báo giá" đã bỏ cùng yêu cầu
-    // báo giá từng bản (BE PR #560: `GET /designs/{id}/quote-requests` trả 404); chỉ còn một nhóm nên không cần tab.
+    // thứ đang duyệt (ảnh | bộ file, kiểm tra file in) hiện thẳng → Lịch sử.
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={design.name}

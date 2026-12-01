@@ -240,7 +240,7 @@ export function actCreateQuote(c: MockConversation, card: MockChatMessage, now =
     updatedAt: new Date(now).toISOString(),
     payload: {
       ...card.card.payload,
-      // Chỉ thẻ yêu cầu dự án tới được đây (thẻ từng bản cũ bị từ chối trước, `mock-chat-tools.cardAction`).
+      // Chỉ thẻ yêu cầu dự án tới được đây (thẻ từng bản cũ bị từ chối đầu tiên, `mock-chat-tools.cardAction`).
       status: "CLOSED",
       quoteId: CHAT_SEED.quote,
       quoteNumber: CHAT_SEED.quoteNumber,

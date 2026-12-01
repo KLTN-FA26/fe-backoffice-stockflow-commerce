@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ADMIN_ROUTES,
   CANCELLATION_REQUEST_LABELS,
+  DESIGN_QUOTE_REQUEST_LABELS,
   NAV_GROUP_LABELS,
   UI_LABELS,
 } from "@/constants";
@@ -522,14 +523,16 @@ describe("credit hold navigation — gate bằng quyền credit hold, không ph�
     ).toBe(ADMIN_ROUTES.designProjectQuoteRequests.list);
     // Một mục duy nhất cho màn yêu cầu báo giá (không còn mục đơn lẻ trùng màn)
     expect(
-      items.filter((item) => item.label === "Yêu cầu báo giá thiết kế").map((item) => item.href),
+      items
+        .filter((item) => item.label === DESIGN_QUOTE_REQUEST_LABELS.navLabel)
+        .map((item) => item.href),
     ).toEqual([ADMIN_ROUTES.designProjectQuoteRequests.list]);
     expect(findActiveNavHref(ADMIN_ROUTES.designReviewRounds.detail("r-1"), items)).toBe(
       ADMIN_ROUTES.designs.reviewQueue,
     );
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designProjectQuoteRequests.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },
-      { label: "Yêu cầu báo giá thiết kế", href: undefined },
+      { label: DESIGN_QUOTE_REQUEST_LABELS.navLabel, href: undefined },
     ]);
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designReviewRounds.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },
