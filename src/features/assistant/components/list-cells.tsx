@@ -1,0 +1,72 @@
+"use client";
+
+import { ASSISTANT_LIST_LABELS as L } from "@/constants/labels-assistant-lists";
+
+import {
+  ColumnFilterButton,
+  HeaderMultiOptionFilter,
+} from "@/components/shared/ColumnHeaderFilter";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+
+import { safeAdminHref } from "../selectors";
+import { AssistantLink } from "./AssistantLink";
+
+import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
+
+/** Mã không bấm được: mono, màu chữ chính (màu link chỉ dành cho mã bấm được). */
+const MONO_TEXT =
+  "text-ink-primary font-[family-name:var(--font-mono)] text-[0.8125rem] font-medium";
+
+/** Mã chứng từ chính của dòng: link khi `href` của BE là trang back office (`safeAdminHref`), không thì chữ mono. */
+export function CodeCell({ code, href }: { code: string; href: string | null | undefined }) {
+  return (
+    <AssistantLink href={href} className={safeAdminHref(href) ? CELL.code : MONO_TEXT}>
+      {code}
+    </AssistantLink>
+  );
+}
+
+/** Chữ có thể vắng (`null` → "—"). */
+export function OptionalText({
+  value,
+  mono = false,
+}: {
+  value: string | null | undefined;
+  mono?: boolean;
+}) {
+  if (!value) return <EmptyCell />;
+  return <span className={mono ? CELL.ref : CELL.name}>{value}</span>;
+}
+
+/** Ô lọc chữ trên header cột (backoffice-erp-ui A5). */
+export function textHeaderFilter(label: string, value: string, onChange: (next: string) => void) {
+  return (
+    <ColumnFilterButton
+      label={label}
+      value={value}
+      placeholder={L.columnSearch(label)}
+      onChange={onChange}
+    />
+  );
+}
+
+/** Ô lọc chọn nhiều trên header cột giá trị cố định. */
+export function multiHeaderFilter(
+  label: string,
+  options: readonly HeaderFilterOption[],
+  values: readonly string[],
+  onToggle: (value: string) => void,
+  onClear: () => void,
+) {
+  return (
+    <HeaderMultiOptionFilter
+      label={label}
+      values={values}
+      options={options}
+      onToggle={onToggle}
+      onClear={onClear}
+      searchPlaceholder={L.optionSearch}
+      emptyLabel={L.optionEmpty}
+    />
+  );
+}

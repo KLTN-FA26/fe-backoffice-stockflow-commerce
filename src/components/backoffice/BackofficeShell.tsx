@@ -2,6 +2,8 @@
 
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
+import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
@@ -14,6 +16,7 @@ import {
   SALES_CONTRACT_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
 } from "@/constants/permissions";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 
 import {
   Activity,
@@ -40,6 +43,8 @@ import {
   History as HistoryIcon,
   Landmark,
   BadgeDollarSign,
+  BellRing,
+  HandCoins,
   LayoutDashboard,
   ListChecks,
   Map as MapIcon,
@@ -66,6 +71,7 @@ import {
   SlidersHorizontal,
   Tag,
   Tags,
+  ThumbsDown,
   Truck,
   TruckElectric,
   Undo2,
@@ -495,6 +501,16 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
       },
       {
+        // Trợ lý AI (kế hoạch v2 FE-3): lệnh sản xuất trễ / có nguy cơ trễ cần đôn đốc. Chỉ hiện khi bật cờ.
+        // BE `GET /assistant/production-follow-ups` gate `production-orders:READ` — BE kiểm lại.
+        id: "assistant-follow-ups",
+        label: ASSISTANT_NAV_LABELS.followUps,
+        href: ASSISTANT_ROUTES.productionFollowUps,
+        icon: BellRing,
+        permission: ASSISTANT_PERMISSIONS.productionFollowUps,
+        assistantOnly: true,
+      },
+      {
         // Tiến độ đơn của khách (§E6): đọc mới chỉ trả thông tin Sale cần (BE `GET /production-progress`, cùng
         // `production-schedule:READ` với tab "Tiến độ" của Đơn sản xuất). BE kiểm lại quyền.
         id: "order-progress",
@@ -724,6 +740,16 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
       },
       {
+        // Trợ lý AI (kế hoạch v2 FE-2): đợt quá hạn / tới hạn trong 7 ngày, xếp theo mức cần đòi. Chỉ hiện khi bật cờ.
+        // BE `GET /assistant/collections` gate `payment-installments:READ` — BE kiểm lại.
+        id: "assistant-collections",
+        label: ASSISTANT_NAV_LABELS.collections,
+        href: ASSISTANT_ROUTES.collections,
+        icon: HandCoins,
+        permission: ASSISTANT_PERMISSIONS.collections,
+        assistantOnly: true,
+      },
+      {
         id: "payment-receipts",
         label: PAYMENT_LABELS.receipts.navLabel,
         href: PAYMENT_ROUTES.receipts.list,
@@ -851,6 +877,24 @@ export const NAV_GROUPS: NavGroup[] = [
           FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
           CONSOLIDATION_SETTING_PERMISSIONS.read,
         ],
+      },
+      {
+        // Trợ lý AI (contract §5.1): câu trả lời bị chấm, để quản trị chép thành ca kiểm thử
+        id: "assistant-feedback",
+        label: ASSISTANT_ADMIN_NAV_LABELS.markedAnswers,
+        href: ASSISTANT_ROUTES.markedAnswers,
+        icon: ThumbsDown,
+        permission: ASSISTANT_PERMISSIONS.feedbackRead,
+        assistantOnly: true,
+      },
+      {
+        // Trợ lý AI (contract §5.2): lượt dùng theo ngày, tính năng, vai trò
+        id: "assistant-usage",
+        label: ASSISTANT_ADMIN_NAV_LABELS.usage,
+        href: ASSISTANT_ROUTES.usage,
+        icon: ChartColumn,
+        permission: ASSISTANT_PERMISSIONS.usageRead,
+        assistantOnly: true,
       },
     ],
   },

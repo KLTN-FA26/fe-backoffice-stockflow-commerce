@@ -3,6 +3,13 @@
  * trang quản trị. Hình theo DTO BE; mọi giá trị là `ASSUMPTION (mock)` minh hoạ, phủ đủ giá trị enum để demo được các nhánh
  * giao diện. Chỉ `mock-routes-assistant.ts` dùng file này.
  */
+import { useAuthStore } from "@/lib/auth/auth-store";
+
+import { toBackendRoles } from "./mock-backend-roles";
+
+/** Mã vai trò BE của người đang xem (mock không giữ người chấm khác): suy từ tài khoản demo, không gõ tay mã vai trò. */
+const viewerRoles = (): string[] => toBackendRoles(useAuthStore.getState().user?.roles ?? []);
+
 const ID = (prefix: string, n: number) =>
   `${prefix}${String(n).padStart(4, "0")}-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const now = () => new Date().toISOString();
@@ -374,7 +381,7 @@ export function mockMarkedAnswers() {
         verdict: "DOWN",
         comment: "Số tồn chưa đúng",
         givenAt: `${isoDay(-1)}T09:00:00Z`,
-        raterRoles: ["WAREHOUSE_MANAGER"],
+        raterRoles: viewerRoles(),
         raterWarehouses: ["HCM"],
         question: "Còn bao nhiêu CUP-MOCK-12OZ?",
         answer: "Kho HCM còn 10.",
@@ -385,7 +392,7 @@ export function mockMarkedAnswers() {
         ],
         goldenCase: {
           useCase: "TODO",
-          persona: { role: "WAREHOUSE_MANAGER", warehouses: ["HCM"] },
+          persona: { role: viewerRoles()[0] ?? "TODO", warehouses: ["HCM"] },
           expectTools: ["getStockLevels"],
           facts: [],
         },
@@ -406,8 +413,13 @@ export function mockUsage(from: string | null, to: string | null) {
   const keys = ["chat", "today", "work-queue", "next-steps", "reminder-draft", "collections"];
   const rows = [0, 1, 2]
     .flatMap((d) => [
-      { day: isoDay(-d), featureKey: "chat", role: "SALES_STAFF", uses: 5 + d },
-      { day: isoDay(-d), featureKey: "work-queue", role: "WAREHOUSE_MANAGER", uses: 2 + d },
+      {
+        day: isoDay(-d),
+        featureKey: "chat",
+        role: viewerRoles().join("+") || "OTHER",
+        uses: 5 + d,
+      },
+      { day: isoDay(-d), featureKey: "work-queue", role: "OTHER", uses: 2 + d },
     ])
     .filter((r) => r.day >= start && r.day <= end);
   return { from: start, to: end, featureKeys: keys, rows };

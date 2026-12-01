@@ -18,6 +18,7 @@ import { RETURN_ROUTES } from "@/constants/returns";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 
 import { SALES_ROUTES } from "@/constants/sales-owner";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
 import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
 
@@ -101,6 +102,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
   it("Sản xuất: Đơn sản xuất (gộp lịch) → tiến độ đơn của khách (§E6) → đơn vị sản xuất (danh mục để cuối)", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
+      // Trợ lý AI (FE-3): chỉ hiện khi bật cờ
+      ASSISTANT_ROUTES.productionFollowUps,
       ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.producers,
     ]);
@@ -152,6 +155,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
   it("Thanh toán (15, 21): thu tiền → đối soát → công nợ → hoàn tiền → hoá đơn; đơn treo công nợ do Kế toán duyệt (15 §4.3)", () => {
     expect(hrefsOf(PAYMENT_LABELS.navGroup)).toEqual([
       PAYMENT_ROUTES.installments.list,
+      // Trợ lý AI (FE-2): chỉ hiện khi bật cờ
+      ASSISTANT_ROUTES.collections,
       PAYMENT_ROUTES.receipts.list,
       BANK_TRANSACTION_ROUTES.list,
       PAYMENT_ROUTES.receivables,
@@ -173,6 +178,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.permissions,
       // VC-13, VC-14: tham số vận chuyển
       ADMIN_ROUTES.freightSettings,
+      // Trợ lý AI (FE-7): chỉ hiện khi bật cờ `ASSISTANT_UI`
+      ASSISTANT_ROUTES.markedAnswers,
+      ASSISTANT_ROUTES.usage,
     ]);
   });
 
@@ -277,5 +285,59 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
   ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
     expect(visibleWith(partial)(item(id))).toBe(false);
     expect(visibleWith([...partial, missing])(item(id))).toBe(true);
+  });
+});
+
+describe("mục trợ lý AI (kế hoạch v2 FE-2, FE-3): chỉ hiện khi bật cờ ASSISTANT_UI và có quyền", () => {
+  const item = (id: string) => {
+    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const visible = (codes: readonly string[], flag: boolean) =>
+    navItemVisibility((code) => codes.includes(code), flag);
+
+  it.each([
+    ["assistant-collections", ASSISTANT_ROUTES.collections, ASSISTANT_PERMISSIONS.collections],
+    [
+      "assistant-follow-ups",
+      ASSISTANT_ROUTES.productionFollowUps,
+      ASSISTANT_PERMISSIONS.productionFollowUps,
+    ],
+  ])("%s → %s, cần %s", (id, href, code) => {
+    const entry = item(id);
+    expect(entry.href).toBe(href);
+    expect(entry.assistantOnly).toBe(true);
+    // Cờ tắt → ẩn dù đủ quyền
+    expect(visible([code], false)(entry)).toBe(false);
+    // Cờ bật + có quyền → hiện; thiếu quyền → ẩn
+    expect(visible([code], true)(entry)).toBe(true);
+    expect(visible([], true)(entry)).toBe(false);
+  });
+});
+
+describe("mục quản trị trợ lý AI (FE-7) — theo cờ ASSISTANT_UI và mã quyền", () => {
+  const item = (id: string) => {
+    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const all = [ASSISTANT_PERMISSIONS.feedbackRead, ASSISTANT_PERMISSIONS.usageRead];
+  const visibleWith = (codes: readonly string[], flag: boolean) =>
+    navItemVisibility((code) => codes.includes(code), flag);
+
+  it.each([
+    ["assistant-feedback", ASSISTANT_PERMISSIONS.feedbackRead],
+    ["assistant-usage", ASSISTANT_PERMISSIONS.usageRead],
+  ])("%s: cờ tắt → ẩn dù đủ quyền; cờ bật → cần đúng %s", (id, code) => {
+    expect(visibleWith(all, false)(item(id))).toBe(false);
+    expect(visibleWith([], true)(item(id))).toBe(false);
+    expect(visibleWith([code], true)(item(id))).toBe(true);
+  });
+
+  it("chỉ quyền thống kê → thấy thống kê, không thấy câu trả lời bị chấm", () => {
+    const visible = visibleWith([ASSISTANT_PERMISSIONS.usageRead], true);
+    expect(visible(item("assistant-usage"))).toBe(true);
+    expect(visible(item("assistant-feedback"))).toBe(false);
   });
 });
