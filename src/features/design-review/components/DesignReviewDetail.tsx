@@ -22,7 +22,7 @@ import { currentSubmission } from "@/features/design-review/selectors";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-import { DESIGN_DETAIL_COPY, DESIGN_DETAIL_LABELS } from "./copy";
+import { DESIGN_DETAIL_COPY } from "./copy";
 import { DesignDetailTabs } from "./detail/DesignDetailTabs";
 import { DesignOverviewPanel } from "./detail/DesignOverviewPanel";
 import { DesignPreview } from "./detail/DesignPreview";
@@ -80,8 +80,6 @@ function DesignReviewDetailContent({ id }: { id: string }) {
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={design.name}
-        code={design.id}
-        codeLabel={DESIGN_DETAIL_LABELS.code}
         status={{
           tone: DESIGN_STATUS_TONE_KEY[design.status],
           label: DESIGN_STATUS_LABELS[design.status] ?? design.status,

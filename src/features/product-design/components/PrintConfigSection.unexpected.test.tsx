@@ -42,7 +42,7 @@ describe("a save that cannot be prepared", () => {
     renderSection();
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const seam = screen.getByLabelText("Mép dán (mm)");
+    const seam = screen.getByLabelText("Vành miệng ly (mm)");
     await user.clear(seam);
     await user.type(seam, "6");
     await user.click(screen.getByRole("button", { name: "Lưu cấu hình in" }));

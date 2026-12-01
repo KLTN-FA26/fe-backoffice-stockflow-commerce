@@ -46,14 +46,6 @@ export function ProductPrintAreasSection({ product }: { product: Product }) {
                 <span className="text-ink-tertiary">Min DPI: </span>
                 <span className="font-medium tabular-nums">{area.minDpi}</span>
               </div>
-              <div>
-                <span className="text-ink-tertiary">Bleed: </span>
-                <span className="font-medium tabular-nums">{area.bleedMm} mm</span>
-              </div>
-              <div>
-                <span className="text-ink-tertiary">Safe margin: </span>
-                <span className="font-medium tabular-nums">{area.safeMarginMm} mm</span>
-              </div>
               <div className="col-span-2">
                 <span className="text-ink-tertiary">Kỹ thuật: </span>
                 <span className="font-medium">{area.allowedTechniques.join(", ")}</span>

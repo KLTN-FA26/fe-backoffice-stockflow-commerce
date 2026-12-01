@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 
@@ -51,6 +51,8 @@ export function ReceiptCountForm({
   const save = useReplaceReceiptLines();
   const [error, setError] = useState<string | null>(null);
   const { isDirty } = form.formState;
+  const watched = useWatch({ control: form.control, name: "rows" });
+  const hasRemoved = watched.some((row) => row.existing.some((carton) => !carton.keep));
   const rootError =
     form.formState.errors.rows?.root?.message ?? form.formState.errors.rows?.message;
 
@@ -84,7 +86,8 @@ export function ReceiptCountForm({
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-3">
         {rows.length > 1 && areas.length > 1 && <AllLocationSelect areas={areas} />}
         <CountLinesTable rows={rows} areas={areas} lot={lot} />
-        <p className="text-ink-tertiary text-xs">{C.voidHint}</p>
+        {/* Chỉ nhắc khi thật sự có thùng bị gạch — luôn hiện thì thành chữ thừa */}
+        {hasRemoved && <p className="text-ink-tertiary text-xs">{C.voidHint}</p>}
         {rootError && (
           <p role="alert" className="text-danger text-xs">
             {rootError}

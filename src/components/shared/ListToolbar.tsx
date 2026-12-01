@@ -180,7 +180,8 @@ export function ListFilterColumn<T extends string>({
     <section aria-label={title} className="min-w-0 px-3 py-2.5">
       <p className="text-ink-primary px-2 pb-1 text-sm font-semibold">{title}</p>
       <Command className="h-auto rounded-none! bg-transparent">
-        <CommandInput placeholder={searchPlaceholder} />
+        {/* Ít lựa chọn nhìn một lượt là thấy hết — chỉ có ô tìm khi > 10 mục (data-table-mode-a §2) */}
+        {needsSearch(options.length) && <CommandInput placeholder={searchPlaceholder} />}
         <CommandList className="max-h-64">
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup>

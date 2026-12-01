@@ -121,10 +121,10 @@ describe("Hàng đợi duyệt thiết kế", () => {
     expect(screen.queryByText("Tất cả")).toBeNull();
   });
 
-  it("hàng đợi trống: 'Không có thiết kế nào chờ duyệt'", async () => {
+  it("hàng đợi gửi lẻ trống: chỉ còn thiết kế gửi trước 01/12", async () => {
     mockApi("PRODUCTION_COORDINATOR", { get: { "/designs/review-queue": () => bePage([]) } });
     renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByText("Không có thiết kế nào chờ duyệt")).toBeInTheDocument();
+    expect(await screen.findByText("Không có thiết kế gửi lẻ nào chờ duyệt")).toBeInTheDocument();
   });
 
   it("tab 'Theo dự án' dẫn tới vòng duyệt", async () => {

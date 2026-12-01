@@ -4,7 +4,7 @@ import { PRODUCTION_LABELS, UI_LABELS } from "@/constants";
 import { isValidIsoDay } from "@/lib/date-range";
 import { formatDate } from "@/lib/format";
 
-import { ListFilterColumn, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { LOCKED_SCHEDULE_COLUMNS } from "./useScheduleColumns";
 
@@ -15,6 +15,7 @@ import type { ScheduleFiltersState } from "./useScheduleFilters";
 
 const L = PRODUCTION_LABELS.schedule;
 const OPEN_END = "…";
+const ALERT_OPTIONS = [{ value: "alerts", label: L.alertsOnly }];
 
 const labelOf = (options: HeaderFilterOption[], value: string | null) =>
   value === null ? L.all : (options.find((o) => o.value === value)?.label ?? value);
@@ -70,7 +71,12 @@ function summaryItems(
       active: hasRange,
       onClear: () => set({ from: null, to: null }),
     },
-    // "Chỉ cảnh báo" không có chip: công tắc nằm sẵn trên thanh đã cho thấy và tắt được (chip chỉ lặp lại)
+    {
+      label: L.alertsFilter,
+      value: L.alertsOnly,
+      active: filters.alertsOnly,
+      onClear: () => set({ alertsOnly: false }),
+    },
   ];
 }
 
@@ -84,8 +90,8 @@ function columnsItem(columns: ScheduleColumnsState): ListSummaryItem {
 }
 
 /**
- * Toolbar lịch sản xuất (Mode A, style Vercel — backoffice-erp-ui A2–A4): hàng tìm có ô tìm + công tắc "Chỉ cảnh báo";
- * nút "Bộ lọc" (cột Đơn vị, Kho) và "Ẩn hiện cột" ở đầu thanh cấu hình, chip của bộ lọc đang bật. Đơn bán, khoảng ngày
+ * Toolbar lịch sản xuất (Mode A, style Vercel — backoffice-erp-ui A2–A4): hàng tìm chỉ có ô tìm; nút "Bộ lọc" (cột
+ * Đơn vị, Kho, Cảnh báo) và "Ẩn hiện cột" ở đầu thanh cấu hình, chip của bộ lọc đang bật. Đơn bán, khoảng ngày
  * lọc trên header cột của hai bảng.
  */
 export function ScheduleToolbar({
@@ -130,21 +136,23 @@ export function ScheduleToolbar({
           {panelColumn(L.warehouseFilter, warehouses, filters.warehouseId, (warehouseId) =>
             set({ warehouseId }),
           )}
+          <ListFilterColumn
+            title={L.alertsFilter}
+            searchPlaceholder={L.optionSearch}
+            emptyText={L.optionEmpty}
+            options={ALERT_OPTIONS}
+            isChecked={() => filters.alertsOnly}
+            onSelect={() => set({ alertsOnly: !filters.alertsOnly })}
+          />
         </>
       }
-      hasPanelFilter={filters.producerId !== null || filters.warehouseId !== null}
-      onClearPanelFilters={() => set({ producerId: null, warehouseId: null })}
+      hasPanelFilter={
+        filters.producerId !== null || filters.warehouseId !== null || filters.alertsOnly
+      }
+      onClearPanelFilters={() => set({ producerId: null, warehouseId: null, alertsOnly: false })}
       search={state.filters.q}
       onSearchChange={(q) => state.set({ q })}
       searchPlaceholder={L.searchPlaceholder}
-      // Lọc hai trạng thái hiện sẵn trên thanh thành công tắc — một lần bấm, không phải mở lọc ở header cột
-      tools={
-        <ToolbarSwitch
-          label={L.alertsSwitch}
-          checked={state.filters.alertsOnly}
-          onCheckedChange={(alertsOnly) => state.set({ alertsOnly })}
-        />
-      }
       {...(columns && {
         columnOptions: columns.available.map((value) => ({ value, label: L.column[value] })),
         selectedColumns: columns.visible,

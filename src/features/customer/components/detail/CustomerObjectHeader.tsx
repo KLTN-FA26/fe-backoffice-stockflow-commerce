@@ -47,8 +47,6 @@ export function CustomerObjectHeader({
   return (
     <ObjectHeader
       name={customer.fullName}
-      code={customer.customerId}
-      codeLabel="Mã khách hàng"
       status={
         <StatusDot domain="customer" status={CUSTOMER_STATUS_BY_API[customer.status]} size="sm" />
       }

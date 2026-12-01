@@ -139,53 +139,22 @@ describe("saveErrorView", () => {
 
   it("puts the server's field errors on the fields they name", () => {
     const error = new ApiError(422, "VALIDATION_FAILED", "x", {
-      "printAreas[0].safeMarginMm": "must be >= 0",
-      "model.seamMm": "bad",
+      "printAreas[0].name": "too long",
+      "model.rimMm": "bad",
       "model.material": "bad",
       surfaces: "unknown",
     });
     const view = saveErrorView(error, "parametric-bag");
-    expect(view.fields.map((f) => f.field).sort()).toEqual([
-      "bagMaterial",
-      "safeMarginMm",
-      "seamMm",
-    ]);
+    expect(view.fields.map((f) => f.field).sort()).toEqual(["bagMaterial", "rimMm"]);
   });
 
-  it("PRINT_CONFIG_INVALID on a bag's glue flap and bottom fold goes on those two fields (BE requireBag)", () => {
-    const invalid = (list: ApiFieldErrorBody[]) =>
-      new ApiError(
-        400,
-        "PRINT_CONFIG_INVALID",
-        "English",
-        Object.fromEntries(list.map(({ field, message }) => [field, message])),
-        undefined,
-        undefined,
-        list,
-      );
-    const glue = saveErrorView(
-      invalid([
-        { field: "model.glueFlapMm", message: "A bag's glue flap is 0 to 100 mm", code: "Range" },
-      ]),
-      "parametric-bag",
-      BAG_BODY,
-    );
-    expect(glue.fields).toEqual([
-      { field: "glueFlapMm", message: "Máy chủ không chấp nhận giá trị này." },
-    ]);
-    expect(glue.general).not.toContain("English");
-    const fold = saveErrorView(
-      invalid([
-        {
-          field: "model.bottomFoldMm",
-          message: "A bag's bottom fold is 0 mm to its gusset",
-          code: "Range",
-        },
-      ]),
-      "parametric-bag",
-      BAG_BODY,
-    );
-    expect(fold.fields.map((f) => f.field)).toEqual(["bottomFoldMm"]);
+  it("a field the BE no longer has (seam, margins, glue flap) goes on no input, only the general sentence", () => {
+    const error = new ApiError(400, "PRINT_CONFIG_INVALID", "English", {
+      "model.seamMm": "x",
+      "model.glueFlapMm": "x",
+      "printAreas[0].safeMarginMm": "x",
+    });
+    expect(saveErrorView(error, "parametric-bag", BAG_BODY).fields).toEqual([]);
   });
 
   it("a plain error gets the fallback sentence", () => {
@@ -206,11 +175,6 @@ describe("saveErrorView: the fields of BE PrintConfigRules (origin/develop 3672f
     );
 
   it.each([
-    ["model.seamMm", "SeamOverlaps", "seamMm"],
-    ["model.seamMm", "Range", "seamMm"],
-    ["printAreas[0].bleedMm", "BleedPastCentre", "bleedMm"],
-    ["printAreas[2].safeMarginMm", "NoSafeArea", "safeMarginMm"],
-    ["printAreas[0].safeMarginMm", "Range", "safeMarginMm"],
     ["model.rimMm", "Range", "rimMm"],
     ["model.topFoldMm", "Range", "topFoldMm"],
   ])("%s (%s) goes to the %s input", (path, code, field) => {

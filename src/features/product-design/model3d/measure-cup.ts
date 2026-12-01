@@ -164,7 +164,6 @@ export function cupModelOf(
       bottomDiameterMm: round2(bottomDiameter),
       heightMm: round2(height),
       rimMm: defaults.rimMm,
-      seamMm: defaults.seamMm,
       bandTopOffsetMm: round2(Math.max(0, slant * (1 - band.topYMm / height))),
       bandBottomOffsetMm: round2(Math.max(0, (slant * band.bottomYMm) / height)),
       material: defaults.cupMaterial,

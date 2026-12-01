@@ -47,7 +47,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function setSeam(user: ReturnType<typeof userEvent.setup>, value: string) {
   await screen.findByRole("region", DEFAULTS_SECTION);
-  const seam = screen.getByLabelText("Mép dán (mm)");
+  const seam = screen.getByLabelText("Vành miệng ly (mm)");
   await user.clear(seam);
   await user.type(seam, value);
   return seam;
@@ -108,7 +108,7 @@ describe("a failed save", () => {
 });
 
 describe("discarding a chosen file", () => {
-  it("puts the form back to the stored cup: a later save carries the cup margins, not the bag ones", async () => {
+  it("puts the form back to the stored cup: a later save carries the cup, not the bag", async () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection({ loadModel: loaderOf(bagTree()) });
@@ -123,14 +123,14 @@ describe("discarding a chosen file", () => {
     const rim = screen.getByLabelText("Vành miệng ly (mm)");
     await user.clear(rim);
     await user.type(rim, "4");
-    expect(screen.getByLabelText("Lề an toàn (mm)")).toHaveValue(3);
+    expect(screen.queryByLabelText("Gập miệng túi (mm)")).not.toBeInTheDocument();
     await saveStored(user);
 
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     // One JSON request: the stored file stays.
     expect(put.mock.calls[0]?.[1]).toMatchObject({
       model: { kind: "parametric-cup", rimMm: 4 },
-      printAreas: [{ code: "BODY", safeMarginMm: 3, bleedMm: 2 }],
+      printAreas: [{ code: "BODY" }],
     });
   });
 });

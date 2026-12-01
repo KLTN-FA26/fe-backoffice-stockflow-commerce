@@ -307,14 +307,13 @@ describe(
     });
 
     it("lọc khoảng Tổng tiền (BE không có tham số) → chỉ lọc trang đang xem, không gửi BE", async () => {
-      renderList(() =>
-        apiOrderPage([apiOrder, { ...other, totalAmount: apiOrder.totalAmount + 1 }]),
-      );
+      const total = apiOrder.totalAmount ?? 0;
+      renderList(() => apiOrderPage([apiOrder, { ...other, totalAmount: total + 1 }]));
       await screen.findByText(other.orderNumber);
       await userEvent.click(screen.getByRole("button", { name: "Lọc tổng tiền" }));
       await userEvent.type(
         screen.getByRole("textbox", { name: "Từ — tổng tiền" }),
-        String(apiOrder.totalAmount + 1),
+        String(total + 1),
       );
       await waitFor(() => expect(screen.queryByText(apiOrder.orderNumber)).not.toBeInTheDocument());
       expect(screen.getByText(other.orderNumber)).toBeInTheDocument();

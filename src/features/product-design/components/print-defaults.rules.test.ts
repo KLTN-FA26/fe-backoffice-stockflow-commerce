@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { BAG_BODY, CUP, cupDto } from "../test-fixtures";
+import { BAG_BODY, CUP } from "../test-fixtures";
 import { defaultsFor, printDefaultsSchema, printDefaultsSchemaFor } from "./print-defaults";
 
 import type { BagModel } from "../model3d";
@@ -22,11 +22,8 @@ function refused(schema: typeof printDefaultsSchema, values: PrintDefaultsValues
 
 describe("printDefaultsSchema: each value on its own", () => {
   it.each([
-    ["seamMm", 100, 100.01, "Tối đa 100 mm."], // MAX_SEAM_MM
-    ["safeMarginMm", 500, 500.01, "Tối đa 500 mm."], // areas: safe margin ≤ 500
     ["rimMm", 2000, 2000.01, "Tối đa 2000 mm."], // requireNonNegative
     ["topFoldMm", 2000, 2000.01, "Tối đa 2000 mm."], // requireNonNegative
-    ["bleedMm", 20, 20.01, "Tối đa 20 mm."], // areas: bleed ≤ 20 (already checked)
   ] as const)("%s: %d passes, %d is refused", (field, ok, over, message) => {
     expect(refused(printDefaultsSchema, { ...CUP_FORM, [field]: ok })).toEqual([]);
     expect(refused(printDefaultsSchema, { ...CUP_FORM, [field]: over })).toEqual([
@@ -40,33 +37,30 @@ describe("printDefaultsSchema: each value on its own", () => {
 });
 
 describe("printDefaultsSchemaFor: with the model in play", () => {
-  it("a cup: the safe margin against its band (97.018 mm) on safeMarginMm", () => {
-    const schema = printDefaultsSchemaFor(CUP);
-    expect(refused(schema, { ...CUP_FORM, safeMarginMm: 48.5 })).toEqual([]);
-    expect(refused(schema, { ...CUP_FORM, safeMarginMm: 48.51 })).toEqual([
-      [
-        "safeMarginMm",
-        "Lề an toàn phải nhỏ hơn 48,51 mm (một nửa cạnh ngắn nhất của vùng in), nếu không vùng in không còn chỗ in.",
-      ],
+  it("a cup: nothing of the form depends on its geometry (no margin, bleed or seam, owner decision 2026-12-01)", () => {
+    expect(refused(printDefaultsSchemaFor(CUP), CUP_FORM)).toEqual([]);
+  });
+
+  it("a bag: the fold against the height, on topFoldMm", () => {
+    const schema = printDefaultsSchemaFor(BAG);
+    expect(refused(schema, { ...BAG_FORM, topFoldMm: 1720 })).toEqual([]);
+    expect(refused(schema, { ...BAG_FORM, topFoldMm: 1720.01 }).map(([path]) => path)).toEqual([
+      "topFoldMm",
     ]);
   });
 
-  it("a bag: the margin against its gusset, the fold against the height, each on its field", () => {
-    const schema = printDefaultsSchemaFor(BAG);
-    expect(refused(schema, { ...BAG_FORM, safeMarginMm: 54.99, topFoldMm: 1720 })).toEqual([]);
-    const fields = refused(schema, { ...BAG_FORM, safeMarginMm: 55, topFoldMm: 1720.01 }).map(
-      ([path]) => path,
-    );
-    expect(fields).toEqual(["topFoldMm", "safeMarginMm"]);
+  it("the model's rules wait for the values to be numbers", () => {
+    const fields = refused(printDefaultsSchemaFor(BAG), {
+      ...BAG_FORM,
+      topFoldMm: Number.NaN,
+    }).map(([path]) => path);
+    expect(fields).toEqual(["topFoldMm"]);
   });
 
-  it("the model's rules wait for the values to be numbers", () => {
-    const fields = refused(printDefaultsSchemaFor(CUP), {
-      ...CUP_FORM,
-      seamMm: Number.NaN,
-      safeMarginMm: 60,
-    }).map(([path]) => path);
-    expect(fields).toEqual(["seamMm"]);
+  it("old keys are not form fields any more", () => {
+    expect(Object.keys(CUP_FORM)).not.toEqual(
+      expect.arrayContaining(["safeMarginMm", "bleedMm", "seamMm", "glueFlapMm", "bottomFoldMm"]),
+    );
   });
 });
 
@@ -115,36 +109,5 @@ describe("printDefaultsSchema: the file rules (BE PrintConfigRules)", () => {
     ]);
     expect(refused(printDefaultsSchema, rules({ allowedFontCodes: null }))).toEqual([]);
     expect(refused(printDefaultsSchema, rules({ allowedFontCodes: ["lobster"] }))).toEqual([]);
-  });
-});
-
-describe("printDefaultsSchemaFor: a bag's margin per area (BD-6)", () => {
-  /** A stored bag whose LEFT face keeps a margin of its own, the form showing the first face's (5 mm). */
-  const stored = cupDto({
-    model: BAG,
-    printAreas: (["FRONT", "BACK", "LEFT", "RIGHT"] as const).map((code) => ({
-      code,
-      name: code,
-      xMm: 0,
-      yMm: 0,
-      widthMm: code === "FRONT" || code === "BACK" ? BAG.widthMm : BAG.gussetMm,
-      heightMm: BAG.heightMm - BAG.topFoldMm,
-      safeMarginMm: code === "LEFT" ? 60 : 5, // 2 × 60 = 120 ≥ the 110 mm gusset
-      bleedMm: 3,
-      shape: { type: "rect" as const },
-      uvMapping: { meshPart: `print:${code}` },
-    })),
-  });
-  const form = defaultsFor("parametric-bag", stored);
-
-  it("the form shows the first face's margin, and the one the save keeps for LEFT is refused", () => {
-    expect(form.safeMarginMm).toBe(5);
-    expect(refused(printDefaultsSchemaFor(BAG), form)).toEqual([]); // one margin: nothing wrong
-    const fields = refused(printDefaultsSchemaFor(BAG, stored), form).map(([path]) => path);
-    expect(fields).toEqual(["safeMarginMm"]);
-  });
-
-  it("a margin the person typed replaces the kept ones, so the same stored bag passes with 5 → 6", () => {
-    expect(refused(printDefaultsSchemaFor(BAG, stored), { ...form, safeMarginMm: 6 })).toEqual([]);
   });
 });

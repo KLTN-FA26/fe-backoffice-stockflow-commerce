@@ -57,6 +57,17 @@ describe("OrderList — bố cục trang danh sách (BO-UX-2)", () => {
     if (!slot) throw new Error("thiếu #header-actions");
     expect(within(slot).getByRole("link", { name: UI_LABELS.order.creditHoldsTitle })).toBe(link);
   });
+
+  it("thanh cấu hình chỉ có chip đang bật — không còn 'Chưa dùng / Tất cả / Tìm theo' (data-table-mode-a §3)", async () => {
+    mockOrderApiGet(ORDER_PERMISSION_SETS.salesStaff, {
+      "/orders": () => apiOrderPage([apiOrder]),
+    });
+    renderOrderScreen(<OrderList />);
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.queryByText("Chưa dùng")).toBeNull();
+    expect(screen.queryByText("Tìm theo")).toBeNull();
+    expect(screen.queryByText("Tìm kiếm chính")).toBeNull();
+  });
 });
 
 describe("OrderList — phân trang/lọc phía server", () => {

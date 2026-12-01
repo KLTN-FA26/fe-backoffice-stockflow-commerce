@@ -26,7 +26,7 @@ describe("measuredChanged", () => {
     ] as const) {
       expect(measuredChanged(CUP, { ...CUP, [key]: CUP[key] + 0.01 })).toBe(true);
     }
-    expect(measuredChanged(CUP, { ...CUP, seamMm: 1, rimMm: 9, material: "kraft" })).toBe(false);
+    expect(measuredChanged(CUP, { ...CUP, rimMm: 9, material: "kraft" })).toBe(false);
   });
 
   it("in hundredths of a millimetre, rounded half up like Java's Math.round", () => {

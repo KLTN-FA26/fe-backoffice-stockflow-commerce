@@ -132,7 +132,7 @@ describe("the name of the file, and what the screen never shows", () => {
     const user = userEvent.setup();
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const seam = screen.getByLabelText("Mép dán (mm)");
+    const seam = screen.getByLabelText("Vành miệng ly (mm)");
     await user.clear(seam);
     await user.type(seam, "6");
     expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled();

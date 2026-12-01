@@ -27,7 +27,7 @@ import type {
 } from "../../model3d/model-types";
 import type { PrintSurface } from "../../model3d/surface-types";
 
-/** Paints the grid of a surface on a new canvas; `seamAtMm` is where a cup's glue flap starts, `null` for a bag face. */
+/** Paints the grid of a surface on a new canvas; `seamAtMm` is where a cup's print meets its left edge again, `null` for a bag face. */
 export type GridPainter = (surface: PrintSurface, seamAtMm: number | null) => HTMLCanvasElement;
 
 export const paintGrid: GridPainter = (surface, seamAtMm) => {

@@ -86,7 +86,6 @@ export const DESIGN_DETAIL_LABELS = {
   lifecycle: "Vòng đời thiết kế",
   steps: { DRAFT: "Khách soạn", PENDING_REVIEW: "Chờ duyệt", APPROVED: "Đã duyệt" },
   archived: "Đã lưu trữ",
-  code: "Mã thiết kế",
   customer: "Khách hàng",
   product: "Sản phẩm · biến thể",
   sku: "SKU phôi",
@@ -95,7 +94,7 @@ export const DESIGN_DETAIL_LABELS = {
   waiting: "Thời gian chờ",
   scope: "Phạm vi duyệt",
   scopeProject: "Trong vòng duyệt dự án",
-  scopeSingle: "Thiết kế đơn lẻ",
+  scopeSingle: "Gửi lẻ (trước 01/12)",
   updatedAt: "Cập nhật lúc",
   preview: "Xem trước",
   noPreview: "Chưa có ảnh xem trước.",
@@ -104,7 +103,8 @@ export const DESIGN_DETAIL_LABELS = {
   noFiles: "Khách chưa gửi file nào.",
   previousFiles: "Các lần gửi trước",
   preflight: "Kiểm tra file in",
-  preflightDescription: "Font, độ phân giải, hệ màu và tràn lề của file in. Có thể mất vài giây.",
+  preflightDescription:
+    "Font, độ phân giải, hệ màu và kích thước trang của file mô tả thiết kế. Có thể mất vài giây.",
   preflightRun: "Chạy kiểm tra",
   preflightRetry: "Thử lại",
   preflightIdle: "Chưa chạy kiểm tra — bấm “Chạy kiểm tra” khi cần.",
@@ -115,7 +115,6 @@ export const DESIGN_DETAIL_LABELS = {
 
 /** Chữ trang chi tiết vòng duyệt dự án (object page ERP). */
 export const ROUND_DETAIL_LABELS = {
-  code: "Mã vòng duyệt",
   profile: "Hồ sơ vòng duyệt",
   lifecycle: "Vòng đời vòng duyệt",
   customer: "Khách hàng",

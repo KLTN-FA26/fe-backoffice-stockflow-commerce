@@ -126,7 +126,9 @@ describe("Bảng sức chứa — danh sách kho (docs 06 §4.6 bước 3)", () 
     const header = () => screen.queryByRole("columnheader", { name: L.column.incoming });
     expect(header()).toBeInTheDocument();
     // Chưa đổi cột → chưa có chip (thanh Cấu hình chỉ hiện khi có gì đang bật)
-    expect(screen.queryByText("Cột hiển thị: 8/8")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cột hiển thị")).not.toBeInTheDocument();
+    // Thao tác của dòng gom vào một nút "⋯" (backoffice-erp-ui A6), không còn nút xem rời
+    expect(screen.getAllByRole("button", { name: /^Thao tác — / }).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     expect(screen.getByRole("option", { name: L.column.warehouse })).toHaveAttribute(
@@ -135,12 +137,13 @@ describe("Bảng sức chứa — danh sách kho (docs 06 §4.6 bước 3)", () 
     );
     await user.click(screen.getByRole("option", { name: L.column.incoming }));
     expect(header()).not.toBeInTheDocument();
-    expect(screen.getByText("Cột hiển thị: 7/8")).toBeInTheDocument();
+    // Chip kiểu Vercel: nhãn và giá trị là hai phần tử trong cùng viên
+    expect(screen.getByText("Cột hiển thị").parentElement).toHaveTextContent("Cột hiển thị7/8");
 
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Xoá Cột hiển thị" }));
     expect(header()).toBeInTheDocument();
-    expect(screen.queryByText("Cột hiển thị: 8/8")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cột hiển thị")).not.toBeInTheDocument();
   });
 
   it("cột đã lưu có key lạ / thiếu cột Kho → bỏ key lạ, luôn giữ cột Kho", async () => {
@@ -159,7 +162,7 @@ describe("Bảng sức chứa — danh sách kho (docs 06 §4.6 bước 3)", () 
           .filter(Boolean),
       ).toEqual([L.column.warehouse, L.column.occupied, "Thao tác"]),
     );
-    expect(screen.getByText("Cột hiển thị: 2/8")).toBeInTheDocument();
+    expect(screen.getByText("Cột hiển thị").parentElement).toHaveTextContent("Cột hiển thị2/8");
   });
 });
 

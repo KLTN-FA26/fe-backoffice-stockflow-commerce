@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { cupSector } from "./model3d/cup-sector";
 import { geometryFaults, measuredFaults } from "./print-config-rules";
 import { BAG_BODY, CUP } from "./test-fixtures";
 
@@ -12,13 +11,7 @@ import type { BagModel, CupModel } from "./model3d";
 import type { GeometryInput } from "./print-config-rules";
 
 const BAG = BAG_BODY.model as BagModel;
-const typed = (d: Partial<GeometryInput> = {}): GeometryInput => ({
-  seamMm: 8,
-  topFoldMm: 30,
-  safeMarginMm: 3,
-  bleedMm: 2,
-  ...d,
-});
+const typed = (d: Partial<GeometryInput> = {}): GeometryInput => ({ topFoldMm: 30, ...d });
 const fieldsOf = (model: CupModel | BagModel, d: Partial<GeometryInput>) =>
   geometryFaults(model, typed(d)).map((fault) => fault.field);
 const keysOf = (model: CupModel | BagModel) => measuredFaults(model).map((fault) => fault.key);
@@ -96,71 +89,23 @@ describe("measuredFaults: the figures read from the file (BE requireCup / requir
 });
 
 describe("geometryFaults: a cup (BE cupAreas)", () => {
-  it("the sample cup with its defaults passes", () => {
-    expect(geometryFaults(CUP, typed())).toEqual([]);
-  });
-
-  it("SeamOverlaps on seamMm: the sweep and the glue flap stay under one turn", () => {
-    const s = cupSector(DISH);
-    const limit = (2 * Math.PI - s.sweepRad) * s.trimInnerMm; // about 0.38 mm for this dish
-    expect(fieldsOf(DISH, { seamMm: limit - 0.001, bleedMm: 0, safeMarginMm: 0 })).toEqual([]);
-    expect(fieldsOf(DISH, { seamMm: limit, bleedMm: 0, safeMarginMm: 0 })).toEqual(["seamMm"]);
-    const [fault] = geometryFaults(DISH, typed({ seamMm: 1, bleedMm: 0, safeMarginMm: 0 }));
-    expect(fault?.message).toBe(
-      "Mép dán phải ngắn hơn 0,39 mm: dài hơn thì dải in trải phẳng của ly chồng lên chính nó.",
-    );
-  });
-
-  it("BleedPastCentre on bleedMm: the bleed stays inside the band's inner radius", () => {
-    const inner = cupSector(DISH).trimInnerMm; // about 10.06 mm
-    const ok = Math.floor(inner * 100) / 100;
-    expect(fieldsOf(DISH, { seamMm: 0, bleedMm: ok, safeMarginMm: 0 })).toEqual([]);
-    expect(fieldsOf(DISH, { seamMm: 0, bleedMm: ok + 0.01, safeMarginMm: 0 })).toEqual(["bleedMm"]);
-  });
-
-  it("NoSafeArea on safeMarginMm: twice the margin under the band's height (97.018 mm)", () => {
-    expect(fieldsOf(CUP, { safeMarginMm: 48.5 })).toEqual([]);
-    expect(fieldsOf(CUP, { safeMarginMm: 48.51 })).toEqual(["safeMarginMm"]);
-    expect(geometryFaults(CUP, typed({ safeMarginMm: 60 }))[0]?.message).toContain(
-      "Lề an toàn phải nhỏ hơn 48,51 mm",
-    );
-  });
-
-  it("NoSafeArea is checked on the margin as stored, in hundredths", () => {
-    expect(fieldsOf(CUP, { safeMarginMm: 48.504 })).toEqual([]); // stored 48.50
-    expect(fieldsOf(CUP, { safeMarginMm: 48.505 })).toEqual(["safeMarginMm"]); // stored 48.51
-  });
-
-  it("a straight wall: the margin against the band's height (90 mm)", () => {
-    expect(fieldsOf(STRAIGHT, { safeMarginMm: 44.99 })).toEqual([]);
-    expect(fieldsOf(STRAIGHT, { safeMarginMm: 45 })).toEqual(["safeMarginMm"]);
-    expect(fieldsOf(STRAIGHT, { seamMm: 100, bleedMm: 20 })).toEqual([]); // no sector, no overlap
-  });
-
-  it("nothing is checked on a cup the BE refuses for its own figures", () => {
-    expect(geometryFaults({ ...CUP, bottomDiameterMm: 95 }, typed({ safeMarginMm: 400 }))).toEqual(
-      [],
-    );
+  // Owner decision 2026-12-01 (kltn-docs 01 §4.10): no seam, bleed or safe margin, so no SeamOverlaps,
+  // BleedPastCentre or NoSafeArea — a cup has no typed value the BE checks against its geometry.
+  it("any cup the BE takes for its own figures passes: a dish, a straight wall, the sample", () => {
+    for (const model of [CUP, DISH, STRAIGHT]) expect(geometryFaults(model, typed())).toEqual([]);
   });
 });
 
 describe("geometryFaults: a bag (BE bagAreas)", () => {
-  it("NoSafeArea: the margin against the narrowest side, the gusset (110 mm)", () => {
-    expect(fieldsOf(BAG, { safeMarginMm: 54.99 })).toEqual([]);
-    expect(fieldsOf(BAG, { safeMarginMm: 55 })).toEqual(["safeMarginMm"]);
-  });
-
-  it("the printed height (face 280 mm) is not changed by the fold", () => {
-    const short = { ...BAG, gussetMm: 400, widthMm: 400 };
-    expect(fieldsOf(short, { safeMarginMm: 139.99, topFoldMm: 80 })).toEqual([]);
-    expect(fieldsOf(short, { safeMarginMm: 140, topFoldMm: 80 })).toEqual(["safeMarginMm"]);
-  });
-
   it("the sent height, face plus fold, is at most 2000 mm (requirePositive)", () => {
     expect(fieldsOf(BAG, { topFoldMm: 1720 })).toEqual([]);
     expect(fieldsOf(BAG, { topFoldMm: 1720.01 })).toEqual(["topFoldMm"]);
     expect(geometryFaults(BAG, typed({ topFoldMm: 1800 }))[0]?.message).toBe(
       "Gập miệng tối đa 1.720,00 mm: mặt túi cộng gập miệng không được quá 2000 mm.",
     );
+  });
+
+  it("nothing is checked on a bag the BE refuses for its own figures", () => {
+    expect(geometryFaults({ ...BAG, widthMm: 0 }, typed({ topFoldMm: 5000 }))).toEqual([]);
   });
 });

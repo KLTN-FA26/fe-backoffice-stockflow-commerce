@@ -28,9 +28,7 @@ describe("buildSaveInput", () => {
     });
     expect(input).not.toBeNull();
     expect(input?.config.model).toEqual(CUP);
-    expect(input?.config.printAreas).toEqual([
-      { code: "BODY", name: "Thân ly", safeMarginMm: 3, bleedMm: 2 },
-    ]);
+    expect(input?.config.printAreas).toEqual([{ code: "BODY", name: "Thân ly" }]);
     expect(input?.config.surfaces).toEqual([{ printAreaCode: "BODY", meshName: "print:BODY" }]);
     expect(input?.config).toMatchObject({ code: "CUP-BODY", minDpi: 300, colorMode: "CMYK" });
     expect(input?.file).toEqual(file);
@@ -38,22 +36,16 @@ describe("buildSaveInput", () => {
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
-  it("the defaults the person edited reach the model and the areas, and the measured figures do not move", () => {
+  it("the defaults the person edited reach the model, and the measured figures do not move", () => {
     const input = buildSaveInput({
       source: { model: CUP, printMeshes: BODY_MESH },
       stored: null,
-      defaults: {
-        ...defaultsFor("parametric-cup", null),
-        seamMm: 6,
-        rimMm: 2,
-        cupMaterial: "kraft",
-        safeMarginMm: 4,
-        bleedMm: 1,
-      },
+      defaults: { ...defaultsFor("parametric-cup", null), rimMm: 2, cupMaterial: "kraft" },
       file: savedFile(),
     });
-    expect(input?.config.model).toEqual({ ...CUP, seamMm: 6, rimMm: 2, material: "kraft" });
-    expect(input?.config.printAreas[0]).toMatchObject({ safeMarginMm: 4, bleedMm: 1 });
+    expect(input?.config.model).toEqual({ ...CUP, rimMm: 2, material: "kraft" });
+    // Owner decision 2026-12-01: an area is its code and name only, no margin or bleed.
+    expect(input?.config.printAreas[0]).toEqual({ code: "BODY", name: "Thân ly" });
   });
 
   it("a four-face bag gives its four areas with the bag defaults and passes the save schema", () => {
@@ -64,38 +56,15 @@ describe("buildSaveInput", () => {
       file: savedFile(),
     });
     expect(input?.config.printAreas).toEqual([
-      { code: "FRONT", name: "Mặt trước", safeMarginMm: 5, bleedMm: 3 },
-      { code: "BACK", name: "Mặt sau", safeMarginMm: 5, bleedMm: 3 },
-      { code: "LEFT", name: "Hông trái", safeMarginMm: 5, bleedMm: 3 },
-      { code: "RIGHT", name: "Hông phải", safeMarginMm: 5, bleedMm: 3 },
+      { code: "FRONT", name: "Mặt trước" },
+      { code: "BACK", name: "Mặt sau" },
+      { code: "LEFT", name: "Hông trái" },
+      { code: "RIGHT", name: "Hông phải" },
     ]);
     expect(input?.config.surfaces.map((s) => s.meshName)).toEqual(FACES.map((f) => f.meshName));
     // No limit until the printer states one (a guessed 4 reached every storefront picture as a hint).
     expect(input?.config).toMatchObject({ code: "BAG-FACES", maxColors: null });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
-  });
-
-  it("a new bag sends the pre-filled glue flap and bottom fold, and the ones typed", () => {
-    const prefilled = buildSaveInput({
-      source: { model: bagModel, printMeshes: FACES },
-      stored: null,
-      defaults: defaultsFor("parametric-bag", null, bagModel),
-      file: savedFile(),
-    });
-    // BAG_BODY's gusset is 110: round2(0.6 × 110) = 66
-    expect(prefilled?.config.model).toMatchObject({ glueFlapMm: 20, bottomFoldMm: 66 });
-    const typed = buildSaveInput({
-      source: { model: bagModel, printMeshes: FACES },
-      stored: null,
-      defaults: {
-        ...defaultsFor("parametric-bag", null, bagModel),
-        glueFlapMm: 15,
-        bottomFoldMm: 40,
-      },
-      file: savedFile(),
-    });
-    expect(typed?.config.model).toMatchObject({ glueFlapMm: 15, bottomFoldMm: 40 });
-    expect(printConfigSaveInputSchema.safeParse(typed).success).toBe(true);
   });
 
   it("a bag with a top fold keeps it in the model", () => {
@@ -112,12 +81,12 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored,
-      defaults: { ...defaultsFor("parametric-cup", stored), seamMm: 6 },
+      defaults: { ...defaultsFor("parametric-cup", stored), rimMm: 6 },
     });
     expect(input?.file).toBeUndefined();
     expect(input).not.toHaveProperty("modelFileChecksum");
     expect(input?.stored).toMatchObject({ hasFile: true });
-    expect(input?.config.model).toEqual({ ...CUP, seamMm: 6 });
+    expect(input?.config.model).toEqual({ ...CUP, rimMm: 6 });
     expect(input?.config.code).toBe(stored.code);
     expect(input?.stored).toMatchObject({ templateId: "tpl-1", version: 3 });
     expect(input?.config.surfaces).toEqual(stored.model3d?.surfaces);
@@ -209,17 +178,15 @@ const BAG_MODEL: BagModel = {
   heightMm: 280,
   topFoldMm: 0,
 };
-const bagStored = (areas: { safe: number; bleed: number }[]) =>
+const bagStored = () =>
   cupDto({
     code: "BAG-X",
     name: "Túi X",
     model: { ...BAG_MODEL, heightMm: 320, topFoldMm: 40 },
-    printAreas: FACES.map((f, i) => ({
+    printAreas: FACES.map((f) => ({
       ...cupDto().printAreas[0],
       code: f.printAreaCode,
       name: f.printAreaCode,
-      safeMarginMm: areas[i]?.safe ?? 5,
-      bleedMm: areas[i]?.bleed ?? 3,
     })),
     model3d: { ...model3dWithFile(), surfaces: FACES },
   });
@@ -247,7 +214,7 @@ describe("buildSaveInput: a template written before files were required, saving 
   ])(
     "a bag with %s keeps its four areas and its table as stored, and passes the BE's rules",
     (_name, table) => {
-      const stored = cupDto({ ...bagStored([]), model3d: noFile(table) });
+      const stored = cupDto({ ...bagStored(), model3d: noFile(table) });
       let input: ReturnType<typeof buildSaveInput> = null;
       expect(() => (input = freeEdit(stored, "parametric-bag"))).not.toThrow();
       expect(input).not.toBeNull();
@@ -280,12 +247,12 @@ describe("buildSaveInput: a template written before files were required, saving 
   });
 
   it("a bag whose stored template has no print area at all gives nothing to save instead of throwing", () => {
-    const stored = cupDto({ ...bagStored([]), printAreas: [], model3d: noFile([]) });
+    const stored = cupDto({ ...bagStored(), printAreas: [], model3d: noFile([]) });
     expect(freeEdit(stored, "parametric-bag")).toBeNull();
   });
 });
 
-describe("buildSaveInput: bag top fold, kind change, per-area margins", () => {
+describe("buildSaveInput: bag top fold, kind change", () => {
   it("the top fold is added on the measured face height: the print area keeps the file's 280 mm", () => {
     const defaults = { ...defaultsFor("parametric-bag", null), topFoldMm: 40 };
     const source = { model: BAG_MODEL, printMeshes: FACES };
@@ -297,7 +264,7 @@ describe("buildSaveInput: bag top fold, kind change, per-area margins", () => {
   });
 
   it("a stored bag changing only its fold keeps the face height", () => {
-    const stored = bagStored([]);
+    const stored = bagStored();
     const input = buildSaveInput({
       source: null,
       stored,
@@ -309,7 +276,7 @@ describe("buildSaveInput: bag top fold, kind change, per-area margins", () => {
 
   it("a stored bag whose fold does not change sends its height exactly as read, whatever its decimals", () => {
     const odd = cupDto({
-      ...bagStored([]),
+      ...bagStored(),
       model: { ...BAG_MODEL, heightMm: 320.1234567, topFoldMm: 40.3 },
     });
     const input = buildSaveInput({
@@ -340,58 +307,17 @@ describe("buildSaveInput: bag top fold, kind change, per-area margins", () => {
     });
     expect(input?.config).toMatchObject({ code: "OLD-CUP", name: "Ly giấy cũ" });
   });
-
-  it("faces with their own margins keep them unless the person types a new value", () => {
-    const stored = bagStored([
-      { safe: 5, bleed: 3 },
-      { safe: 5, bleed: 3 },
-      { safe: 6, bleed: 4 },
-      { safe: 6, bleed: 4 },
-    ]);
-    const base = defaultsFor("parametric-bag", stored);
-    const kept = buildSaveInput({ source: null, stored, defaults: { ...base, handle: "flat" } });
-    expect(kept?.config.printAreas.map((a) => [a.safeMarginMm, a.bleedMm])).toEqual([
-      [5, 3],
-      [5, 3],
-      [6, 4],
-      [6, 4],
-    ]);
-    const changed = buildSaveInput({
-      source: null,
-      stored,
-      defaults: { ...base, safeMarginMm: 7 },
-    });
-    expect(changed?.config.printAreas.map((a) => [a.safeMarginMm, a.bleedMm])).toEqual([
-      [7, 3],
-      [7, 3],
-      [7, 4],
-      [7, 4],
-    ]);
-  });
 });
 
 describe("defaultsFor", () => {
   it("starts from the constants, per kind", () => {
-    expect(defaultsFor("parametric-cup", null)).toMatchObject({
-      safeMarginMm: 3,
-      bleedMm: 2,
-      seamMm: 8,
-      rimMm: 3,
-    });
-    expect(defaultsFor("parametric-bag", null)).toMatchObject({
-      safeMarginMm: 5,
-      bleedMm: 3,
-      topFoldMm: 0,
-    });
+    expect(defaultsFor("parametric-cup", null)).toMatchObject({ rimMm: 3 });
+    expect(defaultsFor("parametric-bag", null)).toMatchObject({ topFoldMm: 0 });
   });
 
   it("reads the stored configuration when it is of the same kind, the constants when it is not", () => {
-    const same = cupDto({ model: { ...CUP, seamMm: 5 } });
-    expect(defaultsFor("parametric-cup", same)).toMatchObject({
-      seamMm: 5,
-      safeMarginMm: 3,
-      bleedMm: 2,
-    });
-    expect(defaultsFor("parametric-bag", same)).toMatchObject({ safeMarginMm: 5, bleedMm: 3 });
+    const same = cupDto({ model: { ...CUP, rimMm: 5, material: "kraft" } });
+    expect(defaultsFor("parametric-cup", same)).toMatchObject({ rimMm: 5, cupMaterial: "kraft" });
+    expect(defaultsFor("parametric-bag", same)).toMatchObject({ topFoldMm: 0 });
   });
 });
