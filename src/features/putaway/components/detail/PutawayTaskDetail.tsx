@@ -21,7 +21,7 @@ import { DETAIL_GRID_CLASS } from "@/components/shared/DetailSection";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { PutawayConfirmCard, PUTAWAY_FIELD_IDS } from "./PutawayConfirmCard";
-import { PutawayInfoSection } from "./PutawayInfoSection";
+import { PutawayInfoSection, PutawayProfile } from "./PutawayInfoSection";
 import { PutawayStateCard } from "./PutawayStateCard";
 import { PutawaySuggestionsSection } from "./PutawaySuggestionsSection";
 import { usePutawayConfirm } from "./usePutawayConfirm";
@@ -96,7 +96,8 @@ function DetailContent({ taskId }: { taskId: string }) {
     // Nhiệm vụ của kho khác kho trên URL → chuyển sang đúng kho, không cất dưới kho sai (spec 2026-11-22 §2).
     // BE cũ chưa trả `warehouseId` (BE #394) thì hiện bình thường.
     <InWorkspaceWarehouse warehouseId={task.warehouseId} path={WORKSPACE_PATHS.putawayTask(taskId)}>
-      <h1 className="sr-only">{L.detailTitle(task.lpn ?? task.sku)}</h1>
+      {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (bin gợi ý + thẻ xác nhận) */}
+      <PutawayProfile task={task} />
       {gate.canConfirm ? (
         // `key` theo nhiệm vụ: đổi thùng (điều hướng) thì form + key idempotency làm lại từ đầu
         <ConfirmLayout key={task.id} task={task} onStale={() => void query.refetch()} />

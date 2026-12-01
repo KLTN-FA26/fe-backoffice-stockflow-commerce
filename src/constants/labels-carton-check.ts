@@ -93,6 +93,10 @@ export const CARTON_CHECK_UI_LABELS = {
     locked: "Đơn đã khoá",
     lockedYes: "Đã có thùng dán nhãn",
     lockedNo: "Chưa khoá",
+    // Object page ERP (backoffice-erp-ui B10–B11)
+    profile: "Hồ sơ phiên kiểm thùng",
+    lifecycle: "Vòng đời kiểm thùng",
+    task: "Nhiệm vụ",
   },
   notice: {
     waitingPick:

@@ -478,6 +478,11 @@ export const UI_LABELS = {
     // Chữ của màn nhiệm vụ lấy hàng (đặt ở đây, không viết thẳng trong component)
     taskTitle: (code: string) => `Nhiệm vụ ${code}`,
     taskInfoTitle: "Thông tin nhiệm vụ",
+    // Object page ERP (backoffice-erp-ui B10–B11)
+    taskProfile: "Hồ sơ nhiệm vụ lấy hàng",
+    taskLifecycle: "Vòng đời lấy hàng",
+    startedAt: "Bắt đầu lấy hàng",
+    pickedAt: "Lấy hàng xong",
     taskLinesCaption: "Dòng hàng của nhiệm vụ",
     taskEmptyTitle: "Chưa có nhiệm vụ lấy hàng",
     taskTableCaption: (shown: number, total: number) =>

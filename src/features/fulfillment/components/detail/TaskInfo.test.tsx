@@ -20,7 +20,7 @@ const task = {
 } as unknown as FulfillmentTask;
 
 describe("TaskInfo", () => {
-  it("BE gửi taskNumber → dòng số nhiệm vụ hiện số task PK-yyyyMMdd-nnnn, không lộ UUID (issue #286)", () => {
+  it("BE gửi taskNumber → tên đầu trang (h1) là số task PK-yyyyMMdd-nnnn, không lộ UUID (issue #286)", () => {
     render(
       <TaskInfo
         task={{ ...task, taskNumber: "PK-20261121-0007" }}
@@ -28,12 +28,11 @@ describe("TaskInfo", () => {
         orderNumber="SO-20261121-000001"
       />,
     );
-    expect(screen.getByText(FIELD.task)).toBeInTheDocument();
-    expect(screen.getByText("PK-20261121-0007")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "PK-20261121-0007" })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(TASK_ID);
   });
 
-  it("BE cũ chưa gửi taskNumber → không hiện dòng số nhiệm vụ và không lộ UUID của task", () => {
+  it("BE cũ chưa gửi taskNumber → tên đầu trang là id rút gọn, không lộ UUID của task", () => {
     render(<TaskInfo task={task} actor={actor} orderNumber="SO-20261121-000001" />);
     expect(screen.queryByText(FIELD.task)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(TASK_ID);

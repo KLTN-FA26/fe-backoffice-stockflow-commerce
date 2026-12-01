@@ -119,7 +119,7 @@ export function PickLinesSection({
   }
 
   return (
-    <Section title={L.sectionTitle} description={L.sectionDescription}>
+    <Section bare title={L.sectionTitle} description={L.sectionDescription}>
       {body()}
     </Section>
   );

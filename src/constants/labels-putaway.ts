@@ -9,7 +9,6 @@ type Column = (typeof C)[keyof typeof C];
 /** Nhãn module Cất hàng (docs 05) — danh sách nhiệm vụ và màn cất một thùng. */
 export const PUTAWAY_LABELS = {
   title: "Cất hàng",
-  detailTitle: (lpn: string) => `Cất thùng ${lpn}`,
   searchPlaceholder: "Tìm LPN, SKU, lô, vị trí, đơn, phiếu hoàn…",
   summarySearch: "Tìm kiếm chính",
   summaryColumns: "Cột hiển thị",
@@ -65,7 +64,11 @@ export const PUTAWAY_LABELS = {
 
 /** Màn cất một thùng: thông tin, bin gợi ý, xác nhận (docs 05 §4.3–4.4). */
 export const PUTAWAY_DETAIL_LABELS = {
-  general: "Thông tin chung",
+  // Object page ERP (backoffice-erp-ui B10–B11)
+  profile: "Hồ sơ nhiệm vụ cất hàng",
+  lifecycle: "Vòng đời cất hàng",
+  left: "Còn phải cất",
+  warehouse: "Kho",
   lpn: "LPN",
   sku: "SKU",
   lot: "Lô",
@@ -77,7 +80,8 @@ export const PUTAWAY_DETAIL_LABELS = {
   openReceipt: "Mở phiếu nhập",
   // WF-05 (docs 05 §4.4, 17 §4.15): nguồn gốc thùng gỡ cách ly — đọc từ sổ kho của chính thùng, không suy theo SKU
   origin: "Nguồn gốc hàng hoàn",
-  originHint: "Thùng hoàn về theo phiếu nhập hàng hoàn dưới đây; cất xong được giữ lại cho đơn nếu ca giao thất bại còn chờ.",
+  originHint:
+    "Thùng hoàn về theo phiếu nhập hàng hoàn dưới đây; cất xong được giữ lại cho đơn nếu ca giao thất bại còn chờ.",
   order: "Đơn hàng",
   shipment: "Shipment hoàn về",
   returnReceipt: "Phiếu nhập hàng hoàn",
@@ -227,7 +231,12 @@ export const PUTAWAY_TRIP_LABELS = {
   },
   myTrip: "Chuyến của tôi",
   openAction: "Chuyến cất hàng",
-  general: "Thông tin chuyến",
+  // Object page ERP (backoffice-erp-ui B10–B11)
+  profile: "Hồ sơ chuyến cất hàng",
+  lifecycle: "Vòng đời chuyến",
+  operator: "Người cất",
+  closedAt: "Kết thúc lúc",
+  warehouse: "Kho",
   status: "Trạng thái",
   cartonCount: "Số thùng",
   progress: "Đã cất",

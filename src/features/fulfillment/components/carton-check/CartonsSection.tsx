@@ -68,6 +68,7 @@ export function CartonsSection({
 
   return (
     <Section
+      bare
       title={L.cartons.title}
       description={L.cartons.description}
       actions={

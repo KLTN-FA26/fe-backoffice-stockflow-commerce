@@ -251,7 +251,8 @@ describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
 
   it("BE PICKED hiện đúng tên BE (Picked → Đã lấy), không đổi sang tên docs", async () => {
     renderDetail(IDENTITIES.warehouseStaff, pickedTask());
-    expect(await screen.findByText("Đã lấy")).toBeInTheDocument();
+    // Trạng thái ở đầu trang, thẻ thao tác và bước cuối của vòng đời đều dùng tên BE
+    expect((await screen.findAllByText("Đã lấy")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Hoàn tất")).toBeNull();
   });
 

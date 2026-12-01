@@ -12,11 +12,8 @@ import {
   WORKSPACE_PATHS,
 } from "@/constants";
 import { useWorkspaceHref } from "@/lib/workspace";
-import { formatDateTime } from "@/lib/format/date";
-import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
-import { MONO, taskCode } from "../primitives";
 import { CARTON_CHECK_BUTTON as BUTTON } from "./StartCheckButton";
 import { CompleteDialog } from "./CompleteDialog";
 import { StartCheckButton } from "./StartCheckButton";
@@ -25,7 +22,6 @@ import type { CartonCheckAccess } from "@/features/fulfillment/carton-check-life
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
 
-const S = UI_LABELS.cartonCheck.status;
 const N = UI_LABELS.cartonCheck.notice;
 
 function noActionText(session: CartonCheckSession, access: CartonCheckAccess): string | null {
@@ -36,7 +32,8 @@ function noActionText(session: CartonCheckSession, access: CartonCheckAccess): s
 }
 
 /**
- * Cột phải: trạng thái phiên, người bắt đầu, đơn đã khoá chưa và các thao tác cấp phiên — bắt đầu, hoàn tất. Bắt đầu chỉ
+ * Cột phải: các thao tác cấp phiên — bắt đầu, hoàn tất (trạng thái, người bắt đầu, đơn đã khoá nằm ở khung hồ sơ
+ * `CartonCheckProfile`). Bắt đầu chỉ
  * gọi `packing-start`; người khác bắt đầu trước thì BE `PACKING_TAKEN` (quản lý kho thì không), câu báo nêu tên người đó.
  */
 export function CartonCheckStatusCard({
@@ -54,47 +51,9 @@ export function CartonCheckStatusCard({
   const href = useWorkspaceHref();
   const [dialog, setDialog] = useState<"complete" | null>(null);
   const idle = waitingPick ? N.waitingPick : noActionText(session, access);
-  const starter = access.isOwner ? S.you : (session.startedByName ?? S.waiting);
 
   return (
     <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
-      <dl className="mb-4 space-y-2 text-[0.8125rem]">
-        {/* Trạm không có tiêu đề — số đơn của phiên nằm ở đây */}
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-ink-secondary">{UI_LABELS.fulfillment.field.order}</dt>
-          <dd className={`text-ink-primary truncate font-medium ${MONO}`}>
-            {session.orderNumber ?? taskCode(session.taskId, session.taskNumber)}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between">
-          <dt className="text-ink-secondary">{S.session}</dt>
-          <dd>
-            <StatusDot domain="pack" status={session.status} />
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-ink-secondary">{S.starter}</dt>
-          <dd className="text-ink-primary truncate font-medium">
-            {session.startedBy ? starter : S.waiting}
-          </dd>
-        </div>
-        {session.startedAt && (
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-ink-secondary">{S.startedAt}</dt>
-            <dd className="text-ink-primary tabular-nums">{formatDateTime(session.startedAt)}</dd>
-          </div>
-        )}
-        {session.completedAt && (
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-ink-secondary">{S.completedAt}</dt>
-            <dd className="text-ink-primary tabular-nums">{formatDateTime(session.completedAt)}</dd>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-ink-secondary">{S.locked}</dt>
-          <dd className="text-ink-primary">{session.orderLocked ? S.lockedYes : S.lockedNo}</dd>
-        </div>
-      </dl>
       <div className="space-y-2">
         {access.canStart && !waitingPick && <StartCheckButton session={session} />}
         {access.canWork && (

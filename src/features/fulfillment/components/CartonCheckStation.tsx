@@ -17,6 +17,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
 import { CartonCheckNotices } from "./carton-check/CartonCheckNotices";
+import { CartonCheckProfile } from "./carton-check/CartonCheckProfile";
 import { CartonCheckStatusCard } from "./carton-check/CartonCheckStatusCard";
 import { CartonLinesSection } from "./carton-check/CartonLinesSection";
 import { CartonScanSection } from "./carton-check/CartonScanSection";
@@ -73,12 +74,12 @@ function CartonCheckStationBody({
   const waitingPick = access.canStart && !!task && task.pickStatus !== PICK_STATUS.PICKED;
 
   return (
-    // Giao diện kiểu Vercel như chi tiết sản phẩm (globals.css `.surface-soft`). Không hiện tiêu đề —
-    // breadcrumb topbar đã có số đơn và link về hàng chờ; số đơn nằm ở đầu thẻ trạng thái.
+    // Giao diện kiểu Vercel như chi tiết sản phẩm (globals.css `.surface-soft`); số đơn là h1 của ObjectHeader.
     // Phiên của kho khác kho trên URL → chuyển sang đúng kho (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={session.warehouseId} path={WORKSPACE_PATHS.packingTask(id)}>
       <div className="surface-soft surface-compact">
-        <h1 className="sr-only">{`${cartonCheck.stationTitle} — ${session.orderNumber ?? taskCode(session.taskId, session.taskNumber)}`}</h1>
+        {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (quét, bảng thùng, thao tác) */}
+        <CartonCheckProfile session={session} access={access} />
         {sessionQuery.isError && (
           <Alert tone="warning" className="mb-3 print:hidden">
             {cartonCheck.notice.refetchFailed}{" "}

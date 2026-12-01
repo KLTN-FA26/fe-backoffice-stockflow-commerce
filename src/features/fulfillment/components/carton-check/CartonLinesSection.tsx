@@ -17,8 +17,8 @@ const TD = "px-3 py-2 text-[0.8125rem]";
  */
 export function CartonLinesSection({ session }: { session: CartonCheckSession }) {
   return (
-    <Section title={L.title} description={L.description}>
-      <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
+    <Section bare title={L.title} description={L.description}>
+      <div className="border-border-default bg-bg-surface overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full">
           <caption className="sr-only">{L.title}</caption>
           <thead className="bg-bg-subtle border-border-default border-b">

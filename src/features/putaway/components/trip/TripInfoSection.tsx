@@ -1,58 +1,76 @@
 "use client";
 
-import { Route } from "lucide-react";
-
-import { PUTAWAY_TRIP_LABELS } from "@/constants";
+import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_STATUS } from "@/constants";
 import { formatDateTime } from "@/lib/format";
+import { statusLabelVi } from "@/lib/status-map";
 import { tripProgress } from "@/features/putaway/trip-selectors";
 
-import { DetailSection } from "@/components/shared/DetailSection";
+import {
+  LifecycleSteps,
+  ObjectHeader,
+  ProfileFact,
+  ProfileFrame,
+} from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import type { ReactNode } from "react";
 import type { PutawayTrip } from "@/features/putaway/types";
 
 const L = PUTAWAY_TRIP_LABELS;
+const S = PUTAWAY_TRIP_STATUS;
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
+const stepLabel = (status: string) => statusLabelVi(status, "move") ?? status;
 
-function Item({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd
-        className={`text-ink-primary mt-0.5 truncate text-[0.8125rem] font-medium ${mono ? MONO : ""}`}
-      >
-        {children}
-      </dd>
-    </div>
-  );
+/** Vòng đời chuyến (docs 05 §4.5): Đang chất → Đang đi → Hoàn tất; đóng sớm (CLOSED) là nhánh riêng. */
+function lifecycleOf(status: PutawayTrip["status"]) {
+  if (status === S.CLOSED)
+    return { steps: [stepLabel(S.LOADING), stepLabel(S.CLOSED)], current: 2 };
+  const flow: string[] = [S.LOADING, S.IN_PROGRESS, S.COMPLETED];
+  return {
+    steps: flow.map(stepLabel),
+    current: status === S.COMPLETED ? flow.length : Math.max(flow.indexOf(status), 0),
+  };
 }
 
-/** "Thông tin chuyến" — trạng thái (domain `move`), tiến độ, mốc thời gian. Cùng lưới 2 / 4 cột với màn cất thùng. */
+/**
+ * Đầu trang + khung hồ sơ của một chuyến cất hàng (object page ERP — backoffice-erp-ui B10–B11): trạng thái (domain `move`),
+ * vòng đời, người cất, tiến độ, mốc thời gian. Thùng trên xe / lộ trình và thẻ thao tác nằm ở vùng làm việc bên dưới.
+ */
 export function TripInfoSection({ trip }: { trip: PutawayTrip }) {
   const progress = tripProgress(trip);
+  const { steps, current } = lifecycleOf(trip.status);
   return (
-    <DetailSection title={L.general} icon={Route}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 xl:grid-cols-4">
-        <Item label={L.status}>
-          <StatusDot domain="move" status={trip.status} size="sm" />
-        </Item>
-        <Item label={L.cartonCount} mono>
-          {progress.total}
-        </Item>
-        <Item label={L.progress} mono>
-          {L.progressValue(progress.placed, progress.total)}
-        </Item>
-        <Item label={L.startFrom} mono>
-          {trip.startLocationCode ?? "—"}
-        </Item>
-        <Item label={L.startedAt} mono>
+    <>
+      <ObjectHeader
+        name={L.title}
+        statusInline
+        status={<StatusDot domain="move" status={trip.status} size="sm" />}
+        meta={trip.operatorName ?? undefined}
+      />
+      <ProfileFrame
+        label={L.profile}
+        head={<LifecycleSteps label={L.lifecycle} steps={steps} current={current} />}
+      >
+        <ProfileFact label={L.operator}>{trip.operatorName ?? "—"}</ProfileFact>
+        <ProfileFact label={L.cartonCount}>
+          <span className={MONO}>{progress.total}</span>
+        </ProfileFact>
+        <ProfileFact label={L.progress}>
+          <span className={MONO}>{L.progressValue(progress.placed, progress.total)}</span>
+        </ProfileFact>
+        <ProfileFact label={L.warehouse}>
+          {trip.warehouseName ?? trip.warehouseCode ?? "—"}
+        </ProfileFact>
+        <ProfileFact label={L.startFrom}>
+          <span className={MONO}>{trip.startLocationCode ?? "—"}</span>
+        </ProfileFact>
+        <ProfileFact label={L.startedAt}>
           {trip.startedAt ? formatDateTime(trip.startedAt) : L.notStarted}
-        </Item>
-        <Item label={L.lastActivity} mono>
-          {formatDateTime(trip.lastActivityAt)}
-        </Item>
-      </dl>
-    </DetailSection>
+        </ProfileFact>
+        <ProfileFact label={L.lastActivity}>{formatDateTime(trip.lastActivityAt)}</ProfileFact>
+        <ProfileFact label={L.closedAt}>
+          {trip.closedAt ? formatDateTime(trip.closedAt) : "—"}
+        </ProfileFact>
+      </ProfileFrame>
+    </>
   );
 }
