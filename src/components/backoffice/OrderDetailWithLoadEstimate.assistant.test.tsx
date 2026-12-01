@@ -62,14 +62,16 @@ const assistantCalls = (get: Awaited<ReturnType<typeof renderScreen>>) =>
   get.mock.calls.filter(([url]) => url.startsWith("/assistant")).length;
 
 describe("OrderDetailWithLoadEstimate — khe trợ lý", () => {
-  it("cờ bật + sales-orders:READ → khối 'Vì sao đơn chưa chạy?' sau các khối cũ", async () => {
+  it("cờ bật + sales-orders:READ → khối 'Vì sao đơn chưa chạy?' ngay sau khung hồ sơ, trước thanh tab", async () => {
     await renderScreen(true);
     const panel = await screen.findByRole("region", { name: "Vì sao đơn chưa chạy?" });
     expect(await within(panel).findByText("Chờ quản lý kho xuất đợt")).toBeInTheDocument();
     expect(within(panel).getByText("Chờ kho")).toBeInTheDocument();
-    // Đặt sau tab của đơn (khối cũ cuối cùng)
+    // Chủ dự án chốt: trước thanh tab, sau khung hồ sơ đơn
     const tabs = screen.getByRole("tablist");
-    expect(tabs.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tabs.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    const profile = screen.getByRole("region", { name: "Hồ sơ đơn hàng" });
+    expect(profile.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("cờ tắt → không có khối, không lệnh mạng tới /assistant", async () => {

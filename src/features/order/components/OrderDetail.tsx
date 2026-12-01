@@ -156,6 +156,7 @@ function OrderDetailContent({
         actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
       />
       <OrderInfoCard order={order} can={can} />
+      {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
 
       {/* Dữ liệu xem / thao tác nhiều nhất hiện thẳng: cờ trễ, tình trạng sản xuất, dòng hàng */}
       <div className="mb-6 space-y-5">
@@ -218,7 +219,6 @@ function OrderDetailContent({
           returnWindowDays: contractReturnWindowDays,
         })}
       />
-      {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
     </div>
   );
 }

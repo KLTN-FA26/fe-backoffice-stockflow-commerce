@@ -24,7 +24,6 @@ export const ASSISTANT_NEXT_STEPS_LABELS = {
   truncated: "Còn vướng mắc khác",
   notLive: (statusLabel: string) => `Đơn không còn chạy: ${statusLabel}`,
   status: (statusLabel: string) => `Trạng thái: ${statusLabel}`,
-  loading: "Đang kiểm đơn",
   retry: "Thử lại",
 } as const;
 

@@ -32,11 +32,11 @@ function setup(
   return spy;
 }
 
-const settled = async (get: Parameters<typeof assistantCalls>[0]) =>
-  waitFor(() => {
-    expect(assistantCalls(get)).toBe(1);
-    expect(screen.queryByLabelText("Đang kiểm đơn")).not.toBeInTheDocument();
-  });
+/** Khối ẩn thì không có gì trên DOM để chờ: chờ lệnh đã gọi rồi cho nó trả kết quả. */
+const settled = async (get: Parameters<typeof assistantCalls>[0]) => {
+  await waitFor(() => expect(assistantCalls(get)).toBe(1));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+};
 
 describe("NextStepsPanel (contract §1.1)", () => {
   it("vướng mắc: chip waitingOn, tiêu đề (link /admin), chi tiết, việc tiếp theo, đợt + số tiền", async () => {
@@ -65,9 +65,24 @@ describe("NextStepsPanel (contract §1.1)", () => {
     ).toBeInTheDocument();
   });
 
-  it("movingNormally → một dòng 'Đơn đang chạy bình thường'", async () => {
+  it("movingNormally → chỉ một dòng gọn, không panel (không tiêu đề, không mô tả)", async () => {
     setup(() => ({ ...nextStepsFixture, blockers: [], notChecked: [], movingNormally: true }));
-    expect(await screen.findByText("Đơn đang chạy bình thường")).toBeInTheDocument();
+    const line = await screen.findByRole("region", { name: TITLE });
+    expect(within(line).getByText("Đơn đang chạy bình thường")).toBeInTheDocument();
+    expect(within(line).queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("đang tải → chưa vẽ gì (không khung chờ cao đẩy các khối cũ)", async () => {
+    const { get } = mockAssistantApi(SALES, { get: { [URL]: () => nextStepsFixture } });
+    get.mockImplementation(async (url: string) =>
+      url === "/identity/me/permissions"
+        ? { data: { roles: ["TEST"], permissions: SALES, dataScope: "ALL" } }
+        : new Promise(() => undefined),
+    );
+    renderAssistant(<NextStepsPanel orderNumber={ORDER} />);
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    expect(screen.queryByRole("region", { name: TITLE })).not.toBeInTheDocument();
+    expect(document.body.querySelector("[data-slot=skeleton]")).toBeNull();
   });
 
   it("đơn không còn chạy → statusLabel", async () => {
@@ -108,6 +123,8 @@ describe("NextStepsPanel (contract §1.1)", () => {
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được dữ liệu của trợ lý");
     expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    // Lỗi là một dòng Notice gọn, không panel có tiêu đề
+    expect(screen.queryByRole("heading", { name: TITLE })).not.toBeInTheDocument();
   });
 
   it("403 → khối tự ẩn", async () => {

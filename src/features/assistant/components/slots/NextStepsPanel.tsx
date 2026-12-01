@@ -12,7 +12,6 @@ import { formatMoney } from "@/lib/format/money";
 
 import { ToneDot } from "@/components/shared/column-helpers";
 import { DetailPanel } from "@/components/shared/DetailPanel";
-import { Skeleton } from "@/components/shared/Skeleton";
 
 import { useAssistantGate } from "../../gate";
 import { useNextSteps } from "../../queries";
@@ -21,6 +20,7 @@ import { AssistantChip } from "../AssistantChip";
 import { AssistantLink } from "../AssistantLink";
 import { SlotLoadError } from "./SlotLoadError";
 
+import type { ReactNode } from "react";
 import type { Blocker, NextSteps } from "../../types";
 
 const MONEY = "font-[family-name:var(--font-mono)] tabular-nums";
@@ -66,8 +66,6 @@ function NextStepsBody({ steps, currency }: { steps: NextSteps; currency: string
     .filter((label, index, all) => all.indexOf(label) === index);
   return (
     <div className="space-y-3">
-      {state === "moving" && <ToneDot tone="positive" label={L.moving} />}
-      {state === "notLive" && <ToneDot tone="muted" label={L.notLive(steps.statusLabel)} />}
       {state === "unchecked" && (
         <p className="text-ink-secondary text-[0.8125rem]">{L.status(steps.statusLabel)}</p>
       )}
@@ -90,9 +88,24 @@ function NextStepsBody({ steps, currency }: { steps: NextSteps; currency: string
   );
 }
 
+/** Một dòng gọn (đơn chạy bình thường / không còn chạy): không chiếm khung lớn trước thanh tab. */
+function CompactLine({ children }: { children: ReactNode }) {
+  return (
+    <section aria-label={L.title} className="mb-5 flex flex-wrap items-center gap-2">
+      <AssistantChip label={ASSISTANT_LABELS.badge} tone="info" />
+      {children}
+    </section>
+  );
+}
+
 /**
- * "Vì sao đơn chưa chạy?" (contract §1.1) — khe `assistantSlot` của chi tiết đơn, đặt sau các khối cũ. Gợi ý của trợ lý,
- * không đổi gì trên đơn. Phần chưa kiểm được hiện "Chưa kiểm được: …", không bao giờ "không có gì chặn".
+ * "Vì sao đơn chưa chạy?" (contract §1.1) — khe `assistantSlot` của chi tiết đơn, đặt ngay sau khung hồ sơ, trước thanh
+ * tab (chủ dự án chốt: dữ liệu dùng thường xuyên hiện thẳng — backoffice-erp-ui B12). Gợi ý của trợ lý, không đổi gì trên
+ * đơn. Phần chưa kiểm được hiện "Chưa kiểm được: …", không bao giờ "không có gì chặn".
+ *
+ * Không làm nhảy các khối cũ: đang tải → chưa vẽ gì (phần lớn đơn chỉ ra một dòng gọn, khung chờ cao rồi co lại là nhảy
+ * hai lần; khối hiện ra một lần khi có kết quả); lỗi → một dòng `Notice`; đơn chạy bình thường / không còn chạy → một
+ * dòng; chỉ khi có vướng mắc / phần chưa kiểm mới là panel đầy đủ.
  */
 export function NextStepsPanel({
   orderNumber,
@@ -105,25 +118,36 @@ export function NextStepsPanel({
   // Backend phải re-check: `@RequiresPermission(sales-orders:READ)` + phạm vi kho như danh sách đơn
   const enabled = useAssistantGate(ASSISTANT_PERMISSIONS.nextSteps);
   const query = useNextSteps(orderNumber, enabled);
-  if (!enabled) return null;
-  if (query.isError && isForbidden(query.error)) return null;
+  if (!enabled || query.isPending) return null;
+  if (query.isError) {
+    if (isForbidden(query.error)) return null;
+    return (
+      <div aria-label={L.title} role="region" className="mb-5">
+        <SlotLoadError
+          error={query.error}
+          retryLabel={L.retry}
+          onRetry={() => void query.refetch()}
+        />
+      </div>
+    );
+  }
+  const state = nextStepsState(query.data);
+  if (state === "moving")
+    return (
+      <CompactLine>
+        <ToneDot tone="positive" label={L.moving} />
+      </CompactLine>
+    );
+  if (state === "notLive")
+    return (
+      <CompactLine>
+        <ToneDot tone="muted" label={L.notLive(query.data.statusLabel)} />
+      </CompactLine>
+    );
   return (
-    <div className="mt-6">
+    <div className="mb-5">
       <DetailPanel title={L.title} description={L.description}>
-        {query.isPending ? (
-          <div aria-busy="true" aria-label={L.loading} className="space-y-2">
-            <Skeleton className="h-5 w-1/3" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : query.isError ? (
-          <SlotLoadError
-            error={query.error}
-            retryLabel={L.retry}
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <NextStepsBody steps={query.data} currency={currency} />
-        )}
+        <NextStepsBody steps={query.data} currency={currency} />
       </DetailPanel>
     </div>
   );

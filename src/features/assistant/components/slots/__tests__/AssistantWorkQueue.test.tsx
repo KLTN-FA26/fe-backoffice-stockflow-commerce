@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/error";
 
 import { workQueueFixture } from "../../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../../__fixtures__/render";
-import { AssistantShiftSummary } from "../work-queue/AssistantShiftSummary";
+import { AssistantShiftSummary, SHIFT_STRIP_CLASS } from "../work-queue/AssistantShiftSummary";
 import { AssistantWorkQueue } from "../work-queue/AssistantWorkQueue";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -164,7 +164,7 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
     expect(call?.[1]).toMatchObject({ params: { warehouse: "HCM" } });
   });
 
-  it("đang tải: khung chờ một hàng thấp, không phải lưới thẻ", async () => {
+  it("đang tải: khung chờ CÙNG chiều cao dải thật (bản đồ không nhảy hai lần)", async () => {
     const { get } = setup(
       READER,
       () => workQueueFixture,
@@ -174,7 +174,36 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
     hang(get);
     const busy = await screen.findByLabelText("Đang tải việc cần xử lý");
     expect(busy).toHaveAttribute("aria-busy", "true");
-    expect(busy.className).toContain("h-5");
+    for (const cls of SHIFT_STRIP_CLASS.split(" ")) expect(busy.className).toContain(cls);
+  });
+
+  it("có dữ liệu: dải dùng đúng lớp chiều cao của khung chờ", async () => {
+    setup(READER, () => workQueueFixture, true, <AssistantShiftSummary prefix="HCM" />);
+    const strip = await screen.findByRole("region", { name: "Tóm tắt đầu ca — kho HCM" });
+    for (const cls of SHIFT_STRIP_CLASS.split(" ")) expect(strip.className).toContain(cls);
+  });
+
+  it.each<[string, () => unknown]>([
+    [
+      "403",
+      () => {
+        throw new ApiError(403, "FORBIDDEN", "x");
+      },
+    ],
+    [
+      "lỗi 5xx",
+      () => {
+        throw new ApiError(500, "INTERNAL_ERROR", "x");
+      },
+    ],
+    ["không section nào", () => ({ generatedAt: "2026-12-02T01:30:00Z", sections: [] })],
+  ])("%s → không render gì, kể cả khung giữ chỗ", async (_name, handler) => {
+    const { get } = setup(READER, handler, true, <AssistantShiftSummary prefix="HCM" />);
+    await waitFor(() => expect(assistantCalls(get)).toBe(1));
+    await settle();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Đang tải việc cần xử lý")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("404 WAREHOUSE_NOT_FOUND → khối tự ẩn", async () => {
@@ -189,6 +218,7 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
     await waitFor(() => expect(assistantCalls(get)).toBe(1));
     await settle();
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Đang tải việc cần xử lý")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
