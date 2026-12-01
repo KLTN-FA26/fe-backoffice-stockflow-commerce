@@ -133,6 +133,10 @@ describe("Đặt xe — hãng thường (MANUAL / WEBHOOK_LOAD)", () => {
     expect(within(dialog).queryByText(A.stops)).not.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(F.bookDialog.vehiclePlate), "51C-628.14");
     await user.type(within(dialog).getByLabelText(F.bookDialog.waybillNo), "GHN-777");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
+      "1900000",
+    );
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     const [url, body] = post.mock.calls[0] ?? [];
@@ -141,6 +145,7 @@ describe("Đặt xe — hãng thường (MANUAL / WEBHOOK_LOAD)", () => {
       carrierId: "car-ghn",
       vehiclePlate: "51C-628.14",
       waybillNo: "GHN-777",
+      agreedPrice: 1_900_000,
     });
     // Chuyến sang VEHICLE_BOOKED có mã: thẻ mã vận đơn hiện mã
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

@@ -106,6 +106,8 @@ const bookBody = (extra: Record<string, unknown> = {}) => ({
   carrierId: MANUAL_CARRIER,
   vehiclePlate: "51C-1",
   driverName: "Trần Văn Lái",
+  // VC-11: hãng không có API phải có giá đã thoả thuận (chưa VAT) — 1 ₫ luôn dưới ngân sách chuyến của mock
+  agreedPrice: 1,
   ...extra,
 });
 const handoverBody = (version: number, extra: Record<string, unknown> = {}) => ({

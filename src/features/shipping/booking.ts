@@ -25,7 +25,8 @@ export function pickupInstant(local: string | undefined): string | undefined {
 
 /**
  * Thân yêu cầu đặt xe. Hãng API: chỉ hãng + giờ hẹn + thứ tự điểm giao (E26: đúng các lô trên biên bản). Hãng thường: hãng +
- * biển số / tài xế / SĐT / mã vận đơn nếu đã có. `stops` rỗng → để BE dùng thứ tự biên bản.
+ * biển số / tài xế / SĐT / mã vận đơn nếu đã có + giá đã thoả thuận chưa VAT (VC-11). `stops` rỗng → để BE dùng thứ tự
+ * biên bản.
  */
 export function bookingRequestBody(
   values: BookingValues,
@@ -45,6 +46,7 @@ export function bookingRequestBody(
     driverName: values.driverName,
     driverPhone: values.driverPhone,
     waybillNo: values.waybillNo,
+    agreedPrice: values.agreedPrice,
   };
 }
 

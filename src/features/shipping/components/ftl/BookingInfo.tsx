@@ -1,7 +1,14 @@
 "use client";
 
 import { LOAD_STATUS, UI_LABELS } from "@/constants";
+import { FREIGHT_BUDGET_STATUS } from "@/constants/freight";
+import {
+  FREIGHT_BOOKING_LABELS as FB,
+  FREIGHT_BUDGET_STATUS_LABELS,
+  FREIGHT_PRICE_SOURCE_LABELS,
+} from "@/constants/labels-freight";
 import { formatDateTime } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format/money";
 import { isApiBookedLoad } from "@/features/shipping/ftl-selectors";
 
 import { formatPhone } from "../../format-phone";
@@ -12,6 +19,8 @@ import type { Load } from "@/features/shipping/types";
 const B = UI_LABELS.shipping.ftl.booking;
 const F = UI_LABELS.shipping.field;
 const CONNECTION = UI_LABELS.shipping.waybill.carriers.connectionType;
+/** Nguồn giá vắng / lạ (BE tolerant enum). */
+const UNKNOWN = "UNKNOWN";
 
 /** "Cách đặt xe": hãng tích hợp API là "Đặt xe tự động qua <hãng>"; hãng khác theo kiểu kết nối (không còn nhãn kỹ thuật "Tích hợp API đặt xe"). */
 function bookingWay(load: Load): string | null {
@@ -62,6 +71,32 @@ export function BookingInfo({ load }: { load: Load }) {
           <InfoItem label={B.bookedBy} value={load.bookedByName ?? "—"} />
         </>
       )}
+      {booked && <BookedPrice load={load} />}
     </div>
+  );
+}
+
+/**
+ * Giá đặt xe đã lưu (VC-11; HOP-DONG-API §3.4 F4): giá chưa VAT, VAT của hãng (chỉ giá ước tính của hãng API), nguồn giá và
+ * ngân sách chuyến lúc đặt. Chuyến đặt trước khi áp dụng không có giá → một dòng "Chưa ghi giá".
+ */
+function BookedPrice({ load }: { load: Load }) {
+  if (load.bookedPrice == null) return <InfoItem label={FB.bookedPrice} value={FB.unpriced} />;
+  const budget =
+    load.freightBudget == null
+      ? FREIGHT_BUDGET_STATUS_LABELS[load.freightBudgetStatus ?? FREIGHT_BUDGET_STATUS.NONE]
+      : formatMoney(load.freightBudget, "VND");
+  return (
+    <>
+      <InfoItem label={FB.bookedPrice} value={formatMoney(load.bookedPrice, "VND")} mono />
+      {load.bookedPriceVat != null && (
+        <InfoItem label={FB.bookedVat} value={formatMoney(load.bookedPriceVat, "VND")} mono />
+      )}
+      <InfoItem
+        label={FB.bookedSource}
+        value={FREIGHT_PRICE_SOURCE_LABELS[load.bookedPriceSource ?? UNKNOWN]}
+      />
+      <InfoItem label={FB.bookedBudget} value={budget} mono={load.freightBudget != null} />
+    </>
   );
 }

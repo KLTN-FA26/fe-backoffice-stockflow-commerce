@@ -6,6 +6,7 @@
 
 import { MOCK_DISPATCHER, type DispatchState, type MockLoad } from "./mock-dispatch-store";
 import { loadDetailView } from "./mock-dispatch-view";
+import { checkManualFreight, freightMock } from "./mock-freight-store";
 import { fail, ok, validationFailed } from "./mock-route-utils";
 
 import type { MockResponseShape } from "./mock-route-utils";
@@ -50,7 +51,9 @@ function bookThroughApi(
     text(body.vehiclePlate) ||
     text(body.driverName) ||
     text(body.driverPhone) ||
-    text(body.waybillNo)
+    text(body.waybillNo) ||
+    // VC-11 / §8 O-7: giá của hãng API là ước tính BE tự lấy — gửi giá là 400
+    body.agreedPrice !== undefined
   ) {
     return validationFailed(
       "carrierId",
@@ -122,6 +125,17 @@ export function book(
   const given = text(body.waybillNo);
   if (given && !WAYBILL.test(given))
     return validationFailed("waybillNo", "1-64 printable characters, no spaces");
+  // VC-11 / VC-12: giá đã thoả thuận bắt buộc, so với ngân sách chuyến
+  const freight = checkManualFreight(
+    load,
+    loadDetailView(state, load).expectedPackageCount,
+    carrierId,
+    body.agreedPrice,
+  );
+  if ("refusal" in freight)
+    return freight.refusal === "required"
+      ? validationFailed("agreedPrice", "must not be null for a carrier without a booking API")
+      : fail(409, "FREIGHT_OVERRUN_APPROVAL_REQUIRED", `Load ${load.code} is over its budget`);
   // Bỏ trống: giữ mã đang có khi vẫn cùng hãng, bỏ khi đổi hãng (mã là của một hãng — DispatchLoad.book)
   const waybillNo = given || (carrierId === load.carrierId ? load.waybillNo : null);
   if (waybillNo && waybillHeldBy(state, load, carrierId, waybillNo)) {
@@ -181,6 +195,8 @@ export function cancelBooking(
   load.driverName = null;
   load.driverPhone = null;
   load.waybillNo = null;
+  // ck_dispatch_load_price_planned: về PLANNED thì xoá giá đặt (VC-11)
+  freightMock.booked.delete(load.loadId);
   load.status = "PLANNED";
   load.ftl.bookedAt = null;
   load.ftl.bookedBy = null;

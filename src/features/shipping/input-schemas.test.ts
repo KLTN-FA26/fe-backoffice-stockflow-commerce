@@ -118,7 +118,8 @@ describe("deliveryOutcomeInputSchema", () => {
 
 describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
   it("giờ hẹn gõ tay: chỉ nhận yyyy-MM-ddTHH:mm; chữ dở / ngày 31/11 không bị coi là 'bỏ trống = sớm nhất'", () => {
-    const base = { carrierId: "c1" };
+    // Hãng có API: không cần giá đã thoả thuận (VC-11) — các ca dưới kiểm các ô khác
+    const base = { carrierId: "c1", apiBooking: true };
     expect(bookingInputSchema.parse({ ...base, pickupAt: "2026-11-27T08:30" }).pickupAt).toBe(
       "2026-11-27T08:30",
     );
@@ -131,9 +132,17 @@ describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
   });
 
   it("chỉ hãng là bắt buộc; biển số, tài xế, SĐT tuỳ chọn, cắt khoảng trắng, rỗng → vắng", () => {
-    expect(firstMessage(bookingInputSchema.safeParse({ carrierId: "" }))).toBe(MSG.carrierRequired);
+    expect(firstMessage(bookingInputSchema.safeParse({ carrierId: "", apiBooking: true }))).toBe(
+      MSG.carrierRequired,
+    );
     expect(
-      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: "  ", driverName: " " }),
+      bookingInputSchema.parse({
+        carrierId: "c1",
+        vehiclePlate: "  ",
+        driverName: " ",
+        agreedPrice: "1900000",
+        apiBooking: false,
+      }),
     ).toEqual({
       carrierId: "c1",
       vehiclePlate: undefined,
@@ -141,14 +150,17 @@ describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
       driverPhone: undefined,
       waybillNo: undefined,
       pickupAt: undefined,
+      agreedPrice: 1_900_000,
+      apiBooking: false,
     });
     expect(
-      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: " 51C-1 " }).vehiclePlate,
+      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: " 51C-1 ", apiBooking: true })
+        .vehiclePlate,
     ).toBe("51C-1");
   });
 
   it("giới hạn độ dài theo BE: biển số 20, tài xế 120, SĐT 32", () => {
-    const base = { carrierId: "c1" };
+    const base = { carrierId: "c1", apiBooking: true };
     expect(
       bookingInputSchema.safeParse({
         ...base,
@@ -185,7 +197,7 @@ describe("cancelBookingInputSchema — huỷ đặt xe", () => {
 });
 
 describe("bookingInputSchema — mã vận đơn và giờ hẹn lấy hàng (BE BookingRequest)", () => {
-  const base = { carrierId: "c1" };
+  const base = { carrierId: "c1", apiBooking: true };
 
   it("mã vận đơn tuỳ chọn: rỗng → vắng, có thì cắt khoảng trắng", () => {
     expect(bookingInputSchema.parse({ ...base, waybillNo: "  " }).waybillNo).toBeUndefined();
