@@ -38,7 +38,7 @@ import {
 } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
 
-import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 const QT_9001 = "1600be93-80dd-a049-8727-200af2bff2b2";
@@ -55,21 +55,31 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 /** Giá trị form chưa qua zod — để mô phỏng thứ form FE đã chặn nhưng BE vẫn phải từ chối. */
-function rawForm(over: Partial<QuoteFormValues> = {}): QuoteFormValues {
+function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
   return {
     customerId: WF02_DEMO_CUSTOMER_ID,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
-    lines: [{ sku: XANH_SKU, cartons: "60", hasCustomerPrice: true, tiers: [] }],
+    lines: [
+      {
+        sku: XANH_SKU,
+        cartons: "60",
+        hasCustomerPrice: true,
+        tiers: [],
+        batchCartons: [],
+        shippingSurchargePerCarton: "",
+      },
+    ],
     plateFees: [],
-    shippingFee: "",
-    hasShippingFee: false,
+    plannedDeliveryBatches: "1",
+    deliveryAddressId: "",
+    originWarehouseId: "",
     ...over,
   };
 }
 
-function form(over: Partial<QuoteFormValues> = {}) {
+function form(over: Partial<QuoteFormOutput> = {}) {
   return quoteFormSchema.parse(rawForm(over));
 }
 
@@ -201,6 +211,8 @@ describe("POST /quotes", () => {
               sku: XANH_SKU,
               cartons: "10",
               hasCustomerPrice: false,
+              batchCartons: [],
+              shippingSurchargePerCarton: "",
               tiers: [{ minQuantity: "20", unitPrice: "1250" }],
             },
           ],
@@ -216,7 +228,16 @@ describe("POST /quotes", () => {
       createQuote({
         requestId: crypto.randomUUID(),
         values: form({
-          lines: [{ sku: "SKU-001-BLK-L", cartons: "5", hasCustomerPrice: true, tiers: [] }],
+          lines: [
+            {
+              sku: "SKU-001-BLK-L",
+              cartons: "5",
+              hasCustomerPrice: true,
+              tiers: [],
+              batchCartons: [],
+              shippingSurchargePerCarton: "",
+            },
+          ],
         }),
       }),
     );

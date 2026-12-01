@@ -66,6 +66,8 @@ interface DraftLine {
   sku: string;
   cartons: number;
   tiers: MockQuoteTier[] | null;
+  batchCartons: number[] | null;
+  shippingSurchargePerCarton: number | null;
 }
 interface DraftFee {
   kind: QuoteFeeKind | null;
@@ -115,7 +117,18 @@ function readLines(raw: unknown, errors: MockFieldError[]): DraftLine[] {
         return { minQuantity: minQuantity ?? 0, unitPrice: unitPrice ?? 0 };
       });
     }
-    return { sku: sku.toUpperCase(), cartons: cartons ?? 0, tiers };
+    // HOP-DONG-API shipping-fee §1.2 / §1.6: kept as sent; the mock does not re-check the batch rules.
+    const batchCartons = Array.isArray(line.batchCartons)
+      ? line.batchCartons.map((value) => wholeNumber(value, 0) ?? 0)
+      : null;
+    const shippingSurchargePerCarton = wholeNumber(line.shippingSurchargePerCarton, 0);
+    return {
+      sku: sku.toUpperCase(),
+      cartons: cartons ?? 0,
+      tiers,
+      batchCartons,
+      shippingSurchargePerCarton,
+    };
   });
 }
 
@@ -356,9 +369,34 @@ function buildOffer(customerId: string, draft: Draft): Offer {
       taxRate: taxClass === null ? null : taxRateOn(taxClass, today),
       acceptedCartons: null,
       acceptedUnitPrice: null,
+      batchCartons: line.batchCartons,
+      shippingSurchargePerCarton: line.shippingSurchargePerCarton,
     };
   });
   const fees = buildFees(draft.fees, skus, today);
+  // VC-1 / VC-2 (§1.6): with surcharges the shipping fee is Σ surcharge × cartons, never typed.
+  const surcharged = draft.lines.filter((line) => line.shippingSurchargePerCarton !== null);
+  if (surcharged.length > 0) {
+    if (fees.some((fee) => fee.kind === "SHIPPING_FEE"))
+      refuse(
+        400,
+        "QUOTE_SHIPPING_FEE_DERIVED",
+        "Phí vận chuyển bằng tổng phụ phí theo thùng của các dòng, không nhập tay.",
+      );
+    const shipping = surcharged.reduce(
+      (sum, line) => sum + (line.shippingSurchargePerCarton ?? 0) * line.cartons,
+      0,
+    );
+    if (shipping > 0)
+      fees.push({
+        id: crypto.randomUUID(),
+        kind: "SHIPPING_FEE",
+        sku: null,
+        amount: shipping,
+        taxClass: "STANDARD",
+        taxRate: taxRateOn("STANDARD", today),
+      });
+  }
   if (draft.requestedDeliveryDate && draft.requestedDeliveryDate < today)
     refuseInvalid("Ngày giao khách yêu cầu không được ở quá khứ.");
   const twice = skus.find((sku, i) => skus.indexOf(sku) !== i);

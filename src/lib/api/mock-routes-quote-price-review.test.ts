@@ -36,7 +36,7 @@ import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, XANH_SKU, addDays, vnDay } from "./m
 import { resetQuoteMockStore } from "./mock-quote-store";
 import { resetStandardPriceMockStore } from "./mock-standard-price-store";
 
-import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 const MANAGER = "aaaa0000-0000-4000-8000-00000000000a";
@@ -70,15 +70,25 @@ function signInAs(userId: string, fullName: string) {
 }
 
 function form(tiers: { minQuantity: string; unitPrice: string }[]) {
-  const raw: QuoteFormValues = {
+  const raw: QuoteFormOutput = {
     customerId: WF02_DEMO_CUSTOMER_ID,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
-    lines: [{ sku: XANH_SKU, cartons: "60", hasCustomerPrice: true, tiers }],
+    lines: [
+      {
+        sku: XANH_SKU,
+        cartons: "60",
+        hasCustomerPrice: true,
+        tiers,
+        batchCartons: [],
+        shippingSurchargePerCarton: "",
+      },
+    ],
     plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
-    shippingFee: "",
-    hasShippingFee: false,
+    plannedDeliveryBatches: "1",
+    deliveryAddressId: "",
+    originWarehouseId: "",
   };
   return quoteFormSchema.parse(raw);
 }

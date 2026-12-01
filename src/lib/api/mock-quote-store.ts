@@ -41,6 +41,9 @@ export interface MockQuoteLine {
   taxRate: number | null;
   acceptedCartons: number | null;
   acceptedUnitPrice: number | null;
+  /** VC-10 / VC-2 (HOP-DONG-API shipping-fee §1.2, §1.6): cartons per batch and the surcharge per carton, when sent. */
+  batchCartons?: number[] | null;
+  shippingSurchargePerCarton?: number | null;
 }
 
 export interface MockQuoteFee {
@@ -394,6 +397,8 @@ export function quoteView(quote: MockQuote) {
       taxRate: line.taxRate,
       proposedTax,
       acceptedTax,
+      batchCartons: line.batchCartons ?? null,
+      shippingSurchargePerCarton: line.shippingSurchargePerCarton ?? null,
     };
   });
   const fees = quote.fees.map((fee) => {
@@ -418,6 +423,10 @@ export function quoteView(quote: MockQuote) {
     revision: quote.revision,
     validUntil: quote.validUntil,
     terms: quote.terms,
+    // VC-1: the shipping fee line is derived when every line carries its surcharge (no budget estimate in the mock).
+    shippingFeeDerived:
+      quote.lines.length > 0 &&
+      quote.lines.every((line) => line.shippingSurchargePerCarton != null),
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
     lines,
