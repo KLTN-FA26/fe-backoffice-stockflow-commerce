@@ -3,38 +3,35 @@
 import { ArrowLeft } from "lucide-react";
 
 import { INVENTORY_LABELS } from "@/constants/inventory";
+import { QUARANTINE_RETURN_LABELS } from "@/constants/labels-quarantine-returns";
 import { STOCK_PACKAGE_PERMISSIONS, WAREHOUSE_LOCATION_PERMISSIONS } from "@/constants/permissions";
 import { QUARANTINE_LABELS, QUARANTINE_LIMITS } from "@/constants/quarantine";
 
 import { usePermissionChecker } from "@/lib/auth";
-import { formatDateTime } from "@/lib/format/date";
 import { useWarehouseAreas } from "@/lib/references/warehouse-layout";
 import { useAppStore } from "@/lib/store/use-app-store";
 
 import { ScanInput } from "@/components/backoffice/ScanInput";
+import { Alert } from "@/components/shared/Alert";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
 import { quarantineActionError } from "../quarantine-errors";
-import {
-  cartonStatusLabel,
-  isOpenedOnReturn,
-  isQuarantined,
-  returnOwnershipBadge,
-} from "../quarantine-lifecycle";
-import { useCarton } from "../quarantine-queries";
+import { useCarton, useQuarantinedReturns } from "../quarantine-queries";
+import { findReturn } from "../quarantine-return-selectors";
 import { cartonLookupInput } from "../quarantine-schemas";
 import { useQuarantineFilters } from "../use-quarantine-filters";
+import { useQuarantineReturnScan } from "../use-quarantine-return-scan";
 import { InventoryOffline } from "./InventoryFeedback";
 import { InventoryPermissionGate } from "./InventoryPermissionGate";
-import { QuarantineActions } from "./QuarantineActions";
+import { QuarantineCartonCard } from "./QuarantineCartonCard";
 import { QuarantineList } from "./QuarantineList";
-
-import type { StockPackageDetail } from "../quarantine-types";
+import { QuarantineReturnCartons } from "./QuarantineReturnCartons";
+import { QuarantineReturnList } from "./QuarantineReturnList";
 
 const L = QUARANTINE_LABELS;
+const R = QUARANTINE_RETURN_LABELS.selected;
 
 export function QuarantineDecision() {
   return (
@@ -58,33 +55,44 @@ function useDefaultQuarantineArea(): string | null {
   return areas.data?.find((area) => area.type === "QUARANTINE")?.locationCode ?? null;
 }
 
+/**
+ * Màn Cách ly (docs 20 §4.8, WF-05 §4.4): danh sách đơn có hàng hoàn đang cách ly → LPN dự kiến của một phiếu hoàn →
+ * một thùng. Quét tay một LPN và danh sách thùng theo khu vẫn giữ cho hàng cách ly khác (thùng lỗi phát hiện sau nhập).
+ */
 function QuarantineDecisionContent() {
-  // LPN, khu và SKU trên URL: F5 / sao chép link giữ nguyên thùng / khu đang xem (state-persistence).
+  // LPN, khu, SKU và phiếu hoàn đang xử lý trên URL: F5 / sao chép link giữ nguyên (state-persistence).
   const filters = useQuarantineFilters(useDefaultQuarantineArea());
+  const returns = useQuarantinedReturns();
+  const entry = findReturn(returns.data, filters.receipt);
+  const scan = useQuarantineReturnScan(entry, (lpn) => void filters.openCarton(lpn));
   const parsed = cartonLookupInput.safeParse({ lpn: filters.lpn });
   const carton = useCarton(parsed.success ? parsed.data.lpn : "");
+  const receiptGone = Boolean(filters.receipt) && returns.isSuccess && !entry;
   return (
     <div className="surface-soft surface-compact space-y-[var(--card-pad)]">
       <h1 className="sr-only">{L.title}</h1>
       <InventoryOffline />
       <ScanInput
         id="quarantine-lpn"
-        label={L.lookupLabel}
-        placeholder={L.lookupPlaceholder}
+        label={entry ? R.scanLabel : L.lookupLabel}
+        placeholder={entry ? R.scanPlaceholder : L.lookupPlaceholder}
         maxLength={QUARANTINE_LIMITS.lpnLength}
-        onScan={(code) => void filters.openCarton(code.toUpperCase())}
+        feedback={scan.feedback}
+        onScan={scan.onScan}
       />
-      {!parsed.success ? (
-        <QuarantineList filters={filters} />
-      ) : (
+      {receiptGone && <Alert tone="info">{R.gone}</Alert>}
+      {parsed.success ? (
         <>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => void filters.closeCarton()}
+            onClick={() => {
+              scan.clear();
+              void filters.closeCarton();
+            }}
           >
-            <ArrowLeft className="size-3.5" aria-hidden="true" /> {L.backToList}
+            <ArrowLeft className="size-3.5" aria-hidden="true" /> {entry ? R.back : L.backToList}
           </Button>
           {carton.isLoading ? (
             <PageSkeleton variant="detail" />
@@ -99,48 +107,29 @@ function QuarantineDecisionContent() {
               }
             />
           ) : (
-            carton.data && <CartonCard carton={carton.data} />
+            carton.data && (
+              <QuarantineCartonCard
+                carton={carton.data}
+                returnReceiptId={entry?.origin.returnReceiptId ?? null}
+              />
+            )
           )}
         </>
+      ) : entry ? (
+        <QuarantineReturnCartons
+          entry={entry}
+          onBack={() => {
+            scan.clear();
+            void filters.closeReturn();
+          }}
+          onOpen={(lpn) => void filters.openCarton(lpn)}
+        />
+      ) : (
+        <>
+          <QuarantineReturnList onOpen={(receiptId) => void filters.openReturn(receiptId)} />
+          <QuarantineList filters={filters} />
+        </>
       )}
-    </div>
-  );
-}
-
-function CartonCard({ carton }: { carton: StockPackageDetail }) {
-  const facts = [
-    [L.lpn, carton.lpn],
-    [L.sku, carton.sku],
-    [L.lot, carton.lotNumber],
-    [L.location, carton.locationCode],
-    [L.onHand, carton.onHand.toLocaleString("vi-VN")],
-    [L.reserved, carton.reserved.toLocaleString("vi-VN")],
-    [L.stockStatus, isQuarantined(carton) ? L.quarantined : L.notQuarantined],
-    ...(isOpenedOnReturn(carton)
-      ? ([
-          [
-            L.openedOnReturn,
-            carton.returnOpenedAt ? formatDateTime(carton.returnOpenedAt) : L.openedOnReturnYes,
-          ],
-        ] as const)
-      : []),
-    // Audit r3 RAD-4: "Chờ duyệt hoàn tiền — RMA-…" / "Hàng của khách (giữ hộ) — RMA-…"
-    ...(returnOwnershipBadge(carton)
-      ? ([[L.returnOwnership, returnOwnershipBadge(carton)]] as const)
-      : []),
-  ];
-  return (
-    <div className="space-y-[var(--card-pad)]">
-      <StatusDot domain="stock" status={cartonStatusLabel(carton.status)} />
-      <dl className="border-border-default bg-bg-surface grid grid-cols-1 gap-[var(--card-pad)] rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow) md:grid-cols-2">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-ink-secondary text-sm">{label}</dt>
-            <dd className="break-words tabular-nums">{value ?? L.missing}</dd>
-          </div>
-        ))}
-      </dl>
-      <QuarantineActions carton={carton} />
     </div>
   );
 }

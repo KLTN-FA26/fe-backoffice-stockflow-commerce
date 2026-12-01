@@ -35,6 +35,8 @@ function messageOf(code: string): string | null {
       return M.notInStock;
     case "RETURN_CARTON_OPENED":
       return M.returnCartonOpened;
+    case "STOCK_PACKAGE_NOT_IN_RETURN":
+      return M.notInReturn(null);
     case "FORBIDDEN":
       return M.forbidden;
     case "OUT_OF_DATA_SCOPE":
@@ -73,6 +75,11 @@ export function quarantineActionError(
   if (error instanceof ApiError) {
     const pending = refundPendingMessage(error, carton);
     if (pending) return { detail: pending, traceId: error.traceId };
+    if (error.code === "STOCK_PACKAGE_NOT_IN_RETURN") {
+      // WF-05: BE nêu đơn mà thùng thật sự hoàn về (`details.orderNumber`) — nói rõ thùng thuộc đơn khác
+      const order = error.details?.orderNumber;
+      return { detail: M.notInReturn(typeof order === "string" ? order : null), traceId: error.traceId };
+    }
     const detail = messageOf(error.code);
     if (detail) return { detail, traceId: error.traceId };
   }

@@ -20,6 +20,12 @@ export const QUARANTINE_API = {
   quarantine: (lpn: string) => `/inventory/stock-packages/${encodeURIComponent(lpn)}/quarantine`,
   release: (lpn: string) =>
     `/inventory/stock-packages/${encodeURIComponent(lpn)}/quarantine-release`,
+  /**
+   * WF-05 (docs 20 §4.4, 17 §4.15): `GET …/quarantine-returns?warehouseId=` (`inventory-stock-packages:READ`) — phiếu
+   * nhập hàng hoàn đã xác nhận còn thùng đang cách ly, kèm đơn / shipment / ca giao thất bại và các thùng. BE đọc từ sổ
+   * kho của từng thùng: một thùng chỉ thuộc một phiếu, một đơn.
+   */
+  returns: "/inventory/stock-packages/quarantine-returns",
 } as const;
 
 export const QUARANTINE_QUERY_KEYS = {
@@ -28,6 +34,8 @@ export const QUARANTINE_QUERY_KEYS = {
   /** Màn Thùng hàng (LPN): danh sách tra cứu và chi tiết một thùng — dưới khoá `carton` nên cách ly làm mới cả hai. */
   lookup: "lookup",
   lookupDetail: "lookup-detail",
+  /** Phiếu hoàn còn thùng cách ly — dưới khoá `carton` nên gỡ cách ly làm mới cả danh sách này. */
+  returns: "quarantine-returns",
 } as const;
 
 export const QUARANTINE_STORAGE_KEYS = {
@@ -152,6 +160,11 @@ export const QUARANTINE_ERROR_MESSAGES = {
   notInStock: "Thùng không còn trong kho nên không thao tác được.",
   // BE `CartonQuarantineService#release` (WF-05 TH-4): thùng khách trả về đã mở, thiếu so với nhãn — chỉ ghi giảm
   returnCartonOpened: "Thùng hàng trả về đã bị mở, chỉ được huỷ/ghi giảm, không nhả ra kệ được.",
+  // WF-05: BE `STOCK_PACKAGE_NOT_IN_RETURN` — gỡ cách ly khi đang xử lý một phiếu hoàn mà thùng không về theo phiếu đó
+  notInReturn: (orderNumber: string | null) =>
+    orderNumber
+      ? `Thùng này hoàn về theo phiếu của đơn ${orderNumber}, không thuộc phiếu hoàn đang xử lý.`
+      : "Thùng này không hoàn về theo phiếu nhập hàng hoàn đang xử lý.",
   forbidden: "Bạn không có quyền thực hiện thao tác này với thùng hàng.",
   outOfScope: "Bạn không có quyền với thùng của kho này.",
   validation: "Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại.",
