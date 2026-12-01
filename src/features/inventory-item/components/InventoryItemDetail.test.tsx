@@ -62,6 +62,15 @@ describe("InventoryItemDetail", () => {
     expect(screen.getAllByRole("button", { name: /Sửa/ })).toHaveLength(1);
   });
 
+  it("đưa SKU của hồ sơ (không phải id) vào khe tồn, hiện ngay trên trang", async () => {
+    mockGet(ITEM_PERMISSION_SETS.readOnly);
+    const stockSlot = vi.fn((sku: string) => <p>Tồn của {sku}</p>);
+    renderInventoryScreen(<InventoryItemDetail id="item-1" stockSlot={stockSlot} />);
+
+    expect(await screen.findByText("Tồn của TSHIRT-RED-M")).toBeInTheDocument();
+    expect(stockSlot).toHaveBeenCalledWith("TSHIRT-RED-M");
+  });
+
   it("readOnly (nhân viên kho) → không có nút Sửa", async () => {
     mockGet(ITEM_PERMISSION_SETS.readOnly);
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);

@@ -14,6 +14,8 @@ export { AdjustmentDetail } from "./components/AdjustmentDetail";
 export { AdjustmentList } from "./components/AdjustmentList";
 export { InventoryOverview } from "./components/InventoryOverview";
 export { RecentMoves } from "./components/RecentMoves";
+export { SkuMovementsSection } from "./components/SkuMovementsSection";
+export { SkuStockSections } from "./components/SkuStockSections";
 export { CycleCountDetail } from "./components/CycleCountDetail";
 export { CycleCountRedirect } from "./components/CycleCountRedirect";
 export { CycleCountList } from "./components/CycleCountList";

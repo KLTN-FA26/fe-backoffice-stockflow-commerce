@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 
-import { InventoryItemDetail } from "@/features/inventory-item/components/detail/InventoryItemDetail";
+import { InventoryItemDetailWithStock } from "@/components/backoffice/InventoryItemDetailWithStock";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Chi tiết hồ sơ hàng tồn — BE PR #119; quyền VIEW_PAGE do `InventoryItemDetail` kiểm. */
+/** Chi tiết hồ sơ hàng tồn + tồn của SKU — quyền VIEW_PAGE do `InventoryItemDetail` kiểm, mỗi mục tồn tự kiểm quyền đọc. */
 export default async function InventoryItemDetailPage({
   params,
 }: {
@@ -12,7 +12,7 @@ export default async function InventoryItemDetailPage({
   const { id } = await params;
   return (
     <Suspense fallback={<PageSkeleton variant="detail" />}>
-      <InventoryItemDetail id={id} />
+      <InventoryItemDetailWithStock id={id} />
     </Suspense>
   );
 }

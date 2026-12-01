@@ -185,6 +185,7 @@ export const INVENTORY_STORAGE_KEYS = {
 export const INVENTORY_PAGE_SIZES = [10, 15, 20, 50] as const;
 export const INVENTORY_LABELS = {
   movementTitle: "Lịch sử biến động tồn kho",
+  skuMovementsTitle: "Biến động gần đây",
   movementSubtitle: "Sổ kho theo SKU và vị trí — số lượng theo đơn vị cơ sở của SKU.",
   adjustmentTitle: "Điều chỉnh tồn kho",
   createAdjustment: "Tạo điều chỉnh",

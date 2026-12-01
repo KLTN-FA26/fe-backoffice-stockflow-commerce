@@ -15,9 +15,14 @@ import { ItemLogisticsCard } from "./ItemLogisticsCard";
 import { ItemObjectHeader } from "./ItemObjectHeader";
 import { ItemStockRulesCard } from "./ItemStockRulesCard";
 
+import type { ReactNode } from "react";
+
 export type ItemEditing = "logistics" | null;
 
-function InventoryItemDetailContent({ id }: { id: string }) {
+/** Khe tồn của SKU — feature `inventory` lấp ở lớp ghép (`components/backoffice`), không import chéo feature. */
+export type ItemStockSlot = (sku: string) => ReactNode;
+
+function InventoryItemDetailContent({ id, stockSlot }: { id: string; stockSlot?: ItemStockSlot }) {
   const [editing, setEditing] = useState<ItemEditing>(null);
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang): thiếu thì không gọi API; UPDATE chỉ để hiện
   // nút Sửa. UI-only — Backend phải re-check (BE `InventoryItemController` @RequiresPermission).
@@ -38,9 +43,8 @@ function InventoryItemDetailContent({ id }: { id: string }) {
   const done = () => setEditing(null);
 
   return (
-    // Object page ERP như chi tiết sản phẩm (backoffice-erp-ui B9): header đối tượng → khung hồ sơ
-    // (logistics, sửa được) → chính sách tồn cố định (chỉ đọc). Hai nhóm đều ít dữ liệu và luôn cần
-    // xem nên hiện thẳng, không tách tab. Nền `.surface-soft` như trang danh sách.
+    // Object page ERP (backoffice-erp-ui B10): header đối tượng → khung hồ sơ (logistics, sửa được) →
+    // tồn của SKU hiện thẳng (tồn theo kho, giữ chỗ, biến động) → chính sách tồn cố định (chỉ đọc).
     <div className="surface-soft surface-compact">
       <ItemObjectHeader item={item} />
       <ItemLogisticsCard
@@ -50,15 +54,16 @@ function InventoryItemDetailContent({ id }: { id: string }) {
         onEdit={() => setEditing("logistics")}
         onDone={done}
       />
+      {stockSlot && <div className="space-y-[var(--card-pad)]">{stockSlot(item.sku)}</div>}
       <ItemStockRulesCard />
     </div>
   );
 }
 
-export function InventoryItemDetail({ id }: { id: string }) {
+export function InventoryItemDetail({ id, stockSlot }: { id: string; stockSlot?: ItemStockSlot }) {
   return (
     <PermissionBoundary permissions={[INVENTORY_ITEM_PERMISSIONS.viewPage]}>
-      <InventoryItemDetailContent id={id} />
+      <InventoryItemDetailContent id={id} stockSlot={stockSlot} />
     </PermissionBoundary>
   );
 }
