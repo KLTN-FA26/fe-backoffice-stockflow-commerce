@@ -47,6 +47,7 @@ export const ORDER_PROGRESS_LABELS = {
     sample: "Vòng mẫu",
     alerts: "Cảnh báo",
     owner: "Sale phụ trách",
+    actions: "Thao tác",
   },
   batch: (seq: number) => `Đợt ${seq}`,
   windowUnknown: "Chưa có cửa sổ giao",
@@ -110,6 +111,9 @@ export const ORDER_PROGRESS_LABELS = {
     orderPlaceholder: "Tìm số đơn…",
     orderPicked: "Đang lọc một đơn",
     view: "Nhóm",
+    scopeTitle: "Phạm vi",
+    optionSearch: "Tìm…",
+    optionEmpty: "Không có lựa chọn",
   },
   errorCopy: {
     pageTitle: "Tiến độ đơn của khách",

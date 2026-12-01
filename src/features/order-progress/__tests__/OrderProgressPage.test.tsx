@@ -28,6 +28,13 @@ vi.mock("next/navigation", () => ({
 const PATH = "/production-progress";
 const SCHEDULE = [PRODUCTION_SCHEDULE_PERMISSIONS.viewPage, PRODUCTION_SCHEDULE_PERMISSIONS.read];
 
+/** "Khách tôi phụ trách" nằm trong "Bộ lọc" (cột Phạm vi) — không còn ô tick rời trên thanh (data-table-mode-a §2). */
+async function mineOption() {
+  if (!screen.queryByRole("option", { name: "Khách tôi phụ trách" }))
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Bộ lọc" }));
+  return screen.findByRole("option", { name: "Khách tôi phụ trách" });
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
@@ -67,7 +74,7 @@ describe("Tiến độ đơn của khách — hồ sơ công việc và tham s�
       expect(params.view).toBeUndefined();
     }
     expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(within(await mineOption()).getByRole("checkbox")).toBeChecked();
   });
 
   it("Sales Manager (hồ sơ sales-lead) mở ?view=AT_RISK (ô 'Đơn có rủi ro') → gửi đúng view, không lọc khách phụ trách", async () => {
@@ -184,10 +191,18 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(calls().at(-1)?.responsibleToMe).toBe(true);
   });
 
+  it("chuẩn danh sách ERP: không còn ô tick / ô chọn rời; Khách, Đơn bán lọc trên header cột; có ẩn hiện cột", async () => {
+    setup("SALES_STAFF");
+    await screen.findAllByRole("row");
+    expect(screen.queryByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Chọn cột hiển thị" })).toBeInTheDocument();
+    const order = await screen.findByRole("columnheader", { name: /^Đơn bán/ });
+    expect(within(order).getByRole("button", { name: "Lọc đơn bán" })).toBeInTheDocument();
+  });
+
   it("Sale bỏ tick 'Khách tôi phụ trách' → lệch mặc định nên hiện 'Đặt lại' (BO1-4)", async () => {
     const { calls } = setup("SALES_STAFF");
-    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
-    await userEvent.setup().click(box);
+    await userEvent.setup().click(await mineOption());
     await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
