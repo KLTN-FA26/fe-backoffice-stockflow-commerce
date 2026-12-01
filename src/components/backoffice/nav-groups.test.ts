@@ -22,7 +22,7 @@ import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
 import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
 // Trợ lý AI: danh mục theo cờ `ASSISTANT_UI` (mục trợ lý không nằm trong `NAV_GROUPS`)
-import { navGroupsFor, visibleNavGroups } from "./BackofficeShell";
+import { ASSISTANT_NAV_ENTRIES, navGroupsFor, visibleNavGroups } from "./BackofficeShell";
 
 const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
@@ -232,6 +232,8 @@ describe("NAV_GROUPS — mọi trang đều vào được từ sidebar", () => {
   const navPaths = NAV_GROUPS.flatMap((group) =>
     group.items.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
   ).filter((href) => href !== ADMIN_ROUTES.home);
+  // Trang trợ lý AI: có mục menu khi bật cờ ASSISTANT_UI (ASSISTANT_NAV_ENTRIES); tắt cờ thì trang trả notFound()
+  navPaths.push(...ASSISTANT_NAV_ENTRIES.map((entry) => entry.item.href));
 
   it("trang /admin/** có mục menu, hoặc là trang con (tạo mới, nhập file…) của một mục, hoặc là route cũ", () => {
     const orphans = staticAdminRoutes().filter(
