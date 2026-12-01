@@ -37,13 +37,23 @@ export interface SendState {
   error: unknown;
 }
 
+/** Một lượt đã có câu trả lời, giữ ở khung chat tới khi lịch sử (BE) có `answer.messageId`. */
+export interface AnsweredTurn {
+  conversationId: string;
+  question: string;
+  answer: Answer;
+}
+
 const ABORT_ERROR = "AbortError";
 
 const IDLE: SendState = { pending: false, question: null, tools: [], partial: "", error: null };
 
 /**
  * MỘT điểm gửi câu hỏi của khung chat. Có `streamAsk` → thử stream trước (dòng "Đang tra …" theo event `tool`); stream
- * lỗi mạng / đứt / 5xx BFF / 404 / sai hình → quay về `POST …/messages` (`useAskQuestion`, xem `stream-fallback.ts`). Hỏi thường gửi `Idempotency-Key` theo `createIdempotencyAttempt`:
+ * lỗi mạng / đứt / 5xx BFF / 404 / sai hình → quay về `POST …/messages` (`useAskQuestion`, xem `stream-fallback.ts`).
+ * Chữ đã nhận một phần (`partial`) bị xoá khi quay về: câu trả lời đầy đủ của lệnh thường THAY nó, không nhân đôi.
+ * Lượt xong được giữ trong `turns` (mock: lịch sử nằm ở trình duyệt, không có câu trả lời của route stream mock).
+ * Hỏi thường gửi `Idempotency-Key` theo `createIdempotencyAttempt`:
  * bấm lại sau lỗi bị nhả (503 / mất mạng / 409 / 429) dùng lại key; xong hoặc lỗi đã chốt → key mới. Chặn gửi đôi bằng
  * cờ trong ref (không chờ re-render). Chưa có hội thoại → mở hội thoại mới trước.
  */
@@ -61,6 +71,7 @@ export function useSendQuestion({
   const attempt = useRef(createIdempotencyAttempt());
   const inFlight = useRef(false);
   const [state, setState] = useState<SendState>(IDLE);
+  const [turns, setTurns] = useState<readonly AnsweredTurn[]>([]);
   /** Stream đang chạy: huỷ khi đóng drawer (`cancel`) hoặc khi khung chat unmount. */
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -116,6 +127,7 @@ export function useSendQuestion({
       } else {
         answer = await viaAsk(id, text);
       }
+      setTurns((current) => [...current, { conversationId: id, question: text, answer }]);
       setState(IDLE);
       return answer;
     } catch (error: unknown) {
@@ -136,6 +148,7 @@ export function useSendQuestion({
 
   return {
     ...state,
+    turns,
     send,
     clearError: () => setState(IDLE),
     /** Huỷ stream đang chạy (đóng drawer). Lệnh hỏi thường đã gửi thì không huỷ được. */

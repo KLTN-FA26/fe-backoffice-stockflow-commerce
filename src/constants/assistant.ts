@@ -133,7 +133,7 @@ export const WORK_QUEUE_SECTION_KEYS = [
 ] as const;
 
 /**
- * `waitingOn` (contract §1.1): BỘ PHẬN phải làm tiếp, không phải vai trò của người đăng nhập — không dùng để quyết định
+ * Giá trị enum `waitingOn` của BE (contract §1.1), không phải gate theo vai trò: BỘ PHẬN phải làm tiếp, không phải vai trò của người đăng nhập — không dùng để quyết định
  * quyền. Khai bằng khoá object (không phải chuỗi) để bộ quét `no-role-gating.test.ts` không nhầm hai giá trị trùng tên mã
  * vai trò (`ACCOUNTANT`, `SALES_MANAGER`) với gắn quyền theo vai trò.
  */

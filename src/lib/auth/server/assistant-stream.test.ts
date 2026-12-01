@@ -4,13 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_COOKIE_NAME, LONG_RUNNING_TIMEOUT_MS } from "@/constants/auth";
 
+import { answerDto } from "@/features/assistant/schemas-chat";
+
 import { assistantStreamHandler } from "./assistant-stream";
 
-const flags = vi.hoisted(() => ({ ui: true }));
+const flags = vi.hoisted(() => ({ ui: true, mock: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/config", () => ({
   get IS_MOCK() {
-    return false;
+    return flags.mock;
   },
   get IS_ASSISTANT_UI() {
     return flags.ui;
@@ -79,6 +81,7 @@ const forwardedInit = () => {
 
 beforeEach(() => {
   flags.ui = true;
+  flags.mock = false;
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("API_URL", "http://backend.example.com/api/v1");
   vi.stubEnv("APP_ORIGIN", "");
@@ -110,6 +113,7 @@ describe("assistantStreamHandler — chuyển stream", () => {
     const headers = new Headers(init.headers);
     expect(init.method).toBe("POST");
     expect(init.redirect).toBe("manual");
+    expect(init.cache).toBe("no-store");
     expect(headers.get("Authorization")).toBe(`Bearer ${credential}`);
     expect(headers.get("Accept")).toBe("text/event-stream, application/json");
     expect(headers.get("Accept-Language")).toBe("vi");
@@ -242,6 +246,57 @@ describe("assistantStreamHandler — hết giờ, BE lỗi, client ngắt", () =
   });
 });
 
+describe("assistantStreamHandler — trình duyệt ngắt request", () => {
+  it("request.signal bị huỷ → tín hiệu của lệnh lên BE cũng bị huỷ", async () => {
+    const browser = new AbortController();
+    const aborting = new NextRequest(`${origin}/api/assistant-stream/${paths.join("/")}`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `${AUTH_COOKIE_NAME}=${credential}`,
+        "Content-Type": "application/json",
+      },
+      body: question,
+      signal: browser.signal,
+    });
+    fetchMock.mockResolvedValueOnce(sse([toolEvent], true).response);
+    await assistantStreamHandler(aborting, paths);
+    expect(forwardedInit().signal?.aborted).toBe(false);
+    browser.abort();
+    expect(forwardedInit().signal?.aborted).toBe(true);
+  });
+});
+
+describe("assistantStreamHandler — chế độ mock (USE_MOCK)", () => {
+  it("trả SSE mock: event tool rồi answer đúng hình answerDto, không gọi mạng", async () => {
+    flags.mock = true;
+    const response = await assistantStreamHandler(request(), paths);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/event-stream; charset=utf-8");
+    const text = await response.text();
+    const events = text
+      .trim()
+      .split(/\n\n/)
+      .map((block) => ({
+        name: /^event:(.*)$/m.exec(block)?.[1],
+        data: JSON.parse(/^data:(.*)$/m.exec(block)?.[1] ?? "null") as unknown,
+      }));
+    expect(events.map((e) => e.name)).toEqual(["tool", "answer"]);
+    expect(answerDto.safeParse(events[1]?.data).success).toBe(true);
+    expect(JSON.stringify(events[1]?.data)).toContain("Kho HCM còn bao nhiêu?");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("mock vẫn giữ kiểm tra: thiếu phiên → 401, sai origin → 403", async () => {
+    flags.mock = true;
+    expect((await assistantStreamHandler(request("POST", { Cookie: "" }), paths)).status).toBe(401);
+    expect(
+      (await assistantStreamHandler(request("POST", { Origin: "https://evil.example.com" }), paths))
+        .status,
+    ).toBe(403);
+  });
+});
+
 describe("assistantStreamHandler — từ chối trước khi gọi BE", () => {
   it("Origin khác hoặc thiếu Origin → 403 CSRF_REJECTED, không gọi BE", async () => {
     const refusedHeaders: Record<string, string>[] = [
@@ -266,6 +321,8 @@ describe("assistantStreamHandler — từ chối trước khi gọi BE", () => {
     [["assistant", "conversations", conversationId, "messages"]],
     [["orders"]],
     [["assistant", "conversations", "not-a-uuid-at-all-but-36-characters", "messages", "stream"]],
+    // 36 ký tự hex + gạch nhưng sai nhóm 8-4-4-4-12
+    [["assistant", "conversations", "0b5c3f7e8a51-4c0e-9d2a-3f1e-6b7c8d90", "messages", "stream"]],
     [["assistant/conversations", conversationId, "messages", "stream"]],
     [["assistant", "conversations", conversationId, "messages", "stream", ".."]],
     [["identity", "auth", "login"]],

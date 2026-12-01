@@ -7,8 +7,6 @@ import { Sparkles } from "lucide-react";
 import { ASSISTANT_ERROR_CODES, ASSISTANT_PERMISSIONS } from "@/constants/assistant";
 import { ASSISTANT_CHAT_LABELS } from "@/constants/labels-assistant-chat";
 
-import { useIsMock } from "@/providers/app-providers";
-
 import { useAssistantGate } from "../../gate";
 import { useCapabilities } from "../../queries";
 import { errorCodeOf } from "../../selectors";
@@ -28,7 +26,8 @@ const FADE_S = 0.15;
  *   Backend phải re-check (mọi endpoint chat có `@RequiresPermission`).
  * - Mở drawer mới gọi `/capabilities`; 503 `ASSISTANT_DISABLED` → ẩn nút.
  * - Gắn interceptor chỉ quan sát cho "Lỗi gần đây" (`useRecentErrors`), gỡ khi unmount.
- * - Stream: `streamAsk` (prop, mặc định `defaultStreamAsk` của `stream-slot.ts`); chế độ mock luôn hỏi thường.
+ * - Stream: `streamAsk` (prop, mặc định `defaultStreamAsk` của `stream-slot.ts`). Chế độ mock cũng đi stream thật qua
+ *   route BFF (route trả SSE mock, quyết định 7) — demo mock thấy "Đang tra …" như BE thật.
  */
 export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?: StreamAsk }) {
   // Backend phải re-check
@@ -37,7 +36,6 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
     ASSISTANT_PERMISSIONS.conversationsRead,
     ASSISTANT_PERMISSIONS.conversationsCreate,
   );
-  const isMock = useIsMock();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const capabilities = useCapabilities(canRead && open);
@@ -70,7 +68,7 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
         canAsk={canAsk}
         capabilities={capabilities.data}
         recentErrors={recentErrors}
-        streamAsk={isMock ? undefined : streamAsk}
+        streamAsk={streamAsk}
       />
     </>
   );

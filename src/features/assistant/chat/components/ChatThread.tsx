@@ -14,7 +14,7 @@ import { AnswerBody } from "./AnswerBody";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { PendingTurn } from "./PendingTurn";
 
-import type { SendState } from "../send";
+import type { AnsweredTurn, SendState } from "../send";
 
 const L = ASSISTANT_CHAT_LABELS;
 
@@ -32,7 +32,7 @@ export function ChatThread({
   conversationId: string | null;
   enabled: boolean;
   canAsk: boolean;
-  sending: SendState;
+  sending: SendState & { turns: readonly AnsweredTurn[] };
   onAsk: (question: string) => void;
 }) {
   const transcript = useTranscript(conversationId, enabled);
@@ -74,12 +74,7 @@ export function ChatThread({
       )}
       {entries.map((entry) =>
         entry.role === "USER" ? (
-          <li key={entry.messageId} className="flex justify-end">
-            <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--r-md) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
-              <span className="sr-only">{L.you}: </span>
-              {entry.text}
-            </p>
-          </li>
+          <UserBubble key={entry.messageId} text={entry.text} />
         ) : (
           <li key={entry.messageId} className="space-y-1">
             <p className="text-ink-secondary text-[0.6875rem]">
@@ -92,7 +87,32 @@ export function ChatThread({
           </li>
         ),
       )}
+      {/* Lượt đã trả lời mà lịch sử chưa có (đang tải lại, hoặc mock: route stream không ghi vào lịch sử mock) */}
+      {sending.turns
+        .filter(
+          (turn) =>
+            turn.conversationId === conversationId &&
+            !entries.some((entry) => entry.messageId === turn.answer.messageId),
+        )
+        .flatMap((turn) => [
+          <UserBubble key={`${turn.answer.messageId}-q`} text={turn.question} />,
+          <li key={turn.answer.messageId} className="space-y-1">
+            <p className="text-ink-secondary text-[0.6875rem]">{L.assistant}</p>
+            <AnswerBody answer={{ ...turn.answer, text: turn.answer.answer }} onAsk={suggest} />
+          </li>,
+        ])}
       <PendingTurn sending={sending} />
     </ol>
+  );
+}
+
+function UserBubble({ text }: { text: string }) {
+  return (
+    <li className="flex justify-end">
+      <p className="bg-bg-muted text-ink-primary max-w-[85%] rounded-(--r-md) px-3 py-2 text-[0.8125rem] whitespace-pre-wrap">
+        <span className="sr-only">{L.you}: </span>
+        {text}
+      </p>
+    </li>
   );
 }

@@ -4,11 +4,12 @@ import { NextResponse } from "next/server";
 
 import { ASSISTANT_STREAM } from "@/constants/assistant";
 import { ASSISTANT_STREAM_HTTP, ASSISTANT_STREAM_LIMITS } from "@/constants/assistant-stream";
-import { AUTH_ERROR_CODES, LONG_RUNNING_TIMEOUT_MS, PROXY_ERROR_CODES } from "@/constants/auth";
+import { AUTH_ERROR_CODES, PROXY_ERROR_CODES } from "@/constants/auth";
 
 import { IS_ASSISTANT_UI, IS_MOCK } from "@/lib/config";
 
-import { BACKEND_ACCEPT_LANGUAGE, backendFetch, backendUrl } from "./backend";
+import { mockAssistantStream } from "./assistant-stream-mock";
+import { backendStreamFetch } from "./backend-stream-fetch";
 import { readBoundedBody } from "./body-limit";
 import { expireLegacyCookie, expireSessionCookie, readSessionToken } from "./cookie";
 import { bffError, containsCredential, isSameOrigin } from "./handlers";
@@ -25,25 +26,6 @@ const FORWARDED_REQUEST_HEADERS = ["Content-Type", "X-Warehouse-Id"] as const;
 const isAllowedPath = (paths: string[]) =>
   paths.every((part) => SEGMENT.test(part) && part !== "." && part !== "..") &&
   ASSISTANT_STREAM.allowedPath.test(paths.join("/"));
-
-/**
- * Gọi BE cho stream. Không dùng thẳng `backendFetch`: nó gắn `AbortSignal.timeout` theo `LONG_RUNNING_ROUTES` (đường
- * dẫn stream không có trong đó → 15 s, cắt giữa câu trả lời) và ghi đè `signal` của người gọi (không huỷ được khi
- * trình duyệt ngắt). Còn lại giữ y như `backendFetch`: `backendUrl`, `Accept-Language: vi`, `no-store`, không theo
- * redirect. Chế độ mock vẫn đi `backendFetch` (mock không có stream → 404 JSON → trình duyệt quay về hỏi thường).
- */
-function fetchUpstream(path: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
-  if (IS_MOCK) return backendFetch(path, init);
-  const headers = new Headers(init.headers);
-  headers.set("Accept-Language", BACKEND_ACCEPT_LANGUAGE);
-  return fetch(backendUrl(path), {
-    ...init,
-    headers,
-    cache: "no-store",
-    redirect: "manual",
-    signal: AbortSignal.any([AbortSignal.timeout(LONG_RUNNING_TIMEOUT_MS), signal]),
-  });
-}
 
 /** Từ chối trước khi stream bắt đầu (JSON 400/404/409/429/503…): đọc hết, quét token, chuyển status + body như proxy. */
 async function relayPlain(upstream: Response, token: string): Promise<NextResponse> {
@@ -103,16 +85,19 @@ export async function assistantStreamHandler(
   }
   headers.set("Accept", ASSISTANT_STREAM_HTTP.upstreamAccept);
   headers.set("Authorization", `Bearer ${token}`);
-  // Trình duyệt ngắt (request.signal) hoặc stream bị cắt (abort) → huỷ request lên BE.
+  // Trình duyệt ngắt (request.signal), hết 120 s, hoặc BFF tự cắt stream (abort) → huỷ request lên BE.
   const abort = new AbortController();
-  const signal = AbortSignal.any([request.signal, abort.signal]);
   let upstream: Response;
   try {
-    upstream = await fetchUpstream(
-      paths.map(encodeURIComponent).join("/"),
-      { method: "POST", headers, body: read.body },
-      signal,
-    );
+    // Mock (`USE_MOCK`): SSE mock `tool` → `answer`, không gọi mạng — vẫn đi qua mọi kiểm tra ở trên và quét token dưới.
+    upstream = IS_MOCK
+      ? mockAssistantStream(read.body)
+      : await backendStreamFetch(
+          paths.map(encodeURIComponent).join("/"),
+          { method: "POST", headers, body: read.body },
+          request,
+          abort.signal,
+        );
   } catch {
     return bffError(502, PROXY_ERROR_CODES.backendUnavailable);
   }

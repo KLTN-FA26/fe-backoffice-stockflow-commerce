@@ -355,6 +355,14 @@ export const ASSISTANT_PROFILE_ENTRIES: readonly {
     afterId: "installments",
     entry: { id: "assistant-collections" },
   },
+  // Kinh doanh (quyết định 5 của chủ dự án; kế hoạch gốc "Kế toán, Sales"): nhóm tiền của khách, sau "Đợt thanh toán".
+  // Mục gate `payment-installments:READ` như mọi nơi — ai có quyền do BE cấp; BE lọc theo phạm vi (`OWN`) và kiểm lại.
+  {
+    profile: "sales",
+    groupTitle: G.customerMoney,
+    afterId: "installments",
+    entry: { id: "assistant-collections" },
+  },
 ];
 
 /** Hồ sơ công việc theo cờ trợ lý: tắt → đúng `WORK_PROFILES`; bật → chèn `ASSISTANT_PROFILE_ENTRIES`. Hàm thuần. */

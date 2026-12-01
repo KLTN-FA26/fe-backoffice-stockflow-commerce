@@ -660,3 +660,34 @@ describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", 
     expect(collectionsGroup(false)).not.toContain("assistant-collections");
   });
 });
+
+describe("mục trợ lý AI trong hồ sơ Kinh doanh (quyết định 5)", () => {
+  const moneyGroup = (grants: readonly PermissionCode[], flag: boolean) => {
+    const held = new Set<string>(grants);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav(
+      "sales",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
+    return groups.flatMap((group) => group.items.map((item) => item.id));
+  };
+  const withRead: PermissionCode[] = [...GRANTS.sale, "payment-installments:READ"];
+
+  it("Sale có payment-installments:READ + cờ bật → thấy 'Cần thu' ngay sau 'Đợt thanh toán'", () => {
+    const ids = moneyGroup(withRead, true);
+    expect(ids).toContain("assistant-collections");
+    if (ids.includes("installments"))
+      expect(ids[ids.indexOf("installments") + 1]).toBe("assistant-collections");
+  });
+
+  it("cờ tắt → không có 'Cần thu', dù đủ quyền", () => {
+    expect(moneyGroup(withRead, false)).not.toContain("assistant-collections");
+  });
+
+  it("thiếu payment-installments:READ → không thấy, dù cờ bật", () => {
+    const without = GRANTS.sale.filter((code) => code !== "payment-installments:READ");
+    expect(moneyGroup(without, true)).not.toContain("assistant-collections");
+  });
+});
