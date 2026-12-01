@@ -23,6 +23,7 @@ import {
   downloadLinkDto,
   productionOrderDto,
   productionOrderPageDto,
+  productionReceiptPageDto,
   salesOrderBatchesDto,
 } from "./schemas";
 
@@ -35,6 +36,7 @@ import type {
   ProductionOrder,
   ProductionOrderDispatch,
   ProductionOrderStatusValue,
+  ProductionReceiptRow,
   ReasonInput,
   SalesOrderBatches,
   VersionInput,
@@ -162,4 +164,16 @@ export async function getSalesOrderBatches(
     { signal },
   );
   return salesOrderBatchesDto.parse(data);
+}
+
+/** Phiếu nhập của Đơn sản xuất, mới nhất trước (`GET /goods-receipts?productionOrderId=`, goods-receipts:READ). */
+export async function listProductionOrderReceipts(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ProductionReceiptRow[]> {
+  const { data } = await api.get<unknown>("/goods-receipts", {
+    params: { productionOrderId: id, receiptType: "PRODUCTION", page: 0, size: PAGE_SIZE.xl },
+    signal,
+  });
+  return productionReceiptPageDto.parse(data).items;
 }

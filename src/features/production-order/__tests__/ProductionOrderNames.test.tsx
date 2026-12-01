@@ -71,7 +71,7 @@ function setup(
 afterEach(() => vi.restoreAllMocks());
 
 describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)", () => {
-  it("hiện số đơn bán, tên khách, tên kho, tên người lập; mã Đơn sản xuất một dòng", async () => {
+  it("hiện số đơn bán, tên khách, tên kho, tên người lập; mã Đơn sản xuất là tiêu đề", async () => {
     setup(
       productionOrder({
         ...NAMED,
@@ -92,7 +92,10 @@ describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)
     // Người đang đăng nhập là người lập: "Bạn"; không có mã nhân viên rút gọn kiểu "NV 2c112e51"
     expect(screen.getAllByText(PRODUCTION_LABELS.detail.you).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^NV [0-9a-f]{8}/)).toBeNull();
-    expect(screen.getByText(productionOrder().code)).toHaveClass("whitespace-nowrap");
+    // Mã là tiêu đề đầu trang (ObjectHeader), không lặp trong khung hồ sơ
+    expect(
+      screen.getByRole("heading", { level: 1, name: productionOrder().code }),
+    ).toBeInTheDocument();
   });
 
   it("thiếu tên (đơn cũ): người khác là mã nhân viên rút gọn, không UUID đầy đủ", async () => {

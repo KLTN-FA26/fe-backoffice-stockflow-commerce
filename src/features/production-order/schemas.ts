@@ -169,3 +169,19 @@ export const salesOrderBatchesDto = z.object({
     )
     .default([]),
 });
+
+/**
+ * Phiếu nhập của một Đơn sản xuất (`GET /goods-receipts?productionOrderId=`, BE `GoodsReceiptRowResponse`) — phần chi
+ * tiết Đơn sản xuất cần. Feature không import chéo `receipt`; trạng thái để chuỗi, nhãn tra ở `RECEIPT_STATUS_BY_API`.
+ */
+export const productionReceiptRowDto = z.object({
+  id: z.string(),
+  number: z.string(),
+  warehouseCode: z.string().nullish(),
+  status: z.string(),
+  receivedAt: z.string(),
+  receivedByName: z.string().nullish(),
+  confirmedAt: z.string().nullish(),
+});
+
+export const productionReceiptPageDto = bePageSchema(productionReceiptRowDto);

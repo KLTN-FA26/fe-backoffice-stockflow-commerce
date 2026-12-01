@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   adminProductionOrdersColumns: "stockflow:admin:production-orders:columns",
   adminProductionScheduleConfig: "stockflow:admin:production-schedule:config",
   adminProducersConfig: "stockflow:admin:producers:config",
+  adminProducersColumns: "stockflow:admin:producers:columns",
   adminPutawayConfig: "stockflow:admin:putaway:config",
   /** Tab "Danh mục hàng" trên chi tiết NCC — số dòng/trang (dùng chung mọi NCC). */
   adminTaxonomyBrandsConfig: "stockflow:admin:taxonomy:brands:config",
