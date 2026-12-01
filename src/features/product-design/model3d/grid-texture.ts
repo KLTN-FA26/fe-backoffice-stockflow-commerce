@@ -15,16 +15,17 @@ export type GridColors = {
   minor: string;
   major: string;
   number: string;
-  trim: string;
-  safe: string;
-  bleed: string;
+  /** The product's outline (owner decision 2026-12-01: the 2D template has two lines only). */
+  product: string;
+  /** The print area's outline. */
+  area: string;
   /** The heavy line and note at the top edge. */
   top: string;
-  /** The heavy line and note at the left edge, and the glue flap past it. */
+  /** The heavy line and note at the left edge (a cup's seam). */
   left: string;
 };
 
-/** The scale that makes the longest edge of the surface's bleed box `GRID.longEdgePx` pixels. */
+/** The scale that makes the longest edge of the surface's product box `GRID.longEdgePx` pixels. */
 export function gridPxPerMm(flatBounds: RectMm): number {
   return GRID.longEdgePx / Math.max(flatBounds.width, flatBounds.height);
 }
@@ -33,8 +34,8 @@ export type GridOptions = {
   pxPerMm: number;
   colors: GridColors;
   /**
-   * Where the glue flap starts along the print's width (a cup); `null` when the whole width is
-   * printed on the product (a bag face). The left edge is the seam of a cup.
+   * Where the print's width ends and meets its left edge again (a cup's seam: the band closes
+   * exactly once round the cup, no glue flap); `null` for a bag face.
    */
   seamAtMm: number | null;
 };
@@ -58,13 +59,13 @@ const range = (from: number, to: number, step: number) => {
 };
 
 /**
- * Paints the numbered grid on `canvas`, sized to the surface's bleed box. The grid lies on the
+ * Paints the numbered grid on `canvas`, sized to the surface's product box. The grid lies on the
  * surface (`u` along the print, `v` down it), so on the product each number reads upright there, and a cell is 50 mm
  * down the wall everywhere but 50 mm across only at mid-height of a tapered cup (the surface's `u` is
  * arc length at the mid radius: wider towards the rim, narrower towards the base; a bag face and a
  * straight cup are true squares), whatever way the flat sheet turns it; on a cup's flat sheet the
- * lines bend. The trim, the safe line and the bleed are drawn too, with a heavy mark on the top
- * edge and one on the left edge (a cup's seam, where the glue flap lies past the print).
+ * lines bend. The product's outline (grey) and the print area (red) are drawn too, with a heavy mark
+ * on the top edge and one on the left edge (a cup's seam).
  */
 export function drawGridTexture(
   canvas: HTMLCanvasElement,
@@ -113,19 +114,18 @@ export function drawGridTexture(
     vs.forEach((v, i) => isHeavy(i) === heavy && line(alongU(v, u0, u1)));
   }
 
-  // The print's outlines: bleed, trim, safe.
+  // The two lines of the template: the product's outline and the print area.
   ctx.lineWidth = GRID.lineGuideMm;
-  for (const [region, color] of [
-    ["bleed", colors.bleed],
-    ["trim", colors.trim],
-    ["safe", colors.safe],
+  for (const [path, color] of [
+    [surface.productOutline(), colors.product],
+    [surface.outline(), colors.area],
   ] as const) {
     ctx.strokeStyle = color;
-    tracePath(ctx, surface.outline(region));
+    tracePath(ctx, path);
     ctx.stroke();
   }
 
-  // The top edge and the left edge, heavy; the glue flap of a cup is marked where it starts.
+  // The top edge and the left edge, heavy; a cup's seam is marked at both ends of the print.
   ctx.lineWidth = GRID.lineEdgeMm;
   ctx.strokeStyle = colors.top;
   line(alongU(v0, u0, printedEnd));
@@ -174,7 +174,4 @@ export function drawGridTexture(
     -Math.PI / 2,
     GRID.edgeLabelMm,
   );
-  if (seamAtMm !== null) {
-    note(LABELS.glueFlap, (seamAtMm + u1) / 2, middleV, -Math.PI / 2, GRID.edgeLabelMm);
-  }
 }

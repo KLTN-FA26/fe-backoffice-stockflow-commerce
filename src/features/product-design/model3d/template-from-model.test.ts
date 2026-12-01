@@ -9,7 +9,6 @@ const cup = (over: Partial<CupModel> = {}): CupModel => ({
   bottomDiameterMm: 60,
   heightMm: 110,
   rimMm: 3,
-  seamMm: 8,
   bandTopOffsetMm: 6,
   bandBottomOffsetMm: 8,
   material: "paper-white",
@@ -41,26 +40,22 @@ describe("templateFromModel: cup", () => {
       name: "Thân ly",
       xMm: 0,
       yMm: 0,
-      widthMm: 279.67,
-      heightMm: 120.85,
-      safeMarginMm: 3,
-      bleedMm: 2,
+      // The band's own box, no glue flap (owner decision 2026-12-01; was 279.67 × 120.85 with it).
+      widthMm: 269.39,
+      heightMm: 117.43,
       shape: {
         type: "annular-sector",
         innerRadiusMm: 230.04,
         outerRadiusMm: 327.05,
         sweepRad: 0.84894,
-        seamMm: 8,
       },
       uvMapping: { meshPart: "body" },
     });
   });
 
-  it("parses with the template schema, for the seam the measuring defaults give too", () => {
-    const template = templateFromModel(cup({ seamMm: 5 }), codes("BODY"));
+  it("parses with the template schema", () => {
+    const template = templateFromModel(cup(), codes("BODY"));
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
-    // The storefront also checked here that the surface's bleed box is larger than the area's box;
-    // the surfaces are not part of the back-office, so only the parse stays.
   });
 
   it("uses the model, the file rules and the colour mode of the defaults", () => {
@@ -76,11 +71,9 @@ describe("templateFromModel: cup", () => {
     });
   });
 
-  it("takes other margins from the defaults argument", () => {
-    const template = templateFromModel(cup(), codes("BODY"), {
-      cup: { safeMarginMm: 4, bleedMm: 3, maxColors: null },
-    });
-    expect(template.printAreas[0]).toMatchObject({ safeMarginMm: 4, bleedMm: 3 });
+  it("takes the colour limit from the defaults argument", () => {
+    const template = templateFromModel(cup(), codes("BODY"), { cup: { maxColors: 4 } });
+    expect(template.maxColors).toBe(4);
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
   });
 
@@ -92,8 +85,8 @@ describe("templateFromModel: cup", () => {
     const [area] = template.printAreas;
     expect(area?.shape).toEqual({ type: "rect" });
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
-    // trim size: circumference plus seam wide, slant minus the offsets high
-    expect(area?.widthMm).toBeCloseTo(Math.PI * 80 + 8, 1);
+    // circumference wide (π·80 = 251.33, no seam), slant minus the offsets high
+    expect(area?.widthMm).toBeCloseTo(Math.PI * 80, 1);
     expect(area?.heightMm).toBeCloseTo(110 - 20, 1);
   });
 });
@@ -113,8 +106,6 @@ describe("templateFromModel: bag", () => {
       yMm: 0,
       widthMm,
       heightMm: 280,
-      safeMarginMm: 5,
-      bleedMm: 3,
       shape: { type: "rect" },
       uvMapping: { meshPart: code.toLowerCase() },
     });

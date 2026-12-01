@@ -8,7 +8,6 @@ export const CUP: CupModel = {
   bottomDiameterMm: 60,
   heightMm: 110,
   rimMm: 3,
-  seamMm: 8,
   bandTopOffsetMm: 6,
   bandBottomOffsetMm: 8,
   material: "paper-white",
@@ -29,7 +28,7 @@ export const CUP_BODY: PrintConfigBody = {
   maxColors: null,
   allowedFontCodes: null,
   model: CUP,
-  printAreas: [{ code: "BODY", name: "Thân ly", safeMarginMm: 3, bleedMm: 2 }],
+  printAreas: [{ code: "BODY", name: "Thân ly" }],
   surfaces: [{ printAreaCode: "BODY", meshName: "print:BODY" }],
 };
 
@@ -45,7 +44,7 @@ export const BAG_BODY: PrintConfigBody = {
     handle: "twisted",
     material: "kraft-brown",
   },
-  printAreas: FACES.map((code) => ({ code, name: code, safeMarginMm: 5, bleedMm: 3 })),
+  printAreas: FACES.map((code) => ({ code, name: code })),
   surfaces: FACES.map((code) => ({ printAreaCode: code, meshName: `print:${code}` })),
 };
 
@@ -98,16 +97,13 @@ export const cupWire = {
       name: "Thân ly",
       xMm: 0,
       yMm: 0,
-      widthMm: 279.67,
-      heightMm: 120.85,
-      safeMarginMm: 3,
-      bleedMm: 2,
+      widthMm: 269.39,
+      heightMm: 117.43,
       shape: {
         type: "annular-sector" as const,
         innerRadiusMm: 230.04,
         outerRadiusMm: 327.05,
         sweepRad: 0.84894,
-        seamMm: 8,
       },
       uvMapping: { meshPart: "print:BODY" },
     },

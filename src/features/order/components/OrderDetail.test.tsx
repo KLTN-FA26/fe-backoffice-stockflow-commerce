@@ -92,6 +92,14 @@ describe("OrderDetail — action-gating theo mã quyền + trạng thái BE", ()
     expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
+  it("header chỉ hiện số đơn — không hiện id kỹ thuật, kể cả rút gọn (backoffice-erp-ui B17b)", async () => {
+    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiOrder);
+    const heading = await screen.findByRole("heading", { name: apiOrder.orderNumber });
+    const header = heading.closest("header");
+    expect(header).not.toBeNull();
+    expect(header?.textContent).not.toContain(apiOrder.orderId.slice(0, 8));
+  });
+
   it("SALES_STAFF (sales-order-cancellations:UPDATE, BE V20261013000200) → có nút Huỷ đơn", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiOrder);
     expect(await orderAction("Huỷ đơn")).toBeInTheDocument();

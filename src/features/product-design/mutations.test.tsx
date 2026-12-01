@@ -47,7 +47,7 @@ const create = { ...ids, input: { config: CUP_BODY, stored: null, file } };
 /** A change of a free default of a template that has a file: no file is sent. */
 const edit = {
   ...ids,
-  input: { config: { ...CUP_BODY, model: { ...CUP, seamMm: 9 } }, stored: storedWith(true) },
+  input: { config: { ...CUP_BODY, model: { ...CUP, rimMm: 9 } }, stored: storedWith(true) },
 };
 const withMeasuredFile = async () => ({
   data: { ...cupWire, version: 9, model3d: model3dWithFile(await sha256Hex(file.bytes)) },

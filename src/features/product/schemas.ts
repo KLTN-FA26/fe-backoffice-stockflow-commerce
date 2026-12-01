@@ -41,8 +41,6 @@ export const printAreaSchema = z.object({
   widthMm: z.number().positive(),
   heightMm: z.number().positive(),
   minDpi: z.number().int().positive(),
-  bleedMm: z.number().min(0),
-  safeMarginMm: z.number().min(0),
   allowedTechniques: z.array(printTechniqueSchema).min(1),
 });
 

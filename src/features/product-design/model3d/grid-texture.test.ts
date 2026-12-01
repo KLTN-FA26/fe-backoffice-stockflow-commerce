@@ -17,9 +17,8 @@ const COLORS: GridColors = {
   minor: "minor",
   major: "major",
   number: "number",
-  trim: "trim",
-  safe: "safe",
-  bleed: "bleed",
+  product: "product",
+  area: "area",
   top: "top",
   left: "left",
 };
@@ -113,7 +112,6 @@ const cup: CupModel = {
   bottomDiameterMm: 60,
   heightMm: 110,
   rimMm: 3,
-  seamMm: 8,
   bandTopOffsetMm: 6,
   bandBottomOffsetMm: 8,
   material: "paper-white",
@@ -137,20 +135,20 @@ const numeric = <T extends { text: string }>(list: T[]) =>
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("drawGridTexture on a bag face (120 x 70 mm, bleed 3 mm)", () => {
+describe("drawGridTexture on a bag face (120 x 70 mm, no bleed)", () => {
   it("numbers the cells 1 to 6, row by row, each at the middle of its cell", () => {
     const { canvas, calls } = paint(frontOf(), null);
     expect(GRID_CELL_MM).toBe(50);
     const cells = numeric(labels(calls));
     expect(cells.map(({ text }) => text)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    // flat x = u + 3, flat y = v + 3; the last column is 20 mm wide and the last row 20 mm high
-    expect(defined(cells[0], "cell 1").at).toEqual([3 + 25, 3 + 25]);
-    expect(defined(cells[1], "cell 2").at).toEqual([3 + 75, 3 + 25]);
-    expect(defined(cells[2], "cell 3").at).toEqual([3 + 110, 3 + 25]);
-    expect(defined(cells[3], "cell 4").at).toEqual([3 + 25, 3 + 60]);
+    // flat x = u, flat y = v (no bleed ring, no top fold); the last column is 20 mm wide and the last row 20 mm high
+    expect(defined(cells[0], "cell 1").at).toEqual([25, 25]);
+    expect(defined(cells[1], "cell 2").at).toEqual([75, 25]);
+    expect(defined(cells[2], "cell 3").at).toEqual([110, 25]);
+    expect(defined(cells[3], "cell 4").at).toEqual([25, 60]);
     const scale = gridPxPerMm(frontOf().flatBounds);
-    expect(canvas.width).toBe(Math.ceil(126 * scale));
-    expect(canvas.height).toBe(Math.ceil(76 * scale));
+    expect(canvas.width).toBe(Math.ceil(120 * scale));
+    expect(canvas.height).toBe(Math.ceil(70 * scale));
   });
 
   it("draws a line every 10 mm and a heavy one every 50 mm, at the right places", () => {
@@ -160,10 +158,10 @@ describe("drawGridTexture on a bag face (120 x 70 mm, bleed 3 mm)", () => {
       paths.filter((p) => p.color === color && p.from[0] === p.to[0]).map((p) => p.from[0]);
     const horizontal = (color: string) =>
       paths.filter((p) => p.color === color && p.from[1] === p.to[1]).map((p) => p.from[1]);
-    expect(vertical("major")).toEqual([3, 53, 103]);
-    expect(vertical("minor")).toEqual([13, 23, 33, 43, 63, 73, 83, 93, 113, 123]);
-    expect(horizontal("major")).toEqual([3, 53]);
-    expect(horizontal("minor")).toEqual([13, 23, 33, 43, 63, 73]);
+    expect(vertical("major")).toEqual([0, 50, 100]);
+    expect(vertical("minor")).toEqual([10, 20, 30, 40, 60, 70, 80, 90, 110, 120]);
+    expect(horizontal("major")).toEqual([0, 50]);
+    expect(horizontal("minor")).toEqual([10, 20, 30, 40, 60, 70]);
     const widths = new Map(paths.map((p) => [p.color, p.width]));
     expect(widths.get("major") as number).toBeGreaterThan(widths.get("minor") as number);
   });
@@ -179,12 +177,12 @@ describe("drawGridTexture on a bag face (120 x 70 mm, bleed 3 mm)", () => {
       paths.find((p) => p.color === "left"),
       "left edge",
     );
-    // along the top of the print (y = bleed), and down its left side (x = bleed)
-    expect(top.from[1]).toBe(3);
-    expect(top.to[1]).toBe(3);
+    // along the top of the print (y = 0), and down its left side (x = 0)
+    expect(top.from[1]).toBe(0);
+    expect(top.to[1]).toBe(0);
     expect(top.to[0]).toBeGreaterThan(top.from[0]);
-    expect(left.from[0]).toBe(3);
-    expect(left.to[0]).toBe(3);
+    expect(left.from[0]).toBe(0);
+    expect(left.to[0]).toBe(0);
     expect(left.to[1]).toBeGreaterThan(left.from[1]);
     const major = defined(
       paths.find((p) => p.color === "major"),
@@ -228,14 +226,20 @@ describe("drawGridTexture on a cup body", () => {
     expect(Math.abs(firstCell.turn)).toBeLessThan(sector.sweepRad / 2);
   });
 
-  it("marks the seam at the left edge and the glue flap past the printed width", () => {
+  it("marks the seam at the left edge, and no glue flap (owner decision 2026-12-01)", () => {
     const surface = bodyOf();
     const sector = cupSector(cup);
     const { calls } = paint(surface, sector.sweepRad * sector.midRadiusMm);
     const texts = labels(calls).map(({ text }) => text);
     expect(texts).toContain("Mép trái / đường nối");
-    expect(texts).toContain("Phần dán");
+    expect(texts).not.toContain("Phần dán");
     expect(texts).toContain("Mép trên của phần in");
+  });
+
+  it("draws the two lines of the template: the product's outline grey, the print area red", () => {
+    const { calls } = paint(bodyOf(), null);
+    const arcs = calls.filter((c) => c.name === "arc");
+    expect(new Set(arcs.map((c) => c.strokeStyle))).toEqual(new Set(["product", "area"]));
   });
 });
 
@@ -251,14 +255,14 @@ describe("drawGridTexture without a 2D context", () => {
 
 describe("readGridColors", () => {
   it("reads the theme tokens, and gives empty strings where nothing is styled", () => {
-    expect(readGridColors().trim).toBe("");
+    expect(readGridColors().area).toBe("");
     document.documentElement.style.setProperty("--accent", "#123456");
     document.documentElement.style.setProperty("--danger", "#654321");
     try {
       const colors = readGridColors();
-      expect(colors.trim).toBe("#123456");
       expect(colors.top).toBe("#123456");
-      expect(colors.bleed).toBe("#654321");
+      // The print area is the template's red line (owner decision 2026-12-01).
+      expect(colors.area).toBe("#654321");
     } finally {
       document.documentElement.style.removeProperty("--accent");
       document.documentElement.style.removeProperty("--danger");

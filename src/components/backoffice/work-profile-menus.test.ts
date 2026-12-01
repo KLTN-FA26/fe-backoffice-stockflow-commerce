@@ -486,6 +486,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "einvoice-register:Bảng kê hoá đơn",
           "einvoice-settings:Thông tin phát hành",
           "refunds:Hoàn tiền",
+          "redelivery-refunds:Phí giao lại phải hoàn",
           "returns:Trả hàng cần xử lý tài chính",
         ],
       ],

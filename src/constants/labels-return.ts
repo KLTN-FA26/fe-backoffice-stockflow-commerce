@@ -429,6 +429,20 @@ export const RETURN_RECEIPT_LABELS = {
   navLabel: "Nhập hàng hoàn",
   pageTitle: "Phiếu nhập hàng hoàn",
   create: "Lập phiếu",
+  /** Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1): tooltip nói tạo gì, aria có chữ "Tạo mới". */
+  createTooltip: "Lập phiếu nhập hàng hoàn",
+  createAria: "Tạo mới phiếu nhập hàng hoàn",
+  /** BE `search` chỉ khớp số phiếu (`ReturnReceiptSearch.Criteria.number`). */
+  searchPlaceholder: "Tìm theo số phiếu (GR-…)",
+  statusFilter: "Trạng thái",
+  statusSearch: "Tìm trạng thái…",
+  statusEmpty: "Không có trạng thái",
+  rowActions: {
+    menu: (number: string) => `Thao tác — ${number}`,
+    detail: "Xem chi tiết",
+    rma: "Xem yêu cầu trả hàng",
+    order: "Xem đơn hàng",
+  },
   tabs: { draft: "Đang nhận", all: "Tất cả" },
   emptyTitle: "Chưa có phiếu nhập hàng hoàn",
   emptyDescription:
@@ -446,6 +460,7 @@ export const RETURN_RECEIPT_LABELS = {
     receivedAt: "Lập lúc",
     closedAt: "Xác nhận lúc",
     status: "Trạng thái",
+    actions: "Thao tác",
   },
   viewOrder: "Xem đơn",
   source: {
@@ -479,7 +494,6 @@ export const RETURN_RECEIPT_LABELS = {
   detail: {
     general: "Thông tin chung",
     // Object page ERP (backoffice-erp-ui B10–B11)
-    idLabel: "ID phiếu",
     profile: "Hồ sơ phiếu nhập hàng hoàn",
     lifecycle: "Vòng đời phiếu",
     moreActions: (number: string) => `Thao tác khác của phiếu ${number}`,

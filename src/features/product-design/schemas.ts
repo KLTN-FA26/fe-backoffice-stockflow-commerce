@@ -91,8 +91,6 @@ export const downloadLinkSchema = z.object({
 const printAreaInputSchema = z.object({
   code: printAreaCodeSchema,
   name: z.string().min(1).max(LIMITS.nameMaxLength),
-  safeMarginMm: z.number().min(0).max(LIMITS.safeMarginMaxMm),
-  bleedMm: z.number().min(0).max(LIMITS.bleedMaxMm),
 });
 
 /** BE `CustomizationTemplateController.create`: the print areas of each kind of model. */
