@@ -12,16 +12,17 @@ import { itemHeaderFilters } from "./list/header-filters";
 import { InventoryItemListBody } from "./list/InventoryItemListBody";
 import { buildSummaryItems } from "./list/summary";
 import { useInventoryItemListState } from "./list/useInventoryItemListState";
+import { useItemHrefs } from "./useItemHrefs";
 
 const L = UI_LABELS.inventoryItem;
 
-const COLUMNS = buildInventoryItemColumns();
 const COLUMN_OPTIONS = DEFAULT_COLUMNS.map((c) => ({ label: COLUMN_LABELS[c] ?? c, value: c }));
 
 function InventoryItemListContent() {
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang): thiếu thì không gọi API.
   // UI-only — Backend phải re-check (BE `InventoryItemController` @RequiresPermission).
   const canRead = useCan(INVENTORY_ITEM_PERMISSIONS.read);
+  const hrefs = useItemHrefs();
   const s = useInventoryItemListState(canRead);
   const { filters } = s;
   // Lọc trên header cột SKU / Mã vạch — khoá URL riêng, không ghi đè ô tìm chính (backoffice-erp-ui A5)
@@ -32,11 +33,13 @@ function InventoryItemListContent() {
   });
   const visibleColumns = [
     ...withHeaderFilters(
-      COLUMNS.filter((c) => s.config.visibleColumns.includes(c.key)),
+      buildInventoryItemColumns(hrefs.detail).filter((c) =>
+        s.config.visibleColumns.includes(c.key),
+      ),
       headerFilters,
     ),
     // "Thao tác" luôn hiện — không nằm trong COLUMN_OPTIONS của "Ẩn hiện cột"
-    inventoryItemViewColumn(),
+    inventoryItemViewColumn(hrefs.detail),
   ];
 
   return (

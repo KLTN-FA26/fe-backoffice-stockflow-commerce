@@ -23,7 +23,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Factory,
-  FileBox,
   FileInput,
   FileSpreadsheet,
   FileSignature,
@@ -93,7 +92,6 @@ import {
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
-  INVENTORY_OVERVIEW_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   LOAD_ESTIMATE_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
@@ -280,16 +278,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.products.list,
         icon: Package,
         permission: PRODUCT_PERMISSIONS.viewPage,
-      },
-      {
-        id: "inventory-items",
-        label: "Hồ sơ hàng tồn",
-        href: ADMIN_ROUTES.inventoryItems.list,
-        // Hồ sơ cấu hình SKU — khác icon Boxes của "Tổng quan tồn kho" (số lượng tồn)
-        icon: FileBox,
-        // Quy cách thùng & logistics của SKU — dữ liệu sản phẩm (docs 01 §4.7), Quản lý kho khai báo
-        // Route BE khai báo cho resource inventory-inventory-items (PR #119)
-        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
       },
     ],
   },
@@ -577,11 +565,9 @@ export const NAV_GROUPS: NavGroup[] = [
         label: INVENTORY_LABELS.overviewTitle,
         href: INVENTORY_ROUTES.overview,
         icon: Boxes,
-        // Same rule as the page gate: stock READ or reservation READ.
-        anyPermission: [
-          INVENTORY_OVERVIEW_PERMISSIONS.stockRead,
-          INVENTORY_OVERVIEW_PERMISSIONS.reservationRead,
-        ],
+        // Danh sách SKU (gộp "Hồ sơ hàng tồn", 2026-12) — cổng trang là VIEW_PAGE của resource
+        // inventory-inventory-items; chi tiết hiện tồn theo quyền đọc của từng mục.
+        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
       },
       {
         // Tra cứu mọi thùng theo LPN / SKU / vị trí / lô (docs 20 §4.1) — route BE khai báo cho inventory-stock-packages

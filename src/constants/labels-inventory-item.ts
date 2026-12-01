@@ -33,7 +33,7 @@ export interface InventoryItemPickerLabels {
 }
 
 export const INVENTORY_ITEM_UI_LABELS = {
-  title: "Hồ sơ hàng tồn",
+  title: "Tồn kho theo SKU",
   subtitle:
     "Logistics của từng SKU riêng của khách — mở khi báo giá đầu tiên của SKU được chuyển thành đơn.",
   searchPlaceholder: "Tìm SKU hoặc mã vạch",

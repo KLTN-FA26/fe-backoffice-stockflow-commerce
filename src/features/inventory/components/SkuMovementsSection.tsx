@@ -24,20 +24,30 @@ const MOVEMENT_COLUMNS = buildMovementColumns().filter((column) => column.key !=
  * Sổ kho của một SKU (`GET /inventory/movements?sku=`), mới nhất trước như BE trả. Chỉ mount khi có
  * inventory-stock-movements:READ — UI-only, Backend phải re-check (StockOperationsController).
  */
-export function SkuMovementsSection({ sku }: { sku: string }) {
+export function SkuMovementsSection({
+  sku,
+  inWarehouseTab = false,
+}: {
+  sku: string;
+  /** Mở trong tab "Kho": BE chưa lọc sổ kho theo kho → tiêu đề nói rõ là mọi kho. */
+  inWarehouseTab?: boolean;
+}) {
   const can = usePermissionChecker();
   if (!can(INVENTORY_PERMISSIONS.movementRead)) return null;
-  return <SkuMovementsContent sku={sku} />;
+  const title = inWarehouseTab
+    ? INVENTORY_LABELS.skuMovementsAllWarehousesTitle
+    : INVENTORY_LABELS.skuMovementsTitle;
+  return <SkuMovementsContent sku={sku} title={title} />;
 }
 
-function SkuMovementsContent({ sku }: { sku: string }) {
+function SkuMovementsContent({ sku, title }: { sku: string; title: string }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<number>(PAGE_SIZE.md);
   const query = useMovements({ sku, page: page - 1, size });
 
   return (
     // Bảng tự có khung → mục `bare`, không lồng card (backoffice-erp-ui B14)
-    <DetailSection bare title={INVENTORY_LABELS.skuMovementsTitle}>
+    <DetailSection bare title={title}>
       {query.isLoading ? (
         <PageSkeleton variant="list" />
       ) : query.isError ? (
@@ -49,7 +59,7 @@ function SkuMovementsContent({ sku }: { sku: string }) {
               columns={MOVEMENT_COLUMNS}
               data={query.data.items}
               rowKey={(row) => row.movementId}
-              caption={INVENTORY_LABELS.skuMovementsTitle}
+              caption={title}
               pageSize={size}
               pageSizeOptions={INVENTORY_PAGE_SIZES}
               serverPagination={serverPage(query.data, {

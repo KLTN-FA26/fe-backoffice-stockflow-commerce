@@ -26,13 +26,16 @@ import { ReservationsTable } from "./ReservationsTable";
 export function InventoryReservationsSection({
   sku,
   warehouseCode,
+  lockWarehouse = false,
 }: {
   sku: string;
   warehouseCode: string | null;
+  /** Tab "Kho": luôn thu hẹp về `warehouseCode`, không cho bỏ. */
+  lockWarehouse?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<number>(PAGE_SIZE.md);
-  const [onlyWarehouse, setOnlyWarehouse] = useState(false);
+  const [onlyWarehouse, setOnlyWarehouse] = useState(lockWarehouse);
   // A selected display code is not an identity until the permitted directory resolves it.
   const directory = useWarehouseDirectory(warehouseCode !== null);
   const resolvedWarehouse =
@@ -58,7 +61,7 @@ export function InventoryReservationsSection({
         <h2 id="inventory-reservations" className="text-ink-primary font-semibold">
           {INVENTORY_LABELS.reservationsTitle}
         </h2>
-        {resolvedWarehouse && (
+        {resolvedWarehouse && !lockWarehouse && (
           <div className="flex items-center gap-2">
             <Checkbox
               id="inventory-reservations-warehouse"

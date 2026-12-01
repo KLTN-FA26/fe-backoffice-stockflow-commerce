@@ -2,6 +2,8 @@ import { INVENTORY_LABELS } from "@/constants/inventory";
 
 import { formatDateTime } from "@/lib/format/date";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import {
   Table,
   TableBody,
@@ -49,9 +51,9 @@ export function ReservationsTable({ items }: { items: readonly StockReservation[
       <TableBody>
         {items.map((hold) => (
           <TableRow key={hold.reservationId}>
-            <TableCell className="font-mono text-xs">{hold.orderNumber ?? missing}</TableCell>
-            <TableCell className="font-mono">{hold.locationCode}</TableCell>
-            <TableCell className="font-mono">{hold.lotNumber ?? missing}</TableCell>
+            <TableCell className={CELL.code}>{hold.orderNumber ?? missing}</TableCell>
+            <TableCell className={CELL.code}>{hold.locationCode}</TableCell>
+            <TableCell className={CELL.code}>{hold.lotNumber ?? missing}</TableCell>
             <TableCell className="text-right font-mono tabular-nums">
               <CartonFigure cartons={hold.cartons} units={hold.quantity} />
             </TableCell>

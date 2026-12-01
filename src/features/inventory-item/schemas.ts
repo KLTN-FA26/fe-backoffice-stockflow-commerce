@@ -6,7 +6,6 @@
 
 import { z } from "zod";
 
-import { UI_LABELS } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
@@ -38,19 +37,4 @@ export const inventoryItemDtoSchema = z.object({
   sku: z.string(),
   version: z.number().int(),
   logistics: itemLogisticsDtoSchema,
-});
-
-/* ── Input ───────────────────────────────────────────────────────────── */
-
-const V = UI_LABELS.inventoryItem.validation;
-
-/** Form logistics — chuỗi người dùng gõ; chuyển sang `UpdateItemLogisticsRequest` khi gửi. */
-export const logisticsFormSchema = z.object({
-  // BE `UpdateItemLogisticsRequest.unitOfMeasure` @Pattern
-  unitOfMeasure: z
-    .string()
-    .trim()
-    .regex(/^[A-Z0-9_]{1,16}$/, V.uomFormat),
-  // BE @Size(min = 1, max = 64); trống → gửi null
-  barcode: z.string().trim().max(64, V.barcodeMax),
 });

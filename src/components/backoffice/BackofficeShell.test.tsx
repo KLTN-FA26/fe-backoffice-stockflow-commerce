@@ -8,6 +8,7 @@ import {
   ADMIN_ROUTES,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
+  INVENTORY_ITEM_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   PUTAWAY_TASK_PERMISSIONS,
   WAREHOUSE_CAPACITY_PERMISSIONS,
@@ -189,7 +190,7 @@ describe("Inventory sidebar entries follow backend permission codes", () => {
     await renderShell([
       INVENTORY_PERMISSIONS.adjustmentViewPage,
       INVENTORY_PERMISSIONS.movementViewPage,
-      INVENTORY_PERMISSIONS.stockRead,
+      INVENTORY_ITEM_PERMISSIONS.viewPage,
     ]);
     expect(navLink(INVENTORY_LABELS.overviewTitle)).not.toHaveAttribute("data-active", "true");
     expect(navLink(ADJUSTMENTS)).toHaveAttribute("data-active", "true");

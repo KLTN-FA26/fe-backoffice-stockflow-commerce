@@ -1,5 +1,6 @@
 import {
   Archive,
+  Boxes,
   ClipboardCheck,
   Inbox,
   Lightbulb,
@@ -17,6 +18,7 @@ import {
   FULFILLMENT_PICK_PERMISSIONS,
   FULFILLMENT_PICKING_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
+  INVENTORY_ITEM_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   PUT_BACK_LABELS,
   PUTAWAY_LABELS,
@@ -128,6 +130,16 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
     icon: ClipboardCheck,
     // BE CycleCountController: resource inventory-cycle-counts (NV kho đếm, quản lý kho duyệt / đếm lại)
     permission: CYCLE_COUNT_PERMISSIONS.viewPage,
+    assignedOnly: true,
+  },
+  {
+    // Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số chỉ của kho này (docs 20 §4.1)
+    path: WORKSPACE_PATHS.stock,
+    group: "operations",
+    label: W.pages.stock,
+    icon: Boxes,
+    // BE InventoryItemController (inventory-inventory-items); số tồn: inventory-stock-items là DataScope.WAREHOUSE
+    permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
     assignedOnly: true,
   },
   {

@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { HiddenDuringCountBadge } from "@/components/shared/HiddenDuringCountBadge";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { CELL } from "@/components/shared/column-helpers";
 import {
   Table,
   TableBody,
@@ -94,8 +95,8 @@ export function WarehouseStockItems({
               <TableBody>
                 {query.data.items.map((item) => (
                   <TableRow key={item.stockItemId}>
-                    <TableCell className="font-mono">{item.locationCode}</TableCell>
-                    <TableCell className="font-mono">{item.lotNumber ?? missing}</TableCell>
+                    <TableCell className={CELL.code}>{item.locationCode}</TableCell>
+                    <TableCell className={CELL.code}>{item.lotNumber ?? missing}</TableCell>
                     <TableCell className="font-mono text-xs">{item.status ?? missing}</TableCell>
                     {item.hiddenDuringCount ? (
                       <TableCell colSpan={3} className="text-right">

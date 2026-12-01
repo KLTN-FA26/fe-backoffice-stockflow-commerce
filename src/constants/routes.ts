@@ -43,6 +43,9 @@ export const WORKSPACE_PATHS = {
   putBacks: "put-backs",
   moves: "moves",
   cycleCounts: "cycle-counts",
+  /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
+  stock: "stock",
+  stockItem: (itemId: string) => `stock/${id(itemId)}`,
   cycleCount: (countId: string) => `cycle-counts/${id(countId)}`,
 } as const;
 
@@ -114,9 +117,11 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/users/${encodeURIComponent(id)}`,
   },
   /** Hồ sơ hàng tồn — BE PR #119 `InventoryItemController` (`/api/v1/inventory/items`). */
+  // Gộp với Tổng quan tồn kho (2026-12): danh sách SKU + chi tiết tồn ở `/admin/inventory`; `/admin/inventory-items`
+  // chỉ còn chuyển hướng cho link cũ.
   inventoryItems: {
-    list: `${ADMIN_BASE}/inventory-items`,
-    detail: (id: string) => `${ADMIN_BASE}/inventory-items/${id}`,
+    list: `${ADMIN_BASE}/inventory`,
+    detail: (id: string) => `${ADMIN_BASE}/inventory/${id}`,
   },
   /** Bảng giá riêng của khách hàng — BE `CustomerPriceController` (`?customerId=` giữ khách đang chọn). */
   customerPrices: {

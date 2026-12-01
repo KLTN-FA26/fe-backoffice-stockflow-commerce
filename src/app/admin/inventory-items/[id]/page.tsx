@@ -1,18 +1,13 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { InventoryItemDetailWithStock } from "@/components/backoffice/InventoryItemDetailWithStock";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { ADMIN_ROUTES } from "@/constants";
 
-/** Chi tiết hồ sơ hàng tồn + tồn của SKU — quyền VIEW_PAGE do `InventoryItemDetail` kiểm, mỗi mục tồn tự kiểm quyền đọc. */
-export default async function InventoryItemDetailPage({
+/** Link cũ của chi tiết "Hồ sơ hàng tồn" — đã gộp vào Tổng quan tồn kho (2026-12). */
+export default async function LegacyInventoryItemPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return (
-    <Suspense fallback={<PageSkeleton variant="detail" />}>
-      <InventoryItemDetailWithStock id={id} />
-    </Suspense>
-  );
+  redirect(ADMIN_ROUTES.inventoryItems.detail(decodeURIComponent(id)));
 }

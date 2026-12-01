@@ -125,8 +125,9 @@ describe("declared navigation permissions", () => {
     expect(screen.getByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
   });
   it.each([
-    ["stock READ", [INVENTORY_OVERVIEW_PERMISSIONS.stockRead], true],
-    ["reservation READ", [INVENTORY_OVERVIEW_PERMISSIONS.reservationRead], true],
+    // Gộp "Hồ sơ hàng tồn" (2026-12): cổng là VIEW_PAGE của inventory-inventory-items, không phải quyền đọc tồn
+    ["inventory-items VIEW_PAGE", [INVENTORY_ITEM_PERMISSIONS.viewPage], true],
+    ["stock READ only", [INVENTORY_OVERVIEW_PERMISSIONS.stockRead], false],
   ] as const)("inventory overview menu with %s → visible: %s", async (_, permissions, visible) => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: {
@@ -249,16 +250,15 @@ describe("declared navigation permissions", () => {
     expect(link !== null).toBe(visible);
     if (link) expect(link).toHaveAttribute("href", INVENTORY_ROUTES.quarantine);
   });
-  it("hồ sơ hàng tồn theo inventory-inventory-items:VIEW_PAGE (BE PR #119)", async () => {
+  it("Tổng quan tồn kho (gộp Hồ sơ hàng tồn) theo inventory-inventory-items:VIEW_PAGE", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { roles: [], permissions: [INVENTORY_ITEM_PERMISSIONS.viewPage], dataScope: "ALL" },
     });
     mount();
+    expect(
+      await screen.findByRole("link", { name: INVENTORY_LABELS.overviewTitle }),
+    ).toHaveAttribute("href", "/admin/inventory");
     expect(screen.queryByRole("link", { name: "Hồ sơ hàng tồn" })).not.toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Hồ sơ hàng tồn" })).toHaveAttribute(
-      "href",
-      "/admin/inventory-items",
-    );
   });
   it("Products requires product-products:VIEW_PAGE, not merely a signed-in session", async () => {
     vi.spyOn(api, "get").mockResolvedValue({

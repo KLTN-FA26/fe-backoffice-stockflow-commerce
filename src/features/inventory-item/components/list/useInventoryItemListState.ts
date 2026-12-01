@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { ADMIN_ROUTES, STORAGE_KEYS } from "@/constants";
+import { STORAGE_KEYS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -16,6 +16,7 @@ import {
   mergeStoredConfig,
   NO_FILTERS,
 } from "./constants";
+import { useItemHrefs } from "../useItemHrefs";
 import { matchesItemColumnSearch } from "./header-filters";
 
 import type { InventoryItemSummary } from "@/features/inventory-item/types";
@@ -29,6 +30,7 @@ export type InventoryItemListEmptyState = "none" | "no-items" | "no-results" | "
  */
 export function useInventoryItemListState(canRead = true) {
   const router = useRouter();
+  const hrefs = useItemHrefs();
   const filters = useUrlFilters(NO_FILTERS);
   const { config, updateConfig } = usePageConfig<InventoryItemPageConfig>(
     STORAGE_KEYS.adminInventoryItemsConfig,
@@ -109,8 +111,7 @@ export function useInventoryItemListState(canRead = true) {
     clearFilters();
   };
 
-  const navigateToDetail = (item: InventoryItemSummary) =>
-    router.push(ADMIN_ROUTES.inventoryItems.detail(item.id));
+  const navigateToDetail = (item: InventoryItemSummary) => router.push(hrefs.detail(item.id));
 
   return {
     canRead,

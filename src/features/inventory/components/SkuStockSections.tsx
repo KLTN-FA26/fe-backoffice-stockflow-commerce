@@ -17,9 +17,16 @@ const { stockRead, reservationRead } = INVENTORY_OVERVIEW_PERMISSIONS;
  * request rồi mới ẩn. Đổi SKU → caller đặt `key` để kho đã chọn và trang của mục bắt đầu lại.
  * UI-only — Backend phải re-check (@RequiresPermission, InventoryController).
  */
-export function SkuStockSections({ sku }: { sku: string }) {
+export function SkuStockSections({
+  sku,
+  fixedWarehouse,
+}: {
+  sku: string;
+  /** Mã (prefix) kho của tab "Kho": chỉ số của kho này, mở sẵn vị trí / lô của kho, giữ chỗ chỉ của kho. */
+  fixedWarehouse?: string;
+}) {
   const can = usePermissionChecker();
-  const [warehouseCode, setWarehouseCode] = useState<string | null>(null);
+  const [warehouseCode, setWarehouseCode] = useState<string | null>(fixedWarehouse ?? null);
   // Đổi mã kho sang id cần danh mục kho (GET /warehouses, warehouse-warehouses:READ); thiếu thì
   // không gọi gì phía sau kho.
   const canResolveWarehouse = can(stockRead) && can(WAREHOUSE_PERMISSIONS.read);
@@ -31,7 +38,8 @@ export function SkuStockSections({ sku }: { sku: string }) {
           sku={sku}
           canResolveWarehouse={canResolveWarehouse}
           warehouseCode={warehouseCode}
-          onSelectWarehouse={setWarehouseCode}
+          onSelectWarehouse={fixedWarehouse ? () => undefined : setWarehouseCode}
+          onlyWarehouse={fixedWarehouse !== undefined}
         />
       )}
       {can(reservationRead) && (
@@ -39,6 +47,7 @@ export function SkuStockSections({ sku }: { sku: string }) {
           sku={sku}
           // Chỉ kho đã đổi được ở mục tồn (stock + danh mục READ) mới được thu hẹp giữ chỗ.
           warehouseCode={canResolveWarehouse ? warehouseCode : null}
+          lockWarehouse={fixedWarehouse !== undefined}
         />
       )}
     </>

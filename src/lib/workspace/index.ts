@@ -1,5 +1,6 @@
 export {
   prefixOfLocation,
+  useOptionalWorkspaceWarehouse,
   useWorkspaceHref,
   useWorkspaceWarehouse,
   withoutWarehouseParam,

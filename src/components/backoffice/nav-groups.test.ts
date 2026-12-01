@@ -47,12 +47,11 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.overview)).toEqual([ADMIN_ROUTES.home]);
   });
 
-  it("Sản phẩm (01): khai báo danh mục, thuộc tính trước → sản phẩm → hồ sơ hàng tồn (§4.7)", () => {
+  it("Sản phẩm (01): khai báo danh mục, thuộc tính trước → sản phẩm (hồ sơ hàng tồn đã gộp vào Tồn kho)", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.product)).toEqual([
       ADMIN_ROUTES.taxonomy.list,
       ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.products.list,
-      ADMIN_ROUTES.inventoryItems.list,
     ]);
   });
 
@@ -198,6 +197,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
  * trang thật sự chuyển hướng: test dưới kiểm điều đó.
  */
 const LEGACY_REDIRECTS = [
+  // "Hồ sơ hàng tồn" gộp vào Tổng quan tồn kho (2026-12)
+  "/admin/inventory-items",
   "/admin/moves",
   "/admin/packing",
   "/admin/picking",

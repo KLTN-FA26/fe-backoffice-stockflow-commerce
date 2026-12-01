@@ -53,7 +53,7 @@ describe("InventoryItemList", () => {
     renderInventoryScreen(<InventoryItemList />);
 
     const link = await screen.findByRole("link", { name: "TSHIRT-RED-M" });
-    expect(link).toHaveAttribute("href", expect.stringContaining("/admin/inventory-items/"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("/admin/inventory/"));
     expect(screen.getByText("MUG-WHITE")).toBeInTheDocument();
     expect(screen.getByText("8930000000011")).toBeInTheDocument();
     for (const header of [L.field.sku, L.field.unitOfMeasure, L.field.barcode]) {
