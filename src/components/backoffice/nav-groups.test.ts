@@ -18,6 +18,7 @@ import { RETURN_ROUTES } from "@/constants/returns";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 
 import { SALES_ROUTES } from "@/constants/sales-owner";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
 import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
 
@@ -173,6 +174,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.permissions,
       // VC-13, VC-14: tham số vận chuyển
       ADMIN_ROUTES.freightSettings,
+      // Trợ lý AI (FE-7): chỉ hiện khi bật cờ `ASSISTANT_UI`
+      ASSISTANT_ROUTES.markedAnswers,
+      ASSISTANT_ROUTES.usage,
     ]);
   });
 
@@ -277,5 +281,31 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
   ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
     expect(visibleWith(partial)(item(id))).toBe(false);
     expect(visibleWith([...partial, missing])(item(id))).toBe(true);
+  });
+});
+
+describe("mục quản trị trợ lý AI (FE-7) — theo cờ ASSISTANT_UI và mã quyền", () => {
+  const item = (id: string) => {
+    const found = NAV_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const all = [ASSISTANT_PERMISSIONS.feedbackRead, ASSISTANT_PERMISSIONS.usageRead];
+  const visibleWith = (codes: readonly string[], flag: boolean) =>
+    navItemVisibility((code) => codes.includes(code), flag);
+
+  it.each([
+    ["assistant-feedback", ASSISTANT_PERMISSIONS.feedbackRead],
+    ["assistant-usage", ASSISTANT_PERMISSIONS.usageRead],
+  ])("%s: cờ tắt → ẩn dù đủ quyền; cờ bật → cần đúng %s", (id, code) => {
+    expect(visibleWith(all, false)(item(id))).toBe(false);
+    expect(visibleWith([], true)(item(id))).toBe(false);
+    expect(visibleWith([code], true)(item(id))).toBe(true);
+  });
+
+  it("chỉ quyền thống kê → thấy thống kê, không thấy câu trả lời bị chấm", () => {
+    const visible = visibleWith([ASSISTANT_PERMISSIONS.usageRead], true);
+    expect(visible(item("assistant-usage"))).toBe(true);
+    expect(visible(item("assistant-feedback"))).toBe(false);
   });
 });

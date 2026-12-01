@@ -14,6 +14,8 @@ import {
   SALES_CONTRACT_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
 } from "@/constants/permissions";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 
 import {
   Activity,
@@ -66,6 +68,7 @@ import {
   SlidersHorizontal,
   Tag,
   Tags,
+  ThumbsDown,
   Truck,
   TruckElectric,
   Undo2,
@@ -851,6 +854,24 @@ export const NAV_GROUPS: NavGroup[] = [
           FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
           CONSOLIDATION_SETTING_PERMISSIONS.read,
         ],
+      },
+      {
+        // Trợ lý AI (contract §5.1): câu trả lời bị chấm, để quản trị chép thành ca kiểm thử
+        id: "assistant-feedback",
+        label: ASSISTANT_ADMIN_NAV_LABELS.markedAnswers,
+        href: ASSISTANT_ROUTES.markedAnswers,
+        icon: ThumbsDown,
+        permission: ASSISTANT_PERMISSIONS.feedbackRead,
+        assistantOnly: true,
+      },
+      {
+        // Trợ lý AI (contract §5.2): lượt dùng theo ngày, tính năng, vai trò
+        id: "assistant-usage",
+        label: ASSISTANT_ADMIN_NAV_LABELS.usage,
+        href: ASSISTANT_ROUTES.usage,
+        icon: ChartColumn,
+        permission: ASSISTANT_PERMISSIONS.usageRead,
+        assistantOnly: true,
       },
     ],
   },
