@@ -21,6 +21,7 @@ import {
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
   FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
@@ -331,6 +332,11 @@ const CHAT_AGENT = Object.values(CHAT_PERMISSIONS).filter(
 );
 const CHAT_ALL = Object.values(CHAT_PERMISSIONS);
 
+// Yêu cầu báo giá theo dự án — baseline BE V20261111000000: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN đều VIEW_PAGE + READ +
+// UPDATE; V20270130000100 (§3.5) thu UPDATE của SALES_MANAGER (Sale đóng yêu cầu, quản lý chỉ đọc). CREATE là của khách
+// (storefront). Mock chưa có tài khoản SALES_MANAGER nên chỉ Sale và System Admin dùng nhóm này.
+const DESIGN_QUOTE_REQUEST_ALL = Object.values(DESIGN_QUOTE_REQUEST_PERMISSIONS);
+
 // WF-02 (docs 14 §2; BE PermissionMatrixTest): Sale lập / sửa / gửi / huỷ báo giá và tạo đơn từ báo giá; lập, gửi, ghi
 // nhận đã ký hợp đồng (`sales-contracts:CREATE/UPDATE/APPROVE` — SALES_STAFF + SYSTEM_ADMIN). Chấp nhận / yêu cầu sửa
 // báo giá (`sales-quotes:APPROVE`) là việc của khách, không cấp cho nhân viên.
@@ -435,6 +441,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
     // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ cả tám mã phí vận chuyển (VC-12 … VC-15)
     ...FREIGHT_ALL,
+    ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-PROC-01": [
     SUPPLIER_PERMISSIONS.viewPage,
@@ -539,6 +546,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...STANDARD_PRICE_READ,
     ...SALES_OWNER_STAFF,
     ...EINVOICE_SALES,
+    ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-02": [
     ORDER_PERMISSIONS.viewPage,
@@ -561,6 +569,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...STANDARD_PRICE_READ,
     ...SALES_OWNER_STAFF,
     ...EINVOICE_SALES,
+    ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-03": [
     ORDER_PERMISSIONS.viewPage,
@@ -583,6 +592,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...STANDARD_PRICE_READ,
     ...SALES_OWNER_STAFF,
     ...EINVOICE_SALES,
+    ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   // Seed BE: SALES_STAFF có sales-order-cancellations:UPDATE (huỷ đơn, đóng phần còn lại) và sales-order-holds:UPDATE
   // (giữ / gỡ giữ); ghi giao thất bại ở cấp đơn là fulfillment-delivery-outcomes:APPROVE
