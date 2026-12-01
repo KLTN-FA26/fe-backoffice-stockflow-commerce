@@ -767,3 +767,22 @@ export const CANCELLATION_REQUEST_STATUSES = [
   "REJECTED",
   "EXPIRED",
 ] as const;
+
+/**
+ * BE `FreightOverrunReviewStatus` (QUYET-DINH VC-12; HOP-DONG-API §2.3 `ck_freight_overrun_review_status`) — yêu cầu duyệt
+ * giá xe vượt ngân sách chuyến: REQUESTED → APPROVED | REJECTED | WITHDRAWN. Nguyên văn BE.
+ */
+export const FREIGHT_OVERRUN_REVIEW_STATUSES = [
+  "REQUESTED",
+  "APPROVED",
+  "REJECTED",
+  "WITHDRAWN",
+] as const;
+export type FreightOverrunReviewStatus = (typeof FREIGHT_OVERRUN_REVIEW_STATUSES)[number];
+
+export const FREIGHT_OVERRUN_REVIEW_STATUS = {
+  REQUESTED: "REQUESTED",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED",
+  WITHDRAWN: "WITHDRAWN",
+} as const satisfies Record<string, FreightOverrunReviewStatus>;

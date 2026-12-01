@@ -165,6 +165,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "PARTIALLY_RECEIVED",
     "PENDING_APPROVAL",
     "Pending Approval",
+    // Yêu cầu duyệt giá xe vượt ngân sách chuyến đang chờ Quản lý kinh doanh (BE FreightOverrunReviewStatus, VC-12)
+    "REQUESTED",
     // Đơn sản xuất chờ khách duyệt mẫu in (docs 17 §5.3)
     "Sample Pending",
     "On Hold",
@@ -357,6 +359,8 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   // PO — BE D4 (PR #71). CONFIRMED = đã chốt và gửi NCC; dùng chung nhãn với phản hồi NCC.
   DRAFT: "Nháp",
   PENDING_APPROVAL: "Chờ duyệt",
+  // Yêu cầu duyệt giá xe vượt ngân sách (VC-12); APPROVED / REJECTED / WITHDRAWN dùng nhãn riêng của màn
+  REQUESTED: "Chờ duyệt",
   APPROVED: "Đã duyệt",
   PARTIALLY_RECEIVED: "Nhận một phần",
   RECEIVED: "Đã nhận đủ",

@@ -1,3 +1,5 @@
+import { FREIGHT_API } from "./freight";
+
 import type { OrderStatus } from "./statuses";
 
 // Wire contract: backend develop — mọi widget tổng quan đọc API thật có sẵn; không có API thì không
@@ -113,6 +115,8 @@ export const WORK_QUEUE_API = {
   creditRequests: "/credit-requests",
   paymentScheduleQueue: "/customers/payment-schedules",
   refunds: "/refunds",
+  /** VC-12: yêu cầu duyệt giá xe vượt ngân sách — cùng endpoint với hàng chờ `features/freight-overrun`. */
+  freightOverrunReviews: FREIGHT_API.overrunReviews,
 } as const;
 
 export const WORK_QUEUE_LIMITS = {
@@ -196,5 +200,6 @@ export const WORK_QUEUE_LABELS = {
     refundsOutstanding: "Hồ sơ còn phải hoàn tiền",
     returnsSettlementPending: "Trả hàng chờ quyết toán",
     returnsVatAdjustment: "Trả hàng cần điều chỉnh VAT",
+    freightOverrunPending: "Chuyến xe chờ duyệt vượt ngân sách",
   },
 } as const;
