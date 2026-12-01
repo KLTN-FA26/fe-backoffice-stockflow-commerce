@@ -4,15 +4,20 @@ import Link from "next/link";
 
 import {
   ADMIN_ROUTES,
+  DESIGN_SNAPSHOT_PERMISSIONS,
   ORDER_DELIVERY_BATCH_PERMISSIONS,
-  ORDER_SHIPPING_WAREHOUSE_LABELS,
+  ORDER_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
 } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 
-import { useSalesOrderBatches } from "@/features/production-order/queries";
-import { batchLineBreakdown, sortFlags } from "@/features/production-order/schedule-selectors";
+import { useSalesOrderBatches, useSalesOrderLines } from "@/features/production-order/queries";
+import {
+  batchLineBreakdown,
+  lackingTotals,
+  sortFlags,
+} from "@/features/production-order/schedule-selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
@@ -20,52 +25,37 @@ import { Alert } from "@/components/shared/Alert";
 import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 
-import { formatWindow, shortId } from "../parts";
+import { formatWindow } from "../parts";
 import { BatchLinesTable } from "./BatchLinesTable";
 import { DrawUpForm } from "./DrawUpForm";
+import { DrawnNotice, QueueNav, Section } from "./panel-parts";
 import { SalesOrderProductionOrders } from "./SalesOrderProductionOrders";
 
-import type { ReactNode } from "react";
 import type { ShortDeliveryBatch } from "@/features/production-order/schedule-schemas";
+import type { BatchQueue, DrawnOrder } from "./panel-parts";
+import type { ProductionOrder } from "@/features/production-order/types";
 
 const L = PRODUCTION_LABELS.drawUp;
 
-function Section({
-  id,
-  title,
-  hint,
-  children,
-}: {
-  id: string;
-  title: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-2" aria-labelledby={id}>
-      <div>
-        <h3 id={id} className="text-ink-primary text-sm font-semibold">
-          {title}
-        </h3>
-        {hint && <p className="text-ink-secondary text-xs">{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /**
- * Chi tiết MỘT đợt giao còn thiếu và lập Đơn sản xuất cho đợt đó (docs 17 §4.3 bước 6, §4.12 bước 47): đơn bán, khách,
- * cửa sổ giao hiệu lực, từng dòng cần / đã giữ / đang sản xuất / còn thiếu, các Đơn sản xuất đã lập của đơn bán — rồi
- * chọn đơn vị sản xuất. BE tự điền dòng thiếu, kho nhận = kho xuất, ngày cần hàng = đầu cửa sổ giao (BR-26), cờ duyệt
- * mẫu (BR-24). Không đọc được lịch giao / danh sách đơn → vẫn lập được, chỉ thiếu phần tham khảo.
+ * Chi tiết MỘT đợt giao còn thiếu và lập Đơn sản xuất cho đợt đó (docs 17 §4.3 bước 6, §4.12 bước 47) — dạng object
+ * page ERP trong panel: đầu panel (đơn · đợt, cờ trễ, chuyển đợt trước / sau), thông số, dòng cần sản xuất (ảnh + thiết kế
+ * + số), đơn sản xuất đã lập, thanh đáy cố định để lập. Không đọc được lịch giao / đơn bán → vẫn lập được, chỉ thiếu phần
+ * tham khảo.
  */
 export function BatchDetailPanel({
   batch,
+  queue,
+  lastDrawn,
   onClose,
+  onDrawn,
 }: {
   batch: ShortDeliveryBatch;
+  queue?: BatchQueue;
+  /** Đơn nháp vừa lập cho đợt trước (panel đã tự sang đợt này) — báo ở đầu thân panel, kèm link mở. */
+  lastDrawn?: DrawnOrder | null;
   onClose: () => void;
+  onDrawn: (created: ProductionOrder) => void;
 }) {
   const can = usePermissionChecker();
   const canDrawUp = can(PRODUCTION_ORDER_PERMISSIONS.create);
@@ -77,6 +67,13 @@ export function BatchDetailPanel({
   const current = batches.find((item) => item.seq === batch.seq);
   const rows = batchLineBreakdown(batch, current?.lines);
   const seqOf = (batchId: string) => batches.find((item) => item.batchId === batchId)?.seq;
+  // Hàng in là hàng nào + tên khách: dòng của đơn bán (cần đọc được đơn bán; ảnh snapshot cần design-snapshots:READ)
+  const order = useSalesOrderLines(batch.salesOrderId, can(ORDER_PERMISSIONS.read));
+  const lines = new Map((order.data?.lines ?? []).map((line) => [line.lineId, line]));
+  const lineOf = order.data ? (id: string) => lines.get(id) : undefined;
+  const windowStart = current?.windowStart ?? batch.windowStart;
+  const window = formatWindow(windowStart, current?.windowEnd ?? batch.windowEnd);
+  const totals = lackingTotals(rows, (id) => lines.get(id)?.unitsPerCarton);
 
   return (
     <SlideOverPanel
@@ -85,9 +82,27 @@ export function BatchDetailPanel({
       size="xl"
       monoTitle
       title={L.panelTitle(batch.orderNumber, batch.seq)}
-      subtitle={L.dialogDescription(batch.orderNumber, batch.seq)}
+      subtitle={L.panelSummary(batch.shortCartons, window)}
+      badge={
+        <>
+          {batch.alerts.length > 0 && <DelayFlags flags={sortFlags(batch.alerts)} />}
+          {queue && <QueueNav queue={queue} />}
+        </>
+      }
+      footer={
+        canDrawUp && (
+          <DrawUpForm
+            batch={batch}
+            needBy={windowStart}
+            totals={totals}
+            onClose={onClose}
+            onDrawn={onDrawn}
+          />
+        )
+      }
     >
       <div className="flex flex-col gap-6">
+        {lastDrawn && <DrawnNotice drawn={lastDrawn} />}
         <FactGrid columns={4}>
           <Fact label={L.orderNumber} mono>
             <Link
@@ -98,26 +113,28 @@ export function BatchDetailPanel({
             </Link>
           </Fact>
           <Fact label={L.customer}>
-            {batch.customerId ? <CustomerName id={batch.customerId} /> : "—"}
+            {/* Tên khách BE kèm trên đơn bán — không cần quyền đọc danh mục khách */}
+            {order.data?.customerName ??
+              (batch.customerId ? <CustomerName id={batch.customerId} /> : "—")}
           </Fact>
-          <Fact label={L.window}>
-            {formatWindow(
-              current?.windowStart ?? batch.windowStart,
-              current?.windowEnd ?? batch.windowEnd,
-            )}
-          </Fact>
-          <Fact label={L.warehouse} mono>
-            {batch.shippingWarehouseCode ??
-              (batch.shippingWarehouseId
-                ? shortId(batch.shippingWarehouseId)
-                : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none)}
+          <Fact label={L.window}>{window}</Fact>
+          {/* Mã kho mono; chưa chọn kho là chữ thường. Có kho mà BE chưa kèm mã → "—", không hiện id (B17b) */}
+          <Fact label={L.warehouse} mono={Boolean(batch.shippingWarehouseCode)}>
+            {batch.shippingWarehouseCode ?? (batch.shippingWarehouseId ? "—" : L.noWarehouse)}
           </Fact>
         </FactGrid>
-        {batch.alerts.length > 0 && <DelayFlags flags={sortFlags(batch.alerts)} />}
 
-        <Section id="batch-lines" title={L.linesTitle} hint={L.linesHint}>
+        <Section id="batch-lines" title={`${L.linesTitle} (${rows.length})`} hint={L.linesHint}>
           {schedule.isError && <Alert tone="info">{L.coverageUnavailable}</Alert>}
-          <BatchLinesTable rows={rows} withCoverage={Boolean(current?.lines.length)} />
+          <BatchLinesTable
+            rows={rows}
+            withCoverage={Boolean(current?.lines.length)}
+            lineOf={lineOf}
+            onRefreshPreview={() => void order.refetch()}
+            previewCustomerId={
+              can(DESIGN_SNAPSHOT_PERMISSIONS.read) ? (batch.customerId ?? null) : null
+            }
+          />
         </Section>
 
         <Section id="batch-production-orders" title={L.existingTitle}>
@@ -127,8 +144,6 @@ export function BatchDetailPanel({
             seqOf={seqOf}
           />
         </Section>
-
-        {canDrawUp && <DrawUpForm batch={batch} onClose={onClose} />}
       </div>
     </SlideOverPanel>
   );

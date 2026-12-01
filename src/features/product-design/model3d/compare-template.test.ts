@@ -15,7 +15,6 @@ const straightCup: CupModel = {
   bottomDiameterMm: 80,
   heightMm: 100,
   rimMm: 3,
-  seamMm: 5,
   bandTopOffsetMm: 10,
   bandBottomOffsetMm: 10,
   material: "paper-white",

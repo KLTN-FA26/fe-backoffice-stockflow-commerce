@@ -2,7 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_ROUTES, RECEIPT_COUNT_LABELS, RECEIPT_ERROR_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  RECEIPT_COUNT_LABELS,
+  RECEIPT_ERROR_MESSAGES,
+  RECEIVING_LABELS,
+} from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { openComboboxList } from "@/test/combobox";
 
@@ -81,7 +86,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
     const user = userEvent.setup();
     const { post, get } = renderList(ROLES.warehouseManager);
 
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     await openComboboxList(user, L.productionOrder);
     expect(await screen.findByRole("option", { name: /PRD-20261101-0001/ })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /PRD-20261101-0003/ })).toBeInTheDocument();
@@ -112,7 +117,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
       productionOrder("po-10", "PRD-20261101-00010", "IN_PRODUCTION"),
       productionOrder("po-1", "PRD-20261101-0001", "IN_PRODUCTION"),
     ]);
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     const box = await screen.findByRole("combobox", { name: L.productionOrder });
     // Danh sách đơn tải xong rồi mới quét (máy quét gõ nhanh; ở đây chờ dữ liệu để không phụ thuộc thời gian)
     await openComboboxList(user, L.productionOrder);
@@ -133,7 +138,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
   it("chưa chọn Đơn sản xuất → báo lỗi ở ô, không gọi BE", async () => {
     const user = userEvent.setup();
     const { post } = renderList(ROLES.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     await user.click(screen.getByRole("button", { name: L.submit }));
     expect(await screen.findByText("Chọn đơn sản xuất")).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
@@ -145,7 +150,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
       throw new ApiError(409, "PRODUCTION_ORDER_NOT_RECEIVABLE", "Production order is RECEIVED");
     });
     const listCalls = () => get.mock.calls.filter(([url]) => url === "/production-orders").length;
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     await openComboboxList(user, L.productionOrder);
     await user.click(await screen.findByRole("option", { name: /PRD-20261101-0001/ }));
     const before = listCalls();
@@ -160,7 +165,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
 
   it("NV kho thiếu production-orders:READ → nút khoá kèm lý do", async () => {
     renderList(ROLES.warehouseStaff);
-    const button = await screen.findByRole("button", { name: L.button });
+    const button = await screen.findByRole("button", { name: RECEIVING_LABELS.createAria });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(RECEIPT_COUNT_LABELS.noProductionRead);
   });
@@ -168,7 +173,9 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
   it("chỉ đọc phiếu (không có goods-receipts:CREATE) → không có nút lập phiếu", async () => {
     renderList(ROLES.reader);
     await screen.findByRole("link", { name: "GR-20261009-0001" });
-    expect(screen.queryByRole("button", { name: L.button })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: RECEIVING_LABELS.createAria }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -227,10 +234,40 @@ async function openByTyping(
 }
 
 describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)", () => {
+  it("chọn đơn → hiện hàng sẽ nhận: đơn vị sản xuất, ngày giao, từng SKU thùng đặt / đã nhận / còn nhận", async () => {
+    const user = userEvent.setup();
+    renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B", {}, 7)]);
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
+    const box = await screen.findByRole("combobox", { name: L.productionOrder });
+    expect(screen.queryByRole("region", { name: /Hàng sẽ nhận/ })).toBeNull();
+    await openByTyping(user, box, "PRD-B");
+    await user.click(await screen.findByRole("option", { name: /PRD-B/ }));
+    const summary = await screen.findByRole("region", { name: `${L.summary.title} PRD-B` });
+    expect(within(summary).getByText("Xưởng In Ly Giấy Long Xuyên")).toBeInTheDocument();
+    expect(within(summary).getByText("05/12/2026")).toBeInTheDocument();
+    // 10 thùng đặt, đã nhận 7 → còn 3 thùng × 1.000 = 3.000 sp
+    expect(within(summary).getByText("3/10 thùng · 3.000 sp")).toBeInTheDocument();
+    const row = within(summary).getByRole("row", { name: /LYG12-DA1-0318800259-01/ });
+    expect(
+      within(row)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["LYG12-DA1-0318800259-01", "10", "7", "3", "1.000", "3.000"]);
+  });
+
+  it("không có production-dispatch:READ → BE không trả đơn vị sản xuất, khối tóm tắt nói rõ là bị ẩn", async () => {
+    const user = userEvent.setup();
+    renderWith([receivable("po-1", "PRD-A", { producerName: undefined })]);
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
+    const summary = await screen.findByRole("region", { name: `${L.summary.title} PRD-A` });
+    expect(within(summary).getByText(L.summary.producerHidden)).toBeInTheDocument();
+    expect(screen.getByText(L.deliveryNoteHint(undefined))).toBeInTheDocument();
+  });
+
   it("chỉ có một Đơn sản xuất nhận được hàng → chọn sẵn, lập luôn không phải chọn lại", async () => {
     const user = userEvent.setup();
     const { post } = renderWith([receivable("po-1", "PRD-20261126-0001")]);
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     const box = await screen.findByRole("combobox", { name: L.productionOrder });
     await waitFor(() => expect(box).toHaveValue("PRD-20261126-0001"));
     await user.click(screen.getByRole("button", { name: L.submit }));
@@ -245,7 +282,7 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
   it("nhiều đơn → không chọn sẵn; mỗi dòng hai tầng: mã / đơn vị SX · SKU · thùng còn · ngày giao dự kiến", async () => {
     const user = userEvent.setup();
     renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B")]);
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     const box = await screen.findByRole("combobox", { name: L.productionOrder });
     expect(box).toHaveValue("");
     await openByTyping(user, box, "PRD");
@@ -263,7 +300,7 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
       receivable("po-2", "PRD-OPEN"),
       receivable("po-3", "PRD-OPEN2"),
     ]);
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     await openByTyping(
       user,
       await screen.findByRole("combobox", { name: L.productionOrder }),
@@ -276,7 +313,7 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
   it("lỗi tải nằm riêng trên danh sách, có nút Thử lại — không phải một dòng đơn để chọn", async () => {
     const user = userEvent.setup();
     renderWith([], { failList: true });
-    await user.click(await screen.findByRole("button", { name: L.button }));
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     await openByTyping(
       user,
       await screen.findByRole("combobox", { name: L.productionOrder }),
@@ -299,9 +336,11 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
   it("danh sách phiếu: ô chọn Đơn sản xuất (cùng ô với hộp Lập phiếu) lọc phiếu theo đơn đó (S12-8)", async () => {
     const user = userEvent.setup();
     const { get } = renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B")]);
+    // Ô lọc nằm trên header cột Đơn sản xuất (backoffice-erp-ui A5) — mở nút lọc của cột trước
+    await user.click(await screen.findByRole("button", { name: "Lọc đơn sản xuất" }));
     const box = await screen.findByRole("combobox", { name: L.productionOrder });
-    // Không tự focus — chỉ hộp Lập phiếu mới tự focus
-    expect(box).not.toHaveFocus();
+    // Trang không tự focus ô này lúc tải — chỉ khi người dùng mở nút lọc của cột thì popover đưa focus vào ô
+    expect(box).toHaveFocus();
     await openByTyping(user, box, "PRD-B");
     await user.click(await screen.findByRole("option", { name: /PRD-B/ }));
     await waitFor(() => {

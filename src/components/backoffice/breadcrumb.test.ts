@@ -147,10 +147,11 @@ describe("buildBreadcrumbItems", () => {
       { label: INVENTORY_LABELS.createAdjustment },
     ]);
     const id = "d0000001-0000-4000-8000-000000000009";
+    // Trang chưa gắn nhãn: UUID trên URL không lên UI (backoffice-erp-ui B17b) — chữ chung "Chi tiết"
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.adjustment(id))).toEqual([
       root,
       parent,
-      { label: id },
+      { label: "Chi tiết" },
     ]);
   });
 
@@ -204,5 +205,13 @@ describe("buildBreadcrumbItems", () => {
       buildBreadcrumbItems(ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.moves)).at(-1)
         ?.label,
     ).toBe("Di chuyển nội bộ");
+  });
+
+  it("đoạn URL là mã người đọc được (không phải UUID) vẫn hiện nguyên — chỉ UUID mới thành 'Chi tiết'", () => {
+    const labels = (path: string) => buildBreadcrumbItems(path).map((item) => item.label);
+    expect(labels(INVENTORY_ROUTES.adjustment("ADJ-2026-0001")).at(-1)).toBe("ADJ-2026-0001");
+    expect(labels(INVENTORY_ROUTES.adjustment("2b7923f8-d631-6342-dead-7f4a5f3a0bcb")).at(-1)).toBe(
+      "Chi tiết",
+    );
   });
 });

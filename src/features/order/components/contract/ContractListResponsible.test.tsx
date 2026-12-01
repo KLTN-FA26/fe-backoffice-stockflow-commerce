@@ -59,12 +59,20 @@ function setup(role: TestRole, search = "") {
   return Object.assign(params, { summaryQueries });
 }
 
+/** Lọc của danh sách hợp đồng nằm trong bảng "Bộ lọc" (backoffice-erp-ui A4) — mở nếu chưa mở rồi trả về dòng lựa chọn. */
+async function panelOption(name: string) {
+  if (!screen.queryByRole("option", { name }))
+    await userEvent.click(await screen.findByRole("button", { name: "Bộ lọc" }));
+  return screen.findByRole("option", { name });
+}
+const tickOf = async (name: string) => within(await panelOption(name)).getByRole("checkbox");
+
 describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công việc", () => {
   it("Sale (hồ sơ sales): mặc định gửi responsibleToMe=true — kể cả lần gọi đầu tiên", async () => {
     const params = setup("SALES_STAFF");
     await waitFor(() => expect(params.length).toBeGreaterThan(0));
     expect(params.every((query) => query.get("responsibleToMe") === "true")).toBe(true);
-    expect(await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(await tickOf("Khách tôi phụ trách")).toBeChecked();
   });
 
   it.each([
@@ -97,11 +105,10 @@ describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công
 
   it("Sale bỏ tick → gọi lại không có responsibleToMe, ô bỏ chọn (giá trị false nằm trên URL nên mặc định không bật lại)", async () => {
     const params = setup("SALES_STAFF");
-    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
-    await waitFor(() => expect(box).toBeChecked());
-    await userEvent.click(box);
+    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).toBeChecked());
+    await userEvent.click(await panelOption("Khách tôi phụ trách"));
     await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
-    expect(box).not.toBeChecked();
+    expect(await tickOf("Khách tôi phụ trách")).not.toBeChecked();
   });
 });
 
@@ -122,10 +129,9 @@ describe("Hợp đồng — mặc định 'Khách tôi phụ trách' của hồ 
 
   it("Sale bỏ tick: lệch mặc định nên hiện Đặt lại", async () => {
     const params = setup("SALES_STAFF");
-    const box = await screen.findByRole("checkbox", { name: "Khách tôi phụ trách" });
-    await waitFor(() => expect(box).toBeChecked());
+    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).toBeChecked());
     expectNoReset();
-    await userEvent.click(box);
+    await userEvent.click(await panelOption("Khách tôi phụ trách"));
     await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });

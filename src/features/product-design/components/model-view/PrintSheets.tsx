@@ -60,7 +60,7 @@ function PrintSheet({
         />
       </div>
       <figcaption className="text-ink-secondary text-center text-xs tabular-nums">
-        {LABELS.sheetCaption(area.name, size, formatMm(area.bleedMm), formatMm(area.safeMarginMm))}
+        {LABELS.sheetCaption(area.name, size)}
       </figcaption>
     </figure>
   );

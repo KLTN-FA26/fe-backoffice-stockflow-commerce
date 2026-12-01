@@ -89,9 +89,9 @@ describe("GET customization-templates", () => {
         heightMm: 110,
         bandTopOffsetMm: 6,
         bandBottomOffsetMm: 8,
-        seamMm: 8,
       },
     });
+    expect(config.model).not.toHaveProperty("seamMm");
     // The areas the mock computes agree with the cup geometry (the storefront schema checks the sector).
     expect(
       customizationTemplateSchema.safeParse({ ...config, printAreas: config.printAreas }).success,
@@ -172,7 +172,7 @@ describe("PUT …/model-file is gone", () => {
         file: glbBytes("taller.glb", 24),
       });
       await savePrintConfig(EMPTY.productId, EMPTY.variantId, {
-        config: { ...CUP_BODY, model: { ...CUP, heightMm: 120, seamMm: 9 } },
+        config: { ...CUP_BODY, model: { ...CUP, heightMm: 120, rimMm: 9 } },
         stored: storedOf(replaced),
       });
     } finally {
@@ -315,18 +315,18 @@ describe("PUT with a new file: one multipart request, all or nothing", () => {
 });
 
 describe("PUT without a file: the values the file determines stay as they were read (ModelFileRules)", () => {
-  it("free edits pass: name, margins, seam, rim, material; file and checksum stay; the version is the response's", async () => {
+  it("free edits pass: name, area name, rim, material; file and checksum stay; the version is the response's", async () => {
     const before = await seeded();
     const { data } = await put(
       seedPath(),
       rawBody({
         version: before.version,
         name: "Đổi tên",
-        model: { ...CUP, seamMm: 9, rimMm: 4, material: "kraft" },
-        printAreas: [{ code: "BODY", name: "Thân", safeMarginMm: 4, bleedMm: 3 }],
+        model: { ...CUP, rimMm: 4, material: "kraft" },
+        printAreas: [{ code: "BODY", name: "Thân" }],
       }),
     );
-    expect(data).toMatchObject({ name: "Đổi tên", model: { seamMm: 9, material: "kraft" } });
+    expect(data).toMatchObject({ name: "Đổi tên", model: { rimMm: 4, material: "kraft" } });
     const after = await seeded();
     expect(after.model3d).toEqual(before.model3d);
     expect(after.version).toBe((data as { version: number }).version);

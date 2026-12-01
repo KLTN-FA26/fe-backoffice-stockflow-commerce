@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExternalLink, FileSignature } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -9,6 +10,7 @@ import {
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { ContractEsignBadges } from "./ContractEsignBadges";
@@ -82,4 +84,22 @@ export const CONTRACT_LIST_COLUMNS: ColumnDef<ContractListRow>[] = [
       </div>
     ),
   },
+  // Một nút "⋯" (backoffice-erp-ui A6) — ký / duyệt điều khoản làm ở tab Hợp đồng của đơn
+  rowActionsColumn<ContractListRow>((row) => ({
+    label: `Thao tác — ${row.contractNumber ?? row.orderNumber ?? "hợp đồng"}`,
+    actions: row.orderId
+      ? [
+          {
+            label: "Xem hợp đồng",
+            icon: FileSignature,
+            href: ADMIN_ROUTES.orders.contract(row.orderId),
+          },
+          {
+            label: "Mở đơn hàng",
+            icon: ExternalLink,
+            href: ADMIN_ROUTES.orders.detail(row.orderId),
+          },
+        ]
+      : [],
+  })),
 ];

@@ -13,7 +13,6 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DETAIL_CARD_CLASS, DetailSection } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
 
-import { BagSheetPreview } from "./BagSheetPreview";
 import { ModelFilePicker } from "./ModelFilePicker";
 import { ModelFileStateNotice } from "./ModelFileStateNotice";
 import { ModelIssueList } from "./ModelIssueList";
@@ -147,9 +146,6 @@ export function PrintConfigEditor({ header, onCancel, ...args }: PrintConfigEdit
           errors={form.formState.errors}
           disabled={saving}
           saved={storedDefaults}
-          preview={
-            editor.kind === "parametric-bag" ? <BagSheetPreview sheet={editor.sheet} /> : undefined
-          }
         />
       )}
     </>

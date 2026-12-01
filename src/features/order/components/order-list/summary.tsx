@@ -2,13 +2,7 @@ import { FEE_BEARER_LABELS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
-import {
-  COLUMN_LABELS,
-  DEFAULT_COLUMNS,
-  FILTER_LABELS,
-  SEARCH_SCOPE_LABEL,
-  STATUS_OPTIONS,
-} from "./constants";
+import { COLUMN_LABELS, DEFAULT_COLUMNS, FILTER_LABELS, STATUS_OPTIONS } from "./constants";
 
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { OrderListState } from "./useOrderListState";
@@ -34,7 +28,6 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
       active: filters.q.trim() !== "",
       onClear: () => void filters.setQ(""),
     },
-    { label: "Tìm theo", value: SEARCH_SCOPE_LABEL },
     {
       label: "Tìm trong cột",
       value:
@@ -98,5 +91,7 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
       active: s.hasColumnConfig,
       onClear: () => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS })),
     },
-  ];
+    // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào; phạm vi tìm (chỉ
+    // để đọc) nằm ở placeholder ô tìm
+  ].filter((item) => item.active);
 }

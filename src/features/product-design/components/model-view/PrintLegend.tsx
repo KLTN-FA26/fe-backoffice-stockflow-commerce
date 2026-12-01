@@ -1,6 +1,6 @@
 import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 
-/** How to read the grid, once: its lines and numbers, the stretch on a tapered cup, and what bleed and safe margin are. */
+/** How to read the grid, once: its lines and numbers, the stretch on a tapered cup, and its two outlines. */
 export function PrintLegend({ tapered }: { tapered: boolean }) {
   return (
     <div className="border-border-default bg-bg-subtle space-y-1 rounded-[var(--card-radius)] border p-[var(--card-pad)]">

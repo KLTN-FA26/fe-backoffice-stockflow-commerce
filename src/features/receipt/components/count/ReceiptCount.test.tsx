@@ -170,7 +170,11 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     const user = userEvent.setup();
     const { put } = renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
 
-    await user.click(await screen.findByRole("button", { name: C.removeCarton("LPN-B") }));
+    const remove = await screen.findByRole("button", { name: C.removeCarton("LPN-B") });
+    // Dòng nhắc chỉ hiện khi có thùng bị gạch
+    expect(screen.queryByText(C.voidHint)).toBeNull();
+    await user.click(remove);
+    expect(screen.getByText(C.voidHint)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: UI_LABELS.receipt.action.confirm })).toBeDisabled();
     expect(screen.getByText(C.dirtyBlocksConfirm)).toBeInTheDocument();
 
@@ -325,5 +329,26 @@ describe("Kiểm đếm — một khu nhận cho cả phiếu, cột rõ nghĩa 
     renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
     expect(await screen.findByText(C.existingCartons(2))).toBeInTheDocument();
     expect(screen.getByText(C.countedOfOpen(2, 6))).toBeInTheDocument();
+  });
+
+  it("phiếu nháp đang kiểm đếm → ẩn bảng 'Dòng kiểm đếm' (chỉ lặp lại bảng nhập)", async () => {
+    renderCount(MANAGER, () => savedWith(["LPN-A"]));
+    await screen.findByRole("spinbutton", { name: C.newCartonsAria("CUP-PRINT-ACME-12OZ") });
+    expect(screen.queryByRole("heading", { name: UI_LABELS.receipt.linesDraftTitle })).toBeNull();
+  });
+
+  it("không tải được Đơn sản xuất → form không dựng được, bảng 'Dòng kiểm đếm' hiện lại", async () => {
+    mockReceiptApi(MANAGER, {
+      [PATH]: () => apiReceipt(),
+      [`/production-orders/${PRODUCTION_ORDER_ID}`]: () => {
+        throw new ApiError(500, "INTERNAL", "x");
+      },
+      [`/warehouses/${HCM_ID}/layout`]: () => LAYOUT,
+    });
+    renderReceiptScreen(<ReceiptDetail id={RECEIPT_ID} />);
+    expect(await screen.findByText(C.loadError)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: UI_LABELS.receipt.linesDraftTitle }),
+    ).toBeInTheDocument();
   });
 });

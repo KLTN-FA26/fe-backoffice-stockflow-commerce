@@ -4,11 +4,16 @@ import { DELIVERY_FAILURE_LABELS } from "@/constants";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { DELIVERY_FAILURE_COLUMN_LABELS, DELIVERY_FAILURE_COLUMNS } from "./columns";
-import { FILTER_LABELS, STATUS_OPTIONS, reasonLabel } from "./useDeliveryFailureFilters";
+import {
+  FILTER_LABELS,
+  MINE_OPTIONS,
+  OVERDUE_OPTIONS,
+  STATUS_OPTIONS,
+  reasonLabel,
+} from "./useDeliveryFailureFilters";
 
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { DeliveryFailureColumn } from "./columns";
@@ -17,8 +22,9 @@ import type { CaseStatus, DeliveryFailureFilters } from "./useDeliveryFailureFil
 const L = DELIVERY_FAILURE_LABELS;
 
 /**
- * Toolbar kiểu Vercel: ô tìm, hàng chip (Bộ lọc trạng thái, "Quá hạn trả lời" — lọc hai trạng thái nên là `ToolbarSwitch`
- * theo data-table-mode-a §2 —, Ẩn hiện cột, chip cấu hình), Đặt lại.
+ * Toolbar kiểu Vercel (backoffice-erp-ui A2–A4): ô tìm; trạng thái (≤ 4 giá trị) chọn nhanh trên thanh; "Bộ lọc" gồm
+ * "Quá hạn trả lời" và "Phạm vi" (Khách tôi phụ trách) — lọc hai trạng thái không đặt công tắc / ô tick rời trên thanh
+ * (data-table-mode-a §2); "Quá hạn" cũng lọc được trên header cột Hạn trả lời. Chỉ chip của nhóm đang bật.
  */
 export function DeliveryFailureToolbar({
   filters,
@@ -27,6 +33,21 @@ export function DeliveryFailureToolbar({
   filters: DeliveryFailureFilters;
   columns: ColumnVisibility<DeliveryFailureColumn>;
 }) {
+  const toggleColumn = (
+    title: string,
+    options: { value: string; label: string }[],
+    checked: boolean,
+    onChange: (next: boolean) => void,
+  ) => (
+    <ListFilterColumn
+      title={title}
+      searchPlaceholder={L.list.overdueSearch}
+      emptyText={L.list.optionEmpty}
+      options={options}
+      isChecked={() => checked}
+      onSelect={() => onChange(!checked)}
+    />
+  );
   return (
     <ListToolbar<CaseStatus, never, DeliveryFailureColumn>
       {...columnToolbarProps(columns, DELIVERY_FAILURE_COLUMN_LABELS, DELIVERY_FAILURE_COLUMNS)}
@@ -40,22 +61,23 @@ export function DeliveryFailureToolbar({
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}
       onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={filters.status !== null}
-      tools={
-        <ToolbarSwitch
-          label={L.list.overdue}
-          checked={filters.overdue}
-          onCheckedChange={filters.setOverdue}
-        />
+      filterPanel={
+        <>
+          {toggleColumn(L.list.overdueChip, OVERDUE_OPTIONS, filters.overdue, filters.setOverdue)}
+          {toggleColumn(
+            L.list.scopeTitle,
+            MINE_OPTIONS,
+            filters.responsibleToMe,
+            filters.setResponsibleToMe,
+          )}
+        </>
       }
-      facets={
-        <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
-          <Checkbox
-            checked={filters.responsibleToMe}
-            onCheckedChange={(checked) => filters.setResponsibleToMe(checked === true)}
-          />
-          {RESPONSIBLE_TO_ME_LABELS.label}
-        </label>
-      }
+      hasPanelFilter={filters.overdue || filters.responsibleToMeChanged}
+      onClearPanelFilters={() => {
+        filters.setOverdue(false);
+        filters.resetResponsibleToMe();
+      }}
+      // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
       summaryItems={[
         {
           label: L.list.statusFilter,
@@ -79,7 +101,7 @@ export function DeliveryFailureToolbar({
         },
         filters.columns.summaryItem(FILTER_LABELS, { dfReason: reasonLabel }),
         columnSummaryItem(columns),
-      ]}
+      ].filter((item) => item.active)}
       onResetAll={() => {
         filters.clear();
         columns.reset();

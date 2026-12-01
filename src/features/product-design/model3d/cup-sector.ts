@@ -7,7 +7,8 @@ import type { RectMm } from "./surface-types";
 
 /**
  * The cup body (a truncated cone) unrolled into an annular sector (spec §4.3). Radii are measured
- * from the cone's apex: `outer`/`inner` are the rim and base edges, `trim*` the printable band.
+ * from the cone's apex: `outer`/`inner` are the rim and base edges, `trim*` the printable band. The
+ * band closes exactly once round the cup: no glue flap (owner decision 2026-12-01).
  */
 export type CupSector = {
   slantMm: number;
@@ -17,8 +18,6 @@ export type CupSector = {
   midRadiusMm: number;
   trimOuterMm: number;
   trimInnerMm: number;
-  /** Angle of the glue flap past `+sweepRad / 2`, measured at the trim's inner radius. */
-  seamRad: number;
 };
 
 export function isCylindricalCup(model: CupModel): boolean {
@@ -30,15 +29,15 @@ export function cupSlantMm(model: CupModel): number {
   return Math.hypot(model.heightMm, (model.topDiameterMm - model.bottomDiameterMm) / 2);
 }
 
-/** A near-straight wall unrolled: a rect of the top circumference plus the seam, by the slant less the two band offsets. */
+/** A near-straight wall unrolled: a rect of the top circumference by the slant less the two band offsets. */
 export function straightBandOf(model: CupModel): { widthMm: number; heightMm: number } {
   return {
-    widthMm: Math.PI * model.topDiameterMm + model.seamMm,
+    widthMm: Math.PI * model.topDiameterMm,
     heightMm: cupSlantMm(model) - model.bandTopOffsetMm - model.bandBottomOffsetMm,
   };
 }
 
-/** Width of the body's print at the surface, i.e. the `u` that α = 2π maps to (the glue flap lies beyond); `printedWidthMm` of the storefront's `viewer3d/cup-mesh.ts`. */
+/** Width of the body's print at the surface, i.e. the `u` that α = 2π maps to; `printedWidthMm` of the storefront's `viewer3d/cup-mesh.ts`. */
 export function printedWidthMm(model: CupModel, surface: { kind: "rect" | "sector" }): number {
   if (surface.kind === "rect") return Math.PI * model.topDiameterMm;
   const sector = cupSector(model);
@@ -60,7 +59,6 @@ export function cupSector(model: CupModel): CupSector {
     midRadiusMm: (outerRadiusMm + innerRadiusMm) / 2,
     trimOuterMm: outerRadiusMm - model.bandTopOffsetMm,
     trimInnerMm,
-    seamRad: model.seamMm / trimInnerMm,
   };
 }
 
@@ -97,11 +95,10 @@ export function sectorBounds(radii: readonly [number, number], from: number, to:
 }
 
 /**
- * The size of the cup body's trim (the printed band without any bleed ring) once unrolled: what
- * `createCupSurface(model, area).flatBounds` is in the storefront for an area with bleed 0. A cone
- * is the box of its sector (trim radii, angles from `-sweep / 2` to `sweep / 2 + seamRad`); a
- * near-straight wall unrolls to a rect of the top circumference plus the seam, by the slant minus
- * the two band offsets.
+ * The size of the cup body's print area once unrolled: `createCupSurface(model, area).areaBounds`
+ * (BE `CupGeometry.box`). A cone is the box of its band (trim radii, angles `±sweep / 2`); a
+ * near-straight wall unrolls to a rect of the top circumference by the slant minus the two band
+ * offsets.
  */
 export function trimBoundsOf(model: CupModel): { width: number; height: number } {
   if (isCylindricalCup(model)) {
@@ -112,7 +109,7 @@ export function trimBoundsOf(model: CupModel): { width: number; height: number }
   const { width, height } = sectorBounds(
     [s.trimOuterMm, s.trimInnerMm],
     -s.sweepRad / 2,
-    s.sweepRad / 2 + s.seamRad,
+    s.sweepRad / 2,
   );
   return { width, height };
 }

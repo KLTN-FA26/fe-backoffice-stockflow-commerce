@@ -141,7 +141,6 @@ export const MODEL3D_GRID_LABELS = {
   topEdge: "Mép trên của phần in",
   leftEdge: "Mép trái",
   leftEdgeSeam: "Mép trái / đường nối",
-  glueFlap: "Phần dán",
 } as const;
 
 /** Chữ của khung xem model 3D có lưới đánh số và của khuôn phẳng đặt cạnh nó (cấu hình in, module 12). */
@@ -178,14 +177,13 @@ export const MODEL3D_VIEW_LABELS = {
   },
   sheetsTitle: "Khuôn phẳng của từng phần in",
   sheetLabel: (name: string) => `Khuôn phẳng của ${name}, có lưới đánh số`,
-  sheetCaption: (name: string, size: string, bleed: string, safe: string) =>
-    `${name}: phần in ${size}, tràn lề ${bleed}, lề an toàn ${safe}`,
+  sheetCaption: (name: string, size: string) => `${name}: phần in ${size}`,
   legendTitle: "Cách đọc lưới",
   legend: {
     lines: "Đường mỏng cách nhau 10 mm, đường đậm cách nhau 50 mm; mỗi ô 50 mm có một số.",
     cup: "Trên ly hình nón, chiều dọc thân luôn đúng 50 mm mỗi ô, còn chiều ngang chỉ đúng 50 mm ở giữa thân và giãn rộng dần về phía miệng ly.",
     margins:
-      "Tràn lề: phần hình kéo ra ngoài đường cắt để không bị viền trắng. Lề an toàn: vùng cách mép vào trong, chữ và logo quan trọng nên nằm trong đó.",
+      "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
   },
 } as const;
 

@@ -39,7 +39,7 @@ const COLUMN_NAMES: Record<CapacityColumn, string> = {
   [C.PENDING]: L.column.pending,
   [C.FREE_IF_ALL_APPROVED]: L.column.freeIfAllApproved,
   [C.OUTGOING]: L.column.outgoing,
-  [C.ACTIONS]: L.detailTitle,
+  [C.ACTIONS]: "Thao tác",
 };
 
 /** Cột đang hiện — sở thích cá nhân, lưu localStorage (state-persistence), không lên URL. */
@@ -66,6 +66,8 @@ export function CapacityToolbar({
       onSearchChange={onSearchChange}
       searchPlaceholder={L.searchPlaceholder}
       {...columnToolbarProps(columns, COLUMN_NAMES, CAPACITY_COLUMNS)}
+      // Kiểu Vercel: nút "Ẩn hiện cột" ở hàng cấu hình, hàng tìm chỉ còn ô tìm (backoffice-erp-ui A2–A3)
+      controlsIn="summary"
       summaryItems={[
         {
           label: L.summarySearch,
@@ -74,7 +76,8 @@ export function CapacityToolbar({
           onClear: () => onSearchChange(""),
         },
         columnSummaryItem(columns),
-      ]}
+        // Chỉ chip của nhóm đang bật (data-table-mode-a §3)
+      ].filter((item) => item.active)}
       onResetAll={() => {
         onSearchChange("");
         columns.reset();

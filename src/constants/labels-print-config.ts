@@ -169,7 +169,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   summary: {
     kind: "Loại sản phẩm",
     measuredTitle: "Số đo lấy từ file 3D",
-    /** Số file 3D không cho biết (mép dán, vành, chất liệu, lề): sau khi lưu là số đã chọn, không còn là "mặc định". */
+    /** Số file 3D không cho biết (vành, chất liệu, gập miệng, quai): sau khi lưu là số đã chọn, không còn là "mặc định". */
     defaultsTitle: "Số không lấy từ file 3D",
     rulesTitle: "Ràng buộc file",
     rules: {
@@ -187,8 +187,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     areaColumns: {
       area: "Vùng in",
       size: "Kích thước",
-      safeMargin: "Lề an toàn",
-      bleed: "Tràn lề",
     },
     file: "File 3D",
     fileAttached: "Đã đính kèm file 3D",
@@ -242,18 +240,13 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   },
   advanced: {
     title: "Số không lấy từ file 3D (cần xác nhận với nhà in)",
-    note: "File 3D không cho biết mép dán, vành miệng, chất liệu và lề in. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất hoặc nhà in trước khi lưu.",
+    note: "File 3D không cho biết vành miệng, chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
     fields: {
-      safeMarginMm: "Lề an toàn (mm)",
-      bleedMm: "Tràn lề (mm)",
-      seamMm: "Mép dán (mm)",
       rimMm: "Vành miệng ly (mm)",
       cupMaterial: "Chất liệu ly",
       bagMaterial: "Chất liệu túi",
       handle: "Quai túi",
       topFoldMm: "Gập miệng túi (mm)",
-      glueFlapMm: "Mép dán (mm)",
-      bottomFoldMm: "Gấp đáy (mm)",
     },
     cupMaterials: {
       "paper-white": "Giấy trắng",
@@ -265,22 +258,10 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     validation: {
       number: "Nhập một số.",
       notNegative: "Không được âm.",
-      bleedMax: (max: number) => `Tối đa ${max} mm.`,
       atMost: (max: number) => `Tối đa ${max} mm.`,
-      /** Ly côn: góc của dải in trải phẳng cộng mép dán phải dưới một vòng (BE `SeamOverlaps`). */
-      seamOverlaps: (limit: string) =>
-        `Mép dán phải ngắn hơn ${limit}: dài hơn thì dải in trải phẳng của ly chồng lên chính nó.`,
-      /** Ly côn: tràn lề không vượt qua bán kính trong của dải in trải phẳng (BE `BleedPastCentre`). */
-      bleedPastCentre: (limit: string) =>
-        `Tràn lề phải nhỏ hơn ${limit}: lớn hơn thì vượt qua tâm của dải in trải phẳng.`,
-      /** Hai lề an toàn phải để lại chỗ in theo cả hai chiều của vùng in (BE `NoSafeArea`). */
-      noSafeArea: (limit: string) =>
-        `Lề an toàn phải nhỏ hơn ${limit} (một nửa cạnh ngắn nhất của vùng in), nếu không vùng in không còn chỗ in.`,
       /** Túi: chiều cao gửi lên là mặt in cộng gập miệng, tối đa 2000 mm. */
       bagTooTall: (limit: string, max: number) =>
         `Gập miệng tối đa ${limit}: mặt túi cộng gập miệng không được quá ${max} mm.`,
-      glueFlapMax: (max: number) => `Tối đa ${max} mm.`,
-      bottomFoldMax: (gusset: string) => `Không sâu hơn hông túi (${gusset}).`,
     },
   },
   /** "Ràng buộc file": giới hạn file khách được tải lên (BE `PrintConfigRules`), sửa được cùng số mặc định. */
@@ -317,34 +298,11 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     },
   },
   defaultRows: {
-    safeMarginMm: "Lề an toàn",
-    bleedMm: "Tràn lề",
-    seamMm: "Mép dán",
     rimMm: "Vành miệng ly",
     cupMaterial: "Chất liệu ly",
     bagMaterial: "Chất liệu túi",
     handle: "Quai túi",
     topFoldMm: "Gập miệng túi",
-    glueFlapMm: "Mép dán",
-    bottomFoldMm: "Gấp đáy",
-  },
-  bagSheet: {
-    title: "Tấm trải phẳng",
-    description:
-      "File in của túi là một tấm liền: mép dán, bốn mặt, gập miệng và gấp đáy. Hình vẽ lại theo số trong form.",
-    assumption: "Mép dán và gấp đáy điền sẵn là số tạm, chờ xưởng xác nhận khuôn thật.",
-    unusable: "Nhập đủ các số hợp lệ để xem tấm trải phẳng.",
-    figure: (trim: string, bleed: string) => `Tấm trải phẳng ${trim}, có tràn lề ${bleed}`,
-    trim: "Thành phẩm (đường bế)",
-    bleedBox: "Có tràn lề",
-    columns: "Cột (trái sang phải)",
-    rows: "Hàng (trên xuống dưới)",
-    glueFlap: "Mép dán",
-    topFold: "Gập miệng",
-    printed: "Mặt in",
-    bottomFold: "Gấp đáy",
-    size: (width: string, height: string) => `${width} × ${height}`,
-    part: (name: string, size: string) => `${name} ${size}`,
   },
   readOnly: {
     permission: "Bạn không có quyền sửa cấu hình in, nên chỉ xem được.",
@@ -376,7 +334,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
       "Cấu hình này chưa có số đo nên chưa lưu thay đổi hay kích hoạt được. Hãy tải file .glb lên: hệ thống đo file rồi lưu số đo cùng file.",
     noFileTitle: "Cấu hình cũ chưa có file 3D",
     noFileBody:
-      "Khi chưa có file, chỉ sửa được tên, giới hạn tải lên, lề an toàn, tràn lề, mép dán, vành miệng ly, gập miệng túi, chất liệu và quai. Số đo, loại sản phẩm và bảng ghép chỉ đổi được khi tải file .glb lên cùng số đo. Chưa có file thì chưa kích hoạt được.",
+      "Khi chưa có file, chỉ sửa được tên, giới hạn tải lên, vành miệng ly, gập miệng túi, chất liệu và quai. Số đo, loại sản phẩm và bảng ghép chỉ đổi được khi tải file .glb lên cùng số đo. Chưa có file thì chưa kích hoạt được.",
     brokenTitle: "File 3D đang lưu không khớp các vùng in",
     brokenBody:
       "Hệ thống chặn mọi thay đổi của cấu hình này, kể cả chỉ đổi số mặc định, và chưa kích hoạt được cho tới khi bạn tải lại file .glb có mesh print:<mã vùng in> cho từng vùng in.",
