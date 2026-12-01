@@ -12,7 +12,6 @@ import {
   reservationRowDto,
   reservationListInput,
   stockLevelsDto,
-  skuLookupInput,
   stockLevelsInput,
   warehouseStockItemDto,
   warehouseStockItemsInput,
@@ -241,12 +240,10 @@ describe("request inputs", () => {
 describe("exact SKU contract", () => {
   it.each(["A", "SKU_01", "SKU.01", "SKU-01", "  sku_01  "])("accepts and normalises %s", (sku) => {
     const expected = sku.trim().toUpperCase();
-    expect(skuLookupInput.parse({ sku }).sku).toBe(expected);
     expect(stockLevelsInput.parse({ sku }).sku).toBe(expected);
   });
 
   it.each(["", "  ", "-SKU", ".SKU", "_SKU", "A B", "A".repeat(65)])("rejects %s", (sku) => {
-    expect(skuLookupInput.safeParse({ sku }).success).toBe(false);
     expect(stockLevelsInput.safeParse({ sku }).success).toBe(false);
   });
 });

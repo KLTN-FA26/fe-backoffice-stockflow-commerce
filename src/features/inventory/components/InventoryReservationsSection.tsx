@@ -26,20 +26,28 @@ import { ReservationsTable } from "./ReservationsTable";
 export function InventoryReservationsSection({
   sku,
   warehouseCode,
+  lockWarehouse = false,
 }: {
   sku: string;
   warehouseCode: string | null;
+  /** Tab "Kho": luôn thu hẹp về `warehouseCode`, không cho bỏ. */
+  lockWarehouse?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<number>(PAGE_SIZE.md);
-  const [onlyWarehouse, setOnlyWarehouse] = useState(false);
+  const [onlyWarehouse, setOnlyWarehouse] = useState(lockWarehouse);
   // A selected display code is not an identity until the permitted directory resolves it.
-  const directory = useWarehouseDirectory(warehouseCode !== null);
+  // Khoá theo kho của tab: tab đã biết mã kho — không cần tra danh mục, không có lúc nào gửi thiếu kho
+  const directory = useWarehouseDirectory(warehouseCode !== null && !lockWarehouse);
   const resolvedWarehouse =
     warehouseCode && directory.data && !directory.isError
       ? selectWarehouseByCode(directory.data, warehouseCode)
       : null;
-  const warehouse = onlyWarehouse && resolvedWarehouse ? resolvedWarehouse.code : undefined;
+  const warehouse = lockWarehouse
+    ? (warehouseCode ?? undefined)
+    : onlyWarehouse && resolvedWarehouse
+      ? resolvedWarehouse.code
+      : undefined;
   // Another warehouse opened while narrowed is a different filter: start again at page 1.
   const [pagedFor, setPagedFor] = useState(warehouse);
   if (pagedFor !== warehouse) {
@@ -58,7 +66,7 @@ export function InventoryReservationsSection({
         <h2 id="inventory-reservations" className="text-ink-primary font-semibold">
           {INVENTORY_LABELS.reservationsTitle}
         </h2>
-        {resolvedWarehouse && (
+        {resolvedWarehouse && !lockWarehouse && (
           <div className="flex items-center gap-2">
             <Checkbox
               id="inventory-reservations-warehouse"

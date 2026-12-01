@@ -16,7 +16,9 @@ import type { InventoryItemSummary } from "@/features/inventory-item/types";
 type ItemColumn = ColumnDef<InventoryItemSummary> & { key: string };
 
 /** Cột bảng hồ sơ hàng tồn (BE `InventoryItemSummaryResponse`) — BE chưa hỗ trợ sort nên không có cột sortable. */
-export function buildInventoryItemColumns(): ItemColumn[] {
+export function buildInventoryItemColumns(
+  detailHref: (id: string) => string = ADMIN_ROUTES.inventoryItems.detail,
+): ItemColumn[] {
   return [
     {
       key: C.SKU,
@@ -24,7 +26,7 @@ export function buildInventoryItemColumns(): ItemColumn[] {
       className: "min-w-48",
       cell: (row) => (
         <Link
-          href={ADMIN_ROUTES.inventoryItems.detail(row.id)}
+          href={detailHref(row.id)}
           className={`${CELL.code} hover:underline`}
           onClick={(event) => event.stopPropagation()}
         >
@@ -44,16 +46,16 @@ export function buildInventoryItemColumns(): ItemColumn[] {
 }
 
 /** Cột "Thao tác" cuối dòng (nút xem) — luôn hiện, không nằm trong ẩn/hiện cột. */
-export const inventoryItemViewColumn = (): ColumnDef<InventoryItemSummary> => ({
+export const inventoryItemViewColumn = (
+  detailHref: (id: string) => string = ADMIN_ROUTES.inventoryItems.detail,
+): ColumnDef<InventoryItemSummary> => ({
   key: ACTIONS_COLUMN.key,
   header: ACTIONS_COLUMN.header,
   className: "w-20",
   cell: (row) => (
     <RowActionsMenu
       label={`Thao tác — ${row.sku}`}
-      actions={[
-        { label: "Xem chi tiết", icon: Eye, href: ADMIN_ROUTES.inventoryItems.detail(row.id) },
-      ]}
+      actions={[{ label: "Xem chi tiết", icon: Eye, href: detailHref(row.id) }]}
     />
   ),
 });

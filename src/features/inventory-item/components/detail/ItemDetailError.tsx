@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 
-import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+
+import { useItemHrefs } from "../useItemHrefs";
 
 const { common, loadError, inventoryItem } = UI_LABELS;
 
@@ -27,6 +29,7 @@ export function ItemDetailError({
         ? inventoryItem.notFound
         : loadError.serverTitle;
   const description = kind === "error" && !notFound ? loadError.networkDescription : undefined;
+  const listHref = useItemHrefs().list;
   const canRetry = kind === "error" && !notFound && onRetry !== undefined;
 
   return (
@@ -43,7 +46,7 @@ export function ItemDetailError({
               </Button>
             )}
             <Button variant="outline" size="sm" asChild>
-              <Link href={ADMIN_ROUTES.inventoryItems.list}>{common.backToList}</Link>
+              <Link href={listHref}>{common.backToList}</Link>
             </Button>
           </div>
         }

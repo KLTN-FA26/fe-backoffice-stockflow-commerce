@@ -1,6 +1,6 @@
 /**
  * Nhãn, thông báo và lỗi của màn Hồ sơ hàng tồn (BE `InventoryItemController`).
- * Tách khỏi `labels.ts` cho gọn; `UI_LABELS.inventoryItem` / `TOAST_MESSAGES.inventoryItem` trỏ về đây.
+ * Tách khỏi `labels.ts` cho gọn; `UI_LABELS.inventoryItem` trỏ về đây.
  */
 
 /**
@@ -33,7 +33,7 @@ export interface InventoryItemPickerLabels {
 }
 
 export const INVENTORY_ITEM_UI_LABELS = {
-  title: "Hồ sơ hàng tồn",
+  title: "Tồn kho theo SKU",
   subtitle:
     "Logistics của từng SKU riêng của khách — mở khi báo giá đầu tiên của SKU được chuyển thành đơn.",
   searchPlaceholder: "Tìm SKU hoặc mã vạch",
@@ -67,13 +67,6 @@ export const INVENTORY_ITEM_UI_LABELS = {
   editLogistics: "Sửa logistics",
   notFound: "Không tìm thấy hồ sơ hàng tồn này.",
   logisticsTitle: "Logistics",
-  saveLogistics: "Lưu logistics",
-  saving: "Đang lưu…",
-  // BE #396 (docs 01 BR-03): kích thước, khối lượng là của thùng — khai ở quy cách thùng của SKU
-  logisticsDialogDescription:
-    "Đơn vị tính, mã vạch, cho phép xoay kiện. Kích thước và khối lượng khai ở quy cách thùng của SKU.",
-  outdatedNotice:
-    "Hồ sơ vừa được người khác cập nhật — kiểm tra lại trước khi lưu; lưu bây giờ sẽ bị từ chối (409) và tải lại.",
   notProvided: "Chưa có",
   listRefetching: "Đang tải lại danh sách hồ sơ hàng tồn",
   listCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total} hồ sơ hàng tồn`,
@@ -83,32 +76,6 @@ export const INVENTORY_ITEM_UI_LABELS = {
     columns: "Cột hiển thị",
     none: "Chưa dùng",
   },
-  validation: {
-    uomFormat: "Đơn vị tính 1–16 ký tự in hoa, số hoặc _",
-    barcodeMax: "Mã vạch tối đa 64 ký tự",
-  },
   yes: "Có",
   no: "Không",
-} as const;
-
-export const INVENTORY_ITEM_TOAST_MESSAGES = {
-  logisticsSaved: "Đã lưu logistics",
-} as const;
-
-/** BE `errorCode` của hồ sơ hàng tồn → câu tiếng Việt; message BE là tiếng Anh. */
-export const INVENTORY_ITEM_ERROR_MESSAGES = {
-  INVENTORY_ITEM_NOT_FOUND: "Không tìm thấy hồ sơ hàng tồn này — có thể SKU đã bị xoá.",
-  OPTIMISTIC_LOCK: "Hồ sơ vừa được người khác sửa. Dữ liệu đã được tải lại, hãy nhập lại.",
-  /** INVENTORY_POLICY_STOCK_CONFLICT khi lưu logistics = đổi ĐVT lúc còn tồn. */
-  UOM_STOCK_CONFLICT:
-    "Không đổi được đơn vị tính khi SKU còn tồn kho — mọi số lượng đã đếm đang theo đơn vị cũ.",
-  /** BE `InventoryItemsImpl.saveLogistics`: mã vạch trùng hồ sơ khác (409 CONFLICT). */
-  CONFLICT: "Mã vạch này đã được dùng cho SKU khác.",
-  /** BE `InventoryItemsImpl.lockEditable`: SKU ngừng dùng thì hồ sơ chỉ còn đọc. */
-  VARIANT_OBSOLETE: "SKU đã ngừng dùng — hồ sơ hàng tồn chỉ còn xem, không sửa được nữa.",
-  /** BE `InventoryItemsImpl.saveLogistics` (409): đơn vị tính mới trùng mã một đơn vị đóng gói của SKU. */
-  UOM_CONVERSION_DUPLICATE:
-    "SKU đã có đơn vị đóng gói mang mã này — chọn mã đơn vị tính khác hoặc bỏ đơn vị đóng gói đó trước.",
-  FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
-  generic: "Không thực hiện được thao tác. Vui lòng thử lại.",
 } as const;

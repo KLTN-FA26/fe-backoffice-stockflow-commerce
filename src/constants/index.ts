@@ -17,7 +17,6 @@ export {
   REDELIVERY_TASK_LABELS,
 } from "./labels-fulfillment-lines";
 export {
-  INVENTORY_ITEM_ERROR_MESSAGES,
   INVENTORY_ITEM_PICKER_LABELS,
   type InventoryItemPickerLabels,
 } from "./labels-inventory-item";

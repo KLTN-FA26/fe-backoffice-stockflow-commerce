@@ -185,6 +185,9 @@ export const INVENTORY_STORAGE_KEYS = {
 export const INVENTORY_PAGE_SIZES = [10, 15, 20, 50] as const;
 export const INVENTORY_LABELS = {
   movementTitle: "Lịch sử biến động tồn kho",
+  skuMovementsTitle: "Biến động gần đây",
+  // BE `GET /inventory/movements` chưa lọc theo kho (`location` khớp đúng một mã vị trí)
+  skuMovementsAllWarehousesTitle: "Biến động gần đây (mọi kho)",
   movementSubtitle: "Sổ kho theo SKU và vị trí — số lượng theo đơn vị cơ sở của SKU.",
   adjustmentTitle: "Điều chỉnh tồn kho",
   createAdjustment: "Tạo điều chỉnh",
@@ -269,15 +272,8 @@ export const INVENTORY_LABELS = {
   statusTransition: "→",
   filtered: "Đang áp dụng bộ lọc",
   offline: "Mất kết nối — thay đổi chưa được lưu.",
-  // Tổng quan tồn kho (SCRUM-438): tra đúng một mã SKU — BE không tìm theo tên hay một phần mã.
+  // Tổng quan tồn kho: danh sách SKU → tồn của SKU (gộp Hồ sơ hàng tồn, 2026-12)
   overviewTitle: "Tổng quan tồn kho",
-  overviewSubtitle: "Tồn kho, ATP và giữ chỗ của một mã SKU — theo đơn vị cơ sở của SKU.",
-  skuLookup: "Mã SKU",
-  skuPlaceholder: "Nhập đúng mã SKU, ví dụ CUP-PP-500",
-  lookup: "Tra cứu",
-  skuPrompt: "Nhập mã SKU để xem tồn kho",
-  skuPromptDescription: "Tra cứu theo đúng mã SKU; không tìm theo tên sản phẩm hay một phần mã.",
-  activeSku: "Đang xem SKU",
   stockLevelsTitle: "Tồn theo kho",
   warehouse: "Kho",
   onHand: "Tồn thực tế",

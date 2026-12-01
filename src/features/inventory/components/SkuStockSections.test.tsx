@@ -19,7 +19,7 @@ import {
   renderInventory,
   setInventoryTestActor,
 } from "../test-support";
-import { InventoryOverview } from "./InventoryOverview";
+import { SkuStockSections } from "./SkuStockSections";
 
 const ALL = [...Object.values(INVENTORY_OVERVIEW_PERMISSIONS), WAREHOUSE_PERMISSIONS.read];
 const server = setupServer();
@@ -40,12 +40,14 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-async function openFor(sku: string, overrides: Parameters<typeof overviewHandlers>[0] = {}) {
+async function openFor(
+  sku: string,
+  overrides: Parameters<typeof overviewHandlers>[0] = {},
+  fixedWarehouse?: string,
+) {
   server.use(inventoryPermissions(ALL), ...overviewHandlers(overrides));
-  renderInventory(<InventoryOverview />);
-  const user = userEvent.setup();
-  await user.type(await screen.findByLabelText(INVENTORY_LABELS.skuLookup), `${sku}{Enter}`);
-  return user;
+  renderInventory(<SkuStockSections sku={sku} fixedWarehouse={fixedWarehouse} />);
+  return userEvent.setup();
 }
 
 const region = (name: string | RegExp) => screen.findByRole("region", { name });
@@ -317,21 +319,6 @@ describe("reservation warehouse filter lifecycle", () => {
     await openWarehouse(user, "HCM01");
     await waitFor(() => expect(lastHolds()).toMatchObject({ warehouse: "HCM01", page: "0" }));
   });
-
-  it("a new SKU leaves no warehouse filter behind", async () => {
-    const user = await openFor("CUP-PP-500");
-    await openWarehouse(user, "HN01");
-    const holds = await region(INVENTORY_LABELS.reservationsTitle);
-    await user.click(await within(holds).findByRole("checkbox"));
-    await waitFor(() => expect(lastHolds().warehouse).toBe("HN01"));
-    const input = screen.getByLabelText(INVENTORY_LABELS.skuLookup);
-    await user.clear(input);
-    await user.type(input, "LID-PP-90{Enter}");
-    await waitFor(() => expect(lastHolds()).toEqual({ sku: "LID-PP-90", page: "0", size: "15" }));
-    expect(
-      within(await region(INVENTORY_LABELS.reservationsTitle)).queryByRole("checkbox"),
-    ).toBeNull();
-  });
 });
 
 describe("alerts", () => {
@@ -396,5 +383,21 @@ describe("slots hidden during a cycle count (SCRUM-146)", () => {
     const normalRow = screen.getByText("HN01-A02-01-A").closest("tr");
     expect(within(normalRow as HTMLElement).getAllByText("30").length).toBeGreaterThan(0);
     expect(screen.getAllByText(INVENTORY_LABELS.hiddenDuringCount)).toHaveLength(1);
+  });
+});
+
+describe("tab Kho (fixedWarehouse)", () => {
+  it("chỉ hiện dòng của kho, mở sẵn tồn theo vị trí của kho và giữ chỗ luôn lọc theo kho", async () => {
+    await openFor("CUP-PP-500", {}, "HN01");
+    const levels = await levelsRegion();
+    expect(await within(levels).findByText("HN01", { selector: "td" })).toBeInTheDocument();
+    expect(within(levels).queryByText("HCM01", { selector: "td" })).toBeNull();
+    // Không cần bấm "Xem kho" — vị trí / lô và ATP của kho đọc ngay
+    await waitFor(() => expect(sentTo(stockItemsPath)).toHaveLength(1));
+    await waitFor(() =>
+      expect(sentTo("/inventory/reservations").at(-1)?.searchParams.get("warehouse")).toBe("HN01"),
+    );
+    const holds = await region(INVENTORY_LABELS.reservationsTitle);
+    expect(within(holds).queryByRole("checkbox")).toBeNull();
   });
 });

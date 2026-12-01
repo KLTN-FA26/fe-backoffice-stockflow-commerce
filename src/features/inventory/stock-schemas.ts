@@ -129,9 +129,6 @@ const paging = {
 
 export const stockLevelsInput = z.object({ sku });
 
-/** Overview SKU form: the same exact code the backend `Sku` record accepts, normalised on submit. */
-export const skuLookupInput = z.object({ sku });
-
 export const warehouseStockItemsInput = z.object({
   warehouseId,
   sku: optionalSku,

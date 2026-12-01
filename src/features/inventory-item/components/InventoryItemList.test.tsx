@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
+import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 
 import {
   ITEM_PERMISSION_SETS,
@@ -45,6 +46,18 @@ describe("InventoryItemList", () => {
     expect(itemCalls(get)).toHaveLength(0);
   });
 
+  it("trong tab Kho → link chi tiết ở lại trong kho (/warehouse-map/{kho}/stock/{id})", async () => {
+    mockApiGet(ITEM_PERMISSION_SETS.readOnly, { [ITEMS]: () => itemsPage([summaryItem()]) });
+    renderInventoryScreen(
+      <WorkspaceWarehouseProvider value={{ id: "w-1", prefix: "BDG", name: "Kho Bình Dương" }}>
+        <InventoryItemList />
+      </WorkspaceWarehouseProvider>,
+    );
+
+    const link = await screen.findByRole("link", { name: "TSHIRT-RED-M" });
+    expect(link).toHaveAttribute("href", `/admin/warehouse-map/BDG/stock/${summaryItem().id}`);
+  });
+
   it("readOnly → thấy SKU (link chi tiết), đơn vị tính, mã vạch; không còn cột / lọc chính sách", async () => {
     mockApiGet(ITEM_PERMISSION_SETS.readOnly, {
       [ITEMS]: () =>
@@ -53,7 +66,7 @@ describe("InventoryItemList", () => {
     renderInventoryScreen(<InventoryItemList />);
 
     const link = await screen.findByRole("link", { name: "TSHIRT-RED-M" });
-    expect(link).toHaveAttribute("href", expect.stringContaining("/admin/inventory-items/"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("/admin/inventory/"));
     expect(screen.getByText("MUG-WHITE")).toBeInTheDocument();
     expect(screen.getByText("8930000000011")).toBeInTheDocument();
     for (const header of [L.field.sku, L.field.unitOfMeasure, L.field.barcode]) {

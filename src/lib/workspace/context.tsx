@@ -39,6 +39,11 @@ export function useWorkspaceWarehouse(): WorkspaceWarehouse {
   return warehouse;
 }
 
+/** Kho của tab, hoặc `null` khi màn được mở ngoài tab "Kho" (màn dùng chung hai chỗ, vd tồn kho theo SKU). */
+export function useOptionalWorkspaceWarehouse(): WorkspaceWarehouse | null {
+  return useContext(WorkspaceWarehouseContext);
+}
+
 /** Link trong tab theo prefix của kho đang làm việc — `path` lấy từ `WORKSPACE_PATHS`. */
 export function useWorkspaceHref(): (path?: string) => string {
   const { prefix } = useWorkspaceWarehouse();
