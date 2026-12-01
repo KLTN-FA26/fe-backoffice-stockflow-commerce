@@ -7,8 +7,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CARRIER_REFUSAL_CODE, LOAD_STATUS, SHIPPING_LIMITS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { addDaysIso, toLocalDateTime, todayAt, todayIso } from "@/lib/format";
-import { bookingRequestBody, isApiBooking, moveStop } from "@/features/shipping/booking";
+import {
+  bookingRequestBody,
+  isApiBooking,
+  moveStop,
+  pickupInstant,
+} from "@/features/shipping/booking";
 import { carrierRefusalCode, shippingErrorMessage } from "@/features/shipping/errors";
+import { useCarrierEstimate } from "@/features/shipping/estimate-api";
 import { bookingInputSchema } from "@/features/shipping/input-schemas";
 import { useBookLoad } from "@/features/shipping/ftl-mutations";
 import { useActiveCarriers } from "@/features/shipping/queries";
@@ -20,6 +26,7 @@ import { Label } from "@/components/ui/label";
 
 import { CarrierSelect } from "../CarrierSelect";
 import { FieldError, MONO, fieldClass } from "../primitives";
+import { BookingEstimate } from "./BookingEstimate";
 import { BookingStops } from "./BookingStops";
 import { useCarrierDefaults } from "./useCarrierDefaults";
 
@@ -102,6 +109,15 @@ export function BookingDialog({ load, onClose }: { load: Load; onClose: () => vo
         ? load.carrierConnectionType
         : null,
   );
+  // 09 BR-30: bảng giá tham khảo theo giờ hẹn + thứ tự điểm giao đang chọn — chỉ hãng đặt xe qua API, không chặn nút tạo
+  const pickupAt = useWatch({ control: form.control, name: "pickupAt" });
+  const estimate = useCarrierEstimate({
+    enabled: api,
+    loadId: load.loadId,
+    carrierId,
+    pickupAt: pickupInstant(pickupAt),
+    stops,
+  });
   const errors = form.formState.errors;
   const submit = form.handleSubmit((values) => {
     setServerError(null);
@@ -226,6 +242,11 @@ export function BookingDialog({ load, onClose }: { load: Load; onClose: () => vo
               order={stops}
               disabled={book.isPending}
               onMove={(index, delta) => setStops((order) => moveStop(order, index, delta))}
+            />
+            <BookingEstimate
+              estimate={estimate.data}
+              isLoading={estimate.isFetching}
+              loadPlanId={load.loadPlanId}
             />
             {book.isPending && (
               <p role="status" className="text-ink-secondary text-xs">

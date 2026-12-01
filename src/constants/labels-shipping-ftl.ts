@@ -186,7 +186,32 @@ export const SHIPPING_FTL_LABELS = {
     planned: "Chưa đặt xe — đặt xe với hãng rồi nhập thông tin ở thẻ Đặt xe.",
     booked: "Xe đã đặt — bấm Bắt đầu xếp hàng khi xe tới kho.",
   },
+  // Bảng giá tham khảo khi đặt xe qua API (kltn-docs 09 BR-30) — chỉ để tham khảo, không phải giá đặt xe
+  estimate: {
+    title: "Giá tham khảo của hãng",
+    takenAt: (at: string) => `Giá tham khảo lúc ${at}`,
+    loading: "Đang hỏi giá hãng…",
+    vehicleType: "Loại xe",
+    serviceCode: "Mã dịch vụ",
+    price: "Giá tham khảo",
+    distance: "Quãng đường",
+    planned: "Xe theo kế hoạch",
+    /** Brief của chủ dự án, nguyên văn: loại xe gắn với sơ đồ 3D — đổi loại xe là lập lại kế hoạch. */
+    changeVehicle: "Muốn đổi loại xe: quay lại kế hoạch xếp xe (bước 6) để lập lại sơ đồ.",
+    openPlan: "Mở kế hoạch xếp xe",
+    noPrice: "Chưa có giá",
+    unavailable: "Chưa xem được giá tham khảo.",
+    failed: "Không hỏi được giá lúc này — vẫn tạo đơn ở hãng được.",
+    disclaimer: "Hãng không giữ giá: giá lúc tạo đơn có thể khác.",
+    caption: "Giá tham khảo theo từng loại xe đã khai báo mã dịch vụ ở tỉnh của kho xuất",
+  },
 } as const;
+
+/**
+ * Bảng giá tham khảo (09 BR-30): chờ người dùng ngừng đổi giờ hẹn / thứ tự điểm giao rồi mới hỏi (mỗi lần là một lời gọi
+ * API hãng); kết quả giữ một phút ở trình duyệt (BE giữ vài phút).
+ */
+export const CARRIER_ESTIMATE_TIMES = { debounceMs: 500, staleMs: 60_000 } as const;
 
 export const SHIPPING_FTL_TOAST_MESSAGES = {
   booked: "Đã ghi nhận đặt xe",
