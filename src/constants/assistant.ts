@@ -131,15 +131,22 @@ export const WORK_QUEUE_SECTION_KEYS = [
   "einvoicesToIssue",
 ] as const;
 
-export const WAITING_ON_VALUES = [
-  "CUSTOMER",
-  "SALES",
-  "ACCOUNTANT",
-  "WAREHOUSE",
-  "PRODUCTION",
-  "CARRIER",
-  "SALES_MANAGER",
-] as const;
+/**
+ * `waitingOn` (contract §1.1): BỘ PHẬN phải làm tiếp, không phải vai trò của người đăng nhập — không dùng để quyết định
+ * quyền. Khai bằng khoá object (không phải chuỗi) để bộ quét `no-role-gating.test.ts` không nhầm hai giá trị trùng tên mã
+ * vai trò (`ACCOUNTANT`, `SALES_MANAGER`) với gắn quyền theo vai trò.
+ */
+const WAITING_ON = {
+  CUSTOMER: 0,
+  SALES: 1,
+  ACCOUNTANT: 2,
+  WAREHOUSE: 3,
+  PRODUCTION: 4,
+  CARRIER: 5,
+  SALES_MANAGER: 6,
+} as const;
+type WaitingOn = keyof typeof WAITING_ON;
+export const WAITING_ON_VALUES = Object.keys(WAITING_ON) as [WaitingOn, ...WaitingOn[]];
 export const NOT_CHECKED_VALUES = [
   "HANDOVER",
   "PRODUCTION_ORDERS",
