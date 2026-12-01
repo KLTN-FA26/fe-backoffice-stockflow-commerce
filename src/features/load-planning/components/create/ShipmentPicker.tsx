@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
-import { LOAD_PLAN_LIMITS, UI_LABELS } from "@/constants";
+import { LOAD_PLAN_LIMITS, LOAD_PLAN_RIDE_LABELS, UI_LABELS } from "@/constants";
 import { formatNumber } from "@/lib/format";
 import { formatM3Value } from "@/features/load-planning/lib/dims";
 import { shipmentMatches, sortByReadyAt, totalsOf } from "@/features/load-planning/plan-selectors";
+import { companionsToAdd, missingCompanions } from "@/features/load-planning/ride-together";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,13 @@ export function ShipmentPicker({
   const allSelected = overLimit
     ? selected.size >= limit
     : candidates.every((c) => selected.has(c.shipmentId));
+  // D58 §2.H: chọn lô có cờ đi cùng → chọn luôn các lô đi cùng; bỏ chọn thì không kéo theo, chỉ cảnh báo
+  const toggle = (shipmentId: string) => {
+    const companions = companionsToAdd(candidates, selected, shipmentId);
+    if (companions.length === 0) onToggle(shipmentId);
+    else onSetAll([...selected, shipmentId, ...companions]);
+  };
+  const missing = missingCompanions(candidates, selected);
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -97,7 +105,23 @@ export function ShipmentPicker({
           className="h-8 max-w-sm text-[0.8125rem]"
         />
       )}
-      <ShipmentTable shipments={shown} selected={selected} onToggle={onToggle} />
+      {missing.length > 0 && (
+        <Alert tone="warning" title={LOAD_PLAN_RIDE_LABELS.missingTitle}>
+          <ul className="space-y-0.5">
+            {missing.map((item) => (
+              <li key={item.code}>
+                {LOAD_PLAN_RIDE_LABELS.missing(item.code, item.companions.join(", "))}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      <ShipmentTable
+        shipments={shown}
+        allShipments={candidates}
+        selected={selected}
+        onToggle={toggle}
+      />
     </div>
   );
 }

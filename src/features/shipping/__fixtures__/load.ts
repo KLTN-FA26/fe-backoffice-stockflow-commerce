@@ -35,6 +35,7 @@ export function loadShipment(
     packageCount: parcels.length,
     loadedCount: parcels.filter((p) => p.loaded).length,
     packages: parcels,
+    ridesWithShipmentIds: [],
     ...patch,
   };
 }

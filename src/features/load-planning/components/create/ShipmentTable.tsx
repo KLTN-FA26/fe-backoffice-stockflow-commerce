@@ -14,6 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { RidesWithBadge } from "./RidesWithBadge";
+
 import type { CandidateShipment } from "@/features/load-planning/plan-types";
 
 const L = UI_LABELS.loadPlan.createForm;
@@ -44,10 +46,13 @@ function columnsOf(hasCustomer: boolean, hasProvince: boolean): readonly Column[
 /** Bảng lô giao ứng viên: tick chọn, mã lô, đơn (kèm có cho giao một phần không), số kiện, khối lượng, thể tích, giờ sẵn sàng. */
 export function ShipmentTable({
   shipments,
+  allShipments,
   selected,
   onToggle,
 }: {
   shipments: readonly CandidateShipment[];
+  /** Mọi ứng viên (kể cả dòng đang bị ô tìm lọc) — để đổi id lô đi cùng thành mã. */
+  allShipments: readonly CandidateShipment[];
   selected: ReadonlySet<string>;
   onToggle: (shipmentId: string) => void;
 }) {
@@ -96,7 +101,10 @@ export function ShipmentTable({
                   />
                 </div>
               </TableCell>
-              <TableCell className="font-mono text-[0.8125rem]">{candidate.code}</TableCell>
+              <TableCell className="font-mono text-[0.8125rem]">
+                {candidate.code}
+                <RidesWithBadge candidate={candidate} allShipments={allShipments} />
+              </TableCell>
               <TableCell className="text-[0.8125rem]">
                 <span className="font-mono">{candidate.orderNumber ?? "—"}</span>
                 <Badge variant="outline" className="ml-2">
