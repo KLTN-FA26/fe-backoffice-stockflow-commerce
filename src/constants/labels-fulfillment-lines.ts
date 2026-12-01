@@ -138,7 +138,9 @@ export const PUT_BACK_LABELS = {
   searchPlaceholder: "Tìm số đơn, SKU hoặc vị trí lấy",
   // Badge thanh "Cấu hình" — tách "Tìm kiếm chính" khỏi bộ lọc (data-table-mode-a §3)
   searchSummary: "Tìm kiếm chính",
-  searchUnused: "Chưa dùng",
+  // Lọc chữ trên header cột (backoffice-erp-ui A5) — lọc trên trang đã tải như ô tìm
+  summaryColumnSearch: "Tìm trong cột",
+  columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
   action: "Trả về kệ",
   actionFor: (sku: string, orderNumber: string) => `Trả ${sku} của đơn ${orderNumber} về kệ`,
   location: "Vị trí trả",

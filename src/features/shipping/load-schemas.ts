@@ -9,6 +9,7 @@ import { z } from "zod";
 import { LOAD_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
+import { freightLoadFields } from "./freight-schemas";
 import { ftlLoadFields, ftlManifestFields, ftlRowFields } from "./ftl-schemas";
 import {
   count,
@@ -110,6 +111,7 @@ export const beLoadSchema = z.object({
   version: z.number().int(),
   shipments: z.array(beLoadShipmentSchema),
   ...ftlLoadFields,
+  ...freightLoadFields,
 });
 
 /* ── Biên bản in ─────────────────────────────────────────────────────── */

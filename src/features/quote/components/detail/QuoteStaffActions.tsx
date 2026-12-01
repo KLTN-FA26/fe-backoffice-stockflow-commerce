@@ -16,13 +16,10 @@ import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { quoteErrorMessage } from "@/features/quote/errors";
+import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { allowedStaffQuoteActions, isOwnerGatedQuoteAction } from "@/features/quote/lifecycle";
 import { useReviseQuote } from "@/features/quote/mutations";
-import {
-  canCancelAcceptedQuote,
-  isPriceReviewSubmitter,
-  sendBlockReason,
-} from "@/features/quote/selectors";
+import { canCancelAcceptedQuote, isPriceReviewSubmitter } from "@/features/quote/selectors";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { toast } from "@/components/shared/Toast";
@@ -80,7 +77,7 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
     toast.error(quoteErrorMessage(error, owner.ownerName));
     if (isSalesOwnerError(error)) owner.refresh();
   };
-  const sendBlocked = sendBlockReason(quote);
+  const sendBlocked = quoteSendBlockReason(quote);
   // "Lưu và gửi" trên form mở trang này với `?send=true`: mở sẵn hộp xác nhận gửi (Sale vẫn bấm xác nhận) khi gửi được;
   // chưa gửi được thì lý do hiện dưới nút như thường. Đóng hộp thì bỏ tham số để tải lại trang không mở lại.
   const [sendRequested, setSendRequested] = useQueryState(QUOTE_SEND_PARAM, parseAsBoolean);

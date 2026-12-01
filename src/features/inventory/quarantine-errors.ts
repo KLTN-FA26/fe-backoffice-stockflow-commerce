@@ -78,7 +78,10 @@ export function quarantineActionError(
     if (error.code === "STOCK_PACKAGE_NOT_IN_RETURN") {
       // WF-05: BE nêu đơn mà thùng thật sự hoàn về (`details.orderNumber`) — nói rõ thùng thuộc đơn khác
       const order = error.details?.orderNumber;
-      return { detail: M.notInReturn(typeof order === "string" ? order : null), traceId: error.traceId };
+      return {
+        detail: M.notInReturn(typeof order === "string" ? order : null),
+        traceId: error.traceId,
+      };
     }
     const detail = messageOf(error.code);
     if (detail) return { detail, traceId: error.traceId };

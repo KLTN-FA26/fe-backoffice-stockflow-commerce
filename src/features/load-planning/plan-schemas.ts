@@ -1,5 +1,6 @@
 /**
- * Kế hoạch xếp xe (BE PR #161 `LoadPlanController`, record `LoadPlans.*`) — DTO trả về, parse tại biên API.
+ * Kế hoạch xếp xe (BE PR #161 `LoadPlanController`, record `LoadPlans.*`) — DTO trả về, parse tại biên API. Những gì
+ * một kế hoạch mới được chọn từ (lô chờ xếp, loại xe, công tắc ghép đơn) ở `plan-choice-schemas.ts`.
  * BE `default-property-inclusion: non_null`: trường chưa có bị BỎ khỏi JSON → `.nullish()`; mảng luôn có mặt.
  * Mọi chiều dài là mm, khối lượng kg (BigDecimal → số JSON, nhận cả chuỗi số).
  */
@@ -22,7 +23,7 @@ import { LayoutSchema } from "./schemas";
 const unloadReasonCodeSchema = z.enum(UNLOAD_REASON_CODES);
 
 /** `ridesWithShipmentIds` (D58 §2.H): rỗng nếu không ràng buộc; vắng (BE cũ) → rỗng. */
-const ridesWith = z
+export const beRidesWithSchema = z
   .array(z.string())
   .nullish()
   .transform((ids) => ids ?? []);
@@ -56,33 +57,6 @@ export const beParcelSchema = z.object({
   /** Tên sản phẩm cạnh SKU (BE PR #488); kiện hỗn hợp nối " + " theo thứ tự `partName`; vắng khi chưa rõ / BE cũ. */
   productName: z.string().nullish(),
 });
-
-/**
- * `LoadPlans.CandidateShipment`: lô giao nguyên xe chờ xuất, nguyên lô (LP-5). BE vẫn trả `sourceType` (luôn `ORDER` từ
- * khi bỏ chuyển kho liên kho) — FE không đọc nên không khai báo.
- */
-export const beCandidateShipmentSchema = z.object({
-  shipmentId: z.string(),
-  code: z.string(),
-  orderId: z.string(),
-  /** Vắng khi BE không tra được đơn của lô. */
-  orderNumber: z.string().nullish(),
-  allowPartialShipment: z.boolean(),
-  readyAt: z.string().nullish(),
-  packageCount: z.number().int(),
-  /** Kiện của lô mà kế hoạch khác đang giữ (chỉ xảy ra sau khi một kế hoạch để lại kiện). */
-  packagesInOtherPlans: z.number().int(),
-  /** Tên khách và tỉnh giao của lô (BE PR #488); vắng khi BE cũ — màn chỉ hiện khi có. */
-  customerName: z.string().nullish(),
-  deliveryProvinceName: z.string().nullish(),
-  weightKg: beDecimal,
-  volumeMm3: z.number(),
-  packages: z.array(beParcelSchema),
-  /** D58 §2.H: lô phải đi cùng (hàng giao lại ↔ lô của đợt); vắng / BE cũ → không ràng buộc. */
-  ridesWithShipmentIds: ridesWith,
-});
-
-export const beCandidateListSchema = z.array(beCandidateShipmentSchema);
 
 /** `LoadPlans.PlanRow`. */
 export const bePlanRowSchema = z.object({
@@ -122,7 +96,7 @@ const beShipmentInPlanSchema = z.object({
   orderNumber: z.string().nullish(),
   allowPartialShipment: z.boolean(),
   packageCount: z.number().int(),
-  ridesWithShipmentIds: ridesWith,
+  ridesWithShipmentIds: beRidesWithSchema,
 });
 
 /** Chuyến xe (dispatch load) mà một xe đã chốt trở thành; PLANNED tới khi PR E đặt xe. */
@@ -207,28 +181,14 @@ export const bePlanDetailSchema = z.object({
    * không mở lại, không huỷ thường (BE 409 LOAD_PLAN_CONTROLLED_CANCELLED). Vắng = false.
    */
   controlledCancelled: z.boolean().default(false),
+  /**
+   * VC-13: công tắc ghép đơn chụp lại lúc lập kế hoạch (§1.11) — false = kế hoạch chỉ một khách tới một địa chỉ. Kế hoạch
+   * lập trước khi có công tắc: true. Vắng ở BE cũ → coi như cho ghép (như trước).
+   */
+  consolidationAllowed: z.boolean().nullish(),
   createdAt: z.string(),
   version: z.number().int(),
 });
 
 /** `GET load-plans/{id}/layouts`: Layout của từng xe theo `seq`. */
 export const beLayoutListSchema = z.array(LayoutSchema);
-
-/** Loại xe cho ô chọn (GET /fulfillment/vehicle-types, đủ trường FE cần để chọn). */
-export const beVehicleTypeOptionSchema = z.object({
-  vehicleTypeId: z.string(),
-  code: z.string(),
-  name: z.string(),
-  kind: z.enum(VEHICLE_TYPE_KINDS),
-  innerLengthMm: z.number().int(),
-  innerWidthMm: z.number().int(),
-  innerHeightMm: z.number().int(),
-  maxPayloadKg: beDecimal,
-  /** Cửa thùng (LP3-DOOR): vắng = không giới hạn; trình soạn xếp tay dùng để kiểm trước vế cửa. */
-  doorWidthMm: z.number().int().nullish(),
-  doorHeightMm: z.number().int().nullish(),
-  availableCount: z.number().int(),
-  status: z.enum(VEHICLE_TYPE_STATUSES),
-});
-
-export const beVehicleTypeOptionPageSchema = bePageSchema(beVehicleTypeOptionSchema);

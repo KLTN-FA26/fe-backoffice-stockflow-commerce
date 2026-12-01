@@ -98,7 +98,7 @@ export function LocationCartons({
   const query = useLocationCartons(locationCode, canRead);
   const page = query.data;
   return (
-    <DetailSection title={page ? `${D.cartons} · ${page.total}` : D.cartons} icon={Package}>
+    <DetailSection bare title={page ? `${D.cartons} · ${page.total}` : D.cartons} icon={Package}>
       <SectionState
         canRead={canRead}
         noPermission={D.cartonsNoPermission}

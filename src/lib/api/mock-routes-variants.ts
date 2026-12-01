@@ -930,25 +930,12 @@ export async function mockInventoryItemRows(): Promise<{ id: string; row: MockLo
   });
 }
 
-/** Ghi logistics của một biến thể — PUT `/inventory/items/{id}/logistics` (version là của hồ sơ). */
-export function saveMockLogistics(row: MockLogistics): void {
-  logistics.set(row.skuId, row);
-}
-
 /** Biến thể `variantId` của sản phẩm `productId` (BE `variantSku(productId, variantId)`), không có → undefined. */
 export async function findMockVariant(
   productId: string,
   variantId: string,
 ): Promise<MockVariant | undefined> {
   return (await store()).find((v) => v.productId === productId && v.variantId === variantId);
-}
-
-/**
- * BE `ProductSkuRetirement.retired`: SKU đã ngừng = biến thể OBSOLETE (ngừng riêng, hoặc cả sản phẩm ngừng kinh
- * doanh) — hồ sơ hàng tồn của nó chỉ còn xem. Đọc thẳng trạng thái biến thể, không giữ bản sao ở kho khác.
- */
-export async function mockSkuRetired(sku: string): Promise<boolean> {
-  return (await store()).some((v) => v.sku === sku && v.status === "OBSOLETE");
 }
 
 /** Biến thể có mã SKU này (mã đã chuẩn hoá) — mock giá chuẩn đọc tên và chữ ký SKU riêng của khách. */

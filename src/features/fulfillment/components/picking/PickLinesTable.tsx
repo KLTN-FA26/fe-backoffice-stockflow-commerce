@@ -46,7 +46,7 @@ export function PickLinesTable({
   const actions = lines.map((line) => lineAction?.(line) ?? null);
   const hasActionColumn = canSelect || actions.some(Boolean);
   return (
-    <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
+    <div className="border-border-default bg-bg-surface overflow-x-auto rounded-[var(--r-sm)] border">
       <table className="w-full">
         <caption className="sr-only">{L.sectionTitle}</caption>
         <thead className="bg-bg-subtle border-border-default border-b">

@@ -160,7 +160,7 @@ describe("LoadEstimateDrawer — nội dung", () => {
     expect(within(banner).getByText(/Thiếu: chiều dài, khối lượng/)).toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Mở hồ sơ hàng tồn SD-F" })).toHaveAttribute(
       "href",
-      "/admin/inventory-items/item-SD-F",
+      "/admin/inventory/item-SD-F",
     );
   });
 
@@ -354,10 +354,7 @@ describe("LoadEstimateDrawer — tính ước tính (POST)", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Ước tính" }));
     const link = await screen.findByRole("link", { name: "Mở hồ sơ hàng tồn 11111111" });
-    expect(link).toHaveAttribute(
-      "href",
-      "/admin/inventory-items/11111111-2222-3333-4444-555555555555",
-    );
+    expect(link).toHaveAttribute("href", "/admin/inventory/11111111-2222-3333-4444-555555555555");
   });
 
   it("danh sách loại xe lỗi → báo và cho thử lại; ước tính hiện hành lỗi (không phải 404) → báo và cho thử lại", async () => {

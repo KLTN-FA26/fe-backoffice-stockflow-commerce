@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
   UI_LABELS,
+  WAREHOUSE_COLUMNS as C,
   WAREHOUSE_LOCATION_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
@@ -15,13 +15,17 @@ import { canEnterWarehouse, useAssignedWarehouses, useCan, usePermissionChecker 
 
 import { warehouseMapActions } from "@/features/warehouse-map/lifecycle";
 
-import { TOOLBAR_ACTION_CLASS, TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import {
+  ColumnFilterButton,
+  HeaderOptionFilter,
+  withHeaderFilters,
+} from "@/components/shared/ColumnHeaderFilter";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { WarehouseCreateDialog } from "./create/WarehouseCreateDialog";
 import { buildWarehouseColumns } from "./list/columns";
 import { useWarehouseListState } from "./list/useWarehouseListState";
-import { WarehouseFilters } from "./list/WarehouseFilters";
+import { WAREHOUSE_STATUS_OPTIONS, WarehouseFilters } from "./list/WarehouseFilters";
 import { WarehouseListBody } from "./list/WarehouseListBody";
 
 const L = UI_LABELS.warehouseMap;
@@ -39,28 +43,46 @@ function WarehouseListContent() {
     // Giao diện kiểu Vercel (`.surface-soft`): không title hiển thị — tên trang nằm ở breadcrumb topbar
     <div className="surface-soft">
       <h1 className="sr-only">{L.listTitle}</h1>
-      {canRead && (
-        <WarehouseFilters
-          s={s}
-          actions={
-            actions.createWarehouse && (
-              <Button
-                size="sm"
-                className={`${TOOLBAR_ACTION_CLASS} ${TOOLBAR_PRIMARY_CLASS}`}
-                onClick={() => setCreating(true)}
-              >
-                <Plus className="size-3.5" /> {L.create}
-              </Button>
-            )
-          }
-        />
+      {/* Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1), không nằm trong toolbar */}
+      {actions.createWarehouse && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={L.createAria}
+            tooltip={L.createTitle}
+            onClick={() => setCreating(true)}
+          />
+        </HeaderActions>
       )}
+      {canRead && <WarehouseFilters s={s} />}
       <WarehouseListBody
         s={s}
-        columns={buildWarehouseColumns({
-          canOpenMap,
-          isAssigned: (prefix) => canEnterWarehouse(assigned, prefix),
-        })}
+        // Lọc header (A5): Trạng thái chọn một (BE `status`); Địa chỉ gõ chữ — BE không có tham số, lọc trang đang xem
+        columns={withHeaderFilters(
+          buildWarehouseColumns({
+            canOpenMap,
+            isAssigned: (prefix) => canEnterWarehouse(assigned, prefix),
+          }),
+          {
+            [C.ADDRESS]: (
+              <ColumnFilterButton
+                label={L.column.address}
+                value={s.addressQ}
+                placeholder={L.columnSearch(L.column.address)}
+                onChange={s.setAddressQ}
+              />
+            ),
+            [C.STATUS]: (
+              <HeaderOptionFilter
+                label={L.column.status}
+                value={s.status === "ALL" ? null : s.status}
+                options={WAREHOUSE_STATUS_OPTIONS}
+                onChange={(value) => s.setStatus(value ?? "ALL")}
+                searchPlaceholder={L.statusSearch}
+                emptyLabel={L.statusEmpty}
+              />
+            ),
+          },
+        )}
         onRowClick={
           canOpenMap ? (row) => router.push(ADMIN_ROUTES.warehouseMap.of(row.prefix)) : undefined
         }
@@ -72,7 +94,7 @@ function WarehouseListContent() {
 
 /**
  * Danh mục kho (docs 06 §4.1 bước 1): prefix, tên, địa chỉ, khung bản đồ, trạng thái. Xem cần
- * `warehouse-warehouses:VIEW_PAGE` + `:READ`; nút "Tạo kho" (mở modal khai báo kho) cần `:CREATE`; mở bản đồ cần
+ * `warehouse-warehouses:VIEW_PAGE` + `:READ`; nút "Tạo mới" trên breadcrumb (mở modal khai báo kho) cần `:CREATE`; mở bản đồ cần
  * `warehouse-locations:READ` (UI-only — Backend phải re-check `@RequiresPermission`).
  */
 export function WarehouseList() {

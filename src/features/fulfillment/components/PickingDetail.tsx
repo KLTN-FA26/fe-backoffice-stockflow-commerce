@@ -1,6 +1,6 @@
 "use client";
 
-import { FULFILLMENT_PICK_PERMISSIONS, UI_LABELS, WORKSPACE_PATHS } from "@/constants";
+import { FULFILLMENT_PICK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { useFulfillmentTask } from "@/features/fulfillment/queries";
@@ -44,24 +44,17 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
   const orderNumber = task.orderNumber ?? undefined;
 
   return (
-    // Giao diện kiểu Vercel như chi tiết sản phẩm (globals.css `.surface-soft`). Không hiện tiêu đề —
-    // breadcrumb topbar đã có mã task và link về danh sách; mã task + đơn nằm ở "Thông tin task".
+    // Giao diện kiểu Vercel như chi tiết sản phẩm (globals.css `.surface-soft`); mã task là h1 của ObjectHeader.
     // Task của kho khác kho trên URL → chuyển sang đúng kho, không hiện dưới kho sai (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={task.warehouseId} path={WORKSPACE_PATHS.pickingTask(id)}>
       <div className="surface-soft surface-compact">
-        <h1 className="sr-only">
-          {UI_LABELS.fulfillment.taskTitle(taskCode(task.taskId, task.taskNumber))}
-        </h1>
+        {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc lấy hàng hiện thẳng */}
+        <TaskInfo task={task} actor={actor} orderNumber={orderNumber} />
         <PickingWorkArea
           task={task}
           actor={actor}
           routeMap={routeMap}
-          info={
-            <>
-              <TaskInfo task={task} actor={actor} orderNumber={orderNumber} />
-              <OrderLinesSection lines={task.lines} />
-            </>
-          }
+          info={<OrderLinesSection lines={task.lines} />}
         />
       </div>
     </InWorkspaceWarehouse>

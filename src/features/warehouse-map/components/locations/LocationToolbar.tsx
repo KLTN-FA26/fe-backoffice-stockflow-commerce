@@ -69,6 +69,7 @@ export function LocationToolbar({
   const columnOptions = columns.available.map((value) => ({ value, label: L.column[value] }));
   return (
     <ListToolbar<string, string, LocationColumn>
+      controlsIn="summary"
       search={state.filters.q}
       onSearchChange={(q) => state.set({ q })}
       searchPlaceholder={L.searchPlaceholder}

@@ -183,8 +183,8 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     expect(await screen.findByRole("button", { name: action.assign })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
     // Dòng hàng đi kèm task (SCRUM-466) — không phụ thuộc quyền đọc đơn
-    const orderLines = await screen.findByRole("table", { name: /Dòng hàng của nhiệm vụ/ });
-    expect(within(orderLines).getByText("TEE-BLK-M")).toBeInTheDocument();
+    const section = await screen.findByRole("region", { name: fulfillment.orderLines.title });
+    expect(within(within(section).getByRole("table")).getByText("TEE-BLK-M")).toBeInTheDocument();
   });
 
   it("task đã huỷ → không render nút mutating nào", async () => {
@@ -213,7 +213,8 @@ describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
       ...apiTask(),
       lines: apiTaskLines,
     });
-    const table = await screen.findByRole("table", { name: /Dòng hàng của nhiệm vụ/ });
+    const section = await screen.findByRole("region", { name: fulfillment.orderLines.title });
+    const table = within(section).getByRole("table");
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(4);
     expect(within(rows[1] as HTMLElement).getByText("TEE-BLK-M")).toBeInTheDocument();
@@ -250,7 +251,8 @@ describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
 
   it("BE PICKED hiện đúng tên BE (Picked → Đã lấy), không đổi sang tên docs", async () => {
     renderDetail(IDENTITIES.warehouseStaff, pickedTask());
-    expect(await screen.findByText("Đã lấy")).toBeInTheDocument();
+    // Trạng thái ở đầu trang, thẻ thao tác và bước cuối của vòng đời đều dùng tên BE
+    expect((await screen.findAllByText("Đã lấy")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Hoàn tất")).toBeNull();
   });
 
@@ -340,11 +342,12 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("vị trí là ô quét lớn, không phải danh sách chọn mọi vị trí của kho (TU-5)", async () => {
     const { get } = renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
-    expect(screen.queryByRole("combobox")).toBeNull();
+    const card = (await screen.findByText(L.confirmTitle(1))).closest("section") as HTMLElement;
+    // Thẻ xác nhận không có combobox chọn vị trí (ô "Dòng mỗi trang" của bảng Dòng đơn hàng nằm ngoài thẻ)
+    expect(within(card).queryByRole("combobox")).toBeNull();
     // Cao ≥ 44px (R10): ô quét dùng h-12 (48px)
-    expect(screen.getByLabelText(L.scanLocation)).toHaveClass("h-12");
-    expect(screen.getByLabelText(L.scanLpn)).toHaveClass("h-12");
+    expect(within(card).getByLabelText(L.scanLocation)).toHaveClass("h-12");
+    expect(within(card).getByLabelText(L.scanLpn)).toHaveClass("h-12");
     // Không đọc sơ đồ kho để dựng danh sách — lỗi sơ đồ không còn ảnh hưởng việc lấy hàng
     expect(get.mock.calls.some(([url]) => String(url).includes("/layout"))).toBe(false);
   });

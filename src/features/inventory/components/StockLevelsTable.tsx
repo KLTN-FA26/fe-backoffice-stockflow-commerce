@@ -1,6 +1,7 @@
 import { INVENTORY_LABELS } from "@/constants/inventory";
 
 import { Button } from "@/components/ui/button";
+import { CELL } from "@/components/shared/column-helpers";
 import {
   Table,
   TableBody,
@@ -55,7 +56,7 @@ export function StockLevelsTable({
           const selected = level.warehouseCode === selectedCode;
           return (
             <TableRow key={level.warehouseCode} data-state={selected ? "selected" : undefined}>
-              <TableCell className="font-mono">{level.warehouseCode}</TableCell>
+              <TableCell className={CELL.code}>{level.warehouseCode}</TableCell>
               {QUANTITIES.map(([key, cartonKey]) => (
                 <TableCell key={key} className="text-right font-mono tabular-nums">
                   <CartonFigure cartons={level[cartonKey]} units={level[key]} />

@@ -14,7 +14,6 @@ import { RefetchBar } from "@/components/shared/RefetchBar";
 
 import { putawayColumns } from "./putaway-columns";
 import { PutawayEmpty } from "./PutawayEmpty";
-import { PutawayScanBar } from "./PutawayScanBar";
 import { PutawayToolbar } from "./PutawayToolbar";
 import { usePutawayColumns } from "./usePutawayColumns";
 import { usePutawayFilters } from "./usePutawayFilters";
@@ -34,7 +33,6 @@ function PutawayContent() {
   return (
     <>
       <PutawayToolbar state={state} columns={columns} />
-      {data && data.items.length > 0 && <PutawayScanBar tasks={data.items} />}
       {query.isError ? (
         <LoadErrorState
           inline

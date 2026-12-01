@@ -68,9 +68,9 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
   });
 
-  it("thông tin task nói đích STAGING, khu chờ xuất và mốc về khu", async () => {
+  it("khung hồ sơ task nói đích STAGING, khu chờ xuất và mốc về khu", async () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, stagedTask(), { lines: stagedLines() });
-    const info = (await screen.findByText("Thông tin nhiệm vụ")).closest("section") as HTMLElement;
+    const info = await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
     // "Khu chờ xuất" vừa là tên đích vừa là nhãn ô khu chờ xuất của task
     expect(within(info).getByText(UI_LABELS.fulfillment.field.destination)).toBeInTheDocument();
     expect(within(info).getAllByText(D.STAGING)).toHaveLength(2);
@@ -78,9 +78,9 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
     expect(within(info).getByText(UI_LABELS.fulfillment.field.stagedAt)).toBeInTheDocument();
   });
 
-  it("task DISPATCH: thông tin task nói khu xuất hàng, không có khu chờ xuất", async () => {
+  it("task DISPATCH: khung hồ sơ task nói khu xuất hàng, không có khu chờ xuất", async () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, apiTask());
-    const info = (await screen.findByText("Thông tin nhiệm vụ")).closest("section") as HTMLElement;
+    const info = await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
     expect(within(info).getByText(D.DISPATCH)).toBeInTheDocument();
     expect(within(info).queryByText(UI_LABELS.fulfillment.field.stagingLocation)).toBeNull();
   });
@@ -120,7 +120,7 @@ describe("Chuyển cả task sang khu xuất hàng — action-gating (docs 07 §
       apiTask({ pickStatus: "CANCELLED", packStatus: "CANCELLED" }),
     ]) {
       const view = renderPickingDetail(IDENTITIES.warehouseManager, task);
-      await screen.findByText("Thông tin nhiệm vụ");
+      await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
       expect(screen.queryByRole("button", { name: action.moveToDispatch })).toBeNull();
       expect(view.post).not.toHaveBeenCalled();
       document.body.innerHTML = "";

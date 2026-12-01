@@ -1,28 +1,20 @@
 /**
- * Mock routes — hồ sơ hàng tồn (BE `InventoryItemController`): danh sách, chi tiết, `PUT .../logistics`.
+ * Mock routes — hồ sơ hàng tồn (BE `InventoryItemController`): danh sách, chi tiết. FE chỉ xem — logistics sửa ở
+ * biến thể sản phẩm.
  * Response đúng `InventoryItemResponse` `{id, sku, version, logistics}` và `InventoryItemSummaryResponse`
  * `{id, sku, unitOfMeasure, barcode}`. Không còn chính sách tồn để sửa (kltn-docs 01 BR-17, team plan 5-5).
  * Logistics lưu chung kho `logistics` của mock biến thể (`mock-routes-variants.ts`, khoá theo id biến thể) —
  * item và biến thể 1-1 theo SKU, id item = `item-<variantId>`.
  */
 import { registerMockRoute } from "./mock-adapter";
-import { fail, ok, pageOf, pathParams, queryOf, bodyOf } from "./mock-route-utils";
-import { mockPackingUnitUses } from "./mock-routes-uom-conversions";
-import { mockInventoryItemRows, mockSkuRetired, saveMockLogistics } from "./mock-routes-variants";
+import { fail, ok, pageOf, pathParams, queryOf } from "./mock-route-utils";
+import { mockInventoryItemRows } from "./mock-routes-variants";
 
 import type { AxiosRequestConfig } from "axios";
 import type { MockLogistics } from "./mock-routes-variants";
 
 const itemNotFound = (id: string) =>
   fail(404, "INVENTORY_ITEM_NOT_FOUND", `No inventory item ${id}`);
-const staleVersion = () => fail(409, "OPTIMISTIC_LOCK", "The item changed meanwhile");
-/** BE `InventoryItemsImpl.lockEditable`: SKU đã ngừng → hồ sơ chỉ còn xem; hỏi TRƯỚC version. */
-const retired = (sku: string) =>
-  fail(
-    409,
-    "VARIANT_OBSOLETE",
-    `SKU ${sku} is obsolete: its inventory settings are kept as they are`,
-  );
 
 async function findItem(config: AxiosRequestConfig) {
   const { id = "" } = pathParams(config);
@@ -60,63 +52,6 @@ async function listItems(config: AxiosRequestConfig) {
   return ok(pageOf(items, page, size));
 }
 
-const invalid = (field: string, message: string) =>
-  fail(400, "VALIDATION_FAILED", message, [{ field, message, code: "VALIDATION_FAILED" }]);
-
-/** Body → logistics mới, hoặc lỗi như annotation của BE `UpdateItemLogisticsRequest`. */
-function readLogistics(b: Record<string, unknown>, row: MockLogistics) {
-  const unitOfMeasure = typeof b.unitOfMeasure === "string" ? b.unitOfMeasure : "";
-  if (!/^[A-Z0-9_]{1,16}$/.test(unitOfMeasure)) {
-    return {
-      error: invalid("unitOfMeasure", "unitOfMeasure is 1-16 upper-case letters, digits or _"),
-    };
-  }
-  const barcode = typeof b.barcode === "string" ? b.barcode : null;
-  if (barcode !== null && (barcode.length < 1 || barcode.length > 64)) {
-    return { error: invalid("barcode", "barcode must be 1-64 characters") };
-  }
-  // BE #396: không còn số đo trên hồ sơ — client cũ còn gửi thì bỏ qua, không báo lỗi
-  const next: MockLogistics = {
-    ...row,
-    unitOfMeasure,
-    barcode,
-    // BE #490: `rotatable` ở đây bị bỏ qua — cờ nằm ở quy cách gốc
-    version: row.version + 1,
-  };
-  return { next };
-}
-
-async function putLogistics(config: AxiosRequestConfig) {
-  const { id, row } = await findItem(config);
-  if (!row) return itemNotFound(id);
-  const b = bodyOf(config);
-  if (typeof b.version !== "number" || b.version < 0)
-    return invalid("version", "version is required");
-  const read = readLogistics(b, row);
-  if (read.error) return read.error;
-  const { next } = read;
-  // Thứ tự BE `saveLogistics`: luật → khoá (SKU ngừng) → version → mã đơn vị → mã vạch
-  if (await mockSkuRetired(row.sku)) return retired(row.sku);
-  if (b.version !== row.version) return staleVersion();
-  if (
-    next.unitOfMeasure !== row.unitOfMeasure &&
-    mockPackingUnitUses(row.skuId, next.unitOfMeasure)
-  ) {
-    return fail(
-      409,
-      "UOM_CONVERSION_DUPLICATE",
-      `${row.sku} already has a packing unit ${next.unitOfMeasure}`,
-    );
-  }
-  const taken =
-    next.barcode !== null &&
-    (await mockInventoryItemRows()).some((o) => o.id !== id && o.row.barcode === next.barcode);
-  if (taken)
-    return fail(409, "CONFLICT", `Another inventory item already has barcode ${next.barcode}`);
-  saveMockLogistics(next);
-  return ok(toItem(id, next));
-}
-
 export function registerInventoryItemMockRoutes(): void {
   registerMockRoute("GET", "/inventory/items", listItems);
 
@@ -124,6 +59,4 @@ export function registerInventoryItemMockRoutes(): void {
     const { id, row } = await findItem(config);
     return row ? ok(toItem(id, row)) : itemNotFound(id);
   });
-
-  registerMockRoute("PUT", "/inventory/items/:id/logistics", putLogistics);
 }

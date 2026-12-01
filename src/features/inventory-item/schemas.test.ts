@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toLogisticsRequest } from "./api";
-import {
-  inventoryItemDtoSchema,
-  inventoryItemSummaryDtoSchema,
-  logisticsFormSchema,
-} from "./schemas";
-import { logisticsToForm } from "./selectors";
+import { inventoryItemDtoSchema, inventoryItemSummaryDtoSchema } from "./schemas";
 
 /**
  * BE `InventoryItemResponse` sau BE #396 (V20261215000100, docs 01 BR-03) và #490 (Q9): logistics chỉ còn đơn vị
@@ -57,28 +51,5 @@ describe("inventoryItemDtoSchema (BE InventoryItemResponse)", () => {
     expect(
       inventoryItemSummaryDtoSchema.parse({ id: "i1", sku: "A", unitOfMeasure: "EACH" }),
     ).toEqual({ id: "i1", sku: "A", unitOfMeasure: "EACH" });
-  });
-});
-
-describe("logisticsFormSchema (BE UpdateItemLogisticsRequest)", () => {
-  const values = logisticsToForm(inventoryItemDtoSchema.parse(dto()).logistics);
-  const paths = (over: Record<string, unknown>) => {
-    const r = logisticsFormSchema.safeParse({ ...values, ...over });
-    return r.success ? [] : r.error.issues.map((i) => i.path.join("."));
-  };
-
-  it("đơn vị tính 1–16 chữ in hoa / số / _; mã vạch ≤ 64", () => {
-    expect(paths({})).toEqual([]);
-    expect(paths({ unitOfMeasure: "each" })).toEqual(["unitOfMeasure"]);
-    expect(paths({ barcode: "x".repeat(65) })).toEqual(["barcode"]);
-  });
-
-  it("form chỉ còn đơn vị tính, mã vạch", () => {
-    expect(Object.keys(values).sort()).toEqual(["barcode", "unitOfMeasure"]);
-  });
-
-  it("request BE #396/#490: đúng version, đơn vị tính, mã vạch (trống → null) — không gửi số đo, cờ xoay", () => {
-    const body = toLogisticsRequest({ ...values, unitOfMeasure: " EACH ", barcode: " " }, 3);
-    expect(body).toEqual({ version: 3, unitOfMeasure: "EACH", barcode: null });
   });
 });

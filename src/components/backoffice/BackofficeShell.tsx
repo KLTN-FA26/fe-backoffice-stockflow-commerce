@@ -3,7 +3,11 @@
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_OVERRUN_PERMISSIONS,
+  FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -23,7 +27,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Factory,
-  FileBox,
   FileInput,
   FileSpreadsheet,
   FileSignature,
@@ -51,6 +54,8 @@ import {
   PenTool,
   RadioTower,
   ReceiptText,
+  Scale,
+  Settings2,
   ShieldCheck,
   ShieldAlert,
   UserCog,
@@ -93,7 +98,6 @@ import {
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
-  INVENTORY_OVERVIEW_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   LOAD_ESTIMATE_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
@@ -281,16 +285,6 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Package,
         permission: PRODUCT_PERMISSIONS.viewPage,
       },
-      {
-        id: "inventory-items",
-        label: "Hồ sơ hàng tồn",
-        href: ADMIN_ROUTES.inventoryItems.list,
-        // Hồ sơ cấu hình SKU — khác icon Boxes của "Tổng quan tồn kho" (số lượng tồn)
-        icon: FileBox,
-        // Quy cách thùng & logistics của SKU — dữ liệu sản phẩm (docs 01 §4.7), Quản lý kho khai báo
-        // Route BE khai báo cho resource inventory-inventory-items (PR #119)
-        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
-      },
     ],
   },
   {
@@ -412,6 +406,15 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.quotes.list,
         icon: FileSignature,
         permission: QUOTE_PERMISSIONS.viewPage,
+      },
+      {
+        // VC-12: giá xe vượt ngân sách chuyến chờ Quản lý kinh doanh duyệt — cạnh báo giá (nơi ra ngân sách vận chuyển).
+        // Resource `fulfillment-freight-overruns` không có VIEW_PAGE: cổng theo READ (Điều phối cũng xem kết quả)
+        id: "freight-overruns",
+        label: NAV_ITEM_LABELS.freightOverruns,
+        href: ADMIN_ROUTES.freightOverruns.list,
+        icon: Scale,
+        permission: FREIGHT_OVERRUN_PERMISSIONS.read,
       },
       {
         id: "contracts",
@@ -577,11 +580,9 @@ export const NAV_GROUPS: NavGroup[] = [
         label: INVENTORY_LABELS.overviewTitle,
         href: INVENTORY_ROUTES.overview,
         icon: Boxes,
-        // Same rule as the page gate: stock READ or reservation READ.
-        anyPermission: [
-          INVENTORY_OVERVIEW_PERMISSIONS.stockRead,
-          INVENTORY_OVERVIEW_PERMISSIONS.reservationRead,
-        ],
+        // Danh sách SKU (gộp "Hồ sơ hàng tồn", 2026-12) — cổng trang là VIEW_PAGE của resource
+        // inventory-inventory-items; chi tiết hiện tồn theo quyền đọc của từng mục.
+        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
       },
       {
         // Tra cứu mọi thùng theo LPN / SKU / vị trí / lô (docs 20 §4.1) — route BE khai báo cho inventory-stock-packages
@@ -624,6 +625,15 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: STOCK_SUMMARY_PERMISSIONS.viewPage,
         // Cổng trang §E9: VIEW_PAGE + READ
         allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
+      },
+      {
+        // VC-15: lãi lỗ vận chuyển (phí thu khách so với cước đã đặt) — BE `reporting-freight-pnl`, cạnh báo cáo XNT
+        id: "freight-pnl",
+        label: NAV_ITEM_LABELS.freightPnl,
+        href: ADMIN_ROUTES.reports.freightPnl,
+        icon: ChartColumn,
+        permission: FREIGHT_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [FREIGHT_REPORT_PERMISSIONS.read],
       },
       {
         // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
@@ -826,6 +836,18 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.permissions,
         icon: ShieldCheck,
         permission: IDENTITY_PERMISSIONS.rbacRead,
+      },
+      {
+        // VC-13, VC-14: % dự phòng, ngưỡng duyệt (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
+        id: "freight-settings",
+        label: NAV_ITEM_LABELS.freightSettings,
+        href: ADMIN_ROUTES.freightSettings,
+        icon: Settings2,
+        anyPermission: [
+          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+          CONSOLIDATION_SETTING_PERMISSIONS.read,
+        ],
       },
     ],
   },

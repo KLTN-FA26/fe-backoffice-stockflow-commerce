@@ -1,13 +1,8 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { InventoryItemList } from "@/features/inventory-item/components/InventoryItemList";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { ADMIN_ROUTES } from "@/constants";
 
-/** Hồ sơ hàng tồn — BE PR #119; quyền VIEW_PAGE do `InventoryItemList` kiểm. */
-export default function InventoryItemsPage() {
-  return (
-    <Suspense fallback={<PageSkeleton variant="list" />}>
-      <InventoryItemList />
-    </Suspense>
-  );
+/** Link cũ của "Hồ sơ hàng tồn" — đã gộp vào Tổng quan tồn kho (2026-12). */
+export default function LegacyInventoryItemsPage() {
+  redirect(ADMIN_ROUTES.inventoryItems.list);
 }

@@ -47,10 +47,18 @@ export const STORAGE_KEYS = {
   adminLotTraceColumns: "stockflow:admin:inventory:lots:columns",
   /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
   adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
+  /** Tổng quan sàn kho (#364) — kho đang chọn khi người dùng được gán nhiều kho. */
+  adminWarehouseFloorConfig: "stockflow:admin:warehouse-floor:config",
   /** Hàng chờ duyệt lịch thanh toán của khách — số dòng / trang. */
   adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
   /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
   adminOrderProgressConfig: "stockflow:admin:order-progress:config",
+  /** Chuyến xe chờ duyệt vượt ngân sách (VC-12) — số dòng / trang. */
+  adminFreightOverrunsConfig: "stockflow:admin:freight-overruns:config",
+  /** Lãi lỗ vận chuyển (VC-15) — số dòng / trang. */
+  adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
+  /** Nhật ký đổi tham số vận chuyển (VC-13, VC-14) — số dòng / trang của hai bảng. */
+  adminFreightSettingsConfig: "stockflow:admin:freight-settings:config",
   adminOrderProgressColumns: "stockflow:admin:order-progress:columns",
   /** sessionStorage — `requestId` của lần lập kế hoạch xếp xe (BE trả lại kế hoạch cũ khi gửi lại cùng id). */
   loadPlanRequest: "stockflow:admin:load-plans:create-request",
@@ -60,6 +68,7 @@ export const STORAGE_KEYS = {
   shipmentRejectedScans: "stockflow:admin:shipments:rejected-scans",
   /** Hàng chờ kiểm thùng: số dòng / trang (localStorage, bộ lọc nằm trên URL). */
   adminPackingQueueConfig: "stockflow:admin:packing:queue-config",
+  adminPackingQueueColumns: "stockflow:admin:warehouse-map:packing:columns",
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
   /**

@@ -20,6 +20,7 @@ import {
   updateQuote,
 } from "@/features/quote/api";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
+import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import { getOrder } from "@/features/order/api";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -28,6 +29,7 @@ import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetContractMockStore } from "./mock-contract-store";
 import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { activateMockAdapter } from "./mock-adapter";
+import { customerAddresses } from "./mock-quote-address-book";
 import { resetPaymentMockStore } from "./mock-payment-store";
 import {
   WF02_DEMO_CUSTOMER_ID,
@@ -37,8 +39,9 @@ import {
   vnDay,
 } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
+import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
 
-import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 const QT_9001 = "1600be93-80dd-a049-8727-200af2bff2b2";
@@ -55,31 +58,61 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 /** Giá trị form chưa qua zod — để mô phỏng thứ form FE đã chặn nhưng BE vẫn phải từ chối. */
-function rawForm(over: Partial<QuoteFormValues> = {}): QuoteFormValues {
+function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
   return {
     customerId: WF02_DEMO_CUSTOMER_ID,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
-    lines: [{ sku: XANH_SKU, cartons: "60", hasCustomerPrice: true, tiers: [] }],
+    lines: [
+      {
+        sku: XANH_SKU,
+        cartons: "60",
+        hasCustomerPrice: true,
+        tiers: [],
+        batchCartons: [],
+        shippingSurchargePerCarton: "",
+      },
+    ],
     plateFees: [],
-    shippingFee: "",
-    hasShippingFee: false,
+    plannedDeliveryBatches: "1",
+    deliveryAddressId: "",
+    originWarehouseId: "",
     ...over,
   };
 }
 
-function form(over: Partial<QuoteFormValues> = {}) {
+function form(over: Partial<QuoteFormOutput> = {}) {
   return quoteFormSchema.parse(rawForm(over));
 }
 
-/** Báo giá DS-02a đã gửi: lập (bậc giá từ giá riêng) → nhập phí khuôn 1.500.000 → gửi. */
+/**
+ * What a send needs for the shipping fee (HOP-DONG-API shipping-fee §1.7–§1.8): the customer's seed delivery address,
+ * the mock warehouse, a surcharge of 0 (no fee line, so the DS-02a totals stay) and a budget estimate of the offer.
+ */
+const READY = {
+  deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
+  originWarehouseId: MOCK_WAREHOUSE_ID,
+};
+const readyLines = () => form().lines.map((line) => ({ ...line, shippingSurchargePerCarton: "0" }));
+
+/** Báo giá DS-02a đã gửi: lập (bậc giá từ giá riêng) → nhập phí khuôn 1.500.000 → ước tính ngân sách → gửi. */
 async function sentQuote(): Promise<Quote> {
   const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
   const priced = await updateQuote({
     id: draft.id,
     version: draft.version,
-    values: form({ plateFees: [{ sku: XANH_SKU, amount: "1500000" }] }),
+    values: form({
+      plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
+      ...READY,
+      lines: readyLines(),
+    }),
+  });
+  await estimateShippingBudget({
+    quoteId: priced.id,
+    ...READY,
+    plannedDeliveryBatches: 1,
+    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
   });
   return sendQuote({ id: priced.id, version: priced.version });
 }
@@ -93,12 +126,14 @@ async function accept(quote: Quote, lines?: { lineId: string; cartons: number }[
   return data;
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
   activateMockAdapter();
-});
+  // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
+  await api.get("/quotes", { params: { page: 0, size: 1 } });
+}, 30_000);
 beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();
@@ -201,6 +236,8 @@ describe("POST /quotes", () => {
               sku: XANH_SKU,
               cartons: "10",
               hasCustomerPrice: false,
+              batchCartons: [],
+              shippingSurchargePerCarton: "",
               tiers: [{ minQuantity: "20", unitPrice: "1250" }],
             },
           ],
@@ -216,7 +253,16 @@ describe("POST /quotes", () => {
       createQuote({
         requestId: crypto.randomUUID(),
         values: form({
-          lines: [{ sku: "SKU-001-BLK-L", cartons: "5", hasCustomerPrice: true, tiers: [] }],
+          lines: [
+            {
+              sku: "SKU-001-BLK-L",
+              cartons: "5",
+              hasCustomerPrice: true,
+              tiers: [],
+              batchCartons: [],
+              shippingSurchargePerCarton: "",
+            },
+          ],
         }),
       }),
     );

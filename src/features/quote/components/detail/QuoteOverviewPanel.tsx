@@ -3,6 +3,7 @@
 import { QUOTE_STATUS_LABELS as S } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
 import { isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
@@ -13,6 +14,7 @@ import { QuoteNextStep } from "./QuoteNextStep";
 import type { Quote } from "@/features/quote/types";
 
 const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
+const ADDRESS = QUOTE_FORM_LABELS.deliveryAddress;
 const DASH = <span className="text-ink-tertiary font-normal">—</span>;
 
 /** Thời điểm kèm tên người làm (#286 `xxxByName`, khi BE trả) — không có tên thì chỉ thời điểm, không hiện id. */
@@ -48,7 +50,8 @@ function lifecycle(status: Quote["status"]): { steps: string[]; current: number 
 }
 
 /**
- * Khung hồ sơ báo giá (backoffice-erp-ui B11): vòng đời nằm ngang ở đầu khung, 10 thông số, cuối khung là điều khoản và
+ * Khung hồ sơ báo giá (backoffice-erp-ui B11): vòng đời nằm ngang ở đầu khung, 12 thông số (gồm địa chỉ giao, kho dự kiến
+ * xuất — VC-7, VC-9), cuối khung là điều khoản và
  * việc tiếp theo. Số báo giá, khách, trạng thái và nút chuyển trạng thái nằm ở header.
  */
 export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
@@ -99,6 +102,23 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
         )}
       </ProfileFact>
       <ProfileFact label={PLAN.province}>{quote.deliveryProvinceName ?? DASH}</ProfileFact>
+      {/* VC-7 / VC-8: the address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
+      <ProfileFact label={ADDRESS.label}>
+        {quote.deliveryAddress ? (
+          <span>
+            {formatDeliveryAddress(quote.deliveryAddress)}
+            {quote.deliveryAddressId == null && (
+              <span className="text-ink-tertiary"> ({ADDRESS.removedFromBook})</span>
+            )}
+          </span>
+        ) : (
+          DASH
+        )}
+      </ProfileFact>
+      {/* VC-9: only the start of the route the budget is priced from. */}
+      <ProfileFact label={QUOTE_FORM_LABELS.originWarehouse.label}>
+        {quote.originWarehouseName ?? DASH}
+      </ProfileFact>
       <ProfileFact label="Tạo lúc">
         <AtBy at={quote.createdAt} by={quote.createdByName} />
       </ProfileFact>

@@ -4,6 +4,7 @@ import { useWatch } from "react-hook-form";
 
 import { formatMoney } from "@/lib/format/money";
 import { lineAmount, previewTotals, tierPrice } from "@/features/quote/selectors";
+import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 import { Card } from "@/components/shared/Card";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -20,7 +21,8 @@ function toTiers(values: QuoteFormValues["lines"][number]["tiers"] | undefined):
 
 /**
  * Tổng xem trước của báo giá đang sửa (kế hoạch WF-02 A3): tiền hàng = Σ thùng × cái/thùng × đơn giá theo bậc (bậc Sale
- * nhập, không có thì giá riêng của khách, không có nữa thì giá chuẩn của quy cách), phí đã nhập, thuế từng khoản theo thuế suất BE đã điền lần lưu trước, tổng
+ * nhập, không có thì giá riêng của khách, không có nữa thì giá chuẩn của quy cách), phí đã nhập (phí vận chuyển = Σ phụ phí ×
+ * thùng), thuế từng khoản theo thuế suất BE đã điền lần lưu trước, tổng
  * có thuế. Không đoán: một dòng chưa tính được (thiếu giá, dưới MOQ, chưa biết cái/thùng) thì chưa có tiền hàng; một
  * khoản chưa biết thuế suất (dòng / phí mới, chưa lưu) thì thuế và tổng có thuế "tính khi lưu". Số chính thức là của BE.
  * Giá tham chiếu từng dòng do khung tóm tắt đọc một lần (`usePriceReferences`) và truyền vào.
@@ -38,10 +40,7 @@ export function QuoteTotalsPreview({
   /** Giá tham chiếu của từng dòng, cùng thứ tự với `lines`. */
   references: readonly PriceReferences[];
 }) {
-  const [lines, plateFees, hasShippingFee, shippingFee] = useWatch({
-    control: form.control,
-    name: ["lines", "plateFees", "hasShippingFee", "shippingFee"],
-  });
+  const [lines, plateFees] = useWatch({ control: form.control, name: ["lines", "plateFees"] });
   const skus = (lines ?? []).map((line) => line.sku?.trim().toUpperCase() ?? "");
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
 
@@ -69,9 +68,17 @@ export function QuoteTotalsPreview({
     ...(plateFees ?? [])
       .filter((fee) => Number(fee.amount) > 0)
       .map((fee) => ({ amount: Number(fee.amount), taxRate: feeRate("PLATE_FEE", fee.sku) })),
-    ...(hasShippingFee && Number(shippingFee) > 0
-      ? [{ amount: Number(shippingFee), taxRate: feeRate("SHIPPING_FEE") }]
-      : []),
+    // VC-1 (HOP-DONG-API §1.6): the shipping fee is Σ surcharge × cartons of the lines, never typed.
+    ...[
+      shippingFee(
+        (lines ?? []).map((line) => ({
+          cartons: wholeOf(line.cartons) ?? 0,
+          surcharge: wholeOf(line.shippingSurchargePerCarton),
+        })),
+      ).fee,
+    ]
+      .filter((amount) => amount > 0)
+      .map((amount) => ({ amount, taxRate: feeRate("SHIPPING_FEE") })),
   ];
 
   const priced = items.length > 0 && items.every((item) => item !== null);

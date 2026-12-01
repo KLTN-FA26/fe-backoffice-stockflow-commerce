@@ -8,7 +8,7 @@ import {
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 
-import type { VehicleOption } from "@/features/quote/shipping-estimate-schemas";
+import type { VehicleOption } from "@/features/quote/types";
 
 const C = QUOTE_SHIPPING_LABELS.vehicles.columns;
 const V = QUOTE_SHIPPING_LABELS.vehicles;

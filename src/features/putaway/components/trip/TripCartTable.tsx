@@ -8,6 +8,7 @@ import { holdExpired } from "@/features/putaway/trip-selectors";
 import { CELL, EmptyCell, statusCell } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
@@ -84,14 +85,14 @@ export function TripCartTable({
   unloadPending?: boolean;
 }) {
   return (
-    <DetailSection title={L.title} icon={Package}>
+    <DetailSection bare title={L.title} icon={Package}>
       <DataTable
         data={[...cartons]}
         columns={columns(onUnload, unloadPending)}
         rowKey={(c) => c.putawayTaskId}
         caption={L.title}
         pageSize={PUTAWAY_LIMITS.cartPageSize}
-        emptyState={<EmptyState className="py-8" title={L.empty} />}
+        emptyState={<EmptyState className={IN_TABLE_EMPTY_CLASS} title={L.empty} />}
       />
     </DetailSection>
   );

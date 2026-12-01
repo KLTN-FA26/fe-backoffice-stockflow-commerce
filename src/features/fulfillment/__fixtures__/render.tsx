@@ -22,6 +22,7 @@ import {
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { PICKER_ID, WAREHOUSE_ID } from "./task";
 
@@ -158,7 +159,10 @@ export function renderFulfillmentScreen(
       <NuqsTestingAdapter searchParams={searchParams} hasMemory onUrlUpdate={onUrlUpdate}>
         <Suspense fallback={<div>loading</div>}>
           {/* Màn lấy hàng / kiểm thùng / cất lại nằm trong tab theo kho (spec 2026-11-22) */}
-          <WorkspaceWarehouseProvider value={TAB_WAREHOUSE}>{ui}</WorkspaceWarehouseProvider>
+          <WorkspaceWarehouseProvider value={TAB_WAREHOUSE}>
+            {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+            <TooltipProvider>{ui}</TooltipProvider>
+          </WorkspaceWarehouseProvider>
         </Suspense>
       </NuqsTestingAdapter>
     </QueryClientProvider>,

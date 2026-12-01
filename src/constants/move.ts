@@ -40,7 +40,6 @@ export const MOVE_LIMITS = {
   lpnsMax: 500,
   lpnLength: 30,
   locationLength: INVENTORY_LIMITS.locationLength,
-  recentSize: 10,
   // Một trang thùng của bộ tìm (BE PageResponse; mock và BE cho tối đa 100)
   cartonsSize: 100,
   // Gõ tìm thùng: chờ người dùng ngừng gõ (ms)
@@ -60,6 +59,7 @@ export const MOVE_LABELS = {
   subtitle:
     "Chuyển nguyên thùng (quét theo LPN) tới một vị trí khác trong cùng kho. Tổng tồn của kho không đổi.",
   formTitle: "Tạo lệnh di chuyển",
+  createAria: "Tạo mới lệnh di chuyển",
   scan: "Quét hoặc nhập LPN",
   scanHelp: "Quét từng thùng — thùng hợp lệ được thêm vào danh sách bên dưới.",
   scanning: "Đang tra thùng…",
@@ -104,9 +104,12 @@ export const MOVE_LABELS = {
   recentEmpty: "Chưa có lần chuyển vị trí nào.",
   recentAll: "Xem sổ kho",
   // Chip của thanh Cấu hình trên trang Di chuyển nội bộ (danh sách = các lần chuyển gần nhất của kho)
-  recentShown: "Hiển thị",
-  recentShownValue: (count: number) => `${count} lần gần nhất`,
   recentFetching: "Đang tải lại các lần chuyển",
+  // Lọc danh sách (backoffice-erp-ui A2–A5) — BE `GET /inventory/movements?lpn=&sku=&location=`
+  recentSearchPlaceholder: "Tìm theo LPN của thùng",
+  recentSummarySearch: "Tìm kiếm chính",
+  recentSummaryColumnSearch: "Tìm trong cột",
+  recentColumnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
   recentUnavailable: "Bạn không có quyền xem sổ kho nên không hiện các lần chuyển gần đây.",
   retry: "Thử lại",
   trace: "Mã tra cứu",

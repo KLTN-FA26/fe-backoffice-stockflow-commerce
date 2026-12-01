@@ -11,9 +11,11 @@ import {
   LOAD_PLAN_PARTIAL_SHIPMENT_ORDER,
   LOAD_PLAN_REDELIVERY_NOT_TOGETHER,
 } from "@/constants";
+import { FREIGHT_ERROR_MESSAGES } from "@/constants/labels-freight";
 import { ApiError } from "@/lib/api/error";
 
 const NOT_ON_TRAY = "LOAD_PLAN_PACKAGE_NOT_ON_TRAY";
+const CONSOLIDATION_OFF = "LOAD_PLAN_CONSOLIDATION_OFF";
 
 type KnownCode = Exclude<keyof typeof MESSAGES, "generic">;
 
@@ -63,6 +65,8 @@ export function loadPlanErrorMessage(error: unknown): string {
       ? LOAD_PLAN_PARTIAL_SHIPMENT_ORDER(orders)
       : MESSAGES.ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED;
   }
+  // VC-13: tắt ghép đơn mà lựa chọn có hai khách / địa chỉ (HOP-DONG-API §1.11)
+  if (error.code === CONSOLIDATION_OFF) return FREIGHT_ERROR_MESSAGES.LOAD_PLAN_CONSOLIDATION_OFF;
   // D58 §2.H: xác nhận kế hoạch khi hàng giao lại không nằm trên xe chở đợt của nó — BE nêu mã lô ở `shipmentCode`
   if (error.code === "DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER") {
     const shipmentCode =

@@ -1,69 +1,73 @@
 "use client";
 
+import { ListOrdered } from "lucide-react";
+
 import { UI_LABELS } from "@/constants";
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { CELL } from "@/components/shared/column-helpers";
+import { DataTable } from "@/components/shared/DataTable";
+import { DetailSection } from "@/components/shared/DetailSection";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/ui/badge";
 
-import { MONO, NUM, Section } from "../primitives";
-
+import type { ColumnDef } from "@/components/shared/DataTable";
 import type { TaskLine } from "@/features/fulfillment/types";
 
 const { fulfillment } = UI_LABELS;
-const TH = "text-ink-secondary px-3 py-2 text-left text-xs font-medium";
-const TD = "px-3 py-2 text-[0.8125rem]";
+const T = fulfillment.orderLines;
+
+const COLUMNS: ColumnDef<TaskLine & { index: number }>[] = [
+  {
+    key: "index",
+    header: T.index,
+    className: "w-12",
+    cell: (row) => <span className="text-ink-tertiary tabular-nums">{row.index}</span>,
+  },
+  {
+    key: "sku",
+    header: T.sku,
+    className: "min-w-40",
+    cell: (row) => <span className={CELL.ref}>{row.sku}</span>,
+  },
+  {
+    key: "quantity",
+    header: T.quantity,
+    align: "right",
+    cell: (row) => <span className={CELL.number}>{row.quantity}</span>,
+  },
+  {
+    key: "kind",
+    header: T.kind,
+    className: "min-w-48",
+    cell: (row) =>
+      row.printLine ? (
+        <Badge variant="outline" className="rounded-[var(--r-sm)] font-normal">
+          {T.printLine}
+        </Badge>
+      ) : (
+        <span className={CELL.text}>{T.stockLine}</span>
+      ),
+  },
+];
 
 /**
  * Dòng hàng của nhiệm vụ — BE trả kèm `GET /fulfillment/tasks/{id}` (`lines`, SCRUM-466), không cần quyền đọc
  * đơn hàng. Chỉ để xem: SKU + SL đặt. BR-06 (docs 07 §6): dòng tuỳ chỉnh không lấy thành phẩm từ kệ.
+ * Bảng đã tự có khung → mục `bare`, không lồng trong card (backoffice-erp-ui B14).
  */
 export function OrderLinesSection({ lines }: { lines: readonly TaskLine[] | undefined }) {
+  const rows = (lines ?? []).map((line, index) => ({ ...line, index: index + 1 }));
   return (
-    <Section
-      title="Dòng đơn hàng"
-      description="SKU và số lượng theo đơn. Lấy hàng ghi nhận theo từng dòng ở danh sách lấy hàng phía trên."
-    >
-      {!lines || lines.length === 0 ? (
-        <p className="text-ink-secondary text-[0.8125rem]">{fulfillment.noTaskLines}</p>
-      ) : (
-        <div className="border-border-default overflow-hidden rounded-[var(--r-sm)] border">
-          <table className="w-full">
-            <caption className="sr-only">{UI_LABELS.fulfillment.taskLinesCaption}</caption>
-            <thead className="bg-bg-subtle border-border-default border-b">
-              <tr>
-                <th scope="col" className={TH}>
-                  #
-                </th>
-                <th scope="col" className={TH}>
-                  SKU
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  SL đặt
-                </th>
-                <th scope="col" className={TH}>
-                  Loại dòng
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line, index) => (
-                <tr key={line.lineId} className="border-border-default border-b last:border-b-0">
-                  <td className={`${TD} text-ink-tertiary tabular-nums`}>{index + 1}</td>
-                  <td className={`${TD} text-ink-primary ${MONO}`}>{line.sku}</td>
-                  <td className={`${TD} text-ink-primary ${NUM}`}>{line.quantity}</td>
-                  <td className={TD}>
-                    {line.printLine ? (
-                      <Badge variant="outline" className="rounded-[var(--r-sm)] font-normal">
-                        Tuỳ chỉnh · có thiết kế đã khoá
-                      </Badge>
-                    ) : (
-                      <span className="text-ink-secondary">Hàng thường</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Section>
+    <DetailSection bare title={T.title} icon={ListOrdered}>
+      <p className="text-ink-secondary mb-2 text-[0.8125rem]">{T.description}</p>
+      <DataTable
+        stickyHeader
+        columns={COLUMNS}
+        data={rows}
+        rowKey={(row) => row.lineId}
+        caption={fulfillment.taskLinesCaption}
+        emptyState={<EmptyState className={IN_TABLE_EMPTY_CLASS} title={fulfillment.noTaskLines} />}
+      />
+    </DetailSection>
   );
 }

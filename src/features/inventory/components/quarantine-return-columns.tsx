@@ -21,10 +21,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { awaitingDecisionCount } from "../quarantine-return-selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
-import type {
-  QuarantinedReturn,
-  QuarantinedReturnCarton,
-} from "../quarantine-return-schemas";
+import type { QuarantinedReturn, QuarantinedReturnCarton } from "../quarantine-return-schemas";
 
 /**
  * Cột của màn hàng hoàn đang cách ly (WF-05, docs 20 §4.4): danh sách phiếu hoàn theo đơn, và LPN dự kiến của một phiếu.
@@ -171,4 +168,3 @@ export function returnCartonColumns(
     })),
   ];
 }
-

@@ -154,7 +154,7 @@ describe("mock PUT /loads/{id}/waybill — nhập tay mã vận đơn", () => {
   });
 
   it("trùng mã trong cùng hãng → 409 WAYBILL_DUPLICATE (BR-23); chính chuyến đang giữ mã gửi lại thì không trùng", async () => {
-    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1" });
+    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1", agreedPrice: 1 });
     const dup = await putWaybill(PLANNED, { waybillNo: "GHN-250001" });
     expect(dup.status).toBe(409);
     expect(errorCode(dup)).toBe("WAYBILL_DUPLICATE");
@@ -315,7 +315,7 @@ describe("mock xem trước nhập file mã vận đơn — từng dòng NEW / O
   it("mỗi dòng một kết quả kèm lý do, số dòng là số dòng trong file; không ghi gì", async () => {
     // F002 đã có mã cũ → ghi đè; F003 đặt tay chưa có mã → mới
     await putWaybill(BOOKED_VTP, { waybillNo: "VTP-OLD" });
-    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1" });
+    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1", agreedPrice: 1 });
     const content = await csv(
       "LD-2026-F002,VTP-100,51D-1,Tài A,0901", // 2: OVERWRITE
       "LD-2026-F001,GHN-250001", // 3: SAME
@@ -377,7 +377,7 @@ describe("mock xem trước nhập file mã vận đơn — từng dòng NEW / O
     // F003 đặt tay hãng VTP với mã VTP-X, F002 cũng hãng VTP
     const carriers = beCarrierPageSchema.parse((await call("GET", CARRIERS)).data);
     const vtp = carriers.items.find((c) => c.connection?.connectionType === "WEBHOOK_LOAD");
-    await book(PLANNED, { carrierId: vtp?.carrierId, waybillNo: "VTP-X" });
+    await book(PLANNED, { carrierId: vtp?.carrierId, waybillNo: "VTP-X", agreedPrice: 1 });
     const heldBy = beWaybillImportSchema.parse(
       (await preview(await csv("LD-2026-F002,VTP-X"))).data,
     ).lines[0];

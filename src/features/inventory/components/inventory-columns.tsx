@@ -7,6 +7,7 @@ import { STOCK_ADJUSTMENT_STATUS } from "@/constants/statuses";
 import {
   CELL,
   dateCell,
+  EmptyCell,
   numberCell,
   refCell,
   statusCell,
@@ -25,6 +26,22 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { StockAdjustment, StockMovement } from "../types";
 
 const L = INVENTORY_LABELS;
+
+/** Mã (lô, vị trí) tô xanh như mã chứng từ — `refCell` xám khó dò trên sổ kho dày dòng. */
+function codeRefCell<T>(
+  key: string,
+  header: string,
+  getValue: (row: T) => string | null | undefined,
+): ColumnDef<T> {
+  return {
+    key,
+    header,
+    cell: (row) => {
+      const value = getValue(row);
+      return value ? <span className={CELL.code}>{value}</span> : <EmptyCell />;
+    },
+  };
+}
 
 /** Phiếu chờ duyệt = row "cần chú ý" (data-table-mode-a) — gắn `data-flagged`, không tô viền. */
 export const isPendingAdjustment = (row: StockAdjustment) =>
@@ -80,9 +97,9 @@ export function buildMovementColumns(): ColumnDef<StockMovement>[] {
       header: L.sku,
       cell: (row) => <span className={CELL.code}>{row.sku}</span>,
     },
-    refCell<StockMovement>("lot", L.lot, (row) => row.lotNumber),
-    refCell<StockMovement>("fromLocation", L.fromLocation, (row) => row.fromLocation),
-    refCell<StockMovement>("toLocation", L.toLocation, (row) => row.toLocation),
+    codeRefCell<StockMovement>("lot", L.lot, (row) => row.lotNumber),
+    codeRefCell<StockMovement>("fromLocation", L.fromLocation, (row) => row.fromLocation),
+    codeRefCell<StockMovement>("toLocation", L.toLocation, (row) => row.toLocation),
     textCell<StockMovement>("status", L.status, (row) =>
       movementStatusLabel(row.status, row.toStatus),
     ),

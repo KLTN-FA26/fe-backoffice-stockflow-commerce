@@ -6,6 +6,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { cycleCountDto, cycleCountLineDto, cycleCountSummaryDto } from "./cycle-count-schemas";
 import { stockAdjustmentDto } from "./schemas";
@@ -138,7 +139,8 @@ export function renderInventory(ui: ReactNode, searchParams = "") {
     <NuqsTestingAdapter searchParams={searchParams} hasMemory>
       <QueryClientProvider client={client}>
         <WorkspaceWarehouseProvider value={INVENTORY_TAB_WAREHOUSE}>
-          {ui}
+          {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+          <TooltipProvider>{ui}</TooltipProvider>
         </WorkspaceWarehouseProvider>
       </QueryClientProvider>
     </NuqsTestingAdapter>,

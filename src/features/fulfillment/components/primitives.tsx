@@ -41,15 +41,24 @@ export function Section({
   title,
   description,
   actions,
+  bare = false,
   children,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** Không khung thẻ — mục chỉ chứa bảng đã tự có khung (backoffice-erp-ui B14: không khung lồng khung). */
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
+    <section
+      className={
+        bare
+          ? undefined
+          : "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+      }
+    >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{title}</h2>

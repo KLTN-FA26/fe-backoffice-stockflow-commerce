@@ -73,7 +73,15 @@ export interface Wf02Order {
   placedAt: string;
   createdBy: string;
   history: Wf02HistoryEntry[];
+  /**
+   * VC-8 (HOP-DONG-API shipping-fee §1.7, Q7): địa chỉ giao chép từ báo giá lúc chuyển (hoặc địa chỉ Sale chọn cho báo giá
+   * cũ). Vắng ở đơn seed → địa chỉ giao của seed khách.
+   */
+  shippingAddress?: Wf02OrderAddress;
 }
+
+/** Địa chỉ giao của đơn — như địa chỉ của khách, thêm dòng 2 của địa chỉ trên báo giá. */
+export type Wf02OrderAddress = Wf02Address & { line2?: string | null };
 
 /* ── Tiền của đơn (BE `OrderLine`, `Order.total`) ────────────────────── */
 
@@ -255,6 +263,8 @@ export interface QuotedOrderCommand {
   quoteNumber: string;
   lines: Omit<Wf02OrderLine, "lineId">[];
   fees: Wf02OrderFee[];
+  /** VC-8: địa chỉ khách đã chấp nhận trên báo giá — đơn đi tới đó, không lấy địa chỉ mặc định. */
+  shippingAddress?: Wf02OrderAddress;
 }
 
 /** BE `QuotedOrders.placeQuotedOrder`: đơn NHÁP, chưa giữ hàng (14 §4.2); cùng `requestId` → cùng đơn. */
@@ -271,6 +281,7 @@ export function placeQuotedOrder(command: QuotedOrderCommand): Wf02Order {
     holdReason: null,
     lines: command.lines.map((line) => ({ ...line, lineId: crypto.randomUUID() })),
     fees: command.fees,
+    shippingAddress: command.shippingAddress,
     placedAt: now,
     createdBy: WF02_USERS.sales,
     history: [
@@ -288,12 +299,13 @@ export function placeQuotedOrder(command: QuotedOrderCommand): Wf02Order {
 
 /* ── Response (BE `OrderResponse`, 4B-3) ──────────────────────────────── */
 
-const addressWire = (a: Wf02Address | undefined) =>
+const addressWire = (a: Wf02OrderAddress | undefined) =>
   a
     ? {
         recipientName: a.recipientName,
         phone: a.phone,
         line1: a.line1,
+        line2: a.line2 ?? null,
         wardCode: a.wardCode,
         wardName: a.wardName,
         provinceCode: a.provinceCode,
@@ -338,7 +350,8 @@ export function wf02OrderResponse(order: Wf02Order) {
     contactName: customer?.contact.name ?? null,
     contactEmail: customer?.contact.email ?? null,
     contactPhone: customer?.contact.phone ?? null,
-    shippingAddress: addressWire(customer?.shipping),
+    // VC-8: đơn chuyển từ báo giá giao tới địa chỉ trên báo giá; đơn seed giữ địa chỉ của seed khách
+    shippingAddress: addressWire(order.shippingAddress ?? customer?.shipping),
     billingAddress: addressWire(customer?.billing),
     holdReason: held,
     holdReasonPublic: held === "CREDIT" ? "AWAITING_CREDIT_APPROVAL" : null,

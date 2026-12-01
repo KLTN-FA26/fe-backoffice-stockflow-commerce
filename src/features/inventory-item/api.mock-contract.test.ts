@@ -10,8 +10,7 @@ import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetUomConversionMockStore } from "@/lib/api/mock-routes-uom-conversions";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { getInventoryItem, listInventoryItems, saveItemLogistics } from "./api";
-import { logisticsToForm } from "./selectors";
+import { getInventoryItem, listInventoryItems } from "./api";
 
 beforeAll(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.5);
@@ -103,83 +102,5 @@ describe("GET /inventory/items/{id}", () => {
 
   it("id lạ → INVENTORY_ITEM_NOT_FOUND", async () => {
     expect((await apiError(getInventoryItem("khong-co"))).code).toBe("INVENTORY_ITEM_NOT_FOUND");
-  });
-});
-
-describe("PUT /inventory/items/{id}/logistics", () => {
-  it("hợp lệ → version + 1, logistics mới, đọc lại thấy giá trị mới", async () => {
-    const item = await firstItem();
-    const saved = await saveItemLogistics({
-      id: item.id,
-      version: item.version,
-      values: { ...logisticsToForm(item.logistics), barcode: "8939999999901" },
-    });
-    expect(saved).toMatchObject({ version: 1, logistics: { barcode: "8939999999901" } });
-    expect((await getInventoryItem(item.id)).logistics.barcode).toBe("8939999999901");
-  });
-
-  it("client cũ còn gửi số đo (kể cả giá trị BE cũ từ chối) → bỏ qua như BE #396, không lỗi", async () => {
-    const item = await firstItem();
-    const { data } = await api.put<{ version: number; logistics: Record<string, unknown> }>(
-      `/inventory/items/${item.id}/logistics`,
-      {
-        version: item.version,
-        unitOfMeasure: item.logistics.unitOfMeasure,
-        weightKg: -1,
-        packageCount: 0,
-        packSize: 0,
-      },
-    );
-    expect(data.version).toBe(item.version + 1);
-    for (const gone of ["weightKg", "packageCount", "packSize"]) {
-      expect(data.logistics).not.toHaveProperty(gone);
-    }
-  });
-
-  it("version cũ → OPTIMISTIC_LOCK", async () => {
-    const item = await firstItem();
-    const values = logisticsToForm(item.logistics);
-    await saveItemLogistics({ id: item.id, version: item.version, values });
-    const e = await apiError(saveItemLogistics({ id: item.id, version: item.version, values }));
-    expect([e.status, e.code]).toEqual([409, "OPTIMISTIC_LOCK"]);
-  });
-
-  it("mã vạch trùng item khác → CONFLICT", async () => {
-    const { items } = await all();
-    const taken = items.find((i) => i.barcode);
-    const other = items.find((i) => i.id !== taken?.id);
-    const target = await getInventoryItem(other?.id ?? "");
-    const e = await apiError(
-      saveItemLogistics({
-        id: target.id,
-        version: target.version,
-        values: { ...logisticsToForm(target.logistics), barcode: taken?.barcode ?? "" },
-      }),
-    );
-    expect([e.status, e.code]).toEqual([409, "CONFLICT"]);
-  });
-
-  it("đơn vị tính mới trùng một đơn vị đóng gói của SKU → UOM_CONVERSION_DUPLICATE", async () => {
-    const item = await getInventoryItem("item-SKU-001-BLK-M");
-    await api.post("/products/PRD-001/variants/SKU-001-BLK-M/uom-conversions", {
-      unitOfMeasure: "CARTON",
-      factor: 50,
-    });
-    const e = await apiError(
-      saveItemLogistics({
-        id: item.id,
-        version: item.version,
-        values: { ...logisticsToForm(item.logistics), unitOfMeasure: "CARTON" },
-      }),
-    );
-    expect([e.status, e.code]).toEqual([409, "UOM_CONVERSION_DUPLICATE"]);
-  });
-
-  it("id lạ → INVENTORY_ITEM_NOT_FOUND", async () => {
-    const item = await firstItem();
-    const e = await apiError(
-      saveItemLogistics({ id: "khong-co", version: 0, values: logisticsToForm(item.logistics) }),
-    );
-    expect(e.code).toBe("INVENTORY_ITEM_NOT_FOUND");
   });
 });

@@ -7,9 +7,9 @@ import type {
   handoverWarningSchema,
   pendingUnloadSchema,
 } from "./ftl-schemas";
+import type { bookingInputSchema } from "./booking-input-schema";
 import type { carrierInputSchema } from "./carrier-schemas";
 import type {
-  bookingInputSchema,
   cancelBookingInputSchema,
   deliveryOutcomeInputSchema,
   driverInputSchema,
@@ -41,6 +41,14 @@ import type {
   beShipmentSchema,
   beShipmentStepSchema,
 } from "./schemas";
+
+export type {
+  FreightBudget,
+  FreightBudgetOrder,
+  FreightOverrunNoteValues,
+  FreightOverrunRequestBody,
+} from "./freight-schemas";
+export type { FreightOverrunReview } from "@/lib/domain/freight";
 
 export type Carrier = z.infer<typeof beCarrierSchema>;
 export type CarrierConnection = z.infer<typeof beCarrierConnectionSchema>;
@@ -119,6 +127,8 @@ export interface BookingRequestBody {
   /** Instant ISO (UTC). */
   pickupAt?: string;
   stopShipmentIds?: readonly string[];
+  /** VC-11: giá đã thoả thuận, chưa VAT — bắt buộc với hãng không có API, không gửi với hãng API (BE 400). */
+  agreedPrice?: number;
 }
 
 /** Đặt xe / sửa thông tin đặt xe của một xe trong kế hoạch. */

@@ -3,8 +3,14 @@
  */
 
 import { CARTON_STATUS } from "@/constants";
+import { textIncludes } from "@/lib/text-match";
 
-import type { Carton, CartonCheckLine, CartonCheckSession } from "./carton-check-types";
+import type {
+  Carton,
+  CartonCheckLine,
+  CartonCheckQueueRow,
+  CartonCheckSession,
+} from "./carton-check-types";
 
 const byNumber = (a: Carton, b: Carton) => a.packageNo - b.packageNo;
 
@@ -92,4 +98,27 @@ export function completionReadiness(session: CartonCheckSession): CompletionRead
     canFull: ready && missing.length === 0,
     canPartial: ready && missing.length > 0,
   };
+}
+
+/** Lọc chữ trên header cột của hàng chờ kiểm thùng — BE `GET /fulfillment/packing-queue` không có tham số tìm. */
+export interface QueuePageFilters {
+  order: string;
+  picker: string;
+  starter: string;
+}
+
+/** Lọc trên trang đang xem (backoffice-erp-ui A5): số đơn (hoặc id), tên người lấy, tên người kiểm; bỏ dấu. */
+export function filterQueueOnPage(
+  rows: readonly CartonCheckQueueRow[],
+  filters: QueuePageFilters,
+): CartonCheckQueueRow[] {
+  const order = filters.order.trim();
+  const picker = filters.picker.trim();
+  const starter = filters.starter.trim();
+  return rows.filter(
+    (row) =>
+      (!order || textIncludes(row.orderNumber, order) || textIncludes(row.orderId, order)) &&
+      (!picker || textIncludes(row.pickerName, picker)) &&
+      (!starter || textIncludes(row.startedByName, starter)),
+  );
 }

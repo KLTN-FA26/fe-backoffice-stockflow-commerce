@@ -67,6 +67,7 @@ export function PutawayToolbar({
   const tripHref = useWorkspaceHref()(WORKSPACE_PATHS.myTrip);
   return (
     <ListToolbar<string, string, PutawayColumn>
+      controlsIn="summary"
       actions={
         // Gom nhiều thùng lên một xe (docs 05 §4.5) — chuyến mở ở kho của tab
         canTrip && (

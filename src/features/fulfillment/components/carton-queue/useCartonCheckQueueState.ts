@@ -1,11 +1,12 @@
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsInteger, parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { STORAGE_KEYS, WORKSPACE_PATHS } from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useCartonCheckQueue } from "@/features/fulfillment/carton-check-queries";
+import { filterQueueOnPage } from "@/features/fulfillment/carton-check-selectors";
 
 import { DEFAULT_QUEUE_CONFIG, QUEUE_STATUS_VALUES, mergeQueueConfig } from "./constants";
 
@@ -16,7 +17,8 @@ export type QueueEmptyState = "none" | "no-orders" | "no-match" | "invalid-page"
 /**
  * State hàng chờ kiểm thùng — trang và trạng thái nằm trên URL (nuqs), số dòng / trang trong localStorage
  * (state-persistence.md); kho là kho của tab theo kho (spec 2026-11-22). BE `GET /fulfillment/packing-queue` nhận
- * `warehouseId` + `status` + `page` + `size`; không có tìm kiếm hay sắp xếp (cũ nhất trước do BE quyết).
+ * `warehouseId` + `status` + `page` + `size`; không có tìm kiếm hay sắp xếp (cũ nhất trước do BE quyết) — lọc chữ trên
+ * header cột (`orderQ` / `pickerQ` / `starterQ`) chỉ áp trên trang đang xem.
  */
 export function useCartonCheckQueueState(canRead: boolean) {
   const router = useRouter();
@@ -24,6 +26,10 @@ export function useCartonCheckQueueState(canRead: boolean) {
   const warehouseId = useWorkspaceWarehouse().id;
   const href = useWorkspaceHref();
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(QUEUE_STATUS_VALUES));
+  // Lọc chữ trên header cột (mỗi cột một khoá URL) — BE không có tham số tìm → lọc trên trang đang xem
+  const [orderQ, setOrderQ] = useQueryState("orderQ", parseAsString.withDefault(""));
+  const [pickerQ, setPickerQ] = useQueryState("pickerQ", parseAsString.withDefault(""));
+  const [starterQ, setStarterQ] = useQueryState("starterQ", parseAsString.withDefault(""));
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminPackingQueueConfig,
     DEFAULT_QUEUE_CONFIG,
@@ -39,11 +45,20 @@ export function useCartonCheckQueueState(canRead: boolean) {
     { enabled: canRead },
   );
 
-  const filtered = !!status;
+  const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ };
+  const pageFiltered = Boolean(orderQ.trim() || pickerQ.trim() || starterQ.trim());
+  const filtered = !!status || pageFiltered;
   const data = query.data;
+  const rows = data ? filterQueueOnPage(data.items, pageFilters) : [];
   let emptyState: QueueEmptyState = "none";
   if (data && data.totalElements === 0) emptyState = filtered ? "no-match" : "no-orders";
   else if (data && data.items.length === 0) emptyState = "invalid-page";
+  else if (data && rows.length === 0) emptyState = "no-match";
+  // Đổi lọc → về trang 1 (data-table-mode-a §5)
+  const textSetter = (set: (value: string | null) => unknown) => (value: string) => {
+    void set(value || null);
+    void setPage(1);
+  };
 
   const navigateToDetail = useCallback(
     (row: CartonCheckQueueRow) => router.push(href(WORKSPACE_PATHS.packingTask(row.taskId))),
@@ -57,6 +72,12 @@ export function useCartonCheckQueueState(canRead: boolean) {
     emptyState,
     filtered,
     status,
+    rows,
+    pageFilters,
+    pageFiltered,
+    setOrderQ: textSetter(setOrderQ),
+    setPickerQ: textSetter(setPickerQ),
+    setStarterQ: textSetter(setStarterQ),
     /** Link trạm kiểm thùng của một task trong tab theo kho. */
     detailHref: (taskId: string) => href(WORKSPACE_PATHS.packingTask(taskId)),
     setPage,
@@ -64,8 +85,15 @@ export function useCartonCheckQueueState(canRead: boolean) {
       void setStatus(QUEUE_STATUS_VALUES.find((known) => known === value) ?? null);
       void setPage(1);
     },
+    clearStatus: () => {
+      void setStatus(null);
+      void setPage(1);
+    },
     clearFilters: () => {
       void setStatus(null);
+      void setOrderQ(null);
+      void setPickerQ(null);
+      void setStarterQ(null);
       void setPage(1);
     },
     changePageSize: (pageSize: number) => {

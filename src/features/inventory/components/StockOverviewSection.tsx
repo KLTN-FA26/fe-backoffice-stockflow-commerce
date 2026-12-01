@@ -20,14 +20,21 @@ export function StockOverviewSection({
   canResolveWarehouse,
   warehouseCode,
   onSelectWarehouse,
+  onlyWarehouse = false,
 }: {
   sku: string;
   /** warehouse-warehouses:READ held too: only then is the warehouse resolved and drilled into. */
   canResolveWarehouse: boolean;
   warehouseCode: string | null;
   onSelectWarehouse: (code: string) => void;
+  /** Tab "Kho": chỉ hiện dòng của `warehouseCode` (BE trả mọi kho trong phạm vi người gọi). */
+  onlyWarehouse?: boolean;
 }) {
   const levels = useStockLevels(sku);
+  const rows =
+    onlyWarehouse && levels.data
+      ? levels.data.filter((level) => level.warehouseCode === warehouseCode)
+      : levels.data;
 
   return (
     <section
@@ -41,12 +48,8 @@ export function StockOverviewSection({
         <PageSkeleton variant="list" />
       ) : levels.isError ? (
         <InventoryError error={levels.error} retry={() => void levels.refetch()} />
-      ) : levels.data?.length ? (
-        <StockLevelsTable
-          levels={levels.data}
-          selectedCode={warehouseCode}
-          onSelect={onSelectWarehouse}
-        />
+      ) : rows?.length ? (
+        <StockLevelsTable levels={rows} selectedCode={warehouseCode} onSelect={onSelectWarehouse} />
       ) : (
         <EmptyState
           title={INVENTORY_LABELS.noStockLevels}

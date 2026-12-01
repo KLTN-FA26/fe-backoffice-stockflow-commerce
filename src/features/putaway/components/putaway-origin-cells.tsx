@@ -46,7 +46,9 @@ export function putawayOriginColumns(): Record<
       cell: (row) => (
         <OriginLink
           text={row.returnOrigin?.orderNumber}
-          href={row.returnOrigin?.orderId ? ADMIN_ROUTES.orders.detail(row.returnOrigin.orderId) : null}
+          href={
+            row.returnOrigin?.orderId ? ADMIN_ROUTES.orders.detail(row.returnOrigin.orderId) : null
+          }
         />
       ),
     },
@@ -73,7 +75,9 @@ export function putawayOriginColumns(): Record<
         <OriginLink
           text={row.returnOrigin?.returnReceiptNumber}
           href={
-            row.returnOrigin ? RETURN_ROUTES.receipts.detail(row.returnOrigin.returnReceiptId) : null
+            row.returnOrigin
+              ? RETURN_ROUTES.receipts.detail(row.returnOrigin.returnReceiptId)
+              : null
           }
         />
       ),

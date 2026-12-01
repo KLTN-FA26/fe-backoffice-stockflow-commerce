@@ -61,6 +61,7 @@ export function CycleCountLines({
         </div>
       )}
       <DataTable
+        stickyHeader
         columns={columns}
         data={count.lines}
         rowKey={(line) => line.id}
