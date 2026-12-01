@@ -3,7 +3,7 @@
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 
-import { useAssistantUi } from "@/providers/app-providers";
+import { useAssistantUi } from "@/providers/assistant-ui";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 

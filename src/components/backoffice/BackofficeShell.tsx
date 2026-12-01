@@ -171,7 +171,7 @@ import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/works
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
-import { useAssistantUi } from "@/providers/app-providers";
+import { useAssistantUi } from "@/providers/assistant-ui";
 import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";

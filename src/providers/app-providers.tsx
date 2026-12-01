@@ -21,6 +21,8 @@ import { makeQueryClient } from "@/lib/api/query-client";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
+import { AssistantUiProvider } from "./assistant-ui";
+
 const MockModeContext = createContext(false);
 
 /** Whether the app is running against the mock adapter (server-derived, see `src/lib/config.ts`). */
@@ -28,15 +30,8 @@ export function useIsMock(): boolean {
   return useContext(MockModeContext);
 }
 
-const AssistantUiContext = createContext(false);
-
 /** Whether the AI assistant UI is switched on (server-derived, see `src/lib/config.ts`). Off by default. */
-export function useAssistantUi(): boolean {
-  return useContext(AssistantUiContext);
-}
-
-/** Đặt cờ trợ lý cho một cây con — test dùng để bật / tắt cờ mà không dựng cả `AppProviders`. */
-export const AssistantUiProvider = AssistantUiContext.Provider;
+export { useAssistantUi } from "./assistant-ui";
 
 export function AppProviders({
   children,
@@ -78,7 +73,7 @@ export function AppProviders({
     <MockModeContext.Provider value={isMock}>
       <QueryClientProvider client={queryClient}>
         <NuqsAdapter>
-          <AssistantUiContext.Provider value={assistantUi}>{children}</AssistantUiContext.Provider>
+          <AssistantUiProvider value={assistantUi}>{children}</AssistantUiProvider>
         </NuqsAdapter>
       </QueryClientProvider>
     </MockModeContext.Provider>

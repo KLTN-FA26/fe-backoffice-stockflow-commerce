@@ -12,7 +12,7 @@ import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AssistantUiProvider } from "@/providers/app-providers";
+import { AssistantUiProvider } from "@/providers/assistant-ui";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
