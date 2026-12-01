@@ -1,4 +1,5 @@
 import { CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
+import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 /**
  * Quyền của từng tài khoản demo (USE_MOCK=true) — dùng chung cho BFF mock (`/identity/me/permissions`,
  * server) và mock backend phía client (`lib/api/mock-routes-*`, cổng quyền thay `@RequiresPermission`).
@@ -247,6 +248,8 @@ const WH_WORK = [
   ...ITEM_READ,
   ...VEHICLE_TYPE_READ,
   ...STOCK_PACKAGE_STAFF,
+  // BE PR #544: tổng quan sàn kho cho nhân viên kho / quản lý kho / admin
+  ...Object.values(WAREHOUSE_FLOOR_PERMISSIONS),
 ];
 
 // Seed BE develop (đơn bán, SCRUM-427 / SCRUM-440):
@@ -379,6 +382,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     DELIVERY_SCHEDULE_READ,
     ...SALES_WF4_EXTRA,
     ...Object.values(REPORTING_PERMISSIONS),
+    ...Object.values(WAREHOUSE_FLOOR_PERMISSIONS),
     ...Object.values(PRODUCT_PERMISSIONS),
     ...PRODUCT_STRUCTURE,
     // BE `CustomizationTemplateController`: SALES_MANAGER và SYSTEM_ADMIN (mock admin là System Admin); không có

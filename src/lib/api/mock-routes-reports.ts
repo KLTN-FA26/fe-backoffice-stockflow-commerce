@@ -9,6 +9,7 @@ import { addDays, inclusiveDays, todayIso, validateRange } from "@/lib/date-rang
 
 import { registerMockRoute } from "./mock-adapter";
 import { beError, beOk } from "./mock-routes-purchase-orders-store";
+import { registerWarehouseFloorMockRoutes } from "./mock-routes-warehouse-floor";
 
 import type { AxiosRequestConfig } from "axios";
 import type { DateRange } from "@/lib/date-range";
@@ -88,6 +89,7 @@ function topProducts(range: DateRange, limit: number) {
 }
 
 export function registerReportMockRoutes(): void {
+  registerWarehouseFloorMockRoutes();
   registerMockRoute("GET", REPORTING_API.salesDaily, (config) => {
     const range = rangeOf(config);
     return invalid(range) ?? beOk(dailyRows(range));
