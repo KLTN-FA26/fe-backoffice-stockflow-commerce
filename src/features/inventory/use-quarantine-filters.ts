@@ -21,6 +21,8 @@ const PARSERS = {
   sku: parseAsString.withDefault(""),
   page: parseAsInteger.withDefault(1),
   lpn: parseAsString.withDefault(""),
+  // WF-05: phiếu nhập hàng hoàn đang xử lý (id) — F5 / gửi link giữ nguyên đơn đang đối chiếu
+  receipt: parseAsString.withDefault(""),
 };
 
 function mergeConfig(
@@ -46,6 +48,7 @@ export function useQuarantineFilters(defaultLocation: string | null) {
     location: query.location || defaultLocation || "",
     sku: query.sku,
     lpn: query.lpn,
+    receipt: query.receipt,
     hasFilters: Boolean(query.location || query.sku),
     page: Math.max(1, query.page),
     size: config.pageSize,
@@ -62,7 +65,10 @@ export function useQuarantineFilters(defaultLocation: string | null) {
       void setQuery({ page: null });
     },
     openCarton: (lpn: string) => setQuery({ lpn }),
+    // Đóng thùng giữ nguyên phiếu hoàn đang chọn — quay về đúng danh sách LPN của đơn đó
     closeCarton: () => setQuery({ lpn: null }),
+    openReturn: (receiptId: string) => setQuery({ receipt: receiptId, lpn: null }),
+    closeReturn: () => setQuery({ receipt: null, lpn: null }),
     reset: () => setQuery({ location: null, sku: null, page: null }),
   };
 }

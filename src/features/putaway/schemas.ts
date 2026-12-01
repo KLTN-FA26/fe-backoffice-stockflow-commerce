@@ -31,6 +31,25 @@ export const bePutawaySuggestionSchema = z.object({
  * `sourceLocationCode` = nơi thùng đang đứng (BE không lưu). `targetLocationCode` chỉ có sau khi cất. Danh sách luôn
  * trả `suggestions: []`; chi tiết trả tối đa 10 bin, `overflowLocationCodes` chỉ có khi không bin nào nhận (BR-13).
  */
+/**
+ * BE `ReturnOriginResponse` (WF-05, docs 05 §4.4 / 20 §4.4) — phiếu nhập hàng hoàn mà thùng gỡ cách ly đã hoàn về,
+ * đọc từ sổ kho của chính thùng (không suy theo SKU): đơn, shipment hãng hoàn về (RTO) hoặc yêu cầu trả hàng (RMA), ca
+ * giao thất bại của shipment. Mọi trường trừ `returnReceiptId` có thể null khi module kia không trả lời.
+ */
+export const beReturnOriginSchema = z.object({
+  returnReceiptId: z.string(),
+  returnReceiptNumber: z.string().nullish(),
+  orderId: z.string().nullish(),
+  orderNumber: z.string().nullish(),
+  shipmentId: z.string().nullish(),
+  shipmentCode: z.string().nullish(),
+  returnRequestId: z.string().nullish(),
+  rmaNumber: z.string().nullish(),
+  deliveryFailureCaseId: z.string().nullish(),
+  deliveryFailureCaseStatus: z.string().nullish(),
+  receivedAt: z.string().nullish(),
+});
+
 export const bePutawayTaskSchema = z.object({
   id: z.string(),
   goodsReceiptId: z.string().nullish(),
@@ -51,6 +70,8 @@ export const bePutawayTaskSchema = z.object({
   // Issue #286: mã (prefix) + tên kho cạnh id — dựng link tab kho không cần tải danh mục kho
   warehouseCode: z.string().nullish(),
   warehouseName: z.string().nullish(),
+  // WF-05: chỉ có ở nhiệm vụ QUARANTINE_RELEASE của thùng hoàn về theo phiếu nhập hàng hoàn; BE cũ chưa trả
+  returnOrigin: beReturnOriginSchema.nullish(),
 });
 
 export const bePutawayTaskPageSchema = bePageSchema(bePutawayTaskSchema);
