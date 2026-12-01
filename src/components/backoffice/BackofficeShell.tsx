@@ -135,7 +135,7 @@ import {
   PAYMENT_ROUTES,
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
-import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
+import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 import {
   BANK_TRANSACTION_LABELS,
   BANK_TRANSACTION_PERMISSIONS,
@@ -451,13 +451,22 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: PackageX,
         permission: ORDER_PERMISSIONS.read,
       },
-      // Yêu cầu trả hàng (docs 17 §4.10) — `sales-rmas:VIEW_PAGE`: Sale, Kế toán, Kho, Quản trị (WF-05 BO-16)
+      // Yêu cầu trả hàng (docs 17 §4.10) — `sales-rmas:VIEW_PAGE`: Sale, Kế toán, Kho, Quản trị (WF-05 BO-16). Menu chỉ
+      // cho người xử lý yêu cầu (Sale mở / duyệt / đề xuất, Kế toán duyệt hoàn tiền): Kho chỉ VIEW_PAGE + READ — làm việc
+      // ở "Nhập hàng hoàn" / hàng cách ly, vẫn mở chi tiết RMA qua link trên các màn đó.
       {
         id: "returns",
         label: RETURN_LABELS.navLabel,
         href: RETURN_ROUTES.list,
         icon: Undo2,
         permission: RMA_PERMISSIONS.viewPage,
+        anyPermission: [
+          RMA_PERMISSIONS.create,
+          RMA_PERMISSIONS.update,
+          RMA_PERMISSIONS.approve,
+          RMA_RESOLUTION_PERMISSIONS.propose,
+          RMA_RESOLUTION_PERMISSIONS.approve,
+        ],
       },
     ],
   },

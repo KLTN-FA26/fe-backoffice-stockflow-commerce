@@ -13,6 +13,12 @@ export const CARTON_LABEL_FORMAT_LABELS = {
   THERMAL_ROLL: "Cuộn nhiệt — nhãn 60×40 mm",
 } as const satisfies Record<CartonLabelFormat, string>;
 
+/** Thẻ chọn khổ nhãn trong dialog in: tên khổ + cỡ nhãn (cùng nội dung `CARTON_LABEL_FORMAT_LABELS`, tách hai dòng). */
+export const CARTON_LABEL_FORMAT_PARTS = {
+  A4_SHEET: { name: "Tờ A4", detail: "24 nhãn 70×37 mm mỗi tờ" },
+  THERMAL_ROLL: { name: "Cuộn nhiệt", detail: "Từng nhãn 60×40 mm" },
+} as const satisfies Record<CartonLabelFormat, { name: string; detail: string }>;
+
 /**
  * Mã lỗi BE khi lưu kiểm đếm có thùng / in nhãn → câu tiếng Việt (gộp vào `RECEIPT_ERROR_MESSAGES`).
  */

@@ -604,11 +604,12 @@ describe("trả hàng (WF-05 BO-16) — theo seed BE sales-rmas / sales-rma-reso
     expect(await screen.findByRole("link", { name: RETURN_LABELS.navLabel })).toBeInTheDocument();
   });
 
-  it("Kho: thấy 'Nhập hàng hoàn' theo quyền phiếu nhận", async () => {
-    mountWith([GOODS_RECEIPT_PERMISSIONS.viewPage, RMA_PERMISSIONS.viewPage]);
+  it("Kho: thấy 'Nhập hàng hoàn' theo quyền phiếu nhận, không thấy 'Trả hàng' (chỉ VIEW_PAGE + READ)", async () => {
+    mountWith([GOODS_RECEIPT_PERMISSIONS.viewPage, RMA_PERMISSIONS.viewPage, RMA_PERMISSIONS.read]);
     expect(
       await screen.findByRole("link", { name: RETURN_RECEIPT_LABELS.navLabel }),
     ).toHaveAttribute("href", RETURN_ROUTES.receipts.list);
+    expect(screen.queryByRole("link", { name: RETURN_LABELS.navLabel })).not.toBeInTheDocument();
   });
 
   it("mục đang mở: khớp dài nhất — RMA không sáng 'Đơn hàng', phiếu hàng hoàn không sáng 'Phiếu nhận'", () => {

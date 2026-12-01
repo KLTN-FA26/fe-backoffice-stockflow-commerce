@@ -84,6 +84,14 @@ export const VARIANT_COLUMNS = {
 /** Cột bảng hồ sơ hàng tồn (BE PR #119 `InventoryItemResponse`). */
 export const INVENTORY_ITEM_COLUMNS = {
   SKU: "sku",
+  ON_HAND: "onHand",
+  AVAILABLE: "available",
+  ATP: "atp",
+  HELD: "held",
+  BY_STATUS: "byStatus",
+  WAREHOUSES: "warehouses",
+  LOTS: "lots",
+  LAST_MOVEMENT: "lastMovementAt",
   UOM: "unitOfMeasure",
   BARCODE: "barcode",
 } as const;

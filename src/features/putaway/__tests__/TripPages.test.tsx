@@ -201,6 +201,8 @@ describe("bản đồ lộ trình trang ghép vào (docs 05 §4.5 bước 14)", 
     renderScreen(inTab(<MyTripPage routeMap={routeMap} />), "WAREHOUSE_STAFF");
     expect(await screen.findByText("LPN-1")).toBeVisible();
     expect(screen.queryByText(/^MAP /)).not.toBeInTheDocument();
+    // Đầu trang có Huỷ chuyến (không còn nằm ở thẻ thao tác cạnh nút Bắt đầu đi cất)
+    expect(screen.getByRole("button", { name: L.close.loadingAction })).toBeInTheDocument();
   });
 });
 

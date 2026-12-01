@@ -5,7 +5,8 @@ export const STORAGE_KEYS = {
   adminReceivingConfig: "stockflow:admin:warehouse-map:receiving:config",
   /** Màn Nhận hàng — cột đang hiện (khoá riêng: `usePagedList` ghi cả object vào khoá `…:config`). */
   adminReceivingColumns: "stockflow:admin:warehouse-map:receiving:columns",
-  adminInventoryItemsConfig: "stockflow:admin:inventory-items:config",
+  // v2: bảng có cột tồn mới (BE #555) — config cũ chỉ có SKU / ĐVT / mã vạch sẽ giấu hết cột mới
+  adminInventoryItemsConfig: "stockflow:admin:inventory-items:config:v2",
   adminVariantsConfig: "stockflow:admin:variants:config",
   adminOrdersConfig: "stockflow:admin:orders:config",
   adminCreditHoldsConfig: "stockflow:admin:orders:credit-holds:config",

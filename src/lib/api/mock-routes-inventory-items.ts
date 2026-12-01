@@ -1,8 +1,9 @@
 /**
  * Mock routes — hồ sơ hàng tồn (BE `InventoryItemController`): danh sách, chi tiết. FE chỉ xem — logistics sửa ở
  * biến thể sản phẩm.
- * Response đúng `InventoryItemResponse` `{id, sku, version, logistics}` và `InventoryItemSummaryResponse`
- * `{id, sku, unitOfMeasure, barcode}`. Không còn chính sách tồn để sửa (kltn-docs 01 BR-17, team plan 5-5).
+ * Response đúng `InventoryItemResponse` `{id, sku, version, logistics}` và `InventoryItemSummaryResponse` — mock trả
+ * `{id, sku, unitOfMeasure, barcode}` như người không có quyền đọc tồn (BE #555 bỏ mọi field tồn null), nên màn danh
+ * sách hiện "—" ở các cột tồn khi chạy mock. Không còn chính sách tồn để sửa (kltn-docs 01 BR-17, team plan 5-5).
  * Logistics lưu chung kho `logistics` của mock biến thể (`mock-routes-variants.ts`, khoá theo id biến thể) —
  * item và biến thể 1-1 theo SKU, id item = `item-<variantId>`.
  */

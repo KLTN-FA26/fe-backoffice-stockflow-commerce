@@ -443,6 +443,8 @@ export const WAREHOUSE_MAP_LIMITS = {
   shelfStockSize: 100,
   /** Thùng (LPN) đọc cho MỘT bin khi xem kệ ở 3D — đủ phủ số thùng vẽ được trong một bin. */
   binCartonSize: 100,
+  /** Số kiện vẽ trong khoang hàng ở trang chi tiết vị trí — còn lại gom thành "+N thùng" (bảng bên dưới có đủ). */
+  bayCartonsShown: 12,
   /** Tồn cả kho cho toàn cảnh 3D: đọc theo trang cỡ này, dừng ở trần dòng — kho lớn hơn thì báo một phần. */
   warehouseStockPageSize: 200,
   warehouseStockMaxRows: 2000,

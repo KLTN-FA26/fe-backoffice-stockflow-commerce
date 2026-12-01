@@ -262,6 +262,15 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     obstacle: "Vật cản",
     levels: "Tầng",
     level: (index: number) => `Tầng ${index}`,
+    /** Chữ nhỏ trên số tầng ở mặt đứng kệ. */
+    levelShort: "Tầng",
+    binQr: (code: string) => `QR ${code}`,
+    binBarcode: (code: string) => `Mã vạch ${code}`,
+    openBin: (code: string) => `Xem hàng và thùng trong ${code}`,
+    /** Trạng thái hiệu lực chỉ hiện khi khác trạng thái gốc (vd kệ đang dùng nhưng zone ngừng). */
+    effectiveAs: (status: string) => `Hiệu lực: ${status}`,
+    size: "Kích thước",
+    position: "Vị trí",
     noLevels: "Kệ chưa có tầng.",
     noBins: "Chưa có bin",
     locationCode: "Mã vị trí",

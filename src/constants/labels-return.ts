@@ -116,7 +116,16 @@ export const RETURN_LABELS = {
   headerFilter: {
     reasonSearch: "Tìm lý do…",
     channelSearch: "Tìm nguồn…",
+    statusSearch: "Tìm trạng thái…",
+    optionSearch: "Tìm…",
     empty: "Không có lựa chọn",
+  },
+  /** Cột "Phạm vi" trong bảng "Bộ lọc" (backoffice-erp-ui A4) — thay công tắc "Khách của tôi" trên thanh. */
+  scopeTitle: "Phạm vi",
+  rowActions: {
+    menu: (rma: string) => `Thao tác ${rma}`,
+    viewDetail: "Xem chi tiết",
+    viewOrder: "Xem đơn hàng",
   },
   statusAll: "Mọi trạng thái",
   statusFilter: "Trạng thái",

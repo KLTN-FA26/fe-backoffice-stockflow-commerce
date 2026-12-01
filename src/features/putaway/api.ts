@@ -5,11 +5,34 @@
 
 import { PUTAWAY_API, PUTAWAY_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
+import { fileNameFromDisposition } from "@/lib/api/file-download";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { bePutawayTaskPageSchema, bePutawayTaskSchema } from "./schemas";
 
 import type { ConfirmPutawayInput, PutawayTask, PutawayTaskPage } from "./types";
+
+/** Tên file khi BE không gửi `Content-Disposition`. */
+const LPN_LIST_FILE = "phieu-cat-hang.pdf";
+
+/**
+ * Phiếu cất hàng — BE `POST /inventory/stock-packages/lpn-list` (`StockPackageListController`), quyền
+ * `inventory-stock-packages:CREATE` (Backend phải re-check). Gửi `lpns` (không gửi kèm `location` — cả hai → 400).
+ * Thành công trả PDF; lỗi là JSON envelope (`lib/api/client` đọc body Blob trước khi map `ApiError`): 403 ngoài kho,
+ * 404 LPN lạ, 409 thùng đã đóng, 422 quá 500 thùng.
+ */
+export async function printLpnList(
+  lpns: readonly string[],
+): Promise<{ blob: Blob; fileName: string }> {
+  const response = await api.post<Blob>(
+    PUTAWAY_API.lpnList,
+    { lpns: [...lpns] },
+    { responseType: "blob", headers: { Accept: "application/pdf, application/json" } },
+  );
+  const disposition: unknown = response.headers["content-disposition"];
+  const fileName = typeof disposition === "string" ? fileNameFromDisposition(disposition) : null;
+  return { blob: response.data, fileName: fileName ?? LPN_LIST_FILE };
+}
 
 export interface ListPutawayParams {
   [key: string]: unknown;

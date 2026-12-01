@@ -23,6 +23,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { MONO, assigneeLabel, orderLabel, taskCode } from "../primitives";
 import { RedeliveryTaskBadge } from "../RedeliveryTaskBadge";
 
+import type { ReactNode } from "react";
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
 import type { FulfillmentTask } from "@/features/fulfillment/types";
 
@@ -53,27 +54,60 @@ function lifecycleOf(task: FulfillmentTask) {
  * ("PK-yyyyMMdd-nnnn", bản BE cũ chưa có thì id rút gọn), trạng thái lấy hàng; vòng đời ở đầu khung; thông số chỉ là field
  * BE trả — số đơn tra thêm nếu đủ quyền, không lộ UUID. Thao tác lấy hàng nằm ở thẻ thao tác của vùng làm việc.
  */
-export function TaskInfo({
+export function TaskInfo(props: TaskProfileProps) {
+  return (
+    <>
+      <TaskHeader task={props.task} />
+      <TaskProfile {...props} />
+    </>
+  );
+}
+
+/**
+ * Đầu trang của nhiệm vụ: số nhiệm vụ (h1) + trạng thái, `meta` thêm (tiến độ…), `actions` góc phải (In phiếu lấy hàng).
+ * Màn lấy hàng đặt header này trên cùng, khung hồ sơ (`TaskProfile`) xuống cuối — vùng làm việc lên ngay dưới đầu trang.
+ */
+export function TaskHeader({
   task,
-  actor,
-  orderNumber,
+  meta,
+  actions,
 }: {
+  task: FulfillmentTask;
+  meta?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <ObjectHeader
+      name={taskCode(task.taskId, task.taskNumber)}
+      statusInline
+      status={<StatusDot domain="pick" status={task.pickStatus} size="sm" />}
+      meta={
+        meta || task.redeliveryCaseId ? (
+          <>
+            {meta}
+            {task.redeliveryCaseId && <RedeliveryTaskBadge task={task} />}
+          </>
+        ) : undefined
+      }
+      actions={actions}
+    />
+  );
+}
+
+interface TaskProfileProps {
   task: FulfillmentTask;
   actor: FulfillmentActor;
   /** Số đơn đã tra được; thiếu → id rút gọn. */
   orderNumber: string | undefined;
-}) {
+}
+
+/** Khung hồ sơ: vòng đời + thông số (đơn, người gán, đích, đóng gói, các mốc thời gian, khu chờ xuất). */
+export function TaskProfile({ task, actor, orderNumber }: TaskProfileProps) {
   const orderText = orderLabel(task.orderId, orderNumber);
   const canOpenOrder = actor.can(ORDER_PERMISSIONS.viewPage);
   const { steps, current } = lifecycleOf(task);
   return (
     <>
-      <ObjectHeader
-        name={taskCode(task.taskId, task.taskNumber)}
-        statusInline
-        status={<StatusDot domain="pick" status={task.pickStatus} size="sm" />}
-        meta={task.redeliveryCaseId ? <RedeliveryTaskBadge task={task} /> : undefined}
-      />
       <ProfileFrame
         label={fulfillment.taskProfile}
         head={<LifecycleSteps label={fulfillment.taskLifecycle} steps={steps} current={current} />}

@@ -9,6 +9,34 @@ type Column = (typeof C)[keyof typeof C];
 /** Nhãn module Cất hàng (docs 05) — danh sách nhiệm vụ và màn cất một thùng. */
 export const PUTAWAY_LABELS = {
   title: "Cất hàng",
+  /** In phiếu cất hàng (BE `POST /inventory/stock-packages/lpn-list`) — quét thùng không với tới nhãn. */
+  lpnList: {
+    action: "In phiếu cất hàng",
+    actionSelected: (count: number) => `In phiếu (${count.toLocaleString("vi-VN")} thùng)`,
+    hint: "Chọn thùng ở cột đầu để in riêng; không chọn thì in mọi thùng đang hiện.",
+    tooMany: (max: number) =>
+      `Mỗi phiếu tối đa ${max.toLocaleString("vi-VN")} thùng — lọc bớt hoặc chọn ít hơn.`,
+    empty: "Không có thùng nào có LPN để in.",
+    title: "Phiếu cất hàng",
+    description: (count: number) =>
+      `Danh sách ${count.toLocaleString("vi-VN")} thùng: LPN dạng QR, chữ và Code 128, SKU, lô, số lượng mỗi thùng và ô tick khi đã quét.`,
+    summary: (count: number) => `${count.toLocaleString("vi-VN")} thùng`,
+    generate: "Tạo file in",
+    regenerate: "Tạo lại",
+    printNow: "In",
+    download: "Tải xuống",
+    close: "Đóng",
+    preview: "Xem trước phiếu cất hàng",
+    errors: {
+      STOCK_PACKAGE_NOT_FOUND: "Có LPN không còn trong hệ thống — tải lại danh sách rồi in lại.",
+      INVALID_STOCK_PACKAGE_TRANSITION:
+        "Có thùng đã đóng (huỷ, dùng hết hoặc thất lạc) — bỏ chọn thùng đó rồi in lại.",
+      STOCK_PACKAGE_LABELS_TOO_MANY: "Quá số thùng cho một phiếu — chọn ít thùng hơn.",
+      STOCK_PACKAGE_LABELS_EMPTY: "Không có thùng nào để in.",
+      forbidden: "Bạn không có quyền in phiếu cho các thùng này (ngoài kho được gán).",
+      generic: "Không tạo được phiếu cất hàng — thử lại.",
+    },
+  },
   searchPlaceholder: "Tìm LPN, SKU, lô, vị trí, đơn, phiếu hoàn…",
   summarySearch: "Tìm kiếm chính",
   summaryColumns: "Cột hiển thị",
@@ -260,6 +288,8 @@ export const PUTAWAY_TRIP_LABELS = {
     depart: "Bắt đầu đi cất",
     departHint: "Hệ thống gán ô kệ cho từng thùng, giữ chỗ và xếp lộ trình.",
     emptyCart: "Xếp ít nhất một thùng trước khi đi.",
+    onCart: (count: number) => `${count.toLocaleString("vi-VN")} thùng trên xe`,
+    enterKey: "Enter",
   },
   cart: {
     title: "Thùng trên xe",
@@ -272,6 +302,8 @@ export const PUTAWAY_TRIP_LABELS = {
     holding: "Đang giữ chỗ",
     holdExpired: "Hết giữ chỗ — quét lại ô kệ hoặc đổi ô kệ",
   },
+  /** Dòng phụ dưới tiêu đề khi đang xếp xe. */
+  activityAt: (time: string) => `Hoạt động lúc ${time}`,
   route: {
     title: "Lộ trình",
     note: "Lộ trình chỉ để tham khảo — đi thứ tự khác vẫn được.",

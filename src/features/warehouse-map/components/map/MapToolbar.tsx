@@ -4,7 +4,6 @@ import { Eye, EyeOff, PencilRuler, Printer } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { ViewToggle } from "../shared/ViewToggle";
@@ -13,7 +12,10 @@ import type { MapUrlState } from "./useMapUrlState";
 
 const M = UI_LABELS.warehouseMap.map;
 
-const OUTLINE = `${TOOLBAR_ACTION_CLASS} border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted border`;
+// Viên tròn cùng dáng công tắc 2D / 3D. Không ghép thêm vào TOOLBAR_ACTION_CLASS: `cn` không gộp được hai lớp `rounded-*`
+const PILL =
+  "h-(--action-h) gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-medium shadow-(--control-shadow) transition-colors";
+const OUTLINE = `${PILL} border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted hover:border-border-strong border`;
 
 /**
  * Hàng công cụ bản đồ (không khung, mỗi nút tự có viền — style Vercel): 2D / 3D, góc phải là nút in nhãn vị trí
@@ -65,7 +67,7 @@ export function MapToolbar({
             type="button"
             size="sm"
             onClick={onEdit}
-            className={`${TOOLBAR_ACTION_CLASS} bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse`}
+            className={`${PILL} bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse`}
           >
             <PencilRuler className="size-3.5" /> {UI_LABELS.warehouseMap.edit.enter}
           </Button>

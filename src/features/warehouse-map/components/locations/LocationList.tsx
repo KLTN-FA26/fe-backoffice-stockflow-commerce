@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
+  ADMIN_ROUTES,
   WAREHOUSE_LOCATION_COLUMNS as C,
   WAREHOUSE_LOCATION_LABELS as L,
   WAREHOUSE_LOCATION_PERMISSIONS,
+  WORKSPACE_PATHS,
 } from "@/constants";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useWorkspaceWarehouse } from "@/lib/workspace";
@@ -16,7 +18,6 @@ import { DataTable } from "@/components/shared/DataTable";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
-import { LocationDetailPanel } from "./detail/LocationDetailPanel";
 import { locationColumns } from "./location-columns";
 import { LocationEmpty } from "./LocationEmpty";
 import { labelFilterOptions, locationHeaderFilters } from "./location-header-filters";
@@ -34,7 +35,12 @@ function LocationContent() {
   // Trong lúc chờ biết quyền gán kho vẫn giữ cột hàng — tránh cột nhảy ra / vào
   const columns = useLocationColumns(stockOk || stockAccess.pending);
   const data = useLocationListData(warehouse, stockAccess.access, state, columns.pageSize);
-  const [openCode, setOpenCode] = useState<string | null>(null);
+  const router = useRouter();
+  // Chi tiết vị trí là trang riêng (thông số, tem, hàng, thùng) — cùng đích với tem bin trên bản đồ
+  const openDetail = (code: string) =>
+    router.push(
+      ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.locationDetail(code)),
+    );
 
   if (data.layout.isError)
     return (
@@ -52,7 +58,7 @@ function LocationContent() {
     sku: stockOk,
     stockFilter: stockOk && data.stockLoaded && !data.truncated,
   });
-  const visible = locationColumns((row) => setOpenCode(row.locationCode)).filter(
+  const visible = locationColumns((row) => openDetail(row.locationCode)).filter(
     (col) => col.key === C.ACTIONS || columns.visible.some((key) => key === col.key),
   );
   const { page } = data;
@@ -72,7 +78,7 @@ function LocationContent() {
             data={page.items}
             rowKey={(row) => row.locationCode}
             caption={`${L.pageTitle}: ${page.total}`}
-            onRowClick={(row) => setOpenCode(row.locationCode)}
+            onRowClick={(row) => openDetail(row.locationCode)}
             emptyState={
               <LocationEmpty
                 noLocations={data.rows.length === 0}
@@ -98,12 +104,6 @@ function LocationContent() {
           />
         </div>
       </div>
-      <LocationDetailPanel
-        row={data.rows.find((row) => row.locationCode === openCode) ?? null}
-        prefix={warehouse.prefix}
-        stockEnabled={stockOk}
-        onClose={() => setOpenCode(null)}
-      />
     </>
   );
 }

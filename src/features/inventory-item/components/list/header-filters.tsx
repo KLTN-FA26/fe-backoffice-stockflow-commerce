@@ -2,8 +2,8 @@
 
 import { textIncludes } from "@/lib/text-match";
 
-import { INVENTORY_ITEM_COLUMNS as C } from "@/constants";
-import { ColumnFilterButton } from "@/components/shared/ColumnHeaderFilter";
+import { INVENTORY_ITEM_COLUMNS as C, UI_LABELS } from "@/constants";
+import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
 import { COLUMN_FILTER_COPY } from "./constants";
 
@@ -29,16 +29,38 @@ export function matchesItemColumnSearch(
  * trang gửi chữ đó để thu hẹp rồi lọc đúng cột bằng `matchesItemColumnSearch`. Đơn vị tính không có
  * lọc cột: BE không tìm theo ĐVT, lọc FE chỉ thấy trang đang tải — gây hiểu sai.
  */
+const IN = UI_LABELS.inventoryItem.inStock;
+/** Giá trị duy nhất của lọc "còn hàng" (lọc hai trạng thái — data-table-mode-a §2). */
+export const IN_STOCK = "inStock";
+export const IN_STOCK_OPTIONS = [{ value: IN_STOCK, label: IN.option }];
+
 export function itemHeaderFilters({
   sku,
   onSkuChange,
   barcode,
   onBarcodeChange,
+  inStock,
 }: ItemColumnSearch & {
   onSkuChange: (value: string) => void;
   onBarcodeChange: (value: string) => void;
+  /** Lọc "chỉ SKU còn hàng" trên header cột Tồn — vắng khi không đọc được tồn. */
+  inStock?: { value: boolean; onChange: (next: boolean) => void };
 }): Partial<Record<string, ReactNode>> {
   return {
+    ...(inStock
+      ? {
+          [C.ON_HAND]: (
+            <HeaderOptionFilter
+              label={IN.title.toLocaleLowerCase("vi")}
+              value={inStock.value ? IN_STOCK : null}
+              options={IN_STOCK_OPTIONS}
+              onChange={(value) => inStock.onChange(value !== null)}
+              searchPlaceholder={IN.search}
+              emptyLabel={IN.empty}
+            />
+          ),
+        }
+      : {}),
     [C.SKU]: (
       <ColumnFilterButton
         label={COLUMN_FILTER_COPY.skuLabel}

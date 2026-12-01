@@ -44,6 +44,7 @@ export const WAREHOUSE_LOCATION_LABELS = {
   pickable: "Lấy hàng",
   putawayTarget: "Cất hàng",
   notUsable: "Không dùng được",
+  usable: "Dùng được",
   /** Khu vực không có sức chứa (docs 06 §4.6, chốt 2026-11-13). */
   noCapacity: "Khu vực không tính sức chứa",
   moreSkus: (count: number) => `+${count} SKU`,
@@ -99,6 +100,33 @@ export const WAREHOUSE_LOCATION_LABELS = {
     loadFailed: "Không tải được — thử lại sau.",
     viewOnMap: "Xem trên bản đồ",
     movements: "Lịch sử di chuyển",
+    /** Trang chi tiết vị trí (thay panel trượt). */
+    availability: "Khả dụng",
+    /** Khoang hàng — hình ô kệ ở đầu trang chi tiết vị trí. */
+    bay: (code: string) => `Khoang hàng ${code}`,
+    bayEmpty: "Khoang trống",
+    bayEmptyPutaway: "Khoang trống — sẵn sàng cất hàng",
+    bayMore: (count: number) => `+${count.toLocaleString("vi-VN")} thùng`,
+    bayLoose: (units: number) => `${units.toLocaleString("vi-VN")} cái lẻ`,
+    cartonOnHand: (onHand: number) => `${onHand.toLocaleString("vi-VN")} cái`,
+    cartonQty: (onHand: number, nominal: number) =>
+      `${onHand.toLocaleString("vi-VN")} / ${nominal.toLocaleString("vi-VN")} cái`,
+    contains: "Đang chứa",
+    containsSku: "SKU",
+    containsCartons: "thùng",
+    containsUnits: "cái",
+    locator: "Vị trí trong kệ",
+    locatorBin: (code: string) => `Mở ${code}`,
+    levelShort: (index: number) => `T${index}`,
+    facts: "Thông số vị trí",
+    tag: "Tem vị trí",
+    tagHint: "Cùng nội dung nhãn dán ngoài kho — quét để đối chiếu.",
+    shelfLevel: (shelf: string, level: number | null) =>
+      level === null ? `Kệ ${shelf}` : `Kệ ${shelf}, tầng ${level}`,
+    notFoundTitle: "Không tìm thấy vị trí",
+    notFoundDescription: (code: string) =>
+      `Kho này không có vị trí ${code} — mã có thể đã đổi hoặc vị trí đã bị gỡ khỏi bố cục.`,
+    backToList: "Về danh sách vị trí",
   },
 } as const;
 

@@ -2,7 +2,7 @@
  * Xác nhận cất — map lỗi BE → ô / banner (docs 05 §4.4, §6 Edge case). Thứ tự mã theo `PutawayService#putAway`.
  */
 
-import { PUTAWAY_ERROR_MESSAGES as M } from "@/constants";
+import { PUTAWAY_ERROR_MESSAGES as M, PUTAWAY_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 export type PutawayField = "lpn" | "locationCode";
@@ -80,4 +80,13 @@ export function putawayConfirmError(
     return { message: M[code], stale: false };
   }
   return { message: error.message || M.generic, stale: false };
+}
+
+const LPN_LIST_ERRORS: Readonly<Record<string, string>> = PUTAWAY_LABELS.lpnList.errors;
+
+/** Lỗi in phiếu cất hàng → câu tiếng Việt (403 ngoài kho được gán, 404 / 409 / 422 theo mã BE); lỗi khác giữ câu BE. */
+export function lpnListErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return PUTAWAY_LABELS.lpnList.errors.generic;
+  if (error.status === 403) return PUTAWAY_LABELS.lpnList.errors.forbidden;
+  return LPN_LIST_ERRORS[error.code] ?? error.message;
 }

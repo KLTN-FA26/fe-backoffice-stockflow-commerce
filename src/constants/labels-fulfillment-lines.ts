@@ -4,6 +4,30 @@
  * người lấy hàng biết sửa thế nào.
  */
 
+/** Phiếu lấy hàng — BE `GET /fulfillment/tasks/{taskId}/pick-sheet` (PDF A4, mẫu SF-KHO-04). */
+export const PICK_SHEET_LABELS = {
+  action: "In phiếu lấy hàng",
+  title: "Phiếu lấy hàng",
+  description:
+    "Thùng của nhiệm vụ theo thứ tự đi, gom theo ô kệ: mỗi ô và mỗi thùng có mã dạng QR và Code 128, kèm ô ký tên ở cuối.",
+  generate: "Tạo file in",
+  regenerate: "Tạo lại",
+  printNow: "In",
+  download: "Tải xuống",
+  close: "Đóng",
+  preview: "Xem trước phiếu lấy hàng",
+  fallbackFile: "phieu-lay-hang.pdf",
+  errors: {
+    PICK_SHEET_EMPTY: "Nhiệm vụ không còn thùng nào để in phiếu.",
+    forbidden: "Chỉ người được gán hoặc quản lý kho của nhiệm vụ mới in được phiếu này.",
+    generic: "Không tạo được phiếu lấy hàng — thử lại.",
+  },
+  /** Tiến độ ở đầu trang. */
+  progress: (picked: number, total: number) =>
+    `Đã lấy ${picked.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng`,
+  profileTitle: "Thông tin nhiệm vụ",
+} as const;
+
 export const PICK_LINE_LABELS = {
   sectionTitle: "Danh sách lấy hàng",
   sectionDescription:

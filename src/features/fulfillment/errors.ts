@@ -6,7 +6,7 @@
  * endpoint, nên câu hiển thị tra theo NGỮ CẢNH thao tác.
  */
 
-import { FULFILLMENT_ERROR_MESSAGES } from "@/constants";
+import { FULFILLMENT_ERROR_MESSAGES, PICK_SHEET_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 type MessageKey = keyof typeof FULFILLMENT_ERROR_MESSAGES;
@@ -94,4 +94,12 @@ export function isStaleFulfillmentError(error: unknown): boolean {
 /** Lọc / thao tác theo kho nằm ngoài phạm vi kho của người gọi — BE `WarehouseScope` → 403 OUT_OF_DATA_SCOPE. */
 export function isOutOfDataScope(error: unknown): boolean {
   return error instanceof ApiError && error.code === "OUT_OF_DATA_SCOPE";
+}
+
+/** Lỗi in phiếu lấy hàng → câu tiếng Việt (403 không phải người được gán / quản lý kho, 422 PICK_SHEET_EMPTY). */
+export function pickSheetErrorMessage(error: unknown): string {
+  const E = PICK_SHEET_LABELS.errors;
+  if (!(error instanceof ApiError)) return E.generic;
+  if (error.status === 403) return E.forbidden;
+  return error.code === "PICK_SHEET_EMPTY" ? E.PICK_SHEET_EMPTY : error.message;
 }

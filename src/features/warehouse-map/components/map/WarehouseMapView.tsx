@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 
-import { UI_LABELS, WAREHOUSE_LOCATION_PERMISSIONS, WAREHOUSE_STATUS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  UI_LABELS,
+  WAREHOUSE_LOCATION_PERMISSIONS,
+  WAREHOUSE_STATUS,
+  WORKSPACE_PATHS,
+} from "@/constants";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 
@@ -133,6 +139,9 @@ function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
             place={place}
             zones={data.zones}
             onClose={closeDetail}
+            binHref={(code) =>
+              ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.locationDetail(code))
+            }
             onPrintLabels={
               place.kind === "shelf"
                 ? () => {

@@ -1,16 +1,18 @@
 "use client";
 
-import { FULFILLMENT_PICK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
+import { FULFILLMENT_PICK_PERMISSIONS, PICK_SHEET_LABELS, WORKSPACE_PATHS } from "@/constants";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { useFulfillmentTask } from "@/features/fulfillment/queries";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { OrderLinesSection } from "./detail/OrderLinesSection";
-import { TaskInfo } from "./detail/TaskInfo";
+import { TaskHeader, TaskProfile } from "./detail/TaskInfo";
 import { FulfillmentLoadError } from "./FulfillmentLoadError";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
 import { PickingWorkArea } from "./picking/PickingWorkArea";
+import { PickProgress } from "./picking/PickProgress";
+import { PickSheetButton } from "./picking/PickSheetButton";
 import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
@@ -48,13 +50,26 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
     // Task của kho khác kho trên URL → chuyển sang đúng kho, không hiện dưới kho sai (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={task.warehouseId} path={WORKSPACE_PATHS.pickingTask(id)}>
       <div className="surface-soft surface-compact">
-        {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc lấy hàng hiện thẳng */}
-        <TaskInfo task={task} actor={actor} orderNumber={orderNumber} />
+        {/* Màn làm việc của người lấy hàng: đầu trang (tiến độ + In phiếu) → lộ trình / dòng / thẻ quét ngay dưới →
+            khung hồ sơ và dòng đơn ở cuối (tra cứu, không phải việc đang làm) */}
+        <TaskHeader
+          task={task}
+          meta={<PickProgress taskId={task.taskId} enabled={canRead} />}
+          actions={<PickSheetButton taskId={task.taskId} />}
+        />
         <PickingWorkArea
           task={task}
           actor={actor}
           routeMap={routeMap}
-          info={<OrderLinesSection lines={task.lines} />}
+          info={
+            <section className="space-y-2">
+              <h2 className="text-ink-primary text-[0.9375rem] font-semibold">
+                {PICK_SHEET_LABELS.profileTitle}
+              </h2>
+              <TaskProfile task={task} actor={actor} orderNumber={orderNumber} />
+              <OrderLinesSection lines={task.lines} />
+            </section>
+          }
         />
       </div>
     </InWorkspaceWarehouse>

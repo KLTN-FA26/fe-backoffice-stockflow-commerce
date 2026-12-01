@@ -1,14 +1,14 @@
 "use client";
 
-import { INVENTORY_ITEM_PERMISSIONS, UI_LABELS } from "@/constants";
+import { INVENTORY_ITEM_COLUMNS, INVENTORY_ITEM_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { buildInventoryItemColumns, inventoryItemViewColumn } from "./list/columns";
-import { COLUMN_LABELS, DEFAULT_COLUMNS, LOCKED_COLUMNS } from "./list/constants";
-import { itemHeaderFilters } from "./list/header-filters";
+import { ALL_COLUMNS, COLUMN_LABELS, DEFAULT_COLUMNS, LOCKED_COLUMNS } from "./list/constants";
+import { IN_STOCK_OPTIONS, itemHeaderFilters } from "./list/header-filters";
 import { InventoryItemListBody } from "./list/InventoryItemListBody";
 import { buildSummaryItems } from "./list/summary";
 import { useInventoryItemListState } from "./list/useInventoryItemListState";
@@ -16,7 +16,7 @@ import { useItemHrefs } from "./useItemHrefs";
 
 const L = UI_LABELS.inventoryItem;
 
-const COLUMN_OPTIONS = DEFAULT_COLUMNS.map((c) => ({ label: COLUMN_LABELS[c] ?? c, value: c }));
+const C = INVENTORY_ITEM_COLUMNS;
 
 function InventoryItemListContent() {
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang): thiếu thì không gọi API.
@@ -25,17 +25,22 @@ function InventoryItemListContent() {
   const hrefs = useItemHrefs();
   const s = useInventoryItemListState(canRead);
   const { filters } = s;
+  // Tab Kho: số đã là của một kho → không có cột "Kho"
+  const columnKeys = ALL_COLUMNS.filter((c) => !(s.inWorkspace && c === C.WAREHOUSES));
+  const columnOptions = columnKeys.map((c) => ({ label: COLUMN_LABELS[c] ?? c, value: c }));
   // Lọc trên header cột SKU / Mã vạch — khoá URL riêng, không ghi đè ô tìm chính (backoffice-erp-ui A5)
   const headerFilters = itemHeaderFilters({
     ...s.columnSearch,
     onSkuChange: s.setSkuFilter,
     onBarcodeChange: s.setBarcodeFilter,
+    inStock: s.canReadStock ? { value: s.inStock, onChange: s.setInStock } : undefined,
   });
   const visibleColumns = [
     ...withHeaderFilters(
-      buildInventoryItemColumns(hrefs.detail).filter((c) =>
-        s.config.visibleColumns.includes(c.key),
-      ),
+      buildInventoryItemColumns(hrefs.detail, {
+        canReadStock: s.canReadStock,
+        withWarehouses: !s.inWorkspace,
+      }).filter((c) => s.config.visibleColumns.includes(c.key)),
       headerFilters,
     ),
     // "Thao tác" luôn hiện — không nằm trong COLUMN_OPTIONS của "Ẩn hiện cột"
@@ -52,7 +57,7 @@ function InventoryItemListContent() {
           search={filters.q}
           onSearchChange={(v) => void filters.setQ(v)}
           searchPlaceholder={L.searchPlaceholder}
-          columnOptions={COLUMN_OPTIONS}
+          columnOptions={columnOptions}
           selectedColumns={s.config.visibleColumns}
           defaultColumns={DEFAULT_COLUMNS}
           lockedColumns={LOCKED_COLUMNS}
@@ -60,6 +65,21 @@ function InventoryItemListContent() {
           onToggleColumn={s.toggleColumn}
           onResetColumns={() => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS }))}
           hasColumnConfig={s.hasColumnConfig}
+          // "Bộ lọc": cột "Tồn kho" (chỉ SKU còn hàng) — cùng khoá URL với lọc trên header cột Tồn
+          filterPanel={
+            s.canReadStock ? (
+              <ListFilterColumn
+                title={L.inStock.title}
+                searchPlaceholder={L.inStock.search}
+                emptyText={L.inStock.empty}
+                options={IN_STOCK_OPTIONS}
+                isChecked={() => s.inStock}
+                onSelect={() => s.setInStock(!s.inStock)}
+              />
+            ) : undefined
+          }
+          hasPanelFilter={s.inStock}
+          onClearPanelFilters={() => s.setInStock(false)}
           summaryItems={buildSummaryItems(s)}
           onResetAll={s.resetAll}
           resetDisabled={!s.hasFilters && !s.hasColumnConfig}

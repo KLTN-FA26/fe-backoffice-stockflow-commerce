@@ -34,7 +34,12 @@ export const LOCATION_LABEL_PRINT_LABELS = {
   zoneHint: "Chỉ bin của các kệ trong zone — khu vực không thuộc zone nào.",
   codes: "Mã vị trí",
   codesPlaceholder: "Mỗi dòng một mã, hoặc cách nhau bằng dấu phẩy — vd HCM-A01-1-A",
-  codesHint: `1–${LIMITS.labelsPerPrintMax} mã, không phân biệt hoa thường. Mã trùng chỉ in một nhãn.`,
+  /** Danh sách mã dạng từng dòng: Enter thêm dòng, dán nhiều mã tự tách dòng. */
+  codeRow: (index: number) => `Mã vị trí ${index}`,
+  codeRowPlaceholder: "vd HCM-A01-1-A",
+  addCode: "Thêm mã",
+  removeCode: (index: number) => `Bỏ mã dòng ${index}`,
+  codesHint: `1–${LIMITS.labelsPerPrintMax} mã, không phân biệt hoa thường. Enter để thêm dòng; dán nhiều mã cùng lúc sẽ tự tách dòng. Mã trùng chỉ in một nhãn.`,
   count: (count: number) =>
     `Sẽ in ${count.toLocaleString("vi-VN")} nhãn (tối đa ${LIMITS.labelsPerPrintMax.toLocaleString("vi-VN")}).`,
   format: "Khổ nhãn",

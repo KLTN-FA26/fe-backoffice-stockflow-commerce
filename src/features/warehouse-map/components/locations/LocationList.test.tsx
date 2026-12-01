@@ -5,16 +5,21 @@ import userEvent from "@testing-library/user-event";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STORAGE_KEYS, WAREHOUSE_LOCATION_LABELS as L } from "@/constants";
+import { STORAGE_KEYS, WAREHOUSE_LOCATION_LABELS as L, WAREHOUSE_MAP_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 
 import { LAYOUT } from "@/features/warehouse-map/__fixtures__/layout";
 
+import { LocationDetail } from "./detail/LocationDetail";
 import { LocationList } from "./LocationList";
 
+import type { ReactNode } from "react";
 import type { AssignedWarehouse, PermissionCode } from "@/lib/auth";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -61,7 +66,12 @@ const MAP_ONLY: PermissionCode[] = ["warehouse-locations:VIEW_PAGE", "warehouse-
 
 function setup(
   permissions: readonly PermissionCode[],
-  opts: { warehouses?: AssignedWarehouse[]; search?: string } = {},
+  opts: {
+    warehouses?: AssignedWarehouse[];
+    search?: string;
+    ui?: ReactNode;
+    cartons?: number;
+  } = {},
 ) {
   const get = vi
     .spyOn(api, "get")
@@ -90,6 +100,20 @@ function setup(
               totalUnits: 10,
             },
           ],
+        };
+      if (url === CARTONS_URL && locationOf(config?.params) === "HCM-A01-1-A" && opts.cartons)
+        return {
+          data: page(
+            Array.from({ length: opts.cartons }, (_, i) => ({
+              lpn: `LPN-20261111-${String(i + 1).padStart(6, "0")}`,
+              sku: "SOFA-01",
+              lotNumber: "L1",
+              nominalQty: 5,
+              onHand: 5,
+              reserved: 0,
+              status: "IN_STOCK",
+            })),
+          ),
         };
       if (url === CARTONS_URL && locationOf(config?.params) === "HCM-A01-1-A")
         return {
@@ -127,9 +151,7 @@ function setup(
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter searchParams={opts.search ?? ""} hasMemory>
         <WorkspaceWarehouseProvider value={HCM}>
-          <Suspense fallback={<div>loading</div>}>
-            <LocationList />
-          </Suspense>
+          <Suspense fallback={<div>loading</div>}>{opts.ui ?? <LocationList />}</Suspense>
         </WorkspaceWarehouseProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
@@ -148,6 +170,7 @@ const header = (name: string) => screen.queryByRole("columnheader", { name: new 
 
 afterEach(() => {
   vi.restoreAllMocks();
+  push.mockReset();
   window.localStorage.clear();
 });
 
@@ -215,18 +238,62 @@ describe("Danh sách vị trí — quản lý kho ở kho được gán", () => 
     expect(header(L.column.zone)).not.toBeInTheDocument();
   });
 
-  it("mở chi tiết: hàng theo SKU / lô / trạng thái và LPN có nút sao chép", async () => {
+  it("bấm mã vị trí → sang trang chi tiết riêng của vị trí đó", async () => {
     const { user } = setup(MANAGER);
     await user.click(await screen.findByRole("button", { name: "HCM-A01-1-A" }));
-    const panel = await screen.findByRole("dialog", { name: "HCM-A01-1-A" });
-    expect(await within(panel).findByText("LPN-20261111-000001")).toBeInTheDocument();
-    expect(within(panel).getByText("Khả dụng")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: L.detail.movements })).toHaveAttribute(
+    expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HCM/locations/HCM-A01-1-A");
+  });
+});
+
+describe("Trang chi tiết vị trí", () => {
+  it("mã + trạng thái, thông số, tem QR + Code 128, hàng theo SKU / lô và thùng LPN", async () => {
+    const { user } = setup(MANAGER, { ui: <LocationDetail code="HCM-A01-1-A" /> });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "HCM-A01-1-A" }),
+    ).toBeInTheDocument();
+    // Khoang hàng: thùng đang nằm trong vị trí vẽ thành kiện + tem QR / Code 128 trên dầm
+    const bay = screen.getByRole("region", { name: L.detail.bay("HCM-A01-1-A") });
+    expect(within(bay).getByRole("img", { name: "QR HCM-A01-1-A" })).toBeInTheDocument();
+    expect(within(bay).getByRole("img", { name: "Mã vạch HCM-A01-1-A" })).toBeInTheDocument();
+    expect(await within(bay).findByTitle("LPN-20261111-000001 — SOFA-01")).toBeInTheDocument();
+    // Một câu đang chứa từ dữ liệu bảng hàng: 1 SKU, 2 thùng, 10 cái
+    expect(await screen.findByText(L.detail.contains)).toBeInTheDocument();
+    expect(screen.getByText(L.detail.contains).parentElement).toHaveTextContent(
+      /1\s*SKU,\s*2\s*thùng,\s*10\s*cái/,
+    );
+    // LPN đầy đủ: trên kiện trong khoang + dòng của bảng thùng
+    expect(await screen.findAllByText("LPN-20261111-000001")).toHaveLength(2);
+    // Vị trí trong kệ: bin khác là link sang trang của nó
+    const locator = screen.getByRole("navigation", { name: L.detail.locator });
+    expect(
+      within(locator).getByRole("link", { name: L.detail.locatorBin("HCM-A01-1-B") }),
+    ).toHaveAttribute("href", "/admin/warehouse-map/HCM/locations/HCM-A01-1-B");
+    expect(screen.getByRole("link", { name: L.detail.movements })).toHaveAttribute(
       "href",
       "/admin/movements?location=HCM-A01-1-A",
     );
-    await user.click(within(panel).getByRole("button", { name: "Sao chép LPN-20261111-000001" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép LPN-20261111-000001" }));
     expect(await navigator.clipboard.readText()).toBe("LPN-20261111-000001");
+  });
+
+  it('nhiều thùng hơn sức vẽ của khoang → vẽ tối đa rồi gom "+N thùng", bảng bên dưới vẫn đủ', async () => {
+    setup(MANAGER, { ui: <LocationDetail code="HCM-A01-1-A" />, cartons: 15 });
+    const bay = await screen.findByRole("region", { name: L.detail.bay("HCM-A01-1-A") });
+    expect(
+      await within(bay).findByText(L.detail.bayMore(15 - WAREHOUSE_MAP_LIMITS.bayCartonsShown)),
+    ).toBeInTheDocument();
+    expect(within(bay).getAllByTitle(/^LPN-20261111-/)).toHaveLength(
+      WAREHOUSE_MAP_LIMITS.bayCartonsShown,
+    );
+  });
+
+  it("mã không có trong kho → báo không tìm thấy + đường về danh sách", async () => {
+    setup(MANAGER, { ui: <LocationDetail code="HCM-KHONG-CO" /> });
+    expect(await screen.findByText(L.detail.notFoundTitle)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: L.detail.backToList })).toHaveAttribute(
+      "href",
+      "/admin/warehouse-map/HCM/locations",
+    );
   });
 });
 
@@ -240,12 +307,18 @@ describe("Danh sách vị trí — phân quyền (UI-only, BE re-check)", () => 
   });
 
   it("không được gán kho này → vẫn xem mã vị trí, không gọi API tồn (tránh 403)", async () => {
-    const { user, calls } = setup(MANAGER, { warehouses: [{ id: "wh-bd", prefix: "BD" }] });
+    const { calls } = setup(MANAGER, { warehouses: [{ id: "wh-bd", prefix: "BD" }] });
     expect(await screen.findByText(L.stockNotAssigned)).toBeInTheDocument();
     expect(calls(STOCK_URL)).toBe(0);
-    await user.click(screen.getByRole("button", { name: "HCM-A01-1-A" }));
-    const panel = await screen.findByRole("dialog", { name: "HCM-A01-1-A" });
-    expect(within(panel).getByText(L.detail.contentsNoPermission)).toBeInTheDocument();
+  });
+
+  it("trang chi tiết ở kho không được gán → vẫn có mã, tem; hàng / thùng báo không có quyền, không gọi API", async () => {
+    const { calls } = setup(MANAGER, {
+      warehouses: [{ id: "wh-bd", prefix: "BD" }],
+      ui: <LocationDetail code="HCM-A01-1-A" />,
+    });
+    expect(await screen.findByRole("img", { name: "QR HCM-A01-1-A" })).toBeInTheDocument();
+    expect(await screen.findByText(L.detail.contentsNoPermission)).toBeInTheDocument();
     expect(calls(SUMMARY_URL)).toBe(0);
     expect(calls(CARTONS_URL)).toBe(0);
   });

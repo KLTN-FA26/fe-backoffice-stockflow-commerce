@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
+import { PRINT_DIALOG_LABELS } from "@/constants/labels-print";
 import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
 
@@ -51,7 +52,26 @@ describe("dialog in nhãn vị trí (docs 06 §4.3, BR-17)", () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  it("BE từ chối → câu tiếng Việt trong dialog; thành công → xem trước + Tải xuống, đổi lựa chọn thì ẩn file cũ", async () => {
+  it("danh sách mã từng dòng: dán nhiều mã tự tách dòng, Enter thêm dòng, gửi đủ mã", async () => {
+    renderWithProviders(<LocationLabelsDialog layout={LAYOUT} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: P.scopes.CODES }));
+    await userEvent.click(screen.getByRole("textbox", { name: P.codeRow(1) }));
+    await userEvent.paste("HCM-A01-1-A, HCM-A01-2-A");
+    expect(screen.getByRole("textbox", { name: P.codeRow(2) })).toHaveValue("HCM-A01-2-A");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("textbox", { name: P.codeRow(3) })).toHaveFocus();
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    await userEvent.click(submitButton());
+    expect(mutate).toHaveBeenCalledWith(
+      {
+        warehouseId: "wh-hcm",
+        body: { format: "A4_SHEET", locationCodes: ["HCM-A01-1-A", "HCM-A01-2-A"] },
+      },
+      expect.anything(),
+    );
+  });
+
+  it("BE từ chối → câu tiếng Việt trong dialog; thành công → bản in toàn màn hình + Tải xuống, đổi lựa chọn thì phải tạo lại", async () => {
     renderWithProviders(<LocationLabelsDialog layout={LAYOUT} onClose={() => {}} />);
     await waitFor(() => expect(submitButton()).toBeEnabled());
     mutate.mockImplementationOnce((_input, handlers) =>
@@ -71,8 +91,15 @@ describe("dialog in nhãn vị trí (docs 06 §4.3, BR-17)", () => {
     );
     expect(submitButton(P.regenerate)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("radio", { name: P.scopes.ZONE }));
+    // Bản in mở toàn màn hình; "Đổi tuỳ chọn" về hộp, đổi lựa chọn → file cũ không mở lại được, phải tạo lại
+    await userEvent.click(screen.getByRole("button", { name: PRINT_DIALOG_LABELS.back }));
     expect(screen.queryByTitle(P.preview)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: PRINT_DIALOG_LABELS.reopen })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: P.scopes.ZONE }));
+    expect(
+      screen.queryByRole("button", { name: PRINT_DIALOG_LABELS.reopen }),
+    ).not.toBeInTheDocument();
+    expect(submitButton(P.regenerate)).toBeInTheDocument();
   });
 
   it("mở từ chi tiết kệ: chọn sẵn phạm vi Một kệ với kệ đó, gửi shelfId", async () => {

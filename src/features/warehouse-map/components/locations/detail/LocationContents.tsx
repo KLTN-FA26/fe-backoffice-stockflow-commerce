@@ -1,7 +1,5 @@
 "use client";
 
-import { Boxes } from "lucide-react";
-
 import { PAGE_SIZE, STOCK_PACKAGE_PERMISSIONS, WAREHOUSE_LOCATION_LABELS as L } from "@/constants";
 import { stockStatusDisplay } from "@/constants/inventory";
 import { useCan } from "@/lib/auth";
@@ -69,7 +67,7 @@ export function LocationContents({
   const canRead = useCan(STOCK_PACKAGE_PERMISSIONS.read) && enabled;
   const query = useLocationSummary(locationCode, canRead);
   return (
-    <DetailSection bare title={D.contents} icon={Boxes}>
+    <DetailSection bare title={D.contents}>
       <SectionState
         canRead={canRead}
         noPermission={D.contentsNoPermission}
