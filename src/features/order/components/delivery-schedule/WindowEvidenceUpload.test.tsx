@@ -201,6 +201,21 @@ describe("Bằng chứng — tiến độ và huỷ", () => {
     await waitFor(() => expect(submitButton(dialog)).toBeDisabled());
   });
 
+  it("'Bỏ tệp' → hiện lỗi 'Chọn tệp bằng chứng và chờ tải lên xong' dưới ô tệp", async () => {
+    const { user, dialog } = await openDialog();
+    await fillRest(user, dialog);
+    await user.upload(fileInput(dialog), pdf());
+    await within(dialog).findByText(/Đã tải lên/);
+    expect(
+      within(dialog).queryByText("Chọn tệp bằng chứng và chờ tải lên xong"),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Bỏ tệp" }));
+    expect(
+      await within(dialog).findByText("Chọn tệp bằng chứng và chờ tải lên xong"),
+    ).toBeInTheDocument();
+    expect(fileInput(dialog)).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("đóng hộp thoại khi đang tải → huỷ lần PUT (signal bị abort)", async () => {
     let signal: AbortSignal | undefined;
     const { user, dialog } = await openDialog({

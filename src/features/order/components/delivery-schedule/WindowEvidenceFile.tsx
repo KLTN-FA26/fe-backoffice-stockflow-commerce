@@ -6,6 +6,8 @@ import { useRef } from "react";
 import { WINDOW_CHANGE_LABELS, WINDOW_EVIDENCE_FILE } from "@/constants";
 import { Button } from "@/components/ui/button";
 
+import { FormFieldError } from "../FormFieldError";
+
 import type { EvidenceUpload } from "./useEvidenceUpload";
 
 const F = WINDOW_CHANGE_LABELS.file;
@@ -25,10 +27,13 @@ export function WindowEvidenceFile({
   upload,
   inputId,
   describedBy,
+  error,
 }: {
   upload: EvidenceUpload;
   inputId: string;
   describedBy: string;
+  /** Lỗi thiếu tệp / chưa tải xong (`evidenceUploadId` của form). */
+  error?: string | undefined;
 }) {
   const { state, start, cancel } = upload;
   const input = useRef<HTMLInputElement>(null);
@@ -41,7 +46,8 @@ export function WindowEvidenceFile({
         type="file"
         accept={WINDOW_EVIDENCE_FILE.accept}
         aria-label={F.label}
-        aria-describedby={describedBy}
+        aria-describedby={error ? `${describedBy} ${inputId}-error` : describedBy}
+        aria-invalid={error ? true : undefined}
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -91,6 +97,7 @@ export function WindowEvidenceFile({
           {F.done(state.fileName)}
         </p>
       )}
+      <FormFieldError id={`${inputId}-error`} message={error} />
       {state.status === "error" && (
         <p role="alert" className="text-danger text-xs break-words">
           {state.fileName} — {state.message}

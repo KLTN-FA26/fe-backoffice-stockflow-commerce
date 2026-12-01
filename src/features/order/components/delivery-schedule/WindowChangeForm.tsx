@@ -155,6 +155,7 @@ export function WindowChangeForm({
         messageId={evidenceMessageId}
         onMessageChange={setEvidenceMessage}
         messageError={form.formState.errors.evidenceMessageId?.message}
+        fileError={form.formState.errors.evidenceUploadId?.message}
         idPrefix={idPrefix}
       />
       {refusal && <OrderRefusalAlert view={refusal} />}
