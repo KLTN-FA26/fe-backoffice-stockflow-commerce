@@ -8,6 +8,7 @@
  */
 
 import { CARRIER_EVENT_STATUS_KEYS } from "@/constants/carrier-events";
+import { FREIGHT_OVERRUN_STATUS_LABELS } from "@/constants/labels-freight";
 import { SHIPPING_EVENT_LABELS } from "@/constants/labels-shipping-events";
 import { STOCK_ADJUSTMENT_STATUS, USER_STATUS } from "@/constants/statuses";
 
@@ -359,8 +360,6 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   // PO — BE D4 (PR #71). CONFIRMED = đã chốt và gửi NCC; dùng chung nhãn với phản hồi NCC.
   DRAFT: "Nháp",
   PENDING_APPROVAL: "Chờ duyệt",
-  // Yêu cầu duyệt giá xe vượt ngân sách (VC-12); APPROVED / REJECTED / WITHDRAWN dùng nhãn riêng của màn
-  REQUESTED: "Chờ duyệt",
   APPROVED: "Đã duyệt",
   PARTIALLY_RECEIVED: "Nhận một phần",
   RECEIVED: "Đã nhận đủ",
@@ -671,6 +670,15 @@ const STATUS_LABEL_VI_BY_DOMAIN: Partial<Record<StatusDomain, Record<string, str
     Rejected: "Từ chối",
     Cancelled: "Đã rút",
     Expired: "Quá hạn gửi hàng",
+  },
+  // Yêu cầu duyệt giá xe vượt ngân sách chuyến (BE FreightOverrunReviewStatus, VC-12): việc của chuyến xe, nên domain
+  // `shipment` (StatusDomain nằm trong mock-data, bị khoá). Nhãn chung của REJECTED ("NCC từ chối") / WITHDRAWN là của
+  // module khác; REQUESTED không có nhãn chung — chỉ domain này đổi, nhãn lấy từ một nguồn `FREIGHT_OVERRUN_STATUS_LABELS`.
+  shipment: {
+    REQUESTED: FREIGHT_OVERRUN_STATUS_LABELS.REQUESTED,
+    APPROVED: FREIGHT_OVERRUN_STATUS_LABELS.APPROVED,
+    REJECTED: FREIGHT_OVERRUN_STATUS_LABELS.REJECTED,
+    WITHDRAWN: FREIGHT_OVERRUN_STATUS_LABELS.WITHDRAWN,
   },
   // Đơn hàng (BE OrderStatus, PR #133): nhãn sát nghĩa nghiệp vụ hơn nhãn dùng chung với module khác
   order: {
