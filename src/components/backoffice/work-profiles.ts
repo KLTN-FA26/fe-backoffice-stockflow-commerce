@@ -308,6 +308,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       group("finance", G.collections, Landmark, [
         "bank-transactions",
         "installments",
+        // Trợ lý AI (kế hoạch v2 FE-2): đợt cần thu, cạnh đợt thanh toán — chỉ hiện khi bật cờ
+        "assistant-collections",
         "payment-receipts",
         "receivables",
         // VC-15 (HOP-DONG-API §5.2): cùng nhóm với công nợ phải thu
