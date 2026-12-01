@@ -4,50 +4,53 @@ import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { CUSTOMER_ADDRESS_LIMITS } from "@/constants/numbers";
 import { useAddressSuggestions } from "@/lib/references/address-suggestions";
+import { VnDivisionFields } from "@/components/backoffice/VnDivisionFields";
 import { AddressAutocomplete } from "@/components/shared/AddressAutocomplete";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 
-import { OptionCombobox } from "./OptionCombobox";
-import { ProvinceCombobox } from "./ProvinceCombobox";
-import { useAddressDivisions } from "./useAddressDivisions";
+import { usePickedPlace } from "./usePickedPlace";
 
 import type { UseFormReturn } from "react-hook-form";
+import type { VnDivisionFieldsText } from "@/components/backoffice/VnDivisionFields";
 import type { QuoteAddressFormOutput, QuoteAddressFormValues } from "@/features/quote/types";
 
 const L = QUOTE_FORM_LABELS.addressDialog;
 type Form = UseFormReturn<QuoteAddressFormValues, unknown, QuoteAddressFormOutput>;
 type TextField = "recipientName" | "phone" | "line2";
 
-const divisionText = (label: string, placeholder: string, search: string) => ({
-  ariaLabel: label,
-  placeholder,
-  search,
+const DIVISION_TEXT: VnDivisionFieldsText = {
+  province: { label: L.province, placeholder: L.provincePlaceholder, search: L.provinceSearch },
+  ward: {
+    label: L.ward,
+    placeholder: L.wardPlaceholder,
+    needsProvince: L.wardNeedsProvince,
+    search: L.wardSearch,
+  },
   loading: L.loading,
   empty: L.empty,
   failed: L.failed,
   retry: L.retry,
-});
+};
+
 /**
  * The fields of a new delivery address (VC-7; 18 BR-13 for the suggestions): recipient, phone, street with Goong
  * suggestions (the shared `AddressAutocomplete`; `address-suggestions:READ` is checked inside the hook), building / note,
- * province and ward from the shared VN divisions list (`useAddressDivisions`: a picked suggestion fills them and its
- * point); typing the street again drops the point.
+ * province and ward on the shared `VnDivisionFields` (a picked suggestion fills them and its point, `usePickedPlace`);
+ * typing the street again drops the point.
  */
 export function QuoteAddressFields({ form }: { form: Form }) {
   const { control, formState, register, setValue } = form;
   const { errors } = formState;
-  const [provinceCode, provinceName, wardName, line1, latitude] = useWatch({
+  const [provinceCode, provinceName, wardCode, wardName, line1, latitude] = useWatch({
     control,
-    name: ["provinceCode", "provinceName", "wardName", "line1", "latitude"],
+    name: ["provinceCode", "provinceName", "wardCode", "wardName", "line1", "latitude"],
   });
   const [typing, setTyping] = useState(false);
   const suggestions = useAddressSuggestions(line1 ?? "", typing);
-  const { wards, wardOptions, setProvince, setWard, pickPlace } = useAddressDivisions(
-    form,
-    provinceCode,
-  );
+  const { setProvince, setWard, pickPlace } = usePickedPlace(form);
   const text = (id: string, label: string, field: TextField) => (
     <FormField id={id} label={label} required={field !== "line2"} error={errors[field]?.message}>
       <Input
@@ -80,7 +83,7 @@ export function QuoteAddressFields({ form }: { form: Form }) {
               ariaLabel={L.line1}
               value={field.value}
               placeholder={L.line1Placeholder}
-              maxLength={255}
+              maxLength={CUSTOMER_ADDRESS_LIMITS.lineMax}
               hasError={!!errors.line1}
               describedBy={errors.line1 ? "address-line1-error" : undefined}
               located={latitude != null}
@@ -103,36 +106,17 @@ export function QuoteAddressFields({ form }: { form: Form }) {
       <div className="sm:col-span-2">
         {text("address-line2", `${L.line2} ${QUOTE_FORM_LABELS.optional}`, "line2")}
       </div>
-      <FormField id="address-province" label={L.province} required error={provinceError}>
-        <ProvinceCombobox
-          id="address-province"
-          value={{ code: provinceCode ?? "", name: provinceName ?? "" }}
-          onChange={(next) => setProvince(next.code, next.name)}
-          error={provinceError}
-          describedBy={provinceError ? "address-province-error" : undefined}
-          text={divisionText(L.province, L.provincePlaceholder, L.provinceSearch)}
-        />
-      </FormField>
-      <FormField id="address-ward" label={L.ward} required error={wardError}>
-        <OptionCombobox
-          id="address-ward"
-          text={divisionText(
-            L.ward,
-            provinceCode ? L.wardPlaceholder : L.wardNeedsProvince,
-            L.wardSearch,
-          )}
-          displayValue={wardName ?? ""}
-          options={wardOptions}
-          loading={wards.isPending}
-          failed={wards.isError}
-          onRetry={() => void wards.refetch()}
-          onSelect={(code) => setWard(code)}
-          onClear={() => setWard("", "")}
-          disabled={!provinceCode}
-          hasError={!!wardError}
-          describedBy={wardError ? "address-ward-error" : undefined}
-        />
-      </FormField>
+      <VnDivisionFields
+        ids={{ province: "address-province", ward: "address-ward" }}
+        text={DIVISION_TEXT}
+        province={{ code: provinceCode ?? "", name: provinceName ?? "" }}
+        ward={{ code: wardCode ?? "", name: wardName ?? "" }}
+        errors={{ province: provinceError, ward: wardError }}
+        onProvinceChange={setProvince}
+        onWardChange={setWard}
+        clearable
+        className="sm:col-span-2"
+      />
     </div>
   );
 }

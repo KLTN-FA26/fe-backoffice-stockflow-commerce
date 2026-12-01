@@ -7,8 +7,7 @@ import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { useCan } from "@/lib/auth";
 import { useWarehouseOptions } from "@/lib/references/warehouse-options";
 import { FormField } from "@/components/shared/FormField";
-
-import { OptionCombobox } from "./OptionCombobox";
+import { OptionCombobox } from "@/components/shared/OptionCombobox";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";

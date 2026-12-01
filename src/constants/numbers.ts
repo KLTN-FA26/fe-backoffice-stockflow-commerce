@@ -239,6 +239,16 @@ export const CUSTOMER_PRICE_LIMITS = PRICE_TIER_LIMITS;
 export const QUOTE_PRICE_REVIEW_LIMITS = { noteMax: 500 } as const;
 
 /**
+ * Địa chỉ trong sổ địa chỉ của khách (VC-7: địa chỉ giao Sale gõ mới trên báo giá) — độ dài như BE `SaveAddressRequest`
+ * (`@Size`: `recipientName` 200, `line1` / `line2` 255, `wardName` / `provinceName` 120; cột `customer.customer_address`).
+ */
+export const CUSTOMER_ADDRESS_LIMITS = {
+  recipientNameMax: 200,
+  lineMax: 255,
+  divisionNameMax: 120,
+} as const;
+
+/**
  * Ngưỡng duyệt giá mặc định của BE (`stockflow.order.quote.price-approval-percent`, mặc định 10; 14 BR-10): bậc giá thấp
  * hơn giá tham chiếu QUÁ ngưỡng này thì báo giá chờ Quản lý kinh doanh duyệt. Form chỉ dùng để XEM TRƯỚC khi báo giá
  * chưa có `priceCheck.thresholdPercent` (báo giá mới, chưa lưu) — BE quyết định lại lúc gửi.

@@ -7,6 +7,7 @@
 import { z } from "zod";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { CUSTOMER_ADDRESS_LIMITS as LIMITS } from "@/constants/numbers";
 import { phone } from "@/lib/validation/primitives";
 
 import { quoteLineInputSchema, todayVn } from "./form-line-schema";
@@ -124,14 +125,14 @@ const required = (message: string, max: number) =>
  */
 export const quoteAddressFormSchema = z
   .object({
-    recipientName: required(ADDRESS.recipient, 200),
+    recipientName: required(ADDRESS.recipient, LIMITS.recipientNameMax),
     phone: z.string().trim().pipe(phone),
-    line1: required(ADDRESS.line1, 255),
-    line2: z.string().trim().max(255, ADDRESS.tooLong(255)),
+    line1: required(ADDRESS.line1, LIMITS.lineMax),
+    line2: z.string().trim().max(LIMITS.lineMax, ADDRESS.tooLong(LIMITS.lineMax)),
     provinceCode: z.string().trim().min(1, ADDRESS.province),
-    provinceName: required(ADDRESS.province, 120),
+    provinceName: required(ADDRESS.province, LIMITS.divisionNameMax),
     wardCode: z.string().trim().min(1, ADDRESS.ward),
-    wardName: required(ADDRESS.ward, 120),
+    wardName: required(ADDRESS.ward, LIMITS.divisionNameMax),
     latitude: z.number().nullable(),
     longitude: z.number().nullable(),
   })

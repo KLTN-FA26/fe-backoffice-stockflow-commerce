@@ -31,10 +31,11 @@ export interface OptionComboboxText {
 }
 
 /**
- * Pick one item of a list loaded in the browser (provinces, wards, warehouses, the customer's addresses) on the shared
- * `InputCombobox` (shared-components: typed straight into the box, at most `COMBOBOX_MAX_ROWS` rows + "Còn N kết quả").
- * Each row is two-tier (name / detail). A failed load offers a retry inside the list; `onOpen` lets a caller fetch the
- * list only once the user opens the box. No business rule: the caller maps a value to what it means.
+ * Pick one item of a list loaded in the browser (VN provinces / wards, warehouses, an address book…) on the shared
+ * `InputCombobox` (shared-components: typed straight into the box, at most `COMBOBOX_MAX_ROWS` rows + "Còn N kết quả",
+ * matched without accents through `limitComboboxOptions`). Each row is two-tier (name / detail). A failed load offers a
+ * retry inside the list; `onOpen` lets a caller fetch the list only once the user opens the box. No business rule and
+ * no data of its own: the caller passes the options and maps a value to what it means.
  */
 export function OptionCombobox({
   id,

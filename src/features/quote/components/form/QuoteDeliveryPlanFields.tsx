@@ -3,17 +3,27 @@
 import { Controller, useWatch } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { VnProvinceCombobox } from "@/components/backoffice/VnProvinceCombobox";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
 
-import { ProvinceCombobox } from "./ProvinceCombobox";
 import { QuoteDeliveryAddressField } from "./QuoteDeliveryAddressField";
 import { QuoteOriginWarehouseField } from "./QuoteOriginWarehouseField";
 
 import type { UseFormReturn } from "react-hook-form";
+import type { OptionComboboxText } from "@/components/shared/OptionCombobox";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 const L = QUOTE_FORM_LABELS.deliveryPlan;
+const PROVINCE_TEXT: OptionComboboxText = {
+  ariaLabel: L.province,
+  placeholder: L.provincePlaceholder,
+  search: L.provinceSearch,
+  loading: L.provinceLoading,
+  empty: L.provinceEmpty,
+  failed: L.provinceFailed,
+  retry: L.provinceRetry,
+};
 const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
 
 /**
@@ -76,14 +86,17 @@ export function QuoteDeliveryPlanFields({
           error={provinceError}
           hint={L.provinceHint}
         >
-          <ProvinceCombobox
+          <VnProvinceCombobox
             id="quote-province"
+            text={PROVINCE_TEXT}
             value={{ code: code ?? "", name: name ?? "" }}
             onChange={(next) => {
               setValue("deliveryProvinceCode", next.code, DIRTY);
               setValue("deliveryProvinceName", next.name, DIRTY);
             }}
-            error={provinceError}
+            lazy
+            clearable
+            hasError={Boolean(provinceError)}
             describedBy={[provinceError ? "quote-province-error" : null, "quote-province-hint"]
               .filter(Boolean)
               .join(" ")}

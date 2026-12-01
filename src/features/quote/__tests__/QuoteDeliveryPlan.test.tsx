@@ -27,13 +27,15 @@ vi.mock("next/navigation", () => ({
 }));
 
 // Provinces and wards come from a public API; the test serves them instead of reaching the network.
-vi.mock("@/lib/references/vn-divisions", () => {
+vi.mock("@/lib/references/vn-divisions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/references/vn-divisions")>();
   const provinces = [
     { code: 1, name: "Thành phố Hà Nội", codename: "thanh_pho_ha_noi" },
     { code: 79, name: "Thành phố Hồ Chí Minh", codename: "thanh_pho_ho_chi_minh" },
   ];
   const wards = [{ code: 26734, name: "Phường Sài Gòn", codename: "phuong_sai_gon" }];
   return {
+    ...actual,
     useVnProvinces: (enabled = true) => ({
       data: enabled ? provinces : undefined,
       isPending: !enabled,
@@ -134,7 +136,7 @@ const saves = (api: ReturnType<typeof mockApi>) =>
 const lastSave = (api: ReturnType<typeof mockApi>) =>
   saves(api).at(-1)?.[1] as Record<string, unknown> & { lines: Record<string, unknown>[] };
 
-/** Opens an `OptionCombobox` by its arrow button and picks an option. */
+/** Opens an `OptionCombobox` (shared) by its arrow button and picks an option. */
 async function pick(name: string, option: RegExp) {
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: `Mở danh sách ${name}` }));

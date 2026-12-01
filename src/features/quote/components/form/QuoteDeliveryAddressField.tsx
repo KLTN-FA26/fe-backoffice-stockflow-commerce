@@ -10,9 +10,9 @@ import { Can, useCan } from "@/lib/auth";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
 import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
 import { FormField } from "@/components/shared/FormField";
+import { OptionCombobox } from "@/components/shared/OptionCombobox";
 import { Button } from "@/components/ui/button";
 
-import { OptionCombobox } from "./OptionCombobox";
 import { QuoteAddressCreateDialog } from "./QuoteAddressCreateDialog";
 
 import type { UseFormReturn } from "react-hook-form";
