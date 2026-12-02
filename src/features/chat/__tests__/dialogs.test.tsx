@@ -2,11 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CHAT_ATTACHABLE_CONTEXTS, CHAT_CONTEXT_LABELS } from "@/constants";
 import { mockApi, renderScreen } from "@/test/api-screen";
 import { openComboboxList } from "@/test/combobox";
 
 import { CONVERSATION_ID, conversation } from "../__fixtures__/chat";
 import { AskInternalDialog } from "../components/dialogs/AskInternalDialog";
+import { AttachContextDialog } from "../components/dialogs/AttachContextDialog";
 import { EscalateDialog } from "../components/dialogs/EscalateDialog";
 import { MergeDialog } from "../components/dialogs/MergeDialog";
 import { SnoozeDialog } from "../components/dialogs/SnoozeDialog";
@@ -191,5 +193,86 @@ describe("Gộp vào… (D7)", () => {
       expect(api.post).toHaveBeenCalledWith(`${BASE}/merge`, { targetId: "older" }),
     );
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/chat/older"));
+  });
+});
+
+describe("Gắn chứng từ (D12.6)", () => {
+  const DOCUMENTS = `/chat/customers/${conversation.customerId}/documents`;
+  const documentsOf = (params: unknown) => {
+    const { kind, q } = params as { kind: string; q?: string };
+    if (kind === "DESIGN")
+      return [
+        { kind, refId: "d1", label: "Ly giấy 12oz logo xanh", status: "APPROVED" },
+        { kind, refId: "d2", label: "Hộp giấy logo đỏ", status: "APPROVED" },
+      ];
+    const contracts = [
+      { kind, refId: "c1", label: "HD-20261030-700085", status: "SIGNED" },
+      { kind, refId: "c2", label: "HD-20261112-700101", status: "DRAFT" },
+    ];
+    return q ? contracts.filter((row) => row.label.includes(q)) : contracts;
+  };
+
+  function renderAttach() {
+    const api = mockApi("SALES_STAFF", {
+      get: { [DOCUMENTS]: documentsOf },
+      post: { [`${BASE}/contexts`]: () => conversation },
+    });
+    renderScreen(
+      <AttachContextDialog
+        conversation={chatConversationSchema.parse(conversation)}
+        open
+        onOpenChange={close}
+      />,
+      "SALES_STAFF",
+    );
+    return api;
+  }
+
+  it("offers all nine kinds; searches the customer's documents of the chosen kind and attaches one", async () => {
+    const api = renderAttach();
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Loại chứng từ/ }));
+    const kinds = await screen.findAllByRole("option");
+    expect(kinds.map((option) => option.textContent)).toEqual(
+      CHAT_ATTACHABLE_CONTEXTS.map((kind) => CHAT_CONTEXT_LABELS[kind]),
+    );
+    await userEvent.click(screen.getByRole("option", { name: "Hợp đồng" }));
+    await openComboboxList(userEvent, "Chứng từ");
+    expect(await screen.findByRole("option", { name: /HD-20261112-700101/ })).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith(
+      DOCUMENTS,
+      expect.objectContaining({
+        params: { kind: "CONTRACT", limit: expect.any(Number) },
+      }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Gõ số chứng từ hoặc tên…"), "20261030");
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        DOCUMENTS,
+        expect.objectContaining({
+          params: { kind: "CONTRACT", q: "20261030", limit: expect.any(Number) },
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("option", { name: /HD-20261112-700101/ })).not.toBeInTheDocument(),
+    );
+    await userEvent.click(screen.getByRole("option", { name: /HD-20261030-700085/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Gắn" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${BASE}/contexts`, { kind: "CONTRACT", id: "c1" }),
+    );
+  });
+
+  it("leaves out a document already attached to the conversation", async () => {
+    renderAttach();
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Loại chứng từ/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Thiết kế" }));
+    await openComboboxList(userEvent, "Chứng từ");
+    expect(await screen.findByRole("option", { name: /Hộp giấy logo đỏ/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: /Ly giấy 12oz logo xanh/ }),
+    ).not.toBeInTheDocument();
   });
 });
