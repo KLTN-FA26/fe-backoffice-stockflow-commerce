@@ -30,8 +30,6 @@ function formFieldOf(path: string): keyof PrintDefaultsValues | null {
     case "allowedFileFormats":
     case "maxFileSizeMb":
     case "allowedFontCodes":
-    case "topFoldMm":
-    case "handle":
       return name;
     default:
       return null;

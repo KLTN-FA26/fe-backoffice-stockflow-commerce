@@ -17,7 +17,6 @@ import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import { loadGlb } from "./load";
 import { measureModel } from "./measure";
-import { DEFAULT_MODEL_DEFAULTS } from "./measure-types";
 import { bagModelSchema, cupModelSchema } from "./model-types";
 
 const { maxFileBytes: MAX_FILE_BYTES, maxTriangles: MAX_TRIANGLES } = MODEL3D_LIMITS;
@@ -508,10 +507,30 @@ describe("measureModel: bag", () => {
       gussetMm: expect.closeTo(80, 1),
       heightMm: expect.closeTo(160, 1),
       topFoldMm: 0,
-      handle: DEFAULT_MODEL_DEFAULTS.handle,
+      bottomMarginMm: 0,
       material: "kraft-brown",
     });
+    expect(r.model).not.toHaveProperty("handle");
     expect(bagModelSchema.safeParse(r.model).success).toBe(true);
+  });
+
+  // kltn-docs 01 §4.10 (2026-12-03): the bands are the body above and below the print faces; a handle is a trim
+  it("measures the top fold and bottom margin from the body round the print faces, not from a handle", () => {
+    const faces = allBag();
+    for (const face of faces) face.position.y = 10; // print from 10 to 170 mm
+    const plain = (y0: number, y1: number) =>
+      quad([
+        [-60, y1, 40],
+        [-60, y0, 40],
+        [60, y0, 40],
+        [60, y1, 40],
+      ]);
+    const hem = named("hem", plain(170, 200));
+    const base = named("base", plain(0, 10));
+    const handle = named("handle-front", plain(200, 260));
+    const r = measure(rootOf(...faces, hem, base, handle));
+    expect(r.issues).toEqual([]);
+    expect(r.model).toMatchObject({ heightMm: 200, topFoldMm: 30, bottomMarginMm: 10 });
   });
 
   it("refuses faces on different stocks: a bag is one stock (kltn-docs 01 §4.10, 2026-12-02)", () => {
