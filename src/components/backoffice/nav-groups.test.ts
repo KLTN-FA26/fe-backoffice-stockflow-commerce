@@ -87,8 +87,6 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.standardPrices.list,
       ADMIN_ROUTES.customerPrices.list,
       ADMIN_ROUTES.quotes.list,
-      // VC-12: duyệt giá xe vượt ngân sách cạnh báo giá (nơi ra ngân sách vận chuyển)
-      ADMIN_ROUTES.freightOverruns.list,
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
       ADMIN_ROUTES.orders.list,

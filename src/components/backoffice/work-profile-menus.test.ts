@@ -436,7 +436,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Duyệt & điều phối",
         [
           "quotes:Duyệt giá & báo giá",
-          "freight-overruns:Duyệt giá xe vượt ngân sách",
           "contracts:Duyệt điều khoản & ký",
           "assignment:Phân công khách",
           "leads:Khách tiềm năng",
