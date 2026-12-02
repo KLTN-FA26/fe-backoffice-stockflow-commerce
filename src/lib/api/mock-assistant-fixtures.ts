@@ -147,17 +147,34 @@ export function mockCarton(lpn: string) {
   };
 }
 
+/**
+ * Tên nhà sản xuất / mã lệnh dài cỡ dữ liệu thật trên VPS (vòng sửa 2): bảng "Cần đôn đốc" phải vừa 1366px cả với tên
+ * dài nhất. Dữ liệu minh hoạ.
+ */
+const LONG_PRODUCER = "Công ty TNHH Hộp Giấy Việt Nam Xuất Khẩu Toàn Cầu";
 const FOLLOW_UPS = [
-  { reason: "LATE", priority: "HIGH", daysLate: 3, producer: "Xưởng in mẫu A" },
-  { reason: "PRODUCER_OVERDUE", priority: "HIGH", daysLate: 1, producer: null },
-  { reason: "AT_RISK", priority: "MEDIUM", daysLate: null, producer: "Xưởng in mẫu B" },
+  { reason: "LATE", priority: "HIGH", daysLate: 10, producer: LONG_PRODUCER },
+  { reason: "PRODUCER_OVERDUE", priority: "HIGH", daysLate: 9, producer: null },
+  {
+    reason: "PRODUCER_OVERDUE",
+    priority: "HIGH",
+    daysLate: 7,
+    producer: "Xưởng Túi Giấy Xanh Hưng Yên Chi Nhánh Bắc Ninh",
+  },
+  {
+    reason: "AT_RISK",
+    priority: "MEDIUM",
+    daysLate: null,
+    producer: "Công ty TNHH In Bao Bì Đồng Nai",
+  },
+  { reason: "AT_RISK", priority: "MEDIUM", daysLate: null, producer: LONG_PRODUCER },
   { reason: "DUE_SOON", priority: "LOW", daysLate: null, producer: "Xưởng in mẫu A" },
 ] as const;
 
 export function mockFollowUps() {
   const items = FOLLOW_UPS.map((f, n) => ({
     productionOrderId: ID("9d00", n + 1),
-    code: `PRD-MOCK-000${n + 1}`,
+    code: `PRD-2026110${n + 1}-708${n + 1}`,
     producer: f.producer,
     status: "IN_PRODUCTION",
     reason: f.reason,

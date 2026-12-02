@@ -10,7 +10,13 @@ import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 
 import { labelOf, priorityTone } from "../../selectors";
 import { AssistantChip } from "../AssistantChip";
-import { CodeCell, multiHeaderFilter, textHeaderFilter, TruncatedText } from "../list-cells";
+import {
+  CodeCell,
+  multiHeaderFilter,
+  NAME_WIDTH,
+  textHeaderFilter,
+  TruncatedText,
+} from "../list-cells";
 
 import type { ReactNode } from "react";
 import type { FollowUpColumn } from "@/constants/assistant-lists";
@@ -81,7 +87,7 @@ export function followUpColumns(): ColumnDef<FollowUpItem>[] {
     {
       key: C.PRODUCER,
       header: col.producer,
-      cell: (row) => <TruncatedText value={row.producer} />,
+      cell: (row) => <TruncatedText value={row.producer} width={NAME_WIDTH.producer} />,
     },
     {
       key: C.REASON,

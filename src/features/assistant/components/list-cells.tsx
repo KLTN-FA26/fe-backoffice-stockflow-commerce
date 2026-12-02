@@ -39,13 +39,24 @@ export function OptionalText({
 }
 
 /**
+ * Độ rộng tối đa của các ô tên trên hai trang danh sách trợ lý (vòng sửa 2): đo bằng CDP ở 1366×768 với tên dài nhất của
+ * dữ liệu thật — 176px làm "Cần đôn đốc" thừa 60px, "Cần thu" thừa 51px. 112–128px để cột mặc định vừa khung, còn dư ≥ 25px
+ * cho icon lọc / sắp xếp trên header. Tên đủ nằm ở `title`.
+ */
+export const NAME_WIDTH = {
+  customer: "max-w-32",
+  installment: "max-w-28",
+  producer: "max-w-32",
+} as const;
+
+/**
  * Tên dài (khách hàng, nhà sản xuất, tên đợt): một dòng, cắt bằng "…", tên đủ ở `title` — để cột mặc định vừa 1366px
  * (data-table-mode-a) mà không mất chữ.
  */
 export function TruncatedText({
   value,
   className = CELL.name,
-  width = "max-w-44",
+  width = NAME_WIDTH.customer,
 }: {
   value: string | null | undefined;
   className?: string;

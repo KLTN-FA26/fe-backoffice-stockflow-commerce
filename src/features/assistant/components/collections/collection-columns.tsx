@@ -13,6 +13,7 @@ import {
   CodeCell,
   multiHeaderFilter,
   OptionalText,
+  NAME_WIDTH,
   textHeaderFilter,
   TruncatedText,
 } from "../list-cells";
@@ -78,7 +79,7 @@ export function collectionColumns(
     {
       key: C.CUSTOMER,
       header: col.customer,
-      cell: (row) => <TruncatedText value={row.customer.name} />,
+      cell: (row) => <TruncatedText value={row.customer.name} width={NAME_WIDTH.customer} />,
     },
     {
       key: C.SALESPERSON,
@@ -88,7 +89,9 @@ export function collectionColumns(
     {
       key: C.INSTALLMENT,
       header: col.installment,
-      cell: (row) => <TruncatedText value={row.label} className={CELL.text} width="max-w-40" />,
+      cell: (row) => (
+        <TruncatedText value={row.label} className={CELL.text} width={NAME_WIDTH.installment} />
+      ),
     },
     {
       key: C.AMOUNT_DUE,

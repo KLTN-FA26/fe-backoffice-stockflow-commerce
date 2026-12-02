@@ -21,6 +21,7 @@ import {
   DEFAULT_COLLECTION_COLUMNS,
   REQUIRED_COLLECTION_COLUMNS,
 } from "./collection-columns";
+import { NAME_WIDTH } from "../list-cells";
 import { CollectionsList } from "./CollectionsList";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -267,5 +268,32 @@ describe("CollectionsList — cột mặc định vừa 1366px (vòng sửa 1, m
     await screen.findByRole("link", { name: "HD-20261101-000045-1" });
     const row = rowOf("HD-20261101-000045-1");
     expect(within(row).getAllByText(SECOND?.orderNumber ?? "")).toHaveLength(1);
+  });
+});
+
+describe("CollectionsList — tên / mã dài cỡ dữ liệu thật (vòng sửa 2)", () => {
+  const LONG = "Công ty Cổ phần Thương mại Dịch vụ Bao Bì Minh Phát Sài Gòn";
+  const LONG_LABEL = "Thanh toán sau giao hàng 30 ngày";
+
+  it("khách / đợt dài: giới hạn rộng (NAME_WIDTH) + truncate + title; hợp đồng dài vẫn là link", async () => {
+    const base = collectionsFixture.items[0];
+    if (!base) throw new Error("fixture trống");
+    setup({
+      list: () => ({
+        items: [
+          {
+            ...base,
+            contractNumber: "HD-20261117-000123-1",
+            customer: { ...base.customer, name: LONG },
+            label: LONG_LABEL,
+          },
+        ],
+        total: 1,
+        truncated: false,
+      }),
+    });
+    expect(await screen.findByRole("link", { name: "HD-20261117-000123-1" })).toBeInTheDocument();
+    expect(screen.getByTitle(LONG)).toHaveClass("truncate", NAME_WIDTH.customer);
+    expect(screen.getByTitle(LONG_LABEL)).toHaveClass("truncate", NAME_WIDTH.installment);
   });
 });

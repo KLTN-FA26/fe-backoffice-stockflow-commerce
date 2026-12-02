@@ -12,6 +12,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import {
   findCollectable,
   mockCollectionItems,
+  mockCollectionRows,
   mockMatchSuggestions,
   mockNextSteps,
   mockReminderDraft,
@@ -98,7 +99,7 @@ export function registerAssistantMockRoutes(): void {
     "GET",
     A.collections,
     guard([P.collections], () => {
-      const items = mockCollectionItems();
+      const items = mockCollectionRows();
       return ok({ items: items.slice(0, 50), total: items.length, truncated: items.length > 50 });
     }),
   );

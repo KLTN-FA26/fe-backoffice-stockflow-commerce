@@ -21,6 +21,7 @@ import {
   FOLLOW_UP_COLUMN_ORDER,
   REQUIRED_FOLLOW_UP_COLUMNS,
 } from "./follow-up-columns";
+import { NAME_WIDTH } from "../list-cells";
 import { FollowUpsList } from "./FollowUpsList";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -227,5 +228,23 @@ describe("FollowUpsList — cột mặc định vừa 1366px (vòng sửa 1, m�
     const producer = screen.getByText("Xưởng In Hoà Bình");
     expect(producer).toHaveAttribute("title", "Xưởng In Hoà Bình");
     expect(producer).toHaveClass("truncate");
+  });
+});
+
+describe("FollowUpsList — tên / mã dài cỡ dữ liệu thật (vòng sửa 2)", () => {
+  const LONG = "Công ty TNHH Hộp Giấy Việt Nam Xuất Khẩu Toàn Cầu";
+
+  it("nhà sản xuất dài: giới hạn rộng (NAME_WIDTH) + truncate + title đủ tên; mã dài vẫn là link", async () => {
+    setup({
+      list: () => ({
+        ...TWO,
+        items: [{ ...BASE, code: "PRD-20261105-7087", producer: LONG }],
+        total: 1,
+      }),
+    });
+    expect(await screen.findByRole("link", { name: "PRD-20261105-7087" })).toBeInTheDocument();
+    const producer = screen.getByTitle(LONG);
+    expect(producer).toHaveClass("truncate", NAME_WIDTH.producer);
+    expect(producer).toHaveTextContent(LONG);
   });
 });

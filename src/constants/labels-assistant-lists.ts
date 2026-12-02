@@ -72,7 +72,8 @@ export const FOLLOW_UPS_LABELS = {
     expectedCompletion: "Hạn hoàn thành",
     neededBy: "Ngày cần",
     daysLate: "Trễ (ngày)",
-    cartons: "Đã nhận / tổng thùng",
+    // Ngắn để cột vừa 1366px (vòng sửa 2); ô hiện "đã nhận / tổng" số thùng
+    cartons: "Đã nhận / tổng",
     affects: "Đơn bị ảnh hưởng",
   },
   reasonFilter: "Lý do",
