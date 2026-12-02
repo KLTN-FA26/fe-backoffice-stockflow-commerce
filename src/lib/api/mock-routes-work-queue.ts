@@ -26,4 +26,6 @@ export function registerWorkQueueMockRoutes(): void {
   registerMockRoute("GET", API.contractCreditReviews, emptyPage);
   // Cùng nguồn với danh sách ca giao thất bại của mock (luôn rỗng — `mock-routes-order-delivery-failures`)
   registerMockRoute("GET", API.deliveryFailureCount, () => ok({ count: 0 }));
+  // Mock chưa có lượt duyệt thiết kế theo dự án (docs 12 §4.10) — hàng chờ của Điều phối sản xuất
+  registerMockRoute("GET", API.designReviewRounds, emptyPage);
 }

@@ -70,6 +70,17 @@ const BUSY: readonly (readonly [string, Record<string, string>, number])[] = [
   [API.refunds, { outstanding: "true" }, 3],
   [API.returns, { status: "SETTLEMENT_PENDING" }, 0],
   [API.returns, { vatAdjustment: "true" }, 0],
+  // Kho và sản xuất — theo phạm vi kho của người xem
+  [API.goodsReceipts, { status: "DRAFT" }, 2],
+  [API.returnReceipts, { status: "DRAFT" }, 1],
+  [API.stockAdjustments, { status: "PENDING_APPROVAL" }, 2],
+  [API.shipments, { status: "READY_TO_DISPATCH" }, 4],
+  [API.loads, { status: "PLANNED" }, 1],
+  [API.loads, { status: "LOADING" }, 1],
+  [API.loads, { status: "VEHICLE_BOOKED" }, 2],
+  [API.carrierEvents, { result: "ERRORS", open: "true" }, 1],
+  [API.productionOrders, { status: "DRAFT" }, 1],
+  [API.designReviewRounds, {}, 2],
 ];
 
 function keyOf(path: string, params: Iterable<[string, string]>): string {
