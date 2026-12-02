@@ -89,9 +89,19 @@ describe("buildOrderFlowLinks", () => {
     expect(links[1]?.href).toBe("/admin/load-plans/create?warehouse=w1&shipment=s1");
   });
 
-  it("lô đã nằm trong kế hoạch (không còn ứng viên) → không có nút lập kế hoạch", () => {
-    const links = build({ shipments: [shipmentRow()], unplannedShipmentIds: new Set() });
-    expect(links.map((l) => l.label)).toEqual(["Mở lô giao SO-1-S1"]);
+  it("lô đã nằm trong kế hoạch → không có nút lập kế hoạch, có nút mở kế hoạch (cần quyền đọc kế hoạch)", () => {
+    const shipments = [shipmentRow({ loadPlanId: "lp1", loadPlanCode: "LP-20261202-0001" })];
+    const links = build({ shipments, unplannedShipmentIds: new Set() });
+    expect(links.map((l) => l.label)).toEqual([
+      "Mở lô giao SO-1-S1",
+      "Mở kế hoạch xếp xe LP-20261202-0001",
+    ]);
+    expect(links[1]?.href).toBe("/admin/load-plans/lp1");
+    const noPlanRead = build({
+      shipments,
+      perms: [SHIPMENT_PERMISSIONS.read],
+    });
+    expect(noPlanRead.map((l) => l.label)).toEqual(["Mở lô giao SO-1-S1"]);
   });
 
   it("lô đã lên chuyến → thêm nút mở chuyến xe; lô đã huỷ bị bỏ", () => {

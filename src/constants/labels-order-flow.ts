@@ -10,5 +10,6 @@ export const ORDER_FLOW_LABELS = {
   openShipment: (code: string) => `Mở lô giao ${code}`,
   planLoad: "Lập kế hoạch xếp xe",
   planLoadOf: (code: string) => `Lập kế hoạch xếp xe cho ${code}`,
+  openLoadPlan: (code: string) => `Mở kế hoạch xếp xe ${code}`,
   openLoad: (code: string) => `Mở chuyến xe ${code}`,
 } as const;

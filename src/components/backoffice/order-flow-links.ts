@@ -93,6 +93,13 @@ function shipmentLinks(input: Input): OrderFlowLink[] {
         label: shipments.length > 1 ? L.planLoadOf(shipment.code) : L.planLoad,
         href: ADMIN_ROUTES.loadPlans.createFor(shipment.warehouseId, shipment.shipmentId),
       });
+    // Kế hoạch xếp xe đang giữ kiện của lô (BE `loadPlanId` / `loadPlanCode`)
+    if (can(LOAD_PLAN_PERMISSIONS.read) && shipment.loadPlanId)
+      out.push({
+        key: `plan-open-${shipment.loadPlanId}`,
+        label: L.openLoadPlan(shipment.loadPlanCode ?? shipment.loadPlanId),
+        href: ADMIN_ROUTES.loadPlans.detail(shipment.loadPlanId),
+      });
     // Chuyến xe: SHIPMENT_PERMISSIONS.read cũng là quyền đọc chuyến (BE `DispatchController` GET)
     if (canOpen && shipment.loadId)
       out.push({
