@@ -52,6 +52,27 @@ describe("CARTON_TRANSITIONS (docs 08 §5.2; BE PackageStatus của 4C-6)", () =
   });
 });
 
+describe("cartonCheckAccess — canHandOver (docs 08 BR-12)", () => {
+  const withHandOver = (permission: boolean): TestIdentity => ({
+    permissions: [
+      ...IDENTITIES.warehouseManager.permissions,
+      ...(permission ? (["fulfillment-packing-assignment:UPDATE"] as const) : []),
+    ],
+  });
+
+  it("chỉ khi phiên In Progress và có mã quyền giao phiên (không đọc tên vai trò)", () => {
+    const granted = actorOf(withHandOver(true));
+    expect(cartonCheckAccess(session(startedSession()), granted).canHandOver).toBe(true);
+    expect(cartonCheckAccess(session(apiSession()), granted).canHandOver).toBe(false);
+    expect(
+      cartonCheckAccess(session(startedSession()), actorOf(withHandOver(false))).canHandOver,
+    ).toBe(false);
+    expect(
+      cartonCheckAccess(session(startedSession({ status: "COMPLETED" })), granted).canHandOver,
+    ).toBe(false);
+  });
+});
+
 describe("cartonCheckAccess — BR-06: chỉ người bắt đầu phiên hoặc quản lý kho thao tác", () => {
   it("phiên Pending + NV kho (packing:UPDATE): bắt đầu được, chưa quét / hoàn tất được", () => {
     const access = cartonCheckAccess(session(apiSession()), actorOf(IDENTITIES.warehouseStaff));

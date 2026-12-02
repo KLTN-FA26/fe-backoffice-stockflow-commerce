@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, UserRoundCog } from "lucide-react";
 
 import {
   cartonCheckHoldReasonLabel,
@@ -14,13 +14,16 @@ import {
 import { useWorkspaceHref } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
 
+import { assigneeLabel } from "../primitives";
 import { CARTON_CHECK_BUTTON as BUTTON } from "./StartCheckButton";
 import { CompleteDialog } from "./CompleteDialog";
+import { HandOverDialog } from "./HandOverDialog";
 import { StartCheckButton } from "./StartCheckButton";
 
 import type { CartonCheckAccess } from "@/features/fulfillment/carton-check-lifecycle";
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
+import type { FulfillmentTask } from "@/features/fulfillment/types";
 
 const N = UI_LABELS.cartonCheck.notice;
 
@@ -41,21 +44,33 @@ export function CartonCheckStatusCard({
   access,
   actor,
   waitingPick,
+  task,
 }: {
   session: CartonCheckSession;
   access: CartonCheckAccess;
   actor: FulfillmentActor;
   /** Lấy hàng chưa xong (theo task) → chưa bắt đầu kiểm được, ẩn nút Bắt đầu. */
   waitingPick: boolean;
+  /** Task đọc được (cần fulfillment-pick-lists:READ) — biết người được gán lấy hàng để hỏi lại khi người khác bắt đầu. */
+  task?: FulfillmentTask;
 }) {
   const href = useWorkspaceHref();
-  const [dialog, setDialog] = useState<"complete" | null>(null);
+  const [dialog, setDialog] = useState<"complete" | "handover" | null>(null);
   const idle = waitingPick ? N.waitingPick : noActionText(session, access);
 
   return (
     <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
       <div className="space-y-2">
-        {access.canStart && !waitingPick && <StartCheckButton session={session} />}
+        {access.canStart && !waitingPick && (
+          <StartCheckButton
+            session={session}
+            otherAssignee={
+              task?.assignedUserId && task.assignedUserId !== actor.userId
+                ? { label: assigneeLabel(task.assignedUserId, task.assignedUserName, actor.userId) }
+                : null
+            }
+          />
+        )}
         {access.canWork && (
           <Button
             type="button"
@@ -65,6 +80,17 @@ export function CartonCheckStatusCard({
             className={BUTTON}
           >
             <CheckCircle2 className="size-3.5" /> {UI_LABELS.cartonCheck.action.complete}
+          </Button>
+        )}
+        {access.canHandOver && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setDialog("handover")}
+            className={BUTTON}
+          >
+            <UserRoundCog className="size-3.5" /> {UI_LABELS.cartonCheck.handOver.action}
           </Button>
         )}
         {access.canWork && session.holdReason && (
@@ -85,6 +111,9 @@ export function CartonCheckStatusCard({
       </div>
       {dialog === "complete" && (
         <CompleteDialog session={session} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "handover" && (
+        <HandOverDialog session={session} onClose={() => setDialog(null)} />
       )}
     </section>
   );

@@ -117,6 +117,24 @@ export async function startCartonCheck(taskId: string): Promise<CartonCheckSessi
 }
 
 /**
+ * Quản lý kho giao phiên đang làm cho nhân viên kho khác (docs 08 BR-12): người nhận thành người bắt đầu mới. 400
+ * `VALIDATION_FAILED` (assignedUserId) nếu người đó không nhận được; 409 `PACK_STATE_CONFLICT` khi phiên không còn
+ * In Progress hoặc người đó đã giữ phiên.
+ */
+export async function handOverCartonCheck({
+  taskId,
+  assignedUserId,
+}: {
+  taskId: string;
+  assignedUserId: string;
+}): Promise<CartonCheckSession> {
+  const { data } = await api.put<unknown>(`${taskPath(taskId)}/packing-assignment`, {
+    assignedUserId,
+  });
+  return parseSession(data);
+}
+
+/**
  * Một LPN được quét (docs 08 §4.2 bước 3): thùng To Check → Checked; quét lại thùng đã kiểm → 200, không đổi gì;
  * LPN không thuộc task → 409 `CARTON_NOT_IN_TASK`.
  */

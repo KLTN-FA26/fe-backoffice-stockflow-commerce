@@ -121,6 +121,7 @@ function CartonCheckStationBody({
               access={access}
               actor={actor}
               waitingPick={waitingPick}
+              task={task}
             />
           </div>
         </div>
