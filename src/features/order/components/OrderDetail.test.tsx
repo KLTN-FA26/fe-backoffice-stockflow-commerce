@@ -189,12 +189,10 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
     expect(await screen.findByText("Bạn chỉ có quyền xem đơn hàng.")).toBeInTheDocument();
   });
 
-  it("đơn PACKED + quyền huỷ nhưng không giữ đơn → hướng dẫn đi luồng trả hàng (BR-ORD-004), không nói 'đã giao'", async () => {
-    await renderDetail(CANCEL_ONLY, () => withStatus("PACKED"));
+  it("đơn PACKED đã lên xe + quyền huỷ → một dòng 'Đơn đã lên xe…', không nói 'đã giao'", async () => {
+    await renderDetail(CANCEL_ONLY, () => apiOrderWith({ status: "PACKED", loadingStarted: true }));
     expect(
-      await screen.findByText(
-        "Đơn đã đóng gói / bàn giao vận chuyển — không huỷ được, xử lý qua luồng trả hàng.",
-      ),
+      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
     ).toBeInTheDocument();
   });
 
@@ -211,9 +209,12 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
         holdReason: "ADDRESS",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
-    expect(await screen.findByText(/Đơn đang tạm giữ — việc gỡ giữ/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/bàn giao vận chuyển/)).not.toBeInTheDocument();
   });
 
@@ -991,13 +992,14 @@ describe("OrderDetail — số liệu BE luôn gửi (0 khi chưa có lô / chư
 });
 
 describe("OrderDetail — huỷ khi đã đóng gói (BE Order#requireNotPacked)", () => {
-  it("đơn ON_HOLD giữ từ PACKED (có packedAt) → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
+  it("đơn ON_HOLD giữ từ PACKED, đã lên xe → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
       apiOrderWith({
         status: "ON_HOLD",
         holdReason: "FRAUD",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
 

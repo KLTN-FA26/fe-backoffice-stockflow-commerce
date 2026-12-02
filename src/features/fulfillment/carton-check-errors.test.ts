@@ -214,6 +214,24 @@ describe("cartonCheckErrorMessage — lỗi quét nhãn vận chuyển (SPEC 02/
     );
   });
 
+  it.each([
+    ["LABEL_REPRINT_NEEDED", "Thùng này cần in lại nhãn"],
+    ["LPN_NOT_SCANNED_FIRST", "Hãy quét LPN trước"],
+    ["LABEL_CARTON_REMOVED", "Thùng đã loại"],
+    ["PACKING_SESSION_COMPLETED", "Phiên kiểm đã xong — quét nhãn mới khi xếp xe"],
+    ["PACK_STATE_CONFLICT", "Phiên kiểm thùng đã đổi, chưa làm được. Đã tải lại."],
+  ])("%s → câu tiếng Việt ngắn, không lộ chữ Anh của BE", (code, text) => {
+    const message = cartonCheckErrorMessage(apiError(409, code));
+    expect(message).toBe(text);
+    expect(message).not.toBe("English message");
+  });
+
+  it("LABEL_REPRINT_NEEDED / PACKING_SESSION_COMPLETED → tải lại phiên", () => {
+    for (const code of ["LABEL_REPRINT_NEEDED", "PACKING_SESSION_COMPLETED"]) {
+      expect(isStaleCartonCheckError(apiError(409, code))).toBe(true);
+    }
+  });
+
   it("nhãn đã loại / thùng chưa có nhãn / nhãn cũ là lỗi 'phiên đã đổi' → tải lại phiên", () => {
     for (const code of ["LABEL_VOIDED", "LABEL_CARTON_REMOVED", "LABEL_NOT_PRINTED"]) {
       expect(isStaleCartonCheckError(apiError(409, code))).toBe(true);

@@ -347,8 +347,7 @@ export const CARTON_CHECK_ERROR_MESSAGES = {
     "Chưa lấy hàng xong — kiểm thùng chỉ bắt đầu khi mọi thùng đã ở khu xuất hàng. Thùng ở khu chờ xuất thì quản lý kho phải chuyển cả tác vụ sang khu xuất hàng.",
   PACKING_TAKEN:
     "Phiên kiểm thùng này do nhân viên khác bắt đầu — chỉ người bắt đầu hoặc quản lý kho thao tác tiếp.",
-  PACK_STATE_CONFLICT:
-    "Trạng thái phiên kiểm thùng hoặc của đơn đã đổi (đơn đã huỷ, hoặc thùng đã bị loại) nên không thực hiện được. Dữ liệu đã được tải lại.",
+  PACK_STATE_CONFLICT: "Phiên kiểm thùng đã đổi, chưa làm được. Đã tải lại.",
   // Chỉ khi BE không gửi `details.holdReason`: câu theo từng lý do ở `CARTON_CHECK_HOLD_ERROR_MESSAGES`
   PACK_ORDER_ON_HOLD:
     "Đơn đang treo nên chưa dán nhãn hoặc hoàn tất kiểm thùng được — hỏi Sale gỡ treo (kèm ghi chú) rồi làm tiếp.",
@@ -374,7 +373,10 @@ export const CARTON_LABEL_SCAN_ERROR_MESSAGES = {
   LABEL_SCANNED_AS_LPN: "Đây là nhãn vận chuyển. Ô trên quét mã LPN.",
   LPN_SCANNED_AS_LABEL: "Đây là mã LPN. Ô dưới quét mã nhãn vận chuyển.",
   LABEL_NOT_IN_SESSION: "Nhãn này không thuộc đơn này.",
-  LABEL_CARTON_REMOVED: "Nhãn của thùng đã loại.",
+  LABEL_CARTON_REMOVED: "Thùng đã loại",
+  LABEL_REPRINT_NEEDED: "Thùng này cần in lại nhãn",
+  LPN_NOT_SCANNED_FIRST: "Hãy quét LPN trước",
+  PACKING_SESSION_COMPLETED: "Phiên kiểm đã xong — quét nhãn mới khi xếp xe",
   LABEL_NOT_PRINTED: "Thùng chưa có nhãn. Bấm In nhãn.",
 } as const;
 
@@ -469,6 +471,8 @@ export const CARTON_CHECK_STALE_ERROR_CODES = [
   "LABEL_VOIDED",
   "LABEL_CARTON_REMOVED",
   "LABEL_NOT_PRINTED",
+  "LABEL_REPRINT_NEEDED",
+  "PACKING_SESSION_COMPLETED",
 ] as const;
 
 /** Tên field BE (`FieldError.field`) của `VALIDATION_FAILED` → câu tiếng Việt. */
