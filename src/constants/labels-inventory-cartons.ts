@@ -143,5 +143,21 @@ export const CARTON_LIST_LABELS = {
       `Chỉ hiện ${shown} / ${total} biến động gần nhất — các dòng cũ hơn xem ở màn Lịch sử biến động.`,
     none: "—",
     loadFailed: "Không tải được — thử lại sau.",
+    // Trang chi tiết (backoffice-erp-ui B10–B16)
+    profile: "Hồ sơ thùng",
+    tabs: "Thông tin thêm của thùng",
+    lifecycle: "Vòng đời thùng",
+    /** Bước vòng đời theo `StockPackageStatus` BE: RECEIVING → IN_STOCK → CONSUMED | LOST. */
+    steps: {
+      receiving: "Đang nhận",
+      inStock: "Trong kho",
+      consumed: "Đã dùng hết",
+      lost: "Thất lạc",
+    },
+    location: "Kho · vị trí",
+    onHandOfNominal: "Còn / danh nghĩa",
+    unitPack: (unit: string) => `Đóng gói: ${unit}`,
+    pieces: "cái",
+    holdsTab: "Đơn đang giữ",
   },
 } as const;

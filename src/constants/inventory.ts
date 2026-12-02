@@ -171,8 +171,9 @@ export const INVENTORY_ROUTES = {
   adjustments: "/admin/inventory/adjustments",
   createAdjustment: "/admin/inventory/adjustments/create",
   adjustment: (id: string) => `/admin/inventory/adjustments/${encodeURIComponent(id)}`,
-  /** Thùng hàng (LPN) — tra cứu mọi thùng (docs 20 §4.1); `?lpn=` mở sẵn chi tiết một thùng. */
+  /** Thùng hàng (LPN) — tra cứu mọi thùng (docs 20 §4.1). */
   cartons: "/admin/inventory/cartons",
+  carton: (lpn: string) => `/admin/inventory/cartons/${encodeURIComponent(lpn)}`,
   // Cách ly / gỡ cách ly thùng (docs 20 §4.8): LPN trên URL `?lpn=`.
   quarantine: "/admin/inventory/quarantine",
 } as const;
