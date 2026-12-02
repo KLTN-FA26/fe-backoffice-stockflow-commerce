@@ -45,7 +45,6 @@ const BUSY: readonly (readonly [string, Record<string, string>, number])[] = [
   [API.salesContracts, { termsReview: "PENDING" }, 2],
   [API.salesContracts, { status: "CUSTOMER_SIGNED" }, 1],
   [API.products, { status: "PENDING_APPROVAL" }, 1],
-  [API.freightOverrunReviews, { status: "REQUESTED" }, 1],
   [API.customers, { salesOwnerState: "NEEDS_ASSIGNMENT" }, 2],
   [API.customers, { salesOwnerState: "UNASSIGNED" }, 4],
   [API.leads, { status: "NEW" }, 3],

@@ -61,6 +61,10 @@ export const ROLE_PERMISSIONS = {
     "chat-conversations:READ",
     "chat-conversations:CREATE",
     "chat-conversations:UPDATE",
+    // V20270210000300 (CHAT-HOP-DONG §2.4): câu hỏi nội bộ gửi đích danh
+    "chat-internal-requests:VIEW_PAGE",
+    "chat-internal-requests:READ",
+    "chat-internal-requests:UPDATE",
     // V20261111000000 (baseline): đọc thiết kế của khách và hộp yêu cầu báo giá — KHÔNG có design-designs:APPROVE.
     "design-designs:VIEW_PAGE",
     "design-designs:READ",
@@ -96,6 +100,10 @@ export const ROLE_PERMISSIONS = {
     "design-quote-requests:READ",
     "chat-conversations:VIEW_PAGE",
     "chat-conversations:READ",
+    // V20270210000300 (CHAT-HOP-DONG §2.4): câu hỏi nội bộ gửi đích danh
+    "chat-internal-requests:VIEW_PAGE",
+    "chat-internal-requests:READ",
+    "chat-internal-requests:UPDATE",
     // V20261230000100 / V20261230000200 (13 BR-04, 14 BR-10 sửa ngày 2026-11-26): giữ giá chuẩn, duyệt giá báo giá.
     "catalog-standard-prices:VIEW_PAGE",
     "catalog-standard-prices:READ",
@@ -122,6 +130,10 @@ export const ROLE_PERMISSIONS = {
     "design-designs:APPROVE",
     // V20270130000100 (§B2, QUYET-DINH B6): phiếu gửi đơn sản xuất và thông tin đơn vị sản xuất.
     "production-dispatch:READ",
+    // V20270210000300 (CHAT-HOP-DONG §2.4): câu hỏi nội bộ gửi đích danh
+    "chat-internal-requests:VIEW_PAGE",
+    "chat-internal-requests:READ",
+    "chat-internal-requests:UPDATE",
   ],
   ECOMMERCE_ADMIN: [
     "customer-customers:VIEW_PAGE",
@@ -221,6 +233,10 @@ export const ROLE_PERMISSIONS = {
     "einvoices-all-customers:READ",
     "einvoice-provider-calls:READ",
     "einvoice-mails:UPDATE",
+    // V20270210000300 (CHAT-HOP-DONG §2.4): câu hỏi nội bộ gửi đích danh
+    "chat-internal-requests:VIEW_PAGE",
+    "chat-internal-requests:READ",
+    "chat-internal-requests:UPDATE",
   ],
   CUSTOMER: [
     "customer-customers:VIEW_PAGE",
@@ -260,7 +276,7 @@ export function apiError(
 /** Giả lập `api.get/post/put` theo URL. Trả spy để kiểm tra params / body đã gửi. */
 export function mockApi(
   role: TestRole,
-  routes: { get?: RouteTable; post?: RouteTable; put?: RouteTable } = {},
+  routes: { get?: RouteTable; post?: RouteTable; put?: RouteTable; delete?: RouteTable } = {},
   /**
    * Phạm vi dữ liệu + kho được gán trả về ở `/identity/me/permissions` (BE #394). Mặc định `ALL`. `extra`: quyền thêm cho
    * một test (vd quyền mới của BE chưa có trong bộ theo vai trò ở trên).
@@ -286,17 +302,19 @@ export function mockApi(
       }
       const handler = table?.[url];
       if (!handler) throw new Error(`Không có mock cho ${method} ${url}`);
-      const params =
-        method === "GET"
-          ? (bodyOrConfig as { params?: unknown } | undefined)?.params
-          : config?.params;
-      const body = method === "GET" ? undefined : bodyOrConfig;
+      // GET and DELETE take (url, config); POST and PUT take (url, body, config)
+      const noBody = method === "GET" || method === "DELETE";
+      const params = noBody
+        ? (bodyOrConfig as { params?: unknown } | undefined)?.params
+        : config?.params;
+      const body = noBody ? undefined : bodyOrConfig;
       return { data: await handler(params, body) };
     };
   const get = vi.spyOn(api, "get").mockImplementation(wrap(routes.get, "GET"));
   const post = vi.spyOn(api, "post").mockImplementation(wrap(routes.post, "POST"));
   const put = vi.spyOn(api, "put").mockImplementation(wrap(routes.put, "PUT"));
-  return { get, post, put };
+  const del = vi.spyOn(api, "delete").mockImplementation(wrap(routes.delete, "DELETE"));
+  return { get, post, put, delete: del };
 }
 
 export function renderScreen(ui: React.ReactElement, role: TestRole, searchParams = "") {

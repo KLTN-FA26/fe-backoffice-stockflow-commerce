@@ -23,7 +23,6 @@ import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import {
   DESIGN_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
   FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
@@ -37,12 +36,11 @@ import {
 } from "@/constants/permissions";
 import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
 import { BankTransactionList } from "@/features/bank-transaction/components/BankTransactionList";
-import { ChatInbox } from "@/features/chat";
+import { ChatInbox } from "@/features/chat/__fixtures__/workspace";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
 import { ReviewRoundList } from "@/features/design-review";
 import { EInvoiceList } from "@/features/einvoice";
 import { ProjectQuoteRequestList } from "@/features/design-quote-request";
-import { FreightOverrunList } from "@/features/freight-overrun";
 import { AdjustmentList } from "@/features/inventory";
 import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
 import { ContractList } from "@/features/order/components/contract/ContractList";
@@ -65,6 +63,7 @@ import type { WorkHomeProfile, WorkQueueRow } from "@/features/dashboard";
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin",
   useSearchParams: () => new URLSearchParams(),
@@ -170,11 +169,6 @@ const TARGETS: Record<string, Target> = {
   [ADMIN_ROUTES.paymentSchedules]: {
     ui: () => <PaymentScheduleQueue />,
     extra: [PAYMENT_SCHEDULE_PERMISSIONS.read, PAYMENT_SCHEDULE_PERMISSIONS.approve],
-  },
-  // VC-12 (HOP-DONG-API §5.2): hàng chờ duyệt vượt ngân sách đọc `status` từ URL — gửi đúng `status=REQUESTED` như ô đếm
-  [ADMIN_ROUTES.freightOverruns.list]: {
-    ui: () => <FreightOverrunList />,
-    extra: [FREIGHT_OVERRUN_PERMISSIONS.read, FREIGHT_OVERRUN_PERMISSIONS.approve],
   },
   // Kho và sản xuất — bộ quyền test của Quản lý kho chưa chép các mã kho / vận chuyển của BE
   [ADMIN_ROUTES.receipts.list]: {
@@ -288,7 +282,6 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "payment-schedules-awaiting",
         "invoices-buyer-incomplete",
         "invoices-email-missing",
-        "freight-overrun-pending",
         "receipts-draft",
         "return-receipts-draft",
         "adjustments-pending",

@@ -112,7 +112,6 @@ export const WORK_QUEUE_LABELS = {
     termsReviewPending: "Hợp đồng chờ duyệt điều khoản",
     companySignaturePending: "Hợp đồng khách đã ký, chờ công ty ký",
     productsPendingApproval: "Sản phẩm chờ duyệt",
-    freightOverrunPending: "Chuyến xe vượt ngân sách chờ duyệt",
     customersNeedAssignment: "Khách cần giao lại Sale phụ trách",
     customersUnassigned: "Khách chưa có Sale phụ trách",
     newLeads: "Khách tiềm năng mới chưa giao Sale",

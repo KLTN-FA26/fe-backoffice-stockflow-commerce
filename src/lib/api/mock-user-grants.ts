@@ -14,6 +14,7 @@ import {
   FREIGHT_OVERRUN_PERMISSIONS,
   FREIGHT_REPORT_PERMISSIONS,
   CHAT_PERMISSIONS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_ADDRESS_PERMISSIONS,
@@ -333,6 +334,10 @@ const CHAT_AGENT = Object.values(CHAT_PERMISSIONS).filter(
   (code) => code !== CHAT_PERMISSIONS.supervise && code !== CHAT_PERMISSIONS.superviseRead,
 );
 const CHAT_ALL = Object.values(CHAT_PERMISSIONS);
+// CHAT-HOP-DONG §2.4 (V20270210000300): internal questions to a named colleague — SALES_STAFF, SALES_MANAGER,
+// SYSTEM_ADMIN, ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR. The person asked must hold UPDATE; holding it
+// never lets anyone read a conversation (16 BR-16).
+const CHAT_INTERNAL_REQUESTS = Object.values(CHAT_INTERNAL_REQUEST_PERMISSIONS);
 
 // Yêu cầu báo giá theo dự án — baseline BE V20261111000000: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN đều VIEW_PAGE + READ +
 // UPDATE; V20270130000100 (§3.5) thu UPDATE của SALES_MANAGER (Sale đóng yêu cầu, quản lý chỉ đọc). CREATE là của khách
@@ -396,6 +401,7 @@ const SALES_OWNER_ALL = [
 /** Explicit demo session responses keyed by existing staff IDs, never computed from roles. */
 export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   "USER-ADMIN-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ...Object.values(CONTRACT_ESIGN_PERMISSIONS),
     ...Object.values(SUPPLIER_PERMISSIONS),
     ...Object.values(PO_PERMISSIONS),
@@ -493,6 +499,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   ],
   // ACCOUNTANT: xem danh sách / chi tiết đơn (BE PR #148 "ACCREAD"); KHÔNG có hàng chờ yêu cầu huỷ
   "USER-ACC-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     // V20270203000130: Kế toán đọc báo cáo lãi lỗ vận chuyển (VC-15, §8 O-17)
     ...Object.values(FREIGHT_REPORT_PERMISSIONS),
     SUPPLIER_PERMISSIONS.viewPage,
@@ -532,6 +539,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     CUSTOMER_LOOKUP,
   ],
   "USER-SALE-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -555,6 +563,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-02": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -578,6 +587,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-03": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,

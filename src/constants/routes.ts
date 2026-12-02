@@ -79,6 +79,11 @@ export const ADMIN_ROUTES = {
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */
     agentsReport: `${ADMIN_BASE}/chat/reports/agents`,
+    /** CHAT-HOP-DONG D4: câu hỏi nội bộ — trang của người được hỏi (chỉ câu hỏi, không có hội thoại). */
+    requests: {
+      list: `${ADMIN_BASE}/chat/requests`,
+      detail: (id: string) => `${ADMIN_BASE}/chat/requests/${encodeURIComponent(id)}`,
+    },
   },
   quotes: {
     create: `${ADMIN_BASE}/quotes/create`,
@@ -279,11 +284,6 @@ export const ADMIN_ROUTES = {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
     /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
     freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
-  },
-  /** Chuyến xe chờ duyệt giá vượt ngân sách (VC-12, BE `GET /fulfillment/freight-overrun-reviews`). */
-  freightOverruns: {
-    list: `${ADMIN_BASE}/freight-overruns`,
-    detail: (id: string) => `${ADMIN_BASE}/freight-overruns/${encodeURIComponent(id)}`,
   },
   /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,

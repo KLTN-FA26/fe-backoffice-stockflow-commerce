@@ -31,12 +31,13 @@ export const NAV_GROUP_LABELS = {
  */
 export const NAV_ITEM_LABELS = {
   home: "Việc của bạn",
+  /** CHAT-HOP-DONG D4: câu hỏi nội bộ (người được hỏi trả lời ở đây, không đọc hội thoại). */
+  chatRequests: "Câu hỏi nội bộ",
   orderProgress: "Tiến độ đơn của khách",
   stockSummary: "Xuất–nhập–tồn",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** VC-12: hàng chờ duyệt giá xe vượt ngân sách chuyến. */
-  freightOverruns: "Duyệt giá xe vượt ngân sách",
   /** VC-13, VC-14: % dự phòng, ngưỡng duyệt, công tắc ghép đơn. */
   freightSettings: "Tham số vận chuyển",
   /** VC-15: phí thu khách so với cước đã đặt. */

@@ -54,8 +54,6 @@ export const STORAGE_KEYS = {
   adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
   /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
   adminOrderProgressConfig: "stockflow:admin:order-progress:config",
-  /** Chuyến xe chờ duyệt vượt ngân sách (VC-12) — số dòng / trang. */
-  adminFreightOverrunsConfig: "stockflow:admin:freight-overruns:config",
   /** Lãi lỗ vận chuyển (VC-15) — số dòng / trang. */
   adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
   /** Nhật ký đổi tham số vận chuyển (VC-13, VC-14) — số dòng / trang của hai bảng. */
@@ -77,4 +75,9 @@ export const STORAGE_KEYS = {
    * (HOP-DONG-API-1 §E1). Chỉ là tiện ích hiển thị của từng trình duyệt, không quyết định quyền.
    */
   workProfile: "stockflow.work-profile",
+  /**
+   * CHAT-HOP-DONG D12.4: bản nháp ô soạn chat theo hội thoại và theo chế độ (trả lời / ghi chú) —
+   * `${chatDraft}:${conversationId}`. Cá nhân, chỉ trên máy này, xoá khi gửi.
+   */
+  chatDraft: "stockflow:admin:chat:draft",
 } as const;

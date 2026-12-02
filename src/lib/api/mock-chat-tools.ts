@@ -12,7 +12,7 @@ import {
   clampSize,
   findConversation,
   guard,
-  inChargeError,
+  answersError,
   isError,
   pageIndex,
   READ,
@@ -30,6 +30,7 @@ import {
   openInstallmentsOf,
   unreadOf,
 } from "./mock-chat-store";
+import { logEvent } from "./mock-chat-workspace-store";
 import { bodyOf, ok, pageOf, queryOf, text } from "./mock-route-utils";
 
 import type { AxiosRequestConfig } from "axios";
@@ -39,6 +40,16 @@ import type { MockResponseShape } from "./mock-route-utils";
 
 const CONV = "/chat/conversations/:id";
 const RECENT = 10;
+/** BE `OrderStatus` ended (the pane lists the others, D13). */
+const CLOSED_ORDERS = [
+  "DELIVERED",
+  "COMPLETED",
+  "CANCELLED",
+  "CLOSED",
+  "RETURNED",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+];
 const SEARCH_MIN = 2;
 const SEARCH_MAX = 200;
 const CONTEXT_KINDS = [
@@ -81,9 +92,12 @@ async function attachContext(config: AxiosRequestConfig): Promise<MockResponseSh
   if (!kind || !refId) return chatError("VALIDATION_FAILED", REFUSAL.contextIncomplete);
   const c = findConversation(req.params.id ?? "");
   if (!c) return chatError("CHAT_CONVERSATION_NOT_FOUND");
-  if (documentOf(kind, refId)?.customerId !== c.customerId)
+  // 16 BR-02: the customer's own document; a PRODUCT comes from the catalogue (D12.6)
+  const found = documentOf(kind, refId);
+  if (!found || (kind !== "PRODUCT" && found.customerId !== c.customerId))
     return chatError("CHAT_CONTEXT_NOT_FOUND");
   attachContextRow(c, kind, refId);
+  logEvent(c, "CONTEXT_ATTACHED", req.caller.id);
   return detail(c, req.caller);
 }
 
@@ -147,8 +161,33 @@ async function overview(config: AxiosRequestConfig): Promise<MockResponseShape> 
         createdAt: d.createdAt,
       }));
   const people = await chatPeople();
+  const owed = openInstallmentsOf(customer.id);
   return ok({
     customerId: customer.id,
+    code: customer.code ?? null,
+    // D13: legal and contact data, the receivable standing over ALL open installments, the open orders
+    taxCode: customer.taxCode ?? null,
+    contactName: customer.contactName ?? null,
+    receivable: {
+      outstanding: owed.reduce((sum, i) => sum + i.outstanding, 0),
+      overdue: owed.filter((i) => i.overdue).reduce((sum, i) => sum + i.outstanding, 0),
+      currency: "VND",
+      openCount: owed.length,
+    },
+    openOrders: chatState()
+      .documents.filter(
+        (d) =>
+          d.kind === "ORDER" && d.customerId === customer.id && !CLOSED_ORDERS.includes(d.status),
+      )
+      .sort(newestFirst)
+      .map((d) => ({
+        id: d.id,
+        number: d.number,
+        status: d.status,
+        amount: d.amount,
+        currency: d.currency,
+        createdAt: d.createdAt,
+      })),
     name: customer.name,
     email: customer.email,
     phone: customer.phone,
@@ -198,7 +237,7 @@ async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape
         : "CHAT_CARD_ACTION_NOT_ALLOWED",
     );
   }
-  const refused = inChargeError(c, req.caller);
+  const refused = answersError(c, req.caller);
   if (refused) return refused;
   actCreateQuote(c, card);
   return ok(messageView(card, await chatPeople()));
@@ -210,7 +249,7 @@ async function transferDetails(config: AxiosRequestConfig): Promise<MockResponse
   if (isError(req)) return req;
   const c = findConversation(req.params.id ?? "");
   if (!c) return chatError("CHAT_CONVERSATION_NOT_FOUND");
-  const refused = inChargeError(c, req.caller);
+  const refused = answersError(c, req.caller);
   if (refused) return refused;
   const body = bodyOf(config);
   const installment = chatState().installments.find(

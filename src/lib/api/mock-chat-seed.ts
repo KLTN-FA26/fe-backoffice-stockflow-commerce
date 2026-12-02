@@ -66,6 +66,24 @@ export interface MockConversation {
   createdAt: string;
   lastMessageSeq: number;
   lastMessageAt: string | null;
+  // CHAT-HOP-DONG §2.2 / §3.1 (optional: the WF-02 seed rows above predate the overhaul; absent = null / false)
+  /** D3: opened about no document. */
+  general?: boolean;
+  /** D12.1: the first customer message not answered yet. */
+  awaitingReplySince?: string | null;
+  escalatedToId?: string | null;
+  escalatedAt?: string | null;
+  /** D8: the assigned agent's own reminder. */
+  snoozedUntil?: string | null;
+  snoozedBy?: string | null;
+  /** D7: a merged source is CLOSED into this conversation. */
+  mergedIntoId?: string | null;
+  mergedAt?: string | null;
+  mergedBy?: string | null;
+  /** BR-S08: back in the queue because its agent's account stopped working (shown first). */
+  requeuedAt?: string | null;
+  statusChangedAt?: string | null;
+  continuedFromId?: string | null;
 }
 
 export interface MockChatContext {
@@ -79,7 +97,16 @@ export interface MockChatContext {
 
 /** `CustomerDocument` (order/api) hoặc bản thiết kế (`kind: DESIGN`, `number` = tên). */
 export interface MockChatDocument {
-  kind: "QUOTE" | "ORDER" | "CONTRACT" | "PRODUCTION_ORDER" | "DESIGN";
+  kind:
+    | "QUOTE"
+    | "ORDER"
+    | "CONTRACT"
+    | "PRODUCTION_ORDER"
+    | "DESIGN"
+    | "DESIGN_PROJECT"
+    | "CUSTOMER_SKU"
+    | "PRODUCT"
+    | "EINVOICE";
   id: string;
   customerId: string;
   number: string;
@@ -112,6 +139,43 @@ export interface MockChatCustomer {
   email: string;
   phone: string;
   status: string;
+  /** D13 (overhaul customers only). */
+  code?: string;
+  taxCode?: string;
+  contactName?: string;
+}
+
+/** CHAT-HOP-DONG §2.3 `chat.internal_request`. */
+export interface MockInternalRequest {
+  id: string;
+  conversationId: string;
+  askedBy: string;
+  assigneeId: string;
+  contextId: string | null;
+  question: string;
+  status: "OPEN" | "ANSWERED" | "WITHDRAWN";
+  askedAt: string;
+  answer: string | null;
+  answeredAt: string | null;
+  withdrawnBy: string | null;
+  withdrawnAt: string | null;
+  withdrawnReason: "BY_STAFF" | "CONVERSATION_ENDED" | null;
+}
+
+/** `chat.conversation_event`, read as `ChatLogEntryView` (D12.2). */
+export interface MockChatEvent {
+  id: string;
+  conversationId: string;
+  type: string;
+  actorType: "AGENT" | "CUSTOMER" | "SYSTEM";
+  actorId: string | null;
+  at: string;
+  from: ChatConversationStatus | null;
+  to: ChatConversationStatus | null;
+  contextId: string | null;
+  targetUserId: string | null;
+  note: string | null;
+  detail: Record<string, unknown> | null;
 }
 
 export interface MockCannedResponse {
@@ -140,6 +204,8 @@ export interface MockChatSeed {
   customers: MockChatCustomer[];
   documents: MockChatDocument[];
   installments: MockChatInstallment[];
+  internalRequests: MockInternalRequest[];
+  events: MockChatEvent[];
 }
 
 /** Id của seed (khoá md5 ghi bên cạnh khi là `md5(...)::uuid`). */
@@ -331,6 +397,8 @@ export function chatSeed(now: number): MockChatSeed {
     ],
     documents: documents(now, at),
     installments: [o01Installment(now)],
+    internalRequests: [],
+    events: [],
   };
 }
 

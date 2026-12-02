@@ -9,7 +9,6 @@ import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
   FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
@@ -35,6 +34,7 @@ import {
   FileSignature,
   ChartColumn,
   MessageSquareText,
+  MessageCircleQuestion,
   MessagesSquare,
   FileText,
   FlaskConical,
@@ -58,7 +58,6 @@ import {
   PenTool,
   RadioTower,
   ReceiptText,
-  Scale,
   Settings2,
   ShieldCheck,
   ShieldAlert,
@@ -112,6 +111,7 @@ import {
   PRODUCT_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -346,6 +346,14 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: CHAT_PERMISSIONS.viewPage,
       },
       {
+        // CHAT-HOP-DONG D4: câu hỏi nội bộ gửi đích danh — Kế toán / QL kho chỉ thấy mục này (không đọc hội thoại)
+        id: "chat-requests",
+        label: NAV_ITEM_LABELS.chatRequests,
+        href: ADMIN_ROUTES.chat.requests.list,
+        icon: MessageCircleQuestion,
+        permission: CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage,
+      },
+      {
         id: "canned-responses",
         label: "Câu trả lời mẫu",
         href: ADMIN_ROUTES.chat.canned,
@@ -415,15 +423,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.quotes.list,
         icon: FileSignature,
         permission: QUOTE_PERMISSIONS.viewPage,
-      },
-      {
-        // VC-12: giá xe vượt ngân sách chuyến chờ Quản lý kinh doanh duyệt — cạnh báo giá (nơi ra ngân sách vận chuyển).
-        // Resource `fulfillment-freight-overruns` không có VIEW_PAGE: cổng theo READ (Điều phối cũng xem kết quả)
-        id: "freight-overruns",
-        label: NAV_ITEM_LABELS.freightOverruns,
-        href: ADMIN_ROUTES.freightOverruns.list,
-        icon: Scale,
-        permission: FREIGHT_OVERRUN_PERMISSIONS.read,
       },
       {
         id: "contracts",

@@ -20,7 +20,6 @@ import {
   ATTRIBUTE_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
   FREIGHT_REPORT_PERMISSIONS,
   CYCLE_COUNT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
@@ -355,12 +354,6 @@ describe("declared navigation permissions", () => {
   // Phí vận chuyển theo ngân sách xe (HOP-DONG-API §5.2 Menu): mỗi mục theo đúng mã của BE V20270203000130
   it.each([
     [
-      "duyệt vượt ngân sách theo fulfillment-freight-overruns:READ",
-      [FREIGHT_OVERRUN_PERMISSIONS.read],
-      NAV_ITEM_LABELS.freightOverruns,
-      ADMIN_ROUTES.freightOverruns.list,
-    ],
-    [
       "tham số vận chuyển với quyền đọc ngân sách (Sale)",
       [FREIGHT_BUDGET_SETTING_PERMISSIONS.read],
       NAV_ITEM_LABELS.freightSettings,
@@ -385,17 +378,13 @@ describe("declared navigation permissions", () => {
     mount();
     expect(await screen.findByRole("link", { name: label })).toHaveAttribute("href", href);
   });
-  it("thiếu quyền phí vận chuyển → không có ba mục; chỉ VIEW_PAGE báo cáo (thiếu READ) cũng ẩn", async () => {
+  it("thiếu quyền phí vận chuyển → không có hai mục; chỉ VIEW_PAGE báo cáo (thiếu READ) cũng ẩn", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { roles: [], permissions: [FREIGHT_REPORT_PERMISSIONS.viewPage], dataScope: "ALL" },
     });
     mount();
     expect(await screen.findByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
-    for (const label of [
-      NAV_ITEM_LABELS.freightOverruns,
-      NAV_ITEM_LABELS.freightSettings,
-      NAV_ITEM_LABELS.freightPnl,
-    ])
+    for (const label of [NAV_ITEM_LABELS.freightSettings, NAV_ITEM_LABELS.freightPnl])
       expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
   });
   it("Loại xe theo fulfillment-vehicle-types:VIEW_PAGE (BE PR #153)", async () => {

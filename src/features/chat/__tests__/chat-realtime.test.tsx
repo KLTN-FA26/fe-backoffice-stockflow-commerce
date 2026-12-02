@@ -5,7 +5,8 @@ import { CHAT_BADGE_POLL_MS, CHAT_LIVE_POLL_MS, CHAT_POLL_MS } from "@/constants
 import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
-import { ChatConversationScreen, ChatInbox, useStaffChatBadge } from "..";
+import { ChatThread, useStaffChatBadge } from "..";
+import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -64,6 +65,7 @@ vi.mock("@/lib/realtime", async () => {
 });
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -92,7 +94,11 @@ beforeEach(() => {
   socket.verifiers.clear();
   socket.statusSubscribers.clear();
 });
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const message = (over: Record<string, unknown>) =>
   chatMessageSchema.parse({ ...customerText, ...over });
@@ -155,7 +161,7 @@ function renderConversation(detail: () => unknown = () => myConversation) {
     },
     post: { [`${BASE}/read`]: () => null },
   });
-  const view = renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+  const view = renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return { api, client: view.client };
 }
 
@@ -296,7 +302,10 @@ describe("open conversation over the socket (A.3)", () => {
     const messages = client
       .getQueryCache()
       .find({ queryKey: chatKeys.messages(CONVERSATION_ID), exact: true });
-    expect(messages?.observers.map((observer) => observer.options.enabled)).toEqual([false]);
+    // The workspace unmounts the thread when access is lost: no observer left, or none enabled
+    expect(
+      messages?.observers.every((observer) => observer.options.enabled === false) ?? true,
+    ).toBe(true);
     const reads = { detail: getsOf(api, BASE), messages: getsOf(api, `${BASE}/messages`) };
     await act(async () => {
       window.dispatchEvent(new Event("focus"));
@@ -377,7 +386,7 @@ describe("staff queue over the socket (A.3)", () => {
       data: { ...myConversation, subject: "Báo giá ly logo xanh (đổi)", unread: 0 },
     });
     const row = await screen.findByRole("link", { name: /Báo giá ly logo xanh \(đổi\)/ });
-    expect(within(row).getByText("2")).toBeInTheDocument(); // my unread count, not the row's 0
+    expect(within(row).getByText(/2 tin chưa đọc/)).toBeInTheDocument(); // my unread count, not the row's 0
     await waitFor(() => expect(getsOf(api, "/chat/conversations")).toBe(reads + 1));
   });
 
