@@ -16,6 +16,8 @@ import {
 } from "../__fixtures__/chat";
 import { chatDraftKey } from "../components/composer/use-composer-draft";
 
+import type { PermissionCode } from "@/lib/auth";
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -33,7 +35,7 @@ const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 function renderThread(
   over: Record<string, unknown> = {},
   post: Record<string, (params: unknown, body?: unknown) => unknown> = {},
-  extra: string[] = [],
+  extra: readonly PermissionCode[] = [],
 ) {
   const api = mockApi(
     "SALES_STAFF",
