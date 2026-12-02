@@ -22,6 +22,13 @@ export const LONG_RUNNING_ROUTES: readonly { method: string; path: RegExp }[] = 
   { method: "POST", path: /^designs\/[^/]+\/reviews$/ },
   // Duyệt tất cả thiết kế còn chờ của một vòng duyệt dự án (BE DesignReviewRoundController).
   { method: "POST", path: /^design-review-rounds\/[^/]+\/approvals$/ },
+  // Trợ lý AI (kế hoạch v2 §4 FE-0): các lệnh gọi mô hình ngôn ngữ (viết nháp, tóm tắt, trả lời câu hỏi) thường lâu hơn
+  // 15 s; BE trả 503 ASSISTANT_UNAVAILABLE khi mô hình không trả lời, nên chờ đủ 120 s thay vì để BFF trả 502.
+  { method: "POST", path: /^assistant\/chat\/conversations\/[^/]+\/reply-draft$/ },
+  { method: "POST", path: /^assistant\/chat\/conversations\/[^/]+\/summary$/ },
+  { method: "POST", path: /^assistant\/collections\/[^/]+\/reminder-draft$/ },
+  { method: "POST", path: /^assistant\/production-follow-ups\/[^/]+\/message-draft$/ },
+  { method: "POST", path: /^assistant\/conversations\/[^/]+\/messages$/ },
 ];
 /**
  * `path` như axios (`/designs/…`) hoặc BFF (`designs/…`), có thể kèm query. Khớp chính xác từng đoạn: có tiền tố hay dấu

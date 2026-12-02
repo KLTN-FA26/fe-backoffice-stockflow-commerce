@@ -289,6 +289,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-putaway"),
     import("./mock-routes-putaway-trips"),
     import("./mock-routes-freight"),
+    import("./mock-routes-assistant"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -327,6 +328,7 @@ export function activateMockAdapter(): void {
       { registerPutawayMockRoutes },
       { registerPutawayTripMockRoutes },
       { registerFreightMockRoutes },
+      { registerAssistantMockRoutes },
     ]) => {
       registerAllMockRoutes();
       // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
@@ -371,6 +373,8 @@ export function activateMockAdapter(): void {
       registerLoadPlanMockRoutes();
       // Danh mục kho của module 06 (`/warehouses`)
       registerWarehouseMockRoutes();
+      // Trợ lý AI (`/assistant/...`); FE chỉ gọi khi bật cờ ASSISTANT_UI
+      registerAssistantMockRoutes();
     },
   );
 
