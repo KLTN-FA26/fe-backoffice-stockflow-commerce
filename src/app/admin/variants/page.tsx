@@ -1,12 +1,9 @@
-import { redirect } from "next/navigation";
-
-import { ADMIN_ROUTES } from "@/constants/routes";
+import { VariantList } from "@/features/product";
 
 /**
- * Màn "Thuộc tính biến thể" cũ dựng từ dữ liệu mẫu đã được thay bằng từ điển thuộc tính thật (BE PR
- * #113) ở `/admin/attributes`; trục của từng sản phẩm sửa trong trang chi tiết sản phẩm. Giữ route để
- * liên kết / dấu trang cũ không gãy.
+ * Quy cách (biến thể) của mọi sản phẩm — plan 2026-12-02 §5.2.1 (A3). Route này trước chỉ chuyển sang từ điển
+ * thuộc tính (màn "Thuộc tính biến thể" cũ); từ điển ở `/admin/attributes`.
  */
-export default function LegacyVariantAttributesPage() {
-  redirect(ADMIN_ROUTES.attributes);
+export default function VariantsPage() {
+  return <VariantList />;
 }

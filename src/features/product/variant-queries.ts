@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
@@ -26,11 +26,13 @@ import {
   uploadVariantMedia,
   withdrawVariantMedia,
 } from "./variant-api";
+import { listAllVariants } from "./variant-list-api";
 import { isStaleVariantError } from "./variant-errors";
 import { PRODUCT_HISTORY_ROOT } from "./queries";
 
 import type { AxisInput, DescriptiveEntry, ProductAttributes } from "./axes-schemas";
 import type { GeneratedVariants, VariantMedia } from "./variant-schemas";
+import type { VariantListParams } from "./variant-list-schemas";
 
 /** Khoá theo sản phẩm: mọi thay đổi biến thể / trục / ảnh chỉ làm mới đúng sản phẩm đó. */
 export const variantKeys = {
@@ -43,6 +45,8 @@ export const variantKeys = {
     ["variants", productId, variantId, "media"] as const,
   mediaUrl: (productId: string, variantId: string, mediaId: string, edge: number) =>
     ["variants", productId, variantId, "media", mediaId, edge] as const,
+  /** Danh sách biến thể của mọi sản phẩm (`GET /variants`); nằm dưới `all` nên làm mới chung với biến thể. */
+  catalogue: (params: VariantListParams) => ["variants", "catalogue", params] as const,
   /** Đơn vị tính / quy cách thùng của SKU (`carton-queries.ts`). */
   units: (productId: string, variantId: string) =>
     ["variants", productId, variantId, "units"] as const,
@@ -184,3 +188,12 @@ export const useGenerateVariants = withStaleRefetch(
   staleAxes,
   isStaleAttributeError,
 );
+
+/** Một trang danh sách biến thể của mọi sản phẩm; giữ trang cũ khi đổi lọc để bảng không nháy. */
+export function useAllVariants(params: VariantListParams) {
+  return useQuery({
+    queryKey: variantKeys.catalogue(params),
+    queryFn: ({ signal }) => listAllVariants(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}

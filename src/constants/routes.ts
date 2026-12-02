@@ -179,6 +179,8 @@ export const ADMIN_ROUTES = {
   },
   /** Từ điển thuộc tính (BE PR #113) — thay màn "Thuộc tính biến thể" dựng từ dữ liệu mẫu. */
   attributes: `${ADMIN_BASE}/attributes`,
+  /** Quy cách (biến thể) của mọi sản phẩm — BE `GET /variants` (plan 2026-12-02 §5.2.1). */
+  variants: `${ADMIN_BASE}/variants`,
   /** Thương hiệu & danh mục — BE `ProductTaxonomyController` (gate product-products). */
   taxonomy: {
     list: `${ADMIN_BASE}/taxonomy`,

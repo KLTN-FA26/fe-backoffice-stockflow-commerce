@@ -50,11 +50,12 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.overview)).toEqual([ADMIN_ROUTES.home]);
   });
 
-  it("Sản phẩm (01): khai báo danh mục, thuộc tính trước → sản phẩm (hồ sơ hàng tồn đã gộp vào Tồn kho)", () => {
+  it("Sản phẩm (01): khai báo danh mục, thuộc tính trước → sản phẩm → quy cách của mọi sản phẩm", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.product)).toEqual([
       ADMIN_ROUTES.taxonomy.list,
       ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.products.list,
+      ADMIN_ROUTES.variants,
     ]);
   });
 
@@ -219,7 +220,6 @@ const LEGACY_REDIRECTS = [
   "/admin/production-schedule",
   "/admin/put-backs",
   "/admin/putaway",
-  "/admin/variants",
 ];
 
 /** Mọi route tĩnh (không `[param]`) có `page.tsx` dưới `src/app/admin`. */

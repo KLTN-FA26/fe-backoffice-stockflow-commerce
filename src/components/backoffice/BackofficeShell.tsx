@@ -16,6 +16,7 @@ import {
   PRODUCT_TAXONOMY_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
+  VARIANT_PERMISSIONS,
 } from "@/constants/permissions";
 
 import {
@@ -292,6 +293,14 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.products.list,
         icon: Package,
         permission: PRODUCT_PERMISSIONS.viewPage,
+      },
+      {
+        // Quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1); BE `GET /variants` cần product-variants:READ.
+        id: "variants",
+        label: "Quy cách",
+        href: ADMIN_ROUTES.variants,
+        icon: Boxes,
+        permission: VARIANT_PERMISSIONS.read,
       },
     ],
   },
