@@ -5,4 +5,4 @@ export { RoleKpis } from "./components/RoleKpis";
 export { WorkQueueCard } from "./components/WorkQueueCard";
 export { WorkQueues } from "./components/WorkQueues";
 export { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-queues";
-export type { WorkQueueCardDef, WorkQueueRow } from "./work-queues";
+export type { WorkQueueCardDef, WorkQueueProfile, WorkQueueRow } from "./work-queues";

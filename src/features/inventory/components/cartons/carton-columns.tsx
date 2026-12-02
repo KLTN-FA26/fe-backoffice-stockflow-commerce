@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import { CARTON_LIST_COLUMNS as C, CARTON_LIST_LABELS as L } from "@/constants";
-import { stockStatusDisplay } from "@/constants/inventory";
+import { INVENTORY_ROUTES, stockStatusDisplay } from "@/constants/inventory";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CELL, EmptyCell, StackText, ViewAction } from "@/components/shared/column-helpers";
@@ -16,7 +18,7 @@ import type { CartonRow } from "@/features/inventory/quarantine-types";
 const H = L.column;
 
 /** Cột màn Thùng hàng; `sortable` ứng với `sort` của BE (`CARTON_SORT_KEYS` ở màn). */
-export function cartonColumns(onOpen: (row: CartonRow) => void): ColumnDef<CartonRow>[] {
+export function cartonColumns(): ColumnDef<CartonRow>[] {
   return [
     {
       key: C.LPN,
@@ -24,16 +26,13 @@ export function cartonColumns(onOpen: (row: CartonRow) => void): ColumnDef<Carto
       sortable: true,
       cell: (row) => (
         <span className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpen(row);
-            }}
+          <Link
+            href={INVENTORY_ROUTES.carton(row.lpn)}
+            onClick={(event) => event.stopPropagation()}
             className={`${CELL.code} hover:underline`}
           >
             {row.lpn}
-          </button>
+          </Link>
           <CopyButton value={row.lpn} />
         </span>
       ),
@@ -133,7 +132,9 @@ export function cartonColumns(onOpen: (row: CartonRow) => void): ColumnDef<Carto
       header: H.actions,
       align: "right",
       sticky: "right",
-      cell: (row) => <ViewAction label={L.openDetail(row.lpn)} onOpen={() => onOpen(row)} />,
+      cell: (row) => (
+        <ViewAction label={L.openDetail(row.lpn)} href={INVENTORY_ROUTES.carton(row.lpn)} />
+      ),
     },
   ];
 }

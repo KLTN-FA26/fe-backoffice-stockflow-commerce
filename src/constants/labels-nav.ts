@@ -47,9 +47,8 @@ export const WORK_PROFILE_LABELS = {
   sales: "Kinh doanh",
   "sales-lead": "Quản lý kinh doanh",
   finance: "Kế toán",
+  warehouse: "Kho",
   all: "Tất cả chức năng",
-  /** Nhãn ô chuyển bố cục ở chân sidebar (chỉ hiện khi người dùng khớp nhiều hồ sơ). */
-  switcher: "Bố cục menu",
 } as const;
 
 /**
@@ -111,6 +110,8 @@ export const WORK_PROFILE_ITEM_LABELS = {
     "einvoice-settings": "Thông tin phát hành",
     returns: "Trả hàng cần xử lý tài chính",
   },
+  // Hồ sơ Kho giữ bố cục danh mục `NAV_GROUPS` — không đổi tên mục nào
+  warehouse: {},
 } as const;
 
 /**
