@@ -354,10 +354,22 @@ describe('tab "Kho" tách riêng', () => {
     PUTAWAY_TASK_PERMISSIONS.viewPage,
   ];
 
-  it("ở màn gốc sidebar, bấm tab là tới gốc tab (vào thẳng kho được gán duy nhất, hoặc Danh mục kho)", async () => {
+  it("ở màn gốc sidebar, link tab trỏ thẳng trang đích (không qua trang gốc chuyển hướng)", async () => {
     navigation.pathname = ADMIN_ROUTES.home;
     await renderShell(PERMS);
-    expect(navLink("Kho")).toHaveAttribute("href", ADMIN_ROUTES.warehouseMap.root);
+    // Không giới hạn kho → Danh mục kho
+    expect(navLink("Kho")).toHaveAttribute("href", ADMIN_ROUTES.warehouses.list);
+  });
+
+  it("đang ở trong tab Kho, quay lại màn gốc rồi bấm Kho → chỉ mở màn con, không điều hướng", async () => {
+    navigation.pathname = ADMIN_ROUTES.warehouses.list;
+    await renderShell(PERMS);
+    const sidebarEl = document.querySelector<HTMLElement>('[data-sidebar="content"]');
+    if (!sidebarEl) throw new Error("Sidebar content not rendered");
+    await userEvent.click(within(sidebarEl).getByRole("button", { name: /^Quay lại Kho/ }));
+    expect(navLink("Kho")).not.toBeInTheDocument();
+    await userEvent.click(within(sidebarEl).getByRole("button", { name: /^Kho/ }));
+    expect(within(sidebarEl).getByRole("button", { name: /^Quay lại Kho/ })).toBeInTheDocument();
   });
 
   it("chưa vào kho nào → panel chỉ có Danh mục kho (chọn kho ở đó), không liệt kê kho", async () => {
