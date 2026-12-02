@@ -11,6 +11,7 @@ import {
   MessageCircle,
   RotateCcw,
   UserCheck,
+  UserRoundPlus,
   Users,
 } from "lucide-react";
 
@@ -38,6 +39,13 @@ export function ThreadMoreMenu({
   const items: (RowAction & { show: boolean })[] = [
     { show: actions.claim, label: L.claim, icon: UserCheck, onSelect: state.claim },
     { show: actions.takeOver, label: L.takeOver, icon: HandHelping, onSelect: state.takeOver },
+    {
+      // Also a header button on a wide pane; on a narrow one only here
+      show: actions.transfer || actions.assign,
+      label: actions.assign ? L.assign : L.transfer,
+      icon: UserRoundPlus,
+      onSelect: () => state.setDialog("transfer"),
+    },
     { show: actions.resume, label: L.resume, icon: MessageCircle, onSelect: state.resume },
     {
       show: actions.waitCustomer,

@@ -12,6 +12,7 @@ import { CannedPicker } from "../CannedPicker";
 
 import { Kbd } from "./ComposerTabs";
 
+import type { ReactNode } from "react";
 import type { ComposerMode } from "./ComposerTabs";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
@@ -24,6 +25,7 @@ const TOOL =
  */
 export function ComposerFooter({
   conversationId,
+  tabs,
   mode,
   file,
   canUseCanned,
@@ -36,6 +38,8 @@ export function ComposerFooter({
   onSend,
 }: {
   conversationId: string;
+  /** The mode tabs, on the same row as the tools (one compact row, owner feedback 2026-12-03). */
+  tabs: ReactNode;
   mode: ComposerMode;
   file: File | null;
   canUseCanned: boolean;
@@ -49,7 +53,9 @@ export function ComposerFooter({
 }) {
   const note = mode === "note";
   return (
-    <div className="flex flex-wrap items-center gap-1 px-2 pt-1 pb-2">
+    <div className="flex flex-wrap items-center gap-1 px-1.5 pb-1.5">
+      {tabs}
+      <span aria-hidden className="bg-border-default mx-1 h-5 w-px" />
       {!note && (
         <label className={TOOL} title={CHAT_COMPOSER_TOOL_LABELS.attach}>
           <Paperclip aria-hidden className="size-4" />

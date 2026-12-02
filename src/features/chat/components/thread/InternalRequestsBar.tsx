@@ -37,16 +37,13 @@ export function InternalRequestsBar({
   const open = (requests.data ?? []).filter((request) => request.status === "OPEN");
   if (open.length === 0) return null;
   return (
-    <div className="border-border-default bg-warning/10 border-b px-5 py-2 @2xl/pane:px-7">
+    <div className="border-border-default bg-warning/10 border-b px-4 py-0.5 @2xl/pane:px-6">
       <p className="sr-only">{L.barTitle}</p>
-      <ul className="space-y-1">
+      <ul>
         {open.map((request) => {
           const name = request.assignee.name ?? "";
           return (
-            <li
-              key={request.id}
-              className="text-ink-primary flex items-center gap-2 text-[0.8125rem]"
-            >
+            <li key={request.id} className="text-ink-primary flex h-7 items-center gap-2 text-xs">
               <Users aria-hidden className="text-warning-ink size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate" title={request.question}>
                 {L.asking(shortName(name) ?? name, null)} ·{" "}

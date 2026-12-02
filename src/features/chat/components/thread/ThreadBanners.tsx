@@ -17,7 +17,7 @@ import type { ChatConversation } from "../../schemas";
 import type { ThreadActionsState } from "./use-thread-actions";
 
 const BAR =
-  "border-border-default flex flex-wrap items-center gap-2 border-b px-5 py-2 text-[0.8125rem] @2xl/pane:px-7";
+  "border-border-default flex min-h-7 flex-wrap items-center gap-2 border-b px-4 py-0.5 text-xs @2xl/pane:px-6";
 
 /** D7 merged source (staff) and D8 the viewer's own snooze: one line each above the timeline. */
 export function ThreadBanners({
@@ -104,7 +104,7 @@ export function ThreadNotices({
         <p className={`${BAR} text-ink-secondary text-xs`}>{claimNote}</p>
       )}
       {owner.coverNote && (
-        <div className="px-5 pt-2 @2xl/pane:px-7">
+        <div className="px-4 pt-1.5 @2xl/pane:px-6">
           <SalesOwnerAccessNote access={{ blockedReason: null, coverNote: owner.coverNote }} />
         </div>
       )}

@@ -12,7 +12,7 @@ import { inboxTime, messagePreview } from "../../inbox-view";
 import { isInternalNote } from "../../selectors";
 import { customerInitials, shortCustomerName, statusChip } from "../../selectors-workspace";
 import { ChatAvatar } from "../ChatAvatar";
-import { ChatStatusPill } from "../ChatStatusPill";
+import { StatusDot } from "@/components/shared/StatusDot";
 
 import { WaitingBadge } from "./WaitingBadge";
 
@@ -58,42 +58,46 @@ export function ListItem({
     >
       <ChatAvatar initials={customerInitials(item.customerName)} />
       <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-start justify-between gap-2">
+          {/* Owner feedback 2026-12-03: the name may take two lines rather than be cut */}
           <span
             className={cn(
-              "text-ink-primary truncate text-sm",
+              "text-ink-primary line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]",
               unread ? "font-semibold" : "font-medium",
             )}
           >
             {shortCustomerName(item.customerName) || item.subject}
+            {unread && (
+              <span className="sr-only">, {CHAT_A11Y_LABELS.unreadBadge(item.unread)}</span>
+            )}
           </span>
           <span
-            className="text-ink-tertiary shrink-0 text-xs whitespace-nowrap tabular-nums"
+            className="text-ink-tertiary shrink-0 pt-px text-xs whitespace-nowrap tabular-nums"
             title={item.lastMessageAt ? formatDateTime(item.lastMessageAt) : undefined}
           >
             {item.lastMessageAt ? inboxTime(item.lastMessageAt) : ""}
           </span>
         </div>
-        <div className="mt-px flex items-center gap-2">
-          <span
-            className={cn(
-              "flex min-w-0 flex-1 items-center gap-1 text-[0.8125rem]",
-              unread ? "text-ink-primary font-medium" : "text-ink-secondary",
-            )}
-          >
-            {last && isInternalNote(last) && <Lock aria-hidden className="size-3 shrink-0" />}
-            <span className="truncate">
-              {mine && `${CHAT_LIST_LABELS.you}: `}
-              {preview ?? item.subject ?? CHAT_LIST_LABELS.noPreview}
-            </span>
+        <p
+          className={cn(
+            "mt-0.5 flex min-w-0 items-center gap-1 text-[0.8125rem]",
+            unread ? "text-ink-primary font-medium" : "text-ink-secondary",
+          )}
+        >
+          {last && isInternalNote(last) && <Lock aria-hidden className="size-3 shrink-0" />}
+          <span className="truncate">
+            {mine && `${CHAT_LIST_LABELS.you}: `}
+            {preview ?? item.subject ?? CHAT_LIST_LABELS.noPreview}
           </span>
-          <span className="shrink-0">
-            <WaitingBadge conversation={item} now={now} />
-          </span>
-        </div>
-        {ownerLine && <div className="text-ink-tertiary mt-0.5 truncate text-xs">{ownerLine}</div>}
-        <div className="mt-1.5 flex min-w-0 items-center gap-1.5">
-          <ChatStatusPill toneKey={chip.toneKey} label={chip.label} className="min-w-0" />
+        </p>
+        {ownerLine && <p className="text-ink-tertiary mt-0.5 truncate text-xs">{ownerLine}</p>}
+        <div className="mt-1 flex min-w-0 items-center gap-1.5">
+          <StatusDot
+            domain="order"
+            status={chip.toneKey}
+            label={chip.label}
+            className="min-w-0 gap-1.5 truncate text-xs font-normal"
+          />
           {item.mentioned && (
             <AtSign role="img" aria-label={CHAT_LIST_LABELS.mentioned} className={FLAG} />
           )}
@@ -107,11 +111,9 @@ export function ListItem({
           {item.priority && (
             <ArrowUpCircle role="img" aria-label={CHAT_LIST_LABELS.requeued} className={FLAG} />
           )}
-          {unread && (
-            <span className="bg-dot-info ml-auto size-2.5 shrink-0 rounded-full">
-              <span className="sr-only">{CHAT_A11Y_LABELS.unreadBadge(item.unread)}</span>
-            </span>
-          )}
+          <span className="ml-auto shrink-0">
+            <WaitingBadge conversation={item} now={now} />
+          </span>
         </div>
       </div>
     </Link>

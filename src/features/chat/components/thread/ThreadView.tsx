@@ -61,7 +61,7 @@ export function ThreadView({
       <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] @4xl/thread:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-label={CHAT_THREAD_LABELS.region}
-          className="@container/pane grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto]"
+          className="@container/pane grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto]"
         >
           <ThreadHeader
             conversation={data}

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { AtSign, Lock, MessageSquareText } from "lucide-react";
+import { AtSign, Lock } from "lucide-react";
 
 import { CHAT_COMPOSER_LABELS } from "@/constants";
 import { CHAT_SHORTCUT_LABELS } from "@/constants/labels-chat-workspace";
@@ -47,7 +47,7 @@ export function ComposerTabs({
         tabIndex={active ? 0 : -1}
         onClick={() => onChange(value)}
         className={cn(
-          "focus-visible:ring-border-strong inline-flex h-8 items-center gap-1.5 rounded-[var(--r-md)] px-3 text-[0.8125rem] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          "focus-visible:ring-border-strong inline-flex h-7 items-center gap-1.5 rounded-[var(--r-md)] px-2 text-[0.8125rem] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
           !active && "text-ink-secondary hover:text-ink-primary",
           active && value === "reply" && "bg-bg-muted text-ink-primary",
           active && value === "note" && "bg-warning/15 text-warning-ink",
@@ -63,7 +63,7 @@ export function ComposerTabs({
     <div
       role="radiogroup"
       aria-label={CHAT_COMPOSER_LABELS.modeGroup}
-      className="flex gap-1 px-2 pt-2"
+      className="flex gap-0.5"
       onKeyDown={(event) => {
         if (!canReply || !canNote) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -79,23 +79,15 @@ export function ComposerTabs({
 }
 
 /**
- * BO-UX-43: says in words and with an icon where the text goes — the tint alone is not enough (WCAG 1.4.1). The field
- * points at it (`aria-describedby`), so a screen reader hears the mode with the field.
+ * BO-UX-43: says in words where the text goes — the tint alone is not enough (WCAG 1.4.1). The field points at it
+ * (`aria-describedby`), so a screen reader hears the mode with the field.
  */
 export function ComposerHint({ id, mode }: { id: string; mode: ComposerMode }) {
-  const note = mode === "note";
-  const Icon = note ? Lock : MessageSquareText;
+  // Owner feedback 2026-12-03: no extra visible line — the card's colour, the lock, the tab and the placeholder carry
+  // the mode on screen; this stays for screen readers (the field points at it).
   return (
-    <p
-      id={id}
-      aria-live="polite"
-      className={cn(
-        "flex items-center gap-1.5 px-3.5 pt-1.5 text-xs",
-        note ? "text-warning-ink font-medium" : "text-ink-tertiary",
-      )}
-    >
-      <Icon aria-hidden className="size-3 shrink-0" />
-      {note ? CHAT_COMPOSER_LABELS.noteBanner : CHAT_COMPOSER_LABELS.replyBanner}
+    <p id={id} aria-live="polite" className="sr-only">
+      {mode === "note" ? CHAT_COMPOSER_LABELS.noteBanner : CHAT_COMPOSER_LABELS.replyBanner}
     </p>
   );
 }

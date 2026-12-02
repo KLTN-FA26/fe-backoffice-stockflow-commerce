@@ -25,12 +25,12 @@ export function ReplyBlockedBanner({
           ? CHAT_THREAD_LABELS.ended
           : CHAT_THREAD_LABELS.notYours(ownerName ?? null);
   return (
-    <div className="border-border-default bg-bg-subtle text-ink-secondary mb-2 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border px-3 py-2 text-[0.8125rem]">
+    <div className="border-border-default bg-bg-subtle text-ink-secondary mb-1.5 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border px-3 py-1 text-xs">
       <span className="flex-1">{text}</span>
       {reason === "takeOver" && (
         <Button
           size="sm"
-          className="h-7 rounded-[var(--r-md)]"
+          className="h-6 rounded-[var(--r-md)] text-xs"
           disabled={pending}
           onClick={onTakeOver}
         >

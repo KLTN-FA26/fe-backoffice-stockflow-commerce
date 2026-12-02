@@ -697,3 +697,6 @@ export const CHAT_WORKSPACE_LIMITS = {
   listPageSize: 20,
   documentLimit: 20,
 } as const;
+
+/** Below this window width the chat page folds the app nav to its icon rail (owner feedback 2026-12-03). */
+export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;

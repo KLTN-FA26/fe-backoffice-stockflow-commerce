@@ -8,14 +8,7 @@ import { CHAT_THREAD_LABELS, CHAT_WAITING_FOR_LABELS } from "@/constants/labels-
 import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
 import { Button } from "@/components/ui/button";
 
-import {
-  customerInitials,
-  personInitials,
-  shortCustomerName,
-  shortName,
-  statusChip,
-} from "../../selectors-workspace";
-import { ChatAvatar } from "../ChatAvatar";
+import { shortCustomerName, shortName, statusChip } from "../../selectors-workspace";
 import { ChatStatusPill } from "../ChatStatusPill";
 
 import { ThreadMoreMenu } from "./ThreadMoreMenu";
@@ -65,56 +58,32 @@ export function ThreadHeader({
           ? { label: CHAT_THREAD_LABELS.reopen, run: state.reopen }
           : null;
   return (
-    <header className="border-border-default flex flex-wrap items-start gap-x-4 gap-y-3 border-b px-5 pt-4 pb-3.5 @2xl/pane:px-7">
-      <Button
-        asChild
-        variant="ghost"
-        size="icon-sm"
-        className="lg:hidden"
-        aria-label={CHAT_THREAD_LABELS.backToList}
-      >
-        <Link href={ADMIN_ROUTES.chat.list}>
-          <ArrowLeft aria-hidden className="size-4" />
-        </Link>
-      </Button>
-      <ChatAvatar
-        initials={customerInitials(conversation.customerName)}
-        className="hidden @2xl/pane:inline-grid"
-      />
-      <div className="min-w-0 flex-1">
+    <header className="border-border-default border-b px-4 py-2.5 @2xl/pane:px-6">
+      <div className="flex items-center gap-2">
+        <Button
+          asChild
+          variant="ghost"
+          size="icon-sm"
+          className="@3xl/ws:hidden"
+          aria-label={CHAT_THREAD_LABELS.backToList}
+        >
+          <Link href={ADMIN_ROUTES.chat.list}>
+            <ArrowLeft aria-hidden className="size-4" />
+          </Link>
+        </Button>
+        {/* Never cut before the buttons: the name may take two lines, the buttons fold into ⋯ */}
         <h2
           title={conversation.customerName ?? undefined}
-          className="text-ink-primary truncate text-[1.1875rem] leading-tight font-semibold tracking-tight"
+          className="text-ink-primary line-clamp-2 min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold tracking-tight [overflow-wrap:anywhere]"
         >
           {shortCustomerName(conversation.customerName) || conversation.subject}
         </h2>
-        {conversation.subject && (
-          <p className="text-ink-secondary mt-0.5 truncate text-[0.8125rem]">
-            {conversation.subject}
-          </p>
-        )}
-        <p className="text-ink-tertiary mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          {conversation.assignedAgentName ? (
-            <>
-              <ChatAvatar initials={personInitials(conversation.assignedAgentName)} size="xs" />
-              {CHAT_THREAD_LABELS.owner(conversation.assignedAgentName)}
-            </>
-          ) : (
-            CHAT_THREAD_LABELS.unassigned
-          )}
-          {conversation.status === "ESCALATED" && conversation.escalatedToName && (
-            <span>· {CHAT_THREAD_LABELS.escalatedTo(conversation.escalatedToName)}</span>
-          )}
-          {conversation.waitingOn === "INTERNAL" && waitingName && (
-            <span>· {CHAT_WAITING_FOR_LABELS.INTERNAL(shortName(waitingName) ?? waitingName)}</span>
-          )}
-        </p>
-        <SalesOwnerLine customerId={conversation.customerId} className="mt-1" />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <ChatStatusPill toneKey={chip.toneKey} label={chip.label} />
         {(actions.transfer || actions.assign) && (
-          <Button variant="outline" className={ACTION} onClick={() => state.setDialog("transfer")}>
+          <Button
+            variant="outline"
+            className={`${ACTION} hidden @3xl/pane:inline-flex`}
+            onClick={() => state.setDialog("transfer")}
+          >
             {actions.assign ? CHAT_THREAD_LABELS.assign : CHAT_THREAD_LABELS.transfer}
           </Button>
         )}
@@ -131,14 +100,37 @@ export function ThreadHeader({
         )}
         <ThreadMoreMenu actions={actions} state={state} primary={primary?.label ?? null} />
         <Button
-          variant="outline"
-          size="icon"
-          className="rounded-[var(--r-md)] @4xl/thread:hidden"
+          variant="ghost"
+          size="icon-sm"
+          className="@4xl/thread:hidden"
           aria-label={CHAT_THREAD_LABELS.showContext}
           onClick={onShowContext}
         >
           <PanelRight aria-hidden className="size-4" />
         </Button>
+      </div>
+      <div className="text-ink-tertiary mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap">
+        <ChatStatusPill toneKey={chip.toneKey} label={chip.label} className="shrink-0 py-0" />
+        {conversation.subject && (
+          <span className="text-ink-secondary truncate">{conversation.subject}</span>
+        )}
+        <span className="truncate">
+          ·{" "}
+          {conversation.assignedAgentName
+            ? CHAT_THREAD_LABELS.owner(conversation.assignedAgentName)
+            : CHAT_THREAD_LABELS.unassigned}
+        </span>
+        {conversation.status === "ESCALATED" && conversation.escalatedToName && (
+          <span className="truncate">
+            · {CHAT_THREAD_LABELS.escalatedTo(conversation.escalatedToName)}
+          </span>
+        )}
+        {conversation.waitingOn === "INTERNAL" && waitingName && (
+          <span className="truncate">
+            · {CHAT_WAITING_FOR_LABELS.INTERNAL(shortName(waitingName) ?? waitingName)}
+          </span>
+        )}
+        <SalesOwnerLine customerId={conversation.customerId} className="min-w-0" />
       </div>
     </header>
   );

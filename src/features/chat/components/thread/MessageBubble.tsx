@@ -92,7 +92,7 @@ export function MessageBubble({
     );
   if (isInternalNote(message))
     return (
-      <li className="border-warning/40 bg-warning/10 text-ink-primary max-w-[70%] self-end rounded-[var(--r-lg)] border px-3.5 py-2.5 text-sm">
+      <li className="border-warning/40 bg-warning/10 text-ink-primary max-w-[70%] self-end rounded-[var(--r-lg)] border px-3.5 py-2 text-sm">
         <p className="text-warning-ink mb-1 flex items-center gap-1.5 text-[0.6875rem] font-semibold">
           <Lock aria-hidden className="size-3" />
           {shortName(message.senderName) ?? ""} · {CHAT_THREAD_LABELS.noteTag} ·{" "}
@@ -117,7 +117,7 @@ export function MessageBubble({
       <div className="min-w-0">
         <p
           className={cn(
-            "text-ink-tertiary mb-1 text-xs",
+            "text-ink-tertiary mb-0.5 text-[0.6875rem]",
             incoming ? "ml-0.5" : "mr-0.5 text-right",
           )}
         >
@@ -126,7 +126,7 @@ export function MessageBubble({
         </p>
         <div
           className={cn(
-            "text-ink-primary rounded-[0.875rem] px-3.5 py-2.5 text-sm leading-relaxed",
+            "text-ink-primary rounded-[0.875rem] px-3.5 py-2 text-sm leading-normal",
             incoming
               ? "bg-bg-muted rounded-tl-[var(--r-sm)]"
               : "border-info/25 bg-info/10 rounded-tr-[var(--r-sm)] border",

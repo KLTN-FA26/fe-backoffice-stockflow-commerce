@@ -231,8 +231,8 @@ export const CHAT_COMPOSER_LABELS = {
   noteBanner: "Ghi chú nội bộ — khách không thấy.",
   replyField: "Tin nhắn cho khách",
   noteField: "Ghi chú nội bộ",
-  replyPlaceholder: "Nhập nội dung tin nhắn…",
-  notePlaceholder: "Ghi chú cho đồng nghiệp, gõ @ để nhắc…",
+  replyPlaceholder: "Trả lời khách — khách sẽ đọc được tin này…",
+  notePlaceholder: "Ghi chú nội bộ — khách không thấy, gõ @ để nhắc đồng nghiệp…",
   sendReply: "Gửi cho khách",
   sendNote: "Lưu ghi chú",
   mentionInReply:

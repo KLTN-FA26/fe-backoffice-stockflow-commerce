@@ -84,7 +84,7 @@ export function Composer({
   if (!canReply && !canNote) return null;
 
   return (
-    <div className="px-5 pt-3 pb-4 @2xl/pane:px-7">
+    <div className="px-4 pt-2 pb-3 @2xl/pane:px-6">
       {banner}
       {sender.error && (
         <Notice tone="danger" className="mb-2">
@@ -99,7 +99,6 @@ export function Composer({
             : "border-border-strong bg-bg-surface focus-within:border-brand",
         )}
       >
-        <ComposerTabs mode={mode} canReply={canReply} canNote={canNote} onChange={focusIn} />
         <ComposerHint id={hintId} mode={mode} />
         <Textarea
           ref={area}
@@ -110,14 +109,14 @@ export function Composer({
           }
           value={text}
           maxLength={4000}
-          rows={3}
+          rows={2}
           {...mention.textareaProps}
           onKeyDown={onKeyDown}
           onChange={(event) => {
             setText(event.target.value);
             mention.track(event.target.value, event.target.selectionStart);
           }}
-          className="text-ink-primary placeholder:text-ink-tertiary min-h-[4.5rem] resize-none rounded-none border-0 bg-transparent px-3.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="text-ink-primary placeholder:text-ink-tertiary field-sizing-content max-h-[calc((100dvh-3.5rem)*0.4)] min-h-[3.25rem] resize-none overflow-y-auto rounded-none border-0 bg-transparent px-3.5 pt-2.5 pb-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
         {mention.picking && <MentionPicker {...mention.pickerProps} />}
         {!note && canNote && looksLikeMention(text) && (
@@ -125,6 +124,9 @@ export function Composer({
         )}
         <ComposerFooter
           conversationId={conversationId}
+          tabs={
+            <ComposerTabs mode={mode} canReply={canReply} canNote={canNote} onChange={focusIn} />
+          }
           mode={mode}
           file={file}
           canUseCanned={canUseCanned && canReply}

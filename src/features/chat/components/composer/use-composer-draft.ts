@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useEffect, useState } from "react";
 
 import { STORAGE_KEYS } from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
@@ -22,18 +22,26 @@ export const chatDraftKey = (conversationId: string) =>
 
 /**
  * D12.4: drafts kept per conversation AND per mode (reply / note) through `usePageConfig` — personal, on this machine
- * only, never shared — and cleared when sent. Switching modes or threads never mixes a note into a reply.
+ * only, never shared — and cleared when sent. The field types into local state (so an insert made while rendering, the
+ * assistant's "Đưa vào ô nhập", is safe); the stored draft is adopted once it is read after mount, and every change is
+ * written back after the render.
  */
 export function useComposerDraft(conversationId: string) {
-  const { config, updateConfig } = usePageConfig<ComposerDraft>(
+  const { config, setConfig } = usePageConfig<ComposerDraft>(
     chatDraftKey(conversationId),
     EMPTY,
     merge,
   );
-  const setDraft = useCallback(
-    (mode: ComposerMode, text: string) => updateConfig((current) => ({ ...current, [mode]: text })),
-    [updateConfig],
-  );
-  const clear = useCallback((mode: ComposerMode) => setDraft(mode, ""), [setDraft]);
-  return { draft: config, setDraft, clear };
+  const [draft, setLocal] = useState<ComposerDraft>(EMPTY);
+  const [touched, setTouched] = useState(false);
+  // The stored draft arrives after mount (`initializeWithValue: false`): adopt it unless the user typed first
+  if (!touched && (config.reply !== draft.reply || config.note !== draft.note)) setLocal(config);
+  useEffect(() => {
+    if (touched) setConfig(draft);
+  }, [draft, touched, setConfig]);
+  const setDraft = (mode: ComposerMode, text: string) => {
+    setTouched(true);
+    setLocal((current) => ({ ...current, [mode]: text }));
+  };
+  return { draft, setDraft, clear: (mode: ComposerMode) => setDraft(mode, "") };
 }
