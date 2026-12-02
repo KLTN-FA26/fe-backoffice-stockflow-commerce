@@ -13,11 +13,7 @@ const TEXT = PRINT_CONFIG_SCREEN_LABELS;
 const RULES = TEXT.summary.rules;
 
 export type RuleField =
-  | "minDpi"
-  | "maxFileSizeMb"
-  | "printColor"
-  | "allowedFileFormats"
-  | "allowedFontCodes";
+  "minDpi" | "maxFileSizeMb" | "printColor" | "allowedFileFormats" | "allowedFontCodes";
 
 export type FigureField = "topFoldMm";
 

@@ -198,8 +198,6 @@ export const ADMIN_ROUTES = {
   },
   /** Danh mục hãng vận chuyển (BE `CarrierController`, docs 09 §4.1). */
   carriers: `${ADMIN_BASE}/carriers`,
-  /** Nhật ký sự kiện webhook của hãng và danh sách lỗi (BE `CarrierEventController`, docs 09 §4.5). */
-  carrierEvents: `${ADMIN_BASE}/carrier-events`,
   /** Danh mục kho — BE `WarehouseController` (resource `warehouse-warehouses`, docs 06 §4.1 bước 1). */
   warehouses: {
     // Khai báo kho mới là modal trên trang này (không có route riêng)
@@ -277,10 +275,8 @@ export const ADMIN_ROUTES = {
   /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
-    /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
-    freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
-  /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
+  /** Tham số vận chuyển: công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */
   lots: {

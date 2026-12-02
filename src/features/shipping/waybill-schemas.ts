@@ -16,7 +16,7 @@ export const beWaybillChangeSchema = z.object({
   /** Vắng khi đặt xe bị huỷ và mã đi cùng. */
   newWaybillNo: z.string().nullish(),
   source: tolerantEnum(WAYBILL_SOURCES),
-  /** Vắng với webhook. */
+  /** Vắng ở dòng cũ do webhook ghi (trước 02/12/2026). */
   changedBy: z.string().nullish(),
   changedByName: z.string().nullish(),
   changedAt: isoInstant,

@@ -92,8 +92,12 @@ describe("PrintConfigSection: the saved configuration", () => {
     // Said once, in the page band: there is no second status card any more.
     expect(screen.getAllByText("Đang dùng")).toHaveLength(1);
     // the material is read from the file too (kltn-docs 01 §4.10, 2026-12-02): a cup has no defaults table left
-    expect(rows.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ })).toBeInTheDocument();
-    expect(screen.queryByRole("table", { name: "Số không lấy từ file 3D" })).not.toBeInTheDocument();
+    expect(
+      rows.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("table", { name: "Số không lấy từ file 3D" }),
+    ).not.toBeInTheDocument();
   });
 
   it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, and its checksum", async () => {

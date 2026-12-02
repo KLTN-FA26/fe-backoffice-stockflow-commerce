@@ -1,10 +1,10 @@
 /**
- * Tham số vận chuyển — API back office (HOP-DONG-API §3.2). Parse tại biên; thân `PUT` kiểm `.strict()` trước khi gửi.
+ * Tham số vận chuyển — API back office (HOP-DONG-API §3.2): % dự phòng của ước tính báo giá và công tắc ghép đơn.
  *
- *   GET /freight-settings/budget                         (sales-freight-budget-settings:READ)           S1
- *   PUT /freight-settings/budget  {version, contingencyPercent, overrunThresholdPercent, note?}  (…:UPDATE)  S2
- *       400 VALIDATION_FAILED, 409 OPTIMISTIC_LOCK; không đổi gì → 200, không ghi nhật ký
- *   GET /freight-settings/budget/changes?page&size        (…:READ)                                       S3
+ *   GET /freight-settings/budget  (sales-freight-budget-settings:READ)   S1
+ *   PUT /freight-settings/budget  {version, contingencyPercent, note?}  (…:UPDATE)   S2
+ *   GET /freight-settings/budget/changes?page&size   S3 Parse tại biên; thân `PUT` kiểm `.strict()` trước khi gửi.
+ *
  *   GET /fulfillment/consolidation-setting                (fulfillment-consolidation-settings:READ)       S4
  *   PUT /fulfillment/consolidation-setting {version, consolidationAllowed, note?}  (…:UPDATE)            S5
  *   GET /fulfillment/consolidation-setting/changes?page&size  (…:READ)                                    S6

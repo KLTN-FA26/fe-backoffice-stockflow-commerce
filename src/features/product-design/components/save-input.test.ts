@@ -30,7 +30,11 @@ describe("buildSaveInput", () => {
     expect(input?.config.model).toEqual(CUP);
     expect(input?.config.printAreas).toEqual([{ code: "BODY", name: "Thân ly" }]);
     expect(input?.config.surfaces).toEqual([{ printAreaCode: "BODY", meshName: "print:BODY" }]);
-    expect(input?.config).toMatchObject({ code: "CUP-BODY", minDpi: 300, printColor: "FULL_COLOR" });
+    expect(input?.config).toMatchObject({
+      code: "CUP-BODY",
+      minDpi: 300,
+      printColor: "FULL_COLOR",
+    });
     expect(input?.file).toEqual(file);
     expect(input?.stored).toBeNull();
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
@@ -102,7 +106,11 @@ describe("buildSaveInput", () => {
       defaults: defaultsFor("parametric-cup", withRules),
       file: savedFile(),
     });
-    expect(input?.config).toMatchObject({ code: "CUP12-BODY", minDpi: 600, printColor: "BLACK_ONLY" });
+    expect(input?.config).toMatchObject({
+      code: "CUP12-BODY",
+      minDpi: 600,
+      printColor: "BLACK_ONLY",
+    });
     expect(input).not.toHaveProperty("modelFileChecksum");
   });
 
@@ -200,9 +208,7 @@ describe("buildSaveInput: a template written before files were required, saving 
       stored,
       defaults: {
         ...defaultsFor(kind, stored),
-        ...(kind === "parametric-bag"
-          ? { handle: "flat" as const }
-          : { minDpi: 450 }),
+        ...(kind === "parametric-bag" ? { handle: "flat" as const } : { minDpi: 450 }),
       },
     });
 

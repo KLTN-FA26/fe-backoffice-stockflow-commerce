@@ -8,7 +8,6 @@ import {
   SHIPPING_AFTER_HANDOVER_LABELS,
   SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
 } from "./labels-shipping-after-handover";
-import { SHIPPING_EVENT_LABELS, SHIPPING_EVENT_TOAST_MESSAGES } from "./labels-shipping-events";
 import { SHIPPING_FTL_LABELS, SHIPPING_FTL_TOAST_MESSAGES } from "./labels-shipping-ftl";
 import {
   SHIPPING_CORRECTION_LABELS,
@@ -19,7 +18,6 @@ import {
   SHIPPING_WAYBILL_LABELS,
   SHIPPING_WAYBILL_TOAST_MESSAGES,
 } from "./labels-shipping-waybill";
-import { CARRIER_CONFIG_ERROR_MESSAGES } from "./labels-carrier-config";
 import { SHIPPING_LIMITS } from "./numbers";
 
 export const SHIPPING_UI_LABELS = {
@@ -27,7 +25,6 @@ export const SHIPPING_UI_LABELS = {
   ftl: SHIPPING_FTL_LABELS,
   waybill: SHIPPING_WAYBILL_LABELS,
   afterHandover: SHIPPING_AFTER_HANDOVER_LABELS,
-  carrierEvents: SHIPPING_EVENT_LABELS,
   forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền thao tác này với giao hàng.",
   noReadDescription:
     "Bạn được mở trang nhưng chưa được cấp quyền xem dữ liệu giao hàng. Liên hệ quản trị để được cấp.",
@@ -135,7 +132,6 @@ export const SHIPPING_UI_LABELS = {
     handoverMissing: {
       title: "Chưa bàn giao được",
       waybill: "Chưa có mã vận đơn — nhập ở thẻ Mã vận đơn (hoặc ngay trong hộp xác nhận).",
-      waybillApi: "Chưa có mã vận đơn — hãng sẽ trả mã khi đơn ở hãng được tạo.",
       unscanned: (count: number, codes: string, more: number) =>
         `Còn ${count} kiện chưa quét: ${codes}${more > 0 ? ` và ${more} kiện khác` : ""} — quét nốt, hoặc Quản lý kho huỷ có kiểm soát xe này.`,
       order: "Đơn",
@@ -317,19 +313,12 @@ export const SHIPPING_TOAST_MESSAGES = {
   ...SHIPPING_FTL_TOAST_MESSAGES,
   ...SHIPPING_WAYBILL_TOAST_MESSAGES,
   ...SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
-  ...SHIPPING_EVENT_TOAST_MESSAGES,
 } as const;
 
 /**
  * errorCode BE (`ErrorCode.java`) → câu tiếng Việt. Khi BE nêu tên lô giao
  * (`fieldErrors.shipmentCode`) câu được thêm tiền tố "Lô <mã>".
  */
-/** Mã lỗi hãng mà màn đặt xe rẽ nhánh theo (BE `fieldErrors[].code` của `CARRIER_BOOKING_FAILED`, BE PR #481). */
-export const CARRIER_REFUSAL_CODE = {
-  /** Giờ hẹn lấy hàng ngoài giờ phục vụ của hãng — trỏ vào ô giờ. */
-  INVALID_SERVICE_HOUR: "INVALID_SERVICE_HOUR",
-} as const;
-
 export const SHIPPING_ERROR_MESSAGES = {
   // 400
   HANDOVER_NOT_SIGNED: "Hai bên phải ký biên bản — tick xác nhận đã ký rồi bàn giao lại.",
@@ -357,28 +346,14 @@ export const SHIPPING_ERROR_MESSAGES = {
   // 409 / 404 — hãng và đặt xe
   CARRIER_INACTIVE: "Hãng này đã ngừng sử dụng — chọn hãng khác.",
   CARRIER_CODE_EXISTS: "Mã hãng này đã có trong danh mục — dùng mã khác.",
-  CARRIER_BOOKS_THROUGH_API:
-    "Hãng này đặt xe qua API — nhập giờ hẹn lấy hàng để hệ thống tạo đơn ở hãng, không ghi nhận tay.",
-  CARRIER_BOOKING_IN_PROGRESS:
-    "Chuyến này đang được đặt (hoặc đã đặt) qua API của hãng — huỷ đặt xe trước rồi đặt lại.",
-  CARRIER_PICKUP_NOT_CONFIGURED:
-    "Hãng chưa khai báo điểm lấy hàng ở kho này — nhờ quản lý kho cấu hình kết nối hãng.",
-  CARRIER_SERVICE_NOT_CONFIGURED:
-    "Hãng chưa có mã dịch vụ cho loại xe này ở khu vực của kho — nhờ quản lý kho cấu hình kết nối hãng.",
-  CARRIER_STOP_OUT_OF_AREA:
-    "Có điểm giao nằm ngoài khu vực hãng phục vụ — chọn hãng khác hoặc huỷ có kiểm soát để dỡ lô đó.",
-  CARRIER_BOOKING_FAILED: "Hãng từ chối tạo đơn đặt xe.",
-  CARRIER_CANCEL_REFUSED:
-    "Hãng không huỷ đơn được (tài xế đã lấy hàng) — liên hệ trực tiếp với hãng để xử lý.",
-  SECRETS_UNAVAILABLE: "Hệ thống chưa lưu được khoá bí mật lúc này — thử lại sau.",
-  ...CARRIER_CONFIG_ERROR_MESSAGES,
-  EXTERNAL_SERVICE_ERROR:
-    "Hãng không phản hồi và có thể đã tạo đơn: kiểm tra trên cổng của hãng (đơn ghi chú mã chuyến), huỷ ở đó nếu có, rồi huỷ đặt xe và đặt lại.",
+  // 409 — mốc hành trình (BE #569, docs 09 §4.5): ghi được khi chuyến đã rời kho, mỗi mốc một lần
+  TRACKING_MILESTONE_LOAD_NOT_DISPATCHED:
+    "Chuyến chưa rời kho — ghi mốc hành trình được sau khi hai bên đã ký bàn giao.",
+  TRACKING_MILESTONE_ALREADY_RECORDED:
+    "Mốc này đã được ghi cho chuyến — mỗi mốc chỉ ghi một lần và không sửa được.",
   // 409 — mã vận đơn (BR-23, BR-24)
   WAYBILL_DUPLICATE:
     "Một chuyến khác của hãng này đã dùng mã vận đơn đó — mã vận đơn là duy nhất trong cùng một hãng.",
-  WAYBILL_FROM_CARRIER_API:
-    "Mã vận đơn của hãng này do API đặt xe cấp — không nhập tay; muốn đổi thì huỷ đặt xe và đặt lại.",
   LOAD_WAYBILL_MISSING:
     "Chuyến chưa có mã vận đơn — nhập mã vận đơn của hãng trước khi ký bàn giao.",
   // WF4-DRIVER (BE PR #316): tên tài xế phải có trên chuyến trước khi ký
@@ -429,7 +404,6 @@ export const SHIPPING_FIELD_MESSAGES = {
   required: "Bắt buộc",
   warehouseRequired: "Chọn kho",
   carrierRequired: "Chọn hãng vận chuyển",
-  pickupAtInvalid: "Giờ hẹn chưa đúng — nhập ngày/tháng/năm giờ:phút (24 giờ), vd 27/11/2026 08:30",
   cancelBookingReasonRequired: "Nhập lý do huỷ đặt xe",
   // SCRUM-474 UNLOAD-DESIGN điểm 7: mã lý do + ghi chú
   controlledReasonCodeRequired: "Chọn lý do huỷ",
@@ -446,5 +420,4 @@ export const SHIPPING_FIELD_MESSAGES = {
   waybillReasonRequired: "Chuyến đã rời kho: nhập lý do sửa mã vận đơn",
   carrierCodeInvalid: `Mã hãng ${SHIPPING_LIMITS.carrierCodeMin}–${SHIPPING_LIMITS.carrierCodeMax} ký tự: chữ, số, “-” hoặc “_”, bắt đầu bằng chữ hoặc số`,
   carrierNameRequired: "Nhập tên hãng",
-  webhookSecretInvalid: `Khoá bí mật ${SHIPPING_LIMITS.webhookSecretMin}–${SHIPPING_LIMITS.webhookSecretMax} ký tự, không có khoảng trắng đầu / cuối`,
 } as const;

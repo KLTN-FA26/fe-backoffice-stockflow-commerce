@@ -37,8 +37,7 @@ export type RedeliveryCase = Pick<
 
 /**
  * State + gửi của hộp thoại giao lại (§2.C). Nguyên nhân gợi ý bằng lý do hãng báo. Đổi nguyên nhân sang lý do không của
- * khách (hoặc hợp đồng không có điều khoản) → khoá phí ở 0; mở khoá → xoá ô để Sale tự nhập, không giữ số 0 cũ. Đổi
- * cách giao → bỏ gợi ý đã xem (`feeSuggestionId` chỉ gửi khi cùng cách giao + cùng đợt).
+ * khách (hoặc hợp đồng không có điều khoản) → khoá phí ở 0; mở khoá → xoá ô để Sale tự nhập, không giữ số 0 cũ.
  */
 export function useRedeliveryForm(
   failure: RedeliveryCase,
@@ -99,7 +98,6 @@ export function useRedeliveryForm(
       note,
     },
     lock,
-    nextBatchId,
     fieldErrors: form.formState.errors,
     canSubmit: form.formState.isValid,
     refusal: errors.refusal,
@@ -110,13 +108,9 @@ export function useRedeliveryForm(
       else if (lock) set("fee", "");
       set("cause", next);
     },
-    changeMode: (next: RedeliveryMode) => {
-      set("mode", next);
-      form.setValue("feeSuggestionId", "");
-    },
+    changeMode: (next: RedeliveryMode) => set("mode", next),
     changeFee: (next: string) => set("fee", next),
     touchFee: () => void form.trigger("fee"),
     changeNote: (next: string) => set("note", next),
-    seeSuggestion: (id: string) => form.setValue("feeSuggestionId", id),
   };
 }

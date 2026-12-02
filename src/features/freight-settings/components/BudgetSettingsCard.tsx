@@ -12,7 +12,7 @@ import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { Button } from "@/components/ui/button";
 
 import { useBudgetSetting } from "../queries";
-import { combinedOverrunPercent, percentText } from "../selectors";
+import { percentText } from "../selectors";
 import { BudgetSettingDialog } from "./BudgetSettingDialog";
 import { FREIGHT_SETTINGS_COPY } from "./copy";
 import { SettingFactsSkeleton } from "./SettingFactsSkeleton";
@@ -20,9 +20,8 @@ import { SettingFactsSkeleton } from "./SettingFactsSkeleton";
 import type { BudgetSetting } from "../types";
 
 /**
- * % dự phòng và ngưỡng duyệt vượt ngân sách (VC-4, VC-12, VC-14): mọi người giữ `…:READ` xem (Sale chỉ xem), người giữ
- * `…:UPDATE` (Quản lý kinh doanh) thấy nút "Sửa" trên thanh tiêu đề. Kèm câu tính sẵn: giá thật phải vượt ước tính gốc bao
- * nhiêu mới cần duyệt. Lần tải đầu: khung panel với ô thông số giả, không phải skeleton cả trang.
+ * % dự phòng của ước tính vận chuyển báo giá (VC-4, VC-14; ngưỡng duyệt vượt ngân sách đã bỏ — BE #569): mọi người giữ `…:READ` xem (Sale chỉ xem), người giữ
+ * `…:UPDATE` (Quản lý kinh doanh) thấy nút "Sửa" trên thanh tiêu đề. Lần tải đầu: khung panel với ô thông số giả, không phải skeleton cả trang.
  */
 export function BudgetSettingsCard({ canEdit }: { canEdit: boolean }) {
   const query = useBudgetSetting(true);
@@ -49,7 +48,7 @@ export function BudgetSettingsCard({ canEdit }: { canEdit: boolean }) {
         ) : undefined
       }
     >
-      {setting ? <BudgetFacts setting={setting} /> : <SettingFactsSkeleton facts={3} />}
+      {setting ? <BudgetFacts setting={setting} /> : <SettingFactsSkeleton facts={2} />}
       {editing && setting && (
         <BudgetSettingDialog setting={setting} onClose={() => setEditing(false)} />
       )}
@@ -59,24 +58,14 @@ export function BudgetSettingsCard({ canEdit }: { canEdit: boolean }) {
 
 function BudgetFacts({ setting }: { setting: BudgetSetting }) {
   return (
-    <>
-      <FactGrid columns={3}>
-        <Fact label={L.contingency}>{percentText(setting.contingencyPercent)}</Fact>
-        <Fact label={L.threshold}>{percentText(setting.overrunThresholdPercent)}</Fact>
-        <Fact label={L.updated}>
-          {setting.updatedAt ? formatDateTime(setting.updatedAt) : L.never}
-          {setting.updatedByName && (
-            <span className="text-ink-tertiary block font-normal">{setting.updatedByName}</span>
-          )}
-        </Fact>
-      </FactGrid>
-      <p className="text-ink-secondary mt-4 text-[0.8125rem]">
-        {L.combined(
-          percentText(
-            combinedOverrunPercent(setting.contingencyPercent, setting.overrunThresholdPercent),
-          ),
+    <FactGrid columns={3}>
+      <Fact label={L.contingency}>{percentText(setting.contingencyPercent)}</Fact>
+      <Fact label={L.updated}>
+        {setting.updatedAt ? formatDateTime(setting.updatedAt) : L.never}
+        {setting.updatedByName && (
+          <span className="text-ink-tertiary block font-normal">{setting.updatedByName}</span>
         )}
-      </p>
-    </>
+      </Fact>
+    </FactGrid>
   );
 }

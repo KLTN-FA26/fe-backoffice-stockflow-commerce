@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CARRIER_CONNECTION_TYPE,
   FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS as CONTROLLED,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS as DISPATCH,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS as MILESTONE,
   FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS as CORRECTION,
   LOAD_STATUSES,
   SHIPMENT_PERMISSIONS,
@@ -28,6 +28,7 @@ const MANAGER_PERMS = [
   CONTROLLED.update,
   CORRECTION.update,
   OUTCOME.update,
+  MILESTONE.update,
 ];
 const COORDINATOR_PERMS = [...READ, ...Object.values(OUTCOME)];
 const actor = (permissions: readonly string[]): ShippingActor => ({
@@ -47,7 +48,6 @@ const gate = (patch: Partial<LoadGateState> = {}): LoadGateState => ({
   expectedPackageCount: 3,
   loadedPackageCount: 3,
   carrierId: "car-ghn",
-  carrierConnectionType: CARRIER_CONNECTION_TYPE.MANUAL,
   ...patch,
 });
 const codes = (g: LoadGateState, a: ShippingActor) =>
@@ -129,8 +129,11 @@ describe("allowedLoadActions — quản lý kho (huỷ có kiểm soát + sửa 
     ).toBe("CANCELLED");
   });
 
-  it("DISPATCHED: chỉ còn sửa mã vận đơn (cần cả hai mã quyền)", () => {
-    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual(["correctWaybill"]);
+  it("DISPATCHED: sửa mã vận đơn (cần cả hai mã quyền) và ghi mốc hành trình (BR-36)", () => {
+    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual([
+      "correctWaybill",
+      "recordMilestone",
+    ]);
   });
 
   it("CANCELLED còn kiện bị khoá: dỡ + xác nhận dỡ; hết kiện thì không còn gì", () => {
@@ -190,7 +193,9 @@ describe("allowedLoadActions — nhập / sửa mã vận đơn (docs 09 §4.4, 
     expect(codes(gate({ status: "LOADING", carrierId: undefined }), MANAGER)).not.toContain(
       "recordWaybill",
     );
-    expect(codes(gate({ status: "DISPATCHED", carrierId: undefined }), MANAGER)).toEqual([]);
+    expect(codes(gate({ status: "DISPATCHED", carrierId: undefined }), MANAGER)).toEqual([
+      "recordMilestone",
+    ]);
   });
 });
 
@@ -206,37 +211,55 @@ describe("allowedLoadActions — nhập tài xế (WF4-DRIVER, BE PR #316)", () 
   });
 });
 
-describe("allowedLoadActions — hãng đặt xe qua API (BR-29)", () => {
-  const api = { carrierConnectionType: CARRIER_CONNECTION_TYPE.API_BOOKING };
-
-  it("VEHICLE_BOOKED: không đặt lại tay, không nhập mã vận đơn; vẫn huỷ đặt xe / bắt đầu xếp / nhập tài xế", () => {
-    expect(codes(gate({ status: "VEHICLE_BOOKED", ...api }), MANAGER)).toEqual([
+describe("allowedLoadActions — đặt xe khai báo tay (BE #569)", () => {
+  it("VEHICLE_BOOKED: đặt lại được, nhập mã vận đơn tay, huỷ đặt xe, bắt đầu xếp, nhập tài xế", () => {
+    expect(codes(gate({ status: "VEHICLE_BOOKED" }), MANAGER)).toEqual([
+      "book",
       "cancelBooking",
       "startLoading",
       "recordDriver",
+      "recordWaybill",
     ]);
   });
 
-  it("PLANNED vẫn đặt xe được (chưa có đơn ở hãng)", () => {
-    expect(codes(gate({ status: "PLANNED", carrierId: undefined, ...api }), STAFF)).toEqual([
-      "book",
-    ]);
+  it("PLANNED đặt xe được; chưa có hãng thì chưa nhập mã vận đơn", () => {
+    expect(codes(gate({ status: "PLANNED", carrierId: undefined }), STAFF)).toEqual(["book"]);
+    expect(codes(gate({ status: "VEHICLE_BOOKED", carrierId: undefined }), STAFF)).not.toContain(
+      "recordWaybill",
+    );
+  });
+});
+
+describe("allowedLoadActions — mốc hành trình (docs 09 §4.5, BR-36)", () => {
+  const dispatched = { status: "DISPATCHED" as const };
+  const entry = (milestone: "PICKED_UP" | "IN_TRANSIT") => ({
+    milestone,
+    reportedAt: "2026-12-02T03:00:00Z",
   });
 
-  it("LOADING: nhập tài xế được, không nhập mã vận đơn tay; DISPATCHED: manager không sửa mã vận đơn", () => {
-    expect(codes(gate(api), STAFF)).toEqual([
-      "scan",
-      "unscan",
-      "handover",
-      "recordDriver",
-      "unload",
-    ]);
-    expect(codes(gate({ status: "DISPATCHED", ...api }), MANAGER)).toEqual([]);
+  it("chỉ chuyến đã rời kho, cần fulfillment-tracking-milestones:UPDATE (Quản lý kho), không theo vai trò", () => {
+    expect(codes(gate(dispatched), MANAGER)).toContain("recordMilestone");
+    expect(codes(gate(dispatched), ADMIN)).toContain("recordMilestone");
+    // Điều phối (chỉ dispatch:UPDATE) và chỉ-xem không ghi mốc
+    expect(codes(gate(dispatched), STAFF)).not.toContain("recordMilestone");
+    expect(codes(gate(dispatched), VIEW_ONLY)).not.toContain("recordMilestone");
+    for (const status of ["PLANNED", "VEHICLE_BOOKED", "LOADING", "CANCELLED"] as const) {
+      expect(codes(gate({ status, pendingUnloads: [pending] }), MANAGER)).not.toContain(
+        "recordMilestone",
+      );
+    }
   });
 
-  it("hãng webhook theo chuyến vẫn nhập mã vận đơn tay", () => {
-    const webhook = { carrierConnectionType: CARRIER_CONNECTION_TYPE.WEBHOOK_LOAD };
-    expect(codes(gate({ status: "VEHICLE_BOOKED", ...webhook }), STAFF)).toContain("recordWaybill");
+  it("mỗi loại mốc một lần: còn mốc chưa ghi thì còn nút; đủ hai mốc thì hết nút", () => {
+    expect(
+      codes(gate({ ...dispatched, trackingMilestones: [entry("PICKED_UP")] }), MANAGER),
+    ).toContain("recordMilestone");
+    expect(
+      codes(
+        gate({ ...dispatched, trackingMilestones: [entry("PICKED_UP"), entry("IN_TRANSIT")] }),
+        MANAGER,
+      ),
+    ).not.toContain("recordMilestone");
   });
 });
 

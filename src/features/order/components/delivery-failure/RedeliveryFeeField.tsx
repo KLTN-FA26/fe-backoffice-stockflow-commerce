@@ -9,14 +9,12 @@ import { Label } from "@/components/ui/label";
 
 import { FormFieldError, RequiredMark } from "../FormFieldError";
 
-import type { ReactNode } from "react";
-
 const F = REDELIVERY_LABELS.fee;
 
 /**
  * Ô "Phí giao lại (VND, chưa VAT)" (§2.C): bắt buộc, KHÔNG điền sẵn (kể cả 0), số nguyên ≥ 0, ≤ 15 chữ số. Khoá ở 0 khi
  * nguyên nhân không của khách hoặc hợp đồng không có điều khoản giao thất bại — kèm câu giải thích. VAT do hệ thống tính
- * theo thuế suất của ngày quyết định nên ở đây chỉ ghi "chưa VAT". `suggestion` là khe gợi ý phí đặt cạnh ô.
+ * theo thuế suất của ngày quyết định nên ở đây chỉ ghi "chưa VAT".
  */
 export function RedeliveryFeeField({
   value,
@@ -24,7 +22,6 @@ export function RedeliveryFeeField({
   onBlur,
   lock,
   error,
-  suggestion,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -32,7 +29,6 @@ export function RedeliveryFeeField({
   /** Lý do khoá ở 0, hoặc null khi được nhập. */
   lock: string | null;
   error: string | undefined;
-  suggestion: ReactNode;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -55,7 +51,6 @@ export function RedeliveryFeeField({
         {lock ?? F.hint}
       </p>
       <FormFieldError id={errorId} message={error} />
-      {suggestion}
     </div>
   );
 }

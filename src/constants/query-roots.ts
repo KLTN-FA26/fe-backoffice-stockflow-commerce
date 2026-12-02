@@ -51,11 +51,6 @@ export const SHARED_QUERY_ROOTS = {
    */
   warehouseCapacity: "warehouse-capacity",
   /**
-   * Yêu cầu duyệt vượt ngân sách chuyến (VC-12) — feature `freight-overrun` sở hữu (`createQueryKeys`); ngân sách chuyến ở
-   * hộp đặt xe (`shipping`) build key dưới root này nên duyệt / từ chối / gửi yêu cầu làm mới cả hàng chờ lẫn hộp đặt xe.
-   */
-  freightOverruns: "freight-overruns",
-  /**
    * Công tắc ghép đơn trên xe (VC-13) — màn tham số vận chuyển (`freight-settings`) sửa, màn lập kế hoạch xếp xe
    * (`load-planning`) đọc; cả hai build key dưới root này nên đổi công tắc làm mới cả hai.
    */

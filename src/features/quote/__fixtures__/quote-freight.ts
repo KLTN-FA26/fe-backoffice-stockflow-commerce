@@ -1,7 +1,7 @@
 /**
  * Shipping fee fixtures in the JSON shape HOP-DONG-API shipping-fee-2026-12-01 §3.3 fixes (BE `QuoteResponse` staff copy,
  * `QuoteShippingBudgetResponse`), built on the demo quote of `quote-ds02.ts`: 60 cartons of the demo SKU over 2 batches,
- * a Hồ Chí Minh address, budget priced by Ahamove. Null fields are left out (Jackson `non_null`).
+ * a Hồ Chí Minh address, budget priced from the rental catalogue. Null fields are left out (Jackson `non_null`).
  */
 
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "./quote-ds02";
@@ -42,7 +42,7 @@ export const FREIGHT_READY = {
     estimateId: ESTIMATE_ID,
     matchesOffer: true,
     status: "PRICED",
-    routeKind: "INTRA_PROVINCE",
+    routeKind: "UNKNOWN",
     contingencyPercent: 10,
     estimatedCost: 400000,
     budget: 440000,
@@ -55,7 +55,7 @@ export const FREIGHT_READY = {
   },
 };
 
-const batch = (batchNo: number, carrierEnvironment = "PRODUCTION") => ({
+const batch = (batchNo: number) => ({
   batchNo,
   cartons: 30,
   volumeM3: 2.4,
@@ -69,12 +69,7 @@ const batch = (batchNo: number, carrierEnvironment = "PRODUCTION") => ({
     lastVehicleFillPercent: 40,
   },
   options: [],
-  priceSource: "AHAMOVE_ESTIMATE",
-  carrierCode: "AHAMOVE",
-  serviceCode: "SGN-TRUCK-1000",
-  carrierEnvironment,
-  unitPriceInclVat: 216000,
-  unitVat: 16000,
+  priceSource: "RENTAL_PRICE",
   unitPriceExclVat: 200000,
   costExclVat: 200000,
 });
@@ -87,12 +82,11 @@ export const BUDGET_PRICED = {
   computedByName: "Trần Sales",
   originWarehouseId: WAREHOUSE_ID,
   deliveryProvinceCode: "79",
-  routeKind: "INTRA_PROVINCE",
+  routeKind: "UNKNOWN",
   contingencyPercent: 10,
   status: "PRICED",
   totals: { cartons: 60, volumeM3: 4.8, weightKg: 300, missing: [] },
-  // Batch 2 was priced by the carrier's test environment (§1.3 `carrierEnvironment`).
-  batches: [batch(1), batch(2, "STAGING")],
+  batches: [batch(1), batch(2)],
   estimatedCost: 400000,
   budget: 440000,
   lines: [
