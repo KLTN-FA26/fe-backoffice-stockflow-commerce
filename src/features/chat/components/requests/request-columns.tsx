@@ -6,7 +6,9 @@ import {
   CHAT_INTERNAL_REQUEST_STATUS_LABELS,
   CHAT_INTERNAL_REQUEST_TONE_KEY,
 } from "@/constants/labels-chat-actions";
+
 import { formatDateTime } from "@/lib/format/date";
+
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import type { ChatInternalRequestSide } from "@/constants/labels-chat-actions";
@@ -22,7 +24,7 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "customer",
       header: L.columns.customer,
-      className: "min-w-44",
+      className: "min-w-36",
       cell: (row) => (
         <div className="min-w-0">
           <div className="text-ink-primary truncate">{row.customerName ?? "—"}</div>
@@ -37,7 +39,7 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "question",
       header: L.columns.question,
-      className: "min-w-72",
+      className: "min-w-56",
       cell: (row) => (
         <Link
           href={ADMIN_ROUTES.chat.requests.detail(row.id)}
@@ -51,25 +53,25 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
       ? {
           key: "askedBy",
           header: L.columns.askedBy,
-          className: "min-w-36",
+          className: "min-w-28",
           cell: (row) => row.askedBy.name ?? "—",
         }
       : {
           key: "assignee",
           header: L.columns.assignee,
-          className: "min-w-36",
+          className: "min-w-28",
           cell: (row) => row.assignee.name ?? "—",
         },
     {
       key: "askedAt",
       header: L.columns.askedAt,
-      className: "min-w-36 tabular-nums",
+      className: "whitespace-nowrap tabular-nums",
       cell: (row) => formatDateTime(row.askedAt),
     },
     {
       key: "status",
       header: L.columns.status,
-      className: "min-w-36",
+      className: "min-w-28",
       cell: (row) => (
         <StatusDot
           domain="order"

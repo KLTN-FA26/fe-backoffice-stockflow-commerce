@@ -1,16 +1,23 @@
 "use client";
 
+import { useRef } from "react";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { CHAT_INBOX_SCOPE_LABELS } from "@/constants";
 import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
+import { CHAT_SCOPE_BAR_FULL_WIDTH } from "@/constants/numbers";
+
+import { useNarrowerThan } from "./use-narrower-than";
 
 import type { ChatInboxScope } from "@/constants";
 import type { InboxCounts } from "../../schemas";
 
-/** The first three scopes stay on the bar; the rest sit behind "Khác" (a 320 px pane fits no more). */
+/**
+ * The first three scopes stay on the bar; the rest sit behind "Khác". A pane narrower than the full bar keeps the first
+ * two, so no tab or count is ever cut.
+ */
 const PRIMARY: readonly ChatInboxScope[] = ["mine", "unassigned", "overdue"];
 
 const COUNT_OF: Partial<Record<ChatInboxScope, keyof InboxCounts>> = {
@@ -59,9 +66,12 @@ export function ScopeTabs({
     const key = COUNT_OF[scope];
     return key && counts ? counts[key] : undefined;
   };
-  const primary = scopes.filter((scope) => PRIMARY.includes(scope));
-  const more = scopes.filter((scope) => !PRIMARY.includes(scope));
+  const bar = useRef<HTMLDivElement>(null);
+  const shown = useNarrowerThan(bar, CHAT_SCOPE_BAR_FULL_WIDTH) ? PRIMARY.slice(0, 2) : PRIMARY;
+  const primary = scopes.filter((scope) => shown.includes(scope));
+  const more = scopes.filter((scope) => !shown.includes(scope));
   const moreActive = more.includes(value);
+  // The badge on "Khác" adds up exactly the scopes listed under it
   const moreCount = more.reduce((sum, scope) => sum + (countOf(scope) ?? 0), 0);
   const tabClass = (active: boolean) =>
     cn(
@@ -72,9 +82,10 @@ export function ScopeTabs({
     );
   return (
     <div
+      ref={bar}
       role="group"
       aria-label={CHAT_LIST_LABELS.scopes}
-      className="border-border-default flex items-end gap-4 border-b"
+      className="border-border-default flex items-end gap-3 border-b"
     >
       {primary.map((scope) => (
         <button

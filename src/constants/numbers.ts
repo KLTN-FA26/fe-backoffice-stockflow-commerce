@@ -700,3 +700,6 @@ export const CHAT_WORKSPACE_LIMITS = {
 
 /** Below this window width the chat page folds the app nav away (the shell collapses offcanvas; owner feedback 2026-12-03). */
 export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;
+
+/** Below this width (px) the chat list's scope bar keeps two tabs and moves "Quá hạn" under "Khác" (a 300 px pane). */
+export const CHAT_SCOPE_BAR_FULL_WIDTH = 344;
