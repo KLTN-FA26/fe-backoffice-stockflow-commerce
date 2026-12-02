@@ -16,7 +16,7 @@ import {
 
 import { installApi, renderApp } from "../../product-test-utils";
 import { beVariantSchema } from "../../variant-schemas";
-import { VariantPanel } from "./VariantPanel";
+import { VariantDetailBody } from "./VariantDetailBody";
 
 const C = UI_LABELS.cartonSpec;
 const LINK = UI_LABELS.product.variants.printConfigLink;
@@ -76,14 +76,12 @@ function setup(customizable: boolean, permissions: readonly string[] = PERMS, va
     },
   });
   renderApp(
-    <VariantPanel
+    <VariantDetailBody
       productId={PRODUCT}
       variant={variant}
       productApproved
       acceptsChanges
       customizable={customizable}
-      open
-      onClose={() => {}}
     />,
   );
   return userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
@@ -105,7 +103,7 @@ function watchClicks() {
   return { seen, stop: () => document.removeEventListener("click", listener) };
 }
 
-describe("VariantPanel — link tới cấu hình in", () => {
+describe("Trang biến thể — link tới cấu hình in", () => {
   it("sản phẩm tuỳ chỉnh: có link tới trang cấu hình in của biến thể", async () => {
     setup(true);
     const link = await screen.findByRole("link", { name: LINK });

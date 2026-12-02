@@ -171,6 +171,16 @@ export const PRODUCT_UI_LABELS = {
   },
   // Mục Biến thể — nút trên dòng tiêu đề mục
   variants: {
+    /** Trang chi tiết một biến thể (`/products/<id>/variants/<variantId>`). */
+    detail: {
+      general: "Thông tin chung",
+      description: "Mô tả biến thể",
+      media: "Hình ảnh",
+      productLink: (code: string) => `Sản phẩm ${code}`,
+      notFoundTitle: "Không tìm thấy biến thể",
+      notFoundDescription: "Biến thể này không còn thuộc sản phẩm hoặc đã bị xoá.",
+      backToProduct: "Về trang sản phẩm",
+    },
     generate: "Sinh tổ hợp biến thể",
     add: "Thêm biến thể",
     // Panel biến thể khi sản phẩm không nhận thay đổi (BE `Product.acceptsChanges` / requireChangeable)

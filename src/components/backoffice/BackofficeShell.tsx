@@ -132,7 +132,7 @@ import {
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
-import { PRINT_CONFIG_SEGMENT } from "@/constants/routes";
+import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
 import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
@@ -1025,10 +1025,27 @@ export function buildBreadcrumbItems(
     // Object.hasOwn: đoạn URL như "constructor" không được trả về hàm của Object.prototype
     const subpage =
       rest.length >= 2 && Object.hasOwn(SUBPAGE_LABELS, last) ? SUBPAGE_LABELS[last] : undefined;
+    // `/products/<id>/variants/<variantId>[/print-config]`: "… / <mã sản phẩm> / <SKU> [/ Cấu hình in]", mỗi đoạn dẫn
+    // về trang của nó (sản phẩm, biến thể).
+    if (rest[1] === VARIANTS_SEGMENT && rest.length >= 3) {
+      const [id = "", , variantId = ""] = rest;
+      items.push({
+        label: labelFor(id) ?? readableSegment(id),
+        href: linkable ? `${navItem.href}/${id}` : undefined,
+      });
+      items.push({
+        label: labelFor(variantId) ?? readableSegment(variantId),
+        href:
+          subpage && linkable
+            ? `${navItem.href}/${id}/${VARIANTS_SEGMENT}/${variantId}`
+            : undefined,
+      });
+      if (subpage) items.push({ label: subpage });
+      return items;
+    }
     if (subpage) {
-      // Trang nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`, `<id>/variants/<variantId>/print-config`): bản ghi
-      // vẫn là đoạn đầu tiên, nên "… / <mã sản phẩm> / Cấu hình in" dẫn về đúng trang chi tiết sản phẩm.
-      const deep = last === "print" || last === PRINT_CONFIG_SEGMENT;
+      // Trang nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`): bản ghi vẫn là đoạn đầu tiên.
+      const deep = last === "print";
       const id = (deep ? rest.slice(0, 1) : rest.slice(0, -1)).join("/");
       items.push({
         label: labelFor(id) ?? readableSegment(id),
