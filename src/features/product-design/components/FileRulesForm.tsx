@@ -11,7 +11,6 @@ import { DetailSection } from "@/components/shared/DetailSection";
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { TextField } from "@/components/shared/TextField";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
   SelectContent,
@@ -20,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 
-import { Choices, OPTION_CLASS } from "./FileRulesChoices";
+import { Choices } from "./FileRulesChoices";
 import { Fonts } from "./FontsField";
 import { savedHint } from "./saved-values";
 
@@ -30,64 +29,17 @@ import type { PrintDefaultsValues } from "./print-defaults";
 const TEXT = PRINT_CONFIG_SCREEN_LABELS.fileRules;
 const FIELDS = [
   "minDpi",
-  "colorMode",
+  "printColor",
   "allowedFileFormats",
   "maxFileSizeMb",
-  "maxColors",
   "allowedFontCodes",
 ] as const;
-
-/** "Số màu mực tối đa": a number, or "Không giới hạn" (null, the BE's "no limit"). */
-function MaxColors({
-  control,
-  disabled,
-  error,
-  hint,
-}: {
-  control: Control<PrintDefaultsValues>;
-  disabled: boolean;
-  error?: string;
-  hint?: string;
-}) {
-  return (
-    <Controller
-      control={control}
-      name="maxColors"
-      render={({ field }) => (
-        <div className="flex flex-col gap-1.5">
-          <TextField
-            label={TEXT.fields.maxColors}
-            type="number"
-            inputMode="numeric"
-            step={1}
-            className={cn(FORM_INPUT_CLASS, "tabular-nums")}
-            disabled={disabled || field.value === null}
-            error={error}
-            hint={hint}
-            value={field.value === null || Number.isNaN(field.value) ? "" : field.value}
-            onBlur={field.onBlur}
-            onChange={(event) => field.onChange(event.target.valueAsNumber)}
-          />
-          <label className={OPTION_CLASS}>
-            <Checkbox
-              checked={field.value === null}
-              disabled={disabled}
-              onCheckedChange={(on) =>
-                field.onChange(on === true ? null : PRINT_CONFIG_LIMITS.maxColorsStart)
-              }
-            />
-            {TEXT.noColorLimit}
-          </label>
-        </div>
-      )}
-    />
-  );
-}
 
 /**
  * "Ràng buộc file": what the customer's uploads are held to. Editable beside the defaults, in the same form (so
  * "dirty", the save and the server's field errors follow); closed until opened and kept open while one of its fields
- * has an error. The BE reads a missing list of fonts as "every font" and a missing colour count as "no limit". With
+ * has an error. The BE reads a missing list of fonts as "every font". "Màu in" is In màu / Chỉ in đen (kltn-docs 01 §4.10,
+ * 2026-12-02): black only binds the colours a design sets, never an uploaded image. With
  * `saved` (the stored configuration's rules), a changed field says what is stored under it.
  */
 export function FileRulesForm({
@@ -103,7 +55,7 @@ export function FileRulesForm({
   disabled: boolean;
   saved?: PrintDefaultsValues | null;
 }) {
-  const colorModeId = useId();
+  const printColorId = useId();
   const current = useWatch({ control });
   const hint = (name: (typeof FIELDS)[number]) => savedHint(name, current, saved);
   const below = (name: (typeof FIELDS)[number]) => {
@@ -142,39 +94,34 @@ export function FileRulesForm({
             {...register("maxFileSizeMb", { valueAsNumber: true })}
           />
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={colorModeId} className="text-ink-secondary text-xs font-medium">
-              {TEXT.fields.colorMode}
+            <Label htmlFor={printColorId} className="text-ink-secondary text-xs font-medium">
+              {TEXT.fields.printColor}
             </Label>
             <Controller
               control={control}
-              name="colorMode"
+              name="printColor"
               render={({ field }) => (
                 <FormSelect value={field.value} onValueChange={field.onChange} disabled={disabled}>
                   <SelectTrigger
-                    id={colorModeId}
+                    id={printColorId}
                     onBlur={field.onBlur}
                     className={FORM_SELECT_CLASS}
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {PRINT_CONFIG_LIMITS.colorModes.map((mode) => (
-                      <SelectItem key={mode} value={mode}>
-                        {TEXT.colorModes[mode]}
+                    {PRINT_CONFIG_LIMITS.printColors.map((color) => (
+                      <SelectItem key={color} value={color}>
+                        {TEXT.printColors[color]}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </FormSelect>
               )}
             />
-            {below("colorMode")}
+            <p className="text-ink-tertiary text-xs">{TEXT.printColorNote}</p>
+            {below("printColor")}
           </div>
-          <MaxColors
-            control={control}
-            disabled={disabled}
-            error={message("maxColors")}
-            hint={hint("maxColors")}
-          />
           <div className="@sm:col-span-2 @3xl:col-span-3">
             <Choices
               name="allowedFileFormats"

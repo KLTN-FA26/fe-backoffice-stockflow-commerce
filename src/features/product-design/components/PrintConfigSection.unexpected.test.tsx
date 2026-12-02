@@ -13,7 +13,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetPrintConfigMockStore } from "@/lib/api/mock-routes-print-configs";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { DEFAULTS_SECTION, editStored, renderSection } from "./print-config-test-utils";
+import { RULES_SECTION, editStored, renderSection } from "./print-config-test-utils";
 
 vi.mock("./save-input", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -41,7 +41,7 @@ describe("a save that cannot be prepared", () => {
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
-    await screen.findByRole("region", DEFAULTS_SECTION);
+    await screen.findByRole("region", RULES_SECTION);
     const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6");

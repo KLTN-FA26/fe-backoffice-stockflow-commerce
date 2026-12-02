@@ -613,3 +613,61 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     expect(resolveNav(undefined, () => true).map((group) => group.title)).toEqual(titles);
   });
 });
+
+describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", () => {
+  const collectionsGroup = (flag: boolean) => {
+    const held = new Set<string>(GRANTS.accountant);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav(
+      "finance",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
+    return groups.find((group) => group.title === "Thu tiền & công nợ")?.items.map((i) => i.id);
+  };
+
+  it("cờ bật: 'Cần thu' đứng ngay sau 'Đợt thanh toán'", () => {
+    expect(collectionsGroup(true)).toEqual([
+      "bank-transactions",
+      "installments",
+      "assistant-collections",
+      "payment-receipts",
+      "receivables",
+    ]);
+  });
+
+  it("cờ tắt: không có mục trợ lý", () => {
+    expect(collectionsGroup(false)).not.toContain("assistant-collections");
+  });
+});
+
+describe("mục trợ lý AI trong hồ sơ Kinh doanh (quyết định 5)", () => {
+  const moneyGroup = (grants: readonly PermissionCode[], flag: boolean) => {
+    const held = new Set<string>(grants);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav(
+      "sales",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
+    return groups.flatMap((group) => group.items.map((item) => item.id));
+  };
+  const withRead: PermissionCode[] = [...GRANTS.sale, "payment-installments:READ"];
+
+  it("Sale có payment-installments:READ + cờ bật → thấy 'Cần thu' ngay sau 'Đợt thanh toán'", () => {
+    const ids = moneyGroup(withRead, true);
+    expect(ids).toContain("installments");
+    expect(ids[ids.indexOf("installments") + 1]).toBe("assistant-collections");
+  });
+
+  it("cờ tắt → không có 'Cần thu', dù đủ quyền", () => {
+    expect(moneyGroup(withRead, false)).not.toContain("assistant-collections");
+  });
+
+  it("thiếu payment-installments:READ → không thấy, dù cờ bật", () => {
+    const without = GRANTS.sale.filter((code) => code !== "payment-installments:READ");
+    expect(moneyGroup(without, true)).not.toContain("assistant-collections");
+  });
+});

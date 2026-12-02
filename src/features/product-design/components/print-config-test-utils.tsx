@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { BufferAttribute, BufferGeometry, Group, Mesh } from "three";
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 
 import { SEED_PRINT_CONFIG_VARIANT } from "@/lib/api/mock-print-config-store";
 
@@ -28,7 +28,10 @@ export const FILE_INPUT =
   /^(Chọn hoặc kéo thả file \.glb|Chọn file \.glb khác để thay|Đổi file \.glb)$/;
 /** The defaults card (a region named by its title, always open). */
 export const DEFAULTS_SECTION = { name: "Số không lấy từ file 3D (cần xác nhận với nhà in)" };
-/** The file rules card (a region named by its title, always open). */
+/**
+ * The file rules card (a region named by its title, always open): there with any model, so it is how a test knows the
+ * edit form is open - a cup has no "Số không lấy từ file 3D" card since its material is read from the file (2026-12-02).
+ */
 export const RULES_SECTION = { name: "Ràng buộc file" };
 /** The page band: who the page is about, the configuration's status, activate / stop and the save. */
 export const STATUS_CARD = { name: "Biến thể và trạng thái cấu hình in" };
@@ -117,7 +120,8 @@ function band(name: string, y0: number, y1: number): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
   geometry.setIndex(index);
-  const mesh = new Mesh(geometry);
+  // kltn-docs 01 §4.10 (2026-12-02): the print mesh carries its stock as `stock:<code>`
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ name: "stock:paper-white" }));
   mesh.name = name;
   return mesh;
 }
@@ -182,7 +186,7 @@ export function bagTree(
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array(corners), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    const mesh = new Mesh(geometry);
+    const mesh = new Mesh(geometry, new MeshBasicMaterial({ name: "stock:kraft-brown" }));
     mesh.name = `print:${code}`;
     return mesh;
   });
@@ -196,7 +200,7 @@ export function frontFaceOnlyTree(): Group {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(corners), 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  const face = new Mesh(geometry);
+  const face = new Mesh(geometry, new MeshBasicMaterial({ name: "stock:kraft-brown" }));
   face.name = "print:FRONT";
   return treeOf(face);
 }

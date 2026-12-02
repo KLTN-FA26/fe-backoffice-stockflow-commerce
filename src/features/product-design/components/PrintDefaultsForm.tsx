@@ -30,13 +30,12 @@ const FIGURES: Record<ModelKind, readonly FigureField[]> = {
   "parametric-cup": [],
   "parametric-bag": ["topFoldMm"],
 };
+// The material is read from the file's `stock:<code>` (kltn-docs 01 §4.10, 2026-12-02): a cup has nothing left here.
 const CHOICES: Record<ModelKind, readonly Choice[]> = {
-  "parametric-cup": ["cupMaterial"],
-  "parametric-bag": ["bagMaterial", "handle"],
+  "parametric-cup": [],
+  "parametric-bag": ["handle"],
 };
 const OPTIONS: Record<Choice, Readonly<Record<string, string>>> = {
-  cupMaterial: TEXT.cupMaterials,
-  bagMaterial: TEXT.bagMaterials,
   handle: TEXT.handles,
 };
 

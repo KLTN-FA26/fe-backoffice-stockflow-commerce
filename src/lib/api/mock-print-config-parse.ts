@@ -270,12 +270,12 @@ export function fieldsOf(b: Record<string, unknown>, model: Model, areas: MockAr
   return {
     name: text(b.name),
     minDpi: Number(b.minDpi) || 300,
-    colorMode: b.colorMode === "RGB" ? ("RGB" as const) : ("CMYK" as const),
+    // BE `CustomizationTemplateWebMapper`: FULL_COLOR when omitted; anything else is refused by `limitsInvalid`
+    printColor: typeof b.printColor === "string" ? b.printColor : "FULL_COLOR",
     allowedFileFormats: (Array.isArray(b.allowedFileFormats) ? b.allowedFileFormats : []).map(
       String,
     ),
     maxFileSizeMb: Number(b.maxFileSizeMb),
-    maxColors: typeof b.maxColors === "number" ? b.maxColors : null,
     allowedFontCodes: Array.isArray(b.allowedFontCodes) ? b.allowedFontCodes.map(String) : null,
     model,
     areas,

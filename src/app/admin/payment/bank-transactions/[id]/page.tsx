@@ -1,6 +1,6 @@
-import { BankTransactionDetail } from "@/features/bank-transaction";
+import { BankTransactionDetailWithSuggestions } from "@/components/backoffice/BankTransactionDetailWithSuggestions";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <BankTransactionDetail id={id} />;
+  return <BankTransactionDetailWithSuggestions id={id} />;
 }

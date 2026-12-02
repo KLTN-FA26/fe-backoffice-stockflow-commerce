@@ -1,16 +1,15 @@
 // Ported from stockflow-storefront src/features/product-design/engine/model3d/measure-types.ts
-import type { BagModel, CupModel } from "./model-types";
+import type { BagModel } from "./model-types";
 
-/** What a model cannot tell: the stock and the handle come from the caller. */
+/**
+ * What a model cannot tell: a bag's handle comes from the caller. The stock is read from the file's `stock:<code>`
+ * (`material-of.ts`, kltn-docs 01 §4.10 2026-12-02), never defaulted.
+ */
 export type ModelDefaults = {
-  cupMaterial: CupModel["material"];
-  bagMaterial: BagModel["material"];
   handle: BagModel["handle"];
 };
 
 export const DEFAULT_MODEL_DEFAULTS: ModelDefaults = {
-  cupMaterial: "paper-white",
-  bagMaterial: "kraft-brown",
   handle: "twisted",
 };
 

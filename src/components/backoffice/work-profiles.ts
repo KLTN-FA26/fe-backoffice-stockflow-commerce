@@ -329,6 +329,53 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
   },
 };
 
+/**
+ * Mục trợ lý AI trong hồ sơ công việc (kế hoạch v2 FE-2): khai RIÊNG, không nằm trong `WORK_PROFILES`, vì mục trợ lý chỉ
+ * có trong danh mục khi bật cờ `ASSISTANT_UI` (`navGroupsFor`). Chèn bằng `workProfilesFor(true)`.
+ */
+export const ASSISTANT_PROFILE_ENTRIES: readonly {
+  profile: WorkProfileKey;
+  groupTitle: string;
+  afterId: string;
+  entry: WorkProfileEntry;
+}[] = [
+  // Kế toán: "Cần thu" ngay sau "Đợt thanh toán"
+  {
+    profile: "finance",
+    groupTitle: G.collections,
+    afterId: "installments",
+    entry: { id: "assistant-collections" },
+  },
+  // Kinh doanh (quyết định 5 của chủ dự án; kế hoạch gốc "Kế toán, Sales"): nhóm tiền của khách, sau "Đợt thanh toán".
+  // Mục gate `payment-installments:READ` như mọi nơi — ai có quyền do BE cấp; BE lọc theo phạm vi (`OWN`) và kiểm lại.
+  {
+    profile: "sales",
+    groupTitle: G.customerMoney,
+    afterId: "installments",
+    entry: { id: "assistant-collections" },
+  },
+];
+
+/** Hồ sơ công việc theo cờ trợ lý: tắt → đúng `WORK_PROFILES`; bật → chèn `ASSISTANT_PROFILE_ENTRIES`. Hàm thuần. */
+export function workProfilesFor(assistantUi: boolean): Record<WorkProfileKey, WorkProfile> {
+  if (!assistantUi) return WORK_PROFILES;
+  const result = { ...WORK_PROFILES };
+  for (const { profile, groupTitle, afterId, entry } of ASSISTANT_PROFILE_ENTRIES) {
+    const current = result[profile];
+    result[profile] = {
+      ...current,
+      groups: current.groups.map((profileGroup) => {
+        if (profileGroup.title !== groupTitle) return profileGroup;
+        const entries = [...profileGroup.entries];
+        const after = entries.findIndex((e) => e.id === afterId);
+        entries.splice(after === -1 ? entries.length : after + 1, 0, entry);
+        return { ...profileGroup, entries };
+      }),
+    };
+  }
+  return result;
+}
+
 /** Nhãn của mục trong hồ sơ đang dùng: nhãn riêng nếu hồ sơ đổi tên, không thì nhãn danh mục. */
 export function navItemLabel(choice: WorkProfileChoice | undefined, item: NavItem): string {
   if (!choice || choice === "all") return item.label;
@@ -352,13 +399,15 @@ export function resolveProfileNav(
   choice: WorkProfileChoice | undefined,
   canSeeItem: (item: NavItem) => boolean,
   matching: readonly WorkProfileKey[] = [],
+  /** Bố cục hồ sơ — `workProfilesFor(assistantUi)`; mặc định `WORK_PROFILES` (như trước khi có trợ lý). */
+  profiles: Readonly<Record<WorkProfileKey, WorkProfile>> = WORK_PROFILES,
 ): NavGroup[] {
   if (!choice || choice === "all") {
     return catalogue
       .map((navGroup) => ({ ...navGroup, items: navGroup.items.filter(canSeeItem) }))
       .filter((navGroup) => navGroup.items.length > 0);
   }
-  const profile = WORK_PROFILES[choice];
+  const profile = profiles[choice];
   const items = catalogue.flatMap((navGroup) => navGroup.items);
   const byId = new Map(items.map((item) => [item.id, item]));
   const placed = new Set<string>(matching.length > 1 ? [] : profile.hidden);

@@ -544,13 +544,10 @@ export const MODEL3D_LIMITS = {
  * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất tự dựng bản in.
  */
 export const PRINT_TEMPLATE_DEFAULTS = {
-  cup: { maxColors: null },
-  // The bag used to default to 4 ink colours: a guess nobody confirmed, and the storefront shows the limit as a hint on
-  // every picture. No limit (null, as the BE reads it) until the printer states one; the field offers "Không giới hạn".
-  bag: { maxColors: null },
   minDpi: 300,
   maxFileSizeMb: 50,
-  colorMode: "CMYK",
+  /** kltn-docs 01 §4.10 (2026-12-02): màu in mặc định "In màu"; thay hệ màu và số màu tối đa. */
+  printColor: "FULL_COLOR",
   allowedFileFormats: ["image/png", "image/jpeg"],
 } as const;
 
@@ -569,14 +566,18 @@ export const PRINT_CONFIG_LIMITS = {
   minDpiRange: [72, 2400],
   /** `maxFileSizeMb` 1–50. */
   maxFileSizeMbRange: [1, 50],
-  /** `maxColors` null (no limit) or 1–12 (BE `PrintConfigRules`). */
-  maxColorsRange: [1, 12],
-  /** The number a "limited" switch starts at when the person turns the limit on. */
-  maxColorsStart: 4,
   /** `allowedFileFormats`: not empty, each one of these (BE `PrintConfigRules`). */
   allowedFileFormats: ["image/png", "image/jpeg", "image/webp"],
-  /** `colorMode` (BE `PrintConfigRules.COLOR_MODES`). */
-  colorModes: ["CMYK", "RGB"],
+  /** `printColor` (BE `PrintColor`, kltn-docs 01 §4.10 chốt 2026-12-02): In màu / Chỉ in đen. */
+  printColors: ["FULL_COLOR", "BLACK_ONLY"],
+  /** Màu duy nhất của "Chỉ in đen" (BE `PrintColor.BLACK`): không có trắng, phần không in là màu của ly. */
+  blackInk: "#000000",
+  /** Chất liệu ly đọc từ file 3D (BE `PrintConfigRules.CUP_MATERIALS`; PP thêm 2026-12-02). */
+  cupMaterials: ["paper-white", "kraft", "pet-clear", "pp"],
+  /** Chất liệu túi (BE `PrintConfigRules.BAG_MATERIALS`). */
+  bagMaterials: ["kraft-brown", "kraft-white"],
+  /** Tiền tố tên vật liệu của lưới in trong file `.glb`: `stock:<mã chất liệu>` (kltn-docs 01 §4.10). */
+  stockPrefix: "stock:",
   /** `allowedFontCodes` entries are 1–64 characters. */
   fontCodeMaxLength: 64,
   /** Mọi số đo của model tối đa 2000 mm (BE `PrintConfigRules.requirePositive` / `requireNonNegative`). */
