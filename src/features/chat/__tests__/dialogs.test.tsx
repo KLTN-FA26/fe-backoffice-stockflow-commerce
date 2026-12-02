@@ -1,0 +1,195 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { mockApi, renderScreen } from "@/test/api-screen";
+import { openComboboxList } from "@/test/combobox";
+
+import { CONVERSATION_ID, conversation } from "../__fixtures__/chat";
+import { AskInternalDialog } from "../components/dialogs/AskInternalDialog";
+import { EscalateDialog } from "../components/dialogs/EscalateDialog";
+import { MergeDialog } from "../components/dialogs/MergeDialog";
+import { SnoozeDialog } from "../components/dialogs/SnoozeDialog";
+import { chatConversationSchema } from "../schemas";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
+  useRouter: () => ({ push, replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockReset();
+});
+
+const BASE = `/chat/conversations/${CONVERSATION_ID}`;
+const HA = "b1b1b1b1-0000-4000-8000-000000000001";
+const QUAN = "b1b1b1b1-0000-4000-8000-000000000002";
+const close = vi.fn();
+
+describe("Chuyển quản lý (D6)", () => {
+  it("names the preselected supervisor, needs a reason, posts targetUserId", async () => {
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        "/chat/supervisors": () => [
+          { userId: HA, name: "Bùi Thu Hà", online: true },
+          { userId: QUAN, name: "Đỗ Văn Quân", online: false },
+        ],
+      },
+      post: { [`${BASE}/status`]: () => ({ ...conversation, status: "ESCALATED" }) },
+    });
+    renderScreen(
+      <EscalateDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
+      "SALES_STAFF",
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Bùi Thu Hà sẽ nhận và xử lý tiếp. Ghi rõ lý do."),
+    ).toBeInTheDocument();
+    const submit = within(dialog).getByRole("button", { name: "Chuyển quản lý" });
+    expect(submit).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText(/Lý do/), "Giảm giá vượt hạn mức");
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${BASE}/status`, {
+        status: "ESCALATED",
+        reason: "Giảm giá vượt hạn mức",
+        targetUserId: HA,
+      }),
+    );
+  });
+
+  it("no active supervisor: says so, nothing to submit", async () => {
+    mockApi("SALES_STAFF", { get: { "/chat/supervisors": () => [] } });
+    renderScreen(
+      <EscalateDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
+      "SALES_STAFF",
+    );
+    expect(
+      await screen.findByText("Chưa có người giám sát chat đang hoạt động."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Chuyển quản lý" })).toBeDisabled();
+  });
+});
+
+describe("Hỏi bộ phận khác (D4)", () => {
+  it("needs a named person; posts the question with wait=true", async () => {
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        "/chat/consultees": () => [
+          { id: HA, name: "Bùi Thu Hà", roles: [{ code: "ACCOUNTANT", name: "Kế toán" }] },
+        ],
+      },
+      post: {
+        [`${BASE}/internal-requests`]: () => ({
+          id: "r-1",
+          conversationId: CONVERSATION_ID,
+          customerId: conversation.customerId,
+          askedBy: { userId: "u-test", name: "Test" },
+          assignee: { userId: HA, name: "Bùi Thu Hà" },
+          question: "Khách còn nợ đợt 2?",
+          status: "OPEN",
+          askedAt: "2026-12-03T01:00:00Z",
+        }),
+      },
+    });
+    renderScreen(
+      <AskInternalDialog
+        conversation={chatConversationSchema.parse(conversation)}
+        open
+        onOpenChange={close}
+      />,
+      "SALES_STAFF",
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/Câu hỏi/), "Khách còn nợ đợt 2?");
+    expect(within(dialog).getByRole("button", { name: "Gửi câu hỏi" })).toBeDisabled();
+    await openComboboxList(userEvent, "Người được hỏi");
+    await userEvent.click(await screen.findByRole("option", { name: /Bùi Thu Hà/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Gửi câu hỏi" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${BASE}/internal-requests`, {
+        assigneeId: HA,
+        question: "Khách còn nợ đợt 2?",
+        wait: true,
+      }),
+    );
+  });
+});
+
+describe("Nhắc tôi sau (D8)", () => {
+  it("a custom time outside 5 minutes–30 days is refused before sending", async () => {
+    mockApi("SALES_STAFF", {});
+    renderScreen(
+      <SnoozeDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
+      "SALES_STAFF",
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Hẹn nhắc" })).toBeEnabled();
+    await userEvent.click(within(dialog).getByRole("button", { name: /Chọn giờ/ }));
+    await userEvent.type(
+      within(dialog).getByRole("textbox", { name: /Giờ hẹn/ }),
+      "01/01/2030 08:00",
+    );
+    expect(
+      await within(dialog).findByText("Hẹn nhắc trong khoảng 5 phút đến 30 ngày.", {
+        selector: "[role=alert]",
+      }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Hẹn nhắc" })).toBeDisabled();
+  });
+
+  it("a preset posts an instant", async () => {
+    const api = mockApi("SALES_STAFF", {
+      post: {
+        [`${BASE}/snooze`]: () => ({ ...conversation, snoozedUntil: "2026-12-03T08:00:00Z" }),
+      },
+    });
+    renderScreen(
+      <SnoozeDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
+      "SALES_STAFF",
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Sau 1 giờ" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hẹn nhắc" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${BASE}/snooze`, {
+        until: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/),
+      }),
+    );
+  });
+});
+
+describe("Gộp vào… (D7)", () => {
+  it("preselects the oldest candidate, lists the consequences, opens the target after merging", async () => {
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        [`${BASE}/merge-candidates`]: () => [
+          {
+            ...conversation,
+            id: "newer",
+            subject: "Hỏi phí ship",
+            createdAt: "2026-12-02T01:00:00Z",
+          },
+          { ...conversation, id: "older", subject: "Đặt in ly", createdAt: "2026-11-01T01:00:00Z" },
+        ],
+      },
+      post: { [`${BASE}/merge`]: () => ({ ...conversation, id: "older" }) },
+    });
+    renderScreen(
+      <MergeDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
+      "SALES_STAFF",
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("radio", { name: /Đặt in ly/ })).toBeChecked();
+    expect(within(dialog).getByText("Không hoàn tác được.")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Gộp hội thoại" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`${BASE}/merge`, { targetId: "older" }),
+    );
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/chat/older"));
+  });
+});
