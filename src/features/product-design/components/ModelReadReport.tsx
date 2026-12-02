@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { figureRows } from "../selectors";
+import { measuredRows } from "./default-rows";
 import { formatMm } from "./format-mm";
 import { ValueTable } from "./ValueTable";
 
@@ -72,13 +72,7 @@ export function ModelReadReport({ result }: { result: MeasuredFile }) {
       </div>
 
       {result.model !== null && (
-        <ValueTable
-          caption={TEXT.measuredTitle}
-          rows={figureRows(result.model).map(({ label, value }) => ({
-            label,
-            value: formatMm(value),
-          }))}
-        />
+        <ValueTable caption={TEXT.measuredTitle} rows={measuredRows(result.model)} />
       )}
 
       {result.parts.length > 0 && (

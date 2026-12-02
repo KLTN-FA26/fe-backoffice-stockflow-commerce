@@ -4,7 +4,7 @@
  * BE (WF-02 decision 1, `printVersion`): a design in review is compared with the print version it was made on, so a
  * save that moves it makes every `PENDING_REVIEW` design on the configuration un-reviewable (the customer must resubmit).
  * What belongs to it: the model and the print areas (position, size, shape, mesh part; BE `PrintFacts.Area`), the minimum
- * dpi, colour mode, file formats, maximum file size, maximum colours, the allowed fonts, and the 3D model file with its
+ * dpi, print colour (BE `PrintFacts`, 2026-12-02), file formats, maximum file size, the allowed fonts, and the 3D model file with its
  * area ↔ mesh table. What does not: the configuration's name and the print areas' names.
  *
  * Lists compare in order, as the BE's `PrintFacts` record does (`List.equals`): the same formats, fonts, areas or mesh
@@ -50,9 +50,8 @@ export function changesPrintVersion(
   if (newFile) return true;
   if (
     stored.minDpi !== values.minDpi ||
-    stored.colorMode !== values.colorMode ||
+    stored.printColor !== values.printColor ||
     stored.maxFileSizeMb !== values.maxFileSizeMb ||
-    stored.maxColors !== values.maxColors ||
     !sameList(stored.allowedFileFormats, values.allowedFileFormats) ||
     !sameOptionalList(stored.allowedFontCodes, values.allowedFontCodes)
   ) {

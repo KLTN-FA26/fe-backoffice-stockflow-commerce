@@ -23,12 +23,20 @@ const messages = (result: { error?: { issues: { message: string }[] } }) =>
 
 describe("PrintConfigDto", () => {
   it("a template without a file: model3d is there with hasFile false and the omitted fields read as null", () => {
-    // `cupWire` is what the BE sends (nulls omitted): no fileName, no fileChecksum, no maxColors.
+    // `cupWire` is what the BE sends (nulls omitted): no fileName, no fileChecksum, no allowedFontCodes.
     expect(printConfigDtoSchema.parse(cupWire)).toMatchObject({
       model3d: { hasFile: false, fileName: null, fileChecksum: null, surfaces: [] },
-      maxColors: null,
       allowedFontCodes: null,
     });
+  });
+
+  it("printColor: read when sent, In màu from a BE that does not send it yet (kltn-docs 01 §4.10, 2026-12-02)", () => {
+    expect(printConfigDtoSchema.parse({ ...cupWire, printColor: "BLACK_ONLY" }).printColor).toBe(
+      "BLACK_ONLY",
+    );
+    const older: Record<string, unknown> = { ...cupWire };
+    delete older.printColor;
+    expect(printConfigDtoSchema.parse(older).printColor).toBe("FULL_COLOR");
   });
 
   it("printVersion and pendingReviewCount: read when sent, null when omitted", () => {
@@ -55,7 +63,7 @@ describe("PrintConfigDto", () => {
   it("takes explicit nulls as well as absent fields (the BE omits them, a proxy may not)", () => {
     const dto = printConfigDtoSchema.parse({
       ...cupWire,
-      maxColors: null,
+      allowedFontCodes: null,
       referenceFileName: "khuon.pdf", // still sent by the BE, no longer read: dropped
       model3d: { hasFile: false, fileName: null, fileChecksum: null, surfaces: [] },
     });

@@ -145,7 +145,8 @@ describe("saveErrorView", () => {
       surfaces: "unknown",
     });
     const view = saveErrorView(error, "parametric-bag");
-    expect(view.fields.map((f) => f.field).sort()).toEqual(["bagMaterial", "topFoldMm"]);
+    // the material is read from the file: its error is in the general sentence, on no field (2026-12-02)
+    expect(view.fields.map((f) => f.field).sort()).toEqual(["topFoldMm"]);
   });
 
   it("a field the BE no longer has (seam, margins, glue flap) goes on no input, only the general sentence", () => {

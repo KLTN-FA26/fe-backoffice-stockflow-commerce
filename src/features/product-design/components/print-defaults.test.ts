@@ -31,12 +31,10 @@ const storedBag = (model: BagModel): PrintConfigDto =>
   });
 
 describe("defaultsFor — the figures the file cannot tell (owner decision 2026-12-01)", () => {
-  it("a stored bag keeps its top fold, handle and material", () => {
-    expect(defaultsFor("parametric-bag", storedBag(BAG))).toMatchObject({
-      topFoldMm: 30,
-      handle: "flat",
-      bagMaterial: "kraft-white",
-    });
+  it("a stored bag keeps its top fold and handle; its material is the file's, not a form field", () => {
+    const values = defaultsFor("parametric-bag", storedBag(BAG));
+    expect(values).toMatchObject({ topFoldMm: 30, handle: "flat" });
+    expect(values).not.toHaveProperty("bagMaterial");
   });
 
   it("no bleed, safe margin, seam, glue flap or bottom fold in the form", () => {
