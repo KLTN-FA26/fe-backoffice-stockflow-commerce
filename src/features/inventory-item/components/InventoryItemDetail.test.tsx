@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
 
@@ -49,6 +49,33 @@ describe("InventoryItemDetail", () => {
     expect(screen.getAllByText(R.serialValue)).toHaveLength(2);
     // Chỉ xem: logistics sửa ở biến thể sản phẩm, chính sách tồn cố định
     expect(screen.queryByRole("button", { name: /Sửa/ })).toBeNull();
+  });
+
+  it("BE #571: đầu trang hiện tên SKU và khách sở hữu, link sang chi tiết khách", async () => {
+    mockGet(ITEM_PERMISSION_SETS.readOnly, () =>
+      item({
+        productName: "Ly giấy 12oz",
+        variantName: "Ly in logo Cà phê A",
+        customerSkuId: "csku-1",
+        ownerCustomerId: "cus-1",
+        ownerCustomerName: "Công ty Cà phê A",
+        ownerCustomerCode: "0312345678",
+      }),
+    );
+    renderInventoryScreen(<InventoryItemDetail id="item-1" />);
+
+    const owner = await screen.findByRole("link", { name: "Công ty Cà phê A" });
+    expect(owner).toHaveAttribute("href", ADMIN_ROUTES.customers.detail("cus-1"));
+    expect(screen.getByText(/Ly in logo Cà phê A/)).toBeInTheDocument();
+    expect(screen.getByText(/\(0312345678\)/)).toBeInTheDocument();
+  });
+
+  it("BE #571: mã không thuộc khách nào (hoặc BE cũ chưa trả) → không có dòng khách hàng", async () => {
+    mockGet(ITEM_PERMISSION_SETS.readOnly);
+    renderInventoryScreen(<InventoryItemDetail id="item-1" />);
+
+    expect(await screen.findByText("PCS")).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(`${L.field.customer}:`))).toBeNull();
   });
 
   it("đưa SKU của hồ sơ (không phải id) vào khe tồn, hiện ngay trên trang", async () => {
