@@ -18,6 +18,9 @@ import {
 } from "../test-support";
 import { AdjustmentList } from "./AdjustmentList";
 
+// Nút "Tạo mới" trên thanh breadcrumb điều hướng bằng router của App Router
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const server = setupServer();
 const endpoint = inventoryEndpoint(INVENTORY_API.adjustments);
 const emptyPage = {
@@ -92,32 +95,10 @@ describe("adjustment queue", () => {
       INVENTORY_ROUTES.adjustment(fixture.adjustmentId),
     );
     expect(screen.getByRole("cell", { name: "Chờ duyệt" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: INVENTORY_LABELS.movementTitle })).toHaveAttribute(
-      "href",
-      INVENTORY_ROUTES.movements,
-    );
+    // Thao tác của dòng gom vào MỘT nút "⋯" (backoffice-erp-ui A6)
     expect(
-      screen.getByRole("link", { name: INVENTORY_LABELS.createAdjustment }),
+      screen.getByRole("button", { name: `Thao tác — ${fixture.number}` }),
     ).toBeInTheDocument();
-  });
-
-  // The ledger page is gated by movement VIEW_PAGE AND READ — never link to a page that denies
-  it.each([
-    ["no movement codes", []],
-    ["movement VIEW_PAGE without READ", [movementViewPage]],
-    ["movement READ without VIEW_PAGE", [movementRead]],
-  ] as const)("hides the movement-history shortcut with %s", async (_label, movement) => {
-    server.use(
-      inventoryPermissions([adjustmentViewPage, adjustmentRead, ...movement]),
-      emptyList(),
-    );
-    renderInventory(<AdjustmentList />);
-    expect(
-      await screen.findByRole("heading", { name: INVENTORY_LABELS.adjustmentTitle }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: INVENTORY_LABELS.movementTitle }),
-    ).not.toBeInTheDocument();
   });
 
   it.each([
@@ -240,9 +221,10 @@ describe("adjustment queue", () => {
     );
     renderInventory(<AdjustmentList />);
     await screen.findByText(INVENTORY_LABELS.noAdjustments);
-    // Bốn trạng thái → nút chọn nhanh hiện sẵn trên thanh công cụ (không phải mở popover có ô tìm)
-    const group = screen.getByRole("group", { name: "Lọc trạng thái" });
-    const options = within(group).getAllByRole("button");
+    // Trạng thái là một cột của bảng "Bộ lọc" trên thanh cấu hình (backoffice-erp-ui A3–A4)
+    await userEvent.click(screen.getByRole("button", { name: /Bộ lọc/ }));
+    const group = within(await screen.findByRole("region", { name: INVENTORY_LABELS.status }));
+    const options = group.getAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
       "Chờ duyệt",
       "Đã ghi sổ",
@@ -250,7 +232,7 @@ describe("adjustment queue", () => {
       "Đã rút yêu cầu",
     ]);
     expect(screen.queryByText("NCC từ chối")).not.toBeInTheDocument();
-    await userEvent.click(within(group).getByRole("button", { name: "Từ chối" }));
+    await userEvent.click(group.getByRole("option", { name: "Từ chối" }));
     await waitFor(() => expect(statuses).toHaveBeenLastCalledWith("REJECTED"));
   });
 
