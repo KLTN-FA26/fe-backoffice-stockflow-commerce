@@ -75,7 +75,8 @@ export function QuoteForm({
         {quote?.status === "DRAFT" && <ChangeRequestNotice history={quote.history} />}
         {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* Hai cột chỉ từ 2xl: ở 1366 px bảng dòng hàng cần cả bề ngang, cột tóm tắt xuống dưới. */}
+        <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
             <QuoteGeneralFields form={form} customerLocked={!!quote} quote={quote} />
             <QuoteLinesEditor
@@ -103,7 +104,7 @@ export function QuoteForm({
           </div>
           <aside
             aria-label={QUOTE_FORM_LABELS.summary.region}
-            className="space-y-3 xl:sticky xl:top-4"
+            className="space-y-3 2xl:sticky 2xl:top-4"
           >
             <QuoteSummaryPanel
               customerId={q.customerId}
