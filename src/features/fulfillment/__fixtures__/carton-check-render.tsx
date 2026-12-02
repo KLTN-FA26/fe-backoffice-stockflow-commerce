@@ -13,6 +13,7 @@ import { PICKER_ID, TASK_ID, pickedTask } from "./task";
 import type { RouteHandler, TestIdentity } from "./render";
 import type { CartonCheckSessionDto } from "../carton-check-types";
 import type { CartonLpnLabelSlot } from "../lpn-label-slot";
+import type { PlanLoadSlot } from "../plan-load-slot";
 
 export interface CartonCheckState {
   session: CartonCheckSessionDto;
@@ -27,6 +28,8 @@ interface Options {
   post?: (state: CartonCheckState) => Record<string, RouteHandler>;
   /** Khe in lại nhãn LPN (chỗ ghép thật truyền hộp thoại của nhập kho). */
   lpnLabelSlot?: CartonLpnLabelSlot;
+  /** Khe nút lập kế hoạch xếp xe (chỗ ghép thật truyền nút của `load-planning`). */
+  planLoadSlot?: PlanLoadSlot;
 }
 
 /** `crypto.randomUUID` tuần tự — để assert `requestId` của lần hoàn tất. */
@@ -54,7 +57,11 @@ export function renderCartonCheckStation(options: Options = {}) {
     options.post?.(state) ?? {},
   );
   renderFulfillmentScreen(
-    <CartonCheckStation id={TASK_ID} lpnLabelSlot={options.lpnLabelSlot} />,
+    <CartonCheckStation
+      id={TASK_ID}
+      lpnLabelSlot={options.lpnLabelSlot}
+      planLoadSlot={options.planLoadSlot}
+    />,
     options.userId ?? PICKER_ID,
   );
   return { state, ...spies };

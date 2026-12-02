@@ -4,9 +4,15 @@ import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-plann
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";
 
+import { OrderFlowLinks } from "./OrderFlowLinks";
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
-import type { OrderEstimateSlot, OrderReturnsSlot, OrderSettlementSlot } from "@/features/order";
+import type {
+  OrderEstimateSlot,
+  OrderFlowSlot,
+  OrderReturnsSlot,
+  OrderSettlementSlot,
+} from "@/features/order";
 
 /**
  * Chỗ ghép màn chi tiết đơn với "Ước tính xếp xe" (SCRUM-287 F3). Hai feature không import chéo nhau
@@ -31,6 +37,9 @@ const renderSettlement: OrderSettlementSlot = (props) => <OrderSettlementPanel {
 /** WF-05 BO-13: yêu cầu trả hàng của đơn và nút Sale mở thay khách (`return`). */
 const renderReturns: OrderReturnsSlot = (props) => <OrderReturnsCard {...props} />;
 
+/** WF-04 UX-Q3: nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe của đơn. */
+const renderFlow: OrderFlowSlot = (props) => <OrderFlowLinks {...props} />;
+
 export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: string }> }) {
   return (
     <OrderDetail
@@ -38,6 +47,7 @@ export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: 
       estimateSlot={renderEstimate}
       settlementSlot={renderSettlement}
       returnsSlot={renderReturns}
+      flowSlot={renderFlow}
     />
   );
 }

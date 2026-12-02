@@ -70,6 +70,7 @@ export {
   CARTON_SPEC_UNMEASURED_MESSAGES,
   cartonCheckHoldReasonLabel,
 } from "./labels-carton-check";
+export { ORDER_FLOW_LABELS } from "./labels-order-flow";
 export {
   ORDER_ACTION_LABELS,
   ORDER_BALANCE_POLICIES,

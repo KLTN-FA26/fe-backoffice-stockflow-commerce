@@ -28,8 +28,8 @@ export type TaskListEmptyState = "none" | "no-tasks" | "no-match" | "invalid-pag
 /**
  * State danh sách task — trang + bộ lọc trên URL (nuqs: `page`, `status`, `assignee`, lọc chữ cột `taskQ` / `orderQ`), cột + số dòng trong
  * localStorage (state-persistence.md). Kho là kho của tab theo kho (đường dẫn, spec 2026-11-22). BE
- * `GET /fulfillment/tasks` lọc theo một trạng thái pick, kho và người được gán (SCRUM-466); không có tìm kiếm / sắp
- * xếp. Trạng thái lạ trên URL → coi như không lọc.
+ * `GET /fulfillment/tasks` lọc theo một trạng thái pick, kho, người được gán (SCRUM-466), đơn và tìm theo mã task / số
+ * đơn (`search`); không có sắp xếp. Trạng thái lạ trên URL → coi như không lọc.
  */
 export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
   const router = useRouter();
@@ -38,7 +38,7 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
   const warehouse = useWorkspaceWarehouse().id;
   const href = useWorkspaceHref();
   const [assignee, setAssigneeParam] = useQueryState("assignee", parseAsString);
-  // Lọc chữ trên header cột (mỗi cột một khoá URL) — BE không có tham số tìm → lọc trên trang đang xem
+  // Lọc chữ trên header cột (mỗi cột một khoá URL) — gửi BE `search`; khi cả hai ô cùng có, ô thứ hai lọc trên trang đang xem
   const [taskQ, setTaskQParam] = useQueryState("taskQ", parseAsString.withDefault(""));
   const [orderQ, setOrderQParam] = useQueryState("orderQ", parseAsString.withDefault(""));
   const { config, updateConfig } = usePageConfig<TaskPageConfig>(
@@ -53,6 +53,8 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
       status: status ?? undefined,
       warehouseId: warehouse,
       assignedUserId: assignee ?? undefined,
+      // BE tìm một chuỗi trên mã task hoặc số đơn; ô còn lại (nếu cả hai cùng có) lọc tiếp trên trang đang xem
+      search: taskQ.trim() || orderQ.trim() || undefined,
     },
     { enabled: canRead },
   );

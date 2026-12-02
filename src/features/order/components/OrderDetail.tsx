@@ -32,6 +32,7 @@ import { LineProductionOrdersView, ProductionStatusNotice } from "./OrderProduct
 import { OrderDetailSkeleton } from "./OrderSkeletons";
 
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
 import type { OrderSettlementSlot } from "../settlement-slot";
 
@@ -43,6 +44,8 @@ interface OrderDetailProps {
   settlementSlot?: OrderSettlementSlot;
   /** Khe "Trả hàng" (WF-05 BO-13 — xem `returns-slot.ts`). */
   returnsSlot?: OrderReturnsSlot;
+  /** Khe nút chuyển nhanh sang màn kho / vận chuyển của đơn (WF-04 — xem `flow-slot.ts`). */
+  flowSlot?: OrderFlowSlot;
 }
 
 export function OrderDetail({
@@ -50,6 +53,7 @@ export function OrderDetail({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  flowSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
   return (
@@ -59,6 +63,7 @@ export function OrderDetail({
         estimateSlot={estimateSlot}
         settlementSlot={settlementSlot}
         returnsSlot={returnsSlot}
+        flowSlot={flowSlot}
       />
     </OrderPermissionGate>
   );
@@ -69,11 +74,13 @@ function OrderDetailContent({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  flowSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
   settlementSlot?: OrderSettlementSlot;
   returnsSlot?: OrderReturnsSlot;
+  flowSlot?: OrderFlowSlot;
 }) {
   const can = usePermissionChecker();
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
@@ -146,7 +153,14 @@ function OrderDetailContent({
         name={order.orderNumber}
         status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
         meta={<span>{subtitle}</span>}
-        actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
+        actions={
+          <OrderActionCard
+            order={order}
+            can={can}
+            estimateSlot={estimateSlot}
+            flowSlot={flowSlot}
+          />
+        }
       />
       <OrderInfoCard order={order} can={can} />
 
