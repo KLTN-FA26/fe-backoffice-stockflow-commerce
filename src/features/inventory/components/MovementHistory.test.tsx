@@ -325,12 +325,16 @@ describe("movement ledger screen", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     expect(within(table).getByText(STOCK_MOVEMENT_LABELS.STATUS_CHANGE)).toBeInTheDocument();
     expect(within(table).getByText("FUTURE_MOVEMENT_TYPE")).toBeInTheDocument();
-    expect(within(table).getByText("PICK_LINE")).toBeInTheDocument();
+    // Chứng từ nguồn hiện chữ tiếng Việt, không enum BE
+    expect(
+      within(table).getByText(INVENTORY_LABELS.movementReferenceLabel.PICK_LINE),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText("PICK_LINE")).toBeNull();
     expect(screen.queryByText(INVENTORY_LABELS.loadError)).not.toBeInTheDocument();
     expect(screen.getByRole("button", NEXT_PAGE)).toBeEnabled();
   });
 
-  it("shows the stock status change of a ledger row, keeping unknown codes verbatim", async () => {
+  it("shows the stock status change of a ledger row in Vietnamese, keeping unknown codes verbatim", async () => {
     const row = {
       sku: "CUP-PP-500",
       quantity: 4,
@@ -385,7 +389,8 @@ describe("movement ledger screen", () => {
       .slice(1)
       .map((tableRow) => within(tableRow).getAllByRole("cell")[statusColumn]?.textContent);
     expect(statusCells).toEqual([
-      `AVAILABLE ${INVENTORY_LABELS.statusTransition} EXPIRED`,
+      // Hai chấm trạng thái + mũi tên, giãn cách bằng CSS (textContent không có dấu cách)
+      `${INVENTORY_LABELS.stockStatusLabel.AVAILABLE}${INVENTORY_LABELS.statusTransition}${INVENTORY_LABELS.stockStatusLabel.EXPIRED}`,
       "FUTURE_STOCK_STATUS",
       INVENTORY_LABELS.missing,
     ]);
