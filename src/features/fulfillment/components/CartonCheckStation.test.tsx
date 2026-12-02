@@ -173,6 +173,17 @@ describe("CartonCheckStation — kiểm thùng một bước: quét LPN + quét 
     return state.session;
   };
 
+  it("bố cục giống màn lấy hàng: ô quét nằm cột phải (dính) phía trên thẻ trạng thái, không nằm cột trái", async () => {
+    renderCartonCheckStation({ session: labelled() });
+    const input = await screen.findByLabelText(L.pair.lpnLabel);
+    const column = input.closest("div.xl\\:sticky");
+    expect(column).not.toBeNull();
+    expect(column).toHaveClass("order-first", "xl:top-0", "xl:self-start");
+    const finish = await screen.findByRole("button", { name: /hoàn tất kiểm thùng/i });
+    expect(column).toContainElement(finish);
+    expect(input.compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("ô dưới khoá tới khi ô trên đạt; quét LPN → POST carton-checks {lpn}; quét nhãn → POST carton-label-scans {lpn, labelCode}, hai ô xoá, báo 'đã kiểm xong' dưới ô trên", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({

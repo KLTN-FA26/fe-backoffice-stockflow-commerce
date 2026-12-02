@@ -55,7 +55,7 @@ export function CartonPairScanCard({
             type="button"
             variant="outline"
             onClick={flow.rescan}
-            className="border-border-default h-11 rounded-[var(--r-sm)] px-4 text-sm"
+            className="border-border-default h-auto min-h-11 w-full rounded-[var(--r-sm)] px-4 py-2 text-sm break-all whitespace-normal"
           >
             {S.rescanLpn} ({flow.lpn})
           </Button>

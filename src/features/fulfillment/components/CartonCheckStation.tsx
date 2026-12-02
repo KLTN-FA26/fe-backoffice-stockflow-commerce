@@ -126,8 +126,6 @@ function CartonCheckStationReady({
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-5">
             <CartonCheckNotices session={session} access={access} waitingPick={waitingPick} />
-            {/* Ô quét lên trên bảng dòng: trên máy tính bảng không phải cuộn qua bảng mới thấy chỗ quét (S01-12) */}
-            {access.canWork && <CartonPairScanCard session={session} access={access} />}
             <CartonLinesSection session={session} />
             <CartonsSection
               session={session}
@@ -137,8 +135,10 @@ function CartonCheckStationReady({
             />
             <ShipmentsSection session={session} />
           </div>
-          {/* Màn hẹp (một cột): thẻ trạng thái + nút Bắt đầu / Hoàn tất lên đầu, không nằm cuối trang (S01-12) */}
-          <div className="order-first space-y-5 xl:order-none">
+          {/* Giống màn lấy hàng (PickingWorkArea): ô quét + thẻ trạng thái nằm cột phải. Màn hẹp (một cột) lên đầu (S01-12);
+              màn rộng cột phải dính khi cuộn bảng dòng / thùng — ô quét luôn trong tầm nhìn */}
+          <div className="order-first space-y-5 xl:sticky xl:top-0 xl:order-none xl:self-start">
+            {access.canWork && <CartonPairScanCard session={session} access={access} />}
             <CartonCheckStatusCard
               session={session}
               access={access}
