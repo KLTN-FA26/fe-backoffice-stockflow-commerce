@@ -181,6 +181,9 @@ export const INVENTORY_STORAGE_KEYS = {
   movements: "stockflow:admin:movements:config",
   adjustments: "stockflow:admin:inventory:adjustments:config",
   recentMoves: "stockflow:admin:warehouse-map:moves:config",
+  /** Cột đang hiện của hai bảng kho (backoffice-erp-ui A3, "Ẩn hiện cột") — tách khỏi key cỡ trang. */
+  movementColumns: "stockflow:admin:movements:columns",
+  adjustmentColumns: "stockflow:admin:inventory:adjustments:columns",
 } as const;
 
 export const INVENTORY_PAGE_SIZES = [10, 15, 20, 50] as const;
@@ -192,6 +195,8 @@ export const INVENTORY_LABELS = {
   movementSubtitle: "Sổ kho theo SKU và vị trí — số lượng theo đơn vị cơ sở của SKU.",
   adjustmentTitle: "Điều chỉnh tồn kho",
   createAdjustment: "Tạo điều chỉnh",
+  createAdjustmentAria: "Tạo mới phiếu điều chỉnh tồn",
+  createAdjustmentTooltip: "Tạo phiếu điều chỉnh tồn",
   adjustmentDetail: "Chi tiết điều chỉnh",
   adjustmentNumber: "Mã điều chỉnh",
   adjustmentReason: "Lý do điều chỉnh",
@@ -242,6 +247,12 @@ export const INVENTORY_LABELS = {
   location: "Vị trí",
   movementType: "Loại biến động",
   all: "Tất cả",
+  // BE `location` khớp ĐÚNG một mã vị trí (sổ kho: vị trí nguồn hoặc đích)
+  locationFilter: "Vị trí — nhập đúng mã",
+  optionSearch: "Tìm…",
+  optionEmpty: "Không có lựa chọn",
+  summaryColumns: "Cột hiển thị",
+  viewDetail: "Xem chi tiết",
   apply: "Áp dụng bộ lọc",
   reset: "Bỏ bộ lọc",
   noMovements: "Chưa có biến động tồn kho",

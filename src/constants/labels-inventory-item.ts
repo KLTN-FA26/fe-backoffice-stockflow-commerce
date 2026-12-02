@@ -87,6 +87,13 @@ export const INVENTORY_ITEM_UI_LABELS = {
   editLogistics: "Sửa logistics",
   notFound: "Không tìm thấy hồ sơ hàng tồn này.",
   logisticsTitle: "Logistics",
+  /** Thuộc về đâu — sản phẩm và quy cách gốc của SKU riêng (BE `InventoryItemSummaryResponse`). */
+  owner: {
+    product: "Sản phẩm",
+    variant: "Biến thể",
+    customer: "Khách hàng",
+  },
+  tabsLabel: "Thông tin tồn của SKU",
   notProvided: "Chưa có",
   listRefetching: "Đang tải lại danh sách hồ sơ hàng tồn",
   listCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total} hồ sơ hàng tồn`,

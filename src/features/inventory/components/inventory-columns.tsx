@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Eye } from "lucide-react";
 
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { STOCK_ADJUSTMENT_STATUS } from "@/constants/statuses";
@@ -12,8 +13,8 @@ import {
   refCell,
   statusCell,
   textCell,
-  viewColumn,
 } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import {
   adjustmentReasonLabel,
@@ -76,9 +77,12 @@ export function buildAdjustmentColumns(): ColumnDef<StockAdjustment>[] {
     },
     textCell<StockAdjustment>("reason", L.reason, (row) => adjustmentReasonLabel(row.reason)),
     statusCell<StockAdjustment>("status", L.status, (row) => row.status, "stock"),
-    viewColumn<StockAdjustment>((row) => ({
-      label: `Xem ${row.number}`,
-      href: INVENTORY_ROUTES.adjustment(row.adjustmentId),
+    // "Thao tác" — MỘT nút "⋯" (backoffice-erp-ui A6); không nằm trong "Ẩn hiện cột"
+    rowActionsColumn<StockAdjustment>((row) => ({
+      label: `Thao tác — ${row.number}`,
+      actions: [
+        { label: L.viewDetail, icon: Eye, href: INVENTORY_ROUTES.adjustment(row.adjustmentId) },
+      ],
     })),
   ];
 }

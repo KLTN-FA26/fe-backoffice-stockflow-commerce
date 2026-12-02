@@ -36,7 +36,6 @@ export const NAV_ITEM_LABELS = {
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** VC-12: hàng chờ duyệt giá xe vượt ngân sách chuyến. */
-  freightOverruns: "Duyệt giá xe vượt ngân sách",
   /** VC-13, VC-14: % dự phòng, ngưỡng duyệt, công tắc ghép đơn. */
   freightSettings: "Tham số vận chuyển",
   /** VC-15: phí thu khách so với cước đã đặt. */
