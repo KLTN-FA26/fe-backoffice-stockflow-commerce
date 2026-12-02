@@ -31,6 +31,7 @@ import { OrderPermissionGate } from "./OrderPermissionGate";
 import { LineProductionOrdersView, ProductionStatusNotice } from "./OrderProductionOrders";
 import { OrderDetailSkeleton } from "./OrderSkeletons";
 
+import type { OrderAssistantSlot } from "../assistant-slot";
 import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
 import type { OrderSettlementSlot } from "../settlement-slot";
@@ -43,6 +44,8 @@ interface OrderDetailProps {
   settlementSlot?: OrderSettlementSlot;
   /** Khe "Trả hàng" (WF-05 BO-13 — xem `returns-slot.ts`). */
   returnsSlot?: OrderReturnsSlot;
+  /** Khe trợ lý "Vì sao đơn chưa chạy?" (xem `assistant-slot.ts`). */
+  assistantSlot?: OrderAssistantSlot;
 }
 
 export function OrderDetail({
@@ -50,6 +53,7 @@ export function OrderDetail({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  assistantSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
   return (
@@ -59,6 +63,7 @@ export function OrderDetail({
         estimateSlot={estimateSlot}
         settlementSlot={settlementSlot}
         returnsSlot={returnsSlot}
+        assistantSlot={assistantSlot}
       />
     </OrderPermissionGate>
   );
@@ -69,11 +74,13 @@ function OrderDetailContent({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  assistantSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
   settlementSlot?: OrderSettlementSlot;
   returnsSlot?: OrderReturnsSlot;
+  assistantSlot?: OrderAssistantSlot;
 }) {
   const can = usePermissionChecker();
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
@@ -149,6 +156,7 @@ function OrderDetailContent({
         actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
       />
       <OrderInfoCard order={order} can={can} />
+      {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
 
       {/* Dữ liệu xem / thao tác nhiều nhất hiện thẳng: cờ trễ, tình trạng sản xuất, dòng hàng */}
       <div className="mb-6 space-y-5">
