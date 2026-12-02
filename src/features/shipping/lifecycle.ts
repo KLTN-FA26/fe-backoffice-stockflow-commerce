@@ -20,7 +20,6 @@ import {
 import { LOAD_TRANSITIONS } from "@/lib/domain/lifecycle";
 
 import { hasPendingUnloads, isApiBookedLoad } from "./ftl-selectors";
-import { refusesHandover } from "./handover-blocks";
 
 import type { LoadStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
@@ -180,9 +179,7 @@ export function allowedLoadActions(
     // BE 409 LOAD_UNLOAD_PENDING: kiện của đơn đã huỷ còn trên xe thì chưa ký được
     if (hasPendingUnloads(load)) return { action, disabledReason: F.disabledReason.unloadPending };
     if (!isFullyLoaded(load)) return { action, disabledReason: D.notFullyLoaded };
-    // BR-18: BE từ chối cả xe (409 LOAD_HANDOVER_BLOCKED) — chỉ với lý do chặn; chưa thu đợt trước khi giao / chưa tới
-    // cửa sổ giao chỉ cảnh báo (Quyết định 02/12/2026, docs 09 BR-04)
-    const blocked = (load.handoverWarnings ?? []).some(refusesHandover);
+    const blocked = (load.handoverWarnings ?? []).length > 0; // BR-18: BE từ chối cả xe (409 LOAD_HANDOVER_BLOCKED)
     return blocked ? { action, disabledReason: D.ordersBlocked } : { action };
   });
 }

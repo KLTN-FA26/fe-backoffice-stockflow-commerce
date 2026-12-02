@@ -73,7 +73,7 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     await screen.findByText("Đợt giao 2");
     expect(screen.getByText("Đợt giao 1")).toBeInTheDocument();
-    expect(screen.getAllByText("Chưa thu trước khi giao (không chặn bàn giao)")).toHaveLength(2);
+    expect(screen.getAllByText("Đang chặn bàn giao")).toHaveLength(2);
   });
 
   it("accountant can record a receipt on a payable row; sales sees the same rows without the button", async () => {

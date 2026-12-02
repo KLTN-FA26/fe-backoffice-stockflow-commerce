@@ -107,7 +107,7 @@ export const PAYMENT_LABELS = {
     /** E-BO8: lọc sẵn `milestone=AFTER_DELIVERY&owing=true` — đợt trả sau khi giao mà khách còn nợ. */
     deliveredNotCollectedPreset: "Đã giao, chưa thu",
     deliveredNotCollectedHint: "Các đợt trả sau khi giao mà khách còn nợ",
-    handoverBlocked: "Chưa thu trước khi giao (không chặn bàn giao)",
+    handoverBlocked: "Đang chặn bàn giao",
     kpis: {
       label: "Đợt cần thu",
       dueToday: "Đến hạn hôm nay",
@@ -146,7 +146,7 @@ export const PAYMENT_LABELS = {
     beforeDeliveryUnpaid: "Đợt trước khi giao còn thiếu",
     dueBeforeHandover: "Phải thu trước khi bàn giao",
     handoverHint:
-      "Đợt trước khi giao chưa thu đủ không chặn bàn giao — vẫn bàn giao được, kho chỉ thấy cảnh báo; Kế toán thu sau.",
+      "Đợt trước khi giao chưa thu đủ thì chặn bàn giao cho đơn vị vận chuyển; đợt gắn đợt giao chỉ chặn đợt giao đó.",
     installmentsTitle: "Các đợt thanh toán",
     noPaymentStatus: "Mọi đợt đã huỷ",
     paidWhenCancelled: "Đã thanh toán",

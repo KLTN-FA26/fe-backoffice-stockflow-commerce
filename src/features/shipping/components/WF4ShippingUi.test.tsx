@@ -68,27 +68,11 @@ const apiBooked = (patch: Partial<Load> = {}) =>
   });
 
 describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () => {
-  it("Quyết định 02/12/2026 (09 BR-04): còn đơn chưa thu tiền dù đã quét đủ → nút mở, cảnh báo nêu số tiền và không chặn", async () => {
+  it("còn đơn chưa thu tiền dù đã quét đủ: nút khoá, dưới nút có số tiền, ai xử lý và liên kết tới đơn", async () => {
     const load = loadingFtl({
       waybillNo: "GHN-250001",
       shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", true)])],
       handoverWarnings: [blockedOrder({ amountDue: 7_560_000 })],
-    });
-    renderLoad(load);
-    await ready();
-    expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeEnabled();
-    expect(screen.queryByText(L.load.handoverMissing.title)).not.toBeInTheDocument();
-    const warning = screen.getByText(UI_LABELS.shipping.waybill.warnings.title).closest("div")
-      ?.parentElement as HTMLElement;
-    expect(warning).toHaveTextContent(/7\.560\.000/);
-    expect(warning).toHaveTextContent("không chặn bàn giao");
-  });
-
-  it("còn đơn đang treo dù đã quét đủ: nút khoá, dưới nút có lý do và liên kết tới đơn", async () => {
-    const load = loadingFtl({
-      waybillNo: "GHN-250001",
-      shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", true)])],
-      handoverWarnings: [blockedOrder({ reasonCode: "ORDER_INVALID_TRANSITION", amountDue: 0 })],
     });
     renderLoad(load);
     await ready();
@@ -100,7 +84,8 @@ describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () =
       "href",
       "/admin/orders/ord-SO-2",
     );
-    expect(lines).toHaveTextContent("Sale gỡ treo");
+    expect(lines).toHaveTextContent(/7\.560\.000/);
+    expect(lines).toHaveTextContent("Kế toán lập phiếu thu");
   });
 
   it("còn kiện chưa quét: nêu số kiện và mã kiện, hướng đi tiếp", async () => {
@@ -140,7 +125,7 @@ describe("BR-18 / BR-23: lý do chưa bàn giao được không biến mất sau
     const unscanned = loadingFtl({
       waybillNo: "GHN-250001",
       shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", false)])],
-      handoverWarnings: [blockedOrder({ reasonCode: "ORDER_INVALID_TRANSITION", amountDue: 0 })],
+      handoverWarnings: [blockedOrder({ amountDue: 7_560_000 })],
       version: 4,
     });
     // Phản hồi của scan / unscan / tài xế / mã vận đơn KHÔNG có handoverWarnings (chỉ GET và "bắt đầu xếp" có)
@@ -159,10 +144,11 @@ describe("BR-18 / BR-23: lý do chưa bàn giao được không biến mất sau
     await waitFor(() =>
       expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "1"),
     );
-    // Đã đủ kiện, nhưng đơn vẫn đang treo (lý do chặn): nút khoá, lý do vẫn nằm dưới nút
+    // Đã đủ kiện, nhưng đơn vẫn chưa được phép đi: nút khoá, lý do vẫn nằm dưới nút
     expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeDisabled();
     const lines = screen.getByText(L.load.handoverMissing.title).closest("div") as HTMLElement;
-    expect(lines).toHaveTextContent("Sale gỡ treo");
+    expect(lines).toHaveTextContent(/7\.560\.000/);
+    expect(lines).toHaveTextContent("Kế toán lập phiếu thu");
     expect(screen.queryByText(L.load.handoverMissing.unscanned(1, "PKG-SO-2-1", 0))).toBeNull();
   });
 

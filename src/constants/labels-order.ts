@@ -584,16 +584,15 @@ export const RESPONSIBLE_TO_ME_LABELS = {
 } as const;
 
 /**
- * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào còn đợt thanh toán trước khi giao
- * chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao. Từ Quyết định 02/12/2026 (09 BR-04) số tiền này chỉ
- * cảnh báo, không chặn bàn giao (field BE vẫn tên `blocksHandover`).
+ * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
+ * thanh toán trước khi giao chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao.
  */
 export const DELIVERY_BATCH_PAYMENT_LABELS = {
   title: "Thanh toán của đợt",
-  blocking: (amount: string) => `Chưa thu trước khi giao: còn ${amount} (không chặn bàn giao)`,
-  eligible: "Đã thu đủ đợt trước khi giao",
+  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  eligible: "Đủ điều kiện bàn giao",
   delivered: (date: string) => `Đã giao ngày ${date}`,
-  installments: "Các đợt thanh toán chưa thu",
+  installments: "Các đợt thanh toán đang chặn",
   seq: (seq: number) => `#${seq}`,
   outstanding: (amount: string) => `còn nợ ${amount}`,
   due: (date: string) => `hạn ${date}`,

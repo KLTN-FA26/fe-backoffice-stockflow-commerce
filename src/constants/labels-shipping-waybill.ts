@@ -121,9 +121,9 @@ export const SHIPPING_WAYBILL_LABELS = {
   },
   /* ── Cảnh báo khi bắt đầu xếp + chặn khi ký (09 §4.2 bước 7–8, BR-04, BR-18) ── */
   warnings: {
-    title: "Có đơn trên xe cần lưu ý trước khi bàn giao",
+    title: "Có đơn trên xe chưa được phép đi",
     description:
-      "Vẫn xếp hàng được. Đơn còn đợt thanh toán trước khi giao chưa thu hoặc chưa tới cửa sổ giao chỉ là cảnh báo — vẫn ký bàn giao được. Đơn đang tạm giữ hoặc đã huỷ thì ký bàn giao sẽ bị từ chối cả xe cho tới khi xử lý — hoặc dỡ kiện của đơn đó (huỷ có kiểm soát xe này).",
+      "Vẫn xếp hàng được, nhưng ký bàn giao sẽ bị từ chối cả xe cho tới khi từng đơn dưới đây được xử lý — hoặc dỡ kiện của đơn đó (huỷ có kiểm soát xe này).",
   },
   blocked: {
     title: "Cả xe bị từ chối bàn giao — có đơn chưa được phép đi",
@@ -132,13 +132,9 @@ export const SHIPPING_WAYBILL_LABELS = {
     order: "Đơn",
     reason: "Lý do",
     unpaid: (amount: string) =>
-      `Còn ${amount} đợt thanh toán trước khi giao chưa thu — không chặn bàn giao, vẫn bàn giao được; Kế toán thu sau.`,
+      `Còn ${amount} đợt thanh toán trước khi giao chưa thu — Kế toán lập phiếu thu.`,
     unpaidBatch: (amount: string, seq: number) =>
-      `Còn ${amount} đợt thanh toán trước khi giao chưa thu (đợt giao ${seq}) — không chặn bàn giao, vẫn bàn giao được; Kế toán thu sau.`,
-    windowNotOpen: (date: string) =>
-      `Chưa tới ngày bắt đầu cửa sổ giao (từ ${date}) — không chặn bàn giao, vẫn bàn giao được.`,
-    windowNotOpenBatch: (date: string, seq: number) =>
-      `Đợt giao ${seq} chưa tới ngày bắt đầu cửa sổ giao (từ ${date}) — không chặn bàn giao, vẫn bàn giao được.`,
+      `Còn ${amount} đợt thanh toán trước khi giao chưa thu (đợt giao ${seq}) — Kế toán lập phiếu thu.`,
     onHold:
       "Đơn đang tạm giữ hoặc không ở trạng thái cho bàn giao — mở đơn xem lý do; Sale gỡ treo.",
     cancelled: "Đơn đã huỷ.",
@@ -146,7 +142,6 @@ export const SHIPPING_WAYBILL_LABELS = {
     batch: "đợt giao",
     /** Đường dẫn tới màn xử lý lý do (chỉ hiện khi người dùng có quyền vào màn đó). */
     linkCollectPayment: "Mở đợt thanh toán của đơn",
-    linkMoveWindow: "Mở lịch giao của đơn",
   },
   missingWaybill: {
     title: "Chuyến chưa có mã vận đơn",
