@@ -1,5 +1,5 @@
 /**
- * Chỗ ghép trợ lý vào chi tiết báo giá, chi tiết giao dịch ngân hàng và panel thùng (kế hoạch v2 FE-4a, FE-4b). Đi qua
+ * Chỗ ghép trợ lý vào chi tiết báo giá, chi tiết giao dịch ngân hàng và trang chi tiết thùng (kế hoạch v2 FE-4a, FE-4b). Đi qua
  * màn thật của feature + khe tuỳ chọn; cờ `ASSISTANT_UI` tắt → không khối nào, không lệnh `/assistant`.
  */
 import { screen, waitFor, within } from "@testing-library/react";
@@ -10,7 +10,7 @@ import { ASSISTANT_API } from "@/constants/assistant";
 import { api } from "@/lib/api/client";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
-import { CartonDetailPanel } from "@/features/inventory/components/cartons/detail/CartonDetailPanel";
+import { CartonDetail } from "@/features/inventory/components/cartons/detail/CartonDetail";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -195,7 +195,7 @@ describe("BankTransactionDetailWithSuggestions — gợi ý khớp", () => {
   });
 });
 
-describe("CartonDetailPanel — extraSlot", () => {
+describe("CartonDetail — extraSlot", () => {
   const LPN = "LPN-20261111-000046";
   const carton = {
     lpn: LPN,
@@ -215,30 +215,30 @@ describe("CartonDetailPanel — extraSlot", () => {
     heldFor: [],
   };
   function render(slot?: (lpn: string) => React.ReactNode) {
-    mockApi("WAREHOUSE_MANAGER", {}, { extra: ["inventory-stock-packages:READ"] });
+    mockApi(
+      "WAREHOUSE_MANAGER",
+      {},
+      { extra: ["inventory-stock-packages:VIEW_PAGE", "inventory-stock-packages:READ"] },
+    );
     // Màn thùng đọc qua `api.request` (`features/inventory/transport.ts`)
     vi.spyOn(api, "request").mockImplementation(async (config: AxiosRequestConfig) => {
       if (config.url === `/inventory/stock-packages/${LPN}`)
         return { status: 200, data: { ...carton, closedAt: null, contents: [] } };
       return { status: 200, data: bePage([]) };
     });
-    renderScreen(
-      <CartonDetailPanel lpn={LPN} onClose={vi.fn()} extraSlot={slot} />,
-      "WAREHOUSE_MANAGER",
-    );
+    renderScreen(<CartonDetail lpn={LPN} extraSlot={slot} />, "WAREHOUSE_MANAGER");
   }
 
-  it("khe nhận LPN và đứng đầu panel, trước thông tin chung", async () => {
+  it("khe nhận LPN và đứng ngay dưới header, trước hồ sơ thùng", async () => {
     render((lpn) => <p>Khe của {lpn}</p>);
     const slot = await screen.findByText(`Khe của ${LPN}`);
-    const dialog = screen.getByRole("dialog");
-    const first = within(dialog).getByText(`Khe của ${LPN}`).parentElement?.firstElementChild;
-    expect(first).toBe(slot);
+    expect(slot.previousElementSibling?.tagName).toBe("HEADER");
+    expect(slot.nextElementSibling).toBe(screen.getByRole("region", { name: "Hồ sơ thùng" }));
   });
 
-  it("không truyền khe → panel như cũ", async () => {
+  it("không truyền khe → trang như cũ", async () => {
     render();
-    await screen.findByRole("dialog");
+    await screen.findByRole("region", { name: "Hồ sơ thùng" });
     expect(screen.queryByText(/Khe của/)).not.toBeInTheDocument();
   });
 });
