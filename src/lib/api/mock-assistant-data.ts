@@ -75,6 +75,58 @@ export function mockCollectionItems() {
     });
 }
 
+/**
+ * Dòng "Cần thu" thêm, tên khách / mã hợp đồng dài cỡ dữ liệu thật trên VPS (vòng sửa 2), để bảng chứng minh vừa 1366px
+ * và có hơn 10 dòng (chân bảng, phân trang). Chỉ để hiển thị: không có đợt tương ứng trong store, nên "Soạn nhắc nợ"
+ * của các dòng này trả 404 như BE khi đợt không còn. ASSUMPTION (mock): dữ liệu minh hoạ.
+ */
+const LONG_CUSTOMERS = [
+  "Công ty Cổ phần Thương mại Dịch vụ Bao Bì Minh Phát Sài Gòn",
+  "Công ty TNHH Bánh Mì Que Hải Phòng",
+  "Công ty TNHH Kombucha Lên Men Tự Nhiên Đà Lạt",
+] as const;
+const LONG_INSTALLMENTS = [
+  "Thanh toán sau giao hàng 30 ngày",
+  "Đặt cọc 30%",
+  "Còn lại sau giao 15 ngày",
+];
+
+function mockLongCollectionItems() {
+  return Array.from({ length: 10 }, (_, n) => {
+    const daysOverdue = (n * 7) % 40;
+    const owed = 8_300_000 + n * 2_750_000;
+    const due = isoDayFrom(mockToday(), -daysOverdue);
+    return {
+      installmentId: `c011ec70-0000-7000-8000-${String(n + 1).padStart(12, "0")}`,
+      contractNumber: `HD-202611${String(10 + n).padStart(2, "0")}-000123-1`,
+      orderNumber: `SO-202611${String(10 + n).padStart(2, "0")}-000123`,
+      customer: {
+        id: `c0570e70-0000-7000-8000-${String((n % 3) + 1).padStart(12, "0")}`,
+        name: LONG_CUSTOMERS[n % LONG_CUSTOMERS.length] ?? null,
+      },
+      salesperson: null,
+      label: LONG_INSTALLMENTS[n % LONG_INSTALLMENTS.length] ?? "",
+      amountDue: owed,
+      dueDate: due,
+      daysOverdue,
+      priority: priorityOf(daysOverdue, owed),
+      why: [
+        daysOverdue > 0
+          ? `Quá hạn ${daysOverdue} ngày (hạn ${ddMMyyyy(due)})`
+          : `Tới hạn ngày ${ddMMyyyy(due)}`,
+      ],
+      href: `/admin/payment/installments/c011ec70-0000-7000-8000-${String(n + 1).padStart(12, "0")}`,
+    };
+  });
+}
+
+export function mockCollectionRows() {
+  return [...mockCollectionItems(), ...mockLongCollectionItems()];
+}
+
+const isoDayFrom = (day: string, offset: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + offset * DAY_MS).toISOString().slice(0, 10);
+
 export function findCollectable(installmentId: string): MockInstallment | null {
   return mockInstallments().find((i) => i.installmentId === installmentId) ?? null;
 }

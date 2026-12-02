@@ -25,6 +25,8 @@ export const WORKSPACE_PATHS = {
   slotting: "slotting",
   /** Danh sách vị trí (bin + khu vực có mã) của kho — tra mã, xem hàng và thùng trong vị trí (docs 06, 20 §4.1). */
   locations: "locations",
+  /** Trang chi tiết một vị trí (bin / khu có mã): thông số, tem, hàng và thùng đang nằm trong đó. */
+  locationDetail: (code: string) => `locations/${id(code)}`,
   /** Nhận hàng (docs 03): phiếu nhận của kho — chi tiết theo loại phiếu (Đơn sản xuất / hàng hoàn). */
   receiving: "receiving",
   receivingReceipt: (receiptId: string) => `receiving/${id(receiptId)}`,
@@ -89,8 +91,8 @@ export const ADMIN_ROUTES = {
   },
   permissions: `${ADMIN_BASE}/permissions`,
   /**
-   * Duyệt thiết kế của khách (WF-02 BO-3). Chi tiết lồng dưới hàng đợi để breadcrumb khớp tiền tố mục menu; BE gửi link
-   * thông báo `/admin/designs/review-queue`.
+   * Duyệt thiết kế của khách (WF-02 BO-3). Hàng đợi gửi lẻ đã bỏ (01/12/2026, docs 12 BR-19): `reviewQueue` chỉ còn là
+   * tiền tố của trang chi tiết thiết kế và link thông báo cũ của BE — trang này chuyển về danh sách vòng duyệt.
    */
   designs: {
     reviewQueue: `${ADMIN_BASE}/designs/review-queue`,
@@ -152,6 +154,8 @@ export const ADMIN_ROUTES = {
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
     cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
     /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
+    /** Tab "Giao hàng" của chi tiết đơn — khối lịch giao, nơi Sale dời cửa sổ giao (link từ lý do chặn bàn giao). */
+    deliverySchedule: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
     deliveryFailureCases: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
     list: `${ADMIN_BASE}/orders`,
   },

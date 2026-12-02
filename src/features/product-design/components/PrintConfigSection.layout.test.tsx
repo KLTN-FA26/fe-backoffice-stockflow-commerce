@@ -171,12 +171,12 @@ describe("the defaults card", () => {
     expect(screen.queryByRole("button", { name: /Nâng cao/ })).not.toBeInTheDocument();
     expect(
       card.getByText(
-        "File 3D không cho biết vành miệng, chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
+        "File 3D không cho biết chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
       ),
     ).toBeInTheDocument();
-    expect(card.getByLabelText("Vành miệng ly (mm)")).toBeInTheDocument();
-    // Owner decision 2026-12-01: no safe margin, bleed or seam — the producer builds the press's file.
-    for (const field of ["Lề an toàn (mm)", "Tràn lề (mm)", "Mép dán (mm)"]) {
+    // Owner decision 2026-12-01: no safe margin, bleed or seam — the producer builds the press's file; the rim is
+    // measured from the file.
+    for (const field of ["Lề an toàn (mm)", "Tràn lề (mm)", "Mép dán (mm)", "Vành miệng ly (mm)"]) {
       expect(card.queryByLabelText(field)).not.toBeInTheDocument();
     }
     expect(card.getByLabelText("Chất liệu ly")).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe("the defaults card", () => {
     renderSection({ can: readOnly });
     await findStatus("Đang dùng");
     expect(screen.queryByRole("region", DEFAULTS_SECTION)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Vành miệng ly (mm)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Chất liệu ly")).not.toBeInTheDocument();
   });
 });
 
@@ -203,7 +203,7 @@ describe("the status card's save", () => {
     expect(save).toBeDisabled();
 
     expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
-    const seam = screen.getByLabelText("Vành miệng ly (mm)");
+    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6{Enter}");
     // The stored configuration asks before it saves: Enter opens the same dialog the button does.
@@ -213,7 +213,7 @@ describe("the status card's save", () => {
       }),
     );
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(put.mock.calls[0]?.[1]).toMatchObject({ model: { rimMm: 6 } });
+    expect(put.mock.calls[0]?.[1]).toMatchObject({ maxFileSizeMb: 6 });
   });
 
   it("a viewer's status card has no save", async () => {
@@ -245,7 +245,7 @@ describe("view and edit of a stored configuration", () => {
       screen.queryByRole("table", { name: "Số không lấy từ file 3D" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
-    const seam = screen.getByLabelText("Vành miệng ly (mm)");
+    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6");
 
@@ -255,7 +255,7 @@ describe("view and edit of a stored configuration", () => {
     // The dropped edit is gone: editing again starts from the stored value.
     await editStored(user);
     expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
-    expect(screen.getByLabelText("Vành miệng ly (mm)")).toHaveValue(3);
+    expect(screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)")).toHaveValue(50);
   });
 
   it("a changed field says what is stored under it, and stops saying it once back to the stored value", async () => {
@@ -263,13 +263,13 @@ describe("view and edit of a stored configuration", () => {
     renderSection();
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const seam = screen.getByLabelText("Vành miệng ly (mm)");
+    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     expect(screen.queryByText(/^Đang lưu:/)).not.toBeInTheDocument();
     await user.clear(seam);
     await user.type(seam, "6");
-    expect(screen.getByText("Đang lưu: 3,0 mm")).toBeInTheDocument();
+    expect(screen.getByText("Đang lưu: 50 MB")).toBeInTheDocument();
     await user.clear(seam);
-    await user.type(seam, "3");
+    await user.type(seam, "50");
     expect(screen.queryByText(/^Đang lưu:/)).not.toBeInTheDocument();
   });
 

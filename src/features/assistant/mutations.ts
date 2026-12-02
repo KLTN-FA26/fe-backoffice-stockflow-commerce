@@ -8,6 +8,7 @@ import { draftProducerMessage, draftReminder, draftReply, summarizeChat } from "
 import { askQuestion, rateAnswer, startConversation } from "./api-chat";
 import { assistantKeys } from "./queries";
 
+import type { QueryClient } from "@tanstack/react-query";
 import type { AskInput, FeedbackInput, ReminderDraftInput, ReplyDraftInput } from "./types";
 
 export const useDraftReminder = createMutation(
@@ -38,6 +39,16 @@ export const useStartConversation = createMutation(() => startConversation(), {
   showErrorToast: false,
 });
 
+/** Đổi sau mỗi câu trả lời (hỏi thường hay stream): lịch sử và danh sách hội thoại. */
+const ANSWER_INVALIDATES = [assistantKeys.conversations(), assistantKeys.transcripts()] as const;
+
+/** Làm mới như `useAskQuestion` cho câu trả lời đến qua stream (đi ngoài mutation). */
+export function invalidateAfterAnswer(queryClient: QueryClient): Promise<void[]> {
+  return Promise.all(
+    ANSWER_INVALIDATES.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
+}
+
 /**
  * Hỏi thường (không stream). `idempotencyKey` do màn giữ (`createIdempotencyAttempt`): bấm lại sau lỗi dùng lại key.
  * Lỗi hiện trong khung chat, không toast. Lịch sử và danh sách hội thoại đổi sau mỗi câu trả lời.
@@ -53,7 +64,7 @@ export const useAskQuestion = createMutation(
     idempotencyKey?: string;
   }) => askQuestion(conversationId, input, idempotencyKey),
   {
-    invalidate: [assistantKeys.conversations(), assistantKeys.transcripts()],
+    invalidate: ANSWER_INVALIDATES,
     showErrorToast: false,
   },
 );
@@ -68,6 +79,9 @@ export const useRateAnswer = createMutation(
     messageId: string;
     input: FeedbackInput;
   }) => rateAnswer(conversationId, messageId, input),
-  // Lịch sử hiện đánh giá mới nhất của người hỏi
-  { invalidate: [assistantKeys.transcripts()], showErrorToast: false },
+  // Lịch sử hiện đánh giá mới nhất của người hỏi; trang quản trị "Câu trả lời bị chấm" có thêm / đổi một dòng
+  {
+    invalidate: [assistantKeys.transcripts(), assistantKeys.markedAnswersAll()],
+    showErrorToast: false,
+  },
 );

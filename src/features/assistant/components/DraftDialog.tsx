@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, RefreshCw } from "lucide-react";
 
 import { ASSISTANT_LABELS } from "@/constants/labels-assistant";
 
@@ -13,6 +12,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 
 import { CopyTextButton } from "./CopyTextButton";
 import { DraftSources, UnverifiedCodes } from "./DraftSources";
+import { DraftGenerateButton } from "./DraftGenerateButton";
 import { DraftText } from "./DraftText";
 
 import type { ReactNode } from "react";
@@ -24,8 +24,8 @@ export interface DraftDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** Mô tả ngắn: soạn cho ai, về chứng từ nào. */
-  description: string;
+  /** Mô tả ngắn: soạn cho ai, về chứng từ nào. Chuỗi hoặc node (mã chứng từ bọc mono). */
+  description: ReactNode;
   draft: AssistantDraft | null;
   isPending: boolean;
   /** Lỗi đã đổi sang câu tiếng Việt (`assistantErrorMessage`) — hiện trong hộp, không toast. */
@@ -38,6 +38,8 @@ export interface DraftDialogProps {
   extraActions?: (text: string) => ReactNode;
   /** Không cho soạn (vd hướng dẫn quá dài) — nút "Soạn" khoá. */
   canGenerate?: boolean;
+  /** Lý do khoá nút "Soạn" (vd "Trợ lý đang tắt" khi 503 `ASSISTANT_UNAVAILABLE`) → tooltip trên nút. */
+  disabledReason?: string;
 }
 
 /**
@@ -47,8 +49,8 @@ export interface DraftDialogProps {
 export function DraftDialog(props: DraftDialogProps) {
   const { open, onOpenChange, title, description, draft, isPending, error } = props;
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} className="sm:max-w-[640px]">
-      <DialogHeader className="border-border-default border-b px-[18px] py-4">
+    <FormDialog open={open} onOpenChange={onOpenChange} className="sm:max-w-[40rem]">
+      <DialogHeader className="border-border-default border-b px-4.5 py-4">
         <DialogTitle className="text-ink-primary font-[family-name:var(--font-display)] text-[1.05rem] leading-tight font-semibold">
           {title}
         </DialogTitle>
@@ -56,7 +58,7 @@ export function DraftDialog(props: DraftDialogProps) {
           {description}
         </DialogDescription>
       </DialogHeader>
-      <div className="max-h-[70vh] min-w-0 space-y-3 overflow-y-auto px-[18px] py-[18px]">
+      <div className="max-h-[70vh] min-w-0 space-y-3 overflow-y-auto px-4.5 py-4.5">
         <Notice tone="info">{L.notice}</Notice>
         {props.controls}
         {error && (
@@ -65,7 +67,7 @@ export function DraftDialog(props: DraftDialogProps) {
           </Notice>
         )}
         {isPending && !draft ? (
-          <div aria-busy="true" aria-label={L.generating} className="space-y-2">
+          <div role="status" aria-busy="true" aria-label={L.generating} className="space-y-2">
             <Skeleton className="h-36 w-full" />
             <Skeleton className="h-4 w-1/2" />
           </div>
@@ -78,52 +80,26 @@ export function DraftDialog(props: DraftDialogProps) {
           />
         ) : null}
       </div>
-      <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
+      <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-4.5 py-3.5">
         <Button
           type="button"
           size="sm"
           variant="outline"
           onClick={() => onOpenChange(false)}
-          className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-(--action-radius)"
+          className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-(--r-md)"
         >
           {L.close}
         </Button>
-        <GenerateButton
-          {...props}
+        <DraftGenerateButton
+          onGenerate={props.onGenerate}
+          isPending={isPending}
+          canGenerate={props.canGenerate}
+          disabledReason={props.disabledReason}
           label={draft ? L.regenerate : L.generate}
           variant={draft ? "outline" : "default"}
         />
       </DialogFooter>
     </FormDialog>
-  );
-}
-
-function GenerateButton({
-  onGenerate,
-  isPending,
-  canGenerate = true,
-  label,
-  variant = "default",
-}: Pick<DraftDialogProps, "onGenerate" | "isPending" | "canGenerate"> & {
-  label: string;
-  variant?: "default" | "outline";
-}) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant={variant}
-      onClick={onGenerate}
-      disabled={isPending || !canGenerate}
-      className="rounded-(--action-radius)"
-    >
-      {isPending ? (
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
-      ) : (
-        <RefreshCw className="size-3.5" aria-hidden />
-      )}
-      {isPending ? L.generating : label}
-    </Button>
   );
 }
 
@@ -137,7 +113,7 @@ function DraftContent({
       <DraftText value={text} onChange={setText} />
       <UnverifiedCodes codes={draft.unverifiedCodes} />
       <DraftSources sources={draft.sources} />
-      {draft.model && <p className="text-ink-tertiary text-[0.75rem]">{L.model(draft.model)}</p>}
+      {draft.model && <p className="text-ink-secondary text-[0.75rem]">{L.model(draft.model)}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
         {extraActions?.(text)}
         <CopyTextButton text={text} />

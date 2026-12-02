@@ -19,6 +19,7 @@ import { TripCartTable } from "./TripCartTable";
 import { TripCloseButton } from "./TripCloseButton";
 import { TripInfoSection } from "./TripInfoSection";
 import { TripLoadCard } from "./TripLoadCard";
+import { TripLoadHeader } from "./TripLoadHeader";
 import { TripPlaceCard } from "./TripPlaceCard";
 import { TripRouteSection } from "./TripRouteSection";
 import { TripSideNote } from "./TripSideNote";
@@ -61,20 +62,42 @@ export function TripView({
       onConfirm={(done) => close.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))}
     />
   );
+  const unloadCarton = (lpn: string) => {
+    // Chặn bấm đúp: lần thứ hai sẽ báo "thùng không có trên xe"
+    if (!unload.isPending) unload.mutate({ tripId: trip.id, lpn }, tripCallbacks(onStale));
+  };
+
+  // Đang xếp xe (chủ chuyến): thanh quét làm vùng chính, bảng thùng trên xe bên dưới; huỷ chuyến lên đầu trang
+  if (actions.load)
+    return (
+      <>
+        <TripLoadHeader
+          trip={trip}
+          action={
+            <TripCloseButton
+              trip={trip}
+              compact
+              pending={close.isPending}
+              onConfirm={(done) => close.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))}
+            />
+          }
+        />
+        <TripLoadCard trip={trip} departBlocked={actions.departBlocked} onStale={onStale} />
+        <TripCartTable
+          cartons={trip.cartons}
+          onUnload={unloadCarton}
+          unloadPending={unload.isPending}
+        />
+      </>
+    );
+
   const endedText =
     trip.status === PUTAWAY_TRIP_STATUS.COMPLETED
       ? L.ended.COMPLETED
       : trip.status === PUTAWAY_TRIP_STATUS.CLOSED
         ? L.ended.CLOSED
         : null;
-  const side = actions.load ? (
-    <TripLoadCard
-      trip={trip}
-      departBlocked={actions.departBlocked}
-      onStale={onStale}
-      closeButton={closeButton}
-    />
-  ) : actions.place ? (
+  const side = actions.place ? (
     <TripPlaceCard trip={trip} onStale={onStale} closeButton={closeButton} />
   ) : (
     <TripSideNote trip={trip} text={endedText ?? (trip.operatorId !== me ? L.notMine : L.readOnly)}>
@@ -113,19 +136,7 @@ export function TripView({
               }
             />
           ) : (
-            <TripCartTable
-              cartons={trip.cartons}
-              onUnload={
-                actions.load
-                  ? (lpn) => {
-                      // Chặn bấm đúp: lần thứ hai sẽ báo "thùng không có trên xe"
-                      if (!unload.isPending)
-                        unload.mutate({ tripId: trip.id, lpn }, tripCallbacks(onStale));
-                    }
-                  : undefined
-              }
-              unloadPending={unload.isPending}
-            />
+            <TripCartTable cartons={trip.cartons} />
           )}
         </div>
         <div className="space-y-5">{side}</div>

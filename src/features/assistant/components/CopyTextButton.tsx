@@ -41,7 +41,7 @@ export function CopyTextButton({ text }: { text: string }) {
       size="sm"
       onClick={() => void copy()}
       disabled={text.trim().length === 0}
-      className="rounded-(--action-radius)"
+      className="rounded-(--r-md)"
     >
       <Icon className="size-3.5" aria-hidden />
       {copied ? L.copied : L.copy}

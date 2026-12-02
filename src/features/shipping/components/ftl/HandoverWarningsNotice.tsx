@@ -3,9 +3,10 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
-import { handoverBlockReasons } from "@/features/shipping/handover-blocks";
+import { handoverBlockReasons, handoverReasonCodes } from "@/features/shipping/handover-blocks";
 import { Alert } from "@/components/shared/Alert";
 
+import { HandoverReasonLink } from "../handover/HandoverReasonLink";
 import { BlockReasons } from "../handover/HandoverBlockedNotice";
 
 import type { HandoverWarning } from "@/features/shipping/types";
@@ -19,7 +20,14 @@ const W = UI_LABELS.shipping.waybill.warnings;
  * hiện cảnh báo còn hiệu lực, không cho ẩn; thu đủ tiền / tới ngày giao thì tự biến mất. Một đơn có nhiều lý do (vừa còn
  * thiếu tiền vừa chưa tới ngày giao — BE `reasonCodes`) thì nêu đủ từng lý do, giống bước ký.
  */
-export function HandoverWarningsNotice({ warnings }: { warnings: readonly HandoverWarning[] }) {
+export function HandoverWarningsNotice({
+  warnings,
+  load,
+}: {
+  warnings: readonly HandoverWarning[];
+  /** Chuyến đang xếp — để "Quay lại chuyến" sau khi lập phiếu thu. */
+  load?: { loadId: string; code: string };
+}) {
   if (warnings.length === 0) return null;
   return (
     <Alert tone="warning" title={W.title}>
@@ -34,6 +42,14 @@ export function HandoverWarningsNotice({ warnings }: { warnings: readonly Handov
               {order.orderNumber}
             </Link>
             <BlockReasons reasons={handoverBlockReasons(order)} />
+            {handoverReasonCodes(order).map((reasonCode) => (
+              <HandoverReasonLink
+                key={reasonCode}
+                orderId={order.orderId}
+                reasonCode={reasonCode}
+                load={load}
+              />
+            ))}
           </li>
         ))}
       </ul>

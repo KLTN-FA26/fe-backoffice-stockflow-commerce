@@ -20,14 +20,22 @@ export interface FigureRow {
   readonly unit: "mm";
 }
 
-/** Rows of the measured figures (the ones the `.glb` decides), for display. */
-export const figureRows = (model: ModelOf): FigureRow[] =>
-  measuredFigures(model).map(({ key, value }) => ({
+/**
+ * Rows of the figures read from the `.glb`, for display: the ones the BE locks to the file, and a cup's rim (measured
+ * too, but free in the BE, so not in `measuredFigures`).
+ */
+export const figureRows = (model: ModelOf): FigureRow[] => {
+  const figures: { key: keyof typeof PRINT_CONFIG_FIGURE_LABELS; value: number }[] = [
+    ...measuredFigures(model),
+  ];
+  if (model.kind === "parametric-cup") figures.push({ key: "rimMm", value: model.rimMm });
+  return figures.map(({ key, value }) => ({
     key,
     label: PRINT_CONFIG_FIGURE_LABELS[key],
     value,
     unit: "mm",
   }));
+};
 
 /** What a save needs to know of the configuration it starts from. */
 export const storedOf = (config: PrintConfigDto): StoredPrintConfig => ({

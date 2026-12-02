@@ -5,14 +5,6 @@ import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 /** BE V20261213000200: `design-designs:APPROVE` chuyển từ Quản lý bán hàng sang Điều phối sản xuất. */
 const REVIEWER_ONLY = "Chỉ Điều phối sản xuất được duyệt thiết kế của khách.";
 
-export const REVIEW_QUEUE_COPY: LoadErrorCopy = {
-  pageTitle: DESIGN_REVIEW_LABELS.queueTitle,
-  notFoundTitle: "Không tải được hàng đợi",
-  notFoundDescription: "Hàng đợi duyệt thiết kế không tồn tại hoặc đường dẫn không hợp lệ.",
-  forbiddenDescription: REVIEWER_ONLY,
-  noReadDescription: "Tài khoản của bạn chưa có quyền duyệt thiết kế.",
-};
-
 /** 404 khi mở chi tiết = thiết kế không còn chờ duyệt (BE ẩn thiết kế đã quyết định khỏi người duyệt). */
 export const DESIGN_DETAIL_COPY: LoadErrorCopy = {
   pageTitle: "Thiết kế của khách",
@@ -76,7 +68,6 @@ export const REVIEW_TOOLBAR_COPY = {
   waitLt1d: "Dưới 1 ngày",
   wait1to3d: "1 – 3 ngày",
   waitGt3d: "Trên 3 ngày",
-  queueSearch: "Tìm trong trang đang xem: thiết kế, khách, sản phẩm, SKU…",
   roundSearch: "Tìm trong trang đang xem: dự án, khách hàng…",
 } as const;
 
@@ -92,9 +83,6 @@ export const DESIGN_DETAIL_LABELS = {
   templateCode: "Mã cấu hình in",
   requestedAt: "Gửi duyệt lúc",
   waiting: "Thời gian chờ",
-  scope: "Phạm vi duyệt",
-  scopeProject: "Trong vòng duyệt dự án",
-  scopeSingle: "Gửi lẻ (trước 01/12)",
   updatedAt: "Cập nhật lúc",
   preview: "Xem trước",
   noPreview: "Chưa có ảnh xem trước.",

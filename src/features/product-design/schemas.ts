@@ -66,7 +66,6 @@ export const printConfigDtoSchema = z.object({
   /** BE: absent for a template written before templates had a model. */
   model: nullable(printModelSchema),
   printAreas: z.array(printAreaSchema),
-  referenceFileName: nullable(z.string()),
   version: z.number().int().nonnegative(),
   /**
    * BE (WF-02 decision 1): the print version, compared when a design is reviewed; it moves only when a print-version

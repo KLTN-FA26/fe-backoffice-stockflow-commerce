@@ -23,12 +23,11 @@ const messages = (result: { error?: { issues: { message: string }[] } }) =>
 
 describe("PrintConfigDto", () => {
   it("a template without a file: model3d is there with hasFile false and the omitted fields read as null", () => {
-    // `cupWire` is what the BE sends (nulls omitted): no fileName, no fileChecksum, no maxColors, no reference file.
+    // `cupWire` is what the BE sends (nulls omitted): no fileName, no fileChecksum, no maxColors.
     expect(printConfigDtoSchema.parse(cupWire)).toMatchObject({
       model3d: { hasFile: false, fileName: null, fileChecksum: null, surfaces: [] },
       maxColors: null,
       allowedFontCodes: null,
-      referenceFileName: null,
     });
   });
 
@@ -57,10 +56,11 @@ describe("PrintConfigDto", () => {
     const dto = printConfigDtoSchema.parse({
       ...cupWire,
       maxColors: null,
-      referenceFileName: null,
+      referenceFileName: "khuon.pdf", // still sent by the BE, no longer read: dropped
       model3d: { hasFile: false, fileName: null, fileChecksum: null, surfaces: [] },
     });
     expect(dto.model3d.fileChecksum).toBeNull();
+    expect(dto).not.toHaveProperty("referenceFileName");
   });
 
   it("model3d is required: a response without it is a contract bug, not a template without a file", () => {

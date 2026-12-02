@@ -25,6 +25,8 @@ export function MapDialog({
   description,
   closeLabel,
   actions,
+  aside,
+  wide = false,
   children,
 }: {
   open: boolean;
@@ -34,6 +36,10 @@ export function MapDialog({
   description?: ReactNode;
   closeLabel: string;
   actions?: ReactNode;
+  /** Góc phải header, cùng hàng tiêu đề (vd trạng thái). */
+  aside?: ReactNode;
+  /** Nội dung rộng (mặt đứng kệ có tem bin) — tới 980px thay 560px. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -44,20 +50,27 @@ export function MapDialog({
         // Chrome chớp khối đen khi lớp `backdrop-filter` mờ dần đè lên SVG / canvas lớn của bản đồ →
         // modal bản đồ chỉ giữ lớp tối, không làm mờ nền
         overlayClassName="supports-backdrop-filter:backdrop-blur-none"
-        className="border-border-default bg-bg-surface gap-0 rounded-[var(--r-xl)] border p-0 shadow-[var(--sh-lg)] ring-0 sm:max-w-[560px]"
+        className={`border-border-default bg-bg-surface gap-0 rounded-[var(--r-xl)] border p-0 shadow-[var(--sh-lg)] ring-0 ${wide ? "sm:max-w-[min(980px,calc(100vw-4rem))]" : "sm:max-w-[560px]"}`}
       >
-        <DialogHeader className="border-border-default border-b px-[18px] py-4">
-          {eyebrow && <p className="text-ink-tertiary text-[0.6875rem]">{eyebrow}</p>}
-          <DialogTitle className="text-ink-primary text-[1.05rem] leading-tight font-semibold">
-            {title}
-          </DialogTitle>
-          {description && (
-            <DialogDescription className="text-dot-warning text-xs font-medium">
-              {description}
-            </DialogDescription>
-          )}
+        <DialogHeader className="border-border-default flex-row items-end justify-between gap-4 border-b px-[18px] py-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            {eyebrow && <p className="text-ink-tertiary text-[0.6875rem]">{eyebrow}</p>}
+            <DialogTitle className="text-ink-primary text-[1.05rem] leading-tight font-semibold">
+              {title}
+            </DialogTitle>
+            {description && (
+              <DialogDescription className="text-dot-warning text-xs font-medium">
+                {description}
+              </DialogDescription>
+            )}
+          </div>
+          {aside && <div className="flex shrink-0 flex-col items-end gap-1">{aside}</div>}
         </DialogHeader>
-        <div className="max-h-[65vh] space-y-3 overflow-y-auto px-[18px] py-4">{children}</div>
+        <div
+          className={`max-h-[72vh] overflow-y-auto px-[18px] py-4 ${wide ? "space-y-5" : "space-y-3"}`}
+        >
+          {children}
+        </div>
         <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 flex-row items-center justify-between rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px] sm:justify-between">
           <div className="flex gap-2">{actions}</div>
           <Button type="button" size="sm" onClick={onClose} className="rounded-[var(--r-sm)]">

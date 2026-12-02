@@ -126,7 +126,8 @@ describe("modal chi tiết kệ", () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByRole("dialog")).toHaveTextContent("A01 · Kệ A01");
+    // Tiêu đề: mã kệ lớn + tên kệ
+    expect(screen.getByRole("dialog", { name: /A01\s*Kệ A01/ })).toBeInTheDocument();
     // Không làm mờ nền: backdrop-filter mờ dần đè lên SVG bản đồ làm Chrome chớp khối đen
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toHaveClass(
       "supports-backdrop-filter:backdrop-blur-none",

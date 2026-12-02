@@ -16,6 +16,7 @@ import { ListToolbar, TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolb
 
 import { LOCKED_PUTAWAY_COLUMNS, PUTAWAY_DATA_COLUMNS } from "./usePutawayColumns";
 
+import type { ReactNode } from "react";
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { PutawayColumn, PutawayColumnsState } from "./usePutawayColumns";
 import type { PutawayFiltersState } from "./usePutawayFilters";
@@ -59,9 +60,12 @@ function summaryItems(state: PutawayFiltersState, columns: PutawayColumnsState):
 export function PutawayToolbar({
   state,
   columns,
+  printAction,
 }: {
   state: PutawayFiltersState;
   columns: PutawayColumnsState;
+  /** Nút "In phiếu cất hàng" — vắng khi không có quyền in. */
+  printAction?: ReactNode;
 }) {
   const canTrip = useCan(PUTAWAY_TRIP_PERMISSIONS.viewPage);
   const tripHref = useWorkspaceHref()(WORKSPACE_PATHS.myTrip);
@@ -69,16 +73,19 @@ export function PutawayToolbar({
     <ListToolbar<string, string, PutawayColumn>
       controlsIn="summary"
       actions={
-        // Gom nhiều thùng lên một xe (docs 05 §4.5) — chuyến mở ở kho của tab
-        canTrip && (
-          <Link
-            href={tripHref}
-            className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted inline-flex items-center border font-medium ${TOOLBAR_ACTION_CLASS}`}
-          >
-            <Route className="text-dot-info size-3.5" />
-            {PUTAWAY_TRIP_LABELS.openAction}
-          </Link>
-        )
+        <>
+          {printAction}
+          {/* Gom nhiều thùng lên một xe (docs 05 §4.5) — chuyến mở ở kho của tab */}
+          {canTrip && (
+            <Link
+              href={tripHref}
+              className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted inline-flex items-center border font-medium ${TOOLBAR_ACTION_CLASS}`}
+            >
+              <Route className="text-dot-info size-3.5" />
+              {PUTAWAY_TRIP_LABELS.openAction}
+            </Link>
+          )}
+        </>
       }
       search={state.filters.q}
       onSearchChange={(q) => state.set({ q })}

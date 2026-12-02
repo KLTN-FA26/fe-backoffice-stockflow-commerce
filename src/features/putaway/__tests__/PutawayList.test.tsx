@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PUTAWAY_LABELS, STORAGE_KEYS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { api } from "@/lib/api/client";
 import { mockApi, renderScreen } from "@/test/api-screen";
 import { openRowMenu } from "@/test/ui-actions";
 
 import { PutawayList } from "../components/PutawayList";
 import { task } from "./fixtures";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
 import type { PutawayTask } from "../types";
 
@@ -50,8 +52,9 @@ function setup({
   role = "WAREHOUSE_STAFF" as TestRole,
   search = "",
   rows = ROWS,
-}: { role?: TestRole; search?: string; rows?: PutawayTask[] } = {}) {
-  const spies = mockApi(role, { get: { "/putaway-tasks": () => page(rows) } });
+  extra = [],
+}: { role?: TestRole; search?: string; rows?: PutawayTask[]; extra?: PermissionCode[] } = {}) {
+  const spies = mockApi(role, { get: { "/putaway-tasks": () => page(rows) } }, { extra });
   renderScreen(
     <WorkspaceWarehouseProvider value={HCM}>
       <PutawayList />
@@ -211,5 +214,37 @@ describe("PutawayList (docs 05 §4.2)", () => {
       "href",
       expect.stringContaining("/putaway/t-2"),
     );
+  });
+
+  it("in phiếu cất hàng: chọn thùng ở cột đầu → nút đếm số thùng, gửi đúng LPN tới lpn-list", async () => {
+    const user = userEvent.setup();
+    setup({ extra: ["inventory-stock-packages:CREATE"] });
+    URL.createObjectURL = vi.fn(() => "blob:lpn-list");
+    URL.revokeObjectURL = vi.fn();
+    const post = vi.spyOn(api, "post").mockResolvedValue({
+      data: new Blob(["%PDF"]),
+      headers: {},
+    });
+    await screen.findByText("LPN-2");
+    expect(screen.getByRole("button", { name: L.lpnList.action })).toBeEnabled();
+    const row = screen.getAllByRole("row").find((r) => within(r).queryByText("LPN-2"));
+    if (!row) throw new Error("thiếu dòng LPN-2");
+    await user.click(within(row).getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: L.lpnList.actionSelected(1) }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/inventory/stock-packages/lpn-list",
+        { lpns: ["LPN-2"] },
+        expect.objectContaining({ responseType: "blob" }),
+      ),
+    );
+    expect(await screen.findByTitle(L.lpnList.preview)).toHaveAttribute("src", "blob:lpn-list");
+  });
+
+  it("không có quyền in nhãn / phiếu (stock-packages:CREATE) → không có nút in, không có cột chọn", async () => {
+    setup();
+    await screen.findByText("LPN-1");
+    expect(screen.queryByRole("button", { name: L.lpnList.action })).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 });

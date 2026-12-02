@@ -453,6 +453,8 @@ export const WAREHOUSE_MAP_LIMITS = {
   shelfStockSize: 100,
   /** Thùng (LPN) đọc cho MỘT bin khi xem kệ ở 3D — đủ phủ số thùng vẽ được trong một bin. */
   binCartonSize: 100,
+  /** Số kiện vẽ trong khoang hàng ở trang chi tiết vị trí — còn lại gom thành "+N thùng" (bảng bên dưới có đủ). */
+  bayCartonsShown: 12,
   /** Tồn cả kho cho toàn cảnh 3D: đọc theo trang cỡ này, dừng ở trần dòng — kho lớn hơn thì báo một phần. */
   warehouseStockPageSize: 200,
   warehouseStockMaxRows: 2000,
@@ -541,12 +543,9 @@ export const MODEL3D_LIMITS = {
 } as const;
 
 /**
- * Điều file không nói được nên lấy mặc định (§6): vành miệng ly (chỉ để dựng mẫu thay thế) và quy tắc file
- * in. Không còn lề an toàn, tràn lề, mép dán (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất
- * tự dựng bản in.
+ * Quy tắc file in mặc định (§6). Vành miệng ly đo từ file 3D (`cupModelOf`). Không còn lề an toàn, tràn lề, mép dán
+ * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất tự dựng bản in.
  */
-export const MODEL3D_MODEL_DEFAULTS = { rimMm: 3 } as const;
-
 export const PRINT_TEMPLATE_DEFAULTS = {
   cup: { maxColors: null },
   // The bag used to default to 4 ink colours: a guess nobody confirmed, and the storefront shows the limit as a hint on

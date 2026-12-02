@@ -1,6 +1,16 @@
 "use client";
 
-import { PUTAWAY_LABELS, PUTAWAY_TASK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
+import { useState } from "react";
+import { Printer } from "lucide-react";
+
+import {
+  PUTAWAY_LABELS,
+  PUTAWAY_TASK_PERMISSIONS,
+  RECEIPT_CARTON_LIMITS,
+  STOCK_PACKAGE_PERMISSIONS,
+  WORKSPACE_PATHS,
+} from "@/constants";
+import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useWorkspaceHref } from "@/lib/workspace";
 import { usePutawayTasks } from "@/features/putaway/queries";
@@ -11,9 +21,11 @@ import { Alert } from "@/components/shared/Alert";
 import { DataTable } from "@/components/shared/DataTable";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
+import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 
 import { putawayColumns } from "./putaway-columns";
 import { PutawayEmpty } from "./PutawayEmpty";
+import { PutawayLpnListDialog } from "./PutawayLpnListDialog";
 import { PutawayToolbar } from "./PutawayToolbar";
 import { usePutawayColumns } from "./usePutawayColumns";
 import { usePutawayFilters } from "./usePutawayFilters";
@@ -29,10 +41,39 @@ function PutawayContent() {
   const rows = data ? sortByLpn(filterPutawayTasks(data.items, state.text)) : [];
   // Lọc theo phiếu nhập mà phiếu không còn nhiệm vụ → vẫn là "lọc không ra" (kèm Bỏ bộ lọc), không phải kho trống
   const emptyKind = data?.items.length === 0 && !state.filters.receipt ? "none" : "noMatch";
+  // In phiếu cất hàng (BE lpn-list, quyền inventory-stock-packages:CREATE — UI-only, BE re-check): thùng đang chọn,
+  // không chọn thì mọi thùng đang hiện; tối đa 500 thùng như BE (422)
+  const canPrint = useCan(STOCK_PACKAGE_PERMISSIONS.create);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [printing, setPrinting] = useState<readonly string[] | null>(null);
+  const chosen = rows.filter((row) => selected.has(row.id));
+  const printLpns = (chosen.length > 0 ? chosen : rows).flatMap((row) =>
+    row.lpn ? [row.lpn] : [],
+  );
+  const tooMany = printLpns.length > RECEIPT_CARTON_LIMITS.labelsMax;
+  const printAction = canPrint && (
+    <button
+      type="button"
+      disabled={printLpns.length === 0 || tooMany}
+      title={
+        tooMany
+          ? L.lpnList.tooMany(RECEIPT_CARTON_LIMITS.labelsMax)
+          : printLpns.length === 0
+            ? L.lpnList.empty
+            : L.lpnList.hint
+      }
+      onClick={() => setPrinting(printLpns)}
+      className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted inline-flex items-center border font-medium disabled:cursor-not-allowed disabled:opacity-50 ${TOOLBAR_ACTION_CLASS}`}
+    >
+      <Printer className="text-ink-primary size-3.5" />
+      {chosen.length > 0 ? L.lpnList.actionSelected(printLpns.length) : L.lpnList.action}
+    </button>
+  );
 
   return (
     <>
-      <PutawayToolbar state={state} columns={columns} />
+      <PutawayToolbar state={state} columns={columns} printAction={printAction} />
+      {printing && <PutawayLpnListDialog lpns={printing} onClose={() => setPrinting(null)} />}
       {query.isError ? (
         <LoadErrorState
           inline
@@ -61,6 +102,9 @@ function PutawayContent() {
               rowKey={(row) => row.id}
               caption={L.title}
               stickyHeader
+              selectable={canPrint}
+              selectedKeys={selected}
+              onSelectionChange={setSelected}
               emptyState={
                 <PutawayEmpty
                   kind={emptyKind}

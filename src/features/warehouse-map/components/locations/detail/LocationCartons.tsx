@@ -1,7 +1,5 @@
 "use client";
 
-import { Package } from "lucide-react";
-
 import {
   PAGE_SIZE,
   STOCK_PACKAGE_API_STATUSES,
@@ -98,7 +96,7 @@ export function LocationCartons({
   const query = useLocationCartons(locationCode, canRead);
   const page = query.data;
   return (
-    <DetailSection bare title={page ? `${D.cartons} · ${page.total}` : D.cartons} icon={Package}>
+    <DetailSection bare title={page ? `${D.cartons} · ${page.total}` : D.cartons}>
       <SectionState
         canRead={canRead}
         noPermission={D.cartonsNoPermission}

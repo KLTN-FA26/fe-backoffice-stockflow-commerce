@@ -1,5 +1,6 @@
 import { cn } from "cn";
 
+import type { ReactNode } from "react";
 import type { AssistantTone } from "../selectors";
 
 const DOT: Record<AssistantTone, string> = {
@@ -21,7 +22,8 @@ export function AssistantChip({
   className,
 }: {
   tone?: AssistantTone;
-  label: string;
+  /** Chữ của chip; ReactNode để chỉ phần mã (vd tên công cụ) dùng font mono. */
+  label: ReactNode;
   className?: string;
 }) {
   return (

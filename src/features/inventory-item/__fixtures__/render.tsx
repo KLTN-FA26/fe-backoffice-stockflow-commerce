@@ -29,6 +29,8 @@ export const ITEM_PERMISSION_SETS = {
   none: [],
   viewOnly: [viewPage],
   readOnly: [viewPage, read],
+  /** Đọc được cả số tồn (`inventory-stock-items:READ`) — BE trả số tồn, cho sort theo tồn và lọc kho. */
+  stockReader: [viewPage, read, "inventory-stock-items:READ"],
   editor: [viewPage, read, update],
 } satisfies Record<string, PermissionCode[]>;
 

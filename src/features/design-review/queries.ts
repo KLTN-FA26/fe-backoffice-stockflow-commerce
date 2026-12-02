@@ -9,7 +9,6 @@ import {
   getReviewRound,
   listDesignArtifacts,
   listDesignHistory,
-  listReviewQueue,
   listReviewRounds,
 } from "./api";
 
@@ -17,11 +16,6 @@ import type { PageParams } from "./api";
 
 export const designKeys = {
   all: ["designs"] as const,
-  /** Không truyền tham số = mọi trang của hàng đợi (để invalidate). */
-  queue: (params?: PageParams) =>
-    params
-      ? ([...designKeys.all, "queue", params] as const)
-      : ([...designKeys.all, "queue"] as const),
   /** Mọi dữ liệu của một thiết kế (chi tiết, file, lịch sử, preflight, link) — để tải lại / bỏ cùng lúc. */
   design: (id: string) => [...designKeys.all, "design", id] as const,
   detail: (id: string) => [...designKeys.design(id), "detail"] as const,
@@ -43,16 +37,6 @@ export const roundKeys = {
 
 /** Lịch sử lọc / phân trang ở FE (BE không có tham số lọc) → tải tối đa `Pages.MAX_PAGE_SIZE` dòng mới nhất. */
 const HISTORY_PAGE: PageParams = { page: 0, size: 200 };
-
-export function useReviewQueue(params: PageParams, options?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: designKeys.queue(params),
-    queryFn: ({ signal }) => listReviewQueue(params, signal),
-    placeholderData: keepPreviousData,
-    ...QUERY_TIMES.list,
-    enabled: options?.enabled !== false,
-  });
-}
 
 export function useReviewRounds(params: PageParams, options?: { enabled?: boolean }) {
   return useQuery({

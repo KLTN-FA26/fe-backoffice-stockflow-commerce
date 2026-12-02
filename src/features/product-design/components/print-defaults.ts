@@ -50,12 +50,11 @@ export const fileRulesSchema = z.object({
 });
 
 /**
- * The limits of each value on its own (BE `PrintConfigRules`): a cup's rim and a bag's top fold
- * (`requireNonNegative`, at most 2000). The fold is added on top of the face height (see `withDefaults`): the height
+ * The limits of each value on its own (BE `PrintConfigRules`): a bag's top fold (`requireNonNegative`, at most 2000);
+ * a cup's rim is measured from the file. The fold is added on top of the face height (see `withDefaults`): the height
  * that makes is checked with the model, by `printDefaultsSchemaFor`.
  */
 export const printDefaultsSchema = fileRulesSchema.extend({
-  rimMm: upTo(modelFigureMaxMm),
   cupMaterial: cupModelSchema.shape.material,
   bagMaterial: bagModelSchema.shape.material,
   handle: bagModelSchema.shape.handle,
@@ -99,7 +98,6 @@ export function defaultsFor(kind: ModelKind, stored: PrintConfigDto | null): Pri
     maxFileSizeMb: stored?.maxFileSizeMb ?? PRINT_TEMPLATE_DEFAULTS.maxFileSizeMb,
     maxColors: stored ? stored.maxColors : fallback.maxColors,
     allowedFontCodes: stored?.allowedFontCodes ?? null,
-    rimMm: cup?.rimMm ?? DEFAULT_MODEL_DEFAULTS.rimMm,
     cupMaterial: cup?.material ?? DEFAULT_MODEL_DEFAULTS.cupMaterial,
     bagMaterial: bag?.material ?? DEFAULT_MODEL_DEFAULTS.bagMaterial,
     handle: bag?.handle ?? DEFAULT_MODEL_DEFAULTS.handle,

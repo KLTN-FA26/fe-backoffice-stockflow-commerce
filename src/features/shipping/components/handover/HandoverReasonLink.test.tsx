@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ADMIN_ROUTES,
   ORDER_DELIVERY_BATCH_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
   UI_LABELS,
@@ -36,7 +37,7 @@ describe("HandoverReasonLink — liên kết từ lý do chặn bàn giao tới 
     render(<HandoverReasonLink orderId="o-1" reasonCode="DELIVERY_BATCH_WINDOW_NOT_OPEN" />);
     expect(screen.getByRole("link", { name: B.linkMoveWindow })).toHaveAttribute(
       "href",
-      "/admin/orders/o-1",
+      ADMIN_ROUTES.orders.deliverySchedule("o-1"),
     );
   });
 

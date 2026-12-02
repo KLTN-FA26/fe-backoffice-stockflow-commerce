@@ -528,7 +528,7 @@ describe("credit hold navigation — gate bằng quyền credit hold, không ph�
         .map((item) => item.href),
     ).toEqual([ADMIN_ROUTES.designProjectQuoteRequests.list]);
     expect(findActiveNavHref(ADMIN_ROUTES.designReviewRounds.detail("r-1"), items)).toBe(
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designProjectQuoteRequests.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },
@@ -662,11 +662,12 @@ describe("trả hàng (WF-05 BO-16) — theo seed BE sales-rmas / sales-rma-reso
     expect(await screen.findByRole("link", { name: RETURN_LABELS.navLabel })).toBeInTheDocument();
   });
 
-  it("Kho: thấy 'Nhập hàng hoàn' theo quyền phiếu nhận", async () => {
-    mountWith([GOODS_RECEIPT_PERMISSIONS.viewPage, RMA_PERMISSIONS.viewPage]);
+  it("Kho: thấy 'Nhập hàng hoàn' theo quyền phiếu nhận, không thấy 'Trả hàng' (chỉ VIEW_PAGE + READ)", async () => {
+    mountWith([GOODS_RECEIPT_PERMISSIONS.viewPage, RMA_PERMISSIONS.viewPage, RMA_PERMISSIONS.read]);
     expect(
       await screen.findByRole("link", { name: RETURN_RECEIPT_LABELS.navLabel }),
     ).toHaveAttribute("href", RETURN_ROUTES.receipts.list);
+    expect(screen.queryByRole("link", { name: RETURN_LABELS.navLabel })).not.toBeInTheDocument();
   });
 
   it("mục đang mở: khớp dài nhất — RMA không sáng 'Đơn hàng', phiếu hàng hoàn không sáng 'Phiếu nhận'", () => {
@@ -693,11 +694,11 @@ describe("Duyệt thiết kế theo design-designs:APPROVE, không theo VIEW_PAG
     expect(screen.queryByRole("link", { name: "Duyệt thiết kế" })).not.toBeInTheDocument();
   });
 
-  it("PRODUCTION_COORDINATOR thấy 'Duyệt thiết kế' dẫn tới hàng đợi (V20261213000200)", async () => {
+  it("PRODUCTION_COORDINATOR thấy 'Duyệt thiết kế' dẫn tới vòng duyệt dự án (V20261213000200, docs 12 BR-19)", async () => {
     mountRole("PRODUCTION_COORDINATOR");
     expect(await screen.findByRole("link", { name: "Duyệt thiết kế" })).toHaveAttribute(
       "href",
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
   });
 
@@ -709,10 +710,10 @@ describe("Duyệt thiết kế theo design-designs:APPROVE, không theo VIEW_PAG
     expect(screen.queryByRole("link", { name: "Duyệt thiết kế" })).not.toBeInTheDocument();
   });
 
-  it("chi tiết thiết kế sáng mục 'Duyệt thiết kế' và có breadcrumb qua hàng đợi", () => {
+  it("chi tiết thiết kế sáng mục 'Duyệt thiết kế' và có breadcrumb qua mục đó", () => {
     const items = NAV_GROUPS.flatMap((group) => group.items);
     expect(findActiveNavHref(ADMIN_ROUTES.designs.detail("d-1"), items)).toBe(
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
     expect(
       buildBreadcrumbItems(

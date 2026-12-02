@@ -18,8 +18,11 @@ import { RETURN_ROUTES } from "@/constants/returns";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 
 import { SALES_ROUTES } from "@/constants/sales-owner";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
 import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
+// Trợ lý AI: danh mục theo cờ `ASSISTANT_UI` (mục trợ lý không nằm trong `NAV_GROUPS`)
+import { ASSISTANT_NAV_ENTRIES, navGroupsFor, visibleNavGroups } from "./BackofficeShell";
 
 const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
@@ -57,7 +60,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
 
   it("Thiết kế (12) tách khỏi Bán hàng; yêu cầu báo giá chỉ còn theo dự án (BE PR #560), một mục", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.design)).toEqual([
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
       ADMIN_ROUTES.designProjectQuoteRequests.list,
     ]);
     expect(ADMIN_ROUTES.designProjectQuoteRequests.list).toBe(
@@ -234,6 +237,8 @@ describe("NAV_GROUPS — mọi trang đều vào được từ sidebar", () => {
   const navPaths = NAV_GROUPS.flatMap((group) =>
     group.items.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
   ).filter((href) => href !== ADMIN_ROUTES.home);
+  // Trang trợ lý AI: có mục menu khi bật cờ ASSISTANT_UI (ASSISTANT_NAV_ENTRIES); tắt cờ thì trang trả notFound()
+  navPaths.push(...ASSISTANT_NAV_ENTRIES.map((entry) => entry.item.href));
 
   it("trang /admin/** có mục menu, hoặc là trang con (tạo mới, nhập file…) của một mục, hoặc là route cũ", () => {
     const orphans = staticAdminRoutes().filter(
@@ -282,5 +287,100 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
   ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
     expect(visibleWith(partial)(item(id))).toBe(false);
     expect(visibleWith([...partial, missing])(item(id))).toBe(true);
+  });
+});
+
+describe("mục trợ lý AI (kế hoạch v2 FE-2, FE-3): chỉ hiện khi bật cờ ASSISTANT_UI và có quyền", () => {
+  const item = (id: string) => {
+    const found = navGroupsFor(true)
+      .flatMap((group) => group.items)
+      .find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const visible = (codes: readonly string[], flag: boolean) =>
+    navItemVisibility((code) => codes.includes(code), flag);
+
+  it.each([
+    ["assistant-collections", ASSISTANT_ROUTES.collections, ASSISTANT_PERMISSIONS.collections],
+    [
+      "assistant-follow-ups",
+      ASSISTANT_ROUTES.productionFollowUps,
+      ASSISTANT_PERMISSIONS.productionFollowUps,
+    ],
+  ])("%s → %s, cần %s", (id, href, code) => {
+    const entry = item(id);
+    expect(entry.href).toBe(href);
+    expect(entry.assistantOnly).toBe(true);
+    // Cờ tắt → ẩn dù đủ quyền
+    expect(visible([code], false)(entry)).toBe(false);
+    // Cờ bật + có quyền → hiện; thiếu quyền → ẩn
+    expect(visible([code], true)(entry)).toBe(true);
+    expect(visible([], true)(entry)).toBe(false);
+  });
+});
+
+describe("mục quản trị trợ lý AI (FE-7) — theo cờ ASSISTANT_UI và mã quyền", () => {
+  const item = (id: string) => {
+    const found = navGroupsFor(true)
+      .flatMap((group) => group.items)
+      .find((entry) => entry.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const all = [ASSISTANT_PERMISSIONS.feedbackRead, ASSISTANT_PERMISSIONS.usageRead];
+  const visibleWith = (codes: readonly string[], flag: boolean) =>
+    navItemVisibility((code) => codes.includes(code), flag);
+
+  it.each([
+    ["assistant-feedback", ASSISTANT_PERMISSIONS.feedbackRead],
+    ["assistant-usage", ASSISTANT_PERMISSIONS.usageRead],
+  ])("%s: cờ tắt → ẩn dù đủ quyền; cờ bật → cần đúng %s", (id, code) => {
+    expect(visibleWith(all, false)(item(id))).toBe(false);
+    expect(visibleWith([], true)(item(id))).toBe(false);
+    expect(visibleWith([code], true)(item(id))).toBe(true);
+  });
+
+  it("chỉ quyền thống kê → thấy thống kê, không thấy câu trả lời bị chấm", () => {
+    const visible = visibleWith([ASSISTANT_PERMISSIONS.usageRead], true);
+    expect(visible(item("assistant-usage"))).toBe(true);
+    expect(visible(item("assistant-feedback"))).toBe(false);
+  });
+});
+
+describe("navGroupsFor — mục trợ lý chỉ có trong danh mục khi bật cờ", () => {
+  const ids = (groups: ReturnType<typeof navGroupsFor>, title: string) =>
+    groups.find((group) => group.title === title)?.items.map((item) => item.id) ?? [];
+  const assistantIds = [
+    "assistant-collections",
+    "assistant-follow-ups",
+    "assistant-feedback",
+    "assistant-usage",
+  ];
+
+  it("cờ tắt: đúng NAV_GROUPS, không có mục trợ lý", () => {
+    expect(navGroupsFor(false)).toBe(NAV_GROUPS);
+    const all = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.id));
+    for (const id of assistantIds) expect(all).not.toContain(id);
+  });
+
+  it("cờ bật: chèn đúng chỗ — sau Đơn sản xuất, sau Đợt thanh toán, cuối Hệ thống", () => {
+    const groups = navGroupsFor(true);
+    const production = ids(groups, PRODUCTION_LABELS.navGroup);
+    expect(production[production.indexOf("production-orders") + 1]).toBe("assistant-follow-ups");
+    const payment = ids(groups, PAYMENT_LABELS.navGroup);
+    expect(payment[payment.indexOf("installments") + 1]).toBe("assistant-collections");
+    expect(ids(groups, NAV_GROUP_LABELS.system).slice(-2)).toEqual([
+      "assistant-feedback",
+      "assistant-usage",
+    ]);
+  });
+
+  it("visibleNavGroups: cờ bật + đủ quyền → thấy 'Cần thu'; cờ tắt → không", () => {
+    const can = navItemVisibility(() => true, true);
+    const hrefs = (flag: boolean) =>
+      visibleNavGroups(can, flag).flatMap((group) => group.items.map((item) => item.href));
+    expect(hrefs(true)).toContain(ASSISTANT_ROUTES.collections);
+    expect(hrefs(false)).not.toContain(ASSISTANT_ROUTES.collections);
   });
 });

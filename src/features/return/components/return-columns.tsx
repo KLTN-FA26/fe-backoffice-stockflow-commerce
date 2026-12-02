@@ -1,5 +1,7 @@
 "use client";
 
+import { Eye, ShoppingCart } from "lucide-react";
+
 import { ADMIN_ROUTES } from "@/constants";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import {
@@ -8,6 +10,8 @@ import {
   RETURN_REASON_LABELS,
 } from "@/constants/labels-return";
 import { RETURN_ROUTES } from "@/constants/returns";
+
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { CodeLink, Money, ReturnStatusDot, When } from "./primitives";
 import { ReturnDraftReceiptMarker } from "./ReturnDraftReceiptMarker";
@@ -86,6 +90,19 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
       ),
   },
 ];
+
+/** Cột "Thao tác" (backoffice-erp-ui A6): một nút "⋯", luôn hiện, không nằm trong "Ẩn hiện cột". */
+export const RETURN_ACTIONS_COLUMN = rowActionsColumn<ReturnRow>((row) => ({
+  label: RETURN_LABELS.rowActions.menu(row.rmaNumber),
+  actions: [
+    { label: RETURN_LABELS.rowActions.viewDetail, icon: Eye, href: RETURN_ROUTES.detail(row.id) },
+    {
+      label: RETURN_LABELS.rowActions.viewOrder,
+      icon: ShoppingCart,
+      href: ADMIN_ROUTES.orders.detail(row.orderId),
+    },
+  ],
+}));
 
 /** Tab "Cần hoá đơn điều chỉnh" (Kế toán): thêm link sang hoá đơn điện tử của đơn (docs 21 §4.4). */
 export const VAT_ADJUSTMENT_COLUMNS: ColumnDef<ReturnRow>[] = [

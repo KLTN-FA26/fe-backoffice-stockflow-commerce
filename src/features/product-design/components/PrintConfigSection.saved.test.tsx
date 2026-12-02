@@ -62,10 +62,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function openAdvancedAndSetRim(user: ReturnType<typeof userEvent.setup>, rim: string) {
+/** A file rule in the edit form: the field these tests change (a cup has no number default left). */
+const SIZE_FIELD = "Dung lượng tối đa mỗi ảnh (MB)";
+const RULES_TABLE = { name: "Ràng buộc file" };
+
+async function editAndSetSize(user: ReturnType<typeof userEvent.setup>, rim: string) {
   await editStored(user);
   await screen.findByRole("region", DEFAULTS_SECTION);
-  const field = screen.getByLabelText("Vành miệng ly (mm)");
+  const field = screen.getByLabelText(SIZE_FIELD);
   await user.clear(field);
   await user.type(field, rim);
   return field;
@@ -81,13 +85,15 @@ describe("PrintConfigSection: the saved configuration", () => {
     expect(rows.getByRole("row", { name: /Chiều cao.*110,0 mm/ })).toBeInTheDocument();
     expect(rows.getByRole("row", { name: /Dải in cách miệng.*6,0 mm/ })).toBeInTheDocument();
     expect(rows.getByRole("row", { name: /Dải in cách đáy.*8,0 mm/ })).toBeInTheDocument();
+    // the rim is read from the file too
+    expect(rows.getByRole("row", { name: /Vành miệng.*3,0 mm/ })).toBeInTheDocument();
     expect(screen.getByText("Ly")).toBeInTheDocument();
     expect(screen.getByText("Đã đính kèm file 3D")).toBeInTheDocument();
     expect(await findStatus("Đang dùng")).toBeInTheDocument();
     // Said once, in the page band: there is no second status card any more.
     expect(screen.getAllByText("Đang dùng")).toHaveLength(1);
     const defaults = within(screen.getByRole("table", { name: "Số không lấy từ file 3D" }));
-    expect(defaults.getByRole("row", { name: /Vành miệng ly.*3,0 mm/ })).toBeInTheDocument();
+    expect(defaults.queryByRole("row", { name: /Vành miệng/ })).not.toBeInTheDocument();
   });
 
   it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, and its checksum", async () => {
@@ -235,7 +241,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     expect(await screen.findByRole("link", { name: /sample-cup-12oz\.glb/ })).toBeInTheDocument();
     expect(links).toHaveLength(1);
 
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await saveStored(user);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     // The saved template has a new version, so a new link; the old version's link is not asked again and cut off.
@@ -249,7 +255,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await saveStored(user);
 
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
@@ -259,12 +265,15 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     expect(body).not.toHaveProperty("modelFileChecksum");
     expect(body).toMatchObject({
       version: 3,
-      model: { kind: "parametric-cup", rimMm: 6, topDiameterMm: 90, heightMm: 110 },
+      maxFileSizeMb: 6,
+      model: { kind: "parametric-cup", rimMm: 3, topDiameterMm: 90, heightMm: 110 },
     });
     // The success toast comes from `createMutation` through a `require` that vitest cannot resolve: not asserted here.
-    const defaults = within(await screen.findByRole("table", { name: "Số không lấy từ file 3D" }));
+    const defaults = within(await screen.findByRole("table", RULES_TABLE));
     await waitFor(() =>
-      expect(defaults.getByRole("row", { name: /Vành miệng ly.*6,0 mm/ })).toBeInTheDocument(),
+      expect(
+        defaults.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+      ).toBeInTheDocument(),
     );
     expect(screen.getByRole("button", EDIT_BUTTON)).toBeInTheDocument(); // back to the view mode
     expect(put).toHaveBeenCalledTimes(1); // one request, nothing followed
@@ -280,7 +289,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await user.click(screen.getByRole("button", { name: SAVE.name }));
     const dialog = within(await screen.findByRole("dialog", { name: "Lưu cấu hình in?" }));
     expect(
@@ -299,7 +308,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     printConfigMockPending.count = 0;
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await user.click(screen.getByRole("button", { name: SAVE.name }));
     const dialog = within(await screen.findByRole("dialog", { name: "Lưu cấu hình in?" }));
     expect(dialog.queryByText(/không duyệt được nữa/)).not.toBeInTheDocument();
@@ -397,19 +406,21 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await saveStored(user);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     const first = (await put.mock.results[0]?.value) as { data: { version: number } };
     expect(first.data.version).toBe(5); // the mock moved it by two, as the BE may
-    const defaults = within(await screen.findByRole("table", { name: "Số không lấy từ file 3D" }));
+    const defaults = within(await screen.findByRole("table", RULES_TABLE));
     await waitFor(() =>
-      expect(defaults.getByRole("row", { name: /Vành miệng ly.*6,0 mm/ })).toBeInTheDocument(),
+      expect(
+        defaults.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+      ).toBeInTheDocument(),
     );
     // A stored save goes back to the view mode: edit again.
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const seam = screen.getByLabelText("Vành miệng ly (mm)");
+    const seam = screen.getByLabelText(SIZE_FIELD);
     await user.clear(seam);
     await user.type(seam, "7");
     await saveStored(user);
@@ -421,7 +432,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     // From now on every read hangs: only the save's own answer can tell the screen the new version.
     const get = vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
     await saveStored(user);
@@ -430,12 +441,12 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     // A stored save goes back to the view mode: edit again.
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const seam = screen.getByLabelText("Vành miệng ly (mm)");
+    const seam = screen.getByLabelText(SIZE_FIELD);
     await user.clear(seam);
     await user.type(seam, "7");
     await saveStored(user);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
-    expect(put.mock.calls[1]?.[1]).toMatchObject({ version: 5, model: { rimMm: 7 } });
+    expect(put.mock.calls[1]?.[1]).toMatchObject({ version: 5, maxFileSizeMb: 7 });
     expect(get).toHaveBeenCalled(); // the refetch was asked for, and is still pending
   });
 
@@ -445,7 +456,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     );
     const user = userEvent.setup();
     renderSection();
-    await openAdvancedAndSetRim(user, "6");
+    await editAndSetSize(user, "6");
     await saveStored(user);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Số đo này lấy từ file 3D, hãy tải file mới cùng số đo");
@@ -456,7 +467,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     vi.spyOn(api, "put").mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     renderSection();
-    const field = await openAdvancedAndSetRim(user, "6");
+    const field = await editAndSetSize(user, "6");
     await saveStored(user);
     const saving = await screen.findByRole("button", { name: "Đang lưu…" });
     expect(saving).toBeDisabled();
@@ -468,7 +479,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     vi.spyOn(api, "put").mockRejectedValueOnce(new ApiError(409, "OPTIMISTIC_LOCK", "English"));
     const user = userEvent.setup();
     renderSection();
-    const field = await openAdvancedAndSetRim(user, "6");
+    const field = await editAndSetSize(user, "6");
     await saveStored(user);
 
     const alert = await screen.findByRole("alert");
@@ -480,16 +491,16 @@ describe("PrintConfigSection: a save that changes only a default", () => {
 
   it("a server field error goes on its field", async () => {
     vi.spyOn(api, "put").mockRejectedValueOnce(
-      new ApiError(422, "PRINT_CONFIG_INVALID", "x", { "model.rimMm": "bad" }),
+      new ApiError(422, "PRINT_CONFIG_INVALID", "x", { maxFileSizeMb: "bad" }),
     );
     const user = userEvent.setup();
     renderSection();
-    const field = await openAdvancedAndSetRim(user, "6");
+    const field = await editAndSetSize(user, "6");
     await saveStored(user);
     await waitFor(() =>
       // The error first, then the stored value the field was changed from.
       expect(field).toHaveAccessibleDescription(
-        "Máy chủ không chấp nhận giá trị này. Đang lưu: 3,0 mm",
+        "Máy chủ không chấp nhận giá trị này. Đang lưu: 50 MB",
       ),
     );
     expect(field).toBeInvalid();
@@ -501,11 +512,11 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     renderSection();
     await editStored(user);
     await screen.findByRole("region", DEFAULTS_SECTION);
-    const rim = screen.getByLabelText("Vành miệng ly (mm)");
+    const rim = screen.getByLabelText(SIZE_FIELD);
     await user.clear(rim);
-    await user.type(rim, "2000.01");
+    await user.type(rim, "51");
     await user.click(screen.getByRole("button", { name: SAVE.name }));
-    expect(await screen.findByText("Tối đa 2000 mm.")).toBeInTheDocument();
+    expect(await screen.findByText("Từ 1 đến 50.")).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
   });
 });

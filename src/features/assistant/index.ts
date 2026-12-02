@@ -22,3 +22,5 @@ export {
   severityTone,
 } from "./selectors";
 export type * from "./types";
+export { AssistantLauncher } from "./chat/components/AssistantLauncher";
+export type { StreamAsk } from "./chat/send";

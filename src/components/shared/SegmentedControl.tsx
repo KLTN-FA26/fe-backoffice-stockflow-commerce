@@ -22,6 +22,7 @@ export function SegmentedControl<T extends string>({
   label,
   labelledBy,
   disabled,
+  columns,
   className,
   ...aria
 }: {
@@ -32,6 +33,8 @@ export function SegmentedControl<T extends string>({
   label?: string;
   labelledBy?: string;
   disabled?: boolean;
+  /** Xếp lưới đều `columns` cột, giãn hết chiều ngang (cột hẹp không đủ một hàng). Vắng → một hàng, tự xuống dòng. */
+  columns?: number;
   className?: string;
   id?: string;
   "aria-invalid"?: boolean;
@@ -59,8 +62,10 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-disabled={disabled || undefined}
+      style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
       className={cn(
-        "border-border-default bg-bg-surface inline-flex max-w-full flex-wrap gap-0.5 rounded-[var(--r-md)] border p-0.5",
+        "border-border-default bg-bg-surface gap-0.5 rounded-[var(--r-md)] border p-0.5",
+        columns ? "grid w-full" : "inline-flex max-w-full flex-wrap",
         className,
       )}
       {...aria}

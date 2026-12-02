@@ -27,7 +27,7 @@ import type { ChoiceField as Choice, FigureField } from "./saved-values";
 const TEXT = PRINT_CONFIG_SCREEN_LABELS.advanced;
 
 const FIGURES: Record<ModelKind, readonly FigureField[]> = {
-  "parametric-cup": ["rimMm"],
+  "parametric-cup": [],
   "parametric-bag": ["topFoldMm"],
 };
 const CHOICES: Record<ModelKind, readonly Choice[]> = {

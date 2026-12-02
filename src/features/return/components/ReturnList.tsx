@@ -54,7 +54,11 @@ function ReturnListContent() {
     },
     { enabled: canRead && mine.value !== undefined },
   );
-  const { headerFilters, columnState, columns } = useReturnTableConfig(active === "vat");
+  const { headerFilters, columnState, columns } = useReturnTableConfig(
+    active === "vat",
+    status,
+    paged.resetPage,
+  );
   const changeTab = (next: Tab) => {
     void setVat(next === "vat" ? true : null);
     if (next !== "vat") void setTab(next);
