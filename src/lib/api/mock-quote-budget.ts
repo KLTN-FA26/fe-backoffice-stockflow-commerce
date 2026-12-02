@@ -14,7 +14,6 @@ const CARTON_M3 = 0.08;
 const CARTON_KG = 5;
 const CONTINGENCY = 10;
 const MAX_BATCH_CARTONS = 3000;
-const PICKUP_PROVINCE = "79";
 const TRUCKS = {
   small: {
     vehicleTypeId: "vt-truck-5t",
@@ -155,11 +154,8 @@ export function computeBudget(input: MockBudgetInput, by: string | null) {
     computedByName: by,
     originWarehouseId: input.originWarehouseId,
     deliveryProvinceCode: input.provinceCode,
-    routeKind: !input.hasAddress
-      ? "PROVINCE_ONLY"
-      : input.provinceCode === PICKUP_PROVINCE
-        ? "INTRA_PROVINCE"
-        : "INTER_PROVINCE",
+    // BE chỉ trả PROVINCE_ONLY (chưa có địa chỉ) hoặc UNKNOWN (có địa chỉ)
+    routeKind: input.hasAddress ? "UNKNOWN" : "PROVINCE_ONLY",
     contingencyPercent: CONTINGENCY,
     status: notPriced ? "NOT_PRICED" : "PRICED",
     notPricedReason: notPriced?.notPricedReason ?? null,

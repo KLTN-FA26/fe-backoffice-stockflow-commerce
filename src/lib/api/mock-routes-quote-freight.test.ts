@@ -112,7 +112,7 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       plannedDeliveryBatches: 2,
       lines: [{ sku: XANH_SKU, cartons: 300, batchCartons: [250, 50] }],
     });
-    expect(budget).toMatchObject({ status: "PRICED", routeKind: "INTRA_PROVINCE", quoteId: null });
+    expect(budget).toMatchObject({ status: "PRICED", routeKind: "UNKNOWN", quoteId: null });
     expect(budget.batches[0]).toMatchObject({
       priceSource: "RENTAL_PRICE",
       chosen: { code: "TRUCK_8T", vehicles: 1 },

@@ -26,7 +26,7 @@ const SERVER_FIELDS = ["waybillNo", "vehiclePlate", "driverName", "driverPhone",
 /**
  * Nhập tay mã vận đơn của chuyến (BE `PUT loads/{id}/waybill`, docs 09 §4.4 (3)); trước khi rời kho kèm biển số / tài xế
  * nếu biết. Chuyến đã rời kho (DISPATCHED) là SỬA mã (BR-24): chỉ đổi mã, bắt buộc lý do — biển số / tài xế không gửi.
- * Lỗi 409 WAYBILL_DUPLICATE / WAYBILL_FROM_CARRIER_API hiện inline. Backend phải re-check quyền + trạng thái.
+ * Lỗi 409 WAYBILL_DUPLICATE hiện inline. Backend phải re-check quyền + trạng thái.
  */
 export function WaybillDialog({ load, onClose }: { load: Load; onClose: () => void }) {
   const afterDeparture = load.status === LOAD_STATUS.DISPATCHED;

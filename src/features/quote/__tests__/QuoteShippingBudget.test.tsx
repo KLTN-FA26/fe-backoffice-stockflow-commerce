@@ -96,7 +96,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
       "Bảng giá thuê xe",
     );
     expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
-    expect(screen.getByText("Nội tỉnh")).toBeVisible();
+    expect(screen.getByText("Chưa xác định tuyến")).toBeVisible();
     // F = 7 334 × 60 = 440 040; D = +40 (0,01%).
     expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
       "440.040",
