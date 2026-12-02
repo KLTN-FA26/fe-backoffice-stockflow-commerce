@@ -142,11 +142,12 @@ describe("saveErrorView", () => {
       "printAreas[0].name": "too long",
       "model.topFoldMm": "bad",
       "model.material": "bad",
+      minDpi: "bad",
       surfaces: "unknown",
     });
     const view = saveErrorView(error, "parametric-bag");
-    // the material is read from the file: its error is in the general sentence, on no field (2026-12-02)
-    expect(view.fields.map((f) => f.field).sort()).toEqual(["topFoldMm"]);
+    // the material (2026-12-02) and a bag's fold (2026-12-03) are read from the file: on no field
+    expect(view.fields.map((f) => f.field).sort()).toEqual(["minDpi"]);
   });
 
   it("a field the BE no longer has (seam, margins, glue flap) goes on no input, only the general sentence", () => {
@@ -175,13 +176,10 @@ describe("saveErrorView: the fields of BE PrintConfigRules (origin/develop 3672f
       [{ field, message: "English", code }],
     );
 
-  it.each([["model.topFoldMm", "Range", "topFoldMm"]])(
-    "%s (%s) goes to the %s input",
-    (path, code, field) => {
-      const view = saveErrorView(invalid(path, code), "parametric-cup");
-      expect(view.fields.map((f) => f.field)).toEqual([field]);
-    },
-  );
+  it.each([["minDpi", "Range", "minDpi"]])("%s (%s) goes to the %s input", (path, code, field) => {
+    const view = saveErrorView(invalid(path, code), "parametric-cup");
+    expect(view.fields.map((f) => f.field)).toEqual([field]);
+  });
 
   it.each([
     ["model.bottomDiameterMm", "BaseWiderThanRim"],

@@ -10,9 +10,17 @@ import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { CartonList } from "./CartonList";
+import { CartonDetail } from "./detail/CartonDetail";
 
 import type { AxiosRequestConfig } from "axios";
 import type { AssignedWarehouse, PermissionCode } from "@/lib/auth";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  usePathname: () => "/admin/inventory/cartons",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -81,6 +89,8 @@ function setup(
   permissions: readonly PermissionCode[],
   opts: {
     search?: string;
+    /** Render trang chi tiết thùng này thay cho danh sách. */
+    detail?: string;
     warehouses?: AssignedWarehouse[];
     /** Ghi đè phản hồi cho một request (trả undefined → dùng mock mặc định). */
     respond?: (config: AxiosRequestConfig) => { status: number; data: unknown } | undefined;
@@ -145,7 +155,7 @@ function setup(
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter searchParams={opts.search ?? ""} hasMemory>
         <Suspense fallback={<div>loading</div>}>
-          <CartonList />
+          {opts.detail ? <CartonDetail lpn={opts.detail} /> : <CartonList />}
         </Suspense>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
@@ -163,13 +173,14 @@ const header = (name: string) => screen.queryByRole("columnheader", { name: new 
 
 afterEach(() => {
   vi.restoreAllMocks();
+  push.mockReset();
   window.localStorage.clear();
 });
 
 describe("Thùng hàng (LPN) — danh sách", () => {
   it("hiện đủ thông tin đọc được của thùng và link sang nơi xử lý", async () => {
     setup(MANAGER);
-    const lpn = await screen.findByRole("button", { name: ROW.lpn });
+    const lpn = await screen.findByRole("link", { name: ROW.lpn });
     const row = lpn.closest("tr");
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
@@ -188,7 +199,7 @@ describe("Thùng hàng (LPN) — danh sách", () => {
 
   it("search một phần LPN: dưới 3 ký tự chỉ nhắc, không gọi BE; đủ 3 ký tự mới gửi q", async () => {
     const { user, listCalls } = setup(MANAGER);
-    await screen.findByRole("button", { name: ROW.lpn });
+    await screen.findByRole("link", { name: ROW.lpn });
     await user.type(screen.getByPlaceholderText(L.searchPlaceholder), "04");
     expect(await screen.findByText(L.searchTooShort(3))).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 400));
@@ -199,7 +210,7 @@ describe("Thùng hàng (LPN) — danh sách", () => {
 
   it("lọc trạng thái tồn từ link → gửi stockStatus dạng lặp lại (indexes: null) cho Spring", async () => {
     const { listCalls } = setup(MANAGER, { search: "?stockStatus=QUARANTINE&sort=receivedAt" });
-    await screen.findByRole("button", { name: ROW.lpn });
+    await screen.findByRole("link", { name: ROW.lpn });
     const last = listCalls().at(-1);
     expect(last?.params).toMatchObject({ stockStatus: ["QUARANTINE"], sort: "receivedAt,asc" });
     expect(last?.paramsSerializer).toEqual({ indexes: null });
@@ -211,21 +222,36 @@ describe("Thùng hàng (LPN) — danh sách", () => {
       JSON.stringify({ visibleColumns: ["warehouse", "bogus"], pageSize: 7 }),
     );
     setup(MANAGER);
-    await screen.findByRole("button", { name: ROW.lpn });
+    await screen.findByRole("link", { name: ROW.lpn });
     expect(header(L.column.lpn)).toBeInTheDocument();
     expect(header(L.column.warehouse)).toBeInTheDocument();
     expect(header(L.column.product)).not.toBeInTheDocument();
   });
 
-  it("mở chi tiết qua ?lpn=: thông tin, đơn đang giữ, việc đang làm, lịch sử theo LPN", async () => {
-    const { request } = setup(MANAGER, { search: `?lpn=${ROW.lpn}` });
-    const panel = await screen.findByRole("dialog", { name: ROW.lpn });
-    expect(await within(panel).findByText("Túi đựng ly")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "SO-20261120-0001" })).toHaveAttribute(
+  it("LPN là link sang trang chi tiết; bấm dòng cũng mở trang đó", async () => {
+    const { user } = setup(MANAGER);
+    const lpn = await screen.findByRole("link", { name: ROW.lpn });
+    expect(lpn).toHaveAttribute("href", `/admin/inventory/cartons/${ROW.lpn}`);
+    await user.click(screen.getByText("Túi đựng 2 ly"));
+    expect(push).toHaveBeenCalledWith(`/admin/inventory/cartons/${ROW.lpn}`);
+  });
+
+  it("trang chi tiết: tên hàng, LPN, việc đang làm, lịch sử theo LPN; đơn đang giữ ở tab", async () => {
+    const { request, user } = setup(MANAGER, { detail: ROW.lpn });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Túi đựng 2 ly" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ROW.lpn)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Đang kiểm kê · CC-0007/ })).toHaveAttribute(
+      "href",
+      `/admin/warehouse-map/HCM/cycle-counts/${TASK}`,
+    );
+    expect(await screen.findByText("Trần Minh Quang")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: new RegExp(L.detail.holdsTab) }));
+    expect(screen.getByRole("link", { name: "SO-20261120-0001" })).toHaveAttribute(
       "href",
       `/admin/orders/${ORDER}`,
     );
-    expect(await within(panel).findByText("Trần Minh Quang")).toBeInTheDocument();
     const history = request.mock.calls
       .map(([c]) => c)
       .find((c) => c.url === "/inventory/movements");
@@ -237,7 +263,7 @@ describe("Thùng hàng (LPN) — phân quyền (UI-only, BE re-check)", () => {
   it("không có quyền trang → chặn, không gọi danh sách thùng", async () => {
     const { listCalls } = setup(["inventory-stock-packages:READ"]);
     await waitFor(() => expect(screen.queryByText("loading")).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: ROW.lpn })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: ROW.lpn })).not.toBeInTheDocument();
     expect(listCalls()).toHaveLength(0);
   });
 
@@ -247,20 +273,19 @@ describe("Thùng hàng (LPN) — phân quyền (UI-only, BE re-check)", () => {
     expect(listCalls()).toHaveLength(0);
   });
 
-  it("không có quyền lịch sử → panel báo thiếu quyền, không gọi movements", async () => {
+  it("không có quyền lịch sử → trang chi tiết báo thiếu quyền, không gọi movements", async () => {
     const { request } = setup(
       MANAGER.filter((p) => p !== "inventory-stock-movements:READ"),
-      { search: `?lpn=${ROW.lpn}` },
+      { detail: ROW.lpn },
     );
-    const panel = await screen.findByRole("dialog", { name: ROW.lpn });
-    expect(await within(panel).findByText(L.detail.historyNoPermission)).toBeInTheDocument();
+    expect(await screen.findByText(L.detail.historyNoPermission)).toBeInTheDocument();
     expect(request.mock.calls.some(([c]) => c.url === "/inventory/movements")).toBe(false);
   });
 
-  it("mở link ?lpn= của thùng không tồn tại → báo không tìm thấy thùng, không nói về bộ lọc", async () => {
+  it("mở trang của thùng không tồn tại → báo không tìm thấy thùng, không nói về bộ lọc", async () => {
     const missing = "LPN-KHONG-CO";
     setup(MANAGER, {
-      search: `?lpn=${missing}`,
+      detail: missing,
       respond: (config) =>
         config.url === `/inventory/stock-packages/${missing}`
           ? {
@@ -269,23 +294,19 @@ describe("Thùng hàng (LPN) — phân quyền (UI-only, BE re-check)", () => {
             }
           : undefined,
     });
-    const panel = await screen.findByRole("dialog", { name: missing });
-    expect(
-      await within(panel).findByText(L.detailErrorCopy.notFoundDescription),
-    ).toBeInTheDocument();
-    expect(within(panel).queryByText(L.errorCopy.notFoundDescription)).not.toBeInTheDocument();
+    expect(await screen.findByText(L.detailErrorCopy.notFoundDescription)).toBeInTheDocument();
+    expect(screen.queryByText(L.errorCopy.notFoundDescription)).not.toBeInTheDocument();
   });
 
   it("lịch sử nhiều hơn một trang → báo chỉ hiện các dòng gần nhất", async () => {
     setup(MANAGER, {
-      search: `?lpn=${ROW.lpn}`,
+      detail: ROW.lpn,
       respond: (config) =>
         config.url === "/inventory/movements"
           ? { status: 200, data: { ...page([MOVEMENT]), totalElements: 120, totalPages: 3 } }
           : undefined,
     });
-    const panel = await screen.findByRole("dialog", { name: ROW.lpn });
-    expect(await within(panel).findByText(L.detail.historyTruncated(1, 120))).toBeInTheDocument();
+    expect(await screen.findByText(L.detail.historyTruncated(1, 120))).toBeInTheDocument();
   });
 
   it('search dưới 3 ký tự không tính là đang lọc → empty "chưa có thùng", không phải "lọc không ra"', async () => {
@@ -302,7 +323,7 @@ describe("Thùng hàng (LPN) — phân quyền (UI-only, BE re-check)", () => {
 
   it("người xem bị giới hạn kho → ô lọc kho chỉ có kho được gán", async () => {
     const { user } = setup(MANAGER, { warehouses: [{ id: HCM, prefix: "HCM" }] });
-    await screen.findByRole("button", { name: ROW.lpn });
+    await screen.findByRole("link", { name: ROW.lpn });
     await user.click(
       screen.getByRole("button", { name: new RegExp(`Lọc ${L.column.warehouse}`, "i") }),
     );

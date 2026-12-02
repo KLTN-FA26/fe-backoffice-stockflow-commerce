@@ -7,6 +7,7 @@ export const apiOrder: OrderDto = {
   orderNumber: "SO-20260907-000431",
   customerId: "5d1e2f3a-1111-4222-8333-444455556666",
   status: "PENDING_PAYMENT",
+  loadingStarted: false,
   totalAmount: 350000,
   currency: "VND",
   lines: [

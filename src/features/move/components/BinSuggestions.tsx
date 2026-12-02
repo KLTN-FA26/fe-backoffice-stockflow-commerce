@@ -1,8 +1,7 @@
 "use client";
 
-import { MOVE_LABELS, MOVE_SUGGESTION_LIST_LABELS } from "@/constants/move";
+import { MOVE_LABELS, MOVE_LIMITS, MOVE_SUGGESTION_LIST_LABELS } from "@/constants/move";
 
-import { SlottingSuggestionList } from "@/components/backoffice/SlottingSuggestionList";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { suggestionItems } from "../selectors";
@@ -72,13 +71,47 @@ function Body({
   if (data.suggestions.length > 0)
     return (
       <div className="space-y-1.5">
+        {/* Chip một chạm, xếp hạng như màn cất hàng (#1 đậm nhất trên bản đồ); lý do + chỗ trống ở dòng nhỏ */}
+        <ol className="flex flex-col gap-1.5">
+          {suggestionItems(data.suggestions.slice(0, MOVE_LIMITS.suggestionChips)).map(
+            (item, index) => {
+              const chosen = item.locationCode === value;
+              return (
+                <li key={item.locationCode}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={chosen}
+                    aria-label={MOVE_SUGGESTION_LIST_LABELS.chooseBin(item.locationCode)}
+                    onClick={() => onChoose(item.locationCode)}
+                    className={`focus-visible:ring-border-strong flex w-full items-center gap-2 rounded-(--r-sm) border px-2.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed ${
+                      chosen
+                        ? "border-dot-positive bg-positive/10"
+                        : "border-border-default bg-bg-surface hover:bg-bg-muted"
+                    }`}
+                  >
+                    <span className="text-dot-info w-6 shrink-0 text-xs font-semibold tabular-nums">
+                      #{index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`${MONO} text-ink-primary block text-[0.8125rem] font-medium`}
+                      >
+                        {item.locationCode}
+                      </span>
+                      <span className="text-ink-tertiary block truncate text-xs">
+                        {[item.reason, item.freeVolume, item.freeWeight]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            },
+          )}
+        </ol>
         <p className={NOTE_CLASS}>{MOVE_LABELS.suggestionsHint}</p>
-        <SlottingSuggestionList
-          items={suggestionItems(data.suggestions)}
-          labels={MOVE_SUGGESTION_LIST_LABELS}
-          selected={value}
-          onChoose={disabled ? undefined : onChoose}
-        />
       </div>
     );
   return (

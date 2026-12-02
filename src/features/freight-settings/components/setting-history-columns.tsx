@@ -31,7 +31,7 @@ const noteColumn = <T extends { note: string | null }>(): ColumnDef<T> => ({
 });
 const allowedText = (allowed: boolean) => (allowed ? L.switchOn : L.switchOff);
 
-/** Nhật ký ngân sách (S3): lúc, người đổi, % dự phòng trước → sau, ngưỡng trước → sau, ghi chú. */
+/** Nhật ký ngân sách (S3): lúc, người đổi, % dự phòng trước → sau, ghi chú. */
 export const BUDGET_COLUMNS: ColumnDef<BudgetSettingChange>[] = [
   ...whoColumns<BudgetSettingChange>(),
   {
@@ -41,16 +41,6 @@ export const BUDGET_COLUMNS: ColumnDef<BudgetSettingChange>[] = [
     cell: (row) => (
       <span className="tabular-nums">
         {H.change(percentText(row.contingencyBefore), percentText(row.contingencyAfter))}
-      </span>
-    ),
-  },
-  {
-    key: "threshold",
-    header: H.threshold,
-    align: "right",
-    cell: (row) => (
-      <span className="tabular-nums">
-        {H.change(percentText(row.thresholdBefore), percentText(row.thresholdAfter))}
       </span>
     ),
   },

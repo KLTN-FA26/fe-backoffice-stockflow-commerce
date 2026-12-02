@@ -53,14 +53,20 @@ function returned(patch: Partial<Shipment> = {}): Shipment {
       {
         status: "DELIVERY_FAILED",
         occurredAt: "2026-10-22T02:00:00Z",
-        source: "CARRIER_WEBHOOK",
-        carrierEventId: "ev-1",
+        recordedByName: "Quản lý kho",
+        source: "MANUAL",
       },
       {
         status: "RETURNED",
         occurredAt: "2026-10-22T02:00:00Z",
+        recordedByName: "Quản lý kho",
+        source: "MANUAL",
+      },
+      // Dòng cũ do webhook ghi trước 02/12/2026 (BE #569 giữ làm lịch sử): không có người ghi, không có chữ "webhook"
+      {
+        status: "RETURNED",
+        occurredAt: "2026-10-22T03:00:00Z",
         source: "CARRIER_WEBHOOK",
-        carrierEventId: "ev-1",
       },
     ],
     ...patch,
@@ -83,16 +89,17 @@ function render(actor: TestActor, data: Shipment, correct?: (body: unknown) => S
   return spies;
 }
 
-describe("Lô giao sau bàn giao — bước do hãng báo, sửa lý do thất bại", () => {
-  it("docs 09 BR-02 (G14): bước do webhook ghi hiện 'Hãng báo (webhook)', bước ghi tay hiện người ghi", async () => {
+describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, sửa lý do thất bại", () => {
+  it("docs 09 BR-02: mỗi bước ghi tay hiện người ghi; dòng cũ do webhook không có người ghi và không hiện chữ webhook", async () => {
     render(ACTORS.viewOnly, returned());
-    expect(await screen.findAllByText(A.webhookSource)).toHaveLength(2);
+    expect(await screen.findAllByText(/Quản lý kho/)).toHaveLength(2);
     expect(screen.getByText(/Packer/)).toBeInTheDocument();
+    expect(screen.queryByText(/webhook/i)).not.toBeInTheDocument();
   });
 
   it("chỉ người có quyền sửa tay kết quả giao thấy nút; lô chưa thất bại thì không", async () => {
     render(ACTORS.warehouseManager, returned());
-    await screen.findAllByText(A.webhookSource);
+    await screen.findAllByText(/Quản lý kho/);
     expect(screen.queryByRole("button", { name: C.button })).not.toBeInTheDocument();
   });
 
@@ -103,7 +110,7 @@ describe("Lô giao sau bàn giao — bước do hãng báo, sửa lý do thất 
         shipment: { ...returned().shipment, status: "HANDED_OVER", failureReason: null },
       }),
     );
-    await screen.findAllByText(A.webhookSource);
+    await screen.findAllByText(/Quản lý kho/);
     expect(screen.queryByRole("button", { name: C.button })).not.toBeInTheDocument();
   });
 

@@ -24,12 +24,10 @@ const PARSERS = {
   dir: parseAsStringLiteral(INVENTORY_SORT_DIRECTIONS),
   // Trang hiển thị từ 1 trên URL; BE trang từ 0
   page: parseAsInteger.withDefault(1),
-  /** Thùng đang mở chi tiết — link gửi đồng nghiệp mở thẳng thùng đó. */
-  lpn: parseAsString,
 };
 
 type State = ReturnType<typeof useQueryStates<typeof PARSERS>>[0];
-export type CartonFilterPatch = Partial<Omit<State, "page" | "lpn">>;
+export type CartonFilterPatch = Partial<Omit<State, "page">>;
 
 const CLEARED = {
   q: null,
@@ -87,7 +85,6 @@ export function useCartonFilters(pageSize: number) {
     hasFilters,
     set: (patch: CartonFilterPatch) => void setState({ ...patch, page: null }),
     setPage: (next: number) => void setState({ page: next <= 0 ? null : next + 1 }),
-    openDetail: (lpn: string | null) => void setState({ lpn }),
     reset: () => void setState(CLEARED),
   };
 }

@@ -15,6 +15,13 @@ export const lpnInputSchema = z
   .min(1, MSG.lpnRequired)
   .max(CARTON_CHECK_LIMITS.lpnMax, MSG.lpnTooLong);
 
+/** BE `CartonLabelScanRequest.labelCode` @NotBlank @Size(max = 60) (SPEC 02/12 §3, mục 6). Đúng / sai nhãn do BE quyết. */
+export const labelCodeInputSchema = z
+  .string()
+  .trim()
+  .min(1, MSG.labelCodeRequired)
+  .max(CARTON_CHECK_LIMITS.labelCodeMax, MSG.labelCodeTooLong);
+
 /** BE `CartonRemovalRequest.note` @Size(max = 500) — không bắt buộc. */
 export const removalInputSchema = z.object({
   note: z.string().trim().max(CARTON_CHECK_LIMITS.noteMax, MSG.noteTooLong),

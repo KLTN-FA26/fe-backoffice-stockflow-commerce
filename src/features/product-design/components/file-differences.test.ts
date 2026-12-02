@@ -49,13 +49,14 @@ describe("fileDifferences: the file against the model that will be saved", () =>
     expect(issues.some((i) => /đáy Y/.test(i.message))).toBe(true);
   });
 
-  it("a centred bag is clean, and a top fold added on the face height keeps it clean", () => {
+  it("a centred bag is clean; its bands must match where the faces stand (kltn-docs 01 §4.10, 2026-12-03)", () => {
     const { model, parts } = measuredBag({});
     expect(fileDifferences(model, parts)).toEqual([]);
     const folded: BagModel = { ...model, heightMm: model.heightMm + 40, topFoldMm: 40 };
     expect(fileDifferences(folded, parts)).toEqual([]);
-    // the old rule (fold taken out of the face height) is exactly what this comparison catches
+    // a fold taken out of the face height, or a bottom margin the faces do not stand on, is caught
     expect(fileDifferences({ ...model, topFoldMm: 40 }, parts).length).toBeGreaterThan(0);
+    expect(fileDifferences({ ...folded, bottomMarginMm: 5 }, parts).length).toBeGreaterThan(0);
   });
 
   it("the real sample cup is clean", async () => {

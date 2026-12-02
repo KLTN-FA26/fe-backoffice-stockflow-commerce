@@ -19,8 +19,7 @@ export type { PrintObject } from "./find-print-meshes";
 export { BYTE_LENGTH_KEY, loadGlb } from "./load";
 export { measureModel } from "./measure";
 export type { ModelMeasurement, PrintMeshInfo } from "./measure";
-export { DEFAULT_MODEL_DEFAULTS } from "./measure-types";
-export type { BandShape, FaceShape, ModelDefaults, PrintShape } from "./measure-types";
+export type { BandShape, FaceShape, PrintShape } from "./measure-types";
 export {
   bagModelSchema,
   customizationTemplateSchema,

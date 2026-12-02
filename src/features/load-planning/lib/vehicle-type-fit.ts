@@ -11,6 +11,8 @@ export interface FitVehicleType {
   vehicleTypeId: string;
   code: string;
   name: string;
+  /** Loại phương tiện của danh mục (`VEHICLE_TYPE_KINDS`). */
+  kind: string;
   innerLengthMm: number;
   innerWidthMm: number;
   innerHeightMm: number;
@@ -41,26 +43,48 @@ export function fitsInOne(type: FitVehicleType, load: PlanLoad): boolean {
 export interface OrderedVehicleTypes<T> {
   /** Loại ước tính đã dùng, rồi loại chở được cả tải trong một xe — mỗi nhóm theo lòng xe nhỏ trước. */
   fitting: T[];
-  /** Loại còn lại (một xe không chở hết, phải dùng nhiều xe), theo lòng xe tăng dần. */
+  /** Loại còn lại (một xe không chở hết, phải dùng nhiều xe), theo loại phương tiện, tải trọng rồi thể tích tăng dần. */
   others: T[];
 }
 
-/** Nhỏ trước: thể tích lòng xe, rồi tải trọng, rồi mã (ổn định). */
-const bySize = (a: FitVehicleType, b: FitVehicleType) =>
-  volumeOf(a) - volumeOf(b) || a.maxPayloadKg - b.maxPayloadKg || a.code.localeCompare(b.code);
+/** Nhóm theo loại phương tiện: bán tải / xe tải trước, container sau; loại lạ xuống cuối. */
+const KIND_RANK: Readonly<Record<string, number>> = { PICKUP: 0, TRUCK: 1, CONTAINER: 2 };
+const kindRank = (kind: string) => KIND_RANK[kind] ?? Object.keys(KIND_RANK).length;
+
+/** Thể tích lòng xe bằng m³ (dài × rộng × cao, mm → m). */
+export function vehicleTypeVolumeM3(type: FitVehicleType): number {
+  return volumeOf(type) / VEHICLE_TYPE_LIMITS.mmPerMetre ** 3;
+}
+
+/** Một thứ tự cho mọi ô chọn loại xe: nhóm loại phương tiện, rồi tải trọng (kg), rồi thể tích lòng xe, rồi mã (ổn định). */
+export const compareVehicleTypes = (
+  a: Pick<FitVehicleType, "kind" | "maxPayloadKg" | "code"> & Partial<FitVehicleType>,
+  b: Pick<FitVehicleType, "kind" | "maxPayloadKg" | "code"> & Partial<FitVehicleType>,
+): number =>
+  kindRank(a.kind) - kindRank(b.kind) ||
+  a.maxPayloadKg - b.maxPayloadKg ||
+  (a.innerLengthMm !== undefined && b.innerLengthMm !== undefined
+    ? volumeOf(a as FitVehicleType) - volumeOf(b as FitVehicleType)
+    : 0) ||
+  a.code.localeCompare(b.code);
+
+/** Sắp xếp một danh sách loại xe theo `compareVehicleTypes` (không đổi mảng gốc). */
+export const sortVehicleTypes = <T extends Pick<FitVehicleType, "kind" | "maxPayloadKg" | "code">>(
+  types: readonly T[],
+): T[] => [...types].sort(compareVehicleTypes);
 
 /**
  * Xếp loại xe: trước hết loại mà ước tính tải của các đơn đã chọn dùng (dù không phải loại nhỏ nhất), rồi loại chở được cả
- * tải trong một xe; mỗi nhóm theo thể tích lòng xe tăng dần rồi tải trọng, nên container của tải 95 kg nằm cuối nhóm vừa.
+ * tải trong một xe; mỗi nhóm theo loại phương tiện, tải trọng rồi thể tích tăng dần, nên container của tải 95 kg nằm cuối nhóm vừa.
  * Loại còn lại (phải dùng nhiều xe) theo sau. Chưa chọn lô nào (tải 0) và chưa có ước tính thì không có căn cứ để gom: mọi
- * loại theo lòng xe tăng dần.
+ * loại theo loại phương tiện, tải trọng rồi thể tích tăng dần.
  */
 export function orderVehicleTypes<T extends FitVehicleType>(
   types: readonly T[],
   load: PlanLoad,
   estimatedCodes: ReadonlySet<string> = new Set(),
 ): OrderedVehicleTypes<T> {
-  const sorted = [...types].sort(bySize);
+  const sorted = sortVehicleTypes(types);
   const noLoad = load.weightKg <= 0 && load.volumeMm3 <= 0;
   const estimated = sorted.filter((type) => estimatedCodes.has(type.code));
   const fits = sorted.filter(

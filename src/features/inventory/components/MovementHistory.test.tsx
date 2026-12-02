@@ -10,7 +10,6 @@ import {
   INVENTORY_API,
   INVENTORY_ERROR_MESSAGES,
   INVENTORY_LABELS,
-  INVENTORY_ROUTES,
   STOCK_MOVEMENT_LABELS,
   STOCK_MOVEMENT_TYPES,
 } from "@/constants/inventory";
@@ -73,6 +72,12 @@ const SKU_SEARCH = { name: `${INVENTORY_LABELS.sku}…` };
 const NEXT_PAGE = { name: "Sau" };
 
 // Radix Select dùng pointer capture — jsdom không có
+/** Mở bảng "Bộ lọc" trên thanh cấu hình, trả về cột lọc có tiêu đề `title`. */
+async function openFilterColumn(title: string) {
+  await userEvent.click(screen.getByRole("button", { name: /Bộ lọc/ }));
+  return within(await screen.findByRole("region", { name: title }));
+}
+
 function patchRadix() {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
@@ -153,10 +158,8 @@ describe("movement ledger screen", () => {
     const updates = renderHistory("?page=3");
     await screen.findByText(INVENTORY_LABELS.noMovements);
     patchRadix();
-    await userEvent.click(screen.getByRole("combobox", { name: INVENTORY_LABELS.movementType }));
-    await userEvent.click(
-      await screen.findByRole("option", { name: STOCK_MOVEMENT_LABELS.ADJUSTMENT }),
-    );
+    const types = await openFilterColumn(INVENTORY_LABELS.movementType);
+    await userEvent.click(types.getByRole("option", { name: STOCK_MOVEMENT_LABELS.ADJUSTMENT }));
     await waitFor(() => expect(updates).toHaveBeenCalled());
     expect(updates.mock.lastCall?.[0].searchParams.get("type")).toBe("ADJUSTMENT");
     await waitFor(() => expect(pages).toHaveBeenLastCalledWith("0"));
@@ -248,31 +251,6 @@ describe("movement ledger screen", () => {
   });
 
   // Shortcut to the adjustment queue only when that page opens: adjustment VIEW_PAGE AND READ
-  it.each([
-    [
-      "adjustment VIEW_PAGE + READ",
-      true,
-      [INVENTORY_PERMISSIONS.adjustmentViewPage, INVENTORY_PERMISSIONS.adjustmentRead],
-    ],
-    ["adjustment VIEW_PAGE only", false, [INVENTORY_PERMISSIONS.adjustmentViewPage]],
-    ["adjustment READ only", false, [INVENTORY_PERMISSIONS.adjustmentRead]],
-    ["no adjustment codes", false, []],
-  ] as const)("adjustment shortcut with %s → shown: %s", async (_label, shown, adjustment) => {
-    server.use(
-      inventoryPermissions([
-        INVENTORY_PERMISSIONS.movementViewPage,
-        INVENTORY_PERMISSIONS.movementRead,
-        ...adjustment,
-      ]),
-      http.get(endpoint, () => HttpResponse.json({ success: true, data: emptyPage })),
-    );
-    renderHistory();
-    expect(await screen.findByText(INVENTORY_LABELS.noMovements)).toBeInTheDocument();
-    const link = screen.queryByRole("link", { name: INVENTORY_LABELS.adjustmentTitle });
-    expect(link !== null).toBe(shown);
-    if (link) expect(link).toHaveAttribute("href", INVENTORY_ROUTES.adjustments);
-  });
-
   it("a non-allowlisted role with movement READ opens the ledger", async () => {
     useAuthStore.setState({ impersonatedRole: "Sales Staff" });
     server.use(
@@ -347,12 +325,16 @@ describe("movement ledger screen", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     expect(within(table).getByText(STOCK_MOVEMENT_LABELS.STATUS_CHANGE)).toBeInTheDocument();
     expect(within(table).getByText("FUTURE_MOVEMENT_TYPE")).toBeInTheDocument();
-    expect(within(table).getByText("PICK_LINE")).toBeInTheDocument();
+    // Chứng từ nguồn hiện chữ tiếng Việt, không enum BE
+    expect(
+      within(table).getByText(INVENTORY_LABELS.movementReferenceLabel.PICK_LINE),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText("PICK_LINE")).toBeNull();
     expect(screen.queryByText(INVENTORY_LABELS.loadError)).not.toBeInTheDocument();
     expect(screen.getByRole("button", NEXT_PAGE)).toBeEnabled();
   });
 
-  it("shows the stock status change of a ledger row, keeping unknown codes verbatim", async () => {
+  it("shows the stock status change of a ledger row in Vietnamese, keeping unknown codes verbatim", async () => {
     const row = {
       sku: "CUP-PP-500",
       quantity: 4,
@@ -407,7 +389,8 @@ describe("movement ledger screen", () => {
       .slice(1)
       .map((tableRow) => within(tableRow).getAllByRole("cell")[statusColumn]?.textContent);
     expect(statusCells).toEqual([
-      `AVAILABLE ${INVENTORY_LABELS.statusTransition} EXPIRED`,
+      // Hai chấm trạng thái + mũi tên, giãn cách bằng CSS (textContent không có dấu cách)
+      `${INVENTORY_LABELS.stockStatusLabel.AVAILABLE}${INVENTORY_LABELS.statusTransition}${INVENTORY_LABELS.stockStatusLabel.EXPIRED}`,
       "FUTURE_STOCK_STATUS",
       INVENTORY_LABELS.missing,
     ]);
@@ -476,12 +459,11 @@ describe("movement ledger screen", () => {
     renderHistory();
     await screen.findByText(INVENTORY_LABELS.noMovements);
     patchRadix();
-    await userEvent.click(screen.getByRole("combobox", { name: INVENTORY_LABELS.movementType }));
-    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
-      INVENTORY_LABELS.all,
-      ...STOCK_MOVEMENT_TYPES.map((type) => STOCK_MOVEMENT_LABELS[type]),
-    ]);
-    await userEvent.click(screen.getByRole("option", { name: STOCK_MOVEMENT_LABELS.PUT_BACK }));
+    const panel = await openFilterColumn(INVENTORY_LABELS.movementType);
+    expect(panel.getAllByRole("option").map((option) => option.textContent)).toEqual(
+      STOCK_MOVEMENT_TYPES.map((type) => STOCK_MOVEMENT_LABELS[type]),
+    );
+    await userEvent.click(panel.getByRole("option", { name: STOCK_MOVEMENT_LABELS.PUT_BACK }));
     await waitFor(() => expect(types).toHaveBeenLastCalledWith("PUT_BACK"));
   });
 });

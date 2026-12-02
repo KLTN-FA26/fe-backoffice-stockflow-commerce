@@ -3,7 +3,7 @@
  * bật Jackson `non_null`: field chưa có giá trị bị BỎ khỏi JSON, mock cũng không để key `undefined`.
  */
 
-import { labeledUnitsOf } from "./mock-carton-check-session";
+import { isMockVerified, labelBarcodeOf, labeledUnitsOf } from "./mock-carton-check-session";
 import { mockCartonSpecs, unmeasuredSkusOf } from "./mock-routes-carton-check-store";
 
 import type { Order } from "@/lib/mock-data";
@@ -42,6 +42,7 @@ const cartonView = (carton: MockCarton) =>
     packageId: carton.packageId,
     packageNo: carton.packageNo,
     labelCode: carton.labelCode,
+    labelBarcode: labelBarcodeOf(carton),
     lpn: carton.lpn,
     pickLineId: carton.pickLineId,
     orderLineId: carton.orderLineId,
@@ -52,6 +53,9 @@ const cartonView = (carton: MockCarton) =>
     checkedAt: carton.checkedAt,
     labeledAt: carton.labeledAt,
     labelVersion: carton.labelVersion,
+    labelVerified: isMockVerified(carton),
+    labelVerifiedAt: isMockVerified(carton) ? carton.labelVerifiedAt : undefined,
+    needsReprint: carton.legacyLabel === true,
     lengthCm: carton.lengthCm,
     widthCm: carton.widthCm,
     heightCm: carton.heightCm,
@@ -99,6 +103,9 @@ export function sessionView(session: MockCheckSession, packStatus: string, order
     shipments: session.shipments.map(({ requestId: _requestId, ...shipment }) =>
       omitUndefined(shipment),
     ),
+    // Mục 6 (SPEC 02/12 §3): thùng chưa loại, chưa có nhãn
+    labelsToPrint: session.cartons.filter((c) => c.status !== "REMOVED" && c.labelVersion === 0)
+      .length,
     paymentDue: due === null ? undefined : { amount: due, currency: order.currency },
     skusWithoutCartonSpec: unmeasuredSkusOf(
       session.cartons

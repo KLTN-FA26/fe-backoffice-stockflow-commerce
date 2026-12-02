@@ -18,6 +18,7 @@ import { Alert } from "@/components/shared/Alert";
 import { VehicleItemTable } from "../report/VehicleItemTable";
 
 import { DropVehicleDialog } from "./DropVehicleDialog";
+import { EditInputsDialog } from "./EditInputsDialog";
 import { UnplacedTray } from "./UnplacedTray";
 import { useVehicleRecalc } from "./useVehicleRecalc";
 import { VehiclePanel } from "./VehiclePanel";
@@ -50,6 +51,7 @@ export function LoadingTab({
 }) {
   const [seq, setSeq] = useState<number | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [editingInputs, setEditingInputs] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const recalc = useVehicleRecalc(plan, onNotice);
   const tray = unplacedParcels(plan);
@@ -86,12 +88,17 @@ export function LoadingTab({
             colorMap={colorMap}
             canDownloadSheet={canDownloadLoadingSheet(plan)}
             canRecalculate={actions.recalculateVehicle}
+            canEditInputs={actions.editInputs}
+            onEditInputs={() => setEditingInputs(true)}
             canDrop={actions.dropVehicleSeqs.includes(vehicle.seq)}
             pending={recalc.pending}
             onRecalculate={() => recalc.run(vehicle.seq)}
             onDrop={() => setDropping(true)}
             productNames={productNames}
           />
+          {editingInputs && (
+            <EditInputsDialog plan={plan} onClose={() => setEditingInputs(false)} />
+          )}
           {dropping && <DropVehicleDialog vehicle={vehicle} onClose={() => setDropping(false)} />}
           {layouts && (
             <VehicleItemTable

@@ -81,6 +81,11 @@ export const beCartonSchema = z.object({
   packageId: z.string().nullish(),
   packageNo: z.number().int().positive(),
   labelCode: z.string().nullish(),
+  /**
+   * Mã nhãn vận chuyển `<labelCode>-V<labelVersion>` (vd `SO-20261126-000001-C3-V2`) — mã quét ở ô dưới của trạm kiểm
+   * thùng và ở màn xếp xe (SPEC 02/12 §3, mục 6). Vắng khi chưa có nhãn.
+   */
+  labelBarcode: z.string().nullish(),
   lpn: z.string(),
   pickLineId: z.string().nullish(),
   orderLineId: z.string(),
@@ -93,6 +98,11 @@ export const beCartonSchema = z.object({
   labeledAt: z.string().nullish(),
   /** 0 trước nhãn đầu; in lại tăng một và nhãn cũ vô hiệu (docs 08 BR-08). */
   labelVersion: count,
+  /** Đã quét đúng phiên bản nhãn mới nhất (SPEC §3: `verifiedVersion == labelVersion > 0`). BE cũ chưa trả → false. */
+  labelVerified: z.boolean().catch(false).default(false),
+  labelVerifiedAt: z.string().nullish(),
+  /** Thùng nhãn kiểu cũ cần in lại nhãn mới (SPEC §3, `legacy_label`). */
+  needsReprint: z.boolean().catch(false).default(false),
   lengthCm: measure.nullish(),
   widthCm: measure.nullish(),
   heightCm: measure.nullish(),
@@ -147,6 +157,8 @@ export const beCartonCheckSessionSchema = z.object({
   paymentDue: beCartonPaymentDueSchema.nullish(),
   /** SKU chưa có quy cách thùng (kích thước / khối lượng): thùng của SKU này chưa dán nhãn được (docs 08 BR-07). */
   skusWithoutCartonSpec: z.array(z.string()),
+  /** Số thùng chưa loại, chưa có nhãn — nút "In nhãn thùng mới (n)" (SPEC §3). BE cũ chưa trả → 0. */
+  labelsToPrint: count.catch(0).default(0),
   /** Lý do đơn đang treo (BE `HoldReason`, WF4-K2); vắng khi không treo. Treo thì dán nhãn và hoàn tất bị chặn;
    * BE bỏ trường này ở phiên mở lại để thay thùng chuyến đã huỷ (RTM-RTDCANCEL) — ở đó dán nhãn / hoàn tất vẫn mở. */
   holdReason: z.string().nullish(),

@@ -6,7 +6,6 @@ import {
   REDELIVERY_FORM_DEFAULTS,
   isCustomerCause,
   redeliveryFeeLock,
-  redeliveryFeeSuggestionSchema,
   redeliverySchema,
 } from "./redelivery-schemas";
 
@@ -42,12 +41,10 @@ describe("redeliverySchema — hộp thoại giao lại (§2.C)", () => {
     });
   });
 
-  it("giao kèm đợt sau: gửi travelsWithBatchId = nextBatch.id; gợi ý đã xem đi kèm", () => {
-    expect(
-      redeliverySchema(WITH_CLAUSE).parse(
-        filled({ mode: "WITH_NEXT_BATCH", feeSuggestionId: "s-1" }),
-      ),
-    ).toMatchObject({ mode: "WITH_NEXT_BATCH", travelsWithBatchId: "b-3", feeSuggestionId: "s-1" });
+  it("giao kèm đợt sau: gửi travelsWithBatchId = nextBatch.id; không còn feeSuggestionId (bỏ gợi ý phí 02/12/2026)", () => {
+    const parsed = redeliverySchema(WITH_CLAUSE).parse(filled({ mode: "WITH_NEXT_BATCH" }));
+    expect(parsed).toMatchObject({ mode: "WITH_NEXT_BATCH", travelsWithBatchId: "b-3" });
+    expect(parsed).not.toHaveProperty("feeSuggestionId");
   });
 
   it("giao kèm đợt sau mà không còn đợt đi kèm → lỗi ô cách giao", () => {
@@ -87,49 +84,5 @@ describe("redeliverySchema — hộp thoại giao lại (§2.C)", () => {
   it("chưa chọn nguyên nhân / ghi chú trống → lỗi đúng ô", () => {
     const result = redeliverySchema(WITH_CLAUSE).safeParse(filled({ cause: "", note: "" }));
     expect(result.error?.issues.map((issue) => issue.path[0]).sort()).toEqual(["cause", "note"]);
-  });
-});
-
-describe("redeliveryFeeSuggestionSchema (§3.4)", () => {
-  const suggestion = {
-    suggestionId: "s-1",
-    caseId: "c-1",
-    mode: "WITH_NEXT_BATCH",
-    travelsWithBatchId: "b-3",
-    travelsWithBatchSeq: 3,
-    amount: 1200000,
-    currency: "VND",
-    source: "VEHICLE_RENTAL_ESTIMATE",
-    withReturnedGoods: {
-      cartons: 30,
-      volumeM3: 2.4,
-      weightKg: 180,
-      options: [{ vehicles: 1, name: "Xe 1,5 tấn", rentalPrice: 1800000, currency: "VND" }],
-    },
-    nextBatchAlone: { cartons: 20, volumeM3: 1.6, weightKg: 120 },
-    missing: [{ sku: "SKU-9", reason: "NO_CARTON_SIZE" }],
-    computedAt: "2026-12-01T03:00:00Z",
-    computedByName: "Nguyễn Sale",
-  };
-
-  it("parse đủ; options vắng → rỗng", () => {
-    const parsed = redeliveryFeeSuggestionSchema.parse(suggestion);
-    expect(parsed.amount).toBe(1200000);
-    expect(parsed.nextBatchAlone?.options).toEqual([]);
-    expect(parsed.missing[0]?.reason).toBe("NO_CARTON_SIZE");
-  });
-
-  it("không tính được giá: amount null + lý do; lý do / nguồn lạ không làm hỏng", () => {
-    const parsed = redeliveryFeeSuggestionSchema.parse({
-      ...suggestion,
-      amount: undefined,
-      source: "AHAMOVE_QUOTE",
-      notPricedBecause: "RAINING",
-      withReturnedGoods: undefined,
-    });
-    expect(parsed.amount).toBeNull();
-    expect(parsed.source).toBe("AHAMOVE_QUOTE");
-    expect(parsed.notPricedBecause).toBe("UNKNOWN");
-    expect(parsed.withReturnedGoods).toBeNull();
   });
 });

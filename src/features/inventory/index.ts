@@ -20,3 +20,4 @@ export { CycleCountRedirect } from "./components/CycleCountRedirect";
 export { CycleCountList } from "./components/CycleCountList";
 export { QuarantineDecision } from "./components/QuarantineDecision";
 export { CartonList } from "./components/cartons/CartonList";
+export { CartonDetail } from "./components/cartons/detail/CartonDetail";

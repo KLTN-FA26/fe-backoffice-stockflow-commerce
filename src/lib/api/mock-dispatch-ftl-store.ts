@@ -32,12 +32,6 @@ const UNPAID: MockHandoverBlock = {
   amountDue: 15_000_000,
   deliveryBatchSeq: 1,
 };
-const WINDOW_NOT_OPEN: MockHandoverBlock = {
-  reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-  amountDue: 0,
-  deliveryBatchSeq: 2,
-  windowStart: "2026-12-01",
-};
 
 /** Thêm các kế hoạch + xe mẫu vào store; bỏ qua khi mock-data không đủ đơn / hãng. */
 export function seedFtlScenario(
@@ -145,7 +139,6 @@ function seedSecondPlan(
   if (e) {
     const e1 = parcel(e.orderNumber, 1);
     const shipE = shipmentOf(e, warehouseId, [e1]);
-    shipE.block = WINDOW_NOT_OPEN;
     state.shipments.set(shipE.shipmentId, shipE);
     const v5 = vehicle(state, 5, warehouseId, "PLANNED", { placed: [e1], members: [shipE] });
     Object.assign(v5.ftl, {
