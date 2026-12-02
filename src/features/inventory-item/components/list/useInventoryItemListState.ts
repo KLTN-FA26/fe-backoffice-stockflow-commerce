@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsString, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 
-import { STORAGE_KEYS } from "@/constants";
+import { INVENTORY_PERMISSIONS, STORAGE_KEYS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useUrlFilters } from "@/hooks/use-url-filters";
+import { useCan } from "@/lib/auth";
+import { useOptionalWorkspaceWarehouse } from "@/lib/workspace";
 import { useInventoryItems } from "@/features/inventory-item/queries";
 
 import {
@@ -18,9 +20,11 @@ import {
 } from "./constants";
 import { useItemHrefs } from "../useItemHrefs";
 import { matchesItemColumnSearch } from "./header-filters";
+import { formatItemSort, itemSortParam, parseItemSort } from "./sort";
 
 import type { InventoryItemSummary } from "@/features/inventory-item/types";
 import type { InventoryItemPageConfig } from "./constants";
+import type { SortDir } from "./sort";
 
 export type InventoryItemListEmptyState = "none" | "no-items" | "no-results" | "invalid-page";
 
@@ -46,6 +50,13 @@ export function useInventoryItemListState(canRead = true) {
     COLUMN_FILTER_KEYS.barcode,
     parseAsString.withDefault(""),
   );
+  // Số tồn / sort theo tồn / lọc kho cần quyền đọc tồn — thiếu mà gửi thì BE 403 (BE #555, #556). UI-only, BE re-check.
+  const canReadStock = useCan(INVENTORY_PERMISSIONS.stockRead);
+  // Trong tab "Kho": mọi số tồn chỉ tính ở kho của tab (BE `warehouse` = prefix)
+  const workspace = useOptionalWorkspaceWarehouse();
+  // "Chỉ SKU còn hàng" (BE `inStock`) — khoá URL riêng; chỉ có hiệu lực khi đọc được tồn (thiếu quyền → bỏ qua, không 403)
+  const [inStockFlag, setInStockFlag] = useQueryState("inStock", parseAsBoolean.withDefault(false));
+  const inStock = canReadStock && inStockFlag;
   const debouncedSku = useDebouncedValue(skuFilter, 300).trim();
   const debouncedBarcode = useDebouncedValue(barcodeFilter, 300).trim();
   const query = useInventoryItems(
@@ -55,12 +66,15 @@ export function useInventoryItemListState(canRead = true) {
       // BE chỉ có một `q` (SKU HOẶC mã vạch): ô tìm chính ưu tiên; không có thì gửi chữ của ô lọc cột để
       // thu hẹp, rồi lọc đúng theo cột ở `items` bên dưới.
       q: filters.debouncedQ.trim() || debouncedSku || debouncedBarcode,
+      warehouse: canReadStock ? workspace?.prefix : undefined,
+      inStock: inStock || undefined,
+      sort: itemSortParam(filters.sort, canReadStock),
     },
     { enabled: canRead },
   );
 
   const hasColumnFilters = skuFilter.trim() !== "" || barcodeFilter.trim() !== "";
-  const hasFilters = filters.q.trim() !== "" || hasColumnFilters;
+  const hasFilters = filters.q.trim() !== "" || hasColumnFilters || inStock;
   const page = query.data;
   const items = useMemo(
     () =>
@@ -89,6 +103,7 @@ export function useInventoryItemListState(canRead = true) {
     filters.reset();
     void setSkuFilter(null);
     void setBarcodeFilter(null);
+    void setInStockFlag(null);
   };
 
   const toggleColumn = (column: string) => {
@@ -111,10 +126,26 @@ export function useInventoryItemListState(canRead = true) {
     clearFilters();
   };
 
+  const setInStock = (next: boolean) => {
+    void setInStockFlag(next || null);
+    void filters.setPage(1);
+  };
+
+  const setSort = (column: string, direction: SortDir) => {
+    void filters.setSort(formatItemSort(column, direction));
+    void filters.setPage(1);
+  };
+
   const navigateToDetail = (item: InventoryItemSummary) => router.push(hrefs.detail(item.id));
 
   return {
     canRead,
+    canReadStock,
+    inWorkspace: workspace !== null,
+    sort: parseItemSort(filters.sort, canReadStock),
+    inStock,
+    setInStock,
+    setSort,
     filters,
     config,
     updateConfig,

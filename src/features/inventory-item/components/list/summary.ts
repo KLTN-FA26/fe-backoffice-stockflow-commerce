@@ -20,6 +20,16 @@ export function buildSummaryItems(s: InventoryItemListState): ListSummaryItem[] 
     },
     { label: S.scope, value: SEARCH_SCOPE_LABEL },
     ...columnFilterItems(s),
+    ...(s.inStock
+      ? [
+          {
+            label: UI_LABELS.inventoryItem.inStock.chip,
+            value: UI_LABELS.inventoryItem.inStock.chipValue,
+            active: true,
+            onClear: () => s.setInStock(false),
+          },
+        ]
+      : []),
     {
       label: S.columns,
       value: `${s.config.visibleColumns.length}/${DEFAULT_COLUMNS.length}`,

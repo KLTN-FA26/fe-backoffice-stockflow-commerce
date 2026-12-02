@@ -9,6 +9,7 @@
 
 import { PACK_STATUS_BY_API, PAGE_SIZE, PICK_DESTINATION, PICK_STATUS_BY_API } from "@/constants";
 import { api } from "@/lib/api/client";
+import { getFile } from "@/lib/api/file-download";
 
 import { beFulfillmentTaskPageSchema, beFulfillmentTaskSchema } from "./schemas";
 
@@ -87,6 +88,14 @@ export async function getFulfillmentTask(
 ): Promise<FulfillmentTask> {
   const { data } = await api.get<unknown>(taskPath(taskId), { signal });
   return parseTask(data);
+}
+
+/**
+ * Phiếu lấy hàng (PDF A4) — BE `GET /fulfillment/tasks/{taskId}/pick-sheet`. Đọc được: `fulfillment-pick-lists:READ`
+ * rồi người được gán hoặc quản lý kho của task (403 nếu không). Task không còn thùng để in → 422 `PICK_SHEET_EMPTY`.
+ */
+export function getPickSheet(taskId: string, fallbackName: string) {
+  return getFile(`${taskPath(taskId)}/pick-sheet`, fallbackName);
 }
 
 /* ── Tạo / gán ───────────────────────────────────────────────────────── */

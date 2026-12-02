@@ -120,7 +120,8 @@ export function PickingWorkArea({
         {info}
       </div>
       {/* Màn hẹp (một cột): thẻ xác nhận dòng + thao tác nhiệm vụ lên đầu, không nằm dưới bảng dòng (S01-12) */}
-      <div className="order-first space-y-5 xl:order-none">
+      {/* Màn rộng: cột thao tác dính khi cuộn lộ trình / bảng dòng — ô quét luôn trong tầm nhìn */}
+      <div className="order-first space-y-5 xl:sticky xl:top-0 xl:order-none xl:self-start">
         {canConfirm && lastDone && (
           <p role="status" className="text-positive flex items-center gap-1.5 text-[0.8125rem]">
             <CheckCircle2 className="size-4" /> {lastDone}

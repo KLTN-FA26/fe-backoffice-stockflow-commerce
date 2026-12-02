@@ -6,6 +6,8 @@ import { SHARED_QUERY_ROOTS } from "./query-roots";
  * (BR-08) — không bao giờ nhập số lượng.
  */
 export const PUTAWAY_API = {
+  /** Phiếu cất hàng: PDF A4 liệt kê thùng (QR + chữ + Code 128 của LPN, SKU, lô, SL/thùng, ô tick đã quét). */
+  lpnList: "/inventory/stock-packages/lpn-list",
   tasks: "/putaway-tasks",
   task: (id: string) => `/putaway-tasks/${encodeURIComponent(id)}`,
   confirmation: (id: string) => `/putaway-tasks/${encodeURIComponent(id)}/confirmations`,

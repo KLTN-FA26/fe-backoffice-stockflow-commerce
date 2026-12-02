@@ -1,6 +1,7 @@
 "use client";
 
 import { Controller } from "react-hook-form";
+import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
 
@@ -23,10 +24,11 @@ import type {
 } from "@/features/warehouse-map/types";
 
 const P = UI_LABELS.warehouseMap.print;
-/** Lớp chung của nhóm radio / checkbox trong dialog in nhãn. */
-export const LABEL_LEGEND_CLASS = "text-ink-primary mb-1 text-[0.8125rem] font-medium";
-export const LABEL_OPTION_CLASS = "flex items-center gap-2 text-[0.8125rem]";
-export const LABEL_RADIO_CLASS = "accent-[var(--brand)]";
+/** Tiêu đề nhóm trong cột tuỳ chọn của dialog in nhãn. */
+export const LABEL_LEGEND_CLASS = "text-ink-primary mb-2 text-[0.8125rem] font-medium";
+/** Tầng là viên bấm bật / tắt (ô tick thật nằm trong, ẩn khỏi mắt). */
+const LEVEL_CHIP_CLASS =
+  "has-focus-visible:ring-brand/30 inline-flex h-8 min-w-14 cursor-pointer items-center justify-center rounded-full border px-3 text-[0.8125rem] font-medium tabular-nums transition-colors has-focus-visible:ring-2";
 
 /** In nhãn một kệ (docs 06 §4.3 bước 1): chọn kệ, tuỳ chọn một số tầng — không chọn tầng nào = mọi tầng. */
 export function ShelfLabelFields({
@@ -74,16 +76,24 @@ export function ShelfLabelFields({
           control={form.control}
           name="levelIndexes"
           render={({ field }) => (
-            <fieldset className="space-y-1.5">
+            <fieldset className="m-0 min-w-0 border-0 p-0">
               <legend className={LABEL_LEGEND_CLASS}>{P.levels}</legend>
-              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {[...shelf.levels]
                   .sort((a, b) => a.levelIndex - b.levelIndex)
                   .map(({ levelIndex }) => (
-                    <label key={levelIndex} className={LABEL_OPTION_CLASS}>
+                    <label
+                      key={levelIndex}
+                      className={cn(
+                        LEVEL_CHIP_CLASS,
+                        field.value.includes(levelIndex)
+                          ? "border-ink-primary bg-ink-primary text-ink-inverse"
+                          : "border-border-default bg-bg-surface text-ink-secondary hover:border-border-strong",
+                      )}
+                    >
                       <input
                         type="checkbox"
-                        className={LABEL_RADIO_CLASS}
+                        className="sr-only"
                         checked={field.value.includes(levelIndex)}
                         onChange={(event) =>
                           field.onChange(
@@ -97,7 +107,7 @@ export function ShelfLabelFields({
                     </label>
                   ))}
               </div>
-              <p className="text-ink-tertiary text-xs">{P.levelsHint}</p>
+              <p className="text-ink-tertiary mt-2 text-xs">{P.levelsHint}</p>
             </fieldset>
           )}
         />

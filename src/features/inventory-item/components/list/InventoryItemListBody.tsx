@@ -93,6 +93,11 @@ export function InventoryItemListBody({
           onPageChange: (p) => void filters.setPage(p + 1),
           onPageSizeChange: s.changePageSize,
         }}
+        serverSorting={{
+          key: s.sort?.column ?? null,
+          direction: s.sort?.direction ?? "asc",
+          onChange: s.setSort,
+        }}
         emptyState={inventoryItemTableEmptyState(s)}
       />
     </>

@@ -9,6 +9,14 @@ export interface InventoryItemListParams {
   size: number;
   /** Tìm theo SKU hoặc mã vạch. */
   q?: string;
+  /**
+   * Prefix kho: mọi số tồn chỉ tính ở kho đó (BE #555). Cần `inventory-stock-items:READ` — thiếu quyền mà gửi thì BE 403.
+   */
+  warehouse?: string;
+  /** true → chỉ SKU còn hàng (tồn > 0). Cần `inventory-stock-items:READ` — thiếu quyền mà gửi thì BE 403. */
+  inStock?: boolean;
+  /** `property,direction` (nối `;`) — sku, onHand, available, lastMovementAt, oldestLotReceivedAt (BE #556). */
+  sort?: string;
 }
 
 export const inventoryItemKeys = {

@@ -25,6 +25,8 @@ export const WORKSPACE_PATHS = {
   slotting: "slotting",
   /** Danh sách vị trí (bin + khu vực có mã) của kho — tra mã, xem hàng và thùng trong vị trí (docs 06, 20 §4.1). */
   locations: "locations",
+  /** Trang chi tiết một vị trí (bin / khu có mã): thông số, tem, hàng và thùng đang nằm trong đó. */
+  locationDetail: (code: string) => `locations/${id(code)}`,
   /** Nhận hàng (docs 03): phiếu nhận của kho — chi tiết theo loại phiếu (Đơn sản xuất / hàng hoàn). */
   receiving: "receiving",
   receivingReceipt: (receiptId: string) => `receiving/${id(receiptId)}`,

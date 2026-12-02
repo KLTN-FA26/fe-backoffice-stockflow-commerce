@@ -13,14 +13,21 @@ export type { InventoryItemListParams };
 
 const itemPath = (id: string) => `/inventory/items/${encodeURIComponent(id)}`;
 
-/** `GET /inventory/items` — chỉ lọc theo `q` (SKU hoặc mã vạch), đã trim; `page` 0-based. */
+/** `GET /inventory/items` — lọc theo `q` (SKU hoặc mã vạch, đã trim) và kho `warehouse` (prefix); `page` 0-based. */
 export async function listInventoryItems(
   params: InventoryItemListParams,
   signal?: AbortSignal,
 ): Promise<InventoryItemPage> {
   const q = params.q?.trim();
   const { data } = await api.get<unknown>("/inventory/items", {
-    params: { page: params.page, size: params.size, ...(q ? { q } : {}) },
+    params: {
+      page: params.page,
+      size: params.size,
+      ...(q ? { q } : {}),
+      ...(params.warehouse ? { warehouse: params.warehouse } : {}),
+      ...(params.inStock ? { inStock: true } : {}),
+      ...(params.sort ? { sort: params.sort } : {}),
+    },
     signal,
   });
   return inventoryItemPageSchema.parse(data);

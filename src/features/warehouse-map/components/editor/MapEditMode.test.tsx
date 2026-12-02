@@ -203,7 +203,7 @@ describe("chế độ sửa bản đồ", () => {
   it("nút 3D xem bản nháp chưa lưu (có kệ vừa vẽ); phím sửa tắt; về 2D bản nháp còn nguyên", async () => {
     renderWithProviders(<MapEditMode layout={LAYOUT} can={MANAGER} onExit={onExit} />);
     await userEvent.click(screen.getByRole("button", { name: "vẽ kệ" }));
-    await userEvent.click(screen.getByRole("button", { name: "3D" }));
+    await userEvent.click(screen.getByRole("radio", { name: "3D" }));
     // Kệ ngừng dùng (Z99) không vẽ; kệ vừa vẽ (K01) có trong cảnh dù chưa lưu
     expect(screen.getByRole("region", { name: "Cảnh 3D" })).toHaveTextContent("A01, K01");
     expect(screen.queryByRole("toolbar", { name: "Thanh công cụ sửa" })).not.toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("chế độ sửa bản đồ", () => {
     // Delete / Ctrl+Z không tác động hình đang chọn khi người dùng không thấy trình sửa 2D
     await userEvent.keyboard("{Delete}{Control>}z{/Control}");
     expect(screen.getByRole("button", { name: "Lưu 1 thay đổi" })).toBeEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "2D" }));
+    await userEvent.click(screen.getByRole("radio", { name: "2D" }));
     expect(screen.queryByRole("region", { name: "Cảnh 3D" })).not.toBeInTheDocument();
     expect(screen.getByRole("toolbar", { name: "Thanh công cụ sửa" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu 1 thay đổi" })).toBeEnabled();

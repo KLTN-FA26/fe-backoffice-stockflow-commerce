@@ -41,6 +41,25 @@ export const INVENTORY_ITEM_UI_LABELS = {
     sku: "SKU",
     unitOfMeasure: "Đơn vị tính",
     barcode: "Mã vạch",
+    onHand: "Tồn",
+    available: "Khả dụng",
+    atp: "Có thể bán (ATP)",
+    held: "Giữ / Phân bổ",
+    byStatus: "Theo trạng thái",
+    warehouses: "Kho",
+    lots: "Lô",
+    lastMovementAt: "Di chuyển gần nhất",
+  },
+  /** Ô số của bảng (BE #555). */
+  cell: {
+    cartons: (count: number) => `${count.toLocaleString("vi-VN")} thùng`,
+    held: (reserved: number, allocated: number) =>
+      `Giữ ${reserved.toLocaleString("vi-VN")} · Phân bổ ${allocated.toLocaleString("vi-VN")}`,
+    lots: (count: number) => `${count.toLocaleString("vi-VN")} lô`,
+    oldestLot: (date: string) => `Cũ nhất ${date}`,
+    lastOutbound: (date: string) => `Xuất gần nhất ${date}`,
+    warehouseQty: (code: string, onHand: number) => `${code} ${onHand.toLocaleString("vi-VN")}`,
+    noStock: "Hết hàng",
   },
   /** Docs 01 §3 "Chính sách tồn", BR-17 (chốt 2026-11-05) — cố định, không cấu hình. */
   stockRules: {
@@ -70,6 +89,15 @@ export const INVENTORY_ITEM_UI_LABELS = {
   notProvided: "Chưa có",
   listRefetching: "Đang tải lại danh sách hồ sơ hàng tồn",
   listCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total} hồ sơ hàng tồn`,
+  /** Lọc "chỉ SKU còn hàng" (BE `inStock`, #555) — cần quyền đọc tồn. */
+  inStock: {
+    title: "Tồn kho",
+    option: "Chỉ SKU còn hàng",
+    chip: "Tồn kho",
+    chipValue: "Còn hàng",
+    search: "Tìm…",
+    empty: "Không có lựa chọn",
+  },
   summary: {
     search: "Tìm kiếm chính",
     scope: "Tìm theo",

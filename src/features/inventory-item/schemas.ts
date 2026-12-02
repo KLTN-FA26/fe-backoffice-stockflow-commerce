@@ -10,12 +10,49 @@ import { bePageSchema } from "@/lib/api/page-schema";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
-/** BE `InventoryItemSummaryResponse` — dòng danh sách. */
+/** Kho đang có hàng của SKU (BE `InventoryItemWarehouse`): mã kho (prefix), tên — null khi kho đã ngừng. */
+export const inventoryItemWarehouseDtoSchema = z.object({
+  code: z.string(),
+  name: z.string().nullish(),
+  onHand: z.number().int(),
+  atp: z.number().int(),
+});
+
+/**
+ * BE `InventoryItemSummaryResponse` — dòng danh sách (BE #555). Số tồn là tổng các mức tồn của SKU trên các kho người
+ * xem thấy (hoặc chỉ kho `warehouse`), tính theo đơn vị tính và theo thùng nguyên. Người không có
+ * `inventory-stock-items:READ` nhận MỌI số tồn = null — null không phải 0, UI phải hiện "—".
+ */
 export const inventoryItemSummaryDtoSchema = z.object({
   id: z.string(),
   sku: z.string(),
   unitOfMeasure: z.string(),
   barcode: z.string().nullish(),
+  productName: z.string().nullish(),
+  /** Tên SKU riêng của khách, hoặc tên biến thể trong danh mục. */
+  variantName: z.string().nullish(),
+  variantStatus: z.string().nullish(),
+  /** Mọi đơn vị đang trong kho, bất kể trạng thái. */
+  onHand: z.number().int().nullish(),
+  /** Đơn vị ở trạng thái AVAILABLE, trước khi trừ giữ chỗ. */
+  available: z.number().int().nullish(),
+  /** Đang giữ, chưa phân bổ. */
+  reserved: z.number().int().nullish(),
+  /** Đã phân bổ để lấy hàng. */
+  allocated: z.number().int().nullish(),
+  /** Có thể hứa bán (ATP), không vượt phần còn lại toàn hệ thống. */
+  atp: z.number().int().nullish(),
+  onHandCartons: z.number().int().nullish(),
+  availableCartons: z.number().int().nullish(),
+  atpCartons: z.number().int().nullish(),
+  /** Số đơn vị theo trạng thái tồn — chỉ trạng thái có hàng. */
+  byStatus: z.record(z.string(), z.number().int()).nullish(),
+  warehouses: z.array(inventoryItemWarehouseDtoSchema).nullish(),
+  lotCount: z.number().int().nullish(),
+  /** Ngày nhận (FIFO) của thùng cũ nhất còn trong kho. */
+  oldestLotReceivedAt: z.string().nullish(),
+  lastMovementAt: z.string().nullish(),
+  lastOutboundAt: z.string().nullish(),
 });
 
 export const inventoryItemPageSchema = bePageSchema(inventoryItemSummaryDtoSchema);

@@ -2,7 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PICK_LINE_ERROR_MESSAGES as LE, PICK_LINE_LABELS as L, UI_LABELS } from "@/constants";
+import {
+  PICK_LINE_ERROR_MESSAGES as LE,
+  PICK_LINE_LABELS as L,
+  PICK_SHEET_LABELS as PS,
+  UI_LABELS,
+} from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
@@ -514,5 +519,30 @@ describe("PickingDetail — task của kho khác mở trong tab (spec §2)", () 
     renderDetail(IDENTITIES.warehouseStaff, apiTask({ warehouseId: "wh-khac" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/warehouse-map"));
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
+  });
+
+  it("In phiếu lấy hàng: bấm là tạo PDF (GET pick-sheet) rồi mở bản in; 422 PICK_SHEET_EMPTY → câu tiếng Việt", async () => {
+    const user = userEvent.setup();
+    const { get } = renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }));
+    URL.createObjectURL = vi.fn(() => "blob:pick-sheet");
+    URL.revokeObjectURL = vi.fn();
+    const base = get.getMockImplementation();
+    let fail = false;
+    get.mockImplementation(async (url: string, config?: Parameters<typeof get>[1]) => {
+      if (url === `${PATH}/pick-sheet`) {
+        if (fail) throw new ApiError(422, "PICK_SHEET_EMPTY", "nothing to print");
+        return { data: new Blob(["%PDF"]), headers: {} };
+      }
+      if (!base) throw new Error("thiếu mock GET");
+      return base(url, config);
+    });
+
+    await user.click(await screen.findByRole("button", { name: PS.action }));
+    expect(await screen.findByTitle(PS.preview)).toHaveAttribute("src", "blob:pick-sheet");
+    await user.click(screen.getByRole("button", { name: PS.close }));
+
+    fail = true;
+    await user.click(screen.getByRole("button", { name: PS.action }));
+    expect(await screen.findByText(PS.errors.PICK_SHEET_EMPTY)).toBeInTheDocument();
   });
 });

@@ -125,9 +125,10 @@ describe("In / in lại nhãn thùng (BE POST /inventory/stock-packages/labels)"
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0]?.[0]).toBe(LABELS);
     expect(post.mock.calls[0]?.[1]).toEqual({ lpns: ["LPN-20261024-000002"], format: "A4_SHEET" });
-    expect(await within(dialog).findByTitle(P.preview)).toHaveAttribute("src", "blob:labels");
-    expect(within(dialog).getByRole("link", { name: P.download })).toHaveAttribute("download");
-    expect(within(dialog).getByRole("button", { name: P.printNow })).toBeEnabled();
+    // Bản in mở toàn màn hình (dialog mới thay hộp tuỳ chọn)
+    expect(await screen.findByTitle(P.preview)).toHaveAttribute("src", "blob:labels");
+    expect(screen.getByRole("link", { name: P.download })).toHaveAttribute("download");
+    expect(screen.getByRole("button", { name: P.printNow })).toBeEnabled();
   });
 
   it("in cả dòng gửi receiptLineId (mặc định cuộn nhiệt); lỗi BE → câu tiếng Việt trong dialog", async () => {
@@ -159,8 +160,8 @@ describe("In nhãn — mỗi lần mở dialog là một lần in mới", () => 
     await user.click(within(panel).getByRole("button", { name: L.printLine }));
     let dialog = await screen.findByRole("dialog", { name: P.title });
     await user.click(within(dialog).getByRole("button", { name: P.generate }));
-    expect(await within(dialog).findByTitle(P.preview)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: P.close }));
+    expect(await screen.findByTitle(P.preview)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: P.close }));
 
     await user.click(
       within(panel).getByRole("checkbox", { name: L.selectCarton("LPN-20261024-000002") }),

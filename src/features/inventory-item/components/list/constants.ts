@@ -8,7 +8,13 @@ export interface InventoryItemPageConfig {
   pageSize: number;
 }
 
-export const DEFAULT_COLUMNS: string[] = Object.values(INVENTORY_ITEM_COLUMNS);
+const C = INVENTORY_ITEM_COLUMNS;
+/** Mọi cột bật / tắt được (thứ tự = thứ tự trên bảng). */
+export const ALL_COLUMNS: string[] = Object.values(C);
+/** Mặc định: SKU + các số tồn (BE #555); đơn vị tính, mã vạch để tuỳ chọn. */
+export const DEFAULT_COLUMNS: string[] = ALL_COLUMNS.filter(
+  (column) => column !== C.UOM && column !== C.BARCODE,
+);
 /** SKU là cột định danh + link vào chi tiết — không cho ẩn. */
 export const LOCKED_COLUMNS: string[] = [INVENTORY_ITEM_COLUMNS.SKU];
 
@@ -23,9 +29,17 @@ const F = L.field;
 
 /** Tiêu đề cột — dùng chung cho bảng, popover ẩn/hiện cột và thanh Cấu hình. */
 export const COLUMN_LABELS: Record<string, string> = {
-  [INVENTORY_ITEM_COLUMNS.SKU]: F.sku,
-  [INVENTORY_ITEM_COLUMNS.UOM]: F.unitOfMeasure,
-  [INVENTORY_ITEM_COLUMNS.BARCODE]: F.barcode,
+  [C.SKU]: F.sku,
+  [C.ON_HAND]: F.onHand,
+  [C.AVAILABLE]: F.available,
+  [C.ATP]: F.atp,
+  [C.HELD]: F.held,
+  [C.BY_STATUS]: F.byStatus,
+  [C.WAREHOUSES]: F.warehouses,
+  [C.LOTS]: F.lots,
+  [C.LAST_MOVEMENT]: F.lastMovementAt,
+  [C.UOM]: F.unitOfMeasure,
+  [C.BARCODE]: F.barcode,
 };
 
 /** Cột thao tác cuối dòng — luôn hiện, không nằm trong "Ẩn hiện cột" (backoffice-erp-ui A6). */
@@ -44,14 +58,14 @@ export const COLUMN_FILTER_COPY = {
 /** BE search quét SKU và mã vạch. */
 export const SEARCH_SCOPE_LABEL = `${F.sku}, ${F.barcode.toLowerCase()}`;
 
-/** BE `GET /inventory/items` chỉ lọc theo `q` (và `sku` chính xác) — không còn bộ lọc trạng thái. */
+/** Trang không dùng bộ lọc trạng thái (BE có `inStock` / `hasHeld` nhưng chưa đưa lên màn này). */
 export const NO_FILTERS: readonly string[] = [];
 
 export function mergeStoredConfig(
   stored: Partial<InventoryItemPageConfig>,
   fallback: InventoryItemPageConfig,
 ): InventoryItemPageConfig {
-  const visible = (stored.visibleColumns ?? []).filter((c) => DEFAULT_COLUMNS.includes(c));
+  const visible = (stored.visibleColumns ?? []).filter((c) => ALL_COLUMNS.includes(c));
   const withLocked = [...new Set([...LOCKED_COLUMNS, ...visible])];
   return {
     visibleColumns: visible.length ? withLocked : fallback.visibleColumns,

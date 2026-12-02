@@ -21,11 +21,14 @@ const L = PUTAWAY_TRIP_LABELS.close;
 export function TripCloseButton({
   trip,
   force = false,
+  compact = false,
   pending,
   onConfirm,
 }: {
   trip: PutawayTrip;
   force?: boolean;
+  /** Nút chữ nhỏ trên đầu trang (giai đoạn xếp xe) thay cho nút viền đỏ cả bề ngang ở thẻ thao tác. */
+  compact?: boolean;
   pending: boolean;
   onConfirm: (done: () => void) => void;
 }) {
@@ -43,7 +46,11 @@ export function TripCloseButton({
         variant="ghost"
         disabled={pending}
         onClick={() => setOpen(true)}
-        className={DETAIL_ACTION_CLASS.danger}
+        className={
+          compact
+            ? "border-danger bg-danger/5 text-danger hover:bg-danger/15 hover:text-danger h-(--action-h) rounded-(--action-radius) border px-3 text-[0.8125rem] font-medium shadow-(--control-shadow)"
+            : DETAIL_ACTION_CLASS.danger
+        }
       >
         <XCircle className="size-3.5" />
         {label}

@@ -53,3 +53,48 @@ describe("inventoryItemDtoSchema (BE InventoryItemResponse)", () => {
     ).toEqual({ id: "i1", sku: "A", unitOfMeasure: "EACH" });
   });
 });
+
+describe("InventoryItemSummary — hợp đồng BE #555 (dòng thật từ GET /inventory/items)", () => {
+  // Dòng chụp từ API thật (kho BDG, 2026-12-01)
+  const REAL_ROW = {
+    id: "9f92e4e3-1250-932a-8613-6562307b6373",
+    sku: "HOPM-MIQ",
+    unitOfMeasure: "EACH",
+    productId: "fc1ff078-4070-67cb-12d0-41b0a6b69ba8",
+    productName: "Hộp giấy đựng bánh in logo",
+    variantName: "Hộp giấy đựng bánh in logo - cỡ M - Công ty TNHH Mì Quảng Hội An Xưa",
+    variantStatus: "ACTIVE",
+    onHand: 10500,
+    available: 9900,
+    reserved: 0,
+    allocated: 0,
+    atp: 0,
+    onHandCartons: 35,
+    availableCartons: 33,
+    atpCartons: 0,
+    byStatus: { AVAILABLE: 9900, QUARANTINE: 600 },
+    warehouses: [{ code: "BDG", name: "Kho Bình Dương", onHand: 10500, atp: 0 }],
+    lotCount: 3,
+    oldestLotReceivedAt: "2026-11-02T02:00:00Z",
+    lastMovementAt: "2026-11-27T03:17:00Z",
+    lastOutboundAt: "2026-11-11T01:28:00Z",
+  };
+
+  it("parse đủ số tồn, theo trạng thái, kho, lô", () => {
+    const row = inventoryItemSummaryDtoSchema.parse(REAL_ROW);
+    expect(row.onHand).toBe(10500);
+    expect(row.byStatus).toEqual({ AVAILABLE: 9900, QUARANTINE: 600 });
+    expect(row.warehouses?.[0]?.code).toBe("BDG");
+  });
+
+  it("người không có quyền đọc tồn: BE bỏ mọi field tồn (non_null) → parse được, các số là undefined", () => {
+    const row = inventoryItemSummaryDtoSchema.parse({
+      id: REAL_ROW.id,
+      sku: REAL_ROW.sku,
+      unitOfMeasure: REAL_ROW.unitOfMeasure,
+      productName: REAL_ROW.productName,
+    });
+    expect(row.onHand).toBeUndefined();
+    expect(row.byStatus).toBeUndefined();
+  });
+});
