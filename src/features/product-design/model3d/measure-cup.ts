@@ -143,11 +143,16 @@ export type Band = {
  * The whole cup from the band: the cone through the band's two rings is extended to Y 0 and to the
  * highest Y of the model. The offsets invert `y = heightMm * (1 - v / slant)` of viewer3d/cup-mesh.ts
  * (v = distance along the slant from the rim). Null when the cone closes before the base or the rim.
+ *
+ * The rim is measured too: the storefront draws it as a torus of diameter `rimMm` centred on the
+ * mouth ring, so it reaches `rimMm / 2` outside the cone. `rimMm` is twice the farthest any vertex
+ * above the band (`modelPoints`, every mesh of the file) stands out of the cone; 0 for a plain mouth.
  */
 export function cupModelOf(
   band: Band,
   modelTopYMm: number,
-  defaults: ModelDefaults,
+  modelPoints: readonly Vector3[],
+  defaults: Pick<ModelDefaults, "cupMaterial">,
 ): { model: CupModel | null; closes: "base" | "rim" | null } {
   const height = Math.max(modelTopYMm, band.topYMm);
   const slope = (band.topDiameterMm - band.bottomDiameterMm) / (band.topYMm - band.bottomYMm);
@@ -156,6 +161,12 @@ export function cupModelOf(
   if (bottomDiameter <= 0) return { model: null, closes: "base" };
   if (topDiameter <= 0) return { model: null, closes: "rim" };
   const slant = Math.hypot(height, (topDiameter - bottomDiameter) / 2);
+  let outside = 0;
+  for (const p of modelPoints) {
+    if (p.y <= band.topYMm) continue;
+    const cone = (bottomDiameter + slope * p.y) / 2;
+    outside = Math.max(outside, Math.hypot(p.x, p.z) - cone);
+  }
   return {
     closes: null,
     model: {
@@ -163,7 +174,7 @@ export function cupModelOf(
       topDiameterMm: round2(topDiameter),
       bottomDiameterMm: round2(bottomDiameter),
       heightMm: round2(height),
-      rimMm: defaults.rimMm,
+      rimMm: round2(outside * 2),
       bandTopOffsetMm: round2(Math.max(0, slant * (1 - band.topYMm / height))),
       bandBottomOffsetMm: round2(Math.max(0, (slant * band.bottomYMm) / height)),
       material: defaults.cupMaterial,

@@ -1,7 +1,7 @@
 /**
  * From what the screen holds (a measurement of a chosen file, or the stored configuration; the defaults the person
- * confirmed) to the input of `savePrintConfig`. Pure. The measured figures are never changed here: only the defaults
- * (rim, material, top fold, handle) and the file rules are applied on top of them.
+ * confirmed) to the input of `savePrintConfig`. Pure. The measured figures (the rim among them) are never changed here:
+ * only the defaults (material, top fold, handle) and the file rules are applied on top of them.
  */
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 
@@ -44,7 +44,7 @@ export function withDefaults(
   d: PrintDefaultsValues,
 ): CupModel | BagModel {
   return model.kind === "parametric-cup"
-    ? { ...model, rimMm: d.rimMm, material: d.cupMaterial }
+    ? { ...model, material: d.cupMaterial }
     : {
         ...model,
         heightMm: bagHeightFor(model, d.topFoldMm),

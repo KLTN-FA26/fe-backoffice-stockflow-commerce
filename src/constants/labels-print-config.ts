@@ -3,12 +3,9 @@
  * Không import gì từ phần còn lại của `src/`.
  */
 
-import { UPLOAD_FILE_MAX_MB } from "./upload-limits";
-
-const REFERENCE_MAX_MB = UPLOAD_FILE_MAX_MB.printReference;
-
 export const PRINT_CONFIG_FIGURE_LABELS = {
   topDiameterMm: "Đường kính miệng",
+  rimMm: "Vành miệng",
   bottomDiameterMm: "Đường kính đáy",
   heightMm: "Chiều cao",
   bandTopOffsetMm: "Dải in cách miệng",
@@ -73,15 +70,6 @@ export const PRINT_CONFIG_CONTEXT_ERROR_MESSAGES = {
     PRINT_CONFIG_MODEL_FILE_REQUIRED:
       "Cấu hình in mới phải tạo cùng file 3D (.glb): hãy chọn file rồi lưu.",
   },
-  /** Gắn file khuôn tham chiếu (BD-7, BE `FileCategory.PRINT_TEMPLATE`: PDF hoặc PNG, tối đa 20 MB). */
-  reference: {
-    PAYLOAD_TOO_LARGE: `File khuôn quá lớn (tối đa ${REFERENCE_MAX_MB} MB).`,
-    UNSUPPORTED_MEDIA_TYPE: "File khuôn phải là PDF hoặc PNG.",
-    VALIDATION_FAILED:
-      "File khuôn bị từ chối: không qua bước quét virus, hoặc là PDF có JavaScript, hành động tự chạy, file đính kèm hay bị mã hoá.",
-    RATE_LIMITED: "Hệ thống đang bận kiểm tra file. Hãy thử gắn lại sau ít phút.",
-    NOT_FOUND: "Cấu hình in này chưa có file khuôn tham chiếu.",
-  },
   activate: {
     /** Chưa có file 3D, hoặc cấu hình cũ chưa có số đo của model: BE trả cùng 409 (8c63a729). */
     PRINT_CONFIG_MODEL_FILE_REQUIRED:
@@ -106,23 +94,6 @@ export const PRINT_CONFIG_TOAST_MESSAGES = {
   saved: "Đã lưu cấu hình in",
   activated: "Đã kích hoạt cấu hình in",
   deactivated: "Đã ngừng dùng cấu hình in",
-  referenceAttached: "Đã gắn file khuôn tham chiếu",
-} as const;
-
-/** Khối "File khuôn tham chiếu" của cấu hình in (BD-7): file PDF / PNG để khách so khuôn, không thuộc phiên bản in. */
-export const PRINT_CONFIG_REFERENCE_LABELS = {
-  title: "File khuôn tham chiếu",
-  hint: `PDF hoặc PNG, tối đa ${REFERENCE_MAX_MB} MB. Khách dùng để so khuôn; gắn hoặc thay file không ảnh hưởng thiết kế đang chờ duyệt.`,
-  none: "Chưa gắn file khuôn.",
-  download: "Tải về",
-  attach: "Gắn file khuôn",
-  replace: "Thay file khuôn",
-  inputLabel: "Chọn file khuôn tham chiếu (PDF hoặc PNG)",
-  uploading: "Đang gắn file…",
-  downloadForbidden: "Tài khoản của bạn chưa có quyền xem file khuôn của cấu hình in này.",
-  /** 404 trên link tải: file đã bị gỡ hoặc cấu hình đã đổi — màn tải lại cấu hình. */
-  downloadGone: "File khuôn hoặc cấu hình in không còn như trước. Dữ liệu đã được tải lại.",
-  wrongType: "File khuôn phải là PDF hoặc PNG.",
 } as const;
 
 export const PRINT_CONFIG_ACTION_LABELS = {
@@ -169,7 +140,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   summary: {
     kind: "Loại sản phẩm",
     measuredTitle: "Số đo lấy từ file 3D",
-    /** Số file 3D không cho biết (vành, chất liệu, gập miệng, quai): sau khi lưu là số đã chọn, không còn là "mặc định". */
+    /** Số file 3D không cho biết (chất liệu, gập miệng, quai): sau khi lưu là số đã chọn, không còn là "mặc định". */
     defaultsTitle: "Số không lấy từ file 3D",
     rulesTitle: "Ràng buộc file",
     rules: {
@@ -240,9 +211,8 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   },
   advanced: {
     title: "Số không lấy từ file 3D (cần xác nhận với nhà in)",
-    note: "File 3D không cho biết vành miệng, chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
+    note: "File 3D không cho biết chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
     fields: {
-      rimMm: "Vành miệng ly (mm)",
       cupMaterial: "Chất liệu ly",
       bagMaterial: "Chất liệu túi",
       handle: "Quai túi",
@@ -298,7 +268,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     },
   },
   defaultRows: {
-    rimMm: "Vành miệng ly",
     cupMaterial: "Chất liệu ly",
     bagMaterial: "Chất liệu túi",
     handle: "Quai túi",
@@ -363,7 +332,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
  * Cảnh báo "N thiết kế đang chờ duyệt sẽ không duyệt được nữa", và khi nào hiện: MỘT chỗ duy nhất.
  *
  * BE (phiên bản in, cần quyết 1): chỉ đổi trường thuộc phiên bản in mới làm thiết kế đang chờ không duyệt được; kích
- * hoạt, ngừng và gắn file khuôn tham chiếu thì không. Nên chỉ `save` còn hiện, và chỉ khi form đổi một trường in
+ * hoạt và ngừng thì không. Nên chỉ `save` còn hiện, và chỉ khi form đổi một trường in
  * (`changesPrintVersion`) và `pendingReviewCount > 0` của cấu hình. Các dòng khác giữ ở đây với `show: false` (đừng
  * xoá: `PendingWarningAction` suy ra từ các khoá này).
  */
@@ -376,7 +345,6 @@ export const PRINT_CONFIG_PENDING_WARNING = {
     save: { show: true },
     activate: { show: false },
     deactivate: { show: false },
-    attachReference: { show: false },
   },
 } as const;
 

@@ -528,7 +528,7 @@ describe("credit hold navigation — gate bằng quyền credit hold, không ph�
         .map((item) => item.href),
     ).toEqual([ADMIN_ROUTES.designProjectQuoteRequests.list]);
     expect(findActiveNavHref(ADMIN_ROUTES.designReviewRounds.detail("r-1"), items)).toBe(
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designProjectQuoteRequests.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },
@@ -694,11 +694,11 @@ describe("Duyệt thiết kế theo design-designs:APPROVE, không theo VIEW_PAG
     expect(screen.queryByRole("link", { name: "Duyệt thiết kế" })).not.toBeInTheDocument();
   });
 
-  it("PRODUCTION_COORDINATOR thấy 'Duyệt thiết kế' dẫn tới hàng đợi (V20261213000200)", async () => {
+  it("PRODUCTION_COORDINATOR thấy 'Duyệt thiết kế' dẫn tới vòng duyệt dự án (V20261213000200, docs 12 BR-19)", async () => {
     mountRole("PRODUCTION_COORDINATOR");
     expect(await screen.findByRole("link", { name: "Duyệt thiết kế" })).toHaveAttribute(
       "href",
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
   });
 
@@ -710,10 +710,10 @@ describe("Duyệt thiết kế theo design-designs:APPROVE, không theo VIEW_PAG
     expect(screen.queryByRole("link", { name: "Duyệt thiết kế" })).not.toBeInTheDocument();
   });
 
-  it("chi tiết thiết kế sáng mục 'Duyệt thiết kế' và có breadcrumb qua hàng đợi", () => {
+  it("chi tiết thiết kế sáng mục 'Duyệt thiết kế' và có breadcrumb qua mục đó", () => {
     const items = NAV_GROUPS.flatMap((group) => group.items);
     expect(findActiveNavHref(ADMIN_ROUTES.designs.detail("d-1"), items)).toBe(
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
     );
     expect(
       buildBreadcrumbItems(

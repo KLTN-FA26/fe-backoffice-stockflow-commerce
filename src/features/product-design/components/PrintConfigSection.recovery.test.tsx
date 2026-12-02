@@ -47,7 +47,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function setSeam(user: ReturnType<typeof userEvent.setup>, value: string) {
   await screen.findByRole("region", DEFAULTS_SECTION);
-  const seam = screen.getByLabelText("Vành miệng ly (mm)");
+  const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
   await user.clear(seam);
   await user.type(seam, value);
   return seam;
@@ -120,7 +120,7 @@ describe("discarding a chosen file", () => {
     await waitFor(() => expect(screen.queryByText("Nhận ra: Túi")).not.toBeInTheDocument());
 
     expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
-    const rim = screen.getByLabelText("Vành miệng ly (mm)");
+    const rim = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(rim);
     await user.type(rim, "4");
     expect(screen.queryByLabelText("Gập miệng túi (mm)")).not.toBeInTheDocument();
@@ -129,7 +129,8 @@ describe("discarding a chosen file", () => {
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     // One JSON request: the stored file stays.
     expect(put.mock.calls[0]?.[1]).toMatchObject({
-      model: { kind: "parametric-cup", rimMm: 4 },
+      maxFileSizeMb: 4,
+      model: { kind: "parametric-cup", rimMm: 3 },
       printAreas: [{ code: "BODY" }],
     });
   });

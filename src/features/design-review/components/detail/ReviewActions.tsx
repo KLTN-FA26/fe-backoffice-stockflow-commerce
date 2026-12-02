@@ -20,8 +20,6 @@ import { currentSubmission } from "@/features/design-review/selectors";
 
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 
 import { ApproveDialog } from "./ApproveDialog";
 import { ReturnDialog } from "./ReturnDialog";
@@ -52,7 +50,6 @@ export function ReviewActions({
   const [returnHint, setReturnHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [staleNotice, setStaleNotice] = useState<string | null>(null);
-  const [openNext, setOpenNext] = useState(true);
   // Cùng khoá với khối "File đã gửi": không gọi thêm.
   const artifacts = useDesignArtifacts(design.id);
   const printFileId = currentSubmission(artifacts.data ?? []).current.find(
@@ -79,7 +76,6 @@ export function ReviewActions({
     decide.decide(
       { id: design.id, version: reviewedVersion, ...parsed.data },
       {
-        openNext: decide.fromQueue && openNext,
         onError: (failure) => {
           const message = designReviewErrorMessage(failure);
           if (isDesignErrorCode(failure, DESIGN_STALE_CODES)) {
@@ -133,19 +129,6 @@ export function ReviewActions({
         <Notice tone="warning" live>
           {staleNotice}
         </Notice>
-      )}
-      {decide.fromQueue && (
-        // BO-UX-9: duyệt liền tay — sau quyết định sang thẳng thiết kế kế tiếp của hàng đợi.
-        <div className="flex items-start gap-2 lg:justify-end">
-          <Checkbox
-            id="review-open-next"
-            checked={openNext}
-            onCheckedChange={(checked) => setOpenNext(checked === true)}
-          />
-          <Label htmlFor="review-open-next" className="text-ink-secondary text-xs leading-snug">
-            {DESIGN_REVIEW_LABELS.openNext}
-          </Label>
-        </div>
       )}
       <ApproveDialog
         designId={design.id}

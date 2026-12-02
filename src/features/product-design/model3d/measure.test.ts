@@ -179,7 +179,8 @@ describe("measureModel: the whole cup", () => {
       heightMm: expect.closeTo(110, 1),
       bandTopOffsetMm: expect.closeTo(6, 1),
       bandBottomOffsetMm: expect.closeTo(8, 1),
-      rimMm: DEFAULT_MODEL_DEFAULTS.rimMm,
+      // nothing stands out of the cone above the band: a plain mouth
+      rimMm: 0,
     });
     // the band's own shape stays what the band is
     expect(r.printMeshes[0]?.shape).toMatchObject({ topYMm: expect.closeTo(104.055, 1) });
@@ -253,6 +254,8 @@ describe("measureModel: the whole cup", () => {
       bandTopOffsetMm: 6,
       bandBottomOffsetMm: 8,
     } as const;
+    // the rim tube of the sample reaches 1.5 mm outside the cone: a 3 mm rim
+    expect(r.model).toMatchObject({ rimMm: expect.closeTo(3, 1) });
     // `r.model` is a plain object of figures; read each as a number (a missing one is NaN and fails).
     const figures: Record<string, unknown> = { ...r.model };
     for (const [key, value] of Object.entries(wanted)) {
@@ -272,7 +275,7 @@ describe("measureModel: cup", () => {
       topDiameterMm: expect.closeTo(90, 1),
       bottomDiameterMm: expect.closeTo(60, 1),
       heightMm: expect.closeTo(80, 1),
-      rimMm: DEFAULT_MODEL_DEFAULTS.rimMm,
+      rimMm: 0,
       bandTopOffsetMm: 0,
       bandBottomOffsetMm: 0,
       material: DEFAULT_MODEL_DEFAULTS.cupMaterial,
@@ -314,8 +317,27 @@ describe("measureModel: cup", () => {
   });
 
   it("takes caller defaults for what a model cannot tell", () => {
-    const r = measure(rootOf(cupBody()), undefined, { rimMm: 7, cupMaterial: "kraft" });
-    expect(r.model).toMatchObject({ rimMm: 7, material: "kraft" });
+    const r = measure(rootOf(cupBody()), undefined, { cupMaterial: "kraft" });
+    expect(r.model).toMatchObject({ material: "kraft" });
+  });
+
+  it("measures the rim: twice the farthest a vertex above the band stands out of the cone", () => {
+    // a lip ring 2 mm outside the cone at the mouth, as the storefront's rim torus of 4 mm reaches
+    const lip = named(
+      "rim",
+      coneBand({ topR: radiusAt(110) + 2, bottomR: radiusAt(108) + 2, height: 2, y0: 108 }),
+    );
+    // the inner wall and the foot are inside the cone or under the band: they do not count
+    const inner = named(
+      "inner",
+      coneBand({ topR: radiusAt(110) - 1, bottomR: radiusAt(0) - 1, height: 110 }),
+    );
+    const r = measure(rootOf(part("print:BODY", 7.927, 104.055), lip, inner));
+    expect(r.issues).toEqual([]);
+    expect(r.model).toMatchObject({
+      rimMm: expect.closeTo(4, 1),
+      heightMm: expect.closeTo(110, 1),
+    });
   });
 
   it("accepts a cylinder and intermediate rings", () => {

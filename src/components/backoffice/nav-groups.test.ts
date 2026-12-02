@@ -57,7 +57,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
 
   it("Thiết kế (12) tách khỏi Bán hàng; yêu cầu báo giá chỉ còn theo dự án (BE PR #560), một mục", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.design)).toEqual([
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
       ADMIN_ROUTES.designProjectQuoteRequests.list,
     ]);
     expect(ADMIN_ROUTES.designProjectQuoteRequests.list).toBe(

@@ -83,16 +83,9 @@ export const DESIGN_QUOTE_REQUEST_STATUS_LABELS: Readonly<Record<string, string>
 
 /** Chữ trên màn duyệt thiết kế. */
 export const DESIGN_REVIEW_LABELS = {
-  queueTitle: "Duyệt thiết kế",
-  /** Chỉ còn thiết kế gửi lẻ trước 01/12/2026: từ đó khách chỉ gửi duyệt qua dự án (docs 12 BR-19). */
-  tabSingle: "Gửi lẻ (trước 01/12)",
-  tabProject: "Theo dự án",
-  queueEmptyTitle: "Không có thiết kế gửi lẻ nào chờ duyệt",
-  queueEmptyDescription:
-    "Từ 01/12/2026 khách chỉ gửi duyệt qua dự án, kể cả khi gửi một bản: xem tab Theo dự án. Tab này chỉ còn thiết kế gửi lẻ từ trước.",
   notFoundTitle: "Thiết kế không còn chờ duyệt",
   notFoundDescription: "Thiết kế đã được duyệt, trả lại hoặc khách đã xoá.",
-  backToQueue: "Về hàng đợi",
+  backToRounds: "Về danh sách vòng duyệt",
   backToRound: "Về vòng duyệt",
   colorDisclaimer: "Màu in thật có thể khác màn hình.",
   approve: "Duyệt",
@@ -119,7 +112,6 @@ export const DESIGN_REVIEW_LABELS = {
   preflightBlockingTitle: "Kiểm tra file in có lỗi chặn:",
   preflightAcknowledge: "Tôi đã xem lỗi chặn và vẫn duyệt",
   /** BO-UX-9: sau khi quyết định, mở thiết kế kế tiếp của hàng đợi. */
-  openNext: "Sau khi quyết định, mở thiết kế tiếp theo trong hàng đợi",
 } as const;
 
 /** Chữ trên màn vòng duyệt dự án (BO-4). */
@@ -156,9 +148,7 @@ export const DESIGN_REASON_MAX = 2000;
 
 /** Cấu hình danh sách lưu theo trình duyệt (số dòng / trang) — tách khỏi `STORAGE_KEYS` chung. */
 export const DESIGN_REVIEW_STORAGE_KEYS = {
-  queueConfig: "stockflow:admin:designs:review-queue:config",
   roundsConfig: "stockflow:admin:design-review-rounds:config",
-  queueColumns: "stockflow:admin:designs:review-queue:columns",
   roundsColumns: "stockflow:admin:design-review-rounds:columns",
   projectQuoteRequestsConfig: "stockflow:admin:design-project-quote-requests:config",
   projectQuoteRequestsColumns: "stockflow:admin:design-project-quote-requests:columns",
