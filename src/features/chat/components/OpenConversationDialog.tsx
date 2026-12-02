@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { chatErrorMessage, useOpenConversation } from "../mutations";
 import { useDocuments } from "../queries-workspace";
-import { contextStatusLabel } from "../selectors";
+import { documentOptions } from "../selectors-workspace";
 
 import type { ChatAttachableContext } from "@/constants";
 
@@ -78,14 +78,8 @@ function OpenConversationForm({ onClose: close }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [clientMessageId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
-  // D12.6: the customer's documents of the chosen kind (all nine kinds), the same source as "Gắn chứng từ"
   const overview = useDocuments(customerId, kind, "", !!customerId);
-  const documents = (overview.data ?? []).map((document) => ({
-    id: document.refId,
-    label: document.status
-      ? `${document.label ?? ""} · ${contextStatusLabel(document.kind, document.status)}`
-      : (document.label ?? ""),
-  }));
+  const documents = documentOptions(overview.data);
   const owner = useSalesOwnerAccess(customerId || undefined);
 
   const submit = () => {

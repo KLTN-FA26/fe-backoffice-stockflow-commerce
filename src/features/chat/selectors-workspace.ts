@@ -16,7 +16,7 @@ import { formatDuration } from "@/lib/format/date";
 import { contextStatusLabel } from "./selectors";
 
 import type { ChatWaitingOn } from "@/constants/labels-chat-workspace";
-import type { ChatConversation, CustomerDocument } from "./schemas";
+import type { ChatConversation, CustomerDocument, DocumentCandidate } from "./schemas";
 
 const HOUR = 3_600_000;
 /** Legal-form words a customer's name starts with; the initials skip them ("Công ty TNHH Căn Tin…" → "CT"). */
@@ -152,4 +152,17 @@ export function orderStatusChip(status: string | null | undefined): StatusChip |
   if (!status) return null;
   const fe = (REPORT_ORDER_STATUS_TO_FE as Readonly<Record<string, string>>)[status];
   return { label: contextStatusLabel("ORDER", status), toneKey: fe ?? status };
+}
+
+/**
+ * A customer's documents of one kind (all nine kinds, the same source as "Gắn chứng từ") as the options of the
+ * "Mở hội thoại" select: "code · status" (D12.6).
+ */
+export function documentOptions(documents: readonly DocumentCandidate[] | undefined) {
+  return (documents ?? []).map((document) => ({
+    id: document.refId,
+    label: document.status
+      ? `${document.label ?? ""} · ${contextStatusLabel(document.kind, document.status)}`
+      : (document.label ?? ""),
+  }));
 }
