@@ -57,7 +57,7 @@ export function ChatCardView({
   if (!card) return null;
   const state = cardStateView(card);
   return (
-    <div className="border-border-default bg-bg-surface space-y-2 rounded-[var(--r-lg)] border px-3.5 py-3 text-[0.8125rem] shadow-(--sh-sm)">
+    <div className="border-border-default bg-bg-surface space-y-2 rounded-(--card-radius) border px-3.5 py-3 text-[0.8125rem] shadow-(--sh-sm)">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-ink-tertiary text-xs">{cardKindLabel(card.kind)}</span>
         <ChatStatusPill toneKey={state.toneKey} label={state.label} />

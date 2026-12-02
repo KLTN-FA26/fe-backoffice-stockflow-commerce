@@ -47,7 +47,7 @@ export function OpenOrdersCard({
             return (
               <li
                 key={order.id}
-                className="border-border-default rounded-[var(--r-lg)] border px-3.5 py-3"
+                className="border-border-default rounded-(--card-radius) border px-3.5 py-3"
               >
                 <PermittedLink
                   permission={ORDER_PERMISSIONS.viewPage}

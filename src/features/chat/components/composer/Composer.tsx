@@ -96,7 +96,7 @@ export function Composer({
       )}
       <div
         className={cn(
-          "overflow-hidden rounded-[0.875rem] border shadow-(--sh-sm) transition-colors",
+          "overflow-hidden rounded-(--card-radius) border shadow-(--sh-sm) transition-colors",
           note
             ? "border-warning/40 bg-warning/10 focus-within:border-warning"
             : "border-border-strong bg-bg-surface focus-within:border-brand",
@@ -119,7 +119,7 @@ export function Composer({
             setText(event.target.value);
             mention.track(event.target.value, event.target.selectionStart);
           }}
-          className="text-ink-primary placeholder:text-ink-tertiary field-sizing-content max-h-[calc((100dvh-3.5rem)*0.4)] min-h-[3.25rem] resize-none overflow-y-auto rounded-none border-0 bg-transparent px-3.5 pt-2.5 pb-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="text-ink-primary placeholder:text-ink-tertiary field-sizing-content max-h-[calc((100dvh-3.5rem)*0.4)] min-h-[2.5rem] resize-none overflow-y-auto rounded-none border-0 bg-transparent px-3.5 pt-2 pb-0.5 text-sm leading-snug shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
         {mention.picking && <MentionPicker {...mention.pickerProps} />}
         {!note && canNote && looksLikeMention(text) && (

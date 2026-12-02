@@ -94,7 +94,7 @@ export function Timeline({
       >
         <ol
           aria-label={CHAT_A11Y_LABELS.messageList}
-          className="flex flex-col gap-2.5 px-4 py-3 @2xl/pane:px-6"
+          className="flex flex-col gap-1.5 px-4 py-3 @2xl/pane:px-6"
         >
           {anchor !== null && (older.isError || gap.isError) && (
             <li className="text-danger flex flex-wrap items-center justify-center gap-2 text-xs">
