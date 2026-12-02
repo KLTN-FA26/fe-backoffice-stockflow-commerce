@@ -59,6 +59,7 @@ export function BudgetSettingDialog({
       <FormField id={id} label={label} required error={message} hint={L.percentHint}>
         <NumberInput
           decimal
+          keepRaw
           suffix={PERCENT}
           {...fieldA11y(id, message, true)}
           className={`${FORM_INPUT_CLASS} tabular-nums`}

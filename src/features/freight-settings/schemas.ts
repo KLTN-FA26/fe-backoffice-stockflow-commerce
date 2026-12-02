@@ -65,19 +65,30 @@ const optionalNote = z
   .optional()
   .transform((value) => value || undefined);
 
-/** "10", "10.5", "10,25" — tối đa 2 chữ số thập phân (§8 O-21; BE NUMERIC(5,2)). */
-const PERCENT_TEXT = new RegExp(`^\\d{1,3}([.,]\\d{1,${FREIGHT_PERCENT_DECIMALS}})?$`);
+const NUMERIC_TEXT = /^-?\d+([.,]\d+)?$/;
+const PERCENT_DECIMALS_TEXT = new RegExp(`^-?\\d+([.,]\\d{1,${FREIGHT_PERCENT_DECIMALS}})?$`);
 
 /**
- * Ô % của form (chữ) → số. VC-14 / §8 O-21: 0..100, tối đa 2 chữ số thập phân.
+ * Ô % của form (chữ) → số. VC-14 / §8 O-21: 0..100, tối đa 2 chữ số thập phân. Giữ nguyên chữ người dùng gõ (kể cả dấu
+ * trừ) và báo lỗi dưới ô, không tự sửa rồi lưu.
  */
 const percentText = z
   .string()
   .trim()
   .min(1, MSG.percentRequired)
-  .regex(PERCENT_TEXT, MSG.percentDecimals)
-  .transform((value) => Number(value.replace(",", ".")))
-  .refine((value) => value >= 0 && value <= FREIGHT_PERCENT_MAX, MSG.percentRange);
+  .refine((value) => value === "" || NUMERIC_TEXT.test(value), MSG.percentRequired)
+  .refine(
+    (value) =>
+      !NUMERIC_TEXT.test(value) ||
+      (Number(value.replace(",", ".")) >= 0 &&
+        Number(value.replace(",", ".")) <= FREIGHT_PERCENT_MAX),
+    MSG.percentRange,
+  )
+  .refine(
+    (value) => !NUMERIC_TEXT.test(value) || PERCENT_DECIMALS_TEXT.test(value),
+    MSG.percentDecimals,
+  )
+  .transform((value) => Number(value.replace(",", ".")));
 
 /** Số có tối đa 2 chữ số thập phân — so sau khi làm tròn (0,29 × 100 = 28,999… trong dấu phẩy động). */
 function hasAtMostPercentDecimals(value: number): boolean {

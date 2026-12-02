@@ -100,6 +100,24 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
     expect(panel(L.switchTitle).queryByRole("button", { name: L.turnOn })).not.toBeInTheDocument();
   });
 
+  it("QLKD gõ '-1' + Enter: giữ nguyên '-1', báo lỗi dưới ô, không gửi", async () => {
+    const user = userEvent.setup();
+    const { put } = mockApi(
+      "SALES_MANAGER",
+      { get: routes, put: { [BUDGET]: () => ({ ...setting, version: 3 }) } },
+      { extra: [BS.read, BS.update, CS.read] },
+    );
+    renderScreen(<FreightSettingsPage />, "SALES_MANAGER");
+    await user.click(await (await panelOf(L.budgetTitle)).findByRole("button", { name: L.edit }));
+    const dialog = await screen.findByRole("dialog");
+    const contingency = within(dialog).getByRole("textbox", { name: /% dự phòng/ });
+    await user.clear(contingency);
+    await user.type(contingency, "-1{Enter}");
+    expect(contingency).toHaveValue("-1");
+    expect(await within(dialog).findByText("Từ 0 đến 100")).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it("Quản trị (UPDATE công tắc): bật gửi {version, consolidationAllowed: true}", async () => {
     const user = userEvent.setup();
     const { put } = mockApi(
