@@ -275,11 +275,6 @@ export const ADMIN_ROUTES = {
     /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
     freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
-  /** Chuyến xe chờ duyệt giá vượt ngân sách (VC-12, BE `GET /fulfillment/freight-overrun-reviews`). */
-  freightOverruns: {
-    list: `${ADMIN_BASE}/freight-overruns`,
-    detail: (id: string) => `${ADMIN_BASE}/freight-overruns/${encodeURIComponent(id)}`,
-  },
   /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */

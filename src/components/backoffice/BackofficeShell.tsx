@@ -9,7 +9,6 @@ import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
   FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
@@ -58,7 +57,6 @@ import {
   PenTool,
   RadioTower,
   ReceiptText,
-  Scale,
   Settings2,
   ShieldCheck,
   ShieldAlert,
@@ -415,15 +413,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.quotes.list,
         icon: FileSignature,
         permission: QUOTE_PERMISSIONS.viewPage,
-      },
-      {
-        // VC-12: giá xe vượt ngân sách chuyến chờ Quản lý kinh doanh duyệt — cạnh báo giá (nơi ra ngân sách vận chuyển).
-        // Resource `fulfillment-freight-overruns` không có VIEW_PAGE: cổng theo READ (Điều phối cũng xem kết quả)
-        id: "freight-overruns",
-        label: NAV_ITEM_LABELS.freightOverruns,
-        href: ADMIN_ROUTES.freightOverruns.list,
-        icon: Scale,
-        permission: FREIGHT_OVERRUN_PERMISSIONS.read,
       },
       {
         id: "contracts",
