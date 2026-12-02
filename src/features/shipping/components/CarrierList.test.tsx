@@ -29,7 +29,6 @@ const E = UI_LABELS.emptyList;
 // Nút của khung hộp thoại dùng chung (`FormDialogBody`), chưa có trong constants
 const CANCEL = "Huỷ";
 const LIST_URL = "/fulfillment/carriers";
-const SECRET = "s3cret-0123456789";
 
 /** Hãng của fixture kèm liên hệ và version khác 0 để thấy `version` được gửi lại đúng. */
 const LIST = CARRIERS.map((carrier, index) => ({
@@ -38,7 +37,7 @@ const LIST = CARRIERS.map((carrier, index) => ({
   contactPhone: `090${index}`,
   version: 4 + index,
 }));
-const [MANUAL, WEBHOOK, API] = LIST;
+const [GHN, VTP, AHAMOVE] = LIST;
 
 type Handler = (params: unknown, body?: unknown) => unknown;
 type User = ReturnType<typeof userEvent.setup>;
@@ -49,11 +48,11 @@ function renderList(
 ) {
   const spies = mockShippingApi(actor, {
     get: { [LIST_URL]: options.list ?? (() => bePage(LIST)) },
-    post: { [LIST_URL]: options.post ?? (() => MANUAL) },
+    post: { [LIST_URL]: options.post ?? (() => GHN) },
     put: {
-      [`${LIST_URL}/car-ghn`]: options.put ?? (() => MANUAL),
-      [`${LIST_URL}/car-vtp`]: options.put ?? (() => WEBHOOK),
-      [`${LIST_URL}/car-ahm`]: options.put ?? (() => API),
+      [`${LIST_URL}/car-ghn`]: options.put ?? (() => GHN),
+      [`${LIST_URL}/car-vtp`]: options.put ?? (() => VTP),
+      [`${LIST_URL}/car-ahm`]: options.put ?? (() => AHAMOVE),
     },
   });
   renderShippingScreen(<CarrierList />, options.search);
@@ -79,13 +78,8 @@ const dialogOf = async () => screen.findByRole("dialog");
 const field = (dialog: HTMLElement, label: string) =>
   within(dialog).getByLabelText(label, { exact: false });
 
-/** Kiểu kết nối là thẻ chọn (radio) theo artboard "Thêm hãng vận chuyển". */
-async function pickConnection(user: User, dialog: HTMLElement, label: string) {
-  await user.click(within(dialog).getByRole("radio", { name: label }));
-}
-
 describe("CarrierList — danh sách", () => {
-  it("hiện mã, tên, liên hệ, kiểu kết nối, trạng thái bằng tiếng Việt; gọi BE trang đầu theo cỡ trang danh mục", async () => {
+  it("hiện mã, tên, liên hệ, trạng thái bằng tiếng Việt (không còn cột kiểu kết nối — BE #569); gọi BE trang đầu theo cỡ trang danh mục", async () => {
     const { get } = renderList(ACTORS.warehouseManager);
     await screen.findByText("Giao Hàng Nhanh");
     const table = screen.getByRole("table");
@@ -100,9 +94,7 @@ describe("CarrierList — danh sách", () => {
       ).toBeInTheDocument();
       expect(within(row).getByText(C.status.ACTIVE)).toBeInTheDocument();
     }
-    expect(within(table).getByText(C.connectionType.MANUAL)).toBeInTheDocument();
-    expect(within(table).getByText(C.connectionType.WEBHOOK_LOAD)).toBeInTheDocument();
-    expect(within(table).getByText(C.connectionType.API_BOOKING)).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: /kết nối/i })).not.toBeInTheDocument();
     expect(lastListParams(get)).toEqual({
       page: 0,
       size: PAGE_SIZE.md,
@@ -183,7 +175,7 @@ describe("CarrierList — danh sách", () => {
 });
 
 describe("CarrierList — thêm hãng", () => {
-  it("hãng thường: nút gửi khóa tới khi mã + tên hợp lệ; POST đúng thân yêu cầu (MANUAL, không có version, không có khoá)", async () => {
+  it("nút gửi khóa tới khi mã + tên hợp lệ; POST đúng thân yêu cầu (mã, tên, liên hệ, trạng thái; không có version, không có connection)", async () => {
     const user = userEvent.setup();
     const { post } = renderList(ACTORS.warehouseManager);
     await user.click(await screen.findByRole("button", { name: C.create }));
@@ -208,10 +200,9 @@ describe("CarrierList — thêm hãng", () => {
       contactName: "Lan",
       contactPhone: "0903",
       status: "ACTIVE",
-      connection: { connectionType: "MANUAL" },
     });
     expect(body.version).toBeUndefined();
-    expect((body.connection as { webhookSecret?: string }).webhookSecret).toBeUndefined();
+    expect(body).not.toHaveProperty("connection");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
@@ -229,53 +220,16 @@ describe("CarrierList — thêm hãng", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("webhook theo chuyến: ô khoá bí mật hiện ra và bắt buộc; khoá 15 ký tự bị chặn, 16 ký tự được gửi kèm connection", async () => {
+  it("form chỉ có mã, tên, liên hệ, điện thoại, trạng thái: không còn kiểu kết nối, khoá, mã dịch vụ, điểm lấy hàng", async () => {
     const user = userEvent.setup();
-    const { post } = renderList(ACTORS.warehouseManager);
+    renderList(ACTORS.warehouseManager);
     await user.click(await screen.findByRole("button", { name: C.create }));
     const dialog = await dialogOf();
+    expect(within(dialog).queryByRole("radio", { name: /webhook|API/i })).not.toBeInTheDocument();
     expect(
-      within(dialog).queryByLabelText(F.webhookSecret, { exact: false }),
+      within(dialog).queryByText(/khoá|mã dịch vụ|điểm lấy hàng|webhook/i),
     ).not.toBeInTheDocument();
-    await user.type(field(dialog, F.code), "wh-1");
-    await user.type(field(dialog, F.name), "Hãng webhook");
-    await pickConnection(user, dialog, C.connectionType.WEBHOOK_LOAD);
-    expect(within(dialog).getByText(F.webhookSecretNew)).toBeInTheDocument();
-    const submit = within(dialog).getByRole("button", { name: F.create });
-    // Thiếu khoá: chưa gửi được
-    expect(submit).toBeDisabled();
-    await user.type(field(dialog, F.webhookSecret), "x".repeat(15));
-    expect(
-      await within(dialog).findByText(SHIPPING_FIELD_MESSAGES.webhookSecretInvalid),
-    ).toBeVisible();
-    expect(submit).toBeDisabled();
-    await user.type(field(dialog, F.webhookSecret), "y");
-    await waitFor(() => expect(submit).toBeEnabled());
-    expect(
-      within(dialog).queryByText(SHIPPING_FIELD_MESSAGES.webhookSecretInvalid),
-    ).not.toBeInTheDocument();
-    await user.click(submit);
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(bodyOf(post).connection).toEqual({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecret: `${"x".repeat(15)}y`,
-    });
-  });
-
-  it("chỉ chọn webhook rồi đổi lại 'Không có webhook' thì khoá không đi kèm", async () => {
-    const user = userEvent.setup();
-    const { post } = renderList(ACTORS.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: C.create }));
-    const dialog = await dialogOf();
-    await user.type(field(dialog, F.code), "wh-2");
-    await user.type(field(dialog, F.name), "Hãng đổi ý");
-    await pickConnection(user, dialog, C.connectionType.WEBHOOK_LOAD);
-    await user.type(field(dialog, F.webhookSecret), SECRET);
-    await pickConnection(user, dialog, C.connectionType.MANUAL);
-    await user.click(within(dialog).getByRole("button", { name: F.create }));
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(bodyOf(post).connection).toMatchObject({ connectionType: "MANUAL" });
-    expect((bodyOf(post).connection as { webhookSecret?: string }).webhookSecret).toBeUndefined();
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(2);
   });
 
   it("409 CARRIER_CODE_EXISTS hiện ngay trong hộp thoại (hộp thoại giữ nguyên, nội dung đã nhập còn đó); gõ lại thì lỗi mất", async () => {
@@ -341,7 +295,7 @@ describe("CarrierList — sửa hãng", () => {
     return dialogOf();
   };
 
-  it("hãng thường: form điền sẵn; PUT gửi version đã đọc và connection hiện tại; đổi tên + ngừng dùng", async () => {
+  it("form điền sẵn; PUT gửi version đã đọc (không có connection); đổi tên + ngừng dùng", async () => {
     const user = userEvent.setup();
     const { put } = renderList(ACTORS.warehouseManager);
     const dialog = await openEdit(user, "GHN");
@@ -361,88 +315,10 @@ describe("CarrierList — sửa hãng", () => {
       code: "GHN",
       name: "GHN Express",
       status: "INACTIVE",
-      version: MANUAL?.version,
-      connection: { connectionType: "MANUAL" },
+      version: GHN?.version,
     });
+    expect(bodyOf(put)).not.toHaveProperty("connection");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  });
-
-  it("kiểu kết nối là ba thẻ chọn, thẻ đang dùng được chọn sẵn; hãng API đặt xe không còn bị khoá", async () => {
-    const user = userEvent.setup();
-    renderList(ACTORS.warehouseManager);
-    const dialog = await openEdit(user, "GHN");
-    const radios = (["MANUAL", "WEBHOOK_LOAD", "API_BOOKING"] as const).map((type) =>
-      within(dialog).getByRole("radio", { name: C.connectionType[type] }),
-    );
-    expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual([
-      "true",
-      "false",
-      "false",
-    ]);
-    expect(
-      within(dialog).getByRole("radio", { name: C.connectionType.API_BOOKING }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByText(/giữ nguyên, chỉ sửa được thông tin chung/),
-    ).not.toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("combobox", { name: F.connectionType }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("hãng webhook đã lưu khoá: khoá để trống = giữ (không gửi khoá), nhập khoá ngắn bị chặn, nhập khoá mới thì gửi", async () => {
-    const user = userEvent.setup();
-    const { put } = renderList(ACTORS.warehouseManager);
-    const dialog = await openEdit(user, "VTP");
-    expect(within(dialog).getByText(F.webhookSecretSaved)).toBeInTheDocument();
-    expect(within(dialog).queryByText(F.webhookSecretNew)).not.toBeInTheDocument();
-    const save = within(dialog).getByRole("button", { name: F.save });
-    expect(save).toBeEnabled();
-    await user.type(field(dialog, F.webhookSecret), "ngan");
-    expect(
-      await within(dialog).findByText(SHIPPING_FIELD_MESSAGES.webhookSecretInvalid),
-    ).toBeVisible();
-    expect(save).toBeDisabled();
-    await user.clear(field(dialog, F.webhookSecret));
-    await waitFor(() => expect(save).toBeEnabled());
-    await user.click(save);
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(bodyOf(put)).toMatchObject({
-      version: WEBHOOK?.version,
-      connection: { connectionType: "WEBHOOK_LOAD" },
-    });
-    expect((bodyOf(put).connection as { webhookSecret?: string }).webhookSecret).toBeUndefined();
-  });
-
-  it("hãng webhook đổi khoá: khoá mới đi kèm connection", async () => {
-    const user = userEvent.setup();
-    const { put } = renderList(ACTORS.warehouseManager);
-    const dialog = await openEdit(user, "VTP");
-    await user.type(field(dialog, F.webhookSecret), SECRET);
-    await user.click(within(dialog).getByRole("button", { name: F.save }));
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(bodyOf(put).connection).toEqual({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecret: SECRET,
-    });
-  });
-
-  it("hãng thường chuyển sang webhook: chưa có khoá đã lưu nên khoá là bắt buộc", async () => {
-    const user = userEvent.setup();
-    const { put } = renderList(ACTORS.warehouseManager);
-    const dialog = await openEdit(user, "GHN");
-    await pickConnection(user, dialog, C.connectionType.WEBHOOK_LOAD);
-    const save = within(dialog).getByRole("button", { name: F.save });
-    expect(within(dialog).getByText(F.webhookSecretNew)).toBeInTheDocument();
-    await waitFor(() => expect(save).toBeDisabled());
-    await user.type(field(dialog, F.webhookSecret), SECRET);
-    await waitFor(() => expect(save).toBeEnabled());
-    await user.click(save);
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(bodyOf(put).connection).toEqual({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecret: SECRET,
-    });
   });
 
   it("409 OPTIMISTIC_LOCK (hãng đã đổi ở nơi khác) hiện inline, tải lại danh mục để lần gửi sau dùng version mới", async () => {

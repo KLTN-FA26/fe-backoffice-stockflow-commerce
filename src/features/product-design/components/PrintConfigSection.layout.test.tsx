@@ -16,19 +16,20 @@ import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 import {
   CHANGE_FILE,
   CHOSEN_FILE,
-  cupTree,
   DEFAULTS_SECTION,
   EDIT_BUTTON,
-  editStored,
   EMPTY_VARIANT,
+  NEW_FILE,
+  REPLACE_FILE,
+  RULES_SECTION,
+  STATUS_CARD,
+  cupTree,
+  editStored,
   findStatus,
   glbFile,
   loaderOf,
-  NEW_FILE,
   readOnly,
   renderSection,
-  REPLACE_FILE,
-  STATUS_CARD,
   treeWithoutPrint,
 } from "./print-config-test-utils";
 
@@ -162,31 +163,33 @@ describe("the chosen file", () => {
 });
 
 describe("the defaults card", () => {
-  it("is always open under its plain title, with the note and the fields", async () => {
+  // kltn-docs 01 §4.10 (2026-12-02): a cup's material is read from the file's `stock:<code>`; with the rim measured too,
+  // nothing is left for the card, so a cup has none. Owner decision 2026-12-01: no safe margin, bleed or seam either.
+  it("a cup has no defaults card: its material is read from the file and shown with the figures", async () => {
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
-    const card = within(await screen.findByRole("region", DEFAULTS_SECTION));
-    expect(screen.queryByRole("button", DEFAULTS_SECTION)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Nâng cao/ })).not.toBeInTheDocument();
-    expect(
-      card.getByText(
-        "File 3D không cho biết chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
-      ),
-    ).toBeInTheDocument();
-    // Owner decision 2026-12-01: no safe margin, bleed or seam — the producer builds the press's file; the rim is
-    // measured from the file.
-    for (const field of ["Lề an toàn (mm)", "Tràn lề (mm)", "Mép dán (mm)", "Vành miệng ly (mm)"]) {
-      expect(card.queryByLabelText(field)).not.toBeInTheDocument();
+    await screen.findByRole("region", RULES_SECTION);
+    expect(screen.queryByRole("region", DEFAULTS_SECTION)).not.toBeInTheDocument();
+    for (const field of [
+      "Chất liệu ly",
+      "Lề an toàn (mm)",
+      "Tràn lề (mm)",
+      "Mép dán (mm)",
+      "Vành miệng ly (mm)",
+    ]) {
+      expect(screen.queryByLabelText(field)).not.toBeInTheDocument();
     }
-    expect(card.getByLabelText("Chất liệu ly")).toBeInTheDocument();
+    const measured = within(screen.getByRole("table", { name: "Số đo lấy từ file 3D" }));
+    expect(
+      measured.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
+    ).toBeInTheDocument();
   });
 
   it("is not there for a read-only viewer", async () => {
     renderSection({ can: readOnly });
     await findStatus("Đang dùng");
     expect(screen.queryByRole("region", DEFAULTS_SECTION)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Chất liệu ly")).not.toBeInTheDocument();
   });
 });
 
@@ -202,7 +205,7 @@ describe("the status card's save", () => {
     expect(save).toHaveAttribute("type", "submit");
     expect(save).toBeDisabled();
 
-    expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
+    expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
     const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6{Enter}");
@@ -231,8 +234,9 @@ describe("view and edit of a stored configuration", () => {
     const user = userEvent.setup();
     renderSection();
     await findStatus("Đang dùng");
-    // View mode: one card with what is stored, no form and no save.
-    expect(screen.getByRole("table", { name: "Số không lấy từ file 3D" })).toBeInTheDocument();
+    // View mode: one card with what is stored, no form and no save. A cup has no defaults table: its material is
+    // read from the file and shown with the figures (kltn-docs 01 §4.10, 2026-12-02).
+    expect(screen.getByRole("table", { name: "Số đo lấy từ file 3D" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Ràng buộc file" })).toBeInTheDocument();
     expect(screen.queryByRole("button", SAVE)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(REPLACE_FILE)).not.toBeInTheDocument();
@@ -244,7 +248,7 @@ describe("view and edit of a stored configuration", () => {
     expect(
       screen.queryByRole("table", { name: "Số không lấy từ file 3D" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
+    expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
     const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6");
@@ -254,7 +258,7 @@ describe("view and edit of a stored configuration", () => {
     expect(put).not.toHaveBeenCalled();
     // The dropped edit is gone: editing again starts from the stored value.
     await editStored(user);
-    expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
+    expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
     expect(screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)")).toHaveValue(50);
   });
 
@@ -262,7 +266,7 @@ describe("view and edit of a stored configuration", () => {
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
-    await screen.findByRole("region", DEFAULTS_SECTION);
+    await screen.findByRole("region", RULES_SECTION);
     const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     expect(screen.queryByText(/^Đang lưu:/)).not.toBeInTheDocument();
     await user.clear(seam);

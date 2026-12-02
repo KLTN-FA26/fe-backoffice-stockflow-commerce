@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Route } from "lucide-react";
 
-import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_PERMISSIONS } from "@/constants";
+import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { createIdempotencyAttempt } from "@/lib/api/idempotency";
-import { useWorkspaceWarehouse } from "@/lib/workspace";
+import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useOpenTrip } from "@/features/putaway/trip-mutations";
 
 import { DETAIL_CARD_CLASS, DetailCardTitle } from "@/components/shared/DetailSection";
@@ -25,6 +26,9 @@ export function TripStart({ onStale }: { onStale: () => void }) {
   const warehouseId = useWorkspaceWarehouse().id;
   const open = useOpenTrip();
   const [attempt] = useState(() => createIdempotencyAttempt());
+  const router = useRouter();
+  const href = useWorkspaceHref();
+  const callbacks = tripCallbacks(onStale, () => attempt.reset());
   return (
     <section className={`${DETAIL_CARD_CLASS} mx-auto max-w-lg`} aria-labelledby="trip-start-title">
       <DetailCardTitle icon={Route}>
@@ -39,7 +43,14 @@ export function TripStart({ onStale }: { onStale: () => void }) {
             onClick={() =>
               open.mutate(
                 { warehouseId, idempotencyKey: attempt.keyFor({ warehouseId }) },
-                tripCallbacks(onStale, () => attempt.reset()),
+                {
+                  ...callbacks,
+                  // Chuyến vừa mở là trang con của Cất hàng (`putaway/trips/{id}`)
+                  onSuccess: (trip) => {
+                    attempt.reset();
+                    router.push(href(WORKSPACE_PATHS.trip(trip.id)));
+                  },
+                },
               )
             }
             className={OPEN_BUTTON_CLASS}

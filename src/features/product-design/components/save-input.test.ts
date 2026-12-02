@@ -30,21 +30,25 @@ describe("buildSaveInput", () => {
     expect(input?.config.model).toEqual(CUP);
     expect(input?.config.printAreas).toEqual([{ code: "BODY", name: "Thân ly" }]);
     expect(input?.config.surfaces).toEqual([{ printAreaCode: "BODY", meshName: "print:BODY" }]);
-    expect(input?.config).toMatchObject({ code: "CUP-BODY", minDpi: 300, colorMode: "CMYK" });
+    expect(input?.config).toMatchObject({
+      code: "CUP-BODY",
+      minDpi: 300,
+      printColor: "FULL_COLOR",
+    });
     expect(input?.file).toEqual(file);
     expect(input?.stored).toBeNull();
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
-  it("the defaults the person edited reach the model, and the measured figures do not move", () => {
+  it("the material and the figures are the file's: no default touches them (kltn-docs 01 §4.10, 2026-12-02)", () => {
+    const fromFile = { ...CUP, material: "pp" as const };
     const input = buildSaveInput({
-      source: { model: CUP, printMeshes: BODY_MESH },
+      source: { model: fromFile, printMeshes: BODY_MESH },
       stored: null,
-      defaults: { ...defaultsFor("parametric-cup", null), cupMaterial: "kraft" },
+      defaults: defaultsFor("parametric-cup", null),
       file: savedFile(),
     });
-    // the rim is the measured one: no default touches it
-    expect(input?.config.model).toEqual({ ...CUP, material: "kraft" });
+    expect(input?.config.model).toEqual(fromFile);
     // Owner decision 2026-12-01: an area is its code and name only, no margin or bleed.
     expect(input?.config.printAreas[0]).toEqual({ code: "BODY", name: "Thân ly" });
   });
@@ -63,8 +67,7 @@ describe("buildSaveInput", () => {
       { code: "RIGHT", name: "Hông phải" },
     ]);
     expect(input?.config.surfaces.map((s) => s.meshName)).toEqual(FACES.map((f) => f.meshName));
-    // No limit until the printer states one (a guessed 4 reached every storefront picture as a hint).
-    expect(input?.config).toMatchObject({ code: "BAG-FACES", maxColors: null });
+    expect(input?.config).toMatchObject({ code: "BAG-FACES", printColor: "FULL_COLOR" });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
@@ -82,12 +85,13 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored,
-      defaults: { ...defaultsFor("parametric-cup", stored), cupMaterial: "kraft" },
+      defaults: { ...defaultsFor("parametric-cup", stored), printColor: "BLACK_ONLY" },
     });
     expect(input?.file).toBeUndefined();
     expect(input).not.toHaveProperty("modelFileChecksum");
     expect(input?.stored).toMatchObject({ hasFile: true });
-    expect(input?.config.model).toEqual({ ...CUP, material: "kraft" });
+    expect(input?.config.model).toEqual(CUP);
+    expect(input?.config.printColor).toBe("BLACK_ONLY");
     expect(input?.config.code).toBe(stored.code);
     expect(input?.stored).toMatchObject({ templateId: "tpl-1", version: 3 });
     expect(input?.config.surfaces).toEqual(stored.model3d?.surfaces);
@@ -95,54 +99,52 @@ describe("buildSaveInput", () => {
   });
 
   it("with a new file on a stored configuration it keeps the stored code and the form's file rules", () => {
-    const withRules = { ...stored, minDpi: 600, maxColors: 2 };
+    const withRules = { ...stored, minDpi: 600, printColor: "BLACK_ONLY" as const };
     const input = buildSaveInput({
       source: { model: CUP, printMeshes: BODY_MESH },
       stored: withRules,
       defaults: defaultsFor("parametric-cup", withRules),
       file: savedFile(),
     });
-    expect(input?.config).toMatchObject({ code: "CUP12-BODY", minDpi: 600, maxColors: 2 });
+    expect(input?.config).toMatchObject({
+      code: "CUP12-BODY",
+      minDpi: 600,
+      printColor: "BLACK_ONLY",
+    });
     expect(input).not.toHaveProperty("modelFileChecksum");
   });
 
   it("save sends the file rules just edited, not the stored ones", () => {
     const edited = {
-      ...defaultsFor("parametric-cup", { ...stored, minDpi: 600, maxColors: 2 }),
+      ...defaultsFor("parametric-cup", { ...stored, minDpi: 600 }),
       minDpi: 450,
-      colorMode: "RGB" as const,
+      printColor: "BLACK_ONLY" as const,
       allowedFileFormats: ["image/webp" as const],
       maxFileSizeMb: 20,
-      maxColors: 6,
       allowedFontCodes: ["lobster", "oswald"],
     };
     const input = buildSaveInput({
       source: null,
-      stored: { ...stored, minDpi: 600, maxColors: 2 },
+      stored: { ...stored, minDpi: 600 },
       defaults: edited,
     });
     expect(input?.config).toMatchObject({
       minDpi: 450,
-      colorMode: "RGB",
+      printColor: "BLACK_ONLY",
       allowedFileFormats: ["image/webp"],
       maxFileSizeMb: 20,
-      maxColors: 6,
       allowedFontCodes: ["lobster", "oswald"],
     });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
-  it("maxColors null and a null font list are sent as no limit", () => {
+  it("a null font list is sent as no limit", () => {
     const input = buildSaveInput({
       source: null,
-      stored: { ...stored, maxColors: 2, allowedFontCodes: ["lobster"] },
-      defaults: {
-        ...defaultsFor("parametric-cup", stored),
-        maxColors: null,
-        allowedFontCodes: null,
-      },
+      stored: { ...stored, allowedFontCodes: ["lobster"] },
+      defaults: { ...defaultsFor("parametric-cup", stored), allowedFontCodes: null },
     });
-    expect(input?.config).toMatchObject({ maxColors: null, allowedFontCodes: null });
+    expect(input?.config).toMatchObject({ allowedFontCodes: null });
   });
 
   it("gives nothing to save without a measurement and without a stored model", () => {
@@ -161,9 +163,10 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored: legacy,
-      defaults: { ...defaultsFor("parametric-cup", legacy), cupMaterial: "kraft" },
+      defaults: { ...defaultsFor("parametric-cup", legacy), minDpi: 450 },
     });
-    expect(input?.config.model).toEqual({ ...CUP, topDiameterMm: 90.123456, material: "kraft" });
+    expect(input?.config.model).toEqual({ ...CUP, topDiameterMm: 90.123456 });
+    expect(input?.config.minDpi).toBe(450);
     expect(input?.config.surfaces).toEqual([]);
     expect(input?.stored).toMatchObject({ hasFile: false, surfaces: [] });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
@@ -205,9 +208,7 @@ describe("buildSaveInput: a template written before files were required, saving 
       stored,
       defaults: {
         ...defaultsFor(kind, stored),
-        ...(kind === "parametric-bag"
-          ? { handle: "flat" as const }
-          : { cupMaterial: "kraft" as const }),
+        ...(kind === "parametric-bag" ? { handle: "flat" as const } : { minDpi: 450 }),
       },
     });
 
@@ -247,10 +248,11 @@ describe("buildSaveInput: a template written before files were required, saving 
     expect(checked.data.config.printAreas.map((a) => a.code)).toEqual(["BODY"]);
     expect(checked.data.config.surfaces).toEqual([]);
     expect(checked.data.config.model).toMatchObject({
-      material: "kraft",
+      material: "paper-white",
       rimMm: 3,
       topDiameterMm: 90,
     });
+    expect(checked.data.config.minDpi).toBe(450);
   });
 
   it("a bag whose stored template has no print area at all gives nothing to save instead of throwing", () => {
@@ -318,15 +320,16 @@ describe("buildSaveInput: bag top fold, kind change", () => {
 
 describe("defaultsFor", () => {
   it("starts from the constants, per kind", () => {
-    expect(defaultsFor("parametric-cup", null)).toMatchObject({ cupMaterial: "paper-white" });
-    // the rim is measured from the file, not a default
+    expect(defaultsFor("parametric-cup", null)).toMatchObject({ printColor: "FULL_COLOR" });
+    // the rim and the material are read from the file, not defaults (kltn-docs 01 §4.10, 2026-12-02)
     expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("rimMm");
+    expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("cupMaterial");
     expect(defaultsFor("parametric-bag", null)).toMatchObject({ topFoldMm: 0 });
   });
 
   it("reads the stored configuration when it is of the same kind, the constants when it is not", () => {
-    const same = cupDto({ model: { ...CUP, rimMm: 5, material: "kraft" } });
-    expect(defaultsFor("parametric-cup", same)).toMatchObject({ cupMaterial: "kraft" });
+    const same = cupDto({ model: { ...CUP, rimMm: 5 }, printColor: "BLACK_ONLY" });
+    expect(defaultsFor("parametric-cup", same)).toMatchObject({ printColor: "BLACK_ONLY" });
     expect(defaultsFor("parametric-bag", same)).toMatchObject({ topFoldMm: 0 });
   });
 });

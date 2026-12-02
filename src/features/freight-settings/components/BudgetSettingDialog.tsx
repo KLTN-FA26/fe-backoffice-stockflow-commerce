@@ -24,7 +24,7 @@ import type { BudgetSetting, BudgetSettingFormOutput, BudgetSettingFormValues } 
 const PERCENT = "%";
 
 /**
- * Sửa % dự phòng và ngưỡng duyệt vượt ngân sách (VC-14, HOP-DONG-API §3.2 S2): 0..100, tối đa 2 chữ số thập phân, ghi chú
+ * Sửa % dự phòng của ước tính vận chuyển báo giá (VC-14, HOP-DONG-API §3.2 S2; ngưỡng duyệt vượt ngân sách đã bỏ — BE #569): 0..100, tối đa 2 chữ số thập phân, ghi chú
  * tuỳ chọn vào nhật ký. Gửi `version` đang xem — người khác vừa sửa → 409 OPTIMISTIC_LOCK, màn tải lại.
  */
 export function BudgetSettingDialog({
@@ -41,7 +41,6 @@ export function BudgetSettingDialog({
     mode: "onChange",
     defaultValues: {
       contingencyPercent: percentInput(setting.contingencyPercent),
-      overrunThresholdPercent: percentInput(setting.overrunThresholdPercent),
       note: "",
     },
   });
@@ -53,13 +52,14 @@ export function BudgetSettingDialog({
       { onSuccess: onClose, onError: (e) => setError(apiErrorMessage(e, FREIGHT_ERROR_MESSAGES)) },
     );
   });
-  const percentField = (name: "contingencyPercent" | "overrunThresholdPercent", label: string) => {
+  const percentField = (name: "contingencyPercent", label: string) => {
     const id = `freight-setting-${name}`;
     const message = errors[name]?.message;
     return (
       <FormField id={id} label={label} required error={message} hint={L.percentHint}>
         <NumberInput
           decimal
+          keepRaw
           suffix={PERCENT}
           {...fieldA11y(id, message, true)}
           className={`${FORM_INPUT_CLASS} tabular-nums`}
@@ -81,10 +81,7 @@ export function BudgetSettingDialog({
         onSubmit={() => void submit()}
         onCancel={onClose}
       >
-        <div className="grid grid-cols-2 gap-3">
-          {percentField("contingencyPercent", L.contingency)}
-          {percentField("overrunThresholdPercent", L.threshold)}
-        </div>
+        {percentField("contingencyPercent", L.contingency)}
         <FormField
           id="freight-setting-note"
           label={L.note}

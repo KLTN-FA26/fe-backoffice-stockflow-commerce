@@ -14,9 +14,7 @@ import { OrderRefusalAlert } from "../OrderRefusalAlert";
 import { NoteField, ReasonSelectField } from "../ReasonDialogFields";
 
 import { RedeliveryFeeField } from "./RedeliveryFeeField";
-import { RedeliveryFeeSuggestion } from "./RedeliveryFeeSuggestion";
 import { RedeliveryModeField } from "./RedeliveryModeField";
-import { RedeliverySuggestionHistory } from "./RedeliverySuggestionHistory";
 import { useRedeliveryForm } from "./useRedeliveryForm";
 
 import type { useDecideRedelivery } from "../../delivery-failure-mutations";
@@ -30,8 +28,8 @@ const CAUSE_OPTIONS = ORDER_DELIVERY_FAILURE_REASONS.map((value) => ({
 }));
 
 /**
- * Form quyết định giao lại (§2.C): cách giao lại, đợt đi kèm (chỉ hiển thị), nguyên nhân thực tế, phí giao lại bắt buộc +
- * gợi ý phí + lịch sử gợi ý, ghi chú, các câu nhắc. UI-only — Backend phải re-check (§3.1).
+ * Form quyết định giao lại (§2.C): cách giao lại, đợt đi kèm (chỉ hiển thị), nguyên nhân thực tế, phí giao lại bắt buộc
+ * (Sale tự nhập — quyết định 02/12/2026: không còn gợi ý phí), ghi chú, các câu nhắc. UI-only — Backend phải re-check (§3.1).
  */
 export function RedeliveryDecisionForm({
   failure,
@@ -82,19 +80,7 @@ export function RedeliveryDecisionForm({
         onChange={form.changeFee}
         onBlur={form.touchFee}
         lock={form.lock}
-        error={errors.fee?.message ?? errors.feeSuggestionId?.message}
-        suggestion={
-          <RedeliveryFeeSuggestion
-            key={mode}
-            orderId={failure.orderId}
-            caseId={failure.caseId}
-            mode={mode}
-            nextBatchId={form.nextBatchId}
-            locked={form.lock !== null}
-            onSeen={form.seeSuggestion}
-            onUse={(amount) => form.changeFee(String(amount))}
-          />
-        }
+        error={errors.fee?.message}
       />
       <NoteField
         label={D.note}
@@ -114,7 +100,6 @@ export function RedeliveryDecisionForm({
         <span className="block">{D.hintFee}</span>
         {previousFee && <span className="block">{D.hintPreviousFee(previousFee)}</span>}
       </Notice>
-      <RedeliverySuggestionHistory orderId={failure.orderId} caseId={failure.caseId} />
       {form.refusal && <OrderRefusalAlert view={form.refusal} />}
     </FormDialogBody>
   );

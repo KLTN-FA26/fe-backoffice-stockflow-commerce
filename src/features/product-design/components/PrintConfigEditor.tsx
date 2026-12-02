@@ -138,7 +138,8 @@ export function PrintConfigEditor({ header, onCancel, ...args }: PrintConfigEdit
           saved={storedRules}
         />
       )}
-      {editor.kind && (
+      {/* A cup has no value left that the file cannot tell (material from `stock:<code>`, rim measured). */}
+      {editor.kind === "parametric-bag" && (
         <PrintDefaultsForm
           kind={editor.kind}
           register={form.register}

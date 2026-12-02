@@ -346,27 +346,18 @@ const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
 /**
- * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1, phí vận chuyển theo ngân sách xe VC-12 … VC-15): Sale đọc
- * tham số vận chuyển; Quản lý kinh doanh đọc / sửa tham số, đọc công tắc ghép đơn, đọc / duyệt yêu cầu vượt ngân sách, đọc báo
- * cáo lãi lỗ; Kế toán đọc báo cáo lãi lỗ.
+ * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Sale đọc % dự phòng của ước tính báo giá;
+ * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
  */
 const GRANTS: typeof GRANTS_20261129 = {
   sale: [...GRANTS_20261129.sale, "sales-freight-budget-settings:READ"],
   salesManager: [
     ...GRANTS_20261129.salesManager,
     "fulfillment-consolidation-settings:READ",
-    "fulfillment-freight-overruns:APPROVE",
-    "fulfillment-freight-overruns:READ",
-    "reporting-freight-pnl:READ",
-    "reporting-freight-pnl:VIEW_PAGE",
     "sales-freight-budget-settings:READ",
     "sales-freight-budget-settings:UPDATE",
   ],
-  accountant: [
-    ...GRANTS_20261129.accountant,
-    "reporting-freight-pnl:READ",
-    "reporting-freight-pnl:VIEW_PAGE",
-  ],
+  accountant: [...GRANTS_20261129.accountant],
 };
 
 describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () => {
@@ -436,7 +427,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Duyệt & điều phối",
         [
           "quotes:Duyệt giá & báo giá",
-          "freight-overruns:Duyệt giá xe vượt ngân sách",
           "contracts:Duyệt điều khoản & ký",
           "assignment:Phân công khách",
           "leads:Khách tiềm năng",
@@ -473,14 +463,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "freight-settings:Tham số vận chuyển",
         ],
       ],
-      [
-        "Báo cáo & đối chiếu",
-        [
-          "receivables:Công nợ phải thu",
-          "stock-summary:Xuất–nhập–tồn",
-          "freight-pnl:Lãi lỗ vận chuyển",
-        ],
-      ],
+      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất–nhập–tồn"]],
       [
         "Tra cứu ít dùng",
         [
@@ -503,7 +486,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "installments:Đợt thanh toán",
           "payment-receipts:Phiếu thu",
           "receivables:Công nợ phải thu",
-          "freight-pnl:Lãi lỗ vận chuyển",
         ],
       ],
       [
@@ -629,5 +611,70 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     const titles = NAV_GROUPS.map((group) => group.title);
     expect(resolveNav("all", () => true).map((group) => group.title)).toEqual(titles);
     expect(resolveNav(undefined, () => true).map((group) => group.title)).toEqual(titles);
+  });
+
+  it("hồ sơ Kho giữ nguyên bố cục danh mục NAV_GROUPS (không có nhóm riêng, không nhóm Khác)", () => {
+    const titles = NAV_GROUPS.map((group) => group.title);
+    expect(resolveNav("warehouse", () => true, ["warehouse"]).map((group) => group.title)).toEqual(
+      titles,
+    );
+  });
+});
+
+describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", () => {
+  const collectionsGroup = (flag: boolean) => {
+    const held = new Set<string>(GRANTS.accountant);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav(
+      "finance",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
+    return groups.find((group) => group.title === "Thu tiền & công nợ")?.items.map((i) => i.id);
+  };
+
+  it("cờ bật: 'Cần thu' đứng ngay sau 'Đợt thanh toán'", () => {
+    expect(collectionsGroup(true)).toEqual([
+      "bank-transactions",
+      "installments",
+      "assistant-collections",
+      "payment-receipts",
+      "receivables",
+    ]);
+  });
+
+  it("cờ tắt: không có mục trợ lý", () => {
+    expect(collectionsGroup(false)).not.toContain("assistant-collections");
+  });
+});
+
+describe("mục trợ lý AI trong hồ sơ Kinh doanh (quyết định 5)", () => {
+  const moneyGroup = (grants: readonly PermissionCode[], flag: boolean) => {
+    const held = new Set<string>(grants);
+    const can = (code: PermissionCode) => held.has(code);
+    const groups = resolveNav(
+      "sales",
+      navItemVisibility(can, flag),
+      matchingWorkProfiles(can),
+      flag,
+    );
+    return groups.flatMap((group) => group.items.map((item) => item.id));
+  };
+  const withRead: PermissionCode[] = [...GRANTS.sale, "payment-installments:READ"];
+
+  it("Sale có payment-installments:READ + cờ bật → thấy 'Cần thu' ngay sau 'Đợt thanh toán'", () => {
+    const ids = moneyGroup(withRead, true);
+    expect(ids).toContain("installments");
+    expect(ids[ids.indexOf("installments") + 1]).toBe("assistant-collections");
+  });
+
+  it("cờ tắt → không có 'Cần thu', dù đủ quyền", () => {
+    expect(moneyGroup(withRead, false)).not.toContain("assistant-collections");
+  });
+
+  it("thiếu payment-installments:READ → không thấy, dù cờ bật", () => {
+    const without = GRANTS.sale.filter((code) => code !== "payment-installments:READ");
+    expect(moneyGroup(without, true)).not.toContain("assistant-collections");
   });
 });

@@ -1,13 +1,14 @@
 "use client";
 
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
+import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
-  FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -40,6 +41,7 @@ import {
   History as HistoryIcon,
   Landmark,
   BadgeDollarSign,
+  HandCoins,
   LayoutDashboard,
   ListChecks,
   Map as MapIcon,
@@ -52,9 +54,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
-  RadioTower,
   ReceiptText,
-  Scale,
   Settings2,
   ShieldCheck,
   ShieldAlert,
@@ -66,6 +66,7 @@ import {
   SlidersHorizontal,
   Tag,
   Tags,
+  ThumbsDown,
   Truck,
   TruckElectric,
   Undo2,
@@ -94,7 +95,6 @@ import {
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   CUSTOMER_PRICE_UI_LABELS,
   DELIVERY_FAILURE_LABELS,
-  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
@@ -132,7 +132,7 @@ import {
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
-import { PRINT_CONFIG_SEGMENT } from "@/constants/routes";
+import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
 import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
@@ -171,6 +171,7 @@ import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/works
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+import { useAssistantUi } from "@/providers/assistant-ui";
 import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
@@ -190,8 +191,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
-import { WorkProfileSwitcher } from "./WorkProfileSwitcher";
-import { navItemLabel, resolveProfileNav, useWorkProfile } from "./work-profiles";
+import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
 
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
@@ -231,6 +231,8 @@ export interface NavItem {
   ) => BreadcrumbItem[];
   /** Route anh em chia chung mục menu này (vd tab "Dự án"): sáng menu và breadcrumb theo mục. */
   matchPrefixes?: readonly string[];
+  /** Mục của trợ lý AI: chỉ hiện khi bật cờ `ASSISTANT_UI` (kế hoạch v2 §3 "Cờ tính năng"). Không khai báo = như cũ. */
+  assistantOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -407,15 +409,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.quotes.list,
         icon: FileSignature,
         permission: QUOTE_PERMISSIONS.viewPage,
-      },
-      {
-        // VC-12: giá xe vượt ngân sách chuyến chờ Quản lý kinh doanh duyệt — cạnh báo giá (nơi ra ngân sách vận chuyển).
-        // Resource `fulfillment-freight-overruns` không có VIEW_PAGE: cổng theo READ (Điều phối cũng xem kết quả)
-        id: "freight-overruns",
-        label: NAV_ITEM_LABELS.freightOverruns,
-        href: ADMIN_ROUTES.freightOverruns.list,
-        icon: Scale,
-        permission: FREIGHT_OVERRUN_PERMISSIONS.read,
       },
       {
         id: "contracts",
@@ -637,15 +630,6 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
       },
       {
-        // VC-15: lãi lỗ vận chuyển (phí thu khách so với cước đã đặt) — BE `reporting-freight-pnl`, cạnh báo cáo XNT
-        id: "freight-pnl",
-        label: NAV_ITEM_LABELS.freightPnl,
-        href: ADMIN_ROUTES.reports.freightPnl,
-        icon: ChartColumn,
-        permission: FREIGHT_REPORT_PERMISSIONS.viewPage,
-        allPermissions: [FREIGHT_REPORT_PERMISSIONS.read],
-      },
-      {
         // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
         id: "lot-trace",
         label: NAV_ITEM_LABELS.lotTrace,
@@ -683,14 +667,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.loads.list,
         icon: Truck,
         permission: SHIPMENT_PERMISSIONS.viewPage,
-      },
-      {
-        id: "carrier-events",
-        label: UI_LABELS.shipping.carrierEvents.title,
-        href: ADMIN_ROUTES.carrierEvents,
-        icon: RadioTower,
-        // Nhật ký sự kiện webhook và danh sách lỗi: resource `fulfillment-carrier-events` chỉ có READ / UPDATE (không VIEW_PAGE)
-        permission: FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
       },
       {
         id: "load-estimate-trial",
@@ -848,7 +824,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: IDENTITY_PERMISSIONS.rbacRead,
       },
       {
-        // VC-13, VC-14: % dự phòng, ngưỡng duyệt (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
         // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
         id: "freight-settings",
         label: NAV_ITEM_LABELS.freightSettings,
@@ -862,6 +838,90 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** Một mục menu của trợ lý AI: nằm trong nhóm `groupTitle`, ngay sau mục `afterId` (`null` = cuối nhóm). */
+export interface AssistantNavEntry {
+  groupTitle: string;
+  afterId: string | null;
+  item: NavItem;
+}
+
+/**
+ * Mục menu của trợ lý AI (kế hoạch v2 FE-2, FE-3, FE-7) — khai RIÊNG, không nằm trong literal `NAV_GROUPS`: cờ
+ * `ASSISTANT_UI` tắt thì danh mục giống hệt trước khi có trợ lý (test cũ so đúng danh sách từng nhóm). Chèn vào bằng
+ * `navGroupsFor(true)`. `assistantOnly` giữ làm lớp phòng thủ thứ hai trong `navItemVisibility`.
+ */
+export const ASSISTANT_NAV_ENTRIES: readonly AssistantNavEntry[] = [
+  {
+    groupTitle: PRODUCTION_LABELS.navGroup,
+    afterId: "production-orders",
+    item: {
+      // Trợ lý AI (kế hoạch v2 FE-3): lệnh sản xuất trễ / có nguy cơ trễ cần đôn đốc. Chỉ hiện khi bật cờ.
+      // BE `GET /assistant/production-follow-ups` gate `production-orders:READ` — BE kiểm lại.
+      id: "assistant-follow-ups",
+      label: ASSISTANT_NAV_LABELS.followUps,
+      href: ASSISTANT_ROUTES.productionFollowUps,
+      icon: CalendarClock,
+      permission: ASSISTANT_PERMISSIONS.productionFollowUps,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: PAYMENT_LABELS.navGroup,
+    afterId: "installments",
+    item: {
+      // Trợ lý AI (kế hoạch v2 FE-2): đợt quá hạn / tới hạn trong 7 ngày, xếp theo mức cần đòi. Chỉ hiện khi bật cờ.
+      // BE `GET /assistant/collections` gate `payment-installments:READ` — BE kiểm lại.
+      id: "assistant-collections",
+      label: ASSISTANT_NAV_LABELS.collections,
+      href: ASSISTANT_ROUTES.collections,
+      icon: HandCoins,
+      permission: ASSISTANT_PERMISSIONS.collections,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: NAV_GROUP_LABELS.system,
+    afterId: null,
+    item: {
+      // Trợ lý AI (contract §5.1): câu trả lời bị chấm, để quản trị chép thành ca kiểm thử
+      id: "assistant-feedback",
+      label: ASSISTANT_ADMIN_NAV_LABELS.markedAnswers,
+      href: ASSISTANT_ROUTES.markedAnswers,
+      icon: ThumbsDown,
+      permission: ASSISTANT_PERMISSIONS.feedbackRead,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: NAV_GROUP_LABELS.system,
+    afterId: null,
+    item: {
+      // Trợ lý AI (contract §5.2): lượt dùng theo ngày, tính năng, vai trò
+      id: "assistant-usage",
+      label: ASSISTANT_ADMIN_NAV_LABELS.usage,
+      href: ASSISTANT_ROUTES.usage,
+      icon: ChartColumn,
+      permission: ASSISTANT_PERMISSIONS.usageRead,
+      assistantOnly: true,
+    },
+  },
+];
+
+/** Danh mục menu theo cờ trợ lý: tắt → đúng `NAV_GROUPS`; bật → chèn `ASSISTANT_NAV_ENTRIES` vào đúng chỗ. Hàm thuần. */
+export function navGroupsFor(assistantUi: boolean): NavGroup[] {
+  if (!assistantUi) return NAV_GROUPS;
+  return NAV_GROUPS.map((navGroup) => {
+    const entries = ASSISTANT_NAV_ENTRIES.filter((entry) => entry.groupTitle === navGroup.title);
+    if (entries.length === 0) return navGroup;
+    const items = [...navGroup.items];
+    for (const entry of entries) {
+      const after = entry.afterId === null ? -1 : items.findIndex((i) => i.id === entry.afterId);
+      items.splice(after === -1 ? items.length : after + 1, 0, entry.item);
+    }
+    return { ...navGroup, items };
+  });
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Breadcrumb helper                                                        */
@@ -896,8 +956,11 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
 /** Luật thấy một mục theo bộ kiểm quyền `can` — thiếu mã bắt buộc thì ẩn; mục không khai quyền luôn hiện. */
 export function navItemVisibility(
   can: (code: PermissionCode) => boolean,
+  /** Cờ trợ lý AI; tắt (mặc định) → ẩn mục `assistantOnly`. */
+  assistantUi = false,
 ): (item: NavItem) => boolean {
   return (item) =>
+    (!item.assistantOnly || assistantUi) &&
     (!item.permission || can(item.permission)) &&
     (!item.anyPermission || item.anyPermission.some(can)) &&
     (!item.allPermissions || item.allPermissions.every(can)) &&
@@ -906,12 +969,16 @@ export function navItemVisibility(
 
 /** Required capabilities fail closed; unassigned items remain visible. */
 export function useCanSeeNavItem(): (item: NavItem) => boolean {
-  return navItemVisibility(usePermissionChecker());
+  return navItemVisibility(usePermissionChecker(), useAssistantUi());
 }
 
 /** Mỗi mục tự gate theo quyền của chính nó; nhóm không còn mục nào thì bỏ (không hiện tiêu đề rỗng). */
-export function visibleNavGroups(canSeeItem: (item: NavItem) => boolean): NavGroup[] {
-  return resolveNav("all", canSeeItem);
+export function visibleNavGroups(
+  canSeeItem: (item: NavItem) => boolean,
+  /** Cờ `ASSISTANT_UI`: bật → có mục trợ lý (`navGroupsFor`). */
+  assistantUi = false,
+): NavGroup[] {
+  return resolveNav("all", canSeeItem, [], assistantUi);
 }
 
 /**
@@ -923,8 +990,16 @@ export function resolveNav(
   canSeeItem: (item: NavItem) => boolean,
   /** Hồ sơ người dùng khớp: ≥ 2 → không ẩn mục nào của hồ sơ (QUYET-DINH B7). */
   matching: readonly WorkProfileKey[] = [],
+  /** Cờ `ASSISTANT_UI`: bật → có mục trợ lý; tắt → mục trợ lý không có trong danh mục, id trong hồ sơ bị bỏ qua. */
+  assistantUi = false,
 ): NavGroup[] {
-  return resolveProfileNav(NAV_GROUPS, profile, canSeeItem, matching);
+  return resolveProfileNav(
+    navGroupsFor(assistantUi),
+    profile,
+    canSeeItem,
+    matching,
+    workProfilesFor(assistantUi),
+  );
 }
 
 /** Độ dài tiền tố href (hoặc `matchPrefixes`) khớp `pathname`; 0 = không khớp. */
@@ -960,8 +1035,9 @@ export function findActiveNavHref(
 function findNavItem(
   pathname: string,
   canSeeItem: (item: NavItem) => boolean,
+  assistantUi: boolean,
 ): NavItem | undefined {
-  const items = NAV_GROUPS.flatMap((group) => group.items);
+  const items = navGroupsFor(assistantUi).flatMap((group) => group.items);
   const best = items
     .map((item) => ({ item, length: matchLength(item, pathname), seen: canSeeItem(item) }))
     .filter((entry) => entry.length > 0)
@@ -989,13 +1065,15 @@ export function buildBreadcrumbItems(
   labelFor: (id: string) => string | undefined = () => undefined,
   /** Nhãn mục menu theo hồ sơ công việc đang dùng (`navItemLabel`) — breadcrumb đổi tên theo menu. */
   itemLabel: (item: NavItem) => string = (item) => item.label,
+  /** Cờ `ASSISTANT_UI`: bật → trang trợ lý có mục menu cho breadcrumb. */
+  assistantUi = false,
 ): BreadcrumbItem[] {
   const items: BreadcrumbItem[] = [
     { label: UI_LABELS.shell.breadcrumbRoot, href: ADMIN_ROUTES.home },
   ];
   if (pathname === ADMIN_ROUTES.home) return items;
 
-  const navItem = findNavItem(pathname, canSeeItem);
+  const navItem = findNavItem(pathname, canSeeItem, assistantUi);
   if (!navItem) return items;
 
   // Route anh em (`matchPrefixes`) là trang gốc của chính nó: chỉ hiện tên mục menu.
@@ -1025,10 +1103,27 @@ export function buildBreadcrumbItems(
     // Object.hasOwn: đoạn URL như "constructor" không được trả về hàm của Object.prototype
     const subpage =
       rest.length >= 2 && Object.hasOwn(SUBPAGE_LABELS, last) ? SUBPAGE_LABELS[last] : undefined;
+    // `/products/<id>/variants/<variantId>[/print-config]`: "… / <mã sản phẩm> / <SKU> [/ Cấu hình in]", mỗi đoạn dẫn
+    // về trang của nó (sản phẩm, biến thể).
+    if (rest[1] === VARIANTS_SEGMENT && rest.length >= 3) {
+      const [id = "", , variantId = ""] = rest;
+      items.push({
+        label: labelFor(id) ?? readableSegment(id),
+        href: linkable ? `${navItem.href}/${id}` : undefined,
+      });
+      items.push({
+        label: labelFor(variantId) ?? readableSegment(variantId),
+        href:
+          subpage && linkable
+            ? `${navItem.href}/${id}/${VARIANTS_SEGMENT}/${variantId}`
+            : undefined,
+      });
+      if (subpage) items.push({ label: subpage });
+      return items;
+    }
     if (subpage) {
-      // Trang nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`, `<id>/variants/<variantId>/print-config`): bản ghi
-      // vẫn là đoạn đầu tiên, nên "… / <mã sản phẩm> / Cấu hình in" dẫn về đúng trang chi tiết sản phẩm.
-      const deep = last === "print" || last === PRINT_CONFIG_SEGMENT;
+      // Trang nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`): bản ghi vẫn là đoạn đầu tiên.
+      const deep = last === "print";
       const id = (deep ? rest.slice(0, 1) : rest.slice(0, -1)).join("/");
       items.push({
         label: labelFor(id) ?? readableSegment(id),
@@ -1082,12 +1177,9 @@ function SidebarCollapseButton() {
 interface BackofficeSidebarProps {
   /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
   groups: readonly NavGroup[];
-  profile: WorkProfileChoice | undefined;
-  matching: readonly WorkProfileKey[];
-  onProfileChange: (choice: WorkProfileChoice) => void;
 }
 
-function BackofficeSidebar({ groups, profile, matching, onProfileChange }: BackofficeSidebarProps) {
+function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
   const pathname = usePathname();
 
   const chatBadge = useStaffChatBadge();
@@ -1130,12 +1222,6 @@ function BackofficeSidebar({ groups, profile, matching, onProfileChange }: Backo
 
       <SidebarFooterBar
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
-        profileSwitcher={
-          // Chỉ người khớp nhiều hồ sơ (quản trị, nhiều vai trò) mới chọn bố cục; một hồ sơ thì bố cục cố định (§E1)
-          profile && matching.length > 1 ? (
-            <WorkProfileSwitcher value={profile} matching={matching} onChange={onProfileChange} />
-          ) : undefined
-        }
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
       <SidebarRail />
@@ -1151,8 +1237,9 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const canSeeItem = useCanSeeNavItem();
-  const { profile, matching, setProfile } = useWorkProfile();
-  const groups = resolveNav(profile, canSeeItem, matching);
+  const assistantUi = useAssistantUi();
+  const { profile, matching } = useWorkProfile();
+  const groups = resolveNav(profile, canSeeItem, matching, assistantUi);
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
   // Sidebar điều khiển từ đây: đang mở rộng mà bấm thu/mở (nút, Ctrl/⌘+B) = thoát chế độ mở rộng
@@ -1173,6 +1260,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
     canSeeItem,
     (id) => breadcrumbLabels[id],
     (item) => resolvedLabels.get(item.id) ?? navItemLabel(profile, item),
+    assistantUi,
   );
 
   return (
@@ -1191,12 +1279,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar
-          groups={groups}
-          profile={profile}
-          matching={matching}
-          onProfileChange={setProfile}
-        />
+        <BackofficeSidebar groups={groups} />
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}

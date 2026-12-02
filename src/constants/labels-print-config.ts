@@ -140,14 +140,13 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   summary: {
     kind: "Loại sản phẩm",
     measuredTitle: "Số đo lấy từ file 3D",
-    /** Số file 3D không cho biết (chất liệu, gập miệng, quai): sau khi lưu là số đã chọn, không còn là "mặc định". */
+    /** Số file 3D không cho biết (gập miệng, quai của túi): sau khi lưu là số đã chọn, không còn là "mặc định". */
     defaultsTitle: "Số không lấy từ file 3D",
     rulesTitle: "Ràng buộc file",
     rules: {
       minDpi: "Độ phân giải tối thiểu",
       maxFileSizeMb: "Dung lượng tối đa mỗi ảnh",
-      colorMode: "Hệ màu",
-      maxColors: "Số màu mực tối đa",
+      printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh",
       allowedFontCodes: "Font được dùng",
     },
@@ -211,17 +210,16 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   },
   advanced: {
     title: "Số không lấy từ file 3D (cần xác nhận với nhà in)",
-    note: "File 3D không cho biết chất liệu, gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
+    note: "File 3D không cho biết gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Chất liệu đọc từ file. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
     fields: {
-      cupMaterial: "Chất liệu ly",
-      bagMaterial: "Chất liệu túi",
       handle: "Quai túi",
       topFoldMm: "Gập miệng túi (mm)",
     },
     cupMaterials: {
       "paper-white": "Giấy trắng",
       kraft: "Giấy kraft",
-      "pet-clear": "Nhựa PET trong",
+      "pet-clear": "Nhựa PET",
+      pp: "Nhựa PP",
     },
     bagMaterials: { "kraft-brown": "Kraft nâu", "kraft-white": "Kraft trắng" },
     handles: { twisted: "Quai xoắn", flat: "Quai dẹt", none: "Không quai" },
@@ -242,15 +240,16 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     note: "Giới hạn file ảnh mà khách được tải lên khi thiết kế trên cấu hình in này. Studio nhắc khách theo các giá trị này.",
     fields: {
       minDpi: "Độ phân giải tối thiểu (dpi)",
-      colorMode: "Hệ màu",
+      printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh khách được tải lên",
       maxFileSizeMb: "Dung lượng tối đa mỗi ảnh (MB)",
-      maxColors: "Số màu mực tối đa",
       allowedFontCodes: "Font được dùng",
     },
-    colorModes: { CMYK: "CMYK (in offset)", RGB: "RGB" },
+    /** kltn-docs 01 §4.10 (chốt 2026-12-02): thay hệ màu và số màu tối đa. */
+    printColors: { FULL_COLOR: "In màu", BLACK_ONLY: "Chỉ in đen" },
+    printColorNote:
+      "Chỉ in đen: chữ, nét vẽ, nền chỉ dùng màu đen; phần không in là màu của ly. Ảnh khách tải lên giữ nguyên, Điều phối sản xuất kiểm khi duyệt.",
     formats: { "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WebP" },
-    noColorLimit: "Không giới hạn",
     fontsAll: "Mọi font",
     fontsOnly: "Chỉ các font được chọn",
     fontsGroup: "Danh sách font",
@@ -268,8 +267,8 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     },
   },
   defaultRows: {
-    cupMaterial: "Chất liệu ly",
-    bagMaterial: "Chất liệu túi",
+    /** Chất liệu đọc từ tên vật liệu `stock:<mã>` của phần in trong file (kltn-docs 01 §4.10, 2026-12-02). */
+    material: "Chất liệu (đọc từ file)",
     handle: "Quai túi",
     topFoldMm: "Gập miệng túi",
   },
@@ -387,8 +386,8 @@ export const PRINT_CONFIG_PAGE_LABELS = {
   cartonMissing: {
     title: "Biến thể chưa có quy cách thùng.",
     description:
-      "Khách vẫn thiết kế được nhưng không gửi duyệt được cho tới khi biến thể có đơn vị thùng. Khai báo ở panel biến thể của sản phẩm:",
-    link: "mở sản phẩm",
+      "Khách vẫn thiết kế được nhưng không gửi duyệt được cho tới khi biến thể có đơn vị thùng. Khai báo ở trang biến thể:",
+    link: "mở biến thể",
   },
   notCustomizable: {
     title: "Sản phẩm này không có cấu hình in",

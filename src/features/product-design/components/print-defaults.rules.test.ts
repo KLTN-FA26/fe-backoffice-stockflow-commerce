@@ -71,8 +71,6 @@ describe("printDefaultsSchema: the file rules (BE PrintConfigRules)", () => {
     ["minDpi", 2400, 2401],
     ["maxFileSizeMb", 1, 0],
     ["maxFileSizeMb", 50, 51],
-    ["maxColors", 1, 0],
-    ["maxColors", 12, 13],
   ] as const)("%s: %d passes, %d is refused on that field", (field, ok, over) => {
     expect(refused(printDefaultsSchema, rules({ [field]: ok }))).toEqual([]);
     expect(refused(printDefaultsSchema, rules({ [field]: over })).map(([path]) => path)).toEqual([
@@ -80,16 +78,11 @@ describe("printDefaultsSchema: the file rules (BE PrintConfigRules)", () => {
     ]);
   });
 
-  it("maxColors 13 → Từ 1 đến 12", () => {
-    expect(refused(printDefaultsSchema, rules({ maxColors: 13 }))).toEqual([
-      ["maxColors", "Từ 1 đến 12."],
-    ]);
-  });
-
-  it("maxColors null is no limit; a half-typed number is refused", () => {
-    expect(refused(printDefaultsSchema, rules({ maxColors: null }))).toEqual([]);
-    expect(refused(printDefaultsSchema, rules({ maxColors: Number.NaN }))).toEqual([
-      ["maxColors", "Nhập một số."],
+  it("printColor is In màu or Chỉ in đen only (kltn-docs 01 §4.10, 2026-12-02)", () => {
+    expect(refused(printDefaultsSchema, rules({ printColor: "BLACK_ONLY" }))).toEqual([]);
+    const parsed = printDefaultsSchema.safeParse({ ...rules({}), printColor: "CMYK" });
+    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.path.join("."))).toEqual([
+      "printColor",
     ]);
   });
 

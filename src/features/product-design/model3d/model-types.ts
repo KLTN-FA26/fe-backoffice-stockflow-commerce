@@ -1,7 +1,7 @@
 // Ported from stockflow-storefront src/features/product-design/engine/template/schema.ts
 import { z } from "zod";
 
-import { MODEL3D_LIMITS } from "@/constants/numbers";
+import { MODEL3D_LIMITS, PRINT_CONFIG_LIMITS } from "@/constants/numbers";
 
 import { cupSector, isCylindricalCup } from "./cup-sector";
 
@@ -23,7 +23,8 @@ export const cupModelSchema = z.object({
   rimMm: offsetMm,
   bandTopOffsetMm: offsetMm,
   bandBottomOffsetMm: offsetMm,
-  material: z.enum(["paper-white", "kraft", "pet-clear"]),
+  // kltn-docs 01 §4.10: paper, kraft, PET and PP (PP added 2026-12-02), read from the file's `stock:<code>`
+  material: z.enum(PRINT_CONFIG_LIMITS.cupMaterials),
 });
 
 export const bagModelSchema = z.object({
@@ -33,7 +34,7 @@ export const bagModelSchema = z.object({
   heightMm: lengthMm,
   topFoldMm: offsetMm,
   handle: z.enum(["twisted", "flat", "none"]),
-  material: z.enum(["kraft-brown", "kraft-white"]),
+  material: z.enum(PRINT_CONFIG_LIMITS.bagMaterials),
 });
 
 /** glTF port: accepted by the contract but not enabled in v1. */
@@ -98,10 +99,9 @@ export const customizationTemplateSchema = z
     /** The template hangs off the variant (BE decision D5). */
     sku: z.string().min(1),
     minDpi: z.number().positive(),
-    colorMode: z.enum(["RGB", "CMYK"]),
+    printColor: z.enum(PRINT_CONFIG_LIMITS.printColors),
     allowedFileFormats: z.array(z.string().min(1)),
     maxFileSizeMb: z.number().positive(),
-    maxColors: z.number().int().positive().nullable(),
     /** `null` = every font in the FE registry. */
     allowedFontCodes: z.array(z.string().min(1)).nullable(),
     model: productModelSchema,

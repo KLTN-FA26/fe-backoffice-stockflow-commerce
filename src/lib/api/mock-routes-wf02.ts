@@ -17,7 +17,7 @@ export function registerWf02MockRoutes(): void {
   // Giấy tờ WF-05 (BE feat/business-documents): đăng ký ở đây vì nhóm này chạy trước module đơn / thanh toán / hoá đơn
   registerBusinessDocumentMockRoutes();
   registerQuoteMockRoutes();
-  // Phí vận chuyển theo ngân sách xe (HOP-DONG-API shipping-fee §3.3): /budget, ước tính của báo giá, sổ địa chỉ.
+  // Sổ địa chỉ giao của khách (HOP-DONG-API shipping-fee §3.3; không còn ước tính ngân sách vận chuyển).
   registerQuoteFreightMockRoutes();
   registerContractMockRoutes();
   registerContractEsignMockRoutes();

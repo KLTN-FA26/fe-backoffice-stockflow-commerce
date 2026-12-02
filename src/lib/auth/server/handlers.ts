@@ -213,7 +213,7 @@ const SAFE_REQUEST_HEADERS = [
 ] as const;
 const SAFE_RESPONSE_HEADERS = ["Content-Type", "Content-Disposition"] as const;
 // Check parsed JSON too, so escaped property names/strings cannot bypass filtering.
-function containsCredential(value: unknown, token: string): boolean {
+export function containsCredential(value: unknown, token: string): boolean {
   if (typeof value === "string") return value.includes(token);
   if (Array.isArray(value)) return value.some((item: unknown) => containsCredential(item, token));
   if (typeof value === "object" && value !== null)

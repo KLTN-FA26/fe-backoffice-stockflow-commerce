@@ -31,6 +31,7 @@ import { OrderPermissionGate } from "./OrderPermissionGate";
 import { LineProductionOrdersView, ProductionStatusNotice } from "./OrderProductionOrders";
 import { OrderDetailSkeleton } from "./OrderSkeletons";
 
+import type { OrderAssistantSlot } from "../assistant-slot";
 import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
@@ -44,6 +45,8 @@ interface OrderDetailProps {
   settlementSlot?: OrderSettlementSlot;
   /** Khe "Trả hàng" (WF-05 BO-13 — xem `returns-slot.ts`). */
   returnsSlot?: OrderReturnsSlot;
+  /** Khe trợ lý "Vì sao đơn chưa chạy?" (xem `assistant-slot.ts`). */
+  assistantSlot?: OrderAssistantSlot;
   /** Khe nút chuyển nhanh sang màn kho / vận chuyển của đơn (WF-04 — xem `flow-slot.ts`). */
   flowSlot?: OrderFlowSlot;
 }
@@ -53,6 +56,7 @@ export function OrderDetail({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  assistantSlot,
   flowSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
@@ -63,6 +67,7 @@ export function OrderDetail({
         estimateSlot={estimateSlot}
         settlementSlot={settlementSlot}
         returnsSlot={returnsSlot}
+        assistantSlot={assistantSlot}
         flowSlot={flowSlot}
       />
     </OrderPermissionGate>
@@ -74,12 +79,14 @@ function OrderDetailContent({
   estimateSlot,
   settlementSlot,
   returnsSlot,
+  assistantSlot,
   flowSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
   settlementSlot?: OrderSettlementSlot;
   returnsSlot?: OrderReturnsSlot;
+  assistantSlot?: OrderAssistantSlot;
   flowSlot?: OrderFlowSlot;
 }) {
   const can = usePermissionChecker();
@@ -163,6 +170,7 @@ function OrderDetailContent({
         }
       />
       <OrderInfoCard order={order} can={can} />
+      {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
 
       {/* Dữ liệu xem / thao tác nhiều nhất hiện thẳng: cờ trễ, tình trạng sản xuất, dòng hàng */}
       <div className="mb-6 space-y-5">
