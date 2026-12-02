@@ -27,7 +27,10 @@ export function FtlLoadCards({
     <>
       <ControlledCancelNotice load={load} />
       <CarrierBookingNotice load={load} />
-      <HandoverWarningsNotice warnings={load.handoverWarnings ?? []} />
+      <HandoverWarningsNotice
+        warnings={load.handoverWarnings ?? []}
+        load={{ loadId: load.loadId, code: load.code }}
+      />
       <PlanVehicleCard load={load} />
       <BookingCard load={load} actions={actions} onOpen={onOpen} />
       <CarrierOrderNotice load={load} />
