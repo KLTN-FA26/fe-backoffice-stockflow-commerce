@@ -126,6 +126,17 @@ function mergeStoredConfig(
   };
 }
 
+type ProductSortKey = "code" | "name" | "status";
+
+/** `key,asc|desc` trên URL → sort hợp lệ; thiếu / sai khoá → null (không sort, BE dùng mặc định). */
+function parseProductSort(
+  value: string | null,
+): { key: ProductSortKey; direction: "asc" | "desc" } | null {
+  const [key, direction] = (value ?? "").split(",");
+  if (key !== "code" && key !== "name" && key !== "status") return null;
+  return { key, direction: direction === "desc" ? "desc" : "asc" };
+}
+
 export function ProductList() {
   const router = useRouter();
   const canCreateProduct = useCan(PRODUCT_PERMISSIONS.create);
@@ -139,10 +150,10 @@ export function ProductList() {
   );
   const [prodSelectedKeys, setProdSelectedKeys] = useState<Set<string>>(new Set());
   const [productPageSize, setProductPageSize] = useState<number>(PAGE_SIZE.md);
-  const [productSort, setProductSort] = useState<{
-    key: "code" | "name" | "status";
-    direction: "asc" | "desc";
-  }>({ key: "code", direction: "asc" });
+  // Sắp xếp trên URL (`productSort=code,asc`). Chưa bấm cột → null: không gửi `sort`, BE dùng thứ tự
+  // mặc định (mới cập nhật trước) và bảng không hiện mũi tên sort nào.
+  const [productSortParam, setProductSortParam] = useQueryState("productSort", parseAsString);
+  const productSort = parseProductSort(productSortParam);
 
   // Lọc danh mục / thương hiệu (BE `GET /products?categoryId=&brandId=`) — trên URL như các lọc khác
   const [categoryFilter, setCategoryFilter] = useQueryState("productCategory", parseAsString);
@@ -168,7 +179,7 @@ export function ProductList() {
     status: productFilters.status.length > 0 ? productFilters.status : undefined,
     categoryId: categoryFilter ?? undefined,
     brandId: brandFilter ?? undefined,
-    sort: `${productSort.key},${productSort.direction}`,
+    sort: productSort ? `${productSort.key},${productSort.direction}` : undefined,
   });
   // Danh mục chỉ còn cho ô lọc + chip "Danh mục" — tên ở cột lấy `categoryName` trên dòng (issue #286),
   // nên danh mục tải chậm / lỗi không chặn bảng.
@@ -435,6 +446,7 @@ export function ProductList() {
           void setBrandFilter(null);
           void setCodeFilter(null);
           void setNameFilter(null);
+          void setProductSortParam(null);
         }}
         hasPanelFilter={hasFacet}
         onClearPanelFilters={() => {
@@ -534,12 +546,12 @@ export function ProductList() {
           },
         }}
         serverSorting={{
-          key: productSort.key === "code" ? "productId" : productSort.key,
-          direction: productSort.direction,
+          key: productSort ? (productSort.key === "code" ? "productId" : productSort.key) : null,
+          direction: productSort?.direction ?? "asc",
           onChange: (key, direction) => {
             const backendKey = key === "productId" ? "code" : key;
             if (backendKey === "code" || backendKey === "name" || backendKey === "status") {
-              setProductSort({ key: backendKey, direction });
+              void setProductSortParam(`${backendKey},${direction}`);
               void productFilters.setPage(1);
             }
           },
