@@ -3,7 +3,7 @@
 import { Boxes } from "lucide-react";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { QUOTE_SURCHARGE_LABELS } from "@/constants/labels-quote-shipping";
+import { QUOTE_SHIPPING_BUDGET_LABELS } from "@/constants/labels-quote-shipping";
 import { formatMoney } from "@/lib/format/money";
 
 import { DetailSection } from "@/components/shared/DetailSection";
@@ -43,7 +43,7 @@ const HEADERS: [string, boolean][] = [
 /** Cột nội bộ của phí vận chuyển (VC-10, VC-2): thùng từng đợt, phụ phí / thùng — chỉ bản của nhân viên có. */
 const FREIGHT_HEADERS: [string, boolean][] = [
   [QUOTE_FORM_LABELS.batchGrid.title, false],
-  [QUOTE_SURCHARGE_LABELS.columns.surcharge, true],
+  [QUOTE_SHIPPING_BUDGET_LABELS.surcharge.columns.surcharge, true],
 ];
 
 /**

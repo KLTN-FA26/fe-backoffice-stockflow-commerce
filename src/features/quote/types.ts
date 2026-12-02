@@ -3,7 +3,11 @@ import type { z } from "zod";
 import type { quoteAddressFormSchema, quoteFormSchema, quoteLineInputSchema } from "./form-schemas";
 import type {
   createdCustomerAddressDtoSchema,
+  freightNotPricedReasonSchema,
+  freightRouteKindSchema,
+  freightStatusSchema,
   quoteDeliveryAddressDtoSchema,
+  quoteFreightDtoSchema,
 } from "./quote-freight-schemas";
 import type { quoteDeliveryAddressInputSchema, quoteSaveBodySchema } from "./request-schemas";
 import type {
@@ -24,6 +28,15 @@ import type {
   tierDtoSchema,
   totalsDtoSchema,
 } from "./schemas";
+import type {
+  budgetBatchSchema,
+  budgetLineSchema,
+  quoteShippingBudgetInputSchema,
+  quoteShippingBudgetSchema,
+  quoteShippingEstimatesSchema,
+  quoteShippingSnapshotSchema,
+} from "./shipping-budget-schemas";
+import type { quoteShippingTotalsSchema, vehicleOptionSchema } from "./shipping-estimate-schemas";
 
 export type Quote = z.infer<typeof quoteDtoSchema>;
 export type QuoteStatusCounts = z.infer<typeof quoteStatusCountsDtoSchema>;
@@ -53,9 +66,22 @@ export type PriceReview = z.infer<typeof priceReviewDtoSchema>;
 export type StandardPriceSuggestion = z.infer<typeof standardPriceSuggestionSchema>;
 export type QuoteCreditPosition = z.infer<typeof quoteCreditPositionSchema>;
 
-/* ── Shipping fee: delivery address snapshot and surcharges (decision 02/12/2026: no budget estimate) ── */
+/* ── Shipping fee from the vehicle budget (HOP-DONG-API shipping-fee-2026-12-01) ── */
 export type QuoteDeliveryAddress = z.infer<typeof quoteDeliveryAddressDtoSchema>;
+export type QuoteFreight = z.infer<typeof quoteFreightDtoSchema>;
+export type FreightNotPricedReason = NonNullable<z.infer<typeof freightNotPricedReasonSchema>>;
+export type FreightRouteKind = z.infer<typeof freightRouteKindSchema>;
+/** PRICED / NOT_PRICED as read (tolerant: a status the screen does not know yet is "UNKNOWN"). */
+export type FreightEstimateReadStatus = z.infer<typeof freightStatusSchema>;
 export type CreatedCustomerAddress = z.infer<typeof createdCustomerAddressDtoSchema>;
+export type QuoteShippingBudget = z.infer<typeof quoteShippingBudgetSchema>;
+export type QuoteShippingBudgetInput = z.input<typeof quoteShippingBudgetInputSchema>;
+export type BudgetBatch = z.infer<typeof budgetBatchSchema>;
+export type BudgetLine = z.infer<typeof budgetLineSchema>;
+export type QuoteShippingSnapshot = z.infer<typeof quoteShippingSnapshotSchema>;
+export type QuoteShippingEstimates = z.infer<typeof quoteShippingEstimatesSchema>;
+export type QuoteShippingTotals = z.infer<typeof quoteShippingTotalsSchema>;
+export type VehicleOption = z.infer<typeof vehicleOptionSchema>;
 export type QuoteSaveBody = z.input<typeof quoteSaveBodySchema>;
 export type QuoteDeliveryAddressInput = z.input<typeof quoteDeliveryAddressInputSchema>;
 export type QuoteAddressFormValues = z.input<typeof quoteAddressFormSchema>;

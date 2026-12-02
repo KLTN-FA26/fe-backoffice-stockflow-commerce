@@ -8,27 +8,33 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 
 import { allowedSettingActions } from "../lifecycle";
+import { BudgetSettingsCard } from "./BudgetSettingsCard";
 import { ConsolidationSettingCard } from "./ConsolidationSettingCard";
 import { FREIGHT_SETTINGS_COPY } from "./copy";
-import { ConsolidationChangesTable } from "./SettingChangesTable";
+import { BudgetChangesTable, ConsolidationChangesTable } from "./SettingChangesTable";
 
 function FreightSettingsContent() {
   const can = usePermissionChecker();
   const actions = allowedSettingActions(can);
-  if (!actions.includes("readSwitch"))
+  const readBudget = actions.includes("readBudget");
+  const readSwitch = actions.includes("readSwitch");
+  if (!readBudget && !readSwitch)
     return <LoadErrorState error={null} kind="no-read" copy={FREIGHT_SETTINGS_COPY} />;
   return (
     <div className="surface-soft surface-compact space-y-5">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <ConsolidationSettingCard canEdit={actions.includes("editSwitch")} />
-      <ConsolidationChangesTable />
+      {readBudget && <BudgetSettingsCard canEdit={actions.includes("editBudget")} />}
+      {readSwitch && <ConsolidationSettingCard canEdit={actions.includes("editSwitch")} />}
+      {readBudget && <BudgetChangesTable />}
+      {readSwitch && <ConsolidationChangesTable />}
     </div>
   );
 }
 
 /**
- * Tham số vận chuyển (QUYET-DINH VC-13): công tắc ghép đơn trên xe — Quản trị bật / tắt — kèm nhật ký thay đổi. BE #569 bỏ
- * % dự phòng và ngưỡng duyệt vượt ngân sách. Trang mở với người giữ quyền đọc công tắc (cùng luật với mục menu).
+ * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): % dự phòng của ước tính vận chuyển báo giá (ngưỡng duyệt vượt ngân sách đã bỏ — BE #569) — Quản lý kinh doanh sửa, Sale chỉ
+ * xem — rồi công tắc ghép đơn trên xe — Quản trị bật / tắt —, mỗi tham số một nhật ký thay đổi. Mỗi khối chỉ hiện với người
+ * giữ quyền đọc của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
  */
 export function FreightSettingsPage() {
   return (

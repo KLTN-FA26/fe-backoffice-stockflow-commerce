@@ -4,7 +4,7 @@ import { useWatch } from "react-hook-form";
 
 import { formatMoney } from "@/lib/format/money";
 import { lineAmount, previewTotals, tierPrice } from "@/features/quote/selectors";
-import { shippingFee, wholeOf } from "@/features/quote/shipping-fee-rules";
+import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 import { Card } from "@/components/shared/Card";
 
 import type { UseFormReturn } from "react-hook-form";

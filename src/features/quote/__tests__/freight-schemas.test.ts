@@ -1,17 +1,20 @@
 /**
- * Shipping fee of a quote — schemas (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.6, §3.3; decision 02/12/2026: no
- * budget estimate): the DTO with the fee fields, the form refines (batch rules 1–3 of 14 BR-33 sửa 2026-12-01, surcharge
- * bounds of VC-2), the strict request bodies.
+ * Shipping fee of a quote — schemas (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.6, §3.3): the DTO with the new fields,
+ * the form refines (batch rules 1–3 of 14 BR-33 sửa 2026-12-01, surcharge bounds of VC-2), the strict request bodies.
  */
 import { describe, expect, it } from "vitest";
 
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { BUDGET_PRICED, FREIGHT_READY } from "../__fixtures__/quote-freight";
 import { emptyQuoteForm, toQuoteBody, toQuoteFormValues } from "../form-body";
 import { quoteFormSchema } from "../form-schemas";
 import { freightReadiness, freightSendBlockReason } from "../freight-selectors";
 import { quoteSaveBodySchema } from "../request-schemas";
 import { quoteDtoSchema } from "../schemas";
+import {
+  quoteShippingBudgetInputSchema,
+  quoteShippingBudgetSchema,
+} from "../shipping-budget-schemas";
 
 import type { QuoteFormValues } from "../types";
 
@@ -39,20 +42,46 @@ const messages = (values: QuoteFormValues) =>
   );
 
 describe("DTO báo giá có phí vận chuyển (§3.3 Q2)", () => {
-  it("đọc địa chỉ giao, kho và phụ phí từng dòng; địa chỉ không còn toạ độ", () => {
+  it("đọc địa chỉ giao, kho, phụ phí từng dòng và ước tính mới nhất", () => {
     const quote = quoteDtoSchema.parse({ ...QUOTE_DRAFT_PLATE_UNPRICED, ...FREIGHT_READY });
     expect(quote.deliveryAddress?.wardName).toBe("Phường Bến Nghé");
-    expect(quote.deliveryAddress).not.toHaveProperty("latitude");
-    expect(quote.deliveryAddress).not.toHaveProperty("geoSource");
     expect(quote.lines[0]?.batchCartons).toEqual([30, 30]);
     expect(quote.lines[0]?.shippingSurchargePerCarton).toBe(7_334);
-    expect(quote).not.toHaveProperty("freight");
+    expect(quote.freight?.matchesOffer).toBe(true);
   });
 
-  it("báo giá cũ (không có trường nào) vẫn đọc được: không địa chỉ", () => {
+  it("báo giá cũ (không có trường nào) vẫn đọc được: không địa chỉ, không ước tính", () => {
     const quote = quoteDtoSchema.parse(QUOTE_ACCEPTED);
     expect(quote.deliveryAddress).toBeNull();
+    expect(quote.freight).toBeNull();
     expect(quote.shippingFeeDerived).toBe(false);
+  });
+
+  it("response /budget đọc lỏng: nguồn giá lạ (kể cả AHAMOVE_ESTIMATE cũ) thành UNKNOWN, không vỡ màn; không còn trường giá hãng", () => {
+    const budget = quoteShippingBudgetSchema.parse({
+      ...BUDGET_PRICED,
+      batches: [{ ...BUDGET_PRICED.batches[0], priceSource: "AHAMOVE_ESTIMATE" }],
+    });
+    expect(budget.batches[0]?.priceSource).toBe("UNKNOWN");
+    expect(budget.batches[0]).not.toHaveProperty("carrierPriceMissing");
+    expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(7_334);
+  });
+});
+
+describe("Giá trị mới của review fix 2026-12-01 (§1.3–§1.4, §3.3)", () => {
+  it("routeKind UNKNOWN và lý do TOO_MANY_COMPOSITIONS / NOTHING_ESTIMABLE của một đợt là mã thật", () => {
+    const budget = quoteShippingBudgetSchema.parse({
+      ...BUDGET_PRICED,
+      routeKind: "UNKNOWN",
+      status: "NOT_PRICED",
+      notPricedReason: "TOO_MANY_COMPOSITIONS",
+      batches: [
+        { ...BUDGET_PRICED.batches[0], status: "NOT_PRICED", notPricedReason: "NOTHING_ESTIMABLE" },
+      ],
+    });
+    expect(budget.routeKind).toBe("UNKNOWN");
+    expect(budget.notPricedReason).toBe("TOO_MANY_COMPOSITIONS");
+    expect(budget.batches[0]?.notPricedReason).toBe("NOTHING_ESTIMABLE");
   });
 });
 
@@ -121,6 +150,18 @@ describe("Body gửi BE (strict, mirror QuoteRequests §3.3 Q1)", () => {
     expect(body.deliveryAddressId).toBe("a0000000-0000-4000-8000-000000000001");
   });
 
+  it("strict: một khoá BE không biết bị chặn ngay ở FE", () => {
+    expect(
+      quoteShippingBudgetInputSchema.safeParse({
+        originWarehouseId: "b0000000-0000-4000-8000-000000000001",
+        deliveryProvinceCode: "79",
+        plannedDeliveryBatches: 1,
+        lines: [{ sku: SKU, cartons: 1 }],
+        extra: true,
+      }).success,
+    ).toBe(false);
+  });
+
   it("nháp đã lưu → form: chia đều thì ô trống (theo số thùng), chia tay thì giữ số", () => {
     const quote = quoteDtoSchema.parse({
       ...QUOTE_DRAFT_PLATE_UNPRICED,
@@ -134,12 +175,13 @@ describe("Body gửi BE (strict, mirror QuoteRequests §3.3 Q1)", () => {
   });
 });
 
-describe("Điều kiện gửi của phí vận chuyển (§1.7, Q5)", () => {
-  it("đủ → không chặn; thiếu theo thứ tự BE: địa chỉ → kho → phụ phí", () => {
+describe("Điều kiện gửi của phí vận chuyển (§1.7, §1.8, Q5)", () => {
+  it("đủ → không chặn; thiếu theo thứ tự BE: địa chỉ → kho → phụ phí → ước tính", () => {
     const ready = quoteDtoSchema.parse({ ...QUOTE_DRAFT_PLATE_UNPRICED, ...FREIGHT_READY });
     expect(freightSendBlockReason(ready)).toBeNull();
     expect(freightReadiness({ ...ready, deliveryAddress: null }).map((i) => i.ok)).toEqual([
       false,
+      true,
       true,
       true,
     ]);
@@ -148,6 +190,10 @@ describe("Điều kiện gửi của phí vận chuyển (§1.7, Q5)", () => {
     ).toBe("Chọn địa chỉ giao trước khi gửi báo giá.");
     expect(freightSendBlockReason({ ...ready, shippingFeeDerived: false })).toBe(
       "Mỗi dòng cần phụ phí vận chuyển / thùng (được để 0) trước khi gửi.",
+    );
+    const stale = ready.freight ? { ...ready.freight, matchesOffer: false } : null;
+    expect(freightSendBlockReason({ ...ready, freight: stale })).toBe(
+      "Hãy ước tính lại ngân sách vận chuyển: dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi.",
     );
   });
 });

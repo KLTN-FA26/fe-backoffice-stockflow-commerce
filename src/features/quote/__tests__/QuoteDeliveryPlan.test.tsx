@@ -1,7 +1,7 @@
 /**
  * The delivery plan of the quote form (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.7; VC-7, VC-9, VC-10): the delivery
- * address chosen from the customer's book or added there (typed by hand, `customer-addresses:CREATE`; decision
- * 02/12/2026: no Goong suggestion, no map point), the origin warehouse, the batches and the cartons of each line per batch (even split by default), and what the save sends.
+ * address chosen from the customer's book or added there (Goong suggestions, `customer-addresses:CREATE`), the origin
+ * warehouse, the batches and the cartons of each line per batch (even split by default), and what the save sends.
  */
 import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +11,7 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
-import { ADDRESS_ID, WAREHOUSE_ID } from "../__fixtures__/quote-freight";
+import { ADDRESS_ID, BUDGET_PRICED, WAREHOUSE_ID } from "../__fixtures__/quote-freight";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -79,6 +79,11 @@ function renderCreate(extra: readonly PermissionCode[] = []) {
     {
       post: {
         "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED,
+        // The BE stores (and names) the quote only when the request names one.
+        "/quote-shipping-estimates/budget": (_p, body) => ({
+          ...BUDGET_PRICED,
+          quoteId: (body as { quoteId?: string }).quoteId,
+        }),
         [`/customers/${CUSTOMER_ID}/addresses`]: (_p, body) => ({
           ...(body as object),
           addressId: NEW_ID,
@@ -108,6 +113,15 @@ function renderCreate(extra: readonly PermissionCode[] = []) {
           moq: 1,
           tiers: [{ minQuantity: 1, unitPrice: 1200 }],
           version: 0,
+        }),
+        "/geo/address-suggestions": () => [
+          { placeId: "p-1", description: "1 Lê Duẩn, Phường Sài Gòn, Thành phố Hồ Chí Minh" },
+        ],
+        "/geo/address-suggestions/place": () => ({
+          lat: 10.78,
+          lng: 106.7,
+          provinceName: "Thành phố Hồ Chí Minh",
+          wardName: "Phường Sài Gòn",
         }),
       },
     },
@@ -159,8 +173,8 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
     expect(screen.queryByRole("button", { name: "Thêm địa chỉ mới" })).toBeNull();
   });
 
-  it("thêm địa chỉ mới: gõ tay đường, chọn tỉnh / phường, lưu vào sổ (SHIPPING, không mặc định, không toạ độ) rồi chọn ngay", async () => {
-    const api = renderCreate(["customer-addresses:CREATE"]);
+  it("thêm địa chỉ mới: gợi ý Goong điền phường / tỉnh và toạ độ, lưu vào sổ (SHIPPING, không mặc định) rồi chọn ngay", async () => {
+    const api = renderCreate(["customer-addresses:CREATE", "address-suggestions:READ"]);
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await user.click(screen.getByRole("button", { name: "Thêm địa chỉ mới" }));
@@ -169,14 +183,8 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
     expect(within(dialog).getByRole("button", { name: "Lưu và chọn" })).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/^Người nhận/), "Chị Lan");
     await user.type(within(dialog).getByLabelText(/^Số điện thoại/), "0912345678");
-    await user.type(
-      within(dialog).getByRole("textbox", { name: /^Số nhà, tên đường/ }),
-      "1 Lê Duẩn",
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Mở danh sách Tỉnh / thành" }));
-    await user.click(await screen.findByRole("option", { name: /Hồ Chí Minh/ }));
-    await user.click(within(dialog).getByRole("button", { name: "Mở danh sách Phường / xã" }));
-    await user.click(await screen.findByRole("option", { name: /Phường Sài Gòn/ }));
+    await user.type(within(dialog).getByRole("combobox", { name: "Số nhà, tên đường" }), "1 Lê");
+    await user.click(await screen.findByRole("option", { name: /1 Lê Duẩn/ }));
     await waitFor(() =>
       expect(within(dialog).getByRole("combobox", { name: "Phường / xã" })).toHaveValue(
         "Phường Sài Gòn",
@@ -188,6 +196,7 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
         type: "SHIPPING",
         recipientName: "Chị Lan",
         phone: "0912345678",
+        // The ward and province matched into their fields are not repeated in the street.
         line1: "1 Lê Duẩn",
         wardCode: "26734",
         wardName: "Phường Sài Gòn",
@@ -195,6 +204,9 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
         provinceName: "Thành phố Hồ Chí Minh",
         countryCode: "VN",
         defaultAddress: false,
+        latitude: 10.78,
+        longitude: 106.7,
+        geoSource: "GOONG",
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -255,20 +267,45 @@ describe("Số thùng từng đợt (VC-10, 14 BR-33 sửa 2026-12-01)", () => {
   });
 });
 
-describe("Phụ phí vận chuyển / thùng gõ tay (VC-2, không còn ước tính ngân sách)", () => {
-  it("không có nút ước tính / gợi ý; gõ phụ phí → lưu nháp gửi phụ phí từng dòng và mở trang báo giá", async () => {
+describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): Sale không phải ước tính hai lần", () => {
+  const budgets = (api: ReturnType<typeof mockApi>) =>
+    api.post.mock.calls
+      .filter(([url]) => url === "/quote-shipping-estimates/budget")
+      .map(([, body]) => body as Record<string, unknown>);
+
+  async function fillAndEstimate() {
     const api = renderCreate();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
-    expect(screen.queryByRole("button", { name: "Ước tính ngân sách" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Dùng gợi ý" })).toBeNull();
+    await pick("Địa chỉ giao", /Kho A/);
+    await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
-    await user.type(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1"), "7334");
+    await user.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1")).toHaveValue("7.334"),
+    );
+    return { api, user };
+  }
+
+  it("đầu vào không đổi → sau khi lưu, gọi lại /budget với quoteId của báo giá mới rồi mới mở trang báo giá", async () => {
+    const { api, user } = await fillAndEstimate();
+    expect(budgets(api)).toHaveLength(1);
+    expect(budgets(api)[0]).not.toHaveProperty("quoteId");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     await waitFor(() => expect(replace).toHaveBeenCalled());
-    expect(lastSave(api).lines[0]?.shippingSurchargePerCarton).toBe(7334);
-    expect(api.post.mock.calls.some(([url]) => String(url).includes("shipping-estimates"))).toBe(
-      false,
-    );
+    expect(budgets(api)).toHaveLength(2);
+    expect(budgets(api)[1]).toEqual({ ...budgets(api)[0], quoteId: QUOTE_DRAFT_PLATE_UNPRICED.id });
+    // The second call ran before the detail page opened.
+    const order = api.post.mock.invocationCallOrder.at(-1) ?? 0;
+    expect(order).toBeLessThan(replace.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("đổi số thùng sau khi ước tính → lưu không gọi lại /budget (trang báo giá sẽ nhắc ước tính lại)", async () => {
+    const { api, user } = await fillAndEstimate();
+    await user.clear(screen.getByLabelText(/Số thùng/));
+    await user.type(screen.getByLabelText(/Số thùng/), "80");
+    await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(budgets(api)).toHaveLength(1);
   });
 });

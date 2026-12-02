@@ -7,8 +7,8 @@ import { STORAGE_KEYS } from "@/constants/storage-keys";
 
 import { usePageConfig } from "@/hooks/use-page-config";
 
-/** Khoá trang của bảng nhật ký công tắc trên URL. */
-export const HISTORY_PAGE_KEYS = { switch: "switchPage" } as const;
+/** Hai bảng trên một trang: mỗi bảng một khoá trang riêng trên URL (không chung `page`). */
+export const HISTORY_PAGE_KEYS = { budget: "budgetPage", switch: "switchPage" } as const;
 
 interface HistoryConfig {
   pageSize: number;

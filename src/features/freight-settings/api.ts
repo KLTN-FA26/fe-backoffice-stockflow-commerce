@@ -1,5 +1,9 @@
 /**
- * Tham số vận chuyển — API back office (HOP-DONG-API §3.2): chỉ còn công tắc ghép đơn (BE #569 bỏ `/freight-settings/budget`). Parse tại biên; thân `PUT` kiểm `.strict()` trước khi gửi.
+ * Tham số vận chuyển — API back office (HOP-DONG-API §3.2): % dự phòng của ước tính báo giá và công tắc ghép đơn.
+ *
+ *   GET /freight-settings/budget  (sales-freight-budget-settings:READ)   S1
+ *   PUT /freight-settings/budget  {version, contingencyPercent, note?}  (…:UPDATE)   S2
+ *   GET /freight-settings/budget/changes?page&size   S3 Parse tại biên; thân `PUT` kiểm `.strict()` trước khi gửi.
  *
  *   GET /fulfillment/consolidation-setting                (fulfillment-consolidation-settings:READ)       S4
  *   PUT /fulfillment/consolidation-setting {version, consolidationAllowed, note?}  (…:UPDATE)            S5
@@ -12,6 +16,9 @@ import { FREIGHT_API } from "@/constants/freight";
 import { api } from "@/lib/api/client";
 
 import {
+  budgetSettingChangePageSchema,
+  budgetSettingInputSchema,
+  budgetSettingSchema,
   consolidationSettingChangePageSchema,
   consolidationSettingInputSchema,
   consolidationSettingSchema,
@@ -19,6 +26,9 @@ import {
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
+  BudgetSetting,
+  BudgetSettingBody,
+  BudgetSettingChange,
   ConsolidationSetting,
   ConsolidationSettingBody,
   ConsolidationSettingChange,
@@ -33,6 +43,30 @@ const pageQuery = ({ page = 0, size = PAGE_SIZE.sm }: SettingChangeParams) => ({
   page: Math.max(0, page),
   size,
 });
+
+export async function getBudgetSetting(signal?: AbortSignal): Promise<BudgetSetting> {
+  const { data } = await api.get<unknown>(FREIGHT_API.budgetSetting, { signal });
+  return budgetSettingSchema.parse(data);
+}
+
+export async function updateBudgetSetting(body: BudgetSettingBody): Promise<BudgetSetting> {
+  const { data } = await api.put<unknown>(
+    FREIGHT_API.budgetSetting,
+    budgetSettingInputSchema.parse(body),
+  );
+  return budgetSettingSchema.parse(data);
+}
+
+export async function listBudgetSettingChanges(
+  params: SettingChangeParams,
+  signal?: AbortSignal,
+): Promise<PaginatedResponse<BudgetSettingChange>> {
+  const { data } = await api.get<unknown>(FREIGHT_API.budgetSettingChanges, {
+    params: pageQuery(params),
+    signal,
+  });
+  return budgetSettingChangePageSchema.parse(data);
+}
 
 export async function getConsolidationSetting(signal?: AbortSignal): Promise<ConsolidationSetting> {
   const { data } = await api.get<unknown>(FREIGHT_API.consolidationSetting, { signal });

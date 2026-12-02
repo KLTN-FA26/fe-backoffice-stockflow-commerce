@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 
+import { ADDRESS_GEO_SOURCE } from "@/constants";
 import { QUOTE_BATCHES_MAX, QUOTE_SHIPPING_SURCHARGE_MAX } from "@/constants/labels-quote-shipping";
 import { beUuid } from "@/lib/validation/primitives";
 
@@ -56,7 +57,7 @@ export const quoteSaveBodySchema = z
   })
   .strict();
 
-/** `SaveAddressRequest`: a VN address, SHIPPING here. */
+/** `SaveAddressRequest`: a VN address, SHIPPING here; the point of a picked Goong suggestion is whole or absent. */
 export const quoteDeliveryAddressInputSchema = z
   .object({
     type: z.literal("SHIPPING"),
@@ -72,5 +73,8 @@ export const quoteDeliveryAddressInputSchema = z
     postalCode: z.string().max(20).optional(),
     defaultAddress: z.boolean(),
     version: z.number().int().min(0).optional(),
+    latitude: z.number().min(6).max(24).optional(),
+    longitude: z.number().min(102).max(118).optional(),
+    geoSource: z.literal(ADDRESS_GEO_SOURCE).optional(),
   })
   .strict();

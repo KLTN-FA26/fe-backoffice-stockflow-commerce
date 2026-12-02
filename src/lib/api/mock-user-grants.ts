@@ -7,11 +7,14 @@ import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
  */
 
 import {
+  ADDRESS_SUGGESTION_PERMISSIONS,
   ATTRIBUTE_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
   CHAT_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
+  CUSTOMER_ADDRESS_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
@@ -358,10 +361,19 @@ const ROLE_SCREENS_ADMIN = [
   ...EINVOICE_SCOPE_ALL,
   PRODUCTION_DISPATCH_PERMISSIONS.read,
 ];
-const SALES_WF02 = [...QUOTE_SALES, ...CONTRACT_SALES, ...LEGAL_PROFILE_ALL];
+const SALES_WF02 = [
+  ...QUOTE_SALES,
+  ...CONTRACT_SALES,
+  ...LEGAL_PROFILE_ALL,
+  // V20270203000130 (VC-14): Sale xem % dự phòng của ước tính vận chuyển, không sửa
+  FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+];
 // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ đủ mã công tắc ghép đơn (VC-13); BE #569 bỏ các mã ngân sách / duyệt
 // vượt / lãi lỗ
-const FREIGHT_ALL = [...Object.values(CONSOLIDATION_SETTING_PERMISSIONS)];
+const FREIGHT_ALL = [
+  ...Object.values(FREIGHT_BUDGET_SETTING_PERMISSIONS),
+  ...Object.values(CONSOLIDATION_SETTING_PERMISSIONS),
+];
 // Sale phụ trách khách (hợp đồng sales-owner §Permissions): Sale xem người phụ trách, lập / huỷ lịch thay của mình, xử lý
 // lead được giao; quản lý (mock: System Admin) thêm đổi người phụ trách, bảng tải, quyết yêu cầu đổi Sale
 const SALES_OWNER_STAFF = [
@@ -612,9 +624,23 @@ const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode
   ],
 ];
 
+/**
+ * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
+ * giao, điểm lấy hàng của hãng) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
+ */
+const ADDRESS_ENTRY_GRANTS: readonly string[] = [
+  CUSTOMER_ADDRESS_PERMISSIONS.create,
+  CUSTOMER_ADDRESS_PERMISSIONS.update,
+  ORDER_PERMISSIONS.shippingAddress,
+  FULFILLMENT_CARRIER_PERMISSIONS.update,
+];
+
 /** Tập mã quyền của một tài khoản demo (rỗng khi không biết userId). */
 export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   const grants = new Set<PermissionCode>(MOCK_USER_GRANTS[userId] ?? []);
+  if ([...grants].some((code) => ADDRESS_ENTRY_GRANTS.includes(code))) {
+    grants.add(ADDRESS_SUGGESTION_PERMISSIONS.read);
+  }
   for (const [holders, granted] of FREIGHT_JOIN_GRANTS)
     if ([...grants].some((code) => holders.includes(code))) grants.add(granted);
   return grants;

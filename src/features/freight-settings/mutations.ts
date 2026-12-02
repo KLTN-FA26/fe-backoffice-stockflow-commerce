@@ -8,12 +8,27 @@ import { FREIGHT_TOAST_MESSAGES as T } from "@/constants/labels-freight";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 
-import { updateConsolidationSetting } from "./api";
-import { consolidationSettingKeys } from "./queries";
+import { updateBudgetSetting, updateConsolidationSetting } from "./api";
+import { consolidationSettingKeys, freightSettingKeys } from "./queries";
 
-import type { ConsolidationSetting, ConsolidationSettingBody } from "./types";
+import type {
+  BudgetSetting,
+  BudgetSettingBody,
+  ConsolidationSetting,
+  ConsolidationSettingBody,
+} from "./types";
 
 const STALE_CODES = ["OPTIMISTIC_LOCK"] as const;
+
+export const useUpdateBudgetSetting = withStaleRefetch(
+  createMutation<BudgetSettingBody, BudgetSetting>(updateBudgetSetting, {
+    invalidate: [freightSettingKeys.all],
+    successMessage: T.budgetSaved,
+    showErrorToast: false,
+  }),
+  [freightSettingKeys.all],
+  STALE_CODES,
+);
 
 export const useUpdateConsolidationSetting = withStaleRefetch(
   createMutation<ConsolidationSettingBody, ConsolidationSetting>(updateConsolidationSetting, {

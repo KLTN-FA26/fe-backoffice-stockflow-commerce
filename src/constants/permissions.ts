@@ -898,6 +898,15 @@ export const STOCK_SUMMARY_PERMISSIONS = {
 } as const;
 
 /**
+ * % dự phòng của ước tính vận chuyển báo giá (WF02, giữ theo quyết định chủ dự án 02/12/2026) — resource
+ * `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14).
+ */
+export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
+  read: "sales-freight-budget-settings:READ",
+  update: "sales-freight-budget-settings:UPDATE",
+} as const;
+
+/**
  * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
  * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
  * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
@@ -905,4 +914,22 @@ export const STOCK_SUMMARY_PERMISSIONS = {
 export const CONSOLIDATION_SETTING_PERMISSIONS = {
   read: "fulfillment-consolidation-settings:READ",
   update: "fulfillment-consolidation-settings:UPDATE",
+} as const;
+
+/**
+ * Gợi ý địa chỉ Goong khi gõ — resource `address-suggestions` (BE AddressSuggestionController, kltn-docs 18 BR-13):
+ * cấp cho mọi vai trò nhập được địa chỉ (sổ địa chỉ, đổi địa chỉ giao, điểm lấy hàng — migration V20270201000400).
+ */
+export const ADDRESS_SUGGESTION_PERMISSIONS = {
+  read: "address-suggestions:READ",
+} as const;
+
+/**
+ * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
+ * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
+ * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
+  create: "sales-quote-shipping-estimates:CREATE",
+  read: "sales-quote-shipping-estimates:READ",
 } as const;

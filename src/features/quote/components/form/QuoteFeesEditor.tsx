@@ -5,7 +5,7 @@ import { Controller, useWatch } from "react-hook-form";
 import { QUOTE_FEE_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
-import { shippingFee, wholeOf } from "@/features/quote/shipping-fee-rules";
+import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 import { Card } from "@/components/shared/Card";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";

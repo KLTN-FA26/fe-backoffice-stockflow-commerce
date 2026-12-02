@@ -10,7 +10,7 @@ import {
   emptyBatches,
   plannedBatchesOf,
   wholeOf,
-} from "@/features/quote/shipping-fee-rules";
+} from "@/features/quote/shipping-estimate-rules";
 import { Card } from "@/components/shared/Card";
 
 import { BatchGridRow, STICKY_LINE_CELL } from "./BatchGridRow";

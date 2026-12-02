@@ -235,6 +235,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "standard-prices",
         "customer-prices",
         "lot-trace",
+        // VC-14: Sale xem % dự phòng của ước tính vận chuyển (chỉ đọc)
+        "freight-settings",
         "canned-responses",
         "covers",
       ]),
@@ -276,7 +278,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "attributes",
         "standard-prices",
         "customer-prices",
-        // VC-13: công tắc ghép đơn trên xe
+        // VC-13, VC-14: % dự phòng của ước tính vận chuyển và công tắc ghép đơn
         "freight-settings",
       ]),
       group("sales-lead", G.reportsReconcile, ChartColumn, ["receivables", "stock-summary"]),

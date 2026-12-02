@@ -19,6 +19,7 @@ import {
   withdrawQuotePriceReview,
 } from "@/features/quote/api";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
+import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import {
   createStandardPrice,
   deleteStandardPrice,
@@ -96,7 +97,7 @@ function form(tiers: { minQuantity: string; unitPrice: string }[]) {
   return quoteFormSchema.parse(raw);
 }
 
-/** Nháp đã đủ giá + phí khuôn, sẵn sàng gửi. */
+/** Nháp đã đủ giá + phí khuôn, có ước tính ngân sách khớp báo giá, sẵn sàng gửi. */
 async function draft(tiers: { minQuantity: string; unitPrice: string }[]): Promise<Quote> {
   const created = await createQuote({ requestId: crypto.randomUUID(), values: form([]) });
   const priced = await updateQuote({
@@ -104,7 +105,20 @@ async function draft(tiers: { minQuantity: string; unitPrice: string }[]): Promi
     version: created.version,
     values: form(tiers),
   });
-  return getQuote(priced.id);
+  return estimated(priced.id);
+}
+
+/** §1.8: the budget estimate a send matches, stored on the quote. */
+async function estimated(quoteId: string): Promise<Quote> {
+  const values = form([]);
+  await estimateShippingBudget({
+    quoteId,
+    originWarehouseId: values.originWarehouseId,
+    deliveryAddressId: values.deliveryAddressId,
+    plannedDeliveryBatches: 1,
+    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
+  });
+  return getQuote(quoteId);
 }
 
 /** Bậc 20 thùng 1.000 đ — thấp hơn giá riêng 1.250 đ là 20% (> 10%). */
@@ -160,6 +174,7 @@ describe("kiểm tra giá của nháp (14 BR-10)", () => {
     });
     expect(priced.priceCheck?.needsApproval).toBe(false);
     expect(priced.priceCheck?.lines[0]?.tiers[0]).toMatchObject({ source: "STANDARD_PRICE" });
+    await estimated(priced.id);
     const sent = await sendQuote({ id: priced.id, version: priced.version });
     expect([sent.status, sent.priceReviewPending]).toEqual(["SENT", false]);
   });

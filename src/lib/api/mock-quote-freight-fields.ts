@@ -1,5 +1,5 @@
 /**
- * Shipping-fee fields of a quote in the mock (HOP-DONG-API shipping-fee-2026-12-01 §1.7, §3.3 Q1/Q2/Q5/Q7):
+ * Shipping-fee fields of a quote in the mock (HOP-DONG-API shipping-fee-2026-12-01 §1.7, §1.8, §3.3 Q1/Q2/Q5/Q7):
  * reading them from a save, the staff view, the send checks in the BE's order, and the conversion's address rule
  * (VC-8). Refusals use the error codes and Vietnamese sentences of §3.1.
  */
@@ -7,6 +7,7 @@
 import { QUOTE_FREIGHT_ERROR_MESSAGES as M } from "@/constants/labels-quote-shipping";
 
 import { addressSnapshot, findCustomerAddress } from "./mock-quote-address-book";
+import { freightOf, offerKey } from "./mock-quote-budget";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { text } from "./mock-route-utils";
 import { getWarehouseStore } from "./mock-warehouse-store";
@@ -68,10 +69,11 @@ export function quoteFreightView(quote: MockQuote) {
     originWarehouseName: quote.originWarehouseId
       ? (getWarehouseStore().warehouses.get(quote.originWarehouseId)?.name ?? null)
       : null,
+    freight: freightOf(quote),
   };
 }
 
-/** Q5, after the existing checks: address → warehouse → surcharges (no estimate any more — decision 02/12/2026). */
+/** Q5, after the existing checks: address → warehouse → surcharges → an estimate matching the offer. */
 export function requireFreightSendable(quote: MockQuote): void {
   if (!quote.deliveryAddress)
     refuse(422, "QUOTE_DELIVERY_ADDRESS_REQUIRED", M.QUOTE_DELIVERY_ADDRESS_REQUIRED);
@@ -79,6 +81,8 @@ export function requireFreightSendable(quote: MockQuote): void {
     refuse(422, "QUOTE_ORIGIN_WAREHOUSE_REQUIRED", M.QUOTE_ORIGIN_WAREHOUSE_REQUIRED);
   if (quote.lines.some((line) => line.shippingSurchargePerCarton == null))
     refuse(422, "QUOTE_SHIPPING_SURCHARGE_MISSING", M.QUOTE_SHIPPING_SURCHARGE_MISSING);
+  if (!freightOf(quote)?.matchesOffer || offerKey(quote) === null)
+    refuse(409, "QUOTE_SHIPPING_ESTIMATE_STALE", M.QUOTE_SHIPPING_ESTIMATE_STALE);
 }
 
 /**

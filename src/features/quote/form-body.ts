@@ -10,7 +10,7 @@ import { QUOTE_DEFAULT_VALIDITY_DAYS } from "@/constants/numbers";
 
 import { todayVn } from "./form-schemas";
 import { quoteSaveBodySchema } from "./request-schemas";
-import { defaultBatchSplit, effectiveSplit, plannedBatchesOf } from "./shipping-fee-rules";
+import { defaultBatchSplit, effectiveSplit, plannedBatchesOf } from "./shipping-estimate-rules";
 
 import type {
   Quote,

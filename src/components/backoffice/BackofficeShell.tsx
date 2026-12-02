@@ -3,6 +3,7 @@
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
@@ -816,12 +817,16 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: IDENTITY_PERMISSIONS.rbacRead,
       },
       {
-        // VC-13: công tắc ghép đơn (Quản trị bật / tắt) — không có VIEW_PAGE; trang mở với quyền đọc công tắc
+        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
         id: "freight-settings",
         label: NAV_ITEM_LABELS.freightSettings,
         href: ADMIN_ROUTES.freightSettings,
         icon: Settings2,
-        permission: CONSOLIDATION_SETTING_PERMISSIONS.read,
+        anyPermission: [
+          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+          CONSOLIDATION_SETTING_PERMISSIONS.read,
+        ],
       },
     ],
   },

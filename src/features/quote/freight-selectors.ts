@@ -1,6 +1,6 @@
 /**
- * Shipping fee of a quote — pure selectors over the quote view (HOP-DONG-API shipping-fee-2026-12-01 §1.7, §3.3 Q5):
- * what a send still needs, in the order the BE refuses it, so the screen says it before Sales click.
+ * Shipping fee of a quote — pure selectors over the quote view (HOP-DONG-API shipping-fee-2026-12-01 §1.7, §1.8, §3.3
+ * Q5): what a send still needs, in the order the BE refuses it, so the screen says it before Sales click.
  */
 
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
@@ -9,33 +9,38 @@ import { sendBlockReason } from "./selectors";
 
 import type { Quote, QuoteDeliveryAddress } from "./types";
 
-/** One condition of a send (VC-7 address, VC-9 warehouse, VC-2 surcharges). */
-export type FreightReadinessKey = "address" | "warehouse" | "surcharges";
+/** One condition of a send (VC-7 address, VC-9 warehouse, VC-2 surcharges, §1.8 an estimate matching the offer). */
+export type FreightReadinessKey = "address" | "warehouse" | "surcharges" | "estimate";
 
 export interface FreightReadinessItem {
   key: FreightReadinessKey;
   ok: boolean;
 }
 
-type FreightQuote = Pick<Quote, "deliveryAddress" | "originWarehouseId" | "shippingFeeDerived">;
+type FreightQuote = Pick<
+  Quote,
+  "deliveryAddress" | "originWarehouseId" | "shippingFeeDerived" | "freight"
+>;
 
 /** The BE refusal each missing condition would bring (Q5 order). */
 const REFUSAL: Readonly<Record<FreightReadinessKey, keyof typeof QUOTE_FREIGHT_ERROR_MESSAGES>> = {
   address: "QUOTE_DELIVERY_ADDRESS_REQUIRED",
   warehouse: "QUOTE_ORIGIN_WAREHOUSE_REQUIRED",
   surcharges: "QUOTE_SHIPPING_SURCHARGE_MISSING",
+  estimate: "QUOTE_SHIPPING_ESTIMATE_STALE",
 };
 
 /**
- * 14 BR-38 (VC-7) — `Quote.requireSendable`, `tg_quote_send_ready`: a send needs the delivery address snapshot, the origin
- * warehouse and every carton line's surcharge (no estimate any more — decision 02/12/2026). UI-only — Backend phải
- * re-check (QuoteService.send, the same checks before a price review).
+ * 14 BR-38 (mới, VC-7) / BR-34 (sửa 2026-12-01) — `Quote.requireSendable`, `tg_quote_send_ready`: a send needs the
+ * delivery address snapshot, the origin warehouse, every carton line's surcharge and a budget estimate matching the
+ * offer. UI-only — Backend phải re-check (QuoteService.send, the same checks before a price review).
  */
 export function freightReadiness(quote: FreightQuote): FreightReadinessItem[] {
   return [
     { key: "address", ok: quote.deliveryAddress != null },
     { key: "warehouse", ok: !!quote.originWarehouseId },
     { key: "surcharges", ok: quote.shippingFeeDerived },
+    { key: "estimate", ok: quote.freight?.matchesOffer === true },
   ];
 }
 

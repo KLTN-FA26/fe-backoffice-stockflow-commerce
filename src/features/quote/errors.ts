@@ -30,7 +30,7 @@ export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
   STANDARD_PRICE_NOT_FOUND: "Quy cách này chưa có giá chuẩn.",
   STANDARD_PRICE_VARIANT_REQUIRED:
     "Giá chuẩn đặt cho quy cách của danh mục, không đặt cho SKU riêng của khách.",
-  // Phí vận chuyển (HOP-DONG-API shipping-fee-2026-12-01 §3.1): các mã của địa chỉ giao, kho và phụ phí.
+  // Phí vận chuyển theo ngân sách xe (HOP-DONG-API shipping-fee-2026-12-01 §3.1): chín mã mới của báo giá.
   ...QUOTE_FREIGHT_ERROR_MESSAGES,
 };
 
@@ -80,7 +80,8 @@ export const QUOTE_STALE_CODES = [
 
 /**
  * Gửi bị từ chối vì báo giá còn thiếu phần của phí vận chuyển (VC-7, VC-9, VC-2; HOP-DONG-API §3.3 Q5) → về form sửa để
- * chọn địa chỉ / kho, nhập phụ phí.
+ * chọn địa chỉ / kho, nhập phụ phí. Thiếu ước tính khớp báo giá (`QUOTE_SHIPPING_ESTIMATE_STALE`) thì ở lại trang: thẻ
+ * ngân sách có nút ước tính.
  */
 export const QUOTE_FREIGHT_EDIT_CODES = [
   "QUOTE_DELIVERY_ADDRESS_REQUIRED",

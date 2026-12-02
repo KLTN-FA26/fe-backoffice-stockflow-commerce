@@ -661,8 +661,11 @@ export const CARTON_LIST_LIMITS = {
 
 /**
  * Giá đặt xe và tham số vận chuyển (QUYET-DINH VC-11, VC-13; BE #569):
- * - `FREIGHT_NOTE_MAX`: ghi chú đổi công tắc ghép đơn ≤ 500 ký tự (VC-13).
+ * - `FREIGHT_PERCENT_MAX` / `FREIGHT_PERCENT_DECIMALS`: % dự phòng 0..100, tối đa 2 chữ số thập phân (VC-14; BE NUMERIC(5,2)).
+ * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số ≤ 500 ký tự (VC-13, VC-14).
  * - `FREIGHT_PRICE_MAX_DIGITS`: giá xe đã thoả thuận là số nguyên VND ≤ 13 chữ số (BE `@Digits(integer = 13, fraction = 0)`).
  */
+export const FREIGHT_PERCENT_MAX = 100;
+export const FREIGHT_PERCENT_DECIMALS = 2;
 export const FREIGHT_NOTE_MAX = 500;
 export const FREIGHT_PRICE_MAX_DIGITS = 13;

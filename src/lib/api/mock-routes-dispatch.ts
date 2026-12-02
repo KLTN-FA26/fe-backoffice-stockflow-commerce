@@ -33,6 +33,7 @@ import { cancelControlled, dropFromPlan, overrideUnload, unload } from "./mock-d
 import { correctOutcome } from "./mock-dispatch-correction";
 import { handover, recordOutcome } from "./mock-dispatch-handover";
 import { scan, unscan } from "./mock-dispatch-rules";
+import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
 import { registerAttachedFilesMockRoutes } from "./mock-routes-dispatch-files";
 import { getDispatchState } from "./mock-dispatch-store";
 import {
@@ -256,6 +257,8 @@ export function registerDispatchMockRoutes(): void {
   registerShipmentRoutes();
   registerWaybillRoutes();
   registerAttachedFilesMockRoutes();
+  // Gợi ý địa chỉ Goong (18 BR-13) cho mọi ô địa chỉ (sổ địa chỉ, báo giá, đổi địa chỉ giao) — giữ theo quyết định chủ dự án 02/12/2026
+  registerAddressSuggestionMockRoutes();
 
   registerMockRoute("GET", LOADS, async (config) => {
     const params = readParams(config);

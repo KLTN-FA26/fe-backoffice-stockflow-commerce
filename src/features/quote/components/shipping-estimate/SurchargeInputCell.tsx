@@ -2,7 +2,7 @@
 
 import { Controller } from "react-hook-form";
 
-import { QUOTE_SURCHARGE_LABELS as B } from "@/constants/labels-quote-shipping";
+import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-shipping";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -32,7 +32,7 @@ export function SurchargeInputCell({
             value={field.value ?? ""}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            aria-label={B.inputLabel(index + 1)}
+            aria-label={B.surcharge.inputLabel(index + 1)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
           />

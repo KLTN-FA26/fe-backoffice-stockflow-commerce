@@ -27,6 +27,9 @@ export interface MockCustomerAddress {
   postalCode: string | null;
   defaultAddress: boolean;
   version: number;
+  latitude: number | null;
+  longitude: number | null;
+  geoSource: string | null;
 }
 
 /** BE `@VietnamPhone`, as the back office checks it (`lib/validation/primitives`). */
@@ -51,6 +54,9 @@ function store(): MockCustomerAddress[] {
         postalCode: null,
         defaultAddress: true,
         version: 0,
+        latitude: null,
+        longitude: null,
+        geoSource: null,
       };
     }),
   );
@@ -113,6 +119,8 @@ export function createCustomerAddress(
       code: "Pattern",
     });
   if (errors.length > 0) refuseInvalid("Địa chỉ chưa hợp lệ.", errors);
+  const latitude = typeof body.latitude === "number" ? body.latitude : null;
+  const longitude = typeof body.longitude === "number" ? body.longitude : null;
   const created: MockCustomerAddress = {
     ...address,
     addressId: crypto.randomUUID(),
@@ -124,6 +132,9 @@ export function createCustomerAddress(
     postalCode: text(body.postalCode) || null,
     defaultAddress: body.defaultAddress === true,
     version: 0,
+    latitude,
+    longitude,
+    geoSource: latitude !== null && longitude !== null ? text(body.geoSource) || null : null,
   };
   store().push(created);
   return created;

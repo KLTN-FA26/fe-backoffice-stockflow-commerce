@@ -346,12 +346,17 @@ const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
 /**
- * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Quản lý kinh doanh đọc công tắc ghép đơn; các
- * mã ngân sách / duyệt vượt / lãi lỗ đã bỏ nên Sale và Kế toán không có thêm mã nào.
+ * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Sale đọc % dự phòng của ước tính báo giá;
+ * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
  */
 const GRANTS: typeof GRANTS_20261129 = {
-  sale: [...GRANTS_20261129.sale],
-  salesManager: [...GRANTS_20261129.salesManager, "fulfillment-consolidation-settings:READ"],
+  sale: [...GRANTS_20261129.sale, "sales-freight-budget-settings:READ"],
+  salesManager: [
+    ...GRANTS_20261129.salesManager,
+    "fulfillment-consolidation-settings:READ",
+    "sales-freight-budget-settings:READ",
+    "sales-freight-budget-settings:UPDATE",
+  ],
   accountant: [...GRANTS_20261129.accountant],
 };
 
@@ -407,6 +412,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
+          "freight-settings:Tham số vận chuyển",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
