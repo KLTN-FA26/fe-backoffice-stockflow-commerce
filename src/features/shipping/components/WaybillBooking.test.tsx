@@ -593,9 +593,8 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
   const early = blockedOrder({
     orderId: "ord-SO-3",
     orderNumber: "SO-3",
-    reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+    reasonCode: "ORDER_INVALID_TRANSITION",
     amountDue: undefined,
-    windowStart: "2026-11-20",
     deliveryBatchSeq: 2,
   });
 
@@ -624,7 +623,7 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     const due = formatMoney(15_000_000, "VND").replace(/\s/g, " ");
     expect(items[0]).toHaveTextContent(BLOCKED.unpaidBatch(due, 1));
     expect(items[1]).toHaveTextContent("SO-3");
-    expect(items[1]).toHaveTextContent(/Đợt giao 2 chưa tới ngày bắt đầu cửa sổ giao/);
+    expect(items[1]).toHaveTextContent(BLOCKED.onHold);
     // Cảnh báo không chặn xếp hàng: ô quét có
     expect(await screen.findByLabelText(L.scan.label)).toBeInTheDocument();
     expect(within(notice).queryByRole("button")).not.toBeInTheDocument();
@@ -638,20 +637,19 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     expect(within(notice).getByRole("link", { name: "SO-2" })).toBeInTheDocument();
   });
 
-  it("GET không còn cảnh báo (đã thu tiền / cửa sổ giao đã mở) → không hiện khối cảnh báo", async () => {
+  it("GET không còn cảnh báo (đã thu tiền) → không hiện khối cảnh báo", async () => {
     renderLoad(ACTORS.warehouseStaff, loadingFtl());
     await ready();
     expect(screen.queryByText(WARN.title)).not.toBeInTheDocument();
   });
 
-  it("một đơn vừa còn thiếu tiền vừa chưa tới ngày giao (reasonCodes) → nêu đủ cả hai lý do, như bước ký", async () => {
+  it("một đơn vừa còn thiếu tiền vừa đang tạm giữ (reasonCodes) → nêu đủ cả hai lý do, như bước ký", async () => {
     renderLoad(
       ACTORS.warehouseStaff,
       loadingFtl({
         handoverWarnings: [
           blockedOrder({
-            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"],
-            windowStart: "2026-11-18",
+            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "ORDER_INVALID_TRANSITION"],
           }),
         ],
       }),
@@ -662,7 +660,7 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     expect(reasons).toHaveLength(3);
     const due = formatMoney(15_000_000, "VND").replace(/\s/g, " ");
     expect(reasons[1]).toHaveTextContent(BLOCKED.unpaidBatch(due, 1));
-    expect(reasons[2]).toHaveTextContent(/Đợt giao 1 chưa tới ngày bắt đầu cửa sổ giao/);
+    expect(reasons[2]).toHaveTextContent(BLOCKED.onHold);
   });
 
   it("BE cũ chỉ gửi reasonCode → vẫn một câu như trước", async () => {

@@ -194,7 +194,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
-import { WorkProfileSwitcher } from "./WorkProfileSwitcher";
 import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
 
 import type { LucideIcon } from "lucide-react";
@@ -1198,12 +1197,9 @@ function SidebarCollapseButton() {
 interface BackofficeSidebarProps {
   /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
   groups: readonly NavGroup[];
-  profile: WorkProfileChoice | undefined;
-  matching: readonly WorkProfileKey[];
-  onProfileChange: (choice: WorkProfileChoice) => void;
 }
 
-function BackofficeSidebar({ groups, profile, matching, onProfileChange }: BackofficeSidebarProps) {
+function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
   const pathname = usePathname();
 
   const chatBadge = useStaffChatBadge();
@@ -1246,12 +1242,6 @@ function BackofficeSidebar({ groups, profile, matching, onProfileChange }: Backo
 
       <SidebarFooterBar
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
-        profileSwitcher={
-          // Chỉ người khớp nhiều hồ sơ (quản trị, nhiều vai trò) mới chọn bố cục; một hồ sơ thì bố cục cố định (§E1)
-          profile && matching.length > 1 ? (
-            <WorkProfileSwitcher value={profile} matching={matching} onChange={onProfileChange} />
-          ) : undefined
-        }
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
       <SidebarRail />
@@ -1268,7 +1258,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
 
   const canSeeItem = useCanSeeNavItem();
   const assistantUi = useAssistantUi();
-  const { profile, matching, setProfile } = useWorkProfile();
+  const { profile, matching } = useWorkProfile();
   const groups = resolveNav(profile, canSeeItem, matching, assistantUi);
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
@@ -1309,12 +1299,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar
-          groups={groups}
-          profile={profile}
-          matching={matching}
-          onProfileChange={setProfile}
-        />
+        <BackofficeSidebar groups={groups} />
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}

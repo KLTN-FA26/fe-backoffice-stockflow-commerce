@@ -629,6 +629,13 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
     expect(resolveNav("all", () => true).map((group) => group.title)).toEqual(titles);
     expect(resolveNav(undefined, () => true).map((group) => group.title)).toEqual(titles);
   });
+
+  it("hồ sơ Kho giữ nguyên bố cục danh mục NAV_GROUPS (không có nhóm riêng, không nhóm Khác)", () => {
+    const titles = NAV_GROUPS.map((group) => group.title);
+    expect(resolveNav("warehouse", () => true, ["warehouse"]).map((group) => group.title)).toEqual(
+      titles,
+    );
+  });
 });
 
 describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", () => {

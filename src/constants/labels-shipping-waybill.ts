@@ -135,10 +135,6 @@ export const SHIPPING_WAYBILL_LABELS = {
       `Còn ${amount} đợt thanh toán trước khi giao chưa thu — Kế toán lập phiếu thu.`,
     unpaidBatch: (amount: string, seq: number) =>
       `Còn ${amount} đợt thanh toán trước khi giao chưa thu (đợt giao ${seq}) — Kế toán lập phiếu thu.`,
-    windowNotOpen: (date: string) =>
-      `Chưa tới ngày bắt đầu cửa sổ giao — chỉ bàn giao được từ ${date}. Khách nhận sớm thì nhờ Sale dời cửa sổ giao.`,
-    windowNotOpenBatch: (date: string, seq: number) =>
-      `Đợt giao ${seq} chưa tới ngày bắt đầu cửa sổ giao — chỉ bàn giao được từ ${date}. Khách nhận sớm thì nhờ Sale dời cửa sổ giao.`,
     onHold:
       "Đơn đang tạm giữ hoặc không ở trạng thái cho bàn giao — mở đơn xem lý do; Sale gỡ treo.",
     cancelled: "Đơn đã huỷ.",
@@ -146,7 +142,6 @@ export const SHIPPING_WAYBILL_LABELS = {
     batch: "đợt giao",
     /** Đường dẫn tới màn xử lý lý do (chỉ hiện khi người dùng có quyền vào màn đó). */
     linkCollectPayment: "Mở đợt thanh toán của đơn",
-    linkMoveWindow: "Mở lịch giao của đơn",
   },
   missingWaybill: {
     title: "Chuyến chưa có mã vận đơn",
