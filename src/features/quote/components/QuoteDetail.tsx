@@ -24,9 +24,11 @@ import { PriceReviewNotice } from "./price-review/PriceReviewNotice";
 import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
 import { QuoteShippingEstimateCard } from "./shipping-estimate/QuoteShippingEstimateCard";
 
+import type { QuoteDetailProps } from "../assistant-slot";
+
 const TABS = ["history"] as const;
 
-function QuoteDetailContent({ id }: { id: string }) {
+function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const query = useQuote(id, { enabled: canRead });
   const [tab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("history"));
@@ -73,6 +75,12 @@ function QuoteDetailContent({ id }: { id: string }) {
       <div className="mb-6 space-y-5">
         <QuoteLinesTable lines={quote.lines} />
         <QuotePriceReviewSection quote={quote} />
+        {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
+        {assistantSlot?.({
+          quoteId: quote.id,
+          quoteNumber: quote.quoteNumber,
+          status: quote.status,
+        })}
         <QuoteFeesTotals quote={quote} />
         {/* E-BO3: internal shipping estimate (gated inside on sales-quote-shipping-estimates:READ / :CREATE). */}
         <QuoteShippingEstimateCard quote={quote} />
@@ -91,10 +99,10 @@ function QuoteDetailContent({ id }: { id: string }) {
   );
 }
 
-export function QuoteDetail({ id }: { id: string }) {
+export function QuoteDetail({ id, assistantSlot }: QuoteDetailProps) {
   return (
     <PermissionBoundary permissions={[QUOTE_PERMISSIONS.viewPage]}>
-      <QuoteDetailContent id={id} />
+      <QuoteDetailContent id={id} assistantSlot={assistantSlot} />
     </PermissionBoundary>
   );
 }
