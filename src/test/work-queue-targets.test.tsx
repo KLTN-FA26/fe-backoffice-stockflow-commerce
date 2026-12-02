@@ -26,7 +26,7 @@ import {
 } from "@/constants/permissions";
 import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
 import { BankTransactionList } from "@/features/bank-transaction/components/BankTransactionList";
-import { ChatInbox } from "@/features/chat";
+import { ChatInbox } from "@/features/chat/__fixtures__/workspace";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
 import { EInvoiceList } from "@/features/einvoice";
 import { ProjectQuoteRequestList } from "@/features/design-quote-request";
@@ -46,6 +46,7 @@ import type { WorkQueueRow } from "@/features/dashboard";
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin",
   useSearchParams: () => new URLSearchParams(),

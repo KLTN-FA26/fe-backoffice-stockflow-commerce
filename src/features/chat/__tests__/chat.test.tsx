@@ -2,14 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CHAT_PERMISSIONS } from "@/constants";
-
 import { isStaleApiError } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
-import { ChatConversationScreen, ChatInbox } from "..";
+import { ChatThread } from "..";
+import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -22,12 +21,12 @@ import {
   overview,
   quoteRequestCard,
 } from "../__fixtures__/chat";
-import { CONVERSATION_TRANSITIONS, staffConversationActions } from "../lifecycle";
+import { CONVERSATION_TRANSITIONS } from "../lifecycle";
 import { CHAT_RELOAD_CODES, chatErrorMessage } from "../mutations";
-import { chatConversationSchema } from "../schemas";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -35,6 +34,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   vi.restoreAllMocks();
   push.mockReset();
+  localStorage.clear();
 });
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
@@ -55,7 +55,7 @@ function renderConversation(
     },
     post,
   });
-  renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+  renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return api;
 }
 
@@ -152,7 +152,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     expect(screen.getByText("Em cần 60 thùng ạ")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Ghi chú nội bộ" }));
     await userEvent.type(screen.getByLabelText("Ghi chú nội bộ"), "Gọi lại chiều nay");
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         `${BASE}/notes`,
@@ -251,37 +251,8 @@ describe("Hộp thư", () => {
   });
 });
 
-describe("vòng đời hội thoại (docs 16 §5) — 3 vai", () => {
-  const parsed = chatConversationSchema.parse(conversation);
+describe("vòng đời hội thoại (docs 16 §5) — chi tiết ở lifecycle.test.ts", () => {
   it("CLOSED là trạng thái cuối", () => {
     expect(CONVERSATION_TRANSITIONS.CLOSED).toEqual([]);
-  });
-  it("Sale (UPDATE): trả lời + đổi theo nextStatuses; chỉ đọc: không nút; hội thoại mới: nhận", () => {
-    const sale = staffConversationActions(parsed, ME, () => true);
-    expect(sale.reply).toBe(true);
-    expect(sale.moves).toEqual([
-      "WAITING_ON_CUSTOMER",
-      "WAITING_ON_INTERNAL",
-      "ESCALATED",
-      "RESOLVED",
-    ]);
-    const viewer = staffConversationActions(parsed, ME, (code) => code === CHAT_PERMISSIONS.read);
-    expect(viewer).toEqual({ claim: false, reply: false, note: false, moves: [] });
-    expect(
-      staffConversationActions(
-        { status: "QUEUED", nextStatuses: [], assignedAgentId: null },
-        ME,
-        () => true,
-      ).claim,
-    ).toBe(true);
-  });
-  it("hội thoại đã kết thúc: không trả lời khách, vẫn ghi chú nội bộ (16 BR-07)", () => {
-    const closed = staffConversationActions(
-      { status: "RESOLVED", nextStatuses: [], assignedAgentId: ME },
-      ME,
-      () => true,
-    );
-    expect(closed.reply).toBe(false);
-    expect(closed.note).toBe(true);
   });
 });

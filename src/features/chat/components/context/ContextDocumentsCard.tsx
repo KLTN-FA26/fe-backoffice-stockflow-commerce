@@ -61,25 +61,22 @@ export function ContextDocumentsCard({
         <ul className="space-y-1.5 text-[0.8125rem]">
           {conversation.contexts.map((context) => {
             const link = contextLink(context.kind, context.refId);
-            const label = context.label ?? "";
+            // The kind in the link's own words ("Báo giá QT-1"), so the link reads alone (WCAG 2.4.4)
+            const label =
+              `${CHAT_CONTEXT_LABELS[context.kind] ?? ""} ${context.label ?? ""}`.trim();
             return (
               <li key={context.id} className="flex flex-wrap items-baseline gap-x-1.5">
-                <span className="text-ink-tertiary text-xs">
-                  {CHAT_CONTEXT_LABELS[context.kind] ?? ""}
-                </span>
                 {link ? (
                   <PermittedLink
                     permission={link.permission}
                     href={link.href}
-                    className="text-accent-text font-[family-name:var(--font-mono)] hover:underline"
-                    plainClassName="font-[family-name:var(--font-mono)]"
+                    className="text-accent-text hover:underline"
+                    plainClassName="text-ink-primary"
                   >
                     {label}
                   </PermittedLink>
                 ) : (
-                  <span className="text-ink-primary font-[family-name:var(--font-mono)]">
-                    {label}
-                  </span>
+                  <span className="text-ink-primary">{label}</span>
                 )}
                 {context.status && (
                   <span className="text-ink-tertiary text-xs">

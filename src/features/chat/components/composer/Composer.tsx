@@ -65,6 +65,18 @@ export function Composer({
     setMode(next);
     requestAnimationFrame(() => area.current?.focus());
   };
+  // BO-UX-43: a reply that @mentions someone was meant as a note — the text moves to the note, never left to be sent
+  const moveToNote = () => {
+    setDraft(
+      "note",
+      draft.note
+        ? `${draft.note}
+${draft.reply}`
+        : draft.reply,
+    );
+    setDraft("reply", "");
+    focusIn("note");
+  };
   useChatShortcuts({ reply: () => focusIn("reply"), note: () => focusIn("note") });
   const trimmed = text.trim();
   const canSend = !sender.pending && (note ? !!trimmed : !!trimmed || !!file);
@@ -120,7 +132,7 @@ export function Composer({
         />
         {mention.picking && <MentionPicker {...mention.pickerProps} />}
         {!note && canNote && looksLikeMention(text) && (
-          <ReplyMentionWarning onSwitch={() => focusIn("note")} />
+          <ReplyMentionWarning onSwitch={moveToNote} />
         )}
         <ComposerFooter
           conversationId={conversationId}

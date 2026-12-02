@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 
 import { CHAT_PERMISSIONS, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN } from "@/constants";
+import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
 import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useAuthStore, useCan } from "@/lib/auth";
@@ -103,10 +104,10 @@ export function ListPane({
         <div className="flex flex-wrap gap-1.5 px-4 pt-1">
           {filters.awaitingReply && (
             <FilterChip
-              label={CHAT_LIST_LABELS.filterUnanswered}
+              label={CHAT_READ_SCOPE_LABELS.awaitingReplyChip}
               onClear={() => filters.setAwaitingReply(false)}
             >
-              {CHAT_LIST_LABELS.awaitingReplyChip}
+              <span>{CHAT_READ_SCOPE_LABELS.awaitingReply}</span>
             </FilterChip>
           )}
           {filters.customerId && (

@@ -98,7 +98,7 @@ export function ThreadView({
             />
           )}
           <div className="border-border-default border-t">
-            {assistantSlot && actions.reply && (
+            {assistantSlot && (
               <div className="px-5 pt-3 @2xl/pane:px-7">
                 {assistantSlot({
                   conversationId: id,
