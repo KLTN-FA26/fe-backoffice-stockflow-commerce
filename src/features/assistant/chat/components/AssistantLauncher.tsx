@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
@@ -38,6 +38,7 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
   );
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const capabilities = useCapabilities(canRead && open);
   const recentErrors = useRecentErrors(canRead);
 
@@ -46,6 +47,7 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
   return (
     <>
       <motion.button
+        ref={buttonRef}
         type="button"
         aria-label={L.launcher}
         aria-haspopup="dialog"
@@ -63,7 +65,11 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
       </motion.button>
       <AssistantDrawer
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          // Drawer không có Trigger của Radix → trả focus về nút mở (bàn phím đi tiếp từ đây)
+          requestAnimationFrame(() => buttonRef.current?.focus());
+        }}
         canRead={canRead}
         canAsk={canAsk}
         capabilities={capabilities.data}

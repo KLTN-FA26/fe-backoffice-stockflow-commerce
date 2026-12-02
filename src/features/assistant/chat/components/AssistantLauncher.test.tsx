@@ -94,6 +94,18 @@ describe("AssistantLauncher — cờ và quyền", () => {
     expect(screen.getByRole("button", { name: L.newConversation })).toBeInTheDocument();
   });
 
+  it("bàn phím: focus nút, Enter mở drawer, Esc đóng và trả focus về nút", async () => {
+    mockAssistantApi(READ_ONLY, { get: panelRoutes() });
+    renderAssistant(<AssistantLauncher />);
+    const launcher = await screen.findByRole("button", { name: L.launcher });
+    launcher.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(launcher).toHaveFocus());
+  });
+
   it("503 ASSISTANT_DISABLED từ /capabilities: ẩn nút", async () => {
     mockAssistantApi(READ_CREATE, {
       get: panelRoutes({
