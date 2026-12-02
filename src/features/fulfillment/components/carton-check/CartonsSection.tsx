@@ -6,9 +6,10 @@ import { Printer } from "lucide-react";
 import { cartonCheckHoldReasonLabel, UI_LABELS } from "@/constants";
 import {
   cartonsWithoutLabel,
+  hasLabel,
   printableCartons,
 } from "@/features/fulfillment/carton-check-lifecycle";
-import { sortedCartons } from "@/features/fulfillment/carton-check-selectors";
+import { isLiveCarton, sortedCartons } from "@/features/fulfillment/carton-check-selectors";
 import { Button } from "@/components/ui/button";
 
 import { Section } from "../primitives";
@@ -50,6 +51,8 @@ export function CartonsSection({
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const cartons = sortedCartons(session);
   const printable = access.canPrint ? printableCartons(session) : [];
+  // "In toàn bộ": luôn bản nhãn mới nhất, bỏ thùng đã loại, còn tới khi bàn giao (anh chốt 02/12)
+  const sheetCartons = cartons.some((carton) => isLiveCarton(carton) && hasLabel(carton));
   const unlabeled = access.canWork ? cartonsWithoutLabel(session) : [];
   const toPrint = Math.max(session.labelsToPrint, unlabeled.length);
   const holdText =
@@ -85,9 +88,7 @@ export function CartonsSection({
               <Printer className="size-3" /> {L.action.printAll} ({printable.length})
             </Button>
           )}
-          {access.canPrint && printable.length > 0 && (
-            <PackingSheetButton taskId={session.taskId} />
-          )}
+          {access.canPrint && sheetCartons && <PackingSheetButton taskId={session.taskId} />}
           {holdText && toPrint > 0 && (
             <p className="text-ink-tertiary basis-full text-xs">{holdText}</p>
           )}

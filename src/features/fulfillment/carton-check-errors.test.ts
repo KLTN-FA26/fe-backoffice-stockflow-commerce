@@ -3,6 +3,8 @@ import { ZodError } from "zod";
 
 import {
   CARTON_CHECK_ERROR_MESSAGES as MSG,
+  CARTON_LABEL_SCAN_DETAIL_MESSAGES as DETAIL,
+  CARTON_LABEL_SCAN_ERROR_MESSAGES as LABEL_MSG,
   CARTON_CHECK_HOLD_ERROR_MESSAGES,
   CARTON_CHECK_FIELD_MESSAGES,
   CARTON_CHECK_INVALID_RESPONSE_MESSAGE,
@@ -181,5 +183,40 @@ describe("PACK_ORDER_ON_HOLD (WF4-K2) — câu theo lý do treo, nói ai gỡ", 
 
   it("là lỗi 'phiên đã đổi' → tải lại phiên để hiện banner treo", () => {
     expect(isStaleCartonCheckError(held({ holdReason: "ADDRESS" }))).toBe(true);
+  });
+});
+
+describe("cartonCheckErrorMessage — lỗi quét nhãn vận chuyển (SPEC 02/12 §1.2)", () => {
+  const withDetails = (code: string, details: Record<string, unknown>) =>
+    new ApiError(409, code, "English", undefined, undefined, undefined, undefined, details);
+
+  it.each(Object.keys(LABEL_MSG) as (keyof typeof LABEL_MSG)[])("%s có câu riêng", (code) => {
+    expect(cartonCheckErrorMessage(apiError(409, code))).toBe(LABEL_MSG[code]);
+  });
+
+  it("LABEL_VOIDED nêu phiên bản nhãn cũ (đọc từ mã vừa quét) và phiên bản mới (details)", () => {
+    const error = withDetails("LABEL_VOIDED", { currentVersion: 2 });
+    expect(cartonCheckErrorMessage(error, { scannedLabelCode: "SO-1-C3-V1" })).toBe(
+      "Nhãn cũ (v1). Dùng nhãn mới v2, bóc nhãn cũ.",
+    );
+    expect(cartonCheckErrorMessage(error)).toBe(DETAIL.LABEL_VOIDED.withCurrent("2"));
+    expect(cartonCheckErrorMessage(apiError(409, "LABEL_VOIDED"))).toBe(
+      DETAIL.LABEL_VOIDED.generic,
+    );
+  });
+
+  it("LABEL_NOT_FOR_CARTON nêu LPN của thùng có nhãn đó; thiếu details → 'Nhãn của thùng khác.'", () => {
+    expect(cartonCheckErrorMessage(withDetails("LABEL_NOT_FOR_CARTON", { lpn: "LPN-7" }))).toBe(
+      "Nhãn này của thùng LPN-7, không phải thùng vừa quét.",
+    );
+    expect(cartonCheckErrorMessage(apiError(409, "LABEL_NOT_FOR_CARTON"))).toBe(
+      "Nhãn của thùng khác.",
+    );
+  });
+
+  it("nhãn đã loại / thùng chưa có nhãn / nhãn cũ là lỗi 'phiên đã đổi' → tải lại phiên", () => {
+    for (const code of ["LABEL_VOIDED", "LABEL_CARTON_REMOVED", "LABEL_NOT_PRINTED"]) {
+      expect(isStaleCartonCheckError(apiError(409, code))).toBe(true);
+    }
   });
 });

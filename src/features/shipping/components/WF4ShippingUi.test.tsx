@@ -139,7 +139,7 @@ describe("BR-18 / BR-23: lý do chưa bàn giao được không biến mất sau
     renderLoad(unscanned, { post: { [`${PATH}/scans`]: () => scanned } });
     await ready();
     expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeDisabled();
-    const input = screen.getByPlaceholderText(/Quét hoặc nhập mã kiện/);
+    const input = screen.getByPlaceholderText(/Quét hoặc nhập mã trên nhãn vận chuyển/);
     await user.type(input, "PKG-SO-2-1{Enter}");
     await waitFor(() =>
       expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "1"),

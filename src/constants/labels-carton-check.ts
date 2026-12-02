@@ -150,7 +150,7 @@ export const CARTON_CHECK_UI_LABELS = {
     lpnHint: "Ô trên: quét mã LPN của thùng. Quét xong, con trỏ nhảy xuống ô dưới.",
     labelLabel: "Quét mã nhãn vận chuyển",
     labelPlaceholder: "Quét mã trên nhãn vận chuyển rồi nhấn Enter",
-    labelHintWaiting: "Quét mã LPN ở ô trên trước.",
+    labelHintWaiting: "Hãy quét LPN trước.",
     labelHint: "Ô dưới: quét mã trên nhãn vận chuyển đã dán. Quét xong là thùng được kiểm.",
     labelHintNoLabel: "Thùng chưa có nhãn nên chưa quét nhãn được.",
     rescanLpn: "Quét lại LPN",
