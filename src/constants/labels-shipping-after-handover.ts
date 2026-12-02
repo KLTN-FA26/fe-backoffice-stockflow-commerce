@@ -1,6 +1,6 @@
 /**
  * Nhãn sau bàn giao (docs 09 §4.2 bước 9, §4.3, §4.5, BR-02, BR-14, BR-16): gỡ lô giao khỏi xe khi huỷ có kiểm soát,
- * sửa lý do giao thất bại, bước do hãng báo qua webhook, file vận đơn / POD của đơn cho Sale.
+ * sửa lý do giao thất bại, file vận đơn / POD của đơn cho Sale.
  */
 
 export const SHIPPING_AFTER_HANDOVER_LABELS = {
@@ -53,10 +53,6 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     damagedHint: "Đánh dấu các thùng hư; thùng không đánh dấu được cất lại vào kho.",
     confirm: "Huỷ lô",
   },
-  /** Bước do hãng báo qua webhook (docs 09 BR-02: ghi nguồn webhook / tay). */
-  webhookSource: "Hãng báo (webhook)",
-  /** Nguyên văn lý do thất bại của hãng, lưu kèm mã lý do nội bộ (docs 09 §4.1). */
-  carrierOriginalReason: "Lý do gốc của hãng",
   /** File vận đơn và POD của đơn — Sale gửi khách khi khách xin qua chat (docs 09 §2, §7). */
   documents: {
     title: "File vận đơn & biên bản giao nhận",

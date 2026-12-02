@@ -12,12 +12,12 @@ import { resetPrintConfigMockStore } from "@/lib/api/mock-routes-print-configs";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
 import {
-  bagTree,
   CHOSEN_FILE,
-  DEFAULTS_SECTION,
-  editStored,
   EMPTY_VARIANT,
   FILE_INPUT,
+  RULES_SECTION,
+  bagTree,
+  editStored,
   findStatus,
   glbFile,
   loaderOf,
@@ -84,7 +84,7 @@ describe("the file against the model that will be saved", () => {
   it("a top fold typed in the defaults keeps the file clean (it is added on the face height)", async () => {
     await chooseBag({});
     const user = userEvent.setup();
-    expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
+    expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
     const fold = screen.getByLabelText("Gập miệng túi (mm)");
     await user.clear(fold);
     await user.type(fold, "40");
@@ -131,7 +131,7 @@ describe("the name of the file, and what the screen never shows", () => {
     renderSection({ loadModel: () => new Promise(() => {}) });
     const user = userEvent.setup();
     await editStored(user);
-    await screen.findByRole("region", DEFAULTS_SECTION);
+    await screen.findByRole("region", RULES_SECTION);
     const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(seam);
     await user.type(seam, "6");

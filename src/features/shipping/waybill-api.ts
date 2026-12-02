@@ -3,8 +3,7 @@
  *
  *   PUT  /fulfillment/loads/{id}/waybill {waybillNo, vehiclePlate?, driverName?, driverPhone?, reason?}
  *        `fulfillment-dispatch:UPDATE`; sau khi chuyến rời kho là SỬA mã: thêm `fulfillment-waybill-corrections:UPDATE`
- *        + bắt buộc `reason` (BR-24). 409 INVALID_LOAD_TRANSITION (chưa đặt xe / đã huỷ), WAYBILL_DUPLICATE (BR-23),
- *        WAYBILL_FROM_CARRIER_API (hãng đặt xe qua API không nhập tay).
+ *        + bắt buộc `reason` (BR-24). 409 INVALID_LOAD_TRANSITION (chưa đặt xe / đã huỷ), WAYBILL_DUPLICATE (BR-23).
  *   GET  /fulfillment/loads/{id}/waybill-history        → mọi lần đổi mã, cũ nhất trước (`fulfillment-shipments:READ`)
  *   GET  /fulfillment/waybill-imports/template          → file CSV mẫu (UTF-8 có BOM) — `fulfillment-waybill-imports:READ`
  *   GET  /fulfillment/waybill-imports/warehouses        → kho được chọn khi nhập (theo kho được gán) — `…:CREATE`

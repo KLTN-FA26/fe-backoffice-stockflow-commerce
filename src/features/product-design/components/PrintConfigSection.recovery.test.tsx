@@ -14,13 +14,13 @@ import { resetPrintConfigMockStore } from "@/lib/api/mock-routes-print-configs";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
 import {
+  EMPTY_VARIANT,
+  FILE_INPUT,
+  RULES_SECTION,
   allowAll,
   bagTree,
   cupTree,
-  DEFAULTS_SECTION,
   editStored,
-  EMPTY_VARIANT,
-  FILE_INPUT,
   findStatus,
   glbFile,
   loaderOf,
@@ -46,7 +46,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 async function setSeam(user: ReturnType<typeof userEvent.setup>, value: string) {
-  await screen.findByRole("region", DEFAULTS_SECTION);
+  await screen.findByRole("region", RULES_SECTION);
   const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
   await user.clear(seam);
   await user.type(seam, value);
@@ -119,7 +119,7 @@ describe("discarding a chosen file", () => {
     await user.click(screen.getByRole("button", { name: "Bỏ file" }));
     await waitFor(() => expect(screen.queryByText("Nhận ra: Túi")).not.toBeInTheDocument());
 
-    expect(screen.getByRole("region", DEFAULTS_SECTION)).toBeVisible();
+    expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
     const rim = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
     await user.clear(rim);
     await user.type(rim, "4");

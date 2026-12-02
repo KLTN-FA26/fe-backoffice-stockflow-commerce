@@ -32,7 +32,7 @@ function FreightSettingsContent() {
 }
 
 /**
- * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): % dự phòng và ngưỡng duyệt vượt ngân sách — Quản lý kinh doanh sửa, Sale chỉ
+ * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): % dự phòng của ước tính vận chuyển báo giá (ngưỡng duyệt vượt ngân sách đã bỏ — BE #569) — Quản lý kinh doanh sửa, Sale chỉ
  * xem — rồi công tắc ghép đơn trên xe — Quản trị bật / tắt —, mỗi tham số một nhật ký thay đổi. Mỗi khối chỉ hiện với người
  * giữ quyền đọc của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
  */

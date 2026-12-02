@@ -30,6 +30,7 @@ const F = L.field;
 /** Tiêu đề cột — dùng chung cho bảng, popover ẩn/hiện cột và thanh Cấu hình. */
 export const COLUMN_LABELS: Record<string, string> = {
   [C.SKU]: F.sku,
+  [C.CUSTOMER]: F.customer,
   [C.ON_HAND]: F.onHand,
   [C.AVAILABLE]: F.available,
   [C.ATP]: F.atp,

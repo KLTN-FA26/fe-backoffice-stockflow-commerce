@@ -1,19 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { Printer } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { HeaderActions } from "@/components/shared/HeaderActions";
+import { Button } from "@/components/ui/button";
 
-/** Link của panel biến thể tới trang cấu hình in (module 12) — chỉ sản phẩm tuỳ chỉnh. */
+/**
+ * Nút "Cấu hình in" của trang biến thể (module 12) — chỉ sản phẩm tuỳ chỉnh. Nằm trên thanh breadcrumb như nút hành
+ * động chính của trang danh sách (backoffice-erp-ui A1), kiểu ghost như `HeaderCreateButton`.
+ */
 export function VariantPrintConfigLink({ href }: { href: string }) {
   return (
-    <Link
-      href={href}
-      className="text-accent-text focus-visible:ring-brand/30 inline-flex items-center gap-1.5 rounded-[var(--r-sm)] text-sm font-semibold hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
-    >
-      {UI_LABELS.product.variants.printConfigLink}
-      <ArrowRight className="size-3.5" aria-hidden />
-    </Link>
+    <HeaderActions>
+      <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
+        <Link href={href}>
+          <Printer className="size-4" aria-hidden />
+          {UI_LABELS.product.variants.printConfigLink}
+        </Link>
+      </Button>
+    </HeaderActions>
   );
 }

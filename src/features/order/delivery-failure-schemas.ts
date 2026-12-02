@@ -108,8 +108,6 @@ export const deliveryFailureCaseSchema = z
     redeliveryFeeTaxRate: money,
     redeliveryFeeTax: money,
     redeliveryFeeTotal: money,
-    redeliveryFeeSuggested: money,
-    feeSuggestionSource: z.string().nullish(),
     redeliveryFeeState,
     redeliveryFeeCancelledAt: z.string().nullish(),
     redeliveryFeeRefundOwed: money, // 0 nếu không; không giảm sau khi Kế toán hoàn (§6.13)
@@ -173,8 +171,6 @@ export const deliveryFailureCaseSchema = z
     redeliveryFeeTaxRate: dto.redeliveryFeeTaxRate ?? null,
     redeliveryFeeTax: dto.redeliveryFeeTax ?? null,
     redeliveryFeeTotal: dto.redeliveryFeeTotal ?? null,
-    redeliveryFeeSuggested: dto.redeliveryFeeSuggested ?? null,
-    feeSuggestionSource: dto.feeSuggestionSource ?? null,
     redeliveryFeeState: dto.redeliveryFeeState ?? null,
     redeliveryFeeCancelledAt: dto.redeliveryFeeCancelledAt ?? null,
     redeliveryFeeRefundOwed: dto.redeliveryFeeRefundOwed ?? 0,

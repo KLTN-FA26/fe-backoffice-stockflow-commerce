@@ -26,17 +26,8 @@ import {
   vehicleOptionSchema,
 } from "./shipping-estimate-schemas";
 
-export const FREIGHT_PRICE_SOURCES = ["AHAMOVE_ESTIMATE", "RENTAL_PRICE"] as const;
-/** Why the carrier's price was not used for a batch (§1.3). */
-export const CARRIER_PRICE_MISSING_REASONS = [
-  "NO_ADDRESS",
-  "NO_API_CARRIER",
-  "NO_PICKUP_POINT",
-  "INTER_PROVINCE",
-  "NO_SERVICE_CODE",
-  "CARRIER_REFUSED",
-  "CARRIER_NO_ANSWER",
-] as const;
+/** Price source of a batch (§1.3). BE #569: no carrier (Ahamove) price any more — the rental catalogue is the only source. */
+export const FREIGHT_PRICE_SOURCES = ["RENTAL_PRICE"] as const;
 
 /* ── Request (strict, mirrors the BE DTO) ────────────────────────────── */
 
@@ -91,14 +82,6 @@ export const budgetBatchSchema = z.object({
   ),
   options: z.array(vehicleOptionSchema).default([]),
   priceSource: omittedOrNull(tolerantEnum(FREIGHT_PRICE_SOURCES)),
-  carrierPriceMissing: omittedOrNull(tolerantEnum(CARRIER_PRICE_MISSING_REASONS)),
-  carrierCode: omittedOrNull(z.string()),
-  carrierRefusalCode: omittedOrNull(z.string()),
-  serviceCode: omittedOrNull(z.string()),
-  /** `FakeAhamoveGateway` answers by formula: the estimate says so (§1.3). */
-  carrierEnvironment: omittedOrNull(z.string()),
-  unitPriceInclVat: omittedOrNull(z.number()),
-  unitVat: omittedOrNull(z.number()),
   unitPriceExclVat: omittedOrNull(z.number()),
   costExclVat: omittedOrNull(z.number()),
 });

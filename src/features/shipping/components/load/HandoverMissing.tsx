@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
-import { isApiBookedLoad } from "@/features/shipping/ftl-selectors";
 import { handoverBlockers } from "@/features/shipping/handover-gate";
 import { handoverBlockReasons, handoverReasonCodes } from "@/features/shipping/handover-blocks";
 
@@ -34,11 +33,7 @@ export function HandoverMissing({ load }: { load: Load }) {
             case "unloadPending":
               return <li key="unload">{F.disabledReason.unloadPending}</li>;
             case "waybill":
-              return (
-                <li key="waybill">
-                  {isApiBookedLoad(load) ? L.handoverMissing.waybillApi : L.handoverMissing.waybill}
-                </li>
-              );
+              return <li key="waybill">{L.handoverMissing.waybill}</li>;
             case "unscanned":
               return (
                 <li key="unscanned">

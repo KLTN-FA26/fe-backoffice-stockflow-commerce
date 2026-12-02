@@ -56,10 +56,11 @@ export const printConfigDtoSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   minDpi: z.number().int().positive(),
-  colorMode: z.enum(["RGB", "CMYK"]),
+  // kltn-docs 01 §4.10 (2026-12-02): In màu / Chỉ in đen, thay `colorMode` và `maxColors`. BE trước migration
+  // V20270206000100 chưa trả trường này: coi là "In màu", đúng điều mọi cấu hình cũ cho phép.
+  printColor: z.enum(LIMITS.printColors).default("FULL_COLOR"),
   allowedFileFormats: z.array(z.string().min(1)),
   maxFileSizeMb: z.number().int().positive(),
-  maxColors: nullable(z.number().int().positive()),
   allowedFontCodes: nullable(z.array(z.string().min(1))),
   /** BE: `active` is the status; a template is created inactive. */
   active: z.boolean(),
@@ -104,14 +105,13 @@ export const printConfigBodySchema = z
     code: z.string().regex(LIMITS.codePattern),
     name: z.string().min(1).max(LIMITS.nameMaxLength),
     minDpi: z.number().int().min(LIMITS.minDpiRange[0]).max(LIMITS.minDpiRange[1]),
-    colorMode: z.enum(["RGB", "CMYK"]),
+    printColor: z.enum(LIMITS.printColors),
     allowedFileFormats: z.array(z.string().min(1)).min(1),
     maxFileSizeMb: z
       .number()
       .int()
       .min(LIMITS.maxFileSizeMbRange[0])
       .max(LIMITS.maxFileSizeMbRange[1]),
-    maxColors: z.number().int().positive().nullable(),
     allowedFontCodes: z.array(z.string().min(1)).nullable(),
     model: printModelSchema,
     printAreas: z.array(printAreaInputSchema).min(1),

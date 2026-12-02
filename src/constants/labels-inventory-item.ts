@@ -49,6 +49,7 @@ export const INVENTORY_ITEM_UI_LABELS = {
     warehouses: "Kho",
     lots: "Lô",
     lastMovementAt: "Di chuyển gần nhất",
+    customer: "Khách hàng",
   },
   /** Ô số của bảng (BE #555). */
   cell: {
@@ -60,19 +61,6 @@ export const INVENTORY_ITEM_UI_LABELS = {
     lastOutbound: (date: string) => `Xuất gần nhất ${date}`,
     warehouseQty: (code: string, onHand: number) => `${code} ${onHand.toLocaleString("vi-VN")}`,
     noStock: "Hết hàng",
-  },
-  /** Docs 01 §3 "Chính sách tồn", BR-17 (chốt 2026-11-05) — cố định, không cấu hình. */
-  stockRules: {
-    title: "Chính sách tồn",
-    tracking: "Theo dõi",
-    trackingValue: "Theo lô (lô = mã Đơn sản xuất)",
-    serial: "Số serial",
-    serialValue: "Không theo dõi",
-    expiry: "Hạn dùng",
-    expiryValue: "Không theo dõi",
-    removal: "Cách xuất kho",
-    removalValue: "FIFO — nhập trước xuất trước",
-    hint: "Áp dụng cố định cho mọi SKU; hệ thống tự gán lô khi nhập kho, không cần cấu hình.",
   },
   empty: {
     noItems: "Chưa có hồ sơ hàng tồn",
@@ -86,6 +74,13 @@ export const INVENTORY_ITEM_UI_LABELS = {
   editLogistics: "Sửa logistics",
   notFound: "Không tìm thấy hồ sơ hàng tồn này.",
   logisticsTitle: "Logistics",
+  /** Thuộc về đâu — sản phẩm và quy cách gốc của SKU riêng (BE `InventoryItemSummaryResponse`). */
+  owner: {
+    product: "Sản phẩm",
+    variant: "Biến thể",
+    customer: "Khách hàng",
+  },
+  tabsLabel: "Thông tin tồn của SKU",
   notProvided: "Chưa có",
   listRefetching: "Đang tải lại danh sách hồ sơ hàng tồn",
   listCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total} hồ sơ hàng tồn`,

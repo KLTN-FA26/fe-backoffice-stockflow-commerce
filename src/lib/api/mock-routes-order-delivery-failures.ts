@@ -30,8 +30,6 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
     ["POST", "/orders/:id/delivery-failures/:caseId/cancellation"],
     ["POST", "/orders/:id/delivery-failures/:caseId/redelivery"],
     ["POST", "/orders/:id/delivery-failures/:caseId/redelivery-withdrawal"],
-    ["POST", "/orders/:id/delivery-failures/:caseId/redelivery-fee-suggestions"],
-    ["GET", "/orders/:id/delivery-failures/:caseId/redelivery-fee-suggestions"],
   ] as const;
   for (const [method, path] of caseRoutes) {
     registerMockRoute(method, path, async (config) => {

@@ -33,7 +33,7 @@ import type { AxiosRequestConfig } from "axios";
 
 setUpMockBackend();
 
-const SEED_SHA = "1faf14f6b7b9e7be5ac2d174dce76d7574ef5299387c001bdd0703943f65a7ea";
+const SEED_SHA = "4ad2b01bb0d26723d9ffa243379f00186dd0e5d05ba35d9f774e76c47e387d6d";
 const SAMPLE_URL = "/mock/models/sample-cup-12oz.glb";
 const base = (p: string, v: string) => `/products/${p}/variants/${v}/customization-templates`;
 const seedPath = () => `${base(SEED.productId, SEED.variantId)}/tpl-seed-cup12-body`;

@@ -20,8 +20,10 @@ import { CannedPicker } from "./CannedPicker";
 import { ComposerAttachment } from "./ComposerAttachment";
 import { ComposerModeBanner, ComposerModeToggle, ReplyMentionWarning } from "./ComposerModeToggle";
 import { MentionPicker } from "./MentionPicker";
+import { useComposerInsert } from "./use-composer-insert";
 import { looksLikeMention, useMentionComposer } from "./use-mention-composer";
 
+import type { ComposerInsertRequest } from "../assistant-slot";
 import type { ComposerMode } from "./ComposerModeToggle";
 
 /**
@@ -36,6 +38,7 @@ export function Composer({
   canNote,
   canUseCanned = false,
   replyBlockedHint = null,
+  insertRequest,
 }: {
   conversationId: string;
   canReply: boolean;
@@ -43,6 +46,8 @@ export function Composer({
   canUseCanned?: boolean;
   /** Không phải người phụ trách: chỉ còn ghi chú nội bộ, kèm câu này. */
   replyBlockedHint?: string | null;
+  /** "Đưa vào ô nhập" của trợ lý: mỗi `id` mới chèn chữ vào ô trả lời khách, không tự gửi. */
+  insertRequest?: ComposerInsertRequest | null;
 }) {
   const describeError = useChatFailure();
   const [chosen, setMode] = useState<ComposerMode>(canReply ? "reply" : "note");
@@ -53,6 +58,7 @@ export function Composer({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [clientMessageId, setClientMessageId] = useState(() => crypto.randomUUID());
+  useComposerInsert(insertRequest, canReply, { setMode, setText, setClientMessageId });
   const area = useRef<HTMLTextAreaElement>(null);
   const bannerId = useId();
   const mention = useMentionComposer({

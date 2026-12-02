@@ -1,30 +1,43 @@
 "use client";
 
-import { INVENTORY_ITEM_PERMISSIONS } from "@/constants";
+import { parseAsString, useQueryState } from "nuqs";
+
+import { INVENTORY_ITEM_PERMISSIONS, UI_LABELS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { inventoryItemCapabilities } from "../../lifecycle";
 import { useInventoryItem } from "../../queries";
 import { ItemDetailError } from "./ItemDetailError";
-import { ItemLogisticsCard } from "./ItemLogisticsCard";
 import { ItemObjectHeader } from "./ItemObjectHeader";
-import { ItemStockRulesCard } from "./ItemStockRulesCard";
 
 import type { ReactNode } from "react";
 
-/** Khe tồn của SKU — feature `inventory` lấp ở lớp ghép (`components/backoffice`), không import chéo feature. */
-export type ItemStockSlot = (sku: string) => ReactNode;
+/** Một tab của trang — feature `inventory` lấp ở lớp ghép (`components/backoffice`), không import chéo feature. */
+export interface ItemTab {
+  value: string;
+  label: string;
+  content: ReactNode;
+}
+
+/** Khe tồn của SKU: các tab tồn (chỉ tab người xem có quyền). */
+export type ItemStockSlot = (sku: string) => ItemTab[];
+
+const L = UI_LABELS.inventoryItem;
+const ID_PREFIX = "inventory-item";
 
 function InventoryItemDetailContent({ id, stockSlot }: { id: string; stockSlot?: ItemStockSlot }) {
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang): thiếu thì không gọi API. Không sửa ở đây — logistics sửa ở
   // biến thể sản phẩm. UI-only — Backend phải re-check (BE `InventoryItemController` @RequiresPermission).
   const { canRead } = inventoryItemCapabilities(usePermissionChecker());
   const query = useInventoryItem(id, { enabled: canRead });
+  const sku = query.data?.sku;
+  const [tab, setTab] = useQueryState("tab", parseAsString);
   // Breadcrumb hiện SKU thay vì UUID của BE
-  useBreadcrumbLabel(id, query.data?.sku);
+  useBreadcrumbLabel(id, sku);
 
   if (!canRead) return <ItemDetailError kind="no-read" />;
   if (query.isError) {
@@ -35,15 +48,28 @@ function InventoryItemDetailContent({ id, stockSlot }: { id: string; stockSlot?:
   if (query.isPending) return <PageSkeleton variant="detail" />;
 
   const item = query.data;
+  const tabs: ItemTab[] = stockSlot?.(item.sku) ?? [];
+  const current = tabs.find((t) => t.value === tab) ?? tabs[0];
 
   return (
-    // Object page ERP (backoffice-erp-ui B10): header đối tượng → khung hồ sơ (logistics, chỉ xem) →
-    // tồn của SKU hiện thẳng (tồn theo kho, giữ chỗ, biến động) → chính sách tồn cố định (chỉ đọc).
+    // Object page ERP (backoffice-erp-ui B10): header đối tượng (SKU + sản phẩm / biến thể / khách) → mỗi bảng là một tab
+    // (tab đang chọn trên URL `?tab=`): tồn theo kho, giữ chỗ, biến động. Tab người xem không có quyền thì không có.
     <div className="surface-soft surface-compact">
       <ItemObjectHeader item={item} />
-      <ItemLogisticsCard item={item} />
-      {stockSlot && <div className="space-y-[var(--card-pad)]">{stockSlot(item.sku)}</div>}
-      <ItemStockRulesCard />
+      {current && (
+        <>
+          <PageTabs
+            tabs={tabs.map(({ value, label }) => ({ value, label }))}
+            value={current.value}
+            onChange={(next) => void setTab(next === tabs[0]?.value ? null : next)}
+            idPrefix={ID_PREFIX}
+            ariaLabel={L.tabsLabel}
+          />
+          <PageTabPanel idPrefix={ID_PREFIX} value={current.value}>
+            {current.content}
+          </PageTabPanel>
+        </>
+      )}
     </div>
   );
 }

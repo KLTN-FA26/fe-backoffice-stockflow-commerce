@@ -81,6 +81,9 @@ export const DESIGN_DETAIL_LABELS = {
   product: "Sản phẩm · biến thể",
   sku: "SKU phôi",
   templateCode: "Mã cấu hình in",
+  /** Nhãn cạnh mã cấu hình in khi quy cách chỉ in đen: người duyệt kiểm ảnh in được bằng một màu đen không. */
+  blackOnly: "Chỉ in đen",
+  blackOnlyHint: "Quy cách chỉ in đen: kiểm ảnh khách tải lên có in được bằng một màu đen không.",
   requestedAt: "Gửi duyệt lúc",
   waiting: "Thời gian chờ",
   updatedAt: "Cập nhật lúc",

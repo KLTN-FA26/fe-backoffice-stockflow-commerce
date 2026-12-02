@@ -43,10 +43,10 @@ export interface MockPrintTemplate {
   code: string;
   name: string;
   minDpi: number;
-  colorMode: "RGB" | "CMYK";
+  /** `FULL_COLOR` | `BLACK_ONLY` once `limitsInvalid` let the request through (the DTO's zod narrows it). */
+  printColor: string;
   allowedFileFormats: string[];
   maxFileSizeMb: number;
-  maxColors: number | null;
   allowedFontCodes: string[] | null;
   active: boolean;
   model: Model;
@@ -132,10 +132,9 @@ export function responseOf(t: MockPrintTemplate) {
     code: t.code,
     name: t.name,
     minDpi: t.minDpi,
-    colorMode: t.colorMode,
+    printColor: t.printColor,
     allowedFileFormats: t.allowedFileFormats,
     maxFileSizeMb: t.maxFileSizeMb,
-    maxColors: t.maxColors,
     allowedFontCodes: t.allowedFontCodes,
     active: t.active,
     model: t.model,

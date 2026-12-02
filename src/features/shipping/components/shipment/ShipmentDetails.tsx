@@ -1,10 +1,6 @@
 import { PACKAGE_STATUS_DISPLAY, PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
-import {
-  WEBHOOK_SOURCE,
-  isCarrierOriginalWording,
-} from "@/features/shipping/carrier-original-note";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { MONO, NUM, Section } from "../primitives";
@@ -13,9 +9,8 @@ import { FailureReasonCorrections } from "./FailureReasonCorrections";
 import type { Shipment } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.shipment;
-const A = UI_LABELS.shipping.afterHandover;
 
-/** Kiện trong lô + lịch sử các bước (ai ghi nhận hay hãng báo qua webhook, lúc nào — docs 09 BR-02). */
+/** Kiện trong lô + lịch sử các bước (ai ghi nhận, lúc nào — docs 09 BR-02; dòng cũ do webhook ghi không có người ghi). */
 export function ShipmentDetails({ data }: { data: Shipment }) {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -68,21 +63,12 @@ export function ShipmentDetails({ data }: { data: Shipment }) {
                 <span className="text-ink-secondary tabular-nums">
                   {formatDateTime(step.occurredAt)}
                 </span>
-                {step.source === WEBHOOK_SOURCE ? (
-                  <span className="text-ink-secondary">{A.webhookSource}</span>
-                ) : (
-                  step.recordedByName && (
-                    <span className="text-ink-secondary">
-                      {L.timelineWho}: {step.recordedByName}
-                    </span>
-                  )
-                )}
-                {step.note && (
-                  <span className="text-ink-tertiary">
-                    — {isCarrierOriginalWording(step) ? `${A.carrierOriginalReason}: ` : ""}
-                    {step.note}
+                {step.recordedByName && (
+                  <span className="text-ink-secondary">
+                    {L.timelineWho}: {step.recordedByName}
                   </span>
                 )}
+                {step.note && <span className="text-ink-tertiary">— {step.note}</span>}
               </li>
             ))}
           </ol>

@@ -1,5 +1,5 @@
 /**
- * Tham số vận chuyển (QUYET-DINH VC-13, VC-14; HOP-DONG-API §3.2 S1–S6). DTO phản hồi không `.strict()`, trường null BE bỏ
+ * Tham số vận chuyển (QUYET-DINH VC-13, VC-14; HOP-DONG-API §3.2 S1–S6; % dự phòng của ước tính báo giá + công tắc ghép đơn; ngưỡng duyệt vượt ngân sách đã bỏ — BE #569). DTO phản hồi không `.strict()`, trường null BE bỏ
  * khỏi JSON → `omittedOrNull`. Input `.strict()`, khớp đúng thân yêu cầu `PUT` của BE. Backend phải re-check mọi rule dưới đây.
  */
 
@@ -18,13 +18,12 @@ import { omittedOrNull } from "@/lib/validation/primitives";
 /** S1 `FreightBudgetSettingResponse`. */
 export const budgetSettingSchema = z.object({
   contingencyPercent: z.number(),
-  overrunThresholdPercent: z.number(),
   version: z.number().int(),
   updatedAt: omittedOrNull(z.string()),
   updatedByName: omittedOrNull(z.string()),
 });
 
-/** S3 — một lần đổi % dự phòng / ngưỡng duyệt, mới nhất trước. */
+/** S3 — một lần đổi % dự phòng, mới nhất trước. */
 export const budgetSettingChangeSchema = z.object({
   id: z.string(),
   changedAt: z.string(),
@@ -32,8 +31,6 @@ export const budgetSettingChangeSchema = z.object({
   changedByName: omittedOrNull(z.string()),
   contingencyBefore: z.number(),
   contingencyAfter: z.number(),
-  thresholdBefore: z.number(),
-  thresholdAfter: z.number(),
   note: omittedOrNull(z.string()),
 });
 export const budgetSettingChangePageSchema = bePageSchema(budgetSettingChangeSchema);
@@ -60,7 +57,7 @@ export const consolidationSettingChangePageSchema = bePageSchema(consolidationSe
 
 /* ── Input ─────────────────────────────────────────────────────────────── */
 
-/** Ghi chú tuỳ chọn ≤ 500 ký tự (VC-14 nhật ký thay đổi); rỗng → vắng (BE từ chối chuỗi trắng). */
+/** Ghi chú tuỳ chọn ≤ 500 ký tự (VC-13 nhật ký thay đổi); rỗng → vắng (BE từ chối chuỗi trắng). */
 const optionalNote = z
   .string()
   .trim()
@@ -68,20 +65,30 @@ const optionalNote = z
   .optional()
   .transform((value) => value || undefined);
 
-/** "10", "10.5", "10,25" — tối đa 2 chữ số thập phân (§8 O-21; BE NUMERIC(5,2)). */
-const PERCENT_TEXT = new RegExp(`^\\d{1,3}([.,]\\d{1,${FREIGHT_PERCENT_DECIMALS}})?$`);
+const NUMERIC_TEXT = /^-?\d+([.,]\d+)?$/;
+const PERCENT_DECIMALS_TEXT = new RegExp(`^-?\\d+([.,]\\d{1,${FREIGHT_PERCENT_DECIMALS}})?$`);
 
 /**
- * Ô % của form (chữ) → số. VC-14 / §8 O-21: 0..100, tối đa 2 chữ số thập phân; ngưỡng 0 nghĩa là mọi giá từ ngân sách trở
- * lên đều cần duyệt.
+ * Ô % của form (chữ) → số. VC-14 / §8 O-21: 0..100, tối đa 2 chữ số thập phân. Giữ nguyên chữ người dùng gõ (kể cả dấu
+ * trừ) và báo lỗi dưới ô, không tự sửa rồi lưu.
  */
 const percentText = z
   .string()
   .trim()
   .min(1, MSG.percentRequired)
-  .regex(PERCENT_TEXT, MSG.percentDecimals)
-  .transform((value) => Number(value.replace(",", ".")))
-  .refine((value) => value >= 0 && value <= FREIGHT_PERCENT_MAX, MSG.percentRange);
+  .refine((value) => value === "" || NUMERIC_TEXT.test(value), MSG.percentRequired)
+  .refine(
+    (value) =>
+      !NUMERIC_TEXT.test(value) ||
+      (Number(value.replace(",", ".")) >= 0 &&
+        Number(value.replace(",", ".")) <= FREIGHT_PERCENT_MAX),
+    MSG.percentRange,
+  )
+  .refine(
+    (value) => !NUMERIC_TEXT.test(value) || PERCENT_DECIMALS_TEXT.test(value),
+    MSG.percentDecimals,
+  )
+  .transform((value) => Number(value.replace(",", ".")));
 
 /** Số có tối đa 2 chữ số thập phân — so sau khi làm tròn (0,29 × 100 = 28,999… trong dấu phẩy động). */
 function hasAtMostPercentDecimals(value: number): boolean {
@@ -95,12 +102,11 @@ const percentNumber = z
   .max(FREIGHT_PERCENT_MAX, MSG.percentRange)
   .refine((value) => hasAtMostPercentDecimals(value), MSG.percentDecimals);
 
-/** S2 `{version, contingencyPercent, overrunThresholdPercent, note?}` — VC-14: chỉ Quản lý kinh doanh, có nhật ký. */
+/** S2 `{version, contingencyPercent, note?}` — VC-14: chỉ Quản lý kinh doanh, có nhật ký. */
 export const budgetSettingInputSchema = z
   .object({
     version: z.number().int().nonnegative(),
     contingencyPercent: percentNumber,
-    overrunThresholdPercent: percentNumber,
     note: optionalNote,
   })
   .strict();
@@ -109,7 +115,6 @@ export const budgetSettingInputSchema = z
 export const budgetSettingFormSchema = z
   .object({
     contingencyPercent: percentText,
-    overrunThresholdPercent: percentText,
     note: optionalNote,
   })
   .strict();

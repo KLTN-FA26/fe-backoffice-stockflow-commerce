@@ -109,8 +109,6 @@ export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           productId={product.productId}
           productCode={product.code ?? product.productId}
           acceptsChanges={gate.acceptsChanges}
-          productApproved={gate.approved}
-          customizable={product.type === "Customizable"}
           canRead={canReadVariants}
           query={variantsQuery}
         />

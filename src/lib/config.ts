@@ -8,3 +8,9 @@
  */
 
 export const IS_MOCK = process.env.USE_MOCK === "true";
+
+/**
+ * Bật / tắt toàn bộ phần trợ lý AI ở FE (kế hoạch v2 Q8). Server-only, MẶC ĐỊNH TẮT, cùng mẫu USE_MOCK: đọc một lần ở
+ * root layout, đưa xuống client qua `useAssistantUi`. Tắt → không khối, trang, mục menu hay lệnh mạng nào tới `/assistant`.
+ */
+export const IS_ASSISTANT_UI = process.env.ASSISTANT_UI === "true";

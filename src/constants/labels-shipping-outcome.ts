@@ -29,7 +29,7 @@ export const SHIPPING_CORRECTION_LABELS = {
   action: "Sửa kết quả giao",
   title: "Sửa kết quả giao",
   description:
-    "Dùng khi hãng báo sai kết quả. Hệ thống ghi lại người sửa, thời điểm, kết quả cũ và mới. Sau khi sửa, báo cáo tiếp theo của hãng về lô này không tự áp dụng mà chờ Quản lý kho xem lại.",
+    "Dùng khi hãng báo sai kết quả. Hệ thống ghi lại người sửa, thời điểm, kết quả cũ và mới.",
   current: "Kết quả hiện tại",
   to: "Sửa thành",
   toDelivered: "Đã giao",
@@ -70,5 +70,12 @@ export const SHIPPING_OUTCOME_ERROR_MESSAGES = {
 export const SHIPPING_DELIVERY_TIME_MESSAGES = {
   future: "Thời điểm giao không được ở tương lai.",
   beforeHandover: "Thời điểm giao không được trước lúc bàn giao lô cho hãng.",
+  invalid: "Nhập đủ ngày và giờ.",
+} as const;
+
+/** Lỗi ô thời điểm hãng báo mốc hành trình (docs 09 §4.5, BR-36). */
+export const SHIPPING_MILESTONE_TIME_MESSAGES = {
+  future: "Thời điểm hãng báo không được ở tương lai.",
+  beforeDeparture: "Thời điểm hãng báo không được trước lúc xe rời kho.",
   invalid: "Nhập đủ ngày và giờ.",
 } as const;

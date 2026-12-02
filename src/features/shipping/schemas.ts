@@ -11,12 +11,7 @@
 
 import { z } from "zod";
 
-import {
-  CARRIER_CONNECTION_TYPES,
-  CARRIER_STATUSES,
-  PACKAGE_API_STATUSES,
-  PACK_SHIPMENT_API_STATUSES,
-} from "@/constants";
+import { CARRIER_STATUSES, PACKAGE_API_STATUSES, PACK_SHIPMENT_API_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
 export const count = z.number().int().min(0);
@@ -32,26 +27,7 @@ export const shipmentStatusSchema = tolerantEnum(PACK_SHIPMENT_API_STATUSES);
 
 /* ── Hãng vận chuyển ─────────────────────────────────────────────────── */
 
-/**
- * BE `CarrierResponse.Connection` — cách hãng kết nối (docs 09 §4.1). Khoá bí mật chỉ đi vào, không bao giờ đi ra:
- * BE chỉ nói đã đặt hay chưa (`*Configured`).
- */
-export const beCarrierConnectionSchema = z.object({
-  connectionType: tolerantEnum(CARRIER_CONNECTION_TYPES),
-  webhookEnabled: z.boolean().nullish(),
-  webhookSecretConfigured: z.boolean().nullish(),
-  webhookAuthHeader: z.string().nullish(),
-  webhookAuthValueConfigured: z.boolean().nullish(),
-  /** Đang thay thông tin xác thực webhook: một giá trị thứ hai cũng có hiệu lực (BE `webhookAuthValueNextConfigured`). */
-  webhookAuthValueNextConfigured: z.boolean().nullish(),
-  apiEnvironment: z.string().nullish(),
-  apiAccount: z.string().nullish(),
-  apiKeyConfigured: z.boolean().nullish(),
-  /** Cách hãng nêu lý do giao thất bại → mã lý do nội bộ (BE `failureReasonMap`). */
-  failureReasonMap: z.record(z.string(), z.string()).nullish(),
-});
-
-/** BE `CarrierResponse` — hãng trong danh mục (docs 09 §3: tên và liên hệ) kèm kiểu kết nối. */
+/** BE `CarrierResponse` — hãng trong danh mục (docs 09 §3: mã, tên, liên hệ, trạng thái; BE #569 bỏ `connection`). */
 export const beCarrierSchema = z.object({
   carrierId: z.string(),
   code: z.string(),
@@ -59,7 +35,6 @@ export const beCarrierSchema = z.object({
   contactName: z.string().nullish(),
   contactPhone: z.string().nullish(),
   status: tolerantEnum(CARRIER_STATUSES),
-  connection: beCarrierConnectionSchema.nullish(),
   version: z.number().int(),
 });
 
@@ -121,8 +96,8 @@ export const beShipmentParcelSchema = z.object({
 });
 
 /**
- * BE `ShipmentResponse.Step` — mỗi bước ghi nguồn (tay / webhook), người hoặc sự kiện của hãng và thời điểm (docs 09
- * BR-02). `source` CARRIER_WEBHOOK: hãng báo qua webhook, không có người ghi; `carrierEventId` là sự kiện đó.
+ * BE `ShipmentResponse.Step` — mỗi bước ghi nguồn (tay), người ghi và thời điểm (docs 09 BR-02). BE #569 bỏ
+ * `carrierEventId`; `source` của bước mới luôn là `MANUAL`, dòng lịch sử cũ có thể còn đọc `CARRIER_WEBHOOK`.
  */
 export const beShipmentStepSchema = z.object({
   status: shipmentStatusSchema,
@@ -131,7 +106,6 @@ export const beShipmentStepSchema = z.object({
   recordedByName: z.string().nullish(),
   note: z.string().nullish(),
   source: z.string().nullish(),
-  carrierEventId: z.string().nullish(),
 });
 
 /** BE `ShipmentResponse.ReasonCorrection` — lý do giao thất bại quản lý kho đã sửa (docs 09 edge hoàn hàng). */

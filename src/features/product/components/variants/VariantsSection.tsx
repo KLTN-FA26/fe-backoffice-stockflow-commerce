@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { ADMIN_ROUTES } from "@/constants";
 
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { statusCell, textCell } from "@/components/shared/column-helpers";
@@ -11,7 +13,6 @@ import { variantErrorMessage } from "../../variant-errors";
 import { GenerateVariantsDialog } from "../GenerateVariantsDialog";
 import { VariantFormDialog } from "./VariantFormDialog";
 import { useVariantTableFilters, variantOptionText } from "./variant-table-filters";
-import { VariantPanel } from "./VariantPanel";
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Variant } from "../../variant-schemas";
@@ -19,15 +20,12 @@ import type { VariantDialog } from "./VariantsActions";
 
 /**
  * Bảng biến thể của sản phẩm (BE `GET /products/{id}/variants`) — thay bảng "SKU" mock cũ,
- * vốn gọi `/skus` không tồn tại ở BE. Bấm một dòng mở panel chi tiết (logistics & quy cách thùng,
+ * vốn gọi `/skus` không tồn tại ở BE. Bấm một dòng mở trang chi tiết biến thể (logistics & quy cách thùng,
  * ảnh, cấu hình in). Danh sách gồm cả SKU riêng của khách (`isCustomerOwnedSku`). Nút thêm / sinh biến thể nằm trên dòng tiêu đề mục (`VariantsActions`); mục giữ `dialog`.
  */
 export function VariantsSection({
   productId,
   productCode,
-  productApproved,
-  acceptsChanges,
-  customizable,
   query,
   dialog,
   onDialogChange,
@@ -35,20 +33,12 @@ export function VariantsSection({
   productId: string;
   /** Mã sản phẩm — gốc của SKU sinh tự động (`MÃ-GIÁ_TRỊ-…`). */
   productCode: string;
-  /** Sản phẩm đã duyệt / đang bán: chỉ khi đó biến thể mới kích hoạt được. */
-  productApproved: boolean;
-  /** Không chờ duyệt, không ngừng kinh doanh (BE `Product.acceptsChanges`): mới thêm / sinh được biến thể. */
-  acceptsChanges: boolean;
-  /** Sản phẩm tuỳ chỉnh / in ấn — panel biến thể hiện link tới cấu hình in. */
-  customizable: boolean;
   query: UseQueryResult<Variant[]>;
   dialog: VariantDialog;
   onDialogChange: (dialog: VariantDialog) => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const router = useRouter();
   const variants = query.data ?? [];
-  // Đọc lại từ danh sách mới nhất: sau khi đổi trạng thái panel thấy ngay giá trị BE trả.
-  const selected = variants.find((v) => v.variantId === selectedId) ?? null;
   const { rows, filters, filtering } = useVariantTableFilters(variants);
 
   const columns: ColumnDef<Variant>[] = [
@@ -97,20 +87,11 @@ export function VariantsSection({
               ? `${rows.length} / ${variants.length} biến thể`
               : `${variants.length} biến thể`
           }
-          onRowClick={(row) => setSelectedId(row.variantId)}
+          onRowClick={(row) => router.push(ADMIN_ROUTES.products.variant(productId, row.variantId))}
           pageSize={10}
           emptyState={filtering ? "Không có biến thể nào khớp bộ lọc." : undefined}
         />
       )}
-      <VariantPanel
-        productId={productId}
-        variant={selected}
-        productApproved={productApproved}
-        acceptsChanges={acceptsChanges}
-        customizable={customizable}
-        open={selected !== null}
-        onClose={() => setSelectedId(null)}
-      />
       <VariantFormDialog
         productId={productId}
         open={dialog === "add"}

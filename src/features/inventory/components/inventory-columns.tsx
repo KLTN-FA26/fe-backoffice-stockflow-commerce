@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { Eye } from "lucide-react";
 
-import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
+import {
+  enumLabel,
+  INVENTORY_LABELS,
+  INVENTORY_ROUTES,
+  stockStatusDisplay,
+} from "@/constants/inventory";
 import { STOCK_ADJUSTMENT_STATUS } from "@/constants/statuses";
 import {
   CELL,
@@ -12,15 +18,11 @@ import {
   refCell,
   statusCell,
   textCell,
-  viewColumn,
 } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { StatusDot } from "@/components/shared/StatusDot";
 
-import {
-  adjustmentReasonLabel,
-  formatAdjustmentDelta,
-  movementStatusLabel,
-  movementTypeLabel,
-} from "../selectors";
+import { adjustmentReasonLabel, formatAdjustmentDelta, movementTypeLabel } from "../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { StockAdjustment, StockMovement } from "../types";
@@ -76,9 +78,12 @@ export function buildAdjustmentColumns(): ColumnDef<StockAdjustment>[] {
     },
     textCell<StockAdjustment>("reason", L.reason, (row) => adjustmentReasonLabel(row.reason)),
     statusCell<StockAdjustment>("status", L.status, (row) => row.status, "stock"),
-    viewColumn<StockAdjustment>((row) => ({
-      label: `Xem ${row.number}`,
-      href: INVENTORY_ROUTES.adjustment(row.adjustmentId),
+    // "Thao tác" — MỘT nút "⋯" (backoffice-erp-ui A6); không nằm trong "Ẩn hiện cột"
+    rowActionsColumn<StockAdjustment>((row) => ({
+      label: `Thao tác — ${row.number}`,
+      actions: [
+        { label: L.viewDetail, icon: Eye, href: INVENTORY_ROUTES.adjustment(row.adjustmentId) },
+      ],
     })),
   ];
 }
@@ -97,14 +102,30 @@ export function buildMovementColumns(): ColumnDef<StockMovement>[] {
       header: L.sku,
       cell: (row) => <span className={CELL.code}>{row.sku}</span>,
     },
+    {
+      key: "lpn",
+      header: L.stockItemsLpns,
+      cell: (row) =>
+        row.lpn ? (
+          <Link
+            href={INVENTORY_ROUTES.carton(row.lpn)}
+            className={`${CELL.code} hover:underline`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.lpn}
+          </Link>
+        ) : (
+          <EmptyCell />
+        ),
+    },
     codeRefCell<StockMovement>("lot", L.lot, (row) => row.lotNumber),
     codeRefCell<StockMovement>("fromLocation", L.fromLocation, (row) => row.fromLocation),
     codeRefCell<StockMovement>("toLocation", L.toLocation, (row) => row.toLocation),
-    textCell<StockMovement>("status", L.status, (row) =>
-      movementStatusLabel(row.status, row.toStatus),
-    ),
+    { key: "status", header: L.status, cell: (row) => <MovementStatus row={row} /> },
     numberCell<StockMovement>("quantity", L.quantity, (row) => row.quantity),
-    refCell<StockMovement>("reference", L.reference, (row) => row.referenceType),
+    textCell<StockMovement>("reference", L.reference, (row) =>
+      enumLabel(L.movementReferenceLabel, row.referenceType),
+    ),
     textCell<StockMovement>("reason", L.reason, (row) => row.reason ?? ""),
     { key: "actor", header: L.actor, cell: (row) => <MovementActor row={row} /> },
   ];
@@ -127,4 +148,30 @@ function MovementActor({ row }: { row: StockMovement }) {
       )}
     </span>
   );
+}
+
+/** Một trạng thái tồn: chấm màu theo tone (`StatusDot`) + chữ tiếng Việt; mã lạ hiện nguyên văn. */
+function StockStatusDot({ status }: { status: string }) {
+  return (
+    <StatusDot
+      domain="stock"
+      status={stockStatusDisplay(status)}
+      label={enumLabel(L.stockStatusLabel, status)}
+    />
+  );
+}
+
+/** Trạng thái tồn của dòng sổ: đổi trạng thái (vd quét hết hạn) → `Khả dụng → Hết hạn`, không thì phía đã biết. */
+function MovementStatus({ row }: { row: StockMovement }) {
+  const { status, toStatus } = row;
+  if (status && toStatus && status !== toStatus)
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <StockStatusDot status={status} />
+        <span className="text-ink-tertiary">{L.statusTransition}</span>
+        <StockStatusDot status={toStatus} />
+      </span>
+    );
+  const one = status || toStatus;
+  return one ? <StockStatusDot status={one} /> : <EmptyCell />;
 }

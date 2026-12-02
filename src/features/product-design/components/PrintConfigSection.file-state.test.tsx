@@ -19,15 +19,15 @@ import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 import { plantTemplate } from "../mock-backend-test-utils";
 import { BAG_BODY } from "../test-fixtures";
 import {
-  cupTree,
-  DEFAULTS_SECTION,
   EDIT_BUTTON,
-  editStored,
   EMPTY_VARIANT,
+  REPLACE_FILE,
+  RULES_SECTION,
+  cupTree,
+  editStored,
   glbFile,
   loaderOf,
   renderSection,
-  REPLACE_FILE,
   saveStored,
 } from "./print-config-test-utils";
 
@@ -48,7 +48,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 async function setRim(user: ReturnType<typeof userEvent.setup>, rim: string) {
-  await screen.findByRole("region", DEFAULTS_SECTION);
+  await screen.findByRole("region", RULES_SECTION);
   const field = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
   await user.clear(field);
   await user.type(field, rim);
@@ -97,7 +97,7 @@ describe("a template written before files were required (no file)", () => {
       renderSection(EMPTY_VARIANT);
       await editStored(user);
       expect(await screen.findByText("Cấu hình cũ chưa có file 3D")).toBeInTheDocument();
-      await screen.findByRole("region", DEFAULTS_SECTION);
+      await screen.findByRole("region", RULES_SECTION);
       const dpi = screen.getByLabelText("Độ phân giải tối thiểu (dpi)");
       await user.clear(dpi);
       await user.type(dpi, "450");

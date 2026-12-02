@@ -49,6 +49,15 @@ export function DesignOverviewPanel({ design, now }: { design: Design; now: Date
       </ProfileFact>
       <ProfileFact label={L.templateCode} title={design.templateCode ?? undefined}>
         {design.templateCode ? <span className={MONO}>{design.templateCode}</span> : DASH}
+        {/* kltn-docs 12 §4.4 (2026-12-02): ảnh không bị đổi màu, người duyệt phải tự kiểm */}
+        {design.printColor === "BLACK_ONLY" && (
+          <span
+            title={L.blackOnlyHint}
+            className="border-border-default text-ink-primary bg-bg-subtle ml-2 inline-flex rounded-[var(--r-sm)] border px-1.5 text-xs font-medium"
+          >
+            {L.blackOnly}
+          </span>
+        )}
       </ProfileFact>
       <ProfileFact label={L.requestedAt}>
         {design.reviewRequestedAt ? (
