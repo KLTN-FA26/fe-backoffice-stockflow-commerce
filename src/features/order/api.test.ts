@@ -114,6 +114,7 @@ describe("order API contract (BE OrderResponse)", () => {
         cartons: null,
         unitsPerCarton: null,
         designName: null,
+        cartonPrice: null,
       },
     ]);
     // BE non_null: field vòng đời vắng → null / mảng rỗng, không parse fail

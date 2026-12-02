@@ -28,6 +28,7 @@ import { ORDER_STATUS_UNKNOWN, QUOTE_FEE_KINDS } from "@/constants/statuses";
 import { uuid } from "@/lib/validation/primitives";
 
 import { orderReleaseFactsShape } from "./delivery-mode-schemas";
+import { releaseReadinessDtoSchema } from "./release-readiness-schemas";
 
 /* ── DTO (BE wire) ───────────────────────────────────────────────────── */
 
@@ -161,6 +162,8 @@ export const orderLineDtoSchema = z.object({
   /** R5-3 (optional until the BE ships it): the line's design name and a short-lived preview URL. */
   designName: z.string().nullish(),
   previewUrl: z.string().nullish(),
+  /** BE-API F3: giá một thùng (`unitPrice × unitsPerCarton`); vắng với dòng không theo thùng / khi giá bị ẩn. */
+  cartonPrice: z.number().nullish(),
 });
 
 /** BE `OrderResponse.ShipmentLine`. */
@@ -305,6 +308,12 @@ export const orderDtoSchema = z.object({
   /** Mã + tên kho xuất BE kèm cạnh id (issue #286) — người không có quyền đọc kho vẫn thấy tên. */
   warehouseCode: z.string().nullish(),
   warehouseName: z.string().nullish(),
+  /** Soát luồng L1: kho Sale đã chọn (`PUT /orders/{id}/shipping-warehouse`) — khác kho đã release ở trên. */
+  shippingWarehouseId: z.string().nullish(),
+  shippingWarehouseCode: z.string().nullish(),
+  shippingWarehouseName: z.string().nullish(),
+  /** Soát luồng L2: kho xuất kho được lúc này không (chỉ chi tiết đơn của nhân viên). */
+  releaseReadiness: releaseReadinessDtoSchema.nullish(),
   /**
    * Audit bo-17 (BE PR #497): đã thu / còn phải thu / quá hạn của các đợt — chỉ có ở dòng `GET /orders`, cho người đọc
    * được đợt (`payment-installments:READ`). null = đơn chưa có đợt (chưa ký hợp đồng) hoặc không được đọc; vắng = BE cũ.
