@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   PUTAWAY_ERROR_MESSAGES,
+  PUTAWAY_EXECUTE_LABELS,
   PUTAWAY_TRIP_ERROR_MESSAGES,
   PUTAWAY_TRIP_LABELS,
   UI_LABELS,
@@ -20,6 +21,7 @@ import type { TestRole } from "@/test/api-screen";
 import type { PutawayTrip } from "../types";
 
 const L = PUTAWAY_TRIP_LABELS;
+const E = PUTAWAY_EXECUTE_LABELS;
 const page = <T,>(items: T[]) => ({
   items,
   page: 0,
@@ -46,6 +48,30 @@ const GOING = trip({
   ],
   stops: [{ sequence: 1, locationCode: "BIN-1", lpns: ["LPN-1", "LPN-2"] }],
 });
+/** BE `/bin-options`: BIN-1 gán sẵn (gợi ý khi bắt đầu đi), BIN-2 còn chỗ — sức chứa m³ đã trừ chỗ giữ của thùng khác. */
+const option = (locationCode: string, freeVolumeM3: number, assigned: boolean) => ({
+  locationCode,
+  reason: "EMPTY",
+  freeVolumeM3,
+  freeWeightKg: null,
+  assigned,
+});
+const BIN_OPTIONS = [
+  {
+    putawayTaskId: "t-1",
+    lpn: "LPN-1",
+    assignedLocationCode: "BIN-1",
+    cartonVolumeM3: 0.036,
+    options: [option("BIN-1", 0.85, true), option("BIN-2", 0.4, false)],
+  },
+  {
+    putawayTaskId: "t-2",
+    lpn: "LPN-2",
+    assignedLocationCode: "BIN-1",
+    cartonVolumeM3: 0.036,
+    options: [option("BIN-1", 0.814, true), option("BIN-2", 0.4, false)],
+  },
+];
 
 function setup(
   role: TestRole,
@@ -56,6 +82,8 @@ function setup(
     get: {
       "/putaway-trips/current": () => current,
       "/putaway-trips/trip-1": () => current,
+      "/putaway-trips/trip-1/bin-options": () => BIN_OPTIONS,
+      "/putaway-trips/held-orders": () => [],
       "/warehouses": () => WAREHOUSES,
     },
     post,
@@ -121,23 +149,24 @@ describe("MyTripPage (docs 05 §4.5)", () => {
     ).toBeInTheDocument();
   });
 
-  it("IN_PROGRESS: lộ trình + hết giữ chỗ; quét bin → Enter → LPN → gửi {locationCode, lpn}", async () => {
+  it("IN_PROGRESS (WF-05 giao lại): không còn ô nhập mã ô kệ / LPN; dòng LPN có ô kệ gợi ý + sức chứa còn lại; Cất hàng gửi {locationCode, lpn}", async () => {
     const user = userEvent.setup();
     const { post } = setup("WAREHOUSE_STAFF", GOING, {
       "/putaway-trips/trip-1/placements": () => GOING,
     });
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
-    expect(await screen.findByText(L.route.note)).toBeInTheDocument();
-    expect(screen.getByText(L.cart.holdExpired)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.route.reassign("LPN-1") })).toBeInTheDocument();
-    await user.type(screen.getByLabelText(L.place.bin), "BIN-1{Enter}");
-    expect(screen.getByLabelText(L.place.lpn)).toHaveFocus();
-    await user.type(screen.getByLabelText(L.place.lpn), "LPN-1{Enter}");
+    const putAway = await screen.findByRole("button", { name: E.putAwayOf("LPN-1") });
+    expect(screen.queryByLabelText(L.place.bin)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(L.place.lpn)).not.toBeInTheDocument();
+    expect(screen.queryByText(L.route.note)).not.toBeInTheDocument();
+    expect(await screen.findByText(E.remainingOf("0,85", "0,036"))).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: E.binLabel("LPN-1") })).toHaveTextContent("BIN-1");
+    await user.click(putAway);
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0]?.[1]).toEqual({ locationCode: "BIN-1", lpn: "LPN-1" });
   });
 
-  it("đặt thùng vào bin kho khác → lỗi của bin dưới ô bin, không phải câu xếp xe", async () => {
+  it("cất vào bin kho khác → lỗi của bin trên đúng dòng, nút đổi thành Thử lại; không đánh dấu Đã cất", async () => {
     const user = userEvent.setup();
     setup("WAREHOUSE_STAFF", GOING, {
       "/putaway-trips/trip-1/placements": () => {
@@ -145,18 +174,17 @@ describe("MyTripPage (docs 05 §4.5)", () => {
       },
     });
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
-    await user.type(await screen.findByLabelText(L.place.bin), "BD-A01{Enter}");
-    await user.type(screen.getByLabelText(L.place.lpn), "LPN-1{Enter}");
+    await user.click(await screen.findByRole("button", { name: E.putAwayOf("LPN-1") }));
     expect(
       await screen.findByText(PUTAWAY_ERROR_MESSAGES.MOVE_ACROSS_WAREHOUSES),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(L.place.bin)).toHaveAttribute("aria-invalid", "true");
     expect(
       screen.queryByText(PUTAWAY_TRIP_ERROR_MESSAGES.MOVE_ACROSS_WAREHOUSES),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: E.putAwayOf("LPN-1") })).toHaveTextContent(E.retry);
   });
 
-  it("thùng trên xe chưa có bin (không ở điểm dừng nào) vẫn hiện để đổi bin", async () => {
+  it("thùng không có ô kệ hợp lệ nào → báo rõ, khoá Cất hàng", async () => {
     setup(
       "WAREHOUSE_STAFF",
       trip({
@@ -165,8 +193,8 @@ describe("MyTripPage (docs 05 §4.5)", () => {
       }),
     );
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
-    expect(await screen.findByText(L.route.noBin)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.route.reassign("LPN-3") })).toBeInTheDocument();
+    expect(await screen.findByText(E.noBin)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: E.putAwayOf("LPN-3") })).toBeDisabled();
   });
 
   it("đóng chuyến cần xác nhận (thùng còn trên xe trả về hàng chờ)", async () => {
@@ -190,10 +218,12 @@ describe("MyTripPage (docs 05 §4.5)", () => {
 describe("bản đồ lộ trình trang ghép vào (docs 05 §4.5 bước 14)", () => {
   const routeMap = (t: PutawayTrip) => <p>{`MAP ${t.warehouseId} ${t.stops.length}`}</p>;
 
-  it("IN_PROGRESS → bản đồ nằm trong mục Lộ trình, nhận đúng chuyến", async () => {
+  it("IN_PROGRESS → bản đồ nằm trong mục Sơ đồ kho (không còn Lộ trình), nhận đúng chuyến", async () => {
     setup("WAREHOUSE_STAFF", GOING);
     renderScreen(inTab(<MyTripPage routeMap={routeMap} />), "WAREHOUSE_STAFF");
     expect(await screen.findByText("MAP wh-1 1")).toBeVisible();
+    expect(screen.getByRole("heading", { name: E.mapTitle })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: L.route.title })).not.toBeInTheDocument();
   });
 
   it("LOADING (chưa gán bin, chưa có lộ trình) → không có bản đồ", async () => {
@@ -212,9 +242,7 @@ describe("TripPage — chuyến theo id", () => {
     renderScreen(inTab(<TripPage tripId="trip-1" />), "WAREHOUSE_MANAGER");
     expect(await screen.findByRole("button", { name: L.close.force })).toBeInTheDocument();
     expect(screen.queryByLabelText(L.place.bin)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: L.route.reassign("LPN-1") }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: E.putAwayOf("LPN-1") })).not.toBeInTheDocument();
   });
 
   it("nhân viên kho xem chuyến người khác → chỉ xem", async () => {
@@ -222,6 +250,7 @@ describe("TripPage — chuyến theo id", () => {
     renderScreen(inTab(<TripPage tripId="trip-1" />), "WAREHOUSE_STAFF");
     expect(await screen.findByText(L.notMine)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.close.force })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: E.putAwayOf("LPN-1") })).not.toBeInTheDocument();
   });
 
   it("issue #286: chuyến kèm warehouseCode → link sang kho đó, không tải danh mục kho", async () => {

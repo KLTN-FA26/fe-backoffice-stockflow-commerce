@@ -58,6 +58,7 @@ export const PUTAWAY_LABELS = {
   source: {
     RECEIPT: "Phiếu nhập",
     QUARANTINE_RELEASE: "Giải phóng cách ly",
+    CARRIER_RETURN: "Hàng hoàn chờ giao lại",
   } satisfies Record<Source, string>,
   putAway: (lpn: string) => `Cất thùng ${lpn}`,
   putAwayShort: "Cất",
@@ -367,4 +368,7 @@ export const PUTAWAY_TRIP_ERROR_MESSAGES = {
   PUTAWAY_TASK_NOT_FOUND: "Thùng không chờ cất (đã cất hoặc chưa ghi nhận).",
   MOVE_ACROSS_WAREHOUSES: "Thùng thuộc kho khác kho của chuyến.",
   LOCATION_NOT_FOUND: "Thùng chưa có vị trí trong kho.",
+  // WF-05 giao lại (2026-12-02): thùng hoàn về đã phân bổ cho chuyến giao lại — lấy hàng ngay tại khu xuất hàng
+  STOCK_PACKAGE_HELD:
+    "Thùng đã được phân bổ cho chuyến giao lại của đơn — lấy hàng tại khu xuất, không cất lên kệ.",
 } as const;
