@@ -355,7 +355,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    // Quản lý thiết kế (docs 12): duyệt bản khách gửi, yêu cầu báo giá từ bản thiết kế (§4.8)
+    // Quản lý thiết kế (docs 12): duyệt bản khách gửi, yêu cầu báo giá theo dự án (§4.8, §4.11)
     title: NAV_GROUP_LABELS.design,
     icon: PenTool,
     items: [
@@ -370,13 +370,13 @@ export const NAV_GROUPS: NavGroup[] = [
         matchPrefixes: [ADMIN_ROUTES.designs.reviewQueue],
       },
       {
+        // Id đã phát hành, giữ nguyên (hồ sơ công việc xếp mục theo id); màn trỏ sang yêu cầu theo dự án
         id: "design-quote-requests",
         label: DESIGN_QUOTE_REQUEST_LABELS.navLabel,
-        href: ADMIN_ROUTES.designQuoteRequests.list,
+        href: ADMIN_ROUTES.designProjectQuoteRequests.list,
         icon: FileInput,
-        // BE `design-quote-requests:VIEW_PAGE` (SALES_STAFF, SALES_MANAGER); hai route (đơn lẻ / dự án) chia mục này
+        // Chỉ còn yêu cầu theo dự án (BE PR #560); mã quyền giữ nguyên: VIEW_PAGE (SALES_STAFF, SALES_MANAGER)
         permission: DESIGN_QUOTE_REQUEST_PERMISSIONS.viewPage,
-        matchPrefixes: [ADMIN_ROUTES.designProjectQuoteRequests.list],
       },
     ],
   },

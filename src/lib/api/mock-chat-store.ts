@@ -84,18 +84,18 @@ function approved(design: Record<string, unknown>): boolean {
     : false;
 }
 
-/** `CardActions.quotable`: yêu cầu còn mở, chưa có báo giá, mọi thiết kế đã duyệt và có SKU riêng (14 BR-22). */
+/**
+ * `CardActions.quotable`: yêu cầu của dự án (thẻ yêu cầu từng bản cũ không mời gì — BE PR #560), còn mở, chưa có báo giá,
+ * mọi thiết kế đã duyệt và có SKU riêng (14 BR-22).
+ */
 function quotable(payload: Record<string, unknown>): boolean {
   if (isSet(payload.quoteId)) return false;
-  if (payload.scope === "PROJECT") {
-    const lines = Array.isArray(payload.lines) ? payload.lines : [];
-    return (
-      payload.status === "OPEN" &&
-      lines.length > 0 &&
-      lines.every((line) => typeof line === "object" && line !== null && approved({ ...line }))
-    );
-  }
-  return payload.requestStatus === "OPEN" && approved(payload);
+  if (payload.scope !== "PROJECT" || payload.status !== "OPEN") return false;
+  const lines = Array.isArray(payload.lines) ? payload.lines : [];
+  return (
+    lines.length > 0 &&
+    lines.every((line) => typeof line === "object" && line !== null && approved({ ...line }))
+  );
 }
 
 export function cardActions(card: MockChatCard): { customer: string[]; staff: string[] } {

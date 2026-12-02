@@ -11,7 +11,13 @@ import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
 import { useChatFailure, useStaffCardAction } from "../mutations";
-import { DESIGN_STATUS_LABELS, designWaitNote, payloadText, quoteRequestView } from "../selectors";
+import {
+  DESIGN_STATUS_LABELS,
+  designWaitNote,
+  offersCreateQuote,
+  payloadText,
+  quoteRequestView,
+} from "../selectors";
 
 import type { ChatCard, ChatMessage } from "../schemas";
 
@@ -25,7 +31,10 @@ export interface QuoteGate {
 const designStatusLabel = (status: string | null) =>
   status ? (DESIGN_STATUS_LABELS[status] ?? CHAT_UNKNOWN_LABELS.designStatus) : null;
 
-/** Thẻ yêu cầu báo giá: thiết kế, số thùng, ngày giao mong muốn; "Lập báo giá" theo `card.staffActions`. */
+/**
+ * Thẻ yêu cầu báo giá: thiết kế, số thùng, ngày giao mong muốn; "Lập báo giá" theo `card.staffActions`, trừ thẻ yêu cầu
+ * từng bản cũ (`scope = "DESIGN"`, đã bỏ).
+ */
 export function QuoteRequestCardBody({
   message,
   card,
@@ -40,8 +49,9 @@ export function QuoteRequestCardBody({
   const waitNote = designWaitNote(view);
   const router = useRouter();
   const action = useStaffCardAction();
-  // Nút vẽ đúng `card.staffActions` của BE (CardActions.quotable): chỉ khi thiết kế đã duyệt và chưa có báo giá.
-  const offered = card.staffActions.includes("CREATE_QUOTE");
+  // Nút vẽ đúng `card.staffActions` của BE (CardActions.quotable): chỉ khi thiết kế đã duyệt và chưa có báo giá. Thẻ
+  // DESIGN cũ: BE đã đóng yêu cầu (409 DESIGN_QUOTE_REQUEST_CLOSED) → không vẽ nút.
+  const offered = offersCreateQuote(card);
   // AUTH-2: lập báo giá từ thẻ là tạo báo giá — thiếu `sales-quotes:CREATE` thì không hiện nút.
   // UI-only, Backend phải re-check (QuoteFromRequestService.draw đòi quyền này).
   const mayCreateQuote = useCan(QUOTE_PERMISSIONS.create);

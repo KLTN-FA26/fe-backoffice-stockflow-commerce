@@ -19,12 +19,10 @@ import type { QuoteRequestStatus } from "../types";
 
 const STATUS_FILTERS = ["OPEN", "CLOSED", "ALL"] as const;
 
-/** Khoá URL của lọc header cột (tên, khách, SKU, hai khoảng ngày). */
+/** Khoá URL của lọc header cột (tên dự án, khách, hai khoảng ngày). */
 const COLUMN_FILTER_PARSERS = {
   qrName: parseAsString.withDefault(""),
   qrCustomer: parseAsString.withDefault(""),
-  qrSku: parseAsString.withDefault(""),
-  qrDesignStatus: parseAsString.withDefault(""),
   qrDeliveryFrom: parseAsString.withDefault(""),
   qrDeliveryTo: parseAsString.withDefault(""),
   qrRequestedFrom: parseAsString.withDefault(""),
@@ -60,11 +58,11 @@ export function useQuoteRequestFilters(storageKey: string) {
   );
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
-  // Ô tìm chỉ xét trang đang xem — BE `GET /design-*-quote-requests` không có tham số tìm.
+  // Ô tìm chỉ xét trang đang xem — BE `GET /design-project-quote-requests` không có tham số tìm.
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   // Lọc trên header cột — cũng chỉ xét trang đang xem (BE không có tham số tên / SKU / ngày).
   const [columnFilters, setColumnFilters] = useQueryStates(COLUMN_FILTER_PARSERS);
-  // Q-3 / Q-4: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và "sẵn sàng" — tham số BE trên URL
+  // Q-4: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và "sẵn sàng" — tham số BE trên URL
   const mine = useResponsibleToMeFilter();
   const [ready, setReady] = useQueryState("ready", parseAsBoolean);
 
@@ -84,7 +82,7 @@ export function useQuoteRequestFilters(storageKey: string) {
     status,
     responsibleToMe: mine,
     ready,
-    /** Tham số BE của Q-3 / Q-4 (gửi cùng `status`, `customerId`). */
+    /** Tham số BE của Q-4 (gửi cùng `status`, `customerId`). */
     scope: { responsibleToMe: mine.value || undefined, ready: ready ?? undefined },
     /** Biết hồ sơ công việc rồi mới tải (mặc định "Khách của tôi" không nháy). */
     loaded: mine.value !== undefined,

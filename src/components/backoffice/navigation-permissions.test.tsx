@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ADMIN_ROUTES,
   CANCELLATION_REQUEST_LABELS,
+  DESIGN_QUOTE_REQUEST_LABELS,
   NAV_GROUP_LABELS,
   UI_LABELS,
 } from "@/constants";
@@ -515,17 +516,23 @@ describe("credit hold navigation — gate bằng quyền credit hold, không ph�
     );
   });
 
-  it("route anh em chia chung mục menu: tab Dự án và vòng duyệt sáng đúng mục, breadcrumb theo mục", () => {
+  it("route con / anh em sáng đúng mục: chi tiết yêu cầu dự án và vòng duyệt, breadcrumb theo mục", () => {
     const items = NAV_GROUPS.flatMap((group) => group.items);
-    expect(findActiveNavHref(ADMIN_ROUTES.designProjectQuoteRequests.list, items)).toBe(
-      ADMIN_ROUTES.designQuoteRequests.list,
-    );
+    expect(
+      findActiveNavHref(ADMIN_ROUTES.designProjectQuoteRequests.detail("q-1", "c-1"), items),
+    ).toBe(ADMIN_ROUTES.designProjectQuoteRequests.list);
+    // Một mục duy nhất cho màn yêu cầu báo giá (không còn mục đơn lẻ trùng màn)
+    expect(
+      items
+        .filter((item) => item.label === DESIGN_QUOTE_REQUEST_LABELS.navLabel)
+        .map((item) => item.href),
+    ).toEqual([ADMIN_ROUTES.designProjectQuoteRequests.list]);
     expect(findActiveNavHref(ADMIN_ROUTES.designReviewRounds.detail("r-1"), items)).toBe(
       ADMIN_ROUTES.designReviewRounds.list,
     );
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designProjectQuoteRequests.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },
-      { label: "Yêu cầu báo giá thiết kế", href: undefined },
+      { label: DESIGN_QUOTE_REQUEST_LABELS.navLabel, href: undefined },
     ]);
     expect(buildBreadcrumbItems(ADMIN_ROUTES.designReviewRounds.list)).toEqual([
       { label: "Trang quản trị", href: ADMIN_ROUTES.home },

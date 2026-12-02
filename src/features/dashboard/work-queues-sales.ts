@@ -72,18 +72,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
       title: C.quoteRequests,
       rows: [
         row(
-          "single-ready",
-          R.singleReady,
-          dqr,
-          API.designQuoteRequests,
-          {
-            status: "OPEN",
-            ready: "true",
-            ...MINE,
-          },
-          ADMIN_ROUTES.designQuoteRequests.list,
-        ),
-        row(
           "project-ready",
           R.projectReady,
           dqr,
@@ -94,18 +82,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
             ...MINE,
           },
           ADMIN_ROUTES.designProjectQuoteRequests.list,
-        ),
-        row(
-          "single-waiting-design",
-          R.singleWaitingDesign,
-          dqr,
-          API.designQuoteRequests,
-          {
-            status: "OPEN",
-            ready: "false",
-            ...MINE,
-          },
-          ADMIN_ROUTES.designQuoteRequests.list,
         ),
         row(
           "project-waiting-design",

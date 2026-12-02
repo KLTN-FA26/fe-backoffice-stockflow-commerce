@@ -41,7 +41,6 @@ function detailRoutes(design: unknown = PENDING_DESIGN): RouteTable {
           at: "2026-11-18T03:00:00Z",
         },
       ]),
-    [`${detailUrl}/quote-requests`]: () => [],
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
   };
 }
@@ -307,12 +306,12 @@ describe("Màn quyết định", () => {
           notes: "OUTSIDE_PRINT_AREA BODY/e1",
         },
       ]);
-    mockApi("PRODUCTION_COORDINATOR", { get: routes });
+    const api = mockApi("PRODUCTION_COORDINATOR", { get: routes });
     renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
 
-    // Lịch sử là một tab (bảng) dưới phần đang duyệt
-    await userEvent.setup().click(await screen.findByRole("tab", { name: /^Lịch sử/ }));
-    const history = await screen.findByRole("tabpanel");
+    // Lịch sử là mục (bảng) hiện thẳng dưới phần đang duyệt — không còn tab "Yêu cầu báo giá" (BE PR #560)
+    const history = await screen.findByRole("region", { name: "Lịch sử" });
+    expect(screen.queryByRole("tab", { name: /Yêu cầu báo giá/ })).not.toBeInTheDocument();
     const panel = within(history);
     expect(await panel.findByText("In đúng màu Pantone")).toBeInTheDocument();
     expect(panel.getByText("Logo bị mờ")).toBeInTheDocument();
@@ -325,6 +324,8 @@ describe("Màn quyết định", () => {
     ]) {
       expect(history).not.toHaveTextContent(machine);
     }
+    // Endpoint yêu cầu báo giá từng bản đã bỏ (404) — màn duyệt không gọi nữa.
+    expect(api.get.mock.calls.map((call) => call[0])).not.toContain(`${detailUrl}/quote-requests`);
   });
 
   it("SALES_STAFF không thấy nút Duyệt/Trả lại", async () => {

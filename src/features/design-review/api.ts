@@ -1,6 +1,7 @@
 /**
- * Duyệt thiết kế — API layer (BE `DesignReviewController`, `DesignWorkflowController`, `DesignController`,
- * `DesignQuoteRequestController`; origin/develop 5fe7b9a16). Parse tại biên.
+ * Duyệt thiết kế — API layer (BE `DesignReviewController`, `DesignWorkflowController`, `DesignController`;
+ * origin/develop 5fe7b9a16). Parse tại biên. `GET /designs/{id}/quote-requests` đã bỏ cùng yêu cầu báo giá từng bản
+ * (BE PR #560, trả 404) — màn duyệt không còn đọc yêu cầu báo giá.
  *
  * Người duyệt chỉ đọc được thiết kế đang `PENDING_REVIEW` (BE `CustomerDesignRules.java:40-53`): ngoài trường hợp đó BE
  * trả 404, không phải 403.
@@ -14,7 +15,6 @@ import {
   designDecisionPageSchema,
   designDtoSchema,
   designPreflightDtoSchema,
-  designQuoteRequestListSchema,
   reviewRoundDtoSchema,
   reviewRoundPageSchema,
   roundApprovalDtoSchema,
@@ -28,7 +28,6 @@ import type {
   DesignDecision,
   DesignDecisionOutput,
   DesignPreflight,
-  DesignQuoteRequest,
   ReviewRound,
   RoundApproval,
 } from "./types";
@@ -83,14 +82,6 @@ export async function getArtifactDownloadUrl(
 ): Promise<ArtifactLink> {
   const { data } = await api.get<unknown>(`${artifact(id, artifactId)}/download-url`, { signal });
   return artifactLinkSchema.parse(data);
-}
-
-export async function listDesignQuoteRequests(
-  id: string,
-  signal?: AbortSignal,
-): Promise<DesignQuoteRequest[]> {
-  const { data } = await api.get<unknown>(`${byId(id)}/quote-requests`, { signal });
-  return designQuoteRequestListSchema.parse(data);
 }
 
 export type DecideDesignInput = { id: string; version: number } & DesignDecisionOutput;

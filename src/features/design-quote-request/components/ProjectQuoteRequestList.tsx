@@ -33,7 +33,6 @@ import {
   PROJECT_REQUEST_LOCKED_COLUMNS,
   projectQuoteRequestColumns,
 } from "./quote-request-columns";
-import { QuoteRequestTabs } from "./QuoteRequestTabs";
 import { useQuoteRequestFilters } from "./useQuoteRequestFilters";
 
 import type { ProjectQuoteRequest } from "../types";
@@ -72,7 +71,6 @@ function ProjectQuoteRequestContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{COPY.title}</h1>
-      <QuoteRequestTabs value="project" />
       <QuoteRequestToolbar
         idPrefix="project-quote-request"
         filters={filters}
@@ -116,7 +114,10 @@ function ProjectQuoteRequestContent() {
   );
 }
 
-/** Hộp yêu cầu báo giá cả bộ thiết kế của dự án (BE `design-quote-requests:READ`). */
+/**
+ * Hộp yêu cầu báo giá thiết kế — chỉ còn yêu cầu theo dự án (BE PR #560; mã quyền `design-quote-requests:READ` giữ
+ * nguyên).
+ */
 export function ProjectQuoteRequestList() {
   return (
     <PermissionBoundary permissions={[DESIGN_QUOTE_REQUEST_PERMISSIONS.read]} variant="list">

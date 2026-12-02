@@ -77,27 +77,6 @@ export const designPreflightDtoSchema = z.object({
 /** `ArtifactDownloadResponse` — kèm `Cache-Control: no-store`. */
 export const artifactLinkSchema = z.object({ url: z.string(), expiresAt: z.string() });
 
-/** `DesignQuoteRequestResponse.java` — yêu cầu báo giá đi kèm thiết kế. */
-export const designQuoteRequestDtoSchema = z.object({
-  id: z.string(),
-  designId: z.string(),
-  designName: omittedOrNull(z.string()),
-  designStatus: omittedOrNull(z.string()),
-  customerId: omittedOrNull(z.string()),
-  customerName: omittedOrNull(z.string()),
-  sku: omittedOrNull(z.string()),
-  customerSku: omittedOrNull(z.string()),
-  returnReason: omittedOrNull(z.string()),
-  cartons: z.number().int(),
-  desiredDeliveryDate: omittedOrNull(z.string()),
-  status: z.string(),
-  requestedBy: omittedOrNull(z.string()),
-  requestedAt: z.string(),
-  closedAt: omittedOrNull(z.string()),
-  closedBy: omittedOrNull(z.string()),
-});
-export const designQuoteRequestListSchema = z.array(designQuoteRequestDtoSchema);
-
 /* ── Input ───────────────────────────────────────────────────────────── */
 
 const reasonTooLong = `Tối đa ${DESIGN_REASON_MAX} ký tự`;
