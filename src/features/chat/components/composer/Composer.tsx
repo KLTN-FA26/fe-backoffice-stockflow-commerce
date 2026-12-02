@@ -23,9 +23,8 @@ import type { ComposerInsertRequest } from "../../assistant-slot";
 import type { ComposerMode } from "./ComposerTabs";
 
 /**
- * The composer card (§4.2, the mockup's `.cbox`): "Trả lời khách (R)" or "Ghi chú nội bộ (N)". Note mode restyles
- * the WHOLE card (amber border and background, lock, "Lưu ghi chú") so a note is never sent to the customer by
- * mistake; drafts are kept per conversation and per mode (D12.4); Ctrl/⌘+Enter sends, Esc leaves the field.
+ * The composer card (§4.2): reply (R) or note (N); note mode restyles the WHOLE card (amber, lock, "Lưu ghi chú") so a
+ * note never goes to the customer by mistake. Drafts per conversation and mode (D12.4); Ctrl/⌘+Enter sends.
  */
 export function Composer({
   conversationId,
@@ -40,14 +39,13 @@ export function Composer({
   canNote: boolean;
   canUseCanned?: boolean;
   insertRequest?: ComposerInsertRequest | null;
-  /** Shown above the field when the viewer may not reply (take over, claim, ended…). */
   banner?: ReactNode;
 }) {
   const [chosen, setMode] = useState<ComposerMode>(canReply ? "reply" : "note");
   // Lost the right to reply meanwhile (another agent took it) → note mode, never a reply by mistake
   const mode: ComposerMode = chosen === "reply" && !canReply ? "note" : chosen;
   const note = mode === "note";
-  const { draft, setDraft, clear } = useComposerDraft(conversationId);
+  const { draft, setDraft, clear, moveReplyToNote } = useComposerDraft(conversationId);
   const text = draft[mode];
   const setText = (value: string) => setDraft(mode, value);
   const [file, setFile] = useState<File | null>(null);
@@ -65,16 +63,9 @@ export function Composer({
     setMode(next);
     requestAnimationFrame(() => area.current?.focus());
   };
-  // BO-UX-43: a reply that @mentions someone was meant as a note — the text moves to the note, never left to be sent
+  // BO-UX-43: a reply that @mentions someone was meant as a note — the text moves there, never left to be sent
   const moveToNote = () => {
-    setDraft(
-      "note",
-      draft.note
-        ? `${draft.note}
-${draft.reply}`
-        : draft.reply,
-    );
-    setDraft("reply", "");
+    moveReplyToNote();
     focusIn("note");
   };
   useChatShortcuts({ reply: () => focusIn("reply"), note: () => focusIn("note") });

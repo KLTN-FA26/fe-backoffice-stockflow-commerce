@@ -43,5 +43,13 @@ export function useComposerDraft(conversationId: string) {
     setTouched(true);
     setLocal((current) => ({ ...current, [mode]: text }));
   };
-  return { draft, setDraft, clear: (mode: ComposerMode) => setDraft(mode, "") };
+  /** The reply's text appended to the note, the reply emptied (one step, so nothing is lost or sent). */
+  const moveReplyToNote = () => {
+    setTouched(true);
+    setLocal((current) => ({
+      reply: "",
+      note: [current.note, current.reply].filter(Boolean).join("\n"),
+    }));
+  };
+  return { draft, setDraft, clear: (mode: ComposerMode) => setDraft(mode, ""), moveReplyToNote };
 }
