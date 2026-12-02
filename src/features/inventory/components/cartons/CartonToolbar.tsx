@@ -1,10 +1,11 @@
 "use client";
 
-import { CARTON_LIST_LABELS as L, UI_LABELS } from "@/constants";
+import { CARTON_FILTER_STATUSES, CARTON_LIST_LABELS as L, UI_LABELS } from "@/constants";
+import { STOCK_STATUSES } from "@/constants/inventory";
 
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { PACKAGE_STATUS_OPTIONS, STOCK_STATUS_OPTIONS } from "./carton-header-filters";
+import { PACKAGE_STATUS_OPTIONS, STOCK_STATUS_OPTIONS, withCurrent } from "./carton-header-filters";
 import { CARTON_COLUMNS, LOCKED_CARTON_COLUMNS } from "./useCartonColumns";
 
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
@@ -66,7 +67,54 @@ function summaryItems(filters: CartonFiltersState, warehouses: HeaderFilterOptio
   ];
 }
 
-/** Toolbar màn Thùng hàng (Mode A, style Vercel): search một phần LPN, ẩn hiện cột, thanh `Cấu hình`. */
+/**
+ * Bảng "Bộ lọc" (backoffice-erp-ui A4): kho / trạng thái thùng / trạng thái tồn — cùng khoá URL với lọc trên header cột.
+ * BE nhận MỘT giá trị mỗi nhóm → bấm chọn, bấm lại để bỏ.
+ */
+function FilterPanel({
+  filters,
+  warehouses,
+}: {
+  filters: CartonFiltersState;
+  warehouses: HeaderFilterOption[];
+}) {
+  const { state, set } = filters;
+  const col = L.column;
+  const column = (
+    title: string,
+    options: HeaderFilterOption[],
+    value: string | null,
+    onChange: (next: string | null) => void,
+  ) =>
+    options.length > 0 && (
+      <ListFilterColumn
+        title={title}
+        searchPlaceholder={L.optionSearch}
+        emptyText={L.optionEmpty}
+        options={options}
+        isChecked={(option) => option === value}
+        onSelect={(option) => onChange(option === value ? null : option)}
+      />
+    );
+  return (
+    <>
+      {column(
+        col.warehouse,
+        withCurrent(warehouses, state.warehouse),
+        state.warehouse,
+        (warehouse) => set({ warehouse }),
+      )}
+      {column(col.status, PACKAGE_STATUS_OPTIONS, state.status, (value) =>
+        set({ status: CARTON_FILTER_STATUSES.find((status) => status === value) ?? null }),
+      )}
+      {column(col.stockStatus, STOCK_STATUS_OPTIONS, state.stockStatus, (value) =>
+        set({ stockStatus: STOCK_STATUSES.find((status) => status === value) ?? null }),
+      )}
+    </>
+  );
+}
+
+/** Toolbar màn Thùng hàng (Mode A, style Vercel): search một phần LPN; "Bộ lọc" + "Ẩn hiện cột" trên thanh cấu hình. */
 export function CartonToolbar({
   filters,
   columns,
@@ -89,6 +137,14 @@ export function CartonToolbar({
       onToggleColumn={columns.toggle}
       onResetColumns={columns.reset}
       hasColumnConfig={columns.hasColumnConfig}
+      filterPanel={<FilterPanel filters={filters} warehouses={warehouses} />}
+      hasPanelFilter={
+        filters.state.warehouse !== null ||
+        filters.state.status !== null ||
+        filters.state.stockStatus !== null
+      }
+      onClearPanelFilters={() => filters.set({ warehouse: null, status: null, stockStatus: null })}
+      controlsIn="summary"
       summaryItems={[
         ...summaryItems(filters, warehouses),
         {
