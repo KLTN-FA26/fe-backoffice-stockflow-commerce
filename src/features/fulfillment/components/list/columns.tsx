@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Eye, UserCog } from "lucide-react";
 
-import { FULFILLMENT_COLUMNS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, FULFILLMENT_COLUMNS, ORDER_PERMISSIONS, UI_LABELS } from "@/constants";
 import { allowedFulfillmentActions } from "@/features/fulfillment/lifecycle";
 import { CELL, dateCell, statusCell } from "@/components/shared/column-helpers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
@@ -61,9 +61,21 @@ export function buildTaskColumns({
       header: COLUMN_LABELS[C.ORDER] ?? C.ORDER,
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <span className={CELL.ref} title={row.orderId}>
-            {orderLabel(row.orderId, row.orderNumber)}
-          </span>
+          {/* Đọc được đơn (sales-orders:READ) thì số đơn là link sang chi tiết đơn; không thì chỉ là chữ */}
+          {actor.can(ORDER_PERMISSIONS.read) ? (
+            <Link
+              href={ADMIN_ROUTES.orders.detail(row.orderId)}
+              title={row.orderId}
+              className={`${CELL.ref} hover:underline`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {orderLabel(row.orderId, row.orderNumber)}
+            </Link>
+          ) : (
+            <span className={CELL.ref} title={row.orderId}>
+              {orderLabel(row.orderId, row.orderNumber)}
+            </span>
+          )}
           {/* D58 §2.G: task giao lại hàng hoàn */}
           <RedeliveryTaskBadge task={row} />
         </div>

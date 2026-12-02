@@ -48,6 +48,7 @@ export function SkuStockSections({
           warehouseCode={warehouseCode}
           onSelectWarehouse={fixedWarehouse ? () => undefined : setWarehouseCode}
           onlyWarehouse={fixedWarehouse !== undefined}
+          titled={part === undefined}
         />
       )}
       {part !== "stock" && can(reservationRead) && (
@@ -56,6 +57,7 @@ export function SkuStockSections({
           // Tab "Kho": mã kho của tab, luôn lọc. Ngoài tab: chỉ kho đã đổi được ở mục tồn (stock + danh mục READ).
           warehouseCode={fixedWarehouse ?? (canResolveWarehouse ? warehouseCode : null)}
           lockWarehouse={fixedWarehouse !== undefined}
+          titled={part === undefined}
         />
       )}
     </>

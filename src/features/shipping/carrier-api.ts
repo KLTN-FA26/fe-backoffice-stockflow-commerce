@@ -40,7 +40,7 @@ export async function listCarriers(
   return beCarrierPageSchema.parse(data);
 }
 
-/** Khai báo hãng mới (kèm kiểu kết nối). */
+/** Khai báo hãng mới. */
 export async function createCarrier(body: SaveCarrierInput): Promise<Carrier> {
   const { data } = await api.post<unknown>(CARRIERS_PATH, body);
   return beCarrierSchema.parse(data);

@@ -10,7 +10,7 @@ import { readBagStock, readCupStock } from "./material-of";
 import { cupModelOf, measureCup } from "./measure-cup";
 import { highestWorldY, lowestWorldY, printPoints, triangleCount } from "./measure-points";
 import { type PrintMeshInfo, resolvePrintMeshes } from "./measure-resolve";
-import { BAG_CODES, DEFAULT_MODEL_DEFAULTS, type ModelDefaults } from "./measure-types";
+import { BAG_CODES } from "./measure-types";
 
 import type { BagModel, CupModel } from "./model-types";
 
@@ -26,13 +26,7 @@ const {
  * scales the file from metres); world transforms are applied here. Never throws.
  */
 
-export {
-  DEFAULT_MODEL_DEFAULTS,
-  type ModelDefaults,
-  type BandShape,
-  type FaceShape,
-  type PrintShape,
-} from "./measure-types";
+export { type BandShape, type FaceShape, type PrintShape } from "./measure-types";
 export type { PrintMeshInfo } from "./measure-resolve";
 
 export type ModelMeasurement = {
@@ -62,23 +56,27 @@ function worldPoints(root: Object3D): Vector3[] {
   return points;
 }
 
-export function measureModel(
-  root: Object3D,
-  info: { byteLength?: number } = {},
-  defaults: Partial<ModelDefaults> = {},
-): ModelMeasurement {
-  const settings: ModelDefaults = { ...DEFAULT_MODEL_DEFAULTS, ...defaults };
+/** A trim (a bag's handle) is only a shape for the 3D preview: not part of the body measured (kltn-docs 01 §4.10). */
+const isTrim = (object: Object3D) => /^handle/i.test(object.name);
+
+export function measureModel(root: Object3D, info: { byteLength?: number } = {}): ModelMeasurement {
   root.updateMatrixWorld(true);
 
   const issues: ModelIssue[] = [];
   let triangles = 0;
   let minY = Infinity;
   let maxY = -Infinity;
+  let bodyTopY = -Infinity;
+  let bodyBottomY = Infinity;
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     triangles += triangleCount(object);
-    minY = Math.min(minY, lowestWorldY(object));
-    maxY = Math.max(maxY, highestWorldY(object));
+    const [bottom, top] = [lowestWorldY(object), highestWorldY(object)];
+    minY = Math.min(minY, bottom);
+    maxY = Math.max(maxY, top);
+    if (isTrim(object) || (object.parent !== null && isTrim(object.parent))) return;
+    bodyTopY = Math.max(bodyTopY, top);
+    bodyBottomY = Math.min(bodyBottomY, bottom);
   });
   if (info.byteLength !== undefined && info.byteLength > MAX_FILE_BYTES) {
     issues.push(
@@ -161,7 +159,10 @@ export function measureModel(
     if (Object.keys(faces).length > 0) {
       // Each face is still sized without a stock; a missing one is an error, so no model is kept (`blocked` below).
       const material = stock.material ?? PRINT_CONFIG_LIMITS.bagMaterials[0];
-      const result = measureBag(faces, { ...settings, material });
+      const result = measureBag(faces, {
+        material,
+        body: Number.isFinite(bodyTopY) ? { bottomYMm: bodyBottomY, topYMm: bodyTopY } : null,
+      });
       issues.push(...result.issues);
       for (const code of BAG_CODES) {
         const face = measurable.get(code);

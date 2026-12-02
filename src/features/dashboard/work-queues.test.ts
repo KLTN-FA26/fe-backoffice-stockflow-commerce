@@ -28,8 +28,6 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "receipts-draft": { status: "Draft" },
   // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`
   "return-receipts-draft": { tab: "draft" },
-  // Sự kiện hãng: `handling=open` → BE `result=ERRORS&open=true`
-  "carrier-events-open": { handling: "open" },
   // Đơn sản xuất: tab "Tất cả" (không có tab thì mở "Cần lập") + `status=DRAFT`
   "production-drafts": { tab: "all", status: "DRAFT" },
 };
@@ -124,6 +122,11 @@ describe("hàng việc theo bảng §E2", () => {
       expect(row.params.responsibleToMe, row.key).toBeUndefined();
   });
 
+  it("BE #569: không còn hàng 'Chuyến xe chờ duyệt vượt ngân sách' ở hồ sơ nào", () => {
+    for (const profile of PROFILES)
+      expect(rowsOf(profile).some((row) => row.key === "freight-overrun-pending")).toBe(false);
+  });
+
   it("mỗi hàng có quyền riêng (ẩn khi thiếu), không có hàng nào mở cho mọi người", () => {
     for (const profile of PROFILES)
       for (const row of rowsOf(profile)) expect(row.permissions.length, row.key).toBeGreaterThan(0);
@@ -149,7 +152,6 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["loads-planned", "/fulfillment/loads", { status: "PLANNED" }],
       ["loads-loading", "/fulfillment/loads", { status: "LOADING" }],
       ["loads-vehicle-booked", "/fulfillment/loads", { status: "VEHICLE_BOOKED" }],
-      ["carrier-events-open", "/fulfillment/carrier-events", { result: "ERRORS", open: "true" }],
       ["production-drafts", "/production-orders", { status: "DRAFT" }],
       ["design-review-rounds", "/design-review-rounds", {}],
     ]);
@@ -169,7 +171,6 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     );
     expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
     expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
-    expect(href("carrier-events-open")).toBe("/admin/carrier-events?handling=open");
     expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
     expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
   });

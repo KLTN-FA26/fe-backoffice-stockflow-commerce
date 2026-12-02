@@ -143,7 +143,6 @@ export const WORK_QUEUE_LABELS = {
     loadsPlanned: "Chuyến xe chờ đặt xe",
     loadsLoading: "Chuyến xe đang xếp hàng",
     loadsVehicleBooked: "Chuyến xe đã đặt, chờ xe đến",
-    carrierEventsOpen: "Sự kiện lỗi của hãng chờ xử lý",
     productionDrafts: "Đơn sản xuất nháp chưa gửi",
     designReviewRounds: "Lượt duyệt thiết kế đang chờ",
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
@@ -165,7 +164,7 @@ export const ADMIN_HOME_LABELS = {
   roles: "Vai trò & quyền",
   roleCount: "Vai trò",
   viewAs: "Xem việc như một vai trò",
-  viewAsHint: "Đổi bố cục menu và trang này — quyền không đổi.",
+  viewAsHint: "Chỉ đổi trang này — menu và quyền không đổi.",
   operations: "Kho & sản xuất",
   backToAdmin: "Về trang quản trị",
 } as const;

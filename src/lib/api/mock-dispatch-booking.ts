@@ -1,12 +1,12 @@
 /**
- * Mock chuyến xe — ghi nhận đặt xe, huỷ đặt xe, bắt đầu xếp (BE `DispatchService` / `DispatchLoad` /
- * `CarrierBookingService`): hãng thường nhập tay biển số / tài xế / mã vận đơn nếu đã có; hãng đặt xe qua API tạo đơn ở hãng
- * (BR-29). Bắt đầu xếp trả cảnh báo đơn chưa được phép đi. Dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`.
+ * Mock chuyến xe — ghi nhận đặt xe, huỷ đặt xe, bắt đầu xếp, ghi mốc hành trình (BE `DispatchService` / `DispatchLoad`, BE
+ * #569): đặt xe là khai báo tay — giá đã thoả thuận bắt buộc, biển số / tài xế / mã vận đơn nếu đã có. Bắt đầu xếp trả cảnh
+ * báo đơn chưa được phép đi. Dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`.
  */
 
 import { MOCK_DISPATCHER, type DispatchState, type MockLoad } from "./mock-dispatch-store";
 import { loadDetailView } from "./mock-dispatch-view";
-import { checkManualFreight, freightMock } from "./mock-freight-store";
+import { freightMock, recordAgreedPrice } from "./mock-freight-store";
 import { fail, ok, validationFailed } from "./mock-route-utils";
 
 import type { MockResponseShape } from "./mock-route-utils";
@@ -35,72 +35,6 @@ export function waybillHeldBy(
   );
 }
 
-let apiOrderSeq = 0;
-
-/**
- * Đặt xe qua API hãng (BR-29): giờ hẹn + thứ tự điểm giao đúng các lô trên biên bản (E26); không nhận biển số / tài xế / mã
- * vận đơn (400). Hệ thống "tạo đơn ở hãng": chuyến VEHICLE_BOOKED, mã vận đơn = mã đơn hãng trả về, `carrierBooking` BOOKED.
- */
-function bookThroughApi(
-  state: DispatchState,
-  load: MockLoad,
-  carrierId: string,
-  body: Record<string, unknown>,
-): MockResponseShape {
-  if (
-    text(body.vehiclePlate) ||
-    text(body.driverName) ||
-    text(body.driverPhone) ||
-    text(body.waybillNo) ||
-    // VC-11 / §8 O-7: giá của hãng API là ước tính BE tự lấy — gửi giá là 400
-    body.agreedPrice !== undefined
-  ) {
-    return validationFailed(
-      "carrierId",
-      "This carrier gives the waybill number, the vehicle and the driver itself once a driver takes the order",
-    );
-  }
-  if (load.carrierBooking && load.carrierBooking.status !== "CANCELLED") {
-    return fail(
-      409,
-      "CARRIER_BOOKING_IN_PROGRESS",
-      `Load ${load.code} is being booked or is booked through a carrier's API: cancel that booking first`,
-    );
-  }
-  const manifest = load.shipmentIds;
-  const stops = Array.isArray(body.stopShipmentIds)
-    ? body.stopShipmentIds.filter((v): v is string => typeof v === "string")
-    : manifest;
-  if (stops.length !== manifest.length || !manifest.every((id) => stops.includes(id))) {
-    return validationFailed("stopShipmentIds", "exactly the shipments on the manifest");
-  }
-  const orderId = `AHM-${String(++apiOrderSeq).padStart(6, "0")}`;
-  load.carrierId = carrierId;
-  load.vehiclePlate = null;
-  load.driverName = null;
-  load.driverPhone = null;
-  load.waybillNo = orderId;
-  load.waybillHistory.push({
-    oldWaybillNo: null,
-    newWaybillNo: orderId,
-    source: "API",
-    changedByName: MOCK_DISPATCHER,
-    changedAt: stamp(),
-    reason: null,
-  });
-  load.carrierBooking = {
-    status: "BOOKED",
-    carrierOrderId: orderId,
-    trackingLink: null,
-    bookedAt: stamp(),
-  };
-  load.status = "VEHICLE_BOOKED";
-  load.ftl.bookedAt = stamp();
-  load.ftl.bookedBy = MOCK_DISPATCHER;
-  load.version += 1;
-  return detail(state, load);
-}
-
 export function book(
   state: DispatchState,
   load: MockLoad,
@@ -114,28 +48,12 @@ export function book(
   if (!carrier) return fail(404, "CARRIER_NOT_FOUND", "Carrier not found");
   if (carrier.status !== "ACTIVE")
     return fail(409, "CARRIER_INACTIVE", `Carrier ${carrier.code} is not in use`);
-  if (carrier.connectionType === "API_BOOKING") return bookThroughApi(state, load, carrierId, body);
-  if (load.carrierBooking && load.carrierBooking.status !== "CANCELLED") {
-    return fail(
-      409,
-      "CARRIER_BOOKING_IN_PROGRESS",
-      `Load ${load.code} is booked through a carrier's API: cancel that booking first`,
-    );
-  }
   const given = text(body.waybillNo);
   if (given && !WAYBILL.test(given))
     return validationFailed("waybillNo", "1-64 printable characters, no spaces");
-  // VC-11 / VC-12: giá đã thoả thuận bắt buộc, so với ngân sách chuyến
-  const freight = checkManualFreight(
-    load,
-    loadDetailView(state, load).expectedPackageCount,
-    carrierId,
-    body.agreedPrice,
-  );
-  if ("refusal" in freight)
-    return freight.refusal === "required"
-      ? validationFailed("agreedPrice", "must not be null for a carrier without a booking API")
-      : fail(409, "FREIGHT_OVERRUN_APPROVAL_REQUIRED", `Load ${load.code} is over its budget`);
+  // VC-11 / Q8: giá đã thoả thuận bắt buộc cho mọi hãng (400 VALIDATION_FAILED `agreedPrice`)
+  const price = recordAgreedPrice(load, body.agreedPrice);
+  if ("refusal" in price) return validationFailed("agreedPrice", "must not be null");
   // Bỏ trống: giữ mã đang có khi vẫn cùng hãng, bỏ khi đổi hãng (mã là của một hãng — DispatchLoad.book)
   const waybillNo = given || (carrierId === load.carrierId ? load.waybillNo : null);
   if (waybillNo && waybillHeldBy(state, load, carrierId, waybillNo)) {
@@ -175,10 +93,6 @@ export function cancelBooking(
   if (load.status === "PLANNED") return detail(state, load);
   if (load.status !== "VEHICLE_BOOKED") return invalid(load, "cancel its booking");
   if (!reason) return validationFailed("reason", "must not be blank");
-  // Đơn ở hãng API huỷ trước; hãng chỉ cho huỷ khi tài xế chưa lấy hàng (BR-29) — mock luôn cho
-  if (load.carrierBooking && load.carrierBooking.status === "BOOKED") {
-    load.carrierBooking = { ...load.carrierBooking, status: "CANCELLED" };
-  }
   // Thông tin đặt xe (hãng, mã vận đơn, biển số, tài xế) bị xoá khỏi chuyến, vẫn lưu trong lịch sử (09 §4.2 bước 6)
   if (load.waybillNo) {
     load.waybillHistory.push({
@@ -207,7 +121,7 @@ export function cancelBooking(
 }
 
 /**
- * Nhập tài xế (BE `DispatchLoad.recordDriver`, WF4-DRIVER): xe đã đặt hoặc đang xếp, mọi hãng; chỉ tên + SĐT (vắng thì giữ SĐT
+ * Nhập tài xế (BE `DispatchLoad.recordDriver`, WF4-DRIVER): xe đã đặt hoặc đang xếp; chỉ tên + SĐT (vắng thì giữ SĐT
  * cũ), không đụng mã vận đơn. 400 VALIDATION_FAILED tên trống; 409 INVALID_LOAD_TRANSITION chưa đặt xe / đã huỷ / đã rời kho.
  */
 export function recordDriver(
@@ -245,4 +159,52 @@ export function startLoading(state: DispatchState, load: MockLoad): MockResponse
   load.loadingStartedAt = stamp();
   load.version += 1;
   return ok(loadDetailView(state, load));
+}
+
+/** Số phút của `Date` (cắt giây) — BE so thời điểm hãng báo với phút xe rời kho. */
+const toMinute = (iso: string) => Math.floor(new Date(iso).getTime() / 60_000);
+
+/**
+ * Ghi mốc hành trình (BE `Dispatching.recordTrackingMilestone`, docs 09 §4.5, BR-36): chuyến phải đã rời kho (409
+ * TRACKING_MILESTONE_LOAD_NOT_DISPATCHED), mốc PICKED_UP / IN_TRANSIT (400), `reportedAt` không trước phút xe rời kho và không
+ * ở tương lai quá 5 phút (400 `reportedAt`), mỗi mốc một lần (409 TRACKING_MILESTONE_ALREADY_RECORDED). Chỉ ghi thêm.
+ */
+export function recordMilestone(
+  state: DispatchState,
+  load: MockLoad,
+  body: Record<string, unknown>,
+): MockResponseShape {
+  const milestone = text(body.milestone).toUpperCase();
+  if (milestone !== "PICKED_UP" && milestone !== "IN_TRANSIT")
+    return validationFailed("milestone", "must be PICKED_UP or IN_TRANSIT");
+  if (load.status !== "DISPATCHED" || !load.dispatchedAt) {
+    return fail(
+      409,
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      `Load ${load.code} is ${load.status}: a milestone of its journey is recorded once the vehicle has left`,
+    );
+  }
+  const reportedAt = typeof body.reportedAt === "string" ? body.reportedAt : "";
+  if (!reportedAt || Number.isNaN(new Date(reportedAt).getTime()))
+    return validationFailed("reportedAt", "must not be null");
+  if (toMinute(reportedAt) < toMinute(load.dispatchedAt))
+    return validationFailed("reportedAt", "must not be before the vehicle left");
+  if (new Date(reportedAt).getTime() > Date.now() + 5 * 60_000)
+    return validationFailed("reportedAt", "must not be in the future");
+  if (load.trackingMilestones.some((entry) => entry.milestone === milestone)) {
+    return fail(
+      409,
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
+      `Milestone ${milestone} of load ${load.code} is already recorded`,
+    );
+  }
+  load.trackingMilestones.push({
+    milestone,
+    reportedAt: new Date(reportedAt).toISOString(),
+    recordedAt: stamp(),
+    recordedBy: MOCK_DISPATCHER,
+    recordedByName: MOCK_DISPATCHER,
+  });
+  load.version += 1;
+  return detail(state, load);
 }

@@ -117,7 +117,6 @@ export const WORK_QUEUE_API = {
   stockAdjustments: "/inventory/adjustments",
   shipments: "/fulfillment/shipments",
   loads: "/fulfillment/loads",
-  carrierEvents: "/fulfillment/carrier-events",
   productionOrders: "/production-orders",
   designReviewRounds: "/design-review-rounds",
 } as const;

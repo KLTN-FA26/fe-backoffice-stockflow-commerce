@@ -7,6 +7,7 @@ import {
   UI_LABELS,
   WORKSPACE_PATHS,
 } from "@/constants";
+import { PACK_SHIPMENT_STATUS } from "@/constants/statuses";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { cartonCheckAccess } from "@/features/fulfillment/carton-check-lifecycle";
@@ -29,15 +30,18 @@ import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
 import type { CartonLpnLabelSlot } from "@/features/fulfillment/lpn-label-slot";
+import type { PlanLoadSlot } from "@/features/fulfillment/plan-load-slot";
 
 const { common, cartonCheck } = UI_LABELS;
 
 function CartonCheckStationBody({
   id,
   lpnLabelSlot,
+  planLoadSlot,
 }: {
   id: string;
   lpnLabelSlot?: CartonLpnLabelSlot;
+  planLoadSlot?: PlanLoadSlot;
 }) {
   const actor = useFulfillmentActor();
   const canRead = actor.can(FULFILLMENT_PACKAGE_PERMISSIONS.read);
@@ -101,6 +105,14 @@ function CartonCheckStationBody({
             <CartonLinesSection session={session} />
             <CartonsSection session={session} access={access} lpnLabelSlot={lpnLabelSlot} />
             <ShipmentsSection session={session} />
+            {/* WF-04 #8: còn lô chờ xuất chưa vào kế hoạch → nút lập kế hoạch xếp xe luôn có ở đây (chỗ ghép lọc lô chưa vào kế hoạch) */}
+            {session.warehouseId &&
+              planLoadSlot?.({
+                warehouseId: session.warehouseId,
+                shipments: session.shipments.filter(
+                  (shipment) => shipment.status === PACK_SHIPMENT_STATUS.READY_TO_DISPATCH,
+                ),
+              })}
           </div>
           {/* Màn hẹp (một cột): thẻ trạng thái + nút Bắt đầu / Hoàn tất lên đầu, không nằm cuối trang (S01-12) */}
           <div className="order-first space-y-5 xl:order-none">
@@ -109,6 +121,7 @@ function CartonCheckStationBody({
               access={access}
               actor={actor}
               waitingPick={waitingPick}
+              task={task}
             />
           </div>
         </div>
@@ -120,21 +133,24 @@ function CartonCheckStationBody({
 /**
  * Trạm kiểm thùng & dán nhãn giao hàng của một task (BE 4C-6, docs 08): bắt đầu phiên, quét LPN từng thùng, dán nhãn và
  * in PDF nhãn giao hàng, in lại nhãn, loại thùng hư hỏng và hoàn tất thành shipment (đủ thùng hoặc giao một phần).
- * `lpnLabelSlot`: hộp thoại in lại nhãn LPN của thùng (docs 08 §6), do chỗ ghép truyền vào.
+ * `lpnLabelSlot`: hộp thoại in lại nhãn LPN của thùng (docs 08 §6); `planLoadSlot`: nút lập kế hoạch xếp xe cho lô chờ
+ * xuất chưa vào kế hoạch (WF-04 #8) — cả hai do chỗ ghép truyền vào.
  */
 export function CartonCheckStation({
   id,
   lpnLabelSlot,
+  planLoadSlot,
 }: {
   id: string;
   lpnLabelSlot?: CartonLpnLabelSlot;
+  planLoadSlot?: PlanLoadSlot;
 }) {
   return (
     <FulfillmentPermissionGate
       scope="packing"
       permissions={[FULFILLMENT_PACKAGE_PERMISSIONS.viewPage]}
     >
-      <CartonCheckStationBody id={id} lpnLabelSlot={lpnLabelSlot} />
+      <CartonCheckStationBody id={id} lpnLabelSlot={lpnLabelSlot} planLoadSlot={planLoadSlot} />
     </FulfillmentPermissionGate>
   );
 }

@@ -14,7 +14,7 @@ import {
   pendingUnload,
 } from "./__fixtures__/ftl-load";
 import { apiLoad, apiManifest, apiShipment, shipmentRow } from "./__fixtures__/load";
-import { carrierBookingSchema, handoverWarningSchema, pendingUnloadSchema } from "./ftl-schemas";
+import { handoverWarningSchema, pendingUnloadSchema } from "./ftl-schemas";
 import { beLoadPageSchema, beLoadSchema, beManifestSchema } from "./load-schemas";
 import { beCarrierSchema, beShipmentPageSchema, beShipmentSchema } from "./schemas";
 
@@ -125,30 +125,8 @@ describe("lô giao + hãng", () => {
     });
     expect(carrier.status).toBe("UNKNOWN");
     expect(carrier.contactName).toBeUndefined();
-    expect(carrier.connection).toBeUndefined();
-  });
-
-  it("hãng: kết nối — khoá bí mật chỉ có cờ đã đặt; kiểu kết nối lạ → UNKNOWN", () => {
-    const base = { carrierId: "c", code: "GHN", name: "GHN", status: "ACTIVE", version: 1 };
-    const webhook = beCarrierSchema.parse({
-      ...base,
-      connection: { connectionType: "WEBHOOK_LOAD", webhookSecretConfigured: true },
-    });
-    expect(webhook.connection).toMatchObject({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecretConfigured: true,
-    });
-    expect(webhook.connection).not.toHaveProperty("webhookSecret");
-    const api = beCarrierSchema.parse({
-      ...base,
-      connection: { connectionType: "API_BOOKING", apiKeyConfigured: true, apiEnvironment: "TEST" },
-    });
-    expect(api.connection?.connectionType).toBe("API_BOOKING");
-    const strange = beCarrierSchema.parse({
-      ...base,
-      connection: { connectionType: "CARRIER_PIGEON" },
-    });
-    expect(strange.connection?.connectionType).toBe("UNKNOWN");
+    // BE #569: không còn `connection` (kiểu kết nối, khoá, mã dịch vụ) — mọi hãng là hãng ghi tay
+    expect(carrier).not.toHaveProperty("connection");
   });
 });
 
@@ -159,7 +137,6 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
         pendingUnloads: [pendingUnload()],
         carrierBookingToCancel: true,
         waybillNo: "GHN-1",
-        carrierConnectionType: "WEBHOOK_LOAD",
       }),
     );
     expect(load).toMatchObject({
@@ -169,7 +146,6 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
       bookedAt: "2026-10-21T01:00:00Z",
       carrierBookingToCancel: true,
       waybillNo: "GHN-1",
-      carrierConnectionType: "WEBHOOK_LOAD",
     });
     expect(load.pendingUnloads?.[0]).toMatchObject({
       labelCode: "PKG-SO-9-1",
@@ -184,43 +160,56 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
     expect(load.waybillNo).toBeUndefined();
     expect(load.pendingUnloads).toBeUndefined();
     expect(load.handoverWarnings).toBeUndefined();
-    expect(load.carrierBooking).toBeUndefined();
+    expect(load.trackingMilestones).toBeUndefined();
   });
 
-  it("kiểu kết nối của hãng lạ → UNKNOWN thay vì hỏng cả chuyến", () => {
-    const load = beLoadSchema.parse({ ...ftlLoad(), carrierConnectionType: "CARRIER_PIGEON" });
-    expect(load.carrierConnectionType).toBe("UNKNOWN");
+  it("mốc hành trình (BE #569): đọc đủ người ghi / lúc ghi; dòng cũ do webhook không có người ghi; mốc lạ → UNKNOWN", () => {
+    const load = beLoadSchema.parse({
+      ...dispatchedLoad(),
+      trackingMilestones: [
+        {
+          milestone: "PICKED_UP",
+          reportedAt: "2026-12-02T02:00:00Z",
+          recordedAt: "2026-12-02T02:05:00Z",
+          recordedBy: "u-1",
+          recordedByName: "Quản lý kho",
+        },
+        { milestone: "RETURNING", reportedAt: "2026-12-02T03:00:00Z" },
+      ],
+    });
+    expect(load.trackingMilestones?.[0]).toMatchObject({
+      milestone: "PICKED_UP",
+      recordedByName: "Quản lý kho",
+    });
+    expect(load.trackingMilestones?.[1]?.milestone).toBe("UNKNOWN");
+    expect(load.trackingMilestones?.[1]?.recordedByName).toBeUndefined();
   });
 
-  it("cảnh báo bàn giao trong câu trả lời bắt đầu xếp: số tiền, đợt giao, ngày mở cửa sổ", () => {
+  it("BE #569 bỏ các trường tích hợp khỏi chuyến: không còn kiểu kết nối, đơn ở hãng, ngân sách", () => {
+    const load = beLoadSchema.parse(ftlLoad());
+    for (const key of ["carrierConnectionType", "carrierBooking", "freightBudget", "freightCheck"])
+      expect(load).not.toHaveProperty(key);
+  });
+
+  it("cảnh báo bàn giao trong câu trả lời bắt đầu xếp: số tiền và đợt giao", () => {
     const load = beLoadSchema.parse(
       loadingFtl({
         handoverWarnings: [
           {
             orderId: "o1",
             orderNumber: "SO-2",
-            reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+            reasonCode: "ORDER_BALANCE_NOT_PAID",
+            amountDue: 15_000_000,
             deliveryBatchSeq: 2,
-            windowStart: "2026-11-20",
           },
         ],
       }),
     );
     expect(load.handoverWarnings?.[0]).toMatchObject({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+      reasonCode: "ORDER_BALANCE_NOT_PAID",
+      amountDue: 15_000_000,
       deliveryBatchSeq: 2,
-      windowStart: "2026-11-20",
     });
-  });
-
-  it("đơn đặt xe ở hãng API: trạng thái lạ → UNKNOWN; thiếu thời điểm vẫn parse", () => {
-    const booking = carrierBookingSchema.parse({ status: "TELEPORTED", carrierOrderId: "X1" });
-    expect(booking.status).toBe("UNKNOWN");
-    expect(booking.carrierOrderId).toBe("X1");
-    expect(carrierBookingSchema.parse({ status: "REQUESTED" }).bookedAt).toBeUndefined();
-    expect(() =>
-      carrierBookingSchema.parse({ status: "REQUESTED", bookedAt: "hôm qua" }),
-    ).toThrow();
   });
 
   it("kiện cần dỡ: mã lý do huỷ có kiểm soát là tập đóng", () => {

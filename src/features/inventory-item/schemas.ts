@@ -10,6 +10,17 @@ import { bePageSchema } from "@/lib/api/page-schema";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
+/**
+ * Khách sở hữu SKU riêng (BE #571) — nhãn định danh, đọc chỉ với `inventory-inventory-items:READ`. Null khi mã là
+ * biến thể danh mục (không thuộc khách nào). Mã khách = mã số thuế, hoặc "KH" + 8 ký tự id.
+ */
+const skuOwnerDtoShape = {
+  customerSkuId: z.string().nullish(),
+  ownerCustomerId: z.string().nullish(),
+  ownerCustomerName: z.string().nullish(),
+  ownerCustomerCode: z.string().nullish(),
+};
+
 /** Kho đang có hàng của SKU (BE `InventoryItemWarehouse`): mã kho (prefix), tên — null khi kho đã ngừng. */
 export const inventoryItemWarehouseDtoSchema = z.object({
   code: z.string(),
@@ -32,6 +43,7 @@ export const inventoryItemSummaryDtoSchema = z.object({
   /** Tên SKU riêng của khách, hoặc tên biến thể trong danh mục. */
   variantName: z.string().nullish(),
   variantStatus: z.string().nullish(),
+  ...skuOwnerDtoShape,
   /** Mọi đơn vị đang trong kho, bất kể trạng thái. */
   onHand: z.number().int().nullish(),
   /** Đơn vị ở trạng thái AVAILABLE, trước khi trừ giữ chỗ. */
@@ -74,4 +86,9 @@ export const inventoryItemDtoSchema = z.object({
   sku: z.string(),
   version: z.number().int(),
   logistics: itemLogisticsDtoSchema,
+  /** BE #571: sản phẩm / tên SKU như dòng danh sách, và khách sở hữu. */
+  productId: z.string().nullish(),
+  productName: z.string().nullish(),
+  variantName: z.string().nullish(),
+  ...skuOwnerDtoShape,
 });

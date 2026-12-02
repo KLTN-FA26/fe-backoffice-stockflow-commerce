@@ -144,7 +144,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "loads-planned": at("dispatch"),
     "loads-loading": at("dispatch"),
     "loads-vehicle-booked": at("dispatch", "waiting"),
-    "carrier-events-open": at("dispatch"),
     "production-drafts": at("production"),
     "design-review-rounds": at("production"),
   },

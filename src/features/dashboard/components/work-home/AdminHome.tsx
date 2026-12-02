@@ -20,13 +20,13 @@ import { WorkHomeHeader } from "./WorkHomeHeader";
 import { WorkRow } from "./WorkRow";
 
 import type { ReactNode } from "react";
-import type { WorkProfileChoice, WorkProfileKey } from "@/components/backoffice/work-profiles";
 import type { WorkRowState } from "../../work-home";
+import type { WorkHomeProfile } from "../../work-queues";
 
 interface AdminHomeProps {
-  matching: readonly WorkProfileKey[];
-  onProfileChange: (choice: WorkProfileChoice) => void;
-  onViewOperations: () => void;
+  /** Bộ hàng việc người quản trị xem được thay trang này (`useHomeView`). */
+  choices: readonly WorkHomeProfile[];
+  onView: (view: WorkHomeProfile) => void;
 }
 
 const rowsOf = (states: readonly WorkRowState[]) => (
@@ -38,7 +38,7 @@ const rowsOf = (states: readonly WorkRowState[]) => (
 );
 
 /** Trang chủ quản trị: "Cần chú ý", "Người dùng", "Vai trò & quyền", "Xem việc như một vai trò" — mỗi khối gate theo quyền. */
-export function AdminHome({ matching, onProfileChange, onViewOperations }: AdminHomeProps) {
+export function AdminHome({ choices, onView }: AdminHomeProps) {
   const permissions = useMyPermissions();
   const can = (code: Parameters<typeof hasPermission>[1]) => hasPermission(permissions.data, code);
   const visible = [...ADMIN_USER_ROWS, ...ADMIN_ROLE_ROWS].filter(({ row }) =>
@@ -92,15 +92,11 @@ export function AdminHome({ matching, onProfileChange, onViewOperations }: Admin
         {rowsOf(roles)}
       </WorkCard>
     ));
-  if (matching.length > 0 || hasOperations)
+  // "Kho & sản xuất" chỉ khi người xem có hàng nào của bộ đó
+  const viewChoices = choices.filter((choice) => choice !== "operations" || hasOperations);
+  if (viewChoices.length > 0)
     cells.push((className) => (
-      <AdminViewAs
-        key="view-as"
-        matching={matching}
-        onProfileChange={onProfileChange}
-        onViewOperations={hasOperations ? onViewOperations : undefined}
-        className={className}
-      />
+      <AdminViewAs key="view-as" choices={viewChoices} onView={onView} className={className} />
     ));
   const attentionCount =
     attention?.status === "ready" && attention.count !== undefined

@@ -18,10 +18,10 @@ export { workQueueHref, workQueueRequestParams } from "./work-queue-row";
 export type { WorkQueueCardDef, WorkQueueCountField, WorkQueueRow } from "./work-queue-row";
 
 /**
- * Bộ hàng việc của trang chủ: ba hồ sơ công việc (§E1) và `operations` — kho và sản xuất, cho người dùng bố cục "Tất
- * cả chức năng" mà không phải quản trị hệ thống (không phải một bố cục menu mới).
+ * Bộ hàng việc của trang chủ: ba hồ sơ công việc có menu riêng (§E1) và `operations` — kho và sản xuất, cho hồ sơ Kho
+ * và cho người dùng bố cục "Tất cả chức năng" mà không phải quản trị hệ thống (không phải một bố cục menu mới).
  */
-export type WorkHomeProfile = WorkProfileKey | "operations";
+export type WorkHomeProfile = Exclude<WorkProfileKey, "warehouse"> | "operations";
 
 /** Hàng của bộ; `today` = ngày làm việc Việt Nam (yyyy-MM-dd) cho mốc "sắp hết hạn". */
 export function workQueueCards(profile: WorkHomeProfile, today: string): WorkQueueCardDef[] {

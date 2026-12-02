@@ -23,7 +23,6 @@ import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import {
   DESIGN_PERMISSIONS,
-  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -51,7 +50,6 @@ import { ProductionWorkspace } from "@/features/production-order/components/Prod
 import { QuoteList } from "@/features/quote";
 import { ReceiptList } from "@/features/receipt/components/ReceiptList";
 import { ReturnList, ReturnReceiptList } from "@/features/return";
-import { CarrierEventList } from "@/features/shipping/components/CarrierEventList";
 import { LoadList } from "@/features/shipping/components/LoadList";
 import { ShipmentList } from "@/features/shipping/components/ShipmentList";
 import { api } from "@/lib/api/client";
@@ -197,11 +195,6 @@ const TARGETS: Record<string, Target> = {
     extra: [SHIPMENT_PERMISSIONS.viewPage, SHIPMENT_PERMISSIONS.read],
     isTableCall: notCountCall,
   },
-  [ADMIN_ROUTES.carrierEvents]: {
-    ui: () => <CarrierEventList />,
-    extra: [FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read],
-    isTableCall: notCountCall,
-  },
   [ADMIN_ROUTES.productionOrders.list]: {
     ui: () => <ProductionWorkspace />,
     isTableCall: notCountCall,
@@ -289,7 +282,6 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "loads-planned",
         "loads-loading",
         "loads-vehicle-booked",
-        "carrier-events-open",
         "production-drafts",
         "design-review-rounds",
       ]),

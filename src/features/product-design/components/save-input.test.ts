@@ -30,7 +30,11 @@ describe("buildSaveInput", () => {
     expect(input?.config.model).toEqual(CUP);
     expect(input?.config.printAreas).toEqual([{ code: "BODY", name: "Thân ly" }]);
     expect(input?.config.surfaces).toEqual([{ printAreaCode: "BODY", meshName: "print:BODY" }]);
-    expect(input?.config).toMatchObject({ code: "CUP-BODY", minDpi: 300, printColor: "FULL_COLOR" });
+    expect(input?.config).toMatchObject({
+      code: "CUP-BODY",
+      minDpi: 300,
+      printColor: "FULL_COLOR",
+    });
     expect(input?.file).toEqual(file);
     expect(input?.stored).toBeNull();
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
@@ -67,14 +71,15 @@ describe("buildSaveInput", () => {
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
-  it("a bag with a top fold keeps it in the model", () => {
+  it("a bag sends its top fold and bottom margin as the file measured them (kltn-docs 01 §4.10, 2026-12-03)", () => {
     const input = buildSaveInput({
-      source: { model: bagModel, printMeshes: FACES },
+      source: { model: { ...BAG_MODEL, topFoldMm: 30, bottomMarginMm: 12 }, printMeshes: FACES },
       stored: null,
-      defaults: { ...defaultsFor("parametric-bag", null), topFoldMm: 30, handle: "flat" },
+      defaults: defaultsFor("parametric-bag", null),
       file: savedFile(),
     });
-    expect(input?.config.model).toMatchObject({ topFoldMm: 30, handle: "flat" });
+    expect(input?.config.model).toMatchObject({ topFoldMm: 30, bottomMarginMm: 12 });
+    expect(input?.config.model).not.toHaveProperty("handle");
   });
 
   it("with no new file it re-sends the stored model and sends no checksum, changing only the defaults", () => {
@@ -102,7 +107,11 @@ describe("buildSaveInput", () => {
       defaults: defaultsFor("parametric-cup", withRules),
       file: savedFile(),
     });
-    expect(input?.config).toMatchObject({ code: "CUP12-BODY", minDpi: 600, printColor: "BLACK_ONLY" });
+    expect(input?.config).toMatchObject({
+      code: "CUP12-BODY",
+      minDpi: 600,
+      printColor: "BLACK_ONLY",
+    });
     expect(input).not.toHaveProperty("modelFileChecksum");
   });
 
@@ -167,7 +176,7 @@ describe("buildSaveInput", () => {
 
 const BAG_MODEL: BagModel = {
   kind: "parametric-bag",
-  handle: "twisted",
+  bottomMarginMm: 0,
   material: "kraft-brown",
   widthMm: 260,
   gussetMm: 120,
@@ -200,9 +209,7 @@ describe("buildSaveInput: a template written before files were required, saving 
       stored,
       defaults: {
         ...defaultsFor(kind, stored),
-        ...(kind === "parametric-bag"
-          ? { handle: "flat" as const }
-          : { minDpi: 450 }),
+        minDpi: 450,
       },
     });
 
@@ -227,7 +234,7 @@ describe("buildSaveInput: a template written before files were required, saving 
       ]);
       expect(checked.data.config.surfaces).toEqual(table);
       expect(checked.data.config.model).toMatchObject({
-        handle: "flat",
+        bottomMarginMm: 0,
         heightMm: 320,
         topFoldMm: 40,
       });
@@ -255,29 +262,17 @@ describe("buildSaveInput: a template written before files were required, saving 
   });
 });
 
-describe("buildSaveInput: bag top fold, kind change", () => {
-  it("the top fold is added on the measured face height: the print area keeps the file's 280 mm", () => {
-    const defaults = { ...defaultsFor("parametric-bag", null), topFoldMm: 40 };
-    const source = { model: BAG_MODEL, printMeshes: FACES };
+describe("buildSaveInput: bag bands, kind change", () => {
+  it("a bag's print areas are its height less the measured top fold and bottom margin", () => {
+    const model = { ...BAG_MODEL, heightMm: 320, topFoldMm: 30, bottomMarginMm: 10 };
+    const source = { model, printMeshes: FACES };
+    const defaults = defaultsFor("parametric-bag", null);
     const derived = templateOfSource({ source, stored: null, defaults });
     expect(derived?.template.printAreas.map((a) => a.heightMm)).toEqual([280, 280, 280, 280]);
-    expect(derived?.model).toMatchObject({ heightMm: 320, topFoldMm: 40 });
-    const input = buildSaveInput({ source, stored: null, defaults, file: savedFile() });
-    expect(input?.config.model).toMatchObject({ heightMm: 320, topFoldMm: 40 });
+    expect(derived?.model).toEqual(model);
   });
 
-  it("a stored bag changing only its fold keeps the face height", () => {
-    const stored = bagStored();
-    const input = buildSaveInput({
-      source: null,
-      stored,
-      defaults: { ...defaultsFor("parametric-bag", stored), topFoldMm: 20 },
-    });
-    expect(input?.config.model).toMatchObject({ heightMm: 300, topFoldMm: 20 });
-    expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
-  });
-
-  it("a stored bag whose fold does not change sends its height exactly as read, whatever its decimals", () => {
+  it("a stored bag saved without a file sends its figures exactly as read, whatever their decimals", () => {
     const odd = cupDto({
       ...bagStored(),
       model: { ...BAG_MODEL, heightMm: 320.1234567, topFoldMm: 40.3 },
@@ -285,7 +280,7 @@ describe("buildSaveInput: bag top fold, kind change", () => {
     const input = buildSaveInput({
       source: null,
       stored: odd,
-      defaults: { ...defaultsFor("parametric-bag", odd), handle: "flat" },
+      defaults: { ...defaultsFor("parametric-bag", odd), minDpi: 450 },
     });
     expect(input?.config.model).toMatchObject({ heightMm: 320.1234567, topFoldMm: 40.3 });
   });
@@ -318,12 +313,13 @@ describe("defaultsFor", () => {
     // the rim and the material are read from the file, not defaults (kltn-docs 01 §4.10, 2026-12-02)
     expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("rimMm");
     expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("cupMaterial");
-    expect(defaultsFor("parametric-bag", null)).toMatchObject({ topFoldMm: 0 });
+    // nothing of a bag's model is typed either (kltn-docs 01 §4.10, 2026-12-03)
+    expect(defaultsFor("parametric-bag", null)).not.toHaveProperty("topFoldMm");
   });
 
   it("reads the stored configuration when it is of the same kind, the constants when it is not", () => {
     const same = cupDto({ model: { ...CUP, rimMm: 5 }, printColor: "BLACK_ONLY" });
     expect(defaultsFor("parametric-cup", same)).toMatchObject({ printColor: "BLACK_ONLY" });
-    expect(defaultsFor("parametric-bag", same)).toMatchObject({ topFoldMm: 0 });
+    expect(defaultsFor("parametric-bag", same)).toMatchObject({ printColor: "BLACK_ONLY" });
   });
 });

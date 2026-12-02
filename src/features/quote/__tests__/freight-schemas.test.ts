@@ -57,12 +57,13 @@ describe("DTO báo giá có phí vận chuyển (§3.3 Q2)", () => {
     expect(quote.shippingFeeDerived).toBe(false);
   });
 
-  it("response /budget đọc lỏng: nguồn giá / lý do lạ thành UNKNOWN, không vỡ màn", () => {
+  it("response /budget đọc lỏng: nguồn giá lạ (kể cả AHAMOVE_ESTIMATE cũ) thành UNKNOWN, không vỡ màn; không còn trường giá hãng", () => {
     const budget = quoteShippingBudgetSchema.parse({
       ...BUDGET_PRICED,
-      batches: [{ ...BUDGET_PRICED.batches[0], carrierPriceMissing: "SOMETHING_NEW" }],
+      batches: [{ ...BUDGET_PRICED.batches[0], priceSource: "AHAMOVE_ESTIMATE" }],
     });
-    expect(budget.batches[0]?.carrierPriceMissing).toBe("UNKNOWN");
+    expect(budget.batches[0]?.priceSource).toBe("UNKNOWN");
+    expect(budget.batches[0]).not.toHaveProperty("carrierPriceMissing");
     expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(7_334);
   });
 });

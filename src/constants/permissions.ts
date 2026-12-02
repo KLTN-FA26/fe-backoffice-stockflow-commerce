@@ -509,6 +509,14 @@ export const FULFILLMENT_PACKING_PERMISSIONS = {
 } as const;
 
 /**
+ * Giao phiên kiểm thùng đang làm cho nhân viên kho khác — resource `fulfillment-packing-assignment` (BE
+ * `PUT /fulfillment/tasks/{id}/packing-assignment`, docs 08 BR-12, V20270206000100). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS = {
+  update: "fulfillment-packing-assignment:UPDATE",
+} as const;
+
+/**
  * Khách hàng B2B — resource `customer-customers` (BE CustomerController + CustomerOnboardingController,
  * SCRUM-450). CREATE = Sales tạo khách + gửi / gửi lại lời mời portal (seed V20261017000100: SALES_STAFF,
  * ECOMMERCE_ADMIN, SYSTEM_ADMIN). Đổi trạng thái dùng resource `customer-status` riêng;
@@ -527,14 +535,6 @@ export const CUSTOMER_ADDRESS_PERMISSIONS = {
   read: "customer-addresses:READ",
   create: "customer-addresses:CREATE",
   update: "customer-addresses:UPDATE",
-} as const;
-
-/**
- * Gợi ý địa chỉ Goong khi gõ — resource `address-suggestions` (BE AddressSuggestionController, kltn-docs 18 BR-13):
- * cấp cho mọi vai trò nhập được địa chỉ (sổ địa chỉ, đổi địa chỉ giao, điểm lấy hàng — migration V20270201000400).
- */
-export const ADDRESS_SUGGESTION_PERMISSIONS = {
-  read: "address-suggestions:READ",
 } as const;
 
 /**
@@ -570,16 +570,6 @@ export const QUOTE_PERMISSIONS = {
  */
 export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
   approve: "sales-quote-price-approvals:APPROVE",
-} as const;
-
-/**
- * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
- * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
- * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
- */
-export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
-  create: "sales-quote-shipping-estimates:CREATE",
-  read: "sales-quote-shipping-estimates:READ",
 } as const;
 
 /**
@@ -720,12 +710,12 @@ export const FULFILLMENT_CARRIER_PERMISSIONS = {
 } as const;
 
 /**
- * Sự kiện hãng vận chuyển (BE `CarrierEventController`, docs 09 §4.5 bước 2, 8): READ = xem nhật ký sự kiện webhook và
- * danh sách lỗi; UPDATE = đánh dấu một sự kiện lỗi đã xử lý (kèm ghi chú). BE chưa có thao tác áp lại sự kiện.
+ * Ghi mốc hành trình của chuyến (BE `DispatchController` `POST /fulfillment/loads/{id}/tracking-milestones`, docs 09 §4.5,
+ * BR-36; BE #569): chỉ có UPDATE (không VIEW_PAGE / READ — mốc đi cùng chuyến). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN;
+ * BE kiểm thêm kho của chuyến trong phạm vi.
  */
-export const FULFILLMENT_CARRIER_EVENT_PERMISSIONS = {
-  read: "fulfillment-carrier-events:READ",
-  update: "fulfillment-carrier-events:UPDATE",
+export const FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS = {
+  update: "fulfillment-tracking-milestones:UPDATE",
 } as const;
 
 /**
@@ -927,29 +917,38 @@ export const STOCK_SUMMARY_PERMISSIONS = {
 } as const;
 
 /**
- * Phí vận chuyển theo ngân sách xe (QUYET-DINH VC-12 … VC-15; HOP-DONG-API §2.1 `V20270203000130`). Không gắn theo tên vai
- * trò — BE seed:
- * - `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14: % dự phòng, ngưỡng duyệt).
- * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
- * - `fulfillment-freight-overruns`: READ = QLKD, Admin, mọi vai trò đặt xe; APPROVE = QLKD, Admin (VC-12).
- * - `reporting-freight-pnl`: VIEW_PAGE + READ = QLKD, Kế toán, Admin (VC-15, §8 O-17).
+ * % dự phòng của ước tính vận chuyển báo giá (WF02, giữ theo quyết định chủ dự án 02/12/2026) — resource
+ * `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14).
  */
 export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
   read: "sales-freight-budget-settings:READ",
   update: "sales-freight-budget-settings:UPDATE",
 } as const;
 
+/**
+ * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
+ * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
+ * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
+ */
 export const CONSOLIDATION_SETTING_PERMISSIONS = {
   read: "fulfillment-consolidation-settings:READ",
   update: "fulfillment-consolidation-settings:UPDATE",
 } as const;
 
-export const FREIGHT_OVERRUN_PERMISSIONS = {
-  read: "fulfillment-freight-overruns:READ",
-  approve: "fulfillment-freight-overruns:APPROVE",
+/**
+ * Gợi ý địa chỉ Goong khi gõ — resource `address-suggestions` (BE AddressSuggestionController, kltn-docs 18 BR-13):
+ * cấp cho mọi vai trò nhập được địa chỉ (sổ địa chỉ, đổi địa chỉ giao, điểm lấy hàng — migration V20270201000400).
+ */
+export const ADDRESS_SUGGESTION_PERMISSIONS = {
+  read: "address-suggestions:READ",
 } as const;
 
-export const FREIGHT_REPORT_PERMISSIONS = {
-  viewPage: "reporting-freight-pnl:VIEW_PAGE",
-  read: "reporting-freight-pnl:READ",
+/**
+ * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
+ * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
+ * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
+  create: "sales-quote-shipping-estimates:CREATE",
+  read: "sales-quote-shipping-estimates:READ",
 } as const;

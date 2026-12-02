@@ -12,6 +12,9 @@ export const PRINT_CONFIG_FIGURE_LABELS = {
   bandBottomOffsetMm: "Dải in cách đáy",
   widthMm: "Chiều rộng",
   gussetMm: "Độ rộng hông",
+  /** Túi: phần thân trên / dưới mặt in, đo từ file (kltn-docs 01 §4.10, chốt 2026-12-03). */
+  topFoldMm: "Gấp miệng (không in)",
+  bottomMarginMm: "Vùng in cách đáy",
 } as const;
 
 export const PRINT_CONFIG_SCHEMA_MESSAGES = {
@@ -34,6 +37,8 @@ export const PRINT_CONFIG_SCHEMA_MESSAGES = {
     `${label} của ly đo từ file nhỏ hơn ${min} mm: hãy kiểm tra đơn vị của file.`,
   baseWiderThanRim: "Đáy ly đo từ file rộng hơn miệng ly: hãy kiểm tra lại file.",
   noBand: "Phần không in ở miệng và đáy ly (đo từ file) chiếm hết thân ly, không còn dải để in.",
+  noPrintedHeight:
+    "Gấp miệng và phần không in sát đáy túi (đo từ file) chiếm hết chiều cao túi, không còn chỗ để in.",
 } as const;
 
 export const PRINT_CONFIG_ERROR_MESSAGES = {
@@ -141,7 +146,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     kind: "Loại sản phẩm",
     measuredTitle: "Số đo lấy từ file 3D",
     /** Số file 3D không cho biết (gập miệng, quai của túi): sau khi lưu là số đã chọn, không còn là "mặc định". */
-    defaultsTitle: "Số không lấy từ file 3D",
     rulesTitle: "Ràng buộc file",
     rules: {
       minDpi: "Độ phân giải tối thiểu",
@@ -209,12 +213,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
       "Chưa đủ mặt để dựng cấu hình của cả túi từ file này nên chưa lưu được. Kích thước từng mặt vẫn hiển thị ở trên.",
   },
   advanced: {
-    title: "Số không lấy từ file 3D (cần xác nhận với nhà in)",
-    note: "File 3D không cho biết gập miệng túi và quai. Hệ thống điền sẵn số thường dùng; hãy kiểm lại với nhà sản xuất trước khi lưu. Chất liệu đọc từ file. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
-    fields: {
-      handle: "Quai túi",
-      topFoldMm: "Gập miệng túi (mm)",
-    },
     cupMaterials: {
       "paper-white": "Giấy trắng",
       kraft: "Giấy kraft",
@@ -222,15 +220,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
       pp: "Nhựa PP",
     },
     bagMaterials: { "kraft-brown": "Kraft nâu", "kraft-white": "Kraft trắng" },
-    handles: { twisted: "Quai xoắn", flat: "Quai dẹt", none: "Không quai" },
-    validation: {
-      number: "Nhập một số.",
-      notNegative: "Không được âm.",
-      atMost: (max: number) => `Tối đa ${max} mm.`,
-      /** Túi: chiều cao gửi lên là mặt in cộng gập miệng, tối đa 2000 mm. */
-      bagTooTall: (limit: string, max: number) =>
-        `Gập miệng tối đa ${limit}: mặt túi cộng gập miệng không được quá ${max} mm.`,
-    },
   },
   /** "Ràng buộc file": giới hạn file khách được tải lên (BE `PrintConfigRules`), sửa được cùng số mặc định. */
   /** Dòng nhỏ dưới ô đã sửa ở chế độ sửa: giá trị đang lưu, để so mà không cần khung thứ hai. */
@@ -269,8 +258,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   defaultRows: {
     /** Chất liệu đọc từ tên vật liệu `stock:<mã>` của phần in trong file (kltn-docs 01 §4.10, 2026-12-02). */
     material: "Chất liệu (đọc từ file)",
-    handle: "Quai túi",
-    topFoldMm: "Gập miệng túi",
   },
   readOnly: {
     permission: "Bạn không có quyền sửa cấu hình in, nên chỉ xem được.",

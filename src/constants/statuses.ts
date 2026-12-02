@@ -387,32 +387,21 @@ export const DELIVERY_OUTCOMES = ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as
 export const CARRIER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 
 /**
- * BE `CarrierConnectionType` — kiểu kết nối hãng (docs 09 §4.1): không có webhook / webhook theo chuyến /
- * tích hợp API đặt xe (hệ thống tạo + huỷ đơn ở hãng, BR-29).
+ * BE `LoadResponse.TrackingMilestone.milestone` (docs 09 §4.5, BR-36): mốc hành trình Quản lý kho ghi tay — đã lấy hàng /
+ * đang giao. "Đã giao" không phải mốc (là kết quả giao của shipment). BE chỉ nhận hai mã này.
  */
-export const CARRIER_CONNECTION_TYPES = ["MANUAL", "WEBHOOK_LOAD", "API_BOOKING"] as const;
-export type CarrierConnectionType = (typeof CARRIER_CONNECTION_TYPES)[number];
+export const TRACKING_MILESTONES = ["PICKED_UP", "IN_TRANSIT"] as const;
+export type TrackingMilestoneCode = (typeof TRACKING_MILESTONES)[number];
 
-export const CARRIER_CONNECTION_TYPE = {
-  MANUAL: "MANUAL",
-  WEBHOOK_LOAD: "WEBHOOK_LOAD",
-  API_BOOKING: "API_BOOKING",
-} as const satisfies Record<string, CarrierConnectionType>;
+export const TRACKING_MILESTONE = {
+  PICKED_UP: "PICKED_UP",
+  IN_TRANSIT: "IN_TRANSIT",
+} as const satisfies Record<string, TrackingMilestoneCode>;
 
 /**
- * BE `LoadResponse.CarrierBooking.status` — đơn của chuyến ở hãng tích hợp API đặt xe (BR-29). `UNCONFIRMED`: lời gọi
- * hãng không trả về, đơn có thể đã có ở hãng; chuyến bị giữ tới khi kiểm trên cổng hãng rồi huỷ đặt (RTM 09A-131).
+ * BE `WaybillChangeResponse.source` — ai điền mã vận đơn (docs 09 §4.4). Dòng mới chỉ `MANUAL` / `FILE`; `WEBHOOK` / `API`
+ * chỉ còn ở lịch sử cũ (BE #569 giữ làm hằng lịch sử).
  */
-export const CARRIER_BOOKING_STATUSES = [
-  "REQUESTED",
-  "BOOKED",
-  "FAILED",
-  "UNCONFIRMED",
-  "CANCELLED",
-  "CANCEL_FAILED",
-] as const;
-
-/** BE `WaybillChangeResponse.source` — ai điền mã vận đơn (docs 09 §4.4). */
 export const WAYBILL_SOURCES = ["MANUAL", "FILE", "WEBHOOK", "API"] as const;
 
 /** BE `WaybillImportResponse.Line.outcome` — một dòng file nhập mã vận đơn (docs 09 §4.4 bước 2). */
@@ -778,25 +767,6 @@ export const CANCELLATION_REQUEST_STATUSES = [
 ] as const;
 
 /**
- * BE `FreightOverrunReviewStatus` (QUYET-DINH VC-12; HOP-DONG-API §2.3 `ck_freight_overrun_review_status`) — yêu cầu duyệt
- * giá xe vượt ngân sách chuyến: REQUESTED → APPROVED | REJECTED | WITHDRAWN. Nguyên văn BE.
- */
-export const FREIGHT_OVERRUN_REVIEW_STATUSES = [
-  "REQUESTED",
-  "APPROVED",
-  "REJECTED",
-  "WITHDRAWN",
-] as const;
-export type FreightOverrunReviewStatus = (typeof FREIGHT_OVERRUN_REVIEW_STATUSES)[number];
-
-export const FREIGHT_OVERRUN_REVIEW_STATUS = {
-  REQUESTED: "REQUESTED",
-  APPROVED: "APPROVED",
-  REJECTED: "REJECTED",
-  WITHDRAWN: "WITHDRAWN",
-} as const satisfies Record<string, FreightOverrunReviewStatus>;
-
-/**
  * BE `FreightEstimate.status` của một lần ước tính ngân sách vận chuyển (HOP-DONG-API shipping-fee-2026-12-01 §1.4): mọi
  * đợt có giá → PRICED; không tính được giá → NOT_PRICED — là một câu trả lời (200), không phải lỗi: Sale gõ phụ phí tay.
  */
@@ -834,19 +804,3 @@ export const FREIGHT_NOT_PRICED_REASONS = [
   "TOO_MANY_COMPOSITIONS",
 ] as const;
 export type FreightNotPricedReasonCode = (typeof FREIGHT_NOT_PRICED_REASONS)[number];
-
-/**
- * Giá đặt xe có được so với ngân sách chuyến không (`LoadResponse.freightCheck`, F3 `FreightBudgetResponse.freightCheck`;
- * HOP-DONG-API §1.9 review fix 2026-12-01): chỉ chuyến FULL được kiểm; NONE và PARTIAL (có đơn trước khi áp dụng) bỏ qua.
- */
-export const FREIGHT_CHECKS = [
-  "CHECKED",
-  "SKIPPED_NO_BUDGET",
-  "SKIPPED_INCOMPLETE_BUDGET",
-] as const;
-export type FreightCheck = (typeof FREIGHT_CHECKS)[number];
-export const FREIGHT_CHECK = {
-  CHECKED: "CHECKED",
-  SKIPPED_NO_BUDGET: "SKIPPED_NO_BUDGET",
-  SKIPPED_INCOMPLETE_BUDGET: "SKIPPED_INCOMPLETE_BUDGET",
-} as const satisfies Record<FreightCheck, FreightCheck>;

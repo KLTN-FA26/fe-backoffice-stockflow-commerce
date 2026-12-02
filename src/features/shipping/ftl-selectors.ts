@@ -2,10 +2,9 @@
  * Shipping — selector thuần cho chuyến xe (một xe của kế hoạch xếp xe): kiện cần dỡ, huỷ sau khi đã đặt xe, mã vận đơn.
  */
 
-import { LOAD_STATUS } from "@/constants";
+import { LOAD_STATUS, TRACKING_MILESTONES } from "@/constants";
 
-import { isApiBooking } from "./booking";
-
+import type { TrackingMilestoneCode } from "@/constants";
 import type { Load, LoadRow, PendingUnload } from "./types";
 
 /** Kiện của đơn đã huỷ còn trên xe (BE `pendingUnloads`; vắng = không có). */
@@ -18,7 +17,7 @@ export function hasPendingUnloads(load: Pick<Load, "pendingUnloads">): boolean {
   return pendingUnloadsOf(load).length > 0;
 }
 
-/** Chuyến đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc điều phối huỷ với nhà xe. */
+/** Chuyến đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc kho tự huỷ với nhà xe (hệ thống không huỷ giúp, BE #569). */
 export function needsCarrierBookingCancel(
   load: Pick<Load, "status" | "carrierBookingToCancel">,
 ): boolean {
@@ -28,11 +27,6 @@ export function needsCarrierBookingCancel(
 /** BE gọi huỷ tự động khi xe không còn gì để chở: lý do bắt đầu bằng "auto-cancelled". */
 export function isAutoCancelled(load: Pick<Load, "cancelReason">): boolean {
   return (load.cancelReason ?? "").toLowerCase().startsWith("auto-cancelled");
-}
-
-/** Chuyến đặt qua API hãng (BR-29): mã vận đơn do hãng cấp, không nhập tay; đặt lại phải huỷ đặt xe trước. */
-export function isApiBookedLoad(load: Pick<Load, "carrierConnectionType">): boolean {
-  return isApiBooking(load.carrierConnectionType);
 }
 
 /** Chuyến đã có mã vận đơn (BR-23: bắt buộc trước khi ký bàn giao). */
@@ -75,4 +69,15 @@ export function inProgressFirst<T extends Pick<LoadRow, "status">>(rows: readonl
     .map((row, index) => ({ row, index }))
     .sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index)
     .map(({ row }) => row);
+}
+
+/**
+ * Mốc hành trình chưa ghi của chuyến (docs 09 §4.5, BR-36): mỗi loại mốc tối đa một lần mỗi chuyến — BE 409
+ * TRACKING_MILESTONE_ALREADY_RECORDED. Thứ tự: đã lấy hàng rồi đang giao.
+ */
+export function remainingMilestones(
+  load: Pick<Load, "trackingMilestones">,
+): readonly TrackingMilestoneCode[] {
+  const recorded = new Set((load.trackingMilestones ?? []).map((entry) => entry.milestone));
+  return TRACKING_MILESTONES.filter((milestone) => !recorded.has(milestone));
 }

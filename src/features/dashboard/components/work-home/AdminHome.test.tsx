@@ -42,9 +42,7 @@ describe("AdminHome", () => {
         }),
       ),
     );
-    renderDashboard(
-      <AdminHome matching={[]} onProfileChange={vi.fn()} onViewOperations={vi.fn()} />,
-    );
+    renderDashboard(<AdminHome choices={[]} onView={vi.fn()} />);
     const alert = await screen.findByRole("alert", undefined, { timeout: 4000 });
     expect(alert).toHaveTextContent(DASHBOARD_LABELS.permissionsError);
     expect(document.querySelector("[aria-busy]")).toBeNull();

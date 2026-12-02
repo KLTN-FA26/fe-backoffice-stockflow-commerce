@@ -1,5 +1,5 @@
 /**
- * Shipping — mutations chuyến nguyên xe (BE PR #162): đặt xe, huỷ đặt xe, bắt đầu xếp hàng, dỡ kiện.
+ * Shipping — mutations chuyến nguyên xe (BE PR #162): đặt xe, huỷ đặt xe, bắt đầu xếp hàng, dỡ kiện, ghi mốc hành trình.
  * Dùng chung bộ bọc cache của `mutations.ts` (response ghi thẳng vào cache chi tiết chuyến). Mỗi thao tác
  * đổi trạng thái xe của kế hoạch → invalidate cả danh sách chuyến và kế hoạch xếp xe.
  */
@@ -16,6 +16,7 @@ import {
   cancelLoadControlled,
   overrideUnload,
   recordDriver,
+  recordTrackingMilestone,
   startLoading,
   unloadPackage,
 } from "./ftl-api";
@@ -37,6 +38,7 @@ import type {
   Load,
   OverrideUnloadInput,
   RecordDriverInput,
+  RecordMilestoneInput,
   StartLoadingInput,
   UnloadPackageInput,
 } from "./types";
@@ -105,6 +107,21 @@ export const useOverrideUnload = withLoadCache(
   createMutation<OverrideUnloadInput, Load>(overrideUnload, {
     invalidate: [LOAD_LIST_KEY, LOAD_PLAN_ROOT_KEY],
     successMessage: T.unloadOverridden,
+    showErrorToast: false,
+    onError: toastIfStale,
+  }),
+  (input) => input.loadId,
+);
+
+/**
+ * Ghi mốc hành trình (docs 09 §4.5, BR-36): hộp thoại hiện lỗi inline; lỗi dữ liệu cũ (chuyến chưa rời kho, mốc vừa được ghi
+ * ở nơi khác) vẫn toast và tải lại chuyến. Chỉ chuyến này đổi — không làm mới kế hoạch xếp xe, lô giao hay đơn (mốc không
+ * đổi trạng thái nào).
+ */
+export const useRecordTrackingMilestone = withLoadCache(
+  createMutation<RecordMilestoneInput, Load>(recordTrackingMilestone, {
+    invalidate: [LOAD_LIST_KEY],
+    successMessage: T.milestoneRecorded,
     showErrorToast: false,
     onError: toastIfStale,
   }),

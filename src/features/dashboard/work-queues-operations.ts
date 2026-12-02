@@ -9,7 +9,6 @@ import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard"
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import {
   DESIGN_PERMISSIONS,
-  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
@@ -88,19 +87,6 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
         loads("loads-planned", R.loadsPlanned, LOAD_STATUS.PLANNED),
         loads("loads-loading", R.loadsLoading, LOAD_STATUS.LOADING),
         loads("loads-vehicle-booked", R.loadsVehicleBooked, LOAD_STATUS.VEHICLE_BOOKED),
-        // Danh sách lỗi (`result=ERRORS`) chưa xử lý — màn đọc `handling=open` và gửi `open=true`
-        row(
-          "carrier-events-open",
-          R.carrierEventsOpen,
-          [
-            FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
-            FULFILLMENT_CARRIER_EVENT_PERMISSIONS.update,
-          ],
-          API.carrierEvents,
-          { result: "ERRORS", open: "true" },
-          ADMIN_ROUTES.carrierEvents,
-          { linkParams: { handling: "open" } },
-        ),
       ],
     },
     {

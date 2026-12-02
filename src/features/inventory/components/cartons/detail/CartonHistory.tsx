@@ -1,7 +1,5 @@
 "use client";
 
-import { History } from "lucide-react";
-
 import { CARTON_LIST_LABELS as L, INVENTORY_PERMISSIONS, PAGE_SIZE } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -12,7 +10,6 @@ import { movementTypeLabel } from "@/features/inventory/selectors";
 import { Alert } from "@/components/shared/Alert";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailSection } from "@/components/shared/DetailSection";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -55,7 +52,7 @@ const COLUMNS: ColumnDef<StockMovement>[] = [
 
 /**
  * Lịch sử di chuyển của một thùng: dòng sổ tồn có thùng ở phía đi HOẶC phía đến (BE `GET /inventory/movements?lpn=`,
- * #460 / issue #455), mới nhất trước. Cần `inventory-stock-movements:READ` — UI-only, BE re-check.
+ * #460 / issue #455), mới nhất trước. Nằm trong tab "Lịch sử di chuyển" nên không có tiêu đề / khung riêng (B14). Cần `inventory-stock-movements:READ` — UI-only, BE re-check.
  */
 export function CartonHistory({ lpn }: { lpn: string }) {
   const canRead = useCan(INVENTORY_PERMISSIONS.movementRead);
@@ -64,7 +61,7 @@ export function CartonHistory({ lpn }: { lpn: string }) {
   // Chỉ tải một trang (mới nhất trước) — danh sách bị cắt phải báo (data-table-mode-a §4.1)
   const total = query.data?.totalElements ?? rows.length;
   return (
-    <DetailSection title={D.history} icon={History}>
+    <>
       {!canRead ? (
         <p className="text-ink-tertiary text-xs">{D.historyNoPermission}</p>
       ) : query.isError ? (
@@ -87,6 +84,6 @@ export function CartonHistory({ lpn }: { lpn: string }) {
           />
         </div>
       )}
-    </DetailSection>
+    </>
   );
 }

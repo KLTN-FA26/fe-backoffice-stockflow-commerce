@@ -1,13 +1,10 @@
 "use client";
 
 import { DASHBOARD_LABELS } from "@/constants/dashboard";
-import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
-
-import { useCan } from "@/lib/auth/components/Can";
 
 import { AssistantWorkQueue } from "@/features/assistant/slots";
 import { useStaffChatBadge } from "@/features/chat";
-import { HomeWork, MockDashboardPanels, useIsAdminHome } from "@/features/dashboard";
+import { HomeWork, MockDashboardPanels, useHomeView } from "@/features/dashboard";
 import { SalesSection } from "@/features/reporting";
 import { WarehouseFloor } from "@/features/warehouse-floor";
 
@@ -22,36 +19,37 @@ export default function AdminDashboardPage() {
   // Số tin chat chưa đọc từ badge dùng chung của sidebar (cùng query) — truyền xuống, feature dashboard không import chat
   const unreadChats = useStaffChatBadge();
   // Hồ sơ công việc chọn theo quyền đặc trưng (§E1/§E2); `undefined` khi quyền chưa tải
-  const { profile, matching, setProfile } = useWorkProfile();
-  // Tổng quan sàn kho (#364) — gate theo mã quyền (không theo vai trò), dưới khối việc như các khối có sẵn khác
-  const canViewFloor = useCan(WAREHOUSE_FLOOR_PERMISSIONS.viewPage);
-  const isAdminHome = useIsAdminHome();
-  // Kết quả kinh doanh: quản lý kinh doanh, kế toán, "Tất cả chức năng" trừ trang quản trị (KE-HOACH §3.3, §4.3)
-  const showSales = !!profile && profile !== "sales" && !(profile === "all" && isAdminHome);
+  const { profile, matching } = useWorkProfile();
+  const view = useHomeView(profile, matching);
+  const { home } = view;
+  // Tổng quan sàn kho (#364) — của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
+  // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ. Dưới khối việc như các khối có sẵn khác.
+  const isWarehouse = profile === "warehouse";
+  // Kết quả kinh doanh: quản lý kinh doanh, kế toán, kho và sản xuất trừ người quản trị (KE-HOACH §3.3, §4.3)
+  const showSales =
+    home === "sales-lead" || home === "finance" || (home === "operations" && !view.isAdmin);
   return (
     // Giao diện kiểu Vercel: không tiêu đề trang hiển thị — breadcrumb là tên trang
     <div className="surface-soft">
       <h1 className="sr-only">{DASHBOARD_LABELS.title}</h1>
-      {profile === undefined ? (
+      {home === undefined ? (
         <Skeleton className="mb-4 h-40 rounded-[var(--card-radius)]" aria-busy="true" />
       ) : (
         <HomeWork
-          profile={profile}
-          matching={matching}
-          onProfileChange={setProfile}
+          view={{ ...view, home }}
           unreadChats={unreadChats}
-          withOperationalKpis={!canViewFloor}
+          withOperationalKpis={!isWarehouse}
         />
       )}
       {showSales && <SalesSection />}
-      {canViewFloor && (
+      {isWarehouse && (
         <div className="mb-6">
           <WarehouseFloor />
         </div>
       )}
       {/* Kế hoạch v2 FE-1: việc cần xử lý của trợ lý, sau mọi khối cũ — tự ẩn khi cờ ASSISTANT_UI tắt / thiếu quyền */}
       <AssistantWorkQueue />
-      {isMock && !canViewFloor && <MockDashboardPanels />}
+      {isMock && !isWarehouse && <MockDashboardPanels />}
     </div>
   );
 }

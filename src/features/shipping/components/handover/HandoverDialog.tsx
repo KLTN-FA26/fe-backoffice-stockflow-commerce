@@ -8,7 +8,7 @@ import { UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { handoverRefusalOf, shippingErrorMessage } from "@/features/shipping/errors";
 import { useRecordDriver } from "@/features/shipping/ftl-mutations";
-import { hasWaybill, isApiBookedLoad } from "@/features/shipping/ftl-selectors";
+import { hasWaybill } from "@/features/shipping/ftl-selectors";
 import { handoverBlockedOrders, isWaybillMissingError } from "@/features/shipping/handover-blocks";
 import { handoverInputSchema } from "@/features/shipping/input-schemas";
 import { useHandoverLoad } from "@/features/shipping/mutations";
@@ -169,9 +169,7 @@ export function HandoverDialog({
         onCancel={() => !handover.isPending && !record.isPending && onClose()}
       >
         <RejectedScansNotice load={load} />
-        {noWaybill && (
-          <MissingWaybillNotice apiManaged={isApiBookedLoad(load)} onEnter={onEnterWaybill} />
-        )}
+        {noWaybill && <MissingWaybillNotice onEnter={onEnterWaybill} />}
         {blockedOrders && (
           <HandoverBlockedNotice
             orders={blockedOrders}

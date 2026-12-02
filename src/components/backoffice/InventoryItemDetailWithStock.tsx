@@ -17,7 +17,8 @@ import type { ItemTab } from "@/features/inventory-item/components/detail/Invent
  * kho của tab — đọc từ context của tab). Tab không có quyền xem thì không có (backoffice-erp-ui B12).
  */
 export function InventoryItemDetailWithStock({ id }: { id: string }) {
-  const prefix = useOptionalWorkspaceWarehouse()?.prefix;
+  const workspace = useOptionalWorkspaceWarehouse();
+  const prefix = workspace?.prefix;
   const can = usePermissionChecker();
   // Kho chọn ở tab "Tồn theo kho" vẫn lọc tab "Giữ chỗ" — giữ ở đây vì hai mục giờ ở hai tab
   const [warehouseCode, setWarehouseCode] = useState<string | null>(prefix ?? null);
@@ -58,9 +59,7 @@ export function InventoryItemDetailWithStock({ id }: { id: string }) {
           can(INVENTORY_PERMISSIONS.movementRead) && {
             value: "movements",
             label: L.skuMovementsTitle,
-            content: (
-              <SkuMovementsSection key={sku} sku={sku} inWarehouseTab={prefix !== undefined} />
-            ),
+            content: <SkuMovementsSection key={sku} sku={sku} warehouseId={workspace?.id} />,
           },
         ];
         return tabs.filter((tab): tab is ItemTab => tab !== false);

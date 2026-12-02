@@ -24,7 +24,6 @@ import { PrintConfigSaveAlerts, PrintConfigSaveButton } from "./PrintConfigSaveB
 import { PrintConfigSummary } from "./PrintConfigSummary";
 import { PrintConfigWorkbench } from "./PrintConfigWorkbench";
 import { defaultsFor } from "./print-defaults";
-import { PrintDefaultsForm } from "./PrintDefaultsForm";
 import { usePrintConfigEditor } from "./use-print-config-editor";
 
 import type { ReactNode } from "react";
@@ -83,7 +82,6 @@ export function PrintConfigEditor({ header, onCancel, ...args }: PrintConfigEdit
   const saved = args.config;
   // What the forms compare with: the stored file rules always, the values the file cannot tell only for the same kind.
   const storedRules = saved && editor.kind ? defaultsFor(editor.kind, saved) : null;
-  const storedDefaults = saved?.model?.kind === editor.kind ? storedRules : null;
 
   const file = (
     <DetailSection title={TEXT.cards.file} icon={FileBox}>
@@ -136,17 +134,6 @@ export function PrintConfigEditor({ header, onCancel, ...args }: PrintConfigEdit
           errors={form.formState.errors}
           disabled={saving}
           saved={storedRules}
-        />
-      )}
-      {/* A cup has no value left that the file cannot tell (material from `stock:<code>`, rim measured). */}
-      {editor.kind === "parametric-bag" && (
-        <PrintDefaultsForm
-          kind={editor.kind}
-          register={form.register}
-          control={form.control}
-          errors={form.formState.errors}
-          disabled={saving}
-          saved={storedDefaults}
         />
       )}
     </>

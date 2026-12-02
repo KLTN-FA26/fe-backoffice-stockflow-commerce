@@ -2,7 +2,8 @@
 export { DashboardKpis } from "./components/DashboardKpis";
 export { MockDashboardPanels } from "./components/mock/MockDashboardPanels";
 export { RoleKpis } from "./components/RoleKpis";
-export { HomeWork, useIsAdminHome } from "./components/work-home/HomeWork";
+export { HomeWork } from "./components/work-home/HomeWork";
 export { WorkHome } from "./components/work-home/WorkHome";
+export { useHomeView } from "./use-home-view";
 export { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-queues";
 export type { WorkHomeProfile, WorkQueueCardDef, WorkQueueRow } from "./work-queues";

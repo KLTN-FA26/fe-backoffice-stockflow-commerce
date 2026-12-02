@@ -28,27 +28,11 @@ export const TERMINATION_BASES = ["AGREED", "NOTICE"] as const;
 /** BE `TripFee` state (vòng 3). */
 export const REDELIVERY_FEE_STATES = ["PENDING", "CHARGED", "DROPPED"] as const;
 
-/** BE `RedeliveryFeeSuggestion.notPricedBecause`. */
-export const FEE_NOT_PRICED_REASONS = [
-  "NO_PRICED_VEHICLE",
-  "TIMED_OUT",
-  "NOTHING_ESTIMABLE",
-] as const;
-
-/** BE `RedeliveryFeeSuggestion.missing[].reason`. */
-export const FEE_SUGGESTION_MISSING_REASONS = [
-  "UNKNOWN_SKU",
-  "NO_CARTON",
-  "NO_CARTON_SIZE",
-] as const;
-
 /** Giới hạn ô nhập — BE `DeliveryFailureCaseRequests.Redelivery` / `Withdrawal`. */
 export const REDELIVERY_LIMITS = {
   noteMax: 1000,
   /** `@Digits(integer = 15, fraction = 0)`. */
   feeMaxDigits: 15,
-  /** Số dòng lịch sử gợi ý phí trong hộp thoại. */
-  suggestionHistoryPageSize: 5,
 } as const;
 
 const MODE_NAMES = { OWN_TRIP: "Giao lại riêng", WITH_NEXT_BATCH: "Giao kèm đợt sau" } as const;
@@ -84,7 +68,6 @@ export const REDELIVERY_LABELS = {
     causeRequired: "Chọn nguyên nhân thực tế.",
     noteRequired: "Nhập ghi chú (tối đa 1000 ký tự).",
     batchMissing: "Thiếu đợt đi kèm (hoặc giao riêng thì không được gửi đợt). Tải lại hộp thoại.",
-    suggestionMismatch: "Gợi ý phí không khớp cách giao lại đã chọn. Bấm “Gợi ý phí” lại.",
     notInBatch: "Lô hàng này không thuộc đợt giao nào: chỉ giao lại bằng chuyến riêng.",
     customerCauseOnly:
       "Chỉ thu phí giao lại khi nguyên nhân là của khách (vắng, từ chối nhận, sai địa chỉ).",
@@ -109,43 +92,6 @@ export const REDELIVERY_LABELS = {
       "Hợp đồng ký trước khi có điều khoản giao thất bại: phí giao lại phải bằng 0; muốn thu thì lập phụ lục ký ngoài hệ thống.",
     required: "Nhập phí giao lại: số nguyên, 0 trở lên.",
     tooLong: "Phí giao lại tối đa 15 chữ số.",
-  },
-  suggestion: {
-    button: "Gợi ý phí",
-    pending: "Đang ước lượng…",
-    use: "Dùng số này",
-    amount: (amount: string) => `Gợi ý: ${amount} (chưa VAT)`,
-    notPriced: {
-      NO_PRICED_VEHICLE: "Chưa có loại xe nào có giá thuê tham khảo",
-      TIMED_OUT: "Ước lượng quá thời gian, thử lại",
-      NOTHING_ESTIMABLE: "Không thùng hoàn về nào đủ quy cách để ước lượng",
-    },
-    notPricedFallback: "Chưa tính được gợi ý",
-    returnLegHint: "Gợi ý chưa gồm cước chiều về; cộng thêm nếu hãng đã tính.",
-    details: "Chi tiết ước lượng",
-    withReturnedGoods: "Có hàng hoàn",
-    nextBatchAlone: "Đợt sau một mình",
-    differenceHint: "Số gợi ý là chênh lệch giữa hai phương án.",
-    load: (cartons: number, volume: string, weight: string) =>
-      `${cartons} thùng · ${volume} m³ · ${weight} kg`,
-    option: (vehicles: number, name: string, price: string) => `${vehicles} × ${name} · ${price}`,
-    noOption: "Không có phương án xe",
-    missingTitle: "SKU bị bỏ khỏi ước lượng",
-    missing: {
-      UNKNOWN_SKU: "SKU không có trong danh mục",
-      NO_CARTON: "Chưa khai quy cách thùng",
-      NO_CARTON_SIZE: "Thùng chưa có kích thước",
-    },
-    historyTitle: "Lịch sử gợi ý",
-    historyEmpty: "Chưa có gợi ý nào cho ca này.",
-    historyFailed: "Không tải được lịch sử gợi ý.",
-    columns: {
-      computedAt: "Lúc tính",
-      computedBy: "Người tính",
-      mode: "Cách giao",
-      amount: "Số gợi ý",
-    },
-    failedTitle: "Không gợi ý được phí giao lại",
   },
   withdraw: {
     title: (orderNumber: string) => `Rút quyết định giao lại · ${orderNumber}`,
@@ -224,7 +170,6 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   fee: "Phí giao lại",
   feeValue: (net: string, rate: number | null, total: string | null) =>
     rate === null || total === null ? `${net} (chưa VAT)` : `${net} + VAT ${rate}% = ${total}`,
-  feeSuggested: (amount: string) => `gợi ý lúc quyết: ${amount}`,
   feeState: {
     PENDING: (total: string) =>
       `Phí giao lại ${total}: chờ kết quả chuyến giao lại (hoặc quyết định ca tiếp theo)`,
@@ -251,7 +196,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
 } as const;
 
 /**
- * Mã lỗi BE mới của giao lại / gợi ý phí (`messages_vi.properties`, D58) → câu tiếng Việt cho người dùng (§2.C, §2.D).
+ * Mã lỗi BE mới của giao lại (`messages_vi.properties`, D58) → câu tiếng Việt cho người dùng (§2.C).
  * Bổ sung cho `DELIVERY_FAILURE_ERROR_MESSAGES`; tách file để bảng cũ không phình.
  */
 export const REDELIVERY_ERROR_MESSAGES = {
@@ -271,17 +216,6 @@ export const REDELIVERY_ERROR_MESSAGES = {
     "Một đợt giao của đơn đang trên đường đi - hàng giao lại bằng chuyến riêng chỉ được xuất kho sau khi đợt đó bàn giao đủ.",
   DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER:
     "Hàng giao lại cùng đợt sau phải lên một xe đang chở đợt đó.",
-  QUOTE_SHIPPING_ESTIMATE_NO_VEHICLE_TYPE: "Chưa có loại xe nào đang dùng để ước lượng.",
-  QUOTE_SHIPPING_ESTIMATE_TOO_MANY_CARTONS: "Số thùng quá lớn để ước lượng một lần. Nhập phí tay.",
-} as const;
-
-/** Câu riêng của gợi ý phí khi mã trùng với hộp thoại quyết định nhưng nói khác (§2.D). */
-export const FEE_SUGGESTION_ERROR_MESSAGES = {
-  DELIVERY_FAILURE_GOODS_NOT_RECEIVED: "Hàng chưa về kho: chưa gợi ý phí được.",
-  DELIVERY_FAILURE_INVALID_TRANSITION: "Ca không còn chờ quyết định. Dữ liệu đã được tải lại.",
-  DELIVERY_FAILURE_NO_NEXT_BATCH: "Không còn đợt sau để đi kèm; gợi ý cho chuyến riêng.",
-  DELIVERY_BATCH_NOT_NEXT: "Đợt đi kèm đã thay đổi; tải lại hộp thoại.",
-  DELIVERY_FAILURE_CASE_NOT_FOUND: "Không tìm thấy hồ sơ.",
 } as const;
 
 /**

@@ -9,54 +9,39 @@ import { Button } from "@/components/ui/button";
 
 import { WorkCard } from "./WorkCard";
 
-import type { WorkProfileChoice, WorkProfileKey } from "@/components/backoffice/work-profiles";
+import type { WorkHomeProfile } from "../../work-queues";
 
 interface AdminViewAsProps {
-  /** Hồ sơ công việc người quản trị khớp (theo quyền đặc trưng, §E1). */
-  matching: readonly WorkProfileKey[];
-  onProfileChange: (choice: WorkProfileChoice) => void;
-  /** Xem trang việc của kho và sản xuất; vắng khi người xem không có hàng nào của bộ đó. */
-  onViewOperations?: (() => void) | undefined;
+  /** Bộ hàng việc xem được: hồ sơ công việc người quản trị khớp (§E1) và kho / sản xuất. */
+  choices: readonly WorkHomeProfile[];
+  onView: (view: WorkHomeProfile) => void;
   className?: string;
 }
 
+const labelOf = (choice: WorkHomeProfile) =>
+  choice === "operations" ? L.operations : WORK_PROFILE_LABELS[choice];
+
 /**
- * "Xem việc như một vai trò": đổi bố cục qua đúng cơ chế của ô chuyển bố cục ở sidebar (lưu theo người dùng) — chỉ đổi
- * menu và trang này, không cấp hay bớt quyền. "Kho & sản xuất" chỉ đổi trang này (khoá URL `view`).
+ * "Xem việc như một vai trò": chỉ đổi trang chủ (khoá URL `view`) — menu theo hồ sơ khớp như mọi trang, quyền không đổi
+ * (không còn ô chọn bố cục menu).
  */
-export function AdminViewAs({
-  matching,
-  onProfileChange,
-  onViewOperations,
-  className,
-}: AdminViewAsProps) {
+export function AdminViewAs({ choices, onView, className }: AdminViewAsProps) {
   return (
     <WorkCard id="admin-view-as" title={L.viewAs} icon={Eye} className={className}>
       <p className="text-ink-tertiary px-3 text-xs">{L.viewAsHint}</p>
       <div className="flex flex-wrap gap-2 px-3 pt-2 pb-1">
-        {matching.map((key) => (
+        {choices.map((choice) => (
           <Button
-            key={key}
+            key={choice}
             type="button"
             variant="outline"
             size="sm"
             className="h-7"
-            onClick={() => onProfileChange(key)}
+            onClick={() => onView(choice)}
           >
-            {WORK_PROFILE_LABELS[key]}
+            {labelOf(choice)}
           </Button>
         ))}
-        {onViewOperations && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7"
-            onClick={onViewOperations}
-          >
-            {L.operations}
-          </Button>
-        )}
       </div>
     </WorkCard>
   );
