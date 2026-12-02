@@ -31,7 +31,7 @@ function form(lines: QuoteFormValues["lines"], batches = "2"): QuoteFormValues {
 const line = (sku: string, cartons: string, batchCartons: string[] = [], surcharge = "") => ({
   sku,
   cartons,
-  hasCustomerPrice: true,
+  cartonPrice: "1200000",
   tiers: [],
   batchCartons,
   shippingSurchargePerCarton: surcharge,
@@ -143,8 +143,14 @@ describe("Body gửi BE (strict, mirror QuoteRequests §3.3 Q1)", () => {
     const body = quoteSaveBodySchema.parse(toQuoteBody(values));
     expect(body.plannedDeliveryBatches).toBe(2);
     expect(body.lines).toEqual([
-      { sku: SKU, cartons: 7, batchCartons: [4, 3], shippingSurchargePerCarton: 1000 },
-      { sku: OTHER, cartons: 100, batchCartons: [60, 40] },
+      {
+        sku: SKU,
+        cartons: 7,
+        cartonPrice: 1_200_000,
+        batchCartons: [4, 3],
+        shippingSurchargePerCarton: 1000,
+      },
+      { sku: OTHER, cartons: 100, cartonPrice: 1_200_000, batchCartons: [60, 40] },
     ]);
     expect(body.fees).toEqual([{ kind: "PLATE_FEE", sku: SKU, amount: 500000 }]);
     expect(body.deliveryAddressId).toBe("a0000000-0000-4000-8000-000000000001");

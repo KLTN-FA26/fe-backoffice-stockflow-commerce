@@ -9,7 +9,12 @@ import {
   QUOTE_SHIPPING_BUDGET_LABELS,
   QUOTE_SHIPPING_SURCHARGE_MAX,
 } from "@/constants/labels-quote-shipping";
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatNumber } from "@/lib/format/number";
+
+import { divisibleCartonPrices } from "./carton-price";
+
+const PRICE = QUOTE_FORM_LABELS.cartonPrice;
 
 const INT = /^\d+$/;
 
@@ -41,14 +46,17 @@ export const quoteLineInputSchema = z
       (v) => Number(v) <= 1_000_000,
       "Tối đa 1.000.000 thùng",
     ),
+    /** F3 (chủ dự án 03/12/2026): giá một thùng, VND nguyên; "" = chưa nhập. */
+    cartonPrice: z.string().trim().default(""),
     /**
-     * Dòng có giá tham chiếu để BE tự lấy khi bỏ trống bậc giá: giá riêng của khách (`GET /catalog/customer-prices/…`),
-     * không có thì giá chuẩn của quy cách (`GET /catalog/standard-prices/…`, 13 BR-04 sửa ngày 2026-11-26). Tên giữ từ
-     * trước khi có giá chuẩn; form điền theo `useLinePriceSuggestion`.
+     * Số cái / thùng của SKU khi form biết (dòng đã lưu, hoặc SKU riêng BE trả kèm) — để báo ngay giá thùng không chia hết
+     * (F3). Form điền, không gửi BE; vắng = chưa biết, BE kiểm khi lưu (400 kèm hai giá gợi ý).
      */
-    hasCustomerPrice: z.boolean(),
-    /** MOQ (thùng) của giá tham chiếu đó, do form điền cùng `hasCustomerPrice`; vắng = chưa biết. */
-    customerPriceMoq: z.number().nullish(),
+    unitsPerCarton: z.number().int().nullish(),
+    /**
+     * Bậc giá của dòng lập trước F3 (chỉ xem): giữ nguyên khi lưu nếu Sale không nhập giá một thùng; nhập giá một thùng
+     * thì thay hết bằng một giá.
+     */
     tiers: z.array(z.object({ minQuantity: z.string().trim(), unitPrice: z.string().trim() })),
     /**
      * VC-10 (14 BR-33 sửa 2026-12-01, HOP-DONG-API §1.2): số thùng từng đợt; `[]` = chia đều theo số thùng và số đợt
@@ -70,57 +78,51 @@ export const quoteLineInputSchema = z
           formatNumber(QUOTE_SHIPPING_SURCHARGE_MAX),
         ),
       });
-    // 13 BR-05 / BR-04: bỏ trống bậc giá = BE lấy giá riêng của khách, không có thì giá chuẩn; không có cả hai thì nhập.
-    const cartons = INT.test(line.cartons) ? Number(line.cartons) : null;
-    if (line.tiers.length === 0) {
-      // BE `defaultTiers`: dưới MOQ của giá riêng thì 400 `refusal.quote.belowOwnPriceMinimum`.
-      if (
-        line.hasCustomerPrice &&
-        cartons !== null &&
-        line.customerPriceMoq != null &&
-        cartons < line.customerPriceMoq
-      )
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers"],
-          message: `Dưới mức tối thiểu ${line.customerPriceMoq} thùng của bảng giá — nhập bậc giá đã thoả thuận`,
-        });
-      if (!line.hasCustomerPrice)
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers"],
-          message:
-            "Chưa có giá riêng của khách lẫn giá chuẩn cho SKU này — nhập ít nhất một bậc giá",
-        });
+    const price = line.cartonPrice;
+    if (price) {
+      const message = cartonPriceIssue(price, line.unitsPerCarton);
+      if (message) ctx.addIssue({ code: "custom", path: ["cartonPrice"], message });
       return;
     }
-    if (line.tiers.length > 20)
-      ctx.addIssue({ code: "custom", path: ["tiers"], message: "Tối đa 20 bậc giá" });
-    line.tiers.forEach((tier, index) => {
-      for (const issue of tierInputSchema.safeParse(tier).error?.issues ?? [])
-        ctx.addIssue({
-          code: "custom",
-          path: ["tiers", index, ...issue.path],
-          message: issue.message,
-        });
-    });
-    // BE `Quote.java` (QUOTE_BELOW_MOQ, 409): số thùng của SKU phải đạt bậc thấp nhất (= MOQ) của bậc giá nhập tay.
-    const minTier = Math.min(
-      ...line.tiers
-        .filter((tier) => INT.test(tier.minQuantity))
-        .map((tier) => Number(tier.minQuantity)),
-    );
-    if (cartons !== null && Number.isFinite(minTier) && cartons < minTier)
+    // Dòng lập trước F3 còn bậc giá: giữ nguyên, BE kiểm như cũ.
+    if (line.tiers.length > 0) {
+      refineLegacyTiers(line, ctx);
+      return;
+    }
+    ctx.addIssue({ code: "custom", path: ["cartonPrice"], message: PRICE.required });
+  });
+
+/** Lỗi của ô giá một thùng: số nguyên VND ≥ 1, ≤ 15 chữ số, chia hết cho số cái / thùng khi biết (F3). */
+function cartonPriceIssue(price: string, unitsPerCarton: number | null | undefined): string | null {
+  if (!INT.test(price) || Number(price) < 1) return PRICE.invalid;
+  if (price.length > 15) return PRICE.tooLarge;
+  const near = divisibleCartonPrices(Number(price), unitsPerCarton);
+  return near && unitsPerCarton ? PRICE.notDivisible(formatNumber(unitsPerCarton)) : null;
+}
+
+/** Bậc giá của dòng cũ (BE `QuoteRequests.Tier`, `Quote.requireMoq`) — chỉ còn cho dòng chưa đổi sang giá một thùng. */
+function refineLegacyTiers(
+  line: { cartons: string; tiers: { minQuantity: string; unitPrice: string }[] },
+  ctx: z.RefinementCtx,
+) {
+  line.tiers.forEach((tier, index) => {
+    for (const issue of tierInputSchema.safeParse(tier).error?.issues ?? [])
       ctx.addIssue({
         code: "custom",
-        path: ["cartons"],
-        message: `Thấp hơn MOQ ${minTier} thùng của bậc giá đã nhập`,
-      });
-    const mins = line.tiers.map((tier) => tier.minQuantity);
-    if (new Set(mins).size !== mins.length)
-      ctx.addIssue({
-        code: "custom",
-        path: ["tiers"],
-        message: "Hai bậc giá trùng số thùng tối thiểu",
+        path: ["tiers", index, ...issue.path],
+        message: issue.message,
       });
   });
+  const cartons = INT.test(line.cartons) ? Number(line.cartons) : null;
+  const minTier = Math.min(
+    ...line.tiers
+      .filter((tier) => INT.test(tier.minQuantity))
+      .map((tier) => Number(tier.minQuantity)),
+  );
+  if (cartons !== null && Number.isFinite(minTier) && cartons < minTier)
+    ctx.addIssue({
+      code: "custom",
+      path: ["cartonPrice"],
+      message: PRICE.belowLegacyTier(minTier),
+    });
+}

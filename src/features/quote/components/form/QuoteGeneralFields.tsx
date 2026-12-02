@@ -6,8 +6,8 @@ import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { todayVn } from "@/features/quote/form-schemas";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { Card } from "@/components/shared/Card";
 import { DatePicker } from "@/components/shared/DatePicker";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -22,9 +22,9 @@ function nextDay(iso: string): string {
 }
 
 /**
- * "Thông tin chung" của báo giá: khách, hiệu lực, ngày giao khách yêu cầu, địa chỉ giao, kho dự kiến xuất, số đợt giao
- * (VC-7, VC-9, VC-10), điều khoản. Ngày chọn bằng `DatePicker`
- * dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
+ * Mục "Khách & giao hàng" của báo giá (GIAO-DIEN §1.2): khách, hiệu lực, ngày giao khách yêu cầu; địa chỉ giao, kho dự kiến
+ * xuất, số đợt giao (VC-7, VC-9, VC-10); tỉnh / thành chỉ khi chưa có địa chỉ. Lưới 3 cột, ô ngày hẹp theo nội dung (G2).
+ * Ngày chọn bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
  */
 export function QuoteGeneralFields({
   form,
@@ -36,7 +36,7 @@ export function QuoteGeneralFields({
   /** The saved quote: its delivery address snapshot and warehouse name show before the lists load. */
   quote?: Quote;
 }) {
-  const { control, formState, register } = form;
+  const { control, formState } = form;
   const { errors } = formState;
   const today = todayVn();
   const validUntil = useWatch({ control, name: "validUntil" });
@@ -45,87 +45,93 @@ export function QuoteGeneralFields({
     ? differenceInCalendarDays(parseISO(validUntil), parseISO(today))
     : null;
   return (
-    <Card className="grid gap-4 md:grid-cols-2">
-      <h2 className="text-ink-primary text-sm font-semibold md:col-span-2">Thông tin chung</h2>
-      <Controller
-        control={control}
-        name="customerId"
-        render={({ field }) => (
-          <CustomerPicker
-            idPrefix="quote"
-            value={field.value}
-            onChange={field.onChange}
-            error={errors.customerId?.message}
-            locked={customerLocked}
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.customer}>
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-3">
+        <Controller
+          control={control}
+          name="customerId"
+          render={({ field }) => (
+            <CustomerPicker
+              idPrefix="quote"
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.customerId?.message}
+              locked={customerLocked}
+            />
+          )}
+        />
+        <FormField
+          id="quote-valid"
+          label="Hiệu lực đến hết ngày"
+          required
+          className="md:max-w-[13rem]"
+          error={errors.validUntil?.message}
+          hint={
+            daysLeft !== null && daysLeft > 0
+              ? QUOTE_FORM_LABELS.validity.daysLeft(daysLeft)
+              : undefined
+          }
+        >
+          <Controller
+            control={control}
+            name="validUntil"
+            render={({ field }) => (
+              <DatePicker
+                ref={field.ref}
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                min={nextDay(today)}
+                {...fieldA11y(
+                  "quote-valid",
+                  errors.validUntil?.message,
+                  daysLeft !== null && daysLeft > 0,
+                )}
+              />
+            )}
           />
-        )}
-      />
-      <FormField
-        id="quote-valid"
-        label="Hiệu lực đến hết ngày"
-        required
-        error={errors.validUntil?.message}
-        hint={
-          daysLeft !== null && daysLeft > 0
-            ? QUOTE_FORM_LABELS.validity.daysLeft(daysLeft)
-            : undefined
-        }
-      >
-        <Controller
-          control={control}
-          name="validUntil"
-          render={({ field }) => (
-            <DatePicker
-              ref={field.ref}
-              value={field.value ?? ""}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              min={nextDay(today)}
-              {...fieldA11y(
-                "quote-valid",
-                errors.validUntil?.message,
-                daysLeft !== null && daysLeft > 0,
-              )}
-            />
-          )}
-        />
-      </FormField>
-      <FormField
-        id="quote-delivery"
-        label={`Ngày giao khách yêu cầu ${QUOTE_FORM_LABELS.optional}`}
-        error={errors.requestedDeliveryDate?.message}
-        hint="Không ở quá khứ."
-      >
-        <Controller
-          control={control}
-          name="requestedDeliveryDate"
-          render={({ field }) => (
-            <DatePicker
-              ref={field.ref}
-              value={field.value ?? ""}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              min={today}
-              clearable
-              {...fieldA11y("quote-delivery", errors.requestedDeliveryDate?.message, true)}
-            />
-          )}
-        />
-      </FormField>
-      <QuoteDeliveryPlanFields form={form} quote={quote} />
-      <FormField
-        id="quote-terms"
-        label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`}
-        error={errors.terms?.message}
-        className="md:col-span-2"
-      >
+        </FormField>
+        <FormField
+          id="quote-delivery"
+          label={`Ngày giao khách yêu cầu ${QUOTE_FORM_LABELS.optional}`}
+          error={errors.requestedDeliveryDate?.message}
+          className="md:max-w-[13rem]"
+        >
+          <Controller
+            control={control}
+            name="requestedDeliveryDate"
+            render={({ field }) => (
+              <DatePicker
+                ref={field.ref}
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                min={today}
+                clearable
+                {...fieldA11y("quote-delivery", errors.requestedDeliveryDate?.message)}
+              />
+            )}
+          />
+        </FormField>
+        <QuoteDeliveryPlanFields form={form} quote={quote} />
+      </div>
+    </DetailPanel>
+  );
+}
+
+/** Mục "Điều khoản" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. */
+export function QuoteTermsField({ form }: { form: UseFormReturn<QuoteFormValues> }) {
+  const error = form.formState.errors.terms?.message;
+  return (
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.terms}>
+      <FormField id="quote-terms" label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`} error={error}>
         <Textarea
-          {...register("terms")}
-          {...fieldA11y("quote-terms", errors.terms?.message)}
+          {...form.register("terms")}
+          {...fieldA11y("quote-terms", error)}
           rows={3}
           maxLength={2000}
         />
       </FormField>
-    </Card>
+    </DetailPanel>
   );
 }

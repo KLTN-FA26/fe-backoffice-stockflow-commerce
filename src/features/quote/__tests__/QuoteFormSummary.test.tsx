@@ -40,6 +40,7 @@ const SKU_ROW = {
   name: "Ly 12oz xanh",
   ownerCustomerId: CUSTOMER_ID,
   status: "ACTIVE",
+  unitsPerCarton: 1000,
 };
 // Bậc giá riêng của khách: 20 thùng → 1.250 ₫, 50 → 1.150 ₫, 100 → 1.050 ₫.
 const PRICE = {
@@ -67,28 +68,27 @@ function renderCreate(skus: () => unknown = () => [SKU_ROW]) {
 const summary = () => screen.getByRole("complementary", { name: "Tóm tắt báo giá" });
 
 describe("Quote form — summary panel (bo-10, bo-13)", () => {
-  it("shows the customer, and the price check updates as a tier price is typed", async () => {
+  it("shows the customer, and the price check updates as the carton price is typed (F6: at the line's cartons)", async () => {
     const user = userEvent.setup();
     renderCreate();
     await screen.findByText("Ly 12oz xanh");
     expect(await within(summary()).findByText(CUSTOMER.fullName)).toBeInTheDocument();
 
-    await user.click(await screen.findByRole("button", { name: /Dùng giá gợi ý/ }));
-    // Bậc 1 bằng giá riêng của khách: tham chiếu ngay dưới ô đơn giá, dòng đạt.
-    const first = screen.getByLabelText("Đơn giá ₫ một cái (bậc 1)");
-    expect(first).toHaveAccessibleDescription(/Tham chiếu 1\.250.*bằng giá/);
+    await user.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
+    await user.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
+    // Bằng giá riêng của khách ở 20 thùng: dòng đạt.
     expect(within(summary()).getByText("1/1 dòng đạt giá")).toBeInTheDocument();
-    expect(within(summary()).getByRole("button", { name: "Lưu và gửi khách" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lưu và gửi khách" })).toBeVisible();
 
-    // 1.000 ₫ thấp hơn 1.250 ₫ 20% (> ngưỡng 10%): cần duyệt, ngay khi gõ.
-    await user.clear(first);
-    await user.type(first, "1000");
-    expect(first).toHaveAccessibleDescription(/thấp hơn 20%.*cần duyệt/);
+    // 1.000.000 ₫ / thùng thấp hơn 1.250.000 ₫ 20% (> ngưỡng 10%): cần duyệt, ngay khi gõ.
+    const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
+    await user.clear(price);
+    await user.type(price, "1000000");
     expect(
       within(summary()).getByText("1 dòng cần Quản lý kinh doanh duyệt giá"),
     ).toBeInTheDocument();
     expect(within(summary()).getByText("Cần duyệt")).toBeInTheDocument();
-    expect(within(summary()).getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
   });
 
   it("shows the customer's credit limit, balance and overdue amount when the BE gives them", async () => {
@@ -120,7 +120,9 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     const api = renderCreate();
     await screen.findByText("Ly 12oz xanh");
     await user.type(screen.getByLabelText(/Số thùng/), "60");
-    await user.click(await within(summary()).findByRole("button", { name: "Lưu và gửi khách" }));
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1150000");
+    // GIAO-DIEN §1.2: Lưu / Lưu và gửi sit in the sticky bottom bar, not in the summary column.
+    await user.click(screen.getByRole("button", { name: "Lưu và gửi khách" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/quotes", expect.anything()));
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
@@ -129,7 +131,7 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     );
   });
 
-  it("the customer-SKU load error has a retry button and says what to do next", async () => {
+  it("the customer-SKU load error has a retry button", async () => {
     const user = userEvent.setup();
     let fail = true;
     renderCreate(() => {
@@ -137,21 +139,8 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
       return [SKU_ROW];
     });
     expect(await screen.findByText(/Không tải được SKU riêng của khách\./)).toBeInTheDocument();
-    expect(screen.getByText(/Bấm Thử lại/)).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(await screen.findByText("Ly 12oz xanh")).toBeInTheDocument();
-  });
-
-  it("the MOQ note sits under the tier table, not between two tier rows", async () => {
-    const user = userEvent.setup();
-    renderCreate();
-    // The form also loads the address book and warehouses now (VC-7, VC-9): allow the suggestion a little longer.
-    await user.click(
-      await screen.findByRole("button", { name: /Dùng giá gợi ý/ }, { timeout: 3000 }),
-    );
-    const table = screen.getByRole("table", { name: "Bậc giá" });
-    const note = within(table).getByText("Bậc đầu là số thùng tối thiểu của báo giá");
-    expect(note.closest("tfoot")).not.toBeNull();
   });
 });

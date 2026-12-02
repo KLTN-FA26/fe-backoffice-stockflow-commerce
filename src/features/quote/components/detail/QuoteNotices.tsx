@@ -25,9 +25,6 @@ export function ChangeRequestNotice({ history }: { history: Quote["history"] }) 
         Khách yêu cầu sửa (bản {request.revision}, {formatDateTime(request.at)}):
       </strong>{" "}
       <span className="whitespace-pre-line">{request.feedback ?? "Không ghi nội dung."}</span>
-      <span className="text-ink-secondary mt-1 block text-[0.8125rem]">
-        Khách vẫn thấy bản {request.revision} và yêu cầu này cho tới khi bạn gửi bản sửa.
-      </span>
     </Notice>
   );
 }

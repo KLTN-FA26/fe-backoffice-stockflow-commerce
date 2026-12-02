@@ -19,7 +19,6 @@ import {
   sendQuote,
   updateQuote,
 } from "@/features/quote/api";
-import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import { getOrder } from "@/features/order/api";
 import { api } from "@/lib/api/client";
@@ -68,7 +67,7 @@ function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
       {
         sku: XANH_SKU,
         cartons: "60",
-        hasCustomerPrice: true,
+        cartonPrice: "",
         tiers: [],
         batchCartons: [],
         shippingSurchargePerCarton: "",
@@ -82,8 +81,12 @@ function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
   };
 }
 
+/**
+ * The values as the BE takes them. Since F3 (03/12/2026) the form asks for a carton price, but the BE still prices a line
+ * sent without one from the reference price (13 BR-05) — these tests drive that path, so the raw values are sent.
+ */
 function form(over: Partial<QuoteFormOutput> = {}) {
-  return quoteFormSchema.parse(rawForm(over));
+  return rawForm(over);
 }
 
 /**
@@ -148,16 +151,24 @@ afterAll(() => {
 });
 
 describe("seed BE (V20261124000600, V20261203000100)", () => {
-  it("danh sách: hai báo giá đã chuyển đơn, lọc theo khách / trạng thái / số báo giá", async () => {
+  it("danh sách: hai báo giá đã chuyển đơn và một nháp lập từ yêu cầu báo giá, lọc theo khách / trạng thái / số báo giá", async () => {
     const all = await listQuotes({ page: 0, size: 20 });
     expect(all.items.map((q) => q.quoteNumber).sort()).toEqual([
       "QT-20261120-9001",
       "QT-20261202-9002",
+      "QT-20261203-9003",
     ]);
-    expect(all.items.every((q) => q.status === "CONVERTED" && q.convertedOrderId)).toBe(true);
+    expect(
+      all.items
+        .filter((q) => q.status !== "DRAFT")
+        .every((q) => q.status === "CONVERTED" && q.convertedOrderId),
+    ).toBe(true);
     const tsm = await listQuotes({ page: 0, size: 20, customerId: WF02_TSM_CUSTOMER_ID });
-    expect(tsm.items.map((q) => q.quoteNumber)).toEqual(["QT-20261202-9002"]);
-    expect((await listQuotes({ page: 0, status: ["DRAFT"] })).items).toHaveLength(0);
+    expect(tsm.items.map((q) => q.quoteNumber).sort()).toEqual([
+      "QT-20261202-9002",
+      "QT-20261203-9003",
+    ]);
+    expect((await listQuotes({ page: 0, status: ["DRAFT"] })).items).toHaveLength(1);
     expect((await listQuotes({ page: 0, search: "9001" })).items).toHaveLength(1);
   });
 
@@ -219,11 +230,50 @@ describe("POST /quotes", () => {
     const first = await createQuote({ requestId, values: form() });
     const again = await createQuote({ requestId, values: form() });
     expect(again.id).toBe(first.id);
-    expect(mockQuotes()).toHaveLength(3);
+    expect(mockQuotes()).toHaveLength(4);
     const reused = await errorOf(
       createQuote({ requestId, values: form({ customerId: WF02_TSM_CUSTOMER_ID }) }),
     );
     expect([reused.status, reused.code]).toEqual([422, "IDEMPOTENCY_KEY_REUSED"]);
+  });
+
+  it("F3: giá một thùng → một bậc từ số thùng của dòng; không chia hết → 400 kèm hai giá gần nhất", async () => {
+    const line = (cartonPrice: string) => ({
+      sku: XANH_SKU,
+      cartons: "60",
+      cartonPrice,
+      tiers: [],
+      batchCartons: [],
+      shippingSurchargePerCarton: "",
+    });
+    const quote = await createQuote({
+      requestId: crypto.randomUUID(),
+      values: rawForm({ lines: [line("1200000")] }),
+    });
+    expect(quote.lines[0]).toEqual(
+      expect.objectContaining({
+        cartonPrice: 1_200_000,
+        tiers: [{ minQuantity: 60, unitPrice: 1_200 }],
+        proposedLineTotal: 72_000_000,
+      }),
+    );
+    const refused = await errorOf(
+      createQuote({
+        requestId: crypto.randomUUID(),
+        values: rawForm({ lines: [line("1234567")] }),
+      }),
+    );
+    expect([refused.status, refused.code]).toEqual([400, "QUOTE_CARTON_PRICE_NOT_DIVISIBLE"]);
+    expect(refused.details).toEqual({
+      lines: [
+        expect.objectContaining({
+          index: 0,
+          unitsPerCarton: 1000,
+          lower: 1_234_000,
+          higher: 1_235_000,
+        }),
+      ],
+    });
   });
 
   it("dưới MOQ → QUOTE_BELOW_MOQ kèm details; SKU không phải của khách → CUSTOMER_SKU_REQUIRED", async () => {
@@ -235,7 +285,7 @@ describe("POST /quotes", () => {
             {
               sku: XANH_SKU,
               cartons: "10",
-              hasCustomerPrice: false,
+              cartonPrice: "",
               batchCartons: [],
               shippingSurchargePerCarton: "",
               tiers: [{ minQuantity: "20", unitPrice: "1250" }],
@@ -257,7 +307,7 @@ describe("POST /quotes", () => {
             {
               sku: "SKU-001-BLK-L",
               cartons: "5",
-              hasCustomerPrice: true,
+              cartonPrice: "",
               tiers: [],
               batchCartons: [],
               shippingSurchargePerCarton: "",
