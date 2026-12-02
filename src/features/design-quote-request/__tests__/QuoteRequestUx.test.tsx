@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
-import { DesignQuoteRequestList, ProjectQuoteRequestDetail, ProjectQuoteRequestList } from "..";
+import { ProjectQuoteRequestDetail, ProjectQuoteRequestList } from "..";
 import { waitingOf } from "../selectors";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/admin/design-quote-requests",
+  usePathname: () => "/admin/design-project-quote-requests",
 }));
 
 const NOW = new Date("2026-11-22T03:00:00Z");
@@ -26,22 +26,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
-});
-
-const designRequest = (overrides: Record<string, unknown> = {}) => ({
-  id: REQUEST_ID,
-  designId: "0d000000-0000-7000-8000-000000000003",
-  designName: "Túi giấy kraft in logo — bản dài để thử cắt chữ",
-  designStatus: "APPROVED",
-  customerId: CUSTOMER_ID,
-  customerName: "Cửa hàng Trà Sen",
-  sku: "BAG-KRAFT",
-  customerSku: "TRASEN-BAG-01",
-  cartons: 50,
-  status: "OPEN",
-  requestedBy: CUSTOMER_ID,
-  requestedAt: "2026-11-19T03:00:00Z",
-  ...overrides,
 });
 
 const projectRequest = (overrides: Record<string, unknown> = {}) => ({
@@ -83,20 +67,20 @@ describe("waitingOf", () => {
 
 describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
   it("shows how long an open request has waited, and 'Lập báo giá' on the row", async () => {
-    mockApi("SALES_STAFF", { get: { "/design-quote-requests": () => bePage([designRequest()]) } });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
+    const name = "Bộ ly Tết in logo — bản dài để thử cắt chữ";
+    mockApi("SALES_STAFF", {
+      get: {
+        "/design-project-quote-requests": () =>
+          bePage([projectRequest({ projectName: name, requestedAt: "2026-11-19T03:00:00Z" })]),
+      },
+    });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     const waited = await screen.findByText("Đã chờ 3 ngày");
     expect(waited.className).toContain("text-danger");
-    expect(
-      screen.getByRole("button", {
-        name: "Lập báo giá — Túi giấy kraft in logo — bản dài để thử cắt chữ",
-      }),
-    ).toBeEnabled();
-    // SKU riêng ở dòng phụ dưới tên thiết kế, không chiếm một cột.
-    expect(screen.getByText("TRASEN-BAG-01")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Lập báo giá — ${name}` })).toBeEnabled();
   });
 
-  it("project tab: the project name links to the request page", async () => {
+  it("the project name links to the request page", async () => {
     mockApi("SALES_STAFF", {
       get: { "/design-project-quote-requests": () => bePage([projectRequest()]) },
     });

@@ -37,9 +37,54 @@ const base = {
   deleted: false,
 };
 
+/**
+ * Thẻ yêu cầu báo giá dự án (`scope = "PROJECT"`, BE PR #560: chỉ còn yêu cầu theo dự án) có một thiết kế ở `designStatus`.
+ */
 export const quoteRequestCard = (staffActions: string[], designStatus = "APPROVED") => ({
   ...base,
   id: "m-card",
+  seq: 1,
+  kind: "CARD",
+  visibility: "CUSTOMER",
+  senderType: "SYSTEM",
+  body: "Yêu cầu báo giá: Bộ ly Tết",
+  card: {
+    kind: "QUOTE_REQUEST",
+    state: "OPEN",
+    payload: {
+      scope: "PROJECT",
+      requestId: "r1",
+      projectId: "p1",
+      projectName: "Bộ ly Tết",
+      status: "OPEN",
+      desiredDeliveryDate: "2026-12-09",
+      approvedCount: designStatus === "APPROVED" ? 1 : 0,
+      lineCount: 1,
+      lines: [
+        {
+          designId: "d1",
+          designName: "Ly giấy 12oz logo xanh",
+          designStatus,
+          customerSku: designStatus === "APPROVED" ? "LY-GIAY-DEMO-12OZ-XANH" : null,
+          cartons: 60,
+          returnReason: null,
+        },
+      ],
+      requestedAt: "2026-11-18T02:00:00Z",
+    },
+    customerActions: [],
+    staffActions,
+  },
+  sentAt: "2026-11-18T02:00:00Z",
+});
+
+/**
+ * Thẻ yêu cầu báo giá từng bản cũ (`scope = "DESIGN"`): BE đã đóng yêu cầu (PR #560), bấm "Lập báo giá" nhận 409
+ * `DESIGN_QUOTE_REQUEST_CLOSED`.
+ */
+export const legacyDesignQuoteRequestCard = (staffActions: string[]) => ({
+  ...base,
+  id: "m-design-card",
   seq: 1,
   kind: "CARD",
   visibility: "CUSTOMER",
@@ -50,12 +95,12 @@ export const quoteRequestCard = (staffActions: string[], designStatus = "APPROVE
     state: "OPEN",
     payload: {
       scope: "DESIGN",
-      requestId: "r1",
+      requestId: "r0",
       designId: "d1",
       designName: "Ly giấy 12oz logo xanh",
-      designStatus,
+      designStatus: "APPROVED",
       sku: "LY-GIAY-12OZ",
-      customerSku: designStatus === "APPROVED" ? "LY-GIAY-DEMO-12OZ-XANH" : null,
+      customerSku: "LY-GIAY-DEMO-12OZ-XANH",
       returnReason: null,
       cartons: 60,
       desiredDeliveryDate: "2026-12-09",

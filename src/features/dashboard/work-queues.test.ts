@@ -51,9 +51,7 @@ describe("hàng việc theo bảng §E2", () => {
     expect(rows.map((row) => row.key)).toEqual([
       "awaiting-reply",
       "assigned-leads",
-      "single-ready",
       "project-ready",
-      "single-waiting-design",
       "project-waiting-design",
       "quote-changes-requested",
       "quote-accepted",

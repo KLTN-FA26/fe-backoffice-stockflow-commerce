@@ -1,6 +1,6 @@
 /**
- * Mutation của hộp yêu cầu báo giá. Đóng yêu cầu: tải lại danh sách của chính nó và hội thoại chat (BE phát
- * `DesignQuoteRequestClosed` → thẻ chat của khách đổi trạng thái).
+ * Mutation của hộp yêu cầu báo giá dự án. Đóng yêu cầu: tải lại danh sách của chính nó và hội thoại chat (thẻ chat của
+ * khách đổi trạng thái).
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,48 +16,36 @@ import { salesOwnerAccessKeys } from "@/lib/references/sales-owner-queries";
 import { toast } from "@/components/shared/Toast";
 
 import { openChatAbout, startQuoteFromRequest } from "./actions";
-import { closeDesignQuoteRequest, closeProjectQuoteRequest } from "./api";
-import { designQuoteRequestKeys, projectQuoteRequestKeys } from "./queries";
+import { closeProjectQuoteRequest } from "./api";
+import { projectQuoteRequestKeys } from "./queries";
 
 import type { Navigate } from "./actions";
-import type { QuoteRequest } from "./types";
+import type { ProjectQuoteRequest } from "./types";
 
 /** Root query của chat và báo giá (feature không import chéo → `QUERY_ROOTS`, có test đối chiếu key factory). */
 const CHAT_ROOT = QUERY_ROOTS.chat;
 const QUOTES_ROOT = QUERY_ROOTS.quotes;
 
-/** Đóng một yêu cầu: yêu cầu dự án cần lý do (BE #451), yêu cầu một thiết kế thì không. */
+/** Đóng một yêu cầu không lập báo giá: lý do bắt buộc, khách đọc được (BE #451). */
 export interface CloseRequestInput {
   id: string;
-  reason?: string;
+  reason: string;
 }
 
-function useCloseRequest(
-  close: (input: CloseRequestInput) => Promise<void>,
-  listRoot: readonly string[],
-) {
+export function useCloseProjectQuoteRequest() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, CloseRequestInput>({
-    mutationFn: close,
+    mutationFn: ({ id, reason }) => closeProjectQuoteRequest(id, reason),
     onSuccess: () => {
       toast.success(COPY.closed);
-      void queryClient.invalidateQueries({ queryKey: listRoot });
+      void queryClient.invalidateQueries({ queryKey: projectQuoteRequestKeys.all });
       void queryClient.invalidateQueries({ queryKey: CHAT_ROOT });
     },
   });
 }
 
-export const useCloseDesignQuoteRequest = () =>
-  useCloseRequest(({ id }) => closeDesignQuoteRequest(id), designQuoteRequestKeys.all);
-
-export const useCloseProjectQuoteRequest = () =>
-  useCloseRequest(
-    ({ id, reason }) => closeProjectQuoteRequest(id, reason ?? ""),
-    projectQuoteRequestKeys.all,
-  );
-
 export function useOpenChat(navigate: Navigate) {
-  return useMutation<void, Error, QuoteRequest>({
+  return useMutation<void, Error, ProjectQuoteRequest>({
     mutationFn: (row) => openChatAbout(row, navigate),
     onError: () => toast.error("Không tìm được hội thoại. Thử lại sau."),
   });
@@ -76,11 +64,11 @@ const START_QUOTE_ERRORS: Readonly<Record<string, string>> = {
  * BE #451: lập báo giá dự án khi còn dòng chưa duyệt → 409 `DESIGN_NOT_APPROVED` kèm `details.designIds`; câu báo nêu
  * tên các thiết kế đó (lấy từ dòng của yêu cầu), không chỉ nói chung chung.
  */
-function startQuoteErrorMessage(error: Error, row: QuoteRequest): string {
+function startQuoteErrorMessage(error: Error, row: ProjectQuoteRequest): string {
   // BR-S12: khách có Sale phụ trách khác.
   const owned = salesOwnerErrorMessage(error);
   if (owned) return owned;
-  if (error instanceof ApiError && error.code === "DESIGN_NOT_APPROVED" && "lines" in row) {
+  if (error instanceof ApiError && error.code === "DESIGN_NOT_APPROVED") {
     const ids = Array.isArray(error.details?.designIds) ? error.details.designIds : [];
     const names = row.lines
       .filter((line) => ids.includes(line.designId))
@@ -96,10 +84,9 @@ function startQuoteErrorMessage(error: Error, row: QuoteRequest): string {
  */
 export function useStartQuote(navigate: Navigate) {
   const queryClient = useQueryClient();
-  return useMutation<void, Error, QuoteRequest>({
+  return useMutation<void, Error, ProjectQuoteRequest>({
     mutationFn: (row) => startQuoteFromRequest(row, navigate),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: designQuoteRequestKeys.all });
       void queryClient.invalidateQueries({ queryKey: projectQuoteRequestKeys.all });
       void queryClient.invalidateQueries({ queryKey: CHAT_ROOT });
       void queryClient.invalidateQueries({ queryKey: QUOTES_ROOT });
@@ -109,10 +96,8 @@ export function useStartQuote(navigate: Navigate) {
       // Người phụ trách đã đổi so với màn đang hiện → tải lại người phụ trách của khách (nút "Lập báo giá" tắt theo).
       if (isSalesOwnerError(error))
         void queryClient.invalidateQueries({ queryKey: salesOwnerAccessKeys.one(row.customerId) });
-      if (error instanceof ApiError && error.code in START_QUOTE_ERRORS) {
-        void queryClient.invalidateQueries({ queryKey: designQuoteRequestKeys.all });
+      if (error instanceof ApiError && error.code in START_QUOTE_ERRORS)
         void queryClient.invalidateQueries({ queryKey: projectQuoteRequestKeys.all });
-      }
     },
   });
 }

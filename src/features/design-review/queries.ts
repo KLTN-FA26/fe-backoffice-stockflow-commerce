@@ -9,7 +9,6 @@ import {
   getReviewRound,
   listDesignArtifacts,
   listDesignHistory,
-  listDesignQuoteRequests,
   listReviewQueue,
   listReviewRounds,
 } from "./api";
@@ -23,12 +22,11 @@ export const designKeys = {
     params
       ? ([...designKeys.all, "queue", params] as const)
       : ([...designKeys.all, "queue"] as const),
-  /** Mọi dữ liệu của một thiết kế (chi tiết, file, lịch sử, yêu cầu báo giá, preflight, link) — để tải lại / bỏ cùng lúc. */
+  /** Mọi dữ liệu của một thiết kế (chi tiết, file, lịch sử, preflight, link) — để tải lại / bỏ cùng lúc. */
   design: (id: string) => [...designKeys.all, "design", id] as const,
   detail: (id: string) => [...designKeys.design(id), "detail"] as const,
   history: (id: string) => [...designKeys.design(id), "history"] as const,
   artifacts: (id: string) => [...designKeys.design(id), "artifacts"] as const,
-  quoteRequests: (id: string) => [...designKeys.design(id), "quote-requests"] as const,
   preflight: (id: string, artifactId: string) =>
     [...designKeys.design(id), "preflight", artifactId] as const,
   link: (id: string, artifactId: string) => [...designKeys.design(id), "link", artifactId] as const,
@@ -97,15 +95,6 @@ export function useDesignArtifacts(id: string, options?: { enabled?: boolean }) 
   return useQuery({
     queryKey: designKeys.artifacts(id),
     queryFn: ({ signal }) => listDesignArtifacts(id, signal),
-    ...QUERY_TIMES.detail,
-    enabled: options?.enabled !== false,
-  });
-}
-
-export function useDesignQuoteRequests(id: string, options?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: designKeys.quoteRequests(id),
-    queryFn: ({ signal }) => listDesignQuoteRequests(id, signal),
     ...QUERY_TIMES.detail,
     enabled: options?.enabled !== false,
   });

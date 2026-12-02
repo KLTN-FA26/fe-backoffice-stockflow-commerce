@@ -635,7 +635,10 @@ export const DESIGN_PERMISSIONS = {
   approve: "design-designs:APPROVE",
 } as const;
 
-/** Yêu cầu báo giá trên thiết kế — `design-quote-requests` (BE `DesignQuoteRequestController`; SALES_STAFF, SALES_MANAGER). */
+/**
+ * Yêu cầu báo giá thiết kế — mã `design-quote-requests` giữ nguyên sau khi bỏ yêu cầu từng bản (BE PR #560); màn của nó là
+ * `/admin/design-project-quote-requests` (BE `DesignProjectQuoteRequestController`; SALES_STAFF, SALES_MANAGER).
+ */
 export const DESIGN_QUOTE_REQUEST_PERMISSIONS = {
   viewPage: "design-quote-requests:VIEW_PAGE",
   read: "design-quote-requests:READ",

@@ -22,7 +22,7 @@ export async function fetchFilteredCount(
   return parsed.data.totalElements;
 }
 
-/** Tổng của nhiều nguồn đếm (vd yêu cầu báo giá đơn lẻ + dự án). */
+/** Tổng của nhiều nguồn đếm của một ô. */
 export async function fetchCounts(
   sources: readonly { path: string; params: Readonly<Record<string, string>> }[],
   signal?: AbortSignal,

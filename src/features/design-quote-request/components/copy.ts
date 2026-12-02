@@ -15,8 +15,8 @@ export const QUOTE_REQUEST_COPY: LoadErrorCopy = {
 };
 
 /**
- * Lựa chọn lọc trạng thái (cột "Trạng thái" của bảng "Bộ lọc" và lọc trên header cột), chung cho danh sách đơn lẻ và dự
- * án. BE nhận MỘT giá trị: chọn một, bỏ chọn = "Tất cả".
+ * Lựa chọn lọc trạng thái (cột "Trạng thái" của bảng "Bộ lọc" và lọc trên header cột). BE nhận MỘT giá trị: chọn một,
+ * bỏ chọn = "Tất cả".
  */
 export const QUOTE_REQUEST_STATUS_OPTIONS: readonly { value: QuoteRequestStatus; label: string }[] =
   (["OPEN", "CLOSED"] as const).map((value) => ({
@@ -24,7 +24,7 @@ export const QUOTE_REQUEST_STATUS_OPTIONS: readonly { value: QuoteRequestStatus;
     label: DESIGN_QUOTE_REQUEST_STATUS_LABELS[value] ?? value,
   }));
 
-/** Q-3 / Q-4 `ready`: thiết kế đã duyệt (dự án: đủ bản duyệt) — hàng "sẵn sàng" / "chờ thiết kế" của "Việc của bạn". */
+/** Q-4 `ready`: đủ bản duyệt — hàng "sẵn sàng" / "chờ thiết kế" của "Việc của bạn". */
 export const QUOTE_REQUEST_READY_LABELS = {
   chip: "Thiết kế",
   ready: "Sẵn sàng báo giá",
