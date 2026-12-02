@@ -13,7 +13,6 @@ import { IDENTITY_PERMISSIONS } from "@/constants/permissions";
 import { row } from "./work-queue-row";
 
 import type { PermissionCode } from "@/lib/auth";
-import type { WorkPlacement } from "./work-areas";
 import type { PlacedRow } from "./use-work-counts";
 
 /**
@@ -24,11 +23,8 @@ export const ADMIN_HOME_MARKER: PermissionCode = IDENTITY_PERMISSIONS.rbacApprov
 
 const USERS_READ = [IDENTITY_PERMISSIONS.usersRead];
 export const ADMIN_LOCKED_KEY = "admin-users-locked";
-const PLACE: WorkPlacement = { area: "customers", kind: "todo" };
-
 const userRow = (key: string, label: string, status: string) => ({
   row: row(key, label, USERS_READ, ADMIN_HOME_API.users, { status }, ADMIN_ROUTES.users.list),
-  placement: PLACE,
 });
 
 /**
@@ -53,6 +49,5 @@ export const ADMIN_ROLE_ROWS: readonly PlacedRow[] = [
       ADMIN_ROUTES.permissions,
       { field: "items" },
     ),
-    placement: PLACE,
   },
 ];

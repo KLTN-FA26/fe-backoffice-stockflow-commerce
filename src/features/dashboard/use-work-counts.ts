@@ -13,7 +13,8 @@ import type { WorkQueueRow } from "./work-queue-row";
 
 export interface PlacedRow {
   row: WorkQueueRow;
-  placement: WorkPlacement;
+  /** Phân hệ + mức trên lưới việc; vắng ở hàng chỉ là số trạng thái (trang quản trị). */
+  placement?: WorkPlacement;
 }
 
 export interface WorkCounts {

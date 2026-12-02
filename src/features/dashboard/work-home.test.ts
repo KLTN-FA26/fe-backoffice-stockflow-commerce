@@ -71,6 +71,7 @@ describe("phân hệ khai tường minh theo mã hàng", () => {
     expect(WORK_PLACEMENTS.sales["installments-overdue"]).toEqual({
       area: "collections",
       kind: "overdue",
+      labelSaysOverdue: true,
       partOf: "installments-owing",
     });
     expect(WORK_PLACEMENTS.finance["installments-overdue"]?.partOf).toBe("installments-owing");
@@ -186,15 +187,25 @@ describe("balancedSpans — lưới 12 cột, hàng cân đối, không thẻ l�
   });
 });
 
-describe('overdueNote — không lặp chữ "quá hạn"', () => {
-  it('nhãn đã có "quá hạn" → không thêm; nhãn chưa có → thêm đúng một lần; hàng không quá hạn → không có', () => {
-    const late = (label: string) => ({
-      ...state("x", { area: "collections", kind: "overdue" }, 1),
-      row: { ...state("x", { area: "collections", kind: "overdue" }, 1).row, label },
-    });
-    expect(overdueNote(late("Đợt thanh toán quá hạn"))).toBeUndefined();
-    expect(overdueNote(late("Hội thoại Quá hạn phản hồi"))).toBeUndefined();
-    expect(overdueNote(late("Đợt thanh toán chưa thu"))).toBe("quá hạn");
-    expect(overdueNote(state("y", { area: "quotes", kind: "todo" }, 1))).toBeUndefined();
+describe("overdueNote — không lặp chữ quá hạn (cờ khai theo hàng, không dò nhãn)", () => {
+  it("hàng khai labelSaysOverdue → không thêm; không khai → thêm đúng một lần; không quá hạn → không có", () => {
+    const flagged = state("a", { area: "collections", kind: "overdue", labelSaysOverdue: true }, 1);
+    const plain = state("b", { area: "collections", kind: "overdue" }, 1);
+    expect(overdueNote(flagged)).toBeUndefined();
+    expect(overdueNote(plain)).toBe("quá hạn");
+    expect(overdueNote(state("c", { area: "quotes", kind: "todo" }, 1))).toBeUndefined();
   });
+
+  it.each(PROFILES)(
+    "%s: hàng quá hạn có nhãn nói quá hạn đều khai cờ (và ngược lại)",
+    (profile) => {
+      for (const row of workQueueCards(profile, "2026-11-29").flatMap((card) => card.rows)) {
+        const placement = WORK_PLACEMENTS[profile][row.key];
+        if (placement?.kind !== "overdue") continue;
+        expect(!!placement.labelSaysOverdue, row.key).toBe(
+          row.label.toLocaleLowerCase("vi").includes("quá hạn"),
+        );
+      }
+    },
+  );
 });

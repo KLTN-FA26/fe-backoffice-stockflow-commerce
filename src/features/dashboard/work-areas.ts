@@ -39,6 +39,11 @@ export interface WorkPlacement {
   kind: WorkKind;
   /** Hàng là tập con của hàng này (vd đợt quá hạn ⊂ đợt đến hạn): không cộng lại vào tổng. */
   partOf?: string;
+  /**
+   * Nhãn của hàng đã nói "quá hạn" → không thêm thẻ / chữ "quá hạn" lần nữa (không lặp từ; tên truy cập nói đúng một
+   * lần). Khai tường minh theo hàng, không dò chữ trong nhãn.
+   */
+  labelSaysOverdue?: boolean;
 }
 
 const A = WORK_QUEUE_LABELS.areas;
@@ -60,8 +65,14 @@ export const WORK_AREAS: readonly WorkAreaDef[] = [
   { key: "production", title: A.production, icon: Factory },
 ];
 
-const at = (area: WorkAreaKey, kind: WorkKind = "todo", partOf?: string): WorkPlacement =>
-  partOf ? { area, kind, partOf } : { area, kind };
+const at = (area: WorkAreaKey, kind: WorkKind = "todo"): WorkPlacement => ({ area, kind });
+/** Hàng quá hạn mà nhãn đã có chữ "quá hạn"; `partOf` khi là tập con của hàng cha. */
+const late = (area: WorkAreaKey, partOf?: string): WorkPlacement => ({
+  area,
+  kind: "overdue",
+  labelSaysOverdue: true,
+  ...(partOf ? { partOf } : {}),
+});
 
 /** Phân hệ + mức của từng hàng, theo bộ (cùng mã hàng có thể khác mức giữa hai bộ). */
 export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, WorkPlacement>>> = {
@@ -80,10 +91,10 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "orders-with-delay-alert": at("contracts"),
     "cancellations-pending": at("afterSales"),
     "deliveries-to-decide": at("afterSales"),
-    "deliveries-overdue": at("afterSales", "overdue", "deliveries-to-decide"),
+    "deliveries-overdue": late("afterSales", "deliveries-to-decide"),
     "returns-open": at("afterSales"),
     "installments-owing": at("collections"),
-    "installments-overdue": at("collections", "overdue", "installments-owing"),
+    "installments-overdue": late("collections", "installments-owing"),
     "invoices-buyer-incomplete": at("invoices"),
     "invoices-email-missing": at("invoices"),
   },
@@ -91,14 +102,14 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "price-review-pending": at("quotes"),
     "terms-review-pending": at("contracts"),
     "company-signature-pending": at("contracts"),
-    "freight-overrun-pending": at("contracts"),
+    "freight-overrun-pending": at("dispatch"),
     "orders-at-risk": at("contracts"),
     "products-pending-approval": at("products"),
     "customers-need-assignment": at("customers"),
     "customers-unassigned": at("customers"),
     "new-leads": at("customers"),
     "owner-change-requests": at("customers"),
-    "chats-overdue": at("chat", "overdue"),
+    "chats-overdue": late("chat"),
     "chats-unassigned": at("chat"),
     "chats-escalated": at("chat"),
   },
@@ -106,7 +117,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "bank-received": at("collections"),
     "bank-needs-review": at("collections"),
     "installments-owing": at("collections"),
-    "installments-overdue": at("collections", "overdue", "installments-owing"),
+    "installments-overdue": late("collections", "installments-owing"),
     "contract-credit-reviews": at("credit"),
     "credit-holds": at("credit"),
     "credit-requests-pending": at("credit"),
@@ -120,6 +131,13 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "returns-vat-adjustment": at("afterSales"),
   },
   operations: {
+    // Ô của bố cục cũ (L-12, `RoleKpis`) mà người dùng "Tất cả chức năng" vẫn giữ quyền — không mất khi đổi sang thẻ việc
+    "awaiting-reply": at("chat"),
+    "quote-requests-open": at("quotes"),
+    "quote-expiring": at("quotes"),
+    "installments-owing": at("collections"),
+    "installments-overdue": late("collections", "installments-owing"),
+    "credit-holds": at("credit"),
     "receipts-draft": at("receiving"),
     "return-receipts-draft": at("receiving"),
     "adjustments-pending": at("stock"),

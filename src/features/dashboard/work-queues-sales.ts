@@ -22,8 +22,6 @@ import { MINE, row } from "./work-queue-row";
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
-/** Nhóm khai báo theo phân hệ gần nhất; thẻ trên trang do `work-areas.ts` quyết định theo từng hàng. */
-const C = WORK_QUEUE_LABELS.areas;
 
 /** Thẻ của hồ sơ Kinh doanh — mọi hàng "của tôi" = khách mình phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4). */
 export function salesCards(today: string): WorkQueueCardDef[] {
@@ -36,7 +34,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
   return [
     {
       key: "waiting-customers",
-      title: C.chat,
       rows: [
         // BE `awaitingReply` (quyết định của lead về BN-5): đếm hội thoại còn mở mình phải trả lời — được giao, hoặc của
         // khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc (không đếm tin hệ thống, ghi chú đồng
@@ -54,7 +51,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "leads-to-contact",
-      title: C.chat,
       rows: [
         row(
           "assigned-leads",
@@ -70,7 +66,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "quote-requests",
-      title: C.quotes,
       rows: [
         row(
           "project-ready",
@@ -100,7 +95,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "quotes-to-continue",
-      title: C.quotes,
       rows: [
         row(
           "quote-changes-requested",
@@ -141,7 +135,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "contracts-to-follow",
-      title: C.contracts,
       rows: [
         row(
           "contract-draft-rejected",
@@ -182,7 +175,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "samples-progress",
-      title: C.contracts,
       rows: [
         row(
           "samples-awaiting-customer",
@@ -213,7 +205,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "after-sales",
-      title: C.afterSales,
       rows: [
         row(
           "cancellations-pending",
@@ -257,7 +248,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "collection-reminders",
-      title: C.collections,
       rows: [
         row(
           "installments-owing",

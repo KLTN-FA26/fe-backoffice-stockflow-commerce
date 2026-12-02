@@ -13,6 +13,7 @@ import { ADMIN_LOCKED_KEY, ADMIN_ROLE_ROWS, ADMIN_USER_ROWS } from "../../admin-
 import { useWorkCounts } from "../../use-work-counts";
 import { placedWorkRows } from "../../work-home-rows";
 import { AdminViewAs } from "./AdminViewAs";
+import { PermissionsError } from "./PermissionsError";
 import { WorkCard } from "./WorkCard";
 import { WorkGrid } from "./WorkGrid";
 import { WorkHomeHeader } from "./WorkHomeHeader";
@@ -44,6 +45,7 @@ export function AdminHome({ matching, onProfileChange, onViewOperations }: Admin
     row.permissions.every(can),
   );
   const counts = useWorkCounts(visible);
+  if (permissions.isError) return <PermissionsError onRetry={() => void permissions.refetch()} />;
   if (!permissions.isSuccess) {
     return <Skeleton className="mb-4 h-40 rounded-[var(--card-radius)]" aria-busy="true" />;
   }

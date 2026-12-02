@@ -1,17 +1,16 @@
 "use client";
 
-import { DASHBOARD_LABELS, WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
+import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 
 import { todayIso } from "@/lib/date-range";
 import { hasPermission, useMyPermissions } from "@/lib/auth";
 
-import { Alert } from "@/components/shared/Alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useWorkCounts } from "../../use-work-counts";
 import { buildWorkAreas, isClearDay, summarize, urgentRows } from "../../work-home";
 import { placedWorkRows, quickLinksFor } from "../../work-home-rows";
+import { PermissionsError } from "./PermissionsError";
 import { WorkAreaCard } from "./WorkAreaCard";
 import { WorkGrid } from "./WorkGrid";
 import { WorkHomeCleared } from "./WorkHomeCleared";
@@ -24,6 +23,7 @@ import type { ReactNode } from "react";
 import type { PlacedRow } from "../../use-work-counts";
 import type { WorkQuickLink } from "../../work-quick-links";
 import type { WorkHomeProfile } from "../../work-queues";
+import type { WorkCleared } from "./WorkHomeCleared";
 
 interface WorkHomeProps {
   profile: WorkHomeProfile;
@@ -31,35 +31,20 @@ interface WorkHomeProps {
   fallback?: ReactNode;
   /** Nút phụ cạnh "Làm mới". */
   headerExtra?: ReactNode;
+  /** Thẻ "đã xử lý hết" riêng của bộ (vd kho và sản xuất: việc theo kho vẫn ở "Tổng quan sàn kho"). */
+  cleared?: WorkCleared;
 }
 
 /**
  * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối, "Mở nhanh".
  * Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
-export function WorkHome({ profile, fallback = null, headerExtra }: WorkHomeProps) {
+export function WorkHome({ profile, fallback = null, headerExtra, cleared }: WorkHomeProps) {
   const permissions = useMyPermissions();
   if (permissions.isPending) {
     return <Skeleton className="mb-4 h-40 rounded-[var(--card-radius)]" aria-busy="true" />;
   }
-  if (permissions.isError) {
-    return (
-      <div className="mb-4" role="alert">
-        <Alert tone="warning">
-          {DASHBOARD_LABELS.permissionsError}{" "}
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0"
-            onClick={() => void permissions.refetch()}
-          >
-            {DASHBOARD_LABELS.retry}
-          </Button>
-        </Alert>
-      </div>
-    );
-  }
+  if (permissions.isError) return <PermissionsError onRetry={() => void permissions.refetch()} />;
   const can = (code: Parameters<typeof hasPermission>[1]) => hasPermission(permissions.data, code);
   // "Sắp hết hạn" tính theo ngày làm việc Việt Nam, không theo múi giờ trình duyệt
   const rows = placedWorkRows(profile, todayIso(), can);
@@ -70,18 +55,22 @@ export function WorkHome({ profile, fallback = null, headerExtra }: WorkHomeProp
       rows={rows}
       links={quickLinksFor(profile, can)}
       headerExtra={headerExtra}
+      cleared={cleared ?? DEFAULT_CLEARED}
     />
   );
 }
+
+const DEFAULT_CLEARED: WorkCleared = { title: L.cleared.title, description: L.cleared.description };
 
 interface WorkHomeBodyProps {
   profile: WorkHomeProfile;
   rows: readonly PlacedRow[];
   links: readonly WorkQuickLink[];
   headerExtra: ReactNode;
+  cleared: WorkCleared;
 }
 
-function WorkHomeBody({ profile, rows, links, headerExtra }: WorkHomeBodyProps) {
+function WorkHomeBody({ profile, rows, links, headerExtra, cleared }: WorkHomeBodyProps) {
   const counts = useWorkCounts(rows);
   const clear = isClearDay(counts.states);
   const urgent = urgentRows(counts.states);
@@ -106,7 +95,7 @@ function WorkHomeBody({ profile, rows, links, headerExtra }: WorkHomeBodyProps) 
         extra={headerExtra}
       />
       {clear ? (
-        <WorkHomeCleared links={links} />
+        <WorkHomeCleared links={links} {...cleared} />
       ) : (
         <>
           {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}

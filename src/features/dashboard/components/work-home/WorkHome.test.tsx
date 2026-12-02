@@ -275,3 +275,38 @@ describe("hàng thiếu quyền thì ẩn — theo bộ quyền của vai trò",
     expect(seen).toHaveLength(0);
   });
 });
+
+describe("bộ kho và sản xuất", () => {
+  it('ngày trống: tiêu đề riêng của bộ (không nói "đã xử lý hết" khi việc theo kho còn ở sàn kho)', async () => {
+    server.use(dashboardPermissions(allCodesOf("operations")));
+    countEverything(() => 0);
+    renderDashboard(
+      <WorkHome
+        profile="operations"
+        cleared={{
+          title: L.cleared.operationsWithFloorTitle,
+          description: L.cleared.operationsDescription,
+        }}
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", { name: L.cleared.operationsWithFloorTitle }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(L.cleared.title)).not.toBeInTheDocument();
+  });
+
+  it("ô của dải cũ còn quyền → thành hàng việc (chat của người giữ quyền chat)", async () => {
+    server.use(dashboardPermissions(["chat-conversations:READ"]));
+    countEverything(() => 4);
+    renderDashboard(<WorkHome profile="operations" fallback={<p>legacy</p>} />);
+    const chat = await screen.findByRole("region", { name: L.areas.chat });
+    expect(
+      await within(chat).findByRole("link", {
+        name: L.openList(L.rows.awaitingReplyConversations, "4"),
+      }),
+    ).toHaveAttribute("href", "/admin/chat?awaitingReply=1");
+    // Tổng của thẻ: số thấy được ẩn khỏi trình đọc, câu đọc ở chữ sr-only
+    expect(within(chat).getByText(L.areaTotal("4"))).toHaveClass("sr-only");
+    expect(screen.queryByText("legacy")).not.toBeInTheDocument();
+  });
+});

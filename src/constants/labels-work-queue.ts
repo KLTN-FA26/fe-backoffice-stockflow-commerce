@@ -14,13 +14,16 @@ export const WORK_QUEUE_LABELS = {
   retryRow: (label: string) => `Thử lại: ${label}`,
   loading: "Đang tải",
   unknown: "—",
-  /** Tên truy cập của hàng việc: nhãn + số đếm (hoặc "Đang tải"), kèm mức khẩn bằng chữ — không chỉ bằng màu. */
+  /**
+   * Tên truy cập của hàng việc: nhãn thấy được đứng đầu (WCAG 2.5.3), rồi số đếm (hoặc "Đang tải"), mức khẩn bằng chữ —
+   * không chỉ bằng màu — và việc link làm.
+   */
   openList: (label: string, count: string, note?: string) =>
-    `Mở danh sách: ${label}, ${count}${note ? `, ${note}` : ""}`,
+    `${label}, ${count}${note ? `, ${note}` : ""} — mở danh sách`,
   overdueTag: "quá hạn",
   waitingNote: "đang chờ người khác",
   waitingCaption: "Đang chờ người khác",
-  areaTotal: (title: string, count: string) => `${title}: ${count} việc của bạn`,
+  areaTotal: (count: string) => `${count} việc của bạn`,
   summary: {
     items: (count: string) => `${count} việc`,
     overdue: (count: string) => `${count} quá hạn`,
@@ -31,7 +34,7 @@ export const WORK_QUEUE_LABELS = {
     sales: "Khách bạn phụ trách hoặc đang lo thay",
     "sales-lead": "Cả bộ phận kinh doanh",
     finance: "Toàn công ty",
-    operations: "Kho và sản xuất trong phạm vi của bạn",
+    operations: "Theo phạm vi dữ liệu của bạn",
   },
   urgent: {
     title: "Làm ngay",
@@ -39,7 +42,15 @@ export const WORK_QUEUE_LABELS = {
   },
   cleared: {
     title: "Không có việc cần xử lý hôm nay",
+    /**
+     * Kho và sản xuất: chỉ chứng từ toàn kho đã hết — việc theo từng kho (lấy, cất, kiểm thùng…) vẫn có thể còn ở "Tổng
+     * quan sàn kho" bên dưới, nên không nói "đã xử lý hết".
+     */
+    operationsTitle: "Không còn chứng từ chờ xử lý",
+    operationsWithFloorTitle:
+      "Không còn chứng từ chờ xử lý — việc theo kho xem ở Tổng quan sàn kho bên dưới",
     description: "Bạn đã xử lý hết. Mở nhanh:",
+    operationsDescription: "Mở nhanh:",
   },
   quickLinks: {
     label: "Mở nhanh:",
@@ -126,7 +137,8 @@ export const WORK_QUEUE_LABELS = {
     returnsVatAdjustment: "Trả hàng cần điều chỉnh hoá đơn VAT",
     // Kho và sản xuất
     receiptsDraft: "Phiếu nhận chờ kiểm đếm",
-    returnReceiptsDraft: "Phiếu nhập hàng hoàn chờ xác nhận",
+    // Tab "Đang nhận" (mặc định) của màn phiếu nhập hàng hoàn
+    returnReceiptsDraft: "Phiếu nhập hàng hoàn đang nhận",
     adjustmentsPending: "Điều chỉnh tồn chờ duyệt",
     shipmentsReady: "Lô giao sẵn sàng xuất",
     loadsPlanned: "Chuyến xe chờ đặt xe",
@@ -135,6 +147,8 @@ export const WORK_QUEUE_LABELS = {
     carrierEventsOpen: "Sự kiện lỗi của hãng chờ xử lý",
     productionDrafts: "Đơn sản xuất nháp chưa gửi",
     designReviewRounds: "Lượt duyệt thiết kế đang chờ",
+    // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
+    quoteRequestsOpen: "Yêu cầu báo giá đang mở",
   },
 } as const;
 

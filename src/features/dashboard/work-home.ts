@@ -14,7 +14,8 @@ export type WorkRowStatus = "loading" | "ready" | "error";
 
 export interface WorkRowState {
   row: WorkQueueRow;
-  placement: WorkPlacement;
+  /** Phân hệ + mức; vắng ở hàng không thuộc lưới việc (vd bảng trạng thái của trang quản trị). */
+  placement?: WorkPlacement | undefined;
   count: number | undefined;
   status: WorkRowStatus;
   retry: () => void;
@@ -55,7 +56,7 @@ export function sumCounts(
 ): number | undefined {
   let total = 0;
   for (const state of states) {
-    if (state.placement.partOf && !withSubsets) continue;
+    if (state.placement?.partOf && !withSubsets) continue;
     if (state.status !== "ready" || state.count === undefined) return undefined;
     total += state.count;
   }
@@ -64,7 +65,7 @@ export function sumCounts(
 
 /** Mức ưu tiên của thẻ: có quá hạn → có việc của mình (hoặc đang tải / lỗi) → chỉ còn chờ người khác. */
 function rankOf(model: WorkAreaModel): number {
-  if (model.own.some((state) => state.placement.kind === "overdue" && hasWork(state))) return 0;
+  if (model.own.some((state) => state.placement?.kind === "overdue" && hasWork(state))) return 0;
   if (model.own.length > 0) return 1;
   return 2;
 }
@@ -72,12 +73,12 @@ function rankOf(model: WorkAreaModel): number {
 /** Thẻ phân hệ: chỉ hàng hiện được, bỏ thẻ không còn hàng; xếp theo mức ưu tiên, cùng mức giữ thứ tự luồng nghiệp vụ. */
 export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[] {
   const models = WORK_AREAS.map((area) => {
-    const rows = states.filter((state) => state.placement.area === area.key);
-    const own = rows.filter((state) => state.placement.kind !== "waiting");
+    const rows = states.filter((state) => state.placement?.area === area.key);
+    const own = rows.filter((state) => state.placement?.kind !== "waiting");
     return {
       area,
       own: own.filter(isRowVisible),
-      waiting: rows.filter((state) => state.placement.kind === "waiting").filter(isRowVisible),
+      waiting: rows.filter((state) => state.placement?.kind === "waiting").filter(isRowVisible),
       total: sumCounts(own),
     };
   }).filter((model) => model.own.length + model.waiting.length > 0);
@@ -88,23 +89,22 @@ export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[]
 }
 
 /**
- * Chữ "quá hạn" cần thêm cho một hàng quá hạn (nhãn trên thẻ + tên truy cập): `undefined` khi nhãn đã có chữ đó — không
- * lặp từ, tên truy cập vẫn nói "quá hạn" đúng một lần.
+ * Chữ "quá hạn" cần thêm cho một hàng quá hạn (thẻ trên hàng + tên truy cập): `undefined` khi hàng khai nhãn đã nói "quá
+ * hạn" (`labelSaysOverdue`) — không lặp từ, tên truy cập vẫn nói "quá hạn" đúng một lần.
  */
 export function overdueNote(state: WorkRowState): string | undefined {
-  if (state.placement.kind !== "overdue") return undefined;
-  const tag = WORK_QUEUE_LABELS.overdueTag;
-  return state.row.label.toLocaleLowerCase("vi").includes(tag) ? undefined : tag;
+  if (state.placement?.kind !== "overdue" || state.placement.labelSaysOverdue) return undefined;
+  return WORK_QUEUE_LABELS.overdueTag;
 }
 
 /** Hàng quá hạn có việc — nội dung dải "Làm ngay". */
 export const urgentRows = (states: readonly WorkRowState[]): WorkRowState[] =>
-  states.filter((state) => state.placement.kind === "overdue" && hasWork(state));
+  states.filter((state) => state.placement?.kind === "overdue" && hasWork(state));
 
 export function summarize(states: readonly WorkRowState[]): WorkSummary {
-  const own = states.filter((state) => state.placement.kind !== "waiting");
-  const overdue = states.filter((state) => state.placement.kind === "overdue");
-  const waiting = states.filter((state) => state.placement.kind === "waiting");
+  const own = states.filter((state) => state.placement?.kind !== "waiting");
+  const overdue = states.filter((state) => state.placement?.kind === "overdue");
+  const waiting = states.filter((state) => state.placement?.kind === "waiting");
   return {
     items: sumCounts(own),
     overdue: sumCounts(overdue, true),

@@ -25,9 +25,12 @@ export interface WorkQueueRow {
   linkParams?: Readonly<Record<string, string>>;
 }
 
+/**
+ * Nhóm khai báo các hàng cùng một luồng (chỉ để file dễ đọc). Thẻ hiện trên trang và tiêu đề của nó do `work-areas.ts`
+ * quyết định theo từng mã hàng — một nguồn duy nhất cho cách gom hàng.
+ */
 export interface WorkQueueCardDef {
   key: string;
-  title: string;
   rows: readonly WorkQueueRow[];
 }
 

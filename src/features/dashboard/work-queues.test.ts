@@ -150,6 +150,13 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
 
   it("đúng bộ hàng đã kiểm ở BE (origin/develop) và màn đích", () => {
     expect(ops.map((row) => [row.key, row.path, row.params])).toEqual([
+      // Ô của dải cũ (RoleKpis) còn áp dụng cho người "Tất cả chức năng"
+      ["awaiting-reply", "/chat/conversations", { awaitingReply: "true" }],
+      ["quote-requests-open", "/design-project-quote-requests", { status: "OPEN" }],
+      ["quote-expiring", "/quotes", { status: "SENT", validUntilTo: "2026-12-02" }],
+      ["installments-owing", "/installments", { owing: "true" }],
+      ["installments-overdue", "/installments", { owing: "true", overdue: "true" }],
+      ["credit-holds", "/orders/credit-holds", {}],
       ["receipts-draft", "/goods-receipts", { status: "DRAFT" }],
       ["return-receipts-draft", "/goods-receipts/returns", { status: "DRAFT" }],
       ["adjustments-pending", "/inventory/adjustments", { status: "PENDING_APPROVAL" }],
@@ -162,6 +169,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["design-review-rounds", "/design-review-rounds", {}],
     ]);
     for (const row of ops) expect(row.field, row.key).toBe("totalElements");
+    expect(ops.map((row) => row.key)).toEqual([...new Set(ops.map((row) => row.key))]);
   });
 
   it("link: đúng màn và khoá URL của màn", () => {

@@ -24,8 +24,8 @@ const ROW = "flex min-h-8 items-center gap-2 px-3 text-[0.8125rem]";
  */
 export function WorkRow({ state }: { state: WorkRowState }) {
   const { row, placement, count } = state;
-  const overdue = placement.kind === "overdue";
-  const waiting = placement.kind === "waiting";
+  const overdue = placement?.kind === "overdue";
+  const waiting = placement?.kind === "waiting";
   if (state.status === "error") {
     return (
       <li className={cn(ROW, "text-ink-secondary")}>

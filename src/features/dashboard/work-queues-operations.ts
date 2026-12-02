@@ -21,20 +21,21 @@ import { RETURN_ROUTES } from "@/constants/returns";
 import { LOAD_STATUS, RECEIPT_STATUS_BY_API } from "@/constants/statuses";
 
 import { row } from "./work-queue-row";
+import { officeRows } from "./work-queues-office";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
 
-export function operationsCards(): WorkQueueCardDef[] {
+export function operationsCards(today: string): WorkQueueCardDef[] {
   const receive = [GOODS_RECEIPT_PERMISSIONS.read, GOODS_RECEIPT_PERMISSIONS.update];
   const dispatch = [SHIPMENT_PERMISSIONS.read, FULFILLMENT_DISPATCH_PERMISSIONS.update];
   const loads = (key: string, label: string, status: string) =>
     row(key, label, dispatch, API.loads, { status }, ADMIN_ROUTES.loads.list);
   return [
+    officeRows(today),
     {
       key: "receiving",
-      title: WORK_QUEUE_LABELS.areas.receiving,
       rows: [
         // Danh sách phiếu nhận giữ `status` trên URL bằng nhãn FE ("Draft") và gửi BE `status=DRAFT`
         row(
@@ -60,7 +61,6 @@ export function operationsCards(): WorkQueueCardDef[] {
     },
     {
       key: "stock",
-      title: WORK_QUEUE_LABELS.areas.stock,
       rows: [
         // Bốn mắt (docs 20): chỉ người giữ quyền duyệt thấy hàng chờ duyệt
         row(
@@ -75,7 +75,6 @@ export function operationsCards(): WorkQueueCardDef[] {
     },
     {
       key: "dispatch",
-      title: WORK_QUEUE_LABELS.areas.dispatch,
       rows: [
         // BE không có lọc "chưa vào chuyến" — hàng chỉ nói đúng trạng thái, người lập kế hoạch chuyến xe mới thấy
         row(
@@ -106,7 +105,6 @@ export function operationsCards(): WorkQueueCardDef[] {
     },
     {
       key: "production",
-      title: WORK_QUEUE_LABELS.areas.production,
       rows: [
         // `tab=all`: không có tab thì người giữ quyền lịch sản xuất mở tab "Cần lập", không phải danh sách đơn
         row(

@@ -27,6 +27,6 @@ export type WorkHomeProfile = WorkProfileKey | "operations";
 export function workQueueCards(profile: WorkHomeProfile, today: string): WorkQueueCardDef[] {
   if (profile === "sales") return salesCards(today);
   if (profile === "sales-lead") return salesLeadCards();
-  if (profile === "operations") return operationsCards();
+  if (profile === "operations") return operationsCards(today);
   return financeCards();
 }

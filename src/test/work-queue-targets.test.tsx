@@ -13,8 +13,10 @@ import {
   ADMIN_ROUTES,
   CANCELLATION_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
+  QUOTE_PERMISSIONS,
 } from "@/constants";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
@@ -217,6 +219,19 @@ const TARGETS: Record<string, Target> = {
   },
 };
 
+/**
+ * Quyền thêm cho một hàng của bộ "kho và sản xuất": các ô của dải cũ (chat, yêu cầu báo giá, báo giá) chỉ hiện với người
+ * "Tất cả chức năng" còn giữ quyền đó — Quản lý kho trong bộ quyền test không có, nên thêm đúng quyền mở màn + đọc.
+ */
+const ROW_EXTRA: Record<string, readonly PermissionCode[]> = {
+  "operations:awaiting-reply": [CHAT_PERMISSIONS.viewPage, CHAT_PERMISSIONS.read],
+  "operations:quote-requests-open": [
+    DESIGN_QUOTE_REQUEST_PERMISSIONS.viewPage,
+    DESIGN_QUOTE_REQUEST_PERMISSIONS.read,
+  ],
+  "operations:quote-expiring": [QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.read],
+};
+
 /** Tham số không phải bộ lọc: trang, cỡ trang, trần danh sách không phân trang. */
 const PAGING = new Set(["page", "size", "limit"]);
 
@@ -297,7 +312,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
       const { get } = mockApi(
         role,
         { get: { [endpoint]: target.empty ?? (() => bePage([])) } },
-        { extra: target.extra },
+        { extra: [...(target.extra ?? []), ...(ROW_EXTRA[`${profile}:${row.key}`] ?? [])] },
       );
       const request = vi
         .spyOn(api, "request")

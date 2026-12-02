@@ -2,7 +2,7 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ADMIN_HOME_LABELS } from "@/constants/dashboard";
+import { ADMIN_HOME_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
 import { useCan } from "@/lib/auth/components/Can";
 
@@ -71,16 +71,21 @@ export function HomeWork({
       />
     );
   return (
-    <WorkHome
-      profile="operations"
-      // Bố cục cũ của "Tất cả chức năng" cho người không có hàng việc kho / sản xuất nào
-      fallback={
-        <>
-          <RoleKpis unreadChats={unreadChats} />
-          {withOperationalKpis && <DashboardKpis />}
-        </>
-      }
-      headerExtra={isAdmin && back(() => void setView(null))}
-    />
+    <>
+      <WorkHome
+        profile="operations"
+        // Bố cục cũ của "Tất cả chức năng" cho người không có hàng việc nào của bộ này
+        fallback={<RoleKpis unreadChats={unreadChats} />}
+        headerExtra={isAdmin && back(() => void setView(null))}
+        cleared={{
+          title: withOperationalKpis
+            ? WORK_QUEUE_LABELS.cleared.operationsTitle
+            : WORK_QUEUE_LABELS.cleared.operationsWithFloorTitle,
+          description: WORK_QUEUE_LABELS.cleared.operationsDescription,
+        }}
+      />
+      {/* Dải KPI vận hành vẫn cho người không xem được "Tổng quan sàn kho", như trước */}
+      {withOperationalKpis && <DashboardKpis />}
+    </>
   );
 }

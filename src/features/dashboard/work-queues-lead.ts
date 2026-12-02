@@ -23,8 +23,6 @@ import { row } from "./work-queue-row";
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
-/** Nhóm khai báo theo phân hệ gần nhất; thẻ trên trang do `work-areas.ts` quyết định theo từng hàng. */
-const C = WORK_QUEUE_LABELS.areas;
 
 /** Thẻ của hồ sơ Quản lý kinh doanh: việc chờ duyệt, phân công, chất lượng phục vụ, rủi ro giao. */
 export function salesLeadCards(): WorkQueueCardDef[] {
@@ -33,7 +31,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
   return [
     {
       key: "awaiting-approval",
-      title: C.contracts,
       rows: [
         row(
           "price-review-pending",
@@ -84,7 +81,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "needs-assignment",
-      title: C.customers,
       rows: [
         row(
           "customers-need-assignment",
@@ -122,7 +118,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "service-quality",
-      title: C.chat,
       rows: [
         row(
           "chats-overdue",
@@ -152,7 +147,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "orders-at-risk",
-      title: C.contracts,
       rows: [
         row(
           "orders-at-risk",
