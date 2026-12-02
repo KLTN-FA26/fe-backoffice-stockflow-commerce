@@ -30,15 +30,18 @@ describe("buildBreadcrumbItems", () => {
     expect(detail[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
   });
 
-  it("chuyến cất hàng trong tab: chuyến của tôi, chuyến theo id (id → nhãn, không khớp nhầm /trip)", () => {
+  it("chuyến cất hàng là trang con của Cất hàng: chuyến của tôi, chuyến theo id (id → nhãn)", () => {
     const labels = (path: string, labelFor?: (id: string) => string | undefined) =>
       buildBreadcrumbItems(path, () => true, labelFor).map((item) => item.label);
-    expect(labels(ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.myTrip))).toEqual([
+    const mine = ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.myTrip);
+    expect(labels(mine, (id) => (id === "trip" ? "Chuyến của tôi" : undefined))).toEqual([
       "Trang quản trị",
       "Kho",
       "BD",
-      "Chuyến cất hàng",
+      "Cất hàng",
+      "Chuyến của tôi",
     ]);
+    expect(buildBreadcrumbItems(mine)[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
     expect(
       labels(ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.trip("x")), (id) =>
         id === "x" ? "Chuyến cất hàng" : undefined,

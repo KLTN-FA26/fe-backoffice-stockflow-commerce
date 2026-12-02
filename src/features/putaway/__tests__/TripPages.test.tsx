@@ -19,6 +19,12 @@ import type { ReactElement } from "react";
 import type { TestRole } from "@/test/api-screen";
 import type { PutawayTrip } from "../types";
 
+const push = vi.fn();
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+}));
+
 const L = PUTAWAY_TRIP_LABELS;
 const page = <T,>(items: T[]) => ({
   items,
@@ -69,10 +75,13 @@ const inTab = (ui: ReactElement, warehouse = HCM) => (
   <WorkspaceWarehouseProvider value={warehouse}>{ui}</WorkspaceWarehouseProvider>
 );
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockClear();
+});
 
 describe("MyTripPage (docs 05 §4.5)", () => {
-  it("chưa có chuyến → thẻ mở chuyến cho kho của tab, không có ô chọn kho; Mở chuyến gửi warehouseId", async () => {
+  it("chưa có chuyến → thẻ mở chuyến cho kho của tab, không có ô chọn kho; Mở chuyến gửi warehouseId rồi sang trang chuyến dưới Cất hàng", async () => {
     const user = userEvent.setup();
     const { post } = setup("WAREHOUSE_STAFF", null, { "/putaway-trips": () => trip() });
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
@@ -81,6 +90,9 @@ describe("MyTripPage (docs 05 §4.5)", () => {
     expect(post.mock.calls[0]?.[0]).toBe("/putaway-trips");
     expect(post.mock.calls[0]?.[1]).toEqual({ warehouseId: "wh-1" });
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway/trips/trip-1"),
+    );
   });
 
   it("chuyến đang mở ở kho khác → báo kèm link sang kho đó, không hiện thao tác chuyến", async () => {
