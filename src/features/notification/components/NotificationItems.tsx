@@ -1,10 +1,12 @@
 import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
-import { NOTIFICATION_LABELS } from "@/constants/notifications";
+import { NOTIFICATION_LABELS, ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
 
 import { formatDateTime } from "@/lib/format/date";
+import { ClipboardList, Warehouse } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Notification } from "../types";
 
@@ -13,6 +15,28 @@ const SEVERITY_STYLE: Record<Notification["severity"], string> = {
   WARN: "border-warning/30 bg-warning/10 text-warning",
   CRITICAL: "border-danger/30 bg-danger/10 text-danger",
 };
+
+/** CHAT-HOP-DONG D10: chat bells say they are chat; flow audit: order hand-off bells say they are the order's next step. */
+const categoryLabel = (category: string): string | undefined =>
+  CHAT_NOTIFICATION_CATEGORY_LABELS[category] ?? ORDER_NOTIFICATION_CATEGORY_LABELS[category];
+
+/** BE-API L4–L7: order hand-off bells carry an icon so they read apart from chat and invoice notices at a glance. */
+const CATEGORY_ICON: Readonly<Record<string, LucideIcon>> = {
+  SALES_FOLLOW_UP: Warehouse,
+  ORDER_FLOW: ClipboardList,
+};
+
+function CategoryTag({ category }: { category: string }) {
+  const label = categoryLabel(category);
+  if (!label) return null;
+  const Icon = CATEGORY_ICON[category];
+  return (
+    <span className="text-ink-tertiary flex items-center gap-1 text-xs">
+      {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
+      {label}
+    </span>
+  );
+}
 
 export function NotificationItems({
   items,
@@ -38,15 +62,11 @@ export function NotificationItems({
           >
             <span className="flex w-full items-center justify-between gap-2">
               <span className="flex items-center gap-1.5">
+                {/* Soát luồng: nhóm của thông báo — chat (D10) hoặc việc tiếp theo của đơn */}
                 <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
                   {NOTIFICATION_LABELS.severity[item.severity]}
                 </Badge>
-                {/* CHAT-HOP-DONG D10: chat bells say they are chat (link opens the thread or the question) */}
-                {CHAT_NOTIFICATION_CATEGORY_LABELS[item.category] && (
-                  <span className="text-ink-tertiary text-xs">
-                    {CHAT_NOTIFICATION_CATEGORY_LABELS[item.category]}
-                  </span>
-                )}
+                <CategoryTag category={item.category} />
               </span>
               <span className="text-ink-tertiary text-xs tabular-nums">
                 {formatDateTime(item.createdAt)}
