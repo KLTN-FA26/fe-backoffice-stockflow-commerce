@@ -636,8 +636,8 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
         amountDueBeforeHandover: 0,
       }),
     );
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     expect(screen.getByText("Đóng gói xong")).toBeInTheDocument();
@@ -658,8 +658,8 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     expect(await screen.findByRole("region", { name: "Lô giao" })).toBeInTheDocument();
     expect(screen.getByText("Lô 1")).toBeInTheDocument();
     expect(screen.getByText("Đã bàn giao")).toBeInTheDocument();
-    expect(screen.getByText("Đã bàn giao:")).toBeInTheDocument();
-    expect(screen.getByText("Đã giao:")).toBeInTheDocument();
+    // Số đã giao từng dòng: cột "Đã giao" của bảng dòng hàng (GIAO-DIEN §4.2)
+    expect(screen.getByRole("columnheader", { name: "Đã giao" })).toBeInTheDocument();
     expect(screen.getByText("Giao một phần")).toBeInTheDocument();
   });
 
@@ -990,14 +990,14 @@ describe("OrderDetail — số liệu BE luôn gửi (0 khi chưa có lô / chư
     expect(screen.queryByText(/Không giao/)).not.toBeInTheDocument();
   });
 
-  it("đơn đã đóng bớt đơn vị nhưng chưa có lô: chỉ hiện 'Không giao (đã đóng)'", async () => {
+  it("đơn đã đóng bớt đơn vị nhưng chưa có lô: chỉ hiện số cái không giao", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
       apiOrderWith({
         lines: [{ ...apiOrder.lines[0], cancelledQuantity: 1 }],
       }),
     );
 
-    expect(await screen.findByText(/Không giao \(đã đóng\):/)).toBeInTheDocument();
+    expect(await screen.findByText("1 cái không giao")).toBeInTheDocument();
     expect(screen.queryByText(/Đã bàn giao:/)).not.toBeInTheDocument();
   });
 
@@ -1154,7 +1154,6 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
     ).toBeInTheDocument();
     clickOrderDetailTab("Giao hàng");
     expect(await screen.findByRole("region", { name: "Lô giao" })).toBeInTheDocument();
-    expect(screen.getByText("Đã bàn giao:")).toBeInTheDocument();
   });
 
   it.each(["CONFIRMED", "PICKING", "SHIPPED", "PARTIALLY_FULFILLED"] as const)(

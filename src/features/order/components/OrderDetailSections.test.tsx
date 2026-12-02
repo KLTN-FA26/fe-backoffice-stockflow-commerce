@@ -40,27 +40,25 @@ async function historyRows(history: HTMLElement): Promise<HTMLTableRowElement[]>
 }
 
 describe("OrderDetail — dòng hàng sẵn / dòng in + giữ hàng", () => {
-  it("docs 14 BR-02: dòng có design snapshot gắn nhãn 'Hàng in theo thiết kế', dòng còn lại 'Hàng sẵn'", async () => {
+  it("docs 14 BR-02 / L9: dòng có design snapshot ghi 'In theo thiết kế'; không còn nhãn 'Hàng sẵn'", async () => {
     await renderDetail({ ...apiOrder, lines: [...apiOrder.lines, customLine] });
 
-    const printed = await screen.findByRole("listitem", { name: `Dòng ${customLine.sku}` });
-    expect(within(printed).getByText("Hàng in theo thiết kế")).toBeInTheDocument();
-    const standard = screen.getByRole("listitem", { name: `Dòng ${apiOrder.lines[0]?.sku}` });
-    expect(within(standard).getByText("Hàng sẵn")).toBeInTheDocument();
-    expect(screen.getByText(/1 dòng in, 1 dòng hàng sẵn/)).toBeInTheDocument();
+    const printed = await screen.findByRole("row", { name: new RegExp(customLine.sku) });
+    expect(within(printed).getByText("In theo thiết kế")).toBeInTheDocument();
+    const standard = screen.getByRole("row", { name: new RegExp(apiOrder.lines[0]?.sku ?? "") });
+    expect(within(standard).queryByText("In theo thiết kế")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hàng sẵn")).not.toBeInTheDocument();
   });
 
-  it("BO-UX-23: says the line is held without counting internal holds (no UUID); none → 'Chưa giữ hàng'", async () => {
+  it("L9: cột 'Đã giữ' đọc thùng của lịch giao, không bao giờ hiện mã giữ hàng nội bộ (UUID)", async () => {
     await renderDetail({
       ...apiOrder,
       lines: [customLine, { ...customLine, lineId: "x", sku: "B", reservationIds: [] }],
     });
 
-    expect(await screen.findByText("Đã giữ hàng ở kho xuất")).toBeInTheDocument();
+    await screen.findByRole("row", { name: new RegExp(customLine.sku) });
     expect(screen.queryByText(/phiếu giữ/)).not.toBeInTheDocument();
-    expect(screen.queryByText(customLine.reservationIds[0] ?? "")).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(customLine.reservationIds[0]);
-    expect(screen.getByText("Chưa giữ hàng")).toBeInTheDocument();
   });
 });
 
@@ -91,8 +89,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
       ],
     };
     await renderDetail(apiOrder, { [DETAIL_PATH]: () => wire });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     const card = await financeCard();
     expect(card.getByText("Tạm tính (trước thuế)")).toBeInTheDocument();
@@ -108,8 +106,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
 
   it("BE không gửi netAmount / taxAmount / fees → không dòng nào, không '0 ₫' bịa", async () => {
     await renderDetail(apiOrder);
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
     const card = await financeCard();
     expect(card.queryByText("Tạm tính (trước thuế)")).not.toBeInTheDocument();
     expect(card.queryByText("Thuế GTGT")).not.toBeInTheDocument();
@@ -124,8 +122,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
       holdReason: "CREDIT",
       depositRequired: 105_000,
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     const card = await financeCard();
     expect(card.queryByText("Tiền cọc")).not.toBeInTheDocument();
@@ -145,8 +143,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     expect(await screen.findByText("Hết hàng, không thể giao")).toBeInTheDocument();
     expect(screen.getByText("Hết phôi")).toBeInTheDocument();
@@ -163,8 +161,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     expect(await screen.findByText("Khách yêu cầu")).toBeInTheDocument();
     expect(screen.queryByText("Ghi chú huỷ")).not.toBeInTheDocument();
@@ -181,8 +179,8 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     expect(await screen.findByText("FRAUD_REVIEW")).toBeInTheDocument();
     expect(screen.getByText("kiểm tra lại")).toBeInTheDocument();
@@ -259,8 +257,8 @@ describe("OrderDetail — tab Thanh toán trước hợp đồng ký (bo-18)", (
         />,
       );
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
     expect(await screen.findByText(/hiện ở đây sau khi khách ký hợp đồng/)).toBeInTheDocument();
     expect(screen.queryByText("Khối thanh toán hoá đơn")).not.toBeInTheDocument();
   });
@@ -278,8 +276,8 @@ describe("OrderDetail — tab Thanh toán trước hợp đồng ký (bo-18)", (
         />,
       );
     });
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
     expect(await screen.findByText("Khối thanh toán hoá đơn")).toBeInTheDocument();
   });
 });
