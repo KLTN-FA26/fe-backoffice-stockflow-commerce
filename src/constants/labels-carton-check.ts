@@ -146,12 +146,16 @@ export const CARTON_CHECK_UI_LABELS = {
   pair: {
     title: "Kiểm thùng",
     lpnLabel: "Quét mã LPN",
-    lpnPlaceholder: "Quét mã LPN trên thùng rồi nhấn Enter",
-    lpnHint: "Ô trên: quét mã LPN của thùng. Quét xong, con trỏ nhảy xuống ô dưới.",
+    lpnPlaceholder: "Quét mã LPN",
+    /** Nút xác nhận cạnh ô (như PickLineConfirmCard) — cho người gõ tay, bấm là gửi như Enter. */
+    lpnConfirm: "Xác nhận LPN",
+    labelConfirm: "Xác nhận nhãn",
+    lpnHint: "Ô trên: quét mã LPN trên thùng rồi nhấn Enter. Quét xong, con trỏ nhảy xuống ô dưới.",
     labelLabel: "Quét mã nhãn vận chuyển",
-    labelPlaceholder: "Quét mã trên nhãn vận chuyển rồi nhấn Enter",
+    labelPlaceholder: "Quét mã nhãn vận chuyển",
     labelHintWaiting: "Hãy quét LPN trước.",
-    labelHint: "Ô dưới: quét mã trên nhãn vận chuyển đã dán. Quét xong là thùng được kiểm.",
+    labelHint:
+      "Ô dưới: quét mã trên nhãn vận chuyển đã dán rồi nhấn Enter. Quét xong là thùng được kiểm.",
     labelHintNoLabel: "Thùng chưa có nhãn nên chưa quét nhãn được.",
     rescanLpn: "Quét lại LPN",
     done: (lpn: string) => `Thùng ${lpn} đã kiểm xong`,

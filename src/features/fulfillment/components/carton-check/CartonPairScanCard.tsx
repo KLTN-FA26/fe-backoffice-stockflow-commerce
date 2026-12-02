@@ -47,6 +47,7 @@ export function CartonPairScanCard({
           hint={S.lpnHint}
           maxLength={CARTON_CHECK_LIMITS.lpnMax}
           disabled={!!flow.lpn}
+          submitLabel={flow.lpn ? undefined : S.lpnConfirm}
           onScan={flow.onScanLpn}
           feedback={flow.lpnFeedback}
         />
@@ -67,6 +68,7 @@ export function CartonPairScanCard({
           hint={hint}
           maxLength={CARTON_CHECK_LIMITS.labelCodeMax}
           disabled={flow.labelLocked}
+          submitLabel={flow.labelLocked ? undefined : S.labelConfirm}
           pending={flow.pending}
           onScan={(code) => void flow.onScanLabel(code)}
           feedback={flow.labelFeedback}

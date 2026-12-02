@@ -184,6 +184,33 @@ describe("CartonCheckStation — kiểm thùng một bước: quét LPN + quét 
     expect(input.compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("nút xác nhận cạnh ô: 'Xác nhận LPN' chỉ khi ô trên mở, 'Xác nhận nhãn' chỉ khi ô dưới mở; bấm nút gửi như Enter", async () => {
+    const user = userEvent.setup();
+    const { post } = renderCartonCheckStation({
+      session: labelled(),
+      post: (state) => ({
+        [CHECKS]: () => state.session,
+        [LABEL_SCANS]: () => verify(state, "LPN000001"),
+      }),
+    });
+    const lpnInput = await screen.findByLabelText(L.pair.lpnLabel);
+    expect(screen.getByRole("button", { name: L.pair.lpnConfirm })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.pair.labelConfirm })).not.toBeInTheDocument();
+    await user.type(lpnInput, "LPN000001");
+    await user.click(screen.getByRole("button", { name: L.pair.lpnConfirm }));
+    expect(post).toHaveBeenCalledWith(CHECKS, { lpn: "LPN000001" });
+    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
+    expect(screen.queryByRole("button", { name: L.pair.lpnConfirm })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(L.pair.labelLabel), "SO-20261010-000431-C1-V1");
+    await user.click(screen.getByRole("button", { name: L.pair.labelConfirm }));
+    expect((await screen.findAllByText(L.pair.done("LPN000001"))).length).toBeGreaterThan(0);
+    expect(post).toHaveBeenCalledWith(
+      LABEL_SCANS,
+      { lpn: "LPN000001", labelCode: "SO-20261010-000431-C1-V1" },
+      expect.anything(),
+    );
+  });
+
   it("ô dưới khoá tới khi ô trên đạt; quét LPN → POST carton-checks {lpn}; quét nhãn → POST carton-label-scans {lpn, labelCode}, hai ô xoá, báo 'đã kiểm xong' dưới ô trên", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
