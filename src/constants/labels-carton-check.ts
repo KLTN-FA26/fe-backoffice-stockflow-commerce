@@ -64,16 +64,18 @@ export const CARTON_CHECK_UI_LABELS = {
     blocked: (reason: string) =>
       `Đơn đang treo (${reason}) — chờ Sale gỡ treo rồi làm tiếp bước này.`,
     queueBadge: (reason: string) => `Treo: ${reason}`,
+    /** SPEC §1.4: đơn treo thì chưa in được nhãn. */
+    printBlocked: (reason: string) => `Đơn đang tạm giữ (${reason}). Chờ Sale gỡ rồi in nhãn.`,
   },
   cartonsCell: (checked: number, labeled: number, total: number) =>
     `${checked}/${total} đã quét · ${labeled} đã dán nhãn`,
   action: {
     start: "Bắt đầu kiểm thùng",
     complete: "Hoàn tất kiểm thùng",
-    label: "Dán nhãn",
-    labelAll: "Dán nhãn các thùng đã quét",
     print: "In nhãn",
-    printAll: "In nhãn các thùng đã dán",
+    printAll: "In nhãn các thùng đã có nhãn",
+    /** Nút khi còn thùng chưa có nhãn (thùng nhận thêm sau lúc bắt đầu phiên). */
+    printNew: (count: number) => `In nhãn thùng mới (${count})`,
     reprint: "In lại nhãn",
     /** Nhãn LPN (nhãn nhập kho) rách / mất: in lại theo mã LPN rồi quét kiểm (docs 08 §6, 03 §4.1 bước 4). */
     reprintLpn: "In lại nhãn LPN",
@@ -107,9 +109,6 @@ export const CARTON_CHECK_UI_LABELS = {
     pick: "Lấy hàng",
     you: "Bạn",
     waiting: "Chưa bắt đầu",
-    locked: "Đơn đã khoá",
-    lockedYes: "Đã có thùng dán nhãn",
-    lockedNo: "Chưa khoá",
     // Object page ERP (backoffice-erp-ui B10–B11)
     profile: "Hồ sơ phiên kiểm thùng",
     lifecycle: "Vòng đời kiểm thùng",
@@ -130,9 +129,6 @@ export const CARTON_CHECK_UI_LABELS = {
     managerTitle: (name: string) => `${name} đã bắt đầu phiên kiểm thùng này.`,
     managerDescription:
       "Bạn là quản lý kho nên vẫn thao tác được trong phiên này (người bắt đầu không đổi).",
-    lockedTitle: "Đơn đã khoá",
-    lockedDescription:
-      "Đã có thùng được dán nhãn giao hàng: đơn không huỷ được và không đổi được địa chỉ giao.",
     paymentTitle: "Đơn còn đợt thanh toán phải thu trước khi giao",
     paymentDescription: (amount: string) =>
       `Còn ${amount} phải thu trước khi bàn giao (đợt thu "Trước khi giao"). Vẫn kiểm thùng và hoàn tất bình thường; bước bàn giao sẽ bị từ chối cho tới khi đợt này đã thu. Kế toán lập phiếu thu cho đợt này.`,
@@ -160,6 +156,32 @@ export const CARTON_CHECK_UI_LABELS = {
     missing: "Còn thiếu",
     done: "Đủ",
   },
+  /**
+   * Kiểm thùng một bước (SPEC 02/12 §1.1, mục 6): ô trên quét LPN, ô dưới quét mã nhãn vận chuyển. Đạt thì hai ô xoá
+   * trắng, không có nút xác nhận. Câu báo hiện ngay dưới ô, không toast.
+   */
+  pair: {
+    title: "Kiểm thùng",
+    lpnLabel: "Quét mã LPN",
+    lpnPlaceholder: "Quét mã LPN",
+    /** Nút xác nhận cạnh ô (như PickLineConfirmCard) — cho người gõ tay, bấm là gửi như Enter. */
+    lpnConfirm: "Xác nhận LPN",
+    labelConfirm: "Xác nhận nhãn",
+    lpnHint: "Ô trên: quét mã LPN trên thùng rồi nhấn Enter. Quét xong, con trỏ nhảy xuống ô dưới.",
+    labelLabel: "Quét mã nhãn vận chuyển",
+    labelPlaceholder: "Quét mã nhãn vận chuyển",
+    labelHintWaiting: "Hãy quét LPN trước.",
+    labelHint:
+      "Ô dưới: quét mã trên nhãn vận chuyển đã dán rồi nhấn Enter. Quét xong là thùng được kiểm.",
+    labelHintNoLabel: "Thùng chưa có nhãn nên chưa quét nhãn được.",
+    rescanLpn: "Quét lại LPN",
+    done: (lpn: string) => `Thùng ${lpn} đã kiểm xong`,
+    alreadyDone: "Thùng này đã kiểm xong",
+    /** Mạng chưa thông: ô đã xoá, quét lại là đủ (BE không ghi trùng). */
+    notSent: "Chưa gửi được. Quét lại.",
+    /** Đơn treo: chưa in được nhãn nên ô dưới khoá (SPEC §1.4). */
+    heldLocked: (reason: string) => `Đơn đang tạm giữ (${reason}). Chờ Sale gỡ rồi in nhãn.`,
+  },
   scan: {
     title: "Quét LPN từng thùng",
     label: "Quét mã LPN trên thùng",
@@ -182,6 +204,7 @@ export const CARTON_CHECK_UI_LABELS = {
     colQty: "Số cái",
     colStatus: "Trạng thái",
     colLabel: "Nhãn",
+    colLabelCode: "Mã nhãn vận chuyển",
     colSize: "Dài × rộng × cao",
     colWeight: "Khối lượng",
     colShipment: "Lô giao",
@@ -197,6 +220,32 @@ export const CARTON_CHECK_UI_LABELS = {
     removedRemainderClosed: "Sale đã đóng phần còn lại",
     removalNote: (note: string) => `Ghi chú: ${note}`,
     notReceived: "Chưa quét",
+    /** Trạng thái hiện cho người kiểm (SPEC §3), tách từ trạng thái thùng + `labelVerified` + `needsReprint`. */
+    phase: {
+      toCheck: "Chưa kiểm",
+      lpnScanned: "Đã quét LPN — chờ quét nhãn",
+      checked: "Đã kiểm",
+      reprinted: "Đã in lại — quét lại nhãn",
+      needsReprint: "Cần in lại nhãn",
+    },
+    reprintNow: "In lại",
+  },
+  /**
+   * Bản in cả phiên kiểu phiếu lấy hàng (anh chốt 02/12) — mỗi dòng LPN (trái) | mã nhãn vận chuyển (phải), có QR +
+   * Code 128. Nhãn 100 × 150 từng thùng vẫn giữ.
+   */
+  sheet: {
+    action: "In toàn bộ",
+    title: "Phiếu kiểm thùng",
+    description:
+      "Mỗi dòng một thùng: bên trái là mã LPN, bên phải là mã nhãn vận chuyển cần quét; mỗi mã có QR và Code 128.",
+    generate: "Tạo file in",
+    regenerate: "Tạo lại",
+    printNow: "In",
+    download: "Tải xuống",
+    close: "Đóng",
+    preview: "Xem trước phiếu kiểm thùng",
+    fallbackFile: "phieu-kiem-thung.pdf",
   },
   remove: {
     title: (lpn: string) => `Loại thùng ${lpn}`,
@@ -212,11 +261,22 @@ export const CARTON_CHECK_UI_LABELS = {
     description: (version: number) =>
       `Nhãn đang dán (v${version}) sẽ vô hiệu; hệ thống tạo nhãn phiên bản ${version + 1} theo quy cách thùng hiện tại. Nhãn LPN giữ nguyên.`,
     submit: "In lại nhãn",
+    /** Lý do in lại — không bắt buộc (SPEC §1.3, `reason`). */
+    reasonLabel: "Lý do (không bắt buộc)",
+    reasonNone: "Không ghi lý do",
+    reasonNote: "Sau khi in lại, thùng phải quét lại LPN và nhãn mới.",
+    reasons: {
+      TORN: "Nhãn rách",
+      LOST: "Nhãn mất",
+      UNREADABLE: "Mã không đọc được",
+      SPEC_CHANGED: "Đổi quy cách thùng",
+      OTHER: "Lý do khác",
+    },
   },
   labels: {
     title: "Nhãn giao hàng",
     descriptionAll:
-      "Nhãn giao hàng của mọi thùng đã dán nhãn chưa vào lô giao — một trang 100 × 150 mm mỗi thùng.",
+      "Nhãn giao hàng của mọi thùng đã có nhãn chưa vào lô giao — một trang 100 × 150 mm mỗi thùng.",
     descriptionLpns: (lpns: string) =>
       `Nhãn giao hàng của thùng ${lpns} — một trang 100 × 150 mm mỗi thùng.`,
     preview: "Xem trước nhãn giao hàng",
@@ -241,14 +301,15 @@ export const CARTON_CHECK_UI_LABELS = {
     partialUnavailable: "Đủ thùng rồi nên không cần giao một phần.",
     note: "Lý do giao một phần",
     notePlaceholder: "Vd: thùng hư hỏng đã loại, khách đồng ý nhận trước",
-    pendingTitle: "Còn thùng chưa dán nhãn",
+    pendingTitle: "Còn thùng chưa kiểm xong",
     pendingDescription: (lpns: string) =>
-      `Dán nhãn hoặc loại ${lpns} trước khi hoàn tất — mọi thùng phải đã dán nhãn hoặc đã loại.`,
+      `Quét LPN và nhãn vận chuyển của ${lpns} (hoặc loại thùng) trước khi hoàn tất.`,
     nothingTitle: "Chưa có thùng nào đã dán nhãn",
-    nothingDescription: "Dán nhãn ít nhất một thùng (hoặc kiểm đủ rồi dán nhãn) để có gì mà giao.",
+    nothingDescription:
+      "Kiểm xong ít nhất một thùng (quét LPN và nhãn vận chuyển) để có gì mà giao.",
     missingTitle: "Dòng còn thiếu",
     missingLine: (sku: string, labeled: number, wanted: number) =>
-      `${sku}: ${labeled}/${wanted} cái đã dán nhãn`,
+      `${sku}: ${labeled}/${wanted} cái đã kiểm`,
     submitFull: "Hoàn tất kiểm thùng",
     submitPartial: "Giao một phần",
     resultTitle: "Đã tạo lô giao",
@@ -279,7 +340,7 @@ export const CARTON_CHECK_UI_LABELS = {
 export const CARTON_CHECK_TOAST_MESSAGES = {
   started: "Đã bắt đầu kiểm thùng đơn này",
   handedOver: "Đã giao phiên kiểm thùng cho người khác",
-  labeled: "Đã dán nhãn các thùng",
+  labeled: "Đã phát nhãn cho các thùng",
   reprinted: "Đã in lại nhãn — nhãn cũ vô hiệu",
   removed: "Đã loại thùng — thùng chờ cất vào khu cách ly",
   shipped: "Đã tạo lô giao",
@@ -291,6 +352,8 @@ export const CARTON_CHECK_TOAST_MESSAGES = {
 export const CARTON_CHECK_FIELD_MESSAGES = {
   lpnRequired: "Nhập hoặc quét mã LPN",
   lpnTooLong: `LPN tối đa ${CARTON_CHECK_LIMITS.lpnMax} ký tự`,
+  labelCodeRequired: "Quét mã trên nhãn vận chuyển",
+  labelCodeTooLong: `Mã nhãn tối đa ${CARTON_CHECK_LIMITS.labelCodeMax} ký tự`,
   noteRequired: "Ghi lý do giao một phần",
   noteTooLong: `Tối đa ${CARTON_CHECK_LIMITS.noteMax} ký tự`,
 } as const;
@@ -306,8 +369,7 @@ export const CARTON_CHECK_ERROR_MESSAGES = {
     "Chưa lấy hàng xong — kiểm thùng chỉ bắt đầu khi mọi thùng đã ở khu xuất hàng. Thùng ở khu chờ xuất thì quản lý kho phải chuyển cả tác vụ sang khu xuất hàng.",
   PACKING_TAKEN:
     "Phiên kiểm thùng này do nhân viên khác bắt đầu — chỉ người bắt đầu hoặc quản lý kho thao tác tiếp.",
-  PACK_STATE_CONFLICT:
-    "Trạng thái phiên kiểm thùng hoặc của đơn đã đổi (đơn đã huỷ, hoặc thùng đã bị loại) nên không thực hiện được. Dữ liệu đã được tải lại.",
+  PACK_STATE_CONFLICT: "Phiên kiểm thùng đã đổi, chưa làm được. Đã tải lại.",
   // Chỉ khi BE không gửi `details.holdReason`: câu theo từng lý do ở `CARTON_CHECK_HOLD_ERROR_MESSAGES`
   PACK_ORDER_ON_HOLD:
     "Đơn đang treo nên chưa dán nhãn hoặc hoàn tất kiểm thùng được — hỏi Sale gỡ treo (kèm ghi chú) rồi làm tiếp.",
@@ -323,6 +385,46 @@ export const CARTON_CHECK_ERROR_MESSAGES = {
   OUT_OF_DATA_SCOPE: "Đơn này thuộc kho ngoài phạm vi bạn được thao tác.",
   ORDER_CANCELLED: "Đơn hàng đã huỷ nên phiên kiểm thùng đã đóng.",
 } as const;
+
+/**
+ * Mã lỗi quét nhãn vận chuyển (SPEC 02/12 §1.2, mục 6) không cần dữ kiện kèm theo. Anh chốt 02/12: nhãn ở ô dưới phải là
+ * nhãn của ĐÚNG thùng vừa quét (không đổi chỗ), mã thiếu `-V<n>` coi như bản mới nhất → không có
+ * `LABEL_SKU_MISMATCH`, `LABEL_ALREADY_BOUND`, `LABEL_VERSION_MISSING`.
+ */
+export const CARTON_LABEL_SCAN_ERROR_MESSAGES = {
+  LABEL_SCANNED_AS_LPN: "Đây là nhãn vận chuyển. Ô trên quét mã LPN.",
+  LPN_SCANNED_AS_LABEL: "Đây là mã LPN. Ô dưới quét mã nhãn vận chuyển.",
+  LABEL_NOT_IN_SESSION: "Nhãn này không thuộc đơn này.",
+  LABEL_CARTON_REMOVED: "Thùng đã loại",
+  LABEL_REPRINT_NEEDED: "Thùng này cần in lại nhãn",
+  LPN_NOT_SCANNED_FIRST: "Hãy quét LPN trước",
+  PACKING_SESSION_COMPLETED: "Phiên kiểm đã xong — quét nhãn mới khi xếp xe",
+  LABEL_NOT_PRINTED: "Thùng chưa có nhãn. Bấm In nhãn.",
+} as const;
+
+/** Câu có dữ kiện từ `details` / `fieldErrors` của BE; thiếu dữ kiện thì câu chung (không bịa số). */
+export const CARTON_LABEL_SCAN_DETAIL_MESSAGES = {
+  LABEL_VOIDED: {
+    withVersions: (oldVersion: string, currentVersion: string) =>
+      `Nhãn cũ (v${oldVersion}). Dùng nhãn mới v${currentVersion}, bóc nhãn cũ.`,
+    withCurrent: (currentVersion: string) =>
+      `Nhãn cũ. Dùng nhãn mới v${currentVersion}, bóc nhãn cũ.`,
+    generic: "Nhãn cũ. Dùng nhãn mới, bóc nhãn cũ.",
+  },
+  LABEL_NOT_FOR_CARTON: {
+    withLpn: (lpn: string) => `Nhãn của thùng khác (thùng ${lpn}).`,
+    generic: "Nhãn của thùng khác.",
+  },
+} as const;
+
+/** Lý do in lại nhãn (BE `reason`, SPEC §1.3). */
+export const CARTON_LABEL_REPRINT_REASONS = [
+  "TORN",
+  "LOST",
+  "UNREADABLE",
+  "SPEC_CHANGED",
+  "OTHER",
+] as const;
 
 /**
  * `PACK_ORDER_ON_HOLD` (409, WF4-K2) theo lý do treo BE gửi trong `details.holdReason`: nói lý do và AI gỡ — dán nhãn và
@@ -387,6 +489,12 @@ export const CARTON_CHECK_STALE_ERROR_CODES = [
   "PACKING_INCOMPLETE",
   "PACK_NOTHING_TO_SHIP",
   "ORDER_CANCELLED",
+  // Mục 6: nhãn / thùng đã đổi ở nơi khác (nhãn in lại, thùng loại) → tải lại phiên
+  "LABEL_VOIDED",
+  "LABEL_CARTON_REMOVED",
+  "LABEL_NOT_PRINTED",
+  "LABEL_REPRINT_NEEDED",
+  "PACKING_SESSION_COMPLETED",
 ] as const;
 
 /** Tên field BE (`FieldError.field`) của `VALIDATION_FAILED` → câu tiếng Việt. */

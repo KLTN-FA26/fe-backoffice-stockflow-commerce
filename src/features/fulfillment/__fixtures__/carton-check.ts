@@ -20,7 +20,7 @@ export function apiCarton(overrides: Partial<ApiCarton> = {}): ApiCarton {
   return {
     packageId: "p-1",
     packageNo: 1,
-    labelCode: "SO-20261010-000431-1",
+    labelCode: "SO-20261010-000431-C1",
     lpn: "LPN000001",
     pickLineId: "pl-1",
     orderLineId: LINE_A_ID,
@@ -28,6 +28,8 @@ export function apiCarton(overrides: Partial<ApiCarton> = {}): ApiCarton {
     quantity: 10,
     status: "TO_CHECK",
     labelVersion: 0,
+    labelVerified: false,
+    needsReprint: false,
     rotatable: true,
     ...overrides,
   };
@@ -40,6 +42,8 @@ export const labeledCarton = (overrides: Partial<ApiCarton> = {}) =>
     checkedAt: "2026-10-10T03:00:00Z",
     labeledAt: "2026-10-10T03:05:00Z",
     labelVersion: 1,
+    labelBarcode: `${overrides.labelCode ?? "SO-20261010-000431-C1"}-V${overrides.labelVersion ?? 1}`,
+    labelVerified: true,
     lengthCm: 40,
     widthCm: 30,
     heightCm: 25,
@@ -95,11 +99,12 @@ export function apiSession(overrides: Partial<CartonCheckSessionDto> = {}): Cart
         pickLineId: "pl-2",
         orderLineId: LINE_B_ID,
         sku: "MUG-WHT-11",
-        labelCode: "SO-20261010-000431-2",
+        labelCode: "SO-20261010-000431-C2",
       }),
     ],
     shipments: [],
     skusWithoutCartonSpec: [],
+    labelsToPrint: 0,
     ...overrides,
   };
 }
@@ -134,7 +139,7 @@ export const allLabeledSession = () =>
         pickLineId: "pl-2",
         orderLineId: LINE_B_ID,
         sku: "MUG-WHT-11",
-        labelCode: "SO-20261010-000431-2",
+        labelCode: "SO-20261010-000431-C2",
       }),
     ],
   });

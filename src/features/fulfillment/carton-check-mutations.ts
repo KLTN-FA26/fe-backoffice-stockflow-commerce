@@ -20,10 +20,12 @@ import {
   checkCarton,
   completeCartonCheck,
   handOverCartonCheck,
+  getPackingSheet,
   labelCartons,
   printShippingLabels,
   removeCarton,
   reprintCartonLabel,
+  scanCartonLabel,
   startCartonCheck,
 } from "./carton-check-api";
 import { isStaleCartonCheckError } from "./carton-check-errors";
@@ -34,6 +36,7 @@ import { putBackKeys } from "./queries";
 
 import type {
   CartonCheckSession,
+  CartonLabelScanInput,
   CartonRemovalInput,
   CartonReprintInput,
   CartonScanInput,
@@ -103,11 +106,20 @@ export const useCheckCarton = withCartonCheck(
   asSession,
 );
 
+/** Phát nhãn (mục 6): không toast — hộp in PDF mở ngay sau đó là phản hồi. */
 export const useLabelCartons = withCartonCheck(
   createMutation<CartonSelectionInput, CartonCheckSession>(labelCartons, {
-    // Thùng đầu tiên dán nhãn khoá đơn (BR-04) → màn đơn thấy đơn không huỷ được nữa
+    // Lần phát nhãn đầu khoá đơn (BR-04) → màn đơn thấy đơn không huỷ được nữa
     invalidate: [cartonCheckKeys.queues(), ...TASK_AND_ORDER_KEYS],
-    successMessage: TOAST.labeled,
+    showErrorToast: false,
+  }),
+  asSession,
+);
+
+/** Quét nhãn vận chuyển ở ô dưới: không toast, ô quét tự hiện câu báo ngay dưới ô (người dùng lớn tuổi). */
+export const useScanCartonLabel = withCartonCheck(
+  createMutation<CartonLabelScanInput, CartonCheckSession>(scanCartonLabel, {
+    invalidate: [cartonCheckKeys.queues()],
     showErrorToast: false,
   }),
   asSession,
@@ -137,6 +149,11 @@ export const usePrintShippingLabels = withCartonCheck(
   createMutation<CartonSelectionInput, ShippingLabelsPdf>(printShippingLabels, {
     showErrorToast: false,
   }),
+);
+
+/** Chỉ tạo file PDF phiếu cả phiên — BE không đổi gì. */
+export const usePrintPackingSheet = withCartonCheck(
+  createMutation<string, ShippingLabelsPdf>(getPackingSheet, { showErrorToast: false }),
 );
 
 /** Toast của kết quả hoàn tất: giao một phần (phiên còn In Progress) / xong cả đơn (Completed). */

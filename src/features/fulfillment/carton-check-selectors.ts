@@ -42,10 +42,18 @@ export const isLiveCarton = (carton: Pick<Carton, "status">): boolean =>
 export const isChecked = (carton: Pick<Carton, "status">): boolean =>
   carton.status === CARTON_STATUS.CHECKED || carton.status === CARTON_STATUS.LABELED;
 
+/**
+ * Thùng đã kiểm xong ở mục 6: đã quét cặp LPN + nhãn (`LABELED`) VÀ đúng phiên bản nhãn mới nhất. Thùng đã in lại mà
+ * chưa quét lại nhãn mới KHÔNG tính (SPEC 02/12 §1.1 bước 5).
+ */
+export const isVerified = (carton: Pick<Carton, "status" | "labelVerified">): boolean =>
+  carton.status === CARTON_STATUS.LABELED && carton.labelVerified;
+
 export interface CartonProgress {
   total: number;
   /** Đã quét (kể cả đã dán nhãn) — cùng cách đếm với `checkedCount` của hàng chờ. */
   checked: number;
+  /** Đã kiểm xong: đã quét nhãn vận chuyển mới nhất (`isVerified`). */
   labeled: number;
   removed: number;
 }
@@ -55,7 +63,7 @@ export function cartonProgress(session: Pick<CartonCheckSession, "cartons">): Ca
   return {
     total: live.length,
     checked: live.filter(isChecked).length,
-    labeled: live.filter((carton) => carton.status === CARTON_STATUS.LABELED).length,
+    labeled: live.filter(isVerified).length,
     removed: session.cartons.filter((carton) => carton.status === CARTON_STATUS.REMOVED).length,
   };
 }
@@ -66,7 +74,7 @@ export const isLineComplete = (
 ): boolean => line.labeledUnits >= line.wantedUnits;
 
 export interface CompletionReadiness {
-  /** Thùng còn To Check / Checked: BE chặn (`PACKING_INCOMPLETE`) tới khi dán nhãn hoặc loại. */
+  /** Thùng chưa kiểm xong (chưa quét LPN, hoặc chưa quét nhãn mới nhất): BE chặn (`PACKING_INCOMPLETE`) tới khi xong hoặc loại. */
   pending: Carton[];
   /** Thùng đã dán nhãn chưa vào shipment — sẽ thành shipment mới. */
   toShip: Carton[];
@@ -77,18 +85,20 @@ export interface CompletionReadiness {
 }
 
 /**
- * Điều kiện hoàn tất (BE `CartonCheck.complete`, docs 08 §4.4 bước 8): mọi thùng Labeled hoặc Removed; có ít nhất một
+ * Điều kiện hoàn tất (BE `CartonCheck.complete`, docs 08 §4.4 bước 8; mục 6: mọi thùng đã quét nhãn mới nhất): mọi thùng Labeled hoặc Removed; có ít nhất một
  * thùng Labeled chưa vào shipment; thiếu so với dòng đơn của đợt giao thì chỉ giao một phần kèm ghi chú. BE vẫn là nơi
  * quyết (409 `PACKING_INCOMPLETE` / `PACK_NOTHING_TO_SHIP` / `PACK_PARTIAL_NOT_ALLOWED`).
  */
 export function completionReadiness(session: CartonCheckSession): CompletionReadiness {
   const cartons = sortedCartons(session);
+  // Mục 6 (SPEC 02/12 §1.1 bước 5): thùng đã in lại mà chưa quét nhãn mới cũng chưa xong
   const pending = cartons.filter(
-    (carton) => carton.status === CARTON_STATUS.TO_CHECK || carton.status === CARTON_STATUS.CHECKED,
+    (carton) =>
+      carton.status === CARTON_STATUS.TO_CHECK ||
+      carton.status === CARTON_STATUS.CHECKED ||
+      (carton.status === CARTON_STATUS.LABELED && !carton.labelVerified && !carton.shipmentId),
   );
-  const toShip = cartons.filter(
-    (carton) => carton.status === CARTON_STATUS.LABELED && !carton.shipmentId,
-  );
+  const toShip = cartons.filter((carton) => isVerified(carton) && !carton.shipmentId);
   const missing = session.lines.filter((line) => line.wantedUnits > 0 && !isLineComplete(line));
   const ready = pending.length === 0 && toShip.length > 0;
   return {

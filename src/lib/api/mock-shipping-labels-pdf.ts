@@ -27,19 +27,24 @@ function pageText(order: Order, carton: MockCarton): string {
     .join("\n");
 }
 
-export function mockShippingLabelsPdf(order: Order, cartons: readonly MockCarton[]): Blob {
-  const pages = cartons.length;
+interface MockPdfPage {
+  width: number;
+  height: number;
+  text: string;
+}
+
+/** PDF tối thiểu hợp lệ, mỗi trang một khung chữ Helvetica. */
+function buildPdf(pages: readonly MockPdfPage[]): Blob {
   // Đối tượng: 1 catalog, 2 pages, 3 font, rồi mỗi trang một cặp (page, content)
   const objects: string[] = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    `<< /Type /Pages /Kids [${cartons.map((_, i) => `${4 + i * 2} 0 R`).join(" ")}] /Count ${pages} >>`,
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
-  cartons.forEach((carton, i) => {
-    const text = pageText(order, carton);
+  pages.forEach((page, i) => {
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`,
-      `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`,
+      `<< /Length ${page.text.length} >>\nstream\n${page.text}\nendstream`,
     );
   });
   let body = "%PDF-1.4\n";
@@ -53,4 +58,31 @@ export function mockShippingLabelsPdf(order: Order, cartons: readonly MockCarton
   body += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return new Blob([body], { type: "application/pdf" });
+}
+
+export function mockShippingLabelsPdf(order: Order, cartons: readonly MockCarton[]): Blob {
+  return buildPdf(
+    cartons.map((carton) => ({ width: PAGE_W, height: PAGE_H, text: pageText(order, carton) })),
+  );
+}
+
+/** A4 theo điểm PDF. */
+const A4_W = 595;
+const A4_H = 842;
+
+/**
+ * Mock phiếu cả phiên: mỗi dòng một thùng, LPN bên trái, mã nhãn vận chuyển bên phải (BE
+ * thật vẽ thêm QR + Code 128 như phiếu lấy hàng).
+ */
+export function mockPackingSheetPdf(order: Order, cartons: readonly MockCarton[]): Blob {
+  const rows = cartons.map((carton, i) => {
+    const y = A4_H - 100 - i * 22;
+    const code = carton.labelVersion > 0 ? `${carton.labelCode}-V${carton.labelVersion}` : "";
+    return (
+      `BT /F1 12 Tf 40 ${y} Td (${escape(carton.lpn)}) Tj ET\n` +
+      `BT /F1 12 Tf 300 ${y} Td (${escape(code)}) Tj ET`
+    );
+  });
+  const head = `BT /F1 14 Tf 40 ${A4_H - 50} Td (${escape(order.orderNumber)} - LPN | shipping label code) Tj ET`;
+  return buildPdf([{ width: A4_W, height: A4_H, text: [head, ...rows].join("\n") }]);
 }

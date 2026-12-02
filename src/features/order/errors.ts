@@ -114,6 +114,8 @@ export const ORDER_STALE_ERROR_CODES: readonly string[] = [
   "DELIVERY_MODE_LOCKED",
   // WF04 G2 (docs 08 BR-04): thùng đầu tiên vừa được dán nhãn / đơn đã sang bước khác — tải lại, nút đổi địa chỉ tự ẩn
   "ORDER_ADDRESS_LOCKED",
+  // Thùng đầu tiên đã quét lên xe — huỷ / đổi địa chỉ không còn; tải lại, nút tự ẩn
+  "ORDER_ALREADY_LOADING",
   // Docs 17 §4.2 bước 2, BR-22: đơn đã đổi bước / đã giữ hàng ở kho hiện tại — tải lại, thẻ "Kho xuất" hiện đúng trạng thái
   "ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED",
   "ORDER_SHIPPING_WAREHOUSE_LOCKED",

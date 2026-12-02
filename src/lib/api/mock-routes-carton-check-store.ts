@@ -66,6 +66,8 @@ function labelSeeded(carton: MockCarton, at: string): void {
     checkedAt: at,
     labeledAt: at,
     labelVersion: 1,
+    labelVerifiedVersion: 1,
+    labelVerifiedAt: at,
     lengthCm: MOCK_CARTON_SPEC.lengthCm,
     widthCm: MOCK_CARTON_SPEC.widthCm,
     heightCm: MOCK_CARTON_SPEC.heightCm,
@@ -116,7 +118,8 @@ export async function receiveCartons(session: MockCheckSession, task: MockTask):
     session.cartons.push({
       packageId: `${session.taskId}-ctn-${packageNo}`,
       packageNo,
-      labelCode: `${session.orderNumber}-${packageNo}`,
+      // Mục 6: mã nhãn gốc `<số đơn>-C<n>` (SPEC 02/12 §3); mã quét = `<labelCode>-V<phiên bản>`
+      labelCode: `${session.orderNumber}-C${packageNo}`,
       lpn: line.lpn,
       pickLineId: line.lineId,
       orderLineId: line.orderLineId,

@@ -45,6 +45,7 @@ export function CartonCheckStatusCard({
   actor,
   waitingPick,
   task,
+  onStarted,
 }: {
   session: CartonCheckSession;
   access: CartonCheckAccess;
@@ -53,6 +54,8 @@ export function CartonCheckStatusCard({
   waitingPick: boolean;
   /** Task đọc được (cần fulfillment-pick-lists:READ) — biết người được gán lấy hàng để hỏi lại khi người khác bắt đầu. */
   task?: FulfillmentTask;
+  /** Phiên vừa bắt đầu (xem `StartCheckButton`). */
+  onStarted?: () => void;
 }) {
   const href = useWorkspaceHref();
   const [dialog, setDialog] = useState<"complete" | "handover" | null>(null);
@@ -69,6 +72,7 @@ export function CartonCheckStatusCard({
                 ? { label: assigneeLabel(task.assignedUserId, task.assignedUserName, actor.userId) }
                 : null
             }
+            onStarted={onStarted}
           />
         )}
         {access.canWork && (

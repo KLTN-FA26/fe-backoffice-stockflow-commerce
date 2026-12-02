@@ -19,6 +19,15 @@ function apiError(status: number, code: string, message = "server message in Eng
   return new ApiError(status, code, message, undefined, "corr-123");
 }
 
+describe("ORDER_ALREADY_LOADING — đơn đã lên xe", () => {
+  it("câu tiếng Việt cố định, tải lại đơn (stale)", () => {
+    expect(ORDER_ERROR_MESSAGES.ORDER_ALREADY_LOADING).toBe(
+      "Đơn đã lên xe, không huỷ hay đổi địa chỉ được",
+    );
+    expect(orderErrorCategory(apiError(409, "ORDER_ALREADY_LOADING"))).toBe("stale");
+  });
+});
+
 describe("adminCancelErrorView — branch theo errorCode BE", () => {
   it.each(["ORDER_NOT_CANCELLABLE", "CONFLICT"])(
     "%s (BE BR-031 + BR-ORD-004: đơn đã huỷ / đã đóng gói / không còn cạnh huỷ) → câu trung lập, không đoán lý do",

@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  ORDER_ACTION_LABELS,
   ORDER_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -190,13 +189,18 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
     expect(await screen.findByText("Bạn chỉ có quyền xem đơn hàng.")).toBeInTheDocument();
   });
 
-  it("đơn PACKED + quyền huỷ nhưng không giữ đơn → hướng dẫn đi luồng trả hàng (BR-ORD-004), không nói 'đã giao'", async () => {
-    await renderDetail(CANCEL_ONLY, () => withStatus("PACKED"));
+  it("đơn PACKED đã lên xe + quyền huỷ → một dòng 'Đơn đã lên xe…', không nói 'đã giao'", async () => {
+    await renderDetail(CANCEL_ONLY, () => apiOrderWith({ status: "PACKED", loadingStarted: true }));
     expect(
-      await screen.findByText(
-        "Đơn đã đóng gói / bàn giao vận chuyển — không huỷ được, xử lý qua luồng trả hàng.",
-      ),
+      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
     ).toBeInTheDocument();
+  });
+
+  it("đơn PACKED chưa lên xe + quyền huỷ → vẫn có Huỷ đơn (LC-HUY)", async () => {
+    await renderDetail(CANCEL_ONLY, () =>
+      apiOrderWith({ status: "PACKED", loadingStarted: false }),
+    );
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
   it("đơn PICKING + Sales (sales-order-holds:UPDATE + quyền huỷ) → có Huỷ đơn và Giữ đơn", async () => {
@@ -212,9 +216,12 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
         holdReason: "ADDRESS",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
-    expect(await screen.findByText(/Đơn đang tạm giữ — việc gỡ giữ/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/bàn giao vận chuyển/)).not.toBeInTheDocument();
   });
 
@@ -696,30 +703,6 @@ describe("OrderDetail — Giữ đơn", () => {
     expect(await orderActionOrNull("Giữ đơn")).toBeNull();
   });
 
-  it("đơn đã có thùng dán nhãn: chọn ADDRESS hiện cảnh báo địa chỉ đã khoá; chọn lý do khác thì không (WF4-K2)", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => ({
-      ...withStatus("PICKING"),
-      firstLabeledAt: "2026-11-10T02:00:00Z",
-    }));
-    const user = userEvent.setup();
-
-    await user.click(await orderAction("Giữ đơn"));
-    await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / hãng vận chuyển không giao tới");
-    expect(screen.getByText(ORDER_ACTION_LABELS.hold.addressLockedWarning)).toBeInTheDocument();
-
-    await pickSelectOption(user, /Lý do giữ/, "Vấn đề thanh toán");
-    expect(screen.queryByText(ORDER_ACTION_LABELS.hold.addressLockedWarning)).toBeNull();
-  });
-
-  it("đơn chưa dán nhãn: chọn ADDRESS không có cảnh báo (WF4-K2)", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("PICKING"));
-    const user = userEvent.setup();
-
-    await user.click(await orderAction("Giữ đơn"));
-    await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / hãng vận chuyển không giao tới");
-    expect(screen.queryByText(ORDER_ACTION_LABELS.hold.addressLockedWarning)).toBeNull();
-  });
-
   it("chọn lý do + ghi chú → POST /hold {reasonCode, note}, đóng dialog", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("PICKING"));
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
@@ -1016,13 +999,14 @@ describe("OrderDetail — số liệu BE luôn gửi (0 khi chưa có lô / chư
 });
 
 describe("OrderDetail — huỷ khi đã đóng gói (BE Order#requireNotPacked)", () => {
-  it("đơn ON_HOLD giữ từ PACKED (có packedAt) → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
+  it("đơn ON_HOLD giữ từ PACKED, đã lên xe → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
       apiOrderWith({
         status: "ON_HOLD",
         holdReason: "FRAUD",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
 

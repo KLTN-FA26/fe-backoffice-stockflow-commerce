@@ -14,13 +14,14 @@ import { registerMockRoute } from "./mock-adapter";
 import {
   checkMockCarton,
   findMockCarton,
-  labelMockCartons,
+  issueMockLabels,
   planMockCompletion,
   removeMockCarton,
   reprintMockCarton,
+  verifyMockLabel,
 } from "./mock-carton-check-session";
 import { PackError } from "./mock-pack-error";
-import { mockShippingLabelsPdf } from "./mock-shipping-labels-pdf";
+import { mockPackingSheetPdf, mockShippingLabelsPdf } from "./mock-shipping-labels-pdf";
 import { builtCheckSessions, getCheckSession } from "./mock-routes-carton-check-store";
 import {
   omitUndefined,
@@ -73,6 +74,8 @@ const WORKABLE = ["READY_TO_FULFILL", "PICKING", "PARTIALLY_FULFILLED"];
 const QUEUED = ["PENDING", "IN_PROGRESS"];
 const SELECTION_MAX = 500;
 const LPN_MAX = 30;
+const LABEL_CODE_MAX = 60;
+const REPRINT_REASONS = ["TORN", "LOST", "UNREADABLE", "SPEC_CHANGED", "OTHER"];
 
 type Failure = ReturnType<typeof beError>;
 type Reply = { status: number; data: unknown; headers: Record<string, string> };
@@ -87,7 +90,7 @@ interface Ctx {
 
 const asFailure = (error: unknown): Failure => {
   if (error instanceof PackError)
-    return beError(error.status, error.code, error.message, error.fields);
+    return beError(error.status, error.code, error.message, error.fields, error.details);
   throw error;
 };
 
@@ -341,7 +344,24 @@ function registerSessionWrites(): void {
     write(config, (ctx) => {
       const lpns = selectionOf(config);
       if (!Array.isArray(lpns)) return lpns;
-      labelMockCartons(ctx.session, lpns, specsOf(ctx.session), new Date().toISOString());
+      issueMockLabels(ctx.session, lpns, specsOf(ctx.session), new Date().toISOString());
+      return beOk(view(ctx));
+    }),
+  );
+
+  // Mục 6 (SPEC 02/12 §3): ô dưới của trạm kiểm — ghép LPN với mã nhãn vận chuyển
+  registerMockRoute("POST", `${TASK}/carton-label-scans`, (config) =>
+    write(config, (ctx) => {
+      const body = parseJsonBody(config.data);
+      const lpn = readString(body.lpn);
+      const labelCode = readString(body.labelCode);
+      const invalid = (field: string, message: string) =>
+        beError(400, "VALIDATION_FAILED", "Invalid request data", [{ field, message }]);
+      if (!lpn.trim() || lpn.length > LPN_MAX) return invalid("lpn", "must not be blank");
+      if (!labelCode.trim() || labelCode.length > LABEL_CODE_MAX) {
+        return invalid("labelCode", "must not be blank");
+      }
+      verifyMockLabel(ctx.session, lpn, labelCode, new Date().toISOString());
       return beOk(view(ctx));
     }),
   );
@@ -357,6 +377,12 @@ function registerCartonWrites(): void {
         if (fromVersion !== undefined && fromVersion < 1) {
           return beError(400, "VALIDATION_FAILED", "Invalid request data", [
             { field: "fromVersion", message: "must be at least 1" },
+          ]);
+        }
+        const reason = readString(readParams(config).reason);
+        if (reason && !REPRINT_REASONS.includes(reason)) {
+          return beError(400, "VALIDATION_FAILED", "Invalid request data", [
+            { field: "reason", message: "unknown reprint reason" },
           ]);
         }
         const lpn = lpnParam(config);
@@ -382,31 +408,33 @@ function registerCartonWrites(): void {
   );
 
   // BE: nhãn giao hàng dạng PDF (mỗi thùng một trang). Chỉ cần packing:READ; không đổi gì ở BE.
+  // Mục 6 (SPEC 02/12 §3): không body = mọi thùng đã có nhãn, chưa loại, chưa vào shipment; có `lpns` = đúng các thùng đó
+  // (kể cả thùng đã vào shipment, để in lại); thùng chưa có nhãn → LABEL_NOT_PRINTED.
   registerMockRoute("POST", `${TASK}/shipping-labels`, async (config) => {
     const ctx = await load(config, READ_LABELS, false);
     if (failed(ctx)) return ctx;
     const lpns = selectionOf(config);
     if (!Array.isArray(lpns)) return lpns;
     try {
+      const notPrinted = (lpn: string) =>
+        new PackError(409, "LABEL_NOT_PRINTED", `Carton ${lpn} has no label yet`);
       const chosen =
         lpns.length === 0
-          ? ctx.session.cartons.filter((c) => c.status === "LABELED" && !c.shipmentId)
+          ? ctx.session.cartons.filter(
+              (c) => c.status !== "REMOVED" && c.labelVersion > 0 && !c.shipmentId,
+            )
           : lpns.map((lpn) => {
               const carton = findMockCarton(ctx.session, lpn);
-              if (carton.status !== "LABELED") {
-                throw new PackError(
-                  409,
-                  "CARTON_NOT_CHECKED",
-                  `Carton ${carton.lpn} is ${carton.status}: only a labelled carton has a shipping label to print`,
-                );
+              if (carton.status === "REMOVED" || carton.labelVersion === 0) {
+                throw notPrinted(carton.lpn);
               }
               return carton;
             });
       if (chosen.length === 0) {
         throw new PackError(
           409,
-          "CARTON_NOT_CHECKED",
-          `No labelled carton of order ${ctx.order.orderNumber} waits to ship`,
+          "LABEL_NOT_PRINTED",
+          `No carton of order ${ctx.order.orderNumber} has a label to print`,
         );
       }
       return {
@@ -420,6 +448,26 @@ function registerCartonWrites(): void {
     } catch (error) {
       return asFailure(error);
     }
+  });
+
+  // Phiếu cả phiên (LPN | mã nhãn vận chuyển). Đường dẫn chưa có trong SPEC §3 — BE xác nhận.
+  registerMockRoute("GET", `${TASK}/packing-sheet`, async (config) => {
+    const ctx = await load(config, READ_LABELS, false);
+    if (failed(ctx)) return ctx;
+    const rows = ctx.session.cartons.filter((c) => c.status !== "REMOVED" && c.labelVersion > 0);
+    if (rows.length === 0) {
+      return asFailure(
+        new PackError(409, "LABEL_NOT_PRINTED", "No carton of this order has a label yet"),
+      );
+    }
+    return {
+      status: 200,
+      data: mockPackingSheetPdf(ctx.order, rows),
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="packing-sheet-${ctx.order.orderNumber}.pdf"`,
+      },
+    };
   });
 }
 

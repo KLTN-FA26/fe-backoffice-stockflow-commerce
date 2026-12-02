@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { CartonStatus, PackStatus } from "@/constants";
+import type { CARTON_LABEL_REPRINT_REASONS, CartonStatus, PackStatus } from "@/constants";
 import type {
   beCartonCheckLineSchema,
   beCartonCheckQueueRowSchema,
@@ -19,6 +19,8 @@ export type CartonShipment = z.infer<typeof beCartonShipmentSchema>;
 export type CartonPaymentDue = z.infer<typeof beCartonPaymentDueSchema>;
 
 /* ── Model FE: trạng thái đổi 1-1 sang tên hiển thị nguyên văn docs, giá trị lạ → "Unknown" ── */
+
+export type CartonLabelReprintReason = (typeof CARTON_LABEL_REPRINT_REASONS)[number];
 
 export type SessionStatus = PackStatus | "Unknown";
 export type CartonDisplayStatus = CartonStatus | "Unknown";
@@ -54,6 +56,16 @@ export interface CartonScanInput {
   lpn: string;
 }
 
+export interface CartonLabelScanInput {
+  taskId: string;
+  /** LPN của thùng vừa quét ở ô trên. */
+  lpn: string;
+  /** Mã trên nhãn vận chuyển (`…-C<n>-V<v>`) quét ở ô dưới. */
+  labelCode: string;
+  /** `Idempotency-Key` — gửi lại đúng nội dung sau lỗi mạng không ghi hai lần. */
+  idempotencyKey?: string;
+}
+
 export interface CartonSelectionInput {
   taskId: string;
   /** Thùng được chọn; bỏ trống = mọi thùng liên quan (đã quét để dán nhãn / đã dán để in). */
@@ -72,6 +84,8 @@ export interface CartonReprintInput {
   lpn: string;
   /** Phiên bản nhãn đang dán — gửi lại sau lỗi mạng không tạo thêm một phiên bản nữa. */
   fromVersion: number;
+  /** Lý do in lại — không bắt buộc (SPEC 02/12 §1.3). */
+  reason?: CartonLabelReprintReason;
 }
 
 export interface CompleteCartonCheckInput {
