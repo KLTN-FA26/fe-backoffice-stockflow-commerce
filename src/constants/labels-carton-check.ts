@@ -388,7 +388,7 @@ export const CARTON_LABEL_SCAN_DETAIL_MESSAGES = {
     generic: "Nhãn cũ. Dùng nhãn mới, bóc nhãn cũ.",
   },
   LABEL_NOT_FOR_CARTON: {
-    withLpn: (lpn: string) => `Nhãn này của thùng ${lpn}, không phải thùng vừa quét.`,
+    withLpn: (lpn: string) => `Nhãn của thùng khác (thùng ${lpn}).`,
     generic: "Nhãn của thùng khác.",
   },
 } as const;

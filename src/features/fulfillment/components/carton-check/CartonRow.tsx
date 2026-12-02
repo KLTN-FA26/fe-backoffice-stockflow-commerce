@@ -14,7 +14,7 @@ import type { CartonActions } from "@/features/fulfillment/carton-check-lifecycl
 import type { Carton } from "@/features/fulfillment/carton-check-types";
 
 const L = UI_LABELS.cartonCheck.cartons;
-const TD = "px-3 py-2 text-[0.8125rem] align-top";
+const TD = "px-2 py-2 text-[0.8125rem] align-top";
 /** Mã (LPN, SKU, lô) luôn một dòng — không bẻ giữa chừng, bảng cuộn ngang thay vì ép mã xuống 3 dòng. */
 const CODE_TD = `${TD} whitespace-nowrap`;
 

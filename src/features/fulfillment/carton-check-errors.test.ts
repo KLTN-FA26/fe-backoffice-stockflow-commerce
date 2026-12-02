@@ -207,7 +207,7 @@ describe("cartonCheckErrorMessage — lỗi quét nhãn vận chuyển (SPEC 02/
 
   it("LABEL_NOT_FOR_CARTON nêu LPN của thùng có nhãn đó; thiếu details → 'Nhãn của thùng khác.'", () => {
     expect(cartonCheckErrorMessage(withDetails("LABEL_NOT_FOR_CARTON", { lpn: "LPN-7" }))).toBe(
-      "Nhãn này của thùng LPN-7, không phải thùng vừa quét.",
+      "Nhãn của thùng khác (thùng LPN-7).",
     );
     expect(cartonCheckErrorMessage(apiError(409, "LABEL_NOT_FOR_CARTON"))).toBe(
       "Nhãn của thùng khác.",
