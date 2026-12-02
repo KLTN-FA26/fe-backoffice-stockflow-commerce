@@ -50,7 +50,8 @@ describe("Bắt đầu kiểm thùng — người được gán lấy hàng khá
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: L.startConfirm.confirm }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(START));
-    expect(post).toHaveBeenCalledTimes(1);
+    // packing-start once; the label issue that follows the start (carton-labels, 08 mục 6) is a separate call.
+    expect(post.mock.calls.filter(([path]) => path === START)).toHaveLength(1);
   });
 
   it("chính người được gán bắt đầu → không hỏi, gọi thẳng", async () => {
