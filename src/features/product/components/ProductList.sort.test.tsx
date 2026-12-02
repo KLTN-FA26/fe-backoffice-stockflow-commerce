@@ -125,4 +125,18 @@ describe("ProductList — sắp xếp phía server (thứ tự mặc định do 
     for (const params of productCalls(get)) expect(params.has("sort")).toBe(false);
     expect(arrow("Mã SP")).toBeNull();
   });
+
+  it("chỉ có sort (không lọc gì khác): 'Đặt lại' vẫn bật, bấm xoá sort và mũi tên", async () => {
+    const { get } = setup();
+    const user = userEvent.setup();
+    renderApp(<ProductList />, { searchParams: "productSort=name,desc" });
+    await screen.findByText("CHAIR-01");
+    expect(arrow("Tên sản phẩm")).toBe("desc");
+
+    const reset = screen.getByRole("button", { name: /Đặt lại/ });
+    expect(reset).toBeEnabled();
+    await user.click(reset);
+    await waitFor(() => expect(productCalls(get).at(-1)?.has("sort")).toBe(false));
+    expect(arrow("Tên sản phẩm")).toBeNull();
+  });
 });

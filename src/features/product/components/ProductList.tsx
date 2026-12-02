@@ -343,7 +343,12 @@ export function ProductList() {
     const hasFacet = Boolean(categoryFilter || brandFilter);
     const hasColumnSearch = Boolean(codeFilter || nameFilter);
     const hasAnyConfig =
-      hasStatusFilter || hasGlobalSearch || hasFacet || hasColumnConfig || hasColumnSearch;
+      hasStatusFilter ||
+      hasGlobalSearch ||
+      hasFacet ||
+      hasColumnConfig ||
+      hasColumnSearch ||
+      productSort !== null;
     const brands = brandsQuery.data ?? [];
     const summaryItems: ListSummaryItem[] = [
       {
