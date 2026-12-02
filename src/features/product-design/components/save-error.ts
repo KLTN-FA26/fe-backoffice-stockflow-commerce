@@ -22,20 +22,17 @@ export interface SaveErrorView {
 }
 
 /** BE field path (`printAreas[0].name`, `model.topFoldMm`, …) → the form field it belongs to. */
-function formFieldOf(path: string, kind: ModelKind | null): keyof PrintDefaultsValues | null {
+function formFieldOf(path: string): keyof PrintDefaultsValues | null {
   const name = (path.split(".").pop() ?? path).replace(/\[\d+\]$/, "");
   switch (name) {
     case "minDpi":
-    case "colorMode":
+    case "printColor":
     case "allowedFileFormats":
     case "maxFileSizeMb":
-    case "maxColors":
     case "allowedFontCodes":
     case "topFoldMm":
     case "handle":
       return name;
-    case "material":
-      return kind === "parametric-bag" ? "bagMaterial" : "cupMaterial";
     default:
       return null;
   }
@@ -93,7 +90,7 @@ export function saveErrorView(
       for (const line of surfaceLines(entry.field, entry.code, sent)) {
         if (!lines.includes(line)) lines.push(line);
       }
-      const field = formFieldOf(entry.field, kind);
+      const field = formFieldOf(entry.field);
       if (field && !fields.some((f) => f.field === field)) {
         fields.push({ field, message: PRINT_CONFIG_SCREEN_LABELS.serverField });
       }

@@ -1,5 +1,6 @@
 /**
- * The defaults of a print configuration that the `.glb` cannot tell: rim, material, top fold, handle. Prefilled from
+ * The defaults of a print configuration that the `.glb` cannot tell: a bag's top fold and handle (the material is read
+ * from the file's `stock:<code>` since 2026-12-02, kltn-docs 01 §4.10). Prefilled from
  * the constants (or the stored configuration), edited under "Nâng cao", validated here. No margin, bleed, seam, glue
  * flap or bottom fold: the producer builds the press's file (owner decision 2026-12-01, kltn-docs 01 §4.10).
  */
@@ -9,7 +10,7 @@ import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 import { PRINT_CONFIG_LIMITS, PRINT_TEMPLATE_DEFAULTS } from "@/constants/numbers";
 
 import { DEFAULT_MODEL_DEFAULTS } from "../model3d/measure-types";
-import { bagModelSchema, cupModelSchema } from "../model3d/model-types";
+import { bagModelSchema } from "../model3d/model-types";
 import { geometryFaults } from "../print-config-rules";
 
 import type { BagModel, CupModel } from "../model3d/model-types";
@@ -32,17 +33,16 @@ const wholeIn = ([min, max]: readonly [number, number]) =>
 
 /**
  * The file rules the customer's uploads are held to (BE `CustomizationTemplateRequest` / `PrintConfigRules`):
- * `minDpi` 72–2400, `colorMode`, at least one known format, `maxFileSizeMb` 1–50, `maxColors` null (no limit) or
- * 1–12, `allowedFontCodes` null (every font) or a non-empty list of codes of 1–64 characters.
+ * `minDpi` 72–2400, `printColor` (In màu / Chỉ in đen — kltn-docs 01 §4.10, 2026-12-02), at least one known format,
+ * `maxFileSizeMb` 1–50, `allowedFontCodes` null (every font) or a non-empty list of codes of 1–64 characters.
  */
 export const fileRulesSchema = z.object({
   minDpi: wholeIn(PRINT_CONFIG_LIMITS.minDpiRange),
-  colorMode: z.enum(PRINT_CONFIG_LIMITS.colorModes),
+  printColor: z.enum(PRINT_CONFIG_LIMITS.printColors),
   allowedFileFormats: z.array(z.enum(PRINT_CONFIG_LIMITS.allowedFileFormats)).min(1, {
     error: R.formatsNeeded,
   }),
   maxFileSizeMb: wholeIn(PRINT_CONFIG_LIMITS.maxFileSizeMbRange),
-  maxColors: wholeIn(PRINT_CONFIG_LIMITS.maxColorsRange).nullable(),
   allowedFontCodes: z
     .array(z.string().min(1).max(PRINT_CONFIG_LIMITS.fontCodeMaxLength))
     .min(1, { error: R.fontsNeeded })
@@ -55,8 +55,6 @@ export const fileRulesSchema = z.object({
  * that makes is checked with the model, by `printDefaultsSchemaFor`.
  */
 export const printDefaultsSchema = fileRulesSchema.extend({
-  cupMaterial: cupModelSchema.shape.material,
-  bagMaterial: bagModelSchema.shape.material,
   handle: bagModelSchema.shape.handle,
   topFoldMm: upTo(modelFigureMaxMm),
 });
@@ -84,22 +82,17 @@ const narrowFormats = (formats: readonly string[]): PrintDefaultsValues["allowed
 /** The values of the form for a kind: from the stored configuration if it is of that kind, else the constants. */
 export function defaultsFor(kind: ModelKind, stored: PrintConfigDto | null): PrintDefaultsValues {
   const same = stored?.model?.kind === kind ? stored : null;
-  const fallback = PRINT_TEMPLATE_DEFAULTS[kind === "parametric-cup" ? "cup" : "bag"];
   const model = same?.model;
-  const cup = model?.kind === "parametric-cup" ? model : null;
   const bag = model?.kind === "parametric-bag" ? model : null;
   return {
     // The file rules belong to the configuration, not to a kind: a stored one keeps them whatever file is chosen.
     minDpi: stored?.minDpi ?? PRINT_TEMPLATE_DEFAULTS.minDpi,
-    colorMode: stored?.colorMode ?? PRINT_TEMPLATE_DEFAULTS.colorMode,
+    printColor: stored?.printColor ?? PRINT_TEMPLATE_DEFAULTS.printColor,
     allowedFileFormats: stored
       ? narrowFormats(stored.allowedFileFormats)
       : [...PRINT_TEMPLATE_DEFAULTS.allowedFileFormats],
     maxFileSizeMb: stored?.maxFileSizeMb ?? PRINT_TEMPLATE_DEFAULTS.maxFileSizeMb,
-    maxColors: stored ? stored.maxColors : fallback.maxColors,
     allowedFontCodes: stored?.allowedFontCodes ?? null,
-    cupMaterial: cup?.material ?? DEFAULT_MODEL_DEFAULTS.cupMaterial,
-    bagMaterial: bag?.material ?? DEFAULT_MODEL_DEFAULTS.bagMaterial,
     handle: bag?.handle ?? DEFAULT_MODEL_DEFAULTS.handle,
     topFoldMm: bag?.topFoldMm ?? 0,
   };

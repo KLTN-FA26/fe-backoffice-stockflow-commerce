@@ -254,8 +254,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       group("sales-lead", G.startDay, LayoutDashboard, ["home"]),
       group("sales-lead", G.approveCoordinate, ClipboardCheck, [
         "quotes",
-        // VC-12: duyệt giá xe vượt ngân sách
-        "freight-overruns",
         "contracts",
         "assignment",
         "leads",

@@ -33,7 +33,7 @@ import { listSkuUnits } from "../../carton-api";
 import { renderApp } from "../../product-test-utils";
 import { addVariant, listVariants, updateVariant } from "../../variant-api";
 import { useUpdateVariant, variantKeys } from "../../variant-queries";
-import { VariantPanel } from "./VariantPanel";
+import { VariantDetailBody } from "./VariantDetailBody";
 
 import type { Variant } from "../../variant-schemas";
 
@@ -153,14 +153,12 @@ describe("cache FE sau khi đổi SKU", () => {
     const post = vi.spyOn(api, "post");
     const { client } = renderApp(
       <>
-        <VariantPanel
+        <VariantDetailBody
           productId={productId}
           variant={variant}
           productApproved={false}
           acceptsChanges
           customizable={false}
-          open
-          onClose={() => {}}
         />
         <RenameButton productId={productId} variant={variant} sku={next} />
       </>,
@@ -169,8 +167,7 @@ describe("cache FE sau khi đổi SKU", () => {
     const key = variantKeys.units(productId, variant.variantId);
     await waitFor(() => expect(client.getQueryData(key)).toBeDefined());
 
-    // panel là dialog modal → nút ngoài panel bị ẩn khỏi cây trợ năng
-    await user.click(screen.getByRole("button", { name: "đổi SKU", hidden: true }));
+    await user.click(screen.getByRole("button", { name: "đổi SKU" }));
     await waitFor(() => expect(client.getQueryData<{ sku: string }[]>(key)?.[0]?.sku).toBe(next));
 
     await user.click(await screen.findByRole("button", { name: L.declare }));

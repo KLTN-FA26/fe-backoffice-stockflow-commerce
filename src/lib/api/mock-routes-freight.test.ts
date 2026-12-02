@@ -5,15 +5,12 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { FREIGHT_API, FREIGHT_REVIEW_ACTION_PATHS } from "@/constants/freight";
+
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import {
-  approveFreightOverrun,
-  getFreightOverrunReview,
-  listFreightOverrunReviews,
-} from "@/features/freight-overrun/api";
 import { getFreightPnl } from "@/features/freight-report/api";
 import {
   getBudgetSetting,
@@ -150,13 +147,16 @@ describe("đặt xe, ngân sách chuyến và duyệt vượt ngân sách trên 
       },
     });
     expect(review.status).toBe("REQUESTED");
-    expect((await getFreightOverrunReview(review.id)).loadId).toBe(loadId);
-    expect(
-      (await listFreightOverrunReviews({ status: "REQUESTED" })).items.map((r) => r.id),
-    ).toContain(review.id);
+    // Hàng chờ duyệt đã gỡ khỏi FE — gọi thẳng endpoint F9 / F10 / F6 để giữ contract của mock
+    const reviewPath = `${FREIGHT_API.overrunReviews}/${review.id}`;
+    expect((await api.get<{ loadId: string }>(reviewPath)).data.loadId).toBe(loadId);
+    const queue = await api.get<{ items: { id: string }[] }>(FREIGHT_API.overrunReviews, {
+      params: { status: "REQUESTED" },
+    });
+    expect(queue.data.items.map((r) => r.id)).toContain(review.id);
 
     const self = await errorOf(
-      approveFreightOverrun({ id: review.id, body: { version: review.version } }),
+      api.post(`${reviewPath}/${FREIGHT_REVIEW_ACTION_PATHS.approve}`, { version: review.version }),
     );
     expect(self.code).toBe("FREIGHT_OVERRUN_REVIEW_SELF");
     const withdrawn = await withdrawFreightOverrun({

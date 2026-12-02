@@ -41,6 +41,8 @@ export const designDtoSchema = z.object({
   productName: omittedOrNull(z.string()),
   customerName: omittedOrNull(z.string()),
   customerSku: omittedOrNull(z.string()),
+  /** Màu in của cấu hình in bản vẽ trên (kltn-docs 12 §4.4, chốt 2026-12-02); vắng khi không có cấu hình in. */
+  printColor: omittedOrNull(z.enum(["FULL_COLOR", "BLACK_ONLY"])),
 });
 
 /** `DesignDecisionResponse.java:6`. `decision` để chuỗi: dòng cũ có thể mang mã ngoài `DesignDecisionType`. */

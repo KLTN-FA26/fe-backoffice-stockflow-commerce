@@ -1,10 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
+  ADMIN_ROUTES,
   INVENTORY_ITEM_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   UI_LABELS,
@@ -15,9 +17,22 @@ import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { ProductVariantsSection } from "../ProductVariantsSection";
+import { VariantDetailBody } from "./VariantDetailBody";
 
 import type { PermissionCode } from "@/lib/auth";
 
+// Bấm dòng biến thể → router.push sang trang biến thể. Harness nghe push và dựng nội dung trang đó ngay dưới bảng.
+const nav = vi.hoisted(() => ({ push: vi.fn<(url: string) => void>(), open: (_id: string) => {} }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: (url: string) => {
+      nav.push(url);
+      nav.open(url.split("/").at(-1) ?? "");
+    },
+  }),
+}));
+
+const PAGE = "Trang biến thể";
 const PRODUCT = "11111111-1111-4111-8111-111111111111";
 const variant = (over: Record<string, unknown> = {}) => ({
   variantId: "v-1",
@@ -159,17 +174,34 @@ function Harness({ acceptsChanges = true }: { acceptsChanges?: boolean }) {
       return listVariants(PRODUCT);
     },
   });
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  useEffect(() => {
+    nav.open = setOpenedId;
+  }, []);
+  // Như trang biến thể: đọc lại từ danh sách mới nhất, đổi trạng thái thì thấy ngay giá trị BE trả.
+  const opened = query.data?.find((v) => v.variantId === openedId);
   // Mục Biến thể như trên trang chi tiết: nút thêm / sinh nằm trên dòng tiêu đề.
   return (
-    <ProductVariantsSection
-      productId={PRODUCT}
-      productCode="CUP"
-      productApproved
-      acceptsChanges={acceptsChanges}
-      customizable={false}
-      canRead
-      query={query}
-    />
+    <>
+      <ProductVariantsSection
+        productId={PRODUCT}
+        productCode="CUP"
+        acceptsChanges={acceptsChanges}
+        canRead
+        query={query}
+      />
+      {opened && (
+        <section aria-label={PAGE}>
+          <VariantDetailBody
+            productId={PRODUCT}
+            variant={opened}
+            productApproved
+            acceptsChanges={acceptsChanges}
+            customizable={false}
+          />
+        </section>
+      )}
+    </>
   );
 }
 
@@ -205,20 +237,28 @@ const I = INVENTORY_ITEM_PERMISSIONS;
 /** Seed BE V20260928006000: WAREHOUSE_MANAGER có toàn quyền `inventory-inventory-items`. */
 const WAREHOUSE_MANAGER = [PRODUCT_PERMISSIONS.read, I.viewPage, I.read, I.update];
 
-/** Mở panel của biến thể đầu tiên. */
+/** Mở trang của biến thể đầu tiên. */
 async function openPanel(user = userEvent.setup()) {
   await user.click(await screen.findByText("CUP-12OZ"));
-  return { user, panel: await screen.findByRole("dialog") };
+  return { user, panel: await screen.findByRole("region", { name: PAGE }) };
 }
 
 describe("VariantsSection — biến thể thật (BE PR #71), không còn bảng SKU mock", () => {
+  it("bấm một dòng mở trang chi tiết biến thể (không còn panel trượt)", async () => {
+    mockBe([PRODUCT_PERMISSIONS.read]);
+    renderSection();
+    await userEvent.setup().click(await screen.findByText("CUP-12OZ"));
+    expect(nav.push).toHaveBeenCalledWith(ADMIN_ROUTES.products.variant(PRODUCT, "v-1"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("chỉ xem: hiện biến thể, không có nút Thêm / thao tác", async () => {
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();
     expect(await screen.findByText("CUP-12OZ")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
-    const panel = await screen.findByRole("dialog");
+    const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).queryByRole("button", { name: "Tạm chặn" })).not.toBeInTheDocument();
     // Quy cách thùng đọc bằng `product-products:READ`; không có quyền sửa → không có nút
     expect(await within(panel).findByText("CARTON")).toBeInTheDocument();
@@ -257,7 +297,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(plain && within(plain).getByText("—")).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
-    const panel = await screen.findByRole("dialog");
+    const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).getByText("COLOR:", { exact: false })).toBeInTheDocument();
     expect(within(panel).getByText("Trắng")).toBeInTheDocument();
   });
@@ -271,7 +311,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     ]);
     renderSection();
     await user.click(await screen.findByText("CUP-12OZ"));
-    const panel = await screen.findByRole("dialog");
+    const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).queryByRole("button", { name: "Ngừng dùng" })).not.toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: "Tạm chặn" }));
     expect(post).not.toHaveBeenCalled();
@@ -316,7 +356,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     mockBe([PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.update, VARIANT_PERMISSIONS.approve]);
     renderSection({ acceptsChanges: false });
     await user.click(await screen.findByText("CUP-12OZ"));
-    const panel = await screen.findByRole("dialog");
+    const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).getByText(UI_LABELS.product.variants.lockedHint)).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: "Tạm chặn" })).not.toBeInTheDocument();
@@ -327,7 +367,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     mockBe([PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.update]);
     renderSection();
     await user.click(await screen.findByText("CUP-12OZ"));
-    const panel = await screen.findByRole("dialog");
+    const panel = await screen.findByRole("region", { name: PAGE });
     expect(await within(panel).findByRole("button", { name: /Sửa/ })).toBeInTheDocument();
     expect(
       within(panel).queryByText(UI_LABELS.product.variants.lockedHint),
@@ -377,7 +417,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
 });
 
 // Docs 01 §3 "Quy cách thùng" (BR-03): thùng = đơn vị quy đổi còn dùng, > 1 cái; BE `UomConversion.cartonOf`.
-describe("VariantPanel — logistics & quy cách thùng (BE uom-conversions)", () => {
+describe("Trang biến thể — logistics & quy cách thùng (BE uom-conversions)", () => {
   it("hiện đơn vị cơ sở và thùng: số cái / thùng, kích thước, thể tích, khối lượng, giao mặc định", async () => {
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();

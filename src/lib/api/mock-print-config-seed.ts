@@ -10,12 +10,12 @@ export const SEED_PRINT_CONFIG_VARIANT = {
   variantId: "SKU-001-WHT-L",
 } as const;
 
-/** SHA-256 của `public/mock/models/sample-cup-12oz.glb` (113.376 byte), file mà số đo mẫu được đo ra. */
+/** SHA-256 của `public/mock/models/sample-cup-12oz.glb` (113.384 byte, phần in mang chất liệu `stock:paper-white`), file mà số đo mẫu được đo ra. */
 const SAMPLE_CUP_FILE = {
   url: "/mock/models/sample-cup-12oz.glb",
   name: "sample-cup-12oz.glb",
-  sizeBytes: 113_376,
-  checksum: "1faf14f6b7b9e7be5ac2d174dce76d7574ef5299387c001bdd0703943f65a7ea",
+  sizeBytes: 113_384,
+  checksum: "4ad2b01bb0d26723d9ffa243379f00186dd0e5d05ba35d9f774e76c47e387d6d",
 } as const;
 
 const SAMPLE_CUP_MODEL: CupModel = {
@@ -40,10 +40,9 @@ export function seedTemplates(): MockPrintTemplate[] {
       code: "CUP12-BODY",
       name: "Ly giấy 12oz - thân ly",
       minDpi: 300,
-      colorMode: "CMYK",
+      printColor: "FULL_COLOR",
       allowedFileFormats: ["image/png", "image/jpeg"],
       maxFileSizeMb: 50,
-      maxColors: null,
       allowedFontCodes: null,
       active: true,
       model: SAMPLE_CUP_MODEL,

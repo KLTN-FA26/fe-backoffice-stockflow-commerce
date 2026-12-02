@@ -54,8 +54,6 @@ export const STORAGE_KEYS = {
   adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
   /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
   adminOrderProgressConfig: "stockflow:admin:order-progress:config",
-  /** Chuyến xe chờ duyệt vượt ngân sách (VC-12) — số dòng / trang. */
-  adminFreightOverrunsConfig: "stockflow:admin:freight-overruns:config",
   /** Lãi lỗ vận chuyển (VC-15) — số dòng / trang. */
   adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
   /** Nhật ký đổi tham số vận chuyển (VC-13, VC-14) — số dòng / trang của hai bảng. */

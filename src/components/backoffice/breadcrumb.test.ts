@@ -30,15 +30,18 @@ describe("buildBreadcrumbItems", () => {
     expect(detail[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
   });
 
-  it("chuyến cất hàng trong tab: chuyến của tôi, chuyến theo id (id → nhãn, không khớp nhầm /trip)", () => {
+  it("chuyến cất hàng là trang con của Cất hàng: chuyến của tôi, chuyến theo id (id → nhãn)", () => {
     const labels = (path: string, labelFor?: (id: string) => string | undefined) =>
       buildBreadcrumbItems(path, () => true, labelFor).map((item) => item.label);
-    expect(labels(ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.myTrip))).toEqual([
+    const mine = ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.myTrip);
+    expect(labels(mine, (id) => (id === "trip" ? "Chuyến của tôi" : undefined))).toEqual([
       "Trang quản trị",
       "Kho",
       "BD",
-      "Chuyến cất hàng",
+      "Cất hàng",
+      "Chuyến của tôi",
     ]);
+    expect(buildBreadcrumbItems(mine)[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
     expect(
       labels(ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.trip("x")), (id) =>
         id === "x" ? "Chuyến cất hàng" : undefined,
@@ -184,14 +187,35 @@ describe("buildBreadcrumbItems", () => {
     ]);
   });
 
-  it("cấu hình in của một biến thể: mã sản phẩm là link về trang chi tiết sản phẩm, rồi tên trang", () => {
-    const labelFor = (id: string) => (id === "p-1" ? "LYG12-UI2" : undefined);
+  it("trang biến thể: mã sản phẩm là link về sản phẩm, rồi SKU của biến thể", () => {
+    const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
     expect(
-      buildBreadcrumbItems(ADMIN_ROUTES.products.printConfig("p-1", "v-1"), () => true, labelFor),
+      buildBreadcrumbItems(
+        ADMIN_ROUTES.products.variant("p-1", "v-1"),
+        () => true,
+        (id) => labels[id],
+      ),
     ).toEqual([
       { label: "Trang quản trị", href: "/admin" },
       { label: "Sản phẩm & SKU", href: ADMIN_ROUTES.products.list },
       { label: "LYG12-UI2", href: ADMIN_ROUTES.products.detail("p-1") },
+      { label: "LYG12-UI2-12OZ", href: undefined },
+    ]);
+  });
+
+  it("cấu hình in của một biến thể: mã sản phẩm và SKU là link về trang của chúng, rồi tên trang", () => {
+    const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
+    expect(
+      buildBreadcrumbItems(
+        ADMIN_ROUTES.products.printConfig("p-1", "v-1"),
+        () => true,
+        (id) => labels[id],
+      ),
+    ).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: "Sản phẩm & SKU", href: ADMIN_ROUTES.products.list },
+      { label: "LYG12-UI2", href: ADMIN_ROUTES.products.detail("p-1") },
+      { label: "LYG12-UI2-12OZ", href: ADMIN_ROUTES.products.variant("p-1", "v-1") },
       { label: "Cấu hình in" },
     ]);
   });

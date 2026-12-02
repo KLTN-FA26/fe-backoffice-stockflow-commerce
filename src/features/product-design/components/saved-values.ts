@@ -15,35 +15,31 @@ const RULES = TEXT.summary.rules;
 export type RuleField =
   | "minDpi"
   | "maxFileSizeMb"
-  | "colorMode"
-  | "maxColors"
+  | "printColor"
   | "allowedFileFormats"
   | "allowedFontCodes";
 
 export type FigureField = "topFoldMm";
 
-export type ChoiceField = "cupMaterial" | "bagMaterial" | "handle";
+export type ChoiceField = "handle";
 
 const RULE_FIELDS: readonly RuleField[] = [
   "minDpi",
   "maxFileSizeMb",
-  "colorMode",
-  "maxColors",
+  "printColor",
   "allowedFileFormats",
   "allowedFontCodes",
 ];
 
-/** A file rule as text: "300 dpi", "50 MB", "CMYK (in offset)", "Không giới hạn", "PNG, JPG", "Mọi font". */
+/** A file rule as text: "300 dpi", "50 MB", "Chỉ in đen", "PNG, JPG", "Mọi font". */
 export function ruleText(field: RuleField, v: PrintDefaultsValues): string {
   switch (field) {
     case "minDpi":
       return TEXT.summary.dpi(v.minDpi);
     case "maxFileSizeMb":
       return TEXT.summary.megabytes(v.maxFileSizeMb);
-    case "colorMode":
-      return TEXT.fileRules.colorModes[v.colorMode];
-    case "maxColors":
-      return v.maxColors === null ? TEXT.fileRules.noColorLimit : String(v.maxColors);
+    case "printColor":
+      return TEXT.fileRules.printColors[v.printColor];
     case "allowedFileFormats":
       return v.allowedFileFormats.map((format) => TEXT.fileRules.formats[format]).join(", ");
     case "allowedFontCodes":
@@ -57,13 +53,9 @@ export function ruleText(field: RuleField, v: PrintDefaultsValues): string {
 export const ruleRows = (v: PrintDefaultsValues): ValueRow[] =>
   RULE_FIELDS.map((field) => ({ label: RULES[field], value: ruleText(field, v) }));
 
-/** A value the file cannot tell as text: "8,0 mm", "Giấy trắng", "Quai xoắn". */
+/** A value the file cannot tell as text: "8,0 mm", "Quai xoắn". */
 export function defaultText(field: FigureField | ChoiceField, v: PrintDefaultsValues): string {
   switch (field) {
-    case "cupMaterial":
-      return TEXT.advanced.cupMaterials[v.cupMaterial];
-    case "bagMaterial":
-      return TEXT.advanced.bagMaterials[v.bagMaterial];
     case "handle":
       return TEXT.advanced.handles[v.handle];
     default:

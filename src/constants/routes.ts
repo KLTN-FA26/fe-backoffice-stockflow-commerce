@@ -2,6 +2,8 @@ const ADMIN_BASE = "/admin";
 const PORTAL_BASE = "/portal";
 /** Đoạn cuối URL trang cấu hình in; breadcrumb của topbar đọc nhãn theo đoạn này. */
 export const PRINT_CONFIG_SEGMENT = "print-config";
+/** Đoạn URL `/products/<id>/variants/<variantId>` — breadcrumb nhận ra trang biến thể. */
+export const VARIANTS_SEGMENT = "variants";
 
 export const APP_ROUTES = {
   home: "/",
@@ -138,9 +140,12 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/products/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/products/${id}/edit`,
     list: `${ADMIN_BASE}/products`,
+    /** Trang chi tiết một biến thể (quy cách / SKU riêng). */
+    variant: (productId: string, variantId: string) =>
+      `${ADMIN_BASE}/products/${productId}/${VARIANTS_SEGMENT}/${variantId}`,
     /** Cấu hình in (model 3D) của một biến thể — chỉ sản phẩm tuỳ chỉnh; module 12. */
     printConfig: (productId: string, variantId: string) =>
-      `${ADMIN_BASE}/products/${productId}/variants/${variantId}/${PRINT_CONFIG_SEGMENT}`,
+      `${ADMIN_BASE}/products/${productId}/${VARIANTS_SEGMENT}/${variantId}/${PRINT_CONFIG_SEGMENT}`,
   },
   orders: {
     // Đơn công nợ vượt hạn mức chờ duyệt (SCRUM-427) — segment tĩnh, ưu tiên hơn [id]
@@ -274,11 +279,6 @@ export const ADMIN_ROUTES = {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
     /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
     freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
-  },
-  /** Chuyến xe chờ duyệt giá vượt ngân sách (VC-12, BE `GET /fulfillment/freight-overrun-reviews`). */
-  freightOverruns: {
-    list: `${ADMIN_BASE}/freight-overruns`,
-    detail: (id: string) => `${ADMIN_BASE}/freight-overruns/${encodeURIComponent(id)}`,
   },
   /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,

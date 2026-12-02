@@ -23,6 +23,9 @@ export type ModelIssueCode =
   | "PRINT_NAME_NEAR_MISS"
   | "INVALID_GEOMETRY"
   | "MULTI_MATERIAL_PRINT_MESH"
+  | "MATERIAL_MISSING"
+  | "MATERIAL_UNKNOWN"
+  | "MATERIAL_MISMATCH"
   | "GUSSET_MISMATCH"
   | "BAG_MODEL_INCOMPLETE";
 
@@ -50,6 +53,10 @@ export const MODEL_ISSUE_LEVEL: Readonly<Record<ModelIssueCode, ModelIssue["leve
   PRINT_NAME_NEAR_MISS: "warning",
   INVALID_GEOMETRY: "error",
   MULTI_MATERIAL_PRINT_MESH: "error",
+  // kltn-docs 01 §4.10 (2026-12-02): the stock is read from the file, never typed in
+  MATERIAL_MISSING: "error",
+  MATERIAL_UNKNOWN: "error",
+  MATERIAL_MISMATCH: "error",
   GUSSET_MISMATCH: "warning",
   BAG_MODEL_INCOMPLETE: "warning",
 };
