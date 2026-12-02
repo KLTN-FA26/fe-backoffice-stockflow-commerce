@@ -15,7 +15,6 @@ import { emptyQuoteForm, toQuoteFormValues } from "@/features/quote/form-body";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { useCreateQuote, useUpdateQuote } from "@/features/quote/mutations";
 
-import { useQuoteShippingBudget } from "../shipping-estimate/useQuoteShippingBudget";
 import { FIELD_BY_CODE, bodyFieldPath, toFormPath } from "./quote-form-fields";
 import { useBatchSplitReset } from "./useBatchSplitReset";
 
@@ -43,8 +42,6 @@ export function useQuoteForm({
   });
   const lines = useFieldArray({ control: form.control, name: "lines" });
   useBatchSplitReset(form);
-  // VC-4 / §1.8: the budget run of this form (shared by the box and the summary's "before sending" list).
-  const budget = useQuoteShippingBudget(form, quote);
   const customerId = useWatch({ control: form.control, name: "customerId" });
   // BR-S12: khách có người phụ trách khác → không lưu / gửi được (BE 409 CUSTOMER_OWNED_BY_OTHER_SALES). UI-only.
   const owner = useSalesOwnerAccess(customerId || undefined);
@@ -61,7 +58,7 @@ export function useQuoteForm({
     setBaseVersion(quote.version);
     setFormError(null);
   };
-  const pending = create.isPending || update.isPending || budget.pending;
+  const pending = create.isPending || update.isPending;
   useUnsavedChangesWarning(form.formState.isDirty && !create.isSuccess && !update.isSuccess);
 
   const onError = (error: unknown) => {
@@ -96,17 +93,12 @@ export function useQuoteForm({
   const submitWith = (after: "detail" | "send") =>
     form.handleSubmit((values) => {
       setFormError(null);
-      // §1.8: an estimate run before the quote existed is kept on it before the detail opens, so a send finds it.
       const onSuccess = (saved: Quote) =>
-        void budget
-          .storeFor(saved.id)
-          .finally(() =>
-            router.replace(
-              after === "send"
-                ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
-                : ADMIN_ROUTES.quotes.detail(saved.id),
-            ),
-          );
+        router.replace(
+          after === "send"
+            ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
+            : ADMIN_ROUTES.quotes.detail(saved.id),
+        );
       if (quote)
         update.mutate(
           { id: quote.id, version: baseVersion ?? quote.version, values },
@@ -128,6 +120,5 @@ export function useQuoteForm({
     formError,
     stale,
     reload,
-    budget,
   };
 }

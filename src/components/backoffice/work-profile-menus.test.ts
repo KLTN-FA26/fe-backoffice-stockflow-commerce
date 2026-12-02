@@ -346,27 +346,13 @@ const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
 /**
- * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1, phí vận chuyển theo ngân sách xe VC-12 … VC-15): Sale đọc
- * tham số vận chuyển; Quản lý kinh doanh đọc / sửa tham số, đọc công tắc ghép đơn, đọc / duyệt yêu cầu vượt ngân sách, đọc báo
- * cáo lãi lỗ; Kế toán đọc báo cáo lãi lỗ.
+ * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Quản lý kinh doanh đọc công tắc ghép đơn; các
+ * mã ngân sách / duyệt vượt / lãi lỗ đã bỏ nên Sale và Kế toán không có thêm mã nào.
  */
 const GRANTS: typeof GRANTS_20261129 = {
-  sale: [...GRANTS_20261129.sale, "sales-freight-budget-settings:READ"],
-  salesManager: [
-    ...GRANTS_20261129.salesManager,
-    "fulfillment-consolidation-settings:READ",
-    "fulfillment-freight-overruns:APPROVE",
-    "fulfillment-freight-overruns:READ",
-    "reporting-freight-pnl:READ",
-    "reporting-freight-pnl:VIEW_PAGE",
-    "sales-freight-budget-settings:READ",
-    "sales-freight-budget-settings:UPDATE",
-  ],
-  accountant: [
-    ...GRANTS_20261129.accountant,
-    "reporting-freight-pnl:READ",
-    "reporting-freight-pnl:VIEW_PAGE",
-  ],
+  sale: [...GRANTS_20261129.sale],
+  salesManager: [...GRANTS_20261129.salesManager, "fulfillment-consolidation-settings:READ"],
+  accountant: [...GRANTS_20261129.accountant],
 };
 
 describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () => {
@@ -421,7 +407,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
-          "freight-settings:Tham số vận chuyển",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -436,7 +421,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Duyệt & điều phối",
         [
           "quotes:Duyệt giá & báo giá",
-          "freight-overruns:Duyệt giá xe vượt ngân sách",
           "contracts:Duyệt điều khoản & ký",
           "assignment:Phân công khách",
           "leads:Khách tiềm năng",
@@ -473,14 +457,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "freight-settings:Tham số vận chuyển",
         ],
       ],
-      [
-        "Báo cáo & đối chiếu",
-        [
-          "receivables:Công nợ phải thu",
-          "stock-summary:Xuất–nhập–tồn",
-          "freight-pnl:Lãi lỗ vận chuyển",
-        ],
-      ],
+      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất–nhập–tồn"]],
       [
         "Tra cứu ít dùng",
         [
@@ -503,7 +480,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "installments:Đợt thanh toán",
           "payment-receipts:Phiếu thu",
           "receivables:Công nợ phải thu",
-          "freight-pnl:Lãi lỗ vận chuyển",
         ],
       ],
       [

@@ -115,7 +115,7 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
           DASH
         )}
       </ProfileFact>
-      {/* VC-9: only the start of the route the budget is priced from. */}
+      {/* VC-9: only the start of the route the shipping is priced on. */}
       <ProfileFact label={QUOTE_FORM_LABELS.originWarehouse.label}>
         {quote.originWarehouseName ?? DASH}
       </ProfileFact>

@@ -11,7 +11,7 @@ import type { Carrier } from "@/features/shipping/types";
 
 const C = UI_LABELS.shipping.waybill.carriers;
 
-/** Cột danh mục hãng: mã, tên, liên hệ, kiểu kết nối, trạng thái; nút Sửa chỉ khi có quyền sửa hãng. */
+/** Cột danh mục hãng: mã, tên, liên hệ, trạng thái; nút Sửa chỉ khi có quyền sửa hãng. */
 export function buildCarrierColumns(
   onEdit: ((carrier: Carrier) => void) | null,
 ): ColumnDef<Carrier>[] {
@@ -33,15 +33,6 @@ export function buildCarrierColumns(
         const contact = [row.contactName, row.contactPhone].filter(Boolean).join(" · ");
         return contact ? <span className={CELL.text}>{contact}</span> : <EmptyCell />;
       },
-    },
-    {
-      key: CARRIER_COLUMNS.CONNECTION,
-      header: C.column.connection,
-      cell: (row) => (
-        <span className={CELL.text}>
-          {C.connectionType[row.connection?.connectionType ?? "MANUAL"]}
-        </span>
-      ),
     },
     {
       key: CARRIER_COLUMNS.STATUS,

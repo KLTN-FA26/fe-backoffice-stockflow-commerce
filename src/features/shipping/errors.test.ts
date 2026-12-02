@@ -4,8 +4,6 @@ import { SHIPPING_ERROR_MESSAGES, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import {
-  carrierRefusalCode,
-  carrierRefusalWords,
   handoverRefusalOf,
   isScanQueueFatal,
   isStaleLoadError,
@@ -46,14 +44,11 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
       "LOAD_WAYBILL_MISSING",
       "LOAD_DRIVER_MISSING",
       "WAYBILL_DUPLICATE",
-      "WAYBILL_FROM_CARRIER_API",
       "WAYBILL_IMPORT_INVALID_FILE",
       "CARRIER_CODE_EXISTS",
-      "CARRIER_BOOKS_THROUGH_API",
-      "CARRIER_BOOKING_IN_PROGRESS",
-      "CARRIER_BOOKING_FAILED",
-      "CARRIER_CANCEL_REFUSED",
-      "CARRIER_STOP_OUT_OF_AREA",
+      // Mốc hành trình (BE #569, docs 09 §4.5)
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
       "ORDER_BALANCE_NOT_PAID",
       "DELIVERY_BATCH_WINDOW_NOT_OPEN",
       "ORDER_INVALID_TRANSITION",
@@ -97,52 +92,22 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
     }
   });
 
-  it("S17-2: lỗi hãng BE đã dịch (BE #481, mã giữ ở fieldErrors[].code) hiện NGUYÊN VĂN, không tiền tố, không lặp mã thô", () => {
-    const advice =
-      "Giờ hẹn lấy hàng không nằm trong giờ phục vụ của hãng. Nhân viên kho chọn giờ hẹn khác rồi bấm “Tạo đơn ở hãng” lại.";
-    const translated = new ApiError(
-      422,
+  it("BE #569: mã lỗi mốc hành trình có câu tiếng Việt và làm chuyến cũ tải lại; mã tích hợp hãng đã bỏ không còn câu riêng", () => {
+    for (const code of [
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
+    ]) {
+      expect(shippingErrorMessage(err(code))).not.toBe(SHIPPING_ERROR_MESSAGES.generic);
+      expect(isStaleLoadError(err(code))).toBe(true);
+    }
+    for (const code of [
       "CARRIER_BOOKING_FAILED",
-      advice,
-      { carrier: advice },
-      undefined,
-      { carrier: "INVALID_SERVICE_HOUR" },
-    );
-    expect(shippingErrorMessage(translated)).toBe(advice);
-    expect(carrierRefusalCode(translated)).toBe("INVALID_SERVICE_HOUR");
-  });
-
-  it("S17-2: lỗi hãng chưa dịch ('406 INVALID_SERVICE_HOUR: Booking time not valid') không hiện mã thô — còn lời của hãng", () => {
-    const raw = err("CARRIER_BOOKING_FAILED", 422, {
-      carrier: "406 INVALID_SERVICE_HOUR: Booking time not valid",
-    });
-    const text = shippingErrorMessage(raw);
-    expect(text).toBe(
-      `${SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED} Lý do hãng nêu: Booking time not valid`,
-    );
-    expect(text).not.toMatch(/406|INVALID_SERVICE_HOUR/);
-    // Hãng chỉ gửi mã: chỉ câu chung
-    expect(
-      shippingErrorMessage(err("CARRIER_BOOKING_FAILED", 422, { carrier: "400 INVALID_LOCATION" })),
-    ).toBe(SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED);
-    expect(carrierRefusalWords("400 INVALID_LOCATION: Failed")).toBe("Failed");
-    expect(carrierRefusalWords("Hết xe tải")).toBe("Hết xe tải");
-    expect(carrierRefusalCode(raw)).toBeUndefined();
-  });
-
-  it("hãng từ chối tạo đơn: nối lý do hãng nêu; không có lý do thì chỉ câu chung của mã", () => {
-    expect(
-      shippingErrorMessage(err("CARRIER_BOOKING_FAILED", 409, { carrier: "Địa chỉ không hợp lệ" })),
-    ).toBe(
-      `${SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED} Lý do hãng nêu: Địa chỉ không hợp lệ`,
-    );
-    expect(shippingErrorMessage(err("CARRIER_BOOKING_FAILED"))).toBe(
-      SHIPPING_ERROR_MESSAGES.CARRIER_BOOKING_FAILED,
-    );
-    // fieldErrors.carrier của mã khác không được nối vào
-    expect(shippingErrorMessage(err("CARRIER_CANCEL_REFUSED", 409, { carrier: "x" }))).toBe(
-      SHIPPING_ERROR_MESSAGES.CARRIER_CANCEL_REFUSED,
-    );
+      "CARRIER_CANCEL_REFUSED",
+      "CARRIER_BOOKS_THROUGH_API",
+      "FREIGHT_OVERRUN_APPROVAL_REQUIRED",
+    ]) {
+      expect(shippingErrorMessage(err(code))).toBe(SHIPPING_ERROR_MESSAGES.generic);
+    }
   });
 
   it("mã lạ hoặc lỗi không phải ApiError → câu chung, không lộ message tiếng Anh của BE", () => {
@@ -160,8 +125,8 @@ describe("phân loại lỗi", () => {
       "LOAD_NOT_FULLY_LOADED",
       "SHIPMENT_ON_ANOTHER_LOAD",
       "PACKAGE_NOT_READY",
-      "CARRIER_BOOKING_IN_PROGRESS",
-      "WAYBILL_FROM_CARRIER_API",
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
       "LOAD_DRIVER_MISSING",
     ]) {
       expect(isStaleLoadError(err(code))).toBe(true);

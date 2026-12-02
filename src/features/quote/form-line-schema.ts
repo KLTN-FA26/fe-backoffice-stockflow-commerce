@@ -6,8 +6,8 @@
 import { z } from "zod";
 
 import {
-  QUOTE_SHIPPING_BUDGET_LABELS,
   QUOTE_SHIPPING_SURCHARGE_MAX,
+  QUOTE_SURCHARGE_LABELS,
 } from "@/constants/labels-quote-shipping";
 import { formatNumber } from "@/lib/format/number";
 
@@ -66,9 +66,7 @@ export const quoteLineInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["shippingSurchargePerCarton"],
-        message: QUOTE_SHIPPING_BUDGET_LABELS.surcharge.invalid(
-          formatNumber(QUOTE_SHIPPING_SURCHARGE_MAX),
-        ),
+        message: QUOTE_SURCHARGE_LABELS.invalid(formatNumber(QUOTE_SHIPPING_SURCHARGE_MAX)),
       });
     // 13 BR-05 / BR-04: bỏ trống bậc giá = BE lấy giá riêng của khách, không có thì giá chuẩn; không có cả hai thì nhập.
     const cartons = INT.test(line.cartons) ? Number(line.cartons) : null;

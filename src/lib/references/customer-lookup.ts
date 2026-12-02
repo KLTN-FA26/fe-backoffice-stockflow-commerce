@@ -94,10 +94,6 @@ const addressRefSchema = z.object({
   provinceCode: z.string().nullish(),
   provinceName: z.string(),
   defaultAddress: z.boolean(),
-  /** kltn-docs 18 BR-13: toạ độ của gợi ý đã chọn khi lưu địa chỉ — null khi gõ tay / lưu trước khi có tính năng. */
-  latitude: z.number().nullish(),
-  longitude: z.number().nullish(),
-  geoSource: z.string().nullish(),
 });
 export type CustomerAddressRef = z.infer<typeof addressRefSchema>;
 

@@ -5,7 +5,7 @@
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
-import { batchTotals, effectiveSplit, emptyBatches, wholeOf } from "./shipping-estimate-rules";
+import { batchTotals, effectiveSplit, emptyBatches, wholeOf } from "./shipping-fee-rules";
 
 import type { z } from "zod";
 

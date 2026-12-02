@@ -27,10 +27,10 @@ const PROVINCE_TEXT: OptionComboboxText = {
 const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
 
 /**
- * The delivery plan the shipping fee is priced for (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.7):
+ * The delivery plan of the quote (HOP-DONG-API shipping-fee-2026-12-01 §1.2, §1.7):
  * - the delivery address (VC-7) and the warehouse the goods should leave from (VC-9);
  * - planned batches 1..20 (VC-10) — changing it splits every line evenly again (§1.2 default);
- * - while no address is chosen, the province alone — a draft may estimate by province ("ước lượng thử theo tỉnh").
+ * - while no address is chosen, the province alone (QF: the BE still takes `deliveryProvinceCode` / `Name`).
  */
 export function QuoteDeliveryPlanFields({
   form,

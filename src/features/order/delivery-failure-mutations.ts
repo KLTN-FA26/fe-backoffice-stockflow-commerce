@@ -17,20 +17,14 @@ import { createMutation } from "@/lib/api/query-factory";
 import { RESERVATION_CHANGE_INVALIDATIONS } from "@/lib/api/shared-query-keys";
 
 import { cancelUndelivered } from "./delivery-failure-api";
-import { deliveryFailureKeys } from "./delivery-failure-queries";
 import { closeLostShipment } from "./lost-closure-api";
 import { orderKeys } from "./queries";
-import { decideRedelivery, suggestRedeliveryFee, withdrawRedelivery } from "./redelivery-api";
+import { decideRedelivery, withdrawRedelivery } from "./redelivery-api";
 
 import type { CancelUndeliveredInput } from "./delivery-failure-api";
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
 import type { LostClosureInput } from "./lost-closure-api";
-import type {
-  DecideRedeliveryInput,
-  SuggestRedeliveryFeeInput,
-  WithdrawRedeliveryInput,
-} from "./redelivery-api";
-import type { RedeliveryFeeSuggestion } from "./redelivery-schemas";
+import type { DecideRedeliveryInput, WithdrawRedeliveryInput } from "./redelivery-api";
 import type { Order } from "./types";
 
 /** Quyết định trên ca: đơn + ca + lịch giao + ô đếm + tồn / giữ chỗ + task lấy hàng. */
@@ -67,15 +61,6 @@ export const useWithdrawRedelivery = createMutation<WithdrawRedeliveryInput, Del
     showErrorToast: false,
   },
 );
-
-/** Gợi ý phí ghi một dòng lịch sử mỗi lần gọi → chỉ tải lại lịch sử gợi ý; không toast (kết quả hiện cạnh ô phí). */
-export const useSuggestRedeliveryFee = createMutation<
-  SuggestRedeliveryFeeInput,
-  RedeliveryFeeSuggestion
->(suggestRedeliveryFee, {
-  invalidate: [deliveryFailureKeys.feeSuggestionsAll],
-  showErrorToast: false,
-});
 
 export const useCloseLostShipment = createMutation<LostClosureInput, Order>(closeLostShipment, {
   invalidate: [orderKeys.all],

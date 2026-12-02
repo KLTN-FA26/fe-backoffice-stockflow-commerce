@@ -20,8 +20,8 @@ const LABEL = "text-ink-secondary mb-1 block text-xs font-medium";
 type TextField = "vehiclePlate" | "driverName" | "driverPhone" | "waybillNo";
 
 /**
- * Ô của hãng đặt ngoài hệ thống (MANUAL / WEBHOOK_LOAD): giá đã thoả thuận chưa VAT — bắt buộc, lưu và so với ngân sách
- * chuyến (VC-11, §8 O-8) — rồi biển số / tài xế / SĐT / mã vận đơn nếu đã có (docs 09 §4.2 bước 6).
+ * Ô khai báo đặt xe (đặt ngoài hệ thống): giá đã thoả thuận chưa VAT — bắt buộc, lưu theo chuyến (VC-11, §8 O-8) — rồi
+ * biển số / tài xế / SĐT / mã vận đơn nếu đã có (docs 09 §4.2 bước 6).
  */
 export function BookingManualFields({
   form,

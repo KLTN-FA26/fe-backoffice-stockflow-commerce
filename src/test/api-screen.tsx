@@ -75,10 +75,8 @@ export const ROLE_PERMISSIONS = {
     "einvoices:VIEW_PAGE",
     "einvoices:READ",
     "einvoice-mails:UPDATE",
-    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá. Mất design-designs:CREATE / UPDATE
-    // (không có trong bộ này: chỉ khách thiết kế, KE-HOACH §0 Q11).
-    "sales-quote-shipping-estimates:CREATE",
-    "sales-quote-shipping-estimates:READ",
+    // V20270131000100 (HOP-DONG-API-2 §B1.1): mất design-designs:CREATE / UPDATE (không có trong bộ này: chỉ khách thiết
+    // kế, KE-HOACH §0 Q11). Quyền ước lượng vận chuyển của báo giá đã bỏ (quyết định 02/12/2026).
   ],
   // V20261111000000 (baseline) + V20261213000200: yêu cầu báo giá, xem khách; đọc thiết kế qua yêu cầu báo giá đang mở.
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
@@ -111,9 +109,6 @@ export const ROLE_PERMISSIONS = {
     "einvoices-all-customers:READ",
     "einvoice-mails:UPDATE",
     "production-dispatch:READ",
-    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá.
-    "sales-quote-shipping-estimates:CREATE",
-    "sales-quote-shipping-estimates:READ",
   ],
   // V20261213000200: Điều phối sản xuất duyệt thiết kế của khách (kltn-docs 12 §4.4, §4.10).
   PRODUCTION_COORDINATOR: [

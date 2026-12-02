@@ -5,11 +5,7 @@
 
 import { z } from "zod";
 
-import {
-  CARRIER_BOOKING_STATUSES,
-  CARRIER_CONNECTION_TYPES,
-  UNLOAD_REASON_CODES,
-} from "@/constants";
+import { TRACKING_MILESTONES, UNLOAD_REASON_CODES } from "@/constants";
 
 import { isoInstant, tolerantEnum } from "./schemas";
 
@@ -52,18 +48,18 @@ export const handoverWarningSchema = z.object({
   windowStart: z.string().nullish(),
 });
 
-/** BE `LoadResponse.CarrierBooking` — đơn đặt xe ở hãng tích hợp API (BR-29). */
-export const carrierBookingSchema = z.object({
-  status: tolerantEnum(CARRIER_BOOKING_STATUSES),
-  carrierOrderId: z.string().nullish(),
-  trackingLink: z.string().nullish(),
-  requestedAt: isoInstant.nullish(),
-  bookedAt: isoInstant.nullish(),
-  lastError: z.string().nullish(),
+/**
+ * BE `LoadResponse.TrackingMilestone` (docs 09 §4.5, BE #569): một mốc hành trình của chuyến Quản lý kho đã ghi — đã lấy
+ * hàng (`PICKED_UP`) hoặc đang giao (`IN_TRANSIT`) — `reportedAt` là lúc hãng báo, `recordedAt` / `recordedByName` là lúc
+ * và người ghi (null ở dòng cũ do webhook ghi trước 02/12/2026). Mã lạ → `UNKNOWN`.
+ */
+export const trackingMilestoneSchema = z.object({
+  milestone: tolerantEnum(TRACKING_MILESTONES),
+  reportedAt: isoInstant,
+  recordedAt: isoInstant.nullish(),
+  recordedBy: z.string().nullish(),
+  recordedByName: z.string().nullish(),
 });
-
-/** Kiểu kết nối của hãng (docs 09 §4.1); giá trị lạ → UNKNOWN. */
-export const carrierConnectionTypeSchema = tolerantEnum(CARRIER_CONNECTION_TYPES);
 
 /** `LoadRowResponse`: kế hoạch của xe, số thứ tự xe và mã vận đơn. */
 export const ftlRowFields = {
@@ -73,7 +69,7 @@ export const ftlRowFields = {
   waybillNo: z.string().nullish(),
 };
 
-/** `LoadResponse`: thêm đặt xe, mã vận đơn, kiện cần dỡ, cảnh báo bàn giao và cờ "huỷ xe đã đặt ở ngoài". */
+/** `LoadResponse`: thêm đặt xe, mã vận đơn, kiện cần dỡ, cảnh báo bàn giao, mốc hành trình và cờ "huỷ xe đã đặt ở ngoài". */
 export const ftlLoadFields = {
   ...ftlRowFields,
   vehicleTypeCode: z.string().nullish(),
@@ -91,11 +87,10 @@ export const ftlLoadFields = {
    */
   replacementLoadId: z.string().nullish(),
   replacementLoadCode: z.string().nullish(),
-  /** Chuyến CANCELLED sau khi đã đặt xe: đặt xe ngoài hệ thống vẫn còn → điều phối phải huỷ. */
+  /** Chuyến CANCELLED sau khi đã đặt xe: BE #569 — phải tự huỷ đặt xe với hãng, ngoài hệ thống. */
   carrierBookingToCancel: z.boolean().nullish(),
-  /** Kiểu kết nối của hãng đã đặt (vắng khi chưa đặt xe). */
-  carrierConnectionType: carrierConnectionTypeSchema.nullish(),
-  carrierBooking: carrierBookingSchema.nullish(),
+  /** Mốc hành trình Quản lý kho ghi tay, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
+  trackingMilestones: z.array(trackingMilestoneSchema).nullish(),
   /** Chỉ có trong câu trả lời của "bắt đầu xếp" và khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
   handoverWarnings: z.array(handoverWarningSchema).nullish(),
 };

@@ -12,7 +12,7 @@ import { phone } from "@/lib/validation/primitives";
 
 import { quoteLineInputSchema, todayVn } from "./form-line-schema";
 import { refineBatchSplit } from "./form-refines";
-import { plannedBatchesOf, wholeOf } from "./shipping-estimate-rules";
+import { plannedBatchesOf, wholeOf } from "./shipping-fee-rules";
 
 export { quoteLineInputSchema, tierInputSchema, todayVn } from "./form-line-schema";
 
@@ -121,7 +121,7 @@ const required = (message: string, max: number) =>
 /**
  * VC-7 (14 BR-38 mới, HOP-DONG-API §1.7, O-22): địa chỉ giao Sale gõ mới trên báo giá, lưu vào sổ địa chỉ của khách. Cần
  * người nhận, số điện thoại và phường / xã — đơn cần đủ ba thứ khi lên đơn (`OrderAddressSnapshot`); giới hạn độ dài như
- * BE `SaveAddressRequest`. Toạ độ của gợi ý Goong đã chọn (18 BR-13): có đủ hoặc không có.
+ * BE `SaveAddressRequest`.
  */
 export const quoteAddressFormSchema = z
   .object({
@@ -133,7 +133,5 @@ export const quoteAddressFormSchema = z
     provinceName: required(ADDRESS.province, LIMITS.divisionNameMax),
     wardCode: z.string().trim().min(1, ADDRESS.ward),
     wardName: required(ADDRESS.ward, LIMITS.divisionNameMax),
-    latitude: z.number().nullable(),
-    longitude: z.number().nullable(),
   })
   .strict();

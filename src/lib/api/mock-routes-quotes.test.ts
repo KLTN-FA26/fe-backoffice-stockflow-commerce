@@ -20,7 +20,6 @@ import {
   updateQuote,
 } from "@/features/quote/api";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
-import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import { getOrder } from "@/features/order/api";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -88,7 +87,7 @@ function form(over: Partial<QuoteFormOutput> = {}) {
 
 /**
  * What a send needs for the shipping fee (HOP-DONG-API shipping-fee §1.7–§1.8): the customer's seed delivery address,
- * the mock warehouse, a surcharge of 0 (no fee line, so the DS-02a totals stay) and a budget estimate of the offer.
+ * the mock warehouse, a surcharge of 0 (no fee line, so the DS-02a totals stay).
  */
 const READY = {
   deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
@@ -96,7 +95,7 @@ const READY = {
 };
 const readyLines = () => form().lines.map((line) => ({ ...line, shippingSurchargePerCarton: "0" }));
 
-/** Báo giá DS-02a đã gửi: lập (bậc giá từ giá riêng) → nhập phí khuôn 1.500.000 → ước tính ngân sách → gửi. */
+/** Báo giá DS-02a đã gửi: lập (bậc giá từ giá riêng) → nhập phí khuôn 1.500.000 → gửi. */
 async function sentQuote(): Promise<Quote> {
   const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
   const priced = await updateQuote({
@@ -107,12 +106,6 @@ async function sentQuote(): Promise<Quote> {
       ...READY,
       lines: readyLines(),
     }),
-  });
-  await estimateShippingBudget({
-    quoteId: priced.id,
-    ...READY,
-    plannedDeliveryBatches: 1,
-    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
   });
   return sendQuote({ id: priced.id, version: priced.version });
 }

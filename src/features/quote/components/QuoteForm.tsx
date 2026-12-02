@@ -142,7 +142,7 @@ export function QuoteForm({
                 )}
               </section>
             )}
-            {q.customerId && <QuoteFreightSections form={form} quote={quote} budget={q.budget} />}
+            {q.customerId && <QuoteFreightSections form={form} quote={quote} />}
           </div>
           <aside
             aria-label={QUOTE_FORM_LABELS.summary.region}
@@ -161,9 +161,7 @@ export function QuoteForm({
               onSend={() => void q.submitAndSend()}
               onDiscard={() => router.push(backHref)}
             />
-            {canSend && q.customerId && (
-              <FormSendReadiness form={form} estimateReady={q.budget.estimateReady} />
-            )}
+            {canSend && q.customerId && <FormSendReadiness form={form} />}
           </aside>
         </div>
       </form>

@@ -46,7 +46,6 @@ function renderConvert(
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       [`/customers/${CUSTOMER_ID}/addresses`]: () => addresses,
-      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
     },
     post: { [`${detailUrl}/conversion`]: conversion },
   });

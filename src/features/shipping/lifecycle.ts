@@ -13,13 +13,14 @@
 import {
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   LOAD_STATUS,
   UI_LABELS,
 } from "@/constants";
 import { LOAD_TRANSITIONS } from "@/lib/domain/lifecycle";
 
-import { hasPendingUnloads, isApiBookedLoad } from "./ftl-selectors";
+import { hasPendingUnloads, remainingMilestones } from "./ftl-selectors";
 import { refusesHandover } from "./handover-blocks";
 
 import type { LoadStatus } from "@/constants";
@@ -47,7 +48,8 @@ export type LoadActionCode =
   | "correctWaybill"
   | "unload"
   | "controlledCancel"
-  | "overrideUnload";
+  | "overrideUnload"
+  | "recordMilestone";
 
 interface LoadAction {
   readonly code: LoadActionCode;
@@ -76,7 +78,7 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     targetStatus: DISPATCHED,
     requiresFullyLoaded: true,
   },
-  // Đặt xe (đặt lại khi còn VEHICLE_BOOKED = thay thông tin; hãng API không đặt lại tay — xem allowedLoadActions),
+  // Đặt xe (đặt lại khi còn VEHICLE_BOOKED = thay thông tin),
   // huỷ đặt xe (về PLANNED, chỉ trước LOADING), xe tới kho thì bắt đầu xếp (BR-14)
   { code: "book", permission: UPDATE, fromStatuses: [PLANNED, VEHICLE_BOOKED] },
   {
@@ -91,7 +93,7 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     fromStatuses: [VEHICLE_BOOKED],
     targetStatus: LOADING,
   },
-  // WF4-DRIVER (BE PR #316): nhập tên tài xế của xe đã đặt / đang xếp — mọi hãng (cả hãng API), cùng mã quyền với đặt xe
+  // WF4-DRIVER (BE PR #316): nhập tên tài xế của xe đã đặt / đang xếp, cùng mã quyền với đặt xe
   { code: "recordDriver", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
   // Mã vận đơn (docs 09 §4.4): chỉ điền cho chuyến đã đặt xe, chưa huỷ; sau khi rời kho chỉ quản lý kho SỬA, kèm lý do (BR-24)
   { code: "recordWaybill", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
@@ -102,7 +104,7 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     fromStatuses: [DISPATCHED],
   },
   // Quét dỡ cả trên xe đã huỷ có kiểm soát: kiện của nó bị khoá tới khi dỡ (SCRUM-474 UNLOAD-DESIGN điểm 4)
-  // PLANNED: hãng huỷ đơn khi xe đang xếp — kiện đã quét phải dỡ về khu xuất trước khi đặt xe lại (RTM-LOADCANCEL2)
+  // PLANNED: kiện còn phải dỡ về khu xuất trước khi đặt xe lại (RTM-LOADCANCEL2; chỉ còn ở dữ liệu cũ)
   { code: "unload", permission: UPDATE, fromStatuses: [LOADING, CANCELLED, PLANNED] },
   // SCRUM-474 UNLOAD-DESIGN điểm 2, 5, 6: huỷ có kiểm soát MỘT xe đang xếp hàng, và xác nhận dỡ kiện không quét (nhãn
   // hỏng) — chung MỘT mã quyền của quản lý kho. Backend phải re-check (BR-14).
@@ -113,9 +115,16 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     targetStatus: CANCELLED,
   },
   { code: "overrideUnload", permission: CONTROLLED, fromStatuses: [LOADING, CANCELLED] },
+  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình khi hãng báo lại — chỉ chuyến đã rời kho, mỗi loại mốc một
+  // lần (chỉ ghi thêm, không sửa / xoá); quyền riêng `fulfillment-tracking-milestones:UPDATE`. Backend phải re-check (BR-36).
+  {
+    code: "recordMilestone",
+    permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
+    fromStatuses: [DISPATCHED],
+  },
 ];
 
-type GateOptional = "pendingUnloads" | "carrierId" | "carrierConnectionType" | "handoverWarnings";
+type GateOptional = "pendingUnloads" | "carrierId" | "handoverWarnings" | "trackingMilestones";
 export type LoadGateState = Pick<
   Load,
   "status" | "shipmentCount" | "expectedPackageCount" | "loadedPackageCount"
@@ -139,19 +148,19 @@ function transitionAllowed(status: LoadApiStatus, target: LoadStatus | undefined
   return status !== "UNKNOWN" && LOAD_TRANSITIONS[status].includes(target);
 }
 
-/** Điều kiện riêng của từng thao tác ngoài trạng thái + quyền (hãng API đặt xe — BR-29, §4.4 (4)). */
+/** Điều kiện riêng của từng thao tác ngoài trạng thái + quyền. */
 function loadAllows(action: LoadAction, load: LoadGateState): boolean {
   switch (action.code) {
-    // Đặt lại bằng tay không áp cho đơn đã tạo ở hãng API: phải huỷ đặt xe (huỷ đơn ở hãng) rồi đặt lại
-    case "book":
-      return !(load.status === VEHICLE_BOOKED && isApiBookedLoad(load));
-    // Mã vận đơn của hãng API là mã đơn hãng trả về — không nhập tay; cần đã có hãng
-    // Chuyến Chưa đặt xe chỉ có việc dỡ khi hãng huỷ đơn lúc đang xếp còn để lại kiện (RTM-LOADCANCEL2)
+    // Chuyến Chưa đặt xe chỉ có việc dỡ khi còn kiện phải dỡ (RTM-LOADCANCEL2: dữ liệu cũ từ lúc hãng API huỷ đơn)
     case "unload":
       return load.status !== PLANNED || hasPendingUnloads(load);
+    // Mã vận đơn nhập tay: cần đã có hãng (BR-23)
     case "recordWaybill":
     case "correctWaybill":
-      return !!load.carrierId && !isApiBookedLoad(load);
+      return !!load.carrierId;
+    // Mỗi loại mốc tối đa một lần mỗi chuyến (BR-36): ghi đủ hai mốc thì không còn việc
+    case "recordMilestone":
+      return remainingMilestones(load).length > 0;
     default:
       return true;
   }

@@ -3,8 +3,6 @@
  * `POST /customers/{customerId}/addresses`. Pure — no API call.
  */
 
-import { ADDRESS_GEO_SOURCE } from "@/constants";
-
 import type {
   QuoteAddressFormOutput,
   QuoteAddressFormValues,
@@ -20,8 +18,6 @@ export const EMPTY_ADDRESS_FORM: QuoteAddressFormValues = {
   provinceName: "",
   wardCode: "",
   wardName: "",
-  latitude: null,
-  longitude: null,
 };
 
 /** VC-7 (§1.7): a SHIPPING address, never the default (the customer's default stays theirs to set). */
@@ -38,23 +34,5 @@ export function toDeliveryAddressBody(values: QuoteAddressFormOutput): QuoteDeli
     provinceName: values.provinceName,
     countryCode: "VN",
     defaultAddress: false,
-    // 18 BR-13: the point of the picked suggestion, all three or none.
-    ...(values.latitude !== null && values.longitude !== null
-      ? { latitude: values.latitude, longitude: values.longitude, geoSource: ADDRESS_GEO_SOURCE }
-      : {}),
   };
-}
-
-/**
- * The street part of a Goong suggestion: its trailing ", <phường>, <tỉnh>" dropped once those were matched into the ward
- * and province fields (18 BR-13), so the saved address does not repeat them. Anything not matched stays in the street.
- */
-export function streetOfSuggestion(description: string, matched: readonly string[]): string {
-  const same = (a: string, b: string) =>
-    a.trim().normalize("NFC").toLocaleLowerCase("vi") ===
-    b.trim().normalize("NFC").toLocaleLowerCase("vi");
-  const parts = description.split(",");
-  while (parts.length > 1 && matched.some((name) => same(parts[parts.length - 1] ?? "", name)))
-    parts.pop();
-  return parts.join(",").trim();
 }

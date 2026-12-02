@@ -7,9 +7,6 @@
  * (CLAUDE.md + FRONTEND-AI-RULES.md §6.1)
  */
 
-import { CARRIER_EVENT_STATUS_KEYS } from "@/constants/carrier-events";
-import { FREIGHT_OVERRUN_STATUS_LABELS } from "@/constants/labels-freight";
-import { SHIPPING_EVENT_LABELS } from "@/constants/labels-shipping-events";
 import { STOCK_ADJUSTMENT_STATUS, USER_STATUS } from "@/constants/statuses";
 
 import type { SemanticTone, StatusDomain } from "@/lib/mock-data";
@@ -20,7 +17,7 @@ const TONE: Record<SemanticTone, readonly string[]> = {
   positive: [
     // Giao dịch ngân hàng đã lập phiếu thu (BE BankTransactionStatus.APPLIED, 15 §4.4 — SePay)
     "Applied",
-    // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
+    // Mã BE chữ hoa dùng chung (giao dịch ngân hàng đã áp…)
     "APPLIED",
     // Hoá đơn điện tử đã phát hành (BE EInvoiceStatus.ISSUED, docs 21 §5.1)
     "Issued",
@@ -83,8 +80,6 @@ const TONE: Record<SemanticTone, readonly string[]> = {
   info: [
     // Đơn kết thúc bằng trả hàng mà khách còn giữ hàng (BE CustomerOrders.StatusGroup.PARTIALLY_RETURNED, BE-35)
     "Partially Returned",
-    // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
-    CARRIER_EVENT_STATUS_KEYS.RECEIVED,
     // Hoá đơn điện tử đã gửi nhà cung cấp, chờ kết quả (BE EInvoiceStatus.SUBMITTING)
     "Submitting",
     // Thùng đang được đếm trên phiếu nhận nháp (BE StockPackageStatus.RECEIVING, SCRUM-473)
@@ -149,10 +144,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Nonstandard",
     // Giao dịch ngân hàng chờ Kế toán gán / bỏ qua (BE BankTransactionStatus.NEEDS_REVIEW)
     "Needs Review",
-    // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
-    "UNMATCHED",
+    // Mã BE chữ hoa dùng chung (giao dịch ngân hàng cần rà soát…)
     "NEEDS_REVIEW",
-    "UNVERIFIED",
     // Thùng đã lấy về khu xuất hàng, chưa quét kiểm (BE PackageStatus.TO_CHECK, docs 08 §5.2)
     "To Check",
     // Bán hàng B2B & sản xuất (BE d215f6e)
@@ -166,7 +159,7 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "PARTIALLY_RECEIVED",
     "PENDING_APPROVAL",
     "Pending Approval",
-    // Yêu cầu duyệt giá xe vượt ngân sách chuyến đang chờ Quản lý kinh doanh (BE FreightOverrunReviewStatus, VC-12)
+    // Yêu cầu đang chờ xử lý (BE ReturnStatus.REQUESTED…)
     "REQUESTED",
     // Đơn sản xuất chờ khách duyệt mẫu in (docs 17 §5.3)
     "Sample Pending",
@@ -211,8 +204,6 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "In QC",
   ],
   danger: [
-    // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
-    "INVALID_SIGNATURE",
     // Thùng bị loại khỏi đơn (BE PackageStatus.REMOVED, docs 08 §5.2)
     "Removed",
     // Thùng thất lạc — chỉ ghi qua điều chỉnh tồn đã duyệt (BE StockPackageStatus.LOST)
@@ -269,9 +260,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Ignored",
     // Thùng trả về hàng chờ cất khi chuyến cất hàng đóng sớm (BE PutawayTripItemStatus.RETURNED)
     "RETURNED",
-    // Sự kiện hãng vận chuyển (BE CarrierEventResult, docs 09 §4.5)
+    // Mã BE chữ hoa dùng chung (hoá đơn trùng, giao dịch ngân hàng bị bỏ qua…)
     "DUPLICATE",
-    "STALE",
     "IGNORED",
     // Hoá đơn điện tử: nháp đã huỷ / đã bị thay thế — hết hiệu lực (docs 21 §5.1)
     "Voided Draft",
@@ -342,16 +332,6 @@ export function toneOf(status: string): SemanticTone {
 
 /** Nhãn tiếng Việt cho status (song ngữ hiển thị trong tooltip/title). */
 export const STATUS_LABEL_VI: Record<string, string> = {
-  // Sự kiện hãng vận chuyển (BE CarrierEventResult; RECEIVED trùng khoá với phản hồi NCC nên dùng EVENT_RECEIVED)
-  APPLIED: SHIPPING_EVENT_LABELS.result.APPLIED,
-  [CARRIER_EVENT_STATUS_KEYS.RECEIVED]: SHIPPING_EVENT_LABELS.result.RECEIVED,
-  DUPLICATE: SHIPPING_EVENT_LABELS.result.DUPLICATE,
-  STALE: SHIPPING_EVENT_LABELS.result.STALE,
-  IGNORED: SHIPPING_EVENT_LABELS.result.IGNORED,
-  UNMATCHED: SHIPPING_EVENT_LABELS.result.UNMATCHED,
-  INVALID_SIGNATURE: SHIPPING_EVENT_LABELS.result.INVALID_SIGNATURE,
-  NEEDS_REVIEW: SHIPPING_EVENT_LABELS.result.NEEDS_REVIEW,
-  UNVERIFIED: SHIPPING_EVENT_LABELS.result.UNVERIFIED,
   // Thùng có LPN (BE StockPackageStatus, SCRUM-473)
   Receiving: "Đang nhận",
   "In Stock": "Trong kho",
@@ -670,15 +650,6 @@ const STATUS_LABEL_VI_BY_DOMAIN: Partial<Record<StatusDomain, Record<string, str
     Rejected: "Từ chối",
     Cancelled: "Đã rút",
     Expired: "Quá hạn gửi hàng",
-  },
-  // Yêu cầu duyệt giá xe vượt ngân sách chuyến (BE FreightOverrunReviewStatus, VC-12): việc của chuyến xe, nên domain
-  // `shipment` (StatusDomain nằm trong mock-data, bị khoá). Nhãn chung của REJECTED ("NCC từ chối") / WITHDRAWN là của
-  // module khác; REQUESTED không có nhãn chung — chỉ domain này đổi, nhãn lấy từ một nguồn `FREIGHT_OVERRUN_STATUS_LABELS`.
-  shipment: {
-    REQUESTED: FREIGHT_OVERRUN_STATUS_LABELS.REQUESTED,
-    APPROVED: FREIGHT_OVERRUN_STATUS_LABELS.APPROVED,
-    REJECTED: FREIGHT_OVERRUN_STATUS_LABELS.REJECTED,
-    WITHDRAWN: FREIGHT_OVERRUN_STATUS_LABELS.WITHDRAWN,
   },
   // Đơn hàng (BE OrderStatus, PR #133): nhãn sát nghĩa nghiệp vụ hơn nhãn dùng chung với module khác
   order: {

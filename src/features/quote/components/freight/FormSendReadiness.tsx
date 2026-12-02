@@ -12,15 +12,9 @@ import type { QuoteFormValues } from "@/features/quote/types";
 
 /**
  * The send conditions of the shipping fee as the form stands (VC-7, VC-9, VC-2; HOP-DONG-API §3.3 Q5): read beside "Lưu và
- * gửi" so Sales see what the send will ask for. `estimateReady` comes from the budget run (`useQuoteShippingBudget`).
+ * gửi" so Sales see what the send will ask for.
  */
-export function FormSendReadiness({
-  form,
-  estimateReady,
-}: {
-  form: UseFormReturn<QuoteFormValues>;
-  estimateReady: boolean;
-}) {
+export function FormSendReadiness({ form }: { form: UseFormReturn<QuoteFormValues> }) {
   const [addressId, warehouseId, lines] = useWatch({
     control: form.control,
     name: ["deliveryAddressId", "originWarehouseId", "lines"],
@@ -34,7 +28,6 @@ export function FormSendReadiness({
       ok:
         carton.length > 0 && carton.every((line) => (line.shippingSurchargePerCarton ?? "") !== ""),
     },
-    { key: "estimate", ok: estimateReady },
   ];
   return (
     <Card>

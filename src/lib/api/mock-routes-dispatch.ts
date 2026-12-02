@@ -6,7 +6,7 @@
  * fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát, fulfillment-waybill-corrections:UPDATE cho sửa mã sau khi
  * rời kho, fulfillment-waybill-imports:READ / CREATE cho file nhập, fulfillment-carriers:UPDATE cho danh mục hãng,
  * fulfillment-delivery-outcomes:UPDATE (+ APPROVE cho ĐÃ GIAO / GIAO THẤT BẠI) cho kết quả giao,
- * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao.
+ * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho ghi mốc hành trình.
  */
 
 import {
@@ -15,15 +15,20 @@ import {
   FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
-import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
-import { registerCarrierEventMockRoutes } from "./mock-routes-carrier-events";
 import { createCarrier, updateCarrier } from "./mock-dispatch-carriers";
-import { book, cancelBooking, recordDriver, startLoading } from "./mock-dispatch-booking";
+import {
+  book,
+  cancelBooking,
+  recordDriver,
+  recordMilestone,
+  startLoading,
+} from "./mock-dispatch-booking";
 import { cancelControlled, dropFromPlan, overrideUnload, unload } from "./mock-dispatch-ftl-rules";
 import { correctOutcome } from "./mock-dispatch-correction";
 import { handover, recordOutcome } from "./mock-dispatch-handover";
@@ -251,9 +256,6 @@ export function registerDispatchMockRoutes(): void {
   registerShipmentRoutes();
   registerWaybillRoutes();
   registerAttachedFilesMockRoutes();
-  registerCarrierEventMockRoutes();
-  // Gợi ý địa chỉ (18 BR-13) cho ô địa chỉ điểm lấy hàng của hãng
-  registerAddressSuggestionMockRoutes();
 
   registerMockRoute("GET", LOADS, async (config) => {
     const params = readParams(config);
@@ -315,6 +317,12 @@ export function registerDispatchMockRoutes(): void {
   registerMockRoute("POST", `${LOADS}/:id/booking-cancellation`, (config) =>
     withLoad(config, DISPATCH_UPDATE, (state, load) =>
       cancelBooking(state, load, readString(parseJsonBody(config.data).reason)),
+    ),
+  );
+  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình hãng báo lại — quyền riêng
+  registerMockRoute("POST", `${LOADS}/:id/tracking-milestones`, (config) =>
+    withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
+      recordMilestone(state, load, parseJsonBody(config.data)),
     ),
   );
   registerMockRoute("POST", `${LOADS}/:id/loading-start`, (config) =>

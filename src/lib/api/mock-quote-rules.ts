@@ -19,7 +19,6 @@ import {
   submitForPriceReview,
   decide,
 } from "./mock-quote-price-review";
-import { recordSentSnapshot } from "./mock-quote-budget";
 import {
   conversionAddress,
   readQuoteFreight,
@@ -588,8 +587,6 @@ export function markSent(quote: MockQuote, by: string): MockQuote {
   quote.sentAt = new Date().toISOString();
   quote.sentBy = by;
   record(quote, "DRAFT", "SENT", null, by);
-  // §1.8: the snapshot of the budget the offer was sent with (append-only).
-  recordSentSnapshot(quote, null);
   quote.version += 1;
   return quote;
 }

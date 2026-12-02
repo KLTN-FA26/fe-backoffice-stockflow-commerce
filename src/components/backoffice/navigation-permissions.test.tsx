@@ -19,9 +19,6 @@ import {
   CANCELLATION_REQUEST_PERMISSIONS,
   ATTRIBUTE_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
-  FREIGHT_REPORT_PERMISSIONS,
   CYCLE_COUNT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
@@ -352,49 +349,27 @@ describe("declared navigation permissions", () => {
     expect(screen.queryByRole("link", { name: "Lô giao" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Chuyến xe" })).not.toBeInTheDocument();
   });
-  // Phí vận chuyển theo ngân sách xe (HOP-DONG-API §5.2 Menu): mỗi mục theo đúng mã của BE V20270203000130
-  it.each([
-    [
-      "duyệt vượt ngân sách theo fulfillment-freight-overruns:READ",
-      [FREIGHT_OVERRUN_PERMISSIONS.read],
-      NAV_ITEM_LABELS.freightOverruns,
-      ADMIN_ROUTES.freightOverruns.list,
-    ],
-    [
-      "tham số vận chuyển với quyền đọc ngân sách (Sale)",
-      [FREIGHT_BUDGET_SETTING_PERMISSIONS.read],
-      NAV_ITEM_LABELS.freightSettings,
-      ADMIN_ROUTES.freightSettings,
-    ],
-    [
-      "tham số vận chuyển với quyền đọc công tắc ghép đơn (lập kế hoạch xếp xe)",
-      [CONSOLIDATION_SETTING_PERMISSIONS.read],
-      NAV_ITEM_LABELS.freightSettings,
-      ADMIN_ROUTES.freightSettings,
-    ],
-    [
-      "lãi lỗ vận chuyển theo VIEW_PAGE + READ",
-      [FREIGHT_REPORT_PERMISSIONS.viewPage, FREIGHT_REPORT_PERMISSIONS.read],
-      NAV_ITEM_LABELS.freightPnl,
-      ADMIN_ROUTES.reports.freightPnl,
-    ],
-  ])("%s", async (_name, permissions, label, href) => {
+  // Tham số vận chuyển (BE #569: chỉ còn công tắc ghép đơn): mục menu theo fulfillment-consolidation-settings:READ
+  it("tham số vận chuyển với quyền đọc công tắc ghép đơn (lập kế hoạch xếp xe)", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
-      data: { roles: [], permissions, dataScope: "ALL" },
+      data: { roles: [], permissions: [CONSOLIDATION_SETTING_PERMISSIONS.read], dataScope: "ALL" },
     });
     mount();
-    expect(await screen.findByRole("link", { name: label })).toHaveAttribute("href", href);
+    expect(
+      await screen.findByRole("link", { name: NAV_ITEM_LABELS.freightSettings }),
+    ).toHaveAttribute("href", ADMIN_ROUTES.freightSettings);
   });
-  it("thiếu quyền phí vận chuyển → không có ba mục; chỉ VIEW_PAGE báo cáo (thiếu READ) cũng ẩn", async () => {
+  it("thiếu quyền công tắc ghép đơn → không có mục tham số vận chuyển; không còn mục duyệt vượt ngân sách, lãi lỗ, sự kiện hãng", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
-      data: { roles: [], permissions: [FREIGHT_REPORT_PERMISSIONS.viewPage], dataScope: "ALL" },
+      data: { roles: [], permissions: [SHIPMENT_PERMISSIONS.viewPage], dataScope: "ALL" },
     });
     mount();
-    expect(await screen.findByRole("link", { name: "Việc của bạn" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Chuyến xe" })).toBeInTheDocument();
     for (const label of [
-      NAV_ITEM_LABELS.freightOverruns,
       NAV_ITEM_LABELS.freightSettings,
-      NAV_ITEM_LABELS.freightPnl,
+      "Duyệt giá xe vượt ngân sách",
+      "Lãi lỗ vận chuyển",
+      "Sự kiện hãng vận chuyển",
     ])
       expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
   });

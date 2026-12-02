@@ -11,7 +11,6 @@ import {
   UI_LABELS,
 } from "@/constants";
 import { useCan } from "@/lib/auth";
-import { isApiBookedLoad } from "@/features/shipping/ftl-selectors";
 import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
@@ -37,7 +36,7 @@ function showsWaybill(status: Load["status"]): boolean {
 
 /**
  * Mã vận đơn của chuyến (docs 09 §4.4, BR-23, BR-24): mã hiện có, nhập tay / sửa, nhập hàng loạt từ file, lịch sử.
- * Bắt buộc có mã trước khi ký bàn giao nên chưa có thì nói rõ. Hãng đặt xe qua API: mã do hãng cấp, không nhập tay.
+ * Bắt buộc có mã trước khi ký bàn giao nên chưa có thì nói rõ.
  * Nút gate theo `allowedLoadActions` (quyền + trạng thái); sửa SAU khi rời kho cần quyền sửa mã của quản lý kho. Backend
  * phải re-check (BR-24).
  */
@@ -57,7 +56,6 @@ export function WaybillCard({
   const correct = hasLoadAction(actions, "correctWaybill");
   const dispatched = load.status === LOAD_STATUS.DISPATCHED;
   const hasNumber = !!load.waybillNo;
-  const apiManaged = isApiBookedLoad(load);
   const editAction = record ?? correct;
   const editLabel = dispatched ? W.correct : hasNumber ? W.edit : W.record;
 
@@ -77,7 +75,7 @@ export function WaybillCard({
               <PencilLine className="size-3.5" /> {editLabel}
             </Button>
           )}
-          {canImport && !dispatched && !apiManaged && (
+          {canImport && !dispatched && (
             <Button type="button" size="sm" variant="outline" asChild>
               <Link href={ADMIN_ROUTES.loads.waybillImport}>
                 <FileUp className="size-3.5" /> {W.importLink}
@@ -102,10 +100,9 @@ export function WaybillCard({
       ) : (
         <Alert tone="warning">
           <p>{W.missing}</p>
-          <p className="mt-1">{apiManaged ? W.apiManaged : W.missingHint}</p>
+          <p className="mt-1">{W.missingHint}</p>
         </Alert>
       )}
-      {hasNumber && apiManaged && <p className="text-ink-secondary mt-2 text-xs">{W.apiManaged}</p>}
       {historyOpen && (
         <div className="mt-3">
           <WaybillHistory loadId={load.loadId} />

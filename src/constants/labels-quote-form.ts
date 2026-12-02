@@ -101,11 +101,10 @@ export const QUOTE_FORM_LABELS = {
   deliveryPlan: {
     batches: "Số đợt giao dự kiến",
     batchesUnit: "đợt",
-    batchesHint:
-      "Từ 1 đến 20 đợt; mỗi đợt ước tính xe riêng. Hợp đồng lập sau được gợi ý đúng số đợt này.",
+    batchesHint: "Từ 1 đến 20 đợt. Hợp đồng lập sau được gợi ý đúng số đợt này.",
     batchesInvalid: "Số đợt giao từ 1 đến 20",
     province: "Tỉnh / thành giao",
-    provinceHint: "Chưa chọn địa chỉ: ước tính thử theo tỉnh / thành. Gửi khách cần địa chỉ giao.",
+    provinceHint: "Chưa chọn địa chỉ: có thể ghi tỉnh / thành dự kiến. Gửi khách cần địa chỉ giao.",
     provincePlaceholder: "Chọn tỉnh / thành",
     provinceSearch: "Gõ tên tỉnh / thành…",
     provinceLoading: "Đang tải danh sách tỉnh / thành…",
@@ -136,7 +135,6 @@ export const QUOTE_FORM_LABELS = {
     recipient: "Người nhận",
     phone: "Số điện thoại",
     line1: "Số nhà, tên đường",
-    line1Placeholder: "Gõ địa chỉ để có gợi ý…",
     line2: "Toà nhà, ghi chú",
     province: "Tỉnh / thành",
     provincePlaceholder: "Chọn tỉnh / thành",
@@ -198,13 +196,12 @@ export const QUOTE_FORM_LABELS = {
     legacyTyped: (amount: string) =>
       `Nháp này có phí vận chuyển nhập tay ${amount}. Lưu lại sẽ thay bằng tổng phụ phí từng dòng — nhập phụ phí trước khi gửi khách.`,
   },
-  /** What a send needs (VC-7, VC-9, VC-2, §1.8), shown before Sales send. */
+  /** What a send needs (VC-7, VC-9, VC-2), shown before Sales send. */
   sendReadiness: {
     title: "Đủ điều kiện gửi khách",
     address: "Có địa chỉ giao",
     warehouse: "Có kho dự kiến xuất",
     surcharges: "Mọi dòng có phụ phí vận chuyển / thùng",
-    estimate: "Ngân sách vận chuyển đã ước tính đúng báo giá",
     done: "đã có",
     missing: "còn thiếu",
   },

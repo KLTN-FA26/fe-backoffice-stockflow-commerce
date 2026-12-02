@@ -7,8 +7,8 @@ import type { FreightReadinessItem } from "@/features/quote/freight-selectors";
 const R = QUOTE_FORM_LABELS.sendReadiness;
 
 /**
- * What a send still needs for the shipping fee (14 BR-38 mới / BR-34, HOP-DONG-API shipping-fee-2026-12-01 §1.7–§1.8):
- * the delivery address, the origin warehouse, every line's surcharge, an estimate matching the quote. Shown before Sales
+ * What a send still needs for the shipping fee (14 BR-38, HOP-DONG-API shipping-fee-2026-12-01 §1.7): the delivery
+ * address, the origin warehouse, every line's surcharge. Shown before Sales
  * send — on the form and in the send dialog — so a refusal is never the first they hear of it. Icon + words: the tone is
  * on the icon only, the text stays ink (design-tokens a11y).
  */

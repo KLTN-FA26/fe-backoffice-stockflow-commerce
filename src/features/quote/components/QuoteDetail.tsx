@@ -22,7 +22,6 @@ import { QuoteStaffActions } from "./detail/QuoteStaffActions";
 import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
 import { PriceReviewNotice } from "./price-review/PriceReviewNotice";
 import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
-import { QuoteShippingEstimateCard } from "./shipping-estimate/QuoteShippingEstimateCard";
 
 const TABS = ["history"] as const;
 
@@ -74,8 +73,6 @@ function QuoteDetailContent({ id }: { id: string }) {
         <QuoteLinesTable lines={quote.lines} />
         <QuotePriceReviewSection quote={quote} />
         <QuoteFeesTotals quote={quote} />
-        {/* E-BO3: internal shipping estimate (gated inside on sales-quote-shipping-estimates:READ / :CREATE). */}
-        <QuoteShippingEstimateCard quote={quote} />
       </div>
       <PageTabs
         tabs={[{ value: "history", label: "Lịch sử" }]}

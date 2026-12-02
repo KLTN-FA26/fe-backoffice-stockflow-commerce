@@ -24,7 +24,7 @@ import type {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
-/** BE `CarrierResponse`: khoá bí mật không bao giờ đi ra — chỉ cờ `*Configured`. */
+/** BE `CarrierResponse` (BE #569): mã, tên, liên hệ, điện thoại, trạng thái — không còn `connection`. */
 export const carrierView = (carrier: MockCarrier) => ({
   carrierId: carrier.carrierId,
   code: carrier.code,
@@ -32,13 +32,6 @@ export const carrierView = (carrier: MockCarrier) => ({
   contactName: carrier.contactName,
   contactPhone: carrier.contactPhone,
   status: carrier.status,
-  connection: {
-    connectionType: carrier.connectionType,
-    webhookEnabled: carrier.connectionType !== "MANUAL",
-    webhookSecretConfigured: carrier.webhookSecretConfigured,
-    webhookAuthValueConfigured: carrier.connectionType === "API_BOOKING",
-    apiKeyConfigured: carrier.connectionType === "API_BOOKING",
-  },
   version: carrier.version,
 });
 
@@ -175,8 +168,8 @@ export function loadDetailView(
     expectedPackageCount: expected,
     loadedPackageCount: loaded,
     version: load.version,
-    ...ftlDetailFields(load, carrier),
-    // VC-11 (HOP-DONG-API §3.4 F4): giá đặt xe đã lưu
+    ...ftlDetailFields(load),
+    // VC-11 (HOP-DONG-API §3.4 F4): giá đặt xe đã lưu (giá đã thoả thuận chưa VAT + lúc ghi)
     ...bookedPriceFields(load.loadId),
     handoverWarnings: warnings.length > 0 ? warnings : undefined,
     shipments: members.map((shipment) => ({
