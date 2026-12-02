@@ -31,7 +31,7 @@ export function PendingTurn({ sending }: { sending: SendState }) {
           {sending.question}
         </p>
       </motion.li>
-      <motion.li {...fade} className="space-y-1" aria-live="polite">
+      <motion.li {...fade} className="space-y-1">
         {sending.tools.map((event, index) => (
           <p key={`${event.tool}-${index}`} className="text-ink-secondary text-[0.6875rem]">
             {lookingUpLabel(event.tool)}

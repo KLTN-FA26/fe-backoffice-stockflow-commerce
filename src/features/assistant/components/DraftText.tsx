@@ -1,9 +1,11 @@
 "use client";
 
 import { useId } from "react";
+import { cn } from "cn";
 
 import { ASSISTANT_LABELS } from "@/constants/labels-assistant";
 
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -28,7 +30,7 @@ export function DraftText({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={8}
-        className="text-ink-primary min-h-36 text-[0.875rem] leading-relaxed"
+        className={cn(FORM_TEXTAREA_CLASS, "min-h-36 text-[0.875rem] leading-relaxed")}
       />
     </div>
   );

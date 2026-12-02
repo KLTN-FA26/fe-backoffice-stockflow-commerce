@@ -24,8 +24,8 @@ export interface DraftDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** Mô tả ngắn: soạn cho ai, về chứng từ nào. */
-  description: string;
+  /** Mô tả ngắn: soạn cho ai, về chứng từ nào. Chuỗi hoặc node (mã chứng từ bọc mono). */
+  description: ReactNode;
   draft: AssistantDraft | null;
   isPending: boolean;
   /** Lỗi đã đổi sang câu tiếng Việt (`assistantErrorMessage`) — hiện trong hộp, không toast. */

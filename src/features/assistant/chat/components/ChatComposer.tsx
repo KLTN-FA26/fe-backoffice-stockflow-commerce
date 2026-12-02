@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useState } from "react";
+import { cn } from "cn";
 import { Loader2, SendHorizontal } from "lucide-react";
 
 import { ASSISTANT_LIMITS } from "@/constants/assistant";
 import { ASSISTANT_CHAT_LABELS } from "@/constants/labels-assistant-chat";
 
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,7 +64,7 @@ export function ChatComposer({
               void submit();
             }
           }}
-          className="max-h-40 min-h-10 flex-1 resize-none text-[0.8125rem]"
+          className={cn(FORM_TEXTAREA_CLASS, "max-h-40 min-h-10 flex-1 resize-none")}
         />
         <Button
           type="submit"
@@ -82,8 +84,8 @@ export function ChatComposer({
         id={`${id}-hint`}
         className={
           tooLong
-            ? "text-danger text-[0.6875rem]"
-            : "text-ink-secondary text-right text-[0.6875rem]"
+            ? "text-danger text-[0.6875rem] tabular-nums"
+            : "text-ink-secondary text-right text-[0.6875rem] tabular-nums"
         }
       >
         {tooLong ? L.tooLong : L.counter(length, MAX)}

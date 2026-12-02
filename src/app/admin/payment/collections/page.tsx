@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { IS_ASSISTANT_UI } from "@/lib/config";
 
-import { CollectionsList } from "@/features/assistant/components/collections/CollectionsList";
+import { CollectionsList } from "@/features/assistant/lists";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 /** Trang trợ lý AI (kế hoạch v2 §3 "Cờ tính năng"): cờ `ASSISTANT_UI` tắt → 404. Quyền do `CollectionsList` kiểm. */

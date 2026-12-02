@@ -59,7 +59,7 @@ export function AssistantLauncher({ streamAsk = defaultStreamAsk }: { streamAsk?
         // Tab nửa viên dính mép phải, giữa chiều cao: không che phân trang góc dưới phải của trang danh sách
         // (`DataTable stickyHeader` đặt chân bảng sát đáy màn) và không đè `RoleSwitcher` ở chế độ mock. Rộng 24px:
         // chỉ lấn ~8px vào lề nội dung `<main p-4>`, vẫn đủ vùng bấm tối thiểu 24×24 (WCAG 2.5.8).
-        className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong fixed top-1/2 right-0 z-(--z-floating) flex h-11 w-6 -translate-y-1/2 items-center justify-center rounded-l-full border border-r-0 shadow-[var(--sh-md)] transition-colors focus-visible:ring-2 focus-visible:outline-none print:hidden"
+        className="border-border-default dark:border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted focus-visible:ring-brand fixed top-1/2 right-0 z-(--z-floating) flex h-11 w-6 -translate-y-1/2 items-center justify-center rounded-l-full border border-r-0 shadow-[var(--sh-md)] transition-colors focus-visible:ring-2 focus-visible:outline-none print:hidden"
       >
         <Sparkles className="text-dot-info size-3.5" aria-hidden="true" />
       </motion.button>

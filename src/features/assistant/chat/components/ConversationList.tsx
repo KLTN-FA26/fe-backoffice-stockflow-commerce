@@ -74,7 +74,7 @@ export function ConversationList({
             <button
               type="button"
               onClick={() => onSelect(conversation.id)}
-              className="hover:bg-bg-muted focus-visible:ring-border-strong flex w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:bg-bg-muted focus-visible:ring-brand flex w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-none"
             >
               <span className="text-ink-primary min-w-0 truncate text-[0.8125rem]">
                 {conversation.title || L.untitled}

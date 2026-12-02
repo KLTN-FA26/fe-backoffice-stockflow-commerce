@@ -6,6 +6,7 @@ import { ASSISTANT_LIMITS } from "@/constants/assistant";
 import { ASSISTANT_CHAT_LABELS } from "@/constants/labels-assistant-chat";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -80,11 +81,15 @@ function FeedbackForm({
           aria-invalid={tooLong}
           aria-describedby={`${id}-count`}
           onChange={(event) => setReason(event.target.value)}
-          className="text-[0.8125rem]"
+          className={FORM_TEXTAREA_CLASS}
         />
         <p
           id={`${id}-count`}
-          className={tooLong ? "text-danger text-[0.75rem]" : "text-ink-secondary text-[0.75rem]"}
+          className={
+            tooLong
+              ? "text-danger text-[0.75rem] tabular-nums"
+              : "text-ink-secondary text-[0.75rem] tabular-nums"
+          }
         >
           {tooLong ? L.tooLong : `${length} / ${MAX}`}
         </p>

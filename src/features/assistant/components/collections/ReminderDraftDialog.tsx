@@ -43,7 +43,13 @@ export function ReminderDraftDialog({
         if (!open) onClose();
       }}
       title={L.draftTitle}
-      description={L.draftDescription(item.contractNumber, item.label, item.customer.name ?? null)}
+      description={
+        // Số hợp đồng là mã → mono; phần chữ giữ như `draftDescription`
+        <>
+          <span className="font-[family-name:var(--font-mono)]">{item.contractNumber}</span>
+          {[item.label, item.customer.name].filter(Boolean).map((part) => ` · ${part}`)}
+        </>
+      }
       draft={draft.data ?? null}
       isPending={draft.isPending}
       error={draft.error ? assistantErrorMessage(draft.error) : null}

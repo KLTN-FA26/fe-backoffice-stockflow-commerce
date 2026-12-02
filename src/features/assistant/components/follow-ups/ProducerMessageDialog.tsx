@@ -29,7 +29,13 @@ export function ProducerMessageDialog({
         if (!open) onClose();
       }}
       title={L.draftTitle}
-      description={L.draftDescription(item.code, item.producer ?? null)}
+      description={
+        // Mã lệnh sản xuất là mã → mono
+        <>
+          <span className="font-[family-name:var(--font-mono)]">{item.code}</span>
+          {item.producer ? ` · ${item.producer}` : null}
+        </>
+      }
       draft={draft.data ?? null}
       isPending={draft.isPending}
       error={draft.error ? assistantErrorMessage(draft.error) : null}

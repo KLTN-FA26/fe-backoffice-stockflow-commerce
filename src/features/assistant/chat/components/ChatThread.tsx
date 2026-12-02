@@ -68,6 +68,8 @@ export function ChatThread({
       aria-label={L.conversations}
       aria-live="polite"
       aria-relevant="additions"
+      // Đang trả lời: không đọc từng dòng "Đang tra …" / từng mẩu chữ; xong thì chỉ đọc câu trả lời cuối
+      aria-busy={sending.pending}
     >
       {entries.length === 0 && !sending.question && (
         <li className="text-ink-secondary text-[0.8125rem]">{L.emptyThread}</li>

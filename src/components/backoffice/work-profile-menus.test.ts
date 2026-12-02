@@ -677,9 +677,8 @@ describe("mục trợ lý AI trong hồ sơ Kinh doanh (quyết định 5)", () 
 
   it("Sale có payment-installments:READ + cờ bật → thấy 'Cần thu' ngay sau 'Đợt thanh toán'", () => {
     const ids = moneyGroup(withRead, true);
-    expect(ids).toContain("assistant-collections");
-    if (ids.includes("installments"))
-      expect(ids[ids.indexOf("installments") + 1]).toBe("assistant-collections");
+    expect(ids).toContain("installments");
+    expect(ids[ids.indexOf("installments") + 1]).toBe("assistant-collections");
   });
 
   it("cờ tắt → không có 'Cần thu', dù đủ quyền", () => {

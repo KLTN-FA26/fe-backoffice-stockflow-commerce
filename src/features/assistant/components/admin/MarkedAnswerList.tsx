@@ -140,6 +140,7 @@ function MarkedAnswerListContent() {
 export function MarkedAnswerList() {
   const flagOn = useAssistantUi();
   if (!flagOn) return null;
+  // Backend phải re-check: endpoint có `@RequiresPermission` riêng, gate này chỉ là UX
   return (
     <PermissionBoundary permissions={[ASSISTANT_PERMISSIONS.feedbackRead]} variant="list">
       <MarkedAnswerListContent />

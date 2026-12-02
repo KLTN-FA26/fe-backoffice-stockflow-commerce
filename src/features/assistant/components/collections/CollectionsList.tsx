@@ -118,6 +118,7 @@ function CollectionsContent() {
 export function CollectionsList() {
   const flagOn = useAssistantUi();
   if (!flagOn) return null;
+  // Backend phải re-check: endpoint có `@RequiresPermission` riêng, gate này chỉ là UX
   return (
     <PermissionBoundary permissions={[ASSISTANT_PERMISSIONS.collections]} variant="list">
       <div className="surface-soft">
