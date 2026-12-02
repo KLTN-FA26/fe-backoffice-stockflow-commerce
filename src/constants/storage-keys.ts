@@ -70,9 +70,4 @@ export const STORAGE_KEYS = {
   adminPackingQueueColumns: "stockflow:admin:warehouse-map:packing:columns",
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
-  /**
-   * Bố cục menu (hồ sơ công việc) người dùng chọn khi giữ nhiều hồ sơ — lưu theo người: `${workProfile}:${userId}`
-   * (HOP-DONG-API-1 §E1). Chỉ là tiện ích hiển thị của từng trình duyệt, không quyết định quyền.
-   */
-  workProfile: "stockflow.work-profile",
 } as const;

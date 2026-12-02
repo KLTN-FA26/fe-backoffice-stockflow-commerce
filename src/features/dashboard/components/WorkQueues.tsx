@@ -12,13 +12,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { workQueueCards } from "../work-queues";
 import { WorkQueueCard } from "./WorkQueueCard";
 
-import type { WorkProfileKey } from "@/components/backoffice/work-profiles";
+import type { WorkQueueProfile } from "../work-queues";
 
 /**
  * Các thẻ việc của hồ sơ công việc (§E2). Hàng thiếu quyền thì ẩn (UI-only — BE kiểm lại), thẻ không còn hàng nào thì
  * ẩn. Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
-export function WorkQueues({ profile }: { profile: WorkProfileKey }) {
+export function WorkQueues({ profile }: { profile: WorkQueueProfile }) {
   const permissions = useMyPermissions();
   if (permissions.isPending) {
     return <Skeleton className="mb-6 h-40 rounded-[var(--card-radius)]" aria-busy="true" />;
