@@ -640,17 +640,11 @@ describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
     ).toBeInTheDocument();
   });
 
-  it("khớp nhiều hồ sơ → mặc định Tất cả chức năng, chọn Kế toán thì menu đổi và được nhớ theo người dùng", async () => {
+  it("khớp nhiều hồ sơ (vd quản trị) → menu đầy đủ, không có ô chọn bố cục ở đáy sidebar", async () => {
     await renderShell([...SALE, ...FINANCE], "Sales Staff");
-    const switcher = await screen.findByRole("combobox", { name: "Bố cục menu" });
-    expect(switcher).toHaveTextContent("Tất cả chức năng");
+    await waitFor(() => expect(parent("Thanh toán & hoá đơn")).toBeInTheDocument());
     expect(parent("Thu tiền & công nợ")).not.toBeInTheDocument();
-    await userEvent.click(switcher);
-    await userEvent.click(await screen.findByRole("option", { name: "Kế toán" }));
-    await waitFor(() => expect(parent("Thu tiền & công nợ")).toBeInTheDocument());
-    // Mục Sale không thuộc hồ sơ Kế toán vẫn còn — trong nhóm cuối "Khác"
-    expect(parent("Khác")).toBeInTheDocument();
-    const userId = useAuthStore.getState().user?.userId;
-    expect(window.localStorage.getItem(`stockflow.work-profile:${userId}`)).toBe("finance");
+    expect(screen.queryByRole("combobox", { name: "Bố cục menu" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Tất cả chức năng")).not.toBeInTheDocument();
   });
 });

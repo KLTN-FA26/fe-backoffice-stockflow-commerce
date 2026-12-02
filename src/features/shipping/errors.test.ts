@@ -55,7 +55,6 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
       "CARRIER_CANCEL_REFUSED",
       "CARRIER_STOP_OUT_OF_AREA",
       "ORDER_BALANCE_NOT_PAID",
-      "DELIVERY_BATCH_WINDOW_NOT_OPEN",
       "ORDER_INVALID_TRANSITION",
       "ORDER_CANCELLED",
       // Ghi tay kết quả giao: thời điểm giao + sửa tay (docs 09 §4.3 bước 2, 5)

@@ -1,12 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ADMIN_ROUTES,
-  ORDER_DELIVERY_BATCH_PERMISSIONS,
-  SALES_CONTRACT_PERMISSIONS,
-  UI_LABELS,
-} from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
 import { HandoverWarningsNotice } from "./HandoverWarningsNotice";
@@ -31,23 +26,18 @@ const unpaid: HandoverWarning = {
   amountDue: 1_000_000,
   deliveryBatchSeq: 1,
 };
-const early: HandoverWarning = {
+const hold: HandoverWarning = {
   orderId: "o-2",
   orderNumber: "SO-2",
-  reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-  windowStart: "2026-12-20",
+  reasonCode: "ORDER_INVALID_TRANSITION",
   deliveryBatchSeq: 1,
 };
 const load = { loadId: "l-1", code: "LD-1" };
 
 describe("HandoverWarningsNotice — liên kết xử lý từng đơn (theo mã quyền)", () => {
-  it("đủ quyền → mã đơn + liên kết tới đợt thanh toán / lịch giao của đơn", () => {
-    granted = [
-      PAYMENT_INSTALLMENT_PERMISSIONS.read,
-      ORDER_DELIVERY_BATCH_PERMISSIONS.read,
-      SALES_CONTRACT_PERMISSIONS.update,
-    ];
-    render(<HandoverWarningsNotice warnings={[unpaid, early]} load={load} />);
+  it("đủ quyền → mã đơn + liên kết tới đợt thanh toán của đơn chưa thu; đơn tạm giữ không có liên kết xử lý", () => {
+    granted = [PAYMENT_INSTALLMENT_PERMISSIONS.read];
+    render(<HandoverWarningsNotice warnings={[unpaid, hold]} load={load} />);
     expect(screen.getByRole("link", { name: "SO-1" })).toHaveAttribute(
       "href",
       ADMIN_ROUTES.orders.detail("o-1"),
@@ -56,16 +46,12 @@ describe("HandoverWarningsNotice — liên kết xử lý từng đơn (theo mã
       "href",
       PAYMENT_ROUTES.installments.ofOrder("o-1", { loadId: "l-1", loadCode: "LD-1" }),
     );
-    expect(screen.getByRole("link", { name: B.linkMoveWindow })).toHaveAttribute(
-      "href",
-      ADMIN_ROUTES.orders.deliverySchedule("o-2"),
-    );
+    expect(screen.getAllByRole("link", { name: B.linkCollectPayment })).toHaveLength(1);
   });
 
   it("thiếu quyền → chỉ còn liên kết mã đơn, lý do giữ nguyên chữ", () => {
-    render(<HandoverWarningsNotice warnings={[unpaid, early]} load={load} />);
+    render(<HandoverWarningsNotice warnings={[unpaid, hold]} load={load} />);
     expect(screen.queryByRole("link", { name: B.linkCollectPayment })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: B.linkMoveWindow })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 });
