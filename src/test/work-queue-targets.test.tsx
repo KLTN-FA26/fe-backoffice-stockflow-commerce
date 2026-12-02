@@ -18,7 +18,15 @@ import {
 } from "@/constants";
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
-import { FREIGHT_OVERRUN_PERMISSIONS } from "@/constants/permissions";
+import { INVENTORY_ROUTES } from "@/constants/inventory";
+import {
+  DESIGN_PERMISSIONS,
+  FREIGHT_OVERRUN_PERMISSIONS,
+  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
+  GOODS_RECEIPT_PERMISSIONS,
+  INVENTORY_PERMISSIONS,
+  SHIPMENT_PERMISSIONS,
+} from "@/constants/permissions";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import {
   PAYMENT_REFUND_PERMISSIONS,
@@ -29,22 +37,29 @@ import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
 import { BankTransactionList } from "@/features/bank-transaction/components/BankTransactionList";
 import { ChatInbox } from "@/features/chat";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
+import { ReviewRoundList } from "@/features/design-review";
 import { EInvoiceList } from "@/features/einvoice";
 import { ProjectQuoteRequestList } from "@/features/design-quote-request";
 import { FreightOverrunList } from "@/features/freight-overrun";
+import { AdjustmentList } from "@/features/inventory";
 import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
 import { ContractList } from "@/features/order/components/contract/ContractList";
 import { OrderProgressPage } from "@/features/order-progress";
 import { InstallmentList, RefundList } from "@/features/payment";
 import { PaymentScheduleQueue } from "@/features/payment-schedule";
+import { ProductionWorkspace } from "@/features/production-order/components/ProductionWorkspace";
 import { QuoteList } from "@/features/quote";
-import { ReturnList } from "@/features/return";
+import { ReceiptList } from "@/features/receipt/components/ReceiptList";
+import { ReturnList, ReturnReceiptList } from "@/features/return";
+import { CarrierEventList } from "@/features/shipping/components/CarrierEventList";
+import { LoadList } from "@/features/shipping/components/LoadList";
+import { ShipmentList } from "@/features/shipping/components/ShipmentList";
+import { api } from "@/lib/api/client";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import type { ReactElement } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { WorkProfileKey } from "@/components/backoffice/work-profiles";
-import type { WorkQueueRow } from "@/features/dashboard";
+import type { WorkHomeProfile, WorkQueueRow } from "@/features/dashboard";
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
@@ -66,11 +81,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Người dùng của mỗi hồ sơ công việc: quyền đặc trưng khớp đúng một hồ sơ (§E1). */
-const PROFILE_ROLE: Record<WorkProfileKey, TestRole> = {
+/** Người dùng của mỗi hồ sơ công việc: quyền đặc trưng khớp đúng một hồ sơ (§E1); kho và sản xuất: Quản lý kho. */
+const PROFILE_ROLE: Record<WorkHomeProfile, TestRole> = {
   sales: "SALES_STAFF",
   "sales-lead": "SALES_MANAGER",
   finance: "ACCOUNTANT",
+  operations: "WAREHOUSE_MANAGER",
 };
 
 interface Target {
@@ -86,6 +102,8 @@ interface Target {
   empty?: () => unknown;
   /** Lần gọi của bảng — bỏ lần đếm phụ của màn (vd số trên tab, `size=1`). */
   isTableCall?: (params: Record<string, string>) => boolean;
+  /** Màn gọi BE bằng `api.request({ url, params })` thay vì `api.get` (vd tồn kho, `inventoryRequest`). */
+  viaRequest?: boolean;
 }
 
 const notCountCall = (params: Record<string, string>) => params.size !== "1";
@@ -156,6 +174,47 @@ const TARGETS: Record<string, Target> = {
     ui: () => <FreightOverrunList />,
     extra: [FREIGHT_OVERRUN_PERMISSIONS.read, FREIGHT_OVERRUN_PERMISSIONS.approve],
   },
+  // Kho và sản xuất — bộ quyền test của Quản lý kho chưa chép các mã kho / vận chuyển của BE
+  [ADMIN_ROUTES.receipts.list]: {
+    ui: () => <ReceiptList />,
+    extra: [GOODS_RECEIPT_PERMISSIONS.viewPage, GOODS_RECEIPT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [RETURN_ROUTES.receipts.list]: {
+    ui: () => <ReturnReceiptList />,
+    extra: [GOODS_RECEIPT_PERMISSIONS.viewPage, GOODS_RECEIPT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [INVENTORY_ROUTES.adjustments]: {
+    ui: () => <AdjustmentList />,
+    extra: [INVENTORY_PERMISSIONS.adjustmentViewPage, INVENTORY_PERMISSIONS.adjustmentRead],
+    isTableCall: notCountCall,
+    viaRequest: true,
+  },
+  [ADMIN_ROUTES.shipments.list]: {
+    ui: () => <ShipmentList />,
+    extra: [SHIPMENT_PERMISSIONS.viewPage, SHIPMENT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.loads.list]: {
+    ui: () => <LoadList />,
+    extra: [SHIPMENT_PERMISSIONS.viewPage, SHIPMENT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.carrierEvents]: {
+    ui: () => <CarrierEventList />,
+    extra: [FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.productionOrders.list]: {
+    ui: () => <ProductionWorkspace />,
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.designReviewRounds.list]: {
+    ui: () => <ReviewRoundList />,
+    extra: [DESIGN_PERMISSIONS.viewPage, DESIGN_PERMISSIONS.read, DESIGN_PERMISSIONS.approve],
+    isTableCall: notCountCall,
+  },
 };
 
 /** Tham số không phải bộ lọc: trang, cỡ trang, trần danh sách không phân trang. */
@@ -180,7 +239,7 @@ function sentParams(config: unknown): Record<string, string> {
 }
 
 const TODAY = "2026-11-29";
-const PROFILES = ["sales", "sales-lead", "finance"] as const;
+const PROFILES = ["sales", "sales-lead", "finance", "operations"] as const;
 const allRows = PROFILES.flatMap((profile) =>
   workQueueCards(profile, TODAY).flatMap((card) => card.rows.map((row) => ({ profile, row }))),
 );
@@ -215,6 +274,16 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "invoices-buyer-incomplete",
         "invoices-email-missing",
         "freight-overrun-pending",
+        "receipts-draft",
+        "return-receipts-draft",
+        "adjustments-pending",
+        "shipments-ready",
+        "loads-planned",
+        "loads-loading",
+        "loads-vehicle-booked",
+        "carrier-events-open",
+        "production-drafts",
+        "design-review-rounds",
       ]),
     );
   });
@@ -230,11 +299,17 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         { get: { [endpoint]: target.empty ?? (() => bePage([])) } },
         { extra: target.extra },
       );
+      const request = vi
+        .spyOn(api, "request")
+        .mockImplementation(async () => ({ status: 200, data: bePage([]) }));
       const href = workQueueHref(row);
       renderScreen(target.ui(), role, new URL(href, "http://bo.test").search);
       const first = await vi.waitFor(
         () => {
-          const call = get.mock.calls
+          const calls: [unknown, unknown][] = target.viaRequest
+            ? request.mock.calls.map(([config]) => [config.url, config])
+            : get.mock.calls.map(([url, config]) => [url, config]);
+          const call = calls
             .filter(([url]) => url === endpoint)
             .map(([, config]) => sentParams(config))
             .find(target.isTableCall ?? (() => true));
