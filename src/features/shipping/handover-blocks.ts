@@ -1,9 +1,11 @@
 /**
  * Shipping — đọc và diễn giải việc BE chặn bàn giao một xe (docs 09 §4.2 bước 8, BR-04, BR-18: tất cả hoặc không).
  *
- * - `409 LOAD_HANDOVER_BLOCKED` kèm `details.orders[]`: từng đơn không được phép đi, mọi mã lý do (`reasonCodes[]`, `reasonCode` = lý do đầu) (`ORDER_BALANCE_NOT_PAID`,
- *   `DELIVERY_BATCH_WINDOW_NOT_OPEN`, `ORDER_INVALID_TRANSITION`…), số tiền đợt còn thiếu, đợt giao và ngày mở cửa sổ giao.
- * - `HandoverWarning` trong câu trả lời của "bắt đầu xếp" cùng hình dạng — cảnh báo sớm, chưa chặn.
+ * - `409 LOAD_HANDOVER_BLOCKED` kèm `details.orders[]`: từng đơn không được phép đi, mọi mã lý do (`reasonCodes[]`, `reasonCode` = lý do đầu) (`ORDER_INVALID_TRANSITION`,
+ *   `ORDER_CANCELLED`…), số tiền đợt còn thiếu, đợt giao và ngày mở cửa sổ giao.
+ * - `HandoverWarning` trong câu trả lời của "bắt đầu xếp" cùng hình dạng — cảnh báo; chỉ đơn có lý do chặn mới khoá nút ký.
+ * - Quyết định 02/12/2026 (09 BR-04): `ORDER_BALANCE_NOT_PAID` (đợt thanh toán trước khi giao chưa thu) và
+ *   `DELIVERY_BATCH_WINDOW_NOT_OPEN` (chưa tới cửa sổ giao) chỉ là cảnh báo, KHÔNG chặn bàn giao (`refusesHandover`).
  * - `409 LOAD_WAYBILL_MISSING`: chưa có mã vận đơn (BR-23) → mở nhập mã vận đơn.
  * `details` là dữ liệu mạng nên parse bằng zod; sai hình thì coi như không có danh sách (không vỡ luồng lỗi).
  */
@@ -21,6 +23,20 @@ import type { HandoverWarning } from "./types";
 
 const B = UI_LABELS.shipping.waybill.blocked;
 const detailsSchema = z.object({ orders: z.array(handoverWarningSchema) });
+
+/**
+ * Lý do chỉ cảnh báo, không chặn ký bàn giao (Quyết định 02/12/2026, docs 09 BR-04) — cùng danh sách với BE
+ * (`HandoverBlock.WARNING_ONLY`).
+ */
+export const WARNING_ONLY_REASONS: ReadonlySet<string> = new Set([
+  "ORDER_BALANCE_NOT_PAID",
+  "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+]);
+
+/** Đơn có ít nhất một lý do thật sự chặn bàn giao (không chỉ cảnh báo). */
+export function refusesHandover(order: HandoverWarning): boolean {
+  return handoverReasonCodes(order).some((code) => !WARNING_ONLY_REASONS.has(code));
+}
 
 /** Các đơn chặn bàn giao khi lỗi là `LOAD_HANDOVER_BLOCKED`; `undefined` với lỗi khác hoặc `details` sai hình. */
 export function handoverBlockedOrders(error: unknown): readonly HandoverWarning[] | undefined {

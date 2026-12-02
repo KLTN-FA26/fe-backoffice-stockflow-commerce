@@ -113,8 +113,8 @@ export function deliveryBatchLabel(
 }
 
 /**
- * Đợt đang chặn bàn giao: `BEFORE_DELIVERY` chưa `Paid` / `Cancelled` (docs 15 BR-08). Đợt gắn đợt
- * giao k chỉ chặn bàn giao của đợt k; đợt không gắn chặn từ lần bàn giao đầu — nhãn kèm `deliveryBatchLabel`.
+ * Đợt trước khi giao còn phải thu: `BEFORE_DELIVERY` chưa `Paid` / `Cancelled` (docs 15 BR-08). Từ Quyết định 02/12/2026
+ * (09 BR-04) chỉ cảnh báo khi bàn giao, không chặn; tên hàm giữ nguyên.
  */
 export function blocksHandover(installment: Pick<Installment, "milestone" | "status">): boolean {
   return installment.milestone === "BEFORE_DELIVERY" && installmentTakesMoney(installment.status);

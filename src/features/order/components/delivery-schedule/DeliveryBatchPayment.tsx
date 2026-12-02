@@ -38,8 +38,9 @@ function BlockingInstallmentItem({
 
 /**
  * Cột "Thanh toán của đợt" của một đợt giao (HOP-DONG-API-2 §C6 BS1, E-BO7; docs 15 BR-08): đợt đã giao nêu ngày giao;
- * còn đợt trả khi ký / trước khi giao chưa trả → chấm đỏ "Đang chặn bàn giao: còn …" kèm các đợt đó (#, mốc, còn nợ,
- * hạn); không còn gì → "Đủ điều kiện bàn giao". Đợt đã đóng mà chưa giao thì không nói gì thêm (nhãn trạng thái "Đã
+ * còn đợt trả khi ký / trước khi giao chưa trả → chấm cảnh báo "Chưa thu trước khi giao: còn … (không chặn bàn giao)"
+ * kèm các đợt đó (#, mốc, còn nợ, hạn) — Quyết định 02/12/2026: không chặn bàn giao; không còn gì → "Đã thu đủ đợt trước
+ * khi giao". Đợt đã đóng mà chưa giao thì không nói gì thêm (nhãn trạng thái "Đã
  * đóng" đã đủ, "đủ điều kiện bàn giao" sẽ sai nghĩa). Số liệu do BE tính (bằng `dueBeforeHandover`), FE không cộng lại.
  * Người không đọc được đợt thanh toán (`payment-installments:READ`) nhận `installments` null: chỉ thấy số còn phải thu.
  */
@@ -58,7 +59,7 @@ export function DeliveryBatchPayment({
     content = (
       <div className="space-y-1">
         <ToneDot
-          tone="danger"
+          tone="warning"
           label={L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))}
         />
         {installments.length > 0 && (

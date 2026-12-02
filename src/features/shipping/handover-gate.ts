@@ -1,13 +1,16 @@
 /**
  * Shipping — vì sao nút "Xác nhận bàn giao" đang khoá (R7: lý do nói ngay dưới nút, không chỉ ở `title`). Cùng các điều kiện
  * mà `allowedLoadActions` gate (docs 09 BR-18: bàn giao là tất cả hoặc không): chuyến có lô, không còn kiện phải dỡ, đã
- * quét đủ kiện, mọi đơn trên xe được phép đi (BE tính lại `handoverWarnings` ở mỗi lần đọc chuyến đang xếp). Hàm thuần.
+ * quét đủ kiện, không đơn nào trên xe có lý do chặn (BE tính lại `handoverWarnings` ở mỗi lần đọc chuyến đang xếp). Đơn chỉ
+ * còn đợt thanh toán trước khi giao chưa thu / chưa tới cửa sổ giao là cảnh báo, không khoá nút (Quyết định 02/12/2026,
+ * docs 09 BR-04). Hàm thuần.
  */
 
 import { SHIPPING_LIMITS } from "@/constants";
 import { parcelDisplayCode } from "@/components/shared/ParcelCode";
 
 import { hasPendingUnloads, hasWaybill } from "./ftl-selectors";
+import { refusesHandover } from "./handover-blocks";
 
 import type { HandoverWarning, Load } from "./types";
 
@@ -50,6 +53,8 @@ export function handoverBlockers(load: GateLoad): HandoverBlocker[] {
     });
   }
   if (!hasWaybill(load)) blockers.push({ kind: "waybill" });
-  for (const order of load.handoverWarnings ?? []) blockers.push({ kind: "order", order });
+  for (const order of load.handoverWarnings ?? []) {
+    if (refusesHandover(order)) blockers.push({ kind: "order", order });
+  }
   return blockers;
 }

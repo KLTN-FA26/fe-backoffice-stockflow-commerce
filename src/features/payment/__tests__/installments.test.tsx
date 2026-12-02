@@ -106,7 +106,9 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     expect(within(row).queryByText("Đợt giao 1")).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("option", { name: "Đợt giao" }));
     expect(await within(row).findByText("Đợt giao 1")).toBeInTheDocument();
-    expect(within(row).getByText("Đang chặn bàn giao")).toBeInTheDocument();
+    expect(
+      within(row).getByText("Chưa thu trước khi giao (không chặn bàn giao)"),
+    ).toBeInTheDocument();
     localStorage.clear();
   });
 

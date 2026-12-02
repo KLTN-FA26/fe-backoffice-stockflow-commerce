@@ -574,13 +574,21 @@ describe("mock bắt đầu xếp — cảnh báo bàn giao (answer và GET khi 
 });
 
 describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
-  it("OPTIMISTIC_LOCK → LOAD_HANDOVER_BLOCKED (details.orders) → LOAD_UNLOAD_PENDING → HANDOVER_NOT_SIGNED → đủ điều kiện", async () => {
+  it("OPTIMISTIC_LOCK → LOAD_HANDOVER_BLOCKED (đơn đang giữ, details.orders) → LOAD_UNLOAD_PENDING → HANDOVER_NOT_SIGNED → đủ điều kiện", async () => {
     const state = await getDispatchState();
     const loading = await readLoad(LOADING);
     expect(errorCode(await post(LOADING, "handover", handoverBody(loading.version - 1)))).toBe(
       "OPTIMISTIC_LOCK",
     );
 
+    // Quyết định 02/12/2026 (09 BR-04): chưa thu đợt trước khi giao chỉ cảnh báo — không LOAD_HANDOVER_BLOCKED
+    expect(errorCode(await post(LOADING, "handover", handoverBody(loading.version)))).not.toBe(
+      "LOAD_HANDOVER_BLOCKED",
+    );
+    for (const shipment of state.shipments.values()) {
+      if (shipment.block)
+        shipment.block = { ...shipment.block, reasonCode: "ORDER_INVALID_TRANSITION" };
+    }
     const blocked = await post(LOADING, "handover", handoverBody(loading.version));
     expect(blocked.status).toBe(409);
     expect(errorCode(blocked)).toBe("LOAD_HANDOVER_BLOCKED");
@@ -588,8 +596,7 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
     expect(orders).toHaveLength(1);
     // amountDue là chuỗi trong details (BE BigDecimal), khác số trong handoverWarnings
     expect(orders[0]).toMatchObject({
-      reasonCode: "ORDER_BALANCE_NOT_PAID",
-      amountDue: "15000000",
+      reasonCode: "ORDER_INVALID_TRANSITION",
       currency: "VND",
       deliveryBatchSeq: 1,
     });
@@ -622,18 +629,17 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
     ).toBe("DISPATCHED");
   });
 
-  it("xe chưa tới cửa sổ giao bị chặn kèm windowStart (BR-04, BR-18)", async () => {
+  it("xe chưa tới cửa sổ giao: cảnh báo kèm windowStart, vẫn bàn giao được (Quyết định 02/12/2026, 09 BR-04)", async () => {
     await bookAndStart(PLANNED_WINDOW, "GHN-WIN-2");
     const full = await scanAll(PLANNED_WINDOW);
-    const refused = await post(PLANNED_WINDOW, "handover", handoverBody(full.version));
-    expect(errorCode(refused)).toBe("LOAD_HANDOVER_BLOCKED");
-    expect(errorBody(refused).details?.orders?.[0]).toMatchObject({
+    expect(full.handoverWarnings?.[0]).toMatchObject({
       reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      amountDue: "0",
       deliveryBatchSeq: 2,
       windowStart: "2026-12-01",
     });
-    expect((await readLoad(PLANNED_WINDOW)).status).toBe("LOADING");
+    const signed = await post(PLANNED_WINDOW, "handover", handoverBody(full.version));
+    expect(errorCode(signed)).not.toBe("LOAD_HANDOVER_BLOCKED");
+    expect((await readLoad(PLANNED_WINDOW)).status).toBe("DISPATCHED");
   });
 
   it("xe đã đặt nhưng chưa có mã vận đơn: đã ký vẫn LOAD_WAYBILL_MISSING (BR-23), nhập mã rồi ký được", async () => {
