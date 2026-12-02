@@ -56,7 +56,6 @@ export function apiLoad(patch: Partial<Load> = {}): Load {
     carrierId: CARRIER_ID,
     carrierCode: "GHN",
     carrierName: "Giao Hàng Nhanh",
-    carrierConnectionType: "MANUAL",
     vehiclePlate: "51C-628.14",
     driverName: "Lê Văn Xế",
     waybillNo: "GHN-250001",

@@ -216,7 +216,7 @@ export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> 
     "Closed",
   ],
   // Không còn Cancelled: kiện đã đóng xong thì đi luồng trả hàng (quyết định 17/10, BR-ORD-004)
-  Packed: ["Shipped", "Partially Fulfilled", "On Hold"],
+  Packed: ["Shipped", "Partially Fulfilled", "On Hold", "Cancelled"],
   // Quay lại đúng trạng thái đã bị giữ; CONFIRMED / PENDING_PAYMENT cũng là quyết định công nợ (15 §4.3)
   "On Hold": [
     "Confirmed",

@@ -102,7 +102,7 @@ const bag: BagModel = {
   gussetMm: 60,
   heightMm: 70,
   topFoldMm: 0,
-  handle: "twisted",
+  bottomMarginMm: 0,
   material: "kraft-brown",
 };
 

@@ -37,6 +37,8 @@ export const MOVE_QUERY_KEYS = {
 // BE `MoveStockPackagesRequest`: lpns @NotEmpty @Size(max = 500), mỗi LPN @NotBlank @Size(max = 30);
 // toLocation @NotBlank @Size(max = 64).
 export const MOVE_LIMITS = {
+  /** Số chip bin gợi ý trong bảng lệnh — các bin sau vẫn tô trên bản đồ. */
+  suggestionChips: 5,
   lpnsMax: 500,
   lpnLength: 30,
   locationLength: INVENTORY_LIMITS.locationLength,
@@ -74,7 +76,25 @@ export const MOVE_LABELS = {
   unverified: "Chưa tra được thùng",
   remove: (lpn: string) => `Bỏ thùng ${lpn}`,
   toLocation: "Đến vị trí",
-  toLocationHelp: "Gợi ý các vị trí đang dùng được trong kho (trừ khu tập kết).",
+  toLocationHelp: "Không nhận khu tập kết.",
+  // Trang tạo lệnh (thay modal): bảng lệnh 2 bước bên trái, bản đồ chọn đích bên phải
+  cartonsSection: "Thùng cần chuyển",
+  destinationSection: "Vị trí đích",
+  mapSection: "Bản đồ kho",
+  cancel: "Huỷ",
+  currentAt: "Đang ở",
+  pieces: (count: number) => `${count} cái`,
+  lotOf: (lot: string) => `Lô ${lot}`,
+  destinationEmpty: "Chưa chọn — bấm một khu hoặc kệ trên bản đồ, hoặc chọn bin gợi ý.",
+  clearDestination: "Bỏ chọn",
+  toLocationScan: "Hoặc quét / gõ mã vị trí",
+  toLocationPlaceholder: "Gõ hoặc quét mã, vd BDG-A01-1-A",
+  toLocationNone: "Không có vị trí dùng được khớp mã này.",
+  finderToggle: "Không có tem LPN? Tìm thùng theo SKU hoặc vị trí",
+  submitNote: (count: number, from: readonly string[], to: string) =>
+    count === 0
+      ? "Quét thùng và chọn vị trí đích để chuyển."
+      : `${count} thùng · từ ${from.length ? from.join(", ") : "—"} → ${to || "chưa chọn đích"}`,
   // Bin gợi ý (BE #412, docs 11 BR-10): chỉ để tham khảo, không giữ chỗ
   suggestionsTitle: "Bin gợi ý",
   suggestionsHint:

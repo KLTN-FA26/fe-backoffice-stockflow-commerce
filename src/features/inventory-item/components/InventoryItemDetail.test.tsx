@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(() => vi.restoreAllMocks());
 
 const L = UI_LABELS.inventoryItem;
-const R = L.stockRules;
 const ITEM_URL = "/inventory/items/item-1";
 
 /** BE `InventoryItemResponse` sau BE #396/#490 — logistics chỉ còn đơn vị tính, mã vạch (docs 01 BR-03, Q9). */
@@ -46,24 +45,25 @@ const itemGets = (get: ReturnType<typeof mockApiGet>) =>
   get.mock.calls.filter(([url]) => url === ITEM_URL);
 
 describe("InventoryItemDetail", () => {
-  it("hiện chính sách tồn cố định (lô, không serial, không hạn dùng, FIFO), không có khung Logistics, không có nút sửa", async () => {
+  it("header: tên biến thể làm tiêu đề, SKU ở dòng dưới; không khung Logistics, không tab Chính sách tồn, không nút sửa", async () => {
     mockGet();
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
 
-    expect(await screen.findByText(R.trackingValue)).toBeInTheDocument();
-    // SKU thuộc sản phẩm / biến thể nào — hiện ở header
-    expect(await screen.findByText("Áo thun in logo")).toBeInTheDocument();
-    expect(screen.getByText("Áo thun in logo · TSHIRT-M")).toBeInTheDocument();
+    // Tên biến thể đã gồm tên sản phẩm → làm tiêu đề, không lặp tên sản phẩm
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Áo thun in logo · TSHIRT-M" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("TSHIRT-RED-M")).toBeInTheDocument();
+    expect(screen.queryByText("Áo thun in logo")).toBeNull();
     // Khung Logistics (đơn vị tính, mã vạch) đã bỏ khỏi trang — xem ở biến thể sản phẩm
     expect(screen.queryByRole("region", { name: L.logisticsTitle })).toBeNull();
     expect(screen.queryByText("8930000000011")).toBeNull();
     // BE #396: hồ sơ không còn khối lượng / kích thước / kiện — số đo ở quy cách thùng
     expect(screen.queryByText(/\d kg|\d cm/)).toBeNull();
-    for (const value of [R.trackingValue, R.removalValue]) {
-      expect(screen.getByText(value)).toBeInTheDocument();
-    }
-    expect(screen.getAllByText(R.serialValue)).toHaveLength(2);
-    // Chỉ xem: logistics sửa ở biến thể sản phẩm, chính sách tồn cố định
+    // Chính sách tồn cố định (docs 01 BR-17) không còn là tab — không có gì để xem / chỉnh trên trang
+    expect(screen.queryByRole("tab", { name: "Chính sách tồn" })).toBeNull();
+    expect(screen.queryByText("FIFO — nhập trước xuất trước")).toBeNull();
+    // Chỉ xem: logistics sửa ở biến thể sản phẩm
     expect(screen.queryByRole("button", { name: /Sửa/ })).toBeNull();
   });
 
@@ -73,19 +73,19 @@ describe("InventoryItemDetail", () => {
 
     const owner = await screen.findByRole("link", { name: "Công ty Cà phê A" });
     expect(owner).toHaveAttribute("href", ADMIN_ROUTES.customers.detail("cus-1"));
-    expect(screen.getByText(/\(0312345678\)/)).toBeInTheDocument();
+    expect(screen.getByText("0312345678")).toBeInTheDocument();
   });
 
   it("BE #571: mã không thuộc khách nào (hoặc BE cũ chưa trả) → không có dòng khách hàng", async () => {
     mockGet(ITEM_PERMISSION_SETS.readOnly, () => item());
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
 
-    expect(await screen.findByText(R.trackingValue)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(L.owner.customer)).toBeNull();
     expect(screen.queryByRole("link", { name: "Công ty Cà phê A" })).toBeNull();
   });
 
-  it("đưa SKU của hồ sơ (không phải id) vào khe tồn; tab tồn đầu tiên mở sẵn, chính sách tồn là tab sau", async () => {
+  it("đưa SKU của hồ sơ (không phải id) vào khe tồn; tab tồn đầu tiên mở sẵn, không còn tab chính sách tồn", async () => {
     mockGet(ITEM_PERMISSION_SETS.readOnly);
     const stockSlot = vi.fn((sku: string) => [
       { value: "stock", label: "Tồn theo kho", content: <p>Tồn của {sku}</p> },
@@ -98,15 +98,14 @@ describe("InventoryItemDetail", () => {
       "aria-selected",
       "true",
     );
-    expect(screen.getByRole("tab", { name: R.title })).toBeInTheDocument();
-    expect(screen.queryByText(R.trackingValue)).toBeNull();
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
   });
 
   it("chỉ xem: kể cả người có UPDATE cũng không có nút sửa logistics (sửa ở biến thể)", async () => {
     mockGet(ITEM_PERMISSION_SETS.editor);
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
 
-    expect(await screen.findByText(R.trackingValue)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.editLogistics })).toBeNull();
   });
 

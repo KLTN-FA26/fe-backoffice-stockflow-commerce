@@ -3,7 +3,6 @@ import { FREIGHT_ESTIMATE_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format/money";
 import { formatDecimal, formatFixed, formatNumber } from "@/lib/format/number";
 import { roundHalfUp } from "@/features/quote/shipping-estimate-rules";
-import { Badge } from "@/components/ui/badge";
 
 import { notPricedText } from "./BudgetSummary";
 
@@ -19,39 +18,16 @@ const WIDE_ONLY = "hidden @3xl:table-cell";
 const money = (value: number | null) =>
   value === null ? "—" : formatMoney(roundHalfUp(value, 0), "VND");
 
-/**
- * Where the batch's price came from, and why the carrier's was not used (VC-5: the source is always recorded). A price
- * from the carrier's test environment (`carrierEnvironment` other than PRODUCTION — STAGING, FAKE) says so.
- */
+/** Where the batch's price came from (VC-5: the source is always recorded) — the rental catalogue only (BE #569). */
 function PriceSource({ batch }: { batch: BudgetBatch }) {
-  const why = batch.carrierPriceMissing ? B.carrierPriceMissing[batch.carrierPriceMissing] : null;
   return (
-    <>
-      <span className="text-ink-primary block">
-        {B.priceSource[batch.priceSource ?? "UNKNOWN"]}
-      </span>
-      {why && batch.priceSource !== "AHAMOVE_ESTIMATE" && (
-        <span className="text-ink-secondary block text-xs">
-          {B.whyNotCarrier(why)}
-          {batch.carrierRefusalCode ? ` (${B.refusalCode(batch.carrierRefusalCode)})` : ""}
-        </span>
-      )}
-      {batch.carrierEnvironment !== null && batch.carrierEnvironment !== "PRODUCTION" && (
-        <Badge
-          variant="outline"
-          className="mt-0.5 rounded-[var(--r-sm)] font-normal whitespace-normal"
-        >
-          {B.testPrice}
-        </Badge>
-      )}
-    </>
+    <span className="text-ink-primary block">{B.priceSource[batch.priceSource ?? "UNKNOWN"]}</span>
   );
 }
 
 /**
  * Per planned batch (HOP-DONG-API shipping-fee-2026-12-01 §1.3): its goods, the vehicles the planner chose, the price of
- * one excluding VAT with its source (Ahamove when intra-province with a mapped service and a pickup point, else the
- * rental catalogue — VC-5), and the cost. A batch not priced says why on its row. Internal: never shown to the customer.
+ * one excluding VAT with its source (the rental catalogue — VC-5), and the cost. A batch not priced says why on its row. Internal: never shown to the customer.
  * It lives in the quote form's narrow column (≈ 42rem at 1366 px) and on the detail page: the volume column (also in the
  * totals above) shows only from a 48rem box, so the table fits without scrolling sideways.
  */

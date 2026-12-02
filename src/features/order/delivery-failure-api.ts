@@ -10,7 +10,7 @@
  *   POST /orders/{orderId}/delivery-failures/cancellation  (chưa có ca) — cùng body, thực tế chỉ `basis = AGREED`
  *   `feeBearer` (`CUSTOMER` | `COMPANY`, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
  *
- * Giao lại / rút quyết định / gợi ý phí: `redelivery-api.ts`. Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
+ * Giao lại / rút quyết định: `redelivery-api.ts`. Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
  * Mọi thao tác ghi gửi kèm Idempotency-Key.
  */
 

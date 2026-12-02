@@ -94,6 +94,7 @@ export function orderActionContextOf(
     | "shipments"
     | "packedAt"
     | "firstLabeledAt"
+    | "loadingStarted"
     | "statusBeforeHold"
     | "settlementReadiness"
   >,
@@ -103,6 +104,7 @@ export function orderActionContextOf(
     hasShipments: order.shipments.length > 0,
     packedAt: order.packedAt,
     firstLabeledAt: order.firstLabeledAt,
+    loadingStarted: order.loadingStarted,
     statusBeforeHold: order.statusBeforeHold,
     settlementBranch: order.settlementReadiness?.branch ?? null,
   };

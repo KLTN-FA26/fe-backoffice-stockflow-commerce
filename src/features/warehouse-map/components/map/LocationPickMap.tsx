@@ -35,6 +35,8 @@ export interface LocationPickMapProps {
   value: string;
   disabled?: boolean;
   onPick: (code: string) => void;
+  /** Chiều cao khung bản đồ (thay cả class, `cn` không gộp class trùng) — mặc định h-80 cho modal / khối nhỏ. */
+  frameClassName?: string;
 }
 
 function Legend({ suggested }: { suggested: boolean }) {
@@ -80,13 +82,15 @@ export function LocationPickMap({
   value,
   disabled = false,
   onPick,
+  frameClassName = FRAME_CLASS,
 }: LocationPickMapProps) {
   const canRead = useCan(WAREHOUSE_LOCATION_PERMISSIONS.read);
   const layout = useWarehouseLayout(warehouseId, canRead);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   if (!canRead) return <p className={NOTE_CLASS}>{K.noRead}</p>;
-  if (layout.isPending) return <Skeleton className="h-80 w-full rounded-(--card-radius)" />;
+  if (layout.isPending)
+    return <Skeleton className={`${frameClassName} w-full rounded-(--card-radius)`} />;
   if (!layout.data) return <p className={NOTE_CLASS}>{K.loadFailed}</p>;
   const map = layout.data;
   const top = placesOf(map, suggested.slice(0, 1));
@@ -106,7 +110,7 @@ export function LocationPickMap({
   };
   return (
     <section aria-label={K.label} className="space-y-2">
-      <div className={FRAME_CLASS}>
+      <div className={frameClassName}>
         <MapFrame layout={map}>
           {(controls) => (
             <MapCanvas2D

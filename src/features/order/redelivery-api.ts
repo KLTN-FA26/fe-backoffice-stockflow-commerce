@@ -2,13 +2,11 @@
  * Giao lại hàng hoàn — API (BE `DeliveryFailureController`, D58; docs 17 §4.15 bước 63–65):
  *
  *   POST /orders/{orderId}/delivery-failures/{caseId}/redelivery
- *        {mode, travelsWithBatchId?, cause, redeliveryFee, feeSuggestionId?, note} — sales-order-holds:UPDATE
+ *        {mode, travelsWithBatchId?, cause, redeliveryFee, note} — sales-order-holds:UPDATE (Sale gõ phí giao lại)
  *   POST /orders/{orderId}/delivery-failures/{caseId}/redelivery-withdrawal {note} — sales-order-holds:UPDATE
- *   POST /orders/{orderId}/delivery-failures/{caseId}/redelivery-fee-suggestions {mode, travelsWithBatchId?}
- *        — sales-order-holds:UPDATE; chạy vài giây (bộ xếp xe) và GHI một dòng mỗi lần gọi
- *   GET  /orders/{orderId}/delivery-failures/{caseId}/redelivery-fee-suggestions — sales-orders:READ, mới nhất trước
  *
- * Mọi lệnh ghi gửi kèm Idempotency-Key. Trả `DeliveryFailureCase` / `RedeliveryFeeSuggestion` đã parse.
+ * Quyết định 02/12/2026: bỏ gợi ý phí giao lại (`…/redelivery-fee-suggestions`, `feeSuggestionId`) — giao lại = đặt xe
+ * mới ngoài hệ thống, phí là số Sale nhập. Mọi lệnh ghi gửi kèm Idempotency-Key. Trả `DeliveryFailureCase` đã parse.
  */
 
 import { api } from "@/lib/api/client";
@@ -16,18 +14,9 @@ import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { orderPath } from "./api";
 import { deliveryFailureCaseSchema } from "./delivery-failure-schemas";
-import {
-  redeliveryFeeSuggestionListSchema,
-  redeliveryFeeSuggestionSchema,
-} from "./redelivery-schemas";
 
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
-import type {
-  RedeliveryFeeSuggestion,
-  RedeliveryMode,
-  RedeliveryValues,
-  WithdrawRedeliveryValues,
-} from "./redelivery-schemas";
+import type { RedeliveryValues, WithdrawRedeliveryValues } from "./redelivery-schemas";
 
 interface CaseRef {
   orderId: string;
@@ -64,36 +53,4 @@ export async function withdrawRedelivery(
     idempotencyRequestConfig(idempotencyKey),
   );
   return deliveryFailureCaseSchema.parse(data);
-}
-
-export interface SuggestRedeliveryFeeInput extends CaseRef {
-  mode: RedeliveryMode;
-  /** BẮT BUỘC với `WITH_NEXT_BATCH` (= `nextBatch.id`); thiếu thì BE trả 409 DELIVERY_BATCH_NOT_NEXT, không phải 400. */
-  travelsWithBatchId?: string;
-}
-
-/** Ước lượng phí giao lại (chi phí nội bộ, chưa VAT) — chỉ gọi khi Sale bấm "Gợi ý phí". */
-export async function suggestRedeliveryFee(
-  input: SuggestRedeliveryFeeInput,
-): Promise<RedeliveryFeeSuggestion> {
-  const { orderId, caseId, idempotencyKey, mode, travelsWithBatchId } = input;
-  const body = travelsWithBatchId ? { mode, travelsWithBatchId } : { mode };
-  const { data } = await api.post<unknown>(
-    casePath(orderId, caseId, "redelivery-fee-suggestions"),
-    body,
-    idempotencyRequestConfig(idempotencyKey),
-  );
-  return redeliveryFeeSuggestionSchema.parse(data);
-}
-
-/** Lịch sử gợi ý phí của ca, mới nhất trước. */
-export async function listRedeliveryFeeSuggestions(
-  orderId: string,
-  caseId: string,
-  signal?: AbortSignal,
-): Promise<RedeliveryFeeSuggestion[]> {
-  const { data } = await api.get<unknown>(casePath(orderId, caseId, "redelivery-fee-suggestions"), {
-    signal,
-  });
-  return redeliveryFeeSuggestionListSchema.parse(data);
 }
