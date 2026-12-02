@@ -1,20 +1,17 @@
 /**
- * Giao lại hàng hoàn (D58; docs 17 §4.15 bước 63–65): input của quyết định giao lại / rút quyết định và DTO gợi ý phí
- * (BE `DeliveryFailureCaseRequests.Redelivery`, `Withdrawal`; `RedeliveryFeeSuggestionResponse`).
+ * Giao lại hàng hoàn (D58; docs 17 §4.15 bước 63–65): input của quyết định giao lại / rút quyết định (BE
+ * `DeliveryFailureCaseRequests.Redelivery`, `Withdrawal`). Phí giao lại do Sale nhập (quyết định 02/12/2026: bỏ gợi ý phí).
  */
 
 import { z } from "zod";
 
 import {
   CUSTOMER_ATTRIBUTABLE_CAUSES,
-  FEE_NOT_PRICED_REASONS,
-  FEE_SUGGESTION_MISSING_REASONS,
   ORDER_DELIVERY_FAILURE_REASONS,
   REDELIVERY_LABELS,
   REDELIVERY_LIMITS,
   REDELIVERY_MODES,
 } from "@/constants";
-import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 
 const D = REDELIVERY_LABELS.decide;
 const F = REDELIVERY_LABELS.fee;
@@ -48,21 +45,19 @@ export interface RedeliveryFormValues {
   mode: string;
   cause: string;
   fee: string;
-  feeSuggestionId: string;
   note: string;
 }
 
 export const REDELIVERY_FORM_DEFAULTS = (
   mode: RedeliveryMode,
   cause: string,
-): RedeliveryFormValues => ({ mode, cause, fee: "", feeSuggestionId: "", note: "" });
+): RedeliveryFormValues => ({ mode, cause, fee: "", note: "" });
 
 export interface RedeliveryValues {
   mode: RedeliveryMode;
   travelsWithBatchId?: string;
   cause: Cause;
   redeliveryFee: number;
-  feeSuggestionId?: string;
   note: string;
 }
 
@@ -85,7 +80,6 @@ export function redeliverySchema(context: {
         .regex(/^\d+$/, F.required)
         .max(REDELIVERY_LIMITS.feeMaxDigits, F.tooLong)
         .transform(Number),
-      feeSuggestionId: z.string(),
       note: noteSchema,
     })
     .superRefine((value, ctx) => {
@@ -102,7 +96,6 @@ export function redeliverySchema(context: {
         : {}),
       cause: value.cause,
       redeliveryFee: value.fee,
-      ...(value.feeSuggestionId ? { feeSuggestionId: value.feeSuggestionId } : {}),
       note: value.note,
     }));
 }
@@ -117,71 +110,3 @@ export const withdrawRedeliverySchema = z.object({
 });
 
 export type WithdrawRedeliveryValues = z.output<typeof withdrawRedeliverySchema>;
-
-/* ── Gợi ý phí giao lại (§3.4) ─────────────────────────────────────── */
-
-const vehicleOption = z.object({
-  vehicleTypeId: z.string().nullish(),
-  code: z.string().nullish(),
-  name: z.string().nullish(),
-  vehicles: z.number(),
-  lastVehicleFillPercent: z.number().nullish(),
-  unplacedCartons: z.number().nullish(),
-  rentalPrice: z.number().nullish(),
-  currency: z.string().nullish(),
-  budgetExhausted: z.boolean().nullish(),
-  timedOut: z.boolean().nullish(),
-});
-
-const loadEstimate = z
-  .object({
-    cartons: z.number(),
-    volumeM3: z.number(),
-    weightKg: z.number(),
-    options: z.array(vehicleOption).nullish(),
-  })
-  .transform((load) => ({ ...load, options: load.options ?? [] }))
-  .nullish()
-  .transform((load) => load ?? null);
-
-/** Đọc dễ dãi: nguồn / lý do mới của BE không làm hỏng hộp thoại. */
-const tolerant = <T extends readonly [string, ...string[]]>(values: T) =>
-  z
-    .enum([...values, ORDER_STATUS_UNKNOWN])
-    .nullish()
-    .catch(ORDER_STATUS_UNKNOWN);
-
-export const redeliveryFeeSuggestionSchema = z
-  .object({
-    suggestionId: z.string(),
-    caseId: z.string(),
-    mode: z.enum(REDELIVERY_MODES).catch("OWN_TRIP"),
-    travelsWithBatchId: z.string().nullish(),
-    travelsWithBatchSeq: z.number().nullish(),
-    amount: z.number().nullish(),
-    currency: z.string().nullish(),
-    source: z.string().nullish(),
-    notPricedBecause: tolerant(FEE_NOT_PRICED_REASONS),
-    withReturnedGoods: loadEstimate,
-    nextBatchAlone: loadEstimate,
-    missing: z
-      .array(z.object({ sku: z.string(), reason: tolerant(FEE_SUGGESTION_MISSING_REASONS) }))
-      .nullish(),
-    computedAt: z.string(),
-    computedByName: z.string().nullish(),
-  })
-  .transform((dto) => ({
-    ...dto,
-    travelsWithBatchId: dto.travelsWithBatchId ?? null,
-    travelsWithBatchSeq: dto.travelsWithBatchSeq ?? null,
-    amount: dto.amount ?? null,
-    currency: dto.currency ?? "VND",
-    source: dto.source ?? null,
-    notPricedBecause: dto.notPricedBecause ?? null,
-    missing: dto.missing ?? [],
-    computedByName: dto.computedByName ?? null,
-  }));
-
-export const redeliveryFeeSuggestionListSchema = z.array(redeliveryFeeSuggestionSchema);
-
-export type RedeliveryFeeSuggestion = z.output<typeof redeliveryFeeSuggestionSchema>;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 
 import {
@@ -67,6 +68,7 @@ function TaskListContent({ scope }: { scope: FulfillmentScope }) {
   const [createFor, setCreateFor] = useQueryState("create", parseAsString);
   const linkedCreate = !!createFor && canCreate;
   const href = useWorkspaceHref();
+  const router = useRouter();
   const columns = buildTaskColumns({
     scope,
     actor,
@@ -106,6 +108,7 @@ function TaskListContent({ scope }: { scope: FulfillmentScope }) {
         <CreateTaskDialog
           warehouseId={s.warehouse}
           initialOrderId={createFor ?? ""}
+          onCreated={(task) => router.push(href(WORKSPACE_PATHS.pickingTask(task.taskId)))}
           onClose={() => {
             setCreating(false);
             if (createFor) void setCreateFor(null);

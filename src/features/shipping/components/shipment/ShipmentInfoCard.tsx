@@ -9,7 +9,6 @@ import {
   UI_LABELS,
 } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
-import { failureNoteIsCarrierWording } from "@/features/shipping/carrier-original-note";
 import { warehouseRefLabel } from "@/features/shipping/selectors";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -18,7 +17,6 @@ import { InfoItem } from "../primitives";
 import type { Shipment } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.shipment;
-const A = UI_LABELS.shipping.afterHandover;
 const F = UI_LABELS.shipping.field;
 const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
 
@@ -94,8 +92,7 @@ export function ShipmentInfoCard({
       </div>
       {data.failureNote && (
         <p className="text-ink-secondary mt-3 text-[0.8125rem]">
-          {failureNoteIsCarrierWording(data) ? A.carrierOriginalReason : L.failureNote}:{" "}
-          {data.failureNote}
+          {L.failureNote}: {data.failureNote}
         </p>
       )}
       {data.partialNote && (

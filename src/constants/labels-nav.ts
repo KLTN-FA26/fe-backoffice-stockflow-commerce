@@ -35,11 +35,8 @@ export const NAV_ITEM_LABELS = {
   stockSummary: "Xuất–nhập–tồn",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
-  /** VC-12: hàng chờ duyệt giá xe vượt ngân sách chuyến. */
-  /** VC-13, VC-14: % dự phòng, ngưỡng duyệt, công tắc ghép đơn. */
+  /** VC-13: công tắc ghép đơn trên xe. */
   freightSettings: "Tham số vận chuyển",
-  /** VC-15: phí thu khách so với cước đã đặt. */
-  freightPnl: "Lãi lỗ vận chuyển",
 } as const;
 
 /**

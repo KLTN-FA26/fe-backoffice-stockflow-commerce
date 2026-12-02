@@ -4,7 +4,6 @@
  * `WaybillImportController`, `CarrierController`, `DispatchController`).
  */
 
-import { CARRIER_CONFIG_LABELS } from "./labels-carrier-config";
 import { SHIPPING_LIMITS } from "./numbers";
 
 export const SHIPPING_WAYBILL_LABELS = {
@@ -14,10 +13,8 @@ export const SHIPPING_WAYBILL_LABELS = {
     number: "Mã vận đơn của hãng",
     missing: "Chưa có mã vận đơn — bắt buộc phải có trước khi ký bàn giao.",
     missingHint:
-      "Hãng báo mã qua webhook, hoặc nhập tay ở đây, hoặc nhập hàng loạt từ file. Mã vận đơn không trùng giữa các chuyến của cùng một hãng.",
+      "Nhập tay ở đây khi hãng đã cấp mã, hoặc nhập hàng loạt từ file. Mã vận đơn không trùng giữa các chuyến của cùng một hãng.",
     notBooked: "Đặt xe với hãng trước, rồi mới nhập được mã vận đơn.",
-    apiManaged:
-      "Hãng này đặt xe qua API: mã vận đơn là mã đơn hãng trả về khi tạo đơn — không nhập tay. Muốn đổi thì huỷ đặt xe và đặt lại.",
     record: "Nhập mã vận đơn",
     edit: "Sửa mã vận đơn",
     correct: "Sửa mã vận đơn (sau khi rời kho)",
@@ -32,12 +29,13 @@ export const SHIPPING_WAYBILL_LABELS = {
     historyWho: "Người đổi",
     historyReason: "Lý do",
     historyRemoved: "đã xoá cùng đặt xe",
-    historyCarrier: "Hãng báo",
+    historyCarrier: "Hãng báo (webhook cũ)",
     source: {
       MANUAL: "Nhập tay",
       FILE: "Nhập từ file",
-      WEBHOOK: "Hãng báo (webhook)",
-      API: "API đặt xe",
+      // Chỉ còn ở lịch sử cũ (BE #569 bỏ tích hợp hãng, giữ hằng lịch sử)
+      WEBHOOK: "Hãng báo (lịch sử cũ)",
+      API: "API đặt xe (lịch sử cũ)",
       UNKNOWN: "Không rõ",
     },
   },
@@ -101,7 +99,8 @@ export const SHIPPING_WAYBILL_LABELS = {
       LOAD_NOT_BOOKED: "Chuyến chưa ghi nhận đặt xe (chưa có hãng).",
       LOAD_CANCELLED: "Chuyến đã huỷ.",
       LOAD_LEFT: "Chuyến đã rời kho — sửa mã trên màn chuyến (quản lý kho, kèm lý do).",
-      WAYBILL_FROM_CARRIER_API: "Hãng đặt xe qua API: mã vận đơn do hãng cấp, không nhập từ file.",
+      // Chỉ còn ở lần nhập cũ (BE #569 bỏ đặt xe qua API hãng)
+      WAYBILL_FROM_CARRIER_API: "Lần nhập cũ: hãng từng đặt xe qua API, mã vận đơn do hãng cấp.",
       DUPLICATE_IN_FILE: "Mã vận đơn này đã có ở dòng khác trong file.",
       DUPLICATE_IN_CARRIER: "Mã vận đơn này đã dùng cho chuyến khác của cùng hãng",
       OVERWRITE_NOT_CONFIRMED: "Chuyến đã có mã khác — chưa được xác nhận ghi đè.",
@@ -147,51 +146,12 @@ export const SHIPPING_WAYBILL_LABELS = {
     title: "Chuyến chưa có mã vận đơn",
     description: "Cần mã vận đơn của hãng trước khi hai bên ký bàn giao.",
     enter: "Nhập mã vận đơn",
-    apiManaged:
-      "Hãng này đặt xe qua API nên mã vận đơn do hãng cấp — huỷ đặt xe và đặt lại nếu thiếu mã.",
-  },
-  /* ── Đặt xe qua API hãng (09 BR-29) ──────────────────────────────── */
-  apiBooking: {
-    description:
-      "Hệ thống tạo đơn ở hãng khi bạn bấm tạo — nhập giờ hẹn lấy hàng và xác nhận thứ tự các điểm giao.",
-    pickupAt: "Giờ hẹn lấy hàng",
-    pickupAtOutOfHours: "Giờ này ngoài giờ phục vụ của hãng — chọn giờ khác.",
-    pickupAtHint:
-      "Gõ ngày giờ (ngày/tháng/năm, 24 giờ) hoặc bấm nút chọn nhanh. Bỏ trống = lấy hàng càng sớm càng tốt.",
-    pickupQuickEarliest: "Sớm nhất",
-    pickupQuickToday: (time: string) => `Hôm nay ${time}`,
-    pickupQuickTomorrow: (time: string) => `Ngày mai ${time}`,
-    stops: "Thứ tự điểm giao",
-    stopsHint:
-      "Điểm lấy hàng là kho xuất; mỗi lô giao trên xe là một điểm giao, theo thứ tự bạn xác nhận (kế hoạch xếp xe chưa sắp theo thứ tự giao).",
-    stop: (n: number) => `Điểm ${n}`,
-    up: "Lên",
-    down: "Xuống",
-    upAria: (code: string) => `Đưa điểm giao ${code} lên`,
-    downAria: (code: string) => `Đưa điểm giao ${code} xuống`,
-    submit: "Tạo đơn ở hãng",
-    waitNote: "Hệ thống đang gọi hãng — chờ vài giây, đừng bấm lại.",
-    notice: {
-      title: "Đơn ở hãng",
-      status: {
-        REQUESTED: "Đang tạo đơn ở hãng",
-        BOOKED: "Đã tạo đơn ở hãng",
-        FAILED: "Hãng từ chối đơn",
-        UNCONFIRMED: "Chưa rõ hãng đã tạo đơn — kiểm trên cổng hãng rồi huỷ đặt",
-        CANCELLED: "Đã huỷ ở hãng",
-        CANCEL_FAILED: "Hãng không huỷ được đơn — xử lý trực tiếp với hãng",
-        UNKNOWN: "Không rõ",
-      },
-      carrierOrder: "Mã đơn ở hãng",
-      tracking: "Theo dõi đơn",
-      lastError: "Lỗi gần nhất",
-    },
   },
   /* ── Danh mục hãng vận chuyển ────────────────────────────────────── */
   carriers: {
     title: "Hãng vận chuyển",
     subtitle:
-      "Danh mục hãng để chọn khi ghi nhận đặt xe. Hãng ngừng dùng không nhận chuyến mới; kiểu kết nối quyết định cách hãng báo mã vận đơn và kết quả giao.",
+      "Danh mục hãng để chọn khi ghi nhận đặt xe. Hãng ngừng dùng không nhận chuyến mới; đặt xe và nhận mã vận đơn, mốc hành trình, kết quả giao với hãng đều làm ngoài hệ thống.",
     searchPlaceholder: "Tìm theo mã hoặc tên hãng",
     searchScope: "Mã, tên hãng",
     statusFilter: "Trạng thái",
@@ -212,25 +172,10 @@ export const SHIPPING_WAYBILL_LABELS = {
       code: "Mã hãng",
       name: "Tên hãng",
       contact: "Liên hệ",
-      connection: "Kiểu kết nối",
       status: "Trạng thái",
       actions: "Thao tác",
     },
     status: { ACTIVE: "Đang dùng", INACTIVE: "Ngừng dùng", UNKNOWN: "Không rõ" },
-    connectionType: {
-      MANUAL: "Không có webhook",
-      WEBHOOK_LOAD: "Webhook theo chuyến",
-      API_BOOKING: "Tích hợp API đặt xe",
-      UNKNOWN: "Không rõ",
-    },
-    connectionHint: {
-      MANUAL:
-        "Đặt xe và nhập mã vận đơn ngoài hệ thống; Quản lý kho ghi tay kết quả giao khi hãng báo lại.",
-      WEBHOOK_LOAD:
-        "Hãng đẩy mã vận đơn, biển số, tài xế và kết quả giao về hệ thống qua webhook kèm mã chuyến, ký bằng khoá bí mật.",
-      API_BOOKING:
-        "Hệ thống tạo và huỷ đơn đặt xe ở hãng qua API; hãng đẩy trạng thái đơn và từng điểm giao về qua webhook kèm thông tin xác thực trong header.",
-    },
     form: {
       createTitle: "Thêm hãng vận chuyển",
       editTitle: "Sửa hãng vận chuyển",
@@ -241,17 +186,10 @@ export const SHIPPING_WAYBILL_LABELS = {
       contactName: "Người liên hệ",
       contactPhone: "Điện thoại liên hệ",
       status: "Trạng thái",
-      connectionType: "Kiểu kết nối",
-      webhookSecret: "Khoá bí mật webhook",
-      webhookSecretNew: `Bắt buộc với webhook theo chuyến (${SHIPPING_LIMITS.webhookSecretMin}–${SHIPPING_LIMITS.webhookSecretMax} ký tự, không có khoảng trắng đầu / cuối). Khoá không hiển thị lại sau khi lưu.`,
-      webhookSecretSaved:
-        "Đã lưu khoá — để trống để giữ khoá hiện tại, hoặc nhập khoá mới để thay.",
       create: "Thêm hãng",
       save: "Lưu thay đổi",
       stale: "Hãng vừa được cập nhật ở nơi khác — đã tải lại danh mục, kiểm tra rồi lưu lại.",
     },
-    /** Cấu hình hãng tích hợp API đặt xe (khoá API, mã dịch vụ, điểm lấy hàng, lý do thất bại). */
-    config: CARRIER_CONFIG_LABELS,
   },
 } as const;
 
@@ -261,4 +199,16 @@ export const SHIPPING_WAYBILL_TOAST_MESSAGES = {
   waybillImported: "Đã nhập mã vận đơn từ file",
   carrierCreated: "Đã thêm hãng vận chuyển",
   carrierUpdated: "Đã lưu hãng vận chuyển",
+} as const;
+
+/**
+ * Lỗi từng ô do BE trả (`fieldErrors`) → câu tiếng Việt theo tên ô; câu gốc của BE là tiếng Anh nên không hiện.
+ * Khoá là tên ô của `CarrierRequest` (BE #569: mã, tên, liên hệ, điện thoại, trạng thái).
+ */
+export const CARRIER_FIELD_ERROR_MESSAGES = {
+  code: "Mã hãng không hợp lệ",
+  name: "Tên hãng không hợp lệ",
+  contactName: "Người liên hệ không hợp lệ",
+  contactPhone: "Điện thoại liên hệ không hợp lệ",
+  status: "Trạng thái không hợp lệ",
 } as const;

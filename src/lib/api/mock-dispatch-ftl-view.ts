@@ -1,9 +1,9 @@
 /**
  * Mock giao hàng cho hãng — phần response của chuyến xe (một xe của kế hoạch xếp xe): trường kế hoạch, đặt xe, mã vận đơn,
- * hãng đặt qua API, và các kiện thuộc xe (chuyến chỉ hiện kiện kế hoạch xếp lên xe đó).
+ * mốc hành trình, và các kiện thuộc xe (chuyến chỉ hiện kiện kế hoạch xếp lên xe đó).
  */
 
-import type { MockCarrier, MockLoad, MockParcel, MockShipment } from "./mock-dispatch-store";
+import type { MockLoad, MockParcel, MockShipment } from "./mock-dispatch-store";
 
 /** Kiện của lô nằm trên chuyến này: chỉ kiện kế hoạch xếp lên xe. */
 export const parcelsOn = (load: MockLoad, shipment: MockShipment): MockParcel[] =>
@@ -16,7 +16,7 @@ export const ftlRowFields = (load: MockLoad) => ({
   waybillNo: load.waybillNo,
 });
 
-export function ftlDetailFields(load: MockLoad, carrier: MockCarrier | undefined) {
+export function ftlDetailFields(load: MockLoad) {
   const ftl = load.ftl;
   return {
     ...ftlRowFields(load),
@@ -32,15 +32,7 @@ export function ftlDetailFields(load: MockLoad, carrier: MockCarrier | undefined
     cancelReasonCode: ftl.cancelReasonCode ?? undefined,
     replacementLoadId: ftl.replacementLoadId ?? undefined,
     replacementLoadCode: ftl.replacementLoadId ? `${load.code}-R` : undefined,
-    carrierConnectionType: carrier?.connectionType,
-    carrierBooking: load.carrierBooking
-      ? {
-          status: load.carrierBooking.status,
-          carrierOrderId: load.carrierBooking.carrierOrderId,
-          trackingLink: load.carrierBooking.trackingLink,
-          bookedAt: load.carrierBooking.bookedAt,
-        }
-      : undefined,
+    trackingMilestones: load.trackingMilestones,
   };
 }
 

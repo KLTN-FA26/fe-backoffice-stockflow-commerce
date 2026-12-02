@@ -47,7 +47,11 @@ export function CompletionResult({
       </Alert>
       {canPlan && shipment && (
         <Link
-          href={ADMIN_ROUTES.loadPlans.create}
+          href={
+            session.warehouseId
+              ? ADMIN_ROUTES.loadPlans.createFor(session.warehouseId, shipment.shipmentId)
+              : ADMIN_ROUTES.loadPlans.create
+          }
           className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse inline-flex h-11 items-center justify-center rounded-[var(--r-sm)] px-4 text-sm font-medium"
         >
           {C.planLoad}

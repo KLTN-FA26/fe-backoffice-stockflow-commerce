@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ADMIN_ROUTES, UI_LABELS, VEHICLE_TYPE_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
-import { useVehicleTypeOptions } from "@/features/shipping/carrier-config-queries";
+import { useVehicleTypeOptions } from "@/features/shipping/vehicle-type-options";
 
 import { InfoItem, MONO } from "../primitives";
 

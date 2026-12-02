@@ -6,19 +6,13 @@ import { useAppStore } from "@/lib/store/use-app-store";
 
 import {
   getAdjustment,
-  getAtp,
   getStockLevels,
   listAdjustments,
   listMovements,
   listReservations,
   listWarehouseStockItems,
 } from "./api";
-import {
-  atpInput,
-  reservationListInput,
-  stockLevelsInput,
-  warehouseStockItemsInput,
-} from "./stock-schemas";
+import { reservationListInput, stockLevelsInput, warehouseStockItemsInput } from "./stock-schemas";
 
 import type { z } from "zod";
 import type {
@@ -93,8 +87,6 @@ export const stockKeys = {
       params?.warehouseId ?? null,
       params,
     ] as const,
-  atp: (sku: string | null, warehouseCode: string | null, warehouseId: string | null) =>
-    [...stockKeys.all, "atp", warehouseId, sku, warehouseCode] as const,
 };
 
 export const stockReservationKeys = {
@@ -125,18 +117,6 @@ export function useWarehouseStockItems(input: WarehouseStockItemsParams) {
     queryKey: stockKeys.warehouseItems(params, warehouseId),
     queryFn: ({ signal }) => listWarehouseStockItems(input, signal),
     enabled: params !== null,
-  });
-}
-
-/** Always scoped to one warehouse code: the backend's system-wide ATP skips warehouse scope. */
-export function useAtp(input: { sku: string; warehouse: string }) {
-  const warehouseId = useAppStore((state) => state.warehouseId);
-  const params = normalised(atpInput, input);
-  const scoped = params?.warehouse ? params : null;
-  return useQuery({
-    queryKey: stockKeys.atp(scoped?.sku ?? null, scoped?.warehouse ?? null, warehouseId),
-    queryFn: ({ signal }) => getAtp(input, signal),
-    enabled: scoped !== null,
   });
 }
 

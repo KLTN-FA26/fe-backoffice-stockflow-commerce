@@ -29,8 +29,16 @@ import {
   setMoveTestActor,
 } from "../test-support";
 import { MoveCreate } from "./MoveCreate";
+import { MoveCreatePage } from "./MoveCreatePage";
 
 import type { DestinationMap, DestinationMapProps } from "./destination-map";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  usePathname: () => "/admin/warehouse-map/HCM/moves/create",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const server = setupServer();
 const moveUrl = moveEndpoint(MOVE_API.move);
@@ -122,14 +130,18 @@ afterAll(() => server.close());
 
 const submit = () => screen.getByRole("button", { name: MOVE_LABELS.submit });
 const scanInput = () => screen.getByLabelText(MOVE_LABELS.scan);
-const destination = () => screen.getByLabelText(/Đến vị trí/);
+const destination = () => screen.getByRole("combobox", { name: MOVE_LABELS.toLocationScan });
 const cartonList = () => screen.getByRole("region", { name: MOVE_LABELS.cartonsTitle });
 
-/** Trang Di chuyển nội bộ: form nằm trong modal mở từ nút "Tạo lệnh di chuyển" của toolbar. */
+/** Trang tạo lệnh di chuyển (`moves/create`): bảng lệnh 2 bước + bản đồ chọn đích. */
 async function openMove(destinationMap?: DestinationMap) {
-  renderMove(<MoveCreate destinationMap={destinationMap} />);
-  await userEvent.click(await screen.findByRole("button", { name: MOVE_LABELS.createAria }));
+  renderMove(<MoveCreatePage destinationMap={destinationMap} />);
   await screen.findByLabelText(MOVE_LABELS.scan);
+}
+
+/** Bộ tìm thùng thu gọn mặc định — mở trước khi gõ. */
+async function openFinder() {
+  await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.finderToggle }));
 }
 
 async function scan(lpn: string) {
@@ -163,17 +175,28 @@ describe("move form — permission gate", () => {
   });
 });
 
+describe("move create — page entry", () => {
+  it("nút Tạo mới trên breadcrumb mở trang moves/create của kho trong tab (không còn modal)", async () => {
+    renderMove(<MoveCreate />);
+    await userEvent.click(await screen.findByRole("button", { name: MOVE_LABELS.createAria }));
+    expect(push).toHaveBeenCalledWith(
+      `/admin/warehouse-map/${MOVE_TAB_WAREHOUSE.prefix}/moves/create`,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
 describe("move form — scan cartons by LPN (docs 11 §4.1)", () => {
   it("shows SKU, lot, count and current location of each scanned carton; no source / quantity field", async () => {
     await openMove();
     await scan(LPN_1.toLowerCase());
-    const row = (await within(cartonList()).findByText(LPN_1)).closest("tr");
+    const row = (await within(cartonList()).findByText(LPN_1)).closest("li");
     expect(row).not.toBeNull();
-    const cells = within(row as HTMLElement);
-    expect(cells.getByText("SOFA-3S-GREY")).toBeInTheDocument();
-    expect(cells.getByText("LOT-7")).toBeInTheDocument();
-    expect(cells.getByText("10")).toBeInTheDocument();
-    expect(cells.getByText("HCM-A01-1-A")).toBeInTheDocument();
+    // Một dòng hai tầng: SKU · lô · số cái, bên phải vị trí đang nằm
+    expect(row).toHaveTextContent(
+      `SOFA-3S-GREY · ${MOVE_LABELS.lotOf("LOT-7")} · ${MOVE_LABELS.pieces(10)}`,
+    );
+    expect(within(row as HTMLElement).getByText("HCM-A01-1-A")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Số lượng/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Từ vị trí/)).not.toBeInTheDocument();
     expect(scanInput()).toHaveValue("");
@@ -328,8 +351,8 @@ describe("move form — BE errors in Vietnamese", () => {
     expect(
       await screen.findByText(`${LPN_2}: ${MOVE_ERROR_MESSAGES.cartonHeld}`),
     ).toBeInTheDocument();
-    const rows = within(cartonList()).getAllByRole("row");
-    const flagged = rows.filter((row) => row.getAttribute("aria-invalid") === "true");
+    const rows = within(cartonList()).getAllByRole("listitem");
+    const flagged = rows.filter((row) => row.getAttribute("data-invalid") === "true");
     expect(flagged).toHaveLength(1);
     expect(flagged[0]).toHaveTextContent(LPN_2);
   });
@@ -413,11 +436,13 @@ describe("move form — destination suggestions and carton finder", () => {
     await openMove();
     await scan(LPN_1);
     await within(cartonList()).findByText(LPN_1);
-    const options = () => [
-      ...document.querySelectorAll<HTMLOptionElement>("#move-toLocation-options option"),
-    ];
+    // Gõ mở danh sách gợi ý của combobox đích
+    await userEvent.type(destination(), "HCM");
     await waitFor(() =>
-      expect(options().map((option) => option.value)).toEqual(["HCM-A01-1-B", "HCM-PACK01"]),
+      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "HCM-A01-1-B",
+        "HCM-PACK01",
+      ]),
     );
   });
 
@@ -441,6 +466,7 @@ describe("move form — destination suggestions and carton finder", () => {
       }),
     );
     await openMove();
+    await openFinder();
     await userEvent.type(screen.getByLabelText(MOVE_LABELS.finderSearch), "sofa-3s-grey");
     const finder = screen.getByRole("region", { name: MOVE_LABELS.finderTitle });
     const add = await within(finder).findByRole("button", {
@@ -542,11 +568,16 @@ describe("move form — bin suggestions (BE #412, docs 11 BR-10)", () => {
     expect(within(suggestionList()).getByText(MOVE_LABELS.suggestionsIdle)).toBeInTheDocument();
     await scanAndPick([LPN_2, LPN_1], "");
     const list = suggestionList();
-    expect(await within(list).findByText("HCM-A02-1-A")).toBeInTheDocument();
-    expect(within(list).getByText(PUTAWAY_DETAIL_LABELS.reason.SAME_LOT)).toBeInTheDocument();
-    expect(within(list).getByText(PUTAWAY_DETAIL_LABELS.reason.EMPTY)).toBeInTheDocument();
-    expect(within(list).getByText("0,84 m³")).toBeInTheDocument();
-    expect(within(list).getByText("120 kg")).toBeInTheDocument();
+    // Chip xếp hạng: mã bin, dòng nhỏ lý do · chỗ trống (thể tích · khối lượng)
+    const first = await within(list).findByRole("button", {
+      name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A02-1-A"),
+    });
+    expect(first).toHaveTextContent(`${PUTAWAY_DETAIL_LABELS.reason.SAME_LOT} · 0,84 m³ · 120 kg`);
+    expect(
+      within(list).getByRole("button", {
+        name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A03-2-B"),
+      }),
+    ).toHaveTextContent(PUTAWAY_DETAIL_LABELS.reason.EMPTY);
     // Lần hỏi cuối mang cả hai thùng, sắp xếp — không hỏi khi danh sách rỗng
     expect(asked.at(-1)).toEqual([LPN_1, LPN_2]);
     expect(asked.every((lpns) => lpns.length > 0)).toBe(true);

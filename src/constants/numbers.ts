@@ -196,9 +196,6 @@ export const SHIPPING_LIMITS = {
   carrierNameMax: 120,
   carrierContactNameMax: 120,
   carrierContactPhoneMax: 32,
-  /** `CarrierConnectionRequest.webhookSecret`: 16-512 ký tự. */
-  webhookSecretMin: 16,
-  webhookSecretMax: 512,
   /** File nhập mã vận đơn: `WaybillImportFile.MAX_BYTES` (1 MiB), tối đa 1.000 dòng dữ liệu. */
   waybillImportMaxBytes: 1024 * 1024,
   waybillImportMaxRows: 1000,
@@ -664,15 +661,12 @@ export const CARTON_LIST_LIMITS = {
 } as const;
 
 /**
- * Phí vận chuyển theo ngân sách xe (HOP-DONG-API §3.2, §3.4, §3.5; §8 O-21):
- * - `FREIGHT_PERCENT_MAX`: % dự phòng và ngưỡng duyệt vượt ngân sách 0..100 (VC-12, VC-14; BE NUMERIC(5,2)).
- * - `FREIGHT_PERCENT_DECIMALS`: tối đa 2 chữ số thập phân của hai % đó.
- * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số, lời xin duyệt, lý do từ chối ≤ 500 ký tự (VC-12, VC-14).
- * - `FREIGHT_PNL_MAX_DAYS`: báo cáo lãi lỗ vận chuyển xem tối đa 366 ngày một lần (VC-15; BE 400 nếu dài hơn).
+ * Giá đặt xe và tham số vận chuyển (QUYET-DINH VC-11, VC-13; BE #569):
+ * - `FREIGHT_PERCENT_MAX` / `FREIGHT_PERCENT_DECIMALS`: % dự phòng 0..100, tối đa 2 chữ số thập phân (VC-14; BE NUMERIC(5,2)).
+ * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số ≤ 500 ký tự (VC-13, VC-14).
  * - `FREIGHT_PRICE_MAX_DIGITS`: giá xe đã thoả thuận là số nguyên VND ≤ 13 chữ số (BE `@Digits(integer = 13, fraction = 0)`).
  */
 export const FREIGHT_PERCENT_MAX = 100;
 export const FREIGHT_PERCENT_DECIMALS = 2;
 export const FREIGHT_NOTE_MAX = 500;
-export const FREIGHT_PNL_MAX_DAYS = 366;
 export const FREIGHT_PRICE_MAX_DIGITS = 13;

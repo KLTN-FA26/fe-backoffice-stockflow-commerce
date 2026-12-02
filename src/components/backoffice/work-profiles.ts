@@ -166,7 +166,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "standard-prices",
         "customer-prices",
         "lot-trace",
-        // VC-14: Sale xem % dự phòng và ngưỡng duyệt (chỉ đọc)
+        // VC-14: Sale xem % dự phòng của ước tính vận chuyển (chỉ đọc)
         "freight-settings",
         "canned-responses",
         "covers",
@@ -209,15 +209,10 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "attributes",
         "standard-prices",
         "customer-prices",
-        // VC-14: % dự phòng và ngưỡng duyệt vượt ngân sách
+        // VC-13, VC-14: % dự phòng của ước tính vận chuyển và công tắc ghép đơn
         "freight-settings",
       ]),
-      group("sales-lead", G.reportsReconcile, ChartColumn, [
-        "receivables",
-        "stock-summary",
-        // VC-15
-        "freight-pnl",
-      ]),
+      group("sales-lead", G.reportsReconcile, ChartColumn, ["receivables", "stock-summary"]),
       group("sales-lead", G.rareLookup, Archive, [
         "installments",
         "credit-requests",
@@ -239,8 +234,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "installments",
         "payment-receipts",
         "receivables",
-        // VC-15 (HOP-DONG-API §5.2): cùng nhóm với công nợ phải thu
-        "freight-pnl",
       ]),
       group("finance", G.creditApproval, ShieldAlert, [
         "credit-holds",

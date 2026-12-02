@@ -70,7 +70,6 @@ const inTransitCase = {
   decisionOptions: ["TERMINATE"],
   nextBatch: undefined,
 };
-const SUGGESTIONS_PATH = `${CASE_PATH}/redelivery-fee-suggestions`;
 
 async function renderWith(
   permissions: readonly PermissionCode[],
@@ -80,7 +79,6 @@ async function renderWith(
   mockOrderApiGet(permissions, {
     [DETAIL_PATH]: () => order,
     [FAILURES_PATH]: () => cases,
-    [SUGGESTIONS_PATH]: () => [],
   });
   await act(async () => {
     renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
@@ -152,12 +150,11 @@ describe("OrderDetail — Lô hàng hoàn về: hiển thị + nút theo decisio
   });
 });
 
-describe("OrderDetail — Giao lại (§2.C, §2.D)", () => {
-  function mockPost(suggestion?: unknown) {
-    return vi.spyOn(api, "post").mockImplementation(async (url: string) => {
-      if (url.endsWith("/redelivery-fee-suggestions")) return { data: suggestion };
-      return { data: { ...awaitingCase, status: "REDELIVERY", decisionOptions: [] } };
-    });
+describe("OrderDetail — Giao lại (§2.C)", () => {
+  function mockPost() {
+    return vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ data: { ...awaitingCase, status: "REDELIVERY", decisionOptions: [] } });
   }
 
   it("giao lại riêng: ô phí TRỐNG lúc mở, chưa nhập thì không gửi được; gửi không kèm travelsWithBatchId", async () => {
@@ -222,33 +219,27 @@ describe("OrderDetail — Giao lại (§2.C, §2.D)", () => {
     );
   });
 
-  it("gợi ý phí: chỉ gọi khi bấm; số gợi ý KHÔNG tự vào ô phí; 'Dùng số này' mới điền; id gợi ý gửi kèm", async () => {
-    const post = mockPost({
-      suggestionId: "s-1",
-      caseId: CASE_ID,
-      mode: "OWN_TRIP",
-      amount: 1200000,
-      computedAt: "2026-12-01T03:00:00Z",
-    });
+  it("không còn gợi ý phí (quyết định 02/12/2026): không nút 'Gợi ý phí', Sale gõ phí và body không có feeSuggestionId", async () => {
+    const post = mockPost();
     const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
     const dialog = await openDialog(section, "Giao lại riêng");
-    expect(post).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Gợi ý phí" }));
-    expect(await within(dialog).findByText(/Gợi ý: 1\.200\.000/)).toBeInTheDocument();
-    expect(post).toHaveBeenCalledWith(SUGGESTIONS_PATH, { mode: "OWN_TRIP" }, expect.anything());
-    const fee = within(dialog).getByLabelText(/Phí giao lại/);
-    expect(fee).toHaveValue("");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Dùng số này" }));
-    expect(fee).toHaveValue("1.200.000");
-    await userEvent.type(within(dialog).getByLabelText("Ghi chú *"), "Theo gợi ý");
+    expect(within(dialog).queryByRole("button", { name: "Gợi ý phí" })).not.toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Phí giao lại/), "1200000");
+    await userEvent.type(within(dialog).getByLabelText("Ghi chú *"), "Đặt xe mới ngoài hệ thống");
     await userEvent.click(within(dialog).getByRole("button", { name: "Lưu quyết định" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         `${CASE_PATH}/redelivery`,
-        expect.objectContaining({ redeliveryFee: 1200000, feeSuggestionId: "s-1" }),
+        {
+          mode: "OWN_TRIP",
+          cause: "CUSTOMER_ABSENT",
+          redeliveryFee: 1200000,
+          note: "Đặt xe mới ngoài hệ thống",
+        },
         expect.anything(),
       ),
     );
+    expect(post.mock.calls.some(([url]) => String(url).includes("fee-suggestions"))).toBe(false);
   });
 });
 
