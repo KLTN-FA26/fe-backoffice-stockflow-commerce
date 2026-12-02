@@ -1,18 +1,15 @@
 /**
- * The form's schema against BE `PrintConfigRules` (origin/develop 3672ffb7): each value's own limits, and, with the
- * model in play, the rules that need its sizes, each on the field the BE names.
+ * The form's schema against BE `PrintConfigRules` (origin/develop 3672ffb7): the file rules, each on the field the BE
+ * names. Nothing of the model is typed (kltn-docs 01 §4.10).
  */
 import { describe, expect, it } from "vitest";
 
-import { BAG_BODY, CUP } from "../test-fixtures";
-import { defaultsFor, printDefaultsSchema, printDefaultsSchemaFor } from "./print-defaults";
+import { defaultsFor, printDefaultsSchema } from "./print-defaults";
 
-import type { BagModel } from "../model3d";
 import type { PrintDefaultsValues } from "./print-defaults";
 
 const CUP_FORM = defaultsFor("parametric-cup", null);
 const BAG_FORM = defaultsFor("parametric-bag", null);
-const BAG = BAG_BODY.model as BagModel;
 
 /** The fields refused, with their messages. */
 function refused(schema: typeof printDefaultsSchema, values: PrintDefaultsValues) {
@@ -20,46 +17,18 @@ function refused(schema: typeof printDefaultsSchema, values: PrintDefaultsValues
   return parsed.success ? [] : parsed.error.issues.map((i) => [i.path.join("."), i.message]);
 }
 
-describe("printDefaultsSchema: each value on its own", () => {
-  it.each([
-    ["topFoldMm", 2000, 2000.01, "Tối đa 2000 mm."], // requireNonNegative
-  ] as const)("%s: %d passes, %d is refused", (field, ok, over, message) => {
-    expect(refused(printDefaultsSchema, { ...CUP_FORM, [field]: ok })).toEqual([]);
-    expect(refused(printDefaultsSchema, { ...CUP_FORM, [field]: over })).toEqual([
-      [field, message],
-    ]);
-  });
-
-  it("without a model, only the values' own limits apply", () => {
-    expect(printDefaultsSchemaFor(null)).toBe(printDefaultsSchema);
-  });
-});
-
-describe("printDefaultsSchemaFor: with the model in play", () => {
-  it("a cup: nothing of the form depends on its geometry (no margin, bleed or seam, owner decision 2026-12-01)", () => {
-    expect(refused(printDefaultsSchemaFor(CUP), CUP_FORM)).toEqual([]);
-  });
-
-  it("a bag: the fold against the height, on topFoldMm", () => {
-    const schema = printDefaultsSchemaFor(BAG);
-    expect(refused(schema, { ...BAG_FORM, topFoldMm: 1720 })).toEqual([]);
-    expect(refused(schema, { ...BAG_FORM, topFoldMm: 1720.01 }).map(([path]) => path)).toEqual([
-      "topFoldMm",
-    ]);
-  });
-
-  it("the model's rules wait for the values to be numbers", () => {
-    const fields = refused(printDefaultsSchemaFor(BAG), {
-      ...BAG_FORM,
-      topFoldMm: Number.NaN,
-    }).map(([path]) => path);
-    expect(fields).toEqual(["topFoldMm"]);
-  });
-
-  it("old keys are not form fields any more", () => {
-    expect(Object.keys(CUP_FORM)).not.toEqual(
-      expect.arrayContaining(["safeMarginMm", "bleedMm", "seamMm", "glueFlapMm", "bottomFoldMm"]),
-    );
+describe("printDefaultsSchema: nothing of the model is typed", () => {
+  // kltn-docs 01 §4.10: a bag's top fold and bottom margin are measured on the file (2026-12-03), no handle
+  it("the form holds the file rules only", () => {
+    for (const form of [CUP_FORM, BAG_FORM]) {
+      expect(Object.keys(form).sort()).toEqual([
+        "allowedFileFormats",
+        "allowedFontCodes",
+        "maxFileSizeMb",
+        "minDpi",
+        "printColor",
+      ]);
+    }
   });
 });
 

@@ -12,7 +12,7 @@ const BAG: BagModel = {
   gussetMm: 110,
   heightMm: 310,
   topFoldMm: 30,
-  handle: "flat",
+  bottomMarginMm: 0,
   material: "kraft-white",
 };
 const storedBag = (model: BagModel): PrintConfigDto =>
@@ -31,10 +31,11 @@ const storedBag = (model: BagModel): PrintConfigDto =>
   });
 
 describe("defaultsFor — the figures the file cannot tell (owner decision 2026-12-01)", () => {
-  it("a stored bag keeps its top fold and handle; its material is the file's, not a form field", () => {
+  it("a stored bag's figures are not form fields: they are the file's (kltn-docs 01 §4.10, 2026-12-03)", () => {
     const values = defaultsFor("parametric-bag", storedBag(BAG));
-    expect(values).toMatchObject({ topFoldMm: 30, handle: "flat" });
-    expect(values).not.toHaveProperty("bagMaterial");
+    for (const key of ["topFoldMm", "bottomMarginMm", "handle", "bagMaterial"]) {
+      expect(values).not.toHaveProperty(key);
+    }
   });
 
   it("no bleed, safe margin, seam, glue flap or bottom fold in the form", () => {

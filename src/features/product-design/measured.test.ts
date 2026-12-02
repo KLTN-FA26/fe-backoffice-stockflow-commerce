@@ -1,7 +1,7 @@
 /** The values the `.glb` determines, compared as the BE compares them (`ModelFileRules`, origin/develop d47ed4ae). */
 import { describe, expect, it } from "vitest";
 
-import { bagHeightFor, measuredChanged } from "./measured";
+import { measuredChanged } from "./measured";
 import {
   incompleteSurfaces,
   looseSurfaceFaults,
@@ -36,36 +36,16 @@ describe("measuredChanged", () => {
     expect(measuredChanged(CUP, { ...CUP, heightMm: 110.006 })).toBe(true);
   });
 
-  it("a bag: width, gusset and height less fold; the fold moves freely with the height", () => {
-    expect(measuredChanged(BAG, { ...BAG, widthMm: BAG.widthMm + 1 })).toBe(true);
-    expect(measuredChanged(BAG, { ...BAG, gussetMm: BAG.gussetMm - 1 })).toBe(true);
-    expect(measuredChanged(BAG, { ...BAG, heightMm: BAG.heightMm + 5 })).toBe(true);
-    expect(
-      measuredChanged(BAG, { ...BAG, heightMm: BAG.heightMm + 5, topFoldMm: BAG.topFoldMm + 5 }),
-    ).toBe(false);
-    expect(measuredChanged(BAG, { ...BAG, handle: "none", material: "kraft-white" })).toBe(false);
+  it("a bag: every figure, its top fold and bottom margin included (kltn-docs 01 §4.10, 2026-12-03)", () => {
+    for (const key of ["widthMm", "gussetMm", "heightMm", "topFoldMm", "bottomMarginMm"] as const) {
+      expect(measuredChanged(BAG, { ...BAG, [key]: BAG[key] + 0.01 })).toBe(true);
+    }
+    expect(measuredChanged(BAG, { ...BAG, material: "kraft-white" })).toBe(false);
   });
 
   it("another kind, or no stored model at all, is a change", () => {
     expect(measuredChanged(CUP, BAG)).toBe(true);
     expect(measuredChanged(null, CUP)).toBe(true);
-  });
-});
-
-describe("bagHeightFor", () => {
-  it("the same fold keeps the height exactly as read (no arithmetic to round)", () => {
-    const odd = { ...BAG, heightMm: 310.1234567, topFoldMm: 30.3 };
-    expect(bagHeightFor(odd, 30.3)).toBe(310.1234567);
-  });
-
-  it("a new fold keeps the printed height the BE compares, even where plain arithmetic would drift", () => {
-    const tricky = { ...BAG, heightMm: 100.006, topFoldMm: 10.004 };
-    const height = bagHeightFor(tricky, 10);
-    expect(measuredChanged(tricky, { ...tricky, heightMm: height, topFoldMm: 10 })).toBe(false);
-    // plain arithmetic: 100.006 − 10.004 + 10 = 100.002, whose hundredths differ by one
-    expect(
-      measuredChanged(tricky, { ...tricky, heightMm: 100.006 - 10.004 + 10, topFoldMm: 10 }),
-    ).toBe(true);
   });
 });
 

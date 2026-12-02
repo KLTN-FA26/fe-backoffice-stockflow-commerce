@@ -116,14 +116,15 @@ export function buildBagGeometry(
   model: BagModel,
   surfaces: SurfaceSet,
 ): { panels: Record<FaceCode, BufferGeometry> } {
-  const panelHeight = model.heightMm - model.topFoldMm;
+  const panelBottom = model.bottomMarginMm;
+  const panelTop = model.heightMm - model.topFoldMm;
 
   const panelFor = (code: FaceCode) => {
     const surface = surfaces.byCode[code];
     return quadsGeometry(
       segmentsOf(code, model),
-      0,
-      panelHeight,
+      panelBottom,
+      panelTop,
       surface ? dielineUv(surface) : plainUv,
     );
   };
