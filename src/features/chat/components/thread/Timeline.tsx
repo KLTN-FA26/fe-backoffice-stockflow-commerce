@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown } from "lucide-react";
 
 import { CHAT_A11Y_LABELS } from "@/constants";
-import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
+import { CHAT_LIST_LABELS, CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
 import { useAuthStore } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
@@ -104,7 +104,7 @@ export function Timeline({
                 variant="outline"
                 onClick={() => void (older.isError ? older.refetch() : gap.refetch())}
               >
-                Thử lại
+                {CHAT_LIST_LABELS.retry}
               </Button>
             </li>
           )}
