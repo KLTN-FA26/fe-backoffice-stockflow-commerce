@@ -666,6 +666,7 @@ export {
   CHAT_STATUS_MOVE_LABELS,
   CHAT_STATUS_TONE_KEY,
   CHAT_TRANSFER_LABELS,
+  CHAT_VARIANT_CONTEXT_STATUS_LABELS,
   CHAT_UNKNOWN_LABELS,
 } from "./labels-chat";
 export type { ChatAttachableContext, ChatConversationStatus, ChatInboxScope } from "./labels-chat";
