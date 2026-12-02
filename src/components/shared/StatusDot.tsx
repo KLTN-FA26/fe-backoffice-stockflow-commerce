@@ -12,7 +12,23 @@ interface StatusDotProps {
   className?: string;
   /** Nhãn riêng của module khi nhãn chung của status-map không sát nghĩa (tone vẫn theo status-map). */
   label?: string;
+  /**
+   * `pill`: chấm + chữ trên nền nhạt ~10 % của chính tone đó (design-tokens: badge = nền nhạt của status gốc), cho chỗ
+   * cần tách trạng thái khỏi chữ xung quanh (header hội thoại, thẻ). Chữ vẫn `ink.primary` (≥ 4.5:1).
+   */
+  variant?: "plain" | "pill";
 }
+
+/** Nền nhạt của từng tone cho biến thể `pill` (neutral / muted dùng nền trung tính). */
+const PILL_TONE_CLASSES: Record<SemanticTone, string> = {
+  positive: "bg-positive/10",
+  info: "bg-info/10",
+  warning: "bg-warning/10",
+  danger: "bg-danger/10",
+  special: "bg-special/10",
+  neutral: "bg-bg-muted",
+  muted: "bg-bg-muted",
+};
 
 const DOT_TONE_CLASSES: Record<SemanticTone, string> = {
   danger: "bg-dot-danger",
@@ -24,7 +40,14 @@ const DOT_TONE_CLASSES: Record<SemanticTone, string> = {
   warning: "bg-dot-warning",
 };
 
-export function StatusDot({ domain, status, size = "sm", className, label }: StatusDotProps) {
+export function StatusDot({
+  domain,
+  status,
+  size = "sm",
+  className,
+  label,
+  variant = "plain",
+}: StatusDotProps) {
   const tone = toneOf(status);
   const labelVi = label ?? statusLabelVi(status, domain);
   const title = labelVi ? `${labelVi} — ${status}` : status;
@@ -34,6 +57,7 @@ export function StatusDot({ domain, status, size = "sm", className, label }: Sta
       className={cn(
         "text-ink-primary inline-flex items-center gap-2 leading-[1.4] font-medium whitespace-nowrap",
         size === "sm" ? "text-[0.8125rem]" : "text-[0.9375rem]",
+        variant === "pill" && cn("rounded-full px-2 py-0.5", PILL_TONE_CLASSES[tone]),
         className,
       )}
       title={title}
