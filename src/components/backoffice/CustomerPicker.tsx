@@ -96,7 +96,6 @@ export function CustomerPicker({
       label={L.label}
       required={!filterMode}
       error={error}
-      hint={filterMode ? undefined : L.requiredHint}
       className={filterMode ? "w-72 max-w-full" : undefined}
     >
       <InputCombobox

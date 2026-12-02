@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Lock } from "lucide-react";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { FormField } from "@/components/shared/FormField";
 import { COMBOBOX_ITEM_CLASS, InputCombobox } from "@/components/shared/InputCombobox";
 import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 
@@ -11,6 +11,7 @@ import type { CustomerSku } from "@/features/quote/types";
 
 const L = QUOTE_FORM_LABELS.sku;
 const STATUS_ROW = "text-[0.8125rem] px-3 py-2";
+const MONO = "font-[family-name:var(--font-mono)]";
 
 /** Tên người đọc được của SKU: tên sản phẩm kèm quy cách; chưa có tên thì chính mã. */
 export function skuLabel(option: Pick<CustomerSku, "sku" | "name">): string {
@@ -18,56 +19,58 @@ export function skuLabel(option: Pick<CustomerSku, "sku" | "name">): string {
 }
 
 /**
- * Ô chọn SKU riêng của khách cho một dòng báo giá (14 §4.1 bước 2: Sale chọn SKU riêng của chính khách này).
- * Gõ tên hoặc mã để tìm (R1); trong ô và dòng danh sách là tên sản phẩm, mã SKU ở dòng phụ (R3). Chỉ có MỘT SKU hợp lệ
- * thì không cần chọn: hiện chữ chỉ đọc (R6) — dòng được điền SKU đó ở `QuoteLineEditor`.
+ * Ô SKU của một dòng trong bảng dòng hàng (14 §4.1 bước 2: Sale chọn SKU riêng của chính khách này). Gõ tên hoặc mã để
+ * tìm (R1); trong ô là tên sản phẩm (R3). Chỉ đọc khi:
+ * - khách chỉ có đúng một SKU báo giá được (R6) — dòng được điền SKU đó;
+ * - dòng đến từ yêu cầu báo giá của khách (F2, 03/12/2026): khách đã chốt thiết kế, Sale chỉ sửa số thùng và giá.
+ * Nhãn là tiêu đề cột; ô mang nhãn riêng theo số dòng cho trình đọc màn hình.
  */
 export function QuoteSkuField({
   id,
+  lineNo,
   value,
   onChange,
   onBlur,
   options,
-  onlyOption,
+  readOnly,
+  locked = false,
   error,
 }: {
   id: string;
+  lineNo: number;
   value: string;
   onChange: (sku: string) => void;
   onBlur?: () => void;
   /** Các SKU còn chọn được cho dòng này (đã bỏ SKU ở dòng khác: BE mỗi SKU chỉ một dòng). */
   options: readonly CustomerSku[];
-  /** Khách chỉ có đúng một SKU báo giá được. */
-  onlyOption: CustomerSku | null;
+  /** SKU hiện chỉ đọc (khách chỉ có một SKU), hoặc `null`. */
+  readOnly: CustomerSku | null;
+  /** F2: SKU của dòng lấy từ yêu cầu báo giá — không đổi được. */
+  locked?: boolean;
   error?: string;
 }) {
   const [open, setOpen] = useState(false);
   const chosen = options.find((option) => option.sku === value);
-  const hint = value && (chosen?.name || onlyOption?.name) ? value : undefined;
+  const ariaLabel = `${L.label} dòng ${lineNo}`;
 
-  if (onlyOption)
+  if (locked || readOnly) {
+    const shown = readOnly ?? chosen ?? { sku: value, name: null };
     return (
-      <div className="flex min-w-0 flex-col gap-1">
-        <span id={`${id}-label`} className="text-ink-secondary text-xs font-medium">
-          {L.label}
-        </span>
-        <p id={id} aria-labelledby={`${id}-label`} className="text-ink-primary text-[0.8125rem]">
-          <span className="font-medium">{skuLabel(onlyOption)}</span>
-          <span className="text-ink-tertiary mt-0.5 block font-[family-name:var(--font-mono)] text-xs">
-            {onlyOption.sku}
-          </span>
-        </p>
+      <div id={id} role="group" aria-label={ariaLabel} className="min-w-0 py-1.5">
+        <p className="text-ink-primary text-sm font-medium break-words">{skuLabel(shown)}</p>
+        <p className={`text-ink-secondary text-xs ${MONO}`}>{shown.sku}</p>
+        {locked && (
+          <p className="text-ink-secondary mt-0.5 flex items-center gap-1 text-xs">
+            <Lock className="size-3" aria-hidden="true" />
+            {QUOTE_FORM_LABELS.skuLocked}
+          </p>
+        )}
       </div>
     );
+  }
 
   return (
-    <FormField
-      id={id}
-      label={L.label}
-      required
-      error={error}
-      hint={hint && <span className="font-[family-name:var(--font-mono)]">{hint}</span>}
-    >
+    <div className="min-w-0 space-y-1">
       <InputCombobox
         id={id}
         open={open}
@@ -75,12 +78,9 @@ export function QuoteSkuField({
         displayValue={chosen ? skuLabel(chosen) : value}
         placeholder={L.placeholder}
         searchPlaceholder={L.search}
-        ariaLabel={L.label}
+        ariaLabel={ariaLabel}
         hasError={!!error}
-        describedBy={
-          [error ? `${id}-error` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") ||
-          undefined
-        }
+        describedBy={error ? `${id}-error` : undefined}
         onBlur={onBlur}
       >
         <CommandList>
@@ -102,14 +102,17 @@ export function QuoteSkuField({
                 <span className="text-ink-primary text-[0.8125rem] font-medium">
                   {skuLabel(option)}
                 </span>
-                <span className="text-ink-tertiary font-[family-name:var(--font-mono)] text-xs">
-                  {option.sku}
-                </span>
+                <span className={`text-ink-tertiary text-xs ${MONO}`}>{option.sku}</span>
               </CommandItem>
             ))}
           </CommandGroup>
         </CommandList>
       </InputCombobox>
-    </FormField>
+      {error && (
+        <p id={`${id}-error`} className="text-danger text-xs" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

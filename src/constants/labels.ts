@@ -52,7 +52,6 @@ export const UI_LABELS = {
     label: "Khách hàng",
     placeholder: "Chọn khách hàng…",
     searchPlaceholder: "Gõ tên khách hoặc mã số thuế…",
-    requiredHint: "Chỉ khách đã kích hoạt portal (Hoạt động) mới nhận báo giá / làm mẫu.",
     searching: "Đang tìm…",
     loadFailed: "Không tải được danh sách khách.",
     /** Chọn khách cho việc mới — chỉ khách ACTIVE. */

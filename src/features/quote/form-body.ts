@@ -56,15 +56,17 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
       return {
         sku: line.sku.trim().toUpperCase(),
         cartons,
-        // Bỏ `tiers` = BE lấy giá riêng của khách cho SKU (13 BR-05).
-        ...(line.tiers.length
-          ? {
-              tiers: line.tiers.map((tier) => ({
-                minQuantity: Number(tier.minQuantity),
-                unitPrice: Number(tier.unitPrice),
-              })),
-            }
-          : {}),
+        // F3: giá một thùng thay mọi bậc giá; dòng cũ chưa nhập giá thùng giữ bậc giá đã chụp.
+        ...(line.cartonPrice
+          ? { cartonPrice: Number(line.cartonPrice) }
+          : line.tiers.length
+            ? {
+                tiers: line.tiers.map((tier) => ({
+                  minQuantity: Number(tier.minQuantity),
+                  unitPrice: Number(tier.unitPrice),
+                })),
+              }
+            : {}),
         batchCartons: effectiveSplit(line, batches) ?? defaultBatchSplit(cartons, batches),
         // VC-2 (§1.6): phụ phí / thùng; trống = chưa nhập (BE chặn lúc gửi, không chặn lúc lưu nháp).
         ...(line.shippingSurchargePerCarton !== ""
@@ -87,7 +89,7 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
 export const EMPTY_LINE: QuoteLineFormValues = {
   sku: "",
   cartons: "",
-  hasCustomerPrice: false,
+  cartonPrice: "",
   tiers: [],
   batchCartons: [],
   shippingSurchargePerCarton: "",
@@ -117,7 +119,21 @@ function splitCells(line: Quote["lines"][number], batches: number): string[] {
   return stored.length === 0 || same ? [] : stored.map(String);
 }
 
-/** Báo giá nháp → giá trị form. Bậc giá đã chụp trên báo giá giữ nguyên khi sửa. */
+/**
+ * Giá một thùng của dòng đã lưu (F3): BE trả `cartonPrice`; dòng cũ chỉ một bậc thì quy ngược (đơn giá × cái / thùng) — cùng
+ * một giá, nay đọc theo thùng. Dòng cũ nhiều bậc: "" (bậc giá giữ chỉ xem cho tới khi Sale nhập giá thùng).
+ */
+function cartonPriceOf(line: Quote["lines"][number]): string {
+  // BE-API F3: `cartonPrice` = giá một cái ở số thùng của dòng × cái / thùng, kể cả dòng nhiều bậc — dòng đó giữ bậc.
+  if (line.tiers.length > 1) return "";
+  if (line.cartonPrice != null) return String(line.cartonPrice);
+  const only = line.tiers.length === 1 ? line.tiers[0] : undefined;
+  return only && line.unitsPerCarton
+    ? String(Math.round(only.unitPrice * line.unitsPerCarton))
+    : "";
+}
+
+/** Báo giá nháp → giá trị form. Bậc giá cũ (nhiều bậc) giữ nguyên khi sửa nếu Sale không nhập giá một thùng. */
 export function toQuoteFormValues(quote: Quote): QuoteFormValues {
   const batches = quote.plannedDeliveryBatches ?? 1;
   return {
@@ -130,12 +146,14 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
     lines: quote.lines.map((line) => ({
       sku: line.sku,
       cartons: line.cartons != null ? String(line.cartons) : "",
-      // Báo giá đã lưu luôn có bậc giá chụp lại; cờ chỉ có nghĩa khi Sale xoá hết bậc giá.
-      hasCustomerPrice: false,
-      tiers: line.tiers.map((tier) => ({
-        minQuantity: String(tier.minQuantity),
-        unitPrice: String(tier.unitPrice),
-      })),
+      cartonPrice: cartonPriceOf(line),
+      unitsPerCarton: line.unitsPerCarton ?? null,
+      tiers: cartonPriceOf(line)
+        ? []
+        : line.tiers.map((tier) => ({
+            minQuantity: String(tier.minQuantity),
+            unitPrice: String(tier.unitPrice),
+          })),
       batchCartons: splitCells(line, batches),
       shippingSurchargePerCarton:
         line.shippingSurchargePerCarton != null ? String(line.shippingSurchargePerCarton) : "",

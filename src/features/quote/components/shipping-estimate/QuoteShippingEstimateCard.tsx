@@ -30,6 +30,7 @@ import { BudgetRunButton } from "./BudgetRunButton";
 import { BudgetSummary } from "./BudgetSummary";
 import { EstimateSkeleton } from "./EstimateSkeleton";
 import { FeeDifferenceFacts } from "./FeeDifferenceFacts";
+import { InternalBadge } from "./InternalBadge";
 import { SentSnapshotList } from "./SentSnapshotList";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 
@@ -54,7 +55,7 @@ function EstimateCard({ quote }: { quote: Quote }) {
   const freight = quote.freight;
   const draft = quote.status === QUOTE_API_STATUS.DRAFT;
   return (
-    <DetailSection title={C.title} icon={Truck}>
+    <DetailSection title={C.title} icon={Truck} actions={<InternalBadge />}>
       <div className="space-y-3">
         {canRun && draft && !quote.legacy && <RunOnSavedQuote quote={quote} />}
         {freight && !freight.matchesOffer && draft && (
@@ -91,7 +92,6 @@ function EstimateCard({ quote }: { quote: Quote }) {
         ) : (
           <EstimateBody data={query.data} />
         )}
-        <p className="text-ink-tertiary text-xs">{L.note}</p>
       </div>
     </DetailSection>
   );

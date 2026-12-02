@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format/date";
 import { mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
-import { QuoteCreate, QuoteDetail } from "..";
+import { QuoteCreate, QuoteDetail, QuoteEdit } from "..";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -60,7 +60,7 @@ describe("default quote validity (UX-Q2, S02-2)", () => {
 });
 
 describe("Quote line — SKU box (S02-1)", () => {
-  it("with several SKUs: a search box (name first, code below), and a SKU used on another line is not offered again", async () => {
+  it("with several SKUs: a search box, typed by name, the code under each option", async () => {
     mockApi("SALES_STAFF", {
       get: {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
@@ -78,19 +78,9 @@ describe("Quote line — SKU box (S02-1)", () => {
     expect(screen.queryByRole("option", { name: /Ly 12oz xanh/ })).toBeNull();
     await user.click(option);
     expect(box).toHaveValue("Ly 16oz đỏ");
-    // The code stays readable under the box once chosen.
-    expect(
-      within(screen.getByRole("region", { name: "Các dòng báo giá" })).getByText("LY-16OZ-DO"),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Thêm dòng/ }));
-    const boxes = await screen.findAllByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
-    await user.type(boxes[1] as HTMLElement, "Ly");
-    expect(await screen.findByRole("option", { name: /Ly 12oz xanh/ })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Ly 16oz đỏ/ })).toBeNull();
   });
 
-  it("with one SKU only: chosen already and shown as text; no second line to add", async () => {
+  it("with one SKU only: chosen already and shown as text; no line to add (F2)", async () => {
     mockApi("SALES_STAFF", {
       get: {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
@@ -100,54 +90,35 @@ describe("Quote line — SKU box (S02-1)", () => {
     renderScreen(<QuoteCreate />, "SALES_STAFF");
     expect(await screen.findByText("Ly 12oz xanh")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Sản phẩm/ })).toBeNull();
-    // BE: one line per SKU → "Thêm dòng" has nothing left to offer, and the line under it says so (R7).
-    const add = screen.getByRole("button", { name: /Thêm dòng/ });
-    expect(add).toBeDisabled();
-    expect(
-      screen.getByText("Còn thiếu: SKU riêng khác của khách để báo giá (mỗi SKU một dòng)."),
-    ).toBeInTheDocument();
-    expect(add).toHaveAttribute("aria-describedby", "quote-add-line-hint");
+    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
   });
 
-  it("'Thêm dòng' is not locked while the SKU list is still loading", async () => {
-    let release: (value: unknown) => void = () => undefined;
+  it("on a two-line draft, a SKU used on the other line is not offered again (BE: one line per SKU)", async () => {
+    const line = QUOTE_DRAFT_PLATE_UNPRICED.lines[0];
     mockApi("SALES_STAFF", {
       get: {
+        [detailUrl]: () => ({
+          ...QUOTE_DRAFT_PLATE_UNPRICED,
+          lines: [line, { ...line, id: "line-2", lineNo: 2, sku: "LY-16OZ-DO" }],
+        }),
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
+        "/customer-skus": () => [...TWO_SKUS, skuRow("v3", "LY-8OZ-TRANG", "Ly 8oz trắng")],
       },
     });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
-    const add = await screen.findByRole("button", { name: /Thêm dòng/ });
-    expect(add).toBeEnabled();
-    expect(screen.queryByText(/^Còn thiếu: SKU riêng khác/)).toBeNull();
-    release(TWO_SKUS);
-    // Two SKUs, one line: still open once the list is in.
-    await screen.findByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
-    expect(screen.getByRole("button", { name: /Thêm dòng/ })).toBeEnabled();
-  });
-
-  it("picks through the helper a SKU of a second line", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => TWO_SKUS,
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
+    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
     const user = userEvent.setup();
-    await pickSku(user, "Ly 12oz");
-    await user.click(screen.getByRole("button", { name: /Thêm dòng/ }));
-    await screen.findByText("Dòng 2");
-    await pickSku(user, "Ly 16oz", 1);
+    const second = (await screen.findAllByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ }))[1];
+    await user.clear(second as HTMLElement);
+    await pickSku(user, "Ly 8oz", 1);
     const boxes = screen.getAllByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
     expect(boxes.map((box) => (box as HTMLInputElement).value)).toEqual([
       "Ly 12oz xanh",
-      "Ly 16oz đỏ",
+      "Ly 8oz trắng",
     ]);
+    await user.clear(boxes[1] as HTMLElement);
+    await user.type(boxes[1] as HTMLElement, "Ly");
+    expect(await screen.findByRole("option", { name: /Ly 16oz đỏ/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Ly 12oz xanh/ })).toBeNull();
   });
 });
 
@@ -170,9 +141,11 @@ describe("Quote detail — next step and send confirmation (S03-1)", () => {
       },
     });
     const first = renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
+    // GIAO-DIEN §2.2: the one strip says what blocks the send and leads to the editor.
     expect(
-      await screen.findByText("Bước tiếp theo: nhập đủ giá và phí, rồi Gửi khách."),
+      await screen.findByText("Chưa nhập phí khuôn — sửa báo giá để nhập"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sửa báo giá" })).toBeInTheDocument();
     first.unmount();
 
     mockApi("SALES_STAFF", {

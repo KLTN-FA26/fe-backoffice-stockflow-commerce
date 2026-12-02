@@ -73,6 +73,8 @@ interface DraftLine {
   sku: string;
   cartons: number;
   tiers: MockQuoteTier[] | null;
+  /** F3: the price of one carton (BE-API flow-audit-2026-12-03); wins over `tiers`. */
+  cartonPrice: number | null;
   batchCartons: number[] | null;
   shippingSurchargePerCarton: number | null;
 }
@@ -129,10 +131,24 @@ function readLines(raw: unknown, errors: MockFieldError[]): DraftLine[] {
       ? line.batchCartons.map((value) => wholeNumber(value, 0) ?? 0)
       : null;
     const shippingSurchargePerCarton = wholeNumber(line.shippingSurchargePerCarton, 0);
+    const cartonPrice = line.cartonPrice == null ? null : wholeNumber(line.cartonPrice, 1);
+    if (line.cartonPrice != null && cartonPrice === null)
+      errors.push({
+        field: `lines[${i}].cartonPrice`,
+        message: "Giá một thùng là số tiền VND nguyên, lớn hơn 0.",
+        code: "Min",
+      });
+    if (cartonPrice !== null && tiers)
+      errors.push({
+        field: `lines[${i}].cartonPrice`,
+        message: "Gửi giá một thùng hoặc bậc giá, không gửi cả hai.",
+        code: "CartonPriceWithTiers",
+      });
     return {
       sku: sku.toUpperCase(),
       cartons: cartons ?? 0,
       tiers,
+      cartonPrice,
       batchCartons,
       shippingSurchargePerCarton,
     };
@@ -343,6 +359,48 @@ interface Offer {
   fees: MockQuoteFee[];
 }
 
+/**
+ * F3 (option B): giá một cái của giá một thùng; không chia hết cho số cái / thùng → 400 `QUOTE_CARTON_PRICE_NOT_DIVISIBLE`
+ * kèm `details.lines[]` và hai giá gần nhất chia hết (BE-API flow-audit-2026-12-03). Gửi kèm cả `tiers` → 400.
+ */
+function cartonUnitPrice(
+  line: Pick<DraftLine, "cartonPrice" | "sku">,
+  lineNo: number,
+  unitsPerCarton: number,
+): number {
+  const price = line.cartonPrice ?? 0;
+  if (unitsPerCarton <= 0) return price;
+  const rest = price % unitsPerCarton;
+  if (rest !== 0) {
+    const lower = price - rest;
+    refuse(
+      400,
+      "QUOTE_CARTON_PRICE_NOT_DIVISIBLE",
+      `Dòng ${lineNo}: giá một thùng ${viNumber(price)} đ không chia hết cho ${viNumber(unitsPerCarton)} cái/thùng.`,
+      [
+        {
+          field: `lines[${lineNo - 1}].cartonPrice`,
+          message: "Giá một thùng phải chia hết cho số cái / thùng.",
+          code: "CartonPriceNotDivisible",
+        },
+      ],
+      {
+        lines: [
+          {
+            index: lineNo - 1,
+            sku: line.sku,
+            unitsPerCarton,
+            cartonPrice: price,
+            lower: lower > 0 ? lower : null,
+            higher: lower + unitsPerCarton,
+          },
+        ],
+      },
+    );
+  }
+  return price / unitsPerCarton;
+}
+
 /** BE `QuoteService.offer` + `Quote.Offer`: dòng mới (id mới) mỗi lần lập / sửa; nháp chưa có gì được chấp nhận. */
 function buildOffer(customerId: string, draft: Draft): Offer {
   if (Date.parse(draft.validUntil) <= Date.now())
@@ -354,9 +412,12 @@ function buildOffer(customerId: string, draft: Draft): Offer {
     const seedSku = wf02Sku(line.sku);
     const unitsPerCarton = seedSku?.unitsPerCarton ?? 0;
     const lineNo = i + 1;
-    const tiers = line.tiers
-      ? [...line.tiers].sort((a, b) => a.minQuantity - b.minQuantity)
-      : defaultTiers(customerId, line.sku, cartonsOfSku(draft.lines, line.sku));
+    const tiers =
+      line.cartonPrice !== null
+        ? [{ minQuantity: line.cartons, unitPrice: cartonUnitPrice(line, lineNo, unitsPerCarton) }]
+        : line.tiers
+          ? [...line.tiers].sort((a, b) => a.minQuantity - b.minQuantity)
+          : defaultTiers(customerId, line.sku, cartonsOfSku(draft.lines, line.sku));
     if (line.cartons * unitsPerCarton > MAX_UNITS)
       refuseInvalid(
         `Dòng ${lineNo}: ${viNumber(line.cartons)} thùng vượt giới hạn (tối đa ${viNumber(MAX_UNITS)} cái).`,
@@ -372,6 +433,7 @@ function buildOffer(customerId: string, draft: Draft): Offer {
       cartons: line.cartons,
       unitsPerCarton,
       tiers,
+      cartonPrice: line.cartonPrice,
       taxClass,
       taxRate: taxClass === null ? null : taxRateOn(taxClass, today),
       acceptedCartons: null,

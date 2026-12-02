@@ -68,27 +68,29 @@ describe("quote form → BE body", () => {
     validUntil: "2099-12-31",
     requestedDeliveryDate: "",
     terms: "",
-    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", hasCustomerPrice: true, tiers: [] }],
+    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000", tiers: [] }],
     plateFees: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", amount: "1500000" }],
   };
 
-  it("no tiers = customer's own price; plate fee sent with its sku and amount", () => {
+  it("F3: the carton price goes to the BE as `cartonPrice`; plate fee sent with its sku and amount", () => {
     const body = toQuoteBody(quoteFormSchema.parse(base));
     // VC-10 (HOP-DONG-API shipping-fee §1.2): one batch by default, its split always sent.
     expect(body.lines).toEqual([
-      { sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: 60, batchCartons: [60] },
+      { sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: 60, cartonPrice: 1_200_000, batchCartons: [60] },
     ]);
     expect(body.fees).toEqual([
       { kind: "PLATE_FEE", sku: "LY-GIAY-DEMO-12OZ-XANH", amount: 1500000 },
     ]);
   });
 
-  it("without a customer price, tiers are required", () => {
+  it("F3: a line needs a carton price", () => {
     const result = quoteFormSchema.safeParse({
       ...base,
-      lines: [{ ...base.lines[0], hasCustomerPrice: false }],
+      lines: [{ ...base.lines[0], cartonPrice: "" }],
     });
-    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "lines.0.cartonPrice",
+    ]);
   });
 
   it("a SKU appears on one line only; the shipping fee is no longer typed (VC-1)", () => {
@@ -99,36 +101,59 @@ describe("quote form → BE body", () => {
       expect.objectContaining({ kind: "SHIPPING_FEE" }),
     );
   });
-  describe("MOQ (BE refusal.quote.belowOwnPriceMinimum / QUOTE_BELOW_MOQ)", () => {
+
+  describe("giá một thùng (F3) và bậc giá cũ", () => {
     const issuesOf = (line: object) =>
       quoteFormSchema
         .safeParse({ ...base, lines: [{ ...base.lines[0], ...line }] })
         .error?.issues.map((issue) => [issue.path.join("."), issue.message] as const) ?? [];
 
-    it("dưới MOQ của giá riêng, để trống bậc giá → lỗi ở bậc giá", () => {
-      const issues = issuesOf({ cartons: "5", customerPriceMoq: 10 });
-      expect(issues).toEqual([["lines.0.tiers", expect.stringContaining("nhập bậc giá")]]);
+    it("không chia hết cho số cái / thùng đã biết → lỗi ở ô giá, nêu số cái / thùng", () => {
+      expect(issuesOf({ cartonPrice: "1234567", unitsPerCarton: 1000 })).toEqual([
+        ["lines.0.cartonPrice", expect.stringContaining("1.000 cái/thùng")],
+      ]);
     });
-    it("đúng MOQ, bậc trống → hợp lệ", () => {
-      expect(issuesOf({ cartons: "10", customerPriceMoq: 10 })).toEqual([]);
+    it("chưa biết số cái / thùng → để BE kiểm khi lưu", () => {
+      expect(issuesOf({ cartonPrice: "1234567", unitsPerCarton: null })).toEqual([]);
     });
-    it("minQuantity thấp nhất > số thùng → lỗi ở số thùng", () => {
-      const issues = issuesOf({
+    it("giá không phải số nguyên dương → lỗi ở ô giá", () => {
+      expect(issuesOf({ cartonPrice: "0" })).toEqual([
+        ["lines.0.cartonPrice", expect.stringContaining("≥ 1")],
+      ]);
+    });
+    it("dòng cũ giữ bậc giá khi chưa nhập giá thùng; dưới bậc đầu → lỗi ở ô giá", () => {
+      const legacy = {
+        cartonPrice: "",
         cartons: "10",
         tiers: [{ minQuantity: "20", unitPrice: "1000" }],
-      });
-      expect(issues).toEqual([["lines.0.cartons", expect.stringContaining("MOQ 20")]]);
+      };
+      expect(issuesOf(legacy)).toEqual([
+        ["lines.0.cartonPrice", expect.stringContaining("20 thùng")],
+      ]);
+      expect(issuesOf({ ...legacy, cartons: "25" })).toEqual([]);
+      const body = toQuoteBody(
+        quoteFormSchema.parse({ ...base, lines: [{ ...base.lines[0], ...legacy, cartons: "25" }] }),
+      );
+      expect(body.lines[0]).toEqual(
+        expect.objectContaining({ tiers: [{ minQuantity: 20, unitPrice: 1000 }] }),
+      );
+      expect(body.lines[0]).not.toHaveProperty("cartonPrice");
     });
-    it("bậc thấp nhất ≤ số thùng → hợp lệ", () => {
-      expect(
-        issuesOf({
-          cartons: "25",
-          tiers: [
-            { minQuantity: "20", unitPrice: "1000" },
-            { minQuantity: "50", unitPrice: "900" },
+    it("nhập giá thùng trên dòng cũ thì thay hết bậc giá", () => {
+      const body = toQuoteBody(
+        quoteFormSchema.parse({
+          ...base,
+          lines: [
+            {
+              ...base.lines[0],
+              cartonPrice: "900000",
+              tiers: [{ minQuantity: "20", unitPrice: "1000" }],
+            },
           ],
         }),
-      ).toEqual([]);
+      );
+      expect(body.lines[0]).toEqual(expect.objectContaining({ cartonPrice: 900_000 }));
+      expect(body.lines[0]).not.toHaveProperty("tiers");
     });
   });
 });
@@ -139,7 +164,7 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
     validUntil: "2099-12-31",
     requestedDeliveryDate: "",
     terms: "",
-    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", hasCustomerPrice: true, tiers: [] }],
+    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000", tiers: [] }],
     plateFees: [],
     plannedDeliveryBatches: "1",
     deliveryProvinceCode: "",

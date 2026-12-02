@@ -18,7 +18,6 @@ import {
   updateQuote,
   withdrawQuotePriceReview,
 } from "@/features/quote/api";
-import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import {
   createStandardPrice,
@@ -82,7 +81,7 @@ function form(tiers: { minQuantity: string; unitPrice: string }[]) {
       {
         sku: XANH_SKU,
         cartons: "60",
-        hasCustomerPrice: true,
+        cartonPrice: "",
         tiers,
         batchCartons: [],
         // HOP-DONG-API shipping-fee §1.7–§1.8: what a send needs (no fee line: the price checks are unchanged, VC-6).
@@ -94,7 +93,8 @@ function form(tiers: { minQuantity: string; unitPrice: string }[]) {
     deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
     originWarehouseId: MOCK_WAREHOUSE_ID,
   };
-  return quoteFormSchema.parse(raw);
+  // Raw values: the BE still prices a line sent without a carton price from the reference (the form asks for one, F3).
+  return raw;
 }
 
 /** Nháp đã đủ giá + phí khuôn, có ước tính ngân sách khớp báo giá, sẵn sàng gửi. */
