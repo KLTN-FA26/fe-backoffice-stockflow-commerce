@@ -13,26 +13,20 @@ import type { VariantDialog } from "./variants/VariantsActions";
 
 /**
  * Mục "Biến thể" của trang chi tiết (BE PR #71): nút thêm / sinh biến thể trên dòng tiêu đề mục,
- * bảng + panel + hộp thoại bên dưới. Mục giữ hộp thoại đang mở để nút ở tiêu đề mở được nó.
+ * bảng (bấm dòng mở trang biến thể) + hộp thoại bên dưới. Mục giữ hộp thoại đang mở để nút ở tiêu đề mở được nó.
  */
 export function ProductVariantsSection({
   productId,
   productCode,
-  productApproved,
   acceptsChanges,
-  customizable,
   canRead,
   query,
 }: {
   productId: string;
   /** Mã sản phẩm — gốc của SKU sinh tự động. */
   productCode: string;
-  /** Đã duyệt / đang bán: chỉ khi đó biến thể mới kích hoạt được. */
-  productApproved: boolean;
   /** Không chờ duyệt, không ngừng kinh doanh (BE `Product.acceptsChanges`). */
   acceptsChanges: boolean;
-  /** Sản phẩm tuỳ chỉnh / in ấn (`kind` CUSTOMIZABLE). */
-  customizable: boolean;
   /** `product-variants:READ` — thiếu thì BE trả 403 cho GET biến thể; mục báo không có quyền. */
   canRead: boolean;
   query: UseQueryResult<Variant[]>;
@@ -56,9 +50,6 @@ export function ProductVariantsSection({
         <VariantsSection
           productId={productId}
           productCode={productCode}
-          productApproved={productApproved}
-          acceptsChanges={acceptsChanges}
-          customizable={customizable}
           query={query}
           dialog={dialog}
           onDialogChange={setDialog}

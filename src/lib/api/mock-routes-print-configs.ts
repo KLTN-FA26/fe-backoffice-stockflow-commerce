@@ -107,7 +107,6 @@ function lockOf(t: Target, templateId: string, version: number) {
 function limitsInvalid(fields: ReturnType<typeof fieldsOf>): MockResponseShape | null {
   const [minSize, maxSize] = LIMITS.maxFileSizeMbRange;
   const [minDpi, maxDpi] = LIMITS.minDpiRange;
-  const [minColors, maxColors] = LIMITS.maxColorsRange;
   const size = fields.maxFileSizeMb;
   const formats: readonly string[] = LIMITS.allowedFileFormats;
   const valid =
@@ -116,9 +115,8 @@ function limitsInvalid(fields: ReturnType<typeof fieldsOf>): MockResponseShape |
     size <= maxSize &&
     fields.minDpi >= minDpi &&
     fields.minDpi <= maxDpi &&
-    // `maxColors` null = no limit, else 1-12; at least one known format; fonts null = every font, else a non-empty list
-    (fields.maxColors === null ||
-      (fields.maxColors >= minColors && fields.maxColors <= maxColors)) &&
+    // a known print colour; at least one known format; fonts null = every font, else a non-empty list
+    (LIMITS.printColors as readonly string[]).includes(fields.printColor) &&
     fields.allowedFileFormats.length > 0 &&
     fields.allowedFileFormats.every((format) => formats.includes(format)) &&
     (fields.allowedFontCodes === null || fields.allowedFontCodes.length > 0);
@@ -184,10 +182,9 @@ const rowOf = (t: MockPrintTemplate) =>
   JSON.stringify([
     t.name,
     t.minDpi,
-    t.colorMode,
+    t.printColor,
     t.allowedFileFormats,
     t.maxFileSizeMb,
-    t.maxColors,
     t.allowedFontCodes,
     t.model,
     t.surfaces,

@@ -29,8 +29,9 @@ const near = (actual: number, wanted: number, within: number) =>
   expect(Math.abs(actual - wanted)).toBeLessThan(within);
 
 describe("the real sample cup, loaded from its bytes (all numbers typed here)", () => {
-  it("is the 113,376 byte file the storefront ships", () => {
-    expect(sampleBytes().byteLength).toBe(113_376);
+  // 113,384 since its print material was named `stock:paper-white` (kltn-docs 01 §4.10, 2026-12-02)
+  it("is the 113,384 byte file the storefront ships", () => {
+    expect(sampleBytes().byteLength).toBe(113_384);
   });
 
   it("measures as a 90 / 60 / 110 cup with band offsets 6 and 8, no error and no warning", async () => {

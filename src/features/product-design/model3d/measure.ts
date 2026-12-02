@@ -1,11 +1,12 @@
 // Ported from stockflow-storefront src/features/product-design/engine/model3d/measure.ts
 import { Mesh, type Object3D, type Vector3 } from "three";
 
-import { MODEL3D_LIMITS } from "@/constants/numbers";
+import { MODEL3D_LIMITS, PRINT_CONFIG_LIMITS } from "@/constants/numbers";
 
 import { findNearMissNames } from "./find-print-meshes";
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
 import { type FaceInput, measureBag } from "./measure-bag";
+import { readBagStock, readCupStock } from "./material-of";
 import { cupModelOf, measureCup } from "./measure-cup";
 import { highestWorldY, lowestWorldY, printPoints, triangleCount } from "./measure-points";
 import { type PrintMeshInfo, resolvePrintMeshes } from "./measure-resolve";
@@ -122,8 +123,12 @@ export function measureModel(
       );
       issues.push(...result.issues);
       body.entry.shape = result.shape;
-      if (result.band) {
-        const whole = cupModelOf(result.band, maxY, worldPoints(root), settings);
+      const stock = body.entry.mesh
+        ? readCupStock([{ mesh: body.entry.mesh, meshName: body.entry.meshName }])
+        : { material: null, issues: [] };
+      issues.push(...stock.issues);
+      if (result.band && stock.material) {
+        const whole = cupModelOf(result.band, maxY, worldPoints(root), stock.material);
         model = whole.model;
         if (whole.closes) {
           const name = body.entry.meshName;
@@ -146,8 +151,17 @@ export function measureModel(
         };
     }
     // with no usable face the invalid meshes are already reported
+    const stock = readBagStock(
+      BAG_CODES.flatMap((code) => {
+        const entry = measurable.get(code)?.entry;
+        return entry?.mesh ? [{ mesh: entry.mesh, meshName: entry.meshName }] : [];
+      }),
+    );
+    issues.push(...stock.issues);
     if (Object.keys(faces).length > 0) {
-      const result = measureBag(faces, settings);
+      // Each face is still sized without a stock; a missing one is an error, so no model is kept (`blocked` below).
+      const material = stock.material ?? PRINT_CONFIG_LIMITS.bagMaterials[0];
+      const result = measureBag(faces, { ...settings, material });
       issues.push(...result.issues);
       for (const code of BAG_CODES) {
         const face = measurable.get(code);
