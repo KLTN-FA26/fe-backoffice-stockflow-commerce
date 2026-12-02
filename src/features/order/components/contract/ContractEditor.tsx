@@ -67,7 +67,11 @@ export function ContractEditor({
       )}
       <FormErrorNotice message={editor.formError} />
       {contract.termsReview != null && (
-        <ContractTermsEditor form={form} standardTerms={contract.standardTerms} />
+        <ContractTermsEditor
+          form={form}
+          standardTerms={contract.standardTerms}
+          parties={contract}
+        />
       )}
       <DeliveryScheduleEditor
         form={form}

@@ -6,16 +6,20 @@ import {
   CONTRACT_ESIGN_LABELS as L,
   CONTRACT_ESIGN_LIMITS as LIMITS,
 } from "@/constants/contract-esign";
+import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 
 import { FormField, FORM_INPUT_CLASS, fieldA11y } from "@/components/shared/FormField";
 import { StatusDot as StatusBadge } from "@/components/shared/StatusDot";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { titleLooksLikeName } from "../../sales-contract-signers";
+
 import type { SalesContract } from "../../sales-contract-schemas";
 import type { UseFormReturn } from "react-hook-form";
 import type { ContractFormOutput, ContractFormValues } from "../../sales-contract-form";
 
+const SIGNERS = ORDER_CONTRACT_LABELS.signers;
 const NUMERIC_FIELDS = ["penaltyPercent", "quantityTolerancePercent", "warrantyMonths"] as const;
 const SIGNER_FIELDS = [
   "sellerSignerName",
@@ -24,14 +28,51 @@ const SIGNER_FIELDS = [
   "buyerSignerName",
   "buyerSignerTitle",
 ] as const;
+type SignerField = (typeof SIGNER_FIELDS)[number];
+
+/**
+ * Cảnh báo mềm của người ký khi đang gõ (F7 / L14, không chặn lưu — BE kiểm lại và trả `signerWarnings`): chức vụ trông như
+ * tên người; người ký bên bán khác người đại diện mà chưa có số giấy uỷ quyền.
+ */
+function signerWarnings(
+  values: readonly (string | null | undefined)[],
+  parties: Pick<SalesContract, "seller" | "buyer"> | undefined,
+): Partial<Record<SignerField, string>> {
+  const [sellerName, sellerTitle, authorization, buyerName, buyerTitle] = values.map(
+    (value) => value?.trim() ?? "",
+  );
+  const names = [
+    sellerName,
+    buyerName,
+    parties?.seller.representative,
+    parties?.buyer.representative,
+  ];
+  const representative = parties?.seller.representative?.trim();
+  return {
+    ...(sellerTitle && titleLooksLikeName(sellerTitle, names)
+      ? { sellerSignerTitle: SIGNERS.titleLooksLikeName }
+      : {}),
+    ...(buyerTitle && titleLooksLikeName(buyerTitle, names)
+      ? { buyerSignerTitle: SIGNERS.titleLooksLikeName }
+      : {}),
+    ...(sellerName && representative && sellerName !== representative && !authorization
+      ? { authorizationRef: SIGNERS.sellerWithoutAuthorization }
+      : {}),
+  };
+}
 
 export function ContractTermsEditor({
   form,
   standardTerms,
+  parties,
 }: {
   standardTerms?: SalesContract["standardTerms"];
   form: UseFormReturn<ContractFormValues, unknown, ContractFormOutput>;
+  /** Hai bên của hợp đồng — người đại diện để đối chiếu người ký (F7). */
+  parties?: Pick<SalesContract, "seller" | "buyer">;
 }) {
+  const signerValues = useWatch({ control: form.control, name: SIGNER_FIELDS });
+  const warnings = signerWarnings(signerValues, parties);
   const terms = useWatch({ control: form.control, name: "specialTerms" }) ?? "";
   const numeric = useWatch({ control: form.control, name: NUMERIC_FIELDS });
   const nonstandard =
@@ -94,10 +135,15 @@ export function ContractTermsEditor({
               id={`contract-${name}`}
               label={L[name]}
               error={errors[name]?.message}
+              hint={
+                warnings[name] ? (
+                  <span className="text-warning-ink">{warnings[name]}</span>
+                ) : undefined
+              }
             >
               <Input
                 {...form.register(name)}
-                {...fieldA11y(`contract-${name}`, errors[name]?.message)}
+                {...fieldA11y(`contract-${name}`, errors[name]?.message, !!warnings[name])}
                 maxLength={name === "authorizationRef" ? LIMITS.authorization : LIMITS.signer}
                 className={FORM_INPUT_CLASS}
               />

@@ -37,6 +37,16 @@ export const contractTermsShape = {
     })
     .nullish(),
   signBy: z.string().nullish(),
+  /**
+   * L16 (BE-API flow-audit-2026-12-03): true while the contract still waits for a signature (DRAFT, SENT, CUSTOMER_SIGNED)
+   * — "Hạn ký" shows only then. Absent (older BE) → read from the status.
+   */
+  signingPending: z.boolean().nullish(),
+  /**
+   * F7 / L14: soft warnings on the signers (`TITLE_LOOKS_LIKE_NAME`, `SELLER_SIGNER_WITHOUT_AUTHORIZATION`); empty when
+   * nothing to say, null on the customer's copy. Never a block.
+   */
+  signerWarnings: z.array(z.object({ field: z.string(), code: z.string() })).nullish(),
   overdueToSign: z.boolean().nullish(),
   customerSignedAt: z.string().nullish(),
   canSign: z.boolean().nullish(),
