@@ -187,14 +187,23 @@ export function ProfileFrame({
 export function ProfileFact({
   label,
   title,
+  span = 1,
   children,
 }: {
   label: string;
   title?: string;
+  /** Số ô chiếm trên màn rộng (địa chỉ, ghi chú dài) — tính đủ khi đếm bội của 4. */
+  span?: 1 | 2 | 3;
   children: ReactNode;
 }) {
   return (
-    <div className="bg-bg-surface min-w-0 space-y-1 px-4 py-3">
+    <div
+      className={cn(
+        "bg-bg-surface min-w-0 space-y-1 px-4 py-3",
+        span === 2 && "md:col-span-2",
+        span === 3 && "col-span-2 md:col-span-3",
+      )}
+    >
       <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
       <dd className="text-ink-primary text-sm font-medium break-words" title={title}>
         {children}

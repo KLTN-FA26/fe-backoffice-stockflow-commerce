@@ -107,11 +107,13 @@ describe("Quote detail", () => {
       get: { [detailUrl]: () => QUOTE_ACCEPTED, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    const table = await screen.findByRole("table", { name: "Các dòng của báo giá" });
+    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+      "table",
+    );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
     expect(within(table).getAllByText(/69\.000\.000/)).not.toHaveLength(0);
     expect(screen.getAllByText(/1\.500\.000/)).not.toHaveLength(0);
-    expect(screen.getByText(/77\.550\.000/)).toBeInTheDocument();
+    expect(screen.getAllByText(/77\.550\.000/)).not.toHaveLength(0);
   });
 
   it.each([{ fees: 0 }, {}])(
@@ -296,7 +298,7 @@ describe("Quote detail", () => {
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     await screen.findByRole("button", { name: "Tạo đơn" });
-    await screen.findByText(CUSTOMER.fullName);
+    await screen.findAllByText(CUSTOMER.fullName);
     expect(await cancelVisible("Huỷ báo giá đã chấp nhận")).toBe(shown);
   });
 
@@ -322,7 +324,9 @@ describe("Quote detail", () => {
       },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    expect(await screen.findByText(/huỷ báo giá này rồi lập báo giá mới/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Báo giá cũ — chỉ xem\. Cần bán: lập báo giá mới/),
+    ).toBeInTheDocument();
     await openCancel("Huỷ báo giá đã chấp nhận");
     expect(screen.queryByRole("button", { name: "Tạo đơn" })).not.toBeInTheDocument();
     const dialog = await screen.findByRole("dialog");
