@@ -323,6 +323,7 @@ export function DataTable<T>({
                     className={cn(
                       "flex items-center gap-1.5",
                       col.align === "right" && "justify-end",
+                      col.align === "center" && "justify-center",
                     )}
                   >
                     <Button

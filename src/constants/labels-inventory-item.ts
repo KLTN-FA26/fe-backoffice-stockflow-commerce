@@ -62,19 +62,6 @@ export const INVENTORY_ITEM_UI_LABELS = {
     warehouseQty: (code: string, onHand: number) => `${code} ${onHand.toLocaleString("vi-VN")}`,
     noStock: "Hết hàng",
   },
-  /** Docs 01 §3 "Chính sách tồn", BR-17 (chốt 2026-11-05) — cố định, không cấu hình. */
-  stockRules: {
-    title: "Chính sách tồn",
-    tracking: "Theo dõi",
-    trackingValue: "Theo lô (lô = mã Đơn sản xuất)",
-    serial: "Số serial",
-    serialValue: "Không theo dõi",
-    expiry: "Hạn dùng",
-    expiryValue: "Không theo dõi",
-    removal: "Cách xuất kho",
-    removalValue: "FIFO — nhập trước xuất trước",
-    hint: "Áp dụng cố định cho mọi SKU; hệ thống tự gán lô khi nhập kho, không cần cấu hình.",
-  },
   empty: {
     noItems: "Chưa có hồ sơ hàng tồn",
     noItemsHint:
