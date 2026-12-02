@@ -93,6 +93,8 @@ function TripContent({ tripId, routeMap }: { tripId: string; routeMap?: TripRout
 
 /** "Chuyến của tôi" (docs 05 §4.5): chuyến đang mở của người dùng, chưa có thì mở chuyến mới. */
 export function MyTripPage({ routeMap }: { routeMap?: TripRouteMapSlot }) {
+  // Trang con của Cất hàng: `Cất hàng / Chuyến của tôi` thay vì đoạn URL `trip`
+  useBreadcrumbLabel(WORKSPACE_PATHS.myTrip.split("/").at(-1), L.myTrip);
   return (
     <div className="surface-soft surface-compact">
       <PermissionBoundary permissions={[PUTAWAY_TRIP_PERMISSIONS.read]} variant="detail">
