@@ -91,6 +91,62 @@ describe("composer — modes and shortcuts (D12.4)", () => {
     );
   });
 
+  it("a retry after an error reuses the clientMessageId; an edit after the error gets a new one", async () => {
+    let calls = 0;
+    const { api } = renderThread(
+      {},
+      {
+        [`${BASE}/messages`]: () => {
+          calls += 1;
+          if (calls < 3) throw new Error("network");
+          return { ...customerText, id: "m-new" };
+        },
+      },
+    );
+    const sentIds = () =>
+      api.post.mock.calls
+        .filter(([url]) => url === `${BASE}/messages`)
+        .map(([, body]) => (body as { clientMessageId: string }).clientMessageId);
+    const field = await screen.findByLabelText("Tin nhắn cho khách");
+    await userEvent.type(field, "Dạ em gửi");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(sentIds()).toHaveLength(1));
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(sentIds()).toHaveLength(2));
+    expect(sentIds()[1]).toBe(sentIds()[0]);
+    await userEvent.type(field, " ạ");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(sentIds()).toHaveLength(3));
+    expect(sentIds()[2]).not.toBe(sentIds()[0]);
+    expect(api.post).toHaveBeenLastCalledWith(`${BASE}/messages`, {
+      text: "Dạ em gửi ạ",
+      clientMessageId: sentIds()[2],
+    });
+  });
+
+  it("the reply and the note carry their own clientMessageId", async () => {
+    const { api } = renderThread(
+      {},
+      {
+        [`${BASE}/messages`]: () => {
+          throw new Error("network");
+        },
+        [`${BASE}/notes`]: () => ({ ...customerText, id: "n-new", kind: "NOTE" }),
+      },
+    );
+    await userEvent.type(await screen.findByLabelText("Tin nhắn cho khách"), "trả lời");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("radio", { name: "Ghi chú nội bộ" }));
+    await userEvent.type(screen.getByLabelText("Ghi chú nội bộ"), "ghi chú");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    const [[, reply], [, note]] = api.post.mock.calls;
+    expect((note as { clientMessageId: string }).clientMessageId).not.toBe(
+      (reply as { clientMessageId: string }).clientMessageId,
+    );
+  });
+
   it("drafts are kept per mode and survive leaving the thread", async () => {
     const { view } = renderThread();
     await userEvent.type(await screen.findByLabelText("Tin nhắn cho khách"), "nháp trả lời");

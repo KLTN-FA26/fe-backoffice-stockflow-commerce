@@ -8,7 +8,6 @@ import { Notice } from "@/components/shared/Notice";
 import { Textarea } from "@/components/ui/textarea";
 
 import { MentionPicker } from "../MentionPicker";
-import { useChatShortcuts } from "../use-chat-shortcuts";
 import { useComposerInsert } from "../use-composer-insert";
 import { looksLikeMention, useMentionComposer } from "../use-mention-composer";
 
@@ -16,11 +15,11 @@ import { ComposerFooter } from "./ComposerFooter";
 import { ComposerHint, ComposerTabs, ReplyMentionWarning } from "./ComposerTabs";
 import { useComposerDraft } from "./use-composer-draft";
 import { useComposerKeys } from "./use-composer-keys";
+import { useComposerMode } from "./use-composer-mode";
 import { useComposerSend } from "./use-composer-send";
 
 import type { ReactNode } from "react";
 import type { ComposerInsertRequest } from "../../assistant-slot";
-import type { ComposerMode } from "./ComposerTabs";
 
 /**
  * The composer card (§4.2): reply (R) or note (N); note mode restyles the WHOLE card (amber, lock, "Lưu ghi chú") so a
@@ -41,15 +40,22 @@ export function Composer({
   insertRequest?: ComposerInsertRequest | null;
   banner?: ReactNode;
 }) {
-  const [chosen, setMode] = useState<ComposerMode>(canReply ? "reply" : "note");
-  // Lost the right to reply meanwhile (another agent took it) → note mode, never a reply by mistake
-  const mode: ComposerMode = chosen === "reply" && !canReply ? "note" : chosen;
-  const note = mode === "note";
-  const { draft, setDraft, clear, moveReplyToNote } = useComposerDraft(conversationId);
-  const text = draft[mode];
-  const setText = (value: string) => setDraft(mode, value);
-  const [file, setFile] = useState<File | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const { draft, setDraft, clear, moveReplyToNote } = useComposerDraft(conversationId);
+  const { mode, setMode, focusIn, moveToNote } = useComposerMode({
+    canReply,
+    canNote,
+    area,
+    moveReplyToNote,
+  });
+  const note = mode === "note";
+  const text = draft[mode];
+  // Any change of the text after a failed send makes it another message (a new clientMessageId)
+  const setText = (value: string) => {
+    setDraft(mode, value);
+    sender.edited(mode);
+  };
+  const [file, setFile] = useState<File | null>(null);
   const hintId = useId();
   const mention = useMentionComposer({ conversationId, enabled: note, text, setText, area });
   const sender = useComposerSend(conversationId, mention.namesOf);
@@ -58,17 +64,6 @@ export function Composer({
     setText: (value) => setDraft("reply", value),
     setClientMessageId: sender.setClientMessageId,
   });
-  const focusIn = (next: ComposerMode) => {
-    if ((next === "reply" && !canReply) || (next === "note" && !canNote)) return;
-    setMode(next);
-    requestAnimationFrame(() => area.current?.focus());
-  };
-  // BO-UX-43: a reply that @mentions someone was meant as a note — the text moves there, never left to be sent
-  const moveToNote = () => {
-    moveReplyToNote();
-    focusIn("note");
-  };
-  useChatShortcuts({ reply: () => focusIn("reply"), note: () => focusIn("note") });
   const trimmed = text.trim();
   const canSend = !sender.pending && (note ? !!trimmed : !!trimmed || !!file);
   const submit = () => {
@@ -135,7 +130,10 @@ export function Composer({
           canUseCanned={canUseCanned && canReply}
           canSend={canSend}
           pending={sender.pending}
-          onFile={setFile}
+          onFile={(next) => {
+            setFile(next);
+            sender.edited("reply");
+          }}
           onError={sender.setError}
           onCanned={(rendered) => {
             setDraft("reply", rendered);
