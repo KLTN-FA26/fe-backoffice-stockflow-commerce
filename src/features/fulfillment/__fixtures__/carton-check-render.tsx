@@ -26,6 +26,9 @@ interface Options {
   task?: ReturnType<typeof pickedTask>;
   userId?: string;
   post?: (state: CartonCheckState) => Record<string, RouteHandler>;
+  /** Thêm route GET (vd danh sách người nhận). */
+  get?: Record<string, RouteHandler>;
+  put?: (state: CartonCheckState) => Record<string, RouteHandler>;
   /** Khe in lại nhãn LPN (chỗ ghép thật truyền hộp thoại của nhập kho). */
   lpnLabelSlot?: CartonLpnLabelSlot;
   /** Khe nút lập kế hoạch xếp xe (chỗ ghép thật truyền nút của `load-planning`). */
@@ -53,8 +56,10 @@ export function renderCartonCheckStation(options: Options = {}) {
     {
       [CARTON_CHECK_PATH]: () => options.task ?? pickedTask(),
       [`${CARTON_CHECK_PATH}/packing-session`]: () => state.session,
+      ...options.get,
     },
     options.post?.(state) ?? {},
+    options.put?.(state) ?? {},
   );
   renderFulfillmentScreen(
     <CartonCheckStation

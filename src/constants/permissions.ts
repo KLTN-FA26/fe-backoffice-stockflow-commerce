@@ -498,6 +498,14 @@ export const FULFILLMENT_PACKING_PERMISSIONS = {
 } as const;
 
 /**
+ * Giao phiên kiểm thùng đang làm cho nhân viên kho khác — resource `fulfillment-packing-assignment` (BE
+ * `PUT /fulfillment/tasks/{id}/packing-assignment`, docs 08 BR-12, V20270206000100). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS = {
+  update: "fulfillment-packing-assignment:UPDATE",
+} as const;
+
+/**
  * Khách hàng B2B — resource `customer-customers` (BE CustomerController + CustomerOnboardingController,
  * SCRUM-450). CREATE = Sales tạo khách + gửi / gửi lại lời mời portal (seed V20261017000100: SALES_STAFF,
  * ECOMMERCE_ADMIN, SYSTEM_ADMIN). Đổi trạng thái dùng resource `customer-status` riêng;

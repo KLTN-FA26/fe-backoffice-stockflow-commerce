@@ -19,6 +19,7 @@ import { toast } from "@/components/shared/Toast";
 import {
   checkCarton,
   completeCartonCheck,
+  handOverCartonCheck,
   labelCartons,
   printShippingLabels,
   removeCarton,
@@ -78,6 +79,18 @@ export const useStartCartonCheck = withCartonCheck(
     successMessage: TOAST.started,
     showErrorToast: false,
   }),
+  asSession,
+);
+
+export const useHandOverCartonCheck = withCartonCheck(
+  createMutation<{ taskId: string; assignedUserId: string }, CartonCheckSession>(
+    handOverCartonCheck,
+    {
+      invalidate: [cartonCheckKeys.queues()],
+      successMessage: TOAST.handedOver,
+      showErrorToast: false,
+    },
+  ),
   asSession,
 );
 
