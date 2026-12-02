@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import type { useCycleCountFilters } from "../use-cycle-count-filters";
 
 const L = CYCLE_COUNT_LABELS;
+export const MINE = "mine";
 
 export const cycleCountStatusLabel = (status: (typeof CYCLE_COUNT_STATUSES)[number]) =>
   statusLabelVi(status, "stock") ?? status;
@@ -59,6 +60,17 @@ export function cycleCountHeaderFilters(
         }
         searchPlaceholder={L.statusSearch}
         emptyLabel={L.statusEmpty}
+      />
+    ),
+    // Chọn một: "Của tôi" = phiếu giao cho người đang đăng nhập (BE `assignedUserId`)
+    [C.ASSIGNEE]: (
+      <HeaderOptionFilter
+        label={L.counter}
+        value={state.mine ? MINE : null}
+        options={[{ value: MINE, label: L.mine }]}
+        onChange={(value) => void state.setMine(value === MINE)}
+        searchPlaceholder={L.columnSearch(L.counter)}
+        emptyLabel={L.counterEmpty}
       />
     ),
     [C.TRIGGER]: (

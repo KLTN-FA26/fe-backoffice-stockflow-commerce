@@ -1,6 +1,12 @@
 "use client";
 
-import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
 
 import {
   CYCLE_COUNT_STATUSES,
@@ -21,10 +27,11 @@ interface CycleCountListConfig {
 const DEFAULT_CONFIG: CycleCountListConfig = { pageSize: PAGE_SIZE.md };
 
 // Bộ lọc + trang một-based nằm trên URL (nuqs); cỡ trang là tuỳ chọn của trình duyệt (state-persistence).
-// `status` gửi BE; mã phiếu / nguồn phiếu / ngày kiểm BE không có tham số → lọc trên trang đang xem (backoffice-erp-ui A5).
+// `status`, `mine` (→ `assignedUserId`) gửi BE; mã phiếu / nguồn phiếu / ngày kiểm BE không có tham số → lọc trên trang đang xem (backoffice-erp-ui A5).
 const LIST_PARSERS = {
   status: parseAsStringLiteral(CYCLE_COUNT_STATUSES),
   trigger: parseAsStringLiteral(CYCLE_COUNT_TRIGGERS),
+  mine: parseAsBoolean.withDefault(false),
   code: parseAsString.withDefault(""),
   from: parseAsString.withDefault(""),
   to: parseAsString.withDefault(""),
@@ -55,15 +62,17 @@ export function useCycleCountFilters() {
   const pageFiltered = Boolean(query.code.trim() || query.trigger || query.from || query.to);
   return {
     status: query.status,
+    mine: query.mine,
     pageFilters,
     /** Có lọc chỉ áp trên trang đang xem (BE không có tham số). */
     pageFiltered,
-    hasFilters: Boolean(query.status) || pageFiltered,
+    hasFilters: Boolean(query.status) || query.mine || pageFiltered,
     page: Math.max(1, query.page),
     size: config.pageSize,
     // Đổi bộ lọc quay về trang đầu trong cùng một lần cập nhật URL.
     setStatus: (status: (typeof CYCLE_COUNT_STATUSES)[number] | null) =>
       setQuery({ status, page: null }),
+    setMine: (mine: boolean) => setQuery({ mine: mine || null, page: null }),
     setTrigger: (trigger: (typeof CYCLE_COUNT_TRIGGERS)[number] | null) =>
       setQuery({ trigger, page: null }),
     setCode: (code: string) => setQuery({ code: code || null, page: null }),

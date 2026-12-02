@@ -9,6 +9,7 @@ export const CYCLE_COUNT_DATA_COLUMNS: readonly CycleCountColumn[] = [
   C.NUMBER,
   C.TRIGGER,
   C.STATUS,
+  C.ASSIGNEE,
   C.BLIND,
   C.PROGRESS,
   C.VARIANCES,
