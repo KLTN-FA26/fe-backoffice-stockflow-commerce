@@ -8,7 +8,6 @@ import type {
   designDecisionInputSchema,
   designDtoSchema,
   designPreflightDtoSchema,
-  designQuoteRequestDtoSchema,
   designReturnInputSchema,
   reviewRoundDtoSchema,
   roundApprovalDtoSchema,
@@ -19,7 +18,6 @@ export type DesignDecision = z.infer<typeof designDecisionDtoSchema>;
 export type DesignArtifact = z.infer<typeof designArtifactDtoSchema>;
 export type DesignPreflight = z.infer<typeof designPreflightDtoSchema>;
 export type ArtifactLink = z.infer<typeof artifactLinkSchema>;
-export type DesignQuoteRequest = z.infer<typeof designQuoteRequestDtoSchema>;
 export type DesignDecisionInput = z.input<typeof designDecisionInputSchema>;
 export type DesignDecisionOutput = z.output<typeof designDecisionInputSchema>;
 export type DesignApproveFormValues = z.input<typeof designApproveInputSchema>;

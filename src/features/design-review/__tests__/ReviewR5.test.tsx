@@ -38,7 +38,6 @@ function routes(extra: RouteTable = {}): RouteTable {
     [detailUrl]: () => PENDING_DESIGN,
     [`${detailUrl}/artifacts`]: () => ARTIFACTS,
     [`${detailUrl}/history`]: () => bePage([]),
-    [`${detailUrl}/quote-requests`]: () => [],
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
     ...extra,
   };

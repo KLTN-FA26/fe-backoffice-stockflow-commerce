@@ -1,8 +1,8 @@
 /**
  * Thẻ do hệ thống / Sale đăng vào hội thoại trong mock chat (WF-02, chỉ USE_MOCK=true). Chép BE origin/develop:
  * `DocumentCards.transferPayload` + `chat/internal/domain/VietQr` (thẻ chuyển khoản, 16 BR-06), `StaffChatService.
- * askForRating` (thẻ CSAT khi RESOLVED), `DocumentCards.designRequestPayload` (thẻ yêu cầu báo giá trên thiết kế),
- * `ChatCardActions.staffAct` (CREATE_QUOTE → ACTED, kèm `quoteId` / `quoteNumber`).
+ * askForRating` (thẻ CSAT khi RESOLVED), `DocumentCards` (thẻ yêu cầu báo giá dự án; thẻ từng bản cũ),
+ * `ChatCardActions.staffAct` (CREATE_QUOTE → ACTED, kèm `quoteId` / `quoteNumber`; thẻ từng bản cũ → 409).
  */
 
 import { CHAT_COMPANY_BANK, CHAT_SEED, DS02A_DESIGN_REQUEST } from "./mock-chat-seed";
@@ -146,17 +146,65 @@ export function postCsatCard(c: MockConversation, now = Date.now()): MockChatMes
   );
 }
 
-/**
- * Thẻ BE đăng khi khách bấm "Yêu cầu báo giá" trên thiết kế đã duyệt của DS-02a (A-1, `DesignQuoteRequested`), vào hội
- * thoại DS-02a đang nói về thiết kế đó. Storefront ở repo khác nên mock back-office không tự sinh: dùng cho test và để
- * nối với mock phía khách khi có.
- */
-export function postDesignQuoteRequestCard(
+/** Payload thẻ yêu cầu báo giá trên thiết kế DS-02a, theo phạm vi (BE `DocumentCards`). */
+function quoteRequestPayload(
+  scope: "PROJECT" | "DESIGN",
   input: { cartons: number; desiredDeliveryDate: string | null },
+  now: number,
+): Record<string, unknown> {
+  const requestedAt = new Date(now).toISOString();
+  if (scope === "DESIGN")
+    return {
+      scope,
+      requestId: crypto.randomUUID(),
+      designId: CHAT_SEED.design,
+      designName: DS02A_DESIGN_REQUEST.designName,
+      designStatus: "APPROVED",
+      sku: DS02A_DESIGN_REQUEST.sku,
+      customerSku: DS02A_DESIGN_REQUEST.customerSku,
+      returnReason: null,
+      cartons: input.cartons,
+      desiredDeliveryDate: input.desiredDeliveryDate,
+      requestStatus: "OPEN",
+      requestedAt,
+    };
+  return {
+    scope,
+    requestId: crypto.randomUUID(),
+    // ASSUMPTION (seed V20261124000600 chưa có dự án cho DS-02a): dự án chỉ để dựng thẻ trong test.
+    projectId: crypto.randomUUID(),
+    projectName: DS02A_DESIGN_REQUEST.projectName,
+    status: "OPEN",
+    desiredDeliveryDate: input.desiredDeliveryDate,
+    approvedCount: 1,
+    lineCount: 1,
+    lines: [
+      {
+        designId: CHAT_SEED.design,
+        designName: DS02A_DESIGN_REQUEST.designName,
+        designStatus: "APPROVED",
+        customerSku: DS02A_DESIGN_REQUEST.customerSku,
+        cartons: input.cartons,
+        returnReason: null,
+      },
+    ],
+    requestedAt,
+  };
+}
+
+/**
+ * Thẻ BE đăng vào hội thoại DS-02a (đang nói về thiết kế đã duyệt của A-1) khi khách yêu cầu báo giá. Từ BE PR #560 chỉ
+ * còn yêu cầu theo dự án (`PROJECT`); `DESIGN` là thẻ cũ của yêu cầu từng bản (đã bị đóng). Storefront ở repo khác nên
+ * mock back-office không tự sinh: dùng cho test và để nối với mock phía khách khi có.
+ */
+export function postQuoteRequestCard(
+  input: { scope: "PROJECT" | "DESIGN"; cartons: number; desiredDeliveryDate: string | null },
   now = Date.now(),
 ): MockChatMessage | null {
   const c = chatState().conversations.find((x) => x.id === CHAT_SEED.ds02a);
   if (!c) return null;
+  const title =
+    input.scope === "PROJECT" ? DS02A_DESIGN_REQUEST.projectName : DS02A_DESIGN_REQUEST.designName;
   return postMessage(
     c,
     {
@@ -164,27 +212,14 @@ export function postDesignQuoteRequestCard(
       visibility: "CUSTOMER",
       senderType: "SYSTEM",
       senderId: null,
-      body: `Yêu cầu báo giá: ${DS02A_DESIGN_REQUEST.designName}`,
+      body: `Yêu cầu báo giá: ${title}`,
       clientMessageId: null,
       contextId: CHAT_SEED.ds02aDesignContext,
       card: {
         kind: "QUOTE_REQUEST",
         state: "OPEN",
         updatedAt: null,
-        payload: {
-          scope: "DESIGN",
-          requestId: crypto.randomUUID(),
-          designId: CHAT_SEED.design,
-          designName: DS02A_DESIGN_REQUEST.designName,
-          designStatus: "APPROVED",
-          sku: DS02A_DESIGN_REQUEST.sku,
-          customerSku: DS02A_DESIGN_REQUEST.customerSku,
-          returnReason: null,
-          cartons: input.cartons,
-          desiredDeliveryDate: input.desiredDeliveryDate,
-          requestStatus: "OPEN",
-          requestedAt: new Date(now).toISOString(),
-        },
+        payload: quoteRequestPayload(input.scope, input, now),
       },
       attachments: [],
       mentions: [],
@@ -194,19 +229,19 @@ export function postDesignQuoteRequestCard(
 }
 
 /**
- * S17 CREATE_QUOTE: thẻ → ACTED, yêu cầu → CLOSED, gắn báo giá làm ngữ cảnh. BE lập một báo giá NHÁP mới
+ * S17 CREATE_QUOTE: thẻ → ACTED, yêu cầu dự án → CLOSED, gắn báo giá làm ngữ cảnh. BE lập một báo giá NHÁP mới
  * (`QuoteCards.draft`); mock chưa có kho báo giá chung nên ghi id / số báo giá của seed (QT-20261120-9001).
  */
 export function actCreateQuote(c: MockConversation, card: MockChatMessage, now = Date.now()) {
   if (!card.card) return card;
-  const project = card.card.payload.scope === "PROJECT";
   card.card = {
     ...card.card,
     state: "ACTED",
     updatedAt: new Date(now).toISOString(),
     payload: {
       ...card.card.payload,
-      ...(project ? { status: "CLOSED" } : { requestStatus: "CLOSED" }),
+      // Chỉ thẻ yêu cầu dự án tới được đây (thẻ từng bản cũ bị từ chối đầu tiên, `mock-chat-tools.cardAction`).
+      status: "CLOSED",
       quoteId: CHAT_SEED.quote,
       quoteNumber: CHAT_SEED.quoteNumber,
     },

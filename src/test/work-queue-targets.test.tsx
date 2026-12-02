@@ -30,7 +30,7 @@ import { BankTransactionList } from "@/features/bank-transaction/components/Bank
 import { ChatInbox } from "@/features/chat";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
 import { EInvoiceList } from "@/features/einvoice";
-import { DesignQuoteRequestList, ProjectQuoteRequestList } from "@/features/design-quote-request";
+import { ProjectQuoteRequestList } from "@/features/design-quote-request";
 import { FreightOverrunList } from "@/features/freight-overrun";
 import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
 import { ContractList } from "@/features/order/components/contract/ContractList";
@@ -111,10 +111,6 @@ const TARGETS: Record<string, Target> = {
     ui: () => <OrderProgressPage />,
     extra: [PRODUCTION_SCHEDULE_PERMISSIONS.viewPage, PRODUCTION_SCHEDULE_PERMISSIONS.read],
     empty: () => ({ rows: bePage([]), orderCount: 0 }),
-  },
-  [ADMIN_ROUTES.designQuoteRequests.list]: {
-    ui: () => <DesignQuoteRequestList />,
-    isTableCall: notCountCall,
   },
   [ADMIN_ROUTES.designProjectQuoteRequests.list]: {
     ui: () => <ProjectQuoteRequestList />,
@@ -207,9 +203,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "contract-awaiting-company",
         "samples-awaiting-customer",
         "orders-with-delay-alert",
-        "single-ready",
         "project-ready",
-        "single-waiting-design",
         "project-waiting-design",
         "cancellations-pending",
         "deliveries-to-decide",

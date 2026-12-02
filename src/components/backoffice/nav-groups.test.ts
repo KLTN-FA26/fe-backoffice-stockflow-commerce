@@ -55,11 +55,14 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Thiết kế (12) tách khỏi Bán hàng", () => {
+  it("Thiết kế (12) tách khỏi Bán hàng; yêu cầu báo giá chỉ còn theo dự án (BE PR #560), một mục", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.design)).toEqual([
       ADMIN_ROUTES.designs.reviewQueue,
-      ADMIN_ROUTES.designQuoteRequests.list,
+      ADMIN_ROUTES.designProjectQuoteRequests.list,
     ]);
+    expect(ADMIN_ROUTES.designProjectQuoteRequests.list).toBe(
+      "/admin/design-project-quote-requests",
+    );
   });
 
   it("Khách hàng (CRM) gom khách (18), Sale phụ trách khách và chat (16): khách tiềm năng trước khách hàng", () => {
@@ -203,6 +206,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
  * trang thật sự chuyển hướng: test dưới kiểm điều đó.
  */
 const LEGACY_REDIRECTS = [
+  // Hộp yêu cầu báo giá từng bản đã bỏ (BE PR #560) → hộp yêu cầu báo giá dự án
+  "/admin/design-quote-requests",
   // "Hồ sơ hàng tồn" gộp vào Tổng quan tồn kho (2026-12)
   "/admin/inventory-items",
   "/admin/moves",

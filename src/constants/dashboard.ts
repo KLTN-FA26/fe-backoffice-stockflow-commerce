@@ -67,7 +67,6 @@ export const DASHBOARD_LABELS = {
  * quyền của chính endpoint (+ quyền xác định vai trò nếu cần) — không bịa số khi thiếu API.
  */
 export const ROLE_DASHBOARD_API = {
-  designQuoteRequests: "/design-quote-requests",
   projectQuoteRequests: "/design-project-quote-requests",
   quotes: "/quotes",
   installments: "/installments",
@@ -96,7 +95,6 @@ export const ROLE_DASHBOARD_LABELS = {
 export const WORK_QUEUE_API = {
   chatConversations: "/chat/conversations",
   leads: "/leads",
-  designQuoteRequests: "/design-quote-requests",
   projectQuoteRequests: "/design-project-quote-requests",
   quotes: "/quotes",
   salesContracts: "/sales-contracts",
@@ -158,9 +156,7 @@ export const WORK_QUEUE_LABELS = {
   rows: {
     awaitingReplyConversations: "Hội thoại có tin khách chưa đọc",
     assignedLeads: "Lead đã giao, chưa liên hệ",
-    singleReady: "Đơn lẻ sẵn sàng báo giá",
     projectReady: "Dự án sẵn sàng báo giá",
-    singleWaitingDesign: "Đơn lẻ chờ thiết kế",
     projectWaitingDesign: "Dự án chờ thiết kế",
     quoteChangesRequested: "Khách yêu cầu sửa",
     quoteAccepted: "Khách đã chấp nhận",

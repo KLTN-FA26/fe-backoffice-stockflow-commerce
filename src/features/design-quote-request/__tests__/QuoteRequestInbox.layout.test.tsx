@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
-import { DesignQuoteRequestList } from "..";
+import { ProjectQuoteRequestList } from "..";
 import { primaryQuoteRequestAction, quoteRequestActions } from "../lifecycle";
 
 vi.mock("next/navigation", () => ({
@@ -18,23 +18,32 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const DESIGN_ID = "0d000000-0000-7000-8000-000000000001";
+const LIST = "/design-project-quote-requests";
+const REQUEST_ID = "0q000000-0000-7000-8000-000000000001";
+const CUSTOMER_ID = "0c000000-0000-7000-8000-000000000009";
 const QUOTE_ID = "0z000000-0000-7000-8000-000000000001";
 
 function request(overrides: Record<string, unknown> = {}) {
   return {
-    id: "0q000000-0000-7000-8000-000000000001",
-    designId: DESIGN_ID,
-    designName: "Túi giấy kraft",
-    designStatus: "APPROVED",
-    customerId: "0c000000-0000-7000-8000-000000000009",
+    id: REQUEST_ID,
+    projectId: "0p000000-0000-7000-8000-000000000001",
+    projectName: "Bộ ly Tết",
+    customerId: CUSTOMER_ID,
     customerName: "Cửa hàng Trà Sen",
-    sku: "BAG-KRAFT-M",
-    customerSku: "TRASEN-BAG-01",
-    cartons: 50,
     status: "OPEN",
-    requestedBy: "0c000000-0000-7000-8000-000000000009",
+    requestedBy: CUSTOMER_ID,
     requestedAt: "2026-11-19T03:00:00Z",
+    approvedCount: 1,
+    lineCount: 1,
+    lines: [
+      {
+        designId: "0d000000-0000-7000-8000-000000000001",
+        designName: "Ly A",
+        designStatus: "APPROVED",
+        customerSku: "TRASEN-CUP-01",
+        cartons: 50,
+      },
+    ],
     ...overrides,
   };
 }
@@ -42,57 +51,42 @@ function request(overrides: Record<string, unknown> = {}) {
 const headers = () => screen.getAllByRole("columnheader").map((cell) => cell.textContent);
 /** Viên "Cột hiển thị **x/y**" của hàng cấu hình kiểu Vercel. */
 const columnsChip = () => screen.getByText("Cột hiển thị");
+const rowOf = (name: string) => screen.getByRole("link", { name }).closest("tr") as HTMLElement;
 
-describe("Hộp yêu cầu báo giá — bố cục 1366px (BO-UX-10/11, L-2, L-5)", () => {
-  it("ẩn mặc định Trạng thái thiết kế, SKU phôi, Lý do trả lại, SKU riêng (dòng phụ dưới tên); bật lại qua Chọn cột hiển thị, chip x/y", async () => {
-    mockApi("SALES_STAFF", { get: { "/design-quote-requests": () => bePage([request()]) } });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
+describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11, L-2, L-5)", () => {
+  it("ẩn một cột qua Chọn cột hiển thị: header biến mất, chip x/y, lưu theo trình duyệt", async () => {
+    mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     await screen.findByText("Cửa hàng Trà Sen");
-    expect(headers()).not.toContain("Trạng thái thiết kế");
-    expect(headers()).not.toContain("SKU phôi");
-    expect(headers()).not.toContain("Lý do trả lại");
-    expect(headers()).not.toContain("SKU riêng");
-    expect(columnsChip()).toHaveTextContent("Cột hiển thị6/10");
+    expect(headers()).toContain("Giao mong muốn");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
-    await user.click(await screen.findByRole("option", { name: "SKU phôi" }));
-    await waitFor(() => expect(headers()).toContain("SKU phôi"));
-    expect(columnsChip()).toHaveTextContent("Cột hiển thị7/10");
-    expect(localStorage.getItem("stockflow:admin:design-quote-requests:columns")).toContain("sku");
+    await user.click(await screen.findByRole("option", { name: "Giao mong muốn" }));
+    await waitFor(() => expect(headers()).not.toContain("Giao mong muốn"));
+    expect(columnsChip()).toHaveTextContent("Cột hiển thị6/7");
+    const saved = localStorage.getItem("stockflow:admin:design-project-quote-requests:columns");
+    expect(saved).toContain("customer");
+    expect(saved).not.toContain("delivery");
   });
 
-  it("cột thao tác ghim phải; tên thiết kế là link tới trang thiết kế", async () => {
-    mockApi("SALES_STAFF", { get: { "/design-quote-requests": () => bePage([request()]) } });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
-    const link = await screen.findByRole("link", { name: "Túi giấy kraft" });
-    expect(link).toHaveAttribute("href", `/admin/designs/review-queue/${DESIGN_ID}`);
+  it("cột thao tác ghim phải; tên dự án là link tới trang chi tiết yêu cầu", async () => {
+    mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
+    const link = await screen.findByRole("link", { name: "Bộ ly Tết" });
+    expect(link).toHaveAttribute(
+      "href",
+      `/admin/design-project-quote-requests/${REQUEST_ID}?customer=${CUSTOMER_ID}`,
+    );
     const actionsHeader = screen.getByRole("columnheader", { name: "Thao tác" });
     expect(actionsHeader.className).toContain("sticky");
-    const cell = screen
-      .getByRole("button", { name: "Thao tác khác — Túi giấy kraft" })
-      .closest("td");
+    const cell = screen.getByRole("button", { name: "Thao tác khác — Bộ ly Tết" }).closest("td");
     expect(cell?.className).toContain("right-0");
   });
 
-  it("lý do trả lại thành icon có tên truy cập trên ô trạng thái", async () => {
+  it("closedOutcome: QUOTED → 'Đã báo giá QT-…' dẫn tới báo giá; CLOSED_BY_STAFF → 'Đóng không báo giá' kèm lý do; trống (khách bỏ hết dòng) → 'Đã đóng'", async () => {
     mockApi("SALES_STAFF", {
       get: {
-        "/design-quote-requests": () =>
-          bePage([request({ designStatus: "DRAFT", returnReason: "Thiếu tràn lề 3mm" })]),
-      },
-    });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
-    expect(
-      await screen.findByRole("button", {
-        name: "Lý do trả lại — Túi giấy kraft: Thiếu tràn lề 3mm",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("R5-5: đóng vì đã báo giá → 'Đã báo giá QT-…' dẫn tới báo giá; vắng trường → 'Đã đóng'", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        "/design-quote-requests": () =>
+        [LIST]: () =>
           bePage([
             request({
               status: "CLOSED",
@@ -102,32 +96,57 @@ describe("Hộp yêu cầu báo giá — bố cục 1366px (BO-UX-10/11, L-2, L-
             }),
             request({
               id: "0q000000-0000-7000-8000-000000000002",
+              projectName: "Bộ túi giấy",
               status: "CLOSED",
-              designName: "Ly",
+              closedOutcome: "CLOSED_BY_STAFF",
+              closeReason: "Khách đổi ý",
+            }),
+            request({
+              id: "0q000000-0000-7000-8000-000000000003",
+              projectName: "Bộ hộp",
+              status: "CLOSED",
+              lines: [],
+              approvedCount: 0,
+              lineCount: 0,
             }),
           ]),
       },
     });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF", "?status=ALL");
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=ALL");
     const link = await screen.findByRole("link", { name: /Đã báo giá QT-20261123-0001/ });
     expect(link).toHaveAttribute("href", `/admin/quotes/${QUOTE_ID}`);
-    const other = screen.getByRole("link", { name: "Ly" }).closest("tr");
-    expect(within(other as HTMLElement).getByText("Đã đóng")).toBeInTheDocument();
+    const byStaff = within(rowOf("Bộ túi giấy"));
+    expect(byStaff.getByText("Đóng không báo giá")).toBeInTheDocument();
+    expect(byStaff.getByText("Lý do đóng: Khách đổi ý")).toBeInTheDocument();
+    expect(within(rowOf("Bộ hộp")).getByText("Đã đóng")).toBeInTheDocument();
   });
 
   it("ô khách là bộ lọc tuỳ chọn: không dấu *, không câu luật kích hoạt portal (L-5)", async () => {
-    mockApi("SALES_STAFF", { get: { "/design-quote-requests": () => bePage([request()]) } });
-    renderScreen(<DesignQuoteRequestList />, "SALES_STAFF");
+    mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     await screen.findByText("Cửa hàng Trà Sen");
     expect(screen.queryByText(/kích hoạt portal/)).toBeNull();
     expect(screen.queryByText("(bắt buộc)")).toBeNull();
   });
 
-  it("nút chính: Lập báo giá khi lập được, Mở chat khi bị chặn", () => {
+  it("nút chính: Lập báo giá khi mọi dòng đã duyệt và có SKU riêng, Mở chat khi còn dòng chờ duyệt", () => {
     const all = () => true;
     const ready = quoteRequestActions(request() as never, all);
     expect(primaryQuoteRequestAction(ready)?.id).toBe("create-quote");
-    const blocked = quoteRequestActions(request({ customerSku: undefined }) as never, all);
+    const blocked = quoteRequestActions(
+      request({
+        approvedCount: 0,
+        lines: [
+          {
+            designId: "0d000000-0000-7000-8000-000000000001",
+            designName: "Ly A",
+            designStatus: "PENDING_REVIEW",
+            cartons: 50,
+          },
+        ],
+      }) as never,
+      all,
+    );
     expect(primaryQuoteRequestAction(blocked)?.id).toBe("open-chat");
   });
 });
