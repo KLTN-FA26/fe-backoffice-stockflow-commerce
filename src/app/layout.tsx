@@ -2,7 +2,7 @@ import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 
 import { BRAND, UI_LABELS } from "@/constants";
 
-import { IS_MOCK } from "@/lib/config";
+import { IS_ASSISTANT_UI, IS_MOCK } from "@/lib/config";
 
 import { ToastProvider } from "@/components/shared/Toast";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -54,7 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
-          <AppProviders isMock={IS_MOCK}>{children}</AppProviders>
+          <AppProviders isMock={IS_MOCK} assistantUi={IS_ASSISTANT_UI}>
+            {children}
+          </AppProviders>
           <ToastProvider />
         </ThemeProvider>
       </body>
