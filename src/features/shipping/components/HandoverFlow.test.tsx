@@ -221,15 +221,11 @@ describe("hộp thoại bàn giao", () => {
       expect(within(dialog).queryByLabelText(H.driverName, { exact: false })).toBeNull();
     });
 
-    it("hãng đặt xe qua API chưa có tài xế: cũng nhập được ở hộp thoại, lưu qua PUT /driver (không đụng mã vận đơn) rồi ký", async () => {
+    it("chuyến chưa có tài xế: nhập được ở hộp thoại, lưu qua PUT /driver (không đụng mã vận đơn) rồi ký", async () => {
       const user = userEvent.setup();
-      const saved = noDriver({
-        carrierConnectionType: "API_BOOKING",
-        driverName: "Lê Văn Hãng",
-        version: 6,
-      });
+      const saved = noDriver({ driverName: "Lê Văn Hãng", version: 6 });
       const { put, post } = mockShippingApi(ACTORS.warehouseStaff, {
-        get: { [PATH]: () => noDriver({ carrierConnectionType: "API_BOOKING" }) },
+        get: { [PATH]: () => noDriver() },
         put: { [`${PATH}/driver`]: () => saved },
         post: { [`${PATH}/handover`]: () => ready({ status: "DISPATCHED" }) },
       });
@@ -492,7 +488,6 @@ describe("chuyến chưa có mã vận đơn (BR-23)", () => {
     await tickSignerIsDriver(user, dialog);
     expect(within(dialog).getByText(M.title)).toBeInTheDocument();
     expect(within(dialog).getByText(M.description)).toBeInTheDocument();
-    expect(within(dialog).queryByText(M.apiManaged)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: M.enter }));
     const waybill = await screen.findByRole("dialog", { name: new RegExp(W.dialog.title) });
     expect(
@@ -507,18 +502,6 @@ describe("chuyến chưa có mã vận đơn (BR-23)", () => {
     const dialog = await openDialog(user);
     await tickSignerIsDriver(user, dialog);
     expect(within(dialog).queryByText(M.title)).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: M.enter })).not.toBeInTheDocument();
-  });
-
-  it("hãng đặt xe qua API → hiện cảnh báo kèm giải thích, KHÔNG có nút nhập mã vận đơn", async () => {
-    const user = userEvent.setup();
-    renderHandover(ready({ waybillNo: undefined, carrierConnectionType: "API_BOOKING" }), () =>
-      ready(),
-    );
-    const dialog = await openDialog(user);
-    await tickSignerIsDriver(user, dialog);
-    expect(within(dialog).getByText(M.title)).toBeInTheDocument();
-    expect(within(dialog).getByText(M.apiManaged)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: M.enter })).not.toBeInTheDocument();
   });
 

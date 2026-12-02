@@ -15,15 +15,6 @@ export function movementTypeLabel(type: string): string {
   return known ? STOCK_MOVEMENT_LABELS[known] : type;
 }
 
-// Ledger stock status codes are shown verbatim: `AVAILABLE → EXPIRED` when the row changes
-// status (e.g. BE expiry sweep STATUS_CHANGE), the one known side otherwise.
-export function movementStatusLabel(status?: string | null, toStatus?: string | null): string {
-  if (status && toStatus && status !== toStatus) {
-    return `${status} ${INVENTORY_LABELS.statusTransition} ${toStatus}`;
-  }
-  return status || toStatus || INVENTORY_LABELS.missing;
-}
-
 // Known adjustment reasons are localized; a newer backend code is shown verbatim.
 export function adjustmentReasonLabel(reason: string): string {
   const known = STOCK_ADJUSTMENT_REASONS.find((value) => value === reason);

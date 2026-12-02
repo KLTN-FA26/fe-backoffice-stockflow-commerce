@@ -33,6 +33,7 @@ import { OrderDetailSkeleton } from "./OrderSkeletons";
 
 import type { OrderAssistantSlot } from "../assistant-slot";
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
 import type { OrderSettlementSlot } from "../settlement-slot";
 
@@ -46,6 +47,8 @@ interface OrderDetailProps {
   returnsSlot?: OrderReturnsSlot;
   /** Khe trợ lý "Vì sao đơn chưa chạy?" (xem `assistant-slot.ts`). */
   assistantSlot?: OrderAssistantSlot;
+  /** Khe nút chuyển nhanh sang màn kho / vận chuyển của đơn (WF-04 — xem `flow-slot.ts`). */
+  flowSlot?: OrderFlowSlot;
 }
 
 export function OrderDetail({
@@ -54,6 +57,7 @@ export function OrderDetail({
   settlementSlot,
   returnsSlot,
   assistantSlot,
+  flowSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
   return (
@@ -64,6 +68,7 @@ export function OrderDetail({
         settlementSlot={settlementSlot}
         returnsSlot={returnsSlot}
         assistantSlot={assistantSlot}
+        flowSlot={flowSlot}
       />
     </OrderPermissionGate>
   );
@@ -75,12 +80,14 @@ function OrderDetailContent({
   settlementSlot,
   returnsSlot,
   assistantSlot,
+  flowSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
   settlementSlot?: OrderSettlementSlot;
   returnsSlot?: OrderReturnsSlot;
   assistantSlot?: OrderAssistantSlot;
+  flowSlot?: OrderFlowSlot;
 }) {
   const can = usePermissionChecker();
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
@@ -153,7 +160,14 @@ function OrderDetailContent({
         name={order.orderNumber}
         status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
         meta={<span>{subtitle}</span>}
-        actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
+        actions={
+          <OrderActionCard
+            order={order}
+            can={can}
+            estimateSlot={estimateSlot}
+            flowSlot={flowSlot}
+          />
+        }
       />
       <OrderInfoCard order={order} can={can} />
       {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}

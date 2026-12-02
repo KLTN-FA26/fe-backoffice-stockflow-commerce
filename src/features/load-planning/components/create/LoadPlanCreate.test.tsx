@@ -627,3 +627,41 @@ describe("LoadPlanCreate — cổng quyền", () => {
     expect(await screen.findByText(PERMISSION_UI.deniedTitle)).toBeInTheDocument();
   });
 });
+
+describe("LoadPlanCreate — điền sẵn từ URL (WF-04 #8)", () => {
+  const mockApi = () =>
+    mockLoadPlanApi(ACTORS.dispatcher, {
+      get: {
+        [CANDIDATES]: () => [candidateFixture(), OTHER_SHIPMENT],
+        [VEHICLE_TYPES]: () => page([vehicleType]),
+      },
+    });
+
+  it("?warehouse=&shipment= → kho đó và lô đó được chọn sẵn", async () => {
+    useAppStore.setState({ warehouseId: null });
+    const { get } = mockApi();
+    renderLoadPlanScreen(
+      <LoadPlanCreate />,
+      `?warehouse=${WAREHOUSE_ID}&shipment=${OTHER_SHIPMENT.shipmentId}`,
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: `${L.shipmentCode} ${OTHER_SHIPMENT.code}` }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: `${L.shipmentCode} ${candidateFixture().code}` }),
+    ).not.toBeChecked();
+    expect(get.mock.calls.find(([url]) => url === CANDIDATES)?.[1]?.params).toMatchObject({
+      warehouseId: WAREHOUSE_ID,
+    });
+  });
+
+  it("lô trong URL không còn là ứng viên (đã vào kế hoạch khác) → bỏ qua, không chọn gì", async () => {
+    mockApi();
+    renderLoadPlanScreen(
+      <LoadPlanCreate />,
+      `?warehouse=${WAREHOUSE_ID}&shipment=22222222-0000-4000-8000-0000000000ff`,
+    );
+    const boxes = await screen.findAllByRole("checkbox", { name: new RegExp(L.shipmentCode) });
+    expect(boxes.some((box) => (box as HTMLInputElement).checked)).toBe(false);
+  });
+});

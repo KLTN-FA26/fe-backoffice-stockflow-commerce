@@ -14,9 +14,8 @@ import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 const L = DELIVERY_FAILURE_CASE_LABELS;
 
 /**
- * Phí của ca (§2.B): phí giao lại đã nhập (chưa VAT → VAT → tổng; số gợi ý lúc quyết), trạng thái phí theo
- * `redeliveryFeeState` (KHÔNG tự suy), số khách đã trả phải hoàn tay (§2.L), và phí huỷ khi chấm dứt. Số gợi ý là chi phí
- * nội bộ — chỉ back-office.
+ * Phí của ca (§2.B): phí giao lại đã nhập (chưa VAT → VAT → tổng), trạng thái phí theo
+ * `redeliveryFeeState` (KHÔNG tự suy), số khách đã trả phải hoàn tay (§2.L), và phí huỷ khi chấm dứt.
  */
 export function DeliveryFailureFeeFacts({
   failure,
@@ -55,11 +54,6 @@ export function DeliveryFailureFeeFacts({
               failure.redeliveryFeeTotal === null ? null : money(failure.redeliveryFeeTotal),
             )}
           </span>
-          {failure.redeliveryFeeSuggested !== null && (
-            <span className="text-ink-tertiary tabular-nums">
-              {` · ${L.feeSuggested(money(failure.redeliveryFeeSuggested))}`}
-            </span>
-          )}
         </p>
       )}
       {state && (

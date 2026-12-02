@@ -16,7 +16,7 @@ import { dashboardPermissions, renderDashboard, signInDashboardActor } from "../
 import { workQueueCards, workQueueHref } from "../work-queues";
 import { WorkQueues } from "./WorkQueues";
 
-import type { WorkProfileKey } from "@/components/backoffice/work-profiles";
+import type { WorkQueueProfile } from "../work-queues";
 import type { PermissionCode } from "@/lib/auth";
 
 const server = setupServer();
@@ -56,7 +56,7 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
   return seen;
 }
 
-const allCodesOf = (profile: WorkProfileKey): PermissionCode[] => [
+const allCodesOf = (profile: WorkQueueProfile): PermissionCode[] => [
   ...new Set(
     workQueueCards(profile, "2026-11-29").flatMap((card) =>
       card.rows.flatMap((r) => r.permissions),

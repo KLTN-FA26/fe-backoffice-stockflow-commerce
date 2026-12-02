@@ -3,7 +3,9 @@
 import { CartonCheckStation } from "@/features/fulfillment/components/CartonCheckStation";
 import { PrintLabelsDialog } from "@/features/receipt";
 
-import type { CartonLpnLabelSlot } from "@/features/fulfillment";
+import { PlanLoadLink } from "./PlanLoadLink";
+
+import type { CartonLpnLabelSlot, PlanLoadSlot } from "@/features/fulfillment";
 
 /**
  * Chỗ ghép trạm kiểm thùng (`fulfillment`) với hộp thoại in nhãn thùng của nhập kho (`receipt`): nhãn LPN rách / mất
@@ -15,6 +17,11 @@ const renderLpnLabels: CartonLpnLabelSlot = ({ lpn, onClose }) => (
   <PrintLabelsDialog target={{ lpns: [lpn] }} onClose={onClose} />
 );
 
+/** WF-04 #8: nút "Lập kế hoạch xếp xe" cho lô chờ xuất chưa vào kế hoạch (danh sách ứng viên của `load-planning`). */
+const renderPlanLoad: PlanLoadSlot = (props) => <PlanLoadLink {...props} />;
+
 export function CartonCheckStationWithLpnLabels({ id }: { id: string }) {
-  return <CartonCheckStation id={id} lpnLabelSlot={renderLpnLabels} />;
+  return (
+    <CartonCheckStation id={id} lpnLabelSlot={renderLpnLabels} planLoadSlot={renderPlanLoad} />
+  );
 }

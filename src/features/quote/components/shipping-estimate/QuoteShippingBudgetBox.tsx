@@ -25,7 +25,7 @@ import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 
 /**
  * "Phí vận chuyển" of the quote form (VC-1 … VC-5, HOP-DONG-API shipping-fee-2026-12-01 §5.1): "Ước tính ngân sách" plans
- * every delivery batch and prices it (Ahamove or the rental catalogue, the source and why shown per batch), then the
+ * every delivery batch and prices it (from the rental catalogue, the source shown per batch), then the
  * budget with its contingency and a suggested surcharge per line; Sales set the surcharges, the fee follows. The estimate
  * part needs `sales-quote-shipping-estimates:CREATE` (UI-only — Backend phải re-check); the surcharges are part of the
  * quote and stay editable without it. A result that no longer describes the form is marked stale, not hidden. Internal:

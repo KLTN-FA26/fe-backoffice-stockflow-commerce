@@ -51,6 +51,12 @@ export const beLoadParcelSchema = z.object({
   labelCode: z.string(),
   /** LPN của thùng — mã vạch trên nhãn giao hàng; BE cũ chưa trả (nullish) thì FE chỉ khớp theo `labelCode`. */
   lpn: z.string().nullish(),
+  /** Mã trên nhãn vận chuyển `<labelCode>-V<n>` — mã quét lên xe (SPEC 02/12 §3, mục 6); BE cũ chưa trả thì vắng. */
+  labelBarcode: z.string().nullish(),
+  /** Nhãn mới nhất chưa được quét trên xe (`scanned_label_version != label_version`) — quét lại nhãn mới. */
+  needsRescan: z.boolean().nullish(),
+  /** Thùng nhãn kiểu cũ — in lại nhãn mới. */
+  needsReprint: z.boolean().nullish(),
   weightKg: measure.nullish(),
   loaded: z.boolean(),
   loadedAt: isoInstant.nullish(),

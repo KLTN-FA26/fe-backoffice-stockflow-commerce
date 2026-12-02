@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dispatchedLoad, ftlLoad, pendingUnload, plannedLoad } from "./__fixtures__/ftl-load";
+import { dispatchedLoad, ftlLoad, pendingUnload } from "./__fixtures__/ftl-load";
 import { apiLoad } from "./__fixtures__/load";
 import {
   hasPendingUnloads,
@@ -8,19 +8,27 @@ import {
   isAutoCancelled,
   latestCarrierId,
   hasWaybill,
-  isApiBookedLoad,
+  remainingMilestones,
   needsCarrierBookingCancel,
   pendingUnloadsOf,
 } from "./ftl-selectors";
 
 describe("ftl-selectors", () => {
-  it("chuyến đặt qua API hãng: chỉ khi kiểu kết nối là API_BOOKING", () => {
-    expect(isApiBookedLoad({ carrierConnectionType: "API_BOOKING" })).toBe(true);
-    expect(isApiBookedLoad({ carrierConnectionType: "MANUAL" })).toBe(false);
-    expect(isApiBookedLoad({ carrierConnectionType: "WEBHOOK_LOAD" })).toBe(false);
-    expect(isApiBookedLoad({ carrierConnectionType: "UNKNOWN" })).toBe(false);
-    expect(isApiBookedLoad({})).toBe(false);
-    expect(isApiBookedLoad(plannedLoad())).toBe(false);
+  it("mốc hành trình còn phải ghi: mỗi loại một lần, theo thứ tự lấy hàng rồi đang giao (BR-36)", () => {
+    const at = "2026-12-02T03:00:00Z";
+    expect(remainingMilestones({})).toEqual(["PICKED_UP", "IN_TRANSIT"]);
+    expect(remainingMilestones({ trackingMilestones: [] })).toEqual(["PICKED_UP", "IN_TRANSIT"]);
+    expect(
+      remainingMilestones({ trackingMilestones: [{ milestone: "IN_TRANSIT", reportedAt: at }] }),
+    ).toEqual(["PICKED_UP"]);
+    expect(
+      remainingMilestones({
+        trackingMilestones: [
+          { milestone: "PICKED_UP", reportedAt: at },
+          { milestone: "IN_TRANSIT", reportedAt: at },
+        ],
+      }),
+    ).toEqual([]);
   });
 
   it("mã vận đơn: có khi chuỗi không rỗng", () => {

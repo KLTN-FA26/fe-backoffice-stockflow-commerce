@@ -80,6 +80,7 @@ export function toOrder(dto: OrderDto): Order {
     holdNote: dto.holdNote ?? null,
     packedAt: dto.packedAt ?? null,
     firstLabeledAt: dto.firstLabeledAt ?? null,
+    loadingStarted: dto.loadingStarted ?? false,
     shippedAt: dto.shippedAt ?? null,
     deliveredAt: dto.deliveredAt ?? null,
     deliveryFailureReason: dto.deliveryFailureReason ?? null,

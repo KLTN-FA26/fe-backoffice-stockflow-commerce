@@ -13,6 +13,10 @@
  *   POST /fulfillment/loads/{id}/controlled-cancellation {reasonCode, note, removedShipmentIds?}   SCRUM-474, quyền
  *        riêng của quản lý kho → {cancelled, replacement}: xe đang xếp huỷ ngay, kiện bị khoá tới khi dỡ, chuyến thay thế
  *        PLANNED cùng sơ đồ — hoặc sơ đồ tính lại khi có lô gỡ khỏi xe (docs 09 §4.2 bước 9); gỡ hết thì không có chuyến
+ *   POST /fulfillment/loads/{id}/tracking-milestones  {milestone: PICKED_UP | IN_TRANSIT, reportedAt}  BE #569, docs 09 §4.5:
+ *        Quản lý kho ghi mốc hành trình hãng báo lại (`fulfillment-tracking-milestones:UPDATE`); chỉ chuyến DISPATCHED, mỗi
+ *        mốc một lần, không sửa / xoá → 200 `LoadResponse` kèm `trackingMilestones`; 400 VALIDATION_FAILED (`reportedAt`
+ *        trước lúc xe rời kho / ở tương lai), 409 TRACKING_MILESTONE_LOAD_NOT_DISPATCHED / TRACKING_MILESTONE_ALREADY_RECORDED
  *   POST /fulfillment/loads/{id}/unload-overrides     {packageId, note?}  → xác nhận dỡ kiện không quét (nhãn hỏng), quyền như trên
  * Quét kiện / bàn giao dùng lại endpoint của chuyến gửi kiện (`api.ts`).
  * Lỗi: 404 CARRIER_NOT_FOUND, PACKAGE_NOT_FOUND; 409 INVALID_LOAD_TRANSITION, INVALID_LOAD_PLAN_TRANSITION,
@@ -32,6 +36,7 @@ import type {
   Load,
   OverrideUnloadInput,
   RecordDriverInput,
+  RecordMilestoneInput,
   StartLoadingInput,
   UnloadPackageInput,
 } from "./types";
@@ -95,6 +100,19 @@ export async function overrideUnload({
   const { data } = await api.post<unknown>(`${loadPath(loadId)}/unload-overrides`, {
     packageId,
     note: note?.trim() || undefined,
+  });
+  return beLoadSchema.parse(data);
+}
+
+/** Ghi một mốc hành trình hãng vừa báo (BE `POST loads/{id}/tracking-milestones`): `reportedAt` là Instant ISO. */
+export async function recordTrackingMilestone({
+  loadId,
+  milestone,
+  reportedAt,
+}: RecordMilestoneInput): Promise<Load> {
+  const { data } = await api.post<unknown>(`${loadPath(loadId)}/tracking-milestones`, {
+    milestone,
+    reportedAt,
   });
   return beLoadSchema.parse(data);
 }

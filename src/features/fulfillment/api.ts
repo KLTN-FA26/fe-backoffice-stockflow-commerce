@@ -56,6 +56,10 @@ export interface ListFulfillmentTaskParams extends ListQueryParams {
   /** Kho ngoài phạm vi người gọi → 403 `OUT_OF_DATA_SCOPE` (SCRUM-466). */
   warehouseId?: string;
   assignedUserId?: string;
+  /** Chỉ task của đơn này (BE `orderId`) — một đơn có thể có nhiều task, mỗi đợt giao một task. */
+  orderId?: string;
+  /** Tìm theo một phần mã task hoặc số đơn, không phân biệt hoa thường (BE `search`). */
+  search?: string;
 }
 
 /**
@@ -74,6 +78,8 @@ export async function listFulfillmentTasks(
       ...(params.status ? { status: params.status } : {}),
       ...(params.warehouseId ? { warehouseId: params.warehouseId } : {}),
       ...(params.assignedUserId ? { assignedUserId: params.assignedUserId } : {}),
+      ...(params.orderId ? { orderId: params.orderId } : {}),
+      ...(params.search?.trim() ? { search: params.search.trim() } : {}),
     },
     signal,
   });

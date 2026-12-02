@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 
 import { LOAD_ESTIMATE_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
@@ -45,7 +46,10 @@ function onlySelectable(candidates: readonly CandidateShipment[]): string | null
  */
 export function useCreatePlanForm() {
   const defaultWarehouse = useAppStore((state) => state.warehouseId);
-  const [warehouseId, setWarehouseId] = useState(defaultWarehouse ?? "");
+  // Lối vào từ trạm kiểm thùng / chi tiết đơn: `?warehouse=&shipment=` điền sẵn kho và lô giao vừa tạo (WF-04 #8)
+  const [linkedWarehouse] = useQueryState("warehouse", parseAsString);
+  const [linkedShipment] = useQueryState("shipment", parseAsString);
+  const [warehouseId, setWarehouseId] = useState(linkedWarehouse ?? defaultWarehouse ?? "");
   const [note, setNote] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const inputs = usePlanInputsState();
@@ -68,7 +72,13 @@ export function useCreatePlanForm() {
   const estimatedCodes = useMemo(() => new Set(codeKey ? codeKey.split("|") : []), [codeKey]);
 
   const { shipmentsTouched, vehicleTypesTouched, presetShipments, presetVehicleTypes } = inputs;
-  const onlyShipment = onlySelectable(candidateList);
+  // Lô nêu trong URL chỉ chọn sẵn khi còn là ứng viên của kho (chưa nằm trong kế hoạch khác); không thì bỏ qua
+  const linkedCandidate = candidateList.find(
+    (candidate) =>
+      candidate.shipmentId === linkedShipment &&
+      candidate.packageCount - candidate.packagesInOtherPlans > 0,
+  )?.shipmentId;
+  const onlyShipment = linkedCandidate ?? onlySelectable(candidateList);
   useEffect(() => {
     if (!shipmentsTouched && onlyShipment) presetShipments([onlyShipment]);
   }, [onlyShipment, shipmentsTouched, presetShipments]);

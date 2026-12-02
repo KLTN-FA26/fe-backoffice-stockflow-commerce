@@ -171,11 +171,19 @@ describe("the defaults card", () => {
     await editStored(user);
     await screen.findByRole("region", RULES_SECTION);
     expect(screen.queryByRole("region", DEFAULTS_SECTION)).not.toBeInTheDocument();
-    for (const field of ["Chất liệu ly", "Lề an toàn (mm)", "Tràn lề (mm)", "Mép dán (mm)", "Vành miệng ly (mm)"]) {
+    for (const field of [
+      "Chất liệu ly",
+      "Lề an toàn (mm)",
+      "Tràn lề (mm)",
+      "Mép dán (mm)",
+      "Vành miệng ly (mm)",
+    ]) {
       expect(screen.queryByLabelText(field)).not.toBeInTheDocument();
     }
     const measured = within(screen.getByRole("table", { name: "Số đo lấy từ file 3D" }));
-    expect(measured.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ })).toBeInTheDocument();
+    expect(
+      measured.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
+    ).toBeInTheDocument();
   });
 
   it("is not there for a read-only viewer", async () => {

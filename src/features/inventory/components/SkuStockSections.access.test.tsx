@@ -1,9 +1,10 @@
 import { focusManager, onlineManager } from "@tanstack/react-query";
-import { cleanup, act, screen, waitFor } from "@testing-library/react";
+import { cleanup, act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { pickOption } from "@/test/ui-actions";
 import { INVENTORY_LABELS } from "@/constants/inventory";
 import { INVENTORY_OVERVIEW_PERMISSIONS, WAREHOUSE_PERMISSIONS } from "@/constants/permissions";
 
@@ -91,34 +92,36 @@ describe("SkuStockSections access", () => {
 describe("warehouse directory authorization", () => {
   const openHn01 = async () => {
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: `${INVENTORY_LABELS.viewWarehouse} HN01` }),
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: INVENTORY_LABELS.warehousePicker }),
+      "HN01",
     );
     return user;
   };
 
-  it("stock READ without warehouse READ (QC): levels only — no directory, stock-item or ATP read", async () => {
+  it("stock READ without warehouse READ (QC): levels only — no warehouse picked, no directory or stock-item read", async () => {
     open([stockRead]);
-    await openHn01();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      `${INVENTORY_LABELS.directoryForbidden}: HN01`,
-    );
-    expect(screen.getByText("HN01", { selector: "td" })).toBeInTheDocument();
+    expect(await screen.findByText("HN01", { selector: "td span" })).toBeInTheDocument();
+    // Không tra được kho → không mở sẵn kho nào (không thì lần nào mở cũng là một cảnh báo thiếu quyền)
+    expect(screen.queryByRole("combobox", { name: INVENTORY_LABELS.warehousePicker })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(sentTo("/inventory/stock-levels")).toHaveLength(1);
     expect(sentTo("/warehouses")).toEqual([]);
     expect(sentTo("/inventory/warehouses")).toEqual([]);
     expect(sentTo("/inventory/stock-items/atp")).toEqual([]);
   });
 
-  it("stock + warehouse READ: directory resolves the code, stock items by id, ATP by code", async () => {
+  it("stock + warehouse READ: directory resolves the code, stock items by id (ATP is a levels column, no own read)", async () => {
     open([stockRead, warehouseRead]);
     await openHn01();
-    await waitFor(() => expect(sentTo("/inventory/stock-items/atp")).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        sentTo("/inventory/warehouses/0e380000-0000-4000-8000-0000000000a1/stock-items"),
+      ).toHaveLength(1),
+    );
     expect(sentTo("/warehouses")).toHaveLength(1);
-    expect(
-      sentTo("/inventory/warehouses/0e380000-0000-4000-8000-0000000000a1/stock-items"),
-    ).toHaveLength(1);
-    expect(sentTo("/inventory/stock-items/atp")[0]).toContain("warehouse=HN01");
+    expect(sentTo("/inventory/stock-items/atp")).toEqual([]);
   });
 
   it("reservation READ only: holds load and the directory is never read", async () => {
@@ -135,7 +138,11 @@ describe("warehouse directory authorization", () => {
       });
     open([stockRead, reservationRead, warehouseRead]);
     await openHn01();
-    await waitFor(() => expect(sentTo("/inventory/stock-items/atp")).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        sentTo("/inventory/warehouses/0e380000-0000-4000-8000-0000000000a1/stock-items"),
+      ).toHaveLength(1),
+    );
     expect(await screen.findByRole("checkbox")).toBeInTheDocument();
     // Permissions refetch on focus; the next answer no longer carries warehouse READ.
     server.use(inventoryPermissions([stockRead, reservationRead]));
@@ -143,18 +150,18 @@ describe("warehouse directory authorization", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       `${INVENTORY_LABELS.directoryForbidden}: HN01`,
     );
-    expect(screen.queryByRole("heading", { name: /Tồn theo vị trí và lô/ })).toBeNull();
+    // Mục vị trí / lô chỉ còn cảnh báo — bảng tồn của kho đó không còn
+    const itemsSection = screen.getByRole("region", { name: /Tồn theo vị trí và lô/ });
+    expect(within(itemsSection).queryByRole("table")).toBeNull();
     // Nor can the reservation filter narrow by that warehouse any more.
     expect(screen.queryByRole("checkbox")).toBeNull();
     // From here on the cached warehouse must drive no read, even on the next refocus.
     const items = sentTo("/inventory/warehouses").length;
-    const atp = sentTo("/inventory/stock-items/atp").length;
     const directory = sentTo("/warehouses").length;
     refocus();
     await waitFor(() => expect(sentTo("/identity/me/permissions").length).toBeGreaterThan(2));
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(sentTo("/inventory/warehouses")).toHaveLength(items);
-    expect(sentTo("/inventory/stock-items/atp")).toHaveLength(atp);
     expect(sentTo("/warehouses")).toHaveLength(directory);
     act(() => focusManager.setFocused(undefined));
   });

@@ -119,12 +119,13 @@ export interface MockWaybillChange {
   reason: string | null;
 }
 
-/** Đơn của chuyến ở hãng đặt xe qua API (BE `LoadResponse.CarrierBooking`). */
-export interface MockCarrierBooking {
-  status: "REQUESTED" | "BOOKED" | "FAILED" | "UNCONFIRMED" | "CANCELLED" | "CANCEL_FAILED";
-  carrierOrderId: string | null;
-  trackingLink: string | null;
-  bookedAt: string | null;
+/** Mốc hành trình Quản lý kho đã ghi (BE `LoadResponse.TrackingMilestone`, docs 09 §4.5). */
+export interface MockTrackingMilestone {
+  milestone: "PICKED_UP" | "IN_TRANSIT";
+  reportedAt: string;
+  recordedAt: string;
+  recordedBy: string | null;
+  recordedByName: string | null;
 }
 
 export interface MockLoad {
@@ -140,7 +141,8 @@ export interface MockLoad {
   /** Mã vận đơn của hãng (BR-23: bắt buộc trước khi ký). */
   waybillNo: string | null;
   waybillHistory: MockWaybillChange[];
-  carrierBooking: MockCarrierBooking | null;
+  /** Mốc hành trình, cũ nhất trước (chỉ ghi thêm). */
+  trackingMilestones: MockTrackingMilestone[];
   shipmentIds: string[];
   loaded: Map<string, MockLoadedParcel>;
   /** Xe chưa bắt đầu xếp hàng thì chưa có. */
@@ -162,9 +164,6 @@ export interface MockCarrier {
   contactName: string;
   contactPhone: string;
   status: "ACTIVE" | "INACTIVE";
-  connectionType: "MANUAL" | "WEBHOOK_LOAD" | "API_BOOKING";
-  /** Khoá bí mật webhook đã lưu (BE chỉ nói đã đặt hay chưa). */
-  webhookSecretConfigured: boolean;
   version: number;
 }
 
@@ -191,8 +190,6 @@ export function resetDispatchMockStore(): void {
   store = null;
 }
 
-const CONNECTIONS = ["MANUAL", "WEBHOOK_LOAD"] as const;
-
 async function buildState(): Promise<DispatchState> {
   const { packingTasks, carriers, orders, warehouses } = await import("@/lib/mock-data");
   const mockCarriers: MockCarrier[] = carriers.map((carrier, index) => ({
@@ -202,20 +199,16 @@ async function buildState(): Promise<DispatchState> {
     contactName: `Điều phối ${carrier.code}`,
     contactPhone: `028 3900 00${10 + index}`,
     status: "ACTIVE",
-    connectionType: CONNECTIONS[index % CONNECTIONS.length] ?? "MANUAL",
-    webhookSecretConfigured: index % CONNECTIONS.length === 1,
     version: 0,
   }));
-  // Một hãng tích hợp API đặt xe để thử luồng đặt xe qua API (BR-29); mock-data không có hãng loại này
+  // Ahamove là một hãng ghi tay như mọi hãng (BE #569); mock-data không có hãng này nên thêm để giữ dữ liệu quen thuộc
   mockCarriers.push({
-    carrierId: "carrier-api-booking",
+    carrierId: "carrier-ahamove",
     code: "AHAMOVE",
-    name: "Ahamove (đặt xe qua API)",
+    name: "Ahamove",
     contactName: "Điều phối AHAMOVE",
     contactPhone: "028 3900 0099",
     status: "ACTIVE",
-    connectionType: "API_BOOKING",
-    webhookSecretConfigured: false,
     version: 0,
   });
   const state: DispatchState = {
