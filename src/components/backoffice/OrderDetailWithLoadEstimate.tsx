@@ -5,9 +5,15 @@ import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-plann
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";
 
+import { OrderFlowLinks } from "./OrderFlowLinks";
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
-import type { OrderEstimateSlot, OrderReturnsSlot, OrderSettlementSlot } from "@/features/order";
+import type {
+  OrderEstimateSlot,
+  OrderFlowSlot,
+  OrderReturnsSlot,
+  OrderSettlementSlot,
+} from "@/features/order";
 import type { OrderAssistantSlot } from "@/features/order/assistant-slot";
 
 /**
@@ -37,6 +43,9 @@ const renderAssistant: OrderAssistantSlot = ({ orderNumber, currency }) => (
   <NextStepsPanel orderNumber={orderNumber} currency={currency} />
 );
 
+/** WF-04 UX-Q3: nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe của đơn. */
+const renderFlow: OrderFlowSlot = (props) => <OrderFlowLinks {...props} />;
+
 export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: string }> }) {
   return (
     <OrderDetail
@@ -45,6 +54,7 @@ export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: 
       settlementSlot={renderSettlement}
       returnsSlot={renderReturns}
       assistantSlot={renderAssistant}
+      flowSlot={renderFlow}
     />
   );
 }

@@ -265,6 +265,9 @@ export const ADMIN_ROUTES = {
   loadPlans: {
     list: `${ADMIN_BASE}/load-plans`,
     create: `${ADMIN_BASE}/load-plans/create`,
+    /** Màn lập mới điền sẵn kho + lô giao (`?warehouse=&shipment=`, đọc ở `useCreatePlanForm`). */
+    createFor: (warehouseId: string, shipmentId: string) =>
+      `${ADMIN_BASE}/load-plans/create?warehouse=${encodeURIComponent(warehouseId)}&shipment=${encodeURIComponent(shipmentId)}`,
     detail: (id: string) => `${ADMIN_BASE}/load-plans/${id}`,
     /** Phiếu xếp hàng in được của một xe (SCRUM-287 PR F6). */
     print: (id: string, seq: number) => `${ADMIN_BASE}/load-plans/${id}/vehicles/${seq}/print`,
