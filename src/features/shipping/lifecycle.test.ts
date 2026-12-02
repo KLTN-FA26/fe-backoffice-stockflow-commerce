@@ -298,22 +298,11 @@ describe("allowedLoadActions — bàn giao (BR-18)", () => {
     ).toBeUndefined();
   });
 
-  it("BR-18: đủ kiện nhưng còn đơn đang treo (handoverWarnings) → khoá, không để BE từ chối cả xe", () => {
-    const held = gate({
-      handoverWarnings: [blockedOrder({ reasonCode: "ORDER_INVALID_TRANSITION", amountDue: 0 })],
-    });
-    expect(hasLoadAction(allowedLoadActions(held, STAFF), "handover")?.disabledReason).toMatch(
+  it("BR-18: đủ kiện nhưng còn đơn chưa được phép đi (handoverWarnings) → khoá, không để BE từ chối cả xe", () => {
+    const warned = gate({ handoverWarnings: [blockedOrder()] });
+    expect(hasLoadAction(allowedLoadActions(warned, STAFF), "handover")?.disabledReason).toMatch(
       /chưa được phép đi/,
     );
-    // Quyết định 02/12/2026 (09 BR-04): chưa thu đợt trước khi giao / chưa tới cửa sổ giao chỉ cảnh báo → nút mở
-    const warned = gate({
-      handoverWarnings: [
-        blockedOrder({ reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"] }),
-      ],
-    });
-    expect(
-      hasLoadAction(allowedLoadActions(warned, STAFF), "handover")?.disabledReason,
-    ).toBeUndefined();
     // Hết chặn (BE bỏ danh sách khi rỗng) thì nút mở
     expect(
       hasLoadAction(allowedLoadActions(gate({ handoverWarnings: [] }), STAFF), "handover")

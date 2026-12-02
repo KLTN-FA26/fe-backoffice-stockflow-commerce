@@ -44,8 +44,6 @@ export const handoverWarningSchema = z.object({
   amountDue: amountSchema.nullish(),
   currency: z.string().nullish(),
   deliveryBatchSeq: z.number().int().nullish(),
-  /** Ngày đầu tiên của đợt giao được bàn giao (`yyyy-MM-dd`). */
-  windowStart: z.string().nullish(),
 });
 
 /**

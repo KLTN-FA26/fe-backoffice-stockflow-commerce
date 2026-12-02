@@ -191,24 +191,24 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
       expect(load).not.toHaveProperty(key);
   });
 
-  it("cảnh báo bàn giao trong câu trả lời bắt đầu xếp: số tiền, đợt giao, ngày mở cửa sổ", () => {
+  it("cảnh báo bàn giao trong câu trả lời bắt đầu xếp: số tiền và đợt giao", () => {
     const load = beLoadSchema.parse(
       loadingFtl({
         handoverWarnings: [
           {
             orderId: "o1",
             orderNumber: "SO-2",
-            reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+            reasonCode: "ORDER_BALANCE_NOT_PAID",
+            amountDue: 15_000_000,
             deliveryBatchSeq: 2,
-            windowStart: "2026-11-20",
           },
         ],
       }),
     );
     expect(load.handoverWarnings?.[0]).toMatchObject({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+      reasonCode: "ORDER_BALANCE_NOT_PAID",
+      amountDue: 15_000_000,
       deliveryBatchSeq: 2,
-      windowStart: "2026-11-20",
     });
   });
 

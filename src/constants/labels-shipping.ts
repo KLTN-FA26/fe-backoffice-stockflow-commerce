@@ -379,10 +379,8 @@ export const SHIPPING_ERROR_MESSAGES = {
   // 409 — chặn bàn giao (09 BR-18: tất cả hoặc không). Danh sách đơn nằm ở `details.orders`, xem `errors.ts`
   LOAD_HANDOVER_BLOCKED:
     "Có đơn trên xe chưa được phép đi — cả xe bị từ chối bàn giao cho tới khi xử lý từng đơn.",
-  DELIVERY_BATCH_WINDOW_NOT_OPEN:
-    "Đợt giao của đơn chưa tới ngày bắt đầu cửa sổ giao — không chặn bàn giao, vẫn bàn giao được.",
   ORDER_BALANCE_NOT_PAID:
-    "Đơn trên xe còn đợt thanh toán trước khi giao chưa thu — không chặn bàn giao, vẫn bàn giao được; Kế toán thu sau.",
+    "Đơn trên xe còn đợt thanh toán trước khi giao chưa thu — chưa bàn giao được.",
   ORDER_INVALID_TRANSITION: "Đơn của lô này đang tạm giữ hoặc không ở trạng thái cho bàn giao.",
   ORDER_CANCELLED: "Đơn của lô này đã huỷ.",
   // BE PR #150: lô sẽ tách đơn ra nhiều lần giao mà Sales chưa cho phép giao một phần

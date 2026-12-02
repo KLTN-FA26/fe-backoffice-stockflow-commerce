@@ -1,8 +1,7 @@
 /**
  * Mock bàn giao + kết quả giao — mã lỗi đúng BE `DispatchService.handOver` / `DispatchLoad.handOver` / `Shipment`:
- * 409 OPTIMISTIC_LOCK (khoá `version`); bàn giao là tất cả hoặc không (09 BR-18): có đơn đang giữ → 409
- * LOAD_HANDOVER_BLOCKED kèm `details.orders` (chưa thu đợt thanh toán trước khi giao / chưa tới cửa sổ giao chỉ cảnh báo,
- * không chặn — Quyết định 02/12/2026, 09 BR-04); rồi 409
+ * 409 OPTIMISTIC_LOCK (khoá `version`); bàn giao là tất cả hoặc không (09 BR-18): có đơn chưa được phép đi (chưa thu đợt
+ * thanh toán trước khi giao, chưa tới cửa sổ giao, đang giữ) → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`; rồi 409
  * LOAD_UNLOAD_PENDING, 400 HANDOVER_NOT_SIGNED, 409 LOAD_WAYBILL_MISSING (BR-23), LOAD_DRIVER_MISSING (WF4-DRIVER), LOAD_EMPTY, LOAD_NOT_FULLY_LOADED;
  * ghi nhận kết quả theo bảng chuyển trạng thái docs 09 §5.
  */
@@ -16,11 +15,6 @@ import { fail, ok, validationFailed } from "./mock-route-utils";
 import type { DispatchState, MockLoad, MockShipment } from "./mock-dispatch-store";
 import type { MockResponseShape } from "./mock-route-utils";
 
-/** Lý do chỉ cảnh báo, không chặn ký (như BE `HandoverBlock.WARNING_ONLY`, Quyết định 02/12/2026). */
-const WARNING_ONLY_REASONS: ReadonlySet<string> = new Set([
-  "ORDER_BALANCE_NOT_PAID",
-  "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-]);
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 const stamp = () => new Date().toISOString();
 
@@ -46,9 +40,7 @@ export function handover(
     );
   }
   // Tất cả hoặc không: một đơn không được đi thì cả xe bị từ chối, kèm danh sách đơn (số tiền thiếu, đợt giao, ngày mở cửa sổ)
-  const blocks = handoverBlocksOf(state, load).filter(
-    (b) => !WARNING_ONLY_REASONS.has(b.reasonCode),
-  );
+  const blocks = handoverBlocksOf(state, load);
   if (blocks.length > 0) {
     return fail(
       409,

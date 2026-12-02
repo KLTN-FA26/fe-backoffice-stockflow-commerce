@@ -257,7 +257,6 @@ export interface HandoverWarningView {
   amountDue: number;
   currency: string;
   deliveryBatchSeq?: number;
-  windowStart?: string;
 }
 
 /** Các đơn trên xe mà BE sẽ chặn bàn giao (mỗi lô là một đơn; xe chở nhiều lô cùng đơn chỉ nêu đơn một lần). */
@@ -274,7 +273,6 @@ export function handoverBlocksOf(state: DispatchState, load: MockLoad): Handover
         amountDue: shipment.block.amountDue,
         currency: "VND",
         deliveryBatchSeq: shipment.block.deliveryBatchSeq,
-        windowStart: shipment.block.windowStart,
       },
     ];
   });

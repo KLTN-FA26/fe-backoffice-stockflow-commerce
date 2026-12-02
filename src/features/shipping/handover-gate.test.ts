@@ -36,22 +36,11 @@ describe("handoverBlockers — vì sao nút bàn giao khoá (R7, BR-18)", () => 
     expect(first && "codes" in first ? first.codes : []).toHaveLength(5);
   });
 
-  it("từng đơn có lý do chặn (đang treo) là một lý do riêng, kèm cả khi đã quét đủ", () => {
-    const order = blockedOrder({ reasonCode: "ORDER_INVALID_TRANSITION", amountDue: 0 });
+  it("từng đơn chưa được phép đi là một lý do riêng, kèm cả khi đã quét đủ", () => {
+    const order = blockedOrder();
     expect(handoverBlockers(loadWith([true], { handoverWarnings: [order] }))).toEqual([
       { kind: "order", order },
     ]);
-  });
-
-  it("Quyết định 02/12/2026 (09 BR-04): chưa thu đợt trước khi giao / chưa tới cửa sổ giao chỉ cảnh báo, không khoá", () => {
-    const unpaid = blockedOrder();
-    const early = blockedOrder({
-      orderId: "ord-SO-3",
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"],
-      windowStart: "2026-12-20",
-    });
-    expect(handoverBlockers(loadWith([true], { handoverWarnings: [unpaid, early] }))).toEqual([]);
   });
 
   it("BR-23: chưa có mã vận đơn là một lý do (BE 409 LOAD_WAYBILL_MISSING), kể cả khi đã quét đủ", () => {
