@@ -196,6 +196,13 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
     ).toBeInTheDocument();
   });
 
+  it("đơn PACKED chưa lên xe + quyền huỷ → vẫn có Huỷ đơn (LC-HUY)", async () => {
+    await renderDetail(CANCEL_ONLY, () =>
+      apiOrderWith({ status: "PACKED", loadingStarted: false }),
+    );
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
+  });
+
   it("đơn PICKING + Sales (sales-order-holds:UPDATE + quyền huỷ) → có Huỷ đơn và Giữ đơn", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => withStatus("PICKING"));
     expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
