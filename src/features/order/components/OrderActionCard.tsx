@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   ORDER_ACTION_LABELS,
+  ORDER_LOADING_STARTED_NOTICE,
   ORDER_PERMISSIONS,
   ORDER_RELEASE_BLOCKER_LABELS,
 } from "@/constants";
@@ -72,7 +73,14 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
     can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve)
       ? ORDER_ACTION_LABELS.shipmentsHint
       : null;
-  const guidance = holdGuidance ?? shipmentsHint ?? remainder.hint;
+  // Đã có thùng lên xe: nút huỷ / đổi địa chỉ ẩn → một dòng nói lý do (chỉ cho người có quyền huỷ / đổi địa chỉ)
+  const loadingNotice =
+    order.loadingStarted &&
+    ["Packed", "On Hold", "Partially Fulfilled"].includes(order.status) &&
+    (can(ORDER_PERMISSIONS.cancel) || can(ORDER_PERMISSIONS.shippingAddress))
+      ? ORDER_LOADING_STARTED_NOTICE
+      : null;
+  const guidance = loadingNotice ?? holdGuidance ?? shipmentsHint ?? remainder.hint;
   // Lý do biết trước chưa ra lệnh xuất kho được: chỉ cho người có quyền release; nói ra thay vì ẩn nút.
   // UI-only — Backend phải re-check (docs 07 BR-01, 15 BR-07, 17 BR-02).
   const blockers = canRelease ? releaseBlockers(order, payment.data) : [];

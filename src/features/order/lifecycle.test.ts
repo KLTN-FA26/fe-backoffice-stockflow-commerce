@@ -45,7 +45,7 @@ describe("ORDER_TRANSITIONS (BE OrderStatus#canTransitionTo)", () => {
         "Closed",
       ],
     ],
-    ["Packed", ["Shipped", "Partially Fulfilled", "On Hold"]],
+    ["Packed", ["Shipped", "Partially Fulfilled", "On Hold", "Cancelled"]],
     [
       "On Hold",
       [
@@ -125,8 +125,9 @@ describe("ORDER_TRANSITIONS (BE OrderStatus#canTransitionTo)", () => {
     expect(nextOrderStatuses("Pending Payment")).not.toContain("Ready to Fulfill");
   });
 
-  it("BR-ORD-004 (BE PR #133): từ Packed trở đi không còn Cancelled — đi luồng trả hàng", () => {
-    for (const status of ["Packed", "Shipped", "Delivery Failed", "Delivered"] as const) {
+  it("anh chốt 02/12: Packed → Cancelled (tới khi lên xe); Shipped trở đi không còn Cancelled — đi luồng trả hàng", () => {
+    expect(nextOrderStatuses("Packed")).toContain("Cancelled");
+    for (const status of ["Shipped", "Delivery Failed", "Delivered"] as const) {
       expect(nextOrderStatuses(status)).not.toContain("Cancelled");
     }
   });
@@ -227,6 +228,7 @@ const BASE_CONTEXT: OrderActionContext = {
   hasShipments: false,
   packedAt: null,
   firstLabeledAt: null,
+  loadingStarted: false,
   statusBeforeHold: null,
   settlementBranch: null,
 };
@@ -381,17 +383,32 @@ describe("allowedOrderActions — huỷ admin (sales-order-cancellations:UPDATE)
     );
   });
 
-  it("BE Order#requireNotPacked: đã có packedAt thì không huỷ, kể cả đơn ON_HOLD bị giữ từ PACKED / PARTIALLY_FULFILLED", () => {
+  it("anh chốt 02/12: đã đóng gói xong (packedAt) vẫn huỷ được, kể cả đơn ON_HOLD giữ từ PACKED — tới khi lên xe", () => {
     expect(
       codes("On Hold", "ORDER_COORDINATOR", { holdReason: "FRAUD", packedAt: PACKED_AT }),
-    ).not.toContain("admin-cancel");
+    ).toContain("admin-cancel");
+    expect(codes("Picking", "ORDER_COORDINATOR", { packedAt: PACKED_AT })).toContain(
+      "admin-cancel",
+    );
+    expect(codes("Packed", "ORDER_COORDINATOR", { packedAt: PACKED_AT })).toContain("admin-cancel");
     // Giữ khác vẫn gỡ được dù đã đóng gói (Sales: sales-order-holds:UPDATE)
     expect(codes("On Hold", "SALES_STAFF", { holdReason: "FRAUD", packedAt: PACKED_AT })).toContain(
       "resolve-hold",
     );
-    expect(codes("Picking", "ORDER_COORDINATOR", { packedAt: PACKED_AT })).not.toContain(
-      "admin-cancel",
-    );
+  });
+
+  it("đã có thùng lên xe (loadingStarted) → ẩn nút huỷ ở mọi bước; chưa biết (undefined) cũng ẩn", () => {
+    for (const status of ["Confirmed", "Picking", "Packed"] as const) {
+      expect(codes(status, "ORDER_COORDINATOR", { loadingStarted: true })).not.toContain(
+        "admin-cancel",
+      );
+      expect(codes(status, "ORDER_COORDINATOR", { loadingStarted: undefined })).not.toContain(
+        "admin-cancel",
+      );
+    }
+    expect(
+      codes("On Hold", "ORDER_COORDINATOR", { holdReason: "FRAUD", loadingStarted: true }),
+    ).not.toContain("admin-cancel");
   });
 
   it("LC-KHOA2-0212 (anh chốt 02/12): có firstLabeledAt cũng KHÔNG ẩn nút huỷ — nhãn không còn khoá đơn", () => {
@@ -401,15 +418,8 @@ describe("allowedOrderActions — huỷ admin (sales-order-cancellations:UPDATE)
     }
   });
 
-  it("chưa biết lịch sử đóng gói (packedAt undefined) → không mở nút huỷ", () => {
-    expect(codes("Confirmed", "ORDER_COORDINATOR", { packedAt: undefined })).not.toContain(
-      "admin-cancel",
-    );
-  });
-
-  it("BR-ORD-004: Packed trở đi không ai thấy nút huỷ, kể cả có quyền", () => {
+  it("Partially Fulfilled trở đi không ai thấy nút huỷ, kể cả có quyền", () => {
     for (const status of [
-      "Packed",
       "Partially Fulfilled",
       "Shipped",
       "Delivery Failed",
@@ -643,6 +653,7 @@ describe("allowedOrderActions — trạng thái lạ + định nghĩa action", (
         shipments: [],
         packedAt: null,
         firstLabeledAt: "2026-11-10T02:00:00Z",
+        loadingStarted: true,
         statusBeforeHold: null,
         settlementReadiness: null,
       }),
@@ -651,6 +662,7 @@ describe("allowedOrderActions — trạng thái lạ + định nghĩa action", (
       hasShipments: false,
       packedAt: null,
       firstLabeledAt: "2026-11-10T02:00:00Z",
+      loadingStarted: true,
       statusBeforeHold: null,
       settlementBranch: null,
     });
@@ -665,31 +677,23 @@ describe("allowedOrderActions — huỷ đơn khi hàng có sẵn đã đóng tr
     expect(codes("In Production", "SALES_STAFF", { packedAt })).toEqual(["admin-cancel", "hold"]);
   });
 
-  it("đã có lô rời kho → phải đi luồng trả hàng, không huỷ", () => {
-    expect(
-      codes("In Production", "ORDER_COORDINATOR", { packedAt, hasShipments: true }),
-    ).not.toContain("admin-cancel");
+  it("đã có lô rời kho (hasShipments) không còn là điều kiện — chỉ loadingStarted quyết", () => {
+    expect(codes("In Production", "ORDER_COORDINATOR", { packedAt, hasShipments: true })).toContain(
+      "admin-cancel",
+    );
   });
 
-  it("ON_HOLD giữ từ IN_PRODUCTION mà chưa lô nào đi → huỷ được; giữ từ PACKED → không", () => {
-    expect(
-      codes("On Hold", "ORDER_COORDINATOR", {
-        holdReason: "FRAUD",
-        packedAt,
-        statusBeforeHold: "In Production",
-      }),
-    ).toContain("admin-cancel");
+  it("ON_HOLD giữ từ PACKED vẫn huỷ được khi chưa lên xe", () => {
     expect(
       codes("On Hold", "ORDER_COORDINATOR", {
         holdReason: "FRAUD",
         packedAt,
         statusBeforeHold: "Packed",
       }),
-    ).not.toContain("admin-cancel");
+    ).toContain("admin-cancel");
   });
 
-  it("PACKED trở đi vẫn không huỷ được (ngoại lệ chỉ cho đơn còn đang in)", () => {
-    expect(codes("Picking", "ORDER_COORDINATOR", { packedAt })).not.toContain("admin-cancel");
+  it("isPackedOnlyAheadOfPrints vẫn đúng cho luồng giao một phần", () => {
     expect(
       isPackedOnlyAheadOfPrints("Partially Fulfilled", { hasShipments: false, packedAt }),
     ).toBe(false);

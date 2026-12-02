@@ -398,6 +398,9 @@ export const FEE_BEARER_LABELS = {
   all: "Tất cả",
 } as const;
 
+/** Đơn đã có thùng lên xe: ẩn nút huỷ / đổi địa chỉ, hiện đúng một dòng này (BE 409 ORDER_ALREADY_LOADING). */
+export const ORDER_LOADING_STARTED_NOTICE = "Đơn đã lên xe, không huỷ hay đổi địa chỉ được";
+
 /* ── Nhãn UI thao tác trạng thái ─────────────────────────────────────── */
 
 export const ORDER_ACTION_LABELS = {
@@ -478,6 +481,7 @@ export const ORDER_ERROR_MESSAGES = {
   // Đổi địa chỉ giao (docs 17 §4.7 bước 24, BR-16; 08 BR-04): khoá từ thùng đầu tiên dán nhãn, hoặc đơn ở bước không đổi được
   ORDER_ADDRESS_LOCKED:
     "Không đổi được địa chỉ giao nữa: thùng đầu tiên của đơn đã được dán nhãn giao hàng, hoặc đơn đang ở bước không cho đổi địa chỉ (hợp đồng đã gửi chờ ký thì huỷ hợp đồng để sửa).",
+  ORDER_ALREADY_LOADING: ORDER_LOADING_STARTED_NOTICE,
   ADDRESS_NOT_FOUND: "Địa chỉ đã chọn không còn trong sổ địa chỉ của khách. Chọn lại địa chỉ.",
   // Sale chọn kho xuất (docs 17 §4.2 bước 2-3, BR-22; BE `ShippingWarehouseService` / `Order#chooseShippingWarehouse`)
   ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED:

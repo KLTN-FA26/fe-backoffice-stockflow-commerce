@@ -262,6 +262,11 @@ describe("WF04 G2 — Đổi địa chỉ giao trên chi tiết đơn (docs 17 �
     expect(screen.getByRole("button", { name: L.button })).toBeInTheDocument();
   });
 
+  it("đã có thùng lên xe (loadingStarted) → ẩn nút đổi địa chỉ", async () => {
+    await renderOrder(apiOrderWith({ status: "PACKED", loadingStarted: true }));
+    expect(screen.queryByRole("button", { name: L.button })).toBeNull();
+  });
+
   it("thiếu sales-order-addresses:UPDATE → không có nút", async () => {
     await renderOrder(apiOrderWith({ status: "PICKING", firstLabeledAt: null }), [
       ...ORDER_PERMISSION_SETS.salesStaff,

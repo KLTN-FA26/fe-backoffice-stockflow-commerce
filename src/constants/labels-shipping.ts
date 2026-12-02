@@ -121,6 +121,7 @@ export const SHIPPING_UI_LABELS = {
     /** Mục 6: cờ trên kiện (SPEC 02/12 §3 `needsRescan` / `needsReprint`). */
     needsRescan: "Cần quét lại",
     needsReprint: "Cần in lại nhãn",
+    reprint: "In lại",
     unscan: "Gỡ khỏi xe",
     unscanAria: "Gỡ kiện khỏi xe",
     openShipment: "Xem lô",

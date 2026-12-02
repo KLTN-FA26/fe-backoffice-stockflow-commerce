@@ -15,8 +15,6 @@ import {
   UI_LABELS,
 } from "@/constants";
 
-import { isPackedOnlyAheadOfPrints } from "./partial-shipment";
-
 import type { PermissionCode } from "@/lib/auth";
 import type { Order, OrderStatus } from "./types";
 
@@ -45,6 +43,11 @@ export interface OrderActionContext {
    */
   readonly firstLabeledAt: Order["firstLabeledAt"] | undefined;
   /**
+   * Thùng đầu tiên đã quét lên xe (BE `loadingStarted`, 409 ORDER_ALREADY_LOADING). Chốt của anh: huỷ và đổi địa chỉ giao được
+   * tới lúc này (kể cả khi đã đóng gói xong); đã lên xe thì ẩn nút. `undefined` (chưa biết) cũng ẩn nút huỷ.
+   */
+  readonly loadingStarted: boolean | undefined;
+  /**
    * Trạng thái đơn quay về khi gỡ giữ (staff). Cần để biết đơn ON_HOLD có đang giữ từ IN_PRODUCTION
    * không — hàng có sẵn đóng trước hàng in vẫn huỷ được (BE PR #150, `Order#packedOnlyAheadOfPrints`).
    */
@@ -63,6 +66,7 @@ export const UNKNOWN_CONTEXT: OrderActionContext = {
   hasShipments: undefined,
   packedAt: undefined,
   firstLabeledAt: undefined,
+  loadingStarted: undefined,
   statusBeforeHold: undefined,
   settlementBranch: undefined,
 };
@@ -183,18 +187,13 @@ export const ORDER_ACTIONS: readonly OrderAction[] = [
       "In Production",
       "Ready to Fulfill",
       "Picking",
+      "Packed",
       "On Hold",
     ],
     outcome: { kind: "to", statuses: ["Cancelled"] },
-    // `Order#requireNotPacked` (03 §9): đã đóng gói thì không huỷ — bất kể trạng thái hiện tại (ON_HOLD
-    // gồm cả), trừ khi mới đóng hàng có sẵn trước hàng in và chưa có lô nào rời kho (BE PR #150,
-    // `isPackedOnlyAheadOfPrints`). Chưa biết lịch sử đóng gói / lô giao (undefined) → không mở nút.
-    // Anh chốt 02/12 (LC-KHOA2-0212): dán / in / quét nhãn KHÔNG còn khoá đơn — bỏ điều kiện `firstLabeledAt`.
-    requires: ({ packedAt, hasShipments, statusBeforeHold }, status) =>
-      packedAt === null ||
-      (packedAt !== undefined &&
-        hasShipments !== undefined &&
-        isPackedOnlyAheadOfPrints(status, { packedAt, hasShipments, statusBeforeHold })),
+    // Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe (`loadingStarted`), kể cả đã đóng gói xong — dán / in / quét nhãn
+    // và đóng gói không còn khoá đơn. Chưa biết (undefined) → không mở nút. UI-only — BE re-check (409 ORDER_ALREADY_LOADING).
+    requires: ({ loadingStarted }) => loadingStarted === false,
     destructive: true,
   },
   // `OrderStatus#mayBePutOnHold`: CONFIRMED … PACKED (kể cả giao một phần). POST /orders/{id}/hold,
