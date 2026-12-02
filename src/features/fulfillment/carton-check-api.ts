@@ -228,8 +228,8 @@ export async function printShippingLabels({
 
 /**
  * Bản in CẢ PHIÊN kiểu phiếu lấy hàng (anh chốt 02/12; mỗi dòng: LPN bên trái | mã nhãn vận chuyển bên phải, QR + Code
- * 128). Đường dẫn `GET …/packing-sheet` CHƯA có trong SPEC §3 — theo mẫu `pick-sheet`, BE xác nhận; đổi đường dẫn chỉ
- * ở hằng số `PACKING_SHEET_SEGMENT`.
+ * 128). Đường dẫn `GET /fulfillment/tasks/{taskId}/packing-sheet` đã khớp BE PR #573 (`CartonCheckController#labelSheet`,
+ * 409 `LABEL_NOT_PRINTED` khi chưa thùng nào có nhãn).
  */
 const PACKING_SHEET_SEGMENT = "packing-sheet";
 
