@@ -12,13 +12,14 @@ describe("selectors", () => {
     expect(hasModel(cupDto(covered))).toBe(true);
   });
 
-  it("figureRows: the five measured figures of a cup, labelled, in mm", () => {
+  it("figureRows: the five measured figures of a cup and its rim, labelled, in mm", () => {
     expect(figureRows(CUP)).toEqual([
       { key: "topDiameterMm", label: "Đường kính miệng", value: 90, unit: "mm" },
       { key: "bottomDiameterMm", label: "Đường kính đáy", value: 60, unit: "mm" },
       { key: "heightMm", label: "Chiều cao", value: 110, unit: "mm" },
       { key: "bandTopOffsetMm", label: "Dải in cách miệng", value: 6, unit: "mm" },
       { key: "bandBottomOffsetMm", label: "Dải in cách đáy", value: 8, unit: "mm" },
+      { key: "rimMm", label: "Vành miệng", value: 3, unit: "mm" },
     ]);
   });
 

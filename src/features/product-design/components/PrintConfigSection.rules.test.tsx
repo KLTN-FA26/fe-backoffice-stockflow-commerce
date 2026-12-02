@@ -2,7 +2,7 @@
  * BE `PrintConfigRules` on the screen: a value the BE would refuse shows its sentence on its input, before anything is
  * sent. The seeded variant is the sample cup (90 / 60 / 110 mm, band at 6 and 8 mm: a band 97.018 mm high).
  */
-import { configure, screen, within } from "@testing-library/react";
+import { configure, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,18 +37,20 @@ async function typeInto(user: ReturnType<typeof userEvent.setup>, label: string,
 }
 
 describe("PrintConfigSection: BE PrintConfigRules before the save", () => {
-  it("requireNonNegative: a rim over 2000 mm is refused on its field (the defaults card is always open)", async () => {
+  it("a file size over 50 MB is refused on its field", async () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
-    const defaults = await screen.findByRole("region", DEFAULTS_SECTION);
-    await typeInto(user, "Vành miệng ly (mm)", "2000.01");
+    await screen.findByRole("region", DEFAULTS_SECTION);
+    await typeInto(user, "Dung lượng tối đa mỗi ảnh (MB)", "51");
 
     await user.click(screen.getByRole("button", SAVE));
-    expect(await screen.findByText("Tối đa 2000 mm.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Vành miệng ly (mm)")).toHaveAttribute("aria-invalid", "true");
-    expect(within(defaults).getByLabelText("Vành miệng ly (mm)")).toBeVisible();
+    expect(await screen.findByText("Từ 1 đến 50.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(put).not.toHaveBeenCalled();
   });
 });

@@ -23,7 +23,6 @@ import { REVIEW_ROUNDS_COPY, REVIEW_TOOLBAR_COPY } from "./copy";
 import { ReviewListTable } from "./ReviewListTable";
 import { ReviewListToolbar, useReviewToolbarFilters } from "./ReviewListToolbar";
 import { useReviewHeaderFilters } from "./review-header-filters";
-import { ReviewQueueTabs } from "./ReviewQueueList";
 import {
   ROUND_COLUMN_LABELS,
   ROUND_COLUMNS,
@@ -71,7 +70,6 @@ function ReviewRoundListContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{DESIGN_ROUND_LABELS.listTitle}</h1>
-      <ReviewQueueTabs value="project" />
       <ReviewListToolbar
         filters={toolbar}
         rows={query.data?.items ?? []}

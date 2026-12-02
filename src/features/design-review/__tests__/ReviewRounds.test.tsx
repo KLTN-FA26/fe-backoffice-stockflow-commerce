@@ -112,7 +112,7 @@ describe("Danh sách vòng duyệt", () => {
     );
     expect(screen.getByText("Cửa hàng Trà Sen")).toBeInTheDocument();
     expect(screen.getByText("2 / 2")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Gửi lẻ \(trước 01\/12\)/ })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Gửi lẻ/ })).toBeNull();
     const call = api.get.mock.calls.find((c) => c[0] === "/design-review-rounds")?.[1] as {
       params: { page: number };
     };

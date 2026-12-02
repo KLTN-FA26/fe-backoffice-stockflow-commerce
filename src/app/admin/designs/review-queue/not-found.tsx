@@ -6,8 +6,8 @@ export default function NotFound() {
     <RouteNotFound
       title={DESIGN_REVIEW_LABELS.notFoundTitle}
       description={DESIGN_REVIEW_LABELS.notFoundDescription}
-      href={ADMIN_ROUTES.designs.reviewQueue}
-      actionLabel={DESIGN_REVIEW_LABELS.backToQueue}
+      href={ADMIN_ROUTES.designReviewRounds.list}
+      actionLabel={DESIGN_REVIEW_LABELS.backToRounds}
     />
   );
 }

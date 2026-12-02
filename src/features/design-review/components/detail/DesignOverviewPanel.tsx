@@ -58,7 +58,6 @@ export function DesignOverviewPanel({ design, now }: { design: Design; now: Date
         )}
       </ProfileFact>
       <ProfileFact label={L.waiting}>{waiting ?? DASH}</ProfileFact>
-      <ProfileFact label={L.scope}>{design.projectId ? L.scopeProject : L.scopeSingle}</ProfileFact>
       <ProfileFact label={L.updatedAt}>
         {design.updatedAt ? (
           <span className="tabular-nums">{formatDateTime(design.updatedAt)}</span>

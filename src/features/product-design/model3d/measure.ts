@@ -1,5 +1,5 @@
 // Ported from stockflow-storefront src/features/product-design/engine/model3d/measure.ts
-import { Mesh, type Object3D } from "three";
+import { Mesh, type Object3D, type Vector3 } from "three";
 
 import { MODEL3D_LIMITS } from "@/constants/numbers";
 
@@ -7,7 +7,7 @@ import { findNearMissNames } from "./find-print-meshes";
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
 import { type FaceInput, measureBag } from "./measure-bag";
 import { cupModelOf, measureCup } from "./measure-cup";
-import { highestWorldY, lowestWorldY, triangleCount } from "./measure-points";
+import { highestWorldY, lowestWorldY, printPoints, triangleCount } from "./measure-points";
 import { type PrintMeshInfo, resolvePrintMeshes } from "./measure-resolve";
 import { BAG_CODES, DEFAULT_MODEL_DEFAULTS, type ModelDefaults } from "./measure-types";
 
@@ -49,6 +49,17 @@ export type ModelMeasurement = {
   printMeshes: PrintMeshInfo[];
   issues: ModelIssue[];
 };
+
+/** World vertices of every mesh (a mesh that cannot be read adds none: it is reported elsewhere). */
+function worldPoints(root: Object3D): Vector3[] {
+  const points: Vector3[] = [];
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    const read = printPoints(object);
+    if ("points" in read) for (const p of read.points) points.push(p);
+  });
+  return points;
+}
 
 export function measureModel(
   root: Object3D,
@@ -112,7 +123,7 @@ export function measureModel(
       issues.push(...result.issues);
       body.entry.shape = result.shape;
       if (result.band) {
-        const whole = cupModelOf(result.band, maxY, settings);
+        const whole = cupModelOf(result.band, maxY, worldPoints(root), settings);
         model = whole.model;
         if (whole.closes) {
           const name = body.entry.meshName;

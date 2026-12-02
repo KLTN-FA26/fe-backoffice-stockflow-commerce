@@ -20,7 +20,6 @@ import { PrintConfigHeader } from "./PrintConfigHeader";
 import { PrintConfigSkeleton } from "./PrintConfigSkeleton";
 import { PrintConfigStatusActions, printConfigStatusHint } from "./PrintConfigStatusActions";
 import { PrintConfigSummary } from "./PrintConfigSummary";
-import { ReferenceFileSection } from "./ReferenceFileSection";
 
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -119,8 +118,6 @@ export function PrintConfigSection({
     />
   );
 
-  // BD-7: a saved configuration's reference die-line; attaching follows the save's gate (UPDATE, product still sold).
-  const reference = config && <ReferenceFileSection config={config} canAttach={canEdit} />;
   if (canEdit && (editing || config === null)) {
     return (
       <div className="space-y-5">
@@ -134,7 +131,6 @@ export function PrintConfigSection({
           onCancel={config ? () => setEditing(false) : undefined}
           onSaved={() => setEditing(false)}
         />
-        {reference}
       </div>
     );
   }
@@ -153,7 +149,6 @@ export function PrintConfigSection({
     <div className="space-y-5">
       {header({ button: edit || null, hint: null, alerts: null })}
       {config ? <PrintConfigSummary config={config} /> : <PrintConfigEmpty />}
-      {reference}
     </div>
   );
 }

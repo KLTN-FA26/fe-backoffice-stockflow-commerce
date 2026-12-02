@@ -1,13 +1,8 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ReviewQueueList } from "@/features/design-review";
+import { ADMIN_ROUTES } from "@/constants";
 
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
-
+/** Hàng đợi gửi lẻ đã bỏ (docs 12 BR-19): link cũ (thông báo, bookmark) về danh sách vòng duyệt. */
 export default function DesignReviewQueuePage() {
-  return (
-    <Suspense fallback={<PageSkeleton variant="list" />}>
-      <ReviewQueueList />
-    </Suspense>
-  );
+  redirect(ADMIN_ROUTES.designReviewRounds.list);
 }
