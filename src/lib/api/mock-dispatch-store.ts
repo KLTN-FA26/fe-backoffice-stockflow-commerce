@@ -61,13 +61,10 @@ export interface MockFtlPart {
  * trong `details.orders` của 409 LOAD_HANDOVER_BLOCKED khi ký.
  */
 export interface MockHandoverBlock {
-  reasonCode:
-    "ORDER_BALANCE_NOT_PAID" | "DELIVERY_BATCH_WINDOW_NOT_OPEN" | "ORDER_INVALID_TRANSITION";
+  reasonCode: "ORDER_BALANCE_NOT_PAID" | "ORDER_INVALID_TRANSITION";
   /** Số tiền đợt thanh toán trước khi giao còn thiếu (0 khi lý do khác). */
   amountDue: number;
   deliveryBatchSeq?: number;
-  /** `yyyy-MM-dd` — ngày đầu tiên của đợt giao được bàn giao. */
-  windowStart?: string;
 }
 
 export interface MockStep {

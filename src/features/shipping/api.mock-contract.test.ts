@@ -563,13 +563,9 @@ describe("mock bắt đầu xếp — cảnh báo bàn giao (answer và GET khi 
     );
   });
 
-  it("xe có đơn chưa tới cửa sổ giao: cảnh báo kèm windowStart", async () => {
+  it("xe có đơn của đợt giao chưa tới cửa sổ giao: không cảnh báo (quyết định 02/12/2026 tối)", async () => {
     const started = await bookAndStart(PLANNED_WINDOW, "GHN-WIN-1");
-    expect(started.handoverWarnings?.[0]).toMatchObject({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      windowStart: "2026-12-01",
-      deliveryBatchSeq: 2,
-    });
+    expect(started.handoverWarnings ?? []).toEqual([]);
   });
 });
 
@@ -622,18 +618,13 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
     ).toBe("DISPATCHED");
   });
 
-  it("xe chưa tới cửa sổ giao bị chặn kèm windowStart (BR-04, BR-18)", async () => {
+  it("xe có đơn của đợt giao chưa tới cửa sổ giao: ký bàn giao được, ngày bắt đầu không phải điều kiện (BR-04)", async () => {
     await bookAndStart(PLANNED_WINDOW, "GHN-WIN-2");
     const full = await scanAll(PLANNED_WINDOW);
-    const refused = await post(PLANNED_WINDOW, "handover", handoverBody(full.version));
-    expect(errorCode(refused)).toBe("LOAD_HANDOVER_BLOCKED");
-    expect(errorBody(refused).details?.orders?.[0]).toMatchObject({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      amountDue: "0",
-      deliveryBatchSeq: 2,
-      windowStart: "2026-12-01",
-    });
-    expect((await readLoad(PLANNED_WINDOW)).status).toBe("LOADING");
+    expect(
+      beLoadSchema.parse((await post(PLANNED_WINDOW, "handover", handoverBody(full.version))).data)
+        .status,
+    ).toBe("DISPATCHED");
   });
 
   it("xe đã đặt nhưng chưa có mã vận đơn: đã ký vẫn LOAD_WAYBILL_MISSING (BR-23), nhập mã rồi ký được", async () => {
