@@ -25,7 +25,7 @@ import {
 
 import { chatErrorMessage } from "../mutations";
 import { useAgentsReport } from "../queries";
-import { csatShares, defaultReportRange, reportRangeError } from "../selectors";
+import { csatShares, defaultReportRange, reportRangeError } from "../selectors-report";
 
 import type { AgentFigures } from "../schemas";
 

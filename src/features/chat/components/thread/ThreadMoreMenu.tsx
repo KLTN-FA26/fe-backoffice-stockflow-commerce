@@ -1,0 +1,85 @@
+"use client";
+
+import {
+  AlarmClock,
+  AlarmClockOff,
+  ArrowUpRight,
+  Clock,
+  Combine,
+  FileSymlink,
+  HandHelping,
+  MessageCircle,
+  RotateCcw,
+  UserCheck,
+  Users,
+} from "lucide-react";
+
+import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+
+import type { RowAction } from "@/components/shared/RowActionsMenu";
+import type { ConversationActions } from "../../actions";
+import type { ThreadActionsState } from "./use-thread-actions";
+
+/**
+ * The ⋯ menu (§4.2 `ThreadMoreMenu`): every item comes from `allowedActions` (lifecycle.ts), never an if/else of its
+ * own; the move already offered as the header's primary button is not repeated. Icon + words (backoffice-erp-ui A6).
+ */
+export function ThreadMoreMenu({
+  actions,
+  state,
+  primary,
+}: {
+  actions: ConversationActions;
+  state: ThreadActionsState;
+  primary: string | null;
+}) {
+  const L = CHAT_THREAD_LABELS;
+  const items: (RowAction & { show: boolean })[] = [
+    { show: actions.claim, label: L.claim, icon: UserCheck, onSelect: state.claim },
+    { show: actions.takeOver, label: L.takeOver, icon: HandHelping, onSelect: state.takeOver },
+    { show: actions.resume, label: L.resume, icon: MessageCircle, onSelect: state.resume },
+    {
+      show: actions.waitCustomer,
+      label: L.waitCustomer,
+      icon: Clock,
+      onSelect: state.waitCustomer,
+    },
+    {
+      show: actions.askInternal,
+      label: L.askInternal,
+      icon: Users,
+      onSelect: () => state.setDialog("askInternal"),
+    },
+    {
+      show: actions.escalate,
+      label: L.escalate,
+      icon: ArrowUpRight,
+      onSelect: () => state.setDialog("escalate"),
+    },
+    {
+      show: actions.snooze,
+      label: L.snooze,
+      icon: AlarmClock,
+      onSelect: () => state.setDialog("snooze"),
+    },
+    { show: actions.unsnooze, label: L.unsnooze, icon: AlarmClockOff, onSelect: state.unsnooze },
+    {
+      show: actions.merge,
+      label: L.merge,
+      icon: Combine,
+      onSelect: () => state.setDialog("merge"),
+    },
+    { show: actions.reopen, label: L.reopen, icon: RotateCcw, onSelect: state.reopen },
+    {
+      show: actions.attach,
+      label: L.attach,
+      icon: FileSymlink,
+      onSelect: () => state.setDialog("attach"),
+    },
+  ];
+  const shown = items
+    .filter((item) => item.show && item.label !== primary)
+    .map(({ show: _show, ...item }) => ({ ...item, disabled: state.pending }));
+  return <RowActionsMenu label={L.more} actions={shown} />;
+}

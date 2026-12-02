@@ -1,3 +1,4 @@
+import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
 import { NOTIFICATION_LABELS } from "@/constants/notifications";
 
 import { formatDateTime } from "@/lib/format/date";
@@ -36,9 +37,17 @@ export function NotificationItems({
             className={`hover:bg-bg-muted focus-visible:ring-border-strong flex w-full flex-col gap-1 px-3 py-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-none ${item.read ? "" : "bg-info/5"}`}
           >
             <span className="flex w-full items-center justify-between gap-2">
-              <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
-                {NOTIFICATION_LABELS.severity[item.severity]}
-              </Badge>
+              <span className="flex items-center gap-1.5">
+                <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
+                  {NOTIFICATION_LABELS.severity[item.severity]}
+                </Badge>
+                {/* CHAT-HOP-DONG D10: chat bells say they are chat (link opens the thread or the question) */}
+                {CHAT_NOTIFICATION_CATEGORY_LABELS[item.category] && (
+                  <span className="text-ink-tertiary text-xs">
+                    {CHAT_NOTIFICATION_CATEGORY_LABELS[item.category]}
+                  </span>
+                )}
+              </span>
               <span className="text-ink-tertiary text-xs tabular-nums">
                 {formatDateTime(item.createdAt)}
               </span>

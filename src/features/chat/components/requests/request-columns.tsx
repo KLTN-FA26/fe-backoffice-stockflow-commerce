@@ -1,0 +1,82 @@
+import Link from "next/link";
+
+import { ADMIN_ROUTES } from "@/constants";
+import {
+  CHAT_INTERNAL_REQUEST_LABELS as L,
+  CHAT_INTERNAL_REQUEST_STATUS_LABELS,
+  CHAT_INTERNAL_REQUEST_TONE_KEY,
+} from "@/constants/labels-chat-actions";
+import { formatDateTime } from "@/lib/format/date";
+import { StatusDot } from "@/components/shared/StatusDot";
+
+import type { ChatInternalRequestSide } from "@/constants/labels-chat-actions";
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { InternalRequest } from "../../schemas";
+
+/**
+ * Columns of the internal-question list: the customer (code mono), the question (opens the request page), who asked or
+ * who was asked (the other side), when, status. Never the conversation's content (16 BR-16).
+ */
+export function requestColumns(side: ChatInternalRequestSide): ColumnDef<InternalRequest>[] {
+  return [
+    {
+      key: "customer",
+      header: L.columns.customer,
+      className: "min-w-44",
+      cell: (row) => (
+        <div className="min-w-0">
+          <div className="text-ink-primary truncate">{row.customerName ?? "—"}</div>
+          {row.customerCode && (
+            <div className="text-ink-tertiary font-[family-name:var(--font-mono)] text-xs">
+              {row.customerCode}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "question",
+      header: L.columns.question,
+      className: "min-w-72",
+      cell: (row) => (
+        <Link
+          href={ADMIN_ROUTES.chat.requests.detail(row.id)}
+          className="text-accent-text line-clamp-2 hover:underline"
+        >
+          {row.question}
+        </Link>
+      ),
+    },
+    side === "ASSIGNED"
+      ? {
+          key: "askedBy",
+          header: L.columns.askedBy,
+          className: "min-w-36",
+          cell: (row) => row.askedBy.name ?? "—",
+        }
+      : {
+          key: "assignee",
+          header: L.columns.assignee,
+          className: "min-w-36",
+          cell: (row) => row.assignee.name ?? "—",
+        },
+    {
+      key: "askedAt",
+      header: L.columns.askedAt,
+      className: "min-w-36 tabular-nums",
+      cell: (row) => formatDateTime(row.askedAt),
+    },
+    {
+      key: "status",
+      header: L.columns.status,
+      className: "min-w-36",
+      cell: (row) => (
+        <StatusDot
+          domain="order"
+          status={CHAT_INTERNAL_REQUEST_TONE_KEY[row.status]}
+          label={CHAT_INTERNAL_REQUEST_STATUS_LABELS[row.status]}
+        />
+      ),
+    },
+  ];
+}
