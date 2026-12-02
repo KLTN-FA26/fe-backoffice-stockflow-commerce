@@ -587,6 +587,9 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Thao tác không còn phù hợp với trạng thái đơn sản xuất. Dữ liệu đã được tải lại.",
   PRODUCTION_ORDER_NOT_ALLOWED:
     "Đơn bán chưa ở trạng thái cho phép lập đơn sản xuất (chưa xác nhận hoặc chưa chọn kho xuất).",
+  /** Soát luồng L6 (BE-API): đơn bán chưa có kho xuất — hàng sản xuất về đúng kho xuất; Sale đã được báo. */
+  PRODUCTION_ORDER_AWAITING_SHIPPING_WAREHOUSE:
+    "Chờ Sale chọn kho xuất cho đơn: hàng sản xuất về đúng kho xuất. Sale đã được báo.",
   PRODUCTION_ORDER_NOTHING_SHORT: "Đợt giao không còn thiếu thùng nào — danh sách đã được làm mới.",
   PRODUCTION_ORDER_EXCEEDS_SHORTAGE: "Số thùng vượt phần còn thiếu của đợt giao.",
   PRODUCTION_ORDER_HAS_DRAFT_RECEIPTS:

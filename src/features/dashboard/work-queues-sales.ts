@@ -5,6 +5,7 @@ import {
   CANCELLATION_REQUEST_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
+  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
@@ -187,6 +188,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           },
           ADMIN_ROUTES.orderProgress,
           { field: "rows.totalElements" },
+        ),
+        // Soát luồng L3/L4 (BE-API): đơn đã xác nhận chờ Sale chọn kho xuất — việc đầu tiên sau hợp đồng; danh sách đơn
+        // đọc đúng hai cờ trên URL. Chỉ người chọn được kho xuất (BE kiểm lại quyền + `responsibleToMe`).
+        row(
+          "orders-awaiting-warehouse",
+          R.ordersAwaitingWarehouse,
+          [ORDER_PERMISSIONS.read, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
+          API.orders,
+          { awaitingShippingWarehouse: "true", ...MINE },
+          ADMIN_ROUTES.orders.list,
         ),
         // G-1 `orderCount`: một đơn nhiều đợt trễ chỉ đếm một lần
         row(

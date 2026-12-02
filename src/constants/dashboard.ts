@@ -19,11 +19,12 @@ export const DASHBOARD_LIMITS = {
 
 // Trạng thái BE (giá trị enum) mỗi chỉ số đếm — không dùng nhãn Title Case của FE.
 // OrderStatus.java: đơn đã đặt và chưa giao cho kho thực hiện, cộng đơn đang tạm giữ (ON_HOLD) —
-// đơn giữ cũng cần người xử lý (quyết định 20/10).
+// đơn giữ cũng cần người xử lý (quyết định 20/10). Soát luồng L10: IN_PRODUCTION là trạng thái cũ không đơn nào vào nữa;
+// đơn đã gửi đơn sản xuất nằm ở AWAITING_STOCK.
 export const DASHBOARD_ORDER_PENDING_STATUSES = [
   "PENDING_PAYMENT",
   "CONFIRMED",
-  "IN_PRODUCTION",
+  "AWAITING_STOCK",
   "READY_TO_FULFILL",
   "ON_HOLD",
 ] as const;
@@ -32,7 +33,7 @@ export const DASHBOARD_ORDER_PENDING_STATUSES = [
 export const DASHBOARD_ORDER_PENDING_FILTER = [
   "Pending Payment",
   "Confirmed",
-  "In Production",
+  "Awaiting Stock",
   "Ready to Fulfill",
   "On Hold",
 ] as const satisfies readonly OrderStatus[];
@@ -119,6 +120,12 @@ export const WORK_QUEUE_API = {
   loads: "/fulfillment/loads",
   productionOrders: "/production-orders",
   designReviewRounds: "/design-review-rounds",
+  /** Soát luồng L5: đợt giao thiếu hàng chưa có đơn sản xuất phủ (`total`, `awaitingShippingWarehouse`). */
+  shortBatches: "/production-schedule/short-batches",
+  /** Soát luồng L7: đợt giao giữ đủ thùng, kho xuất kho được ngay (`total`). */
+  releasableBatches: "/orders/releasable-batches",
+  /** Soát luồng L4 (BE-API): danh sách đơn — hàng "Đơn đã xác nhận, cần chọn kho xuất" của Sale. */
+  orders: "/orders",
 } as const;
 
 /** Trang chủ quản trị: đếm người dùng theo trạng thái (trang cỡ 1) và số vai trò (danh sách không phân trang). */

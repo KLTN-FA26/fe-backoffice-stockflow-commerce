@@ -7,6 +7,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_HOME_LABELS, DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { REPORTING_LABELS, REPORTING_READ_PERMISSION } from "@/constants/reporting";
 import { WAREHOUSE_FLOOR_LABELS } from "@/constants/warehouse-floor";
 
 import { api } from "@/lib/api/client";
@@ -249,8 +250,9 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     ).not.toBeInTheDocument();
   });
 
-  it("kho (Tất cả chức năng, không quản trị): thẻ việc kho thay dải KPI cũ", async () => {
+  it("kho (Tất cả chức năng, không quản trị): thẻ việc kho thay dải KPI cũ, không có doanh số", async () => {
     grant([
+      REPORTING_READ_PERMISSION,
       "procurement-goods-receipts:READ",
       "procurement-goods-receipts:UPDATE",
       "fulfillment-shipments:READ",
@@ -273,6 +275,8 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     expect(
       await screen.findByRole("region", { name: WORK_QUEUE_LABELS.areas.dispatch }),
     ).toBeInTheDocument();
+    // Soát luồng L11: doanh số không phải việc của kho / sản xuất
+    expect(screen.queryByRole("region", { name: REPORTING_LABELS.title })).not.toBeInTheDocument();
   });
 
   it("hồ sơ Kho (chỉ khớp quyền xem sàn kho) → trang chủ có tổng quan sàn kho", async () => {

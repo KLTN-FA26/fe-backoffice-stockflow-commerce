@@ -1,4 +1,5 @@
-import { FEE_BEARER_LABELS } from "@/constants";
+import { FEE_BEARER_LABELS, ORDER_LIST_FLOW_FILTER_LABELS } from "@/constants";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
@@ -62,6 +63,22 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
       ),
       active: extra.customerId !== "",
       onClear: () => extra.setCustomerId(""),
+    },
+    {
+      label: RESPONSIBLE_TO_ME_LABELS.chip,
+      value: extra.responsibleToMe
+        ? RESPONSIBLE_TO_ME_LABELS.chipValue
+        : RESPONSIBLE_TO_ME_LABELS.allValue,
+      active: extra.responsibleToMe,
+      onClear: extra.clearResponsibleToMe,
+    },
+    {
+      label: ORDER_LIST_FLOW_FILTER_LABELS.warehouseChip,
+      value: extra.awaitingShippingWarehouse
+        ? ORDER_LIST_FLOW_FILTER_LABELS.awaitingWarehouse
+        : ORDER_LIST_FLOW_FILTER_LABELS.all,
+      active: extra.awaitingShippingWarehouse,
+      onClear: extra.clearAwaitingShippingWarehouse,
     },
     {
       label: FEE_BEARER_LABELS.legend,

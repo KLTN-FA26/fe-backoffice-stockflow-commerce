@@ -15,6 +15,7 @@ import {
   CHAT_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
+  PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
@@ -41,7 +42,12 @@ import { ReviewRoundList } from "@/features/design-review";
 import { EInvoiceList } from "@/features/einvoice";
 import { ProjectQuoteRequestList } from "@/features/design-quote-request";
 import { AdjustmentList } from "@/features/inventory";
-import { CancellationRequestList, DeliveryFailureList } from "@/features/order";
+import {
+  CancellationRequestList,
+  DeliveryFailureList,
+  OrderList,
+  ReleasableBatchList,
+} from "@/features/order";
 import { ContractList } from "@/features/order/components/contract/ContractList";
 import { OrderProgressPage } from "@/features/order-progress";
 import { InstallmentList, RefundList } from "@/features/payment";
@@ -199,6 +205,18 @@ const TARGETS: Record<string, Target> = {
     ui: () => <ProductionWorkspace />,
     isTableCall: notCountCall,
   },
+  // Soát luồng L4 (BE-API): danh sách đơn đọc `responsibleToMe` + `awaitingShippingWarehouse` từ URL
+  [ADMIN_ROUTES.orders.list]: {
+    ui: () => <OrderList />,
+    extra: [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  // Soát luồng L7: hàng đọc `total` của cùng lệnh mà màn đọc (không phân trang, chỉ `limit`)
+  [ADMIN_ROUTES.orders.releasableBatches]: {
+    ui: () => <ReleasableBatchList />,
+    extra: [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.release],
+    empty: () => ({ total: 0, truncated: false, items: [] }),
+  },
   [ADMIN_ROUTES.designReviewRounds.list]: {
     ui: () => <ReviewRoundList />,
     extra: [DESIGN_PERMISSIONS.viewPage, DESIGN_PERMISSIONS.read, DESIGN_PERMISSIONS.approve],
@@ -217,6 +235,26 @@ const ROW_EXTRA: Record<string, readonly PermissionCode[]> = {
     DESIGN_QUOTE_REQUEST_PERMISSIONS.read,
   ],
   "operations:quote-expiring": [QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.read],
+  // Điều phối sản xuất: mở lịch (tab "Cần lập") + lập đơn sản xuất
+  "operations:po-needed": [
+    PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
+    PRODUCTION_SCHEDULE_PERMISSIONS.read,
+    PRODUCTION_ORDER_PERMISSIONS.viewPage,
+    PRODUCTION_ORDER_PERMISSIONS.read,
+    PRODUCTION_ORDER_PERMISSIONS.create,
+  ],
+};
+
+/**
+ * Hàng mà màn đích đọc endpoint khác lệnh đếm nhưng cùng tập dòng: "Cần lập đơn sản xuất" đếm bằng bản tóm tắt
+ * `/production-schedule/short-batches` (BE-API L5: "items are exactly the schedule's shortBatches rows"), tab "Cần lập"
+ * đọc `shortBatches` của `/production-schedule` — cùng (không) bộ lọc.
+ */
+const ROW_TARGET: Record<string, Partial<Target>> = {
+  "operations:po-needed": {
+    endpoint: "/production-schedule",
+    empty: () => ({ productionOrders: [], shortBatches: [], truncated: false }),
+  },
 };
 
 /** Tham số không phải bộ lọc: trang, cỡ trang, trần danh sách không phân trang. */
@@ -264,6 +302,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "contract-awaiting-company",
         "samples-awaiting-customer",
         "orders-with-delay-alert",
+        "orders-awaiting-warehouse",
         "project-ready",
         "project-waiting-design",
         "cancellations-pending",
@@ -284,6 +323,8 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "loads-vehicle-booked",
         "production-drafts",
         "design-review-rounds",
+        "po-needed",
+        "batches-releasable",
       ]),
     );
   });
@@ -291,7 +332,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
   it.each(rows.map(({ profile, row }) => [`${profile} · ${row.key}`, profile, row] as const))(
     "%s",
     async (_name, profile, row: WorkQueueRow) => {
-      const target = TARGETS[row.route]!;
+      const target = { ...TARGETS[row.route]!, ...ROW_TARGET[`${profile}:${row.key}`] };
       const role = PROFILE_ROLE[profile];
       const endpoint = target.endpoint ?? row.path;
       const { get } = mockApi(

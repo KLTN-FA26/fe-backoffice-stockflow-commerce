@@ -50,6 +50,9 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
       if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });
       if (url.pathname.endsWith("/production-progress"))
         return ok({ rows: page(value), orderCount: value });
+      // Soát luồng L5/L7: bản tóm tắt `total` (đợt cần lập không tính đợt chờ Sale chọn kho)
+      if (url.pathname.endsWith("/releasable-batches") || url.pathname.endsWith("/short-batches"))
+        return ok({ total: value, awaitingShippingWarehouse: 0, truncated: false, items: [] });
       return ok(page(value));
     }),
   );

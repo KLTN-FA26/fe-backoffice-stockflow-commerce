@@ -54,7 +54,7 @@ describe("KPI tiles — real list endpoints, gated by the endpoint's own permiss
     expect(seen.orders?.getAll("status")).toEqual([
       "PENDING_PAYMENT",
       "CONFIRMED",
-      "IN_PRODUCTION",
+      "AWAITING_STOCK",
       "READY_TO_FULFILL",
       "ON_HOLD",
     ]);
@@ -66,7 +66,7 @@ describe("KPI tiles — real list endpoints, gated by the endpoint's own permiss
     expect(decodeURIComponent(href.split("?status=")[1] ?? "").split(",")).toEqual([
       "Pending Payment",
       "Confirmed",
-      "In Production",
+      "Awaiting Stock",
       "Ready to Fulfill",
       "On Hold",
     ]);

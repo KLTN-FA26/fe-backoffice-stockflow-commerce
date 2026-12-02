@@ -144,6 +144,12 @@ export const WORK_QUEUE_LABELS = {
     loadsLoading: "Chuyến xe đang xếp hàng",
     loadsVehicleBooked: "Chuyến xe đã đặt, chờ xe đến",
     productionDrafts: "Đơn sản xuất nháp chưa gửi",
+    /** Soát luồng L5: đợt giao thiếu hàng chưa có đơn sản xuất phủ, đơn đã có kho xuất (lập được ngay). */
+    poNeeded: "Cần lập đơn sản xuất",
+    /** Soát luồng L3/L4: đơn Đã xác nhận mà Sale chưa chọn kho xuất (chưa giữ hàng, Điều phối chưa lập được). */
+    ordersAwaitingWarehouse: "Đơn đã xác nhận, cần chọn kho xuất",
+    /** Soát luồng L7: đợt giao giữ đủ thùng, kho xuất kho được ngay. */
+    batchesReleasable: "Đợt giao đủ hàng, chờ xuất kho",
     designReviewRounds: "Lượt duyệt thiết kế đang chờ",
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
     quoteRequestsOpen: "Yêu cầu báo giá đang mở",

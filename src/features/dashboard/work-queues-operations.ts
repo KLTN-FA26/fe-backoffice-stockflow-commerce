@@ -13,7 +13,9 @@ import {
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
+  ORDER_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants/permissions";
 import { RETURN_ROUTES } from "@/constants/returns";
@@ -75,6 +77,17 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
     {
       key: "dispatch",
       rows: [
+        // Soát luồng L7: đúng các đơn mà nút "Xuất kho" trên trang đơn đang bật (BE `releaseReadiness.releasable`); màn
+        // đích đọc cùng lệnh. Chỉ người ra lệnh xuất kho (Quản lý kho của kho xuất) — BE kiểm lại quyền và phạm vi kho.
+        row(
+          "batches-releasable",
+          R.batchesReleasable,
+          [ORDER_PERMISSIONS.release],
+          API.releasableBatches,
+          {},
+          ADMIN_ROUTES.orders.releasableBatches,
+          { field: "total" },
+        ),
         // BE không có lọc "chưa vào chuyến" — hàng chỉ nói đúng trạng thái, người lập kế hoạch chuyến xe mới thấy
         row(
           "shipments-ready",
@@ -92,6 +105,17 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
     {
       key: "production",
       rows: [
+        // Soát luồng L5/L6: đợt thiếu hàng chưa có đơn sản xuất phủ mà đơn đã có kho xuất (đợt chờ Sale chọn kho chưa lập
+        // được — tab "Cần lập" xếp riêng). Mở tab "Cần lập" của trang Đơn sản xuất (cùng các dòng `shortBatches`).
+        row(
+          "po-needed",
+          R.poNeeded,
+          [PRODUCTION_SCHEDULE_PERMISSIONS.read, PRODUCTION_ORDER_PERMISSIONS.create],
+          API.shortBatches,
+          {},
+          ADMIN_ROUTES.productionOrders.list,
+          { field: "drawableTotal", linkParams: { tab: "batches" } },
+        ),
         // `tab=all`: không có tab thì người giữ quyền lịch sản xuất mở tab "Cần lập", không phải danh sách đơn
         row(
           "production-drafts",

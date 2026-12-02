@@ -25,9 +25,8 @@ export default function AdminDashboardPage() {
   // Tổng quan sàn kho (#364) — của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
   // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ. Dưới khối việc như các khối có sẵn khác.
   const isWarehouse = profile === "warehouse";
-  // Kết quả kinh doanh: quản lý kinh doanh, kế toán, kho và sản xuất trừ người quản trị (KE-HOACH §3.3, §4.3)
-  const showSales =
-    home === "sales-lead" || home === "finance" || (home === "operations" && !view.isAdmin);
+  // Kết quả kinh doanh: quản lý kinh doanh, kế toán (KE-HOACH §3.3). Soát luồng L11: không phải việc của kho / sản xuất
+  const showSales = home === "sales-lead" || home === "finance";
   return (
     // Giao diện kiểu Vercel: không tiêu đề trang hiển thị — breadcrumb là tên trang
     <div className="surface-soft">
