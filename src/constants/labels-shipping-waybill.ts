@@ -145,8 +145,8 @@ export const SHIPPING_WAYBILL_LABELS = {
     other: "Đơn không được phép bàn giao lúc này.",
     batch: "đợt giao",
     /** Đường dẫn tới màn xử lý lý do (chỉ hiện khi người dùng có quyền vào màn đó). */
-    linkCollectPayment: "Mở màn thu tiền của đơn",
-    linkMoveWindow: "Mở lịch giao để dời cửa sổ giao",
+    linkCollectPayment: "Mở đợt thanh toán của đơn",
+    linkMoveWindow: "Mở lịch giao của đơn",
   },
   missingWaybill: {
     title: "Chuyến chưa có mã vận đơn",

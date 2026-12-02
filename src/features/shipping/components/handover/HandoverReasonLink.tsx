@@ -48,7 +48,7 @@ export function HandoverReasonLink({
   }
   if (reasonCode === "DELIVERY_BATCH_WINDOW_NOT_OPEN" && canReadSchedule && canMoveWindow) {
     return (
-      <Link href={ADMIN_ROUTES.orders.detail(orderId)} className="ml-1 underline">
+      <Link href={ADMIN_ROUTES.orders.deliverySchedule(orderId)} className="ml-1 underline">
         {B.linkMoveWindow}
       </Link>
     );
