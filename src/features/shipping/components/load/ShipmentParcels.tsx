@@ -50,7 +50,16 @@ export function ShipmentParcels({
           {shipment.packages.map((parcel) => (
             <tr key={parcel.packageId} className="border-border-default border-t">
               <td className={`text-ink-primary px-3 py-2 font-medium ${MONO}`}>
-                <ParcelCode lpn={parcel.lpn} labelCode={parcel.labelCode} />
+                <ParcelCode
+                  lpn={parcel.lpn}
+                  labelCode={parcel.labelCode}
+                  labelBarcode={parcel.labelBarcode}
+                />
+                {(parcel.needsReprint || parcel.needsRescan) && (
+                  <span className="text-warning mt-0.5 block text-xs font-normal">
+                    {parcel.needsReprint ? L.needsReprint : L.needsRescan}
+                  </span>
+                )}
               </td>
               <td className={`text-ink-primary px-3 py-2 ${NUM}`}>
                 {parcel.weightKg == null ? "—" : formatNumber(parcel.weightKg)}

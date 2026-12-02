@@ -92,9 +92,6 @@ export const CARTON_CHECK_UI_LABELS = {
     pick: "Lấy hàng",
     you: "Bạn",
     waiting: "Chưa bắt đầu",
-    locked: "Đơn đã khoá",
-    lockedYes: "Đã có thùng dán nhãn",
-    lockedNo: "Chưa khoá",
     // Object page ERP (backoffice-erp-ui B10–B11)
     profile: "Hồ sơ phiên kiểm thùng",
     lifecycle: "Vòng đời kiểm thùng",
@@ -115,9 +112,6 @@ export const CARTON_CHECK_UI_LABELS = {
     managerTitle: (name: string) => `${name} đã bắt đầu phiên kiểm thùng này.`,
     managerDescription:
       "Bạn là quản lý kho nên vẫn thao tác được trong phiên này (người bắt đầu không đổi).",
-    lockedTitle: "Đơn đã khoá",
-    lockedDescription:
-      "Đã có thùng được dán nhãn giao hàng: đơn không huỷ được và không đổi được địa chỉ giao.",
     paymentTitle: "Đơn còn đợt thanh toán phải thu trước khi giao",
     paymentDescription: (amount: string) =>
       `Còn ${amount} phải thu trước khi bàn giao (đợt thu "Trước khi giao"). Vẫn kiểm thùng và hoàn tất bình thường; bước bàn giao sẽ bị từ chối cho tới khi đợt này đã thu. Kế toán lập phiếu thu cho đợt này.`,

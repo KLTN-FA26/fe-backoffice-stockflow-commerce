@@ -118,6 +118,9 @@ export const SHIPPING_UI_LABELS = {
     parcelLoadedAt: "Lên xe lúc",
     parcelLoadedBy: "Người quét",
     notLoaded: "Chưa lên xe",
+    /** Mục 6: cờ trên kiện (SPEC 02/12 §3 `needsRescan` / `needsReprint`). */
+    needsRescan: "Cần quét lại",
+    needsReprint: "Cần in lại nhãn",
     unscan: "Gỡ khỏi xe",
     unscanAria: "Gỡ kiện khỏi xe",
     openShipment: "Xem lô",
@@ -152,10 +155,21 @@ export const SHIPPING_UI_LABELS = {
       cancelled: "Chuyến đã huỷ.",
     },
   },
+  /** Câu có dữ kiện của lỗi nhãn vận chuyển (mục 6, SPEC 02/12 §1.2, §1.5). */
+  labelErrors: {
+    voidedWithVersions: (oldVersion: string, currentVersion: string) =>
+      `Nhãn cũ (v${oldVersion}). Dùng nhãn mới v${currentVersion}, bóc nhãn cũ.`,
+    voidedWithCurrent: (currentVersion: string) =>
+      `Nhãn cũ. Dùng nhãn mới v${currentVersion}, bóc nhãn cũ.`,
+    voidedGeneric: "Nhãn cũ. Dùng nhãn mới, bóc nhãn cũ.",
+    rescanNeeded: (count: number, codes: string) =>
+      `Còn ${count} thùng in lại nhãn chưa quét trên xe: ${codes}`,
+    rescanNeededGeneric: "Còn thùng in lại nhãn chưa quét trên xe.",
+  },
   scan: {
-    label: "Quét mã kiện",
-    placeholder: "Quét hoặc nhập mã kiện rồi nhấn Enter",
-    hint: "Ô quét luôn sẵn sàng nhận mã — dùng máy quét mã vạch hoặc gõ tay.",
+    label: "Quét mã trên nhãn vận chuyển",
+    placeholder: "Quét hoặc nhập mã trên nhãn vận chuyển rồi nhấn Enter",
+    hint: "Quét mã trên nhãn vận chuyển (không quét mã LPN). Ô quét luôn sẵn sàng nhận mã — dùng máy quét mã vạch hoặc gõ tay.",
     accepted: "Đã lên xe",
     notLoaded: "Chưa ghi được kiện này lên xe, hãy quét lại.",
     rejectedTitle: "Mã quét không thành công — chưa lên xe",
@@ -349,6 +363,13 @@ export const SHIPPING_ERROR_MESSAGES = {
     "Kiện chưa sẵn sàng bàn giao (chưa niêm phong, chưa vào lô giao, hoặc lô đã huỷ / đã đi).",
   LOAD_SCAN_ID_CONFLICT:
     "Lần quét này đã dùng cho kiện hoặc chuyến khác — quét lại để tạo lần quét mới.",
+  // 409 — nhãn vận chuyển (mục 6, SPEC 02/12 §1.2, §1.5); `LABEL_VOIDED` và `HANDOVER_LABEL_RESCAN_NEEDED` có câu
+  // riêng theo `details` ở `errors.ts`
+  LOAD_SCAN_NEEDS_SHIPPING_LABEL: "Đây là mã LPN. Quét mã trên nhãn vận chuyển.",
+  LABEL_REPRINT_NEEDED: "Thùng này cần in lại nhãn mới.",
+  LABEL_CARTON_REMOVED: "Nhãn của thùng đã loại.",
+  LABEL_VOIDED: "Nhãn cũ. Dùng nhãn mới, bóc nhãn cũ.",
+  HANDOVER_LABEL_RESCAN_NEEDED: "Còn thùng in lại nhãn chưa quét trên xe.",
   // 409 — lô trên chuyến
   SHIPMENT_NOT_FOR_LOAD: "Lô này không đi trên chuyến này.",
   SHIPMENT_ON_ANOTHER_LOAD: "Lô này đang nằm trên chuyến xe khác.",

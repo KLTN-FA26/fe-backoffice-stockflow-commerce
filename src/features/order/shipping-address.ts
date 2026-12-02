@@ -27,18 +27,17 @@ export const SHIPPING_ADDRESS_CHANGE_STATUSES: readonly OrderReadStatus[] = [
 
 /**
  * Sale đổi được địa chỉ giao của đơn: có mã quyền, đơn của một khách (địa chỉ chọn từ sổ địa chỉ — 14 §4.2 bước 9), thùng
- * đầu tiên chưa dán nhãn (08 BR-04) và đơn ở bước cho đổi. Đơn đang tạm giữ xét theo bước trước khi giữ: địa chỉ sai được
+ * và đơn ở bước cho đổi (anh chốt 02/12: dán nhãn không còn khoá địa chỉ). Đơn đang tạm giữ xét theo bước trước khi giữ: địa chỉ sai được
  * giữ lý do ADDRESS, sửa, rồi gỡ giữ (08 §6).
  */
 export function canChangeShippingAddress(
-  order: Pick<Order, "status" | "statusBeforeHold" | "firstLabeledAt" | "customerId">,
+  order: Pick<Order, "status" | "statusBeforeHold" | "customerId">,
   can: (code: PermissionCode) => boolean,
 ): boolean {
   const standing = order.status === "On Hold" ? order.statusBeforeHold : order.status;
   return (
     can(ORDER_PERMISSIONS.shippingAddress) &&
     !!order.customerId &&
-    order.firstLabeledAt === null &&
     standing !== null &&
     SHIPPING_ADDRESS_CHANGE_STATUSES.includes(standing)
   );

@@ -63,7 +63,6 @@ export function CartonCheckProfile({
         <ProfileFact label={S.starter}>{session.startedBy ? starter : S.waiting}</ProfileFact>
         <ProfileFact label={S.startedAt}>{dt(session.startedAt)}</ProfileFact>
         <ProfileFact label={S.completedAt}>{dt(session.completedAt)}</ProfileFact>
-        <ProfileFact label={S.locked}>{session.orderLocked ? S.lockedYes : S.lockedNo}</ProfileFact>
       </ProfileFrame>
     </>
   );

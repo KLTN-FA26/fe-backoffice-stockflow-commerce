@@ -14,7 +14,8 @@ import { SHIPPING_ADDRESS_CHANGE_STATUSES, canChangeShippingAddress } from "./sh
 import type { PermissionCode } from "@/lib/auth";
 import type { Order, OrderReadStatus } from "./types";
 
-type Facts = Pick<Order, "status" | "statusBeforeHold" | "firstLabeledAt" | "customerId">;
+type Facts = Pick<Order, "status" | "statusBeforeHold" | "customerId"> &
+  Partial<Pick<Order, "firstLabeledAt">>;
 
 const sales = (code: PermissionCode) => code === ORDER_PERMISSIONS.shippingAddress;
 const noPermission = () => false;
@@ -41,9 +42,9 @@ describe("canChangeShippingAddress — docs 17 §4.7 bước 24, BR-16; 08 BR-04
     ]);
   });
 
-  it("08 BR-04: thùng đầu tiên đã dán nhãn → ẩn, kể cả đơn còn Picking", () => {
+  it("LC-KHOA2-0212 (anh chốt 02/12): đã dán nhãn vẫn đổi được địa chỉ — nhãn không còn khoá đơn", () => {
     expect(canChangeShippingAddress(order({ firstLabeledAt: "2026-11-18T03:00:00Z" }), sales)).toBe(
-      false,
+      true,
     );
   });
 

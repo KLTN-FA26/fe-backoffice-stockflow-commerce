@@ -189,13 +189,12 @@ export const ORDER_ACTIONS: readonly OrderAction[] = [
     // `Order#requireNotPacked` (03 §9): đã đóng gói thì không huỷ — bất kể trạng thái hiện tại (ON_HOLD
     // gồm cả), trừ khi mới đóng hàng có sẵn trước hàng in và chưa có lô nào rời kho (BE PR #150,
     // `isPackedOnlyAheadOfPrints`). Chưa biết lịch sử đóng gói / lô giao (undefined) → không mở nút.
-    // Từ thùng đầu tiên được dán nhãn (`firstLabeledAt`, BE PR #317) đơn không huỷ được ở bất kỳ đường nào (08 BR-04).
-    requires: ({ packedAt, firstLabeledAt, hasShipments, statusBeforeHold }, status) =>
-      firstLabeledAt === null &&
-      (packedAt === null ||
-        (packedAt !== undefined &&
-          hasShipments !== undefined &&
-          isPackedOnlyAheadOfPrints(status, { packedAt, hasShipments, statusBeforeHold }))),
+    // Anh chốt 02/12 (LC-KHOA2-0212): dán / in / quét nhãn KHÔNG còn khoá đơn — bỏ điều kiện `firstLabeledAt`.
+    requires: ({ packedAt, hasShipments, statusBeforeHold }, status) =>
+      packedAt === null ||
+      (packedAt !== undefined &&
+        hasShipments !== undefined &&
+        isPackedOnlyAheadOfPrints(status, { packedAt, hasShipments, statusBeforeHold })),
     destructive: true,
   },
   // `OrderStatus#mayBePutOnHold`: CONFIRMED … PACKED (kể cả giao một phần). POST /orders/{id}/hold,

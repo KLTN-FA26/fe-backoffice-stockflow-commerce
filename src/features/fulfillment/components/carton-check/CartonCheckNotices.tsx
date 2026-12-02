@@ -14,8 +14,7 @@ const N = UI_LABELS.cartonCheck.notice;
 const H = UI_LABELS.cartonCheck.hold;
 
 /**
- * Các thông báo đầu trạm: phiên đang do người khác kiểm (tên lấy từ phiên — `PACKING_TAKEN` của BE không kèm tên), đơn
- * đã khoá từ thùng đầu tiên dán nhãn (BR-04), SKU thiếu quy cách thùng (BR-07), thùng đã bị loại, khoản phải thu trước
+ * Các thông báo đầu trạm: phiên đang do người khác kiểm (tên lấy từ phiên — `PACKING_TAKEN` của BE không kèm tên), SKU thiếu quy cách thùng (BR-07), thùng đã bị loại, khoản phải thu trước
  * khi giao (BR-11 — chỉ cảnh báo), đơn đang treo (WF4-K2: lý do + chờ Sale gỡ treo) và hướng dẫn bắt đầu.
  */
 export function CartonCheckNotices({
@@ -54,11 +53,6 @@ export function CartonCheckNotices({
         </Alert>
       )}
       {access.canStart && !waitingPick && <Alert tone="info">{N.pendingStart}</Alert>}
-      {session.orderLocked && (
-        <Alert tone="info" title={N.lockedTitle}>
-          {N.lockedDescription}
-        </Alert>
-      )}
       {session.skusWithoutCartonSpec.length > 0 && (
         <Alert tone="warning" title={N.unmeasuredTitle}>
           {N.unmeasuredDescription(session.skusWithoutCartonSpec.join(", "))}

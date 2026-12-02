@@ -394,18 +394,11 @@ describe("allowedOrderActions — huỷ admin (sales-order-cancellations:UPDATE)
     );
   });
 
-  it("BE PR #317 (WF4 BE-8): đã có firstLabeledAt (thùng đầu tiên dán nhãn) thì ẩn nút huỷ ở mọi trạng thái huỷ được, kể cả khi chưa có packedAt; chưa biết (undefined) cũng ẩn", () => {
+  it("LC-KHOA2-0212 (anh chốt 02/12): có firstLabeledAt cũng KHÔNG ẩn nút huỷ — nhãn không còn khoá đơn", () => {
     const labeled = { firstLabeledAt: "2026-11-10T02:00:00Z" };
     for (const status of ["Confirmed", "In Production", "Ready to Fulfill", "Picking"] as const) {
-      expect(codes(status, "ORDER_COORDINATOR")).toContain("admin-cancel");
-      expect(codes(status, "ORDER_COORDINATOR", labeled)).not.toContain("admin-cancel");
-      expect(codes(status, "ORDER_COORDINATOR", { firstLabeledAt: undefined })).not.toContain(
-        "admin-cancel",
-      );
+      expect(codes(status, "ORDER_COORDINATOR", labeled)).toContain("admin-cancel");
     }
-    expect(
-      codes("On Hold", "ORDER_COORDINATOR", { holdReason: "ADDRESS", ...labeled }),
-    ).not.toContain("admin-cancel");
   });
 
   it("chưa biết lịch sử đóng gói (packedAt undefined) → không mở nút huỷ", () => {
