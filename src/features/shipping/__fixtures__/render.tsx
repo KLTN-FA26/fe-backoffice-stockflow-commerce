@@ -14,6 +14,7 @@ import {
   FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -54,6 +55,8 @@ const MANAGER: PermissionCode[] = [
   // Seed V20261029007100 (SCRUM-474): huỷ có kiểm soát + xác nhận dỡ không quét — quản lý kho, không phải nhân viên kho
   ...Object.values(FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS),
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update,
+  // Seed BE #569: ghi mốc hành trình — Quản lý kho (và System Admin)
+  ...Object.values(FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS),
 ];
 // Seed BE (PermissionMatrixTest): quản lý kho giữ cả UPDATE + APPROVE kết quả giao và sửa tay kết quả giao
 const MANAGER_FULL: PermissionCode[] = [
@@ -96,34 +99,9 @@ export const WAREHOUSES = {
 };
 
 export const CARRIERS = [
-  {
-    carrierId: "car-ghn",
-    code: "GHN",
-    name: "Giao Hàng Nhanh",
-    status: "ACTIVE",
-    connection: { connectionType: "MANUAL", webhookEnabled: false },
-    version: 0,
-  },
-  {
-    carrierId: "car-vtp",
-    code: "VTP",
-    name: "Viettel Post",
-    status: "ACTIVE",
-    connection: {
-      connectionType: "WEBHOOK_LOAD",
-      webhookEnabled: true,
-      webhookSecretConfigured: true,
-    },
-    version: 0,
-  },
-  {
-    carrierId: "car-ahm",
-    code: "AHAMOVE",
-    name: "Ahamove",
-    status: "ACTIVE",
-    connection: { connectionType: "API_BOOKING", webhookEnabled: true, apiKeyConfigured: true },
-    version: 0,
-  },
+  { carrierId: "car-ghn", code: "GHN", name: "Giao Hàng Nhanh", status: "ACTIVE", version: 0 },
+  { carrierId: "car-vtp", code: "VTP", name: "Viettel Post", status: "ACTIVE", version: 0 },
+  { carrierId: "car-ahm", code: "AHAMOVE", name: "Ahamove", status: "ACTIVE", version: 0 },
 ];
 
 /** PageResponse BE (trang từ 0). */

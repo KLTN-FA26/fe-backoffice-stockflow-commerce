@@ -34,6 +34,7 @@ import {
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderActionCode } from "../lifecycle";
 import type { Order } from "../types";
 
@@ -42,6 +43,8 @@ interface OrderActionCardProps {
   can: (code: PermissionCode) => boolean;
   /** Khe "Ước tính xếp xe" trong hộp thoại release (xem `estimate-slot.ts`). */
   estimateSlot?: OrderEstimateSlot;
+  /** Hàng nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe (WF-04). */
+  flowSlot?: OrderFlowSlot;
 }
 
 /**
@@ -52,7 +55,7 @@ interface OrderActionCardProps {
  * UI-only gating — Backend phải re-check (bảng chuyển trạng thái BE PR #133, OrderReleaseService,
  * CreditHoldService, Order#requireNotPacked).
  */
-export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardProps) {
+export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderActionCardProps) {
   const canRelease = can(ORDER_PERMISSIONS.release);
   // BE tính `onSigningPaid` từ mọi đợt ON_SIGNING. Quản lý kho thiếu quyền đọc installments vẫn cần lời giải thích.
   const payment = useOrderInstallmentsSummary(order.orderId, {
@@ -136,6 +139,7 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
           ))}
         </ObjectActions>
       )}
+      {flowSlot?.({ orderId: order.orderId, status: order.status })}
       <OrderNextStep status={order.status} />
       {onHold && <OrderHoldNotice order={order} />}
       {blockers.length > 0 && (

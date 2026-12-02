@@ -17,6 +17,7 @@ import { DestinationField, useStagingArea } from "./DestinationField";
 import { TaskCandidateSelect } from "./TaskCandidateSelect";
 
 import type { PickDestination } from "@/constants";
+import type { FulfillmentTask } from "@/features/fulfillment/types";
 
 const { fulfillment } = UI_LABELS;
 
@@ -30,12 +31,15 @@ export function CreateTaskDialog({
   onClose,
   warehouseId: tabWarehouseId,
   initialOrderId = "",
+  onCreated,
 }: {
   onClose: () => void;
   /** Kho của tab — chỉ đơn xuất từ kho này. */
   warehouseId: string;
   /** Mở từ chi tiết đơn: chọn sẵn đơn đó. */
   initialOrderId?: string;
+  /** Sau khi tạo xong (hoặc đơn đã có task): người gọi mở luôn trang nhiệm vụ đó. */
+  onCreated?: (task: FulfillmentTask) => void;
 }) {
   const canCreate = useCan(FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS.create);
   const canAssign = useCan(FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS.update);
@@ -85,7 +89,10 @@ export function CreateTaskDialog({
       return;
     }
     create.mutate(parsed.data, {
-      onSuccess: onClose,
+      onSuccess: (task) => {
+        onClose();
+        onCreated?.(task);
+      },
       onError: (error) => setServerError(fulfillmentErrorMessage(error, "create")),
     });
   };

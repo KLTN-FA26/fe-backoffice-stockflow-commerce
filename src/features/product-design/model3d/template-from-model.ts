@@ -15,12 +15,10 @@ import type {
 
 /** What a measured model cannot tell: the file rules (spec 2026-11-13 print-config §6). No margins (owner decision 2026-12-01). */
 export type TemplateDefaults = {
-  cup: { maxColors: number | null };
-  bag: { maxColors: number | null };
   minDpi: number;
   allowedFileFormats: string[];
   maxFileSizeMb: number;
-  colorMode: CustomizationTemplate["colorMode"];
+  printColor: CustomizationTemplate["printColor"];
 };
 
 /**
@@ -28,12 +26,10 @@ export type TemplateDefaults = {
  * printer; the convention document leaves them open.
  */
 export const DEFAULT_TEMPLATE_DEFAULTS: TemplateDefaults = {
-  cup: { ...PRINT_TEMPLATE_DEFAULTS.cup },
-  bag: { ...PRINT_TEMPLATE_DEFAULTS.bag },
   minDpi: PRINT_TEMPLATE_DEFAULTS.minDpi,
   allowedFileFormats: ["image/png", "image/jpeg"],
   maxFileSizeMb: PRINT_TEMPLATE_DEFAULTS.maxFileSizeMb,
-  colorMode: "CMYK",
+  printColor: PRINT_TEMPLATE_DEFAULTS.printColor,
 };
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
@@ -95,7 +91,6 @@ export function templateFromModel(
   defaults: Partial<TemplateDefaults> = {},
 ): CustomizationTemplate {
   const rules = { ...DEFAULT_TEMPLATE_DEFAULTS, ...defaults };
-  const margins = model.kind === "parametric-cup" ? rules.cup : rules.bag;
   const printAreas =
     model.kind === "parametric-cup" ? [cupArea(model)] : bagAreas(model, printMeshes);
   if (printAreas.length === 0) throw new Error("A bag template needs at least one printed face");
@@ -107,8 +102,7 @@ export function templateFromModel(
     minDpi: rules.minDpi,
     allowedFileFormats: [...rules.allowedFileFormats],
     maxFileSizeMb: rules.maxFileSizeMb,
-    colorMode: rules.colorMode,
-    maxColors: margins.maxColors,
+    printColor: rules.printColor,
     allowedFontCodes: null,
     model,
     printAreas,

@@ -2,6 +2,8 @@ const ADMIN_BASE = "/admin";
 const PORTAL_BASE = "/portal";
 /** Đoạn cuối URL trang cấu hình in; breadcrumb của topbar đọc nhãn theo đoạn này. */
 export const PRINT_CONFIG_SEGMENT = "print-config";
+/** Đoạn URL `/products/<id>/variants/<variantId>` — breadcrumb nhận ra trang biến thể. */
+export const VARIANTS_SEGMENT = "variants";
 
 export const APP_ROUTES = {
   home: "/",
@@ -44,6 +46,7 @@ export const WORKSPACE_PATHS = {
   packingTask: (taskId: string) => `packing/${id(taskId)}`,
   putBacks: "put-backs",
   moves: "moves",
+  moveCreate: "moves/create",
   cycleCounts: "cycle-counts",
   /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
   stock: "stock",
@@ -138,9 +141,12 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/products/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/products/${id}/edit`,
     list: `${ADMIN_BASE}/products`,
+    /** Trang chi tiết một biến thể (quy cách / SKU riêng). */
+    variant: (productId: string, variantId: string) =>
+      `${ADMIN_BASE}/products/${productId}/${VARIANTS_SEGMENT}/${variantId}`,
     /** Cấu hình in (model 3D) của một biến thể — chỉ sản phẩm tuỳ chỉnh; module 12. */
     printConfig: (productId: string, variantId: string) =>
-      `${ADMIN_BASE}/products/${productId}/variants/${variantId}/${PRINT_CONFIG_SEGMENT}`,
+      `${ADMIN_BASE}/products/${productId}/${VARIANTS_SEGMENT}/${variantId}/${PRINT_CONFIG_SEGMENT}`,
   },
   orders: {
     // Đơn công nợ vượt hạn mức chờ duyệt (SCRUM-427) — segment tĩnh, ưu tiên hơn [id]
@@ -193,8 +199,6 @@ export const ADMIN_ROUTES = {
   },
   /** Danh mục hãng vận chuyển (BE `CarrierController`, docs 09 §4.1). */
   carriers: `${ADMIN_BASE}/carriers`,
-  /** Nhật ký sự kiện webhook của hãng và danh sách lỗi (BE `CarrierEventController`, docs 09 §4.5). */
-  carrierEvents: `${ADMIN_BASE}/carrier-events`,
   /** Danh mục kho — BE `WarehouseController` (resource `warehouse-warehouses`, docs 06 §4.1 bước 1). */
   warehouses: {
     // Khai báo kho mới là modal trên trang này (không có route riêng)
@@ -261,6 +265,9 @@ export const ADMIN_ROUTES = {
   loadPlans: {
     list: `${ADMIN_BASE}/load-plans`,
     create: `${ADMIN_BASE}/load-plans/create`,
+    /** Màn lập mới điền sẵn kho + lô giao (`?warehouse=&shipment=`, đọc ở `useCreatePlanForm`). */
+    createFor: (warehouseId: string, shipmentId: string) =>
+      `${ADMIN_BASE}/load-plans/create?warehouse=${encodeURIComponent(warehouseId)}&shipment=${encodeURIComponent(shipmentId)}`,
     detail: (id: string) => `${ADMIN_BASE}/load-plans/${id}`,
     /** Phiếu xếp hàng in được của một xe (SCRUM-287 PR F6). */
     print: (id: string, seq: number) => `${ADMIN_BASE}/load-plans/${id}/vehicles/${seq}/print`,
@@ -272,15 +279,8 @@ export const ADMIN_ROUTES = {
   /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
-    /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
-    freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
-  /** Chuyến xe chờ duyệt giá vượt ngân sách (VC-12, BE `GET /fulfillment/freight-overrun-reviews`). */
-  freightOverruns: {
-    list: `${ADMIN_BASE}/freight-overruns`,
-    detail: (id: string) => `${ADMIN_BASE}/freight-overruns/${encodeURIComponent(id)}`,
-  },
-  /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
+  /** Tham số vận chuyển: công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */
   lots: {

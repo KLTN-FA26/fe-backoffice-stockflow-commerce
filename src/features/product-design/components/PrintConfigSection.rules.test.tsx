@@ -12,7 +12,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetPrintConfigMockStore } from "@/lib/api/mock-routes-print-configs";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { DEFAULTS_SECTION, editStored, renderSection } from "./print-config-test-utils";
+import { RULES_SECTION, editStored, renderSection } from "./print-config-test-utils";
 
 vi.setConfig({ testTimeout: 60_000 });
 configure({ asyncUtilTimeout: 45_000 });
@@ -42,7 +42,7 @@ describe("PrintConfigSection: BE PrintConfigRules before the save", () => {
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
-    await screen.findByRole("region", DEFAULTS_SECTION);
+    await screen.findByRole("region", RULES_SECTION);
     await typeInto(user, "Dung lượng tối đa mỗi ảnh (MB)", "51");
 
     await user.click(screen.getByRole("button", SAVE));

@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import {
   CARTON_LIST_COLUMNS as C,
   CARTON_LIST_LABELS as L,
@@ -7,6 +9,7 @@ import {
   CARTON_SEARCH_MIN,
   STOCK_PACKAGE_PERMISSIONS,
 } from "@/constants";
+import { INVENTORY_ROUTES } from "@/constants/inventory";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
@@ -23,13 +26,11 @@ import { cartonColumns } from "./carton-columns";
 import { cartonHeaderFilters } from "./carton-header-filters";
 import { CartonEmpty } from "./CartonEmpty";
 import { CartonToolbar } from "./CartonToolbar";
-import { CartonDetailPanel } from "./detail/CartonDetailPanel";
 import { useCartonColumns } from "./useCartonColumns";
 import { useCartonFilters } from "./useCartonFilters";
 import { useCartonWarehouses } from "./useCartonWarehouses";
 
 import type { CartonSort } from "@/constants";
-import type { CartonExtraSlot } from "../../carton-extra-slot";
 
 /** Cột bấm sắp xếp được ↔ `sort` của BE (`StockPackageSearch.SORTABLE`). */
 const SORT_OF: Partial<Record<string, CartonSort>> = {
@@ -40,7 +41,8 @@ const SORT_OF: Partial<Record<string, CartonSort>> = {
 };
 const COLUMN_OF = Object.fromEntries(Object.entries(SORT_OF).map(([key, sort]) => [sort, key]));
 
-function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
+function CartonContent() {
+  const router = useRouter();
   const columns = useCartonColumns();
   const filters = useCartonFilters(columns.pageSize);
   const canRead = useCan(STOCK_PACKAGE_PERMISSIONS.read);
@@ -49,7 +51,7 @@ function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
   const { state } = filters;
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
-  const visible = cartonColumns((row) => filters.openDetail(row.lpn)).filter(
+  const visible = cartonColumns().filter(
     (col) => col.key === C.ACTIONS || columns.visible.some((key) => key === col.key),
   );
   const searchTooShort = state.q.trim().length > 0 && state.q.trim().length < CARTON_SEARCH_MIN;
@@ -76,7 +78,7 @@ function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
               data={data.items}
               rowKey={(row) => row.lpn}
               caption={`${L.title}: ${data.totalElements}`}
-              onRowClick={(row) => filters.openDetail(row.lpn)}
+              onRowClick={(row) => router.push(INVENTORY_ROUTES.carton(row.lpn))}
               emptyState={
                 <CartonEmpty filtered={filters.hasFilters} onClearFilters={filters.reset} />
               }
@@ -105,11 +107,6 @@ function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
           </div>
         )}
       </div>
-      <CartonDetailPanel
-        lpn={state.lpn}
-        onClose={() => filters.openDetail(null)}
-        extraSlot={extraSlot}
-      />
     </>
   );
 }
@@ -119,17 +116,12 @@ function CartonContent({ extraSlot }: { extraSlot?: CartonExtraSlot }) {
  * kèm sản phẩm, trạng thái tồn, nguồn gốc, đơn đang giữ và việc đang làm (docs 20 §4.1; BE #454). Mã LPN sao chép được
  * để dán vào ô quét thay vì phải in tem.
  */
-export function CartonList({
-  extraSlot,
-}: {
-  /** Khối thêm ở đầu panel chi tiết thùng (kế hoạch v2 FE-4b — xem `carton-extra-slot.ts`). */
-  extraSlot?: CartonExtraSlot;
-}) {
+export function CartonList() {
   return (
     <PermissionBoundary permissions={[STOCK_PACKAGE_PERMISSIONS.viewPage]} variant="list">
       <div className="surface-soft">
         <h1 className="sr-only">{L.title}</h1>
-        <CartonContent extraSlot={extraSlot} />
+        <CartonContent />
       </div>
     </PermissionBoundary>
   );

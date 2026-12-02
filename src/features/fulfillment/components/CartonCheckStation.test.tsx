@@ -596,7 +596,7 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
     // Việc kế tiếp: lập kế hoạch xếp xe (S15-2) — quản lý kho có fulfillment-load-plans:CREATE
     expect(screen.getByRole("link", { name: L.complete.planLoad })).toHaveAttribute(
       "href",
-      "/admin/load-plans/create",
+      "/admin/load-plans/create?warehouse=wh-hcm-0001&shipment=s-1",
     );
   });
 

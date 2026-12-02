@@ -2,8 +2,7 @@
  * Shipping budget of a quote for the mock (HOP-DONG-API shipping-fee-2026-12-01 §1.3–§1.5, §1.8), deterministic so the
  * demo and the tests read the same numbers, in the shape of the worked example §1.13: every carton is 0,08 m³ and 5 kg;
  * a batch up to 16 m³ takes one TRUCK_5T, a larger one TRUCK_8T (32 m³ each); TRUCK_5T within Hồ Chí Minh (province 79)
- * is priced by "Ahamove" (fake environment: 1 620 000 incl. 120 000 VAT), anything else from the rental catalogue with
- * the reason recorded; a batch above 3 000 cartons is not priced. Contingency 10 %. The newest run per quote and the
+ * is priced from the rental catalogue (BE #569: no carrier price); a batch above 3 000 cartons is not priced. Contingency 10 %. The newest run per quote and the
  * snapshots of each send are kept in memory; a send matches the run by its key (the §1.8 fingerprint inputs).
  */
 
@@ -15,7 +14,6 @@ const CARTON_M3 = 0.08;
 const CARTON_KG = 5;
 const CONTINGENCY = 10;
 const MAX_BATCH_CARTONS = 3000;
-const PICKUP_PROVINCE = "79";
 const TRUCKS = {
   small: {
     vehicleTypeId: "vt-truck-5t",
@@ -32,7 +30,6 @@ const TRUCKS = {
     rental: 2_200_000,
   },
 } as const;
-const AHAMOVE = { inclVat: 1_620_000, vat: 120_000 };
 
 export interface MockBudgetInput {
   quoteId: string | null;
@@ -85,7 +82,7 @@ export function offerKey(quote: MockQuote): string | null {
 
 const round = (value: number, dp: number) => Math.round(value * 10 ** dp) / 10 ** dp;
 
-function priceBatch(batchNo: number, cartons: number, input: MockBudgetInput) {
+function priceBatch(batchNo: number, cartons: number) {
   const volumeM3 = round(cartons * CARTON_M3, 4);
   const base = { batchNo, cartons, volumeM3, weightKg: cartons * CARTON_KG, options: [] };
   if (cartons > MAX_BATCH_CARTONS)
@@ -105,30 +102,14 @@ function priceBatch(batchNo: number, cartons: number, input: MockBudgetInput) {
     vehicles,
     lastVehicleFillPercent: lastFill,
   };
-  const missing = !input.hasAddress
-    ? "NO_ADDRESS"
-    : input.provinceCode !== PICKUP_PROVINCE
-      ? "INTER_PROVINCE"
-      : truck !== TRUCKS.small
-        ? "NO_SERVICE_CODE"
-        : null;
-  const unit = missing ? truck.rental : AHAMOVE.inclVat - AHAMOVE.vat;
+  // BE #569: no carrier (Ahamove) price — every batch is priced from the rental catalogue
+  const unit = truck.rental;
   return {
     ...base,
     status: "PRICED",
     notPricedReason: null,
     chosen,
-    priceSource: missing ? "RENTAL_PRICE" : "AHAMOVE_ESTIMATE",
-    carrierPriceMissing: missing,
-    ...(missing
-      ? {}
-      : {
-          carrierCode: "AHAMOVE",
-          serviceCode: "SGN-TRUCK-5T",
-          carrierEnvironment: "FAKE",
-          unitPriceInclVat: AHAMOVE.inclVat,
-          unitVat: AHAMOVE.vat,
-        }),
+    priceSource: "RENTAL_PRICE",
     unitPriceExclVat: unit,
     costExclVat: unit * vehicles,
   };
@@ -140,7 +121,6 @@ export function computeBudget(input: MockBudgetInput, by: string | null) {
     priceBatch(
       k + 1,
       input.lines.reduce((sum, line) => sum + (line.batchCartons[k] ?? 0), 0),
-      input,
     ),
   );
   const notPriced = batches.find((batch) => batch.status === "NOT_PRICED");
@@ -174,11 +154,8 @@ export function computeBudget(input: MockBudgetInput, by: string | null) {
     computedByName: by,
     originWarehouseId: input.originWarehouseId,
     deliveryProvinceCode: input.provinceCode,
-    routeKind: !input.hasAddress
-      ? "PROVINCE_ONLY"
-      : input.provinceCode === PICKUP_PROVINCE
-        ? "INTRA_PROVINCE"
-        : "INTER_PROVINCE",
+    // BE chỉ trả PROVINCE_ONLY (chưa có địa chỉ) hoặc UNKNOWN (có địa chỉ)
+    routeKind: input.hasAddress ? "UNKNOWN" : "PROVINCE_ONLY",
     contingencyPercent: CONTINGENCY,
     status: notPriced ? "NOT_PRICED" : "PRICED",
     notPricedReason: notPriced?.notPricedReason ?? null,

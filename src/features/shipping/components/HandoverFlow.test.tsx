@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SHIPPING_ERROR_MESSAGES as ERR, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
-import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { useRejectedScansStore } from "@/features/shipping/rejected-scans-store";
 import { resetScanIds } from "@/features/shipping/scan-ids";
@@ -222,15 +221,11 @@ describe("hộp thoại bàn giao", () => {
       expect(within(dialog).queryByLabelText(H.driverName, { exact: false })).toBeNull();
     });
 
-    it("hãng đặt xe qua API chưa có tài xế: cũng nhập được ở hộp thoại, lưu qua PUT /driver (không đụng mã vận đơn) rồi ký", async () => {
+    it("chuyến chưa có tài xế: nhập được ở hộp thoại, lưu qua PUT /driver (không đụng mã vận đơn) rồi ký", async () => {
       const user = userEvent.setup();
-      const saved = noDriver({
-        carrierConnectionType: "API_BOOKING",
-        driverName: "Lê Văn Hãng",
-        version: 6,
-      });
+      const saved = noDriver({ driverName: "Lê Văn Hãng", version: 6 });
       const { put, post } = mockShippingApi(ACTORS.warehouseStaff, {
-        get: { [PATH]: () => noDriver({ carrierConnectionType: "API_BOOKING" }) },
+        get: { [PATH]: () => noDriver() },
         put: { [`${PATH}/driver`]: () => saved },
         post: { [`${PATH}/handover`]: () => ready({ status: "DISPATCHED" }) },
       });
@@ -493,7 +488,6 @@ describe("chuyến chưa có mã vận đơn (BR-23)", () => {
     await tickSignerIsDriver(user, dialog);
     expect(within(dialog).getByText(M.title)).toBeInTheDocument();
     expect(within(dialog).getByText(M.description)).toBeInTheDocument();
-    expect(within(dialog).queryByText(M.apiManaged)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: M.enter }));
     const waybill = await screen.findByRole("dialog", { name: new RegExp(W.dialog.title) });
     expect(
@@ -508,18 +502,6 @@ describe("chuyến chưa có mã vận đơn (BR-23)", () => {
     const dialog = await openDialog(user);
     await tickSignerIsDriver(user, dialog);
     expect(within(dialog).queryByText(M.title)).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: M.enter })).not.toBeInTheDocument();
-  });
-
-  it("hãng đặt xe qua API → hiện cảnh báo kèm giải thích, KHÔNG có nút nhập mã vận đơn", async () => {
-    const user = userEvent.setup();
-    renderHandover(ready({ waybillNo: undefined, carrierConnectionType: "API_BOOKING" }), () =>
-      ready(),
-    );
-    const dialog = await openDialog(user);
-    await tickSignerIsDriver(user, dialog);
-    expect(within(dialog).getByText(M.title)).toBeInTheDocument();
-    expect(within(dialog).getByText(M.apiManaged)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: M.enter })).not.toBeInTheDocument();
   });
 
@@ -569,7 +551,7 @@ describe("BE chặn cả xe (409 LOAD_HANDOVER_BLOCKED, BR-18)", () => {
     return { user, dialog, rep, ...spies };
   }
 
-  it("liệt kê từng đơn chặn: số tiền còn thiếu + đợt giao, ngày mở cửa sổ giao, đơn tạm giữ; giữ hộp thoại và các ô đã nhập", async () => {
+  it("liệt kê từng đơn chặn: số tiền còn thiếu + đợt giao, đơn tạm giữ; giữ hộp thoại và các ô đã nhập", async () => {
     const { dialog, rep } = await submitBlocked({
       orders: [
         {
@@ -579,15 +561,6 @@ describe("BE chặn cả xe (409 LOAD_HANDOVER_BLOCKED, BR-18)", () => {
           amountDue: "15000000.00",
           currency: "VND",
           deliveryBatchSeq: 2,
-        },
-        {
-          orderId: "ord-SO-3",
-          orderNumber: "SO-3",
-          reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-          amountDue: "0",
-          currency: "VND",
-          deliveryBatchSeq: 1,
-          windowStart: "2026-12-05",
         },
         {
           orderId: "ord-SO-4",
@@ -600,39 +573,19 @@ describe("BE chặn cả xe (409 LOAD_HANDOVER_BLOCKED, BR-18)", () => {
     });
     expect(await within(dialog).findByText(B.title)).toBeInTheDocument();
     const items = within(dialog).getAllByRole("listitem");
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(2);
     expect(within(items[0]!).getByRole("link", { name: "SO-2" })).toHaveAttribute(
       "href",
       "/admin/orders/ord-SO-2",
     );
     expect(items[0]).toHaveTextContent(flat(B.unpaidBatch(formatMoney(15_000_000, "VND"), 2)));
     expect(items[0]).toHaveTextContent(/15\.000\.000/);
-    expect(items[1]).toHaveTextContent(B.windowNotOpenBatch(formatDate("2026-12-05"), 1));
-    expect(items[1]).toHaveTextContent(/05\/12\/2026/);
-    expect(items[2]).toHaveTextContent(B.onHold);
+    expect(items[1]).toHaveTextContent(B.onHold);
     // Không lặp câu lỗi chung; hộp thoại còn nguyên, các ô đã nhập còn
     expect(within(dialog).queryByText(ERR.LOAD_HANDOVER_BLOCKED)).not.toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(rep).toHaveValue("Lê Văn Xế");
     expect(within(dialog).getByLabelText(H.signatureRef, { exact: false })).toHaveValue("BB-7");
-  });
-
-  it("DELIVERY_BATCH_WINDOW_NOT_OPEN không có đợt giao → câu theo ngày, không nêu đợt", async () => {
-    const { dialog } = await submitBlocked({
-      orders: [
-        {
-          orderId: "ord-SO-3",
-          orderNumber: "SO-3",
-          reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-          amountDue: "0",
-          currency: "VND",
-          windowStart: "2026-12-05",
-        },
-      ],
-    });
-    const item = await within(dialog).findByRole("listitem");
-    expect(item).toHaveTextContent(B.windowNotOpen(formatDate("2026-12-05")));
-    expect(item).not.toHaveTextContent(/Đợt giao 1/);
   });
 
   it("ORDER_BALANCE_NOT_PAID không có đợt giao → câu số tiền không nêu đợt", async () => {

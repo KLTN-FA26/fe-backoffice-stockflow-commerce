@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
 import { blockedOrder } from "@/features/shipping/__fixtures__/ftl-load";
-import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
 import { HandoverBlockedNotice } from "./HandoverBlockedNotice";
@@ -21,8 +20,7 @@ describe("HandoverBlockedNotice — một lần ký thấy đủ mọi lý do (A
       <HandoverBlockedNotice
         orders={[
           blockedOrder({
-            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"],
-            windowStart: "2026-11-20",
+            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "ORDER_INVALID_TRANSITION"],
           }),
         ]}
       />,
@@ -32,7 +30,7 @@ describe("HandoverBlockedNotice — một lần ký thấy đủ mọi lý do (A
     const reasons = within(item as HTMLElement).getAllByRole("listitem");
     expect(reasons.map((li) => li.textContent)).toEqual([
       B.unpaidBatch(formatMoney(15_000_000, "VND"), 1),
-      B.windowNotOpenBatch(formatDate("2026-11-20"), 1),
+      B.onHold,
     ]);
   });
 

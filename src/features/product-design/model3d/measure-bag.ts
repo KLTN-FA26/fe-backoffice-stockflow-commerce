@@ -92,7 +92,7 @@ export type BagAnalysis = {
 
 export function measureBag(
   faces: Partial<Record<BagCode, FaceInput>>,
-  defaults: ModelDefaults,
+  defaults: ModelDefaults & { material: BagModel["material"] },
 ): BagAnalysis {
   const issues: ModelIssue[] = [];
   const shapes: BagAnalysis["shapes"] = {};
@@ -154,7 +154,7 @@ export function measureBag(
       heightMm: widthFace.heightMm,
       topFoldMm: 0,
       handle: defaults.handle,
-      material: defaults.bagMaterial,
+      material: defaults.material,
     },
     issues,
   };

@@ -34,6 +34,12 @@ export const STOCK_STATUSES = [
 ] as const;
 
 /**
+ * Trạng thái tồn có trong ô lọc. BR-17 (docs 01 §3, chốt 2026-11-05): không theo dõi hạn dùng → không có hàng EXPIRED,
+ * nên không đưa vào lựa chọn lọc (BE vẫn trả thì bảng vẫn hiện chữ).
+ */
+export const STOCK_STATUS_FILTER_VALUES = STOCK_STATUSES.filter((status) => status !== "EXPIRED");
+
+/**
  * Chuỗi status của `StatusDot` cho trạng thái tồn (Title Case 1-1 với enum BE `StockStatus`; nhãn + màu ở
  * `lib/status-map.ts`). Docs 20 §5.1 chỉ có Inbound / Available / Quarantine — giá trị còn lại hiện nguyên văn.
  */
@@ -45,6 +51,11 @@ export const STOCK_STATUS_DISPLAY = {
   DAMAGED: "Damaged",
   EXPIRED: "Expired",
 } as const satisfies Record<(typeof STOCK_STATUSES)[number], string>;
+
+/** Enum BE → nhãn tiếng Việt từ bảng `labels`; giá trị lạ (BE mới thêm) hiện nguyên văn. */
+export function enumLabel(labels: Readonly<Record<string, string>>, value: string): string {
+  return labels[value] ?? value;
+}
 
 /** Trạng thái tồn BE → chuỗi của `StatusDot`; giá trị lạ giữ nguyên. */
 export function stockStatusDisplay(status: string): string {
@@ -152,6 +163,8 @@ export const INVENTORY_LIMITS = {
   skuMaxLength: 64,
   // Backend common.persistence.Pages.MAX_PAGE_SIZE (develop 103aa04).
   maxPageSize: 200,
+  /** Debounce ô lọc chữ trên header bảng tồn (data-table-mode-a §4.1). */
+  searchDebounceMs: 300,
 } as const;
 
 export const INVENTORY_MESSAGES = {
@@ -171,8 +184,9 @@ export const INVENTORY_ROUTES = {
   adjustments: "/admin/inventory/adjustments",
   createAdjustment: "/admin/inventory/adjustments/create",
   adjustment: (id: string) => `/admin/inventory/adjustments/${encodeURIComponent(id)}`,
-  /** Thùng hàng (LPN) — tra cứu mọi thùng (docs 20 §4.1); `?lpn=` mở sẵn chi tiết một thùng. */
+  /** Thùng hàng (LPN) — tra cứu mọi thùng (docs 20 §4.1). */
   cartons: "/admin/inventory/cartons",
+  carton: (lpn: string) => `/admin/inventory/cartons/${encodeURIComponent(lpn)}`,
   // Cách ly / gỡ cách ly thùng (docs 20 §4.8): LPN trên URL `?lpn=`.
   quarantine: "/admin/inventory/quarantine",
 } as const;
@@ -181,6 +195,9 @@ export const INVENTORY_STORAGE_KEYS = {
   movements: "stockflow:admin:movements:config",
   adjustments: "stockflow:admin:inventory:adjustments:config",
   recentMoves: "stockflow:admin:warehouse-map:moves:config",
+  /** Cột đang hiện của hai bảng kho (backoffice-erp-ui A3, "Ẩn hiện cột") — tách khỏi key cỡ trang. */
+  movementColumns: "stockflow:admin:movements:columns",
+  adjustmentColumns: "stockflow:admin:inventory:adjustments:columns",
 } as const;
 
 export const INVENTORY_PAGE_SIZES = [10, 15, 20, 50] as const;
@@ -188,10 +205,11 @@ export const INVENTORY_LABELS = {
   movementTitle: "Lịch sử biến động tồn kho",
   skuMovementsTitle: "Biến động gần đây",
   // BE `GET /inventory/movements` chưa lọc theo kho (`location` khớp đúng một mã vị trí)
-  skuMovementsAllWarehousesTitle: "Biến động gần đây (mọi kho)",
   movementSubtitle: "Sổ kho theo SKU và vị trí — số lượng theo đơn vị cơ sở của SKU.",
   adjustmentTitle: "Điều chỉnh tồn kho",
   createAdjustment: "Tạo điều chỉnh",
+  createAdjustmentAria: "Tạo mới phiếu điều chỉnh tồn",
+  createAdjustmentTooltip: "Tạo phiếu điều chỉnh tồn",
   adjustmentDetail: "Chi tiết điều chỉnh",
   adjustmentNumber: "Mã điều chỉnh",
   adjustmentReason: "Lý do điều chỉnh",
@@ -242,6 +260,12 @@ export const INVENTORY_LABELS = {
   location: "Vị trí",
   movementType: "Loại biến động",
   all: "Tất cả",
+  // BE `location` khớp ĐÚNG một mã vị trí (sổ kho: vị trí nguồn hoặc đích)
+  locationFilter: "Vị trí — nhập đúng mã",
+  optionSearch: "Tìm…",
+  optionEmpty: "Không có lựa chọn",
+  summaryColumns: "Cột hiển thị",
+  viewDetail: "Xem chi tiết",
   apply: "Áp dụng bộ lọc",
   reset: "Bỏ bộ lọc",
   noMovements: "Chưa có biến động tồn kho",
@@ -287,20 +311,72 @@ export const INVENTORY_LABELS = {
   atp: "ATP",
   noStockLevels: "SKU này không có tồn kho",
   noStockLevelsDescription: "Kiểm tra lại mã SKU hoặc phạm vi kho bạn được xem.",
-  viewWarehouse: "Xem chi tiết",
-  viewingWarehouse: "Đang xem",
+  /** Ô chọn kho ở thanh tiêu đề mục "Tồn theo vị trí và lô" — mặc định kho đầu tiên của bảng "Tồn theo kho". */
+  warehousePicker: "Chọn kho",
   directoryLoading: "Đang xác định kho",
   directoryUnavailable: "Không tải được danh mục kho",
   directoryForbidden: "Không có quyền xem danh mục kho",
   warehouseUnresolved: "Không tìm thấy kho này trong danh mục kho",
   warehouseDetailUnavailable: "Chưa xác định được kho nên chưa xem được chi tiết vị trí và ATP.",
   stockItemsTitle: "Tồn theo vị trí và lô",
-  stockItemsSort: "Sắp xếp theo thời điểm nhận, nhận trước lên trước — do máy chủ sắp xếp.",
+  stockItemsLpns: "LPN",
+  stockItemsLpnsTruncated:
+    "Kho có nhiều thùng của SKU này hơn số tải được — dòng thiếu LPN tra ở màn Thùng hàng.",
+  // Lọc trên header bảng tồn theo vị trí và lô (backoffice-erp-ui A5): vị trí / lô / trạng thái là tham số BE
+  stockItemsFilter: {
+    placeholder: (label: string) => `Lọc theo ${label.toLocaleLowerCase("vi")}…`,
+    statusSearch: "Tìm trạng thái…",
+    statusNone: "Không có trạng thái",
+    lpnPageOnly: "Lọc LPN chỉ trong trang đang xem.",
+    pageOnly: "Lọc theo đơn / vị trí / lô chỉ trong trang đang xem.",
+    holdsEmptyTitle: "Không có giữ chỗ khớp bộ lọc",
+    movementsEmptyTitle: "Không có biến động khớp bộ lọc",
+    statusPageOnly: "Lọc trạng thái chỉ trong trang đang xem.",
+    typeSearch: "Tìm loại biến động…",
+    typeNone: "Không có loại",
+    emptyTitle: "Không có dòng tồn khớp bộ lọc",
+    clear: "Bỏ bộ lọc",
+  },
+  /** Trạng thái tồn BE → chữ (docs 20 §5.1; giá trị ngoài docs dịch theo nghĩa enum). */
+  stockStatusLabel: {
+    INBOUND: "Hàng vào",
+    AVAILABLE: "Khả dụng",
+    QUARANTINE: "Cách ly",
+    BLOCKED: "Bị chặn",
+    DAMAGED: "Hư hỏng",
+    EXPIRED: "Hết hạn",
+  },
+  /** BE `StockMovement.referenceType` (chứng từ sinh dòng sổ) → chữ; giá trị lạ hiện nguyên văn. */
+  movementReferenceLabel: {
+    GOODS_RECEIPT: "Phiếu nhận",
+    GOODS_RECEIPT_LINE: "Dòng phiếu nhận",
+    RETURN_RECEIPT: "Phiếu nhập hàng hoàn",
+    PUTAWAY_TASK: "Việc cất hàng",
+    MOVE_TASK: "Lệnh di chuyển",
+    PICK_LINE: "Dòng lấy hàng",
+    CARTON_CHECK: "Kiểm thùng",
+    COUNT_LINE: "Dòng kiểm kê",
+    STOCK_ADJUSTMENT: "Phiếu điều chỉnh",
+    QC_INSPECTION: "Kiểm tra chất lượng",
+    STOCK_PACKAGE: "Thùng hàng",
+    EXPIRY_SWEEP: "Quét hết hạn",
+  },
+  /** BE `ReservationStatus` → chữ. */
+  reservationStatusLabel: {
+    HELD: "Đang giữ",
+    CONSUMED: "Đã lấy hàng",
+    RELEASED: "Đã nhả",
+    EXPIRED: "Hết hạn giữ",
+  },
+  /** BE `ReleaseReason` → chữ. */
+  releaseReasonLabel: {
+    ORDER_CANCELLED: "Đơn bị huỷ",
+    PAYMENT_FAILED: "Thanh toán thất bại",
+    RESERVATION_EXPIRED: "Hết hạn giữ chỗ",
+    MANUAL_OVERRIDE: "Nhả thủ công",
+  },
   receivedAt: "Thời điểm nhận",
   noStockItems: "Kho này không còn dòng tồn nào của SKU",
-  atpTitle: "ATP — có thể hứa bán",
-  atpLoading: "Đang tải ATP",
-  atpZero: "Không còn hàng có thể hứa bán tại kho này.",
   reservationsTitle: "Giữ chỗ",
   order: "Mã đơn hàng",
   reservedAt: "Giữ lúc",

@@ -153,11 +153,10 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     expect(screen.getByText(/Đang xem: mọi nhiệm vụ của kho/)).toBeInTheDocument();
   });
 
-  it("lọc Mã task trên header cột: thu hẹp trang đang xem, chip 'Tìm trong cột', không gọi lại API; X trả lại dòng", async () => {
+  it("lọc Mã task trên header cột: gửi BE `search`, chip 'Tìm trong cột'; X trả lại dòng", async () => {
     const user = userEvent.setup();
     const { get } = renderList(<PickingList />, IDENTITIES.warehouseStaff);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    const calls = get.mock.calls.length;
     await user.click(screen.getByRole("button", { name: `Lọc ${FIELD.task}` }));
     await user.type(
       await screen.findByPlaceholderText(FILTER.columnSearch(FIELD.task)),
@@ -168,7 +167,8 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     );
     expect(screen.getByText(FILTER.noMatchTitle)).toBeInTheDocument();
     expect(screen.getByText(new RegExp(FILTER.pageScope))).toBeInTheDocument();
-    expect(get.mock.calls.length).toBe(calls);
+    // WF-04 #13: BE tìm trên toàn bộ danh sách (mã task hoặc số đơn), không chỉ trang đang xem
+    await waitFor(() => expect(lastListParams(get)).toMatchObject({ search: "khong-co" }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.summaryColumnSearch}` }));
     expect(await screen.findByRole("link", { name: "3F4A5B6C" })).toBeInTheDocument();

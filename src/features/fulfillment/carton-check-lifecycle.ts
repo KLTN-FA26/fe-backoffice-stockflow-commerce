@@ -15,6 +15,7 @@
 import {
   CARTON_STATUS,
   FULFILLMENT_PACKAGE_PERMISSIONS,
+  FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS,
   FULFILLMENT_PACKING_PERMISSIONS,
   PACK_STATUS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -45,6 +46,8 @@ export interface CartonCheckAccess {
   canWork: boolean;
   /** In lại nhãn: phiên In Progress hoặc Completed, và là người bắt đầu hoặc quản lý kho. */
   canReprint: boolean;
+  /** Giao phiên đang làm cho nhân viên kho khác (packing-assignment:UPDATE — quản lý kho, docs 08 BR-12). */
+  canHandOver: boolean;
   /** Đang có người khác kiểm và người này không có quyền tiếp quản → chỉ xem (BE `PACKING_TAKEN`). */
   takenByOther: boolean;
   /** Quản lý kho thao tác trong phiên của người khác. */
@@ -78,6 +81,7 @@ export function cartonCheckAccess(
     canStart: canPack && session.status === PACK_STATUS.PENDING,
     canWork: canPack && inProgress && mayAct,
     canReprint: canPack && (inProgress || session.status === PACK_STATUS.COMPLETED) && mayAct,
+    canHandOver: inProgress && actor.can(FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS.update),
     takenByOther: canPack && inProgress && !isOwner && !canTakeOver,
     managerAssist: canPack && inProgress && canTakeOver && !isOwner && !!session.startedBy,
     canPrint: actor.can(PACKING.read),

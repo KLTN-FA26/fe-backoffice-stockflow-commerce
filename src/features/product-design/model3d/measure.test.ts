@@ -2,7 +2,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { BufferAttribute, BufferGeometry, Group, Mesh, type Object3D } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  type Object3D,
+} from "three";
 import { describe, expect, it } from "vitest";
 
 import { MODEL3D_LIMITS } from "@/constants/numbers";
@@ -95,8 +103,27 @@ function rootOf(...meshes: Object3D[]): Group {
   return root;
 }
 
+/**
+ * The hand-built meshes below carry no material name; a file must name its stock `stock:<code>` (kltn-docs 01 §4.10,
+ * 2026-12-02). Give each unnamed one the usual stock of its kind, so the geometry tests read as before; the stock rules
+ * have tests of their own that build the material themselves.
+ */
+function withStock(root: Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    const material: unknown = object.material;
+    if (material instanceof Material && material.name !== "") return;
+    const name = String(object.userData?.name ?? object.name);
+    const bag = /FRONT|BACK|LEFT|RIGHT/.test(name);
+    object.material = new MeshBasicMaterial({
+      name: bag ? "stock:kraft-brown" : "stock:paper-white",
+    });
+  });
+}
+
 /** measureModel, plus: every model it returns satisfies the zod model schema. */
 function measure(...args: Parameters<typeof measureModel>) {
+  withStock(args[0]);
   const r = measureModel(...args);
   if (r.model) {
     const schema = r.model.kind === "parametric-cup" ? cupModelSchema : bagModelSchema;
@@ -278,7 +305,7 @@ describe("measureModel: cup", () => {
       rimMm: 0,
       bandTopOffsetMm: 0,
       bandBottomOffsetMm: 0,
-      material: DEFAULT_MODEL_DEFAULTS.cupMaterial,
+      material: "paper-white",
     });
     expect(cupModelSchema.safeParse(r.model).success).toBe(true);
   });
@@ -316,9 +343,26 @@ describe("measureModel: cup", () => {
     });
   });
 
-  it("takes caller defaults for what a model cannot tell", () => {
-    const r = measure(rootOf(cupBody()), undefined, { cupMaterial: "kraft" });
-    expect(r.model).toMatchObject({ material: "kraft" });
+  describe("the stock is read from the file's stock:<code> (kltn-docs 01 §4.10, 2026-12-02)", () => {
+    const stocked = (mesh: Mesh, name: string) => {
+      mesh.material = new MeshBasicMaterial({ name });
+      return mesh;
+    };
+
+    it("takes the cup's material from its print mesh, PP included", () => {
+      const r = measureModel(rootOf(stocked(cupBody(), "stock:pp")));
+      expect(r.issues).toEqual([]);
+      expect(r.model).toMatchObject({ kind: "parametric-cup", material: "pp" });
+    });
+
+    it("refuses a print mesh with no stock: or an unknown code, with no model", () => {
+      const missing = measureModel(rootOf(stocked(cupBody(), "paper-print")));
+      expect(missing.issues.map((i) => i.code)).toEqual(["MATERIAL_MISSING"]);
+      expect(missing.model).toBeNull();
+      const unknown = measureModel(rootOf(stocked(cupBody(), "stock:glass")));
+      expect(unknown.issues.map((i) => i.code)).toEqual(["MATERIAL_UNKNOWN"]);
+      expect(unknown.model).toBeNull();
+    });
   });
 
   it("measures the rim: twice the farthest a vertex above the band stands out of the cone", () => {
@@ -465,9 +509,23 @@ describe("measureModel: bag", () => {
       heightMm: expect.closeTo(160, 1),
       topFoldMm: 0,
       handle: DEFAULT_MODEL_DEFAULTS.handle,
-      material: DEFAULT_MODEL_DEFAULTS.bagMaterial,
+      material: "kraft-brown",
     });
     expect(bagModelSchema.safeParse(r.model).success).toBe(true);
+  });
+
+  it("refuses faces on different stocks: a bag is one stock (kltn-docs 01 §4.10, 2026-12-02)", () => {
+    const faces = allBag();
+    faces.forEach((face, i) => {
+      face.material = new MeshBasicMaterial({
+        name: i === 0 ? "stock:kraft-white" : "stock:kraft-brown",
+      });
+    });
+    const r = measureModel(rootOf(...faces));
+    expect(r.issues.map((i) => i.code)).toEqual(["MATERIAL_MISMATCH"]);
+    expect(r.model).toBeNull();
+    // each face is still sized
+    expect(r.printMeshes.every((m) => m.shape !== null)).toBe(true);
   });
 
   it("gives each face its own shape", () => {

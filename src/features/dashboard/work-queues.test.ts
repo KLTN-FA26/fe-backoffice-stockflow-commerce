@@ -116,18 +116,8 @@ describe("hàng việc theo bảng §E2", () => {
       expect(row.params.responsibleToMe, row.key).toBeUndefined();
   });
 
-  it("VC-12: Quản lý kinh doanh có hàng 'Chuyến xe chờ duyệt vượt ngân sách' — đếm status=REQUESTED, cần READ + APPROVE", () => {
-    const freight = rowsOf("sales-lead").find((row) => row.key === "freight-overrun-pending");
-    expect(freight).toMatchObject({
-      path: "/fulfillment/freight-overrun-reviews",
-      params: { status: "REQUESTED" },
-      route: "/admin/freight-overruns",
-      field: "totalElements",
-      permissions: ["fulfillment-freight-overruns:READ", "fulfillment-freight-overruns:APPROVE"],
-    });
-    expect(freight && workQueueHref(freight)).toBe("/admin/freight-overruns?status=REQUESTED");
-    // Kinh doanh và Kế toán không có hàng này
-    for (const profile of ["sales", "finance"] as const)
+  it("BE #569: không còn hàng 'Chuyến xe chờ duyệt vượt ngân sách' ở hồ sơ nào", () => {
+    for (const profile of PROFILES)
       expect(rowsOf(profile).some((row) => row.key === "freight-overrun-pending")).toBe(false);
   });
 

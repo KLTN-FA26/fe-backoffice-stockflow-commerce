@@ -5,7 +5,7 @@ import { MODEL3D_MEASURE_DETAILS } from "@/constants/labels-model3d";
 import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
-import { type BandShape, type ModelDefaults, round2 } from "./measure-types";
+import { type BandShape, round2 } from "./measure-types";
 import { angularIntervals, mostlyInward, widestHoleDeg } from "./measure-winding";
 
 import type { CupModel } from "./model-types";
@@ -152,7 +152,7 @@ export function cupModelOf(
   band: Band,
   modelTopYMm: number,
   modelPoints: readonly Vector3[],
-  defaults: Pick<ModelDefaults, "cupMaterial">,
+  material: CupModel["material"],
 ): { model: CupModel | null; closes: "base" | "rim" | null } {
   const height = Math.max(modelTopYMm, band.topYMm);
   const slope = (band.topDiameterMm - band.bottomDiameterMm) / (band.topYMm - band.bottomYMm);
@@ -177,7 +177,7 @@ export function cupModelOf(
       rimMm: round2(outside * 2),
       bandTopOffsetMm: round2(Math.max(0, slant * (1 - band.topYMm / height))),
       bandBottomOffsetMm: round2(Math.max(0, (slant * band.bottomYMm) / height)),
-      material: defaults.cupMaterial,
+      material,
     },
   };
 }

@@ -124,14 +124,14 @@ function withUnits(ids: { productId: string; variantId: string }, carton: boolea
 }
 
 describe("VariantPrintConfig — quy cách thùng (preflight CARTON_SPEC_MISSING)", () => {
-  it("a variant without a packing unit warns that customers cannot submit, with the way to the product", async () => {
+  it("a variant without a packing unit warns that customers cannot submit, with the way to the variant's page", async () => {
     await setStatus(SEED.productId, "Approved");
     withUnits(SEED, false);
     const warning = await screen.findByText(PRINT_CONFIG_PAGE_LABELS.cartonMissing.title);
     expect(warning).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: PRINT_CONFIG_PAGE_LABELS.cartonMissing.link }),
-    ).toHaveAttribute("href", ADMIN_ROUTES.products.detail(SEED.productId));
+    ).toHaveAttribute("href", ADMIN_ROUTES.products.variant(SEED.productId, SEED.variantId));
   });
 
   it("a variant with a carton says nothing about it", async () => {

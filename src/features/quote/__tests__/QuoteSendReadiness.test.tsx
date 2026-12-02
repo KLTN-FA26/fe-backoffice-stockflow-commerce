@@ -179,7 +179,7 @@ describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
     );
     expect(budgetSnapshot).toHaveTextContent("Phí vận chuyển gửi khách420.000");
     expect(budgetSnapshot).toHaveTextContent("-20.000 ₫ (-4,55%)");
-    expect(budgetSnapshot).toHaveTextContent("Giá Ahamove");
+    expect(budgetSnapshot).toHaveTextContent("Bảng giá thuê xe");
     expect(legacy).toHaveTextContent("40 thùng");
     expect(legacy).toHaveTextContent("Không có số xe");
     // A sent quote is not estimated again.

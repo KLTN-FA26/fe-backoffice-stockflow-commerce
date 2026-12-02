@@ -57,10 +57,11 @@ export function VariantPrintConfig({
   );
   const cartonMissing = units.data !== undefined && !units.data.some(isCartonCandidate);
 
-  // Breadcrumb của topbar: "Sản phẩm & SKU / <mã sản phẩm> / Cấu hình in" — mã sản phẩm (như trang chi tiết sản
+  // Breadcrumb của topbar: "Sản phẩm & SKU / <mã sản phẩm> / <SKU> / Cấu hình in" — mã sản phẩm (như trang chi tiết sản
   // phẩm đặt) thay UUID, là link quay về sản phẩm; đoạn cuối URL `print-config` mang tên trang.
   useBreadcrumbLabel(productId, product?.code);
   useBreadcrumbLabel(PRINT_CONFIG_SEGMENT, TEXT.pageTitle);
+  useBreadcrumbLabel(variantId, variant?.sku);
 
   if (productQuery.isLoading || variantsQuery.isLoading || permissions.isPending)
     return <PageSkeleton variant="detail" />;
@@ -121,7 +122,7 @@ export function VariantPrintConfig({
             <Alert tone="warning" title={TEXT.cartonMissing.title}>
               {TEXT.cartonMissing.description}{" "}
               <Link
-                href={ADMIN_ROUTES.products.detail(productId)}
+                href={ADMIN_ROUTES.products.variant(productId, variantId)}
                 className="text-accent-text underline-offset-2 hover:underline"
               >
                 {TEXT.cartonMissing.link}

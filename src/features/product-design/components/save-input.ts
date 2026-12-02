@@ -43,14 +43,14 @@ export function withDefaults(
   model: CupModel | BagModel,
   d: PrintDefaultsValues,
 ): CupModel | BagModel {
+  // The material is the file's (`stock:<code>`, kltn-docs 01 §4.10 2026-12-02): kept as measured, never a default.
   return model.kind === "parametric-cup"
-    ? { ...model, material: d.cupMaterial }
+    ? model
     : {
         ...model,
         heightMm: bagHeightFor(model, d.topFoldMm),
         topFoldMm: d.topFoldMm,
         handle: d.handle,
-        material: d.bagMaterial,
       };
 }
 
@@ -79,11 +79,9 @@ export function templateOfSource({ source, stored, defaults }: Omit<BuildSaveArg
   // never the stored values again: a save sends what the screen shows.
   const template = templateFromModel(model, areas, {
     minDpi: defaults.minDpi,
-    colorMode: defaults.colorMode,
+    printColor: defaults.printColor,
     allowedFileFormats: defaults.allowedFileFormats,
     maxFileSizeMb: defaults.maxFileSizeMb,
-    cup: { maxColors: defaults.maxColors },
-    bag: { maxColors: defaults.maxColors },
   });
   return { base, model, template };
 }
@@ -110,10 +108,9 @@ export function buildSaveInput({
       code: identity?.code ?? fresh.code,
       name: identity?.name ?? fresh.name,
       minDpi: template.minDpi,
-      colorMode: template.colorMode,
+      printColor: template.printColor,
       allowedFileFormats: template.allowedFileFormats,
       maxFileSizeMb: template.maxFileSizeMb,
-      maxColors: template.maxColors,
       allowedFontCodes: defaults.allowedFontCodes,
       model,
       printAreas: template.printAreas.map(({ code, name }) => ({ code, name })),
