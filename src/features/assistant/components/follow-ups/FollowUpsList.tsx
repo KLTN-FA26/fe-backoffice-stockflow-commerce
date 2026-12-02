@@ -19,6 +19,7 @@ import { AssistantListNoData, AssistantListNoMatch } from "../AssistantListEmpty
 import { AssistantListToolbar, columnSearchParts } from "../AssistantListToolbar";
 import { useListColumns } from "../useListColumns";
 import {
+  DEFAULT_FOLLOW_UP_COLUMNS,
   FOLLOW_UP_COLUMN_ORDER,
   LOCKED_FOLLOW_UP_COLUMNS,
   REASON_OPTIONS,
@@ -40,6 +41,7 @@ function FollowUpsContent() {
     ASSISTANT_STORAGE_KEYS.followUpsConfig,
     FOLLOW_UP_COLUMN_ORDER,
     LOCKED_FOLLOW_UP_COLUMNS,
+    DEFAULT_FOLLOW_UP_COLUMNS,
   );
   const [drafting, setDrafting] = useState<FollowUpItem | null>(null);
   const { filters } = state;

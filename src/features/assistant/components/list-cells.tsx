@@ -38,6 +38,28 @@ export function OptionalText({
   return <span className={mono ? CELL.ref : CELL.name}>{value}</span>;
 }
 
+/**
+ * Tên dài (khách hàng, nhà sản xuất, tên đợt): một dòng, cắt bằng "…", tên đủ ở `title` — để cột mặc định vừa 1366px
+ * (data-table-mode-a) mà không mất chữ.
+ */
+export function TruncatedText({
+  value,
+  className = CELL.name,
+  width = "max-w-44",
+}: {
+  value: string | null | undefined;
+  className?: string;
+  /** Độ rộng tối đa (class Tailwind). */
+  width?: string;
+}) {
+  if (!value) return <EmptyCell />;
+  return (
+    <span title={value} className={`block truncate ${width} ${className}`}>
+      {value}
+    </span>
+  );
+}
+
 /** Ô lọc chữ trên header cột (backoffice-erp-ui A5). */
 export function textHeaderFilter(label: string, value: string, onChange: (next: string) => void) {
   return (

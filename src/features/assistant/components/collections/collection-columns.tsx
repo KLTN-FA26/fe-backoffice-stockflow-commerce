@@ -9,7 +9,13 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 
 import { labelOf, priorityTone } from "../../selectors";
-import { CodeCell, multiHeaderFilter, OptionalText, textHeaderFilter } from "../list-cells";
+import {
+  CodeCell,
+  multiHeaderFilter,
+  OptionalText,
+  textHeaderFilter,
+  TruncatedText,
+} from "../list-cells";
 
 import type { ReactNode } from "react";
 import type { CollectionColumn } from "@/constants/assistant-lists";
@@ -22,19 +28,47 @@ const col = COLLECTIONS_LABELS.column;
 export const COLLECTION_COLUMN_ORDER: readonly CollectionColumn[] = Object.values(C);
 /** Hợp đồng là mã của dòng (link sang đợt) — luôn hiện. */
 export const LOCKED_COLLECTION_COLUMNS: readonly CollectionColumn[] = [C.CONTRACT];
+/** Cột phải thấy ngay, không cuộn (vòng sửa 1, mục 1): tiền còn phải thu, hạn, số ngày quá hạn, mức ưu tiên. */
+export const REQUIRED_COLLECTION_COLUMNS: readonly CollectionColumn[] = [
+  C.AMOUNT_DUE,
+  C.DUE_DATE,
+  C.DAYS_OVERDUE,
+  C.PRIORITY,
+];
+/**
+ * Cột mặc định vừa khung 1366px (data-table-mode-a: không cuộn ngang). Mã đơn gộp làm dòng thứ hai của ô hợp đồng;
+ * người phụ trách và "Vì sao" (câu dài) tắt mặc định — bật lại qua "Chọn cột hiển thị".
+ */
+export const DEFAULT_COLLECTION_COLUMNS: readonly CollectionColumn[] = [
+  C.CONTRACT,
+  C.CUSTOMER,
+  C.INSTALLMENT,
+  ...REQUIRED_COLLECTION_COLUMNS,
+];
 
 export const PRIORITY_OPTIONS = ASSISTANT_PRIORITIES.map((value) => ({
   value,
   label: ASSISTANT_PRIORITY_LABELS[value],
 }));
 
-/** Cột bảng "Cần thu" (contract §2.2). Tiền: BE trả VND nguyên (contract §0), mono tabular căn phải. */
-export function collectionColumns(): ColumnDef<CollectionItem>[] {
+/**
+ * Cột bảng "Cần thu" (contract §2.2). Tiền: BE trả VND nguyên (contract §0), mono tabular căn phải. `visible`: khi cột
+ * "Đơn hàng" tắt, mã đơn hiện làm dòng thứ hai của ô hợp đồng (không mất thông tin, không thêm cột).
+ */
+export function collectionColumns(
+  visible: readonly CollectionColumn[] = COLLECTION_COLUMN_ORDER,
+): ColumnDef<CollectionItem>[] {
+  const orderInContract = !visible.includes(C.ORDER);
   return [
     {
       key: C.CONTRACT,
       header: col.contract,
-      cell: (row) => <CodeCell code={row.contractNumber} href={row.href} />,
+      cell: (row) => (
+        <div className="flex flex-col">
+          <CodeCell code={row.contractNumber} href={row.href} />
+          {orderInContract && <span className={CELL.ref}>{row.orderNumber}</span>}
+        </div>
+      ),
     },
     {
       key: C.ORDER,
@@ -44,7 +78,7 @@ export function collectionColumns(): ColumnDef<CollectionItem>[] {
     {
       key: C.CUSTOMER,
       header: col.customer,
-      cell: (row) => <OptionalText value={row.customer.name} />,
+      cell: (row) => <TruncatedText value={row.customer.name} />,
     },
     {
       key: C.SALESPERSON,
@@ -54,7 +88,7 @@ export function collectionColumns(): ColumnDef<CollectionItem>[] {
     {
       key: C.INSTALLMENT,
       header: col.installment,
-      cell: (row) => <span className={CELL.text}>{row.label}</span>,
+      cell: (row) => <TruncatedText value={row.label} className={CELL.text} width="max-w-40" />,
     },
     {
       key: C.AMOUNT_DUE,

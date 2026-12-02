@@ -6,11 +6,21 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ASSISTANT_API, ASSISTANT_PERMISSIONS } from "@/constants/assistant";
+import {
+  ASSISTANT_API,
+  ASSISTANT_PERMISSIONS,
+  ASSISTANT_STORAGE_KEYS,
+} from "@/constants/assistant";
+import { FOLLOW_UPS_LABELS } from "@/constants/labels-assistant-lists";
 import { ApiError } from "@/lib/api/error";
 
 import { draftFixture, followUpsFixture } from "../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../__fixtures__/render";
+import {
+  DEFAULT_FOLLOW_UP_COLUMNS,
+  FOLLOW_UP_COLUMN_ORDER,
+  REQUIRED_FOLLOW_UP_COLUMNS,
+} from "./follow-up-columns";
 import { FollowUpsList } from "./FollowUpsList";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -71,6 +81,11 @@ afterEach(() => {
 
 describe("FollowUpsList — tải và hiển thị", () => {
   it("gấp nhất lên đầu; nhà sản xuất null → —; lý do là chip; thùng đã nhận / tổng; đơn bị ảnh hưởng", async () => {
+    // Bật mọi cột ("Đợt bị ảnh hưởng" tắt mặc định từ vòng sửa 1) để kiểm đủ nội dung từng ô
+    localStorage.setItem(
+      ASSISTANT_STORAGE_KEYS.followUpsConfig,
+      JSON.stringify({ visibleColumns: FOLLOW_UP_COLUMN_ORDER }),
+    );
     setup();
     expect(await screen.findByRole("link", { name: LATE_CODE })).toHaveAttribute(
       "href",
@@ -189,5 +204,28 @@ describe("FollowUpsList — lọc header và menu", () => {
     expect(await within(dialog).findByLabelText("Nội dung nháp")).toHaveValue(draftFixture.text);
     expect(post).toHaveBeenCalledWith(DRAFT_URL);
     expect(within(dialog).queryByRole("button", { name: /gửi/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("FollowUpsList — cột mặc định vừa 1366px (vòng sửa 1, mục 1)", () => {
+  const col = FOLLOW_UPS_LABELS.column;
+
+  it("cột bắt buộc (hạn hoàn thành, số ngày trễ, đã nhận / tổng) nằm trong bộ mặc định", () => {
+    for (const required of REQUIRED_FOLLOW_UP_COLUMNS)
+      expect(DEFAULT_FOLLOW_UP_COLUMNS).toContain(required);
+    expect(DEFAULT_FOLLOW_UP_COLUMNS).not.toContain("affects");
+  });
+
+  it("mặc định: header đúng bộ cột mặc định + Thao tác; nhà sản xuất cắt '…' kèm title", async () => {
+    setup();
+    await screen.findByRole("link", { name: LATE_CODE });
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
+    expect(headers).toEqual(
+      expect.arrayContaining([col.expectedCompletion, col.daysLate, col.cartons]),
+    );
+    expect(headers.some((h) => h?.includes(col.affects))).toBe(false);
+    const producer = screen.getByText("Xưởng In Hoà Bình");
+    expect(producer).toHaveAttribute("title", "Xưởng In Hoà Bình");
+    expect(producer).toHaveClass("truncate");
   });
 });

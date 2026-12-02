@@ -6,11 +6,21 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ASSISTANT_API, ASSISTANT_PERMISSIONS } from "@/constants/assistant";
+import {
+  ASSISTANT_API,
+  ASSISTANT_PERMISSIONS,
+  ASSISTANT_STORAGE_KEYS,
+} from "@/constants/assistant";
+import { COLLECTIONS_LABELS } from "@/constants/labels-assistant-lists";
 import { ApiError } from "@/lib/api/error";
 
 import { collectionsFixture, draftFixture } from "../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../__fixtures__/render";
+import {
+  COLLECTION_COLUMN_ORDER,
+  DEFAULT_COLLECTION_COLUMNS,
+  REQUIRED_COLLECTION_COLUMNS,
+} from "./collection-columns";
 import { CollectionsList } from "./CollectionsList";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -58,6 +68,11 @@ afterEach(() => {
 
 describe("CollectionsList — tải và hiển thị", () => {
   it("xếp theo ưu tiên (Cao trước), mã mono có link sang đợt, tiền VND, lý do là câu BE, khách vắng → —", async () => {
+    // Bật mọi cột (cột "Vì sao" tắt mặc định từ vòng sửa 1) để kiểm đủ nội dung từng ô
+    localStorage.setItem(
+      ASSISTANT_STORAGE_KEYS.collectionsConfig,
+      JSON.stringify({ visibleColumns: COLLECTION_COLUMN_ORDER }),
+    );
     setup();
     const contract = await screen.findByRole("link", { name: "HD-20261101-000045-1" });
     expect(contract).toHaveAttribute("href", SECOND?.href);
@@ -213,5 +228,44 @@ describe("CollectionsList — menu ⋯ và nháp nhắc nợ", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: /Soạn nháp/ }));
     expect(await within(dialog).findByText(/Trợ lý đang tắt/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /Soạn nháp/ })).toBeDisabled();
+  });
+});
+
+describe("CollectionsList — cột mặc định vừa 1366px (vòng sửa 1, mục 1)", () => {
+  const col = COLLECTIONS_LABELS.column;
+
+  it("cột bắt buộc (còn phải thu, hạn, ngày quá hạn, ưu tiên) nằm trong bộ mặc định", () => {
+    for (const required of REQUIRED_COLLECTION_COLUMNS)
+      expect(DEFAULT_COLLECTION_COLUMNS).toContain(required);
+    expect(DEFAULT_COLLECTION_COLUMNS).not.toContain("order");
+    expect(DEFAULT_COLLECTION_COLUMNS).not.toContain("salesperson");
+    expect(DEFAULT_COLLECTION_COLUMNS).not.toContain("why");
+  });
+
+  it("mặc định: header đúng bộ cột mặc định; mã đơn là dòng 2 của ô hợp đồng; khách cắt '…' kèm title", async () => {
+    setup();
+    await screen.findByRole("link", { name: "HD-20261101-000045-1" });
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim() ?? "");
+    for (const label of [col.amountDue, col.dueDate, col.daysOverdue, col.priority])
+      expect(headers.some((h) => h.includes(label))).toBe(true);
+    for (const hidden of [col.order, col.salesperson, col.why])
+      expect(headers.some((h) => h.startsWith(hidden))).toBe(false);
+    const row = rowOf("HD-20261101-000045-1");
+    expect(row).toHaveTextContent(SECOND?.orderNumber ?? "");
+    const name = FIRST?.customer.name ?? "";
+    expect(name).not.toBe("");
+    const firstRow = rowOf(FIRST?.contractNumber ?? "");
+    expect(within(firstRow).getByTitle(name)).toHaveClass("truncate");
+  });
+
+  it("bật lại cột Đơn hàng → mã đơn thành cột riêng, ô hợp đồng không lặp lại", async () => {
+    localStorage.setItem(
+      ASSISTANT_STORAGE_KEYS.collectionsConfig,
+      JSON.stringify({ visibleColumns: [...DEFAULT_COLLECTION_COLUMNS, "order"] }),
+    );
+    setup();
+    await screen.findByRole("link", { name: "HD-20261101-000045-1" });
+    const row = rowOf("HD-20261101-000045-1");
+    expect(within(row).getAllByText(SECOND?.orderNumber ?? "")).toHaveLength(1);
   });
 });

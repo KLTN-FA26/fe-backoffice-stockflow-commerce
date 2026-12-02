@@ -20,6 +20,7 @@ import { AssistantListToolbar, columnSearchParts } from "../AssistantListToolbar
 import { useListColumns } from "../useListColumns";
 import {
   COLLECTION_COLUMN_ORDER,
+  DEFAULT_COLLECTION_COLUMNS,
   LOCKED_COLLECTION_COLUMNS,
   PRIORITY_OPTIONS,
 } from "./collection-columns";
@@ -38,6 +39,7 @@ function CollectionsContent() {
     ASSISTANT_STORAGE_KEYS.collectionsConfig,
     COLLECTION_COLUMN_ORDER,
     LOCKED_COLLECTION_COLUMNS,
+    DEFAULT_COLLECTION_COLUMNS,
   );
   const [drafting, setDrafting] = useState<CollectionItem | null>(null);
   const { filters } = state;

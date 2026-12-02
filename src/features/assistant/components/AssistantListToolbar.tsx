@@ -100,7 +100,7 @@ export function AssistantListToolbar<C extends string>({
       onClearPanelFilters={facet.onClear}
       columnOptions={columns.available.map((value) => ({ value, label: columnLabels[value] }))}
       selectedColumns={columns.visible}
-      defaultColumns={[...columns.available]}
+      defaultColumns={[...columns.defaults]}
       lockedColumns={[...columns.locked]}
       visibleColumnCount={columns.visible.length}
       onToggleColumn={columns.toggle}

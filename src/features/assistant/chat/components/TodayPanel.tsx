@@ -10,12 +10,12 @@ import { AssistantChip } from "../../components/AssistantChip";
 import { useToday } from "../../queries";
 import { assistantErrorMessage, isForbidden, labelOf } from "../../selectors";
 import { sectionLabel } from "../answer-labels";
-import { AnswerTables } from "./AnswerTables";
+import { TodayRows } from "./TodayRows";
 
 const L = ASSISTANT_CHAT_LABELS;
 
 /**
- * Thẻ "Hôm nay" (BE `GET /assistant/today`, 1 lần mỗi phút → `useToday` giữ 60 s). Phần tra được → bảng chữ; phần
+ * Thẻ "Hôm nay" (BE `GET /assistant/today`, 1 lần mỗi phút → `useToday` giữ 60 s). Phần tra được → danh sách gọn (`TodayRows`); phần
  * thiếu quyền / lỗi → chip trạng thái tra + ghi chú của BE. Mỗi phần có tiêu đề tiếng Việt theo khoá (lạ → "Khác").
  * 403 → khối tự ẩn.
  */
@@ -49,7 +49,7 @@ export function TodayPanel({ enabled }: { enabled: boolean }) {
               />
             )}
           </div>
-          {section.table && <AnswerTables tables={[section.table]} showTitle={false} />}
+          {section.table && <TodayRows table={section.table} />}
           {section.note && <p className="text-ink-secondary text-[0.75rem]">{section.note}</p>}
         </div>
       ))}

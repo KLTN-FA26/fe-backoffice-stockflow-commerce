@@ -357,16 +357,97 @@ export function mockCapabilities() {
   };
 }
 
+/**
+ * Thẻ "Hôm nay" mock cùng hình dữ liệu BE thật (vòng sửa 1, ảnh 11): ngày ISO có offset, tiền số nguyên kèm `currency`,
+ * mã lý do giữ / trạng thái là enum BE — để khung chat chứng minh đã định dạng và dịch nhãn. Dữ liệu minh hoạ.
+ */
+const HELD_COLUMNS = [
+  "orderNumber",
+  "placedAt",
+  "total",
+  "currency",
+  "hold.reason",
+  "hold.note",
+  "hold.statusBeforeHold",
+];
+const ORDER_COLUMNS = ["orderNumber", "placedAt", "total", "currency"];
+
 export function mockTodayCard() {
+  const held = [
+    {
+      orderNumber: "SO-20261201-000019",
+      placedAt: "2026-12-01T10:57:03+07:00",
+      total: 2764888,
+      currency: "VND",
+      "hold.reason": "INVENTORY",
+      "hold.note": "Thiếu 4 thùng nắp ly, chờ hàng về",
+      "hold.statusBeforeHold": "READY_TO_FULFILL",
+    },
+    {
+      orderNumber: "SO-20261130-000011",
+      placedAt: "2026-11-30T15:02:41+07:00",
+      total: 18450000,
+      currency: "VND",
+      "hold.reason": "CREDIT",
+      "hold.note": null,
+      "hold.statusBeforeHold": "CONFIRMED",
+    },
+  ];
+  const awaitingPayment = [
+    {
+      orderNumber: "SO-20261201-000013",
+      placedAt: "2026-12-01T10:15:14+07:00",
+      total: 24213688,
+      currency: "VND",
+    },
+    {
+      orderNumber: "SO-20261122-700051",
+      placedAt: "2026-11-27T10:00:00+07:00",
+      total: 31492888,
+      currency: "VND",
+    },
+    {
+      orderNumber: "SO-20261121-700054",
+      placedAt: "2026-11-26T10:00:00+07:00",
+      total: 57784488,
+      currency: "VND",
+    },
+  ];
+  const table = (
+    key: string,
+    columns: string[],
+    rows: Record<string, string | number | null>[],
+  ) => ({
+    key,
+    tool: "findOrders",
+    columns,
+    rows,
+    total: rows.length,
+    truncated: false,
+  });
   return {
     generatedAt: now(),
     sections: [
       {
         key: "heldOrders",
         tool: "findOrders",
+        outcome: "OK",
+        table: table("heldOrders", HELD_COLUMNS, held),
+        note: null,
+      },
+      {
+        key: "awaitingPayment",
+        tool: "findOrders",
+        outcome: "OK",
+        table: table("awaitingPayment", ORDER_COLUMNS, awaitingPayment),
+        note: null,
+      },
+      {
+        key: "receiptsToPutAway",
+        tool: "findGoodsReceipts",
         outcome: "DENIED",
         table: null,
-        note: "Bản mock không có thẻ hôm nay",
+        note: "Bạn không có quyền xem phiếu nhận",
       },
     ],
   };

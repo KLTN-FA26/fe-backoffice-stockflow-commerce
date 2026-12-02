@@ -35,7 +35,7 @@ export function CollectionsTable({
   onDraft: (row: CollectionItem) => void;
 }) {
   const columns = [
-    ...collectionColumns().filter((column) =>
+    ...collectionColumns(visibleColumns).filter((column) =>
       visibleColumns.some((visible) => visible === column.key),
     ),
     rowActionsColumn<CollectionItem>((row) => {
