@@ -14,7 +14,14 @@ import type { CartonCheckSession } from "@/features/fulfillment/carton-check-typ
 export const CARTON_CHECK_BUTTON = "h-(--action-h) w-full rounded-(--action-radius)";
 
 /** Bắt đầu kiểm thùng (`packing-start`); người khác bắt đầu trước thì câu báo nêu tên người đó. */
-export function StartCheckButton({ session }: { session: CartonCheckSession }) {
+export function StartCheckButton({
+  session,
+  onStarted,
+}: {
+  session: CartonCheckSession;
+  /** Phiên vừa bắt đầu — màn trạm phát nhãn và mở hộp in (anh chốt 02/12: in khi bắt đầu phiên). */
+  onStarted?: () => void;
+}) {
   const start = useStartCartonCheck();
   return (
     <Button
@@ -23,6 +30,7 @@ export function StartCheckButton({ session }: { session: CartonCheckSession }) {
       disabled={start.isPending}
       onClick={() =>
         start.mutate(session.taskId, {
+          onSuccess: () => onStarted?.(),
           onError: (error) =>
             toast.error(cartonCheckErrorMessage(error, { starterName: session.startedByName })),
         })

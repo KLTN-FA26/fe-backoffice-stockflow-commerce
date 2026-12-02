@@ -139,6 +139,8 @@ export const PICK_LINE_LIMITS = {
 export const CARTON_CHECK_LIMITS = {
   /** `CartonScanRequest.lpn`; `{lpn}` của `label-reprint` / `removal` cùng giới hạn. */
   lpnMax: 30,
+  /** `CartonLabelScanRequest.labelCode` (SPEC 02/12 §3, mục 6): mã nhãn vận chuyển `…-C<n>-V<v>`. */
+  labelCodeMax: 60,
   /** `CartonSelectionRequest.lpns` — số thùng tối đa mỗi lần dán / in nhãn. */
   selectionMax: 500,
   /** Ghi chú loại thùng và ghi chú giao một phần (bắt buộc khi giao một phần). */

@@ -21,6 +21,8 @@ import {
 } from "@/constants";
 import { CARTON_TRANSITIONS, canTransition } from "@/lib/domain/lifecycle";
 
+import { isLiveCarton } from "./carton-check-selectors";
+
 import type { FulfillmentActor } from "./lifecycle";
 import type { Carton, CartonCheckSession } from "./carton-check-types";
 
@@ -86,11 +88,9 @@ export function cartonCheckAccess(
 
 /** Thao tác khả dụng trên MỘT thùng — gộp trạng thái thùng, bảng chuyển trạng thái và quyền. */
 export interface CartonActions {
-  /** Dán nhãn riêng thùng này (To Check phải quét trước → chỉ Checked, và SKU đã có quy cách thùng). */
-  label: boolean;
-  /** In PDF nhãn của thùng đã dán nhãn. */
+  /** In PDF nhãn của thùng đã có nhãn. */
   print: boolean;
-  /** In lại nhãn (nhãn cũ vô hiệu). */
+  /** In lại nhãn (nhãn cũ vô hiệu; thùng phải quét lại cặp LPN + nhãn mới). */
   reprint: boolean;
   /** Loại thùng hư hỏng (chưa thuộc shipment). */
   remove: boolean;
@@ -99,53 +99,31 @@ export interface CartonActions {
 }
 
 const NONE: CartonActions = {
-  label: false,
   print: false,
   reprint: false,
   remove: false,
   reprintLpn: false,
 };
 
-/** Thùng này dán nhãn được nếu đơn không treo: Checked, SKU có quy cách thùng, người dùng thao tác được. */
-function canLabel(carton: Carton, unmeasured: boolean, access: CartonCheckAccess): boolean {
-  return (
-    access.canWork &&
-    carton.status === CARTON_STATUS.CHECKED &&
-    canTransition(CARTON_TRANSITIONS, carton.status, CARTON_STATUS.LABELED) &&
-    !unmeasured
-  );
-}
-
-/** Đơn treo (WF4-K2): nút dán nhãn của thùng này hiện ra nhưng tắt, kèm lý do — không giấu thao tác. */
-export function cartonLabelHeld(
-  carton: Carton,
-  session: Pick<CartonCheckSession, "skusWithoutCartonSpec">,
-  access: CartonCheckAccess,
-): boolean {
-  return (
-    access.held && canLabel(carton, session.skusWithoutCartonSpec.includes(carton.sku), access)
-  );
-}
+/** Thùng đã có nhãn (đã phát nhãn v1 trở lên) — SPEC 02/12 §3: `labelVersion > 0`. */
+export const hasLabel = (carton: Pick<Carton, "labelVersion">): boolean => carton.labelVersion > 0;
 
 export function cartonActions(
   carton: Carton,
-  session: Pick<CartonCheckSession, "shipments" | "skusWithoutCartonSpec">,
+  session: Pick<CartonCheckSession, "shipments">,
   access: CartonCheckAccess,
 ): CartonActions {
   if (carton.status === "Unknown" || carton.status === CARTON_STATUS.REMOVED) return NONE;
-  const unmeasured = session.skusWithoutCartonSpec.includes(carton.sku);
   const shipment = carton.shipmentId
     ? session.shipments.find((candidate) => candidate.shipmentId === carton.shipmentId)
     : undefined;
   // Thùng đã vào shipment: loại khỏi đơn chỉ qua shipment (BE `PACKAGE_SHIPPED`)
   const inShipment = !!carton.shipmentId;
   return {
-    label: canLabel(carton, unmeasured, access) && !access.held,
-    print: access.canPrint && carton.status === CARTON_STATUS.LABELED,
+    print: access.canPrint && hasLabel(carton),
+    // Mục 6: in lại cho mọi thùng đã có nhãn, chưa loại (SPEC §1.3); trước đây chỉ thùng đã dán nhãn
     reprint:
-      access.canReprint &&
-      carton.status === CARTON_STATUS.LABELED &&
-      (!shipment || shipment.status === READY_SHIPMENT),
+      access.canReprint && hasLabel(carton) && (!shipment || shipment.status === READY_SHIPMENT),
     remove:
       access.canWork &&
       !inShipment &&
@@ -156,20 +134,32 @@ export function cartonActions(
   };
 }
 
-/** Thùng Checked của SKU đã có quy cách — dán nhãn được ngay (BR-07 chặn cả loạt nếu lẫn thùng thiếu quy cách). */
-export function labelableCartons(
-  session: Pick<CartonCheckSession, "cartons" | "skusWithoutCartonSpec">,
-): Carton[] {
-  return session.cartons.filter(
-    (carton) =>
-      carton.status === CARTON_STATUS.CHECKED &&
-      !session.skusWithoutCartonSpec.includes(carton.sku),
-  );
+/**
+ * Thùng chưa loại mà chưa có nhãn — thùng nhận thêm sau lúc bắt đầu phiên; nút "In nhãn thùng mới (n)" phát nhãn cho
+ * đúng các thùng này (SPEC §1.1, `labelsToPrint`).
+ */
+export function cartonsWithoutLabel(session: Pick<CartonCheckSession, "cartons">): Carton[] {
+  return session.cartons.filter((carton) => isLiveCarton(carton) && !hasLabel(carton));
 }
 
-/** Thùng đã dán nhãn chưa vào shipment — thứ `shipping-labels` in khi không chọn thùng, và thứ hoàn tất gom lại. */
+/** Cách gọi một thùng ở cột trạng thái (SPEC §3). `null` = thùng đã loại / trạng thái lạ: dùng trạng thái chung. */
+export type CartonPhase = "toCheck" | "lpnScanned" | "checked" | "reprinted" | "needsReprint";
+
+/**
+ * Chữ trạng thái của thùng cho người kiểm: Chưa kiểm / Đã quét LPN — chờ quét nhãn / Đã kiểm / Đã in lại — quét lại nhãn /
+ * Cần in lại nhãn (SPEC 02/12 §3). `status` của BE vẫn 4 giá trị; phần mới đến từ `labelVerified` và `needsReprint`.
+ */
+export function cartonPhase(carton: Carton): CartonPhase | null {
+  if (carton.status === CARTON_STATUS.REMOVED || carton.status === "Unknown") return null;
+  if (carton.needsReprint) return "needsReprint";
+  if (carton.status === CARTON_STATUS.TO_CHECK) return "toCheck";
+  if (carton.status === CARTON_STATUS.CHECKED) return "lpnScanned";
+  return carton.labelVerified ? "checked" : "reprinted";
+}
+
+/** Thùng đã có nhãn, chưa loại, chưa vào shipment — thứ `shipping-labels` in khi không chọn thùng (SPEC §3). */
 export function printableCartons(session: Pick<CartonCheckSession, "cartons">): Carton[] {
   return session.cartons.filter(
-    (carton) => carton.status === CARTON_STATUS.LABELED && !carton.shipmentId,
+    (carton) => isLiveCarton(carton) && hasLabel(carton) && !carton.shipmentId,
   );
 }

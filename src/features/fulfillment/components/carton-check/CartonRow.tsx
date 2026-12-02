@@ -2,6 +2,7 @@
 
 import { UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { cartonPhase } from "@/features/fulfillment/carton-check-lifecycle";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { MONO, formatMeasure } from "../primitives";
@@ -42,23 +43,17 @@ export function CartonRow({
   carton,
   actions,
   shipmentCode,
-  labeling,
   handlers,
-  labelHeld,
-  heldTitle,
   columns,
 }: {
   carton: Carton;
   actions: CartonActions;
   shipmentCode: string | undefined;
-  labeling: boolean;
   handlers: CartonRowHandlers;
-  /** Đơn treo: nút dán nhãn của thùng bị tắt (WF4-K2), `heldTitle` nói lý do. */
-  labelHeld?: boolean;
-  heldTitle?: string;
   /** Cột tuỳ chọn đang hiện (ẩn khi không thùng nào có dữ liệu) — xem `CartonsTable`. */
   columns: { size: boolean; weight: boolean; shipment: boolean };
 }) {
+  const phase = cartonPhase(carton);
   return (
     <tr className="border-border-default border-b last:border-b-0">
       <td className={`${CODE_TD} text-ink-secondary ${MONO}`}>{carton.packageNo}</td>
@@ -73,7 +68,11 @@ export function CartonRow({
       </td>
       <td className={`${TD} text-right ${MONO}`}>{carton.quantity}</td>
       <td className={TD}>
-        <StatusDot domain="pack" status={carton.status} />
+        <StatusDot
+          domain="pack"
+          status={carton.status}
+          label={phase ? L.phase[phase] : undefined}
+        />
         {carton.removalReason && (
           <span className="text-ink-tertiary mt-0.5 block text-xs">
             {REMOVAL_REASON[carton.removalReason]}
@@ -83,10 +82,10 @@ export function CartonRow({
           </span>
         )}
       </td>
-      <td className={`${TD} ${MONO}`}>
-        {carton.labelVersion > 0 ? (
+      <td className={`${CODE_TD} ${MONO}`}>
+        {carton.labelBarcode ? (
           <span title={carton.labeledAt ? formatDateTime(carton.labeledAt) : undefined}>
-            {L.labelVersion(carton.labelVersion)}
+            {carton.labelBarcode}
           </span>
         ) : (
           L.noLabel
@@ -109,14 +108,7 @@ export function CartonRow({
         <td className={`${CODE_TD} text-ink-secondary ${MONO}`}>{shipmentCode ?? "—"}</td>
       )}
       <td className={`${TD} ${PINNED} bg-bg-surface`}>
-        <CartonRowActions
-          carton={carton}
-          actions={actions}
-          labeling={labeling}
-          handlers={handlers}
-          labelHeld={labelHeld}
-          heldTitle={heldTitle}
-        />
+        <CartonRowActions carton={carton} actions={actions} handlers={handlers} />
       </td>
     </tr>
   );

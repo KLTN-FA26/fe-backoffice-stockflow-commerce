@@ -1,8 +1,8 @@
 "use client";
 
-import { cartonCheckHoldReasonLabel, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
 import { ScrollShadowBox } from "@/components/backoffice/ScrollShadowBox";
-import { cartonActions, cartonLabelHeld } from "@/features/fulfillment/carton-check-lifecycle";
+import { cartonActions } from "@/features/fulfillment/carton-check-lifecycle";
 
 import { CartonRow } from "./CartonRow";
 import { PINNED } from "./CartonRowActions";
@@ -21,18 +21,13 @@ export function CartonsTable({
   cartons,
   session,
   access,
-  labeling,
   handlers,
 }: {
   cartons: readonly Carton[];
   session: CartonCheckSession;
   access: CartonCheckAccess;
-  labeling: boolean;
   handlers: CartonRowHandlers;
 }) {
-  const heldTitle = session.holdReason
-    ? UI_LABELS.cartonCheck.hold.blocked(cartonCheckHoldReasonLabel(session.holdReason))
-    : undefined;
   const shipmentCode = (id: string | null | undefined) =>
     session.shipments.find((shipment) => shipment.shipmentId === id)?.code;
   // Cột chưa có dữ liệu ở bất kỳ thùng nào thì ẩn (toàn "—" chỉ làm bảng rộng thêm và đẩy nút thao tác ra ngoài khung)
@@ -45,7 +40,7 @@ export function CartonsTable({
   };
   const tail = [
     L.colStatus,
-    L.colLabel,
+    L.colLabelCode,
     ...(columns.size ? [L.colSize] : []),
     ...(columns.weight ? [L.colWeight] : []),
     ...(columns.shipment ? [L.colShipment] : []),
@@ -83,10 +78,7 @@ export function CartonsTable({
               carton={carton}
               actions={cartonActions(carton, session, access)}
               shipmentCode={shipmentCode(carton.shipmentId)}
-              labeling={labeling}
               handlers={handlers}
-              labelHeld={cartonLabelHeld(carton, session, access)}
-              heldTitle={heldTitle}
               columns={columns}
             />
           ))}

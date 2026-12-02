@@ -41,12 +41,15 @@ export function CartonCheckStatusCard({
   access,
   actor,
   waitingPick,
+  onStarted,
 }: {
   session: CartonCheckSession;
   access: CartonCheckAccess;
   actor: FulfillmentActor;
   /** Lấy hàng chưa xong (theo task) → chưa bắt đầu kiểm được, ẩn nút Bắt đầu. */
   waitingPick: boolean;
+  /** Phiên vừa bắt đầu (xem `StartCheckButton`). */
+  onStarted?: () => void;
 }) {
   const href = useWorkspaceHref();
   const [dialog, setDialog] = useState<"complete" | null>(null);
@@ -55,7 +58,9 @@ export function CartonCheckStatusCard({
   return (
     <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
       <div className="space-y-2">
-        {access.canStart && !waitingPick && <StartCheckButton session={session} />}
+        {access.canStart && !waitingPick && (
+          <StartCheckButton session={session} onStarted={onStarted} />
+        )}
         {access.canWork && (
           <Button
             type="button"

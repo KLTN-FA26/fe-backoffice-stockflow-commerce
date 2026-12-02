@@ -20,14 +20,19 @@ import { CartonCheckNotices } from "./carton-check/CartonCheckNotices";
 import { CartonCheckProfile } from "./carton-check/CartonCheckProfile";
 import { CartonCheckStatusCard } from "./carton-check/CartonCheckStatusCard";
 import { CartonLinesSection } from "./carton-check/CartonLinesSection";
-import { CartonScanSection } from "./carton-check/CartonScanSection";
+import { CartonPairScanCard } from "./carton-check/CartonPairScanCard";
 import { CartonsSection } from "./carton-check/CartonsSection";
 import { ShipmentsSection } from "./carton-check/ShipmentsSection";
+import { ShippingLabelsDialog } from "./carton-check/ShippingLabelsDialog";
+import { useLabelPrint } from "./carton-check/useLabelPrint";
 import { FulfillmentLoadError } from "./FulfillmentLoadError";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
 import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
+import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
+import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
+import type { FulfillmentTask } from "@/features/fulfillment/types";
 import type { CartonLpnLabelSlot } from "@/features/fulfillment/lpn-label-slot";
 
 const { common, cartonCheck } = UI_LABELS;
@@ -68,8 +73,38 @@ function CartonCheckStationBody({
   }
   if (!session) return <PageSkeleton variant="detail" />;
 
+  return (
+    <CartonCheckStationReady
+      session={session}
+      actor={actor}
+      task={taskQuery.data}
+      sessionError={sessionQuery.isError}
+      onRefetch={() => void sessionQuery.refetch()}
+      lpnLabelSlot={lpnLabelSlot}
+      id={id}
+    />
+  );
+}
+
+function CartonCheckStationReady({
+  id,
+  session,
+  actor,
+  task,
+  sessionError,
+  onRefetch,
+  lpnLabelSlot,
+}: {
+  id: string;
+  session: CartonCheckSession;
+  actor: FulfillmentActor;
+  task: FulfillmentTask | undefined;
+  sessionError: boolean;
+  onRefetch: () => void;
+  lpnLabelSlot?: CartonLpnLabelSlot;
+}) {
+  const labelPrint = useLabelPrint(session);
   const access = cartonCheckAccess(session, actor);
-  const task = taskQuery.data;
   // Chưa lấy hàng xong thì chưa bắt đầu được (BE `PACKING_NOT_READY`) — chỉ biết khi đọc được task
   const waitingPick = access.canStart && !!task && task.pickStatus !== PICK_STATUS.PICKED;
 
@@ -80,15 +115,10 @@ function CartonCheckStationBody({
       <div className="surface-soft surface-compact">
         {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (quét, bảng thùng, thao tác) */}
         <CartonCheckProfile session={session} access={access} />
-        {sessionQuery.isError && (
+        {sessionError && (
           <Alert tone="warning" className="mb-3 print:hidden">
             {cartonCheck.notice.refetchFailed}{" "}
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto p-0"
-              onClick={() => void sessionQuery.refetch()}
-            >
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onRefetch()}>
               {common.retry}
             </Button>
           </Alert>
@@ -97,9 +127,14 @@ function CartonCheckStationBody({
           <div className="min-w-0 space-y-5">
             <CartonCheckNotices session={session} access={access} waitingPick={waitingPick} />
             {/* Ô quét lên trên bảng dòng: trên máy tính bảng không phải cuộn qua bảng mới thấy chỗ quét (S01-12) */}
-            {access.canWork && <CartonScanSection session={session} />}
+            {access.canWork && <CartonPairScanCard session={session} access={access} />}
             <CartonLinesSection session={session} />
-            <CartonsSection session={session} access={access} lpnLabelSlot={lpnLabelSlot} />
+            <CartonsSection
+              session={session}
+              access={access}
+              labelPrint={labelPrint}
+              lpnLabelSlot={lpnLabelSlot}
+            />
             <ShipmentsSection session={session} />
           </div>
           {/* Màn hẹp (một cột): thẻ trạng thái + nút Bắt đầu / Hoàn tất lên đầu, không nằm cuối trang (S01-12) */}
@@ -109,9 +144,18 @@ function CartonCheckStationBody({
               access={access}
               actor={actor}
               waitingPick={waitingPick}
+              onStarted={() => labelPrint.issue({ all: true })}
             />
           </div>
         </div>
+        {labelPrint.dialog && (
+          <ShippingLabelsDialog
+            taskId={session.taskId}
+            lpns={labelPrint.dialog.lpns}
+            autoGenerate={labelPrint.dialog.autoGenerate}
+            onClose={labelPrint.closePrint}
+          />
+        )}
       </div>
     </InWorkspaceWarehouse>
   );
