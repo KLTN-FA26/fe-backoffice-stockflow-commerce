@@ -10,15 +10,14 @@ import {
   changeStatus,
   claimConversation,
   getConversation,
-  getCustomerOverview,
   listConversations,
   listMessages,
   markRead,
   sendNote,
   sendText,
-  sendTransferDetails,
-  staffCardAction,
 } from "@/features/chat/api";
+import { sendTransferDetails, staffCardAction } from "@/features/chat/api-cards";
+import { getCustomerOverview } from "@/features/chat/api-workspace";
 import {
   assignConversation,
   attachContext,
@@ -72,6 +71,12 @@ async function refusal(promise: Promise<unknown>): Promise<[number, string, stri
 
 const codeOf = async (promise: Promise<unknown>) => (await refusal(promise)).slice(0, 2);
 
+/** D6.3: a supervisor answers only after "Tiếp quản" — the assignment with their own id. */
+async function takeOver(id: string) {
+  actAs(ADMIN);
+  await assignConversation({ id, agentId: mockActorId(ADMIN) });
+}
+
 beforeAll(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
@@ -87,12 +92,15 @@ afterAll(() => {
 
 describe("S1 / S3 / S4 — hộp thư, chi tiết, tin nhắn theo seed demo", () => {
   it("mặc định bỏ hội thoại đã kết thúc; lọc trạng thái; người không có quyền chat bị 403", async () => {
-    const inbox = await listConversations({ scope: "all" });
-    expect(inbox.totalElements).toBe(4);
+    const inbox = await listConversations({ scope: "all", size: 100 });
+    const open = chatState().conversations.filter(
+      (c) => !["RESOLVED", "AUTO_CLOSED", "CLOSED"].includes(c.status),
+    );
+    expect(inbox.totalElements).toBe(open.length);
     expect(inbox.items.map((c) => c.status)).not.toContain("RESOLVED");
     const resolved = await listConversations({ scope: "all", status: ["RESOLVED"] });
-    expect(resolved.items.map((c) => c.subject)).toEqual(["Hỏi lịch giao hàng"]);
-    expect(resolved.items[0]?.nextStatuses).toEqual([]);
+    expect(resolved.items.map((c) => c.subject)).toContain("Hỏi lịch giao hàng");
+    expect(resolved.items.every((c) => c.nextStatuses.length === 0)).toBe(true);
     actAs("USER-WH-01");
     expect(await codeOf(listConversations({ scope: "all" }))).toEqual([403, "FORBIDDEN"]);
   });
@@ -127,17 +135,26 @@ describe("S1 / S3 / S4 — hộp thư, chi tiết, tin nhắn theo seed demo", (
 });
 
 describe("S5 / S6 — trả lời và ghi chú", () => {
-  it("chỉ người phụ trách hoặc giám sát trả lời; ASSIGNED → ACTIVE không đổi khi đã ACTIVE", async () => {
+  it("D6.3: chỉ người phụ trách trả lời; người giám sát phải tiếp quản trước", async () => {
     actAs(SALE);
     expect(
       await codeOf(sendText({ id: S.ds02a, text: "Dạ em gửi ạ", clientMessageId: "c1" })),
     ).toEqual([409, "CHAT_NOT_ASSIGNEE"]);
     actAs(ADMIN);
+    const [, code, message] = await refusal(
+      sendText({ id: S.ds02a, text: "Dạ em gửi ạ", clientMessageId: "c1" }),
+    );
+    expect([code, message]).toEqual([
+      "CHAT_NOT_ASSIGNEE",
+      "Hãy tiếp quản hội thoại trước khi trả lời khách",
+    ]);
+    await takeOver(S.ds02a);
     const sent = await sendText({ id: S.ds02a, text: "Dạ em gửi ạ", clientMessageId: "c1" });
     expect([sent.seq, sent.senderType, sent.visibility]).toEqual([3, "AGENT", "CUSTOMER"]);
   });
 
   it("gửi lại cùng clientMessageId trả đúng tin cũ; khác nội dung → CHAT_CLIENT_MESSAGE_ID_REUSED", async () => {
+    await takeOver(S.ds02b);
     const first = await sendText({
       id: S.ds02b,
       text: "Đợt 2 khoảng 5 tuần",
@@ -183,7 +200,11 @@ describe("S9 / S10 / S11 / S22 — đã đọc, nhận, giao / chuyển, huy hi�
     if (!queued) throw new Error("seed");
     Object.assign(queued, { status: "QUEUED", assignedAgentId: null });
     actAs(SALE);
-    expect(await getStaffUnread()).toEqual({ conversations: 0, messages: 0, queued: 1 });
+    expect((await getStaffUnread()).queued).toBe(
+      chatState().conversations.filter(
+        (c) => c.assignedAgentId === null && (c.status === "NEW" || c.status === "QUEUED"),
+      ).length,
+    );
     const claimed = await claimConversation({ id: S.ds02a });
     expect([claimed.status, claimed.assignedAgentId]).toEqual(["ASSIGNED", mockActorId(SALE)]);
   });
@@ -209,17 +230,25 @@ describe("S9 / S10 / S11 / S22 — đã đọc, nhận, giao / chuyển, huy hi�
   });
 
   it("chuyển cho Sale → hộp 'của tôi', tin chưa đọc, đánh dấu đã đọc", async () => {
+    actAs(SALE);
+    const base = await getStaffUnread();
+    actAs(ADMIN);
     await assignConversation({ id: S.ds02a, agentId: mockActorId(SALE), note: "Nhờ em" });
     actAs(SALE);
-    const mine = await listConversations({ scope: "mine" });
-    expect(mine.items.map((c) => [c.id, c.unread])).toEqual([[S.ds02a, 2]]);
-    expect(await getStaffUnread()).toEqual({ conversations: 1, messages: 2, queued: 0 });
-    // C-1: mine=true&unread=true đếm đúng như unread-count.conversations
-    const unread = await listConversations({ scope: "mine", unread: true });
-    expect(unread.totalElements).toBe(1);
+    const mine = await listConversations({ scope: "mine", size: 100 });
+    expect(mine.items.map((c) => [c.id, c.unread])).toContainEqual([S.ds02a, 2]);
+    expect(await getStaffUnread()).toEqual({
+      conversations: base.conversations + 1,
+      messages: base.messages + 2,
+      queued: base.queued,
+    });
+    // C-1: mine=true&unread=true đếm đúng như unread-count.conversations (the snoozed one is left out of "mine")
+    const unread = await listConversations({ scope: "mine", unread: true, size: 100 });
+    expect(unread.items.map((c) => c.id)).toContain(S.ds02a);
     await markRead({ id: S.ds02a });
-    expect(await getStaffUnread()).toEqual({ conversations: 0, messages: 0, queued: 0 });
-    expect((await listConversations({ scope: "mine", unread: true })).totalElements).toBe(0);
+    expect(await getStaffUnread()).toEqual(base);
+    const after = await listConversations({ scope: "mine", unread: true, size: 100 });
+    expect(after.items.map((c) => c.id)).not.toContain(S.ds02a);
     const agents = await listAgents();
     expect(agents[0]).toEqual({ userId: mockActorId(SALE), name: "Phan Thị Ngọc", online: true });
     expect(agents.map((a) => a.name)).toContain("Trần Văn Sales (demo)");
@@ -227,23 +256,23 @@ describe("S9 / S10 / S11 / S22 — đã đọc, nhận, giao / chuyển, huy hi�
   });
 });
 
-describe("awaitingReply — ô 'Khách đang chờ trả lời' (BE nhánh sửa BE-1)", () => {
-  it("được giao + tin khách chưa đọc → có; số ô (size=1) bằng số dòng danh sách; đọc rồi / ghi chú nội bộ → không", async () => {
-    await assignConversation({ id: S.ds02a, agentId: mockActorId(SALE), note: "Nhờ em" });
+describe("awaitingReply — 'Khách đang chờ trả lời' = chưa được trả lời (CHAT-HOP-DONG D12.1, F9)", () => {
+  it("được giao + tin khách chưa trả lời → có; mở / đọc không bỏ; ghi chú không tính; trả lời khách → hết", async () => {
+    await assignConversation({ id: S.ds02b, agentId: mockActorId(SALE), note: "Nhờ em" });
     actAs(SALE);
     const tile = await listConversations({ scope: "all", awaitingReply: true, size: 1 });
     const list = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
-    expect(list.items.map((c) => c.id)).toEqual([S.ds02a]);
+    expect(list.items.map((c) => c.id)).toContain(S.ds02b);
     expect(tile.totalElements).toBe(list.items.length);
-    // Ghi chú nội bộ của đồng nghiệp sau dấu đã đọc: vẫn "chưa đọc" (huy hiệu) nhưng khách không "đang chờ"
-    await markRead({ id: S.ds02a });
-    actAs(ADMIN);
-    await sendNote({ id: S.ds02a, text: "Nhắc em gọi lại khách", clientMessageId: "note-aw-1" });
-    actAs(SALE);
-    expect((await listConversations({ scope: "mine", unread: true })).totalElements).toBe(1);
-    expect(
-      (await listConversations({ scope: "all", awaitingReply: true, size: 1 })).totalElements,
-    ).toBe(0);
+    // F9: opening (marking read) no longer drops it, nor does an internal note
+    await markRead({ id: S.ds02b });
+    await sendNote({ id: S.ds02b, text: "Gọi lại khách", clientMessageId: "note-aw-1" });
+    const still = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(still.items.map((c) => c.id)).toContain(S.ds02b);
+    await sendText({ id: S.ds02b, text: "Dạ đợt 2 khoảng 5 tuần ạ", clientMessageId: "aw-2" });
+    const answered = await listConversations({ scope: "all", awaitingReply: true, size: 100 });
+    expect(answered.items.map((c) => c.id)).not.toContain(S.ds02b);
+    expect(answered.totalElements).toBe(list.items.length - 1);
   });
 
   it("hội thoại giao người khác, khách không do mình phụ trách → không có", async () => {
@@ -261,8 +290,31 @@ describe("S12 — đổi trạng thái (docs 16 §5)", () => {
     ]);
     await assignConversation({ id: S.ds02a, agentId: mockActorId(SALE) });
     actAs(SALE);
-    const escalated = await changeStatus({ id: S.ds02a, status: "ESCALATED", reason: "Giảm 5%" });
-    expect([escalated.status, escalated.nextStatuses]).toEqual(["ESCALATED", []]);
+    expect(
+      await codeOf(changeStatus({ id: S.ds02a, status: "ESCALATED", reason: "Giảm 5%" })),
+    ).toEqual([409, "CHAT_ESCALATION_TARGET_INVALID"]);
+    expect(
+      await codeOf(
+        changeStatus({
+          id: S.ds02a,
+          status: "ESCALATED",
+          reason: "Giảm 5%",
+          targetUserId: mockActorId(SALE),
+        }),
+      ),
+    ).toEqual([409, "CHAT_ESCALATION_TARGET_INVALID"]);
+    const escalated = await changeStatus({
+      id: S.ds02a,
+      status: "ESCALATED",
+      reason: "Giảm 5%",
+      targetUserId: mockActorId(ADMIN),
+    });
+    expect([escalated.status, escalated.nextStatuses, escalated.escalatedToId]).toEqual([
+      "ESCALATED",
+      [],
+      mockActorId(ADMIN),
+    ]);
+    expect(escalated.waitingOn).toBe("SUPERVISOR");
     expect(await codeOf(changeStatus({ id: S.ds02a, status: "ACTIVE" }))).toEqual([
       409,
       "CHAT_NOT_ASSIGNEE",
@@ -327,7 +379,7 @@ describe("S17 — CREATE_QUOTE trên thẻ yêu cầu báo giá", () => {
     expect(await codeOf(act("ACCEPT"))).toEqual([409, "CHAT_CARD_ACTION_NOT_ALLOWED"]);
     actAs(SALE);
     expect(await codeOf(act("CREATE_QUOTE"))).toEqual([409, "CHAT_NOT_ASSIGNEE"]);
-    actAs(ADMIN);
+    await takeOver(S.ds02a);
     const acted = await act("CREATE_QUOTE");
     expect([acted.card?.state, acted.card?.staffActions]).toEqual(["ACTED", []]);
     expect(acted.card?.payload).toMatchObject({
@@ -382,6 +434,8 @@ describe("S18 — thẻ chuyển khoản (16 BR-06)", () => {
 
   it("đợt của khách khác → 404; đợt còn nợ → thẻ nhắc; hết nợ → từ chối", async () => {
     const args = { installmentId: S.o01Installment, reminder: true };
+    await takeOver(S.ds02a);
+    await takeOver(S.tsm);
     expect(await codeOf(sendTransferDetails({ id: S.ds02a, ...args }))).toEqual([
       404,
       "CHAT_CONTEXT_NOT_FOUND",
@@ -437,6 +491,7 @@ describe("S7 / S8 — file đính kèm (multipart)", () => {
       data.append("clientMessageId", crypto.randomUUID());
       return data;
     };
+    await takeOver(S.ds02b);
     const post = (data: FormData) =>
       api.post<unknown>(`/chat/conversations/${S.ds02b}/attachments`, data, {
         headers: { "Content-Type": false },

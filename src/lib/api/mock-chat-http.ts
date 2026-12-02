@@ -7,6 +7,7 @@
 import { CHAT_PERMISSIONS } from "@/constants";
 
 import { chatCaller, chatState, isEndedStatus } from "./mock-chat-store";
+import { answers, isSupervisor } from "./mock-chat-workspace-store";
 import { fail, isUuidText, pathParams } from "./mock-route-utils";
 
 import type { AxiosRequestConfig } from "axios";
@@ -35,6 +36,21 @@ const MESSAGES = {
   CHAT_CARD_ACTION_NOT_ALLOWED: [409, "Thao tác này không dùng được trên thẻ này"],
   CHAT_DESIGN_NOT_APPROVED: [409, "Bản thiết kế chưa được duyệt; báo giá chỉ lập sau khi duyệt"],
   DESIGN_QUOTE_REQUEST_CLOSED: [409, "Yêu cầu báo giá đã đóng"],
+  // CHAT-HOP-DONG §3.5
+  CHAT_TOO_MANY_OPEN_CONVERSATIONS: [
+    409,
+    "Anh/chị đang có đủ số cuộc trò chuyện chưa xong; hãy tiếp tục một trong số đó",
+  ],
+  CHAT_MERGE_NOT_ALLOWED: [409, "Không gộp được hai hội thoại này"],
+  CHAT_INTERNAL_REQUEST_NOT_FOUND: [404, "Không tìm thấy câu hỏi nội bộ"],
+  CHAT_INTERNAL_REQUEST_CLOSED: [409, "Câu hỏi nội bộ này đã được trả lời hoặc đã rút"],
+  CHAT_INTERNAL_REQUEST_REQUIRED: [
+    409,
+    "Hãy gửi câu hỏi cho một người cụ thể trước khi chuyển sang «Chờ bộ phận khác»",
+  ],
+  CHAT_CONSULTEE_NOT_AVAILABLE: [409, "Người này không nhận câu hỏi nội bộ"],
+  CHAT_ESCALATION_TARGET_INVALID: [409, "Chỉ chuyển được cho người giám sát chat đang hoạt động"],
+  CHAT_SNOOZE_NOT_ALLOWED: [409, "Chỉ Sale đang giữ hội thoại còn mở mới hẹn nhắc được"],
   PAYLOAD_TOO_LARGE: [413, "Tệp quá lớn"],
   UNSUPPORTED_MEDIA_TYPE: [415, "Định dạng tệp không được chấp nhận"],
 } as const satisfies Record<string, readonly [number, string]>;
@@ -66,6 +82,20 @@ export const REFUSAL = {
   attachmentFile: "Tin nhắn đính kèm phải có file.",
   customerAction: "Thao tác này do khách hàng thực hiện trên thẻ; nhân viên không làm thay.",
   nothingOwed: (ref: string) => `Đợt thanh toán ${ref} không còn phải thu.`,
+  // CHAT-HOP-DONG §3.5 `refusal.chat.*`
+  supervisorTakeOver: "Hãy tiếp quản hội thoại trước khi trả lời khách",
+  notAskedOfYou: "Câu hỏi này không gửi cho bạn.",
+  alreadyAsked: "Bạn đã hỏi người này và câu hỏi còn chờ trả lời.",
+  snoozeWindow: "Hẹn nhắc trong khoảng 5 phút đến 30 ngày",
+  escalationTarget: "Hãy chọn người giám sát nhận hội thoại.",
+  mergeSelf: "Không gộp một hội thoại vào chính nó.",
+  mergeOtherCustomer: "Chỉ gộp được hội thoại của cùng một khách.",
+  mergeEnded: "Chỉ gộp được hai hội thoại còn mở.",
+  mergeAlreadyMerged: "Hội thoại đã được gộp trước đó.",
+  mergeNotInCharge:
+    "Hai hội thoại do hai Sale khác nhau phụ trách: chỉ người giám sát gộp được, hoặc chuyển hội thoại trước.",
+  questionLength: "Câu hỏi dài 1–2000 ký tự.",
+  answerLength: "Câu trả lời dài 1–4000 ký tự.",
 } as const;
 
 export interface ChatRequest {
@@ -105,9 +135,24 @@ export function inChargeError(c: MockConversation, caller: ChatCaller): MockResp
   return null;
 }
 
+/**
+ * D6.3 `answers` (cards, transfer details, replies): ended → ENDED; a supervisor off target or with an agent → take over
+ * first; anyone else not assigned → NOT_ASSIGNEE.
+ */
+export function answersError(c: MockConversation, caller: ChatCaller): MockResponseShape | null {
+  if (isEndedStatus(c.status)) return chatError("CHAT_CONVERSATION_ENDED");
+  if (answers(c, caller)) return null;
+  return isSupervisor(caller)
+    ? chatError("CHAT_NOT_ASSIGNEE", REFUSAL.supervisorTakeOver)
+    : chatError("CHAT_NOT_ASSIGNEE");
+}
+
 /** Tin của Sale (`acceptAgentMessage`): ASSIGNED / REOPENED → ACTIVE; tin đầu tiên dừng đồng hồ phản hồi (BR-09). */
 export function acceptAgentMessage(c: MockConversation, now: number) {
-  if (c.status === "ASSIGNED" || c.status === "REOPENED") c.status = "ACTIVE";
+  if (c.status === "ASSIGNED" || c.status === "REOPENED") {
+    c.status = "ACTIVE";
+    c.statusChangedAt = new Date(now).toISOString();
+  }
   if (c.firstRespondedAt === null) c.firstRespondedAt = new Date(now).toISOString();
 }
 

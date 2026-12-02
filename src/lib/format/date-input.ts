@@ -157,3 +157,13 @@ export function toLocalDateTime(at: Date | string = new Date()): string {
 export function todayAt(time: string, now: Date = new Date()): string {
   return `${todayIso(now)}T${time}`;
 }
+
+/**
+ * A Vietnam local `yyyy-MM-ddTHH:mm` (a date-time field's value) as an ISO instant for the BE. Vietnam keeps UTC+7 all
+ * year (no DST), so the offset is fixed. Not a local date-time → the text unchanged (the caller's zod check refuses it).
+ */
+export function vietnamLocalToInstant(local: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return local;
+  const at = new Date(`${local}:00+07:00`);
+  return Number.isNaN(at.getTime()) ? local : at.toISOString();
+}

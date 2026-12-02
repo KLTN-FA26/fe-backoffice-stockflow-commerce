@@ -11,7 +11,6 @@ import { ApiError } from "@/lib/api/error";
 import {
   attachmentLink,
   getConversation,
-  getCustomerOverview,
   listConversations,
   listMessages,
   listMessagesSince,
@@ -25,32 +24,13 @@ import {
   getTransferInstructions,
   searchMessages,
 } from "./api-tools";
+import { getCustomerOverview } from "./api-workspace";
+import { chatKeys } from "./keys";
 import { usePolling } from "./polling";
 
 import type { InboxParams } from "./api";
 
-export const chatKeys = {
-  all: ["chat"] as const,
-  /** Gốc của mọi trang hộp thư (mọi bộ lọc) — sự kiện hàng đợi tải lại đúng nhánh này. */
-  inboxes: () => [...chatKeys.all, "inbox"] as const,
-  inbox: (params: InboxParams) => [...chatKeys.inboxes(), params] as const,
-  conversation: (id: string) => [...chatKeys.all, "conversation", id] as const,
-  messages: (id: string) => [...chatKeys.all, "conversation", id, "messages"] as const,
-  older: (id: string) => [...chatKeys.messages(id), "older"] as const,
-  gap: (id: string) => [...chatKeys.messages(id), "gap"] as const,
-  overview: (customerId: string) => [...chatKeys.all, "overview", customerId] as const,
-  transfer: (installmentId: string) => [...chatKeys.all, "transfer", installmentId] as const,
-  staff: (q: string, conversationId = "") => [...chatKeys.all, "staff", q, conversationId] as const,
-  agents: () => [...chatKeys.all, "agents"] as const,
-  search: (q: string, page: number) => [...chatKeys.all, "search", q, page] as const,
-  unread: () => [...chatKeys.all, "unread"] as const,
-  canned: (q: string, category = "") => [...chatKeys.all, "canned", q, category] as const,
-  /** Gốc của mọi truy vấn câu mẫu — mutation tải lại cả danh sách lẫn ô chọn trong hội thoại. */
-  cannedAll: () => [...chatKeys.all, "canned"] as const,
-  agentsReport: (from: string, to: string) => [...chatKeys.all, "agents-report", from, to] as const,
-  attachmentLink: (conversationId: string, attachmentId: string) =>
-    [...chatKeys.all, "attachment", conversationId, attachmentId] as const,
-};
+export { chatKeys } from "./keys";
 
 export function useAgents(enabled: boolean) {
   return useQuery({

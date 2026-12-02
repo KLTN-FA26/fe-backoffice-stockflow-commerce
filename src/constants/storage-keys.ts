@@ -75,4 +75,9 @@ export const STORAGE_KEYS = {
    * (HOP-DONG-API-1 §E1). Chỉ là tiện ích hiển thị của từng trình duyệt, không quyết định quyền.
    */
   workProfile: "stockflow.work-profile",
+  /**
+   * CHAT-HOP-DONG D12.4: bản nháp ô soạn chat theo hội thoại và theo chế độ (trả lời / ghi chú) —
+   * `${chatDraft}:${conversationId}`. Cá nhân, chỉ trên máy này, xoá khi gửi.
+   */
+  chatDraft: "stockflow:admin:chat:draft",
 } as const;

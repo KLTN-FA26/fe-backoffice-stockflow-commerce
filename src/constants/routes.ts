@@ -79,6 +79,11 @@ export const ADMIN_ROUTES = {
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */
     agentsReport: `${ADMIN_BASE}/chat/reports/agents`,
+    /** CHAT-HOP-DONG D4: câu hỏi nội bộ — trang của người được hỏi (chỉ câu hỏi, không có hội thoại). */
+    requests: {
+      list: `${ADMIN_BASE}/chat/requests`,
+      detail: (id: string) => `${ADMIN_BASE}/chat/requests/${encodeURIComponent(id)}`,
+    },
   },
   quotes: {
     create: `${ADMIN_BASE}/quotes/create`,

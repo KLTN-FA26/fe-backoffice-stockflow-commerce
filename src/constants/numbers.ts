@@ -676,3 +676,24 @@ export const FREIGHT_PERCENT_DECIMALS = 2;
 export const FREIGHT_NOTE_MAX = 500;
 export const FREIGHT_PNL_MAX_DAYS = 366;
 export const FREIGHT_PRICE_MAX_DIGITS = 13;
+
+/**
+ * Chat workspace (CHAT-HOP-DONG):
+ * - `snoozeMinMinutes` / `snoozeMaxDays`: D8 `stockflow.chat.snooze-min` PT5M and `snooze-max` P30D.
+ * - `waitingDangerHours`: D12.1 — the waiting badge turns danger after 24 h (or when the row is overdue, BR-09).
+ * - `businessOpening`: D8 presets "tomorrow / next Monday at the opening". ASSUMPTION (CHAT-HOP-DONG D8): the BE's
+ *   business hours open at 08:00 Vietnam time; the BE re-checks the window, not the hour.
+ * - `questionMax` (D4, ≤2000), `answerMax` (§3.3, 1–4000), `escalationReasonMax` (D6, ≤1000), `mergeNoteMax`.
+ */
+export const CHAT_WORKSPACE_LIMITS = {
+  snoozeMinMinutes: 5,
+  snoozeMaxDays: 30,
+  waitingDangerHours: 24,
+  businessOpening: "08:00",
+  questionMax: 2000,
+  answerMax: 4000,
+  escalationReasonMax: 1000,
+  mergeNoteMax: 500,
+  listPageSize: 20,
+  documentLimit: 20,
+} as const;

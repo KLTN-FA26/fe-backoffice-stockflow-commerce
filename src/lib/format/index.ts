@@ -7,8 +7,11 @@ export {
   formatVND,
 } from "./money";
 export {
+  formatClock,
   formatDate,
   formatDateTime,
+  formatDayHeading,
+  formatDuration,
   formatTime,
   formatRelative,
   isOverdue,
@@ -40,4 +43,5 @@ export {
   toLocalDateTime,
   todayAt,
   todayIso,
+  vietnamLocalToInstant,
 } from "./date-input";
