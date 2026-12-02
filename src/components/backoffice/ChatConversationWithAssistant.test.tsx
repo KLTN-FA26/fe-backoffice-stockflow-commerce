@@ -47,7 +47,35 @@ function Harness() {
   );
 }
 
+const sameKeyErrors = (spy: { mock: { calls: unknown[][] } }) =>
+  spy.mock.calls.filter((call) => call.some((arg) => String(arg).includes("same key"))).length;
+
 describe("ChatConversationWithAssistant", () => {
+  it.each([true, false])(
+    "cờ %s: khe đứng cạnh MessageList (key = id hội thoại) không gây trùng key",
+    async (flag) => {
+      const errors = vi.spyOn(console, "error");
+      mockApi(
+        "SALES_STAFF",
+        {
+          get: {
+            ...routesOf(CONVERSATION_ID),
+            [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
+          },
+        },
+        { extra: ["chat-conversations:READ"] },
+      );
+      renderScreen(
+        <AssistantUiProvider value={flag}>
+          <ChatConversationWithAssistant id={CONVERSATION_ID} />
+        </AssistantUiProvider>,
+        "SALES_STAFF",
+      );
+      await screen.findByText(customerText.body);
+      expect(sameKeyErrors(errors)).toBe(0);
+    },
+  );
+
   it("đổi hội thoại → nháp của hội thoại trước không còn", async () => {
     mockApi(
       "SALES_STAFF",

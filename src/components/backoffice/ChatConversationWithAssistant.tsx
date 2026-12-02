@@ -10,9 +10,10 @@ import type { ChatAssistantSlot } from "@/features/chat/assistant-slot";
  * feature không import chéo nhau (feature-architecture.md), nên đây là nơi duy nhất biết cả hai. Khối tự ẩn khi cờ
  * `ASSISTANT_UI` tắt hoặc thiếu `chat-conversations:READ`.
  */
-// `key`: nháp / tóm tắt gắn với một hội thoại — đổi hội thoại (cùng màn) thì bỏ kết quả cũ, không đưa nhầm vào ô nhập
+// `key`: nháp / tóm tắt gắn với một hội thoại — đổi hội thoại (cùng màn) thì bỏ kết quả cũ, không đưa nhầm vào ô nhập.
+// Có tiền tố: khe đứng cạnh `MessageList key={id}` trong cùng khung, key trùng id hội thoại sẽ bị React báo trùng key.
 const renderAssistant: ChatAssistantSlot = (props) => (
-  <ChatAssistantTools key={props.conversationId} {...props} />
+  <ChatAssistantTools key={`assistant-${props.conversationId}`} {...props} />
 );
 
 export function ChatConversationWithAssistant({ id }: { id: string }) {
