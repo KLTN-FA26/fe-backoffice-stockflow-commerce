@@ -6,6 +6,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { WAREHOUSE_FLOOR_LABELS } from "@/constants/warehouse-floor";
 
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -126,6 +127,20 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     expect(screen.getByRole("region", { name: WORK_QUEUE_LABELS.cards.afterSales })).toBeVisible();
     // "Đơn chờ xử lý" (DashboardKpis, sales-orders:READ) chỉ còn ở bố cục "Tất cả chức năng"
     expect(screen.queryByText(DASHBOARD_LABELS.ordersPending)).not.toBeInTheDocument();
+  });
+
+  it("hồ sơ Kho (chỉ khớp quyền xem sàn kho) → trang chủ là tổng quan sàn kho", async () => {
+    grant(["reporting-warehouse-floor:VIEW_PAGE"]);
+    renderPage();
+    expect(await screen.findByText(WAREHOUSE_FLOOR_LABELS.noWarehouse)).toBeInTheDocument();
+  });
+
+  it("quản trị (khớp Kho và hồ sơ khác) → trang chủ đầy đủ, không có tổng quan sàn kho", async () => {
+    grant(["reporting-warehouse-floor:VIEW_PAGE", "payment-receipts:CREATE", "sales-orders:READ"]);
+    server.use(http.get(url("/orders"), () => page(5)));
+    renderPage();
+    expect(await screen.findByText(DASHBOARD_LABELS.ordersPending)).toBeInTheDocument();
+    expect(screen.queryByText(WAREHOUSE_FLOOR_LABELS.noWarehouse)).not.toBeInTheDocument();
   });
 
   it("không khớp hồ sơ nào (Tất cả chức năng) → giữ bố cục cũ: dải KPI vận hành", async () => {

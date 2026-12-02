@@ -16,8 +16,11 @@ import type { WorkQueueCardDef } from "./work-queue-row";
 export { workQueueHref, workQueueRequestParams } from "./work-queue-row";
 export type { WorkQueueCardDef, WorkQueueCountField, WorkQueueRow } from "./work-queue-row";
 
+/** Hồ sơ có trang "Việc của bạn" — hồ sơ Kho dùng tổng quan sàn kho (`WarehouseFloor`) thay vì thẻ hàng việc. */
+export type WorkQueueProfile = Exclude<WorkProfileKey, "warehouse">;
+
 /** Thẻ của hồ sơ; `today` = ngày làm việc Việt Nam (yyyy-MM-dd) cho mốc "sắp hết hạn". */
-export function workQueueCards(profile: WorkProfileKey, today: string): WorkQueueCardDef[] {
+export function workQueueCards(profile: WorkQueueProfile, today: string): WorkQueueCardDef[] {
   if (profile === "sales") return salesCards(today);
   if (profile === "sales-lead") return salesLeadCards();
   return financeCards();
