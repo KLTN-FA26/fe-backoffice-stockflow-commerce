@@ -46,6 +46,7 @@ export const WORKSPACE_PATHS = {
   packingTask: (taskId: string) => `packing/${id(taskId)}`,
   putBacks: "put-backs",
   moves: "moves",
+  moveCreate: "moves/create",
   cycleCounts: "cycle-counts",
   /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
   stock: "stock",
