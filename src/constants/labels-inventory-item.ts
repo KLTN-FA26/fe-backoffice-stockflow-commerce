@@ -49,6 +49,7 @@ export const INVENTORY_ITEM_UI_LABELS = {
     warehouses: "Kho",
     lots: "Lô",
     lastMovementAt: "Di chuyển gần nhất",
+    customer: "Khách hàng",
   },
   /** Ô số của bảng (BE #555). */
   cell: {
@@ -90,6 +91,7 @@ export const INVENTORY_ITEM_UI_LABELS = {
   owner: {
     product: "Sản phẩm",
     variant: "Biến thể",
+    customer: "Khách hàng",
   },
   tabsLabel: "Thông tin tồn của SKU",
   notProvided: "Chưa có",

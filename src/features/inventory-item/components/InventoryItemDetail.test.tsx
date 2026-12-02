@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
 
@@ -29,27 +29,19 @@ const item = (over: Record<string, unknown> = {}, logistics: Record<string, unkn
   ...over,
 });
 
-/** Dòng danh sách của SKU — nguồn sản phẩm / biến thể cho header (BE `InventoryItemSummaryResponse`). */
-const summaryPage = () => ({
-  items: [
-    {
-      id: "item-1",
-      sku: "TSHIRT-RED-M",
-      unitOfMeasure: "PCS",
-      productName: "Áo thun in logo",
-      variantName: "Áo thun in logo · TSHIRT-M",
-    },
-  ],
-  page: 0,
-  size: 5,
-  totalElements: 1,
-  totalPages: 1,
-  hasNext: false,
-  hasPrevious: false,
-});
+/** Sản phẩm / biến thể / khách sở hữu của SKU — BE #571 trả ngay trong chi tiết. */
+const owned = () =>
+  item({
+    productName: "Áo thun in logo",
+    variantName: "Áo thun in logo · TSHIRT-M",
+    customerSkuId: "csku-1",
+    ownerCustomerId: "cus-1",
+    ownerCustomerName: "Công ty Cà phê A",
+    ownerCustomerCode: "0312345678",
+  });
 
-const mockGet = (permissions = ITEM_PERMISSION_SETS.editor, handler = () => item()) =>
-  mockApiGet(permissions, { [ITEM_URL]: handler, "/inventory/items": summaryPage });
+const mockGet = (permissions = ITEM_PERMISSION_SETS.editor, handler = owned) =>
+  mockApiGet(permissions, { [ITEM_URL]: handler });
 const itemGets = (get: ReturnType<typeof mockApiGet>) =>
   get.mock.calls.filter(([url]) => url === ITEM_URL);
 
@@ -73,6 +65,24 @@ describe("InventoryItemDetail", () => {
     expect(screen.getAllByText(R.serialValue)).toHaveLength(2);
     // Chỉ xem: logistics sửa ở biến thể sản phẩm, chính sách tồn cố định
     expect(screen.queryByRole("button", { name: /Sửa/ })).toBeNull();
+  });
+
+  it("BE #571: đầu trang hiện khách sở hữu (tên, mã), link sang chi tiết khách", async () => {
+    mockGet(ITEM_PERMISSION_SETS.readOnly);
+    renderInventoryScreen(<InventoryItemDetail id="item-1" />);
+
+    const owner = await screen.findByRole("link", { name: "Công ty Cà phê A" });
+    expect(owner).toHaveAttribute("href", ADMIN_ROUTES.customers.detail("cus-1"));
+    expect(screen.getByText(/\(0312345678\)/)).toBeInTheDocument();
+  });
+
+  it("BE #571: mã không thuộc khách nào (hoặc BE cũ chưa trả) → không có dòng khách hàng", async () => {
+    mockGet(ITEM_PERMISSION_SETS.readOnly, () => item());
+    renderInventoryScreen(<InventoryItemDetail id="item-1" />);
+
+    expect(await screen.findByText(R.trackingValue)).toBeInTheDocument();
+    expect(screen.queryByText(L.owner.customer)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Công ty Cà phê A" })).toBeNull();
   });
 
   it("đưa SKU của hồ sơ (không phải id) vào khe tồn; tab tồn đầu tiên mở sẵn, chính sách tồn là tab sau", async () => {

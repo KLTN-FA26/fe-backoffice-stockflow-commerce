@@ -8,7 +8,7 @@ import { ADMIN_ROUTES, INVENTORY_ITEM_COLUMNS as C, UI_LABELS } from "@/constant
 import { stockStatusDisplay } from "@/constants/inventory";
 import { formatDate, formatNumber } from "@/lib/format";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { CELL, EmptyCell, refCell } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, refCell, stackCell } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { ACTIONS_COLUMN, COLUMN_LABELS } from "./constants";
@@ -70,6 +70,16 @@ export function buildInventoryItemColumns(
           )}
         </span>
       ),
+    },
+    {
+      // BE #571: khách sở hữu SKU riêng — "—" với mã biến thể danh mục
+      ...stackCell<InventoryItemSummary>(
+        C.CUSTOMER,
+        COLUMN_LABELS[C.CUSTOMER],
+        (row) => row.ownerCustomerName,
+        (row) => row.ownerCustomerCode,
+      ),
+      className: "min-w-40 max-w-64",
     },
     {
       key: C.ON_HAND,

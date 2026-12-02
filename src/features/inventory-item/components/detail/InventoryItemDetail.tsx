@@ -10,8 +10,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { inventoryItemCapabilities } from "../../lifecycle";
-import { useInventoryItem, useInventoryItems } from "../../queries";
-import { findSummaryBySku } from "../../selectors";
+import { useInventoryItem } from "../../queries";
 import { ItemDetailError } from "./ItemDetailError";
 import { ItemObjectHeader } from "./ItemObjectHeader";
 import { ItemStockRulesCard } from "./ItemStockRulesCard";
@@ -38,8 +37,6 @@ function InventoryItemDetailContent({ id, stockSlot }: { id: string; stockSlot?:
   const { canRead } = inventoryItemCapabilities(usePermissionChecker());
   const query = useInventoryItem(id, { enabled: canRead });
   const sku = query.data?.sku;
-  // shortcut: chi tiết BE chưa có sản phẩm / biến thể / khách — tra dòng danh sách theo SKU; bỏ khi BE #571 xong
-  const summary = useInventoryItems({ q: sku, page: 0, size: 5 }, { enabled: Boolean(sku) });
   const [tab, setTab] = useQueryState("tab", parseAsString);
   // Breadcrumb hiện SKU thay vì UUID của BE
   useBreadcrumbLabel(id, sku);
@@ -60,10 +57,10 @@ function InventoryItemDetailContent({ id, stockSlot }: { id: string; stockSlot?:
   const current = tabs.find((t) => t.value === tab) ?? tabs[0];
 
   return (
-    // Object page ERP (backoffice-erp-ui B10): header đối tượng (SKU + sản phẩm / biến thể) → mỗi bảng là một tab
+    // Object page ERP (backoffice-erp-ui B10): header đối tượng (SKU + sản phẩm / biến thể / khách) → mỗi bảng là một tab
     // (tab đang chọn trên URL `?tab=`): tồn theo kho, giữ chỗ, biến động, chính sách tồn.
     <div className="surface-soft surface-compact">
-      <ItemObjectHeader item={item} summary={findSummaryBySku(summary.data?.items, item.sku)} />
+      <ItemObjectHeader item={item} />
       <PageTabs
         tabs={tabs.map(({ value, label }) => ({ value, label }))}
         value={current.value}

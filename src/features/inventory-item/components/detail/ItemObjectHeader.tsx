@@ -1,24 +1,30 @@
-import { UI_LABELS } from "@/constants";
+import Link from "next/link";
 
-import type { InventoryItem, InventoryItemSummary } from "../../types";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+
+import type { ReactNode } from "react";
+import type { InventoryItem } from "../../types";
 
 const L = UI_LABELS.inventoryItem;
 
 /**
  * Đầu trang chi tiết hồ sơ hàng tồn (backoffice-erp-ui B9): SKU lớn làm tên đối tượng, dưới là SKU này thuộc sản phẩm /
- * biến thể nào. Hồ sơ không có vòng đời / trạng thái và không có việc nguy hiểm nên không có nút chuyển trạng thái hay
- * menu "⋯". Khách sở hữu SKU riêng: BE chưa trả (BE #571) — không đoán từ mã SKU.
+ * biến thể nào và của khách nào (BE #571) — mọi hồ sơ hàng tồn là SKU riêng của khách, khách là thông tin định danh
+ * chính. Hồ sơ không có vòng đời / trạng thái và không có việc nguy hiểm nên không có nút chuyển trạng thái hay menu "⋯".
  */
-export function ItemObjectHeader({
-  item,
-  summary,
-}: {
-  item: InventoryItem;
-  summary?: InventoryItemSummary;
-}) {
-  const facts = [
-    { label: L.owner.product, value: summary?.productName },
-    { label: L.owner.variant, value: summary?.variantName },
+export function ItemObjectHeader({ item }: { item: InventoryItem }) {
+  const owner = item.ownerCustomerId ? (
+    <>
+      <Link href={ADMIN_ROUTES.customers.detail(item.ownerCustomerId)} className="hover:underline">
+        {item.ownerCustomerName ?? item.ownerCustomerCode}
+      </Link>
+      {item.ownerCustomerName && item.ownerCustomerCode && ` (${item.ownerCustomerCode})`}
+    </>
+  ) : null;
+  const facts: { label: string; value: ReactNode }[] = [
+    { label: L.owner.product, value: item.productName },
+    { label: L.owner.variant, value: item.variantName },
+    { label: L.owner.customer, value: owner },
   ].filter((fact) => Boolean(fact.value));
   return (
     <header className="mb-5 min-w-0 space-y-1.5">
