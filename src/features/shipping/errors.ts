@@ -10,6 +10,7 @@ import {
   UI_LABELS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
+import { parseLabelCode } from "@/lib/label-code";
 
 type KnownErrorCode = Exclude<keyof typeof SHIPPING_ERROR_MESSAGES, "generic" | "shipmentRefused">;
 
@@ -40,7 +41,7 @@ export function wrongVehicleOf(error: unknown): { seq: string; loadCode?: string
  * lỗi phía đơn khi bàn giao (đơn huỷ, lô xung đột, vượt số lượng…): mã chưa biết mà có tên lô vẫn nói
  * được lô nào bị chặn, kèm lý do chung.
  */
-export function shippingErrorMessage(error: unknown): string {
+export function shippingErrorMessage(error: unknown, scannedCode?: string): string {
   if (!(error instanceof ApiError)) return SHIPPING_ERROR_MESSAGES.generic;
   const wrongVehicle = wrongVehicleOf(error);
   if (wrongVehicle) {
@@ -51,6 +52,8 @@ export function shippingErrorMessage(error: unknown): string {
         )
       : SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE.replace("{seq}", wrongVehicle.seq);
   }
+  const label = labelErrorMessage(error, scannedCode);
+  if (label) return label;
   const shipmentCode = shipmentCodeOf(error);
   if (!isKnownErrorCode(error.code)) {
     return shipmentCode
@@ -59,6 +62,40 @@ export function shippingErrorMessage(error: unknown): string {
   }
   const message = SHIPPING_ERROR_MESSAGES[error.code];
   return shipmentCode ? `Lô ${shipmentCode}: ${message}` : message;
+}
+
+/** `details.<key>` dạng chuỗi / số của lỗi BE; thiếu → undefined (không bịa). */
+function detailText(error: ApiError, key: string): string | undefined {
+  const value: unknown = error.details?.[key];
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
+/**
+ * Lỗi nhãn vận chuyển có dữ kiện (SPEC 02/12 §1.2, §1.5): `LABEL_VOIDED` (`details.currentVersion`) →
+ * "Nhãn cũ (v{x}). Dùng nhãn mới v{y}, bóc nhãn cũ."; `HANDOVER_LABEL_RESCAN_NEEDED` (`details.labelCodes[]`) →
+ * "Còn {n} thùng in lại nhãn chưa quét trên xe: …". `scannedCode` = mã vừa quét (lấy số phiên bản nhãn cũ).
+ */
+export function labelErrorMessage(error: unknown, scannedCode?: string): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const M = UI_LABELS.shipping.labelErrors;
+  if (error.code === "LABEL_VOIDED") {
+    const current = detailText(error, "currentVersion");
+    const old = scannedCode ? parseLabelCode(scannedCode)?.version : undefined;
+    if (current && old !== undefined) return M.voidedWithVersions(String(old), current);
+    return current ? M.voidedWithCurrent(current) : M.voidedGeneric;
+  }
+  if (error.code === "HANDOVER_LABEL_RESCAN_NEEDED") {
+    const raw: unknown = error.details?.labelCodes;
+    const codes = Array.isArray(raw)
+      ? raw.filter((item): item is string => typeof item === "string")
+      : [];
+    return codes.length > 0
+      ? M.rescanNeeded(codes.length, codes.join(", "))
+      : M.rescanNeededGeneric;
+  }
+  return undefined;
 }
 
 /** Lỗi dỡ kiện: 409 PACKAGE_NOT_IN_LOAD ở đây nghĩa là kiện không nằm trong danh sách cần dỡ của xe này. */

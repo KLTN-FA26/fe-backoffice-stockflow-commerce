@@ -339,6 +339,8 @@ export const orderDtoSchema = z.object({
   packedAt: z.string().nullish(),
   /** Thùng giao đầu tiên được dán nhãn (BE PR #317, WF4 BE-8; docs 08 BR-04): từ đó đơn không huỷ, không đổi địa chỉ giao. */
   firstLabeledAt: z.string().nullish(),
+  /** Thùng đầu tiên của đơn đã quét lên xe (BE `loadingStarted`): từ đó đơn không huỷ, không đổi địa chỉ giao (409 ORDER_ALREADY_LOADING). */
+  loadingStarted: z.boolean().optional().default(false),
   shippedAt: z.string().nullish(),
   deliveredAt: z.string().nullish(),
   deliveryFailureReason: orderDeliveryFailureReasonDtoSchema.nullish(),

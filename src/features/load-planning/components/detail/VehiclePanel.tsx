@@ -28,9 +28,11 @@ export function VehiclePanel({
   colorMap,
   canDownloadSheet,
   canRecalculate,
+  canEditInputs = false,
   canDrop,
   pending,
   onRecalculate,
+  onEditInputs,
   onDrop,
   productNames,
 }: {
@@ -41,10 +43,13 @@ export function VehiclePanel({
   /** "Tải PDF": kế hoạch CONFIRMED / DISPATCHED (docs 09 §4.2 bước 5, §5.3). */
   canDownloadSheet: boolean;
   canRecalculate: boolean;
+  /** "Đổi loại xe": cùng điều kiện với mục "Đổi loại xe / chế độ" ở menu `…` (`actions.editInputs`). */
+  canEditInputs?: boolean;
   /** "Bỏ xe khỏi kế hoạch" (SCRUM-474 UNLOAD-DROP): xe còn PLANNED, mọi xe khác đã đi, có mã quyền huỷ có kiểm soát. */
   canDrop: boolean;
   pending: boolean;
   onRecalculate: () => void;
+  onEditInputs?: () => void;
   onDrop: () => void;
   /** Tên sản phẩm theo SKU cho chú giải 3D. */
   productNames?: ReadonlyMap<string, string>;
@@ -96,6 +101,11 @@ export function VehiclePanel({
               onClick={onRecalculate}
             >
               {L.actions.recalculate}
+            </Button>
+          )}
+          {canEditInputs && onEditInputs && (
+            <Button type="button" size="sm" variant="outline" onClick={onEditInputs}>
+              {L.actions.changeVehicle}
             </Button>
           )}
           {canDrop && (

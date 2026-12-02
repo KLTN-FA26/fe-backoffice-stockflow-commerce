@@ -89,8 +89,8 @@ export const MOCK_TO_BACKEND_STATUS: Record<OrderManagementStatus, BeOrderStatus
 
 /**
  * BE `OrderStatus#canTransitionTo(CANCELLED)` (PR #133): DRAFT, PENDING_PAYMENT, CONFIRMED,
- * IN_PRODUCTION, READY_TO_FULFILL, PICKING, ON_HOLD. PACKED trở đi đi luồng trả hàng (BR-ORD-004);
- * ngoài ra `Order#requireNotPacked` chặn cả đơn ON_HOLD đã từng đóng gói (`packedAt`).
+ * IN_PRODUCTION, READY_TO_FULFILL, PICKING, PACKED, ON_HOLD. Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe
+ * (`loadingStarted`), kể cả đã đóng gói xong.
  */
 export const CANCELLABLE_STATUSES: readonly BeOrderStatus[] = [
   "DRAFT",
@@ -99,6 +99,7 @@ export const CANCELLABLE_STATUSES: readonly BeOrderStatus[] = [
   "IN_PRODUCTION",
   "READY_TO_FULFILL",
   "PICKING",
+  "PACKED",
   "ON_HOLD",
 ];
 
