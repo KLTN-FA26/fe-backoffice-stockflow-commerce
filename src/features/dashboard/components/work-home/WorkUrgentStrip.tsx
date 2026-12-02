@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 
+import { overdueNote } from "../../work-home";
 import { workQueueHref } from "../../work-queue-row";
 
 import type { WorkRowState } from "../../work-home";
@@ -29,7 +30,7 @@ export function WorkUrgentStrip({ rows }: { rows: readonly WorkRowState[] }) {
           <li key={state.row.key}>
             <Link
               href={workQueueHref(state.row)}
-              aria-label={L.openList(state.row.label, String(state.count), L.overdueTag)}
+              aria-label={L.openList(state.row.label, String(state.count), overdueNote(state))}
               className="border-danger/30 bg-danger/5 hover:bg-danger/10 focus-visible:ring-border-strong text-ink-primary inline-flex items-center gap-2 rounded-[var(--r-sm)] border px-2.5 py-1 text-[0.8125rem] transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
             >
               {state.row.label}

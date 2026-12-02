@@ -114,7 +114,8 @@ describe("Kế toán — một ngày bận", () => {
     renderDashboard(<WorkHome profile="finance" />);
     const strip = await screen.findByRole("region", { name: L.urgent.title });
     const chip = within(strip).getByRole("link", {
-      name: L.openList(L.rows.installmentsOverdue, "7", L.overdueTag),
+      // Nhãn đã có chữ "quá hạn" → tên truy cập nói "quá hạn" đúng một lần
+      name: L.openList(L.rows.installmentsOverdue, "7"),
     });
     expect(chip).toHaveAttribute("href", "/admin/payment/installments?owing=true&overdue=true");
     expect(within(strip).getAllByRole("link")).toHaveLength(1);
@@ -127,7 +128,11 @@ describe("Kế toán — một ngày bận", () => {
     const collections = screen.getByRole("region", { name: L.areas.collections });
     expect(within(collections).getByText(L.rows.bankReceived)).toBeInTheDocument();
     expect(within(collections).queryByText(L.rows.bankNeedsReview)).not.toBeInTheDocument();
-    expect(within(collections).getByText(L.overdueTag)).toBeInTheDocument();
+    // Hàng quá hạn: số màu danger; không thêm thẻ "quá hạn" khi nhãn đã nói "quá hạn"
+    expect(
+      within(collections).getByRole("link", { name: L.openList(L.rows.installmentsOverdue, "7") }),
+    ).toBeInTheDocument();
+    expect(within(collections).queryByText(L.overdueTag)).not.toBeInTheDocument();
     // Tín dụng toàn 0 → không có thẻ
     expect(area(L.areas.credit)).not.toBeInTheDocument();
     const invoices = area(L.areas.invoices) as HTMLElement;

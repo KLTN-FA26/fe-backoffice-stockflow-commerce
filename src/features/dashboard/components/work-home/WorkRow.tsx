@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { overdueNote } from "../../work-home";
 import { workQueueHref } from "../../work-queue-row";
 
 import type { WorkRowState } from "../../work-home";
@@ -47,7 +48,9 @@ export function WorkRow({ state }: { state: WorkRowState }) {
     );
   }
   const loading = state.status === "loading";
-  const note = overdue ? L.overdueTag : waiting ? L.waitingNote : undefined;
+  // Nhãn đã nói "quá hạn" thì không thêm thẻ / chữ "quá hạn" lần nữa
+  const tag = overdueNote(state);
+  const note = overdue ? tag : waiting ? L.waitingNote : undefined;
   return (
     <li>
       <Link
@@ -68,7 +71,7 @@ export function WorkRow({ state }: { state: WorkRowState }) {
         >
           {row.label}
         </span>
-        {overdue && (
+        {tag && (
           <Badge
             variant="destructive"
             className="h-4 rounded-[var(--r-sm)] px-1.5 text-[0.6875rem]"

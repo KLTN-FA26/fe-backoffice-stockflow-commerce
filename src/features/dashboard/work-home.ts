@@ -3,6 +3,8 @@
  * các hàng cân đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Không đoán số: hàng chưa tải xong / lỗi làm tổng thành
  * "chưa biết" (`undefined`), không bao giờ thành 0.
  */
+import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
+
 import { WORK_AREAS } from "./work-areas";
 
 import type { WorkAreaDef, WorkPlacement } from "./work-areas";
@@ -83,6 +85,16 @@ export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[]
     .map((model, index) => ({ model, index, rank: rankOf(model) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(({ model }) => model);
+}
+
+/**
+ * Chữ "quá hạn" cần thêm cho một hàng quá hạn (nhãn trên thẻ + tên truy cập): `undefined` khi nhãn đã có chữ đó — không
+ * lặp từ, tên truy cập vẫn nói "quá hạn" đúng một lần.
+ */
+export function overdueNote(state: WorkRowState): string | undefined {
+  if (state.placement.kind !== "overdue") return undefined;
+  const tag = WORK_QUEUE_LABELS.overdueTag;
+  return state.row.label.toLocaleLowerCase("vi").includes(tag) ? undefined : tag;
 }
 
 /** Hàng quá hạn có việc — nội dung dải "Làm ngay". */

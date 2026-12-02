@@ -34,6 +34,7 @@ export function WorkHomeHeader({
 }: WorkHomeHeaderProps) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {/* Ngoại lệ của chủ dự án (mockup Kiểu C duyệt 2026-12-02) với luật Mode A "không tiêu đề hiển thị" */}
       <h2 id="work-home-title" className="text-ink-primary text-base font-semibold">
         {L.title}
       </h2>

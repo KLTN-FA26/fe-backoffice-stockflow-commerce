@@ -21,6 +21,7 @@ import {
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   FULFILLMENT_CARRIER_PERMISSIONS,
@@ -402,6 +403,10 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...CREDIT_ALL,
     CREDIT_PROFILE_READ,
     PRODUCTION_READ,
+    // BE: SYSTEM_ADMIN giữ mọi quyền — gửi đơn sản xuất nháp và duyệt lượt thiết kế (hàng việc kho & sản xuất của
+    // trang chủ, `?view=operations`)
+    PRODUCTION_ORDER_PERMISSIONS.update,
+    DESIGN_PERMISSIONS.approve,
     CONTRACT_READ,
     DELIVERY_SCHEDULE_READ,
     ...SALES_WF4_EXTRA,

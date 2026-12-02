@@ -9,6 +9,7 @@ import {
   balancedSpans,
   buildWorkAreas,
   isClearDay,
+  overdueNote,
   summarize,
   sumCounts,
   urgentRows,
@@ -182,5 +183,18 @@ describe("balancedSpans — lưới 12 cột, hàng cân đối, không thẻ l�
         for (const span of balancedSpans(count, perRow)) filled = (filled + span) % 12;
         expect(filled, `${count}/${perRow}`).toBe(0);
       }
+  });
+});
+
+describe('overdueNote — không lặp chữ "quá hạn"', () => {
+  it('nhãn đã có "quá hạn" → không thêm; nhãn chưa có → thêm đúng một lần; hàng không quá hạn → không có', () => {
+    const late = (label: string) => ({
+      ...state("x", { area: "collections", kind: "overdue" }, 1),
+      row: { ...state("x", { area: "collections", kind: "overdue" }, 1).row, label },
+    });
+    expect(overdueNote(late("Đợt thanh toán quá hạn"))).toBeUndefined();
+    expect(overdueNote(late("Hội thoại Quá hạn phản hồi"))).toBeUndefined();
+    expect(overdueNote(late("Đợt thanh toán chưa thu"))).toBe("quá hạn");
+    expect(overdueNote(state("y", { area: "quotes", kind: "todo" }, 1))).toBeUndefined();
   });
 });
