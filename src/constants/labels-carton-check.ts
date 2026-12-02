@@ -82,6 +82,23 @@ export const CARTON_CHECK_UI_LABELS = {
     more: (lpn: string) => `Thao tác — thùng ${lpn}`,
     dismiss: "Bỏ qua",
   },
+  /** WF-04 #7 (docs 08 BR-12): Quản lý kho giao phiên đang làm cho nhân viên kho khác. */
+  handOver: {
+    action: "Giao phiên cho người khác",
+    title: "Giao phiên kiểm thùng",
+    description:
+      "Người được chọn sẽ làm tiếp phiên này; thùng đã quét và dán nhãn giữ nguyên. Người đang làm không thao tác được nữa.",
+    submit: "Giao phiên",
+    alreadyHolds: "Người này đang làm phiên này — chọn người khác.",
+  },
+  /** WF-04 #6: người bấm "Bắt đầu kiểm thùng" không phải người được gán lấy hàng của nhiệm vụ → hỏi lại một lần. */
+  startConfirm: {
+    title: "Bắt đầu kiểm thùng thay người khác?",
+    description: (assignee: string) =>
+      `Nhiệm vụ này được giao cho ${assignee}. Bắt đầu kiểm thùng thì bạn là người làm phiên này; người khác chỉ làm tiếp được khi Quản lý kho giao lại.`,
+    confirm: "Vẫn bắt đầu",
+    cancel: "Quay lại",
+  },
   status: {
     starter: "Người bắt đầu",
     startedAt: "Bắt đầu lúc",
@@ -261,6 +278,7 @@ export const CARTON_CHECK_UI_LABELS = {
 
 export const CARTON_CHECK_TOAST_MESSAGES = {
   started: "Đã bắt đầu kiểm thùng đơn này",
+  handedOver: "Đã giao phiên kiểm thùng cho người khác",
   labeled: "Đã dán nhãn các thùng",
   reprinted: "Đã in lại nhãn — nhãn cũ vô hiệu",
   removed: "Đã loại thùng — thùng chờ cất vào khu cách ly",
@@ -375,5 +393,6 @@ export const CARTON_CHECK_STALE_ERROR_CODES = [
 export const CARTON_CHECK_VALIDATION_FIELD_MESSAGES = {
   lpn: CARTON_CHECK_FIELD_MESSAGES.lpnRequired,
   lpns: `Chọn tối đa ${CARTON_CHECK_LIMITS.selectionMax} thùng mỗi lần.`,
+  assignedUserId: "Chọn một nhân viên kho đang hoạt động của kho này.",
   note: CARTON_CHECK_FIELD_MESSAGES.noteRequired,
 } as const;
