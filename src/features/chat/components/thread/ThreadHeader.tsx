@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, PanelRight } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CHAT_THREAD_LABELS, CHAT_WAITING_FOR_LABELS } from "@/constants/labels-chat-workspace";
@@ -47,6 +48,8 @@ export function ThreadHeader({
   onShowContext: () => void;
 }) {
   const chip = statusChip(conversation, meId);
+  // Back to the list as it was filtered (its filters live on the URL)
+  const search = useSearchParams().toString();
   const waitingName = conversation.waitingFor?.name;
   const primary: Primary | null = actions.claim
     ? { label: CHAT_THREAD_LABELS.claim, run: state.claim, blocked: claimBlocked }
@@ -67,7 +70,7 @@ export function ThreadHeader({
           className="@3xl/ws:hidden"
           aria-label={CHAT_THREAD_LABELS.backToList}
         >
-          <Link href={ADMIN_ROUTES.chat.list}>
+          <Link href={search ? `${ADMIN_ROUTES.chat.list}?${search}` : ADMIN_ROUTES.chat.list}>
             <ArrowLeft aria-hidden className="size-4" />
           </Link>
         </Button>

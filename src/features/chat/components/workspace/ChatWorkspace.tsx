@@ -44,13 +44,15 @@ export function ChatWorkspace({ children }: { children: ReactNode }) {
 }
 
 /**
- * On the chat page the app's left nav folds to its icon rail (the shell's own "focus mode") below a wide screen, so
- * the three panes get the room; leaving the page gives the user's choice back. The user can still open it.
+ * On the chat page the app's left nav folds away below a wide screen (the shell's own "focus mode"; the shell collapses
+ * offcanvas, it has no icon rail — Ctrl/⌘+B or the top-bar button brings it back), so the panes get the room. Leaving
+ * the page restores the focus mode the user had before.
  */
 function useRoomyShell() {
   const setFocusMode = useAppStore((state) => state.setFocusMode);
   useEffect(() => {
+    const before = useAppStore.getState().focusMode;
     if (window.innerWidth < CHAT_ROOMY_SHELL_MIN_WIDTH) setFocusMode(true);
-    return () => setFocusMode(false);
+    return () => setFocusMode(before);
   }, [setFocusMode]);
 }
