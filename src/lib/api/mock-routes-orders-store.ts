@@ -18,7 +18,7 @@ import { RETURN_WINDOW_DAYS, endOfDays } from "@/lib/domain/order-completion";
 import { resetCancellationRequestMockStore } from "./mock-order-cancellation-requests";
 import { openCompletionHoldOf, resetCompletionHoldMockStore } from "./mock-order-completion-holds";
 import { resetDeliveryScheduleMockStore } from "./mock-order-delivery-schedule";
-import { resetShippingWarehouseMockStore } from "./mock-order-shipping-warehouse";
+import { chosenShippingOf, resetShippingWarehouseMockStore } from "./mock-order-shipping-warehouse";
 
 import type { AxiosRequestConfig } from "axios";
 import type { Order, OrderLine, OrderManagementStatus } from "@/lib/mock-data";
@@ -26,8 +26,10 @@ import type { Order, OrderLine, OrderManagementStatus } from "@/lib/mock-data";
 /** BE `order/api/OrderStatus.java` — 19 trạng thái (BE PR #133). */
 export type BeOrderStatus =
   | "DRAFT"
+  | "PENDING_CONTRACT"
   | "PENDING_PAYMENT"
   | "CONFIRMED"
+  | "AWAITING_STOCK"
   | "IN_PRODUCTION"
   | "READY_TO_FULFILL"
   | "PICKING"
@@ -185,8 +187,10 @@ export const STATUS_FILTER_ALIAS: Readonly<Record<string, readonly BeOrderStatus
 /** Đủ 19 giá trị BE — giá trị lọc `status` hợp lệ (ngoài hai bí danh trên). */
 export const BE_ORDER_STATUSES: readonly BeOrderStatus[] = [
   "DRAFT",
+  "PENDING_CONTRACT",
   "PENDING_PAYMENT",
   "CONFIRMED",
+  "AWAITING_STOCK",
   "IN_PRODUCTION",
   "READY_TO_FULFILL",
   "PICKING",
@@ -1029,6 +1033,8 @@ export function toOrderResponse(order: Order) {
     warehouseId,
     warehouseCode: warehouseId ? (warehouseRefs.get(warehouseId)?.warehouseCode ?? null) : null,
     warehouseName: warehouseId ? (warehouseRefs.get(warehouseId)?.warehouseName ?? null) : null,
+    // Soát luồng L1: kho Sale đã chọn (store kho xuất); đơn mock-data đã qua release mang sẵn kho xử lý
+    ...shippingWarehouseOf(order, warehouseId),
     releasedAt: state.releasedAt ?? null,
     paidAmount: order.amountPaid,
     depositRequired: depositRequiredOf(order, state, term),
@@ -1081,6 +1087,17 @@ export function toOrderResponse(order: Order) {
     amountDueOnDelivery: 0,
     allowPartialShipment: allowsPartialShipment(order),
     printLinesReady: printLinesReady(order, status, state),
+  };
+}
+
+/** BE `OrderResponse.shippingWarehouse*` (BE-API L1). */
+function shippingWarehouseOf(order: Order, releasedWarehouseId: string | null) {
+  const id = chosenShippingOf(order.orderId)?.warehouseId ?? releasedWarehouseId;
+  const ref = id ? warehouseRefs.get(id) : undefined;
+  return {
+    shippingWarehouseId: id,
+    shippingWarehouseCode: ref?.warehouseCode ?? null,
+    shippingWarehouseName: ref?.warehouseName ?? null,
   };
 }
 

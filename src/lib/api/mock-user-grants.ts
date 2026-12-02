@@ -56,6 +56,7 @@ import {
   PO_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   PUTAWAY_TASK_PERMISSIONS,
   PUTAWAY_TRIP_PERMISSIONS,
   QC_TASK_PERMISSIONS,
@@ -409,6 +410,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // BE: SYSTEM_ADMIN giữ mọi quyền — gửi đơn sản xuất nháp và duyệt lượt thiết kế (hàng việc kho & sản xuất của
     // trang chủ, `?view=operations`)
     PRODUCTION_ORDER_PERMISSIONS.update,
+    // BE-API L5: lịch sản xuất và "Cần lập đơn sản xuất" (`production-schedule:READ`) — SYSTEM_ADMIN giữ mọi quyền
+    ...Object.values(PRODUCTION_SCHEDULE_PERMISSIONS),
     DESIGN_PERMISSIONS.approve,
     CONTRACT_READ,
     DELIVERY_SCHEDULE_READ,

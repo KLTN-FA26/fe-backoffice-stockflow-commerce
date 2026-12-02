@@ -7,6 +7,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { registerMockRoute } from "./mock-adapter";
 import { chatNoticesFor } from "./mock-chat-notices";
+import { currentFlowNotices, resetFlowNoticeMockStore } from "./mock-order-flow-notices";
 import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 import { fail, noContent, ok, pageOf, pathParams, queryOf, typeMismatch } from "./mock-route-utils";
 import { mockGrantsOf } from "./mock-user-grants";
@@ -20,6 +21,7 @@ const inboxes = new Map<string, Notification[]>();
 /** Tests can start from the same seeded dataset without retaining mutations from older tests. */
 export function resetNotificationMockStore() {
   inboxes.clear();
+  resetFlowNoticeMockStore();
 }
 
 const ddMMyyyy = (iso: string) => iso.split("-").reverse().join("/");
@@ -61,6 +63,11 @@ async function inbox(): Promise<Notification[] | null> {
     entries = [...overdue, ...chat].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     inboxes.set(user.userId, entries);
   }
+  // Soát luồng 03/12: thông báo tay đôi mới (theo trạng thái hiện tại của mock đơn) vào đầu hộp thư, mỗi việc một lần
+  const grants = mockGrantsOf(user.userId);
+  const known = new Set(entries.map((item) => item.id));
+  for (const { permission, notice } of await currentFlowNotices(user.userId))
+    if (grants.has(permission) && !known.has(notice.id)) entries.unshift({ ...notice });
   return entries;
 }
 

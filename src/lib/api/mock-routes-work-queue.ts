@@ -9,6 +9,7 @@ import { WORK_QUEUE_API as API } from "@/constants/dashboard";
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { ok } from "./mock-route-utils";
+import { registerOrderFlowMockRoutes } from "./mock-routes-order-flow";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -28,4 +29,6 @@ export function registerWorkQueueMockRoutes(): void {
   registerMockRoute("GET", API.deliveryFailureCount, () => ok({ count: 0 }));
   // Mock chưa có lượt duyệt thiết kế theo dự án (docs 12 §4.10) — hàng chờ của Điều phối sản xuất
   registerMockRoute("GET", API.designReviewRounds, emptyPage);
+  // Soát luồng L5/L7: đợt thiếu hàng (Điều phối) và đợt chờ xuất kho (Quản lý kho) — dữ liệu thật của mock đơn
+  registerOrderFlowMockRoutes();
 }

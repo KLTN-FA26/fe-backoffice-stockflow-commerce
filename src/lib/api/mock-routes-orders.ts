@@ -15,6 +15,7 @@
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { findWf02Order, wf02OrderHistory, wf02OrderResponse } from "./mock-contract-orders";
+import { flowOfMockOrder, flowOfWf02, mockReleaseReadiness, withFlow } from "./mock-order-flow";
 import { registerOrderCancellationRequestMockRoutes } from "./mock-routes-order-cancellation-requests";
 import { registerOrderCompletionHoldMockRoutes } from "./mock-routes-order-completion-holds";
 import { registerOrderReleaseMockRoutes } from "./mock-routes-order-release";
@@ -263,6 +264,10 @@ function registerReadRoutes(): void {
     if (customerId) filtered = filtered.filter((o) => o.customerId === customerId);
     if (placedFrom) filtered = filtered.filter((o) => placedDay(o.placedAt) >= placedFrom);
     if (placedTo) filtered = filtered.filter((o) => placedDay(o.placedAt) <= placedTo);
+    // BE-API (hàng việc Sale): đơn Đã xác nhận chưa chọn kho xuất. ASSUMPTION (mock-only): mock-data không có người phụ
+    // trách khách nên `responsibleToMe` không thu hẹp thêm.
+    if (params.get("awaitingShippingWarehouse") === "true")
+      filtered = filtered.filter((o) => o.status === "CONFIRMED" && !o.shippingWarehouseId);
     filtered.sort((a, b) => {
       const result = compareOrders(a, b, sortField);
       return sortDir === "desc" ? -result : result;
@@ -278,9 +283,13 @@ function registerReadRoutes(): void {
     const order = await findOrder(idParam(config));
     // Đơn WF-02 (báo giá → hợp đồng, đặt theo thùng) có store riêng — mock-data không có đơn theo thùng
     const wf02 = order ? undefined : findWf02Order(idParam(config));
-    if (wf02) return ok(wf02OrderResponse(wf02));
+    if (wf02) return ok(await withFlow(wf02OrderResponse(wf02), flowOfWf02(wf02)));
     if (!order) return notFound();
-    return ok(toOrderResponse(order));
+    return ok({
+      ...toOrderResponse(order),
+      // Soát luồng L2: chỉ chi tiết đơn của nhân viên mang `releaseReadiness` (BE-API)
+      releaseReadiness: mockReleaseReadiness(flowOfMockOrder(order, backendStatus(order))),
+    });
   });
 
   // GET /orders/:id/history — dựng từ `orderEvents` (module 17) + bước phát sinh trong phiên
