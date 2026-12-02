@@ -1,6 +1,6 @@
 "use client";
 
-import { NextStepsPanel } from "@/features/assistant";
+import { NextStepsPanel } from "@/features/assistant/slots";
 import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-planning";
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";

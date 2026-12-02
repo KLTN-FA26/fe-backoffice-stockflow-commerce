@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatAssistantTools } from "@/features/assistant";
+import { ChatAssistantTools } from "@/features/assistant/slots";
 import { ChatConversationScreen } from "@/features/chat";
 
 import type { ChatAssistantSlot } from "@/features/chat/assistant-slot";

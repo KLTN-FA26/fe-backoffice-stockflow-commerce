@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format/money";
 
 import { nextStepsFixture } from "../../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../../__fixtures__/render";
+import { NEXT_STEPS_LINE_CLASS } from "../next-steps-parts";
 import { NextStepsPanel } from "../NextStepsPanel";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -28,11 +29,16 @@ function setup(
   flag = true,
 ) {
   const spy = mockAssistantApi(permissions, { get: { [URL]: handler } });
-  renderAssistant(<NextStepsPanel orderNumber={ORDER} />, { flag });
+  renderAssistant(<NextStepsPanel orderNumber={ORDER} currency="VND" />, { flag });
   return spy;
 }
 
 /** Khối ẩn thì không có gì trên DOM để chờ: chờ lệnh đã gọi rồi cho nó trả kết quả. */
+/** Khung chờ, dòng gọn, dòng lỗi cùng một lớp chiều cao — các khối cũ của trang đơn không nhảy. */
+const expectLineHeight = (element: HTMLElement) => {
+  for (const cls of NEXT_STEPS_LINE_CLASS.split(" ")) expect(element.className).toContain(cls);
+};
+
 const settled = async (get: Parameters<typeof assistantCalls>[0]) => {
   await waitFor(() => expect(assistantCalls(get)).toBe(1));
   await new Promise((resolve) => setTimeout(resolve, 30));
@@ -70,19 +76,21 @@ describe("NextStepsPanel (contract §1.1)", () => {
     const line = await screen.findByRole("region", { name: TITLE });
     expect(within(line).getByText("Đơn đang chạy bình thường")).toBeInTheDocument();
     expect(within(line).queryByRole("heading")).not.toBeInTheDocument();
+    expectLineHeight(line);
   });
 
-  it("đang tải → chưa vẽ gì (không khung chờ cao đẩy các khối cũ)", async () => {
+  it("đang tải → khung chờ đúng chiều cao dòng gọn", async () => {
     const { get } = mockAssistantApi(SALES, { get: { [URL]: () => nextStepsFixture } });
     get.mockImplementation(async (url: string) =>
       url === "/identity/me/permissions"
         ? { data: { roles: ["TEST"], permissions: SALES, dataScope: "ALL" } }
         : new Promise(() => undefined),
     );
-    renderAssistant(<NextStepsPanel orderNumber={ORDER} />);
-    await waitFor(() => expect(assistantCalls(get)).toBe(1));
-    expect(screen.queryByRole("region", { name: TITLE })).not.toBeInTheDocument();
-    expect(document.body.querySelector("[data-slot=skeleton]")).toBeNull();
+    renderAssistant(<NextStepsPanel orderNumber={ORDER} currency="VND" />);
+    const busy = await screen.findByRole("status", { name: "Đang kiểm đơn" });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expectLineHeight(busy);
+    expect(assistantCalls(get)).toBe(1);
   });
 
   it("đơn không còn chạy → statusLabel", async () => {
@@ -123,8 +131,9 @@ describe("NextStepsPanel (contract §1.1)", () => {
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được dữ liệu của trợ lý");
     expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
-    // Lỗi là một dòng Notice gọn, không panel có tiêu đề
+    // Lỗi là dòng gọn cùng chiều cao, không panel có tiêu đề
     expect(screen.queryByRole("heading", { name: TITLE })).not.toBeInTheDocument();
+    expectLineHeight(screen.getByRole("region", { name: TITLE }));
   });
 
   it("403 → khối tự ẩn", async () => {

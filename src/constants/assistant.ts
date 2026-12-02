@@ -46,7 +46,8 @@ export const ASSISTANT_API = {
 export const ASSISTANT_STREAM = {
   base: "/api/assistant-stream",
   /** Đường dẫn duy nhất route này chấp nhận, tương đối `/api/v1`. */
-  allowedPath: /^assistant\/conversations\/[0-9a-fA-F-]{36}\/messages\/stream$/,
+  allowedPath:
+    /^assistant\/conversations\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/messages\/stream$/,
 } as const;
 
 /**
@@ -132,10 +133,9 @@ export const WORK_QUEUE_SECTION_KEYS = [
 ] as const;
 
 /**
- * Giá trị enum `waitingOn` của BE (contract §1.1), KHÔNG phải gate theo vai trò: BỘ PHẬN phải làm tiếp, không phải
- * vai trò của người đăng nhập — không dùng để quyết định quyền. Khai bằng khoá object (không phải chuỗi) để bộ quét
- * `no-role-gating.test.ts` không nhầm hai giá trị trùng tên mã vai trò (`ACCOUNTANT`, `SALES_MANAGER`) với gắn quyền
- * theo vai trò.
+ * Giá trị enum `waitingOn` của BE (contract §1.1), không phải gate theo vai trò: BỘ PHẬN phải làm tiếp, không phải vai trò của người đăng nhập — không dùng để quyết định
+ * quyền. Khai bằng khoá object (không phải chuỗi) để bộ quét `no-role-gating.test.ts` không nhầm hai giá trị trùng tên mã
+ * vai trò (`ACCOUNTANT`, `SALES_MANAGER`) với gắn quyền theo vai trò.
  */
 const WAITING_ON = {
   CUSTOMER: 0,

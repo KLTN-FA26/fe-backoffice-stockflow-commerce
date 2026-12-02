@@ -87,7 +87,8 @@ export function ChatAssistantTools({
                     onInsert(text);
                     setOpen(null);
                   }}
-                  className="rounded-(--action-radius)"
+                  // Trong hộp thoại (portal) `--action-radius` ra 4px — dùng thẳng bán kính 8px như nút hành động
+                  className="rounded-(--r-md)"
                 >
                   {L.insert}
                 </Button>

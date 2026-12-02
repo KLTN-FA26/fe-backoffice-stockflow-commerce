@@ -152,10 +152,9 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
     );
     const strip = await screen.findByRole("region", { name: "Tóm tắt đầu ca — kho HCM" });
     // Biến thể gọn: mỗi section một ô (tên + số), section lỗi ghi rõ, href /admin thành link
-    expect(await within(strip).findByRole("link", { name: "Đơn đang giữ 2" })).toHaveAttribute(
-      "href",
-      "/admin/orders?status=On%20Hold",
-    );
+    expect(
+      await within(strip).findByRole("link", { name: "Đơn đang giữ 2, Cần xử lý" }),
+    ).toHaveAttribute("href", "/admin/orders?status=On%20Hold");
     expect(
       within(strip).getByText("Lệnh sản xuất trễ: Không tải được phần này"),
     ).toBeInTheDocument();

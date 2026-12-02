@@ -27,6 +27,8 @@ function SectionPill({ section }: { section: WorkQueueSection }) {
           tone={section.failed ? "muted" : severityTone(section.severity)}
           label={label}
         />
+        {/* Mức độ không chỉ nói bằng màu chấm */}
+        <span className="sr-only">{`, ${labelOf(ASSISTANT_SEVERITY_LABELS, section.severity)}`}</span>
       </AssistantLink>
     </li>
   );
@@ -50,6 +52,7 @@ export function AssistantShiftSummary({ prefix }: { prefix: string }) {
   if (query.isPending)
     return (
       <Skeleton
+        role="status"
         aria-busy="true"
         aria-label={L.loading}
         className={`${SHIFT_STRIP_CLASS} w-full rounded-(--r-sm)`}
@@ -57,7 +60,8 @@ export function AssistantShiftSummary({ prefix }: { prefix: string }) {
     );
   return (
     <section aria-label={title} className={`${SHIFT_STRIP_CLASS} flex min-w-0 items-center gap-3`}>
-      <h2 className="text-ink-primary shrink-0 text-[0.8125rem] font-semibold">{title}</h2>
+      {/* Không phải heading: dải đứng trước `h1` (sr-only) của trang bản đồ */}
+      <p className="text-ink-primary shrink-0 text-[0.8125rem] font-semibold">{title}</p>
       <ul className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
         {query.data.sections.map((section) => (
           <SectionPill key={section.key} section={section} />

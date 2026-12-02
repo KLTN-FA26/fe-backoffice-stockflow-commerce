@@ -24,7 +24,6 @@ import { SlotLoadError } from "./SlotLoadError";
 import type { MatchSuggestion } from "../../types";
 
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
-// Contract §0: "money whole VND numbers" — DTO gợi ý khớp không mang tiền tệ, nên `formatMoney` mặc định VND.
 
 /** Đợt người dùng chọn: `customerId` null khi BE chưa trả (trước BE-1) → hộp gán mở không chọn sẵn khách. */
 export interface MatchPick {
@@ -65,7 +64,8 @@ function SuggestionItem({
       </div>
       <div className="flex flex-col items-end gap-1">
         <span className={`${MONO} text-ink-primary whitespace-nowrap`}>
-          {formatMoney(suggestion.amountDue)}
+          {/* Contract §0 "money whole VND numbers": DTO gợi ý khớp không mang tiền tệ → VND */}
+          {formatMoney(suggestion.amountDue, "VND")}
         </span>
         <span className="text-ink-tertiary text-xs">
           {L.scoreLabel} <span className={MONO}>{L.score(suggestion.score)}</span>
@@ -114,7 +114,7 @@ export function MatchSuggestionsPanel({
       description={L.description}
     >
       {query.isPending ? (
-        <div aria-busy="true" aria-label={L.loading}>
+        <div role="status" aria-busy="true" aria-label={L.loading}>
           <Skeleton className="h-16" />
         </div>
       ) : query.isError ? (

@@ -22,14 +22,3 @@ export {
   severityTone,
 } from "./selectors";
 export type * from "./types";
-// Khối gắn vào màn có sẵn (kế hoạch v2 FE-B) — chỗ ghép `components/backoffice/*With*.tsx` và page dùng
-export {
-  AssistantShiftSummary,
-  AssistantWorkQueue,
-  CartonWhereToLook,
-  ChatAssistantTools,
-  MatchSuggestionsPanel,
-  NextStepsPanel,
-  PriceReviewPanel,
-} from "./components/slots";
-export type { ChatAssistantToolsProps, MatchPick } from "./components/slots";

@@ -1,6 +1,6 @@
 "use client";
 
-import { MatchSuggestionsPanel } from "@/features/assistant";
+import { MatchSuggestionsPanel } from "@/features/assistant/slots";
 import { BankTransactionDetail } from "@/features/bank-transaction";
 
 import type { BankTransactionSuggestionSlot } from "@/features/bank-transaction/suggestion-slot";

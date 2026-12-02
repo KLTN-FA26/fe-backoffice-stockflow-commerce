@@ -7,9 +7,11 @@ import { ASSISTANT_PRICE_REVIEW_LABELS as L } from "@/constants/labels-assistant
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
+import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import { useAssistantGate } from "../../gate";
@@ -65,7 +67,7 @@ function PriceReviewBody({ review }: { review: PriceReview }) {
         rowKey={(row) => String(row.lineNo)}
         caption={L.caption}
         dense
-        emptyState={<p className="text-ink-tertiary p-4 text-[0.8125rem]">{L.empty}</p>}
+        emptyState={<EmptyState title={L.empty} className={IN_TABLE_EMPTY_CLASS} />}
       />
       {review.credit && <CreditFacts credit={review.credit} />}
     </div>
