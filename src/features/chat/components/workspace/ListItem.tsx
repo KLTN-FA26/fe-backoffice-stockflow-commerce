@@ -6,13 +6,15 @@ import { AlarmClock, ArrowUpCircle, AtSign, Lock } from "lucide-react";
 
 import { CHAT_A11Y_LABELS } from "@/constants";
 import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
+
 import { formatDateTime } from "@/lib/format/date";
+
+import { StatusDot } from "@/components/shared/StatusDot";
 
 import { inboxTime, messagePreview } from "../../inbox-view";
 import { isInternalNote } from "../../selectors";
 import { customerInitials, shortCustomerName, statusChip } from "../../selectors-workspace";
 import { ChatAvatar } from "../ChatAvatar";
-import { StatusDot } from "@/components/shared/StatusDot";
 
 import { WaitingBadge } from "./WaitingBadge";
 
@@ -91,12 +93,13 @@ export function ListItem({
           </span>
         </p>
         {ownerLine && <p className="text-ink-tertiary mt-0.5 truncate text-xs">{ownerLine}</p>}
-        <div className="mt-1 flex min-w-0 items-center gap-1.5">
+        {/* Review: the status is never cut — it wraps, and the waiting badge drops to the next line if needed */}
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
           <StatusDot
             domain="order"
             status={chip.toneKey}
             label={chip.label}
-            className="min-w-0 gap-1.5 truncate text-xs font-normal"
+            className="gap-1.5 text-xs font-normal whitespace-normal"
           />
           {item.mentioned && (
             <AtSign role="img" aria-label={CHAT_LIST_LABELS.mentioned} className={FLAG} />
