@@ -58,7 +58,7 @@ function DesignReviewDetailContent({ id }: { id: string }) {
   useBreadcrumbLabel(id, query.data?.name);
   const back = {
     href: reviewReturnHref(roundId),
-    label: roundId ? DESIGN_REVIEW_LABELS.backToRound : DESIGN_REVIEW_LABELS.backToQueue,
+    label: roundId ? DESIGN_REVIEW_LABELS.backToRound : DESIGN_REVIEW_LABELS.backToRounds,
   };
   if (!canRead)
     return <LoadErrorState error={null} kind="no-read" copy={DESIGN_DETAIL_COPY} back={back} />;

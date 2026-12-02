@@ -57,7 +57,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
 
   it("Thiết kế (12) tách khỏi Bán hàng", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.design)).toEqual([
-      ADMIN_ROUTES.designs.reviewQueue,
+      ADMIN_ROUTES.designReviewRounds.list,
       ADMIN_ROUTES.designQuoteRequests.list,
     ]);
   });

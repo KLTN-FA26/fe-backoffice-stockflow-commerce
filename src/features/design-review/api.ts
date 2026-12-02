@@ -13,7 +13,6 @@ import {
   designArtifactListSchema,
   designDecisionPageSchema,
   designDtoSchema,
-  designPageSchema,
   designPreflightDtoSchema,
   designQuoteRequestListSchema,
   reviewRoundDtoSchema,
@@ -43,18 +42,6 @@ export interface PageParams {
   /** Trang 0-based trên dây (BE `PageResponse`). */
   page: number;
   size: number;
-}
-
-/** Hàng đợi chờ lâu nhất trước; BE không nhận lọc / sắp xếp. */
-export async function listReviewQueue(
-  params: PageParams,
-  signal?: AbortSignal,
-): Promise<PaginatedResponse<Design>> {
-  const { data } = await api.get<unknown>(`${DESIGNS}/review-queue`, {
-    params: { page: Math.max(0, params.page), size: params.size },
-    signal,
-  });
-  return designPageSchema.parse(data);
 }
 
 export async function getDesign(id: string, signal?: AbortSignal): Promise<Design> {

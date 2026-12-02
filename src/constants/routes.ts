@@ -89,8 +89,8 @@ export const ADMIN_ROUTES = {
   },
   permissions: `${ADMIN_BASE}/permissions`,
   /**
-   * Duyệt thiết kế của khách (WF-02 BO-3). Chi tiết lồng dưới hàng đợi để breadcrumb khớp tiền tố mục menu; BE gửi link
-   * thông báo `/admin/designs/review-queue`.
+   * Duyệt thiết kế của khách (WF-02 BO-3). Hàng đợi gửi lẻ đã bỏ (01/12/2026, docs 12 BR-19): `reviewQueue` chỉ còn là
+   * tiền tố của trang chi tiết thiết kế và link thông báo cũ của BE — trang này chuyển về danh sách vòng duyệt.
    */
   designs: {
     reviewQueue: `${ADMIN_BASE}/designs/review-queue`,

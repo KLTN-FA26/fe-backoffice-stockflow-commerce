@@ -362,11 +362,12 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         id: "design-review",
         label: "Duyệt thiết kế",
-        href: ADMIN_ROUTES.designs.reviewQueue,
+        href: ADMIN_ROUTES.designReviewRounds.list,
         icon: ClipboardCheck,
         // `design-designs:APPROVE` (PRODUCTION_COORDINATOR, SYSTEM_ADMIN; V20261213000200) — không dùng VIEW_PAGE: SALES_STAFF cũng có, sẽ bị 403
         permission: DESIGN_PERMISSIONS.approve,
-        matchPrefixes: [ADMIN_ROUTES.designReviewRounds.list],
+        // Chi tiết một thiết kế mở dưới `designs.reviewQueue/{id}` — vẫn thuộc mục này
+        matchPrefixes: [ADMIN_ROUTES.designs.reviewQueue],
       },
       {
         id: "design-quote-requests",

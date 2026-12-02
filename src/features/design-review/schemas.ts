@@ -42,7 +42,6 @@ export const designDtoSchema = z.object({
   customerName: omittedOrNull(z.string()),
   customerSku: omittedOrNull(z.string()),
 });
-export const designPageSchema = bePageSchema(designDtoSchema);
 
 /** `DesignDecisionResponse.java:6`. `decision` để chuỗi: dòng cũ có thể mang mã ngoài `DesignDecisionType`. */
 export const designDecisionDtoSchema = z.object({

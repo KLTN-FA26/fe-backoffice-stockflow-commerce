@@ -31,7 +31,6 @@ afterEach(() => {
 const detailUrl = `/designs/${DESIGN_ID}`;
 const reviewUrl = `${detailUrl}/reviews`;
 const PREFLIGHT = `${detailUrl}/artifacts/0a000000-0000-7000-8000-000000000004/preflight`;
-const NEXT_ID = "01a1f291-0000-7000-8000-000000000002";
 
 function routes(extra: RouteTable = {}): RouteTable {
   return {
@@ -95,46 +94,18 @@ describe("Design review — round 5", () => {
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeEnabled();
   });
 
-  it("BO-UX-9: after a decision from the queue, the next design of the queue opens", async () => {
-    open(
-      routes({
-        [PREFLIGHT]: () => ({ passed: true, findings: [] }),
-        "/designs/review-queue": () =>
-          bePage([PENDING_DESIGN, { ...PENDING_DESIGN, id: NEXT_ID, name: "Ly kế tiếp" }]),
-      }),
-      { [reviewUrl]: () => ({ ...PENDING_DESIGN, status: "APPROVED", version: 8 }) },
-    );
+  it("single queue gone (docs 12 BR-19): no 'open next' box, a decision goes back to the review rounds", async () => {
+    const api = open(routes({ [PREFLIGHT]: () => ({ passed: true, findings: [] }) }), {
+      [reviewUrl]: () => ({ ...PENDING_DESIGN, status: "APPROVED", version: 8 }),
+    });
     vi.spyOn(toast, "success").mockImplementation(() => undefined);
     const user = userEvent.setup();
-    expect(
-      await screen.findByLabelText("Sau khi quyết định, mở thiết kế tiếp theo trong hàng đợi"),
-    ).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Duyệt" }));
+    await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Kiểm tra file in: đạt, không có lỗi chặn.");
+    expect(screen.queryByRole("checkbox", { name: /thiết kế tiếp theo/ })).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(`/admin/designs/review-queue/${NEXT_ID}`),
-    );
-  });
-
-  it("BO-UX-9: unticked, it goes back to the queue", async () => {
-    open(
-      routes({
-        [PREFLIGHT]: () => ({ passed: true, findings: [] }),
-        "/designs/review-queue": () => bePage([{ ...PENDING_DESIGN, id: NEXT_ID }]),
-      }),
-      { [reviewUrl]: () => ({ ...PENDING_DESIGN, status: "APPROVED", version: 8 }) },
-    );
-    vi.spyOn(toast, "success").mockImplementation(() => undefined);
-    const user = userEvent.setup();
-    await user.click(
-      await screen.findByLabelText("Sau khi quyết định, mở thiết kế tiếp theo trong hàng đợi"),
-    );
-    await user.click(screen.getByRole("button", { name: "Duyệt" }));
-    const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByText("Kiểm tra file in: đạt, không có lỗi chặn.");
-    await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/designs/review-queue"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
+    expect(api.get.mock.calls.some((call) => call[0] === "/designs/review-queue")).toBe(false);
   });
 });

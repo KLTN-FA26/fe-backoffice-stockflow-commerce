@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
-import { DesignReviewDetail, ReviewQueueList } from "..";
+import { DesignReviewDetail } from "..";
 import { designKeys } from "../queries";
 import { ARTIFACTS, CUSTOMER, CUSTOMER_ID, DESIGN_ID, PENDING_DESIGN } from "./fixtures";
 
@@ -71,79 +71,8 @@ async function confirmApprove(user: ReturnType<typeof userEvent.setup>) {
   return dialog;
 }
 
-describe("Hàng đợi duyệt thiết kế", () => {
-  it("hàng đợi gọi GET /designs/review-queue?page=0, hiện tên, link chi tiết", async () => {
-    const api = mockApi("PRODUCTION_COORDINATOR", {
-      get: {
-        "/designs/review-queue": () => bePage([PENDING_DESIGN]),
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      },
-    });
-    renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByRole("link", { name: "Ly giấy Tết 2027" })).toHaveAttribute(
-      "href",
-      `/admin/designs/review-queue/${DESIGN_ID}`,
-    );
-    const call = api.get.mock.calls.find((c) => c[0] === "/designs/review-queue")?.[1] as {
-      params: { page: number };
-    };
-    expect(call.params.page).toBe(0);
-    expect(screen.getByText("CUP-12OZ-WHT")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Theo dự án/ })).toBeInTheDocument();
-  });
-
-  it("cột khách hiện customerName của BE; thiếu thì mã rút gọn — Điều phối không có quyền xem khách nên không tra", async () => {
-    const api = mockApi("PRODUCTION_COORDINATOR", {
-      get: {
-        "/designs/review-queue": () =>
-          bePage([
-            { ...PENDING_DESIGN, customerName: "Tên từ BE" },
-            { ...PENDING_DESIGN, id: "0d-second", name: "Ly thứ hai" },
-          ]),
-      },
-    });
-    renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByText("Tên từ BE")).toBeInTheDocument();
-    // Không tên, không mã: nhãn trung tính, không mảnh UUID (BO-UX-6)
-    expect(screen.getAllByText("Khách hàng", { selector: "span" }).length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain(`KH ${CUSTOMER_ID.slice(0, 8)}`);
-    // V20261213000200 gives the coordinator no customer-customers:READ: no lookup by id.
-    expect(api.get.mock.calls.filter((c) => c[0] === `/customers/${CUSTOMER_ID}`)).toHaveLength(0);
-  });
-
-  it("thanh cấu hình chỉ có chip đang bật — không còn 'Khách hàng Tất cả', 'Cột hiển thị 8/8' (data-table-mode-a §3)", async () => {
-    mockApi("PRODUCTION_COORDINATOR", {
-      get: { "/designs/review-queue": () => bePage([PENDING_DESIGN]) },
-    });
-    renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    await screen.findByRole("link", { name: "Ly giấy Tết 2027" });
-    expect(screen.queryByText("Cột hiển thị")).toBeNull();
-    expect(screen.queryByText("Tất cả")).toBeNull();
-  });
-
-  it("hàng đợi gửi lẻ trống: chỉ còn thiết kế gửi trước 01/12", async () => {
-    mockApi("PRODUCTION_COORDINATOR", { get: { "/designs/review-queue": () => bePage([]) } });
-    renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByText("Không có thiết kế gửi lẻ nào chờ duyệt")).toBeInTheDocument();
-  });
-
-  it("tab 'Theo dự án' dẫn tới vòng duyệt", async () => {
-    mockApi("PRODUCTION_COORDINATOR", { get: { "/designs/review-queue": () => bePage([]) } });
-    renderScreen(<ReviewQueueList />, "PRODUCTION_COORDINATOR");
-    await userEvent.setup().click(await screen.findByRole("tab", { name: /Theo dự án/ }));
-    expect(push).toHaveBeenCalledWith("/admin/design-review-rounds");
-  });
-
-  it("SALES_STAFF (không có APPROVE) không gọi hàng đợi", async () => {
-    const api = mockApi("SALES_STAFF");
-    renderScreen(<ReviewQueueList />, "SALES_STAFF");
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(api.get.mock.calls.some((c) => c[0] === "/designs/review-queue")).toBe(false);
-  });
-});
-
 describe("Màn quyết định", () => {
-  it("duyệt gửi {version, approved:true} rồi về hàng đợi, không gọi lại GET /designs/{id}", async () => {
+  it("duyệt gửi {version, approved:true} rồi về danh sách vòng duyệt, không gọi lại GET /designs/{id}", async () => {
     const success = vi.spyOn(toast, "success").mockImplementation(() => undefined);
     const api = openDetail("PRODUCTION_COORDINATOR", {
       [reviewUrl]: () => ({
@@ -156,7 +85,7 @@ describe("Màn quyết định", () => {
     const user = userEvent.setup();
     expect(await screen.findByText("Màu in thật có thể khác màn hình.")).toBeInTheDocument();
     await confirmApprove(user);
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/designs/review-queue"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
     expect(api.post).toHaveBeenCalledWith(reviewUrl, { version: 7, approved: true });
     expect(success).toHaveBeenCalledWith("Đã duyệt — SKU riêng KH-LY-0001");
     expect(detailGets(api)).toBe(1);
@@ -312,7 +241,7 @@ describe("Màn quyết định", () => {
     expect(within(dialog).getByLabelText(/Lý do trả lại/)).toBeInTheDocument();
   });
 
-  it("hết giờ (không rõ kết quả) → không gửi lại, tải lại hàng đợi và về hàng đợi", async () => {
+  it("hết giờ (không rõ kết quả) → không gửi lại, tải lại và về danh sách vòng duyệt", async () => {
     const warning = vi.spyOn(toast, "warning").mockImplementation(() => undefined);
     const api = openDetail("PRODUCTION_COORDINATOR", {
       [reviewUrl]: () => {
@@ -321,7 +250,7 @@ describe("Màn quyết định", () => {
     });
     const user = userEvent.setup();
     await confirmApprove(user);
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/designs/review-queue"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
     expect(warning).toHaveBeenCalledWith("Đang xử lý lâu — đã tải lại danh sách");
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(detailGets(api)).toBe(1);
@@ -330,9 +259,9 @@ describe("Màn quyết định", () => {
   it("404 khi mở chi tiết → 'không còn chờ duyệt'", async () => {
     openDetail("PRODUCTION_COORDINATOR", {}, apiError(404, "NOT_FOUND"));
     expect(await screen.findByText("Thiết kế không còn chờ duyệt")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Về hàng đợi" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Về danh sách vòng duyệt" })).toHaveAttribute(
       "href",
-      "/admin/designs/review-queue",
+      "/admin/design-review-rounds",
     );
   });
 
