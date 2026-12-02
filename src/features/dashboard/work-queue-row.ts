@@ -2,8 +2,12 @@
 
 import type { PermissionCode } from "@/lib/auth";
 
-/** Trường đọc số đếm: trang cỡ 1 (`totalElements`), G-1 (`rows.totalElements` / `orderCount`), Q-7 (`count`). */
-export type WorkQueueCountField = "totalElements" | "rows.totalElements" | "orderCount" | "count";
+/**
+ * Trường đọc số đếm: trang cỡ 1 (`totalElements`), G-1 (`rows.totalElements` / `orderCount`), Q-7 (`count`), hoặc số
+ * phần tử của một danh sách không phân trang mà màn đích cũng hiện trọn (`items` — danh sách vai trò).
+ */
+export type WorkQueueCountField =
+  "totalElements" | "rows.totalElements" | "orderCount" | "count" | "items";
 
 export interface WorkQueueRow {
   key: string;
@@ -33,9 +37,11 @@ export function workQueueHref(row: WorkQueueRow): string {
   return query ? `${row.route}?${query}` : row.route;
 }
 
-/** Tham số gửi BE: endpoint đếm riêng (Q-7) không phân trang; còn lại một trang cỡ 1. */
+/** Tham số gửi BE: endpoint đếm riêng (Q-7) và danh sách không phân trang gửi nguyên tham số; còn lại một trang cỡ 1. */
 export function workQueueRequestParams(row: WorkQueueRow): Record<string, string> {
-  return row.field === "count" ? { ...row.params } : { page: "0", size: "1", ...row.params };
+  return row.field === "count" || row.field === "items"
+    ? { ...row.params }
+    : { page: "0", size: "1", ...row.params };
 }
 
 export const MINE = { responsibleToMe: "true" } as const;

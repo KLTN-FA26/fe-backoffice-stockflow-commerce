@@ -1,0 +1,123 @@
+/**
+ * Selector thuần của "Việc của bạn" (Kiểu C): gom hàng theo phân hệ, ẩn hàng 0, xếp thẻ theo mức khẩn, chia thẻ thành
+ * các hàng cân đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Không đoán số: hàng chưa tải xong / lỗi làm tổng thành
+ * "chưa biết" (`undefined`), không bao giờ thành 0.
+ */
+import { WORK_AREAS } from "./work-areas";
+
+import type { WorkAreaDef, WorkPlacement } from "./work-areas";
+import type { WorkQueueRow } from "./work-queue-row";
+
+export type WorkRowStatus = "loading" | "ready" | "error";
+
+export interface WorkRowState {
+  row: WorkQueueRow;
+  placement: WorkPlacement;
+  count: number | undefined;
+  status: WorkRowStatus;
+  retry: () => void;
+}
+
+export interface WorkAreaModel {
+  area: WorkAreaDef;
+  /** Việc của người xem (quá hạn + cần làm), theo thứ tự khai báo. */
+  own: WorkRowState[];
+  /** Việc đang chờ người khác — hiện mờ ở cuối thẻ. */
+  waiting: WorkRowState[];
+  /** Tổng việc của người xem (bỏ hàng tập con); `undefined` khi còn hàng chưa biết số. */
+  total: number | undefined;
+}
+
+export interface WorkSummary {
+  items: number | undefined;
+  overdue: number | undefined;
+  waiting: number | undefined;
+  hasOverdueRows: boolean;
+  hasWaitingRows: boolean;
+}
+
+/** Hàng hiện trên trang: đang tải / lỗi (để thấy trạng thái của nó) hoặc có ít nhất một việc. */
+export const isRowVisible = (state: WorkRowState): boolean =>
+  state.status !== "ready" || (state.count ?? 0) > 0;
+
+const hasWork = (state: WorkRowState): boolean =>
+  state.status === "ready" && (state.count ?? 0) > 0;
+
+/**
+ * Cộng số của các hàng; một hàng chưa biết số → cả tổng chưa biết. Hàng tập con (`partOf`) không cộng lại, trừ khi
+ * `withSubsets` (tổng "quá hạn": hàng tập con chính là phần quá hạn của hàng cha).
+ */
+export function sumCounts(
+  states: readonly WorkRowState[],
+  withSubsets = false,
+): number | undefined {
+  let total = 0;
+  for (const state of states) {
+    if (state.placement.partOf && !withSubsets) continue;
+    if (state.status !== "ready" || state.count === undefined) return undefined;
+    total += state.count;
+  }
+  return total;
+}
+
+/** Mức ưu tiên của thẻ: có quá hạn → có việc của mình (hoặc đang tải / lỗi) → chỉ còn chờ người khác. */
+function rankOf(model: WorkAreaModel): number {
+  if (model.own.some((state) => state.placement.kind === "overdue" && hasWork(state))) return 0;
+  if (model.own.length > 0) return 1;
+  return 2;
+}
+
+/** Thẻ phân hệ: chỉ hàng hiện được, bỏ thẻ không còn hàng; xếp theo mức ưu tiên, cùng mức giữ thứ tự luồng nghiệp vụ. */
+export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[] {
+  const models = WORK_AREAS.map((area) => {
+    const rows = states.filter((state) => state.placement.area === area.key);
+    const own = rows.filter((state) => state.placement.kind !== "waiting");
+    return {
+      area,
+      own: own.filter(isRowVisible),
+      waiting: rows.filter((state) => state.placement.kind === "waiting").filter(isRowVisible),
+      total: sumCounts(own),
+    };
+  }).filter((model) => model.own.length + model.waiting.length > 0);
+  return models
+    .map((model, index) => ({ model, index, rank: rankOf(model) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ model }) => model);
+}
+
+/** Hàng quá hạn có việc — nội dung dải "Làm ngay". */
+export const urgentRows = (states: readonly WorkRowState[]): WorkRowState[] =>
+  states.filter((state) => state.placement.kind === "overdue" && hasWork(state));
+
+export function summarize(states: readonly WorkRowState[]): WorkSummary {
+  const own = states.filter((state) => state.placement.kind !== "waiting");
+  const overdue = states.filter((state) => state.placement.kind === "overdue");
+  const waiting = states.filter((state) => state.placement.kind === "waiting");
+  return {
+    items: sumCounts(own),
+    overdue: sumCounts(overdue, true),
+    waiting: sumCounts(waiting),
+    hasOverdueRows: overdue.length > 0,
+    hasWaitingRows: waiting.length > 0,
+  };
+}
+
+/** Mọi hàng đã có số và đều bằng 0 — trạng thái "đã xử lý hết". */
+export const isClearDay = (states: readonly WorkRowState[]): boolean =>
+  states.length > 0 && states.every((state) => state.status === "ready" && state.count === 0);
+
+/**
+ * Chia `count` thẻ thành các hàng cân đối, mỗi hàng tối đa `perRow` thẻ, hàng trên nhiều hơn khi lẻ (5 → 3 + 2,
+ * 4 → 2 + 2 khi tối đa 3, 7 → 4 + 3 khi tối đa 4). Trả về số cột (trên 12) của từng thẻ theo thứ tự — mọi hàng lấp đủ 12
+ * cột, không có thẻ lẻ loi hay lỗ trống.
+ */
+export function balancedSpans(count: number, perRow: number): number[] {
+  if (count <= 0) return [];
+  const rows = Math.ceil(count / perRow);
+  const spans: number[] = [];
+  for (let index = 0; index < rows; index++) {
+    const size = Math.floor(count / rows) + (index < count % rows ? 1 : 0);
+    for (let item = 0; item < size; item++) spans.push(12 / size);
+  }
+  return spans;
+}

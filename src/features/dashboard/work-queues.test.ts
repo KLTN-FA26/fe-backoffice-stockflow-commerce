@@ -9,7 +9,7 @@ import { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-qu
 import type { WorkQueueRow } from "./work-queues";
 
 const TODAY = "2026-11-29";
-const PROFILES = ["sales", "sales-lead", "finance"] as const;
+const PROFILES = ["sales", "sales-lead", "finance", "operations"] as const;
 
 const rowsOf = (profile: (typeof PROFILES)[number]) =>
   workQueueCards(profile, TODAY).flatMap((card) => card.rows);
@@ -24,6 +24,14 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "credit-holds": { tab: "orders" },
   // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
   "products-pending-approval": { productStatus: "Pending Approval" },
+  // Phiếu nhận: `status` trên URL là nhãn FE ("Draft") → BE `status=DRAFT`
+  "receipts-draft": { status: "Draft" },
+  // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`
+  "return-receipts-draft": { tab: "draft" },
+  // Sự kiện hãng: `handling=open` → BE `result=ERRORS&open=true`
+  "carrier-events-open": { handling: "open" },
+  // Đơn sản xuất: tab "Tất cả" (không có tab thì mở "Cần lập") + `status=DRAFT`
+  "production-drafts": { tab: "all", status: "DRAFT" },
 };
 
 describe.each(PROFILES)(
@@ -111,8 +119,8 @@ describe("hàng việc theo bảng §E2", () => {
     );
   });
 
-  it("Quản lý kinh doanh và Kế toán không đếm theo khách phụ trách (họ thấy toàn bộ hàng chờ)", () => {
-    for (const row of [...rowsOf("sales-lead"), ...rowsOf("finance")])
+  it("Quản lý kinh doanh, Kế toán, kho và sản xuất không đếm theo khách phụ trách (họ thấy toàn bộ hàng chờ)", () => {
+    for (const row of [...rowsOf("sales-lead"), ...rowsOf("finance"), ...rowsOf("operations")])
       expect(row.params.responsibleToMe, row.key).toBeUndefined();
   });
 
@@ -127,12 +135,58 @@ describe("hàng việc theo bảng §E2", () => {
     });
     expect(freight && workQueueHref(freight)).toBe("/admin/freight-overruns?status=REQUESTED");
     // Kinh doanh và Kế toán không có hàng này
-    for (const profile of ["sales", "finance"] as const)
+    for (const profile of ["sales", "finance", "operations"] as const)
       expect(rowsOf(profile).some((row) => row.key === "freight-overrun-pending")).toBe(false);
   });
 
   it("mỗi hàng có quyền riêng (ẩn khi thiếu), không có hàng nào mở cho mọi người", () => {
     for (const profile of PROFILES)
       for (const row of rowsOf(profile)) expect(row.permissions.length, row.key).toBeGreaterThan(0);
+  });
+});
+
+describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số và đếm được bằng trang cỡ 1", () => {
+  const ops = rowsOf("operations");
+
+  it("đúng bộ hàng đã kiểm ở BE (origin/develop) và màn đích", () => {
+    expect(ops.map((row) => [row.key, row.path, row.params])).toEqual([
+      ["receipts-draft", "/goods-receipts", { status: "DRAFT" }],
+      ["return-receipts-draft", "/goods-receipts/returns", { status: "DRAFT" }],
+      ["adjustments-pending", "/inventory/adjustments", { status: "PENDING_APPROVAL" }],
+      ["shipments-ready", "/fulfillment/shipments", { status: "READY_TO_DISPATCH" }],
+      ["loads-planned", "/fulfillment/loads", { status: "PLANNED" }],
+      ["loads-loading", "/fulfillment/loads", { status: "LOADING" }],
+      ["loads-vehicle-booked", "/fulfillment/loads", { status: "VEHICLE_BOOKED" }],
+      ["carrier-events-open", "/fulfillment/carrier-events", { result: "ERRORS", open: "true" }],
+      ["production-drafts", "/production-orders", { status: "DRAFT" }],
+      ["design-review-rounds", "/design-review-rounds", {}],
+    ]);
+    for (const row of ops) expect(row.field, row.key).toBe("totalElements");
+  });
+
+  it("link: đúng màn và khoá URL của màn", () => {
+    const href = (key: string) => {
+      const found = ops.find((row) => row.key === key);
+      return found ? workQueueHref(found) : "";
+    };
+    expect(href("receipts-draft")).toBe("/admin/receipts?status=Draft");
+    expect(href("return-receipts-draft")).toBe("/admin/receipts/returns?tab=draft");
+    expect(href("adjustments-pending")).toBe(
+      "/admin/inventory/adjustments?status=PENDING_APPROVAL",
+    );
+    expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
+    expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
+    expect(href("carrier-events-open")).toBe("/admin/carrier-events?handling=open");
+    expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
+    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
+  });
+
+  it("quyền gồm cả quyền làm việc của hàng (không hứa việc người xem không làm được)", () => {
+    const codes = (key: string) => ops.find((row) => row.key === key)?.permissions;
+    expect(codes("adjustments-pending")).toContain("inventory-stock-adjustments:APPROVE");
+    expect(codes("loads-planned")).toContain("fulfillment-dispatch:UPDATE");
+    expect(codes("shipments-ready")).toContain("fulfillment-load-plans:CREATE");
+    expect(codes("production-drafts")).toContain("production-orders:UPDATE");
+    expect(codes("design-review-rounds")).toEqual(["design-designs:APPROVE"]);
   });
 });

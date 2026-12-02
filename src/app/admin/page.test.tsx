@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { ADMIN_HOME_LABELS, DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -121,9 +121,11 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     );
     renderPage();
     expect(
-      await screen.findByRole("region", { name: WORK_QUEUE_LABELS.cards.quotesToContinue }),
+      await screen.findByRole("region", { name: WORK_QUEUE_LABELS.areas.quotes }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: WORK_QUEUE_LABELS.cards.afterSales })).toBeVisible();
+    expect(
+      await screen.findByRole("region", { name: WORK_QUEUE_LABELS.areas.afterSales }),
+    ).toBeVisible();
     // "Đơn chờ xử lý" (DashboardKpis, sales-orders:READ) chỉ còn ở bố cục "Tất cả chức năng"
     expect(screen.queryByText(DASHBOARD_LABELS.ordersPending)).not.toBeInTheDocument();
   });
@@ -134,7 +136,99 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     renderPage();
     expect(await screen.findByText(DASHBOARD_LABELS.ordersPending)).toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: WORK_QUEUE_LABELS.cards.afterSales }),
+      screen.queryByRole("region", { name: WORK_QUEUE_LABELS.areas.afterSales }),
     ).not.toBeInTheDocument();
+  });
+
+  it("quản trị (quyền đặc trưng identity-rbac:APPROVE, không theo tên vai trò): trang quản trị, không có ô bán hàng", async () => {
+    grant([
+      "identity-rbac:APPROVE",
+      "identity-rbac:READ",
+      "identity-roles:READ",
+      "identity-users:READ",
+      "sales-orders:READ",
+    ]);
+    server.use(
+      http.get(url("/identity/users"), ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        return page(status === "LOCKED" ? 2 : status === "ACTIVE" ? 40 : 5);
+      }),
+      http.get(url("/identity/roles"), () => ok([{ code: "A" }, { code: "B" }, { code: "C" }])),
+    );
+    renderPage();
+    const attention = await screen.findByRole("region", { name: ADMIN_HOME_LABELS.attention });
+    expect(
+      await within(attention).findByRole("link", {
+        name: WORK_QUEUE_LABELS.openList(ADMIN_HOME_LABELS.lockedAccounts, "2"),
+      }),
+    ).toHaveAttribute("href", "/admin/users?status=LOCKED");
+    const users = screen.getByRole("region", { name: ADMIN_HOME_LABELS.users });
+    expect(
+      await within(users).findByRole("link", {
+        name: WORK_QUEUE_LABELS.openList(ADMIN_HOME_LABELS.usersDisabled, "5"),
+      }),
+    ).toHaveAttribute("href", "/admin/users?status=DISABLED");
+    const roles = screen.getByRole("region", { name: ADMIN_HOME_LABELS.roles });
+    expect(
+      await within(roles).findByRole("link", {
+        name: WORK_QUEUE_LABELS.openList(ADMIN_HOME_LABELS.roleCount, "3"),
+      }),
+    ).toHaveAttribute("href", "/admin/permissions");
+    expect(
+      await screen.findByText(ADMIN_HOME_LABELS.attentionCount("2"), { exact: false }),
+    ).toBeVisible();
+    // Không còn dải KPI vận hành / ô Sale, Kế toán của bố cục cũ
+    expect(screen.queryByText(DASHBOARD_LABELS.ordersPending)).not.toBeInTheDocument();
+  });
+
+  it('quản trị khớp các hồ sơ công việc → khối "Xem việc như một vai trò" đổi bố cục', async () => {
+    grant([
+      "identity-rbac:APPROVE",
+      "identity-users:READ",
+      "sales-quotes:CREATE",
+      "sales-quote-price-approvals:APPROVE",
+      "payment-receipts:CREATE",
+    ]);
+    server.use(http.get(url("/identity/users"), () => page(1)));
+    renderPage();
+    const viewAs = await screen.findByRole("region", { name: ADMIN_HOME_LABELS.viewAs });
+    for (const name of ["Kinh doanh", "Quản lý kinh doanh", "Kế toán"])
+      expect(within(viewAs).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("thiếu quyền đặc trưng quản trị → không có trang quản trị dù đọc được người dùng", async () => {
+    grant(["identity-users:READ", "sales-orders:READ"]);
+    server.use(http.get(url("/orders"), () => page(5)));
+    renderPage();
+    expect(await screen.findByText(DASHBOARD_LABELS.ordersPending)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: ADMIN_HOME_LABELS.attention }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("kho (Tất cả chức năng, không quản trị): thẻ việc kho thay dải KPI cũ", async () => {
+    grant([
+      "procurement-goods-receipts:READ",
+      "procurement-goods-receipts:UPDATE",
+      "fulfillment-shipments:READ",
+      "fulfillment-dispatch:UPDATE",
+    ]);
+    server.use(
+      http.get(url("/goods-receipts"), () => page(2)),
+      http.get(url("/goods-receipts/returns"), () => page(0)),
+      http.get(url("/fulfillment/loads"), () => page(1)),
+    );
+    renderPage();
+    const receiving = await screen.findByRole("region", {
+      name: WORK_QUEUE_LABELS.areas.receiving,
+    });
+    expect(
+      await within(receiving).findByRole("link", {
+        name: WORK_QUEUE_LABELS.openList(WORK_QUEUE_LABELS.rows.receiptsDraft, "2"),
+      }),
+    ).toHaveAttribute("href", "/admin/receipts?status=Draft");
+    expect(
+      await screen.findByRole("region", { name: WORK_QUEUE_LABELS.areas.dispatch }),
+    ).toBeInTheDocument();
   });
 });

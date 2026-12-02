@@ -3,7 +3,7 @@ import { DASHBOARD_LABELS } from "@/constants/dashboard";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
-import { countPageDto, countResponseDto, progressCountDto } from "./schemas";
+import { countPageDto, countResponseDto, listCountDto, progressCountDto } from "./schemas";
 import { workQueueRequestParams } from "./work-queue-row";
 
 import type { WorkQueueRow } from "./work-queues";
@@ -26,6 +26,11 @@ export async function fetchWorkQueueCount(
     const parsed = countResponseDto.safeParse(data);
     if (!parsed.success) throw contractError();
     return parsed.data.count;
+  }
+  if (row.field === "items") {
+    const parsed = listCountDto.safeParse(data);
+    if (!parsed.success) throw contractError();
+    return parsed.data.length;
   }
   if (row.field === "rows.totalElements" || row.field === "orderCount") {
     const parsed = progressCountDto.safeParse(data);

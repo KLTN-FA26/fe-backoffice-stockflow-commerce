@@ -115,6 +115,21 @@ export const WORK_QUEUE_API = {
   refunds: "/refunds",
   /** VC-12: yêu cầu duyệt giá xe vượt ngân sách — cùng endpoint với hàng chờ `features/freight-overrun`. */
   freightOverrunReviews: FREIGHT_API.overrunReviews,
+  // Kho và sản xuất (bố cục "Tất cả chức năng" của người không quản trị) — chỉ danh sách có màn lọc đúng tham số
+  goodsReceipts: "/goods-receipts",
+  returnReceipts: "/goods-receipts/returns",
+  stockAdjustments: "/inventory/adjustments",
+  shipments: "/fulfillment/shipments",
+  loads: "/fulfillment/loads",
+  carrierEvents: "/fulfillment/carrier-events",
+  productionOrders: "/production-orders",
+  designReviewRounds: "/design-review-rounds",
+} as const;
+
+/** Trang chủ quản trị: đếm người dùng theo trạng thái (trang cỡ 1) và số vai trò (danh sách không phân trang). */
+export const ADMIN_HOME_API = {
+  users: "/identity/users",
+  roles: "/identity/roles",
 } as const;
 
 export const WORK_QUEUE_LIMITS = {
@@ -122,82 +137,4 @@ export const WORK_QUEUE_LIMITS = {
   expiringWithinDays: 3,
 } as const;
 
-export const WORK_QUEUE_LABELS = {
-  updatedAt: (time: string) => `Cập nhật lúc ${time}`,
-  empty: "Không có việc cần xử lý",
-  error: "Không tải được số liệu",
-  retry: "Thử lại",
-  loading: "Đang tải",
-  /** Tên truy cập của hàng việc: nhãn + số đếm (hoặc "Đang tải") — link không giấu số với trình đọc màn hình. */
-  openList: (label: string, count: string) => `Mở danh sách: ${label}, ${count}`,
-  cards: {
-    // Kinh doanh
-    waitingCustomers: "Khách đang chờ trả lời",
-    leadsToContact: "Lead cần liên hệ",
-    quoteRequests: "Yêu cầu báo giá",
-    quotesToContinue: "Báo giá cần tiếp tục",
-    contractsToFollow: "Hợp đồng cần theo dõi",
-    samplesProgress: "Mẫu và tiến độ",
-    afterSales: "Sau bán",
-    collectionReminders: "Nhắc thu và hồ sơ",
-    // Quản lý kinh doanh
-    awaitingApproval: "Chờ bạn duyệt",
-    needsAssignment: "Cần phân công",
-    serviceQuality: "Chất lượng phục vụ",
-    ordersAtRisk: "Đơn có rủi ro",
-    // Kế toán
-    unmatchedMoney: "Tiền về chưa gán",
-    installmentsToCollect: "Đợt cần thu",
-    creditReview: "Duyệt công nợ",
-    creditAndSchedules: "Hạn mức và lịch mặc định",
-    invoicesToHandle: "Hoá đơn cần xử lý",
-    refundsReturns: "Hoàn tiền và trả hàng",
-  },
-  rows: {
-    awaitingReplyConversations: "Hội thoại có tin khách chưa đọc",
-    assignedLeads: "Lead đã giao, chưa liên hệ",
-    projectReady: "Dự án sẵn sàng báo giá",
-    projectWaitingDesign: "Dự án chờ thiết kế",
-    quoteChangesRequested: "Khách yêu cầu sửa",
-    quoteAccepted: "Khách đã chấp nhận",
-    quoteExpiring: "Sắp hết hạn (≤ 3 ngày)",
-    contractDraftRejected: "Nháp bị trả lại",
-    contractAwaitingCustomer: "Chờ khách ký",
-    contractAwaitingCompany: "Chờ công ty ký",
-    samplesAwaitingCustomer: "Mẫu chờ khách duyệt",
-    ordersWithDelayAlert: "Đơn có cảnh báo trễ",
-    cancellationsPending: "Yêu cầu huỷ chờ xử lý",
-    deliveriesToDecide: "Giao hàng cần quyết định",
-    // D58 §2.I: ca chờ quyết đã quá hạn khách trả lời — Sale gửi thông báo rồi chấm dứt (`NOTICE`)
-    deliveriesOverdue: "Hàng hoàn quá hạn trả lời",
-    returnsOpen: "Trả hàng đang mở",
-    installmentsOwing: "Đợt đến hạn còn thiếu",
-    installmentsOverdue: "Trong đó quá hạn",
-    invoicesBuyerIncomplete: "Hoá đơn thiếu thông tin bên mua",
-    invoicesEmailMissing: "Hoá đơn thiếu e-mail người nhận",
-    priceReviewPending: "Giá chờ duyệt",
-    termsReviewPending: "Điều khoản chờ duyệt",
-    companySignaturePending: "Công ty cần ký",
-    productsPendingApproval: "Sản phẩm chờ duyệt",
-    customersNeedAssignment: "Khách cần giao Sale",
-    customersUnassigned: "Khách chưa có Sale",
-    newLeads: "Lead mới",
-    ownerChangeRequests: "Yêu cầu đổi Sale",
-    chatsOverdue: "Hội thoại quá hạn phản hồi",
-    chatsUnassigned: "Hội thoại chưa có người nhận",
-    chatsEscalated: "Hội thoại được chuyển cấp",
-    bankReceived: "Giao dịch chờ gán",
-    bankNeedsReview: "Giao dịch cần kiểm tra",
-    contractCreditReviews: "Hợp đồng chờ duyệt công nợ",
-    creditHolds: "Đơn treo vì công nợ",
-    creditRequestsPending: "Đề nghị hạn mức chờ duyệt",
-    paymentSchedulesAwaiting: "Lịch thanh toán chờ duyệt",
-    invoicesDraft: "Hoá đơn nháp chờ phát hành",
-    invoicesRejected: "Hoá đơn bị từ chối",
-    invoicesSubmitting: "Hoá đơn đang gửi, chưa rõ kết quả",
-    refundsOutstanding: "Hồ sơ còn phải hoàn tiền",
-    returnsSettlementPending: "Trả hàng chờ quyết toán",
-    returnsVatAdjustment: "Trả hàng cần điều chỉnh VAT",
-    freightOverrunPending: "Chuyến xe chờ duyệt vượt ngân sách",
-  },
-} as const;
+export { ADMIN_HOME_LABELS, WORK_QUEUE_LABELS } from "./labels-work-queue";

@@ -1,0 +1,133 @@
+/**
+ * Hàng việc của kho và sản xuất (Quản lý kho, Nhân viên kho, Điều phối sản xuất — bố cục "Tất cả chức năng"). Chỉ giữ
+ * hàng có màn danh sách đọc đúng bộ lọc trên URL và đếm được bằng chính endpoint của màn đó (trang cỡ 1); hàng chỉ có
+ * ở màn theo từng kho (lấy hàng, cất hàng, kiểm thùng, kiểm kê, trả về vị trí) đã nằm ở "Tổng quan sàn kho" của kho đang
+ * chọn nên không lặp lại ở đây. Quyền gồm cả quyền làm việc của hàng — hàng không hứa việc người xem không làm được.
+ */
+import { ADMIN_ROUTES } from "@/constants";
+import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { INVENTORY_ROUTES } from "@/constants/inventory";
+import {
+  DESIGN_PERMISSIONS,
+  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
+  FULFILLMENT_DISPATCH_PERMISSIONS,
+  GOODS_RECEIPT_PERMISSIONS,
+  INVENTORY_PERMISSIONS,
+  LOAD_PLAN_PERMISSIONS,
+  PRODUCTION_ORDER_PERMISSIONS,
+  SHIPMENT_PERMISSIONS,
+} from "@/constants/permissions";
+import { RETURN_ROUTES } from "@/constants/returns";
+import { LOAD_STATUS, RECEIPT_STATUS_BY_API } from "@/constants/statuses";
+
+import { row } from "./work-queue-row";
+
+import type { WorkQueueCardDef } from "./work-queue-row";
+
+const R = WORK_QUEUE_LABELS.rows;
+
+export function operationsCards(): WorkQueueCardDef[] {
+  const receive = [GOODS_RECEIPT_PERMISSIONS.read, GOODS_RECEIPT_PERMISSIONS.update];
+  const dispatch = [SHIPMENT_PERMISSIONS.read, FULFILLMENT_DISPATCH_PERMISSIONS.update];
+  const loads = (key: string, label: string, status: string) =>
+    row(key, label, dispatch, API.loads, { status }, ADMIN_ROUTES.loads.list);
+  return [
+    {
+      key: "receiving",
+      title: WORK_QUEUE_LABELS.areas.receiving,
+      rows: [
+        // Danh sách phiếu nhận giữ `status` trên URL bằng nhãn FE ("Draft") và gửi BE `status=DRAFT`
+        row(
+          "receipts-draft",
+          R.receiptsDraft,
+          receive,
+          API.goodsReceipts,
+          { status: "DRAFT" },
+          ADMIN_ROUTES.receipts.list,
+          { linkParams: { status: RECEIPT_STATUS_BY_API.DRAFT } },
+        ),
+        // Tab "Đang nhận" (mặc định) của phiếu nhập hàng hoàn gửi đúng `status=DRAFT`
+        row(
+          "return-receipts-draft",
+          R.returnReceiptsDraft,
+          receive,
+          API.returnReceipts,
+          { status: "DRAFT" },
+          RETURN_ROUTES.receipts.list,
+          { linkParams: { tab: "draft" } },
+        ),
+      ],
+    },
+    {
+      key: "stock",
+      title: WORK_QUEUE_LABELS.areas.stock,
+      rows: [
+        // Bốn mắt (docs 20): chỉ người giữ quyền duyệt thấy hàng chờ duyệt
+        row(
+          "adjustments-pending",
+          R.adjustmentsPending,
+          [INVENTORY_PERMISSIONS.adjustmentRead, INVENTORY_PERMISSIONS.adjustmentApprove],
+          API.stockAdjustments,
+          { status: "PENDING_APPROVAL" },
+          INVENTORY_ROUTES.adjustments,
+        ),
+      ],
+    },
+    {
+      key: "dispatch",
+      title: WORK_QUEUE_LABELS.areas.dispatch,
+      rows: [
+        // BE không có lọc "chưa vào chuyến" — hàng chỉ nói đúng trạng thái, người lập kế hoạch chuyến xe mới thấy
+        row(
+          "shipments-ready",
+          R.shipmentsReady,
+          [SHIPMENT_PERMISSIONS.read, LOAD_PLAN_PERMISSIONS.create],
+          API.shipments,
+          { status: "READY_TO_DISPATCH" },
+          ADMIN_ROUTES.shipments.list,
+        ),
+        loads("loads-planned", R.loadsPlanned, LOAD_STATUS.PLANNED),
+        loads("loads-loading", R.loadsLoading, LOAD_STATUS.LOADING),
+        loads("loads-vehicle-booked", R.loadsVehicleBooked, LOAD_STATUS.VEHICLE_BOOKED),
+        // Danh sách lỗi (`result=ERRORS`) chưa xử lý — màn đọc `handling=open` và gửi `open=true`
+        row(
+          "carrier-events-open",
+          R.carrierEventsOpen,
+          [
+            FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
+            FULFILLMENT_CARRIER_EVENT_PERMISSIONS.update,
+          ],
+          API.carrierEvents,
+          { result: "ERRORS", open: "true" },
+          ADMIN_ROUTES.carrierEvents,
+          { linkParams: { handling: "open" } },
+        ),
+      ],
+    },
+    {
+      key: "production",
+      title: WORK_QUEUE_LABELS.areas.production,
+      rows: [
+        // `tab=all`: không có tab thì người giữ quyền lịch sản xuất mở tab "Cần lập", không phải danh sách đơn
+        row(
+          "production-drafts",
+          R.productionDrafts,
+          [PRODUCTION_ORDER_PERMISSIONS.read, PRODUCTION_ORDER_PERMISSIONS.update],
+          API.productionOrders,
+          { status: "DRAFT" },
+          ADMIN_ROUTES.productionOrders.list,
+          { linkParams: { tab: "all", status: "DRAFT" } },
+        ),
+        // Hàng chờ duyệt thiết kế theo dự án (docs 12 §4.10): BE chỉ trả lượt đang chờ, không có tham số lọc
+        row(
+          "design-review-rounds",
+          R.designReviewRounds,
+          [DESIGN_PERMISSIONS.approve],
+          API.designReviewRounds,
+          {},
+          ADMIN_ROUTES.designReviewRounds.list,
+        ),
+      ],
+    },
+  ];
+}

@@ -1,0 +1,272 @@
+/**
+ * "Việc của bạn" kiểu C: một lệnh BE mỗi hàng (đúng tham số của danh sách), dải "Làm ngay", thẻ phân hệ, việc chờ người
+ * khác mờ ở cuối thẻ, hàng 0 ẩn, ngày trống, hàng lỗi riêng lẻ, gate theo quyền.
+ */
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
+
+import { ROLE_PERMISSIONS } from "@/test/api-screen";
+
+import { dashboardPermissions, renderDashboard, signInDashboardActor } from "../../test-support";
+import { workQueueCards } from "../../work-queues";
+import { WorkHome } from "./WorkHome";
+
+import type { PermissionCode } from "@/lib/auth";
+import type { WorkHomeProfile } from "../../work-queues";
+
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeEach(() => signInDashboardActor());
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+});
+afterAll(() => server.close());
+
+const ok = (data: unknown) => HttpResponse.json({ success: true, data });
+const page = (totalElements: number) => ({
+  items: [],
+  page: 0,
+  size: 1,
+  totalElements,
+  totalPages: totalElements,
+  hasNext: false,
+  hasPrevious: false,
+});
+
+/** Trả lời mọi lệnh đếm theo hình dạng của endpoint (trang / G-1 / Q-7); ghi lại từng request. */
+function countEverything(count: (path: string, params: URLSearchParams) => number) {
+  const seen: URL[] = [];
+  server.use(
+    http.get(/\/api\/backend\/(?!identity\/).*/, ({ request }) => {
+      const url = new URL(request.url);
+      seen.push(url);
+      const value = count(url.pathname, url.searchParams);
+      if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });
+      if (url.pathname.endsWith("/production-progress"))
+        return ok({ rows: page(value), orderCount: value });
+      return ok(page(value));
+    }),
+  );
+  return seen;
+}
+
+const rowsOf = (profile: WorkHomeProfile) =>
+  workQueueCards(profile, "2026-11-29").flatMap((card) => card.rows);
+const allCodesOf = (profile: WorkHomeProfile): PermissionCode[] => [
+  ...new Set(rowsOf(profile).flatMap((row) => row.permissions)),
+];
+const area = (title: string) => screen.queryByRole("region", { name: title });
+
+describe.each(["sales", "sales-lead", "finance", "operations"] as const)("bộ %s", (profile) => {
+  it("mỗi hàng đúng một lệnh BE, gửi đúng tham số của danh sách nó mở", async () => {
+    server.use(dashboardPermissions(allCodesOf(profile)));
+    const seen = countEverything(() => 2);
+    renderDashboard(<WorkHome profile={profile} />);
+    const rows = rowsOf(profile);
+    await waitFor(() => expect(seen).toHaveLength(rows.length));
+    for (const row of rows) {
+      const match = seen.find((url) => {
+        if (!url.pathname.endsWith(row.path)) return false;
+        const params = Object.fromEntries(url.searchParams.entries());
+        delete params.page;
+        delete params.size;
+        delete params.validUntilTo;
+        const expected: Record<string, string> = { ...row.params };
+        delete expected.validUntilTo;
+        return JSON.stringify(params) === JSON.stringify(expected);
+      });
+      expect(match, row.key).toBeDefined();
+    }
+    for (const link of await screen.findAllByRole("link"))
+      expect(link.getAttribute("href")).toMatch(/^\/admin\//);
+  });
+});
+
+describe("Kế toán — một ngày bận", () => {
+  function busyFinance() {
+    server.use(dashboardPermissions(allCodesOf("finance")));
+    return countEverything((path, params) => {
+      if (path.endsWith("/installments")) return params.get("overdue") === "true" ? 7 : 18;
+      if (path.endsWith("/bank-transactions")) return params.get("status") === "RECEIVED" ? 6 : 0;
+      if (path.endsWith("/einvoices")) return params.get("status") === "SUBMITTING" ? 1 : 0;
+      return 0;
+    });
+  }
+
+  it("dòng đầu: số việc (không cộng lại tập con), quá hạn, chờ người khác, phạm vi", async () => {
+    busyFinance();
+    renderDashboard(<WorkHome profile="finance" />);
+    expect(await screen.findByText("24 việc")).toBeInTheDocument();
+    expect(screen.getByText("7 quá hạn")).toHaveClass("text-danger");
+    expect(screen.getByText("1 đang chờ người khác")).toBeInTheDocument();
+    expect(screen.getByText(L.scope.finance)).toBeInTheDocument();
+    expect(screen.getByText(/^Cập nhật lúc \d{2}:\d{2}$/)).toBeInTheDocument();
+  });
+
+  it("dải Làm ngay: chỉ hàng quá hạn, chip mở đúng danh sách, mức khẩn nói bằng chữ", async () => {
+    busyFinance();
+    renderDashboard(<WorkHome profile="finance" />);
+    const strip = await screen.findByRole("region", { name: L.urgent.title });
+    const chip = within(strip).getByRole("link", {
+      name: L.openList(L.rows.installmentsOverdue, "7", L.overdueTag),
+    });
+    expect(chip).toHaveAttribute("href", "/admin/payment/installments?owing=true&overdue=true");
+    expect(within(strip).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("thẻ phân hệ: quá hạn lên đầu; hàng 0 ẩn; chờ người khác ở cuối thẻ dưới chú thích", async () => {
+    busyFinance();
+    renderDashboard(<WorkHome profile="finance" />);
+    await screen.findByText("24 việc");
+    const collections = screen.getByRole("region", { name: L.areas.collections });
+    expect(within(collections).getByText(L.rows.bankReceived)).toBeInTheDocument();
+    expect(within(collections).queryByText(L.rows.bankNeedsReview)).not.toBeInTheDocument();
+    expect(within(collections).getByText(L.overdueTag)).toBeInTheDocument();
+    // Tín dụng toàn 0 → không có thẻ
+    expect(area(L.areas.credit)).not.toBeInTheDocument();
+    const invoices = area(L.areas.invoices) as HTMLElement;
+    expect(within(invoices).getByText(L.waitingCaption)).toBeInTheDocument();
+    expect(
+      within(invoices).getByRole("link", {
+        name: L.openList(L.rows.invoicesSubmitting, "1", L.waitingNote),
+      }),
+    ).toBeInTheDocument();
+    const order = screen
+      .getAllByRole("region")
+      .map((region) => region.getAttribute("aria-labelledby"));
+    expect(order.indexOf("work-area-collections")).toBeLessThan(
+      order.indexOf("work-area-invoices"),
+    );
+  });
+});
+
+describe("trạng thái", () => {
+  const SALES_QUOTES: PermissionCode[] = ["sales-quotes:READ"];
+
+  it("đang tải: không bao giờ hiện 0, tóm tắt là —; có số thì hiện số và link", async () => {
+    server.use(dashboardPermissions(SALES_QUOTES));
+    server.use(
+      http.get(/\/api\/backend\/quotes/, async () => {
+        await delay(60);
+        return ok(page(4));
+      }),
+    );
+    renderDashboard(<WorkHome profile="sales" />);
+    const card = await screen.findByRole("region", { name: L.areas.quotes });
+    expect(
+      within(card).getByRole("link", {
+        name: new RegExp(`${L.rows.quoteChangesRequested}.*${L.loading}`),
+      }),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("— việc")).toBeInTheDocument();
+    expect(within(card).queryByText("0")).not.toBeInTheDocument();
+    const link = await within(card).findByRole("link", {
+      name: L.openList(L.rows.quoteChangesRequested, "4"),
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "/admin/quotes?status=CHANGES_REQUESTED&responsibleToMe=true",
+    );
+    expect(await screen.findByText("12 việc")).toBeInTheDocument();
+  });
+
+  it('ngày trống: một thẻ "không có việc" với link mở nhanh, không có thẻ phân hệ', async () => {
+    server.use(dashboardPermissions(allCodesOf("sales")));
+    countEverything(() => 0);
+    renderDashboard(<WorkHome profile="sales" />);
+    expect(await screen.findByRole("heading", { name: L.cleared.title })).toBeInTheDocument();
+    expect(screen.getByText(L.cleared.description)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: L.quickLinks.quotes })).toHaveAttribute(
+      "href",
+      "/admin/quotes",
+    );
+    expect(area(L.areas.quotes)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: L.urgent.title })).not.toBeInTheDocument();
+  });
+
+  it("một hàng lỗi: chỉ hàng đó báo lỗi + Thử lại, các hàng khác vẫn có số; thử lại được", async () => {
+    server.use(dashboardPermissions(SALES_QUOTES));
+    let fail = true;
+    server.use(
+      http.get(/\/api\/backend\/quotes/, ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        if (status === "ACCEPTED" && fail)
+          return HttpResponse.json({ success: false, message: "boom" }, { status: 500 });
+        return ok(page(1));
+      }),
+    );
+    renderDashboard(<WorkHome profile="sales" />);
+    const retry = await screen.findByRole("button", { name: L.retryRow(L.rows.quoteAccepted) });
+    const card = screen.getByRole("region", { name: L.areas.quotes });
+    expect(within(card).getByText(L.error)).toBeInTheDocument();
+    expect(
+      within(card).getByRole("link", { name: L.openList(L.rows.quoteChangesRequested, "1") }),
+    ).toBeInTheDocument();
+    // Tổng chưa biết khi còn hàng lỗi
+    expect(screen.getByText("— việc")).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(retry);
+    expect(
+      await within(card).findByRole("link", { name: L.openList(L.rows.quoteAccepted, "1") }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("hàng thiếu quyền thì ẩn — theo bộ quyền của vai trò", () => {
+  it("Sale: báo giá, chat; không có hợp đồng (thiếu sales-contracts:READ trong bộ này)", async () => {
+    server.use(dashboardPermissions(ROLE_PERMISSIONS.SALES_STAFF));
+    countEverything(() => 1);
+    renderDashboard(<WorkHome profile="sales" />);
+    expect(await screen.findByRole("region", { name: L.areas.quotes })).toBeVisible();
+    expect(area(L.areas.chat)).toBeInTheDocument();
+    expect(area(L.areas.contracts)).not.toBeInTheDocument();
+    const afterSales = area(L.areas.afterSales) as HTMLElement;
+    expect(within(afterSales).queryByText(L.rows.returnsOpen)).not.toBeInTheDocument();
+    expect(within(afterSales).getByText(L.rows.deliveriesToDecide)).toBeInTheDocument();
+  });
+
+  it("Quản lý kinh doanh: giá chờ duyệt có; điều khoản / chữ ký công ty không (thiếu mã duyệt)", async () => {
+    server.use(dashboardPermissions(ROLE_PERMISSIONS.SALES_MANAGER));
+    countEverything(() => 1);
+    renderDashboard(<WorkHome profile="sales-lead" />);
+    const quotes = await screen.findByRole("region", { name: L.areas.quotes });
+    expect(within(quotes).getByText(L.rows.priceReviewPending)).toBeInTheDocument();
+    expect(screen.queryByText(L.rows.termsReviewPending)).not.toBeInTheDocument();
+    expect(screen.queryByText(L.rows.companySignaturePending)).not.toBeInTheDocument();
+  });
+
+  it("Kế toán: thu tiền, tín dụng; không có hàng của Sale", async () => {
+    server.use(dashboardPermissions(ROLE_PERMISSIONS.ACCOUNTANT));
+    countEverything(() => 1);
+    renderDashboard(<WorkHome profile="finance" />);
+    expect(await screen.findByRole("region", { name: L.areas.collections })).toBeVisible();
+    const credit = area(L.areas.credit) as HTMLElement;
+    expect(
+      within(credit).getByRole("link", { name: new RegExp(L.rows.creditHolds) }),
+    ).toHaveAttribute("href", "/admin/orders/credit-holds?tab=orders");
+    expect(area(L.areas.quotes)).not.toBeInTheDocument();
+  });
+
+  it("Nhân viên kho: không thấy hàng chờ duyệt điều chỉnh tồn (thiếu quyền duyệt)", async () => {
+    server.use(dashboardPermissions(ROLE_PERMISSIONS.WAREHOUSE_STAFF));
+    countEverything(() => 1);
+    renderDashboard(<WorkHome profile="operations" fallback={<p>legacy</p>} />);
+    await waitFor(() => expect(document.querySelector("[aria-busy]")).toBeNull());
+    expect(screen.queryByText(L.rows.adjustmentsPending)).not.toBeInTheDocument();
+  });
+
+  it("không có quyền hàng nào → hiện bố cục thay thế, không gọi BE", async () => {
+    server.use(dashboardPermissions([]));
+    const seen = countEverything(() => 1);
+    renderDashboard(<WorkHome profile="operations" fallback={<p>legacy</p>} />);
+    expect(await screen.findByText("legacy")).toBeInTheDocument();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(seen).toHaveLength(0);
+  });
+});

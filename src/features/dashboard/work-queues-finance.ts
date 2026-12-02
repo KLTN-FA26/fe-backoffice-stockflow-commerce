@@ -20,7 +20,8 @@ import { row } from "./work-queue-row";
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
-const C = WORK_QUEUE_LABELS.cards;
+/** Nhóm khai báo theo phân hệ gần nhất; thẻ trên trang do `work-areas.ts` quyết định theo từng hàng. */
+const C = WORK_QUEUE_LABELS.areas;
 
 /** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, hoá đơn, hoàn tiền. */
 export function financeCards(): WorkQueueCardDef[] {
@@ -34,7 +35,7 @@ export function financeCards(): WorkQueueCardDef[] {
   return [
     {
       key: "unmatched-money",
-      title: C.unmatchedMoney,
+      title: C.collections,
       rows: [
         row(
           "bank-received",
@@ -56,7 +57,7 @@ export function financeCards(): WorkQueueCardDef[] {
     },
     {
       key: "installments-to-collect",
-      title: C.installmentsToCollect,
+      title: C.collections,
       rows: [
         row(
           "installments-owing",
@@ -78,7 +79,7 @@ export function financeCards(): WorkQueueCardDef[] {
     },
     {
       key: "credit-review",
-      title: C.creditReview,
+      title: C.credit,
       rows: [
         // Hai hàng chờ không có tham số lọc — link mở đúng tab của trang hàng chờ công nợ
         row(
@@ -103,7 +104,7 @@ export function financeCards(): WorkQueueCardDef[] {
     },
     {
       key: "credit-and-schedules",
-      title: C.creditAndSchedules,
+      title: C.credit,
       rows: [
         row(
           "credit-requests-pending",
@@ -125,7 +126,7 @@ export function financeCards(): WorkQueueCardDef[] {
     },
     {
       key: "invoices-to-handle",
-      title: C.invoicesToHandle,
+      title: C.invoices,
       rows: [
         row(
           "invoices-draft",
@@ -154,7 +155,7 @@ export function financeCards(): WorkQueueCardDef[] {
         ),
         row(
           "invoices-buyer-incomplete",
-          R.invoicesBuyerIncomplete,
+          R.invoicesBuyerAwaitingSales,
           invoices,
           API.einvoices,
           { warning: "BUYER_PROFILE_INCOMPLETE" },
@@ -164,7 +165,7 @@ export function financeCards(): WorkQueueCardDef[] {
     },
     {
       key: "refunds-returns",
-      title: C.refundsReturns,
+      title: C.afterSales,
       rows: [
         row(
           "refunds-outstanding",
