@@ -519,6 +519,45 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     expect(screen.getByText(L.vehicleTypesOthers)).toBeInTheDocument();
   });
 
+  it("with no shipment ticked, one tidy order: pickup, then trucks, then containers, each with kg and m3", async () => {
+    const big = {
+      ...vehicleType,
+      vehicleTypeId: "33333333-0000-4000-8000-000000000002",
+      code: "20DC",
+      name: "Container 20' Dry (20DC)",
+      kind: "CONTAINER",
+      innerLengthMm: 5898,
+      innerWidthMm: 2352,
+      innerHeightMm: 2393,
+      maxPayloadKg: 28200,
+    };
+    const mid = {
+      ...vehicleType,
+      vehicleTypeId: "33333333-0000-4000-8000-000000000003",
+      code: "TRUCK-5T",
+      name: "Box truck 5 t (xe tải 5 tấn)",
+      kind: "TRUCK",
+      innerLengthMm: 5200,
+      innerWidthMm: 2050,
+      innerHeightMm: 2050,
+      maxPayloadKg: 5000,
+    };
+    mockLoadPlanApi(ACTORS.dispatcher, {
+      get: {
+        [CANDIDATES]: () => [],
+        [VEHICLE_TYPES]: () => page([big, mid, vehicleType]),
+      },
+    });
+    renderLoadPlanScreen(<LoadPlanCreate />);
+    await screen.findByRole("checkbox", { name: "Pickup truck" });
+    const names = screen
+      .getAllByRole("checkbox")
+      .map((box) => box.getAttribute("aria-label") ?? "")
+      .filter((label) => /Pickup|Xe tải|Container/.test(label));
+    expect(names).toEqual(["Pickup truck", "Xe tải 5 tấn", "Container 20' Dry"]);
+    expect(screen.getByText(/5\.000 kg · 21,9 m³/)).toBeInTheDocument();
+  });
+
   it("a retry after a lost response reuses the SAME requestId (idempotent create)", async () => {
     const { post } = renderCreate(ACTORS.dispatcher);
     post.mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "offline"));
