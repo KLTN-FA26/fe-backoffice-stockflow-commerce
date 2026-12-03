@@ -103,8 +103,3 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
 22. **Bóng đổ** — giữ mức nhẹ của token (`--sh-*`, `--shadow-*` đã giảm 30%); không thêm bóng đậm lẻ.
 23. **Topbar / sidebar** — thanh breadcrumb chỉ chứa nút hành động chính của trang (`HeaderActions`);
     chuông thông báo ở đáy sidebar cạnh tài khoản.
-24. **Nhóm thao tác trong một khối → nút split** (chốt 2026-12-04) — nhiều nút thao tác nằm cạnh nhau (≥ 3 nút ngang hàng
-    trong một khối: thanh công cụ của xe, hàng thao tác của thẻ…) thì chỉ MỘT nút chính + nút "▾" dính liền mở danh sách thao
-    tác phụ, kiểu "develop ▾" của GitHub: `SplitActions` (`components/shared/SplitActions.tsx`). Nút chính là việc hay làm
-    nhất ở trạng thái hiện tại; việc phá huỷ chữ đỏ đặt cuối danh sách; thao tác bị khoá vẫn hiện kèm lý do. Không áp cho hàng
-    nút của dialog (Huỷ / Xác nhận) và cột "Thao tác" của bảng (đó là `RowActionsMenu`, mục 6).

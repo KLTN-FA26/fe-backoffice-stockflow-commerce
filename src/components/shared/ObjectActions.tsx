@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import Link from "next/link";
 import { cn } from "cn";
-import { ChevronDown, LoaderCircle, MoreHorizontal } from "lucide-react";
+import { LoaderCircle, MoreHorizontal } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ export function ObjectActions({
   primary,
   menuLabel,
   hasMenu,
-  split = false,
   children,
 }: {
   /** Nút chính (thường là một `ActionTrigger`, hoặc component thao tác dùng nó). */
@@ -36,43 +35,21 @@ export function ObjectActions({
   menuLabel: string;
   /** Có mục nào trong menu — không có thì không hiện nút "⋯". */
   hasMenu: boolean;
-  /**
-   * Nút split (`SplitActions`): nút "▾" dính liền nút chính (cùng một khối, như "develop ▾" của GitHub) thay cho nút "⋯"
-   * rời. Cần có `primary`.
-   */
-  split?: boolean;
-  /** Các mục của menu "⋯" / "▾". */
+  /** Các mục của menu "⋯". */
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const attached = split && !!primary;
   return (
-    <div className={cn("flex shrink-0 items-center", attached ? "gap-0" : "gap-2")}>
+    <div className="flex shrink-0 items-center gap-2">
       {primary && (
-        <SlotContext.Provider value={{ kind: "primary" }}>
-          {/* Dính liền nút "▾": nút chính mất bo góc phải, vạch mảnh ngăn hai nút */}
-          <div className={cn("flex items-center", attached && "[&>*]:rounded-r-none")}>
-            {primary}
-          </div>
-        </SlotContext.Provider>
+        <SlotContext.Provider value={{ kind: "primary" }}>{primary}</SlotContext.Provider>
       )}
       {hasMenu && (
         <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
           <PopoverPrimitive.Trigger asChild>
-            {attached ? (
-              <Button
-                type="button"
-                size="icon-sm"
-                aria-label={menuLabel}
-                className="border-ink-inverse/30 rounded-l-none border-l"
-              >
-                <ChevronDown className="size-4" aria-hidden />
-              </Button>
-            ) : (
-              <Button type="button" variant="outline" size="icon-sm" aria-label={menuLabel}>
-                <MoreHorizontal className="size-4" aria-hidden />
-              </Button>
-            )}
+            <Button type="button" variant="outline" size="icon-sm" aria-label={menuLabel}>
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Button>
           </PopoverPrimitive.Trigger>
           <PopoverPrimitive.Portal forceMount>
             <PopoverPrimitive.Content

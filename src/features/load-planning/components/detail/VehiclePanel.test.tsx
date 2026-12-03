@@ -18,10 +18,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const MORE = UI_LABELS.loadPlan.detail.vehicleMoreActions;
-const openMenu = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole("button", { name: MORE }));
-
 const props = {
   planId: PLAN_ID,
   canDownloadSheet: true,
@@ -34,50 +30,31 @@ const props = {
   onDrop: () => {},
 };
 
-describe("VehiclePanel — split button (main + ▾)", () => {
-  const RECALC = UI_LABELS.loadPlan.detail.actions.recalculate;
-  const href = `/admin/load-plans/${PLAN_ID}/vehicles/2/print`;
-
-  it("an editable plan: main = 'Tính lại xe'; the print link waits in the ▾ list", async () => {
-    const user = userEvent.setup();
-    render(<VehiclePanel {...props} canRecalculate />);
-    expect(screen.getByRole("button", { name: RECALC })).toBeVisible();
+describe("VehiclePanel — print link", () => {
+  it("links the vehicle to its loading-sheet print page, with or without the recalculate action", () => {
+    const { rerender } = render(<VehiclePanel {...props} canRecalculate />);
+    const href = `/admin/load-plans/${PLAN_ID}/vehicles/2/print`;
+    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
+      "href",
+      href,
+    );
     expect(
-      screen.queryByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton }),
+      screen.getByRole("button", { name: UI_LABELS.loadPlan.detail.actions.recalculate }),
+    ).toBeInTheDocument();
+
+    rerender(<VehiclePanel {...props} canRecalculate={false} />);
+    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
+      "href",
+      href,
+    );
+    expect(
+      screen.queryByRole("button", { name: UI_LABELS.loadPlan.detail.actions.recalculate }),
     ).not.toBeInTheDocument();
-    await openMenu(user);
-    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
-      "href",
-      href,
-    );
-  });
-
-  it("not editable: main = 'In phiếu xếp hàng' (a link), no recalculate anywhere", async () => {
-    const user = userEvent.setup();
-    render(<VehiclePanel {...props} canRecalculate={false} />);
-    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
-      "href",
-      href,
-    );
-    expect(screen.queryByRole("button", { name: RECALC })).not.toBeInTheDocument();
-    await openMenu(user);
-    expect(screen.queryByRole("button", { name: RECALC })).not.toBeInTheDocument();
-  });
-
-  it("nothing else to offer: just the main button, no ▾", () => {
-    render(<VehiclePanel {...props} canRecalculate={false} canDownloadSheet={false} />);
-    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
-    expect(screen.queryByRole("button", { name: MORE })).not.toBeInTheDocument();
-  });
-
-  it("the recalculate main button is disabled while a recalculation runs", () => {
-    render(<VehiclePanel {...props} canRecalculate pending />);
-    expect(screen.getByRole("button", { name: RECALC })).toBeDisabled();
   });
 });
 
 describe("VehiclePanel — loading-sheet PDF (WF4-PDF-PRINT-1118)", () => {
-  it("'Tải PDF' (in the ▾ list) gọi endpoint của đúng xe và lưu file BE trả về; trang in vẫn còn", async () => {
+  it("'Tải PDF' gọi endpoint của đúng xe và lưu file BE trả về; trang in vẫn còn", async () => {
     const pdf = new Blob(["%PDF"], { type: "application/pdf" });
     const get = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: pdf,
@@ -92,11 +69,11 @@ describe("VehiclePanel — loading-sheet PDF (WF4-PDF-PRINT-1118)", () => {
       saved.push(this.download);
     });
 
-    const user = userEvent.setup();
     render(<VehiclePanel {...props} canRecalculate={false} />);
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
-    await openMenu(user);
-    await user.click(screen.getByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfButton }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfButton }));
 
     await waitFor(() => expect(saved).toEqual(["loading-sheet-LP-1-vehicle2.pdf"]));
     expect(get.mock.calls[0]?.[0]).toBe(
@@ -108,10 +85,8 @@ describe("VehiclePanel — loading-sheet PDF (WF4-PDF-PRINT-1118)", () => {
 });
 
 describe("VehiclePanel — loading-sheet PDF gating by plan status", () => {
-  it("không có nút 'Tải PDF' khi kế hoạch chưa chốt hoặc đã huỷ (canDownloadSheet = false); trang in vẫn còn", async () => {
-    const user = userEvent.setup();
+  it("không có nút 'Tải PDF' khi kế hoạch chưa chốt hoặc đã huỷ (canDownloadSheet = false); trang in vẫn còn", () => {
     render(<VehiclePanel {...props} canDownloadSheet={false} canRecalculate />);
-    await openMenu(user);
     expect(
       screen.queryByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfButton }),
     ).not.toBeInTheDocument();
@@ -122,17 +97,13 @@ describe("VehiclePanel — loading-sheet PDF gating by plan status", () => {
 describe("VehiclePanel — drop from plan (SCRUM-474 UNLOAD-DROP)", () => {
   const DROP = UI_LABELS.shipping.ftl.controlledCancel.drop.button;
 
-  it("shows 'Bỏ xe khỏi kế hoạch' only when the lifecycle allows it, last in the list, and calls onDrop", async () => {
-    const user = userEvent.setup();
+  it("shows 'Bỏ xe khỏi kế hoạch' only when the lifecycle allows it, and calls onDrop", async () => {
     const onDrop = vi.fn();
     const { rerender } = render(<VehiclePanel {...props} canRecalculate={false} />);
-    await openMenu(user);
     expect(screen.queryByRole("button", { name: DROP })).not.toBeInTheDocument();
 
     rerender(<VehiclePanel {...props} canRecalculate={false} canDrop onDrop={onDrop} />);
-    const items = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(items.at(-1)).toContain(DROP);
-    await user.click(screen.getByRole("button", { name: DROP }));
+    await userEvent.setup().click(screen.getByRole("button", { name: DROP }));
     expect(onDrop).toHaveBeenCalledTimes(1);
   });
 });
@@ -141,16 +112,14 @@ describe("VehiclePanel — change vehicle type", () => {
   const CHANGE = UI_LABELS.loadPlan.detail.actions.changeVehicle;
 
   it("shows 'Đổi loại xe' only when allowed, and calls onEditInputs", async () => {
-    const user = userEvent.setup();
     const onEditInputs = vi.fn();
     const { rerender } = render(
       <VehiclePanel {...props} canRecalculate onEditInputs={onEditInputs} />,
     );
-    await openMenu(user);
     expect(screen.queryByRole("button", { name: CHANGE })).not.toBeInTheDocument();
 
     rerender(<VehiclePanel {...props} canRecalculate canEditInputs onEditInputs={onEditInputs} />);
-    await user.click(screen.getByRole("button", { name: CHANGE }));
+    await userEvent.setup().click(screen.getByRole("button", { name: CHANGE }));
     expect(onEditInputs).toHaveBeenCalledTimes(1);
   });
 });

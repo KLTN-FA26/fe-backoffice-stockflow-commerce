@@ -37,10 +37,6 @@ floating cart/chat) · `<PageContainer>` (max-width + padding theo mode).
 `<SearchBar>` · `<StatTile>`/`<KpiCard>` (giá trị mono tabular + nhãn + delta) ·
 `<EmptyState>` · `<MoneyText>` (formatVND, tabular-nums, hỗ trợ giá khuyến mãi + % giảm).
 
-`<SplitActions>` / `<ObjectActions>` + `<ActionTrigger>` — nhóm thao tác trong một khối: `SplitActions` = một nút chính +
-"▾" dính liền (mục 24 của [backoffice-erp-ui.md](backoffice-erp-ui.md)), `ObjectActions` = nút chính + "⋯" rời (header đối
-tượng). Cả hai dùng `ActionTrigger` nên thao tác tự giữ dialog của nó; việc phá huỷ đặt cuối, chữ đỏ.
-
 ## Form
 
 `<DatePicker>` / `<DateTimePicker>` — ô ngày `dd/MM/yyyy` và ngày giờ `dd/MM/yyyy HH:mm` (24 giờ) **gõ được** + nút lịch +

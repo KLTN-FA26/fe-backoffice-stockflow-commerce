@@ -646,7 +646,6 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
     const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
     post.mockRejectedValueOnce(failure);
-    await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
     await user.click(await screen.findByRole("button", { name: L.actions.changeVehicle }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText(candidateFixture().code);
@@ -660,12 +659,10 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
 });
 
 describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
-  it("'Tính lại xe' is the main button of the vehicle's split button; 'Đổi loại xe' sits in its ▾ list and opens the edit-inputs dialog", async () => {
+  it("'Đổi loại xe' sits next to 'Tính lại xe' on the vehicle card and opens the edit-inputs dialog", async () => {
     const user = userEvent.setup();
     renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
     await screen.findByRole("button", { name: L.actions.recalculate });
-    expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: L.vehicleMoreActions }));
     expect(L.actions.editInputs).toBe("Đổi loại xe / chế độ");
     expect(D.editInputs.title).toBe("Sửa kế hoạch");
     await user.click(screen.getByRole("button", { name: L.actions.changeVehicle }));
