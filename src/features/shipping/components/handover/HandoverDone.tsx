@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
+import { BackToOrderList } from "@/components/backoffice/BackToOrder";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,8 @@ export function HandoverDone({ load, onClose }: { load: Load; onClose: () => voi
             </li>
           ))}
         </ul>
+        {/* Vừa ký xong → về đơn ngay trong hộp kết quả (WEB-BACK-0303); đóng hộp thì nút vẫn ở trang chuyến */}
+        <BackToOrderList orders={load.shipments} />
         <Button variant="outline" size="sm" asChild>
           <Link href={ADMIN_ROUTES.loads.manifest(load.loadId)}>{H.manifest}</Link>
         </Button>

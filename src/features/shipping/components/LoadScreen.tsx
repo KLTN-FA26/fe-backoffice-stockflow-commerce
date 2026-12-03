@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-import { ADMIN_ROUTES, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, LOAD_STATUS, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { allowedLoadActions, hasLoadAction } from "@/features/shipping/lifecycle";
 import { useLoad } from "@/features/shipping/queries";
+import { BackToOrderList } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { FtlLoadCards } from "./ftl/FtlLoadCards";
@@ -85,6 +86,8 @@ function LoadBody({ id }: { id: string }) {
             />
           }
         />
+        {/* Đã ký bàn giao (DISPATCHED) → về từng đơn trên chuyến để làm bước kế tiếp, không tự chuyển trang (WEB-BACK-0303) */}
+        {load.status === LOAD_STATUS.DISPATCHED && <BackToOrderList orders={load.shipments} />}
         <FtlLoadCards load={load} actions={actions} onOpen={setDialog} />
         <LoadScanSection load={load} actions={actions} rejected={rejected} />
         <LoadShipments

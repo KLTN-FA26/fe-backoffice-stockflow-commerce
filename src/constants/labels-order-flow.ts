@@ -12,4 +12,8 @@ export const ORDER_FLOW_LABELS = {
   planLoadOf: (code: string) => `Lập kế hoạch xếp xe cho ${code}`,
   openLoadPlan: (code: string) => `Mở kế hoạch xếp xe ${code}`,
   openLoad: (code: string) => `Mở chuyến xe ${code}`,
+  /** Nút chính sau khi xong một bước (WEB-BACK-0303): quay về đơn để làm bước kế tiếp; chưa có số đơn → nhãn chung. */
+  backToOrder: (orderNumber?: string | null) =>
+    orderNumber ? `Về đơn ${orderNumber}` : "Về đơn hàng",
+  backToOrdersAria: "Về đơn hàng để làm bước tiếp theo",
 } as const;
