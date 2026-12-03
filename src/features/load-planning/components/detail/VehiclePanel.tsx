@@ -1,11 +1,11 @@
 "use client";
 
-import { Printer } from "lucide-react";
-import Link from "next/link";
+import { Printer, RefreshCw, Repeat, Trash2 } from "lucide-react";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PRINT_LABELS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
 import { VehicleViewer } from "../viewer/VehicleViewer";
-import { Button } from "@/components/ui/button";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 
 import { ColorLegend } from "./ColorLegend";
 import { LoadingSheetPdfButton } from "./LoadingSheetPdfButton";
@@ -53,39 +53,48 @@ export function VehiclePanel({
   /** Tên sản phẩm theo SKU cho chú giải 3D. */
   productNames?: ReadonlyMap<string, string>;
 }) {
+  const print = (
+    <ActionTrigger
+      icon={Printer}
+      label={LOAD_PLAN_PRINT_LABELS.printButton}
+      href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}
+    />
+  );
+  const recalculate = (
+    <ActionTrigger
+      icon={RefreshCw}
+      label={L.actions.recalculate}
+      disabled={pending}
+      onClick={onRecalculate}
+    />
+  );
+  const menuHasItems =
+    canRecalculate || canDownloadSheet || (canEditInputs && !!onEditInputs) || canDrop;
   return (
     <div className="space-y-3">
       {/* Số liệu của xe (lấp đầy, tải trọng, chuyến xe) nằm cạnh nút chọn xe ở `VehicleSwitcher` — không lặp lại ở đây */}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" asChild>
-            <Link href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}>
-              <Printer className="size-3.5" /> {LOAD_PLAN_PRINT_LABELS.printButton}
-            </Link>
-          </Button>
+        {/* Nút split (backoffice-erp-ui mục 24): kế hoạch còn sửa được → chính là "Tính lại xe"; không thì "In phiếu xếp
+            hàng". Còn lại trong "▾", việc phá huỷ (bỏ xe) đỏ ở cuối. */}
+        <SplitActions
+          menuLabel={L.vehicleMoreActions}
+          hasMenu={menuHasItems}
+          primary={canRecalculate ? recalculate : print}
+        >
+          {canRecalculate && print}
           {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
-          {canRecalculate && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={onRecalculate}
-            >
-              {L.actions.recalculate}
-            </Button>
-          )}
           {canEditInputs && onEditInputs && (
-            <Button type="button" size="sm" variant="outline" onClick={onEditInputs}>
-              {L.actions.changeVehicle}
-            </Button>
+            <ActionTrigger icon={Repeat} label={L.actions.changeVehicle} onClick={onEditInputs} />
           )}
           {canDrop && (
-            <Button type="button" size="sm" variant="outline" onClick={onDrop}>
-              {UI_LABELS.shipping.ftl.controlledCancel.drop.button}
-            </Button>
+            <ActionTrigger
+              icon={Trash2}
+              danger
+              label={UI_LABELS.shipping.ftl.controlledCancel.drop.button}
+              onClick={onDrop}
+            />
           )}
-        </div>
+        </SplitActions>
       </div>
       {layout ? (
         <>
