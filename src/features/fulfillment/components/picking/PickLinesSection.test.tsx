@@ -1,12 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { PICK_LINE_LABELS as L, PUT_BACK_LABELS } from "@/constants";
-import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 
-import { PICK_LINE_2, PICK_LINE_3, apiPickLines } from "../../__fixtures__/pick-lines";
-import { TAB_WAREHOUSE } from "../../__fixtures__/render";
+import { PICK_LINE_1, PICK_LINE_2, PICK_LINE_3, apiPickLines } from "../../__fixtures__/pick-lines";
+import { renderFulfillmentScreen } from "../../__fixtures__/render";
 import { apiTask, apiTaskLines } from "../../__fixtures__/task";
 import { toFulfillmentTask } from "../../api";
 import { toPickLine } from "../../pick-line-api";
@@ -21,37 +21,44 @@ const lines = (statuses: PickLine["status"][]) =>
     .map(toPickLine)
     .map((line, index) => ({ ...line, status: statuses[index] ?? line.status }));
 
-function renderSection(props: Partial<React.ComponentProps<typeof PickLinesSection>> = {}) {
-  const onSelect = vi.fn();
-  render(
-    <WorkspaceWarehouseProvider value={TAB_WAREHOUSE}>
-      <PickLinesSection
-        task={task("PICKING")}
-        lines={lines(["Picked", "Open", "Open"])}
-        isPending={false}
-        error={null}
-        onRetry={() => {}}
-        activeLineId={PICK_LINE_2}
-        onSelect={onSelect}
-        canSelect
-        {...props}
-      />
-    </WorkspaceWarehouseProvider>,
+type SectionProps = React.ComponentProps<typeof PickLinesSection>;
+
+/** Giữ lựa chọn trong state như `PickingWorkArea` — số trên nút "Bắt đầu lấy" đổi theo ô tick. */
+function Harness(props: Partial<SectionProps>) {
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <PickLinesSection
+      task={task("PICKING")}
+      lines={lines(["Picked", "Open", "Open"])}
+      isPending={false}
+      error={null}
+      onRetry={() => {}}
+      canSelect
+      selectedIds={selectedIds}
+      onSelectionChange={setSelectedIds}
+      {...props}
+    />
   );
-  return { onSelect };
 }
 
+function renderSection(props: Partial<SectionProps> = {}) {
+  const onStart = vi.fn();
+  renderFulfillmentScreen(<Harness onStart={onStart} {...props} />);
+  return { onStart };
+}
+
+/** Ô tick của một dòng — DataTable gắn nhãn theo khoá dòng (lineId). */
+const rowCheckbox = (lineId: string) => screen.getByRole("checkbox", { name: `Chọn ${lineId}` });
+
 describe("PickLinesSection — bảng dòng lấy hàng theo lộ trình", () => {
-  it("bảng theo lộ trình, dòng đang làm đánh dấu, tiến độ x/y", () => {
+  it("bảng theo lộ trình, tiến độ x/y; không có cột SL/thùng, SL đã lấy (mỗi dòng một thùng)", () => {
     renderSection();
     expect(screen.getByText(L.progress(1, 3))).toBeInTheDocument();
     const table = screen.getByRole("table", { name: L.sectionTitle });
     expect(within(table).getByText("Đã lấy")).toBeInTheDocument();
     expect(within(table).getAllByText("Chờ lấy")).toHaveLength(2);
-    const current = within(table)
-      .getAllByRole("row")
-      .find((row) => row.getAttribute("aria-current") === "true");
-    expect(current).toHaveTextContent("HN-A01-01-02-A");
+    expect(within(table).queryByRole("columnheader", { name: L.column.allocated })).toBeNull();
+    expect(within(table).queryByRole("columnheader", { name: L.column.picked })).toBeNull();
     // Chưa có dòng thiếu → không có cột SL thiếu
     expect(within(table).queryByRole("columnheader", { name: L.shortColumn })).toBeNull();
   });
@@ -60,7 +67,7 @@ describe("PickLinesSection — bảng dòng lấy hàng theo lộ trình", () =>
     const withShort = lines(["Picked", "Short", "Open"]).map((line) =>
       line.lineId === PICK_LINE_2 ? { ...line, shortQty: 2 } : line,
     );
-    renderSection({ lines: withShort, activeLineId: PICK_LINE_3 });
+    renderSection({ lines: withShort });
     const table = screen.getByRole("table", { name: L.sectionTitle });
     expect(within(table).getByRole("columnheader", { name: L.shortColumn })).toBeInTheDocument();
     const shortRow = within(table).getAllByRole("row")[2] as HTMLElement;
@@ -68,21 +75,38 @@ describe("PickLinesSection — bảng dòng lấy hàng theo lộ trình", () =>
   });
 
   it("dòng huỷ (thiếu đã phân bổ lại) không tính vào tổng tiến độ", () => {
-    renderSection({ lines: lines(["Picked", "Cancelled", "Open"]), activeLineId: PICK_LINE_3 });
+    renderSection({ lines: lines(["Picked", "Cancelled", "Open"]) });
     expect(screen.getByText(L.progress(1, 2))).toBeInTheDocument();
   });
 
-  it("nút Chọn chỉ ở dòng Open; bấm → onSelect(lineId)", async () => {
+  it("ô tick chỉ bấm được ở dòng chờ lấy; tick → nút 'Bắt đầu lấy n thùng' gửi đúng thùng", async () => {
     const user = userEvent.setup();
-    const { onSelect } = renderSection();
-    expect(screen.getAllByRole("button", { name: /Chọn dòng/ })).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: L.selectLine(3) }));
-    expect(onSelect).toHaveBeenCalledWith(PICK_LINE_3);
+    const { onStart } = renderSection();
+    expect(rowCheckbox(PICK_LINE_1)).toBeDisabled();
+    await user.click(rowCheckbox(PICK_LINE_3));
+    await user.click(screen.getByRole("button", { name: L.startPick(1) }));
+    expect(onStart).toHaveBeenCalledWith({ lineIds: [PICK_LINE_3], cartons: null });
   });
 
-  it("không xác nhận được (không phải người được gán) → không có nút Chọn", () => {
+  it("không tick, không nhập số → 'Bắt đầu lấy tất cả' (lượt đi mọi thùng chờ lấy)", async () => {
+    const user = userEvent.setup();
+    const { onStart } = renderSection();
+    await user.click(screen.getByRole("button", { name: L.startPick(0) }));
+    expect(onStart).toHaveBeenCalledWith({ lineIds: [], cartons: null });
+  });
+
+  it("nhập số thùng gần nhất → gửi cartons (BE #579)", async () => {
+    const user = userEvent.setup();
+    const { onStart } = renderSection();
+    await user.type(screen.getByRole("spinbutton", { name: new RegExp(L.cartonsInput) }), "2");
+    await user.click(screen.getByRole("button", { name: L.startPick(2) }));
+    expect(onStart).toHaveBeenCalledWith({ lineIds: [], cartons: 2 });
+  });
+
+  it("không xác nhận được (không phải người được gán) → không có ô tick, không có nút Bắt đầu lấy", () => {
     renderSection({ canSelect: false });
-    expect(screen.queryByRole("button", { name: /Chọn dòng/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: `Chọn ${PICK_LINE_2}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.startPick(0) })).toBeNull();
   });
 
   it("không còn ghi chú 'dòng in không lấy từ kệ' (docs 07 BR-06: mọi dòng lấy từ bin)", () => {
@@ -99,7 +123,7 @@ describe("PickLinesSection — bảng dòng lấy hàng theo lộ trình", () =>
           ? { ...line, shortQty: 2, shortReason: "DAMAGED" as const }
           : line,
     );
-    renderSection({ lines: rows, task: task("PICKING"), activeLineId: PICK_LINE_3 });
+    renderSection({ lines: rows, task: task("PICKING") });
     expect(screen.getByText(L.stagedAt("HN-STAGE-01"))).toBeInTheDocument();
     expect(screen.getByText(L.shortReasons.DAMAGED)).toBeInTheDocument();
     // Thùng đã về khu chờ xuất tính là đã lấy

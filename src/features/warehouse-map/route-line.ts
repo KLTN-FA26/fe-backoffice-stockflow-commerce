@@ -34,6 +34,15 @@ export interface RouteMapPath {
   /** Nơi BE sắp các điểm dừng còn lại (bin vừa cất, chưa cất thì khu nguồn); vắng → coi như `start`. */
   origin?: RouteMapPoint | null;
   stops: readonly RouteMapStop[];
+  /** Mọi bin cần tới (kể cả bin gộp chung chấm với bin khác tầng) — bấm kệ thì liệt kê bin của kệ đó. */
+  targets?: readonly RouteMapTarget[];
+}
+
+/** Một bin cần tới trên lộ trình: số điểm dừng + ghi chú ngắn (vd LPN thùng cần lấy). */
+export interface RouteMapTarget {
+  locationCode: string;
+  sequence: number;
+  note?: string;
 }
 
 const same = (a: MapPoint, b: MapPoint) => a.x === b.x && a.y === b.y;

@@ -31,7 +31,20 @@ export const PICK_SHEET_LABELS = {
 export const PICK_LINE_LABELS = {
   sectionTitle: "Danh sách lấy hàng",
   sectionDescription:
-    "Các dòng theo lộ trình đi lấy hàng, sắp theo mã vị trí rồi SKU. Mỗi dòng là một thùng (LPN) lấy nguyên.",
+    "Tích thùng hoặc nhập số thùng cho lượt này — không chọn thì lấy tất cả. Mỗi dòng là một thùng (LPN).",
+  // Không chọn thùng / không nhập số → lượt đi hết các thùng còn chờ lấy
+  startPick: (count: number) => (count > 0 ? `Bắt đầu lấy ${count} thùng` : "Bắt đầu lấy tất cả"),
+  cartonsInput: "Lấy gần nhất",
+  cartonsUnit: "thùng",
+  cartonSummary: "Tiến độ theo SKU",
+  filter: {
+    search: (column: string) => `Tìm theo ${column.toLocaleLowerCase("vi")}…`,
+    noOption: "Không có lựa chọn phù hợp.",
+  },
+  cartonsOfSku: (picked: number, total: number) => `${picked}/${total} thùng`,
+  cartonsPlaceholder: "Tất cả",
+  selectedCount: (count: number) => `Đã chọn ${count} thùng`,
+  actionsColumn: "Thao tác",
   progress: (picked: number, total: number) => `Đã lấy ${picked}/${total} dòng`,
   // Số thứ tự của dòng (cột "#"), không kèm mẫu số: dòng thiếu đã phân bổ lại vẫn giữ số, tiến độ bỏ dòng đó
   confirmTitle: (sequenceNo: number) => `Xác nhận dòng #${sequenceNo}`,
@@ -64,6 +77,29 @@ export const PICK_LINE_LABELS = {
   noCodeMatch: "Không có mã phù hợp.",
   lpnPlaceholder: "Quét hoặc nhập mã LPN của thùng",
   lpnHint: "Chỉ đúng LPN của dòng này mới xác nhận được — SKU hay mã vạch không được.",
+  lpnHintBin: "Quét LPN của thùng nào trong bin này trước cũng được — SKU hay mã vạch không được.",
+  binShort: {
+    title: (location: string) => `Báo thiếu thùng ở ${location}`,
+    shelfTitle: (shelf: string) => `Báo thiếu thùng ở kệ ${shelf}`,
+    shelfAction: (shelf: string) => `Báo thiếu ở kệ ${shelf}`,
+    shelfScanHint: (shelf: string) => `Quét tem một bin bất kỳ của kệ ${shelf}.`,
+    shelfScanWrong: (shelf: string) =>
+      `Mã này không phải bin của kệ ${shelf} — quét tem trên kệ ${shelf}.`,
+    hint: "Tick các thùng không lấy được rồi bấm lý do. Đơn tạm giữ tới khi quản lý kho phân bổ lại.",
+    selectAll: "Bin trống — chọn tất cả",
+    back: "Quay lại quét",
+    done: (count: number) => `Đã báo thiếu ${count} thùng`,
+  },
+  walkScan: {
+    label: "Quét vị trí",
+    placeholder: "Quét tem bin đang đứng",
+    hint: "Đi theo thứ tự nào cũng được — quét tem bin là mở hộp lấy thùng ở bin đó.",
+    submit: "Mở bin",
+    dialogTitle: (location: string) => `Lấy thùng ở ${location}`,
+    notInWalk: (code: string) => `${code} không có thùng nào cần lấy trong lượt này.`,
+  },
+  binProgress: (done: number, total: number, location: string) =>
+    `Đã lấy ${done}/${total} thùng ở ${location}`,
   submit: "Xác nhận dòng",
   select: "Chọn",
   selectLine: (sequenceNo: number) => `Chọn dòng ${sequenceNo}`,
@@ -130,6 +166,9 @@ export const PICK_LINE_LABELS = {
     noMap: "Chưa có trên bản đồ",
     // Rỗng cả khi còn dòng thiếu chờ phân bổ lại — không nói "đã lấy hết"
     empty: "Không còn điểm dừng.",
+    walkDone: "Lượt này đã lấy xong.",
+    nextWalk: "Chọn lượt tiếp",
+    chooseAgain: "Chọn lại thùng",
     loadError: "Không tải được lộ trình.",
   },
 } as const;
