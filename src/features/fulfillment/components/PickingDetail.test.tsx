@@ -33,7 +33,14 @@ import {
   renderFulfillmentScreen,
   scanCode,
 } from "../__fixtures__/render";
-import { OTHER_PICKER_ID, TASK_ID, apiTask, apiTaskLines, pickedTask } from "../__fixtures__/task";
+import {
+  OTHER_PICKER_ID,
+  TASK_ID,
+  apiTask,
+  apiTaskLines,
+  bePage,
+  pickedTask,
+} from "../__fixtures__/task";
 import { PickingDetail } from "./PickingDetail";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -399,21 +406,81 @@ describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của
     expect(confirmCalls(post)[0]?.[1]).toEqual({ locationCode: "HN-A01-01-01-A", lpn: LPN_1 });
   });
 
-  it("thùng đã lấy rồi → 'Thùng này đã lấy rồi' tại ô, không gọi BE", async () => {
+  it("quét lại thùng đã lấy rồi → vẫn là quét thành công: báo 'Đã lấy thùng …' (không lỗi), không gọi BE, không toast", async () => {
     const user = userEvent.setup();
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
     const { post } = walk({ lines: linesWith(["PICKED"]) });
     await scanWalkLpn(user, LPN_1);
-    expect((await screen.findAllByText(LE.alreadyPicked)).length).toBeGreaterThan(0);
-    expect(LE.alreadyPicked).toBe("Thùng này đã lấy rồi");
+    expect((await screen.findAllByText(LE.alreadyPicked(LPN_1))).length).toBeGreaterThan(0);
+    expect(LE.alreadyPicked(LPN_1)).toBe(`Đã lấy thùng ${LPN_1}`);
+    // Báo ở vùng "trạng thái" (xanh), không ở vùng "cảnh báo lỗi"
+    expect(within(screen.getByRole("status")).getByText(LE.alreadyPicked(LPN_1))).toBeVisible();
+    expect(within(screen.getByRole("alert")).queryByText(/./)).toBeNull();
+    expect(error).not.toHaveBeenCalled();
     expect(anyConfirm(post)).toHaveLength(0);
   });
 
-  it("thùng đã về khu chờ xuất (Staged) cũng là 'đã lấy rồi'", async () => {
+  it.each(["STAGED", "PUT_BACK"] as const)(
+    "thùng %s cũng thuộc nhóm đã lấy: quét lại im lặng thành công, không gọi BE",
+    async (status) => {
+      const user = userEvent.setup();
+      const { post } = walk({ lines: linesWith([status]) });
+      await scanWalkLpn(user, LPN_1);
+      expect((await screen.findAllByText(LE.alreadyPicked(LPN_1))).length).toBeGreaterThan(0);
+      expect(within(screen.getByRole("alert")).queryByText(/./)).toBeNull();
+      expect(anyConfirm(post)).toHaveLength(0);
+    },
+  );
+
+  it("vừa xác nhận xong, danh sách chưa kịp tải lại (dòng vẫn Open) mà quét lặp → không gửi POST thứ hai", async () => {
     const user = userEvent.setup();
-    const { post } = walk({ lines: linesWith(["STAGED"]) });
+    const { post } = walk();
     await scanWalkLpn(user, LPN_1);
-    expect((await screen.findAllByText(LE.alreadyPicked)).length).toBeGreaterThan(0);
-    expect(anyConfirm(post)).toHaveLength(0);
+    await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
+    expect(await screen.findByText(L.done(1))).toBeInTheDocument();
+    await scanWalkLpn(user, LPN_1);
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.alreadyPicked(LPN_1))).length).toBeGreaterThan(0);
+    expect(confirmCalls(post)).toHaveLength(1);
+  });
+
+  it("xác nhận xong rồi dòng bị báo thiếu ở nơi khác (tải lại thấy SHORT) → quét lại KHÔNG đọc là 'Đã lấy thùng', không gửi POST thứ hai", async () => {
+    const user = userEvent.setup();
+    let server = linesWith([]);
+    const { post } = walk({
+      pickLines: () => bePage(server, 0, 200),
+      // BE ghi nhận xác nhận, nhưng dòng đã đổi sang SHORT trước lần tải lại kế tiếp
+      confirm: () => {
+        server = linesWith(["SHORT"]);
+        return server[0];
+      },
+    });
+    await scanWalkLpn(user, LPN_1);
+    await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
+    await screen.findByText(L.done(1));
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.notInTask)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(LE.alreadyPicked(LPN_1))).toBeNull();
+    expect(confirmCalls(post)).toHaveLength(1);
+  });
+
+  it("BE vẫn trả PICK_LINE_NOT_OPEN (dòng đã lấy ở nơi khác) → im lặng: không toast, không lỗi tại ô, tải lại dữ liệu", async () => {
+    const user = userEvent.setup();
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const { get } = walk({
+      confirm: () => {
+        throw apiError("PICK_LINE_NOT_OPEN");
+      },
+    });
+    await screen.findByLabelText(L.walkScan.label);
+    const reads = () => get.mock.calls.filter(([url]) => url === `${PATH}/pick-lines`).length;
+    const before = reads();
+    await scanWalkLpn(user, LPN_1);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    expect(error).not.toHaveBeenCalled();
+    expect(screen.queryByText(LE.lineNotOpen)).toBeNull();
+    expect(within(screen.getByRole("alert")).queryByText(/./)).toBeNull();
+    expect(screen.getByLabelText(L.walkScan.label)).toHaveFocus();
   });
 
   it("mã không thuộc nhiệm vụ (LPN đơn khác, SKU, mã vạch) → 'Mã không thuộc nhiệm vụ này', không gọi BE", async () => {

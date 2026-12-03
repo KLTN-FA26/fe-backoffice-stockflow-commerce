@@ -38,8 +38,8 @@ const SHIFT_LABELS = {
   returned: "Hàng hoàn",
   putAway: "Đã cất",
   picked: "Đã lấy",
-  checked: "Đã kiểm",
-  labeled: "Đã dán nhãn",
+  checked: "Đã quét LPN",
+  labeled: "Đã kiểm",
   putBack: "Đã cất lại",
   counted: "Đã kiểm kê",
 } as const;
@@ -115,7 +115,7 @@ export const WAREHOUSE_FLOOR_LABELS = {
   packing: {
     title: "Phiên kiểm thùng đang dở",
     progress: (checked: number, labeled: number, total: number) =>
-      `Đã kiểm ${checked}/${total} · đã dán nhãn ${labeled}`,
+      `Đã quét ${checked}/${total} · đã kiểm ${labeled}`,
     byOther: (name: string) => `${name} đang kiểm`,
   },
   resume: "Tiếp tục",

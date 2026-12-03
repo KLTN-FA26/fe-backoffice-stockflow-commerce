@@ -172,7 +172,8 @@ export const PICK_LINE_LABELS = {
 /** Lỗi xác nhận / báo thiếu / phân bổ lại dòng lấy hàng (BE ErrorCode, 409 trừ khi ghi khác). */
 export const PICK_LINE_ERROR_MESSAGES = {
   // Quét LPN không xác nhận được dòng nào (PICK-LPN-0303)
-  alreadyPicked: "Thùng này đã lấy rồi",
+  // Quét lại thùng đã lấy vẫn là quét thành công (không lỗi) — chỉ báo nhẹ
+  alreadyPicked: (lpn: string) => `Đã lấy thùng ${lpn}`,
   notInTask: "Mã không thuộc nhiệm vụ này",
   locationMismatch: (expected: string) => `Sai vị trí lấy hàng — dòng này lấy ở ${expected}`,
   itemMismatch: (lpn: string | null | undefined) =>
