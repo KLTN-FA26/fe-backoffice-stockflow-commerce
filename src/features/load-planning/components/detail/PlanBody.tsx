@@ -3,8 +3,12 @@
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { UI_LABELS } from "@/constants";
-import { summarizePlan } from "@/features/load-planning/plan-selectors";
+import { CalendarClock } from "lucide-react";
+
+import { isPlanNotCalculated, summarizePlan } from "@/features/load-planning/plan-selectors";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { PageTabs } from "@/components/shared/PageTabs";
+import { Button } from "@/components/ui/button";
 
 import { LayoutMetrics } from "../report/LayoutMetrics";
 
@@ -26,6 +30,8 @@ export function PlanBody({
   actions,
   onNotice,
   onAcknowledge,
+  onCalculate,
+  calculating = false,
 }: {
   plan: PlanDetail;
   layouts: readonly Layout[] | undefined;
@@ -33,8 +39,33 @@ export function PlanBody({
   actions: LoadPlanActions;
   onNotice: (message: string | null) => void;
   onAcknowledge: () => void;
+  /** Tính xếp xe ngay (bản nháp chưa có bố cục không có gì bị ghi đè). */
+  onCalculate: () => void;
+  calculating?: boolean;
 }) {
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("loading"));
+  // Chưa tính lần nào: không có xe / kiện chưa xếp / đối chiếu để hiện (rule 12: tab không có dữ liệu thì ẩn) — chỉ một
+  // ô trống mời tính xếp xe
+  if (isPlanNotCalculated(plan))
+    return (
+      <EmptyState
+        icon={<CalendarClock className="size-8" />}
+        title={L.notCalculatedTitle(plan.shipments.length, plan.packageCount)}
+        action={
+          actions.calculate ? (
+            <Button
+              type="button"
+              size="sm"
+              className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse"
+              disabled={calculating}
+              onClick={onCalculate}
+            >
+              {calculating ? L.actions.calculating : L.actions.calculate}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
   return (
     <>
       {layouts && plan.vehicles.length > 0 && (

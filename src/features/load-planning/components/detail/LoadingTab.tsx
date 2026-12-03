@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { UI_LABELS } from "@/constants";
+import { LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { canDownloadLoadingSheet } from "@/features/load-planning/lifecycle";
 import { colorMapForLayouts } from "@/features/load-planning/lib/palette";
@@ -14,6 +14,7 @@ import {
   unplacedParcels,
 } from "@/features/load-planning/plan-selectors";
 import { Alert } from "@/components/shared/Alert";
+import { CollapsibleRow } from "@/components/shared/MoreToggle";
 
 import { VehicleItemTable } from "../report/VehicleItemTable";
 
@@ -22,7 +23,7 @@ import { EditInputsDialog } from "./EditInputsDialog";
 import { UnplacedTray } from "./UnplacedTray";
 import { useVehicleRecalc } from "./useVehicleRecalc";
 import { VehiclePanel } from "./VehiclePanel";
-import { VehicleSwitcher } from "./VehicleSwitcher";
+import { VehicleFacts, VehicleSwitcher } from "./VehicleSwitcher";
 
 import type { LoadPlanActions } from "@/features/load-planning/lifecycle";
 import type { PlanDetail } from "@/features/load-planning/plan-types";
@@ -75,12 +76,15 @@ export function LoadingTab({
       {layoutsFailed && <Alert tone="danger">{L.layoutsFailed}</Alert>}
       {vehicle ? (
         <>
-          <VehicleSwitcher
-            vehicles={plan.vehicles}
-            selectedSeq={vehicle.seq}
-            onSelect={setSeq}
-            typeNames={typeNames}
-          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <VehicleSwitcher
+              vehicles={plan.vehicles}
+              selectedSeq={vehicle.seq}
+              onSelect={setSeq}
+              typeNames={typeNames}
+            />
+            <VehicleFacts vehicle={vehicle} />
+          </div>
           <VehiclePanel
             planId={plan.loadPlanId}
             vehicle={vehicle}
@@ -104,12 +108,16 @@ export function LoadingTab({
             />
           )}
           {dropping && <DropVehicleDialog vehicle={vehicle} onClose={() => setDropping(false)} />}
-          {layouts && (
-            <VehicleItemTable
-              layouts={layoutsForItemTable(layouts)}
-              unplaced={unplacedLinesOf(tray)}
-              productNames={productNames}
-            />
+          {/* Một xe thì bảng chỉ lặp lại số liệu trên: ẩn hẳn. Từ hai xe: một dòng thu gọn, bấm mới mở (nội dung phụ) */}
+          {layouts && plan.vehicles.length >= 2 && (
+            <CollapsibleRow title={LOAD_PLANNING_LABELS.itemTable.title}>
+              <VehicleItemTable
+                layouts={layoutsForItemTable(layouts)}
+                unplaced={unplacedLinesOf(tray)}
+                productNames={productNames}
+                hideTitle
+              />
+            </CollapsibleRow>
           )}
         </>
       ) : (

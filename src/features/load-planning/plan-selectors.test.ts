@@ -12,6 +12,7 @@ import {
 import { buildItemTable } from "./lib/item-rows";
 import {
   isFinalLoadPlan,
+  isPlanNotCalculated,
   layoutsForItemTable,
   loadPlanStatusTone,
   pickedOnTray,
@@ -31,6 +32,26 @@ describe("status helpers", () => {
   it("gives every status a tone and only DISPATCHED / CANCELLED are final", () => {
     for (const status of LOAD_PLAN_STATUSES) expect(loadPlanStatusTone(status)).toBeTruthy();
     expect(LOAD_PLAN_STATUSES.filter(isFinalLoadPlan)).toEqual(["DISPATCHED", "CANCELLED"]);
+  });
+});
+
+describe("isPlanNotCalculated", () => {
+  const draft = { status: "DRAFT" as const, vehicles: [] };
+  it("is true only for a draft with no vehicles and no calculation timestamp", () => {
+    expect(isPlanNotCalculated({ ...draft, calculatedAt: null })).toBe(true);
+    expect(isPlanNotCalculated({ ...draft })).toBe(true);
+  });
+  it("a calculated draft that placed nothing (0 vehicles) is NOT 'not calculated'", () => {
+    expect(isPlanNotCalculated({ ...draft, calculatedAt: "2026-10-22T02:05:00Z" })).toBe(false);
+  });
+  it("a plan with vehicles, or one that is not a draft, is calculated", () => {
+    const { vehicles } = planFixture();
+    expect(isPlanNotCalculated({ status: "DRAFT" as const, vehicles, calculatedAt: null })).toBe(
+      false,
+    );
+    expect(
+      isPlanNotCalculated({ status: "PLANNED" as const, vehicles: [], calculatedAt: null }),
+    ).toBe(false);
   });
 });
 

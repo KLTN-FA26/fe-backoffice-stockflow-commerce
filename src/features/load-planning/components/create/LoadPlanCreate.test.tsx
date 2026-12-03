@@ -6,6 +6,7 @@ import {
   ADMIN_ROUTES,
   LOAD_ESTIMATE_PERMISSIONS,
   LOAD_PLAN_ERROR_MESSAGES,
+  LOAD_PLAN_MODE_HINTS,
   UI_LABELS,
 } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
@@ -262,23 +263,36 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     expect(calcBody).toEqual({ expectedVersion: 0 });
   });
 
-  it("shows the six rows of docs 09 §4.2: five modes to choose, each with its hint, and 'Chỉnh tay' done on the plan page (WF4-LP-MODES)", async () => {
+  it("item 6/7: the five modes are one row of buttons with ONE hint (the selected mode's); no 'Chỉnh tay' note", async () => {
+    const user = userEvent.setup();
     renderCreate(ACTORS.dispatcher);
     const radios = await screen.findAllByRole("radio");
-    expect(radios.map((radio) => radio.getAttribute("value"))).toEqual([
-      "SINGLE_TYPE",
-      "FEWEST_VEHICLES",
-      "KEEP_LINES",
-      "PRIORITY_FILL",
-      "OVER_CAPACITY",
+    expect(radios.map((radio) => radio.textContent)).toEqual([
+      "Một loại xe",
+      "Ít xe nhất",
+      "Giữ nguyên dòng",
+      "Ưu tiên + hàng chèn",
+      "Vượt sức chứa",
     ]);
-    expect(screen.getByRole("radio", { name: /Ưu tiên \+ hàng chèn/ })).toBeInTheDocument();
-    // "Chỉnh tay" là dòng chú thích, không phải ô trông như bấm được (S16-3)
-    expect(screen.getByText(L.manualModeNote)).toBeInTheDocument();
-    expect(screen.getByText(L.manualModeNote).closest("label")).toBeNull();
-    expect(screen.getByRole("radio", { name: /Giữ nguyên dòng/ })).toBeInTheDocument();
-    expect(screen.getByText(/cùng một dòng hàng của đơn đi chung một xe/)).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Vượt sức chứa/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Một loại xe" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByText(LOAD_PLAN_MODE_HINTS.SINGLE_TYPE)).toBeInTheDocument();
+    expect(screen.queryByText(LOAD_PLAN_MODE_HINTS.KEEP_LINES)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Giữ nguyên dòng" }));
+    expect(screen.getByText(LOAD_PLAN_MODE_HINTS.KEEP_LINES)).toBeInTheDocument();
+    expect(screen.queryByText(LOAD_PLAN_MODE_HINTS.SINGLE_TYPE)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chỉnh tay\): làm ở trang kế hoạch/)).not.toBeInTheDocument();
+  });
+
+  it("items 3/4: no helper lines under the shipments or the vehicle types; the card says '10 xe'", async () => {
+    renderCreate(ACTORS.dispatcher);
+    expect(await screen.findByRole("heading", { name: /Lô giao chờ xuất/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Chọn nguyên lô/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chọn các loại xe được dùng/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/800 kg · .* m³ · 10 xe$/)).toBeInTheDocument();
+    expect(screen.queryByText(/xe sẵn có/)).not.toBeInTheDocument();
   });
 
   it("RTM-LPGROUP: 'Ưu tiên + hàng chèn' shows a tick per order line of the chosen shipments, main cargo by default; the ticked lines are sent", async () => {
@@ -565,10 +579,11 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
         .map((box) => box.getAttribute("aria-label") ?? "")
         .filter((label) => /Pickup|Xe tải|Container/.test(label));
     // Tải 201 kg · 8,0 m³: bán tải (0,86 m³) không chở hết trong một xe → xếp sau loại chở được; container cuối nhóm vừa
-    await waitFor(() =>
-      expect(names()).toEqual(["Xe tải 5 tấn", "Container 20' Dry", "Pickup truck"]),
-    );
+    await waitFor(() => expect(names()).toEqual(["Xe tải 5 tấn", "Pickup truck"]));
     expect(screen.getByText(L.vehicleTypesOthers)).toBeInTheDocument();
+    // Container gom sau "Xem thêm" (mục 5): mở ra thì vẫn xếp cuối nhóm vừa
+    await user.click(screen.getByRole("button", { name: /Xem thêm 1 loại/ }));
+    expect(names()).toEqual(["Xe tải 5 tấn", "Container 20' Dry", "Pickup truck"]);
   });
 
   it("with no shipment ticked, one tidy order: pickup, then trucks, then containers, each with kg and m3", async () => {
@@ -601,13 +616,50 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
       },
     });
     renderLoadPlanScreen(<LoadPlanCreate />);
+    const user = userEvent.setup();
     await screen.findByRole("checkbox", { name: "Pickup truck" });
-    const names = screen
-      .getAllByRole("checkbox")
-      .map((box) => box.getAttribute("aria-label") ?? "")
-      .filter((label) => /Pickup|Xe tải|Container/.test(label));
-    expect(names).toEqual(["Pickup truck", "Xe tải 5 tấn", "Container 20' Dry"]);
+    const names = () =>
+      screen
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label") ?? "")
+        .filter((label) => /Pickup|Xe tải|Container/.test(label));
+    expect(names()).toEqual(["Pickup truck", "Xe tải 5 tấn"]);
     expect(screen.getByText(/5\.000 kg · 21,9 m³/)).toBeInTheDocument();
+    // Mục 5: container ở sau "Xem thêm n loại ▾", đóng mặc định; mở rồi thu gọn lại được
+    const more = screen.getByRole("button", { name: "Xem thêm 1 loại" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(names()).toEqual(["Pickup truck", "Xe tải 5 tấn", "Container 20' Dry"]);
+    await user.click(screen.getByRole("button", { name: "Thu gọn" }));
+    expect(names()).toEqual(["Pickup truck", "Xe tải 5 tấn"]);
+  });
+
+  it("item 5: a ticked container stays visible while the container group is collapsed", async () => {
+    const container = {
+      ...vehicleType,
+      vehicleTypeId: "33333333-0000-4000-8000-000000000002",
+      code: "20DC",
+      name: "Container 20' Dry (20DC)",
+      kind: "CONTAINER",
+      innerLengthMm: 5898,
+      innerWidthMm: 2352,
+      innerHeightMm: 2393,
+      maxPayloadKg: 28200,
+    };
+    mockLoadPlanApi(ACTORS.dispatcher, {
+      get: { [CANDIDATES]: () => [], [VEHICLE_TYPES]: () => page([container, vehicleType]) },
+    });
+    renderLoadPlanScreen(<LoadPlanCreate />);
+    const user = userEvent.setup();
+    // Chưa chọn: container nằm sau nút
+    await screen.findByRole("checkbox", { name: "Pickup truck" });
+    expect(screen.queryByRole("checkbox", { name: "Container 20' Dry" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Xem thêm 1 loại" }));
+    await user.click(screen.getByRole("checkbox", { name: "Container 20' Dry" }));
+    await user.click(screen.getByRole("button", { name: "Thu gọn" }));
+    // Đã chọn: vẫn hiện khi thu gọn, và không còn gì để "Xem thêm"
+    expect(screen.getByRole("checkbox", { name: "Container 20' Dry" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: /Xem thêm/ })).not.toBeInTheDocument();
   });
 
   it("a retry after a lost response reuses the SAME requestId (idempotent create)", async () => {

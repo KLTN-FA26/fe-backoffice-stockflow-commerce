@@ -1,14 +1,43 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "cn";
 
-import { UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { formatPercent } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 
 import type { PlanVehicle } from "@/features/load-planning/plan-types";
 
 const L = UI_LABELS.loadPlan.detail;
+
+/**
+ * Số liệu đi cùng nút chọn xe của xe đang xem: "Tải trọng x%" (lấp đầy thể tích đã ở nút xe, số kiện ở thanh số liệu) và, khi
+ * kế hoạch đã chốt, liên kết sang chuyến xe của xe đó.
+ */
+export function VehicleFacts({ vehicle }: { vehicle: PlanVehicle }) {
+  return (
+    <div className="text-ink-secondary flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem]">
+      <span>
+        {L.vehicleWeightFill}{" "}
+        <span className="text-ink-primary font-medium tabular-nums">
+          {formatPercent(vehicle.weightFillPct / 100, 1)}
+        </span>
+      </span>
+      {vehicle.load && (
+        <span>
+          {L.dispatchLoad}{" "}
+          <Link
+            href={ADMIN_ROUTES.loads.detail(vehicle.load.loadId)}
+            className="text-accent-text font-mono hover:underline"
+          >
+            {vehicle.load.code}
+          </Link>
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** Chọn xe để xem bố cục; xe bị bỏ kiện (đơn bị huỷ) có huy hiệu "Cần tính lại". */
 export function VehicleSwitcher({

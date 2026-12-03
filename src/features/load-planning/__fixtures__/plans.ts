@@ -130,13 +130,17 @@ export function planFixture(overrides: Partial<PlanDetail> = {}): PlanDetail {
 }
 
 /** Kế hoạch PLANNED còn một kiện ở khay (chưa xác nhận để lại). */
-export function planWithUnplaced(reason: NonNullable<PlanParcel["unplacedReason"]> = "TOO_LARGE") {
+export function planWithUnplaced(
+  reason: NonNullable<PlanParcel["unplacedReason"]> = "TOO_LARGE",
+  overrides: Partial<PlanDetail> = {},
+) {
   const base = planFixture();
   const parcel = unplacedParcel(reason);
   return planFixture({
     packages: [...base.packages, parcel],
     packageCount: base.packageCount + 1,
     unplacedCount: 1,
+    ...overrides,
   });
 }
 

@@ -244,6 +244,7 @@ export const SHORT_BATCH_COLUMNS = {
 
 /** Cột danh sách kế hoạch xếp xe (BE `LoadPlans.PlanRow`). */
 export const LOAD_PLAN_COLUMNS = {
+  ACTIONS: "actions",
   CODE: "code",
   CREATED_AT: "createdAt",
   MODE: "mode",

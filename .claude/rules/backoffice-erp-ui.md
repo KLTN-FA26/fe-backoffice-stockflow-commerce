@@ -73,8 +73,10 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
     `<DetailSection bare>` (tiêu đề + nút nằm trên, bảng ngay dưới, không viền ngoài); trong tab / panel / dialog thì
     đặt thẳng `DataTable`. Card chỉ dành cho nội dung **không** tự có khung (lưới thông số, danh sách chữ, form). Tiêu đề
     trùng tên tab thì bỏ.
-15. **Không đóng / mở mục** — mục chi tiết luôn hiện; `DetailSection` không thu gọn (`bare` khi nội dung
-    đã có khung).
+15. **Mục chính luôn hiện; chỉ thu gọn nội dung phụ** (chốt 2026-12-04, UI-THUGON) — mục chính của trang
+    chi tiết luôn hiện, `DetailSection` không thu gọn (`bare` khi nội dung đã có khung). Chỉ **nội dung phụ**
+    mới được thu gọn: lời giải thích, bảng chi tiết theo xe / theo kiện, lịch sử, danh sách lựa chọn dài (vd
+    loại xe thêm). Phần thu gọn **mặc định đóng**, có nút rõ ràng "Xem thêm … ▾" / "▸"; áp dụng cho mọi trang.
 16. **Bảng trong trang chi tiết** — `DataTable`: khung cố định, cuộn ngang / dọc, header dính
     (`stickyHeader`), phân trang; cột có `min-w-*` để cuộn ngang thay vì bóp chữ; có lọc header như mục 5.
     BE không có tham số lọc → tải một lần (tối đa `Pages.MAX_PAGE_SIZE` = 200) rồi lọc + phân trang ở FE,

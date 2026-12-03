@@ -97,8 +97,7 @@ export const FREIGHT_TOAST_MESSAGES = {
 
 /** Kế hoạch xếp xe khi tắt ghép đơn (VC-13, HOP-DONG-API §1.11). */
 export const FREIGHT_CONSOLIDATION_LABELS = {
-  offNotice:
-    "Đang tắt ghép đơn: kế hoạch chỉ gồm hàng của một khách tới một địa chỉ. Chọn một lô thì lô khác khách / địa chỉ bị khoá.",
+  offNotice: "Không ghép đơn: chỉ chọn lô cùng khách và địa chỉ.",
   otherDelivery: "Khác khách hoặc địa chỉ với lô đã chọn",
   address: "Địa chỉ giao",
 } as const;

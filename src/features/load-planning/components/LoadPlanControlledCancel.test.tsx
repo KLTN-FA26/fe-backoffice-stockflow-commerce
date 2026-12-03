@@ -258,7 +258,8 @@ describe("Kiện còn phải dỡ khỏi xe của kế hoạch đã huỷ", () =
       "href",
       "/admin/loads/l-1",
     );
-    // Mã lý do + ghi chú cũng hiện ở thông tin chung của kế hoạch
+    // Mã lý do + ghi chú cũng hiện ở thông tin chung của kế hoạch (thông tin phụ, sau "Thêm thông tin")
+    await userEvent.click(screen.getByRole("button", { name: UI_LABELS.loadPlan.detail.moreInfo }));
     expect(screen.getAllByText(/Xe hỏng/).length).toBeGreaterThan(1);
     expect(await planActionOf(C.cancelButton)).toBeNull();
   });

@@ -33,7 +33,7 @@ export function PieceCheckTable({ data }: { data: Reconciliation }) {
         <TableCaption className="sr-only">{R.pieceCheck}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{R.pieceCheck}</TableHead>
+            <TableHead>{R.scope}</TableHead>
             <TableHead className="text-right">{R.packagesIn}</TableHead>
             <TableHead className="text-right">{R.placed}</TableHead>
             <TableHead className="text-right">{R.unplaced}</TableHead>
