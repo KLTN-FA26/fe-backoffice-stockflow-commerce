@@ -90,6 +90,7 @@ export const PICK_LINE_LABELS = {
     placeholder: "Quét tem bin đang đứng",
     hint: "Đi theo thứ tự nào cũng được — quét tem bin là mở hộp lấy thùng ở bin đó.",
     submit: "Mở bin",
+    dialogTitle: (location: string) => `Lấy thùng ở ${location}`,
     notInWalk: (code: string) => `${code} không có thùng nào cần lấy trong lượt này.`,
   },
   binProgress: (done: number, total: number, location: string) =>

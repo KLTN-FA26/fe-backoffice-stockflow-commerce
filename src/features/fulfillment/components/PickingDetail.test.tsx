@@ -12,7 +12,12 @@ import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
 import { LPN_1, LPN_2, PICK_LINE_1, apiPickLines } from "../__fixtures__/pick-lines";
-import { linePath, renderPickingDetail as renderDetail } from "../__fixtures__/picking-detail";
+import {
+  WALK_ALL,
+  linePath,
+  openStop,
+  renderPickingDetail as renderDetail,
+} from "../__fixtures__/picking-detail";
 import { IDENTITIES, mockFulfillmentApi, renderFulfillmentScreen } from "../__fixtures__/render";
 import { OTHER_PICKER_ID, TASK_ID, apiTask, apiTaskLines, pickedTask } from "../__fixtures__/task";
 import { PickingDetail } from "./PickingDetail";
@@ -51,8 +56,8 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     expect(screen.queryByRole("dialog")).toBeNull();
 
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/picking-start`, undefined));
-    // Sau khi tải lại: sang bước xác nhận dòng; chưa đủ dòng nên chưa có Hoàn tất
-    expect(await screen.findByText(L.confirmTitle(1))).toBeInTheDocument();
+    // Sau khi tải lại: sang bảng chọn thùng cho lượt lấy; chưa đủ dòng nên chưa có Hoàn tất
+    expect(await screen.findByRole("button", { name: L.startPick(0) })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
     // NV kho không được gán lại
@@ -75,23 +80,24 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     expect(await screen.findByText(/không còn thao tác lấy hàng/)).toBeInTheDocument();
   });
 
-  it("còn dòng chưa lấy → không có nút Hoàn tất, câu 'Còn n dòng chưa lấy'", async () => {
+  it("còn dòng chưa lấy → không có nút Hoàn tất; tiến độ ở bảng, không lặp thẻ trạng thái", async () => {
     renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }), {
       lines: linesWith(["PICKED", "OPEN", "OPEN"]),
     });
-    expect(await screen.findByText(L.openLeft(2))).toBeInTheDocument();
+    expect(await screen.findByText(L.progress(1, 3))).toBeInTheDocument();
+    expect(screen.queryByText(L.openLeft(2))).toBeNull();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
     expect(screen.queryByText(L.allPicked)).toBeNull();
   });
 
-  it("không tải được dòng lấy hàng → không có Hoàn tất, thẻ thao tác nói lý do (không phải 'chỉ xem')", async () => {
+  it("không tải được dòng lấy hàng → báo lỗi tải ở bảng, không có Hoàn tất (không phải 'chỉ xem')", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }), {
       pickLines: () => {
         throw new ApiError(503, "SERVICE_UNAVAILABLE", "down");
       },
     });
-    expect(await screen.findByText(L.linesUnavailable)).toBeInTheDocument();
+    expect(await screen.findByText(L.loadError)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
     expect(screen.queryByText(noActions.viewOnly)).toBeNull();
   });
@@ -105,7 +111,6 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     );
     expect(await screen.findByText(L.linesNotPlanned)).toBeInTheDocument();
     expect(screen.queryByText(L.noLines)).toBeNull();
-    expect(screen.getByText(L.planLinesFirst)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.planLines }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/picking-start`, undefined));
@@ -142,11 +147,11 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     expect(await screen.findByRole("button", { name: action.completePicking })).toBeInTheDocument();
   });
 
-  it("còn dòng thiếu → câu 'Còn n dòng thiếu hàng chờ phân bổ lại'", async () => {
+  it("còn dòng thiếu → báo đơn tạm giữ chờ phân bổ lại, không có Hoàn tất", async () => {
     renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }), {
       lines: linesWith(["PICKED", "SHORT", "PICKED"]),
     });
-    expect(await screen.findByText(L.shortLeft(1))).toBeInTheDocument();
+    expect(await screen.findByText(L.onHoldForShort(1))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
     expect(screen.queryByText(L.allPicked)).toBeNull();
   });
@@ -157,16 +162,18 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     expect(screen.getByRole("button", { name: action.startPicking })).toBeInTheDocument();
   });
 
-  it("quản lý kho không được gán, task đang lấy hàng → có thẻ xác nhận dòng + Báo thiếu thùng, làm thay NV được gán", async () => {
+  it("quản lý kho không được gán, task đang lấy hàng → chọn thùng được, hộp quét có Báo thiếu thùng, làm thay NV được gán", async () => {
+    const user = userEvent.setup();
     renderDetail(
       IDENTITIES.warehouseManager,
       apiTask({ assignedUserId: OTHER_PICKER_ID, pickStatus: "PICKING" }),
+      { searchParams: WALK_ALL },
     );
-    expect(await screen.findByText(L.confirmTitle(1))).toBeInTheDocument();
+    const dialog = await openStop(user, "HN-A01-01-01-A");
+    expect(within(dialog).getByText(L.confirmTitle(1))).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: L.shortAction })).toBeInTheDocument();
     expect(screen.queryByText(L.onlyAssignee)).toBeNull();
     expect(screen.queryByText(noActions.notAssignee)).toBeNull();
-    expect(screen.getByRole("button", { name: L.selectLine(2) })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.shortAction })).toBeInTheDocument();
   });
 
   it("NV kho không được gán, task đang lấy hàng → giải thích chỉ người được gán thao tác", async () => {
@@ -187,9 +194,9 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     );
     expect(await screen.findByRole("button", { name: action.assign })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
-    // Dòng hàng đi kèm task (SCRUM-466) — không phụ thuộc quyền đọc đơn
-    const section = await screen.findByRole("region", { name: fulfillment.orderLines.title });
-    expect(within(within(section).getByRole("table")).getByText("TEE-BLK-M")).toBeInTheDocument();
+    // Dòng hàng đi kèm task (SCRUM-466) — không phụ thuộc quyền đọc đơn; gộp vào khung hồ sơ theo SKU
+    const summary = (await screen.findByText(L.cartonSummary)).parentElement as HTMLElement;
+    expect(within(summary).getByText("TEE-BLK-M")).toBeInTheDocument();
   });
 
   it("task đã huỷ → không render nút mutating nào", async () => {
@@ -213,27 +220,23 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
 });
 
 describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
-  it("dòng hàng lấy từ task, không gọi /orders", async () => {
+  it("dòng hàng lấy từ task (tiến độ theo SKU, đếm bằng thùng), không gọi /orders", async () => {
     const { get } = renderDetail(IDENTITIES.warehouseStaff, {
       ...apiTask(),
       lines: apiTaskLines,
     });
-    const section = await screen.findByRole("region", { name: fulfillment.orderLines.title });
-    const table = within(section).getByRole("table");
-    const rows = within(table).getAllByRole("row");
-    expect(rows).toHaveLength(4);
-    expect(within(rows[1] as HTMLElement).getByText("TEE-BLK-M")).toBeInTheDocument();
-    expect(within(rows[1] as HTMLElement).getByText("3")).toBeInTheDocument();
-    expect(within(rows[2] as HTMLElement).getByText("MUG-WHT-11")).toBeInTheDocument();
-    expect(
-      within(rows[3] as HTMLElement).getByText(/Tuỳ chỉnh · có thiết kế đã khoá/),
-    ).toBeInTheDocument();
+    const summary = (await screen.findByText(L.cartonSummary)).parentElement as HTMLElement;
+    expect(within(summary).getByText("TEE-BLK-M")).toBeInTheDocument();
+    expect(within(summary).getByText("MUG-WHT-11")).toBeInTheDocument();
+    // Dòng tuỳ chỉnh không lấy từ kệ (BR-06) → ghi loại dòng thay số thùng
+    expect(within(summary).getByText(fulfillment.orderLines.printLine)).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => String(url).startsWith("/orders"))).toBe(false);
   });
 
-  it("nhiệm vụ chưa kèm dòng → câu 'Nhiệm vụ chưa có dòng hàng.'", async () => {
+  it("nhiệm vụ chưa kèm dòng → không có khối tiến độ theo SKU", async () => {
     renderDetail(IDENTITIES.warehouseStaff, apiTask());
-    expect(await screen.findByText(fulfillment.noTaskLines)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: action.startPicking })).toBeInTheDocument();
+    expect(screen.queryByText(L.cartonSummary)).toBeNull();
   });
 
   it("số đơn ở ô Đơn hàng của Thông tin task lấy từ task", async () => {
@@ -282,6 +285,14 @@ describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
 
 describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN của thùng (docs 07 §4.2, BR-04, BR-10)", () => {
   const picking = () => apiTask({ pickStatus: "PICKING" });
+  /** Vào thẳng màn đi lượt "lấy tất cả" (người được gán). */
+  const walk = (options: Parameters<typeof renderDetail>[2] = {}) =>
+    renderDetail(IDENTITIES.warehouseStaff, picking(), {
+      ...(typeof options === "string" ? { userId: options } : options),
+      searchParams: WALK_ALL,
+    });
+  /** Mở hộp quét của bin dòng 1 bằng điểm dừng (vị trí chưa nhận). */
+  const openBin = (user: ReturnType<typeof userEvent.setup>) => openStop(user, "HN-A01-01-01-A");
   const keyOf = (call: unknown[]) =>
     (call[2] as { headers?: Record<string, string> } | undefined)?.headers?.["Idempotency-Key"];
   const apiError = (code: string, status = 409) => new ApiError(status, code, "x");
@@ -304,9 +315,10 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
     await scanLpn(user, lpn);
   }
 
-  it("thẻ xác nhận nói rõ bin cần đến và LPN cần lấy; KHÔNG có ô số lượng / mã hàng", async () => {
-    renderDetail(IDENTITIES.warehouseStaff, picking());
-    const card = (await screen.findByText(L.confirmTitle(1))).closest("section") as HTMLElement;
+  it("hộp quét nói rõ bin cần đến và LPN cần lấy; KHÔNG có ô số lượng / mã hàng", async () => {
+    const user = userEvent.setup();
+    walk();
+    const card = await openBin(user);
     expect(within(card).getByText(L.targetLocation)).toBeInTheDocument();
     expect(within(card).getByText("HN-A01-01-01-A")).toBeInTheDocument();
     expect(within(card).getByText(L.targetLpn)).toBeInTheDocument();
@@ -320,7 +332,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
     const table = await screen.findByRole("table", { name: L.sectionTitle });
     expect(within(table).getByRole("columnheader", { name: L.column.lpn })).toBeInTheDocument();
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual([
+    // Ô 0 là ô tick chọn thùng, ô 1 số thứ tự
+    expect(rows.map((row) => within(row).getAllByRole("cell")[2]?.textContent)).toEqual([
       "HN-A01-01-01-A",
       "HN-A01-01-02-A",
       "HN-A02-02-01-B",
@@ -331,8 +344,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("người được gán: quét vị trí rồi LPN → POST confirmation {locationCode, lpn} + Idempotency-Key", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking(), {});
-    expect(await screen.findByText(L.confirmTitle(1))).toBeInTheDocument();
+    const { post } = walk();
+    await openBin(user);
     await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
@@ -342,12 +355,14 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
       ),
     );
     expect(await screen.findByText(L.done(1))).toBeInTheDocument();
-    expect(await screen.findByText(L.confirmTitle(2))).toBeInTheDocument();
+    // Bin chỉ một thùng → lấy xong thì hộp đóng, quay về lộ trình
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("vị trí là ô quét lớn, không phải danh sách chọn mọi vị trí của kho (TU-5)", async () => {
-    const { get } = renderDetail(IDENTITIES.warehouseStaff, picking());
-    const card = (await screen.findByText(L.confirmTitle(1))).closest("section") as HTMLElement;
+    const user = userEvent.setup();
+    const { get } = walk();
+    const card = await openBin(user);
     // Thẻ xác nhận không có combobox chọn vị trí (ô "Dòng mỗi trang" của bảng Dòng đơn hàng nằm ngoài thẻ)
     expect(within(card).queryByRole("combobox")).toBeNull();
     // Cao ≥ 44px (R10): ô quét dùng h-12 (48px)
@@ -359,8 +374,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("chưa quét vị trí thì ô LPN bị khoá; quét xong vị trí đúng → mở ô LPN", async () => {
     const user = userEvent.setup();
-    renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
+    walk();
+    await openBin(user);
     expect(screen.getByLabelText(L.scanLpn)).toBeDisabled();
     await scanLocation(user, "HN-A01-01-01-A");
     expect((await screen.findAllByText(L.locationOk("HN-A01-01-01-A"))).length).toBeGreaterThan(0);
@@ -370,8 +385,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("quét sai vị trí → báo ngay tại ô nêu vị trí ĐÚNG của dòng, không sang bước LPN, không gọi BE", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
+    const { post } = walk();
+    await openBin(user);
     await scanLocation(user, "HN-STAGE-01");
     expect(
       (await screen.findAllByText(LE.locationMismatch("HN-A01-01-01-A"))).length,
@@ -382,8 +397,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("mã vị trí không phân biệt hoa thường, bỏ khoảng trắng — như BE; gửi mã CỦA DÒNG, không phải chữ đã gõ", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
+    const { post } = walk();
+    await openBin(user);
     await fillAndSubmit(user, " hn-a01-01-01-a ", LPN_1);
     await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
     expect(confirmCalls(post)[0]?.[1]).toEqual({ locationCode: "HN-A01-01-01-A", lpn: LPN_1 });
@@ -391,8 +406,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("gõ tay không có máy quét: gõ LPN rồi bấm nút Xác nhận dòng", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
+    const { post } = walk();
+    await openBin(user);
     await scanLocation(user, "HN-A01-01-01-A");
     await user.type(await screen.findByLabelText(L.scanLpn), LPN_1);
     await user.click(screen.getByRole("button", { name: L.scanLpnConfirm }));
@@ -401,8 +416,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("bấm 'Quét lại vị trí' → ô vị trí mở lại, ô LPN khoá", async () => {
     const user = userEvent.setup();
-    renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
+    walk();
+    await openBin(user);
     await scanLocation(user, "HN-A01-01-01-A");
     await user.click(await screen.findByRole("button", { name: L.rescanLocation }));
     expect(screen.getByLabelText(L.scanLocation)).toBeEnabled();
@@ -411,12 +426,12 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("BE vẫn từ chối vị trí (409 PICK_LOCATION_MISMATCH) → lỗi tại ô vị trí, ô mở lại để quét lại", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking(), {
+    const { post } = walk({
       confirm: () => {
         throw apiError("PICK_LOCATION_MISMATCH");
       },
     });
-    await screen.findByText(L.confirmTitle(1));
+    await openBin(user);
     await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
     expect(
       (await screen.findAllByText(LE.locationMismatch("HN-A01-01-01-A"))).length,
@@ -428,12 +443,12 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("409 PICK_ITEM_MISMATCH (quét SKU / LPN của đơn khác) → lỗi dưới ô LPN nêu LPN ĐÚNG của dòng, ô trống để quét lại", async () => {
     const user = userEvent.setup();
-    renderDetail(IDENTITIES.warehouseStaff, picking(), {
+    walk({
       confirm: () => {
         throw apiError("PICK_ITEM_MISMATCH");
       },
     });
-    await screen.findByText(L.confirmTitle(1));
+    await openBin(user);
     await fillAndSubmit(user, "HN-A01-01-01-A", "LPN-OF-ANOTHER-ORDER");
     expect((await screen.findAllByText(LE.itemMismatch(LPN_1))).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(L.scanLpn)).toHaveFocus();
@@ -442,10 +457,10 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("quét hai lần khi đang chờ → chỉ một POST", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking(), {
+    const { post } = walk({
       confirm: () => new Promise(() => {}),
     });
-    await screen.findByText(L.confirmTitle(1));
+    await openBin(user);
     await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
     await scanLpn(user, LPN_1);
     expect(confirmCalls(post)).toHaveLength(1);
@@ -453,12 +468,12 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
 
   it("lỗi mạng rồi quét lại cùng nội dung → cùng Idempotency-Key; LPN khác → key mới", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking(), {
+    const { post } = walk({
       confirm: () => {
         throw new ApiError(0, "NETWORK_ERROR", "offline");
       },
     });
-    await screen.findByText(L.confirmTitle(1));
+    await openBin(user);
     await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
     expect(await screen.findByText(LE.network)).toBeInTheDocument();
     await scanLpn(user, LPN_1);
@@ -473,12 +488,12 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
   it("PICK_TASK_STATE_CONFLICT → báo + tải lại nhiệm vụ và dòng", async () => {
     const user = userEvent.setup();
     const error = vi.spyOn(toast, "error").mockImplementation(() => "");
-    const { get } = renderDetail(IDENTITIES.warehouseStaff, picking(), {
+    const { get } = walk({
       confirm: () => {
         throw apiError("PICK_TASK_STATE_CONFLICT");
       },
     });
-    await screen.findByText(L.confirmTitle(1));
+    await openBin(user);
     const reads = (url: string) => get.mock.calls.filter(([called]) => called === url).length;
     const before = { task: reads(PATH), lines: reads(`${PATH}/pick-lines`) };
     await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
@@ -487,12 +502,34 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
     await waitFor(() => expect(reads(`${PATH}/pick-lines`)).toBeGreaterThan(before.lines));
   });
 
-  it("Chọn dòng khác trong bảng → thẻ xác nhận đổi sang dòng đó", async () => {
+  it("bấm điểm dừng khác → hộp quét mở thùng ở bin đó (đi theo thứ tự nào cũng được)", async () => {
     const user = userEvent.setup();
-    renderDetail(IDENTITIES.warehouseStaff, picking());
-    await screen.findByText(L.confirmTitle(1));
-    await user.click(screen.getByRole("button", { name: L.selectLine(2) }));
-    expect(await screen.findByText(L.confirmTitle(2))).toBeInTheDocument();
+    walk();
+    const dialog = await openStop(user, "HN-A01-01-02-A");
+    expect(within(dialog).getByText(L.confirmTitle(2))).toBeInTheDocument();
+  });
+
+  it("ô 'Quét vị trí' trên màn đi lượt: quét tem bin → mở hộp của bin đó, vị trí đã nhận, chỉ còn quét LPN", async () => {
+    const user = userEvent.setup();
+    const { post } = walk();
+    await user.type(await screen.findByLabelText(L.walkScan.label), "hn-a01-01-02-a{Enter}");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(L.confirmTitle(2))).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(L.scanLpn)).toBeEnabled();
+    await scanLpn(user, LPN_2);
+    await waitFor(() =>
+      expect(
+        post.mock.calls.some(([url]) => url === confirmPath(apiPickLines()[1]?.lineId ?? "")),
+      ).toBe(true),
+    );
+  });
+
+  it("quét tem bin không có thùng trong lượt → báo ngay tại ô, không mở hộp", async () => {
+    const user = userEvent.setup();
+    walk();
+    await user.type(await screen.findByLabelText(L.walkScan.label), "HN-Z99{Enter}");
+    expect((await screen.findAllByText(L.walkScan.notInWalk("HN-Z99"))).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("task chưa có dòng (đơn chỉ dòng in) → câu giải thích, không có thẻ xác nhận", async () => {
@@ -507,8 +544,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
       apiTask({ pickStatus: "PICKING", assignedUserId: OTHER_PICKER_ID }),
     );
     expect(await screen.findByText(L.progress(0, 3))).toBeInTheDocument();
-    expect(screen.queryByText(L.confirmTitle(1))).toBeNull();
-    expect(screen.queryByRole("button", { name: /Chọn dòng/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: `Chọn ${PICK_LINE_1}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.startPick(0) })).toBeNull();
     expect(screen.getByText(L.onlyAssignee)).toBeInTheDocument();
   });
 });

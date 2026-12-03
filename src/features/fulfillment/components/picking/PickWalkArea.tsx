@@ -35,6 +35,7 @@ export function usePickWalkArea({
   actor,
   lines,
   walk,
+  walking,
   canConfirm,
   routeMap,
   onChooseAgain,
@@ -43,12 +44,14 @@ export function usePickWalkArea({
   actor: FulfillmentActor;
   lines: readonly PickLine[] | undefined;
   walk: PickWalk;
+  /** Đang ở màn đi lượt — chỉ khi đó mới đọc lộ trình (bảng chọn thùng không cần). */
+  walking: boolean;
   canConfirm: boolean;
   routeMap?: PickRouteMapSlot;
   onChooseAgain: () => void;
 }): { main: ReactNode; side: ReactNode } {
   const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
-  const route = usePickRoute(task.taskId, canRead, walk);
+  const route = usePickRoute(task.taskId, canRead && walking, walk);
   // Bin đang mở hộp quét (bấm bin trên bản đồ / điểm dừng) + các thùng của bin đó trong lượt — giữ cả thùng vừa lấy để
   // hộp hiện dấu tích (lộ trình gọi lại sau mỗi lần quét chỉ còn dòng chờ lấy)
   const [scan, setScan] = useState<{ location: string; lineIds: readonly string[] } | null>(null);
@@ -112,7 +115,7 @@ export function usePickWalkArea({
       <FormDialog open={!!active} onOpenChange={(next) => !next && setScan(null)}>
         {active && scan && shortMode && (
           <>
-            <DialogTitle className="sr-only">{L.binShort.title(scan.location)}</DialogTitle>
+            <DialogTitle className="sr-only">{L.walkScan.dialogTitle(scan.location)}</DialogTitle>
             <BinShortPanel
               taskId={task.taskId}
               location={scan.location}
@@ -129,7 +132,9 @@ export function usePickWalkArea({
         )}
         {active && !shortMode && (
           <>
-            <DialogTitle className="sr-only">{L.confirmTitle(active.sequenceNo)}</DialogTitle>
+            <DialogTitle className="sr-only">
+              {L.walkScan.dialogTitle(scan?.location ?? active.locationCode)}
+            </DialogTitle>
             <PickLineConfirmCard
               bare
               key={active.lineId}

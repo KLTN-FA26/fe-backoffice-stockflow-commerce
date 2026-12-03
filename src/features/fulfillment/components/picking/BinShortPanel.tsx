@@ -81,7 +81,7 @@ export function BinShortPanel({
         />
       )}
       <fieldset className="space-y-1.5">
-        <legend className="sr-only">{B.title(location)}</legend>
+        <legend className="sr-only">{L.targetLpn}</legend>
         {lines.map((line) => (
           <label
             key={line.lineId}

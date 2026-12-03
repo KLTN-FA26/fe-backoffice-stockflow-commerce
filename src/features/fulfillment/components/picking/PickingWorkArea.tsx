@@ -63,17 +63,18 @@ export function PickingWorkArea({
     ) : null;
   };
 
+  // Đang đi một lượt → lộ trình + quét; không thì bảng chọn thùng
+  const walking = picking && pickWalk.active && !!data && data.length > 0;
   const walkArea = usePickWalkArea({
     task,
     actor,
     lines: data,
     walk: pickWalk.walk,
+    walking,
     canConfirm,
     routeMap,
     onChooseAgain: pickWalk.stop,
   });
-  // Đang đi một lượt → lộ trình + quét; không thì bảng chọn thùng
-  const walking = picking && pickWalk.active && !!data && data.length > 0;
   // Đang chọn thùng giữa chừng → bảng chiếm hết chiều ngang, thẻ trạng thái task để sang màn lộ trình. Vẫn hiện khi
   // task chưa / không còn lấy hàng (nút bắt đầu, hoàn tất…), đã lấy đủ, hoặc người xem không phải người được gán.
   // Thẻ trạng thái task chỉ khi có việc ở đó: chưa / không còn lấy hàng (nút bắt đầu…), đã lấy đủ (Hoàn tất), hoặc

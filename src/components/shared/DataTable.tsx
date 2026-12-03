@@ -296,7 +296,7 @@ export function DataTable<T>({
             : shouldScroll && "max-h-[520px] overflow-y-auto",
         )}
       >
-        <table data-slot="table" className="w-full caption-top text-sm">
+        <table data-slot="table" aria-label={caption} className="w-full caption-top text-sm">
           <TableHeader
             className={cn(
               (stickyHeader || shouldScroll) &&
