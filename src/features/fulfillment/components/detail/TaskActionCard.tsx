@@ -13,6 +13,7 @@ import {
 } from "@/constants";
 import { useWorkspaceHref } from "@/lib/workspace";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +37,7 @@ import type { FulfillmentScope } from "../primitives";
 const { fulfillment } = UI_LABELS;
 
 const BUTTON = "h-(--action-h) w-full rounded-(--action-radius)";
+const BACK_TO_ORDER = "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse";
 
 /**
  * Card thao tác cột phải: trạng thái pick + pack và các nút theo `scopeActions`. "Hoàn tất lấy hàng" cần đủ
@@ -120,6 +122,14 @@ export function TaskActionCard({
           <p className="text-ink-tertiary text-center text-xs">
             {noActionText(task, actor, scope, incompleteReason)}
           </p>
+        )}
+        {/* Đã lấy xong (trạng thái hoàn tất) → nút chính về đơn để làm bước kế tiếp (WEB-BACK-0303) */}
+        {scope === "picking" && task.pickStatus === PICK_STATUS.PICKED && (
+          <BackToOrderButton
+            orderId={task.orderId}
+            orderNumber={task.orderNumber}
+            className={`${BUTTON} ${BACK_TO_ORDER}`}
+          />
         )}
         {other.show && (
           <Button variant="ghost" size="sm" asChild className="text-accent w-full">

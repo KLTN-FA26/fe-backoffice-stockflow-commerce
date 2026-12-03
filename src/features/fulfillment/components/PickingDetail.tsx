@@ -1,9 +1,10 @@
 "use client";
 
-import { FULFILLMENT_PICK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
+import { FULFILLMENT_PICK_PERMISSIONS, PICK_STATUS, WORKSPACE_PATHS } from "@/constants";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { useFulfillmentTask } from "@/features/fulfillment/queries";
+import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { TaskHeader, TaskProfile } from "./detail/TaskInfo";
@@ -51,7 +52,18 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
       <div className="surface-soft surface-compact">
         {/* Màn làm việc của người lấy hàng: đầu trang (In phiếu; tiến độ nằm ở bảng dòng) → khung hồ sơ (gộp số thùng theo SKU) →
             bảng chọn thùng, hoặc lộ trình + thẻ quét khi đang đi một lượt */}
-        <TaskHeader task={task} actions={<PickSheetButton taskId={task.taskId} />} />
+        {/* Lấy hàng xong → "Về đơn SO-…" luôn ở đầu trang (WEB-BACK-0303): người dùng tự quay lại đơn, không tự chuyển trang */}
+        <TaskHeader
+          task={task}
+          actions={
+            <>
+              {task.pickStatus === PICK_STATUS.PICKED && (
+                <BackToOrderButton orderId={task.orderId} orderNumber={orderNumber} />
+              )}
+              <PickSheetButton taskId={task.taskId} />
+            </>
+          }
+        />
         <PickingWorkArea
           task={task}
           actor={actor}
