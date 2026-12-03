@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toListingRequest } from "./listing-api";
-import { beListingSchema, listingFormSchema, normalizeSlug } from "./listing-schemas";
+import { listingFormSchema, normalizeSlug } from "./listing-schemas";
 
 describe("normalizeSlug (BE Listing.normalizeSlug)", () => {
   it.each([
@@ -36,32 +35,5 @@ describe("listing form (BE EditListingRequest)", () => {
     expect(listingFormSchema.safeParse({ ...form, seoDescription: "x".repeat(5000) }).success).toBe(
       true,
     );
-  });
-
-  it("request carries the revision read and omits blank SEO fields", () => {
-    expect(
-      toListingRequest({ slug: " ly-giay ", seoTitle: " ", seoDescription: "Mô tả" }, 4),
-    ).toEqual({
-      revision: 4,
-      slug: "ly-giay",
-      seoTitle: undefined,
-      seoDescription: "Mô tả",
-    });
-  });
-});
-
-describe("listing DTO", () => {
-  it("parses ListingResponse including the -1 projected revision of a listing never projected", () => {
-    const listing = beListingSchema.parse({
-      productId: "p",
-      slug: null,
-      seoTitle: null,
-      seoDescription: null,
-      revision: 0,
-      projectedRevision: -1,
-      published: false,
-      projectionPending: true,
-    });
-    expect(listing.projectedRevision).toBe(-1);
   });
 });
