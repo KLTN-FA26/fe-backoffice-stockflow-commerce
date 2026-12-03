@@ -279,3 +279,23 @@ describe("lịch sử thay đổi", () => {
     expect((await apiError(getOpenReferences("không-có"))).code).toBe("PRODUCT_NOT_FOUND");
   });
 });
+
+describe("thứ tự danh sách sản phẩm (như BE: mặc định mới cập nhật trước)", () => {
+  const touched = (p: Awaited<ReturnType<typeof listProducts>>["items"][number]) =>
+    [p.createdAt, p.approvedAt, p.suspendedAt, p.discontinuedAt].reduce<string>(
+      (latest, value) => (value && value > latest ? value : latest),
+      "",
+    );
+
+  it("không gửi sort → mới cập nhật trước; có sort → theo cột đã chọn", async () => {
+    const byDefault = (await listProducts({ size: 50 })).items;
+    expect(byDefault.length).toBeGreaterThan(1);
+    const stamps = byDefault.map(touched);
+    expect(stamps).toEqual([...stamps].sort().reverse());
+
+    const byCode = (await listProducts({ size: 50, sort: "code,asc" })).items.map(
+      (p) => p.productId,
+    );
+    expect(byCode).toEqual([...byCode].sort((a, b) => a.localeCompare(b)));
+  });
+});

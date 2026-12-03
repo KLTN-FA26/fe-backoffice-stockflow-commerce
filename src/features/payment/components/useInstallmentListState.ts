@@ -120,12 +120,6 @@ export function useInstallmentListState(canRead: boolean) {
 
   return {
     ...paged,
-    // Không chọn cột: BE xếp theo hạn trả sớm nhất trước (`InstallmentService.SORT`) — header hiện đúng điều đó
-    sorting: {
-      ...paged.sorting,
-      key: paged.sorting.key ?? "dueDate",
-      direction: paged.sorting.key ? paged.sorting.direction : ("asc" as const),
-    },
     query,
     status,
     milestone,

@@ -34,6 +34,7 @@ export async function listCarriers(
       size: params.size ?? PAGE_SIZE.masterData,
       status: params.status || undefined,
       search: params.search?.trim() || undefined,
+      sort: params.sort?.trim() || undefined,
     },
     signal,
   });

@@ -432,20 +432,38 @@ describe("InstallmentList — order number links only with the order page (AUTH-
 });
 
 describe("InstallmentList — the accountant's queue by default (bo-22)", () => {
-  it("opens on 'Công nợ phải thu' (owing=true), earliest due first; turning it off stays on the URL as owing=false", async () => {
+  it("opens on 'Công nợ phải thu' (owing=true); turning it off stays on the URL as owing=false", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("HD-20261108-000013-1");
     expect(paramsOf(tableCalls(api)[0])?.get("owing")).toBe("true");
-    // BE xếp theo hạn trả tăng dần khi không gửi sort — header nói đúng điều đó
+    // Thứ tự mặc định do BE: FE không gửi sort và không đánh dấu cột nào
+    expect(paramsOf(tableCalls(api)[0])?.has("sort")).toBe(false);
     const dueHeader = screen.getByRole("columnheader", { name: /Hạn trả/ });
-    expect(dueHeader.querySelector(".lucide-chevron-up")).not.toBeNull();
+    expect(dueHeader.querySelector(".lucide-chevron-up")).toBeNull();
+    expect(dueHeader.querySelector(".lucide-chevron-down")).toBeNull();
     expect(screen.getByRole("button", { name: "Công nợ phải thu" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await userEvent.click(screen.getByRole("button", { name: "Công nợ phải thu" }));
     await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.has("owing")).toBe(false));
+  });
+
+  it("clicking 'Hạn trả' sends the sort and marks only that column; 'Đặt lại' clears it", async () => {
+    const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
+    renderPaymentScreen(<InstallmentList />);
+    await screen.findAllByText("HD-20261108-000013-1");
+    const dueHeader = () => screen.getByRole("columnheader", { name: /Hạn trả/ });
+    await userEvent.click(within(dueHeader()).getByRole("button", { name: /Hạn trả/ }));
+    await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.get("sort")).toBe("dueDate,asc"));
+    expect(dueHeader().querySelector(".lucide-chevron-up")).not.toBeNull();
+
+    // Chỉ còn sort (không bộ lọc nào khác) → "Đặt lại" vẫn bật và xoá sort khỏi URL
+    await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
+    // Cùng khoá truy vấn với lúc mở → dùng lại cache, nên kiểm bằng mũi tên (suy từ `sort` trên URL)
+    await waitFor(() => expect(dueHeader().querySelector(".lucide-chevron-up")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Đặt lại" })).not.toBeInTheDocument();
   });
 
   it("a status, a customer or an order on the URL shows every installment of it (no owing by default)", async () => {
