@@ -1,28 +1,12 @@
 /**
- * Listing TMĐT của sản phẩm — BE `CatalogManagementController`:
- *   GET/PUT /products/{id}/ecommerce                  slug + SEO, khoá lạc quan bằng `revision`
- * Không còn giá bán cơ sở (kltn-docs 13 BR-04, 01 §1): quy cách không có giá; giá của SKU riêng là bảng giá
- * riêng của khách (`/catalog/customer-prices`, feature `customer-price`).
+ * Đường dẫn (slug) và SEO của một trang trên cửa hàng — nay chỉ còn trang của **quy cách** (BE
+ * `PUT /products/{id}/variants/{variantId}/ecommerce`, kltn-docs 13 BR-18; sản phẩm không còn slug/SEO riêng, chốt lại
+ * 2026-12-02 Q2). Không có giá bán (kltn-docs 13 BR-04).
  */
 
 import { z } from "zod";
 
-/** BE `ListingResponse`. */
-export const beListingSchema = z.object({
-  productId: z.string(),
-  slug: z.string().nullish(),
-  seoTitle: z.string().nullish(),
-  seoDescription: z.string().nullish(),
-  /** Gửi lại khi sửa listing (lệch → 409 CONFLICT). */
-  revision: z.number().int().min(0),
-  projectedRevision: z.number().int(),
-  published: z.boolean(),
-  /** Bản hiển thị công khai chưa bắt kịp `revision` — thay đổi sắp có hiệu lực. */
-  projectionPending: z.boolean(),
-});
-export type Listing = z.infer<typeof beListingSchema>;
-
-/** `EditListingRequest`: slug ≤ 300 (sau chuẩn hoá ≤ 255), SEO title ≤ 255, SEO description ≤ 5000. */
+/** `EditVariantListingRequest` (giới hạn như listing sản phẩm cũ): slug ≤ 300 (sau chuẩn hoá ≤ 255), SEO title ≤ 255, SEO description ≤ 5000. */
 export const LISTING_LIMITS = {
   slug: 300,
   slugNormalized: 255,

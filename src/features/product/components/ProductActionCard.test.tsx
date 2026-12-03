@@ -180,7 +180,7 @@ describe("ProductActionCard — nút theo trạng thái × vai trò (allowedProd
   });
 });
 
-// BE CatalogCommerceService.publish (CATALOG_LISTING_REQUIRED) + ProductPublicationAdapter.publish
+// BE CatalogCommerceService.publish (PRODUCT_SKU_REQUIRED) + ProductPublicationAdapter.publish
 // (PRODUCT_GALLERY_REQUIRED): what publishing needs is said before the click, not one refusal at a time.
 describe("ProductActionCard — xuất bản: báo trước điều kiện, giữ nút tới khi trang cập nhật", () => {
   it("Đã duyệt + người duyệt: dưới Xuất bản có danh sách điều kiện", () => {

@@ -66,9 +66,6 @@ vi.mock("./ProductHistory", () => ({ ProductHistory: () => <div>history</div> })
 vi.mock("./ProductAttributesSection", () => ({
   ProductAttributesSection: () => <div>attributes</div>,
 }));
-vi.mock("./ProductListingSection", () => ({
-  ProductListingSection: () => <div>listing</div>,
-}));
 
 vi.mock("./variants/VariantsSection", () => ({ VariantsSection: () => <div>variants</div> }));
 // Nút thêm / sinh trên tiêu đề mục Biến thể đọc trục qua React Query — test riêng ở VariantsSection.test.

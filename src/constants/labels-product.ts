@@ -16,11 +16,9 @@ export const PRODUCT_ERROR_MESSAGES = {
   // BE `ProductPublicationAdapter.publish`: không có danh mục đang dùng gắn với sản phẩm.
   categoryRequired:
     "Chưa xuất bản được: sản phẩm cần một danh mục đang dùng — danh mục hiện tại chưa gán hoặc đã ngưng dùng.",
-  // BE `ProductPublicationAdapter.publish`: không biến thể nào ở trạng thái Đang dùng (ACTIVE).
+  // BE `ProductPublicationAdapter.publish`: không quy cách nào Đang dùng và đã đánh dấu lên sàn (kltn-docs 13 BR-19).
   skuRequired:
-    "Chưa xuất bản được: cần ít nhất một biến thể Đang dùng — hãy kích hoạt một biến thể rồi thử lại.",
-  // BE `CatalogCommerceService.publish`: chưa có bản ghi listing (`PUT /products/{id}/ecommerce`).
-  listingRequired: "Chưa xuất bản được: hãy lưu Thông tin cửa hàng (đường dẫn) của sản phẩm trước.",
+    "Chưa xuất bản được: cần ít nhất một quy cách Đang dùng đã đánh dấu lên sàn — đánh dấu ở trang chi tiết quy cách rồi thử lại.",
   // BE `Product.requireDetails` (gửi duyệt / duyệt): thiếu thông tin bắt buộc của sản phẩm (docs 01 §3)
   detailsRequired:
     "Sản phẩm còn thiếu thông tin bắt buộc (danh mục, thương hiệu, mô tả…) — bổ sung rồi thử lại.",
@@ -75,11 +73,12 @@ export const PRODUCT_UI_LABELS = {
     noActions: "Bạn không có thao tác nào với sản phẩm ở trạng thái này.",
     draftOnly: "Chỉ sản phẩm Nháp mới sửa được thông tin chung.",
     pending: "Đang xử lý…",
-    // BE CatalogCommerceService.publish + ProductPublicationAdapter.publish (CATALOG_LISTING_REQUIRED,
-    // PRODUCT_GALLERY_REQUIRED): báo trước thay vì để người dùng bấm rồi mới biết từng điều kiện.
+    // BE CatalogCommerceService.publish + ProductPublicationAdapter.publish (PRODUCT_SKU_REQUIRED,
+    // PRODUCT_GALLERY_REQUIRED): báo trước thay vì để người dùng bấm rồi mới biết từng điều kiện. Sản phẩm không còn
+    // đường dẫn / SEO riêng (kltn-docs 13 chốt lại 2026-12-02, Q2).
     publishNeedsTitle: "Trước khi xuất bản cần:",
     publishNeeds: [
-      "Lưu Thông tin cửa hàng (đường dẫn) ở mục cuối trang.",
+      "Có ít nhất một quy cách đã đánh dấu lên sàn (ở trang chi tiết quy cách).",
       "Có ít nhất một ảnh đã xuất bản. Ảnh phải do người khác người tải lên xuất bản.",
     ],
   },

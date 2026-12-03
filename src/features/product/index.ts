@@ -241,9 +241,8 @@ export {
 
 /* ── Listing TMĐT ────────────────────────────────────────────────────── */
 export { listingFormSchema, normalizeSlug } from "./listing-schemas";
-export type { Listing, ListingFormValues } from "./listing-schemas";
+export type { ListingFormValues } from "./listing-schemas";
 export { listingErrorMessage } from "./listing-errors";
-export { listingKeys, useListing, useSaveListing } from "./listing-queries";
 
 /* ── Đơn vị tính / quy cách thùng của SKU ────────────────────────────── */
 export { cartonOf, isCartonCandidate } from "./carton-schemas";

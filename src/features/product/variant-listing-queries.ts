@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { createMutation } from "@/lib/api/query-factory";
 
-import { listingKeys } from "./listing-queries";
 import { productKeys } from "./queries";
 import { getVariantListing, saveVariantListing, setVariantOnShelf } from "./variant-listing-api";
 import { variantKeys } from "./variant-queries";
@@ -40,5 +39,5 @@ export const useSetVariantOnShelf = createMutation<
   { productId: string; variantId: string; publish: boolean },
   VariantListing
 >(setVariantOnShelf, {
-  invalidate: [variantListingKeys.all, variantKeys.all, productKeys.all, listingKeys.all],
+  invalidate: [variantListingKeys.all, variantKeys.all, productKeys.all],
 });

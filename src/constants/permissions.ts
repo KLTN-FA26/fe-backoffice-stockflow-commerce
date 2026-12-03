@@ -862,7 +862,8 @@ export const PRODUCT_TAXONOMY_PERMISSIONS = {
 } as const;
 
 /**
- * Slug và SEO của sản phẩm trên storefront — `PUT /products/{id}/ecommerce` (BE `CatalogListingsResourceDeclaration`).
+ * Slug và SEO của trang quy cách trên storefront — `PUT /products/{id}/variants/{variantId}/ecommerce` (BE
+ * `CatalogListingsResourceDeclaration`; sản phẩm không còn slug/SEO riêng, kltn-docs 13 chốt lại 2026-12-02).
  * Xuất bản / gỡ xuất bản vẫn là `product-products:APPROVE`. Seed: SM, SA.
  */
 export const CATALOG_LISTING_PERMISSIONS = {
