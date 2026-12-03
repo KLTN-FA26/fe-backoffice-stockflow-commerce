@@ -21,7 +21,8 @@ export const QUOTE_SHIPPING_BUDGET_MAX_LINES = 50;
 /** Shared words: the carton totals and the legacy (pre-budget) snapshots still shown on old quotes. */
 export const QUOTE_SHIPPING_LABELS = {
   title: "Phí vận chuyển",
-  note: "Tham khảo nội bộ — khách chỉ thấy một dòng phí vận chuyển.",
+  /** A badge beside the title (GIAO-DIEN §5): the customer sees one shipping-fee line only. */
+  note: "Nội bộ",
   totals: (cartons: string, volume: string, weight: string) =>
     `${cartons} thùng · ${volume} m³ · ${weight} kg`,
   retry: "Thử lại",
@@ -57,8 +58,7 @@ export const QUOTE_SHIPPING_LABELS = {
     sent: (revision: number, at: string, by: string) => `Bản sửa ${revision} · gửi ${at} · ${by}`,
     batches: (count: number) => `${count} đợt giao dự kiến`,
     noVehicles: "Không có số xe (chưa ước lượng số xe cho đúng các dòng đã gửi).",
-    runHint:
-      "Theo đúng địa chỉ, kho, các dòng và số thùng từng đợt của nháp đã lưu; gửi khách cần ước tính này.",
+    runHint: "Tính theo bản nháp đã lưu",
     sentFee: "Phí vận chuyển gửi khách",
     currentFee: "Phí vận chuyển của nháp",
     empty: "Chưa có ước tính ngân sách.",
@@ -81,11 +81,8 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     lineOverCap: (lineNos: string, max: string) =>
       `Dòng ${lineNos}: quá ${max} thùng — ước tính tối đa ${max} thùng một dòng.`,
   },
-  stale:
-    "Dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi sau lần ước tính này — bấm Ước tính ngân sách để tính lại.",
+  stale: "Dữ liệu đã đổi — ước tính lại",
   savedStale: "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
-  unsavedQuote:
-    "Báo giá chưa lưu: lưu nháp sẽ lưu luôn ước tính này nếu địa chỉ, kho, số đợt và số thùng từng đợt không đổi.",
   computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,
   summary: {
     region: "Ngân sách vận chuyển",
@@ -139,7 +136,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   },
   surcharge: {
     title: "Phụ phí vận chuyển / thùng",
-    hint: "Hệ thống gợi ý theo thể tích từng dòng; Sale sửa được từng dòng, không cần duyệt. Được để 0.",
+    hint: "Gợi ý theo thể tích; được sửa, được để 0",
     columns: {
       line: "Dòng",
       cartons: "Thùng",
@@ -159,7 +156,6 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     budget: "Ngân sách",
     suggestedFee: "Phí theo gợi ý",
     difference: "Chênh lệch so với ngân sách",
-    differenceNote: "Chỉ để tham khảo, không chặn gửi khách.",
     noBudget: "chưa có ngân sách",
   },
   /** `/budget` refusals (HOP-DONG-API §3.3 Q3), Vietnamese; another salesperson's customer reads as on every quote screen. */

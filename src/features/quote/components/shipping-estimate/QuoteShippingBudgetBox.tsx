@@ -16,6 +16,7 @@ import { Notice } from "@/components/shared/Notice";
 import { BudgetBatchTable } from "./BudgetBatchTable";
 import { BudgetRunButton } from "./BudgetRunButton";
 import { BudgetSummary } from "./BudgetSummary";
+import { InternalBadge } from "./InternalBadge";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { SurchargeEditor } from "./SurchargeEditor";
 
@@ -34,11 +35,9 @@ import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 export function QuoteShippingBudgetBox({
   form,
   budget,
-  isNewQuote,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   budget: QuoteShippingBudgetState;
-  isNewQuote: boolean;
 }) {
   const canEstimate = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
   const result = budget.result;
@@ -50,6 +49,7 @@ export function QuoteShippingBudgetBox({
           className="text-ink-primary flex items-center gap-2 text-sm font-semibold"
         >
           <Truck className="size-3.5" aria-hidden="true" /> {L.title}
+          <InternalBadge />
         </h2>
         {canEstimate && (
           <>
@@ -72,8 +72,7 @@ export function QuoteShippingBudgetBox({
                     {B.stale}
                   </Notice>
                 )}
-                {isNewQuote && <Notice tone="info">{B.unsavedQuote}</Notice>}
-                <p className="text-ink-tertiary text-xs">
+                <p className="text-ink-secondary text-xs">
                   {B.computed(formatDateTime(result.computedAt), result.computedByName ?? "—")}
                 </p>
                 <ShippingTotalsSummary totals={result.totals} />
@@ -88,7 +87,6 @@ export function QuoteShippingBudgetBox({
           budget={budget.current ? result : null}
           onUseSuggestions={budget.applySuggestions}
         />
-        <p className="text-ink-tertiary text-xs">{L.note}</p>
       </section>
     </Card>
   );

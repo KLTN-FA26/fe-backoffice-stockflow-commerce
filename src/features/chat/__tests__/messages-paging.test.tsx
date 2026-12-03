@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
-import { ChatConversationScreen } from "..";
+import { ChatThread } from "..";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -17,11 +17,16 @@ import { mergeMessages, shouldStickToBottom } from "../selectors";
 import { useChatScroll } from "../use-chat-scroll";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 const text = (seq: number) => ({ ...customerText, id: `m-${seq}`, seq, body: `Tin số ${seq}` });
@@ -42,7 +47,7 @@ describe("Tải tin cũ hơn", () => {
         [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
       },
     });
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     return api;
   }
 
@@ -86,7 +91,7 @@ describe("khoảng hở giữa tin cũ và tin mới nhất", () => {
         [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
       },
     });
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     await userEvent.click(await screen.findByRole("button", { name: "Tải tin cũ hơn" }));
     expect(await screen.findByText("Tin số 49")).toBeInTheDocument();
     head = 54; // lần poll kế tiếp: cửa sổ mới nhất = 53..54, tin 51..52 không còn trong query nào
@@ -123,7 +128,7 @@ describe("khoảng hở giữa tin cũ và tin mới nhất", () => {
         [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
       },
     });
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     await userEvent.click(await screen.findByRole("button", { name: "Tải tin cũ hơn" }));
     expect(await screen.findByText("Tin số 49")).toBeInTheDocument();
     head = 55; // the newest window slides to 54..55 → 51..53 sit in the gap
@@ -149,7 +154,7 @@ describe("khoảng hở giữa tin cũ và tin mới nhất", () => {
         [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview,
       },
     });
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     await userEvent.click(await screen.findByRole("button", { name: "Tải tin cũ hơn" }));
     const retry = await screen.findByRole("button", { name: "Thử lại" });
     fail = false;

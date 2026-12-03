@@ -31,6 +31,8 @@ export const NAV_GROUP_LABELS = {
  */
 export const NAV_ITEM_LABELS = {
   home: "Việc của bạn",
+  /** CHAT-HOP-DONG D4: câu hỏi nội bộ (người được hỏi trả lời ở đây, không đọc hội thoại). */
+  chatRequests: "Câu hỏi nội bộ",
   orderProgress: "Tiến độ đơn của khách",
   stockSummary: "Xuất–nhập–tồn",
   lotTrace: "Truy xuất lô",

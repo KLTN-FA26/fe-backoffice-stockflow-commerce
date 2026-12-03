@@ -339,15 +339,10 @@ describe("Contract summary and actions — round 5", () => {
     expect(screen.getByText("quá hạn 4 ngày")).toBeInTheDocument();
   });
 
-  it("BO-UX-31: the history toggle says whether it is open", async () => {
+  it("GIAO-DIEN §3.2: the contract history is a section at the end of the block, never toggled", async () => {
     renderSection(() => contractDraft);
-    const toggle = await screen.findByRole("button", { name: "Xem lịch sử hợp đồng" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Ẩn lịch sử hợp đồng" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(await screen.findByRole("region", { name: "Lịch sử hợp đồng" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /lịch sử hợp đồng/ })).toBeNull();
   });
 });
 

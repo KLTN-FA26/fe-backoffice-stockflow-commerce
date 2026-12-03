@@ -5,6 +5,7 @@ import {
   CANCELLATION_REQUEST_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
+  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
@@ -22,7 +23,6 @@ import { MINE, row } from "./work-queue-row";
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
-const C = WORK_QUEUE_LABELS.cards;
 
 /** Thẻ của hồ sơ Kinh doanh — mọi hàng "của tôi" = khách mình phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4). */
 export function salesCards(today: string): WorkQueueCardDef[] {
@@ -35,7 +35,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
   return [
     {
       key: "waiting-customers",
-      title: C.waitingCustomers,
       rows: [
         // BE `awaitingReply` (quyết định của lead về BN-5): đếm hội thoại còn mở mình phải trả lời — được giao, hoặc của
         // khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc (không đếm tin hệ thống, ghi chú đồng
@@ -53,7 +52,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "leads-to-contact",
-      title: C.leadsToContact,
       rows: [
         row(
           "assigned-leads",
@@ -69,7 +67,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "quote-requests",
-      title: C.quoteRequests,
       rows: [
         row(
           "project-ready",
@@ -99,7 +96,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "quotes-to-continue",
-      title: C.quotesToContinue,
       rows: [
         row(
           "quote-changes-requested",
@@ -140,7 +136,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "contracts-to-follow",
-      title: C.contractsToFollow,
       rows: [
         row(
           "contract-draft-rejected",
@@ -181,7 +176,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "samples-progress",
-      title: C.samplesProgress,
       rows: [
         row(
           "samples-awaiting-customer",
@@ -194,6 +188,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           },
           ADMIN_ROUTES.orderProgress,
           { field: "rows.totalElements" },
+        ),
+        // Soát luồng L3/L4 (BE-API): đơn đã xác nhận chờ Sale chọn kho xuất — việc đầu tiên sau hợp đồng; danh sách đơn
+        // đọc đúng hai cờ trên URL. Chỉ người chọn được kho xuất (BE kiểm lại quyền + `responsibleToMe`).
+        row(
+          "orders-awaiting-warehouse",
+          R.ordersAwaitingWarehouse,
+          [ORDER_PERMISSIONS.read, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
+          API.orders,
+          { awaitingShippingWarehouse: "true", ...MINE },
+          ADMIN_ROUTES.orders.list,
         ),
         // G-1 `orderCount`: một đơn nhiều đợt trễ chỉ đếm một lần
         row(
@@ -212,7 +216,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "after-sales",
-      title: C.afterSales,
       rows: [
         row(
           "cancellations-pending",
@@ -256,7 +259,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     },
     {
       key: "collection-reminders",
-      title: C.collectionReminders,
       rows: [
         row(
           "installments-owing",

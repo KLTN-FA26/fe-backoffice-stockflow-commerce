@@ -68,4 +68,9 @@ export const STORAGE_KEYS = {
   adminPackingQueueColumns: "stockflow:admin:warehouse-map:packing:columns",
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
+  /**
+   * CHAT-HOP-DONG D12.4: bản nháp ô soạn chat theo hội thoại và theo chế độ (trả lời / ghi chú) —
+   * `${chatDraft}:${conversationId}`. Cá nhân, chỉ trên máy này, xoá khi gửi.
+   */
+  chatDraft: "stockflow:admin:chat:draft",
 } as const;

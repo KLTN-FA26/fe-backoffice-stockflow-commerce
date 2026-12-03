@@ -22,7 +22,6 @@ import { row } from "./work-queue-row";
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
-const C = WORK_QUEUE_LABELS.cards;
 
 /** Thẻ của hồ sơ Quản lý kinh doanh: việc chờ duyệt, phân công, chất lượng phục vụ, rủi ro giao. */
 export function salesLeadCards(): WorkQueueCardDef[] {
@@ -31,7 +30,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
   return [
     {
       key: "awaiting-approval",
-      title: C.awaitingApproval,
       rows: [
         row(
           "price-review-pending",
@@ -72,7 +70,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "needs-assignment",
-      title: C.needsAssignment,
       rows: [
         row(
           "customers-need-assignment",
@@ -110,7 +107,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "service-quality",
-      title: C.serviceQuality,
       rows: [
         row(
           "chats-overdue",
@@ -140,7 +136,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     },
     {
       key: "orders-at-risk",
-      title: C.ordersAtRisk,
       rows: [
         row(
           "orders-at-risk",

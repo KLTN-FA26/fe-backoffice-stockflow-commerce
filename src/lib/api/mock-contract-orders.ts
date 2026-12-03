@@ -29,7 +29,13 @@ import type { QuoteFeeKind } from "@/constants";
 import type { Wf02Address } from "./mock-quote-seed";
 
 export type Wf02OrderStatus =
-  "DRAFT" | "PENDING_CONTRACT" | "PENDING_PAYMENT" | "CONFIRMED" | "ON_HOLD" | "CANCELLED";
+  | "DRAFT"
+  | "PENDING_CONTRACT"
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "READY_TO_FULFILL"
+  | "ON_HOLD"
+  | "CANCELLED";
 
 export interface Wf02OrderLine {
   lineId: string;
@@ -201,6 +207,14 @@ const store = () => (orders ??= seed());
 
 export function resetWf02OrderMockStore(): void {
   orders = null;
+}
+
+/** Mọi đơn WF-02 của phiên (hàng việc soát luồng: đợt thiếu hàng, đợt chờ xuất kho). */
+export const wf02Orders = (): readonly Wf02Order[] => store();
+
+/** Soát luồng L2: kho ra lệnh xuất kho đợt 1 (BE `Order#release`: CONFIRMED → READY_TO_FULFILL). */
+export function releaseWf02Order(order: Wf02Order): void {
+  if (order.status === "CONFIRMED") moveTo(order, "READY_TO_FULFILL", "RELEASED");
 }
 
 /** Ghi một bước chuyển trạng thái như BE `Order#transitionTo`. */

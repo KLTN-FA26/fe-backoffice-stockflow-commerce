@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { mockApi, renderScreen } from "@/test/api-screen";
 
-import { ChatConversationScreen } from "..";
+import { ChatThread } from "..";
 import {
   CONVERSATION_ID,
   conversation,
@@ -15,6 +15,7 @@ import {
 } from "../__fixtures__/chat";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -28,7 +29,11 @@ beforeAll(() => {
   };
   Element.prototype.scrollIntoView ??= () => {};
 });
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 const STAFF_ID = "11111111-1111-4111-8111-111111111111";
@@ -57,7 +62,7 @@ function renderConversation(items: unknown[], directory: unknown[] = staff) {
     },
     post: { [`${BASE}/notes`]: () => ({ ...internalNote, id: "m-new", seq: 9 }) },
   });
-  renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+  renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return api;
 }
 
@@ -78,7 +83,7 @@ describe("BO-18 — @nhắc trong ghi chú nội bộ", () => {
     await userEvent.click(await screen.findByRole("option", { name: /Lê Kế Toán/ }));
     expect(box).toHaveValue("Nhờ @Lê Kế Toán ");
     await userEvent.type(box, "xem giúp");
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         `${BASE}/notes`,
@@ -97,7 +102,7 @@ describe("BO-18 — @nhắc trong ghi chú nội bộ", () => {
     expect(box).toHaveValue("@Lê Kế Toán ");
     await userEvent.clear(box);
     await userEvent.type(box, "Không nhắc ai");
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         `${BASE}/notes`,
@@ -130,7 +135,7 @@ describe("BO-18 — @nhắc trong ghi chú nội bộ", () => {
     await userEvent.keyboard("{Enter}");
     expect(box).toHaveValue("@Lê Thủ Kho và @Phạm Giám Đốc ");
     await userEvent.type(box, "ok");
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         `${BASE}/notes`,

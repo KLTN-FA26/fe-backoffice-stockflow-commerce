@@ -33,6 +33,7 @@ import {
   FileSignature,
   ChartColumn,
   MessageSquareText,
+  MessageCircleQuestion,
   MessagesSquare,
   FileText,
   FlaskConical,
@@ -107,6 +108,7 @@ import {
   PRODUCT_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -339,6 +341,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: MessagesSquare,
         // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
         permission: CHAT_PERMISSIONS.viewPage,
+      },
+      {
+        // CHAT-HOP-DONG D4: câu hỏi nội bộ gửi đích danh — Kế toán / QL kho chỉ thấy mục này (không đọc hội thoại)
+        id: "chat-requests",
+        label: NAV_ITEM_LABELS.chatRequests,
+        href: ADMIN_ROUTES.chat.requests.list,
+        icon: MessageCircleQuestion,
+        permission: CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage,
       },
       {
         id: "canned-responses",

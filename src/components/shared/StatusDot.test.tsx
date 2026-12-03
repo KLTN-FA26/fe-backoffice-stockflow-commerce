@@ -24,4 +24,10 @@ describe("StatusDot label by domain", () => {
     expect(screen.getByText("FUTURE_STATUS")).toBeInTheDocument();
     expect(screen.getByTitle("FUTURE_STATUS")).toBeInTheDocument();
   });
+
+  it("pill variant: the same tone's soft background, the label unchanged", () => {
+    render(<StatusDot domain="order" status="Overdue" label="Quá hạn" variant="pill" />);
+    expect(screen.getByTitle("Quá hạn — Overdue").className).toMatch(/bg-danger\/10/);
+    expect(screen.getByText("Quá hạn")).toBeInTheDocument();
+  });
 });

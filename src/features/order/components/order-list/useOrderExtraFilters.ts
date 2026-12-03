@@ -19,6 +19,9 @@ export const ORDER_FILTER_KEYS = {
   totalTo: "ordTotalTo",
   /** D50: lọc đơn theo bên chịu phí (BE `feeBearer`). */
   feeBearer: "feeBearer",
+  /** Soát luồng (BE-API, hàng việc Sale): khách mình phụ trách / đơn Đã xác nhận chưa chọn kho xuất — `true` hoặc vắng. */
+  responsibleToMe: "responsibleToMe",
+  awaitingShippingWarehouse: "awaitingShippingWarehouse",
 } as const;
 
 /** `yyyy-MM-dd` — đúng định dạng `LocalDate` BE nhận ở `placedFrom/placedTo`. */
@@ -72,6 +75,18 @@ export function useOrderExtraFilters(resetPage: () => void) {
   const feeBearer: "" | FeeBearer =
     feeBearerRaw === "COMPANY" || feeBearerRaw === "CUSTOMER" ? feeBearerRaw : "";
 
+  // Hai cờ chỉ nhận "true" (giá trị khác trên URL bị bỏ, không gửi BE)
+  const [responsibleRaw, setResponsible] = useQueryState(
+    ORDER_FILTER_KEYS.responsibleToMe,
+    parseAsString.withDefault(""),
+  );
+  const [awaitingRaw, setAwaiting] = useQueryState(
+    ORDER_FILTER_KEYS.awaitingShippingWarehouse,
+    parseAsString.withDefault(""),
+  );
+  const responsibleToMe = responsibleRaw === "true";
+  const awaitingShippingWarehouse = awaitingRaw === "true";
+
   const customerInput = customerRaw.trim();
   const customerId = isValidOrderCustomerId(customerInput) ? customerInput : "";
   const from = ISO_DAY.test(placedFrom) ? placedFrom : "";
@@ -93,12 +108,16 @@ export function useOrderExtraFilters(resetPage: () => void) {
     placedTo: to,
     invalidRange,
     feeBearer,
+    responsibleToMe,
+    awaitingShippingWarehouse,
     /** Giá trị gửi API — bỏ khách / khoảng ngày sai thay vì để BE trả 400. */
     params: {
       customerId: customerId || undefined,
       placedFrom: invalidRange ? undefined : from || undefined,
       placedTo: invalidRange ? undefined : to || undefined,
       feeBearer: feeBearer || undefined,
+      responsibleToMe: responsibleToMe || undefined,
+      awaitingShippingWarehouse: awaitingShippingWarehouse || undefined,
     },
     /** Chữ lọc trên header cột Mã đơn / Người nhận (URL). */
     numberText,
@@ -110,6 +129,8 @@ export function useOrderExtraFilters(resetPage: () => void) {
     active:
       customerId !== "" ||
       feeBearer !== "" ||
+      responsibleToMe ||
+      awaitingShippingWarehouse ||
       from !== "" ||
       to !== "" ||
       numberText.trim() !== "" ||
@@ -118,6 +139,14 @@ export function useOrderExtraFilters(resetPage: () => void) {
       totalTo !== "",
     setCustomerId: withPageReset((v: string) => setCustomerId(v.trim() || null)),
     setFeeBearer: withPageReset((v: string) => setFeeBearer(v || null)),
+    clearResponsibleToMe: () => {
+      void setResponsible(null);
+      resetPage();
+    },
+    clearAwaitingShippingWarehouse: () => {
+      void setAwaiting(null);
+      resetPage();
+    },
     setPlacedFrom: withPageReset((v: string) => setPlacedFrom(v || null)),
     setPlacedTo: withPageReset((v: string) => setPlacedTo(v || null)),
     /** Lọc header cột Ngày đặt đổi cả hai đầu một lần. */
@@ -152,6 +181,8 @@ export function useOrderExtraFilters(resetPage: () => void) {
       void setPlacedFrom(null);
       void setPlacedTo(null);
       void setFeeBearer(null);
+      void setResponsible(null);
+      void setAwaiting(null);
     },
   };
 }

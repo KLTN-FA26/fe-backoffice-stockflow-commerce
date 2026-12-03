@@ -116,9 +116,7 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     expect(within(table).getByText("20%")).toBeInTheDocument();
     expect(within(table).getByText("cao hơn 4,35%")).toBeInTheDocument();
     expect(within(table).getByText("Cần duyệt")).toBeInTheDocument();
-    expect(
-      screen.getByText(/khi gửi, báo giá sẽ chuyển Quản lý kinh doanh duyệt giá/),
-    ).toBeVisible();
+    expect(screen.getByText(/Gửi sẽ chờ Quản lý kinh doanh duyệt giá/)).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: /Gửi duyệt giá/ }));
     const dialog = await screen.findByRole("dialog");
@@ -175,17 +173,16 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
     ],
   });
 
-  it("tất cả đạt → một dòng tóm tắt, bảng mở khi bấm Xem chi tiết", async () => {
+  it("tất cả đạt → không có khối kiểm giá riêng; bảng dòng ghi Đạt", async () => {
     renderDetail("SALES_STAFF", {
       ...DRAFT,
       priceCheck: { thresholdPercent: 10, needsApproval: false, lines: [1, 2, 3].map(passing) },
     });
-    expect(await screen.findByText("3/3 dòng đạt giá")).toBeInTheDocument();
+    // GIAO-DIEN §2.2: all passing → no separate block; the header and the lines table say "Đạt".
+    const lines = within(await screen.findByRole("region", { name: "Dòng báo giá" }));
+    expect(lines.getAllByText("Đạt")).not.toHaveLength(0);
     expect(screen.queryByRole("table", { name: "Bậc giá so với giá tham chiếu" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Xem chi tiết" }));
-    expect(
-      screen.getByRole("table", { name: "Bậc giá so với giá tham chiếu" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("3/3 dòng đạt giá")).toBeNull();
   });
 
   it("có dòng cần duyệt → bảng hiện ngay, dòng cần duyệt lên đầu", async () => {

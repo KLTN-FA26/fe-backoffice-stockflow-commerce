@@ -14,6 +14,7 @@ import { ORDER_PAYMENT_TERMS } from "@/constants/orders";
 import { ORDER_READ_STATUSES, ORDER_STATUS_UNKNOWN, QUOTE_FEE_KINDS } from "@/constants/statuses";
 
 import { orderDeliveryModeDtoSchema } from "./delivery-mode-schemas";
+import { releaseReadinessSchema } from "./release-readiness-schemas";
 import { currencyCode, orderBalancePolicyDtoSchema, orderShipmentLineDtoSchema } from "./schemas";
 
 const orderDeliveryFailureReasonSchema = z.enum([
@@ -45,6 +46,8 @@ export const orderLineSchema = z.object({
   unitsPerCarton: z.number().int().nullable(),
   /** R5-3: tên thiết kế của dòng; vắng khi BE chưa trả. */
   designName: z.string().nullish(),
+  /** F3: giá một thùng; vắng khi BE chưa trả / dòng không theo thùng / giá bị ẩn. */
+  cartonPrice: z.number().nullish(),
 });
 
 export const orderShipmentSchema = z.object({
@@ -151,6 +154,12 @@ export const orderSchema = z.object({
   paidAmount: z.number().nullish(),
   outstandingAmount: z.number().nullish(),
   overdueAmount: z.number().nullish(),
+  /** L1: kho Sale đã chọn — "Kho xuất" ở đầu trang; vắng khi chưa chọn / BE cũ. */
+  shippingWarehouseId: z.string().nullish(),
+  shippingWarehouseCode: z.string().nullish(),
+  shippingWarehouseName: z.string().nullish(),
+  /** L2: kho xuất kho được lúc này không; vắng (BE cũ, danh sách) → màn giữ cách gate cũ. */
+  releaseReadiness: releaseReadinessSchema.nullish(),
   /** D50: công ty chịu một khoản phí của đơn (dòng danh sách). */
   feeBorneByCompany: z.boolean(),
   releasedAt: z.string().nullable(),

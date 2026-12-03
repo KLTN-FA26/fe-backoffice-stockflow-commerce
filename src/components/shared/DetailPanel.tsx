@@ -41,7 +41,7 @@ export function DetailPanel({
               <span className="text-ink-tertiary ml-1.5 font-normal tabular-nums">{count}</span>
             )}
           </h2>
-          {description && <p className="text-ink-tertiary mt-0.5 text-xs">{description}</p>}
+          {description && <p className="text-ink-secondary mt-0.5 text-xs">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
@@ -74,10 +74,10 @@ export function Fact({
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
+      <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
       <dd
         className={cn(
-          "text-ink-primary text-[0.8125rem] font-medium break-words",
+          "text-ink-primary text-sm font-medium break-words",
           mono && "font-[family-name:var(--font-mono)] font-normal",
         )}
       >

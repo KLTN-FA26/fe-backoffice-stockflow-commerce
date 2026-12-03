@@ -18,9 +18,14 @@ import type { OrderEstimateSlot } from "../estimate-slot";
 import type { Order } from "../types";
 
 interface OrderReleaseActionProps {
-  order: Pick<Order, "orderId" | "orderNumber" | "lines" | "warehouseName">;
+  order: Pick<Order, "orderId" | "orderNumber" | "lines" | "warehouseName"> &
+    Partial<Pick<Order, "shippingWarehouseName">>;
   can: (code: PermissionCode) => boolean;
   estimateSlot?: OrderEstimateSlot;
+  /** "Xuất kho đợt N" theo `releaseReadiness` (dải việc tiếp theo); vắng = "Xuất kho". */
+  label?: string;
+  /** L2: BE nói chưa xuất kho được — nút khoá, lý do ở `title` (và ngay cạnh, trên dải việc tiếp theo). */
+  blockedReason?: string | null;
 }
 
 /**
@@ -28,7 +33,13 @@ interface OrderReleaseActionProps {
  * `allowedOrderActions` cho phép (đơn CONFIRMED + `sales-order-releases:UPDATE` — quản lý kho của kho xuất). Hộp thoại chỉ mount khi mở nên mỗi lần mở là
  * một lần thử mới (form và Idempotency-Key sạch).
  */
-export function OrderReleaseAction({ order, can, estimateSlot }: OrderReleaseActionProps) {
+export function OrderReleaseAction({
+  order,
+  can,
+  estimateSlot,
+  label,
+  blockedReason,
+}: OrderReleaseActionProps) {
   const [open, setOpen] = useState(false);
   // Kho Sale đã chọn (docs 17 §4.2 bước 2) → chọn sẵn ở hộp thoại; không có quyền đọc / chưa chọn thì để trống.
   const chosenWarehouse = useChosenShippingWarehouse(order.orderId, {
@@ -38,10 +49,12 @@ export function OrderReleaseAction({ order, can, estimateSlot }: OrderReleaseAct
     <>
       <ActionTrigger
         icon={PackageCheck}
-        label={ORDER_RELEASE_LABELS.button}
+        label={label ?? ORDER_RELEASE_LABELS.button}
         onClick={() => setOpen(true)}
+        disabled={!!blockedReason}
+        title={blockedReason ?? undefined}
       />
-      {open && (
+      {open && !blockedReason && (
         <OrderReleaseDialog
           order={order}
           // UI-only — Backend phải re-check (lịch giao: GET /orders/{id}/delivery-batches cần sales-order-delivery-batches:READ)

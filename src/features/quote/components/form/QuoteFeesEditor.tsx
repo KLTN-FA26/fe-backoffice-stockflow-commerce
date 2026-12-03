@@ -51,9 +51,7 @@ export function QuoteFeesEditor({
     <Card className="space-y-3">
       <h2 className="text-ink-primary text-sm font-semibold">Phí</h2>
       {(plateFees ?? []).length === 0 && (
-        <p className="text-ink-tertiary text-[0.8125rem]">
-          Phí khuôn được hệ thống tự thêm sau khi lưu nháp nếu có SKU sản xuất lần đầu.
-        </p>
+        <p className="text-ink-secondary text-sm">{F.plateLater}</p>
       )}
       {(plateFees ?? []).map((plate, index) => {
         const id = `plate-fee-${index}`;
@@ -64,9 +62,7 @@ export function QuoteFeesEditor({
             id={id}
             label={`${QUOTE_FEE_LABELS.PLATE_FEE} — ${plate.sku}`}
             error={error}
-            hint={
-              plate.amount === "" ? "Bắt buộc nhập trước khi gửi khách (0 = miễn phí)." : undefined
-            }
+            hint={plate.amount === "" ? F.plateHint : undefined}
           >
             <Controller
               control={control}
@@ -87,10 +83,10 @@ export function QuoteFeesEditor({
         );
       })}
       {/* VC-1: read-only — the server derives the line from the surcharges on every save. */}
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-(--table-line) pt-3 text-[0.8125rem]">
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-(--table-line) pt-3 text-sm">
         <dt className="text-ink-secondary">
           {QUOTE_FEE_LABELS.SHIPPING_FEE}
-          <span className="text-ink-tertiary block text-xs">{F.shippingDerived}</span>
+          <span className="text-ink-secondary block text-xs">{F.shippingDerived}</span>
         </dt>
         <dd className="text-ink-primary text-right font-medium">
           {fee.fee > 0 ? (

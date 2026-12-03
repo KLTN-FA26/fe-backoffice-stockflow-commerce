@@ -4,12 +4,13 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { isUnpagedRow } from "./work-queue-row";
 import { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-queues";
 
 import type { WorkQueueRow } from "./work-queues";
 
 const TODAY = "2026-11-29";
-const PROFILES = ["sales", "sales-lead", "finance"] as const;
+const PROFILES = ["sales", "sales-lead", "finance", "operations"] as const;
 
 const rowsOf = (profile: (typeof PROFILES)[number]) =>
   workQueueCards(profile, TODAY).flatMap((card) => card.rows);
@@ -24,6 +25,14 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "credit-holds": { tab: "orders" },
   // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
   "products-pending-approval": { productStatus: "Pending Approval" },
+  // Phiếu nhận: `status` trên URL là nhãn FE ("Draft") → BE `status=DRAFT`
+  "receipts-draft": { status: "Draft" },
+  // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`
+  "return-receipts-draft": { tab: "draft" },
+  // Đơn sản xuất: tab "Tất cả" (không có tab thì mở "Cần lập") + `status=DRAFT`
+  "production-drafts": { tab: "all", status: "DRAFT" },
+  // Soát luồng L5: tab "Cần lập" của trang Đơn sản xuất (cùng các dòng `shortBatches` mà bản tóm tắt đếm)
+  "po-needed": { tab: "batches" },
 };
 
 describe.each(PROFILES)(
@@ -38,7 +47,7 @@ describe.each(PROFILES)(
         // Một lệnh BE: trang cỡ 1 (đọc totalElements / rows.totalElements / orderCount) hoặc endpoint đếm riêng
         const request = workQueueRequestParams(row);
         expect(request).toEqual(
-          row.field === "count" ? row.params : { page: "0", size: "1", ...row.params },
+          isUnpagedRow(row) ? row.params : { page: "0", size: "1", ...row.params },
         );
       },
     );
@@ -60,6 +69,7 @@ describe("hàng việc theo bảng §E2", () => {
       "contract-awaiting-customer",
       "contract-awaiting-company",
       "samples-awaiting-customer",
+      "orders-awaiting-warehouse",
       "orders-with-delay-alert",
       "cancellations-pending",
       "deliveries-to-decide",
@@ -111,8 +121,8 @@ describe("hàng việc theo bảng §E2", () => {
     );
   });
 
-  it("Quản lý kinh doanh và Kế toán không đếm theo khách phụ trách (họ thấy toàn bộ hàng chờ)", () => {
-    for (const row of [...rowsOf("sales-lead"), ...rowsOf("finance")])
+  it("Quản lý kinh doanh, Kế toán, kho và sản xuất không đếm theo khách phụ trách (họ thấy toàn bộ hàng chờ)", () => {
+    for (const row of [...rowsOf("sales-lead"), ...rowsOf("finance"), ...rowsOf("operations")])
       expect(row.params.responsibleToMe, row.key).toBeUndefined();
   });
 
@@ -124,5 +134,69 @@ describe("hàng việc theo bảng §E2", () => {
   it("mỗi hàng có quyền riêng (ẩn khi thiếu), không có hàng nào mở cho mọi người", () => {
     for (const profile of PROFILES)
       for (const row of rowsOf(profile)) expect(row.permissions.length, row.key).toBeGreaterThan(0);
+  });
+});
+
+describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số và đếm được bằng trang cỡ 1", () => {
+  const ops = rowsOf("operations");
+
+  it("đúng bộ hàng đã kiểm ở BE (origin/develop) và màn đích", () => {
+    expect(ops.map((row) => [row.key, row.path, row.params])).toEqual([
+      // Ô của dải cũ (RoleKpis) còn áp dụng cho người "Tất cả chức năng"
+      ["awaiting-reply", "/chat/conversations", { awaitingReply: "true" }],
+      ["quote-requests-open", "/design-project-quote-requests", { status: "OPEN" }],
+      ["quote-expiring", "/quotes", { status: "SENT", validUntilTo: "2026-12-02" }],
+      ["installments-owing", "/installments", { owing: "true" }],
+      ["installments-overdue", "/installments", { owing: "true", overdue: "true" }],
+      ["credit-holds", "/orders/credit-holds", {}],
+      ["receipts-draft", "/goods-receipts", { status: "DRAFT" }],
+      ["return-receipts-draft", "/goods-receipts/returns", { status: "DRAFT" }],
+      ["adjustments-pending", "/inventory/adjustments", { status: "PENDING_APPROVAL" }],
+      ["batches-releasable", "/orders/releasable-batches", {}],
+      ["shipments-ready", "/fulfillment/shipments", { status: "READY_TO_DISPATCH" }],
+      ["loads-planned", "/fulfillment/loads", { status: "PLANNED" }],
+      ["loads-loading", "/fulfillment/loads", { status: "LOADING" }],
+      ["loads-vehicle-booked", "/fulfillment/loads", { status: "VEHICLE_BOOKED" }],
+      ["po-needed", "/production-schedule/short-batches", {}],
+      ["production-drafts", "/production-orders", { status: "DRAFT" }],
+      ["design-review-rounds", "/design-review-rounds", {}],
+    ]);
+    // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
+    const summaries: Record<string, string> = {
+      "batches-releasable": "total",
+      "po-needed": "drawableTotal",
+    };
+    for (const row of ops) expect(row.field, row.key).toBe(summaries[row.key] ?? "totalElements");
+    expect(ops.map((row) => row.key)).toEqual([...new Set(ops.map((row) => row.key))]);
+  });
+
+  it("link: đúng màn và khoá URL của màn", () => {
+    const href = (key: string) => {
+      const found = ops.find((row) => row.key === key);
+      return found ? workQueueHref(found) : "";
+    };
+    expect(href("receipts-draft")).toBe("/admin/receipts?status=Draft");
+    expect(href("return-receipts-draft")).toBe("/admin/receipts/returns?tab=draft");
+    expect(href("adjustments-pending")).toBe(
+      "/admin/inventory/adjustments?status=PENDING_APPROVAL",
+    );
+    expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
+    expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
+    expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
+    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
+    expect(href("po-needed")).toBe("/admin/production-orders?tab=batches");
+    expect(href("batches-releasable")).toBe("/admin/orders/releasable-batches");
+  });
+
+  it("quyền gồm cả quyền làm việc của hàng (không hứa việc người xem không làm được)", () => {
+    const codes = (key: string) => ops.find((row) => row.key === key)?.permissions;
+    expect(codes("adjustments-pending")).toContain("inventory-stock-adjustments:APPROVE");
+    expect(codes("loads-planned")).toContain("fulfillment-dispatch:UPDATE");
+    expect(codes("shipments-ready")).toContain("fulfillment-load-plans:CREATE");
+    expect(codes("production-drafts")).toContain("production-orders:UPDATE");
+    expect(codes("design-review-rounds")).toEqual(["design-designs:APPROVE"]);
+    // Soát luồng: chỉ người lập được đơn sản xuất / ra lệnh xuất kho
+    expect(codes("po-needed")).toContain("production-orders:CREATE");
+    expect(codes("batches-releasable")).toEqual(["sales-order-releases:UPDATE"]);
   });
 });

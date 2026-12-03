@@ -74,55 +74,57 @@ describe("Quote form — round 5", () => {
     expect(valid).toHaveAttribute("placeholder", "dd/mm/yyyy");
     // S02-2: filled in with today + 30 days (owner decision UX-Q2), still editable.
     expect(valid).not.toHaveValue("");
-    expect(screen.getByText("Còn 30 ngày kể từ hôm nay.")).toBeInTheDocument();
+    expect(screen.getByText("Còn 30 ngày")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Ngày giao khách yêu cầu/).tagName).toBe("INPUT");
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
-  it("BO-UX-14 / BO-UX-4: tiers show visible column headers and the price is grouped with ₫", async () => {
-    renderCreate();
+  it("BO-UX-14 / BO-UX-4 / F3: the lines table has visible column headers and the carton price is grouped", async () => {
+    renderCreate({ unitsPerCarton: 1000 });
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
-    await userEvent.click(await screen.findByRole("button", { name: /Dùng giá gợi ý/ }));
-    const table = screen.getByRole("table", { name: "Bậc giá" });
-    expect(within(table).getByRole("columnheader", { name: "Từ số thùng" })).toBeVisible();
-    expect(within(table).getByRole("columnheader", { name: "Đơn giá một cái" })).toBeVisible();
-    expect(
-      within(table).getByText("Bậc đầu là số thùng tối thiểu của báo giá"),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Đơn giá ₫ một cái (bậc 1)")).toHaveValue("1.250");
+    const table = screen.getByRole("table", { name: "Các dòng báo giá" });
+    expect(within(table).getByRole("columnheader", { name: "Thùng" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá / thùng (đ)" })).toBeVisible();
+    await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
+    // F6: the reference at 20 cartons is the 20-carton tier, 1.250 ₫ a unit.
+    await userEvent.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
+    expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.250.000");
   });
 
   it("BO-UX-16: with units per carton and tax rate on the customer SKU, the total is previewed before saving", async () => {
     renderCreate({ unitsPerCarton: 1000, taxRate: 10 });
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
-    await userEvent.type(screen.getByLabelText(/Số thùng/), "60");
-    expect(await screen.findByText(/= 60\.000 cái \(1\.000 cái\/thùng\)/)).toBeInTheDocument();
-    const preview = screen.getByRole("complementary", { name: "Tóm tắt báo giá" });
-    // 60 thùng × 1.000 cái × 1.150 ₫ (bậc 50 thùng của giá riêng), VAT 10%.
+    await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "60");
+    const table = screen.getByRole("table", { name: "Các dòng báo giá" });
+    expect(await within(table).findByText("60.000")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1150000");
+    const preview = screen.getByLabelText("Tạm tính");
+    // 60 thùng × 1.150.000 ₫, VAT 10%.
     expect(await within(preview).findByText(/69\.000\.000/)).toBeInTheDocument();
     expect(within(preview).getByText(/6\.900\.000/)).toBeInTheDocument();
     expect(within(preview).getByText(/75\.900\.000/)).toBeInTheDocument();
   });
 
-  it("BO-UX-16: without those fields (older BE) the preview still waits for the save", async () => {
+  it("BO-UX-16: without those fields (older BE) the goods amount still previews, tax waits for the save", async () => {
     renderCreate();
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
-    await userEvent.type(screen.getByLabelText(/Số thùng/), "60");
-    expect(screen.getByText("Quy đổi ra cái hiện sau khi lưu nháp.")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("complementary", { name: "Tóm tắt báo giá" })).getByText(
-        "chưa đủ giá",
-      ),
-    ).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "60");
+    const preview = screen.getByLabelText("Tạm tính");
+    expect(within(preview).getByText("chưa đủ giá")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1150000");
+    expect(await within(preview).findByText(/69\.000\.000/)).toBeInTheDocument();
+    expect(within(preview).getByText("tính khi lưu")).toBeInTheDocument();
   });
 
-  it("BO-UX-15: 'Thêm dòng' sits with the lines, before the fees", async () => {
+  it("GIAO-DIEN §1.2: the lines come before the shipping and fees; no 'Thêm dòng' (F2)", async () => {
     renderCreate();
-    const lines = await screen.findByRole("region", { name: "Các dòng báo giá" });
-    expect(within(lines).getByRole("button", { name: /Thêm dòng/ })).toBeInTheDocument();
+    const lines = await screen.findByRole("region", { name: "Dòng hàng" });
+    const freight = await screen.findByRole("region", { name: "Vận chuyển & phí" });
+    expect(lines.compareDocumentPosition(freight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
   });
 
   it("BO-UX-5: 'Bỏ thay đổi' leaves at once when nothing changed", async () => {
@@ -143,7 +145,7 @@ describe("Quote form — round 5", () => {
       },
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
-    await userEvent.type(await screen.findByLabelText(/^Điều khoản/), " thêm");
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Điều khoản/ }), " thêm");
     await userEvent.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Bỏ các thay đổi chưa lưu?")).toBeInTheDocument();

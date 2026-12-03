@@ -4,7 +4,7 @@ import { DASHBOARD_LABELS } from "@/constants/dashboard";
 
 import { AssistantWorkQueue } from "@/features/assistant/slots";
 import { useStaffChatBadge } from "@/features/chat";
-import { DashboardKpis, MockDashboardPanels, RoleKpis, WorkQueues } from "@/features/dashboard";
+import { HomeWork, MockDashboardPanels, useHomeView } from "@/features/dashboard";
 import { SalesSection } from "@/features/reporting";
 import { WarehouseFloor } from "@/features/warehouse-floor";
 
@@ -19,34 +19,32 @@ export default function AdminDashboardPage() {
   // Số tin chat chưa đọc từ badge dùng chung của sidebar (cùng query) — truyền xuống, feature dashboard không import chat
   const unreadChats = useStaffChatBadge();
   // Hồ sơ công việc chọn theo quyền đặc trưng (§E1/§E2); `undefined` khi quyền chưa tải
-  const { profile } = useWorkProfile();
-  // Tổng quan sàn kho (#364) — trang chủ của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
-  // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ
+  const { profile, matching } = useWorkProfile();
+  const view = useHomeView(profile, matching);
+  const { home } = view;
+  // Tổng quan sàn kho (#364) — của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
+  // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ. Dưới khối việc như các khối có sẵn khác.
   const isWarehouse = profile === "warehouse";
+  // Kết quả kinh doanh: quản lý kinh doanh, kế toán (KE-HOACH §3.3). Soát luồng L11: không phải việc của kho / sản xuất
+  const showSales = home === "sales-lead" || home === "finance";
   return (
-    // Giao diện kiểu Vercel: không tiêu đề hiển thị — breadcrumb là tên trang
+    // Giao diện kiểu Vercel: không tiêu đề trang hiển thị — breadcrumb là tên trang
     <div className="surface-soft">
       <h1 className="sr-only">{DASHBOARD_LABELS.title}</h1>
+      {home === undefined ? (
+        <Skeleton className="mb-4 h-40 rounded-[var(--card-radius)]" aria-busy="true" />
+      ) : (
+        <HomeWork
+          view={{ ...view, home }}
+          unreadChats={unreadChats}
+          withOperationalKpis={!isWarehouse}
+        />
+      )}
+      {showSales && <SalesSection />}
       {isWarehouse && (
         <div className="mb-6">
           <WarehouseFloor />
         </div>
-      )}
-      {profile === undefined ? (
-        <Skeleton className="mb-6 h-40 rounded-[var(--card-radius)]" aria-busy="true" />
-      ) : profile === "all" || isWarehouse ? (
-        <>
-          {/* L-12: việc của vai trò trước số liệu vận hành chung */}
-          <RoleKpis unreadChats={unreadChats} />
-          {!isWarehouse && <DashboardKpis />}
-          <SalesSection />
-        </>
-      ) : (
-        <>
-          <WorkQueues profile={profile} />
-          {/* Kết quả kinh doanh cho quản lý kinh doanh và kế toán (KE-HOACH §3.3, §4.3) */}
-          {profile !== "sales" && <SalesSection />}
-        </>
       )}
       {/* Kế hoạch v2 FE-1: việc cần xử lý của trợ lý, sau mọi khối cũ — tự ẩn khi cờ ASSISTANT_UI tắt / thiếu quyền */}
       <AssistantWorkQueue />
