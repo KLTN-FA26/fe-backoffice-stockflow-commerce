@@ -790,7 +790,14 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
   it("DRAFT offers calculate / edit inputs / cancel, not confirm or reopen", async () => {
     renderDetail(
       ACTORS.dispatcher,
-      planFixture({ status: "DRAFT", vehicles: [], packages: [], packageCount: 0, placedCount: 0 }),
+      planFixture({
+        status: "DRAFT",
+        vehicles: [],
+        packages: [],
+        packageCount: 0,
+        placedCount: 0,
+        calculatedAt: null,
+      }),
     );
     // S16-4: một nút chính (tính xếp xe); đổi đầu vào / huỷ nằm trong menu "Thao tác khác". Mục 9: ô trống của bản nháp
     // chưa tính cũng có nút "Tính xếp xe" — nên có hai nút cùng tên
@@ -810,7 +817,7 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
     const { post } = renderDetail(
       ACTORS.dispatcher,
       // 6 kiện còn trên "khay" nhưng chưa tính: không được báo là chưa xếp
-      planWithUnplaced("NO_SPACE", { status: "DRAFT", vehicles: [] }),
+      planWithUnplaced("NO_SPACE", { status: "DRAFT", vehicles: [], calculatedAt: null }),
     );
     const empty = await screen.findByText(/^Chưa tính xếp xe · \d+ lô · \d+ kiện$/);
     expect(empty).toBeInTheDocument();
@@ -826,6 +833,21 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
       }),
     );
     await waitFor(() => expect(calls(post, `${PATH}/calculation`)).toHaveLength(1));
+  });
+
+  it("items 9/10: a draft that WAS calculated but placed nothing (0 vehicles) still shows the unplaced section (with its pending note) and the tabs", async () => {
+    renderDetail(
+      ACTORS.dispatcher,
+      planWithUnplaced("TOO_LARGE", {
+        status: "DRAFT",
+        vehicles: [],
+        calculatedAt: "2026-10-22T02:05:00Z",
+      }),
+    );
+    expect(await screen.findByText(`${L.unplaced.title} (1)`)).toBeInTheDocument();
+    expect(screen.getByText(L.unplaced.pending)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: L.tabs.reconciliation })).toBeInTheDocument();
+    expect(screen.queryByText(/^Chưa tính xếp xe · \d+ lô/)).not.toBeInTheDocument();
   });
 
   it("item 10: once calculated, the 'Xếp xe' and 'Đối chiếu' tabs are there", async () => {
@@ -846,6 +868,7 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
       packageCount: 0,
       placedCount: 0,
       version: 3,
+      calculatedAt: null,
     });
     const { post } = renderDetail(ACTORS.dispatcher, draft);
     post.mockImplementationOnce(

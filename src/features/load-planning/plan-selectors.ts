@@ -27,11 +27,15 @@ export const isFinalLoadPlan = (status: LoadPlanStatus): boolean =>
   status === LOAD_PLAN_STATUS.DISPATCHED || status === LOAD_PLAN_STATUS.CANCELLED;
 
 /**
- * Kế hoạch chưa có kết quả tính xếp xe: bản nháp không có xe nào (kế hoạch mới lập, hoặc đã đổi đầu vào nên các xe bị bỏ). Chưa
- * có bố cục thì chưa có "kiện chưa xếp", "xếp xe" hay "đối chiếu" để nói — màn chỉ mời tính xếp xe.
+ * Kế hoạch chưa từng được tính xếp xe: bản nháp không có xe và không có mốc `calculatedAt` của BE. Bản nháp ĐÃ tính mà ra 0
+ * xe (mọi kiện chưa xếp được: quá lớn, hết xe…) có `calculatedAt` nên không tính là chưa tính — khay kiện chưa xếp, xác
+ * nhận để lại và các tab vẫn phải hiện. Chưa tính thì chưa có "kiện chưa xếp", "xếp xe" hay "đối chiếu" để nói — màn chỉ mời
+ * tính xếp xe.
  */
-export const isPlanNotCalculated = (plan: Pick<PlanDetail, "status" | "vehicles">): boolean =>
-  plan.status === LOAD_PLAN_STATUS.DRAFT && plan.vehicles.length === 0;
+export const isPlanNotCalculated = (
+  plan: Pick<PlanDetail, "status" | "vehicles" | "calculatedAt">,
+): boolean =>
+  plan.status === LOAD_PLAN_STATUS.DRAFT && plan.vehicles.length === 0 && !plan.calculatedAt;
 
 /** Kiện chưa có xe (khay chưa xếp), kèm lý do. */
 export function unplacedParcels(plan: Pick<PlanDetail, "packages">): PlanParcel[] {

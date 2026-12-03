@@ -234,7 +234,6 @@ export const LOAD_PLAN_UI_LABELS = {
     vehicleSwitcher: "Chọn xe",
     vehicleTitle: (seq: number, code: string) => `Xe #${seq} · ${code}`,
     vehicleWeightFill: "Tải trọng",
-    dispatchLoadOf: (code: string) => `Chuyến ${code}`,
     unplaced: {
       title: "Kiện chưa xếp",
       acknowledged: "Đã xác nhận để lại các kiện này ở khu chờ xuất.",
