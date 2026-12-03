@@ -6,9 +6,6 @@ import { MODEL3D_VIEW } from "@/constants/numbers";
 
 import type { PrintDefaultsValues } from "./print-defaults";
 
-/** The figure the grid depends on (a bag's fold) is a number, not negative: a half-typed field is not. */
-const usable = (d: PrintDefaultsValues) => Number.isFinite(d.topFoldMm) && d.topFoldMm >= 0;
-
 /**
  * The defaults of the form once the person has stopped typing (and only when they are usable): the grid is painted
  * again from these, not on every keystroke. The same object is kept while the values do not change.
@@ -16,7 +13,6 @@ const usable = (d: PrintDefaultsValues) => Number.isFinite(d.topFoldMm) && d.top
 export function useSettledDefaults(defaults: PrintDefaultsValues): PrintDefaultsValues {
   const [settled, setSettled] = useState(defaults);
   useEffect(() => {
-    if (!usable(defaults)) return;
     const timer = setTimeout(
       () =>
         setSettled((current) =>

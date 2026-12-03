@@ -1,6 +1,14 @@
 "use client";
 
-import { PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
+import Link from "next/link";
+
+import {
+  ADMIN_ROUTES,
+  PACK_SHIPMENT_STATUS_DISPLAY,
+  SHIPMENT_PERMISSIONS,
+  UI_LABELS,
+} from "@/constants";
+import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -17,6 +25,9 @@ const TD = "px-3 py-2 text-[0.8125rem]";
  * thêm một shipment; ghi chú giao một phần hiện khi rê chuột.
  */
 export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
+  // WF-04 #9: mã lô giao dẫn tới chi tiết lô (cần fulfillment-shipments:READ — thiếu thì chỉ hiện chữ).
+  // UI-only — Backend phải re-check (GET /fulfillment/shipments/{id})
+  const canOpenShipment = useCan(SHIPMENT_PERMISSIONS.read);
   if (session.shipments.length === 0) return null;
   return (
     <Section bare title={L.title} description={L.description}>
@@ -46,7 +57,16 @@ export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
                 className="border-border-default border-b last:border-b-0"
               >
                 <td className={`${TD} text-ink-primary ${MONO}`}>
-                  {shipment.code}
+                  {canOpenShipment ? (
+                    <Link
+                      href={ADMIN_ROUTES.shipments.detail(shipment.shipmentId)}
+                      className="hover:underline"
+                    >
+                      {shipment.code}
+                    </Link>
+                  ) : (
+                    shipment.code
+                  )}
                   {shipment.partial && (
                     <span
                       className="text-warning ml-2 text-xs font-normal"

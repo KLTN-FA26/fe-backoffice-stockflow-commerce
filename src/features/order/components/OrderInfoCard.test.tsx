@@ -257,8 +257,13 @@ describe("WF04 G2 — Đổi địa chỉ giao trên chi tiết đơn (docs 17 �
     expect(get.mock.calls.some(([url]) => url === addressesPath)).toBe(false);
   });
 
-  it("08 BR-04: thùng đầu tiên đã dán nhãn → không có nút đổi địa chỉ", async () => {
+  it("LC-KHOA2-0212: đã dán nhãn vẫn có nút đổi địa chỉ (nhãn không còn khoá đơn)", async () => {
     await renderOrder(apiOrderWith({ status: "PICKING", firstLabeledAt: "2026-11-18T03:00:00Z" }));
+    expect(screen.getByRole("button", { name: L.button })).toBeInTheDocument();
+  });
+
+  it("đã có thùng lên xe (loadingStarted) → ẩn nút đổi địa chỉ", async () => {
+    await renderOrder(apiOrderWith({ status: "PACKED", loadingStarted: true }));
     expect(screen.queryByRole("button", { name: L.button })).toBeNull();
   });
 

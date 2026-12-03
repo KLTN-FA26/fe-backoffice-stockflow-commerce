@@ -95,7 +95,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     routeKind: "Tuyến",
     goods: "Hàng",
   },
-  /** UNKNOWN (§1.3 review fix): an address, but no API carrier pickup point at the origin warehouse — or a new code. */
+  /** UNKNOWN: route not known (no address, or a new code). */
   routeKind: {
     INTRA_PROVINCE: "Nội tỉnh",
     INTER_PROVINCE: "Liên tỉnh",
@@ -134,26 +134,9 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     notPriced: (reason: string) => `Chưa có giá: ${reason}`,
   },
   priceSource: {
-    AHAMOVE_ESTIMATE: "Giá Ahamove",
     RENTAL_PRICE: "Bảng giá thuê xe",
     UNKNOWN: "—",
   },
-  /** Why the carrier's price was not used for a batch (HOP-DONG-API §1.3 `carrierPriceMissing`). */
-  carrierPriceMissing: {
-    NO_ADDRESS: "chưa có địa chỉ giao",
-    NO_API_CARRIER: "chưa có hãng đặt xe qua API",
-    NO_PICKUP_POINT: "kho chưa có điểm lấy hàng của hãng",
-    INTER_PROVINCE: "tuyến liên tỉnh (Ahamove chỉ chạy nội tỉnh)",
-    NO_SERVICE_CODE: "loại xe chưa gắn mã dịch vụ của hãng",
-    // §1.3 review fix: the batch then takes this vehicle type's own rental price, never another type's carrier price
-    CARRIER_REFUSED: "hãng từ chối báo giá loại xe này",
-    CARRIER_NO_ANSWER: "hãng không trả lời",
-    UNKNOWN: "không dùng được giá hãng",
-  },
-  whyNotCarrier: (reason: string) => `Không dùng giá Ahamove: ${reason}`,
-  /** The carrier answered from a test environment (`carrierEnvironment` STAGING / FAKE, §1.3): not its real price. */
-  testPrice: "Giá thử nghiệm — không phải giá thật của hãng",
-  refusalCode: (code: string) => `mã ${code}`,
   surcharge: {
     title: "Phụ phí vận chuyển / thùng",
     hint: "Hệ thống gợi ý theo thể tích từng dòng; Sale sửa được từng dòng, không cần duyệt. Được để 0.",

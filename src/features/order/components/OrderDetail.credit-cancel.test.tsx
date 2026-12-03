@@ -41,11 +41,12 @@ describe("OrderDetail — huỷ đơn khi hàng có sẵn đã đóng trước h
     expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
-  it("đã có lô rời kho → không còn nút Huỷ đơn", async () => {
+  it("đã có thùng lên xe → không còn nút Huỷ đơn", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
       apiOrderWith({
         status: "IN_PRODUCTION",
         packedAt,
+        loadingStarted: true,
         shipments: apiPartialOrder.shipments,
       }),
     );

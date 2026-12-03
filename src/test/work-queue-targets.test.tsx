@@ -41,8 +41,7 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import type { ReactElement } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { WorkProfileKey } from "@/components/backoffice/work-profiles";
-import type { WorkQueueRow } from "@/features/dashboard";
+import type { WorkQueueProfile, WorkQueueRow } from "@/features/dashboard";
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
@@ -65,7 +64,7 @@ afterEach(() => {
 });
 
 /** Người dùng của mỗi hồ sơ công việc: quyền đặc trưng khớp đúng một hồ sơ (§E1). */
-const PROFILE_ROLE: Record<WorkProfileKey, TestRole> = {
+const PROFILE_ROLE: Record<WorkQueueProfile, TestRole> = {
   sales: "SALES_STAFF",
   "sales-lead": "SALES_MANAGER",
   finance: "ACCOUNTANT",

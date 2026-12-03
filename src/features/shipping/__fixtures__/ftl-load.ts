@@ -33,7 +33,7 @@ export function pendingUnload(
   };
 }
 
-/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe với GHN (không webhook), chưa có mã vận đơn; lô SO-1-S1 có hai kiện chưa quét. */
+/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe với GHN, chưa có mã vận đơn; lô SO-1-S1 có hai kiện chưa quét. */
 export function ftlLoad(patch: Partial<Load> = {}): Load {
   return apiLoad({
     loadId: FTL_ID,
@@ -56,7 +56,6 @@ export function plannedLoad(patch: Partial<Load> = {}): Load {
     carrierId: undefined,
     carrierCode: undefined,
     carrierName: undefined,
-    carrierConnectionType: undefined,
     vehiclePlate: undefined,
     driverName: undefined,
     bookedAt: undefined,

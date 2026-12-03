@@ -1,7 +1,6 @@
 /**
- * Tham số vận chuyển — mutations + invalidation. Sửa ngân sách → tham số và nhật ký của nó; đổi công tắc ghép đơn → cả root
- * `consolidationSetting` (màn lập kế hoạch xếp xe đọc chung). Báo giá / chuyến xe đã chụp giá trị cũ không đổi (VC-14) nên
- * không invalidate báo giá hay chuyến. Lỗi hiện trong hộp thoại; OPTIMISTIC_LOCK → tải lại.
+ * Tham số vận chuyển — mutation + invalidation. Đổi công tắc ghép đơn → cả root `consolidationSetting` (màn lập kế hoạch
+ * xếp xe đọc chung). Lỗi hiện trong hộp thoại; OPTIMISTIC_LOCK → tải lại.
  */
 
 import { FREIGHT_TOAST_MESSAGES as T } from "@/constants/labels-freight";

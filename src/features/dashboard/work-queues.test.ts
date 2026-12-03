@@ -116,6 +116,11 @@ describe("hàng việc theo bảng §E2", () => {
       expect(row.params.responsibleToMe, row.key).toBeUndefined();
   });
 
+  it("BE #569: không còn hàng 'Chuyến xe chờ duyệt vượt ngân sách' ở hồ sơ nào", () => {
+    for (const profile of PROFILES)
+      expect(rowsOf(profile).some((row) => row.key === "freight-overrun-pending")).toBe(false);
+  });
+
   it("mỗi hàng có quyền riêng (ẩn khi thiếu), không có hàng nào mở cho mọi người", () => {
     for (const profile of PROFILES)
       for (const row of rowsOf(profile)) expect(row.permissions.length, row.key).toBeGreaterThan(0);

@@ -29,16 +29,16 @@ import {
   Undo2,
 } from "lucide-react";
 import { parseAsBoolean, useQueryState } from "nuqs";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 
-import { QUOTE_PERMISSIONS, QUOTE_PRICE_APPROVAL_PERMISSIONS, STORAGE_KEYS } from "@/constants";
+import { QUOTE_PERMISSIONS, QUOTE_PRICE_APPROVAL_PERMISSIONS } from "@/constants";
 import {
   WORK_PROFILE_GROUP_LABELS,
   WORK_PROFILE_ITEM_LABELS,
   WORK_PROFILE_LABELS,
 } from "@/constants/labels-nav";
 import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
-import { useAuthStore } from "@/lib/auth/auth-store";
+import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 
@@ -46,121 +46,52 @@ import type { LucideIcon } from "lucide-react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { NavGroup, NavItem } from "./BackofficeShell";
 
-export type WorkProfileKey = "sales" | "sales-lead" | "finance";
+export type WorkProfileKey = "sales" | "sales-lead" | "finance" | "warehouse";
 /** `all` = "Tất cả chức năng": danh mục `NAV_GROUPS` đầy đủ, bố cục mặc định. */
 export type WorkProfileChoice = WorkProfileKey | "all";
 
 /** Thứ tự cố định của các hồ sơ (ô chuyển bố cục liệt kê theo thứ tự này). */
-export const WORK_PROFILE_KEYS: readonly WorkProfileKey[] = ["sales", "sales-lead", "finance"];
+export const WORK_PROFILE_KEYS: readonly WorkProfileKey[] = [
+  "sales",
+  "sales-lead",
+  "finance",
+  "warehouse",
+];
 
 /**
  * Quyền đặc trưng của từng hồ sơ (§E1): lập báo giá = làm kinh doanh; duyệt giá báo giá = quản lý kinh doanh; lập phiếu
- * thu = kế toán. Một mã quyền đổi vai trò nào giữ nó trên màn Phân quyền là bố cục đi theo, không sửa code.
+ * thu = kế toán; xem tổng quan sàn kho = nhân viên kho. Một mã quyền đổi vai trò nào giữ nó trên màn Phân quyền là bố cục đi theo, không sửa code.
  */
 export const WORK_PROFILE_MARKERS: Record<WorkProfileKey, PermissionCode> = {
   sales: QUOTE_PERMISSIONS.create,
   "sales-lead": QUOTE_PRICE_APPROVAL_PERMISSIONS.approve,
   finance: PAYMENT_RECEIPT_PERMISSIONS.create,
+  warehouse: WAREHOUSE_FLOOR_PERMISSIONS.viewPage,
 };
-
-const CHOICES: readonly WorkProfileChoice[] = [...WORK_PROFILE_KEYS, "all"];
-/** Báo cho mọi nơi đang đọc hồ sơ (sidebar, trang chủ, danh sách) khi người dùng đổi bố cục trong cùng tab. */
-const CHANGE_EVENT = "stockflow:work-profile-change";
 
 /** Các hồ sơ mà người dùng giữ quyền đặc trưng, theo `WORK_PROFILE_KEYS`. */
 export function matchingWorkProfiles(can: (code: PermissionCode) => boolean): WorkProfileKey[] {
   return WORK_PROFILE_KEYS.filter((key) => can(WORK_PROFILE_MARKERS[key]));
 }
 
-/**
- * Hồ sơ đang dùng (§E1): đúng một hồ sơ khớp → hồ sơ đó; không khớp → `all`; nhiều hồ sơ khớp → lựa chọn đã lưu nếu
- * còn hợp lệ (một hồ sơ đang khớp hoặc `all`), không thì `all`.
- */
-export function resolveWorkProfile(
-  matching: readonly WorkProfileKey[],
-  stored: string | null,
-): WorkProfileChoice {
-  if (matching.length === 1) return matching[0];
-  if (matching.length === 0) return "all";
-  if (stored === "all") return "all";
-  return matching.find((key) => key === stored) ?? "all";
-}
-
-/** Khoá localStorage theo người dùng: `stockflow.work-profile:<userId>`. */
-export function workProfileStorageKey(userId: string): string {
-  return `${STORAGE_KEYS.workProfile}:${userId}`;
-}
-
-/**
- * Lựa chọn của phiên khi không ghi được vào localStorage (chế độ riêng tư, bộ nhớ bị chặn / đầy), theo người dùng. Có
- * mục ở đây thì nó mới hơn giá trị trong bộ nhớ (lần ghi đó đã hỏng) nên thắng; ghi được lại thì xoá.
- */
-const sessionChoices = new Map<string, WorkProfileChoice>();
-
-/** Đọc lựa chọn đã lưu; trình duyệt chặn bộ nhớ → lựa chọn trong phiên; giá trị lạ → `null` (về mặc định). */
-export function readStoredWorkProfile(userId: string): WorkProfileChoice | null {
-  const inSession = sessionChoices.get(userId);
-  if (inSession) return inSession;
-  try {
-    const value = window.localStorage.getItem(workProfileStorageKey(userId));
-    return CHOICES.find((choice) => choice === value) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Lưu lựa chọn của người dùng (tiện ích theo trình duyệt — lỗi bộ nhớ thì giữ trong phiên, bố cục vẫn đổi). */
-export function storeWorkProfile(userId: string, choice: WorkProfileChoice): void {
-  try {
-    window.localStorage.setItem(workProfileStorageKey(userId), choice);
-    sessionChoices.delete(userId);
-  } catch {
-    // Không lưu được (chế độ riêng tư, bộ nhớ bị chặn): giữ trong phiên để màn hiện tại theo lựa chọn mới.
-    sessionChoices.set(userId, choice);
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
+/** Hồ sơ đang dùng (§E1): đúng một hồ sơ khớp → hồ sơ đó; không khớp hoặc khớp nhiều → `all` (menu đầy đủ). */
+export function resolveWorkProfile(matching: readonly WorkProfileKey[]): WorkProfileChoice {
+  return matching.length === 1 ? matching[0] : "all";
 }
 
 export interface WorkProfileState {
   /** Hồ sơ đang dùng; `undefined` khi quyền chưa tải xong — chưa đặt bộ lọc mặc định để khỏi nháy. */
   profile: WorkProfileChoice | undefined;
-  /** Các hồ sơ người dùng khớp (≥ 2 thì hiện ô chuyển bố cục). */
+  /** Các hồ sơ người dùng khớp. */
   matching: readonly WorkProfileKey[];
-  /** Đổi bố cục (chỉ có tác dụng khi khớp nhiều hồ sơ). */
-  setProfile: (choice: WorkProfileChoice) => void;
 }
 
 /** Hồ sơ công việc của người đang đăng nhập — dùng chung cho sidebar, trang "Việc của bạn" và bộ lọc mặc định. */
 export function useWorkProfile(): WorkProfileState {
-  const userId = useAuthStore((state) => state.user?.userId ?? null);
   const { isSuccess } = useMyPermissions();
   const can = usePermissionChecker();
-  const stored = useSyncExternalStore(
-    subscribe,
-    () => (userId ? readStoredWorkProfile(userId) : null),
-    () => null,
-  );
   const matching = useMemo(() => (isSuccess ? matchingWorkProfiles(can) : []), [can, isSuccess]);
-  const setProfile = useCallback(
-    (choice: WorkProfileChoice) => {
-      if (userId) storeWorkProfile(userId, choice);
-    },
-    [userId],
-  );
-  return {
-    profile: isSuccess ? resolveWorkProfile(matching, stored) : undefined,
-    matching,
-    setProfile,
-  };
+  return { profile: isSuccess ? resolveWorkProfile(matching) : undefined, matching };
 }
 
 /* ── Bố cục menu theo hồ sơ (§E1) ───────────────────────────────────────────────────────────────────────── */
@@ -235,7 +166,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "standard-prices",
         "customer-prices",
         "lot-trace",
-        // VC-14: Sale xem % dự phòng và ngưỡng duyệt (chỉ đọc)
+        // VC-14: Sale xem % dự phòng của ước tính vận chuyển (chỉ đọc)
         "freight-settings",
         "canned-responses",
         "covers",
@@ -278,15 +209,10 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "attributes",
         "standard-prices",
         "customer-prices",
-        // VC-14: % dự phòng và ngưỡng duyệt vượt ngân sách
+        // VC-13, VC-14: % dự phòng của ước tính vận chuyển và công tắc ghép đơn
         "freight-settings",
       ]),
-      group("sales-lead", G.reportsReconcile, ChartColumn, [
-        "receivables",
-        "stock-summary",
-        // VC-15
-        "freight-pnl",
-      ]),
+      group("sales-lead", G.reportsReconcile, ChartColumn, ["receivables", "stock-summary"]),
       group("sales-lead", G.rareLookup, Archive, [
         "installments",
         "credit-requests",
@@ -308,8 +234,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "installments",
         "payment-receipts",
         "receivables",
-        // VC-15 (HOP-DONG-API §5.2): cùng nhóm với công nợ phải thu
-        "freight-pnl",
       ]),
       group("finance", G.creditApproval, ShieldAlert, [
         "credit-holds",
@@ -333,6 +257,14 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       group("finance", G.reports, ChartColumn, ["stock-summary"]),
     ],
     hidden: ["delivery-failures"],
+  },
+  // Kho: menu giữ bố cục danh mục (`groups` rỗng); hồ sơ chỉ quyết định trang chủ là tổng quan sàn kho (#364)
+  warehouse: {
+    key: "warehouse",
+    label: WORK_PROFILE_LABELS.warehouse,
+    marker: WORK_PROFILE_MARKERS.warehouse,
+    groups: [],
+    hidden: [],
   },
 };
 
@@ -391,7 +323,8 @@ export function navItemLabel(choice: WorkProfileChoice | undefined, item: NavIte
 }
 
 /**
- * Menu của hồ sơ (§E1) tính từ danh mục `catalogue` (`NAV_GROUPS`). `all` (hoặc quyền chưa tải) → bố cục danh mục.
+ * Menu của hồ sơ (§E1) tính từ danh mục `catalogue` (`NAV_GROUPS`). `all`, quyền chưa tải, hoặc hồ sơ không khai nhóm
+ * riêng (Kho) → bố cục danh mục.
  * Hồ sơ → nhóm của hồ sơ theo thứ tự, nhãn riêng, bỏ mục người dùng không thấy; mọi mục thấy được mà hồ sơ không liệt kê
  * cũng không ẩn vào nhóm cuối "Khác", nên người nhiều vai trò không mất trang nào. Nhóm rỗng thì bỏ; mỗi mục xuất hiện
  * tối đa một lần. `canSeeItem` vẫn quyết định từng mục (UI-only — BE kiểm lại mọi lệnh).
@@ -409,7 +342,8 @@ export function resolveProfileNav(
   /** Bố cục hồ sơ — `workProfilesFor(assistantUi)`; mặc định `WORK_PROFILES` (như trước khi có trợ lý). */
   profiles: Readonly<Record<WorkProfileKey, WorkProfile>> = WORK_PROFILES,
 ): NavGroup[] {
-  if (!choice || choice === "all") {
+  // Hồ sơ không khai nhóm riêng (Kho) dùng bố cục danh mục như "Tất cả chức năng"
+  if (!choice || choice === "all" || profiles[choice].groups.length === 0) {
     return catalogue
       .map((navGroup) => ({ ...navGroup, items: navGroup.items.filter(canSeeItem) }))
       .filter((navGroup) => navGroup.items.length > 0);

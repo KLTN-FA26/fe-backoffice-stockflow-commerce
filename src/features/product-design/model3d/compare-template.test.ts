@@ -90,7 +90,7 @@ describe("templateDifferences: bag faces", () => {
     gussetMm: 120,
     heightMm: 320,
     topFoldMm: 40,
-    handle: "twisted",
+    bottomMarginMm: 0,
     material: "kraft-brown",
   };
   const surface = { vRange: [0, 280] as const };

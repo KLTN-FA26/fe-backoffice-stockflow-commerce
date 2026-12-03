@@ -9,7 +9,6 @@ import { INVENTORY_API, INVENTORY_QUERY_KEYS } from "@/constants/inventory";
 import {
   stockKeys,
   stockReservationKeys,
-  useAtp,
   useReservations,
   useStockLevels,
   useWarehouseStockItems,
@@ -57,13 +56,6 @@ afterAll(() => server.close());
 describe("overview query keys", () => {
   it("nest stock reads under the shared stock root that adjustment approval invalidates", () => {
     expect(stockKeys.levels("CUP-PP-500", null)[0]).toBe(INVENTORY_QUERY_KEYS.stock);
-    expect(stockKeys.atp("CUP-PP-500", "HN01", null)).toEqual([
-      INVENTORY_QUERY_KEYS.stock,
-      "atp",
-      null,
-      "CUP-PP-500",
-      "HN01",
-    ]);
     expect(stockReservationKeys.list(null, null)[0]).toBe("inventory-reservations");
   });
 });
@@ -126,28 +118,6 @@ describe("useWarehouseStockItems", () => {
         sort: "receivedAt,asc",
       },
     ]);
-  });
-});
-
-describe("useAtp", () => {
-  it("never asks for unscoped, system-wide ATP", () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useAtp({ sku: "CUP-PP-500", warehouse: " " }), {
-      wrapper,
-    });
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(requests).toHaveLength(0);
-  });
-
-  it("asks for one warehouse and keeps zero as data", async () => {
-    serve(INVENTORY_API.atp, 0);
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useAtp({ sku: "cup-pp-500", warehouse: "HCM01" }), {
-      wrapper,
-    });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBe(0);
-    expect(requests[0]?.searchParams.get("warehouse")).toBe("HCM01");
   });
 });
 

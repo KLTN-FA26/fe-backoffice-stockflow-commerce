@@ -68,8 +68,13 @@ export function templateDifferences(
   if (shape.kind !== "face") return [MESSAGES.bandInsteadOfFace(code)];
   const sideFace = code === "LEFT" || code === "RIGHT";
   check(MESSAGES.faceWidth(code), shape.widthMm, sideFace ? model.gussetMm : model.widthMm);
-  check(MESSAGES.faceHeight(code), shape.heightMm, model.heightMm - model.topFoldMm);
-  check(MESSAGES.faceBaseY(code), shape.bottomYMm, 0);
+  check(
+    MESSAGES.faceHeight(code),
+    shape.heightMm,
+    model.heightMm - model.topFoldMm - model.bottomMarginMm,
+  );
+  // The printed face starts above the bottom margin (kltn-docs 01 §4.10, 2026-12-03).
+  check(MESSAGES.faceBaseY(code), shape.bottomYMm, model.bottomMarginMm);
   check(MESSAGES.facePlane(code), shape.offsetMm, facePlane(code, model));
   // Where the face lies along its own width: `printGeometry` measures `s` from the template's
   // centre line, so a face shifted sideways would put the artwork off by the same amount.

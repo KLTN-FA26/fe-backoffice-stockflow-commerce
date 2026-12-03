@@ -165,6 +165,8 @@ export const orderSchema = z.object({
   packedAt: z.string().nullable(),
   /** Mốc thùng giao đầu tiên được dán nhãn; có rồi thì đơn không huỷ, không đổi địa chỉ giao (docs 08 BR-04). */
   firstLabeledAt: z.string().nullable(),
+  /** Thùng đầu tiên đã quét lên xe — từ đó ẩn huỷ / đổi địa chỉ giao (BE `loadingStarted`). */
+  loadingStarted: z.boolean(),
   shippedAt: z.string().nullable(),
   deliveredAt: z.string().nullable(),
   deliveryFailureReason: orderDeliveryFailureReasonSchema.nullable(),

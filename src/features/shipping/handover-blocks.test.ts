@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { SHIPPING_ERROR_MESSAGES, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
-import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
 import { blockedOrder } from "./__fixtures__/ftl-load";
@@ -43,8 +42,7 @@ describe("handoverBlockedOrders — đọc details.orders của 409 LOAD_HANDOVE
           {
             orderId: "o2",
             orderNumber: "SO-3",
-            reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-            windowStart: "2026-11-20",
+            reasonCode: "ORDER_INVALID_TRANSITION",
           },
         ],
       }),
@@ -56,8 +54,7 @@ describe("handoverBlockedOrders — đọc details.orders của 409 LOAD_HANDOVE
       deliveryBatchSeq: 1,
     });
     expect(orders?.[1]).toMatchObject({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      windowStart: "2026-11-20",
+      reasonCode: "ORDER_INVALID_TRANSITION",
     });
   });
 
@@ -99,14 +96,13 @@ describe("handoverBlockedOrders — đọc details.orders của 409 LOAD_HANDOVE
 });
 
 describe("handoverBlockReasons — mọi lý do của một đơn (A3)", () => {
-  it("reasonCodes có hai mã: hai câu, theo thứ tự BE gửi (thiếu tiền trước, rồi chưa tới ngày giao)", () => {
+  it("reasonCodes có hai mã: hai câu, theo thứ tự BE gửi (thiếu tiền trước, rồi đơn tạm giữ)", () => {
     const order = blockedOrder({
-      reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"],
-      windowStart: "2026-11-20",
+      reasonCodes: ["ORDER_BALANCE_NOT_PAID", "ORDER_INVALID_TRANSITION"],
     });
     expect(handoverBlockReasons(order)).toEqual([
       B.unpaidBatch(formatMoney(15_000_000, "VND"), 1),
-      B.windowNotOpenBatch(formatDate("2026-11-20"), 1),
+      B.onHold,
     ]);
   });
 
@@ -123,7 +119,7 @@ describe("handoverBlockReasons — mọi lý do của một đơn (A3)", () => {
             orderId: "o1",
             orderNumber: "SO-2",
             reasonCode: "ORDER_BALANCE_NOT_PAID",
-            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "DELIVERY_BATCH_WINDOW_NOT_OPEN"],
+            reasonCodes: ["ORDER_BALANCE_NOT_PAID", "ORDER_INVALID_TRANSITION"],
             amountDue: "100.00",
             currency: "VND",
           },
@@ -132,7 +128,7 @@ describe("handoverBlockReasons — mọi lý do của một đơn (A3)", () => {
     );
     expect(orders?.[0]?.reasonCodes).toEqual([
       "ORDER_BALANCE_NOT_PAID",
-      "DELIVERY_BATCH_WINDOW_NOT_OPEN",
+      "ORDER_INVALID_TRANSITION",
     ]);
   });
 });
@@ -172,21 +168,10 @@ describe("handoverBlockReason — câu tiếng Việt theo reasonCode", () => {
     ).toBe(B.unpaid("15000000"));
   });
 
-  it("cửa sổ giao chưa mở: nêu ngày bắt đầu, kèm đợt giao nếu có", () => {
-    const base = blockedOrder({
-      reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN",
-      amountDue: undefined,
-      windowStart: "2026-11-20",
-      deliveryBatchSeq: undefined,
-    });
-    const date = formatDate("2026-11-20");
-    expect(handoverBlockReason(base)).toBe(B.windowNotOpen(date));
-    expect(handoverBlockReason({ ...base, deliveryBatchSeq: 3 })).toBe(
-      B.windowNotOpenBatch(date, 3),
-    );
-    expect(handoverBlockReason({ ...base, windowStart: undefined })).toBe(
-      SHIPPING_ERROR_MESSAGES.DELIVERY_BATCH_WINDOW_NOT_OPEN,
-    );
+  it("mã cửa sổ giao cũ (BE cũ) không còn lý do riêng: câu chung, không nêu ngày", () => {
+    expect(
+      handoverBlockReason(blockedOrder({ reasonCode: "DELIVERY_BATCH_WINDOW_NOT_OPEN" })),
+    ).toBe(B.other);
   });
 
   it("đơn tạm giữ, đơn huỷ, mã khác", () => {

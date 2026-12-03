@@ -18,7 +18,7 @@ const label = (key: string) => COLUMN_LABELS[key] ?? key;
 
 /**
  * Lọc trên header cột (backoffice-erp-ui A5): Trạng thái lấy chọn một (BE `status`), Người được gán (BE `assignedUserId`,
- * `useAssigneeHeaderFilter`); Mã task / Đơn hàng gõ chữ — BE không có tham số tìm nên lọc trên trang đang xem.
+ * `useAssigneeHeaderFilter`); Mã task / Đơn hàng gõ chữ — gửi BE `search` (tìm trên toàn bộ danh sách, không chỉ trang đang xem).
  */
 export function taskHeaderFilters(
   s: TaskListState,

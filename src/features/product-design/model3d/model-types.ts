@@ -32,8 +32,10 @@ export const bagModelSchema = z.object({
   widthMm: lengthMm,
   gussetMm: lengthMm,
   heightMm: lengthMm,
+  // kltn-docs 01 §4.10 (2026-12-03): the top fold and the band along the base are measured on the file, like a cup's
+  // bands; a configuration saved before then has no bottom margin (0). No handle: it is only a shape in the file.
   topFoldMm: offsetMm,
-  handle: z.enum(["twisted", "flat", "none"]),
+  bottomMarginMm: offsetMm.default(0),
   material: z.enum(PRINT_CONFIG_LIMITS.bagMaterials),
 });
 

@@ -118,9 +118,9 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
               const rowClass = cn(ROW, group.title === activeGroup ? ITEM_ACTIVE : ITEM_IDLE);
               return (
                 <SidebarMenuItem key={group.title}>
-                  {group.href ? (
-                    // Nhóm có trang vào thẳng (vd "Kho" → Danh mục kho): đi tới trang đó, màn
-                    // con của nhóm tự mở theo trang đang đứng
+                  {group.href && group.title !== activeGroup ? (
+                    // Nhóm có trang vào thẳng (vd "Kho" → Danh mục kho): đi tới trang đó, màn con của nhóm
+                    // tự mở theo trang đang đứng. Đang ở trong nhóm rồi thì chỉ mở màn con — không tải lại trang
                     <SidebarMenuButton asChild className={rowClass}>
                       <Link href={group.href} onClick={() => setPanel(group.title)}>
                         {row}

@@ -98,7 +98,7 @@ export function vehicle(
     driverPhone: null,
     waybillNo: null,
     waybillHistory: [],
-    carrierBooking: null,
+    trackingMilestones: [],
     shipmentIds: members.map((s) => s.shipmentId),
     loaded: new Map(),
     loadingStartedAt: null,

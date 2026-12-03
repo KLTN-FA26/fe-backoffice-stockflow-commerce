@@ -44,7 +44,6 @@ import {
   isCustomLine,
   markDeliveryFailed,
   ok,
-  packedOnlyAheadOfPrints,
   printingStarted,
   putOnHold,
   readBody,
@@ -57,7 +56,6 @@ import {
   termsMet,
   toOrderResponse,
   validationError,
-  wasPacked,
 } from "./mock-routes-orders-store";
 
 import type { BeOrderStatus, MockHistoryEntry } from "./mock-routes-orders-store";
@@ -433,14 +431,7 @@ function registerCancellationRoute(): void {
         `Order ${order.orderNumber} is ${current} and can no longer be cancelled; raise a return instead`,
       );
     }
-    // BE PR #150: đã đóng gói thì không huỷ — trừ hàng có sẵn đóng trước hàng in mà chưa lô nào rời kho
-    if (wasPacked(order) && !packedOnlyAheadOfPrints(order)) {
-      return error(
-        409,
-        "ORDER_NOT_CANCELLABLE",
-        `Order ${order.orderNumber} is packed; it can no longer be cancelled - raise a return instead`,
-      );
-    }
+    // Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe (409 ORDER_ALREADY_LOADING) — mock chưa có thùng lên xe nên không chặn
     // Quyết định 2026-10-17 (BR-ORD-004): chưa in thì hoàn đủ, không giữ phí / phần trăm nào
     const keepsSomething = fee !== null || (typeof retained === "number" && retained > 0);
     if (keepsSomething && !printingStarted(order)) {

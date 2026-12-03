@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   ORDER_ACTION_LABELS,
+  ORDER_LOADING_STARTED_NOTICE,
   ORDER_PERMISSIONS,
   ORDER_RELEASE_BLOCKER_LABELS,
 } from "@/constants";
@@ -33,6 +34,7 @@ import {
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderActionCode } from "../lifecycle";
 import type { Order } from "../types";
 
@@ -41,6 +43,8 @@ interface OrderActionCardProps {
   can: (code: PermissionCode) => boolean;
   /** Khe "Ước tính xếp xe" trong hộp thoại release (xem `estimate-slot.ts`). */
   estimateSlot?: OrderEstimateSlot;
+  /** Hàng nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe (WF-04). */
+  flowSlot?: OrderFlowSlot;
 }
 
 /**
@@ -51,7 +55,7 @@ interface OrderActionCardProps {
  * UI-only gating — Backend phải re-check (bảng chuyển trạng thái BE PR #133, OrderReleaseService,
  * CreditHoldService, Order#requireNotPacked).
  */
-export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardProps) {
+export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderActionCardProps) {
   const canRelease = can(ORDER_PERMISSIONS.release);
   // BE tính `onSigningPaid` từ mọi đợt ON_SIGNING. Quản lý kho thiếu quyền đọc installments vẫn cần lời giải thích.
   const payment = useOrderInstallmentsSummary(order.orderId, {
@@ -72,7 +76,14 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
     can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve)
       ? ORDER_ACTION_LABELS.shipmentsHint
       : null;
-  const guidance = holdGuidance ?? shipmentsHint ?? remainder.hint;
+  // Đã có thùng lên xe: nút huỷ / đổi địa chỉ ẩn → một dòng nói lý do (chỉ cho người có quyền huỷ / đổi địa chỉ)
+  const loadingNotice =
+    order.loadingStarted &&
+    ["Packed", "On Hold", "Partially Fulfilled"].includes(order.status) &&
+    (can(ORDER_PERMISSIONS.cancel) || can(ORDER_PERMISSIONS.shippingAddress))
+      ? ORDER_LOADING_STARTED_NOTICE
+      : null;
+  const guidance = loadingNotice ?? holdGuidance ?? shipmentsHint ?? remainder.hint;
   // Lý do biết trước chưa ra lệnh xuất kho được: chỉ cho người có quyền release; nói ra thay vì ẩn nút.
   // UI-only — Backend phải re-check (docs 07 BR-01, 15 BR-07, 17 BR-02).
   const blockers = canRelease ? releaseBlockers(order, payment.data) : [];
@@ -128,6 +139,7 @@ export function OrderActionCard({ order, can, estimateSlot }: OrderActionCardPro
           ))}
         </ObjectActions>
       )}
+      {flowSlot?.({ orderId: order.orderId, status: order.status })}
       <OrderNextStep status={order.status} />
       {onHold && <OrderHoldNotice order={order} />}
       {blockers.length > 0 && (

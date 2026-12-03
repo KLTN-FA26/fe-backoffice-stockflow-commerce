@@ -1,24 +1,47 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsInOne, orderVehicleTypes, vehicleTypeSize } from "./vehicle-type-fit";
+import {
+  fitsInOne,
+  orderVehicleTypes,
+  sortVehicleTypes,
+  vehicleTypeSize,
+  vehicleTypeVolumeM3,
+} from "./vehicle-type-fit";
 
 import type { FitVehicleType } from "./vehicle-type-fit";
 
-const type = (code: string, name: string, payloadKg: number, l: number, w: number, h: number) =>
+const type = (
+  kind: string,
+  code: string,
+  name: string,
+  payloadKg: number,
+  l: number,
+  w: number,
+  h: number,
+) =>
   ({
     vehicleTypeId: code,
     code,
     name,
+    kind,
     innerLengthMm: l,
     innerWidthMm: w,
     innerHeightMm: h,
     maxPayloadKg: payloadKg,
   }) satisfies FitVehicleType;
 
-const PICKUP = type("PICKUP", "Pickup truck (xe bán tải)", 800, 1500, 1140, 500);
-const T125 = type("TRUCK-1T25", "Box truck 1.25 t (xe tải 1,25 tấn)", 1250, 3100, 1600, 1600);
-const T5 = type("TRUCK-5T", "Box truck 5 t (xe tải 5 tấn)", 5000, 5200, 2050, 2050);
-const DC20 = type("20DC", "Container 20' Dry (20DC)", 28200, 5898, 2352, 2393);
+const PICKUP = type("PICKUP", "PICKUP", "Pickup truck (xe bán tải)", 800, 1500, 1140, 500);
+const T125 = type(
+  "TRUCK",
+  "TRUCK-1T25",
+  "Box truck 1.25 t (xe tải 1,25 tấn)",
+  1250,
+  3100,
+  1600,
+  1600,
+);
+const T5 = type("TRUCK", "TRUCK-5T", "Box truck 5 t (xe tải 5 tấn)", 5000, 5200, 2050, 2050);
+const DC20 = type("CONTAINER", "20DC", "Container 20' Dry (20DC)", 28200, 5898, 2352, 2393);
 
 describe("vehicleTypeSize", () => {
   it("writes metres with one decimal, not 3,100 × 1,600 × 1,600", () => {
@@ -90,5 +113,23 @@ describe("orderVehicleTypes", () => {
       "20DC",
     ]);
     expect(ordered.others).toEqual([]);
+  });
+});
+
+describe("sortVehicleTypes", () => {
+  it("groups pickup, trucks, containers, then payload, then volume", () => {
+    const smallBoxHeavy = type("TRUCK", "TRUCK-B", "B", 1250, 2000, 1500, 1500);
+    const bigBox = type("TRUCK", "TRUCK-A", "A", 1250, 3100, 1600, 1600);
+    const sorted = sortVehicleTypes([DC20, T5, bigBox, PICKUP, smallBoxHeavy]);
+    expect(sorted.map((t) => t.code)).toEqual(["PICKUP", "TRUCK-B", "TRUCK-A", "TRUCK-5T", "20DC"]);
+  });
+
+  it("puts a light container after a heavy truck (kind first, not payload)", () => {
+    const lightContainer = type("CONTAINER", "C", "C", 100, 1000, 1000, 1000);
+    expect(sortVehicleTypes([lightContainer, T5]).map((t) => t.code)).toEqual(["TRUCK-5T", "C"]);
+  });
+
+  it("computes cargo volume in m3", () => {
+    expect(vehicleTypeVolumeM3(T125)).toBeCloseTo(7.936, 3);
   });
 });

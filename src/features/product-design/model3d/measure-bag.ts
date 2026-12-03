@@ -4,13 +4,7 @@ import { Vector3 } from "three";
 import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
-import {
-  BAG_CODES,
-  type BagCode,
-  type FaceShape,
-  type ModelDefaults,
-  round2,
-} from "./measure-types";
+import { BAG_CODES, type BagCode, type FaceShape, round2 } from "./measure-types";
 import { mostlyInward } from "./measure-winding";
 
 import type { BagModel } from "./model-types";
@@ -90,9 +84,15 @@ export type BagAnalysis = {
   issues: ModelIssue[];
 };
 
+/**
+ * The bag from its print faces and the top of its body (every mesh but a trim such as a handle). As a cup's bands
+ * (kltn-docs 01 §4.10, 2026-12-03): the height is the body's, the top fold the body above the print faces, the bottom
+ * margin the body below them — the person who builds the model decides both. A body that does not stand on Y 0 is
+ * BASE_NOT_AT_ZERO (`measure.ts`), and its faces then differ from the template (`compare-template.ts`).
+ */
 export function measureBag(
   faces: Partial<Record<BagCode, FaceInput>>,
-  defaults: ModelDefaults & { material: BagModel["material"] },
+  context: { material: BagModel["material"]; body: { bottomYMm: number; topYMm: number } | null },
 ): BagAnalysis {
   const issues: ModelIssue[] = [];
   const shapes: BagAnalysis["shapes"] = {};
@@ -145,16 +145,19 @@ export function measureBag(
     return { shapes, model: null, issues };
   }
 
+  const printTop = widthFace.bottomYMm + widthFace.heightMm;
+  const bodyTop = Math.max(printTop, context.body?.topYMm ?? printTop);
+  const bodyBottom = Math.min(widthFace.bottomYMm, context.body?.bottomYMm ?? widthFace.bottomYMm);
   return {
     shapes,
     model: {
       kind: "parametric-bag",
       widthMm: widthFace.widthMm,
       gussetMm: gusset,
-      heightMm: widthFace.heightMm,
-      topFoldMm: 0,
-      handle: defaults.handle,
-      material: defaults.material,
+      heightMm: round2(bodyTop - bodyBottom),
+      topFoldMm: round2(Math.max(0, bodyTop - printTop)),
+      bottomMarginMm: round2(widthFace.bottomYMm - bodyBottom),
+      material: context.material,
     },
     issues,
   };
