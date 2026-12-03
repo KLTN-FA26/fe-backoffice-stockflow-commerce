@@ -477,13 +477,13 @@ function registerCartonWrites(): void {
     }
     const { session } = ctx;
     return beOk(
-      omitUndefined(
-        previewMockCode(
+      omitUndefined({
+        ...previewMockCode(
           session,
           code,
           (shipmentId) => session.shipments.find((s) => s.shipmentId === shipmentId)?.code,
         ),
-      ),
+      }),
     );
   });
 
