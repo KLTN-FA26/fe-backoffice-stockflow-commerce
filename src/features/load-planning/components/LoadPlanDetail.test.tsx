@@ -181,6 +181,9 @@ describe("LoadPlanDetail — hiển thị", () => {
     expect(screen.getByText("Đã tính xếp")).toBeInTheDocument();
     expect(screen.getByText("Một loại xe")).toBeInTheDocument();
     expect(screen.getByText("SO-20261004-000001-S1")).toBeInTheDocument();
+    // Mục 14: loại xe cho phép là thông tin phụ — sau "Thêm thông tin ▾", đóng mặc định
+    expect(screen.queryByText("Pickup truck")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: L.moreInfo }));
     // R3: tên của loại xe, không "PICKUP (Xe bán tải)"; mã chỉ ở chú thích
     const type = screen.getByText("Pickup truck");
     expect(type).toHaveAttribute("title", "PICKUP");
@@ -189,12 +192,32 @@ describe("LoadPlanDetail — hiển thị", () => {
     // Warehouse name: see the #286 tests below (BE sends code + name; no directory lookup)
   });
 
-  it("shows the plan metrics and the per-vehicle item table grouped by SKU and size", async () => {
+  it("item 12: one vehicle has no per-vehicle item table at all; the metrics strip stays", async () => {
     renderDetail(ACTORS.viewOnly);
-    expect((await screen.findAllByText("Số kiện đã xếp theo xe")).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText(LOAD_PLANNING_LABELS.metrics.utilization)).length,
+    ).toBeGreaterThan(0);
+    await screen.findByTestId("viewer");
+    expect(screen.queryByText(LOAD_PLANNING_LABELS.itemTable.title)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("table", { name: LOAD_PLANNING_LABELS.itemTable.title }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("item 12: two vehicles show ONE collapsed row 'Số kiện theo xe'; opening it shows the table grouped by SKU and size (title once)", async () => {
+    const user = userEvent.setup();
+    renderDetail(ACTORS.viewOnly, TWO_VEHICLES);
+    const row = await screen.findByRole("button", { name: LOAD_PLANNING_LABELS.itemTable.title });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("table", { name: LOAD_PLANNING_LABELS.itemTable.title }),
+    ).not.toBeInTheDocument();
+    await user.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    const table = screen.getByRole("table", { name: LOAD_PLANNING_LABELS.itemTable.title });
     for (const name of ["Khay giấy", "Ống ly giấy", "Thùng ống hút"])
-      expect(screen.getAllByText(name).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(LOAD_PLANNING_LABELS.metrics.utilization).length).toBeGreaterThan(0);
+      expect(within(table).getAllByText(name).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(LOAD_PLANNING_LABELS.itemTable.title)).toHaveLength(1);
   });
 
   it("S16-4 (BE PR #488): the 3D legend and the item table show the product name beside the SKU, looked up in packages[] by partName", async () => {
@@ -202,10 +225,14 @@ describe("LoadPlanDetail — hiển thị", () => {
     renderDetail(
       ACTORS.viewOnly,
       planFixture({
+        vehicles: TWO_VEHICLES.vehicles,
         packages: base.packages.map((p) =>
           p.partName === "Khay giấy" ? { ...p, productName: "Khay giấy 2 lớp in logo" } : p,
         ),
       }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: LOAD_PLANNING_LABELS.itemTable.title }),
     );
     await waitFor(() =>
       expect(screen.getAllByText(/Khay giấy 2 lớp in logo/).length).toBeGreaterThan(1),
@@ -217,7 +244,7 @@ describe("LoadPlanDetail — hiển thị", () => {
 
   it("without productName (BE before #488) the legend shows only the SKU", async () => {
     renderDetail(ACTORS.viewOnly);
-    await screen.findAllByText("Số kiện đã xếp theo xe");
+    await screen.findByTestId("viewer");
     expect(screen.queryByText("Khay giấy 2 lớp in logo")).not.toBeInTheDocument();
   });
 
@@ -265,18 +292,72 @@ describe("LoadPlanDetail — hiển thị", () => {
     expect(within(tray).getByText(L.unplaced.pending)).toBeInTheDocument();
   });
 
-  it("an empty tray says everything is placed", async () => {
+  it("item 13: with nothing unplaced the 'Kiện chưa xếp' section is hidden (the metrics strip already says 'Chưa xếp 0')", async () => {
     renderDetail(ACTORS.viewOnly);
-    expect(await screen.findByText(L.unplaced.empty)).toBeInTheDocument();
+    await screen.findByTestId("viewer");
+    expect(screen.queryByText(L.unplaced.title)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: new RegExp(L.unplaced.title) }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText(LOAD_PLANNING_LABELS.metrics.unplaced).length).toBeGreaterThan(0);
+  });
+
+  it("item 11: the fill % is no longer repeated per vehicle; 'Tải trọng x%' sits by the vehicle button", async () => {
+    renderDetail(ACTORS.viewOnly);
+    const group = await screen.findByRole("group", { name: L.vehicleSwitcher });
+    await screen.findByTestId("viewer");
+    // "Lấp đầy thể tích" chỉ còn ở thanh số liệu (trước đây thêm một lần ở dòng số liệu của xe)
+    expect(screen.getAllByText(LOAD_PLANNING_LABELS.metrics.utilization)).toHaveLength(1);
+    // Lấp đầy ở nút xe; tải trọng đứng cạnh nút, không còn trong một dòng "Số kiện · Lấp đầy · Tải trọng"
+    expect(within(group).getByRole("button", { name: /Xe #1/ })).toHaveTextContent(/\d+(,\d)?%/);
+    expect(screen.getAllByText(L.vehicleWeightFill)).toHaveLength(1);
+    expect(screen.getByText(L.vehicleWeightFill).textContent).toMatch(/\d+(,\d)?%$/);
+  });
+
+  it("item 14: the profile frame shows Kho, Chế độ, Lô giao and Tính lúc; the rest sits behind 'Thêm thông tin' (closed by default)", async () => {
+    const user = userEvent.setup();
+    renderDetail(
+      ACTORS.viewOnly,
+      planFixture({ calculatedAt: "2026-10-22T03:00:00Z", note: "Giao gấp" }),
+    );
+    await screen.findByText("LP-20261022-0001");
+    for (const label of [L.warehouse, L.mode, L.shipments, L.calculatedAt])
+      expect(screen.getByText(label)).toBeInTheDocument();
+    for (const label of [L.vehicleTypes, L.createdAt, L.note])
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    const more = screen.getByRole("button", { name: L.moreInfo });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    for (const label of [L.vehicleTypes, L.createdAt, L.note])
+      expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText("Giao gấp")).toBeInTheDocument();
+  });
+
+  it("item 14: a confirmed plan shows 'Chốt lúc' instead of 'Tính lúc'", async () => {
+    renderDetail(
+      ACTORS.viewOnly,
+      planFixture({
+        status: "CONFIRMED",
+        calculatedAt: "2026-10-22T03:00:00Z",
+        confirmedAt: "2026-10-22T04:00:00Z",
+      }),
+    );
+    await screen.findByText("LP-20261022-0001");
+    expect(screen.getByText(L.confirmedAt)).toBeInTheDocument();
+    expect(screen.queryByText(L.calculatedAt)).not.toBeInTheDocument();
   });
 
   it("the reconciliation tab shows the piece check and the vsEstimate flags as advisory, not blocking", async () => {
     renderDetail(ACTORS.viewOnly, planFixture(), "?tab=reconciliation");
     const R = L.reconciliation;
-    expect(await screen.findByText(R.pieceCheck, { selector: "h3" })).toBeInTheDocument();
+    // Mục 20: không tiêu đề "Đối chiếu số kiện" (trùng tên tab) và không câu giải thích; cột đầu là "Phạm vi"
     expect(await screen.findByText(R.balanced)).toBeInTheDocument();
+    expect(screen.queryByText(R.pieceCheck, { selector: "h3" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Số kiện kế hoạch giữ = đã xếp \+ chưa xếp/)).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: R.scope })).toBeInTheDocument();
     expect(screen.getByText(R.unbalanced)).toBeInTheDocument();
-    expect(await screen.findByText(R.advisory)).toBeInTheDocument();
+    // Mục 21: bỏ câu "Chỉ để tham khảo…"
+    expect(screen.queryByText(/Chỉ để tham khảo/)).not.toBeInTheDocument();
     expect(screen.getByText("Ước lượng bỏ sót dòng hàng vì thiếu kích thước")).toBeInTheDocument();
     expect(screen.getByText("Thể tích vượt ước lượng trên 10%")).toBeInTheDocument();
     expect(screen.getByText(R.notEstimated(1))).toBeInTheDocument();
@@ -302,11 +383,14 @@ describe("LoadPlanDetail — dữ liệu BE bỏ trường null", () => {
       },
     };
     renderDetail(ACTORS.viewOnly, planFixture(), "?tab=reconciliation");
-    expect(
-      await screen.findByText("Có đơn chưa có ước lượng nên không so được"),
-    ).toBeInTheDocument();
+    // Mục 21: MỘT dòng xám, không hộp cam "Có đơn chưa có ước lượng…" và không dòng lặp
+    expect(await screen.findByText("1 đơn chưa có ước lượng, chưa so được.")).toBeInTheDocument();
     expect(screen.getByText(L.reconciliation.notEstimated(1))).toBeInTheDocument();
-    expect(screen.getByText(L.reconciliation.advisory)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Có đơn chưa có ước lượng nên không so được"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(L.reconciliation.noFlags)).not.toBeInTheDocument();
+    expect(screen.queryByText(/không nằm trong phép so/)).not.toBeInTheDocument();
     expect(screen.queryByText(ERRORS.generic)).not.toBeInTheDocument();
     // Nothing was estimated: no measures table and no "several orders" note
     expect(screen.queryByText(L.reconciliation.volume)).not.toBeInTheDocument();
@@ -346,6 +430,29 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     await waitFor(() => expect(calls(post, `${PATH}/confirmation`)).toHaveLength(1));
     expect(calls(post, `${PATH}/confirmation`)[0][1]).toEqual({ expectedVersion: 4 });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("item 16: the confirm dialog says how many trips it creates; the unplaced line only shows when parcels are unplaced", async () => {
+    const user = userEvent.setup();
+    renderDetail(ACTORS.dispatcher);
+    await user.click(await screen.findByRole("button", { name: L.actions.confirm }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Tạo 1 chuyến xe chờ đặt xe.")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/chưa xếp sẽ về khu chờ xuất/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Khoá kiện và bố cục/)).not.toBeInTheDocument();
+    cleanup();
+    vi.restoreAllMocks();
+    // Còn kiện chưa xếp (đã xác nhận để lại) → dòng thứ hai
+    renderDetail(
+      ACTORS.dispatcher,
+      planWithUnplaced("NO_SPACE", {
+        unplacedAcknowledgement: { at: "2026-10-22T05:00:00Z", by: null, note: null },
+      }),
+    );
+    await user.click(await screen.findByRole("button", { name: L.actions.confirm }));
+    const second = await screen.findByRole("dialog");
+    expect(within(second).getByText("Tạo 1 chuyến xe chờ đặt xe.")).toBeInTheDocument();
+    expect(within(second).getByText("1 kiện chưa xếp sẽ về khu chờ xuất.")).toBeInTheDocument();
   });
 
   it("09 §4.2 step 9: a PLANNED plan takes one shipment out after a confirmation; the vehicle that carried it shows 'Cần tính lại'", async () => {
@@ -481,7 +588,6 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     );
     await user.click((await planAction(user, L.actions.editInputs)) as HTMLElement);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(D.editInputs.description)).toBeInTheDocument();
     await within(dialog).findByText(candidateFixture().code);
     await user.click(within(dialog).getByRole("radio", { name: /Ít xe nhất/ }));
     await user.click(within(dialog).getByRole("button", { name: D.editInputs.confirm }));
@@ -558,10 +664,12 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
     await screen.findByRole("button", { name: L.actions.recalculate });
     expect(L.actions.editInputs).toBe("Đổi loại xe / chế độ");
-    expect(D.editInputs.title).toBe("Đổi loại xe, chế độ hoặc lô giao");
+    expect(D.editInputs.title).toBe("Sửa kế hoạch");
     await user.click(screen.getByRole("button", { name: L.actions.changeVehicle }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(D.editInputs.description)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: `${D.editInputs.title} ${TWO_VEHICLES.code}` }),
+    ).toBeInTheDocument();
   });
 
   it("hides 'Đổi loại xe' when the viewer cannot edit inputs", async () => {
@@ -684,14 +792,48 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
       ACTORS.dispatcher,
       planFixture({ status: "DRAFT", vehicles: [], packages: [], packageCount: 0, placedCount: 0 }),
     );
-    // S16-4: một nút chính (tính xếp xe); đổi đầu vào / huỷ nằm trong menu "Thao tác khác"
-    expect(await screen.findByRole("button", { name: L.actions.calculate })).toBeInTheDocument();
+    // S16-4: một nút chính (tính xếp xe); đổi đầu vào / huỷ nằm trong menu "Thao tác khác". Mục 9: ô trống của bản nháp
+    // chưa tính cũng có nút "Tính xếp xe" — nên có hai nút cùng tên
+    expect(
+      (await screen.findAllByRole("button", { name: L.actions.calculate })).length,
+    ).toBeGreaterThan(0);
     const user = userEvent.setup();
     expect(await planAction(user, L.actions.editInputs)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.actions.cancel })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.actions.confirm })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.actions.reopen })).not.toBeInTheDocument();
-    expect(screen.getByText(L.noVehicles)).toBeInTheDocument();
+    expect(screen.getByText(L.notCalculatedTitle(1, 0))).toBeInTheDocument();
+  });
+
+  it("items 9/10: a draft never calculated shows ONE empty state — no unplaced section, no tabs, no orange warning", async () => {
+    const user = userEvent.setup();
+    const { post } = renderDetail(
+      ACTORS.dispatcher,
+      // 6 kiện còn trên "khay" nhưng chưa tính: không được báo là chưa xếp
+      planWithUnplaced("NO_SPACE", { status: "DRAFT", vehicles: [] }),
+    );
+    const empty = await screen.findByText(/^Chưa tính xếp xe · \d+ lô · \d+ kiện$/);
+    expect(empty).toBeInTheDocument();
+    expect(screen.queryByText(L.unplaced.title)).not.toBeInTheDocument();
+    expect(screen.queryByText(L.unplaced.pending)).not.toBeInTheDocument();
+    expect(screen.queryByText(L.unplaced.notCalculated)).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByText(L.tabs.reconciliation)).not.toBeInTheDocument();
+    // Nút trong ô trống tính xếp xe ngay
+    await user.click(
+      within(empty.parentElement as HTMLElement).getByRole("button", {
+        name: L.actions.calculate,
+      }),
+    );
+    await waitFor(() => expect(calls(post, `${PATH}/calculation`)).toHaveLength(1));
+  });
+
+  it("item 10: once calculated, the 'Xếp xe' and 'Đối chiếu' tabs are there", async () => {
+    renderDetail(ACTORS.viewOnly);
+    expect(
+      await screen.findByRole("tab", { name: new RegExp(L.tabs.loading) }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: L.tabs.reconciliation })).toBeInTheDocument();
   });
 
   it("S16-5: a draft with no layout calculates at once, no 'will replace the layout' dialog, and says it is calculating", async () => {
@@ -709,10 +851,13 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
     post.mockImplementationOnce(
       () => new Promise((resolve) => (release = (plan) => resolve({ data: plan }))),
     );
-    await user.click(await screen.findByRole("button", { name: L.actions.calculate }));
+    await user.click(
+      (await screen.findAllByRole("button", { name: L.actions.calculate }))[0] as HTMLElement,
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByText(L.calculating)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.actions.calculating })).toBeDisabled();
+    for (const button of screen.getAllByRole("button", { name: L.actions.calculating }))
+      expect(button).toBeDisabled();
     expect(post.mock.calls.find(([url]) => url === `${PATH}/calculation`)?.[1]).toEqual({
       expectedVersion: 3,
     });
@@ -769,9 +914,42 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
         vehicles: base.vehicles.map((v, i) => ({ ...v, load: loadOf(i + 1) })),
       }),
     );
-    expect(await screen.findByText(L.confirmed.title)).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: L.confirmed.open("LD-20261022-0001") });
+    // Mục 15: MỘT dòng "Chuyến xe: LD-… · trạng thái" + [Mở chuyến xe] (+ "Về đơn") — không hộp tiêu đề / câu hướng dẫn
+    expect(await screen.findByText(new RegExp(`${L.confirmed.loads}:`))).toBeInTheDocument();
+    expect(screen.queryByText(/Mỗi xe đã thành một chuyến xe/)).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: L.confirmed.open });
     expect(link).toHaveAttribute("href", "/admin/loads/load-1");
+    // Mã chuyến là liên kết trên dòng này, và còn ở cạnh nút chọn xe (mục 11)
+    for (const code of screen.getAllByRole("link", { name: "LD-20261022-0001" }))
+      expect(code).toHaveAttribute("href", "/admin/loads/load-1");
+    expect(screen.getByText(/Đã lập kế hoạch/)).toBeInTheDocument();
+  });
+
+  it("item 15: several vehicles list every load code (each a link) on the same line, no single 'Mở chuyến xe' button", async () => {
+    const loadOf = (n: number) => ({
+      loadId: `load-${n}`,
+      code: `LD-20261022-000${n}`,
+      status: "PLANNED",
+    });
+    renderDetail(
+      ACTORS.dispatcher,
+      planFixture({
+        status: "CONFIRMED",
+        vehicles: TWO_VEHICLES.vehicles.map((v, i) => ({ ...v, load: loadOf(i + 1) })),
+      }),
+    );
+    const line = (await screen.findByText(new RegExp(`${L.confirmed.loads}:`))).closest(
+      "span",
+    ) as HTMLElement;
+    expect(within(line).getByRole("link", { name: "LD-20261022-0001" })).toHaveAttribute(
+      "href",
+      "/admin/loads/load-1",
+    );
+    expect(within(line).getByRole("link", { name: "LD-20261022-0002" })).toHaveAttribute(
+      "href",
+      "/admin/loads/load-2",
+    );
+    expect(screen.queryByRole("link", { name: L.confirmed.open })).not.toBeInTheDocument();
   });
 
   it("an unknown plan is 'not found'; a failing server offers a retry; no READ is a permission message", async () => {

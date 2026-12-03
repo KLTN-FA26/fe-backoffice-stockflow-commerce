@@ -4,7 +4,6 @@ import { Printer } from "lucide-react";
 import Link from "next/link";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PRINT_LABELS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
-import { formatNumber, formatPercent } from "@/lib/format";
 import { VehicleViewer } from "../viewer/VehicleViewer";
 import { Button } from "@/components/ui/button";
 
@@ -54,37 +53,10 @@ export function VehiclePanel({
   /** Tên sản phẩm theo SKU cho chú giải 3D. */
   productNames?: ReadonlyMap<string, string>;
 }) {
-  const stats: [string, string][] = [
-    [L.vehicleParcels, formatNumber(vehicle.packageCount)],
-    [L.vehicleFill, formatPercent(vehicle.volumeFillPct / 100, 1)],
-    [L.vehicleWeightFill, formatPercent(vehicle.weightFillPct / 100, 1)],
-  ];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <dl className="flex flex-wrap gap-x-6 gap-y-1">
-          {stats.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-ink-tertiary text-xs">{label}</dt>
-              <dd className="text-ink-primary text-[0.8125rem] font-medium tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-          {vehicle.load && (
-            <div>
-              <dt className="text-ink-tertiary text-xs">{L.dispatchLoad}</dt>
-              <dd className="text-[0.8125rem]">
-                <Link
-                  href={ADMIN_ROUTES.loads.detail(vehicle.load.loadId)}
-                  className="text-accent-text font-mono hover:underline"
-                >
-                  {vehicle.load.code}
-                </Link>
-              </dd>
-            </div>
-          )}
-        </dl>
+      {/* Số liệu của xe (lấp đầy, tải trọng, chuyến xe) nằm cạnh nút chọn xe ở `VehicleSwitcher` — không lặp lại ở đây */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" asChild>
             <Link href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}>

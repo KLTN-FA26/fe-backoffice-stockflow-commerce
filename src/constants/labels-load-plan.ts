@@ -73,6 +73,8 @@ export const LOAD_PLAN_UI_LABELS = {
   searchPlaceholder: "Tìm theo mã kế hoạch",
   statusFilter: "Trạng thái",
   warehouseFilter: "Kho",
+  warehouseSearch: "Tìm kho",
+  warehouseEmpty: "Không có kho nào khớp.",
   summarySearch: "Tìm kiếm chính",
   all: "Tất cả",
   clearFilters: "Bỏ bộ lọc",
@@ -101,14 +103,18 @@ export const LOAD_PLAN_UI_LABELS = {
     packages: "Số kiện",
     unplaced: "Chưa xếp",
     createdAt: "Tạo lúc",
+    actions: "Thao tác",
+    viewDetail: "Xem chi tiết",
+    calculate: "Tính xếp xe",
+    calculating: "Đang tính…",
+    openLoad: "Mở chuyến xe",
   },
   createForm: {
     title: "Lập kế hoạch xếp xe",
     back: "Về danh sách",
     warehouse: "Kho",
     warehousePlaceholder: "Chọn kho",
-    shipmentsTitle: "Lô giao nguyên xe chờ xuất",
-    shipmentsHint: "Chọn nguyên lô: kế hoạch lấy mọi kiện của lô mà chưa kế hoạch nào khác giữ.",
+    shipmentsTitle: "Lô giao chờ xuất",
     shipmentsEmpty: "Kho này chưa có lô giao nguyên xe nào đang chờ xuất.",
     pickWarehouseFirst: "Chọn kho để xem các lô giao nguyên xe đang chờ xuất.",
     candidatesFailed: "Không tải được danh sách lô giao.",
@@ -135,19 +141,17 @@ export const LOAD_PLAN_UI_LABELS = {
     searchPlaceholder: "Tìm theo mã lô giao, số đơn, khách hàng hoặc tỉnh giao",
     searchEmpty: "Không có lô nào khớp.",
     vehicleTypesTitle: "Loại xe",
-    vehicleTypesHint:
-      "Chọn các loại xe được dùng; số xe tối đa của mỗi loại là số xe sẵn có. Loại vừa tải đã chọn nằm trên cùng.",
     vehicleTypesHintEstimated:
       "Đã chọn sẵn loại xe theo ước tính tải của đơn (sửa được). Số xe tối đa của mỗi loại là số xe sẵn có.",
     recommended: "Gợi ý",
     vehicleTypesOthers: "Một xe không chở hết tải này — phải dùng nhiều xe",
     vehicleTypesFailed: "Không tải được danh mục loại xe.",
     vehicleTypesEmpty: "Chưa có loại xe nào đang dùng.",
-    availableCount: (count: number) => `${count} xe sẵn có`,
+    availableCount: (count: number) => `${count} xe`,
+    /** Nút mở các loại xe ít dùng (container / loại ngoài danh sách gọn) — nội dung phụ thu gọn mặc định. */
+    moreTypes: (count: number) => `Xem thêm ${count} loại`,
+    fewerTypes: "Thu gọn",
     modeTitle: "Chế độ chọn xe",
-    /** Dòng thứ sáu của bảng "Chế độ chọn xe" (docs 09 §4.2): không chọn trước khi tính, làm ở trang kế hoạch. */
-    manualModeNote:
-      "Muốn kéo thả kiện trên mô hình 3D rồi tính lại một xe (Chỉnh tay): làm ở trang kế hoạch sau khi tính xếp xe, với mọi chế độ.",
     /** Dòng "Còn thiếu" dưới nút tạo kế hoạch (R7): nêu từng việc chưa làm. */
     missingPrefix: "Còn thiếu",
     missingWarehouse: "chọn kho",
@@ -186,7 +190,10 @@ export const LOAD_PLAN_UI_LABELS = {
     dispatchedAt: "Xuất xe lúc",
     reason: "Lý do",
     note: "Ghi chú",
-    notCalculated: "Chưa tính",
+    moreInfo: "Thêm thông tin",
+    /** Ô trống của bản nháp chưa tính xếp xe: số lô · số kiện của kế hoạch. */
+    notCalculatedTitle: (shipments: number, packages: number) =>
+      `Chưa tính xếp xe · ${shipments} lô · ${packages} kiện`,
     dispatchLoad: "Chuyến xe",
     refetchFailed: "Không tải lại được kế hoạch — đang hiện bản đã tải trước đó.",
     viewOnly: "Bạn chỉ có quyền xem kế hoạch này.",
@@ -210,10 +217,10 @@ export const LOAD_PLAN_UI_LABELS = {
       removeShipment: "Gỡ lô giao",
       more: "Thao tác khác",
     },
+    /** Một dòng của kế hoạch đã chốt: "Chuyến xe: LD-… · trạng thái" + nút mở chuyến. */
     confirmed: {
-      title: "Đã chốt kế hoạch",
-      body: "Mỗi xe đã thành một chuyến xe. Bước tiếp theo: đặt xe với hãng ở từng chuyến.",
-      open: (code: string) => `Mở chuyến xe ${code}`,
+      loads: "Chuyến xe",
+      open: "Mở chuyến xe",
     },
     /** Dòng ngay dưới nút "Chốt kế hoạch" khi nút đang khoá (R7): việc phải làm trước, ngắn, không lặp thông báo đầu trang. */
     confirmBlocked: {
@@ -226,13 +233,10 @@ export const LOAD_PLAN_UI_LABELS = {
       "Có xe vừa bị bỏ kiện (gỡ lô giao hoặc đơn bị huỷ): tính lại xe đó trước khi chốt.",
     vehicleSwitcher: "Chọn xe",
     vehicleTitle: (seq: number, code: string) => `Xe #${seq} · ${code}`,
-    vehicleFill: "Lấp đầy thể tích",
     vehicleWeightFill: "Tải trọng",
-    vehicleParcels: "Số kiện",
     dispatchLoadOf: (code: string) => `Chuyến ${code}`,
     unplaced: {
       title: "Kiện chưa xếp",
-      empty: "Mọi kiện đã được xếp lên xe.",
       acknowledged: "Đã xác nhận để lại các kiện này ở khu chờ xuất.",
       pending: "Cần xác nhận để lại các kiện này trước khi chốt.",
       parcel: "Kiện",
@@ -258,9 +262,9 @@ export const LOAD_PLAN_UI_LABELS = {
       kitNote: "Một kiện của bộ kéo theo cả bộ.",
     },
     reconciliation: {
+      /** Tên truy cập của bảng (không hiện thành tiêu đề: trùng tên tab); `scope` là tiêu đề cột đầu. */
       pieceCheck: "Đối chiếu số kiện",
-      pieceCheckHint:
-        "Số kiện kế hoạch giữ = đã xếp + chưa xếp; kiện bị để lại khi chốt tính riêng.",
+      scope: "Phạm vi",
       balanced: "Khớp",
       unbalanced: "Lệch",
       scopePlan: "Toàn kế hoạch",
@@ -272,10 +276,9 @@ export const LOAD_PLAN_UI_LABELS = {
       leftBehind: "Để lại khi chốt",
       notInPlan: "Ngoài kế hoạch",
       vsEstimate: "So với ước lượng",
-      advisory: "Chỉ để tham khảo, không chặn việc chốt kế hoạch.",
       noEstimate: "Chưa có ước lượng nào để so (cờ chưa tính được).",
       noFlags: "Không có chênh lệch đáng kể so với ước lượng.",
-      notEstimated: (count: number) => `${count} đơn chưa có ước lượng, không nằm trong phép so`,
+      notEstimated: (count: number) => `${count} đơn chưa có ước lượng, chưa so được.`,
       vehiclesByType: "Số xe theo loại",
       vehiclesNotCompared:
         "Kế hoạch có nhiều đơn: số xe không so được, chỉ liệt kê số xe mỗi ước lượng cần.",
@@ -306,8 +309,9 @@ export const LOAD_PLAN_UI_LABELS = {
     },
     confirm: {
       title: "Chốt kế hoạch",
-      description:
-        "Khoá kiện và bố cục, tạo mỗi xe một chuyến chờ đặt xe. Các kiện chưa xếp quay về khu chờ xuất.",
+      /** Câu mô tả: số chuyến xe tạo ra; câu thứ hai chỉ khi còn kiện chưa xếp. */
+      description: (vehicles: number) => `Tạo ${vehicles} chuyến xe chờ đặt xe.`,
+      unplacedNote: (unplaced: number) => `${unplaced} kiện chưa xếp sẽ về khu chờ xuất.`,
       confirm: "Chốt kế hoạch",
     },
     reopen: {
@@ -325,9 +329,7 @@ export const LOAD_PLAN_UI_LABELS = {
       reason: "Lý do huỷ",
     },
     editInputs: {
-      title: "Đổi loại xe, chế độ hoặc lô giao",
-      description:
-        "Đổi lô giao, loại xe hoặc chế độ. Hệ thống lưu thay đổi rồi tính lại xếp xe ngay; các xe hiện có được thay bằng kết quả mới.",
+      title: "Sửa kế hoạch",
       confirm: "Lưu và tính lại xe",
       confirming: "Đang lưu và tính lại…",
       /** Đã lưu đầu vào nhưng tính lỗi: kế hoạch ở bản nháp với đầu vào mới, tính lại bằng nút "Tính xếp xe". */

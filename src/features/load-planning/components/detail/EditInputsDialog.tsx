@@ -84,7 +84,6 @@ export function EditInputsDialog({
       <LayeredDialogContent className="border-border-default bg-bg-surface gap-0 rounded-[var(--r-xl)] border p-0 shadow-[var(--sh-lg)] ring-0 sm:max-w-5xl">
         <FormDialogBody
           title={`${D.title} ${current.code}`}
-          description={D.description}
           submitLabel={flow.running ? D.confirming : D.confirm}
           canSubmit
           isPending={flow.running}
@@ -106,6 +105,7 @@ export function EditInputsDialog({
               inputs={inputs}
               // VC-13: kế hoạch giữ ảnh chụp công tắc lúc lập (§1.11), không đọc công tắc hiện tại
               consolidationAllowed={current.consolidationAllowed ?? null}
+              vehicleTypeCollapse={{ kind: "others", count: 2 }}
             />
           </DialogScrollArea>
         </FormDialogBody>

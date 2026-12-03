@@ -84,15 +84,54 @@ const submitButton = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: new RegExp(`${D.confirm}|${D.confirming}`) });
 
 describe("EditInputsDialog — nhãn", () => {
-  it("the submit button says it saves and recalculates the vehicles, the description matches", async () => {
+  it("item 17: titled 'Sửa kế hoạch LP-…', no intro sentence; the submit button still says it saves and recalculates", async () => {
     renderDialog();
     const dialog = await openReady();
     expect(D.confirm).toBe("Lưu và tính lại xe");
+    expect(
+      within(dialog).getByRole("heading", { name: `Sửa kế hoạch ${planFixture().code}` }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" })).toBeEnabled();
     expect(within(dialog).queryByRole("button", { name: "Lưu thay đổi" })).not.toBeInTheDocument();
-    expect(within(dialog).getByText(D.description)).toBeInTheDocument();
-    expect(D.description).toMatch(/tính lại xếp xe ngay/);
-    expect(D.description).not.toMatch(/về bản nháp|cần tính xếp xe lại/);
+    expect(within(dialog).queryByText(/tính lại xếp xe ngay/)).not.toBeInTheDocument();
+    // Mục 18: không còn hai dòng hướng dẫn của màn lập mới
+    expect(within(dialog).queryByText(/Chọn nguyên lô/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Chọn các loại xe được dùng/)).not.toBeInTheDocument();
+  });
+
+  it("item 19: shows the selected types plus at most two others, the rest behind 'Xem thêm n loại'", async () => {
+    const user = userEvent.setup();
+    const extra = ["A", "B", "C", "D"].map((letter, index) =>
+      typeRow(`44444444-0000-4000-8000-00000000000${index}`, `X-${letter}`, `Xe loại ${letter}`),
+    );
+    const plan = planFixture();
+    mockLoadPlanApi(ACTORS.dispatcher, {
+      get: {
+        [PATH]: () => plan,
+        "/fulfillment/load-plan-candidates": () => [candidateFixture()],
+        "/fulfillment/vehicle-types": () => ({
+          items: [typeRow(VEHICLE_TYPE_ID, "40HC", "Container 40' High Cube"), ...extra],
+          page: 0,
+          size: 100,
+          totalElements: 5,
+          totalPages: 1,
+          hasNext: false,
+          hasPrevious: false,
+        }),
+      },
+    });
+    renderLoadPlanScreen(<EditInputsDialog plan={plan} onClose={vi.fn()} onNotice={vi.fn()} />);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("checkbox", { name: "Container 40' High Cube" });
+    const types = () =>
+      within(dialog)
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label") ?? "")
+        .filter((label) => /^(Xe loại|Container)/.test(label));
+    expect(types()).toHaveLength(3); // 1 loại đã chọn + 2 loại khác
+    expect(types()).toContain("Container 40' High Cube");
+    await user.click(within(dialog).getByRole("button", { name: "Xem thêm 2 loại" }));
+    expect(types()).toHaveLength(5);
   });
 });
 

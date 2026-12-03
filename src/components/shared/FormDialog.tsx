@@ -61,7 +61,8 @@ export function FormDialogBody({
   children,
 }: {
   title: string;
-  description: string;
+  /** Vắng → không hiện câu mô tả (tên hộp thoại + nút đã đủ rõ); trình đọc màn hình vẫn nghe tiêu đề. */
+  description?: string;
   submitLabel: string;
   canSubmit: boolean;
   isPending: boolean;
@@ -91,8 +92,10 @@ export function FormDialogBody({
         </DialogTitle>
       </DialogHeader>
       <div className="space-y-3 px-[18px] py-[18px]">
-        <DialogDescription className="text-ink-secondary text-[0.875rem] leading-relaxed">
-          {description}
+        <DialogDescription
+          className={description ? "text-ink-secondary text-[0.875rem] leading-relaxed" : "sr-only"}
+        >
+          {description ?? title}
         </DialogDescription>
         {readOnly ? (
           <fieldset disabled className="m-0 min-w-0 space-y-3 border-0 p-0">

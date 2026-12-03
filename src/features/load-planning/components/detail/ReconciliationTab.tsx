@@ -19,9 +19,8 @@ export function ReconciliationTab({ loadPlanId }: { loadPlanId: string }) {
   if (query.isError) return <Alert tone="danger">{loadPlanErrorMessage(query.error)}</Alert>;
   return (
     <div className="space-y-5">
-      <section className="space-y-2" aria-label={R.pieceCheck}>
-        <h3 className="text-ink-primary text-sm font-medium">{R.pieceCheck}</h3>
-        <p className="text-ink-tertiary text-xs">{R.pieceCheckHint}</p>
+      {/* Không tiêu đề / câu giải thích: tên tab đã là "Đối chiếu" (backoffice-erp-ui mục 14) */}
+      <section aria-label={R.pieceCheck}>
         <PieceCheckTable data={query.data} />
       </section>
       <section className="space-y-2" aria-label={R.vsEstimate}>
