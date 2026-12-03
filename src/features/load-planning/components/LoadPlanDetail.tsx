@@ -111,6 +111,7 @@ function DetailBody({ id }: { id: string }) {
           onAcknowledge={() => setDialog("acknowledge")}
           onCalculate={direct.run}
           calculating={direct.pending}
+          onEditPlacements={() => setEditing(true)}
         />
       )}
       <PlanDialogs

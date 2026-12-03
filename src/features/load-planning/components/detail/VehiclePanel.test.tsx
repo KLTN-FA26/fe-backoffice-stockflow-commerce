@@ -36,32 +36,51 @@ const props = {
 
 describe("VehiclePanel — split button (main + ▾)", () => {
   const RECALC = UI_LABELS.loadPlan.detail.actions.recalculate;
+  const EDIT = UI_LABELS.loadPlan.editor.open;
   const href = `/admin/load-plans/${PLAN_ID}/vehicles/2/print`;
 
-  it("an editable plan: main = 'Tính lại xe'; the print link waits in the ▾ list", async () => {
+  it("manual edit allowed: main = 'Chỉnh xếp tay' (calls onEditPlacements); recalculate and print wait in the ▾ list", async () => {
     const user = userEvent.setup();
-    render(<VehiclePanel {...props} canRecalculate />);
-    expect(screen.getByRole("button", { name: RECALC })).toBeVisible();
+    const onEditPlacements = vi.fn();
+    render(
+      <VehiclePanel
+        {...props}
+        canRecalculate
+        canEditPlacements
+        onEditPlacements={onEditPlacements}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: EDIT }));
+    expect(onEditPlacements).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: RECALC })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton }),
     ).not.toBeInTheDocument();
     await openMenu(user);
+    expect(screen.getByRole("button", { name: RECALC })).toBeVisible();
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
       "href",
       href,
     );
   });
 
-  it("not editable: main = 'In phiếu xếp hàng' (a link), no recalculate anywhere", async () => {
+  it("not editable: main = 'In phiếu xếp hàng' (a link), no 'Chỉnh xếp tay' anywhere", async () => {
     const user = userEvent.setup();
     render(<VehiclePanel {...props} canRecalculate={false} />);
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toHaveAttribute(
       "href",
       href,
     );
+    expect(screen.queryByRole("button", { name: EDIT })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: RECALC })).not.toBeInTheDocument();
     await openMenu(user);
-    expect(screen.queryByRole("button", { name: RECALC })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: EDIT })).not.toBeInTheDocument();
+  });
+
+  it("canEditPlacements without a handler falls back to the print main button", () => {
+    render(<VehiclePanel {...props} canRecalculate canEditPlacements />);
+    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
+    expect(screen.queryByRole("button", { name: EDIT })).not.toBeInTheDocument();
   });
 
   it("nothing else to offer: just the main button, no ▾", () => {
@@ -70,9 +89,20 @@ describe("VehiclePanel — split button (main + ▾)", () => {
     expect(screen.queryByRole("button", { name: MORE })).not.toBeInTheDocument();
   });
 
-  it("the recalculate main button is disabled while a recalculation runs", () => {
+  it("the recalculate item is disabled while a recalculation runs", async () => {
+    const user = userEvent.setup();
     render(<VehiclePanel {...props} canRecalculate pending />);
+    await openMenu(user);
     expect(screen.getByRole("button", { name: RECALC })).toBeDisabled();
+  });
+
+  it("calls onRecalculate from the ▾ list", async () => {
+    const user = userEvent.setup();
+    const onRecalculate = vi.fn();
+    render(<VehiclePanel {...props} canRecalculate onRecalculate={onRecalculate} />);
+    await openMenu(user);
+    await user.click(screen.getByRole("button", { name: RECALC }));
+    expect(onRecalculate).toHaveBeenCalledTimes(1);
   });
 });
 

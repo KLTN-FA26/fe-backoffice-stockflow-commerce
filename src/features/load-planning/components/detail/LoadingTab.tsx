@@ -42,6 +42,7 @@ export function LoadingTab({
   actions,
   onNotice,
   onAcknowledge,
+  onEditPlacements,
 }: {
   plan: PlanDetail;
   layouts: readonly Layout[] | undefined;
@@ -49,6 +50,8 @@ export function LoadingTab({
   actions: LoadPlanActions;
   onNotice: (message: string | null) => void;
   onAcknowledge: () => void;
+  /** Mở trình soạn xếp tay (nút chính của thanh công cụ xe khi `actions.editPlacements`). */
+  onEditPlacements: () => void;
 }) {
   const [seq, setSeq] = useState<number | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -93,6 +96,8 @@ export function LoadingTab({
             canDownloadSheet={canDownloadLoadingSheet(plan)}
             canRecalculate={actions.recalculateVehicle}
             canEditInputs={actions.editInputs}
+            canEditPlacements={actions.editPlacements}
+            onEditPlacements={onEditPlacements}
             onEditInputs={() => setEditingInputs(true)}
             canDrop={actions.dropVehicleSeqs.includes(vehicle.seq)}
             pending={recalc.pending}

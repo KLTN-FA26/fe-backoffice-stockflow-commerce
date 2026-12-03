@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer, RefreshCw, Repeat, Trash2 } from "lucide-react";
+import { Hand, Printer, RefreshCw, Repeat, Trash2 } from "lucide-react";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PRINT_LABELS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
 import { VehicleViewer } from "../viewer/VehicleViewer";
@@ -28,10 +28,12 @@ export function VehiclePanel({
   canDownloadSheet,
   canRecalculate,
   canEditInputs = false,
+  canEditPlacements = false,
   canDrop,
   pending,
   onRecalculate,
   onEditInputs,
+  onEditPlacements,
   onDrop,
   productNames,
 }: {
@@ -46,9 +48,15 @@ export function VehiclePanel({
   canEditInputs?: boolean;
   /** "Bỏ xe khỏi kế hoạch" (SCRUM-474 UNLOAD-DROP): xe còn PLANNED, mọi xe khác đã đi, có mã quyền huỷ có kiểm soát. */
   canDrop: boolean;
+  /**
+   * "Chỉnh xếp tay": nút chính của thanh công cụ — cùng điều kiện với mục "Chỉnh xếp tay" ở menu `…` của đầu trang
+   * (`actions.editPlacements`: PLANNED, còn xe, có `:UPDATE`). Không được phép → nút chính là "In phiếu xếp hàng".
+   */
+  canEditPlacements?: boolean;
   pending: boolean;
   onRecalculate: () => void;
   onEditInputs?: () => void;
+  onEditPlacements?: () => void;
   onDrop: () => void;
   /** Tên sản phẩm theo SKU cho chú giải 3D. */
   productNames?: ReadonlyMap<string, string>;
@@ -60,6 +68,9 @@ export function VehiclePanel({
       href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}
     />
   );
+  const editManually = (
+    <ActionTrigger icon={Hand} label={UI_LABELS.loadPlan.editor.open} onClick={onEditPlacements} />
+  );
   const recalculate = (
     <ActionTrigger
       icon={RefreshCw}
@@ -68,20 +79,26 @@ export function VehiclePanel({
       onClick={onRecalculate}
     />
   );
+  const editPlacements = canEditPlacements && !!onEditPlacements;
   const menuHasItems =
-    canRecalculate || canDownloadSheet || (canEditInputs && !!onEditInputs) || canDrop;
+    editPlacements ||
+    canRecalculate ||
+    canDownloadSheet ||
+    (canEditInputs && !!onEditInputs) ||
+    canDrop;
   return (
     <div className="space-y-3">
       {/* Số liệu của xe (lấp đầy, tải trọng, chuyến xe) nằm cạnh nút chọn xe ở `VehicleSwitcher` — không lặp lại ở đây */}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {/* Nút split (backoffice-erp-ui mục 24): kế hoạch còn sửa được → chính là "Tính lại xe"; không thì "In phiếu xếp
-            hàng". Còn lại trong "▾", việc phá huỷ (bỏ xe) đỏ ở cuối. */}
+        {/* Nút split (backoffice-erp-ui mục 24): được chỉnh xếp tay → chính là "Chỉnh xếp tay"; không thì "In phiếu xếp
+            hàng". Còn lại trong "▾" (tính lại xe, in, tải PDF, đổi loại xe), việc phá huỷ (bỏ xe) đỏ ở cuối. */}
         <SplitActions
           menuLabel={L.vehicleMoreActions}
           hasMenu={menuHasItems}
-          primary={canRecalculate ? recalculate : print}
+          primary={editPlacements ? editManually : print}
         >
-          {canRecalculate && print}
+          {canRecalculate && recalculate}
+          {editPlacements && print}
           {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
           {canEditInputs && onEditInputs && (
             <ActionTrigger icon={Repeat} label={L.actions.changeVehicle} onClick={onEditInputs} />
