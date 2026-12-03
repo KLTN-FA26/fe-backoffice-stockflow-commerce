@@ -58,6 +58,10 @@ export const chatContextSchema = z.object({
   primary: z.boolean().default(false),
   label: omittedOrNull(z.string()),
   status: omittedOrNull(z.string()),
+  /** Sản phẩm của ngữ cảnh PRODUCT / VARIANT — cùng `refId` mở trang quy cách; chỉ có ở chi tiết hội thoại. */
+  productId: omittedOrNull(z.string()),
+  /** SKU của quy cách (VARIANT), hiện cạnh tên. */
+  sku: omittedOrNull(z.string()),
 });
 
 export const chatConversationStatusSchema = z.enum(CHAT_CONVERSATION_STATUSES);
