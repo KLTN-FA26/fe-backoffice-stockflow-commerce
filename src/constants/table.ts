@@ -104,6 +104,7 @@ export const LOAD_COLUMNS = {
   CARRIER: "carrier",
   CODE: "code",
   DISPATCHED_AT: "dispatchedAt",
+  ORDERS: "orders",
   PROGRESS: "progress",
   SHIPMENTS: "shipments",
   STATUS: "status",

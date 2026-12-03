@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ADMIN_ROUTES,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
+  ORDER_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   UI_LABELS,
 } from "@/constants";
@@ -45,6 +46,7 @@ const ROW: LoadRow = {
   packageCount: 1,
   waybillNo: "GHN-250001",
   version: 4,
+  orders: [],
 };
 
 function renderList(actor: TestActor, search = "", rows: LoadRow[] = [ROW]) {
@@ -118,7 +120,9 @@ describe("LoadList — tìm kiếm", () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?q=LP-2026");
     const box = await screen.findByPlaceholderText(/mã kế hoạch/);
     expect(box).toHaveAttribute("placeholder", L.loads.searchPlaceholder);
+    expect(L.loads.searchPlaceholder).toBe("Mã chuyến, biển số, mã kế hoạch hoặc mã đơn");
     expect(L.loads.searchScope).toMatch(/mã kế hoạch/);
+    expect(L.loads.searchScope).toMatch(/mã đơn/);
     await waitFor(() => {
       const params = get.mock.calls.find(([url]) => url === "/fulfillment/loads")?.[1]?.params;
       expect(params).toMatchObject({ search: "LP-2026" });
@@ -266,5 +270,65 @@ describe("LoadList — nhập mã vận đơn từ file (gate theo quyền)", ()
       expect(screen.queryByRole("link", { name: L.loads.importWaybills })).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("link", { name: LOAD_ID })).not.toBeInTheDocument();
+  });
+});
+
+describe("LoadList — cột Đơn hàng (LOAD-ORDER-0303)", () => {
+  const withOrderAccess = (actor: TestActor): TestActor => ({
+    permissions: [...actor.permissions, ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read],
+  });
+  const order = (n: number) => ({ orderId: `ord-${n}`, orderNumber: `SO-${n}` });
+  const WITH_ORDERS = { ...ROW, orders: [order(1), order(2)] };
+
+  it("hiện số đơn của chuyến thành liên kết sang chi tiết đơn khi người xem mở được màn đơn", async () => {
+    renderList(withOrderAccess(ACTORS.warehouseStaff), "", [WITH_ORDERS]);
+    expect(await screen.findByRole("columnheader", { name: L.loads.ordersColumn })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "SO-1" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.detail("ord-1"),
+    );
+    expect(screen.getByRole("link", { name: "SO-2" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.detail("ord-2"),
+    );
+  });
+
+  it("không đủ quyền mở đơn (thiếu sales-orders:READ) → chỉ là chữ, không liên kết", async () => {
+    const onlyViewPage: TestActor = {
+      permissions: [...ACTORS.warehouseStaff.permissions, ORDER_PERMISSIONS.viewPage],
+    };
+    renderList(onlyViewPage, "", [WITH_ORDERS]);
+    expect(await screen.findByText("SO-1")).toBeInTheDocument();
+    expect(screen.getByText("SO-2")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "SO-1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "SO-2" })).not.toBeInTheDocument();
+  });
+
+  it("nhiều đơn: hiện 2 đơn đầu + '+n', đủ danh sách còn lại ở title", async () => {
+    renderList(ACTORS.warehouseStaff, "", [{ ...ROW, orders: [1, 2, 3, 4, 5].map(order) }]);
+    expect(await screen.findByText("SO-1")).toBeInTheDocument();
+    expect(screen.getByText("SO-2")).toBeInTheDocument();
+    expect(screen.queryByText("SO-3")).not.toBeInTheDocument();
+    expect(screen.getByText("+3")).toHaveAttribute(
+      "title",
+      L.loads.ordersMoreTitle("SO-3, SO-4, SO-5"),
+    );
+  });
+
+  it("BE cũ chưa trả `orders` hoặc chuyến không có đơn → ô trống '—', vẫn hiện chuyến", async () => {
+    const { orders: _omitted, ...legacy } = ROW;
+    renderList(ACTORS.warehouseStaff, "", [legacy as unknown as LoadRow]);
+    expect(await screen.findByRole("link", { name: LOAD_ID })).toBeInTheDocument();
+    expect(screen.queryByText(/^SO-/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+  });
+
+  it("vẫn giữ cột Kế hoạch (liên kết sang kế hoạch xếp xe)", async () => {
+    renderList(ACTORS.warehouseStaff, "", [ftlRow({ orders: [order(1)] })]);
+    expect(await screen.findByRole("link", { name: "LP-2026-0001" })).toHaveAttribute(
+      "href",
+      "/admin/load-plans/lp-1",
+    );
+    expect(screen.getByRole("columnheader", { name: L.ftl.planColumn })).toBeVisible();
   });
 });

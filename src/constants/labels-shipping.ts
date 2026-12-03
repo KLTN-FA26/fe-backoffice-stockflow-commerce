@@ -74,8 +74,12 @@ export const SHIPPING_UI_LABELS = {
     title: "Chuyến xe",
     subtitle:
       "Mỗi chuyến là một xe của kế hoạch xếp xe: đặt xe với hãng, nhập mã vận đơn, quét kiện lên xe, in biên bản, hai bên ký.",
-    searchPlaceholder: "Tìm theo mã chuyến, biển số hoặc mã kế hoạch",
-    searchScope: "Mã chuyến, biển số xe, mã kế hoạch",
+    // BE `search` khớp mã chuyến, biển số, mã kế hoạch, số đơn trên chuyến và mã lô giao (LOAD-ORDER-0303)
+    searchPlaceholder: "Mã chuyến, biển số, mã kế hoạch hoặc mã đơn",
+    searchScope: "Mã chuyến, biển số xe, mã kế hoạch, mã đơn, mã lô giao",
+    ordersColumn: "Đơn hàng",
+    ordersMore: (count: number) => `+${count}`,
+    ordersMoreTitle: (numbers: string) => `Còn: ${numbers}`,
     listCaption: "chuyến xe",
     refetching: "Đang tải lại danh sách chuyến xe",
     openRow: "Mở chuyến",
@@ -131,6 +135,8 @@ export const SHIPPING_UI_LABELS = {
       manifest: "Biên bản bàn giao",
       handover: "Xác nhận bàn giao",
       refresh: "Tải lại",
+      /** Mở phiếu sơ đồ xếp của xe này trong kế hoạch xếp xe (chỉ chuyến có kế hoạch). */
+      viewLayout: "Xem sơ đồ xếp xe",
     },
     /** Dòng "Còn thiếu" dưới nút bàn giao (R7): mỗi lý do khoá nút một dòng. */
     handoverMissing: {
