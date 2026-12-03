@@ -34,7 +34,8 @@ export const producerRefKeys = {
 /** Mọi đơn vị (mọi trạng thái) — Đơn sản xuất cũ có thể trỏ tới đơn vị đã ngừng dùng. Danh mục nhỏ, một trang. */
 export async function fetchProducerDirectory(signal?: AbortSignal): Promise<ProducerRef[]> {
   const { data } = await api.get<unknown>("/producers", {
-    params: { page: 0, size: PAGE_SIZE.masterData },
+    // Ô chọn: theo tên (danh sách màn hình dùng thứ tự mặc định của BE)
+    params: { page: 0, size: PAGE_SIZE.masterData, sort: "name,asc" },
     signal,
   });
   return producerRefPageSchema.parse(data).items;

@@ -115,6 +115,7 @@ export async function listActiveVehicleTypes(signal?: AbortSignal): Promise<Vehi
       status: VEHICLE_TYPE_STATUS.ACTIVE,
       page: 0,
       size: LOAD_PLAN_LIMITS.vehicleTypePickerSize,
+      sort: "name,asc",
     },
     signal,
   });
