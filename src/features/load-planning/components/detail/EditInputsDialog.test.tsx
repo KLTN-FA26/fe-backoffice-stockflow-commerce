@@ -1,0 +1,234 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LOAD_PLAN_ERROR_MESSAGES as ERRORS, UI_LABELS } from "@/constants";
+import { ApiError } from "@/lib/api/error";
+
+import {
+  PLAN_ID,
+  SHIPMENT_ID,
+  VEHICLE_TYPE_ID,
+  candidateFixture,
+  planFixture,
+} from "../../__fixtures__/plans";
+import {
+  LOAD_PLAN_ACTORS as ACTORS,
+  mockLoadPlanApi,
+  renderLoadPlanScreen,
+} from "../../__fixtures__/render-plan";
+import { loadPlanErrorMessage } from "../../errors";
+import { EditInputsDialog } from "./EditInputsDialog";
+
+import type { PlanDetail } from "../../plan-types";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const D = UI_LABELS.loadPlan.dialog.editInputs;
+const PATH = `/fulfillment/load-plans/${PLAN_ID}`;
+const OTHER_TYPE_ID = "33333333-0000-4000-8000-000000000002";
+const SAVED_VERSION = 9;
+
+const typeRow = (vehicleTypeId: string, code: string, name: string) => ({
+  vehicleTypeId,
+  code,
+  name,
+  kind: "PICKUP",
+  innerLengthMm: 1500,
+  innerWidthMm: 1140,
+  innerHeightMm: 500,
+  maxPayloadKg: 800,
+  availableCount: 10,
+  status: "ACTIVE",
+});
+
+/** BE: lưu đầu vào trả bản kế hoạch DRAFT (version tăng), tính xong trả bản PLANNED có xe. */
+function renderDialog(plan: PlanDetail = planFixture()) {
+  const onClose = vi.fn();
+  const onNotice = vi.fn();
+  const spies = mockLoadPlanApi(ACTORS.dispatcher, {
+    get: {
+      [PATH]: () => plan,
+      "/fulfillment/load-plan-candidates": () => [candidateFixture()],
+      "/fulfillment/vehicle-types": () => ({
+        items: [
+          typeRow(VEHICLE_TYPE_ID, "40HC", "Container 40' High Cube"),
+          typeRow(OTHER_TYPE_ID, "TRUCK-2T5", "Xe tải 2,5 tấn"),
+        ],
+        page: 0,
+        size: 100,
+        totalElements: 2,
+        totalPages: 1,
+        hasNext: false,
+        hasPrevious: false,
+      }),
+    },
+    put: { [`${PATH}/inputs`]: () => ({ ...plan, status: "DRAFT", version: SAVED_VERSION }) },
+    post: { [`${PATH}/calculation`]: () => ({ ...plan, version: SAVED_VERSION + 1 }) },
+  });
+  renderLoadPlanScreen(<EditInputsDialog plan={plan} onClose={onClose} onNotice={onNotice} />);
+  return { ...spies, onClose, onNotice };
+}
+
+async function openReady() {
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText(candidateFixture().code);
+  await within(dialog).findByRole("checkbox", { name: "Xe tải 2,5 tấn" });
+  return dialog;
+}
+
+const submitButton = (dialog: HTMLElement) =>
+  within(dialog).getByRole("button", { name: new RegExp(`${D.confirm}|${D.confirming}`) });
+
+describe("EditInputsDialog — nhãn", () => {
+  it("the submit button says it saves and recalculates the vehicles, the description matches", async () => {
+    renderDialog();
+    const dialog = await openReady();
+    expect(D.confirm).toBe("Lưu và tính lại xe");
+    expect(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" })).toBeEnabled();
+    expect(within(dialog).queryByRole("button", { name: "Lưu thay đổi" })).not.toBeInTheDocument();
+    expect(within(dialog).getByText(D.description)).toBeInTheDocument();
+    expect(D.description).toMatch(/tính lại xếp xe ngay/);
+    expect(D.description).not.toMatch(/về bản nháp|cần tính xếp xe lại/);
+  });
+});
+
+describe("EditInputsDialog — chọn sẵn đầu vào hiện tại của kế hoạch", () => {
+  it("opens with the plan's vehicle type, mode and shipment already selected", async () => {
+    const plan = planFixture({ selectionMode: "FEWEST_VEHICLES" });
+    renderDialog(plan);
+    const dialog = await openReady();
+    // Loại xe của kế hoạch: tick; loại khác trong danh mục: không tick
+    expect(within(dialog).getByRole("checkbox", { name: "Container 40' High Cube" })).toBeChecked();
+    expect(within(dialog).getByRole("checkbox", { name: "Xe tải 2,5 tấn" })).not.toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: /Ít xe nhất/ })).toBeChecked();
+    expect(
+      within(dialog).getByRole("checkbox", { name: new RegExp(candidateFixture().code) }),
+    ).toBeChecked();
+  });
+
+  it("a plan computed with 'Xe tải 2,5 tấn' opens with that type ticked (and only it)", async () => {
+    const base = planFixture();
+    const plan = planFixture({
+      vehicleTypes: [
+        {
+          ...base.vehicleTypes[0],
+          vehicleTypeId: OTHER_TYPE_ID,
+          code: "TRUCK-2T5",
+          name: "Xe tải 2,5 tấn",
+        },
+      ],
+    });
+    renderDialog(plan);
+    const dialog = await openReady();
+    expect(within(dialog).getByRole("checkbox", { name: "Xe tải 2,5 tấn" })).toBeChecked();
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Container 40' High Cube" }),
+    ).not.toBeChecked();
+  });
+});
+
+describe("EditInputsDialog — lưu rồi tính lại", () => {
+  it("PUTs the inputs, then POSTs the calculation with the version the save returned, then closes", async () => {
+    const user = userEvent.setup();
+    const { put, post, onClose, onNotice } = renderDialog();
+    const dialog = await openReady();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Xe tải 2,5 tấn" }));
+    await user.click(submitButton(dialog));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0][0]).toBe(`${PATH}/inputs`);
+    expect(put.mock.calls[0][1]).toMatchObject({
+      expectedVersion: 4,
+      shipmentIds: [SHIPMENT_ID],
+      vehicleTypeIds: expect.arrayContaining([VEHICLE_TYPE_ID, OTHER_TYPE_ID]),
+    });
+    expect(post).toHaveBeenCalledTimes(1);
+    // Version của bản lưu (9), không phải bản đã tải trước đó (4)
+    expect(post.mock.calls[0]).toEqual([`${PATH}/calculation`, { expectedVersion: SAVED_VERSION }]);
+    expect(put.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0]);
+    expect(onNotice).toHaveBeenLastCalledWith(null);
+  });
+
+  it("shows the button as pending from the save until the calculation ends, without a gap between the two", async () => {
+    const user = userEvent.setup();
+    const { put, post, onClose } = renderDialog();
+    const dialog = await openReady();
+    let finishSave: () => void = () => {};
+    let finishCalc: () => void = () => {};
+    const saved = { ...planFixture(), status: "DRAFT", version: SAVED_VERSION };
+    put.mockImplementationOnce(
+      () => new Promise((resolve) => (finishSave = () => resolve({ data: saved }))),
+    );
+    post.mockImplementationOnce(
+      () =>
+        new Promise(
+          (resolve) =>
+            (finishCalc = () =>
+              resolve({ data: { ...planFixture(), version: SAVED_VERSION + 1 } })),
+        ),
+    );
+    await user.click(submitButton(dialog));
+    await waitFor(() => expect(submitButton(dialog)).toHaveTextContent(D.confirming));
+    expect(submitButton(dialog)).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Huỷ" })).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
+    finishSave();
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    // Đang tính: vẫn chờ, chưa đóng
+    expect(submitButton(dialog)).toBeDisabled();
+    expect(submitButton(dialog)).toHaveTextContent(D.confirming);
+    expect(onClose).not.toHaveBeenCalled();
+    finishCalc();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("calculation fails: the saved inputs stay (one PUT), the dialog closes and the page notice carries the error", async () => {
+    const user = userEvent.setup();
+    const { put, post, onClose, onNotice } = renderDialog();
+    const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
+    post.mockRejectedValueOnce(failure);
+    const dialog = await openReady();
+    await user.click(submitButton(dialog));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(onNotice).toHaveBeenLastCalledWith(D.calcFailed(loadPlanErrorMessage(failure)));
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("save fails: the dialog stays open with the error, nothing is calculated, and it can be retried", async () => {
+    const user = userEvent.setup();
+    const { put, post, onClose, onNotice } = renderDialog();
+    put.mockRejectedValueOnce(new ApiError(409, "OPTIMISTIC_LOCK", "changed"));
+    const dialog = await openReady();
+    await user.click(submitButton(dialog));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(ERRORS.OPTIMISTIC_LOCK);
+    expect(post).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(submitButton(dialog)).toBeEnabled();
+    await user.click(submitButton(dialog));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("no shipment selected: nothing is sent", async () => {
+    const user = userEvent.setup();
+    const { put, post, onClose } = renderDialog();
+    const dialog = await openReady();
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: new RegExp(candidateFixture().code) }),
+    );
+    await user.click(submitButton(dialog));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

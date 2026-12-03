@@ -240,6 +240,19 @@ export const LOAD_PLAN_UI_LABELS = {
       weight: "Khối lượng (kg)",
       reasonColumn: "Lý do",
       selectToReturn: "Chọn để đưa lại vào xe",
+      /** Chưa có lần tính nào: BE chỉ ghi lý do khi tính xong, nên kế hoạch nháp không có lý do. */
+      notCalculated: "Chưa tính xếp xe",
+      parcelCount: (count: number) => `${count} kiện`,
+      weightEach: (weight: string) => `${weight} kg/kiện`,
+      weightTotal: (weight: string) => `tổng ${weight} kg`,
+      viewCodes: (count: number) => `Xem ${count} mã`,
+      selectedOfGroup: (selected: number, total: number) => `đã chọn ${selected}/${total}`,
+      selectGroupToReturn: (name: string, count: number) =>
+        `Chọn cả ${count} kiện ${name} để đưa lại vào xe`,
+      codesTitle: (name: string, count: number) => `${count} mã kiện: ${name}`,
+      codesDescription: "Mã kiện của các kiện giống nhau này; bấm biểu tượng để sao chép từng mã.",
+      copyAll: (count: number) => `Sao chép cả ${count} mã`,
+      close: "Đóng",
       returnToVehicle: (seq: number) => `Đưa lại vào xe #${seq}`,
       returnHint: "Tính lại riêng xe đang xem, thêm các kiện đã chọn ở khay.",
       kitNote: "Một kiện của bộ kéo theo cả bộ.",
@@ -314,8 +327,12 @@ export const LOAD_PLAN_UI_LABELS = {
     editInputs: {
       title: "Đổi loại xe, chế độ hoặc lô giao",
       description:
-        "Đổi lô giao, loại xe hoặc chế độ. Kế hoạch đã tính sẽ về bản nháp và bỏ các xe hiện có; cần tính xếp xe lại.",
-      confirm: "Lưu thay đổi",
+        "Đổi lô giao, loại xe hoặc chế độ. Hệ thống lưu thay đổi rồi tính lại xếp xe ngay; các xe hiện có được thay bằng kết quả mới.",
+      confirm: "Lưu và tính lại xe",
+      confirming: "Đang lưu và tính lại…",
+      /** Đã lưu đầu vào nhưng tính lỗi: kế hoạch ở bản nháp với đầu vào mới, tính lại bằng nút "Tính xếp xe". */
+      calcFailed: (message: string) =>
+        `Đã lưu thay đổi nhưng chưa tính lại được xe: ${message} Bấm "Tính xếp xe" để thử lại.`,
       inactiveDropped: (codes: string) =>
         `Loại xe ${codes} đã ngừng dùng nên không còn trong lựa chọn; chọn loại xe khác nếu cần.`,
     },
@@ -337,7 +354,6 @@ export const LOAD_PLAN_TOAST_MESSAGES = {
   created: "Đã lập kế hoạch xếp xe",
   calculated: "Đã tính xếp xe",
   vehicleRecalculated: "Đã tính lại xe",
-  inputsSaved: "Đã lưu thay đổi kế hoạch",
   acknowledged: "Đã xác nhận để lại các kiện chưa xếp",
   confirmed: "Đã chốt kế hoạch",
   reopened: "Đã mở lại kế hoạch",

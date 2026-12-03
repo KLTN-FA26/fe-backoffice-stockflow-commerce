@@ -28,6 +28,7 @@ import {
   planAction,
   renderLoadPlanScreen,
 } from "../__fixtures__/render-plan";
+import { loadPlanErrorMessage } from "../errors";
 import { LoadPlanDetail } from "./LoadPlanDetail";
 
 import type { TestActor } from "../__fixtures__/render-plan";
@@ -495,6 +496,60 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
       ?.params;
     expect(params).toMatchObject({ loadPlanId: PLAN_ID });
   });
+
+  it("'Lưu và tính lại xe' saves then recalculates at once with the saved version, and the dialog closes", async () => {
+    const user = userEvent.setup();
+    const { put, post } = renderDetail(
+      ACTORS.dispatcher,
+      planFixture({ status: "DRAFT", vehicles: [], packages: [], packageCount: 0, placedCount: 0 }),
+    );
+    await user.click((await planAction(user, L.actions.editInputs)) as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(candidateFixture().code);
+    await user.click(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" }));
+    await waitFor(() => expect(calls(post, `${PATH}/calculation`)).toHaveLength(1));
+    // The PUT answered version 5 (mock: +1); the calculation carries that, not the 4 read earlier
+    expect(calls(put, `${PATH}/inputs`)[0][1]).toMatchObject({ expectedVersion: 4 });
+    expect(calls(post, `${PATH}/calculation`)[0][1]).toEqual({ expectedVersion: 5 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("a failed recalculation after the save closes the dialog and the page says so, keeping the saved inputs", async () => {
+    const user = userEvent.setup();
+    const { put, post } = renderDetail(
+      ACTORS.dispatcher,
+      planFixture({ status: "DRAFT", vehicles: [], packages: [], packageCount: 0, placedCount: 0 }),
+    );
+    const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
+    post.mockRejectedValueOnce(failure);
+    await user.click((await planAction(user, L.actions.editInputs)) as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(candidateFixture().code);
+    await user.click(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(
+      await screen.findByText(D.editInputs.calcFailed(loadPlanErrorMessage(failure)), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(calls(put, `${PATH}/inputs`)).toHaveLength(1);
+  });
+
+  it("the same flow from the vehicle card's 'Đổi loại xe' reports a failed recalculation on the page", async () => {
+    const user = userEvent.setup();
+    const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
+    const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
+    post.mockRejectedValueOnce(failure);
+    await user.click(await screen.findByRole("button", { name: L.actions.changeVehicle }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(candidateFixture().code);
+    await user.click(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" }));
+    expect(
+      await screen.findByText(D.editInputs.calcFailed(loadPlanErrorMessage(failure)), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
@@ -551,12 +606,20 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
         version,
       });
     const { post } = renderDetail(ACTORS.dispatcher, withTray([a, b], 4));
-    await user.click(await screen.findByRole("checkbox", { name: /PKG-U1/ }));
-    await user.click(screen.getByRole("checkbox", { name: /PKG-U2/ }));
+    // The two identical parcels are one row: each is ticked from the list of its codes
+    await user.click(await screen.findByRole("button", { name: L.unplaced.viewCodes(2) }));
+    const codes = await screen.findByRole("dialog");
+    await user.click(within(codes).getByRole("checkbox", { name: /PKG-U1/ }));
+    await user.click(within(codes).getByRole("checkbox", { name: /PKG-U2/ }));
+    await user.click(within(codes).getByRole("button", { name: L.unplaced.close }));
     // Another recalculation put A on vehicle 1: after the refetch only B is still on the tray
     latest.plan = withTray([{ ...a, vehicleSeq: 1, unplacedReason: null }, b], 5);
     await user.click(screen.getByRole("button", { name: L.actions.recalculate }));
-    await waitFor(() => expect(screen.queryByRole("checkbox", { name: /PKG-U1/ })).toBeNull());
+    // A alone left: the row is B alone (no group any more) and still ticked
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: L.unplaced.viewCodes(2) })).toBeNull(),
+    );
+    expect(await screen.findByRole("checkbox", { name: /PKG-U2/ })).toBeChecked();
     await user.click(screen.getByRole("button", { name: L.unplaced.returnToVehicle(1) }));
     await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(2));
     expect(calls(post, `${PATH}/vehicles/1/recalculation`)[1][1]).toEqual({

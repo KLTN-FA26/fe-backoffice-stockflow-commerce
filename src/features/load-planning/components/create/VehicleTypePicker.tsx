@@ -11,6 +11,7 @@ import { Alert } from "@/components/shared/Alert";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { PlanLoad } from "@/features/load-planning/lib/vehicle-type-fit";
 import type { VehicleTypeOption } from "@/features/load-planning/plan-types";
@@ -45,24 +46,31 @@ function TypeRow({
   const name = vehicleTypeName(type);
   return (
     <li>
-      <label
-        htmlFor={id}
-        // Mã loại xe chỉ ở chú thích khi rê chuột (R3): người đọc thấy tên, không thấy "TRUCK-1T25"
-        title={type.code}
-        className="border-border-default bg-bg-surface hover:bg-bg-subtle flex h-full cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border p-2.5 text-[0.8125rem]"
-      >
-        <Checkbox id={id} aria-label={name} checked={checked} onCheckedChange={onToggle} />
-        <span className="min-w-0">
-          <span className="text-ink-primary flex flex-wrap items-center gap-1.5 font-medium">
-            {name}
-            {recommended && <Badge variant="outline">{L.recommended}</Badge>}
-          </span>
-          <span className="text-ink-tertiary block text-xs">
-            {formatNumber(type.maxPayloadKg)} kg · {formatDecimal(vehicleTypeVolumeM3(type), 1)} m³
-            · {L.availableCount(type.availableCount)}
-          </span>
-        </span>
-      </label>
+      {/* Mã loại xe chỉ ở chú thích khi rê chuột (R3): người đọc thấy tên, không thấy "TRUCK-1T25". Chú thích nằm
+          TRÊN thẻ (không dùng `title` gốc của trình duyệt: nó hiện sát con trỏ và che luôn tên loại xe). */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <label
+            htmlFor={id}
+            className="border-border-default bg-bg-surface hover:bg-bg-subtle flex h-full cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border p-2.5 text-[0.8125rem]"
+          >
+            <Checkbox id={id} aria-label={name} checked={checked} onCheckedChange={onToggle} />
+            <span className="min-w-0">
+              <span className="text-ink-primary flex flex-wrap items-center gap-1.5 font-medium">
+                {name}
+                {recommended && <Badge variant="outline">{L.recommended}</Badge>}
+              </span>
+              <span className="text-ink-tertiary block text-xs">
+                {formatNumber(type.maxPayloadKg)} kg · {formatDecimal(vehicleTypeVolumeM3(type), 1)}{" "}
+                m³ · {L.availableCount(type.availableCount)}
+              </span>
+            </span>
+          </label>
+        </TooltipTrigger>
+        <TooltipContent side="top" align="start" sideOffset={4} className="z-(--z-tooltip)">
+          {type.code}
+        </TooltipContent>
+      </Tooltip>
     </li>
   );
 }
