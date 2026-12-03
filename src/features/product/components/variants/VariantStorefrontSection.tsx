@@ -1,0 +1,202 @@
+"use client";
+
+import { useState } from "react";
+import { Pencil, Store, StoreIcon } from "lucide-react";
+
+import { CATALOG_LISTING_PERMISSIONS, PRODUCT_PERMISSIONS } from "@/constants/permissions";
+import { usePermissionChecker } from "@/lib/auth";
+import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { Button } from "@/components/ui/button";
+
+import { listingErrorMessage } from "../../listing-errors";
+import { listingFormSchema, normalizeSlug } from "../../listing-schemas";
+import { shelfStateOf } from "../../variant-listing-schemas";
+import {
+  useSaveVariantListing,
+  useSetVariantOnShelf,
+  useVariantListing,
+} from "../../variant-listing-queries";
+import { ProductInput, ProductTextarea } from "../form-controls";
+import { Field } from "./Field";
+
+import type { ListingFormValues } from "../../listing-schemas";
+import type { VariantListing, VariantShelfState } from "../../variant-listing-schemas";
+
+const SHELF_LABEL: Record<VariantShelfState, string> = {
+  on: "Đang trên sàn",
+  waiting: "Chờ sản phẩm xuất bản",
+  off: "Chưa lên sàn",
+};
+
+/**
+ * Trang của quy cách trên cửa hàng (kltn-docs 13 BR-18, BR-19; chốt lại 2026-12-02): đường dẫn, SEO và đánh dấu
+ * lên sàn. Quy cách lên sàn khi sản phẩm đã xuất bản, quy cách đang dùng và đã đánh dấu; đánh dấu chỉ cần sản phẩm đã
+ * duyệt (Q13), có ảnh riêng đã đăng, không cần khuôn in (Q14). Gỡ khỏi sàn không ảnh hưởng thiết kế, SKU riêng, báo
+ * giá, đơn. UI-only — backend phải re-check (13 BR-19).
+ */
+export function VariantStorefrontSection({
+  productId,
+  variantId,
+}: {
+  productId: string;
+  variantId: string;
+}) {
+  const can = usePermissionChecker();
+  const query = useVariantListing(productId, variantId);
+  const shelf = useSetVariantOnShelf();
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (query.isLoading) return <p className="text-ink-tertiary text-[0.8125rem]">Đang tải…</p>;
+  if (query.isError || !query.data) {
+    return (
+      <p role="alert" className="text-danger text-[0.8125rem]">
+        {listingErrorMessage(query.error)}
+      </p>
+    );
+  }
+  const listing = query.data;
+  const state = shelfStateOf(listing);
+  // Đánh dấu / gỡ: quyền xuất bản sản phẩm (Q9); slug / SEO: quyền nội dung cửa hàng (13 BR-18).
+  const canShelve = can(PRODUCT_PERMISSIONS.approve) && listing.status !== "OBSOLETE";
+  const canEdit = can(CATALOG_LISTING_PERMISSIONS.update) && listing.status !== "OBSOLETE";
+  const toggle = () => {
+    setError(null);
+    shelf.mutate(
+      { productId, variantId, publish: !listing.published },
+      { onError: (e) => setError(listingErrorMessage(e)) },
+    );
+  };
+  return (
+    <DetailPanel
+      title="Trên cửa hàng"
+      description="Mỗi quy cách là một trang riêng trên cửa hàng: đường dẫn, SEO và đánh dấu lên sàn."
+      actions={
+        <div className="flex gap-2">
+          {canEdit && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="size-3.5" aria-hidden /> Sửa
+            </Button>
+          )}
+          {canShelve && (
+            <Button
+              type="button"
+              size="sm"
+              variant={listing.published ? "outline" : "default"}
+              onClick={toggle}
+              disabled={shelf.isPending}
+            >
+              {listing.published ? (
+                <StoreIcon className="size-3.5" aria-hidden />
+              ) : (
+                <Store className="size-3.5" aria-hidden />
+              )}
+              {listing.published ? "Gỡ khỏi sàn" : "Đánh dấu lên sàn"}
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <FactGrid columns={4}>
+        <Fact label="Trạng thái trên sàn">{SHELF_LABEL[state]}</Fact>
+        <Fact label="Đường dẫn (slug)" mono>
+          {listing.slug}
+        </Fact>
+        <Fact label="Tiêu đề SEO">
+          <span className="line-clamp-3">{listing.seoTitle || "Chưa đặt"}</span>
+        </Fact>
+        <Fact label="Mô tả SEO">
+          <span className="line-clamp-3">{listing.seoDescription || "Chưa đặt"}</span>
+        </Fact>
+      </FactGrid>
+      {state === "waiting" && (
+        <p className="text-ink-secondary mt-4 text-xs">
+          Quy cách đã đánh dấu, sẽ lên sàn khi sản phẩm được xuất bản.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-danger mt-4 text-xs">
+          {error}
+        </p>
+      )}
+      <FormDialog open={editing} onOpenChange={setEditing}>
+        {editing && <VariantListingForm listing={listing} onDone={() => setEditing(false)} />}
+      </FormDialog>
+    </DetailPanel>
+  );
+}
+
+function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDone: () => void }) {
+  const [values, setValues] = useState<ListingFormValues>({
+    slug: listing.slug,
+    seoTitle: listing.seoTitle ?? "",
+    seoDescription: listing.seoDescription ?? "",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const save = useSaveVariantListing();
+  const parsed = listingFormSchema.safeParse(values);
+  const issueOf = (field: keyof ListingFormValues) =>
+    parsed.success ? undefined : parsed.error.issues.find((i) => i.path[0] === field)?.message;
+  const normalized = normalizeSlug(values.slug);
+  return (
+    <FormDialogBody
+      title="Trang quy cách trên cửa hàng"
+      description="Quy cách từng lên sàn thì không đổi được đường dẫn (kltn-docs 13 BR-09)."
+      submitLabel="Lưu"
+      canSubmit={parsed.success}
+      isPending={save.isPending}
+      error={error}
+      onSubmit={() => {
+        if (!parsed.success) return;
+        setError(null);
+        save.mutate(
+          {
+            productId: listing.productId,
+            variantId: listing.variantId,
+            version: listing.version,
+            values: parsed.data,
+          },
+          { onSuccess: onDone, onError: (e) => setError(listingErrorMessage(e)) },
+        );
+      }}
+      onCancel={onDone}
+    >
+      <Field
+        label="Đường dẫn (slug) *"
+        id="variant-slug"
+        hint={
+          listing.slugLocked
+            ? "Đã từng lên sàn: không đổi được"
+            : normalized
+              ? `Sẽ lưu là: ${normalized}`
+              : undefined
+        }
+        error={values.slug ? issueOf("slug") : undefined}
+      >
+        <ProductInput
+          id="variant-slug"
+          value={values.slug}
+          disabled={listing.slugLocked}
+          autoFocus
+          onChange={(e) => setValues((v) => ({ ...v, slug: e.target.value }))}
+          className="font-[family-name:var(--font-mono)]"
+        />
+      </Field>
+      <Field label="Tiêu đề SEO" id="variant-seo-title" error={issueOf("seoTitle")}>
+        <ProductInput
+          id="variant-seo-title"
+          value={values.seoTitle}
+          onChange={(e) => setValues((v) => ({ ...v, seoTitle: e.target.value }))}
+        />
+      </Field>
+      <Field label="Mô tả SEO" id="variant-seo-description" error={issueOf("seoDescription")}>
+        <ProductTextarea
+          id="variant-seo-description"
+          rows={3}
+          value={values.seoDescription}
+          onChange={(e) => setValues((v) => ({ ...v, seoDescription: e.target.value }))}
+        />
+      </Field>
+    </FormDialogBody>
+  );
+}

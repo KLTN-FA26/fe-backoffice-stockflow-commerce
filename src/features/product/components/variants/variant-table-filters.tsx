@@ -22,6 +22,15 @@ export function variantOptionText(row: Variant): string {
 }
 
 /**
+ * Cột "Trên sàn" (kltn-docs 13 BR-19): quy cách đã được đánh dấu lên sàn hay chưa — lên sàn thật khi sản phẩm cũng đã
+ * xuất bản. SKU riêng của khách không lên sàn.
+ */
+export function shelfText(row: Variant): string {
+  if (isCustomerOwnedSku(row)) return "Không lên sàn";
+  return row.publishedAt ? "Đã đánh dấu" : "Chưa đánh dấu";
+}
+
+/**
  * Lọc theo cột của bảng biến thể (trên URL): Mã SKU, Tên (gõ chữ, bỏ dấu), Tuỳ chọn, Trạng thái (chọn
  * một trong các giá trị đang có). Danh sách biến thể BE trả đủ một lần nên lọc ở FE là đúng trên toàn bộ.
  */
@@ -34,6 +43,7 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
   const [name, setName] = useQueryState("vName", parseAsString.withDefault(""));
   const [option, setOption] = useQueryState("vOpt", parseAsString);
   const [status, setStatus] = useQueryState("vStatus", parseAsString);
+  const [shelf, setShelf] = useQueryState("vShelf", parseAsString);
 
   const rows = useMemo(
     () =>
@@ -42,9 +52,10 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
           textIncludes(row.sku, sku) &&
           textIncludes(row.name, name) &&
           (!option || variantOptionText(row) === option) &&
-          (!status || row.status === status),
+          (!status || row.status === status) &&
+          (!shelf || shelfText(row) === shelf),
       ),
-    [variants, sku, name, option, status],
+    [variants, sku, name, option, status, shelf],
   );
 
   const filters = {
@@ -86,7 +97,17 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
         emptyLabel="Không có trạng thái"
       />
     ),
+    shelf: (
+      <HeaderOptionFilter
+        label="trên sàn"
+        value={shelf}
+        options={uniqueOptions(variants.map((r) => [shelfText(r), shelfText(r)]))}
+        onChange={(v) => void setShelf(v)}
+        searchPlaceholder="Tìm…"
+        emptyLabel="Không có lựa chọn"
+      />
+    ),
   };
 
-  return { rows, filters, filtering: Boolean(sku || name || option || status) };
+  return { rows, filters, filtering: Boolean(sku || name || option || status || shelf) };
 }

@@ -47,6 +47,10 @@ export const beVariantSchema = z.object({
    * Trước nằm ở logistics của hồ sơ hàng tồn. Vắng (BE cũ) → true như mặc định của BE.
    */
   rotatable: z.boolean().default(true),
+  /** Trang của quy cách trên cửa hàng (kltn-docs 13 BR-09); vắng với BE cũ. */
+  slug: z.string().nullish(),
+  /** Đã đánh dấu lên sàn từ lúc này (13 BR-19); vắng = chưa đánh dấu. */
+  publishedAt: z.string().nullish(),
 });
 export type Variant = z.infer<typeof beVariantSchema>;
 
