@@ -13,7 +13,7 @@ import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetInventoryMockState } from "@/lib/api/mock-routes-inventory";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import { createMove, getBinSuggestions, getCarton, listCartons } from "./api";
+import { createMove, getBinSuggestions, getCarton } from "./api";
 
 // Each mock request waits ~215 ms (Math.random fixed at 0.05).
 vi.setConfig({ testTimeout: 20_000 });
@@ -215,16 +215,6 @@ describe("carton lookup (mock GET /inventory/stock-packages)", () => {
       status: 404,
       code: "STOCK_PACKAGE_NOT_FOUND",
     });
-  });
-
-  it("IN_STOCK cartons of a location or of a SKU, one page", async () => {
-    const byLocation = await listCartons({ location: "HCM-A02-1-A" });
-    expect(byLocation.items).toHaveLength(8);
-    expect(byLocation.hasNext).toBe(false);
-    const bySku = await listCartons({ sku: "BAG-CUP-2" });
-    expect(bySku.items.every((row) => row.sku === "BAG-CUP-2" && row.status === "IN_STOCK")).toBe(
-      true,
-    );
   });
 });
 

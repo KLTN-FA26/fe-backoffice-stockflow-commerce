@@ -38,7 +38,7 @@ export function withCurrent(
 }
 
 /**
- * Nút lọc trên header bảng thùng — mọi lọc là tham số BE. SKU / vị trí / lô khớp ĐÚNG mã (BE so bằng nhau), placeholder
+ * Nút lọc trên header bảng thùng — mọi lọc là tham số BE. LPN = một phần mã (chung ô tìm chính); SKU / vị trí / lô khớp ĐÚNG mã (BE so bằng nhau), placeholder
  * nói rõ để người dùng không tưởng lọc hỏng khi gõ một phần.
  */
 export function cartonHeaderFilters(
@@ -71,6 +71,16 @@ export function cartonHeaderFilters(
       />
     );
   return {
+    // BE chỉ có một tham số tìm LPN (`q`, một phần mã, ≥ 3 ký tự) → lọc trên header cột LPN dùng chung `q` với ô tìm
+    // chính (gõ ở chỗ nào cũng là một bộ lọc), không phải khớp đúng mã như các cột khác
+    [C.LPN]: (
+      <ColumnFilterButton
+        label={H.lpn}
+        value={state.q}
+        placeholder={L.searchPlaceholder}
+        onChange={(q) => set({ q })}
+      />
+    ),
     [C.PRODUCT]: text(H.product, state.sku, (sku) => set({ sku })),
     [C.WAREHOUSE]: option(
       H.warehouse,

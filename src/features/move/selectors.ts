@@ -52,30 +52,45 @@ export function cartonProblem(carton: Carton, prefix: string): string | null {
   return null;
 }
 
-/** LPN đã ở sẵn vị trí đích — BE từ chối cả lệnh (requireMovableBetween → 422 VALIDATION_FAILED, docs 11 BR-01). */
-export function cartonsAlreadyAt(cartons: readonly ScannedCarton[], toLocation: string): string[] {
+/**
+ * Lỗi vị trí đích của một dòng (docs 11 BR-01), hoặc `null`. Chưa nhập đích không phải lỗi để báo — dòng chỉ chưa gửi
+ * được. UI-only — Backend phải re-check (WarehouseScope.requireLocation, requireMovableBetween → 422).
+ */
+export function destinationProblem(
+  carton: ScannedCarton,
+  toLocation: string,
+  prefix: string,
+): string | null {
   const to = normalizeLocation(toLocation);
-  if (to === "") return [];
-  return cartons
-    .filter((carton) => carton.locationCode && normalizeLocation(carton.locationCode) === to)
-    .map((carton) => carton.lpn);
+  if (to === "") return null;
+  if (warehouseOf(to) !== prefix.toUpperCase())
+    return MOVE_MESSAGES.otherWarehouse(prefix.toUpperCase());
+  if (carton.locationCode && normalizeLocation(carton.locationCode) === to) {
+    return MOVE_MESSAGES.alreadyHere;
+  }
+  return null;
+}
+
+export interface MoveGroup {
+  toLocation: string;
+  lpns: string[];
 }
 
 /**
- * Dữ liệu dẫn xuất của danh sách thùng cho form: vị trí hiện tại (`here`, để đánh dấu trên bản đồ và bỏ khỏi gợi ý),
- * thùng đã ở sẵn đích, tập LPN, và các dòng cần đánh dấu đỏ — thùng ở sẵn đích + thùng BE vừa từ chối (chỉ khi còn trong
- * danh sách).
+ * Bảng lệnh → các lệnh gửi BE: BE nhận MỘT đích cho mỗi lệnh (`MoveStockPackagesRequest.toLocation`), nên các dòng gom
+ * theo đích (chuẩn hoá), giữ thứ tự xuất hiện. "Tất cả hoặc không" (docs 11 BR-07) giữ trong từng nhóm. Dòng chưa có đích
+ * bị bỏ qua.
  */
-export function cartonMarks(
+export function moveGroups(
   cartons: readonly ScannedCarton[],
-  toLocation: string,
-  rejectedLpn: string | undefined,
-) {
-  const here = cartons.flatMap((carton) => (carton.locationCode ? [carton.locationCode] : []));
-  const alreadyAt = cartonsAlreadyAt(cartons, toLocation);
-  const inList = new Set(cartons.map((carton) => carton.lpn));
-  const rejected = rejectedLpn && inList.has(rejectedLpn) ? [rejectedLpn] : [];
-  return { here, alreadyAt, inList, flagged: new Set([...alreadyAt, ...rejected]) };
+  destinations: Readonly<Record<string, string>>,
+): MoveGroup[] {
+  const groups = new Map<string, string[]>();
+  for (const carton of cartons) {
+    const to = normalizeLocation(destinations[carton.lpn] ?? "");
+    if (to !== "") groups.set(to, [...(groups.get(to) ?? []), carton.lpn]);
+  }
+  return [...groups].map(([toLocation, lpns]) => ({ toLocation, lpns }));
 }
 
 /**
@@ -98,23 +113,6 @@ export function destinationCodes(
     .map((place) => normalizeLocation(place.locationCode ?? ""))
     .filter((code) => !skip.has(code));
   return [...new Set(codes)].sort();
-}
-
-/** Ô tìm thùng: mã vị trí của kho tab (`HCM-…`) → lọc theo vị trí, còn lại là SKU. Rỗng → không tìm. */
-export function cartonSearchParams(
-  term: string,
-  prefix: string,
-): { location: string } | { sku: string } | null {
-  const value = term.trim().toUpperCase();
-  if (value === "") return null;
-  return isInWarehouse(value, prefix) ? { location: value } : { sku: value };
-}
-
-/** Thùng của tab: BE liệt kê mọi kho người dùng được phân — bộ tìm chỉ giữ thùng trong kho đang làm việc. */
-export function cartonsInWarehouse(cartons: readonly Carton[], prefix: string): Carton[] {
-  return cartons.filter(
-    (carton) => carton.locationCode && isInWarehouse(carton.locationCode, prefix),
-  );
 }
 
 /** Thùng đã tra → dòng của danh sách sẽ chuyển. */

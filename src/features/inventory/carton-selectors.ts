@@ -27,14 +27,17 @@ export function openTaskHref(
   return ADMIN_ROUTES.warehouseMap.page(warehouseCode, TASK_PATH[task.type](task.id));
 }
 
-/** Vị trí của thùng trên Danh sách vị trí của kho, lọc sẵn đúng mã (`?code=` của `useLocationFilters`). */
+/** Trang chi tiết vị trí của thùng trong tab "Kho" của kho chứa thùng. */
 export function cartonLocationHref(
   warehouseCode: string | null | undefined,
   locationCode: string | null | undefined,
 ): string | null {
   if (!warehouseCode || !locationCode) return null;
-  const page = ADMIN_ROUTES.warehouseMap.page(warehouseCode, WORKSPACE_PATHS.locations);
-  return `${page}?code=${encodeURIComponent(locationCode)}`;
+  // Thẳng trang chi tiết vị trí (thông số, tem, hàng + thùng đang nằm), không qua danh sách lọc theo mã
+  return ADMIN_ROUTES.warehouseMap.page(
+    warehouseCode,
+    WORKSPACE_PATHS.locationDetail(locationCode),
+  );
 }
 
 type MatchFields = {

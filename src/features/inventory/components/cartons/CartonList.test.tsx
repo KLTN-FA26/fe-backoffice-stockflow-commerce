@@ -188,7 +188,7 @@ describe("Thùng hàng (LPN) — danh sách", () => {
     expect(cells.getByText("HCM")).toBeInTheDocument();
     expect(cells.getByRole("link", { name: "HCM-QC01" })).toHaveAttribute(
       "href",
-      "/admin/warehouse-map/HCM/locations?code=HCM-QC01",
+      "/admin/warehouse-map/HCM/locations/HCM-QC01",
     );
     expect(cells.getByRole("link", { name: /Đang kiểm kê · CC-0007/ })).toHaveAttribute(
       "href",

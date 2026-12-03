@@ -5,29 +5,36 @@ import { MOVE_LIMITS, MOVE_QUERY_KEYS } from "@/constants/move";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
-import { getBinSuggestions, getWarehouseLayout, listCartons } from "./api";
+import { getBinSuggestions, getWarehouseLayout, searchCartonOptions } from "./api";
 import { destinationCodes, suggestionLpns } from "./selectors";
 
-type CartonQuery = { location: string } | { sku: string };
-
 export const moveKeys = {
-  // Dưới gốc thùng chung: chuyển, cách ly, điều chỉnh đổi thùng đều làm mới nó.
-  cartons: (query: CartonQuery) =>
-    [MOVE_QUERY_KEYS.stockPackage, MOVE_QUERY_KEYS.cartons, query] as const,
   layout: (warehouseId: string) => [MOVE_QUERY_KEYS.layout, warehouseId] as const,
   // Dưới gốc thùng chung: chuyển / cách ly / cất hàng đổi chỗ trống của bin → gợi ý tự làm mới.
   binSuggestionsAll: () => [MOVE_QUERY_KEYS.stockPackage, MOVE_QUERY_KEYS.binSuggestions] as const,
   binSuggestions: (lpns: readonly string[]) => [...moveKeys.binSuggestionsAll(), lpns] as const,
+  // Dưới gốc thùng chung: chuyển xong thì thùng đổi chỗ → lựa chọn tự làm mới
+  cartonOptions: (warehouseId: string, q: string) =>
+    [MOVE_QUERY_KEYS.stockPackage, "options", warehouseId, q] as const,
 };
 
-/** Bộ tìm thùng (docs 11 §4.1): thùng IN_STOCK theo SKU hoặc theo vị trí; `null` → không tìm. */
-export function useCartonSearch(query: CartonQuery | null, enabled: boolean) {
-  return useQuery({
-    queryKey: moveKeys.cartons(query ?? { sku: "" }),
-    queryFn: ({ signal }) => listCartons(query ?? { sku: "" }, signal),
-    enabled: enabled && query !== null,
+/**
+ * Lựa chọn cho ô LPN của một dòng (chỉ hỏi khi ô đang mở). Gõ thì đợi ngừng gõ (debounce) rồi tìm theo một phần LPN;
+ * lỗi / thiếu quyền chỉ làm danh sách rỗng — vẫn nhập tay được.
+ */
+export function useCartonOptions(warehouseId: string, search: string, enabled: boolean) {
+  const q = useDebouncedValue(search.trim(), MOVE_LIMITS.suggestionsDebounceMs);
+  const query = useQuery({
+    queryKey: moveKeys.cartonOptions(warehouseId, q),
+    queryFn: ({ signal }) => searchCartonOptions(warehouseId, q, signal),
+    enabled,
     retry: false,
   });
+  return {
+    items: query.data?.items ?? [],
+    total: query.data?.totalElements ?? 0,
+    isLoading: query.isLoading,
+  };
 }
 
 /**

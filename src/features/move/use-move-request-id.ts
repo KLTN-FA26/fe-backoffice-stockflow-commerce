@@ -12,17 +12,17 @@ function signature(input: MoveCreateInput): string {
   return `${lpns.join(",")}→${normalizeLocation(input.toLocation)}`;
 }
 
+/** Một id cho mỗi lệnh (tập thùng, đích) — bảng lệnh gửi nhiều lệnh, mỗi đích một lệnh, mỗi lệnh giữ id riêng. */
 export function useMoveRequestId() {
-  const current = useRef<{ signature: string; id: string } | null>(null);
+  const ids = useRef(new Map<string, string>());
   const idFor = useCallback((input: MoveCreateInput) => {
-    const next = signature(input);
-    if (current.current?.signature !== next) {
-      current.current = { signature: next, id: crypto.randomUUID() };
-    }
-    return current.current.id;
+    const key = signature(input);
+    const id = ids.current.get(key) ?? crypto.randomUUID();
+    ids.current.set(key, id);
+    return id;
   }, []);
-  const forget = useCallback(() => {
-    current.current = null;
+  const forget = useCallback((input: MoveCreateInput) => {
+    ids.current.delete(signature(input));
   }, []);
   return { idFor, forget };
 }

@@ -8,6 +8,7 @@ import {
 } from "@/constants";
 import { INVENTORY_SORT_DIRECTIONS, STOCK_STATUSES } from "@/constants/inventory";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useOptionalWorkspaceWarehouse } from "@/lib/workspace";
 
 import type { CartonListParams } from "@/features/inventory/carton-schemas";
 
@@ -48,6 +49,7 @@ const CLEARED = {
  */
 export function useCartonFilters(pageSize: number) {
   const [state, setState] = useQueryStates(PARSERS);
+  const workspace = useOptionalWorkspaceWarehouse();
   const delay = CARTON_LIST_LIMITS.searchDebounceMs;
   const q = useDebouncedValue(state.q, delay);
   const sku = useDebouncedValue(state.sku, delay);
@@ -58,7 +60,8 @@ export function useCartonFilters(pageSize: number) {
     page,
     size: pageSize,
     q,
-    warehouseId: state.warehouse ?? undefined,
+    // Trong tab "Kho": luôn chỉ thùng của kho đó, bỏ qua `?warehouse=` trên link
+    warehouseId: workspace?.id ?? state.warehouse ?? undefined,
     sku,
     location,
     lotNumber: lot,
@@ -73,7 +76,7 @@ export function useCartonFilters(pageSize: number) {
   const hasFilters =
     hasSearch ||
     hasColumnSearch ||
-    state.warehouse !== null ||
+    (!workspace && state.warehouse !== null) ||
     state.stockStatus !== null ||
     state.status !== null;
   return {

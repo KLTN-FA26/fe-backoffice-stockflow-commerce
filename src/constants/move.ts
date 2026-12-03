@@ -8,7 +8,6 @@ import { QUARANTINE_API, QUARANTINE_QUERY_KEYS, STOCK_PACKAGE_API } from "./quar
 export const MOVE_API = {
   move: INVENTORY_API.movements,
   carton: QUARANTINE_API.carton,
-  cartons: STOCK_PACKAGE_API.list,
   layout: (warehouseId: string) => `/warehouses/${encodeURIComponent(warehouseId)}/layout`,
   // BE #412 (PR #450, develop c23a3eee): StockPackageController `GET …/bin-suggestions?lpn=…&lpn=…`
   // (inventory-stock-items:UPDATE) — bin nhận được mọi thùng đang chọn (docs 11 BR-10, docs#46).
@@ -22,7 +21,6 @@ export const MOVE_STAGING_AREA_TYPE = "STAGING" as const;
 
 export const MOVE_QUERY_KEYS = {
   layout: "move-warehouse-layout",
-  cartons: "move-cartons",
   binSuggestions: "move-bin-suggestions",
   // Cache liên module: chuyển thùng đổi sổ kho, tồn theo vị trí, thùng (cách ly) và tem thùng trên bản đồ.
   movements: INVENTORY_QUERY_KEYS.movements,
@@ -37,15 +35,11 @@ export const MOVE_QUERY_KEYS = {
 // BE `MoveStockPackagesRequest`: lpns @NotEmpty @Size(max = 500), mỗi LPN @NotBlank @Size(max = 30);
 // toLocation @NotBlank @Size(max = 64).
 export const MOVE_LIMITS = {
-  /** Số chip bin gợi ý trong bảng lệnh — các bin sau vẫn tô trên bản đồ. */
+  /** Số chip bin gợi ý trong bảng lệnh. */
   suggestionChips: 5,
   lpnsMax: 500,
   lpnLength: 30,
   locationLength: INVENTORY_LIMITS.locationLength,
-  // Một trang thùng của bộ tìm (BE PageResponse; mock và BE cho tối đa 100)
-  cartonsSize: 100,
-  // Gõ tìm thùng: chờ người dùng ngừng gõ (ms)
-  searchDebounceMs: 400,
   // Danh sách thùng đổi (quét liên tiếp): chờ ngừng quét rồi mới hỏi gợi ý bin
   suggestionsDebounceMs: 300,
   // Tên kho = đoạn mã vị trí trước dấu gạch đầu tiên (BE `LocationId.warehouseCode()`).
@@ -66,7 +60,7 @@ export const MOVE_LABELS = {
   scanHelp: "Quét từng thùng — thùng hợp lệ được thêm vào danh sách bên dưới.",
   scanning: "Đang tra thùng…",
   cartonsTitle: "Thùng sẽ chuyển",
-  cartonsEmpty: "Chưa có thùng nào. Quét LPN hoặc tìm thùng bên dưới.",
+  cartonsEmpty: "Chưa có thùng nào. Quét LPN để thêm.",
   cartonsCount: (count: number) => `${count} thùng`,
   lpn: "LPN",
   sku: "SKU",
@@ -75,51 +69,51 @@ export const MOVE_LABELS = {
   currentLocation: "Vị trí hiện tại",
   unverified: "Chưa tra được thùng",
   remove: (lpn: string) => `Bỏ thùng ${lpn}`,
-  toLocation: "Đến vị trí",
+  addRow: "Thêm dòng",
+  lpnInput: "Nhập LPN",
+  lpnPick: "Gõ hoặc chọn LPN",
+  lpnUse: (lpn: string) => `Dùng LPN “${lpn}”`,
+  lpnNone: "Không có thùng khớp trong kho",
+  lpnLoading: "Đang tìm thùng…",
+  lpnFor: (row: number) => `LPN dòng ${row}`,
+  cancelRow: "Bỏ dòng mới",
+  goods: "Hàng",
+  actions: "Thao tác",
+  toLocation: "Chuyển tới",
+  toLocationFor: (lpn: string) => `Vị trí đích của thùng ${lpn}`,
+  otherLocations: "Vị trí khác của kho",
+  applyToEmpty: (code: string) => `Áp ${code} cho các thùng chưa có đích`,
   toLocationHelp: "Không nhận khu tập kết.",
-  // Trang tạo lệnh (thay modal): bảng lệnh 2 bước bên trái, bản đồ chọn đích bên phải
+  // Trang tạo lệnh (thay modal): quét / tìm thùng ở trên, bảng lệnh mỗi thùng một đích ở dưới
   cartonsSection: "Thùng cần chuyển",
-  destinationSection: "Vị trí đích",
   mapSection: "Bản đồ kho",
+  rowNo: "No.",
+  mapRowFor: (lpn: string) => `Chọn đích trên bản đồ cho ${lpn}`,
+  mapTarget: (lpn: string) => `Bấm bản đồ để chọn vị trí đích cho thùng ${lpn}`,
+  mapIdle: "Thêm thùng rồi bấm vào ô Chuyển tới của một dòng để chọn đích trên bản đồ.",
   cancel: "Huỷ",
   currentAt: "Đang ở",
   pieces: (count: number) => `${count} cái`,
   lotOf: (lot: string) => `Lô ${lot}`,
-  destinationEmpty: "Chưa chọn — bấm một khu hoặc kệ trên bản đồ, hoặc chọn bin gợi ý.",
-  clearDestination: "Bỏ chọn",
-  toLocationScan: "Hoặc quét / gõ mã vị trí",
   toLocationPlaceholder: "Gõ hoặc quét mã, vd BDG-A01-1-A",
   toLocationNone: "Không có vị trí dùng được khớp mã này.",
-  finderToggle: "Không có tem LPN? Tìm thùng theo SKU hoặc vị trí",
-  submitNote: (count: number, from: readonly string[], to: string) =>
+  submitNote: (count: number, destinations: number, missing: number) =>
     count === 0
-      ? "Quét thùng và chọn vị trí đích để chuyển."
-      : `${count} thùng · từ ${from.length ? from.join(", ") : "—"} → ${to || "chưa chọn đích"}`,
+      ? "Quét thùng và chọn vị trí đích cho từng thùng để chuyển."
+      : `${count} thùng · ${destinations} vị trí đích${missing ? ` · ${missing} thùng chưa có đích` : ""}`,
   // Bin gợi ý (BE #412, docs 11 BR-10): chỉ để tham khảo, không giữ chỗ
   suggestionsTitle: "Bin gợi ý",
-  suggestionsHint:
-    "Bin nhận được mọi thùng trong danh sách. Chỉ để tham khảo — vẫn quét hoặc chọn vị trí khác được.",
-  suggestionsIdle: "Thêm thùng để xem bin gợi ý.",
   suggestionsLoading: "Đang tìm bin phù hợp…",
-  suggestionsNone: "Không bin nào nhận được tất cả các thùng này.",
   suggestionsOverflow: "Có thể chuyển tạm vào khu OVERFLOW:",
   suggestionsUnavailable: "Không tải được bin gợi ý — vẫn quét hoặc nhập vị trí đích.",
-  chooseOverflow: (code: string) => `Chọn khu ${code}`,
   submit: "Chuyển thùng",
   submitting: "Đang chuyển…",
-  finderTitle: "Tìm thùng",
-  finderSearch: "SKU hoặc mã vị trí",
-  finderHelp: "Nhập SKU để xem thùng của SKU nằm ở đâu, hoặc mã vị trí để xem vị trí đang chứa gì.",
-  finderLoading: "Đang tải thùng…",
-  finderEmpty: "Không có thùng đang trong kho khớp với từ khoá.",
-  finderTruncated: "Chỉ hiện trang đầu — thu hẹp từ khoá để thấy hết.",
-  finderUnavailable: "Không tải được danh sách thùng — bạn vẫn có thể quét LPN.",
-  finderAdd: "Thêm",
-  finderAdded: "Đã thêm",
-  finderReserved: "Giữ chỗ",
-  finderHeld: "Thùng đang giữ cho đơn — chỉ rời vị trí khi lấy hàng",
   resultTitle: "Đã chuyển thùng",
   resultSummary: (count: number, location: string) => `Đã chuyển ${count} thùng tới ${location}.`,
+  // Docs 11 BR-07: tất cả hoặc không trong từng lệnh (mỗi đích một lệnh) — đích lỗi không chặn đích khác
+  failedTitle: "Có thùng chưa chuyển được",
+  failedGroup: (count: number, location: string, detail: string) =>
+    `${count} thùng tới ${location}: ${detail}`,
   recentTitle: "Các lần chuyển gần đây",
   recentEmpty: "Chưa có lần chuyển vị trí nào.",
   recentAll: "Xem sổ kho",
@@ -130,6 +124,8 @@ export const MOVE_LABELS = {
   recentSummarySearch: "Tìm kiếm chính",
   recentSummaryColumnSearch: "Tìm trong cột",
   recentColumnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+  // BE `GET /inventory/movements` không có tham số trạng thái → lọc trên trang đang tải (backoffice-erp-ui A5)
+  recentStatusPageOnly: "Lọc trạng thái chỉ áp cho trang đang xem.",
   recentUnavailable: "Bạn không có quyền xem sổ kho nên không hiện các lần chuyển gần đây.",
   retry: "Thử lại",
   trace: "Mã tra cứu",
@@ -158,8 +154,7 @@ export const MOVE_MESSAGES = {
   // Tab theo kho (spec 2026-11-22): màn chỉ làm việc trong kho đang chọn; docs 11 BR-01 — BE vẫn re-check
   otherWarehouse: (prefix: string) => `Vị trí không thuộc kho ${prefix} đang làm việc.`,
   // Docs 11 BR-01 + BE requireMovableBetween: đích phải khác vị trí hiện tại của từng thùng (422 VALIDATION_FAILED).
-  alreadyThere: (lpns: string) =>
-    `Thùng ${lpns} đã ở sẵn vị trí đích — bỏ thùng hoặc chọn vị trí khác.`,
+  alreadyHere: "Thùng đang ở sẵn vị trí này — chọn vị trí khác.",
   // Kết quả quét từng thùng (docs 11 §4.1 bước 1)
   scanned: (lpn: string) => `Đã thêm thùng ${lpn}.`,
   duplicate: (lpn: string) => `Thùng ${lpn} đã có trong danh sách.`,

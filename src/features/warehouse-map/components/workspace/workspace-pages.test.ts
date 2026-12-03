@@ -12,7 +12,7 @@ const pathsOf = (group: "operations" | "map") =>
   WORKSPACE_PAGES.filter((page) => page.group === group).map((page) => page.path);
 
 describe("WORKSPACE_PAGES — thứ tự theo luồng kho", () => {
-  it("Vận hành: nhận → cất (gồm chuyến cất) → lấy → kiểm thùng → cất lại → di chuyển → kiểm kê → tồn kho", () => {
+  it("Vận hành: nhận → cất (gồm chuyến cất) → lấy → kiểm thùng → cất lại → di chuyển → kiểm kê → tồn kho → thùng hàng", () => {
     expect(pathsOf("operations")).toEqual([
       WORKSPACE_PATHS.receiving,
       WORKSPACE_PATHS.putaway,
@@ -22,6 +22,7 @@ describe("WORKSPACE_PAGES — thứ tự theo luồng kho", () => {
       WORKSPACE_PATHS.moves,
       WORKSPACE_PATHS.cycleCounts,
       WORKSPACE_PATHS.stock,
+      WORKSPACE_PATHS.cartons,
     ]);
   });
 
