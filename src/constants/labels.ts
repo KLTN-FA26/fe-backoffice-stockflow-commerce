@@ -339,9 +339,9 @@ export const UI_LABELS = {
   fulfillment: {
     pickingTitle: "Lấy hàng",
     pickingSubtitle: "Nhiệm vụ lấy hàng theo đơn: gán nhân viên, bắt đầu và hoàn tất lấy hàng.",
-    packingTitle: "Kiểm thùng & dán nhãn giao hàng",
+    packingTitle: "Kiểm thùng",
     packingSubtitle:
-      "Quét LPN từng thùng, dán nhãn giao hàng, loại thùng hư hỏng và hoàn tất thành lô giao.",
+      "Quét LPN và mã nhãn vận chuyển từng thùng, loại thùng hư hỏng và hoàn tất thành lô giao.",
     notFoundTitle: "Không tìm thấy nhiệm vụ lấy hàng",
     // BE trả 404 (không phải 403) khi task không được gán cho người gọi
     notFoundDescription:
