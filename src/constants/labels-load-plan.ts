@@ -232,6 +232,8 @@ export const LOAD_PLAN_UI_LABELS = {
     needsRecalculationAlert:
       "Có xe vừa bị bỏ kiện (gỡ lô giao hoặc đơn bị huỷ): tính lại xe đó trước khi chốt.",
     vehicleSwitcher: "Chọn xe",
+    /** Tên truy cập của nút "▾" trong thanh thao tác của xe (nút split). */
+    vehicleMoreActions: "Thao tác khác với xe",
     vehicleTitle: (seq: number, code: string) => `Xe #${seq} · ${code}`,
     vehicleWeightFill: "Tải trọng",
     unplaced: {
