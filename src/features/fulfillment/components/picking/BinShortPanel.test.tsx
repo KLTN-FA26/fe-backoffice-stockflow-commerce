@@ -44,14 +44,18 @@ const shortOk =
 
 function renderPanel(
   postRoutes: Record<string, RouteHandler>,
-  props: { lines?: typeof LINES; scannedLocation?: string | null } = {},
+  props: {
+    lines?: typeof LINES;
+    scannedLocation?: string | null;
+    scope?: React.ComponentProps<typeof BinShortPanel>["scope"];
+  } = {},
 ) {
   const onDone = vi.fn();
   const api = mockFulfillmentApi(IDENTITIES.warehouseStaff, {}, postRoutes);
   renderFulfillmentScreen(
     <BinShortPanel
       taskId={TASK_ID}
-      location={BIN}
+      scope={props.scope ?? { kind: "bin", location: BIN }}
       lines={props.lines ?? LINES}
       scannedLocation={props.scannedLocation ?? null}
       onDone={onDone}
@@ -126,6 +130,38 @@ describe("Báo thiếu theo bin trong hộp quét (issue #420, docs 07 §4.4 bư
     expect(await screen.findByLabelText(L.shortScanLocation)).toBeInTheDocument();
     expect(post).toHaveBeenCalledOnce();
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("theo kệ: thùng ở nhiều bin, quét tem một bin bất kỳ của kệ → mỗi thùng gửi đúng bin của nó", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(toast, "success").mockImplementation(() => "");
+    const OTHER_BIN = "HN-A01-02-01-B";
+    const shelfDtos = [DTOS[0], { ...DTOS[1], locationCode: OTHER_BIN }] as typeof DTOS;
+    const { post, onDone } = renderPanel(
+      Object.fromEntries(shelfDtos.map((dto) => [linePath(dto.lineId, "short"), shortOk(dto)])),
+      { lines: shelfDtos.map(toPickLine), scope: { kind: "shelf", shelf: "A01" } },
+    );
+    // Mỗi thùng ghi bin để đối chiếu tem
+    expect(screen.getByText(OTHER_BIN)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.binShort.selectAll }));
+    await scanCode(user, L.shortScanLocation, OTHER_BIN);
+    await user.click(reasonButton("NOT_FOUND"));
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(post.mock.calls.map(([url, body]) => [url, body])).toEqual([
+      [linePath(PICK_LINE_1, "short"), { locationCode: BIN, reason: "NOT_FOUND" }],
+      [linePath(PICK_LINE_2, "short"), { locationCode: OTHER_BIN, reason: "NOT_FOUND" }],
+    ]);
+  });
+
+  it("theo kệ: quét tem không thuộc kệ → báo ngay, nút lý do khoá", async () => {
+    const user = userEvent.setup();
+    const { post } = renderPanel(allRoutes(), { scope: { kind: "shelf", shelf: "A01" } });
+    await scanCode(user, L.shortScanLocation, "HN-Z99-01-01-A");
+    expect((await screen.findAllByText(L.binShort.shelfScanWrong("A01"))).length).toBeGreaterThan(
+      0,
+    );
+    expect(reasonButton("NOT_FOUND")).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("bin một thùng → tick sẵn, không có 'chọn tất cả'", () => {

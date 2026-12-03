@@ -24,6 +24,11 @@ const ROUTE_PATH = `${TASK_PATH}/route`;
 const picking = () => apiTask({ pickStatus: "PICKING" });
 const routeList = async () =>
   (await screen.findByRole("heading", { name: R.title })).closest("section") as HTMLElement;
+/** Nút điểm dừng trong danh sách lộ trình (chờ tải xong) — khối còn nút "Chọn lại thùng". */
+const stopButtons = async (section: HTMLElement) => {
+  await within(section).findByRole("button", { name: new RegExp(`^${R.stop(1)} — `) });
+  return within(section).getAllByRole("button", { name: /^Điểm dừng \d+ — / });
+};
 const routeCalls = (get: { mock: { calls: unknown[][] } }) =>
   get.mock.calls.filter(([url]) => url === ROUTE_PATH).length;
 
@@ -52,7 +57,7 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     };
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route, searchParams: WALK_ALL });
     const section = await routeList();
-    const buttons = await within(section).findAllByRole("button");
+    const buttons = await stopButtons(section);
     expect(buttons.at(-1)).toHaveTextContent(R.noMap);
     expect(buttons[0]).not.toHaveTextContent(R.noMap);
   });
@@ -61,7 +66,7 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     const route = () => routeOf(apiPickLines()).map((s) => ({ ...s, x: 3, y: 1 }));
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route, searchParams: WALK_ALL });
     const section = await routeList();
-    const buttons = await within(section).findAllByRole("button");
+    const buttons = await stopButtons(section);
     expect(buttons.length).toBeGreaterThan(1);
     for (const button of buttons) expect(button).not.toHaveTextContent(R.noMap);
   });

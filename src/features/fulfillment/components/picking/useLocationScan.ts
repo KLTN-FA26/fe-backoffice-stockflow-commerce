@@ -18,31 +18,37 @@ export function useLocationScan({
   reject,
   serverMessage,
   serverSeq = 0,
+  mismatchMessage,
 }: {
-  expected: string;
+  /** Mã đúng — nhiều mã khi quét tem một bin bất kỳ của kệ (báo thiếu theo kệ). */
+  expected: string | readonly string[];
   /** Vị trí đã nhận (rỗng = chưa quét). */
   current: string;
   accept: (canonicalCode: string) => void;
   reject?: () => void;
   serverMessage?: string;
   serverSeq?: number;
+  /** Câu báo khi quét sai — mặc định nêu vị trí đúng của dòng. */
+  mismatchMessage?: string;
 }) {
   const [wrong, setWrong] = useState<ScanFeedback | null>(null);
   const [seq, setSeq] = useState(0);
 
+  const codes = typeof expected === "string" ? [expected] : expected;
   const onScan = (code: string) => {
-    if (!sameScannedCode(code, expected)) {
+    const match = codes.find((candidate) => sameScannedCode(code, candidate));
+    if (!match) {
       setSeq((n) => n + 1);
       setWrong({
         tone: "danger",
-        message: PICK_LINE_ERROR_MESSAGES.locationMismatch(expected),
+        message: mismatchMessage ?? PICK_LINE_ERROR_MESSAGES.locationMismatch(codes[0] ?? ""),
         seq: seq + 1,
       });
       reject?.();
       return;
     }
     setWrong(null);
-    accept(expected);
+    accept(match);
   };
 
   const feedback: ScanFeedback | null = current

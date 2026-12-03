@@ -35,7 +35,8 @@ export function useBinShortReport(taskId: string) {
     return created;
   };
 
-  async function submit(lines: readonly PickLine[], locationCode: string, reason: ShortPickReason) {
+  /** Mỗi thùng gửi đúng mã bin của nó (BE kiểm vị trí theo từng dòng) — báo theo kệ gồm thùng ở nhiều bin. */
+  async function submit(lines: readonly PickLine[], reason: ShortPickReason) {
     setPending(true);
     setErrors({});
     setLocationError(null);
@@ -44,7 +45,7 @@ export function useBinShortReport(taskId: string) {
     let locationRejected = false;
     for (const line of lines) {
       const attempt = attemptOf(line.lineId);
-      const values = { locationCode, reason };
+      const values = { locationCode: line.locationCode, reason };
       const idempotencyKey = attempt.keyFor({ lineId: line.lineId, ...values });
       try {
         await report.mutateAsync({ taskId, lineId: line.lineId, values, idempotencyKey });

@@ -80,6 +80,11 @@ export const PICK_LINE_LABELS = {
   lpnHintBin: "Quét LPN của thùng nào trong bin này trước cũng được — SKU hay mã vạch không được.",
   binShort: {
     title: (location: string) => `Báo thiếu thùng ở ${location}`,
+    shelfTitle: (shelf: string) => `Báo thiếu thùng ở kệ ${shelf}`,
+    shelfAction: (shelf: string) => `Báo thiếu ở kệ ${shelf}`,
+    shelfScanHint: (shelf: string) => `Quét tem một bin bất kỳ của kệ ${shelf}.`,
+    shelfScanWrong: (shelf: string) =>
+      `Mã này không phải bin của kệ ${shelf} — quét tem trên kệ ${shelf}.`,
     hint: "Tick các thùng không lấy được rồi bấm lý do. Đơn tạm giữ tới khi quản lý kho phân bổ lại.",
     selectAll: "Bin trống — chọn tất cả",
     back: "Quay lại quét",

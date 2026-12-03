@@ -5,11 +5,18 @@ import { UI_LABELS } from "@/constants";
 import { BinLabel } from "./BinLabel";
 
 import type { RouteMapTarget } from "../../route-line";
+import type { ReactNode } from "react";
 import type { LayoutShelf } from "@/features/warehouse-map/types";
 
 const R = UI_LABELS.warehouseMap.route;
 const P = UI_LABELS.warehouseMap.panel;
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
+
+/** Kệ đang mở trong khung — mã kệ + các bin cần tới của nó (cho nút hành động cả kệ). */
+export interface RouteShelfRef {
+  code: string;
+  binCodes: readonly string[];
+}
 
 /** Bin cần tới: viền xanh quanh tem + số điểm dừng; bin khác giữ tem thường. */
 const TARGET_RING = "ring-dot-info rounded-(--r-sm) ring-2";
@@ -22,24 +29,34 @@ export function RouteShelfBins({
   shelf,
   targets,
   onTargetClick,
+  shelfAction,
 }: {
   shelf: LayoutShelf;
   targets: readonly RouteMapTarget[];
   /** Bấm bin cần tới (vd mở hộp quét của thùng ở bin đó); vắng → chỉ xem. */
   onTargetClick?: (locationCode: string) => void;
+  /** Nút hành động cả kệ (vd báo thiếu nhiều thùng của kệ) — chỉ hiện khi kệ có bin cần tới. */
+  shelfAction?: (shelf: RouteShelfRef) => ReactNode;
 }) {
   const byCode = new Map(targets.map((target) => [target.locationCode, target]));
   const levels = [...shelf.levels].sort((a, b) => b.levelIndex - a.levelIndex);
-  const count = levels.flatMap((l) => l.bins).filter((b) => byCode.has(b.locationCode)).length;
+  const targetCodes = levels
+    .flatMap((l) => l.bins)
+    .map((b) => b.locationCode)
+    .filter((code) => byCode.has(code));
+  const count = targetCodes.length;
   return (
     <section
       aria-label={R.shelfTitle(shelf.code)}
       className="border-border-default bg-bg-surface space-y-2 rounded-(--card-radius) border p-3"
     >
-      <h4 className="text-ink-primary text-[0.8125rem] font-semibold">
-        {R.shelfTitle(shelf.code)}
-        <span className="text-ink-secondary ml-2 font-normal">{R.shelfCount(count)}</span>
-      </h4>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-ink-primary text-[0.8125rem] font-semibold">
+          {R.shelfTitle(shelf.code)}
+          <span className="text-ink-secondary ml-2 font-normal">{R.shelfCount(count)}</span>
+        </h4>
+        {count > 0 && shelfAction?.({ code: shelf.code, binCodes: targetCodes })}
+      </div>
       <ol className="space-y-1.5">
         {levels.map((level) => (
           <li key={level.id} className="flex items-start gap-2">

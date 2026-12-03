@@ -16,6 +16,8 @@ import { RouteOverlay } from "./RouteOverlay";
 import { RouteShelfBins } from "./RouteShelfBins";
 
 import type { RouteMapPath } from "./RouteOverlay";
+import type { RouteShelfRef } from "./RouteShelfBins";
+import type { ReactNode } from "react";
 
 const R = UI_LABELS.warehouseMap.route;
 /** Khung bản đồ cố định trong cột trái trang chi tiết (420px) — đủ thấy cả kho ở zoom vừa khung. */
@@ -51,11 +53,14 @@ export function WarehouseRouteMap({
   warehouseId,
   path,
   onTargetClick,
+  shelfAction,
 }: {
   warehouseId: string;
   path: RouteMapPath;
   /** Bấm bin cần tới trong khung kệ. */
   onTargetClick?: (locationCode: string) => void;
+  /** Nút hành động cả kệ trong khung kệ. */
+  shelfAction?: (shelf: RouteShelfRef) => ReactNode;
 }) {
   const canRead = useCan(WAREHOUSE_LOCATION_PERMISSIONS.read);
   const layout = useWarehouseLayout(warehouseId, canRead);
@@ -98,7 +103,12 @@ export function WarehouseRouteMap({
       </div>
       {targets.length > 0 &&
         (shelf ? (
-          <RouteShelfBins shelf={shelf} targets={targets} onTargetClick={onTargetClick} />
+          <RouteShelfBins
+            shelf={shelf}
+            targets={targets}
+            onTargetClick={onTargetClick}
+            shelfAction={shelfAction}
+          />
         ) : (
           <p className={NOTE_CLASS}>{R.shelfHint}</p>
         ))}

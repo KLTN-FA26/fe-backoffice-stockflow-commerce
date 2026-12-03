@@ -18,11 +18,21 @@ import type { ReactNode } from "react";
 const L = PICK_LINE_LABELS.route;
 
 /** Bản đồ lộ trình do trang ghép vào (feature bản đồ kho) — vắng thì chỉ có danh sách điểm dừng. */
+/** Kệ đang mở trên bản đồ (cùng hình dạng `RouteShelfRef` của bản đồ kho). */
+export interface PickShelfRef {
+  code: string;
+  binCodes: readonly string[];
+}
+
 export type PickRouteMapSlot = (
   warehouseId: string,
   path: PickRoutePath,
-  /** Bấm bin cần tới trên bản đồ. */
-  onTargetClick?: (locationCode: string) => void,
+  handlers?: {
+    /** Bấm bin cần tới trên bản đồ. */
+    onTargetClick?: (locationCode: string) => void;
+    /** Nút hành động cả kệ (báo thiếu nhiều thùng của kệ). */
+    shelfAction?: (shelf: PickShelfRef) => ReactNode;
+  },
 ) => ReactNode;
 
 /**
