@@ -118,6 +118,8 @@ export const deliveryFailureCaseSchema = z
     terminationFeeBearer,
     carrierClaim: z.boolean().nullish(),
     readyForRelease: z.boolean().nullish(),
+    /** Giao lại chuyến riêng, mọi thùng còn ở khu xuất → phát hành là lấy luôn tại chỗ, đơn ở khâu kiểm thùng (03/12/2026). */
+    straightToCheck: z.boolean().nullish(),
     releasedAt: z.string().nullish(),
     releasedByName: z.string().nullish(),
     redeliveryShipmentId: z.string().nullish(),
@@ -181,6 +183,7 @@ export const deliveryFailureCaseSchema = z
     terminationFeeBearer: dto.terminationFeeBearer ?? null,
     carrierClaim: dto.carrierClaim ?? false,
     readyForRelease: dto.readyForRelease ?? false,
+    straightToCheck: dto.straightToCheck ?? false,
     releasedAt: dto.releasedAt ?? null,
     releasedByName: dto.releasedByName ?? null,
     redeliveryShipmentId: dto.redeliveryShipmentId ?? null,

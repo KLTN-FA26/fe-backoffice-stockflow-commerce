@@ -18,7 +18,8 @@ const L = DELIVERY_FAILURE_CASE_LABELS;
 
 /**
  * Một ca hàng hoàn về trong khối của chi tiết đơn (§2.B): phiếu (hoặc "Hàng đang về kho"), trạng thái + huy hiệu quá hạn /
- * hợp đồng chưa có điều khoản, thông số, phí, câu giải thích các trường hợp đặc biệt (§4), và nút theo `decisionOptions`.
+ * hợp đồng chưa có điều khoản và nút theo `decisionOptions` ở góc trên bên phải; dưới là thông số, phí, câu giải thích các
+ * trường hợp đặc biệt (§4).
  */
 export function DeliveryFailureCaseItem({
   failure,
@@ -41,9 +42,16 @@ export function DeliveryFailureCaseItem({
             : L.status.awaitingReceipt}
         </span>
         <DeliveryFailureFlags failure={failure} />
-        <span className="ml-auto">
-          <DeliveryFailureStatus failure={failure} />
-        </span>
+        <DeliveryFailureStatus failure={failure} />
+        {/* Nút quyết định của Sale ở góc trên bên phải thẻ (03/12/2026): không lẫn dưới các thông số. */}
+        <div className="ml-auto">
+          <DeliveryFailureCaseActions
+            failure={failure}
+            cases={cases}
+            currency={order.currency}
+            can={can}
+          />
+        </div>
       </div>
       <DeliveryFailureCaseFacts failure={failure} />
       <DeliveryFailureFeeFacts
@@ -59,12 +67,6 @@ export function DeliveryFailureCaseItem({
       {failure.carrierClaim && (
         <p className="text-ink-secondary text-xs">{DELIVERY_FAILURE_LABELS.section.carrierClaim}</p>
       )}
-      <DeliveryFailureCaseActions
-        failure={failure}
-        cases={cases}
-        currency={order.currency}
-        can={can}
-      />
     </li>
   );
 }

@@ -92,11 +92,14 @@ export function LifecycleSteps({
   label,
   steps,
   current,
+  notes,
 }: {
   label: string;
   steps: readonly string[];
   /** Chỉ số bước hiện tại; bằng `steps.length` = đã qua hết. */
   current: number;
+  /** Ghi chú chữ đỏ dưới một bước (chỉ số bước → chữ) — trang quyết định nội dung, component không biết nghiệp vụ. */
+  notes?: Readonly<Record<number, string>>;
 }) {
   return (
     <ol aria-label={label} className="flex min-w-0 flex-wrap items-center gap-y-2">
@@ -117,17 +120,24 @@ export function LifecycleSteps({
                       : "bg-bg-muted ring-border-strong ring-1",
                 )}
               />
-              <span
-                className={cn(
-                  "text-[0.8125rem] whitespace-nowrap",
-                  active
-                    ? "text-ink-primary font-semibold"
-                    : done
-                      ? "text-ink-secondary"
-                      : "text-ink-tertiary",
+              <span className="flex flex-col">
+                <span
+                  className={cn(
+                    "text-[0.8125rem] whitespace-nowrap",
+                    active
+                      ? "text-ink-primary font-semibold"
+                      : done
+                        ? "text-ink-secondary"
+                        : "text-ink-tertiary",
+                  )}
+                >
+                  {step}
+                </span>
+                {notes?.[index] && (
+                  <span className="text-danger text-xs leading-tight font-medium whitespace-nowrap">
+                    {notes[index]}
+                  </span>
                 )}
-              >
-                {step}
               </span>
             </span>
             {index < steps.length - 1 && (
