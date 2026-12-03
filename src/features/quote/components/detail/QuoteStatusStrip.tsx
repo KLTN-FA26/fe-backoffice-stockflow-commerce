@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FilePlus2, MessageSquare, Pencil } from "lucide-react";
+import { FilePlus2, FileSignature, MessageSquare, Pencil } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -59,7 +59,7 @@ function hasPriceReviewNotice(quote: Quote): boolean {
 
 /**
  * Dải thông báo DUY NHẤT của trang báo giá (GIAO-DIEN §2.2; Fiori message strip: một dải mỗi vùng, không xếp chồng). Lấy
- * điều quan trọng nhất theo thứ tự: khách yêu cầu sửa (bản nháp sửa, kèm lý do chặn gửi) > bị chặn gửi > duyệt giá > lý do huỷ > báo giá cũ > đã tạo đơn >
+ * điều quan trọng nhất theo thứ tự: khách yêu cầu sửa (bản nháp sửa, kèm lý do chặn gửi) > bị chặn gửi > đã tạo đơn > duyệt giá > lý do huỷ > báo giá cũ >
  * bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm.
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
@@ -127,6 +127,34 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
         <span className="whitespace-pre-line">{quote.customerFeedback}</span>
       </Strip>
     );
+  if (quote.convertedOrder)
+    // Đã tạo đơn đứng trước dải duyệt giá: báo giá đã thành đơn thì việc tiếp theo là hợp đồng của đơn (14 §4.3 bước 8),
+    // dải "giá đã được duyệt" của bản này không còn gì để làm nên không được che lối đi đó.
+    return (
+      <Strip
+        tone="positive"
+        action={
+          <span className="flex shrink-0 gap-2">
+            <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+              <Link href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}>Mở đơn</Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}
+            >
+              <Link href={ADMIN_ROUTES.orders.contract(quote.convertedOrder.orderId)}>
+                <FileSignature className="size-3.5" aria-hidden="true" /> Hợp đồng
+              </Link>
+            </Button>
+          </span>
+        }
+      >
+        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span> —{" "}
+        <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>. Bước tiếp
+        theo: lập và ký hợp đồng trên đơn.
+      </Strip>
+    );
   if (hasPriceReviewNotice(quote)) return <PriceReviewNotice quote={quote} />;
   if (quote.cancellationReason)
     return (
@@ -136,20 +164,6 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     );
   if (quote.legacy)
     return <Strip tone="info">Báo giá cũ — chỉ xem. Cần bán: lập báo giá mới.</Strip>;
-  if (quote.convertedOrder)
-    return (
-      <Strip
-        tone="positive"
-        action={
-          <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
-            <Link href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}>Mở đơn</Link>
-          </Button>
-        }
-      >
-        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span> —{" "}
-        <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>
-      </Strip>
-    );
   return (
     <Strip
       tone="info"
