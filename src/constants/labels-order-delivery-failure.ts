@@ -88,7 +88,7 @@ export const DELIVERY_FAILURE_LABELS = {
       "Hồ sơ giao thất bại chờ bạn quyết sẽ hiện ở đây. Chọn trạng thái “Tất cả” để xem lịch sử.",
   },
   loadFailed: "Không tải được danh sách lô hàng hoàn về.",
-  caption: (shown: number) => `${shown} hồ sơ, mới nhất trước`,
+  caption: (shown: number) => `${shown} lô`,
   /** Toolbar + lọc trên header cột (data-table-mode-a §2, §4.1). Danh sách tải một lần (≤ `listLimit`). */
   list: {
     search: "Tìm mã đơn, phiếu nhận hàng hoàn, lý do, ghi chú…",
@@ -98,7 +98,7 @@ export const DELIVERY_FAILURE_LABELS = {
     reasonSearch: "Tìm lý do…",
     reasonEmpty: "Không có lý do",
     noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
-    filteredCaption: (shown: number, total: number) => `${shown} / ${total} hồ sơ khớp bộ lọc`,
+    filteredCaption: (shown: number, total: number) => `${shown} / ${total} lô khớp bộ lọc`,
     /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
     overdue: "Quá hạn trả lời",
     overdueChip: "Quá hạn",

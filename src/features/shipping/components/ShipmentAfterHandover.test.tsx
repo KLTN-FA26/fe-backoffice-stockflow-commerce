@@ -10,6 +10,7 @@ import {
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
+import { clickAction, visibleActions } from "../__fixtures__/header-actions";
 import { apiShipment } from "../__fixtures__/load";
 import {
   SHIPPING_ACTORS as ACTORS,
@@ -28,6 +29,7 @@ afterEach(() => vi.restoreAllMocks());
 const PATH = "/fulfillment/shipments/shp-1";
 const A = UI_LABELS.shipping.afterHandover;
 const C = A.reasonCorrection;
+const L = UI_LABELS.shipping.shipment;
 const MANAGER: TestActor = {
   permissions: [
     ...ACTORS.warehouseManager.permissions,
@@ -92,6 +94,10 @@ function render(actor: TestActor, data: Shipment, correct?: (body: unknown) => S
 describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, sửa lý do thất bại", () => {
   it("docs 09 BR-02: mỗi bước ghi tay hiện người ghi; dòng cũ do webhook không có người ghi và không hiện chữ webhook", async () => {
     render(ACTORS.viewOnly, returned());
+    // Lịch sử là một dòng thu gọn "Lịch sử (n)", đóng mặc định
+    await screen.findByRole("heading", { name: /^SO-1-S1$/ });
+    expect(screen.queryByText(/Packer/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: L.historyRow(4) }));
     expect(await screen.findAllByText(/Quản lý kho/)).toHaveLength(2);
     expect(screen.getByText(/Packer/)).toBeInTheDocument();
     expect(screen.queryByText(/webhook/i)).not.toBeInTheDocument();
@@ -99,8 +105,7 @@ describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, 
 
   it("chỉ người có quyền sửa tay kết quả giao thấy nút; lô chưa thất bại thì không", async () => {
     render(ACTORS.warehouseManager, returned());
-    await screen.findAllByText(/Quản lý kho/);
-    expect(screen.queryByRole("button", { name: C.button })).not.toBeInTheDocument();
+    expect(await visibleActions(userEvent.setup())).not.toContain(C.button);
   });
 
   it("lô đang giao không có nút sửa lý do", async () => {
@@ -110,8 +115,7 @@ describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, 
         shipment: { ...returned().shipment, status: "HANDED_OVER", failureReason: null },
       }),
     );
-    await screen.findAllByText(/Quản lý kho/);
-    expect(screen.queryByRole("button", { name: C.button })).not.toBeInTheDocument();
+    expect(await visibleActions(userEvent.setup())).not.toContain(C.button);
   });
 
   it("sửa lý do: bắt buộc lý do sửa → POST {failureReason, reason}; 409 SHIPMENT_FAILURE_REASON_LOCKED hiện trong hộp thoại", async () => {
@@ -130,7 +134,7 @@ describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, 
       ],
     });
     const { post } = render(MANAGER, returned(), () => fixed);
-    await user.click(await screen.findByRole("button", { name: C.button }));
+    await clickAction(user, C.button);
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: "Khách từ chối nhận" }));
     const save = within(dialog).getByRole("button", { name: C.confirm });
@@ -151,7 +155,7 @@ describe("Lô giao sau bàn giao — lịch sử bước do Quản lý kho ghi, 
     expect(screen.getByText(/Hãng gọi lại: khách từ chối/)).toBeInTheDocument();
 
     post.mockRejectedValueOnce(new ApiError(409, "SHIPMENT_FAILURE_REASON_LOCKED", "en"));
-    await user.click(screen.getByRole("button", { name: C.button }));
+    await clickAction(user, C.button);
     const again = await screen.findByRole("dialog");
     await user.click(within(again).getByRole("radio", { name: "Hàng hư hỏng" }));
     await user.type(within(again).getByLabelText(new RegExp(C.reasonLabel)), "x");
@@ -171,8 +175,14 @@ describe("RTM-RTDCANCEL — QLK huỷ lô Sẵn sàng xuất", () => {
 
   it("chỉ người có quyền thấy nút; lô đã bàn giao thì không", async () => {
     render(ACTORS.warehouseManager, ready());
-    await screen.findByText("PKG-SO-1-1");
-    expect(screen.queryByRole("button", { name: X.button })).not.toBeInTheDocument();
+    expect(await visibleActions(userEvent.setup())).not.toContain(X.button);
+  });
+
+  it("mục 29–30: lô sẵn sàng xuất — nút chính Tải PDF biên bản, 'Huỷ lô giao' là mục cuối của '▾'", async () => {
+    render(CANCELLER, ready());
+    const actions = await visibleActions(userEvent.setup());
+    expect(actions[0]).toBe(L.deliveryNote.button);
+    expect(actions.at(-1)).toBe(X.button);
   });
 
   it("nhập lý do, đánh dấu thùng hư → POST /cancellation {reason, damagedPackageIds}", async () => {
@@ -183,8 +193,12 @@ describe("RTM-RTDCANCEL — QLK huỷ lô Sẵn sàng xuất", () => {
       post: { [`${PATH}/cancellation`]: () => cancelled },
     });
     renderShippingScreen(<ShipmentScreen id="shp-1" />);
-    await user.click(await screen.findByRole("button", { name: X.button }));
+    // "Huỷ lô giao" là mục chữ đỏ cuối menu "▾" (không còn nút riêng một hàng)
+    await clickAction(user, X.button);
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(X.description)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Đơn chuyển Tạm giữ/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(X.damagedLabel)).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("checkbox", { name: `${X.damagedLabel}: PKG-SO-1-2` }),
     );

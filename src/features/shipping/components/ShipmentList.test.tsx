@@ -121,18 +121,126 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     },
   );
 
-  it("hãng ngừng / lọc theo hãng trong bộ lọc: chọn hãng gửi carrierId cho BE", async () => {
+  it("mục 22: một nút 'Bộ lọc' ba cột (kho, hãng, trạng thái), không còn ba ô chọn rời; chọn hãng gửi carrierId cho BE", async () => {
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff);
     await screen.findByText("SO-1-S1");
-    await user.click(screen.getByRole("combobox", { name: L.shipments.carrierFilter }));
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    for (const title of [L.shipments.warehouseFilter, L.shipments.carrierFilter, "Trạng thái"]) {
+      expect(await screen.findByRole("region", { name: title })).toBeInTheDocument();
+    }
+    const carrierColumn = within(screen.getByRole("region", { name: L.shipments.carrierFilter }));
     await user.click(
-      await screen.findByRole("option", { name: new RegExp(CARRIERS[1]?.name ?? "Viettel Post") }),
+      await carrierColumn.findByRole("option", {
+        name: new RegExp(CARRIERS[1]?.name ?? "Viettel Post"),
+      }),
     );
     await waitFor(() => {
       const calls = get.mock.calls.filter(([url]) => url === "/fulfillment/shipments");
       expect(calls.at(-1)?.[1]?.params).toMatchObject({ carrierId: "car-vtp" });
     });
+    // Lọc đang bật hiện thành chip có nút bỏ riêng
+    expect(await screen.findByText(/Hãng: Viettel Post/)).toBeInTheDocument();
+  });
+
+  it("mục 22: trạng thái mặc định (chờ xuất) hiện thành chip; bỏ chip → status=ALL, không gửi status", async () => {
+    const user = userEvent.setup();
+    const { get } = renderList(ACTORS.warehouseStaff);
+    await screen.findByText("SO-1-S1");
+    expect(screen.getByText(/Trạng thái: Sẵn sàng xuất/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
+    await waitFor(() => {
+      const calls = get.mock.calls.filter(([url]) => url === "/fulfillment/shipments");
+      expect(calls.at(-1)?.[1]?.params.status).toBeUndefined();
+    });
+  });
+
+  it("mục 23: 'Ẩn hiện cột' — Mã lô giao khoá (không tắt được), tắt một cột thì cột đó biến mất và nhớ lại lần sau", async () => {
+    const user = userEvent.setup();
+    renderList(ACTORS.warehouseStaff);
+    await screen.findByText("SO-1-S1");
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Số kiện" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ẩn hiện cột" }));
+    const options = await screen.findAllByRole("option");
+    const code = options.find((o) => o.textContent === "Mã lô giao");
+    expect(code).toHaveAttribute("aria-disabled", "true");
+    // "Thao tác" không nằm trong danh sách ẩn hiện cột
+    expect(options.some((o) => o.textContent === "Thao tác")).toBe(false);
+    await user.click(options.find((o) => o.textContent === "Số kiện") as HTMLElement);
+    await waitFor(() =>
+      expect(
+        within(table).queryByRole("columnheader", { name: "Số kiện" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(within(table).getByRole("columnheader", { name: "Mã lô giao" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Thao tác" })).toBeInTheDocument();
+  });
+
+  it("mục 24: số đơn và mã chuyến là liên kết xanh như danh sách chuyến xe (cùng kiểu mã chính)", async () => {
+    renderList(ACTORS.warehouseStaff, "", [
+      shipmentRow({
+        shipmentId: "s1",
+        code: "SO-1-S1",
+        orderId: "ord-1",
+        orderNumber: "SO-1",
+        loadId: "ld-1",
+        loadCode: "LD-1",
+        status: "HANDED_OVER",
+      }),
+    ]);
+    const order = await screen.findByRole("link", { name: "SO-1" });
+    const load = screen.getByRole("link", { name: "LD-1" });
+    for (const link of [order, load]) expect(link).toHaveClass("text-accent-text");
+    expect(order).toHaveAttribute("href", "/admin/orders/ord-1");
+    expect(load).toHaveAttribute("href", "/admin/loads/ld-1");
+  });
+
+  it("mục 25: hãng của chuyến đã đặt xe hiện tên; BE chưa trả hãng thì '—' (không đoán)", async () => {
+    renderList(ACTORS.warehouseStaff, "?status=ALL", [
+      shipmentRow({
+        shipmentId: "s1",
+        code: "SO-1-S1",
+        orderNumber: "SO-1",
+        loadId: "ld-1",
+        loadCode: "LD-1",
+        carrierName: "Ahamove",
+      }),
+      shipmentRow({
+        shipmentId: "s2",
+        code: "SO-2-S1",
+        orderNumber: "SO-2",
+        loadId: "ld-2",
+        loadCode: "LD-2",
+        carrierName: undefined,
+      }),
+    ]);
+    await screen.findByText("SO-1-S1");
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    const booked = rows.find((r) => within(r).queryByText("SO-1-S1")) as HTMLElement;
+    const noField = rows.find((r) => within(r).queryByText("SO-2-S1")) as HTMLElement;
+    expect(within(booked).getByText("Ahamove")).toBeInTheDocument();
+    expect(within(noField).queryByText("Ahamove")).not.toBeInTheDocument();
+    expect(within(noField).getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("mục 26: thiếu số đơn / mã chuyến thì '—', không hiện UUID", async () => {
+    const uuid = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    renderList(ACTORS.warehouseStaff, "", [
+      shipmentRow({
+        shipmentId: "s1",
+        code: "SO-1-S1",
+        orderId: uuid,
+        orderNumber: undefined,
+        loadId: "9b2e6f0a-3c1d-4a5b-8e7f-1234567890ab",
+        loadCode: undefined,
+      }),
+    ]);
+    await screen.findByText("SO-1-S1");
+    expect(document.body.textContent).not.toContain(uuid);
+    expect(document.body.textContent).not.toContain("9b2e6f0a");
+    expect(screen.queryByRole("link", { name: /^SO-1$|^LD-/ })).not.toBeInTheDocument();
   });
 
   it("danh sách rỗng: 'chưa có lô' khác 'lọc không ra kết quả'", async () => {

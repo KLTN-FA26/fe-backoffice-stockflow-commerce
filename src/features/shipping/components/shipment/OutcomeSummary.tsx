@@ -51,7 +51,7 @@ export function OutcomeSummary({
         </>
       )}
       <dt className="text-ink-tertiary">{S.summary.order}</dt>
-      <dd className={`text-ink-primary ${MONO}`}>{shipment.orderNumber ?? shipment.orderId}</dd>
+      <dd className={`text-ink-primary ${MONO}`}>{shipment.orderNumber ?? NONE}</dd>
       <dt className="text-ink-tertiary">{S.summary.carrier}</dt>
       <dd className="text-ink-primary">
         {shipment.carrierName ?? UI_LABELS.shipping.field.carrierNone}

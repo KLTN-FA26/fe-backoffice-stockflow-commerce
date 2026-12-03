@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, PackageX, Pencil, Undo2 } from "lucide-react";
 
-import { SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { SHIPMENT_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import {
@@ -13,16 +12,12 @@ import {
 } from "@/features/shipping/shipment-lifecycle";
 import { useShipment } from "@/features/shipping/queries";
 import { Alert } from "@/components/shared/Alert";
-import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { Button } from "@/components/ui/button";
 
 import { RefetchErrorNotice } from "./primitives";
-import { FailureReasonCorrectionAction } from "./shipment/FailureReasonCorrectionAction";
-import { ShipmentCancelAction } from "./shipment/ShipmentCancelAction";
 import { CorrectionDialog } from "./shipment/CorrectionDialog";
-import { DeliveryNoteButton } from "./shipment/DeliveryNoteButton";
 import { OutcomeDialog } from "./shipment/OutcomeDialog";
+import { ShipmentActions } from "./shipment/ShipmentActions";
 import { ShipmentDetails } from "./shipment/ShipmentDetails";
 import { ShipmentInfoCard } from "./shipment/ShipmentInfoCard";
 import { ShipmentPodFiles } from "./shipment/ShipmentPodFiles";
@@ -31,13 +26,6 @@ import { ShippingPermissionGate } from "./ShippingPermissionGate";
 import { useShippingActor } from "./useShippingActor";
 
 import type { DeliveryOutcome } from "@/constants";
-
-const L = UI_LABELS.shipping.shipment;
-const OUTCOME_ICON = {
-  DELIVERED: CheckCircle2,
-  DELIVERY_FAILED: PackageX,
-  RETURNED: Undo2,
-} as const;
 
 function ShipmentBody({ id }: { id: string }) {
   const canRead = useCan(SHIPMENT_PERMISSIONS.read);
@@ -61,47 +49,35 @@ function ShipmentBody({ id }: { id: string }) {
   const outcomes = allowedOutcomes(shipment, actor);
   const canCorrect = canCorrectOutcome(shipment, actor);
 
+  const noActionsReason =
+    outcomes.length === 0 && !canCorrect ? noOutcomeReason(shipment, actor) : null;
+
   return (
-    // Giao diện kiểu Vercel như chi tiết load plan (globals.css `.surface-soft`): không tiêu đề hiển
-    // thị — breadcrumb đã có mã lô; mã lô + nút ghi nhận kết quả nằm ở thẻ thông tin đầu trang.
+    // Object page ERP (backoffice-erp-ui B10–B11): đầu trang (mã lô + trạng thái + thao tác) → khung hồ sơ với vòng đời →
+    // kiện trong lô → lịch sử thu gọn → biên bản ký nhận (chỉ khi lô đã giao).
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{`${L.title} · ${shipment.code}`}</h1>
       {query.isError && <RefetchErrorNotice onRetry={() => void query.refetch()} />}
+      {noActionsReason && (
+        <Alert tone="info" className="mb-4">
+          {noActionsReason}
+        </Alert>
+      )}
+      <ShipmentInfoCard
+        data={data}
+        actions={
+          <ShipmentActions
+            data={data}
+            outcomes={outcomes}
+            canCorrect={canCorrect}
+            onOutcome={setOutcome}
+            onCorrect={() => setCorrecting(true)}
+          />
+        }
+      />
       <div className="space-y-5">
-        {outcomes.length === 0 && !canCorrect && (
-          <Alert tone="info">{noOutcomeReason(shipment, actor)}</Alert>
-        )}
-        <ShipmentInfoCard
-          data={data}
-          actions={
-            <>
-              <BackToOrderButton orderId={shipment.orderId} orderNumber={shipment.orderNumber} />
-              {outcomes.map((value) => {
-                const Icon = OUTCOME_ICON[value];
-                return (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={value === "DELIVERED" ? "default" : "outline"}
-                    onClick={() => setOutcome(value)}
-                  >
-                    <Icon className="size-3.5" /> {L.outcomeAction[value]}
-                  </Button>
-                );
-              })}
-              {canCorrect && (
-                <Button size="sm" variant="outline" onClick={() => setCorrecting(true)}>
-                  <Pencil className="size-3.5" /> {L.correction.action}
-                </Button>
-              )}
-              <DeliveryNoteButton shipment={shipment} />
-            </>
-          }
-        />
-        <FailureReasonCorrectionAction shipment={shipment} />
-        <ShipmentCancelAction data={data} />
         <ShipmentDetails data={data} />
-        <ShipmentPodFiles shipment={shipment} />
+        {/* Biên bản ký nhận chỉ có nghĩa khi lô đã giao thành công — chưa giao thì ẩn cả khối */}
+        {shipment.status === "DELIVERED" && <ShipmentPodFiles shipment={shipment} />}
       </div>
       {outcome && outcomes.includes(outcome) && (
         <OutcomeDialog data={data} outcome={outcome} onClose={() => setOutcome(null)} />

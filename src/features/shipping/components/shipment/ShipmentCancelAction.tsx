@@ -9,7 +9,7 @@ import { shippingErrorMessage } from "@/features/shipping/errors";
 import { shipmentCancelInputSchema } from "@/features/shipping/shipment-cancel-api";
 import { useCancelShipment } from "@/features/shipping/shipment-cancel-mutations";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { Button } from "@/components/ui/button";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { MONO } from "../primitives";
@@ -18,20 +18,27 @@ import type { Shipment } from "@/features/shipping/types";
 
 const C = UI_LABELS.shipping.afterHandover.shipmentCancel;
 
+/** Người dùng huỷ được lô này không (quyền + còn Sẵn sàng xuất) — trang dùng để biết mục "Huỷ lô giao" có trong menu không. */
+export function useCanCancelShipment(shipment: Pick<Shipment["shipment"], "status">): boolean {
+  const canCancel = useCan(SHIPMENT_CANCELLATION_PERMISSIONS.update);
+  return canCancel && shipment.status === "READY_TO_DISPATCH";
+}
+
 /**
+ * Mục "Huỷ lô giao" (chữ đỏ, cuối menu thao tác của đầu trang — backoffice-erp-ui mục 24) + hộp thoại của nó.
  * QLK huỷ lô giao Sẵn sàng xuất, có lý do, đánh dấu thùng hư (docs 09 §5.1; RTM-RTDCANCEL 19/11): thùng hư vào cách ly,
  * thùng tốt vào hàng chờ cất lại; đơn tạm giữ (thiếu hàng) chờ phân bổ thùng khác. UI-only — Backend phải re-check
  * quyền, trạng thái lô và kế hoạch xếp xe.
  */
 export function ShipmentCancelAction({ data }: { data: Shipment }) {
-  const canCancel = useCan(SHIPMENT_CANCELLATION_PERMISSIONS.update);
+  const canCancel = useCanCancelShipment(data.shipment);
   const [open, setOpen] = useState(false);
   const [damaged, setDamaged] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const cancel = useCancelShipment({
     onSuccess: () => setOpen(false),
   });
-  if (!canCancel || data.shipment.status !== "READY_TO_DISPATCH") return null;
+  if (!canCancel) return null;
 
   const submit = (reason: string | undefined) => {
     const parsed = shipmentCancelInputSchema.safeParse({
@@ -52,10 +59,8 @@ export function ShipmentCancelAction({ data }: { data: Shipment }) {
     setDamaged(checked ? [...damaged, id] : damaged.filter((v) => v !== id));
 
   return (
-    <div className="flex justify-end">
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Ban className="size-3.5" /> {C.button}
-      </Button>
+    <>
+      <ActionTrigger icon={Ban} label={C.button} danger onClick={() => setOpen(true)} />
       {open && (
         <ConfirmDialog
           open
@@ -74,7 +79,6 @@ export function ShipmentCancelAction({ data }: { data: Shipment }) {
         >
           <fieldset className="space-y-1.5" disabled={cancel.isPending}>
             <legend className="text-[0.8125rem] font-medium">{C.damagedLabel}</legend>
-            <p className="text-ink-tertiary text-xs">{C.damagedHint}</p>
             {/* Lô nhiều kiện: danh sách cuộn riêng, không kéo dài hộp thoại (UX audit S19-2) */}
             <ul className="max-h-48 space-y-1 overflow-y-auto pr-1">
               {data.packages.map((parcel) => (
@@ -93,6 +97,6 @@ export function ShipmentCancelAction({ data }: { data: Shipment }) {
           </fieldset>
         </ConfirmDialog>
       )}
-    </div>
+    </>
   );
 }

@@ -42,15 +42,19 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
     {
       key: C.ORDER,
       header: "Đơn hàng",
-      cell: (row) => (
-        <Link
-          href={ADMIN_ROUTES.orders.detail(row.orderId)}
-          className={`${CELL.ref} hover:underline`}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {row.orderNumber ?? row.orderId}
-        </Link>
-      ),
+      // Thiếu số đơn (BE cũ) → "—", không hiện id kỹ thuật (backoffice-erp-ui 17b)
+      cell: (row) =>
+        row.orderNumber ? (
+          <Link
+            href={ADMIN_ROUTES.orders.detail(row.orderId)}
+            className={`${CELL.code} hover:underline`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.orderNumber}
+          </Link>
+        ) : (
+          <EmptyCell />
+        ),
     },
     numberCell<ShipmentRow>(C.PACKAGES, "Số kiện", (row) => row.packageCount),
     {
@@ -63,13 +67,13 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
       key: C.LOAD,
       header: "Chuyến",
       cell: (row) =>
-        row.loadId ? (
+        row.loadId && row.loadCode ? (
           <Link
             href={ADMIN_ROUTES.loads.detail(row.loadId)}
-            className={`${CELL.ref} hover:underline`}
+            className={`${CELL.code} hover:underline`}
             onClick={(event) => event.stopPropagation()}
           >
-            {row.loadCode ?? row.loadId}
+            {row.loadCode}
           </Link>
         ) : (
           <EmptyCell />

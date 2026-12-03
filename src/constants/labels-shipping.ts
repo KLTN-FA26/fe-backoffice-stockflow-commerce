@@ -57,6 +57,12 @@ export const SHIPPING_UI_LABELS = {
     statusFilter: "Trạng thái",
     warehouseFilter: "Kho",
     carrierFilter: "Hãng",
+    summarySearch: "Tìm kiếm chính",
+    warehouseSearch: "Tìm kho",
+    warehouseEmpty: "Không có kho nào khớp.",
+    carrierSearch: "Tìm hãng",
+    carrierEmpty: "Không có hãng nào khớp.",
+    selected: "Đã chọn",
     all: "Tất cả",
     clearFilters: "Xoá bộ lọc",
     filterLoadFailed: "Không tải được danh sách kho / hãng.",
@@ -283,28 +289,23 @@ export const SHIPPING_UI_LABELS = {
     carrierCard: "Hãng vận chuyển",
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem lô giao.",
-      readyToDispatch: "Lô chưa bàn giao — kết quả giao chỉ ghi nhận sau khi hãng đã nhận hàng.",
       terminal: "Lô đã có kết quả cuối — không còn thao tác.",
       needsApproval:
         'Ghi kết quả giao ("đã giao", "giao thất bại", "hàng hoàn về kho") cần quyền phê duyệt kết quả giao.',
     },
-    deliveryNote: { button: "Tải biên bản giao nhận", downloading: "Đang tạo biên bản…" },
+    deliveryNote: { button: "Tải PDF biên bản", downloading: "Đang tạo biên bản…" },
+    moreActions: "Thao tác khác với lô giao",
+    lifecycle: "Vòng đời lô giao",
+    profile: "Thông tin lô giao",
+    historyRow: (count: number) => `Lịch sử (${count})`,
     outcomeAction: {
       DELIVERED: "Ghi nhận đã giao",
       DELIVERY_FAILED: "Ghi nhận giao thất bại",
       RETURNED: "Ghi nhận hàng hoàn về kho",
     },
     outcomeDialog: {
-      DELIVERED: {
-        title: "Ghi nhận đã giao",
-        description:
-          "Hãng báo đã giao thành công. Đơn chuyển trạng thái theo các lô; đơn công nợ ghi nhận khoản phải thu.",
-      },
-      DELIVERY_FAILED: {
-        title: "Ghi nhận giao thất bại",
-        description:
-          "Hãng báo không giao được. Chọn lý do; hãng có thể giao lại, hoặc hàng hoàn về kho.",
-      },
+      DELIVERED: { title: "Ghi nhận đã giao" },
+      DELIVERY_FAILED: { title: "Ghi nhận giao thất bại" },
       // WF-05 BO-05 + D58: nói rõ hậu quả cho đơn và tiền theo lý do — không sửa lại được
       RETURNED: {
         title: "Ghi nhận hàng hoàn về kho",
@@ -315,7 +316,7 @@ export const SHIPPING_UI_LABELS = {
       reasonPlaceholder: "Chọn lý do",
       note: "Ghi chú nội bộ",
       noteRequired: 'Bắt buộc khi lý do là "Lý do khác". Chỉ nhân viên xem, không hiện cho khách.',
-      noteOptional: "Không bắt buộc. Chỉ nhân viên xem, không hiện cho khách.",
+      notePlaceholder: "Không bắt buộc",
       confirm: "Ghi nhận",
       ...SHIPPING_OUTCOME_DIALOG_EXTRA,
     },

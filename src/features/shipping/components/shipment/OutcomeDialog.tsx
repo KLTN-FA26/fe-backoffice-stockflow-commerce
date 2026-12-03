@@ -92,7 +92,8 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
     <FormDialog open onOpenChange={(next) => !next && !record.isPending && onClose()}>
       <FormDialogBody
         title={`${D[outcome].title} · ${shipment.code}`}
-        description={D[outcome].description}
+        // Chỉ "hàng hoàn về kho" còn câu mở: nó nêu hậu quả không sửa lại được cho đơn và tiền
+        description={outcome === "RETURNED" ? D.RETURNED.description : undefined}
         submitLabel={D.confirm}
         canSubmit={form.formState.isValid && !time.problem}
         isPending={record.isPending}
@@ -136,7 +137,7 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
               />
             </>
           )}
-          <p className="text-ink-tertiary text-xs">{D.audit}</p>
+          {!delivered && <p className="text-ink-tertiary text-xs">{D.audit}</p>}
         </DialogScrollArea>
       </FormDialogBody>
     </FormDialog>

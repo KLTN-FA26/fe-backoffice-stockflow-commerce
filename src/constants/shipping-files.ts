@@ -108,9 +108,9 @@ export const SHIPPING_FILE_LABELS = {
   },
   /** Biên bản giao nhận của lô giao (BE `ShipmentPodController`). */
   pod: {
-    title: "Biên bản giao nhận (POD)",
-    description:
-      "Ảnh hoặc PDF biên bản giao nhận có chữ ký của khách, tải lên khi ghi tay kết quả giao. Không bắt buộc — thiếu biên bản vẫn ghi nhận được giao thành công; khách hàng không xem được file này.",
+    title: "Biên bản ký nhận",
+    // Không có đoạn mô tả: tiêu đề + danh sách + hộp tải lên đã đủ rõ (UI audit WF04 mục 36)
+    description: "",
     empty: "Chưa có biên bản giao nhận nào.",
     upload: "Tải biên bản giao nhận lên",
     typeHint: "PDF hoặc ảnh JPEG / PNG, tối đa 25 MB.",

@@ -136,11 +136,38 @@ describe("ShipmentScreen — thẻ Biên bản giao nhận (POD)", () => {
     expect(screen.getByText("bien-ban-ky.png")).toBeInTheDocument();
   });
 
-  it("lô đã bàn giao: thẻ POD giải thích vì sao chưa tải lên được", async () => {
+  it.each([
+    "READY_TO_DISPATCH",
+    "HANDED_OVER",
+    "DELIVERY_FAILED",
+    "RETURNED",
+    "CANCELLED",
+  ] as const)(
+    "lô %s (chưa giao thành công): ẩn cả khối biên bản ký nhận, không còn hộp giải thích",
+    async (status) => {
+      mockShippingApi(ACTORS.warehouseManager, {
+        get: { [PATH]: () => apiShipment({ status }) },
+      });
+      renderShippingScreen(<ShipmentScreen id="shp-1" />);
+      await screen.findByRole("heading", { name: /^SO-1-S1$/ });
+      expect(
+        screen.queryByRole("heading", { name: new RegExp(L.pod.title) }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(L.pod.notDelivered)).not.toBeInTheDocument();
+      expect(screen.queryByText(L.pod.upload)).not.toBeInTheDocument();
+    },
+  );
+
+  it("lô đã giao: tiêu đề 'Biên bản ký nhận', không còn đoạn mô tả", async () => {
     mockShippingApi(ACTORS.warehouseManager, {
-      get: { [PATH]: () => apiShipment({ status: "HANDED_OVER" }) },
+      get: {
+        [PATH]: () => apiShipment({ status: "DELIVERED" }),
+        [`${PATH}/pod-files`]: () => [],
+      },
     });
     renderShippingScreen(<ShipmentScreen id="shp-1" />);
-    expect(await screen.findByText(L.pod.notDelivered)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: L.pod.title })).toBeInTheDocument();
+    expect(L.pod.title).toBe("Biên bản ký nhận");
+    expect(screen.queryByText(/khách hàng không xem được/)).not.toBeInTheDocument();
   });
 });

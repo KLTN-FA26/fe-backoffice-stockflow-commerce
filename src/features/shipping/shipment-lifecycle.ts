@@ -40,13 +40,16 @@ export function allowedOutcomes(
   return DELIVERY_OUTCOMES.filter((outcome) => next.includes(outcome) && canRecord(outcome, actor));
 }
 
-/** Câu thay cho nút khi không có kết quả nào ghi nhận được. */
+/**
+ * Câu thay cho nút khi không có kết quả nào ghi nhận được. Lô chưa bàn giao thì không cần câu nào (trạng thái trên đầu
+ * trang đã nói rõ) → `null`.
+ */
 export function noOutcomeReason(
   shipment: Pick<ShipmentRow, "status">,
   actor: ShippingActor,
-): string {
+): string | null {
   if (!actor.can(OUTCOME.update)) return N.viewOnly;
-  if (shipment.status === "READY_TO_DISPATCH") return N.readyToDispatch;
+  if (shipment.status === "READY_TO_DISPATCH") return null;
   if (shipment.status === "UNKNOWN") return N.terminal;
   if (SHIPMENT_TRANSITIONS[shipment.status].length === 0) return N.terminal;
   return N.needsApproval;
@@ -78,4 +81,33 @@ export function canDownloadDeliveryNote(
   actor: ShippingActor,
 ): boolean {
   return actor.can(SHIPMENT_PERMISSIONS.read) && shipment.status !== "CANCELLED";
+}
+
+/** Bước của vòng đời hiển thị ở đầu trang chi tiết lô — mã trạng thái BE, nhãn do màn hình lấy. */
+export type ShipmentLifecycleStep = Exclude<ShipmentRow["status"], "UNKNOWN">;
+
+/**
+ * Vòng đời lô giao cho thanh bước ở đầu trang: Sẵn sàng xuất → Đã bàn giao → Đã giao. Kết quả khác "đã giao" thay bước
+ * cuối bằng chính kết quả (giao thất bại đang là bước hiện tại vì còn sửa / giao lại được; hàng hoàn về kho là đã xong);
+ * huỷ là nhánh riêng sau "Sẵn sàng xuất" (docs 09 §5). `current` = chỉ số bước hiện tại, bằng số bước = đã qua hết.
+ */
+export function shipmentLifecycle(status: ShipmentRow["status"]): {
+  steps: ShipmentLifecycleStep[];
+  current: number;
+} {
+  const S = PACK_SHIPMENT_STATUS;
+  switch (status) {
+    case S.CANCELLED:
+      return { steps: [S.READY_TO_DISPATCH, S.CANCELLED], current: 2 };
+    case S.DELIVERY_FAILED:
+      return { steps: [S.READY_TO_DISPATCH, S.HANDED_OVER, S.DELIVERY_FAILED], current: 2 };
+    case S.RETURNED:
+      return { steps: [S.READY_TO_DISPATCH, S.HANDED_OVER, S.RETURNED], current: 3 };
+    case S.DELIVERED:
+      return { steps: [S.READY_TO_DISPATCH, S.HANDED_OVER, S.DELIVERED], current: 3 };
+    case S.HANDED_OVER:
+      return { steps: [S.READY_TO_DISPATCH, S.HANDED_OVER, S.DELIVERED], current: 1 };
+    default:
+      return { steps: [S.READY_TO_DISPATCH, S.HANDED_OVER, S.DELIVERED], current: 0 };
+  }
 }

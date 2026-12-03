@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS as CORRECTION } from "@/constants";
 
-import { canCorrectOutcome } from "./shipment-lifecycle";
+import { canCorrectOutcome, shipmentLifecycle } from "./shipment-lifecycle";
 
 import type { ShipmentRow } from "./types";
 
@@ -30,5 +30,33 @@ describe("canCorrectOutcome — sửa tay kết quả giao (docs 09 §4.3 bướ
     ] as const) {
       expect(canCorrectOutcome(row(status), actor)).toBe(false);
     }
+  });
+});
+
+describe("shipmentLifecycle — vòng đời ở đầu trang chi tiết lô", () => {
+  it("lô đi đúng đường: Sẵn sàng xuất → Đã bàn giao → Đã giao, bước hiện tại theo trạng thái", () => {
+    const flow = ["READY_TO_DISPATCH", "HANDED_OVER", "DELIVERED"];
+    expect(shipmentLifecycle("READY_TO_DISPATCH")).toEqual({ steps: flow, current: 0 });
+    expect(shipmentLifecycle("HANDED_OVER")).toEqual({ steps: flow, current: 1 });
+    // Đã giao: qua hết (current = số bước)
+    expect(shipmentLifecycle("DELIVERED")).toEqual({ steps: flow, current: 3 });
+  });
+
+  it("kết quả khác thay bước cuối: giao thất bại còn là bước hiện tại, hoàn về kho là đã xong", () => {
+    expect(shipmentLifecycle("DELIVERY_FAILED")).toEqual({
+      steps: ["READY_TO_DISPATCH", "HANDED_OVER", "DELIVERY_FAILED"],
+      current: 2,
+    });
+    expect(shipmentLifecycle("RETURNED")).toEqual({
+      steps: ["READY_TO_DISPATCH", "HANDED_OVER", "RETURNED"],
+      current: 3,
+    });
+  });
+
+  it("huỷ là nhánh riêng ngay sau Sẵn sàng xuất", () => {
+    expect(shipmentLifecycle("CANCELLED")).toEqual({
+      steps: ["READY_TO_DISPATCH", "CANCELLED"],
+      current: 2,
+    });
   });
 });

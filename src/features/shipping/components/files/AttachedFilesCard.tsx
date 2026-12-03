@@ -79,7 +79,10 @@ export function AttachedFilesCard({
             {L.title}
             {list.data && files.length > 0 ? ` (${files.length})` : ""}
           </h2>
-          <p className="text-ink-secondary mt-0.5 text-[0.8125rem]">{L.description}</p>
+          {/* Biên bản ký nhận không có mô tả (UI audit WF04 mục 36) — chỉ vẽ khi có chữ */}
+          {L.description && (
+            <p className="text-ink-secondary mt-0.5 text-[0.8125rem]">{L.description}</p>
+          )}
         </div>
 
         {list.isPending ? (
