@@ -6,6 +6,9 @@ import { ApiError } from "@/lib/api/error";
 
 const CODE_MESSAGE: Record<string, string> = {
   CATALOG_SLUG_EXISTS: "Đường dẫn này đã được quy cách khác dùng. Hãy chọn đường dẫn khác.",
+  // BE ProductPublicationAdapter.publishVariant (kltn-docs 13 BR-19): quy cách cần ảnh riêng đã xuất bản.
+  PRODUCT_GALLERY_REQUIRED:
+    "Quy cách chưa có ảnh nào được xuất bản. Hãy tải lên và xuất bản ít nhất một ảnh của quy cách này rồi đánh dấu lên sàn.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   VALIDATION_FAILED: "Dữ liệu chưa hợp lệ: kiểm tra đường dẫn hoặc mô tả SEO.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",

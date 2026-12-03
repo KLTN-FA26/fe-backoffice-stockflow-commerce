@@ -1,19 +1,13 @@
-import { PRODUCT_PERMISSIONS } from "@/constants/permissions";
+import { redirect } from "next/navigation";
 
-import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { ADMIN_ROUTES } from "@/constants/routes";
 
-import { VariantDetail } from "@/features/product/components/variants/VariantDetail";
-
-export default async function VariantDetailPage({
+/** Chi tiết quy cách đã chuyển sang trang con của "Quy cách" — link cũ (chat, đánh dấu…) chuyển về đó. */
+export default async function LegacyVariantDetailPage({
   params,
 }: {
   params: Promise<{ id: string; variantId: string }>;
 }) {
-  const { id, variantId } = await params;
-  return (
-    // Quyền sửa từng mục do chính mục xét (`can`); trang chỉ cần quyền xem sản phẩm như trang chi tiết.
-    <PermissionBoundary permissions={[PRODUCT_PERMISSIONS.viewPage, PRODUCT_PERMISSIONS.read]}>
-      <VariantDetail productId={id} variantId={variantId} />
-    </PermissionBoundary>
-  );
+  const { variantId } = await params;
+  redirect(ADMIN_ROUTES.variant(variantId));
 }

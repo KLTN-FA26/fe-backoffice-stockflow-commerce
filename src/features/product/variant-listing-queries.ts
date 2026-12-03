@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { createMutation } from "@/lib/api/query-factory";
+import { toast } from "@/components/shared/Toast";
 
+import { listingErrorMessage } from "./listing-errors";
 import { productKeys } from "./queries";
 import { getVariantListing, saveVariantListing, setVariantOnShelf } from "./variant-listing-api";
 import { variantKeys } from "./variant-queries";
@@ -40,4 +42,7 @@ export const useSetVariantOnShelf = createMutation<
   VariantListing
 >(setVariantOnShelf, {
   invalidate: [variantListingKeys.all, variantKeys.all, productKeys.all],
+  // Toast tiếng Việt (`listingErrorMessage`) thay cho toast mặc định in nguyên câu tiếng Anh của BE.
+  showErrorToast: false,
+  onError: (error) => toast.error(listingErrorMessage(error)),
 });

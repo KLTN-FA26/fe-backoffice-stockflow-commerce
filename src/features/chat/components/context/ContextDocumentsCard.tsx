@@ -24,16 +24,15 @@ type ChatContext = ChatConversation["contexts"][number];
 function contextLink({
   kind,
   refId,
-  productId,
 }: ChatContext): { href: string; permission: PermissionCode } | null {
   if (kind === "QUOTE")
     return { href: ADMIN_ROUTES.quotes.detail(refId), permission: QUOTE_PERMISSIONS.viewPage };
   if (kind === "ORDER")
     return { href: ADMIN_ROUTES.orders.detail(refId), permission: ORDER_PERMISSIONS.viewPage };
-  // Khách chat từ trang quy cách trên sàn (kltn-docs 13 Q12): mở trang quy cách của sản phẩm đó.
-  if (kind === "VARIANT" && productId)
+  // Khách chat từ trang quy cách trên sàn (kltn-docs 13 Q12): mở trang quy cách (trang con của "Quy cách").
+  if (kind === "VARIANT")
     return {
-      href: ADMIN_ROUTES.products.variant(productId, refId),
+      href: ADMIN_ROUTES.variant(refId),
       permission: PRODUCT_PERMISSIONS.viewPage,
     };
   if (kind === "PRODUCT")

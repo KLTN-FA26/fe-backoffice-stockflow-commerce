@@ -122,7 +122,7 @@ export function VariantPrintConfig({
             <Alert tone="warning" title={TEXT.cartonMissing.title}>
               {TEXT.cartonMissing.description}{" "}
               <Link
-                href={ADMIN_ROUTES.products.variant(productId, variantId)}
+                href={ADMIN_ROUTES.variant(variantId)}
                 className="text-accent-text underline-offset-2 hover:underline"
               >
                 {TEXT.cartonMissing.link}

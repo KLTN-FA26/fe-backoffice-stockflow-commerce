@@ -58,7 +58,7 @@ export function variantListColumns(
         {
           label: "Xem chi tiết",
           icon: Eye,
-          href: ADMIN_ROUTES.products.variant(row.productId, row.variantId),
+          href: ADMIN_ROUTES.variant(row.variantId),
         },
         { label: "Xem sản phẩm", icon: Package, href: ADMIN_ROUTES.products.detail(row.productId) },
       ],
@@ -68,16 +68,21 @@ export function variantListColumns(
 
 /**
  * Lọc trên header từng cột — mỗi lọc ghi một khoá URL và một tham số BE `GET /variants`: SKU → `sku`, Tên → `q`
- * (BE tìm chung SKU / tên / sản phẩm), Sản phẩm → `productId` (chọn một trong các sản phẩm đang thấy, giữ lựa chọn
- * hiện tại), Danh mục → `categoryId`, Trạng thái → `status` (chọn nhiều).
+ * (BE tìm chung SKU / tên / sản phẩm), Sản phẩm → `productId` (chọn một sản phẩm, giữ lựa chọn hiện tại), Danh mục → `categoryId`, Trạng thái → `status` (chọn nhiều).
  */
 export function variantListHeaderFilters(
   filters: ReturnType<typeof useVariantListFilters>,
   rows: readonly VariantListItem[],
+  productOptions: readonly HeaderFilterOption[],
   categoryOptions: readonly HeaderFilterOption[],
 ): Partial<Record<string, ReactNode>> {
   const { state, set } = filters;
-  const products = new Map(rows.map((row) => [row.productId, productLabel(row)]));
+  // Mọi sản phẩm (`GET /products`); chưa tải xong thì các sản phẩm đang thấy trên trang.
+  const products = new Map(
+    productOptions.length > 0
+      ? productOptions.map((o) => [o.value, o.label] as const)
+      : rows.map((row) => [row.productId, productLabel(row)] as const),
+  );
   if (state.product && !products.has(state.product))
     products.set(state.product, state.product.slice(0, 8));
   return {
