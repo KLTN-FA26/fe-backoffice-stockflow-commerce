@@ -124,7 +124,16 @@ describe("mentions, candidates, open orders", () => {
     ];
     const rows = openOrdersOf(orders, {
       contexts: [
-        { id: "c", kind: "ORDER", refId: "o-2", primary: true, label: null, status: null },
+        {
+          id: "c",
+          kind: "ORDER",
+          refId: "o-2",
+          primary: true,
+          label: null,
+          status: null,
+          productId: null,
+          sku: null,
+        },
       ],
     });
     expect(rows.map((row) => [row.id, row.inThisConversation])).toEqual([
