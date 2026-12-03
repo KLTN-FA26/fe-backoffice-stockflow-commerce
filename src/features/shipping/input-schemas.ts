@@ -1,14 +1,13 @@
 /**
- * Shipping — Input schemas (quét kiện, mã vận đơn, bàn giao, huỷ đặt xe, kết quả giao; đặt xe ở `booking-input-schema.ts`).
- * Giới hạn độ dài theo BE `LoadScanRequest` / `WaybillRequest` / `HandoverRequest` / `CancelLoadRequest` /
- * `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
+ * Shipping — Input schemas (Thử quét, mã vận đơn, xác nhận bàn giao, gỡ lô khỏi xe, huỷ đặt xe, kết quả giao; đặt xe ở
+ * `booking-input-schema.ts`). Giới hạn độ dài theo BE `WaybillRequest` / `HandoverRequest` / `ShipmentRemovalRequest` /
+ * `CancelLoadRequest` / `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
  */
 
 import { z } from "zod";
 
 import {
   DELIVERY_OUTCOMES,
-  UNLOAD_REASON_CODES,
   ORDER_DELIVERY_FAILURE_REASONS,
   SHIPPING_FIELD_MESSAGES as MSG,
   SHIPPING_LIMITS,
@@ -28,45 +27,37 @@ export const optionalText = (max: number) =>
     .transform((value) => value || undefined);
 
 /**
- * Mã kiện quét lên xe — BE so khớp không phân biệt hoa thường. Bộ gõ tiếng Việt đang bật có thể biến
- * ký tự máy quét gửi thành chữ có dấu → chặn sớm, báo rõ cách sửa thay vì để BE trả "không tìm thấy kiện".
+ * "Thử quét" trên chuyến (BE `GET loads/{id}/scan-preview?code=`, SPEC 04/12/2026 §4.1): không ghi gì. BE 400 khi trống hoặc
+ * quá 64 ký tự → chặn sớm; mã giữ nguyên (BE so không phân biệt hoa thường), bộ gõ có dấu không chặn — BE trả "Không nhận
+ * ra mã" là đủ.
  */
-export const scanPackageInputSchema = z.object({
-  packageCode: z
-    .string()
-    .trim()
-    .min(1, MSG.scanRequired)
-    .max(L.scanCodeMax, MSG.scanTooLong)
-    .regex(PRINTABLE_ASCII, MSG.scanNotAscii)
-    .transform((code) => code.toUpperCase()),
+export const scanPreviewInputSchema = z.object({
+  code: z.string().trim().min(1, MSG.scanRequired).max(L.scanPreviewCodeMax, MSG.scanTooLong),
 });
 
 /**
- * Xác nhận bàn giao: biên bản giấy hai bên ký (docs 09 §4.1 bước 3) — hệ thống ghi người ký bên hãng
- * và xác nhận đã ký, không có chữ ký số. Biển số bắt buộc trừ khi chuyến đã ghi biển số lúc mở
- * (BE `DispatchLoad.handOver`).
+ * Xác nhận bàn giao bằng bộ chứng từ đã in (BE `HandoverRequest`, SPEC 04/12/2026 §4.3, BR-18 / BR-37): `printId` của lần
+ * in mới nhất, `confirmedDocuments` = khoá của MỌI chứng từ của lần in đó (BE 409 LOAD_DOCUMENTS_NOT_CONFIRMED nếu thiếu —
+ * form chặn sớm bằng việc nút chỉ mở khi tick đủ), `note` tuỳ chọn ≤ 500. Chữ ký nằm trên giấy: không người ký, không mã
+ * biên bản. Backend phải re-check.
  */
-export function handoverInputSchema(plateRequired: boolean, driverRequired = false) {
+export function handoverConfirmInputSchema(documentKeys: readonly string[]) {
   return z.object({
-    // Owner decision WF4-DRIVER (12/11): tên tài xế bắt buộc TRƯỚC KHI KÝ khi chuyến chưa có (từ đặt xe / nhập tay). Không gửi trong thân bàn giao (BE `HandoverRequest` không có trường này): lưu qua `PUT loads/{id}/waybill`.
-    driverName: driverRequired
-      ? z.string().trim().min(1, MSG.driverNameRequired).max(L.driverNameMax, MSG.tooLong)
-      : optionalText(L.driverNameMax),
-    carrierRepresentative: z
-      .string()
-      .trim()
-      .min(1, MSG.carrierRepresentativeRequired)
-      .max(L.carrierRepresentativeMax, MSG.tooLong),
-    vehiclePlate: plateRequired
-      ? z.string().trim().min(1, MSG.vehiclePlateRequired).max(L.vehiclePlateMax, MSG.tooLong)
-      : optionalText(L.vehiclePlateMax),
-    driverPhone: optionalText(L.driverPhoneMax),
-    signatureRef: optionalText(L.signatureRefMax),
+    confirmedDocuments: z
+      .array(z.string().max(80))
+      .refine(
+        (keys) => documentKeys.length > 0 && documentKeys.every((key) => keys.includes(key)),
+        MSG.documentsNotTicked,
+      ),
     note: optionalText(L.noteMax),
-    // 400 HANDOVER_NOT_SIGNED nếu không ký — chặn sớm ở form
-    signed: z.literal(true, { message: MSG.signedRequired }),
   });
 }
+
+/** "Gỡ lô khỏi xe" (BE `ShipmentRemovalRequest`, BR-40): 1–50 lô của biên bản xe, ghi chú tuỳ chọn ≤ 500. */
+export const shipmentRemovalInputSchema = z.object({
+  shipmentIds: z.array(z.string()).min(1, MSG.removalNoShipment).max(L.removalMaxShipments),
+  note: optionalText(L.noteMax),
+});
 
 /** Mã vận đơn của hãng (BE `DispatchLoad.WAYBILL` `^[!-~]{1,64}$`): 1-64 ký tự in được, không khoảng trắng. */
 const waybillNo = z
@@ -106,27 +97,13 @@ export const driverInputSchema = z.object({
   driverPhone: optionalText(L.driverPhoneMax),
 });
 
-/** Đặt xe không thành trước khi xếp hàng (BE `CancelLoadRequest`): bắt buộc nêu lý do. */
+/** Đặt xe không thành trước khi bàn giao (BE `CancelLoadRequest`): bắt buộc nêu lý do. */
 export const cancelBookingInputSchema = z.object({
   reason: z
     .string()
     .trim()
     .min(1, MSG.cancelBookingReasonRequired)
     .max(L.cancelReasonMax, MSG.tooLong),
-});
-
-/**
- * Huỷ có kiểm soát một xe đang xếp hàng (BE `ControlledCancelRequest`, SCRUM-474 UNLOAD-DESIGN điểm 7): một trong bốn mã
- * lý do và ghi chú bắt buộc (≤ 500 ký tự).
- */
-export const controlledCancelInputSchema = z.object({
-  reasonCode: z.enum(UNLOAD_REASON_CODES, { error: MSG.controlledReasonCodeRequired }),
-  note: z.string().trim().min(1, MSG.controlledNoteRequired).max(L.cancelReasonMax, MSG.tooLong),
-});
-
-/** Xác nhận dỡ kiện không quét (BE `UnloadOverrideRequest`): ghi chú tuỳ chọn, ≤ 500 ký tự. */
-export const overrideUnloadInputSchema = z.object({
-  note: optionalText(L.noteMax),
 });
 
 /**

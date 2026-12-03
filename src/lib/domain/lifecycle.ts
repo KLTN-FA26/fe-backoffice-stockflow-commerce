@@ -137,14 +137,12 @@ export const CARTON_TRANSITIONS: Record<CartonStatus, readonly CartonStatus[]> =
 
 /* ── Module 09: Shipping — chuyến xe (load) ──────────────────────────── */
 
-// BE `LoadStatus` (PR #137): chuyến gửi kiện (PARCEL) bắt đầu ở LOADING khi tài xế hãng tới →
-// DISPATCHED khi hai bên ký biên bản. PLANNED → VEHICLE_BOOKED → LOADING là đường của chuyến nguyên
-// xe (FTL, SCRUM-287/392); huỷ đặt xe (`booking-cancellation`, BE PR #162) đưa VEHICLE_BOOKED về
-// PLANNED. Huỷ chuyến được ở mọi trạng thái còn mở (kiện về khu chờ xuất) — chuyến của kế hoạch xếp xe
-// thì huỷ qua kế hoạch (409 LOAD_MANAGED_BY_PLAN).
+// BE `LoadStatus`: PLANNED → VEHICLE_BOOKED → DISPATCHED (SPEC 04/12/2026: không còn bước "Bắt đầu xếp xe", bàn giao bằng bộ
+// chứng từ in + tick). LOADING chỉ còn ở chuyến cũ lúc triển khai (xác nhận bàn giao được như VEHICLE_BOOKED) và trong
+// lịch sử. Huỷ đặt xe (`booking-cancellation`) đưa VEHICLE_BOOKED về PLANNED; chuyến của kế hoạch xếp xe huỷ qua kế hoạch.
 export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
   PLANNED: ["VEHICLE_BOOKED", "CANCELLED"],
-  VEHICLE_BOOKED: ["PLANNED", "LOADING", "CANCELLED"],
+  VEHICLE_BOOKED: ["PLANNED", "DISPATCHED", "CANCELLED"],
   LOADING: ["DISPATCHED", "CANCELLED"],
   DISPATCHED: [],
   CANCELLED: [],

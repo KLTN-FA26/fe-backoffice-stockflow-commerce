@@ -137,6 +137,11 @@ export const beLoadSchema = z.object({
 
 export const beManifestParcelSchema = z.object({
   labelCode: z.string(),
+  /** BE 04/12/2026: mã trên nhãn `<labelCode>-V<n>`, LPN, SKU và số cái trong thùng (BE cũ: vắng). */
+  labelBarcode: z.string().nullish(),
+  lpn: z.string().nullish(),
+  sku: z.string().nullish(),
+  units: z.number().int().nullish(),
   weightKg: measure.nullish(),
   lengthCm: measure.nullish(),
   widthCm: measure.nullish(),

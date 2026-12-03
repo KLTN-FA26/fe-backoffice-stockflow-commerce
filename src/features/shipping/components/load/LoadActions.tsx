@@ -1,90 +1,111 @@
 "use client";
 
-import Link from "next/link";
-import { Boxes, ClipboardList, ShieldAlert, Truck } from "lucide-react";
+import { Boxes, ClipboardList, Download, Printer, Truck } from "lucide-react";
 
-import { ADMIN_ROUTES, LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  LOAD_PLAN_PERMISSIONS,
+  LOAD_PLAN_PRINT_LABELS,
+  UI_LABELS,
+} from "@/constants";
 import { useCan } from "@/lib/auth";
 import { hasLoadAction } from "@/features/shipping/lifecycle";
+import { isPackCurrent } from "@/features/shipping/handover-pack";
 import { loadingSheetOf } from "@/features/shipping/loading-sheet-lifecycle";
-import { Button } from "@/components/ui/button";
+import { useDownloadLoadingSheet } from "@/features/shipping/loading-sheet-mutations";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 
 import { HandoverMissing } from "./HandoverMissing";
-import { LoadingSheetButton } from "./LoadingSheetButton";
 import { useShippingActor } from "../useShippingActor";
 
 import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
 import type { Load } from "@/features/shipping/types";
+import type { LoadDialogKind } from "./LoadDialogs";
 
 const A = UI_LABELS.shipping.load.actions;
-const CC = UI_LABELS.shipping.ftl.controlledCancel;
-const PRIMARY =
-  "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse rounded-[var(--r-sm)]";
-
-/** Nút "Xem sơ đồ xếp xe" nổi hơn nút viền thường: viền + chữ màu nhấn, đứng đầu hàng. */
-const LAYOUT = "border-accent-text text-accent-text hover:text-accent-text";
+const P = UI_LABELS.shipping.pack;
 
 /**
- * Nút hành động chính (góc phải-trên, mode-a §4.3): sơ đồ xếp xe (chuyến có kế hoạch), biên bản (xem / in), huỷ có kiểm soát, xác nhận bàn giao.
- * Gate theo `allowedLoadActions` (quyền + vai trò + trạng thái) — không rải if/else trong JSX.
+ * Nút hành động của chuyến (góc phải-trên, mode-a §4.3, quy tắc split 04/12/2026): MỘT nút chính + "▾" mở các việc còn lại.
+ * Xe đã đặt: nút chính là việc kế tiếp của bộ chứng từ — "In bộ chứng từ bàn giao", hoặc "Xác nhận bàn giao" khi bộ đã in còn
+ * khớp chuyến; việc kia, sơ đồ xếp xe, phiếu xếp (PDF) và biên bản nằm trong danh sách. Chuyến khác: nút chính là biên bản.
+ * Gate theo `allowedLoadActions` (quyền + trạng thái) — không rải if/else trong JSX. Backend phải re-check (BR-18, BR-37).
  */
 export function LoadActions({
   load,
   actions,
   onHandover,
-  onControlledCancel,
+  onPrintPack,
+  printing,
+  onOpen,
 }: {
   load: Load;
   actions: readonly AllowedLoadAction[];
   onHandover: () => void;
-  /** Huỷ có kiểm soát một xe đang xếp hàng (SCRUM-474) — chỉ khi có quyền của quản lý kho. */
-  onControlledCancel: () => void;
+  onPrintPack: () => void;
+  printing: boolean;
+  /** Mở hộp thoại sửa thiếu sót của dòng "Thiếu …" (tài xế, biển số, mã vận đơn). */
+  onOpen: (dialog: LoadDialogKind) => void;
 }) {
+  const printPack = hasLoadAction(actions, "printPack");
   const handover = hasLoadAction(actions, "handover");
-  const controlledCancel = hasLoadAction(actions, "controlledCancel");
   const sheet = loadingSheetOf(load, useShippingActor());
-  // Phiếu sơ đồ xếp của xe: trang in cần `fulfillment-load-plans:READ` (LoadSheetPrint) — thiếu quyền thì không hiện nút
-  // dẫn vào trang 403. UI-only — Backend phải re-check.
+  const downloadSheet = useDownloadLoadingSheet();
+  // Phiếu sơ đồ xếp của xe: trang in cần `fulfillment-load-plans:READ` (LoadSheetPrint) — thiếu quyền thì không hiện mục dẫn
+  // vào trang 403. UI-only — Backend phải re-check.
   const canViewLayout = useCan(LOAD_PLAN_PERMISSIONS.read);
   const layoutHref =
     canViewLayout && load.loadPlanId && load.vehicleSeq != null
       ? ADMIN_ROUTES.loadPlans.print(load.loadPlanId, load.vehicleSeq)
       : null;
+
+  const printItem = printPack && (
+    <ActionTrigger
+      icon={Printer}
+      label={printing ? P.printingPack : P.printPack}
+      disabled={!!printPack.disabledReason}
+      loading={printing}
+      title={printPack.disabledReason}
+      onClick={onPrintPack}
+    />
+  );
+  const handoverItem = handover && (
+    <ActionTrigger
+      icon={Truck}
+      label={A.handover}
+      disabled={!!handover.disabledReason}
+      title={handover.disabledReason}
+      onClick={onHandover}
+    />
+  );
+  const manifestItem = (
+    <ActionTrigger icon={ClipboardList} label={A.manifest} href={ADMIN_ROUTES.loads.manifest(load.loadId)} />
+  );
+  // Xe đã đặt: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
+  const handoverFirst = !!handoverItem && isPackCurrent(load);
+  const primary = handoverFirst ? handoverItem : (printItem || manifestItem);
+  const manifestInMenu = primary !== manifestItem;
+  const secondaryAction = handoverFirst ? printItem : handoverItem;
+  const hasMenu = !!secondaryAction || !!layoutHref || !!sheet || manifestInMenu;
+
   return (
     <div className="flex flex-col items-end gap-1.5">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {layoutHref && (
-          <Button variant="outline" size="sm" className={LAYOUT} asChild>
-            <Link href={layoutHref}>
-              <Boxes className="size-3.5" /> {A.viewLayout}
-            </Link>
-          </Button>
+      <SplitActions primary={primary} menuLabel={P.moreActions} hasMenu={hasMenu}>
+        {secondaryAction}
+        {layoutHref && <ActionTrigger icon={Boxes} label={A.viewLayout} href={layoutHref} />}
+        {sheet && (
+          <ActionTrigger
+            icon={Download}
+            label={LOAD_PLAN_PRINT_LABELS.pdfButton}
+            loading={downloadSheet.isPending}
+            onClick={() => downloadSheet.mutate(sheet)}
+          />
         )}
-        {controlledCancel && (
-          <Button variant="outline" size="sm" onClick={onControlledCancel}>
-            <ShieldAlert className="size-3.5" /> {CC.cancelButton}
-          </Button>
-        )}
-        {sheet && <LoadingSheetButton {...sheet} />}
-        <Button variant="outline" size="sm" asChild>
-          <Link href={ADMIN_ROUTES.loads.manifest(load.loadId)}>
-            <ClipboardList className="size-3.5" /> {A.manifest}
-          </Link>
-        </Button>
-        {handover && (
-          <Button
-            size="sm"
-            className={PRIMARY}
-            disabled={!!handover.disabledReason}
-            title={handover.disabledReason}
-            onClick={onHandover}
-          >
-            <Truck className="size-3.5" /> {A.handover}
-          </Button>
-        )}
-      </div>
+        {manifestInMenu && manifestItem}
+      </SplitActions>
       {/* R7: vì sao nút khoá, nói ngay dưới nút chứ không chỉ ở `title` (S18-1, FE#291 U45 / U82) */}
-      {handover && <HandoverMissing load={load} />}
+      {(printPack || handover) && <HandoverMissing load={load} onOpen={onOpen} />}
     </div>
   );
 }

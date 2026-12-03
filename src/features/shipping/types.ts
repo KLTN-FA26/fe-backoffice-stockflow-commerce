@@ -3,7 +3,9 @@ import type { z } from "zod";
 import type { TrackingMilestoneCode, UnloadReasonCode } from "@/constants";
 
 import type {
+  documentPackSchema,
   handoverWarningSchema,
+  packDocumentSchema,
   pendingUnloadSchema,
   trackingMilestoneSchema,
 } from "./ftl-schemas";
@@ -13,8 +15,6 @@ import type {
   cancelBookingInputSchema,
   deliveryOutcomeInputSchema,
   driverInputSchema,
-  handoverInputSchema,
-  scanPackageInputSchema,
   waybillInputSchema,
 } from "./input-schemas";
 import type {
@@ -25,6 +25,7 @@ import type {
   beManifestSchema,
   beManifestShipmentSchema,
 } from "./load-schemas";
+import type { scanPreviewSchema } from "./scan-preview-schemas";
 import type {
   beWaybillChangeSchema,
   beWaybillImportLineSchema,
@@ -52,6 +53,9 @@ export type LoadRow = z.infer<typeof beLoadRowSchema>;
 export type LoadShipment = z.infer<typeof beLoadShipmentSchema>;
 export type LoadParcel = z.infer<typeof beLoadParcelSchema>;
 export type HandoverWarning = z.infer<typeof handoverWarningSchema>;
+export type DocumentPack = z.infer<typeof documentPackSchema>;
+export type PackDocument = z.infer<typeof packDocumentSchema>;
+export type ScanPreview = z.infer<typeof scanPreviewSchema>;
 export type TrackingMilestone = z.infer<typeof trackingMilestoneSchema>;
 export type PendingUnload = z.infer<typeof pendingUnloadSchema>;
 export type Manifest = z.infer<typeof beManifestSchema>;
@@ -65,8 +69,6 @@ export type WaybillImportRow = z.infer<typeof beWaybillImportRowSchema>;
 export type LoadApiStatus = Load["status"];
 export type ShipmentApiStatusValue = ShipmentRow["status"];
 
-export type HandoverFormInput = z.input<ReturnType<typeof handoverInputSchema>>;
-export type HandoverValues = z.output<ReturnType<typeof handoverInputSchema>>;
 export type DriverFormInput = z.input<typeof driverInputSchema>;
 export type DriverValues = z.output<typeof driverInputSchema>;
 export type WaybillFormInput = z.input<ReturnType<typeof waybillInputSchema>>;
@@ -76,27 +78,39 @@ export type CarrierValues = z.output<typeof carrierInputSchema>;
 export type BookingFormInput = z.input<typeof bookingInputSchema>;
 export type BookingValues = z.output<typeof bookingInputSchema>;
 export type CancelBookingValues = z.output<typeof cancelBookingInputSchema>;
-export type ScanPackageValues = z.output<typeof scanPackageInputSchema>;
 export type DeliveryOutcomeFormInput = z.input<typeof deliveryOutcomeInputSchema>;
 export type DeliveryOutcomeValues = z.output<typeof deliveryOutcomeInputSchema>;
 
-export interface ScanPackageInput {
-  loadId: string;
-  packageCode: string;
-  /** Một id cho một lần quét: gửi lại cùng mã (retry) dùng lại id, BE không ghi lần quét thứ hai. */
-  scanId: string;
-}
-
-export interface UnscanInput {
-  loadId: string;
-  packageId: string;
-}
-
+/**
+ * Thân `POST loads/{id}/handover` (BE `HandoverRequest`, SPEC 04/12/2026 §4.3): `version` của chuyến lúc mở hộp thoại (409
+ * OPTIMISTIC_LOCK nếu đã đổi), `printId` của lần in tick, khoá mọi chứng từ của lần in đó, ghi chú tuỳ chọn.
+ */
 export interface HandoverLoadInput {
   loadId: string;
-  /** `version` của chuyến trên màn hai bên ký — 409 OPTIMISTIC_LOCK nếu đã đổi. */
   version: number;
-  values: Omit<HandoverValues, "driverName">;
+  printId: string;
+  confirmedDocuments: readonly string[];
+  note?: string;
+}
+
+/** Thân `POST loads/{id}/shipment-removals` (BE `ShipmentRemovalRequest`, "Gỡ lô khỏi xe", BR-40). */
+export interface RemoveShipmentsInput {
+  loadId: string;
+  /** `version` của chuyến trên màn (409 OPTIMISTIC_LOCK nếu đã đổi). */
+  expectedVersion: number;
+  shipmentIds: readonly string[];
+  note?: string;
+}
+
+/** In bộ chứng từ bàn giao (`POST loads/{id}/document-pack`) — tên file dựng từ mã chuyến. */
+export interface PrintDocumentPackInput {
+  loadId: string;
+  loadCode: string;
+}
+
+export interface ScanPreviewInput {
+  loadId: string;
+  code: string;
 }
 
 export interface RecordOutcomeInput {
@@ -151,36 +165,4 @@ export type { SaveCarrierInput } from "./carrier-request-schemas";
 export interface CancelBookingInput {
   loadId: string;
   reason: string;
-}
-
-export interface StartLoadingInput {
-  loadId: string;
-}
-
-/** Dỡ một kiện của đơn đã huỷ khỏi xe: mã in trên nhãn. */
-export interface UnloadPackageInput {
-  loadId: string;
-  packageCode: string;
-}
-
-/** Huỷ có kiểm soát MỘT xe đang xếp hàng (SCRUM-474 UNLOAD-DESIGN): mã lý do + ghi chú. */
-export interface ControlledCancelLoadInput {
-  loadId: string;
-  reasonCode: UnloadReasonCode;
-  note: string;
-  /** Lô giao gỡ khỏi xe cùng lần huỷ (docs 09 §4.2 bước 9, BR-14 — `REMOVED_FROM_VEHICLE`); trống = giữ nguyên sơ đồ. */
-  removedShipmentIds?: readonly string[];
-}
-
-/** Xác nhận dỡ một kiện không cần quét vì nhãn hỏng (quản lý kho): chọn theo `packageId`, ghi chú không bắt buộc. */
-export interface OverrideUnloadInput {
-  loadId: string;
-  packageId: string;
-  note?: string;
-}
-
-/** Kết quả huỷ có kiểm soát một xe: chuyến đã huỷ và chuyến thay thế (Chưa đặt xe, cùng sơ đồ). */
-export interface ControlledCancelResult {
-  cancelled: Load;
-  replacement: Load | null;
 }
