@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   LOAD_PLAN_EDITOR_REJECT_MESSAGES as REJECT,
@@ -9,7 +9,9 @@ import {
 } from "@/constants";
 import { Alert } from "@/components/shared/Alert";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 
+import { clearDraft, loadDraft, saveDraft } from "../../editor/draft";
 import { exceedsPlacementLimits } from "../../editor/payload";
 import { useEditor } from "../../editor/use-editor";
 import { useEditorKeys } from "../../editor/use-editor-keys";
@@ -55,6 +57,12 @@ export function PlacementEditor({
   onExit,
 }: PlacementEditorProps) {
   const editor = useEditor(initial);
+  // Bản nháp của lần mở trước (tải lại trang giữa chừng): hỏi khôi phục, không tự áp
+  const [draft, setDraft] = useState(() => loadDraft(loadPlanId, openedVersion, initial));
+  const leave = () => {
+    clearDraft(loadPlanId);
+    onExit();
+  };
   const { state, selected } = editor;
   const save = useSaveFlow({
     loadPlanId,
@@ -63,7 +71,7 @@ export function PlacementEditor({
     baseline: editor.baseline,
     doors,
     onReload: editor.reset,
-    onSaved: onExit,
+    onSaved: leave,
   });
   const colorMap = useMemo(
     () =>
@@ -78,6 +86,10 @@ export function PlacementEditor({
     save.serverIssues,
   );
   const guard = useUnsavedGuard(editor.dirty);
+  const { dirty } = editor;
+  useEffect(() => {
+    if (dirty) saveDraft(loadPlanId, openedVersion, state);
+  }, [dirty, loadPlanId, openedVersion, state]);
   useEditorKeys(editor);
   const ruleLabels = [
     ...new Set(
@@ -134,6 +146,35 @@ export function PlacementEditor({
         tooMany={exceedsPlacementLimits(state)}
         feedback={
           <>
+            {draft && !editor.dirty && (
+              <Alert tone="info">
+                <p>{E.draft.found}</p>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      editor.restore(draft);
+                      setDraft(null);
+                    }}
+                  >
+                    {E.draft.restore}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      clearDraft(loadPlanId);
+                      setDraft(null);
+                    }}
+                  >
+                    {E.draft.discard}
+                  </Button>
+                </div>
+              </Alert>
+            )}
             {editor.notice && (
               <div role="status">
                 <Alert tone="warning">{REJECT[editor.notice.reason]}</Alert>
@@ -165,7 +206,7 @@ export function PlacementEditor({
           </>
         }
         onSave={save.save}
-        onExit={onExit}
+        onExit={leave}
       />
       <ConfirmDialog
         open={guard.blocked}
@@ -176,7 +217,10 @@ export function PlacementEditor({
         description={E.discard.description}
         confirmLabel={E.discard.confirm}
         cancelLabel={E.discard.keep}
-        onConfirm={guard.leave}
+        onConfirm={() => {
+          clearDraft(loadPlanId);
+          guard.leave();
+        }}
       />
     </div>
   );

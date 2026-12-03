@@ -32,6 +32,12 @@ export const LOAD_PLAN_EDITOR_LABELS = {
   description:
     "Chọn kiện để nhích, xoay hoặc đưa ra khay; chọn kiện ở khay rồi bấm ô xanh để đặt. Thay đổi chỉ được gửi khi bấm Lưu; máy chủ kiểm tra lại toàn bộ.",
   exit: "Thoát chỉnh sửa",
+  /** Bản nháp sessionStorage của lần mở trước (QA UX-15). */
+  draft: {
+    found: "Có bản chỉnh chưa lưu từ lần mở trước.",
+    restore: "Khôi phục",
+    discard: "Bỏ bản đó",
+  },
   /** "Hướng dẫn ▾": lời giải thích thu gọn, đóng mặc định (backoffice-erp-ui mục 15). */
   helpToggle: "Hướng dẫn",
   discard: {

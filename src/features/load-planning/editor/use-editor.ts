@@ -136,6 +136,10 @@ export function useEditor(initial: EditorState) {
     baseline: history.baseline,
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
+    restore: (next: EditorState) => {
+      dispatch({ type: "restore", state: next });
+      clearSelection();
+    },
     reset: (next: EditorState) => {
       dispatch({ type: "reset", state: next });
       clearSelection();

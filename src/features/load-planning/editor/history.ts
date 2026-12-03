@@ -26,7 +26,9 @@ export type HistoryAction =
   | { type: "dismissNotice" }
   | { type: "undo" }
   | { type: "redo" }
-  | { type: "reset"; state: EditorState };
+  | { type: "reset"; state: EditorState }
+  /** Đặt lại bản đang soạn (bản nháp khôi phục) nhưng GIỮ bản lúc mở làm mốc so "có thay đổi chưa lưu". */
+  | { type: "restore"; state: EditorState };
 
 export const initHistory = (state: EditorState): EditorHistory => ({
   baseline: state,
@@ -52,6 +54,15 @@ export function historyReducer(history: EditorHistory, action: HistoryAction): E
   switch (action.type) {
     case "reset":
       return initHistory(action.state);
+    case "restore":
+      return {
+        ...history,
+        past: [],
+        present: action.state,
+        future: [],
+        notice: null,
+        lastNudge: null,
+      };
     case "undo": {
       const previous = history.past.at(-1);
       if (!previous) return history;
