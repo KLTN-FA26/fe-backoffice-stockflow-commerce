@@ -81,6 +81,16 @@ export const VARIANT_COLUMNS = {
   VALUES: "values",
 } as const;
 
+/** Cột bảng danh sách quy cách của mọi sản phẩm (`/admin/variants`, BE `GET /variants`). */
+export const VARIANT_LIST_COLUMNS = {
+  SKU: "sku",
+  NAME: "name",
+  PRODUCT: "product",
+  CATEGORY: "category",
+  STATUS: "status",
+  ACTIONS: "actions",
+} as const;
+
 /** Cột bảng hồ sơ hàng tồn (BE PR #119 `InventoryItemResponse`). */
 export const INVENTORY_ITEM_COLUMNS = {
   SKU: "sku",

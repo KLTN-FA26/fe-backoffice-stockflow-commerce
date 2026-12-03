@@ -1,8 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { STORAGE_KEYS } from "@/constants";
+
 import { installApi, renderApp } from "../../product-test-utils";
+import { mergeVariantListConfig } from "./use-variant-list-columns";
 import { VariantList } from "./VariantList";
 
 const pushMock = vi.fn();
@@ -42,10 +45,14 @@ function setup(items: unknown[] = [row("LG-8"), row("LG-12", { status: "DRAFT" }
           items: [
             {
               categoryId: "c-ly",
-              name: { vi: "Ly", en: "Cup" },
               parentId: null,
-              level: 0,
+              code: "LY",
+              name: "Ly",
               slug: "ly",
+              path: "/LY",
+              depth: 0,
+              sortOrder: 0,
+              active: true,
             },
           ],
           page: 0,
@@ -68,6 +75,7 @@ const variantCalls = (get: ReturnType<typeof setup>["get"]) =>
 afterEach(() => {
   vi.restoreAllMocks();
   pushMock.mockReset();
+  localStorage.clear();
 });
 
 describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1)", () => {
@@ -77,7 +85,7 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     expect(await screen.findByText("LG-8")).toBeInTheDocument();
     expect(screen.getAllByText("Ly giấy 1 lớp")).toHaveLength(2);
     await userEvent.click(screen.getByText("LG-12"));
-    expect(pushMock).toHaveBeenCalledWith("/admin/products/p-1/variants/v-LG-12");
+    expect(pushMock).toHaveBeenCalledWith("/admin/variants/v-LG-12");
   });
 
   it("sends the URL's filters and sort to the BE as its own parameters", async () => {
@@ -107,5 +115,52 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
     await waitFor(() => expect(screen.getByText("Chưa có quy cách")).toBeInTheDocument());
+  });
+
+  it("config bar like Products (A3): 'Bộ lọc' filters status and category on the BE", async () => {
+    const user = userEvent.setup();
+    const { get } = setup();
+    renderApp(<VariantList />);
+    await screen.findByText("LG-8");
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    const status = await screen.findByRole("region", { name: "Trạng thái" });
+    await user.click(within(status).getByRole("option", { name: "Nháp" }));
+    const category = screen.getByRole("region", { name: "Danh mục" });
+    await user.click(within(category).getByRole("option", { name: "Ly" }));
+    await waitFor(() => {
+      const params = variantCalls(get).at(-1)!;
+      expect(params.getAll("status")).toEqual(["DRAFT"]);
+      expect(params.get("categoryId")).toBe("c-ly");
+    });
+  });
+
+  it("'Ẩn hiện cột' hides a column, keeps the SKU, and a chip brings it back", async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp(<VariantList />);
+    await screen.findByText("LG-8");
+    const header = () => screen.queryByRole("columnheader", { name: /Danh mục/ });
+    expect(header()).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    expect(screen.getByRole("option", { name: "Mã SKU" })).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("option", { name: "Danh mục" }));
+    expect(header()).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Xoá Cột hiển thị" }).parentElement,
+    ).toHaveTextContent("4/5");
+    expect(
+      JSON.parse(localStorage.getItem(STORAGE_KEYS.adminVariantsConfig) ?? "{}"),
+    ).toMatchObject({ visibleColumns: expect.not.arrayContaining(["category"]) });
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Xoá Cột hiển thị" }));
+    expect(header()).toBeInTheDocument();
+  });
+
+  it("a saved config with an unknown column drops it and keeps the locked ones", () => {
+    const fallback = { visibleColumns: [] as never[] };
+    expect(
+      mergeVariantListConfig({ visibleColumns: ["status", "gone" as never] }, fallback),
+    ).toEqual({ visibleColumns: ["sku", "status", "actions"] });
+    expect(mergeVariantListConfig({ visibleColumns: [] }, fallback)).toBe(fallback);
   });
 });

@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG_LISTING_PERMISSIONS, PRODUCT_PERMISSIONS } from "@/constants";
+import { api } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 
 import { installApi, renderApp } from "../../product-test-utils";
 import { VariantStorefrontSection } from "./VariantStorefrontSection";
@@ -104,5 +106,25 @@ describe("VariantStorefrontSection — quy cách trên cửa hàng (13 BR-19)", 
         seoDescription: undefined,
       }),
     );
+  });
+
+  it("đường dẫn trùng: báo lỗi tiếng Việt, gõ lại thì lỗi biến mất; mô tả không lộ mã tài liệu", async () => {
+    installApi({ permissions: [CATALOG_LISTING_PERMISSIONS.update], get: () => listing() });
+    vi.spyOn(api, "put").mockRejectedValueOnce(new ApiError(409, "CATALOG_SLUG_EXISTS", "x"));
+    render();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    expect(
+      screen.getByText("Quy cách đã từng lên sàn thì không đổi được đường dẫn."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/kltn-docs/)).not.toBeInTheDocument();
+    const slug = screen.getByLabelText(/Đường dẫn/);
+    await user.clear(slug);
+    await user.type(slug, "hop-banh-m");
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    const duplicate = "Đường dẫn này đã được quy cách khác dùng. Hãy chọn đường dẫn khác.";
+    expect(await screen.findByText(duplicate)).toBeInTheDocument();
+    await user.type(slug, "-2");
+    expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
   });
 });

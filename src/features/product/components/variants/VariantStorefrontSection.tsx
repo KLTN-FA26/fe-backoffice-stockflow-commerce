@@ -46,7 +46,6 @@ export function VariantStorefrontSection({
   const query = useVariantListing(productId, variantId);
   const shelf = useSetVariantOnShelf();
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   if (query.isLoading) return <p className="text-ink-tertiary text-[0.8125rem]">Đang tải…</p>;
   if (query.isError || !query.data) {
     return (
@@ -60,13 +59,8 @@ export function VariantStorefrontSection({
   // Đánh dấu / gỡ: quyền xuất bản sản phẩm (Q9); slug / SEO: quyền nội dung cửa hàng (13 BR-18).
   const canShelve = can(PRODUCT_PERMISSIONS.approve) && listing.status !== "OBSOLETE";
   const canEdit = can(CATALOG_LISTING_PERMISSIONS.update) && listing.status !== "OBSOLETE";
-  const toggle = () => {
-    setError(null);
-    shelf.mutate(
-      { productId, variantId, publish: !listing.published },
-      { onError: (e) => setError(listingErrorMessage(e)) },
-    );
-  };
+  // Lỗi báo bằng toast tiếng Việt của `useSetVariantOnShelf`.
+  const toggle = () => shelf.mutate({ productId, variantId, publish: !listing.published });
   return (
     <DetailPanel
       title="Trên cửa hàng"
@@ -114,11 +108,6 @@ export function VariantStorefrontSection({
           Quy cách đã đánh dấu, sẽ lên sàn khi sản phẩm được xuất bản.
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-danger mt-4 text-xs">
-          {error}
-        </p>
-      )}
       <FormDialog open={editing} onOpenChange={setEditing}>
         {editing && <VariantListingForm listing={listing} onDone={() => setEditing(false)} />}
       </FormDialog>
@@ -138,10 +127,16 @@ function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDo
   const issueOf = (field: keyof ListingFormValues) =>
     parsed.success ? undefined : parsed.error.issues.find((i) => i.path[0] === field)?.message;
   const normalized = normalizeSlug(values.slug);
+  // The server's refusal is about what was sent: once a field changes it no longer applies.
+  const edit = (patch: Partial<ListingFormValues>) => {
+    setError(null);
+    setValues((v) => ({ ...v, ...patch }));
+  };
   return (
     <FormDialogBody
       title="Trang quy cách trên cửa hàng"
-      description="Quy cách từng lên sàn thì không đổi được đường dẫn (kltn-docs 13 BR-09)."
+      // BR-09 (kltn-docs 13): the slug is frozen once the variant has been on the storefront.
+      description="Quy cách đã từng lên sàn thì không đổi được đường dẫn."
       submitLabel="Lưu"
       canSubmit={parsed.success}
       isPending={save.isPending}
@@ -178,7 +173,7 @@ function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDo
           value={values.slug}
           disabled={listing.slugLocked}
           autoFocus
-          onChange={(e) => setValues((v) => ({ ...v, slug: e.target.value }))}
+          onChange={(e) => edit({ slug: e.target.value })}
           className="font-[family-name:var(--font-mono)]"
         />
       </Field>
@@ -186,7 +181,7 @@ function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDo
         <ProductInput
           id="variant-seo-title"
           value={values.seoTitle}
-          onChange={(e) => setValues((v) => ({ ...v, seoTitle: e.target.value }))}
+          onChange={(e) => edit({ seoTitle: e.target.value })}
         />
       </Field>
       <Field label="Mô tả SEO" id="variant-seo-description" error={issueOf("seoDescription")}>
@@ -194,7 +189,7 @@ function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDo
           id="variant-seo-description"
           rows={3}
           value={values.seoDescription}
-          onChange={(e) => setValues((v) => ({ ...v, seoDescription: e.target.value }))}
+          onChange={(e) => edit({ seoDescription: e.target.value })}
         />
       </Field>
     </FormDialogBody>
