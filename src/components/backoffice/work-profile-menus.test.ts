@@ -409,6 +409,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Tra cứu & công cụ",
         [
           "products:Sản phẩm & SKU",
+          "variants:Quy cách",
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
@@ -456,6 +457,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Sản phẩm & giá",
         [
           "products:Sản phẩm & SKU",
+          "variants:Quy cách",
           "taxonomy:Thương hiệu & danh mục",
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",

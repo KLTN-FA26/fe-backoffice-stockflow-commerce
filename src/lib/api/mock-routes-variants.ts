@@ -21,12 +21,14 @@ import {
   setMockAxes,
 } from "./mock-attribute-store";
 import { recordMockHistory } from "./mock-product-history";
-import { findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
+import { allMockProducts, findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
 import {
   bodyOf as body,
   fail,
   ok,
+  pageOf,
   pathParams as params,
+  queryOf,
   slugCode,
   text as str,
 } from "./mock-route-utils";
@@ -522,6 +524,55 @@ const toMatrixAxes = (
   }));
 
 export function registerVariantMockRoutes(): void {
+  // BE `GET /variants` (`VariantCatalogueController`, plan 2026-12-02 §5.2.1): biến thể của mọi sản phẩm.
+  registerMockRoute("GET", "/variants", async (config) => {
+    const query = queryOf(config);
+    const products = new Map((await allMockProducts()).map((p) => [p.productId, p]));
+    const term = (query.get("q") ?? "").trim().toLowerCase();
+    const sku = (query.get("sku") ?? "").trim().toLowerCase();
+    const statuses = query.getAll("status");
+    const rows = (await store()).filter((v) => {
+      const product = products.get(v.productId);
+      const haystack = [v.sku, v.name, product?.name ?? "", product?.productId ?? ""]
+        .join(" ")
+        .toLowerCase();
+      return (
+        (!term || haystack.includes(term)) &&
+        (!sku || v.sku.toLowerCase().includes(sku)) &&
+        (!query.get("productId") || v.productId === query.get("productId")) &&
+        (!query.get("categoryId") || product?.categoryId === query.get("categoryId")) &&
+        (statuses.length === 0 || statuses.includes(v.status))
+      );
+    });
+    const [key = "sku", dir] = (query.get("sort") ?? "").split(",");
+    const field = key === "name" || key === "status" ? key : "sku";
+    rows.sort((a, b) => (dir === "desc" ? -1 : 1) * a[field].localeCompare(b[field]));
+    const page = Number(query.get("page") ?? 0);
+    const size = Number(query.get("size") ?? 20);
+    return ok(
+      pageOf(
+        rows.map((v) => {
+          const product = products.get(v.productId);
+          return {
+            variantId: v.variantId,
+            sku: v.sku,
+            name: v.name,
+            status: v.status,
+            defaultVariant: v.defaultVariant,
+            productId: v.productId,
+            // Mock product mang mã ở `productId` (PRD-xxx), không có trường `code` riêng.
+            productCode: product?.productId ?? null,
+            productName: product?.name ?? null,
+            productStatus: product?.status ?? null,
+            categoryName: product?.categoryName ?? null,
+          };
+        }),
+        page,
+        size,
+      ),
+    );
+  });
+
   // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18, BR-19): giữ trong bộ nhớ mock.
   const shelf = new Map<
     string,
