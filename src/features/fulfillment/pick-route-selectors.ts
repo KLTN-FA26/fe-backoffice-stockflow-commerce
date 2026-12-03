@@ -3,6 +3,8 @@
  * vẽ trên Kho Map 2D, không sắp lại.
  */
 
+import { PICK_LINE_LABELS } from "@/constants";
+
 import type { PickRouteStop } from "./types";
 
 /** Cùng hình dạng `RouteMapPath` của bản đồ kho (trang ghép hai feature — feature không import feature khác). */
@@ -17,6 +19,8 @@ export interface PickRoutePath {
     /** Đường đi BE tính tới điểm này (cả hai đầu); null → nối thẳng. */
     path: { x: number; y: number }[] | null;
   }[];
+  /** Mọi bin cần tới kèm LPN thùng cần lấy — bấm kệ trên bản đồ thì liệt kê. */
+  targets: { locationCode: string; sequence: number; note?: string }[];
 }
 
 const hasPoint = (stop: PickRouteStop): stop is PickRouteStop & { x: number; y: number } =>
@@ -31,14 +35,29 @@ const hasPoint = (stop: PickRouteStop): stop is PickRouteStop & { x: number; y: 
  * trùng toạ độ thành một chấm mang số của điểm đầu nhóm; không gộp thì bộ vẽ dời các chấm trùng sang ngang, tràn qua kệ
  * bên cạnh.
  */
-export function pickRoutePath(stops: readonly PickRouteStop[]): PickRoutePath {
+export function pickRoutePath(
+  stops: readonly PickRouteStop[],
+  /** LPN của dòng lấy hàng theo lineId — ghi chú cho bin khi bấm kệ. */
+  lpnOf: (lineId: string) => string | null | undefined = () => undefined,
+): PickRoutePath {
   const first = stops[0];
   const placed = stops.filter(hasPoint);
   const merged = placed.filter(
     (stop, i) => i === 0 || stop.x !== placed[i - 1]?.x || stop.y !== placed[i - 1]?.y,
   );
+  const targets = stops.map((stop) => {
+    const lpns = stop.lineIds.flatMap((id) => lpnOf(id) ?? []);
+    return {
+      locationCode: stop.locationCode,
+      sequence: stop.sequence,
+      // Một thùng → LPN của nó; nhiều thùng cùng bin → số thùng (danh sách đủ ở hộp quét)
+      ...(lpns.length === 1 && { note: lpns[0] }),
+      ...(lpns.length > 1 && { note: PICK_LINE_LABELS.route.cartons(lpns.length) }),
+    };
+  });
   return {
     start: null,
+    targets,
     stops: merged.map((stop) => ({
       sequence: stop.sequence,
       locationCode: stop.locationCode,

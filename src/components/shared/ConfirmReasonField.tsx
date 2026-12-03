@@ -4,6 +4,7 @@ import { useId } from "react";
 
 import { reasonLength } from "@/lib/format/reason";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -34,7 +35,7 @@ export function ConfirmReasonField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
+      <Label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
         {label} <span className="text-danger">*</span>
       </Label>
       <Textarea

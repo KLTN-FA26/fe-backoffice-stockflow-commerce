@@ -9,6 +9,7 @@ import {
   VEHICLE_TYPE_KIND_LABELS,
 } from "@/constants";
 import { formatNumber } from "@/lib/format";
+import { sortVehicleTypes } from "@/features/load-planning/lib/vehicle-type-fit";
 import { Button } from "@/components/ui/button";
 
 import { SelectionModeField } from "./SelectionModeField";
@@ -93,12 +94,12 @@ export function EstimateControls<M extends string>(props: EstimateControlsProps<
           <p className="text-ink-tertiary mt-2 text-xs">{L.vehicleTypesEmpty}</p>
         )}
         <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          {vehicleTypes?.map((type) => {
+          {(vehicleTypes ? sortVehicleTypes(vehicleTypes) : []).map((type) => {
             const checked = selectedIds.includes(type.vehicleTypeId);
             return (
               <label
                 key={type.vehicleTypeId}
-                className="border-border-default hover:bg-bg-muted flex cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border px-2.5 py-1.5"
+                className="border-border-default hover:bg-bg-muted flex h-full cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border px-2.5 py-1.5"
               >
                 <input
                   type="checkbox"

@@ -120,7 +120,8 @@ function areaGeometry(model: Model, code: PrintAreaCode) {
   }
   // ASSUMPTION (BE computes bag faces; this is the mock's own rule): front/back are width wide, sides gusset wide.
   const width = code === "LEFT" || code === "RIGHT" ? model.gussetMm : model.widthMm;
-  return { width, height: model.heightMm - model.topFoldMm, shape: { type: "rect" } as const };
+  const height = model.heightMm - model.topFoldMm - model.bottomMarginMm;
+  return { width, height, shape: { type: "rect" } as const };
 }
 
 export function responseOf(t: MockPrintTemplate) {

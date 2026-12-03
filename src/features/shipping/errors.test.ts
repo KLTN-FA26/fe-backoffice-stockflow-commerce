@@ -262,3 +262,34 @@ describe("WF-05 G1 — recording an outcome on a shipment closed as lost", () =>
     expect(SHIPPING_ERROR_MESSAGES.ORDER_SHIPMENT_INVALID_TRANSITION).toMatch(/đóng phần thất lạc/);
   });
 });
+
+describe("mục 6 — lỗi nhãn vận chuyển khi xếp xe / bàn giao (SPEC 02/12 §1.2, §1.5)", () => {
+  const withDetails = (code: string, details: Record<string, unknown>) =>
+    new ApiError(409, code, "English", undefined, undefined, undefined, undefined, details);
+
+  it("LPN quét lên xe → 'Đây là mã LPN. Quét mã trên nhãn vận chuyển.'", () => {
+    expect(shippingErrorMessage(new ApiError(409, "LOAD_SCAN_NEEDS_SHIPPING_LABEL", "x"))).toBe(
+      "Đây là mã LPN. Quét mã trên nhãn vận chuyển.",
+    );
+  });
+
+  it("nhãn cũ, thùng nhãn kiểu cũ, thùng đã loại", () => {
+    expect(
+      shippingErrorMessage(withDetails("LABEL_VOIDED", { currentVersion: 3 }), "SO-1-C1-V2"),
+    ).toBe("Nhãn cũ (v2). Dùng nhãn mới v3, bóc nhãn cũ.");
+    expect(shippingErrorMessage(new ApiError(409, "LABEL_REPRINT_NEEDED", "x"))).toBe(
+      "Thùng này cần in lại nhãn mới.",
+    );
+    expect(shippingErrorMessage(new ApiError(409, "LABEL_CARTON_REMOVED", "x"))).toBe(
+      "Nhãn của thùng đã loại.",
+    );
+  });
+
+  it("bàn giao: HANDOVER_LABEL_RESCAN_NEEDED nêu số thùng và danh sách mã nhãn", () => {
+    expect(
+      shippingErrorMessage(
+        withDetails("HANDOVER_LABEL_RESCAN_NEEDED", { labelCodes: ["SO-1-C1-V2", "SO-1-C2-V2"] }),
+      ),
+    ).toBe("Còn 2 thùng in lại nhãn chưa quét trên xe: SO-1-C1-V2, SO-1-C2-V2");
+  });
+});

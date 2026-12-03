@@ -1,22 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { SearchX } from "lucide-react";
+import { Lock, SearchX } from "lucide-react";
 
 import { ADMIN_ROUTES, CHAT_STATUS_LABELS } from "@/constants";
+import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
 import { formatDateTime } from "@/lib/format/date";
-import { Card } from "@/components/shared/Card";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { Notice } from "@/components/shared/Notice";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
 import { chatErrorMessage } from "../mutations";
 import { useMessageSearch } from "../queries";
 import { isInternalNote } from "../selectors";
+import { customerInitials } from "../selectors-workspace";
+
+import { ChatAvatar } from "./ChatAvatar";
 
 /**
- * Kết quả tìm trong tin nhắn (S21): mỗi dòng là một tin (kể cả ghi chú nội bộ, đánh dấu rõ), bấm mở hội thoại.
+ * Search results inside the list pane (S21): one row per message (internal notes marked with a lock and the word),
+ * opening its conversation.
  */
 export function SearchResults({
   q,
@@ -31,68 +34,82 @@ export function SearchResults({
 }) {
   const query = useMessageSearch(q, Math.max(0, page - 1), true);
 
-  if (query.isPending) return <PageSkeleton variant="list" />;
+  if (query.isPending)
+    return (
+      <div className="space-y-3 px-4 py-3" aria-hidden>
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    );
   if (query.isError)
     return (
-      <Notice tone="danger">
-        {chatErrorMessage(query.error)}{" "}
+      <div role="alert" className="space-y-2 px-4 py-6 text-center text-[0.8125rem]">
+        <p className="text-ink-primary">{chatErrorMessage(query.error)}</p>
         <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-          Thử lại
+          {CHAT_LIST_LABELS.retry}
         </Button>
-      </Notice>
+      </div>
     );
   if (query.data.items.length === 0)
     return (
       <EmptyState
-        icon={<SearchX className="size-8" />}
-        title="Không tìm thấy tin nhắn"
-        description={`Không có tin nào chứa “${q}”.`}
+        className="rounded-none border-0 bg-transparent px-4 whitespace-normal"
+        icon={<SearchX className="size-7" />}
+        title={CHAT_LIST_LABELS.searchEmptyTitle}
+        description={CHAT_LIST_LABELS.searchEmpty(q)}
         action={
-          <Button variant="outline" onClick={onClear}>
-            Xoá tìm kiếm
+          <Button size="sm" variant="outline" onClick={onClear}>
+            {CHAT_LIST_LABELS.clearSearch}
           </Button>
         }
       />
     );
 
   return (
-    <div className="space-y-2">
-      <Card className="divide-y divide-[var(--table-line)] p-0">
+    <>
+      <ul aria-label={CHAT_LIST_LABELS.searchResults} className="space-y-0.5 px-2 pb-2">
         {query.data.items.map((hit) => (
-          <Link
-            key={hit.message.id}
-            href={ADMIN_ROUTES.chat.detail(hit.conversationId)}
-            className="hover:bg-bg-muted focus-visible:ring-accent block px-4 py-3 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-              <span className="text-ink-primary font-medium">
-                {hit.customerName ?? "Khách"} · {hit.subject ?? "Hội thoại"}
-              </span>
-              <span className="text-ink-tertiary tabular-nums">
-                {CHAT_STATUS_LABELS[hit.conversationStatus]} · {formatDateTime(hit.message.sentAt)}
-              </span>
-            </div>
-            <p className="text-ink-secondary mt-1 line-clamp-2 text-[0.8125rem]">
-              {isInternalNote(hit.message) && (
-                <span className="bg-warning/15 text-ink-primary mr-1 rounded px-1 text-xs">
-                  Ghi chú nội bộ
-                </span>
-              )}
-              {hit.message.senderName && `${hit.message.senderName}: `}
-              {hit.message.body ?? "—"}
-            </p>
-          </Link>
+          <li key={hit.message.id}>
+            <Link
+              href={ADMIN_ROUTES.chat.detail(hit.conversationId)}
+              className="hover:bg-bg-subtle focus-visible:ring-border-strong grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 rounded-[var(--r-md)] px-2.5 py-3 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <ChatAvatar initials={customerInitials(hit.customerName)} />
+              <div className="min-w-0 text-[0.8125rem]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-ink-primary truncate text-sm font-medium">
+                    {hit.customerName ?? hit.subject ?? CHAT_LIST_LABELS.conversation}
+                  </span>
+                  <span className="text-ink-tertiary shrink-0 text-xs tabular-nums">
+                    {formatDateTime(hit.message.sentAt).slice(0, 5)}
+                  </span>
+                </div>
+                <p className="text-ink-secondary mt-0.5 line-clamp-2">
+                  {isInternalNote(hit.message) && (
+                    <span className="text-warning-ink mr-1 inline-flex items-center gap-0.5 text-xs font-medium">
+                      <Lock aria-hidden className="size-3" /> {CHAT_LIST_LABELS.noteTag}
+                    </span>
+                  )}
+                  {hit.message.senderName && `${hit.message.senderName}: `}
+                  {hit.message.body ?? "—"}
+                </p>
+                <p className="text-ink-tertiary mt-0.5 text-xs">
+                  {CHAT_STATUS_LABELS[hit.conversationStatus]}
+                </p>
+              </div>
+            </Link>
+          </li>
         ))}
-      </Card>
+      </ul>
       {(query.data.hasPrevious || query.data.hasNext) && (
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-between gap-2 px-4 pb-3">
           <Button
             size="sm"
             variant="outline"
             disabled={!query.data.hasPrevious}
             onClick={() => onPage(page - 1)}
           >
-            Trang trước
+            {CHAT_LIST_LABELS.previous}
           </Button>
           <Button
             size="sm"
@@ -100,10 +117,10 @@ export function SearchResults({
             disabled={!query.data.hasNext}
             onClick={() => onPage(page + 1)}
           >
-            Trang sau
+            {CHAT_LIST_LABELS.next}
           </Button>
         </div>
       )}
-    </div>
+    </>
   );
 }

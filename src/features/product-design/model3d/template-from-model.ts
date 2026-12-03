@@ -66,7 +66,7 @@ function bagAreas(
   printMeshes: readonly { printAreaCode: PrintAreaCode }[],
 ): PrintArea[] {
   const present = new Set(printMeshes.map((mesh) => mesh.printAreaCode));
-  const printableMm = model.heightMm - model.topFoldMm;
+  const printableMm = model.heightMm - model.topFoldMm - model.bottomMarginMm;
   return BAG_CODES.filter((code) => present.has(code)).map((code) => ({
     code,
     name: MODEL3D_TEMPLATE_LABELS.faces[code],

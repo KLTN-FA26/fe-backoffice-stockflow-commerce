@@ -12,7 +12,7 @@ import {
   clampSize,
   findConversation,
   guard,
-  inChargeError,
+  answersError,
   isError,
   pageIndex,
   READ,
@@ -31,12 +31,24 @@ import {
   isEndedStatus,
   isOverdue,
   messagesOf,
-  customerUnreadOf,
   messageView,
   postMessage,
   unreadOf,
 } from "./mock-chat-store";
 import { registerChatExtraRoutes } from "./mock-chat-extras";
+import { askInternal, registerChatRequestRoutes } from "./mock-chat-requests";
+import { registerChatWorkspaceRoutes } from "./mock-chat-workspace-routes";
+import {
+  clearSnooze,
+  logEvent,
+  mentionedFor,
+  moveStatus,
+  openRequestsOf,
+  snoozedNow,
+  supervisorsNow,
+  waitingOf,
+  withdrawOpenRequests,
+} from "./mock-chat-workspace-store";
 import { activeCoverOf } from "./mock-routes-sales-work";
 import { salesOwnerStore } from "./mock-sales-owner-store";
 import { registerChatToolRoutes } from "./mock-chat-tools";
@@ -87,43 +99,85 @@ async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
   const req = await guard(config, READ);
   if (isError(req)) return req;
   const query = queryOf(config);
-  const asked = query
-    .getAll("status")
-    .flatMap((s) => s.split(","))
-    .filter(Boolean);
-  if (!asked.every(isChatStatus)) return chatError("UNSUPPORTED_PARAMETER");
+  const listOf = (name: string) =>
+    query
+      .getAll(name)
+      .flatMap((s) => s.split(","))
+      .filter(Boolean);
+  const asked = listOf("status");
+  const waitingOn = listOf("waitingOn");
+  const sort = query.get("sort") ?? "PRIORITY";
+  const snoozed = query.get("snoozed") ?? "EXCLUDE";
+  if (
+    !asked.every(isChatStatus) ||
+    !SORTS.includes(sort) ||
+    !SNOOZED.includes(snoozed) ||
+    !waitingOn.every((w) => WAITING_ON.includes(w))
+  )
+    return chatError("UNSUPPORTED_PARAMETER");
   // InboxFilter: không lọc trạng thái = mọi trạng thái trừ đã kết thúc
   const shown = (status: ChatConversationStatus) =>
     asked.length ? asked.includes(status) : !isEndedStatus(status);
   const flag = (name: string) => query.get(name) === "true";
   const customerId = query.get("customerId");
   const now = Date.now();
-  const last = (c: MockConversation) => Date.parse(c.lastMessageAt ?? c.createdAt);
-  // BE `awaitingReply` (nhánh sửa BE-1): hội thoại còn mở được giao cho người gọi hoặc của khách người gọi phụ trách /
-  // lo thay hôm nay, có tin của khách người gọi chưa đọc
-  const answered = flag("awaitingReply") ? await customersAnsweredBy(req.caller.id) : null;
+  const people = await chatPeople();
+  const me = req.caller.id;
+  // D12.1 (F9): "awaiting reply" = open, `awaiting_reply_since` set, and the caller answers for it — assigned, or the
+  // customer is theirs / covered by them today. No longer "unread": opening a conversation does not drop it.
+  const answered = flag("awaitingReply") ? await customersAnsweredBy(me) : null;
+  // D8: the caller's own snoozes are left out by default and shown alone under "Đã hẹn"
+  const mySnooze = (c: MockConversation) => c.snoozedBy === me && snoozedNow(c, now);
   const rows = chatState()
     .conversations.filter((c) => shown(c.status))
-    .filter((c) => !flag("mine") || c.assignedAgentId === req.caller.id)
+    .filter((c) => !flag("mine") || c.assignedAgentId === me)
     .filter((c) => !flag("unassigned") || c.assignedAgentId === null)
     .filter((c) => !flag("overdue") || isOverdue(c, now))
     .filter((c) => !customerId || c.customerId === customerId)
     // HOP-DONG-API-1 C-1: chỉ hội thoại người gọi còn tin chưa đọc
-    .filter((c) => !flag("unread") || unreadOf(c.id, req.caller.id) > 0)
+    .filter((c) => !flag("unread") || unreadOf(c.id, me) > 0)
+    .filter((c) => !flag("mentioned") || mentionedFor(c, me))
+    .filter((c) => !flag("escalatedToMe") || (c.status === "ESCALATED" && c.escalatedToId === me))
+    .filter((c) => !waitingOn.length || waitingOn.includes(waitingOf(c, people).waitingOn))
+    .filter((c) => (snoozed === "ONLY" ? mySnooze(c) : snoozed === "INCLUDE" || !mySnooze(c)))
     .filter(
       (c) =>
         !answered ||
         (!isEndedStatus(c.status) &&
-          (c.assignedAgentId === req.caller.id || answered.has(c.customerId)) &&
-          customerUnreadOf(c.id, req.caller.id) > 0),
+          !!c.awaitingReplySince &&
+          (c.assignedAgentId === me || answered.has(c.customerId))),
     )
-    .sort((a, b) => Number(isOverdue(b, now)) - Number(isOverdue(a, now)) || last(b) - last(a));
-  const people = await chatPeople();
+    .sort(inboxOrder(sort, now));
   const page = pageOf(rows, pageIndex(query.get("page")), clampSize(query.get("size"), 20));
   return ok({
     ...page,
     items: page.items.map((c) => conversationView(c, req.caller, people, false, now)),
   });
+}
+
+const SORTS = ["PRIORITY", "WAITING_LONGEST", "RECENT"];
+const SNOOZED = ["EXCLUDE", "ONLY", "INCLUDE"];
+const WAITING_ON = ["SALES_CLAIM", "SALES", "CUSTOMER", "INTERNAL", "SUPERVISOR", "NONE"];
+
+/**
+ * D12.1 order: PRIORITY = requeued first (BR-S08), then overdue, then the latest activity; WAITING_LONGEST =
+ * `awaiting_reply_since` ascending, nulls last, then PRIORITY; RECENT = the latest activity first.
+ */
+export function inboxOrder(sort: string, now: number) {
+  const last = (c: MockConversation) => Date.parse(c.lastMessageAt ?? c.createdAt);
+  const requeued = (c: MockConversation) => Number(!!c.requeuedAt && !c.assignedAgentId);
+  const priority = (a: MockConversation, b: MockConversation) =>
+    requeued(b) - requeued(a) ||
+    Number(isOverdue(b, now)) - Number(isOverdue(a, now)) ||
+    last(b) - last(a);
+  if (sort === "RECENT") return (a: MockConversation, b: MockConversation) => last(b) - last(a);
+  if (sort === "WAITING_LONGEST")
+    return (a: MockConversation, b: MockConversation) => {
+      const wa = a.awaitingReplySince ? Date.parse(a.awaitingReplySince) : Infinity;
+      const wb = b.awaitingReplySince ? Date.parse(b.awaitingReplySince) : Infinity;
+      return wa === wb ? priority(a, b) : wa < wb ? -1 : 1;
+    };
+  return priority;
 }
 
 async function getOne(config: AxiosRequestConfig): Promise<MockResponseShape> {
@@ -215,7 +269,7 @@ async function reply(config: AxiosRequestConfig): Promise<MockResponseShape> {
   if (wrongContext) return wrongContext;
   const again = replay(c, text(body.clientMessageId), req.caller, said);
   if (again) return isMessage(again) ? ok(messageView(again, await chatPeople()), 201) : again;
-  const refused = inChargeError(c, req.caller) ?? textError(said);
+  const refused = answersError(c, req.caller) ?? textError(said);
   if (refused) return refused;
   const now = Date.now();
   acceptAgentMessage(c, now);
@@ -283,7 +337,7 @@ async function attachment(config: AxiosRequestConfig): Promise<MockResponseShape
   if (isError(req)) return req;
   const c = findConversation(req.params.id ?? "");
   if (!c) return chatError("CHAT_CONVERSATION_NOT_FOUND");
-  const refused = inChargeError(c, req.caller);
+  const refused = answersError(c, req.caller);
   if (refused) return refused;
   const form: unknown = config.data;
   if (!(form instanceof FormData)) return chatError("VALIDATION_FAILED", REFUSAL.attachmentFile);
@@ -368,7 +422,9 @@ async function claim(config: AxiosRequestConfig): Promise<MockResponseShape> {
   if (c.status === "CLOSED") return chatError("CHAT_CONVERSATION_ENDED");
   if (c.assignedAgentId !== null) return chatError("CHAT_ALREADY_ASSIGNED");
   c.assignedAgentId = req.caller.id;
-  if (c.status === "NEW" || c.status === "QUEUED") c.status = "ASSIGNED";
+  c.requeuedAt = null;
+  logEvent(c, "CLAIMED", req.caller.id);
+  if (c.status === "NEW" || c.status === "QUEUED") moveStatus(c, "ASSIGNED", req.caller.id);
   return detail(c, req.caller);
 }
 
@@ -390,12 +446,22 @@ async function assign(config: AxiosRequestConfig): Promise<MockResponseShape> {
     return chatError("CHAT_NOT_ASSIGNEE", REFUSAL.supervisorAssigns);
   if (c.assignedAgentId !== null && !req.caller.supervisor && c.assignedAgentId !== req.caller.id)
     return chatError("CHAT_NOT_ASSIGNEE");
+  // D8: any hand-over clears the snooze; a supervisor assigning themselves is "Tiếp quản" (D6.3)
+  clearSnooze(c, req.caller.id);
+  logEvent(c, c.assignedAgentId === null ? "ASSIGNED" : "TRANSFERRED", req.caller.id, {
+    targetUserId: agentId,
+  });
   c.assignedAgentId = agentId;
-  if (c.status === "NEW" || c.status === "QUEUED") c.status = "ASSIGNED";
+  c.requeuedAt = null;
+  if (c.status === "NEW" || c.status === "QUEUED") moveStatus(c, "ASSIGNED", req.caller.id);
   return detail(c, req.caller);
 }
 
-/** `Conversation.changeStatus` (docs 16 §5): ESCALATED cần lý do; RESOLVED mở cửa sổ mở lại 14 ngày + thẻ CSAT. */
+/**
+ * `Conversation.changeStatus` (docs 16 §5, CHAT-HOP-DONG D4, D6): ESCALATED needs a reason and an active supervisor
+ * (`targetUserId`); WAITING_ON_INTERNAL needs an open question or an inline one; RESOLVED opens the 14-day reopen window,
+ * posts the CSAT card, withdraws open questions and clears the wait and the snooze. Every move is logged.
+ */
 async function changeStatus(config: AxiosRequestConfig): Promise<MockResponseShape> {
   const req = await guard(config, UPDATE, ["id"]);
   if (isError(req)) return req;
@@ -407,22 +473,44 @@ async function changeStatus(config: AxiosRequestConfig): Promise<MockResponseSha
     return chatError("MALFORMED_REQUEST");
   if (!isChatStatus(target) || !CHAT_MANUAL_TARGETS.includes(target))
     return chatError("CHAT_TRANSITION_NOT_ALLOWED", REFUSAL.notByHand(String(target ?? null)));
-  if (!CHAT_MOVES[c.status].includes(target))
+  if (!CHAT_MOVES[c.status].includes(target) || c.mergedIntoId)
     return chatError("CHAT_TRANSITION_NOT_ALLOWED", REFUSAL.notAMove(c.status, target));
   if (c.status === "ESCALATED" && !req.caller.supervisor)
     return chatError("CHAT_NOT_ASSIGNEE", REFUSAL.escalatedSupervisor);
   if (!req.caller.supervisor && c.assignedAgentId !== req.caller.id)
     return chatError("CHAT_NOT_ASSIGNEE");
   const why = text(body.reason);
-  if (target === "ESCALATED" && !why)
-    return chatError("VALIDATION_FAILED", REFUSAL.escalationReason);
   const now = Date.now();
-  if (target === "ESCALATED") c.escalationReason = why.slice(0, 1000);
+  if (target === "ESCALATED") {
+    if (!why) return chatError("VALIDATION_FAILED", REFUSAL.escalationReason);
+    const to = text(body.targetUserId);
+    if (!(await supervisorsNow()).some((person) => person.id === to))
+      return chatError("CHAT_ESCALATION_TARGET_INVALID");
+    c.escalationReason = why.slice(0, 1000);
+    c.escalatedToId = to;
+    c.escalatedAt = new Date(now).toISOString();
+    moveStatus(c, target, req.caller.id, now, { targetUserId: to, note: c.escalationReason });
+    return detail(c, req.caller);
+  }
+  if (target === "WAITING_ON_INTERNAL") {
+    const inline = body.internalRequest;
+    if (inline && typeof inline === "object") {
+      const asked = await askInternal(c, req.caller, inline as Record<string, unknown>, false, now);
+      if ("status" in asked && "headers" in asked) return asked;
+    } else if (openRequestsOf(c.id).length === 0) {
+      return chatError("CHAT_INTERNAL_REQUEST_REQUIRED");
+    }
+    moveStatus(c, target, req.caller.id, now);
+    return detail(c, req.caller);
+  }
   if (target === "RESOLVED") {
     c.resolvedAt = new Date(now).toISOString();
     c.reopenUntil = new Date(now + REOPEN_WINDOW_MS).toISOString();
+    c.awaitingReplySince = null;
+    withdrawOpenRequests(c, req.caller.id, now);
+    clearSnooze(c, req.caller.id, now);
   }
-  c.status = target;
+  moveStatus(c, target, req.caller.id, now);
   if (target === "RESOLVED" && c.csatSubmittedAt === null) postCsatCard(c, now);
   return detail(c, req.caller);
 }
@@ -441,4 +529,6 @@ export function registerChatMockRoutes(): void {
   registerMockRoute("POST", `${CONV}/status`, changeStatus);
   registerChatToolRoutes();
   registerChatExtraRoutes();
+  registerChatWorkspaceRoutes();
+  registerChatRequestRoutes();
 }

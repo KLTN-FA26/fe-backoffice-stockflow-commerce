@@ -33,6 +33,7 @@ import {
   FileSignature,
   ChartColumn,
   MessageSquareText,
+  MessageCircleQuestion,
   MessagesSquare,
   FileText,
   FlaskConical,
@@ -107,6 +108,7 @@ import {
   PRODUCT_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -166,6 +168,7 @@ import { NotificationBell } from "@/features/notification";
 import { warehouseBreadcrumbTail } from "@/features/warehouse-map/components/workspace/WarehouseCrumb";
 import { WarehouseNavPanel } from "@/features/warehouse-map/components/workspace/WarehouseNavPanel";
 import { WarehouseSwitcher } from "@/features/warehouse-map/components/workspace/WarehouseSwitcher";
+import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace/WorkspaceEntry";
 import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/workspace/workspace-pages";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
@@ -338,6 +341,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: MessagesSquare,
         // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
         permission: CHAT_PERMISSIONS.viewPage,
+      },
+      {
+        // CHAT-HOP-DONG D4: câu hỏi nội bộ gửi đích danh — Kế toán / QL kho chỉ thấy mục này (không đọc hội thoại)
+        id: "chat-requests",
+        label: NAV_ITEM_LABELS.chatRequests,
+        href: ADMIN_ROUTES.chat.requests.list,
+        icon: MessageCircleQuestion,
+        permission: CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage,
       },
       {
         id: "canned-responses",
@@ -1239,7 +1250,13 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const canSeeItem = useCanSeeNavItem();
   const assistantUi = useAssistantUi();
   const { profile, matching } = useWorkProfile();
-  const groups = resolveNav(profile, canSeeItem, matching, assistantUi);
+  const workspaceEntry = useWorkspaceEntry().target;
+  // Link "Kho" trỏ thẳng trang đích (kho được gán / Danh mục kho) thay vì qua trang gốc chuyển hướng
+  const groups = resolveNav(profile, canSeeItem, matching, assistantUi).map((group) =>
+    group.href === ADMIN_ROUTES.warehouseMap.root && workspaceEntry
+      ? { ...group, href: workspaceEntry }
+      : group,
+  );
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
   // Sidebar điều khiển từ đây: đang mở rộng mà bấm thu/mở (nút, Ctrl/⌘+B) = thoát chế độ mở rộng

@@ -107,3 +107,19 @@ describe("VehiclePanel — drop from plan (SCRUM-474 UNLOAD-DROP)", () => {
     expect(onDrop).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("VehiclePanel — change vehicle type", () => {
+  const CHANGE = UI_LABELS.loadPlan.detail.actions.changeVehicle;
+
+  it("shows 'Đổi loại xe' only when allowed, and calls onEditInputs", async () => {
+    const onEditInputs = vi.fn();
+    const { rerender } = render(
+      <VehiclePanel {...props} canRecalculate onEditInputs={onEditInputs} />,
+    );
+    expect(screen.queryByRole("button", { name: CHANGE })).not.toBeInTheDocument();
+
+    rerender(<VehiclePanel {...props} canRecalculate canEditInputs onEditInputs={onEditInputs} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: CHANGE }));
+    expect(onEditInputs).toHaveBeenCalledTimes(1);
+  });
+});

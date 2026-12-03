@@ -11,6 +11,8 @@ describe("contextStatusLabel", () => {
     ["QUOTE", "SENT", "Đã gửi"],
     ["CONTRACT", "SIGNED", "Đã ký"],
     ["ORDER", "PENDING_CONTRACT", "Chờ ký hợp đồng"],
+    ["VARIANT", "PUBLISHED", "Đang trên sàn"],
+    ["VARIANT", "UNLISTED", "Không còn trên sàn"],
   ])("%s %s → %s", (kind, status, label) => {
     expect(contextStatusLabel(kind, status)).toBe(label);
   });

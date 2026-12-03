@@ -2,8 +2,20 @@
 
 import type { PermissionCode } from "@/lib/auth";
 
-/** Trường đọc số đếm: trang cỡ 1 (`totalElements`), G-1 (`rows.totalElements` / `orderCount`), Q-7 (`count`). */
-export type WorkQueueCountField = "totalElements" | "rows.totalElements" | "orderCount" | "count";
+/**
+ * Trường đọc số đếm: trang cỡ 1 (`totalElements`), G-1 (`rows.totalElements` / `orderCount`), Q-7 (`count`), hoặc số
+ * phần tử của một danh sách không phân trang mà màn đích cũng hiện trọn (`items` — danh sách vai trò); hai bản tóm tắt
+ * của soát luồng 03/12: `total` (đợt chờ xuất kho, L7) và `drawableTotal` = `total - awaitingShippingWarehouse` (đợt
+ * cần lập đơn sản xuất mà đơn đã có kho xuất — đợt chờ Sale chọn kho chưa lập được, L5/L6).
+ */
+export type WorkQueueCountField =
+  | "totalElements"
+  | "rows.totalElements"
+  | "orderCount"
+  | "count"
+  | "items"
+  | "total"
+  | "drawableTotal";
 
 export interface WorkQueueRow {
   key: string;
@@ -21,9 +33,12 @@ export interface WorkQueueRow {
   linkParams?: Readonly<Record<string, string>>;
 }
 
+/**
+ * Nhóm khai báo các hàng cùng một luồng (chỉ để file dễ đọc). Thẻ hiện trên trang và tiêu đề của nó do `work-areas.ts`
+ * quyết định theo từng mã hàng — một nguồn duy nhất cho cách gom hàng.
+ */
 export interface WorkQueueCardDef {
   key: string;
-  title: string;
   rows: readonly WorkQueueRow[];
 }
 
@@ -33,9 +48,15 @@ export function workQueueHref(row: WorkQueueRow): string {
   return query ? `${row.route}?${query}` : row.route;
 }
 
-/** Tham số gửi BE: endpoint đếm riêng (Q-7) không phân trang; còn lại một trang cỡ 1. */
+/** Hàng đọc một endpoint không phân trang (đếm riêng, danh sách, bản tóm tắt): gửi nguyên tham số, không `page` / `size`. */
+const UNPAGED_FIELDS: readonly WorkQueueCountField[] = ["count", "items", "total", "drawableTotal"];
+
+export const isUnpagedRow = (row: Pick<WorkQueueRow, "field">): boolean =>
+  UNPAGED_FIELDS.includes(row.field);
+
+/** Tham số gửi BE: endpoint đếm riêng (Q-7) và danh sách không phân trang gửi nguyên tham số; còn lại một trang cỡ 1. */
 export function workQueueRequestParams(row: WorkQueueRow): Record<string, string> {
-  return row.field === "count" ? { ...row.params } : { page: "0", size: "1", ...row.params };
+  return isUnpagedRow(row) ? { ...row.params } : { page: "0", size: "1", ...row.params };
 }
 
 export const MINE = { responsibleToMe: "true" } as const;

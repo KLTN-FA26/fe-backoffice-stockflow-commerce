@@ -8,7 +8,7 @@ import { RecentMovesOfTab } from "./_components/RecentMovesOfTab";
 
 /**
  * Di chuyển nội bộ (docs 11) trong kho của tab — layout `[prefix]` cấp kho, `(operations)` chặn kho không được gán.
- * Trang loại "Danh sách" như Kiểm kê: các lần chuyển gần đây + nút "Tạo lệnh di chuyển" mở modal.
+ * Trang loại "Danh sách" như Kiểm kê: các lần chuyển gần đây + nút "Tạo lệnh di chuyển" mở trang `moves/create`.
  */
 export default function WorkspaceMovesPage() {
   return (

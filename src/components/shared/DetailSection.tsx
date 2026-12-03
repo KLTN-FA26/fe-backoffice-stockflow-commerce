@@ -26,7 +26,10 @@ export const DETAIL_ACTION_CLASS = {
   danger: `border-danger text-danger hover:text-danger hover:bg-danger/10 dark:hover:bg-danger/10 bg-transparent ${DETAIL_ACTION_BASE}`,
 } as const;
 
-/** Tiêu đề thẻ ở cột phải (không thu gọn), cùng cỡ tiêu đề mục `DetailSection`. */
+/**
+ * Tiêu đề thẻ ở cột phải (không thu gọn), cùng cỡ tiêu đề mục `DetailSection` và `DetailPanel`: 14px đậm — một kiểu tiêu đề
+ * khối cho cả trang (GIAO-DIEN G3).
+ */
 export function DetailCardTitle({
   icon: Icon,
   children,
@@ -35,7 +38,7 @@ export function DetailCardTitle({
   children: ReactNode;
 }) {
   return (
-    <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-[0.9375rem] font-semibold">
+    <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-sm font-semibold">
       {Icon && <Icon className="text-accent size-3.5" />}
       {children}
     </h2>
@@ -73,7 +76,7 @@ export function DetailSection({
       <div className="mb-3 flex min-h-8 items-center gap-2">
         <h2
           id={titleId}
-          className="text-ink-primary flex flex-1 items-center gap-2 text-[0.9375rem] font-semibold"
+          className="text-ink-primary flex flex-1 items-center gap-2 text-sm font-semibold"
         >
           {Icon && <Icon className="text-accent size-3.5" aria-hidden />}
           {title}
@@ -88,8 +91,8 @@ export function DetailSection({
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-2">
-      <span className="text-ink-tertiary w-[140px] shrink-0 text-xs font-medium">{label}</span>
-      <span className="text-ink-primary text-[0.8125rem]">{children}</span>
+      <span className="text-ink-secondary w-[140px] shrink-0 text-[0.8125rem]">{label}</span>
+      <span className="text-ink-primary text-sm">{children}</span>
     </div>
   );
 }

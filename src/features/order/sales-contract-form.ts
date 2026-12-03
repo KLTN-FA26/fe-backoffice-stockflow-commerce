@@ -10,6 +10,7 @@ import { CONTRACT_MILESTONES } from "@/constants";
 import { RETURN_LIMITS } from "@/constants/returns";
 
 import { contractTermsFormShape } from "./sales-contract-esign-schemas";
+import { refineSigners, signerFormValues } from "./sales-contract-signers";
 
 import type { SalesContract } from "./sales-contract-schemas";
 
@@ -52,6 +53,8 @@ export const contractFormSchema = z
       .max(20, "Tối đa 20 đợt"),
   })
   .superRefine((form, ctx) => {
+    // F7 / BE `NotBlank`: không để trống một trong hai ô họ tên / chức vụ của người ký.
+    refineSigners(form, ctx);
     let previousStart = "";
     form.deliverySchedule.forEach((batch, i) => {
       const path = ["deliverySchedule", i];
@@ -235,11 +238,8 @@ export function toContractForm(
               ? String(contract.quantityTolerancePercent)
               : "",
           warrantyMonths: contract.warrantyMonths != null ? String(contract.warrantyMonths) : "",
-          sellerSignerName: contract.sellerSigner?.name ?? "",
-          sellerSignerTitle: contract.sellerSigner?.title ?? "",
-          authorizationRef: contract.sellerSigner?.authorizationRef ?? "",
-          buyerSignerName: contract.buyerSigner?.name ?? "",
-          buyerSignerTitle: contract.buyerSigner?.title ?? "",
+          // F7: người ký đã lưu, chưa có thì người đại diện của mỗi bên (BE mới điền sẵn khi lập).
+          ...signerFormValues(contract),
         }
       : {}),
     freeSampleRounds: String(contract.freeSampleRounds),

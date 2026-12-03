@@ -15,6 +15,12 @@ import {
   chatSeed,
   chatToday,
 } from "./mock-chat-seed";
+import {
+  WORKSPACE_CUSTOMER_ACCOUNTS,
+  WORKSPACE_PEOPLE,
+  workspaceSeed,
+} from "./mock-chat-seed-workspace";
+import { callerMayMove, workspaceFields } from "./mock-chat-workspace-store";
 import { mockActorId } from "./mock-routes-inventory";
 import { mockGrantsOf, MOCK_USER_GRANTS } from "./mock-user-grants";
 
@@ -34,10 +40,48 @@ export interface ChatCaller {
   can: (code: string) => boolean;
 }
 
-let state: MockChatSeed = chatSeed(Date.now());
+/**
+ * D12.1 migration (`V20270210000100`): `awaiting_reply_since` = the first customer message after the last
+ * customer-visible staff message, open conversations only.
+ */
+function awaitingSince(seed: MockChatSeed, c: MockConversation): string | null {
+  if (ENDED_AT_SEED.includes(c.status)) return null;
+  const mine = seed.messages.filter((m) => m.conversationId === c.id).sort((a, b) => a.seq - b.seq);
+  const answered = mine.reduce(
+    (last, m) => (m.senderType === "AGENT" && m.visibility === "CUSTOMER" ? m.seq : last),
+    0,
+  );
+  return mine.find((m) => m.senderType === "CUSTOMER" && m.seq > answered)?.sentAt ?? null;
+}
+
+/** The WF-02 seed plus the workspace seed of the chat overhaul (CHAT-HOP-DONG §4.4). */
+function seedAll(now: number): MockChatSeed {
+  const base = chatSeed(now);
+  for (const c of base.conversations) {
+    // D3 migration: a context attached at the opening makes the conversation non-general
+    c.general = !base.contexts.some((x) => x.conversationId === c.id);
+    c.awaitingReplySince ??= awaitingSince(base, c);
+  }
+  const extra = workspaceSeed(now);
+  return {
+    ...base,
+    conversations: [...base.conversations, ...extra.conversations],
+    messages: [...base.messages, ...extra.messages],
+    contexts: [...base.contexts, ...extra.contexts],
+    markers: [...base.markers, ...extra.markers],
+    customers: [...base.customers, ...extra.customers],
+    documents: [...base.documents, ...extra.documents],
+    installments: [...base.installments, ...extra.installments],
+    internalRequests: [...base.internalRequests, ...extra.internalRequests],
+    events: [...base.events, ...extra.events],
+  };
+}
+
+const ENDED_AT_SEED: readonly ChatConversationStatus[] = CHAT_ENDED_STATUSES;
+let state: MockChatSeed = seedAll(Date.now());
 
 export function resetChatMockState(now = Date.now()): void {
-  state = chatSeed(now);
+  state = seedAll(now);
 }
 
 /** Trạng thái thô — cho route mock và test, không cho UI. */
@@ -65,6 +109,8 @@ export async function chatPeople(): Promise<Map<string, Person>> {
   const people = new Map<string, Person>();
   for (const [id, name] of Object.entries(CHAT_SEED_PEOPLE))
     people.set(id, { id, name, agent: CHAT_SEED_AGENTS.includes(id) });
+  for (const [id, name] of Object.entries(WORKSPACE_PEOPLE))
+    people.set(id, { id, name, agent: false });
   for (const user of await getMockStaffUsers()) {
     const grants = MOCK_USER_GRANTS[user.userId] ?? [];
     const answers = user.active && grants.some((code) => code === CHAT_PERMISSIONS.update);
@@ -250,7 +296,7 @@ export function conversationView(
   now = Date.now(),
 ) {
   const newest = messagesOf(c.id).sort((a, b) => b.seq - a.seq)[0];
-  const allowed = c.status !== "ESCALATED" || caller.supervisor;
+  const allowed = callerMayMove(c, caller);
   return {
     id: c.id,
     customerId: c.customerId,
@@ -296,7 +342,7 @@ export function conversationView(
           .map((m) => ({
             conversationId: c.id,
             userId: m.userId,
-            side: CHAT_SEED_CUSTOMER_ACCOUNTS.includes(m.userId) ? "CUSTOMER" : "AGENT",
+            side: isCustomerAccount(m.userId) ? "CUSTOMER" : "AGENT",
             seq: m.seq,
             at: m.at,
           }))
@@ -306,8 +352,13 @@ export function conversationView(
     csatScore: c.csatScore,
     csatComment: c.csatComment,
     csatSubmittedAt: c.csatSubmittedAt,
+    ...workspaceFields(c, caller, people, detail, now),
   };
 }
+
+/** A customer's portal account (the CUSTOMER side of read markers). */
+export const isCustomerAccount = (userId: string) =>
+  CHAT_SEED_CUSTOMER_ACCOUNTS.includes(userId) || WORKSPACE_CUSTOMER_ACCOUNTS.includes(userId);
 
 /**
  * Đánh số và lưu một tin (`Conversation.next` + `ConversationWriter.post`): seq kế tiếp, tin cuối của hội thoại, dấu
@@ -329,6 +380,10 @@ export function postMessage(
   };
   c.lastMessageSeq = seq;
   c.lastMessageAt = sentAt;
+  // D12.1: a customer message starts the wait; a customer-visible staff message (text, file, card) answers it
+  if (stored.senderType === "CUSTOMER") c.awaitingReplySince ??= sentAt;
+  else if (stored.senderType === "AGENT" && stored.visibility === "CUSTOMER")
+    c.awaitingReplySince = null;
   state.messages.push(stored);
   if (stored.senderId && stored.senderType !== "SYSTEM")
     advanceMarker(c.id, stored.senderId, seq, sentAt);

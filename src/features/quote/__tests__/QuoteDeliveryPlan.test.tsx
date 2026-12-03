@@ -156,6 +156,8 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
     expect(screen.queryByRole("combobox", { name: "Tỉnh / thành giao" })).toBeNull();
     await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
+    // F3: a line needs its carton price before it saves.
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     await waitFor(() => expect(saves(api)).toHaveLength(1));
     expect(lastSave(api)).toMatchObject({
@@ -224,6 +226,8 @@ describe("Số thùng từng đợt (VC-10, 14 BR-33 sửa 2026-12-01)", () => {
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await user.type(screen.getByLabelText(/Số thùng/), "7");
+    // F3: a line needs its carton price before it saves.
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     const batches = screen.getByLabelText(/^Số đợt giao dự kiến/);
     await user.clear(batches);
     await user.type(batches, "3");
@@ -256,6 +260,8 @@ describe("Số thùng từng đợt (VC-10, 14 BR-33 sửa 2026-12-01)", () => {
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await user.type(screen.getByLabelText(/Số thùng/), "2");
+    // F3: a line needs its carton price before it saves.
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     const batches = screen.getByLabelText(/^Số đợt giao dự kiến/);
     await user.clear(batches);
     await user.type(batches, "3");
@@ -280,6 +286,8 @@ describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): 
     await pick("Địa chỉ giao", /Kho A/);
     await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
+    // F3: a line needs its carton price before it saves.
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     await user.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1")).toHaveValue("7.334"),
@@ -304,6 +312,8 @@ describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): 
     const { api, user } = await fillAndEstimate();
     await user.clear(screen.getByLabelText(/Số thùng/));
     await user.type(screen.getByLabelText(/Số thùng/), "80");
+    // F3: a line needs its carton price before it saves.
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(budgets(api)).toHaveLength(1);

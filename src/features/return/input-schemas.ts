@@ -145,24 +145,29 @@ export const openInputSchema = z
     },
   );
 
-/** Lập phiếu nhập hàng hoàn: đúng một nguồn (BE `VALIDATION_FAILED` khi thiếu / thừa) + khu cách ly. */
+/**
+ * Lập phiếu nhập hàng hoàn: đúng một nguồn (BE `VALIDATION_FAILED` khi thiếu / thừa) + khu cách ly — trừ lô giao hãng
+ * hoàn về vì lý do Sale quyết định (WF-05 giao lại, chốt 2026-12-02; docs 03 §4.2 như sửa): thùng về khu xuất hàng ban
+ * đầu, không hỏi khu cách ly (`dispatchOrigin`, đặt theo lý do thất bại của lô giao đã chọn).
+ */
 export const createReceiptInputSchema = z
   .object({
     sourceType: z.enum(["RMA", "SHIPMENT"]),
     returnRequestId: z.string(),
     shipmentId: z.string(),
+    dispatchOrigin: z.boolean(),
     warehouseId: z.string().min(1, "Chọn kho"),
-    quarantineLocationCode: z
-      .string()
-      .trim()
-      .min(1, "Chọn khu cách ly")
-      .max(L.locationCodeMax, max(L.locationCodeMax)),
+    quarantineLocationCode: z.string().trim().max(L.locationCodeMax, max(L.locationCodeMax)),
     note: z.string().trim().max(L.receiptNoteMax, max(L.receiptNoteMax)),
   })
   .refine((v) => (v.sourceType === "RMA" ? !!v.returnRequestId : !!v.shipmentId), {
     message: "Chọn nguồn hàng về",
     path: ["returnRequestId"],
-  });
+  })
+  .refine(
+    (v) => (v.sourceType === "SHIPMENT" && v.dispatchOrigin) || v.quarantineLocationCode !== "",
+    { message: "Chọn khu cách ly", path: ["quarantineLocationCode"] },
+  );
 
 export const scanInputSchema = z.object({
   lpn: z.string().trim().min(1, "Quét hoặc nhập LPN").max(L.lpnMax, max(L.lpnMax)),

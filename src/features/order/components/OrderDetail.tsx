@@ -4,6 +4,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { use } from "react";
 
 import {
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
   ORDER_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
@@ -16,23 +17,28 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { useCompletionHold } from "../completion-hold-queries";
+import { heldByLine } from "../flow-selectors";
+import { allowedOrderActions, orderActionContextOf } from "../lifecycle";
 import { drawUpHrefFor } from "../production-link";
 import { useLiveOrderPayment } from "../live-payment";
-import { useOrder, useOrderProductionOrders } from "../queries";
+import { useDeliverySchedule, useOrder, useOrderProductionOrders } from "../queries";
 import { useSalesContract } from "../sales-contract-queries";
 import { customLineCount, groupProductionOrdersByLine, isPastContract } from "../selectors";
 
 import { OrderActionCard } from "./OrderActionCard";
 import { OrderDetailTabs } from "./OrderDetailTabs";
+import { LineProductionCell } from "./LineProductionCell";
 import { OrderInfoCard } from "./OrderInfoCard";
-import { OrderLines } from "./OrderLines";
+import { OrderLinesTable } from "./OrderLinesTable";
 import { OrderLoadError } from "./OrderLoadError";
+import { OrderNextStepStrip } from "./OrderNextStepStrip";
 import { OrderPermissionGate } from "./OrderPermissionGate";
-import { LineProductionOrdersView, ProductionStatusNotice } from "./OrderProductionOrders";
+import { ProductionStatusNotice } from "./OrderProductionOrders";
 import { OrderDetailSkeleton } from "./OrderSkeletons";
 
 import type { OrderAssistantSlot } from "../assistant-slot";
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderFlowSlot } from "../flow-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
 import type { OrderSettlementSlot } from "../settlement-slot";
 
@@ -46,6 +52,8 @@ interface OrderDetailProps {
   returnsSlot?: OrderReturnsSlot;
   /** Khe trợ lý "Vì sao đơn chưa chạy?" (xem `assistant-slot.ts`). */
   assistantSlot?: OrderAssistantSlot;
+  /** Khe nút chuyển nhanh sang màn kho / vận chuyển của đơn (WF-04 — xem `flow-slot.ts`). */
+  flowSlot?: OrderFlowSlot;
 }
 
 export function OrderDetail({
@@ -54,6 +62,7 @@ export function OrderDetail({
   settlementSlot,
   returnsSlot,
   assistantSlot,
+  flowSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
   return (
@@ -64,6 +73,7 @@ export function OrderDetail({
         settlementSlot={settlementSlot}
         returnsSlot={returnsSlot}
         assistantSlot={assistantSlot}
+        flowSlot={flowSlot}
       />
     </OrderPermissionGate>
   );
@@ -75,12 +85,14 @@ function OrderDetailContent({
   settlementSlot,
   returnsSlot,
   assistantSlot,
+  flowSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
   settlementSlot?: OrderSettlementSlot;
   returnsSlot?: OrderReturnsSlot;
   assistantSlot?: OrderAssistantSlot;
+  flowSlot?: OrderFlowSlot;
 }) {
   const can = usePermissionChecker();
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
@@ -103,6 +115,15 @@ function OrderDetailContent({
   // WF-05 GH-2: cùng key với thẻ "Giữ hoàn tất" (không gọi thêm) — điều kiện tự hoàn tất của khối thanh toán
   const completionHold = useCompletionHold(query.data?.orderId ?? "", {
     enabled: canRead && !!query.data,
+  });
+  // L9: thùng đã giữ theo dòng (cột "Đã giữ") — cùng key với lịch giao của tab Giao hàng, chỉ sau hợp đồng ký.
+  // UI-only — Backend phải re-check (GET /orders/{id}/delivery-batches, sales-order-delivery-batches:READ)
+  const schedule = useDeliverySchedule(query.data?.orderId ?? "", {
+    enabled:
+      canRead &&
+      can(ORDER_DELIVERY_BATCH_PERMISSIONS.read) &&
+      !!query.data &&
+      isPastContract(query.data.status),
   });
   // Breadcrumb hiện mã đơn (SO-…) thay vì orderId (UUID của BE), như NCC
   useBreadcrumbLabel(id, query.data?.orderNumber);
@@ -143,17 +164,34 @@ function OrderDetailContent({
     .join(" · ");
   // Trước khi có hợp đồng ký, đơn chưa có việc kho / giao: không hiện các thẻ đó (giữ hoàn tất, giao một phần, vận đơn).
   const fulfilmentStage = isPastContract(order.status);
+  // Lệnh "Xuất kho" có trong thao tác được phép (trạng thái + quyền) — dải việc tiếp theo đặt nút ở đó (L2/L3)
+  const canRelease = allowedOrderActions(order.status, can, orderActionContextOf(order)).some(
+    (action) => action.code === "release",
+  );
 
   return (
-    // Object page ERP (backoffice-erp-ui B10): header đối tượng (mã đơn, trạng thái, khách · ngày đặt, thao tác) → khung hồ
-    // sơ (vòng đời, thông số, mốc) → dòng hàng hiện thẳng → tab Hợp đồng / Giao hàng / Thanh toán / Trả hàng & huỷ / Lịch sử
-    // (như trang chi tiết sản phẩm — không trải dài mọi khối từ trên xuống).
+    // Object page ERP (backoffice-erp-ui B10, GIAO-DIEN §4.2): header đối tượng (mã đơn, trạng thái, khách · ngày đặt, thao
+    // tác) → MỘT dải "Việc tiếp theo" → khung hồ sơ (vòng đời, thông số, mốc) → bảng dòng hàng hiện thẳng → 4 tab Hợp đồng &
+    // thanh toán / Giao hàng / Trả hàng & huỷ / Lịch sử, mặc định theo giai đoạn của đơn.
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={order.orderNumber}
         status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
         meta={<span>{subtitle}</span>}
-        actions={<OrderActionCard order={order} can={can} estimateSlot={estimateSlot} />}
+        actions={
+          <OrderActionCard
+            order={order}
+            can={can}
+            estimateSlot={estimateSlot}
+            flowSlot={flowSlot}
+          />
+        }
+      />
+      <OrderNextStepStrip
+        order={order}
+        can={can}
+        canRelease={canRelease}
+        estimateSlot={estimateSlot}
       />
       <OrderInfoCard order={order} can={can} />
       {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
@@ -165,12 +203,13 @@ function OrderDetailContent({
         {hasCustomLines && (
           <ProductionStatusNotice query={production} canRead={canReadProduction} />
         )}
-        <OrderLines
+        <OrderLinesTable
           lines={order.lines}
           currency={order.currency}
+          held={schedule.data ? heldByLine(schedule.data) : undefined}
           hasShipments={order.shipments.length > 0}
-          renderCustomLineExtra={(line) => (
-            <LineProductionOrdersView
+          renderProduction={(line) => (
+            <LineProductionCell
               entry={productionByLine.get(line.lineId)}
               state={productionState}
               drawUpHref={drawUpHrefFor(order.orderId, can)}

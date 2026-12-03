@@ -69,6 +69,9 @@ export const beShipmentRowSchema = z.object({
   /** Chuyến đang mở hoặc đã bàn giao; vắng khi lô chưa lên chuyến nào. */
   loadId: z.string().nullish(),
   loadCode: z.string().nullish(),
+  /** Kế hoạch xếp xe còn hiệu lực đang giữ kiện của lô (BE #570); vắng khi lô chưa vào kế hoạch nào. */
+  loadPlanId: z.string().nullish(),
+  loadPlanCode: z.string().nullish(),
   partial: z.boolean(),
   readyAt: isoInstant.nullish(),
   handedOverAt: isoInstant.nullish(),

@@ -35,3 +35,4 @@ export * from "./carton-check-errors";
 export * from "./carton-check-selectors";
 export * from "./carton-check-lifecycle";
 export type { CartonLpnLabelSlot, CartonLpnLabelSlotProps } from "./lpn-label-slot";
+export type { PlanLoadSlot, PlanLoadSlotProps } from "./plan-load-slot";

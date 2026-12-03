@@ -20,7 +20,7 @@ import { changesPrintVersion } from "../print-version";
 import { printConfigSaveInputSchema } from "../schemas";
 import { editableWithoutFile, modelFileStateOf } from "../selectors";
 import { buildSaveInput } from "./save-input";
-import { defaultsFor, printDefaultsSchemaFor } from "./print-defaults";
+import { defaultsFor, printDefaultsSchema } from "./print-defaults";
 import { saveErrorView } from "./save-error";
 import { saveHint } from "./save-hint";
 import { useFileChecks } from "./use-file-checks";
@@ -64,9 +64,8 @@ export function usePrintConfigEditor({
     ? result.kind && kindOf(result.kind)
     : (config?.model?.kind ?? null);
   const storedKind: ModelKind = config?.model?.kind ?? "parametric-cup";
-  const model = result ? result.model : (config?.model ?? null);
   const form = useForm<PrintDefaultsValues>({
-    resolver: zodResolver(printDefaultsSchemaFor(model)),
+    resolver: zodResolver(printDefaultsSchema),
     defaultValues: defaultsFor(formKind, config),
   });
   // `useWatch` types every field optional: complete it from the starting values.
@@ -85,7 +84,7 @@ export function usePrintConfigEditor({
     onSaved?.();
   }
 
-  const { issues, blockedReason } = useFileChecks(result, defaults);
+  const { issues, blockedReason } = useFileChecks(result);
   const source = result?.model ? { model: result.model, printMeshes: result.parts } : null;
 
   const fileState = config ? modelFileStateOf(config) : null;

@@ -495,6 +495,9 @@ export const RETURN_RECEIPT_LABELS = {
     area: "Khu cách ly",
     areaPlaceholder: "Chọn khu QUARANTINE",
     noArea: "Kho chưa có khu cách ly dùng được.",
+    // WF-05 giao lại (chốt 2026-12-02): hàng hãng hoàn về không do lỗi hãng không vào khu cách ly
+    dispatchOrigin:
+      "Hàng hoàn không do lỗi hãng: từng thùng về đúng khu xuất hàng nó đã xuất — không vào khu cách ly. Đơn vẫn tạm giữ chờ Sale quyết định.",
     note: "Ghi chú",
     submit: "Lập phiếu",
     noSource: "Chưa có yêu cầu / lô giao nào chờ nhập.",
@@ -509,6 +512,8 @@ export const RETURN_RECEIPT_LABELS = {
     source: "Nguồn",
     order: "Đơn hàng",
     quarantine: "Khu cách ly",
+    returnLocation: "Hàng về",
+    dispatchOrigin: "Khu xuất hàng ban đầu của từng thùng",
     note: "Ghi chú",
     receivedAt: "Lập lúc",
     confirmedAt: "Xác nhận lúc",

@@ -17,7 +17,7 @@ import {
   taskNotFound,
 } from "./mock-routes-fulfillment-store";
 import { getMockPickLines } from "./mock-routes-pick-lines-store";
-import { beOk } from "./mock-routes-purchase-orders-store";
+import { beError, beOk } from "./mock-routes-purchase-orders-store";
 
 type Point = { x: number; y: number };
 
@@ -30,9 +30,22 @@ export function registerPickRouteMockRoute(): void {
     const task = (await getFulfillmentStore()).get(routeParam(config, "id"));
     if (!task || !canSee(task, actor)) return taskNotFound();
     const lines = await getMockPickLines(task);
+    // BE #579: `lineIds` chỉ giữ các thùng đã chọn, `cartons` cắt n thùng gần nhất (n < 1 → 400)
+    const chosen = new Set(
+      String(config.params?.lineIds ?? "")
+        .split(",")
+        .filter(Boolean),
+    );
+    const cartonsParam = config.params?.cartons;
+    const cartons = cartonsParam == null ? null : Number(cartonsParam);
+    if (cartons != null && !(cartons >= 1)) {
+      return beError(400, "VALIDATION_FAILED", "cartons must be >= 1");
+    }
 
     const byCode = new Map<string, string[]>();
-    for (const line of lines.filter((l) => l.status === "OPEN")) {
+    for (const line of lines.filter(
+      (l) => l.status === "OPEN" && (chosen.size === 0 || chosen.has(l.lineId)),
+    )) {
       byCode.set(line.locationCode, [...(byCode.get(line.locationCode) ?? []), line.lineId]);
     }
     const codes = [...byCode.keys()].sort();
@@ -79,6 +92,14 @@ export function registerPickRouteMockRoute(): void {
       ...stop,
       lineIds: byCode.get(stop.locationCode) ?? [],
     }));
-    return beOk(stops);
+    if (cartons == null) return beOk(stops);
+    let remaining = cartons;
+    const cut = stops.flatMap((stop) => {
+      if (remaining <= 0) return [];
+      const lineIds = stop.lineIds.slice(0, remaining);
+      remaining -= lineIds.length;
+      return [{ ...stop, lineIds }];
+    });
+    return beOk(cut);
   });
 }

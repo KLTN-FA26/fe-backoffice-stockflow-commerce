@@ -3,13 +3,18 @@
  *
  * Only visible when the app is running in mock mode (server-derived flag,
  * see `useIsMock` in `providers/app-providers.tsx`).
- * Renders a floating dropdown in the bottom-right corner.
+ * Renders a floating dropdown in the bottom-right corner (top-right on the chat workspace, whose composer
+ * sends from the bottom-right).
  * Changes display context only; it cannot grant any backend capability.
  */
 
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
+import { cn } from "cn";
+
+import { ADMIN_ROUTES } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 
 import { useIsMock } from "@/providers/app-providers";
@@ -32,6 +37,9 @@ const ROLE_LABELS: Record<RoleName, string> = {
 export function RoleSwitcher() {
   const [open, setOpen] = useState(false);
   const isMock = useIsMock();
+  // The chat workspace fills the screen, its send button bottom-right and the nav footer bottom-left: there the badge
+  // sits in the top bar's empty right end (the page has no header actions) and opens downwards
+  const top = (usePathname() ?? "").startsWith(ADMIN_ROUTES.chat.list);
 
   const user = useAuthStore((s) => s.user);
   const impersonatedRole = useAuthStore((s) => s.impersonatedRole);
@@ -48,7 +56,7 @@ export function RoleSwitcher() {
     : `${user.roles.map((r) => r).join(", ")}`;
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 print:hidden">
+    <div className={cn("fixed right-4 z-50 print:hidden", top ? "top-2.5" : "bottom-4")}>
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
@@ -63,7 +71,12 @@ export function RoleSwitcher() {
 
       {/* Dropdown */}
       {open && (
-        <div className="border-border-default bg-bg-surface absolute right-0 bottom-full mb-2 w-64 rounded-lg border py-1 shadow-xl">
+        <div
+          className={cn(
+            "border-border-default bg-bg-surface absolute right-0 w-64 rounded-lg border py-1 shadow-xl",
+            top ? "top-full mt-2" : "bottom-full mb-2",
+          )}
+        >
           <div className="border-border-default border-b px-3 py-2">
             <p className="text-text-primary text-xs font-semibold">Role Switcher</p>
             <p className="text-text-muted text-xs">{PERMISSION_UI.demoContext}</p>

@@ -54,7 +54,13 @@ export function ObjectHeader({
   );
   const subline = code || meta || !statusInline;
   return (
-    <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    // Header một dòng (không dòng phụ) → nút canh giữa theo tên; có dòng phụ thì canh đầu
+    <header
+      className={cn(
+        "mb-5 flex flex-col gap-4 lg:flex-row lg:justify-between",
+        subline ? "lg:items-start" : "lg:items-center",
+      )}
+    >
       <div className="min-w-0 space-y-1.5">
         {statusInline ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -92,11 +98,14 @@ export function LifecycleSteps({
   label,
   steps,
   current,
+  notes,
 }: {
   label: string;
   steps: readonly string[];
   /** Chỉ số bước hiện tại; bằng `steps.length` = đã qua hết. */
   current: number;
+  /** Ghi chú nhỏ cạnh từng bước (vd mốc thời gian), cùng thứ tự với `steps`. */
+  notes?: readonly (string | null | undefined)[];
 }) {
   return (
     <ol aria-label={label} className="flex min-w-0 flex-wrap items-center gap-y-2">
@@ -129,6 +138,11 @@ export function LifecycleSteps({
               >
                 {step}
               </span>
+              {notes?.[index] && (
+                <span className="text-ink-tertiary text-xs whitespace-nowrap tabular-nums">
+                  {notes[index]}
+                </span>
+              )}
             </span>
             {index < steps.length - 1 && (
               <span
@@ -180,20 +194,32 @@ export function ProfileFrame({
   );
 }
 
-/** Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. */
+/**
+ * Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. Nhãn 13px `ink-secondary`, giá trị
+ * 14px (G1); giá trị dài xuống dòng, không cắt "…" (địa chỉ giao bị cắt mất nửa — GIAO-DIEN §2.1).
+ */
 export function ProfileFact({
   label,
   title,
+  span = 1,
   children,
 }: {
   label: string;
   title?: string;
+  /** Số ô chiếm trên màn rộng (địa chỉ, ghi chú dài) — tính đủ khi đếm bội của 4. */
+  span?: 1 | 2 | 3;
   children: ReactNode;
 }) {
   return (
-    <div className="bg-bg-surface min-w-0 space-y-1 px-4 py-3">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className="text-ink-primary truncate text-[0.8125rem] font-medium" title={title}>
+    <div
+      className={cn(
+        "bg-bg-surface min-w-0 space-y-1 px-4 py-3",
+        span === 2 && "md:col-span-2",
+        span === 3 && "col-span-2 md:col-span-3",
+      )}
+    >
+      <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
+      <dd className="text-ink-primary text-sm font-medium break-words" title={title}>
         {children}
       </dd>
     </div>

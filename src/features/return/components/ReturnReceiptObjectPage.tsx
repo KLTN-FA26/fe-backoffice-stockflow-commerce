@@ -140,8 +140,12 @@ export function ReturnReceiptProfile({ receipt }: { receipt: ReturnReceipt }) {
           "—"
         )}
       </ProfileFact>
-      <ProfileFact label={D.quarantine}>
-        <span className={MONO}>{receipt.quarantineLocationCode ?? "—"}</span>
+      <ProfileFact label={receipt.returnsToDispatchOrigin ? D.returnLocation : D.quarantine}>
+        {receipt.returnsToDispatchOrigin ? (
+          D.dispatchOrigin
+        ) : (
+          <span className={MONO}>{receipt.quarantineLocationCode ?? "—"}</span>
+        )}
       </ProfileFact>
       <ProfileFact label={D.receivedAt}>
         <When iso={receipt.receivedAt} />

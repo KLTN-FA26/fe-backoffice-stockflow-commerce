@@ -4,18 +4,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { CUSTOMER_ID, conversation, overview } from "../__fixtures__/chat";
-import { CustomerPanel } from "../components/CustomerPanel";
+import { ContextPane } from "../components/context/ContextPane";
 import { DocumentCardBody } from "../components/DocumentCardBody";
-import { InboxRow } from "../components/InboxRow";
+import { ListItem } from "../components/workspace/ListItem";
 import { inboxTime, messagePreview, openDocuments } from "../inbox-view";
 import { chatCardSchema, chatConversationSchema, chatCustomerOverviewSchema } from "../schemas";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const orderStatusCard = chatCardSchema.parse({
   kind: "ORDER_STATUS",
@@ -72,14 +77,15 @@ describe("bo-32 — giờ ngắn, một dòng", () => {
         sentAt: "2025-11-27T05:20:00Z",
       },
     });
-    renderScreen(<InboxRow item={item} />, "SALES_STAFF");
+    renderScreen(
+      <ListItem item={item} href="/admin/chat/x" selected={false} meId={null} now={Date.now()} />,
+      "SALES_STAFF",
+    );
     const time = screen.getByText("27/11/2025");
     expect(time).toHaveAttribute("title", "27/11/2025 12:20");
     expect(time.className).toMatch(/whitespace-nowrap/);
     expect(screen.getByText(/Đơn SO-20261126-000001: Đã giao/)).toBeInTheDocument();
     expect(screen.queryByText(/DELIVERED/)).toBeNull();
-    const overdue = screen.getByText("Quá hạn");
-    expect(overdue.className).not.toMatch(/text-danger/);
   });
 });
 
@@ -102,23 +108,20 @@ describe("bo-33 — panel khách: báo giá / đơn đang mở, số tiền đ�
     expect(docs.orders.map((o) => o.id)).toEqual(["o-run"]);
   });
 
-  it("panel liệt kê chứng từ đang mở (link) và đợt còn phải thu với số tiền trọn một dòng", async () => {
+  it("panel (D13) liệt kê đơn đang mở (link) và đợt còn phải thu với số tiền trọn một dòng", async () => {
     mockApi("SALES_STAFF", {
       get: { [`/chat/customers/${CUSTOMER_ID}/overview`]: () => withDocuments },
     });
     renderScreen(
-      <CustomerPanel
+      <ContextPane
         conversation={chatConversationSchema.parse(conversation)}
         canSend={false}
         canAttach={false}
+        onAttach={() => undefined}
       />,
       "SALES_STAFF",
     );
-    expect(await screen.findByRole("link", { name: "QT-OPEN" })).toHaveAttribute(
-      "href",
-      "/admin/quotes/q-open",
-    );
-    expect(screen.getByRole("link", { name: "SO-RUN" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "SO-RUN" })).toHaveAttribute(
       "href",
       "/admin/orders/o-run",
     );
@@ -130,18 +133,19 @@ describe("bo-33 — panel khách: báo giá / đơn đang mở, số tiền đ�
     expect(within(row).getByText("hạn 21/11/2026")).toBeInTheDocument();
   });
 
-  it("không có chứng từ đang mở → nói rõ", async () => {
+  it("không có đơn đang mở → nói rõ", async () => {
     mockApi("SALES_STAFF", {
       get: { [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview },
     });
     renderScreen(
-      <CustomerPanel
+      <ContextPane
         conversation={chatConversationSchema.parse(conversation)}
         canSend={false}
         canAttach={false}
+        onAttach={() => undefined}
       />,
       "SALES_STAFF",
     );
-    expect(await screen.findByText("Không có báo giá hay đơn đang mở.")).toBeInTheDocument();
+    expect(await screen.findByText("Không có đơn đang mở.")).toBeInTheDocument();
   });
 });

@@ -21,7 +21,7 @@ const bag = (over: Partial<BagModel> = {}): BagModel => ({
   gussetMm: 120,
   heightMm: 280,
   topFoldMm: 0,
-  handle: "twisted",
+  bottomMarginMm: 0,
   material: "kraft-brown",
   ...over,
 });

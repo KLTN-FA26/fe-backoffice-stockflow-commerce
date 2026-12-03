@@ -56,11 +56,11 @@ describe("installmentDue", () => {
 });
 
 describe("Order detail — round 5", () => {
-  it("BO-UX-22: a draft says the next step and hides warehouse and delivery cards", async () => {
+  it("BO-UX-22 / L3: a draft says the next step (one strip) and hides warehouse and delivery cards", async () => {
     await renderDetail({ ...apiOrder, status: "DRAFT", allowPartialShipment: false });
-    const card = screen.getByRole("region", { name: "Thao tác đơn" });
-    expect(within(card).getByText(/Bước tiếp theo:/)).toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: /Lập hợp đồng/ })).toHaveAttribute(
+    const strip = screen.getByRole("region", { name: "Việc tiếp theo" });
+    expect(within(strip).getByText("Sale:")).toBeInTheDocument();
+    expect(within(strip).getByRole("link", { name: /Lập hợp đồng/ })).toHaveAttribute(
       "href",
       "#contract",
     );
@@ -110,7 +110,7 @@ describe("Order detail — round 5", () => {
     );
   });
 
-  it("BO-UX-23: a line reads 'x thùng (y cái)' with its design name, no placeholder icon", async () => {
+  it("BO-UX-23 / GIAO-DIEN §4.2: a line row reads cartons, pieces, its design name and price unit", async () => {
     await renderDetail({
       ...apiOrder,
       lines: [
@@ -128,10 +128,11 @@ describe("Order detail — round 5", () => {
         },
       ],
     });
-    const line = screen.getByRole("listitem", { name: "Dòng LY-12OZ" });
-    expect(within(line).getByText("60 thùng (60.000 cái)")).toBeInTheDocument();
+    const line = screen.getByRole("row", { name: /LY-12OZ/ });
+    expect(within(line).getByText("60")).toBeInTheDocument();
+    expect(within(line).getByText("60.000")).toBeInTheDocument();
     expect(within(line).getByText("Ly logo Tết")).toBeInTheDocument();
-    expect(within(line).getByText(/\/cái/)).toBeInTheDocument();
+    expect(within(line).getByText("/cái")).toBeInTheDocument();
   });
 
   it("BO-UX-24: installments show their due date and days overdue, with a link to all of them", async () => {
@@ -159,8 +160,8 @@ describe("Order detail — round 5", () => {
       },
       [...ORDER_PERMISSION_SETS.salesStaff, PAYMENT_INSTALLMENT_PERMISSIONS.read],
     );
-    await screen.findByRole("tab", { name: "Thanh toán" });
-    clickOrderDetailTab("Thanh toán");
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
     expect(await screen.findByText("quá hạn 3 ngày")).toBeInTheDocument();
     expect(screen.getByText(/hạn 20\/11\/2026/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem các đợt" })).toHaveAttribute(

@@ -221,13 +221,10 @@ describe("POST /orders/:id/admin-cancellation", () => {
     expect(error.fieldErrors?.note).toBeTruthy();
   });
 
-  it("BE BR-031 + BR-ORD-004: đơn Packed (packedAt) và Shipped → ORDER_NOT_CANCELLABLE", async () => {
+  it("anh chốt 02/12: đơn Packed huỷ được (chưa lên xe); Shipped → ORDER_NOT_CANCELLABLE", async () => {
     const packed = firstOrderWith("Packed");
-    const packedError = await captureError(
-      adminCancelOrder({ id: packed.orderId, reasonCode: "CUSTOMER_REQUEST" }),
-    );
-    expect(packedError.status).toBe(409);
-    expect(packedError.code).toBe("ORDER_NOT_CANCELLABLE");
+    await adminCancelOrder({ id: packed.orderId, reasonCode: "CUSTOMER_REQUEST" });
+    expect((await getOrder(packed.orderId)).status).toBe("Cancelled");
 
     const shipped = firstOrderWith("Shipped");
     const shippedError = await captureError(
@@ -468,7 +465,7 @@ describe("OrderResponse — hình dạng thật của BE (số liệu luôn đư
     }
   });
 
-  it("đơn giữ từ PACKED / PARTIALLY_FULFILLED giữ packedAt và không huỷ được (ORDER_NOT_CANCELLABLE)", async () => {
+  it("đơn giữ từ PACKED / PARTIALLY_FULFILLED giữ packedAt; đơn giữ từ PACKED vẫn huỷ được (mock chưa có thùng lên xe)", async () => {
     for (const status of ["Packed", "Partially Fulfilled"]) {
       const order = firstOrderWith(status);
       await holdOrder({ id: order.orderId, reasonCode: "FRAUD", note: "" });
@@ -476,10 +473,10 @@ describe("OrderResponse — hình dạng thật của BE (số liệu luôn đư
         status: "ON_HOLD",
         packedAt: expect.any(String),
       });
-      const error = await captureError(
-        adminCancelOrder({ id: order.orderId, reasonCode: "CUSTOMER_REQUEST" }),
-      );
-      expect(error.code).toBe("ORDER_NOT_CANCELLABLE");
+      if (status === "Packed") {
+        await adminCancelOrder({ id: order.orderId, reasonCode: "CUSTOMER_REQUEST" });
+        expect((await getOrder(order.orderId)).status).toBe("Cancelled");
+      }
     }
   });
 
@@ -643,7 +640,7 @@ describe("POST /orders/:id/remainder-closure — agreedFee (BE PR #150)", () => 
 });
 
 describe("POST /orders/:id/admin-cancellation — hàng có sẵn đóng trước hàng in (BE PR #150)", () => {
-  it("IN_PRODUCTION đã đóng sẵn, chưa lô nào đi → huỷ được; PACKED → vẫn ORDER_NOT_CANCELLABLE", async () => {
+  it("IN_PRODUCTION đã đóng sẵn, chưa lô nào đi → huỷ được; PACKED cũng huỷ được (chưa lên xe)", async () => {
     const [first, second] = orders.filter((o) =>
       ["Picking", "In Production", "Ready to Fulfill"].includes(o.status),
     );
@@ -658,9 +655,11 @@ describe("POST /orders/:id/admin-cancellation — hàng có sẵn đóng trướ
     expect((await getOrder(first.orderId)).status).toBe("Cancelled");
 
     setMockOrderStatus(second.orderId, "PACKED");
-    const refused = await captureError(
-      adminCancelOrder({ id: second.orderId, reasonCode: "CUSTOMER_REQUEST", note: "Khách huỷ" }),
-    );
-    expect(refused.code).toBe("ORDER_NOT_CANCELLABLE");
+    await adminCancelOrder({
+      id: second.orderId,
+      reasonCode: "CUSTOMER_REQUEST",
+      note: "Khách huỷ",
+    });
+    expect((await getOrder(second.orderId)).status).toBe("Cancelled");
   });
 });

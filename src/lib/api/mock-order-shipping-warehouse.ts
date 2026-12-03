@@ -68,14 +68,17 @@ export function mockCapacity(rank: number, lackingCartons: number) {
   };
 }
 
-/** Chọn kho và giữ phần có sẵn (BE `ShippingWarehouseService#choose`); trả số thùng đã giữ theo dòng. */
+/**
+ * Chọn kho và giữ phần có sẵn (BE `ShippingWarehouseService#choose`); trả số thùng đã giữ theo dòng. Nhận đơn mock-data
+ * hoặc đơn WF-02 qua dạng chung `{orderId, lines}` (`mock-order-flow.ts`).
+ */
 export function chooseMockShippingWarehouse(
-  order: Order,
+  order: { orderId: string; lines: readonly MockShippingLine[] },
   warehouseId: string,
   rank: number,
 ): MockShippingState {
   const held = new Map(
-    shippingLinesOf(order).map((line) => [
+    order.lines.map((line) => [
       line.lineId,
       Math.min(line.cartons, availableCartonsAt(rank, line.cartons)),
     ]),

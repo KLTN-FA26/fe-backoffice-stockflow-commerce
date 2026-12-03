@@ -4,8 +4,6 @@
  */
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 
-import { formatMm } from "./format-mm";
-
 import type { ValueRow } from "./default-rows";
 import type { PrintDefaultsValues } from "./print-defaults";
 
@@ -14,10 +12,6 @@ const RULES = TEXT.summary.rules;
 
 export type RuleField =
   "minDpi" | "maxFileSizeMb" | "printColor" | "allowedFileFormats" | "allowedFontCodes";
-
-export type FigureField = "topFoldMm";
-
-export type ChoiceField = "handle";
 
 const RULE_FIELDS: readonly RuleField[] = [
   "minDpi",
@@ -49,22 +43,11 @@ export function ruleText(field: RuleField, v: PrintDefaultsValues): string {
 export const ruleRows = (v: PrintDefaultsValues): ValueRow[] =>
   RULE_FIELDS.map((field) => ({ label: RULES[field], value: ruleText(field, v) }));
 
-/** A value the file cannot tell as text: "8,0 mm", "Quai xoắn". */
-export function defaultText(field: FigureField | ChoiceField, v: PrintDefaultsValues): string {
-  switch (field) {
-    case "handle":
-      return TEXT.advanced.handles[v.handle];
-    default:
-      return formatMm(v[field]);
-  }
-}
-
 const sameList = (a: readonly string[] | null, b: readonly string[] | null) =>
   a === null || b === null
     ? a === b
     : a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
 
-const isRuleField = (field: string): field is RuleField => RULE_FIELDS.some((f) => f === field);
 const isListField = (field: string): field is "allowedFileFormats" | "allowedFontCodes" =>
   field === "allowedFileFormats" || field === "allowedFontCodes";
 
@@ -73,7 +56,7 @@ const isListField = (field: string): field is "allowedFileFormats" | "allowedFon
  * no stored configuration, or the field unchanged).
  */
 export function savedHint(
-  field: RuleField | FigureField | ChoiceField,
+  field: RuleField,
   current: Partial<PrintDefaultsValues>,
   saved: PrintDefaultsValues | null,
 ): string | undefined {
@@ -82,5 +65,5 @@ export function savedHint(
     ? sameList(current[field] ?? null, saved[field])
     : current[field] === saved[field];
   if (unchanged) return undefined;
-  return TEXT.savedValue(isRuleField(field) ? ruleText(field, saved) : defaultText(field, saved));
+  return TEXT.savedValue(ruleText(field, saved));
 }

@@ -73,6 +73,7 @@ export function toOrder(dto: OrderDto): Order {
       cartons: line.cartons ?? null,
       unitsPerCarton: line.unitsPerCarton ?? null,
       designName: line.designName ?? null,
+      cartonPrice: line.cartonPrice ?? null,
     })),
     holdReason: dto.holdReason ?? null,
     holdReasonPublic: dto.holdReasonPublic ?? null,
@@ -80,6 +81,7 @@ export function toOrder(dto: OrderDto): Order {
     holdNote: dto.holdNote ?? null,
     packedAt: dto.packedAt ?? null,
     firstLabeledAt: dto.firstLabeledAt ?? null,
+    loadingStarted: dto.loadingStarted ?? false,
     shippedAt: dto.shippedAt ?? null,
     deliveredAt: dto.deliveredAt ?? null,
     deliveryFailureReason: dto.deliveryFailureReason ?? null,
@@ -114,6 +116,10 @@ export function toOrder(dto: OrderDto): Order {
     warehouseId: dto.warehouseId ?? null,
     warehouseCode: dto.warehouseCode ?? null,
     warehouseName: dto.warehouseName ?? null,
+    shippingWarehouseId: dto.shippingWarehouseId ?? null,
+    shippingWarehouseCode: dto.shippingWarehouseCode ?? null,
+    shippingWarehouseName: dto.shippingWarehouseName ?? null,
+    releaseReadiness: dto.releaseReadiness ?? null,
     // Giữ `undefined` (BE chưa có field) khác `null` (đơn chưa có đợt): danh sách dựa vào đó để ẩn cột Thanh toán.
     paidAmount: dto.paidAmount,
     outstandingAmount: dto.outstandingAmount,
@@ -161,6 +167,10 @@ export interface ListOrderParams extends ListQueryParams {
   placedTo?: string;
   /** D50: chỉ đơn có phí do công ty chịu (`COMPANY`) hoặc khách chịu (`CUSTOMER`). */
   feeBearer?: "COMPANY" | "CUSTOMER";
+  /** BE-API (hàng việc Sale): chỉ đơn của khách người gọi phụ trách / đang lo thay hôm nay. */
+  responsibleToMe?: boolean;
+  /** BE-API: chỉ đơn Đã xác nhận theo hợp đồng mà Sale chưa chọn kho xuất. */
+  awaitingShippingWarehouse?: boolean;
   /** `field,asc|desc`. */
   sort?: string;
 }
@@ -181,6 +191,8 @@ export function buildOrderListQuery(params: ListOrderParams): URLSearchParams {
   if (params.placedFrom) query.set("placedFrom", params.placedFrom);
   if (params.placedTo) query.set("placedTo", params.placedTo);
   if (params.feeBearer) query.set("feeBearer", params.feeBearer);
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
+  if (params.awaitingShippingWarehouse) query.set("awaitingShippingWarehouse", "true");
   if (sort?.trim()) query.set("sort", sort.trim());
   return query;
 }

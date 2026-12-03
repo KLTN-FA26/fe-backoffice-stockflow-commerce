@@ -51,8 +51,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     needsApproval: "Cần duyệt",
     ok: "Đạt",
     cartons: (cartons: number) => `${cartons.toLocaleString("vi-VN")} thùng`,
-    threshold: (percent: string) =>
-      `Bậc giá thấp hơn giá tham chiếu quá ${percent}%, hoặc chưa có giá tham chiếu, cần Quản lý kinh doanh duyệt. Giá cao hơn giá tham chiếu không cần duyệt.`,
+    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần QLKD duyệt`,
     above: (percent: string) => `cao hơn ${percent}%`,
     /** bo-09: tóm tắt một dòng thay cho bảng toàn "Đạt". */
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
@@ -62,8 +61,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     hideDetails: "Ẩn chi tiết",
   },
   notice: {
-    willNeedApproval:
-      "Có bậc giá thấp hơn giá tham chiếu quá ngưỡng hoặc chưa có giá tham chiếu: khi gửi, báo giá sẽ chuyển Quản lý kinh doanh duyệt giá thay vì gửi khách.",
+    willNeedApproval: "Gửi sẽ chờ Quản lý kinh doanh duyệt giá trước khi tới khách.",
     pending: (by: string, at: string) =>
       `Đang chờ Quản lý kinh doanh duyệt giá — ${by} gửi duyệt lúc ${at}. Khách chưa thấy báo giá này.`,
     approved: (by: string, at: string) => `Giá đã được ${by} duyệt lúc ${at}.`,

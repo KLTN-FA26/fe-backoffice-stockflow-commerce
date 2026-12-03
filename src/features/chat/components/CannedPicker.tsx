@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareText } from "lucide-react";
+import { Zap } from "lucide-react";
+
+import { CHAT_COMPOSER_TOOL_LABELS } from "@/constants/labels-chat-workspace";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -43,8 +45,15 @@ export function CannedPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="ghost">
-          <MessageSquareText className="size-3.5" /> Câu trả lời mẫu
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={CHAT_COMPOSER_TOOL_LABELS.canned}
+          title={CHAT_COMPOSER_TOOL_LABELS.canned}
+          className="text-ink-tertiary hover:text-ink-primary rounded-[var(--r-md)]"
+        >
+          <Zap aria-hidden className="size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 space-y-2 p-2">

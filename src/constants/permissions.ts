@@ -103,6 +103,17 @@ export const CHAT_PERMISSIONS = {
 } as const;
 
 /**
+ * CHAT-HOP-DONG D4, §2.4: internal questions to a named colleague. Granted to SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN,
+ * ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR; the person asked must hold `update`. A separate object, not a
+ * nested key of `CHAT_PERMISSIONS`, so `Object.values(CHAT_PERMISSIONS)` stays a list of codes.
+ */
+export const CHAT_INTERNAL_REQUEST_PERMISSIONS = {
+  viewPage: "chat-internal-requests:VIEW_PAGE",
+  read: "chat-internal-requests:READ",
+  update: "chat-internal-requests:UPDATE",
+} as const;
+
+/**
  * Hợp đồng bán — resource `sales-contracts` (BE `OrderResources.SALES_CONTRACTS`). Chỉ khai báo mã FE đang dùng:
  * - `read`: không còn dùng cho lịch giao (đã chuyển sang `sales-order-delivery-batches:READ`, bên trên); giữ lại cho fixture
  *   / mock mô tả vai đọc hợp đồng. Seed BE: SALES_STAFF, SALES_MANAGER, ACCOUNTANT, PRODUCTION_COORDINATOR, SYSTEM_ADMIN.
@@ -495,6 +506,14 @@ export const FULFILLMENT_PACKING_PERMISSIONS = {
   read: "fulfillment-packing:READ",
   update: "fulfillment-packing:UPDATE",
   approve: "fulfillment-packing:APPROVE",
+} as const;
+
+/**
+ * Giao phiên kiểm thùng đang làm cho nhân viên kho khác — resource `fulfillment-packing-assignment` (BE
+ * `PUT /fulfillment/tasks/{id}/packing-assignment`, docs 08 BR-12, V20270206000100). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS = {
+  update: "fulfillment-packing-assignment:UPDATE",
 } as const;
 
 /**

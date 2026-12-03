@@ -113,7 +113,7 @@ describe("Hợp đồng — đọc (B1)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Lập hợp đồng" }));
-    expect(await screen.findByText(/Đã lập hợp đồng nháp .*Xem lại lịch giao/)).toBeInTheDocument();
+    expect(await screen.findByText(/Đã lập HĐ nháp .* — xem lại rồi gửi/)).toBeInTheDocument();
     await screen.findByRole("button", { name: /Gửi hợp đồng/ });
     const names = screen
       .getAllByRole("button")
@@ -458,8 +458,8 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
   });
 
   it.each([
-    ["CUSTOMER_NOT_ACTIVE", /Khách hàng chưa ở trạng thái Hoạt động.*Quản lý kinh doanh/],
-    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /chưa có hạn mức công nợ do Kế toán duyệt.*Trước giao/],
+    ["CUSTOMER_NOT_ACTIVE", /Khách chưa Hoạt động — kích hoạt \/ gỡ chặn rồi gửi lại/],
+    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /Khách chưa có hạn mức — nhờ Kế toán cấp.*Trước giao/],
   ])(
     "R7: gửi bị BE từ chối vì %s → câu nói vì sao và ai gỡ ngay trong hộp thoại, không phải câu BE trơ",
     async (code, expected) => {
@@ -756,7 +756,9 @@ describe("Payment plan editor — bo-20", () => {
     withCredit(credit({ creditLimit: 500_000_000, hasOverdue: true, overdueAmount: 1_000_000 }));
     await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
     const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
-    expect(within(panel).getByText(/Khách đang có khoản quá hạn 1\.000\.000/)).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/Khách có 1\.000\.000.* quá hạn — gửi sẽ chờ Kế toán duyệt/),
+    ).toBeInTheDocument();
     expect(within(panel).queryByText(/Vượt hạn mức/)).toBeNull();
   });
 

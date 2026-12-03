@@ -16,6 +16,15 @@ const PROBE_ORIGIN = "https://notification.invalid";
 const ADMIN_RELATIVE_SECTIONS = ["invoicing", "payment", "production"] as const;
 
 /**
+ * BE route names with a different back-office page: the production schedule is now the tabs of the production orders
+ * page (`productionScheduleDrawUpFor`) — flow audit L5/L18, "Đợt … thiếu … thùng" opens the draw-up of that batch, its
+ * `tab` / `drawOrder` / `drawBatch` query kept.
+ */
+const BE_ROUTE_ALIASES: Readonly<Record<string, string>> = {
+  "/production/schedule": ADMIN_ROUTES.productionOrders.list,
+};
+
+/**
  * Canonical in-app target of a notification `link`, or null when it is not a plain root-relative
  * back-office path. BE (V20261014000400 ck_user_notification_link) only promises `/%` and not
  * `//%`; this is the stricter client policy (SCRUM-147): the canonical path must stay on
@@ -33,9 +42,11 @@ export function toSafeNotificationPath(raw: string): string | null {
   if (url.origin !== PROBE_ORIGIN || ENCODED_SEPARATOR.test(url.pathname)) return null;
   const admin = ADMIN_ROUTES.home;
   const section = url.pathname.split("/")[1] ?? "";
-  const path = (ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
-    ? `${admin}${url.pathname}`
-    : url.pathname;
+  const path =
+    BE_ROUTE_ALIASES[url.pathname] ??
+    ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
+      ? `${admin}${url.pathname}`
+      : url.pathname);
   if (path !== admin && !path.startsWith(`${admin}/`)) return null;
   return `${path}${url.search}${url.hash}`;
 }

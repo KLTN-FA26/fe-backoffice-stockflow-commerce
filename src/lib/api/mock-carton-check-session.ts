@@ -21,6 +21,11 @@ export interface MockCarton {
   checkedAt?: string;
   labeledAt?: string;
   labelVersion: number;
+  /** Phiên bản nhãn đã quét ở ô dưới (SPEC 02/12 §2 `label_verified_version`); khác `labelVersion` = cần quét lại. */
+  labelVerifiedVersion?: number;
+  labelVerifiedAt?: string;
+  /** Nhãn kiểu cũ cần in lại (SPEC §2 `legacy_label`). */
+  legacyLabel?: boolean;
   lengthCm?: number;
   widthCm?: number;
   heightCm?: number;
@@ -75,6 +80,17 @@ const notInTask = (lpn: string, orderNumber: string) =>
 
 const sameLpn = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
 
+/** Mã quét của nhãn đang dán: `<labelCode>-V<labelVersion>` (SPEC 02/12 §3); thùng chưa có nhãn → undefined. */
+export const labelBarcodeOf = (carton: MockCarton): string | undefined =>
+  carton.labelVersion > 0 ? `${carton.labelCode}-V${carton.labelVersion}` : undefined;
+
+/** Đã quét đúng phiên bản nhãn mới nhất. */
+export const isMockVerified = (carton: MockCarton): boolean =>
+  carton.labelVersion > 0 && carton.labelVerifiedVersion === carton.labelVersion;
+
+/** BE (SPEC §3): `^(.+-C\d+)-V(\d+)$`; anh chốt 02/12: bỏ `-V<n>` thì coi là bản mới nhất. Không phân biệt hoa thường. */
+const BARCODE = /^(.+-C\d+)(?:-V(\d+))?$/i;
+
 export function findMockCarton(session: MockCheckSession, lpn: string): MockCarton {
   const carton = session.cartons.find((candidate) => sameLpn(candidate.lpn, lpn));
   if (!carton) throw notInTask(lpn, session.orderNumber);
@@ -90,6 +106,10 @@ const removed = (carton: MockCarton) =>
 
 /** BE `CartonCheck.check`: To Check → Checked; đã Checked / Labeled thì giữ nguyên (BR-05); Removed → 409. */
 export function checkMockCarton(session: MockCheckSession, lpn: string, at: string): MockCarton {
+  // Mục 6: mã là nhãn của phiên (không phải LPN) → LABEL_SCANNED_AS_LPN, không báo "thùng lạ"
+  if (!session.cartons.some((c) => sameLpn(c.lpn, lpn)) && labelOwner(session, lpn)) {
+    throw new PackError(409, "LABEL_SCANNED_AS_LPN", "A shipping label code was scanned as an LPN");
+  }
   const carton = findMockCarton(session, lpn);
   if (carton.status === "CHECKED" || carton.status === "LABELED") return carton;
   if (carton.status === "REMOVED") throw removed(carton);
@@ -108,12 +128,19 @@ function measure(carton: MockCarton, spec: MockCartonSpec): void {
     Math.round(((spec.lengthCm * spec.widthCm * spec.heightCm) / DIM_DIVISOR) * 1000) / 1000;
 }
 
+/** Thùng có mã nhãn gốc `<labelCode>` khớp mã quét (bất kể phiên bản); không khớp → undefined. */
+function labelOwner(session: MockCheckSession, code: string): MockCarton | undefined {
+  const parsed = BARCODE.exec(code.trim());
+  const base = parsed?.[1]?.toUpperCase();
+  return base ? session.cartons.find((c) => c.labelCode.toUpperCase() === base) : undefined;
+}
+
 /**
- * BE `CartonCheck.label`: dán nhãn các thùng được chọn, hoặc mọi thùng Checked. Thùng To Check → 409
- * `CARTON_NOT_CHECKED`; thùng Removed → 409 `PACK_STATE_CONFLICT`; SKU thiếu quy cách → 422 `CARTON_SPEC_UNMEASURED`
- * (cả loạt không dán — tất cả hoặc không gì). Gửi lại → không đổi gì.
+ * BE `CartonCheck.label` sau mục 6 (SPEC 02/12 §2): PHÁT nhãn v1 cho các thùng được chọn, hoặc mọi thùng chưa có nhãn;
+ * KHÔNG đổi trạng thái. Thùng Removed được chọn → 409 `PACK_STATE_CONFLICT`; SKU thiếu quy cách → 422
+ * `CARTON_SPEC_UNMEASURED` (cả loạt không phát — tất cả hoặc không gì). Gọi lại → không đổi gì.
  */
-export function labelMockCartons(
+export function issueMockLabels(
   session: MockCheckSession,
   lpns: readonly string[] | undefined,
   specs: ReadonlyMap<string, MockCartonSpec>,
@@ -121,30 +148,15 @@ export function labelMockCartons(
 ): MockCarton[] {
   let chosen: MockCarton[];
   if (!lpns || lpns.length === 0) {
-    chosen = session.cartons.filter((c) => c.status === "CHECKED");
-    if (chosen.length === 0 && session.cartons.some((c) => c.status === "LABELED")) return [];
-    if (chosen.length === 0) {
-      throw new PackError(
-        409,
-        "CARTON_NOT_CHECKED",
-        `No checked carton of order ${session.orderNumber} is waiting for a label`,
-      );
-    }
+    chosen = session.cartons.filter((c) => c.status !== "REMOVED" && c.labelVersion === 0);
   } else {
     const named = new Map<string, MockCarton>();
     for (const lpn of lpns) {
       const carton = findMockCarton(session, lpn);
-      if (carton.status === "TO_CHECK") {
-        throw new PackError(
-          409,
-          "CARTON_NOT_CHECKED",
-          `Scan carton ${carton.lpn} first: only a checked carton is labelled`,
-        );
-      }
       if (carton.status === "REMOVED") throw removed(carton);
       named.set(carton.packageId, carton);
     }
-    chosen = [...named.values()].filter((c) => c.status === "CHECKED");
+    chosen = [...named.values()].filter((c) => c.labelVersion === 0);
   }
   const unmeasured = [...new Set(chosen.filter((c) => !specs.has(c.sku)).map((c) => c.sku))].sort();
   if (unmeasured.length > 0) {
@@ -158,14 +170,74 @@ export function labelMockCartons(
   for (const carton of chosen) {
     const spec = specs.get(carton.sku);
     if (spec) measure(carton, spec);
-    carton.status = "LABELED";
     carton.labelVersion = 1;
     carton.labeledAt = at;
   }
   return chosen;
 }
 
-/** BE `CartonCheck.reprint`: chỉ thùng Labeled; `fromVersion` đã qua → không đổi gì (gửi lại); mỗi lần +1 phiên bản. */
+const labelError = (
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+) => new PackError(status, code, message, [], details);
+
+/**
+ * BE `CartonCheck.verifyLabel` (SPEC 02/12 §1.2; anh chốt 02/12: mức khớp EXACT, không đổi chỗ): ghép LPN với mã nhãn.
+ * Thứ tự: mã là LPN → mã không đúng dạng / nhãn không thuộc phiên → thùng của nhãn đã loại → nhãn cũ (`LABEL_VOIDED`) →
+ * thùng vừa quét đã loại / chưa có nhãn → nhãn của thùng khác (`LABEL_NOT_FOR_CARTON`). Mã thiếu `-V<n>` = bản mới
+ * nhất. Đạt: thùng `LABELED` + đã quét phiên bản mới nhất; thùng `TO_CHECK` tự được check trước. Quét lại → không đổi gì.
+ */
+export function verifyMockLabel(
+  session: MockCheckSession,
+  lpn: string,
+  labelCode: string,
+  at: string,
+): MockCarton {
+  const carton = findMockCarton(session, lpn);
+  if (session.cartons.some((c) => sameLpn(c.lpn, labelCode))) {
+    throw labelError(409, "LPN_SCANNED_AS_LABEL", "An LPN was scanned as a shipping label code");
+  }
+  const owner = labelOwner(session, labelCode);
+  if (!owner || owner.labelVersion === 0) {
+    throw labelError(409, "LABEL_NOT_IN_SESSION", "The label does not belong to this order");
+  }
+  if (owner.status === "REMOVED") {
+    throw labelError(409, "LABEL_CARTON_REMOVED", "The carton of this label was removed");
+  }
+  const scannedVersion = BARCODE.exec(labelCode.trim())?.[2];
+  if (scannedVersion !== undefined && Number(scannedVersion) !== owner.labelVersion) {
+    throw labelError(409, "LABEL_VOIDED", "The label was replaced by a newer version", {
+      currentVersion: owner.labelVersion,
+    });
+  }
+  if (carton.status === "REMOVED") throw removed(carton);
+  if (carton.labelVersion === 0) {
+    throw labelError(409, "LABEL_NOT_PRINTED", `Carton ${carton.lpn} has no label yet`);
+  }
+  if (owner !== carton) {
+    throw labelError(409, "LABEL_NOT_FOR_CARTON", `The label belongs to ${owner.lpn}`, {
+      lpn: owner.lpn,
+    });
+  }
+  if (carton.status === "TO_CHECK") {
+    carton.status = "CHECKED";
+    carton.checkedAt = at;
+  }
+  if (!isMockVerified(carton)) {
+    carton.labelVerifiedVersion = carton.labelVersion;
+    carton.labelVerifiedAt = at;
+  }
+  carton.status = "LABELED";
+  carton.legacyLabel = false;
+  return carton;
+}
+
+/**
+ * BE `CartonCheck.reprint` sau mục 6 (SPEC 02/12 §1.3): mọi thùng đã có nhãn, chưa loại; `fromVersion` đã qua → không đổi
+ * gì (gửi lại); mỗi lần +1 phiên bản, nhãn cũ vô hiệu, thùng phải quét lại cặp (verified ở phiên bản cũ).
+ */
 export function reprintMockCarton(
   session: MockCheckSession,
   lpn: string,
@@ -173,16 +245,18 @@ export function reprintMockCarton(
   spec: MockCartonSpec | undefined,
 ): MockCarton {
   const carton = findMockCarton(session, lpn);
-  if (carton.status !== "LABELED") {
-    throw new PackError(
+  if (carton.status === "REMOVED") throw removed(carton);
+  if (carton.labelVersion === 0) {
+    throw labelError(
       409,
-      "CARTON_NOT_CHECKED",
-      `Carton ${carton.lpn} is ${carton.status}: only a labelled carton's label is printed again`,
+      "LABEL_NOT_PRINTED",
+      `Carton ${carton.lpn} has no label yet: issue the labels first`,
     );
   }
   if (fromVersion !== undefined && carton.labelVersion > fromVersion) return carton;
   if (spec) measure(carton, spec);
   carton.labelVersion += 1;
+  carton.legacyLabel = false;
   return carton;
 }
 
@@ -230,16 +304,24 @@ export function planMockCompletion(
   partialAllowed: boolean,
   note: string | undefined,
 ): CompletionPlan {
-  const open = session.cartons.filter((c) => c.status === "TO_CHECK" || c.status === "CHECKED");
+  // Mục 6: thùng đã in lại mà chưa quét nhãn mới cũng chưa xong
+  const open = session.cartons.filter(
+    (c) =>
+      c.status === "TO_CHECK" ||
+      c.status === "CHECKED" ||
+      (c.status === "LABELED" && !isMockVerified(c) && !c.shipmentId),
+  );
   if (open.length > 0) {
     throw new PackError(
       409,
       "PACKING_INCOMPLETE",
-      `${open.length} carton(s) still to check or label, or to remove: ${open.map((c) => c.lpn).join(", ")}`,
+      `${open.length} carton(s) still to check, scan the label of, or remove: ${open.map((c) => c.lpn).join(", ")}`,
       open.map((c) => ({ field: `cartons[${c.lpn}]`, message: c.status, code: "NotLabeled" })),
     );
   }
-  const toShip = session.cartons.filter((c) => c.status === "LABELED" && !c.shipmentId);
+  const toShip = session.cartons.filter(
+    (c) => c.status === "LABELED" && isMockVerified(c) && !c.shipmentId,
+  );
   if (toShip.length === 0) {
     throw new PackError(
       409,

@@ -2,7 +2,12 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LOAD_PLAN_ERROR_MESSAGES as ERRORS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
+import {
+  LOAD_PLAN_ERROR_MESSAGES as ERRORS,
+  LOAD_PLAN_PRINT_LABELS,
+  LOAD_PLANNING_LABELS,
+  UI_LABELS,
+} from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
 
@@ -493,6 +498,23 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
 });
 
 describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
+  it("'Đổi loại xe' sits next to 'Tính lại xe' on the vehicle card and opens the edit-inputs dialog", async () => {
+    const user = userEvent.setup();
+    renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
+    await screen.findByRole("button", { name: L.actions.recalculate });
+    expect(L.actions.editInputs).toBe("Đổi loại xe / chế độ");
+    expect(D.editInputs.title).toBe("Đổi loại xe, chế độ hoặc lô giao");
+    await user.click(screen.getByRole("button", { name: L.actions.changeVehicle }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(D.editInputs.description)).toBeInTheDocument();
+  });
+
+  it("hides 'Đổi loại xe' when the viewer cannot edit inputs", async () => {
+    renderDetail(ACTORS.viewOnly, TWO_VEHICLES);
+    await screen.findByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton });
+    expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
+  });
+
   it("recalculates the viewed vehicle with its seq and the plan version", async () => {
     const user = userEvent.setup();
     const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);

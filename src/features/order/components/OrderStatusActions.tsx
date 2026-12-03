@@ -40,10 +40,6 @@ export function OrderHoldAction({
           submitLabel={labels.submit}
           reasonLabel={labels.reasonLabel}
           reasons={toReasonOptions(ORDER_MANUAL_HOLD_REASONS, ORDER_HOLD_REASON_LABELS)}
-          // Đã dán nhãn thì địa chỉ đã khoá (BE `firstLabeledAt`, docs 08 BR-04): giữ ADDRESS chỉ chặn dán nhãn tiếp / hoàn tất
-          reasonWarnings={
-            order.firstLabeledAt ? { ADDRESS: labels.addressLockedWarning } : undefined
-          }
           noteLabel={labels.noteLabel}
           noteMax={ORDER_LIMITS.holdNoteMax}
           schema={holdOrderSchema}

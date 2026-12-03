@@ -1,7 +1,6 @@
 "use client";
 
 import { useWatch } from "react-hook-form";
-import { LoaderCircle, Send } from "lucide-react";
 
 import {
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
@@ -14,31 +13,26 @@ import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useCustomerCreditPosition } from "@/features/quote/queries";
-import { linePriceVerdict } from "@/features/quote/selectors";
-import { FORM_BAR_ACTION_CLASS } from "@/components/backoffice/FormBottomBar";
-import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
+import { formLineVerdict } from "@/features/quote/carton-price";
 import { Card } from "@/components/shared/Card";
-import { DiscardChangesButton } from "@/components/shared/DiscardChangesButton";
-import { Button } from "@/components/ui/button";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
-import { QuoteTotalsPreview } from "./QuoteTotalsPreview";
 import { skuLabel } from "./QuoteSkuField";
 import { usePriceReferences } from "./usePriceReferences";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { SalesOwnerAccess } from "@/lib/references/sales-owner-access";
 import type { LinePriceVerdict } from "@/features/quote/selectors";
-import type { CustomerSku, Quote, QuoteFormValues, QuoteTier } from "@/features/quote/types";
+import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
 
 const S = QUOTE_FORM_LABELS.summary;
-const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 
-function toTiers(values: QuoteFormValues["lines"][number]["tiers"] | undefined): QuoteTier[] {
-  return (values ?? [])
-    .map((tier) => ({ minQuantity: Number(tier.minQuantity), unitPrice: Number(tier.unitPrice) }))
-    .filter((tier) => tier.minQuantity > 0 && tier.unitPrice > 0);
+export interface LineVerdictRow {
+  lineNo: number;
+  sku: string;
+  name: string | null;
+  verdict: LinePriceVerdict;
 }
+const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 
 /**
  * Hạn mức / dư nợ của khách (BE `CreditPositionResponse`) khi người dùng được xem công nợ khách
@@ -108,7 +102,7 @@ function PriceCheckCard({
   rows,
   thresholdPercent,
 }: {
-  rows: readonly { lineNo: number; sku: string; name: string | null; verdict: LinePriceVerdict }[];
+  rows: readonly LineVerdictRow[];
   thresholdPercent: number;
 }) {
   const ok = rows.filter((row) => row.verdict === "ok").length;
@@ -163,47 +157,52 @@ function PriceCheckCard({
           )}
         </>
       )}
-      <p className="text-ink-tertiary text-xs">{S.threshold(formatDecimal(thresholdPercent, 2))}</p>
+      <p className="text-ink-secondary text-xs">
+        {S.threshold(formatDecimal(thresholdPercent, 2))}
+      </p>
     </Card>
   );
 }
 
 /**
- * Khung tóm tắt dính bên phải form báo giá (bo-10 / bo-13; mẫu: trang báo giá của cổng khách): khách, tạm tính (tiền
- * hàng, phí, thuế, tổng), kiểm tra giá từng dòng, và các nút Lưu nháp / Lưu và gửi. Số chính thức do BE tính khi lưu.
+ * Cột phải của form báo giá (GIAO-DIEN §1.2, gọn): khách (MST, hạn mức, còn dùng), kiểm tra giá từng dòng (một dòng tóm
+ * tắt + dòng cần duyệt). Nút Lưu / Gửi ở thanh dưới (`FormBottomBar`), tạm tính dưới bảng dòng hàng.
  */
 export function QuoteSummaryPanel({
-  form,
   customerId,
   quote,
   customerSkus,
+  rows,
   thresholdPercent,
-  pending,
-  stale,
-  canSend,
-  ownerAccess,
-  onSend,
-  onDiscard,
 }: {
-  form: UseFormReturn<QuoteFormValues>;
   customerId: string;
   quote?: Quote;
   customerSkus: readonly CustomerSku[];
+  rows: readonly LineVerdictRow[];
   thresholdPercent: number;
-  pending: boolean;
-  stale: boolean;
-  /** Người dùng được gửi báo giá (`sales-quotes:UPDATE`, UI-only). */
-  canSend: boolean;
-  /** BR-S12: người phụ trách của khách đang chọn — chặn Lưu / Gửi khi khách do người khác phụ trách. */
-  ownerAccess?: Pick<SalesOwnerAccess, "blockedReason" | "coverNote">;
-  onSend: () => void;
-  onDiscard: () => void;
 }) {
+  return (
+    <div className="space-y-3">
+      {customerId && <CustomerCard customerId={customerId} quote={quote} />}
+      {customerId && customerSkus.length > 0 && (
+        <PriceCheckCard rows={rows} thresholdPercent={thresholdPercent} />
+      )}
+    </div>
+  );
+}
+
+/** Kiểm giá xem trước của từng dòng đã chọn SKU (14 BR-10, F3 / F6) — dùng cho khung tóm tắt và nhãn nút gửi. */
+export function useLineVerdicts(
+  form: UseFormReturn<QuoteFormValues>,
+  customerId: string,
+  customerSkus: readonly CustomerSku[],
+  thresholdPercent: number,
+): LineVerdictRow[] {
   const lines = useWatch({ control: form.control, name: "lines" });
   const lineSkus = (lines ?? []).map((line) => line.sku);
   const references = usePriceReferences(customerId, lineSkus, customerSkus);
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
-  const rows = (lines ?? []).flatMap((line, index) => {
+  return (lines ?? []).flatMap((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
     if (!sku) return [];
     const option = bySku.get(sku);
@@ -213,74 +212,13 @@ export function QuoteSummaryPanel({
         lineNo: index + 1,
         sku,
         name: name && name !== sku ? name : null,
-        verdict: linePriceVerdict(
-          toTiers(line.tiers),
+        verdict: formLineVerdict(
+          line,
+          line.unitsPerCarton ?? option?.unitsPerCarton ?? null,
           references[index] ?? { own: undefined, standard: undefined },
           thresholdPercent,
         ),
       },
     ];
   });
-  const needsApproval = rows.some((row) => row.verdict === "needsApproval");
-  const ownerBlocked = ownerAccess?.blockedReason ?? null;
-
-  return (
-    <div className="space-y-3">
-      {customerId && <CustomerCard customerId={customerId} quote={quote} />}
-      {customerId && customerSkus.length > 0 && (
-        <>
-          <QuoteTotalsPreview
-            form={form}
-            quote={quote}
-            customerSkus={customerSkus}
-            references={references}
-          />
-          <PriceCheckCard rows={rows} thresholdPercent={thresholdPercent} />
-        </>
-      )}
-      <Card className="space-y-2">
-        <div className="flex flex-col gap-2">
-          <Button
-            type="submit"
-            size="sm"
-            disabled={pending || stale || !!ownerBlocked}
-            title={ownerBlocked ?? undefined}
-            aria-describedby={ownerBlocked ? "quote-owner-blocked" : undefined}
-            className={`${FORM_BAR_ACTION_CLASS.primary} w-full justify-center`}
-          >
-            {pending && <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />}
-            {quote ? "Lưu báo giá" : "Lưu nháp"}
-          </Button>
-          {canSend && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending || stale || !!ownerBlocked}
-              title={ownerBlocked ?? undefined}
-              onClick={onSend}
-              aria-describedby="quote-save-send-hint"
-              className={`${FORM_BAR_ACTION_CLASS.outline} w-full justify-center gap-1.5`}
-            >
-              <Send className="size-3.5" aria-hidden="true" />
-              {needsApproval ? S.saveAndSendForApproval : S.saveAndSend}
-            </Button>
-          )}
-          <DiscardChangesButton
-            dirty={form.formState.isDirty}
-            onDiscard={onDiscard}
-            size="sm"
-            className={`${FORM_BAR_ACTION_CLASS.outline} w-full justify-center`}
-          />
-        </div>
-        {ownerAccess && <SalesOwnerAccessNote access={ownerAccess} id="quote-owner-blocked" />}
-        {canSend && (
-          <p id="quote-save-send-hint" className="text-ink-tertiary text-xs">
-            {S.saveAndSendHint}
-          </p>
-        )}
-        <p className="text-ink-tertiary text-xs">{S.note}</p>
-      </Card>
-    </div>
-  );
 }
