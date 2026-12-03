@@ -59,6 +59,7 @@ const ENUM_LABELS: Readonly<Record<string, string>> = {
   ON_HOLD: "Đơn tạm giữ",
   RECEIPT: "Hàng nhập",
   QUARANTINE_RELEASE: "Thả từ khu cách ly",
+  CARRIER_RETURN: "Hàng hoàn chờ giao lại",
   PRODUCTION: "Nhập từ sản xuất",
   RETURN: "Hàng hoàn",
   LATE: "Trễ hạn cần",

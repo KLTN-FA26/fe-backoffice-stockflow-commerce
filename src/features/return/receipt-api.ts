@@ -58,13 +58,16 @@ const parse = (data: unknown): ReturnReceipt => returnReceiptDtoSchema.parse(dat
 export async function createReturnReceipt(input: {
   returnRequestId?: string;
   shipmentId?: string;
-  quarantineLocationCode: string;
+  /** Bỏ trống cho lô giao hoàn về khu xuất hàng ban đầu (WF-05 giao lại) — BE không hỏi khu cách ly. */
+  quarantineLocationCode?: string;
   note?: string;
 }): Promise<ReturnReceipt> {
   const { data } = await api.post<unknown>(BASE, {
     ...(input.returnRequestId ? { returnRequestId: input.returnRequestId } : {}),
     ...(input.shipmentId ? { shipmentId: input.shipmentId } : {}),
-    quarantineLocationCode: input.quarantineLocationCode,
+    ...(input.quarantineLocationCode
+      ? { quarantineLocationCode: input.quarantineLocationCode }
+      : {}),
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
   });
   return parse(data);
