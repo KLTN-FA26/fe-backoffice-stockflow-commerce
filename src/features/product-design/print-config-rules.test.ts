@@ -4,16 +4,12 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { geometryFaults, measuredFaults } from "./print-config-rules";
+import { measuredFaults } from "./print-config-rules";
 import { BAG_BODY, CUP } from "./test-fixtures";
 
 import type { BagModel, CupModel } from "./model3d";
-import type { GeometryInput } from "./print-config-rules";
 
 const BAG = BAG_BODY.model as BagModel;
-const typed = (d: Partial<GeometryInput> = {}): GeometryInput => ({ topFoldMm: 30, ...d });
-const fieldsOf = (model: CupModel | BagModel, d: Partial<GeometryInput>) =>
-  geometryFaults(model, typed(d)).map((fault) => fault.field);
 const keysOf = (model: CupModel | BagModel) => measuredFaults(model).map((fault) => fault.key);
 
 /** A cup almost flat (a dish): its unrolled band nearly closes a full turn, its apex is close to the base. */
@@ -86,26 +82,17 @@ describe("measuredFaults: the figures read from the file (BE requireCup / requir
     expect(keysOf({ ...BAG, widthMm: 2000.01 })).toEqual(["widthMm"]);
     expect(keysOf({ ...BAG, gussetMm: 0 })).toEqual(["gussetMm"]);
   });
-});
 
-describe("geometryFaults: a cup (BE cupAreas)", () => {
-  // Owner decision 2026-12-01 (kltn-docs 01 §4.10): no seam, bleed or safe margin, so no SeamOverlaps,
-  // BleedPastCentre or NoSafeArea — a cup has no typed value the BE checks against its geometry.
-  it("any cup the BE takes for its own figures passes: a dish, a straight wall, the sample", () => {
-    for (const model of [CUP, DISH, STRAIGHT]) expect(geometryFaults(model, typed())).toEqual([]);
-  });
-});
-
-describe("geometryFaults: a bag (BE bagAreas)", () => {
-  it("the sent height, face plus fold, is at most 2000 mm (requirePositive)", () => {
-    expect(fieldsOf(BAG, { topFoldMm: 1720 })).toEqual([]);
-    expect(fieldsOf(BAG, { topFoldMm: 1720.01 })).toEqual(["topFoldMm"]);
-    expect(geometryFaults(BAG, typed({ topFoldMm: 1800 }))[0]?.message).toBe(
-      "Gập miệng tối đa 1.720,00 mm: mặt túi cộng gập miệng không được quá 2000 mm.",
-    );
+  // kltn-docs 01 §4.10 (2026-12-03): the top fold and bottom margin are measured on the file, like a cup's bands
+  it("a bag's bands are 0 to 2000 mm and leave a height to print (NoPrintedHeight)", () => {
+    expect(keysOf({ ...BAG, bottomMarginMm: -0.01 })).toEqual(["bottomMarginMm"]);
+    expect(keysOf({ ...BAG, topFoldMm: BAG.heightMm - 10, bottomMarginMm: 9.99 })).toEqual([]);
+    expect(keysOf({ ...BAG, topFoldMm: BAG.heightMm - 10, bottomMarginMm: 10 })).toEqual([
+      "topFoldMm",
+    ]);
   });
 
-  it("nothing is checked on a bag the BE refuses for its own figures", () => {
-    expect(geometryFaults({ ...BAG, widthMm: 0 }, typed({ topFoldMm: 5000 }))).toEqual([]);
+  it("a cup's dish and straight wall pass", () => {
+    for (const model of [DISH, STRAIGHT]) expect(measuredFaults(model)).toEqual([]);
   });
 });

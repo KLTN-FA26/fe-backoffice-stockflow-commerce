@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, RELEASABLE_BATCH_LABELS as L } from "@/constants";
+import { formatNumber } from "@/lib/format";
+import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
+import { DataTable } from "@/components/shared/DataTable";
+import { EmptyState } from "@/components/shared/EmptyState";
+
+import { formatWindowRange } from "../../delivery-window-rules";
+import { useReleasableBatches } from "../../queries";
+import { OrderLoadError } from "../OrderLoadError";
+import { OrderPermissionGate } from "../OrderPermissionGate";
+import { OrderTableSkeleton } from "../OrderSkeletons";
+
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { ReleasableBatch } from "../../releasable-batch-api";
+
+const ROUTE_SEGMENT = ADMIN_ROUTES.orders.releasableBatches.split("/").at(-1);
+
+const COLUMNS: ColumnDef<ReleasableBatch>[] = [
+  {
+    key: "order",
+    header: L.order,
+    className: "min-w-48",
+    cell: (row) => (
+      <StackText
+        main={
+          <Link
+            href={ADMIN_ROUTES.orders.detail(row.orderId)}
+            className={`${CELL.code} hover:underline`}
+          >
+            {row.orderNumber ?? L.order}
+          </Link>
+        }
+        sub={row.customerName ?? row.customerCode}
+      />
+    ),
+  },
+  {
+    key: "batch",
+    header: L.batch,
+    cell: (row) => (
+      <span className={CELL.text}>
+        {row.kind === "ORDER" || row.batchSeq == null ? L.wholeOrder : `${L.batch} ${row.batchSeq}`}
+      </span>
+    ),
+  },
+  {
+    key: "window",
+    header: L.window,
+    cell: (row) =>
+      row.windowStart || row.windowEnd ? (
+        <span className={CELL.date}>{formatWindowRange(row.windowStart, row.windowEnd)}</span>
+      ) : (
+        <EmptyCell />
+      ),
+  },
+  {
+    key: "warehouse",
+    header: L.warehouse,
+    cell: (row) => (
+      <StackText
+        main={row.warehouseName ?? row.warehouseCode}
+        sub={row.warehouseName ? row.warehouseCode : null}
+      />
+    ),
+  },
+  {
+    key: "cartons",
+    header: L.cartons,
+    align: "right",
+    cell: (row) =>
+      row.cartons == null ? (
+        <EmptyCell />
+      ) : (
+        <span className={CELL.number}>{formatNumber(row.cartons)}</span>
+      ),
+  },
+];
+
+/**
+ * "Đợt giao đủ hàng, chờ xuất kho" (soát luồng L7): đích của hàng việc cùng tên trên trang chủ Quản lý kho — đọc đúng lệnh
+ * mà hàng việc đếm (`GET /orders/releasable-batches`), mỗi dòng mở trang đơn để bấm "Xuất kho đợt N". Không có lọc: BE
+ * chỉ nhận `limit`. UI-only — Backend phải re-check (`sales-order-releases:UPDATE`, phạm vi kho).
+ */
+export function ReleasableBatchList() {
+  useBreadcrumbLabel(ROUTE_SEGMENT, L.title);
+  return (
+    <OrderPermissionGate permissions={[ORDER_PERMISSIONS.release]} variant="list">
+      <ReleasableBatchListContent />
+    </OrderPermissionGate>
+  );
+}
+
+function ReleasableBatchListContent() {
+  const query = useReleasableBatches();
+  if (query.isPending) return <OrderTableSkeleton />;
+  if (query.isError)
+    return <OrderLoadError error={query.error} onRetry={() => void query.refetch()} />;
+  const { items, total } = query.data;
+  return (
+    <div className="surface-soft">
+      <h1 className="sr-only">{L.title}</h1>
+      {total > items.length && (
+        <p className="text-ink-secondary mb-2 text-[0.8125rem]">
+          {L.truncated(items.length, total)}
+        </p>
+      )}
+      <DataTable
+        columns={COLUMNS}
+        data={items}
+        rowKey={(row) => `${row.orderId}:${row.deliveryBatchId ?? "order"}`}
+        caption={L.caption}
+        stickyHeader
+        emptyState={
+          <EmptyState
+            title={L.empty}
+            className="rounded-none border-0 bg-transparent whitespace-normal"
+          />
+        }
+      />
+    </div>
+  );
+}

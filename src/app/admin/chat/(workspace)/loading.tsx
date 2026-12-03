@@ -1,0 +1,5 @@
+import { ThreadSkeleton } from "@/features/chat";
+
+export default function Loading() {
+  return <ThreadSkeleton />;
+}

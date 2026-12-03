@@ -82,7 +82,7 @@ export const ORDER_RELEASE_PLAN_LABELS = {
   blockedFallback: "Máy chủ báo chưa xuất kho được lúc này. Tải lại hộp thoại sau.",
   /** 409 ORDER_STOCK_NOT_HELD khi xuất hàng giao lại (§2.F): không giao lại một phần. */
   redeliveryStockNotHeld:
-    "Chưa đủ hàng để release: hàng hoàn còn cách ly / chưa cất / thiếu, hoặc đợt đi kèm chưa giữ đủ hàng. Không giao lại một phần.",
+    "Chưa đủ hàng để release: hàng hoàn còn cách ly / thiếu, hoặc đợt đi kèm chưa giữ đủ hàng (hàng hoàn chờ ở khu xuất hàng được lấy thẳng khi release, không cần cất). Không giao lại một phần.",
   /** 409 CONFLICT khi xuất hàng giao lại từ kho khác. */
   redeliveryWrongWarehouse: (warehouse: string) =>
     `Hàng hoàn về kho ${warehouse}: release từ kho đó.`,
@@ -106,10 +106,10 @@ export const ORDER_RELEASE_REFUSAL_LABELS = {
   warehouseMismatchRule: "BR-22",
   /**
    * 409 ORDER_STOCK_NOT_HELD (docs 17 §4.2 bước 3, 5): chỉ release khi hàng của đợt đã giữ đủ thùng ở kho xuất. D58: cả
-   * hàng giao lại (hàng hoàn còn cách ly / chưa cất / thiếu) — không giao lại một phần.
+   * hàng giao lại (hàng hoàn còn cách ly / thiếu; hàng chờ ở khu xuất hàng lấy thẳng khi release) — không giao lại một phần.
    */
   stockNotHeld:
-    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / chưa cất / thiếu). Sale chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
+    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / thiếu — hàng chờ ở khu xuất hàng được lấy thẳng khi release). Sale chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
   stockNotHeldRule: "BR-21",
   /** 409 DELIVERY_BATCH_NOT_NEXT (docs 17 BR-29): chỉ release đợt giao kế tiếp. */
   batchNotNext: "Đây không phải đợt giao kế tiếp của đơn — chỉ xuất kho được đợt kế tiếp.",

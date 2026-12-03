@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   ORDER_ACTION_LABELS,
+  ORDER_LOADING_STARTED_NOTICE,
   ORDER_PERMISSIONS,
   ORDER_RELEASE_BLOCKER_LABELS,
 } from "@/constants";
@@ -22,7 +23,6 @@ import { DANGER_ORDER, holdGuidanceFor, noActionReason, PRIMARY_ORDER } from "./
 import { OrderCancelAction } from "./OrderCancelAction";
 import { OrderCreateTaskLink } from "./OrderCreateTaskLink";
 import { OrderHoldNotice } from "./OrderHoldNotice";
-import { OrderNextStep } from "./OrderNextStep";
 import { OrderReleaseAction } from "./OrderReleaseAction";
 import { OrderRemainderClosureAction } from "./OrderRemainderClosureAction";
 import {
@@ -59,9 +59,17 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   // BE tính `onSigningPaid` từ mọi đợt ON_SIGNING. Quản lý kho thiếu quyền đọc installments vẫn cần lời giải thích.
   const payment = useOrderInstallmentsSummary(order.orderId, {
     enabled:
-      canRelease && can(PAYMENT_INSTALLMENT_PERMISSIONS.read) && order.status === "Pending Payment",
+      canRelease &&
+      !order.releaseReadiness &&
+      can(PAYMENT_INSTALLMENT_PERMISSIONS.read) &&
+      order.status === "Pending Payment",
   });
-  const allowed = allowedOrderActions(order.status, can, orderActionContextOf(order));
+  // L2/L3: BE nói được xuất kho chưa (`releaseReadiness`) → nút "Xuất kho" ở dải việc tiếp theo, không ở đây. BE cũ
+  // chưa trả → giữ nút ở đầu trang như trước.
+  const readinessKnown = !!order.releaseReadiness;
+  const allowed = allowedOrderActions(order.status, can, orderActionContextOf(order)).filter(
+    (action) => !(readinessKnown && action.code === "release"),
+  );
   const remainder = useRemainderClosureGate(order, allowed, can);
   const actions = remainder.actions;
   const has = (code: OrderActionCode) => actions.some((a) => a.code === code);
@@ -75,10 +83,17 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
     can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve)
       ? ORDER_ACTION_LABELS.shipmentsHint
       : null;
-  const guidance = holdGuidance ?? shipmentsHint ?? remainder.hint;
+  // Đã có thùng lên xe: nút huỷ / đổi địa chỉ ẩn → một dòng nói lý do (chỉ cho người có quyền huỷ / đổi địa chỉ)
+  const loadingNotice =
+    order.loadingStarted &&
+    ["Packed", "On Hold", "Partially Fulfilled"].includes(order.status) &&
+    (can(ORDER_PERMISSIONS.cancel) || can(ORDER_PERMISSIONS.shippingAddress))
+      ? ORDER_LOADING_STARTED_NOTICE
+      : null;
+  const guidance = loadingNotice ?? holdGuidance ?? shipmentsHint ?? remainder.hint;
   // Lý do biết trước chưa ra lệnh xuất kho được: chỉ cho người có quyền release; nói ra thay vì ẩn nút.
   // UI-only — Backend phải re-check (docs 07 BR-01, 15 BR-07, 17 BR-02).
-  const blockers = canRelease ? releaseBlockers(order, payment.data) : [];
+  const blockers = canRelease && !readinessKnown ? releaseBlockers(order, payment.data) : [];
   // Đơn đã có lệnh xuất kho mà chưa có nhiệm vụ lấy hàng: việc tiếp theo là tạo nhiệm vụ (quản lý kho của kho xuất)
   const createTaskHref = createPickingTaskHref(order, can);
   // MỘT nút chính theo việc tiếp theo; còn lại vào menu "⋯" — việc thường trước, việc phá huỷ (chữ đỏ) cuối
@@ -132,7 +147,6 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
         </ObjectActions>
       )}
       {flowSlot?.({ orderId: order.orderId, status: order.status })}
-      <OrderNextStep status={order.status} />
       {onHold && <OrderHoldNotice order={order} />}
       {blockers.length > 0 && (
         <div className="border-border-default bg-bg-subtle rounded-[var(--r-sm)] border px-3 py-2 text-left text-xs">

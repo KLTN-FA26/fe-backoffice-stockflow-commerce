@@ -77,6 +77,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       SALES_ROUTES.covers,
       SALES_ROUTES.ownerChangeRequests,
       ADMIN_ROUTES.chat.list,
+      // CHAT-HOP-DONG D4: câu hỏi nội bộ (gate chat-internal-requests:VIEW_PAGE)
+      ADMIN_ROUTES.chat.requests.list,
       ADMIN_ROUTES.chat.canned,
       ADMIN_ROUTES.chat.agentsReport,
     ]);

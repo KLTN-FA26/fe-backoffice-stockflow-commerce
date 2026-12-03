@@ -28,14 +28,18 @@ export const CARTON_CHECK_BUTTON = "h-(--action-h) w-full rounded-(--action-radi
 export function StartCheckButton({
   session,
   otherAssignee = null,
+  onStarted,
 }: {
   session: CartonCheckSession;
   otherAssignee?: StartCheckAssignee | null;
+  /** Phiên vừa bắt đầu — màn trạm phát nhãn và mở hộp in (anh chốt 02/12: in khi bắt đầu phiên). */
+  onStarted?: () => void;
 }) {
   const start = useStartCartonCheck();
   const [asking, setAsking] = useState(false);
   const run = () =>
     start.mutate(session.taskId, {
+      onSuccess: () => onStarted?.(),
       onError: (error) =>
         toast.error(cartonCheckErrorMessage(error, { starterName: session.startedByName })),
     });

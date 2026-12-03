@@ -47,7 +47,11 @@ export function loadedLabelCodes(load: Pick<Load, "shipments">): string[] {
   return load.shipments.flatMap((shipment) =>
     shipment.packages
       .filter(isParcelLoaded)
-      .flatMap((parcel) => (parcel.lpn ? [parcel.labelCode, parcel.lpn] : [parcel.labelCode])),
+      .flatMap((parcel) => [
+        parcel.labelCode,
+        ...(parcel.lpn ? [parcel.lpn] : []),
+        ...(parcel.labelBarcode ? [parcel.labelBarcode] : []),
+      ]),
   );
 }
 

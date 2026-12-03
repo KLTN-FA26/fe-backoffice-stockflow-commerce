@@ -144,7 +144,12 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     marker: WORK_PROFILE_MARKERS.sales,
     groups: [
       group("sales", G.startDay, LayoutDashboard, ["home"]),
-      group("sales", G.customerCare, MessagesSquare, ["chat", "customers", "leads"]),
+      group("sales", G.customerCare, MessagesSquare, [
+        "chat",
+        "chat-requests",
+        "customers",
+        "leads",
+      ]),
       group("sales", G.selling, FileSignature, [
         "design-quote-requests",
         "quotes",
@@ -194,6 +199,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       group("sales-lead", G.customersQuality, Building2, [
         "customers",
         "chat",
+        "chat-requests",
         "chat-reports",
         "canned-responses",
       ]),
@@ -228,7 +234,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     label: WORK_PROFILE_LABELS.finance,
     marker: WORK_PROFILE_MARKERS.finance,
     groups: [
-      group("finance", G.startDay, LayoutDashboard, ["home"]),
+      // CHAT-HOP-DONG D4: Kế toán trả lời câu hỏi nội bộ của Sale (không đọc hội thoại)
+      group("finance", G.startDay, LayoutDashboard, ["home", "chat-requests"]),
       group("finance", G.collections, Landmark, [
         "bank-transactions",
         "installments",

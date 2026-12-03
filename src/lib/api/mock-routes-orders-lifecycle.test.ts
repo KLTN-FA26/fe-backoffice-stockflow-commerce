@@ -306,15 +306,12 @@ describe("giữ công nợ tách biệt với lý do giữ khác", () => {
 });
 
 describe("huỷ admin (AdminCancelOrderRequest — reasonCode / note / retainedPercent / agreedFee)", () => {
-  it("đơn đã đóng gói rồi bị giữ vẫn không huỷ được (packedAt, không chỉ trạng thái)", async () => {
+  it("đơn đã đóng gói rồi bị giữ vẫn huỷ được (chưa lên xe — anh chốt 02/12)", async () => {
     setMockOrderStatus(READY, "PACKED");
     await data("POST", `/orders/${READY}/hold`, { reasonCode: "CUSTOMER", note: "" });
     expect((await order(READY)).status).toBe("ON_HOLD");
-    expect(
-      await errorCode("POST", `/orders/${READY}/admin-cancellation`, {
-        reasonCode: "CUSTOMER_REQUEST",
-      }),
-    ).toBe("ORDER_NOT_CANCELLABLE");
+    await data("POST", `/orders/${READY}/admin-cancellation`, { reasonCode: "CUSTOMER_REQUEST" });
+    expect((await order(READY)).status).toBe("CANCELLED");
   });
 
   it("huỷ thành công trả OrderResponse + cancellation, ghi lịch sử, xoá dữ liệu giữ", async () => {

@@ -201,7 +201,8 @@ export const LOAD_PLAN_UI_LABELS = {
       calculate: "Tính xếp xe",
       calculating: "Đang tính…",
       recalculate: "Tính lại xe",
-      editInputs: "Đổi đầu vào",
+      editInputs: "Đổi loại xe / chế độ",
+      changeVehicle: "Đổi loại xe",
       confirm: "Chốt kế hoạch",
       reopen: "Mở lại",
       cancel: "Huỷ kế hoạch",
@@ -311,10 +312,10 @@ export const LOAD_PLAN_UI_LABELS = {
       reason: "Lý do huỷ",
     },
     editInputs: {
-      title: "Đổi đầu vào kế hoạch",
+      title: "Đổi loại xe, chế độ hoặc lô giao",
       description:
         "Đổi lô giao, loại xe hoặc chế độ. Kế hoạch đã tính sẽ về bản nháp và bỏ các xe hiện có; cần tính xếp xe lại.",
-      confirm: "Lưu đầu vào",
+      confirm: "Lưu thay đổi",
       inactiveDropped: (codes: string) =>
         `Loại xe ${codes} đã ngừng dùng nên không còn trong lựa chọn; chọn loại xe khác nếu cần.`,
     },
@@ -336,7 +337,7 @@ export const LOAD_PLAN_TOAST_MESSAGES = {
   created: "Đã lập kế hoạch xếp xe",
   calculated: "Đã tính xếp xe",
   vehicleRecalculated: "Đã tính lại xe",
-  inputsSaved: "Đã lưu đầu vào kế hoạch",
+  inputsSaved: "Đã lưu thay đổi kế hoạch",
   acknowledged: "Đã xác nhận để lại các kiện chưa xếp",
   confirmed: "Đã chốt kế hoạch",
   reopened: "Đã mở lại kế hoạch",

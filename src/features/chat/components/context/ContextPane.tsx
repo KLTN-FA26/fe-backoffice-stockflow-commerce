@@ -1,0 +1,89 @@
+"use client";
+
+import { CHAT_CONTEXT_PANE_LABELS as L, CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { Button } from "@/components/ui/button";
+
+import { chatErrorMessage } from "../../mutations";
+import { openDocuments } from "../../inbox-view";
+import { useCustomerOverview } from "../../queries";
+import { customerInitials } from "../../selectors-workspace";
+import { ChatAvatar } from "../ChatAvatar";
+
+import { ContextDocumentsCard } from "./ContextDocumentsCard";
+import { OpenOrdersCard } from "./OpenOrdersCard";
+import { ReceivablesCard } from "./ReceivablesCard";
+
+import type { ReactNode } from "react";
+import type { ChatConversation } from "../../schemas";
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-ink-tertiary text-xs">{label}</dt>
+      <dd className="text-ink-primary mt-px text-[0.8125rem] break-words">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The customer beside the thread (§4.2 `ContextPane`, D13, the mockup's `.ctx`): profile (name, code / MST, contact,
+ * phone · e-mail), open orders, receivables, documents of the conversation.
+ */
+export function ContextPane({
+  conversation,
+  canSend,
+  canAttach,
+  onAttach,
+}: {
+  conversation: ChatConversation;
+  canSend: boolean;
+  canAttach: boolean;
+  onAttach: () => void;
+}) {
+  const overview = useCustomerOverview(conversation.customerId);
+  const data = overview.data;
+  const name = data?.name ?? conversation.customerName ?? "—";
+  const contact = [data?.phone, data?.email].filter(Boolean).join(" · ");
+  return (
+    <div className="space-y-4 px-5 py-5">
+      <h3 className="text-ink-primary text-[0.9375rem] font-semibold">{L.title}</h3>
+      {overview.isPending ? (
+        <div className="space-y-2" aria-hidden>
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : overview.isError ? (
+        <div role="alert" className="space-y-2 text-[0.8125rem]">
+          <p className="text-ink-primary">{chatErrorMessage(overview.error)}</p>
+          <Button size="sm" variant="outline" onClick={() => void overview.refetch()}>
+            {CHAT_LIST_LABELS.retry}
+          </Button>
+        </div>
+      ) : data ? (
+        <>
+          <div className="flex items-center gap-3">
+            <ChatAvatar initials={customerInitials(name)} size="lg" />
+            <div className="min-w-0">
+              <p className="text-ink-primary leading-snug font-semibold">{name}</p>
+              <p className="text-ink-tertiary mt-0.5 font-[family-name:var(--font-mono)] text-xs">
+                {data.taxCode ? L.taxCode(data.taxCode) : data.code}
+              </p>
+            </div>
+          </div>
+          <dl className="space-y-3">
+            {data.taxCode && data.code && <Fact label={L.code}>{data.code}</Fact>}
+            {data.contactName && <Fact label={L.contact}>{data.contactName}</Fact>}
+            {contact && <Fact label={L.phoneEmail}>{contact}</Fact>}
+          </dl>
+          <OpenOrdersCard
+            conversation={conversation}
+            orders={data.openOrders ?? openDocuments(data).orders}
+          />
+          <ReceivablesCard conversationId={conversation.id} overview={data} canSend={canSend} />
+        </>
+      ) : null}
+      <ContextDocumentsCard conversation={conversation} canAttach={canAttach} onAttach={onAttach} />
+    </div>
+  );
+}

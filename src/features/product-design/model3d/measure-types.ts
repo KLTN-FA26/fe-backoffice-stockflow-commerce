@@ -1,18 +1,4 @@
 // Ported from stockflow-storefront src/features/product-design/engine/model3d/measure-types.ts
-import type { BagModel } from "./model-types";
-
-/**
- * What a model cannot tell: a bag's handle comes from the caller. The stock is read from the file's `stock:<code>`
- * (`material-of.ts`, kltn-docs 01 §4.10 2026-12-02), never defaulted.
- */
-export type ModelDefaults = {
-  handle: BagModel["handle"];
-};
-
-export const DEFAULT_MODEL_DEFAULTS: ModelDefaults = {
-  handle: "twisted",
-};
-
 export const BAG_CODES = ["FRONT", "BACK", "LEFT", "RIGHT"] as const;
 export type BagCode = (typeof BAG_CODES)[number];
 

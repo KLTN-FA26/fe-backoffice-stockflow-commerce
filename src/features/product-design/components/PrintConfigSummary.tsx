@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table";
 
 import { hasModel } from "../selectors";
-import { defaultRows, measuredRows } from "./default-rows";
+import { measuredRows } from "./default-rows";
 import { formatMm } from "./format-mm";
 import { ModelFileLink } from "./ModelFileLink";
 import { defaultsFor } from "./print-defaults";
@@ -63,9 +63,6 @@ export function PrintConfigSummary({
             className={cn("grid items-start gap-3 @xl:grid-cols-2", !editing && "@5xl:grid-cols-3")}
           >
             <ValueTable caption={TEXT.measuredTitle} rows={measuredRows(model)} />
-            {!editing && model.kind === "parametric-bag" && (
-              <ValueTable caption={TEXT.defaultsTitle} rows={defaultRows(model.kind, stored)} />
-            )}
             {!editing && <ValueTable caption={TEXT.rulesTitle} rows={ruleRows(stored)} />}
           </div>
         )}

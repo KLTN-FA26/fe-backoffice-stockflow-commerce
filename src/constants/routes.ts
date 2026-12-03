@@ -80,6 +80,11 @@ export const ADMIN_ROUTES = {
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */
     agentsReport: `${ADMIN_BASE}/chat/reports/agents`,
+    /** CHAT-HOP-DONG D4: câu hỏi nội bộ — trang của người được hỏi (chỉ câu hỏi, không có hội thoại). */
+    requests: {
+      list: `${ADMIN_BASE}/chat/requests`,
+      detail: (id: string) => `${ADMIN_BASE}/chat/requests/${encodeURIComponent(id)}`,
+    },
   },
   quotes: {
     create: `${ADMIN_BASE}/quotes/create`,
@@ -154,6 +159,8 @@ export const ADMIN_ROUTES = {
     cancellationRequests: `${ADMIN_BASE}/orders/cancellation-requests`,
     /** Hồ sơ giao thất bại chờ Sale quyết (WF-05 GH-1, BE `GET /orders/delivery-failures`). */
     deliveryFailures: `${ADMIN_BASE}/orders/delivery-failures`,
+    /** Đợt giao đủ hàng, chờ xuất kho (soát luồng L7, BE `GET /orders/releasable-batches`) — hàng việc của Quản lý kho. */
+    releasableBatches: `${ADMIN_BASE}/orders/releasable-batches`,
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
     contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,

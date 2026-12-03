@@ -8,13 +8,13 @@ import { api } from "@/lib/api/client";
 import {
   chatConversationPageSchema,
   chatConversationSchema,
-  chatCustomerOverviewSchema,
   chatMessagePageSchema,
   chatMessageSchema,
   downloadLinkSchema,
 } from "./schemas";
 
 import type { ChatConversationStatus, ChatInboxScope } from "@/constants";
+import type { ChatSort, ChatWaitingOn } from "@/constants/labels-chat-workspace";
 
 const CONVERSATIONS = "/chat/conversations";
 const conv = (id: string, suffix = "") => `${CONVERSATIONS}/${encodeURIComponent(id)}${suffix}`;
@@ -25,20 +25,31 @@ export interface InboxParams {
   /** C-1: chỉ hội thoại người gọi còn tin chưa đọc (đếm như `GET /unread-count`). */
   unread?: boolean;
   /**
-   * "Khách đang chờ trả lời" (BE `awaitingReply`, nhánh sửa BE-1): hội thoại còn mở mà người gọi phải trả lời — được giao,
-   * hoặc của khách mình phụ trách / lo thay hôm nay — có tin của khách người gọi chưa đọc. Phạm vi riêng của BE: không đi
-   * kèm cờ phạm vi nào.
+   * D12.1 (F9): "Khách đang chờ trả lời" = open, the caller answers for it, `awaiting_reply_since` set — no longer
+   * "unread". A scope of its own on the BE: sent with no scope flag.
    */
   awaitingReply?: boolean;
   /** Hội thoại của một khách (liên kết "Mở chat" từ màn khác). */
   customerId?: string;
+  /** D12.1 order; absent = `PRIORITY` (today's order). */
+  sort?: ChatSort;
+  /** D12.1 `waitingOn` (multi). */
+  waitingOn?: ChatWaitingOn[];
   page?: number;
   size?: number;
 }
 
+/** Scope → BE flags: `mine` / `unassigned` / `overdue` = true, `mentioned=true` (D12.5), `snoozed=ONLY` (D8). */
+function scopeParams(scope: ChatInboxScope, query: URLSearchParams) {
+  if (scope === "mentions") query.set("mentioned", "true");
+  else if (scope === "snoozed") query.set("snoozed", "ONLY");
+  else if (scope !== "all") query.set(scope, "true");
+}
+
 /**
  * S1 / C-1: hộp thư. `status` trống = mọi trạng thái trừ đã kết thúc (BE `InboxFilter`). BE chỉ trả hội thoại người gọi
- * đọc được (khách mình phụ trách / lo thay / chưa có Sale, hội thoại còn mở được giao) trừ người giám sát.
+ * đọc được (khách mình phụ trách / lo thay / chưa có Sale, hội thoại còn mở được giao) trừ người giám sát. The caller's
+ * own snoozed conversations are left out unless the scope asks for them (D8 `snoozed=EXCLUDE`, the BE default).
  */
 export async function listConversations(params: InboxParams, signal?: AbortSignal) {
   const query = new URLSearchParams({
@@ -46,10 +57,12 @@ export async function listConversations(params: InboxParams, signal?: AbortSigna
     size: String(params.size ?? 20),
   });
   for (const status of params.status ?? []) query.append("status", status);
-  if (params.scope !== "all") query.set(params.scope, "true");
+  for (const waiting of params.waitingOn ?? []) query.append("waitingOn", waiting);
+  scopeParams(params.scope, query);
   if (params.unread) query.set("unread", "true");
   if (params.awaitingReply) query.set("awaitingReply", "true");
   if (params.customerId) query.set("customerId", params.customerId);
+  if (params.sort && params.sort !== "PRIORITY") query.set("sort", params.sort);
   const { data } = await api.get<unknown>(CONVERSATIONS, { params: query, signal });
   return chatConversationPageSchema.parse(data);
 }
@@ -152,48 +165,22 @@ export async function claimConversation(input: { id: string }) {
   return parseConversation(data);
 }
 
-/** S12: đổi trạng thái theo `nextStatuses`; ESCALATED cần lý do. */
+/**
+ * S12: đổi trạng thái theo `nextStatuses`. ESCALATED needs `reason` and `targetUserId` (D6.1); WAITING_ON_INTERNAL needs
+ * an open internal question or an inline one (D4, else 409 `CHAT_INTERNAL_REQUEST_REQUIRED`).
+ */
 export async function changeStatus(input: {
   id: string;
   status: ChatConversationStatus;
   reason?: string;
+  targetUserId?: string;
+  internalRequest?: { assigneeId: string; question: string; contextId?: string };
 }) {
   const { data } = await api.post<unknown>(conv(input.id, "/status"), {
     status: input.status,
     ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.targetUserId ? { targetUserId: input.targetUserId } : {}),
+    ...(input.internalRequest ? { internalRequest: input.internalRequest } : {}),
   });
   return parseConversation(data);
-}
-
-/** S17: hành động của Sale trên thẻ — chỉ `CREATE_QUOTE` có nghĩa; trả thẻ đã ACTED kèm `payload.quoteId`. */
-export async function staffCardAction(input: { id: string; messageId: string; action: string }) {
-  const { data } = await api.post<unknown>(
-    conv(input.id, `/cards/${encodeURIComponent(input.messageId)}/actions`),
-    {
-      action: input.action,
-    },
-  );
-  return parseMessage(data);
-}
-
-/** S18: thẻ thông tin chuyển khoản (BR-06) — `reminder` = thẻ nhắc thanh toán. */
-export async function sendTransferDetails(input: {
-  id: string;
-  installmentId: string;
-  reminder: boolean;
-}) {
-  const { data } = await api.post<unknown>(conv(input.id, "/cards/transfer-details"), {
-    installmentId: input.installmentId,
-    reminder: input.reminder,
-  });
-  return parseMessage(data);
-}
-
-/** S16: hồ sơ khách + chứng từ. */
-export async function getCustomerOverview(customerId: string, signal?: AbortSignal) {
-  const { data } = await api.get<unknown>(
-    `/chat/customers/${encodeURIComponent(customerId)}/overview`,
-    { signal },
-  );
-  return chatCustomerOverviewSchema.parse(data);
 }

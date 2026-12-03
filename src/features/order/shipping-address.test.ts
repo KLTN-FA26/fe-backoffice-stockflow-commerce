@@ -14,7 +14,8 @@ import { SHIPPING_ADDRESS_CHANGE_STATUSES, canChangeShippingAddress } from "./sh
 import type { PermissionCode } from "@/lib/auth";
 import type { Order, OrderReadStatus } from "./types";
 
-type Facts = Pick<Order, "status" | "statusBeforeHold" | "firstLabeledAt" | "customerId">;
+type Facts = Pick<Order, "status" | "statusBeforeHold" | "customerId" | "loadingStarted"> &
+  Partial<Pick<Order, "firstLabeledAt">>;
 
 const sales = (code: PermissionCode) => code === ORDER_PERMISSIONS.shippingAddress;
 const noPermission = () => false;
@@ -22,6 +23,7 @@ const order = (patch: Partial<Facts> = {}): Facts => ({
   status: "Picking",
   statusBeforeHold: null,
   firstLabeledAt: null,
+  loadingStarted: false,
   customerId: "c-1",
   ...patch,
 });
@@ -38,16 +40,23 @@ describe("canChangeShippingAddress — docs 17 §4.7 bước 24, BR-16; 08 BR-04
       "Awaiting Stock",
       "Ready to Fulfill",
       "Picking",
+      "Packed",
     ]);
   });
 
-  it("08 BR-04: thùng đầu tiên đã dán nhãn → ẩn, kể cả đơn còn Picking", () => {
+  it("đã có thùng lên xe (loadingStarted) → ẩn nút đổi địa chỉ ở mọi bước", () => {
+    for (const status of SHIPPING_ADDRESS_CHANGE_STATUSES) {
+      expect(canChangeShippingAddress(order({ status, loadingStarted: true }), sales)).toBe(false);
+    }
+  });
+
+  it("LC-KHOA2-0212 (anh chốt 02/12): đã dán nhãn vẫn đổi được địa chỉ — nhãn không còn khoá đơn", () => {
     expect(canChangeShippingAddress(order({ firstLabeledAt: "2026-11-18T03:00:00Z" }), sales)).toBe(
-      false,
+      true,
     );
   });
 
-  it("08 §6: đơn tạm giữ (lý do ADDRESS) từ bước cho đổi → đổi được; giữ từ Packed → không", () => {
+  it("08 §6: đơn tạm giữ (lý do ADDRESS) từ bước cho đổi → đổi được; giữ từ Packed cũng đổi được (chưa lên xe)", () => {
     expect(
       canChangeShippingAddress(
         order({ status: "On Hold", statusBeforeHold: "Ready to Fulfill" }),
@@ -56,13 +65,12 @@ describe("canChangeShippingAddress — docs 17 §4.7 bước 24, BR-16; 08 BR-04
     ).toBe(true);
     expect(
       canChangeShippingAddress(order({ status: "On Hold", statusBeforeHold: "Packed" }), sales),
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("hợp đồng đã gửi chờ ký, Packed trở đi, huỷ, trạng thái lạ: không đổi", () => {
+  it("hợp đồng đã gửi chờ ký, giao một phần trở đi, huỷ, trạng thái lạ: không đổi", () => {
     const closed: OrderReadStatus[] = [
       "Pending Contract",
-      "Packed",
       "Partially Fulfilled",
       "Shipped",
       "Delivered",

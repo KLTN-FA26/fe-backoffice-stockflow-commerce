@@ -40,7 +40,7 @@ export const BAG_BODY: PrintConfigBody = {
     gussetMm: 110,
     heightMm: 310,
     topFoldMm: 30,
-    handle: "twisted",
+    bottomMarginMm: 0,
     material: "kraft-brown",
   },
   printAreas: FACES.map((code) => ({ code, name: code })),

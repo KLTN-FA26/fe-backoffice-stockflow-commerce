@@ -135,9 +135,7 @@ export function mockOrderApiGet(
  * nhóm (huỷ, kho xuất, lịch giao…) gọi `openOrderDetailTabInFile("delivery")` ở đầu file thay vì bấm tab trong từng test.
  */
 let defaultSearch = "";
-export function openOrderDetailTabInFile(
-  tab: "contract" | "delivery" | "payment" | "returns" | "history",
-) {
+export function openOrderDetailTabInFile(tab: "contract" | "delivery" | "returns" | "history") {
   beforeEach(() => {
     defaultSearch = `?tab=${tab}`;
   });

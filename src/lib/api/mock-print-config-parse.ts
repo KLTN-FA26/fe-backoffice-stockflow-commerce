@@ -233,11 +233,11 @@ function changedWithoutFile(
       if (hundredths(stored[key]) !== hundredths(requested[key])) changed.push(`model.${key}`);
     }
   } else if (stored.kind === "parametric-bag" && requested.kind === "parametric-bag") {
-    if (hundredths(stored.widthMm) !== hundredths(requested.widthMm)) changed.push("model.widthMm");
-    if (hundredths(stored.gussetMm) !== hundredths(requested.gussetMm))
-      changed.push("model.gussetMm");
-    const printed = (m: typeof stored) => hundredths(m.heightMm) - hundredths(m.topFoldMm);
-    if (printed(stored) !== printed(requested)) changed.push("model.heightMm - model.topFoldMm");
+    // Every figure of a bag is measured on the file (BE `ModelFileRules`, kltn-docs 01 §4.10 2026-12-03).
+    const keys = ["widthMm", "gussetMm", "heightMm", "topFoldMm", "bottomMarginMm"] as const;
+    for (const key of keys) {
+      if (hundredths(stored[key]) !== hundredths(requested[key])) changed.push(`model.${key}`);
+    }
   }
   if (requestedSurfaces !== null) {
     const pairs = (list: readonly PrintSurface[]) =>

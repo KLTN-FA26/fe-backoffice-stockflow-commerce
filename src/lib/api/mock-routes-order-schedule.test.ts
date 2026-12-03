@@ -119,10 +119,12 @@ describe("GET /orders/:id/delivery-batches — lịch giao hiệu lực", () => 
     }
     const lines = schedule.batches.flatMap((b) => b.lines);
     expect(lines).toHaveLength(order.lines.length);
+    // Thùng = số cái / 100 (mock kho xuất); đợt 1 đã release → giữ đủ thùng (soát luồng L2)
+    const cartons = Math.max(1, Math.ceil((order.lines[0]?.quantity ?? 0) / 100));
     expect(lines[0]).toMatchObject({
       sku: order.lines[0]?.skuId,
-      cartons: order.lines[0]?.quantity,
-      heldCartons: order.lines[0]?.quantity,
+      cartons,
+      heldCartons: cartons,
     });
     // Đợt 1 trước đợt 2 (BR-29: giữ thứ tự)
     expect(

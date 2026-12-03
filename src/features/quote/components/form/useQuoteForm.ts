@@ -4,13 +4,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
-import { QUOTE_EDIT_LOCK_MESSAGE, quoteErrorMessage } from "@/features/quote/errors";
+import {
+  QUOTE_CARTON_PRICE_NOT_DIVISIBLE,
+  QUOTE_EDIT_LOCK_MESSAGE,
+  quoteErrorMessage,
+} from "@/features/quote/errors";
 import { emptyQuoteForm, toQuoteFormValues } from "@/features/quote/form-body";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
 import { useCreateQuote, useUpdateQuote } from "@/features/quote/mutations";
@@ -19,8 +24,39 @@ import { useQuoteShippingBudget } from "../shipping-estimate/useQuoteShippingBud
 import { FIELD_BY_CODE, bodyFieldPath, toFormPath } from "./quote-form-fields";
 import { useBatchSplitReset } from "./useBatchSplitReset";
 
-import type { Path } from "react-hook-form";
+import type { Path, UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormOutput, QuoteFormValues } from "@/features/quote/types";
+
+/** BE-API F3: `details.lines[]` của 400 `QUOTE_CARTON_PRICE_NOT_DIVISIBLE` — đọc lỏng, dữ liệu mạng. */
+const notDivisibleLinesSchema = z.array(
+  z.object({
+    index: z.number().int().min(0),
+    unitsPerCarton: z.number().int().positive().nullish(),
+  }),
+);
+
+/**
+ * F3: BE từ chối giá một thùng không chia hết cho số cái / thùng (400, `details.lines[] {index, unitsPerCarton, lower,
+ * higher}`, mỗi dòng một `fieldErrors` ở `lines[i].cartonPrice`). Form ghi số cái / thùng vào dòng để ô giá tự đưa hai giá
+ * chia hết (cùng hai giá BE tính), và đặt lỗi ở ô giá của từng dòng đó. Trả `true` khi đã xử lý.
+ */
+function cartonPriceRefusal(
+  error: unknown,
+  form: UseFormReturn<QuoteFormValues, unknown, QuoteFormOutput>,
+): boolean {
+  if (!(error instanceof ApiError) || error.code !== QUOTE_CARTON_PRICE_NOT_DIVISIBLE) return false;
+  const parsed = notDivisibleLinesSchema.safeParse(error.details?.lines);
+  const count = form.getValues("lines").length;
+  const lines = (parsed.success ? parsed.data : []).filter((line) => line.index < count);
+  if (lines.length === 0) return false;
+  const message = quoteErrorMessage(error);
+  for (const line of lines) {
+    if (line.unitsPerCarton)
+      form.setValue(`lines.${line.index}.unitsPerCarton`, line.unitsPerCarton);
+    form.setError(`lines.${line.index}.cartonPrice`, { type: "server", message });
+  }
+  return true;
+}
 
 /** Tham số URL của trang báo giá: mở sẵn hộp xác nhận gửi sau khi "Lưu và gửi" trên form. */
 export const QUOTE_SEND_PARAM = "send";
@@ -81,6 +117,7 @@ export function useQuoteForm({
       form.setError(`lines.${lineNo - 1}.cartons`, { type: "server", message });
       return;
     }
+    if (cartonPriceRefusal(error, form)) return;
     const fieldErrors = error instanceof ApiError ? Object.entries(error.fieldErrors ?? {}) : [];
     for (const [name, fieldMessage] of fieldErrors) {
       const path = bodyFieldPath(name) ?? toFormPath(name);

@@ -11,6 +11,7 @@ import { PUTAWAY_QUERY_KEYS } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
 
 import { putawayKeys } from "./queries";
+import { assignTripBin } from "./redelivery-api";
 import {
   closeTrip,
   departTrip,
@@ -38,3 +39,5 @@ export const useReassignTripCarton = createMutation(reassignTripCarton, {
 });
 export const useCloseTrip = createMutation(closeTrip, { invalidate: TRIP, ...quiet });
 export const useForceCloseTrip = createMutation(forceCloseTrip, { invalidate: TRIP, ...quiet });
+// WF-05 giao lại: chọn ô kệ đích của một thùng trên xe — chỗ giữ dời theo, sức chứa của các dòng khác đọc lại
+export const useAssignTripBin = createMutation(assignTripBin, { invalidate: TRIP, ...quiet });

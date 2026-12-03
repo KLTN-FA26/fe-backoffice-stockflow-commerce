@@ -40,6 +40,8 @@ export function buildCycleCountColumns(
   visible: readonly CycleCountColumn[],
   /** Link chi tiết phiếu — trong tab theo kho (`WORKSPACE_PATHS.cycleCount`). */
   detailHref: (countId: string) => string,
+  /** Người đang đăng nhập — phiếu giao cho họ ghi "Giao cho bạn". */
+  meId: string | null,
 ): ColumnDef<CycleCountSummary>[] {
   const all: Record<CycleCountColumn, ColumnDef<CycleCountSummary>> = {
     [C.NUMBER]: {
@@ -62,6 +64,13 @@ export function buildCycleCountColumns(
       { color: "primary" },
     ),
     [C.STATUS]: statusCell<CycleCountSummary>(C.STATUS, L.status, (row) => row.status, "stock"),
+    [C.ASSIGNEE]: textCell<CycleCountSummary>(C.ASSIGNEE, L.counter, (row) =>
+      !row.assignedUserId
+        ? L.unassigned
+        : row.assignedUserId === meId
+          ? L.assignedToYou
+          : (row.assignedUserName ?? L.assignedToOther),
+    ),
     [C.BLIND]: textCell<CycleCountSummary>(C.BLIND, L.blind, (row) =>
       row.blind ? L.blindBadge : "",
     ),

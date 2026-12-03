@@ -10,7 +10,7 @@ import {
   overview,
   quoteRequestCard,
 } from "../__fixtures__/chat";
-import { CustomerPanel } from "../components/CustomerPanel";
+import { ContextPane } from "../components/context/ContextPane";
 import { DocumentCardBody } from "../components/DocumentCardBody";
 import { QuoteRequestCardBody } from "../components/QuoteRequestCardBody";
 import { chatCardSchema, chatConversationSchema, chatMessageSchema } from "../schemas";
@@ -18,11 +18,16 @@ import { chatCardSchema, chatConversationSchema, chatMessageSchema } from "../sc
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const quoteCard = chatCardSchema.parse({
   kind: "QUOTE",
@@ -121,7 +126,12 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
     });
     renderAs(
       "PRODUCTION_COORDINATOR",
-      <CustomerPanel conversation={withContexts} canSend={false} canAttach={false} />,
+      <ContextPane
+        conversation={withContexts}
+        canSend={false}
+        canAttach={false}
+        onAttach={() => undefined}
+      />,
     );
     expect(await screen.findByText("Báo giá QT-1")).toBeInTheDocument();
     expect(screen.getByText("Đơn hàng SO-1")).toBeInTheDocument();
@@ -138,7 +148,12 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
     });
     renderAs(
       "SALES_STAFF",
-      <CustomerPanel conversation={withContexts} canSend={false} canAttach={false} />,
+      <ContextPane
+        conversation={withContexts}
+        canSend={false}
+        canAttach={false}
+        onAttach={() => undefined}
+      />,
     );
     expect(await screen.findByRole("link", { name: "Báo giá QT-1" })).toHaveAttribute(
       "href",

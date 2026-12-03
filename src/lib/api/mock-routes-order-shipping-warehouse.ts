@@ -13,6 +13,7 @@
 import { ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
+import { findFlowOrder } from "./mock-order-flow";
 import {
   activeWarehousesByCode,
   availableCartonsAt,
@@ -20,13 +21,15 @@ import {
   chosenShippingOf,
   heldCartonsTotal,
   mockCapacity,
-  shippingLinesOf,
 } from "./mock-order-shipping-warehouse";
 import { bodyOf, fail, ok, pathParams, text } from "./mock-route-utils";
 import { hasMockPermission } from "./mock-routes-order-schedule";
-import { backendStatus, findOrder } from "./mock-routes-orders-store";
+import { backendStatus } from "./mock-routes-orders-store";
 
-import type { Order } from "@/lib/mock-data";
+import type { MockFlowOrder } from "./mock-order-flow";
+
+/** Đơn mock-data hoặc đơn WF-02 (báo giá → hợp đồng) — soát luồng: Sale chọn kho xuất cho cả đơn theo thùng. */
+const findOrder = (id: string) => findFlowOrder(id, backendStatus);
 
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 const notFound = () => fail(404, "NOT_FOUND", "Resource not found");
@@ -36,9 +39,12 @@ async function activeWarehouses() {
   return activeWarehousesByCode(warehouses);
 }
 
-function coverageOf(order: Order, warehouse: { warehouseId: string; code: string } | undefined) {
+function coverageOf(
+  order: MockFlowOrder,
+  warehouse: { warehouseId: string; code: string } | undefined,
+) {
   const state = chosenShippingOf(order.orderId);
-  const lines = shippingLinesOf(order).map((line) => {
+  const lines = order.lines.map((line) => {
     const held = state?.held.get(line.lineId) ?? 0;
     return { ...line, heldCartons: held, shortCartons: line.cartons - held };
   });
@@ -57,7 +63,7 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
     if (!(await hasMockPermission(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read))) return forbidden();
     const order = await findOrder(pathParams(config).id ?? "");
     if (!order) return notFound();
-    const lines = shippingLinesOf(order);
+    const lines = order.lines;
     const chosen = chosenShippingOf(order.orderId);
     const warehouses = (await activeWarehouses()).map((warehouse, rank) => {
       const availability = lines.map((line) => ({
@@ -108,7 +114,7 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
     const warehouses = await activeWarehouses();
     const rank = warehouses.findIndex((w) => w.warehouseId === warehouseId);
     if (rank < 0) return fail(404, "WAREHOUSE_NOT_FOUND", `No active warehouse ${warehouseId}`);
-    if (backendStatus(order) !== "CONFIRMED") {
+    if (order.status !== "CONFIRMED") {
       return fail(
         409,
         "ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED",

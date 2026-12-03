@@ -15,6 +15,7 @@ import {
   CYCLE_COUNT_STATUS_OPTIONS,
   CYCLE_COUNT_TRIGGER_OPTIONS,
   cycleCountStatusLabel,
+  MINE,
 } from "./cycle-count-header-filters";
 
 import { CYCLE_COUNT_DATA_COLUMNS, LOCKED_CYCLE_COUNT_COLUMNS } from "./useCycleCountColumns";
@@ -31,6 +32,7 @@ const COLUMN_LABELS: Record<CycleCountColumn, string> = {
   [C.NUMBER]: L.number,
   [C.TRIGGER]: L.trigger,
   [C.STATUS]: L.status,
+  [C.ASSIGNEE]: L.counter,
   [C.BLIND]: L.blind,
   [C.PROGRESS]: L.progress,
   [C.VARIANCES]: L.variances,
@@ -59,6 +61,12 @@ function summaryItems(state: FiltersState, columns: CycleCountColumnsState): Lis
       value: state.status ? cycleCountStatusLabel(state.status) : L.all,
       active: Boolean(state.status),
       onClear: () => void state.setStatus(null),
+    },
+    {
+      label: L.counter,
+      value: state.mine ? L.mine : L.all,
+      active: state.mine,
+      onClear: () => void state.setMine(false),
     },
     {
       label: L.trigger,
@@ -115,22 +123,35 @@ export function CycleCountToolbar({
     <ListToolbar<CycleCountStatus, string, CycleCountColumn>
       controlsIn="summary"
       filterPanel={
-        <ListFilterColumn
-          title={L.trigger}
-          searchPlaceholder={L.triggerSearch}
-          emptyText={L.triggerEmpty}
-          options={CYCLE_COUNT_TRIGGER_OPTIONS}
-          isChecked={(value) => value === state.pageFilters.trigger}
-          // Chọn một: bấm lại mục đang chọn để bỏ
-          onSelect={(value) =>
-            void state.setTrigger(value === state.pageFilters.trigger ? null : value)
-          }
-        />
+        <>
+          <ListFilterColumn
+            title={L.counter}
+            searchPlaceholder={L.columnSearch(L.counter)}
+            emptyText={L.counterEmpty}
+            options={[{ value: MINE, label: L.mine }]}
+            isChecked={() => state.mine}
+            onSelect={() => void state.setMine(!state.mine)}
+          />
+          <ListFilterColumn
+            title={L.trigger}
+            searchPlaceholder={L.triggerSearch}
+            emptyText={L.triggerEmpty}
+            options={CYCLE_COUNT_TRIGGER_OPTIONS}
+            isChecked={(value) => value === state.pageFilters.trigger}
+            // Chọn một: bấm lại mục đang chọn để bỏ
+            onSelect={(value) =>
+              void state.setTrigger(value === state.pageFilters.trigger ? null : value)
+            }
+          />
+        </>
       }
-      hasPanelFilter={Boolean(state.pageFilters.trigger)}
+      hasPanelFilter={Boolean(state.pageFilters.trigger) || state.mine}
       // Mã / nguồn / ngày kiểm lọc phía FE: chỉ thấy dòng của trang đã tải (backoffice-erp-ui A5)
       note={state.pageFiltered ? L.pageScope : undefined}
-      onClearPanelFilters={() => void state.setTrigger(null)}
+      onClearPanelFilters={() => {
+        void state.setTrigger(null);
+        void state.setMine(false);
+      }}
       statusOptions={CYCLE_COUNT_STATUS_OPTIONS}
       selectedStatuses={status ? [status] : []}
       // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ

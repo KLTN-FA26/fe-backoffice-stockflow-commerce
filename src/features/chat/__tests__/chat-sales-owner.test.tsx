@@ -6,7 +6,8 @@ import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { SALES_OWNER_READ as READ } from "@/test/sales-owner-screen";
 
-import { ChatConversationScreen, ChatInbox } from "..";
+import { ChatThread } from "..";
+import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -20,6 +21,7 @@ import { chatErrorMessage } from "../mutations";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -27,6 +29,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   vi.restoreAllMocks();
   push.mockReset();
+  localStorage.clear();
 });
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
@@ -68,7 +71,7 @@ function renderThread(
     },
     { extra: [READ] },
   );
-  renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+  renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return api;
 }
 
@@ -219,7 +222,7 @@ describe("Mở hội thoại mới — khách của Sale khác (BR-S12)", () => 
   }
 
   async function pickCustomer() {
-    await userEvent.click(await screen.findByRole("button", { name: /Mở hội thoại mới/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Nhắn khách/ }));
     const box = await screen.findByRole("combobox", { name: "Khách hàng" });
     await userEvent.type(box, "Mộc");
     await userEvent.click(await screen.findByRole("option", { name: /Công ty Mộc An/ }));

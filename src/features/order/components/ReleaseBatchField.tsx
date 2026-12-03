@@ -2,7 +2,7 @@
 
 import { useEffect, useId } from "react";
 
-import { ORDER_RELEASE_LABELS } from "@/constants";
+import { ORDER_RELEASE_LABELS, ORDER_RELEASE_READINESS_LABELS } from "@/constants";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -33,11 +33,14 @@ export function ReleaseBatchField({ orderId, value, onChange }: ReleaseBatchFiel
   const id = useId();
   const schedule = useDeliverySchedule(orderId);
   const batches = schedule.data?.batches;
-  // Mặc định theo lịch giao: đợt kế tiếp (xem `nextBatchToRelease`), điền một lần khi lịch tải xong
+  // L2 (BE-API): đợt BE nói xuất kho được lúc này — chỉ đợt đó chọn được, mọi đợt khác khoá
+  const readiness = schedule.data?.releaseReadiness;
+  const onlyBatchId = readiness?.releasable ? readiness.deliveryBatchId : null;
+  // Mặc định: đợt BE cho xuất, không thì đợt kế tiếp (xem `nextBatchToRelease`), điền một lần khi lịch tải xong
   useEffect(() => {
-    const next = !value && batches ? nextBatchToRelease(batches) : undefined;
-    if (next) onChange(next.batchId);
-  }, [batches, value, onChange]);
+    const next = !value && batches ? (onlyBatchId ?? nextBatchToRelease(batches)?.batchId) : null;
+    if (next) onChange(next);
+  }, [batches, value, onChange, onlyBatchId]);
   if (schedule.isError) return <p className="text-ink-tertiary text-xs">{L.failed}</p>;
   if (schedule.isPending) return <p className="text-ink-tertiary text-xs">{L.loading}</p>;
   if (!batches || batches.length === 0) return null;
@@ -55,7 +58,11 @@ export function ReleaseBatchField({ orderId, value, onChange }: ReleaseBatchFiel
         </SelectTrigger>
         <SelectContent>
           {batches.map((batch) => (
-            <SelectItem key={batch.batchId} value={batch.batchId} disabled={!!batch.releasedAt}>
+            <SelectItem
+              key={batch.batchId}
+              value={batch.batchId}
+              disabled={!!batch.releasedAt || (!!onlyBatchId && batch.batchId !== onlyBatchId)}
+            >
               {L.option(
                 batch.seq,
                 batch.windowStart || batch.windowEnd
@@ -63,7 +70,11 @@ export function ReleaseBatchField({ orderId, value, onChange }: ReleaseBatchFiel
                   : null,
               )}{" "}
               · {L.states[batch.state]}
-              {batch.releasedAt ? ` · ${L.released}` : ""}
+              {batch.releasedAt
+                ? ` · ${L.released}`
+                : onlyBatchId && batch.batchId !== onlyBatchId
+                  ? ` · ${ORDER_RELEASE_READINESS_LABELS.batchLocked}`
+                  : ""}
               {batch.lines.length > 0 &&
                 ` · ${L.held(
                   batch.lines.reduce((sum, line) => sum + line.heldCartons, 0),

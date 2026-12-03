@@ -1,9 +1,12 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { formatNumber } from "@/lib/format";
+import { formatDecimal, formatNumber } from "@/lib/format";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
-import { orderVehicleTypes, vehicleTypeSize } from "@/features/load-planning/lib/vehicle-type-fit";
+import {
+  orderVehicleTypes,
+  vehicleTypeVolumeM3,
+} from "@/features/load-planning/lib/vehicle-type-fit";
 import { Alert } from "@/components/shared/Alert";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,7 +49,7 @@ function TypeRow({
         htmlFor={id}
         // Mã loại xe chỉ ở chú thích khi rê chuột (R3): người đọc thấy tên, không thấy "TRUCK-1T25"
         title={type.code}
-        className="border-border-default bg-bg-surface hover:bg-bg-subtle flex cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border p-2.5 text-[0.8125rem]"
+        className="border-border-default bg-bg-surface hover:bg-bg-subtle flex h-full cursor-pointer items-start gap-2 rounded-[var(--r-sm)] border p-2.5 text-[0.8125rem]"
       >
         <Checkbox id={id} aria-label={name} checked={checked} onCheckedChange={onToggle} />
         <span className="min-w-0">
@@ -55,8 +58,8 @@ function TypeRow({
             {recommended && <Badge variant="outline">{L.recommended}</Badge>}
           </span>
           <span className="text-ink-tertiary block text-xs">
-            {vehicleTypeSize(type)} m · {formatNumber(type.maxPayloadKg)} kg ·{" "}
-            {L.availableCount(type.availableCount)}
+            {formatNumber(type.maxPayloadKg)} kg · {formatDecimal(vehicleTypeVolumeM3(type), 1)} m³
+            · {L.availableCount(type.availableCount)}
           </span>
         </span>
       </label>
@@ -83,7 +86,7 @@ export function VehicleTypePicker({
   if (!types || types.length === 0)
     return <p className="text-ink-tertiary text-sm">{L.vehicleTypesEmpty}</p>;
   const { fitting, others } = orderVehicleTypes(types, load, recommendedCodes);
-  const grid = "grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3";
+  const grid = "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 xl:grid-cols-3";
   const rows = (list: readonly VehicleTypeOption[]) =>
     list.map((type) => (
       <TypeRow

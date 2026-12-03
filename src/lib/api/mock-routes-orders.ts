@@ -15,6 +15,7 @@
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { findWf02Order, wf02OrderHistory, wf02OrderResponse } from "./mock-contract-orders";
+import { flowOfMockOrder, flowOfWf02, mockReleaseReadiness, withFlow } from "./mock-order-flow";
 import { registerOrderCancellationRequestMockRoutes } from "./mock-routes-order-cancellation-requests";
 import { registerOrderCompletionHoldMockRoutes } from "./mock-routes-order-completion-holds";
 import { registerOrderReleaseMockRoutes } from "./mock-routes-order-release";
@@ -44,7 +45,6 @@ import {
   isCustomLine,
   markDeliveryFailed,
   ok,
-  packedOnlyAheadOfPrints,
   printingStarted,
   putOnHold,
   readBody,
@@ -57,7 +57,6 @@ import {
   termsMet,
   toOrderResponse,
   validationError,
-  wasPacked,
 } from "./mock-routes-orders-store";
 
 import type { BeOrderStatus, MockHistoryEntry } from "./mock-routes-orders-store";
@@ -263,6 +262,10 @@ function registerReadRoutes(): void {
     if (customerId) filtered = filtered.filter((o) => o.customerId === customerId);
     if (placedFrom) filtered = filtered.filter((o) => placedDay(o.placedAt) >= placedFrom);
     if (placedTo) filtered = filtered.filter((o) => placedDay(o.placedAt) <= placedTo);
+    // BE-API (hàng việc Sale): đơn Đã xác nhận chưa chọn kho xuất. ASSUMPTION (mock-only): mock-data không có người phụ
+    // trách khách nên `responsibleToMe` không thu hẹp thêm.
+    if (params.get("awaitingShippingWarehouse") === "true")
+      filtered = filtered.filter((o) => o.status === "CONFIRMED" && !o.shippingWarehouseId);
     filtered.sort((a, b) => {
       const result = compareOrders(a, b, sortField);
       return sortDir === "desc" ? -result : result;
@@ -278,9 +281,13 @@ function registerReadRoutes(): void {
     const order = await findOrder(idParam(config));
     // Đơn WF-02 (báo giá → hợp đồng, đặt theo thùng) có store riêng — mock-data không có đơn theo thùng
     const wf02 = order ? undefined : findWf02Order(idParam(config));
-    if (wf02) return ok(wf02OrderResponse(wf02));
+    if (wf02) return ok(await withFlow(wf02OrderResponse(wf02), flowOfWf02(wf02)));
     if (!order) return notFound();
-    return ok(toOrderResponse(order));
+    return ok({
+      ...toOrderResponse(order),
+      // Soát luồng L2: chỉ chi tiết đơn của nhân viên mang `releaseReadiness` (BE-API)
+      releaseReadiness: mockReleaseReadiness(flowOfMockOrder(order, backendStatus(order))),
+    });
   });
 
   // GET /orders/:id/history — dựng từ `orderEvents` (module 17) + bước phát sinh trong phiên
@@ -433,14 +440,7 @@ function registerCancellationRoute(): void {
         `Order ${order.orderNumber} is ${current} and can no longer be cancelled; raise a return instead`,
       );
     }
-    // BE PR #150: đã đóng gói thì không huỷ — trừ hàng có sẵn đóng trước hàng in mà chưa lô nào rời kho
-    if (wasPacked(order) && !packedOnlyAheadOfPrints(order)) {
-      return error(
-        409,
-        "ORDER_NOT_CANCELLABLE",
-        `Order ${order.orderNumber} is packed; it can no longer be cancelled - raise a return instead`,
-      );
-    }
+    // Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe (409 ORDER_ALREADY_LOADING) — mock chưa có thùng lên xe nên không chặn
     // Quyết định 2026-10-17 (BR-ORD-004): chưa in thì hoàn đủ, không giữ phí / phần trăm nào
     const keepsSomething = fee !== null || (typeof retained === "number" && retained > 0);
     if (keepsSomething && !printingStarted(order)) {

@@ -194,20 +194,32 @@ export function ProfileFrame({
   );
 }
 
-/** Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. */
+/**
+ * Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. Nhãn 13px `ink-secondary`, giá trị
+ * 14px (G1); giá trị dài xuống dòng, không cắt "…" (địa chỉ giao bị cắt mất nửa — GIAO-DIEN §2.1).
+ */
 export function ProfileFact({
   label,
   title,
+  span = 1,
   children,
 }: {
   label: string;
   title?: string;
+  /** Số ô chiếm trên màn rộng (địa chỉ, ghi chú dài) — tính đủ khi đếm bội của 4. */
+  span?: 1 | 2 | 3;
   children: ReactNode;
 }) {
   return (
-    <div className="bg-bg-surface min-w-0 space-y-1 px-4 py-3">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className="text-ink-primary truncate text-[0.8125rem] font-medium" title={title}>
+    <div
+      className={cn(
+        "bg-bg-surface min-w-0 space-y-1 px-4 py-3",
+        span === 2 && "md:col-span-2",
+        span === 3 && "col-span-2 md:col-span-3",
+      )}
+    >
+      <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
+      <dd className="text-ink-primary text-sm font-medium break-words" title={title}>
         {children}
       </dd>
     </div>

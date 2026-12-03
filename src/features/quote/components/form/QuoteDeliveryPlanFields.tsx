@@ -59,7 +59,6 @@ export function QuoteDeliveryPlanFields({
         label={L.batches}
         required
         error={errors.plannedDeliveryBatches?.message}
-        hint={L.batchesHint}
       >
         <Controller
           control={control}
@@ -74,7 +73,7 @@ export function QuoteDeliveryPlanFields({
               onBlur={field.onBlur}
               suffix={L.batchesUnit}
               className="w-32"
-              {...fieldA11y("quote-batches", errors.plannedDeliveryBatches?.message, true)}
+              {...fieldA11y("quote-batches", errors.plannedDeliveryBatches?.message)}
             />
           )}
         />
@@ -84,7 +83,6 @@ export function QuoteDeliveryPlanFields({
           id="quote-province"
           label={`${L.province} ${QUOTE_FORM_LABELS.optional}`}
           error={provinceError}
-          hint={L.provinceHint}
         >
           <VnProvinceCombobox
             id="quote-province"
@@ -97,9 +95,7 @@ export function QuoteDeliveryPlanFields({
             lazy
             clearable
             hasError={Boolean(provinceError)}
-            describedBy={[provinceError ? "quote-province-error" : null, "quote-province-hint"]
-              .filter(Boolean)
-              .join(" ")}
+            describedBy={provinceError ? "quote-province-error" : undefined}
           />
         </FormField>
       )}

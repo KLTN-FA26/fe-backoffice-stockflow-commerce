@@ -1,0 +1,90 @@
+/**
+ * Mock routes của soát luồng 03/12 (BE-API L5, L7) — hai hàng việc tay đôi sau hợp đồng, cùng nguồn với `releaseReadiness`
+ * của trang đơn (`mock-order-flow.ts`). Chỉ dùng khi USE_MOCK=true.
+ *
+ * - GET /orders/releasable-batches?limit — `sales-order-releases:UPDATE`: đơn mà kho xuất kho được ngay, cửa sổ sớm nhất
+ *   trước. Đăng ký TRƯỚC module đơn (segment tĩnh, `/orders/:id` sẽ nuốt nếu sau).
+ * - GET /production-schedule/short-batches?limit — `production-schedule:READ`: đợt thiếu hàng chưa có đơn sản xuất phủ,
+ *   `awaitingShippingWarehouse` = đơn chưa chọn kho xuất.
+ * - GET /production-schedule — `production-schedule:READ`: `shortBatches` như trên (mock không có lịch đơn sản xuất).
+ */
+
+import { ORDER_PERMISSIONS, PRODUCTION_SCHEDULE_PERMISSIONS } from "@/constants";
+
+import { registerMockRoute } from "./mock-adapter";
+import { allFlowOrders, mockReleaseReadiness, mockShortBatches } from "./mock-order-flow";
+import { chosenShippingOf } from "./mock-order-shipping-warehouse";
+import { fail, ok, queryOf } from "./mock-route-utils";
+import { hasMockPermission } from "./mock-routes-order-schedule";
+import { backendStatus } from "./mock-routes-orders-store";
+
+import type { AxiosRequestConfig } from "axios";
+
+const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
+
+function limitOf(config: AxiosRequestConfig, max: number): number | null {
+  const raw = queryOf(config).get("limit");
+  const limit = raw === null ? 20 : Number(raw);
+  return Number.isInteger(limit) && limit >= 1 && limit <= max ? limit : null;
+}
+
+export const earliest = (a: string | null, b: string | null) =>
+  (a ?? "9999").localeCompare(b ?? "9999");
+
+export async function shortBatches() {
+  const items = (await allFlowOrders(backendStatus)).flatMap(mockShortBatches);
+  return items.sort((a, b) => earliest(a.windowStart, b.windowStart));
+}
+
+export function registerOrderFlowMockRoutes(): void {
+  registerMockRoute("GET", "/orders/releasable-batches", async (config) => {
+    if (!(await hasMockPermission(ORDER_PERMISSIONS.release))) return forbidden();
+    const limit = limitOf(config, 100);
+    if (limit === null) return fail(400, "VALIDATION_FAILED", "limit must be between 1 and 100");
+    const { warehouses } = await import("@/lib/mock-data");
+    const items = (await allFlowOrders(backendStatus))
+      .map((order) => ({ order, readiness: mockReleaseReadiness(order) }))
+      .filter(({ readiness }) => readiness.releasable)
+      .map(({ order, readiness }) => {
+        const batch = order.batches.find((b) => b.batchId === readiness.deliveryBatchId);
+        const warehouse = warehouses.find(
+          (w) => w.warehouseId === chosenShippingOf(order.orderId)?.warehouseId,
+        );
+        return {
+          orderId: order.orderId,
+          orderNumber: order.orderNumber,
+          customerId: order.customerId,
+          customerName: order.customerName,
+          warehouseId: warehouse?.warehouseId ?? null,
+          warehouseCode: warehouse?.code ?? null,
+          warehouseName: warehouse?.name ?? null,
+          kind: readiness.kind,
+          deliveryBatchId: readiness.deliveryBatchId,
+          batchSeq: readiness.batchSeq,
+          windowStart: batch?.windowStart ?? null,
+          windowEnd: batch?.windowEnd ?? null,
+          cartons: readiness.neededCartons,
+        };
+      })
+      .sort((a, b) => earliest(a.windowStart, b.windowStart));
+    return ok({ total: items.length, truncated: false, items: items.slice(0, limit) });
+  });
+
+  registerMockRoute("GET", "/production-schedule/short-batches", async (config) => {
+    if (!(await hasMockPermission(PRODUCTION_SCHEDULE_PERMISSIONS.read))) return forbidden();
+    const limit = limitOf(config, 200);
+    if (limit === null) return fail(400, "VALIDATION_FAILED", "limit must be between 1 and 200");
+    const items = await shortBatches();
+    return ok({
+      total: items.length,
+      awaitingShippingWarehouse: items.filter((item) => item.awaitingShippingWarehouse).length,
+      truncated: false,
+      items: items.slice(0, limit),
+    });
+  });
+
+  registerMockRoute("GET", "/production-schedule", async () => {
+    if (!(await hasMockPermission(PRODUCTION_SCHEDULE_PERMISSIONS.read))) return forbidden();
+    return ok({ productionOrders: [], shortBatches: await shortBatches(), truncated: false });
+  });
+}
