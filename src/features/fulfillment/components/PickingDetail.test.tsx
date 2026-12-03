@@ -33,7 +33,14 @@ import {
   renderFulfillmentScreen,
   scanCode,
 } from "../__fixtures__/render";
-import { OTHER_PICKER_ID, TASK_ID, apiTask, apiTaskLines, pickedTask } from "../__fixtures__/task";
+import {
+  OTHER_PICKER_ID,
+  TASK_ID,
+  apiTask,
+  apiTaskLines,
+  bePage,
+  pickedTask,
+} from "../__fixtures__/task";
 import { PickingDetail } from "./PickingDetail";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -434,6 +441,26 @@ describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của
     await scanWalkLpn(user, LPN_1);
     await scanWalkLpn(user, LPN_1);
     expect((await screen.findAllByText(LE.alreadyPicked(LPN_1))).length).toBeGreaterThan(0);
+    expect(confirmCalls(post)).toHaveLength(1);
+  });
+
+  it("xác nhận xong rồi dòng bị báo thiếu ở nơi khác (tải lại thấy SHORT) → quét lại KHÔNG đọc là 'Đã lấy thùng', không gửi POST thứ hai", async () => {
+    const user = userEvent.setup();
+    let server = linesWith([]);
+    const { post } = walk({
+      pickLines: () => bePage(server, 0, 200),
+      // BE ghi nhận xác nhận, nhưng dòng đã đổi sang SHORT trước lần tải lại kế tiếp
+      confirm: () => {
+        server = linesWith(["SHORT"]);
+        return server[0];
+      },
+    });
+    await scanWalkLpn(user, LPN_1);
+    await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
+    await screen.findByText(L.done(1));
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.notInTask)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(LE.alreadyPicked(LPN_1))).toBeNull();
     expect(confirmCalls(post)).toHaveLength(1);
   });
 

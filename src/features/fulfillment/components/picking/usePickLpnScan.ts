@@ -48,10 +48,11 @@ export function usePickLpnScan({
   const doneLocal = useRef(new Set<string>());
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
   const [pending, setPending] = useState(0);
-  // Danh sách đã phản ánh dòng đã lấy → bỏ đánh dấu tại máy (nguồn sự thật quay về dữ liệu BE)
+  // Danh sách đã tải lại và dòng không còn "chờ lấy" (đã lấy, hoặc đã báo thiếu / đặt lại / huỷ ở nơi khác) → bỏ đánh
+  // dấu tại máy, nguồn sự thật quay về dữ liệu BE: dòng không phải Đã lấy thì không bao giờ đọc là "Đã lấy thùng"
   useEffect(() => {
     for (const line of lines ?? []) {
-      if (TAKEN.has(line.status)) doneLocal.current.delete(line.lineId);
+      if (!isConfirmableLine(line)) doneLocal.current.delete(line.lineId);
     }
   }, [lines]);
   const reject = (message: string) =>
@@ -59,6 +60,9 @@ export function usePickLpnScan({
 
   const onScan = (code: string) => {
     const matches = (lines ?? []).filter((line) => !!line.lpn && sameScannedCode(code, line.lpn));
+    // Dữ liệu tải lại là nguồn sự thật: dòng đã khác "chờ lấy" thì bỏ đánh dấu tại máy (phòng khi bản tải lại đến trước
+    // lúc đánh dấu), để dòng bị đặt lại / báo thiếu ở nơi khác không bao giờ đọc là "Đã lấy thùng"
+    for (const line of matches) if (!isConfirmableLine(line)) doneLocal.current.delete(line.lineId);
     const target = matches.find(
       (line) => isConfirmableLine(line) && !doneLocal.current.has(line.lineId),
     );

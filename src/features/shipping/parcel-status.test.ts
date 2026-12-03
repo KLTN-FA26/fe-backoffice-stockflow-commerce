@@ -18,14 +18,19 @@ describe("trạng thái kiện trong lô giao", () => {
     }
   });
 
-  it("LABELED (thùng đã dán nhãn đi trong lô) → 'Đã dán nhãn'", () => {
+  it("LABELED (thùng đã kiểm xong đi trong lô) → 'Đã kiểm'", () => {
     const parcel = beShipmentParcelSchema.parse({
       packageId: "p1",
       labelCode: "SO-1-C1",
       status: "LABELED",
     });
     expect(parcel.status).toBe("LABELED");
-    expect(statusLabelVi(PACKAGE_STATUS_DISPLAY[parcel.status])).toBe("Đã dán nhãn");
+    expect(statusLabelVi(PACKAGE_STATUS_DISPLAY[parcel.status])).toBe("Đã kiểm");
+  });
+
+  it("CHECKED (mới quét LPN) → 'Đã quét LPN'; TO_CHECK → 'Chờ kiểm'", () => {
+    expect(statusLabelVi(PACKAGE_STATUS_DISPLAY.CHECKED)).toBe("Đã quét LPN");
+    expect(statusLabelVi(PACKAGE_STATUS_DISPLAY.TO_CHECK)).toBe("Chờ kiểm");
   });
 
   it("trạng thái kiện cũ vẫn đúng: SEALED → Đã niêm phong; mã BE lạ → 'Không rõ' (không chặn trang)", () => {
