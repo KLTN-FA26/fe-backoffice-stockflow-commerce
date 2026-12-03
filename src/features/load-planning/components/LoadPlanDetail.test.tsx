@@ -171,6 +171,12 @@ function renderDetail(
   return spies;
 }
 
+/** Nút split của xe: mở "▾" rồi bấm "Tính lại xe" (không còn là nút chính — nút chính là "Chỉnh xếp tay"). */
+async function recalculateFromMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
+  await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
+}
+
 const calls = (spy: { mock: { calls: unknown[][] } }, url: string) =>
   spy.mock.calls.filter(([u]) => u === url);
 
@@ -331,6 +337,31 @@ describe("LoadPlanDetail — hiển thị", () => {
     for (const label of [L.vehicleTypes, L.createdAt, L.note])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Giao gấp")).toBeInTheDocument();
+  });
+
+  it("owner 04/12: a cancelled plan always shows 'Huỷ lúc' and 'Lý do' (not behind 'Thêm thông tin'); a reopened plan its reason", async () => {
+    renderDetail(
+      ACTORS.viewOnly,
+      planFixture({
+        status: "CANCELLED",
+        cancelledAt: "2026-10-23T03:00:00Z",
+        cancelReason: "Khách đổi lịch",
+      }),
+    );
+    await screen.findByText("LP-20261022-0001");
+    expect(screen.getByText(L.cancelledAt)).toBeInTheDocument();
+    expect(screen.getByText(L.reason)).toBeInTheDocument();
+    expect(screen.getByText("Khách đổi lịch")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: L.moreInfo })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    cleanup();
+    vi.restoreAllMocks();
+    renderDetail(ACTORS.viewOnly, planFixture({ reopenReason: "Đổi xe" }));
+    await screen.findByText("LP-20261022-0001");
+    expect(screen.getByText(L.reason)).toBeInTheDocument();
+    expect(screen.getByText("Đổi xe")).toBeInTheDocument();
   });
 
   it("item 14: a confirmed plan shows 'Chốt lúc' instead of 'Tính lúc'", async () => {
@@ -646,6 +677,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
     const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
     post.mockRejectedValueOnce(failure);
+    await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
     await user.click(await screen.findByRole("button", { name: L.actions.changeVehicle }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText(candidateFixture().code);
@@ -659,10 +691,14 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
 });
 
 describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
-  it("'Đổi loại xe' sits next to 'Tính lại xe' on the vehicle card and opens the edit-inputs dialog", async () => {
+  it("the vehicle's split button: main = 'Chỉnh xếp tay'; 'Tính lại xe' and 'Đổi loại xe' sit in its ▾ list, 'Đổi loại xe' opens the edit-inputs dialog", async () => {
     const user = userEvent.setup();
     renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
-    await screen.findByRole("button", { name: L.actions.recalculate });
+    const main = await screen.findByRole("button", { name: UI_LABELS.loadPlan.editor.open });
+    expect(main).toBeVisible();
+    expect(screen.queryByRole("button", { name: L.actions.recalculate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.vehicleMoreActions }));
     expect(L.actions.editInputs).toBe("Đổi loại xe / chế độ");
     expect(D.editInputs.title).toBe("Sửa kế hoạch");
     await user.click(screen.getByRole("button", { name: L.actions.changeVehicle }));
@@ -681,7 +717,7 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
   it("recalculates the viewed vehicle with its seq and the plan version", async () => {
     const user = userEvent.setup();
     const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
-    await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
+    await recalculateFromMenu(user);
     await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(1));
     expect(calls(post, `${PATH}/vehicles/1/recalculation`)[0][1]).toEqual({ expectedVersion: 4 });
   });
@@ -722,7 +758,7 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     await user.click(within(codes).getByRole("button", { name: L.unplaced.close }));
     // Another recalculation put A on vehicle 1: after the refetch only B is still on the tray
     latest.plan = withTray([{ ...a, vehicleSeq: 1, unplacedReason: null }, b], 5);
-    await user.click(screen.getByRole("button", { name: L.actions.recalculate }));
+    await recalculateFromMenu(user);
     // A alone left: the row is B alone (no group any more) and still ticked
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: L.unplaced.viewCodes(2) })).toBeNull(),
@@ -761,7 +797,7 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     const user = userEvent.setup();
     const { post } = renderDetail(ACTORS.dispatcher);
     post.mockRejectedValueOnce(new ApiError(409, "INVALID_LOAD_PLAN_TRANSITION", "x"));
-    await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
+    await recalculateFromMenu(user);
     expect(await screen.findByText(ERRORS.INVALID_LOAD_PLAN_TRANSITION)).toBeInTheDocument();
   });
 });

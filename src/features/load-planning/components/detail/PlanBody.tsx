@@ -32,6 +32,7 @@ export function PlanBody({
   onAcknowledge,
   onCalculate,
   calculating = false,
+  onEditPlacements,
 }: {
   plan: PlanDetail;
   layouts: readonly Layout[] | undefined;
@@ -42,6 +43,8 @@ export function PlanBody({
   /** Tính xếp xe ngay (bản nháp chưa có bố cục không có gì bị ghi đè). */
   onCalculate: () => void;
   calculating?: boolean;
+  /** Mở trình soạn xếp tay từ thanh công cụ xe. */
+  onEditPlacements: () => void;
 }) {
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("loading"));
   // Chưa tính lần nào: không có xe / kiện chưa xếp / đối chiếu để hiện (rule 12: tab không có dữ liệu thì ẩn) — chỉ một
@@ -90,6 +93,7 @@ export function PlanBody({
             actions={actions}
             onNotice={onNotice}
             onAcknowledge={onAcknowledge}
+            onEditPlacements={onEditPlacements}
           />
         ) : (
           <ReconciliationTab loadPlanId={plan.loadPlanId} />
