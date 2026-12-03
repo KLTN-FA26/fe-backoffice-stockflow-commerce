@@ -78,6 +78,13 @@ export const PICK_LINE_LABELS = {
   lpnPlaceholder: "Quét hoặc nhập mã LPN của thùng",
   lpnHint: "Chỉ đúng LPN của dòng này mới xác nhận được — SKU hay mã vạch không được.",
   lpnHintBin: "Quét LPN của thùng nào trong bin này trước cũng được — SKU hay mã vạch không được.",
+  binShort: {
+    title: (location: string) => `Báo thiếu thùng ở ${location}`,
+    hint: "Tick các thùng không lấy được rồi bấm lý do. Đơn tạm giữ tới khi quản lý kho phân bổ lại.",
+    selectAll: "Bin trống — chọn tất cả",
+    back: "Quay lại quét",
+    done: (count: number) => `Đã báo thiếu ${count} thùng`,
+  },
   walkScan: {
     label: "Quét vị trí",
     placeholder: "Quét tem bin đang đứng",

@@ -37,6 +37,7 @@ export function PickLineConfirmCard({
   scannedLocation,
   bare = false,
   binLines,
+  onLocation,
 }: {
   taskId: string;
   line: PickLine;
@@ -49,6 +50,8 @@ export function PickLineConfirmCard({
   bare?: boolean;
   /** Các thùng của lượt ở cùng bin (mọi trạng thái) — quét LPN thùng nào trong đó cũng được, đầu thẻ liệt kê đủ. */
   binLines?: readonly PickLine[];
+  /** Vị trí vừa quét đúng — màn nhớ để báo thiếu / thùng kế cùng bin không bắt quét lại. */
+  onLocation?: (code: string) => void;
   onConfirmed: (line: PickLine) => void;
   /** Thao tác phụ dưới ô quét (vd báo thiếu thùng). */
   extraActions?: ReactNode;
@@ -76,6 +79,7 @@ export function PickLineConfirmCard({
     accept: (code) => {
       form.clearErrors();
       form.setValue("locationCode", code);
+      onLocation?.(code);
     },
     serverMessage: errors.locationCode?.message,
     serverSeq: errorSeq,

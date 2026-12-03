@@ -9,11 +9,12 @@ import { sameScannedCode } from "@/features/fulfillment/pick-line-selectors";
 import { usePickRoute } from "@/features/fulfillment/queries";
 
 import { FormDialog } from "@/components/shared/FormDialog";
+import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 
+import { BinShortPanel } from "./BinShortPanel";
 import { PickLineConfirmCard } from "./PickLineConfirmCard";
 import { PickRouteSection } from "./PickRouteSection";
-import { ShortPickAction } from "./ShortPickAction";
 import { WalkLocationScan } from "./WalkLocationScan";
 
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
@@ -52,6 +53,8 @@ export function usePickWalkArea({
   // hộp hiện dấu tích (lộ trình gọi lại sau mỗi lần quét chỉ còn dòng chờ lấy)
   const [scan, setScan] = useState<{ location: string; lineIds: readonly string[] } | null>(null);
   const [lastDone, setLastDone] = useState<string | null>(null);
+  // Hộp của bin đang ở chế độ báo thiếu (thay cho dialog báo thiếu riêng chồng lên hộp quét — issue #420)
+  const [shortMode, setShortMode] = useState(false);
   // Vị trí picker vừa quét đúng + lấy thùng — dòng kế cùng bin chỉ cần quét LPN
   const [atLocation, setAtLocation] = useState<string | null>(null);
 
@@ -72,6 +75,7 @@ export function usePickWalkArea({
     });
     if (!hasOpen) return false;
     setScan({ location, lineIds: ids });
+    setShortMode(false);
     if (scanned) setAtLocation(location);
     return true;
   };
@@ -106,7 +110,24 @@ export function usePickWalkArea({
         </p>
       )}
       <FormDialog open={!!active} onOpenChange={(next) => !next && setScan(null)}>
-        {active && (
+        {active && scan && shortMode && (
+          <>
+            <DialogTitle className="sr-only">{L.binShort.title(scan.location)}</DialogTitle>
+            <BinShortPanel
+              taskId={task.taskId}
+              location={scan.location}
+              lines={binLines.filter(isConfirmableLine)}
+              scannedLocation={atLocation}
+              onBack={() => setShortMode(false)}
+              onDone={() => {
+                setShortMode(false);
+                setLastDone(null);
+                setAtLocation(scan.location);
+              }}
+            />
+          </>
+        )}
+        {active && !shortMode && (
           <>
             <DialogTitle className="sr-only">{L.confirmTitle(active.sequenceNo)}</DialogTitle>
             <PickLineConfirmCard
@@ -116,6 +137,8 @@ export function usePickWalkArea({
               line={active}
               binLines={binLines}
               scannedLocation={atLocation}
+              // Vị trí vừa quét trong hộp → báo thiếu / thùng kế cùng bin không bắt quét lại
+              onLocation={setAtLocation}
               // Bin còn thùng → hộp ở lại, sang thùng kế (vị trí đã quét, chỉ cần LPN); hết thùng → `active` rỗng, hộp đóng
               onConfirmed={(line) => {
                 setLastDone(L.done(line.sequenceNo));
@@ -123,11 +146,15 @@ export function usePickWalkArea({
               }}
               extraActions={
                 canReportShort(task, actor) && (
-                  <ShortPickAction
-                    taskId={task.taskId}
-                    line={active}
-                    onReported={() => setLastDone(null)}
-                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-border-default w-full rounded-[var(--r-sm)]"
+                    onClick={() => setShortMode(true)}
+                  >
+                    {L.shortAction}
+                  </Button>
                 )
               }
             />
