@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAT_COMPOSER_LABELS } from "@/constants";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
-import { ChatConversationScreen } from "..";
+import { ChatThread } from "..";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -19,16 +19,21 @@ import {
   messagePage,
   overview,
 } from "../__fixtures__/chat";
-import { Composer } from "../components/Composer";
+import { Composer } from "../components/composer/Composer";
 
 import type { ChatAssistantSlot, ComposerInsertRequest } from "../assistant-slot";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 const ME = "u-test";
@@ -49,13 +54,10 @@ const slot = vi.fn<ChatAssistantSlot>(({ canInsert, onInsert }) => (
   </button>
 ));
 
-describe("ChatConversationScreen — khe trợ lý", () => {
+describe("ChatThread — khe trợ lý", () => {
   it("khe nhận conversationId + canInsert; 'Đưa vào ô nhập' chèn vào ô trả lời khách, không tự gửi", async () => {
     const { post } = mockConversation(ME);
-    renderScreen(
-      <ChatConversationScreen id={CONVERSATION_ID} assistantSlot={slot} />,
-      "SALES_STAFF",
-    );
+    renderScreen(<ChatThread id={CONVERSATION_ID} assistantSlot={slot} />, "SALES_STAFF");
     const insert = await screen.findByRole("button", { name: "Chèn thử" });
     expect(slot).toHaveBeenCalledWith(
       expect.objectContaining({ conversationId: CONVERSATION_ID, canInsert: true }),
@@ -75,15 +77,12 @@ describe("ChatConversationScreen — khe trợ lý", () => {
 
   it("không phụ trách (chỉ ghi chú nội bộ) → canInsert false", async () => {
     mockConversation("someone-else");
-    renderScreen(
-      <ChatConversationScreen id={CONVERSATION_ID} assistantSlot={slot} />,
-      "SALES_STAFF",
-    );
+    renderScreen(<ChatThread id={CONVERSATION_ID} assistantSlot={slot} />, "SALES_STAFF");
     expect(await screen.findByRole("button", { name: "Không chèn được" })).toBeInTheDocument();
   });
 });
 
-/** Màn giả giữ `insertRequest` như `ChatConversationScreen`, để thử Composer với yêu cầu cùng / khác `id`. */
+/** Màn giả giữ `insertRequest` như `ChatThread`, để thử Composer với yêu cầu cùng / khác `id`. */
 function Harness({ canReply = true }: { canReply?: boolean }) {
   const [request, setRequest] = useState<ComposerInsertRequest | null>(null);
   const [, setTick] = useState(0);

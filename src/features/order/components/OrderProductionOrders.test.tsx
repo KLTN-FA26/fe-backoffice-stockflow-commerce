@@ -129,7 +129,7 @@ describe("Chưa có Đơn sản xuất → lối mở thẳng hộp Lập (S11-5
       ...ORDER_PERMISSION_SETS.salesStaff,
       PRODUCTION_ORDER_PERMISSIONS.read,
     ]);
-    await screen.findByText(/Chưa có đơn sản xuất — Điều phối sản xuất lập/);
+    await screen.findByText("Chưa có đơn sản xuất");
     expect(screen.queryByRole("link", { name: "Lập đơn sản xuất" })).not.toBeInTheDocument();
   });
 });
@@ -153,12 +153,11 @@ describe("OrderDetail — Đơn sản xuất theo dòng in (docs 17 §4.3)", () 
 
     const first = await screen.findByRole("listitem", { name: "Đơn sản xuất PRD-20261020-0001" });
     expect(within(first).getByText("Đang sản xuất")).toBeInTheDocument();
-    expect(within(first).getByText(/Nhập kho 0\/6 thùng · dự kiến xong/)).toBeInTheDocument();
+    expect(within(first).getByText("Nhập kho 0/6 thùng")).toBeInTheDocument();
 
     const second = screen.getByRole("listitem", { name: "Đơn sản xuất PRD-20261020-0002" });
     expect(within(second).getByText("Đã nhập kho đủ")).toBeInTheDocument();
-    expect(within(second).getByText(/Nhập kho 4\/4 thùng · cần hàng/)).toBeInTheDocument();
-    expect(screen.getByText("Đơn sản xuất · đã nhập đủ 1/2")).toBeInTheDocument();
+    expect(within(second).getByText("Nhập kho 4/4 thùng")).toBeInTheDocument();
   });
 
   it("nhiều trang (hasNext) → đọc hết các trang rồi mới gom", async () => {
@@ -166,15 +165,15 @@ describe("OrderDetail — Đơn sản xuất theo dòng in (docs 17 §4.3)", () 
       params?.get("page") === "0" ? page([batch1], 0, true) : page([batch2], 1),
     );
 
-    expect(await screen.findByText("Đơn sản xuất · đã nhập đủ 1/2")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("listitem", { name: "Đơn sản xuất PRD-20261020-0002" }),
+    ).toBeInTheDocument();
     expect(productionCalls(get)).toHaveLength(2);
   });
 
   it("trang rỗng → dòng in báo 'chưa có đơn sản xuất', KHÔNG báo lỗi", async () => {
     await renderDetail({ ...customOrder, status: "CONFIRMED" }, () => page([]));
-    expect(
-      await screen.findByText(/Chưa có đơn sản xuất — Điều phối sản xuất lập/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có đơn sản xuất")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thử lại" })).not.toBeInTheDocument();
   });
 

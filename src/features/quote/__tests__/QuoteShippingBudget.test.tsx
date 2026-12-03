@@ -41,7 +41,7 @@ function Harness({ warehouse = WAREHOUSE_ID }: { warehouse?: string }) {
         {
           sku: SKU,
           cartons: "60",
-          hasCustomerPrice: true,
+          cartonPrice: "",
           tiers: [],
           batchCartons: [],
           shippingSurchargePerCarton: "",
@@ -54,7 +54,7 @@ function Harness({ warehouse = WAREHOUSE_ID }: { warehouse?: string }) {
     <form>
       <label htmlFor="cartons">Số thùng dòng 1</label>
       <input id="cartons" {...form.register("lines.0.cartons")} />
-      <QuoteShippingBudgetBox form={form} budget={budget} isNewQuote={false} />
+      <QuoteShippingBudgetBox form={form} budget={budget} />
     </form>
   );
 }
@@ -131,7 +131,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
     await user.clear(screen.getByLabelText("Số thùng dòng 1"));
     await user.type(screen.getByLabelText("Số thùng dòng 1"), "80");
-    expect(await screen.findByText(/đã đổi sau lần ước tính này/)).toBeVisible();
+    expect(await screen.findByText("Dữ liệu đã đổi — ước tính lại")).toBeVisible();
     expect(screen.queryByText("Chênh lệch so với ngân sách")).toBeNull();
   });
 

@@ -9,7 +9,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { getOrder } from "@/features/order/api";
 import { convertQuote, createQuote, getQuote, sendQuote, updateQuote } from "@/features/quote/api";
 import { createQuoteDeliveryAddress } from "@/features/quote/delivery-address-api";
-import { quoteFormSchema } from "@/features/quote/form-schemas";
 import {
   estimateShippingBudget,
   getQuoteShippingEstimates,
@@ -51,7 +50,7 @@ function form(over: Partial<QuoteFormOutput> = {}) {
       {
         sku: XANH_SKU,
         cartons: "60",
-        hasCustomerPrice: true,
+        cartonPrice: "",
         tiers: [],
         batchCartons: [],
         shippingSurchargePerCarton: "1000",
@@ -63,7 +62,8 @@ function form(over: Partial<QuoteFormOutput> = {}) {
     originWarehouseId: MOCK_WAREHOUSE_ID,
     ...over,
   };
-  return quoteFormSchema.parse(raw);
+  // Raw values: the BE still prices a line sent without a carton price from the reference (the form asks for one, F3).
+  return raw;
 }
 
 /** A draft with its address, warehouse and surcharge, priced (plate fee), not yet estimated. */

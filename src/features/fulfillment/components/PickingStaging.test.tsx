@@ -9,10 +9,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FULFILLMENT_ERROR_MESSAGES, PICK_LINE_LABELS as L, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
+import { formatDateTime } from "@/lib/format/date";
 import { toast } from "@/components/shared/Toast";
 
 import { LPN_1, PICK_LINE_1, apiPickLines } from "../__fixtures__/pick-lines";
-import { linePath, renderPickingDetail } from "../__fixtures__/picking-detail";
+import {
+  WALK_ALL,
+  linePath,
+  renderPickingDetail,
+  scanWalkLpn,
+} from "../__fixtures__/picking-detail";
 import { IDENTITIES, pickSelectOption, scanCode } from "../__fixtures__/render";
 import { OTHER_PICKER_ID, TASK_ID, apiTask, stagedTask } from "../__fixtures__/task";
 
@@ -34,12 +40,12 @@ const stagedLines = () =>
   }));
 
 describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
-  it("quét vị trí + LPN → POST confirmation như DISPATCH; BE trả dòng STAGED nên bảng hiện thùng ở khu chờ xuất, tiến độ tính là đã lấy", async () => {
+  it("quét LPN → POST confirmation như DISPATCH; BE trả dòng STAGED nên bảng hiện thùng ở khu chờ xuất, tiến độ tính là đã lấy", async () => {
     const user = userEvent.setup();
-    const { post } = renderPickingDetail(IDENTITIES.warehouseStaff, stagingPicking());
-    await screen.findByText(L.confirmTitle(1));
-    await scanCode(user, L.scanLocation, "HN-A01-01-01-A");
-    await scanCode(user, L.scanLpn, LPN_1);
+    const { post } = renderPickingDetail(IDENTITIES.warehouseStaff, stagingPicking(), {
+      searchParams: WALK_ALL,
+    });
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         linePath(PICK_LINE_1, "confirmation"),
@@ -47,6 +53,9 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
         { headers: { "Idempotency-Key": expect.any(String) } },
       ),
     );
+    // Bảng dòng ở màn chọn thùng
+    await screen.findByText(L.done(1));
+    await user.click(screen.getByRole("button", { name: L.route.chooseAgain }));
     expect(await screen.findByText(L.stagedAt("HN-STAGE-01"))).toBeInTheDocument();
     expect(screen.getByText(L.progress(1, 3))).toBeInTheDocument();
   });
@@ -68,14 +77,16 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
   });
 
-  it("khung hồ sơ task nói đích STAGING, khu chờ xuất và mốc về khu", async () => {
-    renderPickingDetail(IDENTITIES.warehouseStaff, stagedTask(), { lines: stagedLines() });
+  it("khung hồ sơ task nói đích STAGING, khu chờ xuất; mốc về khu nằm ở bước Đã tập kết của vòng đời", async () => {
+    const task = stagedTask();
+    renderPickingDetail(IDENTITIES.warehouseStaff, task, { lines: stagedLines() });
     const info = await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
     // "Khu chờ xuất" vừa là tên đích vừa là nhãn ô khu chờ xuất của task
     expect(within(info).getByText(UI_LABELS.fulfillment.field.destination)).toBeInTheDocument();
     expect(within(info).getAllByText(D.STAGING)).toHaveLength(2);
     expect(within(info).getByText("HN-STAGE-01")).toBeInTheDocument();
-    expect(within(info).getByText(UI_LABELS.fulfillment.field.stagedAt)).toBeInTheDocument();
+    const lifecycle = within(info).getByRole("list", { name: UI_LABELS.fulfillment.taskLifecycle });
+    expect(within(lifecycle).getByText(formatDateTime(task.stagedAt ?? ""))).toBeInTheDocument();
   });
 
   it("task DISPATCH: khung hồ sơ task nói khu xuất hàng, không có khu chờ xuất", async () => {
@@ -258,7 +269,7 @@ describe("Đổi đích lấy hàng khi task còn Pending (BE PUT /tasks/{id}/de
 
   it("task đã bắt đầu lấy hàng hoặc người không có task-assignment:UPDATE → không có nút Đổi đích", async () => {
     renderPickingDetail(IDENTITIES.warehouseManager, stagingPicking());
-    await screen.findByText(L.confirmTitle(1));
+    await screen.findByRole("button", { name: L.startPick(0) });
     expect(screen.queryByRole("button", { name: action.changeDestination })).toBeNull();
   });
 

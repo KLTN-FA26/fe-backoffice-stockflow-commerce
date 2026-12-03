@@ -12,7 +12,7 @@ import { variantErrorMessage } from "../../variant-errors";
 
 import { GenerateVariantsDialog } from "../GenerateVariantsDialog";
 import { VariantFormDialog } from "./VariantFormDialog";
-import { useVariantTableFilters, variantOptionText } from "./variant-table-filters";
+import { shelfText, useVariantTableFilters, variantOptionText } from "./variant-table-filters";
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Variant } from "../../variant-schemas";
@@ -58,6 +58,11 @@ export function VariantsSection({
     ),
     // SKU riêng của khách không mang tuỳ chọn trục (BE sinh không kèm option) — nêu rõ thay vì "—"
     textCell<Variant>("options", "Tuỳ chọn", variantOptionText, { color: "secondary" }),
+    textCell<Variant>("shelf", "Trên sàn", shelfText, {
+      sortable: true,
+      compare: (a, b) => shelfText(a).localeCompare(shelfText(b)),
+      color: "secondary",
+    }),
     statusCell<Variant>("status", "Trạng thái", (row) => row.status, "sku", {
       sortable: true,
       compare: (a, b) => a.status.localeCompare(b.status),

@@ -22,12 +22,10 @@ export function BatchPlanNotice({
   onPrefill?: () => void;
 }) {
   return (
+    // GIAO-DIEN §5: một câu kèm nút "Tạo N đợt" (trong editor), không ba câu hướng dẫn.
     <Notice tone="warning">
-      <div className="space-y-1.5">
-        <p>
-          <span className="font-medium">{L.mismatch(mismatch.planned, mismatch.scheduled)}.</span>{" "}
-          {onPrefill ? L.prefillHint : L.editHint}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{L.mismatch(mismatch.planned, mismatch.scheduled)}</span>
         {onPrefill && (
           <Button type="button" variant="outline" size="sm" onClick={onPrefill}>
             <Rows3 className="size-3.5" aria-hidden="true" /> {L.prefill(mismatch.planned)}
@@ -42,8 +40,7 @@ export function BatchPlanNotice({
 export function BatchPlanSendNotice({ mismatch }: { mismatch: BatchPlanMismatch }) {
   return (
     <Notice tone="warning">
-      <span className="font-medium">{L.mismatch(mismatch.planned, mismatch.scheduled)}.</span>{" "}
-      {L.sendHint}
+      <span className="font-medium">{L.mismatch(mismatch.planned, mismatch.scheduled)}</span>
     </Notice>
   );
 }

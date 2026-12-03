@@ -243,6 +243,50 @@ describe("OrderDetail — Giao lại (§2.C)", () => {
   });
 });
 
+describe("OrderDetail — giao lại đi thẳng kiểm thùng (WF-05, chốt 03/12/2026)", () => {
+  const redelivering = apiOrderWith({
+    ...apiPartialOrder,
+    status: "PARTIALLY_FULFILLED",
+    shipments: [{ ...baseShipment, status: "RETURNED" }],
+  });
+
+  it("ca giao lại phát hành thẳng sang kiểm thùng → thanh tiến trình đứng ở Kiểm thùng, ghi chú đỏ 'Giao hàng lại'", async () => {
+    await renderWith(
+      ORDER_PERMISSION_SETS.salesStaff,
+      [
+        {
+          ...awaitingCase,
+          status: "REDELIVERY",
+          awaitingDecision: false,
+          decisionOptions: ["TERMINATE"],
+          redeliveryMode: "OWN_TRIP",
+          releasedAt: "2026-11-12T03:00:00Z",
+          straightToCheck: true,
+        },
+      ],
+      redelivering,
+    );
+    const lifecycle = screen.getByRole("list", { name: "Vòng đời đơn hàng" });
+    const current = await waitFor(() => {
+      const step = within(lifecycle)
+        .getAllByRole("listitem")
+        .find((item) => item.getAttribute("aria-current") === "step");
+      expect(step).toBeDefined();
+      expect(within(step as HTMLElement).getByText("Giao hàng lại")).toBeInTheDocument();
+      return step as HTMLElement;
+    });
+    expect(within(current).getByText("Kiểm thùng")).toBeInTheDocument();
+  });
+
+  it("nút quyết định của Sale nằm trên đầu thẻ, cùng hàng với số phiếu", async () => {
+    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
+    const receipt = await within(section).findByText(/RR-20261110-0001/);
+    const header = receipt.parentElement as HTMLElement;
+    expect(within(header).getByRole("button", { name: "Giao lại riêng" })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Giao kèm đợt 3" })).toBeInTheDocument();
+  });
+});
+
 describe("OrderDetail — Rút quyết định giao lại (§2.C'')", () => {
   it("ca REDELIVERY chưa release có WITHDRAW → rút với lý do", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: awaitingCase });

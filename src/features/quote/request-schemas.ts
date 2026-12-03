@@ -21,6 +21,8 @@ const lineBodySchema = z
     sku: z.string().min(1),
     cartons: z.number().int().min(1),
     tiers: z.array(tierBodySchema).max(20).optional(),
+    /** F3 (option B): the price of one carton, whole VND; the BE stores one tier from `cartons`. */
+    cartonPrice: z.number().int().min(1).optional(),
     /** VC-10, §1.2: absent → the BE splits evenly. */
     batchCartons: z.array(z.number().int().min(0)).min(1).max(QUOTE_BATCHES_MAX).optional(),
     /** VC-2, §1.6: whole VND 0..10 000 000. */

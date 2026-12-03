@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ADMIN_ROUTES, LOAD_PLAN_RIDE_LABELS, LOAD_PLAN_STATUS, UI_LABELS } from "@/constants";
 import { planRideWarnings } from "@/features/load-planning/ride-together";
+import { BackToOrderList } from "@/components/backoffice/BackToOrder";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 
@@ -69,6 +70,8 @@ export function PlanNotices({
           </p>
         </Alert>
       )}
+      {/* Đã chốt kế hoạch → về từng đơn của kế hoạch để làm bước kế tiếp, không tự chuyển trang (WEB-BACK-0303) */}
+      {plan.status === LOAD_PLAN_STATUS.CONFIRMED && <BackToOrderList orders={plan.shipments} />}
       {needsRecalc && !final && <Alert tone="warning">{L.needsRecalculationAlert}</Alert>}
       {rides.length > 0 && (
         <Alert tone="warning" title={LOAD_PLAN_RIDE_LABELS.warningsTitle}>

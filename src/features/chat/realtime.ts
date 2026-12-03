@@ -10,26 +10,27 @@
  * | `/user/queue/chat`                        | `conversation.updated` (staff row)      | inbox row replaced by id; inbox + badge refetched |
  * | `/user/queue/chat`                        | `message.created` (an @mention)         | badge refetched, toast               |
  * | `/topic/chat.conversations.{id}[.staff]`  | `message.created` / `message.updated`   | message upserted by id; detail refetched (new one) |
- * | `/topic/chat.conversations.{id}`          | `conversation.updated` (customer's row) | detail refetched — never copied      |
+ * | `/topic/chat.conversations.{id}`          | `conversation.updated` (customer's row) | detail, log, questions refetched     |
+ * | `/user/queue/chat`                        | `internal-request.updated` (§3.3)       | questions + scope counts refetched   |
  *
  * The BE pushes best effort (a failed push is dropped), so a reconnect refetches what this screen shows, and polling
  * stays as a slow safety net (`queries.ts`).
  */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { z } from "zod";
 
-import { ADMIN_ROUTES, CHAT_REALTIME_COALESCE_MS, CHAT_REALTIME_LABELS } from "@/constants";
+import { ADMIN_ROUTES, CHAT_REALTIME_LABELS } from "@/constants";
 import { useChatSocketStatus, useChatSubscription } from "@/lib/realtime";
 import { toast } from "@/components/shared/Toast";
 
 import { getConversation } from "./api";
 import { chatKeys } from "./queries";
 import { replaceInboxRow, replaceMessageInPages, upsertMessage } from "./realtime-cache";
+import { useCoalescedInvalidate, useOnReconnect } from "./realtime-hooks";
 import { chatConversationSchema, chatMessageSchema } from "./schemas";
 
-import type { QueryKey } from "@tanstack/react-query";
 import type { InboxPage, MessagePages } from "./realtime-cache";
 import type { ChatMessagePage } from "./schemas";
 
@@ -47,48 +48,6 @@ const chatEventSchema = z.object({
   data: z.unknown(),
 });
 
-/** Many events in a burst → one refetch per key. */
-function useCoalescedInvalidate() {
-  const queryClient = useQueryClient();
-  const pending = useRef(new Map<string, { queryKey: QueryKey; exact: boolean }>());
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-  return useCallback(
-    (queryKey: QueryKey, exact = false) => {
-      pending.current.set(JSON.stringify([queryKey, exact]), { queryKey, exact });
-      if (timer.current) return;
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        const batch = [...pending.current.values()];
-        pending.current.clear();
-        for (const filter of batch) void queryClient.invalidateQueries(filter);
-      }, CHAT_REALTIME_COALESCE_MS);
-    },
-    [queryClient],
-  );
-}
-
-/**
- * Runs `onReconnect` each time the socket comes up after being down — not when it was already up at mount: the
- * screen's own GET has just run.
- */
-function useOnReconnect(live: boolean, onReconnect: () => void) {
-  const previous = useRef(live);
-  const latest = useRef(onReconnect);
-  useEffect(() => {
-    latest.current = onReconnect;
-  });
-  useEffect(() => {
-    if (live && !previous.current) latest.current();
-    previous.current = live;
-  }, [live]);
-}
-
 /** Whether that conversation is the page open now (its messages arrive on screen; no toast needed). */
 function reading(conversationId: string): boolean {
   return window.location.pathname === ADMIN_ROUTES.chat.detail(conversationId);
@@ -105,6 +64,7 @@ export function useStaffChatRealtime(enabled: boolean) {
   const refresh = () => {
     invalidate(chatKeys.inboxes());
     invalidate(chatKeys.unread(), true);
+    invalidate(chatKeys.counts(), true);
   };
   const onEvent = (raw: unknown) => {
     const event = chatEventSchema.safeParse(raw);
@@ -117,6 +77,12 @@ export function useStaffChatRealtime(enabled: boolean) {
         );
       }
       refresh();
+    } else if (event.data.type === "internal-request.updated") {
+      // CHAT-HOP-DONG §3.3: to the asker and the person asked — their lists, the bar of that thread, the counts
+      invalidate(chatKeys.requests());
+      invalidate(chatKeys.counts(), true);
+      if (event.data.conversationId)
+        invalidate(chatKeys.conversationRequests(event.data.conversationId), true);
     } else if (event.data.type === "message.created") {
       // On the person's own queue a staff message is a note that mentions them (`StaffChatService.note`).
       invalidate(chatKeys.unread(), true);
@@ -169,8 +135,11 @@ export function useConversationRealtime(id: string, enabled: boolean) {
         invalidate(chatKeys.conversation(id), true);
       }
     } else if (type === "conversation.updated") {
-      // The customer's view of it: the detail (buttons, nextStatuses) comes from the staff GET only.
+      // The customer's view of it: the detail (buttons, nextStatuses) comes from the staff GET only; D12.2 the log
+      // lines of the move, and the thread's internal questions
       invalidate(chatKeys.conversation(id), true);
+      invalidate(chatKeys.events(id), true);
+      invalidate(chatKeys.conversationRequests(id), true);
     }
     // `message.read`, `typing`: nothing on this screen shows them.
   };

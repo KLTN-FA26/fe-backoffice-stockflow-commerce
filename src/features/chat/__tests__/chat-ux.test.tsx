@@ -2,11 +2,14 @@ import { act, renderHook, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { CHAT_COMPOSER_LABELS } from "@/constants";
+
 import { formatDate } from "@/lib/format/date";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
-import { ChatConversationScreen, ChatInbox } from "..";
+import { ChatThread } from "..";
+import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -20,6 +23,7 @@ import { chatCardSchema, chatMessageSchema } from "../schemas";
 import { newMessageAnnouncement, useNewMessageAnnouncer } from "../use-chat-scroll";
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -32,7 +36,11 @@ beforeAll(() => {
     disconnect() {}
   };
 });
-afterEach(() => vi.restoreAllMocks());
+// Composer drafts live in localStorage (D12.4): never carry one into the next test
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 const ME = "u-test";
@@ -86,7 +94,7 @@ function renderConversation(
     },
     post: routes.post,
   });
-  renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+  renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return api;
 }
 
@@ -94,15 +102,13 @@ describe("BO-UX-43 — the composer says where the text goes", () => {
   it("reply mode: banner + 'Gửi cho khách'; note mode: banner + 'Lưu ghi chú nội bộ', described on the field", async () => {
     renderConversation([customerText]);
     const reply = await screen.findByLabelText("Tin nhắn cho khách");
-    expect(reply).toHaveAccessibleDescription("Đang trả lời khách — khách sẽ đọc được tin này.");
+    expect(reply).toHaveAccessibleDescription(CHAT_COMPOSER_LABELS.replyBanner);
     expect(screen.getByRole("button", { name: "Gửi cho khách" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("radio", { name: "Ghi chú nội bộ" }));
     const note = screen.getByLabelText("Ghi chú nội bộ");
-    expect(note).toHaveAccessibleDescription(
-      "Ghi chú nội bộ — chỉ nhân viên thấy, khách không thấy.",
-    );
-    expect(screen.getByRole("button", { name: "Lưu ghi chú nội bộ" })).toBeInTheDocument();
+    expect(note).toHaveAccessibleDescription(CHAT_COMPOSER_LABELS.noteBanner);
+    expect(screen.getByRole("button", { name: "Lưu ghi chú" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Gửi cho khách" })).not.toBeInTheDocument();
   });
 
@@ -128,47 +134,32 @@ describe("BO-UX-43 — the composer says where the text goes", () => {
   });
 });
 
-describe("BO-UX-44 — status moves are verbs in one menu; resolving is confirmed", () => {
-  it("lists the moves as verbs and posts the one chosen", async () => {
+describe("BO-UX-44 / §4.2 — moves are verbs in the ⋯ menu; resolving is the header button, confirmed", () => {
+  it("the ⋯ menu lists the moves as verbs and posts the one chosen", async () => {
     const api = renderConversation([customerText], {
       post: { [`${BASE}/status`]: () => ({ ...myConversation, status: "WAITING_ON_CUSTOMER" }) },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Đổi trạng thái" }));
-    const menu = await screen.findByRole("menu");
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((item) => item.textContent),
-    ).toEqual([
-      "Chuyển sang chờ khách",
-      "Chuyển sang chờ nội bộ",
-      "Chuyển cấp cho quản lý…",
-      "Đánh dấu đã giải quyết…",
-    ]);
-    // No button named like a status badge any more.
-    expect(screen.queryByRole("button", { name: "Đã giải quyết" })).not.toBeInTheDocument();
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Chuyển sang chờ khách" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác" }));
+    const menu = await screen.findByRole("dialog");
+    for (const verb of ["Chờ khách phản hồi", "Hỏi bộ phận khác…", "Chuyển quản lý…"])
+      expect(within(menu).getByRole("button", { name: verb })).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole("button", { name: "Chờ khách phản hồi" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${BASE}/status`, { status: "WAITING_ON_CUSTOMER" }),
     );
   });
 
-  it("'Đánh dấu đã giải quyết…' asks first; going back sends nothing, confirming sends RESOLVED", async () => {
+  it("'Đã giải quyết' asks first; going back sends nothing, confirming sends RESOLVED", async () => {
     const api = renderConversation([customerText], {
       post: { [`${BASE}/status`]: () => ({ ...myConversation, status: "RESOLVED" }) },
     });
-    const openMenu = async () => {
-      await userEvent.click(await screen.findByRole("button", { name: "Đổi trạng thái" }));
-      await userEvent.click(
-        await screen.findByRole("menuitem", { name: "Đánh dấu đã giải quyết…" }),
-      );
+    const ask = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Đã giải quyết" }));
       return screen.findByRole("dialog", { name: "Đánh dấu hội thoại đã giải quyết?" });
     };
-    await userEvent.click(within(await openMenu()).getByRole("button", { name: "Quay lại" }));
+    await userEvent.click(within(await ask()).getByRole("button", { name: "Quay lại" }));
     expect(api.post).not.toHaveBeenCalledWith(`${BASE}/status`, expect.anything());
-    await userEvent.click(
-      within(await openMenu()).getByRole("button", { name: "Đánh dấu đã giải quyết" }),
-    );
+    await userEvent.click(within(await ask()).getByRole("button", { name: "Đã giải quyết" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${BASE}/status`, { status: "RESOLVED" }),
     );
@@ -430,13 +421,14 @@ describe("BO-UX-47 — inbox unread rows and scope filter", () => {
       },
     });
     renderScreen(<ChatInbox />, "SALES_STAFF");
-    const unread = await screen.findByText("Báo giá ly logo xanh");
-    expect(unread).toHaveClass("font-bold");
-    expect(screen.getByText("Đã đọc hết")).not.toHaveClass("font-bold");
-    expect(screen.getByText("3 tin chưa đọc")).toHaveClass("sr-only");
+    // Owner feedback 2026-12-03: the name is bold when unread (no separate dot); the count is spoken
+    const [first, second] = await screen.findAllByRole("link", { name: /Khách hàng demo/ });
+    expect(within(first as HTMLElement).getByText("Khách hàng demo")).toHaveClass("font-semibold");
+    expect(within(second as HTMLElement).getByText("Khách hàng demo")).toHaveClass("font-medium");
+    expect(screen.getByText(/3 tin chưa đọc/)).toHaveClass("sr-only");
 
     // §E3: a Sale without chat-supervision:READ has no "Tất cả"; "Của tôi" is the default
-    const group = screen.getByRole("group", { name: "Phạm vi" });
+    const group = screen.getByRole("group", { name: "Phạm vi hộp thư" });
     expect(within(group).queryByRole("button", { name: "Tất cả" })).toBeNull();
     expect(within(group).getByRole("button", { name: "Của tôi" })).toHaveAttribute(
       "aria-pressed",

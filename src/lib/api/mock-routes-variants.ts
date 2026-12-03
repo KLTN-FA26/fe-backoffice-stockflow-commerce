@@ -573,6 +573,92 @@ export function registerVariantMockRoutes(): void {
     );
   });
 
+  // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18, BR-19): giữ trong bộ nhớ mock.
+  const shelf = new Map<
+    string,
+    {
+      slug: string;
+      seoTitle: string | null;
+      seoDescription: string | null;
+      publishedAt: string | null;
+      firstPublishedAt: string | null;
+      version: number;
+    }
+  >();
+  const listingOf = async (config: AxiosRequestConfig) => {
+    const variant = await find(config);
+    if (!variant) return undefined;
+    const product = await findMockProduct(variant.productId);
+    const own = shelf.get(variant.variantId) ?? {
+      slug: variant.sku
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, ""),
+      seoTitle: null,
+      seoDescription: null,
+      publishedAt: null,
+      firstPublishedAt: null,
+      version: 0,
+    };
+    shelf.set(variant.variantId, own);
+    // Mock giữ status sản phẩm dạng chữ hiển thị; BE trả enum viết hoa (PUBLISHED…).
+    const productStatus = (product?.status ?? "Draft").toUpperCase().replace(/ /g, "_");
+    return {
+      variant,
+      own,
+      body: {
+        productId: variant.productId,
+        variantId: variant.variantId,
+        sku: variant.sku,
+        name: variant.name,
+        status: variant.status,
+        productStatus,
+        slug: own.slug,
+        seoTitle: own.seoTitle,
+        seoDescription: own.seoDescription,
+        published: own.publishedAt !== null,
+        publishedAt: own.publishedAt,
+        publishedBy: own.publishedAt ? "mock" : null,
+        onStorefront:
+          own.publishedAt !== null && variant.status === "ACTIVE" && productStatus === "PUBLISHED",
+        slugLocked: own.firstPublishedAt !== null,
+        version: own.version,
+      },
+    };
+  };
+  registerMockRoute("GET", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    return found ? ok(found.body) : fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+  });
+  registerMockRoute("PUT", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+    const input = body(config);
+    const slug = str(input.slug);
+    if (found.own.firstPublishedAt && slug !== found.own.slug)
+      return fail(409, "CONFLICT", "Đường dẫn đã khoá");
+    Object.assign(found.own, {
+      slug,
+      seoTitle: str(input.seoTitle) || null,
+      seoDescription: str(input.seoDescription) || null,
+      version: found.own.version + 1,
+    });
+    return ok((await listingOf(config))!.body);
+  });
+  for (const [path, publish] of [
+    ["publication", true],
+    ["unpublication", false],
+  ] as const) {
+    registerMockRoute("POST", `/products/:id/variants/:variantId/${path}`, async (config) => {
+      const found = await listingOf(config);
+      if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+      const now = new Date().toISOString();
+      found.own.publishedAt = publish ? now : null;
+      if (publish) found.own.firstPublishedAt ??= now;
+      return ok((await listingOf(config))!.body);
+    });
+  }
+
   registerMockRoute("GET", "/products/:id/variants", async (config) => {
     const { id } = params(config);
     const rows = (await store()).filter((v) => v.productId === id);

@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import { releaseReadinessDtoSchema } from "./release-readiness-schemas";
+
 /** BE `DeliveryBatchService.BatchState` — trạng thái HIỂN THỊ của đợt (docs 17 §5.5), không phải trạng thái đơn. */
 export const DELIVERY_BATCH_STATES = [
   "AWAITING_STOCK",
@@ -108,4 +110,6 @@ export const beDeliveryScheduleSchema = z.object({
   orderNumber: z.string().nullish(),
   contractNumber: z.string().nullish(),
   batches: z.array(beDeliveryBatchSchema).default([]),
+  /** Soát luồng L2: đợt nào kho xuất kho được lúc này (hộp thoại chỉ cho chọn đợt đó). */
+  releaseReadiness: releaseReadinessDtoSchema.nullish(),
 });

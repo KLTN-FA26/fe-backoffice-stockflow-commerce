@@ -62,7 +62,6 @@ export function SurchargeTotals({
       {fee.missing === 0 && fee.fee === 0 && anyLine && (
         <p className="text-ink-tertiary text-xs">{B.surcharge.noFee}</p>
       )}
-      {difference && <p className="text-ink-tertiary text-xs">{B.surcharge.differenceNote}</p>}
     </>
   );
 }

@@ -165,6 +165,52 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(statuses).toHaveBeenLastCalledWith(null);
   });
 
+  it("Của tôi: sends the signed-in user as the BE assignee, shows a chip, and the X drops it", async () => {
+    const me = setInventoryTestActor("Warehouse Staff");
+    const assignees = vi.fn();
+    server.use(
+      inventoryPermissions([viewPage, read]),
+      http.get(endpoint, ({ request }) => {
+        assignees(new URL(request.url).searchParams.get("assignedUserId"));
+        return HttpResponse.json({
+          success: true,
+          data: page([cycleCountSummaryFixture({ countNumber: "CC-MINE-1", assignedUserId: me })]),
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderInventory(<CycleCountList />);
+    await screen.findByRole("link", { name: "CC-MINE-1" });
+    expect(assignees).toHaveBeenLastCalledWith(null);
+    // Cột Người đếm: phiếu giao cho chính mình ghi "Giao cho bạn"
+    expect(screen.getByText(CYCLE_COUNT_LABELS.assignedToYou)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: FILTER_TOOL }));
+    const counter = await screen.findByRole("region", { name: CYCLE_COUNT_LABELS.counter });
+    await user.click(within(counter).getByRole("option", { name: CYCLE_COUNT_LABELS.mine }));
+    await waitFor(() => expect(assignees).toHaveBeenLastCalledWith(me));
+    expect(chip(CYCLE_COUNT_LABELS.counter)).toHaveTextContent(CYCLE_COUNT_LABELS.mine);
+    await user.click(screen.getByRole("button", { name: `Xoá ${CYCLE_COUNT_LABELS.counter}` }));
+    await waitFor(() => expect(assignees).toHaveBeenLastCalledWith(null));
+  });
+
+  it("Của tôi from a link (?mine=true) is sent to the BE on first load", async () => {
+    const me = setInventoryTestActor("Warehouse Staff");
+    const assignees = vi.fn();
+    server.use(
+      inventoryPermissions([viewPage, read]),
+      http.get(endpoint, ({ request }) => {
+        assignees(new URL(request.url).searchParams.get("assignedUserId"));
+        return HttpResponse.json({ success: true, data: page([]) });
+      }),
+    );
+    renderInventory(<CycleCountList />, "?mine=true");
+    await screen.findByText(INVENTORY_LABELS.noResults);
+    expect(assignees).toHaveBeenLastCalledWith(me);
+    expect(
+      screen.getByRole("columnheader", { name: new RegExp(CYCLE_COUNT_LABELS.counter) }),
+    ).toBeInTheDocument();
+  });
+
   it("the status filter is the toolbar facet: one wire status on the BE param, a chip, again to clear", async () => {
     const statuses = vi.fn();
     server.use(
@@ -287,7 +333,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(
       screen.getByRole("button", { name: `${CYCLE_COUNT_LABELS.open} CC-COL-1` }),
     ).toBeInTheDocument();
-    expect(chip(CYCLE_COUNT_LABELS.summaryColumns)).toHaveTextContent("6/7");
+    expect(chip(CYCLE_COUNT_LABELS.summaryColumns)).toHaveTextContent("7/8");
     // Sở thích cá nhân → localStorage, không lên URL, không gọi lại API
     expect(
       JSON.parse(localStorage.getItem(CYCLE_COUNT_STORAGE_KEYS.columns) ?? "{}").visibleColumns,
@@ -324,7 +370,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(
       (await screen.findByRole("button", { name: `Xoá ${CYCLE_COUNT_LABELS.summaryColumns}` }))
         .parentElement,
-    ).toHaveTextContent("2/7");
+    ).toHaveTextContent("2/8");
     expect(
       screen.getByRole("columnheader", { name: CYCLE_COUNT_LABELS.number }),
     ).toBeInTheDocument();

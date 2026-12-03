@@ -115,8 +115,35 @@ export function contractEsignView(contract: MockContract) {
   } = contractEsignState(contract);
   void _revisions;
   void _signatures;
+  // BE-API L14 / F7: no signer saved → the parties' legal representatives; warnings never block.
+  const representative = (party: MockContract["seller"]): Signer | null =>
+    party.representative
+      ? { name: party.representative, title: party.representativeTitle ?? null }
+      : null;
+  const sellerSigner = fields.sellerSigner ?? representative(contract.seller);
+  const buyerSigner = fields.buyerSigner ?? representative(contract.buyer);
+  const names = [sellerSigner?.name, buyerSigner?.name].filter(Boolean);
+  const signerWarnings = [
+    ...(["sellerSigner", "buyerSigner"] as const)
+      .filter((key) => {
+        const title = (key === "sellerSigner" ? sellerSigner : buyerSigner)?.title?.trim();
+        return !!title && names.includes(title);
+      })
+      .map((key) => ({ field: `${key}.title`, code: "TITLE_LOOKS_LIKE_NAME" })),
+    ...(sellerSigner?.name &&
+    contract.seller.representative &&
+    sellerSigner.name !== contract.seller.representative &&
+    !sellerSigner.authorizationRef
+      ? [{ field: "sellerSigner.authorizationRef", code: "SELLER_SIGNER_WITHOUT_AUTHORIZATION" }]
+      : []),
+  ];
   return {
     ...fields,
+    sellerSigner,
+    buyerSigner,
+    signerWarnings,
+    // L16: still waiting for a signature.
+    signingPending: ["DRAFT", "SENT", "CUSTOMER_SIGNED"].includes(contract.status),
     standardTerms: MOCK_STANDARD_TERMS,
     nonStandardTerms: hasNonstandardTerms(contract),
     customerSignature: _signatures.customer,
@@ -166,7 +193,18 @@ export function saveContractEsignTerms(contract: MockContract, body: Record<stri
           refuse(400, "VALIDATION_FAILED", "Thông tin người ký quá dài.");
         signer[field] = typeof value === "string" ? value : null;
       }
-      state[key] = signer;
+      // BE-API F7: one of name / title blank → 400 NotBlank; both blank → back to the representative.
+      const name = signer.name?.trim() ?? "";
+      const title = signer.title?.trim() ?? "";
+      if (!name !== !title)
+        refuse(400, "VALIDATION_FAILED", "Nhập cả họ tên và chức vụ người ký.", [
+          {
+            field: `${key}.${name ? "title" : "name"}`,
+            message: "Không được để trống",
+            code: "NotBlank",
+          },
+        ]);
+      state[key] = name ? signer : null;
     }
   }
   state.termsReview = "NONE";

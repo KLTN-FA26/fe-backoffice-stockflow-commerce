@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { Play } from "lucide-react";
 
 import {
   PICK_LINE_LABELS,
@@ -17,17 +19,23 @@ import {
   shortLineCount,
 } from "@/features/fulfillment/pick-line-selectors";
 import { Alert } from "@/components/shared/Alert";
+import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import { Section } from "../primitives";
 import { PickLinesTable } from "./PickLinesTable";
 import { PlanLinesNotice } from "./PlanLinesNotice";
 
+import type { PickWalk } from "@/features/fulfillment/pick-line-api";
 import type { FulfillmentTask, PickLine } from "@/features/fulfillment/types";
 import type { ComponentProps } from "react";
 
 const L = PICK_LINE_LABELS;
+// Nền trắng + viền + bóng như ô của toolbar (nổi trên nền F6), cao bằng nút "Bắt đầu lấy" bên cạnh
+const CARTONS_INPUT_CLASS =
+  "border-border-default bg-bg-surface text-ink-primary placeholder:text-ink-tertiary focus-visible:border-brand focus-visible:ring-brand/20 h-(--action-h) w-24 rounded-(--action-radius) text-[0.8125rem] tabular-nums shadow-(--control-shadow)";
 
 /**
  * Danh sách dòng lấy hàng của task (BE `GET /tasks/{id}/pick-lines`, docs 07 §4.2): tiến độ, bảng theo lộ trình
@@ -41,6 +49,7 @@ export function PickLinesSection({
   error,
   onRetry,
   canOpenPutBacks = false,
+  onStart,
   ...table
 }: {
   task: FulfillmentTask;
@@ -50,6 +59,8 @@ export function PickLinesSection({
   onRetry: () => void;
   /** Người xem có `fulfillment-picking:READ` → hiện link sang hàng đợi trả về kệ. */
   canOpenPutBacks?: boolean;
+  /** Bấm "Bắt đầu lấy": thùng đã tick và / hoặc số thùng gần nhất (BE #579: gửi cả hai = n gần nhất trong số đã chọn). */
+  onStart?: (walk: PickWalk) => void;
 } & Omit<ComponentProps<typeof PickLinesTable>, "lines">) {
   const putBacksHref = useWorkspaceHref()(WORKSPACE_PATHS.putBacks);
   function body() {
@@ -118,8 +129,45 @@ export function PickLinesSection({
     );
   }
 
+  const [cartonsText, setCartonsText] = useState("");
+  const cartons = Number.parseInt(cartonsText, 10);
+  const validCartons = Number.isInteger(cartons) && cartons >= 1 ? cartons : null;
+  const count = table.selectedIds.size;
+  const start = table.canSelect && lines && lines.length > 0 && (
+    <>
+      <label className="text-ink-secondary flex items-center gap-2 text-[0.8125rem]">
+        {L.cartonsInput}
+        <Input
+          type="number"
+          min={1}
+          inputMode="numeric"
+          placeholder={L.cartonsPlaceholder}
+          value={cartonsText}
+          onChange={(event) => setCartonsText(event.target.value)}
+          className={CARTONS_INPUT_CLASS}
+        />
+        {L.cartonsUnit}
+      </label>
+      <Button
+        type="button"
+        className={TOOLBAR_ACTION_CLASS}
+        disabled={!onStart}
+        onClick={() => onStart?.({ lineIds: [...table.selectedIds], cartons: validCartons })}
+      >
+        <Play className="size-4" aria-hidden="true" />
+        {L.startPick(count > 0 ? count : (validCartons ?? 0))}
+      </Button>
+    </>
+  );
+
   return (
-    <Section bare title={L.sectionTitle} description={L.sectionDescription}>
+    <Section
+      bare
+      actionsBottom
+      title={L.sectionTitle}
+      description={L.sectionDescription}
+      actions={start}
+    >
       {body()}
     </Section>
   );

@@ -103,6 +103,17 @@ export const CHAT_PERMISSIONS = {
 } as const;
 
 /**
+ * CHAT-HOP-DONG D4, §2.4: internal questions to a named colleague. Granted to SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN,
+ * ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR; the person asked must hold `update`. A separate object, not a
+ * nested key of `CHAT_PERMISSIONS`, so `Object.values(CHAT_PERMISSIONS)` stays a list of codes.
+ */
+export const CHAT_INTERNAL_REQUEST_PERMISSIONS = {
+  viewPage: "chat-internal-requests:VIEW_PAGE",
+  read: "chat-internal-requests:READ",
+  update: "chat-internal-requests:UPDATE",
+} as const;
+
+/**
  * Hợp đồng bán — resource `sales-contracts` (BE `OrderResources.SALES_CONTRACTS`). Chỉ khai báo mã FE đang dùng:
  * - `read`: không còn dùng cho lịch giao (đã chuyển sang `sales-order-delivery-batches:READ`, bên trên); giữ lại cho fixture
  *   / mock mô tả vai đọc hợp đồng. Seed BE: SALES_STAFF, SALES_MANAGER, ACCOUNTANT, PRODUCTION_COORDINATOR, SYSTEM_ADMIN.
@@ -851,7 +862,8 @@ export const PRODUCT_TAXONOMY_PERMISSIONS = {
 } as const;
 
 /**
- * Slug và SEO của sản phẩm trên storefront — `PUT /products/{id}/ecommerce` (BE `CatalogListingsResourceDeclaration`).
+ * Slug và SEO của trang quy cách trên storefront — `PUT /products/{id}/variants/{variantId}/ecommerce` (BE
+ * `CatalogListingsResourceDeclaration`; sản phẩm không còn slug/SEO riêng, kltn-docs 13 chốt lại 2026-12-02).
  * Xuất bản / gỡ xuất bản vẫn là `product-products:APPROVE`. Seed: SM, SA.
  */
 export const CATALOG_LISTING_PERMISSIONS = {

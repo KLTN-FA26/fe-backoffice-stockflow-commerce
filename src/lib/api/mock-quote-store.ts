@@ -39,6 +39,8 @@ export interface MockQuoteLine {
   unitsPerCarton: number;
   /** Sắp tăng dần theo `minQuantity`; rỗng = chưa định giá (BE `QuoteLine.priced`). */
   tiers: MockQuoteTier[];
+  /** F3: the price of one carton Sales typed; null on lines priced in tiers. */
+  cartonPrice?: number | null;
   taxClass: string | null;
   taxRate: number | null;
   acceptedCartons: number | null;
@@ -79,6 +81,8 @@ export interface MockQuote {
   requestedDeliveryDate: string | null;
   /** BE `Quote.Offer.legacy`: lập theo phôi / thiết kế trước 4B-2, không bao giờ tạo đơn được (QD-16). Seed không có. */
   legacy?: boolean;
+  /** F2: the customer's quote request this quote was drawn from — its lines keep their SKU. */
+  sourceRequestId?: string | null;
   lines: MockQuoteLine[];
   fees: MockQuoteFee[];
   sentAt: string | null;
@@ -302,6 +306,57 @@ function seed(): MockQuote[] {
       createdBy: WF02_USERS.sales,
       version: 3,
     },
+    {
+      // F2 / F3 (03/12/2026): a draft drawn from the customer's quote request, priced by the carton — the SKU stays
+      // locked on the form. Mock-only: the seed of the BE has no such draft.
+      id: "3b0d2f6e-5c1a-4f7e-9a2b-8c4d6e1f0a93",
+      quoteNumber: "QT-20261203-9003",
+      requestId: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+      customerId: WF02_TSM_CUSTOMER_ID,
+      status: "DRAFT",
+      revision: 1,
+      validUntil: instantFromNow(14 * 24),
+      terms: SEED_TERMS,
+      requestedDeliveryDate: delivery,
+      sourceRequestId: "9c2b7d4e-1f3a-4b5c-8d6e-7f8a9b0c1d2e",
+      lines: [
+        {
+          id: "c41e8a07-2b3d-4f5e-9a6b-1c2d3e4f5a6b",
+          lineNo: 1,
+          sku: TSM_SKU,
+          cartons: 40,
+          unitsPerCarton: 1000,
+          tiers: [{ minQuantity: 40, unitPrice: 1250 }],
+          cartonPrice: 1_250_000,
+          taxClass: "STANDARD",
+          taxRate: taxRateOn("STANDARD", vnDay()),
+          acceptedCartons: null,
+          acceptedUnitPrice: null,
+        },
+      ],
+      fees: [],
+      sentAt: null,
+      sentBy: null,
+      respondedAt: null,
+      respondedBy: null,
+      customerFeedback: null,
+      cancellationReason: null,
+      convertedOrderId: null,
+      convertedAt: null,
+      history: [
+        {
+          revision: 1,
+          fromStatus: null,
+          toStatus: "DRAFT",
+          reason: null,
+          changedAt: instantFromNow(-2),
+          changedBy: WF02_USERS.sales,
+        },
+      ],
+      createdAt: instantFromNow(-2),
+      createdBy: WF02_USERS.sales,
+      version: 0,
+    },
   ];
 }
 
@@ -399,6 +454,10 @@ export function quoteView(quote: MockQuote) {
       priced: moq !== null,
       moq,
       tiers: line.tiers,
+      // BE-API F3: the carton price read back = unit price at the line's cartons × units per carton.
+      cartonPrice: proposedPrice === null ? null : proposedPrice * line.unitsPerCarton,
+      acceptedCartonPrice:
+        line.acceptedUnitPrice === null ? null : line.acceptedUnitPrice * line.unitsPerCarton,
       proposedUnitPrice: proposedPrice,
       proposedLineTotal: proposedNet,
       acceptedCartons: line.acceptedCartons,
@@ -442,6 +501,7 @@ export function quoteView(quote: MockQuote) {
       quote.lines.every((line) => line.shippingSurchargePerCarton != null),
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
+    sourceRequestId: quote.sourceRequestId ?? null,
     lines,
     fees,
     priced: quote.lines.every((line) => line.tiers.length > 0),

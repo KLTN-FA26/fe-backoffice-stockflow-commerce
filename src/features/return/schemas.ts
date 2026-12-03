@@ -327,6 +327,8 @@ export const expectedCartonDtoSchema = z.object({
   scanned: z.boolean(),
   /** WF-05 Q-11 / TH-3: đã về trên một phiếu khác đã xác nhận (chuyến / kiện trước) — không phải thùng thiếu. */
   receivedEarlier: z.boolean().nullish(),
+  /** WF-05 giao lại (2026-12-02): nơi thùng về — khu cách ly, hoặc khu xuất hàng ban đầu của chính thùng. */
+  returnLocationCode: z.string().nullish(),
 });
 
 /**
@@ -366,6 +368,8 @@ export const returnReceiptDtoSchema = z.object({
   rmaNumber: z.string().nullish(),
   quarantineLocationId: z.string().nullish(),
   quarantineLocationCode: z.string().nullish(),
+  /** WF-05 giao lại (2026-12-02): hãng hoàn về vì lý do Sale quyết định → về khu xuất hàng ban đầu, không cách ly. */
+  returnsToDispatchOrigin: z.boolean().nullish(),
   note: z.string().nullish(),
   receivedAt: z.string().nullish(),
   receivedBy: z.string().nullish(),
@@ -463,6 +467,8 @@ export const returnedShipmentDtoSchema = z
     warehouseId: z.string(),
     status: z.string(),
     packageCount: z.number().int(),
+    /** Lý do giao thất bại (docs 09 §4.3 bước 3): LOST / DAMAGED là lỗi hãng — vào khu cách ly như cũ. */
+    failureReason: z.string().nullish(),
   })
   .loose();
 export const returnedShipmentPageDtoSchema = bePageSchema(returnedShipmentDtoSchema);

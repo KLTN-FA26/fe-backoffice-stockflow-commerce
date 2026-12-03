@@ -76,8 +76,6 @@ describe("product transition errors", () => {
     ["PRODUCT_SKU_REQUIRED", PRODUCT_ERROR_MESSAGES.skuRequired],
     // BE ProductPublicationAdapter.publish: SP không còn APPROVED / PUBLISHED (vd vừa bị tạm ngưng).
     ["PRODUCT_NOT_APPROVED", PRODUCT_ERROR_MESSAGES.notApproved],
-    // BE CatalogCommerceService.publish: chưa lưu thông tin cửa hàng (không còn điều kiện giá, 13 §4.1).
-    ["CATALOG_LISTING_REQUIRED", PRODUCT_ERROR_MESSAGES.listingRequired],
     // BE Product.requireDetails khi gửi duyệt / duyệt
     ["PRODUCT_DETAILS_REQUIRED", PRODUCT_ERROR_MESSAGES.detailsRequired],
   ])("%s → câu tiếng Việt, không lộ câu tiếng Anh của BE", (code, message) => {

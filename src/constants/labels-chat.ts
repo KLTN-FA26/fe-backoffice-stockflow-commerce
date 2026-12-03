@@ -19,29 +19,39 @@ export const CHAT_CONVERSATION_STATUSES = [
 ] as const;
 export type ChatConversationStatus = (typeof CHAT_CONVERSATION_STATUSES)[number];
 
+/**
+ * CHAT-HOP-DONG D1: every label says who or what is waited on ("Đã giao" collided with goods delivered, 09 / 17).
+ * The enum constants stay; the storefront words its own column of the same table.
+ */
 export const CHAT_STATUS_LABELS = {
-  NEW: "Mới",
-  QUEUED: "Chờ nhận",
-  ASSIGNED: "Đã giao",
+  NEW: "Đang chuyển cho Sale",
+  QUEUED: "Chờ Sale nhận",
+  ASSIGNED: "Chờ Sale trả lời",
   ACTIVE: "Đang trao đổi",
-  WAITING_ON_CUSTOMER: "Chờ khách",
-  WAITING_ON_INTERNAL: "Chờ nội bộ",
-  ESCALATED: "Đã chuyển cấp",
+  WAITING_ON_CUSTOMER: "Chờ khách phản hồi",
+  WAITING_ON_INTERNAL: "Chờ bộ phận khác",
+  ESCALATED: "Chờ quản lý xử lý",
   RESOLVED: "Đã giải quyết",
-  REOPENED: "Mở lại",
-  AUTO_CLOSED: "Tự đóng",
-  CLOSED: "Đã đóng",
+  REOPENED: "Khách mở lại, chờ Sale",
+  AUTO_CLOSED: "Tự đóng (khách không phản hồi)",
+  CLOSED: "Đã đóng hẳn",
 } as const satisfies Record<ChatConversationStatus, string>;
 
-/** Khoá status-map để lấy tone cho chấm trạng thái (không tự tô màu). */
+/** D1 derived label: a CLOSED conversation with `mergedIntoId`. */
+export const CHAT_MERGED_STATUS_LABEL = "Đã gộp vào hội thoại khác";
+
+/**
+ * Status-map key whose tone is the D1 tone of each status (no new colour): neutral, warning, info, positive, neutral,
+ * warning, danger, positive, info, muted, muted.
+ */
 export const CHAT_STATUS_TONE_KEY = {
   NEW: "Draft",
   QUEUED: "On Hold",
   ASSIGNED: "Sent",
-  ACTIVE: "Sent",
-  WAITING_ON_CUSTOMER: "Pending Payment",
-  WAITING_ON_INTERNAL: "On Hold",
-  ESCALATED: "Exception",
+  ACTIVE: "Active",
+  WAITING_ON_CUSTOMER: "Pending",
+  WAITING_ON_INTERNAL: "Waiting on Internal",
+  ESCALATED: "Disputed",
   RESOLVED: "Completed",
   REOPENED: "Sent",
   AUTO_CLOSED: "Closed",
@@ -66,6 +76,10 @@ export const CHAT_CARD_LABELS: Readonly<Record<string, string>> = {
   ORDER_STATUS: "Trạng thái đơn",
   PRODUCTION_PROGRESS: "Tiến độ sản xuất",
   CSAT_SURVEY: "Đánh giá hỗ trợ",
+  // CHAT-HOP-DONG D11: after-sales cards (read-only for both sides; the order module decides)
+  CANCELLATION_REQUEST: "Yêu cầu huỷ đơn",
+  RETURN_REQUEST: "Yêu cầu trả hàng",
+  DELIVERY_FAILURE: "Giao không thành công",
 };
 
 /** BE `CardState`. */
@@ -81,28 +95,45 @@ export const CHAT_CARD_STATE_LABELS: Readonly<Record<string, string>> = {
 /** BE `ContextKind` → nhãn chứng từ. */
 export const CHAT_CONTEXT_LABELS: Readonly<Record<string, string>> = {
   PRODUCT: "Sản phẩm",
+  VARIANT: "Quy cách",
   CUSTOMER_SKU: "SKU riêng",
   DESIGN: "Thiết kế",
   DESIGN_PROJECT: "Dự án thiết kế",
   QUOTE: "Báo giá",
   ORDER: "Đơn hàng",
   CONTRACT: "Hợp đồng",
-  PRODUCTION_ORDER: "Lệnh sản xuất",
+  // F18: the glossary's name; "lệnh sản xuất" is the old, different concept
+  PRODUCTION_ORDER: "Đơn sản xuất",
   EINVOICE: "Hoá đơn điện tử",
 };
 
+/** Trạng thái ngữ cảnh VARIANT (BE `ContextResolver`, kltn-docs 16 — chat theo quy cách trên sàn, chốt 2026-12-02). */
+export const CHAT_VARIANT_CONTEXT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  PUBLISHED: "Đang trên sàn",
+  UNLISTED: "Không còn trên sàn",
+};
+
 /**
- * Bộ lọc hộp thư (S1): tất cả / của tôi / hàng chờ (chưa ai nhận) / quá hạn. Mỗi phạm vi trừ `all` là một cờ BE cùng tên
- * (`mine`, `unassigned`, `overdue` = true). "Tất cả" chỉ cho người giám sát chat (`chat-supervision:READ`, HOP-DONG-API-1
- * §E3): người khác chỉ đọc hội thoại của khách mình (BE lọc), nên phạm vi mặc định của họ là "Của tôi".
+ * Inbox scopes (S1; CHAT-HOP-DONG §4.2): Của tôi · Hàng chờ · Quá hạn · Được nhắc · Đã hẹn · Tất cả. `mine`,
+ * `unassigned`, `overdue` are BE flags of the same name; `mentions` is `mentioned=true` (D12.5) and `snoozed` is
+ * `snoozed=ONLY` (D8). "Tất cả" only for a chat supervisor (`chat-supervision:READ`, HOP-DONG-API-1 §E3).
  */
-export const CHAT_INBOX_SCOPES = ["all", "mine", "unassigned", "overdue"] as const;
+export const CHAT_INBOX_SCOPES = [
+  "mine",
+  "unassigned",
+  "overdue",
+  "mentions",
+  "snoozed",
+  "all",
+] as const;
 export type ChatInboxScope = (typeof CHAT_INBOX_SCOPES)[number];
 export const CHAT_INBOX_SCOPE_LABELS = {
-  all: "Tất cả",
   mine: "Của tôi",
   unassigned: "Hàng chờ",
   overdue: "Quá hạn",
+  mentions: "Được nhắc",
+  snoozed: "Đã hẹn",
+  all: "Tất cả",
 } as const satisfies Record<ChatInboxScope, string>;
 
 /**
@@ -145,15 +176,19 @@ export const CHAT_SEARCH_MIN = 2;
 export const CHAT_SEARCH_MAX = 200;
 
 /**
- * Chứng từ Sale gắn được vào hội thoại (S13, 16 BR-02) — chọn trong hồ sơ khách (S16), không gõ mã tay.
- * Thứ tự = thứ tự trong ô chọn.
+ * Documents Sales attach to a conversation (S13, 16 BR-02): all nine BE `ContextKind`s (F17, D12.6), picked from
+ * `GET /chat/customers/{id}/documents`, never typed. Order = order of the kind picker.
  */
 export const CHAT_ATTACHABLE_CONTEXTS = [
-  "QUOTE",
   "ORDER",
+  "QUOTE",
   "CONTRACT",
   "PRODUCTION_ORDER",
   "DESIGN",
+  "DESIGN_PROJECT",
+  "CUSTOMER_SKU",
+  "PRODUCT",
+  "EINVOICE",
 ] as const;
 export type ChatAttachableContext = (typeof CHAT_ATTACHABLE_CONTEXTS)[number];
 
@@ -181,17 +216,17 @@ export const CHAT_REALTIME_LABELS = {
  */
 export const CHAT_STATUS_MOVE_LABELS = {
   ACTIVE: "Tiếp tục trao đổi",
-  WAITING_ON_CUSTOMER: "Chuyển sang chờ khách",
-  WAITING_ON_INTERNAL: "Chuyển sang chờ nội bộ",
-  ESCALATED: "Chuyển cấp cho quản lý…",
-  RESOLVED: "Đánh dấu đã giải quyết…",
+  WAITING_ON_CUSTOMER: "Chờ khách phản hồi",
+  WAITING_ON_INTERNAL: "Hỏi bộ phận khác…",
+  ESCALATED: "Chuyển quản lý…",
+  RESOLVED: "Đã giải quyết",
 } as const satisfies Partial<Record<ChatConversationStatus, string>>;
 export const CHAT_STATUS_MENU_LABELS = {
   trigger: "Đổi trạng thái",
   resolveTitle: "Đánh dấu hội thoại đã giải quyết?",
   resolveDescription:
-    "Hội thoại sẽ kết thúc và khách được mời đánh giá. Khách vẫn mở lại được trong thời gian ngắn sau đó.",
-  resolveConfirm: "Đánh dấu đã giải quyết",
+    "Hội thoại kết thúc, câu hỏi nội bộ còn mở được rút và khách được mời đánh giá. Khách vẫn mở lại được trong thời gian ngắn sau đó.",
+  resolveConfirm: "Đã giải quyết",
 } as const;
 
 /** BO-UX-43: ô soạn nói rõ tin đi đâu — bằng chữ và biểu tượng, không chỉ bằng màu. */
@@ -199,14 +234,14 @@ export const CHAT_COMPOSER_LABELS = {
   modeGroup: "Loại tin",
   replyMode: "Trả lời khách",
   noteMode: "Ghi chú nội bộ",
-  replyBanner: "Đang trả lời khách — khách sẽ đọc được tin này.",
-  noteBanner: "Ghi chú nội bộ — chỉ nhân viên thấy, khách không thấy.",
+  replyBanner: "Khách sẽ đọc được tin này.",
+  noteBanner: "Ghi chú nội bộ — khách không thấy.",
   replyField: "Tin nhắn cho khách",
   noteField: "Ghi chú nội bộ",
-  replyPlaceholder: "Nhập tin nhắn cho khách…",
-  notePlaceholder: "Ghi chú cho đồng nghiệp — gõ @ để nhắc tên",
+  replyPlaceholder: "Trả lời khách — khách sẽ đọc được tin này…",
+  notePlaceholder: "Ghi chú nội bộ — khách không thấy, gõ @ để nhắc đồng nghiệp…",
   sendReply: "Gửi cho khách",
-  sendNote: "Lưu ghi chú nội bộ",
+  sendNote: "Lưu ghi chú",
   mentionInReply:
     "Tin này sẽ gửi cho khách nhưng có @nhắc đồng nghiệp. Bạn định viết ghi chú nội bộ?",
   switchToNote: "Chuyển sang ghi chú nội bộ",
@@ -238,6 +273,11 @@ export const CHAT_CARD_ACTED_LABELS: Readonly<Record<string, string>> = {
   PAYMENT_REMINDER: "Đã thanh toán",
   SAMPLE_APPROVAL: "Khách đã trả lời",
   CSAT_SURVEY: "Khách đã đánh giá",
+  // D11 state mapping: APPROVED / RESOLVED / REDELIVERED / ARRIVED → ACTED
+  CANCELLATION_REQUEST: "Đã duyệt huỷ",
+  RETURN_REQUEST: "Đã hoàn tất trả hàng",
+  DELIVERY_FAILURE: "Đã giao lại",
+  PRODUCTION_PROGRESS: "Hàng đã về đủ",
 };
 
 /**

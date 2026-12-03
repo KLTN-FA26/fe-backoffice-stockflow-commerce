@@ -18,10 +18,9 @@ export const ORDER_CONTRACT_LABELS = {
    * (docs 15 BR-12, 18 BR-03; BE `SalesContractService.send`).
    */
   sendRefused: {
-    CUSTOMER_NOT_ACTIVE:
-      "Khách hàng chưa ở trạng thái Hoạt động nên chưa gửi được hợp đồng mới. Khách chờ kích hoạt thì gửi lại lời mời kích hoạt; khách bị chặn hoặc đã đóng thì nhờ Quản lý kinh doanh gỡ chặn hoặc mở lại. Xong thì gửi lại hợp đồng.",
+    CUSTOMER_NOT_ACTIVE: "Khách chưa Hoạt động — kích hoạt / gỡ chặn rồi gửi lại.",
     PAYMENT_SCHEDULE_NEEDS_CREDIT:
-      "Hợp đồng có đợt trả sau giao hàng nhưng khách chưa có hạn mức công nợ do Kế toán duyệt. Nhờ Kế toán cấp hạn mức, hoặc bấm Sửa để đổi đợt đó sang Trước giao. Xong thì gửi lại hợp đồng.",
+      "Khách chưa có hạn mức — nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
   },
   sendRefusedFields: "Huỷ hộp thoại, bấm Sửa để chỉnh rồi gửi lại.",
   /** Hai điều khoản số cuối hợp đồng (S06-8): bắt buộc (dấu *), đơn vị là hậu tố trong ô. */
@@ -45,8 +44,7 @@ export const ORDER_CONTRACT_LABELS = {
    */
   create: {
     title: (orderNumber: string) => `Lập hợp đồng nháp cho đơn ${orderNumber}?`,
-    description:
-      "Hệ thống lập ngay một hợp đồng nháp theo mặc định. Hợp đồng chưa gửi cho khách: bạn xem lại, sửa rồi mới gửi.",
+    description: "Lập bản nháp theo mặc định; chưa gửi khách.",
     total: "Tổng đơn (có thuế)",
     lines: "Số dòng hàng",
     batches: "Lịch giao",
@@ -56,10 +54,38 @@ export const ORDER_CONTRACT_LABELS = {
     confirm: "Lập hợp đồng",
     cancel: "Huỷ",
     /** Ngay sau khi lập: mời xem lại trước khi gửi. */
-    created: (contractNumber: string) =>
-      `Đã lập hợp đồng nháp ${contractNumber}. Xem lại lịch giao và lịch thanh toán bên dưới, xem trước PDF, sửa nếu cần rồi mới gửi cho khách.`,
+    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber} — xem lại rồi gửi.`,
   },
-  history: { show: "Xem lịch sử hợp đồng", hide: "Ẩn lịch sử hợp đồng" },
+  history: { title: "Lịch sử hợp đồng" },
+  /** Khối Hợp đồng (GIAO-DIEN §3.2). */
+  section: {
+    title: "Hợp đồng",
+    none: "Đơn chưa có hợp đồng.",
+    parties: "Các bên",
+    seller: "Bên bán",
+    buyer: "Bên mua",
+    /** L17: `totals.netAmount` = tiền hàng + phí, trước thuế. */
+    net: "Tiền hàng và phí",
+    tax: "Thuế",
+    total: "Tổng có thuế",
+    rounds: "In mẫu miễn phí",
+    returnWindow: "Hạn khiếu nại",
+    sentAt: "Ngày gửi",
+    signedOn: "Ngày ký",
+    customerSignedAt: "Khách ký lúc",
+    signedFile: "File đã ký",
+    cancellationReason: "Lý do huỷ",
+    days: (days: number) => `${days} ngày`,
+    defaultDays: (days: number) => `${days} ngày (mặc định)`,
+    legal: "Nhập thông tin pháp lý",
+  },
+  /** F7 / L14: người ký điền sẵn từ người đại diện; cảnh báo mềm, không chặn. */
+  signers: {
+    bothRequired: "Nhập cả họ tên và chức vụ (để trống cả hai = người đại diện)",
+    titleLooksLikeName: "Chức vụ trông giống tên người — kiểm lại",
+    sellerWithoutAuthorization: "Người ký không phải người đại diện — ghi số giấy uỷ quyền",
+    representative: (name: string) => `Người đại diện: ${name}`,
+  },
   /**
    * bo-20: công nợ của khách cạnh lịch thanh toán (BE `GET /orders/credit-position/{customerId}`) — phần trả sau giao của
    * hợp đồng này cộng dư nợ so với hạn mức, như BE kiểm khi gửi (15 BR-10, BR-11).
@@ -71,10 +97,8 @@ export const ORDER_CONTRACT_LABELS = {
     exposure: "Dư nợ hiện tại",
     deferred: "Hợp đồng này trả sau giao",
     remaining: "Còn lại sau hợp đồng",
-    over: (amount: string) =>
-      `Vượt hạn mức ${amount}: bấm gửi thì hợp đồng phải chờ Kế toán duyệt tín dụng rồi mới tới khách.`,
-    overdue: (amount: string) =>
-      `Khách đang có khoản quá hạn ${amount}: hợp đồng có đợt trả sau giao phải chờ Kế toán duyệt rồi mới tới khách.`,
+    over: (amount: string) => `Vượt hạn mức ${amount} — gửi sẽ chờ Kế toán duyệt`,
+    overdue: (amount: string) => `Khách có ${amount} quá hạn — gửi sẽ chờ Kế toán duyệt`,
     loading: "Đang tải công nợ của khách…",
     error: "Không tải được công nợ của khách.",
     retry: "Thử lại",
@@ -86,11 +110,6 @@ export const ORDER_CONTRACT_LABELS = {
   batchPlan: {
     mismatch: (planned: number, scheduled: number) =>
       `Báo giá dự kiến ${planned} đợt, hợp đồng có ${scheduled} đợt`,
-    editHint:
-      "Phí vận chuyển của báo giá tính cho số đợt đó. Kiểm tra lại lịch giao (bấm Sửa) trước khi gửi.",
-    prefill: (planned: number) => `Tạo ${planned} dòng đợt giao`,
-    prefillHint:
-      "Thay lịch giao đang sửa bằng các dòng đợt trống (chưa có cửa sổ, 0 thùng) để bạn điền số thùng từng đợt.",
-    sendHint: "Vẫn gửi được; khách nhận hợp đồng với lịch giao như đang có.",
+    prefill: (planned: number) => `Tạo ${planned} đợt`,
   },
 } as const;

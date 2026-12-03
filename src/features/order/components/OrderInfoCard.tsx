@@ -5,9 +5,10 @@ import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, ORDER_DELIVERY_FAILURE_LABELS } 
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
+import { shippingWarehouseOf } from "../flow-selectors";
 import { canChangeShippingAddress } from "../shipping-address";
 
-import { orderLifecycle } from "./order-lifecycle-steps";
+import { useOrderLifecycle } from "./useOrderLifecycle";
 
 import { OrderShippingAddressAction } from "./OrderShippingAddressAction";
 
@@ -36,7 +37,8 @@ const MILESTONES = [
  * thất bại. Mã đơn, trạng thái và thao tác nằm ở header.
  */
 export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
-  const flow = orderLifecycle(order.status);
+  const flow = useOrderLifecycle(order, can);
+  const warehouse = shippingWarehouseOf(order);
   const milestones = MILESTONES.filter(([key]) => order[key]);
   const footer =
     milestones.length > 0 || order.deliveryFailureReason ? (
@@ -68,7 +70,14 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
   return (
     <ProfileFrame
       label="Hồ sơ đơn hàng"
-      head={<LifecycleSteps label="Vòng đời đơn hàng" steps={flow.steps} current={flow.current} />}
+      head={
+        <LifecycleSteps
+          label="Vòng đời đơn hàng"
+          steps={flow.steps}
+          current={flow.current}
+          alerts={flow.alerts}
+        />
+      }
       footer={footer}
     >
       <ProfileFact label="Khách hàng">
@@ -124,17 +133,18 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
         )}
       </ProfileFact>
       <ProfileFact label="Kho xuất">
-        {/* Issue #286: tên + mã kho BE kèm trên đơn — không tải cả danh mục kho, người thiếu quyền đọc kho vẫn thấy tên */}
-        {order.warehouseId ? (
+        {/* L1: kho Sale đã chọn (BE `shippingWarehouse*`); BE cũ chưa trả thì kho đã release (issue #286). Tên + mã BE kèm
+            trên đơn — không tải cả danh mục kho, người thiếu quyền đọc kho vẫn thấy tên. */}
+        {warehouse.id ? (
           <>
             <span className="block truncate">
-              {order.warehouseName ?? order.warehouseCode ?? (
+              {warehouse.name ?? warehouse.code ?? (
                 <span className="text-ink-secondary">Đã chọn kho xuất</span>
               )}
             </span>
-            {order.warehouseName && order.warehouseCode && (
+            {warehouse.name && warehouse.code && (
               <span className="text-ink-secondary block font-[family-name:var(--font-mono)] text-xs font-normal">
-                {order.warehouseCode}
+                {warehouse.code}
               </span>
             )}
           </>

@@ -9,19 +9,44 @@ export const QUOTE_FORM_LABELS = {
     search: "Gõ tên sản phẩm hoặc mã SKU…",
     none: "Không có sản phẩm khớp.",
   },
-  addLine: {
-    label: "Thêm dòng",
-    /** Dòng dưới nút khi không thêm được (R7). */
-    noSkuLeft: "Còn thiếu: SKU riêng khác của khách để báo giá (mỗi SKU một dòng).",
+  /** F2 (03/12/2026): a line drawn from the customer's request keeps its SKU (the design the customer fixed). */
+  skuLocked: "Theo yêu cầu báo giá của khách",
+  /** The quote lines as one table (GIAO-DIEN §1.2). */
+  lines: {
+    title: "Dòng hàng",
+    caption: "Các dòng báo giá",
+    no: "#",
+    cartons: "Thùng",
+    cartonsOfLine: (lineNo: number) => `Số thùng dòng ${lineNo}`,
+    units: "Cái",
+    check: "Kiểm giá",
+    amount: "Thành tiền",
+    remove: (lineNo: number) => `Xoá dòng ${lineNo}`,
+    actions: "Thao tác",
+    needCustomer: "Chọn khách hàng trước.",
+    noSkus: "Khách chưa có SKU riêng đang bán (SKU cấp khi thiết kế được duyệt).",
   },
   validity: {
-    daysLeft: (days: number) => `Còn ${days} ngày kể từ hôm nay.`,
+    daysLeft: (days: number) => `Còn ${days} ngày`,
   },
-  minCartons: { label: "Số thùng tối thiểu", none: "chưa có", unit: "thùng" },
-  tiers: {
-    from: "Từ số thùng",
-    unitPrice: "Đơn giá một cái",
-    firstIsMinimum: "Bậc đầu là số thùng tối thiểu của báo giá",
+  /** F3 (03/12/2026, option B): Sales type the price of one carton; the BE keeps the unit price. */
+  cartonPrice: {
+    label: "Giá / thùng",
+    unit: "đ/thùng",
+    perUnit: (price: string) => `≈ ${price}/cái`,
+    required: "Nhập giá một thùng",
+    invalid: "Giá một thùng là số nguyên VND ≥ 1",
+    tooLarge: "Giá quá lớn",
+    notDivisible: (unitsPerCarton: string) => `Chưa chia hết cho ${unitsPerCarton} cái/thùng`,
+    pick: (price: string) => `Dùng ${price}`,
+    belowLegacyTier: (cartons: number) =>
+      `Dưới bậc giá cũ từ ${cartons} thùng — nhập giá một thùng`,
+    legacy: "Bậc giá cũ",
+    legacyHint: "Nhập giá một thùng để thay",
+    fromReference: (price: string, source: string) => `Gợi ý ${price} (${source.toLowerCase()})`,
+    noReference: "Chưa có giá tham chiếu",
+    referenceLoading: "Đang tải giá gợi ý…",
+    referenceFailed: "Không tải được giá gợi ý",
   },
   /** Giá tham chiếu dưới ô đơn giá của từng bậc (14 BR-10) — xem trước, BE kiểm lại khi gửi. */
   reference: {
@@ -58,12 +83,25 @@ export const QUOTE_FORM_LABELS = {
       noPrice: "Chưa có giá",
     },
     noSku: "Chưa chọn sản phẩm",
-    threshold: (percent: string) =>
-      `Bậc giá thấp hơn giá tham chiếu quá ${percent}%, hoặc chưa có giá tham chiếu, thì báo giá chờ Quản lý kinh doanh duyệt trước khi đến khách.`,
-    note: "Giá cuối cùng do hệ thống tính khi lưu; số trên form chỉ để xem trước.",
+    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần QLKD duyệt`,
     saveAndSend: "Lưu và gửi khách",
     saveAndSendForApproval: "Lưu và gửi duyệt giá",
-    saveAndSendHint: "Lưu nháp rồi mở hộp xác nhận gửi với tổng tiền hệ thống đã tính.",
+  },
+  /** Section titles of the form, in entry order (GIAO-DIEN §1.2). */
+  sections: {
+    customer: "Khách & giao hàng",
+    freight: "Vận chuyển & phí",
+    terms: "Điều khoản",
+  },
+  /** Totals under the lines table — a preview; the BE figures are final. */
+  totals: {
+    title: "Tạm tính",
+    subtotal: "Tiền hàng",
+    fees: "Phí",
+    tax: "Thuế",
+    total: "Tổng có thuế",
+    notPriced: "chưa đủ giá",
+    taxOnSave: "tính khi lưu",
   },
   /** Another user saved the quote meanwhile (WF-02 N2): nothing of this form was saved. */
   staleNotice: {
@@ -72,7 +110,6 @@ export const QUOTE_FORM_LABELS = {
   },
   skuLoad: {
     failed: "Không tải được SKU riêng của khách.",
-    next: "Bấm Thử lại; vẫn lỗi thì tải lại trang hoặc báo quản trị hệ thống.",
     retry: "Thử lại",
   },
   nextStep: {
@@ -101,11 +138,8 @@ export const QUOTE_FORM_LABELS = {
   deliveryPlan: {
     batches: "Số đợt giao dự kiến",
     batchesUnit: "đợt",
-    batchesHint:
-      "Từ 1 đến 20 đợt; mỗi đợt ước tính xe riêng. Hợp đồng lập sau được gợi ý đúng số đợt này.",
     batchesInvalid: "Số đợt giao từ 1 đến 20",
     province: "Tỉnh / thành giao",
-    provinceHint: "Chưa chọn địa chỉ: ước tính thử theo tỉnh / thành. Gửi khách cần địa chỉ giao.",
     provincePlaceholder: "Chọn tỉnh / thành",
     provinceSearch: "Gõ tên tỉnh / thành…",
     provinceLoading: "Đang tải danh sách tỉnh / thành…",
@@ -126,7 +160,6 @@ export const QUOTE_FORM_LABELS = {
     noAccess: "Bạn không xem được sổ địa chỉ của khách.",
     needCustomer: "Chọn khách hàng trước.",
     add: "Thêm địa chỉ mới",
-    hint: "Hỏi khách muốn giao ở đâu; khách chấp nhận báo giá là chốt địa chỉ này.",
     removedFromBook: "đã xoá khỏi sổ địa chỉ",
   },
   /** VC-7: a new address typed on the quote and saved into the customer's address book (`POST /customers/{id}/addresses`). */
@@ -167,12 +200,12 @@ export const QUOTE_FORM_LABELS = {
     loading: "Đang tải danh sách kho…",
     failed: "Không tải được danh sách kho.",
     noAccess: "Bạn không xem được danh sách kho.",
-    hint: "Chỉ để tính tuyến vận chuyển; kho xuất thật chọn sau khi ký hợp đồng.",
+    hint: "Chỉ để ước tính phí vận chuyển",
   },
   /** VC-10: cartons of each line in each planned batch (HOP-DONG-API §1.2). */
   batchGrid: {
     title: "Số thùng từng đợt",
-    hint: "Mặc định chia đều; sửa từng ô nếu khách muốn nhận khác. Đổi số thùng của dòng hoặc số đợt thì chia đều lại.",
+    hint: "Mặc định chia đều",
     line: "Dòng",
     cartons: "Thùng",
     batch: (n: number) => `Đợt ${n}`,
@@ -190,8 +223,9 @@ export const QUOTE_FORM_LABELS = {
   },
   /** The fees card: plate fees typed, the shipping fee derived (VC-1, HOP-DONG-API §1.6). */
   fees: {
-    shippingDerived:
-      "Tổng phụ phí vận chuyển / thùng × số thùng của các dòng — nhập phụ phí ở khung Phí vận chuyển.",
+    shippingDerived: "= Σ phụ phí/thùng × thùng",
+    plateHint: "0 = miễn phí",
+    plateLater: "Phí khuôn hiện sau khi lưu nháp",
     shippingMissing: (count: number) => `chưa đủ phụ phí (${count} dòng chưa nhập)`,
     shippingNone: "không thu",
     /** O-13: a draft saved by the old form with a typed shipping fee and no surcharge yet. */

@@ -72,7 +72,7 @@ describe("QuoteDetailWithAssistant — 'Soát giá (trợ lý)'", () => {
 
   it("cờ tắt → màn báo giá như cũ, không lệnh /assistant", async () => {
     const { get } = render(false);
-    await screen.findByRole("table", { name: "Các dòng của báo giá" });
+    await screen.findByRole("heading", { name: "Dòng báo giá" });
     await pause();
     expect(screen.queryByRole("region", { name: "Soát giá (trợ lý)" })).not.toBeInTheDocument();
     expect(assistantCalls(get)).toBe(0);

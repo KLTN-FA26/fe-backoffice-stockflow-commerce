@@ -2,7 +2,7 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ORDER_FINANCE_LABELS } from "@/constants";
+import { ORDER_DETAIL_TAB_LABELS, ORDER_FINANCE_LABELS } from "@/constants";
 
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
@@ -25,20 +25,29 @@ import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
 import type { Order } from "../types";
 
-export const ORDER_DETAIL_TABS = ["contract", "delivery", "payment", "returns", "history"] as const;
+export const ORDER_DETAIL_TABS = ["contract", "delivery", "returns", "history"] as const;
 type TabKey = (typeof ORDER_DETAIL_TABS)[number];
-const LABEL: Record<TabKey, string> = {
-  contract: "Hợp đồng",
-  delivery: "Giao hàng",
-  payment: "Thanh toán",
-  returns: "Trả hàng & huỷ",
-  history: "Lịch sử",
-};
+
+/** Trước khi đơn xác nhận, việc đang làm là hợp đồng + đợt khi ký; giữ công nợ cũng xảy ra lúc ký (docs 15 BR-06). */
+const BEFORE_CONFIRMED: readonly Order["status"][] = [
+  "Draft",
+  "Pending Contract",
+  "Pending Payment",
+];
+
+/** Tab mặc định theo giai đoạn của đơn (GIAO-DIEN §4.2): trước xác nhận → hợp đồng, từ xác nhận → giao hàng. */
+export function defaultOrderTab(order: Pick<Order, "status" | "holdReason">): TabKey {
+  const contractStage =
+    BEFORE_CONFIRMED.includes(order.status) ||
+    (order.status === "On Hold" && order.holdReason === "CREDIT");
+  return contractStage ? "contract" : "delivery";
+}
 
 /**
- * Các nhóm việc của đơn gom thành tab dưới bảng dòng hàng, như trang chi tiết sản phẩm (backoffice-erp-ui B12) — tab
- * đang chọn trên URL `?tab=`. "Hợp đồng" là tab đầu và mặc định (việc tiếp theo của đơn nháp, link "Lập hợp đồng" neo
- * `#contract`). Mỗi khối vẫn tự ẩn / hiện theo giai đoạn và quyền như trước; thẻ kho / giao hàng chỉ có sau hợp đồng.
+ * Các nhóm việc của đơn gom thành 4 tab theo việc dưới bảng dòng hàng (GIAO-DIEN §4.2, backoffice-erp-ui B12) — tab đang
+ * chọn trên URL `?tab=`, mặc định theo giai đoạn của đơn. Hợp đồng và thanh toán chung một tab (lịch thanh toán của hợp
+ * đồng đặt cạnh các đợt đã thu, không phải chuyển tab để đối chiếu). Mỗi khối vẫn tự ẩn / hiện theo giai đoạn và quyền như
+ * trước; thẻ kho / giao hàng chỉ có sau hợp đồng.
  */
 export function OrderDetailTabs({
   order,
@@ -58,22 +67,36 @@ export function OrderDetailTabs({
   /** Khối "Trả hàng" do chỗ ghép truyền vào (`returns-slot.ts`). */
   returns: ReactNode;
 }) {
+  const fallback = defaultOrderTab(order);
   const [tab, setTab] = useQueryState(
     "tab",
-    parseAsStringLiteral(ORDER_DETAIL_TABS).withDefault("contract"),
+    parseAsStringLiteral(ORDER_DETAIL_TABS).withDefault(fallback),
   );
   return (
     <>
       <PageTabs
-        tabs={ORDER_DETAIL_TABS.map((value) => ({ value, label: LABEL[value] }))}
+        tabs={ORDER_DETAIL_TABS.map((value) => ({ value, label: ORDER_DETAIL_TAB_LABELS[value] }))}
         value={tab}
-        onChange={(next) => void setTab(next === "contract" ? null : next)}
+        onChange={(next) => void setTab(next === fallback ? null : next)}
         idPrefix="order-detail"
         ariaLabel="Thông tin đơn hàng"
       />
       <PageTabPanel idPrefix="order-detail" value={tab}>
         <div className="space-y-5">
-          {tab === "contract" && <OrderContractSection order={order} can={can} />}
+          {tab === "contract" && (
+            <>
+              <OrderContractSection order={order} can={can} />
+              <OrderFinanceCard order={order} can={can} />
+              {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
+              {fulfilmentStage ? (
+                settlement
+              ) : (
+                <p className="text-ink-tertiary text-[0.8125rem]">
+                  {ORDER_FINANCE_LABELS.settlementBeforeContract}
+                </p>
+              )}
+            </>
+          )}
           {tab === "delivery" && (
             <>
               <DeliverySchedulePanel order={order} can={can} />
@@ -94,19 +117,6 @@ export function OrderDetailTabs({
                   <OrderShipments order={order} />
                   <OrderDeliveryDocuments orderId={order.orderId} />
                 </>
-              )}
-            </>
-          )}
-          {tab === "payment" && (
-            <>
-              <OrderFinanceCard order={order} can={can} />
-              {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
-              {fulfilmentStage ? (
-                settlement
-              ) : (
-                <p className="text-ink-tertiary text-[0.8125rem]">
-                  {ORDER_FINANCE_LABELS.settlementBeforeContract}
-                </p>
               )}
             </>
           )}

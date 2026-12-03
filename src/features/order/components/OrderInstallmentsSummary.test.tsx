@@ -59,7 +59,7 @@ async function renderOrder(permissions: readonly PermissionCode[], installments:
 const block = () => screen.getByRole("heading", { name: "Thanh toán" }).closest("section")!;
 
 // Các khối được kiểm nằm ở tab "payment" của trang chi tiết đơn (`OrderDetailTabs`)
-openOrderDetailTabInFile("payment");
+openOrderDetailTabInFile("contract");
 
 describe("Khối Thanh toán — các đợt thanh toán của đơn", () => {
   it("D50: BE báo feeBorneByCompany > 0 → dòng 'Phí do công ty chịu' với số tiền; 0 thì không có dòng", async () => {

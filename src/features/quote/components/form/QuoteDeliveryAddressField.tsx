@@ -72,7 +72,7 @@ export function QuoteDeliveryAddressField({
         ? L.empty
         : !value && savedText
           ? savedText
-          : L.hint;
+          : undefined;
 
   return (
     <FormField id={ID} label={L.label} error={error} hint={hint} className="md:col-span-2">
@@ -107,7 +107,11 @@ export function QuoteDeliveryAddressField({
             onClear={() => form.setValue("deliveryAddressId", "", DIRTY)}
             disabled={!customerId || !canRead}
             hasError={!!error}
-            describedBy={[error ? `${ID}-error` : null, `${ID}-hint`].filter(Boolean).join(" ")}
+            describedBy={
+              [error ? `${ID}-error` : null, hint ? `${ID}-hint` : null]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
           />
         </div>
         {customerId && (

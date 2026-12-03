@@ -18,6 +18,7 @@ import { AUTH_API_BASE, AUTH_PATHS } from "@/constants/auth";
 import { PERMISSION_QUERY } from "@/constants/permissions";
 
 import { api } from "./client";
+import { mockWorkDayResponse } from "./mock-work-day";
 
 import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import type { LegacyPaginatedResponse, PaginatedResponse } from "./query-factory";
@@ -176,8 +177,11 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
   const url = config.url ?? "/";
   const method = (config.method ?? "GET").toUpperCase();
 
+  // Ngày mẫu của "Việc của bạn" (`?mockDay=busy|empty`) — chỉ lệnh đếm của trang, tắt thì không làm gì; đứng trước
+  // khớp route vì vài hàng chờ chưa có route mock
+  const workDay = mockWorkDayResponse(method, withQueryString(config).url ?? url);
   const matched = matchRoute(method, url);
-  if (!matched) {
+  if (!matched && !workDay) {
     console.warn(`[mock-adapter] No handler for ${method} ${url}`);
     return settleMockResponse({ status: 404, data: { message: "Not found" }, headers: {} }, config);
   }
@@ -200,6 +204,9 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
       config,
     );
   }
+
+  if (workDay || !matched)
+    return settleMockResponse(workDay ?? { status: 404, data: null, headers: {} }, config);
 
   // Handler nhận config có query string (axios không tự serialize cho custom
   // adapter) + URL params đã match.
@@ -269,7 +276,6 @@ export function activateMockAdapter(): void {
     import("./mock-routes-refunds"),
     import("./mock-routes-attributes"),
     import("./mock-routes-product-attributes"),
-    import("./mock-routes-product-commerce"),
     import("./mock-routes-print-configs"),
     import("./mock-routes-inventory"),
     import("./mock-routes-inventory-items"),
@@ -290,6 +296,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-putaway-trips"),
     import("./mock-routes-freight"),
     import("./mock-routes-assistant"),
+    import("./mock-routes-work-queue"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -308,7 +315,6 @@ export function activateMockAdapter(): void {
       { registerRefundMockRoutes },
       { registerAttributeMockRoutes },
       { registerProductAttributeMockRoutes },
-      { registerProductCommerceMockRoutes },
       { registerPrintConfigMockRoutes },
       { registerInventoryMockRoutes },
       { registerInventoryItemMockRoutes },
@@ -329,8 +335,11 @@ export function activateMockAdapter(): void {
       { registerPutawayTripMockRoutes },
       { registerFreightMockRoutes },
       { registerAssistantMockRoutes },
+      { registerWorkQueueMockRoutes },
     ]) => {
       registerAllMockRoutes();
+      // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
+      registerWorkQueueMockRoutes();
       // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
       registerFreightMockRoutes();
       registerPutawayMockRoutes();
@@ -358,7 +367,6 @@ export function activateMockAdapter(): void {
       registerRefundMockRoutes();
       registerAttributeMockRoutes();
       registerProductAttributeMockRoutes();
-      registerProductCommerceMockRoutes();
       registerPrintConfigMockRoutes();
       registerInventoryMockRoutes();
       registerInventoryItemMockRoutes();

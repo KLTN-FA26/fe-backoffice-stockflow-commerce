@@ -12,6 +12,7 @@ import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
   CHAT_PERMISSIONS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_ADDRESS_PERMISSIONS,
@@ -19,6 +20,7 @@ import {
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
@@ -54,6 +56,7 @@ import {
   PO_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   PUTAWAY_TASK_PERMISSIONS,
   PUTAWAY_TRIP_PERMISSIONS,
   QC_TASK_PERMISSIONS,
@@ -330,6 +333,10 @@ const CHAT_AGENT = Object.values(CHAT_PERMISSIONS).filter(
   (code) => code !== CHAT_PERMISSIONS.supervise && code !== CHAT_PERMISSIONS.superviseRead,
 );
 const CHAT_ALL = Object.values(CHAT_PERMISSIONS);
+// CHAT-HOP-DONG §2.4 (V20270210000300): internal questions to a named colleague — SALES_STAFF, SALES_MANAGER,
+// SYSTEM_ADMIN, ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR. The person asked must hold UPDATE; holding it
+// never lets anyone read a conversation (16 BR-16).
+const CHAT_INTERNAL_REQUESTS = Object.values(CHAT_INTERNAL_REQUEST_PERMISSIONS);
 
 // Yêu cầu báo giá theo dự án — baseline BE V20261111000000: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN đều VIEW_PAGE + READ +
 // UPDATE; V20270130000100 (§3.5) thu UPDATE của SALES_MANAGER (Sale đóng yêu cầu, quản lý chỉ đọc). CREATE là của khách
@@ -392,6 +399,7 @@ const SALES_OWNER_ALL = [
 /** Explicit demo session responses keyed by existing staff IDs, never computed from roles. */
 export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   "USER-ADMIN-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ...Object.values(CONTRACT_ESIGN_PERMISSIONS),
     ...Object.values(SUPPLIER_PERMISSIONS),
     ...Object.values(PO_PERMISSIONS),
@@ -399,6 +407,12 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...CREDIT_ALL,
     CREDIT_PROFILE_READ,
     PRODUCTION_READ,
+    // BE: SYSTEM_ADMIN giữ mọi quyền — gửi đơn sản xuất nháp và duyệt lượt thiết kế (hàng việc kho & sản xuất của
+    // trang chủ, `?view=operations`)
+    PRODUCTION_ORDER_PERMISSIONS.update,
+    // BE-API L5: lịch sản xuất và "Cần lập đơn sản xuất" (`production-schedule:READ`) — SYSTEM_ADMIN giữ mọi quyền
+    ...Object.values(PRODUCTION_SCHEDULE_PERMISSIONS),
+    DESIGN_PERMISSIONS.approve,
     CONTRACT_READ,
     DELIVERY_SCHEDULE_READ,
     ...SALES_WF4_EXTRA,
@@ -485,6 +499,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   ],
   // ACCOUNTANT: xem danh sách / chi tiết đơn (BE PR #148 "ACCREAD"); KHÔNG có hàng chờ yêu cầu huỷ
   "USER-ACC-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     SUPPLIER_PERMISSIONS.viewPage,
     SUPPLIER_PERMISSIONS.read,
     ORDER_PERMISSIONS.viewPage,
@@ -522,6 +537,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     CUSTOMER_LOOKUP,
   ],
   "USER-SALE-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -545,6 +561,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-02": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -568,6 +585,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-03": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,

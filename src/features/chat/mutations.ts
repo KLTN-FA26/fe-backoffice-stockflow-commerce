@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
+import { CHAT_MESSAGE_BY_CODE } from "@/constants/labels-chat-actions";
 import { SALES_OWNER_ERROR_CODES } from "@/constants/sales-owner";
 import { fileTooLargeMessage } from "@/constants/upload-limits";
 import { ApiError } from "@/lib/api/error";
@@ -23,9 +24,8 @@ import {
   sendAttachment,
   sendNote,
   sendText,
-  sendTransferDetails,
-  staffCardAction,
 } from "./api";
+import { sendTransferDetails, staffCardAction } from "./api-cards";
 import {
   assignConversation,
   attachContext,
@@ -95,7 +95,8 @@ export const usePreviewCanned = createMutation(previewCannedResponse, {
  * tồn tại — màn không thử lại được, chỉ đưa về hộp thư.
  */
 export function isConversationGone(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 404;
+  // BE (feat/chat-overhaul): without `chat-conversations` permission the answer is 403, not 404 — same notice
+  return error instanceof ApiError && (error.status === 404 || error.status === 403);
 }
 
 /** HOP-DONG-API-1 §B3: người được nhắc không đọc được hội thoại (409, `details.userIds`). */
@@ -111,6 +112,7 @@ export function chatErrorMessage(error: unknown, ownerName?: string | null): str
   const owned = salesOwnerErrorMessage(error, ownerName);
   if (owned) return owned;
   return serverErrorMessage(error, {
+    ...CHAT_MESSAGE_BY_CODE,
     PAYLOAD_TOO_LARGE: fileTooLargeMessage("chatAttachment"),
     CHAT_NOT_ASSIGNEE: "Chỉ người phụ trách hội thoại hoặc người giám sát chat làm được việc này.",
     DESIGN_QUOTE_REQUEST_CLOSED:
@@ -141,6 +143,10 @@ export function mentionNotReaderMessage(names: readonly string[]): string {
  */
 export const CHAT_RELOAD_CODES = [
   "CHAT_NOT_ASSIGNEE",
+  // CHAT-HOP-DONG §3.5: a question already answered / withdrawn, a merge or snooze the conversation no longer allows
+  "CHAT_INTERNAL_REQUEST_CLOSED",
+  "CHAT_MERGE_NOT_ALLOWED",
+  "CHAT_SNOOZE_NOT_ALLOWED",
   // Phòng thủ: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (BE PR #560) — nút đã ẩn trên thẻ đó; thẻ dự án đã đóng
   // nhận CHAT_CARD_ACTION_NOT_ALLOWED. Gặp thì tải lại hội thoại.
   "DESIGN_QUOTE_REQUEST_CLOSED",

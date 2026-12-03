@@ -6,6 +6,8 @@ import { ADMIN_ROUTES } from "@/constants/routes";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { registerMockRoute } from "./mock-adapter";
+import { chatNoticesFor } from "./mock-chat-notices";
+import { currentFlowNotices, resetFlowNoticeMockStore } from "./mock-order-flow-notices";
 import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 import { fail, noContent, ok, pageOf, pathParams, queryOf, typeMismatch } from "./mock-route-utils";
 import { mockGrantsOf } from "./mock-user-grants";
@@ -19,6 +21,7 @@ const inboxes = new Map<string, Notification[]>();
 /** Tests can start from the same seeded dataset without retaining mutations from older tests. */
 export function resetNotificationMockStore() {
   inboxes.clear();
+  resetFlowNoticeMockStore();
 }
 
 const ddMMyyyy = (iso: string) => iso.split("-").reverse().join("/");
@@ -45,26 +48,31 @@ export function installmentOverdueNotice(i: MockInstallment): Notification {
   };
 }
 
-function inbox(): Notification[] | null {
+async function inbox(): Promise<Notification[] | null> {
   const user = useAuthStore.getState().user;
   if (!user || useAuthStore.getState().status !== "authenticated") return null;
   let entries = inboxes.get(user.userId);
   if (!entries) {
     // BE gửi thông báo đợt quá hạn cho người giữ `sales-order-holds:UPDATE` (theo quyền, không theo tên vai trò); mock
-    // dựng từ đợt thanh toán seed đang quá hạn, không bịa số tiền. Tài khoản khác có hộp thư rỗng.
-    entries = !mockGrantsOf(user.userId).has(ORDER_PERMISSIONS.hold)
+    // dựng từ đợt thanh toán seed đang quá hạn, không bịa số tiền.
+    const overdue = !mockGrantsOf(user.userId).has(ORDER_PERMISSIONS.hold)
       ? []
-      : mockInstallments()
-          .filter(overdueOf)
-          .map(installmentOverdueNotice)
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      : mockInstallments().filter(overdueOf).map(installmentOverdueNotice);
+    // CHAT-HOP-DONG D10: chat bell entries (B1–B12) of whoever reads chat or answers internal questions
+    const chat = await chatNoticesFor(user.userId);
+    entries = [...overdue, ...chat].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     inboxes.set(user.userId, entries);
   }
+  // Soát luồng 03/12: thông báo tay đôi mới (theo trạng thái hiện tại của mock đơn) vào đầu hộp thư, mỗi việc một lần
+  const grants = mockGrantsOf(user.userId);
+  const known = new Set(entries.map((item) => item.id));
+  for (const { permission, notice } of await currentFlowNotices(user.userId))
+    if (grants.has(permission) && !known.has(notice.id)) entries.unshift({ ...notice });
   return entries;
 }
 
-function ownInbox(): Notification[] | MockResponseShape {
-  return inbox() ?? fail(401, "UNAUTHORIZED", "Authentication required");
+async function ownInbox(): Promise<Notification[] | MockResponseShape> {
+  return (await inbox()) ?? fail(401, "UNAUTHORIZED", "Authentication required");
 }
 
 function isError(value: Notification[] | MockResponseShape): value is MockResponseShape {
@@ -72,8 +80,8 @@ function isError(value: Notification[] | MockResponseShape): value is MockRespon
 }
 
 export function registerNotificationMockRoutes() {
-  registerMockRoute("GET", NOTIFICATION_API.inbox, (config) => {
-    const entries = ownInbox();
+  registerMockRoute("GET", NOTIFICATION_API.inbox, async (config) => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const query = queryOf(config);
     const pageText = query.get("page") ?? "0";
@@ -94,15 +102,15 @@ export function registerNotificationMockRoutes() {
     });
   });
 
-  registerMockRoute("GET", NOTIFICATION_API.unreadCount, () => {
-    const entries = ownInbox();
+  registerMockRoute("GET", NOTIFICATION_API.unreadCount, async () => {
+    const entries = await ownInbox();
     return isError(entries)
       ? entries
       : ok({ unreadCount: entries.filter((item) => !item.read).length });
   });
 
-  registerMockRoute("POST", NOTIFICATION_API.markAllRead, () => {
-    const entries = ownInbox();
+  registerMockRoute("POST", NOTIFICATION_API.markAllRead, async () => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const updated = entries.filter((item) => !item.read).length;
     for (const item of entries) {
@@ -114,8 +122,8 @@ export function registerNotificationMockRoutes() {
     return ok({ updated });
   });
 
-  registerMockRoute("POST", "/notifications/me/:id/read", (config) => {
-    const entries = ownInbox();
+  registerMockRoute("POST", "/notifications/me/:id/read", async (config) => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const item = entries.find((entry) => entry.id === pathParams(config).id);
     // Another user's id and a nonexistent id are indistinguishable.

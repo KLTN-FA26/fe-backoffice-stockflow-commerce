@@ -7,7 +7,6 @@ import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { ProductAttributesSection } from "./ProductAttributesSection";
 import { ProductCustomerSkus } from "./ProductCustomerSkus";
 import { ProductHistory } from "./ProductHistory";
-import { ProductListingSection } from "./ProductListingSection";
 import { canSeeOpenReferences, ProductOpenReferencesCard } from "./ProductOpenReferencesCard";
 import { ProductPrintAreasSection } from "./ProductPrintAreasSection";
 
@@ -69,15 +68,14 @@ export function ProductDetailTabs({
       />
       <PageTabPanel idPrefix="product-detail" value={current}>
         {/* Mỗi tab là các panel cùng kiểu (thanh tiêu đề + nút thao tác bên phải); bảng không bọc thêm */}
+        {/* Không còn khung slug/SEO của sản phẩm: trang trên cửa hàng là của từng quy cách (kltn-docs 13 chốt lại
+            2026-12-02, Q2) */}
         {current === "attributes" && (
-          <div className="space-y-5">
-            <ProductAttributesSection
-              productId={product.productId}
-              status={product.status}
-              canRead={canReadVariants}
-            />
-            <ProductListingSection productId={product.productId} status={product.status} />
-          </div>
+          <ProductAttributesSection
+            productId={product.productId}
+            status={product.status}
+            canRead={canReadVariants}
+          />
         )}
         {current === "print" && <ProductPrintAreasSection product={product} />}
         {current === "customerSkus" && (

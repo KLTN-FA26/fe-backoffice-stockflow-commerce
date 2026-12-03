@@ -395,13 +395,13 @@ export async function sendErrorNotice(input: {
 /**
  * Các yêu cầu trả hàng của đơn (BE `GET /returns?orderId=`, `sales-rmas:READ` — Kế toán có) để chọn khi điều chỉnh /
  * ghi hoá đơn giảm vì trả hàng: BE nhận `returnRequestId` là UUID và đòi yêu cầu thuộc đúng đơn của hoá đơn
- * (`EInvoiceCorrections.requireReturnOf`). Mới nhất trước; một đơn không có quá 50 yêu cầu trả hàng trong thực tế.
+ * (`EInvoiceCorrections.requireReturnOf`). Thứ tự mặc định của BE (mới cập nhật trước), FE không gửi sort; một đơn không có quá 50 yêu cầu trả hàng trong thực tế.
  */
 export async function listOrderReturnChoices(
   orderId: string,
   signal?: AbortSignal,
 ): Promise<OrderReturnChoice[]> {
-  const params = new URLSearchParams({ orderId, page: "0", size: "50", sort: "requestedAt,desc" });
+  const params = new URLSearchParams({ orderId, page: "0", size: "50" });
   const { data } = await api.get<unknown>("/returns", { params, signal });
   return orderReturnChoicePageDtoSchema.parse(data).items;
 }

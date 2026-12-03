@@ -8,7 +8,8 @@ import { NAV_GROUPS } from "@/components/backoffice/BackofficeShell";
 import { ROLE_PERMISSIONS, apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { clickRowAction, openRowMenu, pickOption } from "@/test/ui-actions";
 
-import { AgentsReportScreen, CannedResponsesScreen, ChatConversationScreen, ChatInbox } from "..";
+import { AgentsReportScreen, CannedResponsesScreen, ChatThread } from "..";
+import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
@@ -19,7 +20,7 @@ import {
   overview,
 } from "../__fixtures__/chat";
 import { chatMessageSchema } from "../schemas";
-import { csatShares, defaultReportRange, reportRangeError } from "../selectors";
+import { csatShares, defaultReportRange, reportRangeError } from "../selectors-report";
 
 /** Dòng bảng chứa chữ `text` (để mở đúng menu "⋯" của dòng đó). */
 const rowOf = (text: string) => {
@@ -30,6 +31,7 @@ const rowOf = (text: string) => {
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -110,7 +112,7 @@ describe("ảnh đính kèm trong tin", () => {
 
   it("ảnh → lấy link rồi hiện <img alt=tên file>; bấm mở ảnh lớn; vẫn có nút tải", async () => {
     const api = renderWithFiles([image]);
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     const thumbnail = await screen.findByRole("img", { name: "mau-in.png" });
     expect(thumbnail).toHaveAttribute("src", "https://files.example/mau-in.png");
     expect(api.get.mock.calls.some(([url]) => url === `${BASE}/attachments/att-img/link`)).toBe(
@@ -124,7 +126,7 @@ describe("ảnh đính kèm trong tin", () => {
 
   it("ảnh lỗi tải → nút Lấy link mới không nằm trong nút khác và không mở ảnh lớn", async () => {
     renderWithFiles([image]);
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     fireEvent.error(await screen.findByRole("img", { name: "mau-in.png" }));
     const retry = await screen.findByRole("button", { name: "Lấy link mới" });
     expect(retry.parentElement?.closest("button")).toBeNull();
@@ -134,7 +136,7 @@ describe("ảnh đính kèm trong tin", () => {
 
   it("PDF → chỉ nút tải, không xin link xem trước", async () => {
     const api = renderWithFiles([pdf]);
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     expect(await screen.findByRole("button", { name: /bao-gia\.pdf/ })).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(api.get.mock.calls.some(([url]) => String(url).includes("/attachments/"))).toBe(false);
@@ -152,7 +154,7 @@ describe("ảnh đính kèm trong tin", () => {
         },
       },
     });
-    renderScreen(<ChatConversationScreen id={CONVERSATION_ID} />, "SALES_STAFF");
+    renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
     expect(await screen.findByRole("button", { name: "mau-in.png" })).toBeInTheDocument();
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -179,6 +181,10 @@ describe("Mở hội thoại mới", () => {
         "/customers": () => bePage([MOC_AN]),
         [`/customers/${CUSTOMER_ID}`]: () => MOC_AN,
         [`/chat/customers/${CUSTOMER_ID}/overview`]: () => withQuote,
+        // D12.6: the documents of the chosen kind come from the candidates endpoint
+        [`/chat/customers/${CUSTOMER_ID}/documents`]: () => [
+          { kind: "QUOTE", refId: QUOTE_ID, label: "QT-20261120-9001", status: "SENT" },
+        ],
         "/chat/unread-count": () => ({ conversations: 0, messages: 0, queued: 0 }),
       },
       post: { "/chat/conversations": post },
@@ -188,7 +194,7 @@ describe("Mở hội thoại mới", () => {
   }
 
   async function pickCustomer() {
-    await userEvent.click(await screen.findByRole("button", { name: /Mở hội thoại mới/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Nhắn khách/ }));
     const box = await screen.findByRole("combobox", { name: "Khách hàng" });
     await userEvent.type(box, "Mộc");
     await userEvent.click(await screen.findByRole("option", { name: /Công ty Mộc An/ }));
@@ -242,9 +248,9 @@ describe("Mở hội thoại mới", () => {
     revoke(CHAT_PERMISSIONS.create);
     renderInbox(() => ({}));
     expect(
-      await screen.findByRole("heading", { name: "Hộp thư chat", hidden: true }),
+      await screen.findByRole("heading", { name: "Hộp thư chat với khách", hidden: true }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Mở hội thoại mới/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Nhắn khách/ })).not.toBeInTheDocument();
   });
 });
 

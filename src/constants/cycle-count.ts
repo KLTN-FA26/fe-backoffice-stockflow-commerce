@@ -86,6 +86,7 @@ export const CYCLE_COUNT_COLUMNS = {
   PROGRESS: "progress",
   VARIANCES: "variances",
   PLANNED_DATE: "plannedDate",
+  ASSIGNEE: "assignee",
 } as const;
 
 export const CYCLE_COUNT_ACTION = {
@@ -117,6 +118,9 @@ export const CYCLE_COUNT_LABELS = {
   assignedToYou: "Giao cho bạn",
   assignedToOther: "Giao cho người khác",
   unassigned: "Chưa giao người đếm",
+  /** Lọc "Người đếm" = phiếu giao cho chính người đang đăng nhập (BE `assignedUserId`). */
+  mine: "Của tôi",
+  counterEmpty: "Không có lựa chọn phù hợp.",
   warehouse: "Kho",
   countedBy: (name: string) => `Đếm bởi ${name}`,
   note: "Ghi chú",

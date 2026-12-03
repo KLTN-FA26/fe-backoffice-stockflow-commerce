@@ -38,6 +38,7 @@ function setup() {
           name: "Ly 12oz xanh",
           ownerCustomerId: CUSTOMER_ID,
           sourceSku: VARIANT,
+          unitsPerCarton: 1000,
           status: "ACTIVE",
         },
       ],
@@ -60,18 +61,21 @@ function setup() {
 }
 
 describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
-  it("gợi ý giá chuẩn của quy cách; để trống bậc giá không bị chặn", async () => {
+  it("gợi ý giá chuẩn của quy cách theo giá một thùng ở đúng số thùng của dòng (F3, F6)", async () => {
     const api = setup();
     const user = userEvent.setup();
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
-    expect(
-      await screen.findByRole("button", { name: "Dùng giá gợi ý (giá chuẩn)" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Để trống bậc giá = dùng giá chuẩn của quy cách.")).toBeVisible();
     await user.type(screen.getByLabelText(/Số thùng/), "60");
+    // Standard tier from 50 cartons: 1.150 ₫ a unit × 1.000 units.
+    await user.click(
+      await screen.findByRole("button", { name: /Gợi ý 1\.150\.000.*\(giá chuẩn\)/ }),
+    );
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
-    expect(screen.queryByText(/Chưa có giá riêng của khách lẫn giá chuẩn cho SKU này/)).toBeNull();
+    const saves = () => api.post.mock.calls.filter(([url]) => url === "/quotes");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    const body = saves()[0]?.[1] as { lines: { cartonPrice?: number }[] };
+    expect(body.lines[0]?.cartonPrice).toBe(1_150_000);
     expect(api.get.mock.calls.some(([url]) => url === `/catalog/standard-prices/${VARIANT}`)).toBe(
       true,
     );
@@ -84,6 +88,7 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     // No typed shipping fee box any more.
     expect(screen.queryByText("Để trống nếu không thu phí vận chuyển.")).toBeNull();
     await user.type(screen.getByLabelText(/Số thùng/), "60");
+    await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     await user.type(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1"), "1000");
     expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
       "60.000",
@@ -105,7 +110,9 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     expect(
       screen.getByLabelText(/^Ngày giao khách yêu cầu \(không bắt buộc\)/),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Điều khoản \(không bắt buộc\)/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: /^Điều khoản \(không bắt buộc\)/ }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/^Hiệu lực đến hết ngày/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Hiệu lực đến hết ngày \(không bắt buộc\)/)).toBeNull();
   });

@@ -107,7 +107,12 @@ export async function listEstimateVehicleTypes(
   signal?: AbortSignal,
 ): Promise<EstimateVehicleType[]> {
   const { data } = await api.get<unknown>(ESTIMATE_VEHICLE_TYPES_PATH, {
-    params: { status: "ACTIVE", page: 0, size: LOAD_ESTIMATE_LIMITS.vehicleTypesPageSize },
+    params: {
+      status: "ACTIVE",
+      page: 0,
+      size: LOAD_ESTIMATE_LIMITS.vehicleTypesPageSize,
+      sort: "name,asc",
+    },
     signal,
   });
   return EstimateVehicleTypePageSchema.parse(data).items;
