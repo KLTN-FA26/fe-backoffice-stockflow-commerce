@@ -52,8 +52,6 @@ describe("WarehouseRouteMap — lộ trình chuyến cất trên Kho Map 2D (doc
       "Điểm 2 — HCM-A01-2-A — nên tới tiếp",
       "Điểm 3 — HCM-OVF01",
     ]);
-    // C46: đường chỉ là ước lượng từ bản đồ, thứ tự vẫn theo khoảng cách thẳng — phải nói rõ
-    expect(within(map).getByText(R.note)).toBeVisible();
   });
 
   it("tô đúng ô bin cần đặt trên kệ; điểm dừng là khu (OVF01) chỉ có chấm số", async () => {

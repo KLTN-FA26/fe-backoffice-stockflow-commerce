@@ -21,9 +21,10 @@ import type { TestRole } from "@/test/api-screen";
 import type { PutawayTrip } from "../types";
 
 const push = vi.fn();
+const replace = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
 }));
 
 const L = PUTAWAY_TRIP_LABELS;
@@ -83,12 +84,13 @@ function setup(
   role: TestRole,
   current: PutawayTrip | null,
   post: Record<string, (p: unknown, b?: unknown) => unknown> = {},
+  binOptions: unknown = BIN_OPTIONS,
 ) {
   const spies = mockApi(role, {
     get: {
       "/putaway-trips/current": () => current,
       "/putaway-trips/trip-1": () => current,
-      "/putaway-trips/trip-1/bin-options": () => BIN_OPTIONS,
+      "/putaway-trips/trip-1/bin-options": () => binOptions,
       "/warehouses": () => WAREHOUSES,
     },
     post,
@@ -105,21 +107,15 @@ const inTab = (ui: ReactElement, warehouse = HCM) => (
 afterEach(() => {
   vi.restoreAllMocks();
   push.mockClear();
+  replace.mockClear();
 });
 
 describe("MyTripPage (docs 05 §4.5)", () => {
-  it("chưa có chuyến → thẻ mở chuyến cho kho của tab, không có ô chọn kho; Mở chuyến gửi warehouseId rồi sang trang chuyến dưới Cất hàng", async () => {
-    const user = userEvent.setup();
-    const { post } = setup("WAREHOUSE_STAFF", null, { "/putaway-trips": () => trip() });
+  it("chưa có chuyến (vừa đóng xong / link cũ) → về danh sách Cất hàng của kho, không còn thẻ Mở chuyến", async () => {
+    setup("WAREHOUSE_STAFF", null);
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
-    await user.click(await screen.findByRole("button", { name: L.start.submit }));
-    await waitFor(() => expect(post).toHaveBeenCalled());
-    expect(post.mock.calls[0]?.[0]).toBe("/putaway-trips");
-    expect(post.mock.calls[0]?.[1]).toEqual({ warehouseId: "wh-1" });
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway/trips/trip-1"),
-    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway"));
+    expect(screen.queryByRole("button", { name: L.start.submit })).not.toBeInTheDocument();
   });
 
   it("chuyến đang mở ở kho khác → báo kèm link sang kho đó, không hiện thao tác chuyến", async () => {
@@ -155,9 +151,12 @@ describe("MyTripPage (docs 05 §4.5)", () => {
     });
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
     await user.type(await screen.findByLabelText(L.load.field), "LPN-9{Enter}");
-    expect(
-      await screen.findByText(PUTAWAY_TRIP_ERROR_MESSAGES.PUTAWAY_TASK_ON_ANOTHER_TRIP),
-    ).toBeInTheDocument();
+    // ScanInput: câu lỗi đọc qua vùng alert (và một dòng nhìn thấy, aria-hidden)
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        PUTAWAY_TRIP_ERROR_MESSAGES.PUTAWAY_TASK_ON_ANOTHER_TRIP,
+      ),
+    );
   });
 
   it("IN_PROGRESS (WF-05 giao lại): không còn ô nhập mã ô kệ / LPN; dòng LPN có ô kệ gợi ý + sức chứa còn lại; Cất hàng gửi {locationCode, lpn}", async () => {
@@ -202,10 +201,34 @@ describe("MyTripPage (docs 05 §4.5)", () => {
         ...GOING,
         cartons: [...GOING.cartons, tripCarton({ putawayTaskId: "t-3", lpn: "LPN-3" })],
       }),
+      {},
+      [
+        ...BIN_OPTIONS,
+        {
+          putawayTaskId: "t-3",
+          lpn: "LPN-3",
+          assignedLocationCode: null,
+          cartonVolumeM3: 0.036,
+          options: [],
+        },
+      ],
     );
     renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
     expect(await screen.findByText(E.noBin)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: E.putAwayOf("LPN-3") })).toBeDisabled();
+  });
+
+  it("thùng vắng trong /bin-options (BE bỏ thùng vừa cất trước khi chuyến tải lại) → không báo nhầm 'không có ô kệ'", async () => {
+    setup(
+      "WAREHOUSE_STAFF",
+      trip({
+        ...GOING,
+        cartons: [...GOING.cartons, tripCarton({ putawayTaskId: "t-3", lpn: "LPN-3" })],
+      }),
+    );
+    renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
+    expect(await screen.findByRole("button", { name: E.putAwayOf("LPN-3") })).toBeDisabled();
+    expect(screen.queryByText(E.noBin)).not.toBeInTheDocument();
   });
 
   it("đóng chuyến cần xác nhận (thùng còn trên xe trả về hàng chờ)", async () => {
@@ -219,6 +242,20 @@ describe("MyTripPage (docs 05 §4.5)", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("đóng chuyến của mình xong → về danh sách Cất hàng của kho (không ở lại chuyến đã đóng)", async () => {
+    const user = userEvent.setup();
+    const { post } = setup("WAREHOUSE_STAFF", GOING, {
+      "/putaway-trips/trip-1/closure": () => ({ ...GOING, status: "CLOSED" }),
+    });
+    renderScreen(inTab(<MyTripPage />), "WAREHOUSE_STAFF");
+    await user.click(await screen.findByRole("button", { name: L.close.action }));
+    const confirm = screen.getAllByRole("button", { name: L.close.action }).at(-1);
+    if (!confirm) throw new Error("không thấy nút xác nhận đóng chuyến");
+    await user.click(confirm);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway"));
+    expect(post.mock.calls.map(([url]) => url)).toContain("/putaway-trips/trip-1/closure");
+  });
+
   it("vai trò không có quyền chuyến → báo không có quyền", async () => {
     setup("QC_STAFF", null);
     renderScreen(inTab(<MyTripPage />), "QC_STAFF");
@@ -227,13 +264,18 @@ describe("MyTripPage (docs 05 §4.5)", () => {
 });
 
 describe("bản đồ lộ trình trang ghép vào (docs 05 §4.5 bước 14)", () => {
-  const routeMap = (t: PutawayTrip) => <p>{`MAP ${t.warehouseId} ${t.stops.length}`}</p>;
+  const routeMap = (t: PutawayTrip) => ({
+    map: <p>{`MAP ${t.warehouseId} ${t.stops.length}`}</p>,
+    legend: <span>LEGEND</span>,
+  });
 
   it("IN_PROGRESS → bản đồ nằm trong mục Sơ đồ kho (không còn Lộ trình), nhận đúng chuyến", async () => {
     setup("WAREHOUSE_STAFF", GOING);
     renderScreen(inTab(<MyTripPage routeMap={routeMap} />), "WAREHOUSE_STAFF");
     expect(await screen.findByText("MAP wh-1 1")).toBeVisible();
     expect(screen.getByRole("heading", { name: E.mapTitle })).toBeInTheDocument();
+    // Chú thích lộ trình nằm trên thanh tiêu đề "Sơ đồ kho"
+    expect(screen.getByText("LEGEND")).toBeVisible();
     expect(screen.queryByRole("heading", { name: L.route.title })).not.toBeInTheDocument();
   });
 
