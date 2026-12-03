@@ -36,10 +36,10 @@ const allPicked = () =>
   }));
 
 describe("PickingDetail — nút Về đơn sau khi lấy hàng xong", () => {
-  it("task đã lấy xong + có quyền đơn → nút ở đầu trang và ở thẻ trạng thái, cùng mở chi tiết đơn", async () => {
+  it("task đã lấy xong + có quyền đơn → một nút ở đầu trang, mở chi tiết đơn", async () => {
     renderPickingDetail(WITH_ORDER, pickedTask({ orderNumber: NUMBER }), { lines: allPicked() });
     const buttons = await screen.findAllByRole("link", { name: back });
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     for (const button of buttons)
       expect(button).toHaveAttribute("href", ADMIN_ROUTES.orders.detail(ORDER_ID));
     expect(push).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe("PickingDetail — nút Về đơn sau khi lấy hàng xong", () => {
         name: UI_LABELS.fulfillment.action.completePicking,
       }),
     );
-    await waitFor(() => expect(screen.getAllByRole("link", { name: back })).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: back })).toHaveLength(1));
     expect(push).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
   });
