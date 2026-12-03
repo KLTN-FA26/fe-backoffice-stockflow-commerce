@@ -21,6 +21,7 @@ import { loadPlanErrorMessage } from "../../errors";
 import { EditInputsDialog } from "./EditInputsDialog";
 
 import type { PlanDetail } from "../../plan-types";
+import type { PlanPreviewStarters } from "./usePlanPreview";
 
 afterEach(() => {
   cleanup();
@@ -45,8 +46,21 @@ const typeRow = (vehicleTypeId: string, code: string, name: string) => ({
   status: "ACTIVE",
 });
 
+/** Kế hoạch chưa có xe: đổi đầu vào lưu ngay rồi tính (đường cũ). */
+const DRAFT_PLAN = planFixture({ status: "DRAFT", vehicles: [], calculatedAt: null });
+
+/** Phần bắt đầu tính chưa lưu của trang (XEP-THU), giả lập: `previewInputs` trả câu lỗi hoặc null. */
+function previewStub(): PlanPreviewStarters & { previewInputs: ReturnType<typeof vi.fn> } {
+  return {
+    running: false,
+    startPlan: vi.fn(),
+    startVehicle: vi.fn(),
+    previewInputs: vi.fn().mockResolvedValue(null),
+  };
+}
+
 /** BE: lưu đầu vào trả bản kế hoạch DRAFT (version tăng), tính xong trả bản PLANNED có xe. */
-function renderDialog(plan: PlanDetail = planFixture()) {
+function renderDialog(plan: PlanDetail = DRAFT_PLAN, preview = previewStub()) {
   const onClose = vi.fn();
   const onNotice = vi.fn();
   const spies = mockLoadPlanApi(ACTORS.dispatcher, {
@@ -69,8 +83,10 @@ function renderDialog(plan: PlanDetail = planFixture()) {
     put: { [`${PATH}/inputs`]: () => ({ ...plan, status: "DRAFT", version: SAVED_VERSION }) },
     post: { [`${PATH}/calculation`]: () => ({ ...plan, version: SAVED_VERSION + 1 }) },
   });
-  renderLoadPlanScreen(<EditInputsDialog plan={plan} onClose={onClose} onNotice={onNotice} />);
-  return { ...spies, onClose, onNotice };
+  renderLoadPlanScreen(
+    <EditInputsDialog plan={plan} onClose={onClose} onNotice={onNotice} preview={preview} />,
+  );
+  return { ...spies, onClose, onNotice, preview };
 }
 
 async function openReady() {
@@ -120,7 +136,9 @@ describe("EditInputsDialog — nhãn", () => {
         }),
       },
     });
-    renderLoadPlanScreen(<EditInputsDialog plan={plan} onClose={vi.fn()} onNotice={vi.fn()} />);
+    renderLoadPlanScreen(
+      <EditInputsDialog plan={plan} onClose={vi.fn()} onNotice={vi.fn()} preview={previewStub()} />,
+    );
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("checkbox", { name: "Container 40' High Cube" });
     const types = () =>
@@ -269,5 +287,49 @@ describe("EditInputsDialog — lưu rồi tính lại", () => {
     expect(put).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("EditInputsDialog — kế hoạch đã có xe: chỉ tính ra kết quả chưa lưu (XEP-THU)", () => {
+  const CALC = D.calculate;
+  const calcButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole("button", { name: new RegExp(`${CALC}|${D.calculating}`) });
+
+  it("the submit button says 'Tính xếp xe' (not 'Lưu và tính lại xe') and nothing is saved: no PUT, no /calculation", async () => {
+    const user = userEvent.setup();
+    const { put, post, preview, onClose } = renderDialog(planFixture());
+    const dialog = await openReady();
+    expect(within(dialog).queryByRole("button", { name: D.confirm })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Xe tải 2,5 tấn" }));
+    await user.click(calcButton(dialog));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(preview.previewInputs).toHaveBeenCalledTimes(1);
+    expect(preview.previewInputs.mock.calls[0][0]).toMatchObject({
+      shipmentIds: [SHIPMENT_ID],
+      selectionMode: "SINGLE_TYPE",
+      vehicleTypeIds: expect.arrayContaining([VEHICLE_TYPE_ID, OTHER_TYPE_ID]),
+    });
+    expect(put).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("a refusal stays in the dialog (choice kept, button usable); no shipment selected sends nothing", async () => {
+    const user = userEvent.setup();
+    const { preview, onClose, put } = renderDialog(planFixture());
+    preview.previewInputs.mockResolvedValueOnce(ERRORS.VEHICLE_TYPE_INACTIVE);
+    const dialog = await openReady();
+    await user.click(calcButton(dialog));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      ERRORS.VEHICLE_TYPE_INACTIVE,
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(calcButton(dialog)).toBeEnabled();
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: new RegExp(candidateFixture().code) }),
+    );
+    preview.previewInputs.mockClear();
+    await user.click(calcButton(dialog));
+    expect(preview.previewInputs).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
   });
 });

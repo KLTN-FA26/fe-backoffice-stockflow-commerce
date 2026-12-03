@@ -15,6 +15,7 @@ import {
 import { registerMockRoute } from "./mock-adapter";
 import { mockLoadingSheetPdf } from "./mock-loading-sheet-pdf";
 import { editPlacements } from "./mock-load-plan-edit";
+import * as previews from "./mock-load-plan-preview";
 import * as ops from "./mock-load-plan-ops";
 import { reconciliationView } from "./mock-load-plan-reconciliation";
 import {
@@ -293,6 +294,25 @@ export function registerLoadPlanMockRoutes(): void {
     }),
   );
   step(`${PATH}/:id/calculation`, (plan) => ops.calculate(plan));
+  // XEP-THU: tính xếp xe CHƯA lưu; kế hoạch thật không đổi tới khi "lưu kết quả" (acceptance)
+  step(`${PATH}/:id/previews`, (plan, body) => previews.previewPlan(plan, body));
+  step(`${PATH}/:id/vehicles/:seq/previews`, (plan, body, config) =>
+    previews.previewVehicle(plan, Number(routeParam(config, "seq")), body),
+  );
+  registerMockRoute("POST", `${PATH}/:id/previews/:previewId/acceptance`, (config) =>
+    guarded(P.update, () => {
+      const plan = planOf(routeParam(config, "id"));
+      if (!plan) return notFound();
+      const body = parseJsonBody(config.data);
+      return previews.acceptPreview(plan, routeParam(config, "previewId"), body.expectedVersion);
+    }),
+  );
+  registerMockRoute("DELETE", `${PATH}/:id/previews/:previewId`, (config) =>
+    guarded(P.update, () => {
+      const plan = planOf(routeParam(config, "id"));
+      return plan ? previews.discardPreview(plan, routeParam(config, "previewId")) : notFound();
+    }),
+  );
   step(`${PATH}/:id/shipments/:shipmentId/removal`, (plan, _body, config) =>
     ops.removeShipment(plan, routeParam(config, "shipmentId")),
   );

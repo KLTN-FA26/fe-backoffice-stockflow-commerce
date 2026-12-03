@@ -123,3 +123,12 @@ describe("VehiclePanel — change vehicle type", () => {
     expect(onEditInputs).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("VehiclePanel — read-only preview (XEP-THU)", () => {
+  it("hides the print link when it is told the plan on screen is not the saved one", () => {
+    const { rerender } = render(<VehiclePanel {...props} />);
+    expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
+    rerender(<VehiclePanel {...props} canPrint={false} />);
+    expect(screen.queryByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeNull();
+  });
+});

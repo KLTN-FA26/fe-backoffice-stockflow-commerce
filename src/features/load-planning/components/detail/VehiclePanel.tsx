@@ -29,6 +29,7 @@ export function VehiclePanel({
   canRecalculate,
   canEditInputs = false,
   canDrop,
+  canPrint = true,
   pending,
   onRecalculate,
   onEditInputs,
@@ -46,6 +47,8 @@ export function VehiclePanel({
   canEditInputs?: boolean;
   /** "Bỏ xe khỏi kế hoạch" (SCRUM-474 UNLOAD-DROP): xe còn PLANNED, mọi xe khác đã đi, có mã quyền huỷ có kiểm soát. */
   canDrop: boolean;
+  /** Phiếu in đọc kế hoạch đang lưu: ẩn khi đang xem kết quả chưa lưu (XEP-THU). */
+  canPrint?: boolean;
   pending: boolean;
   onRecalculate: () => void;
   onEditInputs?: () => void;
@@ -58,11 +61,13 @@ export function VehiclePanel({
       {/* Số liệu của xe (lấp đầy, tải trọng, chuyến xe) nằm cạnh nút chọn xe ở `VehicleSwitcher` — không lặp lại ở đây */}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" asChild>
-            <Link href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}>
-              <Printer className="size-3.5" /> {LOAD_PLAN_PRINT_LABELS.printButton}
-            </Link>
-          </Button>
+          {canPrint && (
+            <Button type="button" size="sm" variant="outline" asChild>
+              <Link href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}>
+                <Printer className="size-3.5" /> {LOAD_PLAN_PRINT_LABELS.printButton}
+              </Link>
+            </Button>
+          )}
           {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
           {canRecalculate && (
             <Button
