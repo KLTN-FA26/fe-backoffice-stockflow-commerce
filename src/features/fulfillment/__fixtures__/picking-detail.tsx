@@ -5,9 +5,11 @@
 
 import { screen } from "@testing-library/react";
 
+import { PICK_LINE_LABELS } from "@/constants";
+
 import { PickingDetail } from "../components/PickingDetail";
 import { apiPickLines } from "./pick-lines";
-import { mockFulfillmentApi, renderFulfillmentScreen } from "./render";
+import { mockFulfillmentApi, renderFulfillmentScreen, scanCode } from "./render";
 import { PICKER_ID, TASK_ID, WAREHOUSE_ID, bePage } from "./task";
 
 import type { FulfillmentTaskApiDto, PickLineApiDto } from "../types";
@@ -48,6 +50,17 @@ export const WALK_ALL = "?walkAll=true";
 export async function openStop(user: { click: (el: Element) => Promise<void> }, location: string) {
   await user.click(await screen.findByRole("button", { name: new RegExp(`— ${location}$`) }));
   return screen.findByRole("dialog");
+}
+
+/**
+ * Quét LPN ở ô quét của màn đi lượt (PICK-LPN-0303) — xác nhận thùng đó ngay, không mở hộp, không quét vị trí. Máy quét
+ * gõ mã rồi Enter.
+ */
+export async function scanWalkLpn(
+  user: { type: (el: Element, text: string) => Promise<void> },
+  lpn: string,
+) {
+  await scanCode(user, PICK_LINE_LABELS.walkScan.label, lpn);
 }
 
 /** Lộ trình như BE #522: gom dòng OPEN theo vị trí; toạ độ giả theo thứ tự, không có đường đi. */

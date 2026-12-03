@@ -58,25 +58,17 @@ function commonLineError(error: ApiError): LineError<never> {
  */
 type LineRef = { locationCode: string; lpn?: string | null; sku: string };
 
-export type ConfirmField = "locationCode" | "lpn";
+export type ConfirmField = "lpn";
 
 /**
- * Lỗi xác nhận dòng (BE `PickList.confirm`, docs 07 §4.2 bước 5, BR-10) → ô hoặc banner. BE kiểm theo thứ tự vị
- * trí → LPN và dừng ở lỗi đầu tiên, nên mỗi lần chỉ có một ô sai: sai vị trí nêu bin đúng của dòng; SKU / mã vạch /
- * LPN khác (kể cả LPN của đơn khác) nêu LPN đúng của dòng.
+ * Lỗi xác nhận dòng (BE `PickList.confirm`, docs 07 §4.2 bước 5, BR-10) → ô hoặc banner. Từ PICK-LPN-0303 màn chỉ quét
+ * LPN và tự gửi vị trí của chính dòng, nên không còn câu "sai vị trí" ở bước xác nhận (nếu BE vẫn trả
+ * PICK_LOCATION_MISMATCH thì rơi về câu chung). SKU / mã vạch / LPN khác (kể cả LPN của đơn khác) nêu LPN đúng của dòng.
  */
 export function confirmLineError(error: unknown, line: LineRef): LineError<ConfirmField> {
   if (!(error instanceof ApiError))
     return { message: FULFILLMENT_ERROR_MESSAGES.generic, stale: false };
   switch (error.code) {
-    case "PICK_LOCATION_MISMATCH":
-      return {
-        field: "locationCode",
-        message: PL.locationMismatch(
-          expectedFrom(error, "expectedLocationCode", line.locationCode),
-        ),
-        stale: false,
-      };
     case "PICK_ITEM_MISMATCH":
       return {
         field: "lpn",

@@ -65,7 +65,6 @@ export type PickLine = Omit<PickLineApiDto, "status"> & { status: PickLineStatus
 export type PickRouteStop = z.infer<typeof bePickRouteStopSchema>;
 
 /** Giá trị form và giá trị gửi BE (`{locationCode, lpn}` / `{locationCode, reason}` — không có số lượng). */
-export type ConfirmPickFormValues = z.input<typeof confirmPickInputSchema>;
 export type ConfirmPickValues = z.output<typeof confirmPickInputSchema>;
 export type ShortPickFormValues = z.input<typeof shortPickInputSchema>;
 export type ShortPickValues = z.output<typeof shortPickInputSchema>;

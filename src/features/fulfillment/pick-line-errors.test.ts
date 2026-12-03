@@ -22,12 +22,19 @@ const be = (status: number, code: string) => new ApiError(status, code, "x");
 const beWith = (code: string, details: Record<string, unknown>) =>
   new ApiError(409, code, "x", undefined, undefined, undefined, undefined, details);
 
-describe("confirmLineError — BE PickList.confirm (vị trí → LPN, dừng ở lỗi đầu; docs 07 BR-10)", () => {
-  it.each([
-    ["PICK_LOCATION_MISMATCH", "locationCode", PL.locationMismatch(LINE.locationCode)],
-    ["PICK_ITEM_MISMATCH", "lpn", PL.itemMismatch(LINE.lpn)],
-  ] as const)("%s → lỗi dưới ô %s, nêu đúng vị trí / LPN của dòng", (code, field, message) => {
-    expect(confirmLineError(be(409, code), LINE)).toEqual({ field, message, stale: false });
+describe("confirmLineError — BE PickList.confirm (chỉ quét LPN từ PICK-LPN-0303; docs 07 BR-10)", () => {
+  it("PICK_ITEM_MISMATCH → lỗi dưới ô LPN, nêu đúng LPN của dòng", () => {
+    expect(confirmLineError(be(409, "PICK_ITEM_MISMATCH"), LINE)).toEqual({
+      field: "lpn",
+      message: PL.itemMismatch(LINE.lpn),
+      stale: false,
+    });
+  });
+
+  it("PICK_LOCATION_MISMATCH không còn câu 'sai vị trí' ở bước xác nhận — rơi về câu chung, không gắn ô", () => {
+    const result = confirmLineError(be(409, "PICK_LOCATION_MISMATCH"), LINE);
+    expect(result.field).toBeUndefined();
+    expect(result.message).not.toBe(PL.locationMismatch(LINE.locationCode));
   });
 
   it("câu tiếng Việt nêu bin đúng và LPN đúng của dòng (không phải SKU)", () => {
@@ -66,17 +73,7 @@ describe("confirmLineError — BE PickList.confirm (vị trí → LPN, dừng �
 });
 
 describe("details.expectedLocationCode / details.expectedLpn (BE PR #317, WF4 BE-14)", () => {
-  it("sai vị trí nêu bin trong details, ưu tiên hơn giá trị của dòng; sai thùng nêu LPN trong details", () => {
-    expect(
-      confirmLineError(
-        beWith("PICK_LOCATION_MISMATCH", { expectedLocationCode: "HCM-B02-1-A" }),
-        LINE,
-      ),
-    ).toEqual({
-      field: "locationCode",
-      message: PL.locationMismatch("HCM-B02-1-A"),
-      stale: false,
-    });
+  it("sai thùng nêu LPN trong details", () => {
     expect(
       confirmLineError(beWith("PICK_ITEM_MISMATCH", { expectedLpn: "LPN0000000099" }), LINE),
     ).toEqual({ field: "lpn", message: PL.itemMismatch("LPN0000000099"), stale: false });
@@ -98,7 +95,7 @@ describe("details.expectedLocationCode / details.expectedLpn (BE PR #317, WF4 BE
 
   it("details thiếu / rỗng / không phải chuỗi → dùng giá trị của dòng", () => {
     for (const details of [{}, { expectedLocationCode: "  " }, { expectedLocationCode: 7 }]) {
-      expect(confirmLineError(beWith("PICK_LOCATION_MISMATCH", details), LINE).message).toBe(
+      expect(shortPickError(beWith("PICK_LOCATION_MISMATCH", details), LINE).message).toBe(
         PL.locationMismatch(LINE.locationCode),
       );
     }

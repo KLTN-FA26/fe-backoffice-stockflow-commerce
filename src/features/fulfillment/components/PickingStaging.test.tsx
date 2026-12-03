@@ -13,7 +13,12 @@ import { formatDateTime } from "@/lib/format/date";
 import { toast } from "@/components/shared/Toast";
 
 import { LPN_1, PICK_LINE_1, apiPickLines } from "../__fixtures__/pick-lines";
-import { WALK_ALL, linePath, openStop, renderPickingDetail } from "../__fixtures__/picking-detail";
+import {
+  WALK_ALL,
+  linePath,
+  renderPickingDetail,
+  scanWalkLpn,
+} from "../__fixtures__/picking-detail";
 import { IDENTITIES, pickSelectOption, scanCode } from "../__fixtures__/render";
 import { OTHER_PICKER_ID, TASK_ID, apiTask, stagedTask } from "../__fixtures__/task";
 
@@ -35,14 +40,12 @@ const stagedLines = () =>
   }));
 
 describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
-  it("quét vị trí + LPN → POST confirmation như DISPATCH; BE trả dòng STAGED nên bảng hiện thùng ở khu chờ xuất, tiến độ tính là đã lấy", async () => {
+  it("quét LPN → POST confirmation như DISPATCH; BE trả dòng STAGED nên bảng hiện thùng ở khu chờ xuất, tiến độ tính là đã lấy", async () => {
     const user = userEvent.setup();
     const { post } = renderPickingDetail(IDENTITIES.warehouseStaff, stagingPicking(), {
       searchParams: WALK_ALL,
     });
-    await openStop(user, "HN-A01-01-01-A");
-    await scanCode(user, L.scanLocation, "HN-A01-01-01-A");
-    await scanCode(user, L.scanLpn, LPN_1);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         linePath(PICK_LINE_1, "confirmation"),
@@ -50,8 +53,8 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
         { headers: { "Idempotency-Key": expect.any(String) } },
       ),
     );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // Bảng dòng ở màn chọn thùng
+    await screen.findByText(L.done(1));
     await user.click(screen.getByRole("button", { name: L.route.chooseAgain }));
     expect(await screen.findByText(L.stagedAt("HN-STAGE-01"))).toBeInTheDocument();
     expect(screen.getByText(L.progress(1, 3))).toBeInTheDocument();
