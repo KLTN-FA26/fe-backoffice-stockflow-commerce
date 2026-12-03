@@ -82,6 +82,8 @@ export const cycleCountListInput = z.object({
   status: z.enum(CYCLE_COUNT_STATUSES).optional(),
   // BE `CycleCountController` nhận `warehouseId` — phiếu của kho trong tab theo kho (spec 2026-11-22)
   warehouseId: z.string().optional(),
+  // BE `assignedUserId`: chỉ phiếu giao cho người đó — lọc "Của tôi"
+  assignedUserId: z.string().optional(),
 });
 
 // CountLineRequest: the carton scanned at its bin (true) or not found there (false) — never a number of units
