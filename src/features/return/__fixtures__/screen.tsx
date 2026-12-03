@@ -69,7 +69,7 @@ type Table = Record<string, Handler>;
 
 export function mockReturnApi(
   grants: PermissionCode[],
-  routes: { get?: Table; post?: Table; delete?: Table } = {},
+  routes: { get?: Table; post?: Table; put?: Table; delete?: Table } = {},
 ) {
   const wrap = (table: Table | undefined, method: string) => async (url: string, arg?: unknown) => {
     if (method === "GET" && url === "/identity/me/permissions")
@@ -77,11 +77,12 @@ export function mockReturnApi(
     const handler = table?.[url];
     if (!handler) throw new Error(`Không có mock cho ${method} ${url}`);
     const params = method === "GET" ? (arg as { params?: unknown } | undefined)?.params : undefined;
-    return { data: await handler(params, method === "POST" ? arg : undefined) };
+    return { data: await handler(params, method === "POST" || method === "PUT" ? arg : undefined) };
   };
   return {
     get: vi.spyOn(api, "get").mockImplementation(wrap(routes.get, "GET")),
     post: vi.spyOn(api, "post").mockImplementation(wrap(routes.post, "POST")),
+    put: vi.spyOn(api, "put").mockImplementation(wrap(routes.put, "PUT")),
     delete: vi.spyOn(api, "delete").mockImplementation(wrap(routes.delete, "DELETE")),
   };
 }

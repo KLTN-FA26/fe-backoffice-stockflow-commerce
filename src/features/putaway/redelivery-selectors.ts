@@ -1,38 +1,16 @@
 /**
- * WF-05 giao lại (chốt 2026-12-02) — hàm thuần cho màn lập chuyến (đơn tạm giữ + panel LPN) và màn thực hiện cất hàng
- * (danh sách LPN chọn ô kệ). Không side effect.
+ * Hàm thuần cho màn thực hiện cất hàng (danh sách LPN chọn ô kệ, 2026-12-02). Khu "đơn tạm giữ" của màn lập chuyến bỏ
+ * ngày 03/12/2026: hàng hãng hoàn về không cất lên kệ nữa. Không side effect.
  */
 
-import {
-  HELD_CARTON_STATE,
-  PUTAWAY_EXECUTE_LABELS,
-  PUTAWAY_ROW_STATES,
-  PUTAWAY_TRIP_ITEM_STATUS,
-} from "@/constants";
-import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
+import { PUTAWAY_EXECUTE_LABELS, PUTAWAY_ROW_STATES, PUTAWAY_TRIP_ITEM_STATUS } from "@/constants";
 import { formatDecimal } from "@/lib/format";
 
-import type {
-  BinOption,
-  CartonBinOptions,
-  HeldOrder,
-  PutawayTrip,
-  PutawayTripCarton,
-} from "./types";
+import type { BinOption, CartonBinOptions, PutawayTrip, PutawayTripCarton } from "./types";
 
 /** Thể tích hiển thị — m³, tối đa 3 chữ số lẻ (đơn vị BE, docs 06 BR-01). */
 export function formatM3(value: number | null | undefined): string | null {
   return value === null || value === undefined ? null : formatDecimal(value, 3);
-}
-
-/** Tiến độ quét của một đơn trong panel: đã quét vào chuyến này / tổng thùng quét được (đủ điều kiện + đã quét). */
-export function heldOrderProgress(order: Pick<HeldOrder, "eligible" | "onThisTrip">) {
-  return { scanned: order.onThisTrip, total: order.eligible + order.onThisTrip };
-}
-
-/** LPN của đơn còn quét được vào chuyến — "Quét tất cả" chỉ gửi những thùng này (bỏ thùng đã quét, thùng chuyến khác). */
-export function lpnsToScan(order: Pick<HeldOrder, "cartons">): string[] {
-  return order.cartons.filter((c) => c.state === HELD_CARTON_STATE.ELIGIBLE).map((c) => c.lpn);
 }
 
 /** Thùng còn trên xe, theo thứ tự xếp — những thùng "Cất toàn bộ" sẽ xử lý (bỏ thùng đã cất). */
@@ -84,10 +62,4 @@ export function putawayRowState(
   if (local.processing) return "PROCESSING";
   if (local.error) return "FAILED";
   return "WAITING";
-}
-
-/** Mã trạng thái đơn của BE (`ON_HOLD`) → mã hiển thị chung (`On Hold`) để `StatusDot` lấy nhãn + tone. */
-export function orderStatusDisplay(code: string): string {
-  const known: Readonly<Record<string, string>> = REPORT_ORDER_STATUS_TO_FE;
-  return known[code] ?? code;
 }

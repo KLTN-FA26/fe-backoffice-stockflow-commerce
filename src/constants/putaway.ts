@@ -23,20 +23,11 @@ export const PUTAWAY_API = {
     `/putaway-trips/${encodeURIComponent(id)}/cartons/${encodeURIComponent(lpn)}/reassignment`,
   closure: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/closure`,
   forcedClosure: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/forced-closure`,
-  // WF-05 giao lại (chốt 2026-12-02): đơn ON_HOLD có thùng hoàn về chờ ở khu xuất hàng; ô kệ chọn được cho từng thùng
-  heldOrders: "/putaway-trips/held-orders",
+  // Màn thực hiện cất hàng (2026-12-02): ô kệ chọn được cho từng thùng trên xe
   binOptions: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/bin-options`,
   assignment: (id: string, lpn: string) =>
     `/putaway-trips/${encodeURIComponent(id)}/cartons/${encodeURIComponent(lpn)}/assignment`,
 } as const;
-
-// Trạng thái thùng của đơn tạm giữ với chuyến đang xếp (BE `PutawayTripService.HeldCartonView.state`).
-export const HELD_CARTON_STATES = ["ELIGIBLE", "ON_THIS_TRIP", "ON_ANOTHER_TRIP"] as const;
-export const HELD_CARTON_STATE = {
-  ELIGIBLE: "ELIGIBLE",
-  ON_THIS_TRIP: "ON_THIS_TRIP",
-  ON_ANOTHER_TRIP: "ON_ANOTHER_TRIP",
-} as const satisfies Record<string, (typeof HELD_CARTON_STATES)[number]>;
 
 export const PUTAWAY_QUERY_KEYS = {
   all: "putaway-tasks",
@@ -72,8 +63,8 @@ export const PUTAWAY_TRIP_ITEM_STATUS = {
   RETURNED: "RETURNED",
 } as const satisfies Record<string, (typeof PUTAWAY_TRIP_ITEM_STATUSES)[number]>;
 
-// BE PutawayTask.source; docs 05 BR-01. CARRIER_RETURN (WF-05 giao lại, chốt 2026-12-02): thùng hãng hoàn về vì lý
-// do Sale quyết định, nằm ở khu xuất hàng ban đầu — cất lên kệ là tuỳ chọn.
+// BE PutawayTask.source; docs 05 BR-01. CARRIER_RETURN: lịch sử (02–03/12/2026) — thùng hãng hoàn về từng có nhiệm vụ
+// cất tuỳ chọn; từ 03/12/2026 không mở nữa (hàng chờ giao lại ở khu xuất hoặc vào cách ly).
 export const PUTAWAY_SOURCES = ["RECEIPT", "QUARANTINE_RELEASE", "CARRIER_RETURN"] as const;
 export const PUTAWAY_SOURCE = {
   RECEIPT: "RECEIPT",
@@ -95,15 +86,6 @@ export const PUTAWAY_LIMITS = {
   // Bảng thùng trên xe của một chuyến (bảng phụ trong thẻ chi tiết)
   cartPageSize: 20,
   searchDebounceMs: 300,
-} as const;
-
-// Cột bảng "Đơn hàng đang tạm giữ" trên màn lập chuyến (WF-05 giao lại).
-export const HELD_ORDER_COLUMNS = {
-  ORDER: "order",
-  STATUS: "status",
-  ELIGIBLE: "eligible",
-  LOCATION: "location",
-  ACTIONS: "actions",
 } as const;
 
 // Trạng thái hiển thị của dòng LPN trên màn thực hiện cất → mã trạng thái mang đúng tone của `lib/status-map`.

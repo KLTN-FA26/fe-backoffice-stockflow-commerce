@@ -303,6 +303,11 @@ export const returnReceiptCartonDtoSchema = z.object({
    * không phải tồn kho dù `stockEntered` nói gì. Vắng = BE cũ.
    */
   heldForCustomer: z.boolean().nullish(),
+  /**
+   * WF-05 (chốt 03/12/2026): khu cách ly kho chọn cho thùng hư của lô giao hoàn về khu xuất; vắng = về khu xuất ban
+   * đầu (chờ giao lại) — hoặc phiếu vào khu cách ly của phiếu.
+   */
+  quarantineLocationCode: z.string().nullish(),
 });
 
 /** Hàng về không nhãn thùng (WF-05 TH-4): ghi trên phiếu, không nhập tồn, vẫn tính là đã về cho RMA. */

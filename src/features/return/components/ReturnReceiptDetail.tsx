@@ -103,6 +103,7 @@ function Content({ id, back: backLink }: { id: string; back?: BackLink }) {
         <ReturnCartonTables
           receipt={receipt}
           byUnits={progress !== null}
+          destinationEditable={actions.includes("scan")}
           removing={remove.isPending}
           onRemove={
             actions.includes("remove") ? (lpn) => remove.mutate({ id: receipt.id, lpn }) : undefined

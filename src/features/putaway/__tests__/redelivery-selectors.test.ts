@@ -4,14 +4,11 @@ import {
   binOptionLabel,
   cartonsToPutAway,
   chosenBin,
-  heldOrderProgress,
-  lpnsToScan,
-  orderStatusDisplay,
   putawayRowState,
 } from "../redelivery-selectors";
 import { trip, tripCarton } from "./trip-fixtures";
 
-import type { BinOption, CartonBinOptions, HeldOrder } from "../types";
+import type { BinOption, CartonBinOptions } from "../types";
 
 const opt = (
   locationCode: string,
@@ -78,53 +75,5 @@ describe("redelivery selectors (WF-05 giao lại, 2026-12-02)", () => {
       ],
     });
     expect(cartonsToPutAway(t).map((c) => c.lpn)).toEqual(["B"]);
-  });
-
-  it("lpnsToScan + heldOrderProgress: Quét tất cả bỏ thùng đã quét và thùng chuyến khác", () => {
-    const order: Pick<HeldOrder, "cartons" | "eligible" | "onThisTrip"> = {
-      eligible: 2,
-      onThisTrip: 1,
-      cartons: [
-        {
-          putawayTaskId: "1",
-          lpn: "A",
-          sku: "S",
-          quantity: 1,
-          locationCode: "D",
-          state: "ELIGIBLE",
-        },
-        {
-          putawayTaskId: "2",
-          lpn: "B",
-          sku: "S",
-          quantity: 1,
-          locationCode: "D",
-          state: "ON_THIS_TRIP",
-        },
-        {
-          putawayTaskId: "3",
-          lpn: "C",
-          sku: "S",
-          quantity: 1,
-          locationCode: "D",
-          state: "ON_ANOTHER_TRIP",
-        },
-        {
-          putawayTaskId: "4",
-          lpn: "E",
-          sku: "S",
-          quantity: 1,
-          locationCode: "D",
-          state: "ELIGIBLE",
-        },
-      ],
-    };
-    expect(lpnsToScan(order)).toEqual(["A", "E"]);
-    expect(heldOrderProgress(order)).toEqual({ scanned: 1, total: 3 });
-  });
-
-  it("orderStatusDisplay: mã BE → mã hiển thị chung; mã lạ giữ nguyên", () => {
-    expect(orderStatusDisplay("ON_HOLD")).toBe("On Hold");
-    expect(orderStatusDisplay("SOMETHING")).toBe("SOMETHING");
   });
 });

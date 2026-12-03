@@ -85,6 +85,14 @@ export function notStockedCartons(failure: Pick<DeliveryFailureCase, "cartons">)
   return failure.cartons.filter((carton) => carton.condition?.startsWith("NOT_STOCKED")).length;
 }
 
+/**
+ * Thùng kho đưa vào khu cách ly lúc nhập phiếu (`condition` bắt đầu bằng `QUARANTINED`, chốt 03/12/2026): vẫn là tồn
+ * nhưng không chờ giao lại ở khu xuất — chuyến giao lại lấy bù từ kệ.
+ */
+export function quarantinedCartons(failure: Pick<DeliveryFailureCase, "cartons">): number {
+  return failure.cartons.filter((carton) => carton.condition?.startsWith("QUARANTINED")).length;
+}
+
 const F = DELIVERY_FAILURE_CASE_LABELS.feeState;
 
 /**

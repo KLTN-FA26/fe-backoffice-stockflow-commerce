@@ -156,6 +156,22 @@ export async function removeReturnCarton(input: { id: string; lpn: string }) {
   return parse(data);
 }
 
+/**
+ * WF-05 (chốt 03/12/2026): thùng của lô giao hoàn về khu xuất — kho đưa thùng hư vào khu cách ly (`quarantineLocationCode`)
+ * hoặc để về khu xuất (null). BE `PUT /goods-receipts/returns/{id}/cartons/{lpn}/quarantine` (goods-receipts:UPDATE).
+ */
+export async function quarantineReturnCarton(input: {
+  id: string;
+  lpn: string;
+  quarantineLocationCode: string | null;
+}) {
+  const { data } = await api.put<unknown>(
+    `${BASE}/${seg(input.id)}/cartons/${seg(input.lpn)}/quarantine`,
+    { quarantineLocationCode: input.quarantineLocationCode },
+  );
+  return parse(data);
+}
+
 export async function confirmReturnReceipt(input: { id: string }) {
   const { data } = await api.post<unknown>(`${BASE}/${seg(input.id)}/confirmation`);
   return parse(data);

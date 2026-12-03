@@ -6,28 +6,11 @@
 import { PUTAWAY_API } from "@/constants";
 import { api } from "@/lib/api/client";
 
-import {
-  beCartonBinOptionListSchema,
-  beHeldOrderListSchema,
-  tripAssignInputSchema,
-} from "./redelivery-schemas";
+import { beCartonBinOptionListSchema, tripAssignInputSchema } from "./redelivery-schemas";
 import { beTripSchema } from "./trip-schemas";
 
-import type { CartonBinOptions, HeldOrder, PutawayTrip } from "./types";
+import type { CartonBinOptions, PutawayTrip } from "./types";
 
-/** Đơn ON_HOLD có thùng hoàn về chờ ở khu xuất hàng của kho; `tripId` đánh dấu thùng đã trên xe chuyến này. */
-export async function getHeldOrders(
-  { warehouseId, tripId }: { warehouseId: string; tripId?: string },
-  signal?: AbortSignal,
-): Promise<HeldOrder[]> {
-  const { data } = await api.get<unknown>(PUTAWAY_API.heldOrders, {
-    params: tripId ? { warehouseId, tripId } : { warehouseId },
-    signal,
-  });
-  return beHeldOrderListSchema.parse(data ?? []);
-}
-
-/** Ô kệ chọn được cho từng thùng còn trên xe, kèm sức chứa còn lại (m³). */
 export async function getTripBinOptions(
   tripId: string,
   signal?: AbortSignal,
