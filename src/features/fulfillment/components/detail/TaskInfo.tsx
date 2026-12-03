@@ -40,10 +40,19 @@ function lifecycleOf(task: FulfillmentTask) {
     task.destination === PICK_DESTINATION.STAGING
       ? [S.PENDING, S.PICKING, S.STAGED, S.PICKED]
       : [S.PENDING, S.PICKING, S.PICKED];
+  // Mốc thời gian nằm ngay ở bước của nó — lưới thông số không lặp lại các ô ngày
+  const time = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : undefined);
+  const at: Record<string, string | undefined> = {
+    [S.PENDING]: time(task.assignedAt),
+    [S.PICKING]: time(task.startedAt),
+    [S.STAGED]: time(task.stagedAt),
+    [S.PICKED]: time(task.pickedAt),
+  };
   if (task.pickStatus === S.CANCELLED)
-    return { steps: [label(S.PENDING), label(S.CANCELLED)], current: 2 };
+    return { steps: [label(S.PENDING), label(S.CANCELLED)], notes: [at[S.PENDING]], current: 2 };
   return {
     steps: flow.map(label),
+    notes: flow.map((status) => at[status]),
     current:
       task.pickStatus === S.PICKED ? flow.length : Math.max(flow.indexOf(task.pickStatus), 0),
   };
@@ -99,30 +108,44 @@ interface TaskProfileProps {
   actor: FulfillmentActor;
   /** Số đơn đã tra được; thiếu → id rút gọn. */
   orderNumber: string | undefined;
+  /** Dòng tóm tắt ở chân khung (vd số thùng theo SKU của màn lấy hàng). */
+  summary?: ReactNode;
 }
 
 /** Khung hồ sơ: vòng đời + thông số (đơn, người gán, đích, đóng gói, các mốc thời gian, khu chờ xuất). */
-export function TaskProfile({ task, actor, orderNumber }: TaskProfileProps) {
+export function TaskProfile({ task, actor, orderNumber, summary }: TaskProfileProps) {
   const orderText = orderLabel(task.orderId, orderNumber);
   const canOpenOrder = actor.can(ORDER_PERMISSIONS.viewPage);
-  const { steps, current } = lifecycleOf(task);
+  const { steps, notes, current } = lifecycleOf(task);
   return (
     <>
       <ProfileFrame
         label={fulfillment.taskProfile}
-        head={<LifecycleSteps label={fulfillment.taskLifecycle} steps={steps} current={current} />}
+        head={
+          <LifecycleSteps
+            label={fulfillment.taskLifecycle}
+            steps={steps}
+            notes={notes}
+            current={current}
+          />
+        }
         footer={
-          // D58 §2.G: task của ca giao lại → link sang khối "Lô hàng hoàn về" của đơn
-          task.redeliveryCaseId && canOpenOrder ? (
-            <p className="text-[0.8125rem]">
-              <span className="text-ink-tertiary">{REDELIVERY_TASK_LABELS.field}: </span>
-              <Link
-                href={ADMIN_ROUTES.orders.deliveryFailureCases(task.orderId)}
-                className="text-accent-text hover:underline"
-              >
-                {REDELIVERY_TASK_LABELS.openCase}
-              </Link>
-            </p>
+          summary || (task.redeliveryCaseId && canOpenOrder) ? (
+            <div className="space-y-2">
+              {summary}
+              {/* D58 §2.G: task của ca giao lại → link sang khối "Lô hàng hoàn về" của đơn */}
+              {task.redeliveryCaseId && canOpenOrder && (
+                <p className="text-[0.8125rem]">
+                  <span className="text-ink-tertiary">{REDELIVERY_TASK_LABELS.field}: </span>
+                  <Link
+                    href={ADMIN_ROUTES.orders.deliveryFailureCases(task.orderId)}
+                    className="text-accent-text hover:underline"
+                  >
+                    {REDELIVERY_TASK_LABELS.openCase}
+                  </Link>
+                </p>
+              )}
+            </div>
           ) : undefined
         }
       >
@@ -146,19 +169,20 @@ export function TaskProfile({ task, actor, orderNumber }: TaskProfileProps) {
         </ProfileFact>
         <ProfileFact label={FIELD.pack}>
           <StatusDot domain="pack" status={task.packStatus} size="sm" />
+          {task.packedAt && (
+            <span className="text-ink-tertiary block text-xs tabular-nums">
+              {dt(task.packedAt)}
+            </span>
+          )}
         </ProfileFact>
-        <ProfileFact label={FIELD.assignedAt}>{dt(task.assignedAt)}</ProfileFact>
-        <ProfileFact label={fulfillment.startedAt}>{dt(task.startedAt)}</ProfileFact>
-        <ProfileFact label={fulfillment.pickedAt}>{dt(task.pickedAt)}</ProfileFact>
-        <ProfileFact label={FIELD.packedAt}>{dt(task.packedAt)}</ProfileFact>
         {task.destination === PICK_DESTINATION.STAGING && (
           <>
             <ProfileFact label={FIELD.stagingLocation}>
               <span className={MONO}>{task.stagingLocationCode ?? "—"}</span>
             </ProfileFact>
-            <ProfileFact label={FIELD.stagedAt}>{dt(task.stagedAt)}</ProfileFact>
             <ProfileFact label={FIELD.movedToDispatchAt}>{dt(task.movedToDispatchAt)}</ProfileFact>
             {/* Ô đệm giữ lưới 4 cột không lộ ô trống */}
+            <div aria-hidden className="bg-bg-surface" />
             <div aria-hidden className="bg-bg-surface" />
           </>
         )}

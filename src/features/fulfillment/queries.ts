@@ -10,6 +10,7 @@ import { listPutBacks } from "./put-back-api";
 import { listAssignees, listTaskCandidates } from "./reference-api";
 
 import type { ListFulfillmentTaskParams } from "./api";
+import type { PickWalk } from "./pick-line-api";
 import type { FulfillmentTask } from "./types";
 
 export const fulfillmentKeys = createQueryKeys<ListFulfillmentTaskParams>(
@@ -31,14 +32,14 @@ export const pickLineKeys = {
  */
 export const pickRouteKeys = {
   all: [...fulfillmentKeys.all, "pick-route"] as const,
-  task: (taskId: string) => [...pickRouteKeys.all, taskId] as const,
+  task: (taskId: string, walk: PickWalk = {}) => [...pickRouteKeys.all, taskId, walk] as const,
 };
 
 /** Điểm dừng theo thứ tự BE sắp. Thiếu quyền đọc dòng lấy hàng → không gọi (cùng quyền với `/pick-lines`). */
-export function usePickRoute(taskId: string, enabled: boolean) {
+export function usePickRoute(taskId: string, enabled: boolean, walk: PickWalk = {}) {
   return useQuery({
-    queryKey: pickRouteKeys.task(taskId),
-    queryFn: ({ signal }) => getPickRoute(taskId, signal),
+    queryKey: pickRouteKeys.task(taskId, walk),
+    queryFn: ({ signal }) => getPickRoute(taskId, walk, signal),
     enabled,
     ...QUERY_TIMES.detail,
   });

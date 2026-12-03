@@ -129,6 +129,8 @@ interface DataTableProps<T> {
   selectable?: boolean;
   selectedKeys?: Set<string>;
   onSelectionChange?: (keys: Set<string>) => void;
+  /** Dòng được tick hay không (mặc định mọi dòng) — dòng không được thì ô tick bị khoá, "Chọn tất cả" bỏ qua. */
+  canSelectRow?: (row: T) => boolean;
   /** Page size. Default 10. */
   pageSize?: number;
   pageSizeOptions?: readonly number[];
@@ -175,6 +177,7 @@ export function DataTable<T>({
   selectable = false,
   selectedKeys,
   onSelectionChange,
+  canSelectRow = () => true,
   pageSize = 10,
   pageSizeOptions = [10, 15, 20, 50],
   serverPagination,
@@ -250,14 +253,16 @@ export function DataTable<T>({
   };
 
   // Selection helpers
-  const allSelected = pageData.length > 0 && pageData.every((r) => selectedKeys?.has(rowKey(r)));
+  const selectableRows = pageData.filter(canSelectRow);
+  const allSelected =
+    selectableRows.length > 0 && selectableRows.every((r) => selectedKeys?.has(rowKey(r)));
   const toggleAll = () => {
     if (!onSelectionChange || !selectedKeys) return;
     const next = new Set(selectedKeys);
     if (allSelected) {
-      pageData.forEach((r) => next.delete(rowKey(r)));
+      selectableRows.forEach((r) => next.delete(rowKey(r)));
     } else {
-      pageData.forEach((r) => next.add(rowKey(r)));
+      selectableRows.forEach((r) => next.add(rowKey(r)));
     }
     onSelectionChange(next);
   };
@@ -303,6 +308,7 @@ export function DataTable<T>({
                 <TableHead className="w-[34px]">
                   <Checkbox
                     checked={allSelected}
+                    disabled={selectableRows.length === 0}
                     onCheckedChange={toggleAll}
                     aria-label="Chọn tất cả"
                   />
@@ -389,6 +395,7 @@ export function DataTable<T>({
                       <TableCell className="w-[34px]">
                         <Checkbox
                           checked={selectedKeys?.has(key) ?? false}
+                          disabled={!canSelectRow(row)}
                           onCheckedChange={() => toggleOne(key)}
                           aria-label={`Chọn ${key}`}
                           onClick={(e) => e.stopPropagation()}

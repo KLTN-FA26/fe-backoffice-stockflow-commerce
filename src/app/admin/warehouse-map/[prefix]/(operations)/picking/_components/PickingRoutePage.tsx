@@ -10,8 +10,8 @@ import type { PickRouteMapSlot } from "@/features/fulfillment/components/picking
  * Map 2D — như lượt cất (`putaway/_components/TripRoutePages.tsx`). Tách file client vì trang server không truyền được
  * hàm render sang component client.
  */
-const routeMap: PickRouteMapSlot = (warehouseId, path) => (
-  <WarehouseRouteMap warehouseId={warehouseId} path={path} />
+const routeMap: PickRouteMapSlot = (warehouseId, path, onTargetClick) => (
+  <WarehouseRouteMap warehouseId={warehouseId} path={path} onTargetClick={onTargetClick} />
 );
 
 export function PickingRoutePage({ id }: { id: string }) {

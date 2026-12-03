@@ -3,6 +3,7 @@
 import { useWatch } from "react-hook-form";
 
 import { PICK_LINE_LABELS, PICK_LINE_LIMITS } from "@/constants";
+import { isConfirmableLine } from "@/features/fulfillment/pick-line-lifecycle";
 import { sameScannedCode } from "@/features/fulfillment/pick-line-selectors";
 import { ScanInput } from "@/components/backoffice/ScanInput";
 import { Alert } from "@/components/shared/Alert";
@@ -34,6 +35,8 @@ export function PickLineConfirmCard({
   onConfirmed,
   extraActions,
   scannedLocation,
+  bare = false,
+  binLines,
 }: {
   taskId: string;
   line: PickLine;
@@ -42,6 +45,10 @@ export function PickLineConfirmCard({
    * Mỗi thùng vẫn quét LPN riêng (BR-10); bin khác (kể cả tầng khác cùng cột) vẫn phải quét vị trí.
    */
   scannedLocation?: string | null;
+  /** Không khung thẻ — đặt trong dialog đã có khung. */
+  bare?: boolean;
+  /** Các thùng của lượt ở cùng bin (mọi trạng thái) — quét LPN thùng nào trong đó cũng được, đầu thẻ liệt kê đủ. */
+  binLines?: readonly PickLine[];
   onConfirmed: (line: PickLine) => void;
   /** Thao tác phụ dưới ô quét (vd báo thiếu thùng). */
   extraActions?: ReactNode;
@@ -54,6 +61,12 @@ export function PickLineConfirmCard({
       scannedLocation && sameScannedCode(scannedLocation, line.locationCode)
         ? line.locationCode
         : "",
+    resolveLine: binLines
+      ? (lpn) =>
+          binLines.find(
+            (other) => isConfirmableLine(other) && !!other.lpn && sameScannedCode(lpn, other.lpn),
+          )
+      : undefined,
   });
   const { errors } = form.formState;
   const confirmedLocation = useWatch({ control: form.control, name: "locationCode" });
@@ -78,8 +91,14 @@ export function PickLineConfirmCard({
     : null;
 
   return (
-    <section className="border-border-default bg-bg-surface space-y-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
-      <PickLineTarget line={line} />
+    <section
+      className={
+        bare
+          ? "space-y-4 p-5"
+          : "border-border-default bg-bg-surface space-y-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+      }
+    >
+      <PickLineTarget line={line} binLines={binLines} />
       {!line.lpn && (
         <Alert tone="warning" title={L.noLpn}>
           {null}
@@ -119,7 +138,13 @@ export function PickLineConfirmCard({
         id={FIELD_IDS.lpn}
         label={L.scanLpn}
         placeholder={L.scanLpnPlaceholder}
-        hint={confirmedLocation ? L.lpnHint : L.scanLpnWaiting}
+        hint={
+          !confirmedLocation
+            ? L.scanLpnWaiting
+            : binLines && binLines.length > 1
+              ? L.lpnHintBin
+              : L.lpnHint
+        }
         maxLength={PICK_LINE_LIMITS.lpnMax}
         disabled={!confirmedLocation}
         pending={pending}

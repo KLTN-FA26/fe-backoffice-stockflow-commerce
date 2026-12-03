@@ -54,7 +54,13 @@ export function ObjectHeader({
   );
   const subline = code || meta || !statusInline;
   return (
-    <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    // Header một dòng (không dòng phụ) → nút canh giữa theo tên; có dòng phụ thì canh đầu
+    <header
+      className={cn(
+        "mb-5 flex flex-col gap-4 lg:flex-row lg:justify-between",
+        subline ? "lg:items-start" : "lg:items-center",
+      )}
+    >
       <div className="min-w-0 space-y-1.5">
         {statusInline ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -92,11 +98,14 @@ export function LifecycleSteps({
   label,
   steps,
   current,
+  notes,
 }: {
   label: string;
   steps: readonly string[];
   /** Chỉ số bước hiện tại; bằng `steps.length` = đã qua hết. */
   current: number;
+  /** Ghi chú nhỏ cạnh từng bước (vd mốc thời gian), cùng thứ tự với `steps`. */
+  notes?: readonly (string | null | undefined)[];
 }) {
   return (
     <ol aria-label={label} className="flex min-w-0 flex-wrap items-center gap-y-2">
@@ -129,6 +138,11 @@ export function LifecycleSteps({
               >
                 {step}
               </span>
+              {notes?.[index] && (
+                <span className="text-ink-tertiary text-xs whitespace-nowrap tabular-nums">
+                  {notes[index]}
+                </span>
+              )}
             </span>
             {index < steps.length - 1 && (
               <span
