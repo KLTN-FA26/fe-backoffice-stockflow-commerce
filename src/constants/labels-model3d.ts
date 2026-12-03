@@ -175,6 +175,9 @@ export const MODEL3D_VIEW_LABELS = {
   failureText:
     "Hình học của phần in này trong file không dùng được để vẽ lưới (thiếu toạ độ điểm, hoặc không khớp loại sản phẩm). Phần đó hiện nguyên như trong file, chưa có lưới. Kiểm tra lại phần in này trong Blender rồi chọn lại file.",
   turnGroup: "Xoay model tới từng phần in",
+  /** Bật / tắt lưới đánh số trên model: tắt thì thấy phần in đúng chất liệu (màu, độ bóng) của file. */
+  gridToggle: "Lưới đánh số",
+  gridToggleHint: { on: "Ẩn lưới để xem chất liệu của file", off: "Hiện lưới đánh số" },
   turn: {
     "BODY-front": "Xoay tới mặt trước ly",
     "BODY-back": "Xoay tới mặt sau ly (đường nối)",
