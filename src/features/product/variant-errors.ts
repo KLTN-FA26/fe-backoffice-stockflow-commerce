@@ -28,7 +28,8 @@ const CODE_MESSAGE: Record<string, string> = {
   MEDIA_NOT_FOUND: "Không tìm thấy ảnh — có thể đã bị xoá. Dữ liệu đã được tải lại.",
   OPTIMISTIC_LOCK: "Thông tin vừa được người khác sửa. Dữ liệu đã được tải lại, hãy nhập lại.",
   PRODUCT_NOT_APPROVED: "Sản phẩm phải được duyệt trước khi xuất bản ảnh.",
-  SELF_APPROVAL_NOT_ALLOWED: "Ảnh phải do người khác người tải lên xuất bản (duyệt bốn mắt).",
+  SELF_APPROVAL_NOT_ALLOWED:
+    "Ảnh phải do một người khác với người tải lên xuất bản (duyệt bốn mắt).",
   PAYLOAD_TOO_LARGE: "Ảnh quá lớn (tối đa 25 megapixel và giới hạn dung lượng của hệ thống).",
   UNSUPPORTED_MEDIA_TYPE: "Định dạng ảnh không được hỗ trợ.",
   STORAGE_ERROR: "Kho ảnh tạm thời không phản hồi. Vui lòng thử lại sau.",
