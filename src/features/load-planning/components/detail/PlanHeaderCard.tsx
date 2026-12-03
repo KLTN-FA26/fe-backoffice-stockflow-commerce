@@ -38,13 +38,17 @@ export function PlanHeaderCard({
   plan,
   warehouseLabel,
   actions,
+  compact = false,
 }: {
   plan: PlanDetail;
   warehouseLabel: string;
   /** Hàng nút thao tác ở góc phải. */
   actions: ReactNode;
+  /** Đang chỉnh xếp tay: chỉ còn mã + trạng thái, các thông tin còn lại sau "Thêm thông tin ▾" để nhường chỗ cho khung 3D. */
+  compact?: boolean;
 }) {
   const [more, setMore] = useState(false);
+  const showFacts = !compact || more;
   const confirmed =
     plan.status === LOAD_PLAN_STATUS.CONFIRMED || plan.status === LOAD_PLAN_STATUS.DISPATCHED;
   const mainKey = confirmed && plan.confirmedAt ? "confirmedAt" : "calculatedAt";
@@ -79,40 +83,42 @@ export function PlanHeaderCard({
         </div>
         {actions}
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Field label={L.warehouse}>{warehouseLabel}</Field>
-        <Field label={L.mode}>{LOAD_PLAN_MODE_LABELS[plan.selectionMode]}</Field>
-        <Field label={L.shipments}>
-          {plan.shipments.length === 0 ? "—" : plan.shipments.map((s) => s.code).join(", ")}
-        </Field>
-        {main?.[2] && <Field label={main[1]}>{main[2]}</Field>}
-        {/* Huỷ / mở lại: "Huỷ lúc" và "Lý do" luôn hiện — không nằm sau "Thêm thông tin" (owner 04/12) */}
-        {cancelledAt && <Field label={L.cancelledAt}>{cancelledAt}</Field>}
-        {reason && <Field label={L.reason}>{reason}</Field>}
-        {more && (
-          <>
-            <Field label={L.vehicleTypes}>
-              {plan.vehicleTypes.length === 0
-                ? "—"
-                : plan.vehicleTypes.map((type, index) => (
-                    // Tên tiếng Việt; mã chỉ ở chú thích khi rê chuột (R3)
-                    <span key={type.vehicleTypeId} title={type.code}>
-                      {index > 0 && ", "}
-                      {vehicleTypeName(type)}
-                    </span>
-                  ))}
-            </Field>
-            {timeline.map(([key, label, value]) =>
-              value && key !== mainKey && key !== "cancelledAt" ? (
-                <Field key={key} label={label}>
-                  {value}
-                </Field>
-              ) : null,
-            )}
-            {plan.note && <Field label={L.note}>{plan.note}</Field>}
-          </>
-        )}
-      </dl>
+      {showFacts && (
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Field label={L.warehouse}>{warehouseLabel}</Field>
+          <Field label={L.mode}>{LOAD_PLAN_MODE_LABELS[plan.selectionMode]}</Field>
+          <Field label={L.shipments}>
+            {plan.shipments.length === 0 ? "—" : plan.shipments.map((s) => s.code).join(", ")}
+          </Field>
+          {main?.[2] && <Field label={main[1]}>{main[2]}</Field>}
+          {/* Huỷ / mở lại: "Huỷ lúc" và "Lý do" luôn hiện — không nằm sau "Thêm thông tin" (owner 04/12) */}
+          {cancelledAt && <Field label={L.cancelledAt}>{cancelledAt}</Field>}
+          {reason && <Field label={L.reason}>{reason}</Field>}
+          {more && (
+            <>
+              <Field label={L.vehicleTypes}>
+                {plan.vehicleTypes.length === 0
+                  ? "—"
+                  : plan.vehicleTypes.map((type, index) => (
+                      // Tên tiếng Việt; mã chỉ ở chú thích khi rê chuột (R3)
+                      <span key={type.vehicleTypeId} title={type.code}>
+                        {index > 0 && ", "}
+                        {vehicleTypeName(type)}
+                      </span>
+                    ))}
+              </Field>
+              {timeline.map(([key, label, value]) =>
+                value && key !== mainKey && key !== "cancelledAt" ? (
+                  <Field key={key} label={label}>
+                    {value}
+                  </Field>
+                ) : null,
+              )}
+              {plan.note && <Field label={L.note}>{plan.note}</Field>}
+            </>
+          )}
+        </dl>
+      )}
       <MoreToggle label={L.moreInfo} open={more} onOpenChange={setMore} className="mt-3" />
     </Card>
   );

@@ -102,7 +102,14 @@ describe("lưu bị 409 OPTIMISTIC_LOCK", () => {
     await user.click(screen.getByRole("button", { name: C.review }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(C.changes(1))).toBeInTheDocument();
-    expect(within(dialog).getByText(/OH-01: xe #1 → xe #1/)).toBeInTheDocument();
+    // before → after with coordinates and size, so a same-vehicle move is not an empty 'xe #1 → xe #1'
+    expect(
+      within(dialog).getByText(
+        /OH-01: xe #1 \(1000, 0, 1200\) · .+mm → xe #1 \(1000, 0, 1150\) · .+mm/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(C.description)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Close")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: C.overwrite }));
     await waitFor(() => expect(putCalls(view.put)).toHaveLength(2));
     const [first, second] = putCalls(view.put).map(
