@@ -23,6 +23,7 @@ import {
   linePath,
   openStop,
   renderPickingDetail,
+  scanWalkLpn,
 } from "../../__fixtures__/picking-detail";
 import { IDENTITIES, scanCode } from "../../__fixtures__/render";
 import { OTHER_PICKER_ID, apiTask } from "../../__fixtures__/task";
@@ -75,16 +76,6 @@ const reasonButtons = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", { name: L.shortReasons[reason] }),
   );
 
-/** Xác nhận thùng trong hộp quét đang mở: quét vị trí rồi LPN (ô quét lớn, gõ mã + Enter). */
-async function confirmActive(
-  user: ReturnType<typeof userEvent.setup>,
-  location: string,
-  lpn: string,
-) {
-  await scanCode(user, L.scanLocation, location);
-  await scanCode(user, L.scanLpn, lpn);
-}
-
 describe("Báo thiếu thùng trong hộp quét theo bin (BE POST …/short, X-SHORT, docs 07 §4.4 bước 9, issue #420)", () => {
   it("người được gán báo thiếu: quét tem bin + bấm lý do → POST short {locationCode, reason}, không có số tìm thấy", async () => {
     const user = userEvent.setup();
@@ -107,15 +98,16 @@ describe("Báo thiếu thùng trong hộp quét theo bin (BE POST …/short, X-S
     expect(success).toHaveBeenCalledWith(L.binShort.done(1));
   });
 
-  it("vị trí đã quét trong hộp quét → panel báo thiếu không bắt quét lại", async () => {
+  it("hộp bin chỉ có ô LPN, không có ô vị trí; báo thiếu vẫn bắt quét tem bin (BE kiểm vị trí của dòng)", async () => {
     const user = userEvent.setup();
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { searchParams: WALK_ALL });
     const dialog = await openStop(user, BIN_1);
-    await scanCode(user, L.scanLocation, BIN_1, dialog);
+    expect(within(dialog).getByLabelText(L.scanLpn)).toBeEnabled();
+    expect(within(dialog).queryByLabelText(L.shortScanLocation)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: L.shortAction }));
     await within(dialog).findByText(L.binShort.title(BIN_1));
-    expect(within(dialog).queryByLabelText(L.shortScanLocation)).toBeNull();
-    for (const button of reasonButtons(dialog)) expect(button).toBeEnabled();
+    expect(within(dialog).getByLabelText(L.shortScanLocation)).toBeEnabled();
+    for (const button of reasonButtons(dialog)) expect(button).toBeDisabled();
   });
 
   it("chưa quét tem bin → nút lý do khoá, không gửi", async () => {
@@ -181,10 +173,8 @@ describe("Báo thiếu thùng trong hộp quét theo bin (BE POST …/short, X-S
     const user = userEvent.setup();
     vi.spyOn(toast, "success").mockImplementation(() => "");
     renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { searchParams: WALK_ALL });
-    await openStop(user, BIN_1);
-    await confirmActive(user, BIN_1, LPN_1);
+    await scanWalkLpn(user, LPN_1);
     expect(await screen.findByText(L.done(1))).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await openShortPanel(user, BIN_2);
     await fillShort(user, BIN_2, "NOT_FOUND");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -241,8 +231,7 @@ describe("Phân bổ lại dòng thiếu — người phân việc (BE POST …/
       lines: withShortLine(),
       searchParams: WALK_ALL,
     });
-    await openStop(user, BIN_2);
-    await confirmActive(user, BIN_2, LPN_2);
+    await scanWalkLpn(user, LPN_2);
     expect(await screen.findByText(L.done(2))).toBeInTheDocument();
     // Phân bổ lại nằm ở bảng dòng → về bảng chọn thùng
     await user.click(await screen.findByRole("button", { name: L.route.chooseAgain }));

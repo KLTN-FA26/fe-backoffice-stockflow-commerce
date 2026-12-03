@@ -9,23 +9,26 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { BinShortPanel } from "./BinShortPanel";
 import { PickLineConfirmCard } from "./PickLineConfirmCard";
 
+import type { PickLpnScan } from "./usePickLpnScan";
 import type { WalkScan } from "./useWalkScan";
 
 const L = PICK_LINE_LABELS;
 
 /**
- * Hộp quét của màn đi lượt: thẻ quét theo bin (vị trí → LPN thùng nào trước cũng được, tự sang thùng kế) hoặc panel báo
- * thiếu (theo bin / theo kệ). Mở khi bin còn thùng chờ lấy, tự đóng khi hết.
+ * Hộp của màn đi lượt, mở khi bấm một bin: thẻ bin (các thùng ở bin + ô quét LPN — thùng nào cũng được, không quét vị
+ * trí) hoặc panel báo thiếu (theo bin / theo kệ, vẫn quét vị trí). Mở khi bin còn thùng chờ lấy, tự đóng khi hết.
  */
 export function WalkScanDialog({
   taskId,
   canShort,
   walk,
+  lpnScan,
 }: {
   taskId: string;
   /** Được báo thiếu (người được gán / làm thay) — UI-only, BE re-check. */
   canShort: boolean;
   walk: WalkScan;
+  lpnScan: PickLpnScan;
 }) {
   const { scan, active, binLines, shortMode, atLocation } = walk;
   return (
@@ -54,13 +57,9 @@ export function WalkScanDialog({
           </DialogTitle>
           <PickLineConfirmCard
             bare
-            key={active.lineId}
-            taskId={taskId}
             line={active}
             binLines={binLines}
-            scannedLocation={atLocation}
-            onLocation={walk.locationScanned}
-            onConfirmed={walk.confirmed}
+            scan={lpnScan}
             extraActions={
               canShort && (
                 <Button

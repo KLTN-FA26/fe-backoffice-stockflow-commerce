@@ -8,8 +8,9 @@ import { usePickRoute } from "@/features/fulfillment/queries";
 import { Button } from "@/components/ui/button";
 
 import { PickRouteSection } from "./PickRouteSection";
+import { usePickLpnScan } from "./usePickLpnScan";
 import { useWalkScan } from "./useWalkScan";
-import { WalkLocationScan } from "./WalkLocationScan";
+import { WalkLpnScan } from "./WalkLpnScan";
 import { WalkScanDialog } from "./WalkScanDialog";
 
 import type { FulfillmentActor } from "@/features/fulfillment/lifecycle";
@@ -21,9 +22,10 @@ import type { PickRouteMapSlot } from "./PickRouteSection";
 const L = PICK_LINE_LABELS;
 
 /**
- * Một lượt lấy hàng: lộ trình chỉ qua các thùng đã chọn (BE #579 `lineIds` / `cartons`, gọi lại sau mỗi lần quét với
- * cùng lựa chọn). Quét tem bin ở ô "Quét vị trí" / bấm bin trên bản đồ (điểm dừng trong danh sách khi không có bản đồ)
- * → hộp quét của bin; nút "Báo thiếu ở kệ …" trong khung kệ → báo thiếu nhiều thùng của kệ. Trả `{ main, side }`.
+ * Một lượt lấy hàng: lộ trình chỉ qua các thùng đã chọn (BE #579 `lineIds` / `cartons`, gọi lại sau mỗi lần xác nhận với
+ * cùng lựa chọn) — chỉ là hướng dẫn. Xác nhận lấy hàng chỉ cần quét LPN ở ô "Quét mã LPN" (PICK-LPN-0303: thùng nào của
+ * nhiệm vụ cũng được, không quét vị trí). Bấm bin trên bản đồ (điểm dừng trong danh sách khi không có bản đồ) → hộp của
+ * bin (xem thùng, báo thiếu); nút "Báo thiếu ở kệ …" trong khung kệ → báo thiếu nhiều thùng của kệ. Trả `{ main, side }`.
  */
 export function usePickWalkArea({
   task,
@@ -48,6 +50,7 @@ export function usePickWalkArea({
   const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
   const route = usePickRoute(task.taskId, canRead && walking, walk);
   const scan = useWalkScan(route.data, lines);
+  const lpnScan = usePickLpnScan({ taskId: task.taskId, lines, onConfirmed: scan.confirmed });
   // UI-only — Backend phải re-check (picking:UPDATE + người được gán / làm thay)
   const canShort = canReportShort(task, actor);
   const { warehouseId } = task;
@@ -67,9 +70,7 @@ export function usePickWalkArea({
 
   const main = (
     <>
-      {canConfirm && (
-        <WalkLocationScan disabled={!!scan.active} onScan={(code) => scan.openAt(code, true)} />
-      )}
+      {canConfirm && <WalkLpnScan scan={lpnScan} disabled={!!scan.active} />}
       <PickRouteSection
         taskId={task.taskId}
         enabled={canRead}
@@ -100,7 +101,7 @@ export function usePickWalkArea({
           <CheckCircle2 className="size-4" /> {scan.lastDone}
         </p>
       )}
-      <WalkScanDialog taskId={task.taskId} canShort={canShort} walk={scan} />
+      <WalkScanDialog taskId={task.taskId} canShort={canShort} walk={scan} lpnScan={lpnScan} />
     </>
   );
   return { main, side };

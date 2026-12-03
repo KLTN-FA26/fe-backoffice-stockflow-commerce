@@ -12,7 +12,8 @@ import type { PickShelfRef } from "./PickRouteSection";
 /**
  * Hộp quét của màn đi lượt: bin (hoặc kệ) đang mở + thùng của nó trong lượt — giữ cả thùng vừa lấy để hộp hiện dấu tích
  * (lộ trình gọi lại sau mỗi lần quét chỉ còn dòng chờ lấy). `shelf`: mở từ nút "Báo thiếu ở kệ …", chỉ để báo thiếu.
- * `atLocation`: vị trí picker vừa quét đúng — thùng kế cùng bin / báo thiếu không bắt quét lại.
+ * `atLocation`: vị trí picker vừa quét đúng khi báo thiếu — báo thiếu thùng kế cùng bin không bắt quét lại. Xác nhận lấy
+ * hàng không quét vị trí (PICK-LPN-0303) nên không đụng tới nó.
  */
 export function useWalkScan(
   stops: readonly PickRouteStop[] | undefined,
@@ -39,15 +40,14 @@ export function useWalkScan(
       return !!line && isConfirmableLine(line);
     });
 
-  /** Mở hộp quét của một bin; false khi bin không có thùng chờ lấy trong lượt. `scanned`: vừa quét tem bin. */
-  const openAt = (code: string, scanned = false): boolean => {
+  /** Mở hộp của một bin (bấm bin trên bản đồ / điểm dừng); false khi bin không có thùng chờ lấy trong lượt. */
+  const openAt = (code: string): boolean => {
     const location =
       stops?.find((s) => sameScannedCode(code, s.locationCode))?.locationCode ?? code;
     const ids = idsAt((stopCode) => stopCode === location);
     if (!hasOpen(ids)) return false;
     setScan({ location, lineIds: ids });
     setShortMode(false);
-    if (scanned) setAtLocation(location);
     return true;
   };
   /** Báo thiếu nhiều thùng của cả một kệ — thùng của lượt trên mọi bin của kệ. */
@@ -83,11 +83,7 @@ export function useWalkScan(
         setAtLocation(scan.location);
       }
     },
-    locationScanned: setAtLocation,
-    confirmed: (line: PickLine) => {
-      setLastDone(PICK_LINE_LABELS.done(line.sequenceNo));
-      setAtLocation(line.locationCode);
-    },
+    confirmed: (line: PickLine) => setLastDone(PICK_LINE_LABELS.done(line.sequenceNo)),
   };
 }
 

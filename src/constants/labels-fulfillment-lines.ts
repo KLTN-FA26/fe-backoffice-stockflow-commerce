@@ -48,7 +48,7 @@ export const PICK_LINE_LABELS = {
   progress: (picked: number, total: number) => `Đã lấy ${picked}/${total} dòng`,
   // Số thứ tự của dòng (cột "#"), không kèm mẫu số: dòng thiếu đã phân bổ lại vẫn giữ số, tiến độ bỏ dòng đó
   confirmTitle: (sequenceNo: number) => `Xác nhận dòng #${sequenceNo}`,
-  /** Người lấy hàng cần biết: đi đâu, lấy thùng nào (docs 07 §4.2 bước 5: quét vị trí → quét LPN của thùng). */
+  /** Người lấy hàng cần biết: đi đâu, lấy thùng nào (PICK-LPN-0303: chỉ quét LPN của thùng, không quét vị trí). */
   target: (location: string, lpn: string | null | undefined, sku: string, quantity: number) =>
     lpn
       ? `Đến ${location}, lấy thùng ${lpn} — ${quantity} × ${sku}`
@@ -60,24 +60,21 @@ export const PICK_LINE_LABELS = {
   lot: (lot: string) => `Lô ${lot}`,
   location: "Vị trí",
   lpn: "Mã thùng (LPN)",
-  // Quét vị trí rồi quét LPN (docs 07 §4.2 bước 5): ô quét lớn, máy quét hoặc gõ tay + Enter — không danh sách chọn
-  scanLocation: "Bước 1 · Quét mã vị trí",
+  // Xác nhận lấy hàng chỉ cần quét LPN của thùng (PICK-LPN-0303): ô quét lớn, máy quét hoặc gõ tay + Enter.
+  // Ô quét vị trí còn lại chỉ ở luồng báo thiếu.
   scanLocationPlaceholder: "Quét hoặc nhập mã vị trí",
-  scanLocationHint: (expected: string) => `Đến ${expected}, quét mã dán ở vị trí đó.`,
   scanLocationConfirm: "Xác nhận vị trí",
   locationOk: (code: string) => `Đúng vị trí ${code}`,
-  rescanLocation: "Quét lại vị trí",
-  scanLpn: "Bước 2 · Quét mã thùng (LPN)",
+  scanLpn: "Quét mã thùng (LPN)",
   scanLpnPlaceholder: "Quét hoặc nhập mã LPN",
-  scanLpnWaiting: "Quét vị trí trước, rồi mới quét thùng.",
   scanLpnConfirm: "Xác nhận dòng",
   shortScanLocation: "Quét mã vị trí để báo thiếu",
   shortScanHint: (expected: string) => `Quét mã vị trí ${expected} để báo thiếu thùng ở đó.`,
   codeSearch: "Gõ để tìm mã...",
   noCodeMatch: "Không có mã phù hợp.",
   lpnPlaceholder: "Quét hoặc nhập mã LPN của thùng",
-  lpnHint: "Chỉ đúng LPN của dòng này mới xác nhận được — SKU hay mã vạch không được.",
-  lpnHintBin: "Quét LPN của thùng nào trong bin này trước cũng được — SKU hay mã vạch không được.",
+  lpnHint:
+    "Chỉ cần quét mã LPN trên thùng — thùng nào của nhiệm vụ cũng được, không cần quét vị trí.",
   binShort: {
     title: (location: string) => `Báo thiếu thùng ở ${location}`,
     shelfTitle: (shelf: string) => `Báo thiếu thùng ở kệ ${shelf}`,
@@ -91,12 +88,11 @@ export const PICK_LINE_LABELS = {
     done: (count: number) => `Đã báo thiếu ${count} thùng`,
   },
   walkScan: {
-    label: "Quét vị trí",
-    placeholder: "Quét tem bin đang đứng",
-    hint: "Đi theo thứ tự nào cũng được — quét tem bin là mở hộp lấy thùng ở bin đó.",
-    submit: "Mở bin",
+    label: "Quét mã LPN thùng đã lấy",
+    placeholder: "Quét mã LPN trên thùng",
+    hint: "Lấy thùng nào trước cũng được — quét LPN là xác nhận thùng đó ngay, không cần quét vị trí.",
+    submit: "Xác nhận thùng",
     dialogTitle: (location: string) => `Lấy thùng ở ${location}`,
-    notInWalk: (code: string) => `${code} không có thùng nào cần lấy trong lượt này.`,
   },
   binProgress: (done: number, total: number, location: string) =>
     `Đã lấy ${done}/${total} thùng ở ${location}`,
@@ -175,6 +171,9 @@ export const PICK_LINE_LABELS = {
 
 /** Lỗi xác nhận / báo thiếu / phân bổ lại dòng lấy hàng (BE ErrorCode, 409 trừ khi ghi khác). */
 export const PICK_LINE_ERROR_MESSAGES = {
+  // Quét LPN không xác nhận được dòng nào (PICK-LPN-0303)
+  alreadyPicked: "Thùng này đã lấy rồi",
+  notInTask: "Mã không thuộc nhiệm vụ này",
   locationMismatch: (expected: string) => `Sai vị trí lấy hàng — dòng này lấy ở ${expected}`,
   itemMismatch: (lpn: string | null | undefined) =>
     lpn ? `Sai thùng — dòng này lấy thùng ${lpn}` : "Sai thùng — chỉ quét đúng mã LPN của dòng này",

@@ -11,6 +11,7 @@ import {
   openStop,
   renderPickingDetail,
   routeOf,
+  scanWalkLpn,
 } from "../../__fixtures__/picking-detail";
 import { IDENTITIES } from "../../__fixtures__/render";
 import { apiTask, apiTaskLines } from "../../__fixtures__/task";
@@ -128,9 +129,7 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     });
     await routeList();
     await waitFor(() => expect(routeCalls(get)).toBe(1));
-    await openStop(user, "HN-A01-01-01-A");
-    await user.type(screen.getByLabelText(PICK_LINE_LABELS.scanLocation), "HN-A01-01-01-A{Enter}");
-    await user.type(await screen.findByLabelText(PICK_LINE_LABELS.scanLpn), `${LPN_1}{Enter}`);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() => expect(routeCalls(get)).toBeGreaterThan(1));
     // Dòng 1 đã lấy → điểm dừng của nó rời lộ trình
     const section = await routeList();

@@ -11,14 +11,28 @@ import {
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
-import { LPN_1, LPN_2, PICK_LINE_1, apiPickLines } from "../__fixtures__/pick-lines";
+import {
+  LPN_1,
+  LPN_2,
+  LPN_3,
+  PICK_LINE_1,
+  PICK_LINE_2,
+  PICK_LINE_3,
+  apiPickLines,
+} from "../__fixtures__/pick-lines";
 import {
   WALK_ALL,
   linePath,
   openStop,
   renderPickingDetail as renderDetail,
+  scanWalkLpn,
 } from "../__fixtures__/picking-detail";
-import { IDENTITIES, mockFulfillmentApi, renderFulfillmentScreen } from "../__fixtures__/render";
+import {
+  IDENTITIES,
+  mockFulfillmentApi,
+  renderFulfillmentScreen,
+  scanCode,
+} from "../__fixtures__/render";
 import { OTHER_PICKER_ID, TASK_ID, apiTask, apiTaskLines, pickedTask } from "../__fixtures__/task";
 import { PickingDetail } from "./PickingDetail";
 
@@ -283,7 +297,7 @@ describe("PickingDetail — dữ liệu phụ trợ và lỗi", () => {
   });
 });
 
-describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN của thùng (docs 07 §4.2, BR-04, BR-10)", () => {
+describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của thùng (PICK-LPN-0303, docs 07 §4.2, BR-04, BR-10)", () => {
   const picking = () => apiTask({ pickStatus: "PICKING" });
   /** Vào thẳng màn đi lượt "lấy tất cả" (người được gán). */
   const walk = (options: Parameters<typeof renderDetail>[2] = {}) =>
@@ -291,31 +305,19 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
       ...(typeof options === "string" ? { userId: options } : options),
       searchParams: WALK_ALL,
     });
-  /** Mở hộp quét của bin dòng 1 bằng điểm dừng (vị trí chưa nhận). */
+  /** Mở hộp của bin dòng 1 bằng điểm dừng (hướng dẫn: bin + thùng cần lấy). */
   const openBin = (user: ReturnType<typeof userEvent.setup>) => openStop(user, "HN-A01-01-01-A");
   const keyOf = (call: unknown[]) =>
     (call[2] as { headers?: Record<string, string> } | undefined)?.headers?.["Idempotency-Key"];
   const apiError = (code: string, status = 409) => new ApiError(status, code, "x");
-  const confirmCalls = (post: ReturnType<typeof mockFulfillmentApi>["post"]) =>
-    post.mock.calls.filter(([url]) => url === confirmPath(PICK_LINE_1));
+  const confirmCalls = (
+    post: ReturnType<typeof mockFulfillmentApi>["post"],
+    lineId = PICK_LINE_1,
+  ) => post.mock.calls.filter(([url]) => url === confirmPath(lineId));
+  const anyConfirm = (post: ReturnType<typeof mockFulfillmentApi>["post"]) =>
+    post.mock.calls.filter(([url]) => String(url).endsWith("/confirmation"));
 
-  // Ô quét lớn (ScanInput): máy quét hoặc gõ tay rồi Enter; vị trí trước, LPN sau (docs 07 §4.2 bước 5)
-  async function scanLocation(user: ReturnType<typeof userEvent.setup>, location: string) {
-    await user.type(screen.getByLabelText(L.scanLocation), `${location}{Enter}`);
-  }
-  async function scanLpn(user: ReturnType<typeof userEvent.setup>, lpn: string) {
-    await user.type(await screen.findByLabelText(L.scanLpn), `${lpn}{Enter}`);
-  }
-  async function fillAndSubmit(
-    user: ReturnType<typeof userEvent.setup>,
-    location: string,
-    lpn: string,
-  ) {
-    await scanLocation(user, location);
-    await scanLpn(user, lpn);
-  }
-
-  it("hộp quét nói rõ bin cần đến và LPN cần lấy; KHÔNG có ô số lượng / mã hàng", async () => {
+  it("hộp bin nói rõ vị trí cần đến và LPN cần lấy; KHÔNG có ô số lượng / mã hàng / vị trí", async () => {
     const user = userEvent.setup();
     walk();
     const card = await openBin(user);
@@ -325,6 +327,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
     expect(within(card).getByText(LPN_1)).toBeInTheDocument();
     expect(within(card).queryByLabelText("Số lượng")).toBeNull();
     expect(within(card).queryByLabelText("Mã hàng")).toBeNull();
+    // Chỉ một ô quét: LPN
+    expect(within(card).getAllByRole("textbox")).toHaveLength(1);
   });
 
   it("bảng dòng có cột LPN, sắp theo mã vị trí rồi SKU", async () => {
@@ -342,11 +346,19 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
     expect(within(rows[1] as HTMLElement).getByText(LPN_2)).toBeInTheDocument();
   });
 
-  it("người được gán: quét vị trí rồi LPN → POST confirmation {locationCode, lpn} + Idempotency-Key", async () => {
+  it("màn đi lượt có MỘT ô quét LPN (ô lớn, tự focus); không còn ô quét vị trí; không đọc sơ đồ kho", async () => {
+    const { get } = walk();
+    const field = await screen.findByLabelText(L.walkScan.label);
+    expect(field).toHaveClass("h-12");
+    expect(field).toHaveFocus();
+    expect(screen.queryByLabelText(/quét.*vị trí/i)).toBeNull();
+    expect(get.mock.calls.some(([url]) => String(url).includes("/layout"))).toBe(false);
+  });
+
+  it("quét LPN của một dòng chờ lấy → POST confirmation {locationCode của dòng, lpn} + Idempotency-Key, không cần chọn dòng / mở hộp", async () => {
     const user = userEvent.setup();
     const { post } = walk();
-    await openBin(user);
-    await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         confirmPath(PICK_LINE_1),
@@ -355,134 +367,147 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
       ),
     );
     expect(await screen.findByText(L.done(1))).toBeInTheDocument();
-    // Bin chỉ một thùng → lấy xong thì hộp đóng, quay về lộ trình
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Xong → ô xoá sạch và giữ focus để quét thùng kế
+    const field = screen.getByLabelText(L.walkScan.label);
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
   });
 
-  it("vị trí là ô quét lớn, không phải danh sách chọn mọi vị trí của kho (TU-5)", async () => {
-    const user = userEvent.setup();
-    const { get } = walk();
-    const card = await openBin(user);
-    // Thẻ xác nhận không có combobox chọn vị trí (ô "Dòng mỗi trang" của bảng Dòng đơn hàng nằm ngoài thẻ)
-    expect(within(card).queryByRole("combobox")).toBeNull();
-    // Cao ≥ 44px (R10): ô quét dùng h-12 (48px)
-    expect(within(card).getByLabelText(L.scanLocation)).toHaveClass("h-12");
-    expect(within(card).getByLabelText(L.scanLpn)).toHaveClass("h-12");
-    // Không đọc sơ đồ kho để dựng danh sách — lỗi sơ đồ không còn ảnh hưởng việc lấy hàng
-    expect(get.mock.calls.some(([url]) => String(url).includes("/layout"))).toBe(false);
-  });
-
-  it("chưa quét vị trí thì ô LPN bị khoá; quét xong vị trí đúng → mở ô LPN", async () => {
-    const user = userEvent.setup();
-    walk();
-    await openBin(user);
-    expect(screen.getByLabelText(L.scanLpn)).toBeDisabled();
-    await scanLocation(user, "HN-A01-01-01-A");
-    expect((await screen.findAllByText(L.locationOk("HN-A01-01-01-A"))).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.scanLpn)).toBeEnabled();
-    expect(screen.getByLabelText(L.scanLpn)).toHaveFocus();
-  });
-
-  it("quét sai vị trí → báo ngay tại ô nêu vị trí ĐÚNG của dòng, không sang bước LPN, không gọi BE", async () => {
+  it("thứ tự nào cũng được: quét thùng dòng 3 (bin khác) trước, rồi dòng 1 — mỗi lần gửi vị trí riêng của dòng", async () => {
     const user = userEvent.setup();
     const { post } = walk();
-    await openBin(user);
-    await scanLocation(user, "HN-STAGE-01");
-    expect(
-      (await screen.findAllByText(LE.locationMismatch("HN-A01-01-01-A"))).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.scanLpn)).toBeDisabled();
-    expect(confirmCalls(post)).toHaveLength(0);
+    await scanWalkLpn(user, LPN_3);
+    await waitFor(() => expect(confirmCalls(post, PICK_LINE_3)).toHaveLength(1));
+    await scanWalkLpn(user, LPN_1);
+    await waitFor(() => expect(confirmCalls(post, PICK_LINE_1)).toHaveLength(1));
+    expect(confirmCalls(post, PICK_LINE_3)[0]?.[1]).toEqual({
+      locationCode: "HN-A02-02-01-B",
+      lpn: LPN_3,
+    });
+    expect(confirmCalls(post, PICK_LINE_1)[0]?.[1]).toEqual({
+      locationCode: "HN-A01-01-01-A",
+      lpn: LPN_1,
+    });
   });
 
-  it("mã vị trí không phân biệt hoa thường, bỏ khoảng trắng — như BE; gửi mã CỦA DÒNG, không phải chữ đã gõ", async () => {
+  it("LPN không phân biệt hoa thường, bỏ khoảng trắng; gửi LPN CỦA DÒNG, không phải chữ đã gõ", async () => {
     const user = userEvent.setup();
     const { post } = walk();
-    await openBin(user);
-    await fillAndSubmit(user, " hn-a01-01-01-a ", LPN_1);
+    await scanWalkLpn(user, ` ${LPN_1.toLowerCase()} `);
     await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
     expect(confirmCalls(post)[0]?.[1]).toEqual({ locationCode: "HN-A01-01-01-A", lpn: LPN_1 });
   });
 
-  it("gõ tay không có máy quét: gõ LPN rồi bấm nút Xác nhận dòng", async () => {
+  it("thùng đã lấy rồi → 'Thùng này đã lấy rồi' tại ô, không gọi BE", async () => {
+    const user = userEvent.setup();
+    const { post } = walk({ lines: linesWith(["PICKED"]) });
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.alreadyPicked)).length).toBeGreaterThan(0);
+    expect(LE.alreadyPicked).toBe("Thùng này đã lấy rồi");
+    expect(anyConfirm(post)).toHaveLength(0);
+  });
+
+  it("thùng đã về khu chờ xuất (Staged) cũng là 'đã lấy rồi'", async () => {
+    const user = userEvent.setup();
+    const { post } = walk({ lines: linesWith(["STAGED"]) });
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.alreadyPicked)).length).toBeGreaterThan(0);
+    expect(anyConfirm(post)).toHaveLength(0);
+  });
+
+  it("mã không thuộc nhiệm vụ (LPN đơn khác, SKU, mã vạch) → 'Mã không thuộc nhiệm vụ này', không gọi BE", async () => {
     const user = userEvent.setup();
     const { post } = walk();
-    await openBin(user);
-    await scanLocation(user, "HN-A01-01-01-A");
-    await user.type(await screen.findByLabelText(L.scanLpn), LPN_1);
-    await user.click(screen.getByRole("button", { name: L.scanLpnConfirm }));
+    await scanWalkLpn(user, "LPN-OF-ANOTHER-ORDER");
+    expect((await screen.findAllByText(LE.notInTask)).length).toBeGreaterThan(0);
+    expect(LE.notInTask).toBe("Mã không thuộc nhiệm vụ này");
+    await scanWalkLpn(user, "TEE-BLK-M");
+    expect(anyConfirm(post)).toHaveLength(0);
+  });
+
+  it("gõ tay không có máy quét: gõ LPN rồi bấm nút xác nhận", async () => {
+    const user = userEvent.setup();
+    const { post } = walk();
+    await user.type(await screen.findByLabelText(L.walkScan.label), LPN_1);
+    await user.click(screen.getByRole("button", { name: L.walkScan.submit }));
     await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
   });
 
-  it("bấm 'Quét lại vị trí' → ô vị trí mở lại, ô LPN khoá", async () => {
+  it("quét LPN ngay trong hộp bin (bấm bin trên lộ trình) cũng xác nhận ngay, hộp đóng khi hết thùng", async () => {
+    const user = userEvent.setup();
+    const { post } = walk();
+    const card = await openBin(user);
+    await scanCode(user, L.scanLpn, LPN_1, card);
+    await waitFor(() => expect(confirmCalls(post)).toHaveLength(1));
+    expect(await screen.findByText(L.done(1))).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("báo thiếu vẫn mở được từ hộp bin (theo dòng, có vị trí)", async () => {
     const user = userEvent.setup();
     walk();
-    await openBin(user);
-    await scanLocation(user, "HN-A01-01-01-A");
-    await user.click(await screen.findByRole("button", { name: L.rescanLocation }));
-    expect(screen.getByLabelText(L.scanLocation)).toBeEnabled();
-    expect(screen.getByLabelText(L.scanLpn)).toBeDisabled();
+    const card = await openBin(user);
+    await user.click(within(card).getByRole("button", { name: L.shortAction }));
+    expect(await within(card).findByText(L.binShort.title("HN-A01-01-01-A"))).toBeInTheDocument();
+    expect(within(card).getByLabelText(L.shortScanLocation)).toBeInTheDocument();
   });
 
-  it("BE vẫn từ chối vị trí (409 PICK_LOCATION_MISMATCH) → lỗi tại ô vị trí, ô mở lại để quét lại", async () => {
-    const user = userEvent.setup();
-    const { post } = walk({
-      confirm: () => {
-        throw apiError("PICK_LOCATION_MISMATCH");
-      },
-    });
-    await openBin(user);
-    await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
-    expect(
-      (await screen.findAllByText(LE.locationMismatch("HN-A01-01-01-A"))).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.scanLocation)).toBeEnabled();
-    expect(screen.getByLabelText(L.scanLocation)).toHaveFocus();
-    expect(confirmCalls(post)).toHaveLength(1);
-  });
-
-  it("409 PICK_ITEM_MISMATCH (quét SKU / LPN của đơn khác) → lỗi dưới ô LPN nêu LPN ĐÚNG của dòng, ô trống để quét lại", async () => {
+  it("409 PICK_ITEM_MISMATCH (BE từ chối LPN) → lỗi tại ô nêu LPN ĐÚNG của dòng, ô xoá sạch để quét lại", async () => {
     const user = userEvent.setup();
     walk({
       confirm: () => {
         throw apiError("PICK_ITEM_MISMATCH");
       },
     });
-    await openBin(user);
-    await fillAndSubmit(user, "HN-A01-01-01-A", "LPN-OF-ANOTHER-ORDER");
+    await scanWalkLpn(user, LPN_1);
     expect((await screen.findAllByText(LE.itemMismatch(LPN_1))).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.scanLpn)).toHaveFocus();
-    expect(screen.getByLabelText(L.scanLpn)).toHaveValue("");
+    expect(screen.getByLabelText(L.walkScan.label)).toHaveFocus();
+    expect(screen.getByLabelText(L.walkScan.label)).toHaveValue("");
   });
 
-  it("quét hai lần khi đang chờ → chỉ một POST", async () => {
+  it("BE từ chối vị trí (PICK_LOCATION_MISMATCH) không còn câu 'sai vị trí' ở bước xác nhận", async () => {
+    const user = userEvent.setup();
+    walk({
+      confirm: () => {
+        throw apiError("PICK_LOCATION_MISMATCH");
+      },
+    });
+    await scanWalkLpn(user, LPN_1);
+    await waitFor(() => expect(screen.getByLabelText(L.walkScan.label)).toHaveFocus());
+    expect(screen.queryByText(LE.locationMismatch("HN-A01-01-01-A"))).toBeNull();
+  });
+
+  it("quét hai lần cùng thùng khi đang chờ → chỉ một POST; thùng khác vẫn nhận", async () => {
     const user = userEvent.setup();
     const { post } = walk({
       confirm: () => new Promise(() => {}),
     });
-    await openBin(user);
-    await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
-    await scanLpn(user, LPN_1);
+    await scanWalkLpn(user, LPN_1);
+    await scanWalkLpn(user, LPN_1);
     expect(confirmCalls(post)).toHaveLength(1);
+    await scanWalkLpn(user, LPN_2);
+    await waitFor(() => expect(confirmCalls(post, PICK_LINE_2)).toHaveLength(1));
   });
 
-  it("lỗi mạng rồi quét lại cùng nội dung → cùng Idempotency-Key; LPN khác → key mới", async () => {
+  it("lỗi mạng rồi quét lại cùng thùng → cùng Idempotency-Key; thùng khác → key khác", async () => {
     const user = userEvent.setup();
     const { post } = walk({
       confirm: () => {
         throw new ApiError(0, "NETWORK_ERROR", "offline");
       },
     });
-    await openBin(user);
-    await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
-    expect(await screen.findByText(LE.network)).toBeInTheDocument();
-    await scanLpn(user, LPN_1);
+    await scanWalkLpn(user, LPN_1);
+    expect((await screen.findAllByText(LE.network)).length).toBeGreaterThan(0);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() => expect(confirmCalls(post)).toHaveLength(2));
-    await scanLpn(user, LPN_2);
-    await waitFor(() => expect(confirmCalls(post)).toHaveLength(3));
-    const calls = confirmCalls(post);
-    expect(keyOf(calls[1] as unknown[])).toBe(keyOf(calls[0] as unknown[]));
-    expect(keyOf(calls[2] as unknown[])).not.toBe(keyOf(calls[0] as unknown[]));
+    await scanWalkLpn(user, LPN_2);
+    await waitFor(() => expect(confirmCalls(post, PICK_LINE_2)).toHaveLength(1));
+    const first = confirmCalls(post);
+    expect(keyOf(first[1] as unknown[])).toBe(keyOf(first[0] as unknown[]));
+    expect(keyOf(confirmCalls(post, PICK_LINE_2)[0] as unknown[])).not.toBe(
+      keyOf(first[0] as unknown[]),
+    );
   });
 
   it("PICK_TASK_STATE_CONFLICT → báo + tải lại nhiệm vụ và dòng", async () => {
@@ -493,43 +518,20 @@ describe("PickingDetail — xác nhận dòng lấy hàng: quét vị trí + LPN
         throw apiError("PICK_TASK_STATE_CONFLICT");
       },
     });
-    await openBin(user);
+    await screen.findByLabelText(L.walkScan.label);
     const reads = (url: string) => get.mock.calls.filter(([called]) => called === url).length;
     const before = { task: reads(PATH), lines: reads(`${PATH}/pick-lines`) };
-    await fillAndSubmit(user, "HN-A01-01-01-A", LPN_1);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() => expect(error).toHaveBeenCalledWith(LE.taskState));
     await waitFor(() => expect(reads(PATH)).toBeGreaterThan(before.task));
     await waitFor(() => expect(reads(`${PATH}/pick-lines`)).toBeGreaterThan(before.lines));
   });
 
-  it("bấm điểm dừng khác → hộp quét mở thùng ở bin đó (đi theo thứ tự nào cũng được)", async () => {
+  it("bấm điểm dừng khác → hộp bin mở thùng ở bin đó (hướng dẫn, đi theo thứ tự nào cũng được)", async () => {
     const user = userEvent.setup();
     walk();
     const dialog = await openStop(user, "HN-A01-01-02-A");
     expect(within(dialog).getByText(L.confirmTitle(2))).toBeInTheDocument();
-  });
-
-  it("ô 'Quét vị trí' trên màn đi lượt: quét tem bin → mở hộp của bin đó, vị trí đã nhận, chỉ còn quét LPN", async () => {
-    const user = userEvent.setup();
-    const { post } = walk();
-    await user.type(await screen.findByLabelText(L.walkScan.label), "hn-a01-01-02-a{Enter}");
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(L.confirmTitle(2))).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(L.scanLpn)).toBeEnabled();
-    await scanLpn(user, LPN_2);
-    await waitFor(() =>
-      expect(
-        post.mock.calls.some(([url]) => url === confirmPath(apiPickLines()[1]?.lineId ?? "")),
-      ).toBe(true),
-    );
-  });
-
-  it("quét tem bin không có thùng trong lượt → báo ngay tại ô, không mở hộp", async () => {
-    const user = userEvent.setup();
-    walk();
-    await user.type(await screen.findByLabelText(L.walkScan.label), "HN-Z99{Enter}");
-    expect((await screen.findAllByText(L.walkScan.notInWalk("HN-Z99"))).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("task chưa có dòng (đơn chỉ dòng in) → câu giải thích, không có thẻ xác nhận", async () => {
