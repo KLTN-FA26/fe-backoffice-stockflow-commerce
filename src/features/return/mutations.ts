@@ -30,6 +30,7 @@ import {
   cancelReturnReceipt,
   confirmReturnReceipt,
   createReturnReceipt,
+  quarantineReturnCarton,
   recordLooseLine,
   removeLooseLine,
   removeReturnCarton,
@@ -141,6 +142,12 @@ export const useScanReturnCarton = returnMutation(scanReturnCarton, undefined, [
 export const useRemoveReturnCarton = returnMutation(removeReturnCarton, R.removed, [
   returnReceiptKeys.all,
 ]);
+/** Đổi nơi nhập thùng: khu xuất (chờ giao lại) hay khu cách ly (WF-05, 03/12/2026). */
+export const useQuarantineReturnCarton = returnMutation(
+  quarantineReturnCarton,
+  R.destinationChanged,
+  [returnReceiptKeys.all],
+);
 /** Hàng lẻ chỉ ghi trên phiếu (không nhập tồn) — yêu cầu trả hàng đổi lúc xác nhận phiếu. */
 export const useRecordLooseLine = returnMutation(recordLooseLine, R.looseRecorded, [
   returnReceiptKeys.all,

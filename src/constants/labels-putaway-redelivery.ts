@@ -1,51 +1,7 @@
 /**
- * WF-05 giao lại (chốt 2026-12-02): đơn giao thất bại ON_HOLD tới khi Sale quyết định; hàng hoàn về đúng khu xuất hàng
- * ban đầu của từng thùng, cất lên kệ là tuỳ chọn. Nhãn của khu "Đơn hàng đang tạm giữ" + panel LPN trên màn lập chuyến,
- * và của màn thực hiện cất hàng (sơ đồ kho + danh sách LPN chọn ô kệ).
+ * Nhãn của màn thực hiện cất hàng (sơ đồ kho + danh sách LPN chọn ô kệ, 2026-12-02). Khu "Đơn hàng đang tạm giữ" + panel
+ * LPN của màn lập chuyến bỏ ngày 03/12/2026: hàng hãng hoàn về chờ giao lại ở khu xuất hoặc vào cách ly, không cất lên kệ.
  */
-
-import type { HELD_CARTON_STATES } from "./putaway";
-
-type HeldCartonState = (typeof HELD_CARTON_STATES)[number];
-
-export const PUTAWAY_HELD_ORDER_LABELS = {
-  title: "Đơn hàng đang tạm giữ (ON_HOLD)",
-  description:
-    "Đơn giao thất bại đang chờ Sale quyết định. Hàng hoàn nằm ở khu xuất hàng đã xuất — cất lên kệ là tuỳ chọn, đơn vẫn tạm giữ.",
-  columns: {
-    order: "Mã đơn",
-    status: "Trạng thái",
-    eligible: "LPN đủ điều kiện",
-    location: "Khu xuất hàng",
-    actions: "Thao tác",
-  },
-  viewLpns: "Xem LPN",
-  viewLpnsOf: (order: string) => `Xem LPN của đơn ${order}`,
-  empty: "Không có đơn tạm giữ nào có thùng chờ cất ở kho này.",
-  loadFailed: "Không tải được danh sách đơn tạm giữ.",
-  retry: "Thử lại",
-  drawer: {
-    eligibleCount: (count: number) => `${count.toLocaleString("vi-VN")} LPN đủ điều kiện`,
-    scanned: (scanned: number, total: number) => `Đã quét: ${scanned}/${total}`,
-    lpn: "Mã LPN",
-    location: "Vị trí hiện tại",
-    state: "Trạng thái quét",
-    scan: "Quét",
-    scanOf: (lpn: string) => `Quét ${lpn} vào chuyến`,
-    scanAll: "Quét tất cả",
-    scanningAll: (done: number, total: number) => `Đang quét ${done}/${total}…`,
-    states: {
-      ELIGIBLE: "Chưa quét",
-      ON_THIS_TRIP: "Đã quét vào chuyến",
-      ON_ANOTHER_TRIP: "Thuộc chuyến khác",
-    } satisfies Record<HeldCartonState, string>,
-    empty: "Đơn không còn LPN nào chờ cất ở kho này.",
-    allScanned: "Đã quét hết LPN đủ điều kiện của đơn.",
-    gone: "Đơn không còn trong danh sách tạm giữ (đã quét hết, hoặc Sale đã quyết định).",
-    resultOk: (count: number) => `Đã quét ${count} LPN vào chuyến.`,
-    resultFailed: (count: number) => `${count} LPN không quét được — xem lý do trên từng dòng.`,
-  },
-} as const;
 
 /** Trạng thái một dòng LPN trên màn thực hiện cất hàng (server + thao tác đang chạy). */
 export const PUTAWAY_ROW_STATES = {

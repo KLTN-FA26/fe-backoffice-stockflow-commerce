@@ -89,7 +89,6 @@ function setup(
       "/putaway-trips/current": () => current,
       "/putaway-trips/trip-1": () => current,
       "/putaway-trips/trip-1/bin-options": () => BIN_OPTIONS,
-      "/putaway-trips/held-orders": () => [],
       "/warehouses": () => WAREHOUSES,
     },
     post,

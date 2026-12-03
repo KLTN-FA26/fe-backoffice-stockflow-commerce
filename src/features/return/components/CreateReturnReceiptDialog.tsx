@@ -25,14 +25,16 @@ import { openDraftReceiptOf, returnErrorMessage } from "../errors";
 import { createReceiptInputSchema } from "../input-schemas";
 import { useCreateReturnReceipt } from "../mutations";
 import { returnsToDispatchOrigin } from "../selectors";
-import { receiptCreatableNow } from "../lifecycle";
 import { useSingleChoiceDefault } from "../use-single-choice-default";
 import { useReceiptSourceReturns, useReturn, useReturnedShipments } from "../queries";
 
 import { PickField } from "./PickField";
 import { ReceiptSourceTypeField } from "./ReceiptSourceTypeField";
+import { ShipmentWarehouseFact } from "./ShipmentWarehouseFact";
 
-import type { CreateReceiptFormValues, ReturnRequest, ReturnRow } from "../types";
+import { rmaSourceOptions } from "./rma-source-options";
+
+import type { CreateReceiptFormValues } from "../types";
 
 const L = RETURN_RECEIPT_LABELS.createDialog;
 
@@ -69,10 +71,12 @@ function CreateForm({
     },
   });
   const { errors } = form.formState;
-  const [sourceType, warehouseId, areaCode, dispatchOrigin] = useWatch({
+  const [sourceType, warehouseId, areaCode, dispatchOrigin, shipmentId] = useWatch({
     control: form.control,
-    name: ["sourceType", "warehouseId", "quarantineLocationCode", "dispatchOrigin"],
+    name: ["sourceType", "warehouseId", "quarantineLocationCode", "dispatchOrigin", "shipmentId"],
   });
+  // RTO: kho nhận là kho đã xuất lô giao đã chọn (chốt 03/12/2026)
+  const pickedShipment = shipments.data?.find((s) => s.shipmentId === shipmentId);
   // WF-05 giao lại: lô giao hoàn về không do lỗi hãng → về khu xuất hàng ban đầu, không hỏi khu cách ly
   const toDispatch = sourceType === "SHIPMENT" && dispatchOrigin;
   const areas = useWarehouseAreas(
@@ -84,7 +88,9 @@ function CreateForm({
   const onlyWarehouseId = warehouseList.length === 1 ? warehouseList[0]?.warehouseId : undefined;
   const onlyAreaCode = quarantine.length === 1 ? quarantine[0]?.locationCode : undefined;
   // Chỉ có một kho / một khu cách ly để chọn thì chọn sẵn (UX audit S21-2)
-  useSingleChoiceDefault(onlyWarehouseId, warehouseId, (id) => form.setValue("warehouseId", id));
+  useSingleChoiceDefault(sourceType === "RMA" ? onlyWarehouseId : undefined, warehouseId, (id) =>
+    form.setValue("warehouseId", id),
+  );
   useSingleChoiceDefault(onlyAreaCode, areaCode, (code) =>
     form.setValue("quarantineLocationCode", code),
   );
@@ -156,7 +162,8 @@ function CreateForm({
                 field.onChange(value);
                 // Chuyến biết kho xuất của nó — chọn sẵn kho nhận
                 const picked = shipments.data?.find((s) => s.shipmentId === value);
-                if (picked) form.setValue("warehouseId", picked.warehouseId);
+                form.setValue("warehouseId", picked?.warehouseId ?? "");
+                form.setValue("quarantineLocationCode", "");
                 form.setValue("dispatchOrigin", returnsToDispatchOrigin(picked?.failureReason));
               }}
               empty={L.noSource}
@@ -168,25 +175,33 @@ function CreateForm({
           )}
         />
       )}
-      <Controller
-        control={form.control}
-        name="warehouseId"
-        render={({ field }) => (
-          <PickField
-            id="rr-warehouse"
-            label={L.warehouse}
-            placeholder={L.warehousePlaceholder}
-            required
-            error={errors.warehouseId?.message}
-            value={field.value}
-            onChange={(value) => {
-              field.onChange(value);
-              form.setValue("quarantineLocationCode", "");
-            }}
-            options={(warehouses.data ?? []).map((w) => ({ value: w.warehouseId, label: w.name }))}
-          />
-        )}
-      />
+      {sourceType === "SHIPMENT" ? (
+        // RTO (chốt 03/12/2026): kho là kho đã xuất lô giao — tự điền theo lô, không chọn
+        <ShipmentWarehouseFact
+          picked={!!pickedShipment}
+          name={warehouseList.find((w) => w.warehouseId === pickedShipment?.warehouseId)?.name}
+        />
+      ) : (
+        <Controller
+          control={form.control}
+          name="warehouseId"
+          render={({ field }) => (
+            <PickField
+              id="rr-warehouse"
+              label={L.warehouse}
+              placeholder={L.warehousePlaceholder}
+              required
+              error={errors.warehouseId?.message}
+              value={field.value}
+              onChange={(value) => {
+                field.onChange(value);
+                form.setValue("quarantineLocationCode", "");
+              }}
+              options={warehouseList.map((w) => ({ value: w.warehouseId, label: w.name }))}
+            />
+          )}
+        />
+      )}
       {toDispatch ? (
         <p className="text-ink-secondary text-[0.8125rem]">{L.dispatchOrigin}</p>
       ) : (
@@ -230,29 +245,6 @@ function CreateForm({
       </FormField>
     </FormDialogBody>
   );
-}
-
-/**
- * Yêu cầu chọn được làm nguồn: BE nói mở phiếu được (`receiptOpenable`, WF-05 Q-11 — kể cả hàng về muộn, nhiều phiếu một
- * yêu cầu) và chưa có phiếu nháp đang đếm (`receiptDraftOpen`, BE-23 — không mở phiếu thứ hai); BE cũ thì chỉ yêu cầu
- * chờ hàng về. Yêu cầu đang mở từ màn chi tiết đứng đầu nếu mở được.
- */
-function rmaSourceOptions(
-  rows: readonly ReturnRow[],
-  preselected: ReturnRequest | null,
-): { value: string; label: string }[] {
-  const option = (ret: Pick<ReturnRow, "id" | "rmaNumber" | "orderNumber">) => ({
-    value: ret.id,
-    label: `${ret.rmaNumber} · ${ret.orderNumber}`,
-  });
-  const options = rows.filter((row) => receiptCreatableNow(row)).map(option);
-  if (
-    preselected &&
-    receiptCreatableNow(preselected) &&
-    !options.some((o) => o.value === preselected.id)
-  )
-    options.unshift(option(preselected));
-  return options;
 }
 
 /**

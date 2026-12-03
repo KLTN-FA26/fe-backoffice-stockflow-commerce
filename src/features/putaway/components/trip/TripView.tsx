@@ -12,7 +12,6 @@ import {
 
 import { DETAIL_GRID_CLASS } from "@/components/shared/DetailSection";
 
-import { HeldOrdersSection } from "../redelivery/HeldOrdersSection";
 import { TripExecuteView } from "../redelivery/TripExecuteView";
 import { TripCartTable } from "./TripCartTable";
 import { TripCloseButton } from "./TripCloseButton";
@@ -80,9 +79,6 @@ export function TripView({
           }
         />
         <TripLoadCard trip={trip} departBlocked={actions.departBlocked} onStale={onStale} />
-        <div className="mb-6">
-          <HeldOrdersSection trip={trip} onStale={onStale} />
-        </div>
         <TripCartTable
           cartons={trip.cartons}
           onUnload={unloadCarton}
