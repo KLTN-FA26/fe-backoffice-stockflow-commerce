@@ -26,7 +26,7 @@ import {
   uploadVariantMedia,
   withdrawVariantMedia,
 } from "./variant-api";
-import { listAllVariants } from "./variant-list-api";
+import { getVariantById, listAllVariants } from "./variant-list-api";
 import { isStaleVariantError } from "./variant-errors";
 import { PRODUCT_HISTORY_ROOT } from "./queries";
 
@@ -47,6 +47,8 @@ export const variantKeys = {
     ["variants", productId, variantId, "media", mediaId, edge] as const,
   /** Danh sách biến thể của mọi sản phẩm (`GET /variants`); nằm dưới `all` nên làm mới chung với biến thể. */
   catalogue: (params: VariantListParams) => ["variants", "catalogue", params] as const,
+  /** Một quy cách theo id (`GET /variants/{id}`) — trang chi tiết mở từ "Quy cách". */
+  byId: (variantId: string) => ["variants", "catalogue", "byId", variantId] as const,
   /** Đơn vị tính / quy cách thùng của SKU (`carton-queries.ts`). */
   units: (productId: string, variantId: string) =>
     ["variants", productId, variantId, "units"] as const,
@@ -195,5 +197,13 @@ export function useAllVariants(params: VariantListParams) {
     queryKey: variantKeys.catalogue(params),
     queryFn: ({ signal }) => listAllVariants(params, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Một quy cách theo id: trang `/admin/variants/{id}` cần id sản phẩm để đọc phần còn lại. */
+export function useVariantById(variantId: string) {
+  return useQuery({
+    queryKey: variantKeys.byId(variantId),
+    queryFn: ({ signal }) => getVariantById(variantId, signal),
   });
 }

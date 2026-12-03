@@ -5,22 +5,22 @@ import { useRouter } from "next/navigation";
 import { Package, XCircle } from "lucide-react";
 
 import { ADMIN_ROUTES, PAGE_SIZE } from "@/constants";
-import { statusLabelVi } from "@/lib/status-map";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { ListToolbar, type ListSummaryItem } from "@/components/shared/ListToolbar";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { Button } from "@/components/ui/button";
 
-import { useCategories } from "../../queries";
+import { useCategories, useProducts } from "../../queries";
 import { useAllVariants } from "../../variant-queries";
+import { useVariantListColumns } from "./use-variant-list-columns";
 import { useVariantListFilters } from "./use-variant-list-filters";
 import {
   SORTABLE_COLUMNS,
   variantListColumns,
   variantListHeaderFilters,
 } from "./variant-list-columns";
+import { VariantListToolbar } from "./VariantListToolbar";
 
 import type { VariantListItem } from "../../variant-list-schemas";
 
@@ -36,43 +36,21 @@ export function VariantList() {
   const filters = useVariantListFilters(pageSize);
   const query = useAllVariants(filters.params);
   const categories = useCategories();
+  const columns = useVariantListColumns();
+  // shortcut: mọi sản phẩm cho ô lọc lấy một trang tối đa 200 (BE Pages.MAX_PAGE_SIZE); quá 200 sản phẩm thì cần ô
+  // tìm gọi BE (`q`) thay vì danh sách tải sẵn.
+  const products = useProducts({ page: 0, size: 200, sort: "name,asc" });
 
   const rows = query.data?.items ?? [];
-  const open = (row: VariantListItem) =>
-    router.push(ADMIN_ROUTES.products.variant(row.productId, row.variantId));
+  const open = (row: VariantListItem) => router.push(ADMIN_ROUTES.variant(row.variantId));
   const categoryOptions = (categories.data?.items ?? [])
     .filter((c) => c.active !== false)
     .map((c) => ({ value: c.categoryId, label: c.name.vi }));
+  const productOptions = (products.data?.items ?? []).map((p) => ({
+    value: p.productId,
+    label: p.code ? `${p.name} · ${p.code}` : p.name,
+  }));
   const [sortKey = null, sortDir] = filters.state.sort ? filters.state.sort.split(",") : [];
-
-  const { state, set } = filters;
-  const summaryItems: ListSummaryItem[] = [
-    { label: "Tìm kiếm", value: state.q, active: state.q !== "", onClear: () => set({ q: "" }) },
-    {
-      label: "Mã SKU",
-      value: state.sku,
-      active: state.sku !== "",
-      onClear: () => set({ sku: "" }),
-    },
-    {
-      label: "Sản phẩm",
-      value: rows.find((r) => r.productId === state.product)?.productName ?? state.product,
-      active: state.product !== null,
-      onClear: () => set({ product: null }),
-    },
-    {
-      label: "Danh mục",
-      value: categoryOptions.find((c) => c.value === state.category)?.label ?? state.category,
-      active: state.category !== null,
-      onClear: () => set({ category: null }),
-    },
-    {
-      label: "Trạng thái",
-      value: state.status.map((s) => statusLabelVi(s, "sku") ?? s).join(", "),
-      active: state.status.length > 0,
-      onClear: () => set({ status: [] }),
-    },
-  ];
 
   if (query.isPending) return <PageSkeleton variant="list" />;
   if (query.isError && !query.data) {
@@ -97,23 +75,20 @@ export function VariantList() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">Quy cách</h1>
-      <ListToolbar
-        search={state.q}
-        onSearchChange={(value) => set({ q: value })}
-        searchPlaceholder="Tìm theo SKU, tên quy cách, tên / mã sản phẩm…"
-        summaryItems={summaryItems.filter((item) => item.active)}
-        onResetAll={() => {
-          filters.reset();
-          filters.setSort("");
-        }}
-        resetDisabled={!filters.hasFilters && state.sort === ""}
-        controlsIn="summary"
+      <VariantListToolbar
+        filters={filters}
+        columns={columns}
+        rows={rows}
+        productOptions={productOptions}
+        categoryOptions={categoryOptions}
       />
       <DataTable
         data={rows}
         columns={withHeaderFilters(
-          variantListColumns(open),
-          variantListHeaderFilters(filters, rows, categoryOptions),
+          variantListColumns(open).filter((column) =>
+            columns.visible.some((key) => key === column.key),
+          ),
+          variantListHeaderFilters(filters, rows, productOptions, categoryOptions),
         )}
         rowKey={(row) => row.variantId}
         caption={`Hiển thị ${rows.length} quy cách`}

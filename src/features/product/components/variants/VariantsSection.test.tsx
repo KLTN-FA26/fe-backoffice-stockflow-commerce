@@ -248,7 +248,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();
     await userEvent.setup().click(await screen.findByText("CUP-12OZ"));
-    expect(nav.push).toHaveBeenCalledWith(ADMIN_ROUTES.products.variant(PRODUCT, "v-1"));
+    expect(nav.push).toHaveBeenCalledWith(ADMIN_ROUTES.variant("v-1"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

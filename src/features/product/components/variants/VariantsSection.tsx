@@ -92,7 +92,7 @@ export function VariantsSection({
               ? `${rows.length} / ${variants.length} biến thể`
               : `${variants.length} biến thể`
           }
-          onRowClick={(row) => router.push(ADMIN_ROUTES.products.variant(productId, row.variantId))}
+          onRowClick={(row) => router.push(ADMIN_ROUTES.variant(row.variantId))}
           pageSize={10}
           emptyState={filtering ? "Không có biến thể nào khớp bộ lọc." : undefined}
         />
