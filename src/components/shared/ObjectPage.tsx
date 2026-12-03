@@ -99,6 +99,7 @@ export function LifecycleSteps({
   steps,
   current,
   notes,
+  alerts,
 }: {
   label: string;
   steps: readonly string[];
@@ -106,6 +107,9 @@ export function LifecycleSteps({
   current: number;
   /** Ghi chú nhỏ cạnh từng bước (vd mốc thời gian), cùng thứ tự với `steps`. */
   notes?: readonly (string | null | undefined)[];
+  /** Ghi chú chữ đỏ dưới một bước (chỉ số bước → chữ), vd "Giao hàng lại" — trang quyết định nội dung, component không
+   *  biết nghiệp vụ. */
+  alerts?: Readonly<Record<number, string>>;
 }) {
   return (
     <ol aria-label={label} className="flex min-w-0 flex-wrap items-center gap-y-2">
@@ -126,17 +130,24 @@ export function LifecycleSteps({
                       : "bg-bg-muted ring-border-strong ring-1",
                 )}
               />
-              <span
-                className={cn(
-                  "text-[0.8125rem] whitespace-nowrap",
-                  active
-                    ? "text-ink-primary font-semibold"
-                    : done
-                      ? "text-ink-secondary"
-                      : "text-ink-tertiary",
+              <span className="flex flex-col">
+                <span
+                  className={cn(
+                    "text-[0.8125rem] whitespace-nowrap",
+                    active
+                      ? "text-ink-primary font-semibold"
+                      : done
+                        ? "text-ink-secondary"
+                        : "text-ink-tertiary",
+                  )}
+                >
+                  {step}
+                </span>
+                {alerts?.[index] && (
+                  <span className="text-danger text-xs leading-tight font-medium whitespace-nowrap">
+                    {alerts[index]}
+                  </span>
                 )}
-              >
-                {step}
               </span>
               {notes?.[index] && (
                 <span className="text-ink-tertiary text-xs whitespace-nowrap tabular-nums">

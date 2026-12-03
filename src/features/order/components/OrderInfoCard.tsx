@@ -8,7 +8,7 @@ import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/O
 import { shippingWarehouseOf } from "../flow-selectors";
 import { canChangeShippingAddress } from "../shipping-address";
 
-import { orderLifecycle } from "./order-lifecycle-steps";
+import { useOrderLifecycle } from "./useOrderLifecycle";
 
 import { OrderShippingAddressAction } from "./OrderShippingAddressAction";
 
@@ -37,7 +37,7 @@ const MILESTONES = [
  * thất bại. Mã đơn, trạng thái và thao tác nằm ở header.
  */
 export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
-  const flow = orderLifecycle(order);
+  const flow = useOrderLifecycle(order, can);
   const warehouse = shippingWarehouseOf(order);
   const milestones = MILESTONES.filter(([key]) => order[key]);
   const footer =
@@ -70,7 +70,14 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
   return (
     <ProfileFrame
       label="Hồ sơ đơn hàng"
-      head={<LifecycleSteps label="Vòng đời đơn hàng" steps={flow.steps} current={flow.current} />}
+      head={
+        <LifecycleSteps
+          label="Vòng đời đơn hàng"
+          steps={flow.steps}
+          current={flow.current}
+          alerts={flow.alerts}
+        />
+      }
       footer={footer}
     >
       <ProfileFact label="Khách hàng">

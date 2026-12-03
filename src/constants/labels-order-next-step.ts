@@ -104,11 +104,20 @@ export const ORDER_LIFECYCLE_STEP_LABELS = [
   "Đã xác nhận",
   "Chờ hàng / đang sản xuất",
   "Đã xuất kho",
-  "Lấy hàng & kiểm thùng",
+  "Lấy hàng",
+  "Kiểm thùng",
   "Đang vận chuyển",
   "Đã giao",
   "Hoàn tất",
 ] as const;
+
+/**
+ * Ghi chú dưới bước của thanh tiến trình: đơn đang giao lại hàng hoàn (WF-05, chốt 03/12/2026) — hàng còn ở khu xuất thì
+ * không quay lại lấy hàng mà vào thẳng kiểm thùng.
+ */
+export const ORDER_LIFECYCLE_NOTE_LABELS = {
+  redelivery: "Giao hàng lại",
+} as const;
 
 /** Tab của trang đơn (GIAO-DIEN §4.2): 4 tab theo việc, không theo phòng ban. */
 export const ORDER_DETAIL_TAB_LABELS = {
