@@ -81,15 +81,13 @@ describe("the file against the model that will be saved", () => {
     expect(screen.getByRole("button", { name: SAVE.name })).toBeDisabled();
   });
 
-  it("a top fold typed in the defaults keeps the file clean (it is added on the face height)", async () => {
+  // kltn-docs 01 §4.10 (2026-12-03): a bag's top fold is measured on the file, no longer typed
+  it("a bag has no top fold or handle to type", async () => {
     await chooseBag({});
-    const user = userEvent.setup();
     expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
-    const fold = screen.getByLabelText("Gập miệng túi (mm)");
-    await user.clear(fold);
-    await user.type(fold, "40");
+    expect(screen.queryByLabelText(/Gập miệng/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Quai túi")).not.toBeInTheDocument();
     expect(screen.getByText(CLEAN)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled();
   });
 });
 

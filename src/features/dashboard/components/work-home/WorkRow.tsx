@@ -1,0 +1,101 @@
+"use client";
+
+import { cn } from "cn";
+import { ChevronRight, RotateCw } from "lucide-react";
+import Link from "next/link";
+
+import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import { overdueNote } from "../../work-home";
+import { workQueueHref } from "../../work-queue-row";
+
+import type { WorkRowState } from "../../work-home";
+
+const ROW = "flex min-h-8 items-center gap-2 px-3 text-[0.8125rem]";
+
+/**
+ * Một hàng việc (~32px): nhãn · số (mono, tabular) · mũi tên; cả hàng là link tới danh sách đã lọc. Quá hạn có nhãn
+ * "quá hạn" + số màu danger; chờ người khác in mờ. Mức khẩn nằm cả trong tên truy cập (không chỉ bằng màu). Đang tải không
+ * bao giờ hiện "0"; lỗi chỉ ở riêng hàng này, kèm "Thử lại".
+ */
+export function WorkRow({ state }: { state: WorkRowState }) {
+  const { row, placement, count } = state;
+  const overdue = placement?.kind === "overdue";
+  const waiting = placement?.kind === "waiting";
+  if (state.status === "error") {
+    return (
+      <li className={cn(ROW, "text-ink-secondary")}>
+        <span className="text-ink-primary min-w-0 flex-1 truncate" title={row.label}>
+          {row.label}
+        </span>
+        <span className="shrink-0 text-xs">{L.error}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 px-2"
+          aria-label={L.retryRow(row.label)}
+          onClick={state.retry}
+        >
+          <RotateCw className="size-3.5" aria-hidden />
+          {L.retry}
+        </Button>
+      </li>
+    );
+  }
+  const loading = state.status === "loading";
+  // Nhãn đã nói "quá hạn" thì không thêm thẻ / chữ "quá hạn" lần nữa
+  const tag = overdueNote(state);
+  const note = overdue ? tag : waiting ? L.waitingNote : undefined;
+  return (
+    <li>
+      <Link
+        href={workQueueHref(row)}
+        aria-label={L.openList(row.label, loading ? L.loading : String(count), note)}
+        aria-busy={loading || undefined}
+        className={cn(
+          ROW,
+          "hover:bg-bg-muted focus-visible:ring-border-strong rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
+        )}
+      >
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            waiting ? "text-ink-tertiary" : "text-ink-primary",
+          )}
+          title={row.label}
+        >
+          {row.label}
+        </span>
+        {tag && (
+          <Badge
+            variant="destructive"
+            className="h-4 rounded-[var(--r-sm)] px-1.5 text-[0.6875rem]"
+            aria-hidden
+          >
+            {L.overdueTag}
+          </Badge>
+        )}
+        {loading ? (
+          <Skeleton className="h-4 w-6" aria-hidden />
+        ) : (
+          <span
+            className={cn(
+              "font-mono text-sm tabular-nums",
+              overdue && "text-danger font-semibold",
+              waiting && "text-ink-tertiary",
+              !overdue && !waiting && "text-ink-primary font-semibold",
+            )}
+          >
+            {count}
+          </span>
+        )}
+        <ChevronRight className="text-ink-tertiary size-3.5 shrink-0" aria-hidden />
+      </Link>
+    </li>
+  );
+}

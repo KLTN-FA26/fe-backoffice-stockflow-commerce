@@ -1,13 +1,9 @@
 /**
- * Giao lại / rút quyết định / gợi ý phí — lỗi API → câu tiếng Việt (D58; §2.C, §2.C'', §2.D). Rẽ nhánh theo `errorCode` và
+ * Giao lại / rút quyết định — lỗi API → câu tiếng Việt (D58; §2.C, §2.C''). Rẽ nhánh theo `errorCode` và
  * `fieldErrors[].field` / `.code`, không theo message.
  */
 
-import {
-  DELIVERY_FAILURE_ERROR_MESSAGES,
-  FEE_SUGGESTION_ERROR_MESSAGES,
-  REDELIVERY_LABELS,
-} from "@/constants";
+import { DELIVERY_FAILURE_ERROR_MESSAGES, REDELIVERY_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { DELIVERY_FAILURE_STALE_CODES } from "./delivery-failure-errors";
@@ -29,13 +25,6 @@ export const REDELIVERY_STALE_CODES: readonly string[] = [
 
 /** Rút quyết định: chỉ hồ sơ đã đổi / không còn (§2.C''). */
 export const WITHDRAW_STALE_CODES: readonly string[] = DELIVERY_FAILURE_STALE_CODES;
-
-/** Gợi ý phí: ca không còn chờ quyết / đợt đã đổi → tải lại dữ liệu đơn (hộp thoại vẫn mở, câu hiện cạnh nút). */
-export const FEE_SUGGESTION_STALE_CODES: readonly string[] = [
-  "DELIVERY_FAILURE_INVALID_TRANSITION",
-  "DELIVERY_BATCH_NOT_NEXT",
-  "DELIVERY_FAILURE_NO_NEXT_BATCH",
-];
 
 export function redeliveryErrorView(error: ApiError): OrderErrorView {
   const title = D.failedTitle;
@@ -74,20 +63,7 @@ export function withdrawErrorView(error: ApiError): OrderErrorView {
   );
 }
 
-/** Câu cạnh nút "Gợi ý phí" (§2.D) — lỗi không làm hỏng hộp thoại, Sale vẫn nhập phí tay. */
-export function feeSuggestionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (Object.hasOwn(FEE_SUGGESTION_ERROR_MESSAGES, error.code)) {
-      return FEE_SUGGESTION_ERROR_MESSAGES[
-        error.code as keyof typeof FEE_SUGGESTION_ERROR_MESSAGES
-      ];
-    }
-    if (isDeliveryFailureErrorCode(error.code)) return DELIVERY_FAILURE_ERROR_MESSAGES[error.code];
-  }
-  return REDELIVERY_LABELS.suggestion.failedTitle;
-}
-
-type RedeliveryField = "mode" | "cause" | "fee" | "feeSuggestionId" | "note";
+type RedeliveryField = "mode" | "cause" | "fee" | "note";
 
 /** BE `DeliveryFailureCaseRequests.Redelivery` → ô form. `travelsWithBatchId` lỗi → báo ở ô cách giao lại. */
 export const REDELIVERY_FIELD_ERRORS = {
@@ -95,7 +71,6 @@ export const REDELIVERY_FIELD_ERRORS = {
   cause: { field: "cause", message: D.causeRequired },
   redeliveryFee: { field: "fee", message: REDELIVERY_LABELS.fee.required },
   travelsWithBatchId: { field: "mode", message: D.batchMissing },
-  feeSuggestionId: { field: "feeSuggestionId", message: D.suggestionMismatch },
   note: { field: "note", message: D.noteRequired },
 } as const satisfies ServerFieldMap<RedeliveryField>;
 

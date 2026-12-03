@@ -12,7 +12,10 @@
 import { ORDER_PERMISSIONS } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
+import { findWf02Order, releaseWf02Order, wf02OrderResponse } from "./mock-contract-orders";
 import { batchesOf, mockBatchIdOf } from "./mock-order-delivery-schedule";
+import { flowOfMockOrder, flowOfWf02, mockReleaseReadiness, withFlow } from "./mock-order-flow";
+import { chosenShippingOf } from "./mock-order-shipping-warehouse";
 import { fail, ok } from "./mock-route-utils";
 import {
   backendStatus,
@@ -49,7 +52,8 @@ export function registerOrderReleaseMockRoutes(): void {
     if (!(await hasPermission(ORDER_PERMISSIONS.release)))
       return fail(403, "FORBIDDEN", "Access denied");
     const order = await findOrder(readRouteId(config));
-    if (!order) return notFound();
+    const wf02 = order ? undefined : findWf02Order(readRouteId(config));
+    if (!order && !wf02) return notFound();
     const body = parseJsonBody(config.data);
     const warehouseId = readString(body.warehouseId);
     if (!warehouseId) return invalid("warehouseId", "warehouseId is required");
@@ -58,6 +62,32 @@ export function registerOrderReleaseMockRoutes(): void {
     const { warehouses } = await import("@/lib/mock-data");
     if (!warehouses.some((w) => w.warehouseId === warehouseId))
       return fail(404, "WAREHOUSE_NOT_FOUND", `No warehouse ${warehouseId}`);
+    // Đơn WF-02 (báo giá → hợp đồng): đúng điều kiện `releaseReadiness` của đơn (soát luồng L2)
+    if (wf02) {
+      const flow = flowOfWf02(wf02);
+      const readiness = mockReleaseReadiness(flow);
+      if (!readiness.releasable)
+        return fail(
+          409,
+          readiness.reason ?? "CONFLICT",
+          `Order ${wf02.orderNumber} cannot be released now`,
+        );
+      if (batchId && batchId !== readiness.deliveryBatchId)
+        return fail(
+          409,
+          "DELIVERY_BATCH_NOT_NEXT",
+          "This is not the order's next delivery batch to release",
+        );
+      if (chosenShippingOf(wf02.orderId)?.warehouseId !== warehouseId)
+        return fail(
+          409,
+          "ORDER_SHIPPING_WAREHOUSE_MISMATCH",
+          "Release from the order's shipping warehouse",
+        );
+      releaseWf02Order(wf02);
+      return ok(await withFlow(wf02OrderResponse(wf02), flowOfWf02(wf02)));
+    }
+    if (!order) return notFound();
     if (backendStatus(order) !== "CONFIRMED")
       return fail(
         409,
@@ -72,6 +102,16 @@ export function registerOrderReleaseMockRoutes(): void {
         409,
         "DELIVERY_BATCH_NOT_NEXT",
         "This is not the order's next delivery batch to release",
+      );
+
+    // BR-21 (soát luồng L2): Sale đã chọn kho mà đợt chưa giữ đủ thùng → từ chối như BE. Đơn mock chưa qua bước chọn kho
+    // (dữ liệu cũ) vẫn release như trước.
+    const readiness = mockReleaseReadiness(flowOfMockOrder(order, "CONFIRMED"));
+    if (readiness.reason === "ORDER_STOCK_NOT_HELD")
+      return fail(
+        409,
+        "ORDER_STOCK_NOT_HELD",
+        `Order ${order.orderNumber}: batch 1 holds ${readiness.heldCartons} of ${readiness.neededCartons} cartons`,
       );
 
     setMockOrderStatus(order.orderId, "READY_TO_FULFILL");

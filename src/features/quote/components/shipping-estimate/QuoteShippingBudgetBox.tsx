@@ -16,6 +16,7 @@ import { Notice } from "@/components/shared/Notice";
 import { BudgetBatchTable } from "./BudgetBatchTable";
 import { BudgetRunButton } from "./BudgetRunButton";
 import { BudgetSummary } from "./BudgetSummary";
+import { InternalBadge } from "./InternalBadge";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { SurchargeEditor } from "./SurchargeEditor";
 
@@ -25,7 +26,7 @@ import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 
 /**
  * "Phí vận chuyển" of the quote form (VC-1 … VC-5, HOP-DONG-API shipping-fee-2026-12-01 §5.1): "Ước tính ngân sách" plans
- * every delivery batch and prices it (Ahamove or the rental catalogue, the source and why shown per batch), then the
+ * every delivery batch and prices it (from the rental catalogue, the source shown per batch), then the
  * budget with its contingency and a suggested surcharge per line; Sales set the surcharges, the fee follows. The estimate
  * part needs `sales-quote-shipping-estimates:CREATE` (UI-only — Backend phải re-check); the surcharges are part of the
  * quote and stay editable without it. A result that no longer describes the form is marked stale, not hidden. Internal:
@@ -34,11 +35,9 @@ import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 export function QuoteShippingBudgetBox({
   form,
   budget,
-  isNewQuote,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   budget: QuoteShippingBudgetState;
-  isNewQuote: boolean;
 }) {
   const canEstimate = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
   const result = budget.result;
@@ -50,6 +49,7 @@ export function QuoteShippingBudgetBox({
           className="text-ink-primary flex items-center gap-2 text-sm font-semibold"
         >
           <Truck className="size-3.5" aria-hidden="true" /> {L.title}
+          <InternalBadge />
         </h2>
         {canEstimate && (
           <>
@@ -72,8 +72,7 @@ export function QuoteShippingBudgetBox({
                     {B.stale}
                   </Notice>
                 )}
-                {isNewQuote && <Notice tone="info">{B.unsavedQuote}</Notice>}
-                <p className="text-ink-tertiary text-xs">
+                <p className="text-ink-secondary text-xs">
                   {B.computed(formatDateTime(result.computedAt), result.computedByName ?? "—")}
                 </p>
                 <ShippingTotalsSummary totals={result.totals} />
@@ -88,7 +87,6 @@ export function QuoteShippingBudgetBox({
           budget={budget.current ? result : null}
           onUseSuggestions={budget.applySuggestions}
         />
-        <p className="text-ink-tertiary text-xs">{L.note}</p>
       </section>
     </Card>
   );

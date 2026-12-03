@@ -110,18 +110,15 @@ function UserMenu() {
 interface SidebarFooterBarProps {
   /** Nằm cạnh tài khoản (chuông thông báo). */
   extra?: ReactNode;
-  /** Ô chọn bố cục menu (hồ sơ công việc, §E1) — chỉ truyền khi người dùng khớp nhiều hồ sơ. */
-  profileSwitcher?: ReactNode;
 }
 
 /**
- * Đáy sidebar cố định: ô chọn bố cục menu (nếu có), rồi tài khoản (avatar + tên + nút 3 chấm) và `extra` (chuông thông
+ * Đáy sidebar cố định: tài khoản (avatar + tên + nút 3 chấm) và `extra` (chuông thông
  * báo) cạnh nó. Ngoài vùng cuộn của menu.
  */
-export function SidebarFooterBar({ extra, profileSwitcher }: SidebarFooterBarProps = {}) {
+export function SidebarFooterBar({ extra }: SidebarFooterBarProps = {}) {
   return (
     <SidebarFooter className="border-border-default shrink-0 gap-1 border-t px-2 py-1.5">
-      {profileSwitcher}
       <div className="flex min-w-0 items-center gap-1">
         <UserMenu />
         {extra}

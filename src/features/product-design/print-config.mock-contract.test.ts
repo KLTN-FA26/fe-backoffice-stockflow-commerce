@@ -388,15 +388,16 @@ describe("PUT without a file: the values the file determines stay as they were r
     for (const [model, refused] of [
       [{ widthMm: 241 }, "model.widthMm"],
       [{ gussetMm: 111 }, "model.gussetMm"],
-      [{ heightMm: 320 }, "heightMm - model.topFoldMm"],
-      [{ topFoldMm: 40 }, "heightMm - model.topFoldMm"],
+      [{ heightMm: 320 }, "model.heightMm"],
+      [{ topFoldMm: 40 }, "model.topFoldMm"],
+      [{ bottomMarginMm: 5 }, "model.bottomMarginMm"],
     ] as const) {
       const error = await apiError(put(legacyPath(), body(model)));
       expect(error.code).toBe("PRINT_CONFIG_MODEL_FILE_REQUIRED");
       expect(error.message).toContain(refused);
     }
-    const { data } = await put(legacyPath(), body({ heightMm: 320, topFoldMm: 40 }));
-    expect(data).toMatchObject({ model: { heightMm: 320, topFoldMm: 40 } });
+    const { data } = await put(legacyPath(), body({ material: "kraft-white" }));
+    expect(data).toMatchObject({ model: { material: "kraft-white" } });
   });
 });
 

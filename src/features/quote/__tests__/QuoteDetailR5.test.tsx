@@ -38,10 +38,12 @@ describe("Quote detail — round 5", () => {
   it("BO-UX-18: a line shows its design name and units per carton under the SKU; the rate sits by the tax", async () => {
     const line = { ...QUOTE_ACCEPTED.lines[0], designName: "Ly logo Tết" };
     renderDetail({ ...QUOTE_ACCEPTED, lines: [line] });
-    const table = await screen.findByRole("table", { name: "Các dòng của báo giá" });
+    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+      "table",
+    );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
     expect(within(table).getByText("Ly logo Tết")).toBeInTheDocument();
-    expect(within(table).getByText("1.000 cái/thùng")).toBeInTheDocument();
+    expect(within(table).getByText("1.000/thùng")).toBeInTheDocument();
     expect(within(table).queryByRole("columnheader", { name: "Thuế suất" })).toBeNull();
     expect(within(table).getByText("10%")).toBeInTheDocument();
   });
@@ -52,6 +54,8 @@ describe("Quote detail — round 5", () => {
       ...QUOTE_ACCEPTED.history.slice(1),
     ];
     renderDetail({ ...QUOTE_ACCEPTED, history });
+    // GIAO-DIEN §2.2: lịch sử ở tab "Lịch sử" (tab đầu là phần vận chuyển nội bộ).
+    await userEvent.click(await screen.findByRole("tab", { name: "Lịch sử" }));
     // Bảng lịch sử có cột "Người thực hiện"
     const table = within(await screen.findByRole("region", { name: "Lịch sử" }));
     expect(await table.findByRole("cell", { name: "Trần Văn Sales" })).toBeInTheDocument();
@@ -77,9 +81,8 @@ describe("Quote detail — round 5", () => {
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     const profile = within(await screen.findByRole("region", { name: "Hồ sơ báo giá" }));
     expect(profile.getByRole("link", { name: "Khách hàng demo" })).toBeInTheDocument();
-    expect(profile.getByText(/Trần Văn Sales/)).toBeInTheDocument();
-    expect(profile.getByText(/Nguyễn Thị Khách/)).toBeInTheDocument();
-    expect(profile.queryByText(/aa40c7cb/)).toBeNull();
+    // GIAO-DIEN §2.2: the send / response marks moved to the history tab; no technical id anywhere on the page.
+    expect(screen.queryByText(/aa40c7cb/)).toBeNull();
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/customers"))).toBe(false);
   });
 

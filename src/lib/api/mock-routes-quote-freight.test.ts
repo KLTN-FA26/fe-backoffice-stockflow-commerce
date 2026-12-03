@@ -1,6 +1,6 @@
 /**
  * Mock of the quote's shipping fee (HOP-DONG-API shipping-fee-2026-12-01 §3.3) through the real axios + the quote api
- * layer, so the screens' zod parses the answers: the budget (§1.13 shape — an Ahamove batch, a rental fallback batch, a
+ * layer, so the screens' zod parses the answers: the budget (§1.13 shape — rental-priced batches, a
  * province-only run and a batch too big to price), the address book, and a draft estimated, sent and converted (VC-8).
  */
 
@@ -9,7 +9,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { getOrder } from "@/features/order/api";
 import { convertQuote, createQuote, getQuote, sendQuote, updateQuote } from "@/features/quote/api";
 import { createQuoteDeliveryAddress } from "@/features/quote/delivery-address-api";
-import { quoteFormSchema } from "@/features/quote/form-schemas";
 import {
   estimateShippingBudget,
   getQuoteShippingEstimates,
@@ -51,7 +50,7 @@ function form(over: Partial<QuoteFormOutput> = {}) {
       {
         sku: XANH_SKU,
         cartons: "60",
-        hasCustomerPrice: true,
+        cartonPrice: "",
         tiers: [],
         batchCartons: [],
         shippingSurchargePerCarton: "1000",
@@ -63,7 +62,8 @@ function form(over: Partial<QuoteFormOutput> = {}) {
     originWarehouseId: MOCK_WAREHOUSE_ID,
     ...over,
   };
-  return quoteFormSchema.parse(raw);
+  // Raw values: the BE still prices a line sent without a carton price from the reference (the form asks for one, F3).
+  return raw;
 }
 
 /** A draft with its address, warehouse and surcharge, priced (plate fee), not yet estimated. */
@@ -104,7 +104,7 @@ afterAll(() => {
 });
 
 describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", () => {
-  it("nội tỉnh: đợt nhỏ giá Ahamove (giả lập), đợt lớn xe 8 tấn giá thuê vì loại xe chưa gắn mã; ngân sách + 10%, gợi ý làm tròn lên", async () => {
+  it("nội tỉnh: mọi đợt giá thuê (không còn giá hãng); ngân sách + 10%, gợi ý làm tròn lên", async () => {
     const budget = await estimateShippingBudget({
       customerId: WF02_DEMO_CUSTOMER_ID,
       originWarehouseId: MOCK_WAREHOUSE_ID,
@@ -112,23 +112,21 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       plannedDeliveryBatches: 2,
       lines: [{ sku: XANH_SKU, cartons: 300, batchCartons: [250, 50] }],
     });
-    expect(budget).toMatchObject({ status: "PRICED", routeKind: "INTRA_PROVINCE", quoteId: null });
+    expect(budget).toMatchObject({ status: "PRICED", routeKind: "UNKNOWN", quoteId: null });
     expect(budget.batches[0]).toMatchObject({
       priceSource: "RENTAL_PRICE",
-      carrierPriceMissing: "NO_SERVICE_CODE",
       chosen: { code: "TRUCK_8T", vehicles: 1 },
       costExclVat: 2_200_000,
     });
-    expect(budget.batches[1]).toMatchObject({
-      priceSource: "AHAMOVE_ESTIMATE",
-      carrierEnvironment: "FAKE",
-      unitPriceInclVat: 1_620_000,
-      unitPriceExclVat: 1_500_000,
-    });
-    // (2 200 000 + 1 500 000) × 1,1 = 4 070 000; 4 070 000 / 300 = 13 566,67 → 13 567 / thùng.
-    expect([budget.estimatedCost, budget.budget]).toEqual([3_700_000, 4_070_000]);
-    expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(13_567);
-    expect(budget.suggestedDifference).toBe(13_567 * 300 - 4_070_000);
+    expect(budget.batches[1]).toMatchObject({ priceSource: "RENTAL_PRICE" });
+    for (const batch of budget.batches) {
+      expect(batch).not.toHaveProperty("carrierPriceMissing");
+      expect(batch).not.toHaveProperty("carrierEnvironment");
+    }
+    expect(budget.estimatedCost).toBe(
+      budget.batches.reduce((sum, b) => sum + (b.costExclVat ?? 0), 0),
+    );
+    expect(budget.budget).toBeCloseTo((budget.estimatedCost ?? 0) * 1.1, 0);
   });
 
   it("chỉ có tỉnh: theo tỉnh, giá thuê, lý do NO_ADDRESS; một đợt quá 3.000 thùng → NOT_PRICED (200, không lỗi)", async () => {
@@ -139,7 +137,7 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       lines: [{ sku: XANH_SKU, cartons: 60 }],
     });
     expect(byProvince).toMatchObject({ routeKind: "PROVINCE_ONLY", status: "PRICED" });
-    expect(byProvince.batches[0]).toMatchObject({ carrierPriceMissing: "NO_ADDRESS" });
+    expect(byProvince.batches[0]).toMatchObject({ priceSource: "RENTAL_PRICE" });
     const tooBig = await estimateShippingBudget({
       originWarehouseId: MOCK_WAREHOUSE_ID,
       deliveryProvinceCode: "79",

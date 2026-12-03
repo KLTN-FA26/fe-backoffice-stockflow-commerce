@@ -23,8 +23,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import { chatErrorMessage, useOpenConversation } from "../mutations";
-import { useCustomerOverview } from "../queries";
-import { attachableDocuments } from "../selectors";
+import { useDocuments } from "../queries-workspace";
+import { documentOptions } from "../selectors-workspace";
 
 import type { ChatAttachableContext } from "@/constants";
 
@@ -78,8 +78,8 @@ function OpenConversationForm({ onClose: close }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [clientMessageId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
-  const overview = useCustomerOverview(customerId || undefined);
-  const documents = attachableDocuments(overview.data, kind);
+  const overview = useDocuments(customerId, kind, "", !!customerId);
+  const documents = documentOptions(overview.data);
   const owner = useSalesOwnerAccess(customerId || undefined);
 
   const submit = () => {

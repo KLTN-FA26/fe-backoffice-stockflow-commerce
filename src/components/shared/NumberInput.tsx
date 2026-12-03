@@ -16,6 +16,8 @@ type NumberInputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "i
    * chấm như `MoneyInput`, giá trị ra vẫn là chữ số thuần. Ô đăng ký bằng react-hook-form không nhóm được.
    */
   grouped?: boolean;
+  /** Giữ nguyên chữ gõ / dán (kể cả dấu trừ) để form tự báo lỗi thay vì lặng lẽ sửa; chỉ dùng với `decimal`. */
+  keepRaw?: boolean;
   value?: string | number;
 };
 
@@ -43,6 +45,7 @@ export function NumberInput({
   suffix,
   decimal = false,
   grouped = false,
+  keepRaw = false,
   value,
   className,
   onChange,
@@ -52,7 +55,7 @@ export function NumberInput({
   const shown =
     value === undefined ? undefined : grouped ? groupDigits(String(value)) : String(value);
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    event.target.value = clean(event.target.value, decimal);
+    if (!keepRaw) event.target.value = clean(event.target.value, decimal);
     onChange?.(event);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

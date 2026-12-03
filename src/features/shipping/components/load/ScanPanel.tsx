@@ -95,7 +95,9 @@ export function ScanPanel({
           // Response sai hợp đồng (BE có thể đã nhận mã) → không ghi là kiện bị từ chối; bảng tải lại
           show({ tone: "danger", message: `${packageCode} — ${S.invalidResponse}` });
         } else {
-          const message = isTransientError(error) ? S.notSent : shippingErrorMessage(error);
+          const message = isTransientError(error)
+            ? S.notSent
+            : shippingErrorMessage(error, packageCode);
           show({ tone: "danger", message: `${packageCode} — ${message}` });
           onReject([packageCode], message);
         }

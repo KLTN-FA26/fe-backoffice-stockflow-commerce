@@ -53,6 +53,13 @@ export const quoteLineDtoSchema = z.object({
   priced: z.boolean(),
   moq: omittedOrNull(z.number().int()),
   tiers: z.array(tierDtoSchema).default([]),
+  /**
+   * F3 (owner 03/12/2026, option B; BE-API flow-audit-2026-12-03): the price of one carton — `proposedUnitPrice ×
+   * unitsPerCarton` (the unit price at the line's cartons). Null when unpriced or on a legacy (per-unit) line.
+   */
+  cartonPrice: omittedOrNull(z.number()),
+  /** `acceptedUnitPrice × unitsPerCarton`, null until accepted. */
+  acceptedCartonPrice: omittedOrNull(z.number()),
   proposedUnitPrice: omittedOrNull(z.number()),
   proposedLineTotal: omittedOrNull(z.number()),
   acceptedCartons: omittedOrNull(z.number().int()),
@@ -165,6 +172,12 @@ export const quoteDtoSchema = z.object({
   ...quoteFreightFields,
   /** Báo giá cũ trước rescope (theo cái): chỉ xem. */
   legacy: z.boolean().default(false),
+  /**
+   * F2 (owner 03/12/2026): the customer's quote request this quote was drawn from — its lines carry the designs the
+   * customer fixed, so the form locks their SKU. The BE does not send it today (BE-API flow-audit: "F2: no BE change");
+   * `source-request.ts` finds the request instead. Read when present.
+   */
+  sourceRequestId: omittedOrNull(z.string()),
   lines: z.array(quoteLineDtoSchema),
   fees: z.array(quoteFeeDtoSchema).default([]),
   priced: z.boolean(),

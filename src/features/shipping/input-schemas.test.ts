@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SHIPPING_FIELD_MESSAGES as MSG, SHIPPING_LIMITS } from "@/constants";
+import { FREIGHT_FIELD_MESSAGES as FREIGHT_MSG } from "@/constants/labels-freight";
 
 import { bookingInputSchema } from "./booking-input-schema";
 import {
@@ -117,22 +118,29 @@ describe("deliveryOutcomeInputSchema", () => {
 });
 
 describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
-  it("giờ hẹn gõ tay: chỉ nhận yyyy-MM-ddTHH:mm; chữ dở / ngày 31/11 không bị coi là 'bỏ trống = sớm nhất'", () => {
-    // Hãng có API: không cần giá đã thoả thuận (VC-11) — các ca dưới kiểm các ô khác
-    const base = { carrierId: "c1", apiBooking: true };
-    expect(bookingInputSchema.parse({ ...base, pickupAt: "2026-11-27T08:30" }).pickupAt).toBe(
-      "2026-11-27T08:30",
+  it("giá đã thoả thuận bắt buộc cho mọi hãng (Q8): thiếu → báo bắt buộc; có → số nguyên VND", () => {
+    const base = { carrierId: "c1" };
+    expect(firstMessage(bookingInputSchema.safeParse(base))).toBe(FREIGHT_MSG.agreedPriceRequired);
+    expect(bookingInputSchema.parse({ ...base, agreedPrice: "1900000" }).agreedPrice).toBe(
+      1_900_000,
     );
-    expect(bookingInputSchema.parse({ ...base, pickupAt: "" }).pickupAt).toBeUndefined();
-    for (const typed of ["31/11/2026 08:30", "27/11", "2026-11-27", "2026-11-27 08:30"]) {
-      expect(firstMessage(bookingInputSchema.safeParse({ ...base, pickupAt: typed }))).toBe(
-        MSG.pickupAtInvalid,
-      );
-    }
+    expect(bookingInputSchema.safeParse({ ...base, agreedPrice: "9".repeat(14) }).success).toBe(
+      false,
+    );
+  });
+
+  it("BE #569 bỏ giờ hẹn lấy hàng và thứ tự điểm giao: thân đặt xe `.strict()` không nhận pickupAt", () => {
+    expect(
+      bookingInputSchema.safeParse({
+        carrierId: "c1",
+        agreedPrice: "1",
+        pickupAt: "2026-11-27T08:30",
+      }).success,
+    ).toBe(false);
   });
 
   it("chỉ hãng là bắt buộc; biển số, tài xế, SĐT tuỳ chọn, cắt khoảng trắng, rỗng → vắng", () => {
-    expect(firstMessage(bookingInputSchema.safeParse({ carrierId: "", apiBooking: true }))).toBe(
+    expect(firstMessage(bookingInputSchema.safeParse({ carrierId: "", agreedPrice: "1" }))).toBe(
       MSG.carrierRequired,
     );
     expect(
@@ -141,7 +149,6 @@ describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
         vehiclePlate: "  ",
         driverName: " ",
         agreedPrice: "1900000",
-        apiBooking: false,
       }),
     ).toEqual({
       carrierId: "c1",
@@ -149,18 +156,16 @@ describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
       driverName: undefined,
       driverPhone: undefined,
       waybillNo: undefined,
-      pickupAt: undefined,
       agreedPrice: 1_900_000,
-      apiBooking: false,
     });
     expect(
-      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: " 51C-1 ", apiBooking: true })
+      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: " 51C-1 ", agreedPrice: "1" })
         .vehiclePlate,
     ).toBe("51C-1");
   });
 
   it("giới hạn độ dài theo BE: biển số 20, tài xế 120, SĐT 32", () => {
-    const base = { carrierId: "c1", apiBooking: true };
+    const base = { carrierId: "c1", agreedPrice: "1000" };
     expect(
       bookingInputSchema.safeParse({
         ...base,
@@ -196,8 +201,8 @@ describe("cancelBookingInputSchema — huỷ đặt xe", () => {
   });
 });
 
-describe("bookingInputSchema — mã vận đơn và giờ hẹn lấy hàng (BE BookingRequest)", () => {
-  const base = { carrierId: "c1", apiBooking: true };
+describe("bookingInputSchema — mã vận đơn (BE BookingRequest)", () => {
+  const base = { carrierId: "c1", agreedPrice: "1000" };
 
   it("mã vận đơn tuỳ chọn: rỗng → vắng, có thì cắt khoảng trắng", () => {
     expect(bookingInputSchema.parse({ ...base, waybillNo: "  " }).waybillNo).toBeUndefined();
@@ -225,13 +230,6 @@ describe("bookingInputSchema — mã vận đơn và giờ hẹn lấy hàng (BE
         waybillNo: "A".repeat(SHIPPING_LIMITS.waybillNoMax),
       }).success,
     ).toBe(true);
-  });
-
-  it("giờ hẹn lấy hàng: giữ nguyên chuỗi datetime-local, rỗng → vắng", () => {
-    expect(bookingInputSchema.parse({ ...base, pickupAt: "2026-11-20T08:30" }).pickupAt).toBe(
-      "2026-11-20T08:30",
-    );
-    expect(bookingInputSchema.parse({ ...base, pickupAt: "" }).pickupAt).toBeUndefined();
   });
 });
 

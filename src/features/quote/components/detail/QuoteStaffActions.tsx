@@ -166,9 +166,7 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
         }}
         className="lg:[&>p]:justify-end"
       />
-      {sendBlocked && !ownerBlocked && actions.includes("send") && (
-        <p className="text-ink-tertiary text-xs lg:text-right">{sendBlocked}</p>
-      )}
+      {/* Lý do chưa gửi được nằm ở dải thông báo dưới header, kèm nút "Sửa báo giá" (GIAO-DIEN §2.2). */}
       {selfReview && (
         <p className="text-ink-tertiary text-xs lg:text-right">
           {QUOTE_PRICE_REVIEW_LABELS.notice.self}

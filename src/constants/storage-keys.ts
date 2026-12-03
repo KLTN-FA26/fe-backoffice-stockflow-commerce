@@ -54,9 +54,7 @@ export const STORAGE_KEYS = {
   adminPaymentSchedulesConfig: "stockflow:admin:payment-schedules:config",
   /** Tiến độ đơn của khách (§E6) — số dòng / trang. */
   adminOrderProgressConfig: "stockflow:admin:order-progress:config",
-  /** Lãi lỗ vận chuyển (VC-15) — số dòng / trang. */
-  adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
-  /** Nhật ký đổi tham số vận chuyển (VC-13, VC-14) — số dòng / trang của hai bảng. */
+  /** Nhật ký đổi công tắc ghép đơn (VC-13) — số dòng / trang. */
   adminFreightSettingsConfig: "stockflow:admin:freight-settings:config",
   adminOrderProgressColumns: "stockflow:admin:order-progress:columns",
   /** sessionStorage — `requestId` của lần lập kế hoạch xếp xe (BE trả lại kế hoạch cũ khi gửi lại cùng id). */
@@ -71,8 +69,8 @@ export const STORAGE_KEYS = {
   /** sessionStorage — `requestId` của lần hoàn tất kiểm thùng, theo task (BE trả lại shipment cũ khi gửi lại). */
   packingCompletionRequest: (taskId: string) => `stockflow:admin:packing:completion:${taskId}`,
   /**
-   * Bố cục menu (hồ sơ công việc) người dùng chọn khi giữ nhiều hồ sơ — lưu theo người: `${workProfile}:${userId}`
-   * (HOP-DONG-API-1 §E1). Chỉ là tiện ích hiển thị của từng trình duyệt, không quyết định quyền.
+   * CHAT-HOP-DONG D12.4: bản nháp ô soạn chat theo hội thoại và theo chế độ (trả lời / ghi chú) —
+   * `${chatDraft}:${conversationId}`. Cá nhân, chỉ trên máy này, xoá khi gửi.
    */
-  workProfile: "stockflow.work-profile",
+  chatDraft: "stockflow:admin:chat:draft",
 } as const;

@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { FilePlus2, FileSignature, MessageSquare, Pencil } from "lucide-react";
+
+import {
+  ADMIN_ROUTES,
+  CHAT_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+  QUOTE_PRICE_APPROVAL_PERMISSIONS,
+} from "@/constants";
+import { useAuthStore } from "@/lib/auth";
+import { useCan } from "@/lib/auth/components/Can";
+import { formatDateTime } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format/money";
+import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
+import { useQuoteConversationId } from "@/features/quote/queries";
+import { isExpired, isPriceReviewSubmitter, lastChangeRequest } from "@/features/quote/selectors";
+import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
+import { Notice } from "@/components/shared/Notice";
+import { Button } from "@/components/ui/button";
+
+import { MONO } from "../copy";
+import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
+import { quoteNextStep } from "./QuoteNextStep";
+
+import type { ReactNode } from "react";
+import type { Quote } from "@/features/quote/types";
+
+const LINK_BUTTON = `${DETAIL_ACTION_CLASS.outline} w-auto shrink-0 gap-1.5`;
+
+/** Thông báo một dòng kèm nút đi tiếp bên phải (Atlassian section message: cảnh báo luôn có lối đi tiếp). */
+function Strip({
+  tone,
+  action,
+  children,
+}: {
+  tone: "info" | "warning" | "positive" | "danger";
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Notice
+      tone={tone}
+      className="items-center text-sm [&>div]:flex [&>div]:w-full [&>div]:flex-wrap [&>div]:items-center [&>div]:justify-between [&>div]:gap-2"
+    >
+      <span className="min-w-0">{children}</span>
+      {action}
+    </Notice>
+  );
+}
+
+/** Bản sửa đang chờ / bị từ chối / vừa được duyệt giá của chính bản đang xem (14 BR-10). */
+function hasPriceReviewNotice(quote: Quote): boolean {
+  const review = quote.priceReview;
+  if (!review || review.revision !== quote.revision) return false;
+  return review.outcome !== "PENDING" || quote.priceReviewPending;
+}
+
+/**
+ * Dải thông báo DUY NHẤT của trang báo giá (GIAO-DIEN §2.2; Fiori message strip: một dải mỗi vùng, không xếp chồng). Lấy
+ * điều quan trọng nhất theo thứ tự: khách yêu cầu sửa (bản nháp sửa, kèm lý do chặn gửi) > bị chặn gửi > đã tạo đơn > duyệt giá > lý do huỷ > báo giá cũ >
+ * bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm.
+ */
+export function QuoteStatusStrip({ quote }: { quote: Quote }) {
+  const canChat = useCan(CHAT_PERMISSIONS.read);
+  const canCreate = useCan(QUOTE_PERMISSIONS.create);
+  const canEdit = useCan(QUOTE_PERMISSIONS.update);
+  const meId = useAuthStore((state) => state.user?.userId ?? null);
+  // Bốn mắt: người gửi duyệt không duyệt được, dù có quyền (14 BR-10)
+  const canApprovePrice =
+    useCan(QUOTE_PRICE_APPROVAL_PERMISSIONS.approve) && !isPriceReviewSubmitter(quote, meId);
+  const waitsOnCustomer = quote.status === "SENT" || quote.status === "CHANGES_REQUESTED";
+  const conversation = useQuoteConversationId(quote, canChat && waitsOnCustomer);
+  const draft = quote.status === "DRAFT";
+  const ended =
+    quote.status === "EXPIRED" ||
+    quote.status === "CANCELLED" ||
+    (quote.status === "SENT" && isExpired(quote.validUntil));
+
+  const editLink = canEdit && (
+    <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+      <Link href={ADMIN_ROUTES.quotes.edit(quote.id)}>
+        <Pencil className="size-3.5" aria-hidden="true" /> Sửa báo giá
+      </Link>
+    </Button>
+  );
+  const chatLink = conversation.data && (
+    <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+      <Link href={ADMIN_ROUTES.chat.detail(conversation.data)}>
+        <MessageSquare className="size-3.5" aria-hidden="true" /> Mở hội thoại
+      </Link>
+    </Button>
+  );
+  const newQuoteLink = ended && canCreate && (
+    // Chưa có đường tạo báo giá từ dòng của báo giá cũ: mở form cho đúng khách này.
+    <Button asChild size="sm" className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}>
+      <Link href={ADMIN_ROUTES.quotes.createForCustomer(quote.customerId)}>
+        <FilePlus2 className="size-3.5" aria-hidden="true" /> Lập báo giá mới
+      </Link>
+    </Button>
+  );
+
+  const blocked = draft && !quote.priceReviewPending ? quoteSendBlockReason(quote) : null;
+  // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
+  const request = draft && !hasPriceReviewNotice(quote) ? lastChangeRequest(quote.history) : null;
+  if (request)
+    return (
+      <Strip tone="warning" action={editLink}>
+        <strong>
+          Khách yêu cầu sửa (bản {request.revision}, {formatDateTime(request.at)}):
+        </strong>{" "}
+        <span className="whitespace-pre-line">{request.feedback ?? "Không ghi nội dung."}</span>
+        {blocked && <span className="text-ink-secondary mt-0.5 block">{blocked}</span>}
+      </Strip>
+    );
+  if (blocked)
+    return (
+      <Strip tone="warning" action={editLink}>
+        {blocked}
+      </Strip>
+    );
+  if (quote.status === "CHANGES_REQUESTED" && quote.customerFeedback)
+    return (
+      <Strip tone="warning" action={chatLink}>
+        <strong>Khách yêu cầu sửa:</strong>{" "}
+        <span className="whitespace-pre-line">{quote.customerFeedback}</span>
+      </Strip>
+    );
+  if (quote.convertedOrder)
+    // Đã tạo đơn đứng trước dải duyệt giá: báo giá đã thành đơn thì việc tiếp theo là hợp đồng của đơn (14 §4.3 bước 8),
+    // dải "giá đã được duyệt" của bản này không còn gì để làm nên không được che lối đi đó.
+    return (
+      <Strip
+        tone="positive"
+        action={
+          <span className="flex shrink-0 gap-2">
+            <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+              <Link href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}>Mở đơn</Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}
+            >
+              <Link href={ADMIN_ROUTES.orders.contract(quote.convertedOrder.orderId)}>
+                <FileSignature className="size-3.5" aria-hidden="true" /> Hợp đồng
+              </Link>
+            </Button>
+          </span>
+        }
+      >
+        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span> —{" "}
+        <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>. Bước tiếp
+        theo: lập và ký hợp đồng trên đơn.
+      </Strip>
+    );
+  if (hasPriceReviewNotice(quote)) return <PriceReviewNotice quote={quote} />;
+  if (quote.cancellationReason)
+    return (
+      <Strip tone="danger" action={newQuoteLink}>
+        <strong>Lý do huỷ:</strong> {quote.cancellationReason}
+      </Strip>
+    );
+  if (quote.legacy)
+    return <Strip tone="info">Báo giá cũ — chỉ xem. Cần bán: lập báo giá mới.</Strip>;
+  return (
+    <Strip
+      tone="info"
+      action={
+        chatLink || newQuoteLink ? (
+          <span className="flex shrink-0 gap-2">
+            {chatLink}
+            {newQuoteLink}
+          </span>
+        ) : undefined
+      }
+    >
+      {quoteNextStep(quote, canApprovePrice)}
+    </Strip>
+  );
+}

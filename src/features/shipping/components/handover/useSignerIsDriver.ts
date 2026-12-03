@@ -12,7 +12,7 @@ import type { HandoverFormInput, HandoverValues } from "@/features/shipping/type
  */
 export function useSignerIsDriver(
   form: UseFormReturn<HandoverFormInput, unknown, HandoverValues>,
-  /** Tên tài xế đã có trên chuyến (từ đặt xe / webhook); rỗng thì lấy ô "Tên tài xế" của hộp thoại. */
+  /** Tên tài xế đã có trên chuyến (từ đặt xe / nhập tay); rỗng thì lấy ô "Tên tài xế" của hộp thoại. */
   loadDriverName: string | null | undefined,
 ) {
   const [checked, setChecked] = useState(false);

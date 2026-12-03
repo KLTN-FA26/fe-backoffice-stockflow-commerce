@@ -46,6 +46,7 @@ export const WORKSPACE_PATHS = {
   packingTask: (taskId: string) => `packing/${id(taskId)}`,
   putBacks: "put-backs",
   moves: "moves",
+  moveCreate: "moves/create",
   cycleCounts: "cycle-counts",
   /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
   stock: "stock",
@@ -79,6 +80,11 @@ export const ADMIN_ROUTES = {
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */
     agentsReport: `${ADMIN_BASE}/chat/reports/agents`,
+    /** CHAT-HOP-DONG D4: câu hỏi nội bộ — trang của người được hỏi (chỉ câu hỏi, không có hội thoại). */
+    requests: {
+      list: `${ADMIN_BASE}/chat/requests`,
+      detail: (id: string) => `${ADMIN_BASE}/chat/requests/${encodeURIComponent(id)}`,
+    },
   },
   quotes: {
     create: `${ADMIN_BASE}/quotes/create`,
@@ -153,6 +159,8 @@ export const ADMIN_ROUTES = {
     cancellationRequests: `${ADMIN_BASE}/orders/cancellation-requests`,
     /** Hồ sơ giao thất bại chờ Sale quyết (WF-05 GH-1, BE `GET /orders/delivery-failures`). */
     deliveryFailures: `${ADMIN_BASE}/orders/delivery-failures`,
+    /** Đợt giao đủ hàng, chờ xuất kho (soát luồng L7, BE `GET /orders/releasable-batches`) — hàng việc của Quản lý kho. */
+    releasableBatches: `${ADMIN_BASE}/orders/releasable-batches`,
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
     contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
@@ -198,8 +206,6 @@ export const ADMIN_ROUTES = {
   },
   /** Danh mục hãng vận chuyển (BE `CarrierController`, docs 09 §4.1). */
   carriers: `${ADMIN_BASE}/carriers`,
-  /** Nhật ký sự kiện webhook của hãng và danh sách lỗi (BE `CarrierEventController`, docs 09 §4.5). */
-  carrierEvents: `${ADMIN_BASE}/carrier-events`,
   /** Danh mục kho — BE `WarehouseController` (resource `warehouse-warehouses`, docs 06 §4.1 bước 1). */
   warehouses: {
     // Khai báo kho mới là modal trên trang này (không có route riêng)
@@ -266,6 +272,9 @@ export const ADMIN_ROUTES = {
   loadPlans: {
     list: `${ADMIN_BASE}/load-plans`,
     create: `${ADMIN_BASE}/load-plans/create`,
+    /** Màn lập mới điền sẵn kho + lô giao (`?warehouse=&shipment=`, đọc ở `useCreatePlanForm`). */
+    createFor: (warehouseId: string, shipmentId: string) =>
+      `${ADMIN_BASE}/load-plans/create?warehouse=${encodeURIComponent(warehouseId)}&shipment=${encodeURIComponent(shipmentId)}`,
     detail: (id: string) => `${ADMIN_BASE}/load-plans/${id}`,
     /** Phiếu xếp hàng in được của một xe (SCRUM-287 PR F6). */
     print: (id: string, seq: number) => `${ADMIN_BASE}/load-plans/${id}/vehicles/${seq}/print`,
@@ -277,10 +286,8 @@ export const ADMIN_ROUTES = {
   /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
-    /** Lãi lỗ vận chuyển: phí thu khách so với cước đã đặt (VC-15, BE `GET /reports/freight-pnl`). */
-    freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
-  /** Tham số vận chuyển: % dự phòng, ngưỡng duyệt (VC-14) và công tắc ghép đơn (VC-13). */
+  /** Tham số vận chuyển: công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */
   lots: {

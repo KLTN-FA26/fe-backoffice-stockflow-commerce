@@ -30,13 +30,6 @@ export function recordWaybill(
       `Load ${load.code} has no carrier booked (or is cancelled): book the vehicle first`,
     );
   }
-  if (carrier.connectionType === "API_BOOKING") {
-    return fail(
-      409,
-      "WAYBILL_FROM_CARRIER_API",
-      `Carrier ${carrier.code} gives the waybill number when the vehicle is booked through its API`,
-    );
-  }
   const waybillNo = text(body.waybillNo);
   if (!WAYBILL.test(waybillNo))
     return validationFailed("waybillNo", "1-64 printable characters, no spaces");
@@ -192,7 +185,6 @@ function verdict(
   if (load.status === "DISPATCHED") return reject("LOAD_LEFT");
   const carrier = state.carriers.find((c) => c.carrierId === load.carrierId);
   if (load.status === "PLANNED" || !carrier) return reject("LOAD_NOT_BOOKED");
-  if (carrier.connectionType === "API_BOOKING") return reject("WAYBILL_FROM_CARRIER_API");
   if ((perNumber.get(`${carrier.carrierId}|${row.waybillNo}`) ?? 0) > 1)
     return reject("DUPLICATE_IN_FILE");
   const holder = waybillHeldBy(state, load, carrier.carrierId, row.waybillNo);

@@ -112,6 +112,8 @@ export {
 
 // Khe "Ước tính xếp xe" (SCRUM-287 F3): chỗ ghép truyền vào, feature không import chéo
 export type { OrderEstimateSlot, OrderEstimateSlotProps } from "./estimate-slot";
+export type { OrderFlowSlot, OrderFlowSlotProps } from "./flow-slot";
+export { ORDER_FLOW_STATUSES } from "./flow-slot";
 export type { OrderSettlementSlot, OrderSettlementSlotProps } from "./settlement-slot";
 export type {
   OrderReturnsSlot,
@@ -127,6 +129,7 @@ export type { ReleaseOrderInput } from "./release-api";
 // Components
 export { CancellationRequestList } from "./components/cancellation/CancellationRequestList";
 export { DeliveryFailureList } from "./components/delivery-failure/DeliveryFailureList";
+export { ReleasableBatchList } from "./components/releasable-batches/ReleasableBatchList";
 export { RedeliveryRefundList } from "./components/delivery-failure/RedeliveryRefundList";
 export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
 export { OrderDetail } from "./components/OrderDetail";

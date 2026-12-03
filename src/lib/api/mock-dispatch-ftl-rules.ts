@@ -124,7 +124,7 @@ export function cancelControlled(
           driverPhone: null,
           waybillNo: null,
           waybillHistory: [],
-          carrierBooking: null,
+          trackingMilestones: [],
           shipmentIds: carrying,
           loaded: new Map(),
           loadingStartedAt: null,

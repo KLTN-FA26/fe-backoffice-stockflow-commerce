@@ -6,10 +6,9 @@ import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
 import {
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_REPORT_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -34,6 +33,7 @@ import {
   FileSignature,
   ChartColumn,
   MessageSquareText,
+  MessageCircleQuestion,
   MessagesSquare,
   FileText,
   FlaskConical,
@@ -55,7 +55,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
-  RadioTower,
   ReceiptText,
   Settings2,
   ShieldCheck,
@@ -97,7 +96,6 @@ import {
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   CUSTOMER_PRICE_UI_LABELS,
   DELIVERY_FAILURE_LABELS,
-  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
@@ -110,6 +108,7 @@ import {
   PRODUCT_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -169,6 +168,7 @@ import { NotificationBell } from "@/features/notification";
 import { warehouseBreadcrumbTail } from "@/features/warehouse-map/components/workspace/WarehouseCrumb";
 import { WarehouseNavPanel } from "@/features/warehouse-map/components/workspace/WarehouseNavPanel";
 import { WarehouseSwitcher } from "@/features/warehouse-map/components/workspace/WarehouseSwitcher";
+import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace/WorkspaceEntry";
 import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/workspace/workspace-pages";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
@@ -194,7 +194,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
-import { WorkProfileSwitcher } from "./WorkProfileSwitcher";
 import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
 
 import type { LucideIcon } from "lucide-react";
@@ -342,6 +341,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: MessagesSquare,
         // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
         permission: CHAT_PERMISSIONS.viewPage,
+      },
+      {
+        // CHAT-HOP-DONG D4: câu hỏi nội bộ gửi đích danh — Kế toán / QL kho chỉ thấy mục này (không đọc hội thoại)
+        id: "chat-requests",
+        label: NAV_ITEM_LABELS.chatRequests,
+        href: ADMIN_ROUTES.chat.requests.list,
+        icon: MessageCircleQuestion,
+        permission: CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage,
       },
       {
         id: "canned-responses",
@@ -634,15 +641,6 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
       },
       {
-        // VC-15: lãi lỗ vận chuyển (phí thu khách so với cước đã đặt) — BE `reporting-freight-pnl`, cạnh báo cáo XNT
-        id: "freight-pnl",
-        label: NAV_ITEM_LABELS.freightPnl,
-        href: ADMIN_ROUTES.reports.freightPnl,
-        icon: ChartColumn,
-        permission: FREIGHT_REPORT_PERMISSIONS.viewPage,
-        allPermissions: [FREIGHT_REPORT_PERMISSIONS.read],
-      },
-      {
         // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
         id: "lot-trace",
         label: NAV_ITEM_LABELS.lotTrace,
@@ -680,14 +678,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.loads.list,
         icon: Truck,
         permission: SHIPMENT_PERMISSIONS.viewPage,
-      },
-      {
-        id: "carrier-events",
-        label: UI_LABELS.shipping.carrierEvents.title,
-        href: ADMIN_ROUTES.carrierEvents,
-        icon: RadioTower,
-        // Nhật ký sự kiện webhook và danh sách lỗi: resource `fulfillment-carrier-events` chỉ có READ / UPDATE (không VIEW_PAGE)
-        permission: FULFILLMENT_CARRIER_EVENT_PERMISSIONS.read,
       },
       {
         id: "load-estimate-trial",
@@ -845,7 +835,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: IDENTITY_PERMISSIONS.rbacRead,
       },
       {
-        // VC-13, VC-14: % dự phòng, ngưỡng duyệt (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
         // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
         id: "freight-settings",
         label: NAV_ITEM_LABELS.freightSettings,
@@ -1198,12 +1188,9 @@ function SidebarCollapseButton() {
 interface BackofficeSidebarProps {
   /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
   groups: readonly NavGroup[];
-  profile: WorkProfileChoice | undefined;
-  matching: readonly WorkProfileKey[];
-  onProfileChange: (choice: WorkProfileChoice) => void;
 }
 
-function BackofficeSidebar({ groups, profile, matching, onProfileChange }: BackofficeSidebarProps) {
+function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
   const pathname = usePathname();
 
   const chatBadge = useStaffChatBadge();
@@ -1246,12 +1233,6 @@ function BackofficeSidebar({ groups, profile, matching, onProfileChange }: Backo
 
       <SidebarFooterBar
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
-        profileSwitcher={
-          // Chỉ người khớp nhiều hồ sơ (quản trị, nhiều vai trò) mới chọn bố cục; một hồ sơ thì bố cục cố định (§E1)
-          profile && matching.length > 1 ? (
-            <WorkProfileSwitcher value={profile} matching={matching} onChange={onProfileChange} />
-          ) : undefined
-        }
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
       <SidebarRail />
@@ -1268,8 +1249,14 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
 
   const canSeeItem = useCanSeeNavItem();
   const assistantUi = useAssistantUi();
-  const { profile, matching, setProfile } = useWorkProfile();
-  const groups = resolveNav(profile, canSeeItem, matching, assistantUi);
+  const { profile, matching } = useWorkProfile();
+  const workspaceEntry = useWorkspaceEntry().target;
+  // Link "Kho" trỏ thẳng trang đích (kho được gán / Danh mục kho) thay vì qua trang gốc chuyển hướng
+  const groups = resolveNav(profile, canSeeItem, matching, assistantUi).map((group) =>
+    group.href === ADMIN_ROUTES.warehouseMap.root && workspaceEntry
+      ? { ...group, href: workspaceEntry }
+      : group,
+  );
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
   // Sidebar điều khiển từ đây: đang mở rộng mà bấm thu/mở (nút, Ctrl/⌘+B) = thoát chế độ mở rộng
@@ -1309,12 +1296,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar
-          groups={groups}
-          profile={profile}
-          matching={matching}
-          onProfileChange={setProfile}
-        />
+        <BackofficeSidebar groups={groups} />
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}

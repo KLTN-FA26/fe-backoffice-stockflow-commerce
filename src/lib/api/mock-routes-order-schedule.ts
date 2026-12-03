@@ -34,6 +34,15 @@ import {
   windowChangesOf,
   windowInForce,
 } from "./mock-order-delivery-schedule";
+import { findWf02Order } from "./mock-contract-orders";
+import {
+  batchNeed,
+  flowOfMockOrder,
+  flowOfWf02,
+  heldByBatch,
+  heldOfBatchLine,
+  mockReleaseReadiness,
+} from "./mock-order-flow";
 import { bodyOf, fail, isUuidText, ok, pathParams, text } from "./mock-route-utils";
 import {
   RELEASED_STATUSES,
@@ -45,6 +54,7 @@ import {
 import { mockGrantsOf } from "./mock-user-grants";
 
 import type { MockBatch } from "./mock-order-delivery-schedule";
+import type { MockFlowOrder } from "./mock-order-flow";
 import type { MockShipment } from "./mock-routes-orders-store";
 import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "@/lib/mock-data";
@@ -106,6 +116,9 @@ const today = () => toLocalIsoDate(new Date().toISOString());
 /** BE `DeliveryBatchService.Schedule` của một đơn. */
 function scheduleOf(order: Order) {
   const shipments = shipmentsFor(order);
+  // Thùng của dòng và thùng đã giữ ở kho Sale chọn — cùng nguồn với tình trạng giữ hàng / releaseReadiness (soát luồng L2)
+  const flow = flowOfMockOrder(order, backendStatus(order));
+  const cartonsOf = new Map(flow.lines.map((line) => [line.lineId, line.cartons]));
   const closed = isClosed(order);
   const batches = batchesOf(order).map((batch) => {
     const window = windowInForce(order.orderId, batch);
@@ -123,12 +136,15 @@ function scheduleOf(order: Order) {
       ...(released ? { releasedAt: order.confirmedAt ?? order.placedAt } : {}),
       lines: order.lines
         .filter((line) => batch.lineIds.includes(line.lineId))
-        .map((line) => ({
-          orderLineId: line.lineId,
-          sku: line.skuId,
-          cartons: line.quantity,
-          heldCartons: line.quantity,
-        })),
+        .map((line) => {
+          const cartons = cartonsOf.get(line.lineId) ?? 0;
+          return {
+            orderLineId: line.lineId,
+            sku: line.skuId,
+            cartons,
+            heldCartons: released ? cartons : heldOfBatchLine(flow, batch.seq, line.lineId),
+          };
+        }),
       windowChanges: windowChangesOf(order.orderId)
         .filter((change) => change.batchId === batch.batchId)
         .map(({ batchId: _batchId, ...change }) => ({
@@ -143,6 +159,39 @@ function scheduleOf(order: Order) {
     orderNumber: order.orderNumber,
     contractNumber: `HD-${order.orderNumber}`,
     batches,
+    releaseReadiness: mockReleaseReadiness(flow),
+  };
+}
+
+/** Lịch giao của đơn WF-02 từ dạng chung (`mock-order-flow`): đợt đã release / đủ hàng / còn chờ hàng. */
+function wf02ScheduleOf(flow: MockFlowOrder) {
+  const held = heldByBatch(flow);
+  return {
+    orderId: flow.orderId,
+    orderNumber: flow.orderNumber,
+    batches: flow.batches.map((batch) => {
+      const released = batch.seq <= flow.released;
+      return {
+        batchId: batch.batchId,
+        seq: batch.seq,
+        contractWindowStart: batch.windowStart,
+        contractWindowEnd: batch.windowEnd,
+        windowStart: batch.windowStart,
+        windowEnd: batch.windowEnd,
+        state:
+          released || (held.get(batch.seq) ?? 0) >= batchNeed(batch) ? "READY" : "AWAITING_STOCK",
+        late: false,
+        ...(released ? { releasedAt: new Date().toISOString() } : {}),
+        lines: batch.lines.map((line) => ({
+          orderLineId: line.lineId,
+          sku: flow.lines.find((l) => l.lineId === line.lineId)?.sku ?? null,
+          cartons: line.cartons,
+          heldCartons: released ? line.cartons : heldOfBatchLine(flow, batch.seq, line.lineId),
+        })),
+        windowChanges: [],
+      };
+    }),
+    releaseReadiness: mockReleaseReadiness(flow),
   };
 }
 
@@ -177,7 +226,10 @@ export function registerOrderScheduleMockRoutes(): void {
     if (!(await hasMockPermission(ORDER_DELIVERY_BATCH_PERMISSIONS.read)))
       return fail(403, "FORBIDDEN", "Access denied");
     const order = await findOrder(pathParams(config).id ?? "");
-    return order ? ok(scheduleOf(order)) : notFound();
+    if (order) return ok(scheduleOf(order));
+    // Đơn WF-02 (báo giá → hợp đồng): lịch giao của hợp đồng, thùng đã giữ ở kho Sale chọn (soát luồng L2/L9)
+    const wf02 = findWf02Order(pathParams(config).id ?? "");
+    return wf02 ? ok(wf02ScheduleOf(flowOfWf02(wf02))) : notFound();
   });
 
   registerEvidenceUploadRoutes();

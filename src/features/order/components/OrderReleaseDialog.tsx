@@ -26,7 +26,11 @@ import type { ReleaseFormValues } from "../release-schemas";
 import type { Order } from "../types";
 
 interface OrderReleaseDialogProps {
-  order: Pick<Order, "orderId" | "orderNumber" | "lines"> & { warehouseName?: string | null };
+  order: Pick<Order, "orderId" | "orderNumber" | "lines"> & {
+    warehouseName?: string | null;
+    /** L1: kho Sale đã chọn (BE `shippingWarehouseName`) — tên hiện ở ô kho. */
+    shippingWarehouseName?: string | null;
+  };
   /** Có `sales-order-delivery-batches:READ` — mới đọc được lịch giao để chọn đợt (xem `ReleaseBatchField`). */
   canChooseBatch: boolean;
   /** Khe "Ước tính xếp xe": nhận kho đang chọn (đơn CONFIRMED chưa có kho). */
@@ -127,7 +131,11 @@ export function OrderReleaseDialog({
           onChange={(value) => form.setValue("warehouseId", value, { shouldValidate: true })}
           error={form.formState.errors.warehouseId?.message}
           chosenWarehouseId={plan.lockedWarehouseId ?? defaultWarehouseId}
-          chosenWarehouseName={plan.lockedWarehouseId ? lockedName : order.warehouseName}
+          chosenWarehouseName={
+            plan.lockedWarehouseId
+              ? lockedName
+              : (order.shippingWarehouseName ?? order.warehouseName)
+          }
           chosenHint={
             plan.lockedWarehouseId ? ORDER_RELEASE_PLAN_LABELS.redeliveryWarehouseHint : undefined
           }

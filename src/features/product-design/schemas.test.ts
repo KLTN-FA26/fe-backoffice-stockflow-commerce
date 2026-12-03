@@ -197,7 +197,7 @@ describe("PrintConfigSaveInput rules (the BE's, checked before sending)", () => 
     expect(parse({ config: within, stored: storedWith(true) }).success).toBe(true);
   });
 
-  it("the kind, a bag's width, gusset and printed height are the file's; its fold may move with its height", () => {
+  it("the kind and every figure of a bag are the file's (kltn-docs 01 §4.10, 2026-12-03); its material is free", () => {
     const bag = BAG_BODY.model;
     if (bag.kind !== "parametric-bag") throw new Error("bag fixture");
     const stored = { ...storedWith(true), model: bag, surfaces: BAG_BODY.surfaces };
@@ -207,8 +207,9 @@ describe("PrintConfigSaveInput rules (the BE's, checked before sending)", () => 
     expect(save({ gussetMm: 100 }).success).toBe(false);
     expect(save({ heightMm: 320 }).success).toBe(false);
     expect(save({ topFoldMm: 40 }).success).toBe(false);
-    expect(save({ heightMm: 320, topFoldMm: 40 }).success).toBe(true);
-    expect(save({ handle: "flat", material: "kraft-white" }).success).toBe(true);
+    expect(save({ heightMm: 320, topFoldMm: 40 }).success).toBe(false);
+    expect(save({ bottomMarginMm: 5 }).success).toBe(false);
+    expect(save({ material: "kraft-white" }).success).toBe(true);
     // another kind
     expect(messages(parse({ config: BAG_BODY, stored: storedWith(true) }))).toContain(
       MODEL_FILE_REQUIRED,

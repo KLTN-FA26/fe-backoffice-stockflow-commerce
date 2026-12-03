@@ -1,0 +1,145 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
+
+import { CONTRACT_ORDER_ID, contractDraft, contractOrderDto } from "../../__fixtures__/contract";
+import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
+import { toOrder } from "../../api";
+import { contractFormSchema, toContractForm } from "../../sales-contract-form";
+import { salesContractDtoSchema } from "../../sales-contract-schemas";
+import { signingPending, titleLooksLikeName } from "../../sales-contract-signers";
+import { orderDtoSchema } from "../../schemas";
+
+import { OrderContractSection } from "./OrderContractSection";
+
+import type { PermissionCode } from "@/lib/auth";
+
+const SALES: PermissionCode[] = [
+  ORDER_PERMISSIONS.viewPage,
+  ORDER_PERMISSIONS.read,
+  SALES_CONTRACT_PERMISSIONS.read,
+  SALES_CONTRACT_PERMISSIONS.create,
+  SALES_CONTRACT_PERMISSIONS.update,
+];
+const PATH = `/orders/${CONTRACT_ORDER_ID}/contract`;
+const order = toOrder(orderDtoSchema.parse(contractOrderDto));
+
+/** A draft whose terms are editable (BE ships `termsReview` with the signers), representatives on both sides. */
+const draft = {
+  ...contractDraft,
+  termsReview: "NONE",
+  seller: {
+    ...contractDraft.seller,
+    representative: "Trần Quốc An",
+    representativeTitle: "Giám đốc",
+  },
+  buyer: {
+    ...contractDraft.buyer,
+    representative: "Lê Văn Minh",
+    representativeTitle: "Tổng giám đốc",
+  },
+};
+
+function renderSection(contract: () => unknown) {
+  mockOrderApiGet(SALES, { [PATH]: contract });
+  const can = (code: PermissionCode) => SALES.includes(code);
+  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("người ký hợp đồng (F7 / L14)", () => {
+  it("chức vụ trông như tên người: không có từ chức vụ, hoặc trùng một họ tên trên hợp đồng", () => {
+    expect(titleLooksLikeName("Giám đốc", ["Trần Quốc An"])).toBe(false);
+    expect(titleLooksLikeName("Phó Giám đốc kinh doanh", [])).toBe(false);
+    expect(titleLooksLikeName("Sales Manager", [])).toBe(false);
+    expect(titleLooksLikeName("Hoàng Minh", [])).toBe(true);
+    expect(titleLooksLikeName("Lê Văn Minh", ["Lê Văn Minh"])).toBe(true);
+  });
+
+  it("form điền sẵn người đại diện khi hợp đồng chưa có người ký; trống một trong hai ô là lỗi", () => {
+    const values = toContractForm(salesContractDtoSchema.parse(draft), [
+      order.lines[0]?.lineId ?? "",
+    ]);
+    expect(values).toMatchObject({
+      sellerSignerName: "Trần Quốc An",
+      sellerSignerTitle: "Giám đốc",
+      buyerSignerName: "Lê Văn Minh",
+      buyerSignerTitle: "Tổng giám đốc",
+    });
+    const issues = contractFormSchema.safeParse({ ...values, buyerSignerTitle: "" }).error?.issues;
+    expect(issues?.map((issue) => issue.path.join("."))).toContain("buyerSignerTitle");
+    // Cả hai trống = quay về người đại diện (BE), không phải lỗi.
+    const reset = contractFormSchema.safeParse({
+      ...values,
+      buyerSignerName: "",
+      buyerSignerTitle: "",
+    });
+    expect(reset.error?.issues.map((issue) => issue.path.join(".")) ?? []).not.toContain(
+      "buyerSignerName",
+    );
+  });
+
+  it("trong editor: chức vụ gõ như tên người → cảnh báo mềm dưới ô, vẫn lưu được", async () => {
+    const user = userEvent.setup();
+    renderSection(() => draft);
+    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    const title = await screen.findByLabelText("Chức danh bên mua");
+    expect(title).toHaveValue("Tổng giám đốc");
+    expect(screen.getByLabelText("Họ tên người ký bên mua")).toHaveValue("Lê Văn Minh");
+    await user.clear(title);
+    await user.type(title, "Hoàng Minh");
+    expect(title).toHaveAccessibleDescription("Chức vụ trông giống tên người — kiểm lại");
+  });
+
+  it("bản đã lưu: cảnh báo của BE hiện dưới người ký, không chặn", async () => {
+    renderSection(() => ({
+      ...draft,
+      sellerSigner: { name: "Trần Quốc An", title: "Giám đốc" },
+      buyerSigner: { name: "Văn Minh", title: "Hoàng Minh" },
+      signerWarnings: [{ field: "buyerSigner.title", code: "TITLE_LOOKS_LIKE_NAME" }],
+    }));
+    expect(
+      await screen.findByText("Bên mua: Chức vụ trông giống tên người — kiểm lại"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
+  it("L17: tiền hàng trên hợp đồng ghi rõ đã gồm phí", async () => {
+    renderSection(() => draft);
+    expect(await screen.findByText("Tiền hàng và phí")).toBeInTheDocument();
+    expect(screen.queryByText("Tiền hàng")).toBeNull();
+  });
+
+  it("L16: 'Hạn ký' chỉ khi còn chờ ký", async () => {
+    const signed = { ...draft, status: "SIGNED", signBy: "2099-12-01", signedOn: "2099-11-20" };
+    expect(signingPending(salesContractDtoSchema.parse(signed))).toBe(false);
+    expect(signingPending(salesContractDtoSchema.parse({ ...signed, status: "SENT" }))).toBe(true);
+    expect(
+      signingPending(
+        salesContractDtoSchema.parse({ ...signed, status: "SENT", signingPending: false }),
+      ),
+    ).toBe(false);
+    renderSection(() => ({ ...draft, status: "SENT", signBy: "2099-12-01", signingPending: true }));
+    expect(await screen.findByText(/Hạn ký/)).toBeInTheDocument();
+  });
+
+  it("một dải thông báo: thiếu cửa sổ giao đứng trước cảnh báo lệch số đợt, không xếp chồng", async () => {
+    const noWindow = {
+      ...draft,
+      plannedDeliveryBatches: 3,
+      deliverySchedule: draft.deliverySchedule.map(
+        ({ windowStart: _s, windowEnd: _e, ...batch }) => batch,
+      ),
+    };
+    renderSection(() => noWindow);
+    const block = await screen.findByRole("region", { name: /Hợp đồng/ });
+    expect(await within(block).findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
+    expect(within(block).queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
+  });
+});

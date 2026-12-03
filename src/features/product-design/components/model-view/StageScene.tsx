@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Grid3x3 } from "lucide-react";
 import { Box3 } from "three";
 
 import { MODEL3D_TEMPLATE_LABELS, MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
@@ -37,7 +38,9 @@ export const stoppedAlert = (
 export function StageScene({ root, parts, template, model, stamp, fill = false }: ModelStageProps) {
   const [lost, setLost] = useState(false);
   const [request, setRequest] = useState<TurnRequest | null>(null);
-  const view = usePrintView({ root, parts, template, model, enabled: !lost, stamp });
+  // Off: the file's own print mesh shows, in its own material (kraft, PET…), which the white grid covers.
+  const [showGrid, setShowGrid] = useState(true);
+  const view = usePrintView({ root, parts, template, model, enabled: !lost && showGrid, stamp });
   const framing = useMemo(() => {
     root.updateMatrixWorld(true);
     return framingOf(new Box3().setFromObject(root));
@@ -73,6 +76,18 @@ export function StageScene({ root, parts, template, model, stamp, fill = false }
             onLost={() => setLost(true)}
           />
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={showGrid}
+          title={showGrid ? LABELS.gridToggleHint.on : LABELS.gridToggleHint.off}
+          className="bg-bg-surface/90 absolute top-2 right-2 backdrop-blur-sm"
+          onClick={() => setShowGrid((shown) => !shown)}
+        >
+          <Grid3x3 aria-hidden className={cn("size-3.5", showGrid && "text-dot-info")} />
+          {LABELS.gridToggle}
+        </Button>
         <div
           role="group"
           aria-label={LABELS.turnGroup}

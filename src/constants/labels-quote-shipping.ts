@@ -21,7 +21,8 @@ export const QUOTE_SHIPPING_BUDGET_MAX_LINES = 50;
 /** Shared words: the carton totals and the legacy (pre-budget) snapshots still shown on old quotes. */
 export const QUOTE_SHIPPING_LABELS = {
   title: "Phí vận chuyển",
-  note: "Tham khảo nội bộ — khách chỉ thấy một dòng phí vận chuyển.",
+  /** A badge beside the title (GIAO-DIEN §5): the customer sees one shipping-fee line only. */
+  note: "Nội bộ",
   totals: (cartons: string, volume: string, weight: string) =>
     `${cartons} thùng · ${volume} m³ · ${weight} kg`,
   retry: "Thử lại",
@@ -57,8 +58,7 @@ export const QUOTE_SHIPPING_LABELS = {
     sent: (revision: number, at: string, by: string) => `Bản sửa ${revision} · gửi ${at} · ${by}`,
     batches: (count: number) => `${count} đợt giao dự kiến`,
     noVehicles: "Không có số xe (chưa ước lượng số xe cho đúng các dòng đã gửi).",
-    runHint:
-      "Theo đúng địa chỉ, kho, các dòng và số thùng từng đợt của nháp đã lưu; gửi khách cần ước tính này.",
+    runHint: "Tính theo bản nháp đã lưu",
     sentFee: "Phí vận chuyển gửi khách",
     currentFee: "Phí vận chuyển của nháp",
     empty: "Chưa có ước tính ngân sách.",
@@ -81,11 +81,8 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     lineOverCap: (lineNos: string, max: string) =>
       `Dòng ${lineNos}: quá ${max} thùng — ước tính tối đa ${max} thùng một dòng.`,
   },
-  stale:
-    "Dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi sau lần ước tính này — bấm Ước tính ngân sách để tính lại.",
+  stale: "Dữ liệu đã đổi — ước tính lại",
   savedStale: "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
-  unsavedQuote:
-    "Báo giá chưa lưu: lưu nháp sẽ lưu luôn ước tính này nếu địa chỉ, kho, số đợt và số thùng từng đợt không đổi.",
   computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,
   summary: {
     region: "Ngân sách vận chuyển",
@@ -95,7 +92,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     routeKind: "Tuyến",
     goods: "Hàng",
   },
-  /** UNKNOWN (§1.3 review fix): an address, but no API carrier pickup point at the origin warehouse — or a new code. */
+  /** UNKNOWN: route not known (no address, or a new code). */
   routeKind: {
     INTRA_PROVINCE: "Nội tỉnh",
     INTER_PROVINCE: "Liên tỉnh",
@@ -134,29 +131,12 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     notPriced: (reason: string) => `Chưa có giá: ${reason}`,
   },
   priceSource: {
-    AHAMOVE_ESTIMATE: "Giá Ahamove",
     RENTAL_PRICE: "Bảng giá thuê xe",
     UNKNOWN: "—",
   },
-  /** Why the carrier's price was not used for a batch (HOP-DONG-API §1.3 `carrierPriceMissing`). */
-  carrierPriceMissing: {
-    NO_ADDRESS: "chưa có địa chỉ giao",
-    NO_API_CARRIER: "chưa có hãng đặt xe qua API",
-    NO_PICKUP_POINT: "kho chưa có điểm lấy hàng của hãng",
-    INTER_PROVINCE: "tuyến liên tỉnh (Ahamove chỉ chạy nội tỉnh)",
-    NO_SERVICE_CODE: "loại xe chưa gắn mã dịch vụ của hãng",
-    // §1.3 review fix: the batch then takes this vehicle type's own rental price, never another type's carrier price
-    CARRIER_REFUSED: "hãng từ chối báo giá loại xe này",
-    CARRIER_NO_ANSWER: "hãng không trả lời",
-    UNKNOWN: "không dùng được giá hãng",
-  },
-  whyNotCarrier: (reason: string) => `Không dùng giá Ahamove: ${reason}`,
-  /** The carrier answered from a test environment (`carrierEnvironment` STAGING / FAKE, §1.3): not its real price. */
-  testPrice: "Giá thử nghiệm — không phải giá thật của hãng",
-  refusalCode: (code: string) => `mã ${code}`,
   surcharge: {
     title: "Phụ phí vận chuyển / thùng",
-    hint: "Hệ thống gợi ý theo thể tích từng dòng; Sale sửa được từng dòng, không cần duyệt. Được để 0.",
+    hint: "Gợi ý theo thể tích; được sửa, được để 0",
     columns: {
       line: "Dòng",
       cartons: "Thùng",
@@ -176,7 +156,6 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     budget: "Ngân sách",
     suggestedFee: "Phí theo gợi ý",
     difference: "Chênh lệch so với ngân sách",
-    differenceNote: "Chỉ để tham khảo, không chặn gửi khách.",
     noBudget: "chưa có ngân sách",
   },
   /** `/budget` refusals (HOP-DONG-API §3.3 Q3), Vietnamese; another salesperson's customer reads as on every quote screen. */

@@ -60,6 +60,9 @@ async function openConversation(config: AxiosRequestConfig): Promise<MockRespons
     createdAt: new Date(now).toISOString(),
     lastMessageSeq: 0,
     lastMessageAt: null,
+    // D2 / D3: staff "Mở hội thoại mới" always opens a new one; general = opened about no document
+    general: !kind,
+    statusChangedAt: new Date(now).toISOString(),
   };
   chatState().conversations.push(conversation);
   if (kind) attachContextRow(conversation, kind, refId, now);

@@ -41,7 +41,7 @@ function Harness({ warehouse = WAREHOUSE_ID }: { warehouse?: string }) {
         {
           sku: SKU,
           cartons: "60",
-          hasCustomerPrice: true,
+          cartonPrice: "",
           tiers: [],
           batchCartons: [],
           shippingSurchargePerCarton: "",
@@ -54,7 +54,7 @@ function Harness({ warehouse = WAREHOUSE_ID }: { warehouse?: string }) {
     <form>
       <label htmlFor="cartons">Số thùng dòng 1</label>
       <input id="cartons" {...form.register("lines.0.cartons")} />
-      <QuoteShippingBudgetBox form={form} budget={budget} isNewQuote={false} />
+      <QuoteShippingBudgetBox form={form} budget={budget} />
     </form>
   );
 }
@@ -88,14 +88,15 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     const batches = screen.getByRole("table", { name: "Xe và giá từng đợt" });
     const first = within(batches).getByRole("row", { name: /Đợt 1/ });
     expect(first).toHaveTextContent("1 × Xe tải 1 tấn");
-    expect(first).toHaveTextContent("Giá Ahamove");
+    expect(first).toHaveTextContent("Bảng giá thuê xe");
     expect(first).toHaveTextContent("200.000");
-    // A price from the carrier's test environment says so; a PRODUCTION one does not.
-    const TEST_PRICE = "Giá thử nghiệm — không phải giá thật của hãng";
-    expect(first).not.toHaveTextContent(TEST_PRICE);
-    expect(within(batches).getByRole("row", { name: /Đợt 2/ })).toHaveTextContent(TEST_PRICE);
+    // BE #569: no carrier price — no carrier test-environment badge, every batch from the rental catalogue
+    expect(within(batches).queryByText(/Giá thử nghiệm|Ahamove/)).not.toBeInTheDocument();
+    expect(within(batches).getByRole("row", { name: /Đợt 2/ })).toHaveTextContent(
+      "Bảng giá thuê xe",
+    );
     expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
-    expect(screen.getByText("Nội tỉnh")).toBeVisible();
+    expect(screen.getByText("Chưa xác định tuyến")).toBeVisible();
     // F = 7 334 × 60 = 440 040; D = +40 (0,01%).
     expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
       "440.040",
@@ -130,7 +131,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
     await user.clear(screen.getByLabelText("Số thùng dòng 1"));
     await user.type(screen.getByLabelText("Số thùng dòng 1"), "80");
-    expect(await screen.findByText(/đã đổi sau lần ước tính này/)).toBeVisible();
+    expect(await screen.findByText("Dữ liệu đã đổi — ước tính lại")).toBeVisible();
     expect(screen.queryByText("Chênh lệch so với ngân sách")).toBeNull();
   });
 

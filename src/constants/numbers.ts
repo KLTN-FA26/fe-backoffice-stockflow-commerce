@@ -139,6 +139,8 @@ export const PICK_LINE_LIMITS = {
 export const CARTON_CHECK_LIMITS = {
   /** `CartonScanRequest.lpn`; `{lpn}` của `label-reprint` / `removal` cùng giới hạn. */
   lpnMax: 30,
+  /** `CartonLabelScanRequest.labelCode` (SPEC 02/12 §3, mục 6): mã nhãn vận chuyển `…-C<n>-V<v>`. */
+  labelCodeMax: 60,
   /** `CartonSelectionRequest.lpns` — số thùng tối đa mỗi lần dán / in nhãn. */
   selectionMax: 500,
   /** Ghi chú loại thùng và ghi chú giao một phần (bắt buộc khi giao một phần). */
@@ -196,9 +198,6 @@ export const SHIPPING_LIMITS = {
   carrierNameMax: 120,
   carrierContactNameMax: 120,
   carrierContactPhoneMax: 32,
-  /** `CarrierConnectionRequest.webhookSecret`: 16-512 ký tự. */
-  webhookSecretMin: 16,
-  webhookSecretMax: 512,
   /** File nhập mã vận đơn: `WaybillImportFile.MAX_BYTES` (1 MiB), tối đa 1.000 dòng dữ liệu. */
   waybillImportMaxBytes: 1024 * 1024,
   waybillImportMaxRows: 1000,
@@ -664,15 +663,39 @@ export const CARTON_LIST_LIMITS = {
 } as const;
 
 /**
- * Phí vận chuyển theo ngân sách xe (HOP-DONG-API §3.2, §3.4, §3.5; §8 O-21):
- * - `FREIGHT_PERCENT_MAX`: % dự phòng và ngưỡng duyệt vượt ngân sách 0..100 (VC-12, VC-14; BE NUMERIC(5,2)).
- * - `FREIGHT_PERCENT_DECIMALS`: tối đa 2 chữ số thập phân của hai % đó.
- * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số, lời xin duyệt, lý do từ chối ≤ 500 ký tự (VC-12, VC-14).
- * - `FREIGHT_PNL_MAX_DAYS`: báo cáo lãi lỗ vận chuyển xem tối đa 366 ngày một lần (VC-15; BE 400 nếu dài hơn).
+ * Giá đặt xe và tham số vận chuyển (QUYET-DINH VC-11, VC-13; BE #569):
+ * - `FREIGHT_PERCENT_MAX` / `FREIGHT_PERCENT_DECIMALS`: % dự phòng 0..100, tối đa 2 chữ số thập phân (VC-14; BE NUMERIC(5,2)).
+ * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số ≤ 500 ký tự (VC-13, VC-14).
  * - `FREIGHT_PRICE_MAX_DIGITS`: giá xe đã thoả thuận là số nguyên VND ≤ 13 chữ số (BE `@Digits(integer = 13, fraction = 0)`).
  */
 export const FREIGHT_PERCENT_MAX = 100;
 export const FREIGHT_PERCENT_DECIMALS = 2;
 export const FREIGHT_NOTE_MAX = 500;
-export const FREIGHT_PNL_MAX_DAYS = 366;
 export const FREIGHT_PRICE_MAX_DIGITS = 13;
+
+/**
+ * Chat workspace (CHAT-HOP-DONG):
+ * - `snoozeMinMinutes` / `snoozeMaxDays`: D8 `stockflow.chat.snooze-min` PT5M and `snooze-max` P30D.
+ * - `waitingDangerHours`: D12.1 — the waiting badge turns danger after 24 h (or when the row is overdue, BR-09).
+ * - `businessOpening`: D8 presets "tomorrow / next Monday at the opening". ASSUMPTION (CHAT-HOP-DONG D8): the BE's
+ *   business hours open at 08:00 Vietnam time; the BE re-checks the window, not the hour.
+ * - `questionMax` (D4, ≤2000), `answerMax` (§3.3, 1–4000), `escalationReasonMax` (D6, ≤1000), `mergeNoteMax`.
+ */
+export const CHAT_WORKSPACE_LIMITS = {
+  snoozeMinMinutes: 5,
+  snoozeMaxDays: 30,
+  waitingDangerHours: 24,
+  businessOpening: "08:00",
+  questionMax: 2000,
+  answerMax: 4000,
+  escalationReasonMax: 1000,
+  mergeNoteMax: 500,
+  listPageSize: 20,
+  documentLimit: 20,
+} as const;
+
+/** Below this window width the chat page folds the app nav away (the shell collapses offcanvas; owner feedback 2026-12-03). */
+export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;
+
+/** Below this width (px) the chat list's scope bar keeps two tabs and moves "Quá hạn" under "Khác" (a 300 px pane). */
+export const CHAT_SCOPE_BAR_FULL_WIDTH = 344;

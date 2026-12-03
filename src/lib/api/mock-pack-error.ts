@@ -11,6 +11,8 @@ export class PackError extends Error {
     readonly code: string,
     message: string,
     readonly fields: MockFieldError[] = [],
+    /** BE `ApiResponse.details`: dữ kiện máy đọc được (vd `currentVersion`, `lpn`). */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }

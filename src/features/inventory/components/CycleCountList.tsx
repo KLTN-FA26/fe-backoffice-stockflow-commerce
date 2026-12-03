@@ -7,7 +7,7 @@ import { CYCLE_COUNT_CREATE_LABELS, CYCLE_COUNT_LABELS } from "@/constants/cycle
 import { INVENTORY_PAGE_SIZES } from "@/constants/inventory";
 import { CYCLE_COUNT_PERMISSIONS } from "@/constants/permissions";
 
-import { useCan } from "@/lib/auth";
+import { useAuthStore, useCan } from "@/lib/auth";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
@@ -56,8 +56,13 @@ function CycleCountListContent() {
   const [planning, setPlanning] = useState(false);
   const warehouse = useWorkspaceWarehouse();
   const href = useWorkspaceHref();
+  const meId = useAuthStore((auth) => auth.user?.userId ?? null);
   const columns = withHeaderFilters(
-    buildCycleCountColumns(visibleColumns.visible, (id) => href(WORKSPACE_PATHS.cycleCount(id))),
+    buildCycleCountColumns(
+      visibleColumns.visible,
+      (id) => href(WORKSPACE_PATHS.cycleCount(id)),
+      meId,
+    ),
     cycleCountHeaderFilters(state),
   );
   const query = useCycleCounts({
@@ -65,6 +70,7 @@ function CycleCountListContent() {
     size: state.size,
     status: state.status ?? undefined,
     warehouseId: warehouse.id,
+    assignedUserId: state.mine && meId ? meId : undefined,
   });
   return (
     // Trang danh sách style Vercel (`.surface-soft`, mẫu ProductList): không tiêu đề hiển thị — breadcrumb là tên

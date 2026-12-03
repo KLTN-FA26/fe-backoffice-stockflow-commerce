@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { FIELD_HINT_CLASS, FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,7 @@ export function TextField({ label, error, hint, required, ...inputProps }: TextF
     .join(" ");
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-ink-secondary text-xs font-medium">
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {label} {required && <span className="text-danger">*</span>}
       </Label>
       <Input
@@ -34,7 +35,7 @@ export function TextField({ label, error, hint, required, ...inputProps }: TextF
         {...inputProps}
       />
       {hint && (
-        <p id={`${id}-hint`} className="text-ink-tertiary text-xs">
+        <p id={`${id}-hint`} className={FIELD_HINT_CLASS}>
           {hint}
         </p>
       )}

@@ -18,7 +18,7 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
 
 /**
  * VC-9 (HOP-DONG-API shipping-fee-2026-12-01 §1.7): the warehouse the goods are expected to leave from — only the start
- * of the route the budget prices (Ahamove needs a pickup point). The real shipping warehouse is still chosen after the
+ * of the route the budget prices . The real shipping warehouse is still chosen after the
  * contract is signed. Active warehouses only (`warehouse-warehouses:READ`, UI-only — Backend phải re-check: 404
  * WAREHOUSE_NOT_FOUND, 409 QUOTE_ORIGIN_WAREHOUSE_INACTIVE). A saved quote shows its warehouse by name even when the list
  * cannot be read.

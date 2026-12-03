@@ -140,8 +140,9 @@ export function ContractActions({
   );
 
   return (
-    <div className="w-full space-y-1.5">
-      <div className="flex w-full flex-wrap items-center gap-2">
+    // Lý do chưa gửi được nằm ở dải thông báo của khối (`ContractNotice`, GIAO-DIEN §3.2), không dưới nút.
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
         {/* BO-UX-27: việc chính trước (Gửi / Ghi nhận đã ký), rồi Sửa, rồi tải PDF; Huỷ hợp đồng cuối, tách riêng.
             bo-19: hợp đồng vừa lập thì xem lại trước — Sửa, Xem trước PDF, rồi mới Gửi. */}
         {!reviewFirst && sendButton}
@@ -182,11 +183,6 @@ export function ContractActions({
           </Button>
         )}
       </div>
-      {actions.includes("send") && blocked && !ownerBlocked && (
-        <p id="contract-send-blocked" className="text-warning-ink text-xs">
-          {blocked}
-        </p>
-      )}
       <ConfirmDialog
         open={dialog === "send"}
         onOpenChange={(next) => !next && close()}
@@ -194,7 +190,7 @@ export function ContractActions({
         description={
           warning
             ? `${creditWarningText(warning, money)} Hợp đồng chưa tới khách cho tới khi Kế toán duyệt; trong lúc chờ không sửa được.`
-            : "Đơn chuyển sang Chờ ký hợp đồng. Khi khách yêu cầu chỉnh sửa, hợp đồng trở về Nháp với phiên bản mới."
+            : "Đơn sang Chờ ký hợp đồng."
         }
         confirmLabel={warning ? "Gửi Kế toán duyệt" : "Gửi hợp đồng"}
         variant="default"
@@ -228,7 +224,7 @@ export function ContractActions({
         open={dialog === "cancel"}
         onOpenChange={(next) => !next && close()}
         title="Huỷ hợp đồng?"
-        description="Đơn về Nháp để lập hợp đồng mới. Khách muốn sửa hợp đồng đã gửi → huỷ (ghi lý do) rồi lập lại."
+        description="Đơn về Nháp để lập hợp đồng mới."
         confirmLabel="Huỷ hợp đồng"
         requireReason
         reasonLabel="Lý do huỷ"

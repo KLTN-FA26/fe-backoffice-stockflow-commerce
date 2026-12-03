@@ -76,7 +76,7 @@ const LOADING_GHN = "LD-2026-F001";
 const CANCELLED = "LD-2026-F004";
 const DISPATCHED = "LD-2026-F006";
 const GHN = "CAR-GHN";
-const API_CARRIER = "carrier-api-booking";
+const AHAMOVE = "carrier-ahamove";
 
 interface ErrorBody {
   errorCode?: string;
@@ -167,15 +167,13 @@ describe("mock PUT /loads/{id}/waybill — nhập tay mã vận đơn", () => {
     expect((await putWaybill(PLANNED, { waybillNo: "GHN-250001" })).status).toBe(200);
   });
 
-  it("hãng đặt xe qua API không nhập tay → 409 WAYBILL_FROM_CARRIER_API; lịch sử ghi nguồn API, không có dòng MANUAL", async () => {
-    const stops = (await readLoad(PLANNED)).shipments.map((s) => s.shipmentId);
-    await book(PLANNED, { carrierId: API_CARRIER, stopShipmentIds: stops });
-    const refused = await putWaybill(PLANNED, { waybillNo: "TAY-1" });
-    expect(refused.status).toBe(409);
-    expect(errorCode(refused)).toBe("WAYBILL_FROM_CARRIER_API");
+  it("Ahamove là hãng thường (BE #569): nhập tay mã vận đơn được, lịch sử ghi nguồn MANUAL", async () => {
+    await book(PLANNED, { carrierId: AHAMOVE, agreedPrice: 1_000_000 });
+    const saved = await putWaybill(PLANNED, { waybillNo: "TAY-1" });
+    expect(saved.status).toBe(200);
     const entries = await history(PLANNED);
-    expect(entries.map((e) => e.source)).toEqual(["API"]);
-    expect(entries[0]?.newWaybillNo).toBe((await readLoad(PLANNED)).waybillNo);
+    expect(entries.map((e) => e.source)).toEqual(["MANUAL"]);
+    expect(entries[0]?.newWaybillNo).toBe("TAY-1");
   });
 
   it("sau khi rời kho là SỬA mã (BR-24): cần fulfillment-waybill-corrections:UPDATE + lý do, không đổi biển số / tài xế, lưu lịch sử kèm lý do", async () => {
@@ -373,11 +371,10 @@ describe("mock xem trước nhập file mã vận đơn — từng dòng NEW / O
     expect(await history(PLANNED)).toEqual([]);
   });
 
-  it("trùng mã: cùng hãng ở chuyến khác nêu chuyến đang giữ; trùng trong file; một chuyến hai dòng; hãng API không nhận mã", async () => {
+  it("trùng mã: cùng hãng ở chuyến khác nêu chuyến đang giữ; trùng trong file; một chuyến hai dòng", async () => {
     // F003 đặt tay hãng VTP với mã VTP-X, F002 cũng hãng VTP
-    const carriers = beCarrierPageSchema.parse((await call("GET", CARRIERS)).data);
-    const vtp = carriers.items.find((c) => c.connection?.connectionType === "WEBHOOK_LOAD");
-    await book(PLANNED, { carrierId: vtp?.carrierId, waybillNo: "VTP-X", agreedPrice: 1 });
+    const vtpId = (await readLoad(BOOKED_VTP)).carrierId;
+    await book(PLANNED, { carrierId: vtpId, waybillNo: "VTP-X", agreedPrice: 1 });
     const heldBy = beWaybillImportSchema.parse(
       (await preview(await csv("LD-2026-F002,VTP-X"))).data,
     ).lines[0];
@@ -408,18 +405,13 @@ describe("mock xem trước nhập file mã vận đơn — từng dòng NEW / O
     // Xe đã rời kho: một dòng đơn lẻ → LOAD_LEFT (sửa mã trên màn chuyến, quản lý kho, kèm lý do)
     const left = beWaybillImportSchema.parse((await preview(await csv("LD-2026-F006,GHN-9"))).data);
     expect(left.lines[0]).toMatchObject({ outcome: "ERROR", problem: "LOAD_LEFT" });
+  });
 
-    const stops = (await readLoad(LOADING_GHN)).shipments.map((s) => s.shipmentId);
-    expect(stops.length).toBeGreaterThan(0);
-    // Xe đã huỷ đặt xe ở trên được đặt lại qua API: mã vận đơn là của hãng
-    await call("POST", `${LOADS}/${PLANNED}/booking-cancellation`, { reason: "đổi" });
-    await book(PLANNED, {
-      carrierId: API_CARRIER,
-      stopShipmentIds: (await readLoad(PLANNED)).shipments.map((s) => s.shipmentId),
-    });
-    const api = beWaybillImportSchema.parse((await preview(await csv("LD-2026-F003,TAY-1"))).data)
+  it("BE #569: Ahamove nhập file như mọi hãng — không còn lỗi WAYBILL_FROM_CARRIER_API", async () => {
+    await book(PLANNED, { carrierId: AHAMOVE, agreedPrice: 1_000_000 });
+    const line = beWaybillImportSchema.parse((await preview(await csv("LD-2026-F003,TAY-1"))).data)
       .lines[0];
-    expect(api).toMatchObject({ outcome: "ERROR", problem: "WAYBILL_FROM_CARRIER_API" });
+    expect(line?.outcome).not.toBe("ERROR");
   });
 });
 
@@ -522,18 +514,16 @@ describe("mock file nhập không đọc được → 400 WAYBILL_IMPORT_INVALID
 
 /* ── Danh mục hãng ───────────────────────────────────────────────────── */
 
-const SECRET = "s3cret-0123456789";
 const carrierBody = (extra: Record<string, unknown> = {}) => ({
   code: "newcar",
   name: "Hãng mới",
   contactName: "Lan",
   contactPhone: "0903",
   status: "ACTIVE",
-  connection: { connectionType: "MANUAL" },
   ...extra,
 });
 
-describe("mock danh mục hãng — danh sách, thêm, sửa", () => {
+describe("mock danh mục hãng — danh sách, thêm, sửa (BE #569: không còn kiểu kết nối)", () => {
   it("danh sách lọc theo trạng thái và từ khoá (mã hoặc tên, không phân biệt hoa thường); chi tiết đọc theo id", async () => {
     const created = await call("POST", CARRIERS, carrierBody({ status: "INACTIVE" }));
     expect(created.status).toBe(201);
@@ -541,62 +531,39 @@ describe("mock danh mục hãng — danh sách, thêm, sửa", () => {
       beCarrierPageSchema.parse((await call("GET", CARRIERS, undefined, params)).data).items;
     expect((await list({ status: "INACTIVE" })).map((c) => c.code)).toEqual(["NEWCAR"]);
     expect((await list({ status: "ACTIVE" })).every((c) => c.status === "ACTIVE")).toBe(true);
-    expect((await list({ search: "ahamove" })).map((c) => c.carrierId)).toEqual([API_CARRIER]);
+    expect((await list({ search: "ahamove" })).map((c) => c.carrierId)).toEqual([AHAMOVE]);
     expect((await list({ search: "hãng mới" })).map((c) => c.code)).toEqual(["NEWCAR"]);
-    const one = beCarrierSchema.parse((await call("GET", `${CARRIERS}/${API_CARRIER}`)).data);
-    expect(one.connection?.connectionType).toBe("API_BOOKING");
+    const one = beCarrierSchema.parse((await call("GET", `${CARRIERS}/${AHAMOVE}`)).data);
+    expect(one).toMatchObject({ code: "AHAMOVE", status: "ACTIVE" });
+    expect(one).not.toHaveProperty("connection");
     expect((await call("GET", `${CARRIERS}/car-nope`)).status).toBe(404);
   });
 
-  it("thêm hãng: mã đổi thành chữ hoa, 201, mặc định MANUAL; khoá bí mật chỉ đi vào, response chỉ có cờ đã lưu", async () => {
-    const manual = beCarrierSchema.parse(
-      (await call("POST", CARRIERS, carrierBody({ connection: undefined }))).data,
-    );
+  it("thêm hãng: mã đổi thành chữ hoa, 201; thân `connection` (client cũ) bị bỏ qua, response không có kết nối / khoá", async () => {
+    const manual = beCarrierSchema.parse((await call("POST", CARRIERS, carrierBody())).data);
     expect(manual).toMatchObject({
       code: "NEWCAR",
       name: "Hãng mới",
       status: "ACTIVE",
       version: 0,
     });
-    expect(manual.connection).toMatchObject({
-      connectionType: "MANUAL",
-      webhookSecretConfigured: false,
-    });
-
-    const res = await call(
+    const old = await call(
       "POST",
       CARRIERS,
       carrierBody({
         code: "WH-1",
-        connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: SECRET },
+        connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: "s3cret-0123456789" },
       }),
     );
-    expect(res.status).toBe(201);
-    expect(JSON.stringify(res.data)).not.toContain(SECRET);
-    expect(beCarrierSchema.parse(res.data).connection).toMatchObject({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecretConfigured: true,
-    });
-    // Đọc lại cũng không lộ khoá
-    const list = await call("GET", CARRIERS, undefined, { size: "50" });
-    expect(JSON.stringify(list.data)).not.toContain(SECRET);
+    expect(old.status).toBe(201);
+    expect(JSON.stringify(old.data)).not.toMatch(/s3cret|connection|webhook/i);
   });
 
-  it("lỗi từng ô: mã sai định dạng, tên trống, webhook thiếu / ngắn / quá dài khoá, kiểu kết nối lạ → 400 VALIDATION_FAILED; trùng mã (kể cả chữ thường) → 409 CARRIER_CODE_EXISTS", async () => {
+  it("lỗi từng ô: mã sai định dạng, tên trống → 400 VALIDATION_FAILED; trùng mã (kể cả chữ thường) → 409 CARRIER_CODE_EXISTS", async () => {
     const cases: [Record<string, unknown>, string][] = [
       [{ code: "a" }, "code"],
       [{ code: "bad code!" }, "code"],
       [{ name: "  " }, "name"],
-      [{ connection: { connectionType: "WEBHOOK_LOAD" } }, "webhookSecret"],
-      [
-        { connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: "x".repeat(15) } },
-        "webhookSecret",
-      ],
-      [
-        { connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: "x".repeat(513) } },
-        "webhookSecret",
-      ],
-      [{ connection: { connectionType: "SMOKE" } }, "connectionType"],
     ];
     for (const [patch, field] of cases) {
       const res = await call("POST", CARRIERS, carrierBody(patch));
@@ -613,87 +580,39 @@ describe("mock danh mục hãng — danh sách, thêm, sửa", () => {
     expect(all.items.filter((c) => c.code === "GHN")).toHaveLength(1);
   });
 
-  it("sửa hãng: version tăng; thiếu `connection` giữ nguyên kiểu kết nối + khoá đã lưu (hãng API đặt xe cũng vậy); version cũ → OPTIMISTIC_LOCK", async () => {
+  it("sửa hãng: version tăng; version cũ → OPTIMISTIC_LOCK; đổi mã trùng hãng khác → 409; hãng không có → 404", async () => {
     const carriers = beCarrierPageSchema.parse((await call("GET", CARRIERS)).data).items;
-    const webhook = carriers.find((c) => c.connection?.connectionType === "WEBHOOK_LOAD");
-    expect(webhook?.connection?.webhookSecretConfigured).toBe(true);
+    const ahamove = carriers.find((c) => c.carrierId === AHAMOVE);
     const renamed = beCarrierSchema.parse(
       (
-        await call("PUT", `${CARRIERS}/${webhook?.carrierId}`, {
-          code: webhook?.code,
-          name: "Viettel Post (đổi tên)",
+        await call("PUT", `${CARRIERS}/${AHAMOVE}`, {
+          code: ahamove?.code,
+          name: "Ahamove đổi tên",
           status: "INACTIVE",
-          version: webhook?.version,
+          version: ahamove?.version,
         })
       ).data,
     );
     expect(renamed).toMatchObject({
-      name: "Viettel Post (đổi tên)",
+      name: "Ahamove đổi tên",
       status: "INACTIVE",
-      version: (webhook?.version ?? 0) + 1,
-    });
-    expect(renamed.connection).toMatchObject({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecretConfigured: true,
+      version: (ahamove?.version ?? 0) + 1,
     });
 
-    const api = carriers.find((c) => c.carrierId === API_CARRIER);
-    const apiSaved = beCarrierSchema.parse(
-      (
-        await call("PUT", `${CARRIERS}/${API_CARRIER}`, {
-          code: api?.code,
-          name: "Ahamove đổi tên",
-          status: "ACTIVE",
-          version: api?.version,
-        })
-      ).data,
-    );
-    expect(apiSaved.connection?.connectionType).toBe("API_BOOKING");
-
-    const stale = await call("PUT", `${CARRIERS}/${API_CARRIER}`, {
-      code: api?.code,
+    const stale = await call("PUT", `${CARRIERS}/${AHAMOVE}`, {
+      code: ahamove?.code,
       name: "Lần hai",
       status: "ACTIVE",
-      version: api?.version,
+      version: ahamove?.version,
     });
     expect(stale.status).toBe(409);
     expect(errorCode(stale)).toBe("OPTIMISTIC_LOCK");
-    expect(beCarrierSchema.parse((await call("GET", `${CARRIERS}/${API_CARRIER}`)).data).name).toBe(
-      "Ahamove đổi tên",
-    );
-  });
-
-  it("đổi hãng tay sang webhook cần khoá (400 ô webhookSecret), có khoá thì lưu cờ đã đặt; đổi mã trùng hãng khác → 409; hãng không có → 404", async () => {
-    const ghn = beCarrierPageSchema
-      .parse((await call("GET", CARRIERS)).data)
-      .items.find((c) => c.carrierId === GHN);
-    const toWebhook = (secret?: string) =>
-      call("PUT", `${CARRIERS}/${GHN}`, {
-        code: ghn?.code,
-        name: ghn?.name,
-        status: "ACTIVE",
-        version: ghn?.version,
-        connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: secret },
-      });
-    const missing = await toWebhook();
-    expect(missing.status).toBe(400);
-    expect(errorField(missing)).toBe("webhookSecret");
-    expect(
-      beCarrierSchema.parse((await call("GET", `${CARRIERS}/${GHN}`)).data).connection
-        ?.connectionType,
-    ).toBe("MANUAL");
-    const saved = beCarrierSchema.parse((await toWebhook(SECRET)).data);
-    expect(saved.connection).toMatchObject({
-      connectionType: "WEBHOOK_LOAD",
-      webhookSecretConfigured: true,
-    });
-    expect(JSON.stringify(saved)).not.toContain(SECRET);
 
     const dup = await call("PUT", `${CARRIERS}/${GHN}`, {
       code: "ahamove",
-      name: ghn?.name,
+      name: "GHN",
       status: "ACTIVE",
-      version: saved.version,
+      version: 0,
     });
     expect(errorCode(dup)).toBe("CARRIER_CODE_EXISTS");
     expect((await call("PUT", `${CARRIERS}/car-nope`, carrierBody())).status).toBe(404);

@@ -11,9 +11,8 @@ import {
   ATTRIBUTE_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_OVERRUN_PERMISSIONS,
-  FREIGHT_REPORT_PERMISSIONS,
   CHAT_PERMISSIONS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_ADDRESS_PERMISSIONS,
@@ -21,9 +20,10 @@ import {
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
-  FULFILLMENT_CARRIER_EVENT_PERMISSIONS,
   FULFILLMENT_CARRIER_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
@@ -56,6 +56,7 @@ import {
   PO_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   PUTAWAY_TASK_PERMISSIONS,
   PUTAWAY_TRIP_PERMISSIONS,
   QC_TASK_PERMISSIONS,
@@ -117,8 +118,8 @@ const WAYBILL_IMPORT = Object.values(FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS);
 // Seed BE V20261029007100 (SCRUM-474 UNLOAD-DESIGN): huỷ có kiểm soát + xác nhận dỡ kiện không quét — chỉ quản lý kho.
 const CONTROLLED_CANCEL = Object.values(FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS);
 const CARRIER = Object.values(FULFILLMENT_CARRIER_PERMISSIONS);
-// Seed BE: sự kiện hãng vận chuyển (READ + UPDATE) — quản lý kho, hệ thống
-const CARRIER_EVENT = Object.values(FULFILLMENT_CARRIER_EVENT_PERMISSIONS);
+// Seed BE #569: ghi mốc hành trình (UPDATE) — Quản lý kho, System Admin
+const TRACKING_MILESTONE = Object.values(FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS);
 const OUTCOME = FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS;
 // Seed BE V20261022000700 (BE PR #153): fulfillment-vehicle-types VIEW_PAGE + READ cho WAREHOUSE_STAFF /
 // WAREHOUSE_MANAGER / ORDER_COORDINATOR / SYSTEM_ADMIN; UPDATE chỉ WAREHOUSE_MANAGER / SYSTEM_ADMIN.
@@ -163,7 +164,7 @@ const MANAGER_WORK = [
   ...TA,
   ...OVERSIGHT,
   ...CARRIER,
-  ...CARRIER_EVENT,
+  ...TRACKING_MILESTONE,
   ...WAYBILL_CORRECTION,
   ...WAYBILL_IMPORT,
   ...CONTROLLED_CANCEL,
@@ -332,6 +333,10 @@ const CHAT_AGENT = Object.values(CHAT_PERMISSIONS).filter(
   (code) => code !== CHAT_PERMISSIONS.supervise && code !== CHAT_PERMISSIONS.superviseRead,
 );
 const CHAT_ALL = Object.values(CHAT_PERMISSIONS);
+// CHAT-HOP-DONG §2.4 (V20270210000300): internal questions to a named colleague — SALES_STAFF, SALES_MANAGER,
+// SYSTEM_ADMIN, ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR. The person asked must hold UPDATE; holding it
+// never lets anyone read a conversation (16 BR-16).
+const CHAT_INTERNAL_REQUESTS = Object.values(CHAT_INTERNAL_REQUEST_PERMISSIONS);
 
 // Yêu cầu báo giá theo dự án — baseline BE V20261111000000: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN đều VIEW_PAGE + READ +
 // UPDATE; V20270130000100 (§3.5) thu UPDATE của SALES_MANAGER (Sale đóng yêu cầu, quản lý chỉ đọc). CREATE là của khách
@@ -368,15 +373,14 @@ const SALES_WF02 = [
   ...QUOTE_SALES,
   ...CONTRACT_SALES,
   ...LEGAL_PROFILE_ALL,
-  // V20270203000130 (VC-14): Sale xem % dự phòng và ngưỡng duyệt, không sửa
+  // V20270203000130 (VC-14): Sale xem % dự phòng của ước tính vận chuyển, không sửa
   FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
 ];
-// V20270203000130 (HOP-DONG-API §2.1): tám mã phí vận chuyển — SYSTEM_ADMIN giữ đủ (VC-12 … VC-15)
+// V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ đủ mã công tắc ghép đơn (VC-13); BE #569 bỏ các mã ngân sách / duyệt
+// vượt / lãi lỗ
 const FREIGHT_ALL = [
   ...Object.values(FREIGHT_BUDGET_SETTING_PERMISSIONS),
   ...Object.values(CONSOLIDATION_SETTING_PERMISSIONS),
-  ...Object.values(FREIGHT_OVERRUN_PERMISSIONS),
-  ...Object.values(FREIGHT_REPORT_PERMISSIONS),
 ];
 // Sale phụ trách khách (hợp đồng sales-owner §Permissions): Sale xem người phụ trách, lập / huỷ lịch thay của mình, xử lý
 // lead được giao; quản lý (mock: System Admin) thêm đổi người phụ trách, bảng tải, quyết yêu cầu đổi Sale
@@ -395,6 +399,7 @@ const SALES_OWNER_ALL = [
 /** Explicit demo session responses keyed by existing staff IDs, never computed from roles. */
 export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   "USER-ADMIN-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ...Object.values(CONTRACT_ESIGN_PERMISSIONS),
     ...Object.values(SUPPLIER_PERMISSIONS),
     ...Object.values(PO_PERMISSIONS),
@@ -402,6 +407,12 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...CREDIT_ALL,
     CREDIT_PROFILE_READ,
     PRODUCTION_READ,
+    // BE: SYSTEM_ADMIN giữ mọi quyền — gửi đơn sản xuất nháp và duyệt lượt thiết kế (hàng việc kho & sản xuất của
+    // trang chủ, `?view=operations`)
+    PRODUCTION_ORDER_PERMISSIONS.update,
+    // BE-API L5: lịch sản xuất và "Cần lập đơn sản xuất" (`production-schedule:READ`) — SYSTEM_ADMIN giữ mọi quyền
+    ...Object.values(PRODUCTION_SCHEDULE_PERMISSIONS),
+    DESIGN_PERMISSIONS.approve,
     CONTRACT_READ,
     DELIVERY_SCHEDULE_READ,
     ...SALES_WF4_EXTRA,
@@ -440,7 +451,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...ROLE_SCREENS_ADMIN,
     // Seed V20261216000050: SYSTEM_ADMIN / WAREHOUSE_MANAGER xác nhận phiếu nhập hàng hoàn có thùng mở / hàng lẻ (Q-18)
     RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
-    // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ cả tám mã phí vận chuyển (VC-12 … VC-15)
+    // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ mã công tắc ghép đơn (VC-13)
     ...FREIGHT_ALL,
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
@@ -488,8 +499,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
   ],
   // ACCOUNTANT: xem danh sách / chi tiết đơn (BE PR #148 "ACCREAD"); KHÔNG có hàng chờ yêu cầu huỷ
   "USER-ACC-01": [
-    // V20270203000130: Kế toán đọc báo cáo lãi lỗ vận chuyển (VC-15, §8 O-17)
-    ...Object.values(FREIGHT_REPORT_PERMISSIONS),
+    ...CHAT_INTERNAL_REQUESTS,
     SUPPLIER_PERMISSIONS.viewPage,
     SUPPLIER_PERMISSIONS.read,
     ORDER_PERMISSIONS.viewPage,
@@ -527,6 +537,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     CUSTOMER_LOOKUP,
   ],
   "USER-SALE-01": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -550,6 +561,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-02": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -573,6 +585,7 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-SALE-03": [
+    ...CHAT_INTERNAL_REQUESTS,
     ORDER_PERMISSIONS.viewPage,
     ORDER_PERMISSIONS.read,
     ORDER_PERMISSIONS.cancel,
@@ -620,11 +633,10 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
 };
 
 /**
- * Như migration BE V20270203000130 (HOP-DONG-API §2.1): ai đặt xe (`fulfillment-dispatch:UPDATE`) thì đọc được yêu cầu duyệt
- * vượt ngân sách; ai lập / sửa kế hoạch xếp xe thì đọc được công tắc ghép đơn — chọn theo quyền, không theo tên vai trò.
+ * Như migration BE V20270203000130 (HOP-DONG-API §2.1): ai lập / sửa kế hoạch xếp xe thì đọc được công tắc ghép đơn — chọn
+ * theo quyền, không theo tên vai trò. (BE #569 bỏ mã đọc yêu cầu duyệt vượt ngân sách của người đặt xe.)
  */
 const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode])[] = [
-  [[FULFILLMENT_DISPATCH_PERMISSIONS.update], FREIGHT_OVERRUN_PERMISSIONS.read],
   [
     [LOAD_PLAN_PERMISSIONS.create, LOAD_PLAN_PERMISSIONS.update],
     CONSOLIDATION_SETTING_PERMISSIONS.read,
