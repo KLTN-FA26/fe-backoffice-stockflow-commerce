@@ -1,17 +1,28 @@
 "use client";
 
-import { MyTripPage, TripPage } from "@/features/putaway";
-import { WarehouseLayoutMap } from "@/features/warehouse-map/components/map/WarehouseLayoutMap";
+import { MyTripPage, TripPage, tripRoutePath } from "@/features/putaway";
+import {
+  RouteLegend,
+  WarehouseRouteMap,
+} from "@/features/warehouse-map/components/map/WarehouseRouteMap";
 
 import type { PutawayTrip } from "@/features/putaway";
 
 /**
- * Ghép hai feature cho màn chuyến cất (docs 05 §4.5): cất hàng chọn ô kệ cho từng thùng, bản đồ kho vẽ bố cục kho trên
- * Kho Map 2D. Từ WF-05 giao lại (2026-12-02) màn web chỉ hiện "Sơ đồ kho" — không lộ trình / "Nên tới tiếp" / nét đứt;
- * lộ trình lấy hàng (`PickingRoutePage`) giữ nguyên. Đặt ở tầng route vì feature không import feature khác; tách file
- * client vì trang server không truyền được hàm render sang component client.
+ * Ghép hai feature cho màn chuyến cất (docs 05 §4.5 bước 14): cất hàng tính điểm dừng, bản đồ kho vẽ đường nối trên
+ * Kho Map 2D. Đặt ở tầng route vì feature không import feature khác; tách file client vì trang server không truyền được
+ * hàm render sang component client.
  */
-const routeMap = (trip: PutawayTrip) => <WarehouseLayoutMap warehouseId={trip.warehouseId} />;
+// Chú thích ký hiệu lên thanh tiêu đề "Sơ đồ kho" thay vì dưới bản đồ
+const routeMap = (trip: PutawayTrip) => {
+  const path = tripRoutePath(trip);
+  return {
+    map: (
+      <WarehouseRouteMap warehouseId={trip.warehouseId} path={path} legend={false} placeDetail />
+    ),
+    legend: <RouteLegend path={path} />,
+  };
+};
 
 export function MyTripRoutePage() {
   return <MyTripPage routeMap={routeMap} />;

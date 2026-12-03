@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PUTAWAY_LABELS, STORAGE_KEYS } from "@/constants";
+import { PUTAWAY_LABELS, PUTAWAY_TRIP_LABELS, STORAGE_KEYS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 import { api } from "@/lib/api/client";
@@ -11,6 +11,7 @@ import { openRowMenu } from "@/test/ui-actions";
 
 import { PutawayList } from "../components/PutawayList";
 import { task } from "./fixtures";
+import { trip } from "./trip-fixtures";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
@@ -53,8 +54,24 @@ function setup({
   search = "",
   rows = ROWS,
   extra = [],
-}: { role?: TestRole; search?: string; rows?: PutawayTask[]; extra?: PermissionCode[] } = {}) {
-  const spies = mockApi(role, { get: { "/putaway-tasks": () => page(rows) } }, { extra });
+  currentTrip = null,
+}: {
+  role?: TestRole;
+  search?: string;
+  rows?: PutawayTask[];
+  extra?: PermissionCode[];
+  currentTrip?: unknown;
+} = {}) {
+  const spies = mockApi(
+    role,
+    {
+      get: {
+        "/putaway-tasks": () => page(rows),
+        "/putaway-trips/current": () => currentTrip,
+      },
+    },
+    { extra },
+  );
   renderScreen(
     <WorkspaceWarehouseProvider value={HCM}>
       <PutawayList />
@@ -71,7 +88,8 @@ const lpnCells = () =>
   screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    // Cột đầu có thể là ô chọn (in phiếu / xếp lên chuyến) — lấy ô có link LPN
+    .map((row) => within(row).getAllByRole("link")[0]?.textContent);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -103,10 +121,50 @@ describe("PutawayList (docs 05 §4.2)", () => {
       "href",
       "/admin/warehouse-map/HCM/putaway/t-1",
     );
-    expect(screen.getByRole("link", { name: /Chuyến cất hàng|Mở chuyến/ })).toHaveAttribute(
-      "href",
-      "/admin/warehouse-map/HCM/putaway/trip",
+    // Chưa có chuyến → nút mở chuyến ngay (không còn trang thẻ "Mở chuyến" riêng)
+    expect(
+      await screen.findByRole("button", { name: PUTAWAY_TRIP_LABELS.openAction }),
+    ).toBeEnabled();
+  });
+
+  it("đang có chuyến mở → nút thành link 'Chuyến đang mở' vào chuyến, nói phải đóng mới tạo mới", async () => {
+    setup({ currentTrip: trip({ warehouseId: "wh-1" }) });
+    await screen.findByText("LPN-1");
+    const link = await screen.findByRole("link", {
+      name: new RegExp(PUTAWAY_TRIP_LABELS.openActive),
+    });
+    expect(link).toHaveAttribute("href", "/admin/warehouse-map/HCM/putaway/trip");
+    expect(link).toHaveAttribute("title", PUTAWAY_TRIP_LABELS.openActiveHint);
+  });
+
+  it("chọn thùng rồi bấm → mở chuyến và xếp lần lượt từng LPN đã chọn lên xe", async () => {
+    const user = userEvent.setup();
+    const opened = trip({ id: "trip-9", warehouseId: "wh-1" });
+    const spies = mockApi("WAREHOUSE_STAFF", {
+      get: {
+        "/putaway-tasks": () => page(ROWS),
+        "/putaway-trips/current": () => null,
+      },
+      post: {
+        "/putaway-trips": () => opened,
+        "/putaway-trips/trip-9/cartons": () => opened,
+      },
+    });
+    renderScreen(
+      <WorkspaceWarehouseProvider value={HCM}>
+        <PutawayList />
+      </WorkspaceWarehouseProvider>,
+      "WAREHOUSE_STAFF",
     );
+    await screen.findByText("LPN-1");
+    await user.click(screen.getByRole("checkbox", { name: "Chọn t-1" }));
+    await user.click(screen.getByRole("checkbox", { name: "Chọn t-3" }));
+    await user.click(screen.getByRole("button", { name: PUTAWAY_TRIP_LABELS.openWith(2) }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HCM/putaway/trips/trip-9"),
+    );
+    const loads = spies.post.mock.calls.filter(([url]) => url === "/putaway-trips/trip-9/cartons");
+    expect(loads.map(([, body]) => body)).toEqual([{ lpn: "LPN-1" }, { lpn: "LPN-3" }]);
   });
 
   it("?receipt= (từ phiếu nhận) gửi receiptId thay kho", async () => {
@@ -241,10 +299,10 @@ describe("PutawayList (docs 05 §4.2)", () => {
     expect(await screen.findByTitle(L.lpnList.preview)).toHaveAttribute("src", "blob:lpn-list");
   });
 
-  it("không có quyền in nhãn / phiếu (stock-packages:CREATE) → không có nút in, không có cột chọn", async () => {
+  it("không có quyền in nhãn / phiếu (stock-packages:CREATE) → không có nút in; cột chọn vẫn có để xếp lên chuyến", async () => {
     setup();
     await screen.findByText("LPN-1");
     expect(screen.queryByRole("button", { name: L.lpnList.action })).toBeNull();
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryAllByRole("checkbox").length).toBeGreaterThan(0);
   });
 });

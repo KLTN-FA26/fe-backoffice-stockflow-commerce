@@ -2,16 +2,23 @@
 
 import { useState } from "react";
 
-import { UI_LABELS, WAREHOUSE_LOCATION_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  UI_LABELS,
+  WAREHOUSE_LOCATION_PERMISSIONS,
+  WORKSPACE_PATHS,
+} from "@/constants";
 import { useCan } from "@/lib/auth";
 
 import { useWarehouseLayout } from "@/features/warehouse-map/queries";
+import { findPlace } from "@/features/warehouse-map/selectors";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { routeOrigin } from "../../route-line";
 import { MapFrame } from "../shared/MapFrame";
 import { MapCanvas2D } from "./MapCanvas2D";
+import { PlaceDetailDialog } from "./PlaceDetailDialog";
 import { RouteOverlay } from "./RouteOverlay";
 import { RouteShelfBins } from "./RouteShelfBins";
 
@@ -24,7 +31,8 @@ const R = UI_LABELS.warehouseMap.route;
 const FRAME_CLASS = "flex h-105 flex-col";
 const NOTE_CLASS = "text-ink-tertiary text-xs";
 
-function Legend({ path }: { path: RouteMapPath }) {
+/** Chú thích ký hiệu trên lộ trình — tách ra để trang đặt lên thanh tiêu đề mục (`legend={false}` ở bản đồ). */
+export function RouteLegend({ path }: { path: RouteMapPath }) {
   const item = (dot: string, text: string) => (
     <span className="flex items-center gap-1.5">
       <span className={`size-2.5 ${dot}`} aria-hidden />
@@ -54,8 +62,15 @@ export function WarehouseRouteMap({
   path,
   onTargetClick,
   shelfAction,
+  legend = true,
+  placeDetail = false,
 }: {
   warehouseId: string;
+  /** `false` khi trang tự đặt `RouteLegend` chỗ khác (vd. thanh tiêu đề mục). */
+  legend?: boolean;
+  /** Bấm kệ / khu → modal chi tiết (kệ + các ô kệ theo tầng), như trang Bản đồ kho. Lộ trình lấy hàng để tắt: bấm kệ
+   *  ở đó hiện khung ô kệ cần tới bên dưới. */
+  placeDetail?: boolean;
   path: RouteMapPath;
   /** Bấm bin cần tới trong khung kệ. */
   onTargetClick?: (locationCode: string) => void;
@@ -77,8 +92,22 @@ export function WarehouseRouteMap({
           s.levels.some((l) => l.bins.some((b) => b.locationCode === targets[0]?.locationCode)),
         )
       : undefined);
+  const place = placeDetail ? findPlace(layout.data, selectedId) : null;
+  const prefix = layout.data.warehouse.prefix;
   return (
     <section aria-label={R.label} className="space-y-2">
+      {place && (
+        <PlaceDetailDialog
+          key={selectedId}
+          place={place}
+          zones={layout.data.zones}
+          highlightBins={new Set(path.stops.map((stop) => stop.locationCode))}
+          onClose={() => setSelectedId(null)}
+          binHref={(code) =>
+            ADMIN_ROUTES.warehouseMap.page(prefix, WORKSPACE_PATHS.locationDetail(code))
+          }
+        />
+      )}
       <div className={FRAME_CLASS}>
         <MapFrame layout={layout.data}>
           {(controls) => (
@@ -112,8 +141,7 @@ export function WarehouseRouteMap({
         ) : (
           <p className={NOTE_CLASS}>{R.shelfHint}</p>
         ))}
-      <Legend path={path} />
-      <p className={NOTE_CLASS}>{R.note}</p>
+      {legend && <RouteLegend path={path} />}
     </section>
   );
 }

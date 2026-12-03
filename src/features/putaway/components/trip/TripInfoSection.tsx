@@ -5,19 +5,15 @@ import { formatDateTime } from "@/lib/format";
 import { statusLabelVi } from "@/lib/status-map";
 import { tripProgress } from "@/features/putaway/trip-selectors";
 
-import {
-  LifecycleSteps,
-  ObjectHeader,
-  ProfileFact,
-  ProfileFrame,
-} from "@/components/shared/ObjectPage";
+import { LifecycleSteps } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
+import type { ReactNode } from "react";
 import type { PutawayTrip } from "@/features/putaway/types";
 
 const L = PUTAWAY_TRIP_LABELS;
 const S = PUTAWAY_TRIP_STATUS;
-const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
+const MONO = "text-ink-primary font-[family-name:var(--font-mono)] tabular-nums";
 const stepLabel = (status: string) => statusLabelVi(status, "move") ?? status;
 
 /** Vòng đời chuyến (docs 05 §4.5): Đang chất → Đang đi → Hoàn tất; đóng sớm (CLOSED) là nhánh riêng. */
@@ -31,46 +27,51 @@ function lifecycleOf(status: PutawayTrip["status"]) {
   };
 }
 
+/** "Nhãn giá trị" trên dòng thông tin; giá trị trống thì bỏ cả mục. */
+function fact(label: string, value: ReactNode, mono = false) {
+  if (value === null || value === undefined || value === "") return null;
+  return (
+    <span key={label}>
+      {label} <span className={mono ? MONO : "text-ink-primary"}>{value}</span>
+    </span>
+  );
+}
+
 /**
- * Đầu trang + khung hồ sơ của một chuyến cất hàng (object page ERP — backoffice-erp-ui B10–B11): trạng thái (domain `move`),
- * vòng đời, người cất, tiến độ, mốc thời gian. Thùng trên xe / lộ trình và thẻ thao tác nằm ở vùng làm việc bên dưới.
+ * Đầu trang của một chuyến cất hàng (docs 05 §4.5), mọi trạng thái: tiêu đề + trạng thái (domain `move`), một dòng
+ * thông tin (người cất, kho, tiến độ, xuất phát, mốc thời gian — mục trống không hiện), vòng đời nằm thẳng trên nền
+ * trang, không đóng khung. `action` (Huỷ / Đóng chuyến) ở góc phải.
  */
-export function TripInfoSection({ trip }: { trip: PutawayTrip }) {
+export function TripInfoSection({ trip, action }: { trip: PutawayTrip; action?: ReactNode }) {
   const progress = tripProgress(trip);
   const { steps, current } = lifecycleOf(trip.status);
+  const meta = [
+    trip.operatorName && <span key="operator">{trip.operatorName}</span>,
+    fact(L.warehouse, trip.warehouseName ?? trip.warehouseCode),
+    trip.status !== S.LOADING &&
+      fact(L.progress, L.progressValue(progress.placed, progress.total), true),
+    fact(L.startFrom, trip.startLocationCode, true),
+    fact(L.startedAt, trip.startedAt && formatDateTime(trip.startedAt)),
+    <span key="activity">{L.activityAt(formatDateTime(trip.lastActivityAt))}</span>,
+    fact(L.closedAt, trip.closedAt && formatDateTime(trip.closedAt)),
+  ].filter(Boolean);
   return (
-    <>
-      <ObjectHeader
-        name={L.title}
-        statusInline
-        status={<StatusDot domain="move" status={trip.status} size="sm" />}
-        meta={trip.operatorName ?? undefined}
-      />
-      <ProfileFrame
-        label={L.profile}
-        head={<LifecycleSteps label={L.lifecycle} steps={steps} current={current} />}
-      >
-        <ProfileFact label={L.operator}>{trip.operatorName ?? "—"}</ProfileFact>
-        <ProfileFact label={L.cartonCount}>
-          <span className={MONO}>{progress.total}</span>
-        </ProfileFact>
-        <ProfileFact label={L.progress}>
-          <span className={MONO}>{L.progressValue(progress.placed, progress.total)}</span>
-        </ProfileFact>
-        <ProfileFact label={L.warehouse}>
-          {trip.warehouseName ?? trip.warehouseCode ?? "—"}
-        </ProfileFact>
-        <ProfileFact label={L.startFrom}>
-          <span className={MONO}>{trip.startLocationCode ?? "—"}</span>
-        </ProfileFact>
-        <ProfileFact label={L.startedAt}>
-          {trip.startedAt ? formatDateTime(trip.startedAt) : L.notStarted}
-        </ProfileFact>
-        <ProfileFact label={L.lastActivity}>{formatDateTime(trip.lastActivityAt)}</ProfileFact>
-        <ProfileFact label={L.closedAt}>
-          {trip.closedAt ? formatDateTime(trip.closedAt) : "—"}
-        </ProfileFact>
-      </ProfileFrame>
-    </>
+    <header className="mb-5 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight">
+              {L.title}
+            </h1>
+            <StatusDot domain="move" status={trip.status} size="sm" />
+          </div>
+          <p className="text-ink-secondary flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem]">
+            {meta}
+          </p>
+        </div>
+        {action}
+      </div>
+      <LifecycleSteps label={L.lifecycle} steps={steps} current={current} />
+    </header>
   );
 }
