@@ -118,10 +118,7 @@ export function VehicleTypeFields({
     <>
       {text("code", { required: true, hint: L.form.codeHint, disabled: editing })}
       {text("name", { required: true })}
-      {select("kind", VEHICLE_TYPE_KINDS, VEHICLE_TYPE_KIND_LABELS, {
-        disabled: preset,
-        hint: preset ? L.form.presetLockedHint : undefined,
-      })}
+      {select("kind", VEHICLE_TYPE_KINDS, VEHICLE_TYPE_KIND_LABELS, { disabled: preset })}
       <div className="grid grid-cols-3 gap-3">
         {text("innerLengthMm", { required: true, numeric: true })}
         {text("innerWidthMm", { required: true, numeric: true })}
@@ -138,7 +135,7 @@ export function VehicleTypeFields({
       </div>
       <div className="grid grid-cols-2 gap-3">
         {text("gussetMm", { numeric: true, hint: L.form.gussetHint })}
-        {text("rentalPrice", { numeric: true, hint: L.form.rentalHint })}
+        {text("rentalPrice", { numeric: true })}
       </div>
       {editing && select("status", VEHICLE_TYPE_STATUSES, VEHICLE_TYPE_STATUS_LABELS)}
     </>

@@ -96,7 +96,7 @@ export function VehicleTypeListBody({
       />
     );
   }
-  const page = query.data;
+  const page = s.page;
   if (!page) return <PageSkeleton variant="list" />;
   return (
     <>

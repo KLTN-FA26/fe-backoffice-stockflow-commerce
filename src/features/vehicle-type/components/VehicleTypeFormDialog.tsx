@@ -114,7 +114,6 @@ function Form({ vehicleType, onClose }: { vehicleType?: VehicleType; onClose: ()
   return (
     <FormDialogBody
       title={vehicleType ? `${F.editTitle} ${vehicleType.code}` : F.createTitle}
-      description={vehicleType ? F.editDescription : F.createDescription}
       submitLabel={vehicleType ? F.submitEdit : F.submitCreate}
       canSubmit={form.formState.isValid}
       isPending={create.isPending || update.isPending}

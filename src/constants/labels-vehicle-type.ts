@@ -26,6 +26,10 @@ export const VEHICLE_TYPE_STATUS_LABELS: Record<VehicleTypeStatus, string> = {
 export const VEHICLE_TYPE_UI_LABELS = {
   pageTitle: "Loại xe",
   create: "Thêm loại xe",
+  /** Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1). */
+  createAria: "Tạo mới loại xe",
+  createTooltip: "Thêm loại xe",
+  createDenied: "Bạn không có quyền thêm loại xe.",
   edit: "Sửa",
   activate: "Dùng lại",
   deactivate: "Ngừng dùng",
@@ -38,9 +42,6 @@ export const VEHICLE_TYPE_UI_LABELS = {
   refetching: "Đang tải lại danh sách loại xe",
   refetchFailed: "Không tải lại được dữ liệu mới nhất — đang hiện bản đã tải trước đó.",
   rowActions: "Thao tác",
-  presetBadge: "Mặc định",
-  presetHint:
-    "Loại xe mặc định của hệ thống: sửa được kích thước, tải trọng, số xe; không xoá và không đổi mã.",
   noPrice: "—",
   noDoor: "—",
   unitM: "m",
@@ -63,11 +64,11 @@ export const VEHICLE_TYPE_UI_LABELS = {
     code: "Mã",
     name: "Tên",
     kind: "Loại",
-    innerSize: "Kích thước trong (D × R × C)",
+    innerSize: "Kích thước trong (D × R × C, mm)",
     payload: "Tải trọng",
     availableCount: "Số xe",
     door: "Cửa (R × C, mm)",
-    gusset: "Khe góc",
+    gusset: "Khe góc (mm)",
     status: "Trạng thái",
     actions: "Thao tác",
   },
@@ -89,16 +90,9 @@ export const VEHICLE_TYPE_UI_LABELS = {
   form: {
     createTitle: "Thêm loại xe",
     editTitle: "Sửa loại xe",
-    createDescription:
-      "Khai báo kích thước thùng bên trong (mm) và tải trọng. Mã viết hoa, chỉ gồm chữ, số, '-' và '_'; không đổi được sau khi tạo.",
-    editDescription:
-      "Mã không đổi được sau khi tạo. Ngừng dùng để loại xe không được chọn cho kế hoạch mới.",
-    presetLockedHint: "Loại xe mặc định: mã và loại không đổi được.",
     codeHint: `${VEHICLE_TYPE_LIMITS.codeMin}–${VEHICLE_TYPE_LIMITS.codeMax} ký tự; tự in hoa.`,
-    gussetHint: `Cạnh khối lập phương gia cố (0–${VEHICLE_TYPE_LIMITS.gussetMaxMm} mm, trống = 0) chừa ở hai góc trên phía đầu thùng; container 45' có 4 khối ở vị trí trụ góc. 2 × khe góc < rộng trong và khe góc < cao trong.`,
-    doorHint:
-      "Kích thước lối vào của thùng. Để trống nếu không giới hạn cửa; kiện không lọt cửa sẽ không được xếp vào xe.",
-    rentalHint: "Chỉ để tham khảo — kế hoạch không chọn xe theo giá.",
+    gussetHint: `0–${VEHICLE_TYPE_LIMITS.gussetMaxMm} mm, trống = 0.`,
+    doorHint: "Trống = không giới hạn.",
     volumeLabel: "Thể tích thùng",
     volumeEmpty: "—",
     submitCreate: "Thêm loại xe",

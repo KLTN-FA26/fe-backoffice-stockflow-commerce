@@ -122,26 +122,31 @@ describe("CarrierList — danh sách", () => {
     await waitFor(() =>
       expect(lastListParams(get)).toMatchObject({ search: "ghn", status: "INACTIVE", page: 0 }),
     );
-    expect(screen.getByRole("combobox", { name: C.statusFilter })).toHaveTextContent(
-      C.status.INACTIVE,
-    );
-    await user.click(screen.getByRole("button", { name: C.clearFilters }));
+    // Trạng thái là hai nút chọn nhanh (như danh sách Loại xe): nút đang lọc được bấm sẵn
+    expect(screen.getByRole("button", { name: C.status.INACTIVE, pressed: true })).toBeVisible();
+    expect(screen.getByRole("button", { name: C.status.ACTIVE, pressed: false })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: C.statusFilter })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     await waitFor(() =>
       expect(lastListParams(get)).toMatchObject({ search: undefined, status: undefined }),
     );
-    expect(screen.queryByRole("button", { name: C.clearFilters })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Đặt lại" })).not.toBeInTheDocument();
   });
 
   it("gõ vào ô tìm kiếm và chọn trạng thái → gửi search / status mới (về trang đầu)", async () => {
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff);
     await screen.findByText("Giao Hàng Nhanh");
-    await user.type(screen.getByRole("searchbox", { name: C.searchPlaceholder }), "vtp");
+    await user.type(screen.getByRole("textbox", { name: C.searchPlaceholder }), "vtp");
     await waitFor(() => expect(lastListParams(get)).toMatchObject({ search: "vtp", page: 0 }));
-    await user.click(screen.getByRole("combobox", { name: C.statusFilter }));
-    await user.click(await screen.findByRole("option", { name: C.status.ACTIVE }));
+    await user.click(screen.getByRole("button", { name: C.status.ACTIVE }));
     await waitFor(() =>
       expect(lastListParams(get)).toMatchObject({ search: "vtp", status: "ACTIVE" }),
+    );
+    // Bấm lại nút đang chọn = bỏ lọc trạng thái (BE nhận MỘT trạng thái)
+    await user.click(screen.getByRole("button", { name: C.status.ACTIVE }));
+    await waitFor(() =>
+      expect(lastListParams(get)).toMatchObject({ search: "vtp", status: undefined }),
     );
   });
 
@@ -174,11 +179,44 @@ describe("CarrierList — danh sách", () => {
   });
 });
 
+describe("CarrierList — gọn chữ và đồng bộ (WF04 UI audit D2)", () => {
+  it("53/54: mã hãng là chữ thường (không xanh như link), trạng thái là chấm màu + nhãn", async () => {
+    renderList(ACTORS.warehouseManager);
+    await screen.findByText("Giao Hàng Nhanh");
+    const row = within(screen.getByText(GHN?.code ?? "").closest("tr") as HTMLElement);
+    expect(row.getByText(GHN?.code ?? "").className).not.toContain("text-accent-text");
+    const dot = row.getByText(C.status.ACTIVE).querySelector("[aria-hidden]");
+    expect(dot).not.toBeNull();
+    expect(dot?.className).toContain("bg-dot-positive");
+  });
+
+  it("55/56: hộp thêm / sửa không có câu mở, gợi ý mã ngắn; menu ⋯ chỉ ghi 'Sửa'", async () => {
+    const user = userEvent.setup();
+    renderList(ACTORS.warehouseManager);
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
+    let dialog = await dialogOf();
+    expect(
+      within(dialog).queryByText(/Hãng ngừng dùng không nhận chuyến mới/),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).getByText("2–32 ký tự; tự in hoa.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: CANCEL }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: "Thao tác — GHN" }));
+    const edit = await screen.findByRole("button", { name: "Sửa" });
+    expect(screen.queryByRole("button", { name: /Sửa hãng/ })).not.toBeInTheDocument();
+    await user.click(edit);
+    dialog = await dialogOf();
+    expect(
+      within(dialog).queryByText(/Hãng ngừng dùng không nhận chuyến mới/),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("CarrierList — thêm hãng", () => {
   it("nút gửi khóa tới khi mã + tên hợp lệ; POST đúng thân yêu cầu (mã, tên, liên hệ, trạng thái; không có version, không có connection)", async () => {
     const user = userEvent.setup();
     const { post } = renderList(ACTORS.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     expect(within(dialog).getByText(F.createTitle)).toBeInTheDocument();
     const submit = within(dialog).getByRole("button", { name: F.create });
@@ -209,7 +247,7 @@ describe("CarrierList — thêm hãng", () => {
   it("mã hãng sai định dạng báo lỗi ở ô mã và không gửi", async () => {
     const user = userEvent.setup();
     const { post } = renderList(ACTORS.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     await user.type(field(dialog, F.code), "a");
     await user.type(field(dialog, F.name), "Hãng mới");
@@ -223,7 +261,7 @@ describe("CarrierList — thêm hãng", () => {
   it("form chỉ có mã, tên, liên hệ, điện thoại, trạng thái: không còn kiểu kết nối, khoá, mã dịch vụ, điểm lấy hàng", async () => {
     const user = userEvent.setup();
     renderList(ACTORS.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     expect(within(dialog).queryByRole("radio", { name: /webhook|API/i })).not.toBeInTheDocument();
     expect(
@@ -239,7 +277,7 @@ describe("CarrierList — thêm hãng", () => {
         throw new ApiError(409, "CARRIER_CODE_EXISTS", "en");
       },
     });
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     await user.type(field(dialog, F.code), "ghn");
     await user.type(field(dialog, F.name), "Trùng mã");
@@ -265,7 +303,7 @@ describe("CarrierList — thêm hãng", () => {
         throw new ApiError(400, "VALIDATION_FAILED", "en", { name: "Tên hãng quá dài theo BE" });
       },
     });
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     await user.type(field(dialog, F.code), "bad-1");
     await user.type(field(dialog, F.name), "Tên");
@@ -278,7 +316,7 @@ describe("CarrierList — thêm hãng", () => {
   it("'Huỷ' đóng hộp thoại không gửi gì", async () => {
     const user = userEvent.setup();
     const { post } = renderList(ACTORS.warehouseManager);
-    await user.click(await screen.findByRole("button", { name: C.create }));
+    await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
     await user.type(field(dialog, F.code), "tmp");
     await user.click(within(dialog).getByRole("button", { name: CANCEL }));
@@ -291,7 +329,7 @@ describe("CarrierList — sửa hãng", () => {
   const openEdit = async (user: User, code: string) => {
     // Sửa hãng nằm trong menu "⋯" của dòng
     await user.click(await screen.findByRole("button", { name: `Thao tác — ${code}` }));
-    await user.click(await screen.findByRole("button", { name: C.editAria(code) }));
+    await user.click(await screen.findByRole("button", { name: C.edit }));
     return dialogOf();
   };
 
@@ -356,14 +394,14 @@ describe("CarrierList — sửa hãng", () => {
 });
 
 describe("CarrierList — quyền", () => {
-  it("quản lý kho (fulfillment-carriers:UPDATE) thấy 'Thêm hãng' và nút sửa trên từng dòng", async () => {
+  it("quản lý kho (fulfillment-carriers:UPDATE) thấy 'Tạo mới' (thanh breadcrumb) và nút sửa trên từng dòng", async () => {
     renderList(ACTORS.warehouseManager);
-    expect(await screen.findByRole("button", { name: C.create })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: C.createAria })).toBeInTheDocument();
     const user = userEvent.setup();
     for (const carrier of LIST) {
       // Mỗi dòng có menu "⋯" với mục sửa hãng đang bật
       await user.click(await screen.findByRole("button", { name: `Thao tác — ${carrier.code}` }));
-      expect(await screen.findByRole("button", { name: C.editAria(carrier.code) })).toBeEnabled();
+      expect(await screen.findByRole("button", { name: C.edit })).toBeEnabled();
       await user.keyboard("{Escape}");
     }
   });
@@ -373,11 +411,11 @@ describe("CarrierList — quyền", () => {
     ["điều phối đơn", ACTORS.orderCoordinator],
     ["người chỉ xem", ACTORS.viewOnly],
   ])(
-    "%s xem được danh sách nhưng không có 'Thêm hãng' lẫn nút sửa, không gọi POST / PUT",
+    "%s xem được danh sách nhưng 'Tạo mới' bị khoá và không có nút sửa, không gọi POST / PUT",
     async (_name, actor) => {
       const { post, put } = renderList(actor);
       await screen.findByText("Giao Hàng Nhanh");
-      expect(screen.queryByRole("button", { name: C.create })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: C.createAria })).toBeDisabled();
       expect(
         screen.queryByRole("button", { name: new RegExp(F.editTitle) }),
       ).not.toBeInTheDocument();
@@ -386,9 +424,7 @@ describe("CarrierList — quyền", () => {
         expect(
           screen.queryByRole("button", { name: `Thao tác — ${carrier.code}` }),
         ).not.toBeInTheDocument();
-        expect(
-          screen.queryByRole("button", { name: C.editAria(carrier.code) }),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: C.edit })).not.toBeInTheDocument();
       }
       expect(
         screen.queryByRole("columnheader", { name: C.column.actions }),
@@ -408,7 +444,7 @@ describe("CarrierList — quyền", () => {
   it("có quyền xem trang nhưng thiếu fulfillment-shipments:READ → báo không có quyền xem dữ liệu, không có thanh công cụ, không gọi BE", async () => {
     const { get } = renderList({ permissions: [SHIPMENT_PERMISSIONS.viewPage] });
     expect(await screen.findByText(UI_LABELS.loadError.noReadTitle)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: C.create })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: C.createAria })).not.toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(listCalls(get)).toHaveLength(0);
   });

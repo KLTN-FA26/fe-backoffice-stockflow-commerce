@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
 
 import { UI_LABELS, VEHICLE_TYPE_PERMISSIONS } from "@/constants";
 
@@ -10,8 +9,7 @@ import { useCan, usePermissionChecker } from "@/lib/auth";
 
 import { vehicleTypeActions } from "@/features/vehicle-type/lifecycle";
 
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { buildVehicleTypeColumns } from "./list/columns";
 import { useVehicleTypeListState } from "./list/useVehicleTypeListState";
@@ -44,6 +42,7 @@ function VehicleTypeListContent() {
       if (target) setDialog({ kind: "status", vehicleType, target });
     },
   });
+  const visibleColumns = columns.filter((column) => s.columns.isVisible(column.key));
   const close = () => setDialog(null);
 
   return (
@@ -51,24 +50,22 @@ function VehicleTypeListContent() {
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
       {canRead && (
-        <VehicleTypeFilters
-          s={s}
-          actions={
-            actionsOf(null).create && (
-              <Button
-                size="sm"
-                className={`${TOOLBAR_ACTION_CLASS} bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse`}
-                onClick={() => setDialog({ kind: "create" })}
-              >
-                <Plus className="size-3.5" /> {L.create}
-              </Button>
-            )
-          }
-        />
+        <>
+          {/* Nút tạo mới trên thanh breadcrumb (backoffice-erp-ui A1); thiếu quyền → khoá kèm lý do */}
+          <HeaderActions>
+            <HeaderCreateButton
+              onClick={() => actionsOf(null).create && setDialog({ kind: "create" })}
+              disabled={!actionsOf(null).create}
+              aria-label={L.createAria}
+              tooltip={actionsOf(null).create ? L.createTooltip : L.createDenied}
+            />
+          </HeaderActions>
+          <VehicleTypeFilters s={s} />
+        </>
       )}
       <VehicleTypeListBody
         s={s}
-        columns={columns}
+        columns={visibleColumns}
         onRowClick={
           actionsOf(null).create
             ? (vehicleType) => setDialog({ kind: "edit", vehicleType })

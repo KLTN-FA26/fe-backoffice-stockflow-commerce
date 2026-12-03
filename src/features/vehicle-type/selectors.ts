@@ -1,9 +1,9 @@
 /**
- * Hiển thị loại xe — thuần, không side effect. Kích thước BE tính bằng mm; màn hình hiện mét (một
- * thùng container 12 m dễ đọc hơn 12.032 mm), mm nằm ở tooltip. Thể tích thùng = D × R × C (mm³ → m³).
+ * Hiển thị loại xe — thuần, không side effect. Kích thước BE tính bằng mm; bảng hiện mm có dấu chấm hàng nghìn và ghi
+ * "(mm)" ở tiêu đề cột; ô nhập mm có dòng quy đổi mét bên dưới. Thể tích thùng = D × R × C (mm³ → m³).
  */
 
-import { UI_LABELS, VEHICLE_TYPE_LIMITS as LIMITS } from "@/constants";
+import { UI_LABELS, VEHICLE_TYPE_KIND, VEHICLE_TYPE_LIMITS as LIMITS } from "@/constants";
 import { formatFixed, formatNumber } from "@/lib/format";
 
 import type { VehicleType } from "./types";
@@ -15,27 +15,51 @@ export function formatMetres(mm: number): string {
   return formatFixed(mm / LIMITS.mmPerMetre, 3);
 }
 
-/** "5,898 × 2,352 × 2,393 m". */
-export function formatInnerSizeMetres(
-  row: Pick<VehicleType, "innerLengthMm" | "innerWidthMm" | "innerHeightMm">,
-): string {
-  const sides = [row.innerLengthMm, row.innerWidthMm, row.innerHeightMm].map(formatMetres);
-  return `${sides.join(" × ")} ${L.unitM}`;
-}
-
-/** Tooltip: "5.898 × 2.352 × 2.393 mm". */
+/** Ba cạnh lòng xe bằng mm, dấu chấm hàng nghìn: "5.898 × 2.352 × 2.393" (đơn vị mm ghi ở tiêu đề cột). */
 export function formatInnerSizeMm(
   row: Pick<VehicleType, "innerLengthMm" | "innerWidthMm" | "innerHeightMm">,
 ): string {
-  const sides = [row.innerLengthMm, row.innerWidthMm, row.innerHeightMm].map(formatNumber);
-  return `${sides.join(" × ")} ${L.unitMm}`;
+  return [row.innerLengthMm, row.innerWidthMm, row.innerHeightMm].map(formatNumber).join(" × ");
 }
 
-/** Cửa thùng: "2340×2280"; một phía chưa đặt hiện "—" ở phía đó; cả hai null = không giới hạn → "—". */
+/**
+ * Cửa thùng bằng mm như kích thước: "2.340 × 2.280"; một phía chưa đặt hiện "—" ở phía đó; cả hai null = không giới hạn
+ * → "—".
+ */
 export function formatDoorMm(row: Pick<VehicleType, "doorWidthMm" | "doorHeightMm">): string {
   const { doorWidthMm: width, doorHeightMm: height } = row;
   if (width == null && height == null) return L.noDoor;
-  return `${width ?? L.noDoor}×${height ?? L.noDoor}`;
+  return `${width == null ? L.noDoor : formatNumber(width)} × ${height == null ? L.noDoor : formatNumber(height)}`;
+}
+
+/** Nhóm loại phương tiện nhỏ → lớn (như ô chọn loại xe của kế hoạch xếp xe): bán tải, xe tải, container; loại lạ cuối. */
+const KIND_ORDER: readonly string[] = [
+  VEHICLE_TYPE_KIND.PICKUP,
+  VEHICLE_TYPE_KIND.TRUCK,
+  VEHICLE_TYPE_KIND.CONTAINER,
+];
+const kindRank = (kind: string) => {
+  const at = KIND_ORDER.indexOf(kind);
+  return at === -1 ? KIND_ORDER.length : at;
+};
+
+/** Thứ tự danh sách: theo loại phương tiện, rồi tải trọng tăng dần, rồi mã (ổn định). */
+export function compareVehicleTypeRows(
+  a: Pick<VehicleType, "kind" | "maxPayloadKg" | "code">,
+  b: Pick<VehicleType, "kind" | "maxPayloadKg" | "code">,
+): number {
+  return (
+    kindRank(a.kind) - kindRank(b.kind) ||
+    a.maxPayloadKg - b.maxPayloadKg ||
+    a.code.localeCompare(b.code)
+  );
+}
+
+/** Danh mục sắp theo `compareVehicleTypeRows` (không đổi mảng gốc). */
+export function sortVehicleTypeRows<T extends Pick<VehicleType, "kind" | "maxPayloadKg" | "code">>(
+  rows: readonly T[],
+): T[] {
+  return [...rows].sort(compareVehicleTypeRows);
 }
 
 /** Một cạnh hợp lệ theo BE (`@Min(1) @Max(30000)`, số nguyên mm). */

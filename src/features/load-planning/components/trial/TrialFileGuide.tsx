@@ -4,16 +4,19 @@ import { Badge } from "@/components/ui/badge";
 const L = TRIAL_LABELS.guide;
 
 /**
- * Khung "Cách đọc file" bên phải (artboard `thuc-hien-don--load-estimates-trial`): cột nào bắt buộc, cột nào tuỳ chọn,
- * đơn vị, và một dòng = một dòng hàng (chế độ Giữ nguyên dòng). Chỉ là chữ giải thích, không có thao tác.
+ * "Cách đọc file" (artboard `thuc-hien-don--load-estimates-trial`): cột nào bắt buộc, cột nào tuỳ chọn, đơn vị, và một dòng =
+ * một dòng hàng (chế độ Giữ nguyên dòng). Nội dung phụ: `TrialUpload` chỉ dựng khi người dùng mở "Cách đọc file ▸" cạnh nút
+ * "Tải file mẫu". Chỉ là chữ giải thích, không có thao tác.
  */
-export function TrialFileGuide() {
+export function TrialFileGuide({ id }: { id?: string }) {
   return (
-    <aside aria-label={L.title} className="space-y-3 text-[0.8125rem]">
-      <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
-      <dl className="divide-y divide-[var(--table-line)]">
+    <aside id={id} aria-label={L.title} className="space-y-3 text-[0.8125rem]">
+      <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
         {L.columns.map((column) => (
-          <div key={column.name} className="flex items-start justify-between gap-2 py-1.5">
+          <div
+            key={column.name}
+            className="flex items-start justify-between gap-2 border-b border-[var(--table-line)] py-1.5"
+          >
             <div className="min-w-0">
               <dt className="text-ink-primary font-mono text-xs">{column.name}</dt>
               <dd className="text-ink-tertiary text-xs">{column.note}</dd>
@@ -26,10 +29,6 @@ export function TrialFileGuide() {
       </dl>
       <p className="text-ink-secondary text-xs">{L.units}</p>
       <p className="text-ink-secondary text-xs">{L.lines}</p>
-      <div className="border-border-default rounded-[var(--r-sm)] border p-2.5">
-        <p className="text-ink-primary text-xs font-medium">{L.safeTitle}</p>
-        <p className="text-ink-tertiary text-xs">{L.safe}</p>
-      </div>
     </aside>
   );
 }

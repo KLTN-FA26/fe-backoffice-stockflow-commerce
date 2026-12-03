@@ -1,6 +1,6 @@
 /**
  * "Ước tính thử" (SCRUM-474 TRIAL-FLOW, LP2-9): cổng quyền theo MÃ (`fulfillment-load-estimates:CREATE`), chọn file →
- * xem trước (kèm cảnh báo dòng bị bỏ) → chạy thử (POST, không lưu) → khung 3D với huy hiệu "Chạy thử — không lưu"; lỗi
+ * xem trước (kèm cảnh báo dòng bị bỏ) → chạy thử (POST, không lưu) → khung 3D (huy hiệu "Chạy thử — không lưu" chỉ ở đầu trang); lỗi
  * bằng tiếng Việt. Đọc xlsx (Web Worker) và khung 3D (WebGL) được thay bằng bản giả — jsdom không có hai thứ đó.
  */
 import { screen, waitFor, within } from "@testing-library/react";
@@ -114,21 +114,43 @@ describe("TrialEstimateScreen — từ file tới kết quả", () => {
     expect(within(table).getByText("1.310")).toBeInTheDocument();
     expect(within(table).getByText("Không")).toBeInTheDocument();
     expect(within(table).getByText("450")).toBeInTheDocument();
+  });
+
+  it("43/44: 'Không lưu' chỉ ở huy hiệu đầu trang; 'Cách đọc file' thu gọn cạnh 'Tải file mẫu', mở ra mới thấy cột", async () => {
+    const user = await open();
+    await screen.findByRole("button", { name: "Chọn file .xlsx" });
+    // Chỉ một chỗ nói "không lưu": không câu mở, không hộp "Không ảnh hưởng dữ liệu thật"
+    expect(screen.getAllByText(/không lưu/i)).toHaveLength(1);
+    expect(screen.queryByText("Không ảnh hưởng dữ liệu thật")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Cách đọc file" })).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Cách đọc file" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("complementary", { name: "Cách đọc file" })).toHaveTextContent(
       "Total weight",
     );
+    expect(screen.queryByText("Không ảnh hưởng dữ liệu thật")).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.queryByRole("complementary", { name: "Cách đọc file" })).not.toBeInTheDocument();
   });
 
-  it("chạy thử: POST danh sách dòng (không có sourceRow) + loại xe đã chọn, rồi hiện 3D kèm huy hiệu 'Chạy thử — không lưu'", async () => {
+  it("chạy thử: POST danh sách dòng (không có sourceRow) + loại xe đã chọn, rồi hiện 3D và tên loại xe (không lặp 'không lưu')", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiTrialEstimate() });
     const user = await open();
     await pickFile(user);
+    // Container gom sau "Xem thêm n loại" (như màn Lập kế hoạch xếp xe)
+    expect(screen.queryByRole("checkbox", { name: /40HC/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Xem thêm 1 loại" }));
     await user.click(await screen.findByRole("checkbox", { name: /40HC/ }));
     await user.click(screen.getByRole("button", { name: "Chạy thử" }));
 
     const result = await screen.findByRole("region", { name: "Kết quả chạy thử" });
     expect(within(result).getByTestId("viewer")).toHaveAttribute("data-code", "40HC");
-    expect(within(result).getByText("Chạy thử — không lưu")).toBeInTheDocument();
+    // Một xe vẫn ghi rõ loại xe nào (BE chỉ trả mã 40HC → tên tra theo danh sách loại xe)
+    expect(within(result).getByText("Xe:")).toBeInTheDocument();
+    expect(within(result).getByText("Container 40' High Cube")).toBeInTheDocument();
+    expect(within(result).queryByText(/không lưu/i)).not.toBeInTheDocument();
     // WF4-TRIAL-EST: tải trọng được kiểm, ô khối lượng hiện như ước tính thật
     expect(within(result).getByText("Khối lượng")).toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(1);

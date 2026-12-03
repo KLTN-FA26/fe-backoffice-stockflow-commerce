@@ -1,9 +1,12 @@
 "use client";
 
 import { UI_LABELS, VEHICLE_TYPE_STATUS_LABELS, VEHICLE_TYPE_STATUSES } from "@/constants";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 
-import type { ReactNode } from "react";
+import { VEHICLE_TYPE_COLUMN_KEYS, VEHICLE_TYPE_COLUMN_LABELS } from "./constants";
+
+import type { VehicleTypeColumn } from "./constants";
 import type { VehicleTypeListState } from "./useVehicleTypeListState";
 
 const L = UI_LABELS.vehicleType;
@@ -14,19 +17,14 @@ const STATUS_OPTIONS = VEHICLE_TYPE_STATUSES.map((value) => ({
 }));
 
 /**
- * Toolbar data-table Mode A: tìm theo mã / tên, lọc trạng thái (BE nhận MỘT trạng thái nên là chọn
- * một), thanh cấu hình. `actions` = nút tạo mới (góc phải, cùng cỡ `TOOLBAR_ACTION_CLASS`).
+ * Toolbar data-table Mode A: tìm theo mã / tên, hai nút chọn nhanh trạng thái (BE nhận MỘT trạng thái nên là chọn
+ * một), "Ẩn hiện cột" và thanh cấu hình. "Tạo mới" nằm trên thanh breadcrumb (backoffice-erp-ui A1).
  */
-export function VehicleTypeFilters({
-  s,
-  actions,
-}: {
-  s: VehicleTypeListState;
-  actions?: ReactNode;
-}) {
+export function VehicleTypeFilters({ s }: { s: VehicleTypeListState }) {
   const status: Status | null = s.status === "ALL" ? null : s.status;
   return (
-    <ListToolbar<Status, string, string>
+    <ListToolbar<Status, string, VehicleTypeColumn>
+      {...columnToolbarProps(s.columns, VEHICLE_TYPE_COLUMN_LABELS, VEHICLE_TYPE_COLUMN_KEYS)}
       search={s.q}
       onSearchChange={s.setQ}
       searchPlaceholder={L.searchPlaceholder}
@@ -48,10 +46,13 @@ export function VehicleTypeFilters({
           active: status !== null,
           onClear: () => s.setStatus("ALL"),
         },
+        columnSummaryItem(s.columns),
       ]}
-      actions={actions}
-      onResetAll={s.clearFilters}
-      resetDisabled={!s.hasFilters}
+      onResetAll={() => {
+        s.clearFilters();
+        s.columns.reset();
+      }}
+      resetDisabled={!s.hasFilters && !s.columns.hasColumnConfig}
     />
   );
 }

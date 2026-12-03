@@ -179,11 +179,12 @@ describe("LoadEstimateDrawer — nội dung", () => {
       [CURRENT]: () => apiTwoVehicleEstimate(),
       [TYPES]: () => apiVehicleTypePage,
     });
-    // vừa là tiêu đề banner vừa là lý do của kiện chưa xếp
+    // MỘT dòng xám (không còn hộp xanh hai câu) + lý do của kiện chưa xếp
     expect(
-      (await screen.findAllByText("Dừng do hết thời gian tính")).length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/phương án tốt nhất tìm được/)).toBeInTheDocument();
+      await screen.findByText("Dừng do hết thời gian tính; chạy lại có thể khác."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Dừng do hết thời gian tính")).toHaveLength(1);
+    expect(screen.queryByText(/phương án tốt nhất tìm được/)).not.toBeInTheDocument();
     expect(screen.getByText(/kiện thừa/)).toBeInTheDocument();
 
     expect(screen.getByTestId("viewer")).toHaveAttribute("data-seq", "1");
@@ -213,8 +214,18 @@ describe("LoadEstimateDrawer — tính ước tính (POST)", () => {
     });
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiTwoVehicleEstimate() });
 
+    // Container gom sau "Xem thêm n loại" (như màn Lập kế hoạch xếp xe); gợi ý còn "Không chọn = tất cả"
+    expect(screen.getByText("Không chọn = tất cả.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /Container 40' High Cube/ }),
+    ).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Xem thêm 1 loại" }));
     await user.click(await screen.findByRole("checkbox", { name: /Container 40' High Cube/ }));
+    // Cách chọn xe: một hàng nút + MỘT dòng giải thích của chế độ đang chọn
+    expect(screen.getByText("Dùng cùng một loại xe cho cả đơn.")).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: /Ít xe nhất/ }));
+    expect(screen.getByText("Trộn nhiều loại xe để dùng ít xe nhất.")).toBeInTheDocument();
+    expect(screen.queryByText("Dùng cùng một loại xe cho cả đơn.")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ước tính" }));
 
     await waitFor(() =>
