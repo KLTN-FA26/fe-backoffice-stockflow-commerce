@@ -75,7 +75,7 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
           label="Vòng đời đơn hàng"
           steps={flow.steps}
           current={flow.current}
-          notes={flow.notes}
+          alerts={flow.alerts}
         />
       }
       footer={footer}

@@ -19,6 +19,7 @@ import { VariantFormDialog } from "./VariantFormDialog";
 import { VariantMediaGallery } from "./VariantMediaGallery";
 import { VariantOverview } from "./VariantOverview";
 import { VariantPrintConfigLink } from "./VariantPrintConfigLink";
+import { VariantStorefrontSection } from "./VariantStorefrontSection";
 
 import { isCustomerOwnedSku } from "../../variant-schemas";
 
@@ -90,6 +91,11 @@ export function VariantDetailBody({
         <VariantPrintConfigLink
           href={ADMIN_ROUTES.products.printConfig(productId, variant.variantId)}
         />
+      )}
+
+      {/* Mỗi quy cách là một trang trên cửa hàng (kltn-docs 13 chốt lại 2026-12-02); SKU riêng thì không. */}
+      {!ownedSku && (
+        <VariantStorefrontSection productId={productId} variantId={variant.variantId} />
       )}
 
       <DetailSection title={TEXT.description}>

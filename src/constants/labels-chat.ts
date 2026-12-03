@@ -95,6 +95,7 @@ export const CHAT_CARD_STATE_LABELS: Readonly<Record<string, string>> = {
 /** BE `ContextKind` → nhãn chứng từ. */
 export const CHAT_CONTEXT_LABELS: Readonly<Record<string, string>> = {
   PRODUCT: "Sản phẩm",
+  VARIANT: "Quy cách",
   CUSTOMER_SKU: "SKU riêng",
   DESIGN: "Thiết kế",
   DESIGN_PROJECT: "Dự án thiết kế",
@@ -104,6 +105,12 @@ export const CHAT_CONTEXT_LABELS: Readonly<Record<string, string>> = {
   // F18: the glossary's name; "lệnh sản xuất" is the old, different concept
   PRODUCTION_ORDER: "Đơn sản xuất",
   EINVOICE: "Hoá đơn điện tử",
+};
+
+/** Trạng thái ngữ cảnh VARIANT (BE `ContextResolver`, kltn-docs 16 — chat theo quy cách trên sàn, chốt 2026-12-02). */
+export const CHAT_VARIANT_CONTEXT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  PUBLISHED: "Đang trên sàn",
+  UNLISTED: "Không còn trên sàn",
 };
 
 /**

@@ -42,6 +42,7 @@ export function Section({
   description,
   actions,
   bare = false,
+  actionsBottom = false,
   children,
 }: {
   title: string;
@@ -49,6 +50,8 @@ export function Section({
   actions?: ReactNode;
   /** Không khung thẻ — mục chỉ chứa bảng đã tự có khung (backoffice-erp-ui B14: không khung lồng khung). */
   bare?: boolean;
+  /** Nút canh đáy khối tiêu đề (ngang dòng mô tả) thay vì canh đầu. */
+  actionsBottom?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -59,7 +62,9 @@ export function Section({
           : "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
       }
     >
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+      <div
+        className={`mb-3 flex flex-wrap justify-between gap-2 ${actionsBottom ? "items-end" : "items-start"}`}
+      >
         <div>
           <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{title}</h2>
           {description && (

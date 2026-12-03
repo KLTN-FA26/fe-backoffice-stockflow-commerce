@@ -40,7 +40,7 @@ export function PickSheetButton({ taskId }: { taskId: string }) {
           setOpen(true);
           generate();
         }}
-        className="bg-brand text-ink-inverse hover:bg-brand-hover focus-visible:ring-brand/30 inline-flex h-10 items-center gap-2 rounded-(--action-radius) px-4 text-sm font-semibold shadow-(--control-shadow) outline-none focus-visible:ring-2"
+        className="bg-brand text-ink-inverse hover:bg-brand-hover focus-visible:ring-brand/30 inline-flex h-(--action-h) items-center gap-1.5 rounded-(--action-radius) px-(--action-px) text-[0.8125rem] font-medium shadow-(--control-shadow) outline-none focus-visible:ring-2"
       >
         <Printer className="size-4" /> {L.action}
       </button>

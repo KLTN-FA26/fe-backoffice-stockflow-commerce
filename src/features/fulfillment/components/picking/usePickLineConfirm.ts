@@ -34,6 +34,7 @@ export function usePickLineConfirm({
   onConfirmed,
   onFieldError,
   initialLocation = "",
+  resolveLine,
 }: {
   taskId: string;
   line: PickLine;
@@ -42,6 +43,11 @@ export function usePickLineConfirm({
   onConfirmed: (line: PickLine) => void;
   /** BE trả lỗi gắn với một ô (sai vị trí / sai LPN) — màn đưa con trỏ về ô đó. */
   onFieldError?: (field: ConfirmField) => void;
+  /**
+   * Nhiều thùng cùng bin: LPN vừa quét thuộc dòng nào (còn chờ lấy) thì xác nhận dòng đó — picker lấy thùng nào trước
+   * cũng được. Không khớp dòng nào → gửi theo `line`, BE trả sai LPN (BR-10).
+   */
+  resolveLine?: (lpn: string) => PickLine | undefined;
 }) {
   const confirm = useConfirmPickLine();
   const [attempt] = useState(() => createIdempotencyAttempt());
@@ -57,18 +63,19 @@ export function usePickLineConfirm({
     // Chặn gửi chồng khi lần trước chưa xong (Enter + bấm nút cùng lúc)
     if (confirm.isPending) return;
     setBanner(null);
-    const idempotencyKey = attempt.keyFor({ lineId: line.lineId, ...values });
+    const target = resolveLine?.(values.lpn) ?? line;
+    const idempotencyKey = attempt.keyFor({ lineId: target.lineId, ...values });
     confirm.mutate(
-      { taskId, lineId: line.lineId, values, idempotencyKey },
+      { taskId, lineId: target.lineId, values, idempotencyKey },
       {
         onSuccess: () => {
           attempt.reset();
-          onConfirmed(line);
+          onConfirmed(target);
         },
         onError: (error) => {
           if (error instanceof ApiError) attempt.settle(error);
           else attempt.reset();
-          const result = confirmLineError(error, line);
+          const result = confirmLineError(error, target);
           if (result.field) {
             // Sai vị trí → xoá để quét lại vị trí; sai LPN → xoá để quét lại (R01: quét nhầm thùng của đơn khác)
             form.setValue(result.field, "");

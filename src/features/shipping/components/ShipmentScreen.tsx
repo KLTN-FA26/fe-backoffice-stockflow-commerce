@@ -13,6 +13,7 @@ import {
 } from "@/features/shipping/shipment-lifecycle";
 import { useShipment } from "@/features/shipping/queries";
 import { Alert } from "@/components/shared/Alert";
+import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
@@ -74,6 +75,7 @@ function ShipmentBody({ id }: { id: string }) {
           data={data}
           actions={
             <>
+              <BackToOrderButton orderId={shipment.orderId} orderNumber={shipment.orderNumber} />
               {outcomes.map((value) => {
                 const Icon = OUTCOME_ICON[value];
                 return (

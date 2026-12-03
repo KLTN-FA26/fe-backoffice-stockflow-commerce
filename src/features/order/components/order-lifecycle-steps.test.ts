@@ -49,7 +49,7 @@ describe("orderLifecycle — trạng thái thẳng (bảng §3)", () => {
   });
 
   it("Đã đóng: mọi bước đã qua", () => {
-    expect(at({ status: "Closed" })).toEqual({ steps: STEPS, current: STEPS.length, notes: {} });
+    expect(at({ status: "Closed" })).toEqual({ steps: STEPS, current: STEPS.length, alerts: {} });
   });
 
   it("trạng thái lạ: không đoán bước", () => {
@@ -106,14 +106,14 @@ describe("orderLifecycle — giao lại hàng hoàn (WF-05, chốt 03/12/2026)",
     const redelivery = orderLifecycle({ ...base, ...partial }, "check");
     expect(redelivery.steps).toEqual(STEPS);
     expect(redelivery.steps[redelivery.current]).toBe("Kiểm thùng");
-    expect(redelivery.notes).toEqual({ [redelivery.current]: "Giao hàng lại" });
-    expect(flow.notes).toEqual({});
+    expect(redelivery.alerts).toEqual({ [redelivery.current]: "Giao hàng lại" });
+    expect(flow.alerts).toEqual({});
   });
 
   it("thùng đã cất lên kệ: đứng ở Lấy hàng, vẫn ghi 'Giao hàng lại'", () => {
     const flow = orderLifecycle({ ...base, ...partial }, "picking");
     expect(flow.steps[flow.current]).toBe("Lấy hàng");
-    expect(flow.notes[flow.current]).toBe("Giao hàng lại");
+    expect(flow.alerts[flow.current]).toBe("Giao hàng lại");
   });
 
   it("đơn không ở giao một phần (vd đang tạm giữ): bỏ qua chuyến giao lại, thanh theo trạng thái", () => {
@@ -122,7 +122,7 @@ describe("orderLifecycle — giao lại hàng hoàn (WF-05, chốt 03/12/2026)",
       "check",
     );
     expect(flow.steps[flow.current]).toBe("Tạm giữ");
-    expect(flow.notes).toEqual({});
+    expect(flow.alerts).toEqual({});
   });
 });
 

@@ -27,7 +27,7 @@ export type VehicleTypeOption = z.infer<typeof beVehicleTypeOptionSchema>;
 /** Loại xe mọi trạng thái (một chuyến có thể trỏ loại xe đã ngừng dùng). */
 export async function listVehicleTypeOptions(signal?: AbortSignal): Promise<VehicleTypeOption[]> {
   const { data } = await api.get<unknown>("/fulfillment/vehicle-types", {
-    params: { page: 0, size: PAGE_SIZE.masterData },
+    params: { page: 0, size: PAGE_SIZE.masterData, sort: "name,asc" },
     signal,
   });
   return beVehicleTypeOptionPageSchema.parse(data).items;

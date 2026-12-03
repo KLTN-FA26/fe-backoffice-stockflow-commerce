@@ -114,7 +114,7 @@ export function useWaybillHistory(loadId: string, enabled: boolean) {
 /** Hãng đang dùng (BE `status=ACTIVE`) để chọn cho chuyến; một trang 200 dòng là đủ danh mục hãng. */
 export const useActiveCarriers = createListQuery<Carrier, ListCarrierParams>(
   carrierKeys,
-  (params, signal) => listCarriers({ ...params, status: "ACTIVE" }, signal),
+  (params, signal) => listCarriers({ ...params, status: "ACTIVE", sort: "name,asc" }, signal),
   { ...QUERY_TIMES.master },
 );
 

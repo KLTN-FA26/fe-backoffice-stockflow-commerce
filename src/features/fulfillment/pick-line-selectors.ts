@@ -4,6 +4,8 @@
 
 import { PICK_LINE_LABELS, PICK_LINE_STATUS, PICK_STATUS, PUT_BACK_LABELS } from "@/constants";
 
+import { textIncludes } from "@/lib/text-match";
+
 import type { PickStatus } from "@/constants";
 import type { WarehouseLocation } from "@/lib/references/warehouse-locations";
 import type { FulfillmentTask, PickLine } from "./types";
@@ -179,4 +181,23 @@ export function stagingAreaOptions(
  */
 export function sameScannedCode(scanned: string, expected: string): boolean {
   return scanned.trim().toUpperCase() === expected.trim().toUpperCase();
+}
+
+/** Lọc trên header bảng dòng lấy hàng — BE `/pick-lines` không có tham số lọc, nên lọc FE trên các dòng đã tải hết. */
+export type PickLineFilters = {
+  location: string;
+  lpn: string;
+  skus: readonly string[];
+  statuses: readonly string[];
+};
+
+/** Vị trí / LPN: chứa chuỗi (bỏ dấu, không phân biệt hoa thường); SKU / trạng thái: thuộc các giá trị đã chọn. */
+export function filterPickLines(lines: readonly PickLine[], f: PickLineFilters): PickLine[] {
+  return lines.filter(
+    (line) =>
+      textIncludes(line.locationCode, f.location) &&
+      textIncludes(line.lpn, f.lpn) &&
+      (f.skus.length === 0 || f.skus.includes(line.sku)) &&
+      (f.statuses.length === 0 || f.statuses.includes(line.status)),
+  );
 }

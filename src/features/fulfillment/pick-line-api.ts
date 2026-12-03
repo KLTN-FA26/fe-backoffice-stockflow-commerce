@@ -49,14 +49,26 @@ export async function listPickLines(taskId: string, signal?: AbortSignal): Promi
   }
 }
 
+/** Lượt lấy hàng: thùng đã chọn và / hoặc số thùng gần nhất (BE không lưu — màn hình giữ trên URL). */
+export type PickWalk = { lineIds?: readonly string[]; cartons?: number | null };
+
 /**
  * Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17): điểm dừng theo thứ tự BE sắp — gần nhất trước, tính từ chỗ picker vừa
  * lấy thùng, nên đọc lại sau mỗi lần xác nhận dòng. FE không sắp lại.
  */
-export async function getPickRoute(taskId: string, signal?: AbortSignal): Promise<PickRouteStop[]> {
+export async function getPickRoute(
+  taskId: string,
+  walk: PickWalk = {},
+  signal?: AbortSignal,
+): Promise<PickRouteStop[]> {
+  // BE #579: `lineIds` = thùng chọn cho lượt này, `cartons` = n thùng gần nhất; vắng cả hai = mọi dòng OPEN
+  const params = {
+    lineIds: walk.lineIds?.length ? walk.lineIds.join(",") : undefined,
+    cartons: walk.cartons ?? undefined,
+  };
   const { data } = await api.get<unknown>(
     `/fulfillment/tasks/${encodeURIComponent(taskId)}/route`,
-    { signal },
+    { params, signal },
   );
   return bePickRouteSchema.parse(data);
 }

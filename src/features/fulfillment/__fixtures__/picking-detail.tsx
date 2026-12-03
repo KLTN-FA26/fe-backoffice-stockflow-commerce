@@ -3,6 +3,8 @@
  * (bắt đầu / hoàn tất, xác nhận dòng, báo thiếu, phân bổ lại) và GET sau invalidate đọc lại — như BE.
  */
 
+import { screen } from "@testing-library/react";
+
 import { PickingDetail } from "../components/PickingDetail";
 import { apiPickLines } from "./pick-lines";
 import { mockFulfillmentApi, renderFulfillmentScreen } from "./render";
@@ -32,6 +34,20 @@ export interface PickingDetailOptions {
   pickLines?: RouteHandler;
   /** Thay GET …/route (lộ trình lấy hàng). Mặc định: một điểm dừng mỗi vị trí còn dòng OPEN, theo mã vị trí. */
   route?: RouteHandler;
+  /** URL ban đầu (nuqs) — vd `WALK_ALL` để vào thẳng màn đi lượt. */
+  searchParams?: string;
+}
+
+/** Lượt "lấy tất cả" — màn đi lượt (lộ trình + hộp quét theo bin), không qua bảng chọn thùng. */
+export const WALK_ALL = "?walkAll=true";
+
+/**
+ * Mở hộp quét của một bin bằng điểm dừng trong danh sách lộ trình (test không ghép bản đồ nên danh sách hiện đủ). Vị
+ * trí chưa nhận — hộp vẫn bắt quét tem bin. Trả hộp thoại.
+ */
+export async function openStop(user: { click: (el: Element) => Promise<void> }, location: string) {
+  await user.click(await screen.findByRole("button", { name: new RegExp(`— ${location}$`) }));
+  return screen.findByRole("dialog");
 }
 
 /** Lộ trình như BE #522: gom dòng OPEN theo vị trí; toạ độ giả theo thứ tự, không có đường đi. */
@@ -141,6 +157,10 @@ export function renderPickingDetail(
         }),
     },
   );
-  renderFulfillmentScreen(<PickingDetail id={TASK_ID} />, opts.userId ?? PICKER_ID);
+  renderFulfillmentScreen(
+    <PickingDetail id={TASK_ID} />,
+    opts.userId ?? PICKER_ID,
+    opts.searchParams ?? "",
+  );
   return spies;
 }

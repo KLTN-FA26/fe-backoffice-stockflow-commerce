@@ -20,7 +20,6 @@ export async function listMyOrders(
   const query = new URLSearchParams({
     page: String(Math.max(0, params.page ?? 0)),
     size: String(params.size ?? 10),
-    sort: "placedAt,desc",
   });
   const { data } = await api.get<unknown>("/orders/me", { params: query, signal });
   return myOrderPageDtoSchema.parse(data);

@@ -28,8 +28,8 @@ export type RedeliveryStage = "check" | "picking";
 export interface OrderLifecycle {
   steps: string[];
   current: number;
-  /** Ghi chú dưới bước (chỉ số bước → chữ), vd "Giao hàng lại" dưới bước Kiểm thùng. */
-  notes: Readonly<Record<number, string>>;
+  /** Ghi chú chữ đỏ dưới bước (chỉ số bước → chữ), vd "Giao hàng lại" dưới bước Kiểm thùng. */
+  alerts: Readonly<Record<number, string>>;
 }
 
 /**
@@ -114,16 +114,16 @@ export function orderLifecycle(
   redelivery: RedeliveryStage | null = null,
 ): OrderLifecycle {
   const steps: string[] = [...ORDER_LIFECYCLE_STEP_LABELS];
-  if (order.status === "Closed") return { steps, current: steps.length, notes: {} };
+  if (order.status === "Closed") return { steps, current: steps.length, alerts: {} };
   if (order.status === "Partially Fulfilled" && redelivery) {
     const at = redelivery === "check" ? STEP.check : STEP.picking;
-    return { steps, current: at, notes: { [at]: ORDER_LIFECYCLE_NOTE_LABELS.redelivery } };
+    return { steps, current: at, alerts: { [at]: ORDER_LIFECYCLE_NOTE_LABELS.redelivery } };
   }
   const step = STEP_OF[order.status];
-  if (step !== undefined) return { steps, current: step, notes: {} };
+  if (step !== undefined) return { steps, current: step, alerts: {} };
   // Trạng thái BE mới FE chưa hỗ trợ: không đoán đang ở bước nào (trạng thái đã ghi ở header)
-  if (order.status === ORDER_STATUS_UNKNOWN) return { steps, current: -1, notes: {} };
+  if (order.status === ORDER_STATUS_UNKNOWN) return { steps, current: -1, alerts: {} };
   const at = branchAt(order);
   const label = statusLabelVi(order.status, "order") ?? order.status;
-  return { steps: [...steps.slice(0, at), label, ...steps.slice(at)], current: at, notes: {} };
+  return { steps: [...steps.slice(0, at), label, ...steps.slice(at)], current: at, alerts: {} };
 }
