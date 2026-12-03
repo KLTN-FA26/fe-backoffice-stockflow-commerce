@@ -23,6 +23,15 @@ import {
 /** `LoadStatus` — giá trị lạ → UNKNOWN (không thao tác nào được mở). */
 export const loadStatusSchema = tolerantEnum(LOAD_STATUSES);
 
+/**
+ * BE `LoadRowResponse.OrderRef` — một đơn có lô trên chuyến (LOAD-ORDER-0303). BE cũ chưa trả `orders` → `[]`;
+ * `orderNumber` vắng thì chỉ còn id (không hiện id lên UI).
+ */
+export const beLoadRowOrderSchema = z.object({
+  orderId: z.string(),
+  orderNumber: z.string().nullish(),
+});
+
 /** BE `LoadRowResponse`. `packageCount`: kiện ĐÃ quét lên xe. */
 export const beLoadRowSchema = z.object({
   loadId: z.string(),
@@ -39,6 +48,10 @@ export const beLoadRowSchema = z.object({
   loadingStartedAt: isoInstant.nullish(),
   dispatchedAt: isoInstant.nullish(),
   version: z.number().int(),
+  orders: z
+    .array(beLoadRowOrderSchema)
+    .nullish()
+    .transform((orders) => orders ?? []),
   ...ftlRowFields,
 });
 
