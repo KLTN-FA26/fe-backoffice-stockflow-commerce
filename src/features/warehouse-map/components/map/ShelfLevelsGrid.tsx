@@ -19,8 +19,11 @@ const RACK_LEFT = "left-[3.5rem]";
 export function ShelfLevelsGrid({
   shelf,
   binHref,
+  highlight,
 }: {
   shelf: LayoutShelf;
+  /** Mã ô kệ cần làm (vd. ô kệ cất của chuyến) — tô viền + nền xanh. */
+  highlight?: ReadonlySet<string>;
   /** Link chi tiết vị trí của một mã (Danh sách vị trí) — vắng thì mã chỉ là chữ. */
   binHref?: (code: string) => string;
 }) {
@@ -51,9 +54,21 @@ export function ShelfLevelsGrid({
                   {level.bins.length === 0 ? (
                     <p className="text-ink-tertiary py-3 text-xs">{P.noBins}</p>
                   ) : (
-                    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-2 p-0">
+                    <ul className="m-0 flex list-none flex-wrap justify-between gap-2 p-0">
                       {level.bins.map((bin) => (
-                        <li key={bin.id} className="min-w-0">
+                        <li
+                          key={bin.id}
+                          title={
+                            highlight?.has(bin.locationCode)
+                              ? P.routeTarget(bin.locationCode)
+                              : undefined
+                          }
+                          className={
+                            highlight?.has(bin.locationCode)
+                              ? "ring-positive bg-positive/10 w-[11.5rem] rounded-[var(--r-sm)] ring-2"
+                              : "w-[11.5rem]"
+                          }
+                        >
                           <BinLabel
                             code={bin.locationCode}
                             effectiveStatus={bin.effectiveStatus}

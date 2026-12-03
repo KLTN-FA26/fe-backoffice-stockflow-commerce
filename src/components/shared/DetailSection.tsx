@@ -58,10 +58,13 @@ export function DetailSection({
   icon: Icon,
   actions,
   bare = false,
+  iconClassName = "text-accent",
   children,
 }: {
   title: string;
   icon?: LucideIcon;
+  /** Màu icon tiêu đề — mặc định accent; `text-ink-primary` cho icon đen. */
+  iconClassName?: string;
   /** Bỏ qua — mục luôn mở. */
   defaultOpen?: boolean;
   /** Bỏ qua — mục luôn mở. */
@@ -78,7 +81,7 @@ export function DetailSection({
           id={titleId}
           className="text-ink-primary flex flex-1 items-center gap-2 text-sm font-semibold"
         >
-          {Icon && <Icon className="text-accent size-3.5" aria-hidden />}
+          {Icon && <Icon className={`${iconClassName} size-3.5`} aria-hidden />}
           {title}
         </h2>
         {actions && <div className="flex items-center gap-2">{actions}</div>}

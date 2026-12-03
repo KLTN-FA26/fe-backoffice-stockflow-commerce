@@ -260,6 +260,14 @@ export const PUTAWAY_TRIP_LABELS = {
   },
   myTrip: "Chuyến của tôi",
   openAction: "Chuyến cất hàng",
+  /** Đã có chuyến mở (mỗi người một chuyến — BR-15): nút chỉ dẫn vào chuyến đó. */
+  openActive: "Chuyến đang mở",
+  openActiveHint:
+    "Bạn đang có một chuyến cất hàng chưa đóng. Đóng chuyến đó nếu muốn tạo chuyến mới.",
+  /** Có thùng đang chọn ở danh sách Cất hàng → mở chuyến (hoặc dùng chuyến đang xếp) và xếp các thùng đó lên xe. */
+  openWith: (count: number) => `Xếp ${count} thùng lên chuyến`,
+  loadPartial: (failed: number, total: number) =>
+    `Không xếp được ${failed}/${total} thùng lên xe — xem lại ở danh sách Cất hàng.`,
   // Object page ERP (backoffice-erp-ui B10–B11)
   profile: "Hồ sơ chuyến cất hàng",
   lifecycle: "Vòng đời chuyến",
@@ -285,12 +293,10 @@ export const PUTAWAY_TRIP_LABELS = {
     title: "Xếp thùng lên xe",
     field: "Quét LPN",
     placeholder: "Quét hoặc nhập LPN",
-    hint: "Enter để xếp thùng lên xe. Chỉ thùng chờ cất cùng kho; quét lại thùng đã có trên xe không đổi gì.",
     depart: "Bắt đầu đi cất",
-    departHint: "Hệ thống gán ô kệ cho từng thùng, giữ chỗ và xếp lộ trình.",
     emptyCart: "Xếp ít nhất một thùng trước khi đi.",
     onCart: (count: number) => `${count.toLocaleString("vi-VN")} thùng trên xe`,
-    enterKey: "Enter",
+    loaded: (lpn: string) => `Đã xếp ${lpn} lên xe`,
   },
   cart: {
     title: "Thùng trên xe",

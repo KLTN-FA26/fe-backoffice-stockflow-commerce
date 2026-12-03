@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Package } from "lucide-react";
 
 import { PUTAWAY_EXECUTE_LABELS, PUTAWAY_ROW_STATE_TONE, PUTAWAY_ROW_STATES } from "@/constants";
 import { binOptionLabel, formatM3 } from "@/features/putaway/redelivery-selectors";
@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
@@ -47,25 +48,32 @@ export function TripPutawayRow({
   onChoose: (locationCode: string) => void;
   onPutAway: () => void;
 }) {
+  // Hàng kiểu danh sách Vercel (như "Thùng trên xe"): icon · LPN · SKU · lô · trạng thái · ô kệ · sức chứa · nút
   const done = state === "PLACED" || state === "RETURNED";
   const free = formatM3(chosen?.freeVolumeM3);
   const carton3 = formatM3(options?.cartonVolumeM3);
   const list = options?.options ?? [];
   return (
-    <li className="grid gap-3 px-3 py-3 md:grid-cols-[minmax(9rem,1fr)_8rem_minmax(12rem,16rem)_10rem_auto] md:items-center">
-      <div className="min-w-0">
-        <p className={`text-ink-primary text-[0.8125rem] font-semibold ${MONO}`}>{carton.lpn}</p>
-        <p className="text-ink-tertiary truncate text-xs">
-          {carton.lotNumber ? `${carton.sku} · ${carton.lotNumber}` : carton.sku}
-        </p>
-      </div>
+    <li className="hover:bg-bg-muted/40 grid gap-3 px-4 py-3 md:grid-cols-[2rem_minmax(10rem,13rem)_minmax(0,1fr)_7rem_minmax(12rem,16rem)_auto_auto] md:items-center">
+      <span
+        aria-hidden
+        className="bg-bg-subtle text-ink-primary hidden size-8 place-items-center rounded-[var(--r-md)] md:grid"
+      >
+        <Package className="size-3.5" />
+      </span>
+      <span className={`${CELL.code} truncate`}>{carton.lpn}</span>
+      <span className={`${CELL.ref} min-w-0 truncate`}>
+        {carton.lotNumber ? `${carton.sku} · ${carton.lotNumber}` : carton.sku}
+      </span>
       <StatusDot
         domain="move"
         status={PUTAWAY_ROW_STATE_TONE[state]}
         label={PUTAWAY_ROW_STATES[state]}
       />
       <div className="min-w-0">
-        {done || !editable ? (
+        {/* BE bỏ thùng vừa cất khỏi /bin-options trước khi chi tiết chuyến kịp tải lại → thùng vắng trong danh sách
+            chỉ là đang cập nhật, hiện ô kệ gán như thùng đã xong; "không có ô kệ" chỉ khi BE trả thùng với danh sách rỗng */}
+        {done || !editable || !options ? (
           <span className={`text-ink-secondary text-[0.8125rem] ${MONO}`}>
             {carton.assignedLocationCode ?? L.unknown}
           </span>
@@ -92,7 +100,7 @@ export function TripPutawayRow({
           </Select>
         )}
       </div>
-      <span className="text-ink-secondary text-xs tabular-nums">
+      <span className="text-ink-secondary text-xs whitespace-nowrap tabular-nums">
         {done ? L.unknown : free ? L.remainingOf(free, carton3 ?? L.unknown) : L.unknown}
       </span>
       <div className="flex flex-col items-start gap-1 md:items-end">

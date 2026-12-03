@@ -35,6 +35,8 @@ interface ScanInputProps {
    * Vắng = chỉ Enter (máy quét gửi Enter sau mã).
    */
   submitLabel?: string;
+  /** Chừa dòng trống dưới ô cho kết quả quét (mặc định). `false` khi màn tự đặt nội dung ngay dưới ô. */
+  reserveMessageLine?: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export function ScanInput({
   maxLength,
   feedback,
   submitLabel,
+  reserveMessageLine = true,
 }: ScanInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scan = useScanInput(inputRef, { onScan, disabled });
@@ -105,7 +108,7 @@ export function ScanInput({
           </Button>
         )}
       </div>
-      <ScanInputMessages id={id} hint={hint} feedback={feedback} />
+      <ScanInputMessages id={id} hint={hint} feedback={feedback} reserveLine={reserveMessageLine} />
     </div>
   );
 }

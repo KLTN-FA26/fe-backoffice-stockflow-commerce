@@ -3,14 +3,13 @@
 import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
-import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
+import { useWorkspaceHref, useWorkspaceWarehouse, WorkspaceRedirect } from "@/lib/workspace";
 import { useCurrentTrip, useTrip } from "@/features/putaway/trip-queries";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { TripElsewhere } from "./TripElsewhere";
-import { TripStart } from "./TripStart";
 import { TripView } from "./TripView";
 
 import type { TripRouteMapSlot } from "./TripView";
@@ -50,13 +49,11 @@ function MyTripContent({ routeMap }: { routeMap?: TripRouteMapSlot }) {
         />
       </>
     );
+  // Không có chuyến (vừa đóng xong, link cũ) → về danh sách Cất hàng; mở chuyến bằng nút "Chuyến cất hàng" ở đó
   return query.data ? (
     <TripView trip={query.data} onStale={refetch} routeMap={routeMap} />
   ) : (
-    <>
-      <h1 className="sr-only">{L.myTrip}</h1>
-      <TripStart onStale={refetch} />
-    </>
+    <WorkspaceRedirect prefix={warehouse.prefix} path={WORKSPACE_PATHS.putaway} />
   );
 }
 

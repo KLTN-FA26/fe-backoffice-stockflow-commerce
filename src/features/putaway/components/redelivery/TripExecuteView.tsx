@@ -17,18 +17,18 @@ const L = PUTAWAY_EXECUTE_LABELS;
 /**
  * Màn thực hiện cất hàng (chuyến IN_PROGRESS; WF-05 giao lại, chốt 2026-12-02): đầu trang chuyến (tiến độ đã cất),
  * "Sơ đồ kho" rộng cả bề ngang — chỉ bố cục kho, không lộ trình — rồi danh sách LPN cần cất. Không còn ô nhập mã ô kệ /
- * LPN trên web. `map` do trang ghép (feature bản đồ kho); `actions` là nút đóng chuyến theo quyền.
+ * LPN trên web. `route` (bản đồ + chú thích) do trang ghép (feature bản đồ kho); `actions` là nút đóng chuyến theo quyền.
  */
 export function TripExecuteView({
   trip,
-  map,
+  route,
   editable,
   onStale,
   actions,
   note,
 }: {
   trip: PutawayTrip;
-  map?: ReactNode;
+  route?: { map: ReactNode; legend?: ReactNode };
   editable: boolean;
   onStale: () => void;
   actions?: ReactNode;
@@ -40,9 +40,14 @@ export function TripExecuteView({
       <TripInfoSection trip={trip} />
       <div className="space-y-5">
         {note && <p className="text-ink-secondary text-[0.8125rem]">{note}</p>}
-        {map && (
-          <DetailSection title={L.mapTitle} icon={MapIcon}>
-            {map}
+        {route && (
+          <DetailSection
+            title={L.mapTitle}
+            icon={MapIcon}
+            iconClassName="text-ink-primary"
+            actions={route.legend}
+          >
+            {route.map}
           </DetailSection>
         )}
         <TripPutawayList trip={trip} editable={editable} onStale={onStale} actions={actions} />

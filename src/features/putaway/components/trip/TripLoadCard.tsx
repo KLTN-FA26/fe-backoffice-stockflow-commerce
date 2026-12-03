@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Play, ScanLine } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Loader2, Play } from "lucide-react";
 
 import { PUTAWAY_TRIP_LABELS } from "@/constants";
 import { createIdempotencyAttempt } from "@/lib/api/idempotency";
@@ -11,20 +9,20 @@ import { tripErrorMessage } from "@/features/putaway/trip-errors";
 import { useDepartTrip, useLoadTripCarton } from "@/features/putaway/trip-mutations";
 import { tripLoadInputSchema } from "@/features/putaway/trip-schemas";
 
+import { ScanInput } from "@/components/backoffice/ScanInput";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { tripCallbacks } from "./useTripAction";
 
-import type { PutawayTrip, TripLoadValues } from "@/features/putaway/types";
+import type { ScanFeedback } from "@/components/backoffice/ScanInput";
+import type { PutawayTrip } from "@/features/putaway/types";
 
 const L = PUTAWAY_TRIP_LABELS.load;
-const FIELD = "trip-load-lpn";
 
 /**
- * Thanh quét xếp thùng lên xe (LOADING, docs 05 §4.5 bước 11) — vùng làm việc chính, chạy hết bề ngang: ô quét LPN to bên
- * trái (Enter là xếp, con trỏ ở lại ô để quét thùng kế tiếp), "Bắt đầu đi cất" bên phải cùng hàng. Nút đi khoá khi xe
- * rỗng (§5: cần ≥ 1 thùng).
+ * Khung quét xếp thùng lên xe (LOADING, docs 05 §4.5 bước 11) — cột phải, gọn: ô quét dùng chung `ScanInput` (luôn focus,
+ * Enter gửi, Esc xoá, viền + dòng báo xanh/đỏ sau mỗi lần quét), "Bắt đầu đi cất" ngay dưới. Nút đi khoá khi xe rỗng
+ * (§5: cần ≥ 1 thùng).
  */
 export function TripLoadCard({
   trip,
@@ -38,109 +36,67 @@ export function TripLoadCard({
   const load = useLoadTripCarton();
   const depart = useDepartTrip();
   const [attempt] = useState(() => createIdempotencyAttempt());
-  const form = useForm<TripLoadValues>({
-    resolver: zodResolver(tripLoadInputSchema),
-    defaultValues: { lpn: "" },
-  });
-  const submit = form.handleSubmit(({ lpn }) => {
-    if (load.isPending) return;
+  const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
+  const report = (tone: ScanFeedback["tone"], message: string) =>
+    setFeedback((prev) => ({ tone, message, seq: (prev?.seq ?? 0) + 1 }));
+
+  const onScan = (code: string) => {
+    const parsed = tripLoadInputSchema.safeParse({ lpn: code });
+    if (!parsed.success) return report("danger", parsed.error.issues[0]?.message ?? "");
+    const { lpn } = parsed.data;
     load.mutate(
       { tripId: trip.id, lpn, idempotencyKey: attempt.keyFor({ tripId: trip.id, lpn }) },
       {
         onSuccess: () => {
           attempt.reset();
-          form.reset({ lpn: "" });
-          document.getElementById(FIELD)?.focus();
+          report("positive", L.loaded(lpn));
         },
         onError: (error) => {
           attempt.reset();
           const result = tripErrorMessage(error);
+          report("danger", result.message);
           if (result.stale) {
             toast.error(result.message);
             onStale();
-          } else form.setError("lpn", { type: "server", message: result.message });
+          }
         },
       },
     );
-  });
-  const field = form.register("lpn", { onChange: () => form.clearErrors("lpn") });
-  const error = form.formState.errors.lpn?.message;
-  const messageId = error ? `${FIELD}-error` : `${FIELD}-hint`;
+  };
+
   return (
     <section
       aria-label={L.title}
-      className="border-border-default bg-bg-surface mb-6 space-y-4 rounded-(--section-radius) border p-5 shadow-(--card-shadow)"
+      className="border-border-default bg-bg-surface space-y-3 rounded-(--section-radius) border p-4 shadow-(--card-shadow)"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span
-            aria-hidden
-            className="bg-accent/10 text-accent grid size-10 shrink-0 place-items-center rounded-[var(--r-md)]"
-          >
-            <ScanLine className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <label htmlFor={FIELD} className="text-ink-primary text-[0.9375rem] font-semibold">
-              {L.field}
-            </label>
-            <p id={`${FIELD}-hint`} className="text-ink-tertiary text-xs">
-              {L.hint}
-            </p>
-          </div>
-        </div>
-        <span className="border-border-default bg-bg-subtle text-ink-secondary rounded-full border px-3 py-1 text-xs font-medium tabular-nums">
-          {L.onCart(trip.cartons.length)}
-        </span>
-      </div>
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
-        <form onSubmit={(event) => void submit(event)} noValidate className="space-y-1.5">
-          <div className="relative">
-            <ScanLine
-              aria-hidden
-              className="text-ink-tertiary pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
-            />
-            <Input
-              id={FIELD}
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-              placeholder={L.placeholder}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={messageId}
-              // Tự bôi đen khi focus để lần quét sau ghi đè mã cũ — máy quét không xoá giúp
-              onFocus={(event) => event.currentTarget.select()}
-              className="border-border-strong bg-bg-surface dark:bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-14 rounded-[var(--r-md)] pr-20 pl-12 font-[family-name:var(--font-mono)] text-lg tracking-wide tabular-nums md:text-lg"
-              {...field}
-            />
-            <kbd className="border-border-default bg-bg-subtle text-ink-tertiary pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-[var(--r-sm)] border px-2 py-0.5 font-sans text-xs">
-              {L.enterKey}
-            </kbd>
-          </div>
-          {error && (
-            <p id={`${FIELD}-error`} role="alert" className="text-danger text-xs">
-              {error}
-            </p>
-          )}
-        </form>
-        <div className="space-y-1.5">
-          <Button
-            type="button"
-            disabled={departBlocked || depart.isPending}
-            onClick={() => depart.mutate({ tripId: trip.id }, tripCallbacks(onStale))}
-            className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse disabled:border-border-default disabled:bg-bg-muted disabled:text-ink-tertiary h-14 w-full rounded-[var(--r-md)] border border-transparent text-sm font-semibold disabled:opacity-100"
-          >
-            {depart.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Play className="size-4" />
-            )}
-            {L.depart}
-          </Button>
-          <p className="text-ink-tertiary text-center text-xs">
-            {departBlocked ? L.emptyCart : L.departHint}
-          </p>
-        </div>
-      </div>
+      <ScanInput
+        id="trip-load-lpn"
+        label={L.field}
+        placeholder={L.placeholder}
+        onScan={onScan}
+        pending={load.isPending}
+        feedback={feedback}
+        reserveMessageLine={false}
+      />
+      {/* Số thùng tự hiện ở đây (không qua `hint` của ScanInput — chữ đó nhạt), đủ đậm để liếc là thấy */}
+      <p className="text-ink-primary -mt-1.5 text-[0.8125rem] font-semibold tabular-nums">
+        {L.onCart(trip.cartons.length)}
+      </p>
+      <Button
+        type="button"
+        disabled={departBlocked || depart.isPending}
+        onClick={() => depart.mutate({ tripId: trip.id }, tripCallbacks(onStale))}
+        className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse disabled:border-border-default disabled:bg-bg-muted disabled:text-ink-tertiary h-10 w-full rounded-[var(--r-md)] border border-transparent text-sm font-medium disabled:opacity-100"
+      >
+        {depart.isPending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Play className="size-4" />
+        )}
+        {L.depart}
+      </Button>
+      {/* Xe rỗng → nói lý do nút khoá; còn lại không thêm chữ */}
+      {departBlocked && <p className="text-ink-tertiary text-xs">{L.emptyCart}</p>}
     </section>
   );
 }

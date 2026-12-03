@@ -27,10 +27,13 @@ export function ScanInputMessages({
   id,
   hint,
   feedback,
+  reserveLine = true,
 }: {
   id: string;
   hint?: string;
   feedback?: ScanFeedback | null;
+  /** Giữ sẵn dòng trống khi chưa có gì để hiện (tránh giật khi kết quả quét xuất hiện); `false` = không chừa chỗ. */
+  reserveLine?: boolean;
 }) {
   const tone = feedback ? FEEDBACK_CLASSES[feedback.tone] : null;
   const FeedbackIcon = feedback?.tone === "danger" ? XCircle : CheckCircle2;
@@ -49,24 +52,26 @@ export function ScanInputMessages({
       <span role="status" className="sr-only">
         {feedback?.tone === "positive" && <span key={feedback.seq}>{feedback.message}</span>}
       </span>
-      <p
-        key={feedback?.seq}
-        // Chỉ để nhìn: gợi ý đã đọc qua aria-describedby, kết quả quét đọc qua hai vùng live phía trên
-        aria-hidden
-        className={cn(
-          "flex min-h-5 items-center gap-1.5 text-[0.8125rem]",
-          tone?.text ?? "text-ink-tertiary",
-          feedback && "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
-        )}
-      >
-        {feedback ? (
-          <>
-            <FeedbackIcon className="size-4 shrink-0" /> {feedback.message}
-          </>
-        ) : (
-          hint
-        )}
-      </p>
+      {(reserveLine || feedback || hint) && (
+        <p
+          key={feedback?.seq}
+          // Chỉ để nhìn: gợi ý đã đọc qua aria-describedby, kết quả quét đọc qua hai vùng live phía trên
+          aria-hidden
+          className={cn(
+            "flex min-h-5 items-center gap-1.5 text-[0.8125rem]",
+            tone?.text ?? "text-ink-tertiary",
+            feedback && "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
+          )}
+        >
+          {feedback ? (
+            <>
+              <FeedbackIcon className="size-4 shrink-0" /> {feedback.message}
+            </>
+          ) : (
+            hint
+          )}
+        </p>
+      )}
     </>
   );
 }

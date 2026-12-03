@@ -11,6 +11,12 @@ import { trip, tripCarton } from "./trip-fixtures";
 
 import type { PutawayTrip } from "../types";
 
+// Màn chuyến dùng router (đóng chuyến → về danh sách Cất hàng)
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+
 const E = PUTAWAY_EXECUTE_LABELS;
 const HCM = { id: "wh-1", prefix: "HCM", name: "Kho Hồ Chí Minh" };
 
