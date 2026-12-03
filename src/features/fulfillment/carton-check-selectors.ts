@@ -5,12 +5,7 @@
 import { CARTON_STATUS } from "@/constants";
 import { textIncludes } from "@/lib/text-match";
 
-import type {
-  Carton,
-  CartonCheckLine,
-  CartonCheckQueueRow,
-  CartonCheckSession,
-} from "./carton-check-types";
+import type { Carton, CartonCheckQueueRow, CartonCheckSession } from "./carton-check-types";
 
 const byNumber = (a: Carton, b: Carton) => a.packageNo - b.packageNo;
 
@@ -38,73 +33,69 @@ export function findCarton(
 export const isLiveCarton = (carton: Pick<Carton, "status">): boolean =>
   carton.status !== CARTON_STATUS.REMOVED && carton.status !== "Unknown";
 
-/** Đã quét kiểm (kể cả đã dán nhãn) — quét lại không ghi thêm (docs 08 BR-05). */
-export const isChecked = (carton: Pick<Carton, "status">): boolean =>
-  carton.status === CARTON_STATUS.CHECKED || carton.status === CARTON_STATUS.LABELED;
-
 /**
- * Thùng đã kiểm xong ở mục 6: đã quét cặp LPN + nhãn (`LABELED`) VÀ đúng phiên bản nhãn mới nhất. Thùng đã in lại mà
- * chưa quét lại nhãn mới KHÔNG tính (SPEC 02/12 §1.1 bước 5).
+ * Số cái của dòng trong các thùng còn tính vào đơn (chưa loại, đã vào shipment hay chưa) — đúng cách BE `CartonCheck.unitsOf`
+ * đếm "đã đủ chưa" (BE-1, 04/12/2026). `labeledUnits` của BE chỉ đếm thùng Labeled nên trước "Đã kiểm thùng" luôn 0: không dùng.
  */
-export const isVerified = (carton: Pick<Carton, "status" | "labelVerified">): boolean =>
-  carton.status === CARTON_STATUS.LABELED && carton.labelVerified;
-
-export interface CartonProgress {
-  total: number;
-  /** Đã quét (kể cả đã dán nhãn) — cùng cách đếm với `checkedCount` của hàng chờ. */
-  checked: number;
-  /** Đã kiểm xong: đã quét nhãn vận chuyển mới nhất (`isVerified`). */
-  labeled: number;
-  removed: number;
+export function lineCartonUnits(
+  session: Pick<CartonCheckSession, "cartons">,
+  orderLineId: string,
+): number {
+  return session.cartons
+    .filter((carton) => isLiveCarton(carton) && carton.orderLineId === orderLineId)
+    .reduce((sum, carton) => sum + carton.quantity, 0);
 }
 
-export function cartonProgress(session: Pick<CartonCheckSession, "cartons">): CartonProgress {
-  const live = session.cartons.filter(isLiveCarton);
-  return {
-    total: live.length,
-    checked: live.filter(isChecked).length,
-    labeled: live.filter(isVerified).length,
-    removed: session.cartons.filter((carton) => carton.status === CARTON_STATUS.REMOVED).length,
-  };
+/** Dòng còn thiếu so với đợt giao: `units` = số cái đang có trong thùng. */
+export interface MissingLine {
+  orderLineId: string;
+  sku: string;
+  units: number;
+  wantedUnits: number;
 }
-
-/** Dòng đã đủ số cái đã dán nhãn so với số cần của đợt giao. */
-export const isLineComplete = (
-  line: Pick<CartonCheckLine, "wantedUnits" | "labeledUnits">,
-): boolean => line.labeledUnits >= line.wantedUnits;
 
 export interface CompletionReadiness {
-  /** Thùng chưa kiểm xong (chưa quét LPN, hoặc chưa quét nhãn mới nhất): BE chặn (`PACKING_INCOMPLETE`) tới khi xong hoặc loại. */
-  pending: Carton[];
-  /** Thùng đã dán nhãn chưa vào shipment — sẽ thành shipment mới. */
+  /** Thùng phải in (lại) nhãn trước: nhãn kiểu cũ, hoặc phiên bản nhãn hiện tại chưa in (BE `LABEL_REPRINT_NEEDED`). */
+  needsReprint: Carton[];
+  /** Thùng nhận thêm, chưa có nhãn (BE `LABEL_NOT_PRINTED`) — in nhãn thùng mới. */
+  unlabeled: Carton[];
+  /** Thùng chưa loại chưa vào shipment — "Đã kiểm thùng" gom thành shipment mới. */
   toShip: Carton[];
-  /** Dòng chưa đủ số cái đã dán nhãn: chỉ giao được một phần (có ghi chú, đơn phải cho phép). */
-  missing: CartonCheckLine[];
+  /** Dòng chưa đủ số cái trong thùng: chỉ giao được một phần (có ghi chú, đơn phải cho phép). */
+  missing: MissingLine[];
+  /** Bộ mẫu in đã in ít nhất một lần (`printSet` của phiên). */
+  printed: boolean;
   canFull: boolean;
   canPartial: boolean;
 }
 
 /**
- * Điều kiện hoàn tất (BE `CartonCheck.complete`, docs 08 §4.4 bước 8; mục 6: mọi thùng đã quét nhãn mới nhất): mọi thùng Labeled hoặc Removed; có ít nhất một
- * thùng Labeled chưa vào shipment; thiếu so với dòng đơn của đợt giao thì chỉ giao một phần kèm ghi chú. BE vẫn là nơi
- * quyết (409 `PACKING_INCOMPLETE` / `PACK_NOTHING_TO_SHIP` / `PACK_PARTIAL_NOT_ALLOWED`).
+ * Điều kiện "Đã kiểm thùng" (BE `CartonCheck.complete`, docs 08 §4.4 bước 8, BE-1 04/12/2026), theo thứ tự BE: bộ mẫu in đã
+ * in một lần; mọi thùng chưa loại chưa vào shipment có nhãn và nhãn hiện tại đã in; có ít nhất một thùng; thiếu so với
+ * dòng đơn của đợt giao thì chỉ giao một phần kèm ghi chú. Không ai quét thùng. BE vẫn là nơi quyết (409
+ * `PACK_PRINT_SET_NOT_PRINTED` / `LABEL_NOT_PRINTED` / `LABEL_REPRINT_NEEDED` / `PACK_NOTHING_TO_SHIP` /
+ * `PACKING_INCOMPLETE` / `PACK_PARTIAL_NOT_ALLOWED`).
  */
 export function completionReadiness(session: CartonCheckSession): CompletionReadiness {
-  const cartons = sortedCartons(session);
-  // Mục 6 (SPEC 02/12 §1.1 bước 5): thùng đã in lại mà chưa quét nhãn mới cũng chưa xong
-  const pending = cartons.filter(
-    (carton) =>
-      carton.status === CARTON_STATUS.TO_CHECK ||
-      carton.status === CARTON_STATUS.CHECKED ||
-      (carton.status === CARTON_STATUS.LABELED && !carton.labelVerified && !carton.shipmentId),
+  const toShip = sortedCartons(session).filter(
+    (carton) => isLiveCarton(carton) && !carton.shipmentId,
   );
-  const toShip = cartons.filter((carton) => isVerified(carton) && !carton.shipmentId);
-  const missing = session.lines.filter((line) => line.wantedUnits > 0 && !isLineComplete(line));
-  const ready = pending.length === 0 && toShip.length > 0;
+  const unlabeled = toShip.filter((carton) => carton.labelVersion === 0);
+  const needsReprint = toShip.filter((carton) => carton.labelVersion > 0 && carton.needsReprint);
+  const missing = session.lines.flatMap((line): MissingLine[] => {
+    const units = lineCartonUnits(session, line.orderLineId);
+    return line.wantedUnits > 0 && units < line.wantedUnits
+      ? [{ orderLineId: line.orderLineId, sku: line.sku, units, wantedUnits: line.wantedUnits }]
+      : [];
+  });
+  const printed = !!session.printSet;
+  const ready = printed && unlabeled.length === 0 && needsReprint.length === 0 && toShip.length > 0;
   return {
-    pending,
+    needsReprint,
+    unlabeled,
     toShip,
     missing,
+    printed,
     canFull: ready && missing.length === 0,
     canPartial: ready && missing.length > 0,
   };

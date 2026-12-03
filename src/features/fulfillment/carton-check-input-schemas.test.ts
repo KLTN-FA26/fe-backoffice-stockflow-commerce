@@ -4,27 +4,30 @@ import { CARTON_CHECK_FIELD_MESSAGES as MSG, CARTON_CHECK_LIMITS } from "@/const
 
 import {
   completeInputSchema,
-  lpnInputSchema,
   removalInputSchema,
+  scanCodeInputSchema,
 } from "./carton-check-input-schemas";
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message;
 
-describe("lpnInputSchema — BE CartonScanRequest.lpn @NotBlank @Size(max = 30)", () => {
-  it("cắt khoảng trắng hai đầu; giữ nguyên chữ hoa / thường (BE nhận mọi kiểu)", () => {
-    expect(lpnInputSchema.parse("  lpn000001 ")).toBe("lpn000001");
+describe("scanCodeInputSchema — BE ScanPreviews.requireCode: 1–64 ký tự sau khi cắt", () => {
+  it("cắt khoảng trắng hai đầu; giữ nguyên chữ hoa / thường (BE tự nhận dạng)", () => {
+    expect(scanCodeInputSchema.parse("  lpn000001 ")).toBe("lpn000001");
+    expect(scanCodeInputSchema.parse("SO-20261010-000431-C3-V2")).toBe("SO-20261010-000431-C3-V2");
   });
 
-  it("rỗng → nhắc nhập / quét LPN", () => {
-    expect(firstMessage(lpnInputSchema.safeParse("   "))).toBe(MSG.lpnRequired);
+  it("rỗng → nhắc nhập / quét mã", () => {
+    expect(firstMessage(scanCodeInputSchema.safeParse("   "))).toBe(MSG.scanCodeRequired);
   });
 
-  it("quá 30 ký tự → từ chối", () => {
-    expect(lpnInputSchema.safeParse("L".repeat(CARTON_CHECK_LIMITS.lpnMax)).success).toBe(true);
-    expect(firstMessage(lpnInputSchema.safeParse("L".repeat(CARTON_CHECK_LIMITS.lpnMax + 1)))).toBe(
-      MSG.lpnTooLong,
+  it("quá 64 ký tự → từ chối", () => {
+    expect(scanCodeInputSchema.safeParse("L".repeat(CARTON_CHECK_LIMITS.scanCodeMax)).success).toBe(
+      true,
     );
+    expect(
+      firstMessage(scanCodeInputSchema.safeParse("L".repeat(CARTON_CHECK_LIMITS.scanCodeMax + 1))),
+    ).toBe(MSG.scanCodeTooLong);
   });
 });
 

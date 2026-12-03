@@ -4,8 +4,10 @@
  * Bảng chuyển trạng thái phiên (`PACK_TRANSITIONS`) và thùng (`CARTON_TRANSITIONS`) nằm ở `lib/domain/lifecycle.ts`
  * (docs 08 §5.1, §5.2). Mỗi endpoint gate bằng MỘT mã quyền (BE `@RequiresPermission`), không đọc tên vai trò:
  * - xem hàng chờ / phiên: `fulfillment-packages:READ`;
- * - bắt đầu, quét LPN, dán nhãn, in lại, loại thùng, hoàn tất: `fulfillment-packing:UPDATE`; người khác ngoài người
+ * - bắt đầu, dán nhãn, in lại, loại thùng, "Đã kiểm thùng": `fulfillment-packing:UPDATE`; người khác ngoài người
  *   bắt đầu phiên bị `PACKING_TAKEN` trừ người có `fulfillment-packing:APPROVE` (quản lý kho, docs 08 BR-06);
+ * - "In bộ mẫu in" (BE-1): `fulfillment-packing:UPDATE`, KHÔNG kiểm người bắt đầu — ai làm ở trạm cũng in được;
+ * - "Thử quét" (BE-1, chỉ đọc): `fulfillment-packages:READ`;
  * - in PDF nhãn: `fulfillment-packing:READ`;
  * - in lại nhãn LPN của thùng (nhãn nhập kho rách / mất, docs 08 §6, 03 §4.1 bước 4): `inventory-stock-packages:CREATE`
  *   (BE StockPackageController `POST /inventory/stock-packages/labels`) — thùng đã lấy cho đơn, chưa bàn giao.
@@ -42,9 +44,16 @@ export interface CartonCheckAccess {
   isOwner: boolean;
   /** Bắt đầu kiểm: phiên còn Pending. */
   canStart: boolean;
-  /** Quét, dán nhãn, loại thùng, hoàn tất: phiên In Progress và là người bắt đầu hoặc quản lý kho. */
+  /** Dán nhãn, loại thùng, "Đã kiểm thùng": phiên In Progress và là người bắt đầu hoặc quản lý kho. */
   canWork: boolean;
-  /** In lại nhãn: phiên In Progress hoặc Completed, và là người bắt đầu hoặc quản lý kho. */
+  /**
+   * "In bộ mẫu in": phiên In Progress, có `packing:UPDATE` — không cần là người bắt đầu (BE `print-set` không kiểm chủ).
+   * UI-only — Backend phải re-check.
+   */
+  canPrintSet: boolean;
+  /** "Thử quét": chỉ đọc, cần `packages:READ`; phiên chưa bắt đầu / đã huỷ chưa có gì để thử. */
+  canTryScan: boolean;
+  /** In lại nhãn: phiên In Progress hoặc Completed, và là người bắt đầu hoặc quản lý kho (chỉ in, không quét lại). */
   canReprint: boolean;
   /** Giao phiên đang làm cho nhân viên kho khác (packing-assignment:UPDATE — quản lý kho, docs 08 BR-12). */
   canHandOver: boolean;
@@ -57,8 +66,8 @@ export interface CartonCheckAccess {
   /** In lại nhãn LPN của thùng (inventory-stock-packages:CREATE — nhân viên kho, quản lý kho). */
   canReprintLpn: boolean;
   /**
-   * Đơn đang treo (WF4-K2, docs 08 §6): vẫn bắt đầu, quét, in lại, loại thùng hỏng; chỉ dán nhãn và hoàn tất bị chặn
-   * (BE `PACK_ORDER_ON_HOLD`) tới khi Sale gỡ treo. UI-only — Backend phải re-check.
+   * Đơn đang treo (WF4-K2, docs 08 §6): vẫn bắt đầu, in lại, loại thùng hỏng; chỉ phát nhãn / in bộ mẫu in và "Đã kiểm thùng"
+   * bị chặn (BE `PACK_ORDER_ON_HOLD`) tới khi Sale gỡ treo. UI-only — Backend phải re-check.
    */
   held: boolean;
 }
@@ -80,6 +89,8 @@ export function cartonCheckAccess(
     isOwner,
     canStart: canPack && session.status === PACK_STATUS.PENDING,
     canWork: canPack && inProgress && mayAct,
+    canPrintSet: canPack && inProgress,
+    canTryScan: canRead && (inProgress || session.status === PACK_STATUS.COMPLETED),
     canReprint: canPack && (inProgress || session.status === PACK_STATUS.COMPLETED) && mayAct,
     canHandOver: inProgress && actor.can(FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS.update),
     takenByOther: canPack && inProgress && !isOwner && !canTakeOver,
@@ -94,7 +105,7 @@ export function cartonCheckAccess(
 export interface CartonActions {
   /** In PDF nhãn của thùng đã có nhãn. */
   print: boolean;
-  /** In lại nhãn (nhãn cũ vô hiệu; thùng phải quét lại cặp LPN + nhãn mới). */
+  /** In lại nhãn (nhãn cũ vô hiệu; thùng "Cần in lại nhãn" tới khi in nhãn mới). */
   reprint: boolean;
   /** Loại thùng hư hỏng (chưa thuộc shipment). */
   remove: boolean;
@@ -146,19 +157,18 @@ export function cartonsWithoutLabel(session: Pick<CartonCheckSession, "cartons">
   return session.cartons.filter((carton) => isLiveCarton(carton) && !hasLabel(carton));
 }
 
-/** Cách gọi một thùng ở cột trạng thái (SPEC §3). `null` = thùng đã loại / trạng thái lạ: dùng trạng thái chung. */
-export type CartonPhase = "toCheck" | "lpnScanned" | "checked" | "reprinted" | "needsReprint";
+/** Cách gọi một thùng ở cột trạng thái (SPEC 04/12 §6.1). `null` = thùng đã loại / trạng thái lạ: dùng trạng thái chung. */
+export type CartonPhase = "toCheck" | "checked" | "needsReprint";
 
 /**
- * Chữ trạng thái của thùng cho người kiểm: Chưa kiểm / Đã quét LPN — chờ quét nhãn / Đã kiểm / Đã in lại — quét lại nhãn /
- * Cần in lại nhãn (SPEC 02/12 §3). `status` của BE vẫn 4 giá trị; phần mới đến từ `labelVerified` và `needsReprint`.
+ * Chữ trạng thái của thùng cho người kiểm: Chưa kiểm / Đã kiểm / Cần in lại nhãn (BE-1, 04/12/2026; "Đã loại" là trạng thái
+ * chung của thùng loại). Không quét nên không còn "Đã quét LPN"; thùng chưa qua "Đã kiểm thùng" (To Check, hoặc Checked
+ * của bản cũ — chỉ còn trong lịch sử) là "Chưa kiểm"; Labeled là "Đã kiểm".
  */
 export function cartonPhase(carton: Carton): CartonPhase | null {
   if (carton.status === CARTON_STATUS.REMOVED || carton.status === "Unknown") return null;
   if (carton.needsReprint) return "needsReprint";
-  if (carton.status === CARTON_STATUS.TO_CHECK) return "toCheck";
-  if (carton.status === CARTON_STATUS.CHECKED) return "lpnScanned";
-  return carton.labelVerified ? "checked" : "reprinted";
+  return carton.status === CARTON_STATUS.LABELED ? "checked" : "toCheck";
 }
 
 /** Thùng đã có nhãn, chưa loại, chưa vào shipment — thứ `shipping-labels` in khi không chọn thùng (SPEC §3). */

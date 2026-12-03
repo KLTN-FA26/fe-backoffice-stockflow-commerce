@@ -12,16 +12,21 @@ import { FULFILLMENT_PACKAGE_PERMISSIONS, FULFILLMENT_PACKING_PERMISSIONS } from
 
 import { registerMockRoute } from "./mock-adapter";
 import {
-  checkMockCarton,
   findMockCarton,
   issueMockLabels,
+  markMockPrinted,
   planMockCompletion,
+  previewMockCode,
+  printMockSet,
   removeMockCarton,
   reprintMockCarton,
-  verifyMockLabel,
 } from "./mock-carton-check-session";
 import { PackError } from "./mock-pack-error";
-import { mockPackingSheetPdf, mockShippingLabelsPdf } from "./mock-shipping-labels-pdf";
+import {
+  mockPackingSheetPdf,
+  mockPrintSetPdf,
+  mockShippingLabelsPdf,
+} from "./mock-shipping-labels-pdf";
 import { builtCheckSessions, getCheckSession } from "./mock-routes-carton-check-store";
 import {
   omitUndefined,
@@ -74,7 +79,8 @@ const WORKABLE = ["READY_TO_FULFILL", "PICKING", "PARTIALLY_FULFILLED"];
 const QUEUED = ["PENDING", "IN_PROGRESS"];
 const SELECTION_MAX = 500;
 const LPN_MAX = 30;
-const LABEL_CODE_MAX = 60;
+/** BE `ScanPreviews.MAX_CODE_LENGTH`. */
+const SCAN_CODE_MAX = 64;
 const REPRINT_REASONS = ["TORN", "LOST", "UNREADABLE", "SPEC_CHANGED", "OTHER"];
 
 type Failure = ReturnType<typeof beError>;
@@ -327,41 +333,11 @@ function registerSessionWrites(): void {
     return beOk(view(ctx));
   });
 
-  registerMockRoute("POST", `${TASK}/carton-checks`, (config) =>
-    write(config, (ctx) => {
-      const lpn = readString(parseJsonBody(config.data).lpn);
-      if (!lpn.trim() || lpn.length > LPN_MAX) {
-        return beError(400, "VALIDATION_FAILED", "Invalid request data", [
-          { field: "lpn", message: "must not be blank", code: "NotBlank" },
-        ]);
-      }
-      checkMockCarton(ctx.session, lpn, new Date().toISOString());
-      return beOk(view(ctx));
-    }),
-  );
-
   registerMockRoute("POST", `${TASK}/carton-labels`, (config) =>
     write(config, (ctx) => {
       const lpns = selectionOf(config);
       if (!Array.isArray(lpns)) return lpns;
       issueMockLabels(ctx.session, lpns, specsOf(ctx.session), new Date().toISOString());
-      return beOk(view(ctx));
-    }),
-  );
-
-  // Mục 6 (SPEC 02/12 §3): ô dưới của trạm kiểm — ghép LPN với mã nhãn vận chuyển
-  registerMockRoute("POST", `${TASK}/carton-label-scans`, (config) =>
-    write(config, (ctx) => {
-      const body = parseJsonBody(config.data);
-      const lpn = readString(body.lpn);
-      const labelCode = readString(body.labelCode);
-      const invalid = (field: string, message: string) =>
-        beError(400, "VALIDATION_FAILED", "Invalid request data", [{ field, message }]);
-      if (!lpn.trim() || lpn.length > LPN_MAX) return invalid("lpn", "must not be blank");
-      if (!labelCode.trim() || labelCode.length > LABEL_CODE_MAX) {
-        return invalid("labelCode", "must not be blank");
-      }
-      verifyMockLabel(ctx.session, lpn, labelCode, new Date().toISOString());
       return beOk(view(ctx));
     }),
   );
@@ -407,7 +383,7 @@ function registerCartonWrites(): void {
     }),
   );
 
-  // BE: nhãn giao hàng dạng PDF (mỗi thùng một trang). Chỉ cần packing:READ; không đổi gì ở BE.
+  // BE: nhãn giao hàng dạng PDF (mỗi thùng một trang). Chỉ cần packing:READ; BE-1 ghi lần in trên từng thùng.
   // Mục 6 (SPEC 02/12 §3): không body = mọi thùng đã có nhãn, chưa loại, chưa vào shipment; có `lpns` = đúng các thùng đó
   // (kể cả thùng đã vào shipment, để in lại); thùng chưa có nhãn → LABEL_NOT_PRINTED.
   registerMockRoute("POST", `${TASK}/shipping-labels`, async (config) => {
@@ -437,6 +413,8 @@ function registerCartonWrites(): void {
           `No carton of order ${ctx.order.orderNumber} has a label to print`,
         );
       }
+      // BE-1: lần in được ghi trên từng thùng (thùng hết "Cần in lại nhãn")
+      markMockPrinted(chosen, new Date().toISOString());
       return {
         status: 200,
         data: mockShippingLabelsPdf(ctx.order, chosen),
@@ -448,6 +426,65 @@ function registerCartonWrites(): void {
     } catch (error) {
       return asFailure(error);
     }
+  });
+
+  // BE-1 "In bộ mẫu in": MỘT PDF = nhãn từng thùng + bảng "In toàn bộ"; phát nhãn thiếu rồi ghi lần in. packing:UPDATE, KHÔNG
+  // kiểm người bắt đầu; phiên chưa bắt đầu / đã huỷ hoặc đơn không còn ở khâu kho → PACK_STATE_CONFLICT.
+  registerMockRoute("POST", `${TASK}/print-set`, async (config) => {
+    const ctx = await load(config, WORK, true);
+    if (failed(ctx)) return ctx;
+    const { task, order, session, actor } = ctx;
+    if (task.packStatus === "PENDING" || task.packStatus === "CANCELLED") {
+      return beError(
+        409,
+        "PACK_STATE_CONFLICT",
+        task.packStatus === "PENDING"
+          ? `Start the check of order ${order.orderNumber} first`
+          : `The check of order ${order.orderNumber} was cancelled with its order`,
+      );
+    }
+    const blocked = await requireOrderWorkable(ctx);
+    if (blocked) return blocked;
+    try {
+      const printed = printMockSet(
+        session,
+        specsOf(session),
+        new Date().toISOString(),
+        await userName(actor.userId),
+      );
+      return {
+        status: 200,
+        data: mockPrintSetPdf(order, printed),
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename="bo-mau-in-${order.orderNumber}.pdf"`,
+        },
+      };
+    } catch (error) {
+      return asFailure(error);
+    }
+  });
+
+  // BE-1 "Thử quét": chỉ đọc — không ghi gì, không khoá. packages:READ.
+  registerMockRoute("GET", `${TASK}/scan-preview`, async (config) => {
+    const ctx = await load(config, READ_QUEUE, false);
+    if (failed(ctx)) return ctx;
+    const code = readString(readParams(config).code).trim();
+    if (!code || code.length > SCAN_CODE_MAX) {
+      return beError(400, "VALIDATION_FAILED", "Invalid request data", [
+        { field: "code", message: "must be between 1 and 64 characters" },
+      ]);
+    }
+    const { session } = ctx;
+    return beOk(
+      omitUndefined(
+        previewMockCode(
+          session,
+          code,
+          (shipmentId) => session.shipments.find((s) => s.shipmentId === shipmentId)?.code,
+        ),
+      ),
+    );
   });
 
   // Phiếu cả phiên (LPN | mã nhãn vận chuyển). Đường dẫn chưa có trong SPEC §3 — BE xác nhận.
@@ -526,7 +563,12 @@ function registerCompletion(): void {
         requestId,
       };
       session.shipments.push(shipment);
-      plan.cartons.forEach((carton) => (carton.shipmentId = shipment.shipmentId));
+      // BE-1: thùng To Check → Labeled ("Đã kiểm thùng", việc in là việc kiểm); `checkedAt` đặt khi chưa ai quét
+      plan.cartons.forEach((carton) => {
+        carton.status = "LABELED";
+        carton.checkedAt ??= now;
+        carton.shipmentId = shipment.shipmentId;
+      });
       if (!plan.partial) {
         task.packStatus = "COMPLETED";
         task.packedAt = now;
