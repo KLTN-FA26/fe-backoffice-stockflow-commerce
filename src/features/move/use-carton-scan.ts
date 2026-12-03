@@ -23,7 +23,7 @@ const unverified = (lpn: string): ScannedCarton => ({
  * Danh sách thùng của một lệnh chuyển (docs 11 §4.1 bước 1). Mỗi LPN quét được tra `GET /inventory/stock-packages/{lpn}`
  * rồi mới thêm; thùng giữ cho đơn (BR-05), không In Stock (BR-04) hoặc ở kho khác (BR-01) bị báo đỏ và KHÔNG thêm.
  * Không có quyền tra (`canLookup` false) → thêm thẳng LPN, BE kiểm khi gửi. `onChange` nhận danh sách mới sau mỗi lần
- * thêm / bỏ — form giữ `lpns` theo nó.
+ * thêm / bỏ.
  */
 export function useCartonScan({
   prefix,
@@ -32,7 +32,7 @@ export function useCartonScan({
 }: {
   prefix: string;
   canLookup: boolean;
-  onChange: (cartons: ScannedCarton[]) => void;
+  onChange?: (cartons: ScannedCarton[]) => void;
 }) {
   const [cartons, setCartons] = useState<ScannedCarton[]>([]);
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
@@ -43,50 +43,47 @@ export function useCartonScan({
   const apply = (next: ScannedCarton[]) => {
     latest.current = next;
     setCartons(next);
-    onChange(next);
+    onChange?.(next);
+  };
+  const reject = (tone: ScanFeedback["tone"], text: string) => {
+    setFeedback({ tone, text });
+    return false;
   };
   const has = (lpn: string) => latest.current.some((row) => row.lpn === lpn);
   const full = () => latest.current.length >= MOVE_LIMITS.lpnsMax;
 
-  /** Thêm một thùng đã tra (vd từ bộ tìm) — cùng luật với quét. */
-  const add = (carton: Carton) => {
+  /** Thêm một thùng đã tra (vd từ bộ tìm) — cùng luật với quét. Trả `true` khi thùng vào danh sách. */
+  const add = (carton: Carton): boolean => {
     const problem = cartonProblem(carton, prefix);
-    if (problem) return setFeedback({ tone: "danger", text: problem });
+    if (problem) return reject("danger", problem);
     const lpn = normalizeLpn(carton.lpn);
-    if (has(lpn)) {
-      return setFeedback({ tone: "info", text: MOVE_MESSAGES.duplicate(lpn) });
-    }
-    if (full()) {
-      return setFeedback({ tone: "danger", text: MOVE_MESSAGES.tooManyCartons });
-    }
+    if (has(lpn)) return reject("info", MOVE_MESSAGES.duplicate(lpn));
+    if (full()) return reject("danger", MOVE_MESSAGES.tooManyCartons);
     apply([...latest.current, toScanned(carton)]);
     setFeedback({ tone: "positive", text: MOVE_MESSAGES.scanned(lpn) });
+    return true;
   };
 
-  const scan = async (raw: string) => {
+  /** Tra một LPN rồi thêm (nhập tay / chọn ở ô LPN). Trả `true` khi thùng vào danh sách. */
+  const scan = async (raw: string): Promise<boolean> => {
     const lpn = normalizeLpn(raw);
-    if (lpn.length > MOVE_LIMITS.lpnLength) {
-      return setFeedback({ tone: "danger", text: MOVE_MESSAGES.lpnLength });
-    }
-    if (has(lpn)) {
-      return setFeedback({ tone: "info", text: MOVE_MESSAGES.duplicate(lpn) });
-    }
+    if (lpn.length > MOVE_LIMITS.lpnLength) return reject("danger", MOVE_MESSAGES.lpnLength);
+    if (has(lpn)) return reject("info", MOVE_MESSAGES.duplicate(lpn));
     if (!canLookup) {
-      if (full()) {
-        return setFeedback({ tone: "danger", text: MOVE_MESSAGES.tooManyCartons });
-      }
+      if (full()) return reject("danger", MOVE_MESSAGES.tooManyCartons);
       apply([...latest.current, unverified(lpn)]);
-      return setFeedback({ tone: "info", text: MOVE_MESSAGES.addedUnverified(lpn) });
+      setFeedback({ tone: "info", text: MOVE_MESSAGES.addedUnverified(lpn) });
+      return true;
     }
     setPending(true);
     try {
-      add(await getCarton(lpn));
+      return add(await getCarton(lpn));
     } catch (error: unknown) {
       const missing = error instanceof ApiError && error.status === 404;
-      setFeedback({
-        tone: "danger",
-        text: missing ? MOVE_MESSAGES.notFound(lpn) : MOVE_MESSAGES.lookupFailed(lpn),
-      });
+      return reject(
+        "danger",
+        missing ? MOVE_MESSAGES.notFound(lpn) : MOVE_MESSAGES.lookupFailed(lpn),
+      );
     } finally {
       setPending(false);
     }

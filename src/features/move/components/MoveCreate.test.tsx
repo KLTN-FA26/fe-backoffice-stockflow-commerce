@@ -4,14 +4,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PUTAWAY_DETAIL_LABELS } from "@/constants";
-import {
-  MOVE_API,
-  MOVE_ERROR_MESSAGES,
-  MOVE_LABELS,
-  MOVE_MESSAGES,
-  MOVE_SUGGESTION_LIST_LABELS,
-} from "@/constants/move";
+import { MOVE_API, MOVE_ERROR_MESSAGES, MOVE_LABELS, MOVE_MESSAGES } from "@/constants/move";
 import {
   INVENTORY_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -43,8 +36,6 @@ vi.mock("next/navigation", () => ({
 const server = setupServer();
 const moveUrl = moveEndpoint(MOVE_API.move);
 const cartonUrl = moveEndpoint("/inventory/stock-packages/:lpn");
-const cartonsUrl = moveEndpoint(MOVE_API.cartons);
-const suggestionsUrl = moveEndpoint(MOVE_API.binSuggestions);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const stockUpdate = INVENTORY_PERMISSIONS.stockUpdate;
 const cartonRead = STOCK_PACKAGE_PERMISSIONS.read;
@@ -80,12 +71,11 @@ function cartons(table: Record<string, Record<string, unknown>>) {
   });
 }
 
-/** GET …/bin-suggestions (BE #412): ghi lại LPN của từng lần hỏi (`lpn` lặp lại trên query). */
-function suggestionsReply(reply: (lpns: string[]) => unknown, asked: string[][] = []) {
-  return http.get(suggestionsUrl, ({ request }) => {
-    const lpns = new URL(request.url).searchParams.getAll("lpn");
-    asked.push(lpns);
-    return HttpResponse.json({ success: true, data: reply(lpns) });
+/** GET /inventory/stock-packages (lựa chọn của ô LPN): trả `items`, ghi lại `q` của từng lần hỏi. */
+function cartonOptions(items: Record<string, unknown>[] = [], asked: (string | null)[] = []) {
+  return http.get(moveEndpoint("/inventory/stock-packages"), ({ request }) => {
+    asked.push(new URL(request.url).searchParams.get("q"));
+    return HttpResponse.json({ success: true, data: { items, totalElements: items.length } });
   });
 }
 
@@ -112,14 +102,10 @@ beforeEach(() => {
   localStorage.clear();
   setMoveTestActor();
   server.use(
-    // Trước `/stock-packages/:lpn`: MSW lấy handler khớp đầu tiên. Mặc định không có bin gợi ý.
-    suggestionsReply(() => ({ suggestions: [], overflowAreas: [] })),
+    // Danh sách thùng cho ô LPN (mặc định rỗng — nhập tay "Dùng LPN …")
+    cartonOptions(),
     movePermissions([stockUpdate, cartonRead]),
     cartons({ [LPN_1]: carton(LPN_1), [LPN_2]: carton(LPN_2, { locationCode: "HCM-A01-1-B" }) }),
-    // Bộ tìm thùng gọi khi gõ; mặc định không có gì
-    http.get(cartonsUrl, () =>
-      HttpResponse.json({ success: true, data: { items: [], hasNext: false } }),
-    ),
   );
 });
 afterEach(() => {
@@ -129,31 +115,60 @@ afterEach(() => {
 afterAll(() => server.close());
 
 const submit = () => screen.getByRole("button", { name: MOVE_LABELS.submit });
-const scanInput = () => screen.getByLabelText(MOVE_LABELS.scan);
-const destination = () => screen.getByRole("combobox", { name: MOVE_LABELS.toLocationScan });
-const cartonList = () => screen.getByRole("region", { name: MOVE_LABELS.cartonsTitle });
+/** Ô LPN của dòng trống cuối bảng (combobox). */
+const lpnInputs = () => screen.queryAllByPlaceholderText(MOVE_LABELS.lpnPick);
+/** Dòng có thùng = dòng có radio chọn cho bản đồ (dòng trống không có). */
+const cartonRows = () => screen.queryAllByRole("radio");
+const destination = (lpn: string) =>
+  screen.getByRole("combobox", { name: MOVE_LABELS.toLocationFor(lpn) });
+/** Dòng của bảng lệnh có LPN này. */
+const row = (lpn: string) => {
+  const found = screen.getByText(lpn).closest("tr");
+  if (!found) throw new Error(`no row for ${lpn}`);
+  return found;
+};
 
-/** Trang tạo lệnh di chuyển (`moves/create`): bảng lệnh 2 bước + bản đồ chọn đích. */
+/** Trang tạo lệnh di chuyển (`moves/create`): bảng lệnh, mỗi dòng một thùng + một đích; luôn có sẵn một dòng trống. */
 async function openMove(destinationMap?: DestinationMap) {
   renderMove(<MoveCreatePage destinationMap={destinationMap} />);
-  await screen.findByLabelText(MOVE_LABELS.scan);
+  await screen.findByPlaceholderText(MOVE_LABELS.lpnPick);
 }
 
-/** Bộ tìm thùng thu gọn mặc định — mở trước khi gõ. */
-async function openFinder() {
-  await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.finderToggle }));
-}
-
+/** Nhập tay một LPN vào dòng trống (bấm "+" nếu chưa có), chọn "Dùng LPN …". */
 async function scan(lpn: string) {
-  await userEvent.type(scanInput(), `${lpn}{Enter}`);
+  if (lpnInputs().length === 0)
+    await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.addRow }));
+  const input = lpnInputs().at(-1);
+  if (!input) throw new Error("no empty LPN row");
+  await userEvent.type(input, lpn);
+  await userEvent.click(
+    await screen.findByRole("option", { name: MOVE_LABELS.lpnUse(lpn.trim().toUpperCase()) }),
+  );
 }
 
-async function scanAndPick(lpns: string[], to = "HCM-PACK01") {
+async function scanAll(lpns: string[]) {
   for (const lpn of lpns) {
     await scan(lpn);
-    await within(cartonList()).findByText(lpn);
+    await screen.findByText(lpn);
   }
-  if (to) await userEvent.type(destination(), to);
+}
+
+async function setTo(lpn: string, code: string) {
+  await userEvent.clear(destination(lpn));
+  if (code) await userEvent.type(destination(lpn), code);
+  await userEvent.keyboard("{Escape}");
+}
+
+function recordMoves(reply: (body: Record<string, unknown>) => Response = moved) {
+  const sent: Record<string, unknown>[] = [];
+  server.use(
+    http.post(moveUrl, async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      sent.push(body);
+      return reply(body);
+    }),
+  );
+  return sent;
 }
 
 function PermissionsReady() {
@@ -171,7 +186,7 @@ describe("move form — permission gate", () => {
     );
     expect(await screen.findByText("permissions-ready")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: MOVE_LABELS.createAria })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(MOVE_LABELS.scan)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(MOVE_LABELS.lpnPick)).not.toBeInTheDocument();
   });
 });
 
@@ -187,19 +202,20 @@ describe("move create — page entry", () => {
 });
 
 describe("move form — scan cartons by LPN (docs 11 §4.1)", () => {
-  it("shows SKU, lot, count and current location of each scanned carton; no source / quantity field", async () => {
+  it("each scanned carton is a row: SKU, lot, count, where it is, and its own destination", async () => {
     await openMove();
+    expect(cartonRows()).toHaveLength(0);
     await scan(LPN_1.toLowerCase());
-    const row = (await within(cartonList()).findByText(LPN_1)).closest("li");
-    expect(row).not.toBeNull();
-    // Một dòng hai tầng: SKU · lô · số cái, bên phải vị trí đang nằm
-    expect(row).toHaveTextContent(
-      `SOFA-3S-GREY · ${MOVE_LABELS.lotOf("LOT-7")} · ${MOVE_LABELS.pieces(10)}`,
-    );
-    expect(within(row as HTMLElement).getByText("HCM-A01-1-A")).toBeInTheDocument();
+    await screen.findByText(LPN_1);
+    const line = within(row(LPN_1));
+    expect(line.getByText("SOFA-3S-GREY")).toBeInTheDocument();
+    expect(line.getByText(MOVE_LABELS.lotOf("LOT-7"))).toBeInTheDocument();
+    expect(line.getByText("10")).toBeInTheDocument();
+    expect(line.getByText("HCM-A01-1-A")).toBeInTheDocument();
+    expect(destination(LPN_1)).toHaveValue("");
     expect(screen.queryByLabelText(/Số lượng/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Từ vị trí/)).not.toBeInTheDocument();
-    expect(scanInput()).toHaveValue("");
+    // Dòng trống đã thành dòng thùng
+    expect(lpnInputs()).toHaveLength(0);
   });
 
   it.each([
@@ -215,19 +231,22 @@ describe("move form — scan cartons by LPN (docs 11 §4.1)", () => {
     await openMove();
     await scan(LPN_1);
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(within(cartonList()).queryByText(LPN_1)).not.toBeInTheDocument();
-    expect(within(cartonList()).getByText(MOVE_LABELS.cartonsEmpty)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: MOVE_LABELS.toLocationFor(LPN_1) })).toBeNull();
+    // Bị từ chối → vẫn là dòng trống, lý do dưới ô LPN
+    expect(cartonRows()).toHaveLength(0);
+    expect(lpnInputs()).toHaveLength(1);
   });
 
   it("an unknown LPN is not added; the same carton twice stays once", async () => {
     await openMove();
     await scan("LPN-NOPE");
     expect(await screen.findByText(MOVE_MESSAGES.notFound("LPN-NOPE"))).toBeInTheDocument();
-    await scan(LPN_1);
-    await within(cartonList()).findByText(LPN_1);
+    await scanAll([LPN_1]);
     await scan(LPN_1);
     expect(await screen.findByText(MOVE_MESSAGES.duplicate(LPN_1))).toBeInTheDocument();
-    expect(within(cartonList()).getAllByText(LPN_1)).toHaveLength(1);
+    expect(
+      screen.getAllByRole("combobox", { name: MOVE_LABELS.toLocationFor(LPN_1) }),
+    ).toHaveLength(1);
   });
 
   it("without inventory-stock-packages:READ the LPN is added unchecked, the BE checks it on send", async () => {
@@ -241,70 +260,108 @@ describe("move form — scan cartons by LPN (docs 11 §4.1)", () => {
     );
     await openMove();
     await scan(LPN_1);
-    expect(await screen.findByText(MOVE_MESSAGES.addedUnverified(LPN_1))).toBeInTheDocument();
-    expect(within(cartonList()).getByText(MOVE_LABELS.unverified)).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: MOVE_LABELS.finderTitle })).not.toBeInTheDocument();
+    // Thêm thẳng thành dòng (chưa tra) — dòng ghi "chưa tra được thùng"
+    await screen.findByText(LPN_1);
+    expect(within(row(LPN_1)).getByText(MOVE_LABELS.unverified)).toBeInTheDocument();
     expect(looked).not.toHaveBeenCalled();
   });
 
-  it("removes a carton from the list", async () => {
+  it("removes a row", async () => {
     await openMove();
-    await scanAndPick([LPN_1, LPN_2]);
+    await scanAll([LPN_1, LPN_2]);
     await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.remove(LPN_1) }));
-    expect(within(cartonList()).queryByText(LPN_1)).not.toBeInTheDocument();
-    expect(within(cartonList()).getByText(LPN_2)).toBeInTheDocument();
+    expect(screen.queryByText(LPN_1)).not.toBeInTheDocument();
+    expect(screen.getByText(LPN_2)).toBeInTheDocument();
   });
 });
 
-describe("move form — submit", () => {
-  it("sends only { requestId, lpns, toLocation } and shows each carton's new place", async () => {
-    const sent = vi.fn();
-    server.use(
-      http.post(moveUrl, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        sent(body);
-        return moved(body);
-      }),
-    );
+describe("move form — one BE move per destination (docs 11 BR-07)", () => {
+  it("rows with the same destination go in one move; the moved rows leave the table", async () => {
+    const sent = recordMoves();
     await openMove();
-    await scanAndPick([LPN_1, LPN_2], "hcm-pack01");
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "hcm-pack01");
+    await setTo(LPN_2, "HCM-PACK01");
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
     expect(await screen.findByText(MOVE_LABELS.resultSummary(2, "HCM-PACK01"))).toBeInTheDocument();
-    expect(sent).toHaveBeenCalledTimes(1);
-    expect(sent.mock.calls[0]?.[0]).toEqual({
-      requestId: expect.stringMatching(UUID),
-      lpns: [LPN_1, LPN_2],
-      toLocation: "HCM-PACK01",
-    });
-    // Sẵn sàng cho lệnh kế tiếp
-    expect(within(cartonList()).getByText(MOVE_LABELS.cartonsEmpty)).toBeInTheDocument();
-    expect(destination()).toHaveValue("");
+    expect(sent).toEqual([
+      { requestId: expect.stringMatching(UUID), lpns: [LPN_1, LPN_2], toLocation: "HCM-PACK01" },
+    ]);
+    // Chuyển xong hết → bảng còn lại một dòng trống để nhập tiếp
+    expect(cartonRows()).toHaveLength(0);
+    expect(lpnInputs()).toHaveLength(1);
   });
 
-  it("blocks a destination where a carton already is (BE 422), and one outside the tab warehouse", async () => {
-    const sent = vi.fn();
-    server.use(
-      http.post(moveUrl, async ({ request }) => {
-        sent(await request.json());
-        return failure(500, "UNEXPECTED");
-      }),
+  it("two destinations → two moves, each with its own cartons and requestId", async () => {
+    const sent = recordMoves();
+    await openMove();
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-PACK01");
+    await setTo(LPN_2, "HCM-A02-1-A");
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await userEvent.click(submit());
+    expect(
+      await screen.findByText(MOVE_LABELS.resultSummary(1, "HCM-A02-1-A")),
+    ).toBeInTheDocument();
+    expect(screen.getByText(MOVE_LABELS.resultSummary(1, "HCM-PACK01"))).toBeInTheDocument();
+    expect(sent.map(({ lpns, toLocation }) => ({ lpns, toLocation }))).toEqual([
+      { lpns: [LPN_1], toLocation: "HCM-PACK01" },
+      { lpns: [LPN_2], toLocation: "HCM-A02-1-A" },
+    ]);
+    expect(sent[0]?.requestId).not.toBe(sent[1]?.requestId);
+  });
+
+  it("one destination refused: the others still move, the refused rows stay flagged with the reason", async () => {
+    recordMoves((body) =>
+      body.toLocation === "HCM-A02-1-A" ? failure(422, "CARTON_DOES_NOT_FIT_BIN") : moved(body),
     );
     await openMove();
-    await scanAndPick([LPN_1], "HCM-A01-1-A");
-    expect(await screen.findByText(MOVE_MESSAGES.alreadyThere(LPN_1))).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-PACK01");
+    await setTo(LPN_2, "HCM-A02-1-A");
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await userEvent.click(submit());
+    expect(await screen.findByText(MOVE_LABELS.resultSummary(1, "HCM-PACK01"))).toBeInTheDocument();
+    expect(
+      screen.getByText(MOVE_LABELS.failedGroup(1, "HCM-A02-1-A", MOVE_ERROR_MESSAGES.doesNotFit)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(LPN_1)).not.toBeInTheDocument();
+    expect(row(LPN_2)).toHaveAttribute("data-flagged", "true");
+    expect(within(row(LPN_2)).getByText(MOVE_ERROR_MESSAGES.doesNotFit)).toBeInTheDocument();
+    // Đổi đích thì lỗi cũ không còn bám dòng
+    await setTo(LPN_2, "HCM-A03-2-B");
+    expect(row(LPN_2)).not.toHaveAttribute("data-flagged");
+  });
 
-    await userEvent.clear(destination());
-    await userEvent.type(destination(), "HN-PACK01");
-    expect(await screen.findByText(MOVE_MESSAGES.otherWarehouse("HCM"))).toBeInTheDocument();
+  it("blocks a row whose destination is where the carton is, or outside the tab warehouse, or empty", async () => {
+    const sent = recordMoves();
+    await openMove();
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-A01-1-A");
+    expect(within(row(LPN_1)).getByText(MOVE_MESSAGES.alreadyHere)).toBeInTheDocument();
     expect(submit()).toBeDisabled();
-    expect(sent).not.toHaveBeenCalled();
+    await setTo(LPN_1, "HN-PACK01");
+    expect(within(row(LPN_1)).getByText(MOVE_MESSAGES.otherWarehouse("HCM"))).toBeInTheDocument();
+    await setTo(LPN_1, "HCM-PACK01");
+    // LPN_2 chưa có đích → chưa gửi được
+    expect(submit()).toBeDisabled();
+    expect(sent).toEqual([]);
+  });
+
+  it("applies one row's destination to every row that has none", async () => {
+    await openMove();
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-PACK01");
+    await userEvent.click(
+      screen.getByRole("button", { name: MOVE_LABELS.applyToEmpty("HCM-PACK01") }),
+    );
+    expect(destination(LPN_2)).toHaveValue("HCM-PACK01");
+    await waitFor(() => expect(submit()).toBeEnabled());
   });
 
   it("no carton → nothing to send", async () => {
     await openMove();
-    await userEvent.type(destination(), "HCM-PACK01");
     expect(submit()).toBeDisabled();
   });
 });
@@ -321,16 +378,18 @@ describe("move form — BE errors in Vietnamese", () => {
   ])("%s", async (code, status, message) => {
     server.use(http.post(moveUrl, () => failure(status, code)));
     await openMove();
-    await scanAndPick([LPN_1]);
+    await scanAll([LPN_1]);
+    await setTo(LPN_1, "HCM-PACK01");
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(
+      await screen.findByText(MOVE_LABELS.failedGroup(1, "HCM-PACK01", message)),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/English server message/)).not.toBeInTheDocument();
-    // Danh sách thùng còn nguyên sau khi bị từ chối
-    expect(within(cartonList()).getByText(LPN_1)).toBeInTheDocument();
+    expect(screen.getByText(LPN_1)).toBeInTheDocument();
   });
 
-  it("flags the carton the BE named (details.lpn)", async () => {
+  it("names the carton the BE named (details.lpn)", async () => {
     server.use(
       http.post(moveUrl, () =>
         HttpResponse.json(
@@ -345,67 +404,62 @@ describe("move form — BE errors in Vietnamese", () => {
       ),
     );
     await openMove();
-    await scanAndPick([LPN_1, LPN_2]);
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-PACK01");
+    await setTo(LPN_2, "HCM-PACK01");
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
+    const detail = `${LPN_2}: ${MOVE_ERROR_MESSAGES.cartonHeld}`;
     expect(
-      await screen.findByText(`${LPN_2}: ${MOVE_ERROR_MESSAGES.cartonHeld}`),
+      await screen.findByText(MOVE_LABELS.failedGroup(2, "HCM-PACK01", detail)),
     ).toBeInTheDocument();
-    const rows = within(cartonList()).getAllByRole("listitem");
-    const flagged = rows.filter((row) => row.getAttribute("data-invalid") === "true");
-    expect(flagged).toHaveLength(1);
-    expect(flagged[0]).toHaveTextContent(LPN_2);
+    expect(row(LPN_2)).toHaveAttribute("data-flagged", "true");
   });
 });
 
 describe("move form — idempotency key", () => {
-  it("retries the same cartons under the same requestId, a changed list under a new one", async () => {
-    const ids: string[] = [];
-    server.use(
-      http.post(moveUrl, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        ids.push(String(body.requestId));
-        return failure(500, "INTERNAL_ERROR");
-      }),
-    );
+  it("retries an unchanged destination under the same requestId, a changed one under a new one", async () => {
+    const sent = recordMoves(() => failure(500, "INTERNAL_ERROR"));
     await openMove();
-    await scanAndPick([LPN_1, LPN_2]);
+    await scanAll([LPN_1, LPN_2]);
+    await setTo(LPN_1, "HCM-PACK01");
+    await setTo(LPN_2, "HCM-PACK01");
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
-    await screen.findByText(MOVE_ERROR_MESSAGES.server);
+    await screen.findByText(MOVE_LABELS.failedTitle);
     await userEvent.click(submit());
-    await waitFor(() => expect(ids).toHaveLength(2));
-    expect(ids[1]).toBe(ids[0]);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.requestId).toBe(sent[0]?.requestId);
 
     await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.remove(LPN_2) }));
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
-    await waitFor(() => expect(ids).toHaveLength(3));
-    expect(ids[2]).not.toBe(ids[0]);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent[2]?.requestId).not.toBe(sent[0]?.requestId);
   });
 
   it("after IDEMPOTENCY_KEY_REUSED the next send carries a fresh requestId", async () => {
-    const ids: string[] = [];
-    server.use(
-      http.post(moveUrl, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        ids.push(String(body.requestId));
-        return ids.length === 1 ? failure(422, "IDEMPOTENCY_KEY_REUSED") : moved(body);
-      }),
+    const sent = recordMoves((body) =>
+      sent.length === 1 ? failure(422, "IDEMPOTENCY_KEY_REUSED") : moved(body),
     );
     await openMove();
-    await scanAndPick([LPN_1]);
+    await scanAll([LPN_1]);
+    await setTo(LPN_1, "HCM-PACK01");
     await waitFor(() => expect(submit()).toBeEnabled());
     await userEvent.click(submit());
-    expect(await screen.findByText(MOVE_ERROR_MESSAGES.idempotencyReused)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        MOVE_LABELS.failedGroup(1, "HCM-PACK01", MOVE_ERROR_MESSAGES.idempotencyReused),
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(submit());
-    await waitFor(() => expect(ids).toHaveLength(2));
-    expect(ids[1]).not.toBe(ids[0]);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.requestId).not.toBe(sent[0]?.requestId);
   });
 });
 
-describe("move form — destination suggestions and carton finder", () => {
-  it("suggests usable places of the tab warehouse, without STAGING or where the cartons are", async () => {
+describe("move form — destination list (no bin suggestions)", () => {
+  it("a row's list: usable places of the tab warehouse, without STAGING or where that carton is", async () => {
     server.use(
       movePermissions([stockUpdate, cartonRead, WAREHOUSE_LOCATION_PERMISSIONS.read]),
       http.get(moveEndpoint(`/warehouses/${MOVE_TAB_WAREHOUSE.id}/layout`), () =>
@@ -434,10 +488,8 @@ describe("move form — destination suggestions and carton finder", () => {
       ),
     );
     await openMove();
-    await scan(LPN_1);
-    await within(cartonList()).findByText(LPN_1);
-    // Gõ mở danh sách gợi ý của combobox đích
-    await userEvent.type(destination(), "HCM");
+    await scanAll([LPN_1]);
+    await userEvent.type(destination(LPN_1), "HCM");
     await waitFor(() =>
       expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
         "HCM-A01-1-B",
@@ -446,41 +498,48 @@ describe("move form — destination suggestions and carton finder", () => {
     );
   });
 
-  it("finds a SKU's cartons in the tab warehouse and adds one; a held carton cannot be added", async () => {
+  it("does not ask the BE for bin suggestions — moves only record from where to where", async () => {
+    const asked = vi.fn();
     server.use(
-      http.get(cartonsUrl, ({ request }) => {
-        const params = new URL(request.url).searchParams;
-        expect(params.get("sku")).toBe("SOFA-3S-GREY");
-        expect(params.get("status")).toBe("IN_STOCK");
-        return HttpResponse.json({
-          success: true,
-          data: {
-            items: [
-              carton(LPN_1),
-              carton(LPN_2, { reserved: 3 }),
-              carton("LPN-HN-1", { locationCode: "HN-A01-1-A" }),
-            ],
-            hasNext: false,
-          },
-        });
+      http.get(moveEndpoint(MOVE_API.binSuggestions), () => {
+        asked();
+        return HttpResponse.json({ success: true, data: { suggestions: [] } });
       }),
     );
     await openMove();
-    await openFinder();
-    await userEvent.type(screen.getByLabelText(MOVE_LABELS.finderSearch), "sofa-3s-grey");
-    const finder = screen.getByRole("region", { name: MOVE_LABELS.finderTitle });
-    const add = await within(finder).findByRole("button", {
-      name: `${MOVE_LABELS.finderAdd} ${LPN_1}`,
-    });
-    expect(within(finder).queryByText("LPN-HN-1")).not.toBeInTheDocument();
-    expect(
-      within(finder).getByRole("button", { name: `${MOVE_LABELS.finderAdd} ${LPN_2}` }),
-    ).toBeDisabled();
-    await userEvent.click(add);
-    expect(within(cartonList()).getByText(LPN_1)).toBeInTheDocument();
-    expect(
-      within(finder).getByRole("button", { name: `${MOVE_LABELS.finderAdded} ${LPN_1}` }),
-    ).toBeDisabled();
+    await scanAll([LPN_1]);
+    await userEvent.type(destination(LPN_1), "H");
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe("move form — LPN combobox (Excel-like rows)", () => {
+  it("lists in-stock cartons of the tab warehouse; picking one turns the empty row into that carton", async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      cartonOptions([{ lpn: LPN_2, sku: "SOFA-3S-GREY", locationCode: "HCM-A01-1-B" }], asked),
+    );
+    await openMove();
+    const input = lpnInputs()[0];
+    if (!input) throw new Error("no empty LPN row");
+    await userEvent.type(input, "0002");
+    // Gõ → đợi ngừng gõ rồi tìm theo một phần LPN (q)
+    await waitFor(() => expect(asked).toContain("0002"));
+    await userEvent.click(await screen.findByRole("option", { name: new RegExp(LPN_2) }));
+    expect(await screen.findByText(LPN_2)).toBeInTheDocument();
+    expect(destination(LPN_2)).toBeInTheDocument();
+  });
+
+  it("the table always keeps one row; + adds empty rows and the last row cannot be removed", async () => {
+    await openMove();
+    expect(screen.queryByRole("button", { name: MOVE_LABELS.cancelRow })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: MOVE_LABELS.addRow }));
+    expect(lpnInputs()).toHaveLength(2);
+    const [first] = screen.getAllByRole("button", { name: MOVE_LABELS.cancelRow });
+    if (!first) throw new Error("no remove button");
+    await userEvent.click(first);
+    expect(lpnInputs()).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: MOVE_LABELS.cancelRow })).toBeNull();
   });
 });
 
@@ -491,175 +550,32 @@ describe("move form — destination map (docs 11 §4.1 bước 1–2)", () => {
     const map: DestinationMap = (props) => {
       seen.push(props);
       return (
-        <section aria-label="stub-map">
-          <button
-            type="button"
-            disabled={props.disabled}
-            onClick={() => props.onPick("HCM-PACK01")}
-          >
-            pick-pack
-          </button>
-        </section>
+        <button type="button" disabled={props.disabled} onClick={() => props.onPick("HCM-PACK01")}>
+          pick-pack
+        </button>
       );
     };
     return { map, last: () => seen.at(-1) };
   }
 
-  it("marks where the scanned cartons are, and a pick on the map fills the destination", async () => {
-    const sent = vi.fn();
-    server.use(
-      movePermissions([stockUpdate, cartonRead, WAREHOUSE_LOCATION_PERMISSIONS.read]),
-      http.get(moveEndpoint(`/warehouses/${MOVE_TAB_WAREHOUSE.id}/layout`), () =>
-        HttpResponse.json({
-          success: true,
-          data: {
-            shelves: [{ levels: [{ bins: [{ locationCode: "HCM-A01-1-A", usable: true }] }] }],
-            areas: [
-              { locationCode: "HCM-PACK01", usable: true, type: "PACKING" },
-              { locationCode: "HCM-STG01", usable: true, type: "STAGING" },
-            ],
-          },
-        }),
-      ),
-      http.post(moveUrl, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        sent(body);
-        return moved(body);
-      }),
-    );
+  it("works for the row being chosen: marks where its carton is, a pick fills it, then the next empty row", async () => {
     const stub = stubMap();
     await openMove(stub.map);
-    await scanAndPick([LPN_1, LPN_2], "");
-    await waitFor(() => expect(stub.last()?.marked).toEqual(["HCM-A01-1-A", "HCM-A01-1-B"]));
-    // Chỉ mã gợi ý được mới chọn được trên bản đồ: không khu tập kết, không nơi thùng đang nằm
-    await waitFor(() => expect([...(stub.last()?.pickable ?? [])]).toEqual(["HCM-PACK01"]));
-    expect(stub.last()?.value).toBe("");
+    expect(screen.getByText(MOVE_LABELS.mapIdle)).toBeInTheDocument();
+    expect(stub.last()?.disabled).toBe(true);
+    await scanAll([LPN_1, LPN_2]);
+    expect(screen.getByText(MOVE_LABELS.mapTarget(LPN_1))).toBeInTheDocument();
+    await waitFor(() => expect(stub.last()?.marked).toEqual(["HCM-A01-1-A"]));
+    expect(stub.last()?.suggested).toEqual([]);
+    expect(stub.last()?.pickable.has("HCM-A01-1-A")).toBe(false);
 
     await userEvent.click(screen.getByRole("button", { name: "pick-pack" }));
-    expect(destination()).toHaveValue("HCM-PACK01");
-    await waitFor(() => expect(stub.last()?.value).toBe("HCM-PACK01"));
-    await waitFor(() => expect(submit()).toBeEnabled());
-    await userEvent.click(submit());
-    await screen.findByText(MOVE_LABELS.resultSummary(2, "HCM-PACK01"));
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ toLocation: "HCM-PACK01" });
-  });
+    expect(destination(LPN_1)).toHaveValue("HCM-PACK01");
+    expect(screen.getByText(MOVE_LABELS.mapTarget(LPN_2))).toBeInTheDocument();
+    await waitFor(() => expect(stub.last()?.marked).toEqual(["HCM-A01-1-B"]));
 
-  it("scanning with the map open still reads every character of the LPN", async () => {
-    const stub = stubMap();
-    await openMove(stub.map);
-    await scan(LPN_1);
-    expect(await within(cartonList()).findByText(LPN_1)).toBeInTheDocument();
-  });
-});
-
-describe("move form — bin suggestions (BE #412, docs 11 BR-10)", () => {
-  const RANKED = {
-    suggestions: [
-      { locationCode: "HCM-A02-1-A", reason: "SAME_LOT", freeVolumeM3: 0.84, freeWeightKg: 120 },
-      { locationCode: "HCM-A03-2-B", reason: "EMPTY", freeVolumeM3: null, freeWeightKg: null },
-    ],
-  };
-  const suggestionList = () => screen.getByRole("region", { name: MOVE_LABELS.suggestionsTitle });
-
-  it("asks once for every scanned carton and lists the ranked bins with reason and free room", async () => {
-    const asked: string[][] = [];
-    server.use(suggestionsReply(() => RANKED, asked));
-    await openMove();
-    expect(within(suggestionList()).getByText(MOVE_LABELS.suggestionsIdle)).toBeInTheDocument();
-    await scanAndPick([LPN_2, LPN_1], "");
-    const list = suggestionList();
-    // Chip xếp hạng: mã bin, dòng nhỏ lý do · chỗ trống (thể tích · khối lượng)
-    const first = await within(list).findByRole("button", {
-      name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A02-1-A"),
-    });
-    expect(first).toHaveTextContent(`${PUTAWAY_DETAIL_LABELS.reason.SAME_LOT} · 0,84 m³ · 120 kg`);
-    expect(
-      within(list).getByRole("button", {
-        name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A03-2-B"),
-      }),
-    ).toHaveTextContent(PUTAWAY_DETAIL_LABELS.reason.EMPTY);
-    // Lần hỏi cuối mang cả hai thùng, sắp xếp — không hỏi khi danh sách rỗng
-    expect(asked.at(-1)).toEqual([LPN_1, LPN_2]);
-    expect(asked.every((lpns) => lpns.length > 0)).toBe(true);
-  });
-
-  it("choosing a suggestion fills the destination; the map gets the bins in rank order", async () => {
-    const sent = vi.fn();
-    const seen: DestinationMapProps[] = [];
-    server.use(
-      suggestionsReply(() => RANKED),
-      http.post(moveUrl, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        sent(body);
-        return moved(body);
-      }),
-    );
-    await openMove((props) => {
-      seen.push(props);
-      return null;
-    });
-    await scanAndPick([LPN_1], "");
-    await within(suggestionList()).findByText("HCM-A02-1-A");
-    await waitFor(() => expect(seen.at(-1)?.suggested).toEqual(["HCM-A02-1-A", "HCM-A03-2-B"]));
-    await userEvent.click(
-      screen.getByRole("button", { name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A03-2-B") }),
-    );
-    expect(destination()).toHaveValue("HCM-A03-2-B");
-    await waitFor(() => expect(submit()).toBeEnabled());
-    await userEvent.click(submit());
-    await screen.findByText(MOVE_LABELS.resultSummary(1, "HCM-A03-2-B"));
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ toLocation: "HCM-A03-2-B" });
-  });
-
-  it("no bin takes the cartons → the OVERFLOW areas are offered", async () => {
-    server.use(suggestionsReply(() => ({ suggestions: [], overflowAreas: ["HCM-OVERFLOW-1"] })));
-    await openMove();
-    await scanAndPick([LPN_1], "");
-    expect(
-      await within(suggestionList()).findByText(MOVE_LABELS.suggestionsNone),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      within(suggestionList()).getByRole("button", {
-        name: MOVE_LABELS.chooseOverflow("HCM-OVERFLOW-1"),
-      }),
-    );
-    expect(destination()).toHaveValue("HCM-OVERFLOW-1");
-  });
-
-  it("advisory only: a failed lookup says so and a typed destination still moves", async () => {
-    server.use(
-      http.get(suggestionsUrl, () => failure(500, "INTERNAL_ERROR")),
-      http.post(moveUrl, async ({ request }) =>
-        moved((await request.json()) as Record<string, unknown>),
-      ),
-    );
-    await openMove();
-    await scanAndPick([LPN_1], "HCM-PACK01");
-    expect(
-      await within(suggestionList()).findByText(MOVE_LABELS.suggestionsUnavailable),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(submit()).toBeEnabled());
-    await userEvent.click(submit());
-    expect(await screen.findByText(MOVE_LABELS.resultSummary(1, "HCM-PACK01"))).toBeInTheDocument();
-  });
-
-  it("suggestions hold nothing: after CARTON_DOES_NOT_FIT_BIN the bins are asked again", async () => {
-    const asked: string[][] = [];
-    server.use(
-      suggestionsReply(() => RANKED, asked),
-      http.post(moveUrl, () => failure(422, "CARTON_DOES_NOT_FIT_BIN")),
-    );
-    await openMove();
-    await scanAndPick([LPN_1], "");
-    await within(suggestionList()).findByText("HCM-A02-1-A");
-    await userEvent.click(
-      screen.getByRole("button", { name: MOVE_SUGGESTION_LIST_LABELS.chooseBin("HCM-A02-1-A") }),
-    );
-    const before = asked.length;
-    await waitFor(() => expect(submit()).toBeEnabled());
-    await userEvent.click(submit());
-    expect(await screen.findByText(MOVE_ERROR_MESSAGES.doesNotFit)).toBeInTheDocument();
-    await waitFor(() => expect(asked.length).toBe(before + 1));
-    expect(asked.at(-1)).toEqual([LPN_1]);
+    // Tick radio của một dòng → bản đồ chọn cho dòng đó
+    await userEvent.click(screen.getByRole("radio", { name: MOVE_LABELS.mapRowFor(LPN_1) }));
+    expect(screen.getByText(MOVE_LABELS.mapTarget(LPN_1))).toBeInTheDocument();
   });
 });

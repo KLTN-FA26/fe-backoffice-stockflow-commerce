@@ -51,6 +51,9 @@ export const WORKSPACE_PATHS = {
   /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
   stock: "stock",
   stockItem: (itemId: string) => `stock/${id(itemId)}`,
+  /** Thùng hàng (LPN) của kho — cùng màn tra cứu thùng, chỉ thùng của kho này (docs 20 §4.1). */
+  cartons: "cartons",
+  cartonDetail: (lpn: string) => `cartons/${id(lpn)}`,
   cycleCount: (countId: string) => `cycle-counts/${id(countId)}`,
 } as const;
 

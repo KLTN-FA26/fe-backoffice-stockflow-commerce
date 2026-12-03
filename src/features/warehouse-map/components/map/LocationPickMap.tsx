@@ -5,11 +5,7 @@ import { useState } from "react";
 import { UI_LABELS, WAREHOUSE_LOCATION_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
 
-import {
-  areaLocationCode,
-  placesOf,
-  shelfOfLocation,
-} from "@/features/warehouse-map/location-pick";
+import { areaLocationCode, placesOf } from "@/features/warehouse-map/location-pick";
 import { useWarehouseLayout } from "@/features/warehouse-map/queries";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapFrame } from "../shared/MapFrame";
 import { MapCanvas2D } from "./MapCanvas2D";
 import { PickOverlay } from "./PickOverlay";
-import { ShelfBinPicker } from "./ShelfBinPicker";
 
 const K = UI_LABELS.warehouseMap.pick;
 const FRAME_CLASS = "flex h-80 flex-col";
@@ -96,10 +91,6 @@ export function LocationPickMap({
   const top = placesOf(map, suggested.slice(0, 1));
   const topIds = new Set(top.map((mark) => mark.id));
   const rest = placesOf(map, suggested.slice(1)).filter((mark) => !topIds.has(mark.id));
-  // Kệ đang mở lưới bin: kệ vừa bấm, hoặc kệ chứa bin đích đang chọn (gõ / quét mã cũng mở sẵn)
-  const shelf =
-    map.shelves.find((item) => item.id === selectedId) ??
-    (selectedId === null ? shelfOfLocation(map, value) : undefined);
   const select = (id: string | null) => {
     setSelectedId(id);
     setRefused(null);
@@ -110,6 +101,8 @@ export function LocationPickMap({
   };
   return (
     <section aria-label={K.label} className="space-y-2">
+      {/* Chú thích ký hiệu nằm trên bản đồ — đọc trước khi chọn */}
+      <Legend suggested={suggested.length > 0} />
       <div className={frameClassName}>
         <MapFrame layout={map}>
           {(controls) => (
@@ -130,25 +123,11 @@ export function LocationPickMap({
           )}
         </MapFrame>
       </div>
-      <Legend suggested={suggested.length > 0} />
-      <p className={NOTE_CLASS}>{K.hint}</p>
       {refused && (
         <p role="status" className="text-ink-secondary text-xs">
           {refused}
         </p>
       )}
-      {shelf && (
-        <ShelfBinPicker
-          shelf={shelf}
-          marked={new Set(marked.map((code) => code.trim().toUpperCase()))}
-          suggested={suggested}
-          pickable={pickable}
-          value={value}
-          disabled={disabled}
-          onPick={onPick}
-        />
-      )}
-      <p className={NOTE_CLASS}>{K.note}</p>
     </section>
   );
 }

@@ -49,9 +49,14 @@ function summaryItems(filters: CartonFiltersState, warehouses: HeaderFilterOptio
       active: filters.hasColumnSearch,
       onClear: () => set({ sku: "", location: "", lot: "" }),
     },
-    chip(col.warehouse, state.warehouse && labelOf(warehouses, state.warehouse), () =>
-      set({ warehouse: null }),
-    ),
+    // Tab "Kho" (không có danh sách kho): đã khoá theo kho của tab → không có chip kho
+    ...(warehouses.length > 0 || state.warehouse !== null
+      ? [
+          chip(col.warehouse, state.warehouse && labelOf(warehouses, state.warehouse), () =>
+            set({ warehouse: null }),
+          ),
+        ]
+      : []),
     // Không lọc trạng thái thùng = mặc định của BE: chỉ thùng còn trong kho
     chip(
       col.status,
@@ -98,12 +103,14 @@ function FilterPanel({
     );
   return (
     <>
-      {column(
-        col.warehouse,
-        withCurrent(warehouses, state.warehouse),
-        state.warehouse,
-        (warehouse) => set({ warehouse }),
-      )}
+      {/* Tab "Kho" không có danh sách kho (đã khoá theo kho của tab) → không có cột lọc kho */}
+      {(warehouses.length > 0 || state.warehouse !== null) &&
+        column(
+          col.warehouse,
+          withCurrent(warehouses, state.warehouse),
+          state.warehouse,
+          (warehouse) => set({ warehouse }),
+        )}
       {column(col.status, PACKAGE_STATUS_OPTIONS, state.status, (value) =>
         set({ status: CARTON_FILTER_STATUSES.find((status) => status === value) ?? null }),
       )}

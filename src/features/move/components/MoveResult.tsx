@@ -2,28 +2,53 @@ import { MOVE_LABELS } from "@/constants/move";
 
 import { Alert } from "@/components/shared/Alert";
 
+import type { MoveGroupFailure } from "../use-move-batch";
 import type { MovedCarton } from "../types";
 
-/** Kết quả một lệnh chuyển: từng thùng → vị trí mới (BE `MovedStockPackageResponse`). */
-export function MoveResult({ cartons }: { cartons: readonly MovedCarton[] }) {
-  const to = cartons[0]?.locationCode ?? MOVE_LABELS.missing;
+/**
+ * Kết quả gửi bảng lệnh: mỗi đích một dòng "Đã chuyển N thùng tới X" (BE `MovedStockPackageResponse`), và mỗi đích bị
+ * từ chối một dòng lý do — các thùng đó còn lại trong bảng để sửa.
+ */
+export function MoveResult({
+  moved,
+  failures,
+}: {
+  moved: readonly MovedCarton[];
+  failures: readonly MoveGroupFailure[];
+}) {
+  const byTo = new Map<string, number>();
+  for (const carton of moved)
+    byTo.set(carton.locationCode, (byTo.get(carton.locationCode) ?? 0) + 1);
   return (
-    <div role="status">
-      <Alert tone="info" title={MOVE_LABELS.resultTitle}>
-        <p>{MOVE_LABELS.resultSummary(cartons.length, to)}</p>
-        <ul className="text-ink-secondary mt-1 max-h-32 space-y-0.5 overflow-auto text-xs">
-          {cartons.map((carton) => (
-            <li key={carton.lpn}>
-              <span className="font-mono">{carton.lpn}</span> ·{" "}
-              <span className="font-mono">{carton.sku}</span>
-              {carton.quantity != null && (
-                <span className="font-mono tabular-nums"> × {carton.quantity}</span>
-              )}{" "}
-              → <span className="font-mono">{carton.locationCode}</span>
-            </li>
-          ))}
-        </ul>
-      </Alert>
+    <div className="space-y-2">
+      {byTo.size > 0 && (
+        <div role="status">
+          <Alert tone="info" title={MOVE_LABELS.resultTitle}>
+            <ul className="space-y-0.5">
+              {[...byTo].map(([to, count]) => (
+                <li key={to}>{MOVE_LABELS.resultSummary(count, to)}</li>
+              ))}
+            </ul>
+          </Alert>
+        </div>
+      )}
+      {failures.length > 0 && (
+        <Alert tone="danger" title={MOVE_LABELS.failedTitle}>
+          <ul className="space-y-0.5">
+            {failures.map((failure) => (
+              <li key={failure.toLocation}>
+                {MOVE_LABELS.failedGroup(failure.lpns.length, failure.toLocation, failure.detail)}
+                {failure.traceId && (
+                  <span className="text-ink-tertiary text-xs">
+                    {" "}
+                    · {MOVE_LABELS.trace}: {failure.traceId}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
     </div>
   );
 }

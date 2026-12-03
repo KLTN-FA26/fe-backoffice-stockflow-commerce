@@ -195,6 +195,7 @@ export const INVENTORY_STORAGE_KEYS = {
   movements: "stockflow:admin:movements:config",
   adjustments: "stockflow:admin:inventory:adjustments:config",
   recentMoves: "stockflow:admin:warehouse-map:moves:config",
+  recentMoveColumns: "stockflow:admin:warehouse-map:moves:columns",
   /** Cột đang hiện của hai bảng kho (backoffice-erp-ui A3, "Ẩn hiện cột") — tách khỏi key cỡ trang. */
   movementColumns: "stockflow:admin:movements:columns",
   adjustmentColumns: "stockflow:admin:inventory:adjustments:columns",

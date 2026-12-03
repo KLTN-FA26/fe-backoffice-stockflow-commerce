@@ -6,11 +6,14 @@ import {
   CARTON_LIST_COLUMNS as C,
   CARTON_LIST_LABELS as L,
   CARTON_LIST_LIMITS,
+  ADMIN_ROUTES,
   CARTON_SEARCH_MIN,
   STOCK_PACKAGE_PERMISSIONS,
+  WORKSPACE_PATHS,
 } from "@/constants";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import { useCan } from "@/lib/auth";
+import { useOptionalWorkspaceWarehouse } from "@/lib/workspace";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { useCartonLookup } from "@/features/inventory/carton-queries";
@@ -46,13 +49,18 @@ function CartonContent() {
   const columns = useCartonColumns();
   const filters = useCartonFilters(columns.pageSize);
   const canRead = useCan(STOCK_PACKAGE_PERMISSIONS.read);
-  const warehouses = useCartonWarehouses();
+  // Trong tab "Kho" (docs 20 §4.1): chỉ thùng của kho đó — không cột / bộ lọc kho, chi tiết thùng ở lại trong tab
+  const workspace = useOptionalWorkspaceWarehouse();
+  const allWarehouses = useCartonWarehouses();
+  const warehouses = workspace ? [] : allWarehouses;
   const query = useCartonLookup(filters.params, canRead);
   const { state } = filters;
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
   const visible = cartonColumns().filter(
-    (col) => col.key === C.ACTIONS || columns.visible.some((key) => key === col.key),
+    (col) =>
+      !(workspace && col.key === C.WAREHOUSE) &&
+      (col.key === C.ACTIONS || columns.visible.some((key) => key === col.key)),
   );
   const searchTooShort = state.q.trim().length > 0 && state.q.trim().length < CARTON_SEARCH_MIN;
   const data = query.data;
@@ -78,7 +86,16 @@ function CartonContent() {
               data={data.items}
               rowKey={(row) => row.lpn}
               caption={`${L.title}: ${data.totalElements}`}
-              onRowClick={(row) => router.push(INVENTORY_ROUTES.carton(row.lpn))}
+              onRowClick={(row) =>
+                router.push(
+                  workspace
+                    ? ADMIN_ROUTES.warehouseMap.page(
+                        workspace.prefix,
+                        WORKSPACE_PATHS.cartonDetail(row.lpn),
+                      )
+                    : INVENTORY_ROUTES.carton(row.lpn),
+                )
+              }
               emptyState={
                 <CartonEmpty filtered={filters.hasFilters} onClearFilters={filters.reset} />
               }
