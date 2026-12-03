@@ -11,7 +11,6 @@ import {
 } from "@/constants/cycle-count";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { CYCLE_COUNT_PERMISSIONS, INVENTORY_PERMISSIONS } from "@/constants/permissions";
-import { clickRowAction } from "@/test/ui-actions";
 
 import {
   cycleCountFixture,
@@ -78,16 +77,6 @@ function serveSheet(initial: CycleCount, permissions: string[]) {
   };
 }
 
-// The scan box announces its result twice on purpose (a live region for screen readers + the visible line).
-async function expectFeedback(text: string) {
-  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
-}
-
-async function scan(label: string, code: string) {
-  const input = await screen.findByLabelText(label);
-  await userEvent.type(input, `${code}{Enter}`);
-}
-
 describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
   const sheet = () =>
     cycleCountFixture({
@@ -110,7 +99,6 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     serveSheet(count, COUNTER);
     renderInventory(<CycleCountDetail id={count.id} />);
     expect(await screen.findByRole("heading", { name: count.countNumber })).toBeInTheDocument();
-    expect(screen.getByText(L.blindHint)).toBeInTheDocument();
     const row = screen.getByText(LPN).closest("tr");
     if (!row) throw new Error("line not rendered");
     expect(within(row).getByText(BIN)).toBeInTheDocument();
@@ -125,7 +113,7 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     expect(screen.queryByRole("button", { name: L.recount })).not.toBeInTheDocument();
   });
 
-  it("scan the location, then the carton: the line is counted present with `found: true`", async () => {
+  it("ticking a carton counts it present with `found: true` and the line's own LPN", async () => {
     const count = sheet();
     const server$ = serveSheet(count, COUNTER);
     const lineId = count.lines[0]?.id ?? "";
@@ -143,71 +131,22 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
       }),
     );
     renderInventory(<CycleCountDetail id={count.id} />);
-    // Step 1 asks for the location; step 2 for the carton.
-    await scan(L.scanLocation, BIN);
-    await expectFeedback(L.scanLocationSet(BIN));
-    await scan(L.scanCarton, LPN.toLowerCase());
+    await userEvent.click(await screen.findByRole("checkbox", { name: L.checkFor(LPN) }));
     await waitFor(() => expect(bodies).toHaveBeenCalledWith({ found: true, lpn: LPN }));
-    await expectFeedback(L.scanPresent(LPN));
     const row = screen.getByText(LPN).closest("tr");
     if (!row) throw new Error("line not rendered");
     expect(await within(row).findByText(L.lineState.present)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: L.checkFor(LPN) })).toBeChecked();
     // Every carton is counted now: the sheet can be submitted.
     expect(screen.getByRole("button", { name: L.submit })).toBeEnabled();
   });
 
-  it("a carton the plan did not list is added at the scanned bin with its LPN", async () => {
-    const count = sheet();
-    const added = vi.fn();
-    const server$ = serveSheet(count, COUNTER);
-    server.use(
-      http.post(inventoryEndpoint(CYCLE_COUNT_API.addLine(count.id)), async ({ request }) => {
-        added(await request.json());
-        const next = {
-          ...count,
-          lines: [
-            ...count.lines,
-            cycleCountLineFixture({ lpn: "LPN-NEW", locationCode: BIN, found: true }),
-          ],
-        };
-        server$.set(next);
-        return ok(next);
-      }),
-    );
-    renderInventory(<CycleCountDetail id={count.id} />);
-    await scan(L.scanLocation, BIN);
-    await scan(L.scanCarton, "lpn-new");
-    await waitFor(() => expect(added).toHaveBeenCalledWith({ locationCode: BIN, lpn: "LPN-NEW" }));
-    await expectFeedback(L.scanAdded("LPN-NEW"));
-    expect(await screen.findByText("LPN-NEW")).toBeInTheDocument();
-  });
-
-  it("a carton listed at another bin is reported and never counted (docs 20 §4.2 b5, §6)", async () => {
+  it("unticking a counted carton reports it not found with `found: false`", async () => {
     const count = cycleCountFixture({
+      status: "IN_PROGRESS",
       blind: true,
-      lines: [cycleCountLineFixture({ lpn: LPN, locationCode: "HCM-A01-2-A" })],
+      lines: [cycleCountLineFixture({ lpn: LPN, locationCode: BIN, found: true })],
     });
-    serveSheet(count, COUNTER);
-    let writes = 0;
-    server.use(
-      http.put(/\/cycle-counts\/.+\/count$/, () => {
-        writes += 1;
-        return ok(count);
-      }),
-      http.post(/\/cycle-counts\/.+\/lines$/, () => {
-        writes += 1;
-        return ok(count);
-      }),
-    );
-    renderInventory(<CycleCountDetail id={count.id} />);
-    await scan(L.scanLocation, BIN);
-    await scan(L.scanCarton, LPN);
-    await expectFeedback(L.scanWrongLocation(LPN, "HCM-A01-2-A"));
-    expect(writes).toBe(0);
-  });
-
-  it("a carton that is not on the shelf is reported not found with `found: false`", async () => {
-    const count = sheet();
     const server$ = serveSheet(count, COUNTER);
     const lineId = count.lines[0]?.id ?? "";
     const bodies = vi.fn();
@@ -216,7 +155,6 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
         bodies(await request.json());
         const next = {
           ...count,
-          status: "IN_PROGRESS",
           lines: [cycleCountLineFixture({ ...count.lines[0], found: false })],
         };
         server$.set(next);
@@ -224,23 +162,46 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
       }),
     );
     renderInventory(<CycleCountDetail id={count.id} />);
-    await screen.findByRole("button", { name: `Thao tác — ${LPN}` });
-    await clickRowAction(userEvent.setup(), L.markMissingFor(LPN));
+    await userEvent.click(await screen.findByRole("checkbox", { name: L.checkFor(LPN) }));
+    // BE has no "uncounted" again (`found` is required): unticking means the carton is not on the shelf
     await waitFor(() => expect(bodies).toHaveBeenCalledWith({ found: false }));
     const row = screen.getByText(LPN).closest("tr");
     if (!row) throw new Error("line not rendered");
     expect(await within(row).findByText(L.lineState.missing)).toBeInTheDocument();
-    // Once not found, the action menu is gone from that line.
-    expect(screen.queryByRole("button", { name: `Thao tác — ${LPN}` })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.markMissingFor(LPN) })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: L.checkFor(LPN) })).not.toBeChecked();
   });
 
-  it("will not submit while a carton is still uncounted, and says why", async () => {
+  it("filters the lines by a column without calling the backend again", async () => {
+    const count = cycleCountFixture({
+      blind: true,
+      lines: [
+        cycleCountLineFixture({ lpn: LPN, locationCode: BIN }),
+        cycleCountLineFixture({ lpn: "LPN-OTHER", locationCode: "HCM-B02-1-A" }),
+      ],
+    });
+    let reads = 0;
+    server.use(
+      inventoryPermissions(COUNTER as never),
+      http.get(detail(count), () => {
+        reads += 1;
+        return ok(count);
+      }),
+    );
+    renderInventory(<CycleCountDetail id={count.id} />);
+    await screen.findByText("LPN-OTHER");
+    const before = reads;
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`Lọc ${L.location}`) }));
+    await userEvent.type(screen.getByPlaceholderText(L.columnSearch(L.location)), "b02");
+    await waitFor(() => expect(screen.queryByText(LPN)).not.toBeInTheDocument());
+    expect(screen.getByText("LPN-OTHER")).toBeInTheDocument();
+    expect(reads).toBe(before);
+  });
+
+  it("will not submit while a carton is still uncounted", async () => {
     const count = sheet();
     serveSheet(count, COUNTER);
     renderInventory(<CycleCountDetail id={count.id} />);
     expect(await screen.findByRole("button", { name: L.submit })).toBeDisabled();
-    expect(screen.getByText(L.submitBlocked)).toBeInTheDocument();
   });
 
   it("submits a fully counted sheet; it becomes Completed and nothing can be counted any more", async () => {
@@ -266,9 +227,8 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     // The header status dot (the stepper also names every step, so match the dot by its title)
     expect(await screen.findByTitle(/^Đã nộp/)).toBeInTheDocument();
     expect(submitted).toHaveBeenCalledTimes(1);
-    // Completed: no scan box, no per-line buttons, no submit; a counter has no recount either.
-    expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.markMissingFor(LPN) })).not.toBeInTheDocument();
+    // Completed: no tick boxes, no submit; a counter has no recount either.
+    expect(screen.queryByRole("checkbox", { name: L.checkFor(LPN) })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.submit })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.recount })).not.toBeInTheDocument();
   });
@@ -292,20 +252,6 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     expect(screen.queryByText(/English backend prose/)).not.toBeInTheDocument();
   });
 
-  it("tells the counter a carton cannot be counted without saying where the books keep it", async () => {
-    const count = sheet();
-    serveSheet(count, COUNTER);
-    server.use(
-      http.post(inventoryEndpoint(CYCLE_COUNT_API.addLine(count.id)), () =>
-        fail("STOCK_PACKAGE_WRONG_LOCATION", 422),
-      ),
-    );
-    renderInventory(<CycleCountDetail id={count.id} />);
-    await scan(L.scanLocation, BIN);
-    await scan(L.scanCarton, "LPN-ELSEWHERE");
-    await expectFeedback(CYCLE_COUNT_ERROR_MESSAGES.wrongLocation);
-  });
-
   it("assigned to someone else: the backend refuses and the counter is told so", async () => {
     const count = sheet();
     serveSheet(count, COUNTER);
@@ -316,8 +262,7 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
       ),
     );
     renderInventory(<CycleCountDetail id={count.id} />);
-    await screen.findByRole("button", { name: `Thao tác — ${LPN}` });
-    await clickRowAction(userEvent.setup(), L.markMissingFor(LPN));
+    await userEvent.click(await screen.findByRole("checkbox", { name: L.checkFor(LPN) }));
     expect(await screen.findByText(CYCLE_COUNT_ERROR_MESSAGES.notAssignee)).toBeInTheDocument();
   });
 });
@@ -430,20 +375,24 @@ describe("the manager's view (docs 20 §4.2 d–e, BR-07)", () => {
     await waitFor(() => expect(bodies).toHaveBeenCalledWith({ reason: "Kho kiểm lại sau" }));
     // The header status dot (the stepper also names every step, so match the dot by its title)
     expect(await screen.findByTitle(/^Đã huỷ/)).toBeInTheDocument();
-    // Cancelled is terminal: no scan box, no action.
-    expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
+    // Cancelled is terminal: no tick box, no action.
+    expect(
+      screen.queryByRole("checkbox", { name: new RegExp(L.checkFor("")) }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.cancel })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.recount })).not.toBeInTheDocument();
   });
 
-  it("a Completed sheet offers recount, not submit, scan or cancel", async () => {
+  it("a Completed sheet offers recount, not submit, counting or cancel", async () => {
     const count = cycleCountFixture({ status: "COMPLETED", lines: [rejectedLine] });
     serveSheet(count, MANAGER);
     renderInventory(<CycleCountDetail id={count.id} />);
     expect(await screen.findByRole("button", { name: L.recount })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.submit })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.cancel })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: new RegExp(L.checkFor("")) }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -455,8 +404,9 @@ describe("permissions (codes, never role names)", () => {
     serveSheet(count, [P.viewPage, P.read]);
     renderInventory(<CycleCountDetail id={count.id} />);
     expect(await screen.findByRole("heading", { name: count.countNumber })).toBeInTheDocument();
-    expect(screen.queryByLabelText(L.scanLocation)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.markMissingFor(LPN) })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: new RegExp(L.checkFor("")) }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.submit })).not.toBeInTheDocument();
   });
 

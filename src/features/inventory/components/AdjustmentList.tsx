@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import {
   INVENTORY_LABELS,
   INVENTORY_PAGE_SIZES,
-  INVENTORY_ROUTES,
   INVENTORY_STORAGE_KEYS,
 } from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
@@ -24,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { useAdjustments } from "../queries";
 import { useInventoryColumns } from "../use-inventory-columns";
 import { useInventoryListFilters } from "../use-list-filters";
+import { AdjustmentCreateDialog } from "./AdjustmentCreateDialog";
+import { useAdjustmentRowDialogs } from "./AdjustmentRowDialogs";
 import {
   InventoryError,
   InventoryInvalidPage,
@@ -54,7 +54,7 @@ export function AdjustmentList() {
 }
 
 function AdjustmentListContent() {
-  const router = useRouter();
+  const [creating, setCreating] = useState(false);
   const can = usePermissionChecker();
   const canCreate = can(INVENTORY_PERMISSIONS.stockUpdate);
   const state = useInventoryListFilters(INVENTORY_STORAGE_KEYS.adjustments);
@@ -73,8 +73,11 @@ function AdjustmentListContent() {
     location: location || undefined,
     status: state.filters.status ?? undefined,
   });
+  const rowDialogs = useAdjustmentRowDialogs(query.data?.items ?? []);
   const tableColumns = withHeaderFilters(
-    ADJUSTMENT_COLUMNS.filter((c) => c.key === ACTIONS || columns.visible.includes(c.key)),
+    buildAdjustmentColumns(rowDialogs).filter(
+      (c) => c.key === ACTIONS || columns.visible.includes(c.key),
+    ),
     inventoryHeaderFilters(state, "adjustment"),
   );
   const data = query.data;
@@ -88,11 +91,20 @@ function AdjustmentListContent() {
           <HeaderCreateButton
             aria-label={INVENTORY_LABELS.createAdjustmentAria}
             tooltip={INVENTORY_LABELS.createAdjustmentTooltip}
-            onClick={() => router.push(INVENTORY_ROUTES.createAdjustment)}
+            onClick={() => setCreating(true)}
           />
         </HeaderActions>
       )}
       <InventoryOffline />
+      {rowDialogs.dialogs}
+      <AdjustmentCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(adjustment) => {
+          setCreating(false);
+          rowDialogs.onView(adjustment);
+        }}
+      />
       <InventoryToolbar
         state={state}
         mode="adjustment"
@@ -132,10 +144,8 @@ function AdjustmentListContent() {
                     // Chưa có dữ liệu → CTA tạo phiếu đầu tiên (api-conventions §8)
                     action={
                       canCreate && (
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={INVENTORY_ROUTES.createAdjustment}>
-                            {INVENTORY_LABELS.createAdjustment}
-                          </Link>
+                        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
+                          {INVENTORY_LABELS.createAdjustment}
                         </Button>
                       )
                     }

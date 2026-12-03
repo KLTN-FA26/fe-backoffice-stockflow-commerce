@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -13,11 +13,13 @@ import {
   STOCK_ADJUSTMENT_REASON_LABELS,
 } from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
+import { QUARANTINE_API } from "@/constants/quarantine";
 
 import {
   adjustmentFixture,
   inventoryEndpoint,
   inventoryPermissions,
+  overviewPage,
   renderInventory,
   setInventoryTestActor,
 } from "../test-support";
@@ -27,6 +29,7 @@ const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 const server = setupServer();
 const endpoint = inventoryEndpoint(INVENTORY_API.adjustments);
+const cartonListEndpoint = inventoryEndpoint(QUARANTINE_API.list);
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
   // Radix Select dùng pointer capture / scrollIntoView — jsdom không có
@@ -41,9 +44,9 @@ async function pickReason(label: string) {
   await userEvent.click(await screen.findByRole("option", { name: label }));
 }
 
+/** Chiều điều chỉnh: hai lựa chọn hiện sẵn (radio), không giấu trong select. */
 async function pickDirection(label: string) {
-  await userEvent.click(screen.getByRole("combobox", { name: /Chiều điều chỉnh/ }));
-  await userEvent.click(await screen.findByRole("option", { name: label }));
+  await userEvent.click(screen.getByRole("radio", { name: new RegExp(label) }));
 }
 
 const LPN = "LPN-20261110-000001";
@@ -51,7 +54,19 @@ beforeEach(() => {
   localStorage.clear();
   navigation.push.mockClear();
   setInventoryTestActor("Warehouse Staff");
-  server.use(inventoryPermissions([INVENTORY_PERMISSIONS.stockUpdate]));
+  server.use(
+    inventoryPermissions([INVENTORY_PERMISSIONS.stockUpdate]),
+    // Ô LPN tra thùng khi gõ / chọn — mặc định không có thùng khớp, chi tiết 404 (mã nhập tay vẫn gửi được)
+    http.get(cartonListEndpoint, () =>
+      HttpResponse.json({ success: true, data: overviewPage([]) }),
+    ),
+    http.get(inventoryEndpoint(QUARANTINE_API.carton(LPN)), () =>
+      HttpResponse.json(
+        { success: false, errorCode: "STOCK_PACKAGE_NOT_FOUND", message: "Unknown carton" },
+        { status: 404 },
+      ),
+    ),
+  );
 });
 afterEach(() => {
   cleanup();
@@ -62,14 +77,14 @@ afterAll(() => {
 });
 
 async function enterAdjustment() {
-  await userEvent.type(await screen.findByLabelText(/LPN thùng/), LPN);
+  await userEvent.type(await screen.findByRole("combobox", { name: /LPN thùng/ }), LPN);
   await pickDirection(STOCK_ADJUSTMENT_DIRECTION_LABELS.WRITE_OFF);
 }
 
 describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
   it("requires a direction and a reason before submitting", async () => {
     renderInventory(<AdjustmentCreate />);
-    await userEvent.type(await screen.findByLabelText(/LPN thùng/), LPN);
+    await userEvent.type(await screen.findByRole("combobox", { name: /LPN thùng/ }), LPN);
     expect(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment })).toBeDisabled();
     await pickDirection(STOCK_ADJUSTMENT_DIRECTION_LABELS.WRITE_OFF);
     expect(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment })).toBeDisabled();
@@ -81,7 +96,7 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
 
   it("has no quantity field: a carton is adjusted whole", async () => {
     renderInventory(<AdjustmentCreate />);
-    await screen.findByLabelText(/LPN thùng/);
+    await screen.findByRole("combobox", { name: /LPN thùng/ });
     expect(screen.queryByLabelText(/Chênh lệch/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/SKU/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Vị trí/)).not.toBeInTheDocument();
@@ -121,7 +136,10 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
       }),
     );
     renderInventory(<AdjustmentCreate />);
-    await userEvent.type(await screen.findByLabelText(/LPN thùng/), LPN.toLowerCase());
+    await userEvent.type(
+      await screen.findByRole("combobox", { name: /LPN thùng/ }),
+      LPN.toLowerCase(),
+    );
     await pickDirection(STOCK_ADJUSTMENT_DIRECTION_LABELS.RESTOCK);
     await pickReason(STOCK_ADJUSTMENT_REASON_LABELS.FOUND);
     await userEvent.click(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment }));
@@ -165,7 +183,10 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
     await pickReason(STOCK_ADJUSTMENT_REASON_LABELS.DAMAGED);
     await userEvent.click(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment }));
     expect(await screen.findByText("Unknown LPN")).toBeInTheDocument();
-    expect(screen.getByLabelText(/LPN thùng/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("combobox", { name: /LPN thùng/ })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(screen.getByText(/create-test/)).toBeInTheDocument();
     expect(screen.getByText(INVENTORY_ERROR_MESSAGES.validation)).toBeInTheDocument();
     expect(screen.queryByText("Unknown carton")).not.toBeInTheDocument();
@@ -217,7 +238,7 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
 
   it("fills the form from the quarantine screen's write-off link", async () => {
     renderInventory(<AdjustmentCreate />, `?lpn=${LPN}&direction=WRITE_OFF&reason=DAMAGED`);
-    expect(await screen.findByLabelText(/LPN thùng/)).toHaveValue(LPN);
+    expect(await screen.findByRole("combobox", { name: /LPN thùng/ })).toHaveValue(LPN);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment })).toBeEnabled(),
     );
@@ -302,7 +323,7 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
     await userEvent.click(screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment }));
     expect(await screen.findByText(INVENTORY_ERROR_MESSAGES.server)).toBeInTheDocument();
     // The user corrects the form (a server error keeps submit disabled until an edit).
-    const lpn = screen.getByLabelText(/LPN thùng/);
+    const lpn = screen.getByRole("combobox", { name: /LPN thùng/ });
     await userEvent.clear(lpn);
     await userEvent.type(lpn, "LPN-20261110-000002");
     const submit = screen.getByRole("button", { name: INVENTORY_LABELS.submitAdjustment });
@@ -336,11 +357,38 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
     expect(submitted.mock.lastCall?.[0]).toMatchObject({ reason: "DAMAGED" });
   });
 
-  it("explains that a carton is adjusted whole", async () => {
+  it("finds a carton by part of its LPN and shows what is in it once picked", async () => {
+    const carton = {
+      ...overviewPage([]),
+      items: [
+        {
+          lpn: LPN,
+          sku: "CUP-PP-500",
+          nominalQty: 120,
+          lotNumber: "L2602",
+          onHand: 120,
+          reserved: 0,
+          status: "IN_STOCK",
+          locationCode: "HN01-A01-02-B",
+        },
+      ],
+      totalElements: 1,
+    };
+    server.use(
+      http.get(cartonListEndpoint, () => HttpResponse.json({ success: true, data: carton })),
+      http.get(inventoryEndpoint(QUARANTINE_API.carton(LPN)), () =>
+        HttpResponse.json({
+          success: true,
+          data: { ...carton.items[0], productName: "Ly nhựa 500ml", contents: [] },
+        }),
+      ),
+    );
     renderInventory(<AdjustmentCreate />);
-    const lpn = await screen.findByLabelText(/LPN thùng/);
-    const help = screen.getByText(INVENTORY_LABELS.lpnHelp);
-    expect(help.id).toBeTruthy();
-    expect(lpn.getAttribute("aria-describedby")?.split(" ")).toContain(help.id);
+    await userEvent.type(await screen.findByRole("combobox", { name: /LPN thùng/ }), "2026");
+    await userEvent.click(await screen.findByRole("option", { name: new RegExp(`^${LPN}`) }));
+    const info = await screen.findByLabelText(INVENTORY_LABELS.lpnInfo);
+    expect(await within(info).findByText("Ly nhựa 500ml")).toBeInTheDocument();
+    expect(within(info).getByText("HN01-A01-02-B")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /LPN thùng/ })).toHaveValue(LPN);
   });
 });

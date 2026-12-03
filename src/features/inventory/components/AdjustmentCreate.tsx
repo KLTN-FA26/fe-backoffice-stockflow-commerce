@@ -27,7 +27,7 @@ import { AdjustmentFields } from "./AdjustmentFields";
 import { InventoryOffline } from "./InventoryFeedback";
 import { InventoryPermissionGate } from "./InventoryPermissionGate";
 
-import type { CreateAdjustmentInput } from "../types";
+import type { CreateAdjustmentInput, StockAdjustment } from "../types";
 
 export function AdjustmentCreate() {
   return (
@@ -44,10 +44,17 @@ const PREFILL_PARSERS = {
   reason: parseAsStringLiteral(STOCK_ADJUSTMENT_REQUEST_REASONS),
 };
 
-function AdjustmentCreateContent() {
-  const router = useRouter();
+type Prefill = Partial<Pick<CreateAdjustmentInput, "lpn" | "direction" | "reason">>;
+
+/**
+ * Form tạo phiếu điều chỉnh — dùng chung cho trang tạo (link điền sẵn từ màn Cách ly thùng) và modal "Tạo mới" của
+ * danh sách. `onCreated` quyết định đi đâu sau khi tạo (trang → chi tiết, modal → đóng).
+ */
+export function useAdjustmentCreateForm(
+  prefill: Prefill,
+  onCreated: (adjustment: StockAdjustment) => void,
+) {
   const mutation = useCreateAdjustment();
-  const [prefill] = useQueryStates(PREFILL_PARSERS);
   const form = useForm<CreateAdjustmentInput>({
     resolver: zodResolver(adjustmentCreateInput),
     mode: "onChange",
@@ -66,8 +73,7 @@ function AdjustmentCreateContent() {
     submitting.current = true;
     form.clearErrors("root");
     try {
-      const adjustment = await mutation.mutateAsync(input);
-      router.push(INVENTORY_ROUTES.adjustment(adjustment.adjustmentId));
+      onCreated(await mutation.mutateAsync(input));
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         for (const field of ["lpn", "direction", "reason", "note"] as const) {
@@ -80,6 +86,20 @@ function AdjustmentCreateContent() {
       submitting.current = false;
     }
   };
+  return { form, mutation, submit: () => void form.handleSubmit(submitValid)() };
+}
+
+function AdjustmentCreateContent() {
+  const router = useRouter();
+  const [prefill] = useQueryStates(PREFILL_PARSERS);
+  const { form, mutation, submit } = useAdjustmentCreateForm(
+    {
+      lpn: prefill.lpn ?? undefined,
+      direction: prefill.direction ?? undefined,
+      reason: prefill.reason ?? undefined,
+    },
+    (adjustment) => router.push(INVENTORY_ROUTES.adjustment(adjustment.adjustmentId)),
+  );
   return (
     // Giao diện kiểu Vercel như wizard sản phẩm (globals.css `.surface-soft`). Không hiện tiêu đề —
     // breadcrumb topbar đã có tên trang; h1 giữ cho screen reader.
@@ -87,7 +107,10 @@ function AdjustmentCreateContent() {
       <h1 className="sr-only">{INVENTORY_LABELS.createAdjustment}</h1>
       <InventoryOffline />
       <form
-        onSubmit={(event) => void form.handleSubmit(submitValid)(event)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
         className="border-border-default bg-bg-surface space-y-[var(--card-pad)] rounded-(--section-radius) border p-[var(--card-pad)] shadow-(--card-shadow)"
       >
         <fieldset disabled={mutation.isPending}>

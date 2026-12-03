@@ -27,7 +27,7 @@ export interface RowAction {
 }
 
 const ITEM_CLASS =
-  "hover:bg-bg-muted text-ink-primary flex w-full items-start gap-2 rounded-(--r-sm) px-2.5 py-1.5 text-left text-[0.8125rem] focus-visible:bg-bg-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:items-center";
+  "hover:bg-bg-muted text-ink-primary flex w-full items-start gap-2 rounded-(--r-sm) px-2.5 py-1.5 text-left text-[0.8125rem] font-medium focus-visible:bg-bg-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:items-center";
 
 /**
  * Cột "Thao tác" cuối dòng (backoffice-erp-ui A6): MỘT nút "⋯", bấm mở menu các thao tác bằng chữ. Bấm trong menu

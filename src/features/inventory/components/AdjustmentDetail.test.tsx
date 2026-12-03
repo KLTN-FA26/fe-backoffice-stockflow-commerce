@@ -77,7 +77,7 @@ describe("adjustment detail", () => {
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: INVENTORY_LABELS.approve }),
     );
-    expect(await screen.findByText("Đã ghi sổ")).toBeInTheDocument();
+    expect(await screen.findByTitle(/^Đã ghi sổ/)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(
@@ -329,7 +329,7 @@ describe("adjustment detail", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(INVENTORY_ERROR_MESSAGES.transition);
     await waitFor(() => expect(reads).toBe(2));
     expect(await screen.findByText("Decided by a peer")).toBeInTheDocument();
-    expect(screen.getByText("Từ chối")).toBeInTheDocument();
+    expect(screen.getByTitle(/^Từ chối/)).toBeInTheDocument();
     expect(screen.queryByText("NCC từ chối")).not.toBeInTheDocument();
     expectNoDecisionControls();
     expect(screen.queryByText(/already REJECTED/)).not.toBeInTheDocument();
@@ -506,7 +506,7 @@ describe("adjustment detail", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: INVENTORY_LABELS.withdraw }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByText("Đã rút yêu cầu")).toBeInTheDocument();
+    expect(await screen.findByTitle(/^Đã rút yêu cầu/)).toBeInTheDocument();
     expect(posts).toBe(1);
   });
 

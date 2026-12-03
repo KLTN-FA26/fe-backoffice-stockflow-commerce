@@ -110,16 +110,15 @@ export function FormDialogBody({
           </p>
         )}
       </div>
-      <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
+      <DialogFooter className="surface-soft surface-compact border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
         {!hideCancel && (
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={onCancel}
             // Đang gửi thì không huỷ được (giống ConfirmDialog) — khoá luôn để không trông như bấm được
             disabled={isPending}
-            className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-[var(--r-sm)]"
+            className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted h-(--action-h) rounded-(--action-radius) px-(--action-px)"
           >
             {readOnly ? "Đóng" : "Huỷ"}
           </Button>
@@ -127,10 +126,9 @@ export function FormDialogBody({
         {!readOnly && (
           <Button
             type="submit"
-            size="sm"
             variant={danger ? "destructive" : "default"}
             disabled={!canSubmit || isPending}
-            className="rounded-[var(--r-sm)] disabled:opacity-50"
+            className="h-(--action-h) rounded-(--action-radius) px-(--action-px) disabled:opacity-50"
           >
             {isPending && <Loader2 className="size-3.5 animate-spin" />}
             {submitLabel}

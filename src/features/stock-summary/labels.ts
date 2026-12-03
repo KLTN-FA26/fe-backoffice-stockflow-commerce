@@ -20,7 +20,7 @@ export type StockSummaryLineColumn = (typeof STOCK_SUMMARY_LINE_COLUMNS)[number]
 export const STOCK_SUMMARY_CARTON_NOTES = ["NONE", "NO_CARTON_UNIT", "NOT_WHOLE_CARTONS"] as const;
 
 export const STOCK_SUMMARY_LABELS = {
-  pageTitle: "Xuất–nhập–tồn",
+  pageTitle: "Xuất nhập tồn",
   notFoundTitle: "Không tìm thấy kho",
   notFoundDescription: "Kho đang lọc không còn tồn tại. Bỏ bộ lọc kho rồi xem lại.",
   forbiddenDescription: "Bạn không xem được báo cáo của kho này.",

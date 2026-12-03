@@ -465,7 +465,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "freight-settings:Tham số vận chuyển",
         ],
       ],
-      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất–nhập–tồn"]],
+      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất nhập tồn"]],
       [
         "Tra cứu ít dùng",
         [
@@ -514,7 +514,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Chứng từ kho",
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
-      ["Báo cáo", ["stock-summary:Xuất–nhập–tồn"]],
+      ["Báo cáo", ["stock-summary:Xuất nhập tồn"]],
     ]);
   });
 });
