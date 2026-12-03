@@ -15,6 +15,7 @@ import { DetailSection } from "@/components/shared/DetailSection";
 import { mediaCapabilities } from "../../product-capabilities";
 import { VariantCartonSpec } from "./VariantCartonSpec";
 import { VariantDescription } from "./VariantDescription";
+import { VariantDescriptiveValues } from "./VariantDescriptiveValues";
 import { VariantFormDialog } from "./VariantFormDialog";
 import { VariantMediaGallery } from "./VariantMediaGallery";
 import { VariantOverview } from "./VariantOverview";
@@ -29,7 +30,7 @@ const TEXT = UI_LABELS.product.variants.detail;
 
 /**
  * Nội dung trang chi tiết một biến thể (quy cách): thông tin chung, logistics & quy cách thùng (đơn vị tính của SKU),
- * mô tả, ảnh, cấu hình in. Quy cách không có giá và không có thông tin mua hàng (docs 01 §1 "Sản phẩm, quy cách và SKU
+ * mô tả, thông số mô tả, ảnh, cấu hình in. Quy cách không có giá và không có thông tin mua hàng (docs 01 §1 "Sản phẩm, quy cách và SKU
  * riêng"; BE đã bỏ `.../skus/{sku}/base-price` và `.../variants/{id}/purchasing`).
  */
 export function VariantDetailBody({
@@ -104,6 +105,16 @@ export function VariantDetailBody({
           variant={variant}
           // BE `ProductVariantService.describe`: `product-variants:UPDATE`, sản phẩm nhận thay đổi
           canEdit={can(VARIANT_PERMISSIONS.update) && acceptsChanges}
+        />
+      </DetailSection>
+
+      {/* Thông số mô tả là của từng quy cách (kltn-docs 13 chốt lại 2026-12-04) */}
+      <DetailSection title={TEXT.descriptiveValues}>
+        <VariantDescriptiveValues
+          productId={productId}
+          variantId={variant.variantId}
+          canRead={can(PRODUCT_PERMISSIONS.read)}
+          canEdit={canUpdate && acceptsChanges}
         />
       </DetailSection>
 

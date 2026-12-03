@@ -174,6 +174,7 @@ export const PRODUCT_UI_LABELS = {
     detail: {
       general: "Thông tin chung",
       description: "Mô tả biến thể",
+      descriptiveValues: "Thông số mô tả",
       media: "Hình ảnh",
       productLink: (code: string) => `Sản phẩm ${code}`,
       notFoundTitle: "Không tìm thấy biến thể",

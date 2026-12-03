@@ -220,12 +220,14 @@ export {
   generatedSku,
   matrixSize,
   replaceAxesSchema,
+  replaceDescriptiveValuesSchema,
   replaceDescriptivesSchema,
 } from "./axes-schemas";
 export type {
   AxisInput,
   DescriptiveDraft,
   DescriptiveEntry,
+  DescriptiveValueEntry,
   ProductAttributes,
   ProductDescriptive,
 } from "./axes-schemas";
@@ -237,6 +239,9 @@ export {
   useProductAttributes,
   useReplaceProductAxes,
   useReplaceProductDescriptives,
+  useApplyDescriptiveValuesToAll,
+  useReplaceVariantDescriptiveValues,
+  useVariantDescriptiveValues,
 } from "./variant-queries";
 
 /* ── Listing TMĐT ────────────────────────────────────────────────────── */

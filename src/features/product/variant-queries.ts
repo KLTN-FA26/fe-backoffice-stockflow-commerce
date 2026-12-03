@@ -7,10 +7,13 @@ import { inventoryItemKeys } from "@/lib/references/inventory-item-keys";
 import { isStaleAttributeError } from "./attribute-errors";
 import { attributeKeys } from "./attribute-queries";
 import {
+  applyDescriptiveValuesToAllVariants,
   generateVariants,
   getProductAttributes,
+  getVariantDescriptiveValues,
   replaceProductAxes,
   replaceProductDescriptives,
+  replaceVariantDescriptiveValues,
 } from "./axes-api";
 import {
   addVariant,
@@ -50,6 +53,9 @@ export const variantKeys = {
   /** Đơn vị tính / quy cách thùng của SKU (`carton-queries.ts`). */
   units: (productId: string, variantId: string) =>
     ["variants", productId, variantId, "units"] as const,
+  /** Giá trị thuộc tính mô tả của một quy cách (kltn-docs 13 chốt lại 2026-12-04). */
+  descriptiveValues: (productId: string, variantId: string) =>
+    ["variants", productId, variantId, "descriptive-values"] as const,
 };
 
 /** `enabled = false` khi thiếu `product-variants:READ` (BE gate GET biến thể) — không gọi để khỏi 403. */
@@ -178,6 +184,25 @@ export const useReplaceProductDescriptives = withStaleRefetch(
   ),
   staleAxes,
   isStaleAttributeError,
+);
+
+/** Thuộc tính sản phẩm khai báo kèm giá trị của quy cách; cần `product-products:READ`. */
+export function useVariantDescriptiveValues(productId: string, variantId: string, enabled = true) {
+  return useQuery({
+    queryKey: variantKeys.descriptiveValues(productId, variantId),
+    queryFn: ({ signal }) => getVariantDescriptiveValues(productId, variantId, signal),
+    enabled,
+  });
+}
+
+export const useReplaceVariantDescriptiveValues = variantMutation(
+  replaceVariantDescriptiveValues,
+  "Đã lưu thông số của quy cách",
+);
+
+export const useApplyDescriptiveValuesToAll = variantMutation(
+  applyDescriptiveValuesToAllVariants,
+  "Đã áp dụng thông số cho mọi quy cách",
 );
 
 export const useGenerateVariants = withStaleRefetch(

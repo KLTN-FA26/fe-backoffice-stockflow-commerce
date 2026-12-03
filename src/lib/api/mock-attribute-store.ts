@@ -63,6 +63,8 @@ let dictionary: MockAttribute[] | null = null;
 const categoryAttributes = new Map<string, MockCategoryAttribute[]>();
 const axesByProduct = new Map<string, MockAxisRow[]>();
 const descriptivesByProduct = new Map<string, MockDescriptiveRow[]>();
+/** Giá trị thuộc tính mô tả theo từng quy cách (BE `variant_descriptive_values`, kltn-docs 13 chốt lại 2026-12-04). */
+const descriptiveValuesByVariant = new Map<string, MockDescriptiveRow[]>();
 let seeded: Promise<void> | null = null;
 
 export function resetAttributeMockStore(): void {
@@ -71,6 +73,7 @@ export function resetAttributeMockStore(): void {
   categoryAttributes.clear();
   axesByProduct.clear();
   descriptivesByProduct.clear();
+  descriptiveValuesByVariant.clear();
 }
 
 /** BE `AttributeValue.DICTIONARY_ORDER`: thứ tự sắp xếp của giá trị, rồi mã. */
@@ -217,6 +220,34 @@ export async function setMockDescriptives(
   descriptivesByProduct.set(productId, rows);
 }
 
+export async function mockVariantDescriptivesOf(variantId: string): Promise<MockDescriptiveRow[]> {
+  await ensureAttributeStore();
+  return [...(descriptiveValuesByVariant.get(variantId) ?? [])];
+}
+
+export async function setMockVariantDescriptives(
+  variantId: string,
+  rows: MockDescriptiveRow[],
+): Promise<void> {
+  await ensureAttributeStore();
+  descriptiveValuesByVariant.set(variantId, rows);
+}
+
+/** BE `ON DELETE CASCADE`: gỡ khai báo thuộc tính mô tả thì giá trị của nó ở mọi quy cách đi theo. */
+export function dropMockVariantDescriptives(
+  variantIds: readonly string[],
+  keep: ReadonlySet<string>,
+) {
+  for (const id of variantIds) {
+    const rows = descriptiveValuesByVariant.get(id);
+    if (rows)
+      descriptiveValuesByVariant.set(
+        id,
+        rows.filter((r) => keep.has(r.attributeId)),
+      );
+  }
+}
+
 export function dropMockProductAttributes(productId: string): void {
   axesByProduct.delete(productId);
   descriptivesByProduct.delete(productId);
@@ -237,14 +268,14 @@ export async function isMockAttributeInUse(attributeId: string): Promise<boolean
   );
 }
 
-/** BE `AttributeRepository#isValueInUse`: giá trị còn là tuỳ chọn của trục hoặc giá trị mô tả của sản phẩm. */
+/** BE `AttributeRepository#isValueInUse`: giá trị còn là tuỳ chọn của trục hoặc giá trị mô tả của một quy cách. */
 export async function isMockValueInUse(valueId: string): Promise<boolean> {
   await ensureAttributeStore();
   return (
     [...axesByProduct.values()].some((rows) =>
       rows.some((r) => r.optionValueIds.includes(valueId)),
     ) ||
-    [...descriptivesByProduct.values()].some((rows) =>
+    [...descriptiveValuesByVariant.values()].some((rows) =>
       rows.some((r) => r.valueIds.includes(valueId)),
     )
   );

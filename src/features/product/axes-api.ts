@@ -2,19 +2,30 @@
  * API trục biến thể / thuộc tính mô tả / sinh ma trận (BE PR #114, #115):
  *  - `GET /products/{id}/attributes`
  *  - `PUT /products/{id}/axes` (cả danh sách thay thế toàn bộ)
- *  - `PUT /products/{id}/descriptive-attributes`
+ *  - `PUT /products/{id}/descriptive-attributes` (khai báo thuộc tính mô tả)
+ *  - `GET|PUT /products/{id}/variants/{variantId}/descriptive-values`, `PUT /products/{id}/descriptive-values`
+ *    (giá trị theo quy cách, kltn-docs 13 chốt lại 2026-12-04)
  *  - `POST /products/{id}/variants/generation`
  */
 import { api } from "@/lib/api/client";
 
 import {
+  beDescriptiveSchema,
+  beDescriptiveValuesAppliedSchema,
   beProductAttributesSchema,
   replaceAxesSchema,
+  replaceDescriptiveValuesSchema,
   replaceDescriptivesSchema,
 } from "./axes-schemas";
 import { beGeneratedVariantsSchema } from "./variant-schemas";
 
-import type { AxisInput, DescriptiveEntry, ProductAttributes } from "./axes-schemas";
+import type {
+  AxisInput,
+  DescriptiveEntry,
+  DescriptiveValueEntry,
+  ProductAttributes,
+  ProductDescriptive,
+} from "./axes-schemas";
 import type { GeneratedVariants } from "./variant-schemas";
 
 const productPath = (productId: string) => `/products/${encodeURIComponent(productId)}`;
@@ -61,6 +72,48 @@ export async function replaceProductDescriptives(input: {
     body,
   );
   return beProductAttributesSchema.parse(data);
+}
+
+const variantValuesPath = (productId: string, variantId: string) =>
+  `${productPath(productId)}/variants/${encodeURIComponent(variantId)}/descriptive-values`;
+const sortDescriptives = (list: ProductDescriptive[]) =>
+  [...list].sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+
+/** Thuộc tính sản phẩm khai báo, kèm giá trị của quy cách này (trống = quy cách chưa có giá trị). */
+export async function getVariantDescriptiveValues(
+  productId: string,
+  variantId: string,
+  signal?: AbortSignal,
+): Promise<ProductDescriptive[]> {
+  const { data } = await api.get<unknown>(variantValuesPath(productId, variantId), { signal });
+  return sortDescriptives(beDescriptiveSchema.array().parse(data));
+}
+
+/** Thay toàn bộ giá trị của một quy cách; thuộc tính không gửi = quy cách không có giá trị đó. */
+export async function replaceVariantDescriptiveValues(input: {
+  productId: string;
+  variantId: string;
+  values: DescriptiveValueEntry[];
+}): Promise<ProductDescriptive[]> {
+  const body = replaceDescriptiveValuesSchema.parse({ values: input.values });
+  const { data } = await api.put<unknown>(
+    variantValuesPath(input.productId, input.variantId),
+    body,
+  );
+  return sortDescriptives(beDescriptiveSchema.array().parse(data));
+}
+
+/** "Áp dụng cho mọi quy cách": cùng bộ giá trị cho mọi quy cách không ngừng dùng; trả số quy cách đã ghi. */
+export async function applyDescriptiveValuesToAllVariants(input: {
+  productId: string;
+  values: DescriptiveValueEntry[];
+}): Promise<number> {
+  const body = replaceDescriptiveValuesSchema.parse({ values: input.values });
+  const { data } = await api.put<unknown>(
+    `${productPath(input.productId)}/descriptive-values`,
+    body,
+  );
+  return beDescriptiveValuesAppliedSchema.parse(data).variants;
 }
 
 /**

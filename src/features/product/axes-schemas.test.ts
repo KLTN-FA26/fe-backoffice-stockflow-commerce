@@ -10,6 +10,7 @@ import {
   generatedSkuTooLong,
   matrixSize,
   replaceAxesSchema,
+  replaceDescriptiveValuesSchema,
   replaceDescriptivesSchema,
 } from "./axes-schemas";
 
@@ -37,7 +38,7 @@ describe("axes (BE ReplaceAxesRequest)", () => {
   });
 });
 
-describe("descriptive attributes (BE ProductAttributeSet.values)", () => {
+describe("a variant's descriptive values (BE ProductAttributeSet.values, kltn-docs 13 chốt lại 2026-12-04)", () => {
   const draft = (over: Partial<DescriptiveDraft>): DescriptiveDraft => ({
     attributeId: "a",
     dataType: "TEXT",
@@ -50,36 +51,32 @@ describe("descriptive attributes (BE ProductAttributeSet.values)", () => {
 
   it("SELECT and COLOR take exactly one dictionary value; MULTISELECT at least one", () => {
     for (const dataType of ["SELECT", "COLOR"] as const) {
-      expect(descriptiveEntryFromDraft(draft({ dataType, valueIds: ["v1"] }), 2)).toEqual({
-        entry: { attributeId: "a", sortOrder: 2, valueIds: ["v1"] },
+      expect(descriptiveEntryFromDraft(draft({ dataType, valueIds: ["v1"] }))).toEqual({
+        entry: { attributeId: "a", valueIds: ["v1"] },
       });
-      expect(descriptiveEntryFromDraft(draft({ dataType, valueIds: [] }), 0)).toHaveProperty(
+      expect(descriptiveEntryFromDraft(draft({ dataType, valueIds: [] }))).toHaveProperty("error");
+      expect(descriptiveEntryFromDraft(draft({ dataType, valueIds: ["v1", "v2"] }))).toHaveProperty(
         "error",
       );
-      expect(
-        descriptiveEntryFromDraft(draft({ dataType, valueIds: ["v1", "v2"] }), 0),
-      ).toHaveProperty("error");
     }
     expect(
-      descriptiveEntryFromDraft(draft({ dataType: "MULTISELECT", valueIds: ["v1", "v2"] }), 0),
+      descriptiveEntryFromDraft(draft({ dataType: "MULTISELECT", valueIds: ["v1", "v2"] })),
     ).toHaveProperty("entry");
-    expect(descriptiveEntryFromDraft(draft({ dataType: "MULTISELECT" }), 0)).toHaveProperty(
-      "error",
-    );
+    expect(descriptiveEntryFromDraft(draft({ dataType: "MULTISELECT" }))).toHaveProperty("error");
   });
 
   it("TEXT needs non-blank text (trimmed, ≤ 2000)", () => {
-    expect(descriptiveEntryFromDraft(draft({ text: "  Cotton  " }), 0)).toEqual({
-      entry: { attributeId: "a", sortOrder: 0, text: "Cotton" },
+    expect(descriptiveEntryFromDraft(draft({ text: "  Cotton  " }))).toEqual({
+      entry: { attributeId: "a", text: "Cotton" },
     });
-    expect(descriptiveEntryFromDraft(draft({ text: "   " }), 0)).toHaveProperty("error");
-    expect(descriptiveEntryFromDraft(draft({ text: "x".repeat(2001) }), 0)).toHaveProperty("error");
+    expect(descriptiveEntryFromDraft(draft({ text: "   " }))).toHaveProperty("error");
+    expect(descriptiveEntryFromDraft(draft({ text: "x".repeat(2001) }))).toHaveProperty("error");
   });
 
   it("NUMBER needs a number with at most 14 integer and 4 fraction digits", () => {
     const number = (raw: string) =>
-      descriptiveEntryFromDraft(draft({ dataType: "NUMBER", number: raw }), 0);
-    expect(number("12.5")).toEqual({ entry: { attributeId: "a", sortOrder: 0, number: 12.5 } });
+      descriptiveEntryFromDraft(draft({ dataType: "NUMBER", number: raw }));
+    expect(number("12.5")).toEqual({ entry: { attributeId: "a", number: 12.5 } });
     expect(number("0")).toHaveProperty("entry");
     expect(number("")).toHaveProperty("error");
     expect(number("abc")).toHaveProperty("error");
@@ -87,21 +84,25 @@ describe("descriptive attributes (BE ProductAttributeSet.values)", () => {
   });
 
   it("BOOLEAN needs an explicit true / false (false is a valid answer)", () => {
-    expect(descriptiveEntryFromDraft(draft({ dataType: "BOOLEAN", bool: false }), 0)).toEqual({
-      entry: { attributeId: "a", sortOrder: 0, bool: false },
+    expect(descriptiveEntryFromDraft(draft({ dataType: "BOOLEAN", bool: false }))).toEqual({
+      entry: { attributeId: "a", bool: false },
     });
-    expect(descriptiveEntryFromDraft(draft({ dataType: "BOOLEAN", bool: null }), 0)).toHaveProperty(
+    expect(descriptiveEntryFromDraft(draft({ dataType: "BOOLEAN", bool: null }))).toHaveProperty(
       "error",
     );
   });
 
   it("the whole list lists each attribute once", () => {
-    const entry = (attributeId: string) => ({ attributeId, text: "x" });
+    const entry = (attributeId: string) => ({ attributeId });
     expect(
       replaceDescriptivesSchema.safeParse({ attributes: [entry("a"), entry("b")] }).success,
     ).toBe(true);
     expect(
       replaceDescriptivesSchema.safeParse({ attributes: [entry("a"), entry("a")] }).success,
+    ).toBe(false);
+    const value = (attributeId: string) => ({ attributeId, text: "x" });
+    expect(
+      replaceDescriptiveValuesSchema.safeParse({ values: [value("a"), value("a")] }).success,
     ).toBe(false);
   });
 });
