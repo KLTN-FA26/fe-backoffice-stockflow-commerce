@@ -21,6 +21,7 @@ import {
   WAREHOUSE_ID,
   candidateFixture,
   planFixture,
+  unplacedParcel,
 } from "../../__fixtures__/plans";
 import {
   LOAD_PLAN_ACTORS as ACTORS,
@@ -143,12 +144,63 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     expect(body).not.toHaveProperty("transferOrderIds");
   });
 
-  it("every vehicle-type checkbox is named by its Vietnamese name; the code is only the hover hint (R3)", async () => {
+  it("every vehicle-type checkbox is named by its Vietnamese name; the code is only the hover hint (R3), shown above the card", async () => {
+    const user = userEvent.setup();
     renderCreate(ACTORS.dispatcher);
     const box = await screen.findByRole("checkbox", { name: "Pickup truck" });
     expect(box).toBeInTheDocument();
-    expect(box.closest("label")).toHaveAttribute("title", "PICKUP");
+    const card = box.closest("label") as HTMLElement;
+    // Not the browser's own `title` tooltip: it opens at the pointer and covers the type name
+    expect(card).not.toHaveAttribute("title");
     expect(screen.queryByText(/PICKUP/)).not.toBeInTheDocument();
+    await user.hover(card);
+    const hint = await screen.findByRole("tooltip");
+    expect(hint).toHaveTextContent("PICKUP");
+    expect(document.querySelector("[data-slot=tooltip-content]")).toHaveAttribute(
+      "data-side",
+      "top",
+    );
+  });
+
+  it("7 cartons of 60×40×50 (0.84 m³, under the pickup's 0.855 m³) put the pickup under 'phải dùng nhiều xe', not in 'chở hết một xe'", async () => {
+    const packages = Array.from({ length: 7 }, (_, i) => ({
+      ...unplacedParcel("NO_SPACE", i + 1),
+      unplacedReason: null,
+      lengthMm: 600,
+      widthMm: 400,
+      heightMm: 500,
+      weightKg: 8.6,
+    }));
+    const candidate = candidateFixture({
+      packages,
+      packageCount: 7,
+      weightKg: 60.2,
+      volumeMm3: 7 * 600 * 400 * 500,
+    });
+    const truck = {
+      ...vehicleType,
+      vehicleTypeId: "33333333-0000-4000-8000-0000000000aa",
+      code: "TRUCK-1T25",
+      name: "Xe tải 1,25 tấn",
+      kind: "TRUCK",
+      innerLengthMm: 3100,
+      innerWidthMm: 1600,
+      innerHeightMm: 1600,
+      maxPayloadKg: 1250,
+    };
+    renderCreate(ACTORS.dispatcher, undefined, candidate, [candidate], {
+      [VEHICLE_TYPES]: () => page([vehicleType, truck]),
+    });
+    const others = await screen.findByText(L.vehicleTypesOthers);
+    const pickupBox = await screen.findByRole("checkbox", { name: "Pickup truck" });
+    const truckBox = screen.getByRole("checkbox", { name: "Xe tải 1,25 tấn" });
+    // Truck first (holds all in one vehicle), then the note, then the pickup
+    expect(
+      truckBox.compareDocumentPosition(others) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      others.compareDocumentPosition(pickupBox) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("a warehouse outside the caller's scope (403 on the candidates) says so instead of a generic failure", async () => {

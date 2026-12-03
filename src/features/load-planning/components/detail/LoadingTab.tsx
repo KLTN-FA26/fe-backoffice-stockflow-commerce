@@ -97,7 +97,11 @@ export function LoadingTab({
             productNames={productNames}
           />
           {editingInputs && (
-            <EditInputsDialog plan={plan} onClose={() => setEditingInputs(false)} />
+            <EditInputsDialog
+              plan={plan}
+              onClose={() => setEditingInputs(false)}
+              onNotice={onNotice}
+            />
           )}
           {dropping && <DropVehicleDialog vehicle={vehicle} onClose={() => setDropping(false)} />}
           {layouts && (

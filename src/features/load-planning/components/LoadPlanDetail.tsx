@@ -111,7 +111,12 @@ function DetailBody({ id }: { id: string }) {
           onAcknowledge={() => setDialog("acknowledge")}
         />
       )}
-      <PlanDialogs plan={plan} dialog={dialog} onClose={() => setDialog(null)} />
+      <PlanDialogs
+        plan={plan}
+        dialog={dialog}
+        onClose={() => setDialog(null)}
+        onNotice={setNotice}
+      />
     </>
   );
 }

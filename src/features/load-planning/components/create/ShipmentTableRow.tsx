@@ -83,8 +83,9 @@ export function ShipmentTableRow({
           {candidate.deliveryProvinceName ?? "—"}
         </TableCell>
       )}
+      {/* Ô bảng mặc định không xuống dòng: thiếu `whitespace-normal` địa chỉ dài tràn đè lên cột "Số kiện" bên phải */}
       {shows.address && (
-        <TableCell className="text-ink-secondary max-w-64 text-[0.8125rem]">
+        <TableCell className="text-ink-secondary max-w-64 min-w-40 text-[0.8125rem] break-words whitespace-normal">
           {candidate.deliveryAddressLine ?? "—"}
         </TableCell>
       )}

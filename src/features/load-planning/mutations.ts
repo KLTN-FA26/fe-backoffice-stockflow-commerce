@@ -45,8 +45,9 @@ export const useCreateLoadPlan = withStaleRefetch(
   isStaleLoadPlanError,
 );
 
+/** Không toast thành công: hộp thoại đổi đầu vào còn phải tính lại xe rồi mới báo một lần ("Đã tính xếp xe"). */
 export const useSetLoadPlanInputs = withStaleRefetch(
-  createMutation(setLoadPlanInputs, { ...base, successMessage: T.inputsSaved }),
+  createMutation(setLoadPlanInputs, base),
   ROOT,
   isStaleLoadPlanError,
 );

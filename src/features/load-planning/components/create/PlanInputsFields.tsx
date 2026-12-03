@@ -2,6 +2,7 @@
 
 import { LOAD_PLAN_SELECTION_MODE, UI_LABELS } from "@/constants";
 import { knownLoadPlanReadError } from "@/features/load-planning/errors";
+import { selectedParcels } from "@/features/load-planning/lib/vehicle-type-pack";
 import { fillLineOptions, totalsOf } from "@/features/load-planning/plan-selectors";
 
 import { FillLinesPicker } from "./FillLinesPicker";
@@ -73,7 +74,11 @@ export function PlanInputsFields({
           failed={types.isError}
           selected={inputs.vehicleTypes}
           onToggle={inputs.toggleVehicleType}
-          load={{ weightKg, volumeMm3 }}
+          load={{
+            weightKg,
+            volumeMm3,
+            parcels: selectedParcels(candidates.data ?? [], inputs.shipments),
+          }}
           recommendedCodes={recommendedCodes}
         />
       </section>
