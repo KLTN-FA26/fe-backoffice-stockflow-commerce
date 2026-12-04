@@ -42,8 +42,8 @@ export const DISTANCE_FEE_LABELS = {
   statuses: {
     ROAD: "Đã tính theo khoảng cách đường bộ.",
     BAND_BY_HAND: "Chưa có khoảng cách đường bộ: tính theo mốc Sale chọn bằng tay.",
-    NO_ORIGIN:
-      "Kho dự kiến xuất chưa có điểm xuất phát nên chưa có khoảng cách đường bộ — chọn mốc bằng tay, hoặc nhờ quản lý cập nhật điểm kho.",
+    /** Goong 04/12: kho chưa có điểm xuất phát → không có tổng, Sale chọn mốc bằng tay (BAND_BY_HAND). */
+    NO_ORIGIN: "Chưa đặt điểm",
     NO_DESTINATION:
       "Địa chỉ giao chưa có toạ độ (chưa chọn từ gợi ý bản đồ) nên chưa có khoảng cách đường bộ — chọn mốc bằng tay, hoặc chọn lại địa chỉ từ gợi ý.",
     UNAVAILABLE:

@@ -2,12 +2,15 @@
 
 import { UI_LABELS } from "@/constants";
 
+import { SettingsPointField } from "@/components/backoffice/SettingsPointField";
+
 import { FormField, TextInput } from "../shared/form-parts";
 import { HintButton } from "../shared/HintButton";
 import { MapFramePreview } from "./MapFramePreview";
 import { WarehouseAddressFields } from "./WarehouseAddressFields";
 
 import type { UseFormReturn } from "react-hook-form";
+import type { AddressPoint } from "@/lib/references/address-suggestions";
 import type { WarehouseCreateBody, WarehouseCreateInput } from "@/features/warehouse-map/types";
 
 const L = UI_LABELS.warehouseMap;
@@ -17,11 +20,25 @@ const MONO = "font-[family-name:var(--font-mono)] uppercase";
 type Form = UseFormReturn<WarehouseCreateInput, unknown, WarehouseCreateBody>;
 type TextName = "prefix" | "name" | "returnAddress" | "mapWidth" | "mapHeight";
 
+/** Điểm kho (gợi ý + bản đồ) — chỉ có khi người tạo được đặt điểm kho. */
+export interface WarehousePointState {
+  text: string;
+  point: AddressPoint | null;
+  onText: (text: string) => void;
+  onPoint: (point: AddressPoint | null) => void;
+}
+
 /**
  * Form khai báo kho, 2 cột: trái — thông tin chung, địa chỉ (tỉnh / xã / số nhà — hành chính 2 cấp), địa
  * chỉ hoàn hàng; phải — khung bản đồ (docs 06 §3 "Khung kho") + xem trước. Lưu ý nằm sau nút "?".
  */
-export function WarehouseCreateFields({ form }: { form: Form }) {
+export function WarehouseCreateFields({
+  form,
+  origin,
+}: {
+  form: Form;
+  origin?: WarehousePointState;
+}) {
   const errors = form.formState.errors;
   const text = (
     name: TextName,
@@ -62,6 +79,17 @@ export function WarehouseCreateFields({ form }: { form: Form }) {
           </div>
         </section>
         <WarehouseAddressFields form={form} />
+        {origin && (
+          <SettingsPointField
+            id="wh-point"
+            label={L.field.point}
+            value={origin.text}
+            located={origin.point !== null}
+            onChange={origin.onText}
+            onPoint={origin.onPoint}
+            map={{ point: origin.point }}
+          />
+        )}
         {text("returnAddress", { hint: L.form.returnAddressHint })}
       </div>
       <div className="space-y-5">

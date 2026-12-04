@@ -1,6 +1,5 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
@@ -8,7 +7,6 @@ import { PRICING_COLUMNS as C, PRICING_PAGES as PAGES } from "@/constants/settin
 
 import { SettingsQueryState } from "@/components/backoffice/SettingsQueryState";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { SettingsTable } from "@/components/shared/SettingsTable";
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +20,10 @@ interface OriginsPanelProps {
   canEdit: boolean;
 }
 
+/**
+ * Điểm xuất phát mỗi kho (hợp đồng Goong 04/12): đặt MỘT lần — kho đã có điểm chỉ xem, chỉ kho chưa có điểm mới có
+ * "Đặt điểm kho". UI-only: Backend phải re-check (409 `FREIGHT_ORIGIN_LOCKED`).
+ */
 export function OriginsPanel({ canEdit }: OriginsPanelProps) {
   const query = useOrigins(true);
   const [editing, setEditing] = useState<Origin | null>(null);
@@ -51,7 +53,7 @@ export function OriginsPanel({ canEdit }: OriginsPanelProps) {
               cell: (r) =>
                 r.latitude === null ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-warning-ink">{L.statuses.NO_ORIGIN}</span>
+                    <span className="text-warning-ink">{L.noOrigin}</span>
                     {canEdit && (
                       <Button
                         type="button"
@@ -69,17 +71,6 @@ export function OriginsPanel({ canEdit }: OriginsPanelProps) {
                 ),
             },
             { key: C.updatedByName, header: L.who, cell: (r) => r.updatedByName ?? L.unknown },
-            {
-              key: C.actions,
-              header: L.action,
-              cell: (r) =>
-                canEdit && (
-                  <RowActionsMenu
-                    label={L.action}
-                    actions={[{ label: L.edit, icon: Pencil, onSelect: () => setEditing(r) }]}
-                  />
-                ),
-            },
           ]}
         />
       )}

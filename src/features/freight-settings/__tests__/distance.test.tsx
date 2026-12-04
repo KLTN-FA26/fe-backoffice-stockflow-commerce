@@ -87,8 +87,7 @@ describe("biểu phí khoảng cách", () => {
     const user = userEvent.setup();
     mockApi("SALES_MANAGER", { get });
     renderScreen(<OriginsPanel canEdit />, "SALES_MANAGER");
-    await user.click(await screen.findByRole("button", { name: L.action, expanded: false }));
-    await user.click(screen.getByRole("button", { name: L.edit }));
+    await user.click(await screen.findByRole("button", { name: L.setOriginOf("HCM") }));
     expect(await screen.findByRole("combobox", { name: L.address })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.save })).toBeDisabled();
   });

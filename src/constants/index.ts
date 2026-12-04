@@ -744,8 +744,13 @@ export {
 } from "./labels-sales-owner-access";
 export {
   ADDRESS_GEO_SOURCE,
+  ADDRESS_GEO_SOURCES,
+  ADDRESS_MAP,
+  ADDRESS_MAP_LABELS,
+  ADDRESS_PIN_SOURCE,
   ADDRESS_SUGGESTION_CACHE,
   ADDRESS_SUGGESTION_DEBOUNCE_MS,
   ADDRESS_SUGGESTION_LABELS,
   ADDRESS_SUGGESTION_MIN_CHARS,
 } from "./labels-address-suggestion";
+export type { AddressGeoSource } from "./labels-address-suggestion";

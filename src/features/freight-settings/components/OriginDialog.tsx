@@ -36,6 +36,9 @@ export function OriginDialog({ row, close }: OriginDialogProps) {
     },
   });
   const value = useWatch({ control: form.control });
+  const latitude = value.latitude ?? NaN;
+  const longitude = value.longitude ?? NaN;
+  const located = Number.isFinite(latitude) && Number.isFinite(longitude);
   const mutation = useSaveOrigin();
   const [error, setError] = useState<string | null>(null);
   const { requestClose, discardDialog } = useConfirmDiscard(
@@ -78,7 +81,8 @@ export function OriginDialog({ row, close }: OriginDialogProps) {
             label={L.address}
             error={form.formState.errors.latitude?.message}
             value={value.address ?? ""}
-            located={Number.isFinite(value.latitude)}
+            located={located}
+            map={{ point: located ? { latitude, longitude } : null }}
             onChange={(address) =>
               form.setValue("address", address, { shouldDirty: true, shouldValidate: true })
             }
@@ -91,6 +95,7 @@ export function OriginDialog({ row, close }: OriginDialogProps) {
                 shouldDirty: true,
                 shouldValidate: true,
               });
+              form.setValue("geoSource", p?.geoSource ?? ADDRESS_GEO_SOURCE);
             }}
           />
         </FormDialogBody>

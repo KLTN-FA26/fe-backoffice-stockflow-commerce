@@ -129,6 +129,8 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     province: "Tỉnh / thành phố",
     ward: "Phường / xã",
     returnAddress: "Địa chỉ hoàn hàng",
+    /** Hợp đồng Goong 04/12: điểm xuất phát tính km, đặt ngay sau khi tạo kho. */
+    point: "Điểm kho",
     mapUnit: "Đơn vị bản đồ",
     mapWidth: "Chiều rộng (m)",
     mapHeight: "Chiều dài (m)",
@@ -366,6 +368,8 @@ export const WAREHOUSE_MAP_UI_LABELS = {
 
 export const WAREHOUSE_MAP_TOAST_MESSAGES = {
   warehouseCreated: "Đã tạo kho — bắt đầu vẽ bản đồ",
+  /** Tạo kho xong nhưng đặt điểm kho lỗi — đặt lại ở Cài đặt cước. */
+  originNotSaved: "Chưa lưu điểm",
   zoneCreated: "Đã thêm zone",
   shelfCreated: "Đã thêm kệ",
   areaCreated: "Đã thêm khu vực",

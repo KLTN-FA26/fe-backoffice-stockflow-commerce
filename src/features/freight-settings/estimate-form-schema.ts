@@ -8,6 +8,12 @@ import { numericText } from "@/lib/validation/pricing";
 import { estimateInput } from "./distance-schemas";
 import { estimateCartons } from "./selectors";
 
+import type { AddressGeoSource } from "@/constants";
+
+/** The test form only takes a Goong suggestion; the estimate API also accepts PIN (Goong contract 04/12). */
+const geoSourceOf = (latitude: number | null): AddressGeoSource | null =>
+  latitude === null ? null : ADDRESS_GEO_SOURCE;
+
 const optionalNumber = z.union([z.literal("").transform(() => null), numericText]);
 // FreightDistancePolicyRequests.Batch: one of volumeM3 or cartons, per delivery batch (plan §2.1).
 export const estimateForm = z
@@ -41,7 +47,7 @@ export const estimateForm = z
     bandCode: v.bandCode || null,
     latitude: v.latitude,
     longitude: v.longitude,
-    geoSource: v.latitude === null ? null : ADDRESS_GEO_SOURCE,
+    geoSource: geoSourceOf(v.latitude),
     batches: v.batches.map((b) => ({
       volumeM3: b.volumeM3,
       cartons: estimateCartons(b.cartonLines),

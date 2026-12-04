@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ADDRESS_GEO_SOURCE } from "@/constants";
+import { ADDRESS_GEO_SOURCES } from "@/constants";
 import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
 import { PRICING_LIMITS as N } from "@/constants/pricing-settings";
 import { FREIGHT_DISTANCE_STATUSES } from "@/constants/statuses";
@@ -124,14 +124,14 @@ export const originChangeDto = z.object({
   changedByName: omittedOrNull(z.string()),
   changedAt: z.string(),
 });
-// FreightDistancePolicyRequests.Origin / GeoPoint: location must come from a Goong suggestion.
+// FreightDistancePolicyRequests.Origin / GeoPoint (Goong contract 04/12): a Goong suggestion or a pin dragged on the map.
 export const originInput = z
   .object({
     version: z.number().int().nullable(),
     address: settingNote,
     latitude: z.number().min(N.latitudeMin, M.point).max(N.latitudeMax, M.point),
     longitude: z.number().min(N.longitudeMin, M.point).max(N.longitudeMax, M.point),
-    geoSource: z.literal(ADDRESS_GEO_SOURCE),
+    geoSource: z.enum(ADDRESS_GEO_SOURCES),
   })
   .strict();
 export const estimateInput = z
@@ -139,7 +139,8 @@ export const estimateInput = z
     warehouseId: z.string().nullable(),
     latitude: originInput.shape.latitude.nullable(),
     longitude: originInput.shape.longitude.nullable(),
-    geoSource: z.literal(ADDRESS_GEO_SOURCE).nullable(),
+    // Goong contract 04/12: the estimate also accepts a dragged pin.
+    geoSource: z.enum(ADDRESS_GEO_SOURCES).nullable(),
     bandCode: z.string().nullable(),
     batches: z
       .array(
