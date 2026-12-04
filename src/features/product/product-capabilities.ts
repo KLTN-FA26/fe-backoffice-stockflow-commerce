@@ -9,19 +9,18 @@ import type { ProductStatus } from "./types";
 
 export interface ProductChangeGate {
   /**
-   * BE `Product.acceptsChanges` (`ProductVariantService.requireChangeable`): không Chờ duyệt, không
-   * Ngừng kinh doanh — biến thể, ảnh mới sửa được. Trạng thái FE không biết (`UNKNOWN`) → coi như không.
+   * BE `Product.acceptsChanges` (`ProductVariantService.requireChangeable`): mọi trạng thái trừ Ngừng kinh doanh —
+   * quy cách, ảnh mới sửa được. Trạng thái FE không biết (`UNKNOWN`) → coi như không.
    */
   readonly acceptsChanges: boolean;
-  /** Đã duyệt / đang bán (APPROVED | PUBLISHED): kích hoạt biến thể, xuất bản ảnh. */
-  readonly approved: boolean;
+  /** Sản phẩm đang PUBLISHED: mới xuất bản được từng quy cách (docs 01 §5.1, chốt lại 2026-12-04). */
+  readonly published: boolean;
 }
 
 export function productChangeGate(status: ProductStatus): ProductChangeGate {
-  const approved = status === PRODUCT_STATUS.APPROVED || status === PRODUCT_STATUS.PUBLISHED;
   const acceptsChanges =
-    approved || status === PRODUCT_STATUS.DRAFT || status === PRODUCT_STATUS.INACTIVE;
-  return { acceptsChanges, approved };
+    status !== PRODUCT_STATUS.DISCONTINUED && status !== PRODUCT_STATUS.UNKNOWN;
+  return { acceptsChanges, published: status === PRODUCT_STATUS.PUBLISHED };
 }
 
 export interface MediaCapabilities {
@@ -41,9 +40,8 @@ export interface MediaCapabilities {
  *   ngừng dùng);
  * - xoá / đặt ảnh bìa (`delete` / `describe`): `product-products:UPDATE` + chỉ `requireChangeable` —
  *   biến thể ngừng dùng vẫn dọn ảnh cũ được;
- * - xuất bản: `product-products:APPROVE` + `publish` chỉ khi SP APPROVED | PUBLISHED, khác thì 409
- *   PRODUCT_NOT_APPROVED;
- * - gỡ: `product-products:APPROVE` + `withdraw` chỉ `requireChangeable` — Nháp / Tạm ngưng vẫn gỡ được.
+ * - xuất bản / gỡ: `product-products:APPROVE` + chỉ `requireChangeable` (docs 01 §5.1, chốt lại 2026-12-04: ảnh
+ *   được xuất bản trước sản phẩm, vì quy cách cần ≥ 1 ảnh riêng đã xuất bản mới lên sàn được).
  */
 export function mediaCapabilities(
   gate: ProductChangeGate,
@@ -55,7 +53,7 @@ export function mediaCapabilities(
   return {
     upload: manage && !variantObsolete,
     manage,
-    publish: gate.approved && canApprove,
+    publish: gate.acceptsChanges && canApprove,
     withdraw: gate.acceptsChanges && canApprove,
   };
 }

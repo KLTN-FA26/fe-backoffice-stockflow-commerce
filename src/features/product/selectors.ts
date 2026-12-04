@@ -30,12 +30,10 @@ export function taxClassLabel(taxClass: string): string {
   return TAX_CLASS_LABELS[taxClass.toUpperCase()] ?? taxClass;
 }
 
-/** Dòng "cần chú ý" trong danh sách sản phẩm (viền cảnh báo bên trái — data-table-mode-a). */
+/** Dòng "cần chú ý" trong danh sách sản phẩm (`data-flagged` cho test — data-table-mode-a). */
 export function shouldFlagProductRow(product: Product): boolean {
   return (
-    product.status === PRODUCT_STATUS.PENDING_APPROVAL ||
-    // Tạm ngưng (BE INACTIVE) đang treo — cần tiếp tục kinh doanh hoặc ngừng hẳn
-    product.status === PRODUCT_STATUS.INACTIVE ||
-    product.status === PRODUCT_STATUS.DISCONTINUED
+    // Ngừng xuất bản đang treo — cần xuất bản lại hoặc ngừng kinh doanh (docs 01 §5.1, chốt lại 2026-12-04)
+    product.status === PRODUCT_STATUS.UNPUBLISHED || product.status === PRODUCT_STATUS.DISCONTINUED
   );
 }

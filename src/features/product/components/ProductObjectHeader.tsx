@@ -1,48 +1,61 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
+import { Ban, EyeOff, Globe, MoreHorizontal, Trash2 } from "lucide-react";
 
-import { PRODUCT_PERMISSIONS, PRODUCT_STATUS, UI_LABELS } from "@/constants";
+import {
+  PRODUCT_LIFECYCLE_LABELS,
+  PRODUCT_PERMISSIONS,
+  PRODUCT_STATUS,
+  UI_LABELS,
+} from "@/constants";
+import { allowedProductActions, productActionLabel } from "@/features/product";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import { ACTION_ICON, visibleProductActions } from "./ProductActionCard";
 import { ProductStatusReason } from "./ProductStatusReason";
 
+import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { Product, ProductAction } from "@/features/product";
+import type { Product, ProductAction, ProductTransition } from "@/features/product";
 
 const L = UI_LABELS.product;
+
+const ACTION_ICON: Record<ProductTransition, ReactNode> = {
+  publish: <Globe className="size-3.5" />,
+  unpublish: <EyeOff className="size-3.5" />,
+  discontinue: <Ban className="size-3.5" />,
+  delete: <Trash2 className="size-3.5" />,
+};
 
 /**
  * Đầu trang chi tiết sản phẩm kiểu ERP (AWS Console / SAP Fiori "object header"): tên sản phẩm lớn,
  * mã + tên tiếng Anh + trạng thái ngay dưới; bên phải là việc làm được — chuyển trạng thái chính (nền
- * đậm), việc nguy hiểm (Ngừng kinh doanh, Xoá…) gom vào menu "⋯"; "Chỉnh sửa" nằm ở đầu khung hồ sơ.
- * Cùng luật
- * hiện nút với thẻ hành động cũ (`visibleProductActions`). UI-only — Backend re-check quyền / trạng thái.
+ * đậm: "Xuất bản" / "Ngừng xuất bản"), việc nguy hiểm (Ngừng kinh doanh, Xoá) gom vào menu "⋯"; "Chỉnh sửa"
+ * nằm ở đầu khung hồ sơ. Nút theo `allowedProductActions` — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới).
+ * UI-only — Backend re-check quyền / trạng thái.
  */
 export function ProductObjectHeader({
   product,
   can,
-  currentUserId,
   isPending,
   pendingAction = null,
   onAction,
 }: {
   product: Product;
   can: (permission: PermissionCode) => boolean;
-  currentUserId: string | undefined;
   isPending: boolean;
-  pendingAction?: ProductAction["transition"] | null;
+  pendingAction?: ProductTransition | null;
   onAction: (action: ProductAction) => void;
 }) {
   const canEdit = can(PRODUCT_PERMISSIONS.update) && product.status === PRODUCT_STATUS.DRAFT;
-  const actions = visibleProductActions(product, can, currentUserId);
+  const actions = allowedProductActions(product.status, can);
   const primary = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);
   const label = (action: ProductAction) =>
-    pendingAction && pendingAction === action.transition ? L.actionCard.pending : action.label;
+    pendingAction && pendingAction === action.transition
+      ? L.actionCard.pending
+      : productActionLabel(action, product.status);
 
   return (
     <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -71,7 +84,7 @@ export function ProductObjectHeader({
             onClick={() => onAction(action)}
             className="gap-1.5"
           >
-            {action.transition && ACTION_ICON[action.transition]}
+            {ACTION_ICON[action.transition]}
             {label(action)}
           </Button>
         ))}
@@ -82,7 +95,7 @@ export function ProductObjectHeader({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                aria-label="Thao tác khác với sản phẩm"
+                aria-label={PRODUCT_LIFECYCLE_LABELS.moreActions}
                 disabled={isPending}
               >
                 <MoreHorizontal className="size-4" aria-hidden />
@@ -99,7 +112,7 @@ export function ProductObjectHeader({
                   onClick={() => onAction(action)}
                   className="text-danger hover:bg-danger/10 hover:text-danger w-full justify-start gap-2"
                 >
-                  {action.transition && ACTION_ICON[action.transition]}
+                  {ACTION_ICON[action.transition]}
                   {label(action)}
                 </Button>
               ))}

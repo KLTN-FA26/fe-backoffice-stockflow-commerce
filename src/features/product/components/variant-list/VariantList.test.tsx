@@ -15,7 +15,7 @@ const row = (sku: string, overrides: Record<string, unknown> = {}) => ({
   variantId: `v-${sku}`,
   sku,
   name: `Ly giấy ${sku}`,
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: false,
   productId: "p-1",
   productCode: "LG",
@@ -92,7 +92,7 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     const { get } = setup();
     renderApp(<VariantList />, {
       searchParams:
-        "?vQ=giay&vSku=LG-1&vProduct=p-1&vCategory=c-ly&vStatus=ACTIVE,DRAFT&vSort=sku,desc&vPage=2",
+        "?vQ=giay&vSku=LG-1&vProduct=p-1&vCategory=c-ly&vStatus=PUBLISHED,DRAFT&vSort=sku,desc&vPage=2",
     });
     await screen.findByText("LG-8");
     const params = variantCalls(get).at(-1)!;
@@ -100,7 +100,7 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     expect(params.get("sku")).toBe("LG-1");
     expect(params.get("productId")).toBe("p-1");
     expect(params.get("categoryId")).toBe("c-ly");
-    expect(params.getAll("status")).toEqual(["ACTIVE", "DRAFT"]);
+    expect(params.getAll("status")).toEqual(["PUBLISHED", "DRAFT"]);
     expect(params.get("sort")).toBe("sku,desc");
     expect(params.get("page")).toBe("1");
   });

@@ -5,17 +5,17 @@ import { ApiError } from "@/lib/api";
 
 import { isStaleProductError, productTransitionErrorMessage } from "./transition-errors";
 
-const GALLERY_REQUIRED = "Cần duyệt ít nhất một ảnh trong gallery trước khi xuất bản sản phẩm.";
-
 describe("product transition errors", () => {
+  // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): xuất bản sản phẩm cần danh mục, thương hiệu, nhóm thuế — ảnh là
+  // điều kiện của từng quy cách (variant-errors), không của sản phẩm.
   it.each([
-    "An approved non-empty product gallery is required",
-    "Cần bộ ảnh không rỗng đã được duyệt",
-    "reworded by the backend tomorrow",
-  ])("PRODUCT_GALLERY_REQUIRED maps by code whatever the server text (%s)", (message) => {
-    expect(
-      productTransitionErrorMessage(new ApiError(409, "PRODUCT_GALLERY_REQUIRED", message)),
-    ).toBe(GALLERY_REQUIRED);
+    ["PRODUCT_CATEGORY_REQUIRED", /danh mục đang dùng/],
+    ["PRODUCT_BRAND_REQUIRED", /Thương hiệu/],
+    ["PRODUCT_DETAILS_REQUIRED", /Nhóm thuế/],
+  ])("%s maps by code whatever the server text", (code, expected) => {
+    expect(productTransitionErrorMessage(new ApiError(409, code, "reworded tomorrow"))).toMatch(
+      expected,
+    );
   });
 
   it("a generic CONFLICT with the old English sentence gets no special treatment", () => {
@@ -35,12 +35,7 @@ describe("product transition errors", () => {
     );
   });
 
-  it("uses stable backend codes for self approval and stale status", () => {
-    expect(
-      productTransitionErrorMessage(
-        new ApiError(409, "SELF_APPROVAL_NOT_ALLOWED", "translated server message"),
-      ),
-    ).toContain("chính mình");
+  it("uses the stable backend code for a stale status", () => {
     expect(
       productTransitionErrorMessage(
         new ApiError(409, "INVALID_PRODUCT_STATUS_TRANSITION", "translated server message"),
@@ -57,7 +52,7 @@ describe("product transition errors", () => {
     },
   );
 
-  it("VALIDATION_FAILED distinguishes a missing reject reason via fieldErrors", () => {
+  it("VALIDATION_FAILED distinguishes a missing unpublish / discontinue reason via fieldErrors", () => {
     expect(
       productTransitionErrorMessage(
         new ApiError(400, "VALIDATION_FAILED", "x", { reason: "must not be blank" }),
@@ -68,14 +63,10 @@ describe("product transition errors", () => {
     );
   });
 
-  // BE Product.submit (PRODUCT_BRAND_REQUIRED + fieldErrors[brandId]),
-  // ProductPublicationAdapter.publish (PRODUCT_CATEGORY_REQUIRED).
+  // BE Product.publish (docs 01 §5.1, chốt lại 2026-12-04): danh mục → thương hiệu → nhóm thuế, mỗi lỗi kèm field.
   it.each([
     ["PRODUCT_BRAND_REQUIRED", PRODUCT_ERROR_MESSAGES.brandRequired],
     ["PRODUCT_CATEGORY_REQUIRED", PRODUCT_ERROR_MESSAGES.categoryRequired],
-    // BE ProductPublicationAdapter.publish: SP không còn APPROVED / PUBLISHED (vd vừa bị tạm ngưng).
-    ["PRODUCT_NOT_APPROVED", PRODUCT_ERROR_MESSAGES.notApproved],
-    // BE Product.requireDetails khi gửi duyệt / duyệt
     ["PRODUCT_DETAILS_REQUIRED", PRODUCT_ERROR_MESSAGES.detailsRequired],
   ])("%s → câu tiếng Việt, không lộ câu tiếng Anh của BE", (code, message) => {
     expect(productTransitionErrorMessage(new ApiError(409, code, "English server text"))).toBe(
@@ -90,13 +81,11 @@ describe("product transition errors", () => {
     expect(productTransitionErrorMessage(error)).toMatch(/Thương hiệu/);
   });
 
-  it("isStaleProductError: OPTIMISTIC_LOCK / INVALID_PRODUCT_STATUS_TRANSITION / PRODUCT_NOT_APPROVED", () => {
+  it("isStaleProductError: OPTIMISTIC_LOCK / INVALID_PRODUCT_STATUS_TRANSITION", () => {
     expect(isStaleProductError(new ApiError(409, "OPTIMISTIC_LOCK", "x"))).toBe(true);
     expect(isStaleProductError(new ApiError(409, "INVALID_PRODUCT_STATUS_TRANSITION", "x"))).toBe(
       true,
     );
-    // Xuất bản bị từ chối vì SP đã rời Approved ở nơi khác = trạng thái trên màn đã cũ.
-    expect(isStaleProductError(new ApiError(409, "PRODUCT_NOT_APPROVED", "x"))).toBe(true);
     expect(isStaleProductError(new ApiError(409, "PRODUCT_GALLERY_REQUIRED", "x"))).toBe(false);
     expect(isStaleProductError(new ApiError(409, "PRODUCT_BRAND_REQUIRED", "x"))).toBe(false);
     expect(isStaleProductError(new Error("OPTIMISTIC_LOCK"))).toBe(false);

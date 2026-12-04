@@ -12,7 +12,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetProductImageMockStore } from "@/lib/api/mock-routes-product-images";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, listBrands, listCategories, transitionProduct } from "./api";
+import { createProduct, discontinueProduct, getProduct, listBrands, listCategories } from "./api";
 import { setVariantDescription, uploadDescriptionImage } from "./description-api";
 import {
   deleteProductImage,
@@ -61,6 +61,12 @@ async function draft() {
 
 const png = (name = "ly.png") => new File(["x"], name, { type: "image/png" });
 
+/** Ngừng kinh doanh — trạng thái duy nhất không nhận thay đổi (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới). */
+async function discontinue(productId: string) {
+  const { version } = await getProduct(productId);
+  await discontinueProduct({ id: productId, reason: "Hết mẫu", version });
+}
+
 describe("ảnh riêng của sản phẩm (BE /products/{id}/image, ADR-0012)", () => {
   it("chưa có ảnh → null; tải lên, sửa chữ thay thế, thay ảnh, gỡ ảnh", async () => {
     const product = await draft();
@@ -87,9 +93,9 @@ describe("ảnh riêng của sản phẩm (BE /products/{id}/image, ADR-0012)", 
     expect(await getProductImage(product.productId)).toBeNull();
   });
 
-  it("sản phẩm chờ duyệt: không nhận ảnh (409)", async () => {
+  it("sản phẩm đã ngừng kinh doanh: không nhận ảnh (409)", async () => {
     const product = await draft();
-    await transitionProduct({ id: product.productId, action: "submit" });
+    await discontinue(product.productId);
     const error = await apiError(uploadProductImage({ productId: product.productId, file: png() }));
     expect(error.status).toBe(409);
   });

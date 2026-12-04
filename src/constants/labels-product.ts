@@ -1,33 +1,60 @@
 /**
- * Câu tiếng Việt cho lỗi BE khi gửi duyệt / xuất bản sản phẩm và nhãn hộp thoại từ chối duyệt
- * (BE `ProductController`). Tách khỏi `labels.ts` cho gọn, như labels-taxonomy.
+ * Câu tiếng Việt cho lỗi BE khi xuất bản sản phẩm và nhãn của vòng đời sản phẩm / quy cách (BE `ProductController`,
+ * `CatalogManagementController`). Tách khỏi `labels.ts` cho gọn, như labels-taxonomy.
  */
 
 /** Rẽ theo `errorCode` của BE (`ErrorCode.java`), không hiện câu tiếng Anh của server. */
 export const PRODUCT_ERROR_MESSAGES = {
-  // BE `Product.submit` (docs 01 §3): 409 PRODUCT_BRAND_REQUIRED kèm fieldErrors[brandId] — gửi
-  // duyệt chỉ có ở trang chi tiết (không có form) nên câu chỉ thẳng ô Thương hiệu ở màn Chỉnh sửa.
+  // BE `Product.publish` (docs 01 §3, §5.1): 409 PRODUCT_BRAND_REQUIRED kèm fieldErrors[brandId] — xuất bản chỉ có ở
+  // trang chi tiết (không có form) nên câu chỉ thẳng ô Thương hiệu ở màn Chỉnh sửa.
   brandRequired:
-    "Chưa chọn Thương hiệu nên chưa gửi duyệt được — hãy Chỉnh sửa sản phẩm, chọn thương hiệu rồi gửi lại.",
-  // BE `ProductPublicationAdapter.publish`: SP không còn APPROVED / PUBLISHED (vd vừa bị tạm ngưng
-  // hoặc trả về Nháp ở nơi khác) — mutation đã tải lại chi tiết (isStaleProductError).
-  notApproved:
-    "Sản phẩm không còn ở trạng thái Đã duyệt (có thể vừa bị tạm ngưng) nên chưa xuất bản được. Dữ liệu đã được tải lại.",
+    "Chưa chọn Thương hiệu nên chưa xuất bản được — hãy Chỉnh sửa sản phẩm, chọn thương hiệu rồi xuất bản lại.",
   // BE `ProductPublicationAdapter.publish`: không có danh mục đang dùng gắn với sản phẩm.
   categoryRequired:
     "Chưa xuất bản được: sản phẩm cần một danh mục đang dùng — danh mục hiện tại chưa gán hoặc đã ngưng dùng.",
-  // BE `Product.requireDetails` (gửi duyệt / duyệt): thiếu thông tin bắt buộc của sản phẩm (docs 01 §3)
+  // BE `Product.publish`: 409 PRODUCT_DETAILS_REQUIRED kèm fieldErrors[taxClass] (docs 01 §3)
   detailsRequired:
-    "Sản phẩm còn thiếu thông tin bắt buộc (danh mục, thương hiệu, mô tả…) — bổ sung rồi thử lại.",
+    "Chưa chọn Nhóm thuế nên chưa xuất bản được — hãy Chỉnh sửa sản phẩm, chọn nhóm thuế rồi xuất bản lại.",
 } as const;
 
-/** Hộp thoại từ chối duyệt — BE `POST /products/{id}/rejection` (`RejectProductRequest.reason` @NotBlank). */
-export const PRODUCT_REJECT_LABELS = {
-  title: "Từ chối duyệt sản phẩm?",
-  description:
-    "Sản phẩm trở về Nháp để người soạn sửa lại. Lý do được lưu cùng sản phẩm và trong lịch sử thay đổi.",
-  confirm: "Từ chối",
-  reasonLabel: "Lý do từ chối",
+/**
+ * Vòng đời sản phẩm và quy cách — docs 01 §5.1–5.2 (chốt lại 2026-12-04, vòng đời mới). Hộp thoại ngừng xuất bản
+ * (lý do bắt buộc ≤ 500), thông báo sau khi xuất bản lại, nhãn thao tác từng quy cách.
+ */
+export const PRODUCT_LIFECYCLE_LABELS = {
+  publish: "Xuất bản",
+  republish: "Xuất bản lại",
+  unpublish: "Ngừng xuất bản",
+  discontinue: "Ngừng kinh doanh",
+  delete: "Xoá sản phẩm",
+  moreActions: "Thao tác khác với sản phẩm",
+  unpublishDialog: {
+    title: "Ngừng xuất bản sản phẩm?",
+    description: (name: string) =>
+      `${name} sẽ ẩn khỏi sàn; mọi quy cách đang xuất bản ngừng theo (do sản phẩm). Không nhận thiết kế, báo giá hay đơn mới qua SKU riêng của sản phẩm; đơn đang chạy vẫn đi tiếp. Xuất bản lại thì các quy cách đó tự về.`,
+    reasonLabel: "Lý do ngừng xuất bản",
+    confirm: "Ngừng xuất bản",
+  },
+  // BE `ProductPublicationResponse.variantsLeftUnpublished` — không chặn, chỉ báo (docs 01 §5.1, câu hỏi mở G19)
+  leftUnpublished: (count: number, skus: readonly string[]) =>
+    `Đã xuất bản lại, nhưng ${count} quy cách ngừng do sản phẩm chưa về được vì không còn ảnh riêng đã xuất bản${skus.length > 0 ? `: ${skus.join(", ")}` : ""}. Xuất bản ảnh rồi xuất bản từng quy cách.`,
+  leftUnpublishedTitle: "Còn quy cách chưa xuất bản lại",
+  variant: {
+    publish: "Xuất bản",
+    unpublish: "Ngừng xuất bản",
+    obsolete: "Ngừng dùng",
+    // Docs 01 §5.2: quy cách chỉ xuất bản khi sản phẩm đã xuất bản
+    productNotPublished:
+      "Sản phẩm chưa xuất bản — hãy xuất bản sản phẩm trước rồi mới xuất bản quy cách.",
+    causeLabel: "Lý do ngừng",
+    cause: { PRODUCT: "Do sản phẩm", OWN: "Tự thân" },
+    unpublishTitle: "Ngừng xuất bản quy cách?",
+    unpublishDescription: (sku: string) =>
+      `${sku} ẩn khỏi sàn: không thiết kế mới, không sinh SKU riêng; SKU riêng vẽ trên quy cách này không báo giá / đặt đơn mới cho tới khi xuất bản lại. Đơn đang chạy vẫn đi tiếp.`,
+    obsoleteTitle: "Ngừng dùng quy cách?",
+    obsoleteDescription: (sku: string) =>
+      `${sku} sẽ không bán và không nhận ảnh mới nữa. Không hoàn tác được.`,
+  },
 } as const;
 
 /** Trang chi tiết + form sản phẩm — `UI_LABELS.product` trỏ về đây. */
@@ -70,13 +97,12 @@ export const PRODUCT_UI_LABELS = {
     noActions: "Bạn không có thao tác nào với sản phẩm ở trạng thái này.",
     draftOnly: "Chỉ sản phẩm Nháp mới sửa được thông tin chung.",
     pending: "Đang xử lý…",
-    // Xuất bản sản phẩm và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04): sản phẩm
-    // đã xuất bản mà chưa có quy cách nào trên sàn thì sàn không hiện gì — nhắc một dòng, không chặn.
-    noVariantOnStorefront: "Chưa có quy cách nào trên sàn — đánh dấu quy cách để khách thấy.",
+    // Docs 01 §5.1 (chốt lại 2026-12-04): xuất bản sản phẩm không tự xuất bản quy cách Nháp — sản phẩm đã xuất bản mà
+    // chưa có quy cách nào xuất bản thì sàn không hiện gì: nhắc một dòng, không chặn.
+    noVariantOnStorefront: "Chưa có quy cách nào xuất bản — xuất bản từng quy cách để khách thấy.",
   },
   // Tên / mã BE trả cạnh id (issue #286) — hiện thay UUID, không tra danh sách chỉ để lấy tên
   names: {
-    approvedBy: "Người duyệt",
     noCategory: "Chưa chọn danh mục",
     missing: "—",
     mediaUploadedBy: (name: string) => `Tải lên: ${name}`,
@@ -86,10 +112,10 @@ export const PRODUCT_UI_LABELS = {
     // BE không trả `subjectSku` / `subjectLabel` cho đối tượng đã xoá — không hiện id thô
     historyDeletedSubject: "Đã xoá",
   },
-  // BE chỉ trả các trường này khi INACTIVE (tạm ngưng) / DISCONTINUED
+  // BE chỉ trả các trường này khi UNPUBLISHED (ngừng xuất bản) / DISCONTINUED
   statusReason: {
-    suspendedAt: "Tạm ngưng từ",
-    suspendReason: "Lý do tạm ngưng",
+    unpublishedAt: "Ngừng xuất bản từ",
+    unpublishReason: "Lý do ngừng xuất bản",
     discontinuedAt: "Ngừng kinh doanh từ",
     discontinueReason: "Lý do ngừng kinh doanh",
   },
@@ -112,7 +138,7 @@ export const PRODUCT_UI_LABELS = {
   // Chứng từ còn mở — BE `GET /products/{id}/open-references` (BR-PRD-005: chỉ cảnh báo, không chặn)
   openReferences: {
     title: "Chứng từ còn mở",
-    hint: "Dòng Đơn sản xuất / đơn bán chưa xong có SKU của sản phẩm — tạm ngưng hay ngừng kinh doanh không huỷ các dòng này.",
+    hint: "Dòng Đơn sản xuất / đơn bán chưa xong có SKU của sản phẩm — ngừng xuất bản hay ngừng kinh doanh không huỷ các dòng này.",
     loading: "Đang kiểm tra chứng từ còn mở…",
     loadFailed: "Không tải được chứng từ còn mở.",
     empty: "Không còn chứng từ nào đang mở.",
@@ -176,8 +202,7 @@ export const PRODUCT_UI_LABELS = {
     generate: "Sinh tổ hợp biến thể",
     add: "Thêm biến thể",
     // Panel biến thể khi sản phẩm không nhận thay đổi (BE `Product.acceptsChanges` / requireChangeable)
-    lockedHint:
-      "Sản phẩm đang chờ duyệt hoặc đã ngừng kinh doanh nên không sửa được biến thể và ảnh.",
+    lockedHint: "Sản phẩm đã ngừng kinh doanh nên không sửa được biến thể và ảnh.",
     // Link ở panel biến thể tới trang cấu hình in (chỉ sản phẩm tuỳ chỉnh)
     printConfigLink: "Cấu hình in",
     // SKU riêng của khách (docs 01 §1, §4.8): sinh khi thiết kế được duyệt, không phải quy cách
@@ -185,6 +210,9 @@ export const PRODUCT_UI_LABELS = {
     customerSkuHint:
       "SKU riêng của một khách, sinh tự động khi thiết kế của khách được duyệt — không có cấu hình in riêng (cấu hình in thuộc quy cách gốc).",
     customerSkuCount: "Trong đó SKU riêng của khách",
+    // Docs 01 §5.1 (chốt lại 2026-12-04): SKU ACTIVE nhưng cha chưa xuất bản thì không bán được
+    customerSkuUnsellableProduct: "Không bán được: sản phẩm chưa xuất bản",
+    customerSkuUnsellableVariant: "Không bán được: quy cách gốc chưa xuất bản",
     // BE #490 (Q9): cờ xoay thùng thuộc quy cách gốc, áp cho mọi SKU riêng vẽ trên nó
     rotatable: "Cho phép xoay",
     rotatableHint:

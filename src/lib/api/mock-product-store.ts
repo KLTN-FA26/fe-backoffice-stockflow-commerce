@@ -3,30 +3,61 @@
  * kho). Chỉ file mock được import `mock-data` — kho này tải seed theo yêu cầu.
  */
 
-import { PRODUCT_PERMISSIONS } from "@/constants";
-
-import { mockGrantsOf } from "./mock-user-grants";
 import { findMockCategory } from "./mock-routes-taxonomy-store";
 
 import type { Product } from "@/lib/mock-data";
 
+/** Vòng đời sản phẩm của BE — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới). */
+export type MockProductStatus = "Draft" | "Published" | "Unpublished" | "Discontinued";
+
 /** `ProductResponse` của BE ngoài hình sản phẩm cũ của mock-data. */
-export type MockProduct = Product & {
+export type MockProduct = Omit<Product, "status" | "approvedBy" | "approvedAt"> & {
+  status: MockProductStatus;
   brandId?: string | null;
-  submittedBy?: string;
-  /** Issue #286 — tên / cờ BE trả kèm, mock suy ra lúc trả (`withProductNames`), không lưu. */
+  /** Issue #286 — tên danh mục BE trả kèm, mock suy ra lúc trả (`withProductNames`), không lưu. */
   categoryName?: string;
-  submittedByName?: string;
-  approvedByName?: string;
-  canApprove?: boolean;
   shortDescription?: string;
   /** BE `ProductResponse.version`: bản ghi seed bắt đầu từ 0, mỗi lần ghi tăng 1. */
   version?: number;
-  suspendedAt?: string;
-  suspendReason?: string;
+  publishedAt?: string;
+  unpublishedAt?: string;
+  unpublishReason?: string;
   discontinuedAt?: string;
   discontinueReason?: string;
 };
+
+/**
+ * Lý do ngừng xuất bản của dòng seed cũ — như migration BE V20270314000100 điền cho dòng APPROVED / ACTIVE /
+ * INACTIVE chuyển sang UNPUBLISHED (`ck_products_unpublished` đòi lý do).
+ */
+export const MIGRATED_UNPUBLISH_REASON = "Chuyển từ trạng thái cũ (đã duyệt, chưa xuất bản)";
+
+/**
+ * Seed mock-data giữ vòng đời cũ (không được sửa) — đổi sang vòng đời mới như migration BE V20270314000100:
+ * Draft, Pending Approval → Draft; Approved, Active, Inactive → Unpublished (kèm mốc + lý do); Published,
+ * Discontinued giữ nguyên.
+ */
+function migrateSeed(product: Product): MockProduct {
+  const { status, approvedBy: _approvedBy, approvedAt, ...rest } = product;
+  switch (status) {
+    case "Draft":
+    case "Pending Approval":
+      return { ...rest, status: "Draft" };
+    case "Approved":
+    case "Active":
+    case "Inactive":
+      return {
+        ...rest,
+        status: "Unpublished",
+        unpublishedAt: approvedAt ?? product.createdAt,
+        unpublishReason: MIGRATED_UNPUBLISH_REASON,
+      };
+    case "Published":
+      return { ...rest, status: "Published", publishedAt: approvedAt ?? product.createdAt };
+    case "Discontinued":
+      return { ...rest, status: "Discontinued" };
+  }
+}
 
 export const createdProducts: MockProduct[] = [];
 export const productOverrides = new Map<string, MockProduct>();
@@ -35,7 +66,7 @@ const deletedProductIds = new Set<string>();
 
 export async function allMockProducts(): Promise<MockProduct[]> {
   const { products } = await import("@/lib/mock-data");
-  return [...products, ...createdProducts]
+  return [...products.map(migrateSeed), ...createdProducts]
     .filter((product) => !deletedProductIds.has(product.productId))
     .map((product) => productOverrides.get(product.productId) ?? product);
 }
@@ -61,55 +92,15 @@ export function resetProductMockStore(): void {
   deletedProductIds.clear();
 }
 
-/** BE `Product.acceptsChanges`: không sửa khi đang chờ duyệt hoặc đã ngừng kinh doanh. */
+/** BE `Product.acceptsChanges`: mọi trạng thái trừ Ngừng kinh doanh (docs 01 §5.1, chốt lại 2026-12-04). */
 export const mockProductAcceptsChanges = (product: MockProduct): boolean =>
-  product.status !== "Pending Approval" && product.status !== "Discontinued";
-
-/** Id dạng UUID (người dùng BE) — seed mock-data lại lưu thẳng họ tên ở `approvedBy` / `createdBy`. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Tên người làm: họ tên `staffUsers` theo id; seed lưu sẵn họ tên thì dùng luôn; id lạ → không bịa tên. */
-async function mockUserName(user: string | undefined): Promise<string | undefined> {
-  if (!user) return undefined;
-  const { staffUsers } = await import("@/lib/mock-data");
-  const staff = staffUsers.find((s) => s.userId === user);
-  if (staff) return staff.fullName;
-  return UUID.test(user) ? undefined : user;
-}
+  product.status !== "Discontinued";
 
 /**
- * BE `ProductResponse.canApprove` (issue #286): Chờ duyệt + `product-products:APPROVE` + không tự duyệt
- * (trừ người giữ `product-lifecycle:APPROVE`, BR-PRD-003). Người gọi không phải tài khoản demo (không
- * có bộ quyền mock) → bỏ trường, FE tự suy như với BE cũ.
- */
-async function mockCanApprove(product: MockProduct): Promise<boolean | undefined> {
-  const { useAuthStore } = await import("@/lib/auth/auth-store");
-  const userId = useAuthStore.getState().user?.userId ?? "";
-  const grants = mockGrantsOf(userId);
-  if (grants.size === 0) return undefined;
-  return (
-    product.status === "Pending Approval" &&
-    grants.has(PRODUCT_PERMISSIONS.approve) &&
-    (product.submittedBy !== userId || grants.has(PRODUCT_PERMISSIONS.lifecycle))
-  );
-}
-
-/**
- * Bản trả về của `ProductResponse` trong mock: thêm tên danh mục / người làm và `canApprove` suy từ dữ
- * liệu sẵn có (issue #286). Trường không suy được thì bỏ — như BE bỏ trường null (`NON_NULL`).
+ * Bản trả về của `ProductResponse` trong mock: thêm tên danh mục (issue #286). Trường không suy được thì bỏ — như BE
+ * bỏ trường null (`NON_NULL`).
  */
 export async function withProductNames(product: MockProduct): Promise<MockProduct> {
   const category = product.categoryId ? await findMockCategory(product.categoryId) : undefined;
-  const [submittedByName, approvedByName, canApprove] = await Promise.all([
-    mockUserName(product.submittedBy),
-    mockUserName(product.approvedBy),
-    mockCanApprove(product),
-  ]);
-  return {
-    ...product,
-    ...(category ? { categoryName: category.name } : {}),
-    ...(submittedByName ? { submittedByName } : {}),
-    ...(approvedByName ? { approvedByName } : {}),
-    ...(canApprove === undefined ? {} : { canApprove }),
-  };
+  return { ...product, ...(category ? { categoryName: category.name } : {}) };
 }

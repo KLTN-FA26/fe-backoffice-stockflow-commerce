@@ -10,7 +10,7 @@ const row = {
   variantId: "v-1",
   sku: "LY-12OZ",
   name: "Ly giấy · 12oz",
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: true,
   createdAt: "2026-12-01T00:00:00Z",
   lastModifiedAt: "2026-12-02T00:00:00Z",

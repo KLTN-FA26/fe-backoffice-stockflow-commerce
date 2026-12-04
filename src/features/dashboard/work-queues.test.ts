@@ -23,8 +23,6 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "awaiting-reply": { awaitingReply: "1" },
   "contract-credit-reviews": { tab: "contracts" },
   "credit-holds": { tab: "orders" },
-  // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
-  "products-pending-approval": { productStatus: "Pending Approval" },
   // Phiếu nhận: `status` trên URL là nhãn FE ("Draft") → BE `status=DRAFT`
   "receipts-draft": { status: "Draft" },
   // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`

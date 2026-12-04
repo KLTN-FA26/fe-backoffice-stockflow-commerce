@@ -1,9 +1,8 @@
 /**
- * Cuối vòng đời sản phẩm (BE SCRUM-461): tạm ngưng / tiếp tục, xoá bản nháp, tham chiếu còn mở,
- * cảnh báo khi ngừng kinh doanh, lịch sử thay đổi.
+ * Cuối vòng đời sản phẩm: xoá bản nháp, tham chiếu còn mở, cảnh báo khi ngừng kinh doanh, lịch sử thay đổi.
+ * Tạm ngưng / tiếp tục đã bỏ (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới) — thay bằng ngừng xuất bản / xuất bản
+ * lại (`api.ts`).
  *
- *   POST   /products/{id}/suspension      { reason, version }   APPROVED | PUBLISHED → INACTIVE
- *   POST   /products/{id}/resumption      { version }           INACTIVE → APPROVED
  *   DELETE /products/{id}?version=        chỉ sản phẩm DRAFT (BR-02 docs 01)
  *   GET    /products/{id}/open-references
  *   GET    /products/{id}/versions        PageResponse, mới nhất trước
@@ -13,22 +12,12 @@ import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
-/** `product.products.suspend_reason` / `discontinue_reason` — `Product.MAX_REASON_LENGTH`. */
+/** `product.products.unpublish_reason` / `discontinue_reason` — `Product.MAX_REASON_LENGTH`. */
 export const PRODUCT_REASON_MAX = 500;
 
 const versionSchema = z.number().int().min(0);
 
-/** BE `SuspendProductRequest`: lý do bắt buộc (1–500) + `version` của lần đọc trước. */
-export const suspendProductSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, "Lý do tạm ngưng là bắt buộc")
-    .max(PRODUCT_REASON_MAX, `Lý do tối đa ${PRODUCT_REASON_MAX} ký tự`),
-  version: versionSchema,
-});
-
-/** BE `ResumeProductRequest` / `DELETE ?version=`: chỉ cần `version` của lần đọc trước. */
+/** `DELETE ?version=`: chỉ cần `version` của lần đọc trước. */
 export const productVersionOnlySchema = z.object({ version: versionSchema });
 
 /**
@@ -67,6 +56,10 @@ export const discontinuationExtrasSchema = z.object({
 export const PRODUCT_CHANGE_TYPES = [
   "CREATED",
   "UPDATED",
+  // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): xuất bản / ngừng xuất bản sản phẩm
+  "PUBLISHED",
+  "UNPUBLISHED",
+  // Bước cũ (gửi duyệt / duyệt / từ chối / tạm ngưng / tiếp tục) — BE không ghi nữa, dòng cũ vẫn đọc được
   "SUBMITTED",
   "APPROVED",
   "REJECTED",

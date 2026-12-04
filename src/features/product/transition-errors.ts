@@ -1,31 +1,26 @@
 import { PRODUCT_ERROR_MESSAGES } from "@/constants";
 import { ApiError } from "@/lib/api";
 
-/** Branches on the stable BE errorCode only; the server message is a display fallback. */
+/**
+ * Câu tiếng Việt cho lỗi đổi trạng thái sản phẩm. Rẽ theo `errorCode` ổn định của BE; câu của server chỉ là dự phòng.
+ * Điều kiện xuất bản (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới): danh mục đang dùng, thương hiệu, nhóm thuế.
+ */
 export function productTransitionErrorMessage(error: ApiError): string {
   switch (error.code) {
-    // BE ProductPublicationAdapter.publish: no approved image in the variant galleries (409).
-    case "PRODUCT_GALLERY_REQUIRED":
-      return "Cần duyệt ít nhất một ảnh trong gallery trước khi xuất bản sản phẩm.";
-    // BE Product.submit (docs 01 §3): chưa có thương hiệu — fieldErrors[brandId].
-    case "PRODUCT_BRAND_REQUIRED":
-      return PRODUCT_ERROR_MESSAGES.brandRequired;
-    // BE ProductPublicationAdapter.publish: SP không còn APPROVED / PUBLISHED, không còn danh mục
-    // đang dùng / biến thể Đang dùng.
-    case "PRODUCT_NOT_APPROVED":
-      return PRODUCT_ERROR_MESSAGES.notApproved;
+    // BE ProductPublicationAdapter.publish: không có danh mục đang dùng gắn với sản phẩm.
     case "PRODUCT_CATEGORY_REQUIRED":
       return PRODUCT_ERROR_MESSAGES.categoryRequired;
-    // BE Product.requireDetails: thiếu thông tin bắt buộc khi gửi duyệt / duyệt (docs 01 §3)
+    // BE Product.publish (docs 01 §3): chưa có thương hiệu — fieldErrors[brandId].
+    case "PRODUCT_BRAND_REQUIRED":
+      return PRODUCT_ERROR_MESSAGES.brandRequired;
+    // BE Product.publish: chưa có nhóm thuế — fieldErrors[taxClass].
     case "PRODUCT_DETAILS_REQUIRED":
       return PRODUCT_ERROR_MESSAGES.detailsRequired;
-    case "SELF_APPROVAL_NOT_ALLOWED":
-      return "Bạn không thể phê duyệt sản phẩm do chính mình gửi duyệt.";
     case "INVALID_PRODUCT_STATUS_TRANSITION":
       return "Trạng thái sản phẩm đã thay đổi hoặc không còn phù hợp với thao tác này.";
     // BE `Product.requireDeletable` (BR-02 docs 01): chỉ sản phẩm Nháp mới xoá được.
     case "PRODUCT_NOT_DELETABLE":
-      return "Chỉ xoá được sản phẩm ở trạng thái Nháp. Sản phẩm đã gửi duyệt thì tạm ngưng hoặc ngừng kinh doanh.";
+      return "Chỉ xoá được sản phẩm ở trạng thái Nháp. Sản phẩm đã xuất bản thì ngừng xuất bản hoặc ngừng kinh doanh.";
     // BE `ProductService.deleteDraft`: còn chứng từ mở, tồn kho, nhận hàng, thiết kế hoặc listing tham chiếu SKU.
     case "PRODUCT_IN_USE":
       return "Sản phẩm còn được tồn kho, báo giá / đơn hàng, Đơn sản xuất, thiết kế hoặc cửa hàng tham chiếu nên không xoá được.";
@@ -48,15 +43,10 @@ export function productTransitionErrorMessage(error: ApiError): string {
 
 /**
  * Bản sản phẩm trên màn đã cũ: `version` đổi (OPTIMISTIC_LOCK) hoặc trạng thái đã đổi ở nơi khác
- * (INVALID_PRODUCT_STATUS_TRANSITION, BE `Product.requireCanTransitionTo`; PRODUCT_NOT_APPROVED khi
- * xuất bản, BE `ProductPublicationAdapter.publish` — nút chỉ hiện lúc Approved). Mutation vòng đời bọc
+ * (INVALID_PRODUCT_STATUS_TRANSITION, BE `Product.requireCanTransitionTo`). Mutation vòng đời bọc
  * `withStaleRefetch` theo hàm này để tải lại chi tiết — nút hiện đúng trạng thái thật, lần sau đúng version.
  */
-const STALE_CODES = new Set([
-  "OPTIMISTIC_LOCK",
-  "INVALID_PRODUCT_STATUS_TRANSITION",
-  "PRODUCT_NOT_APPROVED",
-]);
+const STALE_CODES = new Set(["OPTIMISTIC_LOCK", "INVALID_PRODUCT_STATUS_TRANSITION"]);
 
 export function isStaleProductError(error: unknown): boolean {
   return error instanceof ApiError && STALE_CODES.has(error.code);

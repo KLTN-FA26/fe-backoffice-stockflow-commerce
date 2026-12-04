@@ -33,15 +33,3 @@ export async function saveVariantListing(input: {
   });
   return beVariantListingSchema.parse(data);
 }
-
-/** Đánh dấu lên sàn (`publish`) hoặc gỡ khỏi sàn — BE kiểm điều kiện (13 BR-19). */
-export async function setVariantOnShelf(input: {
-  productId: string;
-  variantId: string;
-  publish: boolean;
-}): Promise<VariantListing> {
-  const { data } = await api.post<unknown>(
-    `${path(input.productId, input.variantId)}/${input.publish ? "publication" : "unpublication"}`,
-  );
-  return beVariantListingSchema.parse(data);
-}

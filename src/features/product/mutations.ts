@@ -8,33 +8,34 @@ import {
   createProduct,
   discontinueProduct,
   publishProduct,
-  transitionProduct,
   unpublishProduct,
   updateProduct,
 } from "./api";
 import { isStaleAttributeError } from "./attribute-errors";
 import { attributeKeys } from "./attribute-queries";
-import { deleteProduct, resumeProduct, suspendProduct } from "./lifecycle-api";
+import { deleteProduct } from "./lifecycle-api";
 import { PRODUCT_HISTORY_ROOT, productKeys } from "./queries";
 import { isStaleProductError } from "./transition-errors";
+import { variantListingKeys } from "./variant-listing-keys";
 import { variantKeys } from "./variant-queries";
 
 import type { MutationHook } from "@/lib/api/stale-refetch";
-import type { CreateProductInput, UpdateProductInput } from "./schemas";
+import type { CreateProductInput, ProductPublication, UpdateProductInput } from "./schemas";
 import type { Product } from "./types";
 import type {
   DiscontinueProductInput,
   DiscontinueProductResult,
-  TransitionProductInput,
+  UnpublishProductInput,
 } from "./api";
 
 /** Sản phẩm không còn listing riêng (slug/SEO nằm ở quy cách, kltn-docs 13 chốt lại 2026-12-02). */
 const PRODUCT_AND_LISTING = [productKeys.all];
 /**
- * Duyệt / ngừng kinh doanh đổi luôn trạng thái biến thể ở BE: `ProductServiceImpl.approve` →
- * `variants.activateDrafts` (Nháp → Đang dùng), `discontinue` → `variants.obsoleteAll`.
+ * Xuất bản / ngừng xuất bản / ngừng kinh doanh đổi luôn trạng thái quy cách ở BE (docs 01 §5.1–5.2, chốt lại
+ * 2026-12-04): ngừng xuất bản → quy cách Published thành Unpublished "do sản phẩm", xuất bản lại → các quy cách đó về
+ * Published, ngừng kinh doanh → `variants.obsoleteAll`. Trang quy cách trên sàn (`variant-listing`) đổi theo.
  */
-const WITH_VARIANTS = [...PRODUCT_AND_LISTING, variantKeys.all];
+const WITH_VARIANTS = [...PRODUCT_AND_LISTING, variantKeys.all, variantListingKeys.all];
 /**
  * BE `ProductVariantService.obsoleteAll`: ngừng kinh doanh cũng ngừng dùng mọi SKU riêng của khách trên sản phẩm →
  * làm mới SKU riêng ở tab "SKU khách", thẻ ở trang khách và form báo giá (`features/quote` khoá `["customer-skus"]`).
@@ -76,37 +77,11 @@ export const useUpdateProduct = createMutation<{ id: string } & UpdateProductInp
   },
 );
 
-// Gửi duyệt / duyệt / từ chối chung một hook; chỉ duyệt đổi biến thể nhưng làm mới chung cho gọn.
-export const useTransitionProduct = lifecycle(
-  createMutation<TransitionProductInput, Product>(transitionProduct, {
-    invalidate: WITH_VARIANTS,
-    showErrorToast: false,
-    successMessage: "Chuyển trạng thái sản phẩm thành công",
-  }),
-);
-
 export const useDiscontinueProduct = lifecycle(
   createMutation<DiscontinueProductInput, DiscontinueProductResult>(discontinueProduct, {
     invalidate: WITH_CUSTOMER_SKUS,
     showErrorToast: false,
     successMessage: "Đã ngừng kinh doanh sản phẩm",
-  }),
-);
-
-/** `productKeys.all` (`["products"]`) đã bao gồm lịch sử và danh sách chứng từ mở của sản phẩm. */
-export const useSuspendProduct = lifecycle(
-  createMutation<{ id: string; reason: string; version: number }, Product>(suspendProduct, {
-    invalidate: PRODUCT_AND_LISTING,
-    showErrorToast: false,
-    successMessage: "Đã tạm ngưng sản phẩm",
-  }),
-);
-
-export const useResumeProduct = lifecycle(
-  createMutation<{ id: string; version: number }, Product>(resumeProduct, {
-    invalidate: PRODUCT_AND_LISTING,
-    showErrorToast: false,
-    successMessage: "Đã tiếp tục kinh doanh sản phẩm",
   }),
 );
 
@@ -151,18 +126,19 @@ export const useDeleteProduct = lifecycle(
   ),
 );
 
+/** Xuất bản / xuất bản lại — trả quy cách không về lại được (`variantsLeftUnpublished`) để màn hình báo. */
 export const usePublishProduct = lifecycle(
-  createMutation<string, void>(publishProduct, {
-    invalidate: PRODUCT_AND_LISTING,
+  createMutation<string, ProductPublication>(publishProduct, {
+    invalidate: WITH_VARIANTS,
     showErrorToast: false,
     successMessage: "Xuất bản sản phẩm thành công",
   }),
 );
 
 export const useUnpublishProduct = lifecycle(
-  createMutation<string, void>(unpublishProduct, {
-    invalidate: PRODUCT_AND_LISTING,
+  createMutation<UnpublishProductInput, void>(unpublishProduct, {
+    invalidate: WITH_VARIANTS,
     showErrorToast: false,
-    successMessage: "Gỡ xuất bản sản phẩm thành công",
+    successMessage: "Đã ngừng xuất bản sản phẩm",
   }),
 );

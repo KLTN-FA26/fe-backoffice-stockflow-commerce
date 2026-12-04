@@ -29,6 +29,8 @@ export const openReferenceKindLabel = (kind: OpenReference["kind"]): string =>
 export const CHANGE_TYPE_LABEL: Record<ProductChangeType, string> = {
   CREATED: "Tạo sản phẩm",
   UPDATED: "Cập nhật thông tin",
+  PUBLISHED: "Xuất bản",
+  UNPUBLISHED: "Ngừng xuất bản",
   SUBMITTED: "Gửi duyệt",
   APPROVED: "Phê duyệt",
   REJECTED: "Từ chối",
@@ -52,14 +54,16 @@ export const CHANGE_TYPE_LABEL: Record<ProductChangeType, string> = {
 /** Trạng thái sản phẩm và biến thể BE ghi trong lịch sử (`fromStatus` / `toStatus`). */
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Nháp",
+  PUBLISHED: "Đã xuất bản",
+  UNPUBLISHED: "Ngừng xuất bản",
+  DISCONTINUED: "Ngừng kinh doanh",
+  OBSOLETE: "Ngừng dùng",
+  // Trạng thái cũ (trước vòng đời 2026-12-04, docs 01 §5) — chỉ còn ở dòng lịch sử cũ
   PENDING_APPROVAL: "Chờ duyệt",
   APPROVED: "Đã duyệt",
-  PUBLISHED: "Đã xuất bản",
   INACTIVE: "Tạm ngưng",
-  DISCONTINUED: "Ngừng kinh doanh",
   ACTIVE: "Đang dùng",
   BLOCKED: "Tạm chặn",
-  OBSOLETE: "Ngừng dùng",
 };
 export const historyStatusLabel = (code: string): string => STATUS_LABEL[code] ?? "Không rõ";
 

@@ -31,13 +31,11 @@ export function parseProductPage(value: unknown): PaginatedResponse<Product> {
 
 function toProduct(dto: ProductMasterDto): Product {
   const status: Product["status"] = {
-    APPROVED: PRODUCT_STATUS.APPROVED,
     DISCONTINUED: PRODUCT_STATUS.DISCONTINUED,
     DRAFT: PRODUCT_STATUS.DRAFT,
-    INACTIVE: PRODUCT_STATUS.INACTIVE,
-    PENDING_APPROVAL: PRODUCT_STATUS.PENDING_APPROVAL,
     PUBLISHED: PRODUCT_STATUS.PUBLISHED,
     UNKNOWN: PRODUCT_STATUS.UNKNOWN,
+    UNPUBLISHED: PRODUCT_STATUS.UNPUBLISHED,
   }[dto.status];
 
   return productSchema.parse({
@@ -58,18 +56,11 @@ function toProduct(dto: ProductMasterDto): Product {
     taxClass: dto.taxClass.toLowerCase(),
     brand: dto.brandName ?? "",
     brandId: dto.brandId ?? null,
-    rejectionReason: dto.rejectionReason ?? undefined,
     createdAt: dto.createdAt,
     createdBy: dto.createdBy ?? "—",
-    submittedBy: dto.submittedBy ?? undefined,
-    submittedByName: dto.submittedByName ?? undefined,
-    submittedAt: dto.submittedAt ?? undefined,
-    approvedBy: dto.approvedBy ?? undefined,
-    approvedByName: dto.approvedByName ?? undefined,
-    canApprove: dto.canApprove ?? undefined,
-    approvedAt: dto.approvedAt ?? undefined,
-    suspendedAt: dto.suspendedAt ?? undefined,
-    suspendReason: dto.suspendReason ?? undefined,
+    publishedAt: dto.publishedAt ?? undefined,
+    unpublishedAt: dto.unpublishedAt ?? undefined,
+    unpublishReason: dto.unpublishReason ?? undefined,
     discontinuedAt: dto.discontinuedAt ?? undefined,
     discontinueReason: dto.discontinueReason ?? undefined,
     possibleDuplicates: dto.possibleDuplicates ?? undefined,

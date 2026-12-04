@@ -20,7 +20,7 @@ import {
   resetAttributeMockStore,
   setMockAxes,
 } from "./mock-attribute-store";
-import { recordMockHistory } from "./mock-product-history";
+import { beProductStatus, recordMockHistory } from "./mock-product-history";
 import { allMockProducts, findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
 import {
   bodyOf as body,
@@ -39,7 +39,10 @@ import type { Sku } from "@/lib/mock-data";
 import type { MockAttribute, MockAxisRow } from "./mock-attribute-store";
 import type { MatrixAxis } from "./mock-variant-matrix";
 
-type VariantStatus = "DRAFT" | "ACTIVE" | "BLOCKED" | "OBSOLETE";
+/** Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới), BE `VariantStatus`. */
+type VariantStatus = "DRAFT" | "PUBLISHED" | "UNPUBLISHED" | "OBSOLETE";
+/** BE `VariantUnpublishedCause`: có khi và chỉ khi UNPUBLISHED (`ck_variants_unpublished_cause`). */
+type UnpublishedCause = "PRODUCT" | "OWN";
 
 /** BE `VariantOptionResponse`. */
 interface MockOption {
@@ -62,6 +65,9 @@ interface MockVariant {
   obsoletedAt: string | null;
   version: number;
   options: MockOption[];
+  /** Lần xuất bản gần nhất — có khi và chỉ khi PUBLISHED (`ck_variants_published`). */
+  publishedAt: string | null;
+  unpublishedCause: UnpublishedCause | null;
   /** Mô tả riêng (ADR-0013): HTML của Tiptap; thiếu / null = dùng mô tả của sản phẩm. */
   description?: string | null;
 }
@@ -108,20 +114,36 @@ interface MockMedia {
   version: number;
 }
 
-/** Người tải ảnh lên trong mock — khác người dùng mock, để demo được duyệt bốn mắt khi xuất bản. */
+/** Người tải ảnh lên / xuất bản ảnh trong mock (BE không còn bốn mắt khi xuất bản ảnh). */
 const MOCK_UPLOADER = "mock-uploader";
 const MOCK_PUBLISHER = "mock-user";
-const STATUS_FROM_SKU: Record<Sku["status"], VariantStatus> = {
-  Active: "ACTIVE",
-  Blocked: "BLOCKED",
-  Obsolete: "OBSOLETE",
-};
 const NEXT: Record<VariantStatus, readonly VariantStatus[]> = {
-  DRAFT: ["ACTIVE", "OBSOLETE"],
-  ACTIVE: ["BLOCKED", "OBSOLETE"],
-  BLOCKED: ["ACTIVE", "OBSOLETE"],
+  DRAFT: ["PUBLISHED", "OBSOLETE"],
+  PUBLISHED: ["UNPUBLISHED", "OBSOLETE"],
+  UNPUBLISHED: ["PUBLISHED", "OBSOLETE"],
   OBSOLETE: [],
 };
+
+/**
+ * Seed SKU (vòng đời cũ Active / Blocked / Obsolete) → vòng đời mới như migration BE V20270314000100: Active của sản
+ * phẩm Published → PUBLISHED; Active của sản phẩm chưa Published → UNPUBLISHED (PRODUCT); Blocked → UNPUBLISHED (OWN).
+ * ASSUMPTION: seed không có cờ "đánh dấu lên sàn" — coi SKU Active (có ảnh đã xuất bản trong mock cũ) là đã đánh dấu.
+ */
+function seedLifecycle(
+  sku: Sku,
+  productStatus: string | undefined,
+): Pick<MockVariant, "status" | "unpublishedCause" | "publishedAt"> {
+  switch (sku.status) {
+    case "Active":
+      return productStatus === "Published"
+        ? { status: "PUBLISHED", unpublishedCause: null, publishedAt: "2026-03-14T12:00:00+07:00" }
+        : { status: "UNPUBLISHED", unpublishedCause: "PRODUCT", publishedAt: null };
+    case "Blocked":
+      return { status: "UNPUBLISHED", unpublishedCause: "OWN", publishedAt: null };
+    case "Obsolete":
+      return { status: "OBSOLETE", unpublishedCause: null, publishedAt: null };
+  }
+}
 
 let variantsPromise: Promise<MockVariant[]> | null = null;
 const logistics = new Map<string, MockLogistics>();
@@ -142,6 +164,7 @@ function store(): Promise<MockVariant[]> {
 
 async function buildStore(): Promise<MockVariant[]> {
   const { skus } = await import("@/lib/mock-data");
+  const productStatus = new Map((await allMockProducts()).map((p) => [p.productId, p.status]));
   await ensureAttributeStore();
   const dictionary = await mockDictionary();
   const axesByProduct = new Map<string, MockAxisRow[]>();
@@ -152,7 +175,8 @@ async function buildStore(): Promise<MockVariant[]> {
   return skus.map((sku, i) => {
     const first = !seen.has(sku.productId);
     seen.add(sku.productId);
-    const status = STATUS_FROM_SKU[sku.status];
+    const lifecycle = seedLifecycle(sku, productStatus.get(sku.productId));
+    const status = lifecycle.status;
     logistics.set(sku.skuId, {
       ...defaultLogistics(sku.skuId, sku.skuId),
       unitOfMeasure: sku.uom.toUpperCase(),
@@ -165,7 +189,8 @@ async function buildStore(): Promise<MockVariant[]> {
             newMedia(sku.skuId, {
               url: sku.imageUrl,
               primary: true,
-              published: status === "ACTIVE",
+              // Ảnh của SKU đang bán trong seed cũ đã xuất bản — quy cách ngừng do sản phẩm về lại được
+              published: sku.status === "Active",
             }),
           ]
         : [],
@@ -175,7 +200,6 @@ async function buildStore(): Promise<MockVariant[]> {
       productId: sku.productId,
       sku: sku.skuId,
       name: sku.variantLabel,
-      status,
       defaultVariant: first,
       attributeSignature:
         Object.entries(sku.attributes)
@@ -184,6 +208,7 @@ async function buildStore(): Promise<MockVariant[]> {
       position: i,
       obsoletedAt: status === "OBSOLETE" ? "2026-09-01T00:00:00Z" : null,
       version: 0,
+      ...lifecycle,
       options: optionsOfSku(sku, axesByProduct.get(sku.productId) ?? [], dictionary),
     };
   });
@@ -270,10 +295,16 @@ async function find(config: AxiosRequestConfig) {
 
 const variantNotFound = () => fail(404, "VARIANT_NOT_FOUND", "Variant not found");
 const productNotFound = () => fail(404, "PRODUCT_NOT_FOUND", "Product not found");
+const productNotChangeable = () =>
+  fail(
+    409,
+    "INVALID_PRODUCT_STATUS_TRANSITION",
+    "The product is discontinued and accepts no change",
+  );
 
 /**
- * BE `ProductVariantService.requireChangeable`: sản phẩm phải tồn tại và nhận thay đổi (không chờ
- * duyệt, không ngừng kinh doanh), kèm thông tin để sinh SKU / tên.
+ * BE `ProductVariantService.requireChangeable`: sản phẩm phải tồn tại và nhận thay đổi (chưa ngừng kinh doanh),
+ * kèm thông tin để sinh SKU / tên.
  */
 async function changeableProduct(productId: string | undefined) {
   const product = await findMockProduct(productId ?? "");
@@ -413,6 +444,8 @@ function transition(target: VariantStatus) {
     const from = variant.status;
     variant.status = target;
     variant.obsoletedAt = target === "OBSOLETE" ? new Date().toISOString() : null;
+    variant.publishedAt = null;
+    variant.unpublishedCause = null;
     variant.version += 1;
     recordMockHistory(variant.productId, "VARIANT_STATUS", {
       subjectId: variant.variantId,
@@ -468,6 +501,8 @@ function newVariant(
     position: fields.position ?? all.filter((v) => v.productId === productId).length,
     obsoletedAt: null,
     version: 0,
+    publishedAt: null,
+    unpublishedCause: null,
     sku: fields.sku,
     name: fields.name,
     attributeSignature: fields.attributeSignature,
@@ -563,7 +598,7 @@ export function registerVariantMockRoutes(): void {
             // Mock product mang mã ở `productId` (PRD-xxx), không có trường `code` riêng.
             productCode: product?.productId ?? null,
             productName: product?.name ?? null,
-            productStatus: product?.status ?? null,
+            productStatus: product ? beProductStatus(product.status) : null,
             categoryName: product?.categoryName ?? null,
           };
         }),
@@ -573,14 +608,14 @@ export function registerVariantMockRoutes(): void {
     );
   });
 
-  // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18, BR-19): giữ trong bộ nhớ mock.
+  // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18): giữ trong bộ nhớ mock. Lên sàn
+  // là trạng thái của quy cách (docs 01 §5.1, chốt lại 2026-12-04) — bảng này chỉ còn slug / SEO.
   const shelf = new Map<
     string,
     {
       slug: string;
       seoTitle: string | null;
       seoDescription: string | null;
-      publishedAt: string | null;
       firstPublishedAt: string | null;
       version: number;
     }
@@ -596,16 +631,17 @@ export function registerVariantMockRoutes(): void {
         .replace(/^-|-$/g, ""),
       seoTitle: null,
       seoDescription: null,
-      publishedAt: null,
-      firstPublishedAt: null,
+      firstPublishedAt: variant.publishedAt,
       version: 0,
     };
     shelf.set(variant.variantId, own);
     // Mock giữ status sản phẩm dạng chữ hiển thị; BE trả enum viết hoa (PUBLISHED…).
-    const productStatus = (product?.status ?? "Draft").toUpperCase().replace(/ /g, "_");
+    const productStatus = beProductStatus(product?.status ?? "Draft");
+    const published = variant.status === "PUBLISHED";
     return {
       variant,
       own,
+      product,
       body: {
         productId: variant.productId,
         variantId: variant.variantId,
@@ -616,13 +652,13 @@ export function registerVariantMockRoutes(): void {
         slug: own.slug,
         seoTitle: own.seoTitle,
         seoDescription: own.seoDescription,
-        published: own.publishedAt !== null,
-        publishedAt: own.publishedAt,
-        publishedBy: own.publishedAt ? "mock" : null,
-        onStorefront:
-          own.publishedAt !== null && variant.status === "ACTIVE" && productStatus === "PUBLISHED",
+        published,
+        publishedAt: variant.publishedAt,
+        publishedBy: published ? MOCK_PUBLISHER : null,
+        onStorefront: published && productStatus === "PUBLISHED",
         slugLocked: own.firstPublishedAt !== null,
         version: own.version,
+        ...(variant.unpublishedCause ? { unpublishedCause: variant.unpublishedCause } : {}),
       },
     };
   };
@@ -645,19 +681,49 @@ export function registerVariantMockRoutes(): void {
     });
     return ok((await listingOf(config))!.body);
   });
-  for (const [path, publish] of [
-    ["publication", true],
-    ["unpublication", false],
-  ] as const) {
-    registerMockRoute("POST", `/products/:id/variants/:variantId/${path}`, async (config) => {
-      const found = await listingOf(config);
-      if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
-      const now = new Date().toISOString();
-      found.own.publishedAt = publish ? now : null;
-      if (publish) found.own.firstPublishedAt ??= now;
-      return ok((await listingOf(config))!.body);
+  // BE `ProductVariantService.publishVariant`: sản phẩm PUBLISHED trước (PRODUCT_NOT_PUBLISHED), rồi ≥ 1 ảnh riêng
+  // đã xuất bản (PRODUCT_GALLERY_REQUIRED). Đã PUBLISHED → giữ nguyên.
+  registerMockRoute("POST", "/products/:id/variants/:variantId/publication", async (config) => {
+    const found = await listingOf(config);
+    if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+    const { variant, own, product } = found;
+    if (!product || !mockProductAcceptsChanges(product)) return productNotChangeable();
+    if (product.status !== "Published")
+      return fail(409, "PRODUCT_NOT_PUBLISHED", "The product is not published");
+    if (variant.status === "PUBLISHED") return ok(found.body);
+    if (!NEXT[variant.status].includes("PUBLISHED"))
+      return fail(409, "INVALID_VARIANT_TRANSITION", "Variant cannot go to PUBLISHED");
+    if (!hasPublishedImage(variant.variantId))
+      return fail(409, "PRODUCT_GALLERY_REQUIRED", "The variant needs a published image");
+    const from = variant.status;
+    publishVariant(variant);
+    own.firstPublishedAt ??= variant.publishedAt;
+    recordMockHistory(variant.productId, "VARIANT_STATUS", {
+      subjectId: variant.variantId,
+      fromStatus: from,
+      toStatus: "PUBLISHED",
     });
-  }
+    return ok((await listingOf(config))!.body);
+  });
+  // BE `unpublishVariant`: PUBLISHED → UNPUBLISHED (OWN), không lý do; đang ngừng DO SẢN PHẨM → thành OWN.
+  registerMockRoute("POST", "/products/:id/variants/:variantId/unpublication", async (config) => {
+    const found = await listingOf(config);
+    if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+    const { variant, product } = found;
+    if (!product || !mockProductAcceptsChanges(product)) return productNotChangeable();
+    if (variant.status === "UNPUBLISHED" && variant.unpublishedCause === "OWN")
+      return ok(found.body);
+    if (variant.status !== "UNPUBLISHED" && !NEXT[variant.status].includes("UNPUBLISHED"))
+      return fail(409, "INVALID_VARIANT_TRANSITION", "Variant cannot go to UNPUBLISHED");
+    const from = variant.status;
+    unpublishVariant(variant, "OWN");
+    recordMockHistory(variant.productId, "VARIANT_STATUS", {
+      subjectId: variant.variantId,
+      fromStatus: from,
+      toStatus: "UNPUBLISHED",
+    });
+    return ok((await listingOf(config))!.body);
+  });
 
   registerMockRoute("GET", "/products/:id/variants", async (config) => {
     const { id } = params(config);
@@ -904,8 +970,6 @@ export function registerVariantMockRoutes(): void {
     return ok(toResponse(variant));
   });
 
-  registerMockRoute("POST", "/products/:id/variants/:variantId/activation", transition("ACTIVE"));
-  registerMockRoute("POST", "/products/:id/variants/:variantId/blocking", transition("BLOCKED"));
   registerMockRoute("POST", "/products/:id/variants/:variantId/obsoletion", transition("OBSOLETE"));
 
   // BE `PUT …/variants/{id}/description` (ADR-0013): `html` rỗng / null gỡ mô tả. BE lọc HTML; mock giữ nguyên.
@@ -993,13 +1057,6 @@ export function registerVariantMockRoutes(): void {
       const list = media.get(variant.variantId) ?? [];
       const chosen = list.filter((m) => ids.includes(m.mediaId));
       if (chosen.length === 0) return fail(400, "VALIDATION_FAILED", "mediaIds is required");
-      if (chosen.some((m) => m.uploadedBy === MOCK_PUBLISHER)) {
-        return fail(
-          409,
-          "SELF_APPROVAL_NOT_ALLOWED",
-          "An image is published by someone other than who uploaded it",
-        );
-      }
       const now = new Date().toISOString();
       chosen.forEach((m) =>
         Object.assign(m, {
@@ -1122,18 +1179,57 @@ export async function mockVariantsOf(productId: string): Promise<MockVariant[]> 
     .sort((a, b) => a.position - b.position);
 }
 
-/** BE `ProductServiceImpl.approve`: duyệt sản phẩm thì các biến thể nháp được kích hoạt cùng. */
-export async function activateMockDraftVariants(productId: string): Promise<void> {
+function hasPublishedImage(variantId: string): boolean {
+  return (media.get(variantId) ?? []).some((m) => m.published);
+}
+
+function publishVariant(variant: MockVariant): void {
+  variant.status = "PUBLISHED";
+  variant.publishedAt = new Date().toISOString();
+  variant.unpublishedCause = null;
+  variant.version += 1;
+}
+
+function unpublishVariant(variant: MockVariant, cause: UnpublishedCause): void {
+  variant.status = "UNPUBLISHED";
+  variant.publishedAt = null;
+  variant.unpublishedCause = cause;
+  variant.version += 1;
+}
+
+/** Ngừng xuất bản sản phẩm: quy cách PUBLISHED ngừng theo, nguyên nhân PRODUCT (docs 01 §4.9 bước 1). */
+export async function unpublishMockVariantsWithProduct(productId: string): Promise<void> {
   for (const variant of await mockVariantsOf(productId)) {
-    if (variant.status !== "DRAFT") continue;
-    variant.status = "ACTIVE";
-    variant.version += 1;
+    if (variant.status !== "PUBLISHED") continue;
+    unpublishVariant(variant, "PRODUCT");
     recordMockHistory(productId, "VARIANT_STATUS", {
       subjectId: variant.variantId,
-      fromStatus: "DRAFT",
-      toStatus: "ACTIVE",
+      fromStatus: "PUBLISHED",
+      toStatus: "UNPUBLISHED",
     });
   }
+}
+
+/**
+ * Xuất bản lại sản phẩm: quy cách ngừng DO SẢN PHẨM về PUBLISHED; quy cách không còn ảnh riêng đã xuất bản ở lại
+ * UNPUBLISHED và được trả về (`variantsLeftUnpublished`, docs 01 §4.9 bước 2, G19).
+ */
+export async function republishMockVariants(productId: string): Promise<string[]> {
+  const left: string[] = [];
+  for (const variant of await mockVariantsOf(productId)) {
+    if (variant.status !== "UNPUBLISHED" || variant.unpublishedCause !== "PRODUCT") continue;
+    if (!hasPublishedImage(variant.variantId)) {
+      left.push(variant.variantId);
+      continue;
+    }
+    publishVariant(variant);
+    recordMockHistory(productId, "VARIANT_STATUS", {
+      subjectId: variant.variantId,
+      fromStatus: "UNPUBLISHED",
+      toStatus: "PUBLISHED",
+    });
+  }
+  return left;
 }
 
 /**
@@ -1146,6 +1242,8 @@ export async function obsoleteMockVariants(productId: string, reason: string): P
     const from = variant.status;
     variant.status = "OBSOLETE";
     variant.obsoletedAt = new Date().toISOString();
+    variant.publishedAt = null;
+    variant.unpublishedCause = null;
     variant.version += 1;
     recordMockHistory(productId, "VARIANT_STATUS", {
       subjectId: variant.variantId,

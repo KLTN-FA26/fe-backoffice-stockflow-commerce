@@ -2,7 +2,6 @@
 import {
   ADMIN_ROUTES,
   CHAT_PERMISSIONS,
-  PRODUCT_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
@@ -54,17 +53,6 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           API.salesContracts,
           { status: "CUSTOMER_SIGNED" },
           CONTRACT_ESIGN_PATHS.route,
-        ),
-        row(
-          "products-pending-approval",
-          R.productsPendingApproval,
-          [PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.approve],
-          API.products,
-          { status: "PENDING_APPROVAL" },
-          ADMIN_ROUTES.products.list,
-          // Danh sách sản phẩm giữ lọc trạng thái ở khoá `productStatus` (nhãn FE) và gửi BE đúng
-          // `status=PENDING_APPROVAL` (`PRODUCT_LIST_API_STATUS`) — cùng tập với số đếm
-          { linkParams: { productStatus: "Pending Approval" } },
         ),
       ],
     },

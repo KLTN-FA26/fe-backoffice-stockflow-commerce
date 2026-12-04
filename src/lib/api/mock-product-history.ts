@@ -14,6 +14,9 @@ type ChangeType =
   | "REJECTED"
   | "SUSPENDED"
   | "RESUMED"
+  // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới); năm loại trên chỉ còn ở dòng cũ
+  | "PUBLISHED"
+  | "UNPUBLISHED"
   | "DISCONTINUED"
   | "VARIANT_ADDED"
   | "VARIANT_UPDATED"
@@ -43,6 +46,8 @@ const SUBJECT: Record<ChangeType, Subject> = {
   REJECTED: "PRODUCT",
   SUSPENDED: "PRODUCT",
   RESUMED: "PRODUCT",
+  PUBLISHED: "PRODUCT",
+  UNPUBLISHED: "PRODUCT",
   DISCONTINUED: "PRODUCT",
   VARIANT_ADDED: "VARIANT",
   VARIANT_UPDATED: "VARIANT",
@@ -67,6 +72,8 @@ function auditActionOf(type: ChangeType): string {
     case "SUBMITTED":
     case "SUSPENDED":
     case "RESUMED":
+    case "PUBLISHED":
+    case "UNPUBLISHED":
     case "DISCONTINUED":
     case "VARIANT_STATUS":
       return "TRANSITION";
@@ -78,10 +85,8 @@ function auditActionOf(type: ChangeType): string {
 /** Mã trạng thái sản phẩm của mock (tên hiển thị) → mã BE ghi trong lịch sử. */
 const BE_STATUS: Record<string, string> = {
   Draft: "DRAFT",
-  "Pending Approval": "PENDING_APPROVAL",
-  Approved: "APPROVED",
   Published: "PUBLISHED",
-  Inactive: "INACTIVE",
+  Unpublished: "UNPUBLISHED",
   Discontinued: "DISCONTINUED",
 };
 export const beProductStatus = (status: string): string => BE_STATUS[status] ?? status;

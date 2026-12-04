@@ -253,11 +253,10 @@ export const PRODUCT_PERMISSIONS = {
   create: "product-products:CREATE",
   // Sửa nháp, listing / giá bán, tải ảnh lên (biến thể là `product-variants`)
   update: "product-products:UPDATE",
-  // Duyệt (bốn mắt), xuất bản / gỡ xuất bản, xuất bản ảnh
+  // Xuất bản / ngừng xuất bản / ngừng kinh doanh sản phẩm, xuất bản / ngừng xuất bản quy cách, xuất bản ảnh — docs 01
+  // §5.1–5.2 (chốt lại 2026-12-04, vòng đời mới): chỉ Quản lý kinh doanh và System Admin. `product-lifecycle:APPROVE`
+  // đã bị BE xoá (V20270314000100): ngừng kinh doanh nay cũng là quyền này.
   approve: "product-products:APPROVE",
-  // Tạm ngưng / tiếp tục / ngừng kinh doanh — resource riêng `product-lifecycle` (BE
-  // `ProductLifecycleController`, PR #123): kltn-docs 01 §5.1 chỉ giao cho System Admin
-  lifecycle: "product-lifecycle:APPROVE",
   // Xoá sản phẩm Nháp (`DELETE /products/{id}`) — quyền riêng, có thể cấp hoặc thu hồi tách biệt
   delete: "product-products:DELETE",
 } as const;
@@ -265,8 +264,9 @@ export const PRODUCT_PERMISSIONS = {
 /**
  * Cấu trúc biến thể — resource `product-variants` (BE `ProductResources.VARIANTS`, khai báo ở
  * `ProductAttributeController`): trục biến thể (`PUT /products/{id}/axes`), thêm biến thể và sinh ma
- * trận là CREATE, sửa / chặn là UPDATE, kích hoạt / ngừng dùng là APPROVE. Khác với nội dung sản phẩm
- * (`product-products`), nên SALES_STAFF có quyền này mà không có quyền duyệt sản phẩm.
+ * trận là CREATE, sửa (và khoá SKU riêng) là UPDATE, ngừng dùng là APPROVE. Xuất bản / ngừng xuất bản quy cách là
+ * `product-products:APPROVE`. Docs 01 §2 (chốt lại 2026-12-04): Sale chỉ còn READ — CREATE / UPDATE chỉ Quản lý kinh
+ * doanh và System Admin.
  */
 export const VARIANT_PERMISSIONS = {
   viewPage: "product-variants:VIEW_PAGE",
@@ -858,7 +858,7 @@ export const CUSTOMER_LEGAL_PROFILE_PERMISSIONS = {
 
 /**
  * Thương hiệu & danh mục — resource riêng `product-taxonomy` (BE `ProductResources.TAXONOMY`), tách khỏi
- * `product-products` để Sale giữ quyền sửa sản phẩm mà không sửa được cây danh mục. Đọc vẫn là `product-products:READ`.
+ * `product-products`. Đọc vẫn là `product-products:READ`. Từ 2026-12-04 (docs 01 §2) Sale cũng không còn sửa sản phẩm.
  * Seed: chép cho mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale (QUYET-DINH F3) — hệ thống: SM, SA.
  */
 export const PRODUCT_TAXONOMY_PERMISSIONS = {
@@ -869,7 +869,7 @@ export const PRODUCT_TAXONOMY_PERMISSIONS = {
 /**
  * Slug và SEO của trang quy cách trên storefront — `PUT /products/{id}/variants/{variantId}/ecommerce` (BE
  * `CatalogListingsResourceDeclaration`; sản phẩm không còn slug/SEO riêng, kltn-docs 13 chốt lại 2026-12-02).
- * Xuất bản / gỡ xuất bản vẫn là `product-products:APPROVE`. Seed: SM, SA.
+ * Xuất bản / ngừng xuất bản quy cách là `product-products:APPROVE`. Seed: SM, SA.
  */
 export const CATALOG_LISTING_PERMISSIONS = {
   update: "catalog-listings:UPDATE",

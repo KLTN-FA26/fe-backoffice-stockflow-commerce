@@ -151,7 +151,7 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
       productId: PRODUCT,
       sku: "CUP_12",
       name: "Ly",
-      status: "ACTIVE" as const,
+      status: "PUBLISHED" as const,
       defaultVariant: true,
       position: 2,
       version: 1,

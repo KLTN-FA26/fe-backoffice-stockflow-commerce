@@ -4,7 +4,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCT_STATUS, UI_LABELS } from "@/constants";
+import { PRODUCT_LIFECYCLE_LABELS, PRODUCT_STATUS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
 import { renderWithProviders as renderBase } from "@/test/render";
@@ -15,23 +15,21 @@ import type { Product } from "@/features/product";
 const {
   useProductMock,
   discontinueMutateMock,
-  suspendMutateMock,
-  resumeMutateMock,
+  publishMutateAsyncMock,
+  unpublishMutateMock,
   deleteMutateMock,
   useOpenReferencesMock,
   pushMock,
   refetchMock,
-  transitionMutateMock,
   useCategoriesMock,
   useVariantsMock,
 } = vi.hoisted(() => ({
   useVariantsMock: vi.fn(),
   useCategoriesMock: vi.fn(() => ({ data: { items: [] }, isLoading: false })),
-  transitionMutateMock: vi.fn(),
   useProductMock: vi.fn(),
   discontinueMutateMock: vi.fn(),
-  suspendMutateMock: vi.fn(),
-  resumeMutateMock: vi.fn(),
+  publishMutateAsyncMock: vi.fn(),
+  unpublishMutateMock: vi.fn(),
   deleteMutateMock: vi.fn(),
   useOpenReferencesMock: vi.fn(),
   pushMock: vi.fn(),
@@ -47,18 +45,14 @@ vi.mock("@/lib/auth/components/Can", () => ({
 
 vi.mock("@/features/product", async () => {
   const actual = await vi.importActual<typeof import("@/features/product")>("@/features/product");
-  const idle = { isPending: false, mutateAsync: vi.fn(), mutate: vi.fn() };
   return {
     ...actual,
     useProduct: useProductMock,
     useVariants: useVariantsMock,
     useCategories: useCategoriesMock,
-    useTransitionProduct: () => ({ ...idle, mutate: transitionMutateMock }),
-    usePublishProduct: () => idle,
-    useUnpublishProduct: () => idle,
+    usePublishProduct: () => ({ isPending: false, mutateAsync: publishMutateAsyncMock }),
+    useUnpublishProduct: () => ({ isPending: false, mutate: unpublishMutateMock }),
     useDiscontinueProduct: () => ({ isPending: false, mutate: discontinueMutateMock }),
-    useSuspendProduct: () => ({ isPending: false, mutate: suspendMutateMock }),
-    useResumeProduct: () => ({ isPending: false, mutate: resumeMutateMock }),
     useDeleteProduct: () => ({ isPending: false, mutate: deleteMutateMock }),
     useOpenReferences: useOpenReferencesMock,
   };
@@ -111,7 +105,7 @@ async function renderDetail() {
       <ProductDetail params={resolvedParams} />
     </Suspense>,
   );
-  // Ngừng kinh doanh / Tạm ngưng / Xoá / Từ chối (việc nguy hiểm) nằm trong menu "⋯" của header.
+  // Ngừng kinh doanh / Xoá (việc nguy hiểm) nằm trong menu "⋯" của header.
   await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
 }
 
@@ -178,15 +172,15 @@ describe("ProductDetail — ngừng kinh doanh cần lý do + version (BE Discon
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/người khác sửa/);
   });
 
-  it("sản phẩm tạm ngưng (Inactive) vẫn ngừng kinh doanh được và hiện nhãn Tạm ngưng", async () => {
+  it("sản phẩm ngừng xuất bản (Unpublished) vẫn ngừng kinh doanh được và hiện nhãn Ngừng xuất bản", async () => {
     useProductMock.mockReturnValue({
-      data: product(PRODUCT_STATUS.INACTIVE),
+      data: product(PRODUCT_STATUS.UNPUBLISHED),
       isLoading: false,
       refetch: refetchMock,
     });
     const user = userEvent.setup();
     await renderDetail();
-    expect(screen.getAllByText("Tạm ngưng").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Ngừng xuất bản").length).toBeGreaterThan(0);
     const menu = await openRowMenu(user);
     expect(within(menu).getByRole("button", { name: "Ngừng kinh doanh" })).toBeEnabled();
   });
@@ -289,57 +283,82 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
   });
 });
 
-describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461)", () => {
-  it("Published: Tạm ngưng hỏi lý do rồi gửi { id, reason, version }", async () => {
+// Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): Nháp → Đã xuất bản ⇄ Ngừng xuất bản; không có gửi duyệt / duyệt
+// / tạm ngưng. Ngừng xuất bản cần lý do ≤ 500; xuất bản lại báo quy cách chưa về (không chặn).
+describe("ProductDetail — xuất bản, ngừng xuất bản, xoá nháp", () => {
+  it("Published: Ngừng xuất bản hỏi lý do (≤ 500) rồi gửi { id, reason }", async () => {
     const user = userEvent.setup();
-    renderWithProviders(
-      <Suspense fallback={null}>
-        <ProductDetail params={resolvedParams} />
-      </Suspense>,
-    );
-    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
-    await clickRowAction(user, "Tạm ngưng");
-    const dialog = await screen.findByRole("dialog", { name: "Tạm ngưng sản phẩm?" });
-    const confirm = within(dialog).getByRole("button", { name: "Tạm ngưng" });
+    await renderDetail();
+    await user.click(screen.getByRole("button", { name: "Ngừng xuất bản" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ngừng xuất bản sản phẩm?" });
+    const confirm = within(dialog).getByRole("button", { name: "Ngừng xuất bản" });
     expect(confirm).toBeDisabled();
     expect(within(dialog).getByRole("textbox")).toHaveAttribute("maxlength", "500");
-    await user.type(within(dialog).getByRole("textbox"), "  Kiểm tra chất lượng  ");
+    await user.type(within(dialog).getByRole("textbox"), "  Đổi bao bì  ");
     await user.click(confirm);
     await waitFor(() =>
-      expect(suspendMutateMock).toHaveBeenCalledWith(
-        { id: "product-1", reason: "Kiểm tra chất lượng", version: 3 },
+      expect(unpublishMutateMock).toHaveBeenCalledWith(
+        { id: "product-1", reason: "Đổi bao bì" },
         expect.any(Object),
       ),
     );
   });
 
-  it("Inactive: hiện lý do + thời điểm tạm ngưng; Tiếp tục gửi { id, version }", async () => {
+  it("Unpublished: hiện lý do ngừng; Xuất bản lại chạy thẳng và báo quy cách chưa về theo SKU", async () => {
     useProductMock.mockReturnValue({
       data: {
-        ...product(PRODUCT_STATUS.INACTIVE, 5),
-        suspendedAt: "2026-02-01T00:00:00Z",
-        suspendReason: "Đợi lô hàng mới",
+        ...product(PRODUCT_STATUS.UNPUBLISHED, 5),
+        unpublishedAt: "2026-12-01T00:00:00Z",
+        unpublishReason: "Đợi lô hàng mới",
       },
       isLoading: false,
       refetch: refetchMock,
     });
+    useVariantsMock.mockReturnValue({
+      data: [{ variantId: "v-1", sku: "PRD-1-12OZ", status: "UNPUBLISHED", publishedAt: null }],
+      isLoading: false,
+      isSuccess: true,
+    });
+    publishMutateAsyncMock.mockResolvedValue({ variantsLeftUnpublished: ["v-1"] });
     const user = userEvent.setup();
-    renderWithProviders(
-      <Suspense fallback={null}>
-        <ProductDetail params={resolvedParams} />
-      </Suspense>,
+    await renderDetail();
+    expect(screen.getByText("Đợi lô hàng mới")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Xuất bản lại" }));
+    expect(publishMutateAsyncMock).toHaveBeenCalledWith("product-1");
+    expect(
+      await screen.findByText(PRODUCT_LIFECYCLE_LABELS.leftUnpublishedTitle),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/PRD-1-12OZ/)).toBeInTheDocument();
+    expect(screen.queryByText(/v-1/)).not.toBeInTheDocument();
+  });
+
+  it("Draft: xuất bản bị từ chối (thiếu thương hiệu) → báo nội dòng bằng tiếng Việt", async () => {
+    useProductMock.mockReturnValue({
+      data: product(PRODUCT_STATUS.DRAFT, 2),
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    publishMutateAsyncMock.mockRejectedValue(
+      new ApiError(409, "PRODUCT_BRAND_REQUIRED", "A brand is required"),
     );
-    expect(await screen.findByText("Đợi lô hàng mới")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Tiếp tục kinh doanh" }));
-    const dialog = await screen.findByRole("dialog", { name: "Tiếp tục kinh doanh?" });
-    expect(within(dialog).getByText(/xuất bản lại/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Tiếp tục kinh doanh" }));
-    await waitFor(() =>
-      expect(resumeMutateMock).toHaveBeenCalledWith(
-        { id: "product-1", version: 5 },
-        expect.any(Object),
-      ),
-    );
+    const user = userEvent.setup();
+    await renderDetail();
+    await user.click(screen.getByRole("button", { name: "Xuất bản" }));
+    expect(await screen.findByText(/Chưa chọn Thương hiệu/)).toBeInTheDocument();
+  });
+
+  it("Discontinued: không còn nút chuyển trạng thái nào (terminal)", async () => {
+    useProductMock.mockReturnValue({
+      data: product(PRODUCT_STATUS.DISCONTINUED),
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    await renderDetail();
+    for (const name of ["Xuất bản", "Xuất bản lại", "Ngừng xuất bản"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Thao tác khác với sản phẩm" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Draft: Xoá sản phẩm cần xác nhận, gửi { id, version } và về danh sách khi xong", async () => {
@@ -393,38 +412,6 @@ describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461
     await user.click(within(dialog).getByRole("button", { name: "Xoá sản phẩm" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/không xoá được/);
     expect(pushMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("ProductDetail — từ chối duyệt qua hộp thoại có lý do, không còn window.prompt", () => {
-  it("Pending Approval: Từ chối mở hộp thoại, lý do bắt buộc, gửi { id, action: reject, reason }", async () => {
-    useProductMock.mockReturnValue({
-      data: product(PRODUCT_STATUS.PENDING_APPROVAL),
-      isLoading: false,
-      refetch: refetchMock,
-    });
-    const prompt = vi.spyOn(window, "prompt");
-    const user = userEvent.setup();
-    renderWithProviders(
-      <Suspense fallback={null}>
-        <ProductDetail params={resolvedParams} />
-      </Suspense>,
-    );
-    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
-    await clickRowAction(user, "Từ chối");
-    const dialog = await screen.findByRole("dialog", { name: "Từ chối duyệt sản phẩm?" });
-    const confirm = within(dialog).getByRole("button", { name: "Từ chối" });
-    expect(confirm).toBeDisabled();
-    await user.type(within(dialog).getByRole("textbox"), "  Thiếu ảnh bìa ");
-    await user.click(confirm);
-
-    await waitFor(() =>
-      expect(transitionMutateMock).toHaveBeenCalledWith(
-        { id: "product-1", action: "reject", reason: "Thiếu ảnh bìa" },
-        expect.any(Object),
-      ),
-    );
-    expect(prompt).not.toHaveBeenCalled();
   });
 });
 
@@ -493,7 +480,7 @@ describe("ProductDetail — tab Chứng từ còn mở", () => {
       refetch: refetchMock,
     });
     renderPage();
-    await screen.findByRole("button", { name: "Gửi duyệt" });
+    await screen.findByRole("button", { name: "Xuất bản" });
     expect(screen.getByRole("tab", { name: "Lịch sử" })).toBeInTheDocument();
     expect(
       screen.queryByRole("tab", { name: UI_LABELS.product.openReferences.title }),
@@ -586,7 +573,7 @@ describe("ProductDetail — tên cạnh id (issue #286)", () => {
   });
 });
 
-// Xuất bản và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04).
+// Sản phẩm lên trước, quy cách xuất bản sau, từng cái một (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới).
 describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sàn: nhắc một dòng", () => {
   const notice = UI_LABELS.product.actionCard.noVariantOnStorefront;
   const variant = (status: string, publishedAt: string | null) => ({
@@ -596,9 +583,9 @@ describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sà
     publishedAt,
   });
 
-  it("đã xuất bản, không quy cách nào đánh dấu: hiện lời nhắc", async () => {
+  it("đã xuất bản, chưa quy cách nào xuất bản: hiện lời nhắc", async () => {
     useVariantsMock.mockReturnValue({
-      data: [variant("ACTIVE", null)],
+      data: [variant("UNPUBLISHED", null)],
       isLoading: false,
       isSuccess: true,
     });
@@ -606,9 +593,9 @@ describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sà
     expect(screen.getByText(notice)).toBeInTheDocument();
   });
 
-  it("có quy cách Đang dùng đã đánh dấu: không nhắc", async () => {
+  it("có quy cách đã xuất bản: không nhắc", async () => {
     useVariantsMock.mockReturnValue({
-      data: [variant("ACTIVE", "2026-12-04T00:00:00Z")],
+      data: [variant("PUBLISHED", "2026-12-04T00:00:00Z")],
       isLoading: false,
       isSuccess: true,
     });
@@ -616,9 +603,9 @@ describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sà
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("chưa xuất bản (Đã duyệt): không nhắc", async () => {
+  it("sản phẩm ngừng xuất bản: không nhắc", async () => {
     useProductMock.mockReturnValue({
-      data: product(PRODUCT_STATUS.APPROVED),
+      data: product(PRODUCT_STATUS.UNPUBLISHED),
       isLoading: false,
       refetch: refetchMock,
     });

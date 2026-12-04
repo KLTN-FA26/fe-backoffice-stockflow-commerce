@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
+import { publishProduct } from "./api";
 import { getProductAttributes } from "./axes-api";
 import { listSkuUnits } from "./carton-api";
 import {
@@ -56,7 +57,8 @@ describe("biến thể", () => {
     expect(variants.filter((v) => v.defaultVariant)).toHaveLength(1);
   });
 
-  it("thêm (SKU in hoa, DRAFT) → kích hoạt → tạm chặn → ngừng dùng; SKU trùng → 409", async () => {
+  // Docs 01 §5.2 (chốt lại 2026-12-04, vòng đời mới): DRAFT → PUBLISHED ⇄ UNPUBLISHED, mọi trạng thái → OBSOLETE.
+  it("thêm (SKU in hoa, DRAFT) → xuất bản (cần sản phẩm đã xuất bản + ảnh đã xuất bản) → ngừng xuất bản (tự thân) → ngừng dùng; SKU trùng → 409", async () => {
     // Biến thể đầu tiên của sản phẩm là mặc định (không ngừng dùng riêng được) → thêm một cái trước.
     await addVariant({
       productId: NO_AXES_PRODUCT,
@@ -82,7 +84,21 @@ describe("biến thể", () => {
     expect(variantErrorMessage(dup, "save")).toMatch(/đã có ở một biến thể khác/);
 
     const id = { productId: NO_AXES_PRODUCT, variantId: created.variantId };
-    expect((await transitionVariant({ ...id, action: "activate" })).status).toBe("ACTIVE");
+    const beforeProduct = await apiError(transitionVariant({ ...id, action: "publish" }));
+    expect(beforeProduct.code).toBe("PRODUCT_NOT_PUBLISHED");
+    expect(variantErrorMessage(beforeProduct, "publish-variant")).toMatch(/Sản phẩm chưa xuất bản/);
+    await publishProduct(NO_AXES_PRODUCT);
+    expect((await apiError(transitionVariant({ ...id, action: "publish" }))).code).toBe(
+      "PRODUCT_GALLERY_REQUIRED",
+    );
+    const image = await uploadVariantMedia({
+      ...id,
+      file: new File(["x"], "cup.png", { type: "image/png" }),
+    });
+    await publishVariantMedia({ ...id, mediaIds: [image.mediaId] });
+    expect(await transitionVariant({ ...id, action: "publish" })).toMatchObject({
+      status: "PUBLISHED",
+    });
     // SKU cố định khi đã rời DRAFT.
     const renamed = await apiError(
       updateVariant({
@@ -94,10 +110,15 @@ describe("biến thể", () => {
       }),
     );
     expect(variantErrorMessage(renamed, "save")).toMatch(/chỉ đổi được khi biến thể còn Nháp/);
-    expect((await transitionVariant({ ...id, action: "block" })).status).toBe("BLOCKED");
-    const obsolete = await transitionVariant({ ...id, action: "obsolete" });
-    expect(obsolete.status).toBe("OBSOLETE");
-    expect(obsolete.obsoletedAt).toBeTruthy();
+    expect(await transitionVariant({ ...id, action: "unpublish" })).toMatchObject({
+      status: "UNPUBLISHED",
+      unpublishedCause: "OWN",
+    });
+    expect((await transitionVariant({ ...id, action: "obsolete" })).status).toBe("OBSOLETE");
+    const obsolete = (await listVariants(NO_AXES_PRODUCT)).find(
+      (v) => v.variantId === created.variantId,
+    );
+    expect(obsolete?.obsoletedAt).toBeTruthy();
   });
 
   it("biến thể mặc định không ngừng dùng riêng → 409 có câu tiếng Việt", async () => {
@@ -209,17 +230,11 @@ describe("biến thể là quy cách gốc (BE #490, #491)", () => {
       rotatable: true,
     });
     expect(turned.rotatable).toBe(true);
-    const activated = await transitionVariant({
-      productId: NO_AXES_PRODUCT,
-      variantId: created.variantId,
-      action: "activate",
-    });
-    expect(activated.rotatable).toBe(true);
   });
 });
 
 describe("ảnh theo biến thể", () => {
-  it("tải lên (riêng tư) → đặt bìa → xuất bản (người khác người tải) → gỡ → xoá", async () => {
+  it("tải lên (riêng tư) → đặt bìa → xuất bản → gỡ → xoá", async () => {
     const [v] = await listVariants(PRODUCT);
     if (!v) throw new Error("no variant");
     const target = { productId: PRODUCT, variantId: v.variantId };

@@ -18,10 +18,8 @@ const NAME_DEBOUNCE_MS = 300;
 /** BE trả mã trạng thái (`DRAFT`…) — đổi sang tên hiển thị của sản phẩm. */
 const BE_TO_DISPLAY: Readonly<Record<string, string>> = {
   DRAFT: "Draft",
-  PENDING_APPROVAL: "Pending Approval",
-  APPROVED: "Approved",
   PUBLISHED: "Published",
-  INACTIVE: "Inactive",
+  UNPUBLISHED: "Unpublished",
   DISCONTINUED: "Discontinued",
 };
 

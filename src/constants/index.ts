@@ -104,7 +104,7 @@ export {
 } from "./labels-order";
 export type { OrderErrorCode } from "./labels-order";
 export type { FeeBearer } from "./labels-order";
-export { PRODUCT_ERROR_MESSAGES, PRODUCT_REJECT_LABELS } from "./labels-product";
+export { PRODUCT_ERROR_MESSAGES, PRODUCT_LIFECYCLE_LABELS } from "./labels-product";
 export {
   MODEL3D_DIFFERENCE_MESSAGES,
   MODEL3D_FILE_CHECKLIST,
@@ -573,6 +573,9 @@ export {
   RECEIPT_TYPE_API,
   SKU_STATUS,
   SKU_STATUSES,
+  VARIANT_STATUS,
+  VARIANT_STATUSES,
+  VARIANT_UNPUBLISHED_CAUSES,
   STOCK_PACKAGE_API_STATUSES,
   STOCK_PACKAGE_STATUS_BY_API,
   USER_STATUS,
@@ -632,6 +635,8 @@ export type {
   ShipmentApiStatus,
   SkuStatus,
   StockPackageApiStatus,
+  VariantStatus,
+  VariantUnpublishedCause,
   StockPackageStatus,
 } from "./statuses";
 export { VN_DIVISIONS_API, VN_DIVISIONS_STALE_MS } from "./vn-divisions";

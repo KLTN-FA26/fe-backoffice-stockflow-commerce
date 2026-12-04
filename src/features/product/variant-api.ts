@@ -6,9 +6,16 @@
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig, newIdempotencyKey } from "@/lib/api/idempotency";
 
+import { beVariantListingSchema } from "./variant-listing-schemas";
 import { beDownloadUrlSchema, beMediaSchema, beVariantSchema } from "./variant-schemas";
 
-import type { Variant, VariantInput, VariantMedia } from "./variant-schemas";
+import type {
+  Variant,
+  VariantInput,
+  VariantMedia,
+  VariantStatus,
+  VariantUnpublishedCause,
+} from "./variant-schemas";
 
 const variantsPath = (productId: string) => `/products/${encodeURIComponent(productId)}/variants`;
 const variantPath = (productId: string, variantId: string) =>
@@ -71,23 +78,38 @@ export async function updateVariant(
   return beVariantSchema.parse(data);
 }
 
-export type VariantTransition = "activate" | "block" | "obsolete";
+/**
+ * Chuyển trạng thái quy cách — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới):
+ * - `publish` / `unpublish`: `POST …/publication | unpublication` (`CatalogManagementController`,
+ *   `product-products:APPROVE`), trả `VariantListingResponse`. Xuất bản chỉ khi sản phẩm PUBLISHED và quy cách có
+ *   slug, tiêu đề, ≥ 1 ảnh riêng đã xuất bản; ngừng xuất bản không cần lý do (nguyên nhân `OWN`).
+ * - `obsolete`: `POST …/obsoletion` (`product-variants:APPROVE`), trả `VariantResponse`.
+ */
+export type VariantTransition = "publish" | "unpublish" | "obsolete";
 
 const TRANSITION_PATH: Record<VariantTransition, string> = {
-  activate: "activation",
-  block: "blocking",
+  publish: "publication",
+  unpublish: "unpublication",
   obsolete: "obsoletion",
 };
+
+/** Phần chung của hai hình response — đủ cho màn hình (danh sách quy cách được tải lại sau đó). */
+export interface VariantTransitionResult {
+  readonly status: VariantStatus;
+  readonly unpublishedCause?: VariantUnpublishedCause | null;
+}
 
 export async function transitionVariant(input: {
   productId: string;
   variantId: string;
   action: VariantTransition;
-}): Promise<Variant> {
+}): Promise<VariantTransitionResult> {
   const { data } = await api.post<unknown>(
     `${variantPath(input.productId, input.variantId)}/${TRANSITION_PATH[input.action]}`,
   );
-  return beVariantSchema.parse(data);
+  const parsed =
+    input.action === "obsolete" ? beVariantSchema.parse(data) : beVariantListingSchema.parse(data);
+  return { status: parsed.status, unpublishedCause: parsed.unpublishedCause };
 }
 
 /* ── Ảnh theo biến thể ───────────────────────────────────────────────── */
@@ -151,7 +173,7 @@ export async function makePrimaryMedia(input: {
   return beMediaSchema.parse(data);
 }
 
-/** Bốn mắt: người xuất bản phải khác người tải lên (BE 409 nếu trùng). */
+/** Xuất bản ảnh lên cửa hàng (`product-products:APPROVE`; BE chỉ đòi sản phẩm chưa ngừng kinh doanh). */
 export async function publishVariantMedia(input: {
   productId: string;
   variantId: string;

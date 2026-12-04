@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { PRODUCT_STATUS, UI_LABELS } from "@/constants";
-
+import { statusLabelVi } from "@/lib/status-map";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -45,7 +45,7 @@ export function productFormBlock({
     return (
       <EmptyState
         title="Không thể chỉnh sửa sản phẩm"
-        description={`Chỉ sản phẩm ở trạng thái Draft mới được chỉnh sửa. Sản phẩm này đang ở trạng thái ${product.status}.`}
+        description={`Chỉ sản phẩm Nháp mới được chỉnh sửa. Sản phẩm này đang ở trạng thái ${statusLabelVi(product.status, "product") ?? product.status}.`}
         action={<ProductFormBackLink />}
       />
     );
