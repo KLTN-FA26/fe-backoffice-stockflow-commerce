@@ -2,7 +2,6 @@ import type { z } from "zod";
 
 import type { quoteAddressFormSchema, quoteFormSchema, quoteLineInputSchema } from "./form-schemas";
 import type {
-  createdCustomerAddressDtoSchema,
   freightNotPricedReasonSchema,
   freightRouteKindSchema,
   freightStatusSchema,
@@ -80,7 +79,6 @@ export type FreightNotPricedReason = NonNullable<z.infer<typeof freightNotPriced
 export type FreightRouteKind = z.infer<typeof freightRouteKindSchema>;
 /** PRICED / NOT_PRICED as read (tolerant: a status the screen does not know yet is "UNKNOWN"). */
 export type FreightEstimateReadStatus = z.infer<typeof freightStatusSchema>;
-export type CreatedCustomerAddress = z.infer<typeof createdCustomerAddressDtoSchema>;
 export type QuoteShippingBudget = z.infer<typeof quoteShippingBudgetSchema>;
 export type QuoteShippingBudgetInput = z.input<typeof quoteShippingBudgetInputSchema>;
 export type BudgetBatch = z.infer<typeof budgetBatchSchema>;

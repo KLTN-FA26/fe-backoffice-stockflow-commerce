@@ -63,27 +63,6 @@ export const quoteFreightDtoSchema = z.object({
 });
 
 /**
- * The address `POST /customers/{customerId}/addresses` answers (BE `CustomerAddressResponse`), read into the shape of the
- * address book options (`CustomerAddressRef`) so the new one is chosen at once.
- */
-export const createdCustomerAddressDtoSchema = z.object({
-  addressId: z.string(),
-  type: z.enum(["SHIPPING", "BILLING"]),
-  recipientName: z.string(),
-  phone: z.string(),
-  line1: z.string(),
-  line2: z.string().nullish(),
-  wardCode: z.string().nullish(),
-  wardName: z.string(),
-  provinceCode: z.string().nullish(),
-  provinceName: z.string(),
-  defaultAddress: z.boolean(),
-  latitude: z.number().nullish(),
-  longitude: z.number().nullish(),
-  geoSource: z.string().nullish(),
-});
-
-/**
  * HOP-DONG-API shipping-fee §3.3 Q2 — the line fields (staff copy; null for the customer and on legacy lines): cartons
  * per planned batch (VC-10), the surcharge per carton Sales set (VC-2), the budget per carton fixed at the send (VC-11).
  */

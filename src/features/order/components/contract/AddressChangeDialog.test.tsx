@@ -244,6 +244,24 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
     expect(await within(dialog).findByLabelText(/Phụ phí vận chuyển/)).toBeVisible();
   });
 
+  it("18 BR-13: mỗi lựa chọn ghi đã ghim / chưa ghim; không có quyền thêm / sửa sổ địa chỉ thì không có 'Thêm địa chỉ mới' / 'Ghim ngay'", async () => {
+    const user = userEvent.setup();
+    renderAction(() => contractDraft, MOVED, CUSTOMER_MESSAGES, {
+      latitude: 10.789,
+      longitude: 106.7,
+      geoSource: "PIN",
+    });
+    await user.click(await screen.findByRole("button", { name: L.button }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(await within(dialog).findByLabelText(L.addressLabel));
+    expect(await screen.findByRole("option", { name: /Trần Thị B/ })).toHaveTextContent(
+      "Chưa ghim",
+    );
+    expect(screen.getByRole("option", { name: /Kho Đa Kao/ })).toHaveTextContent("Đã ghim");
+    expect(within(dialog).queryByRole("button", { name: "Thêm địa chỉ mới" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Ghim ngay" })).toBeNull();
+  });
+
   it("địa chỉ đơn đang có được đánh dấu và không chọn được (review m2)", async () => {
     const user = userEvent.setup();
     renderAction(() => contractDraft);

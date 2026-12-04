@@ -30,6 +30,18 @@ export const ADDRESS_MAP_LABELS = {
   retry: "Thử lại",
 } as const;
 
+/**
+ * Ghim của một địa chỉ trong sổ (18 BR-13; phí theo km cần toạ độ điểm giao — không có thì BE trả `NO_DESTINATION`):
+ * nhãn ≤ 3 chữ trên từng lựa chọn của ô chọn địa chỉ, và lối ghim ngay cho địa chỉ chưa ghim.
+ */
+export const ADDRESS_PIN_LABELS = {
+  pinned: "Đã ghim",
+  unpinned: "Chưa ghim",
+  pinNow: "Ghim ngay",
+  /** Gợi ý dưới bản đồ trong hộp địa chỉ: bấm lên bản đồ (hoặc kéo ghim) để đặt điểm. */
+  mapHint: "Bấm để ghim",
+} as const;
+
 export const ADDRESS_SUGGESTION_LABELS = {
   /** Dòng trạng thái dưới ô địa chỉ — 18 BR-13, chữ nguyên văn của tài liệu. */
   located: "Đã xác định vị trí trên bản đồ",

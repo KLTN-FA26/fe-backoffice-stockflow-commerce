@@ -8,7 +8,6 @@
 
 import { z } from "zod";
 
-import { ADDRESS_GEO_SOURCE } from "@/constants";
 import {
   CARTON_SURCHARGE_MAX,
   CARTON_SURCHARGE_REASON_MAX,
@@ -87,24 +86,8 @@ export const quoteSaveBodySchema = z
   })
   .strict();
 
-/** `SaveAddressRequest`: a VN address, SHIPPING here; the point of a picked Goong suggestion is whole or absent. */
-export const quoteDeliveryAddressInputSchema = z
-  .object({
-    type: z.literal("SHIPPING"),
-    recipientName: z.string().min(1).max(200),
-    phone: z.string().min(1),
-    line1: z.string().min(1).max(255),
-    line2: z.string().max(255).optional(),
-    wardCode: z.string().min(1).max(20),
-    wardName: z.string().min(1).max(120),
-    provinceCode: z.string().min(1).max(20),
-    provinceName: z.string().min(1).max(120),
-    countryCode: z.literal("VN"),
-    postalCode: z.string().max(20).optional(),
-    defaultAddress: z.boolean(),
-    version: z.number().int().min(0).optional(),
-    latitude: z.number().min(6).max(24).optional(),
-    longitude: z.number().min(102).max(118).optional(),
-    geoSource: z.literal(ADDRESS_GEO_SOURCE).optional(),
-  })
-  .strict();
+/**
+ * `SaveAddressRequest`: a VN address; the point of a picked Goong suggestion (`GOONG`) or a pin set on the map (`PIN`) is
+ * whole or absent. Shared with the order address change.
+ */
+export { saveCustomerAddressInputSchema as quoteDeliveryAddressInputSchema } from "@/lib/references/customer-address-form";

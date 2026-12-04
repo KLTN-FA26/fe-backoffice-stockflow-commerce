@@ -206,7 +206,3 @@ export const QUOTE_FREIGHT_ERROR_MESSAGES = {
   QUOTE_CONVERSION_ADDRESS_REQUIRED:
     "Báo giá này chưa có địa chỉ giao: chọn địa chỉ giao của khách cho đơn.",
 } as const;
-
-export const QUOTE_FREIGHT_TOAST_MESSAGES = {
-  addressCreated: "Đã thêm địa chỉ vào sổ địa chỉ của khách và chọn cho báo giá.",
-} as const;

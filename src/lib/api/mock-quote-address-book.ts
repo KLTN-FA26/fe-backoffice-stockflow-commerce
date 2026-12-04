@@ -93,6 +93,37 @@ export function createCustomerAddress(
 ): MockCustomerAddress {
   if (!WF02_CUSTOMERS.some((seed) => seed.customerId === customerId.toLowerCase()))
     refuse(404, "CUSTOMER_NOT_FOUND", "Không tìm thấy khách hàng.");
+  const created: MockCustomerAddress = {
+    ...savedFields(body),
+    addressId: crypto.randomUUID(),
+    customerId: customerId.toLowerCase(),
+    version: 0,
+  };
+  store().push(created);
+  return created;
+}
+
+/**
+ * `PUT /customers/{customerId}/addresses/{addressId}` — the whole address again (e.g. "Ghim ngay" adds its point); a
+ * stale `version` is 409 OPTIMISTIC_LOCK.
+ */
+export function updateCustomerAddress(
+  customerId: string,
+  addressId: string,
+  body: Record<string, unknown>,
+): MockCustomerAddress {
+  const current = findCustomerAddress(customerId, addressId);
+  if (!current) refuse(404, "ADDRESS_NOT_FOUND", "Không tìm thấy địa chỉ.");
+  if (typeof body.version === "number" && body.version !== current.version)
+    refuse(409, "OPTIMISTIC_LOCK", "Địa chỉ vừa được người khác sửa.");
+  Object.assign(current, savedFields(body), { version: current.version + 1 });
+  return current;
+}
+
+/** The fields `SaveAddressRequest` carries, checked as its bean validation does. */
+function savedFields(
+  body: Record<string, unknown>,
+): Omit<MockCustomerAddress, "addressId" | "customerId" | "version"> {
   const errors: MockFieldError[] = [];
   const type = text(body.type);
   if (type !== "SHIPPING" && type !== "BILLING")
@@ -121,23 +152,18 @@ export function createCustomerAddress(
   if (errors.length > 0) refuseInvalid("Địa chỉ chưa hợp lệ.", errors);
   const latitude = typeof body.latitude === "number" ? body.latitude : null;
   const longitude = typeof body.longitude === "number" ? body.longitude : null;
-  const created: MockCustomerAddress = {
+  return {
     ...address,
-    addressId: crypto.randomUUID(),
-    customerId: customerId.toLowerCase(),
     type: type === "BILLING" ? "BILLING" : "SHIPPING",
     phone,
     line2: text(body.line2) || null,
     countryCode: "VN",
     postalCode: text(body.postalCode) || null,
     defaultAddress: body.defaultAddress === true,
-    version: 0,
     latitude,
     longitude,
     geoSource: latitude !== null && longitude !== null ? text(body.geoSource) || null : null,
   };
-  store().push(created);
-  return created;
 }
 
 export type MockAddressSnapshot = Omit<
