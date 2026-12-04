@@ -6,8 +6,12 @@
 
 import { indexParcels } from "./parcels";
 
+import type { BlockMm } from "../types";
 import type { Located } from "./parcels";
 import type { EditorState } from "./types";
+
+/** Chỗ đặt của một kiện trên xe: góc nhỏ nhất và kích thước đã xếp theo ba trục (mm). */
+export type Spot = Pick<BlockMm, "xMm" | "yMm" | "zMm" | "wMm" | "hMm" | "dMm">;
 
 export interface MovedParcel {
   ref: string;
@@ -15,6 +19,9 @@ export interface MovedParcel {
   /** Nơi ở bản bạn mở và bản máy chủ: số xe, hoặc `null` = khay. */
   from: number | null;
   to: number | null;
+  /** Chỗ đặt ở hai bên (null khi ở khay) — để so sánh toạ độ và hướng trước / sau. */
+  fromSpot: Spot | null;
+  toSpot: Spot | null;
 }
 
 export interface StateDiff {
@@ -27,6 +34,16 @@ export interface StateDiff {
   /** Ghi đè bằng bản của bạn gửi được (cùng xe, cùng kiện). */
   canOverwrite: boolean;
 }
+
+const spotOf = (at: Located): Spot | null =>
+  at.box && {
+    xMm: at.box.xMm,
+    yMm: at.box.yMm,
+    zMm: at.box.zMm,
+    wMm: at.box.wMm,
+    hMm: at.box.hMm,
+    dMm: at.box.dMm,
+  };
 
 const sameSpot = (a: Located, b: Located): boolean =>
   a.seq === b.seq &&
@@ -46,7 +63,14 @@ export function diffEditorStates(base: EditorState, server: EditorState): StateD
   for (const [ref, was] of before) {
     const now = after.get(ref);
     if (now && !sameSpot(was, now))
-      moved.push({ ref, label: was.parcel.label, from: was.seq, to: now.seq });
+      moved.push({
+        ref,
+        label: was.parcel.label,
+        from: was.seq,
+        to: now.seq,
+        fromSpot: spotOf(was),
+        toSpot: spotOf(now),
+      });
   }
   const sameVehicles =
     base.vehicles.length === server.vehicles.length &&

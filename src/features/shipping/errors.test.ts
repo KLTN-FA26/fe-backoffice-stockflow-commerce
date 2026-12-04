@@ -277,9 +277,13 @@ describe("mục 6 — lỗi nhãn vận chuyển khi xếp xe / bàn giao (SPEC 
     expect(
       shippingErrorMessage(withDetails("LABEL_VOIDED", { currentVersion: 3 }), "SO-1-C1-V2"),
     ).toBe("Nhãn cũ (v2). Dùng nhãn mới v3, bóc nhãn cũ.");
+    // SPEC 04/12/2026: bộ chứng từ / bàn giao bị chặn khi còn thùng cần in lại nhãn — nêu số thùng khi BE gửi mã nhãn
     expect(shippingErrorMessage(new ApiError(409, "LABEL_REPRINT_NEEDED", "x"))).toBe(
-      "Thùng này cần in lại nhãn mới.",
+      "Còn thùng cần in lại nhãn.",
     );
+    expect(
+      shippingErrorMessage(withDetails("LABEL_REPRINT_NEEDED", { labelCodes: ["SO-1-C1-V2"] })),
+    ).toBe("Còn 1 thùng cần in lại nhãn: SO-1-C1-V2");
     expect(shippingErrorMessage(new ApiError(409, "LABEL_CARTON_REMOVED", "x"))).toBe(
       "Nhãn của thùng đã loại.",
     );
@@ -291,5 +295,17 @@ describe("mục 6 — lỗi nhãn vận chuyển khi xếp xe / bàn giao (SPEC 
         withDetails("HANDOVER_LABEL_RESCAN_NEEDED", { labelCodes: ["SO-1-C1-V2", "SO-1-C2-V2"] }),
       ),
     ).toBe("Còn 2 thùng in lại nhãn chưa quét trên xe: SO-1-C1-V2, SO-1-C2-V2");
+  });
+
+  it("bộ chứng từ bàn giao + gỡ lô khỏi xe: câu tiếng Việt ngắn theo mã BE (SPEC §6.4)", () => {
+    const say = (code: string) => shippingErrorMessage(new ApiError(409, code, "x"));
+    expect(say("LOAD_PLATE_MISSING")).toBe("Thiếu biển số.");
+    expect(say("LOAD_WAYBILL_MISSING")).toBe("Thiếu mã vận đơn.");
+    expect(say("LOAD_DRIVER_MISSING")).toBe("Thiếu tên tài xế.");
+    expect(say("LOAD_DOCUMENTS_NOT_PRINTED")).toBe("Chưa in bộ chứng từ bàn giao.");
+    expect(say("LOAD_DOCUMENTS_OUTDATED")).toBe("Chuyến đã đổi sau lần in. In lại bộ chứng từ.");
+    expect(say("LOAD_DOCUMENTS_NOT_CONFIRMED")).toBe("Chưa tick đủ chứng từ.");
+    expect(say("LOAD_REMOVAL_SPLITS_SHIPMENT")).toMatch(/xe khác/);
+    expect(say("LOAD_PLAN_RELAYOUT_INCOMPLETE")).toMatch(/Sơ đồ tính lại/);
   });
 });

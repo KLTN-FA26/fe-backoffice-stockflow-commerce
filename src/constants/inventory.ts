@@ -213,12 +213,19 @@ export const INVENTORY_LABELS = {
   createAdjustmentTooltip: "Tạo phiếu điều chỉnh tồn",
   adjustmentDetail: "Chi tiết điều chỉnh",
   adjustmentNumber: "Mã điều chỉnh",
+  adjustmentProfile: "Hồ sơ phiếu điều chỉnh",
+  adjustmentLifecycle: "Vòng đời phiếu điều chỉnh",
   adjustmentReason: "Lý do điều chỉnh",
   adjustmentDelta: "Chênh lệch",
   carton: "Thùng",
   lpn: "LPN thùng",
   lpnPlaceholder: "Quét hoặc nhập LPN, ví dụ LPN-20261110-000001",
-  lpnHelp: "Mỗi phiếu điều chỉnh đúng một thùng — không điều chỉnh một phần thùng.",
+  lpnUse: (lpn: string) => `Dùng LPN ${lpn}`,
+  lpnTypeMore: (min: number) => `Gõ ít nhất ${min} ký tự để tìm thùng.`,
+  lpnLoading: "Đang tìm thùng…",
+  lpnNotFound: (lpn: string) => `Không tra được thùng ${lpn} — kiểm lại mã trước khi gửi.`,
+  lpnInfo: "Thông tin thùng",
+  lpnNone: "Không thấy thùng khớp — gõ đủ mã để dùng.",
   direction: "Chiều điều chỉnh",
   chooseDirection: "Chọn chiều điều chỉnh",
   cartonWholeDelta: (sign: "+" | "−", units: number | null) =>
@@ -440,3 +447,18 @@ export const INVENTORY_ERROR_TITLES = {
   network: "Không kết nối được máy chủ",
   actionFailed: "Không thực hiện được thao tác",
 } as const;
+
+export type AdjustmentAction =
+  (typeof STOCK_ADJUSTMENT_ACTION)[keyof typeof STOCK_ADJUSTMENT_ACTION];
+
+/** Nhãn / mô tả hộp xác nhận của thao tác duyệt phiếu điều chỉnh — dùng ở nút trang chi tiết và menu "⋯" danh sách. */
+export const ADJUSTMENT_ACTION_LABELS = {
+  [STOCK_ADJUSTMENT_ACTION.APPROVE]: INVENTORY_LABELS.approve,
+  [STOCK_ADJUSTMENT_ACTION.REJECT]: INVENTORY_LABELS.reject,
+  [STOCK_ADJUSTMENT_ACTION.WITHDRAW]: INVENTORY_LABELS.withdraw,
+} as const satisfies Record<AdjustmentAction, string>;
+export const ADJUSTMENT_ACTION_DESCRIPTIONS = {
+  [STOCK_ADJUSTMENT_ACTION.APPROVE]: INVENTORY_LABELS.approveDescription,
+  [STOCK_ADJUSTMENT_ACTION.REJECT]: INVENTORY_LABELS.rejectDescription,
+  [STOCK_ADJUSTMENT_ACTION.WITHDRAW]: INVENTORY_LABELS.withdrawDescription,
+} as const satisfies Record<AdjustmentAction, string>;

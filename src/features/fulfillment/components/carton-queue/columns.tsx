@@ -87,9 +87,7 @@ export function buildQueueColumns({
       header: COLUMNS.cartons,
       cell: (row) => (
         <span className={`${CELL.text} tabular-nums ${dim(row) ?? ""}`}>
-          {row.cartonCount === 0
-            ? "—"
-            : L.cartonsCell(row.checkedCount, row.labeledCount, row.cartonCount)}
+          {row.cartonCount === 0 ? "—" : L.cartonsCell(row.labeledCount, row.cartonCount)}
         </span>
       ),
     },

@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Flag } from "lucide-react";
 
 import { LOAD_STATUS, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { Button } from "@/components/ui/button";
-
-import { MilestoneDialog } from "./MilestoneDialog";
 
 import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
 import type { Load } from "@/features/shipping/types";
@@ -24,11 +21,13 @@ const M = UI_LABELS.shipping.ftl.milestones;
 export function TrackingMilestonesCard({
   load,
   actions,
+  onAdd,
 }: {
   load: Load;
   actions: readonly AllowedLoadAction[];
+  /** Mở hộp thoại ghi mốc (hộp thoại sống ở màn chuyến — dải "Việc tiếp theo" cũng mở nó). */
+  onAdd: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const milestones = load.trackingMilestones ?? [];
   const dispatched = load.status === LOAD_STATUS.DISPATCHED;
   if (!dispatched && milestones.length === 0) return null;
@@ -43,7 +42,7 @@ export function TrackingMilestonesCard({
           {M.title}
         </h2>
         {record && (
-          <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+          <Button type="button" size="sm" variant="outline" onClick={onAdd}>
             <Flag className="size-3.5" /> {M.add}
           </Button>
         )}
@@ -73,7 +72,6 @@ export function TrackingMilestonesCard({
           ))}
         </ol>
       )}
-      {open && <MilestoneDialog load={load} onClose={() => setOpen(false)} />}
     </section>
   );
 }

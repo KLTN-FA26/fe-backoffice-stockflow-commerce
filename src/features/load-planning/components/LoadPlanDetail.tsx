@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
@@ -38,6 +38,12 @@ function DetailBody({ id }: { id: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   // Chỉnh xếp tay (PR F5): thay phần tab bằng trình soạn tới khi lưu hoặc thoát
   const [editing, setEditing] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  // Vào / ra trình soạn thì về đầu trang: trang cao hơn khung nhìn nên giữ nguyên vị trí cuộn sẽ mở ra giữa chừng (UX-12)
+  const toggleEditor = (on: boolean) => {
+    setEditing(on);
+    top.current?.scrollIntoView?.({ block: "start" });
+  };
   useBreadcrumbLabel(id, plan?.code);
   const direct = useDirectCalculate(id, setNotice);
   // Kết quả tính xếp xe chưa lưu (XEP-THU): chỉ có khi kế hoạch đã có xe; chưa có xe thì tính xong lưu ngay
@@ -71,22 +77,25 @@ function DetailBody({ id }: { id: string }) {
 
   return (
     <>
-      <PlanHeaderCard
-        plan={plan}
-        warehouseLabel={warehouseLabel}
-        actions={
-          editing || previewing ? null : (
-            <PlanActions
-              actions={actions}
-              onOpen={setDialog}
-              // Chưa có bố cục thì tính xong lưu ngay (S16-5); đã có thì ra kết quả chưa lưu, không hộp thoại (XEP-THU)
-              onCalculate={calculate}
-              onEdit={() => setEditing(true)}
-              calculating={direct.pending || preview.running}
-            />
-          )
-        }
-      />
+      <div ref={top}>
+        <PlanHeaderCard
+          plan={plan}
+          warehouseLabel={warehouseLabel}
+          compact={editing}
+          actions={
+            editing || previewing ? null : (
+              <PlanActions
+                actions={actions}
+                onOpen={setDialog}
+                // Chưa có bố cục thì tính xong lưu ngay (S16-5); đã có thì ra kết quả chưa lưu, không hộp thoại (XEP-THU)
+                onCalculate={calculate}
+                onEdit={() => toggleEditor(true)}
+                calculating={direct.pending || preview.running}
+              />
+            )
+          }
+        />
+      </div>
       {direct.pending && (
         <div role="status">
           <Alert tone="info">{UI_LABELS.loadPlan.detail.calculating}</Alert>
@@ -114,7 +123,7 @@ function DetailBody({ id }: { id: string }) {
           layouts={layouts.data}
           layoutsFailed={layouts.isError}
           onRetry={() => void layouts.refetch()}
-          onExit={() => setEditing(false)}
+          onExit={() => toggleEditor(false)}
         />
       ) : (
         <PlanBody

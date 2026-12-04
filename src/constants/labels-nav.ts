@@ -34,7 +34,7 @@ export const NAV_ITEM_LABELS = {
   /** CHAT-HOP-DONG D4: câu hỏi nội bộ (người được hỏi trả lời ở đây, không đọc hội thoại). */
   chatRequests: "Câu hỏi nội bộ",
   orderProgress: "Tiến độ đơn của khách",
-  stockSummary: "Xuất–nhập–tồn",
+  stockSummary: "Xuất nhập tồn",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** VC-13: công tắc ghép đơn trên xe. */
@@ -104,7 +104,7 @@ export const WORK_PROFILE_ITEM_LABELS = {
     chat: "Giám sát chat",
     "order-progress": "Tiến độ & rủi ro giao",
     "delivery-failures": "Ngoại lệ giao hàng",
-    "stock-summary": "Xuất–nhập–tồn",
+    "stock-summary": "Xuất nhập tồn",
   },
   finance: {
     "credit-holds": "Duyệt công nợ hợp đồng & đơn",

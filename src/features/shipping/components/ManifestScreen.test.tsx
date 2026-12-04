@@ -22,16 +22,21 @@ const PATH = `/fulfillment/loads/${LOAD_ID}/manifest`;
 const M = UI_LABELS.shipping.manifest;
 
 function renderManifest(manifest: Manifest) {
-  const spies = mockShippingApi(ACTORS.warehouseStaff, { get: { [PATH]: () => manifest } });
+  const spies = mockShippingApi(ACTORS.warehouseStaff, {
+    get: {
+      [PATH]: () => manifest,
+      [`${PATH}.pdf`]: () => new Blob(["%PDF"], { type: "application/pdf" }),
+      [`${PATH}.xlsx`]: () => new Blob(["PK"], { type: "application/octet-stream" }),
+    },
+  });
   renderShippingScreen(<ManifestScreen id={LOAD_ID} />);
   return spies;
 }
 
 describe("ManifestScreen — biên bản bàn giao in được", () => {
-  it("đủ kiện: hiện kho, hãng, xe, mã vận đơn, từng lô với người nhận, tổng; in bằng window.print", async () => {
+  it("hiện kho, hãng, xe, mã vận đơn, từng lô với người nhận, tổng; Tải PDF và Xuất Excel tải file do máy chủ sinh", async () => {
     const user = userEvent.setup();
-    const print = vi.spyOn(window, "print").mockImplementation(() => {});
-    renderManifest(apiManifest());
+    const { get } = renderManifest(apiManifest());
     expect(await screen.findByRole("heading", { name: M.docTitle })).toBeInTheDocument();
     expect(screen.getByText("Kho TP.HCM")).toBeInTheDocument();
     expect(screen.getByText("GHN Giao Hàng Nhanh")).toBeInTheDocument();
@@ -44,31 +49,19 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     expect(screen.getByText("PKG-SO-1-1")).toBeInTheDocument();
     expect(screen.getByText(`${M.totalPackages}`)).toBeInTheDocument();
     expect(screen.getByText(M.warehouseSign)).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: M.print });
-    expect(button).toBeEnabled();
-    await user.click(button);
-    expect(print).toHaveBeenCalledTimes(1);
+    const pdf = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.downloadPdf });
+    const xlsx = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.exportExcel });
+    expect(pdf).toBeEnabled();
+    expect(xlsx).toBeEnabled();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:manifest", revokeObjectURL: vi.fn() });
+    await user.click(pdf);
+    await user.click(xlsx);
+    vi.unstubAllGlobals();
+    expect(get.mock.calls.some(([url]) => url === `${PATH}.pdf`)).toBe(true);
+    expect(get.mock.calls.some(([url]) => url === `${PATH}.xlsx`)).toBe(true);
   });
 
-  it("còn kiện chưa lên xe → báo thiếu, không cho in để ký; bản in tay chỉ là bản đối soát", async () => {
-    const base = apiManifest();
-    const manifest = apiManifest({
-      shipments: [
-        {
-          ...(base.shipments[0] as NonNullable<(typeof base.shipments)[0]>),
-          packages: [{ labelCode: "PKG-SO-1-1", loaded: false }],
-        },
-      ],
-    });
-    renderManifest(manifest);
-    const button = await screen.findByRole("button", { name: M.print });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", M.printBlocked);
-    expect(screen.getByText(`${M.missingPrefix} 1 ${M.packagesUnit}`)).toBeInTheDocument();
-    expect(screen.getByText(M.draftBanner)).toBeInTheDocument();
-  });
-
-  it("đã bàn giao: in được, hiện người ký, mã biên bản và ghi chú", async () => {
+  it("đã bàn giao: hiện người ký, mã biên bản và ghi chú", async () => {
     renderManifest(
       apiManifest({
         status: "DISPATCHED",
@@ -83,8 +76,7 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     expect(screen.getByText("BB-2026-9")).toBeInTheDocument();
     expect(screen.getByText(/Hàng dễ vỡ/)).toBeInTheDocument();
     expect(screen.getByText("Nhân viên kho A")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: M.print })).toBeEnabled();
-    expect(screen.queryByText(M.draftBanner)).not.toBeInTheDocument();
+    expect(screen.getByText(UI_LABELS.shipping.pack.manifest.hintDispatched)).toBeInTheDocument();
   });
 
   it("chuyến chưa có mã vận đơn: ô mã vận đơn để dấu gạch cho hai bên điền đối chiếu", async () => {

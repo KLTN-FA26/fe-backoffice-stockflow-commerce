@@ -12,21 +12,13 @@ import { useProductAttributes } from "../variant-queries";
 import { AxesEditorDialog } from "./AxesEditorDialog";
 import { AxesTable } from "./ProductAxesTable";
 import { DescriptiveEditorDialog } from "./DescriptiveEditorDialog";
-import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
-import type { ProductDescriptive } from "../axes-schemas";
 import type { ProductStatus } from "../types";
 
-function descriptiveValue(d: ProductDescriptive): string {
-  if (d.values.length > 0) return d.values.map((v) => v.label).join(", ");
-  if (d.text) return d.text;
-  if (d.number != null) return `${d.number}${d.unit ? ` ${d.unit}` : ""}`;
-  if (d.bool != null) return d.bool ? "Có" : "Không";
-  return "—";
-}
-
 /**
- * Trục biến thể (màu, cỡ…) và thuộc tính mô tả của sản phẩm — BE `GET /products/{id}/attributes`.
+ * Trục biến thể (màu, cỡ…) và danh sách thuộc tính mô tả sản phẩm khai báo — BE `GET /products/{id}/attributes`.
+ * Giá trị thuộc tính mô tả là của từng quy cách, nhập ở trang chi tiết quy cách (kltn-docs 13 chốt lại 2026-12-04).
  * Trục là cấu trúc biến thể (quyền `product-variants`), thuộc tính mô tả là nội dung sản phẩm
  * (`product-products`). Sản phẩm chờ duyệt hoặc đã ngừng kinh doanh không nhận thay đổi (BE
  * `Product.acceptsChanges`); backend phải re-check.
@@ -95,7 +87,7 @@ export function ProductAttributesSection({
       <DetailPanel
         title="Thuộc tính mô tả"
         count={descriptives.length}
-        description="Thông tin mô tả chung cho mọi biến thể của sản phẩm."
+        description="Thông số sản phẩm có; giá trị nhập ở trang chi tiết từng quy cách."
         actions={
           canEditDescriptives && (
             <Button
@@ -104,7 +96,7 @@ export function ProductAttributesSection({
               size="sm"
               onClick={() => setEditing("descriptives")}
             >
-              <Pencil className="size-3.5" aria-hidden /> Sửa thuộc tính
+              <Pencil className="size-3.5" aria-hidden /> Sửa danh sách
             </Button>
           )
         }
@@ -112,13 +104,17 @@ export function ProductAttributesSection({
         {descriptives.length === 0 ? (
           <p className="text-ink-tertiary text-[0.8125rem]">Chưa có thuộc tính mô tả.</p>
         ) : (
-          <FactGrid columns={3}>
+          <ul className="flex flex-wrap gap-2">
             {descriptives.map((d) => (
-              <Fact key={d.attributeId} label={d.name}>
-                {descriptiveValue(d)}
-              </Fact>
+              <li
+                key={d.attributeId}
+                className="border-border-default text-ink-primary rounded-[var(--r-sm)] border px-2 py-1 text-[0.8125rem]"
+              >
+                {d.name}
+                {d.unit && <span className="text-ink-tertiary"> ({d.unit})</span>}
+              </li>
             ))}
-          </FactGrid>
+          </ul>
         )}
       </DetailPanel>
 

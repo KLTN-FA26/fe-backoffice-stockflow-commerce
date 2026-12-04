@@ -1,20 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Printer } from "lucide-react";
 
-import { cartonCheckHoldReasonLabel, UI_LABELS } from "@/constants";
-import {
-  cartonsWithoutLabel,
-  hasLabel,
-  printableCartons,
-} from "@/features/fulfillment/carton-check-lifecycle";
-import { isLiveCarton, sortedCartons } from "@/features/fulfillment/carton-check-selectors";
-import { Button } from "@/components/ui/button";
+import { UI_LABELS } from "@/constants";
+import { sortedCartons } from "@/features/fulfillment/carton-check-selectors";
 
 import { Section } from "../primitives";
 import { CartonsTable } from "./CartonsTable";
-import { PackingSheetButton } from "./PackingSheetButton";
 import { RemoveCartonDialog } from "./RemoveCartonDialog";
 import { ReprintLabelDialog } from "./ReprintLabelDialog";
 
@@ -31,9 +23,9 @@ type Dialog =
   | { kind: "lpn"; lpn: string };
 
 /**
- * Thùng của đơn (docs 08 §5.2; mục 6): Chưa kiểm → Đã quét LPN — chờ quét nhãn → Đã kiểm, Removed là cuối. Nhãn được
- * phát khi bắt đầu phiên (`useLabelPrint`); thùng nhận thêm sau hiện nút "In nhãn thùng mới (n)" (đơn treo: nút tắt kèm
- * câu SPEC §1.4). "In toàn bộ" in phiếu cả phiên (LPN | mã nhãn). In lại, loại thùng qua hộp thoại riêng; thao tác
+ * Thùng của đơn (docs 08 §5.2; BE-1 04/12/2026): Chưa kiểm → Đã kiểm ("Đã kiểm thùng"), "Cần in lại nhãn" khi nhãn hiện tại
+ * chưa in, Đã loại là cuối. Nhãn được phát khi bắt đầu phiên (`useLabelPrint`); các nút in cả phiên (In bộ mẫu in, In
+ * nhãn thùng mới, In toàn bộ) nằm ở thẻ trạng thái (`PrintSetActions`). In lại, loại thùng qua hộp thoại riêng; thao tác
  * hiện theo `cartonActions` — trạng thái thùng + bảng chuyển trạng thái + mã quyền.
  */
 export function CartonsSection({
@@ -50,56 +42,8 @@ export function CartonsSection({
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const cartons = sortedCartons(session);
-  const printable = access.canPrint ? printableCartons(session) : [];
-  // "In toàn bộ": luôn bản nhãn mới nhất, bỏ thùng đã loại, còn tới khi bàn giao (anh chốt 02/12)
-  const sheetCartons = cartons.some((carton) => isLiveCarton(carton) && hasLabel(carton));
-  const unlabeled = access.canWork ? cartonsWithoutLabel(session) : [];
-  const toPrint = Math.max(session.labelsToPrint, unlabeled.length);
-  const holdText =
-    access.held && session.holdReason
-      ? L.hold.printBlocked(cartonCheckHoldReasonLabel(session.holdReason))
-      : null;
-
   return (
-    <Section
-      bare
-      title={L.cartons.title}
-      description={L.cartons.description}
-      actions={
-        <>
-          {access.canWork && toPrint > 0 && (
-            <Button
-              type="button"
-              size="xs"
-              disabled={labelPrint.issuing || access.held}
-              title={holdText ?? undefined}
-              onClick={() => labelPrint.issue({ all: false })}
-            >
-              <Printer className="size-3" /> {L.action.printNew(toPrint)}
-            </Button>
-          )}
-          {printable.length > 0 && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => labelPrint.openPrint({ lpns: undefined, autoGenerate: false })}
-            >
-              <Printer className="size-3" /> {L.action.printAll} ({printable.length})
-            </Button>
-          )}
-          {access.canPrint && sheetCartons && <PackingSheetButton taskId={session.taskId} />}
-          {holdText && toPrint > 0 && (
-            <p className="text-ink-tertiary basis-full text-xs">{holdText}</p>
-          )}
-          {labelPrint.error && (
-            <p role="alert" className="text-danger basis-full text-xs">
-              {labelPrint.error}
-            </p>
-          )}
-        </>
-      }
-    >
+    <Section bare title={L.cartons.title} description={L.cartons.description}>
       {cartons.length === 0 ? (
         <p className="text-ink-secondary text-[0.8125rem]">{L.cartons.empty}</p>
       ) : (

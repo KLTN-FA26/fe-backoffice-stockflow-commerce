@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Save } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
@@ -19,12 +20,15 @@ export interface SaveBarProps {
   /** Xe sẽ không còn kiện nào — BE bỏ khỏi kế hoạch. */
   emptiedSeqs: readonly number[];
   tooMany: boolean;
+  /** Phản hồi của lần thao tác / lưu vừa rồi (từ chối, xung đột 409, máy chủ báo lỗi): hiện NGAY trên nút Lưu. */
+  feedback?: ReactNode;
   onSave: () => void;
   onExit: () => void;
 }
 
 /**
- * Thanh lưu / thoát. Còn vi phạm phía trình duyệt thì hỏi lại trước khi gửi (máy chủ vẫn là nơi quyết định); thoát khi có
+ * Thanh lưu / thoát, DÍNH đáy khung nhìn: nút Lưu / Thoát và mọi phản hồi (thao tác bị từ chối, xung đột, lỗi máy chủ) luôn
+ * thấy được dù trang đang cuộn tới đâu, và phản hồi không chèn lên đầu trang làm nhảy khung 3D. Còn vi phạm phía trình duyệt thì hỏi lại trước khi gửi (máy chủ vẫn là nơi quyết định); thoát khi có
  * thay đổi chưa lưu thì hỏi bỏ.
  */
 export function SaveBar({
@@ -33,13 +37,15 @@ export function SaveBar({
   issueCount,
   emptiedSeqs,
   tooMany,
+  feedback,
   onSave,
   onExit,
 }: SaveBarProps) {
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   return (
-    <div className="border-border-default space-y-2 border-t pt-3">
+    <div className="border-border-default bg-bg-surface/95 sticky bottom-0 z-20 space-y-2 border-t pt-3 pb-2 backdrop-blur">
+      {feedback && <div className="max-h-[40vh] space-y-2 overflow-y-auto">{feedback}</div>}
       {emptiedSeqs.length > 0 && (
         <Alert tone="warning">
           {S.emptiedVehicles(emptiedSeqs.map((seq) => `#${seq}`).join(", "))}

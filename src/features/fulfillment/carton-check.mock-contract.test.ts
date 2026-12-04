@@ -1,6 +1,7 @@
 /**
  * Contract test: mock adapter phải nói đúng hợp đồng + hành vi BE `CartonCheckController` (4C-6, docs 08) để
- * `carton-check-api.ts` (zod parse) chạy y hệt trên mock và BE thật.
+ * `carton-check-api.ts` (zod parse) chạy y hệt trên mock và BE thật. BE-1 (04/12/2026): kiểm thùng không quét — in bộ mẫu in
+ * rồi "Đã kiểm thùng"; "Thử quét" chỉ đọc.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,15 +16,15 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { pickAllOpenLines } from "./__fixtures__/pick-all-lines";
 import { completePicking, listFulfillmentTasks } from "./api";
 import {
-  checkCarton,
   completeCartonCheck,
   getCartonCheckSession,
+  getScanPreview,
   labelCartons,
   listCartonCheckQueue,
+  printCartonSet,
   printShippingLabels,
   removeCarton,
   reprintCartonLabel,
-  scanCartonLabel,
   startCartonCheck,
 } from "./carton-check-api";
 import { putBackLine, listPutBacks } from "./put-back-api";
@@ -94,9 +95,9 @@ function required<T>(value: T | undefined, what: string): T {
 const carton = (session: CartonCheckSession, index: number) =>
   required(session.cartons[index], `thùng #${index + 1}`);
 
-describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
+describe("kiểm thùng mock ↔ hợp đồng BE 4C-6 + BE-1 (in bộ mẫu in, Thử quét)", () => {
   it(
-    "luồng đủ: chưa lấy xong → hàng chờ → bắt đầu → quét → dán nhãn → PDF → in lại → loại thùng → hoàn tất một phần",
+    "luồng đủ: chưa lấy xong → hàng chờ → bắt đầu → phát nhãn → chưa in bộ mẫu in thì chưa Đã kiểm thùng → in bộ mẫu in → Thử quét → in lại → loại thùng → Đã kiểm thùng một phần",
     async () => {
       actAs(USERS.manager);
       const task = required(
@@ -131,40 +132,28 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         "OUT_OF_DATA_SCOPE",
       );
 
-      // Đọc phiên trước khi bắt đầu: mọi thùng To Check; chưa quét / dán nhãn được (PACK_STATE_CONFLICT)
+      // Đọc phiên trước khi bắt đầu: mọi thùng To Check, chưa có bộ mẫu in (`printSet` null); chưa phát nhãn / in được
       const pending = await getCartonCheckSession(id);
-      expect(pending).toMatchObject({ status: "Pending", orderLocked: false });
+      expect(pending).toMatchObject({ status: "Pending", orderLocked: false, printSet: null });
       expect(pending.cartons.every((c) => c.status === "To Check" && c.labelVersion === 0)).toBe(
         true,
       );
       const first = carton(pending, 0);
       const second = carton(pending, 1);
-      expect(await codeOf(checkCarton({ taskId: id, lpn: first.lpn }))).toBe("PACK_STATE_CONFLICT");
       expect(await codeOf(labelCartons({ taskId: id }))).toBe("PACK_STATE_CONFLICT");
+      expect(await codeOf(printCartonSet(id))).toBe("PACK_STATE_CONFLICT");
 
       // Bắt đầu: người khác → 409 PACKING_TAKEN, quản lý kho thì không (BR-06); gọi lại → như cũ
       const started = await startCartonCheck(id);
       expect(started).toMatchObject({ status: "In Progress", startedBy: USERS.starter.userId });
       actAs(USERS.otherStaff);
       expect(await codeOf(startCartonCheck(id))).toBe("PACKING_TAKEN");
-      expect(await codeOf(checkCarton({ taskId: id, lpn: first.lpn }))).toBe("PACKING_TAKEN");
       actAs(USERS.manager);
       expect((await startCartonCheck(id)).startedBy).toBe(USERS.starter.userId);
       actAs(USERS.starter);
 
-      // Quét: LPN lạ → 409 CARTON_NOT_IN_TASK; đúng (mọi kiểu chữ) → Checked; quét lại không ghi thêm (BR-05)
-      expect(await codeOf(checkCarton({ taskId: id, lpn: "LPN-CUA-DON-KHAC" }))).toBe(
-        "CARTON_NOT_IN_TASK",
-      );
-      const scanned = await checkCarton({ taskId: id, lpn: first.lpn.toLowerCase() });
-      expect(carton(scanned, 0)).toMatchObject({ status: "Checked" });
-      const checkedAt = carton(scanned, 0).checkedAt;
-      expect(checkedAt).toBeTruthy();
-      const again = await checkCarton({ taskId: id, lpn: first.lpn });
-      expect(carton(again, 0).checkedAt).toBe(checkedAt);
-
-      // Phát nhãn (mục 6): thiếu quy cách thùng → 422 nêu SKU, cả loạt không phát (BR-07); đủ → v1 cho MỌI thùng chưa
-      // loại, KHÔNG đổi trạng thái thùng
+      // Phát nhãn: thiếu quy cách thùng → 422 nêu SKU, cả loạt không phát (BR-07); đủ → v1 cho MỌI thùng chưa loại, thùng
+      // vẫn To Check và CHƯA in (`needsReprint`, không `labelPrintedAt`)
       setMockUnmeasuredSkus([first.sku]);
       const unmeasured = await labelCartons({ taskId: id }).catch((error: unknown) => error);
       expect(unmeasured).toBeInstanceOf(ApiError);
@@ -174,61 +163,88 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
       expect((await getCartonCheckSession(id)).labelsToPrint).toBe(pending.cartons.length);
       const issued = await labelCartons({ taskId: id });
       expect(carton(issued, 0)).toMatchObject({
-        status: "Checked",
+        status: "To Check",
         labelVersion: 1,
-        labelVerified: false,
+        needsReprint: true,
         lengthCm: 40,
         widthCm: 30,
         heightCm: 25,
         weightKg: 6.5,
         dimWeightKg: 5, // D × R × C / 6000 (BR-09)
       });
-      expect(carton(issued, 1).status).toBe("To Check");
+      expect(carton(issued, 0).labelPrintedAt).toBeUndefined();
+      expect(issued.printSet).toBeNull();
       expect(issued.labelsToPrint).toBe(0);
       const firstCode = required(
         carton(issued, 0).labelBarcode ?? undefined,
         "mã nhãn của thùng 1",
       );
-      const secondCode = required(
-        carton(issued, 1).labelBarcode ?? undefined,
-        "mã nhãn của thùng 2",
-      );
       expect(firstCode).toMatch(/-C1-V1$/);
       // Gửi lại → không đổi gì
       expect(carton(await labelCartons({ taskId: id }), 0).labelVersion).toBe(1);
 
-      // Quét nhãn ở ô dưới: mã LPN → LPN_SCANNED_AS_LABEL; nhãn lạ → LABEL_NOT_IN_SESSION; nhãn của thùng khác →
-      // LABEL_NOT_FOR_CARTON (không đổi chỗ); mã nhãn ở ô LPN → LABEL_SCANNED_AS_LPN
+      // "Đã kiểm thùng" bị chặn tới khi in bộ mẫu in (BE `PACK_PRINT_SET_NOT_PRINTED`)
       expect(
-        await codeOf(scanCartonLabel({ taskId: id, lpn: first.lpn, labelCode: second.lpn })),
-      ).toBe("LPN_SCANNED_AS_LABEL");
-      expect(
-        await codeOf(scanCartonLabel({ taskId: id, lpn: first.lpn, labelCode: "SO-X-C9-V1" })),
-      ).toBe("LABEL_NOT_IN_SESSION");
-      const wrong = await scanCartonLabel({
-        taskId: id,
-        lpn: first.lpn,
-        labelCode: secondCode,
-      }).catch((error: unknown) => error);
-      expect((wrong as ApiError).code).toBe("LABEL_NOT_FOR_CARTON");
-      expect((wrong as ApiError).details).toMatchObject({ lpn: second.lpn });
-      expect(await codeOf(checkCarton({ taskId: id, lpn: firstCode }))).toBe(
-        "LABEL_SCANNED_AS_LPN",
-      );
-      // Mã thiếu `-V<n>` coi như bản mới nhất (anh chốt 02/12) → thùng thành Đã kiểm
-      const verified = await scanCartonLabel({
-        taskId: id,
-        lpn: first.lpn,
-        labelCode: firstCode.replace(/-V1$/, ""),
-      });
-      expect(carton(verified, 0)).toMatchObject({ status: "Labeled", labelVerified: true });
-      // Quét lại cùng nhãn → 200, không đổi gì
-      expect(
-        carton(await scanCartonLabel({ taskId: id, lpn: first.lpn, labelCode: firstCode }), 0)
-          .labelVerifiedAt,
-      ).toBe(carton(verified, 0).labelVerifiedAt);
+        await codeOf(
+          completeCartonCheck({
+            taskId: id,
+            requestId: "00000000-0000-4000-8000-000000000001",
+            partial: false,
+          }),
+        ),
+      ).toBe("PACK_PRINT_SET_NOT_PRINTED");
 
-      // PDF nhãn: thùng lạ → 409; thùng đã có nhãn → PDF 100 × 150 mm mỗi thùng
+      // In bộ mẫu in: cần packing:UPDATE (QC chỉ đọc → 403), KHÔNG kiểm người bắt đầu (NV khác in được); một PDF
+      actAs(USERS.qc);
+      expect(await codeOf(printCartonSet(id))).toBe("FORBIDDEN");
+      actAs(USERS.otherStaff);
+      const set = await printCartonSet(id);
+      expect(set.blob.type).toBe("application/pdf");
+      expect(set.fileName).toBe("bo-mau-in-ORD-2026-0017.pdf");
+      expect(await set.blob.text()).toContain("%PDF-1.4");
+      actAs(USERS.starter);
+      const printed = await getCartonCheckSession(id);
+      expect(printed.printSet).toMatchObject({ count: pending.cartons.length });
+      expect(printed.printSet?.printedByName).toBeTruthy();
+      expect(printed.cartons.every((c) => !c.needsReprint && !!c.labelPrintedAt)).toBe(true);
+      expect(printed.cartons.every((c) => c.status === "To Check")).toBe(true);
+
+      // Thử quét: chỉ đọc. LPN, nhãn mới nhất (mã thiếu -V cũng vậy), mã lạ; mã trống / quá dài → 400; phiên không đổi
+      const before = JSON.stringify(await getCartonCheckSession(id));
+      expect(await getScanPreview({ taskId: id, code: first.lpn.toLowerCase() })).toMatchObject({
+        kind: "LPN",
+        lpn: first.lpn,
+        packageNo: 1,
+        orderNumber: ORDER_ID,
+        inThisContext: true,
+      });
+      expect(await getScanPreview({ taskId: id, code: firstCode })).toMatchObject({
+        kind: "LABEL",
+        scannedVersion: 1,
+        currentVersion: 1,
+        current: true,
+        packageNo: 1,
+        inThisContext: true,
+      });
+      expect(
+        (await getScanPreview({ taskId: id, code: firstCode.replace(/-V1$/, "") })).current,
+      ).toBe(true);
+      expect(await getScanPreview({ taskId: id, code: "LPN-CUA-DON-KHAC" })).toMatchObject({
+        kind: "UNKNOWN",
+        inThisContext: false,
+      });
+      expect(
+        await getScanPreview({ taskId: id, code: firstCode.replace(/-V1$/, "-V9") }),
+      ).toMatchObject({
+        kind: "UNKNOWN",
+      });
+      expect(await codeOf(getScanPreview({ taskId: id, code: "   " }))).toBe("VALIDATION_FAILED");
+      expect(await codeOf(getScanPreview({ taskId: id, code: "L".repeat(65) }))).toBe(
+        "VALIDATION_FAILED",
+      );
+      expect(JSON.stringify(await getCartonCheckSession(id))).toBe(before);
+
+      // PDF nhãn lẻ: thùng lạ → 409; thùng đã có nhãn → PDF 100 × 150 mm mỗi thùng
       expect(await codeOf(printShippingLabels({ taskId: id, lpns: ["LPN-LA"] }))).toBe(
         "CARTON_NOT_IN_TASK",
       );
@@ -242,14 +258,14 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
       expect(await codeOf(printShippingLabels({ taskId: id }))).toBe("FORBIDDEN");
       actAs(USERS.starter);
 
-      // In lại: phiên bản +1, nhãn mới phải quét lại (labelVerified về false); gửi lại với fromVersion cũ → giữ nguyên
+      // In lại: phiên bản +1, thùng "Cần in lại nhãn" (không quét lại); gửi lại với fromVersion cũ → giữ nguyên
       const reprinted = await reprintCartonLabel({
         taskId: id,
         lpn: first.lpn,
         fromVersion: 1,
         reason: "TORN",
       });
-      expect(carton(reprinted, 0)).toMatchObject({ labelVersion: 2, labelVerified: false });
+      expect(carton(reprinted, 0)).toMatchObject({ labelVersion: 2, needsReprint: true });
       const retried = await reprintCartonLabel({ taskId: id, lpn: first.lpn, fromVersion: 1 });
       expect(carton(retried, 0).labelVersion).toBe(2);
       expect(
@@ -262,22 +278,24 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         "PACKING_TAKEN",
       );
       actAs(USERS.starter);
-      // Nhãn cũ v1 → LABEL_VOIDED kèm phiên bản mới; tới khi quét nhãn mới thì chưa hoàn tất được
-      const voided = await scanCartonLabel({
+      // Thử quét nhãn cũ v1: không phải mới nhất, kèm phiên bản mới nhất
+      expect(await getScanPreview({ taskId: id, code: firstCode })).toMatchObject({
+        kind: "LABEL",
+        scannedVersion: 1,
+        currentVersion: 2,
+        current: false,
+      });
+      // Còn thùng cần in lại nhãn → 409 LABEL_REPRINT_NEEDED (nêu từng thùng)
+      const notPrinted = await completeCartonCheck({
         taskId: id,
-        lpn: first.lpn,
-        labelCode: firstCode,
-      }).catch((error: unknown) => error);
-      expect((voided as ApiError).code).toBe("LABEL_VOIDED");
-      expect((voided as ApiError).details).toMatchObject({ currentVersion: 2 });
-
-      // Hoàn tất: còn thùng chưa dán nhãn → 409 PACKING_INCOMPLETE nêu từng thùng
-      const notReady = await completeCartonCheck({
-        taskId: id,
-        requestId: "00000000-0000-4000-8000-000000000001",
+        requestId: "00000000-0000-4000-8000-000000000002",
         partial: false,
       }).catch((error: unknown) => error);
-      expect((notReady as ApiError).code).toBe("PACKING_INCOMPLETE");
+      expect((notPrinted as ApiError).code).toBe("LABEL_REPRINT_NEEDED");
+      // In nhãn lẻ ghi lần in → thùng hết "Cần in lại nhãn"
+      await printShippingLabels({ taskId: id, lpns: [first.lpn] });
+      const reprintDone = await getCartonCheckSession(id);
+      expect(carton(reprintDone, 0)).toMatchObject({ labelVersion: 2, needsReprint: false });
 
       // Loại thùng hư hỏng (thùng thứ hai): Removed, ghi chú; gửi lại → như cũ; thùng lạ → 409
       const removed = await removeCarton({ taskId: id, lpn: second.lpn, note: "Móp góc" });
@@ -288,9 +306,7 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
       });
       expect(carton(await removeCarton({ taskId: id, lpn: second.lpn }), 1).status).toBe("Removed");
       expect(await codeOf(removeCarton({ taskId: id, lpn: "LPN-LA" }))).toBe("CARTON_NOT_IN_TASK");
-      expect(await codeOf(checkCarton({ taskId: id, lpn: second.lpn }))).toBe(
-        "PACK_STATE_CONFLICT",
-      );
+      expect((await getScanPreview({ taskId: id, code: second.lpn })).cartonStatus).toBe("REMOVED");
 
       // Thùng bị loại vào hàng chờ cất lại, cất vào khu QUARANTINE (không về bin)
       const putBacks = await listPutBacks({});
@@ -316,20 +332,12 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         await codeOf(putBackLine({ ...putBackInput, lpn: "LPN-LA", locationCode: "HN-QTN-01" })),
       ).toBe("PICK_ITEM_MISMATCH");
 
-      // Quét nhãn mới v2 của thùng 1 → Đã kiểm lại
-      const rescanned = await scanCartonLabel({
-        taskId: id,
-        lpn: first.lpn,
-        labelCode: firstCode.replace(/-V1$/, "-V2"),
-      });
-      expect(carton(rescanned, 0)).toMatchObject({ labelVersion: 2, labelVerified: true });
-
       // Thiếu thùng so với dòng đơn: không xin giao một phần → PACKING_INCOMPLETE; Sale chưa cho → PACK_PARTIAL_NOT_ALLOWED
       expect(
         await codeOf(
           completeCartonCheck({
             taskId: id,
-            requestId: "00000000-0000-4000-8000-000000000002",
+            requestId: "00000000-0000-4000-8000-000000000003",
             partial: false,
           }),
         ),
@@ -338,7 +346,7 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         await codeOf(
           completeCartonCheck({
             taskId: id,
-            requestId: "00000000-0000-4000-8000-000000000003",
+            requestId: "00000000-0000-4000-8000-000000000004",
             partial: true,
             note: "Thùng hỏng đã loại",
           }),
@@ -349,14 +357,14 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
       await api.put(`/orders/${ORDER_ID}/partial-shipment`, { allowed: true });
       const noNote = await completeCartonCheck({
         taskId: id,
-        requestId: "00000000-0000-4000-8000-000000000004",
+        requestId: "00000000-0000-4000-8000-000000000005",
         partial: true,
       }).catch((error: unknown) => error);
       expect((noNote as ApiError).code).toBe("VALIDATION_FAILED");
       expect((noNote as ApiError).fieldErrors).toHaveProperty("note");
       const done = await completeCartonCheck({
         taskId: id,
-        requestId: "00000000-0000-4000-8000-000000000005",
+        requestId: "00000000-0000-4000-8000-000000000006",
         partial: true,
         note: "Thùng hỏng đã loại",
       });
@@ -373,12 +381,14 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         status: "READY_TO_DISPATCH",
         packageCount: 1,
       });
+      // "Đã kiểm thùng" chuyển thùng To Check → Labeled, không quét gì
+      expect(carton(after, 0)).toMatchObject({ status: "Labeled" });
       expect(carton(after, 0).shipmentId).toBe(after.shipments[0]?.shipmentId);
       expect(after.paymentDue).toBeUndefined();
       // Gửi lại cùng requestId → cùng shipment, không tạo thêm
       const replay = await completeCartonCheck({
         taskId: id,
-        requestId: "00000000-0000-4000-8000-000000000005",
+        requestId: "00000000-0000-4000-8000-000000000006",
         partial: true,
         note: "Thùng hỏng đã loại",
       });
@@ -393,7 +403,7 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
   );
 
   it(
-    "seed: phiên In Progress đọc được; phiên Completed có mọi thùng đã dán nhãn trong một shipment, vẫn in lại nhãn được",
+    "seed: phiên In Progress đọc được; phiên Completed có mọi thùng Labeled trong một shipment + bộ mẫu in đã in, vẫn in lại nhãn được",
     async () => {
       actAs(USERS.manager);
       const tasks = (await listFulfillmentTasks({ size: 200 })).items;
@@ -401,7 +411,11 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
         tasks.find((t) => t.packStatus === "In Progress"),
         "task đang kiểm thùng",
       );
-      expect((await getCartonCheckSession(inProgress.taskId)).status).toBe("In Progress");
+      const progressSession = await getCartonCheckSession(inProgress.taskId);
+      expect(progressSession.status).toBe("In Progress");
+      // Đã có shipment thì bộ mẫu in đã in một lần; thùng chưa vào shipment không còn trạng thái "đã quét"
+      expect(progressSession.printSet !== null).toBe(progressSession.shipments.length > 0);
+      expect(progressSession.cartons.some((c) => c.status === "Checked")).toBe(false);
 
       const completed = required(
         tasks.find((t) => t.packStatus === "Completed"),
@@ -411,34 +425,35 @@ describe("kiểm thùng mock ↔ hợp đồng BE 4C-6", () => {
       expect(doneSession.status).toBe("Completed");
       expect(doneSession.cartons.length).toBeGreaterThan(0);
       expect(doneSession.cartons.every((c) => c.status === "Labeled" && c.shipmentId)).toBe(true);
+      expect(doneSession.cartons.every((c) => !c.needsReprint && !!c.labelPrintedAt)).toBe(true);
+      expect(doneSession.printSet).toMatchObject({ count: doneSession.cartons.length });
       expect(doneSession.shipments).toHaveLength(1);
       expect(doneSession.shipments[0]).toMatchObject({
         partial: false,
         packageCount: doneSession.cartons.length,
       });
       expect(doneSession.completedAt).toBeTruthy();
-      // Phiên đã Completed vẫn in lại nhãn được (người bắt đầu / quản lý kho)
+      // Phiên đã Completed vẫn in lại nhãn được (người bắt đầu / quản lý kho) → thùng "Cần in lại nhãn"
       const sample = carton(doneSession, 0);
+      const reprinted = await reprintCartonLabel({
+        taskId: completed.taskId,
+        lpn: sample.lpn,
+        fromVersion: sample.labelVersion,
+      });
+      expect(carton(reprinted, 0)).toMatchObject({
+        labelVersion: sample.labelVersion + 1,
+        needsReprint: true,
+      });
+      // Thử quét vẫn dùng được trên phiên đã xong, nêu cả lô giao của thùng
       expect(
-        carton(
-          await reprintCartonLabel({
-            taskId: completed.taskId,
-            lpn: sample.lpn,
-            fromVersion: sample.labelVersion,
-          }),
-          0,
-        ).labelVersion,
-      ).toBe(sample.labelVersion + 1);
-      // Nhưng không quét thêm (PACK_STATE_CONFLICT: phiên không còn In Progress)
-      expect(await codeOf(checkCarton({ taskId: completed.taskId, lpn: sample.lpn }))).toBe(
-        "PACK_STATE_CONFLICT",
-      );
+        (await getScanPreview({ taskId: completed.taskId, code: sample.lpn })).shipmentCode,
+      ).toBe(doneSession.shipments[0]?.code);
     },
     FLOW_TIMEOUT_MS,
   );
 
   it(
-    "task huỷ: thùng bị loại vì đơn huỷ (ORDER_CANCELLED); không bắt đầu / quét được",
+    "task huỷ: thùng bị loại vì đơn huỷ (ORDER_CANCELLED); không bắt đầu được",
     async () => {
       actAs(USERS.manager);
       const cancelled = required(

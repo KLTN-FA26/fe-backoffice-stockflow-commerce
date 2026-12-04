@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   filterCycleCountsOnPage,
-  classifyCartonScan,
   countProgress,
+  filterLines,
   isFullyCounted,
   lineState,
   lineVariance,
@@ -68,36 +68,6 @@ describe("recount (docs 20 §4.2 d11)", () => {
   });
 });
 
-describe("scan classification (docs 20 §4.2 b4–b5)", () => {
-  const here = "HCM-A01-1-B";
-  const lines = [
-    line({ lpn: "LPN-1", locationCode: here }),
-    line({ lpn: "LPN-2", locationCode: "HCM-A01-1-C" }),
-  ];
-
-  it("a carton on the sheet at the scanned bin is present — whatever the case or padding", () => {
-    expect(classifyCartonScan(lines, " lpn-1 ", "hcm-a01-1-b")).toMatchObject({
-      kind: "present",
-      line: { lpn: "LPN-1" },
-    });
-  });
-
-  it("a carton on the sheet but at another bin is reported, never counted", () => {
-    expect(classifyCartonScan(lines, "LPN-2", here)).toMatchObject({
-      kind: "wrong-location",
-      line: { lpn: "LPN-2" },
-    });
-  });
-
-  it("a carton the sheet does not list is an unexpected carton at the scanned bin", () => {
-    expect(classifyCartonScan(lines, "LPN-9", here)).toEqual({ kind: "unexpected" });
-    // A line with no LPN (a loose line of the history) never matches a scan.
-    expect(classifyCartonScan([line({ lpn: null })], "LPN-1", here)).toEqual({
-      kind: "unexpected",
-    });
-  });
-});
-
 describe("filterCycleCountsOnPage (lọc trên trang đang xem — BE không có tham số)", () => {
   const rows = [
     summary({ countNumber: "CC-20261127-7004", triggerType: "MANUAL", plannedDate: "2026-11-27" }),
@@ -125,5 +95,44 @@ describe("filterCycleCountsOnPage (lọc trên trang đang xem — BE không có
     expect(ids({ ...none, from: "2026-11-25", to: "2026-11-25" })).toEqual(["1125-7001"]);
     expect(ids({ ...none, from: "2026-11-26" })).toEqual(["1127-7004"]);
     expect(ids({ ...none, to: "2026-11-26" })).toEqual(["1125-7001"]);
+  });
+});
+
+describe("filterLines — lọc dòng phiếu ở FE (BE không có tham số lọc dòng)", () => {
+  const lines = [
+    line({ lpn: "LPN-A1", locationCode: "HCM-A01-1-B", sku: "CUP-500", lotNumber: "L1" }),
+    line({
+      lpn: "LPN-B2",
+      locationCode: "HCM-B02-1-A",
+      sku: "LID-90",
+      lotNumber: "L2",
+      found: true,
+    }),
+    line({
+      lpn: "LPN-C3",
+      locationCode: "HCM-B02-2-A",
+      sku: "CUP-500",
+      lotNumber: null,
+      found: false,
+    }),
+  ];
+  const none = { location: "", lpn: "", sku: "", lot: "", state: "" };
+  const lpns = (f: Partial<typeof none>) => filterLines(lines, { ...none, ...f }).map((l) => l.lpn);
+
+  it("no filter keeps every line", () => {
+    expect(lpns({})).toEqual(["LPN-A1", "LPN-B2", "LPN-C3"]);
+  });
+  it("text filters match part of the value, ignoring case and spaces around", () => {
+    expect(lpns({ location: " b02 " })).toEqual(["LPN-B2", "LPN-C3"]);
+    expect(lpns({ sku: "cup" })).toEqual(["LPN-A1", "LPN-C3"]);
+    expect(lpns({ lot: "l2" })).toEqual(["LPN-B2"]);
+  });
+  it("a missing lot never matches a lot filter", () => {
+    expect(lpns({ lot: "L" })).toEqual(["LPN-A1", "LPN-B2"]);
+  });
+  it("filters by counted state and combines with text filters", () => {
+    expect(lpns({ state: "pending" })).toEqual(["LPN-A1"]);
+    expect(lpns({ state: "present" })).toEqual(["LPN-B2"]);
+    expect(lpns({ state: "missing", location: "b02" })).toEqual(["LPN-C3"]);
   });
 });

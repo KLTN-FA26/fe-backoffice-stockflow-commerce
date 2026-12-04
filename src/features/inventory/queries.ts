@@ -24,8 +24,9 @@ import type {
 
 export const adjustmentKeys = {
   all: [INVENTORY_QUERY_KEYS.adjustments] as const,
+  lists: () => [...adjustmentKeys.all, "list"] as const,
   list: (params: AdjustmentListParams, warehouseId: string | null) =>
-    [...adjustmentKeys.all, "list", warehouseId, params] as const,
+    [...adjustmentKeys.lists(), warehouseId, params] as const,
   detail: (id: string, warehouseId: string | null) =>
     [...adjustmentKeys.all, "detail", warehouseId, id] as const,
 };

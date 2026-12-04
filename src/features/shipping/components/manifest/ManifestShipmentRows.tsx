@@ -1,15 +1,13 @@
-import { Check } from "lucide-react";
-
-import { UI_LABELS } from "@/constants";
 import { formatNumber } from "@/lib/format/number";
 
 import { MONO, NUM } from "../primitives";
 
 import type { ManifestShipment } from "@/features/shipping/types";
 
-const M = UI_LABELS.shipping.manifest;
-
-/** Mỗi lô: một dòng tổng (mã lô, đơn, người nhận, số kiện, cân nặng) rồi các kiện của lô kèm kích thước và dấu đã lên xe. */
+/**
+ * Mỗi lô: một dòng tổng (mã lô, đơn, người nhận, số kiện, cân nặng) rồi các kiện của lô: mã trên nhãn (LPN nhỏ), SKU + kích
+ * thước, số cái, cân nặng. Không còn cột "Đã lên xe" (SPEC 04/12/2026: không quét kiện lên xe).
+ */
 export function ManifestShipmentRows({ shipments }: { shipments: readonly ManifestShipment[] }) {
   return (
     <>
@@ -40,28 +38,26 @@ export function ManifestShipmentRows({ shipments }: { shipments: readonly Manife
             <td className={`text-ink-primary px-3 py-2 align-top ${NUM}`}>
               {shipment.weightKg == null ? "—" : formatNumber(shipment.weightKg)}
             </td>
-            <td />
           </tr>
           {shipment.packages.map((parcel) => (
             <tr key={parcel.labelCode} className="text-ink-secondary text-xs">
-              <td className={`py-1 pl-6 ${MONO}`}>{parcel.labelCode}</td>
-              <td className="px-3 py-1">
-                {[parcel.lengthCm, parcel.widthCm, parcel.heightCm].every((v) => v != null)
-                  ? `${parcel.lengthCm} × ${parcel.widthCm} × ${parcel.heightCm} cm`
-                  : ""}
+              <td className={`py-1 pl-6 ${MONO}`}>
+                {parcel.labelBarcode ?? parcel.labelCode}
+                {parcel.lpn && <span className="text-ink-tertiary ml-2">{parcel.lpn}</span>}
               </td>
-              <td />
+              <td className="px-3 py-1">
+                {[
+                  parcel.sku,
+                  [parcel.lengthCm, parcel.widthCm, parcel.heightCm].every((v) => v != null)
+                    ? `${parcel.lengthCm} × ${parcel.widthCm} × ${parcel.heightCm} cm`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </td>
+              <td className={`px-3 py-1 ${NUM}`}>{parcel.units ?? ""}</td>
               <td className={`px-3 py-1 ${NUM}`}>
                 {parcel.weightKg == null ? "—" : formatNumber(parcel.weightKg)}
-              </td>
-              <td className="px-3 py-1 text-right">
-                {parcel.loaded ? (
-                  <span className="text-positive inline-flex items-center gap-1">
-                    <Check className="size-3" aria-hidden /> {M.loaded}
-                  </span>
-                ) : (
-                  <span className="text-warning">{M.notLoaded}</span>
-                )}
               </td>
             </tr>
           ))}

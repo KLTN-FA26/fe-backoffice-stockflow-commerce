@@ -11,9 +11,6 @@ export const PUTAWAY_DATA_COLUMNS: readonly PutawayColumn[] = [
   C.QUANTITY,
   C.SOURCE_LOCATION,
   C.SOURCE,
-  C.ORDER,
-  C.SHIPMENT,
-  C.RETURN_RECEIPT,
   C.STATUS,
 ];
 /** LPN là link sang màn cất thùng — luôn hiện. */

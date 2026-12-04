@@ -10,7 +10,7 @@ import type { Attribute } from "../attribute-schemas";
 import type { DescriptiveDraft } from "../axes-schemas";
 
 /**
- * Ô nhập giá trị của một thuộc tính mô tả theo loại (BE `ReplaceDescriptiveAttributesRequest`):
+ * Ô nhập giá trị của một thuộc tính mô tả của quy cách theo loại (BE `ReplaceDescriptiveValuesRequest`):
  * một lựa chọn (SELECT, COLOR), nhiều lựa chọn, văn bản, số hoặc có / không.
  */
 export function DescriptiveValueEditor({
