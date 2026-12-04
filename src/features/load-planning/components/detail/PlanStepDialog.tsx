@@ -13,12 +13,10 @@ import type { PlanDetail, PlanStepKind } from "@/features/load-planning/plan-typ
 
 const D = UI_LABELS.loadPlan.dialog;
 
+/** Bước có hộp xác nhận: "tính xếp xe" không còn hộp (chưa có xe → tính ngay, đã có xe → kết quả chưa lưu). */
+type PlanDialogStepKind = Exclude<PlanStepKind, "calculate">;
+
 const COPY = {
-  calculate: {
-    title: D.calculate.title,
-    description: D.calculate.description,
-    confirm: D.calculate.confirm,
-  },
   acknowledge: {
     title: D.acknowledge.title,
     description: D.acknowledge.description,
@@ -28,7 +26,10 @@ const COPY = {
   confirm: { title: D.confirm.title, description: "", confirm: D.confirm.confirm },
   reopen: { title: D.reopen.title, description: D.reopen.description, confirm: D.reopen.confirm },
   cancel: { title: D.cancel.title, description: D.cancel.description, confirm: D.cancel.confirm },
-} as const satisfies Record<PlanStepKind, { title: string; description: string; confirm: string }>;
+} as const satisfies Record<
+  PlanDialogStepKind,
+  { title: string; description: string; confirm: string }
+>;
 
 /**
  * Hộp thoại xác nhận một bước đổi trạng thái (tính, để lại kiện chưa xếp, chốt, mở lại, huỷ) ngay trong trang — mở lại
@@ -41,7 +42,7 @@ export function PlanStepDialog({
   onClose,
 }: {
   plan: PlanDetail;
-  kind: PlanStepKind;
+  kind: PlanDialogStepKind;
   onClose: () => void;
 }) {
   const step = usePlanStep();

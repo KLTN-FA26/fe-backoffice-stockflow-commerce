@@ -80,11 +80,15 @@ export function LoadActions({
     />
   );
   const manifestItem = (
-    <ActionTrigger icon={ClipboardList} label={A.manifest} href={ADMIN_ROUTES.loads.manifest(load.loadId)} />
+    <ActionTrigger
+      icon={ClipboardList}
+      label={A.manifest}
+      href={ADMIN_ROUTES.loads.manifest(load.loadId)}
+    />
   );
   // Xe đã đặt: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
   const handoverFirst = !!handoverItem && isPackCurrent(load);
-  const primary = handoverFirst ? handoverItem : (printItem || manifestItem);
+  const primary = handoverFirst ? handoverItem : printItem || manifestItem;
   const manifestInMenu = primary !== manifestItem;
   const secondaryAction = handoverFirst ? printItem : handoverItem;
   const hasMenu = !!secondaryAction || !!layoutHref || !!sheet || manifestInMenu;

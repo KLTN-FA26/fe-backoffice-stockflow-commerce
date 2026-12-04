@@ -60,7 +60,9 @@ describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () =
     });
     renderLoad(load);
     await ready();
-    const button = screen.getAllByRole("button", { name: L.load.actions.handover })[0] as HTMLElement;
+    const button = screen.getAllByRole("button", {
+      name: L.load.actions.handover,
+    })[0] as HTMLElement;
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", L.load.disabledReason.ordersBlocked);
     const lines = screen.getByText(L.load.handoverMissing.title).closest("div") as HTMLElement;

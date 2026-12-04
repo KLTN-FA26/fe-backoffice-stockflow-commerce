@@ -126,8 +126,7 @@ export const SHIPPING_UI_LABELS = {
     openShipment: "Xem lô",
     noShipments: "Chuyến chưa có lô giao nào.",
     refusalTitle: "Lô này đang chặn việc bàn giao",
-    refusalHint:
-      "Xử lý đơn của lô này; muốn xe đi mà không có lô này thì gỡ lô khỏi xe.",
+    refusalHint: "Xử lý đơn của lô này; muốn xe đi mà không có lô này thì gỡ lô khỏi xe.",
     dismissRefusal: "Ẩn",
     actions: {
       manifest: "Biên bản bàn giao",
@@ -149,7 +148,8 @@ export const SHIPPING_UI_LABELS = {
       missingForPack: "Chuyến còn thiếu thông tin — xem dòng ngay dưới nút.",
     },
     noActions: {
-      viewOnly: "Bạn chỉ có quyền xem chuyến xe — in bộ chứng từ và bàn giao cần quyền xếp xe & bàn giao.",
+      viewOnly:
+        "Bạn chỉ có quyền xem chuyến xe — in bộ chứng từ và bàn giao cần quyền xếp xe & bàn giao.",
       dispatched: "Đã bàn giao cho hãng vận chuyển.",
       cancelled: "Chuyến đã huỷ.",
     },

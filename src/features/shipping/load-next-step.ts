@@ -165,7 +165,11 @@ function dispatchedStep(
     actor: "coordinator",
     text: N.outcome.text,
     action: hasLoadAction(actions, "recordOutcome")
-      ? { kind: "link", href: ADMIN_ROUTES.shipments.detail(waiting.shipmentId), label: N.outcome.button }
+      ? {
+          kind: "link",
+          href: ADMIN_ROUTES.shipments.detail(waiting.shipmentId),
+          label: N.outcome.button,
+        }
       : null,
   };
 }

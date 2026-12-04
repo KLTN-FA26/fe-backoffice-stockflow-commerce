@@ -7,12 +7,7 @@
 import { TOAST_MESSAGES } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
 
-import {
-  bookLoad,
-  cancelLoadBooking,
-  recordDriver,
-  recordTrackingMilestone,
-} from "./ftl-api";
+import { bookLoad, cancelLoadBooking, recordDriver, recordTrackingMilestone } from "./ftl-api";
 import { LOAD_LIST_KEY, LOAD_PLAN_ROOT_KEY, toastIfStale, withLoadCache } from "./mutations";
 
 import type {

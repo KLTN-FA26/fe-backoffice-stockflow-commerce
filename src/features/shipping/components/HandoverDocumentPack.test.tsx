@@ -152,7 +152,9 @@ describe("in bộ chứng từ bàn giao", () => {
     const user = userEvent.setup();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
-    await user.click(await (await strip()).findByRole("button", { name: P.nextStep.printPack.button }));
+    await user.click(
+      await (await strip()).findByRole("button", { name: P.nextStep.printPack.button }),
+    );
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   });
 
@@ -185,17 +187,16 @@ describe("in bộ chứng từ bàn giao", () => {
       packPrintedLoad({ documentPack: documentPack({ current: false }) }),
     );
     expect(await screen.findAllByText(P.outdated)).not.toHaveLength(0);
-    expect((await strip()).getByRole("button", { name: P.nextStep.reprintPack.button })).toBeEnabled();
+    expect(
+      (await strip()).getByRole("button", { name: P.nextStep.reprintPack.button }),
+    ).toBeEnabled();
     expect(screen.queryByText(/^Đã in /)).not.toBeInTheDocument();
     await openMenu(user);
     expect(await screen.findByRole("button", { name: L.load.actions.handover })).toBeDisabled();
   });
 
   it("cảnh báo bàn giao (đơn chưa được phép đi) hiện ngay ở chuyến đã đặt xe, xác nhận bị khoá", async () => {
-    renderLoad(
-      ACTORS.warehouseStaff,
-      packPrintedLoad({ handoverWarnings: [blockedOrder()] }),
-    );
+    renderLoad(ACTORS.warehouseStaff, packPrintedLoad({ handoverWarnings: [blockedOrder()] }));
     expect(await screen.findByText(L.waybill.warnings.title)).toBeInTheDocument();
     const confirm = screen.getAllByRole("button", { name: L.load.actions.handover })[0];
     expect(confirm).toBeDisabled();
@@ -297,9 +298,7 @@ describe("xác nhận bàn giao — hộp thoại tick chứng từ", () => {
     const dialog = await openDialog(user);
     for (const box of within(dialog).getAllByRole("checkbox")) await user.click(box);
     await user.click(within(dialog).getByRole("button", { name: P.confirm }));
-    expect(
-      await within(dialog).findByText(L.waybill.blocked.title),
-    ).toBeInTheDocument();
+    expect(await within(dialog).findByText(L.waybill.blocked.title)).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "SO-2" })).toBeInTheDocument();
   });
 

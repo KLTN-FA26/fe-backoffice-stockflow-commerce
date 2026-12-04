@@ -62,11 +62,7 @@ export function LoadShipments({ load, actions, refusal, onDismissRefusal }: Load
         />
       ))}
       {target && (
-        <RemoveShipmentDialog
-          load={load}
-          shipment={target}
-          onClose={() => setRemoving(null)}
-        />
+        <RemoveShipmentDialog load={load} shipment={target} onClose={() => setRemoving(null)} />
       )}
     </section>
   );

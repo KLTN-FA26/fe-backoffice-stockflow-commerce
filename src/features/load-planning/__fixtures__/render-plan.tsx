@@ -73,6 +73,7 @@ interface ApiRoutes {
   get?: Routes;
   post?: Routes;
   put?: Routes;
+  delete?: Routes;
 }
 
 const WAREHOUSES = bePage([
@@ -102,7 +103,10 @@ export function mockLoadPlanApi(actor: TestActor, routes: ApiRoutes = {}) {
   };
   const post = vi.spyOn(api, "post").mockImplementation(withBody("POST", routes.post));
   const put = vi.spyOn(api, "put").mockImplementation(withBody("PUT", routes.put));
-  return { get, post, put };
+  const del = vi
+    .spyOn(api, "delete")
+    .mockImplementation(async (url: string) => withBody("DELETE", routes.delete)(url));
+  return { get, post, put, delete: del };
 }
 
 export function renderLoadPlanScreen(ui: React.ReactElement, searchParams = "") {

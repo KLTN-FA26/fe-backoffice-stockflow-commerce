@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-import { ADMIN_ROUTES, LOAD_PLAN_PERMISSIONS, UI_LABELS, VEHICLE_TYPE_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  LOAD_PLAN_PERMISSIONS,
+  UI_LABELS,
+  VEHICLE_TYPE_PERMISSIONS,
+} from "@/constants";
 import { useCan } from "@/lib/auth";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { useVehicleTypeOptions } from "@/features/shipping/vehicle-type-options";
@@ -28,13 +33,7 @@ export type LoadLayoutSlot = (props: {
  * `layoutSlot`). Kiện trên chuyến do kế hoạch xếp nên lô không thêm / bớt tay (BE 409 LOAD_MANAGED_BY_PLAN) — muốn bớt lô dùng
  * "Gỡ lô khỏi xe". Mã kế hoạch liên kết sang chi tiết kế hoạch (PR F4).
  */
-export function PlanVehicleCard({
-  load,
-  layoutSlot,
-}: {
-  load: Load;
-  layoutSlot?: LoadLayoutSlot;
-}) {
+export function PlanVehicleCard({ load, layoutSlot }: { load: Load; layoutSlot?: LoadLayoutSlot }) {
   // Tên loại xe cho người đọc (R3); không đọc được danh mục (thiếu quyền) thì còn mã
   const types = useVehicleTypeOptions(useCan(VEHICLE_TYPE_PERMISSIONS.read));
   const type = types.data?.find((t) => t.code === load.vehicleTypeCode);

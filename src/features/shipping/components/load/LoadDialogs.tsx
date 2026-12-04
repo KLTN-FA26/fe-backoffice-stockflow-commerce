@@ -13,13 +13,7 @@ import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 
 export type LoadDialogKind =
-  | "handover"
-  | "book"
-  | "cancelBooking"
-  | "driver"
-  | "waybill"
-  | "milestone"
-  | null;
+  "handover" | "book" | "cancelBooking" | "driver" | "waybill" | "milestone" | null;
 
 /**
  * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi bàn giao / huỷ đổi trạng thái chuyến

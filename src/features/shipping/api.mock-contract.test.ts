@@ -248,7 +248,11 @@ describe("mock chuyến xe — đặt xe → bắt đầu xếp → quét đủ 
     const printed = await printPackOf(PLANNED_CLEAN);
     expect(printed.documentPack?.current).toBe(true);
     // Chưa tick đủ → 409 kèm danh sách chứng từ còn thiếu
-    const untouched = await post(PLANNED_CLEAN, "handover", confirmBody(printed, { confirmedDocuments: [] }));
+    const untouched = await post(
+      PLANNED_CLEAN,
+      "handover",
+      confirmBody(printed, { confirmedDocuments: [] }),
+    );
     expect(errorCode(untouched)).toBe("LOAD_DOCUMENTS_NOT_CONFIRMED");
 
     const done = beLoadSchema.parse(
@@ -630,12 +634,13 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
   });
 
   it("xe có đơn của đợt giao chưa tới cửa sổ giao: bàn giao được, ngày bắt đầu không phải điều kiện (BR-04)", async () => {
-    expect((await post(PLANNED_WINDOW, "booking", bookBody({ waybillNo: "GHN-WIN-2" }))).status).toBe(
-      200,
-    );
+    expect(
+      (await post(PLANNED_WINDOW, "booking", bookBody({ waybillNo: "GHN-WIN-2" }))).status,
+    ).toBe(200);
     const printed = await printPackOf(PLANNED_WINDOW);
     expect(
-      beLoadSchema.parse((await post(PLANNED_WINDOW, "handover", confirmBody(printed))).data).status,
+      beLoadSchema.parse((await post(PLANNED_WINDOW, "handover", confirmBody(printed))).data)
+        .status,
     ).toBe("DISPATCHED");
   });
 

@@ -34,7 +34,9 @@ type LifecycleLoad = Pick<
 
 /** Mọi lô trên xe đã có kết quả cuối (đã giao / hàng hoàn / huỷ) — chuyến không còn việc nào. */
 export function isLoadDone(load: Pick<Load, "shipments">): boolean {
-  return load.shipments.length > 0 && load.shipments.every((s) => FINAL_SHIPMENT.includes(s.status));
+  return (
+    load.shipments.length > 0 && load.shipments.every((s) => FINAL_SHIPMENT.includes(s.status))
+  );
 }
 
 function inTransitAt(load: Pick<Load, "trackingMilestones">): string | null {

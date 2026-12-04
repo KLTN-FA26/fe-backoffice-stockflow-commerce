@@ -10,7 +10,10 @@ import type { Load } from "./types";
 export type PackMissing = "driver" | "plate" | "waybill" | "reprint";
 
 type PackLoad = Partial<
-  Pick<Load, "driverName" | "vehiclePlate" | "waybillNo" | "shipments" | "missingForPack" | "documentPack">
+  Pick<
+    Load,
+    "driverName" | "vehiclePlate" | "waybillNo" | "shipments" | "missingForPack" | "documentPack"
+  >
 >;
 
 /** Số thùng trên xe có nhãn cần in lại (BE `needsReprint` của kiện). */
@@ -53,4 +56,5 @@ export function isPackOutdated(load: Pick<PackLoad, "documentPack">): boolean {
  * Trang chuyến không có phiên bản thùng để gọi `label-reprint` → đưa tới trạm đóng gói của đơn, in lại nhãn ở đó (đường dẫn
  * có sẵn từ dòng "In lại" ở bảng kiện).
  */
-export const reprintHref = (taskId: string): string => `/admin/packing/${encodeURIComponent(taskId)}`;
+export const reprintHref = (taskId: string): string =>
+  `/admin/packing/${encodeURIComponent(taskId)}`;

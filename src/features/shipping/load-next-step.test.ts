@@ -76,7 +76,11 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
   });
 
   it("Thiếu mà người xem không sửa được → không nút", () => {
-    expect(stepOf(ftlLoad(), READ)).toMatchObject({ actor: "warehouse", text: M.waybill, action: null });
+    expect(stepOf(ftlLoad(), READ)).toMatchObject({
+      actor: "warehouse",
+      text: M.waybill,
+      action: null,
+    });
   });
 
   it("Đủ thông tin, chưa in bộ → 'In bộ chứng từ'", () => {
@@ -88,10 +92,7 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
   });
 
   it("Bộ đã in mà chuyến đổi → 'Chuyến đã đổi — in lại', nút In bộ chứng từ", () => {
-    const step = stepOf(
-      packPrintedLoad({ documentPack: documentPack({ current: false }) }),
-      STAFF,
-    );
+    const step = stepOf(packPrintedLoad({ documentPack: documentPack({ current: false }) }), STAFF);
     expect(step?.text).toBe("Chuyến đã đổi — in lại");
     expect(step?.action).toEqual({ kind: "print-pack", label: N.reprintPack.button });
   });

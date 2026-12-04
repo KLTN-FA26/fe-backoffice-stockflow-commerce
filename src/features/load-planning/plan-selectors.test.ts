@@ -7,11 +7,15 @@ import {
   candidateFixture,
   planFixture,
   planWithUnplaced,
+  previewFixture,
   unplacedParcel,
+  vehicleOfLayout,
 } from "./__fixtures__/plans";
 import { buildItemTable } from "./lib/item-rows";
 import {
+  comparePreview,
   isFinalLoadPlan,
+  isRowChanged,
   isPlanNotCalculated,
   layoutsForItemTable,
   loadPlanStatusTone,
@@ -239,5 +243,97 @@ describe("shipmentMatches", () => {
   it("still works when the BE sends no customer or province", () => {
     expect(shipmentMatches({ code: "SO-2-S1", orderNumber: undefined }, "so-2")).toBe(true);
     expect(shipmentMatches({ code: "SO-2-S1", orderNumber: undefined }, "hà nội")).toBe(false);
+  });
+});
+
+describe("comparePreview (XEP-THU)", () => {
+  const saved = (plan = planFixture()) => ({ plan, layouts: [LAYOUT_PICKUP_KIT] });
+
+  it("whole plan: vehicle count, count per vehicle type, placed, unplaced, volume fill — fill equals the metrics strip", () => {
+    const preview = previewFixture();
+    const rows = comparePreview(saved(), preview);
+    expect(rows.map((row) => row.id)).toEqual([
+      "vehicles",
+      "vehicleType",
+      "placed",
+      "unplaced",
+      "volumeFill",
+    ]);
+    expect(rows[0]).toMatchObject({ saved: 1, preview: 2 });
+    // Tên loại xe là tên hiện (không mã), số xe mỗi loại từ `vehicles`
+    expect(rows[1]).toMatchObject({ name: "Pickup truck", saved: 1, preview: 2 });
+    const fill = rows.find((row) => row.id === "volumeFill");
+    expect(fill?.saved).toBeCloseTo(summarizePlan([LAYOUT_PICKUP_KIT], planFixture()).utilization);
+    expect(fill?.preview).toBeCloseTo(summarizePlan(preview.layouts, preview.plan).utilization);
+  });
+
+  it("a vehicle type present on one side only still gets a row with 0 on the other side", () => {
+    const other = { ...LAYOUT_PICKUP_KIT, seq: 1 };
+    const preview = previewFixture({
+      plan: planFixture({
+        vehicleTypes: [
+          { ...planFixture().vehicleTypes[0], vehicleTypeId: "type-2", code: "T2", name: "Xe tải" },
+        ],
+        vehicles: [vehicleOfLayout(other, { vehicleTypeId: "type-2" })],
+      }),
+    });
+    const types = comparePreview(saved(), preview).filter((row) => row.id === "vehicleType");
+    expect(
+      types.map((row) => [row.id === "vehicleType" ? row.name : "", row.saved, row.preview]),
+    ).toEqual([
+      ["Pickup truck", 1, 0],
+      ["Xe tải", 0, 1],
+    ]);
+  });
+
+  it("saved layouts not loaded yet: the saved volume fill is null, never a made-up number", () => {
+    const fill = comparePreview({ plan: planFixture(), layouts: undefined }, previewFixture()).find(
+      (row) => row.id === "volumeFill",
+    );
+    expect(fill?.saved).toBeNull();
+  });
+
+  it("one vehicle: pieces, volume fill %, weight fill % of that vehicle, then the plan's unplaced", () => {
+    const base = planFixture();
+    const preview = previewFixture({
+      kind: "VEHICLE",
+      vehicleSeq: 1,
+      plan: planFixture({
+        vehicles: [vehicleOfLayout(LAYOUT_PICKUP_KIT, { packageCount: 5, volumeFillPct: 12.5 })],
+        unplacedCount: 3,
+      }),
+    });
+    const rows = comparePreview(saved(base), preview);
+    expect(rows.map((row) => row.id)).toEqual([
+      "vehiclePieces",
+      "vehicleVolumeFill",
+      "vehicleWeightFill",
+      "unplaced",
+    ]);
+    expect(rows[0]).toMatchObject({ seq: 1, saved: base.vehicles[0].packageCount, preview: 5 });
+    expect(rows[1]).toMatchObject({ saved: base.vehicles[0].volumeFillPct, preview: 12.5 });
+    expect(rows[3]).toMatchObject({ saved: 0, preview: 3 });
+  });
+
+  it("one vehicle that came out empty (it left the plan) shows 0, not a dash", () => {
+    const preview = previewFixture({
+      kind: "VEHICLE",
+      vehicleSeq: 1,
+      plan: planFixture({ vehicles: [] }),
+    });
+    const [pieces] = comparePreview(saved(), preview);
+    expect(pieces).toMatchObject({ preview: 0 });
+  });
+
+  it("isRowChanged compares what the reader sees: equal after rounding to one decimal of a percent is unchanged", () => {
+    expect(isRowChanged({ id: "placed", saved: 3, preview: 4, unit: "count" })).toBe(true);
+    expect(isRowChanged({ id: "placed", saved: 3, preview: 3, unit: "count" })).toBe(false);
+    expect(isRowChanged({ id: "volumeFill", saved: 0.5001, preview: 0.5004, unit: "ratio" })).toBe(
+      false,
+    );
+    expect(isRowChanged({ id: "volumeFill", saved: 0.5, preview: 0.512, unit: "ratio" })).toBe(
+      true,
+    );
+    expect(isRowChanged({ id: "volumeFill", saved: null, preview: 0.5, unit: "ratio" })).toBe(true);
   });
 });

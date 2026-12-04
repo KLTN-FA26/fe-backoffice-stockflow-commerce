@@ -32,6 +32,7 @@ export function scanPreviewLine(preview: ScanPreview): ScanPreviewLine {
   if (preview.inThisContext === false) return { text: S.otherVehicle(null), tone: "warn" };
   const version = preview.scannedVersion ?? preview.currentVersion;
   const base = preview.labelCode ?? preview.code ?? "";
-  const name = preview.packageNo != null && version != null ? `C${preview.packageNo}-V${version}` : base;
+  const name =
+    preview.packageNo != null && version != null ? `C${preview.packageNo}-V${version}` : base;
   return { text: S.label(name, preview.orderNumber ?? null), tone: "ok" };
 }

@@ -56,7 +56,11 @@ export function handover(
     return fail(409, "LOAD_EMPTY", `Load ${load.code} has no shipment on its manifest`);
   const pack = load.pack;
   if (!pack) {
-    return fail(409, "LOAD_DOCUMENTS_NOT_PRINTED", `Load ${load.code}: print the document pack first`);
+    return fail(
+      409,
+      "LOAD_DOCUMENTS_NOT_PRINTED",
+      `Load ${load.code}: print the document pack first`,
+    );
   }
   if (body.printId !== pack.printId || pack.hash !== contentHashOf(load)) {
     return fail(

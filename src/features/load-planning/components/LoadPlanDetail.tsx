@@ -6,7 +6,7 @@ import { LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
-import { loadPlanActions } from "@/features/load-planning/lifecycle";
+import { NO_ACTIONS, loadPlanActions } from "@/features/load-planning/lifecycle";
 import { isFinalLoadPlan, planWarehouseLabel } from "@/features/load-planning/plan-selectors";
 import { useLoadPlan, useLoadPlanLayouts } from "@/features/load-planning/queries";
 import { Alert } from "@/components/shared/Alert";
@@ -19,9 +19,11 @@ import { PlanActions } from "./detail/PlanActions";
 import { useDirectCalculate } from "./detail/useDirectCalculate";
 import { PlanBody } from "./detail/PlanBody";
 import { PlanDialogs } from "./detail/PlanDialogs";
+import { PlanPreviewBanner } from "./detail/PlanPreviewBanner";
 import { PlanHeaderCard } from "./detail/PlanHeaderCard";
 import { PendingUnloadsCard } from "./detail/PendingUnloadsCard";
 import { PlanNotices } from "./detail/PlanNotices";
+import { usePlanPreview } from "./detail/usePlanPreview";
 
 import type { PlanDialogKind } from "./detail/PlanActions";
 
@@ -44,6 +46,8 @@ function DetailBody({ id }: { id: string }) {
   };
   useBreadcrumbLabel(id, plan?.code);
   const direct = useDirectCalculate(id, setNotice);
+  // Kết quả tính xếp xe chưa lưu (XEP-THU): chỉ có khi kế hoạch đã có xe; chưa có xe thì tính xong lưu ngay
+  const preview = usePlanPreview(id, setNotice);
 
   if (!canRead) return <DetailLoadError error={null} kind="no-read" />;
   if (query.isPending) {
@@ -64,6 +68,12 @@ function DetailBody({ id }: { id: string }) {
   // không bao giờ hiện UUID thô.
   const warehouseLabel = planWarehouseLabel(plan) ?? UI_LABELS.loadPlan.detail.unknownWarehouse;
   const final = isFinalLoadPlan(plan.status);
+  // Đang xem kết quả chưa lưu: chỉ xem (không nút ghi, không chỉnh tay, không "Đối chiếu"). Xem "Bản đang lưu" cũng vậy.
+  const previewing = preview.preview !== null;
+  const showPreview = preview.preview !== null && preview.view === "preview";
+  const bodyPlan = preview.preview && showPreview ? preview.preview.plan : plan;
+  const bodyLayouts = preview.preview && showPreview ? preview.preview.layouts : layouts.data;
+  const calculate = () => (plan.vehicles.length === 0 ? direct.run() : preview.startPlan());
 
   return (
     <>
@@ -73,17 +83,14 @@ function DetailBody({ id }: { id: string }) {
           warehouseLabel={warehouseLabel}
           compact={editing}
           actions={
-            editing ? null : (
+            editing || previewing ? null : (
               <PlanActions
                 actions={actions}
-                // Chưa có bố cục thì tính ngay, không hỏi "sẽ thay thế bố cục" (S16-5)
-                onOpen={(kind) =>
-                  kind === "calculate" && plan.vehicles.length === 0
-                    ? direct.run()
-                    : setDialog(kind)
-                }
+                onOpen={setDialog}
+                // Chưa có bố cục thì tính xong lưu ngay (S16-5); đã có thì ra kết quả chưa lưu, không hộp thoại (XEP-THU)
+                onCalculate={calculate}
                 onEdit={() => toggleEditor(true)}
-                calculating={direct.pending}
+                calculating={direct.pending || preview.running}
               />
             )
           }
@@ -94,6 +101,12 @@ function DetailBody({ id }: { id: string }) {
           <Alert tone="info">{UI_LABELS.loadPlan.detail.calculating}</Alert>
         </div>
       )}
+      {preview.running && (
+        <div role="status">
+          <Alert tone="info">{UI_LABELS.loadPlan.preview.running}</Alert>
+        </div>
+      )}
+      <PlanPreviewBanner state={preview} saved={plan} savedLayouts={layouts.data} />
       <PlanNotices
         plan={plan}
         actions={actions}
@@ -114,10 +127,12 @@ function DetailBody({ id }: { id: string }) {
         />
       ) : (
         <PlanBody
-          plan={plan}
-          layouts={layouts.data}
-          layoutsFailed={layouts.isError}
-          actions={actions}
+          plan={bodyPlan}
+          layouts={bodyLayouts}
+          layoutsFailed={!showPreview && layouts.isError}
+          actions={previewing ? NO_ACTIONS : actions}
+          previewControls={preview}
+          previewing={previewing}
           onNotice={setNotice}
           onAcknowledge={() => setDialog("acknowledge")}
           onCalculate={direct.run}
@@ -130,6 +145,7 @@ function DetailBody({ id }: { id: string }) {
         dialog={dialog}
         onClose={() => setDialog(null)}
         onNotice={setNotice}
+        preview={preview}
       />
     </>
   );

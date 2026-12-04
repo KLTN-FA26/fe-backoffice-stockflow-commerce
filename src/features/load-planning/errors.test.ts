@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   isOptimisticLockError,
+  isPreviewGoneError,
   isStaleLoadPlanError,
   knownLoadPlanReadError,
   loadPlanErrorMessage,
@@ -16,6 +17,8 @@ const api = (code: string, status = 409, fields?: Record<string, string>) =>
 describe("loadPlanErrorMessage", () => {
   it.each([
     ["OPTIMISTIC_LOCK", M.OPTIMISTIC_LOCK],
+    ["LOAD_PLAN_PREVIEW_STALE", M.LOAD_PLAN_PREVIEW_STALE],
+    ["LOAD_PLAN_PREVIEW_NOT_FOUND", M.LOAD_PLAN_PREVIEW_NOT_FOUND],
     ["LOAD_PLAN_NEEDS_RECALCULATION", M.LOAD_PLAN_NEEDS_RECALCULATION],
     ["LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED", M.LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED],
     ["LOAD_PLAN_LOADING_STARTED", M.LOAD_PLAN_LOADING_STARTED],
@@ -167,5 +170,17 @@ describe("placement edit errors (VALIDATION_FAILED + field code)", () => {
   it("an unrelated field code is still the plain validation message and not stale", () => {
     expect(loadPlanErrorMessage(withCode("SOMETHING_ELSE"))).toBe(M.VALIDATION_FAILED);
     expect(isStaleLoadPlanError(withCode("SOMETHING_ELSE"))).toBe(false);
+  });
+});
+
+describe("XEP-THU preview errors", () => {
+  it("both new codes reload the plan (stale) and count as 'the result is gone'", () => {
+    for (const code of ["LOAD_PLAN_PREVIEW_STALE", "LOAD_PLAN_PREVIEW_NOT_FOUND"]) {
+      expect(isStaleLoadPlanError(api(code))).toBe(true);
+      expect(isPreviewGoneError(api(code))).toBe(true);
+    }
+    expect(isPreviewGoneError(api("OPTIMISTIC_LOCK"))).toBe(true);
+    expect(isPreviewGoneError(api("LOAD_PLAN_EMPTY"))).toBe(false);
+    expect(isPreviewGoneError(new Error("x"))).toBe(false);
   });
 });

@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarCheck,
-  Flag,
-  Pencil,
-  Printer,
-  Truck,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, CalendarCheck, Flag, Pencil, Printer, Truck, UserRound } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { loadNextStep } from "@/features/shipping/load-next-step";
@@ -59,7 +51,12 @@ export function LoadNextStepStrip({
       text={step.text}
       action={
         step.action ? (
-          <StepAction action={step.action} onOpen={onOpen} onPrintPack={onPrintPack} printing={printing} />
+          <StepAction
+            action={step.action}
+            onOpen={onOpen}
+            onPrintPack={onPrintPack}
+            printing={printing}
+          />
         ) : undefined
       }
     />

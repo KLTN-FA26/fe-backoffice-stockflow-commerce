@@ -327,8 +327,7 @@ export function registerDispatchMockRoutes(): void {
       config,
       DISPATCH_UPDATE,
       (state, load) =>
-        removeShipments(state, load, parseJsonBody(config.data)) ??
-        ok(loadDetailView(state, load)),
+        removeShipments(state, load, parseJsonBody(config.data)) ?? ok(loadDetailView(state, load)),
     ),
   );
   registerMockRoute("POST", `${LOADS}/:id/scans`, (config) =>

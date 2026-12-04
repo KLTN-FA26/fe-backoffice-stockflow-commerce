@@ -80,7 +80,9 @@ export function LoadInfoCard({
             {load.carrierRepresentative && (
               <InfoItem label={L.representative} value={load.carrierRepresentative} />
             )}
-            {load.signatureRef && <InfoItem label={L.signatureRef} value={load.signatureRef} mono />}
+            {load.signatureRef && (
+              <InfoItem label={L.signatureRef} value={load.signatureRef} mono />
+            )}
           </>
         )}
         {load.cancelledAt && (

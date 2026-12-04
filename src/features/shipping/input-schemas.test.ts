@@ -16,8 +16,6 @@ import {
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message;
 
-
-
 describe("deliveryOutcomeInputSchema", () => {
   it("giao thất bại cần lý do; 'Lý do khác' cần ghi chú (BE DeliveryOutcomeRequest)", () => {
     expect(deliveryOutcomeInputSchema.safeParse({ outcome: "DELIVERED" }).success).toBe(true);
@@ -249,7 +247,9 @@ describe("scanPreviewInputSchema (BE scan-preview: 400 khi trống hoặc quá 6
     expect(firstMessage(scanPreviewInputSchema.safeParse({ code: "  " }))).toBe(MSG.scanRequired);
     expect(
       firstMessage(
-        scanPreviewInputSchema.safeParse({ code: "A".repeat(SHIPPING_LIMITS.scanPreviewCodeMax + 1) }),
+        scanPreviewInputSchema.safeParse({
+          code: "A".repeat(SHIPPING_LIMITS.scanPreviewCodeMax + 1),
+        }),
       ),
     ).toBe(MSG.scanTooLong);
   });
@@ -268,7 +268,9 @@ describe("handoverConfirmInputSchema (BE HandoverRequest, SPEC 04/12/2026)", () 
   });
 
   it("bộ chứng từ rỗng không bao giờ là 'đủ'", () => {
-    expect(handoverConfirmInputSchema([]).safeParse({ confirmedDocuments: [] }).success).toBe(false);
+    expect(handoverConfirmInputSchema([]).safeParse({ confirmedDocuments: [] }).success).toBe(
+      false,
+    );
   });
 
   it("ghi chú tuỳ chọn: rỗng → vắng, cắt khoảng trắng, tối đa 500 ký tự", () => {
@@ -291,9 +293,14 @@ describe("shipmentRemovalInputSchema (BE ShipmentRemovalRequest, BR-40)", () => 
     );
     expect(
       shipmentRemovalInputSchema.safeParse({
-        shipmentIds: Array.from({ length: SHIPPING_LIMITS.removalMaxShipments + 1 }, (_, i) => `s${i}`),
+        shipmentIds: Array.from(
+          { length: SHIPPING_LIMITS.removalMaxShipments + 1 },
+          (_, i) => `s${i}`,
+        ),
       }).success,
     ).toBe(false);
-    expect(shipmentRemovalInputSchema.parse({ shipmentIds: ["s1"], note: "  " }).note).toBeUndefined();
+    expect(
+      shipmentRemovalInputSchema.parse({ shipmentIds: ["s1"], note: "  " }).note,
+    ).toBeUndefined();
   });
 });

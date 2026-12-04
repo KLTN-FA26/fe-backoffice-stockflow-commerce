@@ -45,7 +45,9 @@ export function RemoveShipmentDialog({
   );
 
   const toggle = (id: string, checked: boolean) =>
-    setSelected((current) => (checked ? [...current, id] : current.filter((value) => value !== id)));
+    setSelected((current) =>
+      checked ? [...current, id] : current.filter((value) => value !== id),
+    );
 
   const submit = () => {
     const parsed = shipmentRemovalInputSchema.safeParse({ shipmentIds: selected, note });

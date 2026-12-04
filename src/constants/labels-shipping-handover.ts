@@ -10,7 +10,8 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Bộ chứng từ bàn giao ─────────────────────────────────────── */
   printPack: "In bộ chứng từ bàn giao",
   printingPack: "Đang tạo…",
-  packFileName: (loadCode: string) => `bo-chung-tu-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
+  packFileName: (loadCode: string) =>
+    `bo-chung-tu-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
   printed: (time: string, name: string) => `Đã in ${time} · ${name}`,
   printedNoName: (time: string) => `Đã in ${time}`,
   outdated: "Chuyến đã đổi — in lại",
@@ -57,9 +58,7 @@ export const SHIPPING_HANDOVER_LABELS = {
     label: (code: string, order: string | null) =>
       order ? `Nhãn ${code} · đơn ${order} · xe này` : `Nhãn ${code} · xe này`,
     oldLabel: (scanned: number | null, current: number | null) =>
-      scanned != null && current != null
-        ? `Nhãn cũ v${scanned} · mới nhất v${current}`
-        : "Nhãn cũ",
+      scanned != null && current != null ? `Nhãn cũ v${scanned} · mới nhất v${current}` : "Nhãn cũ",
     otherVehicle: (loadCode: string | null) =>
       loadCode ? `Kiện xe khác (${loadCode})` : "Kiện xe khác",
     lpn: "Đây là LPN",
@@ -69,8 +68,10 @@ export const SHIPPING_HANDOVER_LABELS = {
   manifest: {
     downloadPdf: "Tải PDF",
     exportExcel: "Xuất Excel",
-    pdfFileName: (loadCode: string) => `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
-    xlsxFileName: (loadCode: string) => `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.xlsx`,
+    pdfFileName: (loadCode: string) =>
+      `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
+    xlsxFileName: (loadCode: string) =>
+      `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.xlsx`,
     hint: "Biên bản bàn giao của riêng xe này — tải PDF để in, hoặc xuất Excel.",
     hintDispatched: "Chuyến đã bàn giao — bản biên bản của xe này.",
     cancelled: "CHUYẾN ĐÃ HUỶ",
@@ -78,14 +79,7 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Vòng đời chuyến ──────────────────────────────────────────── */
   lifecycle: {
     label: "Vòng đời chuyến",
-    steps: [
-      "Lên kế hoạch",
-      "Đặt xe",
-      "In bộ chứng từ",
-      "Bàn giao",
-      "Đang giao",
-      "Kết quả giao",
-    ],
+    steps: ["Lên kế hoạch", "Đặt xe", "In bộ chứng từ", "Bàn giao", "Đang giao", "Kết quả giao"],
   },
   /* ── Dải "Việc tiếp theo" của chuyến ─────────────────────────── */
   nextStep: {
@@ -130,8 +124,7 @@ export const SHIPPING_HANDOVER_ERROR_MESSAGES = {
   LOAD_DOCUMENTS_OUTDATED: "Chuyến đã đổi sau lần in. In lại bộ chứng từ.",
   LOAD_DOCUMENTS_NOT_CONFIRMED: "Chưa tick đủ chứng từ.",
   LABEL_REPRINT_NEEDED: "Còn thùng cần in lại nhãn.",
-  LOAD_REMOVAL_SPLITS_SHIPMENT:
-    "Lô này có kiện trên xe khác của kế hoạch — không gỡ riêng được.",
+  LOAD_REMOVAL_SPLITS_SHIPMENT: "Lô này có kiện trên xe khác của kế hoạch — không gỡ riêng được.",
   LOAD_PLAN_RELAYOUT_INCOMPLETE: "Sơ đồ tính lại không xếp đủ kiện còn lại — chưa gỡ được.",
   /** Gỡ hết lô của xe: BE 400 VALIDATION_FAILED, câu riêng ở hộp thoại. */
   removeAll: "Dùng Huỷ đặt xe hoặc Bỏ xe khỏi kế hoạch.",

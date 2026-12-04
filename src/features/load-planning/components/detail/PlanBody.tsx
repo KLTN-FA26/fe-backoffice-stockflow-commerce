@@ -15,6 +15,8 @@ import { LayoutMetrics } from "../report/LayoutMetrics";
 import { LoadingTab } from "./LoadingTab";
 import { ReconciliationTab } from "./ReconciliationTab";
 
+import type { PlanPreviewStarters } from "./usePlanPreview";
+
 import type { LoadPlanActions } from "@/features/load-planning/lifecycle";
 import type { PlanDetail } from "@/features/load-planning/plan-types";
 import type { Layout } from "@/features/load-planning/types";
@@ -32,6 +34,8 @@ export function PlanBody({
   onAcknowledge,
   onCalculate,
   calculating = false,
+  previewControls,
+  previewing = false,
   onEditPlacements,
 }: {
   plan: PlanDetail;
@@ -43,10 +47,15 @@ export function PlanBody({
   /** Tính xếp xe ngay (bản nháp chưa có bố cục không có gì bị ghi đè). */
   onCalculate: () => void;
   calculating?: boolean;
+  /** Bắt đầu tính xếp xe chưa lưu từ tab "Xếp xe" (tính lại xe, đưa lại vào xe, đổi loại xe / chế độ). */
+  previewControls: PlanPreviewStarters;
+  /** Đang xem kết quả chưa lưu: chỉ xem, không tab "Đối chiếu" (nó đọc kế hoạch đang lưu). */
+  previewing?: boolean;
   /** Mở trình soạn xếp tay từ thanh công cụ xe. */
   onEditPlacements: () => void;
 }) {
-  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("loading"));
+  const [urlTab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("loading"));
+  const tab = previewing ? "loading" : urlTab;
   // Chưa tính lần nào: không có xe / kiện chưa xếp / đối chiếu để hiện (rule 12: tab không có dữ liệu thì ẩn) — chỉ một
   // ô trống mời tính xếp xe
   if (isPlanNotCalculated(plan))
@@ -74,16 +83,19 @@ export function PlanBody({
       {layouts && plan.vehicles.length > 0 && (
         <LayoutMetrics summary={summarizePlan(layouts, plan)} />
       )}
-      <PageTabs
-        tabs={[
-          { value: "loading", label: L.tabs.loading, count: plan.vehicles.length },
-          { value: "reconciliation", label: L.tabs.reconciliation },
-        ]}
-        value={tab}
-        onChange={(next) => void setTab(next)}
-        idPrefix="load-plan"
-        ariaLabel={L.tabsAria}
-      />
+      {/* Một tab thì không cần thanh tab: kết quả chưa lưu không có "Đối chiếu" */}
+      {!previewing && (
+        <PageTabs
+          tabs={[
+            { value: "loading", label: L.tabs.loading, count: plan.vehicles.length },
+            { value: "reconciliation", label: L.tabs.reconciliation },
+          ]}
+          value={tab}
+          onChange={(next) => void setTab(next)}
+          idPrefix="load-plan"
+          ariaLabel={L.tabsAria}
+        />
+      )}
       <div id={`load-plan-panel-${tab}`} role="tabpanel" aria-labelledby={`load-plan-tab-${tab}`}>
         {tab === "loading" ? (
           <LoadingTab
@@ -93,6 +105,8 @@ export function PlanBody({
             actions={actions}
             onNotice={onNotice}
             onAcknowledge={onAcknowledge}
+            previewControls={previewControls}
+            previewing={previewing}
             onEditPlacements={onEditPlacements}
           />
         ) : (

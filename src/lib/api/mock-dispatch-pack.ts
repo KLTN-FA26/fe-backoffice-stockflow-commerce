@@ -41,8 +41,8 @@ export function missingForPack(load: MockLoad): string[] {
 /** Chứng từ của bộ, theo thứ tự in: 02-VT từng đơn → biên bản → biên bản giao nhận từng lô → sơ đồ xếp. */
 function documentsOf(state: DispatchState, load: MockLoad) {
   const members = membersOf(state, load);
-  const orders = [...new Map(members.map((s) => [s.orderId, s.orderNumber])).entries()].sort((a, b) =>
-    a[1].localeCompare(b[1]),
+  const orders = [...new Map(members.map((s) => [s.orderId, s.orderNumber])).entries()].sort(
+    (a, b) => a[1].localeCompare(b[1]),
   );
   return [
     ...orders.map(([orderId, orderNumber]) => ({
@@ -53,7 +53,11 @@ function documentsOf(state: DispatchState, load: MockLoad) {
     { key: "MANIFEST", kind: "MANIFEST", refCode: load.code },
     ...[...members]
       .sort((a, b) => a.orderNumber.localeCompare(b.orderNumber) || a.code.localeCompare(b.code))
-      .map((s) => ({ key: `DELIVERY_NOTE:${s.shipmentId}`, kind: "DELIVERY_NOTE", refCode: s.code })),
+      .map((s) => ({
+        key: `DELIVERY_NOTE:${s.shipmentId}`,
+        kind: "DELIVERY_NOTE",
+        refCode: s.code,
+      })),
     { key: "LOADING_SHEET", kind: "LOADING_SHEET", refCode: load.code },
   ];
 }
@@ -74,7 +78,9 @@ export function packView(load: MockLoad) {
 /** Giữ chuỗi tối thiểu hợp lệ của một PDF một trang — đủ để mở khi chạy mock. */
 export function mockPdf(lines: readonly string[]): Blob {
   const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`).replace(/[^\x20-\x7e]/g, "?");
-  const body = lines.map((l, i) => `BT /F1 10 Tf 40 ${800 - i * 14} Td (${esc(l)}) Tj ET`).join("\n");
+  const body = lines
+    .map((l, i) => `BT /F1 10 Tf 40 ${800 - i * 14} Td (${esc(l)}) Tj ET`)
+    .join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
@@ -107,8 +113,10 @@ export function printPack(state: DispatchState, load: MockLoad): MockResponseSha
     return fail(409, "INVALID_LOAD_TRANSITION", `Load ${load.code} is ${load.status}`);
   if (membersOf(state, load).length === 0)
     return fail(409, "LOAD_EMPTY", `Load ${load.code} has no shipment on its manifest`);
-  if (!load.waybillNo) return fail(409, "LOAD_WAYBILL_MISSING", `Load ${load.code} has no waybill number`);
-  if (!load.driverName) return fail(409, "LOAD_DRIVER_MISSING", `Load ${load.code} has no driver name`);
+  if (!load.waybillNo)
+    return fail(409, "LOAD_WAYBILL_MISSING", `Load ${load.code} has no waybill number`);
+  if (!load.driverName)
+    return fail(409, "LOAD_DRIVER_MISSING", `Load ${load.code} has no driver name`);
   if (!load.vehiclePlate) return fail(409, "LOAD_PLATE_MISSING", `Load ${load.code} has no plate`);
   const pack: MockPack = {
     printId: crypto.randomUUID(),
@@ -167,7 +175,10 @@ export function scanPreview(state: DispatchState, load: MockLoad, code: string):
         inThisContext: placedHere,
         ...(placedHere ? {} : { loadCode: load.code }),
       };
-      if (upper === parcel.labelCode.toUpperCase() || upper === `${parcel.labelCode}-V1`.toUpperCase())
+      if (
+        upper === parcel.labelCode.toUpperCase() ||
+        upper === `${parcel.labelCode}-V1`.toUpperCase()
+      )
         return ok({ kind: "LABEL", scannedVersion: 1, current: true, ...base });
       if (upper.startsWith(`${parcel.labelCode}-V`.toUpperCase()))
         return ok({ kind: "LABEL", scannedVersion: 0, current: false, ...base });
@@ -190,7 +201,11 @@ export function removeShipments(
   if (load.status !== "VEHICLE_BOOKED")
     return fail(409, "INVALID_LOAD_TRANSITION", `Load ${load.code} is ${load.status}`);
   if (body.expectedVersion !== load.version)
-    return fail(409, "OPTIMISTIC_LOCK", `Load ${load.code} changed since version ${String(body.expectedVersion)}`);
+    return fail(
+      409,
+      "OPTIMISTIC_LOCK",
+      `Load ${load.code} changed since version ${String(body.expectedVersion)}`,
+    );
   if (ids.some((id) => !load.shipmentIds.includes(id)))
     return validationFailed("shipmentIds", "a shipment is not on the manifest");
   if (ids.length >= load.shipmentIds.length)
