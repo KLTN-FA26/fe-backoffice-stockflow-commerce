@@ -43,7 +43,11 @@ import {
 import { handover, recordOutcome } from "./mock-dispatch-handover";
 import { scan, unscan } from "./mock-dispatch-rules";
 import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
-import { registerAttachedFilesMockRoutes } from "./mock-routes-dispatch-files";
+import {
+  keepOutcomeEvidence,
+  outcomeEvidenceError,
+  registerAttachedFilesMockRoutes,
+} from "./mock-routes-dispatch-files";
 import { getDispatchState } from "./mock-dispatch-store";
 import {
   IMPORT_TEMPLATE,
@@ -200,15 +204,44 @@ function registerShipmentRoutes(): void {
     // 09 BR-02: endpoint cần delivery-outcomes:UPDATE; ĐÃ GIAO / THẤT BẠI cần thêm :APPROVE
     if (!actor.can(OUTCOME.update)) return forbidden();
     if (body.outcome !== "RETURNED" && !actor.can(OUTCOME.approve)) return forbidden();
-    return withShipment(config, (state, shipment) => recordOutcome(state, shipment, body));
+    // Chốt 04/12/2026: ĐÃ GIAO bắt buộc 1–5 file bằng chứng, kết quả khác không kèm file
+    const id = routeParam(config, "id");
+    const ids = body.evidenceUploadIds;
+    if (body.outcome === "DELIVERED") {
+      const refused = outcomeEvidenceError(id, ids);
+      if (refused) return refused;
+    } else if (Array.isArray(ids) && ids.length > 0) {
+      return fail(400, "VALIDATION_FAILED", "Only a delivery takes evidence files", [
+        { field: "evidenceUploadIds", message: "only with DELIVERED" },
+      ]);
+    }
+    const answer = await withShipment(config, (state, shipment) =>
+      recordOutcome(state, shipment, body),
+    );
+    if (body.outcome === "DELIVERED" && answer.status < 300)
+      await keepOutcomeEvidence(id, (ids as unknown[]).map(String), actor.userId);
+    return answer;
   });
 
   // Docs 09 §4.3 bước 5 (E17): sửa tay ĐÃ GIAO ↔ GIAO THẤT BẠI; audit r3 EINV-1 `undoneDeliveredAt`
   registerMockRoute("POST", `${SHIPMENTS}/:id/delivery-outcome-correction`, async (config) => {
     const body = parseJsonBody(config.data);
-    if (!(await currentActor()).can(FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update))
-      return forbidden();
-    return withShipment(config, (state, shipment) => correctOutcome(state, shipment, body));
+    const actor = await currentActor();
+    if (!actor.can(FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update)) return forbidden();
+    // Chốt 04/12/2026: mỗi lần sửa, cả hai chiều, bắt buộc 1–5 file bằng chứng
+    const id = routeParam(config, "id");
+    const refused = outcomeEvidenceError(id, body.evidenceUploadIds);
+    if (refused) return refused;
+    const answer = await withShipment(config, (state, shipment) =>
+      correctOutcome(state, shipment, body),
+    );
+    if (answer.status < 300)
+      await keepOutcomeEvidence(
+        id,
+        (body.evidenceUploadIds as unknown[]).map(String),
+        actor.userId,
+      );
+    return answer;
   });
 }
 

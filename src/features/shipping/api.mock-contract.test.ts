@@ -27,6 +27,7 @@ import {
   beManifestSchema,
 } from "./load-schemas";
 import { beCarrierPageSchema, beShipmentPageSchema, beShipmentSchema } from "./schemas";
+import { mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -927,7 +928,12 @@ describe("mock kết quả giao (fulfillment-delivery-outcomes)", () => {
     ).toBe("VALIDATION_FAILED");
     expect(
       beShipmentSchema.parse(
-        (await outcome(handed?.shipmentId ?? "", { outcome: "DELIVERED" })).data,
+        (
+          await outcome(handed?.shipmentId ?? "", {
+            outcome: "DELIVERED",
+            evidenceUploadIds: await mockEvidence(call, handed?.shipmentId ?? ""),
+          })
+        ).data,
       ).shipment.status,
     ).toBe("DELIVERED");
     // Đã giao rồi không quay lại thất bại

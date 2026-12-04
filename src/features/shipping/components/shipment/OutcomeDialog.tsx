@@ -10,12 +10,14 @@ import { useDeliveryTimeInput } from "@/features/shipping/useDeliveryTimeInput";
 import { shippingErrorMessage } from "@/features/shipping/errors";
 import { deliveryOutcomeInputSchema } from "@/features/shipping/input-schemas";
 import { useRecordDeliveryOutcome } from "@/features/shipping/shipment-mutations";
+import { useOutcomeEvidence } from "@/features/shipping/useOutcomeEvidence";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { DeliveryTimeField } from "./DeliveryTimeField";
 import { FailureNoteField } from "./FailureNoteField";
 import { FailureReasonField } from "./FailureReasonField";
+import { OutcomeEvidenceField } from "./OutcomeEvidenceField";
 import { OutcomeSummary } from "./OutcomeSummary";
 
 import type { DeliveryOutcome } from "@/constants";
@@ -34,9 +36,9 @@ interface OutcomeDialogProps {
 }
 
 /**
- * Ghi nhận kết quả hãng báo lại (docs 09 §4.3, BR-02): đã giao (kèm thời điểm giao hãng báo — ngày lập hoá đơn nháp) /
- * giao thất bại (bắt buộc lý do; "Lý do khác" bắt buộc ghi chú) / hàng hoàn về kho. Ghi chú chỉ nhân viên xem. Mỗi lần
- * ghi nhận lưu người thực hiện và thời điểm (BE).
+ * Ghi nhận kết quả hãng báo lại (docs 09 §4.3, BR-02): đã giao (kèm thời điểm giao hãng báo — ngày lập hoá đơn nháp — và
+ * bắt buộc 1–5 file bằng chứng, ✅ chốt lại 04/12/2026) / giao thất bại (bắt buộc lý do; "Lý do khác" bắt buộc ghi chú) /
+ * hàng hoàn về kho. Ghi chú chỉ nhân viên xem. Mỗi lần ghi nhận lưu người thực hiện và thời điểm (BE).
  */
 export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
   const { shipment } = data;
@@ -45,6 +47,7 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const delivered = outcome === "DELIVERED";
   const time = useDeliveryTimeInput(shipment.handedOverAt, delivered);
+  const evidence = useOutcomeEvidence(shipment.shipmentId, "outcome");
   const form = useForm<DeliveryOutcomeFormInput, unknown, DeliveryOutcomeValues>({
     resolver: zodResolver(deliveryOutcomeInputSchema),
     mode: "onChange",
@@ -72,6 +75,7 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
         values: {
           ...values,
           deliveredAt: time.toSend(),
+          ...(delivered && { evidenceUploadIds: evidence.uploadIds }),
         },
       },
       {
@@ -95,7 +99,7 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
         // Chỉ "hàng hoàn về kho" còn câu mở: nó nêu hậu quả không sửa lại được cho đơn và tiền
         description={outcome === "RETURNED" ? D.RETURNED.description : undefined}
         submitLabel={D.confirm}
-        canSubmit={form.formState.isValid && !time.problem}
+        canSubmit={form.formState.isValid && !time.problem && (!delivered || evidence.ready)}
         isPending={record.isPending}
         error={serverError}
         onSubmit={() => void submit()}
@@ -115,6 +119,7 @@ export function OutcomeDialog({ data, outcome, onClose }: OutcomeDialogProps) {
               error={time.problem}
             />
           )}
+          {delivered && <OutcomeEvidenceField evidence={evidence} />}
           {/* Chỉ lần giao THẤT BẠI có lý do + ghi chú: BE không lưu ghi chú của kết quả khác */}
           {failed && (
             <>

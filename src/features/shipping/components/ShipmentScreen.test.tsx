@@ -8,6 +8,8 @@ import {
   SHIPPING_ERROR_MESSAGES as ERR,
   UI_LABELS,
 } from "@/constants";
+import { OUTCOME_EVIDENCE_LABELS } from "@/constants/labels-shipping-evidence";
+import { SHIPPING_FILE_LABELS } from "@/constants/shipping-files";
 import { ApiError } from "@/lib/api/error";
 import { typeDateTime } from "@/test/date-picker";
 
@@ -24,6 +26,12 @@ import type { TestActor } from "../__fixtures__/render";
 import type { Shipment, ShipmentRow } from "../types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// Bằng chứng của kết quả giao (chốt 04/12/2026): bước tải thẳng lên kho có test riêng; ở đây chỉ cần một uploadId
+vi.mock("../outcome-evidence-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../outcome-evidence-api")>()),
+  uploadOutcomeEvidence: vi.fn(async ({ file }: { file: File }) => `up-${file.name}`),
+  listOutcomeCorrections: vi.fn(async () => []),
+}));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -31,6 +39,14 @@ const PATH = "/fulfillment/shipments/shp-1";
 const L = UI_LABELS.shipping.shipment;
 const O = L.outcomeDialog;
 const C = L.correction;
+const EVIDENCE = ["up-bien-ban.pdf"];
+
+/** Tải một file bằng chứng trong hộp thoại (bắt buộc khi ghi nhận đã giao và khi sửa kết quả — chốt 04/12/2026). */
+async function attachEvidence(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  const input = within(dialog).getByLabelText(SHIPPING_FILE_LABELS.pod.upload);
+  await user.upload(input, new File(["%PDF"], "bien-ban.pdf", { type: "application/pdf" }));
+  expect(await within(dialog).findByText(OUTCOME_EVIDENCE_LABELS.uploaded)).toBeInTheDocument();
+}
 
 const shipment = (patch: Partial<ShipmentRow> = {}): Shipment => apiShipment(patch);
 
@@ -212,14 +228,32 @@ describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
     const { post } = renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
     await clickAction(user, L.outcomeAction.DELIVERED);
     const dialog = screen.getByRole("dialog");
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: O.confirm }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`${PATH}/delivery-outcome`, {
         outcome: "DELIVERED",
         failureReason: undefined,
         note: undefined,
+        evidenceUploadIds: EVIDENCE,
       }),
     );
+  });
+
+  it("đã giao (chốt 04/12/2026): chưa tải file bằng chứng thì không xác nhận được; xoá file thì khoá lại", async () => {
+    const user = userEvent.setup();
+    const { post } = renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
+    await clickAction(user, L.outcomeAction.DELIVERED);
+    const dialog = screen.getByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: O.confirm });
+    expect(confirm).toBeDisabled();
+    await attachEvidence(user, dialog);
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(
+      within(dialog).getByRole("button", { name: OUTCOME_EVIDENCE_LABELS.remove("bien-ban.pdf") }),
+    );
+    expect(confirm).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("giao thất bại: bắt buộc lý do; 'Lý do khác' bắt buộc ghi chú; gửi đúng body", async () => {
@@ -250,6 +284,7 @@ describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
     });
     await clickAction(user, L.outcomeAction.DELIVERED);
     const dialog = screen.getByRole("dialog");
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: O.confirm }));
     expect(await within(dialog).findByText(ERR.SHIPMENT_STATE_CONFLICT)).toBeInTheDocument();
   });
@@ -343,6 +378,7 @@ describe("ShipmentScreen — thời điểm giao khi ghi tay (docs 09 §4.3 bư�
 
   it("không đụng vào ô → không gửi deliveredAt (BE lấy lúc ghi nhận)", async () => {
     const { user, dialog, post } = await openDelivered();
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: O.confirm }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0]?.[1]).not.toHaveProperty("deliveredAt", expect.any(String));
@@ -351,6 +387,7 @@ describe("ShipmentScreen — thời điểm giao khi ghi tay (docs 09 §4.3 bư�
   it("nhập giờ hãng báo → gửi Instant ISO của giờ Việt Nam", async () => {
     const { user, dialog, post, time } = await openDelivered();
     await typeDateTime(user, time, "2026-10-22T09:15");
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: O.confirm }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`${PATH}/delivery-outcome`, {
@@ -358,6 +395,7 @@ describe("ShipmentScreen — thời điểm giao khi ghi tay (docs 09 §4.3 bư�
         failureReason: undefined,
         note: undefined,
         deliveredAt: "2026-10-22T02:15:00.000Z",
+        evidenceUploadIds: EVIDENCE,
       }),
     );
   });
@@ -393,6 +431,7 @@ describe("ShipmentScreen — thời điểm giao khi ghi tay (docs 09 §4.3 bư�
     });
     await clickAction(user, L.outcomeAction.DELIVERED);
     const dialog = screen.getByRole("dialog");
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: O.confirm }));
     expect(
       await within(dialog).findByText(ERR.SHIPMENT_DELIVERY_TIME_BEFORE_HANDOVER),
@@ -456,6 +495,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
     await user.click(within(dialog).getByRole("radio", { name: "Thất lạc hàng" }));
     await waitFor(() => expect(save).toBeDisabled());
     await user.type(within(dialog).getByLabelText(new RegExp(C.reason)), "Khách báo chưa nhận");
+    await attachEvidence(user, dialog);
     await waitFor(() => expect(save).toBeEnabled());
     expect(within(dialog).getByText(C.invoiceNote)).toBeInTheDocument();
     await user.click(save);
@@ -466,6 +506,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
         note: undefined,
         reason: "Khách báo chưa nhận",
         deliveredAt: undefined,
+        evidenceUploadIds: EVIDENCE,
       }),
     );
   });
@@ -481,6 +522,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
     await typeDateTime(user, within(dialog).getByLabelText(O.deliveredAt), "2026-10-22T09:15");
     expect(save).toBeDisabled();
     await user.type(within(dialog).getByLabelText(new RegExp(C.reason)), "Tìm thấy ở lễ tân");
+    await attachEvidence(user, dialog);
     await waitFor(() => expect(save).toBeEnabled());
     await user.click(save);
     await waitFor(() =>
@@ -490,6 +532,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
         note: undefined,
         reason: "Tìm thấy ở lễ tân",
         deliveredAt: "2026-10-22T02:15:00.000Z",
+        evidenceUploadIds: EVIDENCE,
       }),
     );
   });
@@ -512,6 +555,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
         within(dialog).getByLabelText(new RegExp(C.reason)),
         "Khách xác nhận đã nhận",
       );
+      await attachEvidence(user, dialog);
       await user.click(within(dialog).getByRole("button", { name: C.submit }));
       await waitFor(() =>
         expect(post).toHaveBeenCalledWith(
@@ -533,6 +577,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
       expect(within(dialog).getByText(C.otherDayWarning)).toBeInTheDocument();
       expect(C.otherDayWarning).toContain("hoá đơn cũ bị giảm về 0 và lập hoá đơn mới");
       await user.type(within(dialog).getByLabelText(new RegExp(C.reason)), "Giao lại hôm sau");
+      await attachEvidence(user, dialog);
       await user.click(within(dialog).getByRole("button", { name: C.submit }));
       await waitFor(() =>
         expect(post).toHaveBeenCalledWith(
@@ -570,6 +615,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
     await clickAction(user, C.action);
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText(new RegExp(C.reason)), "Nhầm kết quả");
+    await attachEvidence(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: C.submit }));
     expect(await within(dialog).findByText(ERR.ORDER_DELIVERY_NOT_CORRECTABLE)).toBeInTheDocument();
   });

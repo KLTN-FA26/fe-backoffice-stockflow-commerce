@@ -13,6 +13,7 @@ import {
 import { useDeliveryTimeInput } from "@/features/shipping/useDeliveryTimeInput";
 import { shippingErrorMessage } from "@/features/shipping/errors";
 import { useCorrectDeliveryOutcome } from "@/features/shipping/shipment-mutations";
+import { useOutcomeEvidence } from "@/features/shipping/useOutcomeEvidence";
 import { Alert } from "@/components/shared/Alert";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
@@ -22,6 +23,7 @@ import { CorrectionReasonField } from "./CorrectionReasonField";
 import { DeliveryTimeField } from "./DeliveryTimeField";
 import { FailureNoteField } from "./FailureNoteField";
 import { FailureReasonField } from "./FailureReasonField";
+import { OutcomeEvidenceField } from "./OutcomeEvidenceField";
 import { OutcomeSummary } from "./OutcomeSummary";
 
 import type {
@@ -34,17 +36,17 @@ const C = UI_LABELS.shipping.shipment.correction;
 const D = UI_LABELS.shipping.shipment.outcomeDialog;
 
 /**
- * Sửa tay kết quả giao khi hãng báo sai (docs 09 §4.3 bước 5, E17): ĐÃ GIAO ↔ GIAO THẤT BẠI, lý do sửa bắt buộc. Sửa
- * thành giao thất bại thì chọn lý do (+ ghi chú nếu "Lý do khác"); sửa thành đã giao thì có thể nhập thời điểm giao.
- * Đơn đã hoàn tất, lô giao cả đơn… do BE từ chối (409) và hiện ngay trong hộp thoại.
+ * Sửa tay kết quả giao khi hãng báo sai (docs 09 §4.3 bước 5, E17): ĐÃ GIAO ↔ GIAO THẤT BẠI; lý do và 1–5 file bằng
+ * chứng bắt buộc cả hai chiều (chốt 04/12/2026). Thất bại: lý do (+ ghi chú nếu "Lý do khác"); đã giao: thời điểm giao,
+ * điền sẵn lần giao bị sửa (audit r3 EINV-1, `undoneDeliveredAt`). BE từ chối (409) thì hiện ngay trong hộp thoại.
  */
 export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: () => void }) {
   const { shipment } = data;
   const target = correctionTarget(shipment.status) ?? "DELIVERED";
   const toFailed = target === "DELIVERY_FAILED";
   const correct = useCorrectDeliveryOutcome({ onSuccess: onClose });
+  const evidence = useOutcomeEvidence(shipment.shipmentId, "correction");
   const [serverError, setServerError] = useState<string | null>(null);
-  // Audit r3 EINV-1: sửa ngược về "đã giao" điền sẵn lần giao bị sửa (BE `undoneDeliveredAt`)
   const time = useDeliveryTimeInput(shipment.handedOverAt, !toFailed, data.undoneDeliveredAt);
   const form = useForm<DeliveryCorrectionFormInput, unknown, DeliveryCorrectionValues>({
     resolver: zodResolver(deliveryCorrectionInputSchema),
@@ -70,10 +72,7 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
     correct.mutate(
       {
         shipmentId: shipment.shipmentId,
-        values: {
-          ...values,
-          deliveredAt: time.toSend(),
-        },
+        values: { ...values, deliveredAt: time.toSend(), evidenceUploadIds: evidence.uploadIds },
       },
       {
         onError: (error) => {
@@ -94,7 +93,7 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
       <FormDialogBody
         title={`${C.title} · ${shipment.code}`}
         submitLabel={C.submit}
-        canSubmit={form.formState.isValid && !time.problem}
+        canSubmit={form.formState.isValid && !time.problem && evidence.ready}
         isPending={correct.isPending}
         error={serverError}
         onSubmit={() => void submit()}
@@ -137,6 +136,7 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
             />
           )}
           {time.otherDay && <Alert tone="warning">{C.otherDayWarning}</Alert>}
+          <OutcomeEvidenceField evidence={evidence} correction />
           <CorrectionReasonField
             register={form.register("reason")}
             length={reasonText.length}

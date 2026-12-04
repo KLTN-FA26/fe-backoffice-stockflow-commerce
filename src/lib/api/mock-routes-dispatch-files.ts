@@ -10,6 +10,7 @@
  */
 
 import {
+  FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS,
 } from "@/constants";
@@ -23,6 +24,7 @@ import { parseJsonBody } from "./mock-routes-purchase-orders-store";
 import { loadMockStaffNames, mockStaffName } from "./mock-display-names";
 
 import type { AxiosRequestConfig } from "axios";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { ShippingFileKind } from "@/constants/shipping-files";
 import type { MockResponseShape } from "./mock-route-utils";
 
@@ -110,6 +112,49 @@ async function ownerError(
   return null;
 }
 
+/** Bước 1 (khai báo file → slot PUT), dùng chung cho file đính kèm và bằng chứng của kết quả giao. */
+function declareUpload(
+  kind: ShippingFileKind,
+  id: string,
+  body: Record<string, unknown>,
+): MockResponseShape {
+  const fileName = typeof body.fileName === "string" ? body.fileName : "";
+  const contentType = typeof body.contentType === "string" ? body.contentType : "";
+  const sizeBytes = typeof body.sizeBytes === "number" ? body.sizeBytes : 0;
+  // `UploadSlotRequest`: @NotBlank fileName ≤ 255, @NotBlank contentType, @Positive sizeBytes, sha256 hex thường 64
+  if (!fileName || fileName.length > 255)
+    return fail(400, "VALIDATION_FAILED", "fileName is required", [
+      { field: "fileName", message: "required" },
+    ]);
+  if (!contentType || !(sizeBytes > 0) || !/^[0-9a-f]{64}$/.test(String(body.sha256)))
+    return fail(400, "VALIDATION_FAILED", "Invalid declaration");
+  // `FileCategory.DOCUMENT`: PDF / Word / Excel / JPEG / PNG ≤ 25 MB (cả POD: lọc PDF / ảnh ở bước gắn)
+  if (!(SHIPPING_FILE_RULES.waybill.contentTypes as readonly string[]).includes(contentType))
+    return fail(415, "UNSUPPORTED_MEDIA_TYPE", "This file type is not accepted");
+  if (sizeBytes > SHIPPING_FILE_MAX_BYTES)
+    return fail(413, "PAYLOAD_TOO_LARGE", "The uploaded file is too large");
+  const uploadId = crypto.randomUUID();
+  uploads.set(uploadId, {
+    kind,
+    ownerId: id,
+    fileName,
+    contentType,
+    sizeBytes,
+    received: null,
+    attachedAs: null,
+  });
+  return ok(
+    {
+      uploadId,
+      method: "PUT",
+      url: `/__mock-storage/shipping/${uploadId}`,
+      headers: { "Content-Type": contentType },
+      expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+    },
+    201,
+  );
+}
+
 const uploadPermission = (kind: ShippingFileKind) =>
   kind === "waybill" ? FULFILLMENT_DISPATCH_PERMISSIONS.update : OUTCOME.update;
 
@@ -127,42 +172,7 @@ function registerKind(kind: ShippingFileKind, base: string): void {
     const id = ownerOf(config);
     const refused = await ownerError(kind, id, true);
     if (refused) return refused;
-    const body = parseJsonBody(config.data);
-    const fileName = typeof body.fileName === "string" ? body.fileName : "";
-    const contentType = typeof body.contentType === "string" ? body.contentType : "";
-    const sizeBytes = typeof body.sizeBytes === "number" ? body.sizeBytes : 0;
-    // `UploadSlotRequest`: @NotBlank fileName ≤ 255, @NotBlank contentType, @Positive sizeBytes, sha256 hex thường 64
-    if (!fileName || fileName.length > 255)
-      return fail(400, "VALIDATION_FAILED", "fileName is required", [
-        { field: "fileName", message: "required" },
-      ]);
-    if (!contentType || !(sizeBytes > 0) || !/^[0-9a-f]{64}$/.test(String(body.sha256)))
-      return fail(400, "VALIDATION_FAILED", "Invalid declaration");
-    // `FileCategory.DOCUMENT`: PDF / Word / Excel / JPEG / PNG ≤ 25 MB (cả POD: lọc PDF / ảnh ở bước gắn)
-    if (!(SHIPPING_FILE_RULES.waybill.contentTypes as readonly string[]).includes(contentType))
-      return fail(415, "UNSUPPORTED_MEDIA_TYPE", "This file type is not accepted");
-    if (sizeBytes > SHIPPING_FILE_MAX_BYTES)
-      return fail(413, "PAYLOAD_TOO_LARGE", "The uploaded file is too large");
-    const uploadId = crypto.randomUUID();
-    uploads.set(uploadId, {
-      kind,
-      ownerId: id,
-      fileName,
-      contentType,
-      sizeBytes,
-      received: null,
-      attachedAs: null,
-    });
-    return ok(
-      {
-        uploadId,
-        method: "PUT",
-        url: `/__mock-storage/shipping/${uploadId}`,
-        headers: { "Content-Type": contentType },
-        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
-      },
-      201,
-    );
+    return declareUpload(kind, id, parseJsonBody(config.data));
   });
 
   // Bước 3: gắn file đã tải lên kho; cùng uploadId gửi lại trả cùng file
@@ -215,10 +225,76 @@ function registerKind(kind: ShippingFileKind, base: string): void {
   });
 }
 
+const EVIDENCE_MAX = 5;
+const EVIDENCE_STATUSES = new Set(["HANDED_OVER", "DELIVERY_FAILED", "DELIVERED"]);
+
+/**
+ * Bằng chứng của kết quả giao (✅ chốt lại 04/12/2026; BE `DeliveryOutcomeEvidence`): 1–5 `uploadId` đã tải lên kho cho
+ * đúng lô, PDF / ảnh. Trả lỗi 400 như BE, hoặc `null` nếu hợp lệ. Gọi TRƯỚC khi đổi trạng thái lô.
+ */
+export function outcomeEvidenceError(shipmentId: string, ids: unknown): MockResponseShape | null {
+  const list = Array.isArray(ids) ? ids.map(String) : [];
+  const invalid = (message: string) =>
+    fail(400, "VALIDATION_FAILED", message, [{ field: "evidenceUploadIds", message }]);
+  if (list.length === 0) return invalid("at least one PDF or image proving the outcome");
+  if (list.length > EVIDENCE_MAX || new Set(list).size !== list.length)
+    return invalid("1-5 distinct files");
+  const bad = list.some((id) => {
+    const upload = uploads.get(id);
+    return (
+      !upload?.received ||
+      upload.ownerId !== shipmentId ||
+      !(SHIPPING_FILE_RULES.pod.contentTypes as readonly string[]).includes(upload.contentType)
+    );
+  });
+  return bad ? invalid("a PDF or an image uploaded for this shipment") : null;
+}
+
+/** Giữ các file bằng chứng đã kiểm làm biên bản giao nhận của lô (mock không tách file của lần sửa sang giao thất bại). */
+export async function keepOutcomeEvidence(shipmentId: string, ids: string[], userId: string) {
+  const name = await uploaderName(userId);
+  for (const id of ids) {
+    const upload = uploads.get(id);
+    if (!upload?.received) continue;
+    const file: MockAttachedFile = {
+      fileId: crypto.randomUUID(),
+      ownerId: shipmentId,
+      fileName: upload.fileName,
+      contentType: upload.contentType,
+      sizeBytes: upload.sizeBytes,
+      uploadedBy: userId,
+      uploadedByName: name,
+      uploadedAt: new Date().toISOString(),
+      blob: upload.received,
+    };
+    files.set(key("pod", shipmentId), [...(files.get(key("pod", shipmentId)) ?? []), file]);
+    upload.attachedAs = file.fileId;
+  }
+}
+
+function registerOutcomeEvidence(path: string, permission: PermissionCode): void {
+  registerMockRoute("POST", `${SHIPMENTS}/:id/${path}/uploads`, async (config) => {
+    if (!(await currentActor()).can(permission)) return forbidden();
+    const id = routeParam(config, "id");
+    const shipment = (await getDispatchState()).shipments.get(id);
+    if (!shipment) return fail(404, "SHIPMENT_NOT_FOUND", "Shipment not found");
+    if (!EVIDENCE_STATUSES.has(shipment.status))
+      return fail(409, "SHIPMENT_STATE_CONFLICT", "Evidence is uploaded once it left");
+    return declareUpload("pod", id, parseJsonBody(config.data));
+  });
+}
+
 /** Mock dùng tên đường dẫn riêng (`/__mock-storage/shipping/`) để không đụng "kho" của tệp bằng chứng dời cửa sổ giao. */
 export function registerAttachedFilesMockRoutes(): void {
   registerKind("waybill", `${LOADS}/:id/waybill-files`);
   registerKind("pod", `${SHIPMENTS}/:id/pod-files`);
+  registerOutcomeEvidence("delivery-outcome", OUTCOME.update);
+  registerOutcomeEvidence(
+    "delivery-outcome-correction",
+    FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update,
+  );
+  // Lịch sử sửa kết quả kèm file: mock không lưu lần sửa riêng
+  registerMockRoute("GET", `${SHIPMENTS}/:id/delivery-outcome-corrections`, () => ok([]));
   // Kho đối tượng: nhận byte đúng khai báo (URL ký sẵn, không xác thực)
   registerMockRoute("PUT", "/__mock-storage/shipping/:uploadId", async (config) => {
     const upload = uploads.get(routeParam(config, "uploadId"));
