@@ -3,8 +3,10 @@ import { CUSTOMER_PROJECTS_API } from "@/constants/customer-projects";
 
 import { registerMockRoute } from "./mock-adapter";
 import { chatError, guard, isError } from "./mock-chat-http";
+import { mockXanhPreviewUrl } from "./mock-chat-seed-projects-data";
 import { findMockCustomer } from "./mock-customer-store";
 import { MOCK_DESIGN_PROJECTS } from "./mock-quote-project";
+import { XANH_SKU } from "./mock-quote-seed";
 import { ok } from "./mock-route-utils";
 import { mockProjectRequests } from "./mock-routes-project-quote-requests";
 
@@ -34,7 +36,7 @@ export function registerCustomerProjectsMockRoutes() {
               id: d.designId,
               name: d.designName,
               customerSku: d.customerSku,
-              previewUrl: null,
+              previewUrl: d.customerSku === XANH_SKU ? mockXanhPreviewUrl() : null,
               productName: null,
               variantName: null,
               unitsPerCarton: null,

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Ly logo xanh — mặt chính (ảnh mock)">
+  <rect x="34" y="14" width="52" height="8" rx="3" fill="#C5CAD1"/>
+  <path d="M30 24 H90 L82 108 H38 Z" fill="#FFFFFF" stroke="#C5CAD1" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="60" cy="62" r="17" fill="#1E88E5"/>
+  <path d="M51 62 l6 6 l12 -13" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

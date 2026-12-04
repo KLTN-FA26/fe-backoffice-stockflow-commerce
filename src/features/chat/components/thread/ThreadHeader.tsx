@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, PanelRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CHAT_THREAD_LABELS, CHAT_WAITING_FOR_LABELS } from "@/constants/labels-chat-workspace";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { conversationProjectName } from "../../project-selectors";
 import { shortCustomerName, shortName, statusChip } from "../../selectors-workspace";
 import { ChatStatusPill } from "../ChatStatusPill";
+import { QuickQuotePicker, useCanQuickQuote } from "../projects/QuickQuotePicker";
 import { ThreadMoreMenu } from "./ThreadMoreMenu";
 
 import type { ConversationActions } from "../../actions";
@@ -38,6 +40,7 @@ export function ThreadHeader({
   state,
   meId,
   claimBlocked,
+  quoteAllowed,
   onShowContext,
 }: {
   conversation: ChatConversation;
@@ -46,9 +49,13 @@ export function ThreadHeader({
   meId: string | null;
   /** BR-S05: the customer is someone else's — "Nhận hội thoại" is off, with the reason as its title. */
   claimBlocked: string | null;
+  /** `quoteGateOf(...).allowed` — the quick quote also needs its three permissions (`useCanQuickQuote`). */
+  quoteAllowed: boolean;
   onShowContext: () => void;
 }) {
   const chip = statusChip(conversation, meId);
+  const canQuote = useCanQuickQuote(quoteAllowed);
+  const [quoteOpen, setQuoteOpen] = useState(false);
   // Back to the list as it was filtered (its filters live on the URL)
   const search = useSearchParams().toString();
   const waitingName = conversation.waitingFor?.name;
@@ -82,6 +89,14 @@ export function ThreadHeader({
         >
           {conversationProjectName(conversation)}
         </h2>
+        {/* Wide pane: a header button like "Chuyển Sale"; narrow pane: an item of the ⋯ menu (same dialog) */}
+        <QuickQuotePicker
+          conversation={conversation}
+          allowed={quoteAllowed}
+          open={quoteOpen}
+          onOpenChange={setQuoteOpen}
+          className={`${ACTION} hidden @3xl/pane:inline-flex`}
+        />
         {(actions.transfer || actions.assign) && (
           <Button
             variant="outline"
@@ -102,7 +117,12 @@ export function ThreadHeader({
             {primary.label}
           </Button>
         )}
-        <ThreadMoreMenu actions={actions} state={state} primary={primary?.label ?? null} />
+        <ThreadMoreMenu
+          actions={actions}
+          state={state}
+          primary={primary?.label ?? null}
+          onQuickQuote={canQuote ? () => setQuoteOpen(true) : null}
+        />
         <Button
           variant="ghost"
           size="icon-sm"

@@ -26,13 +26,18 @@ export function parseQuickQuote(raw: string | null): QuickQuote | undefined {
   }
 }
 
-export function quickQuoteDesigns(
-  projects: readonly {
-    id: string;
-    approvedDesigns: readonly { id: string; name: string; customerSku: string | null }[];
-  }[],
+/** A design the quick quote can list; `previewUrl` (signed link) shows what is being quoted. */
+interface QuickQuoteDesign {
+  id: string;
+  name: string;
+  customerSku: string | null;
+  previewUrl?: string | null;
+}
+
+export function quickQuoteDesigns<D extends QuickQuoteDesign>(
+  projects: readonly { id: string; approvedDesigns: readonly D[] }[],
   projectId: string,
-) {
+): D[] {
   return (
     projects
       .find((project) => project.id === projectId)

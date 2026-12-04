@@ -43,8 +43,12 @@ export const CHAT_PROJECT_LABELS = {
     validUntil: (date: string) => `hiệu lực đến ${date}`,
   },
   quick: "Lập báo giá nhanh",
-  designs: "Thiết kế / SKU đã duyệt",
+  /** Visible text of the thread-header button; its accessible name stays `quick` (cards also say "Lập báo giá"). */
+  quickShort: "Lập báo giá",
+  /** Dialog description — kept to a few words. */
+  quickHint: "Nhập số thùng",
   cartons: "Số thùng",
+  noPreview: "Chưa có ảnh xem trước",
   noDesigns: "Dự án chưa có thiết kế đã duyệt kèm SKU.",
   pickFirst: "Chọn một dự án của khách để thấy các thiết kế đã duyệt.",
   noProjects:
