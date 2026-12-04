@@ -15,6 +15,7 @@
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { findWf02Order, wf02OrderHistory, wf02OrderResponse } from "./mock-contract-orders";
+import { withAmendmentMoneyFor } from "./mock-order-amendments";
 import { flowOfMockOrder, flowOfWf02, mockReleaseReadiness, withFlow } from "./mock-order-flow";
 import { registerOrderCancellationRequestMockRoutes } from "./mock-routes-order-cancellation-requests";
 import { registerOrderCompletionHoldMockRoutes } from "./mock-routes-order-completion-holds";
@@ -281,7 +282,10 @@ function registerReadRoutes(): void {
     const order = await findOrder(idParam(config));
     // Đơn WF-02 (báo giá → hợp đồng, đặt theo thùng) có store riêng — mock-data không có đơn theo thùng
     const wf02 = order ? undefined : findWf02Order(idParam(config));
-    if (wf02) return ok(await withFlow(wf02OrderResponse(wf02), flowOfWf02(wf02)));
+    if (wf02)
+      return ok(
+        await withFlow(await withAmendmentMoneyFor(wf02OrderResponse(wf02)), flowOfWf02(wf02)),
+      );
     if (!order) return notFound();
     return ok({
       ...toOrderResponse(order),

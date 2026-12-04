@@ -36,6 +36,8 @@ interface InputComboboxProps {
   describedBy?: string;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Cho phép picker mở danh sách khi bấm vào thân ô. */
+  openOnClick?: boolean;
   /** Chữ mono khi đã chọn (mã SKU…). */
   mono?: boolean;
   /** Có thì hiện nút ✕ bên phải khi đang giữ một giá trị — bấm xoá giá trị (caller đặt lại state về rỗng). */
@@ -87,6 +89,7 @@ function ComboboxField({
   describedBy,
   disabled,
   autoFocus,
+  openOnClick = false,
   mono,
   onClear,
   onBlur,
@@ -182,6 +185,15 @@ function ComboboxField({
       <PopoverAnchor asChild>
         <div
           ref={anchorRef}
+          onClick={(event) => {
+            if (
+              openOnClick &&
+              !(event.target instanceof Element && event.target.closest("button"))
+            ) {
+              inputRef.current?.focus();
+              openFromButton();
+            }
+          }}
           className={cn(
             "bg-bg-surface relative flex h-8 w-full items-center rounded-(--field-radius) border transition-colors",
             "has-disabled:bg-bg-muted has-disabled:cursor-not-allowed",

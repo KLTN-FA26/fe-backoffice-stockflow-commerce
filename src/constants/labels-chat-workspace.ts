@@ -119,7 +119,6 @@ export const CHAT_THREAD_LABELS = {
   escalate: "Chuyển quản lý…",
   snooze: "Nhắc tôi sau…",
   unsnooze: "Bỏ hẹn nhắc",
-  merge: "Gộp vào…",
   reopen: "Mở lại",
   resume: "Tiếp tục trao đổi",
   attach: "Gắn chứng từ…",
@@ -211,6 +210,7 @@ export const CHAT_EVENT_TYPES = [
   "INTERNAL_REQUEST_OPENED",
   "INTERNAL_REQUEST_ANSWERED",
   "INTERNAL_REQUEST_WITHDRAWN",
+  "MESSAGE_MOVED",
 ] as const;
 export type ChatEventType = (typeof CHAT_EVENT_TYPES)[number];
 
@@ -234,4 +234,8 @@ export const CHAT_EVENT_LABELS = {
   INTERNAL_REQUEST_ANSWERED: (actor: string) => `${actor} đã trả lời câu hỏi nội bộ`,
   INTERNAL_REQUEST_WITHDRAWN: (actor: string, target: string | null) =>
     target ? `${actor} rút câu hỏi gửi ${target}` : `${actor} rút câu hỏi nội bộ`,
+  /** BE `ChatMessageMoves`: the source's line carries `toConversation`, the project thread's `fromConversation`. */
+  MESSAGE_MOVED_TO: (actor: string) => `Tin được chuyển đến hội thoại dự án bởi ${actor}`,
+  MESSAGE_MOVED_FROM: (actor: string) =>
+    `Tin được chuyển từ hội thoại chung của khách bởi ${actor}`,
 } as const;

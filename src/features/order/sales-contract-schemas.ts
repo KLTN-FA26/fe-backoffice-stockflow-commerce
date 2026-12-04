@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { SALES_CONTRACT_STATUSES } from "@/constants";
 
+import { contractOpenSupplementSchema } from "@/lib/domain/order-amendment-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 import { contractSignatureSchema, contractTermsShape } from "./sales-contract-esign-schemas";
@@ -90,6 +91,11 @@ export const contractCreditReviewViewSchema = z.object({
 
 export const salesContractDtoSchema = z.object({
   ...contractTermsShape,
+  mergeAskPending: z.boolean().default(false),
+  supplementInPreparation: z.boolean().default(false),
+  openSupplement: omittedOrNull(contractOpenSupplementSchema),
+  contentStaleSince: omittedOrNull(z.string()),
+  contentMismatches: z.array(z.string()).nullish(),
   customerSignature: contractSignatureSchema.nullish(),
   companySignature: contractSignatureSchema.nullish(),
   verificationCode: z.string().nullish(),

@@ -6,12 +6,13 @@ import { PriceReviewDialogs } from "../price-review/PriceReviewDialogs";
 import { CancelQuoteDialog } from "./CancelQuoteDialog";
 import { ConvertQuoteDialog } from "./ConvertQuoteDialog";
 import { SendQuoteDialog } from "./SendQuoteDialog";
+import { WithdrawQuoteDialog } from "./WithdrawQuoteDialog";
 
 import type { useReviseQuote } from "@/features/quote/mutations";
 import type { Quote } from "@/features/quote/types";
 import type { PriceReviewDialog } from "../price-review/PriceReviewDialogs";
 
-export type QuoteDialog = "send" | "cancel" | "revise" | "convert" | null;
+export type QuoteDialog = "send" | "cancel" | "revise" | "withdraw" | "convert" | null;
 
 /**
  * Hộp thoại của các thao tác trên header báo giá — đặt ngoài menu "⋯" để bấm mục rồi menu đóng thì hộp thoại vẫn mở.
@@ -54,6 +55,12 @@ export function QuoteActionDialogs({
       <CancelQuoteDialog
         quote={quote}
         open={dialog === "cancel"}
+        onClose={onClose}
+        onError={onError}
+      />
+      <WithdrawQuoteDialog
+        quote={quote}
+        open={dialog === "withdraw"}
         onClose={onClose}
         onError={onError}
       />

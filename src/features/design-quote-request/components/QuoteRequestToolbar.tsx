@@ -2,6 +2,10 @@
 
 import { DESIGN_QUOTE_REQUEST_LABELS as COPY } from "@/constants";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
+import {
+  QUOTE_PROJECT_LABELS,
+  QUOTE_REQUEST_ADDRESS_LABELS,
+} from "@/constants/labels-quote-project";
 
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
@@ -30,8 +34,11 @@ export function QuoteRequestToolbar<C extends string>({
   columns,
   columnLabels,
   allColumns,
+  projectName,
 }: {
   idPrefix: string;
+  /** Tên dự án của lọc `projectId` (từ dòng đang xem); vắng → "Dự án đã chọn". */
+  projectName?: string;
   filters: QuoteRequestFilters;
   columns: ColumnVisibility<C>;
   columnLabels: Record<C, string>;
@@ -109,6 +116,12 @@ export function QuoteRequestToolbar<C extends string>({
           active: filters.ready !== null,
           onClear: () => filters.setReady(null),
         },
+        {
+          label: QUOTE_REQUEST_ADDRESS_LABELS.projectFilter,
+          value: projectName ?? QUOTE_PROJECT_LABELS.unknownProject,
+          active: !!filters.projectId,
+          onClear: () => filters.setProjectId(""),
+        },
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {
@@ -118,6 +131,7 @@ export function QuoteRequestToolbar<C extends string>({
       resetDisabled={
         !statusChanged &&
         !filters.customerId &&
+        !filters.projectId &&
         filters.responsibleToMe.isDefault &&
         filters.ready === null &&
         !quoteRequestPageFilterActive(filters) &&

@@ -26,6 +26,18 @@ import type { ProjectQuoteRequest } from "./types";
 const CHAT_ROOT = QUERY_ROOTS.chat;
 const QUOTES_ROOT = QUERY_ROOTS.quotes;
 
+/**
+ * Đóng yêu cầu thất bại: 409 `QUOTE_REQUEST_MERGE_PENDING` (khách xin gộp yêu cầu vào một báo giá) nói việc cần làm;
+ * còn lại câu của BE, không có thì câu chung.
+ */
+export function closeRequestErrorMessage(error: unknown): string {
+  return serverErrorMessage(
+    error,
+    { QUOTE_REQUEST_MERGE_PENDING: COPY.closeMergePending },
+    COPY.closeFailed,
+  );
+}
+
 /** Đóng một yêu cầu không lập báo giá: lý do bắt buộc, khách đọc được (BE #451). */
 export interface CloseRequestInput {
   id: string;

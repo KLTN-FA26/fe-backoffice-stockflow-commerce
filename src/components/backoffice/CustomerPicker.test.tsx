@@ -133,6 +133,32 @@ describe("CustomerPicker — InputCombobox chọn khách (BE lọc theo q)", () 
     expect(screen.getByText("MST 0100000001")).toBeInTheDocument();
   });
 
+  it("S5: gợi ý ghi Sale phụ trách, khách của mình lên đầu", async () => {
+    const user = userEvent.setup();
+    mockApi("SALES_STAFF", {
+      get: {
+        "/customers": () =>
+          bePage([
+            { ...MOC_AN, salesOwnerId: "u-other", salesOwnerName: "Lê Văn Khác" },
+            {
+              ...MOC_AN,
+              customerId: "c-2",
+              fullName: "Công ty Lá Xanh",
+              taxCode: "0100000001",
+              salesOwnerId: "u-test",
+              salesOwnerName: "Tôi",
+            },
+          ]),
+      },
+    });
+    renderScreen(<Harness onPick={vi.fn()} />, "SALES_STAFF");
+    await openComboboxList(user, "Khách hàng");
+    expect(await screen.findByText("MST 0100000001 · Khách của bạn")).toBeInTheDocument();
+    expect(screen.getByText("MST 0312345678 · Sale phụ trách: Lê Văn Khác")).toBeInTheDocument();
+    const options = screen.getAllByRole("option");
+    expect(options[0]).toHaveTextContent("Công ty Lá Xanh");
+  });
+
   it("có tỉnh nhưng không có MST → chỉ tỉnh", async () => {
     const user = userEvent.setup();
     mockApi("SALES_STAFF", {

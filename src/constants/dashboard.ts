@@ -1,7 +1,7 @@
 import type { OrderStatus } from "./statuses";
 
-// Wire contract: backend develop — mọi widget tổng quan đọc API thật có sẵn; không có API thì không
-// hiện ở chế độ nối BE (xem `MockDashboardPanels`).
+// Wire contract: backend develop — mọi widget tổng quan đọc API thật có sẵn; widget không có API BE thì không có trên
+// trang chủ (vòng kiểm 3, S4: các widget mẫu kho cũ — lấy / đóng gói / di chuyển, chuyển kho, QC, giao lẻ — đã gỡ).
 export const DASHBOARD_API = {
   orders: "/orders",
   receipts: "/goods-receipts",

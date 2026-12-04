@@ -1,21 +1,17 @@
+import { openComboboxList } from "@/test/combobox";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ADMIN_ROUTES,
-  RECEIPT_COUNT_LABELS,
-  RECEIPT_ERROR_MESSAGES,
-  RECEIVING_LABELS,
-} from "@/constants";
-import { ApiError } from "@/lib/api/error";
-import { openComboboxList } from "@/test/combobox";
+import { ADMIN_ROUTES, RECEIPT_COUNT_LABELS, RECEIVING_LABELS } from "@/constants";
 
-import { HCM_ID, RECEIPT_ID, apiReceipt, apiReceiptPage } from "../../__fixtures__/receipt";
+import { ApiError } from "@/lib/api/error";
+
+import { apiReceipt, apiReceiptPage, HCM_ID, RECEIPT_ID } from "../../__fixtures__/receipt";
 import {
-  RECEIPT_ROLE_PERMISSIONS as ROLES,
   bePage,
   mockReceiptApi,
+  RECEIPT_ROLE_PERMISSIONS as ROLES,
   renderReceiptScreen,
 } from "../../__fixtures__/render";
 import { ReceiptList } from "../ReceiptList";
@@ -147,7 +143,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
   it("BE từ chối (Đơn sản xuất vừa hết nhận được) → câu tiếng Việt trong dialog, không điều hướng", async () => {
     const user = userEvent.setup();
     const { get } = renderList(ROLES.warehouseManager, () => {
-      throw new ApiError(409, "PRODUCTION_ORDER_NOT_RECEIVABLE", "Production order is RECEIVED");
+      throw new ApiError(409, "PRODUCTION_ORDER_NOT_RECEIVABLE", "Đơn sản xuất đã nhận đủ hàng.");
     });
     const listCalls = () => get.mock.calls.filter(([url]) => url === "/production-orders").length;
     await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
@@ -155,9 +151,7 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
     await user.click(await screen.findByRole("option", { name: /PRD-20261101-0001/ }));
     const before = listCalls();
     await user.click(screen.getByRole("button", { name: L.submit }));
-    expect(
-      await screen.findByText(RECEIPT_ERROR_MESSAGES.PRODUCTION_ORDER_NOT_RECEIVABLE),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Đơn sản xuất đã nhận đủ hàng.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
     // Câu báo "Dữ liệu đã được tải lại" phải đúng: ô chọn Đơn sản xuất tải lại danh sách
     await waitFor(() => expect(listCalls()).toBeGreaterThan(before));

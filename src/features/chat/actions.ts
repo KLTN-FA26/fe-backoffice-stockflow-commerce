@@ -40,7 +40,6 @@ export interface ConversationActions {
   escalate: boolean;
   snooze: boolean;
   unsnooze: boolean;
-  merge: boolean;
   reopen: boolean;
 }
 
@@ -59,7 +58,6 @@ export const NO_ACTIONS: ConversationActions = {
   escalate: false,
   snooze: false,
   unsnooze: false,
-  merge: false,
   reopen: false,
 };
 
@@ -111,7 +109,6 @@ export function allowedActions(
       () => mine && SNOOZABLE.includes(status) && !conversation.snoozedUntil,
     ),
     unsnooze: conversation.snoozedByMe ?? (!!conversation.snoozedUntil && mine),
-    merge: flag(conversation.canMerge, () => !ended && steers),
     // D9 (O7): inside the window the same conversation; past it, or CLOSED, a continuation
     reopen: flag(conversation.canReopen, () => ended && steers),
   };

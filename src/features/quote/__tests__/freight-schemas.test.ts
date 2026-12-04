@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
 import { BUDGET_PRICED, FREIGHT_READY } from "../__fixtures__/quote-freight";
 import { emptyQuoteForm, toQuoteBody, toQuoteFormValues } from "../form-body";
+import { PROJECT_ID } from "./project-picker";
 import { quoteFormSchema } from "../form-schemas";
 import { freightReadiness, freightSendBlockReason } from "../freight-selectors";
 import { quoteSaveBodySchema } from "../request-schemas";
@@ -22,7 +23,7 @@ const OTHER = "LY-GIAY-DEMO-16OZ-DO";
 
 function form(lines: QuoteFormValues["lines"], batches = "2"): QuoteFormValues {
   return {
-    ...emptyQuoteForm("c0000000-0000-4000-8000-000000000001"),
+    ...emptyQuoteForm("c0000000-0000-4000-8000-000000000001", PROJECT_ID),
     validUntil: "2099-12-31",
     plannedDeliveryBatches: batches,
     lines,
@@ -64,7 +65,8 @@ describe("DTO báo giá có phí vận chuyển (§3.3 Q2)", () => {
     });
     expect(budget.batches[0]?.priceSource).toBe("UNKNOWN");
     expect(budget.batches[0]).not.toHaveProperty("carrierPriceMissing");
-    expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(7_334);
+    expect(budget.lines[0]?.budgetSurchargePerCarton).toBe(7_334);
+    expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(8_000);
   });
 });
 
@@ -121,7 +123,7 @@ describe("Form: số thùng từng đợt (14 BR-33 sửa 2026-12-01, §1.2) và
     expect(messages(form([line(SKU, "60", [], "0")]))).toEqual([]);
     expect(messages(form([line(SKU, "60", [], "")]))).toEqual([]);
     expect(messages(form([line(SKU, "60", [], "10000001")]))).toContain(
-      "lines.0.shippingSurchargePerCarton: Phụ phí là số nguyên VND từ 0 đến 10.000.000 đ / thùng",
+      "lines.0.shippingSurchargePerCarton: Cước xe / thùng là số nguyên VND từ 0 đến 10.000.000 đ",
     );
   });
 
@@ -190,6 +192,7 @@ describe("Điều kiện gửi của phí vận chuyển (§1.7, §1.8, Q5)", ()
       true,
       true,
       true,
+      true,
     ]);
     expect(
       freightSendBlockReason({ ...ready, deliveryAddress: null, originWarehouseId: null }),
@@ -201,5 +204,17 @@ describe("Điều kiện gửi của phí vận chuyển (§1.7, §1.8, Q5)", ()
     expect(freightSendBlockReason({ ...ready, freight: stale })).toBe(
       "Hãy ước tính lại ngân sách vận chuyển: dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi.",
     );
+  });
+
+  it("phí theo khoảng cách INCOMPLETE (SKU chưa có kích thước thùng) → chặn gửi với câu riêng", () => {
+    const ready = quoteDtoSchema.parse({ ...QUOTE_DRAFT_PLATE_UNPRICED, ...FREIGHT_READY });
+    const incomplete = {
+      ...ready,
+      shippingFeeDetail: {
+        status: "INCOMPLETE" as const,
+        unmeasuredSkus: ["KH-CUP-01"],
+      } as unknown as NonNullable<typeof ready.shippingFeeDetail>,
+    };
+    expect(freightSendBlockReason(incomplete)).toMatch(/chưa có kích thước thùng/);
   });
 });

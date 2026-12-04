@@ -1,75 +1,28 @@
 "use client";
 
-import { useState } from "react";
 import { Pencil, Send, Signature, XCircle } from "lucide-react";
 
-import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { CONTRACT_ESIGN_ERRORS } from "@/constants/contract-esign";
-import { ApiError } from "@/lib/api/error";
+import { CONTRACT_ACTION_LABELS as L } from "@/constants/labels-contract-actions";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 
 import { toLocalIsoDate } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
-import {
-  contractErrorMessage,
-  useCancelSalesContract,
-  useSendSalesContract,
-} from "../../sales-contract-mutations";
-import {
-  contractFieldLabel,
-  creditWarningText,
-  sendBlockers,
-  sendBlockersText,
-} from "../../sales-contract-rules";
 import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
-import { contractBatchPlanMismatch } from "../../sales-contract-batch-plan";
-
-import { BatchPlanSendNotice } from "./BatchPlanNotice";
+import { contractErrorMessage } from "../../sales-contract-mutations";
+import { sendBlockers, sendBlockersText } from "../../sales-contract-rules";
+import { ContractActionDialogs } from "./ContractActionDialogs";
 import { ContractDownloads } from "./ContractDownloads";
-import { SignContractDialog } from "./SignContractDialog";
 
-import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
 import type { ContractAction } from "../../sales-contract-rules";
 import type { SalesContract } from "../../sales-contract-schemas";
+import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
 
 export type ContractDialog = "send" | "sign" | "cancel" | null;
-
-/**
- * Lỗi gửi hợp đồng TRONG hộp thoại: câu của BE + từng `fieldErrors[]` (vd cửa sổ giao ở quá khứ —
- * `deliverySchedule[0].windowStart`) theo tên đợt, để Sale biết sửa ô nào (WF-02 audit, mục 8).
- */
-function SendError({ error, ownerName }: { error: unknown; ownerName?: string | null }) {
-  const fields = error instanceof ApiError ? (error.fieldErrorList ?? []) : [];
-  // Refused for something the contract does not show beforehand (customer not active, no credit now): say why and who
-  // unblocks, in the dialog (R7) — not the bare BE sentence.
-  const refusal =
-    error instanceof ApiError && error.code in ORDER_CONTRACT_LABELS.sendRefused
-      ? ORDER_CONTRACT_LABELS.sendRefused[
-          error.code as keyof typeof ORDER_CONTRACT_LABELS.sendRefused
-        ]
-      : null;
-  if (refusal) return <p>{refusal}</p>;
-  return (
-    <div className="space-y-1">
-      <p>{contractErrorMessage(error, ownerName)}</p>
-      {fields.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5">
-          {fields.map((entry, index) => (
-            <li key={`${entry.field}-${index}`}>
-              <span className="font-medium">{contractFieldLabel(entry.field)}:</span>{" "}
-              {entry.message}
-            </li>
-          ))}
-        </ul>
-      )}
-      {fields.length > 0 && <p>{ORDER_CONTRACT_LABELS.sendRefusedFields}</p>}
-    </div>
-  );
-}
 
 /**
  * Nút hợp đồng theo trạng thái (`allowedContractActions`) + tải PDF / bản đã gửi / bản đã ký.
@@ -87,6 +40,7 @@ export function ContractActions({
   reviewFirst = false,
   onPreviewed,
   owner,
+  amendmentBlocked = null,
 }: {
   contract: SalesContract;
   actions: readonly ContractAction[];
@@ -103,39 +57,34 @@ export function ContractActions({
   onPreviewed?: () => void;
   /** BR-S12: người phụ trách của khách — tắt Sửa / Gửi / Huỷ khi người xem không được làm. */
   owner?: Pick<SalesOwnerAccessState, "blockedReason" | "ownerName" | "refresh">;
+  /** Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa — tắt Gửi và Ghi nhận đã ký. */
+  amendmentBlocked?: string | null;
 }) {
-  const send = useSendSalesContract();
-  const cancel = useCancelSalesContract();
-  const [sendError, setSendError] = useState<unknown>(null);
-  const close = () => {
-    setSendError(null);
-    setDialog(null);
-  };
+  amendmentBlocked = amendmentBlocked ?? (contract.mergeAskPending ? F.mergePending() : null);
   const ownerBlocked = owner?.blockedReason ?? null;
   const ownerTitle = ownerBlocked ?? undefined;
   const onError = (error: unknown) => {
     toast.error(contractErrorMessage(error, owner?.ownerName));
     if (isSalesOwnerError(error)) owner?.refresh();
   };
-  const money = (amount: number) => formatMoney(amount, contract.totals.currency);
-  const warning = contract.creditWarning;
-  const batchPlan = contractBatchPlanMismatch(contract);
   // R7 (S06-3): thiếu cửa sổ giao thì khoá nút và nói thiếu gì ngay dưới nút, không để lỗi hiện sau khi xác nhận.
-  const blocked = contractTermsNeedApproval(contract)
-    ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
-    : sendBlockersText(sendBlockers(contract, toLocalIsoDate(new Date().toISOString())));
+  const blocked =
+    amendmentBlocked ??
+    (contractTermsNeedApproval(contract)
+      ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
+      : sendBlockersText(sendBlockers(contract, toLocalIsoDate(new Date().toISOString()))));
   const sendButton = actions.includes("send") && (
     <Button
       size="sm"
       variant={reviewFirst ? "outline" : "default"}
       disabled={!!blocked || !!ownerBlocked}
-      title={ownerTitle}
+      title={ownerTitle ?? blocked ?? undefined}
       aria-describedby={
         ownerBlocked ? "contract-owner-blocked" : blocked ? "contract-send-blocked" : undefined
       }
       onClick={() => setDialog("send")}
     >
-      <Send className="size-3.5" /> Gửi hợp đồng
+      <Send className="size-3.5" /> {L.send}
     </Button>
   );
 
@@ -143,12 +92,16 @@ export function ContractActions({
     // Lý do chưa gửi được nằm ở dải thông báo của khối (`ContractNotice`, GIAO-DIEN §3.2), không dưới nút.
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        {/* BO-UX-27: việc chính trước (Gửi / Ghi nhận đã ký), rồi Sửa, rồi tải PDF; Huỷ hợp đồng cuối, tách riêng.
-            bo-19: hợp đồng vừa lập thì xem lại trước — Sửa, Xem trước PDF, rồi mới Gửi. */}
         {!reviewFirst && sendButton}
         {actions.includes("sign") && (
-          <Button size="sm" onClick={() => setDialog("sign")}>
-            <Signature className="size-3.5" /> Ghi nhận đã ký
+          <Button
+            size="sm"
+            disabled={!!amendmentBlocked}
+            title={amendmentBlocked ?? undefined}
+            aria-describedby={amendmentBlocked ? "contract-send-blocked" : undefined}
+            onClick={() => setDialog("sign")}
+          >
+            <Signature className="size-3.5" /> {L.sign}
           </Button>
         )}
         {actions.includes("edit") && (
@@ -159,7 +112,7 @@ export function ContractActions({
             title={ownerTitle}
             onClick={onEdit}
           >
-            <Pencil className="size-3.5" /> Sửa
+            <Pencil className="size-3.5" /> {L.edit}
           </Button>
         )}
         <ContractDownloads
@@ -179,70 +132,16 @@ export function ContractActions({
             title={ownerTitle}
             onClick={() => setDialog("cancel")}
           >
-            <XCircle className="size-3.5" /> Huỷ hợp đồng
+            <XCircle className="size-3.5" /> {L.cancel}
           </Button>
         )}
       </div>
-      <ConfirmDialog
-        open={dialog === "send"}
-        onOpenChange={(next) => !next && close()}
-        title={warning ? "Gửi hợp đồng cho Kế toán duyệt?" : "Gửi hợp đồng cho khách?"}
-        description={
-          warning
-            ? `${creditWarningText(warning, money)} Hợp đồng chưa tới khách cho tới khi Kế toán duyệt; trong lúc chờ không sửa được.`
-            : "Đơn sang Chờ ký hợp đồng."
-        }
-        confirmLabel={warning ? "Gửi Kế toán duyệt" : "Gửi hợp đồng"}
-        variant="default"
-        loading={send.isPending}
-        closeOnConfirm={false}
-        error={sendError ? <SendError error={sendError} ownerName={owner?.ownerName} /> : undefined}
-        onConfirm={() =>
-          send.mutate(
-            { orderId: contract.orderId, version: contract.version },
-            {
-              onSuccess: (sent) => {
-                close();
-                // 15 BR-11 (BE PR #486): 200 nhưng KHÔNG gửi — vẫn DRAFT, creditReview PENDING chờ Kế toán.
-                if (sent.creditReview === "PENDING")
-                  toast.warning("Hợp đồng chưa được gửi: đang chờ Kế toán duyệt tín dụng.");
-                else toast.success("Đã gửi hợp đồng cho khách.");
-              },
-              // Giữ hộp thoại mở, hiện lỗi kèm fieldErrors ngay trong đó (dialog modal che phần còn lại).
-              onError: (error) => {
-                setSendError(error);
-                if (isSalesOwnerError(error)) owner?.refresh();
-              },
-            },
-          )
-        }
-      >
-        {/* E-BO5: the quote planned another number of batches — said here, never blocking the send. */}
-        {batchPlan && <BatchPlanSendNotice mismatch={batchPlan} />}
-      </ConfirmDialog>
-      <ConfirmDialog
-        open={dialog === "cancel"}
-        onOpenChange={(next) => !next && close()}
-        title="Huỷ hợp đồng?"
-        description="Đơn về Nháp để lập hợp đồng mới."
-        confirmLabel="Huỷ hợp đồng"
-        requireReason
-        reasonLabel="Lý do huỷ"
-        reasonMaxLength={500}
-        loading={cancel.isPending}
-        closeOnConfirm={false}
-        onConfirm={(reason) =>
-          cancel.mutate(
-            { orderId: contract.orderId, version: contract.version, reason: reason ?? "" },
-            { onSuccess: close, onError },
-          )
-        }
-      />
-      <SignContractDialog
+      <ContractActionDialogs
         contract={contract}
-        open={dialog === "sign"}
-        onOpenChange={(next) => !next && close()}
+        dialog={dialog}
+        setDialog={setDialog}
         onSigned={onSigned}
+        owner={owner}
       />
     </div>
   );

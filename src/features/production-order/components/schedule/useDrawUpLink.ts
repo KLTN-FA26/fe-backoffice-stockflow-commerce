@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { isDrawableBatch } from "@/features/production-order/schedule-selectors";
 
 import type { ShortDeliveryBatch } from "@/features/production-order/schedule-schemas";
 import type { ProductionOrder } from "@/features/production-order/types";
@@ -32,6 +33,7 @@ export function useDrawUpLink(
     shortBatches && link.drawOrder
       ? shortBatches.filter(
           (item) =>
+            isDrawableBatch(item) &&
             item.salesOrderId === link.drawOrder &&
             (link.drawBatch === null || item.seq === link.drawBatch),
         )

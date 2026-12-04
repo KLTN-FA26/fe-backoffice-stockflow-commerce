@@ -13,6 +13,7 @@ import {
   getCustomerPrice,
   getQuote,
   getQuotePdf,
+  getQuoteStatusCounts,
   listCustomerSkus,
   listQuotes,
   reviseQuote,
@@ -38,6 +39,7 @@ import {
   vnDay,
 } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
+import { MOCK_PROJECT_XANH } from "./mock-quote-project";
 import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
 
 import type { Quote, QuoteFormOutput } from "@/features/quote/types";
@@ -60,6 +62,8 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
 function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
   return {
     customerId: WF02_DEMO_CUSTOMER_ID,
+    projectId: MOCK_PROJECT_XANH,
+    projectOptional: false,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
@@ -157,6 +161,8 @@ describe("seed BE (V20261124000600, V20261203000100)", () => {
       "QT-20261120-9001",
       "QT-20261202-9002",
       "QT-20261203-9003",
+      // Vòng kiểm 3: a draft waiting for the Sales Manager's price review
+      "QT-20261203-9004",
     ]);
     expect(
       all.items
@@ -167,8 +173,9 @@ describe("seed BE (V20261124000600, V20261203000100)", () => {
     expect(tsm.items.map((q) => q.quoteNumber).sort()).toEqual([
       "QT-20261202-9002",
       "QT-20261203-9003",
+      "QT-20261203-9004",
     ]);
-    expect((await listQuotes({ page: 0, status: ["DRAFT"] })).items).toHaveLength(1);
+    expect((await listQuotes({ page: 0, status: ["DRAFT"] })).items).toHaveLength(2);
     expect((await listQuotes({ page: 0, search: "9001" })).items).toHaveLength(1);
   });
 
@@ -194,6 +201,28 @@ describe("seed BE (V20261124000600, V20261203000100)", () => {
       "ACCEPTED",
       "CONVERTED",
     ]);
+  });
+
+  it("GET /quotes/status-counts (đăng ký trước /quotes/:id): số theo trạng thái, tổng, nháp chờ duyệt giá", async () => {
+    expect(await getQuoteStatusCounts({})).toEqual({
+      byStatus: { CONVERTED: 2, DRAFT: 2 },
+      total: 4,
+      priceReviewPending: 1,
+    });
+    expect((await getQuoteStatusCounts({ customerId: WF02_TSM_CUSTOMER_ID }))?.total).toBe(3);
+  });
+
+  it("dòng danh sách (R5-2): total, lineCount, firstItemName, convertedOrderStatus như BE QuoteRowResponse", async () => {
+    const row = (await listQuotes({ page: 0, search: "9001" })).items[0];
+    expect(row).toMatchObject({
+      total: 77_550_000,
+      lineCount: 1,
+      firstItemName: expect.any(String),
+    });
+    const raw = await api.get<{ items: Record<string, unknown>[] }>("/quotes", {
+      params: { page: 0, size: 1, search: "9001" },
+    });
+    expect(raw.data.items[0]?.convertedOrderStatus).toBe("PENDING_CONTRACT");
   });
 
   it("form: SKU riêng + giá gợi ý của khách demo; khách khác không thấy SKU của khách demo", async () => {
@@ -230,7 +259,7 @@ describe("POST /quotes", () => {
     const first = await createQuote({ requestId, values: form() });
     const again = await createQuote({ requestId, values: form() });
     expect(again.id).toBe(first.id);
-    expect(mockQuotes()).toHaveLength(4);
+    expect(mockQuotes()).toHaveLength(5);
     const reused = await errorOf(
       createQuote({ requestId, values: form({ customerId: WF02_TSM_CUSTOMER_ID }) }),
     );

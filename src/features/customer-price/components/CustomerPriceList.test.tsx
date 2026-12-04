@@ -167,9 +167,10 @@ describe("chọn khách + URL", () => {
     expect(calledWith(get, "/customers").every(([, c]) => paramsOf(c).get("size") === "20")).toBe(
       true,
     );
-    expect(await screen.findByText(L.picker.more(25))).toBeInTheDocument();
+    // 45 khách của danh sách + hai khách seed demo WF-02 mà `GET /customers` cũng tìm ra (vòng kiểm 3 S5)
+    expect(await screen.findByText(L.picker.more(27))).toBeInTheDocument();
     await user.click(await screen.findByRole("option", { name: L.picker.next }));
-    await screen.findByText(L.picker.pageInfo(2, 45), {}, WAIT);
+    await screen.findByText(L.picker.pageInfo(2, 47), {}, WAIT);
     expect(calledWith(get, "/customers").some(([, c]) => paramsOf(c).get("page") === "1")).toBe(
       true,
     );

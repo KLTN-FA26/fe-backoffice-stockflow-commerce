@@ -6,6 +6,7 @@ import { Wand2 } from "lucide-react";
 import { QUOTE_SHIPPING_BUDGET_LABELS as B } from "@/constants/labels-quote-shipping";
 import { formatMoney } from "@/lib/format/money";
 import { formatFixed, formatNumber } from "@/lib/format/number";
+import { distanceSuggestion } from "@/features/quote/pricing-selectors";
 import { lineFee, shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 import { Button } from "@/components/ui/button";
 
@@ -29,7 +30,8 @@ const vnd = (value: number) => formatMoney(value, "VND");
 
 /**
  * VC-2 / VC-3 (14 BR-20 sửa 2026-12-01, HOP-DONG-API shipping-fee-2026-12-01 §1.5–§1.6): the surcharge per carton of each
- * line — suggested from the budget by volume (rounded up), changed freely by Sales, no approval — and the shipping fee
+ * line — suggested from the shipping fee by DISTANCE shared by volume (rounded up; never from the vehicle budget, flow
+ * audit round 2 B3), changed freely by Sales, no approval — and the shipping fee
  * `F = Σ S_i × c_i` the server will put on the one SHIPPING_FEE line, with its difference from the budget (shown, never
  * blocking). `budget` is the current estimate (null when none or stale): without it the surcharges are typed by hand.
  */
@@ -45,13 +47,24 @@ export function SurchargeEditor({
   const lines = useWatch({ control: form.control, name: "lines" }) ?? [];
   const errors = form.formState.errors.lines;
   const bySku = new Map((budget?.lines ?? []).map((line) => [line.sku, line]));
+  const distance = budget?.distanceShippingFee ?? null;
   const rows = lines.map((line, index) => {
     const sku = (line.sku ?? "").trim().toUpperCase();
-    const surcharge = wholeOf(line.shippingSurchargePerCarton);
-    return { index, sku, cartons: wholeOf(line.cartons) ?? 0, surcharge, estimate: bySku.get(sku) };
+    const estimate = bySku.get(sku);
+    return {
+      index,
+      sku,
+      cartons: wholeOf(line.cartons) ?? 0,
+      surcharge: wholeOf(line.shippingSurchargePerCarton),
+      estimate,
+      suggested: sku ? distanceSuggestion(distance, sku) : null,
+      unmeasured:
+        (estimate !== undefined && !estimate.estimable) ||
+        (!!sku && !!distance?.unmeasuredSkus.includes(sku)),
+    };
   });
   const fee = shippingFee(rows.filter((row) => row.sku));
-  const hasSuggestions = rows.some((row) => row.estimate?.suggestedSurchargePerCarton != null);
+  const hasSuggestions = rows.some((row) => row.suggested !== null);
 
   return (
     <section aria-labelledby="quote-surcharge-title" className="space-y-2">
@@ -102,7 +115,7 @@ export function SurchargeEditor({
                       {row.sku || "—"}
                     </span>
                     {/* The suggested column is hidden in a narrow box: say here why there is no suggestion. */}
-                    {row.estimate && !row.estimate.estimable && (
+                    {row.unmeasured && (
                       <span className="text-warning-ink block text-xs @3xl:hidden">
                         {B.surcharge.unmeasured}
                       </span>
@@ -115,9 +128,9 @@ export function SurchargeEditor({
                       : "—"}
                   </td>
                   <td className={`${NUM} ${WIDE_ONLY}`}>
-                    {row.estimate?.suggestedSurchargePerCarton != null ? (
-                      vnd(row.estimate.suggestedSurchargePerCarton)
-                    ) : row.estimate && !row.estimate.estimable ? (
+                    {row.suggested !== null ? (
+                      vnd(row.suggested)
+                    ) : row.unmeasured ? (
                       <span className="text-warning-ink font-sans text-xs">
                         {B.surcharge.unmeasured}
                       </span>

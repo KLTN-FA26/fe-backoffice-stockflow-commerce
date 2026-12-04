@@ -537,12 +537,35 @@ export const QUOTE_STATUS_LABELS = {
 } as const satisfies Record<QuoteApiStatus, string>;
 
 /** Loại dòng phí trên báo giá — BE `order.api.FeeKind` (14 BR-17, BR-20). */
-export const QUOTE_FEE_KINDS = ["PLATE_FEE", "SHIPPING_FEE"] as const;
+// Pricing plan 2026-12-03 §4: CARTON_SURCHARGE — one line per SKU the system derives from the line's surcharge per carton.
+export const QUOTE_FEE_KINDS = ["PLATE_FEE", "SHIPPING_FEE", "CARTON_SURCHARGE"] as const;
 export type QuoteFeeKind = (typeof QUOTE_FEE_KINDS)[number];
 export const QUOTE_FEE_LABELS = {
   PLATE_FEE: "Phí khuôn / bản in",
   SHIPPING_FEE: "Phí vận chuyển",
+  CARTON_SURCHARGE: "Phụ phí theo thùng",
 } as const satisfies Record<QuoteFeeKind, string>;
+/** BE `DistanceShippingFee.status` / `ShippingFeeDetail.status` (pricing plan 2026-12-03 §2); unknown → "UNKNOWN". */
+export const DISTANCE_FEE_STATUSES = [
+  "ROAD",
+  "BAND_BY_HAND",
+  "NO_ORIGIN",
+  "NO_DESTINATION",
+  "UNAVAILABLE",
+  "NOTHING_ESTIMABLE",
+  // ASSUMPTION (flow audit round 2 BE #5): the status BE gives when some lines are not measured (`unmeasuredSkus`).
+  "INCOMPLETE",
+] as const;
+export type DistanceFeeStatus = (typeof DISTANCE_FEE_STATUSES)[number];
+export const DISTANCE_FEE_STATUS = {
+  ROAD: DISTANCE_FEE_STATUSES[0],
+  BAND_BY_HAND: DISTANCE_FEE_STATUSES[1],
+  NO_ORIGIN: DISTANCE_FEE_STATUSES[2],
+  NO_DESTINATION: DISTANCE_FEE_STATUSES[3],
+  UNAVAILABLE: DISTANCE_FEE_STATUSES[4],
+  NOTHING_ESTIMABLE: DISTANCE_FEE_STATUSES[5],
+  INCOMPLETE: DISTANCE_FEE_STATUSES[6],
+} as const;
 
 export const PRODUCTION_ORDER_TYPES = ["SAMPLE", "ORDER"] as const;
 
@@ -804,3 +827,78 @@ export const FREIGHT_NOT_PRICED_REASONS = [
   "TOO_MANY_COMPOSITIONS",
 ] as const;
 export type FreightNotPricedReasonCode = (typeof FREIGHT_NOT_PRICED_REASONS)[number];
+// PriceCheckResponses / FreightDistancePolicyResponses (pricing plan 2026-12-03).
+export const PRICE_CHECK_VERDICTS = [
+  "WITHIN",
+  "BELOW_FLOOR",
+  "NO_REFERENCE",
+  "NOT_PRICED",
+] as const;
+export const PRICE_REFERENCE_SOURCES = ["CUSTOMER_PRICE", "STANDARD_PRICE"] as const;
+export const FREIGHT_DISTANCE_STATUSES = [
+  "ROAD",
+  "NO_ORIGIN",
+  "NO_DESTINATION",
+  "UNAVAILABLE",
+] as const;
+export const PLATE_CHANGE_ACTIONS = ["CREATE", "UPDATE", "DELETE"] as const;
+export const PRICE_CHECK_VERDICT = {
+  WITHIN: PRICE_CHECK_VERDICTS[0],
+  BELOW_FLOOR: PRICE_CHECK_VERDICTS[1],
+  NO_REFERENCE: PRICE_CHECK_VERDICTS[2],
+  NOT_PRICED: PRICE_CHECK_VERDICTS[3],
+} as const;
+export const PRICE_REFERENCE_SOURCE = {
+  CUSTOMER_PRICE: PRICE_REFERENCE_SOURCES[0],
+  STANDARD_PRICE: PRICE_REFERENCE_SOURCES[1],
+} as const;
+export const FREIGHT_DISTANCE_STATUS = {
+  ROAD: FREIGHT_DISTANCE_STATUSES[0],
+  NO_ORIGIN: FREIGHT_DISTANCE_STATUSES[1],
+  NO_DESTINATION: FREIGHT_DISTANCE_STATUSES[2],
+  UNAVAILABLE: FREIGHT_DISTANCE_STATUSES[3],
+} as const;
+export const PLATE_CHANGE_ACTION = {
+  CREATE: PLATE_CHANGE_ACTIONS[0],
+  UPDATE: PLATE_CHANGE_ACTIONS[1],
+  DELETE: PLATE_CHANGE_ACTIONS[2],
+} as const;
+// Flow audit 2026-12-03 §2, §3.2, §5 (BE QuoteResponse.revisionCause, DesignProjectQuoteRequestResponse.AlreadyOn).
+export const QUOTE_REVISION_CAUSES = ["CUSTOMER_CHANGES", "SALES_WITHDRAWN"] as const;
+export type QuoteRevisionCause = (typeof QUOTE_REVISION_CAUSES)[number];
+export const QUOTE_REVISION_CAUSE = {
+  CUSTOMER_CHANGES: QUOTE_REVISION_CAUSES[0],
+  SALES_WITHDRAWN: QUOTE_REVISION_CAUSES[1],
+} as const;
+export const QUOTE_ALREADY_ON_PLACES = [
+  "REQUEST",
+  "QUOTE",
+  "SUPPLEMENT",
+  "SIGNED_CONTRACT",
+] as const;
+export type QuoteAlreadyOnPlace = (typeof QUOTE_ALREADY_ON_PLACES)[number];
+
+/** OrderResponse.status: backend wire values, preserved verbatim. */
+export const BACKEND_ORDER_STATUSES = [
+  "DRAFT",
+  "PENDING_CONTRACT",
+  "PENDING_PAYMENT",
+  "CONFIRMED",
+  "AWAITING_STOCK",
+  "IN_PRODUCTION",
+  "READY_TO_FULFILL",
+  "PICKING",
+  "PARTIALLY_FULFILLED",
+  "PACKED",
+  "ON_HOLD",
+  "SHIPPED",
+  "DELIVERY_FAILED",
+  "DELIVERED",
+  "RETURN_REQUESTED",
+  "RETURNED",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+  "COMPLETED",
+  "CANCELLED",
+  "CLOSED",
+] as const;

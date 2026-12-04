@@ -791,6 +791,11 @@ export const PERMISSION_QUERY = {
 export const PERMISSION_UI = {
   deniedTitle: "Không có quyền truy cập",
   deniedDescription: "Bạn không có quyền mở trang này.",
+  /** Vòng kiểm 3 (P1): trang 403 nói cần quyền gì và nhờ ai — không để người dùng tự đoán. */
+  deniedNeeds: "Trang này cần quyền:",
+  deniedWhoToAsk:
+    "Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn ở trang Phân quyền. Nếu việc này thuộc người khác, hỏi quản lý trực tiếp của bạn.",
+  backHome: "Về trang chủ",
   errorTitle: "Không thể tải quyền truy cập",
   retry: "Thử lại",
   productCreateDenied: "Bạn không có quyền tạo sản phẩm.",
@@ -927,6 +932,16 @@ export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
 } as const;
 
 /**
+ * Lãi / lỗ vận chuyển — resource `reporting-freight-pnl` (BE migration V20270204000130, VC-15; quyết định chủ dự án
+ * 04/12/2026): chỉ Quản lý kinh doanh, Kế toán và Quản trị hệ thống; Sale không thấy. READ đọc thẻ lãi / lỗ trên đơn và
+ * báo cáo; trang báo cáo cần thêm VIEW_PAGE.
+ */
+export const FREIGHT_PNL_PERMISSIONS = {
+  viewPage: "reporting-freight-pnl:VIEW_PAGE",
+  read: "reporting-freight-pnl:READ",
+} as const;
+
+/**
  * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
  * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
  * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
@@ -953,3 +968,48 @@ export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
   create: "sales-quote-shipping-estimates:CREATE",
   read: "sales-quote-shipping-estimates:READ",
 } as const;
+
+/** Tên tiếng Việt của hành động trong mã quyền `resource:ACTION` — dùng ở trang 403. */
+export const PERMISSION_ACTION_LABELS = {
+  VIEW_PAGE: "mở trang",
+  READ: "xem",
+  CREATE: "tạo",
+  UPDATE: "sửa",
+  DELETE: "xoá",
+  APPROVE: "duyệt",
+  EXPORT: "xuất file",
+} as const;
+
+/**
+ * Tên nghiệp vụ của resource hay gặp ở trang 403 (vòng kiểm 3, P1). Resource không có ở đây hiện bằng mã gốc — vẫn đúng
+ * để quản trị hệ thống tra ở trang Phân quyền.
+ */
+export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
+  "production-orders": "Đơn sản xuất",
+  "production-schedule": "Lịch và tiến độ sản xuất",
+  "production-samples": "Mẫu in",
+  "sales-producers": "Đơn vị sản xuất",
+  "sales-quotes": "Báo giá",
+  "sales-quote-price-approvals": "Duyệt giá báo giá",
+  "sales-contracts": "Hợp đồng bán",
+  "sales-orders": "Đơn bán",
+  "customer-customers": "Khách hàng",
+  "customer-addresses": "Địa chỉ khách hàng",
+  "chat-conversations": "Trao đổi với khách",
+  "design-quote-requests": "Yêu cầu báo giá theo dự án",
+  "payment-installments": "Đợt thanh toán",
+  "payment-receipts": "Phiếu thu",
+  "payment-refunds": "Hoàn tiền",
+  "payment-bank-transactions": "Giao dịch ngân hàng",
+  einvoices: "Hoá đơn điện tử",
+  "reporting-reports": "Báo cáo bán hàng",
+  "reporting-freight-pnl": "Lãi / lỗ vận chuyển",
+  "procurement-goods-receipts": "Phiếu nhập kho",
+  "fulfillment-shipments": "Lô giao và chuyến xe",
+  "fulfillment-load-plans": "Kế hoạch xếp xe",
+  "warehouse-warehouses": "Danh mục kho",
+  "warehouse-capacity": "Sức chứa kho",
+  "sales-pricing-settings": "Cài đặt giá",
+  "sales-freight-budget-settings": "Tham số vận chuyển",
+  "catalog-standard-prices": "Giá chuẩn",
+};

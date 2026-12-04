@@ -1,16 +1,23 @@
 "use client";
 
 import { FREIGHT_SETTINGS_LABELS as L } from "@/constants/labels-freight";
+import { PRICING_LABELS } from "@/constants/labels-pricing-settings";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { OfflineNotice } from "@/components/shared/OfflineNotice";
+import { QueryActivity } from "@/components/shared/QueryActivity";
 
 import { allowedSettingActions } from "../lifecycle";
 import { BudgetSettingsCard } from "./BudgetSettingsCard";
 import { ConsolidationSettingCard } from "./ConsolidationSettingCard";
 import { FREIGHT_SETTINGS_COPY } from "./copy";
+import { DistanceEstimatePanel } from "./DistanceEstimatePanel";
+import { DistancePolicyPanel } from "./DistancePolicyPanel";
+import { DistanceVersions } from "./DistanceVersions";
+import { OriginsPanel } from "./OriginsPanel";
 import { BudgetChangesTable, ConsolidationChangesTable } from "./SettingChangesTable";
 
 function FreightSettingsContent() {
@@ -23,7 +30,13 @@ function FreightSettingsContent() {
   return (
     <div className="surface-soft surface-compact space-y-5">
       <h1 className="sr-only">{L.pageTitle}</h1>
+      <QueryActivity label={PRICING_LABELS.loading} />
+      <OfflineNotice label={PRICING_LABELS.offline} />
       {readBudget && <BudgetSettingsCard canEdit={actions.includes("editBudget")} />}
+      {readBudget && <DistancePolicyPanel canEdit={actions.includes("editBudget")} />}
+      {readBudget && <DistanceVersions />}
+      {readBudget && <DistanceEstimatePanel />}
+      {readBudget && <OriginsPanel canEdit={actions.includes("editBudget")} />}
       {readSwitch && <ConsolidationSettingCard canEdit={actions.includes("editSwitch")} />}
       {readBudget && <BudgetChangesTable />}
       {readSwitch && <ConsolidationChangesTable />}

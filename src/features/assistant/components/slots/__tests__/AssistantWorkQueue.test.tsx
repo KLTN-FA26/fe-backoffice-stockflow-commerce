@@ -45,7 +45,7 @@ describe("AssistantWorkQueue (contract §3.1)", () => {
     setup();
     const block = await screen.findByRole("region", { name: TITLE });
     const held = await within(block).findByRole("region", { name: "Đơn đang giữ" });
-    expect(within(held).getByRole("heading")).toHaveTextContent("Đơn đang giữ2");
+    expect(within(held).getByRole("heading")).toHaveTextContent("Đơn đang giữ 2");
     expect(within(held).getByText("Cần xử lý")).toBeInTheDocument();
     expect(within(held).getByRole("link", { name: "SO-20261120-0001" })).toHaveAttribute(
       "href",
@@ -57,7 +57,7 @@ describe("AssistantWorkQueue (contract §3.1)", () => {
     );
     // count = 0 vẫn là số thật; không có dòng → "Không có việc nào"
     const payment = within(block).getByRole("region", { name: "Đơn chờ thanh toán" });
-    expect(within(payment).getByRole("heading")).toHaveTextContent("Đơn chờ thanh toán0");
+    expect(within(payment).getByRole("heading")).toHaveTextContent("Đơn chờ thanh toán 0");
     expect(within(payment).getByText("Không có việc nào")).toBeInTheDocument();
   });
 

@@ -4,11 +4,21 @@
  * PAYMENT_TERM_NOT_ALLOWED, ORDER_NOT_QUOTED.
  */
 
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+import {
+  pendingMergeAsksSuffix,
+  QUOTE_AMENDMENT_ERROR_MESSAGES,
+} from "@/constants/labels-quote-amendment";
+import { QUOTE_PROJECT_ERROR_MESSAGES } from "@/constants/labels-quote-project";
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
+
 import { ApiError } from "@/lib/api/error";
 import { GENERIC_API_ERROR, serverErrorMessage } from "@/lib/api/error-message";
+import { mergeConflictDetails } from "@/lib/domain/merge-conflict";
+import { amendmentErrorFallback } from "@/lib/domain/quote-supplement";
 import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
 
+import { QUOTE_AMENDMENT_STALE_CODES } from "./amendment-errors";
 import { purchasabilityReason } from "./purchasability";
 
 export const QUOTE_ERROR_OVERRIDES: Readonly<Record<string, string>> = {
@@ -39,6 +49,10 @@ export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
     "Giá chuẩn đặt cho quy cách của danh mục, không đặt cho SKU riêng của khách.",
   // Phí vận chuyển theo ngân sách xe (HOP-DONG-API shipping-fee-2026-12-01 §3.1): chín mã mới của báo giá.
   ...QUOTE_FREIGHT_ERROR_MESSAGES,
+  // Báo giá theo dự án, thu hồi báo giá (flow audit 2026-12-03 §2, §3.3).
+  ...QUOTE_PROJECT_ERROR_MESSAGES,
+  // Gộp vào báo giá, báo giá bổ sung (flow audit 2026-12-03 §4, §6).
+  ...QUOTE_AMENDMENT_ERROR_MESSAGES,
 };
 
 /**
@@ -46,13 +60,29 @@ export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
  * gửi kèm.
  */
 export function quoteErrorMessage(error: unknown, ownerName?: string | null): string {
+  if (
+    error instanceof ApiError &&
+    error.code === "QUOTE_MERGE_ASK_PENDING" &&
+    !!mergeConflictDetails(error)?.baseQuoteNumber
+  )
+    return F.quoteMergePending(mergeConflictDetails(error)?.baseQuoteNumber);
   const owned = salesOwnerErrorMessage(error, ownerName);
   if (owned) return owned;
-  const fallback = error instanceof ApiError ? QUOTE_ERROR_FALLBACKS[error.code] : undefined;
+  const fallback =
+    amendmentErrorFallback(error) ??
+    (error instanceof ApiError ? QUOTE_ERROR_FALLBACKS[error.code] : undefined);
   const message = serverErrorMessage(error, QUOTE_ERROR_OVERRIDES, fallback ?? GENERIC_API_ERROR);
+  if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING")
+    return `${message.replace(/[.\s]+$/, "")}${pendingAsks(error)}.`;
   return error instanceof ApiError && error.code === "SKU_NOT_SELLABLE"
     ? `${message}${unsellableLines(error)}`
     : message;
+}
+
+/** QUOTE_MERGE_ASK_PENDING carries how many asks wait (`details.pendingMergeAsks`); "" when absent. */
+function pendingAsks(error: ApiError): string {
+  const count = error.details?.pendingMergeAsks;
+  return typeof count === "number" && count > 0 ? pendingMergeAsksSuffix(count) : "";
 }
 
 /**
@@ -83,6 +113,7 @@ export const QUOTE_STALE_CODES = [
   "QUOTE_EXPIRED",
   "QUOTE_PRICE_REVIEW_PENDING",
   "QUOTE_PRICE_REVIEW_NOT_PENDING",
+  ...QUOTE_AMENDMENT_STALE_CODES,
 ] as const;
 
 /**

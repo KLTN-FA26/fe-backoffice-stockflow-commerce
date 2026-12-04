@@ -549,6 +549,7 @@ export const ORDER_FINANCE_LABELS = {
   feeKinds: {
     PLATE_FEE: "Phí khuôn / bản in",
     SHIPPING_FEE: "Phí vận chuyển",
+    CARTON_SURCHARGE: "Phụ phí theo thùng",
     UNKNOWN: "Phí khác",
   },
   feeOfSku: (label: string, sku: string) => `${label} · ${sku}`,

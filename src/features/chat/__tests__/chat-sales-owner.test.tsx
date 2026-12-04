@@ -180,7 +180,7 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
       {},
       [quoteRequestCard(["CREATE_QUOTE"]), customerText],
     );
-    const button = await screen.findByRole("button", { name: /Lập báo giá/ });
+    const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
     await waitFor(() => expect(button).toBeDisabled());
     expect(screen.getAllByText(BLOCKED).length).toBeGreaterThan(0);
   });

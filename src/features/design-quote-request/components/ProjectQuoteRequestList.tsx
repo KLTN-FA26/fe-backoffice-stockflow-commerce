@@ -77,6 +77,9 @@ function ProjectQuoteRequestContent() {
         columns={columnState}
         columnLabels={PROJECT_REQUEST_COLUMN_LABELS}
         allColumns={PROJECT_REQUEST_COLUMNS}
+        projectName={
+          query.data?.items.find((row) => row.projectId === filters.projectId)?.projectName
+        }
       />
       <ServerTableBody
         query={query}

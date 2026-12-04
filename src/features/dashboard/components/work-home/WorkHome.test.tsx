@@ -13,6 +13,7 @@ import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 import { ROLE_PERMISSIONS } from "@/test/api-screen";
 
 import { dashboardPermissions, renderDashboard, signInDashboardActor } from "../../test-support";
+import { WORK_QUICK_LINKS } from "../../work-quick-links";
 import { workQueueCards } from "../../work-queues";
 import { WorkHome } from "./WorkHome";
 
@@ -61,8 +62,12 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
 
 const rowsOf = (profile: WorkHomeProfile) =>
   workQueueCards(profile, "2026-11-29").flatMap((card) => card.rows);
+// Mọi mã của các hàng và của link "Mở nhanh" (link cần cả quyền mở trang đích — vòng kiểm 3, P1)
 const allCodesOf = (profile: WorkHomeProfile): PermissionCode[] => [
-  ...new Set(rowsOf(profile).flatMap((row) => row.permissions)),
+  ...new Set([
+    ...rowsOf(profile).flatMap((row) => row.permissions),
+    ...WORK_QUICK_LINKS[profile].flatMap((link) => link.permissions),
+  ]),
 ];
 const area = (title: string) => screen.queryByRole("region", { name: title });
 
@@ -155,7 +160,8 @@ describe("Kế toán — một ngày bận", () => {
 });
 
 describe("trạng thái", () => {
-  const SALES_QUOTES: PermissionCode[] = ["sales-quotes:READ"];
+  // Vòng kiểm 3 (P1): link "Mở nhanh: Báo giá" cần cả quyền mở trang báo giá
+  const SALES_QUOTES: PermissionCode[] = ["sales-quotes:VIEW_PAGE", "sales-quotes:READ"];
 
   it("đang tải: không bao giờ hiện 0, tóm tắt là —; có số thì hiện số và link", async () => {
     server.use(dashboardPermissions(SALES_QUOTES));
@@ -172,7 +178,7 @@ describe("trạng thái", () => {
         name: new RegExp(`${L.rows.quoteChangesRequested}.*${L.loading}`),
       }),
     ).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByText("— việc")).toBeInTheDocument();
+    expect(screen.getByText(L.summary.counting)).toBeInTheDocument();
     expect(within(card).queryByText("0")).not.toBeInTheDocument();
     const link = await within(card).findByRole("link", {
       name: L.openList(L.rows.quoteChangesRequested, "4"),
@@ -217,7 +223,7 @@ describe("trạng thái", () => {
       within(card).getByRole("link", { name: L.openList(L.rows.quoteChangesRequested, "1") }),
     ).toBeInTheDocument();
     // Tổng chưa biết khi còn hàng lỗi
-    expect(screen.getByText("— việc")).toBeInTheDocument();
+    expect(screen.getByText(L.summary.counting)).toBeInTheDocument();
     fail = false;
     await userEvent.click(retry);
     expect(

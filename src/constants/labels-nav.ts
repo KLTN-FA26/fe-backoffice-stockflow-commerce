@@ -35,8 +35,11 @@ export const NAV_ITEM_LABELS = {
   chatRequests: "Câu hỏi nội bộ",
   orderProgress: "Tiến độ đơn của khách",
   stockSummary: "Xuất nhập tồn",
+  /** Báo cáo lãi / lỗ vận chuyển (chỉ QLKD, Kế toán, Admin — quyết định 04/12). */
+  freightPnl: "Lãi / lỗ vận chuyển",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
+  pricingSettings: "Cài đặt giá",
   /** VC-13: công tắc ghép đơn trên xe. */
   freightSettings: "Tham số vận chuyển",
 } as const;
@@ -136,4 +139,10 @@ export const RESPONSIBLE_TO_ME_LABELS = {
   chipValue: "Đang phụ trách / lo thay",
   /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
   allValue: "Tất cả khách",
+} as const;
+
+/** Nút thu / mở thanh bên ở topbar (vòng kiểm 3 S8: nhãn tiếng Việt, không "sidebar"). */
+export const SHELL_TOGGLE_LABELS = {
+  collapse: "Thu gọn thanh bên",
+  expand: "Mở rộng thanh bên",
 } as const;

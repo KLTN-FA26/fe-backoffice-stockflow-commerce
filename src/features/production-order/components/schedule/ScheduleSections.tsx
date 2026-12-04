@@ -3,7 +3,7 @@
 import { PRODUCTION_LABELS, SHORT_BATCH_COLUMNS } from "@/constants";
 import { todayIso } from "@/lib/date-range";
 
-import { sortFlags } from "@/features/production-order/schedule-selectors";
+import { shortBatchGroups, sortFlags } from "@/features/production-order/schedule-selectors";
 
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
@@ -98,14 +98,30 @@ export function ScheduleSections({
           empty={empty(L.ordersEmptyTitle, L.ordersEmptyDescription)}
         />
       ) : (
-        <ShortBatchTable
-          batches={batches}
-          onOpen={onOpenBatch}
-          extraColumns={[BATCH_ALERTS]}
-          headerFilters={headerFilters.batches}
-          empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}
-          stickyHeader
-        />
+        <div className="space-y-3">
+          {shortBatchGroups(batches).map(({ drawable, batches: group }) => {
+            return (
+              <section
+                key={String(drawable)}
+                aria-label={drawable ? D.drawable(group.length) : D.blocked(group.length)}
+              >
+                <h2 className="text-ink-primary mb-2 text-sm font-semibold">
+                  {drawable ? D.drawable(group.length) : D.blocked(group.length)}
+                </h2>
+                {(drawable || group.length > 0) && (
+                  <ShortBatchTable
+                    batches={group}
+                    onOpen={drawable ? onOpenBatch : undefined}
+                    extraColumns={[BATCH_ALERTS]}
+                    headerFilters={headerFilters.batches}
+                    empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}
+                    stickyHeader
+                  />
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
     </PageTabPanel>
   );

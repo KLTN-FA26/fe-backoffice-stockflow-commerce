@@ -149,6 +149,8 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/products/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/products/${id}/edit`,
     list: `${ADMIN_BASE}/products`,
+    /** Danh sách sản phẩm đã tìm sẵn theo mã (ô tìm của danh sách đọc `productQ` trên URL). */
+    search: (q: string) => `${ADMIN_BASE}/products?productQ=${encodeURIComponent(q)}`,
     /** Trang chi tiết một biến thể (quy cách / SKU riêng). */
     variant: (productId: string, variantId: string) =>
       `${ADMIN_BASE}/products/${productId}/${VARIANTS_SEGMENT}/${variantId}`,
@@ -167,6 +169,8 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
     contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
+    /** Thẻ "Lãi / lỗ vận chuyển" ở tab "Hợp đồng" của chi tiết đơn (link từ báo cáo lãi / lỗ vận chuyển). */
+    freightMargin: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=contract#order-freight-margin`,
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
     cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
     /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
@@ -257,6 +261,11 @@ export const ADMIN_ROUTES = {
     list: `${ADMIN_BASE}/production-orders`,
     create: `${ADMIN_BASE}/production-orders/create`,
     detail: (id: string) => `${ADMIN_BASE}/production-orders/${encodeURIComponent(id)}`,
+    /** Chi tiết mở thẳng tab "Vòng mẫu in" (`DetailTabs`, `?tab=samples`). */
+    samples: (id: string) =>
+      `${ADMIN_BASE}/production-orders/${encodeURIComponent(id)}?tab=samples`,
+    /** "Việc mẫu in" của Điều phối sản xuất (D137) — BE `GET /production-orders/sample-queue`. */
+    sampleQueue: `${ADMIN_BASE}/production-orders/sample-queue`,
   },
   /**
    * Link cũ của Lịch sản xuất (docs 17 §4.12) — nay là các tab của trang Đơn sản xuất; trang này chỉ chuyển hướng sang
@@ -290,10 +299,13 @@ export const ADMIN_ROUTES = {
   loadEstimateTrial: `${ADMIN_BASE}/load-estimates/trial`,
   /** "Tiến độ đơn của khách" — BE `GET /production-progress` (HOP-DONG-API-1 §C-G, §E6). */
   orderProgress: `${ADMIN_BASE}/order-progress`,
-  /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
+  /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9); lãi / lỗ vận chuyển (BE `GET /reports/freight-pnl`). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
+    freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
+  /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
+  pricingSettings: `${ADMIN_BASE}/pricing-settings`,
   /** Tham số vận chuyển: công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */

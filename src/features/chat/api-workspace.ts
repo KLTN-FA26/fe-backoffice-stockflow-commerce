@@ -1,6 +1,6 @@
 /**
  * Chat workspace API (CHAT-HOP-DONG §3.3): scope counts, the log, the people a conversation can go to, internal
- * questions of a conversation, merge, snooze, Sales reopen, document candidates and the customer overview (D13).
+ * questions of a conversation, snooze, Sales reopen, document candidates and the customer overview (D13).
  * Parse at the boundary.
  */
 
@@ -77,21 +77,6 @@ export async function withdrawInternal(input: { id: string; requestId: string; n
     input.note ? { note: input.note } : {},
   );
   return internalRequestSchema.parse(data);
-}
-
-/** D7: open conversations of the same customer the caller may merge this one into. */
-export async function listMergeCandidates(id: string, signal?: AbortSignal) {
-  const { data } = await api.get<unknown>(conv(id, "/merge-candidates"), { signal });
-  return chatConversationSchema.array().parse(data);
-}
-
-/** D7: answers the TARGET's detail. */
-export async function mergeConversation(input: { id: string; targetId: string; note?: string }) {
-  const { data } = await api.post<unknown>(conv(input.id, "/merge"), {
-    targetId: input.targetId,
-    ...(input.note ? { note: input.note } : {}),
-  });
-  return parseConversation(data);
 }
 
 /** D8: `until` is an ISO instant. */

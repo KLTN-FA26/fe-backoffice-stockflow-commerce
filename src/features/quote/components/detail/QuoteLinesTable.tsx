@@ -3,7 +3,10 @@
 import { Boxes } from "lucide-react";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
+import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { displayedPriceCheck } from "@/features/quote/selectors";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
@@ -38,8 +41,7 @@ export function lineFigures(line: QuoteLine) {
 
 /** Kiểm giá của từng dòng (14 BR-10): lần gửi duyệt của bản đang xem, không có thì kiểm tra lúc này của nháp. */
 function checkedLines(quote: Quote): Map<number, boolean> {
-  const review = quote.priceReview?.revision === quote.revision ? quote.priceReview : null;
-  const lines = review?.lines ?? quote.priceCheck?.lines ?? [];
+  const { lines } = displayedPriceCheck(quote);
   return new Map(lines.map((line) => [line.lineNo, line.needsApproval]));
 }
 
@@ -153,6 +155,21 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
       key: "check",
       header: L.check,
       cell: (line) => {
+        const review = quote.priceReview;
+        if (review?.revision === quote.revision && review.outcome === "APPROVED")
+          return (
+            <span
+              className="text-positive-ink text-xs font-medium"
+              title={[
+                review.decidedByName,
+                review.decidedAt ? formatDateTime(review.decidedAt) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              {QUOTE_PRICE_REVIEW_LABELS.section.approved}
+            </span>
+          );
         const needsApproval = checks.get(line.lineNo);
         return needsApproval === undefined ? null : (
           <LinePriceVerdictChip verdict={needsApproval ? "needsApproval" : "ok"} />

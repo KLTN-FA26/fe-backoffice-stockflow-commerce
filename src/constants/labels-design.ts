@@ -185,6 +185,10 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   closeReasonPlaceholder:
     "Ví dụ: khách chưa sửa thiết kế bị trả lại, đã thống nhất qua điện thoại…",
   closeReasonRequired: "Nhập lý do đóng (tối đa 1000 ký tự).",
+  closeFailed: "Không đóng được yêu cầu. Thử lại.",
+  /** 409 `QUOTE_REQUEST_MERGE_PENDING`: the customer asked to merge this request into a quote — answer that ask first. */
+  closeMergePending:
+    "Yêu cầu này đang chờ gộp vào báo giá: thêm vào báo giá hoặc từ chối gộp (kèm lý do cho khách) ở báo giá đích, thay vì đóng yêu cầu.",
   closeReason: "Lý do đóng",
   approvedOf: (approved: number, total: number) => `Đã duyệt ${approved}/${total}`,
   // Why "Lập báo giá" is off, without repeating the design status shown beside it.

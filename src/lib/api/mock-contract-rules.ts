@@ -5,35 +5,37 @@
  * toán), huỷ (đơn về DRAFT). Thứ tự kiểm như BE: hình body → đơn → hợp đồng → version → trạng thái → luật lịch.
  */
 
-import {
-  contractEsignState,
-  requireTermsUnlocked,
-  requireTermsApproved,
-  recordContractRevision,
-  saveContractEsignTerms,
-} from "./mock-contract-esign";
-
 import { CONTRACT_MILESTONES } from "@/constants";
 
+import { mockCreditApprovedNoWorse, requestMockCredit } from "./mock-contract-credit";
+import {
+  contractEsignState,
+  recordContractRevision,
+  requireTermsApproved,
+  requireTermsUnlocked,
+  saveContractEsignTerms,
+} from "./mock-contract-esign";
+import { requireNoMockMergeAsk } from "./mock-contract-merge";
 import {
   contractSignedOf,
   findWf02Order,
   sendContractOf,
   withdrawContractOf,
 } from "./mock-contract-orders";
+import { creditWarningOf } from "./mock-contract-store";
 import {
-  DEFAULT_FREE_SAMPLE_ROUNDS,
-  DEFAULT_RETURN_WINDOW_DAYS,
   creditApproved,
   creditCheckOf,
   creditTermsOf,
+  DEFAULT_FREE_SAMPLE_ROUNDS,
+  DEFAULT_RETURN_WINDOW_DAYS,
   liveContractOf,
   mockContracts,
 } from "./mock-contract-store";
 import {
-  MAX_ROWS,
   defaultSchedule,
   entryOf,
+  MAX_ROWS,
   plan,
   requireWindows,
   schedule,
@@ -42,16 +44,16 @@ import {
 import { legalBuyerOf } from "./mock-legal-profile-store";
 import { mockInstallments } from "./mock-payment-store";
 import { viDay, wholeNumber } from "./mock-quote-money";
-import { NOT_FOUND_MESSAGE, VALIDATION_MESSAGE, refuse, refuseInvalid } from "./mock-quote-refusal";
-import { WF02_SELLER, WF02_USERS, addDays, vnDay } from "./mock-quote-seed";
+import { NOT_FOUND_MESSAGE, refuse, refuseInvalid, VALIDATION_MESSAGE } from "./mock-quote-refusal";
+import { addDays, vnDay, WF02_SELLER, WF02_USERS } from "./mock-quote-seed";
 import { text } from "./mock-route-utils";
 import { backendStatus, findOrder } from "./mock-routes-orders-store";
 
-import type { ContractMilestone } from "@/constants";
 import type { Wf02Order } from "./mock-contract-orders";
 import type { MockContract } from "./mock-contract-store";
 import type { BatchEntry, InstallmentEntry } from "./mock-contract-terms";
 import type { MockFieldError } from "./mock-quote-refusal";
+import type { ContractMilestone } from "@/constants";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -372,7 +374,12 @@ function requireCreditFor(order: Wf02Order, contract: MockContract): void {
 }
 
 /** `POST …/sending` — DRAFT → SENT, đơn → PENDING_CONTRACT (14 §4.3 bước 13). */
-export async function sendContract(orderId: string, body: Record<string, unknown>) {
+export async function sendContract(
+  orderId: string,
+  body: Record<string, unknown>,
+  creditApproved = false,
+) {
+  requireNoMockMergeAsk(orderId);
   const version = wholeNumber(body.version, 0);
   if (version === null)
     refuseInvalid(VALIDATION_MESSAGE, [
@@ -385,6 +392,11 @@ export async function sendContract(orderId: string, body: Record<string, unknown
   requireDraftOrder(order);
   requireWindows(contract.schedule, vnDay());
   requireCreditFor(order, contract);
+  const warning = creditWarningOf(order, contract);
+  if (warning && !creditApproved) {
+    requestMockCredit(contract, warning);
+    return { order, contract };
+  }
   Object.assign(contract, {
     status: "SENT",
     sentAt: new Date().toISOString(),
@@ -469,6 +481,7 @@ export async function signContract(
     ? mockContracts().find((c) => c.orderId === orderId && c.signedWithKey === idempotencyKey)
     : undefined;
   if (replay) return { order: await orderOf(orderId), contract: replay };
+  requireNoMockMergeAsk(orderId);
   const { order, contract } = await loadContract(orderId, signature.version);
   if (contract.status !== "CUSTOMER_SIGNED") requireStatus(contract, "SENT", "signed");
   const today = vnDay();
@@ -513,7 +526,8 @@ export async function signContract(
   };
   const check = creditCheckOf(order, contract);
   const paysOnSigning = contract.plan.some((i) => i.milestone === "ON_SIGNING");
-  contractSignedOf(order, !!check && check.outcome !== "WITHIN_LIMIT", paysOnSigning);
+  const fails = !!check && check.outcome !== "WITHIN_LIMIT";
+  contractSignedOf(order, fails && !mockCreditApprovedNoWorse(contract, check), paysOnSigning);
   // 15 §4.1 bước 1 (4B-6): ký là mở đợt — đợt khi ký đến hạn ngay, các đợt khác chờ giao hàng
   mockInstallments().push(
     ...contract.plan.map((i) => ({

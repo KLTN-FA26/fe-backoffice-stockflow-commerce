@@ -7,22 +7,23 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GOODS_RECEIPT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
+
 import { ApiError } from "@/lib/api/error";
 import { addDays, todayIso } from "@/lib/date-range";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 
-import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
-import { ProductionOrderList } from "../components/ProductionOrderList";
 import {
   bePage,
   COORDINATOR_ID,
-  PRODUCTION_ACTORS,
   producerDto,
+  PRODUCTION_ACTORS,
   productionOrder,
 } from "../__fixtures__/production-order";
+import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
+import { ProductionOrderList } from "../components/ProductionOrderList";
 
-import type { PermissionCode } from "@/lib/auth";
 import type { ProductionOrder } from "../types";
+import type { PermissionCode } from "@/lib/auth";
 
 const A = PRODUCTION_LABELS.actions;
 const D = PRODUCTION_LABELS.dialogs;
@@ -179,7 +180,7 @@ describe("Gửi Đơn sản xuất — câu có bước tiếp (S11-2)", () => {
     const failed = {
       channel: "EMAIL",
       messages: bePage([
-        { message: "production_order_sent", status: "FAILED", attemptNumber: 1, generation: 0 },
+        { message: "production_order_sent", status: "FAILED", attemptNumber: 5, generation: 0 },
       ]),
     };
     setup(
@@ -254,3 +255,22 @@ describe("Lập phiếu nhập từ Đơn sản xuất (S12-1)", () => {
     expect(screen.queryByRole("link", { name: A.createReceipt })).toBeNull();
   });
 });
+
+it.each(["ACCEPTED", "IN_PRODUCTION", "RECEIVED", "CANCELLED"] as const)(
+  "failed mail banner is hidden after %s",
+  async (status) => {
+    const { get } = setup(productionOrder({ status, sentAt: "2026-11-20T03:00:00Z" }), {
+      dispatch: {
+        channel: "EMAIL",
+        messages: bePage([
+          { message: "production_order_sent", status: "FAILED", attemptNumber: 1, generation: 0 },
+        ]),
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: productionOrder().code });
+    await waitFor(() =>
+      expect(get.mock.calls.some(([url]) => url === URL + "/dispatch")).toBe(true),
+    );
+    expect(screen.queryByText(PRODUCTION_LABELS.dispatch.mailFailed)).not.toBeInTheDocument();
+  },
+);

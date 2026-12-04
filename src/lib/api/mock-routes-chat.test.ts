@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, 
 import {
   changeStatus,
   claimConversation,
+  openConversation,
   getConversation,
   listConversations,
   listMessages,
@@ -34,7 +35,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { postQuoteRequestCard, vietQrPayload } from "./mock-chat-cards";
 import { CHAT_SEED } from "./mock-chat-seed";
-import { chatState, resetChatMockState } from "./mock-chat-store";
+import { chatState, messagesOf, resetChatMockState } from "./mock-chat-store";
 import { mockActorId } from "./mock-routes-inventory";
 
 const S = CHAT_SEED;
@@ -509,5 +510,46 @@ describe("S7 / S8 — file đính kèm (multipart)", () => {
       `/chat/conversations/${S.ds02b}/attachments/${sent?.attachments[0]?.id ?? ""}/link`,
     );
     expect(data.url).toBe("blob:mock-chat");
+  });
+});
+
+describe("Mở hội thoại với khách (pricing round 2 item 8, BE StaffChatService.open)", () => {
+  /** An open general conversation of the seed, answered by SALE. */
+  const salesConversation = () => {
+    const conversation = chatState().conversations.find(
+      (x) => !x.projectId && x.status !== "CLOSED" && x.status !== "RESOLVED" && !x.mergedIntoId,
+    );
+    if (!conversation) throw new Error("seed has an open general conversation");
+    conversation.assignedAgentId = mockActorId(SALE);
+    return conversation;
+  };
+
+  it("hội thoại có người khác phụ trách: 201, tin không gửi, messageNotSent NOT_ASSIGNEE", async () => {
+    const conversation = salesConversation();
+    const before = messagesOf(conversation.id).length;
+    actAs(ADMIN);
+    const opened = await openConversation({
+      customerId: conversation.customerId,
+      text: "Tôi hỏi thêm",
+    });
+    expect(opened.id).toBe(conversation.id);
+    expect(opened.messageNotSent).toBe("NOT_ASSIGNEE");
+    expect(messagesOf(conversation.id)).toHaveLength(before);
+    // Without a first message there is nothing to refuse.
+    expect(
+      (await openConversation({ customerId: conversation.customerId })).messageNotSent ?? null,
+    ).toBeNull();
+  });
+
+  it("người phụ trách mở lại kèm tin: tin được gửi, không có messageNotSent", async () => {
+    const conversation = salesConversation();
+    const before = messagesOf(conversation.id).length;
+    actAs(SALE);
+    const opened = await openConversation({
+      customerId: conversation.customerId,
+      text: "Chào anh",
+    });
+    expect(opened.messageNotSent ?? null).toBeNull();
+    expect(messagesOf(conversation.id)).toHaveLength(before + 1);
   });
 });

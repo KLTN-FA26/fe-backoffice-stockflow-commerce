@@ -14,15 +14,14 @@ import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { ApiError } from "@/lib/api/error";
 import { toLocalIsoDate } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
+import { useContractAmendment } from "../../contract-amendment";
 import { useOrderInstallmentsSummary } from "../../queries";
 import { contractErrorMessage, useCreateSalesContract } from "../../sales-contract-mutations";
 import { useSalesContract } from "../../sales-contract-queries";
@@ -47,6 +46,8 @@ import { ContractSignaturePanel } from "./ContractSignaturePanel";
 import { CancelledContractNotice } from "./CancelledContractNotice";
 import { ContractActions } from "./ContractActions";
 import { ContractEditor } from "./ContractEditor";
+import { CreateContractDialog } from "./CreateContractDialog";
+import { OrderAmendments } from "./OrderAmendments";
 import { ContractHistory } from "./ContractHistory";
 import { ContractLoadState } from "./ContractLoadState";
 import { ContractNotice } from "./ContractNotice";
@@ -56,7 +57,6 @@ import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Order } from "../../types";
 import type { ContractDialog } from "./ContractActions";
 
-const C = ORDER_CONTRACT_LABELS.create;
 const H = ORDER_CONTRACT_LABELS.history;
 const S = ORDER_CONTRACT_LABELS.section;
 
@@ -85,6 +85,8 @@ export function OrderContractSection({
   const [dialog, setDialog] = useState<ContractDialog>(null);
   const [legalMissing, setLegalMissing] = useState<string | null>(null);
   const contract = query.data ?? null;
+  // Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa → chưa gửi / ký được.
+  const amendment = useContractAmendment(order, contract);
   // BR-S12 — UI-only, Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES)
   const owner = useSalesOwnerAccess(order.customerId);
   const ownerBlocked = owner.blockedReason;
@@ -129,7 +131,7 @@ export function OrderContractSection({
   // Lý do chưa gửi được — trong dải thông báo duy nhất của khối, không dưới nút (GIAO-DIEN §3.2).
   const sendBlocked =
     contract && actions.includes("send") && !ownerBlocked
-      ? contractTermsNeedApproval(contract)
+      ? (amendment.blocked ?? contractTermsNeedApproval(contract))
         ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
         : sendBlockersText(sendBlockers(contract, today))
       : null;
@@ -177,7 +179,14 @@ export function OrderContractSection({
               {contract ? "Lập hợp đồng mới" : "Lập hợp đồng"}
             </Button>
           )}
-          {live && <ContractEsignActions contract={live} can={can} ownerBlocked={ownerBlocked} />}
+          {live && (
+            <ContractEsignActions
+              contract={live}
+              can={can}
+              ownerBlocked={ownerBlocked}
+              amendmentBlocked={amendment.blocked}
+            />
+          )}
           {live && (
             <ContractActions
               contract={live}
@@ -190,6 +199,7 @@ export function OrderContractSection({
               reviewFirst={reviewFirst}
               onPreviewed={() => setReviewFirst(false)}
               owner={owner}
+              amendmentBlocked={amendment.blocked}
             />
           )}
         </div>
@@ -211,6 +221,7 @@ export function OrderContractSection({
           signedOutcome={outcome}
           sendBlocked={sendBlocked}
           batchPlan={editing ? null : batchPlan}
+          amendment={amendment}
           reviewFirst={reviewFirst}
           canWithdrawReview={actions.includes("withdraw-review")}
           onEdit={actions.includes("edit") && !ownerBlocked ? () => setEditing(true) : undefined}
@@ -248,6 +259,11 @@ export function OrderContractSection({
             <ContractSummary contract={live} installments={installments.data?.installments} />
           ))
         )}
+        <OrderAmendments
+          order={order}
+          contractStatus={live?.status ?? null}
+          amendment={amendment}
+        />
         {live && <ContractRevisions orderId={order.orderId} />}
         {live && <ContractSignaturePanel orderId={order.orderId} />}
         {query.isSuccess && (
@@ -257,31 +273,13 @@ export function OrderContractSection({
           </section>
         )}
       </div>
-      <ConfirmDialog
+      <CreateContractDialog
+        order={order}
         open={confirmCreate}
-        onOpenChange={(next) => !next && !create.isPending && setConfirmCreate(false)}
-        title={C.title(order.orderNumber)}
-        description={C.description}
-        confirmLabel={C.confirm}
-        cancelLabel={C.cancel}
-        variant="default"
         loading={create.isPending}
-        closeOnConfirm={false}
+        onClose={() => setConfirmCreate(false)}
         onConfirm={startContract}
-      >
-        <dl className="border-border-default grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-[var(--r-sm)] border px-3 py-2 text-[0.8125rem]">
-          <dt className="text-ink-secondary">{C.total}</dt>
-          <dd className="text-ink-primary text-right font-medium tabular-nums">
-            {order.totalAmount === null ? "—" : formatMoney(order.totalAmount, order.currency)}
-          </dd>
-          <dt className="text-ink-secondary">{C.lines}</dt>
-          <dd className="text-ink-primary text-right tabular-nums">{order.lines.length}</dd>
-          <dt className="text-ink-secondary">{C.batches}</dt>
-          <dd className="text-ink-primary text-right">{C.batchesValue}</dd>
-          <dt className="text-ink-secondary">{C.plan}</dt>
-          <dd className="text-ink-primary text-right">{C.planValue}</dd>
-        </dl>
-      </ConfirmDialog>
+      />
     </section>
   );
 }

@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowLeft, PackageOpen } from "lucide-react";
+import Link from "next/link";
 
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
+
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
@@ -18,17 +20,17 @@ import {
   canAddCustody,
   canAddReturnEvidence,
   canRecordCustodyChoice,
+  returnApprovalWait,
 } from "../lifecycle";
 import { useReturn } from "../queries";
-
 import { RETURN_COPY } from "./primitives";
+import { RefundActions } from "./RefundActions";
 import { ReturnActions } from "./ReturnActions";
 import { ReturnCustodyCard } from "./ReturnCustodyCard";
 import { ReturnCustodyChoiceCard } from "./ReturnCustodyChoiceCard";
 import { ReturnEvidenceCard } from "./ReturnEvidenceCard";
 import { ReturnGoodsActions } from "./ReturnGoodsActions";
 import { ReturnHistoryCard } from "./ReturnHistoryCard";
-import { RefundActions } from "./RefundActions";
 import { ReturnLinesCard } from "./ReturnLinesCard";
 import { ReturnGeneralCard, ReturnProgressCard } from "./ReturnSummary";
 
@@ -80,6 +82,11 @@ function ReturnDetailContent({ id }: { id: string }) {
           <ReturnActions ret={ret} actions={actions} />
         </div>
       </div>
+      {returnApprovalWait(ret, userId) && (
+        <p role="status" className="text-ink-secondary text-sm">
+          {returnApprovalWait(ret, userId)}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           <ReturnLinesCard ret={ret} />

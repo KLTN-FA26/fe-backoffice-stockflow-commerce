@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { chatKeys } from "@/features/chat/queries";
 import { customerKeys } from "@/features/customer/queries";
+import { projectQuoteRequestKeys } from "@/features/design-quote-request/queries";
 import { myOrderKeys } from "@/features/customer-order/queries";
 import { fulfillmentKeys } from "@/features/fulfillment/queries";
 import { stockKeys, stockReservationKeys } from "@/features/inventory/queries";
@@ -17,6 +18,7 @@ describe("QUERY_ROOTS match the owning features' key factories (cross-feature in
     ["quotes", quoteKeys.all],
     ["chat", chatKeys.all],
     ["orders", orderKeys.all],
+    ["projectQuoteRequests", projectQuoteRequestKeys.all],
     ["myOrders", myOrderKeys.all],
     ["fulfillmentTasks", fulfillmentKeys.all],
     ["inventoryStock", stockKeys.all],

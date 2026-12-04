@@ -1,24 +1,25 @@
+import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DELAY_ALERT_LABELS, GOODS_RECEIPT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
 
-import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
 import {
   bePage,
   COORDINATOR_ID,
   MANAGER_ID,
-  PRODUCTION_ACTORS,
   producerDto,
+  PRODUCTION_ACTORS,
   productionOrder,
 } from "../__fixtures__/production-order";
-import { pickDate } from "@/test/date-picker";
-import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 import { sampleRounds } from "../__fixtures__/sample-rounds";
+import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
 
+import type { ProductionOrder, ProductionOrderDispatch } from "../types";
 import type { PermissionCode } from "@/lib/auth";
-import type { ProductionOrder } from "../types";
+
+import { pickDate } from "@/test/date-picker";
 
 const A = PRODUCTION_LABELS.actions;
 const D = PRODUCTION_LABELS.dialogs;
@@ -32,6 +33,7 @@ function setup(
   permissions: readonly PermissionCode[],
   userId: string,
   alerts: unknown[] = [],
+  messages: ProductionOrderDispatch["messages"]["items"] = [],
 ) {
   const apiSpies = mockProductionApi(permissions, {
     get: {
@@ -50,7 +52,7 @@ function setup(
           },
         ],
       }),
-      [`${URL}/dispatch`]: () => ({ channel: "EMAIL", messages: bePage([]) }),
+      [`${URL}/dispatch`]: () => ({ channel: "EMAIL", messages: bePage(messages) }),
       "/goods-receipts": () =>
         bePage([
           {
@@ -77,6 +79,48 @@ function setup(
 const actionsCard = () => screen.getByRole("region", { name: A.title, hidden: false });
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("mail failure banner and resend", () => {
+  it.each([
+    {
+      message: "production_order_sent",
+      status: "SENT",
+      text: PRODUCTION_LABELS.dispatch.mailFailed,
+      resend: true,
+    },
+    { message: "production_order_sent", status: "ACCEPTED", text: null, resend: true },
+    {
+      message: "production_order_sample_approved",
+      status: "IN_PRODUCTION",
+      text: PRODUCTION_LABELS.dispatch.sampleApprovalMailFailed,
+      resend: true,
+    },
+    {
+      message: "production_order_stopped",
+      status: "IN_PRODUCTION",
+      text: PRODUCTION_LABELS.dispatch.stoppedMailFailed,
+      resend: false,
+    },
+  ] as const)("$message / $status", async ({ message, status, text, resend }) => {
+    const order = productionOrder({ status, sentAt: "2026-11-20T03:00:00Z" });
+    setup(
+      order,
+      PRODUCTION_ACTORS.coordinator,
+      COORDINATOR_ID,
+      [],
+      [{ message, status: "FAILED", generation: 1, attemptNumber: 5 }],
+    );
+    const dispatchTab = await screen.findByRole("tab", {
+      name: PRODUCTION_LABELS.detail.tabs.dispatch,
+    });
+    if (text) expect(screen.getByText(text)).toBeVisible();
+    else expect(screen.queryByText(PRODUCTION_LABELS.dispatch.mailFailed)).not.toBeInTheDocument();
+    await userEvent.click(dispatchTab);
+    const button = screen.queryByRole("button", { name: PRODUCTION_LABELS.dispatch.resend });
+    if (resend) expect(button).toBeVisible();
+    else expect(button).not.toBeInTheDocument();
+  });
+});
 
 describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt lại 2026-11-20)", () => {
   it("Draft + Điều phối sản xuất (chính người lập) → Gửi cho đơn vị sản xuất, Sửa nháp, Huỷ đơn", async () => {

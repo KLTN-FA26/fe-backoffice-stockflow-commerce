@@ -1,3 +1,7 @@
+import { DESIGN_MOVE_ERROR_MESSAGES } from "@/constants/labels-quote-project";
+
+import { quoteRequestConflictMessage } from "@/lib/validation/quote-request-conflict";
+
 import { ApiError } from "./error";
 
 /**
@@ -22,6 +26,8 @@ export const COMMON_API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   BACKEND_UNAVAILABLE: "Không kết nối được máy chủ nghiệp vụ.",
   PAYLOAD_TOO_LARGE: "Dữ liệu gửi lên quá lớn.",
   CSRF_REJECTED: "Yêu cầu bị từ chối vì không cùng nguồn. Vui lòng tải lại trang.",
+  // Flow audit 2026-12-03 §2.4: thiết kế không chuyển dự án được khi đang ở báo giá chưa xong — mọi màn chuyển thiết kế.
+  ...DESIGN_MOVE_ERROR_MESSAGES,
 };
 
 export const GENERIC_API_ERROR = "Không thực hiện được thao tác. Vui lòng thử lại.";
@@ -72,6 +78,8 @@ export function serverErrorMessage(
   fallback = GENERIC_API_ERROR,
 ): string {
   if (!(error instanceof ApiError)) return fallback;
+  if (error.code === "QUOTE_REQUEST_DESIGN_ALREADY_ASKED")
+    return quoteRequestConflictMessage(error.details);
   const override = overrides[error.code];
   if (override) return override;
   return serverMessageOf(error) ?? COMMON_API_ERROR_MESSAGES[error.code] ?? fallback;

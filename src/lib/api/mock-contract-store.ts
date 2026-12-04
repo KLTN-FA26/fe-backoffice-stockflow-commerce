@@ -5,36 +5,37 @@
  * seed của khách, cộng phần trả sau giao chưa trả của các hợp đồng ký trong phiên (mock thanh toán).
  */
 
-import { contractEsignView } from "./mock-contract-esign";
-
 import { SALES_CONTRACT_SIGNED_STATUSES } from "@/constants";
 
+import { mockCreditPending } from "./mock-contract-credit";
+import { contractEsignView } from "./mock-contract-esign";
 import {
-  WF02_SEED_ORDER_LINES,
-  WF02_SEED_ORDERS,
   findWf02Order,
   orderNet,
   orderTax,
   orderTotal,
+  WF02_SEED_ORDER_LINES,
+  WF02_SEED_ORDERS,
 } from "./mock-contract-orders";
 import { batchValues } from "./mock-contract-terms";
 import { resetLegalProfileMockStore } from "./mock-legal-profile-store";
+import { mockContractSupplements } from "./mock-order-amendments";
+import { windowMovedFromSigned } from "./mock-order-delivery-schedule";
+import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 import { percentOf } from "./mock-quote-money";
 import {
-  WF02_SELLER,
   addDays,
   instantFromNow,
   vnDay,
-  wf02Customer,
+  WF02_SELLER,
   WF02_USERS,
+  wf02Customer,
 } from "./mock-quote-seed";
-import { windowMovedFromSigned } from "./mock-order-delivery-schedule";
-import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 
-import type { SalesContractStatus } from "@/constants";
 import type { Wf02Order } from "./mock-contract-orders";
 import type { MockBatch, MockPlannedInstallment } from "./mock-contract-terms";
 import type { Wf02Party } from "./mock-quote-seed";
+import type { SalesContractStatus } from "@/constants";
 
 export interface MockContract {
   id: string;
@@ -306,6 +307,8 @@ export function contractView(
   const values = batchValues(order, contract.schedule);
   return {
     ...contractEsignView(contract),
+    creditReview: mockCreditPending(contract) ? "PENDING" : "NONE",
+    ...mockContractSupplements(contract, order),
     id: contract.id,
     contractNumber: contract.contractNumber,
     orderId: contract.orderId,

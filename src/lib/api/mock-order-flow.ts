@@ -13,6 +13,7 @@ import { liveContractOf } from "./mock-contract-store";
 import { batchesOf, mockBatchIdAt, windowInForce } from "./mock-order-delivery-schedule";
 import { chosenShippingOf, shippingLinesOf } from "./mock-order-shipping-warehouse";
 import { wf02MockCustomer } from "./mock-quote-seed";
+import { holdOf } from "./mock-routes-orders-store";
 
 import type { Order } from "@/lib/mock-data";
 import type { Wf02Order } from "./mock-contract-orders";
@@ -33,6 +34,7 @@ export interface MockFlowOrder {
   customerId: string | null;
   customerName: string | null;
   status: BeOrderStatus;
+  holdReason?: string | null;
   lines: MockShippingLine[];
   batches: MockFlowBatch[];
   /** Số đợt đầu đã release (mock: 0 hoặc 1). */
@@ -65,6 +67,7 @@ export function flowOfMockOrder(order: Order, status: BeOrderStatus): MockFlowOr
     customerId: order.customerId ?? null,
     customerName: order.recipientName ?? null,
     status,
+    holdReason: status === "ON_HOLD" ? (holdOf(order)?.reason ?? "OTHER") : null,
     lines,
     batches: batchesOf(order).map((batch) => {
       const window = windowInForce(order.orderId, batch);
@@ -112,6 +115,7 @@ export function flowOfWf02(order: Wf02Order): MockFlowOrder {
     customerId: order.customerId,
     customerName: wf02MockCustomer(order.customerId)?.fullName ?? null,
     status: order.status,
+    holdReason: order.holdReason,
     lines,
     batches,
     released: order.status === "READY_TO_FULFILL" ? 1 : 0,
@@ -226,7 +230,9 @@ export function mockReleaseReadiness(order: MockFlowOrder): MockReleaseReadiness
  * hàng), đợt chưa release còn thiếu thùng. Mock không theo dõi đơn sản xuất của đơn.
  */
 export function mockShortBatches(order: MockFlowOrder) {
-  if (order.status !== "CONFIRMED") return [];
+  // Như BE `FOLLOWED`: đơn tạm giữ SAU khi xác nhận vẫn được theo dõi; tạm giữ CREDIT lúc ký (chưa xác nhận) thì không.
+  const followedHold = order.status === "ON_HOLD" && order.holdReason !== "CREDIT";
+  if (order.status !== "CONFIRMED" && !followedHold) return [];
   const held = heldByBatch(order);
   const chosen = chosenShippingOf(order.orderId);
   return order.batches
@@ -238,6 +244,7 @@ export function mockShortBatches(order: MockFlowOrder) {
       orderNumber: order.orderNumber,
       customerId: order.customerId,
       shippingWarehouseId: chosen?.warehouseId ?? null,
+      holdReason: order.status === "ON_HOLD" ? (order.holdReason ?? "OTHER") : null,
       deliveryBatchId: batch.batchId,
       seq: batch.seq,
       windowStart: batch.windowStart,

@@ -1,21 +1,22 @@
 "use client";
 
-import { CHAT_CONTEXT_PANE_LABELS as L, CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
+import { CHAT_LIST_LABELS, CHAT_CONTEXT_PANE_LABELS as L } from "@/constants/labels-chat-workspace";
+
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
-import { chatErrorMessage } from "../../mutations";
 import { openDocuments } from "../../inbox-view";
+import { chatErrorMessage } from "../../mutations";
 import { useCustomerOverview } from "../../queries";
 import { customerInitials } from "../../selectors-workspace";
 import { ChatAvatar } from "../ChatAvatar";
-
+import { ProjectDossier } from "../projects/ProjectDossier";
 import { ContextDocumentsCard } from "./ContextDocumentsCard";
 import { OpenOrdersCard } from "./OpenOrdersCard";
 import { ReceivablesCard } from "./ReceivablesCard";
 
-import type { ReactNode } from "react";
 import type { ChatConversation } from "../../schemas";
+import type { ReactNode } from "react";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -83,6 +84,9 @@ export function ContextPane({
           <ReceivablesCard conversationId={conversation.id} overview={data} canSend={canSend} />
         </>
       ) : null}
+      {conversation.project && (
+        <ProjectDossier projectId={conversation.project.id} customerId={conversation.customerId} />
+      )}
       <ContextDocumentsCard conversation={conversation} canAttach={canAttach} onAttach={onAttach} />
     </div>
   );

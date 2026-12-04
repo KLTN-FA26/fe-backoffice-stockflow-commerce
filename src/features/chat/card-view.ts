@@ -54,6 +54,8 @@ export interface TransferView {
   dueDate: string | null;
   /** EMVCo/NAPAS payload drawn by the BE; null when nothing is payable or the bank has no BIN. */
   vietQr: string | null;
+  /** The design project the order belongs to (card payload `projectName`); null for an order without one. */
+  projectName: string | null;
 }
 
 /**
@@ -100,6 +102,7 @@ export function transferViewFromCard(card: ChatCard): TransferView {
     content: payloadText(card, "transferContent"),
     dueDate: payloadText(card, "dueDate"),
     vietQr: payloadText(card, "vietQr"),
+    projectName: payloadText(card, "projectName"),
   };
 }
 
@@ -119,6 +122,8 @@ export function transferViewFromInstructions(instructions: TransferInstructions)
     content: instructions.reference ?? null,
     dueDate: instructions.dueDate ?? null,
     vietQr: instructions.vietQr ?? null,
+    // BE `InstallmentTransferResponse` names no project: the card gets it when posted (`ChatCards.withProject`).
+    projectName: null,
   };
 }
 

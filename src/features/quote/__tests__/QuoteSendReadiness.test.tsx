@@ -90,7 +90,8 @@ describe("Gửi khách khi còn thiếu phần phí vận chuyển (Q5)", () => 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/12 Nguyễn Huệ, Phường Bến Nghé/)).toBeVisible();
     const list = within(dialog).getByRole("region", { name: "Đủ điều kiện gửi khách" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(list).toHaveTextContent("Mọi SKU có kích thước thùng");
     expect(list).not.toHaveTextContent("còn thiếu");
   });
 

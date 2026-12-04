@@ -251,7 +251,7 @@ describe("AUTH-2 — 'Lập báo giá' on a quote request card needs sales-quote
         quoteGate={{ allowed: true, hint: null }}
       />,
     );
-    expect(await screen.findByRole("button", { name: /Lập báo giá/ })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /^Lập báo giá$/ })).toBeEnabled();
   });
 
   it("without quote CREATE: no button even though the card offers the action", async () => {
@@ -269,6 +269,6 @@ describe("AUTH-2 — 'Lập báo giá' on a quote request card needs sales-quote
       </>,
     );
     expect(await screen.findByRole("link", { name: "Mở báo giá" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
 });

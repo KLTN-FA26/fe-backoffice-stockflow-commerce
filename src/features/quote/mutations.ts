@@ -8,6 +8,8 @@
  */
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
+import { QUOTE_WITHDRAWAL_LABELS } from "@/constants/labels-quote-project";
 import { QUOTE_FREIGHT_TOAST_MESSAGES } from "@/constants/labels-quote-shipping";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { createMutation } from "@/lib/api/query-factory";
@@ -24,8 +26,10 @@ import {
   reviseQuote,
   sendQuote,
   updateQuote,
+  withdrawQuote,
   withdrawQuotePriceReview,
 } from "./api";
+import { absorbMergeAsk, declineMergeAsk } from "./amendment-api";
 import { createQuoteDeliveryAddress } from "./delivery-address-api";
 import { QUOTE_STALE_CODES } from "./errors";
 import { quoteKeys } from "./queries";
@@ -67,6 +71,8 @@ export const useSendQuote = staff(sendQuote, (quote) =>
 );
 export const useReviseQuote = staff(reviseQuote, "Đã mở bản sửa của báo giá.");
 export const useCancelQuote = staff(cancelQuote, "Đã huỷ báo giá.");
+/** Flow audit 2026-12-03 §3.3: SENT → DRAFT (bản mới), lý do khách đọc được. */
+export const useWithdrawQuote = staff(withdrawQuote, QUOTE_WITHDRAWAL_LABELS.success);
 export const useConvertQuote = staff(convertQuote, "Đã tạo đơn Nháp từ báo giá.", [
   QUERY_ROOTS.orders,
 ]);
@@ -83,3 +89,21 @@ export const useCreateQuoteDeliveryAddress = createMutation(createQuoteDeliveryA
   successMessage: QUOTE_FREIGHT_TOAST_MESSAGES.addressCreated,
   showErrorToast: false,
 });
+
+/**
+ * Flow audit 2026-12-03 §4.4, §4.5: gộp / từ chối yêu cầu gộp của khách — hộp yêu cầu báo giá đổi trạng thái gộp. Gộp vào
+ * báo giá đã thành đơn thì BE trả báo giá bổ sung (số khác) → câu báo nêu số đó; đơn cũng đổi (báo giá bổ sung mới).
+ */
+export const useAbsorbMergeAsk = staff(
+  absorbMergeAsk,
+  (quote) =>
+    quote.supplement?.kind === "SUPPLEMENT"
+      ? QUOTE_MERGE_LABELS.absorbedIntoSupplement(quote.quoteNumber)
+      : QUOTE_MERGE_LABELS.absorbed,
+  [QUERY_ROOTS.projectQuoteRequests, QUERY_ROOTS.orders],
+);
+export const useDeclineMergeAsk = staff(declineMergeAsk, QUOTE_MERGE_LABELS.declined, [
+  QUERY_ROOTS.projectQuoteRequests,
+  // Q3: declining the last ask clears ContractView.mergeAskPending and enables sending/signing again.
+  QUERY_ROOTS.orders,
+]);

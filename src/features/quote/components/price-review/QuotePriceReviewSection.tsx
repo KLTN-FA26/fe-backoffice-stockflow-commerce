@@ -23,28 +23,48 @@ const L = QUOTE_PRICE_REVIEW_LABELS;
 export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
   const draft = quote.status === "DRAFT";
   const review = quote.priceReview;
+  const approved = review?.revision === quote.revision && review.outcome === "APPROVED";
   // Chỉ lượt gửi duyệt của chính bản sửa đang xem: bản sau gửi thẳng thì không hiện số liệu của bản trước.
   const showReview =
     review != null &&
     review.revision === quote.revision &&
-    (draft ? quote.priceReviewPending : true);
-  const check = draft && !quote.priceReviewPending ? quote.priceCheck : null;
+    // Đã gửi đi mà không có lượt duyệt ĐƯỢC CHẤP THUẬN của bản này thì giá không cần duyệt (BE chỉ cho gửi thẳng khi đạt):
+    // không đưa số liệu của lượt bị từ chối / rút lại ra nữa.
+    (draft ? quote.priceReviewPending || approved : approved);
+  const check = draft && !quote.priceReviewPending && !approved ? quote.priceCheck : null;
   if (!showReview && !check) return null;
   const lines = showReview && review ? review.lines : (check?.lines ?? []);
   const threshold = showReview && review ? review.thresholdPercent : (check?.thresholdPercent ?? 0);
   const flagged = lines.filter((line) => line.needsApproval).length;
-  if (flagged === 0) return null;
+  if (flagged === 0 && !approved) return null;
   return (
-    <DetailSection title={showReview ? L.section.reviewTitle : L.section.checkTitle} icon={Scale}>
+    <DetailSection
+      title={
+        approved
+          ? L.section.approvedTitle
+          : showReview
+            ? L.section.reviewTitle
+            : L.section.checkTitle
+      }
+      icon={Scale}
+    >
       <div className="space-y-3">
         {check?.needsApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
-        <p className="text-warning-ink text-sm font-medium">
-          {L.section.someNeedApproval(flagged, lines.length)}{" "}
-          <span className="text-ink-secondary text-xs font-normal">
-            · {L.section.threshold(formatDecimal(threshold, 2))}
-          </span>
+        <p
+          className={
+            approved
+              ? "text-positive-ink text-sm font-medium"
+              : "text-warning-ink text-sm font-medium"
+          }
+        >
+          {approved ? L.outcome.APPROVED : L.section.someNeedApproval(flagged, lines.length)}{" "}
+          {!approved && (
+            <span className="text-ink-secondary text-xs font-normal">
+              · {L.section.threshold(formatDecimal(threshold, 2))}
+            </span>
+          )}
         </p>
-        <PriceCheckTable lines={lines} />
+        <PriceCheckTable lines={lines} approved={approved} />
       </div>
     </DetailSection>
   );

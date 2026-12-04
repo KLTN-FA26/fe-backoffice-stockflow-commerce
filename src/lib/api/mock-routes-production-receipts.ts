@@ -12,9 +12,9 @@
 import { registerMockRoute } from "./mock-adapter";
 import { cartonsInStock, nextLpn } from "./mock-receipt-cartons";
 import {
-  MOCK_RECEIPT_ACTOR,
   invalidReceiptTransition,
   loadReceipt,
+  MOCK_RECEIPT_ACTOR,
   nextReceiptNumber,
   productionCartonsOf,
   receiptNotFound,
@@ -42,7 +42,9 @@ function notReceivable(order: MockProductionOrder) {
   return beError(
     409,
     "PRODUCTION_ORDER_NOT_RECEIVABLE",
-    `Production order ${order.code} is ${order.status}: goods are not received against it`,
+    order.status === "RECEIVED"
+      ? `Đơn sản xuất ${order.code} đã nhận đủ hàng.`
+      : `Đơn sản xuất ${order.code} chưa nhận được hàng ở trạng thái hiện tại.`,
   );
 }
 

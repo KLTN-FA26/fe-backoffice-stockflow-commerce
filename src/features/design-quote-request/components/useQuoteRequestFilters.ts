@@ -57,6 +57,8 @@ export function useQuoteRequestFilters(storageKey: string) {
     parseAsStringLiteral(STATUS_FILTERS).withDefault("OPEN"),
   );
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
+  // Flow audit 2026-12-03 §3: các yêu cầu của một dự án (mỗi địa chỉ giao một yêu cầu) — BE `projectId`.
+  const [projectId, setProjectId] = useQueryState("projectId", parseAsString.withDefault(""));
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   // Ô tìm chỉ xét trang đang xem — BE `GET /design-project-quote-requests` không có tham số tìm.
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
@@ -83,7 +85,11 @@ export function useQuoteRequestFilters(storageKey: string) {
     responsibleToMe: mine,
     ready,
     /** Tham số BE của Q-4 (gửi cùng `status`, `customerId`). */
-    scope: { responsibleToMe: mine.value || undefined, ready: ready ?? undefined },
+    scope: {
+      responsibleToMe: mine.value || undefined,
+      ready: ready ?? undefined,
+      projectId: projectId || undefined,
+    },
     /** Biết hồ sơ công việc rồi mới tải (mặc định "Khách của tôi" không nháy). */
     loaded: mine.value !== undefined,
     setResponsibleToMe: (next: boolean) => {
@@ -100,6 +106,11 @@ export function useQuoteRequestFilters(storageKey: string) {
     },
     statusFilter,
     customerId,
+    projectId,
+    setProjectId: (next: string) => {
+      void setProjectId(next || null);
+      void setPage(1);
+    },
     q,
     setQ: (next: string) => void setQ(next || null),
     columnFilters,
@@ -121,6 +132,7 @@ export function useQuoteRequestFilters(storageKey: string) {
       void setColumnFilters(null);
       void setStatusFilter(null);
       void setCustomerId(null);
+      void setProjectId(null);
       // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
       mine.reset();
       void setReady(null);

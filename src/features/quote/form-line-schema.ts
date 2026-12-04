@@ -10,6 +10,11 @@ import {
   QUOTE_SHIPPING_SURCHARGE_MAX,
 } from "@/constants/labels-quote-shipping";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import {
+  CARTON_SURCHARGE_LABELS,
+  CARTON_SURCHARGE_MAX,
+  CARTON_SURCHARGE_REASON_MAX,
+} from "@/constants/labels-quote-pricing";
 import { formatNumber } from "@/lib/format/number";
 
 import { divisibleCartonPrices } from "./carton-price";
@@ -65,9 +70,27 @@ export const quoteLineInputSchema = z
     batchCartons: z.array(z.string().trim()).default([]),
     /** VC-2 (14 BR-20 sửa 2026-12-01, §1.6): phụ phí vận chuyển / thùng, VND nguyên; "" = chưa nhập (nháp vẫn lưu được). */
     shippingSurchargePerCarton: z.string().trim().default(""),
+    /**
+     * Báo giá bổ sung (flow audit 2026-12-03 §6, BE `Line.amendsOrderLineId`): dòng đơn mà dòng này giữ / đổi; "" = dòng
+     * thêm (SKU mới của dự án) hoặc báo giá thường.
+     */
+    amendsOrderLineId: z.string().trim().optional(),
+    /**
+     * Pricing plan 2026-12-03 §4: phụ phí / thùng khách trả trên dòng (VND nguyên 1..10.000.000) và lý do khách đọc —
+     * có cái này thì phải có cái kia; "" cả hai = không có. BE tự lập dòng phí CARTON_SURCHARGE.
+     */
+    cartonSurchargePerCarton: z.string().trim().optional(),
+    cartonSurchargeReason: z.string().trim().optional(),
+    /**
+     * Pricing round 2 (supplement): the surcharge the saved line carried when the form opened — form-only, never sent. A
+     * line amending an order line whose surcharge Sales cleared sends `cartonSurchargePerCarton: 0` (BE: 0 removes it,
+     * omitted keeps the one agreed), so clearing the box is not silently undone.
+     */
+    cartonSurchargeSaved: z.string().trim().optional(),
   })
   .strict()
   .superRefine((line, ctx) => {
+    refineCartonSurcharge(line, ctx);
     // VC-2 / O-21 (HOP-DONG-API §1.6): phụ phí nguyên 0..10.000.000 đ / thùng (BE `@DecimalMax`, `@Digits(8, 0)`).
     const surcharge = line.shippingSurchargePerCarton;
     if (surcharge && (!INT.test(surcharge) || Number(surcharge) > QUOTE_SHIPPING_SURCHARGE_MAX))
@@ -124,5 +147,31 @@ function refineLegacyTiers(
       code: "custom",
       path: ["cartonPrice"],
       message: PRICE.belowLegacyTier(minTier),
+    });
+}
+
+/** Pricing plan §4 (BE `QuoteRequests.Line`): surcharge whole 1..10 000 000 with a reason ≤ 200, or neither. */
+function refineCartonSurcharge(
+  line: { cartonSurchargePerCarton?: string; cartonSurchargeReason?: string },
+  ctx: z.RefinementCtx,
+) {
+  const C = CARTON_SURCHARGE_LABELS;
+  const value = line.cartonSurchargePerCarton ?? "";
+  const reason = line.cartonSurchargeReason ?? "";
+  if (value && (!INT.test(value) || Number(value) < 1 || Number(value) > CARTON_SURCHARGE_MAX))
+    ctx.addIssue({
+      code: "custom",
+      path: ["cartonSurchargePerCarton"],
+      message: C.invalid(formatNumber(CARTON_SURCHARGE_MAX)),
+    });
+  if (value && !reason)
+    ctx.addIssue({ code: "custom", path: ["cartonSurchargeReason"], message: C.reasonRequired });
+  if (!value && reason)
+    ctx.addIssue({ code: "custom", path: ["cartonSurchargeReason"], message: C.reasonWithout });
+  if (reason.length > CARTON_SURCHARGE_REASON_MAX)
+    ctx.addIssue({
+      code: "custom",
+      path: ["cartonSurchargeReason"],
+      message: C.reasonMax(CARTON_SURCHARGE_REASON_MAX),
     });
 }

@@ -12,6 +12,7 @@ import { mockCustomerId, resetCustomerMockStore } from "@/lib/api/mock-customer-
 import { bePageSchema } from "@/lib/api/page-schema";
 
 import { customerOptionSchema, fetchCustomerOptions, fetchCustomerRef } from "./customer-options";
+import { WF02_DEMO_CUSTOMER_ID } from "@/lib/api/mock-quote-seed";
 
 // Mỗi request mock trễ ~350ms (Math.random = 0.5 → không có lỗi 500 ngẫu nhiên).
 vi.setConfig({ testTimeout: 30_000 });
@@ -24,7 +25,9 @@ beforeAll(() => {
 beforeEach(() => resetCustomerMockStore());
 afterAll(() => vi.restoreAllMocks());
 
-const TOTAL = 45;
+// Vòng kiểm 3 S5: 45 khách của danh sách + 2 khách seed demo WF-02 (BE có họ trong cùng bảng)
+const TOTAL = 47;
+const LISTED = 45;
 const pageSchema = bePageSchema(customerOptionSchema.passthrough());
 
 async function rawPage(params: Record<string, string>) {
@@ -46,7 +49,9 @@ describe("GET /customers (mock)", () => {
     expect(first).toMatchObject({ page: 0, hasMore: true, totalElements: TOTAL });
     expect(first.items).toHaveLength(20);
     const byDefault = await rawPage({});
-    expect(byDefault.items[0]?.customerId).toBe(mockCustomerId(TOTAL));
+    // The WF-02 demo customer (created 2026-11-11) is the newest row
+    expect(byDefault.items[0]?.customerId).toBe(WF02_DEMO_CUSTOMER_ID);
+    expect(byDefault.items.map((c) => c.customerId)).toContain(mockCustomerId(LISTED));
     expect(byDefault).toMatchObject({ size: 20, totalPages: 3, hasPrevious: false });
   });
 

@@ -4,9 +4,10 @@
  * ở màn theo từng kho (lấy hàng, cất hàng, kiểm thùng, kiểm kê, trả về vị trí) đã nằm ở "Tổng quan sàn kho" của kho đang
  * chọn nên không lặp lại ở đây. Quyền gồm cả quyền làm việc của hàng — hàng không hứa việc người xem không làm được.
  */
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, PRODUCTION_SAMPLE_API } from "@/constants";
 import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 import {
   DESIGN_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
@@ -33,6 +34,19 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
   const dispatch = [SHIPMENT_PERMISSIONS.read, FULFILLMENT_DISPATCH_PERMISSIONS.update];
   const loads = (key: string, label: string, status: string) =>
     row(key, label, dispatch, API.loads, { status }, ADMIN_ROUTES.loads.list);
+  const sample = (key: string, label: string, state: string) =>
+    row(
+      key,
+      label,
+      // Trang "Việc mẫu in" chỉ cần `production-orders:READ` (như BE); hàng việc còn đòi `:UPDATE` — không hứa việc người
+      // xem không làm được
+      [PRODUCTION_ORDER_PERMISSIONS.read, PRODUCTION_ORDER_PERMISSIONS.update],
+      PRODUCTION_SAMPLE_API.queue,
+      { state },
+      ADMIN_ROUTES.productionOrders.sampleQueue,
+    );
+  // ASSUMPTION: ShipmentController.list filters status only; no filter for HANDED_OVER / DELIVERY_FAILED awaiting manual outcome. Do not count all failures as outstanding outcomes.
+  // ASSUMPTION: ReturnRequestController.list has no receiptOpenable / receiptDraftOpen filter. No exact queue for "Hàng trả chờ mở phiếu nhập".
   return [
     officeRows(today),
     {
@@ -86,7 +100,7 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           API.releasableBatches,
           {},
           ADMIN_ROUTES.orders.releasableBatches,
-          { field: "total" },
+          { field: "total", hint: F.releaseKinds },
         ),
         // BE không có lọc "chưa vào chuyến" — hàng chỉ nói đúng trạng thái, người lập kế hoạch chuyến xe mới thấy
         row(
@@ -110,7 +124,11 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
         row(
           "po-needed",
           R.poNeeded,
-          [PRODUCTION_SCHEDULE_PERMISSIONS.read, PRODUCTION_ORDER_PERMISSIONS.create],
+          [
+            PRODUCTION_ORDER_PERMISSIONS.viewPage,
+            PRODUCTION_SCHEDULE_PERMISSIONS.read,
+            PRODUCTION_ORDER_PERMISSIONS.create,
+          ],
           API.shortBatches,
           {},
           ADMIN_ROUTES.productionOrders.list,
@@ -120,12 +138,21 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
         row(
           "production-drafts",
           R.productionDrafts,
-          [PRODUCTION_ORDER_PERMISSIONS.read, PRODUCTION_ORDER_PERMISSIONS.update],
+          [
+            PRODUCTION_ORDER_PERMISSIONS.viewPage,
+            PRODUCTION_ORDER_PERMISSIONS.read,
+            PRODUCTION_ORDER_PERMISSIONS.update,
+          ],
           API.productionOrders,
           { status: "DRAFT" },
           ADMIN_ROUTES.productionOrders.list,
           { linkParams: { tab: "all", status: "DRAFT" } },
         ),
+        // Việc mẫu in (D137): ba ngăn của màn "Việc mẫu in", đếm bằng chính endpoint của màn (trang cỡ 1, cùng `state`)
+        sample("sample-needs-media", F.sampleNeedsMedia, "NEEDS_MEDIA"),
+        sample("sample-needs-round", R.sampleNeedsRound, "NEEDS_ROUND"),
+        sample("sample-reprint", R.sampleReprint, "REPRINT_REQUESTED"),
+        sample("sample-awaiting-customer", R.sampleAwaitingCustomer, "AWAITING_CUSTOMER"),
         // Hàng chờ duyệt thiết kế theo dự án (docs 12 §4.10): BE chỉ trả lượt đang chờ, không có tham số lọc
         row(
           "design-review-rounds",

@@ -8,6 +8,7 @@
 
 import { text } from "./mock-route-utils";
 
+import type { mockDistanceFee } from "./mock-quote-distance-fee";
 import type { MockQuote } from "./mock-quote-store";
 
 const CARTON_M3 = 0.08;
@@ -115,8 +116,16 @@ function priceBatch(batchNo: number, cartons: number) {
   };
 }
 
-/** `QuoteShippingBudgetResponse` for one run (§1.3–§1.5). */
-export function computeBudget(input: MockBudgetInput, by: string | null) {
+/**
+ * `QuoteShippingBudgetResponse` for one run (§1.3–§1.5). Pricing round 2: a line's `suggestedSurchargePerCarton` is the
+ * distance fee's share (`distanceSuggestion`, by SKU), the vehicle budget's share moved to `budgetSurchargePerCarton`;
+ * `suggestedFee` / `suggestedDifference` are null while the distance fee suggests nothing.
+ */
+export function computeBudget(
+  input: MockBudgetInput,
+  by: string | null,
+  distanceSuggestion: Readonly<Record<string, number>> = {},
+) {
   const batches = Array.from({ length: input.batches }, (_, k) =>
     priceBatch(
       k + 1,
@@ -139,14 +148,14 @@ export function computeBudget(input: MockBudgetInput, by: string | null) {
       estimable: true,
       budgetShare: share === null ? null : round(share, 4),
       budgetPerCarton: budget === null ? null : round((budget * CARTON_M3) / volume, 4),
-      suggestedSurchargePerCarton:
+      budgetSurchargePerCarton:
         budget === null ? null : Math.ceil(round((budget * CARTON_M3) / volume, 6)),
+      suggestedSurchargePerCarton: distanceSuggestion[line.sku] ?? null,
     };
   });
-  const suggestedFee =
-    budget === null
-      ? null
-      : lines.reduce((sum, l) => sum + (l.suggestedSurchargePerCarton ?? 0) * l.cartons, 0);
+  const suggestedFee = lines.every((l) => l.suggestedSurchargePerCarton !== null)
+    ? lines.reduce((sum, l) => sum + (l.suggestedSurchargePerCarton ?? 0) * l.cartons, 0)
+    : null;
   return {
     estimateId: input.quoteId ? crypto.randomUUID() : null,
     quoteId: input.quoteId,
@@ -176,13 +185,54 @@ export function computeBudget(input: MockBudgetInput, by: string | null) {
 }
 
 export type MockBudget = ReturnType<typeof computeBudget>;
+type MockDistanceFee = Omit<
+  ReturnType<typeof mockDistanceFee>,
+  "bands" | "suggestedSurchargePerCarton"
+>;
 type MockSnapshot = Record<string, unknown> & { revision: number };
 
 const latest = new Map<string, MockBudget>();
 const sent = new Map<string, MockSnapshot[]>();
 
-export function rememberBudget(budget: MockBudget): void {
-  if (budget.quoteId) latest.set(budget.quoteId, budget);
+const latestDistance = new Map<string, MockDistanceFee>();
+
+export function rememberBudget(
+  budget: MockBudget & { distanceShippingFee?: MockDistanceFee },
+): void {
+  if (!budget.quoteId) return;
+  latest.set(budget.quoteId, budget);
+  if (budget.distanceShippingFee) latestDistance.set(budget.quoteId, budget.distanceShippingFee);
+}
+
+/**
+ * `QuoteResponse.shippingFeeDetail` (pricing round 2): the distance fee of the newest run, each batch with what the
+ * offer charges for it (`chargedFee` = Σ surcharge × the line's cartons in the batch) and `roundingDifference` =
+ * shippingFee − distanceFee (the per-carton surcharges round up, so the charge is at least the fee computed).
+ */
+export function shippingFeeDetailOf(quote: MockQuote) {
+  const distance = latestDistance.get(quote.id);
+  if (!distance) return null;
+  const derived = quote.lines.every((line) => line.shippingSurchargePerCarton != null);
+  const shippingFee = derived ? feeOf(quote) : null;
+  const chargedOf = (k: number) =>
+    quote.lines.reduce(
+      (sum, line) => sum + (line.shippingSurchargePerCarton ?? 0) * (line.batchCartons?.[k] ?? 0),
+      0,
+    );
+  return {
+    ...distance,
+    batches: distance.batches.map((batch, k) => ({
+      ...batch,
+      chargedFee: derived && quote.lines.every((l) => l.batchCartons) ? chargedOf(k) : null,
+    })),
+    revision: quote.revision,
+    sent: quote.status !== "DRAFT",
+    distanceFee: distance.fee,
+    shippingFee,
+    computedAt: null,
+    roundingDifference:
+      shippingFee !== null && distance.fee !== null ? shippingFee - distance.fee : null,
+  };
 }
 
 export const latestBudgetOf = (quoteId: string): MockBudget | undefined => latest.get(quoteId);
@@ -272,5 +322,6 @@ export function splitOf(raw: unknown, cartons: number, batches: number): number[
 /** Test helper: forget every run and snapshot. */
 export function resetMockBudgets(): void {
   latest.clear();
+  latestDistance.clear();
   sent.clear();
 }

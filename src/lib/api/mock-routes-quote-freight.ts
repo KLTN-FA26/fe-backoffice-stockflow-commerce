@@ -14,6 +14,7 @@ import {
   findCustomerAddress,
 } from "./mock-quote-address-book";
 import { computeBudget, estimatesOf, rememberBudget, splitOf } from "./mock-quote-budget";
+import { mockDistanceFee } from "./mock-quote-distance-fee";
 import { mockActor } from "./mock-quote-price-actions";
 import { guarded, refuse, refuseInvalid, refuseNotFound } from "./mock-quote-refusal";
 import { findMockQuote } from "./mock-quote-store";
@@ -88,9 +89,14 @@ function budgetInput(body: Record<string, unknown>): MockBudgetInput {
 }
 
 const budgetRoute = guarded(async (config: AxiosRequestConfig) => {
-  const input = budgetInput(bodyOf(config));
+  const body = bodyOf(config);
+  const input = budgetInput(body);
   const actor = await mockActor();
-  const budget = computeBudget(input, actor.name);
+  const distanceShippingFee = mockDistanceFee(input, text(body.distanceBandCode));
+  const budget = {
+    ...computeBudget(input, actor.name, distanceShippingFee.suggestedSurchargePerCarton),
+    distanceShippingFee,
+  };
   rememberBudget(budget);
   return ok(budget);
 });

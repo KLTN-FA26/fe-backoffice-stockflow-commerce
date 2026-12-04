@@ -10,6 +10,7 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
+import { pickProject, projectRoutes } from "./project-picker";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -29,6 +30,7 @@ function setup() {
   const api = mockApi("SALES_STAFF", {
     post: { "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED },
     get: {
+      ...projectRoutes(),
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => [
         {
@@ -66,6 +68,7 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     const user = userEvent.setup();
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
+    await pickProject(user);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     // Standard tier from 50 cartons: 1.150 ₫ a unit × 1.000 units.
     await user.click(
@@ -85,14 +88,15 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     const api = setup();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
+    await pickProject(user);
     // No typed shipping fee box any more.
     expect(screen.queryByText("Để trống nếu không thu phí vận chuyển.")).toBeNull();
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
-    await user.type(screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1"), "1000");
-    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
-      "60.000",
-    );
+    await user.type(screen.getByLabelText("Cước xe / thùng dòng 1"), "1000");
+    expect(
+      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
+    ).toHaveTextContent("60.000");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     const saves = () => api.post.mock.calls.filter(([url]) => url === "/quotes");
     await waitFor(() => expect(saves()).toHaveLength(1));

@@ -7,6 +7,8 @@
 import { z } from "zod";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { PLATE_FEE_LABELS, PLATE_FEE_TAX_RATE_LIMIT } from "@/constants/labels-quote-pricing";
+import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
 import { CUSTOMER_ADDRESS_LIMITS as LIMITS } from "@/constants/numbers";
 import { phone } from "@/lib/validation/primitives";
 
@@ -24,6 +26,10 @@ const ADDRESS = QUOTE_FORM_LABELS.addressDialog.errors;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const INT = /^\d+$/;
+/** Pricing plan §3 (BE `@Digits(3, 2)`, `< 100`): a VAT percent with at most two decimals. */
+const RATE = /^\d{1,2}(\.\d{1,2})?$/;
+const isPlateTaxRate = (value: string) =>
+  RATE.test(value) && Number(value) < PLATE_FEE_TAX_RATE_LIMIT;
 
 export const quoteFormSchema = z
   .object({
@@ -36,7 +42,14 @@ export const quoteFormSchema = z
      * Phí khuôn BE tự thêm cho SKU sản xuất lần đầu (14 BR-17); để trống được khi lưu nháp. Phí vận chuyển không còn nhập
      * tay: BE tính bằng tổng phụ phí × thùng (VC-1, HOP-DONG-API §1.6, `QUOTE_SHIPPING_FEE_DERIVED`).
      */
-    plateFees: z.array(z.object({ sku: z.string(), amount: z.string().trim() })),
+    plateFees: z.array(
+      z.object({
+        sku: z.string(),
+        amount: z.string().trim(),
+        /** Pricing plan §3: VAT % riêng của phí khuôn; "" = theo bảng phí khuôn mặc định / VAT chuẩn (BE chọn). */
+        taxRate: z.string().trim().optional(),
+      }),
+    ),
     /** VC-10 (§1.2): 1..20, luôn gửi (mặc định 1). */
     plannedDeliveryBatches: z.string().trim().default("1"),
     /** VC-7 (14 BR-38 mới, §1.7): một địa chỉ SHIPPING của khách; "" = chưa chọn (nháp vẫn lưu, chưa gửi được). */
@@ -46,9 +59,24 @@ export const quoteFormSchema = z
     /** QF: province — code and name together ("" = none); taken from the address once one is chosen (§1.7). */
     deliveryProvinceCode: z.string().trim().optional(),
     deliveryProvinceName: z.string().trim().optional(),
+    /** Flow audit 2026-12-03 §2: dự án thiết kế của báo giá; "" = chưa chọn. */
+    projectId: z.string().trim().default(""),
+    /**
+     * Báo giá cũ chưa có dự án đang sửa: dự án không bắt buộc (BE chỉ nhận gắn một lần cho nháp cũ, `QuoteRequests.Edit`).
+     * Không gửi BE.
+     */
+    projectOptional: z.boolean().default(false),
+    /**
+     * Báo giá bổ sung (flow audit 2026-12-03 §6): dòng đơn bỏ khi khách chấp nhận (BE `Edit.removedOrderLineIds`, gửi đủ
+     * mỗi lần lưu). Báo giá thường luôn `[]`.
+     */
+    removedOrderLineIds: z.array(z.string()).max(50).optional(),
   })
   .strict()
   .superRefine((form, ctx) => {
+    // BE 400 QUOTE_PROJECT_REQUIRED: báo giá mới phải thuộc một dự án của khách.
+    if (!form.projectOptional && !UUID.test(form.projectId))
+      ctx.addIssue({ code: "custom", path: ["projectId"], message: QUOTE_PROJECT_LABELS.required });
     // BE: validUntil phải ở tương lai.
     if (form.validUntil && form.validUntil <= todayVn())
       ctx.addIssue({
@@ -89,6 +117,12 @@ export const quoteFormSchema = z
           code: "custom",
           path: ["plateFees", index, "amount"],
           message: "Số tiền nguyên VND, ≥ 0",
+        });
+      if (fee.taxRate && !isPlateTaxRate(fee.taxRate))
+        ctx.addIssue({
+          code: "custom",
+          path: ["plateFees", index, "taxRate"],
+          message: PLATE_FEE_LABELS.taxRateInvalid,
         });
     });
     // QF (HOP-DONG-API-2 §C1, BE `@Min(1) @Max(20)`, `ck_quote_planned_delivery_batches`); VC-10: luôn có số đợt.

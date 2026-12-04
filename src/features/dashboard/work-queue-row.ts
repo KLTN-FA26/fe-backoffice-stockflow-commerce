@@ -20,6 +20,7 @@ export type WorkQueueCountField =
 export interface WorkQueueRow {
   key: string;
   label: string;
+  hint?: string;
   /** Mọi mã phải có (quyền của endpoint + mã §E2 của hàng). Thiếu → hàng ẩn. */
   permissions: readonly PermissionCode[];
   /** Endpoint BE đếm. */
@@ -68,7 +69,7 @@ export function row(
   path: string,
   params: Readonly<Record<string, string>>,
   route: string,
-  extra: Partial<Pick<WorkQueueRow, "field" | "linkParams">> = {},
+  extra: Partial<Pick<WorkQueueRow, "field" | "linkParams" | "hint">> = {},
 ): WorkQueueRow {
   return {
     key,

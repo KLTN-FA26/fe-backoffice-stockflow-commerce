@@ -5,26 +5,36 @@
  * từ `NOW()`. Luật lập / sửa / gửi / trả lời / chuyển đơn ở `mock-quote-rules.ts`.
  */
 
-import { WF02_SEED_ORDERS, findWf02Order, orderTotal } from "./mock-contract-orders";
+import { findWf02Order, orderTotal, WF02_SEED_ORDERS } from "./mock-contract-orders";
 import { findMockCustomer } from "./mock-customer-store";
+import {
+  mergeAsksWaitingOn,
+  quoteAmendmentView,
+  resetQuoteAmendmentMockStore,
+  supplementOf,
+} from "./mock-quote-amendment-store";
 import { quoteFreightView } from "./mock-quote-freight-fields";
 import { percentOf } from "./mock-quote-money";
 import { priceReviewView } from "./mock-quote-price-review";
+import { priceReviewSeedQuote } from "./mock-quote-seed-review";
+import { quoteProjectRow, quoteProjectView } from "./mock-quote-project";
 import {
-  WF02_DEMO_CUSTOMER_ID,
-  WF02_TSM_CUSTOMER_ID,
-  WF02_USERS,
-  TSM_SKU,
-  XANH_SKU,
   addDays,
   instantFromNow,
   taxRateOn,
+  TSM_SKU,
   vnDay,
+  WF02_DEMO_CUSTOMER_ID,
+  WF02_TSM_CUSTOMER_ID,
+  WF02_USERS,
+  wf02Sku,
+  XANH_SKU,
 } from "./mock-quote-seed";
 
-import type { QuoteApiStatus, QuoteFeeKind } from "@/constants";
 import type { MockAddressSnapshot } from "./mock-quote-address-book";
 import type { MockPriceReview } from "./mock-quote-price-review";
+import type { MockQuoteProjectState } from "./mock-quote-project";
+import type { QuoteApiStatus, QuoteFeeKind } from "@/constants";
 
 export interface MockQuoteTier {
   minQuantity: number;
@@ -48,6 +58,9 @@ export interface MockQuoteLine {
   /** VC-10 / VC-2 (HOP-DONG-API shipping-fee §1.2, §1.6): cartons per batch and the surcharge per carton, when sent. */
   batchCartons?: number[] | null;
   shippingSurchargePerCarton?: number | null;
+  /** Pricing plan §4: the surcharge per carton the customer reads, with its reason. */
+  cartonSurchargePerCarton?: number | null;
+  cartonSurchargeReason?: string | null;
 }
 
 export interface MockQuoteFee {
@@ -58,6 +71,10 @@ export interface MockQuoteFee {
   amount: number | null;
   taxClass: string | null;
   taxRate: number | null;
+  /** CARTON_SURCHARGE (pricing plan §4): the reason, the surcharge per carton and the cartons. */
+  reason?: string | null;
+  cartonSurchargePerCarton?: number | null;
+  cartons?: number | null;
 }
 
 export interface MockQuoteTransition {
@@ -69,7 +86,7 @@ export interface MockQuoteTransition {
   changedBy: string | null;
 }
 
-export interface MockQuote {
+export interface MockQuote extends MockQuoteProjectState {
   id: string;
   quoteNumber: string;
   requestId: string;
@@ -357,6 +374,8 @@ function seed(): MockQuote[] {
       createdBy: WF02_USERS.sales,
       version: 0,
     },
+    // Vòng kiểm 3: một nháp chờ Quản lý kinh doanh duyệt giá
+    priceReviewSeedQuote(SEED_TERMS),
   ];
 }
 
@@ -365,6 +384,7 @@ export const mockQuotes = (): MockQuote[] => (quotes ??= seed());
 
 export function resetQuoteMockStore(): void {
   quotes = null;
+  resetQuoteAmendmentMockStore();
 }
 
 export const findMockQuote = (id: string) => mockQuotes().find((q) => q.id === id);
@@ -470,6 +490,8 @@ export function quoteView(quote: MockQuote) {
       acceptedTax,
       batchCartons: line.batchCartons ?? null,
       shippingSurchargePerCarton: line.shippingSurchargePerCarton ?? null,
+      cartonSurchargePerCarton: line.cartonSurchargePerCarton ?? null,
+      cartonSurchargeReason: line.cartonSurchargeReason ?? null,
     };
   });
   const fees = quote.fees.map((fee) => {
@@ -535,11 +557,16 @@ export function quoteView(quote: MockQuote) {
     createdByName: names.userName(quote.createdBy),
     version: quote.version,
     ...priceReviewView(quote),
+    ...quoteProjectView(quote),
+    // Flow audit 2026-12-03 §4, §6: yêu cầu gộp đang chờ, phần báo giá bổ sung.
+    ...quoteAmendmentView(quote),
   };
 }
 
 /** BE `QuoteRowResponse` — dòng danh sách. */
 export const quoteRow = (quote: MockQuote) => ({
+  kind: supplementOf(quote.id) ? "SUPPLEMENT" : "STANDARD",
+  baseQuoteId: supplementOf(quote.id)?.baseQuoteId ?? null,
   id: quote.id,
   quoteNumber: quote.quoteNumber,
   customerId: quote.customerId,
@@ -555,4 +582,26 @@ export const quoteRow = (quote: MockQuote) => ({
   createdAt: quote.createdAt,
   version: quote.version,
   priceReviewPending: quote.priceReviewPending ?? false,
+  // Q7: on a DRAFT, the merge asks blocking its send / price approval; 0 for any other status.
+  pendingMergeAskCount: statusAt(quote) === "DRAFT" ? mergeAsksWaitingOn(quote.id) : 0,
+  ...rowSummary(quote),
+  ...quoteProjectRow(quote),
 });
+
+/**
+ * R5-2 (BE `QuoteRowResponse`): the total with VAT as the detail adds it up — the accepted total once accepted, else the
+ * proposed one (null while not priced) — the line count, the first line's design name else its SKU, and the status of
+ * the order the quote became (null exactly when there is no order). Jackson `non_null`: nulls left out.
+ */
+function rowSummary(quote: MockQuote) {
+  const view = quoteView(quote);
+  const total = view.acceptedTotal ?? view.proposedTotal;
+  const first = quote.lines[0];
+  const order = quote.convertedOrderId ? findWf02Order(quote.convertedOrderId) : undefined;
+  return {
+    ...(total == null ? {} : { total }),
+    lineCount: quote.lines.length,
+    ...(first ? { firstItemName: wf02Sku(first.sku)?.name ?? first.sku } : {}),
+    ...(order ? { convertedOrderStatus: order.status } : {}),
+  };
+}

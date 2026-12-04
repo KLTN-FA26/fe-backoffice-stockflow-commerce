@@ -297,6 +297,14 @@ export const PRODUCTION_LABELS = {
     // Thư gửi đơn vị sản xuất lỗi — cảnh báo ngay cạnh trạng thái (BE#477: đơn vẫn ghi "Đã gửi")
     mailFailed:
       "Thư gửi đơn vị sản xuất bị lỗi nên đơn vị chưa nhận được. Bấm Gửi lại mail ở tab Gửi đơn vị.",
+    sampleApprovalMailFailed:
+      "Thư báo duyệt mẫu bị lỗi nên đơn vị sản xuất chưa được thông báo mẫu đã duyệt. Bấm Gửi lại mail ở tab Gửi đơn vị.",
+    mailRetrying: "Thư gửi đơn vị sản xuất bị lỗi. Hệ thống đang tự gửi lại…",
+    sampleApprovalMailRetrying: "Thư báo duyệt mẫu bị lỗi. Hệ thống đang tự gửi lại…",
+    stoppedMailRetrying: "Thư báo dừng sản xuất bị lỗi. Hệ thống đang tự gửi lại…",
+    retryNext: (at: string) => `Lần gửi lại tiếp theo: ${at}.`,
+    lastOrderMailFailed: "Lần gửi mail đơn sản xuất gần nhất bị lỗi.",
+    stoppedMailFailed: "Thư báo dừng sản xuất bị lỗi. Gọi đơn vị sản xuất để thông báo dừng.",
   },
   actions: {
     title: "Trạng thái & thao tác",
@@ -379,6 +387,15 @@ export const PRODUCTION_LABELS = {
     },
   },
   drawUp: {
+    actions: "Thao tác",
+    rowActions: (order: string, seq: number) => `Thao tác — ${order} Đợt ${seq}`,
+    drawable: (count: number) => `Lập được (${count})`,
+    blocked: (count: number) => `Chưa lập được (${count})`,
+    held: (reason: string | null) =>
+      reason ? `Đơn đang tạm giữ: ${reason} — gỡ tạm giữ trước` : "Đơn đang tạm giữ",
+    holdHints: {
+      DELIVERY_FAILED: "Chờ Sale quyết định hồ sơ giao thất bại",
+    } as Readonly<Partial<Record<string, string>>>,
     title: "Đợt giao còn thiếu",
     empty: "Không có đợt giao nào còn thiếu.",
     truncated: "Danh sách đã bị cắt ở giới hạn — thu hẹp bộ lọc để xem phần còn lại.",
@@ -470,13 +487,13 @@ export const PRODUCTION_LABELS = {
     recordPhysical: "Ghi ngày gửi mẫu vật",
     openTitle: "Mở vòng mẫu",
     openFirstDescription:
-      "Tải ảnh / video mẫu thử đơn vị sản xuất in. Đơn chuyển Chờ duyệt mẫu in; Sale gửi thẻ duyệt mẫu cho khách.",
+      "Tải ảnh / video mẫu thử đơn vị sản xuất in. Đơn chuyển Chờ duyệt mẫu in; hệ thống tự động gửi thẻ duyệt mẫu cho khách.",
     openNextDescription:
       "Khách yêu cầu in lại. Phân loại lý do: lỗi in không tính vào số lần in mẫu miễn phí, khách đổi ý thì có tính.",
     addTitle: "Thêm ảnh / video cho vòng đang chờ",
     physicalTitle: "Ghi ngày gửi mẫu vật cho khách",
     files: "Tệp ảnh / video",
-    filesHint: `Ảnh, MP4, QuickTime, WebM; tối đa ${LIMITS.mediaPerUploadMax} tệp, mỗi tệp ≤ 100 MB`,
+    filesHint: `JPEG, PNG, WebP, MP4, QuickTime, WebM; chọn nhiều tệp, tối đa ${LIMITS.mediaPerUploadMax} tệp, mỗi tệp ≤ 100 MB`,
     pickFiles: "Chọn tệp",
     removeFile: (name: string) => `Bỏ ${name}`,
     tooMany: `Tối đa ${LIMITS.mediaPerUploadMax} tệp mỗi lần`,
@@ -488,7 +505,16 @@ export const PRODUCTION_LABELS = {
     physicalFuture: "Ngày gửi mẫu vật không được sau hôm nay",
     physicalOptional: "Ngày gửi mẫu vật (nếu có)",
     uploading: (done: number, total: number) => `Đang tải lên ${done}/${total}…`,
-    uploadFailed: (name: string) => `Không tải được ${name}. Chọn lại tệp rồi thử lại.`,
+    uploadFailed: (name: string) => `Không tải được ${name}. Thử lại hoặc bỏ tệp này.`,
+    uploadReady: "Chờ tải lên",
+    uploadDone: "Đã tải lên",
+    uploadActive: "Đang tải lên…",
+    retryFile: (name: string) => `Thử lại ${name}`,
+    uploadIncomplete: "Có tệp tải lỗi. Thử lại hoặc bỏ tệp lỗi trước khi gửi.",
+    galleryPrevious: "Tệp trước",
+    galleryNext: "Tệp sau",
+    galleryClose: "Đóng xem mẫu",
+    mediaLoading: "Đang tải bản xem trước…",
     submitOpen: "Mở vòng",
     submitAdd: "Thêm",
     submitPhysical: "Lưu",
@@ -605,8 +631,10 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PRODUCTION_ORDER_SAMPLE_NOT_REQUIRED: "Đơn này không cần khách duyệt mẫu in.",
   SAMPLE_ROUND_NOT_OPENABLE:
     "Chưa mở được vòng mới: vòng gần nhất còn chờ khách hoặc khách đã duyệt. Vòng mới chỉ mở sau khi khách yêu cầu in lại.",
-  SAMPLE_ROUND_ANSWERED: "Khách đã trả lời vòng này — không sửa được nữa.",
+  SAMPLE_ROUND_ANSWERED: "Khách đã trả lời SKU / vòng này — không thêm ảnh được nữa.",
   SAMPLE_ROUND_NOT_FOUND: "Không tìm thấy vòng mẫu.",
+  /** BE 404: the SKU is no longer in the round (the round changed elsewhere) — the screen reloads it. */
+  SAMPLE_ROUND_LINE_NOT_FOUND: "SKU này không còn trong vòng mẫu in — đã tải lại vòng mẫu.",
   UNSUPPORTED_MEDIA_TYPE: "Loại tệp không được hỗ trợ.",
   PAYLOAD_TOO_LARGE: "Tệp lớn hơn 100 MB.",
   STORAGE_ERROR: "Chưa lưu được tệp. Bấm Thử lại; nếu vẫn lỗi, báo Quản trị hệ thống.",

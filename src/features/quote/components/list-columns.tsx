@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarX2 } from "lucide-react";
+import { CalendarX2, Combine } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -9,6 +9,8 @@ import {
   QUOTE_API_STATUSES,
   QUOTE_STATUS_LABELS,
 } from "@/constants";
+import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
+import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
 
 import { formatMoney } from "@/lib/format";
 import { formatDate, formatDateTime } from "@/lib/format/date";
@@ -20,6 +22,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 
 import { MONO, QUOTE_LIST_LABELS as L, QUOTE_STATUS_TONE_KEY, quoteStatusLabel } from "./copy";
 import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
+import { QuoteNumberCell, QuoteProjectCell } from "./quote-list-cells";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { QuoteRow } from "@/features/quote/types";
@@ -34,6 +37,7 @@ export const SORTABLE = new Set(["quoteNumber", "status", "validUntil", "created
 export const QUOTE_COLUMNS = [
   "quoteNumber",
   "customer",
+  "project",
   "status",
   "total",
   "validUntil",
@@ -46,6 +50,7 @@ export const QUOTE_LOCKED_COLUMNS: readonly QuoteColumn[] = ["quoteNumber", "act
 export const QUOTE_COLUMN_LABELS: Record<QuoteColumn, string> = {
   quoteNumber: L.number,
   customer: L.customer,
+  project: QUOTE_PROJECT_LABELS.column,
   status: L.status,
   total: L.total,
   validUntil: L.validUntil,
@@ -60,7 +65,8 @@ export const sentButExpired = (row: Pick<QuoteRow, "status" | "validUntil">) =>
 
 /**
  * Trạng thái; báo giá đã gửi mà quá hạn hiệu lực ghi rõ "Hết hiệu lực" bằng chữ (BO-UX-13, WCAG 1.4.1 — không chỉ đổi
- * màu ngày) như trang chi tiết; nháp chờ duyệt giá ghi "Chờ duyệt giá" (14 BR-10).
+ * màu ngày) như trang chi tiết; nháp chờ duyệt giá ghi "Chờ duyệt giá" (14 BR-10); nháp còn yêu cầu gộp của khách chờ ghi
+ * rõ (Q7, chủ dự án 04/12: chưa duyệt giá / gửi được cho tới khi Sale trả lời yêu cầu gộp).
  */
 function QuoteStatusCell({ row }: { row: QuoteRow }) {
   return (
@@ -71,6 +77,12 @@ function QuoteStatusCell({ row }: { row: QuoteRow }) {
         label={QUOTE_STATUS_LABELS[row.status]}
       />
       {row.status === "DRAFT" && row.priceReviewPending && <PriceReviewBadge />}
+      {row.status === "DRAFT" && row.pendingMergeAskCount > 0 && (
+        <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
+          <Combine className="text-dot-warning size-3.5" aria-hidden="true" />
+          {QUOTE_MERGE_LABELS.pendingBadge(row.pendingMergeAskCount)}
+        </span>
+      )}
       {sentButExpired(row) && (
         <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
           <CalendarX2 className="text-dot-danger size-3.5" aria-hidden="true" />
@@ -78,31 +90,6 @@ function QuoteStatusCell({ row }: { row: QuoteRow }) {
         </span>
       )}
     </span>
-  );
-}
-
-/** Số báo giá kèm bản (BO-UX-12: "QT-0012 · b2" thay cột "Bản") và, khi BE trả (R5-2), mặt hàng đầu + số dòng. */
-function QuoteNumberCell({ row }: { row: QuoteRow }) {
-  const more = row.lineCount != null && row.lineCount > 1 ? row.lineCount - 1 : 0;
-  return (
-    <div className="flex min-w-0 flex-col">
-      <Link
-        href={ADMIN_ROUTES.quotes.detail(row.id)}
-        className={`text-accent-text font-medium hover:underline ${MONO}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {row.quoteNumber}
-        {row.revision > 1 && (
-          <span className="text-ink-secondary font-normal"> · {L.revision(row.revision)}</span>
-        )}
-      </Link>
-      {row.firstItemName && (
-        <span className="text-ink-tertiary max-w-56 truncate text-xs" title={row.firstItemName}>
-          {row.firstItemName}
-          {more > 0 && ` ${L.moreLines(more)}`}
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -130,6 +117,11 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
           code={row.customerCode}
         />
       ),
+    },
+    {
+      key: "project",
+      header: QUOTE_PROJECT_LABELS.column,
+      cell: (row) => <QuoteProjectCell row={row} />,
     },
     {
       key: "status",

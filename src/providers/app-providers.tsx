@@ -53,7 +53,11 @@ export function AppProviders({
   // `api` axios instance is a module-level singleton shared with the
   // server, so this must never run during SSR/prerender.
   useState(() => {
-    if (isMock && typeof window !== "undefined") activateMockAdapter();
+    if (isMock && typeof window !== "undefined") {
+      activateMockAdapter();
+      // Vòng kiểm 3: the cases only a chain of commands builds (an open supplement quote), for walking the mock
+      void import("@/lib/api/mock-demo-walkthrough").then((m) => m.seedDemoWalkthrough());
+    }
   });
 
   // Query keys carry no user scope: when a known identity ends (logout, incl. from another tab or a

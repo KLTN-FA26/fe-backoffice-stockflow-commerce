@@ -7,18 +7,11 @@
 
 import { QUOTE_FEE_KINDS } from "@/constants";
 
-import { findCustomerPrice } from "./mock-customer-price-store";
-import { findStandardPrice } from "./mock-standard-price-store";
-import { findMockCustomer } from "./mock-customer-store";
 import { placeQuotedOrder } from "./mock-contract-orders";
-import { viDateTime, viNumber, wholeNumber } from "./mock-quote-money";
-import {
-  pendingReview,
-  priceCheckOf,
-  refuseWhilePending,
-  submitForPriceReview,
-  decide,
-} from "./mock-quote-price-review";
+import { findCustomerPrice } from "./mock-customer-price-store";
+import { findMockCustomer } from "./mock-customer-store";
+import { supplementOf } from "./mock-quote-amendment-store";
+import { mergeAsksWaitingOn } from "./mock-quote-amendment-store";
 import { recordSentSnapshot } from "./mock-quote-budget";
 import {
   conversionAddress,
@@ -26,8 +19,17 @@ import {
   requireConversionAddress,
   requireFreightSendable,
 } from "./mock-quote-freight-fields";
-import { NOT_FOUND_MESSAGE, VALIDATION_MESSAGE, refuse, refuseInvalid } from "./mock-quote-refusal";
-import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, taxRateOn, vnDay, wf02Sku } from "./mock-quote-seed";
+import { viDateTime, viNumber, wholeNumber } from "./mock-quote-money";
+import {
+  decide,
+  pendingReview,
+  priceCheckOf,
+  refuseWhilePending,
+  submitForPriceReview,
+} from "./mock-quote-price-review";
+import { bindProject, createProject, requireInProject } from "./mock-quote-project";
+import { NOT_FOUND_MESSAGE, refuse, refuseInvalid, VALIDATION_MESSAGE } from "./mock-quote-refusal";
+import { taxRateOn, vnDay, WF02_DEMO_CUSTOMER_ID, WF02_USERS, wf02Sku } from "./mock-quote-seed";
 import {
   cartonsOfSku,
   findMockQuote,
@@ -37,12 +39,14 @@ import {
   priceFor,
   statusAt,
 } from "./mock-quote-store";
+import { cartonSurchargeFees, readCartonSurcharge, readPlateTaxRate } from "./mock-quote-surcharge";
 import { isUuidText, text } from "./mock-route-utils";
+import { findStandardPrice } from "./mock-standard-price-store";
 
-import type { QuoteApiStatus, QuoteFeeKind } from "@/constants";
 import type { MockActor } from "./mock-quote-price-review";
 import type { MockFieldError } from "./mock-quote-refusal";
 import type { MockQuote, MockQuoteFee, MockQuoteLine, MockQuoteTier } from "./mock-quote-store";
+import type { QuoteApiStatus, QuoteFeeKind } from "@/constants";
 
 /** BE `QuoteLine.MAX_UNITS`. */
 const MAX_UNITS = 10_000_000;
@@ -51,7 +55,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** BE `QuoteStatus.canTransitionTo`. */
 const TRANSITIONS: Readonly<Record<QuoteApiStatus, readonly QuoteApiStatus[]>> = {
   DRAFT: ["SENT", "CANCELLED"],
-  SENT: ["ACCEPTED", "CHANGES_REQUESTED", "EXPIRED"],
+  SENT: ["ACCEPTED", "CHANGES_REQUESTED", "EXPIRED", "DRAFT"],
   CHANGES_REQUESTED: ["DRAFT"],
   ACCEPTED: ["CONVERTED", "CANCELLED"],
   EXPIRED: [],
@@ -77,11 +81,14 @@ interface DraftLine {
   cartonPrice: number | null;
   batchCartons: number[] | null;
   shippingSurchargePerCarton: number | null;
+  cartonSurchargePerCarton: number | null;
+  cartonSurchargeReason: string | null;
 }
 interface DraftFee {
   kind: QuoteFeeKind | null;
   sku: string | null;
   amount: number | null;
+  taxRate: number | null;
 }
 interface Draft {
   validUntil: string;
@@ -151,6 +158,7 @@ function readLines(raw: unknown, errors: MockFieldError[]): DraftLine[] {
       cartonPrice,
       batchCartons,
       shippingSurchargePerCarton,
+      ...readCartonSurcharge(item, i, errors),
     };
   });
 }
@@ -177,6 +185,7 @@ function readFees(raw: unknown, errors: MockFieldError[]): DraftFee[] {
       kind: isKind(fee.kind) ? fee.kind : null,
       sku: text(fee.sku).toUpperCase() || null,
       amount,
+      taxRate: readPlateTaxRate(item, i, errors),
     };
   });
 }
@@ -336,7 +345,10 @@ function buildFees(given: readonly DraftFee[], skus: readonly string[], day: str
         sku,
         amount: plates.get(sku) ?? null,
         taxClass,
-        taxRate: taxClass === null ? null : taxRateOn(taxClass, day),
+        // Pricing plan §3: the rate Sales typed, else the class's rate on the day.
+        taxRate:
+          given.find((fee) => fee.kind === "PLATE_FEE" && fee.sku === sku)?.taxRate ??
+          (taxClass === null ? null : taxRateOn(taxClass, day)),
       };
     });
   if (shipping !== null)
@@ -440,6 +452,8 @@ function buildOffer(customerId: string, draft: Draft): Offer {
       acceptedUnitPrice: null,
       batchCartons: line.batchCartons,
       shippingSurchargePerCarton: line.shippingSurchargePerCarton,
+      cartonSurchargePerCarton: line.cartonSurchargePerCarton,
+      cartonSurchargeReason: line.cartonSurchargeReason,
     };
   });
   const fees = buildFees(draft.fees, skus, today);
@@ -466,6 +480,15 @@ function buildOffer(customerId: string, draft: Draft): Offer {
         taxRate: taxRateOn("STANDARD", today),
       });
   }
+  fees.push(
+    ...cartonSurchargeFees(
+      lines.map((line) => ({
+        ...line,
+        cartonSurchargePerCarton: line.cartonSurchargePerCarton ?? null,
+        cartonSurchargeReason: line.cartonSurchargeReason ?? null,
+      })),
+    ),
+  );
   if (draft.requestedDeliveryDate && draft.requestedDeliveryDate < today)
     refuseInvalid("Ngày giao khách yêu cầu không được ở quá khứ.");
   const twice = skus.find((sku, i) => skus.indexOf(sku) !== i);
@@ -536,7 +559,12 @@ export function createQuote(body: Record<string, unknown>): MockQuote {
     return earlier;
   }
   requireNewWorkFor(customerId);
+  const projectId = createProject(customerId, body);
   const offer = buildOffer(customerId, draft);
+  requireInProject(
+    projectId,
+    draft.lines.map((line) => line.sku),
+  );
   const freight = readQuoteFreight(customerId, body);
   const now = new Date().toISOString();
   const quote: MockQuote = {
@@ -544,6 +572,7 @@ export function createQuote(body: Record<string, unknown>): MockQuote {
     quoteNumber: nextQuoteNumber(),
     requestId,
     customerId,
+    projectId,
     status: "DRAFT",
     revision: 1,
     ...offer,
@@ -575,8 +604,19 @@ export function editQuote(id: string, body: Record<string, unknown>): MockQuote 
   const quote = find(id);
   requireVersion(quote, version);
   refuseWhilePending(quote);
-  const offer = buildOffer(quote.customerId, draft);
   if (quote.status !== "DRAFT") transitionRefused(quote, "sửa");
+  const projectBefore = quote.projectId;
+  bindProject(quote, body);
+  const offer = buildOffer(quote.customerId, draft);
+  try {
+    requireInProject(
+      quote.projectId,
+      draft.lines.map((line) => line.sku),
+    );
+  } catch (error: unknown) {
+    quote.projectId = projectBefore;
+    throw error;
+  }
   Object.assign(quote, offer, readQuoteFreight(quote.customerId, body));
   quote.version += 1;
   return quote;
@@ -616,6 +656,22 @@ export function sendQuote(
       `Báo giá ${quote.quoteNumber}: ${missing.join(", ")} sản xuất lần đầu nhưng chưa có dòng phí khuôn / bản in: sửa báo giá để thêm.`,
     );
   if (quote.status !== "DRAFT") transitionRefused(quote, "gửi");
+  const pendingMergeAsks = mergeAsksWaitingOn(quote.id);
+  if (pendingMergeAsks > 0)
+    conflict(
+      "QUOTE_MERGE_ASK_PENDING",
+      `Báo giá ${quote.quoteNumber} đang có yêu cầu gộp của khách chờ xử lý: hãy thêm vào báo giá hoặc từ chối kèm lý do trước khi gửi.`,
+      {
+        pendingMergeAsks,
+        ...(supplementOf(quote.id)
+          ? {
+              baseQuoteId: supplementOf(quote.id)?.baseQuoteId,
+              baseQuoteNumber: findMockQuote(supplementOf(quote.id)?.baseQuoteId ?? "")
+                ?.quoteNumber,
+            }
+          : {}),
+      },
+    );
   const unpriced = quote.lines.find((line) => line.tiers.length === 0);
   if (unpriced)
     conflict(
@@ -649,6 +705,8 @@ export function markSent(quote: MockQuote, by: string): MockQuote {
   quote.status = "SENT";
   quote.sentAt = new Date().toISOString();
   quote.sentBy = by;
+  quote.revisionCause = null;
+  quote.revisionNote = null;
   record(quote, "DRAFT", "SENT", null, by);
   // §1.8: the snapshot of the budget the offer was sent with (append-only).
   recordSentSnapshot(quote, null);
@@ -755,11 +813,38 @@ export function reviseQuote(id: string, body: Record<string, unknown>): MockQuot
   quote.respondedAt = null;
   quote.respondedBy = null;
   quote.customerFeedback = null;
+  quote.revisionCause = "CUSTOMER_CHANGES";
+  quote.revisionNote = null;
   quote.lines.forEach((line) => {
     line.acceptedCartons = null;
     line.acceptedUnitPrice = null;
   });
   record(quote, "CHANGES_REQUESTED", "DRAFT", null, WF02_USERS.sales);
+  quote.version += 1;
+  return quote;
+}
+
+/**
+ * `POST /quotes/{id}/withdrawal` {version, reason} (flow audit 2026-12-03 §3.3, BE `Quote.withdraw`): Sale thu hồi báo
+ * giá đã gửi, còn hạn, về nháp bản mới; lý do bắt buộc (1–500 ký tự), khách đọc được.
+ */
+export function withdrawQuote(id: string, body: Record<string, unknown>): MockQuote {
+  const errors: MockFieldError[] = [];
+  const version = readVersion(body, errors);
+  const reason = text(body.reason);
+  if (!reason || reason.length > 500)
+    errors.push({ field: "reason", message: "Cần lý do (tối đa 500 ký tự).", code: "Size" });
+  requireNoErrors(errors);
+  const quote = find(id);
+  requireVersion(quote, version);
+  if (statusAt(quote) === "EXPIRED")
+    conflict("QUOTE_EXPIRED", `Báo giá ${quote.quoteNumber} đã hết hạn.`);
+  if (quote.status !== "SENT") transitionRefused(quote, "thu hồi");
+  quote.status = "DRAFT";
+  quote.revision += 1;
+  quote.revisionCause = "SALES_WITHDRAWN";
+  quote.revisionNote = reason;
+  record(quote, "SENT", "DRAFT", reason, WF02_USERS.sales);
   quote.version += 1;
   return quote;
 }
@@ -842,6 +927,7 @@ export function convertQuote(id: string, body: Record<string, unknown>): MockQuo
     requestId: `quote-conversion:${quote.id}`,
     customerId: quote.customerId,
     quoteNumber: quote.quoteNumber,
+    quoteId: quote.id,
     lines: quote.lines.map((line) => {
       const cartons = line.acceptedCartons ?? line.cartons;
       return {
@@ -859,6 +945,13 @@ export function convertQuote(id: string, body: Record<string, unknown>): MockQuo
       sku: fee.sku,
       amount: fee.amount ?? 0,
       taxRate: fee.taxRate,
+      ...(fee.kind === "CARTON_SURCHARGE"
+        ? {
+            cartonSurchargePerCarton: fee.cartonSurchargePerCarton ?? null,
+            cartonSurchargeReason: fee.reason ?? null,
+            cartons: fee.cartons ?? null,
+          }
+        : {}),
     })),
   });
   quote.status = "CONVERTED";

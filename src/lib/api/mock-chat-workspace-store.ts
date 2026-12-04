@@ -211,7 +211,8 @@ export function workspaceFields(
           update && !ended && !c.assignedAgentId && (c.status === "NEW" || c.status === "QUEUED"),
         canAssign: update && !ended && (c.assignedAgentId ? steering : isSupervisor(caller)),
         canSnooze: update && mine && SNOOZABLE.includes(c.status) && !snoozedNow(c, now),
-        canMerge: steering && !ended,
+        // BE: always false — merging is no longer offered to staff (the endpoints stay for history).
+        canMerge: false,
         canReopen: steering && ended,
         canTakeOver:
           update && isSupervisor(caller) && !ended && !reply && !!c.assignedAgentId && !mine,

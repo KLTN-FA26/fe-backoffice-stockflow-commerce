@@ -5,13 +5,28 @@
 
 import { z } from "zod";
 
-import { DESIGN_STATUSES } from "@/constants";
+import { DESIGN_STATUSES, QUOTE_ALREADY_ON_PLACES } from "@/constants";
+import { QUOTE_MERGE_STATES } from "@/constants/quote-amendments";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 export const QUOTE_REQUEST_STATUSES = ["OPEN", "CLOSED"] as const;
 const requestStatusSchema = z.enum(QUOTE_REQUEST_STATUSES);
+
+/**
+ * Flow audit 2026-12-03 §3 (BE `Line.AlreadyOn`): nơi khác thiết kế này đang được báo / đặt — yêu cầu khác, báo giá đang
+ * làm, đơn chưa ký (SUPPLEMENT), hợp đồng đã ký. `where` lạ thì bỏ dòng đó (đọc lỏng, không làm hỏng cả yêu cầu).
+ */
+const alreadyOnSchema = z.object({
+  where: z.string(),
+  requestId: omittedOrNull(z.string()),
+  quoteId: omittedOrNull(z.string()),
+  number: omittedOrNull(z.string()),
+  cartons: z.number().int(),
+});
+const isPlace = (where: string): where is (typeof QUOTE_ALREADY_ON_PLACES)[number] =>
+  (QUOTE_ALREADY_ON_PLACES as readonly string[]).includes(where);
 
 export const projectQuoteRequestLineSchema = z.object({
   designId: z.string(),
@@ -21,7 +36,36 @@ export const projectQuoteRequestLineSchema = z.object({
   customerSku: omittedOrNull(z.string()),
   cartons: z.number().int(),
   returnReason: omittedOrNull(z.string()),
+  alreadyOn: z
+    .array(alreadyOnSchema)
+    .nullish()
+    .transform((items) =>
+      (items ?? []).flatMap((item) =>
+        isPlace(item.where) ? [{ ...item, where: item.where }] : [],
+      ),
+    ),
 });
+
+/**
+ * Flow audit 2026-12-03 §4 (BE `DesignProjectQuoteRequestResponse.Merge`): yêu cầu này là yêu cầu gộp vào một báo giá —
+ * null với yêu cầu thường. Trạng thái lạ → bỏ cả phần gộp (đọc lỏng).
+ */
+const mergeSchema = z
+  .object({
+    quoteId: omittedOrNull(z.string()),
+    quoteNumber: omittedOrNull(z.string()),
+    state: z.string(),
+    mergedIntoQuoteId: omittedOrNull(z.string()),
+    mergedIntoQuoteNumber: omittedOrNull(z.string()),
+    declineReason: omittedOrNull(z.string()),
+    decidedAt: omittedOrNull(z.string()),
+  })
+  .nullish()
+  .transform((merge) =>
+    merge && (QUOTE_MERGE_STATES as readonly string[]).includes(merge.state)
+      ? { ...merge, state: merge.state as (typeof QUOTE_MERGE_STATES)[number] }
+      : null,
+  );
 
 export const projectQuoteRequestDtoSchema = z.object({
   id: z.string(),
@@ -51,6 +95,10 @@ export const projectQuoteRequestDtoSchema = z.object({
   /** Sale lập báo giá khi `approvedCount` = `lineCount` (BR-25.2). Vắng ở BE cũ → tính từ `lines`. */
   approvedCount: z.number().int().optional(),
   lineCount: z.number().int().optional(),
+  /** Flow audit 2026-12-03 §3: một yêu cầu mở cho mỗi (dự án, địa chỉ giao); nhãn một dòng đọc từ sổ địa chỉ hiện tại. */
+  deliveryAddressId: omittedOrNull(z.string()),
+  deliveryAddressLabel: omittedOrNull(z.string()),
+  merge: mergeSchema,
 });
 export const projectQuoteRequestPageSchema = bePageSchema(projectQuoteRequestDtoSchema);
 

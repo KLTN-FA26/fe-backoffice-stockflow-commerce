@@ -20,6 +20,7 @@ import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { allowedStaffQuoteActions, isOwnerGatedQuoteAction } from "@/features/quote/lifecycle";
 import { useReviseQuote } from "@/features/quote/mutations";
 import { canCancelAcceptedQuote, isPriceReviewSubmitter } from "@/features/quote/selectors";
+import { mergeAskBlock } from "@/features/quote/supplement-selectors";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { toast } from "@/components/shared/Toast";
@@ -77,7 +78,9 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
     toast.error(quoteErrorMessage(error, owner.ownerName));
     if (isSalesOwnerError(error)) owner.refresh();
   };
-  const sendBlocked = quoteSendBlockReason(quote);
+  // Q7 (owner 2026-12-04): a customer merge ask waiting blocks sending AND the Sales Manager's price approval.
+  const mergeBlocked = mergeAskBlock(quote)?.reason ?? null;
+  const sendBlocked = mergeBlocked ?? quoteSendBlockReason(quote);
   // "Lưu và gửi" trên form mở trang này với `?send=true`: mở sẵn hộp xác nhận gửi (Sale vẫn bấm xác nhận) khi gửi được;
   // chưa gửi được thì lý do hiện dưới nút như thường. Đóng hộp thì bỏ tham số để tải lại trang không mở lại.
   const [sendRequested, setSendRequested] = useQueryState(QUOTE_SEND_PARAM, parseAsBoolean);
@@ -102,6 +105,7 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
     quoteActionTrigger(action, {
       sendLabel,
       sendBlocked,
+      approveBlocked: mergeBlocked,
       ownerBlocked,
       revising: revise.isPending,
       openDialog: setDialog,
@@ -127,6 +131,7 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
         )}
         {show("send") && trigger("send")}
         {show("revise") && trigger("revise")}
+        {show("withdraw") && trigger("withdraw")}
         {show("convert") && trigger("convert")}
         {show("approvePrice") && trigger("approvePrice")}
         {show("withdrawPriceReview") && (

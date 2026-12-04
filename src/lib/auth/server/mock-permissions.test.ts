@@ -85,6 +85,10 @@ describe("explicit mock permission responses", () => {
       queue,
       schedule,
       ...shipping,
+      // Seed BE (vòng kiểm 3, S1 — Sale nhận đúng quyền của SALES_STAFF): tạo / sửa đơn và đổi địa chỉ giao của đơn
+      ORDER.create,
+      "sales-orders:UPDATE",
+      ORDER.shippingAddress,
     ];
     const coordinator = [
       ...new Set([
@@ -108,8 +112,17 @@ describe("explicit mock permission responses", () => {
       CREDIT.approve,
       schedule,
     ];
+    // Quản trị demo giữ thêm mọi quyền SYSTEM_ADMIN của seed BE (vòng kiểm 3, P1): sửa / xuất đơn
     const admin = [
-      ...new Set([...Object.values(ORDER), ...Object.values(CREDIT), queue, schedule, ...shipping]),
+      ...new Set([
+        ...Object.values(ORDER),
+        ...Object.values(CREDIT),
+        queue,
+        schedule,
+        ...shipping,
+        "sales-orders:UPDATE",
+        "sales-orders:EXPORT",
+      ]),
     ];
 
     for (const id of ["USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]) {
@@ -476,6 +489,14 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
     expect(response.status).toBe(200);
     return myPermissionsSchema.parse(await response.json()).permissions;
   }
+  const SALES_CUSTOMER_CODES: string[] = [
+    CP.viewPage,
+    CP.read,
+    CUSTOMER_PERMISSIONS.viewPage,
+    LOOKUP,
+    CUSTOMER_PERMISSIONS.create,
+    CUSTOMER_PERMISSIONS.update,
+  ];
   const customerCodes = (permissions: readonly string[]) =>
     permissions
       .filter((code) => /^(catalog-customer-prices|customer-customers):/.test(code))
@@ -483,13 +504,13 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
 
   it.each([
     // SYSTEM_ADMIN (+ Warehouse Manager): mọi quyền FE khai báo
-    ["USER-ADMIN-01", [...Object.values(CP), LOOKUP]],
+    ["USER-ADMIN-01", [...Object.values(CP), ...SALES_CUSTOMER_CODES.slice(2)]],
     // ECOMMERCE_ADMIN: VIEW_PAGE / READ / CREATE / UPDATE (+ DELETE của BE, FE chưa dùng) + tra khách
     ["USER-ECAD-01", [...Object.values(CP), LOOKUP]],
-    // SALES_STAFF: chỉ xem + tra khách, KHÔNG tạo / sửa
-    ["USER-SALE-01", [CP.viewPage, CP.read, LOOKUP]],
-    ["USER-SALE-02", [CP.viewPage, CP.read, LOOKUP]],
-    ["USER-SALE-03", [CP.viewPage, CP.read, LOOKUP]],
+    // SALES_STAFF: bảng giá riêng chỉ xem; khách hàng xem / tạo / sửa (seed BE customer-customers cho SALES_STAFF)
+    ["USER-SALE-01", SALES_CUSTOMER_CODES],
+    ["USER-SALE-02", SALES_CUSTOMER_CODES],
+    ["USER-SALE-03", SALES_CUSTOMER_CODES],
     // ORDER_COORDINATOR (+ Warehouse Staff): chỉ READ — không VIEW_PAGE, không tra khách (khoảng trống G8 của BE)
     ["USER-COORD-01", [CP.read]],
     // Không có trong seed catalog-customer-prices / customer-customers
@@ -510,7 +531,7 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
     for (const userId of ["USER-ECAD-01", "USER-SALE-01", "USER-COORD-01"]) {
       expect(await sessionPermissions(userId)).not.toContain(ITEM_PERMISSIONS.update);
     }
-    for (const userId of ["USER-SALE-01", "USER-COORD-01"])
-      expect(await sessionPermissions(userId)).not.toContain(PRODUCT_PERMISSIONS.update);
+    // Sale giữ product-products:UPDATE theo seed BE (V20270130000100: mọi vai trò trừ khách); tài khoản điều phối cũ thì không
+    expect(await sessionPermissions("USER-COORD-01")).not.toContain(PRODUCT_PERMISSIONS.update);
   });
 });

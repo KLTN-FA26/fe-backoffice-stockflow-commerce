@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { PRODUCER_CHANNELS, PRODUCTION_ORDER_STATUSES } from "@/constants";
+import { PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
 /** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
@@ -119,29 +119,7 @@ export const productionOrderDto = z.object({
 
 export const productionOrderPageDto = bePageSchema(productionOrderDto);
 
-/** BE `DownloadLink` — link vài phút, không log. */
-export const downloadLinkDto = z.object({ url: z.string(), expiresAt: z.string().nullish() });
-
-/** BE `ProductionOrderMessageAttempt`. */
-export const dispatchMessageDto = z.object({
-  message: z.string(),
-  status: z.string(),
-  attemptedAt: z.string().nullish(),
-  sentAt: z.string().nullish(),
-  failure: z.string().nullish(),
-  attemptNumber: z.number().int(),
-  recipient: z.string().nullish(),
-  generation: z.number().int(),
-});
-
-/** BE `ProductionOrderDispatch`: kênh, phiếu đã gửi (vắng khi chưa duyệt) và các lần gửi mail. */
-export const dispatchDto = z.object({
-  channel: z.enum(PRODUCER_CHANNELS),
-  slip: z
-    .object({ sha256: z.string(), sizeBytes: z.number().int(), createdAt: z.string() })
-    .nullish(),
-  messages: bePageSchema(dispatchMessageDto),
-});
+export { dispatchDto, dispatchMessageDto, downloadLinkDto } from "./dispatch-schemas";
 
 /**
  * Dòng đơn bán (`GET /orders/{id}`, BE `OrderResponse.Line`) — chỉ phần panel lập Đơn sản xuất cần để biết hàng in là

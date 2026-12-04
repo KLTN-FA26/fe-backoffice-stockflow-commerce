@@ -20,6 +20,7 @@ import {
   freightStatusSchema,
   tolerantEnum,
 } from "./quote-freight-schemas";
+import { distanceShippingFeeSchema } from "./quote-pricing-schemas";
 import {
   MISSING_REASONS,
   legacyShippingSnapshotShape,
@@ -53,6 +54,8 @@ export const quoteShippingBudgetInputSchema = z
     deliveryProvinceCode: z.string().min(1).max(20).optional(),
     plannedDeliveryBatches: z.number().int().min(1).max(QUOTE_BATCHES_MAX),
     lines: z.array(budgetRequestLineSchema).min(1).max(QUOTE_SHIPPING_BUDGET_MAX_LINES),
+    /** Pricing plan §2: the distance band Sales choose when there is no road distance; omitted = ask the distance. */
+    distanceBandCode: z.string().min(1).max(10).optional(),
   })
   .strict()
   .refine((input) => !!input.deliveryAddressId || !!input.deliveryProvinceCode, {
@@ -86,7 +89,11 @@ export const budgetBatchSchema = z.object({
   costExclVat: omittedOrNull(z.number()),
 });
 
-/** One carton line: its volume share of the budget and the suggested surcharge, rounded up (§1.5). */
+/**
+ * One carton line (pricing round 2 item 4): `suggestedSurchargePerCarton` is the DISTANCE fee shared by volume, rounded
+ * up — what "Dùng gợi ý" types; `budgetSurchargePerCarton` is the vehicle budget shared the same way, a staff figure for
+ * the profit and loss, never the suggestion. Both null when not priced.
+ */
 export const budgetLineSchema = z.object({
   sku: z.string(),
   cartons: z.number().int(),
@@ -98,6 +105,7 @@ export const budgetLineSchema = z.object({
   budgetShare: omittedOrNull(z.number()),
   budgetPerCarton: omittedOrNull(z.number()),
   suggestedSurchargePerCarton: omittedOrNull(z.number()),
+  budgetSurchargePerCarton: omittedOrNull(z.number()),
 });
 
 /** `QuoteShippingBudgetResponse`: `NOT_PRICED` is an answer (200), not an error — Sales then type the surcharges. */
@@ -122,9 +130,15 @@ export const quoteShippingBudgetSchema = z.object({
   estimatedCost: omittedOrNull(z.number()),
   budget: omittedOrNull(z.number()),
   lines: z.array(budgetLineSchema).default([]),
+  /**
+   * Σ suggestion × cartons over the lines with a distance suggestion, and its difference from the vehicle budget; both
+   * null without a distance policy (or when the distance fee was not priced).
+   */
   suggestedFee: omittedOrNull(z.number()),
   suggestedDifference: omittedOrNull(z.number()),
   fingerprint: omittedOrNull(z.string()),
+  /** Pricing plan §2: the shipping fee by distance band × m³ — the source of the per-carton suggestion. */
+  distanceShippingFee: omittedOrNull(distanceShippingFeeSchema),
 });
 
 /** What a send recorded per line (§1.8 step 2): the surcharge Sales set and its line fee. */

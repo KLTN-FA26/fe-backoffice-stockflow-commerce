@@ -57,6 +57,7 @@ export function WorkRow({ state }: { state: WorkRowState }) {
         href={workQueueHref(row)}
         aria-label={L.openList(row.label, loading ? L.loading : String(count), note)}
         aria-busy={loading || undefined}
+        title={row.hint}
         className={cn(
           ROW,
           "hover:bg-bg-muted focus-visible:ring-border-strong rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
@@ -70,6 +71,7 @@ export function WorkRow({ state }: { state: WorkRowState }) {
           title={row.label}
         >
           {row.label}
+          {row.hint && <span className="text-ink-secondary block text-xs">{row.hint}</span>}
         </span>
         {tag && (
           <Badge

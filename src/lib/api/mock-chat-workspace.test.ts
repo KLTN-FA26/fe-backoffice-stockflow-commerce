@@ -19,9 +19,7 @@ import {
   listConsultees,
   listDocuments,
   listEvents,
-  listMergeCandidates,
   listSupervisors,
-  mergeConversation,
   reopenConversation,
   snoozeConversation,
   unsnoozeConversation,
@@ -32,8 +30,22 @@ import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { activateMockAdapter } from "./mock-adapter";
+import { mockActorId } from "./mock-display-names";
 import { WORKSPACE_ACTORS, WORKSPACE_SEED } from "./mock-chat-seed-workspace";
 import { chatState, resetChatMockState } from "./mock-chat-store";
+
+import type { ChatConversation } from "@/features/chat/types";
+
+/** The merge endpoints stay on the BE (and in the mock) though the screen no longer offers merging (`canMerge` false). */
+const conversationPath = (id: string) => `/chat/conversations/${encodeURIComponent(id)}`;
+const listMergeCandidates = async (id: string) =>
+  (await api.get<ChatConversation[]>(`${conversationPath(id)}/merge-candidates`)).data;
+const mergeConversation = async (input: { id: string; targetId: string }) =>
+  (
+    await api.post<ChatConversation>(`${conversationPath(input.id)}/merge`, {
+      targetId: input.targetId,
+    })
+  ).data;
 
 const W = WORKSPACE_SEED;
 const A = WORKSPACE_ACTORS;
@@ -101,12 +113,7 @@ describe("seed — every status of D1, the D12.1 fields", () => {
 
   it("D6.3 viewer flags: the agent answers; a supervisor takes over, or answers an escalation aimed at them", async () => {
     const mine = await getConversation(W.cantinProgress);
-    expect([mine.canReply, mine.canSnooze, mine.canTakeOver, mine.canMerge]).toEqual([
-      true,
-      true,
-      false,
-      true,
-    ]);
+    expect([mine.canReply, mine.canSnooze, mine.canTakeOver]).toEqual([true, true, false]);
     expect(mine.mergedFrom?.map((m) => m.id)).toEqual([W.cantinMerged]);
     actAs("USER-ADMIN-01");
     const supervised = await getConversation(W.cantinProgress);
@@ -288,7 +295,10 @@ describe("D4 internal questions", () => {
     expect(consultees.find((c) => c.id === A.accountant)?.roles).toEqual([
       { code: "ACCOUNTANT", name: "Kế toán" },
     ]);
-    expect((await listSupervisors()).map((s) => s.userId)).toEqual([A.admin]);
+    // Vòng kiểm 3: the Sales Manager account (BE seed: chat-supervision) supervises too
+    expect((await listSupervisors()).map((s) => s.userId).sort()).toEqual(
+      [A.admin, mockActorId("USER-SM-01")].sort(),
+    );
   });
 
   it("resolving withdraws the open questions", async () => {

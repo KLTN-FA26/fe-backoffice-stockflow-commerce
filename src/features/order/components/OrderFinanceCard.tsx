@@ -1,5 +1,6 @@
 import { FEE_BEARER_LABELS, ORDER_FINANCE_LABELS } from "@/constants";
-import { formatMoney } from "@/lib/format";
+import { CARTON_SURCHARGE_LABELS } from "@/constants/labels-quote-pricing";
+import { formatMoney, formatNumber } from "@/lib/format";
 
 import { cancellationReasonLabel, parseCancellationReason } from "../selectors";
 
@@ -35,6 +36,16 @@ function feeLabel(fee: Order["fees"][number]): string {
   return fee.sku ? L.feeOfSku(label, fee.sku) : label;
 }
 
+/** CARTON_SURCHARGE: "x đ/thùng × n thùng · lý do" from `OrderResponse.Fee`'s parts (pricing round 2). */
+function surchargeDetail(fee: Order["fees"][number], currency: string): string | null {
+  if (fee.kind !== "CARTON_SURCHARGE" || fee.cartonSurchargePerCarton == null) return null;
+  return CARTON_SURCHARGE_LABELS.feeDetail(
+    formatMoney(fee.cartonSurchargePerCarton, currency),
+    fee.cartons != null ? formatNumber(fee.cartons) : "—",
+    fee.cartonSurchargeReason ?? null,
+  );
+}
+
 /**
  * Thanh toán + tài chính của đơn — chỉ những số BE `OrderResponse` có (4B-3): tổng, tạm tính trước thuế, dòng phí (phí
  * khuôn / phí vận chuyển), VAT, giá trị sau khi đóng phần còn lại. Tiến độ thu tiền (đã thu / còn phải thu / phải thu
@@ -63,11 +74,15 @@ export function OrderFinanceCard({ order, can }: OrderFinanceCardProps) {
             <Money value={order.netAmount} currency={currency} />
           </Row>
         )}
-        {order.fees.map((fee, index) => (
-          <Row key={`${fee.kind}-${fee.sku ?? index}`} label={feeLabel(fee)}>
-            <Money value={fee.amount} currency={currency} />
-          </Row>
-        ))}
+        {order.fees.map((fee, index) => {
+          const detail = surchargeDetail(fee, currency);
+          return (
+            <Row key={`${fee.kind}-${fee.sku ?? index}`} label={feeLabel(fee)}>
+              <Money value={fee.amount} currency={currency} />
+              {detail && <span className="text-ink-tertiary block text-xs">{detail}</span>}
+            </Row>
+          );
+        })}
         {order.taxAmount !== null && (
           <Row label={L.tax}>
             <Money value={order.taxAmount} currency={currency} />

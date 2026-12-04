@@ -19,6 +19,9 @@ const customerRefSchema = z.object({
   taxCode: z.string().nullish(),
   // BE#488: tỉnh giao mặc định — chỉ có khi người gọi có `customer-addresses:READ`; BE cũ chưa trả → bỏ qua
   defaultShippingProvinceName: z.string().nullish(),
+  // BE `CustomerResponse` sales-owner columns: omitted when the customer has no owner
+  salesOwnerId: z.string().nullish(),
+  salesOwnerName: z.string().nullish(),
 });
 const customerRefPageSchema = z.object({
   items: z.array(customerRefSchema),

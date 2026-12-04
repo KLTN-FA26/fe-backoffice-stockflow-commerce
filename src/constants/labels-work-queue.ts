@@ -26,6 +26,8 @@ export const WORK_QUEUE_LABELS = {
   areaTotal: (count: string) => `${count} việc của bạn`,
   summary: {
     items: (count: string) => `${count} việc`,
+    /** Tổng chưa biết (còn hàng đang tải hoặc lỗi): nói đang đếm, không hiện "— việc" (vòng kiểm 3 S9, M1). */
+    counting: "Đang đếm việc…",
     overdue: (count: string) => `${count} quá hạn`,
     waiting: (count: string) => `${count} đang chờ người khác`,
   },
@@ -149,8 +151,13 @@ export const WORK_QUEUE_LABELS = {
     /** Soát luồng L3/L4: đơn Đã xác nhận mà Sale chưa chọn kho xuất (chưa giữ hàng, Điều phối chưa lập được). */
     ordersAwaitingWarehouse: "Đơn đã xác nhận, cần chọn kho xuất",
     /** Soát luồng L7: đợt giao giữ đủ thùng, kho xuất kho được ngay. */
-    batchesReleasable: "Đợt giao đủ hàng, chờ xuất kho",
+    batchesReleasable: "Đợt giao / giao lại đủ hàng, chờ xuất kho",
     designReviewRounds: "Lượt duyệt thiết kế đang chờ",
+    // Việc mẫu in (D137) — ba ngăn của màn "Việc mẫu in"
+    // Vòng kiểm 3 (P2): nói rõ việc phải làm — chụp và tải ảnh mẫu lên để mở vòng mẫu
+    sampleNeedsRound: "Mẫu in chờ tải ảnh (mở vòng mẫu 1)",
+    sampleReprint: "SKU khách yêu cầu in lại — chờ tải ảnh mẫu mới",
+    sampleAwaitingCustomer: "Vòng mẫu đang chờ khách duyệt",
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
     quoteRequestsOpen: "Yêu cầu báo giá đang mở",
   },

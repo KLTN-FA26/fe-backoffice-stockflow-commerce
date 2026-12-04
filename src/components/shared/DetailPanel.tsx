@@ -37,8 +37,12 @@ export function DetailPanel({
         <div className="min-w-0">
           <h2 className="text-ink-primary text-sm font-semibold">
             {title}
+            {/* A real space before the count: without it the heading reads "Dòng hàng1" (vòng kiểm 3 S8) */}
             {count !== undefined && (
-              <span className="text-ink-tertiary ml-1.5 font-normal tabular-nums">{count}</span>
+              <>
+                {" "}
+                <span className="text-ink-tertiary ml-1 font-normal tabular-nums">{count}</span>
+              </>
             )}
           </h2>
           {description && <p className="text-ink-secondary mt-0.5 text-xs">{description}</p>}

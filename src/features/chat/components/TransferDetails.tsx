@@ -74,6 +74,12 @@ export function TransferDetails({
             <dd className="tabular-nums">{formatDate(view.dueDate)}</dd>
           </>
         )}
+        {view.projectName && (
+          <>
+            <dt className="text-ink-tertiary">{L.project}</dt>
+            <dd>{view.projectName}</dd>
+          </>
+        )}
       </dl>
       {view.vietQr ? (
         <VietQrCode payload={view.vietQr} />

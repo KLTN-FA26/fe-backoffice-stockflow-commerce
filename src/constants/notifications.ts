@@ -39,6 +39,8 @@ export const NOTIFICATION_LABELS = {
  * kho xuất; Điều phối đang chờ Sale chọn kho), `ORDER_FLOW` (đợt thiếu hàng cần lập đơn sản xuất; đợt đủ hàng chờ xuất kho).
  */
 export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  QUOTE_MERGE_ASK: "Yêu cầu gộp báo giá",
+  PRINT_SAMPLE: "Phản hồi mẫu in",
   SALES_FOLLOW_UP: "Đơn hàng · việc của Sale",
   ORDER_FLOW: "Đơn hàng · việc tiếp theo",
 };

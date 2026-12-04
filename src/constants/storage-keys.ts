@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   adminProductionOrdersConfig: "stockflow:admin:production-orders:config",
   adminProductionOrdersColumns: "stockflow:admin:production-orders:columns",
   adminProductionScheduleConfig: "stockflow:admin:production-schedule:config",
+  adminProductionSampleQueueConfig: "stockflow:admin:production-orders:sample-queue:config",
   adminProducersConfig: "stockflow:admin:producers:config",
   adminProducersColumns: "stockflow:admin:producers:columns",
   adminPutawayConfig: "stockflow:admin:putaway:config",
@@ -50,6 +51,8 @@ export const STORAGE_KEYS = {
   adminLotTraceColumns: "stockflow:admin:inventory:lots:columns",
   /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
   adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
+  /** Báo cáo lãi / lỗ vận chuyển — số dòng / trang. */
+  adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
   /** Tổng quan sàn kho (#364) — kho đang chọn khi người dùng được gán nhiều kho. */
   adminWarehouseFloorConfig: "stockflow:admin:warehouse-floor:config",
   /** Hàng chờ duyệt lịch thanh toán của khách — số dòng / trang. */

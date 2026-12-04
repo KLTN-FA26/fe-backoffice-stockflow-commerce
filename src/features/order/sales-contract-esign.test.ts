@@ -107,7 +107,7 @@ describe("contract e-sign API 2026-11-28", () => {
     expect(salesContractDtoSchema.parse(contractDraft).termsReview).toBeUndefined();
     expect(contractSignaturesSchema.parse({})).toEqual({});
     const actions = allowedContractActions({ status: "CUSTOMER_SIGNED" }, "Draft", () => true);
-    expect(actions).toEqual(["sign", "cancel"]);
+    expect(actions).toEqual(["cancel"]);
     expect(CONTRACT_TRANSITIONS.CUSTOMER_SIGNED).toEqual(["SIGNED", "CANCELLED"]);
   });
   it("locks drafts pending terms approval independently of credit review", () => {

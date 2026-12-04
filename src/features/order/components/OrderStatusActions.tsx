@@ -6,15 +6,16 @@ import {
   ORDER_ACTION_LABELS,
   ORDER_DELIVERY_FAILURE_LABELS,
   ORDER_DELIVERY_FAILURE_REASONS,
+  ORDER_HOLD_REASON_LABELS,
   ORDER_LIMITS,
   ORDER_MANUAL_HOLD_REASONS,
-  ORDER_HOLD_REASON_LABELS,
 } from "@/constants";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 import { deliveryFailureSchema, holdOrderSchema, resolveOrderHoldSchema } from "../input-schemas";
 import { useHoldOrder, useRecordDeliveryFailure, useResolveOrderHold } from "../mutations";
-
 import { OrderReasonDialog } from "./OrderReasonDialog";
 import { toReasonOptions, useOrderActionDialog } from "./useOrderActionDialog";
 
@@ -53,13 +54,28 @@ export function OrderHoldAction({
   );
 }
 
-export function OrderResolveHoldAction({ order }: { order: ActionOrder }) {
+export function OrderResolveHoldAction({
+  order,
+}: {
+  order: ActionOrder & Partial<Pick<Order, "holdReason" | "signingInstallmentsPaid">>;
+}) {
   const dialog = useOrderActionDialog("resolveHold");
   const { mutate, isPending } = useResolveOrderHold(dialog.hookOptions);
   const labels = ORDER_ACTION_LABELS.resolveHold;
+  const blocked =
+    order.holdReason === "PAYMENT" && order.signingInstallmentsPaid === false
+      ? F.signingUnpaid
+      : null;
   return (
     <>
-      <ActionTrigger icon={CircleCheck} label={labels.button} onClick={dialog.show} />
+      <ActionTrigger
+        icon={CircleCheck}
+        label={labels.button}
+        onClick={dialog.show}
+        disabled={!!blocked}
+        title={blocked ?? undefined}
+      />
+      {blocked && <p className="text-ink-secondary text-xs">{blocked}</p>}
       {dialog.open && (
         <OrderReasonDialog
           title={labels.title}

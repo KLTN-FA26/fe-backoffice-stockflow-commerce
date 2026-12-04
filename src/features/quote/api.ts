@@ -5,6 +5,8 @@
 
 import { z } from "zod";
 
+import { QUOTE_PROJECT_PARAMS } from "@/constants/labels-quote-project";
+
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
@@ -49,6 +51,10 @@ export interface ListQuoteParams extends ListQueryParams {
   responsibleToMe?: boolean;
   /** Q-1: hạn hiệu lực ≤ ngày này (ISO yyyy-MM-dd) — hàng "sắp hết hạn" của "Việc của bạn". */
   validUntilTo?: string;
+  /** Flow audit 2026-12-03 §2: chỉ báo giá của dự án này. */
+  projectId?: string;
+  /** Chỉ báo giá cũ, lập trước khi báo giá có dự án. */
+  legacy?: boolean;
 }
 
 /** Tham số lọc dùng chung của danh sách và số đếm theo trạng thái (cùng tên tham số BE). */
@@ -59,6 +65,8 @@ function appendScope(query: URLSearchParams, params: QuoteStatusCountParams) {
   if (params.priceReview) query.set("priceReview", params.priceReview);
   if (params.responsibleToMe) query.set("responsibleToMe", "true");
   if (params.validUntilTo) query.set("validUntilTo", params.validUntilTo);
+  if (params.projectId) query.set(QUOTE_PROJECT_PARAMS.projectId, params.projectId);
+  if (params.legacy) query.set(QUOTE_PROJECT_PARAMS.legacy, "true");
 }
 
 export async function listQuotes(
@@ -79,7 +87,14 @@ export async function listQuotes(
 /** Bộ lọc của số đếm theo trạng thái — cùng tên tham số với danh sách (không có trang / sắp xếp). */
 export type QuoteStatusCountParams = Pick<
   ListQuoteParams,
-  "search" | "status" | "customerId" | "priceReview" | "responsibleToMe" | "validUntilTo"
+  | "search"
+  | "status"
+  | "customerId"
+  | "priceReview"
+  | "responsibleToMe"
+  | "validUntilTo"
+  | "projectId"
+  | "legacy"
 >;
 
 /**
@@ -166,6 +181,12 @@ export const withdrawQuotePriceReview = ({ id, version }: QuoteActionInput) =>
   action(id, "price-review-withdrawal", { version });
 export const reviseQuote = ({ id, version }: QuoteActionInput) =>
   action(id, "revision", { version });
+/**
+ * Flow audit 2026-12-03 §3.3: Sale thu hồi báo giá đã gửi (SENT → DRAFT, bản mới) kèm lý do khách đọc được; quá hạn hiệu
+ * lực thì BE 409 QUOTE_EXPIRED.
+ */
+export const withdrawQuote = ({ id, version, reason }: QuoteActionInput & { reason: string }) =>
+  action(id, "withdrawal", { version, reason: reason.trim() });
 export const cancelQuote = ({ id, version, reason }: QuoteActionInput & { reason: string }) =>
   action(id, "cancellation", { version, reason });
 /** ACCEPTED → CONVERTED + đơn DRAFT; gọi lại trả cùng đơn (BE idempotent). */
