@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_ROUTES, SHIPPING_ERROR_MESSAGES as ERR, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { formatMoney } from "@/lib/format/money";
-import { useRejectedScansStore } from "@/features/shipping/rejected-scans-store";
-import { resetScanIds } from "@/features/shipping/scan-ids";
 
 import {
   FTL_ID,
@@ -30,14 +28,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   vi.restoreAllMocks();
-  useRejectedScansStore.setState({ byLoad: {} });
-  resetScanIds();
   sessionStorage.clear();
 });
 
 const PATH = `/fulfillment/loads/${FTL_ID}`;
 const L = UI_LABELS.shipping;
 const F = L.ftl;
+/** Việc chính của xe chưa đặt nằm ở dải "Việc tiếp theo" (SPEC 04/12/2026). */
+const BOOK = L.pack.nextStep.planned.button;
 const W = L.waybill.card;
 const WD = L.waybill.dialog;
 const WARN = L.waybill.warnings;
@@ -46,7 +44,6 @@ const BLOCKED = L.waybill.blocked;
 interface Handlers {
   booking?: (body: unknown) => Load;
   waybill?: (body: unknown) => Load;
-  loadingStart?: () => Load;
   history?: () => unknown;
 }
 
@@ -65,7 +62,6 @@ function renderLoad(actor: TestActor, initial: Load, handlers: Handlers = {}) {
     },
     post: {
       [`${PATH}/booking`]: write(handlers.booking),
-      [`${PATH}/loading-start`]: write(handlers.loadingStart),
     },
     put: { [`${PATH}/waybill`]: write(handlers.waybill) },
   });
@@ -90,7 +86,7 @@ describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
     const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad(), {
       booking: () => ftlLoad({ waybillNo: "GHN-777" }),
     });
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     await chooseCarrier(user, /Giao Hàng Nhanh/);
     expect(within(dialog).queryByLabelText(/Giờ hẹn lấy hàng/)).not.toBeInTheDocument();
@@ -121,7 +117,7 @@ describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
     const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad(), {
       booking: () => ftlLoad({ carrierId: "car-ahm", carrierName: "Ahamove" }),
     });
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     await chooseCarrier(user, /Ahamove/);
     for (const label of [
@@ -149,7 +145,7 @@ describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
     post.mockRejectedValueOnce(
       new ApiError(400, "VALIDATION_FAILED", "en", { agreedPrice: "must not be null" }),
     );
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     await chooseCarrier(user, /Giao Hàng Nhanh/);
     const submit = within(dialog).getByRole("button", { name: F.bookDialog.submit });
@@ -164,7 +160,7 @@ describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
   it("mã vận đơn có khoảng trắng bị chặn trước khi gửi", async () => {
     const user = userEvent.setup();
     const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad());
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     await chooseCarrier(user, /Giao Hàng Nhanh/);
     await user.type(within(dialog).getByLabelText(F.bookDialog.waybillNo), "GHN 777");
@@ -213,7 +209,8 @@ describe("Thẻ mã vận đơn", () => {
     const { put } = renderLoad(ACTORS.warehouseStaff, ftlLoad(), {
       waybill: () => ftlLoad({ waybillNo: "GHN-9" }),
     });
-    await user.click(await screen.findByRole("button", { name: W.record }));
+    await ready();
+    await user.click(waybillSection().getByRole("button", { name: W.record }));
     const dialog = await screen.findByRole("dialog", { name: new RegExp(WD.title) });
     const submit = within(dialog).getByRole("button", { name: WD.submit });
     expect(submit).toBeDisabled();
@@ -262,7 +259,8 @@ describe("Thẻ mã vận đơn", () => {
     const user = userEvent.setup();
     const { put } = renderLoad(ACTORS.warehouseStaff, ftlLoad());
     put.mockRejectedValueOnce(new ApiError(409, "WAYBILL_DUPLICATE", "en"));
-    await user.click(await screen.findByRole("button", { name: W.record }));
+    await ready();
+    await user.click(waybillSection().getByRole("button", { name: W.record }));
     const dialog = await screen.findByRole("dialog");
     const input = within(dialog).getByLabelText(new RegExp(WD.waybillNo));
     await user.type(input, "GHN-DUP");
@@ -419,7 +417,7 @@ describe("Lịch sử mã vận đơn", () => {
   });
 });
 
-describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
+describe("Cảnh báo bàn giao trên xe đã đặt (mọi lần đọc)", () => {
   const unpaid = blockedOrder();
   const early = blockedOrder({
     orderId: "ord-SO-3",
@@ -429,19 +427,8 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     deliveryBatchSeq: 2,
   });
 
-  async function startLoading(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole("button", { name: F.booking.start }));
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: F.startDialog.confirm }),
-    );
-  }
-
-  it("câu trả lời mang handoverWarnings → hiện từng đơn kèm lý do tiếng Việt; vẫn xếp hàng được; không có nút Ẩn (luôn hiện cảnh báo còn hiệu lực)", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.warehouseStaff, ftlLoad(), {
-      loadingStart: () => loadingFtl({ handoverWarnings: [unpaid, early] }),
-    });
-    await startLoading(user);
+  it("xe đã đặt: cảnh báo còn hiệu lực có sẵn trong GET — từng đơn kèm lý do tiếng Việt, liên kết sang đơn, không có nút Ẩn", async () => {
+    renderLoad(ACTORS.warehouseStaff, ftlLoad({ handoverWarnings: [unpaid, early] }));
     const notice = (await screen.findByText(WARN.title)).parentElement as HTMLElement;
     expect(within(notice).getByText(WARN.description)).toBeInTheDocument();
     const items = within(notice).getAllByRole("listitem");
@@ -455,13 +442,10 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     expect(items[0]).toHaveTextContent(BLOCKED.unpaidBatch(due, 1));
     expect(items[1]).toHaveTextContent("SO-3");
     expect(items[1]).toHaveTextContent(BLOCKED.onHold);
-    // Cảnh báo không chặn xếp hàng: ô quét có
-    expect(await screen.findByLabelText(L.scan.label)).toBeInTheDocument();
     expect(within(notice).queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText(WARN.title)).toBeInTheDocument();
   });
 
-  it("mở / tải lại trang chuyến đang xếp: cảnh báo còn hiệu lực có sẵn trong GET, không cần bấm bắt đầu xếp", async () => {
+  it("chuyến cũ còn LOADING: cảnh báo vẫn hiện", async () => {
     renderLoad(ACTORS.warehouseStaff, loadingFtl({ handoverWarnings: [unpaid] }));
     const notice = (await screen.findByText(WARN.title)).parentElement as HTMLElement;
     expect(within(notice).getAllByRole("listitem")).toHaveLength(1);
@@ -499,29 +483,6 @@ describe("Cảnh báo bàn giao sau 'Bắt đầu xếp hàng'", () => {
     const notice = (await screen.findByText(WARN.title)).parentElement as HTMLElement;
     expect(within(notice).getAllByRole("listitem")).toHaveLength(1);
   });
-
-  it("đơn đang tạm giữ (ORDER_INVALID_TRANSITION) → câu 'đang tạm giữ'", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.warehouseStaff, ftlLoad(), {
-      loadingStart: () =>
-        loadingFtl({
-          handoverWarnings: [
-            blockedOrder({ reasonCode: "ORDER_INVALID_TRANSITION", amountDue: undefined }),
-          ],
-        }),
-    });
-    await startLoading(user);
-    const notice = (await screen.findByText(WARN.title)).parentElement as HTMLElement;
-    expect(within(notice).getByText(new RegExp(BLOCKED.onHold))).toBeInTheDocument();
-  });
-
-  it("không có cảnh báo → không hiện khối cảnh báo", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.warehouseStaff, ftlLoad(), { loadingStart: () => loadingFtl() });
-    await startLoading(user);
-    expect(await screen.findByLabelText(L.scan.label)).toBeInTheDocument();
-    expect(screen.queryByText(WARN.title)).not.toBeInTheDocument();
-  });
 });
 
 describe("Gate nút đặt xe theo mã quyền", () => {
@@ -533,6 +494,6 @@ describe("Gate nút đặt xe theo mã quyền", () => {
   ])("xe chưa đặt — %s: nút Đặt xe = %s", async (_name, actor, allowed) => {
     renderLoad(actor, plannedLoad());
     await ready();
-    expect(screen.queryByRole("button", { name: F.booking.book }) !== null).toBe(allowed);
+    expect(screen.queryByRole("button", { name: BOOK }) !== null).toBe(allowed);
   });
 });
