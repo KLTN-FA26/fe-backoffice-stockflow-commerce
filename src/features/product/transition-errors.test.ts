@@ -69,11 +69,10 @@ describe("product transition errors", () => {
   });
 
   // BE Product.submit (PRODUCT_BRAND_REQUIRED + fieldErrors[brandId]),
-  // ProductPublicationAdapter.publish (PRODUCT_CATEGORY_REQUIRED / PRODUCT_SKU_REQUIRED).
+  // ProductPublicationAdapter.publish (PRODUCT_CATEGORY_REQUIRED).
   it.each([
     ["PRODUCT_BRAND_REQUIRED", PRODUCT_ERROR_MESSAGES.brandRequired],
     ["PRODUCT_CATEGORY_REQUIRED", PRODUCT_ERROR_MESSAGES.categoryRequired],
-    ["PRODUCT_SKU_REQUIRED", PRODUCT_ERROR_MESSAGES.skuRequired],
     // BE ProductPublicationAdapter.publish: SP không còn APPROVED / PUBLISHED (vd vừa bị tạm ngưng).
     ["PRODUCT_NOT_APPROVED", PRODUCT_ERROR_MESSAGES.notApproved],
     // BE Product.requireDetails khi gửi duyệt / duyệt

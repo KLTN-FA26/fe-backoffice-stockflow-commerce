@@ -1,12 +1,11 @@
 "use client";
 
-import { Info, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 
 import { PRODUCT_PERMISSIONS, PRODUCT_STATUS, UI_LABELS } from "@/constants";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ACTION_ICON, visibleProductActions } from "./ProductActionCard";
 import { ProductStatusReason } from "./ProductStatusReason";
@@ -42,7 +41,6 @@ export function ProductObjectHeader({
   const actions = visibleProductActions(product, can, currentUserId);
   const primary = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);
-  const canPublish = actions.some((action) => action.transition === "publish");
   const label = (action: ProductAction) =>
     pendingAction && pendingAction === action.transition ? L.actionCard.pending : action.label;
 
@@ -62,29 +60,6 @@ export function ProductObjectHeader({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        {canPublish && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={L.actionCard.publishNeedsTitle}
-                className="text-ink-tertiary hover:text-ink-primary"
-              >
-                <Info className="size-4" aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="max-w-72 flex-col items-start gap-1">
-              <p className="font-medium">{L.actionCard.publishNeedsTitle}</p>
-              <ul className="list-disc space-y-0.5 pl-4">
-                {L.actionCard.publishNeeds.map((need) => (
-                  <li key={need}>{need}</li>
-                ))}
-              </ul>
-            </TooltipContent>
-          </Tooltip>
-        )}
         {primary.map((action, index) => (
           <Button
             key={action.code}

@@ -180,21 +180,8 @@ describe("ProductActionCard — nút theo trạng thái × vai trò (allowedProd
   });
 });
 
-// BE CatalogCommerceService.publish (PRODUCT_SKU_REQUIRED) + ProductPublicationAdapter.publish
-// (PRODUCT_GALLERY_REQUIRED): what publishing needs is said before the click, not one refusal at a time.
-describe("ProductActionCard — xuất bản: báo trước điều kiện, giữ nút tới khi trang cập nhật", () => {
-  it("Đã duyệt + người duyệt: dưới Xuất bản có danh sách điều kiện", () => {
-    renderCard(product(PRODUCT_STATUS.APPROVED), APPROVER);
-    expect(screen.getByText(L.actionCard.publishNeedsTitle)).toBeInTheDocument();
-    for (const need of L.actionCard.publishNeeds)
-      expect(screen.getByText(need)).toBeInTheDocument();
-  });
-
-  it("Nháp: không có danh sách điều kiện xuất bản", () => {
-    renderCard(product(PRODUCT_STATUS.DRAFT), CATALOG_EDITOR);
-    expect(screen.queryByText(L.actionCard.publishNeedsTitle)).not.toBeInTheDocument();
-  });
-
+// Xuất bản không còn điều kiện quy cách đánh dấu (kltn-docs 13 Q13, chốt lại 2026-12-04): không liệt kê điều kiện.
+describe("ProductActionCard — xuất bản: giữ nút tới khi trang cập nhật", () => {
   it("đang xuất bản: nút đó đổi chữ thành Đang xử lý… và mọi nút bị khoá", () => {
     render(
       <ProductActionCard
