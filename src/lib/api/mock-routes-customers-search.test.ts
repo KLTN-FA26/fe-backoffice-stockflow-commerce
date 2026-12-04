@@ -3,7 +3,7 @@
  * đó trong cùng bảng `customer.customers` — mock trước đây chỉ tìm trong 45 khách của danh sách.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -28,10 +28,14 @@ beforeAll(() => {
     isAuthenticated: true,
     status: "authenticated",
   });
+  // Adapter mock trả 500 ngẫu nhiên 5% số lần gọi (mock-adapter.ts) — ghim Math.random như các test mock khác,
+  // không thì test này đỏ khoảng 1/20 lần chạy CI.
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
   activateMockAdapter();
 });
 afterAll(() => {
   api.defaults.adapter = originalAdapter;
+  vi.restoreAllMocks();
 });
 
 describe("mock GET /customers — tìm khách", () => {
