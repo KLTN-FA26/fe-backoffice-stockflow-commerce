@@ -115,7 +115,8 @@ export interface ScanPreviewInput {
 
 export interface RecordOutcomeInput {
   shipmentId: string;
-  values: DeliveryOutcomeValues;
+  /** `evidenceUploadIds`: bắt buộc 1–5 với DELIVERED, không gửi với kết quả khác (✅ chốt lại 04/12/2026). */
+  values: DeliveryOutcomeValues & { evidenceUploadIds?: string[] };
 }
 
 /**
