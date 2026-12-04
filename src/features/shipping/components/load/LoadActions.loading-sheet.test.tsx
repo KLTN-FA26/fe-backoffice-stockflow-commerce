@@ -29,7 +29,14 @@ afterEach(() => {
 const BUTTON = { name: LOAD_PLAN_PRINT_LABELS.pdfButton };
 const rendered = (load = ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2 })) =>
   renderWithProviders(
-    <LoadActions load={load} actions={[]} onHandover={() => {}} onControlledCancel={() => {}} />,
+    <LoadActions
+      load={load}
+      actions={[]}
+      onHandover={() => {}}
+      onPrintPack={() => {}}
+      printing={false}
+      onOpen={() => {}}
+    />,
   );
 
 describe("LoadActions — Tải PDF phiếu xếp hàng của xe (WF4-PDF-PRINT-1118)", () => {

@@ -31,6 +31,7 @@ export function LoadInfoCard({
   /** Nút thao tác của chuyến (trang không còn tiêu đề) — cạnh trạng thái. */
   actions?: React.ReactNode;
 }) {
+  const lifecycle = loadLifecycle(load);
   return (
     <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
