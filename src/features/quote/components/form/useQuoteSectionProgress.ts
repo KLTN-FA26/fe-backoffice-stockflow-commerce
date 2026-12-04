@@ -2,6 +2,7 @@
 
 import { useWatch } from "react-hook-form";
 
+import { quoteProjectMissing } from "@/features/quote/form-schemas";
 import { formFreightReadiness } from "@/features/quote/freight-selectors";
 
 import type { QuoteFormValues } from "@/features/quote/types";
@@ -18,11 +19,22 @@ export function useQuoteSectionProgress(
   form: UseFormReturn<QuoteFormValues>,
   freight: { estimateReady: boolean; unmeasuredSkus?: readonly string[] },
 ) {
-  const [customerId, validUntil, addressId, warehouseId, lines] = useWatch({
-    control: form.control,
-    name: ["customerId", "validUntil", "deliveryAddressId", "originWarehouseId", "lines"],
-  });
-  const general = [customerId, validUntil, addressId, warehouseId].filter(blank).length;
+  const [customerId, validUntil, addressId, warehouseId, lines, projectId, projectOptional] =
+    useWatch({
+      control: form.control,
+      name: [
+        "customerId",
+        "validUntil",
+        "deliveryAddressId",
+        "originWarehouseId",
+        "lines",
+        "projectId",
+        "projectOptional",
+      ],
+    });
+  const general =
+    [customerId, validUntil, addressId, warehouseId].filter(blank).length +
+    Number(quoteProjectMissing(projectId, projectOptional));
   const lineMissing = (lines ?? []).reduce(
     (sum, line) => sum + [line.sku, line.cartons, line.cartonPrice].filter(blank).length,
     0,

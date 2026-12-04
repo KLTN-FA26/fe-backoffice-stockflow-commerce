@@ -5,6 +5,7 @@ import {
   CONTRACT_MILESTONES,
   ORDER_INSTALLMENTS_LABELS,
 } from "@/constants";
+import { CONTRACT_SCHEDULE_LABELS } from "@/constants/labels-contract-schedule";
 import { formatDate, toLocalIsoDate } from "@/lib/format/date";
 import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 
@@ -55,7 +56,7 @@ export function ContractScheduleTables({
           <tr>
             <th className={TH}>Đợt</th>
             <th className={TH}>Hạn giao</th>
-            <th className={TH}>Dòng (SKU × thùng = cái)</th>
+            <th className={TH}>{CONTRACT_SCHEDULE_LABELS.lines}</th>
             <th className={`${TH} text-right`}>Giá trị đợt</th>
           </tr>
         </thead>
@@ -72,7 +73,11 @@ export function ContractScheduleTables({
                 {batch.lines.map((line) => (
                   <div key={line.orderLineId}>
                     <span className={MONO}>
-                      {line.sku ?? "—"} × {line.cartons} = {line.units.toLocaleString("vi-VN")} cái
+                      {CONTRACT_SCHEDULE_LABELS.lineQuantity(
+                        line.sku ?? "—",
+                        line.cartons,
+                        line.units.toLocaleString("vi-VN"),
+                      )}
                     </span>
                     {line.designName && (
                       <span className="text-ink-secondary block text-xs">{line.designName}</span>

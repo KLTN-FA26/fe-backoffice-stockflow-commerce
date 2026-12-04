@@ -128,16 +128,21 @@ describe("Hợp đồng — đọc (B1)", () => {
     renderSection(() => contractSent);
     expect(await screen.findByText("HD-20261120-900001-1")).toBeInTheDocument();
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
-    expect(screen.getAllByText(/LY-GIAY-DEMO-12OZ-XANH × 30 = 30\.000 cái/)).toHaveLength(2);
+    expect(screen.getAllByText(/LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30\.000 cái/)).toHaveLength(2);
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "Giá trị hàng" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Giá trị đợt là");
   });
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {
     renderSection(() => contractDraftOverdue);
-    expect(await screen.findByText(/Khách quá hạn · chờ Kế toán duyệt/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Gửi Kế toán duyệt" }));
+    expect(await screen.findByRole("button", { name: "Nợ quá hạn" })).toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "Nợ quá hạn" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("chờ Kế toán duyệt");
+    await userEvent.click(screen.getByRole("button", { name: "Gửi duyệt" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/chờ Kế toán duyệt/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" })).toBeInTheDocument();
@@ -150,7 +155,7 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
     vi.spyOn(api, "post").mockResolvedValue({ data: contractDraftPendingReview });
     const warning = vi.spyOn(toast, "warning").mockImplementation(() => "");
     const success = vi.spyOn(toast, "success").mockImplementation(() => "");
-    await userEvent.click(await screen.findByRole("button", { name: "Gửi Kế toán duyệt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gửi duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" }));
     await waitFor(() =>

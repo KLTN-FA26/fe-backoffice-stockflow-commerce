@@ -54,16 +54,16 @@ afterEach(() => {
 
 describe("dueRuleText", () => {
   it("writes the due rule as days after the milestone", () => {
-    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: "" })).toBe("Hạn = ngày ký + 3 ngày");
-    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: 5 })).toBe("Hạn = ngày ký + 5 ngày");
+    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: "" })).toBe("Sau ký · 3 ngày");
+    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: 5 })).toBe("Sau ký · 5 ngày");
     expect(dueRuleText({ milestone: "BEFORE_DELIVERY", deliveryBatchSeq: "1" })).toBe(
-      "Hạn = trước khi xuất hàng đợt 1",
+      "Trước xuất · đợt 1",
     );
     expect(dueRuleText({ milestone: "AFTER_DELIVERY", dueDays: "30", deliveryBatchSeq: "2" })).toBe(
-      "Hạn = ngày giao đợt 2 + 30 ngày",
+      "Sau giao · đợt 2 · 30 ngày",
     );
     expect(dueRuleText({ milestone: "AFTER_DELIVERY", dueDays: "" })).toBe(
-      "Hạn = ngày giao + hạn tín dụng của khách",
+      "Sau giao · Hạn tín dụng",
     );
   });
 });
@@ -79,9 +79,9 @@ describe("Contract editor — round 5", () => {
     expect(cards).toHaveLength(contractDraft.paymentPlan.length);
     for (const label of ["Tên đợt", "Mốc", "Giá trị", "Hạn (ngày)", "Gắn đợt giao"])
       expect(within(cards[0] as HTMLElement).getByText(label)).toBeVisible();
-    expect(screen.getByText("Hạn = ngày ký + 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText("Hạn = trước khi xuất hàng đợt 1")).toBeInTheDocument();
-    expect(screen.getByText("Hạn = ngày giao đợt 2 + 30 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Sau ký · 3 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Trước xuất · đợt 1")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · đợt 2 · 30 ngày")).toBeInTheDocument();
     // The days field points at its rule.
     expect(screen.getByLabelText("Đợt 1 — số ngày")).toHaveAttribute(
       "aria-describedby",
@@ -155,10 +155,10 @@ describe("Contract editor — round 5", () => {
     await pickOrderSelectOption(user, "Đợt 1 — mốc", "Sau giao");
     expect(screen.getByRole("combobox", { name: "Đợt 1 — đợt giao" })).toBeEnabled();
     await pickOrderSelectOption(user, "Đợt 1 — đợt giao", "Đợt giao 2");
-    expect(screen.getByText("Hạn = ngày giao đợt 2 + hạn tín dụng của khách")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · đợt 2 · Hạn tín dụng")).toBeInTheDocument();
     // Back to "no batch": the dash item stands for the empty value.
     await pickOrderSelectOption(user, "Đợt 1 — đợt giao", "—");
-    expect(screen.getByText("Hạn = ngày giao + hạn tín dụng của khách")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · Hạn tín dụng")).toBeInTheDocument();
   });
 
   it("S06-8: the two terms at the end are required (red star) with their unit inside the box; the view says 'lần' too", async () => {
@@ -353,7 +353,7 @@ describe("Contract summary and actions — round 5", () => {
 
   it("BO-UX-28: before signing the plan states the rule; the default complaint days are named", async () => {
     renderSection(() => ({ ...contractSent, returnWindowDays: undefined }));
-    expect(await screen.findByText("Hạn = ngày ký + 3 ngày")).toBeInTheDocument();
+    expect(await screen.findByText("Sau ký · 3 ngày")).toBeInTheDocument();
     expect(screen.getByText("7 ngày (mặc định)")).toBeInTheDocument();
   });
 

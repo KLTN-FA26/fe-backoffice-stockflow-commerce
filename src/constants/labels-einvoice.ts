@@ -99,6 +99,8 @@ export const EINVOICE_LABELS = {
     submit: "Lập nháp",
     shipmentLabel: "Lô giao",
     shipmentHint: "Lô đã giao",
+    shipmentLoadError: "Lỗi tải đợt",
+    retry: "Thử lại",
     remainderOption: "Phần phí còn lại",
     invoiceState: (status: string) => `hoá đơn ${status.toLowerCase()}`,
     noInvoice: "chưa có hoá đơn",

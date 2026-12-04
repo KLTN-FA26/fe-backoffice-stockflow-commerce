@@ -59,6 +59,35 @@ const routes = (items: unknown[] = invoices) => ({
 });
 
 describe("DrawUpDialog — pick the shipment by name, never type an id (UX audit S21-1, R3)", () => {
+  it.each(["/einvoices", "/orders/ord-13"])(
+    "blocks drafting when %s fails and recovers on retry",
+    async (failedPath) => {
+      let fail = true;
+      const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, {
+        ...routes(),
+        get: {
+          ...routes().get,
+          [failedPath]: () => {
+            if (fail) throw new Error("Load failed");
+            return failedPath === "/einvoices" ? bePage(invoices) : orderJson;
+          },
+        },
+      });
+      renderEInvoiceScreen(<DrawUpDialog orderId="ord-13" onClose={vi.fn()} />);
+      expect(screen.getByRole("button", { name: "Lập nháp" })).toBeDisabled();
+      expect(await screen.findByText("Lỗi tải đợt")).toHaveAttribute("role", "alert");
+      expect(screen.getByRole("combobox", { name: /Lô giao/ })).toBeDisabled();
+      await userEvent.click(screen.getByRole("button", { name: "Lập nháp" }));
+      expect(api.post).not.toHaveBeenCalled();
+      fail = false;
+      await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Lập nháp" })).toBeEnabled());
+      expect(screen.queryByText("Lỗi tải đợt")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("combobox", { name: /Lô giao/ }));
+      expect(await screen.findByRole("option", { name: /chưa có hoá đơn/ })).toBeInTheDocument();
+    },
+  );
+
   it("lists every delivered shipment: the ones with invoices by code, the one without by its delivery date", async () => {
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, routes());
     renderEInvoiceScreen(<DrawUpDialog orderId="ord-13" onClose={vi.fn()} />);

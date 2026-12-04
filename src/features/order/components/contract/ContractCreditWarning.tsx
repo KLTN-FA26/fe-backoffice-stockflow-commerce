@@ -1,8 +1,10 @@
 "use client";
 
+import { CONTRACT_SCHEDULE_LABELS } from "@/constants/labels-contract-schedule";
 import { formatMoney } from "@/lib/format/money";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { creditWarningText } from "../../sales-contract-rules";
 
@@ -26,20 +28,33 @@ export function ContractCreditWarning({
   const money = (amount: number) => formatMoney(amount, contract.totals.currency);
   return (
     <Notice tone="warning">
-      <p>{creditWarningText(warning, money)}</p>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="sm">
+              {warning.outcome === "OVERDUE"
+                ? CONTRACT_SCHEDULE_LABELS.credit.overdue
+                : CONTRACT_SCHEDULE_LABELS.credit.exceeded}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{creditWarningText(warning, money)}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       {warning.creditLimit != null && (
-        <p className="text-ink-secondary mt-1">Hạn mức: {money(warning.creditLimit)}</p>
+        <p className="text-ink-secondary mt-1">
+          {CONTRACT_SCHEDULE_LABELS.credit.limit}: {money(warning.creditLimit)}
+        </p>
       )}
       {(onEdit || onSend) && (
         <div className="mt-2 flex gap-2">
           {onEdit && (
             <Button type="button" size="sm" variant="outline" onClick={onEdit}>
-              Sửa lịch thanh toán
+              {CONTRACT_SCHEDULE_LABELS.credit.edit}
             </Button>
           )}
           {onSend && (
             <Button type="button" size="sm" variant="outline" onClick={onSend}>
-              Gửi Kế toán duyệt
+              {CONTRACT_SCHEDULE_LABELS.credit.send}
             </Button>
           )}
         </div>
