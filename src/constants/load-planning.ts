@@ -89,6 +89,10 @@ export const SCENE_COLORS = {
   captureBoxEdge: "#1e293b",
   /** Trình soạn xếp tay: kiện đang chọn, kiện vi phạm luật, ô gợi ý chỗ đặt. */
   selected: "#2563eb",
+  /** Viền nổi của kiện đang chọn (màu thân là xanh nên dễ lẫn với màu mặt hàng xanh; viền cam thì không). */
+  selectedEdge: "#ea580c",
+  /** Đầu xe phía cửa trong trình soạn xếp tay. */
+  door: "#d97706",
   violation: "#dc2626",
   landing: "#16a34a",
   landingEdge: "#15803d",

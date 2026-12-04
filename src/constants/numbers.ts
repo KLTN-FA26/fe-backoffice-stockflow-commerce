@@ -342,8 +342,17 @@ export const LOAD_PLANNING_LIMITS = {
   viewerHeightPx: 360,
   /** Chiều cao khung 3D của trình soạn xếp tay (px; gốc `canvasHeight` = 560, thu lại để vừa cạnh khay). */
   editorViewerHeightPx: 520,
+  /** Chiều cao khung 3D theo màn hình: lấy phần còn lại dưới đầu trang và thanh công cụ, không thấp hơn 320 và không cao hơn 760. */
+  editorViewerHeightCss: "clamp(320px, calc(100dvh - 330px), 760px)",
   /** Bước nhích tay (mm) — `NUDGE_STEP` của `manual-packing-editor.tsx`; nhích dừng sát vật cản nếu gần hơn. */
   nudgeStepMm: 50,
+  /** Các mức bước nhích chọn được (mm); ngoài ra còn "sát cạnh" = nhích tới khi chạm vật cản. */
+  nudgeStepsMm: [10, 50, 100, 500],
+  /** Các lần nhích liên tiếp cùng một lựa chọn trong khoảng này (ms) gộp thành MỘT bước hoàn tác. */
+  nudgeCoalesceMs: 1000,
+  /** Giữ nút nhích: sau chừng này ms bắt đầu lặp, mỗi lần cách nhau `nudgeRepeatMs`. */
+  nudgeRepeatDelayMs: 400,
+  nudgeRepeatMs: 80,
   /** Số bước hoàn tác giữ lại (gốc 20; trạng thái chia sẻ mảng kiện nên giữ nhiều cũng nhẹ). */
   editorHistoryMax: 50,
   /** Lớp phủ "xem chỗ trống" chỉ vẽ chừng này khoảng trống lớn nhất (gốc `slice(0, 40)`). */

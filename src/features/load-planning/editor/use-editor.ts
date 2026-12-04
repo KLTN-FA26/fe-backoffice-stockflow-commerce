@@ -8,13 +8,20 @@ import { extentOf } from "../lib/dims";
 import { computeLandingGhosts } from "../lib/empty-spaces";
 
 import { historyReducer, initHistory, isDirty } from "./history";
-import { kitRefs, peerRefs, trayLines } from "./selectors";
+import { weightOf } from "./parcels";
+import { kitRefs, peerRefs, preferredOrientation, trayLines } from "./selectors";
 import { useEmptySpaces } from "./use-empty-spaces";
 
 import type { LayoutOrientation } from "@/constants";
 import type { LandingGhost } from "../lib/empty-spaces";
 import type { EmptySpaceJob } from "./use-empty-spaces";
 import type { Axis, EditCommand, EditorState, EditVehicle } from "./types";
+
+/** Hướng đang lọc ô gợi ý: `null` = mặc định (hướng cũ của kiện nếu có, không thì mọi hướng), `"ANY"` = mọi hướng. */
+export type OrientationChoice = LayoutOrientation | "ANY" | null;
+
+/** Bước nhích: số mm, hoặc `Infinity` = sát cạnh (tới khi chạm vật cản). */
+export type NudgeStep = number;
 
 /**
  * Toàn bộ trạng thái của màn soạn: lịch sử hoàn tác, xe đang xem, kiện đang chọn, dòng khay đang đặt, và ô gợi ý chỗ
@@ -27,8 +34,11 @@ export function useEditor(initial: EditorState) {
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [multi, setMulti] = useState(false);
   const [trayChoice, setTrayChoice] = useState<string | null>(null);
-  const [orientation, setOrientation] = useState<LayoutOrientation | null>(null);
+  const [orientation, setOrientation] = useState<OrientationChoice>(null);
+  const [step, setStep] = useState<NudgeStep>(LOAD_PLANNING_LIMITS.nudgeStepMm);
   const [showEmpty, setShowEmpty] = useState(false);
+  /** Khoảng trống đang rê / chọn trong danh sách bên phải (sáng lên trong 3D khi xem chỗ trống). */
+  const [activeSpace, setActiveSpace] = useState<string | null>(null);
   /** Ô gợi ý đang chọn bằng bàn phím (sáng lên trong 3D). */
   const [activeSpot, setActiveSpot] = useState<string | null>(null);
 
@@ -48,17 +58,27 @@ export function useEditor(initial: EditorState) {
     [parcel, showEmpty, vehicle],
   );
   const { spaces, computing } = useEmptySpaces(job);
-  const ghosts = useMemo<LandingGhost[]>(
-    () =>
-      parcel && spaces && job && !showEmpty
-        ? computeLandingGhosts(job.extent, job.obstacles, parcel, {
-            spaces,
-            orientation: orientation ?? undefined,
-            door: vehicle.door,
-          })
-        : [],
-    [parcel, spaces, job, showEmpty, orientation, vehicle.door],
+  // Xe đã đủ tải thì không còn ô nào đặt được (BE từ chối vượt tải): không gợi ý ô rồi mới báo lỗi
+  const overweight =
+    parcel !== null && weightOf(vehicle.boxes) + parcel.weightKg > vehicle.maxPayloadKg;
+  const preferred = useMemo(
+    () => (parcel ? preferredOrientation(parcel, vehicle) : null),
+    [parcel, vehicle],
   );
+  const ghosts = useMemo<LandingGhost[]>(() => {
+    if (!parcel || !spaces || !job || showEmpty || overweight) return [];
+    const landing = (pose?: LayoutOrientation) =>
+      computeLandingGhosts(job.extent, job.obstacles, parcel, {
+        spaces,
+        orientation: pose,
+        door: vehicle.door,
+      });
+    if (orientation === "ANY") return landing();
+    if (orientation) return landing(orientation);
+    // Mặc định: hướng cũ trước; hết chỗ ở hướng đó thì mở ra mọi hướng để không báo "hết chỗ" oan
+    const first = preferred ? landing(preferred) : [];
+    return first.length > 0 ? first : landing();
+  }, [parcel, spaces, job, showEmpty, overweight, orientation, preferred, vehicle.door]);
   const emptyShown = useMemo(
     () =>
       showEmpty
@@ -69,10 +89,15 @@ export function useEditor(initial: EditorState) {
     [showEmpty, spaces],
   );
 
-  const run = useCallback((command: EditCommand) => dispatch({ type: "edit", command }), []);
+  const run = useCallback(
+    (command: EditCommand) => dispatch({ type: "edit", command, at: Date.now() }),
+    [],
+  );
+  const dismissNotice = useCallback(() => dispatch({ type: "dismissNotice" }), []);
   const clearSelection = useCallback(() => {
     setPicked([]);
     setTrayChoice(null);
+    dispatch({ type: "dismissNotice" });
   }, []);
 
   useEffect(() => {
@@ -92,8 +117,14 @@ export function useEditor(initial: EditorState) {
     lines,
     trayLine,
     orientation,
+    preferred,
+    step,
+    setStep,
+    overweight,
     showEmpty,
     ghosts,
+    activeSpace,
+    setActiveSpace,
     activeSpot: ghosts.some((g) => g.id === activeSpot) ? activeSpot : null,
     setActiveSpot,
     emptyShown,
@@ -105,6 +136,10 @@ export function useEditor(initial: EditorState) {
     baseline: history.baseline,
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
+    restore: (next: EditorState) => {
+      dispatch({ type: "restore", state: next });
+      clearSelection();
+    },
     reset: (next: EditorState) => {
       dispatch({ type: "reset", state: next });
       clearSelection();
@@ -112,16 +147,24 @@ export function useEditor(initial: EditorState) {
     selectVehicle: (next: number) => {
       setSeq(next);
       setPicked([]);
+      dismissNotice();
     },
     setMulti,
     setOrientation,
     toggleEmpty: () => {
       setShowEmpty((on) => !on);
+      setActiveSpace(null);
       clearSelection();
     },
     clearSelection,
+    /** Bấm nền khung 3D: bỏ chọn kiện, nhưng GIỮ dòng khay đang đặt (bấm nhầm không mất chỗ đang làm). */
+    clearPicked: () => {
+      setPicked([]);
+      dismissNotice();
+    },
     pickBox: (ref: string, additive: boolean) => {
       setTrayChoice(null);
+      dismissNotice();
       setPicked((current) => {
         if (multi || additive)
           return current.includes(ref) ? current.filter((r) => r !== ref) : [...current, ref];
@@ -131,11 +174,16 @@ export function useEditor(initial: EditorState) {
     pickTrayLine: (key: string) => {
       setPicked([]);
       setOrientation(null);
+      // Đang xem chỗ trống thì ô xanh bị ẩn: chọn dòng khay là muốn đặt kiện nên tắt chế độ đó
+      setShowEmpty(false);
+      setActiveSpace(null);
+      dismissNotice();
       setTrayChoice((current) => (current === key ? null : key));
     },
     selectPeers: () => selected[0] && setPicked(peerRefs(vehicle, selected[0])),
     selectKit: () => selected[0] && setPicked(kitRefs(vehicle, selected[0])),
-    nudge: (axis: Axis, dir: -1 | 1) => run({ kind: "nudge", seq, refs: selected, axis, dir }),
+    nudge: (axis: Axis, dir: -1 | 1) =>
+      run({ kind: "nudge", seq, refs: selected, axis, dir, stepMm: step }),
     rotate: (to: LayoutOrientation) =>
       run({ kind: "rotate", seq, refs: selected, orientation: to }),
     settle: () => run({ kind: "settle", seq }),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
@@ -36,6 +36,12 @@ function DetailBody({ id }: { id: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   // Chỉnh xếp tay (PR F5): thay phần tab bằng trình soạn tới khi lưu hoặc thoát
   const [editing, setEditing] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  // Vào / ra trình soạn thì về đầu trang: trang cao hơn khung nhìn nên giữ nguyên vị trí cuộn sẽ mở ra giữa chừng (UX-12)
+  const toggleEditor = (on: boolean) => {
+    setEditing(on);
+    top.current?.scrollIntoView?.({ block: "start" });
+  };
   useBreadcrumbLabel(id, plan?.code);
   const direct = useDirectCalculate(id, setNotice);
 
@@ -61,23 +67,28 @@ function DetailBody({ id }: { id: string }) {
 
   return (
     <>
-      <PlanHeaderCard
-        plan={plan}
-        warehouseLabel={warehouseLabel}
-        actions={
-          editing ? null : (
-            <PlanActions
-              actions={actions}
-              // Chưa có bố cục thì tính ngay, không hỏi "sẽ thay thế bố cục" (S16-5)
-              onOpen={(kind) =>
-                kind === "calculate" && plan.vehicles.length === 0 ? direct.run() : setDialog(kind)
-              }
-              onEdit={() => setEditing(true)}
-              calculating={direct.pending}
-            />
-          )
-        }
-      />
+      <div ref={top}>
+        <PlanHeaderCard
+          plan={plan}
+          warehouseLabel={warehouseLabel}
+          compact={editing}
+          actions={
+            editing ? null : (
+              <PlanActions
+                actions={actions}
+                // Chưa có bố cục thì tính ngay, không hỏi "sẽ thay thế bố cục" (S16-5)
+                onOpen={(kind) =>
+                  kind === "calculate" && plan.vehicles.length === 0
+                    ? direct.run()
+                    : setDialog(kind)
+                }
+                onEdit={() => toggleEditor(true)}
+                calculating={direct.pending}
+              />
+            )
+          }
+        />
+      </div>
       {direct.pending && (
         <div role="status">
           <Alert tone="info">{UI_LABELS.loadPlan.detail.calculating}</Alert>
@@ -99,7 +110,7 @@ function DetailBody({ id }: { id: string }) {
           layouts={layouts.data}
           layoutsFailed={layouts.isError}
           onRetry={() => void layouts.refetch()}
-          onExit={() => setEditing(false)}
+          onExit={() => toggleEditor(false)}
         />
       ) : (
         <PlanBody

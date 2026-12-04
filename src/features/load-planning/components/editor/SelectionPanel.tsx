@@ -1,11 +1,14 @@
 "use client";
 
-import { PackageOpen, X } from "lucide-react";
+import { ArrowRightLeft, PackageOpen, X } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { formatFixed, formatPercent } from "@/lib/format";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 import { Button } from "@/components/ui/button";
 
-import { kitRefs, peerRefs } from "../../editor/selectors";
+import { cannotTake, kitRefs, peerRefs, vehicleRoom } from "../../editor/selectors";
 
 import { NudgePad } from "./NudgePad";
 import { RotateGrid } from "./RotateGrid";
@@ -18,10 +21,13 @@ const S = UI_LABELS.loadPlan.editor.selection;
 export interface SelectionPanelProps {
   vehicle: EditVehicle;
   /** Các xe khác — đích của "Chuyển sang xe". */
-  otherSeqs: readonly number[];
+  otherVehicles: readonly EditVehicle[];
   selected: readonly string[];
-  /** Vi phạm của các kiện đang chọn (đã dịch) — kiện đang chọn tô xanh nên lỗi phải hiện ở đây. */
+  /** Vi phạm của các kiện đang chọn (đã dịch) — kiện đang chọn tô cam nên lỗi phải hiện ở đây. */
   ruleLabels: readonly string[];
+  /** Bước nhích (mm); `Infinity` = sát cạnh. */
+  step: number;
+  onStep: (step: number) => void;
   onNudge: (axis: Axis, dir: -1 | 1) => void;
   onRotate: (orientation: LayoutOrientation) => void;
   onToTray: () => void;
@@ -31,7 +37,23 @@ export interface SelectionPanelProps {
   onDeselect: () => void;
 }
 
-/** Kiện đang chọn: nhích, xoay, đưa ra khay, chuyển sang xe khác, chọn thêm kiện cùng loại / cùng bộ. */
+/** "Xe #2 · còn 450 kg · trống 35%" hoặc "Xe #2 · vượt tải trọng" — xe không nhận được thì nói rõ vì sao. */
+function roomText(target: EditVehicle, blocked: "weight" | "volume" | null): string {
+  const room = vehicleRoom(target);
+  const capacity = target.innerMm.l * target.innerMm.w * target.innerMm.h;
+  return blocked
+    ? S.vehicleRoomBlocked(target.seq, S.cannotTake[blocked])
+    : S.vehicleRoom(
+        target.seq,
+        formatFixed(Math.max(0, room.payloadLeftKg), 0),
+        formatPercent(capacity > 0 ? room.volumeLeftMm3 / capacity : 0, 0),
+      );
+}
+
+/**
+ * Kiện đang chọn: nhích, xoay, đưa ra khay, chuyển sang xe khác (nút split: nút chính là xe đầu tiên còn nhận được, "▾" liệt
+ * kê từng xe kèm tải trọng / chỗ trống còn lại và khoá xe không nhận được), chọn thêm kiện cùng loại / cùng bộ.
+ */
 export function SelectionPanel(props: SelectionPanelProps) {
   const { vehicle, selected } = props;
   const first = vehicle.boxes.find((box) => box.ref === selected[0]);
@@ -44,6 +66,12 @@ export function SelectionPanel(props: SelectionPanelProps) {
   }
   const peers = peerRefs(vehicle, first.ref).length;
   const kit = kitRefs(vehicle, first.ref).length;
+  const chosen = vehicle.boxes.filter((box) => selected.includes(box.ref));
+  const targets = props.otherVehicles.map((target) => ({
+    target,
+    blocked: cannotTake(target, chosen),
+  }));
+  const main = targets.find((t) => !t.blocked) ?? targets[0];
   return (
     <section aria-label={S.title} className="border-border-default space-y-3 rounded border p-3">
       <div className="flex items-start justify-between gap-2">
@@ -67,6 +95,32 @@ export function SelectionPanel(props: SelectionPanelProps) {
           <X aria-hidden />
         </Button>
       </div>
+      {(peers > selected.length || kit > selected.length) && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {peers > selected.length && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="px-0"
+              onClick={props.onSelectPeers}
+            >
+              {S.selectPeers(peers)}
+            </Button>
+          )}
+          {kit > selected.length && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="px-0"
+              onClick={props.onSelectKit}
+            >
+              {S.selectKit(kit)}
+            </Button>
+          )}
+        </div>
+      )}
       {props.ruleLabels.length > 0 && (
         <ul className="text-danger space-y-0.5 text-xs">
           {props.ruleLabels.map((label) => (
@@ -74,35 +128,39 @@ export function SelectionPanel(props: SelectionPanelProps) {
           ))}
         </ul>
       )}
-      <NudgePad onNudge={props.onNudge} />
+      <NudgePad onNudge={props.onNudge} step={props.step} onStep={props.onStep} />
       <p className="text-ink-tertiary text-xs">{S.stepNote}</p>
       <RotateGrid vehicle={vehicle} selected={selected} onRotate={props.onRotate} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="outline" onClick={props.onToTray}>
           <PackageOpen aria-hidden />
           {selected.length > 1 ? S.toTrayN(selected.length) : S.toTray}
         </Button>
-        {props.otherSeqs.map((seq) => (
-          <Button
-            key={seq}
-            type="button"
-            size="sm"
-            variant="outline"
-            title={S.toVehicleHint}
-            onClick={() => props.onMoveToVehicle(seq)}
+        {main && (
+          <SplitActions
+            menuLabel={S.toVehicleMenu}
+            hasMenu={targets.length > 1}
+            primary={
+              <ActionTrigger
+                icon={ArrowRightLeft}
+                label={S.toVehicle(main.target.seq)}
+                disabled={!!main.blocked}
+                title={main.blocked ? roomText(main.target, main.blocked) : S.toVehicleHint}
+                onClick={() => props.onMoveToVehicle(main.target.seq)}
+              />
+            }
           >
-            {S.toVehicle(seq)}
-          </Button>
-        ))}
-        {peers > selected.length && (
-          <Button type="button" size="sm" variant="ghost" onClick={props.onSelectPeers}>
-            {S.selectPeers(peers)}
-          </Button>
-        )}
-        {kit > selected.length && (
-          <Button type="button" size="sm" variant="ghost" onClick={props.onSelectKit}>
-            {S.selectKit(kit)}
-          </Button>
+            {targets.map(({ target, blocked }) => (
+              <ActionTrigger
+                key={target.seq}
+                icon={ArrowRightLeft}
+                label={roomText(target, blocked)}
+                disabled={!!blocked}
+                title={S.toVehicleHint}
+                onClick={() => props.onMoveToVehicle(target.seq)}
+              />
+            ))}
+          </SplitActions>
         )}
       </div>
     </section>

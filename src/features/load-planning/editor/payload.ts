@@ -56,3 +56,25 @@ export function exceedsPlacementLimits(state: EditorState): boolean {
     state.vehicles.some((v) => v.boxes.length > LOAD_PLAN_LIMITS.placementBoxesMax)
   );
 }
+
+const signatures = new WeakMap<EditorState, string>();
+
+/**
+ * Chữ ký NỘI DUNG của một trạng thái soạn (cùng số nguyên mm như payload, xếp theo `ref` để thứ tự kiện không ảnh hưởng):
+ * hai trạng thái cùng chữ ký sẽ gửi lên BE cùng một bố cục.
+ */
+export function placementSignature(state: EditorState): string {
+  const cached = signatures.get(state);
+  if (cached) return cached;
+  const byRef = (a: { ref: string }, b: { ref: string }) =>
+    a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0;
+  const { vehicles, tray } = buildPlacementsPayload(state, 0);
+  const signature = JSON.stringify({
+    vehicles: [...vehicles]
+      .sort((a, b) => a.seq - b.seq)
+      .map((v) => ({ seq: v.seq, boxes: [...v.boxes].sort(byRef) })),
+    tray: [...tray].sort(),
+  });
+  signatures.set(state, signature);
+  return signature;
+}
