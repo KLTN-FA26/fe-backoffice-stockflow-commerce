@@ -160,7 +160,7 @@ describe("quote form → BE body", () => {
   });
 });
 
-describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG-API-2 §C1)", () => {
+describe("QF — số đợt giao dự kiến; tỉnh / thành chỉ đọc từ BE (HOP-DONG-API-2 §C1)", () => {
   const base = {
     customerId: QUOTE_ACCEPTED.customerId,
     projectId: PROJECT_ID,
@@ -170,8 +170,6 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
     lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000", tiers: [] }],
     plateFees: [],
     plannedDeliveryBatches: "1",
-    deliveryProvinceCode: "",
-    deliveryProvinceName: "",
   };
   const issuesOf = (patch: object) =>
     quoteFormSchema
@@ -204,43 +202,29 @@ describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG
       expect(issuesOf({ plannedDeliveryBatches: bad })).toEqual(["plannedDeliveryBatches"]);
   });
 
-  it("tỉnh / thành: đủ mã và tên, hoặc không có gì — thiếu một trong hai là lỗi ở deliveryProvinceName", () => {
-    expect(issuesOf({ deliveryProvinceCode: "79", deliveryProvinceName: "TP HCM" })).toEqual([]);
-    expect(issuesOf({ deliveryProvinceCode: "79" })).toEqual(["deliveryProvinceName"]);
-    expect(issuesOf({ deliveryProvinceName: "TP HCM" })).toEqual(["deliveryProvinceName"]);
+  it("form không có ô tỉnh / thành: schema strict từ chối trường tỉnh", () => {
+    expect(issuesOf({ deliveryProvinceCode: "79", deliveryProvinceName: "TP HCM" })).toEqual([""]);
   });
 
-  it("body gửi BE: số đợt luôn có (VC-10); tỉnh có khi chọn, bỏ hẳn khi trống", () => {
-    const body = toQuoteBody(
-      quoteFormSchema.parse({
-        ...base,
-        plannedDeliveryBatches: "3",
-        deliveryProvinceCode: "79",
-        deliveryProvinceName: "Thành phố Hồ Chí Minh",
-      }),
-    );
-    expect(body).toMatchObject({
-      plannedDeliveryBatches: 3,
-      deliveryProvinceCode: "79",
-      deliveryProvinceName: "Thành phố Hồ Chí Minh",
-    });
+  it("body gửi BE: số đợt luôn có (VC-10); không bao giờ gửi tỉnh (BE lấy từ địa chỉ giao)", () => {
+    const body = toQuoteBody(quoteFormSchema.parse({ ...base, plannedDeliveryBatches: "3" }));
+    expect(body.plannedDeliveryBatches).toBe(3);
+    expect(body).not.toHaveProperty("deliveryProvinceCode");
+    expect(body).not.toHaveProperty("deliveryProvinceName");
     const empty = toQuoteBody(quoteFormSchema.parse(base));
     expect(empty.plannedDeliveryBatches).toBe(1);
-    expect(empty).not.toHaveProperty("deliveryProvinceCode");
-    expect(empty).not.toHaveProperty("deliveryProvinceName");
   });
 
-  it("sửa báo giá: form đọc lại giá trị đã lưu", () => {
+  it("sửa báo giá: form đọc lại số đợt, không mang tỉnh đã lưu vào form", () => {
     const quote = quoteDtoSchema.parse({
       ...QUOTE_DRAFT_PLATE_UNPRICED,
       plannedDeliveryBatches: 2,
       deliveryProvinceCode: "01",
       deliveryProvinceName: "Thành phố Hà Nội",
     });
-    expect(toQuoteFormValues(quote)).toMatchObject({
-      plannedDeliveryBatches: "2",
-      deliveryProvinceCode: "01",
-      deliveryProvinceName: "Thành phố Hà Nội",
-    });
+    const values = toQuoteFormValues(quote);
+    expect(values).toMatchObject({ plannedDeliveryBatches: "2" });
+    expect(values).not.toHaveProperty("deliveryProvinceCode");
+    expect(values).not.toHaveProperty("deliveryProvinceName");
   });
 });

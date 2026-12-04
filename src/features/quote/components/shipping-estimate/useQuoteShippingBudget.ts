@@ -32,27 +32,20 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  *   is stored on it by `storeFor` at the save), or the quote's saved estimate when the form still holds what was saved.
  */
 export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quote?: Quote) {
-  const [
-    lines,
-    plannedDeliveryBatches,
-    deliveryAddressId,
-    deliveryProvinceCode,
-    originWarehouseId,
-    customerId,
-  ] = useWatch({
-    control: form.control,
-    name: [
-      "lines",
-      "plannedDeliveryBatches",
-      "deliveryAddressId",
-      "deliveryProvinceCode",
-      "originWarehouseId",
-      "customerId",
-    ],
-  });
+  const [lines, plannedDeliveryBatches, deliveryAddressId, originWarehouseId, customerId] =
+    useWatch({
+      control: form.control,
+      name: [
+        "lines",
+        "plannedDeliveryBatches",
+        "deliveryAddressId",
+        "originWarehouseId",
+        "customerId",
+      ],
+    });
   const context = { quoteId: quote?.id, customerId: customerId || undefined };
   const request = budgetRequest(
-    { lines, plannedDeliveryBatches, deliveryAddressId, deliveryProvinceCode, originWarehouseId },
+    { lines, plannedDeliveryBatches, deliveryAddressId, originWarehouseId },
     context,
   );
   const key = budgetRequestKey(request.input);

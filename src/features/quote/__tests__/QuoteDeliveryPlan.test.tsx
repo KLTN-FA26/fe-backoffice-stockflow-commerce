@@ -7,34 +7,28 @@ import { PROJECT_ID, pickProject } from "./project-picker";
 import { renderCreate, saves, lastSave, pick } from "./quote-delivery-plan.test-support";
 
 describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
-  it("bấm ô tỉnh và kho mở danh sách mà không cần gõ", async () => {
+  it("không có ô tỉnh / thành giao; bấm ô kho mở danh sách mà không cần gõ", async () => {
     renderCreate();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await pickProject(user);
-    await user.click(screen.getByRole("combobox", { name: "Tỉnh / thành giao" }));
-    await user.click(await screen.findByRole("option", { name: /Thành phố Hà Nội/ }));
-    expect(screen.getByRole("combobox", { name: "Tỉnh / thành giao" })).toHaveValue(
-      "Thành phố Hà Nội",
-    );
+    expect(screen.queryByRole("combobox", { name: "Tỉnh / thành giao" })).toBeNull();
     await user.click(screen.getByRole("combobox", { name: "Kho dự kiến xuất" }));
     await user.click(await screen.findByRole("option", { name: /Kho Hồ Chí Minh/ }));
     expect(screen.getByRole("combobox", { name: "Kho dự kiến xuất" })).toHaveValue(
       "Kho Hồ Chí Minh",
     );
   });
-  it("chọn địa chỉ trong sổ → tỉnh lấy theo địa chỉ, ô tỉnh ẩn; chọn kho → body mang cả hai", async () => {
+  it("chọn địa chỉ trong sổ và kho → body mang cả hai, không gửi tỉnh (BE lấy từ địa chỉ)", async () => {
     const api = renderCreate();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await pickProject(user);
-    expect(screen.getByRole("combobox", { name: "Tỉnh / thành giao" })).toBeVisible();
     await user.click(screen.getByRole("combobox", { name: "Địa chỉ giao" }));
     await user.click(await screen.findByRole("option", { name: /Kho A/ }));
     expect(screen.getByRole("combobox", { name: "Địa chỉ giao" })).toHaveValue(
       "Kho A, 12 Nguyễn Huệ, Phường Bến Nghé, Thành phố Hồ Chí Minh",
     );
-    expect(screen.queryByRole("combobox", { name: "Tỉnh / thành giao" })).toBeNull();
     await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     // F3: a line needs its carton price before it saves.
@@ -45,10 +39,10 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
       projectId: PROJECT_ID,
       deliveryAddressId: ADDRESS_ID,
       originWarehouseId: WAREHOUSE_ID,
-      deliveryProvinceCode: "79",
-      deliveryProvinceName: "Thành phố Hồ Chí Minh",
       plannedDeliveryBatches: 1,
     });
+    expect(lastSave(api)).not.toHaveProperty("deliveryProvinceCode");
+    expect(lastSave(api)).not.toHaveProperty("deliveryProvinceName");
   });
 
   it("không có customer-addresses:CREATE → không có nút 'Thêm địa chỉ mới'", async () => {

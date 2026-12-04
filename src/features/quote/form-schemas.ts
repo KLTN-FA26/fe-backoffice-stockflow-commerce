@@ -58,9 +58,6 @@ export const quoteFormSchema = z
     deliveryAddressId: z.string().trim().default(""),
     /** VC-9 (§1.7): kho dự kiến xuất, chỉ để tính tuyến; "" = chưa chọn. */
     originWarehouseId: z.string().trim().default(""),
-    /** QF: province — code and name together ("" = none); taken from the address once one is chosen (§1.7). */
-    deliveryProvinceCode: z.string().trim().optional(),
-    deliveryProvinceName: z.string().trim().optional(),
     /** Flow audit 2026-12-03 §2: dự án thiết kế của báo giá; "" = chưa chọn. */
     projectId: z.string().trim().default(""),
     /**
@@ -136,13 +133,6 @@ export const quoteFormSchema = z
         message: PLAN.batchesInvalid,
       });
     else refineBatchSplit(form.lines, batches, ctx);
-    // QF: both province fields or none (BE 400 VALIDATION_FAILED on `deliveryProvinceName`, `ck_quote_delivery_province`).
-    if (!form.deliveryProvinceCode !== !form.deliveryProvinceName)
-      ctx.addIssue({
-        code: "custom",
-        path: ["deliveryProvinceName"],
-        message: PLAN.provinceIncomplete,
-      });
   });
 
 export const cancelReasonSchema = z

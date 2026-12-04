@@ -30,8 +30,8 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  * VC-7 (14 BR-38 mới, HOP-DONG-API shipping-fee-2026-12-01 §1.7): the delivery address of the quote — one of the
  * customer's SHIPPING addresses, or a new one typed here with Goong suggestions and a map (saved into their book, then
  * chosen). Each choice says whether it is pinned (18 BR-13: the distance fee is priced from the address's point, else
- * `NO_DESTINATION`); an unpinned one chosen offers "Ghim ngay" — the same dialog on that entry (PUT). Choosing it also
- * sets the quote's province to the address's (the BE refuses another). The customer accepting the quote confirms this address
+ * `NO_DESTINATION`); an unpinned one chosen offers "Ghim ngay" — the same dialog on that entry (PUT). The quote's province
+ * is not sent: the BE takes it from this address. The customer accepting the quote confirms this address
  * (VC-8). A saved quote whose book entry was deleted still shows its snapshot, marked, until Sales choose again.
  * UI-only — Backend phải re-check (`customer-addresses:READ` / `:CREATE`, 404 ADDRESS_NOT_FOUND, 422 …_INCOMPLETE).
  */
@@ -69,11 +69,6 @@ export function QuoteDeliveryAddressField({
   const display = chosen ? formatAddress(chosen) : value ? savedText : "";
   const choose = (address: CustomerAddressRef) => {
     form.setValue("deliveryAddressId", address.addressId, DIRTY);
-    // §1.7: with an address, the quote's province is the address's.
-    if (address.provinceCode) {
-      form.setValue("deliveryProvinceCode", address.provinceCode, DIRTY);
-      form.setValue("deliveryProvinceName", address.provinceName, DIRTY);
-    }
   };
   const hint = !customerId
     ? L.needCustomer

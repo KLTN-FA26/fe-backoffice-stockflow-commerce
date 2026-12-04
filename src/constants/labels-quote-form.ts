@@ -148,14 +148,6 @@ export const QUOTE_FORM_LABELS = {
     batches: "Số đợt giao dự kiến",
     batchesUnit: "đợt",
     batchesInvalid: "Số đợt giao từ 1 đến 20",
-    province: "Tỉnh / thành giao",
-    provincePlaceholder: "Chọn tỉnh / thành",
-    provinceSearch: "Gõ tên tỉnh / thành…",
-    provinceLoading: "Đang tải danh sách tỉnh / thành…",
-    provinceEmpty: "Không có tỉnh / thành khớp.",
-    provinceFailed: "Không tải được danh sách tỉnh / thành.",
-    provinceRetry: "Thử lại",
-    provinceIncomplete: "Chọn lại tỉnh / thành giao trong danh sách",
   },
   /** VC-7: the delivery address of the quote, one of the customer's SHIPPING addresses. */
   deliveryAddress: {

@@ -75,7 +75,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   running: "Đang ước tính ngân sách…",
   needs: {
     warehouse: "Chọn kho dự kiến xuất để ước tính.",
-    destination: "Chọn địa chỉ giao (hoặc tỉnh / thành giao) để ước tính.",
+    destination: "Chọn địa chỉ giao để ước tính.",
     lines: "Chọn SKU và nhập số thùng để ước tính.",
     batches: "Sửa số thùng từng đợt cho hợp lệ rồi ước tính.",
     lineOverCap: (lineNos: string, max: string) =>

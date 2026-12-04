@@ -104,8 +104,8 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
     await userEvent.click(select);
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
-      "Kho a1 — Phường 1 — Hà Nội",
-      "Kho a2 — Phường 1 — Hà Nội",
+      "Kho a1 — Phường 1 — Hà Nội (Chưa ghim)",
+      "Kho a2 — Phường 1 — Hà Nội (Chưa ghim)",
     ]);
     await userEvent.click(options[1] ?? select);
     expect(submit).toBeEnabled();
