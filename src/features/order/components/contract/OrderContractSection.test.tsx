@@ -136,12 +136,10 @@ describe("Hợp đồng — đọc (B1)", () => {
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {
     renderSection(() => contractDraftOverdue);
-    expect(await screen.findByText(/Khách đang có khoản quá hạn/)).toBeInTheDocument();
+    expect(await screen.findByText(/Khách quá hạn · chờ Kế toán duyệt/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Gửi Kế toán duyệt" }));
     const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(/phải chờ Kế toán duyệt tín dụng rồi mới tới khách/),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/chờ Kế toán duyệt/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" })).toBeInTheDocument();
   });
 });

@@ -118,9 +118,8 @@ export function creditWarningText(
   format: (amount: number) => string,
 ): string {
   // 15 BR-11 (BE PR #486): gửi lúc này không tới khách ngay mà phải chờ Kế toán duyệt tín dụng trước.
-  if (warning.outcome === "OVERDUE")
-    return "Khách đang có khoản quá hạn. Bấm gửi thì hợp đồng phải chờ Kế toán duyệt tín dụng rồi mới tới khách.";
-  return `Phần trả sau giao (${format(warning.afterDelivery ?? 0)}) cộng dư nợ hiện tại (${format(warning.exposure ?? 0)}) vượt hạn mức (${format(warning.creditLimit ?? 0)}). Bấm gửi thì hợp đồng phải chờ Kế toán duyệt tín dụng rồi mới tới khách.`;
+  if (warning.outcome === "OVERDUE") return "Khách quá hạn · chờ Kế toán duyệt";
+  return `Vượt hạn mức: trả sau ${format(warning.afterDelivery ?? 0)} + dư nợ ${format(warning.exposure ?? 0)} > ${format(warning.creditLimit ?? 0)} · chờ Kế toán duyệt`;
 }
 
 /** Vì sao hợp đồng phải chờ Kế toán (BE `checkOutcome`, số liệu tại lúc gửi duyệt). */
