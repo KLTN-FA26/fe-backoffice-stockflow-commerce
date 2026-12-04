@@ -18,7 +18,7 @@ const B = UI_LABELS.shipping.ftl.booking;
 export type BookingDialogKind = "book" | "cancelBooking" | "driver";
 
 /**
- * Đặt xe của một xe trong kế hoạch (docs 09 §4.2 bước 5): hãng, biển số, tài xế đã đặt ở ngoài hệ thống. Việc chính của từng
+ * Đặt xe của một xe trong kế hoạch (docs 09 §4.2 bước 5): biển số, tài xế đã đặt ở ngoài hệ thống. Việc chính của từng
  * bước (ghi nhận đặt xe, in bộ chứng từ, xác nhận bàn giao) nằm ở dải "Việc tiếp theo" — thẻ này chỉ giữ nút sửa tài xế / sửa
  * thông tin đặt xe và huỷ đặt xe. Nút gate theo `allowedLoadActions` (quyền + trạng thái); sau khi bàn giao thẻ chỉ còn để
  * xem. Backend phải re-check (BR-14).

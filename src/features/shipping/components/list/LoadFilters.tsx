@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 
-import { CarrierSelect } from "../CarrierSelect";
 import { WarehouseSelect } from "../WarehouseSelect";
 import { STATUS_FILTER_OPTIONS } from "./constants";
 
@@ -22,13 +21,13 @@ const L = UI_LABELS.shipping;
 const TRIGGER =
   "border-border-default bg-bg-surface h-8 w-[12rem] rounded-[var(--r-sm)] text-[0.8125rem]";
 
-/** Lọc chuyến theo mã / biển số, trạng thái, kho, hãng (BE `search`, `status`, `warehouseId`, `carrierId`). */
+/** Lọc chuyến theo mã / biển số, trạng thái, kho (BE `search`, `status`, `warehouseId`). */
 export function LoadFilters({
   s,
   actions,
 }: {
   s: LoadListState;
-  /** Nút của trang (nhập mã vận đơn từ file) — cuối hàng. */
+  /** Nút của trang (đặt xe hàng loạt từ file) — cuối hàng. */
   actions?: React.ReactNode;
 }) {
   const F = L.shipments;
@@ -69,21 +68,6 @@ export function LoadFilters({
             value={s.warehouseId}
             onChange={s.setWarehouseId}
             allLabel={F.all}
-          />
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <Label htmlFor="load-carrier" className="text-ink-secondary text-[0.8125rem]">
-          {F.carrierFilter}
-        </Label>
-        <div className="w-[14rem]">
-          <CarrierSelect
-            id="load-carrier"
-            value={s.carrierId || null}
-            onChange={(carrierId) => s.setCarrierId(carrierId ?? "")}
-            allowNone
-            noneLabel={F.all}
-            placeholder={F.all}
           />
         </div>
       </div>

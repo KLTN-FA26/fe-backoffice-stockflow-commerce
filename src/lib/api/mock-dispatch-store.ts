@@ -1,10 +1,10 @@
 /**
- * Store in-memory cho mock giao nguyên chuyến cho hãng (module 09) theo hợp đồng BE hiện tại: hãng, lô giao, chuyến xe
+ * Store in-memory cho mock giao nguyên chuyến cho bên vận chuyển (module 09) theo hợp đồng BE hiện tại: lô giao, chuyến xe
  * (mỗi chuyến là một xe của kế hoạch xếp xe — không còn chuyến gửi kiện, không COD). Chỉ dùng khi USE_MOCK=true.
  *
- * Kiện, đơn hàng, hãng lấy từ mock-data (`packingTasks[].packages`, `orders`, `carriers`); mock-data chưa có lô giao nên
+ * Kiện, đơn hàng lấy từ mock-data (`packingTasks[].packages`, `orders`); mock-data chưa có lô giao nên
  * ghép ở đây, phủ đủ trạng thái để thử cả luồng: lô chờ xuất, các lô bị BE chặn bàn giao (chưa thu đợt thanh toán trước
- * khi giao / chưa tới cửa sổ giao / đơn đang giữ), xe đang xếp dở, xe đã đặt chưa có mã vận đơn, xe đã bàn giao có lô
+ * khi giao / chưa tới cửa sổ giao / đơn đang giữ), xe đang xếp dở, xe đã đặt (mã vận đơn do hệ thống cấp), xe đã bàn giao có lô
  * HANDED_OVER và DELIVERY_FAILED để ghi kết quả giao.
  */
 
@@ -49,6 +49,7 @@ export interface MockFtlPart {
   bookingCancelledAt: string | null;
   bookingCancelReason: string | null;
   pendingUnloads: MockPendingUnload[];
+  /** BE `carrierBookingToCancel`: chuyến huỷ sau khi đã đặt xe → kho tự huỷ xe ngoài hệ thống. */
   carrierBookingToCancel: boolean;
   /** Mã lý do của lần huỷ có kiểm soát (SCRUM-474); null với mọi cách huỷ khác. */
   cancelReasonCode?: string | null;
@@ -84,7 +85,6 @@ export interface MockShipment {
   warehouseId: string;
   status: MockShipmentStatus;
   parcels: MockParcel[];
-  carrierId: string | null;
   loadId: string | null;
   readyAt: string;
   handedOverAt: string | null;
@@ -107,16 +107,6 @@ export interface MockLoadedParcel {
   scanId: string;
   loadedAt: string;
   loadedBy: string;
-}
-
-/** Một lần đổi mã vận đơn (BE `WaybillChangeResponse`). */
-export interface MockWaybillChange {
-  oldWaybillNo: string | null;
-  newWaybillNo: string | null;
-  source: "MANUAL" | "FILE" | "WEBHOOK" | "API";
-  changedByName: string | null;
-  changedAt: string;
-  reason: string | null;
 }
 
 /** Mốc hành trình Quản lý kho đã ghi (BE `LoadResponse.TrackingMilestone`, docs 09 §4.5). */
@@ -142,14 +132,13 @@ export interface MockLoad {
   code: string;
   warehouseId: string;
   status: MockLoadStatus;
-  /** Xe chưa đặt (PLANNED) thì chưa có hãng. */
-  carrierId: string | null;
   vehiclePlate: string | null;
   driverName: string | null;
   driverPhone: string | null;
-  /** Mã vận đơn của hãng (BR-23: bắt buộc trước khi ký). */
+  /** Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2); chuyến cũ giữ mã cũ. Huỷ đặt xe thì xoá, đặt lại thì cấp mã mới. */
   waybillNo: string | null;
-  waybillHistory: MockWaybillChange[];
+  /** Ghi chú của lần đặt xe (NC-1). */
+  bookingNote: string | null;
   /** Mốc hành trình, cũ nhất trước (chỉ ghi thêm). */
   trackingMilestones: MockTrackingMilestone[];
   shipmentIds: string[];
@@ -168,18 +157,9 @@ export interface MockLoad {
   pack?: MockPack | null;
 }
 
-export interface MockCarrier {
-  carrierId: string;
-  code: string;
-  name: string;
-  contactName: string;
-  contactPhone: string;
-  status: "ACTIVE" | "INACTIVE";
-  version: number;
-}
-
 export interface DispatchState {
-  carriers: MockCarrier[];
+  /** Bộ đếm mã vận đơn: số đã cấp của một kho trong một ngày (khoá `warehouseId|YYMMDD`). */
+  waybillCounters: Map<string, number>;
   shipments: Map<string, MockShipment>;
   loads: Map<string, MockLoad>;
   warehouseNames: Map<string, { code: string; name: string; address: string }>;
@@ -202,28 +182,9 @@ export function resetDispatchMockStore(): void {
 }
 
 async function buildState(): Promise<DispatchState> {
-  const { packingTasks, carriers, orders, warehouses } = await import("@/lib/mock-data");
-  const mockCarriers: MockCarrier[] = carriers.map((carrier, index) => ({
-    carrierId: carrier.carrierId,
-    code: carrier.code,
-    name: carrier.name,
-    contactName: `Điều phối ${carrier.code}`,
-    contactPhone: `028 3900 00${10 + index}`,
-    status: "ACTIVE",
-    version: 0,
-  }));
-  // Ahamove là một hãng ghi tay như mọi hãng (BE #569); mock-data không có hãng này nên thêm để giữ dữ liệu quen thuộc
-  mockCarriers.push({
-    carrierId: "carrier-ahamove",
-    code: "AHAMOVE",
-    name: "Ahamove",
-    contactName: "Điều phối AHAMOVE",
-    contactPhone: "028 3900 0099",
-    status: "ACTIVE",
-    version: 0,
-  });
+  const { packingTasks, orders, warehouses } = await import("@/lib/mock-data");
   const state: DispatchState = {
-    carriers: mockCarriers,
+    waybillCounters: new Map(),
     shipments: new Map(),
     loads: new Map(),
     warehouseNames: new Map(
@@ -272,7 +233,6 @@ async function buildState(): Promise<DispatchState> {
       warehouseId: task.warehouseId,
       status: "READY_TO_DISPATCH",
       parcels,
-      carrierId: null,
       loadId: null,
       readyAt: SEED_AT,
       handedOverAt: null,
@@ -333,7 +293,6 @@ function linkPartiallyFulfilledOrders(
       warehouseId: dispatched.warehouseId,
       status: "HANDED_OVER",
       parcels: [parcel],
-      carrierId: dispatched.carrierId,
       loadId: dispatched.loadId,
       handedOverAt: dispatched.dispatchedAt,
       block: null,

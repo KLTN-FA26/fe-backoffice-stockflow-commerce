@@ -129,7 +129,6 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   "SHIPMENT_ON_ANOTHER_LOAD",
   "SHIPMENT_NOT_FOR_LOAD",
   "PACKAGE_NOT_READY",
-  "CARRIER_INACTIVE",
   // Mốc hành trình (BE #569): chuyến đã đổi ở nơi khác (xe chưa rời kho, mốc vừa được ghi) → tải lại
   "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
   "TRACKING_MILESTONE_ALREADY_RECORDED",

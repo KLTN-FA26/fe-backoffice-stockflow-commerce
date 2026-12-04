@@ -28,7 +28,7 @@ const L = DELIVERY_FAILURE_LABELS.section;
 
 /**
  * Khối "Lô hàng hoàn về" trong chi tiết đơn (§2.B; BE `GET /orders/{id}/delivery-failures`, ca cũ nhất trước). Ca mở ngay
- * khi hãng báo hoàn (D58), nên khối hiện khi đơn giữ vì giao thất bại hoặc có lô `DELIVERY_FAILED` / `RETURNED`. Đơn còn
+ * khi bên vận chuyển báo hoàn (D58), nên khối hiện khi đơn giữ vì giao thất bại hoặc có lô `DELIVERY_FAILED` / `RETURNED`. Đơn còn
  * giữ mà đã quyết vài ca → "Còn n ca chờ quyết". Lô hoàn chưa có ca → chấm dứt không cần ca (chỉ `AGREED`).
  * UI-only — Backend phải re-check (sales-orders:READ).
  */

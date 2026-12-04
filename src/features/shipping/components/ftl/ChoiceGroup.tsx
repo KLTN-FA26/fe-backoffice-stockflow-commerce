@@ -9,10 +9,9 @@ interface ChoiceOption<T extends string> {
 
 /**
  * Chọn một trong 2–4 giá trị cố định, hiện sẵn tất cả (một lần bấm) thay cho danh sách thả (UX audit R2, S01-6): nhóm nút
- * chọn tròn `role="radiogroup"`, ←/→ đổi lựa chọn. Bản CỤC BỘ cho biểu mẫu hãng — PR #308 thêm `SegmentedControl` dùng
- * chung (`components/shared`), khi hai PR cùng vào thì thay bằng bản đó và xoá file này.
+ * chọn tròn `role="radiogroup"`, ←/→ đổi lựa chọn. Bản cục bộ của thang chọn mốc hành trình (trước đây dùng chung với biểu mẫu bên vận chuyển, đã bỏ).
  */
-export function CarrierChoice<T extends string>({
+export function ChoiceGroup<T extends string>({
   value,
   onChange,
   options,

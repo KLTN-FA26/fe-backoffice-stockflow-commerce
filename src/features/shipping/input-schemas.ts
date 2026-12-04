@@ -1,6 +1,6 @@
 /**
- * Shipping — Input schemas (Thử quét, mã vận đơn, xác nhận bàn giao, gỡ lô khỏi xe, huỷ đặt xe, kết quả giao; đặt xe ở
- * `booking-input-schema.ts`). Giới hạn độ dài theo BE `WaybillRequest` / `HandoverRequest` / `ShipmentRemovalRequest` /
+ * Shipping — Input schemas (Thử quét, xác nhận bàn giao, gỡ lô khỏi xe, huỷ đặt xe, kết quả giao; đặt xe ở
+ * `booking-input-schema.ts`). Giới hạn độ dài theo BE `HandoverRequest` / `ShipmentRemovalRequest` /
  * `CancelLoadRequest` / `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
  */
 
@@ -59,31 +59,6 @@ export const shipmentRemovalInputSchema = z.object({
   note: optionalText(L.noteMax),
 });
 
-/** Mã vận đơn của hãng (BE `DispatchLoad.WAYBILL` `^[!-~]{1,64}$`): 1-64 ký tự in được, không khoảng trắng. */
-const waybillNo = z
-  .string()
-  .trim()
-  .min(1, MSG.waybillRequired)
-  .max(L.waybillNoMax, MSG.waybillInvalid)
-  .regex(PRINTABLE_ASCII, MSG.waybillInvalid);
-
-/**
- * Nhập tay mã vận đơn của một chuyến (BE `WaybillRequest`, docs 09 §4.4 (3)). Trước khi rời kho: kèm biển số / tài xế
- * nếu biết. SAU khi rời kho là sửa mã (BR-24): chỉ đổi mã, bắt buộc lý do — biển số / tài xế đã nằm trên biên bản hai bên
- * ký nên không gửi.
- */
-export function waybillInputSchema(afterDeparture: boolean) {
-  return z.object({
-    waybillNo,
-    vehiclePlate: optionalText(L.vehiclePlateMax),
-    driverName: optionalText(L.driverNameMax),
-    driverPhone: optionalText(L.driverPhoneMax),
-    reason: afterDeparture
-      ? z.string().trim().min(1, MSG.waybillReasonRequired).max(L.cancelReasonMax, MSG.tooLong)
-      : optionalText(L.cancelReasonMax),
-  });
-}
-
 /**
  * Nhập tài xế của một chuyến (BE `DriverRequest`, WF4-DRIVER; docs 09 §4.2 bước 6 và 8): tên bắt buộc (BE 400 nếu trống,
  * tối đa 120), SĐT tuỳ chọn (tối đa 32) — vắng thì BE giữ SĐT đang có. Không đụng tới mã vận đơn.
@@ -107,7 +82,7 @@ export const cancelBookingInputSchema = z.object({
 });
 
 /**
- * Kết quả hãng báo lại (docs 09 §4.3, BR-02; BE `DeliveryOutcomeRequest`): giao thất bại phải có lý do,
+ * Kết quả bên vận chuyển báo lại (docs 09 §4.3, BR-02; BE `DeliveryOutcomeRequest`): giao thất bại phải có lý do,
  * lý do "Khác" phải có ghi chú.
  */
 const deliveryOutcomeShape = z.object({

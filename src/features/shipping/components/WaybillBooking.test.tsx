@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_ROUTES, SHIPPING_ERROR_MESSAGES as ERR, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { formatMoney } from "@/lib/format/money";
 
@@ -24,6 +24,18 @@ import { LoadScreen } from "./LoadScreen";
 import type { TestActor } from "../__fixtures__/render";
 import type { Load } from "../types";
 
+/** Xe của kế hoạch (NC-1b), như BE `LoadResponse.vehicle`. */
+const PLAN_VEHICLE: Load["vehicle"] = {
+  typeId: "vt-1",
+  typeCode: "TRUCK-1T25",
+  typeName: "Box truck 1.25 t (xe tải 1,25 tấn)",
+  kind: "TRUCK",
+  boxLengthMm: 3100,
+  boxWidthMm: 1600,
+  boxHeightMm: 1600,
+  maxPayloadKg: 1250,
+};
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
@@ -37,14 +49,11 @@ const F = L.ftl;
 /** Việc chính của xe chưa đặt nằm ở dải "Việc tiếp theo" (SPEC 04/12/2026). */
 const BOOK = L.pack.nextStep.planned.button;
 const W = L.waybill.card;
-const WD = L.waybill.dialog;
 const WARN = L.waybill.warnings;
 const BLOCKED = L.waybill.blocked;
 
 interface Handlers {
   booking?: (body: unknown) => Load;
-  waybill?: (body: unknown) => Load;
-  history?: () => unknown;
 }
 
 /** GET chuyến luôn trả bản mới nhất mà một thao tác ghi vừa trả về (như BE). */
@@ -56,14 +65,8 @@ function renderLoad(actor: TestActor, initial: Load, handlers: Handlers = {}) {
       return current;
     };
   const spies = mockShippingApi(actor, {
-    get: {
-      [PATH]: () => current,
-      [`${PATH}/waybill-history`]: () => (handlers.history ?? (() => []))(),
-    },
-    post: {
-      [`${PATH}/booking`]: write(handlers.booking),
-    },
-    put: { [`${PATH}/waybill`]: write(handlers.waybill) },
+    get: { [PATH]: () => current },
+    post: { [`${PATH}/booking`]: write(handlers.booking) },
   });
   renderShippingScreen(<LoadScreen id={FTL_ID} />);
   return spies;
@@ -75,68 +78,110 @@ const waybillSection = () =>
 /** Thân yêu cầu đúng như đi qua JSON: trường `undefined` không có trong body gửi BE. */
 const sent = (body: unknown): unknown => JSON.parse(JSON.stringify(body));
 
-async function chooseCarrier(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
-  await user.click(within(screen.getByRole("dialog")).getByRole("combobox"));
-  await user.click(await screen.findByRole("option", { name }));
+const PRICE = /Giá xe đã thoả thuận/;
+
+async function fillRequired(dialog: HTMLElement, user: ReturnType<typeof userEvent.setup>) {
+  await user.type(
+    within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false }),
+    "51C-628.14",
+  );
+  await user.type(
+    within(dialog).getByLabelText(F.bookDialog.driverName, { exact: false }),
+    "Lê Văn Xế",
+  );
+  await user.type(
+    within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false }),
+    "0903111222",
+  );
 }
 
-describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
-  it("nhập mã vận đơn ngay lúc đặt: POST /booking mang cả mã và giá; không có giờ hẹn / thứ tự điểm giao", async () => {
+describe("Đặt xe — khai báo tay, không chọn hãng (NC-1)", () => {
+  it("form: biển số, tài xế, SĐT, giá bắt buộc + ghi chú; không có ô hãng, mã vận đơn, giờ hẹn; xe của kế hoạch hiện chỉ đọc (NC-1b)", async () => {
+    const user = userEvent.setup();
+    renderLoad(ACTORS.warehouseStaff, plannedLoad({ vehicle: PLAN_VEHICLE }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
+    const dialog = await screen.findByRole("dialog");
+    for (const label of [
+      F.bookDialog.vehiclePlate,
+      F.bookDialog.driverName,
+      F.bookDialog.driverPhone,
+      F.bookDialog.note,
+    ]) {
+      expect(within(dialog).getByLabelText(label, { exact: false })).toBeInTheDocument();
+    }
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Hãng/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Mã vận đơn/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Giờ hẹn lấy hàng/)).not.toBeInTheDocument();
+    // Xe của kế hoạch: loại xe + thùng xe + tải trọng, không sửa được
+    const spec = within(dialog).getByTestId("load-vehicle-spec");
+    expect(spec).toHaveTextContent("Xe tải 1,25 tấn");
+    expect(spec).toHaveTextContent("3.100 × 1.600 × 1.600 mm");
+    expect(spec).toHaveTextContent("1.250 kg");
+    expect(within(spec).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(dialog).getByText(F.bookDialog.waybillAuto)).toBeInTheDocument();
+  });
+
+  it("POST /booking mang biển số, tài xế, SĐT, giá, ghi chú — không carrierId, không waybillNo; thẻ hiện mã vận đơn hệ thống cấp", async () => {
     const user = userEvent.setup();
     const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad(), {
-      booking: () => ftlLoad({ waybillNo: "GHN-777" }),
+      booking: () => ftlLoad({ waybillNo: "SFC-HAN-261204-007-7", bookingNote: "Giao trước 9h" }),
     });
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    await chooseCarrier(user, /Giao Hàng Nhanh/);
-    expect(within(dialog).queryByLabelText(/Giờ hẹn lấy hàng/)).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Thứ tự điểm giao/)).not.toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText(F.bookDialog.vehiclePlate), "51C-628.14");
-    await user.type(within(dialog).getByLabelText(F.bookDialog.waybillNo), "GHN-777");
+    await fillRequired(dialog, user);
     await user.type(
-      within(dialog).getByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
-      "1900000",
+      within(dialog).getByLabelText(F.bookDialog.note, { exact: false }),
+      "Giao trước 9h",
     );
+    await user.type(within(dialog).getByRole("textbox", { name: PRICE }), "1900000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     const [url, body] = post.mock.calls[0] ?? [];
     expect(url).toBe(`${PATH}/booking`);
     expect(sent(body)).toEqual({
-      carrierId: "car-ghn",
       vehiclePlate: "51C-628.14",
-      waybillNo: "GHN-777",
+      driverName: "Lê Văn Xế",
+      driverPhone: "0903111222",
       agreedPrice: 1_900_000,
+      note: "Giao trước 9h",
     });
-    // Chuyến sang VEHICLE_BOOKED có mã: thẻ mã vận đơn hiện mã
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await waybillSection().findByText("GHN-777")).toBeInTheDocument();
+    expect(await waybillSection().findByText("SFC-HAN-261204-007-7")).toBeInTheDocument();
+    expect(await screen.findByText("Giao trước 9h")).toBeInTheDocument();
   });
 
-  it("Ahamove cũng là hãng thường: có ô biển số / tài xế / mã vận đơn / giá, không có giờ hẹn; thân gửi không có pickupAt / stopShipmentIds", async () => {
+  it("ghi chú trống thì thân gửi không có `note`", async () => {
     const user = userEvent.setup();
-    const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad(), {
-      booking: () => ftlLoad({ carrierId: "car-ahm", carrierName: "Ahamove" }),
-    });
+    const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad());
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    await chooseCarrier(user, /Ahamove/);
-    for (const label of [
-      F.bookDialog.vehiclePlate,
-      F.bookDialog.driverName,
-      F.bookDialog.waybillNo,
-    ]) {
-      expect(within(dialog).getByLabelText(label, { exact: false })).toBeInTheDocument();
-    }
-    expect(within(dialog).queryByLabelText(/Giờ hẹn lấy hàng/)).not.toBeInTheDocument();
-    // Giá bắt buộc: chưa nhập thì nút khoá
-    expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
-    await user.type(
-      within(dialog).getByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
-      "2100000",
-    );
+    await fillRequired(dialog, user);
+    await user.type(within(dialog).getByRole("textbox", { name: PRICE }), "2100000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(sent(post.mock.calls[0]?.[1])).toEqual({ carrierId: "car-ahm", agreedPrice: 2_100_000 });
+    expect(sent(post.mock.calls[0]?.[1])).toEqual({
+      vehiclePlate: "51C-628.14",
+      driverName: "Lê Văn Xế",
+      driverPhone: "0903111222",
+      agreedPrice: 2_100_000,
+    });
+  });
+
+  it.each([
+    ["biển số", F.bookDialog.vehiclePlate],
+    ["tên tài xế", F.bookDialog.driverName],
+    ["điện thoại tài xế", F.bookDialog.driverPhone],
+  ])("thiếu %s → nút Lưu khoá, không gửi", async (_name, missing) => {
+    const user = userEvent.setup();
+    const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad());
+    await user.click(await screen.findByRole("button", { name: BOOK }));
+    const dialog = await screen.findByRole("dialog");
+    await fillRequired(dialog, user);
+    await user.clear(within(dialog).getByLabelText(missing, { exact: false }));
+    await user.type(within(dialog).getByRole("textbox", { name: PRICE }), "100");
+    expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("giá đã thoả thuận bắt buộc: chưa nhập → nút khoá; BE 400 agreedPrice → lỗi hiện dưới ô giá", async () => {
@@ -147,273 +192,89 @@ describe("Đặt xe — khai báo tay, mọi hãng như nhau (BE #569)", () => {
     );
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    await chooseCarrier(user, /Giao Hàng Nhanh/);
+    await fillRequired(dialog, user);
     const submit = within(dialog).getByRole("button", { name: F.bookDialog.submit });
     expect(submit).toBeDisabled();
-    await user.type(within(dialog).getByRole("textbox", { name: /Giá xe đã thoả thuận/ }), "100");
+    await user.type(within(dialog).getByRole("textbox", { name: PRICE }), "100");
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
     expect(await within(dialog).findByText("must not be null")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
-
-  it("mã vận đơn có khoảng trắng bị chặn trước khi gửi", async () => {
-    const user = userEvent.setup();
-    const { post } = renderLoad(ACTORS.warehouseStaff, plannedLoad());
-    await user.click(await screen.findByRole("button", { name: BOOK }));
-    const dialog = await screen.findByRole("dialog");
-    await chooseCarrier(user, /Giao Hàng Nhanh/);
-    await user.type(within(dialog).getByLabelText(F.bookDialog.waybillNo), "GHN 777");
-    expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
-    expect(post).not.toHaveBeenCalled();
-  });
 });
 
 describe("Đặt lại xe đã đặt", () => {
-  it("docs 09 BR-16: đặt lại xe đã đặt không đổi được hãng — ô hãng khoá, kèm hướng dẫn huỷ đặt xe rồi đặt lại", async () => {
+  it("điền sẵn biển số, tài xế, SĐT, giá, ghi chú đang có; không còn ô hãng để khoá (BR-16 đã bỏ)", async () => {
     const user = userEvent.setup();
-    renderLoad(ACTORS.warehouseStaff, ftlLoad({ driverPhone: "0911222333", waybillNo: "GHN-1" }));
+    renderLoad(
+      ACTORS.warehouseStaff,
+      ftlLoad({ driverPhone: "0911222333", bookingNote: "Cổng 2", bookedPrice: 1_500_000 }),
+    );
     await user.click(await screen.findByRole("button", { name: F.booking.rebook }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText(F.bookDialog.vehiclePlate)).toHaveValue("51C-628.14");
-    expect(within(dialog).getByRole("combobox")).toBeDisabled();
-    expect(
-      within(dialog).getByText(UI_LABELS.shipping.afterHandover.carrierLocked),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false })).toHaveValue(
+      "51C-628.14",
+    );
+    expect(within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false })).toHaveValue(
+      "0911222333",
+    );
+    expect(within(dialog).getByLabelText(F.bookDialog.note, { exact: false })).toHaveValue(
+      "Cổng 2",
+    );
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
   });
 });
 
-describe("Thẻ mã vận đơn", () => {
-  it("xe chưa đặt: chưa có thẻ mã vận đơn (đặt xe với hãng trước)", async () => {
+describe("Thẻ mã vận đơn — chỉ đọc (NC-2)", () => {
+  it("xe chưa đặt: chưa có thẻ mã vận đơn", async () => {
     renderLoad(ACTORS.warehouseManager, plannedLoad());
     await ready();
     expect(screen.queryByRole("heading", { name: W.title })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: W.record })).not.toBeInTheDocument();
   });
 
-  it("chưa có mã: cảnh báo bắt buộc trước khi ký + nút 'Nhập mã vận đơn' + liên kết nhập từ file", async () => {
+  it("xe đã đặt: hiện mã hệ thống cấp, không có nút nhập / sửa mã, không có lịch sử mã; còn liên kết đặt xe từ file", async () => {
     renderLoad(ACTORS.warehouseStaff, ftlLoad());
     await ready();
     const card = waybillSection();
-    expect(card.getByText(W.missing)).toBeInTheDocument();
-    expect(card.getByText(W.missingHint)).toBeInTheDocument();
-    expect(card.getByRole("button", { name: W.record })).toBeInTheDocument();
+    expect(card.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
+    expect(card.getByText(W.hint)).toBeInTheDocument();
+    expect(card.queryByRole("button")).not.toBeInTheDocument();
     expect(card.getByRole("link", { name: W.importLink })).toHaveAttribute(
       "href",
       ADMIN_ROUTES.loads.waybillImport,
     );
   });
 
-  it("nhập mã: PUT /waybill {waybillNo, biển số, tài xế có sẵn}; thẻ đổi sang mã mới và nút thành 'Sửa mã vận đơn'", async () => {
-    const user = userEvent.setup();
-    const { put } = renderLoad(ACTORS.warehouseStaff, ftlLoad(), {
-      waybill: () => ftlLoad({ waybillNo: "GHN-9" }),
-    });
+  it("mã vận đơn hiện cả trên thẻ thông tin chuyến", async () => {
+    renderLoad(ACTORS.viewOnly, ftlLoad({ waybillNo: "SFC-HAN-261204-007-7" }));
     await ready();
-    await user.click(waybillSection().getByRole("button", { name: W.record }));
-    const dialog = await screen.findByRole("dialog", { name: new RegExp(WD.title) });
-    const submit = within(dialog).getByRole("button", { name: WD.submit });
-    expect(submit).toBeDisabled();
-    // Biển số / tài xế của lần đặt xe điền sẵn
-    expect(within(dialog).getByLabelText(L.field.vehiclePlate)).toHaveValue("51C-628.14");
-    expect(within(dialog).queryByLabelText(new RegExp(WD.reason))).not.toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText(new RegExp(WD.waybillNo)), "GHN-9");
-    await user.click(submit);
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    const [url, body] = put.mock.calls[0] ?? [];
-    expect(url).toBe(`${PATH}/waybill`);
-    expect(sent(body)).toEqual({
-      waybillNo: "GHN-9",
-      vehiclePlate: "51C-628.14",
-      driverName: "Lê Văn Xế",
-    });
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await waybillSection().findByText("GHN-9")).toBeInTheDocument();
-    expect(waybillSection().getByRole("button", { name: W.edit })).toBeInTheDocument();
-    expect(waybillSection().queryByText(W.missing)).not.toBeInTheDocument();
+    expect(screen.getAllByText("SFC-HAN-261204-007-7").length).toBeGreaterThan(0);
   });
 
-  it("đã có mã, đang xếp hàng: 'Sửa mã vận đơn' mở hộp thoại có sẵn mã hiện tại; sửa trước khi rời kho không cần lý do", async () => {
-    const user = userEvent.setup();
-    const { put } = renderLoad(ACTORS.warehouseStaff, loadingFtl({ waybillNo: "GHN-1" }), {
-      waybill: () => loadingFtl({ waybillNo: "GHN-2" }),
-    });
-    await ready();
-    expect(waybillSection().getByText("GHN-1")).toBeInTheDocument();
-    await user.click(waybillSection().getByRole("button", { name: W.edit }));
-    const dialog = await screen.findByRole("dialog");
-    const input = within(dialog).getByLabelText(new RegExp(WD.waybillNo));
-    expect(input).toHaveValue("GHN-1");
-    await user.clear(input);
-    await user.type(input, "GHN-2");
-    await user.click(within(dialog).getByRole("button", { name: WD.submit }));
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith(
-        `${PATH}/waybill`,
-        expect.objectContaining({ waybillNo: "GHN-2" }),
-      ),
-    );
-  });
-
-  it("mã trùng ở hãng (409 WAYBILL_DUPLICATE): lỗi tiếng Việt ngay trong hộp thoại, hộp thoại giữ nguyên, sửa ô thì lỗi mất", async () => {
-    const user = userEvent.setup();
-    const { put } = renderLoad(ACTORS.warehouseStaff, ftlLoad());
-    put.mockRejectedValueOnce(new ApiError(409, "WAYBILL_DUPLICATE", "en"));
-    await ready();
-    await user.click(waybillSection().getByRole("button", { name: W.record }));
-    const dialog = await screen.findByRole("dialog");
-    const input = within(dialog).getByLabelText(new RegExp(WD.waybillNo));
-    await user.type(input, "GHN-DUP");
-    await user.click(within(dialog).getByRole("button", { name: WD.submit }));
-    expect(await within(dialog).findByText(ERR.WAYBILL_DUPLICATE)).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await user.type(input, "2");
-    await waitFor(() =>
-      expect(within(dialog).queryByText(ERR.WAYBILL_DUPLICATE)).not.toBeInTheDocument(),
-    );
-  });
-
-  it("sau khi rời kho, quản lý kho sửa mã: bắt buộc lý do, không có ô biển số / tài xế, PUT chỉ gồm mã + lý do", async () => {
-    const user = userEvent.setup();
-    const { put } = renderLoad(ACTORS.warehouseManager, dispatchedLoad(), {
-      waybill: () => dispatchedLoad({ waybillNo: "GHN-FIX" }),
-    });
-    await ready();
-    await user.click(waybillSection().getByRole("button", { name: W.correct }));
-    const dialog = await screen.findByRole("dialog", { name: new RegExp(WD.correctionTitle) });
-    expect(within(dialog).queryByLabelText(L.field.vehiclePlate)).not.toBeInTheDocument();
-    expect(within(dialog).queryByLabelText(L.field.driverName)).not.toBeInTheDocument();
-    const submit = within(dialog).getByRole("button", { name: WD.correctionSubmit });
-    const input = within(dialog).getByLabelText(new RegExp(WD.waybillNo));
-    expect(input).toHaveValue("GHN-250001");
-    await user.clear(input);
-    await user.type(input, "GHN-FIX");
-    // Chưa có lý do → chưa gửi được
-    expect(submit).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(new RegExp(WD.reason)), "Hãng cấp lại mã");
-    await user.click(submit);
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(sent(put.mock.calls[0]?.[1])).toEqual({
-      waybillNo: "GHN-FIX",
-      reason: "Hãng cấp lại mã",
-    });
-    expect(await waybillSection().findByText("GHN-FIX")).toBeInTheDocument();
-  });
-
-  it("sau khi rời kho: nhân viên kho không có nút sửa mã (cần fulfillment-waybill-corrections:UPDATE) và không có liên kết nhập file; mã vẫn hiện", async () => {
-    renderLoad(ACTORS.warehouseStaff, dispatchedLoad());
+  it("sau khi rời kho: vẫn hiện mã, không có liên kết đặt xe từ file", async () => {
+    renderLoad(ACTORS.warehouseManager, dispatchedLoad());
     await ready();
     const card = waybillSection();
-    expect(card.getByText("GHN-250001")).toBeInTheDocument();
-    expect(card.queryByRole("button", { name: W.correct })).not.toBeInTheDocument();
-    expect(card.queryByRole("button", { name: W.edit })).not.toBeInTheDocument();
+    expect(card.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
     expect(card.queryByRole("link", { name: W.importLink })).not.toBeInTheDocument();
   });
 
   it.each([
-    ["nhân viên kho", ACTORS.warehouseStaff, { record: true, importLink: true }],
-    ["quản lý kho", ACTORS.warehouseManager, { record: true, importLink: true }],
-    ["điều phối đơn hàng", ACTORS.orderCoordinator, { record: false, importLink: false }],
-    ["chỉ xem", ACTORS.viewOnly, { record: false, importLink: false }],
-  ])(
-    "%s: nút nhập mã / liên kết nhập file theo mã quyền; lịch sử luôn xem được",
-    async (_name, actor, want) => {
-      renderLoad(actor, ftlLoad());
-      await ready();
-      const card = waybillSection();
-      expect(card.queryByRole("button", { name: W.record }) !== null).toBe(want.record);
-      expect(card.queryByRole("link", { name: W.importLink }) !== null).toBe(want.importLink);
-      expect(card.getByRole("button", { name: W.history })).toBeInTheDocument();
-    },
-  );
-
-  it.each([
+    ["nhân viên kho", ACTORS.warehouseStaff, true],
     ["quản lý kho", ACTORS.warehouseManager, true],
-    ["nhân viên kho", ACTORS.warehouseStaff, false],
     ["điều phối đơn hàng", ACTORS.orderCoordinator, false],
-  ])("xe đã rời kho — %s: nút sửa mã sau khi rời kho = %s", async (_name, actor, allowed) => {
-    renderLoad(actor, dispatchedLoad());
+    ["chỉ xem", ACTORS.viewOnly, false],
+  ])("%s: liên kết đặt xe từ file theo mã quyền = %s", async (_name, actor, allowed) => {
+    renderLoad(actor, ftlLoad());
     await ready();
-    expect(waybillSection().queryByRole("button", { name: W.correct }) !== null).toBe(allowed);
-  });
-});
-
-describe("Lịch sử mã vận đơn", () => {
-  const changes = [
-    {
-      newWaybillNo: "GHN-1",
-      source: "MANUAL",
-      changedByName: "Nhân viên kho",
-      changedAt: "2026-10-21T01:00:00Z",
-    },
-    {
-      oldWaybillNo: "GHN-1",
-      newWaybillNo: "GHN-2",
-      source: "MANUAL",
-      changedByName: "Quản lý kho",
-      changedAt: "2026-10-21T05:00:00Z",
-      reason: "Hãng cấp lại mã",
-    },
-    {
-      oldWaybillNo: "GHN-2",
-      source: "WEBHOOK",
-      changedAt: "2026-10-21T06:00:00Z",
-    },
-  ];
-
-  it("chỉ tải lịch sử khi mở; hiện từng lần đổi (mã cũ → mới, nguồn, người, lý do), bấm lần nữa thì ẩn", async () => {
-    const user = userEvent.setup();
-    const { get } = renderLoad(ACTORS.warehouseStaff, loadingFtl({ waybillNo: "GHN-2" }), {
-      history: () => changes,
-    });
-    await ready();
-    const historyCalls = () => get.mock.calls.filter(([url]) => url === `${PATH}/waybill-history`);
-    expect(historyCalls()).toHaveLength(0);
-    const toggle = waybillSection().getByRole("button", { name: W.history });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await user.click(toggle);
-    const table = await screen.findByRole("table", { name: W.history });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(historyCalls()).toHaveLength(1);
-    const rows = within(table).getAllByRole("row");
-    // Tiêu đề + 3 lần đổi
-    expect(rows).toHaveLength(4);
-    const second = within(rows[2] as HTMLElement);
-    expect(second.getByText("GHN-1")).toBeInTheDocument();
-    expect(second.getByText("GHN-2")).toBeInTheDocument();
-    expect(second.getByText(W.source.MANUAL)).toBeInTheDocument();
-    expect(second.getByText("Quản lý kho")).toBeInTheDocument();
-    expect(second.getByText("Hãng cấp lại mã")).toBeInTheDocument();
-    // Hãng báo mã qua webhook: không có người đổi, mã bị xoá cùng đặt xe
-    const third = within(rows[3] as HTMLElement);
-    expect(third.getByText(W.source.WEBHOOK)).toBeInTheDocument();
-    expect(third.getByText(W.historyCarrier)).toBeInTheDocument();
-    expect(third.getByText(W.historyRemoved)).toBeInTheDocument();
-    await user.click(toggle);
-    expect(screen.queryByRole("table", { name: W.history })).not.toBeInTheDocument();
+    expect(waybillSection().queryByRole("link", { name: W.importLink }) !== null).toBe(allowed);
   });
 
-  it("chưa có thay đổi nào → câu báo trống", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.viewOnly, ftlLoad(), { history: () => [] });
+  it("không còn gọi PUT /waybill hay GET /waybill-history", async () => {
+    const { put, get } = renderLoad(ACTORS.warehouseManager, ftlLoad());
     await ready();
-    await user.click(waybillSection().getByRole("button", { name: W.history }));
-    expect(await screen.findByText(W.historyEmpty)).toBeInTheDocument();
-  });
-
-  it("tải lịch sử lỗi → báo không tải được, không vỡ màn chuyến", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.viewOnly, ftlLoad(), {
-      history: () => {
-        throw new ApiError(500, "INTERNAL_ERROR", "boom");
-      },
-    });
-    await ready();
-    await user.click(waybillSection().getByRole("button", { name: W.history }));
-    expect(await screen.findByText(W.historyLoadFailed)).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: `${L.load.title} · ${FTL_ID}` }),
-    ).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+    expect(get.mock.calls.some(([url]) => String(url).includes("waybill-history"))).toBe(false);
   });
 });
 

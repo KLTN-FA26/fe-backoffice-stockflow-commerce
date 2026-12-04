@@ -24,7 +24,7 @@ function companyBears(s: Settlement): boolean {
 }
 
 /**
- * Các lần tính hoàn của đơn (huỷ đơn / đóng phần còn lại / trả hàng / lô hãng hoàn về — docs 15 §4.5, §4.6; WF-05 F-9):
+ * Các lần tính hoàn của đơn (huỷ đơn / đóng phần còn lại / trả hàng / lô bên vận chuyển hoàn về — docs 15 §4.5, §4.6; WF-05 F-9):
  * lần tính SHIPMENT_RETURNED nêu lô giao (`shipmentId`, mở được khi có quyền xem lô) và phần phí vận chuyển được miễn
  * (Q-19: theo tỷ lệ giá trị hàng của lô, toàn bộ phần còn lại khi đơn không giao được gì).
  */

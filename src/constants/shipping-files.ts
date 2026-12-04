@@ -15,7 +15,7 @@ const PNG = "image/png";
 export const SHIPPING_FILE_MAX_BYTES = 25 * 1024 * 1024;
 
 export const SHIPPING_FILE_RULES = {
-  /** File vận đơn: PDF, ảnh, Word hoặc Excel của hãng (docs 09 §3, §4.4). */
+  /** File vận đơn: PDF, ảnh, Word hoặc Excel của bên vận chuyển (docs 09 §3, §4.4). */
   waybill: {
     maxBytes: SHIPPING_FILE_MAX_BYTES,
     contentTypes: [PDF, DOCX, XLSX, JPEG, PNG],
@@ -94,13 +94,13 @@ export const SHIPPING_FILE_LABELS = {
   waybill: {
     title: "File vận đơn",
     description:
-      "PDF, ảnh hoặc Excel của hãng vận chuyển, đính kèm chuyến này. Không bắt buộc; khách hàng không xem được file này.",
+      "PDF, ảnh hoặc Excel của bên vận chuyển, đính kèm chuyến này. Không bắt buộc; khách hàng không xem được file này.",
     empty: "Chưa có file vận đơn nào.",
     upload: "Tải file vận đơn lên",
     typeHint: "PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",
     typeNotAccepted: "File vận đơn chỉ nhận PDF, Word, Excel hoặc ảnh JPEG / PNG.",
     notBooked:
-      "Chỉ tải file vận đơn lên sau khi đã đặt xe với hãng. Ghi nhận đặt xe trước, rồi quay lại đây.",
+      "Chỉ tải file vận đơn lên sau khi đã đặt xe với bên vận chuyển. Ghi nhận đặt xe trước, rồi quay lại đây.",
     cancelled: "Chuyến đã huỷ nên không đính kèm thêm file vận đơn được; file đã có vẫn xem được.",
     stateConflict: "Chuyến đã huỷ nên không đính kèm thêm file vận đơn được.",
     notFound: "Không tìm thấy chuyến này nữa. Tải lại trang rồi thử lại.",

@@ -2,7 +2,7 @@
  * Lô hàng hoàn về — vòng đời ca + action-gating (WF-05 GH-1, D58; docs 17 §4.15 bước 61–67, §5.7).
  *
  * Bảng chuyển trạng thái chép từ BE `DeliveryFailureCase` (`feat/wf05-rto-redelivery`):
- * - OPEN → REDELIVERY (Sale quyết giao lại riêng / kèm đợt sau) hoặc CANCELLED (chấm dứt; kho tất toán hàng lỗi hãng).
+ * - OPEN → REDELIVERY (Sale quyết giao lại riêng / kèm đợt sau) hoặc CANCELLED (chấm dứt; kho tất toán hàng lỗi bên vận chuyển).
  * - REDELIVERY → OPEN (rút quyết định khi chưa release, hoặc BE tự rút khi lỡ chuyến), REDELIVERED (chuyến giao lại bàn
  *   giao), CANCELLED (chấm dứt — rút luôn chuyến giao lại chưa bàn giao).
  * - REDELIVERED, CANCELLED: đóng (`Status#isClosed`).
@@ -65,7 +65,7 @@ export function isDeliveryFailureHold(order: Pick<Order, "status" | "holdReason"
   return order.status === "On Hold" && order.holdReason === "DELIVERY_FAILED";
 }
 
-/** Đơn có thể có ca: đang giữ vì giao thất bại, hoặc có lô hãng báo không giao được / đã hoàn (ca mở ngay khi báo). */
+/** Đơn có thể có ca: đang giữ vì giao thất bại, hoặc có lô bên vận chuyển báo không giao được / đã hoàn (ca mở ngay khi báo). */
 export function mayHaveDeliveryFailures(order: Pick<Order, "shipments" | "holdReason">): boolean {
   return (
     order.holdReason === "DELIVERY_FAILED" ||
@@ -138,7 +138,7 @@ export function newestFirst<T extends Pick<DeliveryFailureCase, "openedAt">>(
 }
 
 /**
- * Chấm dứt khi CHƯA có ca (`POST /orders/{id}/delivery-failures/cancellation`): đơn giữ vì giao thất bại VÀ có lô hãng đã
+ * Chấm dứt khi CHƯA có ca (`POST /orders/{id}/delivery-failures/cancellation`): đơn giữ vì giao thất bại VÀ có lô bên vận chuyển đã
  * báo hoàn mà chưa có ca. BE `uncased` còn xét "lô còn nợ đơn vị" (FE không biết) → BE vẫn có thể từ chối (409).
  */
 export function canCancelWithoutCase(

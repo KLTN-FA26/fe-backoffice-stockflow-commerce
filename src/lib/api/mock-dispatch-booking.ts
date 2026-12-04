@@ -1,12 +1,13 @@
 /**
  * Mock chuyến xe — ghi nhận đặt xe, huỷ đặt xe, bắt đầu xếp, ghi mốc hành trình (BE `DispatchService` / `DispatchLoad`, BE
- * #569): đặt xe là khai báo tay — giá đã thoả thuận bắt buộc, biển số / tài xế / mã vận đơn nếu đã có. Bắt đầu xếp trả cảnh
+ * #569): đặt xe là khai báo tay không chọn bên vận chuyển (NC-1), mã vận đơn do hệ thống cấp (NC-2). Bắt đầu xếp trả cảnh
  * báo đơn chưa được phép đi. Dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`.
  */
 
 import { MOCK_DISPATCHER, type DispatchState, type MockLoad } from "./mock-dispatch-store";
 import { loadDetailView } from "./mock-dispatch-view";
 import { freightMock, recordAgreedPrice } from "./mock-freight-store";
+import { nextWaybill } from "./mock-dispatch-waybill-number";
 import { fail, ok, validationFailed } from "./mock-route-utils";
 
 import type { MockResponseShape } from "./mock-route-utils";
@@ -17,71 +18,64 @@ const detail = (state: DispatchState, load: MockLoad) => ok(loadDetailView(state
 const invalid = (load: MockLoad, action: string) =>
   fail(409, "INVALID_LOAD_TRANSITION", `Load ${load.code} is ${load.status}; it cannot ${action}`);
 
-const WAYBILL = /^[!-~]{1,64}$/;
-
-/** Mã vận đơn trùng trong cùng hãng, bỏ qua chuyến đã huỷ (BR-23, BE `uk_dispatch_load_waybill`). */
-export function waybillHeldBy(
-  state: DispatchState,
-  load: MockLoad,
-  carrierId: string,
-  waybillNo: string,
-): MockLoad | undefined {
-  return [...state.loads.values()].find(
-    (other) =>
-      other.loadId !== load.loadId &&
-      other.status !== "CANCELLED" &&
-      other.carrierId === carrierId &&
-      other.waybillNo === waybillNo,
-  );
+/** Thông tin một lần đặt xe (BE `Dispatching.Booking`): biển số, tài xế, SĐT, giá chưa VAT, ghi chú. */
+export interface BookingFields {
+  vehiclePlate: string;
+  driverName: string;
+  driverPhone: string;
+  note: string | null;
 }
 
+/**
+ * Ghi nhận đặt xe lên chuyến (dùng chung cho `POST booking` và nhập file): chuyến PLANNED → VEHICLE_BOOKED. Mã vận đơn do hệ
+ * thống cấp MỘT lần lúc đặt (BE `waybill_counter`); đặt lại khi còn VEHICLE_BOOKED giữ mã đang có, huỷ đặt xe thì xoá và mã
+ * mới ở lần đặt sau (số thứ tự không lùi).
+ */
+export function applyBooking(state: DispatchState, load: MockLoad, fields: BookingFields): void {
+  load.vehiclePlate = fields.vehiclePlate;
+  load.driverName = fields.driverName;
+  load.driverPhone = fields.driverPhone;
+  load.bookingNote = fields.note;
+  load.waybillNo ??= nextWaybill(state, load.warehouseId);
+  load.status = "VEHICLE_BOOKED";
+  load.ftl.bookedAt = stamp();
+  load.ftl.bookedBy = MOCK_DISPATCHER;
+  load.version += 1;
+}
+
+/**
+ * Ghi nhận đặt xe (BE `DispatchService.book`, NC-1): không còn bên vận chuyển; biển số, tài xế, SĐT và giá đã thoả thuận chưa VAT bắt buộc
+ * (400 VALIDATION_FAILED theo từng ô), ghi chú tuỳ chọn ≤ 500. 409 INVALID_LOAD_TRANSITION khi đã bắt đầu xếp / đã rời kho / đã huỷ.
+ */
 export function book(
   state: DispatchState,
   load: MockLoad,
   body: Record<string, unknown>,
 ): MockResponseShape {
-  const carrierId = text(body.carrierId);
-  if (!carrierId) return validationFailed("carrierId", "must not be null");
   if (load.status !== "PLANNED" && load.status !== "VEHICLE_BOOKED")
     return invalid(load, "be booked");
-  const carrier = state.carriers.find((c) => c.carrierId === carrierId);
-  if (!carrier) return fail(404, "CARRIER_NOT_FOUND", "Carrier not found");
-  if (carrier.status !== "ACTIVE")
-    return fail(409, "CARRIER_INACTIVE", `Carrier ${carrier.code} is not in use`);
-  const given = text(body.waybillNo);
-  if (given && !WAYBILL.test(given))
-    return validationFailed("waybillNo", "1-64 printable characters, no spaces");
-  // VC-11 / Q8: giá đã thoả thuận bắt buộc cho mọi hãng (400 VALIDATION_FAILED `agreedPrice`)
+  const [plate, driver, phone, note] = [
+    text(body.vehiclePlate),
+    text(body.driverName),
+    text(body.driverPhone),
+    text(body.note),
+  ];
+  if (!plate) return validationFailed("vehiclePlate", "must not be blank");
+  if (plate.length > 20) return validationFailed("vehiclePlate", "size must be at most 20");
+  if (!driver) return validationFailed("driverName", "must not be blank");
+  if (driver.length > 120) return validationFailed("driverName", "size must be at most 120");
+  if (!phone) return validationFailed("driverPhone", "must not be blank");
+  if (phone.length > 32) return validationFailed("driverPhone", "size must be at most 32");
+  if (note.length > 500) return validationFailed("note", "size must be at most 500");
+  // VC-11 / Q8: giá đã thoả thuận bắt buộc (400 VALIDATION_FAILED `agreedPrice`)
   const price = recordAgreedPrice(load, body.agreedPrice);
   if ("refusal" in price) return validationFailed("agreedPrice", "must not be null");
-  // Bỏ trống: giữ mã đang có khi vẫn cùng hãng, bỏ khi đổi hãng (mã là của một hãng — DispatchLoad.book)
-  const waybillNo = given || (carrierId === load.carrierId ? load.waybillNo : null);
-  if (waybillNo && waybillHeldBy(state, load, carrierId, waybillNo)) {
-    return fail(
-      409,
-      "WAYBILL_DUPLICATE",
-      `Another load of ${carrier.code} has waybill ${waybillNo}`,
-    );
-  }
-  if (waybillNo !== load.waybillNo) {
-    load.waybillHistory.push({
-      oldWaybillNo: load.waybillNo,
-      newWaybillNo: waybillNo,
-      source: "MANUAL",
-      changedByName: MOCK_DISPATCHER,
-      changedAt: stamp(),
-      reason: waybillNo ? null : `Booked with carrier ${carrier.code}`,
-    });
-  }
-  load.carrierId = carrierId;
-  load.vehiclePlate = text(body.vehiclePlate) || null;
-  load.driverName = text(body.driverName) || null;
-  load.driverPhone = text(body.driverPhone) || null;
-  load.waybillNo = waybillNo;
-  load.status = "VEHICLE_BOOKED";
-  load.ftl.bookedAt = stamp();
-  load.ftl.bookedBy = MOCK_DISPATCHER;
-  load.version += 1;
+  applyBooking(state, load, {
+    vehiclePlate: plate,
+    driverName: driver,
+    driverPhone: phone,
+    note: note || null,
+  });
   return detail(state, load);
 }
 
@@ -93,19 +87,9 @@ export function cancelBooking(
   if (load.status === "PLANNED") return detail(state, load);
   if (load.status !== "VEHICLE_BOOKED") return invalid(load, "cancel its booking");
   if (!reason) return validationFailed("reason", "must not be blank");
-  // Thông tin đặt xe (hãng, mã vận đơn, biển số, tài xế) bị xoá khỏi chuyến, vẫn lưu trong lịch sử (09 §4.2 bước 6)
-  if (load.waybillNo) {
-    load.waybillHistory.push({
-      oldWaybillNo: load.waybillNo,
-      newWaybillNo: null,
-      source: "MANUAL",
-      changedByName: MOCK_DISPATCHER,
-      changedAt: stamp(),
-      reason,
-    });
-  }
-  load.carrierId = null;
+  // Thông tin đặt xe (mã vận đơn, biển số, tài xế, ghi chú) bị xoá khỏi chuyến; mã đã cấp không dùng lại (09 §4.2 bước 6)
   load.vehiclePlate = null;
+  load.bookingNote = null;
   load.driverName = null;
   load.driverPhone = null;
   load.waybillNo = null;
@@ -161,7 +145,7 @@ export function startLoading(state: DispatchState, load: MockLoad): MockResponse
   return ok(loadDetailView(state, load));
 }
 
-/** Số phút của `Date` (cắt giây) — BE so thời điểm hãng báo với phút xe rời kho. */
+/** Số phút của `Date` (cắt giây) — BE so thời điểm bên vận chuyển báo với phút xe rời kho. */
 const toMinute = (iso: string) => Math.floor(new Date(iso).getTime() / 60_000);
 
 /**

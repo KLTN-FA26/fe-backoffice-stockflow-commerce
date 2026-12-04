@@ -170,7 +170,7 @@ export function cancelUndeliveredSchema(context: TerminationContext) {
 const LOST = LOST_SHIPMENT_CLOSURE_LABELS;
 
 /**
- * Đóng phần thất lạc: ghi chú 1..1000 (BE F-5) + tệp xác nhận thất lạc của hãng BẮT BUỘC (PR-0
+ * Đóng phần thất lạc: ghi chú 1..1000 (BE F-5) + tệp xác nhận thất lạc của bên vận chuyển BẮT BUỘC (PR-0
  * `ORDER_SHIPMENT_LOSS_EVIDENCE_REQUIRED`). `evidenceUploadId` do `useEvidenceUpload` điền khi tệp đã tải xong; "" = chưa có.
  */
 export const lostClosureInputSchema = z.object({

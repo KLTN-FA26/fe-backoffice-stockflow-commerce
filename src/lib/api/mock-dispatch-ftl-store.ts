@@ -1,8 +1,8 @@
 /**
- * Seed mock chuyến xe (một xe của kế hoạch xếp xe): hai kế hoạch phủ đủ tình huống của slice "đặt xe → mã vận đơn →
- * xếp xe → ký bàn giao" —
+ * Seed mock chuyến xe (một xe của kế hoạch xếp xe): hai kế hoạch phủ đủ tình huống của slice "đặt xe (mã vận đơn do hệ thống
+ * cấp) → in bộ chứng từ → ký bàn giao" —
  * - xe 1 đang xếp có kiện của đơn đã huỷ cần dỡ và một đơn còn đợt thanh toán trước khi giao chưa thu (BE từ chối cả xe);
- * - xe 2 đã đặt, chưa có mã vận đơn (bước nhập mã vận đơn / nhập file);
+ * - xe 2 đã đặt, chưa in bộ chứng từ (bước in bộ chứng từ);
  * - xe 3 chưa đặt (đặt xe lần trước đã huỷ) chở một đơn không bị chặn — luồng "vui" đặt xe → xếp → ký;
  * - xe 4 đã huỷ sau khi đặt (nhắc huỷ xe ở ngoài hệ thống);
  * - xe của kế hoạch thứ hai: chưa đặt, đơn chưa tới cửa sổ giao; xe đã bàn giao với lô HANDED_OVER và DELIVERY_FAILED.
@@ -20,10 +20,14 @@ import {
   withWaybill,
   type FtlSeedOrder,
 } from "./mock-dispatch-ftl-factory";
+import { makeWaybill, warehousePrefix } from "./mock-dispatch-waybill-number";
 
 import type { DispatchState, MockHandoverBlock, MockShipment } from "./mock-dispatch-store";
 
 export type { FtlSeedOrder };
+
+/** Ngày seed của xe 1, xe 2 (21/10/2026), dạng `YYMMDD` trong mã vận đơn. */
+const SEED_DAY = "261021";
 
 const OTHER_PLAN = { id: "LP-2026-0002", code: "LP-2026-0002" } as const;
 
@@ -33,7 +37,7 @@ const UNPAID: MockHandoverBlock = {
   deliveryBatchSeq: 1,
 };
 
-/** Thêm các kế hoạch + xe mẫu vào store; bỏ qua khi mock-data không đủ đơn / hãng. */
+/** Thêm các kế hoạch + xe mẫu vào store; bỏ qua khi mock-data không đủ đơn. */
 export function seedFtlScenario(
   state: DispatchState,
   orders: readonly FtlSeedOrder[],
@@ -42,8 +46,7 @@ export function seedFtlScenario(
   const warehouseId = existing[0]?.warehouseId ?? "";
   const used = new Set([...state.shipments.values()].map((s) => s.orderId));
   const [a, b, c, d, e] = orders.filter((o) => !used.has(o.orderId));
-  const [ghn, vtp] = state.carriers;
-  if (!a || !b || !c || !d || !ghn || !vtp || !warehouseId) return;
+  if (!a || !b || !c || !d || !warehouseId) return;
 
   const a1 = parcel(a.orderNumber, 1);
   const a2 = parcel(a.orderNumber, 2);
@@ -61,20 +64,22 @@ export function seedFtlScenario(
   shipB.block = UNPAID;
   for (const s of [shipA, shipB, shipC, shipD]) state.shipments.set(s.shipmentId, s);
 
-  const booked = (carrierId: string, plate: string, driver: string, phone: string) => ({
-    carrierId,
+  // Mã vận đơn hệ thống đã cấp ở ngày seed (xe 1, xe 2 của ngày 21/10/2026); bộ đếm đi tiếp từ đó
+  const prefix = warehousePrefix(state, warehouseId);
+  state.waybillCounters.set(`${warehouseId}|${SEED_DAY}`, 2);
+  const booked = (plate: string, driver: string, phone: string) => ({
     vehiclePlate: plate,
     driverName: driver,
     driverPhone: phone,
   });
   const v1 = vehicle(state, 1, warehouseId, "LOADING", {
-    ...booked(ghn.carrierId, "29C-123.45", "Lê Văn Tải", "0903 111 222"),
+    ...booked("29C-123.45", "Lê Văn Tải", "0903 111 222"),
     loadingStartedAt: "2026-10-21T03:00:00Z",
     placed: [a1, a2, b1],
     members: [shipA, shipB],
   });
   Object.assign(v1.ftl, { bookedAt: "2026-10-21T01:00:00Z", bookedBy: DISPATCHER });
-  withWaybill(v1, "GHN-250001");
+  withWaybill(v1, makeWaybill(prefix, SEED_DAY, 1));
   scan(v1, a1);
   scan(v1, c1);
   v1.ftl.pendingUnloads.push({
@@ -86,23 +91,24 @@ export function seedFtlScenario(
     requestedAt: "2026-10-21T03:25:00Z",
   });
 
-  // Xe 2 đã đặt nhưng chưa có mã vận đơn: chưa ký được (BR-23) cho tới khi nhập mã
+  // Xe 2 đã đặt: mã vận đơn do hệ thống cấp lúc đặt, chưa in bộ chứng từ
   const v2 = vehicle(state, 2, warehouseId, "VEHICLE_BOOKED", {
-    ...booked(vtp.carrierId, "51D-678.90", "Trần Văn Xe", "0912 333 444"),
+    ...booked("51D-678.90", "Trần Văn Xe", "0912 333 444"),
     placed: [a3, b2],
     members: [shipA, shipB],
   });
   Object.assign(v2.ftl, { bookedAt: "2026-10-21T01:30:00Z", bookedBy: DISPATCHER });
+  withWaybill(v2, makeWaybill(prefix, SEED_DAY, 2));
 
-  // Xe 3 chưa đặt, chở một đơn không bị chặn: đặt xe → nhập mã vận đơn → bắt đầu xếp → quét → ký
+  // Xe 3 chưa đặt, chở một đơn không bị chặn: đặt xe (hệ thống cấp mã vận đơn) → in bộ chứng từ → xác nhận bàn giao
   const v3 = vehicle(state, 3, warehouseId, "PLANNED", { placed: [d1], members: [shipD] });
   Object.assign(v3.ftl, {
     bookingCancelledAt: "2026-10-21T02:30:00Z",
-    bookingCancelReason: "Hãng báo hết xe trong ngày",
+    bookingCancelReason: "Bên cung cấp xe báo hết xe trong ngày",
   });
 
   vehicle(state, 4, warehouseId, "CANCELLED", {
-    ...booked(ghn.carrierId, "29H-555.66", "Phạm Văn Lái", "0988 777 666"),
+    ...booked("29H-555.66", "Phạm Văn Lái", "0988 777 666"),
     placed: [],
     members: [],
     cancelledAt: "2026-10-21T04:00:00Z",
@@ -127,14 +133,14 @@ export function seedFtlScenario(
   shipB.loadId = v1.loadId;
   shipD.loadId = v3.loadId;
 
-  seedSecondPlan(state, warehouseId, [ghn.carrierId, e, existing]);
+  seedSecondPlan(state, warehouseId, [e, existing]);
 }
 
 /** Kế hoạch thứ hai: một xe chưa tới cửa sổ giao (BR-04) và một xe đã bàn giao có lô để ghi kết quả giao. */
 function seedSecondPlan(
   state: DispatchState,
   warehouseId: string,
-  [carrierId, e, existing]: [string, FtlSeedOrder | undefined, readonly MockShipment[]],
+  [e, existing]: [FtlSeedOrder | undefined, readonly MockShipment[]],
 ): void {
   if (e) {
     const e1 = parcel(e.orderNumber, 1);
@@ -153,7 +159,6 @@ function seedSecondPlan(
   const members = [handed, failed].filter((s): s is MockShipment => !!s);
   const placed = members.flatMap((s) => s.parcels);
   const v6 = vehicle(state, 6, warehouseId, "DISPATCHED", {
-    carrierId,
     vehiclePlate: "51D-904.33",
     driverName: "Trần Văn Tài",
     driverPhone: "0903 111 222",
@@ -171,12 +176,12 @@ function seedSecondPlan(
     bookedAt: "2026-10-20T00:30:00Z",
     bookedBy: DISPATCHER,
   });
-  withWaybill(v6, "GHN-250000", "2026-10-20T00:45:00Z");
+  // Chuyến cũ (trước 04/12/2026) giữ mã vận đơn do bên vận chuyển cấp, dạng cũ
+  withWaybill(v6, "GHN-250000");
   for (const parcelOf of placed) scan(v6, parcelOf, "2026-10-20T02:30:00Z");
   for (const shipment of members) {
     shipment.status = shipment === failed ? "DELIVERY_FAILED" : "HANDED_OVER";
     shipment.handedOverAt = v6.dispatchedAt;
-    shipment.carrierId = carrierId;
     shipment.loadId = v6.loadId;
     shipment.timeline.push({
       status: "HANDED_OVER",

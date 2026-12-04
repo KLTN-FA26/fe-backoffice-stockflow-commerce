@@ -41,7 +41,7 @@ export const FREIGHT_PNL_LABELS = {
     charged: "Thu khách",
     vehicleCost: "Chi phí xe ước tính",
     chargedLessCost: "Thu − chi phí xe ước tính",
-    chargedLessCostNote: "Chưa có chi phí xe thực đã trả hãng",
+    chargedLessCostNote: "Chưa có chi phí xe thực đã trả bên vận chuyển",
     margin: "Chênh lệch so với ngân sách xe",
     marginPercent: "% chênh lệch so với ngân sách",
     orders: (count: string) => `${count} đơn trong kỳ`,

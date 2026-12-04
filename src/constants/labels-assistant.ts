@@ -38,7 +38,7 @@ export const WAITING_ON_LABELS: LabelsOf<typeof WAITING_ON_VALUES> = {
   ACCOUNTANT: "Chờ Kế toán",
   WAREHOUSE: "Chờ kho",
   PRODUCTION: "Chờ sản xuất",
-  CARRIER: "Chờ hãng vận chuyển",
+  CARRIER: "Chờ bên vận chuyển",
   SALES_MANAGER: "Chờ Quản lý bán hàng",
 };
 

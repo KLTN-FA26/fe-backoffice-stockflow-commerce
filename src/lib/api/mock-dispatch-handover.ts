@@ -97,7 +97,6 @@ export function handover(
     if (!isLastVehicleOf(state, load, shipment)) continue;
     shipment.status = "HANDED_OVER";
     shipment.handedOverAt = at;
-    shipment.carrierId = load.carrierId;
     shipment.version += 1;
     shipment.timeline.push({
       status: "HANDED_OVER",

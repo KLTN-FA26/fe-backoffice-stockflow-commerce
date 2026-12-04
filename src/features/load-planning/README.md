@@ -282,7 +282,7 @@ Trang HTML dựng từ API bố cục (`GET load-plans/{id}` + `/layouts`), in b
 lưu PDF từ đó) — không jsPDF. WF4-PDF-PRINT-1118: thêm nút "Tải PDF" (`loading-sheet-api.ts`) tải file do BE sinh
 (`GET load-plans/{id}/vehicles/{seq}/loading-sheet.pdf`, docs 09 §4.2 bước 5); trang in vẫn còn. Nội dung theo báo cáo PDF EasyCargo của dự án gốc.
 
-- Quyền: `fulfillment-load-plans:READ`. Ô hãng / biển số / tài xế lấy từ chuyến của xe (`GET /fulfillment/loads/{id}`,
+- Quyền: `fulfillment-load-plans:READ`. Ô bên vận chuyển / biển số / tài xế lấy từ chuyến của xe (`GET /fulfillment/loads/{id}`,
   `fulfillment-shipments:READ`, `print-booking.ts`); thiếu quyền hoặc lỗi thì để trống, không chặn in.
 - `lib/print-sheet.ts` dựng dữ liệu (đầu phiếu, bảng kê hàng, các bước từ `loading-steps.ts` kèm kiện đã nối với kế hoạch,
   danh sách kiện, ghi chú kiện chưa xếp); `lib/print-capture.ts` chụp ảnh 3D theo lô để thanh tiến độ cập nhật.

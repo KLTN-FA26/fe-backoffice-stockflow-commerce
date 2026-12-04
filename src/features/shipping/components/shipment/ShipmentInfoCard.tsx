@@ -41,7 +41,7 @@ function failureLabel(reason: string): string {
 /**
  * Đầu trang chi tiết lô giao (object page ERP — backoffice-erp-ui B10–B11): mã lô + trạng thái + thao tác (`actions`),
  * khung hồ sơ gồm vòng đời "Sẵn sàng xuất → Đã bàn giao → Đã giao" và tám ô thông tin; lý do thất bại / ghi chú nằm ở
- * chân khung. Kho tra từ mã + tên BE trả cạnh lô, thiếu thì tra danh mục kho; hãng là hãng của xe chở lô.
+ * chân khung. Kho tra từ mã + tên BE trả cạnh lô, thiếu thì tra danh mục kho; bên vận chuyển là bên vận chuyển của xe chở lô.
  */
 export function ShipmentInfoCard({
   data,
@@ -124,7 +124,6 @@ export function ShipmentInfoCard({
           )}
         </ProfileFact>
         <ProfileFact label={F.warehouse}>{warehouse}</ProfileFact>
-        <ProfileFact label={L.carrierCard}>{shipment.carrierName ?? F.carrierNone}</ProfileFact>
         <ProfileFact label={L.onLoad}>
           {shipment.loadId && shipment.loadCode ? (
             <Link

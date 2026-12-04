@@ -11,7 +11,7 @@ import type { CreateReceiptFormValues } from "../types";
 
 const L = RETURN_RECEIPT_LABELS.createDialog;
 
-/** Nguồn hàng về: yêu cầu trả hàng đã duyệt, hoặc lô giao hãng hoàn về (cần quyền đọc lô giao). Hai giá trị hiện sẵn (S01-6). */
+/** Nguồn hàng về: yêu cầu trả hàng đã duyệt, hoặc lô giao bên vận chuyển hoàn về (cần quyền đọc lô giao). Hai giá trị hiện sẵn (S01-6). */
 export function ReceiptSourceTypeField({
   control,
   canReadShipments,

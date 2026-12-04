@@ -27,8 +27,8 @@ function SignatureBox({ title, name }: { title: string; name?: string | null }) 
 }
 
 /**
- * Biên bản bàn giao của xe (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): kho, hãng, xe, mã vận đơn, từng lô với người nhận /
- * kiện, tổng, và ô ký (không thu hộ khi giao — BR-08). Bản để in là PDF từ máy chủ ("Tải PDF"), không còn `window.print()` và
+ * Biên bản bàn giao vận chuyển của xe (docs 09 §3, §4.2 bước 8; NC-5): kho, xe, mã vận đơn (kèm mã QR; PDF in thêm mã vạch), từng
+ * lô với người nhận / kiện, tổng, và hai ô ký: Kho + Tài xế (không còn ô đại diện bên vận chuyển (không thu hộ khi giao — BR-08). Bản để in là PDF từ máy chủ ("Tải PDF"), không còn `window.print()` và
  * không còn bản nháp thiếu kiện (SPEC 04/12/2026).
  */
 export function ManifestDocument({ manifest }: { manifest: Manifest }) {
@@ -44,22 +44,6 @@ export function ManifestDocument({ manifest }: { manifest: Manifest }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <InfoItem label={M.warehouse} value={manifest.warehouseName ?? "—"} />
         <InfoItem label={M.warehouseAddress} value={manifest.warehouseAddress ?? "—"} />
-        <InfoItem
-          label={F.carrier}
-          value={
-            manifest.carrierName
-              ? `${manifest.carrierCode ?? ""} ${manifest.carrierName}`.trim()
-              : "—"
-          }
-        />
-        <InfoItem
-          label={M.carrierContact}
-          value={
-            [manifest.carrierContactName, manifest.carrierContactPhone]
-              .filter(Boolean)
-              .join(" · ") || "—"
-          }
-        />
         <InfoItem label={F.vehiclePlate} value={manifest.vehiclePlate ?? "—"} mono />
         <InfoItem
           label={F.driverName}
@@ -119,7 +103,7 @@ export function ManifestDocument({ manifest }: { manifest: Manifest }) {
         )}
         <div className="grid grid-cols-2 gap-4 pt-2">
           <SignatureBox title={M.warehouseSign} name={manifest.dispatchedByName} />
-          <SignatureBox title={M.carrierSign} name={manifest.carrierRepresentative} />
+          <SignatureBox title={M.driverSign} name={manifest.driverName} />
         </div>
       </div>
     </article>

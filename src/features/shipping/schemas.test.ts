@@ -16,7 +16,7 @@ import {
 import { apiLoad, apiManifest, apiShipment, shipmentRow } from "./__fixtures__/load";
 import { handoverWarningSchema, pendingUnloadSchema } from "./ftl-schemas";
 import { beLoadPageSchema, beLoadSchema, beManifestSchema } from "./load-schemas";
-import { beCarrierSchema, beShipmentPageSchema, beShipmentSchema } from "./schemas";
+import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 
 const page = (items: unknown[]) => ({
   items,
@@ -53,7 +53,7 @@ describe("chuyến xe", () => {
         },
       ]),
     );
-    expect(row.items[0]?.carrierName).toBeUndefined();
+    expect(row.items[0]).not.toHaveProperty("carrierName");
   });
 
   it("thiếu kiểu nguyên thuỷ bắt buộc (version, loaded) hoặc ngày sai định dạng → parse thất bại", () => {
@@ -77,18 +77,21 @@ describe("chuyến xe", () => {
 
   it("biên bản: parse đủ, mã vận đơn và kế hoạch xe tuỳ chọn", () => {
     const manifest = beManifestSchema.parse(apiManifest());
-    expect(manifest).toMatchObject({ waybillNo: "GHN-250001", loadPlanCode: "LP-2026-0001" });
+    expect(manifest).toMatchObject({
+      waybillNo: "SFC-HAN-261021-001-1",
+      loadPlanCode: "LP-2026-0001",
+    });
     expect(beManifestSchema.parse(apiManifest({ waybillNo: undefined })).waybillNo).toBeUndefined();
     expect(manifest.dispatchedAt).toBeUndefined();
     expect(() => beManifestSchema.parse({ ...apiManifest(), printedAt: undefined })).toThrow();
   });
 });
 
-describe("lô giao + hãng", () => {
-  it("danh sách lô: trạng thái lạ → UNKNOWN; hãng và chuyến vắng là bình thường", () => {
+describe("lô giao", () => {
+  it("danh sách lô: trạng thái lạ → UNKNOWN; chuyến vắng là bình thường", () => {
     const parsed = beShipmentPageSchema.parse(page([{ ...shipmentRow(), status: "TELEPORTED" }]));
     expect(parsed.items[0]?.status).toBe("UNKNOWN");
-    expect(parsed.items[0]?.carrierId).toBeUndefined();
+    expect(parsed.items[0]).not.toHaveProperty("carrierId");
     expect(parsed.items[0]?.loadId).toBeUndefined();
   });
 
@@ -113,20 +116,6 @@ describe("lô giao + hãng", () => {
     const load = beLoadSchema.parse(apiLoad({ shipments: [{ ...first, taskId: "t" }] }));
     expect(load.shipments[0]?.taskId).toBe("t");
     expect(beLoadSchema.parse(apiLoad()).shipments[0]?.taskId).toBeUndefined();
-  });
-
-  it("hãng: liên hệ tuỳ chọn, trạng thái lạ → UNKNOWN", () => {
-    const carrier = beCarrierSchema.parse({
-      carrierId: "c",
-      code: "GHN",
-      name: "GHN",
-      status: "RETIRED",
-      version: 1,
-    });
-    expect(carrier.status).toBe("UNKNOWN");
-    expect(carrier.contactName).toBeUndefined();
-    // BE #569: không còn `connection` (kiểu kết nối, khoá, mã dịch vụ) — mọi hãng là hãng ghi tay
-    expect(carrier).not.toHaveProperty("connection");
   });
 });
 

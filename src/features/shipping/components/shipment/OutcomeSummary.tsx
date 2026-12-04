@@ -18,7 +18,7 @@ export function packageSummary(data: Pick<Shipment, "packages" | "shipment">): s
 }
 
 /**
- * Bảng tóm tắt lô trong hộp thoại ghi nhận (artboard "Ghi nhận đã giao" / "Ghi nhận hàng hoàn về kho"): đơn, hãng, chuyến,
+ * Bảng tóm tắt lô trong hộp thoại ghi nhận (artboard "Ghi nhận đã giao" / "Ghi nhận hàng hoàn về kho"): đơn, bên vận chuyển, chuyến,
  * số kiện — để người ghi nhận biết đang xác nhận lô nào. Lấy từ chi tiết lô, không cần dữ liệu mới. Lô đã giao thất bại
  * thì nêu thêm kết quả hiện tại.
  */
@@ -52,10 +52,6 @@ export function OutcomeSummary({
       )}
       <dt className="text-ink-tertiary">{S.summary.order}</dt>
       <dd className={`text-ink-primary ${MONO}`}>{shipment.orderNumber ?? NONE}</dd>
-      <dt className="text-ink-tertiary">{S.summary.carrier}</dt>
-      <dd className="text-ink-primary">
-        {shipment.carrierName ?? UI_LABELS.shipping.field.carrierNone}
-      </dd>
       <dt className="text-ink-tertiary">{S.summary.load}</dt>
       <dd className={`text-ink-primary ${MONO}`}>{shipment.loadCode ?? NONE}</dd>
       <dt className="text-ink-tertiary">{S.summary.packages}</dt>

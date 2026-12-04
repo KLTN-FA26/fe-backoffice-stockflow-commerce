@@ -21,7 +21,7 @@ import type { ShipmentRow } from "@/features/shipping/types";
 export type ShipmentListEmptyState = "none" | "no-shipments" | "no-results" | "invalid-page";
 
 /**
- * State danh sách lô giao — trang, tìm kiếm, trạng thái, kho, hãng nằm trên URL (nuqs), số dòng /
+ * State danh sách lô giao — trang, tìm kiếm, trạng thái, kho nằm trên URL (nuqs), số dòng /
  * trang trong localStorage (state-persistence.md). BE nhận MỘT trạng thái; mặc định lô chờ xuất.
  */
 export function useShipmentListState(canRead: boolean) {
@@ -33,7 +33,6 @@ export function useShipmentListState(canRead: boolean) {
     parseAsStringLiteral(SHIPMENT_STATUS_FILTERS).withDefault(DEFAULT_STATUS_FILTER),
   );
   const [warehouseId, setWarehouseId] = useQueryState("warehouse", parseAsString.withDefault(""));
-  const [carrierId, setCarrierId] = useQueryState("carrier", parseAsString.withDefault(""));
   const debouncedQ = useDebouncedValue(q, 300);
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminShipmentsConfig,
@@ -47,16 +46,14 @@ export function useShipmentListState(canRead: boolean) {
       search: debouncedQ,
       status: status === "ALL" ? undefined : status,
       warehouseId: warehouseId || undefined,
-      carrierId: carrierId || undefined,
     },
     { enabled: canRead },
   );
 
-  const hasFilters =
-    q.trim() !== "" || status !== DEFAULT_STATUS_FILTER || warehouseId !== "" || carrierId !== "";
+  const hasFilters = q.trim() !== "" || status !== DEFAULT_STATUS_FILTER || warehouseId !== "";
   // Empty state theo tham số của dữ liệu đang hiện (search sau debounce)
   const dataFiltered =
-    debouncedQ.trim() !== "" || status !== DEFAULT_STATUS_FILTER || !!warehouseId || !!carrierId;
+    debouncedQ.trim() !== "" || status !== DEFAULT_STATUS_FILTER || !!warehouseId;
   const data = query.data;
   let emptyState: ShipmentListEmptyState = "none";
   if (data && data.totalElements === 0) emptyState = dataFiltered ? "no-results" : "no-shipments";
@@ -93,7 +90,6 @@ export function useShipmentListState(canRead: boolean) {
     void setQ(null);
     void setStatus(null);
     void setWarehouseId(null);
-    void setCarrierId(null);
     void setPage(1);
   };
 
@@ -105,7 +101,6 @@ export function useShipmentListState(canRead: boolean) {
     q,
     status,
     warehouseId,
-    carrierId,
     hasFilters,
     hasColumnConfig,
     visibleColumnCount: config.visibleColumns.length,
@@ -118,7 +113,6 @@ export function useShipmentListState(canRead: boolean) {
       setStatus(SHIPMENT_STATUS_FILTERS.find((known) => known === value) ?? DEFAULT_STATUS_FILTER),
     ),
     setWarehouseId: filter((value: string) => setWarehouseId(value || null)),
-    setCarrierId: filter((value: string) => setCarrierId(value || null)),
     navigateToShipment,
     changePageSize: (pageSize: number) => {
       updateConfig((current) => ({ ...current, pageSize }));

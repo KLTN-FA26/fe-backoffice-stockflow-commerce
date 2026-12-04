@@ -38,7 +38,7 @@ function Code({ href, text }: { href: string | null; text: string | null | undef
 
 /**
  * WF-05 (docs 05 §4.4, 20 §4.4, 17 §4.15): thùng gỡ cách ly cất về cho đơn nào — phiếu nhập hàng hoàn của thùng, đơn,
- * shipment hãng hoàn về hoặc yêu cầu trả hàng, ca giao thất bại. BE đọc từ sổ kho của chính thùng; không có thì ẩn.
+ * shipment bên vận chuyển hoàn về hoặc yêu cầu trả hàng, ca giao thất bại. BE đọc từ sổ kho của chính thùng; không có thì ẩn.
  */
 export function PutawayOriginSection({ origin }: { origin: PutawayReturnOrigin }) {
   return (

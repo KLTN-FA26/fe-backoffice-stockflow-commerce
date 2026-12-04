@@ -125,7 +125,6 @@ function floorOf(warehouse: { id: string; prefix: string; name: string }, rows: 
         loadId: "mock-load-1",
         code: "LD-2026-0019",
         status: "LOADING",
-        carrierName: "Ahamove",
         vehiclePlate: "51C-123.45",
         shipments: 3,
         cartons: 40,

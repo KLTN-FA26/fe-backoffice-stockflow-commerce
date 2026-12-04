@@ -20,7 +20,7 @@ export const orderLineDtoSchema = z.object({
   reservationIds: z.array(z.string()).default([]),
   designSnapshotId: z.string().nullish(),
   designChecksum: z.string().nullish(),
-  /** Số đơn vị nằm trong lô còn ở hãng vận chuyển / khách (BE PR #133, omit khi null). */
+  /** Số đơn vị nằm trong lô còn ở bên vận chuyển / khách (BE PR #133, omit khi null). */
   shippedQuantity: z.number().int().nullish(),
   /** Số đơn vị ở các lô đã giao. */
   deliveredQuantity: z.number().int().nullish(),

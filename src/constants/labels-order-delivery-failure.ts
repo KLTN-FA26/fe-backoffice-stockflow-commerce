@@ -2,9 +2,9 @@
  * Lô hàng hoàn về (WF-05 GH-1, D58; docs 09 §4.3, 17 §4.15 bước 61–67) — BE `DeliveryFailureController` /
  * `DeliveryFailureService` (`feat/wf05-rto-redelivery`).
  *
- * D58 (chốt 01/12): hàng hoàn không do lỗi hãng mở ca `OPEN` ngay khi hãng báo hoàn (`awaitingReceipt`), đơn tạm giữ
+ * D58 (chốt 01/12): hàng hoàn không do lỗi bên vận chuyển mở ca `OPEN` ngay khi bên vận chuyển báo hoàn (`awaitingReceipt`), đơn tạm giữ
  * (`DELIVERY_FAILED`); kho xác nhận phiếu nhập hàng hoàn chỉ nhập hàng, tiền giữ nguyên, khách có N ngày trả lời. Sale quyết
- * trên CÙNG đơn: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt. `LOST` / `DAMAGED` (lỗi hãng) giữ luật cũ: kho nhận hàng là
+ * trên CÙNG đơn: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt. `LOST` / `DAMAGED` (lỗi bên vận chuyển) giữ luật cũ: kho nhận hàng là
  * tất toán, ca đóng `closure = RECORDED_ON_RETURN`. Enum lấy nguyên văn từ BE `DeliveryFailureCase.Status`.
  */
 
@@ -51,7 +51,7 @@ export const DELIVERY_FAILURE_LABELS = {
   /** Mục menu + tiêu đề (ẩn) của trang. */
   title: "Lô hàng hoàn về",
   subtitle:
-    "Các lô hãng mang về. Hàng không do lỗi hãng chờ Sale quyết: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt phần chưa giao.",
+    "Các lô bên vận chuyển mang về. Hàng không do lỗi bên vận chuyển chờ Sale quyết: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt phần chưa giao.",
   statusLabels: {
     OPEN: "Chờ Sale quyết định",
     REDELIVERY: "Đang giao lại",
@@ -69,7 +69,7 @@ export const DELIVERY_FAILURE_LABELS = {
     order: "Đơn hàng",
     receipt: "Phiếu nhận hàng hoàn",
     reason: "Lý do giao thất bại",
-    openedAt: "Hãng báo hoàn lúc",
+    openedAt: "Bên vận chuyển báo hoàn lúc",
     due: "Hạn trả lời",
     mode: "Cách giao lại",
     fee: "Phí giao lại",
@@ -79,7 +79,7 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   emptyAll: {
     title: "Chưa có lô hàng hoàn về",
-    description: "Chưa có lô nào bị hãng báo hoàn.",
+    description: "Chưa có lô nào bị bên vận chuyển báo hoàn.",
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
@@ -123,18 +123,18 @@ export const DELIVERY_FAILURE_LABELS = {
     loading: "Đang tải hồ sơ hàng hoàn về…",
     failed: "Không tải được hồ sơ hàng hoàn về của đơn.",
     none: "Đơn chưa có lô hàng hoàn nào.",
-    /** Đơn giữ vì giao thất bại, có lô hãng báo hoàn mà chưa có ca. */
+    /** Đơn giữ vì giao thất bại, có lô bên vận chuyển báo hoàn mà chưa có ca. */
     uncased:
-      "Có lô hãng đã báo hoàn nhưng chưa có hồ sơ. Nếu khách đồng ý huỷ, có thể chấm dứt phần chưa giao ngay mà không chờ hàng về.",
+      "Có lô bên vận chuyển đã báo hoàn nhưng chưa có hồ sơ. Nếu khách đồng ý huỷ, có thể chấm dứt phần chưa giao ngay mà không chờ hàng về.",
     receipt: (number: string) => `Phiếu ${number}`,
     openedAt: (when: string) => `Nhận về lúc ${when}`,
     decidedAt: (when: string) => `Quyết định lúc ${when}`,
     decidedBy: "Người quyết định",
     releasedBy: "Người cho giao lại",
     decisionNote: "Ghi chú quyết định",
-    failureNote: "Ghi chú của hãng / kho",
+    failureNote: "Ghi chú của bên vận chuyển / kho",
     failedTripFee: "Phí giao lại đã thu",
-    carrierClaim: "Không thu khách — đòi hãng vận chuyển",
+    carrierClaim: "Không thu khách — đòi bên vận chuyển",
     readyForRelease: "Đã giữ đủ hàng — chờ Quản lý kho ra lệnh xuất kho để giao lại",
     units: (units: number, held: number) => `${units} sp về kho · đã giữ lại ${held}`,
     cartons: (count: number) => `${count} thùng`,
@@ -189,26 +189,26 @@ export const DELIVERY_FAILURE_ERROR_MESSAGES = {
     "Lô giao không ở trạng thái cho phép thao tác này (chỉ sửa lô đã giao / giao thất bại). Dữ liệu đã được tải lại.",
   // WF-05 Q-12 (BE-17): đóng phần thất lạc
   ORDER_SHIPMENT_NOT_LOST_CLOSABLE:
-    "Không đóng phần thất lạc được cho lô này: chỉ lô giao thất bại do hãng báo thất lạc, hàng còn nợ khách, mới đóng theo cách này. Dữ liệu đã được tải lại.",
-  ORDER_SHIPMENT_LOSS_EVIDENCE_REQUIRED: "Đính kèm xác nhận thất lạc của hãng vận chuyển.",
+    "Không đóng phần thất lạc được cho lô này: chỉ lô giao thất bại do bên vận chuyển báo thất lạc, hàng còn nợ khách, mới đóng theo cách này. Dữ liệu đã được tải lại.",
+  ORDER_SHIPMENT_LOSS_EVIDENCE_REQUIRED: "Đính kèm xác nhận thất lạc của bên vận chuyển.",
 } as const;
 
 /**
- * "Đóng phần thất lạc" (WF-05 Q-12, BE-17; contract F-5 + PR-0): lô giao thất bại vì hãng báo thất lạc (`LOST`) không
+ * "Đóng phần thất lạc" (WF-05 Q-12, BE-17; contract F-5 + PR-0): lô giao thất bại vì bên vận chuyển báo thất lạc (`LOST`) không
  * bao giờ về kho nên không có phiếu nhận hàng hoàn. Sale (quyền `sales-lost-shipment-closures:APPROVE`) đóng phần hàng
- * của lô kèm tệp xác nhận thất lạc của hãng; tiền tính như hàng hoàn về (Q-2), NGAY lúc duyệt. Gửi hàng mới = đơn mới.
+ * của lô kèm tệp xác nhận thất lạc của bên vận chuyển; tiền tính như hàng hoàn về (Q-2), NGAY lúc duyệt. Gửi hàng mới = đơn mới.
  */
 export const LOST_SHIPMENT_CLOSURE_LABELS = {
   button: "Đóng phần thất lạc",
   title: "Đóng phần thất lạc",
   description: (shipmentLabel: string) =>
-    `${shipmentLabel} bị hãng báo thất lạc, hoặc hãng báo đã hoàn về nhưng hàng không về tới kho. Phần hàng của lô bị đóng khỏi đơn và tiền được tính ngay: trừ đợt của lô này trước, rồi nợ cũ, phần thừa thành số phải hoàn; phần phí vận chuyển tương ứng lô này được miễn. Muốn gửi hàng mới thì tạo đơn mới. Không hoàn tác được.`,
+    `${shipmentLabel} bị bên vận chuyển báo thất lạc, hoặc bên vận chuyển báo đã hoàn về nhưng hàng không về tới kho. Phần hàng của lô bị đóng khỏi đơn và tiền được tính ngay: trừ đợt của lô này trước, rồi nợ cũ, phần thừa thành số phải hoàn; phần phí vận chuyển tương ứng lô này được miễn. Muốn gửi hàng mới thì tạo đơn mới. Không hoàn tác được.`,
   note: "Ghi chú",
   notePlaceholder: "VD: GHN xác nhận mất kiện ngày 20/11, mã khiếu nại 12345",
-  evidence: "Xác nhận thất lạc của hãng",
+  evidence: "Xác nhận thất lạc của bên vận chuyển",
   evidenceHint:
-    "Văn bản hãng xác nhận kiện thất lạc: PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",
-  evidenceRequired: "Đính kèm xác nhận thất lạc của hãng vận chuyển.",
+    "Văn bản bên vận chuyển xác nhận kiện thất lạc: PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",
+  evidenceRequired: "Đính kèm xác nhận thất lạc của bên vận chuyển.",
   noteRequired: "Nhập ghi chú.",
   noteTooLong: "Ghi chú tối đa 1000 ký tự.",
   submit: "Đóng phần thất lạc",

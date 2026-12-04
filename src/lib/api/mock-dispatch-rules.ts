@@ -1,5 +1,5 @@
 /**
- * Mock giao hàng cho hãng — quét kiện lên xe, mã lỗi đúng BE `DispatchService` / `DispatchLoad`: quét theo biên bản
+ * Mock giao hàng cho bên vận chuyển — quét kiện lên xe, mã lỗi đúng BE `DispatchService` / `DispatchLoad`: quét theo biên bản
  * (mỗi mã lỗi một ngữ cảnh), `scanId` replay. Đặt xe / bắt đầu xếp / dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`;
  * bàn giao: `mock-dispatch-handover.ts`; mã vận đơn: `mock-dispatch-waybill.ts`.
  */

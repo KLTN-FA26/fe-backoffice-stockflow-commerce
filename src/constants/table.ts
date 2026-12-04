@@ -111,7 +111,6 @@ export const INVENTORY_ITEM_COLUMNS = {
 export const LOAD_COLUMNS = {
   ACTIONS: "actions",
   PLAN: "plan",
-  CARRIER: "carrier",
   CODE: "code",
   DISPATCHED_AT: "dispatchedAt",
   ORDERS: "orders",
@@ -120,16 +119,6 @@ export const LOAD_COLUMNS = {
   STATUS: "status",
   VEHICLE: "vehicle",
   WAYBILL: "waybill",
-} as const;
-
-/** Cột danh mục hãng vận chuyển (BE `CarrierResponse`). */
-export const CARRIER_COLUMNS = {
-  ACTIONS: "actions",
-  CODE: "code",
-  CONNECTION: "connection",
-  CONTACT: "contact",
-  NAME: "name",
-  STATUS: "status",
 } as const;
 
 /** Cột danh mục kho (BE `WarehouseResponse`). */
@@ -264,7 +253,6 @@ export const LOAD_PLAN_COLUMNS = {
 /** Cột danh sách lô giao (BE `ShipmentRowResponse`). */
 export const SHIPMENT_COLUMNS = {
   ACTIONS: "actions",
-  CARRIER: "carrier",
   CODE: "code",
   LOAD: "load",
   ORDER: "order",

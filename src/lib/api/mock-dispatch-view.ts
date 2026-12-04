@@ -1,6 +1,6 @@
 /**
- * Mock giao hàng cho hãng — dựng response đúng hình dạng BE (`LoadRowResponse`, `LoadResponse`,
- * `ManifestResponse`, `ShipmentRowResponse`, `ShipmentResponse`, `CarrierResponse`). Trường null được
+ * Mock giao hàng cho bên vận chuyển — dựng response đúng hình dạng BE (`LoadRowResponse`, `LoadResponse`,
+ * `ManifestResponse`, `ShipmentRowResponse`, `ShipmentResponse`). Trường null được
  * `ok()` bỏ khỏi JSON như Jackson `non_null`.
  */
 
@@ -15,29 +15,9 @@ import { missingForPack, packView } from "./mock-dispatch-pack";
 import { MOCK_DISPATCHER } from "./mock-dispatch-store";
 import { bookedPriceFields } from "./mock-freight-store";
 
-import type {
-  DispatchState,
-  MockCarrier,
-  MockLoad,
-  MockParcel,
-  MockShipment,
-} from "./mock-dispatch-store";
+import type { DispatchState, MockLoad, MockParcel, MockShipment } from "./mock-dispatch-store";
 
 const round = (value: number) => Math.round(value * 100) / 100;
-
-/** BE `CarrierResponse` (BE #569): mã, tên, liên hệ, điện thoại, trạng thái — không còn `connection`. */
-export const carrierView = (carrier: MockCarrier) => ({
-  carrierId: carrier.carrierId,
-  code: carrier.code,
-  name: carrier.name,
-  contactName: carrier.contactName,
-  contactPhone: carrier.contactPhone,
-  status: carrier.status,
-  version: carrier.version,
-});
-
-const carrierOf = (state: DispatchState, id: string | null) =>
-  state.carriers.find((c) => c.carrierId === id);
 
 /** BE trả mã + tên kho cạnh `warehouseId` (#286) — lấy từ danh mục kho của mock-data. */
 const warehouseRef = (state: DispatchState, warehouseId: string) => {
@@ -59,8 +39,6 @@ export function shipmentRowView(state: DispatchState, shipment: MockShipment) {
     ...warehouseRef(state, shipment.warehouseId),
     status: shipment.status,
     packageCount: shipment.parcels.length,
-    carrierId: shipment.carrierId,
-    carrierName: carrierOf(state, shipment.carrierId)?.name,
     loadId: load?.loadId,
     loadCode: load?.code,
     partial: false,
@@ -109,15 +87,12 @@ const loadedCount = (load: MockLoad, shipment: MockShipment) =>
 
 export function loadRowView(state: DispatchState, load: MockLoad) {
   const members = membersOf(state, load);
-  const carrier = carrierOf(state, load.carrierId);
   return {
     loadId: load.loadId,
     code: load.code,
     warehouseId: load.warehouseId,
     ...warehouseRef(state, load.warehouseId),
     status: load.status,
-    carrierId: load.carrierId,
-    carrierName: carrier?.name,
     vehiclePlate: load.vehiclePlate,
     driverName: load.driverName,
     shipmentCount: members.length,
@@ -145,7 +120,6 @@ export function loadDetailView(
       ? handoverBlocksOf(state, load)
       : []);
   const members = membersOf(state, load);
-  const carrier = carrierOf(state, load.carrierId);
   const expected = members.reduce((sum, s) => sum + parcelsOn(load, s).length, 0);
   const loaded = members.reduce((sum, s) => sum + loadedCount(load, s), 0);
   return {
@@ -154,9 +128,6 @@ export function loadDetailView(
     warehouseId: load.warehouseId,
     ...warehouseRef(state, load.warehouseId),
     status: load.status,
-    carrierId: load.carrierId,
-    carrierCode: carrier?.code,
-    carrierName: carrier?.name,
     vehiclePlate: load.vehiclePlate,
     driverName: load.driverName,
     driverPhone: load.driverPhone,
@@ -217,7 +188,6 @@ const parcelView = (load: MockLoad, parcel: MockParcel) => ({
 
 export function manifestView(state: DispatchState, load: MockLoad) {
   const members = membersOf(state, load);
-  const carrier = carrierOf(state, load.carrierId);
   const warehouse = state.warehouseNames.get(load.warehouseId);
   const dispatched = load.status === "DISPATCHED";
   return {
@@ -225,10 +195,6 @@ export function manifestView(state: DispatchState, load: MockLoad) {
     status: load.status,
     warehouseName: warehouse?.name,
     warehouseAddress: warehouse?.address,
-    carrierCode: carrier?.code,
-    carrierName: carrier?.name,
-    carrierContactName: carrier?.contactName,
-    carrierContactPhone: carrier?.contactPhone,
     vehiclePlate: load.vehiclePlate,
     driverName: load.driverName,
     driverPhone: load.driverPhone,

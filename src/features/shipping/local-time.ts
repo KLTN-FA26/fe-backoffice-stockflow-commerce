@@ -1,6 +1,6 @@
 /**
  * Shipping — đổi giá trị ô ngày giờ (`DateTimePicker`, `yyyy-MM-ddTHH:mm`, giờ Việt Nam UTC+7 — docs: múi giờ
- * Asia/Ho_Chi_Minh) sang Instant ISO UTC của BE. Dùng cho thời điểm giao (`deliveredAt`) và thời điểm hãng báo mốc hành
+ * Asia/Ho_Chi_Minh) sang Instant ISO UTC của BE. Dùng cho thời điểm giao (`deliveredAt`) và thời điểm bên vận chuyển báo mốc hành
  * trình (`reportedAt`). Pure — không gọi mạng.
  */
 

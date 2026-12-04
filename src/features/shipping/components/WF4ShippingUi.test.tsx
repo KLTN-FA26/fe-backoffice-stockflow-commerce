@@ -9,15 +9,12 @@ import {
   FTL_ID,
   blockedOrder,
   ftlLoad,
-  ftlRow,
   packPrintedLoad,
   plannedLoad,
 } from "../__fixtures__/ftl-load";
 import { loadShipment, parcel } from "../__fixtures__/load";
 import {
-  CARRIERS,
   SHIPPING_ACTORS as ACTORS,
-  bePage,
   mockShippingApi,
   renderShippingScreen,
 } from "../__fixtures__/render";
@@ -90,17 +87,17 @@ describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () =
     await ready();
     const print = await screen.findByRole("button", { name: L.pack.printPack });
     expect(print).toBeDisabled();
-    expect(screen.getByRole("button", { name: L.pack.missing.waybill })).toBeInTheDocument();
+    // Mã vận đơn do hệ thống cấp (NC-2): dòng thiếu chỉ là chữ, không có nút nhập
+    expect(screen.getAllByText(L.pack.missing.waybill).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: L.pack.missing.waybill })).not.toBeInTheDocument();
   });
 });
 
-describe("S17-5: thẻ Đặt xe với hãng (khai báo tay, BE #569)", () => {
-  it("xe đã đặt: tên hãng (mã ở chú thích, không lặp), biển số, tài xế, giá chưa VAT; không có 'Đặt xe tự động', 'Chờ hãng cập nhật' hay đơn ở hãng; một nút chính", async () => {
+describe("S17-5: thẻ Đặt xe (khai báo tay, không hãng — NC-1)", () => {
+  it("xe đã đặt: biển số, tài xế, giá chưa VAT, ghi chú; không có hãng, 'Đặt xe tự động', 'Chờ bên vận chuyển cập nhật' hay đơn ở bên vận chuyển; một nút chính", async () => {
     renderLoad(
       ftlLoad({
-        carrierId: "car-ahm",
-        carrierCode: "AHAMOVE",
-        carrierName: "Ahamove",
+        bookingNote: "Giao trước 9h",
         vehiclePlate: "51C-628.14",
         driverName: "Lê Văn Xế",
         bookedPrice: 1_900_000,
@@ -109,16 +106,15 @@ describe("S17-5: thẻ Đặt xe với hãng (khai báo tay, BE #569)", () => {
     await ready();
     const card = screen.getByRole("heading", { name: F.booking.title }).closest("section");
     const inside = within(card as HTMLElement);
-    // Tên hãng, không "AHAMOVE Ahamove"
-    expect(screen.queryByText("AHAMOVE Ahamove")).not.toBeInTheDocument();
-    expect(inside.getByText("Ahamove")).toHaveAttribute("title", "AHAMOVE");
+    expect(screen.queryByText(/Ahamove|Hãng/i)).not.toBeInTheDocument();
+    expect(inside.getByText("Giao trước 9h")).toBeInTheDocument();
     expect(inside.getByText("51C-628.14")).toBeInTheDocument();
     expect(inside.getByText("Lê Văn Xế")).toBeInTheDocument();
     expect(inside.getByText(FB.bookedPrice)).toBeInTheDocument();
     expect(inside.getByText(/1\.900\.000/)).toBeInTheDocument();
     for (const gone of [
       /Đặt xe tự động/,
-      /Chờ hãng cập nhật/,
+      /Chờ bên vận chuyển cập nhật/,
       /Nhập khi ký bàn giao/,
       /Cách đặt xe/,
     ]) {
@@ -150,73 +146,21 @@ describe("S17-5: thẻ Đặt xe với hãng (khai báo tay, BE #569)", () => {
 });
 
 describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
-  it("chỉ một hãng đang dùng → chọn sẵn, không phải mở danh sách", async () => {
+  it("không có ô chọn hãng và không gọi danh mục hãng; chỉ ra form khai báo tay: giá, biển số, tài xế, SĐT, ghi chú; không giờ hẹn, thứ tự điểm giao, bảng giá, ngân sách chuyến", async () => {
     const user = userEvent.setup();
-    renderLoad(plannedLoad(), {
-      get: { "/fulfillment/carriers": () => bePage([CARRIERS[0]]) },
-    });
+    const { get } = renderLoad(plannedLoad());
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("combobox")).toHaveTextContent("Giao Hàng Nhanh");
-    // VC-11: hãng không có API → còn thiếu giá đã thoả thuận; có giá là gửi được, không phải chọn hãng
-    await user.type(
-      await within(dialog).findByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
-      "1900000",
-    );
-    await waitFor(() =>
-      expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeEnabled(),
-    );
-  });
-
-  it("nhiều hãng: không chọn sẵn; hãng dùng gần nhất của kho nằm đầu danh sách", async () => {
-    const user = userEvent.setup();
-    renderLoad(plannedLoad(), {
-      get: {
-        "/fulfillment/loads": () =>
-          bePage([
-            ftlRow({
-              loadId: "old",
-              status: "DISPATCHED",
-              carrierId: "car-ghn",
-              dispatchedAt: "2026-11-10T03:00:00Z",
-            }),
-            ftlRow({
-              loadId: "recent",
-              status: "DISPATCHED",
-              carrierId: "car-vtp",
-              dispatchedAt: "2026-11-24T03:00:00Z",
-            }),
-          ]),
-      },
-    });
-    await user.click(await screen.findByRole("button", { name: BOOK }));
-    const dialog = await screen.findByRole("dialog");
-    const trigger = within(dialog).getByRole("combobox");
-    expect(trigger).not.toHaveTextContent("Viettel Post");
-    await user.click(trigger);
-    await waitFor(() =>
-      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-        "Viettel Post",
-        "Giao Hàng Nhanh",
-        "Ahamove",
-      ]),
-    );
-  });
-
-  it("chọn Ahamove cũng chỉ ra form khai báo tay: giá, biển số, tài xế, mã vận đơn; không giờ hẹn, thứ tự điểm giao, bảng giá hãng, ngân sách chuyến", async () => {
-    const user = userEvent.setup();
-    renderLoad(plannedLoad());
-    await user.click(await screen.findByRole("button", { name: BOOK }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: /Ahamove/ }));
     expect(
       await within(dialog).findByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
     ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(get.mock.calls.some(([url]) => String(url).includes("carrier"))).toBe(false);
     for (const label of [
       F.bookDialog.vehiclePlate,
       F.bookDialog.driverName,
-      F.bookDialog.waybillNo,
+      F.bookDialog.driverPhone,
+      F.bookDialog.note,
     ]) {
       expect(within(dialog).getByLabelText(label, { exact: false })).toBeInTheDocument();
     }
@@ -225,15 +169,41 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
       /Thứ tự điểm giao/,
       /Giá tham khảo/,
       /Ngân sách chuyến/,
+      /Hãng/,
     ]) {
       expect(within(dialog).queryByText(gone)).not.toBeInTheDocument();
     }
+    expect(within(dialog).queryByLabelText(/Mã vận đơn/)).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
+  });
+
+  it("đủ bốn ô bắt buộc thì Lưu mở; thiếu giá vẫn khoá (VC-11)", async () => {
+    const user = userEvent.setup();
+    renderLoad(plannedLoad());
+    await user.click(await screen.findByRole("button", { name: BOOK }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false }),
+      "51C-1",
+    );
+    await user.type(within(dialog).getByLabelText(F.bookDialog.driverName, { exact: false }), "An");
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false }),
+      "0903",
+    );
+    expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /Giá xe đã thoả thuận/ }),
+      "1900000",
+    );
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeEnabled(),
+    );
   });
 });
 
 describe("S18-4: hộp 'Xe đã bàn giao'", () => {
-  it("một câu 'Đã bàn giao N kiện cho <hãng>', nút Xem biên bản và Đóng", async () => {
+  it("một câu 'Đã bàn giao N kiện lên xe <biển số>', nút Xem biên bản và Đóng", async () => {
     const user = userEvent.setup();
     const full = packPrintedLoad({
       shipments: [
@@ -258,7 +228,7 @@ describe("S18-4: hộp 'Xe đã bàn giao'", () => {
     await user.click(within(dialog).getByRole("button", { name: L.pack.confirm }));
     const result = await screen.findByRole("dialog", { name: new RegExp(F.handover.doneTitle) });
     expect(
-      within(result).getByText(F.handover.doneSummary(2, "Giao Hàng Nhanh")),
+      within(result).getByText(F.handover.doneSummary(2, "xe 51C-628.14")),
     ).toBeInTheDocument();
     // "Đã bàn giao" không lặp ba lần như trước: tiêu đề + câu tóm tắt + trạng thái lô
     expect(within(result).getByRole("link", { name: L.handover.done.manifest })).toHaveAttribute(

@@ -1,7 +1,7 @@
 /**
  * Giữ hoàn tất đơn (WF-05 GH-2) — BE `OrderCompletionHoldController` / `OrderCompletionHolds`.
  *
- * Sale tạm dừng việc hệ thống tự hoàn tất đơn (chạy đêm) trong lúc xác minh một lần giao với hãng. Đơn GIỮ NGUYÊN trạng
+ * Sale tạm dừng việc hệ thống tự hoàn tất đơn (chạy đêm) trong lúc xác minh một lần giao với bên vận chuyển. Đơn GIỮ NGUYÊN trạng
  * thái và các lô khác vẫn chạy — khác "Giữ đơn" (ON_HOLD, docs 17 §4.9). Mỗi đơn có tối đa một lần giữ đang mở; gỡ giữ
  * phải ghi kết quả xác minh. Enum lấy nguyên văn từ BE `CompletionHoldReason`.
  */
@@ -26,7 +26,7 @@ export const COMPLETION_HOLD_LABELS = {
     heldHint:
       "Hệ thống sẽ không tự hoàn tất đơn cho tới khi gỡ giữ. Trạng thái đơn và các lô giao khác không bị ảnh hưởng.",
     notHeld:
-      "Đơn không bị giữ hoàn tất. Giữ khi cần xác minh một lần giao với hãng trước khi đơn tự hoàn tất.",
+      "Đơn không bị giữ hoàn tất. Giữ khi cần xác minh một lần giao với bên vận chuyển trước khi đơn tự hoàn tất.",
     reason: "Lý do",
     note: "Ghi chú",
     heldAt: "Giữ lúc",
@@ -43,7 +43,7 @@ export const COMPLETION_HOLD_LABELS = {
     reasonPlaceholder: "Chọn lý do",
     note: "Ghi chú",
     noteHintOther: "Bắt buộc khi chọn “Lý do khác”.",
-    notePlaceholder: "VD: Khách báo chưa nhận được thùng nào, đang xác minh với hãng",
+    notePlaceholder: "VD: Khách báo chưa nhận được thùng nào, đang xác minh với bên vận chuyển",
     submit: "Giữ hoàn tất",
     success: "Đã giữ hoàn tất đơn",
     failedTitle: "Không giữ hoàn tất được",
@@ -54,7 +54,7 @@ export const COMPLETION_HOLD_LABELS = {
     description: (orderNumber: string) =>
       `Ghi lại kết quả xác minh. Lần chạy đêm kế tiếp sẽ hoàn tất đơn ${orderNumber} nếu mọi điều kiện khác đã đủ.`,
     note: "Kết quả xác minh",
-    notePlaceholder: "VD: Hãng xác nhận đã giao, khách đã nhận đủ hàng",
+    notePlaceholder: "VD: Bên vận chuyển xác nhận đã giao, khách đã nhận đủ hàng",
     submit: "Gỡ giữ",
     success: "Đã gỡ giữ hoàn tất",
     failedTitle: "Không gỡ giữ hoàn tất được",

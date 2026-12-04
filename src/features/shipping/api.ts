@@ -4,7 +4,7 @@
  * `fulfillment-dispatch:UPDATE`. Đặt xe, tài xế, mốc hành trình ở `ftl-api.ts`; bộ chứng từ, biên bản PDF / Excel, Thử quét,
  * gỡ lô khỏi xe ở `handover-docs-api.ts`; mã vận đơn ở `waybill-api.ts`.
  *
- *   GET  /fulfillment/loads?warehouseId&status&carrierId&search&page&size   → PageResponse<LoadRow>
+ *   GET  /fulfillment/loads?warehouseId&status&search&page&size   → PageResponse<LoadRow>
  *   GET  /fulfillment/loads/{id}            → Load (các lô, kiện, kiện nào đã lên xe, `version`)
  *   GET  /fulfillment/loads/{id}/manifest   → Manifest (biên bản để in)
  *   POST /fulfillment/loads/{id}/handover {version, printId, confirmedDocuments, note?} (SPEC 04/12/2026 — không quét,
@@ -33,7 +33,6 @@ export interface ListLoadParams extends ListQueryParams {
   warehouseId?: string;
   /** BE nhận MỘT trạng thái. */
   status?: LoadStatus;
-  carrierId?: string;
   /** So khớp mã chuyến / biển số xe / mã kế hoạch xếp xe. */
   search?: string;
 }
@@ -48,7 +47,6 @@ export async function listLoads(
       size: params.size ?? PAGE_SIZE.md,
       warehouseId: params.warehouseId || undefined,
       status: params.status || undefined,
-      carrierId: params.carrierId || undefined,
       search: params.search?.trim() || undefined,
     },
     signal,
@@ -61,7 +59,7 @@ export async function getLoad(id: string, signal?: AbortSignal): Promise<Load> {
   return beLoadSchema.parse(data);
 }
 
-/** Biên bản để in (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): chuyến, hãng, xe, mã vận đơn, lô, người nhận, kiện. */
+/** Biên bản để in (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): chuyến, xe, mã vận đơn (kèm mã vạch), lô, người nhận, kiện. */
 export async function getManifest(id: string, signal?: AbortSignal): Promise<Manifest> {
   const { data } = await api.get<unknown>(`${loadPath(id)}/manifest`, { signal });
   return beManifestSchema.parse(data);

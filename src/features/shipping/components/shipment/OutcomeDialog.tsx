@@ -36,7 +36,7 @@ interface OutcomeDialogProps {
 }
 
 /**
- * Ghi nhận kết quả hãng báo lại (docs 09 §4.3, BR-02): đã giao (kèm thời điểm giao hãng báo — ngày lập hoá đơn nháp — và
+ * Ghi nhận kết quả bên vận chuyển báo lại (docs 09 §4.3, BR-02): đã giao (kèm thời điểm giao bên vận chuyển báo — ngày lập hoá đơn nháp — và
  * bắt buộc 1–5 file bằng chứng, ✅ chốt lại 04/12/2026) / giao thất bại (bắt buộc lý do; "Lý do khác" bắt buộc ghi chú) /
  * hàng hoàn về kho. Ghi chú chỉ nhân viên xem. Mỗi lần ghi nhận lưu người thực hiện và thời điểm (BE).
  */

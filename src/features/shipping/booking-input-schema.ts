@@ -1,6 +1,6 @@
 /**
- * Shipping — form đặt xe (BE `BookingRequest`, docs 09 §4.2 bước 6; giá đặt xe VC-11), tách khỏi `input-schemas.ts`.
- * Backend phải re-check mọi rule dưới đây.
+ * Shipping — form đặt xe (BE `BookingRequest`, docs 09 §4.2 bước 6; giá đặt xe VC-11; quyết định NC-1, 04/12/2026), tách khỏi
+ * `input-schemas.ts`. Backend phải re-check mọi rule dưới đây.
  */
 
 import { z } from "zod";
@@ -9,30 +9,24 @@ import { SHIPPING_FIELD_MESSAGES as MSG, SHIPPING_LIMITS as L } from "@/constant
 import { FREIGHT_FIELD_MESSAGES as FREIGHT_MSG } from "@/constants/labels-freight";
 import { FREIGHT_PRICE_MAX_DIGITS } from "@/constants/numbers";
 
-import { optionalText, PRINTABLE_ASCII } from "./input-schemas";
+import { optionalText } from "./input-schemas";
 
-/** Ô mã vận đơn tuỳ chọn (lúc đặt xe): rỗng → vắng; có thì phải đúng dạng. */
-const optionalWaybillNo = z
-  .string()
-  .trim()
-  .max(L.waybillNoMax, MSG.waybillInvalid)
-  .refine((value) => value === "" || PRINTABLE_ASCII.test(value), MSG.waybillInvalid)
-  .optional()
-  .transform((value) => value || undefined);
+/** Ô bắt buộc: cắt khoảng trắng, rỗng → báo `message`, quá dài → "Quá dài" (BE `@NotBlank @Size`). */
+const requiredText = (max: number, message: string) =>
+  z.string().trim().min(1, message).max(max, MSG.tooLong);
 
 /**
- * Ghi nhận đặt xe của một xe trong kế hoạch (BE `BookingRequest`, docs 09 §4.2 bước 6): kho đặt xe ngoài hệ thống rồi
- * khai báo tay. Hãng bắt buộc; giá đã thoả thuận CHƯA VAT bắt buộc (VC-11, Q8: số VND nguyên ≥ 0, ≤ 13 chữ số); biển số,
- * tài xế và mã vận đơn "nếu đã có" — có thể bổ sung sau (nhập tay, file) nhưng phải có mã vận đơn trước khi ký (BR-23).
- * Đặt lại khi còn VEHICLE_BOOKED = thay thông tin cũ.
+ * Ghi nhận đặt xe của một xe trong kế hoạch (BE `BookingRequest`): kho đặt xe ngoài hệ thống rồi khai báo — KHÔNG chọn bên vận chuyển
+ * (NC-1). Biển số, tên tài xế, SĐT tài xế và giá đã thoả thuận CHƯA VAT (VC-11, Q8: số VND nguyên ≥ 0, ≤ 13 chữ số) đều bắt
+ * buộc; ghi chú tuỳ chọn. Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2) nên không có ô nhập. Đặt lại khi còn VEHICLE_BOOKED =
+ * thay thông tin cũ.
  */
 export const bookingInputSchema = z
   .object({
-    carrierId: z.string().min(1, MSG.carrierRequired),
-    vehiclePlate: optionalText(L.vehiclePlateMax),
-    driverName: optionalText(L.driverNameMax),
-    driverPhone: optionalText(L.driverPhoneMax),
-    waybillNo: optionalWaybillNo,
+    vehiclePlate: requiredText(L.vehiclePlateMax, MSG.vehiclePlateRequired),
+    driverName: requiredText(L.driverNameMax, MSG.driverNameRequiredShort),
+    driverPhone: requiredText(L.driverPhoneMax, MSG.driverPhoneRequired),
+    note: optionalText(L.noteMax),
     // Chuỗi chữ số của `MoneyInput`; rỗng → vắng → báo bắt buộc bên dưới
     agreedPrice: z
       .string()

@@ -305,7 +305,7 @@ function ReadinessSection({
   // lời có thể là hoá đơn mới, hay bản giảm của hoá đơn phần phí đã phát hành — mở đúng hoá đơn BE trả)
   const canDrawUp = useCan(EINVOICE_PERMISSIONS.create);
   const [drawingFor, setDrawingFor] = useState<string | null>(null);
-  // BE-45 (settlement 9e98660b): REFUND_CLOSE còn là nhánh đóng của đơn RETURNED / PARTIALLY_FULFILLED mà hãng chở hàng
+  // BE-45 (settlement 9e98660b): REFUND_CLOSE còn là nhánh đóng của đơn RETURNED / PARTIALLY_FULFILLED mà bên vận chuyển chở hàng
   // về hoặc làm thất lạc — đơn đó đóng khi không còn gì phải hoàn, không phải "sau hoàn tiền"
   const carrierEnded =
     readiness.branch === "REFUND_CLOSE" &&

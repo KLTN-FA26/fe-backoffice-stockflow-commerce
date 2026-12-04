@@ -208,7 +208,7 @@ const settlementDtoSchema = z.object({
   feeOwed: z.number(),
   feeItemId: z.string().nullish(),
   settledAt: z.string(),
-  /** WF-05 Q-2 (BE G2): lô hãng hoàn về / thất lạc mà lần tính này đóng (`SHIPMENT_RETURNED`); null với loại khác. */
+  /** WF-05 Q-2 (BE G2): lô bên vận chuyển hoàn về / thất lạc mà lần tính này đóng (`SHIPMENT_RETURNED`); null với loại khác. */
   shipmentId: z.string().nullish(),
   /**
    * WF-05 Q-19 (BE G2 follow-up): phần của `closed` là phí vận chuyển được miễn, đồng nguyên. SHIPMENT_RETURNED: phí theo

@@ -1,7 +1,7 @@
 /**
  * `requestId` của lần mở chuyến, nhớ trong sessionStorage (BE `OpenLoadRequest.requestId`): bấm lại sau
  * lỗi mạng / mất phản hồi gửi CÙNG id nên BE trả đúng chuyến đã mở thay vì mở chuyến thứ hai (kể cả hai
- * yêu cầu cùng lúc). Id gắn với nội dung ý định (kho, hãng, các lô, biển số, tài xế): đổi nội dung thì
+ * yêu cầu cùng lúc). Id gắn với nội dung ý định (kho, bên vận chuyển, các lô, biển số, tài xế): đổi nội dung thì
  * sinh id mới — dùng lại id cũ cho nội dung khác sẽ nhận về chuyến CŨ. Id bỏ đi khi mở chuyến thành công.
  */
 
@@ -41,7 +41,6 @@ function readStored(): StoredRequest | undefined {
 /** Dấu vân tay của ý định mở chuyến — cùng nội dung (kể cả thứ tự lô khác) cho cùng chuỗi. */
 export function openLoadFingerprint(intent: {
   warehouseId: string;
-  carrierId: string;
   shipmentIds?: readonly string[];
   vehiclePlate?: string;
   driverName?: string;
@@ -49,7 +48,6 @@ export function openLoadFingerprint(intent: {
 }): string {
   return JSON.stringify([
     intent.warehouseId,
-    intent.carrierId,
     [...(intent.shipmentIds ?? [])].sort(),
     intent.vehiclePlate ?? "",
     intent.driverName ?? "",

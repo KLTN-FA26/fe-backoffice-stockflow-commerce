@@ -1,71 +1,34 @@
 /**
- * Nhãn của mã vận đơn theo chuyến, đặt xe qua API hãng, cảnh báo / chặn bàn giao và danh mục hãng
- * (docs 09 §4.1, §4.2 bước 6–8, §4.4, BR-18, BR-23–25, BR-29; docs 17 BR-28 / BR-29; BE `LoadWaybillController`,
- * `WaybillImportController`, `CarrierController`, `DispatchController`).
+ * Nhãn của mã vận đơn theo chuyến (hệ thống tự cấp lúc đặt xe, chỉ đọc — NC-2), nhập đặt xe hàng loạt từ file, cảnh báo /
+ * chặn bàn giao (docs 09 §4.2 bước 6–8, §4.4, BR-18, BR-24–25, BR-29; docs 17 BR-28 / BR-29; BE `LoadWaybillController`,
+ * `WaybillImportController`, `DispatchController`).
  */
 
 import { SHIPPING_LIMITS } from "./numbers";
 
 export const SHIPPING_WAYBILL_LABELS = {
-  /* ── Thẻ mã vận đơn trên chuyến ─────────────────────────────────── */
+  /* ── Thẻ mã vận đơn trên chuyến (chỉ đọc: hệ thống cấp lúc đặt xe) ─── */
   card: {
     title: "Mã vận đơn",
-    number: "Mã vận đơn của hãng",
-    missing: "Chưa có mã vận đơn — bắt buộc phải có trước khi ký bàn giao.",
-    missingHint:
-      "Nhập tay ở đây khi hãng đã cấp mã, hoặc nhập hàng loạt từ file. Mã vận đơn không trùng giữa các chuyến của cùng một hãng.",
-    notBooked: "Đặt xe với hãng trước, rồi mới nhập được mã vận đơn.",
-    record: "Nhập mã vận đơn",
-    edit: "Sửa mã vận đơn",
-    correct: "Sửa mã vận đơn (sau khi rời kho)",
-    importLink: "Nhập từ file",
-    history: "Lịch sử mã vận đơn",
-    historyEmpty: "Chưa có thay đổi nào.",
-    historyLoadFailed: "Không tải được lịch sử mã vận đơn.",
-    historyWhen: "Thời điểm",
-    historyOld: "Mã cũ",
-    historyNew: "Mã mới",
-    historySource: "Nguồn",
-    historyWho: "Người đổi",
-    historyReason: "Lý do",
-    historyRemoved: "đã xoá cùng đặt xe",
-    historyCarrier: "Hãng báo (webhook cũ)",
-    source: {
-      MANUAL: "Nhập tay",
-      FILE: "Nhập từ file",
-      // Chỉ còn ở lịch sử cũ (BE #569 bỏ tích hợp hãng, giữ hằng lịch sử)
-      WEBHOOK: "Hãng báo (lịch sử cũ)",
-      API: "API đặt xe (lịch sử cũ)",
-      UNKNOWN: "Không rõ",
-    },
+    number: "Mã vận đơn",
+    hint: "Hệ thống tự cấp khi đặt xe, không sửa được; in dạng mã vạch trên biên bản bàn giao.",
+    missing: "Chưa có mã vận đơn — mã được cấp khi ghi nhận đặt xe.",
+    importLink: "Đặt xe hàng loạt từ file",
   },
-  dialog: {
-    title: "Nhập mã vận đơn",
-    correctionTitle: "Sửa mã vận đơn sau khi rời kho",
-    description:
-      "Mã vận đơn do hãng cấp cho chuyến này. Biển số, tài xế nhập kèm nếu đã biết; để trống thì giữ nguyên.",
-    correctionDescription:
-      "Chuyến đã rời kho: chỉ đổi được mã vận đơn (biển số và tài xế đã nằm trên biên bản hai bên ký), bắt buộc nêu lý do, mọi lần sửa được lưu lịch sử.",
-    waybillNo: "Mã vận đơn",
-    waybillNoHint: `1–${SHIPPING_LIMITS.waybillNoMax} ký tự, không có khoảng trắng.`,
-    reason: "Lý do sửa",
-    submit: "Lưu mã vận đơn",
-    correctionSubmit: "Lưu thay đổi",
-  },
-  /* ── Nhập hàng loạt từ file (BE WaybillImportController) ─────────── */
+  /* ── Đặt xe hàng loạt từ file (BE WaybillImportController) ──────── */
   import: {
-    title: "Nhập mã vận đơn từ file",
+    title: "Đặt xe hàng loạt từ file",
     description:
-      "Điền mã vận đơn (kèm biển số, tài xế nếu có) cho nhiều chuyến một lần theo file mẫu của hệ thống. Hệ thống kiểm từng dòng trước; chỉ các dòng hợp lệ được áp dụng.",
+      "Ghi nhận đặt xe cho nhiều chuyến một lần theo file mẫu của hệ thống: mã chuyến, biển số, tài xế, điện thoại tài xế, giá chưa VAT. Hệ thống kiểm từng dòng trước; chỉ các dòng hợp lệ được áp dụng và hệ thống tự cấp mã vận đơn cho từng chuyến.",
     back: "Danh sách chuyến xe",
     template: "Tải file mẫu",
-    templateFileName: "waybill-import-template.csv",
+    templateFileName: "booking-import-template.csv",
     templateFailed: "Không tải được file mẫu — thử lại sau.",
-    warehouseLabel: "Kho nhập mã vận đơn",
+    warehouseLabel: "Kho đặt xe",
     warehousePlaceholder: "Chọn kho",
     warehouseRequired: "Chọn kho trước, rồi chọn file — chỉ các chuyến của kho này được nhập.",
     fileLabel: "Chọn file (CSV hoặc Excel .xlsx theo file mẫu)",
-    fileHint: `File CSV hoặc Excel (.xlsx), tối đa ${SHIPPING_LIMITS.waybillImportMaxRows} dòng dữ liệu, dung lượng không quá 1 MB. Cột theo thứ tự: mã chuyến, mã vận đơn, biển số, tên tài xế, điện thoại tài xế; hệ thống đọc sheet đầu tiên, dòng đầu là tiêu đề.`,
+    fileHint: `File CSV hoặc Excel (.xlsx), tối đa ${SHIPPING_LIMITS.waybillImportMaxRows} dòng dữ liệu, dung lượng không quá 1 MB. Cột theo thứ tự: mã chuyến, biển số, tên tài xế, điện thoại tài xế, giá đã thoả thuận chưa VAT (số VND nguyên); hệ thống đọc sheet đầu tiên, dòng đầu là tiêu đề.`,
     fileTooLarge: "File quá lớn (tối đa 1 MB).",
     fileWrongType: "Chỉ nhận file CSV hoặc Excel (.xlsx) theo file mẫu.",
     preview: "Xem trước",
@@ -77,38 +40,41 @@ export const SHIPPING_WAYBILL_LABELS = {
     waybillNo: "Mã vận đơn",
     plate: "Biển số",
     driver: "Tài xế",
+    price: "Giá chưa VAT",
     outcomeHeader: "Kết quả",
     overwriteHeader: "Ghi đè",
     overwriteConfirm: "Ghi đè",
     overwriteHint:
-      "Chuyến đã có mã vận đơn khác: tick “Ghi đè” ở các dòng bạn xác nhận thay mã cũ, dòng không tick sẽ không được áp dụng.",
+      "Chuyến đã đặt xe: tick “Ghi đè” ở các dòng bạn xác nhận thay thông tin đặt xe cũ, dòng không tick sẽ không được áp dụng.",
     outcome: {
-      NEW: "Mới",
-      OVERWRITE: "Sẽ ghi đè mã cũ",
+      NEW: "Đặt xe mới",
+      OVERWRITE: "Sẽ ghi đè thông tin đặt xe cũ",
       SAME: "Không đổi",
       ERROR: "Lỗi",
       UNKNOWN: "Không rõ",
     },
     problem: {
-      MISSING_FIELDS: "Thiếu mã chuyến hoặc mã vận đơn.",
-      INVALID_WAYBILL: "Mã vận đơn không hợp lệ (1–64 ký tự, không khoảng trắng).",
+      MISSING_FIELDS: "Thiếu mã chuyến, biển số, tài xế, điện thoại hoặc giá.",
       INVALID_VEHICLE_DETAILS: "Biển số hoặc thông tin tài xế không hợp lệ.",
+      INVALID_PRICE: "Giá không hợp lệ (số VND nguyên, chưa VAT).",
       LOAD_NOT_FOUND: "Không có chuyến nào mang mã này.",
       LOAD_OUT_OF_SCOPE: "Chuyến không thuộc kho đã chọn (hoặc kho bạn không phụ trách).",
       LOAD_REPEATED: "Mã chuyến này đã có ở dòng khác trong file.",
-      LOAD_NOT_BOOKED: "Chuyến chưa ghi nhận đặt xe (chưa có hãng).",
       LOAD_CANCELLED: "Chuyến đã huỷ.",
-      LOAD_LEFT: "Chuyến đã rời kho — sửa mã trên màn chuyến (quản lý kho, kèm lý do).",
-      // Chỉ còn ở lần nhập cũ (BE #569 bỏ đặt xe qua API hãng)
-      WAYBILL_FROM_CARRIER_API: "Lần nhập cũ: hãng từng đặt xe qua API, mã vận đơn do hãng cấp.",
-      DUPLICATE_IN_FILE: "Mã vận đơn này đã có ở dòng khác trong file.",
-      DUPLICATE_IN_CARRIER: "Mã vận đơn này đã dùng cho chuyến khác của cùng hãng",
-      OVERWRITE_NOT_CONFIRMED: "Chuyến đã có mã khác — chưa được xác nhận ghi đè.",
+      LOAD_LEFT: "Chuyến đã rời kho — không đặt xe lại được.",
+      LOAD_LOADING: "Chuyến đang xếp hàng — không đặt xe lại được.",
+      PLAN_NOT_CONFIRMED: "Kế hoạch xếp xe của chuyến chưa được xác nhận.",
+      OVERWRITE_NOT_CONFIRMED: "Chuyến đã đặt xe — chưa được xác nhận ghi đè.",
+      // Chỉ còn ở lần nhập cũ (trước 04/12/2026: file nhập mã vận đơn của bên vận chuyển)
+      INVALID_WAYBILL: "Lần nhập cũ: mã vận đơn không hợp lệ.",
+      LOAD_NOT_BOOKED: "Lần nhập cũ: chuyến chưa ghi nhận đặt xe.",
+      DUPLICATE_IN_FILE: "Lần nhập cũ: mã vận đơn đã có ở dòng khác trong file.",
+      DUPLICATE_IN_CARRIER: "Lần nhập cũ: mã vận đơn đã dùng cho chuyến khác.",
+      WAYBILL_FROM_CARRIER_API: "Lần nhập cũ: mã vận đơn do bên vận chuyển cấp.",
       UNKNOWN: "Dòng không áp dụng được.",
     },
-    heldBy: "chuyến",
-    apply: "Nhập các dòng hợp lệ",
-    applying: "Đang nhập…",
+    apply: "Đặt xe các dòng hợp lệ",
+    applying: "Đang đặt xe…",
     resultTitle: "Đã nhập file",
     resultSummary: (applied: number, rejected: number) =>
       `${applied} dòng đã áp dụng, ${rejected} dòng không áp dụng`,
@@ -116,7 +82,7 @@ export const SHIPPING_WAYBILL_LABELS = {
       "File đã được lưu làm file vận đơn của các chuyến được áp dụng. Dòng lỗi giữ lại ở bảng dưới kèm lý do — sửa file rồi nhập lại.",
     another: "Nhập file khác",
     noApplicable: "Không có dòng nào áp dụng được — sửa file rồi chọn lại.",
-    noPermission: "Bạn chưa được cấp quyền nhập mã vận đơn từ file.",
+    noPermission: "Bạn chưa được cấp quyền đặt xe từ file.",
   },
   /* ── Cảnh báo khi bắt đầu xếp + chặn khi ký (09 §4.2 bước 7–8, BR-04, BR-18) ── */
   warnings: {
@@ -142,76 +108,8 @@ export const SHIPPING_WAYBILL_LABELS = {
     /** Đường dẫn tới màn xử lý lý do (chỉ hiện khi người dùng có quyền vào màn đó). */
     linkCollectPayment: "Mở đợt thanh toán của đơn",
   },
-  missingWaybill: {
-    title: "Chuyến chưa có mã vận đơn",
-    description: "Cần mã vận đơn của hãng trước khi hai bên ký bàn giao.",
-    enter: "Nhập mã vận đơn",
-  },
-  /* ── Danh mục hãng vận chuyển ────────────────────────────────────── */
-  carriers: {
-    title: "Hãng vận chuyển",
-    subtitle:
-      "Danh mục hãng để chọn khi ghi nhận đặt xe. Hãng ngừng dùng không nhận chuyến mới; đặt xe và nhận mã vận đơn, mốc hành trình, kết quả giao với hãng đều làm ngoài hệ thống.",
-    searchPlaceholder: "Tìm theo mã hoặc tên hãng",
-    searchScope: "Mã, tên hãng",
-    statusFilter: "Trạng thái",
-    all: "Tất cả",
-    clearFilters: "Xoá bộ lọc",
-    listCaption: "hãng",
-    refetching: "Đang tải lại danh mục hãng",
-    create: "Thêm hãng",
-    /** Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1). */
-    createAria: "Tạo mới hãng vận chuyển",
-    createTooltip: "Thêm hãng vận chuyển",
-    createDenied: "Bạn không có quyền thêm hãng vận chuyển.",
-    summarySearch: "Tìm kiếm chính",
-    edit: "Sửa",
-    empty: {
-      noDataTitle: "Chưa có hãng vận chuyển",
-      noDataDescription: "Thêm hãng đầu tiên để ghi nhận đặt xe cho các chuyến.",
-      noDataDescriptionReadOnly: "Quản lý kho sẽ thêm hãng vận chuyển vào danh mục.",
-      noResultsDescription: "Không có hãng nào khớp từ khoá hoặc bộ lọc hiện tại.",
-    },
-    column: {
-      code: "Mã hãng",
-      name: "Tên hãng",
-      contact: "Liên hệ",
-      status: "Trạng thái",
-      actions: "Thao tác",
-    },
-    status: { ACTIVE: "Đang dùng", INACTIVE: "Ngừng dùng", UNKNOWN: "Không rõ" },
-    form: {
-      createTitle: "Thêm hãng vận chuyển",
-      editTitle: "Sửa hãng vận chuyển",
-      code: "Mã hãng",
-      codeHint: `${SHIPPING_LIMITS.carrierCodeMin}–${SHIPPING_LIMITS.carrierCodeMax} ký tự; tự in hoa.`,
-      name: "Tên hãng",
-      contactName: "Người liên hệ",
-      contactPhone: "Điện thoại liên hệ",
-      status: "Trạng thái",
-      create: "Thêm hãng",
-      save: "Lưu thay đổi",
-      stale: "Hãng vừa được cập nhật ở nơi khác — đã tải lại danh mục, kiểm tra rồi lưu lại.",
-    },
-  },
 } as const;
 
 export const SHIPPING_WAYBILL_TOAST_MESSAGES = {
-  waybillRecorded: "Đã lưu mã vận đơn",
-  waybillCorrected: "Đã sửa mã vận đơn",
-  waybillImported: "Đã nhập mã vận đơn từ file",
-  carrierCreated: "Đã thêm hãng vận chuyển",
-  carrierUpdated: "Đã lưu hãng vận chuyển",
-} as const;
-
-/**
- * Lỗi từng ô do BE trả (`fieldErrors`) → câu tiếng Việt theo tên ô; câu gốc của BE là tiếng Anh nên không hiện.
- * Khoá là tên ô của `CarrierRequest` (BE #569: mã, tên, liên hệ, điện thoại, trạng thái).
- */
-export const CARRIER_FIELD_ERROR_MESSAGES = {
-  code: "Mã hãng không hợp lệ",
-  name: "Tên hãng không hợp lệ",
-  contactName: "Người liên hệ không hợp lệ",
-  contactPhone: "Điện thoại liên hệ không hợp lệ",
-  status: "Trạng thái không hợp lệ",
+  waybillImported: "Đã đặt xe từ file",
 } as const;

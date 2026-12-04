@@ -20,7 +20,7 @@ const MISSING = UI_LABELS.shipping.pack.missing;
 
 export type LoadNextStepActor = keyof typeof N.actors;
 /** Hộp thoại / hành động mà nút của dải mở (cùng bộ với `LoadDialogKind` của màn chuyến). */
-export type LoadStepDialog = "book" | "driver" | "waybill" | "handover" | "milestone";
+export type LoadStepDialog = "book" | "driver" | "handover" | "milestone";
 
 export type LoadNextStepAction =
   | { kind: "dialog"; dialog: LoadStepDialog; label: string; disabledReason?: string }
@@ -72,8 +72,7 @@ function fixAction(
     // Biển số sửa ở hộp thoại đặt xe ("Sửa thông tin đặt xe")
     if (item === "plate" && hasLoadAction(actions, "book"))
       return { kind: "dialog", dialog: "book", label: N.enterPlate };
-    if (item === "waybill" && hasLoadAction(actions, "recordWaybill"))
-      return { kind: "dialog", dialog: "waybill", label: N.enterWaybill };
+    // Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2): không có việc nhập tay để sửa thiếu sót này
     if (item === "reprint") {
       // Trang chuyến không có phiên bản thùng để in lại → trạm đóng gói của đơn (như dòng "In lại" ở bảng kiện)
       const task = load.shipments.find(

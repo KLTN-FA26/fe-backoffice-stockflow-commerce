@@ -19,7 +19,7 @@ const L = UI_LABELS.shipping.load;
 const D = L.disabledReason;
 const P = UI_LABELS.shipping.pack;
 
-/** Dòng "Thiếu …" bấm được: mở đúng hộp thoại sửa thiếu sót (tài xế, đặt xe sửa biển số, mã vận đơn). */
+/** Dòng "Thiếu …" bấm được: mở đúng hộp thoại sửa thiếu sót (tài xế, đặt xe sửa biển số). */
 function FixLine({ text, onClick }: { text: string; onClick?: () => void }) {
   if (!onClick) return <li>{text}</li>;
   return (
@@ -40,7 +40,7 @@ function FixLine({ text, onClick }: { text: string; onClick?: () => void }) {
 /**
  * Trạng thái bộ chứng từ + lý do chưa bàn giao được, nói ngay dưới nút (R7; docs 09 BR-18 — tất cả hoặc không; SPEC
  * 04/12/2026 §6.2): `Đã in <lúc> · <người>` khi bộ còn khớp chuyến; các dòng `Thiếu tên tài xế` / `Thiếu biển số` / `Thiếu mã
- * vận đơn` (bấm mở hộp thoại sửa) / `Còn k thùng cần in lại nhãn` / `Chưa in bộ chứng từ` / `Chuyến đã đổi — in lại`; từng đơn
+ * vận đơn` (bấm mở hộp thoại sửa; mã vận đơn do hệ thống cấp nên chỉ là chữ) / `Còn k thùng cần in lại nhãn` / `Chưa in bộ chứng từ` / `Chuyến đã đổi — in lại`; từng đơn
  * chưa được phép đi kèm ai xử lý và liên kết tới đợt thu / lịch giao. Hết chặn thì dòng biến mất.
  */
 export function HandoverMissing({
@@ -92,13 +92,8 @@ export function HandoverMissing({
                     />
                   );
                 case "waybill":
-                  return (
-                    <FixLine
-                      key="waybill"
-                      text={P.missing.waybill}
-                      onClick={onOpen && (() => onOpen("waybill"))}
-                    />
-                  );
+                  // Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2): không có hộp thoại nhập để sửa
+                  return <li key="waybill">{P.missing.waybill}</li>;
                 case "reprint": {
                   const text =
                     blocker.count > 0 ? P.missing.reprint(blocker.count) : P.missing.reprintUnknown;

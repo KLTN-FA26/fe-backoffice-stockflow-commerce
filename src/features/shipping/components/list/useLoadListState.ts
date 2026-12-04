@@ -13,7 +13,7 @@ import type { LoadRow } from "@/features/shipping/types";
 
 export type LoadListEmptyState = "none" | "no-loads" | "no-results" | "invalid-page";
 
-/** State danh sách chuyến xe — trang, tìm kiếm, trạng thái, kho, hãng trên URL; số dòng / trang ở localStorage. */
+/** State danh sách chuyến xe — trang, tìm kiếm, trạng thái, kho trên URL; số dòng / trang ở localStorage. */
 export function useLoadListState(canRead: boolean) {
   const router = useRouter();
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
@@ -23,7 +23,6 @@ export function useLoadListState(canRead: boolean) {
     parseAsStringLiteral(LOAD_STATUS_FILTERS).withDefault("ALL"),
   );
   const [warehouseId, setWarehouseId] = useQueryState("warehouse", parseAsString.withDefault(""));
-  const [carrierId, setCarrierId] = useQueryState("carrier", parseAsString.withDefault(""));
   const debouncedQ = useDebouncedValue(q, 300);
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminLoadsConfig,
@@ -37,14 +36,13 @@ export function useLoadListState(canRead: boolean) {
       search: debouncedQ,
       status: status === "ALL" ? undefined : status,
       warehouseId: warehouseId || undefined,
-      carrierId: carrierId || undefined,
     },
     { enabled: canRead },
   );
 
-  const hasFilters = q.trim() !== "" || status !== "ALL" || warehouseId !== "" || carrierId !== "";
+  const hasFilters = q.trim() !== "" || status !== "ALL" || warehouseId !== "";
   // Empty state theo tham số của dữ liệu đang hiện (search sau debounce)
-  const dataFiltered = debouncedQ.trim() !== "" || status !== "ALL" || !!warehouseId || !!carrierId;
+  const dataFiltered = debouncedQ.trim() !== "" || status !== "ALL" || !!warehouseId;
   const data = query.data;
   let emptyState: LoadListEmptyState = "none";
   if (data && data.totalElements === 0) emptyState = dataFiltered ? "no-results" : "no-loads";
@@ -69,7 +67,6 @@ export function useLoadListState(canRead: boolean) {
     q,
     status,
     warehouseId,
-    carrierId,
     hasFilters,
     emptyState,
     setPage: (value: number) => void setPage(value),
@@ -78,7 +75,6 @@ export function useLoadListState(canRead: boolean) {
       setStatus(LOAD_STATUS_FILTERS.find((known) => known === value) ?? "ALL"),
     ),
     setWarehouseId: filter((value: string) => setWarehouseId(value || null)),
-    setCarrierId: filter((value: string) => setCarrierId(value || null)),
     navigateToLoad,
     changePageSize: (pageSize: number) => {
       updateConfig((current) => ({ ...current, pageSize }));
@@ -88,7 +84,6 @@ export function useLoadListState(canRead: boolean) {
       void setQ(null);
       void setStatus(null);
       void setWarehouseId(null);
-      void setCarrierId(null);
       void setPage(1);
     },
   };

@@ -1,64 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beWaybillChangeSchema,
-  beWaybillHistorySchema,
   beWaybillImportLineSchema,
   beWaybillImportPageSchema,
   beWaybillImportSchema,
 } from "./waybill-schemas";
-
-const change = {
-  oldWaybillNo: "GHN-1",
-  newWaybillNo: "GHN-2",
-  source: "MANUAL",
-  changedBy: "u1",
-  changedByName: "Quản lý kho",
-  changedAt: "2026-11-10T03:00:00Z",
-  reason: "Nhập nhầm",
-};
-
-describe("beWaybillChangeSchema — lịch sử đổi mã vận đơn", () => {
-  it("parse đủ trường", () => {
-    expect(beWaybillChangeSchema.parse(change)).toMatchObject({
-      oldWaybillNo: "GHN-1",
-      newWaybillNo: "GHN-2",
-      source: "MANUAL",
-      reason: "Nhập nhầm",
-    });
-  });
-
-  it("BE bỏ null: lần đặt đầu không có mã cũ, webhook không có người đổi, đặt xe huỷ không có mã mới", () => {
-    const first = beWaybillChangeSchema.parse({
-      newWaybillNo: "GHN-1",
-      source: "WEBHOOK",
-      changedAt: "2026-11-10T03:00:00Z",
-    });
-    expect(first.oldWaybillNo).toBeUndefined();
-    expect(first.changedBy).toBeUndefined();
-    expect(first.reason).toBeUndefined();
-    const cleared = beWaybillChangeSchema.parse({
-      oldWaybillNo: "GHN-1",
-      source: "API",
-      changedAt: "2026-11-10T03:00:00Z",
-    });
-    expect(cleared.newWaybillNo).toBeUndefined();
-  });
-
-  it("nguồn lạ → UNKNOWN; thời điểm sai định dạng hoặc thiếu → lỗi", () => {
-    expect(beWaybillChangeSchema.parse({ ...change, source: "CARRIER_PIGEON" }).source).toBe(
-      "UNKNOWN",
-    );
-    expect(() => beWaybillChangeSchema.parse({ ...change, changedAt: "hôm qua" })).toThrow();
-    const { changedAt: _changedAt, ...missing } = change;
-    expect(() => beWaybillChangeSchema.parse(missing)).toThrow();
-  });
-
-  it("lịch sử là mảng các lần đổi", () => {
-    expect(beWaybillHistorySchema.parse([change, change])).toHaveLength(2);
-    expect(beWaybillHistorySchema.parse([])).toEqual([]);
-  });
-});
 
 describe("beWaybillImportLineSchema — một dòng của file", () => {
   it("parse dòng hợp lệ; ô trống của file vắng hết", () => {
@@ -68,16 +14,34 @@ describe("beWaybillImportLineSchema — một dòng của file", () => {
     expect(line.problem).toBeUndefined();
   });
 
-  it("dòng lỗi: lý do + chuyến đang giữ mã; lý do / kết quả lạ → UNKNOWN", () => {
+  it("dòng là một lần đặt xe: biển số, tài xế, SĐT, giá và mã vận đơn hệ thống đã cấp; dòng lỗi mang lý do; lý do / kết quả lạ → UNKNOWN", () => {
+    const booked = beWaybillImportLineSchema.parse({
+      line: 2,
+      loadCode: "LD-1",
+      waybillNo: "SFC-HAN-261204-007-7",
+      vehiclePlate: "51C-1",
+      driverName: "An",
+      driverPhone: "0903",
+      agreedPrice: "1.500.000",
+      outcome: "NEW",
+    });
+    expect(booked).toMatchObject({ agreedPrice: "1.500.000", waybillNo: "SFC-HAN-261204-007-7" });
     const line = beWaybillImportLineSchema.parse({
       line: 3,
       loadCode: "LD-1",
-      waybillNo: "GHN-1",
       outcome: "ERROR",
-      problem: "DUPLICATE_IN_CARRIER",
-      holderCode: "LD-9",
+      problem: "INVALID_PRICE",
     });
-    expect(line).toMatchObject({ problem: "DUPLICATE_IN_CARRIER", holderCode: "LD-9" });
+    expect(line).toMatchObject({ problem: "INVALID_PRICE" });
+    expect(line).not.toHaveProperty("holderCode");
+    // Lần nhập cũ (trước 04/12/2026) còn lý do của file mã vận đơn
+    expect(
+      beWaybillImportLineSchema.parse({
+        line: 5,
+        outcome: "ERROR",
+        problem: "DUPLICATE_IN_CARRIER",
+      }).problem,
+    ).toBe("DUPLICATE_IN_CARRIER");
     const strange = beWaybillImportLineSchema.parse({
       line: 4,
       outcome: "MAYBE",
@@ -99,7 +63,7 @@ describe("beWaybillImportSchema — xem trước / kết quả nhập", () => {
     rowsApplied: 1,
     rowsRejected: 1,
     lines: [
-      { line: 2, outcome: "NEW", loadCode: "LD-1", waybillNo: "GHN-1" },
+      { line: 2, outcome: "NEW", loadCode: "LD-1", agreedPrice: "1000000" },
       { line: 3, outcome: "ERROR", problem: "LOAD_NOT_FOUND" },
     ],
   };
@@ -115,11 +79,11 @@ describe("beWaybillImportSchema — xem trước / kết quả nhập", () => {
     const parsed = beWaybillImportSchema.parse({
       ...preview,
       importId: "imp-1",
-      fileName: "waybills.csv",
+      fileName: "dat-xe.csv",
       uploadedBy: "u1",
       uploadedAt: "2026-11-10T03:00:00Z",
     });
-    expect(parsed).toMatchObject({ importId: "imp-1", fileName: "waybills.csv" });
+    expect(parsed).toMatchObject({ importId: "imp-1", fileName: "dat-xe.csv" });
   });
 
   it("thiếu số dòng hoặc mảng dòng → lỗi", () => {

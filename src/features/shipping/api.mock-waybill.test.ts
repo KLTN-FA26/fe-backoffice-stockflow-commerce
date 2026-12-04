@@ -1,29 +1,25 @@
 /**
- * Contract mock mã vận đơn theo chuyến, nhập file và danh mục hãng (BE `LoadWaybillController`, `WaybillImportController`,
- * `CarrierController`; docs 09 §4.1, §4.4, BR-23–25, BR-29): chạy handler mock thật qua `resolveMockRoute`, parse bằng schema FE.
+ * Contract mock đặt xe hàng loạt từ file và mã vận đơn do hệ thống cấp (BE `WaybillImportController`, `DispatchController`;
+ * docs 09 §4.4, BR-25; NC-1, NC-2, 04/12/2026): chạy handler mock thật qua `resolveMockRoute`, parse bằng schema FE. Không còn
+ * `PUT /loads/{id}/waybill`, lịch sử mã, danh mục hãng.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
 } from "@/constants";
 import { resolveMockRoute } from "@/lib/api/mock-adapter";
 import { resetDispatchMockStore } from "@/lib/api/mock-dispatch-store";
+import { luhnDigit } from "@/lib/api/mock-dispatch-waybill-number";
+import { freightMock } from "@/lib/api/mock-freight-store";
 import { registerDispatchMockRoutes } from "@/lib/api/mock-routes-dispatch";
 import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import { beLoadSchema } from "./load-schemas";
-import { beCarrierPageSchema, beCarrierSchema } from "./schemas";
-import {
-  beImportWarehousesSchema,
-  beWaybillHistorySchema,
-  beWaybillImportSchema,
-} from "./waybill-schemas";
+import { beLoadPageSchema, beLoadSchema } from "./load-schemas";
+import { beImportWarehousesSchema, beWaybillImportSchema } from "./waybill-schemas";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -44,10 +40,7 @@ async function call(method: string, url: string, data?: unknown, params?: unknow
 
 const DISPATCH = FULFILLMENT_DISPATCH_PERMISSIONS.update;
 const IMPORT = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS;
-const CORRECTION = FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS.update;
-const CARRIERS_UPDATE = FULFILLMENT_CARRIER_PERMISSIONS.update;
 const STAFF: PermissionCode[] = [DISPATCH, IMPORT.read, IMPORT.create];
-const MANAGER: PermissionCode[] = [...STAFF, CORRECTION, CARRIERS_UPDATE];
 
 function actAs(grants: readonly PermissionCode[]) {
   MOCK_USER_GRANTS["u-test"] = grants;
@@ -68,15 +61,15 @@ function actAs(grants: readonly PermissionCode[]) {
 
 const LOADS = "/fulfillment/loads";
 const IMPORTS = "/fulfillment/waybill-imports";
-const CARRIERS = "/fulfillment/carriers";
 // Seed `mock-dispatch-ftl-store.ts`
 const PLANNED = "LD-2026-F003";
-const BOOKED_VTP = "LD-2026-F002";
-const LOADING_GHN = "LD-2026-F001";
+const BOOKED = "LD-2026-F002";
+const LOADING = "LD-2026-F001";
 const CANCELLED = "LD-2026-F004";
+const OTHER_PLANNED = "LD-2026-F005";
 const DISPATCHED = "LD-2026-F006";
-const GHN = "CAR-GHN";
-const AHAMOVE = "carrier-ahamove";
+/** Mã hệ thống cấp: `SFC-<mã kho>-<YYMMDD>-<3 số>-<số kiểm tra>`. */
+const SYSTEM_WAYBILL = /^SFC-[A-Z0-9]+-\d{6}-\d{3}-\d$/;
 
 interface ErrorBody {
   errorCode?: string;
@@ -86,156 +79,126 @@ const errorBody = (res: { data: unknown }) => res.data as ErrorBody;
 const errorCode = (res: { data: unknown }) => errorBody(res).errorCode;
 const errorField = (res: { data: unknown }) => errorBody(res).fieldErrors?.[0]?.field;
 
-const putWaybill = (id: string, body: Record<string, unknown>) =>
-  call("PUT", `${LOADS}/${id}/waybill`, body);
 const readLoad = async (id: string) =>
   beLoadSchema.parse((await call("GET", `${LOADS}/${id}`)).data);
-const history = async (id: string) =>
-  beWaybillHistorySchema.parse((await call("GET", `${LOADS}/${id}/waybill-history`)).data);
 const book = (id: string, body: Record<string, unknown>) =>
   call("POST", `${LOADS}/${id}/booking`, body);
+const GOOD = {
+  vehiclePlate: "51C-999.99",
+  driverName: "Nguyễn Văn A",
+  driverPhone: "0901 000 111",
+  agreedPrice: 1_500_000,
+};
 
 beforeEach(() => {
   resetDispatchMockStore();
-  actAs(MANAGER);
+  freightMock.booked.clear();
+  actAs(STAFF);
 });
 
-describe("mock PUT /loads/{id}/waybill — nhập tay mã vận đơn", () => {
-  it("xe đã đặt chưa có mã: lưu mã + biển số + tài xế, lịch sử MANUAL; gửi lại y hệt không đổi gì; chỉ đổi biển số không ghi lịch sử", async () => {
-    const before = await readLoad(BOOKED_VTP);
+describe("mock POST /loads/{id}/booking — không hãng, hệ thống cấp mã vận đơn (NC-1, NC-2)", () => {
+  it("đặt xe chưa đặt: lưu biển số, tài xế, SĐT, ghi chú; cấp mã vận đơn đúng dạng và số kiểm tra Luhn; trả loại xe + thùng xe của kế hoạch", async () => {
+    const before = await readLoad(PLANNED);
     expect(before.waybillNo).toBeUndefined();
-    const body = {
-      waybillNo: "VTP-0001",
-      vehiclePlate: "51D-111.11",
+    const res = await book(PLANNED, { ...GOOD, note: "Cổng 2" });
+    expect(res.status).toBe(200);
+    const saved = beLoadSchema.parse(res.data);
+    expect(saved).toMatchObject({
+      status: "VEHICLE_BOOKED",
+      vehiclePlate: "51C-999.99",
       driverName: "Nguyễn Văn A",
       driverPhone: "0901 000 111",
-    };
-    const saved = beLoadSchema.parse((await putWaybill(BOOKED_VTP, body)).data);
-    expect(saved).toMatchObject({ ...body, status: "VEHICLE_BOOKED" });
-    expect(saved.version).toBe(before.version + 1);
-    const entries = await history(BOOKED_VTP);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ newWaybillNo: "VTP-0001", source: "MANUAL" });
-    expect(entries[0]?.oldWaybillNo).toBeUndefined();
-
-    const again = beLoadSchema.parse((await putWaybill(BOOKED_VTP, body)).data);
-    expect(again.version).toBe(saved.version);
-    expect(await history(BOOKED_VTP)).toHaveLength(1);
-
-    const plateOnly = beLoadSchema.parse(
-      (await putWaybill(BOOKED_VTP, { waybillNo: "VTP-0001", vehiclePlate: "51D-222.22" })).data,
-    );
-    expect(plateOnly).toMatchObject({ waybillNo: "VTP-0001", vehiclePlate: "51D-222.22" });
-    // Cột không gửi giữ nguyên
-    expect(plateOnly.driverName).toBe("Nguyễn Văn A");
-    expect(await history(BOOKED_VTP)).toHaveLength(1);
-    // Đổi mã khi chuyến chưa rời kho: lịch sử có mã cũ → mới, không cần lý do
-    await putWaybill(BOOKED_VTP, { waybillNo: "VTP-0002" });
-    expect((await history(BOOKED_VTP)).at(-1)).toMatchObject({
-      oldWaybillNo: "VTP-0001",
-      newWaybillNo: "VTP-0002",
+      bookingNote: "Cổng 2",
+      bookedPrice: 1_500_000,
     });
+    expect(saved.waybillNo).toMatch(SYSTEM_WAYBILL);
+    const parts = (saved.waybillNo ?? "").split("-");
+    expect(luhnDigit(`${parts[2]}${parts[3]}`)).toBe(Number(parts[4]));
+    expect(saved.vehicle).toMatchObject({
+      typeCode: "TRUCK-1T25",
+      boxLengthMm: 3100,
+      boxWidthMm: 1600,
+      boxHeightMm: 1600,
+      maxPayloadKg: 1250,
+    });
+    expect(JSON.stringify(res.data)).not.toMatch(/carrier(Id|Name|Code)/);
   });
 
-  it("chưa đặt xe hoặc đã huỷ → 409 INVALID_LOAD_TRANSITION; mã không hợp lệ → 400 nêu ô waybillNo; không có chuyến → 404", async () => {
-    for (const id of [PLANNED, CANCELLED]) {
-      const refused = await putWaybill(id, { waybillNo: "GHN-1" });
-      expect(refused.status).toBe(409);
-      expect(errorCode(refused)).toBe("INVALID_LOAD_TRANSITION");
-    }
-    for (const waybillNo of ["", "GHN 1", "GHN\t1", "x".repeat(65)]) {
-      const refused = await putWaybill(LOADING_GHN, { waybillNo });
-      expect(refused.status, JSON.stringify(waybillNo)).toBe(400);
-      expect(errorCode(refused)).toBe("VALIDATION_FAILED");
-      expect(errorField(refused)).toBe("waybillNo");
-    }
-    expect((await readLoad(LOADING_GHN)).waybillNo).toBe("GHN-250001");
-    expect((await putWaybill("LD-NOPE", { waybillNo: "X-1" })).status).toBe(404);
-  });
+  it("đặt lại khi còn VEHICLE_BOOKED giữ nguyên mã; huỷ đặt xe xoá mã, đặt lại cấp mã MỚI (số thứ tự không lùi)", async () => {
+    const first = beLoadSchema.parse((await book(PLANNED, GOOD)).data);
+    const again = beLoadSchema.parse(
+      (await book(PLANNED, { ...GOOD, vehiclePlate: "51C-111.11" })).data,
+    );
+    expect(again.waybillNo).toBe(first.waybillNo);
+    expect(again.vehiclePlate).toBe("51C-111.11");
 
-  it("trùng mã trong cùng hãng → 409 WAYBILL_DUPLICATE (BR-23); chính chuyến đang giữ mã gửi lại thì không trùng", async () => {
-    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1", agreedPrice: 1 });
-    const dup = await putWaybill(PLANNED, { waybillNo: "GHN-250001" });
-    expect(dup.status).toBe(409);
-    expect(errorCode(dup)).toBe("WAYBILL_DUPLICATE");
+    const cancelled = await call("POST", `${LOADS}/${PLANNED}/booking-cancellation`, {
+      reason: "Đổi xe",
+    });
+    expect(beLoadSchema.parse(cancelled.data)).toMatchObject({ status: "PLANNED" });
     expect((await readLoad(PLANNED)).waybillNo).toBeUndefined();
-    expect((await putWaybill(LOADING_GHN, { waybillNo: "GHN-250001" })).status).toBe(200);
-    // Chuyến đã huỷ giải phóng mã của nó
-    const state = await import("@/lib/api/mock-dispatch-store").then((m) => m.getDispatchState());
-    const held = state.loads.get(LOADING_GHN);
-    if (held) held.status = "CANCELLED";
-    expect((await putWaybill(PLANNED, { waybillNo: "GHN-250001" })).status).toBe(200);
+    const second = beLoadSchema.parse((await book(PLANNED, GOOD)).data);
+    expect(second.waybillNo).toMatch(SYSTEM_WAYBILL);
+    expect(second.waybillNo).not.toBe(first.waybillNo);
   });
 
-  it("Ahamove là hãng thường (BE #569): nhập tay mã vận đơn được, lịch sử ghi nguồn MANUAL", async () => {
-    await book(PLANNED, { carrierId: AHAMOVE, agreedPrice: 1_000_000 });
-    const saved = await putWaybill(PLANNED, { waybillNo: "TAY-1" });
-    expect(saved.status).toBe(200);
-    const entries = await history(PLANNED);
-    expect(entries.map((e) => e.source)).toEqual(["MANUAL"]);
-    expect(entries[0]?.newWaybillNo).toBe("TAY-1");
+  it("hai chuyến cùng kho cùng ngày: số thứ tự tăng dần, mã không trùng", async () => {
+    const [a, b] = [
+      beLoadSchema.parse((await book(PLANNED, GOOD)).data),
+      beLoadSchema.parse((await book(OTHER_PLANNED, GOOD)).data),
+    ];
+    expect(a.waybillNo).not.toBe(b.waybillNo);
+    const seq = (no?: string | null) => Number((no ?? "").split("-")[3]);
+    expect(seq(b.waybillNo)).toBe(seq(a.waybillNo) + 1);
   });
 
-  it("sau khi rời kho là SỬA mã (BR-24): cần fulfillment-waybill-corrections:UPDATE + lý do, không đổi biển số / tài xế, lưu lịch sử kèm lý do", async () => {
-    const left = await readLoad(DISPATCHED);
-    expect(left).toMatchObject({ status: "DISPATCHED", waybillNo: "GHN-250000" });
-    // Nhân viên kho (chỉ dispatch) và người chỉ có quyền sửa nhưng không có dispatch đều bị chặn
-    actAs([DISPATCH]);
-    expect(
-      await putWaybill(DISPATCHED, { waybillNo: "GHN-FIX-1", reason: "Nhập nhầm" }),
-    ).toMatchObject({
-      status: 403,
-    });
-    actAs([CORRECTION]);
-    expect(
-      (await putWaybill(DISPATCHED, { waybillNo: "GHN-FIX-1", reason: "Nhập nhầm" })).status,
-    ).toBe(403);
+  it.each([
+    ["vehiclePlate", { vehiclePlate: "" }],
+    ["driverName", { driverName: " " }],
+    ["driverPhone", { driverPhone: "" }],
+    ["agreedPrice", { agreedPrice: undefined }],
+    ["agreedPrice", { agreedPrice: -1 }],
+    ["note", { note: "x".repeat(501) }],
+  ])("thiếu / sai %s → 400 VALIDATION_FAILED nêu đúng ô", async (field, patch) => {
+    const res = await book(PLANNED, { ...GOOD, ...patch });
+    expect(res.status).toBe(400);
+    expect(errorCode(res)).toBe("VALIDATION_FAILED");
+    expect(errorField(res)).toBe(field);
+    expect((await readLoad(PLANNED)).status).toBe("PLANNED");
+  });
 
-    actAs([DISPATCH, CORRECTION]);
-    const noReason = await putWaybill(DISPATCHED, { waybillNo: "GHN-FIX-1" });
-    expect(noReason.status).toBe(400);
-    expect(errorField(noReason)).toBe("reason");
-    const withPlate = await putWaybill(DISPATCHED, {
-      waybillNo: "GHN-FIX-1",
-      vehiclePlate: "51D-000.00",
-      reason: "Nhập nhầm",
-    });
-    expect(withPlate.status).toBe(400);
-    expect(errorField(withPlate)).toBe("vehiclePlate");
-    expect(
-      (await putWaybill(DISPATCHED, { waybillNo: "GHN-250001", reason: "Nhập nhầm" })).status,
-    ).toBe(409);
-    expect((await readLoad(DISPATCHED)).waybillNo).toBe("GHN-250000");
+  it("carrierId gửi thừa (client cũ) bị bỏ qua; chuyến đã đang xếp / đã rời kho / đã huỷ → 409 INVALID_LOAD_TRANSITION", async () => {
+    const res = await book(PLANNED, { ...GOOD, carrierId: "car-x" });
+    expect(res.status).toBe(200);
+    for (const id of [LOADING, DISPATCHED, CANCELLED]) {
+      const refused = await book(id, GOOD);
+      expect(refused.status, id).toBe(409);
+      expect(errorCode(refused), id).toBe("INVALID_LOAD_TRANSITION");
+    }
+  });
 
-    // Gửi lại đúng biển số hiện tại không tính là đổi biển số
-    const fixed = beLoadSchema.parse(
-      (
-        await putWaybill(DISPATCHED, {
-          waybillNo: "GHN-FIX-1",
-          vehiclePlate: left.vehiclePlate,
-          reason: "Hãng cấp lại mã",
-        })
-      ).data,
+  it("đã bỏ PUT /loads/{id}/waybill, GET /loads/{id}/waybill-history và mọi route /carriers", () => {
+    expect(resolveMockRoute("PUT", `${LOADS}/${BOOKED}/waybill`)).toBeFalsy();
+    expect(resolveMockRoute("GET", `${LOADS}/${BOOKED}/waybill-history`)).toBeFalsy();
+    expect(resolveMockRoute("GET", "/fulfillment/carriers")).toBeFalsy();
+    expect(resolveMockRoute("POST", "/fulfillment/carriers")).toBeFalsy();
+  });
+
+  it("danh sách chuyến không còn lọc carrierId; tìm theo mã vận đơn tìm ra chuyến; mã đúng dạng sai số kiểm tra → 400 WAYBILL_CHECK_DIGIT_INVALID", async () => {
+    const saved = beLoadSchema.parse((await book(PLANNED, GOOD)).data);
+    const found = beLoadPageSchema.parse(
+      (await call("GET", LOADS, undefined, { search: saved.waybillNo })).data,
     );
-    expect(fixed).toMatchObject({ status: "DISPATCHED", waybillNo: "GHN-FIX-1" });
-    expect(fixed.vehiclePlate).toBe(left.vehiclePlate);
-    expect(fixed.version).toBe(left.version + 1);
-    expect((await history(DISPATCHED)).at(-1)).toMatchObject({
-      oldWaybillNo: "GHN-250000",
-      newWaybillNo: "GHN-FIX-1",
-      source: "MANUAL",
-      reason: "Hãng cấp lại mã",
-    });
-  });
+    expect(found.items.map((row) => row.code)).toEqual([PLANNED]);
+    expect(JSON.stringify(found)).not.toMatch(/carrier/);
 
-  it("lịch sử đọc không cần quyền ghi: cũ nhất trước, xe chưa có thay đổi → []; không có chuyến → 404", async () => {
-    actAs([]);
-    const entries = await history(LOADING_GHN);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ newWaybillNo: "GHN-250001", source: "MANUAL" });
-    expect(entries[0]?.changedByName).toEqual(expect.any(String));
-    expect(await history(PLANNED)).toEqual([]);
-    expect((await call("GET", `${LOADS}/LD-NOPE/waybill-history`)).status).toBe(404);
+    const parts = (saved.waybillNo ?? "").split("-");
+    parts[4] = String((Number(parts[4]) + 1) % 10);
+    const wrong = await call("GET", LOADS, undefined, { search: parts.join("-") });
+    expect(wrong.status).toBe(400);
+    expect(errorCode(wrong)).toBe("WAYBILL_CHECK_DIGIT_INVALID");
+    // Mã dạng cũ không bị kiểm số kiểm tra
+    expect((await call("GET", LOADS, undefined, { search: "GHN-250000" })).status).toBe(200);
   });
 });
 
@@ -266,7 +229,7 @@ async function templateHeader(): Promise<string> {
   return (await readText(res.data as Blob)).replace(/^\uFEFF/, "").split("\n")[0] ?? "";
 }
 
-function upload(content: string, name = "van-don.csv"): FormData {
+function upload(content: string, name = "dat-xe.csv"): FormData {
   const form = new FormData();
   form.append("file", new File([content], name, { type: "text/csv" }));
   return form;
@@ -281,7 +244,7 @@ const preview = async (content: string) => call("POST", `${IMPORTS}/preview`, up
 const importFile = async (content: string, overwriteLines?: string) =>
   call("POST", IMPORTS, upload(content), overwriteLines ? { overwriteLines } : undefined);
 
-describe("mock file mẫu nhập mã vận đơn", () => {
+describe("mock file mẫu đặt xe hàng loạt", () => {
   it("trả file CSV UTF-8 có BOM với dòng tiêu đề năm cột và không có dòng dữ liệu", async () => {
     const res = await call("GET", `${IMPORTS}/template`);
     expect(res.status).toBe(200);
@@ -295,7 +258,7 @@ describe("mock file mẫu nhập mã vận đơn", () => {
   });
 });
 
-describe("mock kho được chọn khi nhập file (RTM-WBIMPORT-WH)", () => {
+describe("mock kho được chọn khi đặt xe từ file (RTM-WBIMPORT-WH)", () => {
   it("trả danh sách kho đúng schema FE cho người có quyền nhập, 403 cho người chỉ có quyền xem", async () => {
     actAs(STAFF);
     const res = await call("GET", `${IMPORTS}/warehouses`);
@@ -309,120 +272,81 @@ describe("mock kho được chọn khi nhập file (RTM-WBIMPORT-WH)", () => {
   });
 });
 
-describe("mock xem trước nhập file mã vận đơn — từng dòng NEW / OVERWRITE / SAME / ERROR", () => {
-  it("mỗi dòng một kết quả kèm lý do, số dòng là số dòng trong file; không ghi gì", async () => {
-    // F002 đã có mã cũ → ghi đè; F003 đặt tay chưa có mã → mới
-    await putWaybill(BOOKED_VTP, { waybillNo: "VTP-OLD" });
-    await book(PLANNED, { carrierId: GHN, vehiclePlate: "51C-1", agreedPrice: 1 });
+describe("mock xem trước đặt xe từ file — từng dòng NEW / OVERWRITE / SAME / ERROR", () => {
+  it("mẫu có năm cột (mã chuyến, biển số, tài xế, SĐT, giá) và không có cột mã vận đơn", async () => {
+    const header = await templateHeader();
+    expect(header.split(",")).toHaveLength(5);
+    expect(header).not.toMatch(/vận đơn/i);
+    expect(header).toMatch(/Giá/);
+  });
+
+  it("mỗi dòng một kết quả kèm lý do, số dòng là số dòng trong file; không ghi gì và không cấp mã", async () => {
+    await book(PLANNED, GOOD);
+    const planned = await readLoad(PLANNED);
     const content = await csv(
-      "LD-2026-F002,VTP-100,51D-1,Tài A,0901", // 2: OVERWRITE
-      "LD-2026-F001,GHN-250001", // 3: SAME
-      "LD-2026-F001x,GHN-OVR", // 4: LOAD_NOT_FOUND
+      `${BOOKED},51D-1,Tài A,0901,1.500.000`, // 2: OVERWRITE (F002 đã đặt, thông tin khác)
+      `${PLANNED},${GOOD.vehiclePlate},${GOOD.driverName},${GOOD.driverPhone},1500000`, // 3: SAME
+      "LD-2026-F001x,51D-1,Tài A,0901,1000", // 4: LOAD_NOT_FOUND
       "", // 5 (bỏ qua, vẫn tính số dòng)
-      "LD-2026-F006,GHN-9", // 6: LOAD_REPEATED (F006 còn ở dòng 13 — BE đánh dấu MỌI dòng lặp, kể cả dòng đầu)
-      "LD-2026-F005,GHN-3", // 7: LOAD_NOT_BOOKED
-      "LD-2026-F004,GHN-4", // 8: LOAD_CANCELLED
-      ",GHN-6", // 9: MISSING_FIELDS
-      "LD-2026-F001,A B", // 10: INVALID_WAYBILL
-      "LD-2026-F003,GHN-NEW-1", // 11: NEW
-      `LD-2026-F002,VTP-200,${"9".repeat(21)}`, // 12: INVALID_VEHICLE_DETAILS (biển số quá 20 ký tự)
-      "LD-2026-F006,GHN-10", // 13: LOAD_REPEATED
+      `${DISPATCHED},51D-1,Tài A,0901,1000`, // 6: LOAD_REPEATED (còn ở dòng 12 — BE đánh dấu MỌI dòng lặp)
+      `${OTHER_PLANNED},51D-2,Tài B,0902,2.000.000`, // 7: NEW
+      `${CANCELLED},51D-1,Tài A,0901,1000`, // 8: LOAD_CANCELLED
+      `${LOADING},51D-1,Tài A,0901,1000`, // 9: LOAD_LOADING
+      `,51D-1,Tài A,0901,1000`, // 10: MISSING_FIELDS
+      `${BOOKED}2,${"9".repeat(21)},Tài A,0901,1000`, // 11: INVALID_VEHICLE_DETAILS — chuyến không có nhưng ô sai bị báo trước
+      `${DISPATCHED},51D-1,Tài A,0901,1000`, // 12: LOAD_REPEATED
+      `${BOOKED}3,51D-1,Tài A,0901,12ab`, // 13: INVALID_PRICE
     );
     const res = await preview(content);
     expect(res.status).toBe(200);
     const parsed = beWaybillImportSchema.parse(res.data);
     expect(parsed.importId).toBeUndefined();
-    expect(parsed.fileName).toBe("van-don.csv");
     const byLine = new Map(parsed.lines.map((l) => [l.line, l]));
     expect(parsed.rowsTotal).toBe(11);
-    // Xem trước: dòng hợp lệ (mới / không đổi / sẽ ghi đè) = không lỗi, như BE `Verdict.applies()`
+    // Dòng hợp lệ (đặt mới / không đổi / sẽ ghi đè) = không lỗi, như BE `Verdict.applies()`
     expect(parsed.rowsApplied).toBe(3);
-    expect(parsed.lines.map((l) => l.line)).toEqual([2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(byLine.get(2)).toMatchObject({
       outcome: "OVERWRITE",
-      loadCode: "LD-2026-F002",
-      waybillNo: "VTP-100",
+      loadCode: BOOKED,
       vehiclePlate: "51D-1",
       driverName: "Tài A",
       driverPhone: "0901",
-      loadId: "LD-2026-F002",
+      agreedPrice: "1.500.000",
+      loadId: BOOKED,
     });
-    expect(byLine.get(2)?.problem).toBeUndefined();
     expect(byLine.get(3)?.outcome).toBe("SAME");
-    expect(byLine.get(11)?.outcome).toBe("NEW");
+    expect(byLine.get(7)).toMatchObject({ outcome: "NEW", loadId: OTHER_PLANNED });
+    // Xem trước một chuyến chưa đặt: chưa có mã vận đơn
+    expect(byLine.get(7)?.waybillNo).toBeUndefined();
     const problems: Record<number, string> = {
       4: "LOAD_NOT_FOUND",
       6: "LOAD_REPEATED",
-      7: "LOAD_NOT_BOOKED",
       8: "LOAD_CANCELLED",
-      9: "MISSING_FIELDS",
-      10: "INVALID_WAYBILL",
-      12: "INVALID_VEHICLE_DETAILS",
-      13: "LOAD_REPEATED",
+      9: "LOAD_LOADING",
+      10: "MISSING_FIELDS",
+      11: "INVALID_VEHICLE_DETAILS",
+      12: "LOAD_REPEATED",
+      13: "INVALID_PRICE",
     };
     for (const [line, problem] of Object.entries(problems)) {
       expect(byLine.get(Number(line)), `dòng ${line}`).toMatchObject({ outcome: "ERROR", problem });
     }
     expect(parsed.rowsRejected).toBe(Object.keys(problems).length);
     // Xem trước không ghi gì
-    expect((await readLoad(BOOKED_VTP)).waybillNo).toBe("VTP-OLD");
-    expect((await readLoad(PLANNED)).waybillNo).toBeUndefined();
-    expect((await readLoad(LOADING_GHN)).waybillNo).toBe("GHN-250001");
-    expect(await history(PLANNED)).toEqual([]);
-  });
-
-  it("trùng mã: cùng hãng ở chuyến khác nêu chuyến đang giữ; trùng trong file; một chuyến hai dòng", async () => {
-    // F003 đặt tay hãng VTP với mã VTP-X, F002 cũng hãng VTP
-    const vtpId = (await readLoad(BOOKED_VTP)).carrierId;
-    await book(PLANNED, { carrierId: vtpId, waybillNo: "VTP-X", agreedPrice: 1 });
-    const heldBy = beWaybillImportSchema.parse(
-      (await preview(await csv("LD-2026-F002,VTP-X"))).data,
-    ).lines[0];
-    expect(heldBy).toMatchObject({
-      outcome: "ERROR",
-      problem: "DUPLICATE_IN_CARRIER",
-      holderCode: PLANNED,
-    });
-
-    // Hai chuyến cùng hãng cùng mã trong file → DUPLICATE_IN_FILE ở CẢ HAI dòng (BE đếm trên cả file)
-    await putWaybill(PLANNED, { waybillNo: "VTP-Y" });
-    const inFile = beWaybillImportSchema.parse(
-      (await preview(await csv("LD-2026-F002,VTP-Z", "LD-2026-F003,VTP-Z"))).data,
-    );
-    expect(inFile.lines.map((l) => [l.outcome, l.problem])).toEqual([
-      ["ERROR", "DUPLICATE_IN_FILE"],
-      ["ERROR", "DUPLICATE_IN_FILE"],
-    ]);
-
-    const repeated = beWaybillImportSchema.parse(
-      (await preview(await csv("LD-2026-F002,VTP-A", "LD-2026-F002,VTP-B"))).data,
-    );
-    expect(repeated.lines.map((l) => [l.outcome, l.problem])).toEqual([
-      ["ERROR", "LOAD_REPEATED"],
-      ["ERROR", "LOAD_REPEATED"],
-    ]);
-
-    // Xe đã rời kho: một dòng đơn lẻ → LOAD_LEFT (sửa mã trên màn chuyến, quản lý kho, kèm lý do)
-    const left = beWaybillImportSchema.parse((await preview(await csv("LD-2026-F006,GHN-9"))).data);
-    expect(left.lines[0]).toMatchObject({ outcome: "ERROR", problem: "LOAD_LEFT" });
-  });
-
-  it("BE #569: Ahamove nhập file như mọi hãng — không còn lỗi WAYBILL_FROM_CARRIER_API", async () => {
-    await book(PLANNED, { carrierId: AHAMOVE, agreedPrice: 1_000_000 });
-    const line = beWaybillImportSchema.parse((await preview(await csv("LD-2026-F003,TAY-1"))).data)
-      .lines[0];
-    expect(line?.outcome).not.toBe("ERROR");
+    expect((await readLoad(OTHER_PLANNED)).status).toBe("PLANNED");
+    expect((await readLoad(PLANNED)).waybillNo).toBe(planned.waybillNo);
   });
 });
 
-describe("mock nhập file mã vận đơn — áp dòng hợp lệ, ghi đè chỉ khi xác nhận (BR-25)", () => {
+describe("mock nhập file đặt xe — áp dòng hợp lệ, hệ thống cấp mã, ghi đè chỉ khi xác nhận (BR-25)", () => {
   const rows = [
-    "LD-2026-F002,VTP-100,51D-1,Tài A,0901", // 2: NEW
-    "LD-2026-F001,GHN-OVR-1", // 3: OVERWRITE (biển số để trống → giữ)
-    "LD-2026-F003,GHN-3", // 4: chưa đặt xe
+    `${OTHER_PLANNED},51D-100,Tài A,0901,1000000`, // 2: NEW (chuyến chưa đặt)
+    `${BOOKED},51D-200,Tài B,0902,2000000`, // 3: OVERWRITE (F002 đã đặt)
+    `${LOADING},51D-300,Tài C,0903,3000000`, // 4: LOAD_LOADING
   ];
 
-  it("không có overwriteLines: dòng NEW áp, dòng ghi đè thành lỗi OVERWRITE_NOT_CONFIRMED, dòng lỗi giữ lý do; trả 201 kèm importId", async () => {
+  it("không có overwriteLines: dòng NEW đặt xe + nhận mã hệ thống cấp, ghi đè thành lỗi OVERWRITE_NOT_CONFIRMED; trả 201 kèm importId", async () => {
+    const bookedBefore = await readLoad(BOOKED);
     const res = await importFile(await csv(...rows));
     expect(res.status).toBe(201);
     const result = beWaybillImportSchema.parse(res.data);
@@ -431,22 +355,29 @@ describe("mock nhập file mã vận đơn — áp dòng hợp lệ, ghi đè ch
     expect(result.lines.map((l) => [l.line, l.outcome, l.problem])).toEqual([
       [2, "NEW", undefined],
       [3, "ERROR", "OVERWRITE_NOT_CONFIRMED"],
-      [4, "ERROR", "LOAD_NOT_BOOKED"],
+      [4, "ERROR", "LOAD_LOADING"],
     ]);
-    const applied = await readLoad(BOOKED_VTP);
-    expect(applied).toMatchObject({
-      waybillNo: "VTP-100",
-      vehiclePlate: "51D-1",
+    // Dòng đã đặt: kết quả mang đúng mã hệ thống vừa cấp
+    expect(result.lines[0]?.waybillNo).toMatch(SYSTEM_WAYBILL);
+    const booked = await readLoad(OTHER_PLANNED);
+    expect(booked).toMatchObject({
+      status: "VEHICLE_BOOKED",
+      vehiclePlate: "51D-100",
       driverName: "Tài A",
+      driverPhone: "0901",
+      bookedPrice: 1_000_000,
+      waybillNo: result.lines[0]?.waybillNo,
     });
-    expect(applied.driverPhone).toBe("0901");
-    expect((await readLoad(LOADING_GHN)).waybillNo).toBe("GHN-250001");
-    expect(await history(LOADING_GHN)).toHaveLength(1);
+    // Dòng ghi đè chưa xác nhận: chuyến không đổi
+    expect(await readLoad(BOOKED)).toMatchObject({
+      vehiclePlate: bookedBefore.vehiclePlate,
+      waybillNo: bookedBefore.waybillNo,
+    });
   });
 
-  it("overwriteLines=3 áp dòng ghi đè đã tick: mã đổi, cột trống giữ biển số, lịch sử nguồn FILE; dòng đã giống thành SAME", async () => {
+  it("overwriteLines=3 áp dòng ghi đè đã tick: thông tin + giá đổi, mã vận đơn giữ nguyên; dòng đã giống thành SAME", async () => {
     await importFile(await csv(...rows));
-    const before = await readLoad(LOADING_GHN);
+    const before = await readLoad(BOOKED);
     const res = await importFile(await csv(...rows), "3");
     const result = beWaybillImportSchema.parse(res.data);
     expect(result).toMatchObject({ rowsApplied: 1, rowsRejected: 1 });
@@ -455,15 +386,14 @@ describe("mock nhập file mã vận đơn — áp dòng hợp lệ, ghi đè ch
       [3, "OVERWRITE"],
       [4, "ERROR"],
     ]);
-    const after = await readLoad(LOADING_GHN);
-    expect(after.waybillNo).toBe("GHN-OVR-1");
-    expect(after.vehiclePlate).toBe(before.vehiclePlate);
-    expect(after.version).toBe(before.version + 1);
-    expect((await history(LOADING_GHN)).at(-1)).toMatchObject({
-      oldWaybillNo: "GHN-250001",
-      newWaybillNo: "GHN-OVR-1",
-      source: "FILE",
+    const after = await readLoad(BOOKED);
+    expect(after).toMatchObject({
+      vehiclePlate: "51D-200",
+      driverName: "Tài B",
+      bookedPrice: 2_000_000,
+      waybillNo: before.waybillNo,
     });
+    expect(after.version).toBe(before.version + 1);
   });
 
   it("overwriteLines chỉ áp đúng số dòng nêu: nêu dòng khác thì dòng ghi đè vẫn bị từ chối; nhiều số cách nhau dấu phẩy; rác bị bỏ qua", async () => {
@@ -474,19 +404,19 @@ describe("mock nhập file mã vận đơn — áp dòng hợp lệ, ghi đè ch
     });
     const ok = beWaybillImportSchema.parse((await importFile(await csv(...rows), "2,abc,3")).data);
     expect(ok.lines.find((l) => l.line === 3)).toMatchObject({ outcome: "OVERWRITE" });
-    expect((await readLoad(LOADING_GHN)).waybillNo).toBe("GHN-OVR-1");
+    expect((await readLoad(BOOKED)).vehiclePlate).toBe("51D-200");
   });
 
   it("file dùng dấu chấm phẩy làm phân cách (Excel VN) vẫn đọc đúng", async () => {
     const header = (await templateHeader()).split(",").join(";");
     const parsed = beWaybillImportSchema.parse(
-      (await preview(`${header}\nLD-2026-F002;VTP-SC;51D-9;Tài B;0902`)).data,
+      (await preview(`${header}\n${OTHER_PLANNED};51D-9;Tài B;0902;1500000`)).data,
     );
     expect(parsed.lines[0]).toMatchObject({
       outcome: "NEW",
-      waybillNo: "VTP-SC",
       vehiclePlate: "51D-9",
       driverName: "Tài B",
+      agreedPrice: "1500000",
     });
   });
 });
@@ -494,7 +424,7 @@ describe("mock nhập file mã vận đơn — áp dòng hợp lệ, ghi đè ch
 describe("mock file nhập không đọc được → 400 WAYBILL_IMPORT_INVALID_FILE", () => {
   it("không có file, file rỗng, chỉ có tiêu đề, quá 1 MB, quá 1000 dòng — cả xem trước lẫn nhập", async () => {
     const empty = new FormData();
-    const tooMany = await csv(...Array.from({ length: 1001 }, (_, i) => `LD-X${i},W-${i}`));
+    const tooMany = await csv(...Array.from({ length: 1001 }, (_, i) => `LD-X${i},P,D,0,1`));
     const cases: [string, FormData][] = [
       ["không file", empty],
       ["rỗng", upload("")],
@@ -509,125 +439,5 @@ describe("mock file nhập không đọc được → 400 WAYBILL_IMPORT_INVALID
         expect(errorCode(res), `${name} ${url}`).toBe("WAYBILL_IMPORT_INVALID_FILE");
       }
     }
-  });
-});
-
-/* ── Danh mục hãng ───────────────────────────────────────────────────── */
-
-const carrierBody = (extra: Record<string, unknown> = {}) => ({
-  code: "newcar",
-  name: "Hãng mới",
-  contactName: "Lan",
-  contactPhone: "0903",
-  status: "ACTIVE",
-  ...extra,
-});
-
-describe("mock danh mục hãng — danh sách, thêm, sửa (BE #569: không còn kiểu kết nối)", () => {
-  it("danh sách lọc theo trạng thái và từ khoá (mã hoặc tên, không phân biệt hoa thường); chi tiết đọc theo id", async () => {
-    const created = await call("POST", CARRIERS, carrierBody({ status: "INACTIVE" }));
-    expect(created.status).toBe(201);
-    const list = async (params: Record<string, string>) =>
-      beCarrierPageSchema.parse((await call("GET", CARRIERS, undefined, params)).data).items;
-    expect((await list({ status: "INACTIVE" })).map((c) => c.code)).toEqual(["NEWCAR"]);
-    expect((await list({ status: "ACTIVE" })).every((c) => c.status === "ACTIVE")).toBe(true);
-    expect((await list({ search: "ahamove" })).map((c) => c.carrierId)).toEqual([AHAMOVE]);
-    expect((await list({ search: "hãng mới" })).map((c) => c.code)).toEqual(["NEWCAR"]);
-    const one = beCarrierSchema.parse((await call("GET", `${CARRIERS}/${AHAMOVE}`)).data);
-    expect(one).toMatchObject({ code: "AHAMOVE", status: "ACTIVE" });
-    expect(one).not.toHaveProperty("connection");
-    expect((await call("GET", `${CARRIERS}/car-nope`)).status).toBe(404);
-  });
-
-  it("thêm hãng: mã đổi thành chữ hoa, 201; thân `connection` (client cũ) bị bỏ qua, response không có kết nối / khoá", async () => {
-    const manual = beCarrierSchema.parse((await call("POST", CARRIERS, carrierBody())).data);
-    expect(manual).toMatchObject({
-      code: "NEWCAR",
-      name: "Hãng mới",
-      status: "ACTIVE",
-      version: 0,
-    });
-    const old = await call(
-      "POST",
-      CARRIERS,
-      carrierBody({
-        code: "WH-1",
-        connection: { connectionType: "WEBHOOK_LOAD", webhookSecret: "s3cret-0123456789" },
-      }),
-    );
-    expect(old.status).toBe(201);
-    expect(JSON.stringify(old.data)).not.toMatch(/s3cret|connection|webhook/i);
-  });
-
-  it("lỗi từng ô: mã sai định dạng, tên trống → 400 VALIDATION_FAILED; trùng mã (kể cả chữ thường) → 409 CARRIER_CODE_EXISTS", async () => {
-    const cases: [Record<string, unknown>, string][] = [
-      [{ code: "a" }, "code"],
-      [{ code: "bad code!" }, "code"],
-      [{ name: "  " }, "name"],
-    ];
-    for (const [patch, field] of cases) {
-      const res = await call("POST", CARRIERS, carrierBody(patch));
-      expect(res.status, field).toBe(400);
-      expect(errorCode(res)).toBe("VALIDATION_FAILED");
-      expect(errorField(res)).toBe(field);
-    }
-    const dup = await call("POST", CARRIERS, carrierBody({ code: "ghn" }));
-    expect(dup.status).toBe(409);
-    expect(errorCode(dup)).toBe("CARRIER_CODE_EXISTS");
-    const all = beCarrierPageSchema.parse(
-      (await call("GET", CARRIERS, undefined, { size: "50" })).data,
-    );
-    expect(all.items.filter((c) => c.code === "GHN")).toHaveLength(1);
-  });
-
-  it("sửa hãng: version tăng; version cũ → OPTIMISTIC_LOCK; đổi mã trùng hãng khác → 409; hãng không có → 404", async () => {
-    const carriers = beCarrierPageSchema.parse((await call("GET", CARRIERS)).data).items;
-    const ahamove = carriers.find((c) => c.carrierId === AHAMOVE);
-    const renamed = beCarrierSchema.parse(
-      (
-        await call("PUT", `${CARRIERS}/${AHAMOVE}`, {
-          code: ahamove?.code,
-          name: "Ahamove đổi tên",
-          status: "INACTIVE",
-          version: ahamove?.version,
-        })
-      ).data,
-    );
-    expect(renamed).toMatchObject({
-      name: "Ahamove đổi tên",
-      status: "INACTIVE",
-      version: (ahamove?.version ?? 0) + 1,
-    });
-
-    const stale = await call("PUT", `${CARRIERS}/${AHAMOVE}`, {
-      code: ahamove?.code,
-      name: "Lần hai",
-      status: "ACTIVE",
-      version: ahamove?.version,
-    });
-    expect(stale.status).toBe(409);
-    expect(errorCode(stale)).toBe("OPTIMISTIC_LOCK");
-
-    const dup = await call("PUT", `${CARRIERS}/${GHN}`, {
-      code: "ahamove",
-      name: "GHN",
-      status: "ACTIVE",
-      version: 0,
-    });
-    expect(errorCode(dup)).toBe("CARRIER_CODE_EXISTS");
-    expect((await call("PUT", `${CARRIERS}/car-nope`, carrierBody())).status).toBe(404);
-  });
-
-  it("chỉ fulfillment-carriers:UPDATE được thêm / sửa hãng (403 với nhân viên kho, điều phối, người chỉ xem); đọc danh sách không đòi mã này", async () => {
-    for (const grants of [STAFF, [], [CORRECTION]]) {
-      actAs(grants);
-      expect((await call("POST", CARRIERS, carrierBody())).status).toBe(403);
-      expect((await call("PUT", `${CARRIERS}/${GHN}`, carrierBody({ code: "GHN" }))).status).toBe(
-        403,
-      );
-      expect((await call("GET", CARRIERS)).status).toBe(200);
-    }
-    actAs([CARRIERS_UPDATE]);
-    expect((await call("POST", CARRIERS, carrierBody())).status).toBe(201);
   });
 });

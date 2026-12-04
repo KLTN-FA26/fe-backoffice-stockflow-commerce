@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 
 import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
@@ -12,18 +13,15 @@ import type { WaybillImportLine } from "@/features/shipping/types";
 const I = UI_LABELS.shipping.waybill.import;
 const TH = "px-3 py-2 text-left font-medium whitespace-nowrap";
 
-/** Lý do một dòng không áp dụng được; mã vận đơn trùng thì nêu chuyến đang giữ mã (BR-23). */
+/** Lý do một dòng không áp dụng được (BR-25). */
 function problemText(line: WaybillImportLine): string | null {
-  if (!line.problem) return null;
-  const text = I.problem[line.problem];
-  return line.problem === "DUPLICATE_IN_CARRIER" && line.holderCode
-    ? `${text} (${I.heldBy} ${line.holderCode})`
-    : text;
+  return line.problem ? I.problem[line.problem] : null;
 }
 
 /**
- * Bảng từng dòng của file nhập mã vận đơn (docs 09 §4.4 bước 2–3): dòng hợp lệ (mới / không đổi / sẽ ghi đè mã cũ) và dòng
- * lỗi kèm lý do. `onToggleOverwrite` có thì dòng "sẽ ghi đè" hiện ô tick xác nhận ghi đè (BR-25) — chỉ dòng được tick mới áp.
+ * Bảng từng dòng của file đặt xe hàng loạt (docs 09 §4.4 bước 2–3; mỗi dòng là một lần đặt xe): dòng hợp lệ (đặt xe mới /
+ * không đổi / sẽ ghi đè thông tin đặt xe cũ) và dòng lỗi kèm lý do; cột mã vận đơn là mã hệ thống đã cấp (không có ở xem trước
+ * của xe chưa đặt). `onToggleOverwrite` có thì dòng "sẽ ghi đè" hiện ô tick xác nhận ghi đè (BR-25) — chỉ dòng được tick mới áp.
  */
 export function WaybillImportTable({
   lines,
@@ -55,6 +53,9 @@ export function WaybillImportTable({
             </th>
             <th scope="col" className={TH}>
               {I.driver}
+            </th>
+            <th scope="col" className={cn(TH, "text-right")}>
+              {I.price}
             </th>
             <th scope="col" className={TH}>
               {I.outcomeHeader}
@@ -91,6 +92,9 @@ export function WaybillImportTable({
                 </td>
                 <td className="text-ink-secondary px-3 py-2">
                   {[line.driverName, line.driverPhone].filter(Boolean).join(" · ") || "—"}
+                </td>
+                <td className={`text-ink-secondary px-3 py-2 text-right ${MONO}`}>
+                  {line.agreedPrice ?? "—"}
                 </td>
                 <td className="px-3 py-2">
                   <span

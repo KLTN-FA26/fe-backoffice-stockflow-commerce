@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const PATH = `/fulfillment/loads/${FTL_ID}`;
-/** Ô giá đã thoả thuận (VC-11, bắt buộc với mọi hãng) — nhãn có dấu *. */
+/** Ô giá đã thoả thuận (VC-11, bắt buộc) — nhãn có dấu *. */
 const AGREED_PRICE = /Giá xe đã thoả thuận/;
 const L = UI_LABELS.shipping;
 const F = L.ftl;
@@ -76,37 +76,44 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     renderFtl(
       ACTORS.warehouseStaff,
       plannedLoad({
-        bookingCancelReason: "Hãng báo hết xe",
+        bookingCancelReason: "Bên cung cấp xe báo hết xe",
         bookingCancelledAt: "2026-10-21T02:00:00Z",
       }),
     );
     await ready();
-    expect(screen.getByText(/Hãng báo hết xe/)).toBeInTheDocument();
+    expect(screen.getByText(/Bên cung cấp xe báo hết xe/)).toBeInTheDocument();
   });
 
-  it("đặt xe: chọn hãng + biển số + tài xế → POST /booking đúng body", async () => {
+  it("đặt xe: biển số + tài xế + SĐT + giá (không chọn hãng) → POST /booking đúng body", async () => {
     const user = userEvent.setup();
     const booked = ftlLoad();
     const { post } = renderFtl(ACTORS.warehouseStaff, plannedLoad(), { booking: () => booked });
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    // Chưa chọn hãng → chưa gửi được
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    // Chưa nhập gì → chưa gửi được
     expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
-    await user.click(within(dialog).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: /Giao Hàng Nhanh/ }));
-    await user.type(within(dialog).getByLabelText(F.bookDialog.vehiclePlate), "51C-628.14");
-    await user.type(within(dialog).getByLabelText(F.bookDialog.driverName), "Lê Văn Xế");
-    // VC-11: hãng không có API phải có giá đã thoả thuận (chưa VAT) mới gửi được
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false }),
+      "51C-628.14",
+    );
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.driverName, { exact: false }),
+      "Lê Văn Xế",
+    );
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false }),
+      "0903111222",
+    );
+    // VC-11: giá đã thoả thuận (chưa VAT) bắt buộc mới gửi được
     expect(within(dialog).getByRole("button", { name: F.bookDialog.submit })).toBeDisabled();
     await user.type(within(dialog).getByRole("textbox", { name: AGREED_PRICE }), "1900000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`${PATH}/booking`, {
-        carrierId: "car-ghn",
         vehiclePlate: "51C-628.14",
         driverName: "Lê Văn Xế",
-        driverPhone: undefined,
-        waybillNo: undefined,
+        driverPhone: "0903111222",
         agreedPrice: 1_900_000,
       }),
     );
@@ -114,39 +121,38 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("BE #569: chọn Ahamove hay hãng khác đều không hỏi bảng giá tham khảo của hãng (không còn GET /carrier-estimate)", async () => {
-    const user = userEvent.setup();
-    const { get } = renderFtl(ACTORS.warehouseStaff, plannedLoad());
-    await user.click(await screen.findByRole("button", { name: BOOK }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: /Ahamove/ }));
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(get.mock.calls.some(([url]) => String(url).endsWith("/carrier-estimate"))).toBe(false);
-    expect(within(dialog).queryByText(/Giá tham khảo/)).not.toBeInTheDocument();
-  });
-
-  it("hãng đã ngừng dùng (409 CARRIER_INACTIVE) → lỗi tiếng Việt trong hộp thoại, hộp thoại giữ nguyên", async () => {
+  it("lỗi 409 INVALID_LOAD_TRANSITION khi đặt xe → lỗi tiếng Việt trong hộp thoại, hộp thoại giữ nguyên", async () => {
     const user = userEvent.setup();
     const { post } = renderFtl(ACTORS.warehouseStaff, plannedLoad());
-    post.mockRejectedValueOnce(new ApiError(409, "CARRIER_INACTIVE", "en"));
+    post.mockRejectedValueOnce(new ApiError(409, "INVALID_LOAD_TRANSITION", "en"));
     await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: /Viettel Post/ }));
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false }),
+      "51C-1",
+    );
+    await user.type(within(dialog).getByLabelText(F.bookDialog.driverName, { exact: false }), "An");
+    await user.type(
+      within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false }),
+      "0903",
+    );
     await user.type(within(dialog).getByRole("textbox", { name: AGREED_PRICE }), "1900000");
     await user.click(within(dialog).getByRole("button", { name: F.bookDialog.submit }));
-    expect(await within(dialog).findByText(ERR.CARRIER_INACTIVE)).toBeInTheDocument();
+    expect(await within(dialog).findByText(ERR.INVALID_LOAD_TRANSITION)).toBeInTheDocument();
   });
 
-  it("xe đã đặt: hiện hãng, biển số, tài xế; sửa thông tin đặt xe mở hộp thoại có sẵn giá trị", async () => {
+  it("xe đã đặt: hiện biển số, tài xế, không có hãng; sửa thông tin đặt xe mở hộp thoại có sẵn giá trị", async () => {
     const user = userEvent.setup();
     renderFtl(ACTORS.warehouseStaff, ftlLoad());
     await ready();
-    expect(screen.getAllByText("Giao Hàng Nhanh").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Giao Hàng Nhanh")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hãng/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("51C-628.14").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: F.booking.rebook }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText(F.bookDialog.vehiclePlate)).toHaveValue("51C-628.14");
+    expect(within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false })).toHaveValue(
+      "51C-628.14",
+    );
   });
 
   it("xe chưa có tài xế: nút Nhập tài xế → PUT /driver {driverName, driverPhone?}; đã có tài xế đổi thành Sửa tài xế", async () => {
@@ -235,10 +241,11 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
-    expect(screen.getAllByText("Giao Hàng Nhanh").length).toBeGreaterThan(0);
+    // Vẫn xem được thông tin đặt xe (biển số), không có hãng
+    expect(screen.getAllByText("51C-628.14").length).toBeGreaterThan(0);
   });
 
-  it("xe huỷ sau khi đã đặt: nhắc huỷ xe đã đặt với nhà xe, kèm hãng / biển số và lý do tự huỷ", async () => {
+  it("xe huỷ sau khi đã đặt: nhắc huỷ xe đã đặt với nhà xe, kèm biển số và lý do tự huỷ", async () => {
     renderFtl(
       ACTORS.warehouseStaff,
       ftlLoad({

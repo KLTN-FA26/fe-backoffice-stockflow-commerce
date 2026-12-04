@@ -8,6 +8,7 @@ import { FREIGHT_BOOKING_LABELS as FB } from "@/constants/labels-freight";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 import { FieldError, MONO, fieldClass } from "../primitives";
 
@@ -17,11 +18,11 @@ import type { BookingFormInput, BookingValues } from "@/features/shipping/types"
 const D = UI_LABELS.shipping.ftl.bookDialog;
 const LABEL = "text-ink-secondary mb-1 block text-xs font-medium";
 
-type TextField = "vehiclePlate" | "driverName" | "driverPhone" | "waybillNo";
+type TextField = "vehiclePlate" | "driverName" | "driverPhone";
 
 /**
- * Ô khai báo đặt xe (đặt ngoài hệ thống): giá đã thoả thuận chưa VAT — bắt buộc, lưu theo chuyến (VC-11, §8 O-8) — rồi
- * biển số / tài xế / SĐT / mã vận đơn nếu đã có (docs 09 §4.2 bước 6).
+ * Ô khai báo đặt xe (đặt ngoài hệ thống, không chọn bên vận chuyển — NC-1): giá đã thoả thuận chưa VAT (VC-11, §8 O-8), biển số, tài
+ * xế, SĐT tài xế — cùng bắt buộc — và ghi chú tuỳ chọn (docs 09 §4.2 bước 6). Không có ô mã vận đơn: hệ thống cấp.
  */
 export function BookingManualFields({
   form,
@@ -32,7 +33,7 @@ export function BookingManualFields({
   const text = (name: TextField, label: string, max: number, mono = false) => (
     <div>
       <Label htmlFor={`book-${name}`} className={LABEL}>
-        {label}
+        {label} <span className="text-danger">*</span>
       </Label>
       <Input
         id={`book-${name}`}
@@ -78,7 +79,21 @@ export function BookingManualFields({
       {text("vehiclePlate", D.vehiclePlate, SHIPPING_LIMITS.vehiclePlateMax, true)}
       {text("driverName", D.driverName, SHIPPING_LIMITS.driverNameMax)}
       {text("driverPhone", D.driverPhone, SHIPPING_LIMITS.driverPhoneMax, true)}
-      {text("waybillNo", D.waybillNo, SHIPPING_LIMITS.waybillNoMax, true)}
+      <div>
+        <Label htmlFor="book-note" className={LABEL}>
+          {D.note}
+        </Label>
+        <Textarea
+          id="book-note"
+          rows={2}
+          maxLength={SHIPPING_LIMITS.noteMax}
+          aria-invalid={errors.note ? true : undefined}
+          aria-describedby={errors.note ? "book-note-error" : undefined}
+          {...form.register("note")}
+        />
+        <FieldError id="book-note-error">{errors.note?.message}</FieldError>
+      </div>
+      <p className="text-ink-tertiary text-xs">{D.waybillAuto}</p>
     </>
   );
 }

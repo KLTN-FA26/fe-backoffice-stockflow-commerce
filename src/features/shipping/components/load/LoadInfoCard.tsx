@@ -21,7 +21,7 @@ const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—
 
 /**
  * Thông tin chuyến: vòng đời (Lên kế hoạch → Đặt xe → In bộ chứng từ → Bàn giao → Đang giao → Kết quả giao, kèm mốc giờ của
- * bước đã qua), kho, hãng, xe, tài xế, mã vận đơn, mốc thời gian. Không còn tiến độ quét kiện (SPEC 04/12/2026).
+ * bước đã qua), kho, bên vận chuyển, xe, tài xế, mã vận đơn, mốc thời gian. Không còn tiến độ quét kiện (SPEC 04/12/2026).
  */
 export function LoadInfoCard({
   load,
@@ -55,16 +55,6 @@ export function LoadInfoCard({
         <InfoItem label={L.code} value={load.code} mono />
         {/* Mã + tên kho do BE trả (#286) — không tải danh mục kho; BE cũ chưa trả thì "—", không hiện UUID */}
         <InfoItem label={F.warehouse} value={warehouseRefLabel(load) ?? "—"} />
-        <InfoItem
-          label={F.carrier}
-          value={
-            load.carrierName ? (
-              <span title={load.carrierCode ?? undefined}>{load.carrierName}</span>
-            ) : (
-              "—"
-            )
-          }
-        />
         <InfoItem label={F.vehiclePlate} value={load.vehiclePlate ?? "—"} mono />
         <InfoItem label={F.driverName} value={load.driverName ?? "—"} />
         <InfoItem
@@ -76,7 +66,7 @@ export function LoadInfoCard({
           <>
             <InfoItem label={L.dispatchedAt} value={dt(load.dispatchedAt)} />
             <InfoItem label={L.dispatchedBy} value={load.dispatchedByName ?? "—"} />
-            {/* Chuyến bàn giao theo cách cũ (trước 04/12/2026) còn người ký bên hãng / mã biên bản; chuyến mới không có */}
+            {/* Chuyến bàn giao theo cách cũ (trước 04/12/2026) còn người ký bên vận chuyển / mã biên bản; chuyến mới không có */}
             {load.carrierRepresentative && (
               <InfoItem label={L.representative} value={load.carrierRepresentative} />
             )}

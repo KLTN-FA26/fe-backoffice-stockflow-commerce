@@ -23,7 +23,7 @@ import type { ShipmentRow } from "@/features/shipping/types";
 const C = SHIPMENT_COLUMNS;
 const L = UI_LABELS.shipping.shipments;
 
-/** Cột bảng lô giao — hãng là hãng của xe chở lô (có sau khi đặt xe); mã vận đơn nằm ở chuyến. */
+/** Cột bảng lô giao — bên vận chuyển là bên vận chuyển của xe chở lô (có sau khi đặt xe); mã vận đơn nằm ở chuyến. */
 export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDef<ShipmentRow>[] {
   return [
     {
@@ -57,12 +57,6 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
         ),
     },
     numberCell<ShipmentRow>(C.PACKAGES, "Số kiện", (row) => row.packageCount),
-    {
-      key: C.CARRIER,
-      header: UI_LABELS.shipping.field.carrier,
-      cell: (row) =>
-        row.carrierName ? <span className={CELL.text}>{row.carrierName}</span> : <EmptyCell />,
-    },
     {
       key: C.LOAD,
       header: "Chuyến",
