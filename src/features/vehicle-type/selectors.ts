@@ -43,10 +43,13 @@ const kindRank = (kind: string) => {
   return at === -1 ? KIND_ORDER.length : at;
 };
 
+/** Dòng đủ để sắp xếp (`kind` nhận chuỗi lạ để loại lạ xuống cuối). */
+type SortableRow = { kind: string; maxPayloadKg: number; code: string };
+
 /** Thứ tự danh sách: theo loại phương tiện, rồi tải trọng tăng dần, rồi mã (ổn định). */
 export function compareVehicleTypeRows(
-  a: Pick<VehicleType, "kind" | "maxPayloadKg" | "code">,
-  b: Pick<VehicleType, "kind" | "maxPayloadKg" | "code">,
+  a: SortableRow,
+  b: SortableRow,
 ): number {
   return (
     kindRank(a.kind) - kindRank(b.kind) ||
@@ -56,7 +59,7 @@ export function compareVehicleTypeRows(
 }
 
 /** Danh mục sắp theo `compareVehicleTypeRows` (không đổi mảng gốc). */
-export function sortVehicleTypeRows<T extends Pick<VehicleType, "kind" | "maxPayloadKg" | "code">>(
+export function sortVehicleTypeRows<T extends SortableRow>(
   rows: readonly T[],
 ): T[] {
   return [...rows].sort(compareVehicleTypeRows);

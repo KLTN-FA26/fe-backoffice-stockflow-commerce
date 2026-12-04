@@ -12,6 +12,7 @@ import { vehicleTypeActions } from "@/features/vehicle-type/lifecycle";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { buildVehicleTypeColumns } from "./list/columns";
+import type { VehicleTypeColumn } from "./list/constants";
 import { useVehicleTypeListState } from "./list/useVehicleTypeListState";
 import { VehicleTypeFilters } from "./list/VehicleTypeFilters";
 import { VehicleTypeListBody } from "./list/VehicleTypeListBody";
@@ -42,7 +43,7 @@ function VehicleTypeListContent() {
       if (target) setDialog({ kind: "status", vehicleType, target });
     },
   });
-  const visibleColumns = columns.filter((column) => s.columns.isVisible(column.key));
+  const visibleColumns = columns.filter((column) => s.columns.isVisible(column.key as VehicleTypeColumn));
   const close = () => setDialog(null);
 
   return (

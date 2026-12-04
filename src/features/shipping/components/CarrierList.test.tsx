@@ -145,10 +145,10 @@ describe("CarrierList — danh sách", () => {
     );
     // Bấm lại nút đang chọn = bỏ lọc trạng thái (BE nhận MỘT trạng thái)
     await user.click(screen.getByRole("button", { name: C.status.ACTIVE }));
-    await waitFor(() => {
-      expect(lastListParams(get)).toMatchObject({ search: "vtp" });
-      expect(lastListParams(get)?.status).toBeUndefined();
-    });
+    // Kết quả "vtp" không lọc trạng thái đã có trong cache nên không có request mới: kiểm bằng trạng thái nút.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: C.status.ACTIVE, pressed: false })).toBeVisible(),
+    );
   });
 
   it("chưa có hãng nào: quản lý kho được mời thêm hãng", async () => {
