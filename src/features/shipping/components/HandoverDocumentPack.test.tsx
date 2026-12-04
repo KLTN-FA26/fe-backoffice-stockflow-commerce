@@ -61,7 +61,7 @@ function renderLoad(actor: TestActor, load: Load, handlers: Handlers = {}) {
   return spies;
 }
 
-const strip = () => within(screen.getByRole("region", { name: STRIP }));
+const strip = async () => within(await screen.findByRole("region", { name: STRIP }));
 const openMenu = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getAllByRole("button", { name: P.moreActions })[0] as HTMLElement);
 
@@ -91,6 +91,7 @@ describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng t
   });
 
   it("còn thùng cần in lại nhãn: nêu số thùng, liên kết tới trạm đóng gói của đơn", async () => {
+    const user = userEvent.setup();
     renderLoad(
       ACTORS.warehouseStaff,
       packPrintedLoad({
@@ -112,6 +113,8 @@ describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng t
     );
     const link = await screen.findByRole("link", { name: P.missing.reprint(1) });
     expect(link).toHaveAttribute("href", "/admin/packing/task-9");
+    // Bộ đã in nhưng còn thùng in lại → không "Xác nhận bàn giao" được; In bộ chứng từ khoá (nút chính hoặc trong ▾)
+    if (!screen.queryByRole("button", { name: P.printPack })) await openMenu(user);
     expect(screen.getByRole("button", { name: P.printPack })).toBeDisabled();
   });
 
@@ -120,9 +123,9 @@ describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng t
     await screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
     expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: P.missing.waybill })).not.toBeInTheDocument();
-    expect(strip().getByText(`${P.nextStep.actors.warehouse}:`)).toBeInTheDocument();
-    expect(strip().getByText(P.missing.waybill)).toBeInTheDocument();
-    expect(strip().queryByRole("button")).not.toBeInTheDocument();
+    expect((await strip()).getByText(`${P.nextStep.actors.warehouse}:`)).toBeInTheDocument();
+    expect((await strip()).getByText(P.missing.waybill)).toBeInTheDocument();
+    expect((await strip()).queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
@@ -137,7 +140,7 @@ describe("in bộ chứng từ bàn giao", () => {
     });
     const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
     // Chưa in → chưa có nút "Xác nhận bàn giao" làm nút chính; dải việc tiếp theo mời in bộ
-    expect(await strip().findByText(P.nextStep.printPack.text)).toBeInTheDocument();
+    expect(await (await strip()).findByText(P.nextStep.printPack.text)).toBeInTheDocument();
     const button = await screen.findByRole("button", { name: P.printPack });
     expect(button).toBeEnabled();
     await user.click(button);
@@ -149,7 +152,7 @@ describe("in bộ chứng từ bàn giao", () => {
     const user = userEvent.setup();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
-    await user.click(await strip().findByRole("button", { name: P.nextStep.printPack.button }));
+    await user.click(await (await strip()).findByRole("button", { name: P.nextStep.printPack.button }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   });
 
@@ -182,7 +185,7 @@ describe("in bộ chứng từ bàn giao", () => {
       packPrintedLoad({ documentPack: documentPack({ current: false }) }),
     );
     expect(await screen.findAllByText(P.outdated)).not.toHaveLength(0);
-    expect(strip().getByRole("button", { name: P.nextStep.reprintPack.button })).toBeEnabled();
+    expect((await strip()).getByRole("button", { name: P.nextStep.reprintPack.button })).toBeEnabled();
     expect(screen.queryByText(/^Đã in /)).not.toBeInTheDocument();
     await openMenu(user);
     expect(await screen.findByRole("button", { name: L.load.actions.handover })).toBeDisabled();
@@ -203,7 +206,7 @@ describe("in bộ chứng từ bàn giao", () => {
 describe("xác nhận bàn giao — hộp thoại tick chứng từ", () => {
   async function openDialog(user: ReturnType<typeof userEvent.setup>) {
     await user.click(
-      await strip().findByRole("button", { name: P.nextStep.confirm.button }),
+      await (await strip()).findByRole("button", { name: P.nextStep.confirm.button }),
     );
     return screen.getByRole("dialog");
   }
