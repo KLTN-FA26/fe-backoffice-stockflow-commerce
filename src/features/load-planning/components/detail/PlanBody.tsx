@@ -36,6 +36,7 @@ export function PlanBody({
   calculating = false,
   previewControls,
   previewing = false,
+  onEditPlacements,
 }: {
   plan: PlanDetail;
   layouts: readonly Layout[] | undefined;
@@ -50,6 +51,8 @@ export function PlanBody({
   previewControls: PlanPreviewStarters;
   /** Đang xem kết quả chưa lưu: chỉ xem, không tab "Đối chiếu" (nó đọc kế hoạch đang lưu). */
   previewing?: boolean;
+  /** Mở trình soạn xếp tay từ thanh công cụ xe. */
+  onEditPlacements: () => void;
 }) {
   const [urlTab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("loading"));
   const tab = previewing ? "loading" : urlTab;
@@ -104,6 +107,7 @@ export function PlanBody({
             onAcknowledge={onAcknowledge}
             previewControls={previewControls}
             previewing={previewing}
+            onEditPlacements={onEditPlacements}
           />
         ) : (
           <ReconciliationTab loadPlanId={plan.loadPlanId} />

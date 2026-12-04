@@ -29,6 +29,7 @@ afterEach(() => {
 });
 
 const PATH = `/fulfillment/load-plans/${PLAN_ID}`;
+const L = UI_LABELS.loadPlan.detail;
 const C = UI_LABELS.shipping.ftl.controlledCancel;
 
 const planWithVehicle = (status: string, patch: Partial<PlanDetail> = {}): PlanDetail =>
@@ -197,6 +198,8 @@ describe("UNLOAD-DROP: Bỏ xe khỏi kế hoạch", () => {
     // Xe số 1 đã đi: không bỏ được; chuyển sang xe số 2 mới có nút
     expect(screen.queryByRole("button", { name: DROP.button })).not.toBeInTheDocument();
     await selectSecond(user);
+    // Nút split của xe: "Bỏ xe khỏi kế hoạch" (việc phá huỷ) nằm trong "▾"
+    await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
     await user.click(await screen.findByRole("button", { name: DROP.button }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: DROP.confirm });
