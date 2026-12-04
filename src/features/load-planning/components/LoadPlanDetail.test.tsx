@@ -10,15 +10,18 @@ import {
 } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
+import { api } from "@/lib/api/client";
 
 import { LAYOUT_PICKUP_KIT } from "../__fixtures__/layouts";
 import {
   PLAN_ID,
+  PREVIEW_ID,
   SHIPMENT_ID,
   VEHICLE_TYPE_ID,
   candidateFixture,
   planFixture,
   planWithUnplaced,
+  previewFixture,
   unplacedParcel,
   vehicleOfLayout,
 } from "../__fixtures__/plans";
@@ -32,7 +35,7 @@ import { loadPlanErrorMessage } from "../errors";
 import { LoadPlanDetail } from "./LoadPlanDetail";
 
 import type { TestActor } from "../__fixtures__/render-plan";
-import type { PlanDetail } from "../plan-types";
+import type { PlanDetail, PlanPreview } from "../plan-types";
 
 // jsdom không có WebGL: hộp 3D thay bằng nhãn xe (hình học cảnh đã test ở lib/scene.test.ts)
 vi.mock("./viewer/VehicleViewer", () => ({
@@ -48,6 +51,7 @@ afterEach(() => {
 
 const L = UI_LABELS.loadPlan.detail;
 const D = UI_LABELS.loadPlan.dialog;
+const P = UI_LABELS.loadPlan.preview;
 const PATH = `/fulfillment/load-plans/${PLAN_ID}`;
 const TWO_VEHICLES = planFixture({
   vehicles: [
@@ -57,7 +61,10 @@ const TWO_VEHICLES = planFixture({
 });
 
 /** Bản kế hoạch mà BE trả cho GET chi tiết — đổi giữa chừng để mô phỏng người khác sửa. */
-const latest: { plan: PlanDetail } = { plan: planFixture() };
+const latest: { plan: PlanDetail; preview: PlanPreview } = {
+  plan: planFixture(),
+  preview: previewFixture(),
+};
 
 const RECONCILIATION: Record<string, unknown> = {
   pieceCheck: {
@@ -111,6 +118,7 @@ function renderDetail(
   extraGet: Record<string, () => unknown> = {},
 ) {
   latest.plan = plan;
+  latest.preview = previewFixture({ baseVersion: plan.version });
   const layouts = plan.vehicles.map((v) => ({ ...LAYOUT_PICKUP_KIT, seq: v.seq }));
   const step = (kind: string) => () => ({
     ...latest.plan,
@@ -155,6 +163,19 @@ function renderDetail(
       [`${PATH}/unplaced-acknowledgement`]: step("acknowledge"),
       [`${PATH}/vehicles/1/recalculation`]: step("recalculate"),
       [`${PATH}/vehicles/2/recalculation`]: step("recalculate"),
+      // XEP-THU: tính chưa lưu → `Preview`; lưu → kế hoạch đã lưu (version +1)
+      [`${PATH}/previews`]: () => latest.preview,
+      [`${PATH}/vehicles/1/previews`]: () => ({
+        ...latest.preview,
+        kind: "VEHICLE",
+        vehicleSeq: 1,
+      }),
+      [`${PATH}/vehicles/2/previews`]: () => ({
+        ...latest.preview,
+        kind: "VEHICLE",
+        vehicleSeq: 2,
+      }),
+      [`${PATH}/previews/${PREVIEW_ID}/acceptance`]: step("accept"),
       // Gỡ lô giao: BE trả kế hoạch còn PLANNED, xe từng chở lô đó chờ tính lại (GET sau đó thấy đúng bản này)
       [`${PATH}/shipments/${SHIPMENT_ID}/removal`]: () => {
         latest.plan = {
@@ -166,9 +187,16 @@ function renderDetail(
       },
     },
     put: { [`${PATH}/inputs`]: step("inputs") },
+    delete: { [`${PATH}/previews/${PREVIEW_ID}`]: () => undefined },
   });
   renderLoadPlanScreen(<LoadPlanDetail id={PLAN_ID} />, search);
   return spies;
+}
+
+/** Nút split của xe: mở "▾" rồi bấm "Tính lại xe" (không còn là nút chính — nút chính là "Chỉnh xếp tay"). */
+async function recalculateFromMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
+  await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
 }
 
 const calls = (spy: { mock: { calls: unknown[][] } }, url: string) =>
@@ -331,6 +359,31 @@ describe("LoadPlanDetail — hiển thị", () => {
     for (const label of [L.vehicleTypes, L.createdAt, L.note])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Giao gấp")).toBeInTheDocument();
+  });
+
+  it("owner 04/12: a cancelled plan always shows 'Huỷ lúc' and 'Lý do' (not behind 'Thêm thông tin'); a reopened plan its reason", async () => {
+    renderDetail(
+      ACTORS.viewOnly,
+      planFixture({
+        status: "CANCELLED",
+        cancelledAt: "2026-10-23T03:00:00Z",
+        cancelReason: "Khách đổi lịch",
+      }),
+    );
+    await screen.findByText("LP-20261022-0001");
+    expect(screen.getByText(L.cancelledAt)).toBeInTheDocument();
+    expect(screen.getByText(L.reason)).toBeInTheDocument();
+    expect(screen.getByText("Khách đổi lịch")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: L.moreInfo })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    cleanup();
+    vi.restoreAllMocks();
+    renderDetail(ACTORS.viewOnly, planFixture({ reopenReason: "Đổi xe" }));
+    await screen.findByText("LP-20261022-0001");
+    expect(screen.getByText(L.reason)).toBeInTheDocument();
+    expect(screen.getByText("Đổi xe")).toBeInTheDocument();
   });
 
   it("item 14: a confirmed plan shows 'Chốt lúc' instead of 'Tính lúc'", async () => {
@@ -641,28 +694,44 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     expect(calls(put, `${PATH}/inputs`)).toHaveLength(1);
   });
 
-  it("the same flow from the vehicle card's 'Đổi loại xe' reports a failed recalculation on the page", async () => {
+  it("XEP-THU: on a plan with vehicles the dialog only calculates a result (no PUT); a refusal stays in the dialog with the choice kept, a retry opens the unsaved result", async () => {
     const user = userEvent.setup();
-    const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
+    const { post, put } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
     const failure = new ApiError(409, "LOAD_PLAN_EMPTY", "empty");
     post.mockRejectedValueOnce(failure);
+    await user.click(await screen.findByRole("button", { name: L.vehicleMoreActions }));
     await user.click(await screen.findByRole("button", { name: L.actions.changeVehicle }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText(candidateFixture().code);
-    await user.click(within(dialog).getByRole("button", { name: "Lưu và tính lại xe" }));
-    expect(
-      await screen.findByText(D.editInputs.calcFailed(loadPlanErrorMessage(failure)), {
-        exact: false,
-      }),
-    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: /Ít xe nhất/ }));
+    await user.click(within(dialog).getByRole("button", { name: D.editInputs.calculate }));
+    expect(await within(dialog).findByText(loadPlanErrorMessage(failure))).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /Ít xe nhất/ })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: D.editInputs.calculate }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(calls(put, `${PATH}/inputs`)).toHaveLength(0);
+    expect(calls(post, `${PATH}/previews`)).toHaveLength(2);
+    expect(calls(post, `${PATH}/previews`)[1][1]).toEqual({
+      expectedVersion: 4,
+      inputs: {
+        shipmentIds: [SHIPMENT_ID],
+        vehicleTypeIds: [VEHICLE_TYPE_ID],
+        selectionMode: "FEWEST_VEHICLES",
+      },
+    });
+    expect(await screen.findByRole("region", { name: P.title })).toBeInTheDocument();
   });
 });
 
 describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
-  it("'Đổi loại xe' sits next to 'Tính lại xe' on the vehicle card and opens the edit-inputs dialog", async () => {
+  it("the vehicle's split button: main = 'Chỉnh xếp tay'; 'Tính lại xe' and 'Đổi loại xe' sit in its ▾ list, 'Đổi loại xe' opens the edit-inputs dialog", async () => {
     const user = userEvent.setup();
     renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
-    await screen.findByRole("button", { name: L.actions.recalculate });
+    const main = await screen.findByRole("button", { name: UI_LABELS.loadPlan.editor.open });
+    expect(main).toBeVisible();
+    expect(screen.queryByRole("button", { name: L.actions.recalculate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.vehicleMoreActions }));
     expect(L.actions.editInputs).toBe("Đổi loại xe / chế độ");
     expect(D.editInputs.title).toBe("Sửa kế hoạch");
     await user.click(screen.getByRole("button", { name: L.actions.changeVehicle }));
@@ -678,15 +747,17 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
   });
 
-  it("recalculates the viewed vehicle with its seq and the plan version", async () => {
+  it("XEP-THU: 'Tính lại xe' previews the viewed vehicle with its seq and the plan version, and saves nothing", async () => {
     const user = userEvent.setup();
     const { post } = renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
-    await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
-    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(1));
-    expect(calls(post, `${PATH}/vehicles/1/recalculation`)[0][1]).toEqual({ expectedVersion: 4 });
+    await recalculateFromMenu(user);
+    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/previews`)).toHaveLength(1));
+    expect(calls(post, `${PATH}/vehicles/1/previews`)[0][1]).toEqual({ expectedVersion: 4 });
+    expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(0);
+    expect(await screen.findByRole("region", { name: P.title })).toBeInTheDocument();
   });
 
-  it("'đưa lại vào xe' recalculates the viewed vehicle with addPackageIds taken from the tray", async () => {
+  it("XEP-THU: 'đưa lại vào xe' previews the viewed vehicle with addPackageIds taken from the tray", async () => {
     const user = userEvent.setup();
     const plan = planWithUnplaced("NO_SPACE");
     const { post } = renderDetail(ACTORS.dispatcher, plan);
@@ -695,11 +766,12 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     expect(button).toBeDisabled();
     await user.click(checkbox);
     await user.click(button);
-    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(1));
-    expect(calls(post, `${PATH}/vehicles/1/recalculation`)[0][1]).toEqual({
+    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/previews`)).toHaveLength(1));
+    expect(calls(post, `${PATH}/vehicles/1/previews`)[0][1]).toEqual({
       expectedVersion: 4,
       addPackageIds: ["unplaced-NO_SPACE-1"],
     });
+    expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(0);
   });
 
   it("a ticked parcel that left the tray meanwhile is dropped: it is not sent in addPackageIds", async () => {
@@ -720,17 +792,18 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     await user.click(within(codes).getByRole("checkbox", { name: /PKG-U1/ }));
     await user.click(within(codes).getByRole("checkbox", { name: /PKG-U2/ }));
     await user.click(within(codes).getByRole("button", { name: L.unplaced.close }));
-    // Another recalculation put A on vehicle 1: after the refetch only B is still on the tray
+    // Someone else put A on vehicle 1 (version 5): our try is refused as stale, the plan reloads and only B is on the tray
     latest.plan = withTray([{ ...a, vehicleSeq: 1, unplacedReason: null }, b], 5);
-    await user.click(screen.getByRole("button", { name: L.actions.recalculate }));
+    post.mockRejectedValueOnce(new ApiError(409, "OPTIMISTIC_LOCK", "changed"));
+    await recalculateFromMenu(user);
     // A alone left: the row is B alone (no group any more) and still ticked
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: L.unplaced.viewCodes(2) })).toBeNull(),
     );
     expect(await screen.findByRole("checkbox", { name: /PKG-U2/ })).toBeChecked();
     await user.click(screen.getByRole("button", { name: L.unplaced.returnToVehicle(1) }));
-    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/recalculation`)).toHaveLength(2));
-    expect(calls(post, `${PATH}/vehicles/1/recalculation`)[1][1]).toEqual({
+    await waitFor(() => expect(calls(post, `${PATH}/vehicles/1/previews`)).toHaveLength(2));
+    expect(calls(post, `${PATH}/vehicles/1/previews`)[1][1]).toEqual({
       expectedVersion: 5,
       addPackageIds: [b.packageId],
     });
@@ -761,7 +834,7 @@ describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () 
     const user = userEvent.setup();
     const { post } = renderDetail(ACTORS.dispatcher);
     post.mockRejectedValueOnce(new ApiError(409, "INVALID_LOAD_PLAN_TRANSITION", "x"));
-    await user.click(await screen.findByRole("button", { name: L.actions.recalculate }));
+    await recalculateFromMenu(user);
     expect(await screen.findByText(ERRORS.INVALID_LOAD_PLAN_TRANSITION)).toBeInTheDocument();
   });
 });
@@ -888,14 +961,6 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
     await waitFor(() => expect(screen.queryByText(L.calculating)).not.toBeInTheDocument());
   });
 
-  it("S16-5: with a layout already there, calculating still asks before replacing it", async () => {
-    const user = userEvent.setup();
-    renderDetail(ACTORS.dispatcher);
-    await planAction(user, L.actions.calculate).then((button) => button && user.click(button));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(D.calculate.description)).toBeInTheDocument();
-  });
-
   it("confirm is shown but disabled while the unplaced parcels are not acknowledged (BR-13)", async () => {
     renderDetail(ACTORS.dispatcher, planWithUnplaced());
     expect(await screen.findByRole("button", { name: L.actions.confirm })).toBeDisabled();
@@ -999,4 +1064,157 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
 beforeEach(() => {
   latest.plan = planFixture();
   reconciliation.current = RECONCILIATION;
+});
+
+describe("LoadPlanDetail — tính xếp xe chưa lưu (XEP-THU)", () => {
+  /** Mở kết quả chưa lưu bằng nút chính "Tính xếp xe" của đầu trang. */
+  async function openPreview(plan: PlanDetail = planFixture()) {
+    const user = userEvent.setup();
+    const spies = renderDetail(ACTORS.dispatcher, plan);
+    await user.click(
+      (await planAction(user, L.actions.calculate).then(
+        (button) => button ?? screen.findByRole("button", { name: L.actions.calculate }),
+      )) as HTMLElement,
+    );
+    const banner = await screen.findByRole("region", { name: P.title });
+    return { user, banner, ...spies };
+  }
+
+  it("'Tính xếp xe' on a plan with a layout asks nothing and calculates a result that is not saved: no /calculation, banner + compare, old layout kept in the store", async () => {
+    const { banner, post, put } = await openPreview();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(calls(post, `${PATH}/previews`)).toHaveLength(1);
+    expect(calls(post, `${PATH}/previews`)[0][1]).toEqual({ expectedVersion: 4 });
+    expect(calls(post, `${PATH}/calculation`)).toHaveLength(0);
+    expect(put).not.toHaveBeenCalled();
+    expect(within(banner).getByText(P.title)).toBeInTheDocument();
+    // Bảng so sánh: số xe 1 → 2 (ô mới in đậm), cột "Đang lưu" và "Kết quả mới"
+    const table = within(banner).getByRole("table", { name: P.compareAria });
+    const vehicles = within(table).getByRole("row", { name: new RegExp(P.vehicles) });
+    const cells = within(vehicles).getAllByRole("cell");
+    expect(cells.map((cell) => cell.textContent)).toEqual([P.vehicles, "1", "2"]);
+    expect(cells[2]).toHaveClass("font-semibold");
+    expect(within(table).getByRole("columnheader", { name: P.colSaved })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: P.colPreview })).toBeInTheDocument();
+  });
+
+  it("'Lưu kết quả này' is the primary button; it sends the preview's baseVersion to /acceptance and leaves preview mode", async () => {
+    const { user, banner, post, get } = await openPreview();
+    const save = within(banner).getByRole("button", { name: P.save });
+    expect(save).toHaveClass("bg-brand");
+    const before = calls(get, PATH).length;
+    await user.click(save);
+    await waitFor(() =>
+      expect(calls(post, `${PATH}/previews/${PREVIEW_ID}/acceptance`)).toHaveLength(1),
+    );
+    expect(calls(post, `${PATH}/previews/${PREVIEW_ID}/acceptance`)[0][1]).toEqual({
+      expectedVersion: 4,
+    });
+    await waitFor(() => expect(screen.queryByRole("region", { name: P.title })).toBeNull());
+    expect(calls(get, PATH).length).toBeGreaterThan(before);
+  });
+
+  it("'Bỏ, giữ bản cũ' leaves at once (no dialog), deletes the preview and keeps the saved plan", async () => {
+    const { user, banner, post } = await openPreview();
+    await user.click(within(banner).getByRole("button", { name: P.discard }));
+    expect(screen.queryByRole("region", { name: P.title })).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.delete).toHaveBeenCalledWith(`${PATH}/previews/${PREVIEW_ID}`);
+    expect(calls(post, `${PATH}/previews/${PREVIEW_ID}/acceptance`)).toHaveLength(0);
+    // Bản đang lưu: một xe
+    expect(await screen.findByTestId("viewer")).toHaveTextContent("3D xe #1");
+    expect(screen.queryAllByRole("button", { name: /Xe #\d/ })).toHaveLength(1);
+  });
+
+  it("is read-only while previewing: no header actions, no vehicle-card buttons, no print link, no 'Đối chiếu' tab", async () => {
+    await openPreview();
+    expect(screen.queryByRole("button", { name: L.actions.more })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.confirm })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.recalculate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.changeVehicle })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeNull();
+    expect(screen.queryByRole("tab", { name: L.tabs.reconciliation })).not.toBeInTheDocument();
+    // Không có câu "chỉ có quyền xem" — người dùng vẫn có quyền, chỉ đang xem kết quả chưa lưu
+    expect(screen.queryByText(L.viewOnly)).not.toBeInTheDocument();
+  });
+
+  it("the view toggle switches the body between the new result (2 vehicles) and the saved plan (1 vehicle)", async () => {
+    const { user, banner } = await openPreview();
+    // Mặc định "Kết quả mới": hai xe
+    expect(await screen.findAllByRole("button", { name: /Xe #\d/ })).toHaveLength(2);
+    await user.click(within(banner).getByRole("radio", { name: P.viewSaved }));
+    await waitFor(() =>
+      expect(screen.queryAllByRole("button", { name: /Xe #\d/ })).toHaveLength(1),
+    );
+    expect(await screen.findByTestId("viewer")).toHaveTextContent("3D xe #1");
+    // Vẫn chỉ xem: nút lưu còn đó, không nút ghi
+    expect(within(banner).getByRole("button", { name: P.save })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.actions.recalculate })).not.toBeInTheDocument();
+    await user.click(within(banner).getByRole("radio", { name: P.viewPreview }));
+    expect(await screen.findAllByRole("button", { name: /Xe #\d/ })).toHaveLength(2);
+  });
+
+  it("an expired result cannot be saved: the banner warns, 'Lưu kết quả này' is gone, 'Tính lại' calculates again on the latest version", async () => {
+    const user = userEvent.setup();
+    const { post } = renderDetail(ACTORS.dispatcher);
+    latest.preview = previewFixture({ expiresAt: new Date(Date.now() - 1000).toISOString() });
+    await user.click(
+      (await planAction(user, L.actions.calculate).then(
+        (button) => button ?? screen.findByRole("button", { name: L.actions.calculate }),
+      )) as HTMLElement,
+    );
+    const banner = await screen.findByRole("region", { name: P.title });
+    expect(await within(banner).findByText(P.expired)).toBeInTheDocument();
+    expect(within(banner).queryByRole("button", { name: P.save })).toBeNull();
+    latest.preview = previewFixture();
+    await user.click(within(banner).getByRole("button", { name: P.retry }));
+    await waitFor(() => expect(calls(post, `${PATH}/previews`)).toHaveLength(2));
+    expect(calls(post, `${PATH}/previews`)[1][1]).toEqual({ expectedVersion: 4 });
+    await waitFor(() => expect(within(banner).queryByText(P.expired)).toBeNull());
+    expect(within(banner).getByRole("button", { name: P.save })).toBeInTheDocument();
+  });
+
+  it("saving a result the plan has moved past (409 LOAD_PLAN_PREVIEW_STALE) leaves preview mode and says nothing was saved", async () => {
+    const { user, banner, post } = await openPreview();
+    post.mockRejectedValueOnce(new ApiError(409, "LOAD_PLAN_PREVIEW_STALE", "stale"));
+    await user.click(within(banner).getByRole("button", { name: P.save }));
+    expect(await screen.findByText(P.acceptStale)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: P.title })).toBeNull();
+  });
+
+  it("a lost connection while saving keeps the result and says to retry; the retry saves it", async () => {
+    const { user, banner, post } = await openPreview();
+    post.mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "offline"));
+    await user.click(within(banner).getByRole("button", { name: P.save }));
+    expect(await within(banner).findByText(P.saveNetwork)).toBeInTheDocument();
+    await user.click(within(banner).getByRole("button", { name: P.save }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: P.title })).toBeNull());
+    expect(calls(post, `${PATH}/previews/${PREVIEW_ID}/acceptance`)).toHaveLength(2);
+  });
+
+  it("a plan with no vehicle calculates and saves at once (no preview)", async () => {
+    const user = userEvent.setup();
+    const draft = planFixture({
+      status: "DRAFT",
+      vehicles: [],
+      packages: [],
+      packageCount: 0,
+      placedCount: 0,
+      calculatedAt: null,
+    });
+    const { post } = renderDetail(ACTORS.dispatcher, draft);
+    await user.click(
+      (await screen.findAllByRole("button", { name: L.actions.calculate }))[0] as HTMLElement,
+    );
+    await waitFor(() => expect(calls(post, `${PATH}/calculation`)).toHaveLength(1));
+    expect(calls(post, `${PATH}/previews`)).toHaveLength(0);
+    expect(screen.queryByRole("region", { name: P.title })).toBeNull();
+  });
+
+  it("leaving the page with an unsaved result deletes it (best effort)", async () => {
+    const { banner } = await openPreview();
+    expect(banner).toBeInTheDocument();
+    cleanup();
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(`${PATH}/previews/${PREVIEW_ID}`));
+  });
 });

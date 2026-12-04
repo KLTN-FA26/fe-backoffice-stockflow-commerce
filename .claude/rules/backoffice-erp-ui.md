@@ -59,10 +59,21 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
 11. **Khung hồ sơ** — một khung: đầu khung là vòng đời nằm ngang (stepper) + nút "Chỉnh sửa" bên phải
     cùng hàng; dưới là lưới thông số 4 cột ngăn bằng vạch mảnh (`gap-px` trên nền `--table-line`); cuối
     là mô tả.
+    11c. **Trang có luồng trạng thái — không bọc card** (chốt 2026-12-04, ghi đè mục 11 cho chứng từ có workflow:
+    phiếu kiểm kê, phiếu điều chỉnh tồn…):
+    - Vòng đời (`LifecycleSteps`) nằm **ngoài** mọi khung, ngay dưới header — không đặt trong card.
+    - Thông tin **ít / ngắn** (≤ ~10 ô, mỗi ô một giá trị ngắn) đặt **ở trên**, sát header: dòng `meta` của
+      `ObjectHeader` hoặc dải `InlineFacts` (nhãn trên / giá trị dưới, không viền, không nền). Không chia lưới
+      card / `ProfileFrame` cho vài ô thông số.
+    - Ô không có giá trị thì **bỏ**, không hiện "—".
+    - Ghi chú / giải thích: đoạn chữ thường dưới vòng đời, không khung.
+    - Khung có viền chỉ dành cho nội dung cần khung: bảng (`DataTable`), form. Thông tin **nhiều / dài**
+      (địa chỉ, nhiều nhóm) mới dùng `ProfileFrame`.
+    - Mẫu: `CycleCountHeader` (meta một dòng), `AdjustmentProfile` (`InlineFacts`).
 12. **Không gom mọi thứ vào tab** — dữ liệu xem / thao tác thường xuyên (bảng chính) hiện thẳng; nhóm ít
     dữ liệu mà liên quan thì gộp chung một tab; tab không có dữ liệu hoặc không có quyền xem thì ẩn.
     12b. **Dựng bằng component chung** — header đối tượng, khung hồ sơ, ô thông số, stepper dùng `ObjectHeader` /
-    `ProfileFrame` / `ProfileFact` / `LifecycleSteps` (`components/shared/ObjectPage.tsx`); tab nhóm ít dùng theo mẫu
+    `ProfileFrame` / `ProfileFact` / `LifecycleSteps` / `InlineFacts` (`components/shared/ObjectPage.tsx`); tab nhóm ít dùng theo mẫu
     `ProductDetailTabs` (lịch sử, chứng từ, yêu cầu… là **bảng** trong tab, không phải danh sách chữ ở cột phụ).
 13. **Panel thống nhất** — `DetailPanel` / `FactGrid` / `Fact` (`components/shared/DetailPanel.tsx`):
     thanh tiêu đề (tên, số lượng, một dòng mô tả) + nút
@@ -103,3 +114,8 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
 22. **Bóng đổ** — giữ mức nhẹ của token (`--sh-*`, `--shadow-*` đã giảm 30%); không thêm bóng đậm lẻ.
 23. **Topbar / sidebar** — thanh breadcrumb chỉ chứa nút hành động chính của trang (`HeaderActions`);
     chuông thông báo ở đáy sidebar cạnh tài khoản.
+24. **Nhóm thao tác trong một khối → nút split** (chốt 2026-12-04) — nhiều nút thao tác nằm cạnh nhau (≥ 3 nút ngang hàng
+    trong một khối: thanh công cụ của xe, hàng thao tác của thẻ…) thì chỉ MỘT nút chính + nút "▾" dính liền mở danh sách thao
+    tác phụ, kiểu "develop ▾" của GitHub: `SplitActions` (`components/shared/SplitActions.tsx`). Nút chính là việc hay làm
+    nhất ở trạng thái hiện tại; việc phá huỷ chữ đỏ đặt cuối danh sách; thao tác bị khoá vẫn hiện kèm lý do. Không áp cho hàng
+    nút của dialog (Huỷ / Xác nhận) và cột "Thao tác" của bảng (đó là `RowActionsMenu`, mục 6).

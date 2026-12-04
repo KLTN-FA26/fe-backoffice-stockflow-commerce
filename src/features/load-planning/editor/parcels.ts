@@ -1,24 +1,29 @@
 /** Chuyển một kiện giữa hai dạng: đã đặt (`LayoutBox`) và ở khay (`TrayParcel`), cùng tra cứu theo `ref`. */
 
+import type { LayoutOrientation } from "@/constants";
 import type { PlanParcel } from "../plan-types";
 import type { LayoutBox } from "../types";
 import type { EditorState, Placement, TrayParcel } from "./types";
 
-export function toTrayParcel(box: TrayParcel): TrayParcel {
-  return {
-    ref: box.ref,
-    sourceRef: box.sourceRef,
-    label: box.label,
-    partName: box.partName,
-    kitGroup: box.kitGroup,
-    origMm: box.origMm,
-    rotatable: box.rotatable,
-    weightKg: box.weightKg,
-  };
+const baseOf = (box: TrayParcel): Omit<TrayParcel, "prevOrientation"> => ({
+  ref: box.ref,
+  sourceRef: box.sourceRef,
+  label: box.label,
+  partName: box.partName,
+  kitGroup: box.kitGroup,
+  origMm: box.origMm,
+  rotatable: box.rotatable,
+  weightKg: box.weightKg,
+});
+
+/** Kiện ra khay: nhớ hướng đang đặt (nếu là kiện đã đặt) để đặt lại đúng hướng cũ trước. */
+export function toTrayParcel(box: TrayParcel & { orientation?: LayoutOrientation }): TrayParcel {
+  const prevOrientation = box.orientation ?? box.prevOrientation;
+  return prevOrientation ? { ...baseOf(box), prevOrientation } : baseOf(box);
 }
 
 export function toPlacedBox(parcel: TrayParcel, placement: Placement): LayoutBox {
-  return { ...toTrayParcel(parcel), ...placement };
+  return { ...baseOf(parcel), ...placement };
 }
 
 /** Kiện của kế hoạch (BE `ParcelView`) ở dạng khay. */

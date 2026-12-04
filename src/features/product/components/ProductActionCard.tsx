@@ -95,7 +95,6 @@ export function ProductActionCard({
   // UI-only — Backend phải re-check quyền UPDATE và trạng thái Nháp (BE `Product.updateDetails`).
   const canEdit = can(PRODUCT_PERMISSIONS.update) && product.status === PRODUCT_STATUS.DRAFT;
   const actions = visibleProductActions(product, can, currentUserId);
-  const canPublish = actions.some((action) => action.transition === "publish");
   // Việc chính (Gửi duyệt, Phê duyệt, Đăng bán…) đứng đầu, rồi "Chỉnh sửa", việc nguy hiểm (Xoá…) cuối.
   const primaryActions = actions.filter((action) => !action.destructive);
   const destructiveActions = actions.filter((action) => action.destructive);
@@ -133,16 +132,6 @@ export function ProductActionCard({
           <p className="text-ink-tertiary text-center text-xs">{L.actionCard.noActions}</p>
         )}
       </div>
-      {canPublish && (
-        <div className="text-ink-secondary mt-3 text-xs">
-          <p className="font-medium">{L.actionCard.publishNeedsTitle}</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {L.actionCard.publishNeeds.map((need) => (
-              <li key={need}>{need}</li>
-            ))}
-          </ul>
-        </div>
-      )}
       {product.status !== PRODUCT_STATUS.DRAFT && (
         <p className="text-ink-tertiary mt-3 text-center text-xs">{L.actionCard.draftOnly}</p>
       )}

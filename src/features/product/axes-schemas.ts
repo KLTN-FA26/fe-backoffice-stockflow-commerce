@@ -1,6 +1,8 @@
 /**
  * Trục biến thể và thuộc tính mô tả của một sản phẩm (BE PR #114, #115, #116):
  *  - `GET /products/{id}/attributes`, `PUT /products/{id}/axes`, `PUT /products/{id}/descriptive-attributes`
+ *  - giá trị thuộc tính mô tả theo quy cách: `GET|PUT /products/{id}/variants/{variantId}/descriptive-values`,
+ *    `PUT /products/{id}/descriptive-values` (áp dụng cho mọi quy cách) — kltn-docs 13 chốt lại 2026-12-04
  *  - `POST /products/{id}/variants/generation`, `CreateProductRequest.axes`.
  * Quy tắc từ BE (`ProductAttributeSet`, `VariantMatrix`, `SkuCodeRule`) — xem comment từng schema.
  */
@@ -39,7 +41,10 @@ export const beAxisSchema = z.object({
   options: z.array(beAxisOptionSchema),
 });
 
-/** BE `ProductAttributesResponse.Descriptive` — giá trị nằm ở `values` (từ điển) hoặc text / number / bool. */
+/**
+ * BE `ProductAttributesResponse.Descriptive` — giá trị nằm ở `values` (từ điển) hoặc text / number / bool. Giá trị là
+ * của từng quy cách (kltn-docs 13 chốt lại 2026-12-04): ở `GET /attributes` của sản phẩm chúng luôn trống.
+ */
 export const beDescriptiveSchema = z.object({
   attributeId: z.string(),
   code: z.string(),
@@ -94,14 +99,10 @@ export const replaceAxesSchema = z
 
 export const DESCRIPTIVE_TEXT_MAX = 2000;
 
-/** `ReplaceDescriptiveAttributesRequest.Entry` — chỉ một nhóm trường theo loại thuộc tính. */
+/** `ReplaceDescriptiveAttributesRequest.Entry` — sản phẩm chỉ khai báo thuộc tính, không mang giá trị. */
 export const descriptiveEntrySchema = z.object({
   attributeId: z.string().min(1),
   sortOrder: z.number().int().optional(),
-  valueIds: z.array(z.string().min(1)).optional(),
-  text: z.string().max(DESCRIPTIVE_TEXT_MAX).optional(),
-  number: z.number().optional(),
-  bool: z.boolean().optional(),
 });
 export type DescriptiveEntry = z.infer<typeof descriptiveEntrySchema>;
 
@@ -110,11 +111,32 @@ export const replaceDescriptivesSchema = z
   // BE `ProductAttributeSet.replaceDescriptives`: mỗi thuộc tính một lần.
   .refine((v) => new Set(v.attributes.map((a) => a.attributeId)).size === v.attributes.length, {
     path: ["attributes"],
+    message: "Mỗi thuộc tính chỉ được khai báo một lần",
+  });
+
+/** `ReplaceDescriptiveValuesRequest.Entry` — giá trị của quy cách, chỉ một nhóm trường theo loại thuộc tính. */
+export const descriptiveValueEntrySchema = z.object({
+  attributeId: z.string().min(1),
+  valueIds: z.array(z.string().min(1)).optional(),
+  text: z.string().max(DESCRIPTIVE_TEXT_MAX).optional(),
+  number: z.number().optional(),
+  bool: z.boolean().optional(),
+});
+export type DescriptiveValueEntry = z.infer<typeof descriptiveValueEntrySchema>;
+
+export const replaceDescriptiveValuesSchema = z
+  .object({ values: z.array(descriptiveValueEntrySchema) })
+  // BE `ProductAttributeSet.variantValues`: mỗi thuộc tính một lần.
+  .refine((v) => new Set(v.values.map((a) => a.attributeId)).size === v.values.length, {
+    path: ["values"],
     message: "Mỗi thuộc tính chỉ được mô tả một lần",
   });
 
+/** BE `DescriptiveValuesAppliedResponse`: số quy cách (không OBSOLETE) đã nhận giá trị. */
+export const beDescriptiveValuesAppliedSchema = z.object({ variants: z.number().int() });
+
 /**
- * Giá trị người dùng nhập cho một thuộc tính mô tả → entry gửi BE, theo loại (BE
+ * Giá trị người dùng nhập cho một thuộc tính mô tả của quy cách → entry gửi BE, theo loại (BE
  * `ProductAttributeSet.values`): SELECT / COLOR đúng một giá trị từ điển, MULTISELECT ít nhất một,
  * TEXT cần chữ, NUMBER cần số, BOOLEAN cần đúng / sai. Trả lý do tiếng Việt khi chưa hợp lệ.
  */
@@ -129,9 +151,8 @@ export type DescriptiveDraft = {
 
 export function descriptiveEntryFromDraft(
   draft: DescriptiveDraft,
-  sortOrder: number,
-): { entry: DescriptiveEntry } | { error: string } {
-  const base = { attributeId: draft.attributeId, sortOrder };
+): { entry: DescriptiveValueEntry } | { error: string } {
+  const base = { attributeId: draft.attributeId };
   switch (draft.dataType) {
     case "SELECT":
     case "COLOR":

@@ -4,8 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   CARTON_CHECK_ERROR_MESSAGES,
-  CARTON_LABEL_SCAN_DETAIL_MESSAGES,
-  CARTON_LABEL_SCAN_ERROR_MESSAGES,
   LOAD_PLAN_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
   UI_LABELS,
@@ -19,11 +17,13 @@ import {
   CARTON_CHECK_PATH,
   LINE_A_ID,
   OTHER_STARTER_ID,
+  PRINT_SET,
   allLabeledSession,
+  allPrintedSession,
   apiCarton,
   apiSession,
-  checkedCarton,
   labeledCarton,
+  printedCarton,
   startedSession,
 } from "../__fixtures__/carton-check";
 import { renderCartonCheckStation, stubUuids } from "../__fixtures__/carton-check-render";
@@ -37,9 +37,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 const L = UI_LABELS.cartonCheck;
 const START = `${CARTON_CHECK_PATH}/packing-start`;
-const CHECKS = `${CARTON_CHECK_PATH}/carton-checks`;
+const PRINT_SET_PATH = `${CARTON_CHECK_PATH}/print-set`;
+const SCAN_PREVIEW = `${CARTON_CHECK_PATH}/scan-preview`;
 const LABELS = `${CARTON_CHECK_PATH}/carton-labels`;
-const LABEL_SCANS = `${CARTON_CHECK_PATH}/carton-label-scans`;
 const PDF = `${CARTON_CHECK_PATH}/shipping-labels`;
 const COMPLETION = `${CARTON_CHECK_PATH}/packing-completion`;
 const cartonPath = (lpn: string, action: string) => `${CARTON_CHECK_PATH}/cartons/${lpn}/${action}`;
@@ -58,6 +58,12 @@ afterEach(() => {
 const rowOf = (lpn: string) => screen.getByText(lpn).closest("tr") as HTMLElement;
 const pdfBlob = () => new Blob(["%PDF-1.4"], { type: "application/pdf" });
 
+/** Mở nút ▾ cạnh "In bộ mẫu in" (nút chia) rồi bấm một cách in khác trong danh sách. */
+async function pickPrintMore(user: ReturnType<typeof userEvent.setup>, name: string | RegExp) {
+  await user.click(await screen.findByRole("button", { name: L.action.printMore }));
+  await user.click(await screen.findByRole("button", { name }));
+}
+
 /** Phiên với thùng đầu đổi sang `patch`; thùng thứ hai giữ nguyên. */
 function withFirst(
   session: CartonCheckSessionDto,
@@ -68,12 +74,13 @@ function withFirst(
 }
 
 describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
-  it("hiện dòng hàng, thùng To Check, hướng dẫn bắt đầu; chưa có ô quét / hoàn tất", async () => {
+  it("hiện dòng hàng, thùng To Check, hướng dẫn bắt đầu; chưa có Thử quét / In bộ mẫu in / Đã kiểm thùng", async () => {
     renderCartonCheckStation();
     expect(await screen.findByText(L.notice.pendingStart)).toBeInTheDocument();
     expect(screen.getByText("LPN000001")).toBeInTheDocument();
     expect(within(rowOf("LPN000001")).getByText(L.cartons.phase.toCheck)).toBeInTheDocument();
-    expect(screen.queryByLabelText(L.pair.lpnLabel)).toBeNull();
+    expect(screen.queryByLabelText(L.tryScan.label)).toBeNull();
+    expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
     expect(screen.getByRole("button", { name: L.action.start })).toBeEnabled();
   });
@@ -95,7 +102,7 @@ describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
     ).toHaveAttribute("href", expect.stringMatching(/^\/admin\/warehouse-map\/HCM\/picking\//));
   });
 
-  it("Bắt đầu kiểm thùng → packing-start, rồi carton-labels (không body), rồi PDF nhãn cả phiên; hiện hai ô quét và nút hoàn tất", async () => {
+  it("Bắt đầu kiểm thùng → packing-start, rồi carton-labels (không body), KHÔNG mở PDF; hiện Thử quét, In bộ mẫu in và Đã kiểm thùng (tắt: chưa in)", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       post: (state) => ({
@@ -110,19 +117,20 @@ describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
           };
           return state.session;
         },
-        [PDF]: pdfBlob,
       }),
     });
     await user.click(await screen.findByRole("button", { name: L.action.start }));
-    expect(await screen.findByLabelText(L.pair.lpnLabel)).toBeInTheDocument();
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
+    expect(await screen.findByLabelText(L.tryScan.label)).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith(START);
-    expect(await screen.findByTitle(L.labels.preview)).toHaveAttribute("src", "blob:carton-labels");
-    expect(post).toHaveBeenCalledWith(LABELS, undefined);
-    expect(post).toHaveBeenCalledWith(PDF, undefined, {
-      responseType: "blob",
-      headers: { Accept: "application/pdf, application/json" },
-    });
+    await waitFor(() => expect(post).toHaveBeenCalledWith(LABELS, undefined));
+    // In là việc của "In bộ mẫu in": bắt đầu phiên không tự mở hộp PDF nhãn
+    expect(screen.queryByTitle(L.labels.preview)).toBeNull();
+    expect(post.mock.calls.map((call) => call[0])).not.toContain(
+      `${CARTON_CHECK_PATH}/shipping-labels`,
+    );
+    expect(screen.getByRole("button", { name: L.action.printSet })).toBeEnabled();
+    expect(screen.getByRole("button", { name: L.action.complete })).toBeDisabled();
+    expect(screen.getByText(L.complete.blockedNotPrinted)).toBeInTheDocument();
   });
 
   it("task còn Staged (thùng ở khu chờ xuất): không có nút Bắt đầu, báo chờ quản lý kho chuyển sang khu xuất hàng", async () => {
@@ -148,238 +156,282 @@ describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
   });
 });
 
-describe("CartonCheckStation — kiểm thùng một bước: quét LPN + quét nhãn (SPEC 02/12 §1.1)", () => {
-  /** Phiên có hai thùng đã được phát nhãn v1 (mã `…-C1-V1`, `…-C2-V1`). */
-  const labelled = () =>
-    startedSession({
-      cartons: [
-        checkedCarton({ labelVersion: 1, labelBarcode: "SO-20261010-000431-C1-V1" }),
-        apiCarton({
-          packageNo: 2,
-          lpn: "LPN000002",
-          labelVersion: 1,
-          labelCode: "SO-20261010-000431-C2",
-          labelBarcode: "SO-20261010-000431-C2-V1",
-        }),
-      ],
-    });
-  const verify = (state: { session: CartonCheckSessionDto }, lpn: string) => {
-    state.session = {
-      ...state.session,
-      cartons: state.session.cartons.map((c) =>
-        c.lpn === lpn ? labeledCarton({ ...c, status: "LABELED", labelVerified: true }) : c,
-      ),
-    };
-    return state.session;
+describe("CartonCheckStation — Thử quét (BE-1, SPEC 04/12 §6.1): chỉ đọc, không ghi gì", () => {
+  const preview = (data: Record<string, unknown>) => () => ({ inThisContext: true, ...data });
+  const scan = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.type(await screen.findByLabelText(L.tryScan.label), `${code}{Enter}`);
   };
 
-  it("bố cục giống màn lấy hàng: ô quét nằm cột phải (dính) phía trên thẻ trạng thái, không nằm cột trái", async () => {
-    renderCartonCheckStation({ session: labelled() });
-    const input = await screen.findByLabelText(L.pair.lpnLabel);
+  it("ô Thử quét nằm cột phải (dính) trên thẻ trạng thái; không còn hai ô quét LPN / nhãn", async () => {
+    renderCartonCheckStation({ session: allPrintedSession() });
+    const input = await screen.findByLabelText(L.tryScan.label);
     const column = input.closest("div.xl\\:sticky");
     expect(column).not.toBeNull();
     expect(column).toHaveClass("order-first", "xl:top-0", "xl:self-start");
-    const finish = await screen.findByRole("button", { name: /hoàn tất kiểm thùng/i });
-    expect(column).toContainElement(finish);
-    expect(input.compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(column).toContainElement(await screen.findByRole("button", { name: L.action.complete }));
+    expect(screen.queryByText("Quét mã LPN")).toBeNull();
+    expect(screen.queryByText("Quét mã nhãn vận chuyển")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Quét lại LPN/ })).toBeNull();
   });
 
-  it("nút xác nhận cạnh ô: 'Xác nhận LPN' chỉ khi ô trên mở, 'Xác nhận nhãn' chỉ khi ô dưới mở; bấm nút gửi như Enter", async () => {
+  it("quét LPN → GET scan-preview?code, một dòng 'LPN · thùng C1 · đơn … · phiên này'; không POST / PUT nào", async () => {
     const user = userEvent.setup();
-    const { post } = renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({
-        [CHECKS]: () => state.session,
-        [LABEL_SCANS]: () => verify(state, "LPN000001"),
-      }),
+    const { get, post, put } = renderCartonCheckStation({
+      session: allPrintedSession(),
+      get: {
+        [SCAN_PREVIEW]: preview({
+          kind: "LPN",
+          code: "LPN000001",
+          lpn: "LPN000001",
+          packageNo: 1,
+          orderNumber: "SO-20261010-000431",
+          cartonStatus: "TO_CHECK",
+        }),
+      },
     });
-    const lpnInput = await screen.findByLabelText(L.pair.lpnLabel);
-    expect(screen.getByRole("button", { name: L.pair.lpnConfirm })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.pair.labelConfirm })).not.toBeInTheDocument();
-    await user.type(lpnInput, "LPN000001");
-    await user.click(screen.getByRole("button", { name: L.pair.lpnConfirm }));
-    expect(post).toHaveBeenCalledWith(CHECKS, { lpn: "LPN000001" });
-    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
-    expect(screen.queryByRole("button", { name: L.pair.lpnConfirm })).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText(L.pair.labelLabel), "SO-20261010-000431-C1-V1");
-    await user.click(screen.getByRole("button", { name: L.pair.labelConfirm }));
-    expect((await screen.findAllByText(L.pair.done("LPN000001"))).length).toBeGreaterThan(0);
-    expect(post).toHaveBeenCalledWith(
-      LABEL_SCANS,
-      { lpn: "LPN000001", labelCode: "SO-20261010-000431-C1-V1" },
-      expect.anything(),
+    await scan(user, "LPN000001");
+    expect(
+      (await screen.findAllByText("LPN · thùng C1 · đơn SO-20261010-000431 · phiên này")).length,
+    ).toBeGreaterThan(0);
+    expect(get).toHaveBeenCalledWith(
+      SCAN_PREVIEW,
+      expect.objectContaining({ params: { code: "LPN000001" } }),
     );
-  });
-
-  it("ô dưới khoá tới khi ô trên đạt; quét LPN → POST carton-checks {lpn}; quét nhãn → POST carton-label-scans {lpn, labelCode}, hai ô xoá, báo 'đã kiểm xong' dưới ô trên", async () => {
-    const user = userEvent.setup();
-    const { post } = renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({
-        [CHECKS]: () => state.session,
-        [LABEL_SCANS]: () => verify(state, "LPN000001"),
-      }),
-    });
-    const lower = await screen.findByLabelText(L.pair.labelLabel);
-    expect(lower).toBeDisabled();
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "LPN000001{Enter}");
-    expect(post).toHaveBeenCalledWith(CHECKS, { lpn: "LPN000001" });
-    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
-    await user.type(screen.getByLabelText(L.pair.labelLabel), "SO-20261010-000431-C1-V1{Enter}");
-    expect((await screen.findAllByText(L.pair.done("LPN000001"))).length).toBeGreaterThan(0);
-    expect(post).toHaveBeenCalledWith(
-      LABEL_SCANS,
-      { lpn: "LPN000001", labelCode: "SO-20261010-000431-C1-V1" },
-      expect.objectContaining({
-        headers: expect.objectContaining({ "Idempotency-Key": expect.any(String) }),
-      }),
-    );
-    expect(within(rowOf("LPN000001")).getByText(L.cartons.phase.checked)).toBeInTheDocument();
-    expect(screen.getByLabelText(L.pair.lpnLabel)).toBeEnabled();
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
-  });
-
-  it("nhãn của thùng khác → câu 'Nhãn này của thùng …' ngay dưới ô dưới, không toast; ô dưới vẫn mở", async () => {
-    const user = userEvent.setup();
-    const toastError = vi.spyOn(toast, "error").mockImplementation(() => "");
-    renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({
-        [CHECKS]: () => state.session,
-        [LABEL_SCANS]: () => {
-          throw new ApiError(
-            409,
-            "LABEL_NOT_FOR_CARTON",
-            "x",
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            {
-              lpn: "LPN000002",
-            },
-          );
-        },
-      }),
-    });
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "LPN000001{Enter}");
-    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
-    await user.type(screen.getByLabelText(L.pair.labelLabel), "SO-20261010-000431-C2-V1{Enter}");
-    expect(
-      (
-        await screen.findAllByText(
-          CARTON_LABEL_SCAN_DETAIL_MESSAGES.LABEL_NOT_FOR_CARTON.withLpn("LPN000002"),
-        )
-      ).length,
-    ).toBeGreaterThan(0);
-    expect(toastError).not.toHaveBeenCalled();
-  });
-
-  it("mã LPN ở ô dưới → 'Đây là mã LPN…'; mã nhãn ở ô trên → 'Đây là nhãn vận chuyển…'", async () => {
-    const user = userEvent.setup();
-    renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({
-        [CHECKS]: (_params, body) => {
-          if ((body as { lpn: string }).lpn.includes("-C")) {
-            throw new ApiError(409, "LABEL_SCANNED_AS_LPN", "x");
-          }
-          return state.session;
-        },
-        [LABEL_SCANS]: () => {
-          throw new ApiError(409, "LPN_SCANNED_AS_LABEL", "x");
-        },
-      }),
-    });
-    await user.type(
-      await screen.findByLabelText(L.pair.lpnLabel),
-      "SO-20261010-000431-C1-V1{Enter}",
-    );
-    expect(
-      (
-        await screen.findAllByText(
-          new RegExp(CARTON_LABEL_SCAN_ERROR_MESSAGES.LABEL_SCANNED_AS_LPN),
-        )
-      ).length,
-    ).toBeGreaterThan(0);
-    await user.type(screen.getByLabelText(L.pair.lpnLabel), "LPN000001{Enter}");
-    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
-    await user.type(screen.getByLabelText(L.pair.labelLabel), "LPN000001{Enter}");
-    expect(
-      (await screen.findAllByText(CARTON_LABEL_SCAN_ERROR_MESSAGES.LPN_SCANNED_AS_LABEL)).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("nhãn cũ → 'Nhãn cũ (v1). Dùng nhãn mới v2, bóc nhãn cũ.'", async () => {
-    const user = userEvent.setup();
-    renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({
-        [CHECKS]: () => state.session,
-        [LABEL_SCANS]: () => {
-          throw new ApiError(409, "LABEL_VOIDED", "x", undefined, undefined, undefined, undefined, {
-            currentVersion: 2,
-          });
-        },
-      }),
-    });
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "LPN000001{Enter}");
-    await waitFor(() => expect(screen.getByLabelText(L.pair.labelLabel)).toBeEnabled());
-    await user.type(screen.getByLabelText(L.pair.labelLabel), "SO-20261010-000431-C1-V1{Enter}");
-    expect(
-      (
-        await screen.findAllByText(
-          CARTON_LABEL_SCAN_DETAIL_MESSAGES.LABEL_VOIDED.withVersions("1", "2"),
-        )
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("LPN lạ / của đơn khác → câu tiếng Việt từ mã CARTON_NOT_IN_TASK dưới ô trên; ô dưới vẫn khoá", async () => {
-    const user = userEvent.setup();
-    renderCartonCheckStation({
-      session: labelled(),
-      post: () => ({
-        [CHECKS]: () => {
-          throw new ApiError(409, "CARTON_NOT_IN_TASK", "was not picked");
-        },
-      }),
-    });
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "LPN-LA{Enter}");
-    expect(
-      (await screen.findAllByText(`LPN-LA — ${CARTON_CHECK_ERROR_MESSAGES.CARTON_NOT_IN_TASK}`))
-        .length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
-  });
-
-  it("ô quét trống → nhắc nhập LPN, không gọi BE", async () => {
-    const user = userEvent.setup();
-    const { post } = renderCartonCheckStation({ session: startedSession() });
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "   {Enter}");
     expect(post).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+    // Kết quả ở lại cho tới lần thử kế (người thử cần đọc), không tự tắt
+    await new Promise((resolve) => setTimeout(resolve, 1700));
+    expect(screen.getAllByText(/^LPN · thùng C1/).length).toBeGreaterThan(0);
   });
 
-  it("nút 'Quét lại LPN' mở lại ô trên để đổi thùng", async () => {
+  it("nhãn mới nhất: 'Nhãn C3-V2 · … · mới nhất'", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
-      session: labelled(),
-      post: (state) => ({ [CHECKS]: () => state.session }),
+      session: allPrintedSession(),
+      get: {
+        [SCAN_PREVIEW]: preview({
+          kind: "LABEL",
+          packageNo: 3,
+          scannedVersion: 2,
+          currentVersion: 2,
+          current: true,
+          orderNumber: "SO-1",
+        }),
+      },
     });
-    await user.type(await screen.findByLabelText(L.pair.lpnLabel), "LPN000001{Enter}");
-    await user.click(await screen.findByRole("button", { name: new RegExp(L.pair.rescanLpn) }));
-    expect(screen.getByLabelText(L.pair.lpnLabel)).toBeEnabled();
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
+    await scan(user, "SO-1-C3-V2");
+    expect((await screen.findAllByText("Nhãn C3-V2 · đơn SO-1 · mới nhất")).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("nhãn cũ: 'Nhãn cũ v1 · … · mới nhất v2'", async () => {
+    const user = userEvent.setup();
+    renderCartonCheckStation({
+      session: allPrintedSession(),
+      get: {
+        [SCAN_PREVIEW]: preview({
+          kind: "LABEL",
+          packageNo: 3,
+          scannedVersion: 1,
+          currentVersion: 2,
+          current: false,
+          orderNumber: "SO-1",
+        }),
+      },
+    });
+    await scan(user, "SO-1-C3-V1");
+    expect(
+      (await screen.findAllByText("Nhãn cũ v1 · thùng C3 · đơn SO-1 · mới nhất v2")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("thùng đã loại / không thuộc phiên này / mã lạ: câu ngắn đúng spec", async () => {
+    const user = userEvent.setup();
+    let next: Record<string, unknown> = {
+      kind: "LPN",
+      packageNo: 2,
+      orderNumber: "SO-1",
+      cartonStatus: "REMOVED",
+    };
+    renderCartonCheckStation({
+      session: allPrintedSession(),
+      get: { [SCAN_PREVIEW]: () => ({ inThisContext: true, ...next }) },
+    });
+    await scan(user, "A");
+    expect(
+      (await screen.findAllByText("LPN · thùng C2 · đơn SO-1 · phiên này · Thùng đã loại")).length,
+    ).toBeGreaterThan(0);
+    next = { kind: "LPN", packageNo: 5, orderNumber: "SO-9", inThisContext: false };
+    await scan(user, "B");
+    expect(
+      (await screen.findAllByText("LPN · thùng C5 · đơn SO-9 · Không thuộc phiên này")).length,
+    ).toBeGreaterThan(0);
+    next = { kind: "UNKNOWN", inThisContext: false };
+    await scan(user, "C");
+    expect((await screen.findAllByText("Không nhận ra mã")).length).toBeGreaterThan(0);
+  });
+
+  it("ô trống → nhắc nhập mã, không gọi BE; mạng chưa thông → 'Chưa gửi được. Quét lại.' (không toast)", async () => {
+    const user = userEvent.setup();
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const { get } = renderCartonCheckStation({
+      session: allPrintedSession(),
+      get: {
+        [SCAN_PREVIEW]: () => {
+          throw new ApiError(0, "NETWORK_ERROR", "offline");
+        },
+      },
+    });
+    await user.type(await screen.findByLabelText(L.tryScan.label), "{Enter}");
+    expect(
+      (await screen.findAllByText(UI_LABELS.cartonCheck.tryScan.label)).length,
+    ).toBeGreaterThan(0);
+    expect(get.mock.calls.some((call) => call[0] === SCAN_PREVIEW)).toBe(false);
+    await scan(user, "LPN000001");
+    expect((await screen.findAllByText(L.tryScan.notSent)).length).toBeGreaterThan(0);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("chỉ có quyền đọc (packages:READ): vẫn Thử quét được; không có nút ghi nào", async () => {
+    renderCartonCheckStation({
+      identity: { permissions: ["fulfillment-packages:VIEW_PAGE", "fulfillment-packages:READ"] },
+      session: startedSession(),
+    });
+    expect(await screen.findByLabelText(L.tryScan.label)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
   });
 });
 
-describe("CartonCheckStation — in nhãn (SPEC 02/12 §1.1, §1.4)", () => {
-  it("thùng nhận thêm sau lúc bắt đầu: nút 'In nhãn thùng mới (n)' → carton-labels rồi PDF của đúng thùng mới", async () => {
+describe("CartonCheckStation — In bộ mẫu in và Đã kiểm thùng bị chặn tới khi in (BE-1)", () => {
+  it("bấm 'In bộ mẫu in' → POST print-set (không body, nhận PDF), mở bản in; làm mới phiên thì hiện 'Đã in … · tên'", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       session: startedSession({
+        cartons: [
+          printedCarton({ labelPrintedAt: undefined, needsReprint: true }),
+          printedCarton({
+            packageNo: 2,
+            lpn: "LPN000002",
+            labelCode: "SO-20261010-000431-C2",
+            labelPrintedAt: undefined,
+            needsReprint: true,
+          }),
+        ],
+      }),
+      post: (state) => ({
+        [PRINT_SET_PATH]: () => {
+          state.session = allPrintedSession();
+          return pdfBlob();
+        },
+      }),
+    });
+    // Chưa in: dòng lý do + nút tắt
+    expect(await screen.findByRole("button", { name: L.action.complete })).toBeDisabled();
+    expect(screen.getByText(L.complete.blockedNotPrinted)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.action.printSet }));
+    expect(await screen.findByTitle(L.printSet.preview)).toHaveAttribute(
+      "src",
+      "blob:carton-labels",
+    );
+    expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, {
+      responseType: "blob",
+      headers: { Accept: "application/pdf, application/json" },
+    });
+    // Phiên được làm mới (BE ghi lần in): dòng "Đã in …" và nút Đã kiểm thùng bật
+    await user.click(screen.getByRole("button", { name: L.printSet.close }));
+    expect(
+      await screen.findByText(new RegExp(`^Đã in .* · ${PRINT_SET.printedByName}$`)),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: L.action.complete })).toBeEnabled(),
+    );
+    expect(screen.queryByText(L.complete.blockedNotPrinted)).toBeNull();
+  });
+
+  it("In bộ mẫu in lỗi (đơn treo / thiếu quy cách) → một câu ngắn trong hộp, không có bản in, không toast", async () => {
+    const user = userEvent.setup();
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    renderCartonCheckStation({
+      session: startedSession({ cartons: [apiCarton()] }),
+      post: () => ({
+        [PRINT_SET_PATH]: () => {
+          throw new ApiError(409, "PACK_STATE_CONFLICT", "x");
+        },
+      }),
+    });
+    await user.click(await screen.findByRole("button", { name: L.action.printSet }));
+    expect(
+      await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.PACK_STATE_CONFLICT),
+    ).toBeInTheDocument();
+    expect(screen.queryByTitle(L.printSet.preview)).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("đã in bộ mẫu in nhưng còn thùng cần in lại nhãn → Đã kiểm thùng tắt: 'Còn k thùng cần in lại nhãn'; thùng hiện 'Cần in lại nhãn'", async () => {
+    const base = allPrintedSession();
+    renderCartonCheckStation({
+      session: {
+        ...base,
+        cartons: [
+          printedCarton({ labelVersion: 2, needsReprint: true, labelPrintedAt: undefined }),
+          ...base.cartons.slice(1),
+        ],
+      },
+    });
+    expect(await screen.findByRole("button", { name: L.action.complete })).toBeDisabled();
+    expect(screen.getByText(L.complete.blockedReprint(1))).toBeInTheDocument();
+    expect(within(rowOf("LPN000001")).getByText(L.cartons.phase.needsReprint)).toBeInTheDocument();
+    expect(within(rowOf("LPN000002")).getByText(L.cartons.phase.toCheck)).toBeInTheDocument();
+  });
+
+  it("thùng nhận thêm chưa có nhãn → Đã kiểm thùng tắt kèm dòng 'Còn k thùng chưa có nhãn'", async () => {
+    const base = allPrintedSession();
+    renderCartonCheckStation({
+      session: {
+        ...base,
         labelsToPrint: 1,
-        cartons: [labeledCarton(), apiCarton({ packageNo: 2, lpn: "LPN000002" })],
+        cartons: [...base.cartons, apiCarton({ packageNo: 3, lpn: "LPN000003" })],
+      },
+    });
+    expect(await screen.findByRole("button", { name: L.action.complete })).toBeDisabled();
+    expect(screen.getByText(L.complete.blockedNoLabel(1))).toBeInTheDocument();
+  });
+
+  it("đã in và mọi nhãn đã in → Đã kiểm thùng bật, không có dòng lý do; thùng 'Chưa kiểm' tới khi hoàn tất", async () => {
+    renderCartonCheckStation({ session: allPrintedSession() });
+    expect(await screen.findByRole("button", { name: L.action.complete })).toBeEnabled();
+    expect(screen.queryByText(L.complete.blockedNotPrinted)).toBeNull();
+    expect(within(rowOf("LPN000001")).getByText(L.cartons.phase.toCheck)).toBeInTheDocument();
+  });
+
+  it("người khác (không phải người bắt đầu) in được bộ mẫu in nhưng không bấm được Đã kiểm thùng", async () => {
+    const { post } = renderCartonCheckStation({
+      session: allPrintedSession(),
+      userId: OTHER_STARTER_ID,
+    });
+    expect(await screen.findByRole("button", { name: L.action.printSet })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("đơn treo: In bộ mẫu in và Đã kiểm thùng đều tắt, nói lý do", async () => {
+    renderCartonCheckStation({ session: { ...allPrintedSession(), holdReason: "ADDRESS" } });
+    const reason = "Sai địa chỉ / hãng vận chuyển không giao tới";
+    expect(await screen.findByRole("button", { name: L.action.printSet })).toBeDisabled();
+    expect(screen.getByRole("button", { name: L.action.complete })).toBeDisabled();
+    expect(screen.getAllByText(L.hold.printBlocked(reason)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(L.hold.blocked(reason)).length).toBeGreaterThan(0);
+  });
+
+  it("nút chia: 'In bộ mẫu in' là nút chính, ▾ dính liền mở các cách in khác; in nhãn thùng mới → carton-labels rồi PDF đúng thùng mới", async () => {
+    const user = userEvent.setup();
+    const { post } = renderCartonCheckStation({
+      session: startedSession({
+        printSet: PRINT_SET,
+        labelsToPrint: 1,
+        cartons: [printedCarton(), apiCarton({ packageNo: 2, lpn: "LPN000002" })],
       }),
       post: (state) => ({
         [LABELS]: () => {
@@ -389,7 +441,13 @@ describe("CartonCheckStation — in nhãn (SPEC 02/12 §1.1, §1.4)", () => {
         [PDF]: pdfBlob,
       }),
     });
-    await user.click(await screen.findByRole("button", { name: L.action.printNew(1) }));
+    const main = await screen.findByRole("button", { name: L.action.printSet });
+    const caret = screen.getByRole("button", { name: L.action.printMore });
+    // Dính liền: cùng một nhóm, nút chính bo trái, nút ▾ bo phải
+    expect(main.parentElement).toBe(caret.parentElement);
+    expect(main).toHaveClass("rounded-r-none");
+    expect(caret).toHaveClass("rounded-l-none");
+    await pickPrintMore(user, L.action.printNew(1));
     expect(await screen.findByTitle(L.labels.preview)).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith(LABELS, undefined);
     expect(post).toHaveBeenCalledWith(
@@ -399,24 +457,19 @@ describe("CartonCheckStation — in nhãn (SPEC 02/12 §1.1, §1.4)", () => {
     );
   });
 
-  it("đơn treo: chưa in được nhãn — nút 'In nhãn thùng mới' tắt, nói 'Đơn đang tạm giữ (…). Chờ Sale gỡ rồi in nhãn.', ô dưới khoá", async () => {
+  it("đơn treo: mục 'In nhãn thùng mới' trong danh sách ▾ tắt", async () => {
+    const user = userEvent.setup();
     renderCartonCheckStation({
-      session: startedSession({
-        holdReason: "ADDRESS",
-        labelsToPrint: 2,
-      }),
+      session: startedSession({ holdReason: "ADDRESS", labelsToPrint: 2 }),
     });
+    await user.click(await screen.findByRole("button", { name: L.action.printMore }));
     expect(await screen.findByRole("button", { name: L.action.printNew(2) })).toBeDisabled();
-    const reason = "Sai địa chỉ / hãng vận chuyển không giao tới";
-    expect((await screen.findAllByText(L.hold.printBlocked(reason))).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(L.pair.heldLocked(reason)).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
   });
 
-  it("'In toàn bộ' tạo phiếu cả phiên (LPN | mã nhãn) — GET packing-sheet", async () => {
+  it("'In toàn bộ' (trong ▾) tạo phiếu cả phiên (LPN | mã nhãn) — GET packing-sheet", async () => {
     const user = userEvent.setup();
-    const { get } = renderCartonCheckStation({ session: allLabeledSession() });
-    await user.click(await screen.findByRole("button", { name: L.sheet.action }));
+    const { get } = renderCartonCheckStation({ session: allPrintedSession() });
+    await pickPrintMore(user, L.sheet.action);
     await waitFor(() =>
       expect(get).toHaveBeenCalledWith(
         expect.stringContaining("/packing-sheet"),
@@ -424,27 +477,16 @@ describe("CartonCheckStation — in nhãn (SPEC 02/12 §1.1, §1.4)", () => {
       ),
     );
   });
-
-  it("thùng chưa quét nhãn mới sau khi in lại hiện 'Đã in lại — quét lại nhãn'", async () => {
-    renderCartonCheckStation({
-      session: startedSession({
-        cartons: [labeledCarton({ labelVersion: 2, labelVerified: false })],
-      }),
-    });
-    expect(
-      within(await waitForRow("LPN000001")).getByText(L.cartons.phase.reprinted),
-    ).toBeInTheDocument();
-  });
 });
 
 describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => {
-  it("In nhãn các thùng đã dán: PDF không chọn thùng; tạo file khi bấm 'Tạo file nhãn'", async () => {
+  it("In nhãn các thùng đã có nhãn (trong ▾): PDF không chọn thùng; tạo file khi bấm 'Tạo file nhãn'", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
-      session: allLabeledSession(),
+      session: allPrintedSession(),
       post: () => ({ [PDF]: pdfBlob }),
     });
-    await user.click(await screen.findByRole("button", { name: new RegExp(L.action.printAll) }));
+    await pickPrintMore(user, new RegExp(L.action.printAll));
     expect(screen.getByText(L.labels.descriptionAll)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: L.labels.generate }));
@@ -455,41 +497,55 @@ describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => 
   it("PDF lỗi (409 LABEL_NOT_PRINTED) → báo trong hộp thoại, không có xem trước", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
-      session: allLabeledSession(),
+      session: allPrintedSession(),
       post: () => ({
         [PDF]: () => {
           throw new ApiError(409, "LABEL_NOT_PRINTED", "x");
         },
       }),
     });
-    await user.click(await screen.findByRole("button", { name: new RegExp(L.action.printAll) }));
+    await pickPrintMore(user, new RegExp(L.action.printAll));
     await user.click(screen.getByRole("button", { name: L.labels.generate }));
     expect(
-      await screen.findByText(CARTON_LABEL_SCAN_ERROR_MESSAGES.LABEL_NOT_PRINTED),
+      await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.LABEL_NOT_PRINTED),
     ).toBeInTheDocument();
     expect(screen.queryByTitle(L.labels.preview)).toBeNull();
   });
 
-  it("In lại nhãn: xác nhận → POST label-reprint?fromVersion=<đang dán>, rồi mở PDF; nhãn cũ vô hiệu", async () => {
+  it("In lại nhãn: xác nhận → POST label-reprint?fromVersion=<đang dán>, rồi mở PDF (chỉ in, không quét lại); nhãn in xong thì thùng hết 'Cần in lại nhãn'", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
-      session: allLabeledSession(),
+      session: allPrintedSession(),
       post: (state) => ({
         [cartonPath("LPN000001", "label-reprint")]: () => {
-          state.session = withFirst(state.session, { labelVersion: 2 });
+          state.session = withFirst(state.session, { labelVersion: 2, needsReprint: true });
           return state.session;
         },
-        [PDF]: pdfBlob,
+        [PDF]: () => {
+          // BE-1: in nhãn lẻ ghi lần in trên thùng
+          state.session = withFirst(state.session, { needsReprint: false });
+          return pdfBlob();
+        },
       }),
     });
     // Mọi thao tác của thùng nằm trong menu "⋯" của dòng
     await clickRowAction(user, L.action.reprint, await waitForRow("LPN000001"));
     expect(screen.getByText(L.reprint.description(1))).toBeInTheDocument();
+    expect(screen.getByText(L.reprint.reasonNote)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: L.reprint.submit }));
     expect(await screen.findByTitle(L.labels.preview)).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith(cartonPath("LPN000001", "label-reprint"), undefined, {
       params: { fromVersion: 1, reason: undefined },
     });
+    expect(post).toHaveBeenCalledWith(
+      PDF,
+      { lpns: ["LPN000001"] },
+      { responseType: "blob", headers: { Accept: "application/pdf, application/json" } },
+    );
+    await user.click(screen.getByRole("button", { name: L.labels.close }));
+    await waitFor(() =>
+      expect(within(rowOf("LPN000001")).queryByText(L.cartons.phase.needsReprint)).toBeNull(),
+    );
   });
 });
 
@@ -553,7 +609,7 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
       identity: {
         permissions: [...IDENTITIES.warehouseStaff.permissions, LOAD_PLAN_PERMISSIONS.create],
       },
-      session: allLabeledSession(),
+      session: allPrintedSession(),
       post: (state) => ({
         [COMPLETION]: () => {
           state.session = {
@@ -568,7 +624,12 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
                 partial: false,
               },
             ],
-            cartons: state.session.cartons.map((c) => ({ ...c, shipmentId: "s-1" })),
+            // Đã kiểm thùng: thùng To Check → Labeled, vào shipment
+            cartons: state.session.cartons.map((c) => ({
+              ...c,
+              status: "LABELED" as const,
+              shipmentId: "s-1",
+            })),
           };
           return apiTask({
             pickStatus: "PICKED",
@@ -600,37 +661,56 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
     );
   });
 
-  it("còn thùng chưa dán nhãn → hộp thoại báo rõ và khoá nút hoàn tất (BE PACKING_INCOMPLETE)", async () => {
+  it("BE vẫn 409 LABEL_REPRINT_NEEDED (người khác vừa in lại nhãn) → câu tiếng Việt trong hộp thoại, nút không gửi lại được cho tới khi phiên tải lại", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
-      session: startedSession({
-        cartons: [labeledCarton(), checkedCarton({ packageNo: 2, lpn: "LPN000002" })],
+      session: allPrintedSession(),
+      post: () => ({
+        [COMPLETION]: () => {
+          throw new ApiError(409, "LABEL_REPRINT_NEEDED", "A carton still needs its label printed");
+        },
       }),
     });
     await user.click(await screen.findByRole("button", { name: L.action.complete }));
-    expect(screen.getByText(L.complete.pendingTitle)).toBeInTheDocument();
-    expect(screen.getByText(L.complete.pendingDescription("LPN000002"))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.complete.submitPartial })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: L.complete.submitFull }));
+    expect(
+      await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.LABEL_REPRINT_NEEDED),
+    ).toBeInTheDocument();
   });
 
-  it("chưa có thùng nào dán nhãn → báo chưa có gì để giao (BE PACK_NOTHING_TO_SHIP)", async () => {
+  it("BE 409 PACK_PRINT_SET_NOT_PRINTED (phiên đã in ở máy khác chưa kịp tải) → 'Chưa in bộ mẫu in.'", async () => {
     const user = userEvent.setup();
-    renderCartonCheckStation({ session: startedSession({ cartons: [] }) });
+    renderCartonCheckStation({
+      session: allPrintedSession(),
+      post: () => ({
+        [COMPLETION]: () => {
+          throw new ApiError(409, "PACK_PRINT_SET_NOT_PRINTED", "The set has not been printed");
+        },
+      }),
+    });
+    await user.click(await screen.findByRole("button", { name: L.action.complete }));
+    await user.click(screen.getByRole("button", { name: L.complete.submitFull }));
+    expect(
+      await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.PACK_PRINT_SET_NOT_PRINTED),
+    ).toBeInTheDocument();
+  });
+
+  it("chưa có thùng nào để giao → báo chưa có gì để giao (BE PACK_NOTHING_TO_SHIP)", async () => {
+    const user = userEvent.setup();
+    renderCartonCheckStation({ session: startedSession({ cartons: [], printSet: PRINT_SET }) });
     await user.click(await screen.findByRole("button", { name: L.action.complete }));
     expect(screen.getByText(L.complete.nothingTitle)).toBeInTheDocument();
   });
 
   it("thiếu thùng (đã loại): mặc định giao một phần, bắt buộc ghi chú; gửi partial + note", async () => {
     const user = userEvent.setup();
-    const base = allLabeledSession();
+    const base = allPrintedSession();
     const issued = stubUuids();
     const { post } = renderCartonCheckStation({
       session: {
         ...base,
         lines: base.lines.map((line) =>
-          line.orderLineId === LINE_A_ID
-            ? { ...line, labeledCartons: 0, removedCartons: 1, labeledUnits: 0, missingUnits: 10 }
-            : line,
+          line.orderLineId === LINE_A_ID ? { ...line, cartons: 0, removedCartons: 1 } : line,
         ),
         cartons: [
           apiCarton({ status: "REMOVED", removalReason: "DAMAGED" }),
@@ -664,11 +744,14 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
 
   it("đơn chưa được Sale cho phép giao một phần → BE 409 PACK_PARTIAL_NOT_ALLOWED, hiện câu tiếng Việt trong hộp thoại", async () => {
     const user = userEvent.setup();
-    const base = allLabeledSession();
+    const base = allPrintedSession();
     renderCartonCheckStation({
       session: {
         ...base,
-        lines: base.lines.map((line) => ({ ...line, labeledUnits: 0, missingUnits: 10 })),
+        cartons: [
+          apiCarton({ status: "REMOVED", removalReason: "DAMAGED" }),
+          ...base.cartons.slice(1),
+        ],
       },
       post: () => ({
         [COMPLETION]: () => {
@@ -687,7 +770,7 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
   it("BE 409 PACKING_INCOMPLETE khi hoàn tất đủ → câu tiếng Việt, hộp thoại giữ nguyên", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
-      session: allLabeledSession(),
+      session: allPrintedSession(),
       post: () => ({
         [COMPLETION]: () => {
           throw new ApiError(409, "PACKING_INCOMPLETE", "Cartons are missing");
@@ -703,33 +786,34 @@ describe("CartonCheckStation — hoàn tất (docs 08 §4.4)", () => {
 });
 
 describe("CartonCheckStation — action-gating theo quyền và người bắt đầu (BR-06)", () => {
-  it("người khác bắt đầu phiên: NV kho chỉ xem — không ô quét, không hoàn tất, không dán nhãn / loại thùng", async () => {
+  it("người khác bắt đầu phiên: NV kho không Đã kiểm thùng, không dán nhãn / loại thùng (vẫn thử quét và in bộ mẫu in được)", async () => {
     renderCartonCheckStation({
       session: startedSession({
-        cartons: [checkedCarton(), apiCarton({ packageNo: 2, lpn: "LPN000002" })],
+        cartons: [apiCarton(), apiCarton({ packageNo: 2, lpn: "LPN000002" })],
       }),
       userId: OTHER_STARTER_ID,
     });
     expect(await screen.findByText(L.notice.takenTitle("Hoàng Anh Tuấn"))).toBeInTheDocument();
-    expect(screen.queryByLabelText(L.pair.lpnLabel)).toBeNull();
+    expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: L.action.printSet })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
     // Người khác đang làm: dòng thùng không có menu thao tác nào
     expect(screen.queryByRole("button", { name: /^Thao tác — thùng/ })).toBeNull();
     expect(screen.queryByRole("button", { name: L.action.start })).toBeNull();
   });
 
-  it("quản lý kho (packing:APPROVE) làm thay được: có ô quét + nút hoàn tất, kèm thông báo làm hộ", async () => {
+  it("quản lý kho (packing:APPROVE) làm thay được: có Thử quét + nút Đã kiểm thùng, kèm thông báo làm hộ", async () => {
     renderCartonCheckStation({
       identity: IDENTITIES.warehouseManager,
       session: startedSession(),
       userId: OTHER_STARTER_ID,
     });
-    expect(await screen.findByLabelText(L.pair.lpnLabel)).toBeInTheDocument();
+    expect(await screen.findByLabelText(L.tryScan.label)).toBeInTheDocument();
     expect(screen.getByText(L.notice.managerTitle("Hoàng Anh Tuấn"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.action.complete })).toBeInTheDocument();
   });
 
-  it("chỉ có quyền xem (packages:READ, không packing:UPDATE): không bắt đầu, không quét; báo chỉ xem", async () => {
+  it("chỉ có quyền xem (packages:READ, không packing:UPDATE): không bắt đầu, không in; báo chỉ xem", async () => {
     renderCartonCheckStation({
       identity: {
         permissions: ["fulfillment-packages:VIEW_PAGE", "fulfillment-packages:READ"],
@@ -739,9 +823,10 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
     expect(await screen.findByText(L.notice.viewOnly)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action.start })).toBeNull();
     expect(screen.queryByRole("button", { name: L.action.print })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
   });
 
-  it("phiên Completed: không còn thao tác kiểm; vẫn in lại / in nhãn thùng đã dán", async () => {
+  it("phiên Completed: không còn Đã kiểm thùng / In bộ mẫu in; vẫn thử quét, in lại / in nhãn thùng đã kiểm", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
       session: {
@@ -751,7 +836,8 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
       },
     });
     expect(await screen.findByText(L.notice.readOnlyDone)).toBeInTheDocument();
-    expect(screen.queryByLabelText(L.pair.lpnLabel)).toBeNull();
+    expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
     const names = await rowActionNames(user, "LPN000001");
     expect(names).toContain(L.action.print);
@@ -776,7 +862,7 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
     });
     expect(await screen.findByText(L.notice.paymentTitle)).toBeInTheDocument();
     expect(screen.getByText(/1\.500\.000/)).toBeInTheDocument();
-    expect(screen.getByLabelText(L.pair.lpnLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
   });
 
   it("dải 'phải thu trước khi giao' nói Kế toán lập phiếu thu và có link 'Xem đợt thanh toán' khi xem được đợt (S15-3)", async () => {
@@ -892,26 +978,25 @@ describe("CartonCheckStation — đơn đang treo (WF4-K2)", () => {
   const heldSession = (holdReason: string) =>
     startedSession({
       holdReason,
+      printSet: PRINT_SET,
       cartons: [
-        checkedCarton(),
+        printedCarton(),
         apiCarton({ packageId: "p-2", packageNo: 2, lpn: "LPN000002", orderLineId: LINE_A_ID }),
       ],
     });
 
-  it("banner 'Đơn treo – lý do – chờ Sale gỡ treo'; vẫn quét LPN được; ô quét nhãn và hoàn tất bị tắt, nói lý do", async () => {
+  it("banner 'Đơn treo – lý do – chờ Sale gỡ treo'; vẫn Thử quét được; Đã kiểm thùng bị tắt, nói lý do", async () => {
     renderCartonCheckStation({ session: heldSession("ADDRESS") });
     expect(
       await screen.findByText(L.hold.banner("Sai địa chỉ / hãng vận chuyển không giao tới")),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(L.pair.lpnLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.action.complete })).toBeDisabled();
-    // Ô quét nhãn khoá (SPEC §1.4); câu nói rõ vì sao
-    expect(screen.getByLabelText(L.pair.labelLabel)).toBeDisabled();
     expect(screen.getAllByText(/chờ Sale gỡ treo/).length).toBeGreaterThan(0);
   });
 
-  it("đơn không treo: không có banner, hoàn tất bật", async () => {
-    renderCartonCheckStation({ session: startedSession() });
+  it("đơn không treo: không có banner, Đã kiểm thùng bật (khi đã in đủ)", async () => {
+    renderCartonCheckStation({ session: allPrintedSession() });
     expect(await screen.findByRole("button", { name: L.action.complete })).toBeEnabled();
     expect(screen.queryByText(/chờ Sale gỡ treo/)).toBeNull();
   });

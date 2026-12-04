@@ -5,7 +5,7 @@ import { LOAD_PLAN_LIMITS } from "@/constants";
 import { editorState, layoutOne, vehicleOf } from "../__fixtures__/editor";
 
 import { applyEdit } from "./apply";
-import { buildPlacementsPayload, exceedsPlacementLimits } from "./payload";
+import { buildPlacementsPayload, exceedsPlacementLimits, placementSignature } from "./payload";
 
 describe("buildPlacementsPayload (BE LoadPlacementsRequest)", () => {
   it("lists every vehicle and the tray, each parcel once, with the placed sizes and orientation", () => {
@@ -87,5 +87,22 @@ describe("buildPlacementsPayload (BE LoadPlacementsRequest)", () => {
       ref: `t-${i}`,
     }));
     expect(exceedsPlacementLimits(editorState({ tray }))).toBe(true);
+  });
+});
+
+describe("placementSignature", () => {
+  it("ignores box / tray order and unrounded noise but sees any real change", () => {
+    const state = editorState();
+    const reordered = editorState({
+      vehicles: [
+        { ...state.vehicles[0], boxes: [...state.vehicles[0].boxes].reverse() },
+        state.vehicles[1],
+      ],
+      tray: [...state.tray],
+    });
+    expect(placementSignature(reordered)).toBe(placementSignature(state));
+    const moved = applyEdit(state, { kind: "nudge", seq: 1, refs: ["BOX-002"], axis: "z", dir: 1 });
+    if (!moved.ok) throw new Error("rejected");
+    expect(placementSignature(moved.state)).not.toBe(placementSignature(state));
   });
 });

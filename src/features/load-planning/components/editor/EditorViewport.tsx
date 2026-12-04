@@ -15,6 +15,7 @@ import { useSceneTheme } from "../viewer/useSceneTheme";
 import { VehicleShell } from "../viewer/VehicleShell";
 import { ViewButtons } from "../viewer/ViewButtons";
 
+import { DoorMarker } from "./DoorMarker";
 import { EditorBoxes } from "./EditorBoxes";
 import { GhostBlocks } from "./GhostBlocks";
 
@@ -32,8 +33,10 @@ export interface EditorViewportProps {
   ghosts: readonly LandingGhost[];
   /** Ô đang chọn bằng bàn phím trong danh sách vị trí: sáng hơn các ô khác. */
   activeGhostId?: string | null;
-  /** Khác null = đang xem chỗ trống: ẩn hàng, chỉ vẽ các khoảng trống lớn nhất. */
+  /** Khác null = đang xem chỗ trống: kiện mờ thành khung, chỉ nổi các khoảng trống lớn nhất. */
   emptySpaces: readonly Space[] | null;
+  /** Khoảng trống đang rê / chọn ở danh sách bên cạnh: nổi hơn các khoảng khác, kèm kích thước. */
+  activeSpaceId?: string | null;
   onBoxPick: (ref: string, additive: boolean) => void;
   onGhostPlace: (id: string) => void;
   onBackgroundClick: () => void;
@@ -50,6 +53,7 @@ export function EditorViewport({
   ghosts,
   activeGhostId = null,
   emptySpaces,
+  activeSpaceId = null,
   onBoxPick,
   onGhostPlace,
   onBackgroundClick,
@@ -89,7 +93,7 @@ export function EditorViewport({
       role="group"
       aria-label={E.viewport.aria(vehicle.code)}
       className="border-border-default bg-bg-subtle relative w-full overflow-hidden border"
-      style={{ height: LOAD_PLANNING_LIMITS.editorViewerHeightPx }}
+      style={{ height: LOAD_PLANNING_LIMITS.editorViewerHeightCss }}
     >
       <ViewButtons onSelect={requestView} />
       <Canvas
@@ -104,11 +108,10 @@ export function EditorViewport({
         <directionalLight position={[8, 10, 6]} intensity={1.1} />
         <directionalLight position={[-8, 4, -6]} intensity={0.35} />
         <VehicleShell width={width} height={height} depth={depth} theme={theme} />
-        {emptySpaces === null ? (
-          <EditorBoxes boxes={boxes} tones={tones} onPick={onBoxPick} />
-        ) : (
-          <EmptySpaceBlocks blocks={emptyBlocks} />
-        )}
+        {/* Xem chỗ trống: kiện vẫn có (mờ, không bấm được) để biết khoảng trống nằm cạnh kiện nào */}
+        <EditorBoxes boxes={boxes} tones={tones} onPick={onBoxPick} faint={emptySpaces !== null} />
+        {emptySpaces !== null && <EmptySpaceBlocks blocks={emptyBlocks} activeId={activeSpaceId} />}
+        <DoorMarker width={width} height={height} depth={depth} />
         <GussetBlocks blocks={gussets} />
         <GhostBlocks blocks={ghostBlocks} activeId={activeGhostId} onPlace={onGhostPlace} />
         <OrbitControls

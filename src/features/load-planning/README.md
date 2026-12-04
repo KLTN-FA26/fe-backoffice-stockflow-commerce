@@ -196,18 +196,30 @@ Route: `/admin/load-plans` (danh sách), `/admin/load-plans/create` (lập mới
 `?tab=loading|reconciliation`). Quyền theo mã (không theo vai trò): trang cần `fulfillment-load-plans:VIEW_PAGE`, xem
 `:READ`, lập `:CREATE`, mọi bước sau `:UPDATE` (UI-only — BE re-check).
 
-| Endpoint (BE PR #161)                                                                          | Chỗ dùng                                                               |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `GET load-plans` (`warehouseId`, `status`, `search`, `page`, `size`)                           | `LoadPlanList` (bộ lọc ở URL qua nuqs)                                 |
-| `GET load-plan-candidates?warehouseId[&loadPlanId]`                                            | `ShipmentPicker` (lô nguyên xe chờ xuất, nguyên lô)                    |
-| `POST load-plans` `{requestId, warehouseId, shipmentIds, vehicleTypeIds, selectionMode, note}` | `useStartLoadPlan` (idempotent theo `requestId`)                       |
-| `POST …/calculation` `{expectedVersion}`                                                       | ngay sau khi tạo; nút "Tính xếp xe"                                    |
-| `PUT …/inputs`                                                                                 | `EditInputsDialog` (DRAFT / PLANNED)                                   |
-| `GET …/{id}`, `…/layouts`, `…/reconciliation`                                                  | `LoadPlanDetail`, `LoadingTab`, `ReconciliationTab`                    |
-| `POST …/vehicles/{seq}/recalculation` `{expectedVersion, addPackageIds?}`                      | "Tính lại xe", "Đưa lại vào xe" từ khay chưa xếp                       |
-| `POST …/unplaced-acknowledgement` · `confirmation` · `reopening` · `cancellation`              | `PlanStepDialog` (mở lại / huỷ bắt buộc lý do)                         |
-| `GET fulfillment/vehicle-types?status=ACTIVE`                                                  | `VehicleTypePicker` (query riêng, không import feature `vehicle-type`) |
+| Endpoint (BE PR #161)                                                                          | Chỗ dùng                                                                |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `GET load-plans` (`warehouseId`, `status`, `search`, `page`, `size`)                           | `LoadPlanList` (bộ lọc ở URL qua nuqs)                                  |
+| `GET load-plan-candidates?warehouseId[&loadPlanId]`                                            | `ShipmentPicker` (lô nguyên xe chờ xuất, nguyên lô)                     |
+| `POST load-plans` `{requestId, warehouseId, shipmentIds, vehicleTypeIds, selectionMode, note}` | `useStartLoadPlan` (idempotent theo `requestId`)                        |
+| `POST …/calculation` `{expectedVersion}`                                                       | ngay sau khi tạo; "Tính xếp xe" khi kế hoạch CHƯA có xe (lưu ngay)      |
+| `PUT …/inputs`                                                                                 | `EditInputsDialog` khi kế hoạch chưa có xe (rồi `…/calculation`)        |
+| `GET …/{id}`, `…/layouts`, `…/reconciliation`                                                  | `LoadPlanDetail`, `LoadingTab`, `ReconciliationTab`                     |
+| `POST …/vehicles/{seq}/recalculation` `{expectedVersion, addPackageIds?}`                      | không còn dùng ở web (đã có xe thì qua `…/vehicles/{seq}/previews`)     |
+| `POST …/previews` `{expectedVersion, inputs?}` → `Preview`                                     | "Tính xếp xe" / "Đổi loại xe / chế độ" khi kế hoạch ĐÃ có xe (chưa lưu) |
+| `POST …/vehicles/{seq}/previews` `{expectedVersion, addPackageIds?}` → `Preview`               | "Tính lại xe", "Đưa lại vào xe" (chưa lưu)                              |
+| `POST …/previews/{previewId}/acceptance` `{expectedVersion = baseVersion}` → `PlanDetail`      | "Lưu kết quả này"                                                       |
+| `DELETE …/previews/{previewId}` → 204                                                          | "Bỏ, giữ bản cũ"; rời trang khi còn kết quả chưa lưu                    |
+| `POST …/unplaced-acknowledgement` · `confirmation` · `reopening` · `cancellation`              | `PlanStepDialog` (mở lại / huỷ bắt buộc lý do)                          |
+| `GET fulfillment/vehicle-types?status=ACTIVE`                                                  | `VehicleTypePicker` (query riêng, không import feature `vehicle-type`)  |
 
+- **Tính xếp xe chưa lưu (XEP-THU, owner 04/12/2026)**: kế hoạch ĐÃ có xe thì "Tính xếp xe", "Tính lại xe", "Đưa lại vào xe" và
+  "Đổi loại xe / chế độ" (cả kế hoạch) chỉ tính ra `Preview` — kế hoạch đang lưu, `version`, xe, kiện không đổi. Trang hiện khung
+  **"Kết quả chưa lưu"** (`PlanPreviewBanner`: bảng đối chiếu `comparePreview`, chuyển xem "Kết quả mới" / "Đang lưu", nút chính
+  **"Lưu kết quả này"**, "Bỏ, giữ bản cũ"); trong lúc xem trang chỉ xem (không nút ghi, không chỉnh tay, không tab "Đối chiếu").
+  Lưu gửi `expectedVersion = baseVersion`; kế hoạch đã đổi (`version` khác) hoặc quá hạn (30 phút) → cảnh báo, chỉ còn "Tính lại" /
+  bỏ; lỗi 409 / 404 khi lưu → rời chế độ xem + báo "Chưa lưu…"; mất mạng → giữ kết quả để lưu lại. State ở `usePlanPreview`
+  (state trang, không URL / storage). Kế hoạch CHƯA có xe: tính xong lưu ngay như trước. `/calculation`, `/recalculation`,
+  `PUT /inputs` vẫn còn ở BE (không chặn) nhưng web không dùng chúng khi đã có xe.
 - **`requestId` ở client** (`request-ids.ts`): sinh UUID, nhớ trong sessionStorage theo nội dung ý định (kho, lô, loại xe,
   chế độ, ghi chú); bấm lại sau lỗi mạng gửi cùng id nên BE trả đúng kế hoạch đã tạo; đổi nội dung → id mới.
 - **Đồng thời**: mọi thay đổi gửi `expectedVersion` (version của bản mới nhất trong cache). 409 `OPTIMISTIC_LOCK` (và các lỗi

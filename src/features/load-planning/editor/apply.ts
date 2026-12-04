@@ -70,7 +70,11 @@ export function applyEdit(state: EditorState, cmd: EditCommand): EditResult {
     case "place":
       return place(state, vehicle, cmd);
     case "nudge":
-      return applyMoved(state, cmd.seq, nudgeBoxes(vehicle, cmd.refs, cmd.axis, cmd.dir));
+      return applyMoved(
+        state,
+        cmd.seq,
+        nudgeBoxes(vehicle, cmd.refs, cmd.axis, cmd.dir, cmd.stepMm),
+      );
     case "rotate":
       return applyMoved(state, cmd.seq, rotateBoxes(vehicle, cmd.refs, cmd.orientation));
     case "settle":

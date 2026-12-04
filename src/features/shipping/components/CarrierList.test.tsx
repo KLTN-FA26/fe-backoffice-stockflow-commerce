@@ -145,9 +145,10 @@ describe("CarrierList — danh sách", () => {
     );
     // Bấm lại nút đang chọn = bỏ lọc trạng thái (BE nhận MỘT trạng thái)
     await user.click(screen.getByRole("button", { name: C.status.ACTIVE }));
-    await waitFor(() =>
-      expect(lastListParams(get)).toMatchObject({ search: "vtp", status: undefined }),
-    );
+    await waitFor(() => {
+      expect(lastListParams(get)).toMatchObject({ search: "vtp" });
+      expect(lastListParams(get)?.status).toBeUndefined();
+    });
   });
 
   it("chưa có hãng nào: quản lý kho được mời thêm hãng", async () => {
@@ -218,7 +219,7 @@ describe("CarrierList — thêm hãng", () => {
     const { post } = renderList(ACTORS.warehouseManager);
     await user.click(await screen.findByRole("button", { name: C.createAria }));
     const dialog = await dialogOf();
-    expect(within(dialog).getByText(F.createTitle)).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: F.createTitle })).toBeInTheDocument();
     const submit = within(dialog).getByRole("button", { name: F.create });
     expect(submit).toBeDisabled();
     await user.type(field(dialog, F.code), "ahm-2");
@@ -337,7 +338,7 @@ describe("CarrierList — sửa hãng", () => {
     const user = userEvent.setup();
     const { put } = renderList(ACTORS.warehouseManager);
     const dialog = await openEdit(user, "GHN");
-    expect(within(dialog).getByText(F.editTitle)).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: F.editTitle })).toBeInTheDocument();
     expect(field(dialog, F.code)).toHaveValue("GHN");
     expect(field(dialog, F.name)).toHaveValue("Giao Hàng Nhanh");
     expect(field(dialog, F.contactName)).toHaveValue("Liên hệ GHN");

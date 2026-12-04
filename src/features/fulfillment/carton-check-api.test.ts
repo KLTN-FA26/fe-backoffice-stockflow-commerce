@@ -4,20 +4,23 @@ import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
 import {
+  PRINT_SET,
   QUEUE_PATH,
   allLabeledSession,
   checkedCarton,
+  printedCarton,
   queueRow,
   startedSession,
 } from "./__fixtures__/carton-check";
 import { apiTask, bePage } from "./__fixtures__/task";
 import {
-  checkCarton,
   completeCartonCheck,
   displaySessionStatus,
   getCartonCheckSession,
+  getScanPreview,
   labelCartons,
   listCartonCheckQueue,
+  printCartonSet,
   printShippingLabels,
   removeCarton,
   reprintCartonLabel,
@@ -78,15 +81,90 @@ describe("phiên kiểm thùng", () => {
     expect(session.status).toBe("In Progress");
   });
 
-  it("POST carton-checks {lpn}", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValueOnce({ data: startedSession() });
-    await checkCarton({ taskId: "t-1", lpn: "LPN000001" });
-    expect(post).toHaveBeenCalledWith("/fulfillment/tasks/t-1/carton-checks", { lpn: "LPN000001" });
+  it("web không còn gọi hai endpoint quét (carton-checks, carton-label-scans) — BE giữ cho mobile bản cũ", async () => {
+    const api = await import("./carton-check-api");
+    expect(Object.keys(api)).not.toContain("checkCarton");
+    expect(Object.keys(api)).not.toContain("scanCartonLabel");
+  });
+
+  it("phiên có printSet và labelPrintedAt; BE cũ không gửi → vắng", async () => {
+    vi.spyOn(api, "get")
+      .mockResolvedValueOnce({
+        data: startedSession({
+          printSet: PRINT_SET,
+          cartons: [printedCarton()],
+        }),
+      })
+      .mockResolvedValueOnce({ data: startedSession({ cartons: [printedCarton()] }) });
+    const withSet = await getCartonCheckSession("t-1");
+    expect(withSet.printSet).toEqual(PRINT_SET);
+    expect(withSet.cartons[0]?.labelPrintedAt).toBe("2026-10-10T03:05:00Z");
+    const without = await getCartonCheckSession("t-1");
+    expect(without.printSet).toBeUndefined();
+  });
+});
+
+describe("In bộ mẫu in — POST print-set (BE-1)", () => {
+  it("POST không body, yêu cầu Blob + Accept pdf/json; lấy tên file từ content-disposition", async () => {
+    const pdf = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    const post = vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: pdf,
+      headers: { "content-disposition": 'attachment; filename="bo-mau-in-SO-1.pdf"' },
+    });
+    const result = await printCartonSet("t-1");
+    expect(post).toHaveBeenCalledWith("/fulfillment/tasks/t-1/print-set", undefined, {
+      responseType: "blob",
+      headers: { Accept: "application/pdf, application/json" },
+    });
+    expect(result).toEqual({ blob: pdf, fileName: "bo-mau-in-SO-1.pdf" });
+  });
+
+  it("thiếu content-disposition → tên mặc định", async () => {
+    vi.spyOn(api, "post").mockResolvedValueOnce({ data: new Blob(["x"]), headers: {} });
+    expect((await printCartonSet("t-1")).fileName).toBe("bo-mau-in.pdf");
+  });
+});
+
+describe("Thử quét — GET scan-preview (BE-1, chỉ đọc)", () => {
+  it("gửi code là query param; parse LPN / nhãn / mã lạ", async () => {
+    const get = vi
+      .spyOn(api, "get")
+      .mockResolvedValueOnce({
+        data: {
+          kind: "LABEL",
+          code: "SO-1-C3-V1",
+          packageNo: 3,
+          scannedVersion: 1,
+          currentVersion: 2,
+          current: false,
+          orderNumber: "SO-1",
+          inThisContext: true,
+        },
+      })
+      .mockResolvedValueOnce({ data: { kind: "UNKNOWN", code: "XYZ", inThisContext: false } });
+    const label = await getScanPreview({ taskId: "t-1", code: "SO-1-C3-V1" });
+    expect(get.mock.calls[0]?.[0]).toBe("/fulfillment/tasks/t-1/scan-preview");
+    expect(get.mock.calls[0]?.[1]).toMatchObject({ params: { code: "SO-1-C3-V1" } });
+    expect(label).toMatchObject({
+      kind: "LABEL",
+      scannedVersion: 1,
+      currentVersion: 2,
+      current: false,
+    });
+    expect((await getScanPreview({ taskId: "t-1", code: "XYZ" })).kind).toBe("UNKNOWN");
+  });
+
+  it("kind lạ → UNKNOWN; BE bỏ field null nên inThisContext thiếu → false", async () => {
+    vi.spyOn(api, "get").mockResolvedValueOnce({ data: { kind: "SHIPMENT" } });
+    expect(await getScanPreview({ taskId: "t-1", code: "x" })).toMatchObject({
+      kind: "UNKNOWN",
+      inThisContext: false,
+    });
   });
 });
 
 describe("dán nhãn, in lại, loại thùng", () => {
-  it("POST carton-labels: gửi lpns được chọn; không chọn thì không body (BE dán mọi thùng Checked)", async () => {
+  it("POST carton-labels: gửi lpns được chọn; không chọn thì không body (BE phát nhãn mọi thùng chưa có)", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: allLabeledSession() });
     await labelCartons({ taskId: "t-1", lpns: ["LPN000001", "LPN000002"] });
     await labelCartons({ taskId: "t-1" });

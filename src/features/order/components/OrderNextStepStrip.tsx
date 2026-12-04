@@ -7,7 +7,7 @@ import {
   ORDER_NEXT_STEP_STRIP_LABELS as L,
   ORDER_RELEASE_READINESS_LABELS,
 } from "@/constants";
-import { Notice } from "@/components/shared/Notice";
+import { NextStepNotice } from "@/components/shared/NextStepNotice";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 import { orderNextStep } from "../next-step";
@@ -43,29 +43,24 @@ export function OrderNextStepStrip({
   if (!step) return null;
   const actor = ORDER_NEXT_STEP_ACTORS[step.actor];
   return (
-    <Notice tone="info" className="mb-5 [&>div]:flex-1">
-      <section
-        aria-label={L.title}
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
-      >
-        <p>
-          <span className="sr-only">{L.title}: </span>
-          <span className="font-semibold">{actor}:</span>{" "}
-          {step.action?.kind === "anchor" ? (
-            <a href={step.action.href} className="text-accent-text font-medium hover:underline">
-              {step.text} <span aria-hidden="true">↓</span>
-            </a>
-          ) : (
-            step.text
-          )}
-        </p>
-        {step.action && step.action.kind !== "anchor" && (
-          <div className="shrink-0">
-            <StepAction action={step.action} order={order} can={can} estimateSlot={estimateSlot} />
-          </div>
-        )}
-      </section>
-    </Notice>
+    <NextStepNotice
+      title={L.title}
+      actor={actor}
+      text={
+        step.action?.kind === "anchor" ? (
+          <a href={step.action.href} className="text-accent-text font-medium hover:underline">
+            {step.text} <span aria-hidden="true">↓</span>
+          </a>
+        ) : (
+          step.text
+        )
+      }
+      action={
+        step.action && step.action.kind !== "anchor" ? (
+          <StepAction action={step.action} order={order} can={can} estimateSlot={estimateSlot} />
+        ) : undefined
+      }
+    />
   );
 }
 

@@ -122,12 +122,12 @@ export const SHIPPING_WAYBILL_LABELS = {
   warnings: {
     title: "Có đơn trên xe chưa được phép đi",
     description:
-      "Vẫn xếp hàng được, nhưng ký bàn giao sẽ bị từ chối cả xe cho tới khi từng đơn dưới đây được xử lý — hoặc dỡ kiện của đơn đó (huỷ có kiểm soát xe này).",
+      "Bàn giao sẽ bị từ chối cả xe cho tới khi từng đơn dưới đây được xử lý — hoặc gỡ lô của đơn đó khỏi xe.",
   },
   blocked: {
     title: "Cả xe bị từ chối bàn giao — có đơn chưa được phép đi",
     description:
-      "Bàn giao là tất cả hoặc không. Xử lý từng đơn dưới đây rồi ký lại, hoặc dỡ kiện của đơn đó bằng huỷ có kiểm soát xe này.",
+      "Bàn giao là tất cả hoặc không. Xử lý từng đơn dưới đây rồi xác nhận lại, hoặc gỡ lô của đơn đó khỏi xe.",
     order: "Đơn",
     reason: "Lý do",
     unpaid: (amount: string) =>

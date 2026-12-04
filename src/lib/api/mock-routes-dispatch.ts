@@ -18,6 +18,7 @@ import {
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
+  SHIPMENT_PERMISSIONS,
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
@@ -31,6 +32,14 @@ import {
 } from "./mock-dispatch-booking";
 import { cancelControlled, dropFromPlan, overrideUnload, unload } from "./mock-dispatch-ftl-rules";
 import { correctOutcome } from "./mock-dispatch-correction";
+import {
+  issueVoucher,
+  manifestPdf,
+  manifestXlsx,
+  printPack,
+  removeShipments,
+  scanPreview,
+} from "./mock-dispatch-pack";
 import { handover, recordOutcome } from "./mock-dispatch-handover";
 import { scan, unscan } from "./mock-dispatch-rules";
 import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
@@ -75,6 +84,7 @@ const CARRIERS = "/fulfillment/carriers";
 const WAYBILL_IMPORTS = "/fulfillment/waybill-imports";
 // Mỗi endpoint một mã quyền (BE `@RequiresPermission`, không còn `@PreAuthorize` theo vai trò)
 const DISPATCH_UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
+const FULFILLMENT_SHIPMENT_READ = SHIPMENT_PERMISSIONS.read;
 const IMPORT_READ = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.read;
 const IMPORT_CREATE = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.create;
 
@@ -291,6 +301,34 @@ export function registerDispatchMockRoutes(): void {
   );
   registerMockRoute("GET", `${LOADS}/:id/manifest`, (config) =>
     withLoad(config, null, (state, load) => ok(manifestView(state, load))),
+  );
+  // SPEC 04/12/2026: biên bản PDF / Excel, phiếu xuất kho, bộ chứng từ bàn giao, Thử quét, gỡ lô khỏi xe
+  registerMockRoute("GET", `${LOADS}/:id/manifest.pdf`, (config) =>
+    withLoad(config, FULFILLMENT_SHIPMENT_READ, (_state, load) => manifestPdf(load)),
+  );
+  registerMockRoute("GET", `${LOADS}/:id/manifest.xlsx`, (config) =>
+    withLoad(config, FULFILLMENT_SHIPMENT_READ, (_state, load) => manifestXlsx(load)),
+  );
+  registerMockRoute("GET", `${LOADS}/:id/orders/:oid/issue-voucher`, (config) =>
+    withLoad(config, FULFILLMENT_SHIPMENT_READ, (state, load) =>
+      issueVoucher(state, load, routeParam(config, "oid")),
+    ),
+  );
+  registerMockRoute("POST", `${LOADS}/:id/document-pack`, (config) =>
+    withLoad(config, DISPATCH_UPDATE, (state, load) => printPack(state, load)),
+  );
+  registerMockRoute("GET", `${LOADS}/:id/scan-preview`, (config) =>
+    withLoad(config, FULFILLMENT_SHIPMENT_READ, (state, load) =>
+      scanPreview(state, load, readString(readParams(config).code)),
+    ),
+  );
+  registerMockRoute("POST", `${LOADS}/:id/shipment-removals`, (config) =>
+    withLoad(
+      config,
+      DISPATCH_UPDATE,
+      (state, load) =>
+        removeShipments(state, load, parseJsonBody(config.data)) ?? ok(loadDetailView(state, load)),
+    ),
   );
   registerMockRoute("POST", `${LOADS}/:id/scans`, (config) =>
     withLoad(config, DISPATCH_UPDATE, (state, load) =>

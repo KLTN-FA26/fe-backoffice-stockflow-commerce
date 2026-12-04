@@ -21,12 +21,12 @@ import { VehicleItemTable } from "../report/VehicleItemTable";
 import { DropVehicleDialog } from "./DropVehicleDialog";
 import { EditInputsDialog } from "./EditInputsDialog";
 import { UnplacedTray } from "./UnplacedTray";
-import { useVehicleRecalc } from "./useVehicleRecalc";
 import { VehiclePanel } from "./VehiclePanel";
 import { VehicleFacts, VehicleSwitcher } from "./VehicleSwitcher";
 
 import type { LoadPlanActions } from "@/features/load-planning/lifecycle";
 import type { PlanDetail } from "@/features/load-planning/plan-types";
+import type { PlanPreviewStarters } from "./usePlanPreview";
 import type { Layout } from "@/features/load-planning/types";
 
 const L = UI_LABELS.loadPlan.detail;
@@ -42,6 +42,9 @@ export function LoadingTab({
   actions,
   onNotice,
   onAcknowledge,
+  previewControls,
+  previewing = false,
+  onEditPlacements,
 }: {
   plan: PlanDetail;
   layouts: readonly Layout[] | undefined;
@@ -49,12 +52,17 @@ export function LoadingTab({
   actions: LoadPlanActions;
   onNotice: (message: string | null) => void;
   onAcknowledge: () => void;
+  /** "Tính lại xe" / "Đưa lại vào xe" / "Đổi loại xe / chế độ" chỉ tính ra kết quả chưa lưu (XEP-THU). */
+  previewControls: PlanPreviewStarters;
+  /** Đang xem kết quả chưa lưu: không có phiếu in của bản chưa lưu. */
+  previewing?: boolean;
+  /** Mở trình soạn xếp tay (nút chính của thanh công cụ xe khi `actions.editPlacements`). */
+  onEditPlacements: () => void;
 }) {
   const [seq, setSeq] = useState<number | null>(null);
   const [dropping, setDropping] = useState(false);
   const [editingInputs, setEditingInputs] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const recalc = useVehicleRecalc(plan, onNotice);
   const tray = unplacedParcels(plan);
   const vehicle = plan.vehicles.find((v) => v.seq === seq) ?? plan.vehicles[0];
   const colorMap = colorMapForLayouts(layouts ?? []);
@@ -93,10 +101,13 @@ export function LoadingTab({
             canDownloadSheet={canDownloadLoadingSheet(plan)}
             canRecalculate={actions.recalculateVehicle}
             canEditInputs={actions.editInputs}
+            canEditPlacements={actions.editPlacements}
+            onEditPlacements={onEditPlacements}
             onEditInputs={() => setEditingInputs(true)}
             canDrop={actions.dropVehicleSeqs.includes(vehicle.seq)}
-            pending={recalc.pending}
-            onRecalculate={() => recalc.run(vehicle.seq)}
+            canPrint={!previewing}
+            pending={previewControls.running}
+            onRecalculate={() => previewControls.startVehicle(vehicle.seq)}
             onDrop={() => setDropping(true)}
             productNames={productNames}
           />
@@ -105,6 +116,7 @@ export function LoadingTab({
               plan={plan}
               onClose={() => setEditingInputs(false)}
               onNotice={onNotice}
+              preview={previewControls}
             />
           )}
           {dropping && <DropVehicleDialog vehicle={vehicle} onClose={() => setDropping(false)} />}
@@ -130,10 +142,11 @@ export function LoadingTab({
         canAcknowledge={actions.acknowledge}
         vehicleSeq={vehicle?.seq ?? null}
         selected={selected}
-        pending={recalc.pending}
+        pending={previewControls.running}
         onToggle={toggle}
         onReturn={() =>
-          vehicle && recalc.run(vehicle.seq, [...selected], () => setPicked(new Set()))
+          vehicle &&
+          previewControls.startVehicle(vehicle.seq, [...selected], () => setPicked(new Set()))
         }
         onAcknowledge={onAcknowledge}
       />

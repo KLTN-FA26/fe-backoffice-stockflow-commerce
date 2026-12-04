@@ -15,12 +15,20 @@ import {
 } from "@/components/ui/dialog";
 
 import type { ConflictKind } from "../../editor/use-save-flow";
-import type { StateDiff } from "../../editor/diff";
+import { formatLWH } from "../../lib/dims";
+
+import type { Spot, StateDiff } from "../../editor/diff";
 
 const C = UI_LABELS.loadPlan.editor.conflict;
 const SHOWN = 8;
 
-const placeOf = (seq: number | null) => C.place(seq);
+const placeOf = (seq: number | null, spot: Spot | null) =>
+  C.place(
+    seq,
+    spot
+      ? C.spot(Math.round(spot.xMm), Math.round(spot.yMm), Math.round(spot.zMm), formatLWH(spot))
+      : undefined,
+  );
 
 /** Nội dung xem trước khi ghi đè: người khác đã đổi chỗ những kiện nào so với bản bạn mở. */
 function DiffSummary({ diff }: { diff: StateDiff }) {
@@ -30,7 +38,9 @@ function DiffSummary({ diff }: { diff: StateDiff }) {
       <p>{diff.moved.length > 0 ? C.changes(diff.moved.length) : C.noChanges}</p>
       <ul className="space-y-0.5 text-xs tabular-nums">
         {shown.map((m) => (
-          <li key={m.ref}>{C.moved(m.label, placeOf(m.from), placeOf(m.to))}</li>
+          <li key={m.ref}>
+            {C.moved(m.label, placeOf(m.from, m.fromSpot), placeOf(m.to, m.toSpot))}
+          </li>
         ))}
         {diff.moved.length > shown.length && <li>{C.more(diff.moved.length - shown.length)}</li>}
       </ul>
@@ -103,10 +113,11 @@ export function ConflictPanel({
         </div>
       </Alert>
       <Dialog open={reviewing} onOpenChange={setReviewing}>
-        <DialogContent>
+        {/* Không dùng dấu X mặc định (nhãn "Close" tiếng Anh): đã có nút "Quay lại chỉnh" */}
+        <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{C.reviewTitle}</DialogTitle>
-            <DialogDescription>{C.description}</DialogDescription>
+            <DialogDescription>{C.reviewHint}</DialogDescription>
           </DialogHeader>
           {diff && <DiffSummary diff={diff} />}
           <DialogFooter>

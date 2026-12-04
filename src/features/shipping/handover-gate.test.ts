@@ -1,61 +1,76 @@
 import { describe, expect, it } from "vitest";
 
-import { blockedOrder, ftlLoad, pendingUnload } from "./__fixtures__/ftl-load";
+import {
+  blockedOrder,
+  bookedComplete,
+  documentPack,
+  ftlLoad,
+  packPrintedLoad,
+} from "./__fixtures__/ftl-load";
 import { loadShipment, parcel } from "./__fixtures__/load";
 import { handoverBlockers } from "./handover-gate";
+import { isPackCurrent, isPackOutdated, packMissing, reprintCount } from "./handover-pack";
 
-const loadWith = (loaded: boolean[], patch = {}) =>
-  ftlLoad({
-    status: "LOADING",
-    waybillNo: "VD-1",
-    shipments: [
-      loadShipment(
-        "SO-1-S1",
-        loaded.map((done, i) => parcel(`PKG-SO-1-${i + 1}`, done)),
-      ),
-    ],
-    ...patch,
+describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-18, SPEC 04/12/2026 §6.2)", () => {
+  it("đủ tài xế / biển số / mã vận đơn, bộ chứng từ đã in còn khớp, không đơn bị chặn → không có lý do", () => {
+    expect(handoverBlockers(packPrintedLoad())).toEqual([]);
   });
 
-describe("handoverBlockers — vì sao nút bàn giao khoá (R7, BR-18)", () => {
-  it("đủ kiện, không đơn bị chặn → không có lý do", () => {
-    expect(handoverBlockers(loadWith([true, true]))).toEqual([]);
-  });
-
-  it("còn kiện chưa quét: số kiện và mã các kiện đó (S18-1, FE#291 U45)", () => {
-    const blockers = handoverBlockers(loadWith([true, false, false]));
-    expect(blockers).toEqual([
-      { kind: "unscanned", count: 2, codes: ["PKG-SO-1-2", "PKG-SO-1-3"], more: 0 },
+  it("chưa có lô nào → empty", () => {
+    expect(handoverBlockers(packPrintedLoad({ shipmentCount: 0, shipments: [] }))).toEqual([
+      { kind: "empty" },
     ]);
   });
 
-  it("liệt kê tối đa vài mã, phần còn lại ghi 'và N kiện khác'", () => {
-    const blockers = handoverBlockers(loadWith(Array.from({ length: 9 }, () => false)));
-    const [first] = blockers;
-    expect(first).toMatchObject({ kind: "unscanned", count: 9, more: 4 });
-    expect(first && "codes" in first ? first.codes : []).toHaveLength(5);
+  it("thiếu tên tài xế, biển số, mã vận đơn: mỗi thứ một dòng, theo thứ tự tài xế → biển số → mã vận đơn", () => {
+    const blockers = handoverBlockers(
+      packPrintedLoad({ driverName: undefined, vehiclePlate: undefined, waybillNo: undefined }),
+    );
+    expect(blockers).toEqual([{ kind: "driver" }, { kind: "plate" }, { kind: "waybill" }]);
   });
 
-  it("từng đơn chưa được phép đi là một lý do riêng, kèm cả khi đã quét đủ", () => {
+  it("chuỗi trắng cũng là thiếu (BE 409 LOAD_DRIVER_MISSING / LOAD_PLATE_MISSING / LOAD_WAYBILL_MISSING)", () => {
+    expect(
+      packMissing(bookedComplete({ driverName: "  ", vehiclePlate: "", waybillNo: " " })),
+    ).toEqual(["driver", "plate", "waybill"]);
+  });
+
+  it("còn thùng cần in lại nhãn: số thùng đếm từ kiện trên xe", () => {
+    const shipments = [
+      loadShipment("SO-1-S1", [
+        parcel("PKG-SO-1-1", false, { needsReprint: true }),
+        parcel("PKG-SO-1-2", false, { needsReprint: true }),
+        parcel("PKG-SO-1-3", false),
+      ]),
+    ];
+    const load = packPrintedLoad({ shipments });
+    expect(reprintCount(load)).toBe(2);
+    expect(handoverBlockers(load)).toEqual([{ kind: "reprint", count: 2 }]);
+  });
+
+  it("BE báo REPRINT mà kiện chưa mang cờ → vẫn một dòng 'cần in lại nhãn', không đếm bậy", () => {
+    expect(handoverBlockers(packPrintedLoad({ missingForPack: ["REPRINT"] }))).toEqual([
+      { kind: "reprint", count: 0 },
+    ]);
+  });
+
+  it("chưa in bộ chứng từ → documents; in rồi mà chuyến đổi → documentsOutdated", () => {
+    expect(handoverBlockers(bookedComplete())).toEqual([{ kind: "documents" }]);
+    const outdated = packPrintedLoad({ documentPack: documentPack({ current: false }) });
+    expect(handoverBlockers(outdated)).toEqual([{ kind: "documentsOutdated" }]);
+    expect(isPackOutdated(outdated)).toBe(true);
+    expect(isPackCurrent(outdated)).toBe(false);
+  });
+
+  it("từng đơn chưa được phép đi là một lý do riêng, kể cả khi bộ chứng từ đã in", () => {
     const order = blockedOrder();
-    expect(handoverBlockers(loadWith([true], { handoverWarnings: [order] }))).toEqual([
+    expect(handoverBlockers(packPrintedLoad({ handoverWarnings: [order] }))).toEqual([
       { kind: "order", order },
     ]);
   });
 
-  it("BR-23: chưa có mã vận đơn là một lý do (BE 409 LOAD_WAYBILL_MISSING), kể cả khi đã quét đủ", () => {
-    expect(handoverBlockers(loadWith([true], { waybillNo: undefined }))).toEqual([
-      { kind: "waybill" },
-    ]);
-    expect(handoverBlockers(loadWith([true], { waybillNo: "" }))).toEqual([{ kind: "waybill" }]);
-  });
-
-  it("chưa có lô và còn kiện phải dỡ cũng là lý do", () => {
-    expect(handoverBlockers(ftlLoad({ shipments: [], waybillNo: "VD-1" }))).toEqual([
-      { kind: "empty" },
-    ]);
-    expect(
-      handoverBlockers(loadWith([true], { pendingUnloads: [pendingUnload()] })).map((b) => b.kind),
-    ).toEqual(["unloadPending"]);
+  it("BE cũ chưa trả documentPack: coi như chưa in (không đoán là đã in)", () => {
+    const old = ftlLoad({ waybillNo: "VD-1", documentPack: undefined });
+    expect(handoverBlockers(old)).toEqual([{ kind: "documents" }]);
   });
 });

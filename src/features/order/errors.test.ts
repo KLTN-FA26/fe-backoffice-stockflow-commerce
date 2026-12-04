@@ -22,7 +22,7 @@ function apiError(status: number, code: string, message = "server message in Eng
 describe("ORDER_ALREADY_LOADING — đơn đã lên xe", () => {
   it("câu tiếng Việt cố định, tải lại đơn (stale)", () => {
     expect(ORDER_ERROR_MESSAGES.ORDER_ALREADY_LOADING).toBe(
-      "Đơn đã lên xe, không huỷ hay đổi địa chỉ được",
+      "Đơn đã bàn giao, không huỷ hay đổi địa chỉ được",
     );
     expect(orderErrorCategory(apiError(409, "ORDER_ALREADY_LOADING"))).toBe("stale");
   });

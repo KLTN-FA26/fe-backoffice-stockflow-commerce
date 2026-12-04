@@ -16,7 +16,7 @@ export const EditorViewer = dynamic(
         role="status"
         aria-label={LOAD_PLANNING_LABELS.viewer.loading}
         className="w-full"
-        style={{ height: LOAD_PLANNING_LIMITS.editorViewerHeightPx }}
+        style={{ height: LOAD_PLANNING_LIMITS.editorViewerHeightCss }}
       />
     ),
   },
