@@ -2,7 +2,13 @@
 
 import { useRef, useState } from "react";
 
-import { INVENTORY_LABELS, INVENTORY_LIMITS, STOCK_ADJUSTMENT_ACTION } from "@/constants/inventory";
+import {
+  ADJUSTMENT_ACTION_DESCRIPTIONS,
+  ADJUSTMENT_ACTION_LABELS,
+  INVENTORY_LABELS,
+  INVENTORY_LIMITS,
+  STOCK_ADJUSTMENT_ACTION,
+} from "@/constants/inventory";
 
 import { usePermissionChecker } from "@/lib/auth";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -14,21 +20,26 @@ import { inventoryErrorView } from "../errors";
 import { allowedAdjustmentActions } from "../lifecycle";
 import { useApproveAdjustment, useRejectAdjustment, useWithdrawAdjustment } from "../mutations";
 import { adjustmentRejectionInput } from "../schemas";
+import { InventoryActionError } from "./InventoryFeedback";
 
+import type { AdjustmentAction } from "@/constants/inventory";
 import type { StockAdjustment } from "../types";
 
-const actionLabels = {
-  [STOCK_ADJUSTMENT_ACTION.APPROVE]: INVENTORY_LABELS.approve,
-  [STOCK_ADJUSTMENT_ACTION.REJECT]: INVENTORY_LABELS.reject,
-  [STOCK_ADJUSTMENT_ACTION.WITHDRAW]: INVENTORY_LABELS.withdraw,
-};
-const actionDescriptions = {
-  [STOCK_ADJUSTMENT_ACTION.APPROVE]: INVENTORY_LABELS.approveDescription,
-  [STOCK_ADJUSTMENT_ACTION.REJECT]: INVENTORY_LABELS.rejectDescription,
-  [STOCK_ADJUSTMENT_ACTION.WITHDRAW]: INVENTORY_LABELS.withdrawDescription,
-};
+interface AdjustmentActionsProps {
+  adjustment: StockAdjustment;
+  /** Điều khiển từ ngoài (menu "⋯" của bảng): mở thẳng hộp xác nhận của thao tác này. */
+  action?: AdjustmentAction | null;
+  onActionChange?: (action: AdjustmentAction | null) => void;
+  /** Ẩn hàng nút — chỉ còn hộp xác nhận (khi mở từ menu). */
+  hideButtons?: boolean;
+}
 
-export function AdjustmentActions({ adjustment }: { adjustment: StockAdjustment }) {
+export function AdjustmentActions({
+  adjustment,
+  action: controlled,
+  onActionChange,
+  hideButtons = false,
+}: AdjustmentActionsProps) {
   const userId = useAuthStore((state) => state.user?.userId);
   const can = usePermissionChecker();
   const actions = allowedAdjustmentActions(
@@ -42,7 +53,12 @@ export function AdjustmentActions({ adjustment }: { adjustment: StockAdjustment 
   const reject = useRejectAdjustment();
   const withdraw = useWithdrawAdjustment();
   const pending = approve.isPending || reject.isPending || withdraw.isPending;
-  const [action, setAction] = useState<(typeof actions)[number] | null>(null);
+  const [own, setOwn] = useState<AdjustmentAction | null>(null);
+  const action = controlled !== undefined ? controlled : own;
+  const setAction = (next: AdjustmentAction | null) => {
+    setOwn(next);
+    onActionChange?.(next);
+  };
   const [error, setError] = useState<{ detail: string; traceId?: string } | null>(null);
   // `pending` is a render snapshot: a second confirm in the same frame would still see false.
   const running = useRef(false);
@@ -76,19 +92,10 @@ export function AdjustmentActions({ adjustment }: { adjustment: StockAdjustment 
   };
   // An action that a refetch made unavailable (stale conflict) drops its dialog.
   const dialogAction = action && actions.includes(action) ? action : null;
-  const errorView = error && (
-    <>
-      <p>{error.detail}</p>
-      {error.traceId && (
-        <p>
-          {INVENTORY_LABELS.trace}: {error.traceId}
-        </p>
-      )}
-    </>
-  );
+  const errorView = error && <InventoryActionError {...error} />;
   return (
     <div className="space-y-[var(--el-gap)]">
-      <div className="flex gap-[var(--el-gap)]">
+      <div className={hideButtons ? "hidden" : "flex gap-[var(--el-gap)]"}>
         {actions.map((value) => (
           <Button
             className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
@@ -98,7 +105,7 @@ export function AdjustmentActions({ adjustment }: { adjustment: StockAdjustment 
             variant={value === STOCK_ADJUSTMENT_ACTION.APPROVE ? "default" : "outline"}
             onClick={() => setAction(value)}
           >
-            {actionLabels[value]}
+            {ADJUSTMENT_ACTION_LABELS[value]}
           </Button>
         ))}
       </div>
@@ -119,9 +126,9 @@ export function AdjustmentActions({ adjustment }: { adjustment: StockAdjustment 
               setError(null);
             }
           }}
-          title={actionLabels[dialogAction]}
-          description={actionDescriptions[dialogAction]}
-          confirmLabel={actionLabels[dialogAction]}
+          title={ADJUSTMENT_ACTION_LABELS[dialogAction]}
+          description={ADJUSTMENT_ACTION_DESCRIPTIONS[dialogAction]}
+          confirmLabel={ADJUSTMENT_ACTION_LABELS[dialogAction]}
           cancelLabel={INVENTORY_LABELS.cancel}
           requireReason={dialogAction === STOCK_ADJUSTMENT_ACTION.REJECT}
           reasonLabel={INVENTORY_LABELS.rejectionReason}

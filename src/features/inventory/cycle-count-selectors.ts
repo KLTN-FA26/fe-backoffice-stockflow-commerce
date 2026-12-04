@@ -57,30 +57,6 @@ export function recountableLines(lines: readonly CycleCountLine[]): CycleCountLi
   });
 }
 
-export type CartonScan =
-  | { kind: "present"; line: CycleCountLine }
-  | { kind: "wrong-location"; line: CycleCountLine }
-  | { kind: "unexpected" };
-
-/**
- * Một lần quét LPN khi đang đứng ở `location` (docs 20 §4.2 b4–b5): thùng có trên phiếu tại đúng vị trí → có mặt;
- * thùng có trên phiếu nhưng ở vị trí khác → báo, không tự đếm (lệch vị trí do quản lý kho xử lý); thùng không có
- * trên phiếu → thêm dòng ngoài kế hoạch tại vị trí đang đứng.
- */
-export function classifyCartonScan(
-  lines: readonly CycleCountLine[],
-  lpn: string,
-  location: string,
-): CartonScan {
-  const wanted = lpn.trim().toUpperCase();
-  const here = location.trim().toUpperCase();
-  const line = lines.find((candidate) => candidate.lpn?.toUpperCase() === wanted);
-  if (!line) return { kind: "unexpected" };
-  return line.locationCode.toUpperCase() === here
-    ? { kind: "present", line }
-    : { kind: "wrong-location", line };
-}
-
 /** Lọc trên trang đang xem — BE `GET /inventory/cycle-counts` không có tham số mã / nguồn / ngày (backoffice-erp-ui A5). */
 export interface CycleCountPageFilters {
   code: string;
@@ -103,4 +79,24 @@ export function filterCycleCountsOnPage(
     if (filters.to && (!day || day > filters.to)) return false;
     return true;
   });
+}
+
+export interface LineFilters {
+  location: string;
+  lpn: string;
+  sku: string;
+  lot: string;
+  state: string;
+}
+
+/** Lọc dòng phiếu ở FE — BE trả cả phiếu, không có tham số lọc dòng (backoffice-erp-ui A5). */
+export function filterLines(lines: readonly CycleCountLine[], f: LineFilters) {
+  return lines.filter(
+    (line) =>
+      textIncludes(line.locationCode, f.location) &&
+      textIncludes(line.lpn, f.lpn) &&
+      textIncludes(line.sku, f.sku) &&
+      textIncludes(line.lotNumber, f.lot) &&
+      (!f.state || lineState(line) === f.state),
+  );
 }

@@ -1,15 +1,17 @@
 "use client";
 
+import { CheckCircle2, Circle, XCircle } from "lucide-react";
 import Link from "next/link";
-import { CheckCircle2, Circle, SearchX, XCircle } from "lucide-react";
 
 import { CYCLE_COUNT_LABELS, CYCLE_COUNT_LINE_STATE } from "@/constants/cycle-count";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
+import { ADMIN_ROUTES, WORKSPACE_PATHS } from "@/constants/routes";
+
 import { CELL, refCell, textCell } from "@/components/shared/column-helpers";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Checkbox } from "@/components/ui/checkbox";
 
+import { cartonLocationHref } from "../carton-selectors";
 import { lineState, lineVariance } from "../cycle-count-selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -28,6 +30,8 @@ const VARIANCE_LABEL = {
 } as const;
 
 export interface LineColumnOptions {
+  /** Mã kho = prefix tab "Kho": vị trí / LPN mở trang chi tiết trong tab của kho đó. */
+  warehouseCode: string | null | undefined;
   /** Sổ sách chỉ có khi người xem được thấy (docs 20 BR-07) — cột ẩn đi khi phiếu kiểm mù với người đếm. */
   showBooks: boolean;
   showAdjustments: boolean;
@@ -35,6 +39,7 @@ export interface LineColumnOptions {
   canCount: boolean;
   busyLineId: string | null;
   onMissing: (line: CycleCountLine) => void;
+  onFound: (line: CycleCountLine) => void;
   /** Đếm lại: chỉ dòng có điều chỉnh bị từ chối được chọn. */
   recount: { enabled: boolean; selectable: ReadonlySet<string>; selected: ReadonlySet<string> };
   onToggleRecount: (line: CycleCountLine) => void;
@@ -57,11 +62,41 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
     });
   }
   columns.push(
-    refCell<CycleCountLine>("location", L.location, (line) => line.locationCode),
+    {
+      key: "location",
+      header: L.location,
+      cell: (line) => {
+        const href = cartonLocationHref(options.warehouseCode, line.locationCode);
+        return href ? (
+          <Link href={href} className={`${CELL.code} hover:underline`}>
+            {line.locationCode}
+          </Link>
+        ) : (
+          <span className={CELL.code}>{line.locationCode ?? L.missing}</span>
+        );
+      },
+    },
     {
       key: "lpn",
       header: L.lpn,
-      cell: (line) => <span className={CELL.code}>{line.lpn ?? L.missing}</span>,
+      cell: (line) =>
+        line.lpn ? (
+          <Link
+            href={
+              options.warehouseCode
+                ? ADMIN_ROUTES.warehouseMap.page(
+                    options.warehouseCode,
+                    WORKSPACE_PATHS.cartonDetail(line.lpn),
+                  )
+                : INVENTORY_ROUTES.carton(line.lpn)
+            }
+            className={`${CELL.code} hover:underline`}
+          >
+            {line.lpn}
+          </Link>
+        ) : (
+          <span className={CELL.code}>{L.missing}</span>
+        ),
     },
     refCell<CycleCountLine>("sku", L.sku, (line) => line.sku),
     refCell<CycleCountLine>("lot", L.lot, (line) => line.lotNumber),
@@ -124,23 +159,25 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
   if (options.canCount) {
     columns.push({
       key: "actions",
-      header: "Thao tác",
+      header: L.actions,
       align: "right",
       className: "w-20",
-      cell: (line) =>
-        line.found === false ? null : (
-          <RowActionsMenu
-            label={`Thao tác — ${line.lpn ?? line.locationCode}`}
-            actions={[
-              {
-                label: L.markMissingFor(line.lpn ?? line.locationCode),
-                icon: SearchX,
-                disabled: options.busyLineId === line.id,
-                onSelect: () => options.onMissing(line),
-              },
-            ]}
+      cell: (line) => (
+        // pr-3.5 bù cho `pr-0` mà TableCell shadcn đặt khi ô có checkbox — để ô tick nằm đúng giữa cột
+        <span className="flex items-center justify-center gap-2 pr-3.5">
+          {/* Tick = thùng có mặt (docs 20 §4.2 b4): gửi `found: true` kèm LPN của dòng. Bỏ tick = không thấy
+              (`found: false`) — BE không có "chưa đếm" lại (`found` bắt buộc), nhưng cho đếm lại khi phiếu còn mở. */}
+          <Checkbox
+            aria-label={L.checkFor(line.lpn ?? line.locationCode)}
+            checked={line.found === true}
+            // Một dòng đang gửi thì khoá mọi ô — tick dòng khác lúc đó sẽ bị bỏ qua, và gửi song song có thể về sai thứ tự
+            disabled={!line.lpn || options.busyLineId !== null}
+            onCheckedChange={(checked) =>
+              checked ? options.onFound(line) : options.onMissing(line)
+            }
           />
-        ),
+        </span>
+      ),
     });
   }
   return columns;
