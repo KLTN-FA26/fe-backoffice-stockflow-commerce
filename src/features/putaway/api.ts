@@ -3,13 +3,15 @@
  * (`lib/api/idempotency`).
  */
 
-import { PUTAWAY_API, PUTAWAY_LIMITS } from "@/constants";
+import { BIN_PACKING_API, PUTAWAY_API, PUTAWAY_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { fileNameFromDisposition } from "@/lib/api/file-download";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
+import { beBinPackingSchema } from "@/lib/domain/bin-packing";
 
 import { bePutawayTaskPageSchema, bePutawayTaskSchema } from "./schemas";
 
+import type { BinPacking } from "@/lib/domain/bin-packing";
 import type { ConfirmPutawayInput, PutawayTask, PutawayTaskPage } from "./types";
 
 /** Tên file khi BE không gửi `Content-Disposition`. */
@@ -82,4 +84,19 @@ export async function confirmPutaway({
     idempotencyRequestConfig(idempotencyKey),
   );
   return bePutawayTaskSchema.parse(data);
+}
+
+/**
+ * Xếp thử một ô kệ với thùng của nhiệm vụ (owner 2026-12-04; docs 05 BR-03): BE dùng đúng dữ liệu đã xếp hạng gợi ý nên
+ * hình và kết luận không lệch nhau. Mọi BIN của kho nhiệm vụ, gợi ý hay không; 422 PUTAWAY_TARGET_NOT_BIN cho khu vực.
+ */
+export async function getSuggestionPacking(
+  taskId: string,
+  locationCode: string,
+  signal?: AbortSignal,
+): Promise<BinPacking> {
+  const { data } = await api.get<unknown>(BIN_PACKING_API.suggestion(taskId, locationCode), {
+    signal,
+  });
+  return beBinPackingSchema.parse(data);
 }
