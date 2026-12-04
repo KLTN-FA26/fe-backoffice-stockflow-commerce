@@ -46,12 +46,7 @@ export function HomeWork({ view, unreadChats, withOperationalKpis }: HomeWorkPro
         // Bố cục cũ của "Tất cả chức năng" cho người không có hàng việc nào của bộ này
         fallback={<RoleKpis unreadChats={unreadChats} />}
         headerExtra={back}
-        cleared={{
-          title: withOperationalKpis
-            ? WORK_QUEUE_LABELS.cleared.operationsTitle
-            : WORK_QUEUE_LABELS.cleared.operationsWithFloorTitle,
-          description: WORK_QUEUE_LABELS.cleared.operationsDescription,
-        }}
+        cleared={{ title: WORK_QUEUE_LABELS.cleared.operationsTitle }}
       />
       {/* Dải KPI vận hành vẫn cho người không có "Tổng quan sàn kho" trên trang chủ, như trước */}
       {withOperationalKpis && <DashboardKpis />}

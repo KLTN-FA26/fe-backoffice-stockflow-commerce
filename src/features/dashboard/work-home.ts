@@ -1,7 +1,8 @@
 /**
- * Selector thuần của "Việc của bạn" (Kiểu C): gom hàng theo phân hệ, ẩn hàng 0, xếp thẻ theo mức khẩn, chia thẻ thành
- * các hàng cân đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Không đoán số: hàng chưa tải xong / lỗi làm tổng thành
- * "chưa biết" (`undefined`), không bao giờ thành 0.
+ * Selector thuần của "Việc của bạn" (Kiểu C): gom hàng theo phân hệ, xếp thẻ theo mức khẩn, chia thẻ thành các hàng cân
+ * đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Hàng 0 vẫn hiện (ghi "0" — đã kiểm, không có việc), nên bộ hàng / thẻ
+ * cố định ngay từ lúc tải, không co lại khi có số. Không đoán số: hàng chưa tải xong / lỗi làm tổng thành "chưa biết"
+ * (`undefined`), không bao giờ thành 0.
  */
 import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
@@ -39,10 +40,6 @@ export interface WorkSummary {
   hasWaitingRows: boolean;
 }
 
-/** Hàng hiện trên trang: đang tải / lỗi (để thấy trạng thái của nó) hoặc có ít nhất một việc. */
-export const isRowVisible = (state: WorkRowState): boolean =>
-  state.status !== "ready" || (state.count ?? 0) > 0;
-
 const hasWork = (state: WorkRowState): boolean =>
   state.status === "ready" && (state.count ?? 0) > 0;
 
@@ -63,22 +60,26 @@ export function sumCounts(
   return total;
 }
 
-/** Mức ưu tiên của thẻ: có quá hạn → có việc của mình (hoặc đang tải / lỗi) → chỉ còn chờ người khác. */
+/**
+ * Thứ tự thẻ chỉ theo cấu trúc (thẻ có việc của mình trước, thẻ chỉ có việc chờ người khác sau), không theo số đếm: số về
+ * không làm thẻ đổi chỗ. Việc quá hạn đã nổi lên ở dải "Làm ngay".
+ */
 function rankOf(model: WorkAreaModel): number {
-  if (model.own.some((state) => state.placement?.kind === "overdue" && hasWork(state))) return 0;
-  if (model.own.length > 0) return 1;
-  return 2;
+  return model.own.length > 0 ? 0 : 1;
 }
 
-/** Thẻ phân hệ: chỉ hàng hiện được, bỏ thẻ không còn hàng; xếp theo mức ưu tiên, cùng mức giữ thứ tự luồng nghiệp vụ. */
+/**
+ * Thẻ phân hệ: mọi hàng người xem có quyền (kể cả hàng 0); chỉ bỏ phân hệ không có hàng nào được phép — không bỏ thẻ vì
+ * rỗng việc. Xếp theo `rankOf`, cùng mức giữ thứ tự luồng nghiệp vụ.
+ */
 export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[] {
   const models = WORK_AREAS.map((area) => {
     const rows = states.filter((state) => state.placement?.area === area.key);
     const own = rows.filter((state) => state.placement?.kind !== "waiting");
     return {
       area,
-      own: own.filter(isRowVisible),
-      waiting: rows.filter((state) => state.placement?.kind === "waiting").filter(isRowVisible),
+      own,
+      waiting: rows.filter((state) => state.placement?.kind === "waiting"),
       total: sumCounts(own),
     };
   }).filter((model) => model.own.length + model.waiting.length > 0);
@@ -114,7 +115,7 @@ export function summarize(states: readonly WorkRowState[]): WorkSummary {
   };
 }
 
-/** Mọi hàng đã có số và đều bằng 0 — trạng thái "đã xử lý hết". */
+/** Mọi hàng đã có số và đều bằng 0 — nhãn "hết việc" trên lưới (lưới thẻ vẫn hiện với số 0). */
 export const isClearDay = (states: readonly WorkRowState[]): boolean =>
   states.length > 0 && states.every((state) => state.status === "ready" && state.count === 0);
 
