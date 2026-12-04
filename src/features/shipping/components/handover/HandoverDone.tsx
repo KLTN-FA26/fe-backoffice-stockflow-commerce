@@ -42,7 +42,9 @@ export function HandoverDone({ load, onClose }: { load: Load; onClose: () => voi
       <FormDialogBody
         title={`${FTL.doneTitle} · ${load.code}`}
         description={FTL.doneSummary(
-          load.loadedPackageCount,
+          // Nothing scans parcels onto the vehicle any more (loadedPackageCount stays 0): the parcels handed over are the
+          // ones on the vehicle's manifest.
+          load.expectedPackageCount,
           load.vehiclePlate
             ? `${FTL.doneVehicleFallback} ${load.vehiclePlate}`
             : FTL.doneVehicleFallback,

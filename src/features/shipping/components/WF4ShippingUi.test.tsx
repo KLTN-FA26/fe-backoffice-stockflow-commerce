@@ -212,6 +212,9 @@ describe("S18-4: hộp 'Xe đã bàn giao'", () => {
     const done: Load = {
       ...full,
       status: "DISPATCHED",
+      // Như BE sau SPEC 04/12: không quét kiện lên xe → loadedPackageCount luôn 0, expectedPackageCount là số kiện thật
+      expectedPackageCount: 2,
+      loadedPackageCount: 0,
       shipments: [
         loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", true), parcel("PKG-SO-1-2", true)], {
           status: "HANDED_OVER",
