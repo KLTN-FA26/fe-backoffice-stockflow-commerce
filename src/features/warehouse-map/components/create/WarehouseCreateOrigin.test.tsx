@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOAST_MESSAGES, UI_LABELS } from "@/constants";
+import { PRICING_LABELS, PRICING_MESSAGES } from "@/constants/labels-pricing-settings";
 import { FREIGHT_BUDGET_SETTING_PERMISSIONS } from "@/constants/permissions";
+
+import { ApiError } from "@/lib/api/error";
 
 import { toast } from "@/components/shared/Toast";
 
@@ -26,7 +29,8 @@ vi.mock("@/features/warehouse-map/mutations", () => ({
 type OriginHandlers = { onError: (e: unknown) => void; onSettled: () => void };
 const setOrigin =
   vi.fn<(input: { warehouseId: string; body: WarehouseOriginBody }, h: OriginHandlers) => void>();
-vi.mock("@/features/warehouse-map/warehouse-origin", () => ({
+vi.mock("@/features/warehouse-map/warehouse-origin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/warehouse-map/warehouse-origin")>()),
   useSetWarehouseOrigin: () => ({ mutate: setOrigin, isPending: false }),
 }));
 
@@ -83,8 +87,15 @@ async function pickPoint() {
   await pick(new RegExp(L.field.point), "Lô", "Lô CN2, KCN Bắc Thăng Long");
 }
 
-async function submitAndCreate() {
+/** Có điểm → hộp "Lưu điểm kho?" phải xác nhận rồi mới tạo kho (điểm đặt một lần). */
+async function submitAndCreate(withPoint = true) {
   await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
+  if (withPoint) {
+    expect(await screen.findByText(PRICING_LABELS.originConfirmDescription)).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: PRICING_LABELS.originConfirm }));
+  }
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   create.mock.calls[0]?.[1].onSuccess({ id: "wh-new", prefix: "HN" });
 }
 
@@ -139,9 +150,13 @@ describe("tạo kho + điểm kho", () => {
       await waitFor(() => expect(screen.getByText(/Đã xác định vị trí/)).toBeInTheDocument());
       await submitAndCreate();
       const handlers = setOrigin.mock.calls[0]?.[1];
-      handlers?.onError(new Error("network"));
+      handlers?.onError(new ApiError(400, "VALIDATION_FAILED", "Toạ độ nằm ngoài Việt Nam"));
       handlers?.onSettled();
-      expect(warning).toHaveBeenCalledWith(TOAST_MESSAGES.warehouseMap.originNotSaved);
+      // BE 400 → lý do BE gửi đi kèm câu ngắn
+      expect(warning).toHaveBeenCalledWith(
+        TOAST_MESSAGES.warehouseMap.originNotSaved,
+        "Toạ độ nằm ngoài Việt Nam",
+      );
       expect(onClose).toHaveBeenCalled();
       expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HN");
       warning.mockRestore();
@@ -154,7 +169,7 @@ describe("tạo kho + điểm kho", () => {
     async () => {
       renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
       await fillWarehouse();
-      await submitAndCreate();
+      await submitAndCreate(false);
       expect(create.mock.calls[0]?.[0]).toMatchObject({ address: ADDRESS });
       expect(setOrigin).not.toHaveBeenCalled();
       expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HN");
@@ -169,9 +184,26 @@ describe("tạo kho + điểm kho", () => {
       renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
       expect(screen.queryByRole("combobox", { name: new RegExp(L.field.point) })).toBeNull();
       await fillWarehouse();
-      await submitAndCreate();
+      await submitAndCreate(false);
       expect(setOrigin).not.toHaveBeenCalled();
       expect(push).toHaveBeenCalledWith("/admin/warehouse-map/HN");
+    },
+    FILL_TIMEOUT,
+  );
+
+  it(
+    "gõ ô điểm mà chưa chọn gợi ý → lỗi tại ô điểm, chưa tạo kho; có hint 'Đặt một lần, không sửa'",
+    async () => {
+      renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
+      expect(screen.getByText(PRICING_LABELS.originDescription)).toBeVisible();
+      await fillWarehouse();
+      await userEvent.type(screen.getByRole("combobox", { name: new RegExp(L.field.point) }), "x");
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
+      expect(await screen.findByText(PRICING_MESSAGES.point)).toBeVisible();
+      expect(screen.getByRole("combobox", { name: new RegExp(L.field.point) })).toHaveFocus();
+      expect(screen.queryByText(PRICING_LABELS.originConfirmTitle)).toBeNull();
+      expect(create).not.toHaveBeenCalled();
     },
     FILL_TIMEOUT,
   );

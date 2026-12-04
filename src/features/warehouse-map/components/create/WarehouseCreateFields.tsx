@@ -1,6 +1,7 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
+import { PRICING_LABELS } from "@/constants/labels-pricing-settings";
 
 import { SettingsPointField } from "@/components/backoffice/SettingsPointField";
 
@@ -22,8 +23,10 @@ type TextName = "prefix" | "name" | "returnAddress" | "mapWidth" | "mapHeight";
 
 /** Điểm kho (gợi ý + bản đồ) — chỉ có khi người tạo được đặt điểm kho. */
 export interface WarehousePointState {
+  id: string;
   text: string;
   point: AddressPoint | null;
+  error?: string;
   onText: (text: string) => void;
   onPoint: (point: AddressPoint | null) => void;
 }
@@ -81,8 +84,11 @@ export function WarehouseCreateFields({
         <WarehouseAddressFields form={form} />
         {origin && (
           <SettingsPointField
-            id="wh-point"
+            id={origin.id}
             label={L.field.point}
+            Field={FormField}
+            hint={PRICING_LABELS.originDescription}
+            error={origin.error}
             value={origin.text}
             located={origin.point !== null}
             onChange={origin.onText}

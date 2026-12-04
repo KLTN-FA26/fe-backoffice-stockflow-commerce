@@ -16,19 +16,20 @@ const base = {
   total: null,
 };
 
-it("NO_ORIGIN → nhãn ngắn 'Chưa đặt điểm', không có bảng phí", () => {
+it("NO_ORIGIN → câu ngắn nói Sale làm gì, không có bảng phí", () => {
   render(<DistanceFeeBreakdown fee={{ ...base, status: "NO_ORIGIN" }} />);
-  expect(screen.getByText("Chưa đặt điểm")).toBeVisible();
-  expect(D.statuses.NO_ORIGIN).toBe("Chưa đặt điểm");
+  expect(screen.getByText("Kho chưa có điểm — chọn mốc tay")).toBeVisible();
+  expect(screen.queryByText(/NO_ORIGIN/)).toBeNull();
   expect(screen.queryByRole("table")).toBeNull();
 });
 
-it("BAND_BY_HAND sau khi Sale chọn mốc → hiện mốc chọn bằng tay", () => {
+it("BAND_BY_HAND sau khi Sale chọn mốc → hiện mốc chọn bằng tay, không thêm khung cảnh báo", () => {
   render(
     <DistanceFeeBreakdown
       fee={{ ...base, status: "BAND_BY_HAND", bandCode: "B2", bandChosenByHand: true }}
     />,
   );
   expect(screen.getByText("B2")).toBeVisible();
-  expect(screen.getByText(D.statuses.BAND_BY_HAND)).toBeVisible();
+  expect(screen.getByText(`(${D.bandByHand})`)).toBeVisible();
+  expect(screen.queryByText(D.statuses.BAND_BY_HAND)).toBeNull();
 });

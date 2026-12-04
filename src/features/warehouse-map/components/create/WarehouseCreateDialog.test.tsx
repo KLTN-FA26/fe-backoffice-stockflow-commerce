@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,12 +71,15 @@ beforeEach(() => {
 
 describe("modal khai báo kho mới", () => {
   it(
-    "chưa đủ ô bắt buộc thì không bấm Tạo kho được; đủ thì gửi prefix viết hoa",
+    "bấm Tạo kho khi thiếu ô bắt buộc → báo lỗi tại ô, con trỏ về ô thiếu đầu tiên; đủ thì gửi prefix viết hoa",
     async () => {
       renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
       expect(screen.getByRole("dialog", { name: "Khai báo kho mới" })).toBeInTheDocument();
       const submit = screen.getByRole("button", { name: "Tạo kho" });
-      expect(submit).toBeDisabled();
+      await userEvent.click(submit);
+      await waitFor(() => expect(document.getElementById("wh-prefix")).toHaveFocus());
+      expect(screen.getAllByText("Bắt buộc nhập.").length).toBeGreaterThan(0);
+      expect(mutate).not.toHaveBeenCalled();
       await fillValid();
       // Xem trước mã bin theo prefix đang nhập (BR-10)
       expect(screen.getByText("HN-A01-1-01")).toBeInTheDocument();

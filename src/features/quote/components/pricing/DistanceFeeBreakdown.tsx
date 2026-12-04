@@ -56,9 +56,11 @@ export function DistanceFeeBreakdown({ fee }: { fee: Breakdown }) {
       {fee.policyVersionNo != null && (
         <p className="text-ink-tertiary text-xs">{D.policy(fee.policyVersionNo)}</p>
       )}
-      {fee.status !== DISTANCE_FEE_STATUS.ROAD && (
-        <Notice tone={tone}>{D.statuses[fee.status]}</Notice>
-      )}
+      {/* BAND_BY_HAND: ô "Mốc" đã ghi "(chọn bằng tay)" — không lặp lại bằng một khung cảnh báo. */}
+      {fee.status !== DISTANCE_FEE_STATUS.ROAD &&
+        !(fee.status === DISTANCE_FEE_STATUS.BAND_BY_HAND && fee.bandChosenByHand) && (
+          <Notice tone={tone}>{D.statuses[fee.status]}</Notice>
+        )}
       <UnmeasuredSkusNotice skus={fee.unmeasuredSkus} />
       {priced && fee.batches.length > 0 && (
         <div className="overflow-x-auto">

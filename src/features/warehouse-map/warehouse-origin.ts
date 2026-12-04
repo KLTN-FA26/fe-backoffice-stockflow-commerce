@@ -11,14 +11,16 @@ import { PRICING_API, PRICING_KEYS } from "@/constants/pricing-settings";
 
 import { api } from "@/lib/api/client";
 import { createMutation } from "@/lib/api/query-factory";
+import { originAddress, originLatitude, originLongitude } from "@/lib/validation/pricing";
 
 // FreightDistancePolicyRequests.Origin: version null = first set; geoSource GOONG (suggestion) | PIN (dragged pin).
+// Cùng ràng buộc với ô điểm ở Cài đặt cước (khung Việt Nam, địa chỉ ≤ 500) — chặn ở FE với lỗi rõ tại ô "Điểm kho".
 export const warehouseOriginBody = z
   .object({
     version: z.null(),
-    address: z.string().trim().min(1),
-    latitude: z.number().finite(),
-    longitude: z.number().finite(),
+    address: originAddress,
+    latitude: originLatitude,
+    longitude: originLongitude,
     geoSource: z.enum(ADDRESS_GEO_SOURCES),
   })
   .strict();

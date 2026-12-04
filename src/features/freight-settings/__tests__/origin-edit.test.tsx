@@ -3,11 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ADDRESS_SUGGESTION_PERMISSIONS } from "@/constants";
-import { PRICING_ERRORS, PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import {
+  PRICING_ERRORS,
+  PRICING_LABELS as L,
+  PRICING_MESSAGES as M,
+} from "@/constants/labels-pricing-settings";
 import { PRICING_API as A } from "@/constants/pricing-settings";
 
 import { ApiError } from "@/lib/api/error";
 import { GoongMapKeyProvider } from "@/providers/goong-map-key";
+
+import { toast } from "@/components/shared/Toast";
 
 import { OriginDialog } from "../components/OriginDialog";
 import { OriginsPanel } from "../components/OriginsPanel";
@@ -29,6 +35,11 @@ const NO_POINT = {
   updatedAt: null,
   updatedByName: null,
 };
+
+/** Điểm kho đặt một lần → hộp "Lưu điểm kho?" phải xác nhận. */
+async function confirmSave(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: L.originConfirm }));
+}
 
 beforeEach(() => fake.reset());
 afterEach(() => vi.restoreAllMocks());
@@ -75,6 +86,9 @@ it("chọn gợi ý Goong mới lưu được điểm kho; sửa chữ bỏ to�
   await user.click(await screen.findByRole("option", { name: /Điểm xuất kho HCM/ }));
   await waitFor(() => expect(screen.getByRole("button", { name: L.save })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: L.save }));
+  expect(await screen.findByText(L.originConfirmDescription)).toBeVisible();
+  expect(put).not.toHaveBeenCalled();
+  await confirmSave(user);
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith(A.origin("w1"), {
       version: null,
@@ -86,7 +100,23 @@ it("chọn gợi ý Goong mới lưu được điểm kho; sửa chữ bỏ to�
   );
   expect(close).toHaveBeenCalled();
   await user.type(address, " mới");
-  expect(screen.getByRole("button", { name: L.save })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: L.save }));
+  expect(await screen.findByText(M.point)).toBeVisible();
+  expect(address).toHaveFocus();
+  expect(put).toHaveBeenCalledTimes(1);
+});
+
+it("bấm Lưu khi chưa chọn điểm → lỗi tiếng Việt ở ô địa chỉ, con trỏ về ô đó", async () => {
+  const user = userEvent.setup();
+  const { put } = mockApi("SALES_MANAGER");
+  renderScreen(<OriginDialog row={NO_POINT} close={vi.fn()} />, "SALES_MANAGER");
+  expect(screen.getByRole("dialog", { name: L.setOriginOf("HCM") })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: L.save }));
+  const address = screen.getByRole("combobox", { name: new RegExp(L.address) });
+  expect(await screen.findByText(M.point)).toBeVisible();
+  expect(address).toHaveFocus();
+  expect(screen.queryByText(/Invalid input/)).toBeNull();
+  expect(put).not.toHaveBeenCalled();
 });
 
 it("M2: kho chưa có điểm xuất phát có nút 'Đặt điểm kho' ngay cạnh cảnh báo, mở hộp sửa", async () => {
@@ -192,8 +222,9 @@ it("Goong 04/12: kho đã có điểm chỉ xem — không có 'Đặt điểm k
   expect(screen.queryByText(L.edit)).toBeNull();
 });
 
-it("Goong 04/12: 409 FREIGHT_ORIGIN_LOCKED → câu ngắn và tải lại danh sách điểm", async () => {
+it("Goong 04/12: 409 FREIGHT_ORIGIN_LOCKED → báo ngắn, đóng hộp, tải lại danh sách điểm", async () => {
   const user = userEvent.setup();
+  const warning = vi.spyOn(toast, "warning").mockImplementation(() => "");
   const origins = vi.fn(() => [NO_POINT]);
   mockApi(
     "SALES_MANAGER",
@@ -222,7 +253,9 @@ it("Goong 04/12: 409 FREIGHT_ORIGIN_LOCKED → câu ngắn và tải lại danh 
   await user.click(await screen.findByRole("option", { name: /Điểm kho HCM/ }));
   await waitFor(() => expect(screen.getByRole("button", { name: L.save })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: L.save }));
-  expect(await screen.findByText(PRICING_ERRORS.FREIGHT_ORIGIN_LOCKED)).toBeVisible();
+  await confirmSave(user);
+  await waitFor(() => expect(warning).toHaveBeenCalledWith(PRICING_ERRORS.FREIGHT_ORIGIN_LOCKED));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(origins.mock.calls.length).toBeGreaterThan(1));
 });
 
@@ -244,6 +277,7 @@ it("Goong 04/12: kéo / đặt ghim trên bản đồ → lưu với nguồn PIN
   act(() => fake.markers[0]?.drag(10.9, 106.8));
   await waitFor(() => expect(screen.getByRole("button", { name: L.save })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: L.save }));
+  await confirmSave(user);
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith(A.origin("w1"), {
       version: null,
@@ -260,4 +294,44 @@ it("không có key bản đồ → không có bản đồ, ô gợi ý vẫn dù
   renderScreen(<OriginDialog row={NO_POINT} close={vi.fn()} />, "SALES_MANAGER");
   expect(screen.getByRole("combobox", { name: L.address })).toBeEnabled();
   expect(screen.queryByRole("region", { name: "Bản đồ" })).toBeNull();
+});
+
+it("Goong 04/12: hint 'Đặt một lần, không sửa'; Quay lại ở hộp xác nhận → không lưu", async () => {
+  const user = userEvent.setup();
+  const { put } = mockApi("SALES_MANAGER", {
+    put: { [A.origin("w1")]: () => ({ ...NO_POINT, latitude: 10.9, longitude: 106.8 }) },
+  });
+  renderScreen(
+    <GoongMapKeyProvider value="test-maptiles-key">
+      <OriginDialog row={NO_POINT} close={vi.fn()} />
+    </GoongMapKeyProvider>,
+    "SALES_MANAGER",
+  );
+  expect(screen.getByText(L.originDescription)).toBeVisible();
+  await user.type(screen.getByRole("combobox", { name: L.address }), "Kho HCM");
+  await waitFor(() => expect(fake.maps).toHaveLength(1));
+  act(() => fake.maps[0]?.click(10.85, 106.75));
+  await user.click(screen.getByRole("button", { name: L.save }));
+  expect(await screen.findByText(L.originConfirmTitle)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Quay lại" }));
+  await waitFor(() => expect(screen.queryByText(L.originConfirmTitle)).toBeNull());
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("Goong 04/12: ghim ngoài khung Việt Nam → lỗi tại ô, không hỏi lưu", async () => {
+  const user = userEvent.setup();
+  const { put } = mockApi("SALES_MANAGER");
+  renderScreen(
+    <GoongMapKeyProvider value="test-maptiles-key">
+      <OriginDialog row={NO_POINT} close={vi.fn()} />
+    </GoongMapKeyProvider>,
+    "SALES_MANAGER",
+  );
+  await user.type(screen.getByRole("combobox", { name: L.address }), "Bangkok");
+  await waitFor(() => expect(fake.maps).toHaveLength(1));
+  act(() => fake.maps[0]?.click(13.75, 100.5));
+  await user.click(screen.getByRole("button", { name: L.save }));
+  expect(await screen.findByText(M.outside)).toBeVisible();
+  expect(screen.queryByText(L.originConfirmTitle)).toBeNull();
+  expect(put).not.toHaveBeenCalled();
 });

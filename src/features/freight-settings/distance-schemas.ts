@@ -10,6 +10,9 @@ import {
   moneyText,
   nullableMoneyText,
   numericText,
+  originAddress,
+  originLatitude,
+  originLongitude,
   pricingMoney,
   settingNote,
 } from "@/lib/validation/pricing";
@@ -128,9 +131,9 @@ export const originChangeDto = z.object({
 export const originInput = z
   .object({
     version: z.number().int().nullable(),
-    address: settingNote,
-    latitude: z.number().min(N.latitudeMin, M.point).max(N.latitudeMax, M.point),
-    longitude: z.number().min(N.longitudeMin, M.point).max(N.longitudeMax, M.point),
+    address: originAddress,
+    latitude: originLatitude,
+    longitude: originLongitude,
     geoSource: z.enum(ADDRESS_GEO_SOURCES),
   })
   .strict();

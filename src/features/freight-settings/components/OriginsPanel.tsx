@@ -40,13 +40,13 @@ export function OriginsPanel({ canEdit }: OriginsPanelProps) {
           pageKey={PAGES.origins}
           rowKey={(r) => r.warehouseId}
           caption={L.origins}
+          // Cột điểm đứng ngay sau tên kho: trên mobile vẫn thấy "Chưa có điểm" / "Đặt điểm kho" mà không phải cuộn ngang.
           columns={[
             {
               key: C.warehouseName,
               header: L.warehouse,
               cell: (r) => `${r.warehouseCode} · ${r.warehouseName}`,
             },
-            { key: C.address, header: L.address, cell: (r) => r.address ?? L.unknown },
             {
               key: C.point,
               header: L.origins,
@@ -70,6 +70,7 @@ export function OriginsPanel({ canEdit }: OriginsPanelProps) {
                   `${r.latitude}, ${r.longitude}`
                 ),
             },
+            { key: C.address, header: L.address, cell: (r) => r.address ?? L.unknown },
             { key: C.updatedByName, header: L.who, cell: (r) => r.updatedByName ?? L.unknown },
           ]}
         />

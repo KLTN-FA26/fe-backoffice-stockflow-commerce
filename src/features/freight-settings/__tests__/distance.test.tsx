@@ -89,7 +89,8 @@ describe("biểu phí khoảng cách", () => {
     renderScreen(<OriginsPanel canEdit />, "SALES_MANAGER");
     await user.click(await screen.findByRole("button", { name: L.setOriginOf("HCM") }));
     expect(await screen.findByRole("combobox", { name: L.address })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: L.save })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: L.save }));
+    expect(await screen.findByRole("combobox", { name: L.address })).toHaveFocus();
   });
   it("thử tính gửi m³ và hiện trạng thái BE", async () => {
     const user = userEvent.setup();

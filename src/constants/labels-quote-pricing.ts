@@ -20,7 +20,7 @@ export const PLATE_FEE_TAX_RATE_LIMIT = 100;
 
 export const DISTANCE_FEE_LABELS = {
   title: "Phí vận chuyển theo khoảng cách",
-  hint: "Phí gợi ý cho khách = mốc khoảng cách × m³ của từng đợt. Gợi ý phụ phí / thùng lấy từ phí này.",
+  hint: "Mốc × m³ mỗi đợt",
   km: "Khoảng cách đường bộ",
   kmValue: (km: string) => `${km} km`,
   band: "Mốc",
@@ -39,20 +39,17 @@ export const DISTANCE_FEE_LABELS = {
   },
   batch: (no: number) => `Đợt ${no}`,
   minimumApplied: "Áp mức tối thiểu",
+  /** Ghi chú 1–3 chữ (luật UI 04/12); thiếu kích thước thùng thì `UnmeasuredSkusNotice` nêu SKU. */
   statuses: {
-    ROAD: "Đã tính theo khoảng cách đường bộ.",
-    BAND_BY_HAND: "Chưa có khoảng cách đường bộ: tính theo mốc Sale chọn bằng tay.",
+    ROAD: "Theo đường bộ",
+    BAND_BY_HAND: "Mốc chọn tay",
     /** Goong 04/12: kho chưa có điểm xuất phát → không có tổng, Sale chọn mốc bằng tay (BAND_BY_HAND). */
-    NO_ORIGIN: "Chưa đặt điểm",
-    NO_DESTINATION:
-      "Địa chỉ giao chưa có toạ độ (chưa chọn từ gợi ý bản đồ) nên chưa có khoảng cách đường bộ — chọn mốc bằng tay, hoặc chọn lại địa chỉ từ gợi ý.",
-    UNAVAILABLE:
-      "Chưa lấy được khoảng cách đường bộ lúc này — thử ước tính lại, hoặc chọn mốc bằng tay.",
-    NOTHING_ESTIMABLE:
-      "Chưa đo được thể tích thùng của dòng nào (thiếu kích thước thùng) nên chưa tính được phí — nhập phụ phí bằng tay.",
-    INCOMPLETE:
-      "Chưa tính được phí: còn SKU chưa có kích thước thùng nên không có phí theo khoảng cách và không có gợi ý cước / thùng.",
-    UNKNOWN: "Chưa tính được phí theo khoảng cách.",
+    NO_ORIGIN: "Kho chưa có điểm — chọn mốc tay",
+    NO_DESTINATION: "Địa chỉ chưa ghim",
+    UNAVAILABLE: "Chưa có km",
+    NOTHING_ESTIMABLE: "Thiếu kích thước thùng",
+    INCOMPLETE: "Thiếu kích thước thùng",
+    UNKNOWN: "Chưa tính được",
   } satisfies Record<DistanceFeeStatus | "UNKNOWN", string>,
   unmeasured: (skus: string) => `SKU chưa có kích thước thùng: ${skus}.`,
   unmeasuredWho:
@@ -60,12 +57,10 @@ export const DISTANCE_FEE_LABELS = {
   unmeasuredBlocksSend: "Chưa gửi báo giá được khi còn SKU thiếu kích thước thùng.",
   unmeasuredOpen: (sku: string) => `Tìm ${sku} trong danh sách sản phẩm`,
   bandPicker: "Chọn mốc khoảng cách",
-  bandPickerHint:
-    "Chỉ chọn khi không có khoảng cách đường bộ. Chọn mốc thì ước tính chạy lại theo mốc đó.",
+  bandPickerHint: "Khi chưa có km",
   bandOption: (code: string, from: string, to: string | null) =>
     to === null ? `${code}: từ ${from} km trở lên` : `${code}: ${from}–${to} km`,
-  noHandBand:
-    "Bảng phí không có mốc nào chọn tay được (mốc cuối tính theo km vượt cần quãng đường thực) — chọn lại địa chỉ giao từ gợi ý bản đồ.",
+  noHandBand: "Không có mốc chọn tay",
   internalBudget: "Ngân sách xe (nội bộ — chỉ để tính lãi / lỗ, không dùng làm gợi ý)",
 } as const;
 
