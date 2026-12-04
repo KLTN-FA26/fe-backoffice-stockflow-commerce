@@ -64,5 +64,6 @@ export type DeliveryCorrectionValues = z.output<typeof deliveryCorrectionInputSc
 
 export interface CorrectOutcomeInput {
   shipmentId: string;
-  values: DeliveryCorrectionValues;
+  /** `evidenceUploadIds`: 1–5 file bằng chứng, bắt buộc cả hai chiều (✅ chốt lại 04/12/2026). */
+  values: DeliveryCorrectionValues & { evidenceUploadIds: string[] };
 }

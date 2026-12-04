@@ -18,6 +18,7 @@ import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
+import { mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -58,8 +59,11 @@ function actAs(grants: readonly PermissionCode[]) {
 }
 
 const errorCode = (res: { data: unknown }) => (res.data as { errorCode?: string }).errorCode;
-const correct = (id: string, body: Record<string, unknown>) =>
-  call("POST", `${SHIPMENTS}/${id}/delivery-outcome-correction`, body);
+const correct = async (id: string, body: Record<string, unknown>) =>
+  call("POST", `${SHIPMENTS}/${id}/delivery-outcome-correction`, {
+    evidenceUploadIds: await mockEvidence(call, id, "correction"),
+    ...body,
+  });
 
 /** Một lô đã giao (điều phối ghi "đã giao" lên một lô đã bàn giao của seed). */
 async function delivered() {
@@ -69,7 +73,12 @@ async function delivered() {
   ).items;
   const id = rows[0]?.shipmentId ?? "";
   const done = beShipmentSchema.parse(
-    (await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, { outcome: "DELIVERED" })).data,
+    (
+      await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, {
+        outcome: "DELIVERED",
+        evidenceUploadIds: await mockEvidence(call, id),
+      })
+    ).data,
   );
   expect(done.shipment.status).toBe("DELIVERED");
   expect(done.undoneDeliveredAt ?? null).toBeNull();

@@ -23,6 +23,7 @@ import {
   beDownloadLinkSchema,
 } from "./attached-files-schemas";
 import { beShipmentPageSchema } from "./schemas";
+import { mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -88,7 +89,11 @@ async function deliveredShipment(): Promise<string> {
   const id = await shipmentWithStatus("HANDED_OVER");
   const granted = MOCK_USER_GRANTS["u-test"] ?? [];
   actAs([...granted, FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve]);
-  const res = await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, { outcome: "DELIVERED" });
+  const evidenceUploadIds = await mockEvidence(call, id);
+  const res = await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, {
+    outcome: "DELIVERED",
+    evidenceUploadIds,
+  });
   expect(res.status).toBe(200);
   actAs(granted);
   return id;
@@ -197,7 +202,10 @@ describe("mock …/pod-files — POD của lô giao", () => {
     const created = await attach(base, { fileName: "bien-ban.pdf" });
     expect(created.status).toBe(201);
     const file = beAttachedFileSchema.parse(created.data);
-    expect(beAttachedFileListSchema.parse((await call("GET", base)).data)).toEqual([file]);
+    // Lô giao đã có sẵn file bằng chứng lúc ghi nhận đã giao (chốt 04/12/2026); file tải thêm đứng sau
+    const listed = beAttachedFileListSchema.parse((await call("GET", base)).data);
+    expect(listed).toHaveLength(2);
+    expect(listed.at(-1)).toEqual(file);
     expect((await call("GET", `${base}/${file.fileId}/download-url`)).status).toBe(200);
   });
 

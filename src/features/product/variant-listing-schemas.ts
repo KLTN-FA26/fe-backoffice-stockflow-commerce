@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 
+import { beProductStatusValues } from "./schemas";
 import { VARIANT_STATUSES } from "./variant-schemas";
 
 /** BE `VariantListingResponse`. */
@@ -40,4 +41,15 @@ export function shelfStateOf(
 ): VariantShelfState {
   if (listing.onStorefront) return "on";
   return listing.published ? "waiting" : "off";
+}
+
+const PUBLISHED_PRODUCT: (typeof beProductStatusValues)[number] = "PUBLISHED";
+
+/**
+ * Đánh dấu quy cách lên sàn được khi sản phẩm đã xuất bản (kltn-docs 13 BR-19, chốt lại 2026-12-04: sản phẩm lên
+ * trước, quy cách sau; gỡ sản phẩm thì quy cách bị gỡ dấu theo). UI-only — backend phải re-check
+ * (PRODUCT_NOT_PUBLISHED).
+ */
+export function mayMarkVariant(listing: Pick<VariantListing, "productStatus">): boolean {
+  return listing.productStatus === PUBLISHED_PRODUCT;
 }
