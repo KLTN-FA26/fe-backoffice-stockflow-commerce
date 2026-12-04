@@ -4,7 +4,7 @@
  * bước (`loading-steps.ts`), danh sách kiện. Hàm thuần — không đụng DOM, không gọi API.
  */
 
-import { unplacedLinesOf, unplacedParcels } from "../plan-selectors";
+import { planWarehouseLabel, unplacedLinesOf, unplacedParcels } from "../plan-selectors";
 import { formatNominalCm, mmToCm } from "./dims";
 import { itemKey } from "./item-rows";
 import { buildLoadingSteps } from "./loading-steps";
@@ -20,7 +20,9 @@ export interface PrintParcel {
   /** Bước xếp (từ 1) mà kiện này thuộc về. */
   step: number;
   ref: string;
-  /** Mã nhãn dán trên kiện; kiện không tra được trong kế hoạch thì dùng nhãn của hộp. */
+  /** LPN của thùng (docs 08 §4.3 bước 6) — mã chính; null khi BE chưa trả. */
+  lpn: string | null;
+  /** Mã nhãn dán trên kiện, in nhỏ dưới LPN; kiện không tra được trong kế hoạch thì dùng nhãn của hộp. */
   labelCode: string;
   partName: string;
   /** Chữ cái ký hiệu mặt hàng, trùng chữ in trên ảnh 3D. */
@@ -65,6 +67,10 @@ export interface PrintUnplaced {
 }
 
 export interface PrintSheet {
+  /** Kho xuất của kế hoạch. */
+  warehouseId: string;
+  /** "Mã · tên" kho xuất do BE trả cạnh id (#286); BE cũ chưa trả → null. */
+  warehouseLabel: string | null;
   vehicle: PlanVehicle;
   layout: Layout;
   lines: PrintLine[];
@@ -89,14 +95,10 @@ function parcelRow(
     step,
     ref: box.ref,
     labelCode: parcel?.labelCode ?? box.label,
+    lpn: parcel?.lpn ?? null,
     partName: box.partName,
     letter: context.letters.get(box.partName) ?? "",
-    // Kiện của lệnh chuyển kho (BE PR #164) không có lô giao: `orders` nêu số lệnh theo `transferOrderId`
-    orderNo: parcel
-      ? (context.orders.get(parcel.shipmentId ?? parcel.transferOrderId ?? "") ??
-        parcel.shipmentCode ??
-        null)
-      : null,
+    orderNo: parcel ? (context.orders.get(parcel.shipmentId) ?? parcel.shipmentCode ?? null) : null,
     sizeCm: formatNominalCm(box.origMm),
     weightKg: box.weightKg,
     kit: kitText(parcel, box),
@@ -156,12 +158,9 @@ export function buildPrintSheet(
   const letters = letterMapOf(layouts.flatMap((l) => l.boxes));
   const context = {
     parcels: new Map(plan.packages.map((parcel) => [parcel.packageId, parcel])),
-    orders: new Map([
-      ...plan.shipments.map((s): [string, string] => [s.shipmentId, s.orderNumber ?? s.code]),
-      ...(plan.transferOrder
-        ? [[plan.transferOrder.transferOrderId, plan.transferOrder.number] as [string, string]]
-        : []),
-    ]),
+    orders: new Map(
+      plan.shipments.map((s): [string, string] => [s.shipmentId, s.orderNumber ?? s.code]),
+    ),
     letters,
   };
   const loadingSteps = buildLoadingSteps([layout]);
@@ -176,6 +175,8 @@ export function buildPrintSheet(
     parcels: [...step.boxes].sort(byPosition).map((box) => parcelRow(box, step.seq, context)),
   }));
   return {
+    warehouseId: plan.warehouseId,
+    warehouseLabel: planWarehouseLabel(plan),
     vehicle,
     layout,
     lines: linesOf(layout, letters),

@@ -2,8 +2,8 @@
  * Mock routes — biến thể, ảnh theo biến thể (BE PR #71 `ProductVariantController`,
  * `ProductMediaController`).
  *
- * Trả đúng hình response BE (VariantResponse kèm `inventoryItemId` của BE PR #119, MediaResponse) để
- * `features/product/variant-api.ts` chạy một luồng cho cả mock lẫn BE thật. Dữ liệu khởi tạo từ
+ * Trả đúng hình response BE (VariantResponse kèm `rotatable` của BE #490, không `inventoryItemId` từ BE #491) để
+ * `features/product/variant-api.ts` chạy một luồng cho cả mock lẫn BE thật (MediaResponse như BE). Dữ liệu khởi tạo từ
  * các SKU trong mock-data (mỗi SKU mock = một biến thể). Logistics của từng biến thể vẫn giữ ở đây
  * (kho `logistics`) nhưng chỉ phục vụ mock `/inventory/items` — BE PR #119 đã bỏ route logistics
  * theo SKU dưới sản phẩm.
@@ -21,12 +21,14 @@ import {
   setMockAxes,
 } from "./mock-attribute-store";
 import { recordMockHistory } from "./mock-product-history";
-import { findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
+import { allMockProducts, findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
 import {
   bodyOf as body,
   fail,
   ok,
+  pageOf,
   pathParams as params,
+  queryOf,
   slugCode,
   text as str,
 } from "./mock-route-utils";
@@ -60,31 +62,20 @@ interface MockVariant {
   obsoletedAt: string | null;
   version: number;
   options: MockOption[];
+  /** Mô tả riêng (ADR-0013): HTML của Tiptap; thiếu / null = dùng mô tả của sản phẩm. */
+  description?: string | null;
 }
 
-/** Logistics của hồ sơ hàng tồn (BE PR #119), khoá theo id biến thể — nguồn của mock `/inventory/items`. */
+/**
+ * Logistics của hồ sơ hàng tồn (BE PR #119), khoá theo id biến thể — nguồn của mock `/inventory/items`. Không có số
+ * đo: BE #396 bỏ khỏi hồ sơ, số đo là của thùng (docs 01 BR-03, `mock-routes-uom-conversions.ts`).
+ */
 export interface MockLogistics {
   skuId: string;
   sku: string;
   version: number;
   unitOfMeasure: string;
   barcode: string | null;
-  weightKg: number | null;
-  lengthCm: number | null;
-  widthCm: number | null;
-  heightCm: number | null;
-  packageWeightKg: number | null;
-  packageLengthCm: number | null;
-  packageWidthCm: number | null;
-  packageHeightCm: number | null;
-  packageCount: number;
-  packSize: number;
-  storageClass: "NORMAL" | "COLD" | "HAZMAT" | "FRAGILE" | "OVERSIZE";
-  requiresAdultSignature: boolean;
-  shippingRestrictionNote: string | null;
-  qcRequired: boolean;
-  /** BE #121 — kiện được xoay 6 hướng khi xếp xe (docs 01 E13); mặc định true. */
-  rotatable: boolean;
 }
 
 interface MockMedia {
@@ -110,6 +101,9 @@ interface MockMedia {
   publishedAt: string | null;
   publishedBy: string | null;
   uploadedBy: string | null;
+  /** Issue #286 — `MediaResponse.publishedByName` / `uploadedByName`. */
+  publishedByName: string | null;
+  uploadedByName: string | null;
   uploadedAt: string | null;
   version: number;
 }
@@ -163,8 +157,6 @@ async function buildStore(): Promise<MockVariant[]> {
       ...defaultLogistics(sku.skuId, sku.skuId),
       unitOfMeasure: sku.uom.toUpperCase(),
       barcode: sku.barcode || null,
-      weightKg: sku.weightKg,
-      qcRequired: sku.lotTracking || sku.expiryTracking,
     });
     media.set(
       sku.skuId,
@@ -226,21 +218,6 @@ function defaultLogistics(skuId: string, sku: string): MockLogistics {
     version: 0,
     unitOfMeasure: "EACH",
     barcode: null,
-    weightKg: null,
-    lengthCm: null,
-    widthCm: null,
-    heightCm: null,
-    packageWeightKg: null,
-    packageLengthCm: null,
-    packageWidthCm: null,
-    packageHeightCm: null,
-    packageCount: 1,
-    packSize: 1,
-    storageClass: "NORMAL",
-    requiresAdultSignature: false,
-    shippingRestrictionNote: null,
-    qcRequired: false,
-    rotatable: true,
   };
 }
 
@@ -263,19 +240,27 @@ function newMedia(variantId: string, over: Partial<MockMedia> = {}): MockMedia {
     publishedAt: null,
     publishedBy: null,
     uploadedBy: MOCK_UPLOADER,
+    // Issue #286: cột lưu username → BE trả chính username làm tên
+    publishedByName: null,
+    uploadedByName: MOCK_UPLOADER,
     uploadedAt: now,
     version: 0,
     ...over,
   };
 }
 
-/** Hồ sơ hàng tồn (BE PR #119) 1-1 với biến thể theo SKU — id mock `item-<variantId>`. */
+/** Id mock của hồ sơ hàng tồn mà mock `/inventory/items` dựng từ kho logistics — `item-<variantId>`. */
 export const inventoryItemIdOf = (variantId: string): string => `item-${variantId}`;
 
-/** BE `VariantResponse`: biến thể kèm `inventoryItemId` (null khi SKU chưa có hồ sơ hàng tồn). */
+/**
+ * BE #490 (Q9): cờ cho phép xoay thùng của quy cách gốc, khoá theo id biến thể; vắng = true (mặc định của BE).
+ */
+const rotatableFlags = new Map<string, boolean>();
+
+/** BE `VariantResponse`: không còn `inventoryItemId` (BE #491 — quy cách gốc không có hồ sơ hàng tồn), có `rotatable`. */
 const toResponse = (variant: MockVariant) => ({
   ...variant,
-  inventoryItemId: logistics.has(variant.variantId) ? inventoryItemIdOf(variant.variantId) : null,
+  rotatable: rotatableFlags.get(variant.variantId) ?? true,
 });
 
 async function find(config: AxiosRequestConfig) {
@@ -539,6 +524,141 @@ const toMatrixAxes = (
   }));
 
 export function registerVariantMockRoutes(): void {
+  // BE `GET /variants` (`VariantCatalogueController`, plan 2026-12-02 §5.2.1): biến thể của mọi sản phẩm.
+  registerMockRoute("GET", "/variants", async (config) => {
+    const query = queryOf(config);
+    const products = new Map((await allMockProducts()).map((p) => [p.productId, p]));
+    const term = (query.get("q") ?? "").trim().toLowerCase();
+    const sku = (query.get("sku") ?? "").trim().toLowerCase();
+    const statuses = query.getAll("status");
+    const rows = (await store()).filter((v) => {
+      const product = products.get(v.productId);
+      const haystack = [v.sku, v.name, product?.name ?? "", product?.productId ?? ""]
+        .join(" ")
+        .toLowerCase();
+      return (
+        (!term || haystack.includes(term)) &&
+        (!sku || v.sku.toLowerCase().includes(sku)) &&
+        (!query.get("productId") || v.productId === query.get("productId")) &&
+        (!query.get("categoryId") || product?.categoryId === query.get("categoryId")) &&
+        (statuses.length === 0 || statuses.includes(v.status))
+      );
+    });
+    const [key = "sku", dir] = (query.get("sort") ?? "").split(",");
+    const field = key === "name" || key === "status" ? key : "sku";
+    rows.sort((a, b) => (dir === "desc" ? -1 : 1) * a[field].localeCompare(b[field]));
+    const page = Number(query.get("page") ?? 0);
+    const size = Number(query.get("size") ?? 20);
+    return ok(
+      pageOf(
+        rows.map((v) => {
+          const product = products.get(v.productId);
+          return {
+            variantId: v.variantId,
+            sku: v.sku,
+            name: v.name,
+            status: v.status,
+            defaultVariant: v.defaultVariant,
+            productId: v.productId,
+            // Mock product mang mã ở `productId` (PRD-xxx), không có trường `code` riêng.
+            productCode: product?.productId ?? null,
+            productName: product?.name ?? null,
+            productStatus: product?.status ?? null,
+            categoryName: product?.categoryName ?? null,
+          };
+        }),
+        page,
+        size,
+      ),
+    );
+  });
+
+  // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18, BR-19): giữ trong bộ nhớ mock.
+  const shelf = new Map<
+    string,
+    {
+      slug: string;
+      seoTitle: string | null;
+      seoDescription: string | null;
+      publishedAt: string | null;
+      firstPublishedAt: string | null;
+      version: number;
+    }
+  >();
+  const listingOf = async (config: AxiosRequestConfig) => {
+    const variant = await find(config);
+    if (!variant) return undefined;
+    const product = await findMockProduct(variant.productId);
+    const own = shelf.get(variant.variantId) ?? {
+      slug: variant.sku
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, ""),
+      seoTitle: null,
+      seoDescription: null,
+      publishedAt: null,
+      firstPublishedAt: null,
+      version: 0,
+    };
+    shelf.set(variant.variantId, own);
+    // Mock giữ status sản phẩm dạng chữ hiển thị; BE trả enum viết hoa (PUBLISHED…).
+    const productStatus = (product?.status ?? "Draft").toUpperCase().replace(/ /g, "_");
+    return {
+      variant,
+      own,
+      body: {
+        productId: variant.productId,
+        variantId: variant.variantId,
+        sku: variant.sku,
+        name: variant.name,
+        status: variant.status,
+        productStatus,
+        slug: own.slug,
+        seoTitle: own.seoTitle,
+        seoDescription: own.seoDescription,
+        published: own.publishedAt !== null,
+        publishedAt: own.publishedAt,
+        publishedBy: own.publishedAt ? "mock" : null,
+        onStorefront:
+          own.publishedAt !== null && variant.status === "ACTIVE" && productStatus === "PUBLISHED",
+        slugLocked: own.firstPublishedAt !== null,
+        version: own.version,
+      },
+    };
+  };
+  registerMockRoute("GET", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    return found ? ok(found.body) : fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+  });
+  registerMockRoute("PUT", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+    const input = body(config);
+    const slug = str(input.slug);
+    if (found.own.firstPublishedAt && slug !== found.own.slug)
+      return fail(409, "CONFLICT", "Đường dẫn đã khoá");
+    Object.assign(found.own, {
+      slug,
+      seoTitle: str(input.seoTitle) || null,
+      seoDescription: str(input.seoDescription) || null,
+      version: found.own.version + 1,
+    });
+    return ok((await listingOf(config))!.body);
+  });
+  for (const [path, publish] of [
+    ["publication", true],
+    ["unpublication", false],
+  ] as const) {
+    registerMockRoute("POST", `/products/:id/variants/:variantId/${path}`, async (config) => {
+      const found = await listingOf(config);
+      if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+      const now = new Date().toISOString();
+      found.own.publishedAt = publish ? now : null;
+      if (publish) found.own.firstPublishedAt ??= now;
+      return ok((await listingOf(config))!.body);
+    });
+  }
+
   registerMockRoute("GET", "/products/:id/variants", async (config) => {
     const { id } = params(config);
     const rows = (await store()).filter((v) => v.productId === id);
@@ -608,6 +728,7 @@ export function registerVariantMockRoutes(): void {
       attributeSignature: signature,
       options,
     });
+    if (body(config).rotatable === false) rotatableFlags.set(variant.variantId, false);
     recordMockHistory(variant.productId, "VARIANT_ADDED", { subjectId: variant.variantId });
     return ok(toResponse(variant), 201);
   });
@@ -756,10 +877,16 @@ export function registerVariantMockRoutes(): void {
     if (sku !== variant.sku) renameMockSku(variant, sku);
     const nextSignature =
       variant.options.length === 0 && options.length === 0 ? variant.attributeSignature : signature;
+    // BE `VariantRequest.rotatable`: null = giữ nguyên; sửa được ở mọi trạng thái
+    const rotatable = typeof raw.rotatable === "boolean" ? raw.rotatable : undefined;
+    const rotatableChanged =
+      rotatable !== undefined && rotatable !== (rotatableFlags.get(variant.variantId) ?? true);
+    if (rotatable !== undefined) rotatableFlags.set(variant.variantId, rotatable);
     const changed = [
       ...(sku !== variant.sku ? ["sku"] : []),
       ...(name !== variant.name ? ["name"] : []),
       ...(nextSignature !== variant.attributeSignature ? ["attributeSignature"] : []),
+      ...(rotatableChanged ? ["rotatable"] : []),
     ];
     Object.assign(variant, {
       sku,
@@ -780,6 +907,21 @@ export function registerVariantMockRoutes(): void {
   registerMockRoute("POST", "/products/:id/variants/:variantId/activation", transition("ACTIVE"));
   registerMockRoute("POST", "/products/:id/variants/:variantId/blocking", transition("BLOCKED"));
   registerMockRoute("POST", "/products/:id/variants/:variantId/obsoletion", transition("OBSOLETE"));
+
+  // BE `PUT …/variants/{id}/description` (ADR-0013): `html` rỗng / null gỡ mô tả. BE lọc HTML; mock giữ nguyên.
+  registerMockRoute("PUT", "/products/:id/variants/:variantId/description", async (config) => {
+    const variant = await find(config);
+    if (!variant) return variantNotFound();
+    const html = str(body(config).html).trim() || null;
+    if (html !== (variant.description ?? null)) {
+      Object.assign(variant, { description: html, version: variant.version + 1 });
+      recordMockHistory(variant.productId, "VARIANT_UPDATED", {
+        subjectId: variant.variantId,
+        changedFields: ["description"],
+      });
+    }
+    return ok(toResponse(variant));
+  });
 
   registerMockRoute("GET", "/products/:id/variants/:variantId/media", async (config) => {
     const variant = await find(config);
@@ -860,7 +1002,12 @@ export function registerVariantMockRoutes(): void {
       }
       const now = new Date().toISOString();
       chosen.forEach((m) =>
-        Object.assign(m, { published: true, publishedAt: now, publishedBy: MOCK_PUBLISHER }),
+        Object.assign(m, {
+          published: true,
+          publishedAt: now,
+          publishedBy: MOCK_PUBLISHER,
+          publishedByName: MOCK_PUBLISHER,
+        }),
       );
       chosen.forEach((m) =>
         recordMockHistory(variant.productId, "MEDIA", { subjectId: m.mediaId }),
@@ -878,7 +1025,12 @@ export function registerVariantMockRoutes(): void {
         variant &&
         (media.get(variant.variantId) ?? []).find((m) => m.mediaId === params(config).mediaId);
       if (!target) return fail(404, "MEDIA_NOT_FOUND", "Media not found");
-      Object.assign(target, { published: false, publishedAt: null, publishedBy: null });
+      Object.assign(target, {
+        published: false,
+        publishedAt: null,
+        publishedBy: null,
+        publishedByName: null,
+      });
       recordMockHistory(variant.productId, "MEDIA", { subjectId: target.mediaId });
       return ok(target);
     },
@@ -915,11 +1067,6 @@ export async function mockInventoryItemRows(): Promise<{ id: string; row: MockLo
   });
 }
 
-/** Ghi logistics của một biến thể — PUT `/inventory/items/{id}/logistics` (version là của hồ sơ). */
-export function saveMockLogistics(row: MockLogistics): void {
-  logistics.set(row.skuId, row);
-}
-
 /** Biến thể `variantId` của sản phẩm `productId` (BE `variantSku(productId, variantId)`), không có → undefined. */
 export async function findMockVariant(
   productId: string,
@@ -928,12 +1075,11 @@ export async function findMockVariant(
   return (await store()).find((v) => v.productId === productId && v.variantId === variantId);
 }
 
-/**
- * BE `ProductSkuRetirement.retired`: SKU đã ngừng = biến thể OBSOLETE (ngừng riêng, hoặc cả sản phẩm ngừng kinh
- * doanh) — hồ sơ hàng tồn của nó chỉ còn xem. Đọc thẳng trạng thái biến thể, không giữ bản sao ở kho khác.
- */
-export async function mockSkuRetired(sku: string): Promise<boolean> {
-  return (await store()).some((v) => v.sku === sku && v.status === "OBSOLETE");
+/** Biến thể có mã SKU này (mã đã chuẩn hoá) — mock giá chuẩn đọc tên và chữ ký SKU riêng của khách. */
+export async function findMockVariantBySku(
+  sku: string,
+): Promise<Pick<MockVariant, "productId" | "sku" | "name" | "attributeSignature"> | undefined> {
+  return (await store()).find((v) => v.sku === sku);
 }
 
 /** BE `ProductService.nameForSku(code).isPresent()`: SKU có trong danh mục biến thể (mã đã chuẩn hoá). */
@@ -947,13 +1093,26 @@ export function mockItemRowOf(variantId: string): MockLogistics | null {
 }
 
 /**
- * BE `ItemPurchasingRepository.assign/clearDefaultSupplier`: đổi NCC mặc định từ danh mục NCC tăng
- * `version` của hồ sơ hàng tồn mang SKU đó. Hồ sơ chưa nạp thì không có version nào để lệch.
+ * Issue #286 — `ProductVersionResponse.subjectSku` / `subjectLabel` của một dòng lịch sử: biến thể →
+ * SKU + tên biến thể; ảnh → SKU của biến thể + tên file. Đối tượng đã xoá (hoặc id không phải biến thể /
+ * ảnh) → rỗng, như BE.
  */
-export function bumpMockItemVersionForSku(sku: string): void {
-  for (const row of logistics.values()) {
-    if (row.sku === sku) logistics.set(row.skuId, { ...row, version: row.version + 1 });
+export async function mockHistorySubject(
+  subjectId: string,
+): Promise<{ subjectSku?: string; subjectLabel?: string }> {
+  const variants = await store();
+  const variant = variants.find((v) => v.variantId === subjectId);
+  if (variant) return { subjectSku: variant.sku, subjectLabel: variant.name };
+  for (const [variantId, list] of media) {
+    const image = list.find((m) => m.mediaId === subjectId);
+    if (!image) continue;
+    const owner = variants.find((v) => v.variantId === variantId);
+    return {
+      ...(owner ? { subjectSku: owner.sku } : {}),
+      ...(image.originalName ? { subjectLabel: image.originalName } : {}),
+    };
   }
+  return {};
 }
 
 /** Biến thể của một sản phẩm (đã sắp theo vị trí). */
@@ -1010,7 +1169,7 @@ export async function deleteMockProductVariants(productId: string): Promise<void
 }
 
 interface MockOpenReference {
-  kind: "PURCHASE_ORDER_LINE" | "SALES_ORDER_LINE";
+  kind: "PRODUCTION_ORDER_LINE" | "SALES_ORDER_LINE";
   documentNumber: string;
   documentId: string;
   sku: string;
@@ -1025,8 +1184,9 @@ const UNSHIPPED_LINE_STATUSES = ["pending", "in-production", "picking", "picked"
 const NOT_PLACED_ORDER_STATUSES = ["Pending Payment", "Payment Failed", "Cancelled"];
 
 /**
- * BE `GET /products/{id}/open-references`: đơn mua và đơn bán còn mở tham chiếu SKU của sản phẩm,
- * tối đa 20, lấy lần lượt từng loại. Mock đọc PO / đơn của mock-data.
+ * BE `GET /products/{id}/open-references`: dòng Đơn sản xuất và đơn bán còn mở tham chiếu SKU của sản phẩm,
+ * tối đa 20, lấy lần lượt từng loại. mock-data chưa có Đơn sản xuất mang dòng SKU nên mock lấy dòng PO cũ còn
+ * thiếu hàng làm nguồn giả lập cho loại `PRODUCTION_ORDER_LINE`.
  */
 export async function mockOpenReferences(
   productId: string,
@@ -1039,7 +1199,7 @@ export async function mockOpenReferences(
       po.lines
         .filter((line) => skus.has(line.skuId) && line.receivedQty < line.orderedQty)
         .map((line) => ({
-          kind: "PURCHASE_ORDER_LINE" as const,
+          kind: "PRODUCTION_ORDER_LINE" as const,
           documentNumber: po.poNumber,
           documentId: po.poId,
           sku: line.skuId,

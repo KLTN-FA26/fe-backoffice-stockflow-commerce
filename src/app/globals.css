@@ -22,11 +22,15 @@
   --border-strong: #c5cad1;
   --ink-primary: #1a1b18;
   --ink-secondary: #5c5e58;
-  --ink-tertiary: #8a8c85;
+  /* WCAG 1.4.3: ≥ 4.5:1 cho chữ — #6b6e68 = 5.18 trên trắng, 4.79 trên bg.base, 4.54 trên bg.muted
+     (giá trị cũ #8a8c85 chỉ 3.40 / 3.15 / 2.98). */
+  --ink-tertiary: #6b6e68;
   --ink-inverse: #ffffff;
   --brand: #1a1b18;
   --brand-hover: #000000;
+  /* --accent (#1e88e5, 3.68:1) chỉ cho icon / tiến trình / viền; chữ link dùng --accent-text (5.75:1). */
   --accent: #1e88e5;
+  --accent-text: #1565c0;
   --scene-accent: #0891b2;
   --positive: #1f9d55;
   --info: #2b7fc4;
@@ -35,6 +39,10 @@
   --neutral: #6b6e68;
   --muted: #9a9c95;
   --special: #7c5cbf;
+  /* Sắc đậm của tông cho CHỮ khi buộc phải tô màu chữ (warning 2.94:1, positive 3.49:1 không đủ cho chữ):
+     warning-ink 5.43:1, positive-ink 5.40:1 trên trắng. Ưu tiên chữ màu ink + chấm/icon mang tông. */
+  --warning-ink: #9a5b00;
+  --positive-ink: #157a40;
   /* Chấm trạng thái (StatusDot): cùng tông với status ở trên nhưng tươi hơn (thang step-9 kiểu
      Radix/Vercel). Chỉ dùng cho chấm — chữ/viền/nền badge vẫn theo status gốc cho đủ tương phản.
      Warning dùng cam thay vàng #FFC53D: chấm vàng trên nền trắng chỉ ~1.6:1, dưới mức 3:1 cho UI. */
@@ -45,14 +53,15 @@
   --dot-special: #8e4ec6;
   /* Vật liệu cảnh 3D bản đồ kho (three.js đọc lúc chạy) — màu vật thể thật, giống nhau ở sáng / tối:
      cột thép kệ, beam cam (kệ không thuộc zone), sàn lưới mạ kẽm, pallet gỗ, thùng nhựa, bê tông,
-     vạch sơn an toàn, tường, nhãn vị trí. */
-  --scene-steel: #1f7ae8;
-  --scene-beam: #ff6b12;
-  --scene-deck: #c4cdd6;
-  --scene-pallet: #e8c07e;
-  --scene-tote: #14b8a0;
+     vạch sơn an toàn, tường, nhãn vị trí. Độ bão hoà hạ ~15% so với màu sơn gốc: màu gắt trông như đồ
+     chơi nhựa; beam giữ đúng sắc cam (không ngả hồng). */
+  --scene-steel: #2f6fc2;
+  --scene-beam: #e8702e;
+  --scene-deck: #b9c0c7;
+  --scene-pallet: #ddb87e;
+  --scene-tote: #2a9f8c;
   --scene-ground: #c4c7cc;
-  --scene-tape: #ffc21a;
+  --scene-tape: #f2bb2a;
   --scene-wall: #1c1d20;
   --scene-label: #fbfbf9;
   --scene-carton: #c98a4b;
@@ -76,9 +85,10 @@
   --z-dropdown-on-dialog: 1160;
   --z-toast: 1200;
   --z-tooltip: 1300;
-  --sh-sm: 0 1px 2px rgba(26, 27, 24, 0.06), 0 1px 3px rgba(26, 27, 24, 0.08);
-  --sh-md: 0 4px 12px rgba(26, 27, 24, 0.08);
-  --sh-lg: 0 12px 32px rgba(26, 27, 24, 0.14);
+  /* Bóng nhẹ hơn 30% so với trước (alpha × 0.7) */
+  --sh-sm: 0 1px 2px rgba(26, 27, 24, 0.042), 0 1px 3px rgba(26, 27, 24, 0.056);
+  --sh-md: 0 4px 12px rgba(26, 27, 24, 0.056);
+  --sh-lg: 0 12px 32px rgba(26, 27, 24, 0.098);
   --card-pad: 16px;
   --card-radius: var(--r-sm);
   /* Bo góc khối nội dung (toolbar, bảng) và màu vạch kẻ dòng bảng — `.surface-soft` đổi lại */
@@ -96,6 +106,8 @@
   --control-text: 0.8125rem;
   --control-radius: var(--r-sm);
   --control-shadow: none;
+  /* Bo góc mọi ô nhập (input, textarea, select, ô tìm kiếm) — bằng khối card / section kiểu mềm */
+  --field-radius: var(--r-md);
   /* Thanh `Cấu hình` dưới toolbar (ListConfigSummary) */
   --summary-bg: color-mix(in srgb, var(--bg-subtle) 70%, transparent);
   /* Nút hành động trên toolbar (xuất, tạo mới…) */
@@ -107,23 +119,30 @@
   --card-border: 1px solid var(--border-default);
 }
 
-/* Mode A · Dark */
+/* Mode A · Dark — thang xám trung tính kiểu Vercel (chốt 2026-11-27): nền gần đen, chữ sáng rõ,
+   bớt "mờ" so với bộ cũ (#0e0f11 / #17181b, chữ phụ #a8aaa3 ngả ấm). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-base: #0e0f11;
-  --bg-surface: #17181b;
-  --bg-subtle: #1f2124;
-  --bg-sidebar: #1f2124;
-  --bg-muted: #2a2c30;
-  --border-default: #2e3034;
-  --border-strong: #3d4045;
-  --ink-primary: #f4f4f1;
-  --ink-secondary: #a8aaa3;
-  --ink-tertiary: #76786f;
-  --ink-inverse: #1a1b18;
-  --brand: #f4f4f1;
+  --bg-base: #0a0a0a;
+  --bg-surface: #111111;
+  --bg-subtle: #161616;
+  --bg-sidebar: #0a0a0a;
+  --bg-muted: #1f1f1f;
+  --border-default: #262626;
+  --border-strong: #363636;
+  --ink-primary: #ededed;
+  /* #a1a1a1: 7.3:1 trên bg.surface, 6.4:1 trên bg.muted. */
+  --ink-secondary: #a1a1a1;
+  /* #8f8f8f: 5.8:1 trên bg.surface, 5.1:1 trên bg.muted (WCAG 1.4.3 ≥ 4.5). */
+  --ink-tertiary: #8f8f8f;
+  --ink-inverse: #0a0a0a;
+  --brand: #ededed;
   --brand-hover: #ffffff;
   --accent: #4ea6f0;
+  /* 7.23:1 trên bg.surface, 6.31:1 trên bg.muted. */
+  --accent-text: #4ea6f0;
+  --warning-ink: #f5a524;
+  --positive-ink: #3cc47a;
   --scene-accent: #22d3ee;
 }
 
@@ -143,6 +162,8 @@
   --ink-inverse: #ffffff;
   --brand: #a9682f;
   --brand-hover: #8c5526;
+  /* Link chữ trong Mode B theo caramel đậm, không lọt blue Mode A. */
+  --accent-text: #8c5526;
   --card-pad: 24px;
   --card-radius: var(--r-lg);
   --el-gap: 12px;
@@ -202,6 +223,7 @@
   --ink-inverse: #17130f;
   --brand: #c98d4e;
   --brand-hover: #d89e60;
+  --accent-text: #d89e60;
 }
 
 /* In (biên bản bàn giao…): luôn in bảng màu sáng — trình duyệt bỏ nền khi in, giữ token tối sẽ ra chữ
@@ -222,11 +244,14 @@
     --border-strong: #c5cad1;
     --ink-primary: #1a1b18;
     --ink-secondary: #5c5e58;
-    --ink-tertiary: #8a8c85;
+    --ink-tertiary: #6b6e68;
     --ink-inverse: #ffffff;
     --brand: #1a1b18;
     --brand-hover: #000000;
     --accent: #1e88e5;
+    --accent-text: #1565c0;
+    --warning-ink: #9a5b00;
+    --positive-ink: #157a40;
   }
   [data-sonner-toaster] {
     display: none;
@@ -237,6 +262,13 @@
    TAILWIND v4 @theme — map StockFlow tokens → utility classes + shadcn semantic vars
    ==========================================================================*/
 @theme inline {
+  /* Bóng mặc định của Tailwind (shadcn dùng: popover, dropdown, dialog…) nhẹ hơn 30% (alpha × 0.7) */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.035);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.07), 0 8px 10px -6px rgb(0 0 0 / 0.07);
+
   /* Fonts (set bởi next/font trong layout.tsx) */
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
@@ -269,12 +301,15 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-home-accent: var(--scene-accent);
 
   /* Colors — 7 semantic status tones */
   --color-positive: var(--positive);
   --color-info: var(--info);
   --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-positive-ink: var(--positive-ink);
   --color-danger: var(--danger);
   --color-neutral: var(--neutral);
   --color-muted-tone: var(--muted);
@@ -400,6 +435,129 @@
 }
 
 /*
+  Ô nhập (input, textarea, select, input-group, nút mở combobox): bo `--field-radius` như khối card / section.
+  shadcn và nhiều chỗ gọi đặt `rounded-lg` / `rounded-[var(--r-sm)]` khác nhau → gom về một token.
+  Đặt NGOÀI @layer để thắng utility của Tailwind v4 mà không cần !important. Ô con trong
+  input-group (`input-group-control`) không bị ảnh hưởng — khung ngoài đã bo.
+*/
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"],
+button[role="combobox"] {
+  border-radius: var(--field-radius);
+}
+
+/*
+  Mô tả rich text (ADR-0013): HTML của Tiptap (StarterKit + Image), dùng cho ô soạn (`RichTextEditor`, ProseMirror) và
+  chỗ hiển thị (`RichTextView`). Dự án không có @tailwindcss/typography nên đặt style tối thiểu ở đây, chỉ bằng token.
+*/
+.rich-text {
+  color: var(--ink-primary);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.rich-text > * + * {
+  margin-top: 0.5em;
+}
+.rich-text h1,
+.rich-text h2,
+.rich-text h3 {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.rich-text h1 {
+  font-size: 1.25rem;
+}
+.rich-text h2 {
+  font-size: 1.0625rem;
+}
+.rich-text h3 {
+  font-size: 0.9375rem;
+}
+.rich-text ul,
+.rich-text ol {
+  padding-left: 1.25rem;
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text blockquote {
+  border-left: 2px solid var(--border-strong);
+  color: var(--ink-secondary);
+  padding-left: 0.75rem;
+}
+.rich-text code {
+  background: var(--bg-subtle);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.0625rem 0.25rem;
+}
+.rich-text pre {
+  background: var(--bg-subtle);
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+  padding: 0.5rem 0.75rem;
+}
+.rich-text pre code {
+  background: transparent;
+  padding: 0;
+}
+.rich-text a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.rich-text hr {
+  border-color: var(--border-default);
+}
+.rich-text img {
+  border-radius: var(--r-sm);
+  height: auto;
+  max-width: 100%;
+}
+.rich-text .ProseMirror {
+  min-height: 8rem;
+  outline: none;
+}
+.rich-text .ProseMirror-selectednode {
+  outline: 2px solid var(--border-strong);
+}
+
+/*
+  Thanh cuộn mảnh (slim) cho cả app và mọi bảng / vùng cuộn: 6px, thumb bo tròn màu `--border-strong`, track trong suốt,
+  hover đậm lên `--ink-tertiary`. Chromium / Safari dùng `::-webkit-scrollbar`; chỉ trình duyệt KHÔNG có pseudo đó
+  (Firefox) mới đặt `scrollbar-width` — Chromium ≥ 121 thấy `scrollbar-width` thì bỏ qua `::-webkit-scrollbar` (thin ≈ 11px).
+*/
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--border-strong);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink-tertiary);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/*
   Mục đang trỏ trong dropdown (Radix Select): shadcn tô `focus:bg-accent`, nhưng `--color-accent`
   của dự án là accent.blue (link, icon thông tin) → mục bị tô xanh đậm. Trả về màu hover trung
   tính mặc định của shadcn (nền muted nhạt, chữ ink.primary). Đặt NGOÀI @layer để thắng utility
@@ -447,4 +605,24 @@
 .surface-soft.surface-compact {
   --action-h: 2.125rem;
   --action-px: 0.75rem;
+}
+
+/* Bề rộng nội dung của trang chi tiết / form đọc theo cột (GIAO-DIEN G2): trên màn rộng nhãn và số không trôi xa nhau.
+   Bật theo trang (`content-max` cạnh `surface-compact`), không bật cho màn làm việc cần cả bề ngang (bản đồ kho, chat). */
+.content-max {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+/* Màn cảm ứng (máy tính bảng ở kho): vùng chạm tối thiểu 44px cho nút hành động và ô nhập dùng biến token
+   (R10 — nút / ô quét màn kho). Chuột và bàn phím giữ cỡ gọn như trên. */
+@media (pointer: coarse) {
+  :root,
+  .surface-soft,
+  .surface-soft.surface-compact {
+    --action-h: 2.75rem;
+    --control-h: 2.75rem;
+    --control-size: 2.75rem;
+  }
 }

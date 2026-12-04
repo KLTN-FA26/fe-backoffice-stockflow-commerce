@@ -25,16 +25,36 @@ export function EditorBoxes({
   boxes,
   tones,
   onPick,
+  faint = false,
 }: {
   boxes: readonly EditorSceneBox[];
   /** Trạng thái tô màu theo `ref` (mặc định "idle"). */
   tones: ReadonlyMap<string, BoxTone>;
   onPick: (ref: string, additive: boolean) => void;
+  /** Xem chỗ trống: kiện chỉ còn là khung mờ, không bấm / rê được (để khoảng trống nổi lên mà vẫn thấy chúng nằm đâu). */
+  faint?: boolean;
 }) {
   const mesh = useRef<InstancedMesh>(null);
   // Theo `ref` (không theo chỉ số): kiện đổi chỗ / bị gỡ thì con trỏ treo tự hết, không cần effect dọn.
   const [hovered, setHovered] = useState<string | null>(null);
   const edges = useEdgeGeometry(useMemo(() => boxEdgePositions(boxes), [boxes]));
+  // Viền cam nổi quanh kiện đang chọn: màu thân xanh dễ lẫn với mặt hàng màu xanh
+  const chosen = useMemo(
+    () => boxes.filter((box) => tones.get(box.ref) === "selected"),
+    [boxes, tones],
+  );
+  const chosenEdges = useEdgeGeometry(
+    useMemo(
+      () =>
+        boxEdgePositions(
+          chosen.map((box) => ({
+            position: box.position,
+            size: box.size.map((n) => n * 1.015) as typeof box.size,
+          })),
+        ),
+      [chosen],
+    ),
+  );
 
   useLayoutEffect(() => {
     const target = mesh.current;
@@ -73,6 +93,7 @@ export function EditorBoxes({
         key={boxes.length}
         ref={mesh}
         args={[undefined, undefined, boxes.length]}
+        raycast={faint ? () => null : undefined}
         onClick={(event: ThreeEvent<MouseEvent>) => {
           event.stopPropagation();
           const box = event.instanceId === undefined ? undefined : boxes[event.instanceId];
@@ -90,12 +111,24 @@ export function EditorBoxes({
           metalness={0.05}
           polygonOffset
           polygonOffsetFactor={1}
+          transparent={faint}
+          opacity={faint ? 0.1 : 1}
+          depthWrite={!faint}
         />
       </instancedMesh>
       <lineSegments geometry={edges}>
-        <lineBasicMaterial color={SCENE_COLORS.boxEdge} />
+        <lineBasicMaterial
+          color={faint ? SCENE_COLORS.shellEdge : SCENE_COLORS.boxEdge}
+          transparent={faint}
+          opacity={faint ? 0.35 : 1}
+        />
       </lineSegments>
-      {hoveredBox && (
+      {!faint && chosen.length > 0 && (
+        <lineSegments geometry={chosenEdges} renderOrder={2}>
+          <lineBasicMaterial color={SCENE_COLORS.selectedEdge} depthTest={false} />
+        </lineSegments>
+      )}
+      {!faint && hoveredBox && (
         <Html
           position={hoveredBox.position}
           center

@@ -128,13 +128,10 @@ describe("trục / mô tả / sinh ma trận — lỗi dữ liệu cũ tải l�
     const input: CreateProductInput = {
       code: "CUP",
       name: "Ly",
-      nameEn: "Cup",
       categoryId: "c-1",
       brandId: "b-1",
       description: "",
-      descriptionEn: "",
       taxClass: "STANDARD",
-      kind: "STANDARD",
     };
     const keys = await failWith("ATTRIBUTE_VALUE_NOT_FOUND", () => useCreateProduct(), input);
     expect(keys).toContain(key(attributeKeys.all));

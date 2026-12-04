@@ -1,23 +1,26 @@
 "use client";
 
-import { CuboidIcon as Cube, Printer } from "lucide-react";
+import { CuboidIcon as Cube } from "lucide-react";
 
-import { formatVnd } from "@/features/product";
-
-import { Section } from "./ProductSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import type { PrintArea, Product } from "@/features/product";
 
 const BOX = "border-border-default bg-bg-subtle rounded-[var(--r-sm)] border p-3";
 const GRID = "text-ink-secondary grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-3";
-const MONO_VALUE = "font-[family-name:var(--font-mono)] font-medium";
 
-/** Vùng in + model 3D + công thức giá in — chỉ sản phẩm Customizable có dữ liệu. */
+/**
+ * Vùng in + model 3D — chỉ sản phẩm Customizable có dữ liệu. Không còn "công thức giá in": quy cách không có
+ * giá, giá chỉ nằm trên báo giá / bảng giá riêng của khách (kltn-docs 01 §1, 13 BR-04).
+ */
 export function ProductPrintAreasSection({ product }: { product: Product }) {
   if (product.type !== "Customizable" || !product.printAreas?.length) return null;
-  const formula = product.pricingFormula;
   return (
-    <Section title="Cấu hình tùy chỉnh (Print Areas)" icon={Printer}>
+    <DetailPanel
+      title="Vùng in"
+      count={product.printAreas.length}
+      description="Vùng in và model 3D của sản phẩm in theo thiết kế khách."
+    >
       <div className="space-y-3">
         {product.printAreas.map((area: PrintArea) => (
           <div key={area.printAreaId} className={BOX}>
@@ -43,14 +46,6 @@ export function ProductPrintAreasSection({ product }: { product: Product }) {
                 <span className="text-ink-tertiary">Min DPI: </span>
                 <span className="font-medium tabular-nums">{area.minDpi}</span>
               </div>
-              <div>
-                <span className="text-ink-tertiary">Bleed: </span>
-                <span className="font-medium tabular-nums">{area.bleedMm} mm</span>
-              </div>
-              <div>
-                <span className="text-ink-tertiary">Safe margin: </span>
-                <span className="font-medium tabular-nums">{area.safeMarginMm} mm</span>
-              </div>
               <div className="col-span-2">
                 <span className="text-ink-tertiary">Kỹ thuật: </span>
                 <span className="font-medium">{area.allowedTechniques.join(", ")}</span>
@@ -71,34 +66,6 @@ export function ProductPrintAreasSection({ product }: { product: Product }) {
           </div>
         </div>
       )}
-
-      {formula && (
-        <div className={`${BOX} mt-3`}>
-          <div className="text-ink-secondary mb-2 text-xs font-medium">Công thức giá in</div>
-          <div className={GRID}>
-            <div>
-              <span className="text-ink-tertiary">Giá in cơ bản: </span>
-              <span className={MONO_VALUE}>{formatVnd(formula.basePrintPrice)}</span>
-            </div>
-            <div>
-              <span className="text-ink-tertiary">Giá/cm²: </span>
-              <span className={MONO_VALUE}>{formula.perSquareCmPrice}đ</span>
-            </div>
-            <div>
-              <span className="text-ink-tertiary">Phụ thu màu: </span>
-              <span className={MONO_VALUE}>{formatVnd(formula.colorCountSurcharge)}</span>
-            </div>
-          </div>
-          <div className="mt-2">
-            <span className="text-ink-tertiary text-xs">Hệ số kỹ thuật: </span>
-            <span className="text-ink-secondary text-xs">
-              {Object.entries(formula.techniqueMultiplier)
-                .map(([tech, mult]) => `${tech} ×${mult}`)
-                .join(" · ")}
-            </span>
-          </div>
-        </div>
-      )}
-    </Section>
+    </DetailPanel>
   );
 }

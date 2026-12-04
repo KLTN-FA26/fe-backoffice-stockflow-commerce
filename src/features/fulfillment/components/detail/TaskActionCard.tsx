@@ -5,28 +5,29 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import {
-  ADMIN_ROUTES,
   FULFILLMENT_PACKAGE_PERMISSIONS,
   FULFILLMENT_PICK_PERMISSIONS,
   PICK_STATUS,
   UI_LABELS,
+  WORKSPACE_PATHS,
 } from "@/constants";
-import { useCompletePicking, useStartPicking } from "@/features/fulfillment/mutations";
+import { useWorkspaceHref } from "@/lib/workspace";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
-import { AssignDialog } from "../assign/AssignDialog";
-import { ReverifyDialog } from "../packing/ReverifyDialog";
 import { taskCode } from "../primitives";
 import {
   ACTION_ICON,
   CONFIRM_COPY,
   DEFAULT_ACTION_ICON,
   isConfirmCode,
+  isSecondaryCode,
   scopeActions,
 } from "./action-config";
 import { noActionText } from "./no-action-text";
+import { SecondaryDialog } from "./SecondaryDialog";
+import { useTaskActionMutations } from "./use-task-action-mutations";
 
 import type { FulfillmentActionCode, FulfillmentActor } from "@/features/fulfillment/lifecycle";
 import type { FulfillmentTask } from "@/features/fulfillment/types";
@@ -54,10 +55,8 @@ export function TaskActionCard({
   linesComplete?: boolean;
   incompleteReason?: string;
 }) {
-  const mutations = {
-    startPicking: useStartPicking(),
-    completePicking: useCompletePicking(),
-  };
+  const mutations = useTaskActionMutations();
+  const href = useWorkspaceHref();
   const [dialog, setDialog] = useState<FulfillmentActionCode | null>(null);
   const actions = scopeActions(task, actor, scope, linesComplete);
   const pending = Object.values(mutations).some((mutation) => mutation.isPending);
@@ -70,12 +69,12 @@ export function TaskActionCard({
           show:
             task.pickStatus === PICK_STATUS.PICKED &&
             actor.can(FULFILLMENT_PACKAGE_PERMISSIONS.viewPage),
-          href: ADMIN_ROUTES.packing.detail(task.taskId),
+          href: href(WORKSPACE_PATHS.packingTask(task.taskId)),
           label: fulfillment.action.openPacking,
         }
       : {
           show: actor.can(FULFILLMENT_PICK_PERMISSIONS.viewPage),
-          href: ADMIN_ROUTES.picking.detail(task.taskId),
+          href: href(WORKSPACE_PATHS.pickingTask(task.taskId)),
           label: fulfillment.action.openPicking,
         };
 
@@ -102,11 +101,15 @@ export function TaskActionCard({
             <Button
               key={action.code}
               type="button"
-              // Thao tác đổi trạng thái là nút chính (nền brand); gán lại là nút phụ
-              variant={action.code === "assign" ? "outline" : "default"}
+              // Thao tác đổi trạng thái là nút chính (nền brand); gán lại / đổi đích là nút phụ
+              variant={isSecondaryCode(action.code) ? "outline" : "default"}
               size="sm"
               disabled={pending}
-              onClick={() => setDialog(action.code)}
+              onClick={() =>
+                action.code === "startPicking"
+                  ? mutations.startPicking.mutate(task.taskId, callbacks)
+                  : setDialog(action.code)
+              }
               className={BUTTON}
             >
               <Icon className="size-3.5" /> {action.label}
@@ -131,7 +134,7 @@ export function TaskActionCard({
           open
           onOpenChange={(open) => !open && setDialog(null)}
           title={fulfillment.action[confirming]}
-          description={CONFIRM_COPY[confirming](taskCode(task.taskId))}
+          description={CONFIRM_COPY[confirming](taskCode(task.taskId, task.taskNumber))}
           confirmLabel={fulfillment.action[confirming]}
           variant="default"
           loading={mutations[confirming].isPending}
@@ -139,10 +142,7 @@ export function TaskActionCard({
           onConfirm={() => mutations[confirming].mutate(task.taskId, callbacks)}
         />
       )}
-      {dialog === "assign" && <AssignDialog task={task} onClose={() => setDialog(null)} />}
-      {dialog === "reverify" && (
-        <ReverifyDialog taskId={task.taskId} onClose={() => setDialog(null)} />
-      )}
+      <SecondaryDialog code={dialog} task={task} onClose={() => setDialog(null)} />
     </section>
   );
 }

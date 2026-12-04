@@ -1,11 +1,13 @@
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, PRODUCTION_LABELS } from "@/constants";
 import { RouteNotFound } from "@/components/backoffice/RouteStates";
+
+const C = PRODUCTION_LABELS.order.errorCopy;
 
 export default function NotFound() {
   return (
     <RouteNotFound
-      title="Không tìm thấy lệnh sản xuất"
-      description="Lệnh sản xuất không tồn tại hoặc đường dẫn không hợp lệ."
+      title={C.notFoundTitle}
+      description={C.notFoundDescription}
       href={ADMIN_ROUTES.productionOrders.list}
     />
   );

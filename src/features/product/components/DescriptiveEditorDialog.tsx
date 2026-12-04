@@ -6,23 +6,22 @@ import { Plus, Trash2 } from "lucide-react";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectItem, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem, SelectValue } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 
 import { attributeErrorMessage } from "../attribute-errors";
 import { useAttributes } from "../attribute-queries";
-import { descriptiveEntryFromDraft } from "../axes-schemas";
 import { useProductAttributes, useReplaceProductDescriptives } from "../variant-queries";
-import { DescriptiveValueEditor } from "./DescriptiveValueEditor";
 import { ProductSelectTrigger } from "./form-controls";
 
 import type { Attribute } from "../attribute-schemas";
-import type { DescriptiveDraft, ProductAttributes } from "../axes-schemas";
+import type { ProductAttributes } from "../axes-schemas";
 
 /**
- * Sửa thuộc tính mô tả của sản phẩm (BE `PUT /products/{id}/descriptive-attributes` — cả danh sách
- * thay thế toàn bộ, danh sách rỗng = xoá hết). Giá trị theo loại thuộc tính: một lựa chọn (SELECT,
- * COLOR), nhiều lựa chọn, văn bản, số hoặc có / không.
+ * Khai báo thuộc tính mô tả của sản phẩm (BE `PUT /products/{id}/descriptive-attributes` — cả danh sách
+ * thay thế toàn bộ, danh sách rỗng = xoá hết). Chỉ khai báo sản phẩm có thuộc tính nào; giá trị nhập ở
+ * từng quy cách (kltn-docs 13 chốt lại 2026-12-04) — gỡ một thuộc tính ở đây thì giá trị của nó ở mọi
+ * quy cách cũng mất (BE ON DELETE CASCADE).
  */
 export function DescriptiveEditorDialog({
   productId,
@@ -72,15 +71,6 @@ function Loader({ productId, onDone }: { productId: string; onDone: () => void }
   );
 }
 
-const emptyDraft = (attribute: Attribute): DescriptiveDraft => ({
-  attributeId: attribute.attributeId,
-  dataType: attribute.dataType,
-  valueIds: [],
-  text: "",
-  number: "",
-  bool: null,
-});
-
 function Form({
   productId,
   current,
@@ -92,92 +82,67 @@ function Form({
   attributes: readonly Attribute[];
   onDone: () => void;
 }) {
-  const [drafts, setDrafts] = useState<DescriptiveDraft[]>(() =>
-    current.descriptives.map((d) => ({
-      attributeId: d.attributeId,
-      dataType: d.dataType,
-      valueIds: d.values.map((v) => v.valueId),
-      text: d.text ?? "",
-      number: d.number == null ? "" : String(d.number),
-      bool: d.bool ?? null,
-    })),
+  const [chosenIds, setChosenIds] = useState<string[]>(() =>
+    current.descriptives.map((d) => d.attributeId),
   );
   const [error, setError] = useState<string | null>(null);
   const save = useReplaceProductDescriptives();
   const byId = new Map(attributes.map((a) => [a.attributeId, a]));
   const axisIds = new Set(current.axes.map((a) => a.attributeId));
-  const chosen = new Set(drafts.map((d) => d.attributeId));
-  const results = drafts.map((d, i) => descriptiveEntryFromDraft(d, i));
+  const chosen = new Set(chosenIds);
   const addable = attributes.filter(
     (a) => a.active && !axisIds.has(a.attributeId) && !chosen.has(a.attributeId),
   );
-  const patch = (index: number, next: Partial<DescriptiveDraft>) =>
-    setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...next } : d)));
 
   return (
     <FormDialogBody
       title="Thuộc tính mô tả"
-      description="Đặc điểm của sản phẩm không dùng để phân biệt biến thể (chất liệu, xuất xứ…). Một thuộc tính không thể vừa là trục vừa là thuộc tính mô tả."
-      submitLabel="Lưu thuộc tính"
-      canSubmit={results.every((r) => "entry" in r)}
+      description="Sản phẩm có những thông số nào (chất liệu, định lượng giấy…). Giá trị nhập ở trang chi tiết từng quy cách. Một thuộc tính không thể vừa là trục vừa là thuộc tính mô tả; gỡ thuộc tính thì giá trị của nó ở mọi quy cách cũng mất."
+      submitLabel="Lưu danh sách"
+      canSubmit
       isPending={save.isPending}
       error={error}
       onSubmit={() => {
         setError(null);
-        const entries = results.flatMap((r) => ("entry" in r ? [r.entry] : []));
         save.mutate(
-          { productId, attributes: entries },
+          {
+            productId,
+            attributes: chosenIds.map((attributeId, sortOrder) => ({ attributeId, sortOrder })),
+          },
           { onSuccess: onDone, onError: (e) => setError(attributeErrorMessage(e, "descriptives")) },
         );
       }}
       onCancel={onDone}
     >
       <DialogScrollArea>
-        {drafts.length === 0 && (
+        {chosenIds.length === 0 && (
           <p className="text-ink-tertiary text-xs">Chưa có thuộc tính mô tả nào.</p>
         )}
-        {drafts.map((draft, index) => {
-          const attribute = byId.get(draft.attributeId);
-          const result = results[index];
+        {chosenIds.map((attributeId) => {
+          const attribute = byId.get(attributeId);
           return (
             <div
-              key={draft.attributeId}
-              className="border-border-default space-y-2 rounded-[var(--r-sm)] border p-3"
+              key={attributeId}
+              className="border-border-default flex items-center justify-between gap-2 rounded-[var(--r-sm)] border px-3 py-2"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-primary text-[0.8125rem] font-medium">
-                  {attribute?.name ?? draft.attributeId}
-                  {attribute?.unit && (
-                    <span className="text-ink-tertiary"> ({attribute.unit})</span>
-                  )}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Gỡ thuộc tính ${attribute?.name ?? ""}`}
-                  onClick={() => setDrafts((all) => all.filter((_, i) => i !== index))}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-              <DescriptiveValueEditor
-                draft={draft}
-                attribute={attribute}
-                onChange={(next) => patch(index, next)}
-              />
-              {"error" in result && <p className="text-danger text-xs">{result.error}</p>}
+              <span className="text-ink-primary text-[0.8125rem] font-medium">
+                {attribute?.name ?? attributeId}
+                {attribute?.unit && <span className="text-ink-tertiary"> ({attribute.unit})</span>}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Gỡ thuộc tính ${attribute?.name ?? ""}`}
+                onClick={() => setChosenIds((all) => all.filter((id) => id !== attributeId))}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
             </div>
           );
         })}
         {addable.length > 0 && (
-          <Select
-            value=""
-            onValueChange={(id) => {
-              const attribute = byId.get(id);
-              if (attribute) setDrafts((all) => [...all, emptyDraft(attribute)]);
-            }}
-          >
+          <Select value="" onValueChange={(id) => setChosenIds((all) => [...all, id])}>
             <ProductSelectTrigger aria-label="Thêm thuộc tính mô tả">
               <Plus className="size-3.5" />
               <SelectValue placeholder="Thêm thuộc tính mô tả" />

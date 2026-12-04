@@ -1,6 +1,10 @@
-import { QuoteDetail } from "@/features/quote";
+import { QuoteDetailWithAssistant } from "@/components/backoffice/QuoteDetailWithAssistant";
 
 export default async function QuoteDetailPage({ params }: PageProps<"/admin/quotes/[id]">) {
   const { id } = await params;
-  return <QuoteDetail id={id} />;
+  return (
+    <>
+      <QuoteDetailWithAssistant id={id} />
+    </>
+  );
 }

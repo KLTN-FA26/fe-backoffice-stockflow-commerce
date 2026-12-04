@@ -2,66 +2,52 @@
  * Dòng lấy hàng — selector thuần (không side effect), dùng cho bảng dòng, card xác nhận và chặn hoàn tất.
  */
 
-import { PICK_LINE_LABELS, PICK_LINE_STATUS, PICK_STATUS } from "@/constants";
+import { PICK_LINE_LABELS, PICK_LINE_STATUS, PICK_STATUS, PUT_BACK_LABELS } from "@/constants";
+
+import { textIncludes } from "@/lib/text-match";
 
 import type { PickStatus } from "@/constants";
 import type { WarehouseLocation } from "@/lib/references/warehouse-locations";
 import type { FulfillmentTask, PickLine } from "./types";
 
-/** Một lựa chọn của combobox mã (vị trí / mã hàng). */
+/** Một lựa chọn của combobox mã (vị trí). */
 export interface CodeOption {
   value: string;
   label: string;
   hint?: string;
 }
 
-const isPicked = (line: Pick<PickLine, "status">) => line.status === PICK_LINE_STATUS.PICKED;
 const isCancelled = (line: Pick<PickLine, "status">) => line.status === PICK_LINE_STATUS.CANCELLED;
+/** Thùng đã rời bin: `Picked` (đã trừ tồn) hoặc `Staged` (đã về khu chờ xuất, chưa trừ — docs 07 §5.2). */
+const isTaken = (line: Pick<PickLine, "status">) =>
+  line.status === PICK_LINE_STATUS.PICKED || line.status === PICK_LINE_STATUS.STAGED;
 
-/** Tiến độ: dòng huỷ (dòng thiếu đã được phân bổ lại) không tính vào tổng. */
+/**
+ * Thứ tự đi lấy: mã vị trí rồi SKU (docs 07 §4.1 bước 2, §6), cuối cùng `sequenceNo` để ổn định. Dòng thêm sau khi
+ * phân bổ lại / lấy bổ sung được BE đánh số tiếp ở cuối nên không tự nằm đúng chỗ theo lộ trình.
+ */
+export function byWalkingOrder(
+  a: Pick<PickLine, "locationCode" | "sku" | "sequenceNo">,
+  b: Pick<PickLine, "locationCode" | "sku" | "sequenceNo">,
+): number {
+  return (
+    a.locationCode.localeCompare(b.locationCode, "en") ||
+    a.sku.localeCompare(b.sku, "en") ||
+    a.sequenceNo - b.sequenceNo
+  );
+}
+
+/** Tiến độ: dòng huỷ (dòng thiếu đã được phân bổ lại) không tính vào tổng; thùng đã về khu chờ xuất tính là đã lấy. */
 export function pickProgress(lines: readonly PickLine[]): { picked: number; total: number } {
   return {
-    picked: lines.filter(isPicked).length,
+    picked: lines.filter(isTaken).length,
     total: lines.filter((line) => !isCancelled(line)).length,
   };
 }
 
-/** Dòng `Open` kế tiếp theo lộ trình (`sequenceNo` nhỏ nhất). */
+/** Dòng `Open` kế tiếp theo lộ trình (mã vị trí rồi SKU — `byWalkingOrder`). */
 export function nextOpenLine(lines: readonly PickLine[]): PickLine | undefined {
-  return [...lines]
-    .filter((line) => line.status === PICK_LINE_STATUS.OPEN)
-    .sort((a, b) => a.sequenceNo - b.sequenceNo)[0];
-}
-
-/**
- * Mã hàng chọn được: SKU và barcode của các dòng trong task (BE nhận SKU không phân biệt hoa
- * thường hoặc barcode chính xác). Bỏ trùng, giữ thứ tự xuất hiện.
- */
-export function itemOptions(lines: readonly PickLine[]): CodeOption[] {
-  const options = new Map<string, CodeOption>();
-  for (const line of lines) {
-    if (!options.has(line.sku)) options.set(line.sku, { value: line.sku, label: line.sku });
-    if (line.barcode && !options.has(line.barcode)) {
-      options.set(line.barcode, { value: line.barcode, label: `${line.barcode} · ${line.sku}` });
-    }
-  }
-  return [...options.values()];
-}
-
-/**
- * Vị trí chọn được khi lấy hàng: mọi vị trí có mã của kho (bin + khu chứa, kể cả đang không dùng
- * được — hàng giữ có thể nằm ở bin vừa bị khoá) hợp với vị trí của các dòng, để vẫn xác nhận được
- * khi không tải được sơ đồ kho.
- */
-export function pickLocationOptions(
-  locations: readonly WarehouseLocation[] | undefined,
-  lines: readonly PickLine[],
-): CodeOption[] {
-  const codes = new Set<string>([
-    ...(locations ?? []).map((location) => location.locationCode),
-    ...lines.map((line) => line.locationCode),
-  ]);
-  return [...codes].sort().map((code) => ({ value: code, label: code }));
+  return [...lines].filter((line) => line.status === PICK_LINE_STATUS.OPEN).sort(byWalkingOrder)[0];
 }
 
 /**
@@ -81,16 +67,20 @@ export function needsLinePlanning(
 }
 
 /**
- * Đủ dòng để hoàn tất lấy hàng (BE `PickList.complete`: mọi dòng PICKED hoặc CANCELLED, không thì 409
- * PICK_LINES_INCOMPLETE). Task không có dòng — đơn chỉ có dòng in — coi như đủ, trừ khi còn phải lập dòng
- * (`needsLinePlanning`).
+ * Đủ dòng để hoàn tất lấy hàng (BE `PickList.requireAllPicked`, docs 07 §4.2 bước 6: mọi dòng PICKED — hoặc STAGED
+ * với task đích STAGING — hoặc CANCELLED, hoặc PUT_BACK, không thì 409 PICK_LINES_INCOMPLETE). Dòng CANCELLED là dòng
+ * thiếu đã phân bổ lại (dòng mới tính thay); dòng PUT_BACK đã lấy rồi thùng bị loại ở trạm kiểm (hư hỏng → khu cách ly,
+ * hoặc phần còn lại đã đóng → về bin), thùng bù lấy qua lấy bổ sung tính thay. Task không có dòng coi như đủ, trừ khi
+ * còn phải lập dòng (`needsLinePlanning`).
  */
 export function linesComplete(
   lines: readonly PickLine[],
   task?: Pick<FulfillmentTask, "pickStatus" | "lines">,
 ): boolean {
   if (task && needsLinePlanning(task, lines)) return false;
-  return lines.every((line) => isPicked(line) || isCancelled(line));
+  return lines.every(
+    (line) => isTaken(line) || isCancelled(line) || line.status === PICK_LINE_STATUS.PUT_BACK,
+  );
 }
 
 export function openLineCount(lines: readonly PickLine[]): number {
@@ -120,37 +110,94 @@ export function pickIncompleteReason(
     : PICK_LINE_LABELS.shortLeft(shortLineCount(lines));
 }
 
-/** Số dòng in (không lấy từ kệ, BR-06 docs 07 §6). */
-export function printLineCount(task: Pick<FulfillmentTask, "lines">): number {
-  return (task.lines ?? []).filter((line) => line.printLine).length;
-}
-
-/** Đơn huỷ sau khi đã lấy: các dòng `Picked` đang chờ trả về kệ (BE BR-05, SCRUM-275). */
+/** Đơn huỷ sau khi đã lấy: các dòng `Picked` / `Staged` đang chờ trả về kệ (docs 07 BR-05, §4.5 bước 13). */
 export function awaitingPutBackCount(
   task: { pickStatus: PickStatus },
   lines: readonly PickLine[],
 ): number {
-  return task.pickStatus === PICK_STATUS.CANCELLED ? lines.filter(isPicked).length : 0;
+  return task.pickStatus === PICK_STATUS.CANCELLED ? lines.filter(isTaken).length : 0;
 }
 
 /**
- * Vị trí trả hàng về kệ: chỉ bin đang dùng được của kho task — BE `PickList.putBack` từ chối khu chứa,
- * bin bị khoá và vị trí kho khác (PUT_BACK_LOCATION_INVALID).
+ * Vị trí trả hàng: bình thường chỉ bin đang dùng được của kho task — BE `PickList.putBack` từ chối khu chứa khác, bin
+ * bị khoá và vị trí kho khác (PUT_BACK_LOCATION_INVALID). Thùng hư hỏng bị loại ở trạm kiểm (`quarantine`, docs 08
+ * §4.2 bước 4) thì ngược lại: chỉ khu `QUARANTINE` đang dùng được, không phải bin. Thêm khu tạm `OVERFLOW` — BE gửi
+ * `overflowLocationCodes` của dòng, chỉ có khi không bin nào của kho vừa thùng (docs 07 BR-12, 05 BR-13).
  */
 export function putBackLocationOptions(
   locations: readonly WarehouseLocation[] | undefined,
+  quarantine = false,
+  overflow: readonly string[] = [],
 ): CodeOption[] {
-  return (locations ?? [])
-    .filter((location) => location.kind === "BIN" && location.usable)
+  const places = (locations ?? [])
+    .filter((location) =>
+      quarantine
+        ? location.kind === "AREA" && location.areaType === "QUARANTINE" && location.usable
+        : location.kind === "BIN" && location.usable,
+    )
     .map((location) => ({ value: location.locationCode, label: location.locationCode }));
+  if (quarantine) return places;
+  const known = new Set(places.map((option) => option.value));
+  const tempAreas = overflow
+    .filter((code) => !known.has(code))
+    .map((code) => ({ value: code, label: code, hint: PUT_BACK_LABELS.overflowOption }));
+  return [...places, ...tempAreas];
 }
 
-/** Mặc định trả về đúng bin đã lấy ra nếu bin đó vẫn dùng được; không thì để người dùng chọn. */
+/**
+ * Mặc định cho ô vị trí trả: bin đã lấy ra nếu bin đó vẫn dùng được; thùng cách ly mà kho chỉ có một khu cách ly thì
+ * khu đó; thùng không bin nào vừa mà kho chỉ có một khu tạm thì khu đó; không thì để người dùng chọn.
+ */
 export function defaultPutBackLocation(
   fromLocationCode: string,
   locations: readonly WarehouseLocation[] | undefined,
+  quarantine = false,
+  overflow: readonly string[] = [],
 ): string {
-  return putBackLocationOptions(locations).some((option) => option.value === fromLocationCode)
-    ? fromLocationCode
-    : "";
+  if (quarantine) {
+    const options = putBackLocationOptions(locations, true);
+    return options.length === 1 ? (options[0]?.value ?? "") : "";
+  }
+  if (overflow.length === 1) return overflow[0] ?? "";
+  const options = putBackLocationOptions(locations);
+  return options.some((option) => option.value === fromLocationCode) ? fromLocationCode : "";
+}
+
+/** Khu chờ xuất đang dùng được của kho — các lựa chọn cho đích STAGING khi tạo task (docs 07 §4.1 bước 2). */
+export function stagingAreaOptions(
+  locations: readonly WarehouseLocation[] | undefined,
+): CodeOption[] {
+  return (locations ?? [])
+    .filter(
+      (location) => location.kind === "AREA" && location.areaType === "STAGING" && location.usable,
+    )
+    .map((location) => ({ value: location.locationCode, label: location.locationCode }));
+}
+
+/**
+ * Mã quét khớp mã vị trí / LPN của dòng — cắt khoảng trắng, không phân biệt hoa thường: đúng cách BE so (BE `PickList#sameCode`
+ * — mã vị trí và LPN lưu chữ hoa, máy quét hay bàn phím gửi chữ nào cũng được). FE chỉ so để báo sai ngay tại ô quét; BE
+ * vẫn kiểm lại khi xác nhận.
+ */
+export function sameScannedCode(scanned: string, expected: string): boolean {
+  return scanned.trim().toUpperCase() === expected.trim().toUpperCase();
+}
+
+/** Lọc trên header bảng dòng lấy hàng — BE `/pick-lines` không có tham số lọc, nên lọc FE trên các dòng đã tải hết. */
+export type PickLineFilters = {
+  location: string;
+  lpn: string;
+  skus: readonly string[];
+  statuses: readonly string[];
+};
+
+/** Vị trí / LPN: chứa chuỗi (bỏ dấu, không phân biệt hoa thường); SKU / trạng thái: thuộc các giá trị đã chọn. */
+export function filterPickLines(lines: readonly PickLine[], f: PickLineFilters): PickLine[] {
+  return lines.filter(
+    (line) =>
+      textIncludes(line.locationCode, f.location) &&
+      textIncludes(line.lpn, f.lpn) &&
+      (f.skus.length === 0 || f.skus.includes(line.sku)) &&
+      (f.statuses.length === 0 || f.statuses.includes(line.status)),
+  );
 }

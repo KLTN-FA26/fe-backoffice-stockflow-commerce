@@ -55,11 +55,9 @@ describe("BE ProductStatus (INACTIVE = tạm ngưng)", () => {
 describe("update / discontinue request bodies carry the version", () => {
   const update = {
     name: "Ly",
-    nameEn: "Cup",
     categoryId: "cat-1",
     brandId: "brand-1",
     description: "",
-    descriptionEn: "",
     taxClass: "STANDARD",
     kind: "STANDARD",
   };
@@ -110,7 +108,12 @@ describe("VariantRequest (optionValueIds, không còn attributeSignature)", () =
     );
   });
 
-  it("không có trường attributeSignature", () => {
-    expect(Object.keys(variantInputSchemaFor(1).shape)).toEqual(["sku", "name", "optionValueIds"]);
+  it("không có trường attributeSignature; có rotatable tuỳ chọn (BE #490)", () => {
+    expect(Object.keys(variantInputSchemaFor(1).shape)).toEqual([
+      "sku",
+      "name",
+      "optionValueIds",
+      "rotatable",
+    ]);
   });
 });

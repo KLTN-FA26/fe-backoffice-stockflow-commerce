@@ -1,7 +1,10 @@
 /** Số liệu và gom nhóm thuần cho màn soạn: dòng khay, kiện cùng loại / cùng bộ, số liệu xe, dòng mặt hàng. */
 
+import { orientationsOf } from "../lib/empty-spaces";
+
 import { weightOf } from "./parcels";
 
+import type { LayoutOrientation } from "@/constants";
 import type { DimsMm, LayoutBox } from "../types";
 import type { EditVehicle, TrayParcel } from "./types";
 
@@ -20,7 +23,7 @@ export interface TrayLine {
 }
 
 /**
- * Gom khay thành dòng. Khoá có cả mã bộ: hai bộ bàn khác nhau không gộp, để người soạn chọn đúng bộ cần đặt cạnh nhau
+ * Gom khay thành dòng. Khoá có cả mã bộ: hai bộ khay ly khác nhau không gộp, để người soạn chọn đúng bộ cần đặt cạnh nhau
  * (LP-3 — một bộ đi cùng một xe).
  */
 export function trayLines(tray: readonly TrayParcel[]): TrayLine[] {
@@ -92,4 +95,51 @@ export function productRows(vehicle: EditVehicle): ProductRow[] {
     else rows.set(key, { key, partName: box.partName, dims: box.origMm, refs: [box.ref] });
   }
   return [...rows.values()];
+}
+
+/**
+ * Hướng đặt nên thử trước cho kiện ở khay: hướng nó vừa rời (nếu có), không thì hướng của kiện cùng loại đang nằm trên xe
+ * (so theo kích thước đã xếp, vì cùng dòng có thể khác thứ tự dài/rộng/cao). `null` = không có gợi ý.
+ */
+export function preferredOrientation(
+  parcel: TrayParcel,
+  vehicle: EditVehicle,
+): LayoutOrientation | null {
+  if (parcel.prevOrientation && parcel.rotatable) return parcel.prevOrientation;
+  const peer = vehicle.boxes.find(
+    (box) => box.partName === parcel.partName && sizeKey(box.origMm) === sizeKey(parcel.origMm),
+  );
+  if (!peer) return null;
+  const pose = orientationsOf(parcel.origMm, parcel.rotatable).find(
+    (o) => o.wMm === peer.wMm && o.hMm === peer.hMm && o.dMm === peer.dMm,
+  );
+  return pose?.orientation ?? null;
+}
+
+/** Xe còn nhận thêm được chừng này (tải trọng kg, thể tích mm³) — để báo trước trên tab và trong "Chuyển sang xe". */
+export interface VehicleRoom {
+  payloadLeftKg: number;
+  volumeLeftMm3: number;
+}
+
+export function vehicleRoom(vehicle: EditVehicle): VehicleRoom {
+  const used = vehicle.boxes.reduce((sum, box) => sum + box.wMm * box.hMm * box.dMm, 0);
+  return {
+    payloadLeftKg: vehicle.maxPayloadKg - weightOf(vehicle.boxes),
+    volumeLeftMm3: vehicle.innerMm.l * vehicle.innerMm.w * vehicle.innerMm.h - used,
+  };
+}
+
+/**
+ * Xe có thể nhận các kiện này không (điều kiện CẦN: đủ tải trọng và đủ thể tích còn trống; có vừa chỗ hay không chỉ biết
+ * khi đặt). `null` = có thể, còn lại là lý do.
+ */
+export function cannotTake(
+  vehicle: EditVehicle,
+  parcels: readonly Pick<LayoutBox, "weightKg" | "origMm">[],
+): "weight" | "volume" | null {
+  const room = vehicleRoom(vehicle);
+  if (parcels.reduce((sum, p) => sum + p.weightKg, 0) > room.payloadLeftKg + 1e-9) return "weight";
+  const volume = parcels.reduce((sum, p) => sum + p.origMm.l * p.origMm.w * p.origMm.h, 0);
+  return volume > room.volumeLeftMm3 + 1e-9 ? "volume" : null;
 }

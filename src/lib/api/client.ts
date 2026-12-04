@@ -7,6 +7,8 @@ import {
   AUTH_PATHS,
   BROWSER_API_BASE,
   BROWSER_API_TIMEOUT_MS,
+  isLongRunningRoute,
+  LONG_RUNNING_TIMEOUT_MS,
   PASSWORD_CHANGE_REQUIRED_CODE,
 } from "@/constants/auth";
 
@@ -32,6 +34,8 @@ api.interceptors.request.use((cfg) => {
   cfg.headers.delete("Authorization");
   const wh = useAppStore.getState().warehouseId;
   if (wh) cfg.headers.set("X-Warehouse-Id", wh);
+  // Lệnh chạy lâu (duyệt thiết kế…) chờ 120 s theo từng request; mọi route khác giữ 15 s mặc định.
+  if (isLongRunningRoute(cfg.method, cfg.url)) cfg.timeout = LONG_RUNNING_TIMEOUT_MS;
   return cfg;
 });
 
@@ -40,14 +44,10 @@ api.interceptors.request.use((cfg) => {
 api.interceptors.response.use(
   (res) => {
     const body: unknown = res.data;
-    if (
-      typeof body === "object" &&
-      body !== null &&
-      "success" in body &&
-      body.success === true &&
-      "data" in body
-    ) {
-      return { ...res, data: body.data };
+    if (typeof body === "object" && body !== null && "success" in body && body.success === true) {
+      // BE bỏ trường null khỏi JSON (Jackson non_null): `{success: true}` không có `data` nghĩa là `data: null`, không
+      // phải envelope để đem đi parse — trước đây GET /orders/{id}/completion-hold của đơn không bị giữ báo lỗi.
+      return { ...res, data: "data" in body ? body.data : null };
     }
     return res;
   },

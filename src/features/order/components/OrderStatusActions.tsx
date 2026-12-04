@@ -6,37 +6,34 @@ import {
   ORDER_ACTION_LABELS,
   ORDER_DELIVERY_FAILURE_LABELS,
   ORDER_DELIVERY_FAILURE_REASONS,
+  ORDER_HOLD_REASON_LABELS,
   ORDER_LIMITS,
   ORDER_MANUAL_HOLD_REASONS,
-  ORDER_HOLD_REASON_LABELS,
 } from "@/constants";
-import { Button } from "@/components/ui/button";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+
+import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 import { deliveryFailureSchema, holdOrderSchema, resolveOrderHoldSchema } from "../input-schemas";
 import { useHoldOrder, useRecordDeliveryFailure, useResolveOrderHold } from "../mutations";
-
 import { OrderReasonDialog } from "./OrderReasonDialog";
-import { ORDER_ACTION_BUTTON, toReasonOptions, useOrderActionDialog } from "./useOrderActionDialog";
+import { toReasonOptions, useOrderActionDialog } from "./useOrderActionDialog";
 
 import type { Order } from "../types";
 
 type ActionOrder = Pick<Order, "orderId" | "orderNumber">;
 
-export function OrderHoldAction({ order }: { order: ActionOrder }) {
+export function OrderHoldAction({
+  order,
+}: {
+  order: ActionOrder & Partial<Pick<Order, "firstLabeledAt">>;
+}) {
   const dialog = useOrderActionDialog("hold");
   const { mutate, isPending } = useHoldOrder(dialog.hookOptions);
   const labels = ORDER_ACTION_LABELS.hold;
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={dialog.show}
-        className={ORDER_ACTION_BUTTON}
-      >
-        <PauseCircle className="size-3.5" /> {labels.button}
-      </Button>
+      <ActionTrigger icon={PauseCircle} label={labels.button} onClick={dialog.show} />
       {dialog.open && (
         <OrderReasonDialog
           title={labels.title}
@@ -57,21 +54,28 @@ export function OrderHoldAction({ order }: { order: ActionOrder }) {
   );
 }
 
-export function OrderResolveHoldAction({ order }: { order: ActionOrder }) {
+export function OrderResolveHoldAction({
+  order,
+}: {
+  order: ActionOrder & Partial<Pick<Order, "holdReason" | "signingInstallmentsPaid">>;
+}) {
   const dialog = useOrderActionDialog("resolveHold");
   const { mutate, isPending } = useResolveOrderHold(dialog.hookOptions);
   const labels = ORDER_ACTION_LABELS.resolveHold;
+  const blocked =
+    order.holdReason === "PAYMENT" && order.signingInstallmentsPaid === false
+      ? F.signingUnpaid
+      : null;
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
+      <ActionTrigger
+        icon={CircleCheck}
+        label={labels.button}
         onClick={dialog.show}
-        className={ORDER_ACTION_BUTTON}
-      >
-        <CircleCheck className="size-3.5" /> {labels.button}
-      </Button>
+        disabled={!!blocked}
+        title={blocked ?? undefined}
+      />
+      {blocked && <p className="text-ink-secondary text-xs">{blocked}</p>}
       {dialog.open && (
         <OrderReasonDialog
           title={labels.title}
@@ -97,15 +101,7 @@ export function OrderDeliveryFailureAction({ order }: { order: ActionOrder }) {
   const labels = ORDER_ACTION_LABELS.deliveryFailure;
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={dialog.show}
-        className={ORDER_ACTION_BUTTON}
-      >
-        <PackageX className="size-3.5" /> {labels.button}
-      </Button>
+      <ActionTrigger icon={PackageX} label={labels.button} onClick={dialog.show} />
       {dialog.open && (
         <OrderReasonDialog
           title={labels.title}

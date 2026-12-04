@@ -3,8 +3,15 @@
  *
  *   POST …/calculation                          {expectedVersion}            DRAFT|PLANNED → PLANNED
  *   POST …/vehicles/{seq}/recalculation         {expectedVersion, addPackageIds?}
+ *   POST …/previews                             {expectedVersion, inputs?}   XEP-THU: tính cả kế hoạch, CHƯA lưu → Preview
+ *   POST …/vehicles/{seq}/previews              {expectedVersion, addPackageIds?}   XEP-THU: tính lại một xe, chưa lưu → Preview
+ *   POST …/previews/{previewId}/acceptance      {expectedVersion = baseVersion}     lưu đúng kết quả đã xem → PlanDetail;
+ *        404 LOAD_PLAN_PREVIEW_NOT_FOUND (hết hạn / đã bỏ / đã lưu), 409 LOAD_PLAN_PREVIEW_STALE | OPTIMISTIC_LOCK
+ *   DELETE …/previews/{previewId}                                            bỏ kết quả, 204 (cả khi không còn)
  *   POST …/unplaced-acknowledgement             {expectedVersion, note?}     BR-13; LP-4 → 409 ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED
  *   POST …/confirmation                         {expectedVersion}            PLANNED → CONFIRMED
+ *   POST …/shipments/{shipmentId}/removal       {expectedVersion}            PLANNED: gỡ một lô, xe bị ảnh hưởng chờ tính lại;
+ *        404 LOAD_PLAN_SHIPMENT_NOT_IN_PLAN
  *   POST …/reopening · …/cancellation           {expectedVersion, reason}    BR-14 → 409 LOAD_PLAN_LOADING_STARTED
  *   POST …/controlled-cancellation              {expectedVersion, reasonCode, note}   SCRUM-474: huỷ sau khi đã xếp hàng,
  *        quyền `fulfillment-controlled-cancellations:UPDATE` (quản lý kho); 409 LOAD_PLAN_VEHICLE_DISPATCHED khi đã có xe đi
@@ -17,15 +24,21 @@
 import { api } from "@/lib/api/client";
 
 import { loadPlanPath } from "./api";
-import { bePlanDetailSchema } from "./plan-schemas";
+import { bePlanDetailSchema, bePlanPreviewSchema } from "./plan-schemas";
 
 import type { PlacementsPayload } from "./editor/payload";
 import type {
+  AcceptPreviewInput,
   ControlledCancelPlanInput,
+  DiscardPreviewInput,
   DropVehicleInput,
   PlanDetail,
+  PlanPreview,
   PlanStepInput,
+  PreviewPlanInput,
+  PreviewVehicleInput,
   RecalculateVehicleInput,
+  RemoveShipmentInput,
 } from "./plan-types";
 
 async function post(path: string, body: Record<string, unknown>): Promise<PlanDetail> {
@@ -52,6 +65,16 @@ export function runPlanStep(step: PlanStepInput): Promise<PlanDetail> {
     case "cancel":
       return post(`${base}/cancellation`, { expectedVersion, reason: step.reason.trim() });
   }
+}
+
+/**
+ * Gỡ MỘT lô giao khỏi kế hoạch PLANNED (docs 09 §4.2 bước 9, RTM 09A-158): kiện của lô về khu chờ xuất, chỉ xe từng chở
+ * lô đó đổi — xe trống rời kế hoạch, xe còn kiện khác chờ tính lại; kế hoạch vẫn PLANNED.
+ */
+export function removeShipmentFromPlan(input: RemoveShipmentInput): Promise<PlanDetail> {
+  return post(`${loadPlanPath(input.loadPlanId)}/shipments/${input.shipmentId}/removal`, {
+    expectedVersion: input.expectedVersion,
+  });
 }
 
 /**
@@ -83,6 +106,51 @@ export function recalculateVehicle(input: RecalculateVehicleInput): Promise<Plan
     expectedVersion: input.expectedVersion,
     addPackageIds: input.addPackageIds?.length ? input.addPackageIds : undefined,
   });
+}
+
+/**
+ * Tính xếp xe cả kế hoạch mà CHƯA lưu (XEP-THU, BE `POST …/previews`): kế hoạch, số xe, kiện và `version` giữ nguyên tới khi
+ * lưu kết quả. `inputs` đổi lô / loại xe / chế độ cùng lúc (kiểm như `PUT …/inputs`).
+ */
+export async function previewPlan(input: PreviewPlanInput): Promise<PlanPreview> {
+  const { inputs } = input;
+  const { data } = await api.post<unknown>(`${loadPlanPath(input.loadPlanId)}/previews`, {
+    expectedVersion: input.expectedVersion,
+    inputs: inputs && {
+      shipmentIds: inputs.shipmentIds,
+      vehicleTypeIds: inputs.vehicleTypeIds,
+      selectionMode: inputs.selectionMode,
+      fillOrderLineIds: inputs.fillOrderLineIds,
+    },
+  });
+  return bePlanPreviewSchema.parse(data);
+}
+
+/** Tính lại riêng một xe mà chưa lưu (BE `POST …/vehicles/{seq}/previews`); kiện không vừa quay lại khay. */
+export async function previewVehicle(input: PreviewVehicleInput): Promise<PlanPreview> {
+  const { data } = await api.post<unknown>(
+    `${loadPlanPath(input.loadPlanId)}/vehicles/${input.seq}/previews`,
+    {
+      expectedVersion: input.expectedVersion,
+      addPackageIds: input.addPackageIds?.length ? input.addPackageIds : undefined,
+    },
+  );
+  return bePlanPreviewSchema.parse(data);
+}
+
+/** "Lưu kết quả này": BE lưu đúng kết quả đã xem, chỉ khi kế hoạch còn đúng `version` lúc tính (`expectedVersion`). */
+export function acceptPreview(input: AcceptPreviewInput): Promise<PlanDetail> {
+  return post(
+    `${loadPlanPath(input.loadPlanId)}/previews/${encodeURIComponent(input.previewId)}/acceptance`,
+    { expectedVersion: input.expectedVersion },
+  );
+}
+
+/** "Bỏ, giữ bản cũ": 204, cả khi kết quả không còn. */
+export async function discardPreview(input: DiscardPreviewInput): Promise<void> {
+  await api.delete<unknown>(
+    `${loadPlanPath(input.loadPlanId)}/previews/${encodeURIComponent(input.previewId)}`,
+  );
 }
 
 export interface SavePlacementsInput {

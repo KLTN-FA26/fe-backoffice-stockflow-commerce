@@ -1,105 +1,178 @@
 import { describe, expect, it } from "vitest";
 
+import { MOVE_MESSAGES } from "@/constants/move";
+
+import { PUTAWAY_DETAIL_LABELS } from "@/constants";
+
 import {
+  cartonProblem,
   destinationCodes,
-  findSourceRow,
-  isCountHidden,
-  movableQuantity,
-  normalizeLocation,
-  sameLocation,
-  sameWarehouse,
+  destinationProblem,
+  isInWarehouse,
+  moveGroups,
+  normalizeLpn,
+  suggestionItems,
+  suggestionLpns,
+  toScanned,
   warehouseOf,
 } from "./selectors";
 
-import type { StockRow, WarehouseLayout } from "./types";
+import type { Carton, ScannedCarton, WarehouseLayout } from "./types";
 
-const row = (overrides: Partial<StockRow>): StockRow => ({
-  id: crypto.randomUUID(),
-  sku: "CUP-PP-500",
-  locationCode: "HCM-A01-1-A",
-  onHand: 10,
-  reserved: 4,
-  available: 6,
-  hiddenDuringCount: false,
-  status: "AVAILABLE",
-  ...overrides,
+const carton = (patch: Partial<Carton> = {}): Carton => ({
+  lpn: "LPN-20261111-000001",
+  sku: "SOFA-3S-GREY",
+  lotNumber: null,
+  onHand: 1,
+  reserved: 0,
+  status: "IN_STOCK",
+  locationCode: "HCM-A01-2-B",
+  ...patch,
 });
 
-describe("location helpers (BE LocationId)", () => {
-  it("normalises like the BE: trim + upper case", () => {
-    expect(normalizeLocation("  hcm-a01-1-a ")).toBe("HCM-A01-1-A");
+describe("location / LPN helpers", () => {
+  it("warehouse prefix is the segment before the first hyphen (BE LocationId.warehouseCode)", () => {
+    expect(warehouseOf(" hcm-a01-1-a ")).toBe("HCM");
+    expect(warehouseOf("HCMONLY")).toBe("HCMONLY");
+    expect(isInWarehouse("hcm-a01", "HCM")).toBe(true);
+    expect(isInWarehouse("HCMX-A01", "HCM")).toBe(false);
   });
 
-  it("warehouse = segment before the first hyphen, whole code when there is none", () => {
-    expect(warehouseOf("hn-a01-2-03")).toBe("HN");
-    expect(warehouseOf("HN-RCV01")).toBe("HN");
-    expect(warehouseOf("HN")).toBe("HN");
-  });
-
-  it("sameLocation ignores case and spaces but never matches empty", () => {
-    expect(sameLocation("hcm-a", " HCM-A ")).toBe(true);
-    expect(sameLocation("", "")).toBe(false);
-  });
-
-  it("sameWarehouse is judged only when both ends are filled in", () => {
-    expect(sameWarehouse("HCM-A", "")).toBe(true);
-    expect(sameWarehouse("HCM-A", "HCM-B")).toBe(true);
-    expect(sameWarehouse("HCM-A", "HN-A")).toBe(false);
+  it("normalizes a scanned LPN", () => {
+    expect(normalizeLpn("  lpn-1 ")).toBe("LPN-1");
   });
 });
 
-describe("stock rows", () => {
-  it("movable = onHand - reserved whatever the status, never negative", () => {
-    expect(movableQuantity({ onHand: 10, reserved: 4 })).toBe(6);
-    expect(movableQuantity({ onHand: 3, reserved: 5 })).toBe(0);
+describe("cartonProblem (docs 11 §4.1 bước 1)", () => {
+  it("a free carton in stock in the tab warehouse may be added", () => {
+    expect(cartonProblem(carton(), "HCM")).toBeNull();
   });
 
-  it("a row hidden during a count is not movable and reads as hidden (SCRUM-146)", () => {
-    const hidden = row({
-      onHand: undefined,
-      reserved: undefined,
-      available: undefined,
-      hiddenDuringCount: true,
-    });
-    expect(isCountHidden(hidden)).toBe(true);
-    expect(movableQuantity(hidden)).toBe(0);
-    // Even if a payload still carried numbers, the flag wins: the bin is under count.
-    expect(movableQuantity(row({ hiddenDuringCount: true }))).toBe(0);
-    expect(isCountHidden(row({}))).toBe(false);
+  it("BR-05: a carton held for an order is refused", () => {
+    expect(cartonProblem(carton({ reserved: 1 }), "HCM")).toBe(
+      MOVE_MESSAGES.held("LPN-20261111-000001"),
+    );
   });
 
-  it("finds the row a typed source points at, by location (any case) and lot", () => {
-    const rows = [
-      row({ lotNumber: "L1" }),
-      row({ lotNumber: "L2" }),
-      row({ locationCode: "HCM-B" }),
-    ];
-    expect(findSourceRow(rows, "hcm-a01-1-a", "L2")?.lotNumber).toBe("L2");
-    expect(findSourceRow(rows, "HCM-B", "")?.locationCode).toBe("HCM-B");
-    expect(findSourceRow(rows, "HCM-A01-1-A", "")).toBeUndefined();
-    expect(findSourceRow(undefined, "HCM-B", "")).toBeUndefined();
+  it("BR-04: only an IN_STOCK carton moves", () => {
+    expect(cartonProblem(carton({ status: "RECEIVING" }), "HCM")).toBe(
+      MOVE_MESSAGES.notInStock("LPN-20261111-000001", "RECEIVING"),
+    );
+  });
+
+  it("BR-01: a carton of another warehouse (or nowhere) is refused", () => {
+    const other = MOVE_MESSAGES.cartonOtherWarehouse("LPN-20261111-000001", "HCM");
+    expect(cartonProblem(carton({ locationCode: "HN-A01-1-A" }), "hcm")).toBe(other);
+    expect(cartonProblem(carton({ locationCode: null }), "HCM")).toBe(other);
   });
 });
 
-describe("destinationCodes", () => {
-  it("lists usable bins and areas only, unique and sorted; NON_STORAGE areas have no code", () => {
-    const layout: WarehouseLayout = {
-      shelves: [
-        {
-          levels: [
-            {
-              bins: [
-                { locationCode: "HCM-A01-1-B", usable: true },
-                { locationCode: "HCM-A01-1-A", usable: true },
-                { locationCode: "HCM-A01-1-C", usable: false },
-              ],
-            },
-          ],
-        },
-      ],
-      areas: [{ locationCode: "hcm-pack01", usable: true }, { usable: null }],
+describe("destinationProblem — một dòng của bảng lệnh", () => {
+  const row = toScanned(carton());
+  it("no destination yet is not an error to show, the row just cannot be sent", () => {
+    expect(destinationProblem(row, "  ", "HCM")).toBeNull();
+  });
+  it("BR-01: the destination must be in the tab warehouse", () => {
+    expect(destinationProblem(row, "hn-pack01", "hcm")).toBe(MOVE_MESSAGES.otherWarehouse("HCM"));
+  });
+  it("BR-01 + BE requireMovableBetween: not where the carton already is (422)", () => {
+    expect(destinationProblem(row, " hcm-a01-2-b", "HCM")).toBe(MOVE_MESSAGES.alreadyHere);
+  });
+  it("a usable code of the warehouse passes; an unverified carton only checks the warehouse", () => {
+    expect(destinationProblem(row, "HCM-PACK01", "HCM")).toBeNull();
+    const unverified: ScannedCarton = {
+      lpn: "LPN-3",
+      sku: null,
+      lotNumber: null,
+      onHand: null,
+      locationCode: null,
     };
-    expect(destinationCodes(layout)).toEqual(["HCM-A01-1-A", "HCM-A01-1-B", "HCM-PACK01"]);
+    expect(destinationProblem(unverified, "HCM-A01-2-B", "HCM")).toBeNull();
+  });
+});
+
+describe("moveGroups — một lệnh BE cho mỗi vị trí đích (docs 11 BR-07)", () => {
+  it("groups rows by normalized destination, in the order first seen; rows without one are left out", () => {
+    const rows = ["L1", "L2", "L3", "L4"].map((lpn) => toScanned(carton({ lpn })));
+    expect(
+      moveGroups(rows, { L1: "hcm-pack01", L2: "HCM-A02-1-A", L3: " HCM-PACK01 ", L4: "" }),
+    ).toEqual([
+      { toLocation: "HCM-PACK01", lpns: ["L1", "L3"] },
+      { toLocation: "HCM-A02-1-A", lpns: ["L2"] },
+    ]);
+  });
+});
+
+describe("destinationCodes (docs 11 §4.1 bước 2)", () => {
+  const layout: WarehouseLayout = {
+    shelves: [
+      {
+        levels: [
+          {
+            bins: [
+              { locationCode: "hcm-a01-1-b", usable: true },
+              { locationCode: "HCM-A01-1-C", usable: false },
+              { locationCode: "HCM-A01-2-B", usable: true },
+            ],
+          },
+        ],
+      },
+    ],
+    areas: [
+      { locationCode: "HCM-PACK01", usable: true, type: "PACKING" },
+      // BR-09: khu tập kết không phải đích chuyển tay
+      { locationCode: "HCM-STG01", usable: true, type: "STAGING" },
+      { locationCode: null, usable: null },
+    ],
+  };
+
+  it("usable bins and areas, without STAGING, sorted", () => {
+    expect(destinationCodes(layout)).toEqual(["HCM-A01-1-B", "HCM-A01-2-B", "HCM-PACK01"]);
+  });
+
+  it("leaves out the current location of the chosen cartons", () => {
+    expect(destinationCodes(layout, ["hcm-a01-2-b"])).toEqual(["HCM-A01-1-B", "HCM-PACK01"]);
+  });
+
+  it("no layout → no suggestions", () => {
     expect(destinationCodes(undefined)).toEqual([]);
+  });
+});
+
+describe("bin suggestions (BE #412)", () => {
+  it("asks with normalized, deduped, sorted LPNs — remove + re-add is the same question", () => {
+    expect(suggestionLpns([" lpn-2", "LPN-1", "lpn-2", ""])).toEqual(["LPN-1", "LPN-2"]);
+  });
+
+  it("rows use the putaway reason labels; null free room stays null (unlimited)", () => {
+    expect(
+      suggestionItems([
+        {
+          locationCode: "HCM-A01-2-B",
+          reason: "SAME_SKU",
+          freeVolumeM3: 0.1234,
+          freeWeightKg: 12.25,
+        },
+        {
+          locationCode: "HCM-A01-3-A",
+          reason: "OTHER_SKU",
+          freeVolumeM3: null,
+          freeWeightKg: null,
+        },
+      ]),
+    ).toEqual([
+      {
+        locationCode: "HCM-A01-2-B",
+        reason: PUTAWAY_DETAIL_LABELS.reason.SAME_SKU,
+        freeVolume: "0,123 m³",
+        freeWeight: "12,3 kg",
+      },
+      {
+        locationCode: "HCM-A01-3-A",
+        reason: PUTAWAY_DETAIL_LABELS.reason.OTHER_SKU,
+        freeVolume: null,
+        freeWeight: null,
+      },
+    ]);
   });
 });

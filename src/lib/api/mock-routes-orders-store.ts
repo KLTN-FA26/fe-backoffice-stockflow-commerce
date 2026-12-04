@@ -13,14 +13,23 @@
  * GÁN THUỘC TÍNH cho đơn có sẵn theo quy tắc, không thêm bản ghi đơn mới.
  */
 
-import type { AxiosRequestConfig } from "axios";
+import { endOfDays, RETURN_WINDOW_DAYS } from "@/lib/domain/order-completion";
+
+import { resetCancellationRequestMockStore } from "./mock-order-cancellation-requests";
+import { openCompletionHoldOf, resetCompletionHoldMockStore } from "./mock-order-completion-holds";
+import { resetDeliveryScheduleMockStore } from "./mock-order-delivery-schedule";
+import { chosenShippingOf, resetShippingWarehouseMockStore } from "./mock-order-shipping-warehouse";
+
 import type { Order, OrderLine, OrderManagementStatus } from "@/lib/mock-data";
+import type { AxiosRequestConfig } from "axios";
 
 /** BE `order/api/OrderStatus.java` — 19 trạng thái (BE PR #133). */
 export type BeOrderStatus =
   | "DRAFT"
+  | "PENDING_CONTRACT"
   | "PENDING_PAYMENT"
   | "CONFIRMED"
+  | "AWAITING_STOCK"
   | "IN_PRODUCTION"
   | "READY_TO_FULFILL"
   | "PICKING"
@@ -80,8 +89,8 @@ export const MOCK_TO_BACKEND_STATUS: Record<OrderManagementStatus, BeOrderStatus
 
 /**
  * BE `OrderStatus#canTransitionTo(CANCELLED)` (PR #133): DRAFT, PENDING_PAYMENT, CONFIRMED,
- * IN_PRODUCTION, READY_TO_FULFILL, PICKING, ON_HOLD. PACKED trở đi đi luồng trả hàng (BR-ORD-004);
- * ngoài ra `Order#requireNotPacked` chặn cả đơn ON_HOLD đã từng đóng gói (`packedAt`).
+ * IN_PRODUCTION, READY_TO_FULFILL, PICKING, PACKED, ON_HOLD. Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe
+ * (`loadingStarted`), kể cả đã đóng gói xong.
  */
 export const CANCELLABLE_STATUSES: readonly BeOrderStatus[] = [
   "DRAFT",
@@ -90,6 +99,7 @@ export const CANCELLABLE_STATUSES: readonly BeOrderStatus[] = [
   "IN_PRODUCTION",
   "READY_TO_FULFILL",
   "PICKING",
+  "PACKED",
   "ON_HOLD",
 ];
 
@@ -116,7 +126,7 @@ const STOCK_HOLDING_STATUSES: readonly BeOrderStatus[] = [
 ];
 
 /** Trạng thái sau release (BE `Order#release` gán `warehouseId`) — đơn mock đã có kho xử lý. */
-const RELEASED_STATUSES: readonly BeOrderStatus[] = [
+export const RELEASED_STATUSES: readonly BeOrderStatus[] = [
   "IN_PRODUCTION",
   "READY_TO_FULFILL",
   "PICKING",
@@ -178,8 +188,10 @@ export const STATUS_FILTER_ALIAS: Readonly<Record<string, readonly BeOrderStatus
 /** Đủ 19 giá trị BE — giá trị lọc `status` hợp lệ (ngoài hai bí danh trên). */
 export const BE_ORDER_STATUSES: readonly BeOrderStatus[] = [
   "DRAFT",
+  "PENDING_CONTRACT",
   "PENDING_PAYMENT",
   "CONFIRMED",
+  "AWAITING_STOCK",
   "IN_PRODUCTION",
   "READY_TO_FULFILL",
   "PICKING",
@@ -392,24 +404,13 @@ interface MockOrderState {
   allowPartialShipment?: boolean;
   /** Quyết định giao một phần, cũ nhất trước (BE `order_partial_shipment_decision`). */
   decisions: MockPartialDecision[];
-  /** Hình thức giao (BE PR #157); chưa đặt = PARCEL (mặc định BE). */
-  deliveryMode?: MockDeliveryMode;
+  /** Các lần đóng phần còn lại, cũ nhất trước (BE `order_remainder_closure`) — ghi cả khi trạng thái đơn không đổi. */
+  closures: MockRemainderClosure[];
   /**
    * Cách thu phần còn lại của đơn CỌC (BE PR #150); chỉ đặt qua `setMockOrderBalancePolicy` — đặt cách thu cũng biến
    * đơn thành đơn cọc. Chưa đặt = BEFORE_DELIVERY.
    */
   balancePolicy?: "BEFORE_DELIVERY" | "ON_DELIVERY" | "ON_CREDIT";
-  /** Các lần đổi hình thức giao, cũ nhất trước (BE `order_delivery_mode_change`). */
-  deliveryModeChanges: MockDeliveryModeChange[];
-}
-
-export type MockDeliveryMode = "PARCEL" | "FULL_TRUCKLOAD";
-
-export interface MockDeliveryModeChange {
-  mode: MockDeliveryMode;
-  previousMode: MockDeliveryMode;
-  note: string | null;
-  changedAt: string;
 }
 
 export interface MockPartialDecision {
@@ -418,11 +419,36 @@ export interface MockPartialDecision {
   decidedAt: string;
 }
 
+export interface MockRemainderClosure {
+  reasonCode: string;
+  note: string | null;
+  closedAt: string;
+}
+
 const states = new Map<string, MockOrderState>();
+
+/**
+ * Mã + tên kho theo id (issue #286: BE kèm `warehouseCode` / `warehouseName` cạnh `warehouseId`). `toOrderResponse` chạy
+ * đồng bộ nên danh mục kho được ghi nhớ khi `findOrder` nạp mock-data; chưa nạp → bỏ field (như BE cũ).
+ */
+const warehouseRefs = new Map<string, { warehouseCode: string; warehouseName: string }>();
+
+function rememberWarehouses(
+  list: readonly { warehouseId: string; code: string; name: string }[],
+): void {
+  if (warehouseRefs.size > 0) return;
+  for (const w of list)
+    warehouseRefs.set(w.warehouseId, { warehouseCode: w.code, warehouseName: w.name });
+}
 
 /** Xoá MỌI trạng thái phiên (vòng đời, công nợ, release, huỷ, lịch sử) — test gọi giữa các ca. */
 export function resetOrderMockStore(): void {
   states.clear();
+  // Yêu cầu huỷ + lịch sử dời cửa sổ gắn với đơn: xoá cùng trạng thái đơn
+  resetCancellationRequestMockStore();
+  resetDeliveryScheduleMockStore();
+  resetCompletionHoldMockStore();
+  resetShippingWarehouseMockStore();
 }
 
 function stateById(orderId: string): MockOrderState {
@@ -434,7 +460,7 @@ function stateById(orderId: string): MockOrderState {
       closedUnits: {},
       history: [],
       decisions: [],
-      deliveryModeChanges: [],
+      closures: [],
     };
     states.set(orderId, state);
   }
@@ -514,18 +540,6 @@ export function setMockOrderBalancePolicy(
 }
 
 /**
- * BE `ck_order_ftl_no_cod` (PR #157): "COD" = đơn CỌC có cách thu phần còn lại ON_DELIVERY (thu khi giao). Phương thức
- * thanh toán "COD" của mock-data KHÔNG tính — đó là cách khách trả, không phải cách thu phần còn lại.
- */
-export function isCodDeposit(order: Order): boolean {
-  const state = stateOf(order);
-  return (
-    paymentTermOf(order) === "DEPOSIT" &&
-    (state.balancePolicy ?? "BEFORE_DELIVERY") === "ON_DELIVERY"
-  );
-}
-
-/**
  * BE backfill (V20261022000400): `allow_partial_shipment = true` chỉ cho đơn đã đang giao từng phần; còn lại
  * false cho tới khi Sales bật.
  */
@@ -568,27 +582,6 @@ export function packedOnlyAheadOfPrints(order: Order): boolean {
   );
 }
 
-/** BE `Order#deliveryModeLocked` (PR #157): các trạng thái còn đổi được hình thức giao, tới khi bắt đầu đóng gói. */
-const DELIVERY_MODE_OPEN_STATUSES: readonly BeOrderStatus[] = [
-  "DRAFT",
-  "PENDING_PAYMENT",
-  "CONFIRMED",
-  "IN_PRODUCTION",
-  "READY_TO_FULFILL",
-  "PICKING",
-];
-
-/**
- * Khoá khi đã đóng gói xong (`packedAt`) hoặc trạng thái hiệu lực (trước khi giữ, với ON_HOLD) đã qua đóng gói / huỷ
- * / đóng; mở với giữ công nợ (không có trạng thái để quay về). Mock không biết kiện đầu tiên đã mở chưa (BE
- * `packing_started_at`), nên PICKING vẫn mở.
- */
-export function isDeliveryModeLocked(status: BeOrderStatus, state: MockOrderState): boolean {
-  if (state.packedAt !== undefined) return true;
-  const effective = status === "ON_HOLD" ? state.statusBeforeHold : status;
-  return effective !== undefined && !DELIVERY_MODE_OPEN_STATUSES.includes(effective);
-}
-
 /**
  * Đếm số lần mock huỷ đơn (tăng dần, không reset) — mock xuất kho chỉ đồng bộ task khi số này đổi.
  * Đếm ở `moveTo` vì mọi đường huỷ (huỷ admin, từ chối công nợ, `setMockOrderStatus`) đều đi qua đây.
@@ -622,36 +615,11 @@ export async function backendOrderStatusOf(orderId: string): Promise<BeOrderStat
 }
 
 /**
- * Mock xuất kho đổi trạng thái đơn như BE (READY_TO_FULFILL → PICKING → PACKED; kiểm tra lại thiết kế
- * đạt thì gỡ giữ DESIGN_MISMATCH thẳng sang PACKED). Đồng bộ (không có `Order`) — seed vẫn áp sau đó
+ * Mock xuất kho đổi trạng thái đơn như BE (READY_TO_FULFILL → PICKING → PACKED). Đồng bộ (không có `Order`) — seed vẫn áp sau đó
  * cho các field phiên chưa đổi.
  */
 export function setMockOrderStatus(orderId: string, status: BeOrderStatus): void {
   moveTo(stateById(orderId), status, null);
-}
-
-/**
- * Mock xuất kho giữ đơn do lệch checksum thiết kế (BE `HoldReason.DESIGN_MISMATCH`): nhớ trạng thái
- * đang làm để kiểm tra lại đạt thì quay về. Đơn đã ON_HOLD thì không đổi (BE `mayBePutOnHold` false).
- */
-export async function putMockOrderOnDesignHold(orderId: string): Promise<void> {
-  const order = await findOrder(orderId);
-  if (!order) return;
-  const state = stateOf(order);
-  const before = backendStatus(order);
-  if (before === "ON_HOLD") return;
-  moveTo(state, "ON_HOLD", "DESIGN_MISMATCH");
-  state.holdReason = "DESIGN_MISMATCH";
-  state.statusBeforeHold = before;
-  state.holdNote = undefined;
-}
-
-/**
- * Mock kiểm tra lại thiết kế khớp: gỡ giữ DESIGN_MISMATCH, đơn về đúng bước đang làm trước khi bị giữ
- * (BE `OrderService.resolveDesignHold`) — KHÔNG sang PACKED, người đóng gói hoàn tất lại (BE PR #136).
- */
-export function resolveMockDesignHold(orderId: string): void {
-  setMockOrderStatus(orderId, stateById(orderId).statusBeforeHold ?? "PICKING");
 }
 
 /**
@@ -693,11 +661,11 @@ export function holdOf(
 }
 
 /**
- * Đơn đang chờ quyết định công nợ: BE `Order#requireCreditHold` (ON_HOLD + phương thức CREDIT) VÀ
- * `CreditHoldService#decide` (hồ sơ giữ có lý do CREDIT). Đơn công nợ bị giữ vì lý do khác KHÔNG phải.
+ * Đơn đang chờ quyết định công nợ: BE `Order#requireCreditHold` (ON_HOLD + lý do giữ CREDIT) VÀ
+ * `CreditHoldService#decide` (hồ sơ giữ có lý do CREDIT). Từ 4B-10 không còn xét phương thức thanh toán.
  */
 export function isCreditHold(order: Order): boolean {
-  return holdOf(order)?.reason === "CREDIT" && paymentTermOf(order) === "CREDIT";
+  return holdOf(order)?.reason === "CREDIT";
 }
 
 /**
@@ -718,6 +686,76 @@ export function wasPacked(order: Order): boolean {
 
 export function shipmentsOf(order: Order): readonly MockShipment[] {
   return stateOf(order).shipments;
+}
+
+/**
+ * Đơn đã có lần giao tới khách (BE `OrderCompletionHolds.hold`: `deliveredAt` có, hoặc một lô DELIVERED) — cùng nguồn
+ * với `deliveredAt` / `shipments` của câu trả lời đơn mock.
+ */
+export function deliveredSomething(order: Order): boolean {
+  const state = stateOf(order);
+  const deliveredAt = state.deliveredAt ?? order.deliveredAt;
+  return !!deliveredAt || state.shipments.some((shipment) => shipment.status === "DELIVERED");
+}
+
+/** BE `OrderCompletionHolds.PAST_COMPLETION`: đơn không bao giờ tự hoàn tất / đóng nữa. */
+const PAST_COMPLETION: readonly BeOrderStatus[] = ["COMPLETED", "CLOSED", "CANCELLED"];
+
+/**
+ * Như BE `Order.completionHoldable` (settlement 9e98660b, audit r2 lifecycle M-4) trên dữ liệu mock: chưa qua hoàn tất, đã
+ * giao gì đó để xác minh, chưa từng hoàn tất, và chưa đang giữ. Một luật cho cờ trên chi tiết đơn VÀ route giữ hoàn tất.
+ */
+export function completionHoldableInMock(order: Order): boolean {
+  return (
+    !PAST_COMPLETION.includes(backendStatus(order)) &&
+    deliveredSomething(order) &&
+    !order.completedAt &&
+    !openCompletionHoldOf(order.orderId)
+  );
+}
+
+/**
+ * Khối điều kiện của BE (`settlementReadiness`, F-1) — bản mock thu gọn: null khi chưa giao gì và không ở nhánh hoàn tiền
+ * (BE `SettlementReadiness.view`); nhánh theo trạng thái; điều kiện chặn mock tính được: hạn đổi trả (mặc định 7 ngày từ
+ * ngày giao), còn nợ (đã trả < tổng), đang giữ hoàn tất. Mock không tính hoá đơn / hoàn tiền / trả hàng.
+ */
+function mockSettlementReadiness(order: Order, status: BeOrderStatus) {
+  const refundBranch = status === "REFUNDED" || status === "PARTIALLY_REFUNDED";
+  if (!deliveredSomething(order) && !refundBranch) return null;
+  const branch =
+    status === "DELIVERED" || status === "RETURN_REQUESTED"
+      ? "COMPLETION"
+      : refundBranch
+        ? "REFUND_CLOSE"
+        : "NONE";
+  const deliveredAt = stateOf(order).deliveredAt ?? order.deliveredAt ?? null;
+  const windowEnds = deliveredAt ? endOfDays(deliveredAt, RETURN_WINDOW_DAYS).toISOString() : null;
+  const held = !!openCompletionHoldOf(order.orderId);
+  const owing = order.amountPaid < order.grandTotal;
+  const blockers = [
+    ...(branch !== "NONE" && windowEnds && Date.parse(windowEnds) > Date.now()
+      ? ["RETURN_WINDOW_OPEN"]
+      : []),
+    ...(owing ? ["OWING"] : []),
+    ...(held ? ["COMPLETION_HELD"] : []),
+  ];
+  return {
+    branch,
+    returnWindowDays: RETURN_WINDOW_DAYS,
+    returnWindowEndsAt: windowEnds,
+    owing,
+    openReturn: false,
+    uninvoicedShipmentIds: [],
+    shippingFeeUninvoiced: false,
+    refundOutstanding: false,
+    completionHeld: held,
+    returnAdjustmentUnissued: false,
+    deliveryReductionUnissued: false,
+    completesAt: branch === "COMPLETION" ? windowEnds : null,
+    closesAt: null,
+    blockers,
+    completionHoldable: completionHoldableInMock(order),
+  };
 }
 
 /** Lịch sử phát sinh trong phiên, `from` nối tiếp từ trạng thái seed; bỏ bước không đổi trạng thái. */
@@ -881,6 +919,7 @@ export function closeRemainder(order: Order, reasonCode: string, note: string | 
     if (left > 0) state.closedUnits[line.lineId] = (state.closedUnits[line.lineId] ?? 0) + left;
   }
   const reason = `REMAINDER_CLOSED_${reasonCode}${note ? `: ${note}` : ""}`;
+  state.closures.push({ reasonCode, note, closedAt: new Date().toISOString() });
   followShipments(order, state, "CLOSED", reason);
 }
 
@@ -950,6 +989,7 @@ export function toOrderResponse(order: Order) {
     orderId: order.orderId,
     orderNumber: order.orderNumber,
     customerId: order.customerId ? mockCustomerUuid(order.customerId) : null,
+    signingInstallmentsPaid: termsMet(order),
     status,
     totalAmount: order.grandTotal,
     currency: order.currency,
@@ -970,6 +1010,8 @@ export function toOrderResponse(order: Order) {
       cancelledQuantity: state.closedUnits[line.lineId] ?? 0,
     })),
     placedAt: order.placedAt,
+    // WF-05 Q-12 (BE 6bbfa15b): phiên bản khoá lạc quan — mock tăng theo mỗi bước ghi của phiên (lịch sử phiên)
+    version: state.history.length,
     createdBy: order.createdById ?? null,
     lastModifiedAt: null,
     lastModifiedBy: null,
@@ -991,6 +1033,10 @@ export function toOrderResponse(order: Order) {
     billingAddress: null,
     paymentTerm: term,
     warehouseId,
+    warehouseCode: warehouseId ? (warehouseRefs.get(warehouseId)?.warehouseCode ?? null) : null,
+    warehouseName: warehouseId ? (warehouseRefs.get(warehouseId)?.warehouseName ?? null) : null,
+    // Soát luồng L1: kho Sale đã chọn (store kho xuất); đơn mock-data đã qua release mang sẵn kho xử lý
+    ...shippingWarehouseOf(order, warehouseId),
     releasedAt: state.releasedAt ?? null,
     paidAmount: order.amountPaid,
     depositRequired: depositRequiredOf(order, state, term),
@@ -1012,12 +1058,15 @@ export function toOrderResponse(order: Order) {
       : null,
     holdNote: hold ? (state.holdNote ?? null) : null,
     packedAt: state.packedAt ?? null,
+    // BE V20261113000700: đơn đã đóng gói trước trạm kiểm thùng mang mốc đó làm thùng dán nhãn đầu tiên (docs 08 BR-04)
+    firstLabeledAt: state.packedAt ?? null,
     shippedAt: state.shippedAt ?? order.shippedAt ?? null,
     deliveredAt: state.deliveredAt ?? order.deliveredAt ?? null,
     deliveryFailureReason:
       status === "DELIVERY_FAILED" ? (state.deliveryFailureReason ?? null) : null,
     completedAt: order.completedAt ?? null,
     closedAt: null,
+    settlementReadiness: mockSettlementReadiness(order, status),
     // ASSUMPTION (mock-only): mock không ghi công nợ theo lô giao → billedAmount 0 (BE bắt đầu từ 0)
     billedAmount: 0,
     effectiveTotal,
@@ -1040,8 +1089,17 @@ export function toOrderResponse(order: Order) {
     amountDueOnDelivery: 0,
     allowPartialShipment: allowsPartialShipment(order),
     printLinesReady: printLinesReady(order, status, state),
-    deliveryMode: state.deliveryMode ?? "PARCEL",
-    deliveryModeLocked: isDeliveryModeLocked(status, state),
+  };
+}
+
+/** BE `OrderResponse.shippingWarehouse*` (BE-API L1). */
+function shippingWarehouseOf(order: Order, releasedWarehouseId: string | null) {
+  const id = chosenShippingOf(order.orderId)?.warehouseId ?? releasedWarehouseId;
+  const ref = id ? warehouseRefs.get(id) : undefined;
+  return {
+    shippingWarehouseId: id,
+    shippingWarehouseCode: ref?.warehouseCode ?? null,
+    shippingWarehouseName: ref?.warehouseName ?? null,
   };
 }
 
@@ -1107,6 +1165,7 @@ export function bodyString(body: Record<string, unknown>, key: string): string {
 }
 
 export async function findOrder(id: string): Promise<Order | undefined> {
-  const { orders } = await import("@/lib/mock-data");
+  const { orders, warehouses } = await import("@/lib/mock-data");
+  rememberWarehouses(warehouses);
   return orders.find((o) => o.orderId === id);
 }

@@ -1,49 +1,66 @@
 "use client";
 
-import { cn } from "cn";
 import {
-  ArrowRightLeft,
-  Building2,
-  BellRing,
+  Activity,
+  ArrowLeftRight,
+  BadgeDollarSign,
+  Ban,
+  Banknote,
   Boxes,
+  Building2,
+  CalendarCheck,
   CalendarClock,
+  Camera,
+  ChartColumn,
+  ClipboardCheck,
   ClipboardList,
   Factory,
-  Database,
-  FileBox,
+  FileInput,
   FileSignature,
+  FileSpreadsheet,
   FileText,
   FlaskConical,
   FolderTree,
+  Gauge,
+  HandCoins,
+  Handshake,
   History as HistoryIcon,
+  Landmark,
   LayoutDashboard,
-  Lightbulb,
   ListChecks,
   Map as MapIcon,
   MapPin,
-  Move,
+  MessageCircleQuestion,
+  MessageSquareText,
+  MessagesSquare,
   Package,
-  PackageCheck,
   PackageOpen,
   PackagePlus,
+  PackageX,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
-  Receipt,
-  Search as SearchIcon,
-  ShieldCheck,
+  PenTool,
+  ReceiptText,
+  ScanBarcode,
+  Settings,
+  Settings2,
   ShieldAlert,
-  UserCog,
-  ShoppingBag,
-  ShoppingCart,
+  ShieldCheck,
   SlidersHorizontal,
-  SquareKanban,
+  TableProperties,
+  Tag,
   Tags,
+  ThumbsDown,
   Truck,
   TruckElectric,
   Undo2,
-  Users,
+  UserCog,
+  UserPlus,
+  UserRoundSearch,
+  UsersRound,
   Warehouse as WarehouseIcon,
+  Waypoints,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,50 +69,119 @@ import { useMemo, useState } from "react";
 import {
   ADMIN_ROUTES,
   ATTRIBUTE_PERMISSIONS,
-  CUSTOMER_PERMISSIONS,
+  BRAND,
+  CANCELLATION_REQUEST_LABELS,
+  CANCELLATION_REQUEST_PERMISSIONS,
+  CARTON_LIST_LABELS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
+  CHAT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
   CUSTOMER_PRICE_UI_LABELS,
-  FULFILLMENT_PACKAGE_PERMISSIONS,
-  FULFILLMENT_PICK_PERMISSIONS,
-  FULFILLMENT_PICKING_PERMISSIONS,
+  DELIVERY_FAILURE_LABELS,
+  DESIGN_PERMISSIONS,
+  DESIGN_QUOTE_REQUEST_LABELS,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
-  INVENTORY_OVERVIEW_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   LOAD_ESTIMATE_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
   LOAD_PLAN_PRINT_LABELS,
+  NAV_GROUP_LABELS,
   ORDER_PERMISSIONS,
-  PO_PERMISSIONS,
+  PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
+  PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
-  SAMPLE_REQUEST_PERMISSIONS,
-  PUT_BACK_LABELS,
+  REDELIVERY_REFUND_LABELS,
+  SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
-  SUPPLIER_PERMISSIONS,
-  TRANSFER_PERMISSIONS,
+  STANDARD_PRICE_PERMISSIONS,
+  STANDARD_PRICE_UI_LABELS,
+  STOCK_PACKAGE_PERMISSIONS,
   TRIAL_LABELS,
   UI_LABELS,
   VEHICLE_TYPE_PERMISSIONS,
-  WAREHOUSE_LOCATION_PERMISSIONS,
+  WAREHOUSE_CAPACITY_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
+import {
+  BANK_TRANSACTION_LABELS,
+  BANK_TRANSACTION_PERMISSIONS,
+  BANK_TRANSACTION_ROUTES,
+} from "@/constants/bank-transaction";
+import { CONTRACT_ESIGN_LABELS, CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
+import {
+  CREDIT_REQUEST_LABELS,
+  CREDIT_REQUEST_PERMISSIONS,
+  CREDIT_REQUEST_ROUTES,
+} from "@/constants/credit-request";
+import {
+  EINVOICE_PERMISSIONS,
+  EINVOICE_ROUTES,
+  EINVOICE_SETTINGS_PERMISSIONS,
+} from "@/constants/einvoice";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
-
-import { NotificationBell } from "@/features/notification";
-import { warehouseBreadcrumbTail } from "@/features/warehouse-map/components/workspace/WarehouseCrumb";
-import { WarehouseNavPanel } from "@/features/warehouse-map/components/workspace/WarehouseNavPanel";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
+import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
+import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
+import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
+import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
+import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
+import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
+  PAYMENT_REFUND_PERMISSIONS,
+  PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
+import {
+  CONSOLIDATION_SETTING_PERMISSIONS,
+  EINVOICE_SCOPE_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_PNL_PERMISSIONS,
+  LOT_TRACE_PERMISSIONS,
+  PAYMENT_SCHEDULE_PERMISSIONS,
+  PRODUCT_TAXONOMY_PERMISSIONS,
+  SALES_CONTRACT_PERMISSIONS,
+  STOCK_SUMMARY_PERMISSIONS,
+  VARIANT_PERMISSIONS,
+} from "@/constants/permissions";
+import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
+import { QUARANTINE_LABELS } from "@/constants/quarantine";
+import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
+import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
+import {
+  OWNER_CHANGE_REQUEST_PERMISSIONS,
+  SALES_LEAD_PERMISSIONS,
+  SALES_ROUTES,
+  SALES_WORKLOAD_PERMISSIONS,
+  STAFF_COVER_PERMISSIONS,
+} from "@/constants/sales-owner";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
-import { invoices, purchaseOrders, putawayTasks } from "@/lib/mock-data";
-import { useIsMock } from "@/providers/app-providers";
 
-import { SearchBar } from "@/components/shared/SearchBar";
+import { useStaffChatBadge } from "@/features/chat";
+import { NotificationBell } from "@/features/notification";
+import { warehouseBreadcrumbTail } from "@/features/warehouse-map/components/workspace/WarehouseCrumb";
+import { WarehouseNavPanel } from "@/features/warehouse-map/components/workspace/WarehouseNavPanel";
+import { WarehouseSwitcher } from "@/features/warehouse-map/components/workspace/WarehouseSwitcher";
+import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/workspace/workspace-pages";
+import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace/WorkspaceEntry";
+
+import { notificationItemAction } from "@/components/backoffice/notification-item-action";
+import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
+import { Logo } from "@/components/shared/Logo";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -108,42 +194,27 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
+import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
+import { useAssistantUi } from "@/providers/assistant-ui";
 
+import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
-import type { PermissionCode } from "@/lib/auth/me-permissions";
-/* -------------------------------------------------------------------------- */
-/*  Warning dot counts — computed from mock data (mock mode only: the BE has */
-/*  no cross-module "needs attention" counts, so real mode shows no badge)    */
-/* -------------------------------------------------------------------------- */
-
-const WARNING_STATUSES: Record<string, string[]> = {
-  "/admin/purchase-orders": ["Pending Approval"],
-  "/admin/invoices": ["Exception", "Disputed"],
-  "/admin/putaway": ["On Hold"],
-};
-
-function computeWarningCounts(): Record<string, number> {
-  const counts: Record<string, number> = {};
-  counts["/admin/purchase-orders"] = purchaseOrders.filter((po) =>
-    WARNING_STATUSES["/admin/purchase-orders"]!.includes(po.status),
-  ).length;
-  counts["/admin/invoices"] = invoices.filter((inv) =>
-    WARNING_STATUSES["/admin/invoices"]!.includes(inv.status),
-  ).length;
-  counts["/admin/putaway"] = putawayTasks.filter((pt) =>
-    WARNING_STATUSES["/admin/putaway"]!.includes(pt.status),
-  ).length;
-  return counts;
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Sidebar nav config                                                       */
 /* -------------------------------------------------------------------------- */
 
 export interface NavItem {
+  /**
+   * Id ổn định của mục trong danh mục (HOP-DONG-API-1 §E1) — hồ sơ công việc xếp nhóm, đổi nhãn và ẩn mục theo id
+   * (href không duy nhất: "Đơn hàng" có hai bản). Không đổi id đã phát hành.
+   */
+  id: string;
   label: string;
   href: string;
   icon: LucideIcon;
@@ -151,10 +222,25 @@ export interface NavItem {
   permission?: PermissionCode;
   /** Thấy menu khi có ít nhất một mã trong danh sách (màn mở bằng nhiều quyền khác nhau). */
   anyPermission?: readonly PermissionCode[];
-  /** Màn chỉ chạy được trên mock (BE chưa có API) — ẩn khi nối BE thật. */
-  mockOnly?: boolean;
+  /**
+   * Thấy menu khi có ĐỦ mọi mã này (thêm vào `permission`): cổng trang đòi nhiều mã — thiếu một mã thì mục dẫn tới trang
+   * "không có quyền", nên ẩn luôn (SOAT-BO1 Q2 / BO1-7).
+   */
+  allPermissions?: readonly PermissionCode[];
+  /**
+   * Ẩn mục khi người dùng CÓ mã này — mục được đặt ở nhóm khác cho họ (vd "Đơn hàng" của Sale nằm ở "Bán hàng", L-6),
+   * để một trang không hiện hai lần trong menu và nhóm đang mở luôn là nhóm của vai trò.
+   */
+  unlessPermission?: PermissionCode;
   /** Breadcrumb riêng cho các đoạn URL sau `href` (vd `[kho ⇅] / Bản đồ kho`) thay cách đọc id mặc định. */
-  breadcrumbTail?: (rest: readonly string[]) => BreadcrumbItem[];
+  breadcrumbTail?: (
+    rest: readonly string[],
+    labelFor: (id: string) => string | undefined,
+  ) => BreadcrumbItem[];
+  /** Route anh em chia chung mục menu này (vd tab "Dự án"): sáng menu và breadcrumb theo mục. */
+  matchPrefixes?: readonly string[];
+  /** Mục của trợ lý AI: chỉ hiện khi bật cờ `ASSISTANT_UI` (kế hoạch v2 §3 "Cờ tính năng"). Không khai báo = như cũ. */
+  assistantOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -162,167 +248,346 @@ export interface NavGroup {
   title: string;
   icon: LucideIcon;
   items: NavItem[];
-  /** Màn con riêng thay danh sách item mặc định (vd tab "Kho & bản đồ": chọn kho → trang của kho). */
+  /** Màn con riêng thay danh sách item mặc định (vd tab "Kho": chọn kho → trang của kho). */
   panel?: ComponentType;
+  /** Phần tên ở dòng tiêu đề màn con, cạnh nút quay lại (vd tab "Kho": ô đổi kho). Vắng → `title` nằm trong nút quay lại. */
+  panelTitle?: ComponentType;
   /** Bấm item cha thì đi thẳng tới trang này (thay vì chỉ mở màn con). */
   href?: string;
 }
 
 export const NAV_GROUPS: NavGroup[] = [
+  // Thứ tự theo luồng end-to-end của docs 00 §4: sản phẩm → khách → thiết kế → bán → đơn → sản xuất → nhập → kho → giao → thu tiền
   {
-    title: "Tổng quan",
+    title: NAV_GROUP_LABELS.overview,
     icon: LayoutDashboard,
-    items: [{ label: "Tổng quan", href: "/admin", icon: LayoutDashboard }],
+    items: [
+      // Trang chủ back-office = danh sách việc cần làm của người đăng nhập (§E2) — nhãn "Việc của bạn"
+      { id: "home", label: NAV_ITEM_LABELS.home, href: ADMIN_ROUTES.home, icon: LayoutDashboard },
+    ],
   },
   {
-    title: "Master data",
-    icon: Database,
+    // Dữ liệu sản phẩm (docs 01)
+    title: NAV_GROUP_LABELS.product,
+    icon: Package,
     items: [
       {
-        label: "Sản phẩm & SKU",
-        href: "/admin/products",
-        icon: Package,
+        id: "taxonomy",
+        label: "Thương hiệu & danh mục",
+        href: ADMIN_ROUTES.taxonomy.list,
+        icon: FolderTree,
+        // Trang đọc bằng product-products; tạo / sửa thương hiệu, danh mục là `product-taxonomy:*` (BE
+        // ProductTaxonomyController, §B1) — người chỉ xem cây (Sale) không cần mục này. BE kiểm lại từng lệnh.
         permission: PRODUCT_PERMISSIONS.viewPage,
+        anyPermission: [PRODUCT_TAXONOMY_PERMISSIONS.create, PRODUCT_TAXONOMY_PERMISSIONS.update],
       },
       {
+        id: "attributes",
         label: "Từ điển thuộc tính",
         href: ADMIN_ROUTES.attributes,
         icon: Palette,
         permission: ATTRIBUTE_PERMISSIONS.viewPage,
       },
       {
-        label: "Thương hiệu & danh mục",
-        href: ADMIN_ROUTES.taxonomy.list,
-        icon: FolderTree,
-        // BE gate mọi endpoint /brands, /categories bằng product-products (ProductTaxonomyController)
+        id: "products",
+        label: "Sản phẩm & SKU",
+        href: ADMIN_ROUTES.products.list,
+        icon: Package,
         permission: PRODUCT_PERMISSIONS.viewPage,
       },
       {
-        label: "Nhà cung cấp",
-        href: "/admin/suppliers",
-        icon: Users,
-        permission: SUPPLIER_PERMISSIONS.viewPage,
+        // Quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1); BE `GET /variants` cần product-variants:READ.
+        id: "variants",
+        label: "Quy cách",
+        href: ADMIN_ROUTES.variants,
+        icon: Boxes,
+        permission: VARIANT_PERMISSIONS.read,
+      },
+    ],
+  },
+  {
+    // Khách hàng (CRM): khách (18), Sale phụ trách khách, chat (16)
+    title: NAV_GROUP_LABELS.crm,
+    icon: Building2,
+    items: [
+      {
+        id: "leads",
+        label: SALES_OWNER_LABELS.nav.leads,
+        href: SALES_ROUTES.leads,
+        icon: UserPlus,
+        permission: SALES_LEAD_PERMISSIONS.read,
       },
       {
+        id: "customers",
+        label: "Khách hàng",
+        href: ADMIN_ROUTES.customers.list,
+        icon: Building2,
+        permission: CUSTOMER_PERMISSIONS.viewPage,
+      },
+      // Sale phụ trách khách (sales-owner): các resource mới không có VIEW_PAGE → gate bằng READ của hợp đồng
+      {
+        // Chỉ quản lý (`sales-workload:READ`: SALES_MANAGER, SYSTEM_ADMIN)
+        id: "assignment",
+        label: SALES_OWNER_LABELS.nav.assignment,
+        href: SALES_ROUTES.assignment,
+        icon: UsersRound,
+        permission: SALES_WORKLOAD_PERMISSIONS.read,
+      },
+      {
+        id: "covers",
+        label: SALES_OWNER_LABELS.nav.covers,
+        href: SALES_ROUTES.covers,
+        icon: CalendarClock,
+        permission: STAFF_COVER_PERMISSIONS.read,
+      },
+      {
+        id: "owner-change-requests",
+        label: SALES_OWNER_LABELS.nav.requests,
+        href: SALES_ROUTES.ownerChangeRequests,
+        icon: UserRoundSearch,
+        permission: OWNER_CHANGE_REQUEST_PERMISSIONS.read,
+      },
+      {
+        id: "chat",
+        label: "Chat với khách",
+        href: ADMIN_ROUTES.chat.list,
+        icon: MessagesSquare,
+        // BE `chat-conversations:VIEW_PAGE` (seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
+        permission: CHAT_PERMISSIONS.viewPage,
+      },
+      {
+        // CHAT-HOP-DONG D4: câu hỏi nội bộ gửi đích danh — Kế toán / QL kho chỉ thấy mục này (không đọc hội thoại)
+        id: "chat-requests",
+        label: NAV_ITEM_LABELS.chatRequests,
+        href: ADMIN_ROUTES.chat.requests.list,
+        icon: MessageCircleQuestion,
+        permission: CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage,
+      },
+      {
+        id: "canned-responses",
+        label: "Câu trả lời mẫu",
+        href: ADMIN_ROUTES.chat.canned,
+        icon: MessageSquareText,
+        permission: CHAT_PERMISSIONS.cannedViewPage,
+      },
+      {
+        id: "chat-reports",
+        label: "Báo cáo chat",
+        href: ADMIN_ROUTES.chat.agentsReport,
+        icon: ChartColumn,
+        // Chỉ người giám sát chat (SALES_MANAGER, SYSTEM_ADMIN): BE `chat-supervision:READ`
+        permission: CHAT_PERMISSIONS.superviseRead,
+      },
+    ],
+  },
+  {
+    // Quản lý thiết kế (docs 12): duyệt bản khách gửi, yêu cầu báo giá theo dự án (§4.8, §4.11)
+    title: NAV_GROUP_LABELS.design,
+    icon: PenTool,
+    items: [
+      {
+        id: "design-review",
+        label: "Duyệt thiết kế",
+        href: ADMIN_ROUTES.designReviewRounds.list,
+        icon: ClipboardCheck,
+        // `design-designs:APPROVE` (PRODUCTION_COORDINATOR, SYSTEM_ADMIN; V20261213000200) — không dùng VIEW_PAGE: SALES_STAFF cũng có, sẽ bị 403
+        permission: DESIGN_PERMISSIONS.approve,
+        // Chi tiết một thiết kế mở dưới `designs.reviewQueue/{id}` — vẫn thuộc mục này
+        matchPrefixes: [ADMIN_ROUTES.designs.reviewQueue],
+      },
+      {
+        // Id đã phát hành, giữ nguyên (hồ sơ công việc xếp mục theo id); màn trỏ sang yêu cầu theo dự án
+        id: "design-quote-requests",
+        label: DESIGN_QUOTE_REQUEST_LABELS.navLabel,
+        href: ADMIN_ROUTES.designProjectQuoteRequests.list,
+        icon: FileInput,
+        // Chỉ còn yêu cầu theo dự án (BE PR #560); mã quyền giữ nguyên: VIEW_PAGE (SALES_STAFF, SALES_MANAGER)
+        permission: DESIGN_QUOTE_REQUEST_PERMISSIONS.viewPage,
+      },
+    ],
+  },
+  {
+    // Bán hàng sỉ theo luồng: giá chuẩn → bảng giá nội bộ (13 §4.2) → báo giá (14) → hợp đồng → đơn
+    title: NAV_GROUP_LABELS.sales,
+    icon: FileSignature,
+    items: [
+      {
+        id: "standard-prices",
+        label: STANDARD_PRICE_UI_LABELS.navLabel,
+        href: ADMIN_ROUTES.standardPrices.list,
+        icon: Tag,
+        // BE `@PermissionResource(catalog-standard-prices)`: VIEW_PAGE (seed: SALES_MANAGER, SALES_STAFF, SYSTEM_ADMIN)
+        permission: STANDARD_PRICE_PERMISSIONS.viewPage,
+      },
+      {
+        id: "customer-prices",
         label: CUSTOMER_PRICE_UI_LABELS.navLabel,
         href: ADMIN_ROUTES.customerPrices.list,
         icon: Tags,
         // BE `@PermissionResource(catalog-customer-prices)`: VIEW_PAGE mở trang (seed: ECOMMERCE_ADMIN, SALES_STAFF)
         permission: CUSTOMER_PRICE_PERMISSIONS.viewPage,
       },
+      {
+        id: "quotes",
+        label: "Báo giá",
+        href: ADMIN_ROUTES.quotes.list,
+        icon: FileSignature,
+        permission: QUOTE_PERMISSIONS.viewPage,
+      },
+      {
+        id: "contracts",
+        label: CONTRACT_ESIGN_LABELS.title,
+        href: CONTRACT_ESIGN_PATHS.route,
+        icon: FileText,
+        permission: SALES_CONTRACT_PERMISSIONS.read,
+      },
+      // L-6: Sale đi báo giá → hợp đồng → đơn trong cùng nhóm; mở chi tiết đơn (`/admin/orders/[id]`) vẫn sáng nhóm này
+      // thay vì nhảy sang nhóm "Đơn hàng". Gate: xem được đơn VÀ làm báo giá (vai trò bán hàng).
+      {
+        id: "orders-sales",
+        label: UI_LABELS.order.pageTitle,
+        href: ADMIN_ROUTES.orders.list,
+        icon: ClipboardList,
+        permission: ORDER_PERMISSIONS.viewPage,
+        anyPermission: [QUOTE_PERMISSIONS.viewPage],
+      },
+      // Vòng kiểm 3 M5: cài đặt giá và tham số vận chuyển là việc của bán hàng (QLKD sửa, Sale xem), không phải hệ thống
+      {
+        id: "pricing-settings",
+        label: NAV_ITEM_LABELS.pricingSettings,
+        href: ADMIN_ROUTES.pricingSettings,
+        icon: Settings2,
+        permission: PRICING_SETTINGS_PERMISSIONS.read,
+      },
+      {
+        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
+        id: "freight-settings",
+        label: NAV_ITEM_LABELS.freightSettings,
+        href: ADMIN_ROUTES.freightSettings,
+        icon: Settings2,
+        anyPermission: [
+          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+          CONSOLIDATION_SETTING_PERMISSIONS.read,
+        ],
+      },
     ],
   },
   {
-    title: "Platform",
-    icon: ShieldCheck,
+    // Quản lý đơn hàng (docs 17): đơn, yêu cầu huỷ (§4.8), giao thất bại, trả hàng (§4.10)
+    title: NAV_GROUP_LABELS.order,
+    icon: ListChecks,
     items: [
       {
-        label: "Phân quyền",
-        href: ADMIN_ROUTES.permissions,
-        icon: ShieldCheck,
-        permission: IDENTITY_PERMISSIONS.rbacRead,
+        id: "orders",
+        label: UI_LABELS.order.pageTitle,
+        href: ADMIN_ROUTES.orders.list,
+        icon: ClipboardList,
+        permission: ORDER_PERMISSIONS.viewPage,
+        // Người làm báo giá thấy "Đơn hàng" ở nhóm "Bán hàng" (L-6) — không hiện lần hai ở đây
+        unlessPermission: QUOTE_PERMISSIONS.viewPage,
       },
+      // Hàng đợi yêu cầu huỷ của khách: resource `sales-order-cancellations` không có VIEW_PAGE (chỉ READ / UPDATE) nên
+      // gate bằng READ — seed BE: SALES_STAFF + SYSTEM_ADMIN.
       {
-        label: "Người dùng",
-        href: ADMIN_ROUTES.users.list,
-        icon: UserCog,
-        // Cổng theo READ (BE `identity-users:READ`), cùng kiểu menu "Phân quyền" ngay trên
-        permission: IDENTITY_PERMISSIONS.usersRead,
+        id: "cancellations",
+        label: CANCELLATION_REQUEST_LABELS.title,
+        href: ADMIN_ROUTES.orders.cancellationRequests,
+        icon: Ban,
+        permission: CANCELLATION_REQUEST_PERMISSIONS.read,
+      },
+      // Lô hàng hoàn về (WF-05 BO-01): lịch sử lô hãng mang về — BE `GET /orders/delivery-failures` đòi sales-orders:READ
+      {
+        id: "delivery-failures",
+        label: DELIVERY_FAILURE_LABELS.title,
+        href: ADMIN_ROUTES.orders.deliveryFailures,
+        icon: PackageX,
+        permission: ORDER_PERMISSIONS.read,
+      },
+      // Yêu cầu trả hàng (docs 17 §4.10) — `sales-rmas:VIEW_PAGE`: Sale, Kế toán, Kho, Quản trị (WF-05 BO-16). Menu chỉ
+      // cho người xử lý yêu cầu (Sale mở / duyệt / đề xuất, Kế toán duyệt hoàn tiền): Kho chỉ VIEW_PAGE + READ — làm việc
+      // ở "Nhập hàng hoàn" / hàng cách ly, vẫn mở chi tiết RMA qua link trên các màn đó.
+      {
+        id: "returns",
+        label: RETURN_LABELS.navLabel,
+        href: RETURN_ROUTES.list,
+        icon: Undo2,
+        permission: RMA_PERMISSIONS.viewPage,
+        anyPermission: [
+          RMA_PERMISSIONS.create,
+          RMA_PERMISSIONS.update,
+          RMA_PERMISSIONS.approve,
+          RMA_RESOLUTION_PERMISSIONS.propose,
+          RMA_RESOLUTION_PERMISSIONS.approve,
+        ],
       },
     ],
   },
   {
-    title: "Mua hàng",
-    icon: ShoppingBag,
+    // Sản xuất theo đơn bán (docs 17 §4.3, §4.12): Đơn sản xuất (lập từ đợt còn thiếu, theo dõi tới nhập kho) → tiến độ
+    // đơn của khách (§E6, góc nhìn của Sale) → đơn vị
+    title: PRODUCTION_LABELS.navGroup,
+    icon: Factory,
     items: [
       {
-        label: "Đề xuất nhập hàng",
-        href: "/admin/replenishment",
-        icon: Lightbulb,
-        // BE chưa có API đề xuất nhập hàng (chỉ có đánh giá ngưỡng tồn) — màn chạy trên dữ liệu mẫu
-        mockOnly: true,
+        // Một mục: tab "Cần lập" + "Tiến độ" (lịch, docs 17 §4.12 — hiện khi có production-schedule) và "Tất cả"
+        id: "production-orders",
+        label: PRODUCTION_LABELS.order.pageTitle,
+        href: ADMIN_ROUTES.productionOrders.list,
+        icon: ClipboardList,
+        // BE ProductionOrderController route `/production/orders`
+        permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
       },
       {
-        label: "Đơn đặt NCC",
-        href: "/admin/purchase-orders",
-        icon: ShoppingCart,
-        permission: PO_PERMISSIONS.viewPage,
+        // Việc mẫu in (D137): ba ngăn cần mở vòng / chờ khách / cần in lại của Điều phối sản xuất. Như BE
+        // (`ProductionSampleQueueController`, `production-orders:READ`): đọc hàng chờ chỉ cần READ; nút việc trên hàng
+        // tự tắt khi thiếu `:UPDATE` (BE kiểm lại).
+        id: "production-sample-queue",
+        label: SAMPLE_QUEUE_LABELS.pageTitle,
+        href: ADMIN_ROUTES.productionOrders.sampleQueue,
+        icon: Camera,
+        permission: PRODUCTION_ORDER_PERMISSIONS.read,
       },
       {
-        label: "Hoá đơn NCC",
-        href: "/admin/invoices",
-        icon: Receipt,
-        // BE chưa có API hoá đơn NCC (`/invoices`) — màn chạy trên dữ liệu mẫu
-        mockOnly: true,
+        // Tiến độ đơn của khách (§E6): đọc mới chỉ trả thông tin Sale cần (BE `GET /production-progress`, cùng
+        // `production-schedule:READ` với tab "Tiến độ" của Đơn sản xuất). BE kiểm lại quyền.
+        id: "order-progress",
+        label: NAV_ITEM_LABELS.orderProgress,
+        href: ADMIN_ROUTES.orderProgress,
+        icon: Activity,
+        permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
+        // §E6: trang cần cả quyền đọc dữ liệu tiến độ
+        allPermissions: [PRODUCTION_SCHEDULE_PERMISSIONS.read],
+      },
+      {
+        id: "producers",
+        label: PRODUCTION_LABELS.producer.pageTitle,
+        href: ADMIN_ROUTES.producers,
+        icon: Handshake,
+        // BE ProducerController route `/production/producers`
+        permission: PRODUCER_PERMISSIONS.viewPage,
       },
     ],
   },
   {
-    title: "Nhập hàng",
+    // Nhập kho thành phẩm (docs 03): phiếu theo Đơn sản xuất (§4.1) và phiếu hàng hoàn (§4.2)
+    title: NAV_GROUP_LABELS.receiving,
     icon: PackagePlus,
     items: [
       {
+        id: "receipts",
         label: "Phiếu nhận",
         href: ADMIN_ROUTES.receipts.list,
         icon: FileText,
         permission: GOODS_RECEIPT_PERMISSIONS.viewPage,
       },
-      { label: "Cất hàng", href: "/admin/putaway", icon: PackageCheck },
-    ],
-  },
-  {
-    title: "Kho",
-    icon: WarehouseIcon,
-    items: [
+      // Phiếu nhập hàng hoàn (docs 03 §4.2, BR-14) — phiếu nhận loại RETURN, cùng quyền phiếu nhận (WF-05 BO-16)
       {
-        label: INVENTORY_LABELS.overviewTitle,
-        href: INVENTORY_ROUTES.overview,
-        icon: Boxes,
-        // Same rule as the page gate: stock READ or reservation READ; alert READ alone is not enough.
-        anyPermission: [
-          INVENTORY_OVERVIEW_PERMISSIONS.stockRead,
-          INVENTORY_OVERVIEW_PERMISSIONS.reservationRead,
-        ],
-      },
-      {
-        label: INVENTORY_LABELS.alertListTitle,
-        href: INVENTORY_ROUTES.alerts,
-        icon: BellRing,
-        // BE StockAlertController khai báo VIEW_PAGE cho inventory-alerts (route của deep link thông báo)
-        permission: INVENTORY_OVERVIEW_PERMISSIONS.alertViewPage,
-      },
-      {
-        label: "Hồ sơ hàng tồn",
-        href: ADMIN_ROUTES.inventoryItems.list,
-        // Hồ sơ cấu hình SKU — khác icon Boxes của "Tổng quan tồn kho" (số lượng tồn)
-        icon: FileBox,
-        // Route BE khai báo cho resource inventory-inventory-items (PR #119)
-        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
-      },
-      {
-        label: UI_LABELS.transfer.pageTitle,
-        href: ADMIN_ROUTES.transfers.list,
-        icon: ArrowRightLeft,
-        permission: TRANSFER_PERMISSIONS.viewPage,
-      },
-      {
-        label: "Di chuyển nội bộ",
-        href: "/admin/moves",
-        icon: Move,
-        // BE StockOperationsController: POST /inventory/movements là inventory-stock-items:UPDATE
-        permission: INVENTORY_PERMISSIONS.stockUpdate,
-      },
-      {
-        label: "Điều chỉnh tồn",
-        href: INVENTORY_ROUTES.adjustments,
-        icon: SlidersHorizontal,
-        permission: INVENTORY_PERMISSIONS.adjustmentViewPage,
-      },
-      {
-        label: "Lịch sử biến động",
-        href: INVENTORY_ROUTES.movements,
-        icon: HistoryIcon,
-        permission: INVENTORY_PERMISSIONS.movementViewPage,
+        id: "return-receipts",
+        label: RETURN_RECEIPT_LABELS.navLabel,
+        href: RETURN_ROUTES.receipts.list,
+        icon: PackageOpen,
+        permission: GOODS_RECEIPT_PERMISSIONS.viewPage,
       },
     ],
   },
@@ -330,11 +595,13 @@ export const NAV_GROUPS: NavGroup[] = [
     // Module 06 tách tab riêng: luôn chọn kho làm việc trước (panel riêng), trang theo kho dưới prefix
     title: UI_LABELS.warehouseMap.workspace.navGroup,
     icon: MapPin,
-    // Vào tab là tới thẳng Danh mục kho — nơi chọn kho làm việc
-    href: ADMIN_ROUTES.warehouses.list,
+    // Gốc tab: được gán đúng một kho → vào thẳng kho đó; còn lại → Danh mục kho (spec 2026-11-22 §5.3)
+    href: ADMIN_ROUTES.warehouseMap.root,
     panel: WarehouseNavPanel,
+    panelTitle: WarehouseSwitcher,
     items: [
       {
+        id: "warehouses",
         label: UI_LABELS.warehouseMap.listTitle,
         href: ADMIN_ROUTES.warehouses.list,
         icon: WarehouseIcon,
@@ -342,97 +609,106 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: WAREHOUSE_PERMISSIONS.viewPage,
       },
       {
+        id: "warehouse-workspace",
         label: UI_LABELS.warehouseMap.workspace.navGroup,
         href: ADMIN_ROUTES.warehouseMap.root,
         icon: MapIcon,
-        // BE WarehouseLocationResourceDeclaration route `/admin/warehouse-map`
-        permission: WAREHOUSE_LOCATION_PERMISSIONS.viewPage,
+        // Thấy tab khi được vào ít nhất một trang của kho (bản đồ, gợi ý vị trí, màn vận hành — spec 2026-11-22 §5.6)
+        anyPermission: WORKSPACE_PERMISSIONS,
         breadcrumbTail: warehouseBreadcrumbTail,
       },
-    ],
-  },
-  {
-    // Luồng B2B: khách → báo giá → khách chấp nhận → đơn / mẫu (SCRUM-449/451/404)
-    title: "Bán hàng",
-    icon: Building2,
-    items: [
       {
-        label: "Khách hàng",
-        href: ADMIN_ROUTES.customers.list,
-        icon: Building2,
-        permission: CUSTOMER_PERMISSIONS.viewPage,
-      },
-      {
-        label: "Báo giá",
-        href: ADMIN_ROUTES.quotes.list,
-        icon: FileSignature,
-        permission: QUOTE_PERMISSIONS.viewPage,
-      },
-      {
-        label: "Yêu cầu mẫu",
-        href: ADMIN_ROUTES.sampleRequests.list,
-        icon: FlaskConical,
-        permission: SAMPLE_REQUEST_PERMISSIONS.viewPage,
+        id: "warehouse-capacity",
+        label: UI_LABELS.warehouseCapacity.pageTitle,
+        href: ADMIN_ROUTES.warehouseCapacity.list,
+        icon: Gauge,
+        // BE WarehouseCapacityController (resource `warehouse-capacity`): Quản lý kho, Sale, Điều phối SX, QLKD
+        permission: WAREHOUSE_CAPACITY_PERMISSIONS.viewPage,
       },
     ],
   },
   {
-    // Xưởng in: prepress → xuất phôi → in → QC → bàn giao đóng gói (SCRUM-406..419, 442)
-    title: "Sản xuất",
-    icon: Factory,
+    // Kiểm soát tồn (docs 20) — kiểm kê, di chuyển nội bộ (11) nằm trong tab theo kho
+    title: NAV_GROUP_LABELS.inventory,
+    icon: Boxes,
     items: [
       {
-        label: "Xưởng in",
-        href: ADMIN_ROUTES.workshop,
-        icon: SquareKanban,
-        permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
+        id: "stock-overview",
+        label: INVENTORY_LABELS.overviewTitle,
+        href: INVENTORY_ROUTES.overview,
+        icon: Boxes,
+        // Danh sách SKU (gộp "Hồ sơ hàng tồn", 2026-12) — cổng trang là VIEW_PAGE của resource
+        // inventory-inventory-items; chi tiết hiện tồn theo quyền đọc của từng mục.
+        permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
       },
       {
-        label: "Lệnh sản xuất",
-        href: ADMIN_ROUTES.productionOrders.list,
-        icon: Factory,
-        permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
+        // Tra cứu mọi thùng theo LPN / SKU / vị trí / lô (docs 20 §4.1) — route BE khai báo cho inventory-stock-packages
+        id: "stock-packages",
+        label: CARTON_LIST_LABELS.title,
+        href: INVENTORY_ROUTES.cartons,
+        icon: ScanBarcode,
+        permission: STOCK_PACKAGE_PERMISSIONS.viewPage,
+      },
+      {
+        id: "movements",
+        label: "Lịch sử biến động",
+        href: INVENTORY_ROUTES.movements,
+        icon: HistoryIcon,
+        permission: INVENTORY_PERMISSIONS.movementViewPage,
+      },
+      // Di chuyển nội bộ (docs 11) đã vào tab "Kho" — làm việc theo một kho (spec 2026-11-22)
+      // Kiểm kê (docs 20) đã vào tab "Kho" — làm việc theo một kho (spec 2026-11-22)
+      {
+        id: "adjustments",
+        label: "Điều chỉnh tồn",
+        href: INVENTORY_ROUTES.adjustments,
+        icon: SlidersHorizontal,
+        permission: INVENTORY_PERMISSIONS.adjustmentViewPage,
+      },
+      {
+        id: "quarantine",
+        label: QUARANTINE_LABELS.title,
+        href: INVENTORY_ROUTES.quarantine,
+        icon: PackageX,
+        // Chỉ Quản lý kho cách ly / gỡ cách ly (docs 20 BR-21): StockPackageController UPDATE
+        permission: STOCK_PACKAGE_PERMISSIONS.update,
+      },
+      {
+        // Báo cáo Xuất–nhập–tồn theo kho / SKU (§E9) — BE `reporting-stock-summary`, kiểm lại phạm vi kho
+        id: "stock-summary",
+        label: NAV_ITEM_LABELS.stockSummary,
+        href: ADMIN_ROUTES.reports.stockSummary,
+        icon: FileSpreadsheet,
+        permission: STOCK_SUMMARY_PERMISSIONS.viewPage,
+        // Cổng trang §E9: VIEW_PAGE + READ
+        allPermissions: [STOCK_SUMMARY_PERMISSIONS.read],
+      },
+      {
+        // Truy xuất lô: nguồn gốc và đơn đã lấy hàng của một lô (§E10) — BE `inventory-lot-traces`
+        id: "lot-trace",
+        label: NAV_ITEM_LABELS.lotTrace,
+        href: ADMIN_ROUTES.lots.list,
+        icon: Waypoints,
+        permission: LOT_TRACE_PERMISSIONS.viewPage,
+        // Cổng trang §E10: VIEW_PAGE + READ
+        allPermissions: [LOT_TRACE_PERMISSIONS.read],
       },
     ],
   },
   {
-    title: "Thực hiện đơn",
-    icon: ListChecks,
+    // Giao hàng (docs 09) — lấy hàng, kiểm thùng, cất lại (07, 08) nằm trong tab theo kho
+    title: NAV_GROUP_LABELS.shipping,
+    icon: Truck,
     items: [
       {
-        label: "Đơn hàng",
-        href: ADMIN_ROUTES.orders.list,
-        icon: ClipboardList,
-        permission: ORDER_PERMISSIONS.viewPage,
-      },
-      // Mục riêng, gate bằng quyền credit hold — ACCOUNTANT duyệt công nợ nhưng không có
-      // sales-orders:VIEW_PAGE nên không đi qua được mục "Đơn hàng" (BE V20261013000400).
-      {
-        label: UI_LABELS.order.creditHoldsTitle,
-        href: ADMIN_ROUTES.orders.creditHolds,
-        icon: ShieldAlert,
-        permission: CREDIT_HOLD_PERMISSIONS.viewPage,
+        id: "shipments",
+        label: UI_LABELS.shipping.shipments.title,
+        href: ADMIN_ROUTES.shipments.list,
+        icon: PackageOpen,
+        permission: SHIPMENT_PERMISSIONS.viewPage,
       },
       {
-        label: "Lấy hàng",
-        href: ADMIN_ROUTES.picking.list,
-        icon: WarehouseIcon,
-        permission: FULFILLMENT_PICK_PERMISSIONS.viewPage,
-      },
-      {
-        label: "Đóng gói",
-        href: ADMIN_ROUTES.packing.list,
-        icon: PackageCheck,
-        permission: FULFILLMENT_PACKAGE_PERMISSIONS.viewPage,
-      },
-      {
-        label: PUT_BACK_LABELS.title,
-        href: ADMIN_ROUTES.putBacks.list,
-        icon: Undo2,
-        // BE `GET /fulfillment/put-backs` — fulfillment-picking:READ (resource không có VIEW_PAGE)
-        permission: FULFILLMENT_PICKING_PERMISSIONS.read,
-      },
-      {
+        id: "load-plans",
         label: UI_LABELS.loadPlan.pageTitle,
         href: ADMIN_ROUTES.loadPlans.list,
         icon: CalendarClock,
@@ -440,6 +716,14 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: LOAD_PLAN_PERMISSIONS.viewPage,
       },
       {
+        id: "loads",
+        label: UI_LABELS.shipping.loads.title,
+        href: ADMIN_ROUTES.loads.list,
+        icon: Truck,
+        permission: SHIPMENT_PERMISSIONS.viewPage,
+      },
+      {
+        id: "load-estimate-trial",
         label: TRIAL_LABELS.pageTitle,
         href: ADMIN_ROUTES.loadEstimateTrial,
         icon: FlaskConical,
@@ -447,26 +731,248 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: LOAD_ESTIMATE_PERMISSIONS.create,
       },
       {
+        id: "vehicle-types",
         label: UI_LABELS.vehicleType.pageTitle,
         href: ADMIN_ROUTES.vehicleTypes,
         icon: TruckElectric,
         permission: VEHICLE_TYPE_PERMISSIONS.viewPage,
       },
       {
-        label: UI_LABELS.shipping.shipments.title,
-        href: ADMIN_ROUTES.shipments.list,
-        icon: PackageOpen,
+        id: "carriers",
+        label: UI_LABELS.shipping.waybill.carriers.title,
+        href: ADMIN_ROUTES.carriers,
+        icon: Handshake,
+        // Danh mục hãng: xem là `fulfillment-shipments:READ`, thêm / sửa là `fulfillment-carriers:UPDATE` (resource này không có VIEW_PAGE)
         permission: SHIPMENT_PERMISSIONS.viewPage,
       },
       {
-        label: UI_LABELS.shipping.loads.title,
-        href: ADMIN_ROUTES.loads.list,
-        icon: Truck,
-        permission: SHIPMENT_PERMISSIONS.viewPage,
+        // Báo cáo lãi / lỗ vận chuyển (VC-15, quyết định 04/12): chỉ QLKD, Kế toán, Admin — cổng trang VIEW_PAGE + READ
+        id: "freight-pnl",
+        label: NAV_ITEM_LABELS.freightPnl,
+        href: ADMIN_ROUTES.reports.freightPnl,
+        icon: ChartColumn,
+        permission: FREIGHT_PNL_PERMISSIONS.viewPage,
+        allPermissions: [FREIGHT_PNL_PERMISSIONS.read],
+      },
+    ],
+  },
+  {
+    // Thanh toán theo hợp đồng & công nợ (docs 15), hoá đơn điện tử (docs 21) — việc của Kế toán
+    title: PAYMENT_LABELS.navGroup,
+    icon: Banknote,
+    items: [
+      {
+        id: "installments",
+        label: PAYMENT_LABELS.installments.navLabel,
+        href: PAYMENT_ROUTES.installments.list,
+        icon: CalendarClock,
+        // BE `payment-installments` (route `/payment/installments`): VIEW_PAGE mở trang
+        permission: PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
+      },
+      {
+        id: "payment-receipts",
+        label: PAYMENT_LABELS.receipts.navLabel,
+        href: PAYMENT_ROUTES.receipts.list,
+        icon: ReceiptText,
+        permission: PAYMENT_RECEIPT_PERMISSIONS.viewPage,
+      },
+      {
+        // Chuyển khoản SePay không khớp — hàng chờ của Kế toán (BE `payment-bank-transactions`, PR #490)
+        id: "bank-transactions",
+        label: BANK_TRANSACTION_LABELS.navLabel,
+        href: BANK_TRANSACTION_ROUTES.list,
+        icon: ArrowLeftRight,
+        permission: BANK_TRANSACTION_PERMISSIONS.viewPage,
+      },
+      {
+        // Công nợ theo khách (BO-UX-37, BE `GET /reports/receivables`, resource `reporting-receivables`); máy chủ chưa
+        // có endpoint thì trang tự chuyển sang đợt `owing=true`
+        id: "receivables",
+        label: RECEIVABLES_LABELS.navLabel,
+        href: PAYMENT_ROUTES.receivables,
+        icon: Landmark,
+        permission: RECEIVABLES_REPORT_PERMISSIONS.viewPage,
+      },
+      // Đơn treo vì tín dụng — Kế toán duyệt / từ chối (docs 15 §4.3 bước 10). Mục riêng, gate bằng quyền
+      // credit hold: ACCOUNTANT không có sales-orders:VIEW_PAGE (BE V20261013000400).
+      {
+        id: "credit-holds",
+        label: UI_LABELS.order.creditHoldsTitle,
+        href: ADMIN_ROUTES.orders.creditHolds,
+        icon: ShieldAlert,
+        permission: CREDIT_HOLD_PERMISSIONS.viewPage,
+      },
+      {
+        // Đề nghị cấp hạn mức (15 §4.3 bước 9–11a): Sale ghi ý kiến, Kế toán duyệt (BE `customer-credit-requests`)
+        id: "credit-requests",
+        label: CREDIT_REQUEST_LABELS.navLabel,
+        href: CREDIT_REQUEST_ROUTES.list,
+        icon: BadgeDollarSign,
+        permission: CREDIT_REQUEST_PERMISSIONS.viewPage,
+      },
+      {
+        // Lịch thanh toán mặc định chờ duyệt (§E4, BE `GET /customers/payment-schedules`): việc của người duyệt lịch
+        // có đợt trả sau giao — gate APPROVE, BE kiểm lại.
+        id: "payment-schedule-queue",
+        label: NAV_ITEM_LABELS.paymentScheduleQueue,
+        href: ADMIN_ROUTES.paymentSchedules,
+        icon: CalendarCheck,
+        permission: PAYMENT_SCHEDULE_PERMISSIONS.approve,
+        // Cổng trang §E4: APPROVE + READ
+        allPermissions: [PAYMENT_SCHEDULE_PERMISSIONS.read],
+      },
+      {
+        id: "refunds",
+        label: PAYMENT_LABELS.refunds.navLabel,
+        href: PAYMENT_ROUTES.refunds.list,
+        icon: Undo2,
+        permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
+      },
+      {
+        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay. Việc của người làm hoàn tiền (VIEW_PAGE
+        // hoàn tiền) và đọc được ca (`sales-orders:READ` của endpoint `refunds-owed`); BE kiểm lại.
+        id: "redelivery-refunds",
+        label: REDELIVERY_REFUND_LABELS.navLabel,
+        href: PAYMENT_ROUTES.redeliveryRefunds,
+        icon: Undo2,
+        permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
+        allPermissions: [ORDER_PERMISSIONS.read],
+      },
+      {
+        // Hoá đơn VAT điện tử theo lần giao (docs 21) — BE `einvoices` (route `/invoicing/einvoices`)
+        id: "einvoices",
+        label: EINVOICE_LABELS.list.navLabel,
+        href: EINVOICE_ROUTES.list,
+        icon: FileText,
+        permission: EINVOICE_PERMISSIONS.viewPage,
+      },
+      {
+        // Bảng kê hoá đơn đã phát hành theo kỳ, xuất CSV cho phần mềm kế toán (docs 21)
+        id: "einvoice-register",
+        label: "Bảng kê hoá đơn",
+        href: EINVOICE_ROUTES.register,
+        icon: TableProperties,
+        // Bảng kê toàn công ty là việc của người xuất số liệu kế toán (§E1): Sale đọc hoá đơn của khách mình nhưng
+        // không thấy bảng kê. Trang cần thêm VIEW_PAGE + đọc mọi khách (§E8, BE P-6) — thiếu thì không hiện mục.
+        permission: EINVOICE_PERMISSIONS.export,
+        allPermissions: [EINVOICE_PERMISSIONS.viewPage, EINVOICE_SCOPE_PERMISSIONS.allCustomers],
+      },
+      {
+        // Cấu hình nhà cung cấp hoá đơn điện tử (docs 21 BR-10) — `einvoice-settings` không có VIEW_PAGE
+        id: "einvoice-settings",
+        label: "Cấu hình hoá đơn",
+        href: EINVOICE_ROUTES.settings,
+        icon: Settings,
+        permission: EINVOICE_SETTINGS_PERMISSIONS.read,
+      },
+    ],
+  },
+  {
+    title: NAV_GROUP_LABELS.system,
+    icon: ShieldCheck,
+    items: [
+      {
+        id: "users",
+        label: "Người dùng",
+        href: ADMIN_ROUTES.users.list,
+        icon: UserCog,
+        // Cổng theo READ (BE `identity-users:READ`), cùng kiểu menu "Phân quyền" ngay dưới
+        permission: IDENTITY_PERMISSIONS.usersRead,
+      },
+      {
+        id: "rbac",
+        label: "Phân quyền",
+        href: ADMIN_ROUTES.permissions,
+        icon: ShieldCheck,
+        permission: IDENTITY_PERMISSIONS.rbacRead,
       },
     ],
   },
 ];
+
+/** Một mục menu của trợ lý AI: nằm trong nhóm `groupTitle`, ngay sau mục `afterId` (`null` = cuối nhóm). */
+export interface AssistantNavEntry {
+  groupTitle: string;
+  afterId: string | null;
+  item: NavItem;
+}
+
+/**
+ * Mục menu của trợ lý AI (kế hoạch v2 FE-2, FE-3, FE-7) — khai RIÊNG, không nằm trong literal `NAV_GROUPS`: cờ
+ * `ASSISTANT_UI` tắt thì danh mục giống hệt trước khi có trợ lý (test cũ so đúng danh sách từng nhóm). Chèn vào bằng
+ * `navGroupsFor(true)`. `assistantOnly` giữ làm lớp phòng thủ thứ hai trong `navItemVisibility`.
+ */
+export const ASSISTANT_NAV_ENTRIES: readonly AssistantNavEntry[] = [
+  {
+    groupTitle: PRODUCTION_LABELS.navGroup,
+    afterId: "production-orders",
+    item: {
+      // Trợ lý AI (kế hoạch v2 FE-3): lệnh sản xuất trễ / có nguy cơ trễ cần đôn đốc. Chỉ hiện khi bật cờ.
+      // BE `GET /assistant/production-follow-ups` gate `production-orders:READ` — BE kiểm lại.
+      id: "assistant-follow-ups",
+      label: ASSISTANT_NAV_LABELS.followUps,
+      href: ASSISTANT_ROUTES.productionFollowUps,
+      icon: CalendarClock,
+      permission: ASSISTANT_PERMISSIONS.productionFollowUps,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: PAYMENT_LABELS.navGroup,
+    afterId: "installments",
+    item: {
+      // Trợ lý AI (kế hoạch v2 FE-2): đợt quá hạn / tới hạn trong 7 ngày, xếp theo mức cần đòi. Chỉ hiện khi bật cờ.
+      // BE `GET /assistant/collections` gate `payment-installments:READ` — BE kiểm lại.
+      id: "assistant-collections",
+      label: ASSISTANT_NAV_LABELS.collections,
+      href: ASSISTANT_ROUTES.collections,
+      icon: HandCoins,
+      permission: ASSISTANT_PERMISSIONS.collections,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: NAV_GROUP_LABELS.system,
+    afterId: null,
+    item: {
+      // Trợ lý AI (contract §5.1): câu trả lời bị chấm, để quản trị chép thành ca kiểm thử
+      id: "assistant-feedback",
+      label: ASSISTANT_ADMIN_NAV_LABELS.markedAnswers,
+      href: ASSISTANT_ROUTES.markedAnswers,
+      icon: ThumbsDown,
+      permission: ASSISTANT_PERMISSIONS.feedbackRead,
+      assistantOnly: true,
+    },
+  },
+  {
+    groupTitle: NAV_GROUP_LABELS.system,
+    afterId: null,
+    item: {
+      // Trợ lý AI (contract §5.2): lượt dùng theo ngày, tính năng, vai trò
+      id: "assistant-usage",
+      label: ASSISTANT_ADMIN_NAV_LABELS.usage,
+      href: ASSISTANT_ROUTES.usage,
+      icon: ChartColumn,
+      permission: ASSISTANT_PERMISSIONS.usageRead,
+      assistantOnly: true,
+    },
+  },
+];
+
+/** Danh mục menu theo cờ trợ lý: tắt → đúng `NAV_GROUPS`; bật → chèn `ASSISTANT_NAV_ENTRIES` vào đúng chỗ. Hàm thuần. */
+export function navGroupsFor(assistantUi: boolean): NavGroup[] {
+  if (!assistantUi) return NAV_GROUPS;
+  return NAV_GROUPS.map((navGroup) => {
+    const entries = ASSISTANT_NAV_ENTRIES.filter((entry) => entry.groupTitle === navGroup.title);
+    if (entries.length === 0) return navGroup;
+    const items = [...navGroup.items];
+    for (const entry of entries) {
+      const after = entry.afterId === null ? -1 : items.findIndex((i) => i.id === entry.afterId);
+      items.splice(after === -1 ? items.length : after + 1, 0, entry.item);
+    }
+    return { ...navGroup, items };
+  });
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Breadcrumb helper                                                        */
@@ -485,34 +991,76 @@ const SUBPAGE_LABELS: Record<string, string> = {
   manifest: UI_LABELS.shipping.manifest.title,
   /** `/load-plans/<id>/vehicles/<seq>/print` — phiếu xếp hàng của một xe (SCRUM-287 PR F6). */
   print: LOAD_PLAN_PRINT_LABELS.documentTitle,
+  /** `/products/<id>/variants/<variantId>/print-config` — cấu hình in của một biến thể (module 12). */
+  [PRINT_CONFIG_SEGMENT]: PRINT_CONFIG_PAGE_LABELS.pageTitle,
 };
 
 const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
   [ADMIN_ROUTES.quotes.create]: "Tạo báo giá",
-  [ADMIN_ROUTES.sampleRequests.create]: "Tạo yêu cầu mẫu",
-  "/admin/purchase-orders/create": "Tạo đơn đặt hàng",
-  "/admin/suppliers/create": "Tạo nhà cung cấp",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
-  "/admin/transfers/create": "Tạo lệnh chuyển kho",
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,
+  [ADMIN_ROUTES.loads.waybillImport]: UI_LABELS.shipping.waybill.import.title,
 };
 
-/** Required capabilities fail closed; unassigned items remain visible; mock-only items need mock mode. */
-export function useCanSeeNavItem(): (item: NavItem) => boolean {
-  const can = usePermissionChecker();
-  const isMock = useIsMock();
+/** Luật thấy một mục theo bộ kiểm quyền `can` — thiếu mã bắt buộc thì ẩn; mục không khai quyền luôn hiện. */
+export function navItemVisibility(
+  can: (code: PermissionCode) => boolean,
+  /** Cờ trợ lý AI; tắt (mặc định) → ẩn mục `assistantOnly`. */
+  assistantUi = false,
+): (item: NavItem) => boolean {
   return (item) =>
-    (!item.mockOnly || isMock) &&
+    (!item.assistantOnly || assistantUi) &&
     (!item.permission || can(item.permission)) &&
-    (!item.anyPermission || item.anyPermission.some(can));
+    (!item.anyPermission || item.anyPermission.some(can)) &&
+    (!item.allPermissions || item.allPermissions.every(can)) &&
+    (!item.unlessPermission || !can(item.unlessPermission));
+}
+
+/** Required capabilities fail closed; unassigned items remain visible. */
+export function useCanSeeNavItem(): (item: NavItem) => boolean {
+  return navItemVisibility(usePermissionChecker(), useAssistantUi());
 }
 
 /** Mỗi mục tự gate theo quyền của chính nó; nhóm không còn mục nào thì bỏ (không hiện tiêu đề rỗng). */
-export function visibleNavGroups(canSeeItem: (item: NavItem) => boolean): NavGroup[] {
-  return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter(canSeeItem) })).filter(
-    (group) => group.items.length > 0,
+export function visibleNavGroups(
+  canSeeItem: (item: NavItem) => boolean,
+  /** Cờ `ASSISTANT_UI`: bật → có mục trợ lý (`navGroupsFor`). */
+  assistantUi = false,
+): NavGroup[] {
+  return resolveNav("all", canSeeItem, [], assistantUi);
+}
+
+/**
+ * Menu đã tính cho hồ sơ công việc (§E1) — MỘT danh sách cho sidebar, tìm nhanh trang và nhãn breadcrumb. `all` hoặc
+ * quyền chưa tải (`undefined`) → bố cục danh mục `NAV_GROUPS`.
+ */
+export function resolveNav(
+  profile: WorkProfileChoice | undefined,
+  canSeeItem: (item: NavItem) => boolean,
+  /** Hồ sơ người dùng khớp: ≥ 2 → không ẩn mục nào của hồ sơ (QUYET-DINH B7). */
+  matching: readonly WorkProfileKey[] = [],
+  /** Cờ `ASSISTANT_UI`: bật → có mục trợ lý; tắt → mục trợ lý không có trong danh mục, id trong hồ sơ bị bỏ qua. */
+  assistantUi = false,
+): NavGroup[] {
+  return resolveProfileNav(
+    navGroupsFor(assistantUi),
+    profile,
+    canSeeItem,
+    matching,
+    workProfilesFor(assistantUi),
+  );
+}
+
+/** Độ dài tiền tố href (hoặc `matchPrefixes`) khớp `pathname`; 0 = không khớp. */
+function matchLength(item: Pick<NavItem, "href" | "matchPrefixes">, pathname: string): number {
+  if (item.href === ADMIN_ROUTES.home) return pathname === item.href ? item.href.length : 0;
+  return Math.max(
+    0,
+    ...[item.href, ...(item.matchPrefixes ?? [])]
+      .filter((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+      .map((prefix) => prefix.length),
   );
 }
 
@@ -522,46 +1070,79 @@ export function visibleNavGroups(canSeeItem: (item: NavItem) => boolean): NavGro
  */
 export function findActiveNavHref(
   pathname: string,
-  items: readonly Pick<NavItem, "href">[],
+  items: readonly Pick<NavItem, "href" | "matchPrefixes">[],
 ): string | undefined {
   return items
-    .filter((item) =>
-      item.href === ADMIN_ROUTES.home
-        ? pathname === item.href
-        : pathname === item.href || pathname.startsWith(`${item.href}/`),
-    )
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+    .map((item) => ({ item, length: matchLength(item, pathname) }))
+    .filter((entry) => entry.length > 0)
+    .sort((a, b) => b.length - a.length)[0]?.item.href;
 }
 
-function findNavItem(pathname: string): NavItem | undefined {
-  return NAV_GROUPS.flatMap((group) => group.items)
-    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0];
+/**
+ * Mục menu của breadcrumb — tìm trong cả danh mục (kể cả mục hồ sơ đang ẩn). Route chưa có mục nào thì rơi về trang chủ
+ * (`/admin`), như trước khi có `matchPrefixes`: breadcrumb vẫn dẫn về trang chủ thay vì chỉ có chữ "Back-office". Hai mục
+ * cùng href ("Đơn hàng" ở hai nhóm) → ưu tiên mục người dùng thấy được.
+ */
+function findNavItem(
+  pathname: string,
+  canSeeItem: (item: NavItem) => boolean,
+  assistantUi: boolean,
+): NavItem | undefined {
+  const items = navGroupsFor(assistantUi).flatMap((group) => group.items);
+  const best = items
+    .map((item) => ({ item, length: matchLength(item, pathname), seen: canSeeItem(item) }))
+    .filter((entry) => entry.length > 0)
+    .sort((a, b) => b.length - a.length || Number(b.seen) - Number(a.seen))[0]?.item;
+  if (best) return best;
+  return pathname.startsWith(`${ADMIN_ROUTES.home}/`)
+    ? items.find((item) => item.href === ADMIN_ROUTES.home)
+    : undefined;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Đoạn URL làm nhãn khi trang chưa / không gắn nhãn: mã người đọc được (`BDG`, `GR-…`) giữ nguyên; UUID thì "Chi tiết" —
+ * không hiện id kỹ thuật lên UI (backoffice-erp-ui B17b), kể cả lúc nhãn thật đang tải hay trang 404.
+ */
+function readableSegment(segment: string): string {
+  const text = segment ? decodeURIComponent(segment) : "";
+  return text && !UUID_RE.test(text) ? text : "Chi tiết";
 }
 
 export function buildBreadcrumbItems(
   pathname: string,
   canSeeItem: (item: NavItem) => boolean = () => true,
-  /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện id. */
+  /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện đoạn URL, trừ UUID (→ "Chi tiết", B17b). */
   labelFor: (id: string) => string | undefined = () => undefined,
+  /** Nhãn mục menu theo hồ sơ công việc đang dùng (`navItemLabel`) — breadcrumb đổi tên theo menu. */
+  itemLabel: (item: NavItem) => string = (item) => item.label,
+  /** Cờ `ASSISTANT_UI`: bật → trang trợ lý có mục menu cho breadcrumb. */
+  assistantUi = false,
 ): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [{ label: "Back-office", href: ADMIN_ROUTES.home }];
+  const items: BreadcrumbItem[] = [
+    { label: UI_LABELS.shell.breadcrumbRoot, href: ADMIN_ROUTES.home },
+  ];
   if (pathname === ADMIN_ROUTES.home) return items;
 
-  const navItem = findNavItem(pathname);
+  const navItem = findNavItem(pathname, canSeeItem, assistantUi);
   if (!navItem) return items;
 
-  const isListPage = pathname === navItem.href;
+  // Route anh em (`matchPrefixes`) là trang gốc của chính nó: chỉ hiện tên mục menu.
+  const sibling = navItem.matchPrefixes?.some((prefix) => pathname === prefix) ?? false;
+  const isListPage = pathname === navItem.href || sibling;
   // Thiếu quyền vào menu này → chỉ hiện chữ, không dẫn tới trang sẽ bị chặn
   const linkable = canSeeItem(navItem);
-  items.push({ label: navItem.label, href: isListPage || !linkable ? undefined : navItem.href });
+  items.push({
+    label: itemLabel(navItem),
+    href: isListPage || !linkable ? undefined : navItem.href,
+  });
 
   if (!isListPage && navItem.breadcrumbTail) {
     const rest = pathname
       .slice(navItem.href.length + 1)
       .split("/")
       .filter(Boolean);
-    return [...items, ...navItem.breadcrumbTail(rest)];
+    return [...items, ...navItem.breadcrumbTail(rest, labelFor)];
   }
   if (!isListPage) {
     const rest = pathname
@@ -573,21 +1154,37 @@ export function buildBreadcrumbItems(
     // Object.hasOwn: đoạn URL như "constructor" không được trả về hàm của Object.prototype
     const subpage =
       rest.length >= 2 && Object.hasOwn(SUBPAGE_LABELS, last) ? SUBPAGE_LABELS[last] : undefined;
-    if (subpage) {
-      // Trang in nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`): bản ghi vẫn là đoạn đầu tiên
-      const id = (last === "print" ? rest.slice(0, 1) : rest.slice(0, -1)).join("/");
+    // `/products/<id>/variants/<variantId>[/print-config]`: "… / <mã sản phẩm> / <SKU> [/ Cấu hình in]", mỗi đoạn dẫn
+    // về trang của nó (sản phẩm, biến thể).
+    if (rest[1] === VARIANTS_SEGMENT && rest.length >= 3) {
+      const [id = "", , variantId = ""] = rest;
       items.push({
-        label: labelFor(id) ?? decodeURIComponent(id),
+        label: labelFor(id) ?? readableSegment(id),
+        href: linkable ? `${navItem.href}/${id}` : undefined,
+      });
+      items.push({
+        label: labelFor(variantId) ?? readableSegment(variantId),
+        href:
+          subpage && linkable
+            ? `${navItem.href}/${id}/${VARIANTS_SEGMENT}/${variantId}`
+            : undefined,
+      });
+      if (subpage) items.push({ label: subpage });
+      return items;
+    }
+    if (subpage) {
+      // Trang nằm sâu hơn một cấp (`<id>/vehicles/<seq>/print`): bản ghi vẫn là đoạn đầu tiên.
+      const deep = last === "print";
+      const id = (deep ? rest.slice(0, 1) : rest.slice(0, -1)).join("/");
+      items.push({
+        label: labelFor(id) ?? readableSegment(id),
         href: linkable ? `${navItem.href}/${id}` : undefined,
       });
       items.push({ label: subpage });
     } else {
       const last = pathname.split("/").at(-1) ?? "";
       items.push({
-        label:
-          DETAIL_LABEL_BY_ROUTE[pathname] ??
-          labelFor(last) ??
-          (last ? decodeURIComponent(last) : "Chi tiết"),
+        label: DETAIL_LABEL_BY_ROUTE[pathname] ?? labelFor(last) ?? readableSegment(last),
       });
     }
   }
@@ -607,7 +1204,7 @@ export function buildBreadcrumbItems(
 function SidebarCollapseButton() {
   const { state, isMobile, openMobile, toggleSidebar } = useSidebar();
   const open = isMobile ? openMobile : state === "expanded";
-  const label = open ? "Thu nhỏ sidebar" : "Mở rộng sidebar";
+  const label = open ? SHELL_TOGGLE_LABELS.collapse : SHELL_TOGGLE_LABELS.expand;
 
   return (
     <Tooltip>
@@ -628,97 +1225,55 @@ function SidebarCollapseButton() {
   );
 }
 
-/** Sidebar thu gọn: icon kính lúp — bấm thì mở rộng sidebar và đưa con trỏ vào ô search. */
-function SidebarSearchIcon() {
-  const { toggleSidebar } = useSidebar();
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => {
-            toggleSidebar();
-            requestAnimationFrame(() =>
-              document
-                .querySelector<HTMLInputElement>(
-                  `input[aria-label="${UI_LABELS.shell.globalSearch}"]`,
-                )
-                ?.focus(),
-            );
-          }}
-          className="text-ink-secondary hover:bg-bg-muted hover:text-ink-primary size-8 rounded-[var(--r-sm)] bg-transparent"
-          aria-label={UI_LABELS.shell.quickSearch}
-        >
-          <SearchIcon className="size-3.5" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="right">{UI_LABELS.shell.quickSearchHint}</TooltipContent>
-    </Tooltip>
-  );
+interface BackofficeSidebarProps {
+  /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
+  groups: readonly NavGroup[];
 }
 
-function BackofficeSidebar() {
+function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
   const pathname = usePathname();
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
 
-  const isMock = useIsMock();
-  // Số đếm lấy từ dữ liệu mẫu: không hiện khi nối BE thật (không bịa số liệu)
+  const chatBadge = useStaffChatBadge();
+  // Chỉ chat có số đếm thật của BE (S22) — không bịa số "cần chú ý" cho module khác.
   const warningCounts = useMemo<Record<string, number>>(
-    () => (isMock ? computeWarningCounts() : {}),
-    [isMock],
+    (): Record<string, number> => (chatBadge > 0 ? { [ADMIN_ROUTES.chat.list]: chatBadge } : {}),
+    [chatBadge],
   );
-  const canSeeItem = useCanSeeNavItem();
-  const visibleGroups = visibleNavGroups(canSeeItem);
   const activeHref = findActiveNavHref(
     pathname,
-    visibleGroups.flatMap((group) => group.items),
+    groups.flatMap((group) => group.items),
   );
 
   return (
+    // Thu nhỏ = ẩn hẳn (offcanvas), không còn cột icon — mở lại bằng nút trên topbar / Ctrl+B
     <Sidebar
-      collapsible="icon"
+      collapsible="offcanvas"
       className="border-border-default [&_[data-slot=sidebar-inner]]:bg-sidebar border-r"
     >
-      <SidebarHeader
-        className={cn("shrink-0 gap-2", collapsed ? "items-center px-0 py-2" : "px-2 py-2")}
-      >
-        {/* Tên app ở đầu sidebar; thu gọn chỉ còn chữ cái đầu */}
-        <div
-          className={cn(
-            "text-ink-primary flex h-9 items-center text-lg font-bold tracking-tight",
-            collapsed ? "justify-center" : "px-2",
-          )}
-        >
-          {collapsed ? UI_LABELS.shell.appName.charAt(0) : UI_LABELS.shell.appName}
+      <SidebarHeader className="shrink-0 gap-2 px-2 py-2">
+        {/* Logo + tên app ở đầu sidebar */}
+        <div className="text-ink-primary flex h-9 items-center gap-2 px-1 text-base font-bold tracking-tight">
+          <Logo variant="mark" height={28} decorative />
+          {/* "Commerce" nhạt hơn để tên dài không lấn logo — chữ lấy từ BRAND.wordmark */}
+          <span className="truncate">
+            {BRAND.wordmark.primary}
+            {BRAND.wordmark.accent}
+            <span className="text-ink-secondary font-medium">{BRAND.wordmark.suffix}</span>
+          </span>
         </div>
-        {collapsed ? (
-          <SidebarSearchIcon />
-        ) : (
-          // Ô search toàn cục dưới tên app, dùng hết chiều rộng sidebar
-          <SearchBar
-            placeholder={UI_LABELS.shell.quickSearchHint}
-            className="min-w-0"
-            aria-label={UI_LABELS.shell.globalSearch}
-          />
-        )}
+        {/* Tìm nhanh trang (Ctrl/⌘+K) — chỉ các trang người dùng thấy trong menu */}
+        <QuickPageSearch groups={groups} />
       </SidebarHeader>
 
       {/* Nav: item cha mở/đóng kiểu Vercel. Scrollbar mảnh, không có nút mũi tên — chỉ dùng
           ::-webkit-scrollbar (đặt `scrollbar-width` thì Chrome bỏ qua style webkit và hiện mũi tên) */}
       <SidebarContent className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
-        <SidebarNav
-          groups={NAV_GROUPS}
-          activeHref={activeHref}
-          canSeeItem={canSeeItem}
-          warningCounts={warningCounts}
-          collapsed={collapsed}
-        />
+        <SidebarNav groups={groups} activeHref={activeHref} warningCounts={warningCounts} />
       </SidebarContent>
 
-      <SidebarFooterBar />
+      <SidebarFooterBar
+        extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
+      />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
       <SidebarRail />
     </Sidebar>
@@ -733,6 +1288,15 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const canSeeItem = useCanSeeNavItem();
+  const assistantUi = useAssistantUi();
+  const { profile, matching } = useWorkProfile();
+  const workspaceEntry = useWorkspaceEntry().target;
+  // Link "Kho" trỏ thẳng trang đích (kho được gán / Danh mục kho) thay vì qua trang gốc chuyển hướng
+  const groups = resolveNav(profile, canSeeItem, matching, assistantUi).map((group) =>
+    group.href === ADMIN_ROUTES.warehouseMap.root && workspaceEntry
+      ? { ...group, href: workspaceEntry }
+      : group,
+  );
   const breadcrumbLabels = useBreadcrumbLabelStore((s) => s.labels);
   // Chế độ mở rộng (vd bảng dòng PO) ép sidebar thu gọn; tắt thì về lại trạng thái người dùng chọn.
   // Sidebar điều khiển từ đây: đang mở rộng mà bấm thu/mở (nút, Ctrl/⌘+B) = thoát chế độ mở rộng
@@ -744,7 +1308,17 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
     if (focusMode) setFocusMode(false);
     setSidebarOpen(open);
   };
-  const breadcrumbItems = buildBreadcrumbItems(pathname, canSeeItem, (id) => breadcrumbLabels[id]);
+  // Nhãn mục theo menu đã tính; trang hồ sơ đang ẩn vẫn tìm qua danh mục nhưng mang nhãn của hồ sơ (§E1)
+  const resolvedLabels = new Map(
+    groups.flatMap((group) => group.items).map((item) => [item.id, item.label]),
+  );
+  const breadcrumbItems = buildBreadcrumbItems(
+    pathname,
+    canSeeItem,
+    (id) => breadcrumbLabels[id],
+    (item) => resolvedLabels.get(item.id) ?? navItemLabel(profile, item),
+    assistantUi,
+  );
 
   return (
     <TooltipProvider>
@@ -759,11 +1333,10 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
         style={
           {
             "--sidebar-width": "240px",
-            "--sidebar-width-icon": "60px",
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar />
+        <BackofficeSidebar groups={groups} />
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}
@@ -802,7 +1375,8 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
                 ))}
               </nav>
             </div>
-            <NotificationBell />
+            {/* Nút hành động chính của trang (`HeaderActions`) ở góc phải topbar */}
+            <div id={HEADER_ACTIONS_ID} className="relative ml-auto flex items-center gap-2" />
           </header>
 
           {/* Content */}

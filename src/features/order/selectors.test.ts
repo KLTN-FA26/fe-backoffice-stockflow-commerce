@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  availableRefusalActions,
   cancelConsequence,
   formatCancellationReason,
+  formatRemainderClosedStatusReason,
   parseCancellationReason,
+  remainderClosureReasonLabel,
   retainedAmountPreview,
   creditHoldSummary,
   creditOverage,
-  creditState,
   customLineCount,
   depositState,
   groupProductionOrdersByLine,
@@ -31,26 +31,7 @@ describe("depositState — docs 15 BR-02 / docs 19 BR-09", () => {
   });
 });
 
-describe("creditState / creditOverage — docs 14 BR-06", () => {
-  it("chờ duyệt vượt hạn mức ⇔ đơn CREDIT On Hold với lý do CREDIT (BE PR #133 holdReason)", () => {
-    expect(creditState({ paymentTerm: "CREDIT", status: "On Hold", holdReason: "CREDIT" })).toBe(
-      "on-hold",
-    );
-    expect(creditState({ paymentTerm: "CREDIT", status: "Confirmed", holdReason: null })).toBe(
-      "within-limit",
-    );
-    expect(creditState({ paymentTerm: "DEPOSIT", status: "On Hold", holdReason: "ADDRESS" })).toBe(
-      "not-applicable",
-    );
-  });
-  it.each(["ADDRESS", "DESIGN_MISMATCH", "FRAUD", "UNKNOWN", null] as const)(
-    "đơn CREDIT giữ vì %s → không phải chờ duyệt công nợ (đã qua kiểm hạn mức)",
-    (holdReason) => {
-      expect(creditState({ paymentTerm: "CREDIT", status: "On Hold", holdReason })).toBe(
-        "within-limit",
-      );
-    },
-  );
+describe("creditOverage — docs 14 BR-06", () => {
   it("phần vượt = dư nợ + giá trị đơn − hạn mức, không âm", () => {
     expect(creditOverage({ creditLimit: 100, exposure: 60, orderAmount: 70 })).toBe(30);
     expect(creditOverage({ creditLimit: 100, exposure: 10, orderAmount: 20 })).toBe(0);
@@ -100,6 +81,8 @@ describe("dòng đơn & lệnh sản xuất", () => {
     shippedQuantity: null,
     deliveredQuantity: null,
     cancelledQuantity: null,
+    cartons: null,
+    unitsPerCarton: null,
   };
   it("customLineCount đếm dòng in", () => {
     expect(
@@ -112,27 +95,25 @@ describe("dòng đơn & lệnh sản xuất", () => {
     ).toBe(1);
   });
 
-  it("groupProductionOrdersByLine tách LSX gốc / con theo dòng (docs 19 BR-01, BR-12)", () => {
+  it("groupProductionOrdersByLine gom phần Đơn sản xuất theo dòng đơn, giữ thứ tự lập (docs 17 §4.3 bước 6)", () => {
     const base: ProductionOrder = {
       productionOrderId: "P1",
-      productionOrderNumber: "LSX-1",
-      salesOrderLineId: "L1",
-      parentId: null,
-      mode: "IN_HOUSE",
-      status: "PRINTING",
-      holdReason: null,
-      plannedQuantity: 10,
-      goodQuantity: 0,
-      dueDate: null,
+      code: "PRD-20261020-0001",
+      orderLineId: "L1",
+      status: "RECEIVED",
+      cartons: 10,
+      receivedCartons: 10,
+      needByDate: null,
+      expectedCompletionDate: null,
     };
     const grouped = groupProductionOrdersByLine([
       base,
-      { ...base, productionOrderId: "P1-S1", parentId: "P1", mode: "SUBCONTRACTED" },
-      { ...base, productionOrderId: "P2", salesOrderLineId: "L2" },
+      { ...base, productionOrderId: "P2", code: "PRD-20261020-0002", status: "SENT" },
+      { ...base, orderLineId: "L2" },
     ]);
-    expect(grouped.get("L1")?.parents.map((p) => p.productionOrderId)).toEqual(["P1"]);
-    expect(grouped.get("L1")?.children.map((p) => p.productionOrderId)).toEqual(["P1-S1"]);
-    expect(grouped.get("L2")?.parents).toHaveLength(1);
+    expect(grouped.get("L1")?.map((p) => p.productionOrderId)).toEqual(["P1", "P2"]);
+    expect(grouped.get("L2")).toHaveLength(1);
+    expect(grouped.get("L3")).toBeUndefined();
   });
 
   it("shouldFlagOrderRow — On Hold và Delivery Failed (ngoại lệ chờ nhân viên quyết)", () => {
@@ -143,21 +124,22 @@ describe("dòng đơn & lệnh sản xuất", () => {
 });
 
 describe("cancelConsequence — hệ quả huỷ theo trạng thái (19 trạng thái, BE PR #133)", () => {
-  it("In Production → hệ quả với lệnh sản xuất theo BE, KHÔNG hứa phí huỷ (form không gửi phí)", () => {
+  it("In Production → hệ quả với lệnh sản xuất theo BE, không hứa phí: phí là việc của ô 'Phí giữ lại' (FB-STAFF)", () => {
     const text = cancelConsequence("In Production") ?? "";
     expect(text).toMatch(/lệnh sản xuất chưa in sẽ được huỷ/);
     expect(text).toMatch(/đang in hoặc gia công ngoài sẽ được treo/);
-    expect(text).toMatch(/không áp dụng phí huỷ/);
-    expect(text).not.toMatch(/tính phí|BR-10|hoàn đủ|đã hoàn/);
+    expect(text).toMatch(/Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/);
+    expect(text).not.toMatch(/không áp dụng phí|tính phí|BR-10|hoàn đủ|đã hoàn/);
   });
   it("Ready to Fulfill → đã release, chưa lấy hàng: nhả giữ chỗ, KHÔNG nói put-back", () => {
     const text = cancelConsequence("Ready to Fulfill");
-    expect(text).toContain("BR-03");
+    expect(text).not.toMatch(/BR-\d|docs/);
     expect(text).toContain("chưa lấy hàng");
     expect(text).not.toContain("put-back");
   });
   it("Picking → dừng lấy hàng + put-back (docs 17 BR-03)", () => {
     expect(cancelConsequence("Picking")).toContain("put-back");
+    expect(cancelConsequence("Picking")).not.toMatch(/BR-\d|docs/);
   });
   it("Packed / Partially Fulfilled trở đi (BE không cho huỷ) → không có câu nào gợi ý huỷ được", () => {
     for (const status of ["Packed", "Partially Fulfilled", "Shipped", "Delivered"] as const) {
@@ -173,22 +155,6 @@ describe("cancelConsequence — hệ quả huỷ theo trạng thái (19 trạng 
   it("chưa giao kho / sản xuất, UNKNOWN → không có cảnh báo thêm", () => {
     expect(cancelConsequence("Pending Payment")).toBeNull();
     expect(cancelConsequence("UNKNOWN")).toBeNull();
-  });
-});
-
-describe("availableRefusalActions — theo allowedTerms HIỆN TẠI (docs 14 BR-05)", () => {
-  it("huỷ luôn được; chuyển trả trước / đặt cọc chỉ khi BE cho phép", () => {
-    expect(availableRefusalActions(["PREPAID", "DEPOSIT", "CREDIT"])).toEqual([
-      "CANCEL",
-      "SWITCH_TO_PREPAID",
-      "SWITCH_TO_DEPOSIT",
-    ]);
-    expect(availableRefusalActions(["PREPAID", "CREDIT"])).toEqual(["CANCEL", "SWITCH_TO_PREPAID"]);
-    expect(availableRefusalActions(["CREDIT"])).toEqual(["CANCEL"]);
-    expect(availableRefusalActions([])).toEqual(["CANCEL"]);
-  });
-  it("chưa có credit position (đang tải / lỗi / thiếu quyền) → chỉ huỷ, không đoán", () => {
-    expect(availableRefusalActions(null)).toEqual(["CANCEL"]);
   });
 });
 
@@ -220,6 +186,36 @@ describe('lý do huỷ — cột BE "CODE" / "CODE: ghi chú" (Order#cancel, Can
     expect(formatCancellationReason("Khách gọi điện huỷ")).toBe("Khách gọi điện huỷ");
     expect(formatCancellationReason(null)).toBeNull();
     expect(formatCancellationReason("  ")).toBeNull();
+  });
+});
+
+describe("lý do đóng phần còn là nhãn tiếng Việt, không hiện mã thô", () => {
+  it("remainderClosureReasonLabel: mã đã biết → nhãn; mã lạ / rỗng → null", () => {
+    expect(remainderClosureReasonLabel("OUT_OF_STOCK")).toBe("Hết hàng, không cung cấp được");
+    expect(remainderClosureReasonLabel("DELIVERY_FAILED")).toBe("Giao hàng không thành công");
+    expect(remainderClosureReasonLabel("SOMETHING_NEW")).toBeNull();
+    expect(remainderClosureReasonLabel(null)).toBeNull();
+  });
+
+  it("formatRemainderClosedStatusReason: REMAINDER_CLOSED_<MÃ>[: ghi chú] (bước đổi trạng thái của BE)", () => {
+    expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_OUT_OF_STOCK")).toBe(
+      "Hết hàng, không cung cấp được",
+    );
+    expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_OTHER: khách đổi ý")).toBe(
+      "Lý do khác — khách đổi ý",
+    );
+    // BE nối phí vào cuối khi có phí thoả thuận
+    expect(
+      formatRemainderClosedStatusReason("REMAINDER_CLOSED_OUT_OF_STOCK (fee 100: in dở)"),
+    ).toBe("Hết hàng, không cung cấp được — (fee 100: in dở)");
+    // mã lạ: chỉ còn ghi chú, không hiện mã
+    expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_NEW_CODE: x")).toBe("x");
+    expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_NEW_CODE")).toBe(
+      "Đóng phần còn lại",
+    );
+    // lý do khác của một bước đổi trạng thái: để nguyên
+    expect(formatRemainderClosedStatusReason("ADDRESS: sai phường")).toBeNull();
+    expect(formatRemainderClosedStatusReason(null)).toBeNull();
   });
 });
 

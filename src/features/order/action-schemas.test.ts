@@ -34,7 +34,10 @@ describe("adminCancelOrderSchema — BE AdminCancelOrderRequest", () => {
   it("retainedPercent ngoài 0..100 → lỗi; biên 0 và 100 hợp lệ", () => {
     const base = { reasonCode: "CUSTOMER_REQUEST" as const };
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 0 }).success).toBe(true);
-    expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 100 }).success).toBe(true);
+    expect(
+      adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 100, feeBearer: "CUSTOMER" })
+        .success,
+    ).toBe(true);
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 101 }).success).toBe(false);
     expect(adminCancelOrderSchema.safeParse({ ...base, retainedPercent: -1 }).success).toBe(false);
   });
@@ -59,18 +62,9 @@ describe("credit hold — BE CreditDecisionRequest / CreditRefusalRequest", () =
     });
   });
 
-  it("từ chối CANCEL → bỏ depositPercent khỏi body", () => {
-    expect(
-      creditRejectionSchema.parse({ action: "CANCEL", depositPercent: 30, note: "Quá hạn" }),
-    ).toEqual({ action: "CANCEL", note: "Quá hạn" });
-  });
-
-  it("SWITCH_TO_DEPOSIT: depositPercent phải trong (0, 100) — biên mở", () => {
-    const base = { action: "SWITCH_TO_DEPOSIT" as const, note: "Chuyển cọc" };
-    expect(creditRejectionSchema.safeParse({ ...base, depositPercent: 30 }).success).toBe(true);
-    expect(creditRejectionSchema.safeParse({ ...base }).success).toBe(true);
-    expect(creditRejectionSchema.safeParse({ ...base, depositPercent: 0 }).success).toBe(false);
-    expect(creditRejectionSchema.safeParse({ ...base, depositPercent: 100 }).success).toBe(false);
+  it("từ chối chỉ gửi {note} (BE CreditRefusalRequest, 438fe6fb) — ghi chú bắt buộc", () => {
+    expect(creditRejectionSchema.parse({ note: " Quá hạn " })).toEqual({ note: "Quá hạn" });
+    expect(creditRejectionSchema.safeParse({ note: "" }).success).toBe(false);
   });
 });
 
@@ -78,10 +72,31 @@ describe("adminCancelOrderSchema.agreedFee — BE CancellationFeeRequest (decisi
   const agreedFee = { amount: 50000, reason: " Đã in ", detail: " Giữ tiền in " };
 
   it("khoản thoả thuận hợp lệ → trim reason / detail, không kèm retainedPercent", () => {
-    expect(adminCancelOrderSchema.parse({ reasonCode: "CUSTOMER_REQUEST", agreedFee })).toEqual({
+    expect(
+      adminCancelOrderSchema.parse({
+        reasonCode: "CUSTOMER_REQUEST",
+        agreedFee,
+        feeBearer: "COMPANY",
+      }),
+    ).toEqual({
       reasonCode: "CUSTOMER_REQUEST",
       agreedFee: { amount: 50000, reason: "Đã in", detail: "Giữ tiền in" },
+      feeBearer: "COMPANY",
     });
+  });
+
+  it("D50 (FB-STAFF): có phí (% > 0 hoặc khoản thoả thuận) mà thiếu bên chịu phí → lỗi ở feeBearer; có bên chịu mà không có phí → lỗi", () => {
+    const base = { reasonCode: "CUSTOMER_REQUEST" as const };
+    const noBearer = adminCancelOrderSchema.safeParse({ ...base, agreedFee });
+    expect(noBearer.error?.issues[0]?.path).toEqual(["feeBearer"]);
+    const noBearerPercent = adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 30 });
+    expect(noBearerPercent.error?.issues[0]?.path).toEqual(["feeBearer"]);
+    expect(
+      adminCancelOrderSchema.safeParse({ ...base, retainedPercent: 30, feeBearer: "COMPANY" })
+        .success,
+    ).toBe(true);
+    const bearerOnly = adminCancelOrderSchema.safeParse({ ...base, feeBearer: "CUSTOMER" });
+    expect(bearerOnly.success).toBe(false);
   });
 
   it("BE Order#requireAgreedFee: không giữ cả phần trăm lẫn khoản thoả thuận", () => {
@@ -89,6 +104,7 @@ describe("adminCancelOrderSchema.agreedFee — BE CancellationFeeRequest (decisi
       reasonCode: "CUSTOMER_REQUEST",
       retainedPercent: 0,
       agreedFee,
+      feeBearer: "CUSTOMER",
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["agreedFee"]);

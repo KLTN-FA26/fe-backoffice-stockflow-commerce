@@ -1,14 +1,14 @@
 "use client";
 
-import { Printer } from "lucide-react";
-import Link from "next/link";
+import { Hand, Printer, RefreshCw, Repeat, Trash2 } from "lucide-react";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PRINT_LABELS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
-import { formatNumber, formatPercent } from "@/lib/format";
 import { VehicleViewer } from "../viewer/VehicleViewer";
-import { Button } from "@/components/ui/button";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 
 import { ColorLegend } from "./ColorLegend";
+import { LoadingSheetPdfButton } from "./LoadingSheetPdfButton";
 
 import type { ColorMap } from "@/features/load-planning/lib/palette";
 import type { PlanVehicle } from "@/features/load-planning/plan-types";
@@ -25,70 +25,96 @@ export function VehiclePanel({
   vehicle,
   layout,
   colorMap,
+  canDownloadSheet,
   canRecalculate,
+  canEditInputs = false,
+  canEditPlacements = false,
   canDrop,
+  canPrint = true,
   pending,
   onRecalculate,
+  onEditInputs,
+  onEditPlacements,
   onDrop,
+  productNames,
 }: {
   planId: string;
   vehicle: PlanVehicle;
   layout: Layout | undefined;
   colorMap: ColorMap;
+  /** "Tải PDF": kế hoạch CONFIRMED / DISPATCHED (docs 09 §4.2 bước 5, §5.3). */
+  canDownloadSheet: boolean;
   canRecalculate: boolean;
+  /** "Đổi loại xe": cùng điều kiện với mục "Đổi loại xe / chế độ" ở menu `…` (`actions.editInputs`). */
+  canEditInputs?: boolean;
   /** "Bỏ xe khỏi kế hoạch" (SCRUM-474 UNLOAD-DROP): xe còn PLANNED, mọi xe khác đã đi, có mã quyền huỷ có kiểm soát. */
   canDrop: boolean;
+  /** Phiếu in đọc kế hoạch đang lưu: ẩn khi đang xem kết quả chưa lưu (XEP-THU). */
+  canPrint?: boolean;
+  /**
+   * "Chỉnh xếp tay": nút chính của thanh công cụ — cùng điều kiện với mục "Chỉnh xếp tay" ở menu `…` của đầu trang
+   * (`actions.editPlacements`: PLANNED, còn xe, có `:UPDATE`). Không được phép → nút chính là "In phiếu xếp hàng".
+   */
+  canEditPlacements?: boolean;
   pending: boolean;
   onRecalculate: () => void;
+  onEditInputs?: () => void;
+  onEditPlacements?: () => void;
   onDrop: () => void;
+  /** Tên sản phẩm theo SKU cho chú giải 3D. */
+  productNames?: ReadonlyMap<string, string>;
 }) {
-  const stats: [string, string][] = [
-    [L.vehicleParcels, formatNumber(vehicle.packageCount)],
-    [L.vehicleFill, formatPercent(vehicle.volumeFillPct / 100, 1)],
-    [L.vehicleWeightFill, formatPercent(vehicle.weightFillPct / 100, 1)],
-  ];
+  const print = (
+    <ActionTrigger
+      icon={Printer}
+      label={LOAD_PLAN_PRINT_LABELS.printButton}
+      href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}
+    />
+  );
+  const editManually = (
+    <ActionTrigger icon={Hand} label={UI_LABELS.loadPlan.editor.open} onClick={onEditPlacements} />
+  );
+  const recalculate = (
+    <ActionTrigger
+      icon={RefreshCw}
+      label={L.actions.recalculate}
+      disabled={pending}
+      onClick={onRecalculate}
+    />
+  );
+  const editPlacements = canEditPlacements && !!onEditPlacements;
+  // Đang xem kết quả chưa lưu (XEP-THU): phiếu in đọc kế hoạch đang lưu nên không hiện; xe không còn thao tác nào thì thôi
+  const primary = editPlacements ? editManually : canPrint ? print : null;
+  const menuHasItems =
+    editPlacements ||
+    canRecalculate ||
+    canDownloadSheet ||
+    (canEditInputs && !!onEditInputs) ||
+    canDrop;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <dl className="flex flex-wrap gap-x-6 gap-y-1">
-          {stats.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-ink-tertiary text-xs">{label}</dt>
-              <dd className="text-ink-primary text-[0.8125rem] font-medium tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-          {vehicle.load && (
-            <div>
-              <dt className="text-ink-tertiary text-xs">{L.dispatchLoad}</dt>
-              <dd className="text-ink-primary font-mono text-[0.8125rem]">{vehicle.load.code}</dd>
-            </div>
-          )}
-        </dl>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" asChild>
-            <Link href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}>
-              <Printer className="size-3.5" /> {LOAD_PLAN_PRINT_LABELS.printButton}
-            </Link>
-          </Button>
-          {canRecalculate && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={onRecalculate}
-            >
-              {L.actions.recalculate}
-            </Button>
-          )}
-          {canDrop && (
-            <Button type="button" size="sm" variant="outline" onClick={onDrop}>
-              {UI_LABELS.shipping.ftl.controlledCancel.drop.button}
-            </Button>
-          )}
-        </div>
+      {/* Số liệu của xe (lấp đầy, tải trọng, chuyến xe) nằm cạnh nút chọn xe ở `VehicleSwitcher` — không lặp lại ở đây */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {/* Nút split (backoffice-erp-ui mục 24): được chỉnh xếp tay → chính là "Chỉnh xếp tay"; không thì "In phiếu xếp
+            hàng". Còn lại trong "▾" (tính lại xe, in, tải PDF, đổi loại xe), việc phá huỷ (bỏ xe) đỏ ở cuối. */}
+        {primary && (
+          <SplitActions menuLabel={L.vehicleMoreActions} hasMenu={menuHasItems} primary={primary}>
+            {canRecalculate && recalculate}
+            {editPlacements && canPrint && print}
+            {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
+            {canEditInputs && onEditInputs && (
+              <ActionTrigger icon={Repeat} label={L.actions.changeVehicle} onClick={onEditInputs} />
+            )}
+            {canDrop && (
+              <ActionTrigger
+                icon={Trash2}
+                danger
+                label={UI_LABELS.shipping.ftl.controlledCancel.drop.button}
+                onClick={onDrop}
+              />
+            )}
+          </SplitActions>
+        )}
       </div>
       {layout ? (
         <>
@@ -98,6 +124,7 @@ export function VehiclePanel({
               a.localeCompare(b, "vi"),
             )}
             colorMap={colorMap}
+            productNames={productNames}
           />
         </>
       ) : (

@@ -14,6 +14,7 @@ import {
   deleteMockProduct,
   findMockProduct,
   saveMockProduct,
+  withProductNames,
 } from "./mock-product-store";
 import {
   beProductStatus,
@@ -27,6 +28,7 @@ import {
   activateMockDraftVariants,
   createMockProductMatrix,
   deleteMockProductVariants,
+  mockHistorySubject,
   mockOpenReferences,
   obsoleteMockVariants,
 } from "./mock-routes-variants";
@@ -39,12 +41,10 @@ interface CreateProductMockBody {
   productId?: unknown;
   code?: unknown;
   name?: unknown;
-  nameEn?: unknown;
   brandId?: unknown;
   categoryId?: unknown;
   shortDescription?: unknown;
   description?: unknown;
-  descriptionEn?: unknown;
   taxClass?: unknown;
   kind?: unknown;
   reason?: unknown;
@@ -64,6 +64,16 @@ function withBrandId(product: MockProduct): MockProduct {
     brandId:
       product.brandId || (brandStore().find((b) => b.name === product.brand)?.brandId ?? null),
   };
+}
+
+/** Mock không có `lastModifiedAt`: lấy mốc mới nhất trong vòng đời sản phẩm (ISO cùng múi giờ so được theo chuỗi). */
+function lastTouchedAt(product: MockProduct): string {
+  return [
+    product.createdAt,
+    product.approvedAt,
+    product.suspendedAt,
+    product.discontinuedAt,
+  ].reduce<string>((latest, value) => (value && value > latest ? value : latest), "");
 }
 
 function validationFailed(fieldErrors: Record<string, string>) {
@@ -96,7 +106,7 @@ const MOCK_APPROVER_ID = "22222222-2222-4222-8222-222222222222";
 
 export function registerAllMockRoutes(): void {
   /* ====================================================================
-   * Module 01 — Products / SKUs / Categories / Suppliers
+   * Module 01 — Products / SKUs / Categories
    * ==================================================================*/
 
   // GET /products
@@ -110,9 +120,9 @@ export function registerAllMockRoutes(): void {
       .getAll("status")
       .map(readProductStatus)
       .filter((status): status is Product["status"] => status !== null);
-    const [sortField = "code", sortDirection = "asc"] = (params.get("sort") ?? "code,asc").split(
-      ",",
-    );
+    // Như BE `ProductServiceImpl`: không gửi sort → mới cập nhật trước (`lastModifiedAt DESC`).
+    const sortParam = params.get("sort");
+    const [sortField = "", sortDirection = "asc"] = (sortParam ?? "").split(",");
 
     let filtered = products.map(withBrandId);
     if (q)
@@ -120,7 +130,14 @@ export function registerAllMockRoutes(): void {
         (p) => p.name.toLowerCase().includes(q) || p.productId.toLowerCase().includes(q),
       );
     if (statuses.length) filtered = filtered.filter((p) => statuses.includes(p.status));
-    if (sortField === "code" || sortField === "name" || sortField === "status") {
+    // BE `ListProductsQuery.categoryId` / `brandId` — một giá trị, khớp đúng
+    const categoryId = params.get("categoryId");
+    const brandId = params.get("brandId");
+    if (categoryId) filtered = filtered.filter((p) => p.categoryId === categoryId);
+    if (brandId) filtered = filtered.filter((p) => p.brandId === brandId);
+    if (!sortParam) {
+      filtered.sort((left, right) => lastTouchedAt(right).localeCompare(lastTouchedAt(left)));
+    } else if (sortField === "code" || sortField === "name" || sortField === "status") {
       filtered.sort((left, right) => {
         const leftValue = sortField === "code" ? left.productId : left[sortField];
         const rightValue = sortField === "code" ? right.productId : right[sortField];
@@ -136,7 +153,8 @@ export function registerAllMockRoutes(): void {
     return {
       status: 200,
       data: {
-        items: filtered.slice(start, start + pageSize),
+        // Issue #286: dòng danh sách kèm `categoryName` / tên người làm / `canApprove`
+        items: await Promise.all(filtered.slice(start, start + pageSize).map(withProductNames)),
         page,
         size: pageSize,
         totalElements,
@@ -148,12 +166,40 @@ export function registerAllMockRoutes(): void {
     };
   });
 
+  // GET /products/duplicates — BE `ProductDuplicates.possibleDuplicates` (docs 01 §4.3, BR-16): cùng thương hiệu +
+  // danh mục chính, tên trùng khoá (bỏ dấu / hoa thường / khoảng trắng / dấu câu). Thiếu thương hiệu hoặc danh
+  // mục → rỗng. Đăng ký TRƯỚC `/products/:id` (khớp theo thứ tự).
+  registerMockRoute("GET", "/products/duplicates", async (config) => {
+    const params = queryOf(config);
+    const key = nameKey(params.get("name") ?? "");
+    const brandId = params.get("brandId");
+    const categoryId = params.get("categoryId");
+    const exclude = params.get("excludeProductId");
+    if (!key || !brandId || !categoryId) return ok([]);
+    const matches = (await allMockProducts())
+      .map(withBrandId)
+      .filter(
+        (p) =>
+          p.productId !== exclude &&
+          p.brandId === brandId &&
+          p.categoryId === categoryId &&
+          nameKey(p.name) === key,
+      )
+      .map((p) => ({
+        productId: p.productId,
+        code: p.productId,
+        name: p.name,
+        status: beProductStatus(p.status),
+      }));
+    return ok(matches);
+  });
+
   // GET /products/:id
   registerMockRoute("GET", "/products/:id", async (config) => {
     const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
     const product = await findMockProduct(id);
     if (!product) return { status: 404, data: { message: "Product not found" }, headers: {} };
-    return { status: 200, data: withBrandId(product), headers: {} };
+    return { status: 200, data: await withProductNames(withBrandId(product)), headers: {} };
   });
 
   // POST /products
@@ -165,7 +211,6 @@ export function registerAllMockRoutes(): void {
 
     if (!productId) fieldErrors.productId = "Nhập mã sản phẩm";
     if (!readString(body.name)) fieldErrors.name = "Nhập tên sản phẩm";
-    if (!readString(body.nameEn)) fieldErrors.nameEn = "Nhập tên tiếng Anh";
     if (!readString(body.categoryId)) fieldErrors.categoryId = "Chọn danh mục";
     if (Object.keys(fieldErrors).length > 0) return validationFailed(fieldErrors);
     const brand = findMockBrand(readString(body.brandId));
@@ -207,16 +252,18 @@ export function registerAllMockRoutes(): void {
     const product: MockProduct = {
       productId,
       name: readString(body.name),
-      nameEn: readString(body.nameEn) || readString(body.name),
+      // BE bỏ tên / mô tả tiếng Anh (V20270106000200); kiểu `Product` của mock-data (không sửa) còn bắt hai trường.
+      nameEn: readString(body.name),
       slug: slugify(readString(body.name) || productId),
-      // BE PR #71: `kind` thay `customizable`; ảnh theo biến thể, logistics theo SKU.
-      type: body.kind === "CUSTOMIZABLE" ? "Customizable" : "Standard",
+      // BE `ProductKind`: hệ thống gán CUSTOMIZABLE, request không có `kind` (kltn-docs 01 §3, BR-19).
+      type: "Customizable",
       categoryId,
       status: "Draft",
       shortDescription: readString(body.shortDescription) || undefined,
       description: readString(body.description),
-      descriptionEn: readString(body.descriptionEn),
+      descriptionEn: "",
       images: [],
+      // Kiểu `Product` của mock-data (không sửa) còn bắt trường này; BE không còn giá cơ sở
       basePrice: 0,
       attributes: [],
       taxClass: readTaxClass(
@@ -241,7 +288,7 @@ export function registerAllMockRoutes(): void {
 
     createdProducts.push(product);
     recordMockHistory(productId, "CREATED", { toStatus: "DRAFT" });
-    return { status: 201, data: product, headers: {} };
+    return { status: 201, data: await withProductNames(product), headers: {} };
   });
 
   registerMockRoute("PUT", "/products/:id", async (config) => {
@@ -263,14 +310,15 @@ export function registerAllMockRoutes(): void {
       ...current,
       version: (current.version ?? 0) + 1,
       name: readString(body.name),
-      nameEn: readString(body.nameEn),
+      nameEn: readString(body.name),
       categoryId: readString(body.categoryId),
       shortDescription: readString(body.shortDescription) || undefined,
       description: readString(body.description),
-      descriptionEn: readString(body.descriptionEn),
+      descriptionEn: "",
       brand: brand?.name ?? "",
       brandId: brand?.brandId ?? null,
-      type: body.kind === "CUSTOMIZABLE" ? "Customizable" : "Standard",
+      // Loại không đổi được (BE `UpdateProductRequest` không có `kind`)
+      type: current.type,
       taxClass: readTaxClass(
         typeof body.taxClass === "string" ? body.taxClass.toLowerCase() : body.taxClass,
       ),
@@ -280,7 +328,7 @@ export function registerAllMockRoutes(): void {
     saveMockProduct(updated);
     const changed = changedProductFields(current, updated);
     if (changed.length > 0) recordMockHistory(id, "UPDATED", { changedFields: changed });
-    return { status: 200, data: updated, headers: {} };
+    return { status: 200, data: await withProductNames(updated), headers: {} };
   });
 
   registerProductTransitionRoutes();
@@ -288,77 +336,10 @@ export function registerAllMockRoutes(): void {
 
   // GET /categories, /brands (+ tạo / sửa): mock-routes-taxonomy.ts
 
-  // Suppliers: xem mock-routes-suppliers.ts (đăng ký trong mock-adapter.ts)
+  // Module 05 — cất hàng: mock-routes-putaway.ts (hợp đồng BE PutawayController)
 
   /* ====================================================================
-   * Module 02 — Purchase Orders / Replenishment
-   * ==================================================================*/
-
-  // Purchase orders: mock-routes-purchase-orders.ts (BE PurchaseOrderController contract).
-
-  // FE-only: BE has no GET /api/v1/replenishment-proposals yet.
-  // GET /replenishment-proposals
-  registerMockRoute("GET", "/replenishment-proposals", async (config) => {
-    const { replenishmentProposals } = await import("@/lib/mock-data");
-    const params = new URLSearchParams(config.url?.split("?")[1] ?? "");
-    const page = Number(params.get("page")) || 1;
-    const pageSize = Number(params.get("pageSize")) || 15;
-
-    return { status: 200, data: paginate(replenishmentProposals, page, pageSize), headers: {} };
-  });
-
-  /* ====================================================================
-   * Module 04 — Invoices
-   * ==================================================================*/
-
-  registerMockRoute("GET", "/invoices", async (config) => {
-    const { invoices } = await import("@/lib/mock-data");
-    const params = new URLSearchParams(config.url?.split("?")[1] ?? "");
-    const page = Number(params.get("page")) || 1;
-    const pageSize = Number(params.get("pageSize")) || 15;
-    const status = params.getAll("status");
-
-    let filtered = [...invoices];
-    if (status.length) filtered = filtered.filter((i) => status.includes(i.status));
-
-    return { status: 200, data: paginate(filtered, page, pageSize), headers: {} };
-  });
-
-  registerMockRoute("GET", "/invoices/:id", async (config) => {
-    const { invoices } = await import("@/lib/mock-data");
-    const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
-    const invoice = invoices.find((i) => i.invoiceId === id);
-    if (!invoice) return { status: 404, data: { message: "Invoice not found" }, headers: {} };
-    return { status: 200, data: invoice, headers: {} };
-  });
-
-  /* ====================================================================
-   * Module 05 — Putaway Tasks
-   * ==================================================================*/
-
-  registerMockRoute("GET", "/putaway-tasks", async (config) => {
-    const { putawayTasks } = await import("@/lib/mock-data");
-    const params = new URLSearchParams(config.url?.split("?")[1] ?? "");
-    const page = Number(params.get("page")) || 1;
-    const pageSize = Number(params.get("pageSize")) || 15;
-    const status = params.getAll("status");
-
-    let filtered = [...putawayTasks];
-    if (status.length) filtered = filtered.filter((t) => status.includes(t.status));
-
-    return { status: 200, data: paginate(filtered, page, pageSize), headers: {} };
-  });
-
-  registerMockRoute("GET", "/putaway-tasks/:id", async (config) => {
-    const { putawayTasks } = await import("@/lib/mock-data");
-    const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
-    const task = putawayTasks.find((t) => t.taskId === id);
-    if (!task) return { status: 404, data: { message: "Putaway task not found" }, headers: {} };
-    return { status: 200, data: task, headers: {} };
-  });
-
-  /* ====================================================================
-   * Module 06 — Warehouses / Zones / Locations / Slotting
+   * Module 06 — Warehouses / Zones / Locations
    * ==================================================================*/
 
   registerMockRoute("GET", "/warehouses", async (config) => {
@@ -393,15 +374,6 @@ export function registerAllMockRoutes(): void {
     return { status: 200, data: paginate(locations, page, pageSize), headers: {} };
   });
 
-  registerMockRoute("GET", "/slotting-suggestions", async () => {
-    const { slottingSuggestions } = await import("@/lib/mock-data");
-    return {
-      status: 200,
-      data: { items: slottingSuggestions, total: slottingSuggestions.length },
-      headers: {},
-    };
-  });
-
   registerMockRoute("GET", "/warehouse-kpis", async () => {
     const { warehouseKpis } = await import("@/lib/mock-data");
     return {
@@ -414,8 +386,7 @@ export function registerAllMockRoutes(): void {
   // Module 07/08 (lấy hàng, đóng gói): API thật `/fulfillment/tasks` — mock ở
   // `mock-routes-fulfillment.ts` (SCRUM-437).
 
-  // Module 09 (chuyến xe) và 10 (lệnh chuyển kho) theo hợp đồng BE: mock-routes-dispatch.ts,
-  // mock-routes-transfer-orders.ts — route cũ /shipments, /carriers, /transfer-orders đã bỏ.
+  // Module 09 (chuyến xe) theo hợp đồng BE: mock-routes-dispatch.ts — route cũ /shipments, /carriers đã bỏ.
 
   /* ====================================================================
    * Module 11 — Move Tasks
@@ -520,7 +491,7 @@ function registerProductTransitionRoutes(): void {
     if (result.status !== 200) return result;
     const kinds = new Set(open.references.map((reference) => reference.kind));
     const warnings = [
-      ...(kinds.has("PURCHASE_ORDER_LINE") ? ["OPEN_PURCHASE_ORDER_LINES"] : []),
+      ...(kinds.has("PRODUCTION_ORDER_LINE") ? ["OPEN_PRODUCTION_ORDER_LINES"] : []),
       ...(kinds.has("SALES_ORDER_LINE") ? ["UNSHIPPED_ORDER_LINES"] : []),
     ];
     return {
@@ -639,7 +610,15 @@ function registerProductLifecycleRoutes(): void {
     const query = queryOf(config);
     const page = Math.max(0, Number(query.get("page")) || 0);
     const size = Math.min(200, Math.max(1, Number(query.get("size")) || 20));
-    return ok(mockHistoryPage(id, page, size));
+    const result = mockHistoryPage(id, page, size);
+    // Issue #286: SKU / nhãn của đối tượng tra lúc đọc — đối tượng đã xoá thì không có (như BE)
+    const items = await Promise.all(
+      result.items.map(async (entry) => ({
+        ...entry,
+        ...(entry.subjectId ? await mockHistorySubject(entry.subjectId) : {}),
+      })),
+    );
+    return ok({ ...result, items });
   });
 }
 
@@ -703,19 +682,21 @@ async function transitionMockProduct(
       reason: entry.reason,
     });
   }
-  return { status: 200, data: voidResponse ? null : transitioned, headers: {} };
+  return {
+    status: 200,
+    data: voidResponse ? null : await withProductNames(transitioned),
+    headers: {},
+  };
 }
 
 /** Tên các trường mà một lần sửa nháp đã đổi — như `Product.updateDetails` trả về cho lịch sử. */
 function changedProductFields(before: MockProduct, after: MockProduct): string[] {
   const pairs: [string, unknown, unknown][] = [
     ["name", before.name, after.name],
-    ["nameEn", before.nameEn, after.nameEn],
     ["brandId", before.brandId ?? null, after.brandId ?? null],
     ["categoryId", before.categoryId, after.categoryId],
     ["shortDescription", before.shortDescription ?? "", after.shortDescription ?? ""],
     ["description", before.description, after.description],
-    ["descriptionEn", before.descriptionEn, after.descriptionEn],
     ["taxClass", before.taxClass, after.taxClass],
     ["kind", before.type, after.type],
   ];
@@ -807,4 +788,9 @@ function slugify(value: string): string {
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/** BE khoá tên sản phẩm: bỏ dấu, chữ thường, bỏ khoảng trắng và dấu câu. */
+function nameKey(value: string): string {
+  return slugify(value).replace(/-/g, "");
 }

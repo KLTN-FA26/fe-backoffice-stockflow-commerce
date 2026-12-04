@@ -1,99 +1,43 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import {
-  ADMIN_ROUTES,
-  PAYMENT_TERM_LABELS,
-  QUOTE_PERMISSIONS,
-  QUOTE_STATUS_BY_API,
-  SAMPLE_REQUEST_PERMISSIONS,
-} from "@/constants";
-import { useCan, usePermissionChecker } from "@/lib/auth";
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS, QUOTE_STATUS_LABELS } from "@/constants";
+import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { formatDate, formatDateTime } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
-import { TERMINAL_QUOTE_STATUSES } from "@/features/quote/lifecycle";
 import { useQuote } from "@/features/quote/queries";
-import { displayTotal, linesNeedingSample } from "@/features/quote/selectors";
-import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { Card } from "@/components/shared/Card";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/shared/Notice";
-import { StatusDot } from "@/components/shared/StatusDot";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
-import { MONO, QUOTE_COPY } from "./copy";
+import { MergeAskNotices } from "./amendment/MergeAskNotices";
+import { QuoteHeaderActions } from "./amendment/QuoteHeaderActions";
+import { SupplementPanel } from "./amendment/SupplementPanel";
+import { QUOTE_COPY, QUOTE_LIST_LABELS, QUOTE_STATUS_TONE_KEY } from "./copy";
+import { QuoteFeesTotals } from "./detail/QuoteFeesTotals";
+import { QuoteHeaderFacts } from "./detail/QuoteHeaderFacts";
 import { QuoteHistory } from "./detail/QuoteHistory";
-import { QuoteLinesTable, SampleRequestLink } from "./detail/QuoteLinesTable";
-import { QuoteStaffActions } from "./detail/QuoteStaffActions";
+import { QuoteLineFreightTable } from "./detail/QuoteLineFreightTable";
+import { QuoteLinesTable } from "./detail/QuoteLinesTable";
+import { QuoteOverviewPanel } from "./detail/QuoteOverviewPanel";
+import { QuoteStatusStrip } from "./detail/QuoteStatusStrip";
+import { QuoteShippingFeeDetail } from "./pricing/QuoteShippingFeeDetail";
+import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
+import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
+import { QuoteShippingEstimateCard } from "./shipping-estimate/QuoteShippingEstimateCard";
 
-import type { Quote } from "@/features/quote/types";
+import type { QuoteDetailProps } from "../assistant-slot";
 
-function Summary({ quote }: { quote: Quote }) {
-  const total = displayTotal(quote);
-  const rows: [string, React.ReactNode][] = [
-    ["Khách hàng", <CustomerName key="c" id={quote.customerId} />],
-    ["Thanh toán", PAYMENT_TERM_LABELS[quote.paymentTerm]],
-    ...(quote.depositPercent != null
-      ? [
-          [
-            "Tỷ lệ cọc",
-            <span key="d" className="tabular-nums">
-              {quote.depositPercent}%
-            </span>,
-          ] as [string, React.ReactNode],
-        ]
-      : []),
-    ["Hiệu lực đến", formatDate(quote.validUntil)],
-    ...(quote.sentAt
-      ? [["Gửi khách", formatDateTime(quote.sentAt)] as [string, React.ReactNode]]
-      : []),
-    ...(quote.respondedAt
-      ? [["Khách phản hồi", formatDateTime(quote.respondedAt)] as [string, React.ReactNode]]
-      : []),
-    [
-      quote.acceptedTotal != null ? "Tổng đã chấp nhận" : "Tổng đề xuất",
-      total != null ? (
-        <span key="t" className={`font-semibold ${MONO}`}>
-          {formatMoney(total, "VND")}
-        </span>
-      ) : (
-        "Chưa đủ giá các dòng"
-      ),
-    ],
-  ];
-  return (
-    <Card className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-ink-primary text-sm font-semibold">Tổng quan</h2>
-        <StatusDot domain="order" status={QUOTE_STATUS_BY_API[quote.status]} />
-      </div>
-      <dl className="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-2 text-[0.8125rem]">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-ink-tertiary">{label}</dt>
-            <dd className="text-ink-primary min-w-0 break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {quote.terms && (
-        <p className="text-ink-secondary border-border-default border-t pt-3 text-[0.8125rem] whitespace-pre-line">
-          {quote.terms}
-        </p>
-      )}
-    </Card>
-  );
-}
+/** GIAO-DIEN §2.2: phần nội bộ (vận chuyển) và lịch sử vào tab; dòng hàng, kiểm giá, tổng hiện thẳng. */
+const TABS = ["shipping", "history"] as const;
+const TAB_LABELS = { shipping: "Vận chuyển (nội bộ)", history: "Lịch sử" } as const;
 
-function QuoteDetailContent({ id }: { id: string }) {
+function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
-  const can = usePermissionChecker();
   const query = useQuote(id, { enabled: canRead });
+  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("shipping"));
   useBreadcrumbLabel(id, query.data?.quoteNumber);
   const back = { href: ADMIN_ROUTES.quotes.list };
   if (!canRead) return <LoadErrorState error={null} kind="no-read" copy={QUOTE_COPY} back={back} />;
@@ -107,86 +51,77 @@ function QuoteDetailContent({ id }: { id: string }) {
       />
     );
   if (query.isPending) return <PageSkeleton variant="detail" />;
-
   const quote = query.data;
-  const open = !TERMINAL_QUOTE_STATUSES.includes(quote.status) && quote.status !== "ACCEPTED";
-  const canRequestSample = open && can(SAMPLE_REQUEST_PERMISSIONS.create);
-  const pendingSamples = linesNeedingSample(quote).length;
 
   return (
-    <>
-      <PageHeader
-        title={`Báo giá ${quote.quoteNumber}`}
-        subtitle={`Bản ${quote.revision} · tạo ${formatDateTime(quote.createdAt)}`}
-        actions={
+    // Object page ERP (backoffice-erp-ui B10, GIAO-DIEN §2.2): header (số báo giá, trạng thái, dữ kiện chính, một nút
+    // chính) → MỘT dải thông báo có lối đi tiếp → khung hồ sơ → dòng báo giá, kiểm giá (khi có dòng cần duyệt), phí & tổng
+    // hiện thẳng → tab "Vận chuyển (nội bộ)" / "Lịch sử".
+    <div className="surface-soft surface-compact content-max">
+      <ObjectHeader
+        name={
+          quote.revision > 1
+            ? `${quote.quoteNumber} · ${QUOTE_LIST_LABELS.revision(quote.revision)}`
+            : quote.quoteNumber
+        }
+        statusInline
+        status={{
+          tone: QUOTE_STATUS_TONE_KEY[quote.status],
+          label: QUOTE_STATUS_LABELS[quote.status],
+        }}
+        meta={
           <>
-            <Button asChild variant="outline" size="sm">
-              <Link href={ADMIN_ROUTES.quotes.list}>
-                <ArrowLeft className="size-3.5" /> Danh sách
-              </Link>
-            </Button>
-            <QuoteStaffActions quote={quote} />
+            <QuoteHeaderFacts quote={quote} />
+            {quote.status === "DRAFT" && quote.priceReviewPending && <PriceReviewBadge />}
           </>
         }
+        actions={<QuoteHeaderActions quote={quote} />}
       />
-      <div className="space-y-4">
-        {quote.status === "CHANGES_REQUESTED" && quote.customerFeedback && (
-          <div
-            role="status"
-            className="border-warning/40 bg-warning/5 rounded-[var(--r-sm)] border px-4 py-3 text-[0.8125rem]"
-          >
-            <div className="text-ink-primary font-semibold">Khách yêu cầu chỉnh sửa</div>
-            <p className="text-ink-secondary mt-1 whitespace-pre-line">{quote.customerFeedback}</p>
-          </div>
-        )}
-        {quote.convertedOrder && (
-          <div className="border-positive/40 bg-positive/5 flex flex-wrap items-center gap-3 rounded-[var(--r-sm)] border px-4 py-3 text-[0.8125rem]">
-            <span className="text-ink-primary">
-              Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span> —{" "}
-              <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>
-            </span>
-            <Link
-              href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}
-              className="text-accent hover:underline"
-            >
-              Mở đơn bán
-            </Link>
-          </div>
-        )}
-        {pendingSamples > 0 && open && (
-          <Notice tone="warning">
-            {pendingSamples} dòng dùng thiết kế mới chưa có mẫu được duyệt — khách chỉ chấp nhận
-            được sau khi duyệt mẫu (BR-PRD-08).
-          </Notice>
-        )}
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Summary quote={quote} />
-          <QuoteHistory history={quote.history} />
-        </div>
-        <QuoteLinesTable
-          lines={quote.lines}
-          sampleAction={(line) =>
-            canRequestSample && !line.sample.satisfied ? (
-              <SampleRequestLink
-                href={ADMIN_ROUTES.sampleRequests.createFromQuoteLine({
-                  quoteId: quote.id,
-                  customerId: quote.customerId,
-                  blankSku: line.blankSku,
-                  designSnapshotId: line.designSnapshotId,
-                })}
-              />
-            ) : null
-          }
-        />
+      <div className="mb-5 space-y-2">
+        <QuoteStatusStrip quote={quote} />
+        {/* Flow audit 2026-12-03 §4.4: yêu cầu gộp của khách đang chờ — một dải cho mỗi yêu cầu. */}
+        <MergeAskNotices quote={quote} />
       </div>
-    </>
+      <QuoteOverviewPanel quote={quote} />
+      <div className="mb-6 space-y-5">
+        <SupplementPanel quote={quote} />
+        <QuoteLinesTable quote={quote} />
+        <QuotePriceReviewSection quote={quote} />
+        {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
+        {assistantSlot?.({
+          quoteId: quote.id,
+          quoteNumber: quote.quoteNumber,
+          status: quote.status,
+        })}
+        <QuoteFeesTotals quote={quote} />
+        <QuoteShippingFeeDetail quote={quote} />
+      </div>
+      <PageTabs
+        tabs={TABS.map((value) => ({ value, label: TAB_LABELS[value] }))}
+        value={tab}
+        onChange={(next) => void setTab(next)}
+        idPrefix="quote-detail"
+        ariaLabel="Thông tin báo giá"
+      />
+      <PageTabPanel idPrefix="quote-detail" value={tab}>
+        {tab === "shipping" ? (
+          <div className="space-y-5">
+            {/* E-BO3: internal shipping estimate (gated inside on sales-quote-shipping-estimates:READ / :CREATE). */}
+            <QuoteShippingEstimateCard quote={quote} />
+            <QuoteLineFreightTable lines={quote.lines} />
+          </div>
+        ) : (
+          <QuoteHistory history={quote.history} />
+        )}
+      </PageTabPanel>
+    </div>
   );
 }
 
-export function QuoteDetail({ id }: { id: string }) {
+export function QuoteDetail({ id, assistantSlot }: QuoteDetailProps) {
   return (
     <PermissionBoundary permissions={[QUOTE_PERMISSIONS.viewPage]}>
-      <QuoteDetailContent id={id} />
+      <QuoteDetailContent id={id} assistantSlot={assistantSlot} />
     </PermissionBoundary>
   );
 }

@@ -1,10 +1,15 @@
-import { NOTIFICATION_LABELS } from "@/constants/notifications";
+import { Camera, ClipboardList, GitMerge, Warehouse } from "lucide-react";
+
+import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
+import { NOTIFICATION_LABELS, ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
 
 import { formatDateTime } from "@/lib/format/date";
 
 import { Badge } from "@/components/ui/badge";
 
 import type { Notification } from "../types";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 const SEVERITY_STYLE: Record<Notification["severity"], string> = {
   INFO: "border-info/30 bg-info/10 text-info",
@@ -12,12 +17,42 @@ const SEVERITY_STYLE: Record<Notification["severity"], string> = {
   CRITICAL: "border-danger/30 bg-danger/10 text-danger",
 };
 
+/** CHAT-HOP-DONG D10: chat bells say they are chat; flow audit: order hand-off bells say they are the order's next step. */
+const categoryLabel = (category: string): string | undefined =>
+  CHAT_NOTIFICATION_CATEGORY_LABELS[category] ?? ORDER_NOTIFICATION_CATEGORY_LABELS[category];
+
+/** BE-API L4–L7: order hand-off bells carry an icon so they read apart from chat and invoice notices at a glance. */
+const CATEGORY_ICON: Readonly<Record<string, LucideIcon>> = {
+  QUOTE_MERGE_ASK: GitMerge,
+  PRINT_SAMPLE: Camera,
+  SALES_FOLLOW_UP: Warehouse,
+  ORDER_FLOW: ClipboardList,
+};
+
+function CategoryTag({ category }: { category: string }) {
+  const label = categoryLabel(category);
+  if (!label) return null;
+  const Icon = CATEGORY_ICON[category];
+  return (
+    <span className="text-ink-tertiary flex items-center gap-1 text-xs">
+      {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
+      {label}
+    </span>
+  );
+}
+
 export function NotificationItems({
   items,
   onSelect,
+  itemAction,
 }: {
   items: Notification[];
   onSelect: (item: Notification) => void;
+  /**
+   * Thao tác ngay trên một thông báo (vd "Gửi lại hoá đơn" trên thông báo hoá đơn chưa gửi được thư — audit r2 einvoice
+   * M-1), do màn bọc cung cấp: feature thông báo không biết feature khác. Đặt NGOÀI nút mở thông báo (không lồng nút).
+   */
+  itemAction?: (item: Notification) => ReactNode;
 }) {
   return (
     <ul aria-label={NOTIFICATION_LABELS.title} className="divide-border-default divide-y">
@@ -29,9 +64,13 @@ export function NotificationItems({
             className={`hover:bg-bg-muted focus-visible:ring-border-strong flex w-full flex-col gap-1 px-3 py-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-none ${item.read ? "" : "bg-info/5"}`}
           >
             <span className="flex w-full items-center justify-between gap-2">
-              <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
-                {NOTIFICATION_LABELS.severity[item.severity]}
-              </Badge>
+              <span className="flex items-center gap-1.5">
+                {/* Soát luồng: nhóm của thông báo — chat (D10) hoặc việc tiếp theo của đơn */}
+                <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
+                  {NOTIFICATION_LABELS.severity[item.severity]}
+                </Badge>
+                <CategoryTag category={item.category} />
+              </span>
               <span className="text-ink-tertiary text-xs tabular-nums">
                 {formatDateTime(item.createdAt)}
               </span>
@@ -46,6 +85,7 @@ export function NotificationItems({
               <span className="text-ink-secondary line-clamp-2 text-xs">{item.body}</span>
             )}
           </button>
+          {itemAction?.(item)}
         </li>
       ))}
     </ul>

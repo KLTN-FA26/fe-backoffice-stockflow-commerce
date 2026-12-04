@@ -1,179 +1,192 @@
 /**
- * Lệnh sản xuất — API layer (BE local integration d215f6e). Parse tại biên.
- * BE khoá dòng LSX (SELECT … FOR UPDATE) thay cho `version` → thao tác cũ nhận 409
- * INVALID_PRODUCTION_TRANSITION; màn hình tải lại.
+ * Đơn sản xuất (kltn-docs 17 §4.3, §5.3), base `/api/v1` — BE `ProductionOrderController` + `…DispatchController`:
+ *
+ *   GET  /production-orders?warehouseId&status&producerId&salesOrderId&page&size&sort  (production-orders:READ)
+ *   GET  /production-orders/{id}                     → có `history`
+ *   POST /production-orders {salesOrderId, deliveryBatchSeq, producerId}  (:CREATE; 409 PRODUCTION_ORDER_NOTHING_SHORT)
+ *   PUT  /production-orders/{id}                     sửa nháp (:UPDATE; 409 PRODUCTION_ORDER_EXCEEDS_SHORTAGE)
+ *   POST …/sending {version}                 gửi thẳng cho đơn vị SX, không qua duyệt (409 PRINT_FILE_MISMATCH)
+ *   POST …/acceptance {version, expectedCompletionDate, note?}
+ *   POST …/production-start {version, expectedCompletionDate?} · PUT …/expected-completion-date
+ *   POST …/cancellation · …/closing {version, reason}                     (:UPDATE)
+ *   GET  …/slip → DownloadLink · GET …/dispatch · POST …/dispatch/resend  (READ / UPDATE)
+ *
+ * Chốt lại 2026-11-20 (docs 17 §4.3 bước 7, BR-23; BE V20261213000100): bỏ bước duyệt — `/submission`, `/approval`,
+ * `/return` và quyền `production-orders:APPROVE` không còn.
  */
 
+import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
 import {
-  dashboardDtoSchema,
-  materialIssueDtoSchema,
-  materialIssueResultDtoSchema,
-  printFileDtoSchema,
-  productionDetailDtoSchema,
-  productionPageDtoSchema,
-  qcRoundDtoSchema,
-  scrapDtoSchema,
+  dispatchDto,
+  downloadLinkDto,
+  productionOrderDto,
+  productionOrderPageDto,
+  productionReceiptPageDto,
+  salesOrderBatchesDto,
+  salesOrderLinesDto,
 } from "./schemas";
-import { BASE, byId, getList, act } from "./http";
 
-import type { ProductionApiStatus, ProductionOrderType } from "@/constants";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
-  HoldReason,
-  ProductionDashboard,
-  ProductionDetail,
-  ProductionRow,
-  ScrapReason,
+  AcceptInput,
+  DrawUpInput,
+  EditInput,
+  ExpectedDateInput,
+  ProductionOrder,
+  ProductionOrderDispatch,
+  ProductionOrderStatusValue,
+  ProductionReceiptRow,
+  ReasonInput,
+  SalesOrderBatches,
+  SalesOrderLines,
+  VersionInput,
 } from "./types";
 
-export interface ListProductionParams extends ListQueryParams {
-  page?: number;
-  size?: number;
-  search?: string;
-  status?: ProductionApiStatus[];
-  type?: ProductionOrderType[];
-  dueFrom?: string;
-  dueTo?: string;
+export const PRODUCTION_ORDERS_PATH = "/production-orders";
+const orderPath = (id: string, tail = "") =>
+  `${PRODUCTION_ORDERS_PATH}/${encodeURIComponent(id)}${tail}`;
+
+export interface ListProductionOrderParams extends ListQueryParams {
+  status?: ProductionOrderStatusValue;
+  producerId?: string;
+  warehouseId?: string;
   salesOrderId?: string;
-  sampleRequestId?: string;
-  /** `createdAt|dueDate|orderNumber|status,dir;…` — hàng đợi xưởng: `dueDate,asc;createdAt,asc`. */
-  sort?: string;
 }
 
 export async function listProductionOrders(
-  params: ListProductionParams,
+  params: ListProductionOrderParams,
   signal?: AbortSignal,
-): Promise<PaginatedResponse<ProductionRow>> {
-  const query = new URLSearchParams({
-    page: String(Math.max(0, params.page ?? 0)),
-    size: String(params.size ?? 15),
+): Promise<PaginatedResponse<ProductionOrder>> {
+  const { data } = await api.get<unknown>(PRODUCTION_ORDERS_PATH, {
+    params: {
+      page: Math.max(0, params.page ?? 0),
+      size: params.size ?? PAGE_SIZE.md,
+      status: params.status || undefined,
+      producerId: params.producerId || undefined,
+      warehouseId: params.warehouseId || undefined,
+      salesOrderId: params.salesOrderId || undefined,
+      sort: params.sort || undefined,
+    },
+    signal,
   });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-  for (const status of params.status ?? []) query.append("status", status);
-  for (const type of params.type ?? []) query.append("type", type);
-  if (params.dueFrom) query.set("dueFrom", params.dueFrom);
-  if (params.dueTo) query.set("dueTo", params.dueTo);
-  if (params.salesOrderId) query.set("salesOrderId", params.salesOrderId);
-  if (params.sampleRequestId) query.set("sampleRequestId", params.sampleRequestId);
-  if (params.sort) query.set("sort", params.sort);
-  const { data } = await api.get<unknown>(BASE, { params: query, signal });
-  return productionPageDtoSchema.parse(data);
+  return productionOrderPageDto.parse(data);
 }
 
 export async function getProductionOrder(
   id: string,
   signal?: AbortSignal,
-): Promise<ProductionDetail> {
-  const { data } = await api.get<unknown>(byId(id), { signal });
-  return productionDetailDtoSchema.parse(data);
+): Promise<ProductionOrder> {
+  const { data } = await api.get<unknown>(orderPath(id), { signal });
+  return productionOrderDto.parse(data);
 }
 
-/** Link tải có thời hạn (presigned) — mở file thật, không tạo file giả. */
-export async function getPrintFile(id: string, signal?: AbortSignal) {
-  const { data } = await api.get<unknown>(`${byId(id)}/print-file`, { signal });
-  return printFileDtoSchema.parse(data);
+export async function drawUpProductionOrder(input: DrawUpInput): Promise<ProductionOrder> {
+  const { data } = await api.post<unknown>(PRODUCTION_ORDERS_PATH, input);
+  return productionOrderDto.parse(data);
 }
-export const listMaterialIssues = (id: string, signal?: AbortSignal) =>
-  getList(`${byId(id)}/material-issues`, materialIssueDtoSchema, signal);
-export const listQcRounds = (id: string, signal?: AbortSignal) =>
-  getList(`${byId(id)}/qc-results`, qcRoundDtoSchema, signal);
-export const listScrap = (id: string, signal?: AbortSignal) =>
-  getList(`${byId(id)}/scrap`, scrapDtoSchema, signal);
 
-/** QA3: kỳ báo cáo theo hoạt động thực tế (in / phế trong kỳ) — mặc định ACTIVITY. */
-export async function getDashboard(
-  params: { from?: string; to?: string; basis?: "ACTIVITY" | "CREATED" },
+export async function editProductionOrder({
+  id,
+  version,
+  body,
+}: EditInput): Promise<ProductionOrder> {
+  const { data } = await api.put<unknown>(orderPath(id), { ...body, version });
+  return productionOrderDto.parse(data);
+}
+
+const transition =
+  <T extends VersionInput>(
+    tail: string,
+    body: (input: T) => object,
+    method: "POST" | "PUT" = "POST",
+  ) =>
+  async (input: T): Promise<ProductionOrder> => {
+    const url = orderPath(input.id, tail);
+    const payload = { version: input.version, ...body(input) };
+    const { data } =
+      method === "PUT"
+        ? await api.put<unknown>(url, payload)
+        : await api.post<unknown>(url, payload);
+    return productionOrderDto.parse(data);
+  };
+
+const none = () => ({});
+const reason = (input: ReasonInput) => ({ reason: input.reason });
+const expected = (input: ExpectedDateInput) => ({
+  expectedCompletionDate: input.expectedCompletionDate ?? undefined,
+});
+// Ghi chú trống thì không gửi (BE: blank → null)
+const acceptance = (input: AcceptInput) => ({
+  ...expected(input),
+  note: input.note?.trim() || undefined,
+});
+
+export const sendProductionOrder = transition<VersionInput>("/sending", none);
+export const acceptProductionOrder = transition<AcceptInput>("/acceptance", acceptance);
+export const changeExpectedCompletion = transition<ExpectedDateInput>(
+  "/expected-completion-date",
+  expected,
+  "PUT",
+);
+export const startProduction = transition<ExpectedDateInput>("/production-start", expected);
+export const cancelProductionOrder = transition<ReasonInput>("/cancellation", reason);
+export const closeProductionOrder = transition<ReasonInput>("/closing", reason);
+
+/** Link vài phút tới phiếu PDF đã gửi (404 PRODUCTION_ORDER_SLIP_NOT_FOUND, 409 …_SLIP_MISMATCH). Không lưu, không log. */
+export async function getSlipLink(id: string): Promise<string> {
+  const { data } = await api.get<unknown>(orderPath(id, "/slip"));
+  return downloadLinkDto.parse(data).url;
+}
+
+export async function getDispatch(
+  id: string,
+  page: number,
   signal?: AbortSignal,
-): Promise<ProductionDashboard> {
-  const query = new URLSearchParams({ basis: params.basis ?? "ACTIVITY" });
-  if (params.from) query.set("from", params.from);
-  if (params.to) query.set("to", params.to);
-  const { data } = await api.get<unknown>("/production/dashboard", { params: query, signal });
-  return dashboardDtoSchema.parse(data);
-}
-export async function listOverdue(signal?: AbortSignal) {
-  const { data } = await api.get<unknown>("/production/dashboard/overdue", {
-    params: new URLSearchParams({ page: "0", size: "20" }),
+): Promise<ProductionOrderDispatch> {
+  const { data } = await api.get<unknown>(orderPath(id, "/dispatch"), {
+    params: { page, size: PAGE_SIZE.sm },
     signal,
   });
-  return productionPageDtoSchema.parse(data);
+  return dispatchDto.parse(data);
 }
 
-export const decidePrepress = (i: { id: string; decision: "PASS" | "FAIL"; note?: string }) =>
-  act(i.id, "prepress", { decision: i.decision, ...(i.note ? { note: i.note } : {}) });
-export const holdProduction = (i: { id: string; reason: HoldReason; note?: string }) =>
-  act(i.id, "hold", { reason: i.reason, ...(i.note ? { note: i.note } : {}) });
-export const resumeProduction = (id: string) => act(id, "resume");
-export const startPrinting = (id: string) => act(id, "printing");
-
-export interface ScrapLine {
-  reason: ScrapReason;
-  quantity: number;
-  note?: string;
+export async function resendDispatch(id: string): Promise<void> {
+  await api.post<unknown>(orderPath(id, "/dispatch/resend"));
 }
-export const recordOutput = (i: { id: string; printed: number; scrap: ScrapLine[] }) =>
-  act(i.id, "output", { printed: i.printed, ...(i.scrap.length ? { scrap: i.scrap } : {}) });
-export const cancelProduction = (i: {
-  id: string;
-  reason: string;
-  subcontractorFee?: number;
-  subcontractorFeeReason?: string;
-  packingLocation?: string;
-}) => {
-  const { id, ...body } = i;
-  return act(id, "cancellation", body);
-};
-export const stopProduction = (i: {
-  id: string;
-  printed: number;
-  scrap: ScrapLine[];
-  reason: string;
-}) =>
-  act(i.id, "stop", {
-    printed: i.printed,
-    reason: i.reason,
-    ...(i.scrap.length ? { scrap: i.scrap } : {}),
+
+/** Số đơn bán + cửa sổ giao các đợt (`GET /orders/{id}/delivery-batches`, sales-order-delivery-batches:READ). */
+export async function getSalesOrderBatches(
+  salesOrderId: string,
+  signal?: AbortSignal,
+): Promise<SalesOrderBatches> {
+  const { data } = await api.get<unknown>(
+    `/orders/${encodeURIComponent(salesOrderId)}/delivery-batches`,
+    { signal },
+  );
+  return salesOrderBatchesDto.parse(data);
+}
+
+/** Dòng đơn bán — thiết kế của từng dòng (`GET /orders/{id}`, sales-orders:READ). */
+export async function getSalesOrderLines(
+  salesOrderId: string,
+  signal?: AbortSignal,
+): Promise<SalesOrderLines> {
+  const { data } = await api.get<unknown>(`/orders/${encodeURIComponent(salesOrderId)}`, {
+    signal,
   });
-
-/**
- * Quét xuất phôi: `requestId` là khoá idempotent — bấm lại / mạng chập chờn không xuất trùng.
- * `scannedLocation` / `scannedCode` (BE PR #109, SCRUM-409/410): vị trí nguồn và SKU / mã vạch quét được —
- * BE so với phiếu giữ TRƯỚC khi chuyển (ISSUE_LOCATION_MISMATCH / ISSUE_ITEM_MISMATCH); bỏ trống thì phiếu
- * giữ tự quyết như trước.
- */
-export async function issueMaterial(i: {
-  id: string;
-  requestId: string;
-  toLocation: string;
-  reservationId?: string;
-  scannedLocation?: string;
-  scannedCode?: string;
-}) {
-  const { data } = await api.post<unknown>(`${byId(i.id)}/material-issues`, {
-    requestId: i.requestId,
-    toLocation: i.toLocation,
-    ...(i.reservationId ? { reservationId: i.reservationId } : {}),
-    ...(i.scannedLocation ? { scannedLocation: i.scannedLocation } : {}),
-    ...(i.scannedCode ? { scannedCode: i.scannedCode } : {}),
-  });
-  return materialIssueResultDtoSchema.parse(data);
+  return salesOrderLinesDto.parse(data);
 }
 
-/**
- * Một lần QC. `approvedSampleId` (BE PR #194, BR-PRD-05): lần mẫu đã duyệt mà lần QC này đối chiếu — đúng
- * `approvedSampleId` của LSX ĐƠN có mẫu duyệt (BE `QcRequest`; sai / thiếu → 400 VALIDATION_FAILED, mẫu không
- * còn được duyệt → 409). Bỏ trống với LSX MẪU hoặc đơn in lại thiết kế cũ (không có mẫu duyệt).
- */
-export async function recordQc(i: {
-  id: string;
-  passed: number;
-  failed: number;
-  note?: string;
-  packingLocation?: string;
-  approvedSampleId?: string;
-}) {
-  const { id, ...body } = i;
-  await api.post<unknown>(`${byId(id)}/qc-results`, body);
+/** Phiếu nhập của Đơn sản xuất, mới nhất trước (`GET /goods-receipts?productionOrderId=`, goods-receipts:READ). */
+export async function listProductionOrderReceipts(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ProductionReceiptRow[]> {
+  const { data } = await api.get<unknown>("/goods-receipts", {
+    params: { productionOrderId: id, receiptType: "PRODUCTION", page: 0, size: PAGE_SIZE.xl },
+    signal,
+  });
+  return productionReceiptPageDto.parse(data).items;
 }

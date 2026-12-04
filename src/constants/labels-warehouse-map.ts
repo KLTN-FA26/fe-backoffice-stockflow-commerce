@@ -9,6 +9,11 @@ import {
   WAREHOUSE_MAP_EDIT_TOASTS,
   WAREHOUSE_WORKSPACE_LABELS,
 } from "./labels-warehouse-map-edit";
+import {
+  LOCATION_LABEL_ERROR_MESSAGES,
+  LOCATION_LABEL_PRINT_LABELS,
+  WAREHOUSE_HOLDS_CARTONS_LABELS,
+} from "./labels-warehouse-map-print";
 import { WAREHOUSE_MAP_LIMITS as LIMITS } from "./numbers";
 
 import type {
@@ -17,7 +22,6 @@ import type {
   BIN_TYPES,
   BOUNDARY_TYPES,
   DOOR_STATUSES,
-  STORAGE_CLASSES,
   WAREHOUSE_STATUSES,
 } from "./statuses";
 
@@ -30,21 +34,13 @@ export const WAREHOUSE_STATUS_LABELS: Record<(typeof WAREHOUSE_STATUSES)[number]
 /** Nhãn loại khu vực (docs 06 §5 "Giá trị phân loại"). */
 export const AREA_TYPE_LABELS: Record<(typeof AREA_TYPES)[number], string> = {
   RECEIVING: "Khu nhận hàng",
-  QUALITY_CONTROL: "Khu kiểm QC",
   QUARANTINE: "Khu cách ly",
-  PACKING: "Khu đóng gói",
-  DISPATCH: "Khu chờ giao",
+  // docs 06 §5, BR-22: khu xuất hàng — kiểm đủ thùng, dán nhãn giao tại chỗ, chờ xe
+  DISPATCH: "Khu xuất hàng",
+  STAGING: "Khu chờ xuất",
   OVERFLOW: "Khu tràn",
   PRODUCTION: "Xưởng in",
   NON_STORAGE: "Không chứa hàng",
-};
-
-export const STORAGE_CLASS_LABELS: Record<(typeof STORAGE_CLASSES)[number], string> = {
-  NORMAL: "Thường",
-  COLD: "Lạnh",
-  HAZMAT: "Nguy hiểm",
-  FRAGILE: "Dễ vỡ",
-  OVERSIZE: "Quá khổ",
 };
 
 export const BIN_TYPE_LABELS: Record<(typeof BIN_TYPES)[number], string> = {
@@ -71,18 +67,21 @@ export const BIN_NAMING_SCHEME_LABELS: Record<(typeof BIN_NAMING_SCHEMES)[number
 /** Mã lỗi BE → câu tiếng Việt (map về field ở form; mã lạ dùng message của BE). */
 export const WAREHOUSE_MAP_ERROR_MESSAGES: Record<string, string> = {
   WAREHOUSE_PREFIX_ALREADY_EXISTS: "Prefix này đã được kho khác dùng — chọn prefix khác.",
-  LAYOUT_OUT_OF_BOUNDS: "Vượt ra ngoài khung bản đồ kho (BR-06).",
-  LAYOUT_OVERLAP: "Chồng lấn kệ hoặc khu vực đang dùng (BR-07).",
-  PICK_FACE_REQUIRED: "Kệ có bin cho lấy hàng phải có ít nhất một mặt lấy hàng (BR-08).",
+  LAYOUT_OUT_OF_BOUNDS: "Vượt ra ngoài khung bản đồ kho.",
+  LAYOUT_OVERLAP: "Chồng lấn kệ hoặc khu vực đang dùng.",
+  PICK_FACE_REQUIRED: "Kệ có bin cho lấy hàng phải có ít nhất một mặt lấy hàng.",
   SHELF_CODE_ALREADY_EXISTS: "Mã kệ đã có trong kho này.",
   AREA_CODE_ALREADY_EXISTS: "Mã khu vực đã có trong kho này.",
   ZONE_NAME_ALREADY_EXISTS: "Tên zone đã có trong kho này.",
-  SHELF_LEVEL_HAS_BINS: "Tầng đã có bin — chỉ tự sinh cho tầng chưa có bin (BR-14).",
-  SHELF_CAPACITY_EXCEEDED: `Vượt giới hạn ${LIMITS.levelsPerShelfMax} tầng mỗi kệ hoặc ${LIMITS.binsPerLevelMax} bin mỗi tầng (BR-15).`,
+  SHELF_LEVEL_HAS_BINS: "Tầng đã có bin — chỉ tự sinh cho tầng chưa có bin.",
+  SHELF_CAPACITY_EXCEEDED: `Vượt giới hạn ${LIMITS.levelsPerShelfMax} tầng mỗi kệ hoặc ${LIMITS.binsPerLevelMax} bin mỗi tầng.`,
   OPTIMISTIC_LOCK:
     "Người khác vừa sửa bản đồ — thoát chế độ sửa để tải bản mới rồi làm lại phần chưa lưu.",
-  AREA_TYPE_CHANGE_NOT_ALLOWED: "Khu chứa hàng không đổi được thành khu không chứa hàng (BR-11).",
+  AREA_TYPE_CHANGE_NOT_ALLOWED: "Khu chứa hàng không đổi được thành khu không chứa hàng.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho.",
+  // BR-04 — câu đầy đủ (kèm thùng) do `warehouseMapErrorMessage` dựng từ `details`; đây là câu khi thiếu details
+  LOCATION_HOLDS_CARTONS: WAREHOUSE_HOLDS_CARTONS_LABELS.fallback,
+  ...LOCATION_LABEL_ERROR_MESSAGES,
 };
 
 export const WAREHOUSE_MAP_UI_LABELS = {
@@ -90,10 +89,17 @@ export const WAREHOUSE_MAP_UI_LABELS = {
   mapTitle: "Bản đồ kho",
   createTitle: "Khai báo kho mới",
   create: "Tạo kho",
+  createAria: "Tạo mới kho",
   openMap: "Mở bản đồ",
   searchPlaceholder: "Tìm theo prefix hoặc tên kho",
-  summarySearch: "Search chính",
+  summarySearch: "Tìm kiếm chính",
   statusFilter: "Trạng thái",
+  // Lọc trên header cột (backoffice-erp-ui A5)
+  statusSearch: "Tìm trạng thái…",
+  statusEmpty: "Không có trạng thái phù hợp.",
+  columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
+  summaryColumnSearch: "Tìm trong cột",
+  pageScope: "Lọc trong trang đang xem",
   all: "Tất cả",
   listCaption: "kho",
   refetching: "Đang tải lại danh mục kho",
@@ -145,9 +151,8 @@ export const WAREHOUSE_MAP_UI_LABELS = {
       "Không tải được danh sách tỉnh / xã — nhập tay tên tỉnh / thành và phường / xã.",
     streetPlaceholder: "12 Đường Demo",
     addressPreview: "Địa chỉ lưu",
-    mapUnitHint: "Chỉ hỗ trợ mét; không đổi được sau khi tạo (BR-13).",
-    mapHint:
-      "Gốc toạ độ ở góc trên-trái. Khung chỉ thu nhỏ được tới phạm vi bố cục hiện có (BR-06).",
+    mapUnitHint: "Chỉ hỗ trợ mét; không đổi được sau khi tạo.",
+    mapHint: "Gốc toạ độ ở góc trên-trái. Khung chỉ thu nhỏ được tới phạm vi bố cục hiện có.",
     previewTitle: "Xem trước khung",
     previewEmpty: "Nhập chiều rộng và chiều dài để xem khung.",
     locationExample: "Ví dụ mã bin",
@@ -171,8 +176,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     clickHint: "Bấm vào kệ hoặc khu vực trên bản đồ để xem chi tiết.",
     fullscreen: "Xem toàn màn hình (F)",
     exitFullscreen: "Thoát toàn màn hình (Esc)",
-    disclaimer:
-      "Bản đồ chỉ mang tính trực quan — nguồn sự thật của tồn kho là tồn theo vị trí (BR-05).",
+    disclaimer: "Bản đồ chỉ mang tính trực quan — nguồn sự thật của tồn kho là tồn theo vị trí.",
     webglFallback: "Trình duyệt không hỗ trợ 3D (WebGL) — đang hiện bản đồ 2D.",
     loading3d: "Đang dựng cảnh 3D…",
     scene: {
@@ -183,7 +187,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
       stockEmpty: "Kệ chưa có hàng.",
       stockHidden: "đang kiểm kê",
       stockMore: (count: number) => `… và ${count} dòng khác`,
-      stockNote: "Thùng carton vẽ theo tồn hiện tại — chỉ mang tính trực quan (BR-05).",
+      stockNote: "Thùng carton vẽ theo tồn hiện tại — chỉ mang tính trực quan.",
       overviewStockPartial: (shown: string, total: string) =>
         `Kho có ${total} dòng tồn — đang vẽ thùng cho ${shown} dòng đầu (hiển thị một phần).`,
       overviewStockFailed: "Không tải được tồn cả kho — toàn cảnh chưa vẽ thùng hàng.",
@@ -196,6 +200,8 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     loadFailedTitle: "Không tải được bản đồ kho",
     noReadDescription: "Bạn chưa được cấp quyền xem bản đồ kho (warehouse-locations:READ).",
     legend: "Chú giải",
+    // docs 06 BR-08: mặt kệ không mở để lấy hàng
+    closedFace: "Thanh chắn vàng (3D): mặt kệ không lấy hàng",
     stats: {
       shelves: "Kệ",
       bins: "Bin",
@@ -203,7 +209,42 @@ export const WAREHOUSE_MAP_UI_LABELS = {
       areas: "Khu vực",
     },
     canvasLabel: (name: string) => `Bản đồ 2D kho ${name}`,
-    inactiveWarehouse: "Kho đang ngưng — mọi vị trí đọc là Inactive (BR-16).",
+    inactiveWarehouse: "Kho đang ngưng — mọi vị trí đọc là Inactive.",
+  },
+  /** Lộ trình chuyến cất trên mặt bằng 2D (docs 05 §4.5 bước 14). */
+  route: {
+    label: "Lộ trình trên bản đồ kho",
+    start: (code: string | null) => (code ? `Xuất phát — ${code}` : "Xuất phát"),
+    stop: (sequence: number, code: string, state: "done" | "next" | "todo") =>
+      `Điểm ${sequence} — ${code}${state === "done" ? " — đã cất xong" : state === "next" ? " — nên tới tiếp" : ""}`,
+    legendStart: "Xuất phát",
+    legendNext: "Nên tới tiếp",
+    legendDone: "Đã cất xong",
+    /** Nơi BE sắp các điểm dừng còn lại (bin vừa cất) khi khác khu nguồn — chặng 1 đi từ đây (BE #410). */
+    origin: (code: string | null) => (code ? `Vừa cất — ${code}` : "Vừa cất"),
+    legendOrigin: "Vừa cất",
+    // docs 05 §4.5 ⚠️ C46: thứ tự vẫn theo khoảng cách Manhattan (BR-17); đường đi BE ước lượng từ bản đồ (BE #410)
+    noRead: "Cần quyền xem bản đồ kho (warehouse-locations:READ) để thấy lộ trình trên bản đồ.",
+    loadFailed: "Không tải được bản đồ kho — xem lộ trình theo danh sách điểm dừng.",
+    shelfTitle: (code: string) => `Kệ ${code}`,
+    shelfCount: (count: number) => (count > 0 ? `${count} bin cần tới` : "Không có bin cần tới"),
+    shelfHint: "Bấm một kệ trên bản đồ để xem bin cần tới ở kệ đó.",
+    binTarget: (code: string, sequence: number) => `Điểm ${sequence} — ${code}: mở quét`,
+  },
+  /** Chọn vị trí trên mặt bằng 2D — vd vị trí đích của lệnh chuyển thùng (docs 11 §4.1 bước 1–2). */
+  pick: {
+    label: "Chọn vị trí trên bản đồ kho",
+    legendMarked: "Vị trí hiện tại của thùng",
+    legendPicked: "Vị trí đích đã chọn",
+    legendSuggested: "Bin gợi ý (đậm nhất = hạng nhất)",
+    shelfBins: (code: string) => `Bin của kệ ${code}`,
+    bin: (code: string, marked: boolean, pickable: boolean, rank: number | null = null) =>
+      `${code}${marked ? " — đang chứa thùng" : ""}${rank === null ? "" : ` — gợi ý #${rank}`}${pickable ? "" : " — không chọn được"}`,
+    rank: (rank: number) => `#${rank}`,
+    noBins: "Kệ này chưa có bin.",
+    notPickable: (code: string) => `${code} không chọn được làm đích.`,
+    noRead: "Cần quyền xem bản đồ kho (warehouse-locations:READ) để chọn vị trí trên bản đồ.",
+    loadFailed: "Không tải được bản đồ kho — nhập hoặc quét mã vị trí.",
   },
   panel: {
     title: "Chi tiết",
@@ -213,7 +254,6 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     name: "Tên",
     zone: "Zone",
     noZone: "Không thuộc zone",
-    storageClass: "Lớp lưu trữ",
     status: "Trạng thái",
     effectiveStatus: "Trạng thái hiệu lực",
     footprint: "Vị trí · kích thước",
@@ -223,7 +263,17 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     obstacle: "Vật cản",
     levels: "Tầng",
     level: (index: number) => `Tầng ${index}`,
+    /** Chữ nhỏ trên số tầng ở mặt đứng kệ. */
+    levelShort: "Tầng",
+    binQr: (code: string) => `QR ${code}`,
+    binBarcode: (code: string) => `Mã vạch ${code}`,
+    openBin: (code: string) => `Xem hàng và thùng trong ${code}`,
+    /** Trạng thái hiệu lực chỉ hiện khi khác trạng thái gốc (vd kệ đang dùng nhưng zone ngừng). */
+    effectiveAs: (status: string) => `Hiệu lực: ${status}`,
+    size: "Kích thước",
+    position: "Vị trí",
     noLevels: "Kệ chưa có tầng.",
+    routeTarget: (code: string) => `${code} — ô kệ cần cất trong chuyến`,
     noBins: "Chưa có bin",
     locationCode: "Mã vị trí",
     usable: "Dùng được",
@@ -246,7 +296,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     zoneColor: "Màu hiển thị",
     shelfTitle: "Thêm kệ",
     shelfDescription:
-      "Tạo kệ, các tầng rồi tự sinh bin theo lưới hàng × cột. Mã kệ không đổi được sau khi tạo (BR-13).",
+      "Tạo kệ, các tầng rồi tự sinh bin theo lưới hàng × cột. Mã kệ không đổi được sau khi tạo.",
     areaTitle: "Thêm khu vực",
     boundaryTitle: "Thêm tường / cửa",
     code: "Mã",
@@ -260,15 +310,13 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     rotation: "Góc xoay",
     obstacle: "Là vật cản khi tìm đường",
     pickFaces: "Mặt lấy hàng",
-    defaultStorageClass: "Lớp lưu trữ mặc định",
     levelCount: "Số tầng",
     levelHeight: "Chiều cao mỗi tầng (m)",
-    generateBins: "Tự sinh bin (BR-14)",
+    generateBins: "Tự sinh bin",
     rowCount: "Số hàng",
     columnCount: "Số cột",
     namingScheme: "Kiểu đặt mã",
     binType: "Loại ô",
-    capacityUnits: "Sức chứa (đơn vị)",
     maxWeight: "Tải trọng tối đa (kg)",
     pickable: "Cho phép lấy hàng",
     putawayTarget: "Cho phép cất hàng",
@@ -290,20 +338,22 @@ export const WAREHOUSE_MAP_UI_LABELS = {
       "Kệ đã được tạo nhưng chưa xong tầng / bin — kệ vẫn có trên bản đồ, thêm phần còn lại sau.",
   },
   edit: WAREHOUSE_MAP_EDIT_LABELS,
+  print: LOCATION_LABEL_PRINT_LABELS,
+  holdsCartons: WAREHOUSE_HOLDS_CARTONS_LABELS,
   workspace: WAREHOUSE_WORKSPACE_LABELS,
   validation: {
-    codeFormat: `Chỉ gồm A–Z, 0–9, tối đa ${LIMITS.codeMax} ký tự, không có "-" (BR-10).`,
-    prefixFormat: `Chỉ gồm A–Z, 0–9, tối đa ${LIMITS.prefixMax} ký tự, không có "-" (BR-10).`,
+    codeFormat: `Chỉ gồm A–Z, 0–9, tối đa ${LIMITS.codeMax} ký tự, không có "-".`,
+    prefixFormat: `Chỉ gồm A–Z, 0–9, tối đa ${LIMITS.prefixMax} ký tự, không có "-".`,
     required: "Bắt buộc nhập.",
     positive: "Phải lớn hơn 0.",
     nonNegative: "Không được âm.",
     fraction: `Tối đa ${LIMITS.measureFractionDigits} chữ số thập phân — hệ thống không làm tròn.`,
     tooLong: (max: number) => `Tối đa ${max} ký tự.`,
-    outOfBounds: "Nằm ngoài khung bản đồ kho (BR-06).",
-    overlap: (code: string) => `Chồng lấn với ${code} đang dùng (BR-07).`,
-    pickFaceRequired: "Bin cho lấy hàng cần ít nhất một mặt lấy hàng (BR-08).",
-    levelsMax: `Tối đa ${LIMITS.levelsPerShelfMax} tầng mỗi kệ (BR-15).`,
-    binsMax: `Hàng × cột tối đa ${LIMITS.binsPerLevelMax} bin mỗi tầng (BR-14).`,
+    outOfBounds: "Nằm ngoài khung bản đồ kho.",
+    overlap: (code: string) => `Chồng lấn với ${code} đang dùng.`,
+    pickFaceRequired: "Bin cho lấy hàng cần ít nhất một mặt lấy hàng.",
+    levelsMax: `Tối đa ${LIMITS.levelsPerShelfMax} tầng mỗi kệ.`,
+    binsMax: `Hàng × cột tối đa ${LIMITS.binsPerLevelMax} bin mỗi tầng.`,
     letterRowsMax: `Kiểu chữ hàng tối đa ${LIMITS.letterRowsMax} hàng (A–Z).`,
     colorFormat: "Màu dạng #RRGGBB.",
     boundaryZero: "Điểm đầu và điểm cuối phải khác nhau.",

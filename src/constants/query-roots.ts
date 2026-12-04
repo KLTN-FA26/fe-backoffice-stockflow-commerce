@@ -14,7 +14,7 @@ export const SHARED_QUERY_ROOTS = {
   /** Phiếu giữ hàng (reservation) — trạng thái + hạn giữ chỗ. */
   inventoryReservations: "inventory-stock-reservations",
   /**
-   * Task xuất kho — gồm cả hàng chờ và phiên đóng gói (`packingKeys` nằm dưới root này). Đổi cách giao của đơn
+   * Task xuất kho — gồm cả hàng chờ và phiên kiểm thùng (`cartonCheckKeys` nằm dưới root này). Đổi cách giao của đơn
    * (Sales cho phép / dừng giao một phần) đổi việc kho được phép làm, nên Order invalidate qua root này.
    */
   fulfillmentTasks: "fulfillment-tasks",
@@ -26,16 +26,33 @@ export const SHARED_QUERY_ROOTS = {
   /** Chuyến xe giao hãng vận chuyển — thêm lô vào chuyến / bàn giao phụ thuộc cờ giao một phần của đơn. */
   fulfillmentLoads: "fulfillment-loads",
   /**
-   * Lệnh chuyển kho — đóng gói xong / hoàn tất đóng gói đổi `packedAt`, trạng thái PICKING của lệnh (SCRUM-287 PR F9),
-   * nên trạm đóng gói chuyển kho invalidate qua root này. `transferKeys` của feature Transfer build dưới đúng root này.
+   * Danh mục đơn vị sản xuất — feature `producer` sở hữu; ô chọn / tra tên đơn vị của Đơn sản xuất
+   * (`lib/references/producer-options`) build key dưới root này nên thêm / sửa / ngừng dùng làm mới cả hai.
    */
-  transferOrders: "transfer-orders",
-  /** Kế hoạch xếp xe — đóng gói xong một lệnh chuyển kho làm lệnh đó thành ứng viên của kế hoạch (PR F9). */
-  fulfillmentLoadPlans: "fulfillment-load-plans",
+  producers: "sales-producers",
   /**
-   * Thông tin mua hàng của SKU (`/products/{id}/variants/{variantId}/purchasing`) — `features/product` sở hữu.
-   * Lưu trên hồ sơ hàng tồn: logistics / chính sách tồn (`inventory-item`) và "NCC ưu tiên" của danh mục NCC
-   * (`supplier`) tăng cùng một `version` (BE `ItemPurchasingService`), nên hai feature đó invalidate qua root này.
+   * Đơn bán — feature `order` sở hữu (`orderKeys.all`). Đơn sản xuất được gửi / nhận đổi trạng thái đơn bán (Awaiting
+   * Stock) và phần "đơn sản xuất" trên trang đơn, nên feature `production-order` invalidate qua root này.
    */
-  skuPurchasing: "sku-purchasing",
+  salesOrders: "orders",
+  /**
+   * Đơn sản xuất — feature `production-order` sở hữu (`createQueryKeys("production-orders")`). Phiếu nhập
+   * (`lib/references/production-orders`) đọc Đơn sản xuất dưới root này; xác nhận phiếu đổi số thùng đã nhận và trạng
+   * thái Đơn sản xuất (docs 03 §4.1 bước 6) nên invalidate root làm mới cả hai.
+   */
+  productionOrders: "production-orders",
+  /** Lịch sản xuất + đợt giao còn thiếu — lập / gửi / huỷ Đơn sản xuất đổi cả hai danh sách (docs 17 §4.12). */
+  productionSchedule: "production-schedule",
+  /** Cảnh báo trễ của đơn (`GET /delay-alerts`) — tự đóng / mở khi Đơn sản xuất đổi ngày hoặc trạng thái. */
+  delayAlerts: "delay-alerts",
+  /**
+   * Bảng sức chứa kho — feature `warehouse-capacity` sở hữu (`capacityKeys.all`). Lập / gửi / huỷ Đơn sản xuất đổi "chờ
+   * gửi" và "sắp nhập" của kho nhận (docs 06 §4.6), nên `production-order` invalidate qua root này.
+   */
+  warehouseCapacity: "warehouse-capacity",
+  /**
+   * Công tắc ghép đơn trên xe (VC-13) — màn tham số vận chuyển (`freight-settings`) sửa, màn lập kế hoạch xếp xe
+   * (`load-planning`) đọc; cả hai build key dưới root này nên đổi công tắc làm mới cả hai.
+   */
+  consolidationSetting: "fulfillment-consolidation-setting",
 } as const;

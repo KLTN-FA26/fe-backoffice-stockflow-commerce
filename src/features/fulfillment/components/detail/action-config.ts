@@ -1,5 +1,6 @@
-import { CheckCircle2, ShieldCheck, UserCog } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, PackageCheck, PackagePlus, UserCog } from "lucide-react";
 
+import { UI_LABELS } from "@/constants";
 import { allowedTaskActions } from "@/features/fulfillment/pick-line-lifecycle";
 
 import type {
@@ -12,13 +13,20 @@ import type { FulfillmentScope } from "../primitives";
 
 /** Nhóm thao tác của từng màn — cùng một bảng `FULFILLMENT_ACTIONS`, không rải if/else. */
 export const SCOPE_ACTIONS: Record<FulfillmentScope, readonly FulfillmentActionCode[]> = {
-  picking: ["assign", "startPicking", "completePicking"],
-  packing: ["reverify"],
+  picking: [
+    "assign",
+    "changeDestination",
+    "startPicking",
+    "completePicking",
+    "moveToDispatch",
+    "topUp",
+  ],
+  packing: [],
 };
 
 /**
  * Thao tác của task trong một màn: theo trạng thái + mã quyền + người được gán, và "Hoàn tất lấy hàng" chỉ khi
- * mọi dòng đã PICKED / CANCELLED (BE `requireAllPicked`). Màn đóng gói không có dòng lấy hàng → `true`.
+ * mọi dòng đã PICKED / STAGED / CANCELLED (BE `requireAllPicked`). Màn đóng gói không có dòng lấy hàng → `true`.
  */
 export function scopeActions(
   task: FulfillmentGateState,
@@ -31,23 +39,34 @@ export function scopeActions(
   );
 }
 
-const CONFIRM_CODES = ["startPicking", "completePicking"] as const;
+/**
+ * Thao tác có hộp xác nhận: hoàn tất / chuyển khu / lấy bổ sung (không hoàn lại được). "Bắt đầu lấy hàng" là thao tác thường
+ * → bấm một lần là bắt đầu, không hỏi lại (S14-8).
+ */
+const CONFIRM_CODES = ["completePicking", "moveToDispatch", "topUp"] as const;
 export type ConfirmCode = (typeof CONFIRM_CODES)[number];
 
 export function isConfirmCode(code: FulfillmentActionCode | null): code is ConfirmCode {
   return CONFIRM_CODES.some((candidate) => candidate === code);
 }
 
+/** Thao tác phụ của task Pending (mở dialog, không đổi trạng thái): gán lại, đổi đích. */
+export function isSecondaryCode(code: FulfillmentActionCode): boolean {
+  return code === "assign" || code === "changeDestination";
+}
+
+/** Câu hỏi xác nhận từng thao tác (chữ ở `UI_LABELS.fulfillment.confirm`). Docs 07 §4.2 bước 6 (đích DISPATCH / STAGING), §4.3 bước 7–8. */
 export const CONFIRM_COPY: Record<ConfirmCode, (code: string) => string> = {
-  startPicking: (code) =>
-    `Bắt đầu lấy hàng cho task ${code}? Sau khi bắt đầu, task không gán lại được cho người khác.`,
-  completePicking: (code) =>
-    `Xác nhận đã lấy đủ hàng của task ${code} và mang về khu đóng gói? Thao tác không hoàn lại được.`,
+  completePicking: UI_LABELS.fulfillment.confirm.completePicking,
+  moveToDispatch: UI_LABELS.fulfillment.confirm.moveToDispatch,
+  topUp: UI_LABELS.fulfillment.confirm.topUp,
 };
 
 export const ACTION_ICON: Partial<Record<FulfillmentActionCode, typeof CheckCircle2>> = {
   assign: UserCog,
-  reverify: ShieldCheck,
+  changeDestination: ArrowRightLeft,
+  moveToDispatch: PackageCheck,
+  topUp: PackagePlus,
 };
 
 export const DEFAULT_ACTION_ICON = CheckCircle2;

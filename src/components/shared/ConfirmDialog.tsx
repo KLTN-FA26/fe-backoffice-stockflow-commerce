@@ -48,6 +48,8 @@ interface ConfirmDialogProps {
   error?: React.ReactNode;
   /** Nội dung bổ sung dưới phần mô tả (vd danh sách chứng từ còn mở) — trước ô lý do. */
   children?: React.ReactNode;
+  /** Khoá nút xác nhận vì điều kiện của bên gọi (vd chưa đánh dấu đã xem lỗi chặn). */
+  confirmDisabled?: boolean;
 }
 
 export function ConfirmDialog({
@@ -67,6 +69,7 @@ export function ConfirmDialog({
   closeOnConfirm = true,
   error,
   children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   const [reason, setReason] = useState("");
   // Bên gọi đóng dialog qua prop `open` (không qua onOpenChange) → xoá lý do khi đóng.
@@ -76,7 +79,8 @@ export function ConfirmDialog({
     setPrevOpen(open);
     if (!open) setReason("");
   }
-  const canConfirm = (!requireReason || reasonLength(reason) >= reasonMinLength) && !loading;
+  const canConfirm =
+    (!requireReason || reasonLength(reason) >= reasonMinLength) && !loading && !confirmDisabled;
 
   const handleConfirm = () => {
     if (!canConfirm) return;
@@ -139,29 +143,27 @@ export function ConfirmDialog({
             )}
           </div>
 
-          <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
+          <DialogFooter className="surface-soft surface-compact border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={loading}
               onClick={() => {
                 setReason("");
                 onOpenChange(false);
               }}
-              className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-[var(--r-sm)]"
+              className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted h-(--action-h) rounded-(--action-radius) px-(--action-px)"
             >
               {cancelLabel}
             </Button>
             <Button
               variant="ghost"
               type="submit"
-              size="sm"
               disabled={!canConfirm}
               className={
                 variant === "danger"
-                  ? "bg-danger hover:bg-danger/90 rounded-[var(--r-sm)] text-white disabled:opacity-50"
-                  : "bg-brand !text-ink-inverse hover:bg-brand-hover hover:!text-ink-inverse rounded-[var(--r-sm)] disabled:opacity-50"
+                  ? "bg-danger hover:bg-danger/90 h-(--action-h) rounded-(--action-radius) px-(--action-px) text-white disabled:opacity-50"
+                  : "bg-brand !text-ink-inverse hover:bg-brand-hover hover:!text-ink-inverse h-(--action-h) rounded-(--action-radius) px-(--action-px) disabled:opacity-50"
               }
             >
               {loading ? "Đang xử lý..." : confirmLabel}

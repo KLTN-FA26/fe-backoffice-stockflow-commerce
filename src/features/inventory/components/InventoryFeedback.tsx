@@ -68,9 +68,16 @@ export function InventoryDenied() {
   );
 }
 
-export function InventoryNoFilterResults({ reset }: { reset: () => void }) {
+export function InventoryNoFilterResults({
+  reset,
+  className,
+}: {
+  reset: () => void;
+  className?: string;
+}) {
   return (
     <EmptyState
+      className={className}
       title={INVENTORY_LABELS.noResults}
       description={INVENTORY_LABELS.noResultsDescription}
       action={
@@ -86,10 +93,17 @@ export function InventoryNoFilterResults({ reset }: { reset: () => void }) {
  * `?page` vượt số trang (link cũ, F5 sau khi xử lý phiếu cuối của trang cuối): BE trả `items: []`
  * nhưng `totalElements > 0` — khác "chưa có dữ liệu" và "lọc không ra" (api-conventions §8).
  */
-export function InventoryInvalidPage({ toFirstPage }: { toFirstPage: () => void }) {
+export function InventoryInvalidPage({
+  toFirstPage,
+  className,
+}: {
+  toFirstPage: () => void;
+  className?: string;
+}) {
   const L = UI_LABELS.emptyList;
   return (
     <EmptyState
+      className={className}
       title={L.invalidPageTitle}
       description={L.invalidPageDescription}
       action={
@@ -112,5 +126,19 @@ export function InventoryNoMovements() {
       title={INVENTORY_LABELS.noMovements}
       description={INVENTORY_LABELS.noMovementsDescription}
     />
+  );
+}
+
+/** Lỗi của một thao tác (duyệt / từ chối / rút…): câu tiếng Việt + mã truy vết nếu BE trả. */
+export function InventoryActionError({ detail, traceId }: { detail: string; traceId?: string }) {
+  return (
+    <>
+      <p>{detail}</p>
+      {traceId && (
+        <p>
+          {INVENTORY_LABELS.trace}: {traceId}
+        </p>
+      )}
+    </>
   );
 }

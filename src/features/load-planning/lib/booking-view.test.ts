@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bookingNeedsFetch, bookingSettled, bookingViewOf } from "./booking-view";
+import { bookingNeedsFetch, bookingSettled, bookingViewOf, warehouseLabelOf } from "./booking-view";
 
 import type { PlanVehicle } from "../plan-types";
 import type { LoadBooking } from "../print-booking";
@@ -47,5 +47,22 @@ describe("bookingNeedsFetch", () => {
     expect(bookingNeedsFetch(load("PLANNED"), true)).toBe(false);
     expect(bookingNeedsFetch(load("CANCELLED"), true)).toBe(false);
     expect(bookingNeedsFetch(undefined, true)).toBe(false);
+  });
+});
+
+describe("warehouseLabelOf", () => {
+  it("prefers the name the dispatch load carries", () => {
+    expect(
+      warehouseLabelOf({ ...BOOKING, warehouseName: "Kho từ chuyến" }, "HN · Kho Hà Nội"),
+    ).toBe("Kho từ chuyến");
+  });
+
+  it("falls back to the plan's warehouse code + name (#286)", () => {
+    expect(warehouseLabelOf(null, "HN · Kho Hà Nội")).toBe("HN · Kho Hà Nội");
+    expect(warehouseLabelOf({ ...BOOKING, warehouseName: null }, "Kho phụ")).toBe("Kho phụ");
+  });
+
+  it("is null when neither knows the warehouse — never the raw id", () => {
+    expect(warehouseLabelOf(null, null)).toBeNull();
   });
 });

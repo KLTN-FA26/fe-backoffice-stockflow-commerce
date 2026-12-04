@@ -1,5 +1,6 @@
 /**
- * Kế hoạch xếp xe (BE PR #161 `LoadPlanController`, record `LoadPlans.*`) — DTO trả về, parse tại biên API.
+ * Kế hoạch xếp xe (BE PR #161 `LoadPlanController`, record `LoadPlans.*`) — DTO trả về, parse tại biên API. Những gì
+ * một kế hoạch mới được chọn từ (lô chờ xếp, loại xe, công tắc ghép đơn) ở `plan-choice-schemas.ts`.
  * BE `default-property-inclusion: non_null`: trường chưa có bị BỎ khỏi JSON → `.nullish()`; mảng luôn có mặt.
  * Mọi chiều dài là mm, khối lượng kg (BigDecimal → số JSON, nhận cả chuỗi số).
  */
@@ -21,16 +22,22 @@ import { LayoutSchema } from "./schemas";
 /** BE `UnloadReasonCode` (SCRUM-474 UNLOAD-DESIGN điểm 7): XE_HONG, SAI_XE, KIEN_KHONG_VUA, KHAC. */
 const unloadReasonCodeSchema = z.enum(UNLOAD_REASON_CODES);
 
+/** `ridesWithShipmentIds` (D58 §2.H): rỗng nếu không ràng buộc; vắng (BE cũ) → rỗng. */
+export const beRidesWithSchema = z
+  .array(z.string())
+  .nullish()
+  .transform((ids) => ids ?? []);
+
 export const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
 
 /** `LoadPlans.ParcelView`: kiện kèm xe đã xếp (`vehicleSeq`) hoặc lý do chưa xếp (`unplacedReason`). */
 export const beParcelSchema = z.object({
   packageId: z.string(),
   labelCode: z.string(),
-  /** Vắng khi kiện thuộc một lệnh chuyển kho (nguồn TRANSFER): khi đó chỉ có `transferOrderId` (BE PR #164). */
-  shipmentId: z.string().nullish(),
+  /** LPN của thùng — mã kiện hiện chính (docs 08 §4.3 bước 6); BE cũ chưa trả thì vắng. */
+  lpn: z.string().nullish(),
+  shipmentId: z.string(),
   shipmentCode: z.string().nullish(),
-  transferOrderId: z.string().nullish(),
   /** SKU; kiện của bộ là `SKU n/N`, kiện hỗn hợp là `SKU1 + SKU2`. */
   partName: z.string(),
   lengthMm: z.number().int(),
@@ -43,42 +50,23 @@ export const beParcelSchema = z.object({
   kitPartCount: z.number().int().nullish(),
   vehicleSeq: z.number().int().nullish(),
   unplacedReason: z.enum(LOAD_PLAN_UNPLACED_REASONS).nullish(),
+  /** Dòng đơn của kiện (một thùng một dòng); vắng khi kiện chứa nhiều dòng / BE cũ. */
+  orderLineId: z.string().nullish(),
+  /** Hàng chèn của kế hoạch "Ưu tiên + hàng chèn" (RTM-LPGROUP). */
+  fill: z.boolean().optional(),
+  /** Tên sản phẩm cạnh SKU (BE PR #488); kiện hỗn hợp nối " + " theo thứ tự `partName`; vắng khi chưa rõ / BE cũ. */
+  productName: z.string().nullish(),
 });
-
-/**
- * `LoadPlans.CandidateShipment`: lô giao nguyên xe chờ xuất, nguyên lô (LP-5). Với `sourceType=TRANSFER` (BE PR #164)
- * là MỘT lệnh chuyển kho đã đóng gói: `shipmentId` / `orderId` / `orderNumber` vắng, `code` là số lệnh, `readyAt` lúc đóng gói
- * xong, `transferOrderId` + `toWarehouseId` nêu lệnh và kho đích.
- */
-export const beCandidateShipmentSchema = z.object({
-  sourceType: z.string().nullish(),
-  shipmentId: z.string().nullish(),
-  transferOrderId: z.string().nullish(),
-  toWarehouseId: z.string().nullish(),
-  code: z.string(),
-  orderId: z.string().nullish(),
-  /** Vắng khi BE không tra được đơn của lô. */
-  orderNumber: z.string().nullish(),
-  allowPartialShipment: z.boolean(),
-  readyAt: z.string().nullish(),
-  packageCount: z.number().int(),
-  /** Kiện của lô mà kế hoạch khác đang giữ (chỉ xảy ra sau khi một kế hoạch để lại kiện). */
-  packagesInOtherPlans: z.number().int(),
-  weightKg: beDecimal,
-  volumeMm3: z.number(),
-  packages: z.array(beParcelSchema),
-});
-
-export const beCandidateListSchema = z.array(beCandidateShipmentSchema);
 
 /** `LoadPlans.PlanRow`. */
 export const bePlanRowSchema = z.object({
   loadPlanId: z.string(),
   code: z.string(),
   warehouseId: z.string(),
+  /** Mã + tên kho (#286) — đọc được cả khi không có quyền danh mục kho; BE cũ chưa trả thì vắng. */
+  warehouseCode: z.string().nullish(),
+  warehouseName: z.string().nullish(),
   status: z.enum(LOAD_PLAN_STATUSES),
-  /** ORDER / TRANSFER (BE PR #164); vắng ở BE cũ = ORDER. */
-  sourceType: z.string().nullish(),
   selectionMode: z.enum(LOAD_PLAN_SELECTION_MODES),
   shipmentCount: z.number().int(),
   packageCount: z.number().int(),
@@ -108,6 +96,7 @@ const beShipmentInPlanSchema = z.object({
   orderNumber: z.string().nullish(),
   allowPartialShipment: z.boolean(),
   packageCount: z.number().int(),
+  ridesWithShipmentIds: beRidesWithSchema,
 });
 
 /** Chuyến xe (dispatch load) mà một xe đã chốt trở thành; PLANNED tới khi PR E đặt xe. */
@@ -132,16 +121,6 @@ export const beVehicleSummarySchema = z.object({
   needsRecalculation: z.boolean().default(false),
 });
 
-/** `LoadPlans.TransferInPlan`: lệnh chuyển kho của kế hoạch nguồn TRANSFER (số lệnh, hai kho, trạng thái, số kiện). */
-export const beTransferInPlanSchema = z.object({
-  transferOrderId: z.string(),
-  number: z.string(),
-  fromWarehouseId: z.string(),
-  toWarehouseId: z.string(),
-  status: z.string(),
-  packageCount: z.number().int(),
-});
-
 const beAcknowledgementSchema = z.object({
   at: z.string(),
   by: z.string().nullish(),
@@ -150,7 +129,7 @@ const beAcknowledgementSchema = z.object({
 
 /**
  * `LoadPlans.PendingUnload`: kiện còn phải quét dỡ khỏi xe của kế hoạch — của đơn đã huỷ khi xe đang xếp (không có `reasonCode`)
- * hoặc của xe đã huỷ có kiểm soát (SCRUM-474, có `reasonCode`); bị khoá tới khi dỡ. `loadId` là chuyến cần quét dỡ (`POST /loads/{loadId}/unloads`); `shipmentCode` là mã lô hoặc số lệnh chuyển kho.
+ * hoặc của xe đã huỷ có kiểm soát (SCRUM-474, có `reasonCode`); bị khoá tới khi dỡ. `loadId` là chuyến cần quét dỡ (`POST /loads/{loadId}/unloads`); `shipmentCode` là mã lô.
  */
 export const bePlanPendingUnloadSchema = z.object({
   loadId: z.string(),
@@ -159,7 +138,6 @@ export const bePlanPendingUnloadSchema = z.object({
   packageId: z.string(),
   labelCode: z.string(),
   shipmentId: z.string().nullish(),
-  transferOrderId: z.string().nullish(),
   shipmentCode: z.string().nullish(),
   reasonCode: unloadReasonCodeSchema.nullish(),
   reason: z.string().nullish(),
@@ -171,15 +149,14 @@ export const bePlanDetailSchema = z.object({
   loadPlanId: z.string(),
   code: z.string(),
   warehouseId: z.string(),
-  sourceType: z.string().nullish(),
+  /** Mã + tên kho (#286) — đọc được cả khi không có quyền danh mục kho; BE cũ chưa trả thì vắng. */
+  warehouseCode: z.string().nullish(),
+  warehouseName: z.string().nullish(),
   selectionMode: z.enum(LOAD_PLAN_SELECTION_MODES),
   status: z.enum(LOAD_PLAN_STATUSES),
   note: z.string().nullish(),
   vehicleTypes: z.array(beVehicleTypeChoiceSchema),
-  /** Rỗng ở kế hoạch nguồn TRANSFER (lệnh chuyển kho nằm ở `transferOrder`). */
   shipments: z.array(beShipmentInPlanSchema),
-  /** Chỉ có ở kế hoạch nguồn TRANSFER (BE PR #164). */
-  transferOrder: beTransferInPlanSchema.nullish(),
   vehicles: z.array(beVehicleSummarySchema),
   packages: z.array(beParcelSchema),
   packageCount: z.number().int(),
@@ -204,6 +181,11 @@ export const bePlanDetailSchema = z.object({
    * không mở lại, không huỷ thường (BE 409 LOAD_PLAN_CONTROLLED_CANCELLED). Vắng = false.
    */
   controlledCancelled: z.boolean().default(false),
+  /**
+   * VC-13: công tắc ghép đơn chụp lại lúc lập kế hoạch (§1.11) — false = kế hoạch chỉ một khách tới một địa chỉ. Kế hoạch
+   * lập trước khi có công tắc: true. Vắng ở BE cũ → coi như cho ghép (như trước).
+   */
+  consolidationAllowed: z.boolean().nullish(),
   createdAt: z.string(),
   version: z.number().int(),
 });
@@ -211,21 +193,14 @@ export const bePlanDetailSchema = z.object({
 /** `GET load-plans/{id}/layouts`: Layout của từng xe theo `seq`. */
 export const beLayoutListSchema = z.array(LayoutSchema);
 
-/** Loại xe cho ô chọn (GET /fulfillment/vehicle-types, đủ trường FE cần để chọn). */
-export const beVehicleTypeOptionSchema = z.object({
-  vehicleTypeId: z.string(),
-  code: z.string(),
-  name: z.string(),
-  kind: z.enum(VEHICLE_TYPE_KINDS),
-  innerLengthMm: z.number().int(),
-  innerWidthMm: z.number().int(),
-  innerHeightMm: z.number().int(),
-  maxPayloadKg: beDecimal,
-  /** Cửa thùng (LP3-DOOR): vắng = không giới hạn; trình soạn xếp tay dùng để kiểm trước vế cửa. */
-  doorWidthMm: z.number().int().nullish(),
-  doorHeightMm: z.number().int().nullish(),
-  availableCount: z.number().int(),
-  status: z.enum(VEHICLE_TYPE_STATUSES),
+/** `LoadPlans.Preview` (XEP-THU): kết quả tính xếp xe chưa lưu. `plan.version` = `baseVersion`; id xe trong `plan` là id tạm. */
+export const bePlanPreviewSchema = z.object({
+  previewId: z.string(),
+  kind: z.enum(["PLAN", "PLAN_WITH_INPUTS", "VEHICLE"]),
+  /** Chỉ có với `kind = VEHICLE`. */
+  vehicleSeq: z.number().int().nullish(),
+  baseVersion: z.number().int(),
+  expiresAt: z.string(),
+  plan: bePlanDetailSchema,
+  layouts: beLayoutListSchema,
 });
-
-export const beVehicleTypeOptionPageSchema = bePageSchema(beVehicleTypeOptionSchema);

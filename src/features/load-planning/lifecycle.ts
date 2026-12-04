@@ -19,7 +19,6 @@ import {
 
 import type { LoadPlanStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
-import { isTransferPlan } from "./plan-selectors";
 
 import type { PlanDetail } from "./plan-types";
 
@@ -35,15 +34,18 @@ export const LOAD_PLAN_TRANSITIONS = {
   CANCELLED: [],
 } as const satisfies Record<LoadPlanStatus, readonly LoadPlanStatus[]>;
 
-/** `transferShipsWhole`: lệnh chuyển kho đi nguyên (BE PR #164 `TRANSFER_SHIPS_WHOLE`) — còn kiện chưa xếp thì chưa chốt được. */
-export type ConfirmBlock =
-  "noVehicles" | "needsRecalculation" | "transferShipsWhole" | "unplacedPending";
+export type ConfirmBlock = "noVehicles" | "needsRecalculation" | "unplacedPending";
 
 export interface LoadPlanActions {
   create: boolean;
   calculate: boolean;
   editInputs: boolean;
   recalculateVehicle: boolean;
+  /**
+   * Gỡ một lô giao khỏi kế hoạch PLANNED (docs 09 §4.2 bước 9; §5.3: Dispatch Staff, `fulfillment-load-plans:UPDATE`):
+   * kế hoạch đã chốt thì mở lại trước (BR-14). Backend re-check.
+   */
+  removeShipment: boolean;
   /** Chỉnh xếp tay `PUT …/placements` (BE `LoadPlan.editPlacements`: chỉ khi PLANNED, và phải còn xe để đặt). */
   editPlacements: boolean;
   acknowledge: boolean;
@@ -67,11 +69,13 @@ export interface LoadPlanActions {
   confirmBlocked: ConfirmBlock | null;
 }
 
-const NONE: LoadPlanActions = {
+/** Không thao tác nào: trang chỉ xem (đang xem kết quả chưa lưu, XEP-THU). */
+export const NO_ACTIONS: LoadPlanActions = {
   create: false,
   calculate: false,
   editInputs: false,
   recalculateVehicle: false,
+  removeShipment: false,
   editPlacements: false,
   acknowledge: false,
   confirm: false,
@@ -119,7 +123,7 @@ const allows = (from: LoadPlanStatus, to: LoadPlanStatus): boolean =>
  */
 export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): LoadPlanActions {
   const create = actor.can(LOAD_PLAN_PERMISSIONS.create);
-  if (!plan) return { ...NONE, create };
+  if (!plan) return { ...NO_ACTIONS, create };
   // Quyền riêng của quản lý kho, độc lập với `:UPDATE`; chỉ hiện khi huỷ thường bị BR-14 chặn (đã xếp hàng / đã có xe đi).
   // Backend phải re-check (BR-14).
   const cancelControlled =
@@ -132,17 +136,14 @@ export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): 
     : [];
   const update = actor.can(LOAD_PLAN_PERMISSIONS.update);
   if (!update)
-    return { ...NONE, create, cancelControlled, cancelControlledBlocked, dropVehicleSeqs };
+    return { ...NO_ACTIONS, create, cancelControlled, cancelControlledBlocked, dropVehicleSeqs };
   const { status } = plan;
   const planned = status === LOAD_PLAN_STATUS.PLANNED;
   const acknowledged = !!plan.unplacedAcknowledgement;
-  // BE `requireTransferWhole`: kế hoạch chuyển kho không để lại kiện nào — không có "để lại" để xác nhận
-  const transfer = isTransferPlan(plan);
   const needsRecalc = plan.vehicles.some((vehicle) => vehicle.needsRecalculation);
   let confirmBlocked: LoadPlanActions["confirmBlocked"] = null;
   if (plan.vehicles.length === 0) confirmBlocked = "noVehicles";
   else if (needsRecalc) confirmBlocked = "needsRecalculation";
-  else if (plan.unplacedCount > 0 && transfer) confirmBlocked = "transferShipsWhole";
   else if (plan.unplacedCount > 0 && !acknowledged) confirmBlocked = "unplacedPending";
   return {
     create,
@@ -150,8 +151,9 @@ export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): 
     calculate: status === LOAD_PLAN_STATUS.DRAFT || planned,
     editInputs: status === LOAD_PLAN_STATUS.DRAFT || planned,
     recalculateVehicle: planned,
+    removeShipment: planned && plan.shipments.length > 0,
     editPlacements: planned && plan.vehicles.length > 0,
-    acknowledge: planned && plan.unplacedCount > 0 && !acknowledged && !transfer,
+    acknowledge: planned && plan.unplacedCount > 0 && !acknowledged,
     confirm: planned && allows(status, LOAD_PLAN_STATUS.CONFIRMED),
     reopen:
       status === LOAD_PLAN_STATUS.CONFIRMED &&
@@ -164,3 +166,11 @@ export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): 
     confirmBlocked,
   };
 }
+
+/**
+ * "Tải PDF" phiếu xếp hàng của xe (docs 09 §4.2 bước 5, §5.3): sơ đồ chỉ chốt khi kế hoạch CONFIRMED (xuất PDF lúc chốt) và
+ * còn sau khi DISPATCHED. Kế hoạch PLANNED còn chỉnh tay / tính lại, DRAFT chưa có sơ đồ, CANCELLED không xếp hàng nữa — BE
+ * trả 409 `INVALID_LOAD_PLAN_TRANSITION`. Cần `:READ`, quyền của chính trang này. Backend phải re-check.
+ */
+export const canDownloadLoadingSheet = (plan: Pick<PlanDetail, "status">): boolean =>
+  plan.status === LOAD_PLAN_STATUS.CONFIRMED || plan.status === LOAD_PLAN_STATUS.DISPATCHED;

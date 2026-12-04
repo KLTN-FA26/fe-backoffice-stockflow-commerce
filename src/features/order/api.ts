@@ -1,127 +1,28 @@
-/**
- * Order — API layer, khớp BE `OrderController` (develop).
- *
- * Base URL của env đã gồm `/api/v1` → path không ghi `v1`. Envelope `{success, data}`
- * đã được interceptor ở `lib/api/client.ts` bóc. Parse tại biên (api-conventions §3.2):
- * zod validate một lần ở đây rồi map DTO BE → model FE; component chỉ thấy `Order`.
- * Credit hold / lệnh sản xuất: `action-api.ts`. Release + hình thức giao (PR #74): `delivery-mode-api.ts`.
- * Lịch sử: `history-api.ts`. Giao một phần: `partial-shipment-api.ts`.
- */
-
 import { PAGE_SIZE } from "@/constants";
+
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
+import { toOrder } from "./order-mapper";
 import { isValidOrderCustomerId, orderDtoSchema, orderPageDtoSchema } from "./schemas";
-import { mapBackendOrderStatus, toBackendOrderStatuses } from "./status-map";
+import { toBackendOrderStatuses } from "./status-map";
 
-import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
   AdminCancelOrderInput,
   DeliveryFailureValues,
   HoldOrderValues,
   Order,
-  OrderDto,
   OrderStatus,
   RemainderClosureValues,
   ResolveOrderHoldValues,
 } from "./types";
+import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
+export { toOrder } from "./order-mapper";
 
 export const ORDERS_PATH = "/orders";
 
 export function orderPath(id: string, suffix = ""): string {
   return `${ORDERS_PATH}/${encodeURIComponent(id)}${suffix}`;
-}
-
-function joinParts(parts: readonly (string | null | undefined)[]): string {
-  return parts.filter((part): part is string => !!part?.trim()).join(", ");
-}
-
-/** DTO BE → model FE. Pure — export để test. */
-export function toOrder(dto: OrderDto): Order {
-  const address = dto.shippingAddress ?? null;
-  const addressText = address
-    ? joinParts([address.line1, address.line2, address.wardName, address.provinceName])
-    : "";
-  const cancellation = dto.cancellation ?? null;
-  return {
-    orderId: dto.orderId,
-    orderNumber: dto.orderNumber,
-    customerId: dto.customerId ?? null,
-    status: mapBackendOrderStatus(dto.status),
-    totalAmount: dto.totalAmount,
-    currency: dto.currency,
-    placedAt: dto.placedAt,
-    recipientName: address?.recipientName ?? dto.contactName ?? "",
-    recipientPhone: address?.phone ?? dto.contactPhone ?? "",
-    contactEmail: dto.contactEmail ?? null,
-    shippingAddressText: addressText || null,
-    lines: dto.lines.map((line) => ({
-      lineId: line.lineId,
-      sku: line.sku,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      lineTotal: line.lineTotal,
-      // BE OrderLine#isMadeToOrder: dòng in ⇔ có design snapshot (docs 14 BR-02)
-      isCustom: line.designSnapshotId != null,
-      designSnapshotId: line.designSnapshotId ?? null,
-      reservationIds: line.reservationIds,
-      shippedQuantity: line.shippedQuantity ?? null,
-      deliveredQuantity: line.deliveredQuantity ?? null,
-      cancelledQuantity: line.cancelledQuantity ?? null,
-    })),
-    holdReason: dto.holdReason ?? null,
-    holdReasonPublic: dto.holdReasonPublic ?? null,
-    statusBeforeHold: dto.statusBeforeHold ? mapBackendOrderStatus(dto.statusBeforeHold) : null,
-    holdNote: dto.holdNote ?? null,
-    packedAt: dto.packedAt ?? null,
-    shippedAt: dto.shippedAt ?? null,
-    deliveredAt: dto.deliveredAt ?? null,
-    deliveryFailureReason: dto.deliveryFailureReason ?? null,
-    completedAt: dto.completedAt ?? null,
-    closedAt: dto.closedAt ?? null,
-    billedAmount: dto.billedAmount ?? null,
-    effectiveTotal: dto.effectiveTotal ?? null,
-    amountDue: dto.amountDue ?? null,
-    amountDueBeforeHandover: dto.amountDueBeforeHandover ?? null,
-    amountDueOnDelivery: dto.amountDueOnDelivery ?? null,
-    shipments: (dto.shipments ?? []).map((shipment) => ({
-      shipmentId: shipment.shipmentId,
-      status: shipment.status,
-      amount: shipment.amount ?? null,
-      billedAmount: shipment.billedAmount ?? null,
-      handedOverAt: shipment.handedOverAt ?? null,
-      outcomeAt: shipment.outcomeAt ?? null,
-      failureReason: shipment.failureReason ?? null,
-      lines: shipment.lines ?? [],
-      codAmount: shipment.codAmount ?? null,
-    })),
-    paymentTerm: dto.paymentTerm ?? null,
-    paymentStatus: dto.paymentStatus ?? null,
-    paidAmount: dto.paidAmount ?? null,
-    paidInFullAt: dto.paidInFullAt ?? null,
-    creditTermDays: dto.creditTermDays ?? null,
-    balancePolicy: dto.balancePolicy ?? null,
-    warehouseId: dto.warehouseId ?? null,
-    releasedAt: dto.releasedAt ?? null,
-    cancellation: cancellation
-      ? {
-          reasonCode: cancellation.reasonCode ?? null,
-          reason: cancellation.reason ?? null,
-          retainedAmount: cancellation.retainedAmount ?? null,
-          feeReason: cancellation.feeReason ?? null,
-          feeDetail: cancellation.feeDetail ?? null,
-          feeAmount: cancellation.feeAmount ?? null,
-        }
-      : null,
-    allowPartialShipment: dto.allowPartialShipment ?? null,
-    printLinesReady: dto.printLinesReady ?? null,
-    deliveryMode: dto.deliveryMode ?? null,
-    deliveryModeLocked: dto.deliveryModeLocked ?? null,
-    depositRequired: dto.depositRequired ?? null,
-    depositReceivedAt: dto.depositReceivedAt ?? null,
-    printLineCount: dto.lines.filter((line) => line.designSnapshotId).length,
-  };
 }
 
 /* ── List ────────────────────────────────────────────────────────────── */
@@ -142,6 +43,12 @@ export interface ListOrderParams extends ListQueryParams {
   /** `yyyy-MM-dd`, cả hai đầu tính, múi giờ Asia/Ho_Chi_Minh (BE OrderServiceImpl). */
   placedFrom?: string;
   placedTo?: string;
+  /** D50: chỉ đơn có phí do công ty chịu (`COMPANY`) hoặc khách chịu (`CUSTOMER`). */
+  feeBearer?: "COMPANY" | "CUSTOMER";
+  /** BE-API (hàng việc Sale): chỉ đơn của khách người gọi phụ trách / đang lo thay hôm nay. */
+  responsibleToMe?: boolean;
+  /** BE-API: chỉ đơn Đã xác nhận theo hợp đồng mà Sale chưa chọn kho xuất. */
+  awaitingShippingWarehouse?: boolean;
   /** `field,asc|desc`. */
   sort?: string;
 }
@@ -161,6 +68,9 @@ export function buildOrderListQuery(params: ListOrderParams): URLSearchParams {
   if (customerId && isValidOrderCustomerId(customerId)) query.set("customerId", customerId);
   if (params.placedFrom) query.set("placedFrom", params.placedFrom);
   if (params.placedTo) query.set("placedTo", params.placedTo);
+  if (params.feeBearer) query.set("feeBearer", params.feeBearer);
+  if (params.responsibleToMe) query.set("responsibleToMe", "true");
+  if (params.awaitingShippingWarehouse) query.set("awaitingShippingWarehouse", "true");
   if (sort?.trim()) query.set("sort", sort.trim());
   return query;
 }
@@ -209,7 +119,7 @@ async function postOrderAction(
 }
 
 /**
- * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?) — `id` và
+ * Body đúng `AdminCancelOrderRequest` (reasonCode, note?, retainedPercent?, agreedFee?, feeBearer? — bắt buộc khi có phí, D50) — `id` và
  * `idempotencyKey` không vào body; trả `OrderResponse` đã huỷ.
  */
 export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>): Promise<Order> {
@@ -220,15 +130,19 @@ export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>
 /* ── Hold / resolve / delivery-failure / remainder-closure ───────────── */
 // BE PR #133 — `OrderReleaseController` / `OrderController`, mỗi endpoint trả `OrderResponse`.
 // Body bỏ `note` khi trống (BE `@Size`, null hợp lệ trừ OTHER / gỡ giữ).
-// - POST /orders/{id}/hold              {reasonCode, note?}   — sales-orders:APPROVE
-// - POST /orders/{id}/hold/resolution   {note}                — sales-orders:APPROVE
-// - POST /orders/{id}/delivery-failure  {reasonCode, note?}   — sales-orders:APPROVE
-// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}}
+// - POST /orders/{id}/hold              {reasonCode, note?}   — sales-order-holds:UPDATE
+// - POST /orders/{id}/hold/resolution   {note}                — sales-order-holds:UPDATE
+// - POST /orders/{id}/delivery-failure  {reasonCode, note?}   — fulfillment-delivery-outcomes:APPROVE
+// - POST /orders/{id}/remainder-closure {reasonCode, note?, agreedFee?{amount, reason, detail}, feeBearer?}
 //                                                             — sales-order-cancellations:UPDATE
+//   `feeBearer` (CUSTOMER | COMPANY, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
 
 export type HoldOrderInput = OrderMutationVars<HoldOrderValues>;
+
 export type ResolveOrderHoldInput = OrderMutationVars<ResolveOrderHoldValues>;
+
 export type DeliveryFailureInput = OrderMutationVars<DeliveryFailureValues>;
+
 export type RemainderClosureInput = OrderMutationVars<RemainderClosureValues>;
 
 function reasonBody({ reasonCode, note }: { reasonCode: string; note: string }) {
@@ -256,6 +170,7 @@ export function closeOrderRemainder(input: RemainderClosureInput): Promise<Order
   const body = {
     ...reasonBody(input),
     ...(input.agreedFee ? { agreedFee: input.agreedFee } : {}),
+    ...(input.agreedFee && input.feeBearer ? { feeBearer: input.feeBearer } : {}),
   };
   return postOrderAction(input.id, "/remainder-closure", body, input.idempotencyKey);
 }

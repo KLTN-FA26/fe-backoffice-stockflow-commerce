@@ -1,150 +1,187 @@
 /**
- * Lệnh sản xuất (LSX) — hợp đồng BE local integration d215f6e (ProductionOrderController,
- * ProductionMaterialIssueController, ProductionQcController, ProductionDashboardController,
- * SubcontractService; BE docs/handoffs/SCRUM-394-395.md + BE docs/handoffs/SPRINT2-WORKSHOP-PLAN.md). Jackson `non_null` → nullish.
- * Không có endpoint tạo LSX: LSX mẫu sinh khi gửi sản xuất yêu cầu mẫu, LSX đơn sinh khi release đơn.
+ * Đơn sản xuất (kltn-docs 17 §4.3, §5.3; BE `ProductionOrderController`, `ProductionOrderDispatchController`) — DTO
+ * parse một lần tại biên API. BE `non_null`: field null vắng mặt → `.nullish()`. Ngày `LocalDate` = "yyyy-MM-dd",
+ * thời điểm `Instant` = ISO. Đơn sản xuất không ghi tiền (be#383, docs 17 BR-31 chốt 2026-11-19).
  */
 
 import { z } from "zod";
 
-import {
-  PRODUCTION_API_STATUSES,
-  PRODUCTION_ORDER_MODES,
-  PRODUCTION_ORDER_TYPES,
-} from "@/constants";
-
+import { PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
-export const HOLD_REASONS = [
-  "FILE_REJECTED",
-  "BLANKS_SHORT",
-  "MACHINE_DOWN",
-  "WAITING_CUSTOMER",
-  "SUBCONTRACTOR_LATE",
-  "OTHER",
-] as const;
-export const SCRAP_REASONS = [
-  "PRINT_DEFECT",
-  "DAMAGED_BLANK",
-  "QC_FAILED",
-  "SETUP",
-  "OTHER",
-] as const;
-export const SUBCONTRACT_METHODS = ["SUPPLIED_BLANKS", "FULL_SERVICE"] as const;
-export const PRODUCTION_ORIGINS = ["SPLIT", "SHORTFALL", "REPLACEMENT"] as const;
+/** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
+const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
 
-export const productionRowDtoSchema = z.object({
+export const productionOrderStatusSchema = z.enum(PRODUCTION_ORDER_STATUSES);
+
+/** BE `ProductionOrderLine`. */
+export const productionOrderLineDto = z.object({
   id: z.string(),
-  orderNumber: z.string(),
-  type: z.enum(PRODUCTION_ORDER_TYPES),
-  mode: z.enum(PRODUCTION_ORDER_MODES),
-  status: z.enum(PRODUCTION_API_STATUSES),
-  holdReason: z.enum(HOLD_REASONS).nullish(),
-  warehouseId: z.string(),
-  blankSku: z.string(),
-  designSnapshotId: z.string(),
-  plannedQuantity: z.number().int(),
-  goodQuantity: z.number().int(),
-  dueDate: z.string().nullish(),
-  sampleRequestId: z.string().nullish(),
-  salesOrderId: z.string().nullish(),
-  salesOrderLineId: z.string().nullish(),
-  parentId: z.string().nullish(),
-  createdAt: z.string(),
-  /**
-   * Khu PACKING nhận hàng của LSX đơn đã hoàn tất — bàn giao tự động khi QC hoàn tất (SCRUM-412, BE PR #109
-   * V20261017000810). null trước khi hoàn tất, với LSX mẫu, hoặc LSX cũ không có dòng sổ kho để biết.
-   */
-  packingLocation: z.string().nullish(),
+  orderLineId: z.string(),
+  sku: z.string(),
+  cartons: z.number().int(),
+  unitsPerCarton: z.number().int(),
+  totalUnits: z.number().int(),
+  designSnapshotId: z.string().nullish(),
+  printFileChecksum: z.string().nullish(),
+  packingRequirements: z.string().nullish(),
+  receivedCartons: z.number().int(),
 });
-export const productionPageDtoSchema = bePageSchema(productionRowDtoSchema);
 
-export const statusChangeDtoSchema = z.object({
-  fromStatus: z.string().nullish(),
-  toStatus: z.string(),
+/** BE `ProductionOrderHistoryEntry` — `by` vắng khi hệ thống chuyển (nhập kho, khách duyệt mẫu). */
+export const productionOrderHistoryDto = z.object({
+  from: productionOrderStatusSchema.nullish(),
+  to: productionOrderStatusSchema,
   reason: z.string().nullish(),
-  changedAt: z.string(),
-  changedBy: z.string().nullish(),
+  by: z.string().nullish(),
+  /** #286: tên người chuyển kèm id; vắng (hệ thống / BE cũ) → nhãn dự phòng. */
+  byName: z.string().nullish(),
+  at: z.string(),
 });
 
-export const productionDetailDtoSchema = z.object({
-  summary: productionRowDtoSchema,
-  /** LSX đơn: mẫu khách đã duyệt dùng làm chuẩn QC (SCRUM-419). */
-  approvedSampleId: z.string().nullish(),
-  designChecksum: z.string(),
-  issuedQuantity: z.number().int(),
-  printedQuantity: z.number().int(),
-  scrapQuantity: z.number().int(),
-  prepressCheckedAt: z.string().nullish(),
-  completedAt: z.string().nullish(),
+/**
+ * Phần bảng sức chứa kho nhận FE dùng (BE `WarehouseCapacityService.Board`) — feature không import chéo
+ * `warehouse-capacity` (feature-architecture), zod bỏ field thừa.
+ */
+export const capacityBoardSliceDto = z.object({
+  warehouseId: z.string(),
+  warehouseCode: z.string(),
+  warehouseName: z.string(),
+  projectedFreeM3: beDecimal,
+  pendingM3: beDecimal,
+  freeIfAllApprovedM3: beDecimal,
+});
+
+/**
+ * BR-25 (docs 17 §4.3 bước 6–7): bảng sức chứa kho nhận lúc đọc và thể tích đơn còn mang về có vừa không — chỉ
+ * cảnh báo, không chặn. Vắng khi kho không còn.
+ */
+export const productionOrderCapacityDto = z.object({
+  board: capacityBoardSliceDto,
+  neededM3: beDecimal.nullish(),
+  exceedsProjected: z.boolean(),
+  exceedsIfAllApproved: z.boolean(),
+  shortfallM3: beDecimal.nullish(),
+});
+
+/** BE `ProductionOrder` — danh sách không có `history`. */
+export const productionOrderDto = z.object({
+  id: z.string(),
+  code: z.string(),
+  salesOrderId: z.string(),
+  /** #286: các trường tên / số kèm id — BE bỏ khi null nên đều tuỳ chọn, đọc kèm fallback. */
+  salesOrderNumber: z.string().nullish(),
+  deliveryBatchId: z.string(),
+  customerId: z.string().nullish(),
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
+  /**
+   * Đơn vị sản xuất và ghi chú nhận đơn — BE bỏ khỏi JSON với người không có `production-dispatch:READ` (§C-G G-2,
+   * QUYET-DINH B6); `capacity` vắng (và `capacityComputed` false) với người không có `warehouse-capacity:READ`.
+   */
+  producerId: z.string().nullish(),
+  producerName: z.string().nullish(),
+  producerCode: z.string().nullish(),
+  receivingWarehouseId: z.string(),
+  receivingWarehouseCode: z.string().nullish(),
+  receivingWarehouseName: z.string().nullish(),
+  needByDate: z.string(),
+  status: productionOrderStatusSchema,
+  sampleApprovalRequired: z.boolean(),
+  sampleRequiredByDefault: z.boolean(),
+  sampleWaiverReason: z.string().nullish(),
+  note: z.string().nullish(),
+  drawnUpBy: z.string(),
+  drawnUpByName: z.string().nullish(),
+  // Chỉ còn ở đơn trước 2026-11-20 (bỏ bước duyệt, docs 17 BR-23) — BE vẫn trả cho đơn cũ
+  submittedAt: z.string().nullish(),
+  approvedBy: z.string().nullish(),
+  approvedByName: z.string().nullish(),
+  approvedAt: z.string().nullish(),
+  returnedReason: z.string().nullish(),
+  sentAt: z.string().nullish(),
+  /** Người gửi cho đơn vị sản xuất (đơn trước 2026-11-20: người duyệt). */
+  sentBy: z.string().nullish(),
+  sentByName: z.string().nullish(),
+  productionStartedAt: z.string().nullish(),
+  expectedCompletionDate: z.string().nullish(),
+  /** Ghi chú khi ghi nhận nhận đơn (docs 17 §4.3 bước 8) — ghi một lần. */
+  acceptanceNote: z.string().nullish(),
   cancelledAt: z.string().nullish(),
   cancellationReason: z.string().nullish(),
+  closedAt: z.string().nullish(),
+  closingReason: z.string().nullish(),
+  capacity: productionOrderCapacityDto.nullish(),
+  lines: z.array(productionOrderLineDto),
+  history: z.array(productionOrderHistoryDto).nullish(),
   version: z.number().int(),
-  history: z.array(statusChangeDtoSchema),
-  origin: z.enum(PRODUCTION_ORIGINS).nullish(),
-  subcontract: z
-    .object({
-      method: z.enum(SUBCONTRACT_METHODS),
-      subcontractorId: z.string(),
-      unitPrice: z.number(),
-      currency: z.string(),
-      purchaseOrderId: z.string().nullish(),
-    })
-    .nullish(),
 });
 
-export const printFileDtoSchema = z.object({
-  artifactId: z.string(),
-  originalName: z.string(),
-  contentType: z.string(),
-  sizeBytes: z.number().int(),
-  checksum: z.string(),
-  url: z.string(),
-  expiresAt: z.string(),
+export const productionOrderPageDto = bePageSchema(productionOrderDto);
+
+export { dispatchDto, dispatchMessageDto, downloadLinkDto } from "./dispatch-schemas";
+
+/**
+ * Dòng đơn bán (`GET /orders/{id}`, BE `OrderResponse.Line`) — chỉ phần panel lập Đơn sản xuất cần để biết hàng in là
+ * hàng nào: tên thiết kế và snapshot khách đã xác nhận (xem ảnh). Feature không import chéo `order`.
+ */
+export const salesOrderLinesDto = z.object({
+  /** Tên + mã khách BE kèm sẵn trên đơn (BE-15) — panel không cần quyền đọc danh mục khách. */
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
+  lines: z
+    .array(
+      z.object({
+        lineId: z.string(),
+        designSnapshotId: z.string().nullish(),
+        designName: z.string().nullish(),
+        /** Ảnh xem trước BE ký sẵn (link ngắn hạn) — đa số dòng có cái này thay cho snapshot. */
+        previewUrl: z.string().nullish(),
+        unitsPerCarton: z.number().int().nullish(),
+      }),
+    )
+    .default([]),
 });
 
-export const materialIssueDtoSchema = z.object({
+/** Phần lịch giao của đơn bán FE cần để hiện số đơn + cửa sổ giao (`GET /orders/{id}/delivery-batches`). */
+export const salesOrderBatchesDto = z.object({
+  orderId: z.string(),
+  orderNumber: z.string().nullish(),
+  batches: z
+    .array(
+      z.object({
+        batchId: z.string(),
+        seq: z.number().int(),
+        windowStart: z.string().nullish(),
+        windowEnd: z.string().nullish(),
+        /** Thùng cần / đã giữ ở kho xuất theo dòng — panel lập Đơn sản xuất hiện số đã có sẵn. */
+        lines: z
+          .array(
+            z.object({
+              orderLineId: z.string(),
+              sku: z.string().nullish(),
+              cartons: z.number().int(),
+              heldCartons: z.number().int(),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+});
+
+/**
+ * Phiếu nhập của một Đơn sản xuất (`GET /goods-receipts?productionOrderId=`, BE `GoodsReceiptRowResponse`) — phần chi
+ * tiết Đơn sản xuất cần. Feature không import chéo `receipt`; trạng thái để chuỗi, nhãn tra ở `RECEIPT_STATUS_BY_API`.
+ */
+export const productionReceiptRowDto = z.object({
   id: z.string(),
-  requestId: z.string(),
-  reservationId: z.string().nullish(),
-  sku: z.string(),
-  lotNumber: z.string().nullish(),
-  fromLocation: z.string(),
-  toLocation: z.string(),
-  quantity: z.number().int(),
-  issuedAt: z.string(),
-});
-export const materialIssueResultDtoSchema = z.object({
-  issue: materialIssueDtoSchema,
-  order: productionDetailDtoSchema,
+  number: z.string(),
+  warehouseCode: z.string().nullish(),
+  status: z.string(),
+  receivedAt: z.string(),
+  receivedByName: z.string().nullish(),
+  confirmedAt: z.string().nullish(),
 });
 
-export const qcRoundDtoSchema = z.object({
-  id: z.string(),
-  round: z.number().int(),
-  passed: z.number().int(),
-  failed: z.number().int(),
-  note: z.string().nullish(),
-  inspectedAt: z.string(),
-});
-
-export const scrapDtoSchema = z.object({
-  id: z.string(),
-  quantity: z.number().int(),
-  reason: z.enum(SCRAP_REASONS),
-  note: z.string().nullish(),
-  recordedAt: z.string(),
-});
-
-export const dashboardDtoSchema = z.object({
-  openByStatus: z.record(z.string(), z.number().int()),
-  overdue: z.number().int(),
-  printed: z.number().int(),
-  scrap: z.number().int(),
-  scrapRate: z.number().nullish(),
-  samplesAwaitingApproval: z.number().int(),
-  today: z.string(),
-  periodBasis: z.string(),
-  periodFrom: z.string().nullish(),
-  periodTo: z.string().nullish(),
-});
+export const productionReceiptPageDto = bePageSchema(productionReceiptRowDto);

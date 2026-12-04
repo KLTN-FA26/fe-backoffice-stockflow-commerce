@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { apiVehicleType } from "./__fixtures__/vehicle-type";
 import {
+  compareVehicleTypeRows,
   formatDoorMm,
-  formatInnerSizeMetres,
   formatInnerSizeMm,
   formatMetres,
   formatPayload,
   isValidDimensionMm,
   formatVolume,
+  sortVehicleTypeRows,
   volumeM3,
 } from "./selectors";
 
 describe("hiển thị kích thước và thể tích", () => {
-  it("mm → m (3 số lẻ), kích thước hiện mét, mm ở tooltip", () => {
+  it("mm → m (3 số lẻ) cho dòng quy đổi dưới ô nhập; bảng hiện mm có dấu chấm, đơn vị ở tiêu đề cột", () => {
     expect(formatMetres(5898)).toBe("5,898");
-    expect(formatInnerSizeMetres(apiVehicleType())).toBe("5,898 × 2,352 × 2,393 m");
-    expect(formatInnerSizeMm(apiVehicleType())).toBe("5.898 × 2.352 × 2.393 mm");
+    expect(formatInnerSizeMm(apiVehicleType())).toBe("5.898 × 2.352 × 2.393");
   });
 
   it("thể tích m³ = D × R × C / 1e9 (20DC ≈ 33,20 m³)", () => {
@@ -50,15 +50,46 @@ describe("hiển thị kích thước và thể tích", () => {
 });
 
 describe("formatDoorMm — cửa thùng trên bảng", () => {
-  it("đủ hai phía: rộng×cao bằng mm", () => {
-    expect(formatDoorMm(apiVehicleType())).toBe("2340×2280");
+  it("đủ hai phía: rộng × cao bằng mm, dấu chấm hàng nghìn như kích thước", () => {
+    expect(formatDoorMm(apiVehicleType())).toBe("2.340 × 2.280");
   });
   it("không giới hạn cửa (null hoặc vắng): '—'", () => {
     expect(formatDoorMm({ doorWidthMm: null, doorHeightMm: null })).toBe("—");
     expect(formatDoorMm({})).toBe("—");
   });
   it("chỉ một phía: phía còn lại là '—'", () => {
-    expect(formatDoorMm({ doorWidthMm: 1500, doorHeightMm: null })).toBe("1500×—");
-    expect(formatDoorMm({ doorHeightMm: 1900 })).toBe("—×1900");
+    expect(formatDoorMm({ doorWidthMm: 1500, doorHeightMm: null })).toBe("1.500 × —");
+    expect(formatDoorMm({ doorHeightMm: 1900 })).toBe("— × 1.900");
+  });
+});
+
+describe("thứ tự danh sách loại xe (WF04 UI audit D3-62)", () => {
+  const row = (code: string, kind: string, maxPayloadKg: number) => ({ code, kind, maxPayloadKg });
+
+  it("theo loại phương tiện (bán tải, xe tải, container), rồi tải trọng tăng dần, rồi mã", () => {
+    const rows = [
+      row("40HC", "CONTAINER", 26500),
+      row("TRUCK-5T", "TRUCK", 5000),
+      row("20DC", "CONTAINER", 28200),
+      row("TRUCK-2T5", "TRUCK", 2500),
+      row("PICKUP", "PICKUP", 800),
+      row("B", "TRUCK", 5000),
+    ];
+    expect(sortVehicleTypeRows(rows).map((r) => r.code)).toEqual([
+      "PICKUP",
+      "TRUCK-2T5",
+      "B",
+      "TRUCK-5T",
+      "40HC",
+      "20DC",
+    ]);
+  });
+
+  it("không đổi mảng gốc; loại lạ xuống cuối", () => {
+    const rows = [row("X", "SHIP", 1), row("P", "PICKUP", 9)];
+    const sorted = sortVehicleTypeRows(rows);
+    expect(sorted.map((r) => r.code)).toEqual(["P", "X"]);
+    expect(rows.map((r) => r.code)).toEqual(["X", "P"]);
+    expect(compareVehicleTypeRows(row("P", "PICKUP", 9), row("P", "PICKUP", 9))).toBe(0);
   });
 });

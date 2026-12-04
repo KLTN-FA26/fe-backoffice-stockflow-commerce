@@ -6,35 +6,27 @@ import { useAppStore } from "@/lib/store/use-app-store";
 
 import {
   getAdjustment,
-  getAtp,
   getStockLevels,
   listAdjustments,
   listMovements,
   listReservations,
-  listStockAlerts,
   listWarehouseStockItems,
 } from "./api";
-import {
-  atpInput,
-  reservationListInput,
-  stockAlertListInput,
-  stockLevelsInput,
-  warehouseStockItemsInput,
-} from "./stock-schemas";
+import { reservationListInput, stockLevelsInput, warehouseStockItemsInput } from "./stock-schemas";
 
 import type { z } from "zod";
 import type {
   AdjustmentListParams,
   MovementListParams,
   ReservationListParams,
-  StockAlertListParams,
   WarehouseStockItemsParams,
 } from "./types";
 
 export const adjustmentKeys = {
   all: [INVENTORY_QUERY_KEYS.adjustments] as const,
+  lists: () => [...adjustmentKeys.all, "list"] as const,
   list: (params: AdjustmentListParams, warehouseId: string | null) =>
-    [...adjustmentKeys.all, "list", warehouseId, params] as const,
+    [...adjustmentKeys.lists(), warehouseId, params] as const,
   detail: (id: string, warehouseId: string | null) =>
     [...adjustmentKeys.all, "detail", warehouseId, id] as const,
 };
@@ -45,11 +37,13 @@ export const movementKeys = {
     [...movementKeys.all, "list", warehouseId, params] as const,
 };
 
-export function useMovements(params: MovementListParams) {
+/** `enabled` false khi người xem không có quyền đọc lịch sử (panel thùng) — không gọi API vô ích. */
+export function useMovements(params: MovementListParams, enabled = true) {
   const warehouseId = useAppStore((state) => state.warehouseId);
   return useQuery({
     queryKey: movementKeys.list(params, warehouseId),
     queryFn: ({ signal }) => listMovements(params, signal),
+    enabled,
     placeholderData: (previous, query) =>
       query?.queryKey[2] === warehouseId ? previous : undefined,
   });
@@ -94,20 +88,12 @@ export const stockKeys = {
       params?.warehouseId ?? null,
       params,
     ] as const,
-  atp: (sku: string | null, warehouseCode: string | null, warehouseId: string | null) =>
-    [...stockKeys.all, "atp", warehouseId, sku, warehouseCode] as const,
 };
 
 export const stockReservationKeys = {
   all: [INVENTORY_QUERY_KEYS.reservations] as const,
   list: (params: z.output<typeof reservationListInput> | null, warehouseId: string | null) =>
     [...stockReservationKeys.all, "list", warehouseId, params] as const,
-};
-
-export const stockAlertKeys = {
-  all: [INVENTORY_QUERY_KEYS.alerts] as const,
-  list: (params: z.output<typeof stockAlertListInput> | null, warehouseId: string | null) =>
-    [...stockAlertKeys.all, "list", warehouseId, params] as const,
 };
 
 function normalised<S extends z.ZodType>(schema: S, input: z.input<S>): z.output<S> | null {
@@ -135,34 +121,12 @@ export function useWarehouseStockItems(input: WarehouseStockItemsParams) {
   });
 }
 
-/** Always scoped to one warehouse code: the backend's system-wide ATP skips warehouse scope. */
-export function useAtp(input: { sku: string; warehouse: string }) {
-  const warehouseId = useAppStore((state) => state.warehouseId);
-  const params = normalised(atpInput, input);
-  const scoped = params?.warehouse ? params : null;
-  return useQuery({
-    queryKey: stockKeys.atp(scoped?.sku ?? null, scoped?.warehouse ?? null, warehouseId),
-    queryFn: ({ signal }) => getAtp(input, signal),
-    enabled: scoped !== null,
-  });
-}
-
 export function useReservations(input: ReservationListParams) {
   const warehouseId = useAppStore((state) => state.warehouseId);
   const params = normalised(reservationListInput, input);
   return useQuery({
     queryKey: stockReservationKeys.list(params, warehouseId),
     queryFn: ({ signal }) => listReservations(input, signal),
-    enabled: params !== null,
-  });
-}
-
-export function useStockAlerts(input: StockAlertListParams) {
-  const warehouseId = useAppStore((state) => state.warehouseId);
-  const params = normalised(stockAlertListInput, input);
-  return useQuery({
-    queryKey: stockAlertKeys.list(params, warehouseId),
-    queryFn: ({ signal }) => listStockAlerts(input, signal),
     enabled: params !== null,
   });
 }

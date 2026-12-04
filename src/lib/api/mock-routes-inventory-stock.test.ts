@@ -15,7 +15,6 @@ import {
   getAtp,
   getStockLevels,
   listReservations,
-  listStockAlerts,
   listWarehouseStockItems,
 } from "@/features/inventory/api";
 import { inventoryRequest } from "@/features/inventory/transport";
@@ -73,6 +72,12 @@ describe("stock levels", () => {
       reserved: 25,
       allocated: 0,
       atp: 330,
+      // ADR-0011 (BE, issue #305): counted cartons beside the units.
+      onHandCartons: 6,
+      availableCartons: 3,
+      reservedCartons: 2,
+      allocatedCartons: 0,
+      atpCartons: 2,
     });
   });
 
@@ -104,20 +109,23 @@ describe("warehouse stock items", () => {
     expect(withEmpty.totalElements).toBe(7);
   });
 
-  it("sorts by expiry date on the server, rows without expiry last", async () => {
+  it("sorts by receivedAt on the server and refuses expiryDate (BE d8c7694c)", async () => {
     const page = await listWarehouseStockItems({
       ...base,
       size: 20,
-      sort: { field: "expiryDate", direction: "asc" },
+      sort: { field: "receivedAt", direction: "asc" },
     });
-    expect(page.items.map((item) => item.expiryDate ?? null)).toEqual([
-      "2026-09-15",
-      "2026-10-01",
-      "2026-11-05",
-      "2027-03-01",
-      "2027-06-01",
-      null,
-    ]);
+    const received = page.items.map((item) => item.receivedAt ?? null);
+    expect(received.filter(Boolean)).toEqual([...received.filter(Boolean)].sort());
+    await expect(
+      inventoryRequest(
+        {
+          url: `/inventory/warehouses/${base.warehouseId}/stock-items`,
+          params: { sort: "expiryDate,asc" },
+        },
+        z.unknown(),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("filters by status and omits null fields like Jackson NON_NULL", async () => {
@@ -162,31 +170,6 @@ describe("reservations", () => {
     const page = await listReservations({ sku: "CUP-PP-500", status: ["HELD"], page: 0, size: 20 });
     expect(page.items[0]).not.toHaveProperty("releaseReason");
     expect(page.items[0]).not.toHaveProperty("closedAt");
-  });
-});
-
-describe("alerts", () => {
-  it("returns SKU-wide low-stock alerts without a warehouse", async () => {
-    const page = await listStockAlerts({ kind: ["REORDER", "SAFETY"], page: 0, size: 20 });
-    expect(page.items.map((alert) => alert.kind).sort()).toEqual(["REORDER", "SAFETY"]);
-    expect(page.items.every((alert) => alert.warehouseId === undefined)).toBe(true);
-  });
-
-  it("returns open expiry alerts of one SKU and warehouse with lot, date and days left", async () => {
-    const page = await listStockAlerts({
-      kind: ["EXPIRING", "EXPIRED"],
-      status: ["OPEN", "ACKNOWLEDGED"],
-      sku: "cup-pp-500",
-      warehouseId: "WH-HN-01",
-      page: 0,
-      size: 20,
-    });
-    expect(
-      page.items.map(({ kind, lotNumber, daysToExpiry }) => [kind, lotNumber, daysToExpiry]),
-    ).toEqual([
-      ["EXPIRING", "L2601", 20],
-      ["EXPIRED", "L2599", -15],
-    ]);
   });
 });
 

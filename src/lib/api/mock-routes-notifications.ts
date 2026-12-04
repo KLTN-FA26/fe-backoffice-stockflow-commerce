@@ -1,16 +1,19 @@
 /** In-memory inbox mock, scoped to the authenticated user like BE SCRUM-147. */
-import { INVENTORY_ROUTES } from "@/constants/inventory";
 import { NOTIFICATION_API } from "@/constants/notifications";
-import { INVENTORY_OVERVIEW_PERMISSIONS } from "@/constants/permissions";
+import { ORDER_PERMISSIONS } from "@/constants/permissions";
+import { ADMIN_ROUTES } from "@/constants/routes";
 
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { registerMockRoute } from "./mock-adapter";
-import { MOCK_STOCK_ALERTS } from "./mock-routes-inventory-stock-data";
+import { chatNoticesFor } from "./mock-chat-notices";
+import { currentFlowNotices, resetFlowNoticeMockStore } from "./mock-order-flow-notices";
+import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 import { fail, noContent, ok, pageOf, pathParams, queryOf, typeMismatch } from "./mock-route-utils";
 import { mockGrantsOf } from "./mock-user-grants";
 
 import type { Notification } from "@/features/notification/types";
+import type { MockInstallment } from "./mock-payment-store";
 import type { MockResponseShape } from "./mock-route-utils";
 
 const inboxes = new Map<string, Notification[]>();
@@ -18,47 +21,58 @@ const inboxes = new Map<string, Notification[]>();
 /** Tests can start from the same seeded dataset without retaining mutations from older tests. */
 export function resetNotificationMockStore() {
   inboxes.clear();
+  resetFlowNoticeMockStore();
 }
 
-/** Same as BE InventoryAlertMessages: SAFETY and EXPIRED are CRITICAL, REORDER and EXPIRING WARN. */
-export function stockAlertSeverity(kind: string): Notification["severity"] {
-  return kind === "SAFETY" || kind === "EXPIRED" ? "CRITICAL" : "WARN";
+const ddMMyyyy = (iso: string) => iso.split("-").reverse().join("/");
+
+/**
+ * BE `InstallmentOverdueNotificationListener.message` (docs 15 §4.3 bước 11, 17 §4.9): category `PAYMENT_OVERDUE`,
+ * WARN, câu tiếng Việt của `inbox.installment.overdue.*`, link tới chi tiết đơn, nguồn `INSTALLMENT`.
+ */
+export function installmentOverdueNotice(i: MockInstallment): Notification {
+  const due = i.dueDate ?? "";
+  const owed = `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(outstandingOf(i))} ${i.currency}`;
+  return {
+    id: crypto.randomUUID(),
+    category: "PAYMENT_OVERDUE",
+    severity: "WARN",
+    title: `Khách có đợt thanh toán quá hạn: hợp đồng ${i.contractNumber}, đợt ${i.seq}`,
+    body: `Đợt ${i.seq} của hợp đồng ${i.contractNumber} (đơn ${i.orderNumber}) có hạn trả ngày ${due ? ddMMyyyy(due) : "-"}, đã qua mà chưa trả đủ; còn phải thu ${owed}. Anh/chị có thể treo tay các đơn đang chạy của khách.`,
+    link: ADMIN_ROUTES.orders.detail(i.orderId),
+    sourceType: "INSTALLMENT",
+    sourceId: i.installmentId,
+    // BE quét hằng ngày: đợt quá hạn được báo vào đầu ngày sau hạn trả (giờ VN)
+    createdAt: `${due}T17:00:00Z`,
+    read: false,
+  };
 }
 
-function inbox(): Notification[] | null {
+async function inbox(): Promise<Notification[] | null> {
   const user = useAuthStore.getState().user;
   if (!user || useAuthStore.getState().status !== "authenticated") return null;
   let entries = inboxes.get(user.userId);
   if (!entries) {
-    // Mock staff messages are based on existing inventory alert fixtures, not invented stock levels.
-    // Only accounts that can read stock alerts get them (by permission code, not role name — BE
-    // picks recipients by role, which the FE never consults); everyone else has an empty inbox.
-    entries = !mockGrantsOf(user.userId).has(INVENTORY_OVERVIEW_PERMISSIONS.alertRead)
+    // BE gửi thông báo đợt quá hạn cho người giữ `sales-order-holds:UPDATE` (theo quyền, không theo tên vai trò); mock
+    // dựng từ đợt thanh toán seed đang quá hạn, không bịa số tiền.
+    const overdue = !mockGrantsOf(user.userId).has(ORDER_PERMISSIONS.hold)
       ? []
-      : MOCK_STOCK_ALERTS.filter((alert) => alert.status === "OPEN")
-          .map((alert) => ({
-            id: crypto.randomUUID(),
-            category: "INVENTORY_ALERT",
-            severity: stockAlertSeverity(alert.kind),
-            title: `${alert.kind} · ${alert.sku}`,
-            body: `${alert.observedQty} sản phẩm cần kiểm tra`,
-            // Same shape as BE InventoryAlertMessages: kind, plus warehouseId for lot alerts.
-            link: `${INVENTORY_ROUTES.alerts}?kind=${alert.kind}${
-              alert.warehouseId ? `&warehouseId=${encodeURIComponent(alert.warehouseId)}` : ""
-            }`,
-            sourceType: "STOCK_ALERT",
-            sourceId: alert.id,
-            createdAt: alert.openedAt,
-            read: false,
-          }))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      : mockInstallments().filter(overdueOf).map(installmentOverdueNotice);
+    // CHAT-HOP-DONG D10: chat bell entries (B1–B12) of whoever reads chat or answers internal questions
+    const chat = await chatNoticesFor(user.userId);
+    entries = [...overdue, ...chat].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     inboxes.set(user.userId, entries);
   }
+  // Soát luồng 03/12: thông báo tay đôi mới (theo trạng thái hiện tại của mock đơn) vào đầu hộp thư, mỗi việc một lần
+  const grants = mockGrantsOf(user.userId);
+  const known = new Set(entries.map((item) => item.id));
+  for (const { permission, notice } of await currentFlowNotices(user.userId))
+    if (grants.has(permission) && !known.has(notice.id)) entries.unshift({ ...notice });
   return entries;
 }
 
-function ownInbox(): Notification[] | MockResponseShape {
-  return inbox() ?? fail(401, "UNAUTHORIZED", "Authentication required");
+async function ownInbox(): Promise<Notification[] | MockResponseShape> {
+  return (await inbox()) ?? fail(401, "UNAUTHORIZED", "Authentication required");
 }
 
 function isError(value: Notification[] | MockResponseShape): value is MockResponseShape {
@@ -66,8 +80,8 @@ function isError(value: Notification[] | MockResponseShape): value is MockRespon
 }
 
 export function registerNotificationMockRoutes() {
-  registerMockRoute("GET", NOTIFICATION_API.inbox, (config) => {
-    const entries = ownInbox();
+  registerMockRoute("GET", NOTIFICATION_API.inbox, async (config) => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const query = queryOf(config);
     const pageText = query.get("page") ?? "0";
@@ -88,15 +102,15 @@ export function registerNotificationMockRoutes() {
     });
   });
 
-  registerMockRoute("GET", NOTIFICATION_API.unreadCount, () => {
-    const entries = ownInbox();
+  registerMockRoute("GET", NOTIFICATION_API.unreadCount, async () => {
+    const entries = await ownInbox();
     return isError(entries)
       ? entries
       : ok({ unreadCount: entries.filter((item) => !item.read).length });
   });
 
-  registerMockRoute("POST", NOTIFICATION_API.markAllRead, () => {
-    const entries = ownInbox();
+  registerMockRoute("POST", NOTIFICATION_API.markAllRead, async () => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const updated = entries.filter((item) => !item.read).length;
     for (const item of entries) {
@@ -108,8 +122,8 @@ export function registerNotificationMockRoutes() {
     return ok({ updated });
   });
 
-  registerMockRoute("POST", "/notifications/me/:id/read", (config) => {
-    const entries = ownInbox();
+  registerMockRoute("POST", "/notifications/me/:id/read", async (config) => {
+    const entries = await ownInbox();
     if (isError(entries)) return entries;
     const item = entries.find((entry) => entry.id === pathParams(config).id);
     // Another user's id and a nonexistent id are indistinguishable.

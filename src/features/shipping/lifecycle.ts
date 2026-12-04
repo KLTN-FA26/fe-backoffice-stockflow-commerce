@@ -1,36 +1,33 @@
 /**
  * Shipping — action-gating chuyến xe (feature-architecture §6).
  *
- * Bảng `LOAD_TRANSITIONS` (lib/domain, BE `LoadStatus`). Từ BE PR #148 mỗi endpoint gate bằng MỘT mã
- * quyền, không còn `@PreAuthorize` theo vai trò: mở chuyến `fulfillment-dispatch:CREATE`; thêm / bớt lô,
- * quét, bàn giao `fulfillment-dispatch:UPDATE`; huỷ chuyến `fulfillment-load-cancellations:UPDATE`.
- * Chuyến nguyên xe (FTL, BE PR #162) là một xe của kế hoạch xếp xe, cũng `fulfillment-dispatch:UPDATE`: đặt xe,
- * huỷ đặt xe, bắt đầu xếp, quét, dỡ kiện, bàn giao theo xe. Lô do kế hoạch quản lý nên thêm / bỏ lô và huỷ
- * chuyến chỉ cho chuyến gửi kiện (409 LOAD_MANAGED_BY_PLAN). Sau khi đã bắt đầu xếp hàng, quản lý kho huỷ có kiểm soát một
- * xe và xác nhận dỡ kiện không quét bằng `fulfillment-controlled-cancellations:UPDATE` (SCRUM-474).
- * UI-only — Backend phải re-check (trạng thái chuyến, kiện thuộc biên bản, quyền + phạm vi kho).
+ * Bảng `LOAD_TRANSITIONS` (lib/domain, BE `LoadStatus`). Mọi chuyến là MỘT XE của kế hoạch xếp xe (giao nguyên chuyến,
+ * docs 09 BR-08). SPEC 04/12/2026: không còn "Bắt đầu xếp xe", quét ghi, dỡ kiện, huỷ có kiểm soát. Mỗi endpoint gate bằng
+ * một mã quyền (BE `@RequiresPermission`): đặt xe, huỷ đặt xe, nhập mã vận đơn / tài xế, in bộ chứng từ, xác nhận bàn giao,
+ * gỡ lô khỏi xe = `fulfillment-dispatch:UPDATE`; SỬA mã vận đơn sau khi chuyến rời kho cần thêm
+ * `fulfillment-waybill-corrections:UPDATE` (BR-24); ghi mốc hành trình `fulfillment-tracking-milestones:UPDATE` (BR-36).
+ * UI-only — Backend phải re-check (trạng thái chuyến, quyền + phạm vi kho).
  */
 
 import {
-  DELIVERY_MODE,
-  DELIVERY_MODES,
-  FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
+  FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
-  FULFILLMENT_LOAD_CANCELLATION_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
+  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   LOAD_STATUS,
   UI_LABELS,
 } from "@/constants";
 import { LOAD_TRANSITIONS } from "@/lib/domain/lifecycle";
 
-import { hasPendingUnloads, isFtlLoad } from "./ftl-selectors";
+import { remainingMilestones } from "./ftl-selectors";
+import { handoverBlockers } from "./handover-gate";
+import { packBlockers } from "./handover-pack";
 
-import type { DeliveryMode, LoadStatus } from "@/constants";
+import type { LoadStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
 import type { Load, LoadApiStatus } from "./types";
 
 const D = UI_LABELS.shipping.load.disabledReason;
-const N = UI_LABELS.shipping.load.noActions;
-const F = UI_LABELS.shipping.ftl;
 
 /** Người đang đăng nhập: mã quyền (`/identity/me/permissions`). */
 export interface ShippingActor {
@@ -38,139 +35,111 @@ export interface ShippingActor {
 }
 
 export type LoadActionCode =
-  | "addShipment"
-  | "removeShipment"
-  | "scan"
-  | "unscan"
   | "handover"
-  | "cancel"
+  | "printPack"
+  | "removeShipments"
   | "book"
   | "cancelBooking"
-  | "startLoading"
-  | "unload"
-  | "controlledCancel"
-  | "overrideUnload";
-
-const PARCEL_ONLY: readonly DeliveryMode[] = [DELIVERY_MODE.PARCEL];
-const FTL_ONLY: readonly DeliveryMode[] = [DELIVERY_MODE.FULL_TRUCKLOAD];
-const BOTH_MODES = DELIVERY_MODES;
+  | "recordDriver"
+  | "recordWaybill"
+  | "correctWaybill"
+  | "recordMilestone"
+  | "recordOutcome";
 
 interface LoadAction {
   readonly code: LoadActionCode;
   /** Mã quyền BE bảo vệ endpoint (`@RequiresPermission`). */
   readonly permission: PermissionCode;
+  /** Mã quyền thêm mà dịch vụ BE kiểm riêng (sửa mã vận đơn sau khi rời kho, ghi kết quả giao). */
+  readonly alsoPermission?: PermissionCode;
   readonly fromStatuses: readonly LoadApiStatus[];
   readonly targetStatus?: LoadStatus;
-  /** Hình thức giao mà thao tác áp dụng. */
-  readonly modes: readonly DeliveryMode[];
-  /** BR-03 docs 09: mọi kiện của các lô trên biên bản phải đã lên xe. */
-  readonly requiresFullyLoaded?: boolean;
 }
 
-const { PLANNED, VEHICLE_BOOKED, LOADING, CANCELLED } = LOAD_STATUS;
-const OPEN = [PLANNED, VEHICLE_BOOKED, LOADING] as const;
+const { PLANNED, VEHICLE_BOOKED, LOADING, DISPATCHED } = LOAD_STATUS;
 const UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
-const CONTROLLED = FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS.update;
 
 export const LOAD_ACTIONS: readonly LoadAction[] = [
-  // BE `DispatchLoad`: lô vào / ra biên bản khi chuyến còn mở
-  {
-    code: "addShipment",
-    permission: UPDATE,
-    fromStatuses: OPEN,
-    modes: PARCEL_ONLY,
-  },
-  {
-    code: "removeShipment",
-    permission: UPDATE,
-    fromStatuses: OPEN,
-    modes: PARCEL_ONLY,
-  },
-  // Chuyến gửi kiện bắt đầu ở LOADING; quét / gỡ kiện chỉ khi đang xếp
-  {
-    code: "scan",
-    permission: UPDATE,
-    fromStatuses: [LOAD_STATUS.LOADING],
-    modes: BOTH_MODES,
-  },
-  {
-    code: "unscan",
-    permission: UPDATE,
-    fromStatuses: [LOAD_STATUS.LOADING],
-    modes: BOTH_MODES,
-  },
+  // Bộ chứng từ + xác nhận bàn giao: xe đã đặt (LOADING chỉ ở chuyến cũ lúc triển khai — BE chấp nhận, SPEC §4.3)
+  { code: "printPack", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
   {
     code: "handover",
     permission: UPDATE,
-    fromStatuses: [LOAD_STATUS.LOADING],
-    targetStatus: LOAD_STATUS.DISPATCHED,
-    modes: BOTH_MODES,
-    requiresFullyLoaded: true,
+    fromStatuses: [VEHICLE_BOOKED, LOADING],
+    targetStatus: DISPATCHED,
   },
-  {
-    code: "cancel",
-    permission: FULFILLMENT_LOAD_CANCELLATION_PERMISSIONS.update,
-    fromStatuses: OPEN,
-    targetStatus: LOAD_STATUS.CANCELLED,
-    modes: PARCEL_ONLY,
-  },
-  // BE PR #162, chuyến nguyên xe: đặt xe (đặt lại khi còn VEHICLE_BOOKED = thay thông tin), huỷ đặt xe (về
-  // PLANNED, chỉ trước LOADING), xe tới kho thì bắt đầu xếp, dỡ kiện của đơn đã huỷ
-  { code: "book", permission: UPDATE, fromStatuses: [PLANNED, VEHICLE_BOOKED], modes: FTL_ONLY },
+  // "Gỡ lô khỏi xe" (BR-40): chỉ xe đã đặt, trước bàn giao
+  { code: "removeShipments", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED] },
+  // Đặt xe (đặt lại khi còn VEHICLE_BOOKED = thay thông tin), huỷ đặt xe (về PLANNED, chỉ trước bàn giao)
+  { code: "book", permission: UPDATE, fromStatuses: [PLANNED, VEHICLE_BOOKED] },
   {
     code: "cancelBooking",
     permission: UPDATE,
     fromStatuses: [VEHICLE_BOOKED],
     targetStatus: PLANNED,
-    modes: FTL_ONLY,
   },
+  // WF4-DRIVER (BE PR #316): nhập tên tài xế của xe đã đặt, cùng mã quyền với đặt xe
+  { code: "recordDriver", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
+  // Mã vận đơn (docs 09 §4.4): chỉ điền cho chuyến đã đặt xe, chưa huỷ; sau khi rời kho chỉ quản lý kho SỬA, kèm lý do (BR-24)
+  { code: "recordWaybill", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
   {
-    code: "startLoading",
+    code: "correctWaybill",
     permission: UPDATE,
-    fromStatuses: [VEHICLE_BOOKED],
-    targetStatus: LOADING,
-    modes: FTL_ONLY,
+    alsoPermission: FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS.update,
+    fromStatuses: [DISPATCHED],
   },
-  // Quét dỡ cả trên xe đã huỷ có kiểm soát: kiện của nó bị khoá tới khi dỡ (SCRUM-474 UNLOAD-DESIGN điểm 4)
-  { code: "unload", permission: UPDATE, fromStatuses: [LOADING, CANCELLED], modes: FTL_ONLY },
-  // SCRUM-474 UNLOAD-DESIGN điểm 2, 5, 6: huỷ có kiểm soát MỘT xe đang xếp hàng, và xác nhận dỡ kiện không quét (nhãn
-  // hỏng) — chung MỘT mã quyền của quản lý kho. Backend phải re-check (BR-14).
+  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình khi hãng báo lại — chỉ chuyến đã rời kho, mỗi loại mốc một
+  // lần (chỉ ghi thêm, không sửa / xoá); quyền riêng `fulfillment-tracking-milestones:UPDATE`. Backend phải re-check (BR-36).
   {
-    code: "controlledCancel",
-    permission: CONTROLLED,
-    fromStatuses: [LOADING],
-    targetStatus: LOAD_STATUS.CANCELLED,
-    modes: FTL_ONLY,
+    code: "recordMilestone",
+    permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
+    fromStatuses: [DISPATCHED],
   },
+  // Ghi kết quả giao từng lô (ở trang lô giao): UPDATE + APPROVE (shipment-lifecycle `canRecord`); từ chuyến chỉ là lối tắt.
   {
-    code: "overrideUnload",
-    permission: CONTROLLED,
-    fromStatuses: [LOADING, CANCELLED],
-    modes: FTL_ONLY,
+    code: "recordOutcome",
+    permission: FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update,
+    alsoPermission: FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve,
+    fromStatuses: [DISPATCHED],
   },
 ];
 
-export type LoadGateState = Pick<
-  Load,
-  "status" | "mode" | "shipmentCount" | "expectedPackageCount" | "loadedPackageCount"
-> &
-  Partial<Pick<Load, "pendingUnloads">>;
+type GateOptional =
+  | "carrierId"
+  | "handoverWarnings"
+  | "trackingMilestones"
+  | "documentPack"
+  | "missingForPack"
+  | "shipments"
+  | "driverName"
+  | "vehiclePlate"
+  | "waybillNo";
+export type LoadGateState = Pick<Load, "status" | "shipmentCount"> &
+  Partial<Pick<Load, GateOptional>>;
 
 export interface AllowedLoadAction {
   action: LoadAction;
   disabledReason?: string;
 }
 
-/** Mọi kiện cần lên xe đã lên xe (và có ít nhất một kiện). */
-export function isFullyLoaded(
-  load: Pick<LoadGateState, "expectedPackageCount" | "loadedPackageCount">,
-): boolean {
-  return load.expectedPackageCount > 0 && load.loadedPackageCount >= load.expectedPackageCount;
-}
-
 function transitionAllowed(status: LoadApiStatus, target: LoadStatus | undefined): boolean {
   if (!target) return true;
   return status !== "UNKNOWN" && LOAD_TRANSITIONS[status].includes(target);
+}
+
+/** Điều kiện riêng của từng thao tác ngoài trạng thái + quyền. */
+function loadAllows(action: LoadAction, load: LoadGateState): boolean {
+  switch (action.code) {
+    // Mã vận đơn nhập tay: cần đã có hãng (BR-23)
+    case "recordWaybill":
+    case "correctWaybill":
+      return !!load.carrierId;
+    // Mỗi loại mốc tối đa một lần mỗi chuyến (BR-36): ghi đủ hai mốc thì không còn việc
+    case "recordMilestone":
+      return remainingMilestones(load).length > 0;
+    default:
+      return true;
+  }
 }
 
 export function allowedLoadActions(
@@ -180,19 +149,33 @@ export function allowedLoadActions(
   return LOAD_ACTIONS.filter(
     (action) =>
       action.fromStatuses.includes(load.status) &&
-      // Xe đã huỷ chỉ còn việc dỡ khi còn kiện bị khoá (SCRUM-474): hết kiện thì không còn thao tác nào
-      (load.status !== LOAD_STATUS.CANCELLED || hasPendingUnloads(load)) &&
       transitionAllowed(load.status, action.targetStatus) &&
       actor.can(action.permission) &&
-      load.mode !== "UNKNOWN" &&
-      action.modes.includes(load.mode),
+      (!action.alsoPermission || actor.can(action.alsoPermission)) &&
+      loadAllows(action, load),
   ).map((action) => {
-    if (!action.requiresFullyLoaded) return { action };
-    if (load.shipmentCount === 0) return { action, disabledReason: D.empty };
-    // BE 409 LOAD_UNLOAD_PENDING: kiện của đơn đã huỷ còn trên xe thì chưa ký được
-    if (hasPendingUnloads(load)) return { action, disabledReason: F.disabledReason.unloadPending };
-    return isFullyLoaded(load) ? { action } : { action, disabledReason: D.notFullyLoaded };
+    if (action.code === "printPack") {
+      // SPEC §4.3: BE từ chối in khi thiếu tài xế / biển số / mã vận đơn / còn thùng cần in lại nhãn — nói trước
+      return packBlockers(load).length > 0
+        ? { action, disabledReason: D.missingForPack }
+        : { action };
+    }
+    if (action.code !== "handover") return { action };
+    const reason = handoverDisabledReason(load);
+    return reason ? { action, disabledReason: reason } : { action };
   });
+}
+
+/** Vì sao nút "Xác nhận bàn giao" khoá (BR-18: tất cả hoặc không) — `undefined` = mở được. */
+function handoverDisabledReason(load: LoadGateState): string | undefined {
+  const blockers = handoverBlockers(load);
+  if (blockers.length === 0) return undefined;
+  const first = blockers[0];
+  if (first?.kind === "empty") return D.empty;
+  if (first?.kind === "documents") return D.packNotPrinted;
+  if (first?.kind === "documentsOutdated") return D.packOutdated;
+  if (first?.kind === "order") return D.ordersBlocked;
+  return D.missingForPack;
 }
 
 export function hasLoadAction(
@@ -200,20 +183,4 @@ export function hasLoadAction(
   code: LoadActionCode,
 ): AllowedLoadAction | undefined {
   return actions.find(({ action }) => action.code === code);
-}
-
-/** Câu thay cho nút khi không còn thao tác nào (người dùng hiểu vì sao ô quét / nút không có). */
-export function loadNoActionReason(load: LoadGateState): string {
-  if (load.status === LOAD_STATUS.DISPATCHED) return N.dispatched;
-  if (load.status === LOAD_STATUS.CANCELLED) return N.cancelled;
-  if (isFtlLoad(load)) {
-    if (load.status === LOAD_STATUS.PLANNED) return F.noActions.planned;
-    if (load.status === LOAD_STATUS.VEHICLE_BOOKED) return F.noActions.booked;
-  }
-  return N.viewOnly;
-}
-
-/** Chuyến còn mở: lô và kiện còn thêm / bớt được. */
-export function isLoadOpen(status: LoadApiStatus): boolean {
-  return (OPEN as readonly string[]).includes(status);
 }

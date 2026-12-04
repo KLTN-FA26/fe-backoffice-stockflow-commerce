@@ -48,7 +48,8 @@ export default function OrderStatusChart({ bars }: { bars: readonly StatusBar[] 
             tick={TICK}
             axisLine={false}
             tickLine={false}
-            width={120}
+            // Vòng kiểm 3 M4: 120px gãy nhãn dài ("… hợp đồng") thành hai dòng chồng lên nhau ở hàng 30px
+            width={176}
             interval={0}
           />
           <Tooltip

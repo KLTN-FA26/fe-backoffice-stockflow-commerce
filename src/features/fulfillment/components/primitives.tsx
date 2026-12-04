@@ -41,16 +41,30 @@ export function Section({
   title,
   description,
   actions,
+  bare = false,
+  actionsBottom = false,
   children,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** Không khung thẻ — mục chỉ chứa bảng đã tự có khung (backoffice-erp-ui B14: không khung lồng khung). */
+  bare?: boolean;
+  /** Nút canh đáy khối tiêu đề (ngang dòng mô tả) thay vì canh đầu. */
+  actionsBottom?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+    <section
+      className={
+        bare
+          ? undefined
+          : "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+      }
+    >
+      <div
+        className={`mb-3 flex flex-wrap justify-between gap-2 ${actionsBottom ? "items-end" : "items-start"}`}
+      >
         <div>
           <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{title}</h2>
           {description && (
@@ -86,9 +100,9 @@ export function InfoItem({
   );
 }
 
-/** Mã task hiển thị — BE chỉ có UUID, chưa có số task đọc được. */
-export function taskCode(taskId: string): string {
-  return shortId(taskId);
+/** Mã task hiển thị: số task BE (`PK-yyyyMMdd-nnnn`, issue #286); BE cũ chưa gửi → id rút gọn. */
+export function taskCode(taskId: string, taskNumber?: string | null): string {
+  return taskNumber || shortId(taskId);
 }
 
 /** Số đơn BE trả kèm task (SCRUM-466); thiếu thì id rút gọn (kèm `title` là id đầy đủ ở nơi dùng). */

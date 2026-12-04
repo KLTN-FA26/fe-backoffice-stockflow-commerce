@@ -4,7 +4,7 @@ import { UI_LABELS } from "@/constants";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
-import { SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SelectItem, SelectTrigger, SelectValue } from "@/components/shared/combobox-select";
 
 const L = UI_LABELS.shipping;
 const ALL = "__all__";
@@ -27,7 +27,7 @@ export function WarehouseSelect({
   value,
   onChange,
   disabled = false,
-  placeholder = L.openDialog.warehousePlaceholder,
+  placeholder = L.field.warehousePlaceholder,
   allLabel,
   className,
   ...aria
@@ -52,7 +52,7 @@ export function WarehouseSelect({
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <TitledSelectContent title={L.openDialog.warehouse}>
+      <TitledSelectContent title={L.field.warehouse}>
         {allLabel && <SelectItem value={ALL}>{allLabel}</SelectItem>}
         {value && !active.some((w) => w.warehouseId === value) && (
           <SelectItem value={value}>{value}</SelectItem>

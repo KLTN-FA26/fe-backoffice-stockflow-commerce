@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCT_PERMISSIONS } from "@/constants";
+import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
@@ -12,9 +13,15 @@ import { TaxonomyManager } from "./TaxonomyManager";
 afterEach(() => vi.restoreAllMocks());
 
 const P = PRODUCT_PERMISSIONS;
-/** Seed BE product-products: ECOMMERCE_ADMIN đủ quyền; SALES_STAFF sửa được; còn lại chỉ xem. */
+const T = PRODUCT_TAXONOMY_PERMISSIONS;
+/**
+ * Migration V20270130000100 (HOP-DONG-API-1 §B1/§B2): tạo / sửa thương hiệu, danh mục là `product-taxonomy:*`, cấp cho
+ * người giữ `product-products:CREATE/UPDATE` trừ Sale. Đọc vẫn là `product-products:READ`.
+ */
 const PRODUCT_ROLES = {
-  ecommerceAdmin: Object.values(P),
+  /** Quản lý kinh doanh / quản trị: đủ quyền sản phẩm + cây danh mục. */
+  ecommerceAdmin: [...Object.values(P), T.create, T.update],
+  /** Sale: sửa được sản phẩm nhưng chỉ xem cây danh mục (QUYET-DINH F3). */
   salesStaff: [P.viewPage, P.read, P.create, P.update],
   readOnly: [P.viewPage, P.read],
 } satisfies Record<string, readonly string[]>;
@@ -81,13 +88,13 @@ function setup(
   return api;
 }
 
-describe("TaxonomyManager — tab Thương hiệu (gate product-products, ProductTaxonomyController)", () => {
+describe("TaxonomyManager — tab Thương hiệu (đọc product-products, ghi product-taxonomy)", () => {
   it("ECOMMERCE_ADMIN: tạo thương hiệu gửi mã đã chuẩn hoá", async () => {
     const user = userEvent.setup();
     const { post } = setup(PRODUCT_ROLES.ecommerceAdmin, "", {
       post: { "/brands": () => ({ ...gildan, brandId: "b-new", code: "HANES", name: "Hanes" }) },
     });
-    await user.click(await screen.findByRole("button", { name: /Tạo thương hiệu/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới thương hiệu" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/Mã/), " hanes ");
     await user.type(within(dialog).getByLabelText(/Tên/), "Hanes");
@@ -110,7 +117,7 @@ describe("TaxonomyManager — tab Thương hiệu (gate product-products, Produc
         },
       },
     });
-    await user.click(await screen.findByRole("button", { name: /Tạo thương hiệu/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới thương hiệu" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/Mã/), "gildan");
     await user.type(within(dialog).getByLabelText(/Tên/), "Gildan 2");
@@ -118,9 +125,9 @@ describe("TaxonomyManager — tab Thương hiệu (gate product-products, Produc
     expect(await within(dialog).findByText(/Mã đã được dùng/)).toBeInTheDocument();
   });
 
-  it("SALES_STAFF (product-products UPDATE): sửa gửi đủ field, ngưng dùng = active false", async () => {
+  it("product-taxonomy:UPDATE: sửa gửi đủ field, ngưng dùng = active false", async () => {
     const user = userEvent.setup();
-    const { put } = setup(PRODUCT_ROLES.salesStaff, "", {
+    const { put } = setup([P.viewPage, P.read, T.update], "", {
       put: { "/brands/b-gildan": () => ({ ...gildan, active: false }) },
     });
     await user.click(await screen.findByText("GILDAN"));
@@ -161,12 +168,29 @@ describe("TaxonomyManager — tab Thương hiệu (gate product-products, Produc
     await waitFor(() => expect(brandCalls()).toBeGreaterThan(before));
   });
 
+  it("SALES_STAFF (product-products CREATE/UPDATE, không product-taxonomy): không tạo, chỉ xem", async () => {
+    const user = userEvent.setup();
+    const { post, put } = setup(PRODUCT_ROLES.salesStaff);
+    await user.click(await screen.findByText("GILDAN"));
+    const dialog = await screen.findByRole("dialog", { name: /Thương hiệu GILDAN/ });
+    expect(screen.queryByRole("button", { name: "Tạo mới thương hiệu" })).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Tên/)).toBeDisabled();
+    expect(within(dialog).queryByRole("button", { name: "Lưu" })).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("product-taxonomy:CREATE: có nút tạo thương hiệu", async () => {
+    setup([P.viewPage, P.read, T.create]);
+    expect(await screen.findByRole("button", { name: "Tạo mới thương hiệu" })).toBeInTheDocument();
+  });
+
   it("chỉ READ: không có nút tạo, bấm dòng chỉ xem (ô khoá, không nút Lưu)", async () => {
     const user = userEvent.setup();
     setup(PRODUCT_ROLES.readOnly);
     await user.click(await screen.findByText("GILDAN"));
     const dialog = await screen.findByRole("dialog", { name: /Thương hiệu GILDAN/ });
-    expect(screen.queryByRole("button", { name: /Tạo thương hiệu/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tạo mới thương hiệu" })).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Tên/)).toBeDisabled();
     expect(within(dialog).queryByRole("button", { name: "Lưu" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Đóng" })).toBeInTheDocument();
@@ -225,7 +249,7 @@ describe("TaxonomyManager — tab Danh mục", () => {
     const { post } = setup(PRODUCT_ROLES.ecommerceAdmin, "?tab=categories", {
       post: { "/categories": () => ({ ...tshirt, categoryId: "c-polo", code: "POLO" }) },
     });
-    await user.click(await screen.findByRole("button", { name: /Tạo danh mục/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới danh mục" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/Mã/), "polo");
     await user.type(within(dialog).getByLabelText(/^Tên/), "Áo polo");
@@ -244,7 +268,7 @@ describe("TaxonomyManager — tab Danh mục", () => {
     const { get } = setup(PRODUCT_ROLES.ecommerceAdmin, "?tab=categories");
     await screen.findByText("APPAREL");
     const before = get.mock.calls.filter(([url]) => url === "/categories").length;
-    await user.click(screen.getByRole("button", { name: /Tạo danh mục/ }));
+    await user.click(screen.getByRole("button", { name: "Tạo mới danh mục" }));
     await screen.findByRole("dialog");
     await pickTreeOption(user, /Danh mục cha/, "Thời trang");
     expect(get.mock.calls.filter(([url]) => url === "/categories")).toHaveLength(before);
@@ -256,7 +280,7 @@ describe("TaxonomyManager — tab Danh mục", () => {
       categories: [apparel, { ...tshirt, active: false }],
     });
     await screen.findByText("APPAREL");
-    await user.click(screen.getByRole("button", { name: /Tạo danh mục/ }));
+    await user.click(screen.getByRole("button", { name: "Tạo mới danh mục" }));
     await screen.findByRole("dialog");
     await user.click(await screen.findByRole("combobox", { name: /Danh mục cha/ }));
     // Gõ tìm để hiện mọi nhánh: đã ngưng thì không có trong cây, kể cả khi tìm đúng tên
@@ -266,7 +290,7 @@ describe("TaxonomyManager — tab Danh mục", () => {
     expect(await screen.findByRole("treeitem", { name: /Thời trang/ })).toBeInTheDocument();
   });
 
-  it("sửa danh mục: mã và cha khoá, PUT không gửi mã / cha", async () => {
+  it("sửa danh mục: mã khoá; giữ nguyên cha → chỉ PUT chi tiết (không gửi mã / cha), không gọi /parent", async () => {
     const user = userEvent.setup();
     const { put } = setup(PRODUCT_ROLES.ecommerceAdmin, "?tab=categories", {
       put: { "/categories/c-tshirt": () => tshirt },
@@ -274,14 +298,14 @@ describe("TaxonomyManager — tab Danh mục", () => {
     await user.click(await screen.findByRole("button", { name: "Mở tất cả" }));
     await user.click(await screen.findByText("TSHIRT"));
     const dialog = await screen.findByRole("dialog", { name: /Sửa danh mục TSHIRT/ });
-    expect(within(dialog).getByLabelText(/Danh mục cha/)).toHaveValue("APPAREL");
-    expect(within(dialog).getByLabelText(/Danh mục cha/)).toBeDisabled();
+    expect(within(dialog).getByLabelText(/Mã/)).toBeDisabled();
     await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     const [, body] = put.mock.calls[0] ?? [];
     expect(body).not.toHaveProperty("code");
     expect(body).not.toHaveProperty("parentId");
     expect(body).toMatchObject({ name: "Áo thun", sortOrder: 5, active: true });
+    expect(put.mock.calls.some(([url]) => String(url).endsWith("/parent"))).toBe(false);
   });
 
   it("thứ tự cây: mã trùng tiền tố có '-' không chen giữa cha và con", async () => {
@@ -350,7 +374,7 @@ describe("TaxonomyManager — tab Danh mục", () => {
       }),
     });
     renderApp(<TaxonomyManager />, { searchParams: "?tab=categories" });
-    await user.click(await screen.findByRole("button", { name: /Tạo danh mục/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới danh mục" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       await within(dialog).findByText(/Không tải được danh sách danh mục/),

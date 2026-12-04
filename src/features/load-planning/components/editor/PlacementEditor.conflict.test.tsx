@@ -13,7 +13,7 @@ import {
   stoolButtons,
 } from "../../__fixtures__/editor-screen";
 import { unplacedParcel } from "../../__fixtures__/plans";
-import { LOAD_PLAN_ACTORS as ACTORS } from "../../__fixtures__/render-plan";
+import { LOAD_PLAN_ACTORS as ACTORS, planActionOf } from "../../__fixtures__/render-plan";
 
 import type { Server } from "../../__fixtures__/editor-screen";
 
@@ -43,10 +43,10 @@ afterEach(() => {
 const E = UI_LABELS.loadPlan.editor;
 const C = E.conflict;
 
-/** Người khác dời kiện ghế bar cuối cùng 50 mm rồi lưu: kế hoạch lên version 5. */
+/** Người khác dời kiện thùng ống hút cuối cùng 50 mm rồi lưu: kế hoạch lên version 5. */
 function someoneElseMovesAStool(server: Server) {
   const layout = server.layouts[0];
-  const last = layout.boxes.findLastIndex((b) => b.label === "GB-01");
+  const last = layout.boxes.findLastIndex((b) => b.label === "OH-01");
   server.layouts = [
     { ...layout, boxes: layout.boxes.map((b, i) => (i === last ? { ...b, zMm: b.zMm - 50 } : b)) },
   ];
@@ -102,7 +102,14 @@ describe("lưu bị 409 OPTIMISTIC_LOCK", () => {
     await user.click(screen.getByRole("button", { name: C.review }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(C.changes(1))).toBeInTheDocument();
-    expect(within(dialog).getByText(/GB-01: xe #1 → xe #1/)).toBeInTheDocument();
+    // before → after with coordinates and size, so a same-vehicle move is not an empty 'xe #1 → xe #1'
+    expect(
+      within(dialog).getByText(
+        /OH-01: xe #1 \(1000, 0, 1200\) · .+mm → xe #1 \(1000, 0, 1150\) · .+mm/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(C.description)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Close")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: C.overwrite }));
     await waitFor(() => expect(putCalls(view.put)).toHaveLength(2));
     const [first, second] = putCalls(view.put).map(
@@ -114,7 +121,7 @@ describe("lưu bị 409 OPTIMISTIC_LOCK", () => {
     expect(second.vehicles[0].boxes.map((b) => b.zMm)).toEqual(
       first.vehicles[0].boxes.map((b) => b.zMm),
     );
-    expect(await screen.findByRole("button", { name: E.open })).toBeInTheDocument();
+    expect(await planActionOf(E.open)).toBeInTheDocument();
   });
 
   it("'Tải lại' drops the local edit and shows the server's version as the new starting point", async () => {
@@ -222,7 +229,7 @@ describe("lưu bị từ chối vì dữ liệu cũ theo cách khác", () => {
     await editAndSave(user);
     expect(await screen.findByText(E.closedByStatus)).toBeInTheDocument();
     expect(screen.queryByRole("toolbar", { name: E.toolbar.group })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: E.open })).not.toBeInTheDocument();
+    expect(await planActionOf(E.open)).toBeNull();
   });
 
   it("BE's 'package missing' (the plan gained a parcel) is explained, not shown as a generic failure", async () => {
@@ -258,7 +265,7 @@ describe("thoát khi còn thay đổi chưa lưu", () => {
     await user.click(screen.getByRole("button", { name: E.exit }));
     dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: E.discard.confirm }));
-    expect(await screen.findByRole("button", { name: E.open })).toBeInTheDocument();
+    expect(await planActionOf(E.open)).toBeInTheDocument();
     expect(putCalls(view.put)).toHaveLength(0);
   });
 });
@@ -268,8 +275,8 @@ describe("vi phạm do máy chủ báo hết hiệu lực khi bố cục đổi"
     const user = userEvent.setup();
     const server = onePlan();
     const parts = server.layouts[0].boxes;
-    const leg = parts.find((b) => b.label === "BAN-CB")?.ref ?? "";
-    const top = parts.find((b) => b.label === "BAN-MB")?.ref ?? "";
+    const leg = parts.find((b) => b.label === "KHAY-B")?.ref ?? "";
+    const top = parts.find((b) => b.label === "KHAY-A")?.ref ?? "";
     let calls = 0;
     const view = renderEditor(ACTORS.dispatcher, server, {
       put: () => {
@@ -291,7 +298,7 @@ describe("vi phạm do máy chủ báo hết hiệu lực khi bố cục đổi"
       },
     });
     await openEditor(user);
-    await user.click(screen.getAllByRole("button", { name: /kiện BAN-CB/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /kiện KHAY-B/ })[0]);
     await user.click(screen.getByRole("button", { name: E.selection.toTray }));
     await user.click(screen.getByRole("button", { name: E.save.save }));
     await user.click(
@@ -314,7 +321,7 @@ describe("vi phạm do máy chủ báo hết hiệu lực khi bố cục đổi"
   it("fixing a multi-box violation by moving a DIFFERENT box also clears it", async () => {
     const user = userEvent.setup();
     const server = onePlan();
-    const flagged = server.layouts[0].boxes.filter((b) => b.label === "GB-01")[0].ref;
+    const flagged = server.layouts[0].boxes.filter((b) => b.label === "OH-01")[0].ref;
     renderEditor(ACTORS.dispatcher, server, {
       put: () => {
         throw new ApiError(422, "PLACEMENT_RULE_VIOLATION", "x", undefined, undefined, undefined, [

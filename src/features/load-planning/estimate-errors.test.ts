@@ -19,6 +19,7 @@ describe("estimateErrorMessage — mọi mã BE của PR #160 có câu tiếng V
     [422, "LOAD_ESTIMATE_PACKAGING_MISSING"],
     [422, "LOAD_ESTIMATE_TOO_MANY_CARTONS"],
     [409, "LOAD_ESTIMATE_SOURCE_NOT_ELIGIBLE"],
+    [409, "LOAD_ESTIMATE_WAREHOUSE_NOT_CHOSEN"],
     [400, "LOAD_ESTIMATE_SOURCE_UNSUPPORTED"],
     [404, "LOAD_ESTIMATE_NOT_FOUND"],
     [409, "VEHICLE_TYPE_INACTIVE"],
@@ -68,5 +69,16 @@ describe("packagingMissingItemIds", () => {
       packagingMissingItemIds(error(409, "VEHICLE_TYPE_INACTIVE", { "inventoryItems[a]": "x" })),
     ).toEqual([]);
     expect(packagingMissingItemIds(new Error("x"))).toEqual([]);
+  });
+});
+
+describe("estimateErrorMessage — ước tính theo đợt giao (HOP-DONG-API-2 §B1.2, §C4)", () => {
+  it("409 LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE / 404 DELIVERY_BATCH_NOT_FOUND → câu tiếng Việt riêng, không câu chung", () => {
+    expect(estimateErrorMessage(error(409, "LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE"))).toBe(
+      "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",
+    );
+    const notFound = estimateErrorMessage(error(404, "DELIVERY_BATCH_NOT_FOUND"));
+    expect(notFound).toMatch(/Đợt giao này không còn thuộc đơn/);
+    expect(notFound).not.toBe(MESSAGES.generic);
   });
 });

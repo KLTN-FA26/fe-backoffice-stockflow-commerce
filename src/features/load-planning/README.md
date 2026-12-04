@@ -99,7 +99,7 @@ Cố ý chưa port (đến ở PR sau): bảng "hướng dẫn xếp theo bướ
 - **Cắt bớt kiện có thông báo**: gốc lặng lẽ `slice(0, 600)`; nay khung 3D hiện "chỉ dựng N/M kiện" khi vượt `renderBoxesMax`.
 - **`checkPieces` không coi số lượng hỏng là 0**: gốc `Number(q) || 0` che đúng loại lỗi mà phép đối chiếu sinh ra để bắt;
   nay dòng hỏng được đếm (`malformedLines`) và làm phép đối chiếu thất bại.
-- **Cân bằng bộ theo tỉ lệ `perSet`** (1 mặt + 4 chân), không chỉ "bằng nhau"; chỉ ra xe/bộ lệch. Hợp đồng không có
+- **Cân bằng bộ theo tỉ lệ `perSet`** (1 khay + 4 ống ly), không chỉ "bằng nhau"; chỉ ra xe/bộ lệch. Hợp đồng không có
   `perSet`, nên mặc định bộ được **suy ra từ chính các kiện** (`deriveKitDefs`): gom theo `kitGroup`, thành phần theo
   `partName`, `perSet` = tổng số kiện của thành phần trong cả kế hoạch ÷ ƯCLN các tổng. Cách này bắt được bộ bị chia lệch
   tỉ lệ giữa các xe nhưng KHÔNG bắt được cả kế hoạch cùng thiếu một món (tỉ lệ suy ra theo số đang có) — muốn kiểm chặt
@@ -145,7 +145,7 @@ const { captureStepImages } = await import("@/features/load-planning/lib/capture
 
 `pnpm test src/features/load-planning` — dims, piece check, thứ tự bước (snapshot), zod, palette, cảnh 3D thuần,
 luật hình học, khoảng trống, capture (renderer giả: đúng MỘT context cho mọi ảnh), và các component trình bày.
-Fixture (`__fixtures__/layouts.ts`): 40HC 438 kiện hỗn hợp (có gusset, Bàn trà xoay) và bán tải chở 4 bộ bàn A+B;
+Fixture (`__fixtures__/layouts.ts`): 40HC 438 kiện hỗn hợp (có gusset, Thùng túi giấy xoay) và bán tải chở 4 bộ khay ly (khay + ống ly);
 test xác nhận cả hai hợp lệ hình học. Jsdom không có WebGL nên viewer chỉ có smoke test với fiber được mock
 (lớp DOM: nhãn truy cập, nút góc nhìn, cảnh báo cắt bớt); hình học cảnh test ở `lib/scene.test.ts`.
 
@@ -196,18 +196,30 @@ Route: `/admin/load-plans` (danh sách), `/admin/load-plans/create` (lập mới
 `?tab=loading|reconciliation`). Quyền theo mã (không theo vai trò): trang cần `fulfillment-load-plans:VIEW_PAGE`, xem
 `:READ`, lập `:CREATE`, mọi bước sau `:UPDATE` (UI-only — BE re-check).
 
-| Endpoint (BE PR #161)                                                                          | Chỗ dùng                                                               |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `GET load-plans` (`warehouseId`, `status`, `search`, `page`, `size`)                           | `LoadPlanList` (bộ lọc ở URL qua nuqs)                                 |
-| `GET load-plan-candidates?warehouseId[&loadPlanId]`                                            | `ShipmentPicker` (lô nguyên xe chờ xuất, nguyên lô)                    |
-| `POST load-plans` `{requestId, warehouseId, shipmentIds, vehicleTypeIds, selectionMode, note}` | `useStartLoadPlan` (idempotent theo `requestId`)                       |
-| `POST …/calculation` `{expectedVersion}`                                                       | ngay sau khi tạo; nút "Tính xếp xe"                                    |
-| `PUT …/inputs`                                                                                 | `EditInputsDialog` (DRAFT / PLANNED)                                   |
-| `GET …/{id}`, `…/layouts`, `…/reconciliation`                                                  | `LoadPlanDetail`, `LoadingTab`, `ReconciliationTab`                    |
-| `POST …/vehicles/{seq}/recalculation` `{expectedVersion, addPackageIds?}`                      | "Tính lại xe", "Đưa lại vào xe" từ khay chưa xếp                       |
-| `POST …/unplaced-acknowledgement` · `confirmation` · `reopening` · `cancellation`              | `PlanStepDialog` (mở lại / huỷ bắt buộc lý do)                         |
-| `GET fulfillment/vehicle-types?status=ACTIVE`                                                  | `VehicleTypePicker` (query riêng, không import feature `vehicle-type`) |
+| Endpoint (BE PR #161)                                                                          | Chỗ dùng                                                                |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `GET load-plans` (`warehouseId`, `status`, `search`, `page`, `size`)                           | `LoadPlanList` (bộ lọc ở URL qua nuqs)                                  |
+| `GET load-plan-candidates?warehouseId[&loadPlanId]`                                            | `ShipmentPicker` (lô nguyên xe chờ xuất, nguyên lô)                     |
+| `POST load-plans` `{requestId, warehouseId, shipmentIds, vehicleTypeIds, selectionMode, note}` | `useStartLoadPlan` (idempotent theo `requestId`)                        |
+| `POST …/calculation` `{expectedVersion}`                                                       | ngay sau khi tạo; "Tính xếp xe" khi kế hoạch CHƯA có xe (lưu ngay)      |
+| `PUT …/inputs`                                                                                 | `EditInputsDialog` khi kế hoạch chưa có xe (rồi `…/calculation`)        |
+| `GET …/{id}`, `…/layouts`, `…/reconciliation`                                                  | `LoadPlanDetail`, `LoadingTab`, `ReconciliationTab`                     |
+| `POST …/vehicles/{seq}/recalculation` `{expectedVersion, addPackageIds?}`                      | không còn dùng ở web (đã có xe thì qua `…/vehicles/{seq}/previews`)     |
+| `POST …/previews` `{expectedVersion, inputs?}` → `Preview`                                     | "Tính xếp xe" / "Đổi loại xe / chế độ" khi kế hoạch ĐÃ có xe (chưa lưu) |
+| `POST …/vehicles/{seq}/previews` `{expectedVersion, addPackageIds?}` → `Preview`               | "Tính lại xe", "Đưa lại vào xe" (chưa lưu)                              |
+| `POST …/previews/{previewId}/acceptance` `{expectedVersion = baseVersion}` → `PlanDetail`      | "Lưu kết quả này"                                                       |
+| `DELETE …/previews/{previewId}` → 204                                                          | "Bỏ, giữ bản cũ"; rời trang khi còn kết quả chưa lưu                    |
+| `POST …/unplaced-acknowledgement` · `confirmation` · `reopening` · `cancellation`              | `PlanStepDialog` (mở lại / huỷ bắt buộc lý do)                          |
+| `GET fulfillment/vehicle-types?status=ACTIVE`                                                  | `VehicleTypePicker` (query riêng, không import feature `vehicle-type`)  |
 
+- **Tính xếp xe chưa lưu (XEP-THU, owner 04/12/2026)**: kế hoạch ĐÃ có xe thì "Tính xếp xe", "Tính lại xe", "Đưa lại vào xe" và
+  "Đổi loại xe / chế độ" (cả kế hoạch) chỉ tính ra `Preview` — kế hoạch đang lưu, `version`, xe, kiện không đổi. Trang hiện khung
+  **"Kết quả chưa lưu"** (`PlanPreviewBanner`: bảng đối chiếu `comparePreview`, chuyển xem "Kết quả mới" / "Đang lưu", nút chính
+  **"Lưu kết quả này"**, "Bỏ, giữ bản cũ"); trong lúc xem trang chỉ xem (không nút ghi, không chỉnh tay, không tab "Đối chiếu").
+  Lưu gửi `expectedVersion = baseVersion`; kế hoạch đã đổi (`version` khác) hoặc quá hạn (30 phút) → cảnh báo, chỉ còn "Tính lại" /
+  bỏ; lỗi 409 / 404 khi lưu → rời chế độ xem + báo "Chưa lưu…"; mất mạng → giữ kết quả để lưu lại. State ở `usePlanPreview`
+  (state trang, không URL / storage). Kế hoạch CHƯA có xe: tính xong lưu ngay như trước. `/calculation`, `/recalculation`,
+  `PUT /inputs` vẫn còn ở BE (không chặn) nhưng web không dùng chúng khi đã có xe.
 - **`requestId` ở client** (`request-ids.ts`): sinh UUID, nhớ trong sessionStorage theo nội dung ý định (kho, lô, loại xe,
   chế độ, ghi chú); bấm lại sau lỗi mạng gửi cùng id nên BE trả đúng kế hoạch đã tạo; đổi nội dung → id mới.
 - **Đồng thời**: mọi thay đổi gửi `expectedVersion` (version của bản mới nhất trong cache). 409 `OPTIMISTIC_LOCK` (và các lỗi
@@ -267,7 +279,8 @@ Còn vi phạm thì Lưu hỏi lại; BE vẫn là nơi quyết định.
 ## PR F6 — phiếu xếp hàng in được (LP-10)
 
 Trang HTML dựng từ API bố cục (`GET load-plans/{id}` + `/layouts`), in bằng hộp thoại của trình duyệt (Ctrl+P, khổ A4,
-lưu PDF từ đó) — không có xuất PDF trong ứng dụng, không jsPDF. Nội dung theo báo cáo PDF EasyCargo của dự án gốc.
+lưu PDF từ đó) — không jsPDF. WF4-PDF-PRINT-1118: thêm nút "Tải PDF" (`loading-sheet-api.ts`) tải file do BE sinh
+(`GET load-plans/{id}/vehicles/{seq}/loading-sheet.pdf`, docs 09 §4.2 bước 5); trang in vẫn còn. Nội dung theo báo cáo PDF EasyCargo của dự án gốc.
 
 - Quyền: `fulfillment-load-plans:READ`. Ô hãng / biển số / tài xế lấy từ chuyến của xe (`GET /fulfillment/loads/{id}`,
   `fulfillment-shipments:READ`, `print-booking.ts`); thiếu quyền hoặc lỗi thì để trống, không chặn in.
@@ -278,7 +291,7 @@ lưu PDF từ đó) — không có xuất PDF trong ứng dụng, không jsPDF. 
 
 ## Ước tính thử từ file Excel EasyCargo (SCRUM-474 TRIAL-FLOW, LP2-9)
 
-Màn `/admin/load-estimates/trial` ("Ước tính thử", menu Thực hiện đơn): tải file .xlsx theo mẫu EasyCargo, xem trước,
+Màn `/admin/load-estimates/trial` ("Ước tính thử", menu Vận chuyển): tải file .xlsx theo mẫu EasyCargo, xem trước,
 chọn loại xe rồi **chạy thử** — BE `POST /fulfillment/load-estimates/trial` KHÔNG lưu gì (không bản ghi ước tính, audit,
 event). Cần `fulfillment-load-estimates:CREATE` (cổng trang + mục menu theo mã quyền). Kết quả vẽ bằng khung 3D có sẵn
 kèm huy hiệu "Chạy thử — không lưu"; không có kiểm tra tải trọng (file không có khối lượng) nên ô khối lượng bị ẩn.

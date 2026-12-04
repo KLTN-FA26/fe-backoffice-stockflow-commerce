@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, SelectItem, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem, SelectValue } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -10,7 +10,7 @@ import type { Attribute } from "../attribute-schemas";
 import type { DescriptiveDraft } from "../axes-schemas";
 
 /**
- * Ô nhập giá trị của một thuộc tính mô tả theo loại (BE `ReplaceDescriptiveAttributesRequest`):
+ * Ô nhập giá trị của một thuộc tính mô tả của quy cách theo loại (BE `ReplaceDescriptiveValuesRequest`):
  * một lựa chọn (SELECT, COLOR), nhiều lựa chọn, văn bản, số hoặc có / không.
  */
 export function DescriptiveValueEditor({

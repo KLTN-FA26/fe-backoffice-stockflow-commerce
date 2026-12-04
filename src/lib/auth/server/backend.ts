@@ -2,7 +2,11 @@ import "server-only";
 
 import { z } from "zod";
 
-import { BFF_UPSTREAM_TIMEOUT_MS } from "@/constants/auth";
+import {
+  BFF_UPSTREAM_TIMEOUT_MS,
+  isLongRunningRoute,
+  LONG_RUNNING_TIMEOUT_MS,
+} from "@/constants/auth";
 
 import { IS_MOCK } from "@/lib/config";
 
@@ -37,16 +41,29 @@ export function backendUrl(path: string, query = ""): URL {
   target.search = query;
   return target;
 }
+/**
+ * Ngôn ngữ BE dùng cho `message` / `fieldErrors[].message` (BE `I18nConfig`, `AcceptHeaderLocaleResolver`). Back office
+ * chỉ có tiếng Việt: BFF luôn gửi `vi`, không theo ngôn ngữ trình duyệt — máy để en-US từng nhận lỗi tiếng Anh
+ * (WF-02 audit, lỗi 3).
+ */
+export const BACKEND_ACCEPT_LANGUAGE = "vi";
+
 export async function backendFetch(path: string, init: RequestInit, query = ""): Promise<Response> {
   if (IS_MOCK) {
     const { mockAuthBackend } = await import("./mock");
     return mockAuthBackend(path, init, query);
   }
+  const headers = new Headers(init.headers);
+  headers.set("Accept-Language", BACKEND_ACCEPT_LANGUAGE);
   return fetch(backendUrl(path, query), {
     ...init,
+    headers,
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(BFF_UPSTREAM_TIMEOUT_MS),
+    // Danh sách lệnh chạy lâu ở `LONG_RUNNING_ROUTES`; mọi route khác 15 s.
+    signal: AbortSignal.timeout(
+      isLongRunningRoute(init.method, path) ? LONG_RUNNING_TIMEOUT_MS : BFF_UPSTREAM_TIMEOUT_MS,
+    ),
   });
 }
 export async function unwrapBackend(response: Response): Promise<unknown> {

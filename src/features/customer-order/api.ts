@@ -20,7 +20,6 @@ export async function listMyOrders(
   const query = new URLSearchParams({
     page: String(Math.max(0, params.page ?? 0)),
     size: String(params.size ?? 10),
-    sort: "placedAt,desc",
   });
   const { data } = await api.get<unknown>("/orders/me", { params: query, signal });
   return myOrderPageDtoSchema.parse(data);
@@ -30,15 +29,4 @@ export async function listMyOrders(
 export async function getMyOrder(id: string, signal?: AbortSignal): Promise<MyOrderDetail> {
   const { data } = await api.get<unknown>(`/orders/me/${encodeURIComponent(id)}`, { signal });
   return myOrderDetailDtoSchema.parse(data);
-}
-
-/**
- * Đặt lại (BE local d215f6e `POST /orders/{id}/reorder`): KHÔNG tạo đơn — tạo YÊU CẦU BÁO GIÁ mới
- * cho Sales theo giá hiện hành (P1 rút lại, R1/R1b: không dùng lại giá cũ / điều khoản đã thu hồi).
- * `requestId` cố định cho một lần bấm → bấm lặp không tạo hai yêu cầu.
- */
-export async function reorder(input: { orderId: string; requestId: string }): Promise<void> {
-  await api.post<unknown>(`/orders/${encodeURIComponent(input.orderId)}/reorder`, {
-    requestId: input.requestId,
-  });
 }

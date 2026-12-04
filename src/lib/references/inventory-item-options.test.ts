@@ -17,7 +17,6 @@ function summary(sku: string, barcode?: string) {
     sku,
     unitOfMeasure: "EACH",
     ...(barcode ? { barcode } : {}),
-    storageClass: "NORMAL",
     trackingMode: "NONE",
     policyConfigured: false,
   };
@@ -51,6 +50,7 @@ describe("inventory-item-options", () => {
     expect(params.get("q")).toBe("sofa");
     expect(params.get("page")).toBe("0");
     expect(params.get("size")).toBe(String(INVENTORY_ITEM_OPTIONS_PAGE_SIZE));
+    expect(params.get("sort")).toBe("sku,asc");
   });
 
   it("q rỗng (hoặc chỉ khoảng trắng) → không gửi q", async () => {

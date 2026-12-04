@@ -5,6 +5,8 @@
  * Tìm / sắp / phân trang theo BE `CustomerSearchRepository.search` + `SortWhitelist` + `Pages`.
  */
 
+import { WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID, wf02MockCustomer } from "./mock-quote-seed";
+
 /** BE `CustomerStatus`. */
 export const MOCK_CUSTOMER_STATUSES = [
   "PENDING_ACTIVATION",
@@ -91,13 +93,33 @@ export function allMockCustomers(): readonly MockCustomer[] {
   return customers;
 }
 
+/** Khách vừa tạo qua `POST /customers` (mock) — vào cuối danh sách, như một dòng mới của BE. */
+export function addMockCustomer(customer: MockCustomer): void {
+  customers = [...allMockCustomers(), customer];
+}
+
+/**
+ * Mọi khách `GET /customers` tìm được: 45 khách của danh sách và hai khách của seed demo WF-02 (BE có họ trong cùng bảng),
+ * để ô chọn khách của báo giá tìm ra "Trà Sữa Mây" (vòng kiểm 3 UX, S5).
+ */
+export function searchableMockCustomers(): readonly MockCustomer[] {
+  const wf02 = [WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID]
+    .map((id) => wf02MockCustomer(id))
+    .filter((c): c is MockCustomer => c !== null);
+  return [...allMockCustomers(), ...wf02];
+}
+
+/**
+ * Ngoài 45 khách của danh sách, còn tìm được hai khách của seed demo WF-02 của BE (khách demo, Trà Sữa Mây — báo giá /
+ * hợp đồng mock trỏ tới) — để tên khách và giá riêng của họ đọc được. Họ không nằm trong `/customers`.
+ */
 export function findMockCustomer(customerId: string): MockCustomer | null {
   const id = customerId.toLowerCase();
-  return allMockCustomers().find((c) => c.customerId === id) ?? null;
+  return allMockCustomers().find((c) => c.customerId === id) ?? wf02MockCustomer(id);
 }
 
 /** BE `TaxCode.normalise`: bỏ khoảng trắng / dấu chấm; 13 chữ số → 10-3; sai dạng → null (không khớp ai). */
-function normaliseTaxCode(raw: string): string | null {
+export function normaliseTaxCode(raw: string): string | null {
   const compact = raw.trim().replace(/[\s.]/g, "");
   const shaped = /^\d{13}$/.test(compact)
     ? `${compact.slice(0, 10)}-${compact.slice(10)}`

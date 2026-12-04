@@ -60,13 +60,10 @@ async function draft() {
   return createProduct({
     code: `LIFE-${Date.now()}-${counter}`,
     name: "Sản phẩm vòng đời",
-    nameEn: "Lifecycle product",
     categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
-    descriptionEn: "",
     taxClass: "STANDARD",
-    kind: "STANDARD",
   });
 }
 
@@ -170,7 +167,7 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
     const found = await productWithOpenReferences();
     expect(found).not.toBeNull();
     for (const reference of found?.open.references ?? []) {
-      expect(["PURCHASE_ORDER_LINE", "SALES_ORDER_LINE"]).toContain(reference.kind);
+      expect(["PRODUCTION_ORDER_LINE", "SALES_ORDER_LINE"]).toContain(reference.kind);
       expect(reference.documentNumber).toBeTruthy();
       expect(reference.sku).toBeTruthy();
     }
@@ -192,8 +189,8 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
     });
     expect(result.product.status).toBe("Discontinued");
     const kinds = new Set(open.references.map((r) => r.kind));
-    expect(result.warnings.includes("OPEN_PURCHASE_ORDER_LINES")).toBe(
-      kinds.has("PURCHASE_ORDER_LINE"),
+    expect(result.warnings.includes("OPEN_PRODUCTION_ORDER_LINES")).toBe(
+      kinds.has("PRODUCTION_ORDER_LINE"),
     );
     expect(result.warnings.includes("UNSHIPPED_ORDER_LINES")).toBe(kinds.has("SALES_ORDER_LINE"));
     expect(result.openReferences.length).toBe(open.references.length);
@@ -261,11 +258,9 @@ describe("lịch sử thay đổi", () => {
     const product = await draft();
     const body = {
       name: "Tên mới",
-      nameEn: product.nameEn,
       categoryId: product.categoryId ?? "",
       brandId: product.brandId ?? "",
       description: "",
-      descriptionEn: "",
       taxClass: "STANDARD" as const,
       kind: "STANDARD" as const,
     };
@@ -282,5 +277,25 @@ describe("lịch sử thay đổi", () => {
   it("sản phẩm không tồn tại → 404 PRODUCT_NOT_FOUND", async () => {
     expect((await apiError(listProductVersions("không-có"))).code).toBe("PRODUCT_NOT_FOUND");
     expect((await apiError(getOpenReferences("không-có"))).code).toBe("PRODUCT_NOT_FOUND");
+  });
+});
+
+describe("thứ tự danh sách sản phẩm (như BE: mặc định mới cập nhật trước)", () => {
+  const touched = (p: Awaited<ReturnType<typeof listProducts>>["items"][number]) =>
+    [p.createdAt, p.approvedAt, p.suspendedAt, p.discontinuedAt].reduce<string>(
+      (latest, value) => (value && value > latest ? value : latest),
+      "",
+    );
+
+  it("không gửi sort → mới cập nhật trước; có sort → theo cột đã chọn", async () => {
+    const byDefault = (await listProducts({ size: 50 })).items;
+    expect(byDefault.length).toBeGreaterThan(1);
+    const stamps = byDefault.map(touched);
+    expect(stamps).toEqual([...stamps].sort().reverse());
+
+    const byCode = (await listProducts({ size: 50, sort: "code,asc" })).items.map(
+      (p) => p.productId,
+    );
+    expect(byCode).toEqual([...byCode].sort((a, b) => a.localeCompare(b)));
   });
 });

@@ -28,12 +28,18 @@ const CODE_MESSAGE: Record<string, string> = {
   MEDIA_NOT_FOUND: "Không tìm thấy ảnh — có thể đã bị xoá. Dữ liệu đã được tải lại.",
   OPTIMISTIC_LOCK: "Thông tin vừa được người khác sửa. Dữ liệu đã được tải lại, hãy nhập lại.",
   PRODUCT_NOT_APPROVED: "Sản phẩm phải được duyệt trước khi xuất bản ảnh.",
-  SELF_APPROVAL_NOT_ALLOWED: "Ảnh phải do người khác người tải lên xuất bản (duyệt bốn mắt).",
+  SELF_APPROVAL_NOT_ALLOWED:
+    "Ảnh phải do một người khác với người tải lên xuất bản (duyệt bốn mắt).",
   PAYLOAD_TOO_LARGE: "Ảnh quá lớn (tối đa 25 megapixel và giới hạn dung lượng của hệ thống).",
   UNSUPPORTED_MEDIA_TYPE: "Định dạng ảnh không được hỗ trợ.",
   STORAGE_ERROR: "Kho ảnh tạm thời không phản hồi. Vui lòng thử lại sau.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
   VALIDATION_FAILED: "Dữ liệu chưa hợp lệ.",
+  // BE `ProductVariantService.requireChangeable`: sản phẩm chờ duyệt / ngừng kinh doanh
+  INVALID_PRODUCT_STATUS_TRANSITION:
+    "Sản phẩm đang chờ duyệt hoặc đã ngừng kinh doanh nên không sửa được biến thể. Dữ liệu đã được tải lại.",
+  // BE `ProductMediaService`: cùng khoá idempotency nhưng nội dung khác
+  IDEMPOTENCY_KEY_REUSED: "Yêu cầu tải ảnh bị trùng — hãy tải lại trang rồi thử lại.",
 };
 
 const CONFLICT_MESSAGE: Partial<Record<VariantErrorContext, string>> = {

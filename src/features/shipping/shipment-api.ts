@@ -1,54 +1,28 @@
 /**
- * Shipping — API lô giao + hãng vận chuyển (BE `ShipmentController`, `CarrierController`, PR #137).
+ * Shipping — API lô giao (BE `ShipmentController`). Hãng vận chuyển ở `carrier-api.ts`.
  *
- *   GET /fulfillment/carriers?status&search&page&size
  *   GET /fulfillment/shipments?warehouseId&status&carrierId&orderId&search&page&size
  *   GET /fulfillment/shipments/{id}                 → Shipment (kiện + lịch sử)
- *   PUT /fulfillment/shipments/{id}/carrier {carrierId}   (null = bỏ hãng; fulfillment-dispatch:UPDATE)
  *   POST /fulfillment/shipments/{id}/delivery-outcome {outcome, failureReason?, note?}
- *        (fulfillment-delivery-outcomes:UPDATE; ĐÃ GIAO / GIAO THẤT BẠI cần thêm :APPROVE — BE PR #148)
- * Nhãn kiện in lại dùng endpoint nhãn của trạm đóng gói (ghi nhận lần in) — xem `errors.ts` LABEL_OUTDATED.
+ *        (fulfillment-delivery-outcomes:UPDATE + :APPROVE cho mọi kết quả, kể cả HÀNG HOÀN VỀ — WF-05 Q-7 / F-6:
+ *        thiếu APPROVE → 403; tiền của lô hoàn về tính khi xác nhận phiếu nhận hàng hoàn); ĐÃ GIAO nhận thêm
+ *        `deliveredAt` (Instant ISO, mặc định lúc ghi nhận; không ở tương lai, không trước lúc bàn giao)
+ *   POST /fulfillment/shipments/{id}/delivery-outcome-correction {outcome, failureReason?, note?, reason, deliveredAt?}
+ *        (fulfillment-delivery-corrections:UPDATE) — sửa ĐÃ GIAO ↔ GIAO THẤT BẠI, lý do bắt buộc
+ * Không còn `PUT /shipments/{id}/carrier`: hãng gắn vào xe khi ghi nhận đặt xe, không gắn vào từng lô.
  */
 
-import { CARRIER_STATUSES, PAGE_SIZE } from "@/constants";
+import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
-import { beCarrierPageSchema, beShipmentPageSchema, beShipmentSchema } from "./schemas";
+import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
-import type {
-  AssignCarrierInput,
-  Carrier,
-  RecordOutcomeInput,
-  Shipment,
-  ShipmentRow,
-} from "./types";
+import type { CorrectOutcomeInput } from "./correction-schemas";
+import type { RecordOutcomeInput, Shipment, ShipmentRow } from "./types";
 
-const CARRIERS_PATH = "/fulfillment/carriers";
 export const SHIPMENTS_PATH = "/fulfillment/shipments";
 const shipmentPath = (id: string) => `${SHIPMENTS_PATH}/${encodeURIComponent(id)}`;
-
-export interface ListCarrierParams extends ListQueryParams {
-  status?: (typeof CARRIER_STATUSES)[number];
-  search?: string;
-}
-
-/** Hãng trong danh mục — chọn hãng cho lô / chuyến chỉ lấy hãng ACTIVE. */
-export async function listCarriers(
-  params: ListCarrierParams,
-  signal?: AbortSignal,
-): Promise<PaginatedResponse<Carrier>> {
-  const { data } = await api.get<unknown>(CARRIERS_PATH, {
-    params: {
-      page: Math.max(0, params.page ?? 0),
-      size: params.size ?? PAGE_SIZE.masterData,
-      status: params.status || undefined,
-      search: params.search?.trim() || undefined,
-    },
-    signal,
-  });
-  return beCarrierPageSchema.parse(data);
-}
 
 export interface ListShipmentParams extends ListQueryParams {
   page?: number;
@@ -86,20 +60,23 @@ export async function getShipment(id: string, signal?: AbortSignal): Promise<Shi
   return beShipmentSchema.parse(data);
 }
 
-/** Chọn hãng cho lô chờ xuất (docs 09 §4.1 bước 2: gom theo hãng); `null` bỏ hãng. Lô trên chuyến → 409. */
-export async function assignCarrier({
-  shipmentId,
-  carrierId,
-}: AssignCarrierInput): Promise<Shipment> {
-  const { data } = await api.put<unknown>(`${shipmentPath(shipmentId)}/carrier`, { carrierId });
-  return beShipmentSchema.parse(data);
-}
-
 /** Ghi nhận kết quả hãng báo lại (docs 09 §4.3). Cùng kết quả gửi lại → không đổi gì. */
 export async function recordDeliveryOutcome({
   shipmentId,
   values,
 }: RecordOutcomeInput): Promise<Shipment> {
   const { data } = await api.post<unknown>(`${shipmentPath(shipmentId)}/delivery-outcome`, values);
+  return beShipmentSchema.parse(data);
+}
+
+/** Sửa tay kết quả giao khi hãng báo sai (docs 09 §4.3 bước 5). Cùng kết quả gửi lại → không đổi gì. */
+export async function correctDeliveryOutcome({
+  shipmentId,
+  values,
+}: CorrectOutcomeInput): Promise<Shipment> {
+  const { data } = await api.post<unknown>(
+    `${shipmentPath(shipmentId)}/delivery-outcome-correction`,
+    values,
+  );
   return beShipmentSchema.parse(data);
 }

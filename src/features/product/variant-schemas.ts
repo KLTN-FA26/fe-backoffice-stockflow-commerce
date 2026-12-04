@@ -2,8 +2,8 @@
  * Biến thể và ảnh theo biến thể — hợp đồng BE PR #71:
  *  - `GET/POST/PUT /products/{id}/variants`, `/{variantId}/activation | blocking | obsoletion`
  *  - `/products/{id}/variants/{variantId}/media` (tải lên multipart, xuất bản bốn mắt)
- * Logistics và chính sách tồn của SKU nằm ở hồ sơ hàng tồn `/inventory/items/{id}` (BE PR #119 bỏ hai
- * route logistics / chính sách tồn theo SKU dưới sản phẩm); biến thể chỉ mang `inventoryItemId`.
+ * Biến thể là quy cách gốc của danh mục: BE #491 bỏ hồ sơ hàng tồn của nó (chỉ SKU riêng của khách đã được đặt mới
+ * có hồ sơ, nên không còn `inventoryItemId`), BE #490 đưa cờ cho phép xoay thùng (`rotatable`) về đây.
  */
 
 import { z } from "zod";
@@ -37,10 +37,32 @@ export const beVariantSchema = z.object({
   version: z.number().int(),
   /** Một phần tử cho mỗi trục của sản phẩm; rỗng với sản phẩm không có trục. */
   options: z.array(beVariantOptionSchema).default([]),
-  /** BE PR #119: hồ sơ hàng tồn của SKU (`/inventory/items/{id}`); null khi SKU chưa có hồ sơ. */
-  inventoryItemId: z.string().nullish(),
+  /**
+   * Mô tả riêng của biến thể: HTML của Tiptap đã được BE lọc (ADR-0013). `null` = chưa có — storefront dùng mô tả
+   * của sản phẩm.
+   */
+  description: z.string().nullish(),
+  /**
+   * BE #490 (quyết định Q9): thùng của quy cách được xoay khi xếp xe / xếp ô kệ — áp cho mọi SKU riêng vẽ trên nó.
+   * Trước nằm ở logistics của hồ sơ hàng tồn. Vắng (BE cũ) → true như mặc định của BE.
+   */
+  rotatable: z.boolean().default(true),
+  /** Trang của quy cách trên cửa hàng (kltn-docs 13 BR-09); vắng với BE cũ. */
+  slug: z.string().nullish(),
+  /** Đã đánh dấu lên sàn từ lúc này (13 BR-19); vắng = chưa đánh dấu. */
+  publishedAt: z.string().nullish(),
 });
 export type Variant = z.infer<typeof beVariantSchema>;
+
+/**
+ * SKU riêng của khách (docs 01 §1 "SKU thành phẩm theo mẫu của khách", §4.8) — nhận diện qua chữ ký BE
+ * `CustomerSkuService` (`OWNED-SKU:<sku>`); định nghĩa ở `lib/references/catalog-variants.ts` để màn giá chuẩn dùng
+ * chung mà không import feature này.
+ */
+export {
+  CUSTOMER_SKU_SIGNATURE_PREFIX,
+  isCustomerOwnedSku,
+} from "@/lib/references/catalog-variants";
 
 /** Nhãn tuỳ chọn của biến thể ("Trắng / 12oz"); "—" với biến thể không có trục. */
 export function variantOptionsLabel(variant: Pick<Variant, "options">): string {
@@ -78,6 +100,8 @@ export const beMediaSchema = z.object({
         height: z.number().int(),
         contentType: z.string(),
         sizeBytes: z.number(),
+        /** BE: link có hạn xem bản hiển thị — chỉ có trong danh sách (null ở chỗ khác). */
+        url: z.string().nullish(),
       }),
     )
     .default([]),
@@ -88,10 +112,16 @@ export const beMediaSchema = z.object({
   publishedAt: z.string().nullish(),
   publishedBy: z.string().nullish(),
   uploadedBy: z.string().nullish(),
+  /** Issue #286: họ tên khi cột lưu id, còn không thì username — thiếu thì không hiện người làm. */
+  publishedByName: z.string().nullish(),
+  uploadedByName: z.string().nullish(),
   uploadedAt: z.string().nullish(),
   version: z.number().int(),
 });
 export type VariantMedia = z.infer<typeof beMediaSchema>;
+
+/** BE `ProductMediaService.MAX_IMAGES_PER_VARIANT` (docs 01 §3: tối đa 20 ảnh mỗi biến thể). */
+export const MEDIA_PER_VARIANT_MAX = 20;
 
 /** BE `ImageDownloadResponse`. */
 export const beDownloadUrlSchema = z.object({ url: z.string(), expiresAt: z.string() });
@@ -120,6 +150,8 @@ export function variantInputSchemaFor(axisCount: number) {
         axisCount,
         hasAxes ? "Chọn đủ giá trị cho mọi thuộc tính" : "Sản phẩm không có thuộc tính",
       ),
+    /** BE `VariantRequest.rotatable` — vắng: giữ nguyên (biến thể mới: true). */
+    rotatable: z.boolean().optional(),
   });
 }
 /** Sản phẩm không có trục (mặc định khi chưa biết). */

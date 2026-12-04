@@ -1,101 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller } from "react-hook-form";
 
-import { LOAD_STATUS, SHIPPING_LIMITS, UI_LABELS } from "@/constants";
-import { ApiError } from "@/lib/api/error";
-import { shippingErrorMessage } from "@/features/shipping/errors";
-import { bookingInputSchema } from "@/features/shipping/input-schemas";
-import { useBookLoad } from "@/features/shipping/ftl-mutations";
+import { LOAD_STATUS, UI_LABELS } from "@/constants";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { CarrierSelect } from "../CarrierSelect";
-import { FieldError, MONO, fieldClass } from "../primitives";
+import { FieldError } from "../primitives";
+import { BookingManualFields } from "./BookingManualFields";
+import { useBookingForm } from "./useBookingForm";
 
-import type { BookingFormInput, BookingValues, Load } from "@/features/shipping/types";
+import type { Load } from "@/features/shipping/types";
 
 const D = UI_LABELS.shipping.ftl.bookDialog;
-const SERVER_FIELDS = ["carrierId", "vehiclePlate", "driverName", "driverPhone"] as const;
-type TextField = Exclude<(typeof SERVER_FIELDS)[number], "carrierId">;
 
 /**
- * Đặt xe / sửa thông tin đặt xe (BE `POST loads/{id}/booking`): hãng bắt buộc, biển số và tài xế có thể
- * bổ sung sau. Đặt lại khi còn VEHICLE_BOOKED thay thông tin cũ. BE 409 CARRIER_INACTIVE /
- * SHIPMENT_OTHER_CARRIER (hãng khác hãng đã gán cho lô trên xe) hiện inline.
+ * Ghi nhận đặt xe (BE `POST loads/{id}/booking`, docs 09 §4.2 bước 6): kho đặt xe với hãng ngoài hệ thống rồi khai báo tay —
+ * hãng và giá đã thoả thuận chưa VAT (VC-11, bắt buộc), biển số / tài xế / mã vận đơn nếu đã có (bổ sung sau được, nhưng
+ * phải có mã vận đơn trước khi ký). Đặt lại khi còn VEHICLE_BOOKED thay thông tin cũ. Lỗi 409 / 422 của BE hiện inline.
  */
 export function BookingDialog({ load, onClose }: { load: Load; onClose: () => void }) {
-  // Callback mức hook: ghi cache đưa chuyến sang VEHICLE_BOOKED có thể gỡ hộp thoại trước callback của `mutate`
-  const book = useBookLoad({ onSuccess: onClose });
-  const [serverError, setServerError] = useState<string | null>(null);
-  const form = useForm<BookingFormInput, unknown, BookingValues>({
-    resolver: zodResolver(bookingInputSchema),
-    mode: "onChange",
-    defaultValues: {
-      carrierId: load.carrierId ?? "",
-      vehiclePlate: load.vehiclePlate ?? "",
-      driverName: load.driverName ?? "",
-      driverPhone: load.driverPhone ?? "",
-    },
-  });
-  // Sửa bất kỳ ô nào → lỗi máy chủ của lần gửi trước không còn đúng
-  useEffect(
-    () =>
-      form.subscribe({
-        formState: { values: true },
-        callback: ({ type }) => {
-          if (type === "change") setServerError(null);
-        },
-      }),
-    [form],
-  );
+  const state = useBookingForm(load, onClose);
+  const { form, book } = state;
   const errors = form.formState.errors;
-  const submit = form.handleSubmit((values) => {
-    setServerError(null);
-    book.mutate(
-      { loadId: load.loadId, values },
-      {
-        onError: (error) => {
-          setServerError(shippingErrorMessage(error));
-          if (!(error instanceof ApiError)) return;
-          for (const name of SERVER_FIELDS) {
-            const message = error.fieldErrors?.[name];
-            if (message) form.setError(name, { type: "server", message });
-          }
-        },
-      },
-    );
-  });
-  const text = (name: TextField, label: string, max: number, mono = false) => (
-    <div>
-      <Label htmlFor={`book-${name}`} className="text-ink-secondary mb-1 block text-xs font-medium">
-        {label}
-      </Label>
-      <Input
-        id={`book-${name}`}
-        maxLength={max}
-        aria-invalid={errors[name] ? true : undefined}
-        aria-describedby={errors[name] ? `book-${name}-error` : undefined}
-        className={`${fieldClass(!!errors[name])} ${mono ? MONO : ""}`}
-        {...form.register(name)}
-      />
-      <FieldError id={`book-${name}-error`}>{errors[name]?.message}</FieldError>
-    </div>
-  );
+  const booked = load.status === LOAD_STATUS.VEHICLE_BOOKED;
 
   return (
     <FormDialog open onOpenChange={(next) => !next && !book.isPending && onClose()}>
       <FormDialogBody
-        title={load.status === LOAD_STATUS.VEHICLE_BOOKED ? D.rebookTitle : D.title}
+        title={`${booked ? D.rebookTitle : D.title} · ${load.code}`}
         description={D.description}
         submitLabel={D.submit}
         canSubmit={form.formState.isValid}
         isPending={book.isPending}
-        error={serverError}
-        onSubmit={() => void submit()}
+        error={state.serverError}
+        onSubmit={() => void state.submit()}
         onCancel={() => !book.isPending && onClose()}
       >
         <div>
@@ -112,16 +52,22 @@ export function BookingDialog({ load, onClose }: { load: Load; onClose: () => vo
               <CarrierSelect
                 id="book-carrier"
                 value={field.value || null}
-                onChange={(carrierId) => field.onChange(carrierId ?? "")}
+                onChange={(next) => field.onChange(next ?? "")}
                 currentName={load.carrierName}
+                firstId={state.recentCarrierId}
+                // Docs 09 BR-16: đổi hãng chỉ bằng huỷ đặt xe rồi đặt lại — UI-only, BE re-check (409)
+                disabled={booked}
               />
             )}
           />
+          {booked && (
+            <p className="text-ink-tertiary mt-1 text-xs">
+              {UI_LABELS.shipping.afterHandover.carrierLocked}
+            </p>
+          )}
           <FieldError>{errors.carrierId?.message}</FieldError>
         </div>
-        {text("vehiclePlate", D.vehiclePlate, SHIPPING_LIMITS.vehiclePlateMax, true)}
-        {text("driverName", D.driverName, SHIPPING_LIMITS.driverNameMax)}
-        {text("driverPhone", D.driverPhone, SHIPPING_LIMITS.driverPhoneMax, true)}
+        <BookingManualFields form={form} />
       </FormDialogBody>
     </FormDialog>
   );

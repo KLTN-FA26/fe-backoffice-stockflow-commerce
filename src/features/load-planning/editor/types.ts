@@ -7,7 +7,10 @@ import type { LayoutOrientation } from "@/constants";
 import type { BlockMm, DimsMm, DoorMm, LayoutBox } from "../types";
 
 /** Thông tin cố định của một kiện — phần của `LayoutBox` không phụ thuộc chỗ đặt. */
-export type TrayParcel = Omit<LayoutBox, keyof BlockMm | "orientation">;
+export type TrayParcel = Omit<LayoutBox, keyof BlockMm | "orientation"> & {
+  /** Hướng đặt ngay trước khi kiện bị đưa ra khay (không có với kiện solver chưa xếp được) — gợi ý hướng khi đặt lại. */
+  prevOrientation?: LayoutOrientation;
+};
 
 /** Chỗ đặt của một kiện: góc nhỏ nhất, kích thước đã xếp theo ba trục và hướng đặt. */
 export interface Placement extends BlockMm {
@@ -38,7 +41,15 @@ export type Axis = "x" | "y" | "z";
 export type EditCommand =
   | { kind: "toTray"; seq: number; refs: readonly string[] }
   | { kind: "place"; seq: number; ref: string; placement: Placement }
-  | { kind: "nudge"; seq: number; refs: readonly string[]; axis: Axis; dir: -1 | 1 }
+  | {
+      kind: "nudge";
+      seq: number;
+      refs: readonly string[];
+      axis: Axis;
+      dir: -1 | 1;
+      /** Bước nhích (mm); vắng = `nudgeStepMm`; `Infinity` = sát cạnh (tới khi chạm vật cản). */
+      stepMm?: number;
+    }
   | { kind: "rotate"; seq: number; refs: readonly string[]; orientation: LayoutOrientation }
   | { kind: "settle"; seq: number };
 

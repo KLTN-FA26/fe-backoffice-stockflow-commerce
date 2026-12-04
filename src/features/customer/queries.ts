@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
@@ -7,11 +7,17 @@ import {
   getCreditProfile,
   getCustomer,
   getCustomerStatusHistory,
+  getLegalProfile,
   getPortalInvitation,
   listCustomers,
 } from "./api";
+import { getCreditPosition } from "./credit-profile-api";
+import { listCustomerOrders, listCustomerQuotes } from "./documents-api";
+import { getPaymentSchedule } from "./payment-schedule-api";
+import { listCreditPositions, listSalesContacts } from "./list-extras-api";
 
 import type { ListCustomerParams } from "./api";
+import type { CustomerDocumentsParams } from "./documents-api";
 import type { Customer } from "./types";
 
 export const customerKeys = createQueryKeys<ListCustomerParams>("customers");
@@ -49,5 +55,82 @@ export function useCreditProfile(id: string, enabled = true) {
     queryFn: ({ signal }) => getCreditProfile(id, signal),
     enabled,
     ...QUERY_TIMES.detail,
+  });
+}
+
+/** S-1: lịch thanh toán mặc định (`customer-payment-schedules:READ`). */
+export function usePaymentSchedule(id: string, enabled = true) {
+  return useQuery({
+    queryKey: sub(id, "payment-schedule"),
+    queryFn: ({ signal }) => getPaymentSchedule(id, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** Dư nợ / còn dùng được / quá hạn — dưới `detail(id)`: lưu hạn mức (invalidate `customerKeys.all`) tải lại theo. */
+export function useCreditPosition(id: string, enabled = true) {
+  return useQuery({
+    queryKey: sub(id, "credit-position"),
+    queryFn: ({ signal }) => getCreditPosition(id, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** `null` = chưa có hồ sơ pháp lý. BE cần `customer-legal-profiles:READ`. */
+export function useLegalProfile(id: string, enabled = true) {
+  return useQuery({
+    queryKey: sub(id, "legal-profile"),
+    queryFn: ({ signal }) => getLegalProfile(id, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** Báo giá của khách (bo-30) — dưới `detail(id)`: đổi khách / trạng thái thì tải lại cùng trang. */
+export function useCustomerQuotes(params: CustomerDocumentsParams, enabled = true) {
+  return useQuery({
+    queryKey: [...sub(params.customerId, "quotes"), params.page, params.size] as const,
+    queryFn: ({ signal }) => listCustomerQuotes(params, signal),
+    enabled,
+    placeholderData: keepPreviousData,
+    ...QUERY_TIMES.list,
+  });
+}
+
+/** Đơn của khách (bo-30). */
+export function useCustomerOrders(params: CustomerDocumentsParams, enabled = true) {
+  return useQuery({
+    queryKey: [...sub(params.customerId, "orders"), params.page, params.size] as const,
+    queryFn: ({ signal }) => listCustomerOrders(params, signal),
+    enabled,
+    placeholderData: keepPreviousData,
+    ...QUERY_TIMES.list,
+  });
+}
+
+/**
+ * bo-29: hạn mức / dư nợ của các khách trên trang đang xem — dưới `customerKeys.all` (lưu hạn mức invalidate theo).
+ * `data === null`: không dùng được (không quyền / BE chưa có) → danh sách ẩn cột.
+ */
+export function useCreditPositions(customerIds: readonly string[], enabled = true) {
+  return useQuery({
+    queryKey: [...customerKeys.all, "credit-positions", [...customerIds].sort()] as const,
+    queryFn: ({ signal }) => listCreditPositions(customerIds, signal),
+    enabled: enabled && customerIds.length > 0,
+    placeholderData: keepPreviousData,
+    ...QUERY_TIMES.list,
+  });
+}
+
+/** bo-29: sale liên hệ gần nhất (người gửi báo giá / hợp đồng gần nhất) của các khách trên trang. */
+export function useSalesContacts(customerIds: readonly string[], enabled = true) {
+  return useQuery({
+    queryKey: [...customerKeys.all, "sales-contacts", [...customerIds].sort()] as const,
+    queryFn: ({ signal }) => listSalesContacts(customerIds, signal),
+    enabled: enabled && customerIds.length > 0,
+    placeholderData: keepPreviousData,
+    ...QUERY_TIMES.list,
   });
 }

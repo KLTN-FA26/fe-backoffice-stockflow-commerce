@@ -24,6 +24,10 @@ interface SlideOverPanelProps {
    * (`--z-drawer` < `--z-dialog-on-drawer`). Mặc định false — panel ở lớp drawer như thang z-index.
    */
   aboveDialogs?: boolean;
+  /**
+   * Thanh hành động cố định ở đáy panel (form trong panel: ô chọn + nút chính) — không cuộn mất theo nội dung dài.
+   */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -45,6 +49,7 @@ export function SlideOverPanel({
   badge,
   size = "md",
   aboveDialogs = false,
+  footer,
   children,
 }: SlideOverPanelProps) {
   return (
@@ -89,6 +94,11 @@ export function SlideOverPanel({
             </div>
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          {footer && (
+            <div className="border-border-default bg-bg-subtle shrink-0 border-t px-5 py-3">
+              {footer}
+            </div>
+          )}
         </SheetPrimitive.Content>
       </SheetPrimitive.Portal>
     </SheetPrimitive.Root>

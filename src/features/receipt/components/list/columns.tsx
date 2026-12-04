@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Eye } from "lucide-react";
 
 import { ADMIN_ROUTES, RECEIPT_COLUMNS, UI_LABELS } from "@/constants";
-import {
-  CELL,
-  dateCell,
-  refCell,
-  statusCell,
-  viewColumn,
-} from "@/components/shared/column-helpers";
-import { Badge } from "@/components/ui/badge";
+import { CELL, dateCell, refCell, statusCell } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { COLUMN_LABELS, SERVER_SORT_FIELDS } from "./constants";
 
@@ -34,12 +29,13 @@ function dateTimeCell(
 }
 
 /**
- * Cột bảng phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse` (PR #62). Dòng danh sách
- * không kèm dòng nhận nên không có cột SL; số PO tra qua `poNumbers` (BE chỉ trả id).
+ * Cột bảng phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse`. Dòng danh sách không kèm dòng nhận nên
+ * không có cột SL.
  */
 export function buildReceiptColumns(
   navigateToDetail: (row: GoodsReceiptRow) => void,
-  poNumbers: Readonly<Record<string, string>> | undefined,
+  /** Link chi tiết — màn Nhận hàng trong tab theo kho trỏ vào route của kho. */
+  hrefOf: (row: GoodsReceiptRow) => string = (row) => ADMIN_ROUTES.receipts.detail(row.id),
 ): ColumnDef<GoodsReceiptRow>[] {
   return [
     {
@@ -48,7 +44,7 @@ export function buildReceiptColumns(
       sortable: true,
       cell: (row) => (
         <Link
-          href={ADMIN_ROUTES.receipts.detail(row.id)}
+          href={hrefOf(row)}
           className={`${CELL.code} hover:underline`}
           onClick={(event) => event.stopPropagation()}
         >
@@ -57,23 +53,25 @@ export function buildReceiptColumns(
       ),
     },
     {
-      key: C.PURCHASE_ORDER,
-      header: COLUMN_LABELS[C.PURCHASE_ORDER] ?? C.PURCHASE_ORDER,
+      key: C.RECEIPT_TYPE,
+      header: COLUMN_LABELS[C.RECEIPT_TYPE] ?? C.RECEIPT_TYPE,
+      cell: (row) => (
+        <span className="text-ink-secondary">{UI_LABELS.receipt.receiptType[row.receiptType]}</span>
+      ),
+    },
+    {
+      key: C.PRODUCTION_ORDER,
+      header: COLUMN_LABELS[C.PRODUCTION_ORDER] ?? C.PRODUCTION_ORDER,
       cell: (row) =>
-        row.withoutPurchaseOrder || !row.purchaseOrderId ? (
-          // BR-RCP-002: hàng về không có PO — hiện NCC của phiếu thay cho số PO
+        row.productionOrderCode ? (
           <span className="inline-flex flex-col">
-            <Badge variant="outline" className="w-fit rounded-[var(--r-sm)] font-normal">
-              {UI_LABELS.receipt.blind.badge}
-            </Badge>
-            {row.supplierName && (
-              <span className="text-ink-tertiary mt-0.5 text-xs">{row.supplierName}</span>
+            <span className={CELL.ref}>{row.productionOrderCode}</span>
+            {row.producerName && (
+              <span className="text-ink-tertiary mt-0.5 text-xs">{row.producerName}</span>
             )}
           </span>
         ) : (
-          <span className={CELL.ref} title={row.purchaseOrderId}>
-            {row.purchaseOrderNumber ?? poNumbers?.[row.purchaseOrderId] ?? "—"}
-          </span>
+          <span className="text-ink-tertiary">—</span>
         ),
     },
     refCell<GoodsReceiptRow>(
@@ -90,12 +88,19 @@ export function buildReceiptColumns(
       "receipt",
       { sortable: true, withIcon: true },
     ),
-    {
-      ...viewColumn<GoodsReceiptRow>((row) => ({
-        label: `Xem chi tiết ${row.number}`,
-        onOpen: () => navigateToDetail(row),
-      })),
-      key: C.ACTIONS,
-    },
+    // Cột "Thao tác" một nút "⋯" (backoffice-erp-ui A6) — chỉ xem chi tiết; xác nhận / huỷ làm ở trang chi tiết
+    rowActionsColumn<GoodsReceiptRow>(
+      (row) => ({
+        label: `${UI_LABELS.receipt.rowActions} — ${row.number}`,
+        actions: [
+          {
+            label: UI_LABELS.receipt.viewDetail,
+            icon: Eye,
+            onSelect: () => navigateToDetail(row),
+          },
+        ],
+      }),
+      C.ACTIONS,
+    ),
   ];
 }

@@ -13,7 +13,9 @@ import {
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
+import { mockLoadingSheetPdf } from "./mock-loading-sheet-pdf";
 import { editPlacements } from "./mock-load-plan-edit";
+import * as previews from "./mock-load-plan-preview";
 import * as ops from "./mock-load-plan-ops";
 import { reconciliationView } from "./mock-load-plan-reconciliation";
 import {
@@ -22,7 +24,14 @@ import {
   heldPackageIds,
   nextLoadPlan,
 } from "./mock-load-plan-store";
-import { candidateView, layoutView, planDetail, planOf, planRow } from "./mock-load-plan-view";
+import {
+  candidateView,
+  layoutView,
+  loadPlanWarehouseRefs,
+  planDetail,
+  planOf,
+  planRow,
+} from "./mock-load-plan-view";
 import { fail, ok } from "./mock-route-utils";
 import { currentActor, routeParam } from "./mock-routes-fulfillment-store";
 import {
@@ -60,6 +69,7 @@ async function guarded(
   permission: PermissionCode,
   handle: () => MockResponseShape,
 ): Promise<MockResponseShape> {
+  await loadPlanWarehouseRefs();
   return (await currentActor()).can(permission)
     ? handle()
     : fail(403, "FORBIDDEN", "Access denied");
@@ -88,6 +98,15 @@ function step(
   );
 }
 
+/** BE `LoadPlanService`: `sourceType` vắng hoặc ORDER; khác (TRANSFER đã bỏ) là VALIDATION_FAILED `LOAD_PLAN_SOURCE_INVALID`. */
+const isOrderSource = (value: unknown): boolean =>
+  value === undefined || value === null || value === "" || value === "ORDER";
+
+const sourceInvalid = () =>
+  fail(400, "VALIDATION_FAILED", "Invalid request data", [
+    { field: "sourceType", message: "ORDER", code: "LOAD_PLAN_SOURCE_INVALID" },
+  ]);
+
 export function registerLoadPlanMockRoutes(): void {
   registerMockRoute("GET", "/fulfillment/load-plan-candidates", (config) =>
     guarded(P.read, () => {
@@ -95,12 +114,9 @@ export function registerLoadPlanMockRoutes(): void {
       const warehouseId = readString(params.warehouseId);
       if (!warehouseId) return invalid("warehouseId", "must not be null");
       const held = heldPackageIds(readString(params.loadPlanId) || undefined);
-      const sourceType = readString(params.sourceType) || "ORDER";
-      if (sourceType !== "ORDER" && sourceType !== "TRANSFER")
-        return invalid("sourceType", "ORDER or TRANSFER");
+      // BE `requireOrderSource`: chỉ còn nguồn ORDER (chuyển kho liên kho đã bỏ)
+      if (!isOrderSource(params.sourceType)) return sourceInvalid();
       const rows = getMockShipments()
-        // Nguồn TRANSFER: lệnh chuyển kho đã đóng gói của kho; nguồn ORDER: lô giao của đơn khách
-        .filter((s) => !!s.transfer === (sourceType === "TRANSFER"))
         .filter((s) => s.warehouseId === warehouseId)
         .map((s) => candidateView(s, held))
         // Lô mà mọi kiện đều thuộc kế hoạch khác thì không còn là ứng viên
@@ -120,25 +136,15 @@ export function registerLoadPlanMockRoutes(): void {
       const replay = [...plans.values()].find((plan) => plan.requestId === requestId);
       if (replay) return ok(planDetail(replay), 201);
       const mode = body.selectionMode === undefined ? "SINGLE_TYPE" : modeOf(body.selectionMode);
-      if (!mode) return invalid("selectionMode", "must be SINGLE_TYPE or FEWEST_VEHICLES");
-      const sourceType = body.sourceType === undefined ? "ORDER" : readString(body.sourceType);
-      if (sourceType !== "ORDER" && sourceType !== "TRANSFER")
-        return fail(400, "VALIDATION_FAILED", "Invalid request data", [
-          { field: "sourceType", message: "ORDER or TRANSFER", code: "LOAD_PLAN_SOURCE_INVALID" },
-        ]);
-      // BE `requireOneSource`: ORDER nhận shipmentIds, TRANSFER nhận transferOrderIds — gửi nhầm loại là LOAD_PLAN_SOURCE_MISMATCH
-      const transferIds = strings(body.transferOrderIds);
-      if (sourceType === "TRANSFER" ? strings(body.shipmentIds).length > 0 : transferIds.length > 0)
-        return fail(409, "LOAD_PLAN_SOURCE_MISMATCH", "A load plan holds one kind of source only");
-      const shipmentIds = sourceType === "TRANSFER" ? transferIds : strings(body.shipmentIds);
+      if (!mode)
+        return invalid(
+          "selectionMode",
+          "must be SINGLE_TYPE, FEWEST_VEHICLES, KEEP_LINES, PRIORITY_FILL or OVER_CAPACITY",
+        );
+      if (!isOrderSource(body.sourceType)) return sourceInvalid();
+      const shipmentIds = strings(body.shipmentIds);
       const vehicleTypeIds = strings(body.vehicleTypeIds);
-      const refused = ops.checkInputs(
-        warehouseId,
-        shipmentIds,
-        vehicleTypeIds,
-        undefined,
-        sourceType,
-      );
+      const refused = ops.checkInputs(warehouseId, shipmentIds, vehicleTypeIds);
       if (refused) return refused;
       const { loadPlanId, code } = nextLoadPlan();
       const plan: MockPlan = {
@@ -146,7 +152,6 @@ export function registerLoadPlanMockRoutes(): void {
         code,
         requestId,
         warehouseId,
-        sourceType,
         selectionMode: mode,
         status: "DRAFT",
         note: readString(body.note) || null,
@@ -217,6 +222,37 @@ export function registerLoadPlanMockRoutes(): void {
     }),
   );
 
+  // BE: PDF phiếu xếp hàng của một xe (WF4-PDF-PRINT-1118); cùng quyền đọc với bố cục
+  registerMockRoute("GET", `${PATH}/:id/vehicles/:seq/loading-sheet.pdf`, (config) =>
+    guarded(P.read, () => {
+      const plan = planOf(routeParam(config, "id"));
+      if (!plan) return notFound();
+      // BE: the diagram is final once the plan is confirmed (09 §4.2 step 5, §5.3)
+      if (plan.status !== "CONFIRMED" && plan.status !== "DISPATCHED")
+        return fail(
+          409,
+          "INVALID_LOAD_PLAN_TRANSITION",
+          "The load plan cannot do that in its current status",
+        );
+      const seq = Number(routeParam(config, "seq"));
+      const vehicle = plan.vehicles.find((v) => v.seq === seq);
+      if (!vehicle)
+        return fail(404, "LOAD_PLAN_VEHICLE_NOT_FOUND", "This vehicle is not in the load plan");
+      return {
+        status: 200,
+        data: mockLoadingSheetPdf(
+          plan.code,
+          seq,
+          layoutView(vehicle).boxes.map((box) => box.label),
+        ),
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename="loading-sheet-${plan.code}-vehicle${seq}.pdf"`,
+        },
+      };
+    }),
+  );
+
   registerMockRoute("GET", `${PATH}/:id/reconciliation`, (config) =>
     guarded(P.read, () => {
       const plan = planOf(routeParam(config, "id"));
@@ -233,14 +269,13 @@ export function registerLoadPlanMockRoutes(): void {
         return fail(409, "OPTIMISTIC_LOCK", `Load plan ${plan.code} changed meanwhile; reload it`);
       const mode =
         body.selectionMode === undefined ? plan.selectionMode : modeOf(body.selectionMode);
-      if (!mode) return invalid("selectionMode", "must be SINGLE_TYPE or FEWEST_VEHICLES");
-      const sentSource = plan.sourceType === "TRANSFER" ? "shipmentIds" : "transferOrderIds";
-      if (strings(body[sentSource]).length > 0)
-        return fail(409, "LOAD_PLAN_SOURCE_MISMATCH", "A load plan holds one kind of source only");
+      if (!mode)
+        return invalid(
+          "selectionMode",
+          "must be SINGLE_TYPE, FEWEST_VEHICLES, KEEP_LINES, PRIORITY_FILL or OVER_CAPACITY",
+        );
       const refused = ops.setInputs(plan, {
-        shipmentIds: strings(
-          plan.sourceType === "TRANSFER" ? body.transferOrderIds : body.shipmentIds,
-        ),
+        shipmentIds: strings(body.shipmentIds),
         vehicleTypeIds: strings(body.vehicleTypeIds),
         selectionMode: mode,
       });
@@ -259,6 +294,28 @@ export function registerLoadPlanMockRoutes(): void {
     }),
   );
   step(`${PATH}/:id/calculation`, (plan) => ops.calculate(plan));
+  // XEP-THU: tính xếp xe CHƯA lưu; kế hoạch thật không đổi tới khi "lưu kết quả" (acceptance)
+  step(`${PATH}/:id/previews`, (plan, body) => previews.previewPlan(plan, body));
+  step(`${PATH}/:id/vehicles/:seq/previews`, (plan, body, config) =>
+    previews.previewVehicle(plan, Number(routeParam(config, "seq")), body),
+  );
+  registerMockRoute("POST", `${PATH}/:id/previews/:previewId/acceptance`, (config) =>
+    guarded(P.update, () => {
+      const plan = planOf(routeParam(config, "id"));
+      if (!plan) return notFound();
+      const body = parseJsonBody(config.data);
+      return previews.acceptPreview(plan, routeParam(config, "previewId"), body.expectedVersion);
+    }),
+  );
+  registerMockRoute("DELETE", `${PATH}/:id/previews/:previewId`, (config) =>
+    guarded(P.update, () => {
+      const plan = planOf(routeParam(config, "id"));
+      return plan ? previews.discardPreview(plan, routeParam(config, "previewId")) : notFound();
+    }),
+  );
+  step(`${PATH}/:id/shipments/:shipmentId/removal`, (plan, _body, config) =>
+    ops.removeShipment(plan, routeParam(config, "shipmentId")),
+  );
   step(`${PATH}/:id/vehicles/:seq/recalculation`, (plan, body, config) =>
     ops.recalculateVehicle(plan, Number(routeParam(config, "seq")), strings(body.addPackageIds)),
   );

@@ -1,0 +1,84 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+
+import { contractDraft, contractOrderDto } from "../__fixtures__/contract";
+import { mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
+import { ContractCreditDecision } from "../components/contract-credit-review/ContractCreditDecision";
+import { ReleasableBatchList } from "../components/releasable-batches/ReleasableBatchList";
+import { contractCreditReviewDtoSchema } from "../contract-credit-review-schemas";
+
+afterEach(() => vi.restoreAllMocks());
+
+const row = contractCreditReviewDtoSchema.parse({
+  reviewId: "r",
+  orderId: contractOrderDto.orderId,
+  orderNumber: contractOrderDto.orderNumber,
+  contractId: "c",
+  contractNumber: "HD-1",
+  contractVersion: 3,
+  customerId: "customer",
+  checkOutcome: "OVER_LIMIT",
+  submittedAt: "2026-12-04T00:00:00Z",
+});
+
+describe("credit and release queues final round", () => {
+  it("open supplement disables approval with the reason and a quote link", async () => {
+    mockOrderApiGet([], {});
+    renderOrderScreen(
+      <ContractCreditDecision
+        canDecide
+        row={{
+          ...row,
+          openSupplement: { quoteId: "q", quoteNumber: "QT-BS1", visibleToCustomer: false },
+        }}
+      />,
+    );
+    expect(screen.getByText(F.creditSupplement("QT-BS1"))).toBeVisible();
+    expect(screen.getByRole("link", { name: "Xem QT-BS1" })).toHaveAttribute(
+      "href",
+      "/admin/quotes/q",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Thao tác/ }));
+    expect(screen.getByRole("button", { name: /^Duyệt/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Từ chối" })).toBeEnabled();
+  });
+
+  it("contract mergeAskPending also disables credit approval", async () => {
+    mockOrderApiGet([SALES_CONTRACT_PERMISSIONS.read, ORDER_PERMISSIONS.read], {
+      [`/orders/${row.orderId}/contract`]: () => ({ ...contractDraft, mergeAskPending: true }),
+      [`/orders/${row.orderId}`]: () => ({
+        ...contractOrderDto,
+        sourceQuoteId: "base",
+        sourceQuoteNumber: "QT-1",
+      }),
+    });
+    renderOrderScreen(<ContractCreditDecision canDecide row={row} />);
+    expect(await screen.findByText(F.mergePending("QT-1"))).toBeVisible();
+    expect(screen.getByRole("link", { name: F.mergeAsks })).toHaveAttribute(
+      "href",
+      "/admin/quotes/base#merge-asks",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Thao tác/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Duyệt/ })).toBeDisabled());
+  });
+
+  it("warehouse list labels both redelivery release kinds", async () => {
+    mockOrderApiGet([ORDER_PERMISSIONS.release], {
+      "/orders/releasable-batches": () => ({
+        total: 2,
+        truncated: false,
+        items: [
+          { orderId: "o1", orderNumber: "SO-1", kind: "REDELIVERY" },
+          { orderId: "o2", orderNumber: "SO-2", kind: "REDELIVERY_WITH_NEXT_BATCH", batchSeq: 2 },
+        ],
+      }),
+    });
+    renderOrderScreen(<ReleasableBatchList />);
+    expect(await screen.findByText(F.redelivery)).toBeVisible();
+    expect(screen.getByText(`${F.redeliveryWithBatch} · Đợt 2`)).toBeVisible();
+  });
+});

@@ -1,11 +1,8 @@
 import {
   INVENTORY_LABELS,
+  STOCK_ADJUSTMENT_DIRECTION,
   STOCK_ADJUSTMENT_REASON_LABELS,
   STOCK_ADJUSTMENT_REASONS,
-  STOCK_ALERT_KIND_LABELS,
-  STOCK_ALERT_KINDS,
-  STOCK_ALERT_STATUS_LABELS,
-  STOCK_ALERT_STATUSES,
   STOCK_MOVEMENT_LABELS,
   STOCK_MOVEMENT_TYPES,
 } from "@/constants/inventory";
@@ -18,24 +15,28 @@ export function movementTypeLabel(type: string): string {
   return known ? STOCK_MOVEMENT_LABELS[known] : type;
 }
 
-// Ledger stock status codes are shown verbatim: `AVAILABLE → EXPIRED` when the row changes
-// status (e.g. BE expiry sweep STATUS_CHANGE), the one known side otherwise.
-export function movementStatusLabel(status?: string | null, toStatus?: string | null): string {
-  if (status && toStatus && status !== toStatus) {
-    return `${status} ${INVENTORY_LABELS.statusTransition} ${toStatus}`;
-  }
-  return status || toStatus || INVENTORY_LABELS.missing;
-}
-
 // Known adjustment reasons are localized; a newer backend code is shown verbatim.
 export function adjustmentReasonLabel(reason: string): string {
   const known = STOCK_ADJUSTMENT_REASONS.find((value) => value === reason);
   return known ? STOCK_ADJUSTMENT_REASON_LABELS[known] : reason;
 }
 
-// Adjustment deltas carry their direction: +5 writes stock up, -5 writes it down.
-export function formatSignedQuantity(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
+// Docs 20 BR-14 + ADR-0011 (BE, issue #305): an adjustment is one whole carton, written off or restocked, so
+// its delta reads "−1 thùng (−120 cái)" — the units are the carton's `nominalQty`, left out when absent. A
+// direction this screen does not know is shown verbatim.
+export function formatAdjustmentDelta(adjustment: {
+  direction: string;
+  nominalQty?: number | null;
+}): string {
+  const sign =
+    adjustment.direction === STOCK_ADJUSTMENT_DIRECTION.WRITE_OFF
+      ? "−"
+      : adjustment.direction === STOCK_ADJUSTMENT_DIRECTION.RESTOCK
+        ? "+"
+        : null;
+  return sign
+    ? INVENTORY_LABELS.cartonWholeDelta(sign, adjustment.nominalQty ?? null)
+    : adjustment.direction;
 }
 
 // Use backend page metadata, never totals calculated from the current page.
@@ -66,37 +67,14 @@ export function selectWarehouseByCode(
   return directory.find((warehouse) => warehouse.code.trim().toUpperCase() === wanted) ?? null;
 }
 
-// Known alert kinds/statuses are localized; a newer backend code is shown verbatim.
-export function alertKindLabel(kind: string): string {
-  const known = STOCK_ALERT_KINDS.find((value) => value === kind);
-  return known ? STOCK_ALERT_KIND_LABELS[known] : kind;
-}
-
-export function alertStatusLabel(status: string): string {
-  const known = STOCK_ALERT_STATUSES.find((value) => value === status);
-  return known ? STOCK_ALERT_STATUS_LABELS[known] : status;
-}
-
-// A warehouse id from a link: the backend sends a UUID; the mock directory uses short codes. Only
-// letters, digits and hyphens ever reach the request — the backend still validates and scopes it.
-const LINK_WAREHOUSE_ID = /^[A-Za-z0-9-]{1,64}$/;
-
-type AlertKind = (typeof STOCK_ALERT_KINDS)[number];
-
 /**
- * Filters of `/admin/inventory/alerts?kind=…&warehouseId=…` (BE InventoryAlertMessages, the link of
- * an INVENTORY_ALERT notification). An unknown kind or malformed id is dropped, never sent to the
- * backend, and reported so the page can say the link was not fully understood.
+ * Dòng sổ có trạng thái tồn `status` ở phía trước hoặc sau (dòng đổi trạng thái khớp cả hai) — lọc trạng thái phía FE
+ * vì BE `GET /inventory/movements` không nhận tham số trạng thái; chỉ thấy các dòng của trang đã tải. `null` → giữ nguyên.
  */
-export function parseAlertLinkFilters(raw: { kind: string | null; warehouseId: string | null }): {
-  kind: AlertKind | null;
-  warehouseId: string | null;
-  rejected: boolean;
-} {
-  const kind = STOCK_ALERT_KINDS.find((value) => value === raw.kind) ?? null;
-  const warehouseId =
-    raw.warehouseId !== null && LINK_WAREHOUSE_ID.test(raw.warehouseId) ? raw.warehouseId : null;
-  const rejected =
-    (raw.kind !== null && kind === null) || (raw.warehouseId !== null && warehouseId === null);
-  return { kind, warehouseId, rejected };
+export function movementsWithStatus<T extends { status?: string | null; toStatus?: string | null }>(
+  rows: readonly T[],
+  status: string | null,
+): T[] {
+  if (status === null) return [...rows];
+  return rows.filter((row) => row.status === status || row.toStatus === status);
 }

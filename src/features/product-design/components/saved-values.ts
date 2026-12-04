@@ -1,0 +1,69 @@
+/**
+ * The values of a print configuration as text, one place for the read-only view and for the "Đang lưu: …" line under a
+ * field the person changed in the edit mode, so both say a value the same way.
+ */
+import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
+
+import type { ValueRow } from "./default-rows";
+import type { PrintDefaultsValues } from "./print-defaults";
+
+const TEXT = PRINT_CONFIG_SCREEN_LABELS;
+const RULES = TEXT.summary.rules;
+
+export type RuleField =
+  "minDpi" | "maxFileSizeMb" | "printColor" | "allowedFileFormats" | "allowedFontCodes";
+
+const RULE_FIELDS: readonly RuleField[] = [
+  "minDpi",
+  "maxFileSizeMb",
+  "printColor",
+  "allowedFileFormats",
+  "allowedFontCodes",
+];
+
+/** A file rule as text: "300 dpi", "50 MB", "Chỉ in đen", "PNG, JPG", "Mọi font". */
+export function ruleText(field: RuleField, v: PrintDefaultsValues): string {
+  switch (field) {
+    case "minDpi":
+      return TEXT.summary.dpi(v.minDpi);
+    case "maxFileSizeMb":
+      return TEXT.summary.megabytes(v.maxFileSizeMb);
+    case "printColor":
+      return TEXT.fileRules.printColors[v.printColor];
+    case "allowedFileFormats":
+      return v.allowedFileFormats.map((format) => TEXT.fileRules.formats[format]).join(", ");
+    case "allowedFontCodes":
+      return v.allowedFontCodes === null
+        ? TEXT.fileRules.fontsAll
+        : TEXT.summary.fontCount(v.allowedFontCodes.length);
+  }
+}
+
+/** The file rules as label / value rows for the read-only view. */
+export const ruleRows = (v: PrintDefaultsValues): ValueRow[] =>
+  RULE_FIELDS.map((field) => ({ label: RULES[field], value: ruleText(field, v) }));
+
+const sameList = (a: readonly string[] | null, b: readonly string[] | null) =>
+  a === null || b === null
+    ? a === b
+    : a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
+
+const isListField = (field: string): field is "allowedFileFormats" | "allowedFontCodes" =>
+  field === "allowedFileFormats" || field === "allowedFontCodes";
+
+/**
+ * "Đang lưu: …" for a field whose value in the form is not the stored one, else `undefined` (nothing to compare with:
+ * no stored configuration, or the field unchanged).
+ */
+export function savedHint(
+  field: RuleField,
+  current: Partial<PrintDefaultsValues>,
+  saved: PrintDefaultsValues | null,
+): string | undefined {
+  if (!saved) return undefined;
+  const unchanged = isListField(field)
+    ? sameList(current[field] ?? null, saved[field])
+    : current[field] === saved[field];
+  if (unchanged) return undefined;
+  return TEXT.savedValue(ruleText(field, saved));
+}

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { apiLoad, loadShipment, parcel, shipmentRow } from "./__fixtures__/load";
+import { apiLoad, loadShipment, parcel } from "./__fixtures__/load";
 import {
   findShipmentByCode,
+  isLabelLoaded,
   isShipmentComplete,
   loadedLabelCodes,
   missingParcels,
   reconcileLoad,
-  summarizeSelection,
 } from "./selectors";
 
 describe("reconcileLoad", () => {
@@ -48,29 +48,44 @@ describe("lô trên chuyến", () => {
     expect(findShipmentByCode(load, "SO-2-S1")?.shipmentId).toBe("shp-SO-2-S1");
     expect(findShipmentByCode(load, "NOPE")).toBeUndefined();
   });
-});
 
-describe("summarizeSelection — lô đã chọn để mở chuyến", () => {
-  it("cùng kho, hãng chung → dùng cho chuyến", () => {
-    const rows = [
-      shipmentRow({ carrierId: "c1" }),
-      shipmentRow({ shipmentId: "s2", carrierId: "c1" }),
-    ];
-    expect(summarizeSelection(rows)).toEqual({
-      warehouseId: "wh-hcm",
-      mixedWarehouses: false,
-      carrierId: "c1",
-      mixedCarriers: false,
-    });
+  it("kiện đang trên xe tra theo mã nhãn không phân biệt hoa thường; kiện chưa quét thì không", () => {
+    const load = apiLoad();
+    expect(isLabelLoaded(load, "pkg-so-1-1")).toBe(true);
+    expect(isLabelLoaded(load, "PKG-SO-2-1")).toBe(false);
+    expect(isLabelLoaded(load, "NOPE")).toBe(false);
   });
 
-  it("khác kho hoặc khác hãng được báo; chưa gán hãng thì không ép hãng", () => {
-    const mixed = summarizeSelection([
-      shipmentRow({ carrierId: "c1" }),
-      shipmentRow({ shipmentId: "s2", warehouseId: "wh-hn", carrierId: "c2" }),
-    ]);
-    expect(mixed).toMatchObject({ warehouseId: null, mixedWarehouses: true, mixedCarriers: true });
-    expect(summarizeSelection([shipmentRow()]).carrierId).toBeNull();
-    expect(summarizeSelection([])).toMatchObject({ warehouseId: null, mixedWarehouses: false });
+  it("quét theo LPN trên nhãn giao hàng cũng tính là đã lên xe (không phân biệt hoa thường); mã nhãn vẫn khớp", () => {
+    const load = apiLoad();
+    const withLpn = {
+      ...load,
+      shipments: [
+        loadShipment("LPN-S1", [
+          parcel("PKG-SO-9-1", true, { lpn: "LPN-20261117-000008" }),
+          parcel("PKG-SO-9-2", false, { lpn: "LPN-20261117-000009" }),
+        ]),
+      ],
+    };
+    expect(isLabelLoaded(withLpn, "LPN-20261117-000008")).toBe(true);
+    expect(isLabelLoaded(withLpn, "lpn-20261117-000008")).toBe(true);
+    expect(isLabelLoaded(withLpn, "PKG-SO-9-1")).toBe(true);
+    // LPN của kiện chưa lên xe không được tính
+    expect(isLabelLoaded(withLpn, "LPN-20261117-000009")).toBe(false);
+    expect(loadedLabelCodes(withLpn)).toEqual(["PKG-SO-9-1", "LPN-20261117-000008"]);
+  });
+
+  it("BE cũ không có lpn (hoặc lpn null) → chỉ khớp theo mã nhãn, không lỗi", () => {
+    const old = {
+      shipments: [
+        loadShipment("OLD-S1", [
+          parcel("PKG-SO-8-1", true),
+          parcel("PKG-SO-8-2", true, { lpn: null }),
+        ]),
+      ],
+    };
+    expect(isLabelLoaded(old, "PKG-SO-8-2")).toBe(true);
+    expect(isLabelLoaded(old, "LPN-20261117-000008")).toBe(false);
+    expect(loadedLabelCodes(old)).toEqual(["PKG-SO-8-1", "PKG-SO-8-2"]);
   });
 });

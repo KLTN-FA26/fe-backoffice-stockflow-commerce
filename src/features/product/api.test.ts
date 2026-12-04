@@ -21,14 +21,12 @@ const backendProduct = {
   productId: "11111111-1111-4111-8111-111111111111",
   code: "CHAIR-01",
   name: "Ghế",
-  nameEn: "Chair",
   slug: null,
   brandId: "33333333-3333-4333-8333-333333333333",
   brandName: "StockFlow",
   categoryId: null,
   shortDescription: null,
   description: null,
-  descriptionEn: null,
   taxClass: "STANDARD",
   kind: "CUSTOMIZABLE",
   status: "DRAFT",
@@ -172,14 +170,11 @@ describe("product API contract", () => {
     const saved = await updateProduct({
       id: backendProduct.productId,
       name: "Ghế",
-      nameEn: "Chair",
       categoryId: "44444444-4444-4444-8444-444444444444",
       brandId: backendProduct.brandId,
       shortDescription: "",
       description: "",
-      descriptionEn: "",
       taxClass: "STANDARD",
-      kind: "STANDARD",
       version: 3,
     });
 
@@ -196,7 +191,7 @@ describe("product API contract", () => {
         ...backendProduct,
         status: "DISCONTINUED",
         version: 4,
-        warnings: ["OPEN_PURCHASE_ORDER_LINES"],
+        warnings: ["OPEN_PRODUCTION_ORDER_LINES"],
         openReferences: [],
         openReferencesTruncated: false,
       },
@@ -213,7 +208,7 @@ describe("product API contract", () => {
       version: 3,
     });
     expect(result.product.status).toBe("Discontinued");
-    expect(result.warnings).toEqual(["OPEN_PURCHASE_ORDER_LINES"]);
+    expect(result.warnings).toEqual(["OPEN_PRODUCTION_ORDER_LINES"]);
   });
 
   it("refuses to discontinue without a reason or over the BE 500-character limit", async () => {

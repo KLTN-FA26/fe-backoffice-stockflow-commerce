@@ -1,198 +1,68 @@
-/**
- * Order — zod schemas + BR traceability.
- *
- * Hai lớp, KHÔNG trộn (api-conventions §3.1), mỗi lớp một file (giới hạn 200 dòng / file):
- * - DTO (`*DtoSchema`, file này): hình dạng BE trả về (`OrderResponse.java`). Parse MỘT lần ở `api.ts`.
- * - Model FE (`orderSchema`, `model-schemas.ts`): kiểu UI đọc, sau khi map status BE → FE.
- * - Lịch sử đơn (`history-schemas.ts`); input form gửi đi: giữ / gỡ giữ / giao thất bại / đóng phần còn
- *   lại / giao một phần / hình thức giao (`input-schemas.ts`), huỷ + duyệt công nợ (`action-schemas.ts`),
- *   release (`release-schemas.ts`). Credit hold: `credit-hold-schemas.ts`. Lệnh sản xuất: `production-schemas.ts`.
- */
-
 import { z } from "zod";
 
 import {
-  ORDER_BALANCE_POLICIES,
-  ORDER_DELIVERY_FAILURE_REASONS,
-  ORDER_HOLD_REASONS,
-  ORDER_SHIPMENT_STATUSES,
-} from "@/constants/labels-order";
-import {
-  ORDER_PAYMENT_STATUS_UNKNOWN,
-  ORDER_PAYMENT_STATUSES,
-  ORDER_PAYMENT_TERMS,
-} from "@/constants/orders";
-import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
-
+  openOrderSupplementSchema,
+  orderAmendmentSchema,
+} from "@/lib/domain/order-amendment-schema";
+import { omittedOrNull } from "@/lib/validation/primitives";
 import { uuid } from "@/lib/validation/primitives";
 
 import { orderReleaseFactsShape } from "./delivery-mode-schemas";
+import {
+  currencyCode,
+  orderAddressDtoSchema,
+  orderBalancePolicyDtoSchema,
+  orderDeliveryFailureReasonDtoSchema,
+  orderHoldReasonDtoSchema,
+  orderPaymentTermDtoSchema,
+  orderStatusDtoSchema,
+} from "./order-base-schemas";
+import {
+  orderCancellationDtoSchema,
+  orderFeeDtoSchema,
+  orderLineDtoSchema,
+  orderShipmentDtoSchema,
+  settlementReadinessDtoSchema,
+} from "./order-parts-schemas";
+import { releaseReadinessDtoSchema } from "./release-readiness-schemas";
 
-/* ── DTO (BE wire) ───────────────────────────────────────────────────── */
-
-/**
- * BE `OrderResponse.currency` — mã ISO 4217 bất kỳ (không chỉ VND/USD). Chỉ kiểm định dạng
- * để một mã lạ không làm hỏng cả trang danh sách; hiển thị qua `formatMoney`.
- */
-export const currencyCode = z.string().regex(/^[A-Z]{3}$/, "Mã tiền tệ không hợp lệ");
-
-/**
- * Enum BE dễ mở rộng (cùng tinh thần `deliveryStatus` của PO): chuỗi ngoài `values` → `fallback`
- * thay vì làm hỏng cả response. Khác `.catch()`: chỉ nhận CHUỖI — vắng key / null / sai kiểu ở
- * field bắt buộc vẫn fail (đó là bug hợp đồng, không phải giá trị mới). Field cho phép null thì
- * nối `.nullish()`.
- */
-function tolerantEnum<const T extends readonly [string, ...string[]], const F>(
-  values: T,
-  fallback: F,
-) {
-  return z.union([z.enum(values), z.string().transform((): F => fallback)]);
-}
-
-/**
- * BE `order/api/OrderStatus.java` — đúng 19 giá trị (BE PR #133: bỏ IN_FULFILMENT / PAID, thêm PICKING,
- * PACKED, PARTIALLY_FULFILLED, DELIVERY_FAILED, RETURN_REQUESTED, REFUNDED, PARTIALLY_REFUNDED, CLOSED).
- * Đây là tập giá trị ĐƯỢC GỬI lên BE (lọc `status=`) — không bao giờ chứa `UNKNOWN`.
- */
-export const BACKEND_ORDER_STATUSES = [
-  "DRAFT",
-  "PENDING_PAYMENT",
-  "CONFIRMED",
-  "IN_PRODUCTION",
-  "READY_TO_FULFILL",
-  "PICKING",
-  "PARTIALLY_FULFILLED",
-  "PACKED",
-  "ON_HOLD",
-  "SHIPPED",
-  "DELIVERY_FAILED",
-  "DELIVERED",
-  "RETURN_REQUESTED",
-  "RETURNED",
-  "REFUNDED",
-  "PARTIALLY_REFUNDED",
-  "COMPLETED",
-  "CANCELLED",
-  "CLOSED",
-] as const;
-
-/**
- * Trạng thái đọc từ BE: mã đã biết, hoặc `UNKNOWN` cho chuỗi lạ — trạng thái BE thêm sau, hoặc mã đã
- * bị bỏ (IN_FULFILMENT / PAID) mà BE cũ còn trả. Thiếu / null / không phải chuỗi → parse fail.
- */
-export const orderStatusDtoSchema = tolerantEnum(BACKEND_ORDER_STATUSES, ORDER_STATUS_UNKNOWN);
-
-/** BE `HoldReason` — lý do lạ → `UNKNOWN` (không cho gỡ giữ, xem lifecycle). */
-export const orderHoldReasonDtoSchema = tolerantEnum(ORDER_HOLD_REASONS, ORDER_STATUS_UNKNOWN);
-
-/** BE `DeliveryFailureReason` — lý do lạ → `UNKNOWN`. */
-export const orderDeliveryFailureReasonDtoSchema = tolerantEnum(
-  ORDER_DELIVERY_FAILURE_REASONS,
-  ORDER_STATUS_UNKNOWN,
-);
-
-/** BE `OrderShipmentStatus` — trạng thái lô lạ → `UNKNOWN`. */
-export const orderShipmentStatusDtoSchema = tolerantEnum(
-  ORDER_SHIPMENT_STATUSES,
-  ORDER_STATUS_UNKNOWN,
-);
-
-/** BE `PaymentStatus` — giá trị lạ → `UNKNOWN` (hiển thị "Không rõ"). */
-export const orderPaymentStatusDtoSchema = tolerantEnum(
-  ORDER_PAYMENT_STATUSES,
-  ORDER_PAYMENT_STATUS_UNKNOWN,
-);
-
-/** BE `PaymentTerm` — phương thức lạ → null ("chưa rõ phương thức"), KHÔNG thành lựa chọn mới. */
-export const orderPaymentTermDtoSchema = tolerantEnum(ORDER_PAYMENT_TERMS, null);
-
-/**
- * BE `BalancePolicy` — cách thu phần còn lại của đơn cọc (BE PR #150: thêm ON_CREDIT). Tolerant: giá trị
- * lạ → "UNKNOWN" (hiện "Không rõ"), không làm hỏng cả trang.
- */
-export const orderBalancePolicyDtoSchema = z
-  .enum([...ORDER_BALANCE_POLICIES, "UNKNOWN"])
-  .catch("UNKNOWN");
-
-/**
- * Field có thể null dùng `.nullish()` (cho phép vắng key): BE bật Jackson
- * `default-property-inclusion: non_null` (application.yml) nên field null bị BỎ HẲN khỏi JSON
- * (vd đơn guest không có key `customerId`). Chỉ cho null mà bắt buộc có key → parse fail.
- */
-
-/** BE `OrderResponse.Address` — mọi field có thể vắng (đơn guest/địa chỉ thiếu). */
-export const orderAddressDtoSchema = z.object({
-  recipientName: z.string().nullish(),
-  phone: z.string().nullish(),
-  line1: z.string().nullish(),
-  line2: z.string().nullish(),
-  wardCode: z.string().nullish(),
-  wardName: z.string().nullish(),
-  provinceCode: z.string().nullish(),
-  provinceName: z.string().nullish(),
-  countryCode: z.string().nullish(),
-  postalCode: z.string().nullish(),
-});
-
-/** BE `OrderResponse.Line` — tiền là BigDecimal, JSON ra number. */
-export const orderLineDtoSchema = z.object({
-  lineId: z.string(),
-  sku: z.string(),
-  quantity: z.number().int(),
-  unitPrice: z.number(),
-  lineTotal: z.number(),
-  reservationIds: z.array(z.string()).default([]),
-  designSnapshotId: z.string().nullish(),
-  designChecksum: z.string().nullish(),
-  /** Số đơn vị nằm trong lô còn ở hãng vận chuyển / khách (BE PR #133, omit khi null). */
-  shippedQuantity: z.number().int().nullish(),
-  /** Số đơn vị ở các lô đã giao. */
-  deliveredQuantity: z.number().int().nullish(),
-  /** Số đơn vị đã đóng ở đơn giao một phần — sẽ không được giao. */
-  cancelledQuantity: z.number().int().nullish(),
-});
-
-/** BE `OrderResponse.ShipmentLine`. */
-export const orderShipmentLineDtoSchema = z.object({
-  lineId: z.string(),
-  quantity: z.number().int(),
-});
-
-/** BE `OrderResponse.Shipment` — lô giao của đơn (split shipments, G4-Q3). */
-export const orderShipmentDtoSchema = z.object({
-  shipmentId: z.string(),
-  status: orderShipmentStatusDtoSchema,
-  /** Giá trị hàng của lô theo giá đơn. */
-  amount: z.number().nullish(),
-  /** Số tiền giao lô này đã ghi nhận công nợ (đơn công nợ). */
-  billedAmount: z.number().nullish(),
-  handedOverAt: z.string().nullish(),
-  outcomeAt: z.string().nullish(),
-  failureReason: orderDeliveryFailureReasonDtoSchema.nullish(),
-  lines: z.array(orderShipmentLineDtoSchema).nullish(),
-  /** Tiền hãng vận chuyển thu khi giao lô (đơn cọc ON_DELIVERY), chốt lúc bàn giao. */
-  codAmount: z.number().nullish(),
-});
-
-/**
- * BE `OrderResponse.Cancellation` — có khi đơn CANCELLED. `reason` = "CODE" hoặc "CODE: ghi chú";
- * fee* chỉ có khi huỷ giữ khoản thoả thuận (decision Q2); `feeDetail` chỉ nhân viên đọc.
- */
-export const orderCancellationDtoSchema = z.object({
-  reasonCode: z.string().nullish(),
-  reason: z.string().nullish(),
-  retainedAmount: z.number().nullish(),
-  feeReason: z.string().nullish(),
-  feeDetail: z.string().nullish(),
-  feeAmount: z.number().nullish(),
-});
+export {
+  currencyCode,
+  BACKEND_ORDER_STATUSES,
+  orderStatusDtoSchema,
+  orderHoldReasonDtoSchema,
+  orderDeliveryFailureReasonDtoSchema,
+  orderShipmentStatusDtoSchema,
+  orderPaymentStatusDtoSchema,
+  orderPaymentTermDtoSchema,
+  orderBalancePolicyDtoSchema,
+  orderAddressDtoSchema,
+} from "./order-base-schemas";
+export {
+  orderLineDtoSchema,
+  orderShipmentLineDtoSchema,
+  orderShipmentDtoSchema,
+  settlementReadinessDtoSchema,
+  orderFeeDtoSchema,
+  orderCancellationDtoSchema,
+} from "./order-parts-schemas";
 
 export const orderDtoSchema = z.object({
+  amendments: z.array(orderAmendmentSchema).default([]),
+  signingInstallmentsPaid: omittedOrNull(z.boolean()).optional(),
+  openSupplement: openOrderSupplementSchema.nullish(),
   orderId: z.string(),
   orderNumber: z.string(),
   customerId: z.string().nullish(),
+  /** Tên + mã khách BE kèm sẵn ở danh sách / chi tiết đơn nội bộ (BE-15). */
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
+  /** R5-7 (optional): the quote the order was converted from. */
+  sourceQuoteId: z.string().nullish(),
+  sourceQuoteNumber: z.string().nullish(),
   status: orderStatusDtoSchema,
-  totalAmount: z.number(),
+  /** null / vắng khi người đọc không xem tiền của đơn (BE: không có payment-installments:READ — Kho, Điều phối SX). */
+  totalAmount: z.number().nullish(),
   currency: currencyCode,
   lines: z.array(orderLineDtoSchema),
   placedAt: z.string(),
@@ -209,10 +79,25 @@ export const orderDtoSchema = z.object({
   paymentTerm: orderPaymentTermDtoSchema.nullish(),
   /** Kho xuất — null tới khi release (SCRUM-423). */
   warehouseId: z.string().nullish(),
-  releasedAt: z.string().nullish(),
+  /** Mã + tên kho xuất BE kèm cạnh id (issue #286) — người không có quyền đọc kho vẫn thấy tên. */
+  warehouseCode: z.string().nullish(),
+  warehouseName: z.string().nullish(),
+  /** Soát luồng L1: kho Sale đã chọn (`PUT /orders/{id}/shipping-warehouse`) — khác kho đã release ở trên. */
+  shippingWarehouseId: z.string().nullish(),
+  shippingWarehouseCode: z.string().nullish(),
+  shippingWarehouseName: z.string().nullish(),
+  /** Soát luồng L2: kho xuất kho được lúc này không (chỉ chi tiết đơn của nhân viên). */
+  releaseReadiness: releaseReadinessDtoSchema.nullish(),
+  /**
+   * Audit bo-17 (BE PR #497): đã thu / còn phải thu / quá hạn của các đợt — chỉ có ở dòng `GET /orders`, cho người đọc
+   * được đợt (`payment-installments:READ`). null = đơn chưa có đợt (chưa ký hợp đồng) hoặc không được đọc; vắng = BE cũ.
+   */
   paidAmount: z.number().nullish(),
-  paidInFullAt: z.string().nullish(),
-  paymentStatus: orderPaymentStatusDtoSchema.nullish(),
+  outstandingAmount: z.number().nullish(),
+  overdueAmount: z.number().nullish(),
+  /** D50: dòng `GET /orders` — công ty chịu một khoản phí của đơn (huy hiệu + bộ lọc). */
+  feeBorneByCompany: z.boolean().nullish(),
+  releasedAt: z.string().nullish(),
   creditTermDays: z.number().int().nullish(),
   balancePolicy: orderBalancePolicyDtoSchema.nullish(),
   cancellation: orderCancellationDtoSchema.nullish(),
@@ -226,22 +111,33 @@ export const orderDtoSchema = z.object({
   /** Staff: ghi chú lúc giữ. */
   holdNote: z.string().nullish(),
   packedAt: z.string().nullish(),
+  /** Thùng giao đầu tiên được dán nhãn (BE PR #317, WF4 BE-8; docs 08 BR-04): từ đó đơn không huỷ, không đổi địa chỉ giao. */
+  firstLabeledAt: z.string().nullish(),
+  /** Thùng đầu tiên của đơn đã quét lên xe (BE `loadingStarted`): từ đó đơn không huỷ, không đổi địa chỉ giao (409 ORDER_ALREADY_LOADING). */
+  loadingStarted: z.boolean().optional().default(false),
   shippedAt: z.string().nullish(),
   deliveredAt: z.string().nullish(),
   deliveryFailureReason: orderDeliveryFailureReasonDtoSchema.nullish(),
   completedAt: z.string().nullish(),
   closedAt: z.string().nullish(),
-  // ── Tiền của đơn giao một phần
-  /** Các lô giao đã ghi công nợ (đơn công nợ). */
-  billedAmount: z.number().nullish(),
+  /** WF-05 F-1: lúc tiền hoàn của đơn đã chi xong (mốc đếm ngày đóng của nhánh hoàn tiền). */
+  refundedAt: z.string().nullish(),
+  /** WF-05 F-1 (BE-34): khối điều kiện hoàn tất / đóng do BE tính; null / vắng trước khi giao gì (hoặc BE cũ). */
+  settlementReadiness: settlementReadinessDtoSchema.nullish(),
+  /** WF-05 Q-12: phiên bản khoá lạc quan của đơn (danh sách, chi tiết, câu trả của lệnh ghi); vắng ở BE cũ. */
+  version: z.number().int().nullish(),
+  // ── Tiền của đơn giao một phần. Đã thu / còn nợ / công nợ / COD BE bỏ khỏi đơn (4B-10): đọc từ các đợt (BO-08)
   /** Tổng trừ số đơn vị đã đóng ở đơn giao một phần. */
   effectiveTotal: z.number().nullish(),
-  /** Khách còn nợ (effectiveTotal − paidAmount, không âm). */
-  amountDue: z.number().nullish(),
   /** Phải trả trước khi hàng rời kho (G3-Q4): > 0 thì bàn giao bị từ chối. */
   amountDueBeforeHandover: z.number().nullish(),
-  /** Hãng vận chuyển thu khi giao (đơn cọc ON_DELIVERY), 0 với đơn khác. */
-  amountDueOnDelivery: z.number().nullish(),
+  // ── Thuế + dòng phí (4B-3): totalAmount = netAmount + taxAmount
+  /** Tổng trước thuế — hàng + dòng phí. */
+  netAmount: z.number().nullish(),
+  /** VAT của mọi dòng hàng + dòng phí (0 với đơn không VAT). */
+  taxAmount: z.number().nullish(),
+  /** Dòng phí: phí khuôn mỗi SKU làm lần đầu, phí vận chuyển. */
+  fees: z.array(orderFeeDtoSchema).nullish(),
   /** BE luôn gửi danh sách (rỗng khi chưa chia lô); nullish để dòng danh sách / BE cũ vẫn parse. */
   shipments: z.array(orderShipmentDtoSchema).nullish(),
   /**

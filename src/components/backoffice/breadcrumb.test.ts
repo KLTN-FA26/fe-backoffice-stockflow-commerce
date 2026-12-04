@@ -1,16 +1,59 @@
 import { describe, expect, it } from "vitest";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, WORKSPACE_PATHS } from "@/constants";
+import { CYCLE_COUNT_LABELS } from "@/constants/cycle-count";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
+import { QUARANTINE_LABELS } from "@/constants/quarantine";
 
 import { buildBreadcrumbItems } from "./BackofficeShell";
 
 describe("buildBreadcrumbItems", () => {
-  it('trang của một kho: "Kho & bản đồ / <kho ⇅> / <trang>" theo prefix trên URL', () => {
+  it("cất hàng trong tab theo kho: danh sách, màn cất một thùng (id → LPN, tên trang là link về danh sách)", () => {
+    const labelFor = (id: string) => (id === "t-1" ? "LPN-1" : undefined);
+    const list = buildBreadcrumbItems(
+      ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.putaway),
+    );
+    expect(list.map((item) => item.label)).toEqual(["Trang quản trị", "Kho", "BD", "Cất hàng"]);
+    expect(list.at(-1)?.href).toBeUndefined();
+    const detail = buildBreadcrumbItems(
+      ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.putawayTask("t-1")),
+      () => true,
+      labelFor,
+    );
+    expect(detail.map((item) => item.label)).toEqual([
+      "Trang quản trị",
+      "Kho",
+      "BD",
+      "Cất hàng",
+      "LPN-1",
+    ]);
+    expect(detail[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
+  });
+
+  it("chuyến cất hàng là trang con của Cất hàng: chuyến của tôi, chuyến theo id (id → nhãn)", () => {
+    const labels = (path: string, labelFor?: (id: string) => string | undefined) =>
+      buildBreadcrumbItems(path, () => true, labelFor).map((item) => item.label);
+    const mine = ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.myTrip);
+    expect(labels(mine, (id) => (id === "trip" ? "Chuyến của tôi" : undefined))).toEqual([
+      "Trang quản trị",
+      "Kho",
+      "BD",
+      "Cất hàng",
+      "Chuyến của tôi",
+    ]);
+    expect(buildBreadcrumbItems(mine)[3]?.href).toBe("/admin/warehouse-map/BD/putaway");
+    expect(
+      labels(ADMIN_ROUTES.warehouseMap.page("BD", WORKSPACE_PATHS.trip("x")), (id) =>
+        id === "x" ? "Chuyến cất hàng" : undefined,
+      ),
+    ).toEqual(["Trang quản trị", "Kho", "BD", "Cất hàng", "Chuyến cất hàng"]);
+  });
+
+  it('trang của một kho: "Kho / <kho ⇅> / <trang>" theo prefix trên URL', () => {
     const items = buildBreadcrumbItems(ADMIN_ROUTES.warehouseMap.slotting("BD"));
     expect(items.map((item) => item.label)).toEqual([
-      "Back-office",
-      "Kho & bản đồ",
+      "Trang quản trị",
+      "Kho",
       "BD",
       "Gợi ý vị trí",
     ]);
@@ -19,25 +62,26 @@ describe("buildBreadcrumbItems", () => {
     expect(items[2]?.render).toBeDefined();
   });
 
+  it("route /admin chưa có mục menu → rơi về trang chủ (Việc của bạn), rồi đoạn cuối URL", () => {
+    expect(buildBreadcrumbItems("/admin/not-a-screen")).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: "Việc của bạn", href: "/admin" },
+      { label: "not-a-screen" },
+    ]);
+  });
+
   it("đăng ký route Inventory trong điều hướng back-office", () => {
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.overview)).toEqual([
-      { label: "Back-office", href: "/admin" },
+      { label: "Trang quản trị", href: "/admin" },
       { label: INVENTORY_LABELS.overviewTitle, href: undefined },
     ]);
   });
 
-  it("đích deep link cảnh báo tồn là mục menu riêng, không rơi về Tổng quan tồn kho", () => {
-    expect(buildBreadcrumbItems(INVENTORY_ROUTES.alerts)).toEqual([
-      { label: "Back-office", href: "/admin" },
-      { label: INVENTORY_LABELS.alertListTitle, href: undefined },
-    ]);
-  });
-
   it("trang sửa hiện '… / <mã> / Chỉnh sửa', không hiện chữ 'edit'", () => {
-    expect(buildBreadcrumbItems("/admin/suppliers/SUP-001/edit")).toEqual([
-      { label: "Back-office", href: "/admin" },
-      { label: "Nhà cung cấp", href: "/admin/suppliers" },
-      { label: "SUP-001", href: "/admin/suppliers/SUP-001" },
+    expect(buildBreadcrumbItems("/admin/customers/CUS-001/edit")).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: "Khách hàng", href: "/admin/customers" },
+      { label: "CUS-001", href: "/admin/customers/CUS-001" },
       { label: "Chỉnh sửa" },
     ]);
   });
@@ -48,8 +92,8 @@ describe("buildBreadcrumbItems", () => {
       { label: "LOAD-2026-0001", href: "/admin/loads/LOAD-2026-0001" },
       { label: "Biên bản bàn giao" },
     ]);
-    expect(buildBreadcrumbItems("/admin/transfers/create").at(-1)).toEqual({
-      label: "Tạo lệnh chuyển kho",
+    expect(buildBreadcrumbItems("/admin/products/create").at(-1)).toEqual({
+      label: "Tạo sản phẩm",
     });
   });
 
@@ -66,35 +110,35 @@ describe("buildBreadcrumbItems", () => {
   });
 
   it("trang chi tiết và trang tạo giữ nguyên như cũ", () => {
-    expect(buildBreadcrumbItems("/admin/suppliers/SUP-001").at(-1)).toEqual({ label: "SUP-001" });
-    expect(buildBreadcrumbItems("/admin/suppliers/create").at(-1)).toEqual({
-      label: "Tạo nhà cung cấp",
+    expect(buildBreadcrumbItems("/admin/customers/CUS-001").at(-1)).toEqual({ label: "CUS-001" });
+    expect(buildBreadcrumbItems("/admin/customers/create").at(-1)).toEqual({
+      label: "Tạo khách hàng",
     });
   });
 
   it("thiếu quyền vào menu → breadcrumb chỉ hiện chữ, không có link tới trang bị chặn", () => {
-    const items = buildBreadcrumbItems("/admin/suppliers/SUP-001/edit", () => false);
+    const items = buildBreadcrumbItems("/admin/customers/CUS-001/edit", () => false);
     expect(items.slice(1)).toEqual([
-      { label: "Nhà cung cấp", href: undefined },
-      { label: "SUP-001", href: undefined },
+      { label: "Khách hàng", href: undefined },
+      { label: "CUS-001", href: undefined },
       { label: "Chỉnh sửa" },
     ]);
   });
 
-  it("có nhãn đăng ký cho id (vd UUID → mã NCC) thì hiện nhãn thay vì id", () => {
+  it("có nhãn đăng ký cho id (vd UUID → mã khách hàng) thì hiện nhãn thay vì id", () => {
     const uuid = "d0000001-0000-4000-8000-000000000002";
-    const labelFor = (id: string) => (id === uuid ? "SUP-002" : undefined);
+    const labelFor = (id: string) => (id === uuid ? "CUS-002" : undefined);
 
-    expect(buildBreadcrumbItems(`/admin/suppliers/${uuid}`, () => true, labelFor).at(-1)).toEqual({
-      label: "SUP-002",
+    expect(buildBreadcrumbItems(`/admin/customers/${uuid}`, () => true, labelFor).at(-1)).toEqual({
+      label: "CUS-002",
     });
     expect(
-      buildBreadcrumbItems(`/admin/suppliers/${uuid}/edit`, () => true, labelFor).slice(2),
-    ).toEqual([{ label: "SUP-002", href: `/admin/suppliers/${uuid}` }, { label: "Chỉnh sửa" }]);
+      buildBreadcrumbItems(`/admin/customers/${uuid}/edit`, () => true, labelFor).slice(2),
+    ).toEqual([{ label: "CUS-002", href: `/admin/customers/${uuid}` }, { label: "Chỉnh sửa" }]);
   });
 
   it("điều chỉnh tồn: danh sách, trang tạo và chi tiết đều nằm dưới menu Điều chỉnh tồn", () => {
-    const root = { label: "Back-office", href: "/admin" };
+    const root = { label: "Trang quản trị", href: "/admin" };
     const parent = { label: "Điều chỉnh tồn", href: INVENTORY_ROUTES.adjustments };
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.adjustments)).toEqual([
       root,
@@ -106,18 +150,92 @@ describe("buildBreadcrumbItems", () => {
       { label: INVENTORY_LABELS.createAdjustment },
     ]);
     const id = "d0000001-0000-4000-8000-000000000009";
+    // Trang chưa gắn nhãn: UUID trên URL không lên UI (backoffice-erp-ui B17b) — chữ chung "Chi tiết"
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.adjustment(id))).toEqual([
       root,
       parent,
-      { label: id },
+      { label: "Chi tiết" },
+    ]);
+  });
+
+  it("kiểm kê trong tab theo kho: danh sách và chi tiết phiếu nằm dưới trang Kiểm kê của kho", () => {
+    const labels = (path: string) => buildBreadcrumbItems(path).map((item) => item.label);
+    expect(labels(ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.cycleCounts))).toEqual([
+      "Trang quản trị",
+      "Kho",
+      "HCM",
+      CYCLE_COUNT_LABELS.title,
+    ]);
+    const id = "d0000001-0000-4000-8000-00000000000a";
+    const detail = buildBreadcrumbItems(
+      ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.cycleCount(id)),
+    );
+    expect(detail.map((item) => item.label)).toEqual([
+      "Trang quản trị",
+      "Kho",
+      "HCM",
+      CYCLE_COUNT_LABELS.title,
+      id,
+    ]);
+    expect(detail[3]?.href).toBe("/admin/warehouse-map/HCM/cycle-counts");
+  });
+
+  it("cách ly thùng có breadcrumb riêng, không lẫn với Điều chỉnh tồn", () => {
+    expect(buildBreadcrumbItems(INVENTORY_ROUTES.quarantine)).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: QUARANTINE_LABELS.title, href: undefined },
+    ]);
+  });
+
+  it("trang biến thể: mã sản phẩm là link về sản phẩm, rồi SKU của biến thể", () => {
+    const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
+    expect(
+      buildBreadcrumbItems(
+        ADMIN_ROUTES.products.variant("p-1", "v-1"),
+        () => true,
+        (id) => labels[id],
+      ),
+    ).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: "Sản phẩm & SKU", href: ADMIN_ROUTES.products.list },
+      { label: "LYG12-UI2", href: ADMIN_ROUTES.products.detail("p-1") },
+      { label: "LYG12-UI2-12OZ", href: undefined },
+    ]);
+  });
+
+  it("cấu hình in của một biến thể: mã sản phẩm và SKU là link về trang của chúng, rồi tên trang", () => {
+    const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
+    expect(
+      buildBreadcrumbItems(
+        ADMIN_ROUTES.products.printConfig("p-1", "v-1"),
+        () => true,
+        (id) => labels[id],
+      ),
+    ).toEqual([
+      { label: "Trang quản trị", href: "/admin" },
+      { label: "Sản phẩm & SKU", href: ADMIN_ROUTES.products.list },
+      { label: "LYG12-UI2", href: ADMIN_ROUTES.products.detail("p-1") },
+      { label: "LYG12-UI2-12OZ", href: ADMIN_ROUTES.products.variant("p-1", "v-1") },
+      { label: "Cấu hình in" },
     ]);
   });
 
   it("lịch sử biến động có breadcrumb riêng, không lẫn với Di chuyển nội bộ", () => {
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.movements)).toEqual([
-      { label: "Back-office", href: "/admin" },
+      { label: "Trang quản trị", href: "/admin" },
       { label: "Lịch sử biến động", href: undefined },
     ]);
-    expect(buildBreadcrumbItems("/admin/moves").at(-1)?.label).toBe("Di chuyển nội bộ");
+    expect(
+      buildBreadcrumbItems(ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.moves)).at(-1)
+        ?.label,
+    ).toBe("Di chuyển nội bộ");
+  });
+
+  it("đoạn URL là mã người đọc được (không phải UUID) vẫn hiện nguyên — chỉ UUID mới thành 'Chi tiết'", () => {
+    const labels = (path: string) => buildBreadcrumbItems(path).map((item) => item.label);
+    expect(labels(INVENTORY_ROUTES.adjustment("ADJ-2026-0001")).at(-1)).toBe("ADJ-2026-0001");
+    expect(labels(INVENTORY_ROUTES.adjustment("2b7923f8-d631-6342-dead-7f4a5f3a0bcb")).at(-1)).toBe(
+      "Chi tiết",
+    );
   });
 });

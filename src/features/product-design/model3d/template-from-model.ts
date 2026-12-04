@@ -1,0 +1,110 @@
+// Ported from stockflow-storefront src/features/product-design/engine/model3d/template-from-model.ts
+import { MODEL3D_TEMPLATE_LABELS } from "@/constants/labels-model3d";
+import { PRINT_TEMPLATE_DEFAULTS } from "@/constants/numbers";
+
+import { cupSector, isCylindricalCup, trimBoundsOf } from "./cup-sector";
+import { BAG_CODES, round2 } from "./measure-types";
+
+import type {
+  BagModel,
+  CupModel,
+  CustomizationTemplate,
+  PrintArea,
+  PrintAreaCode,
+} from "./model-types";
+
+/** What a measured model cannot tell: the file rules (spec 2026-11-13 print-config §6). No margins (owner decision 2026-12-01). */
+export type TemplateDefaults = {
+  minDpi: number;
+  allowedFileFormats: string[];
+  maxFileSizeMb: number;
+  printColor: CustomizationTemplate["printColor"];
+};
+
+/**
+ * The figures the design mock uses (B34: 300 dpi, PNG/JPG, 50 MB). Real values come from the
+ * printer; the convention document leaves them open.
+ */
+export const DEFAULT_TEMPLATE_DEFAULTS: TemplateDefaults = {
+  minDpi: PRINT_TEMPLATE_DEFAULTS.minDpi,
+  allowedFileFormats: ["image/png", "image/jpeg"],
+  maxFileSizeMb: PRINT_TEMPLATE_DEFAULTS.maxFileSizeMb,
+  printColor: PRINT_TEMPLATE_DEFAULTS.printColor,
+};
+
+const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
+
+function cupArea(model: CupModel): PrintArea {
+  const base = {
+    code: "BODY" as const,
+    name: MODEL3D_TEMPLATE_LABELS.cupBody,
+    xMm: 0,
+    yMm: 0,
+    uvMapping: { meshPart: "body" },
+  };
+  const sector = isCylindricalCup(model) ? null : cupSector(model);
+  const shape: PrintArea["shape"] = sector
+    ? {
+        type: "annular-sector",
+        innerRadiusMm: round2(sector.trimInnerMm),
+        outerRadiusMm: round2(sector.trimOuterMm),
+        sweepRad: round5(sector.sweepRad),
+      }
+    : { type: "rect" };
+  // The box is the band's own bounding box (BE `CupGeometry.box`): the surface's `areaBounds`.
+  const trim = trimBoundsOf(model);
+  return {
+    ...base,
+    widthMm: round2(trim.width),
+    heightMm: round2(trim.height),
+    shape,
+  };
+}
+
+function bagAreas(
+  model: BagModel,
+  printMeshes: readonly { printAreaCode: PrintAreaCode }[],
+): PrintArea[] {
+  const present = new Set(printMeshes.map((mesh) => mesh.printAreaCode));
+  const printableMm = model.heightMm - model.topFoldMm - model.bottomMarginMm;
+  return BAG_CODES.filter((code) => present.has(code)).map((code) => ({
+    code,
+    name: MODEL3D_TEMPLATE_LABELS.faces[code],
+    xMm: 0,
+    yMm: 0,
+    widthMm: code === "FRONT" || code === "BACK" ? model.widthMm : model.gussetMm,
+    heightMm: printableMm,
+    shape: { type: "rect" as const },
+    uvMapping: { meshPart: code.toLowerCase() },
+  }));
+}
+
+/**
+ * A full template (print areas, file rules) for a measured model, so the page can draw
+ * the 2D mould and drive the viewer before any back-office screen exists. A cup gets its one
+ * `BODY` area, derived from the measured numbers the way the engine derives it; a bag gets a rect
+ * for each face the file has (`printMeshes`). The result passes `customizationTemplateSchema`.
+ */
+export function templateFromModel(
+  model: CupModel | BagModel,
+  printMeshes: readonly { printAreaCode: PrintAreaCode }[],
+  defaults: Partial<TemplateDefaults> = {},
+): CustomizationTemplate {
+  const rules = { ...DEFAULT_TEMPLATE_DEFAULTS, ...defaults };
+  const printAreas =
+    model.kind === "parametric-cup" ? [cupArea(model)] : bagAreas(model, printMeshes);
+  if (printAreas.length === 0) throw new Error("A bag template needs at least one printed face");
+  return {
+    templateId: "tpl-model-check",
+    code: "MODEL-CHECK",
+    name: MODEL3D_TEMPLATE_LABELS.templateName,
+    sku: "MODEL-CHECK",
+    minDpi: rules.minDpi,
+    allowedFileFormats: [...rules.allowedFileFormats],
+    maxFileSizeMb: rules.maxFileSizeMb,
+    printColor: rules.printColor,
+    allowedFontCodes: null,
+    model,
+    printAreas,
+  };
+}

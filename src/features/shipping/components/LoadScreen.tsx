@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 
-import { ADMIN_ROUTES, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, LOAD_STATUS, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
-import { isFtlLoad } from "@/features/shipping/ftl-selectors";
-import { allowedLoadActions, hasLoadAction } from "@/features/shipping/lifecycle";
+import { shippingErrorMessage } from "@/features/shipping/errors";
+import { usePrintDocumentPack } from "@/features/shipping/handover-docs-mutations";
+import { allowedLoadActions } from "@/features/shipping/lifecycle";
 import { useLoad } from "@/features/shipping/queries";
+import { BackToOrderList } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { FtlLoadCards } from "./ftl/FtlLoadCards";
@@ -15,9 +17,9 @@ import { HandoverDone } from "./handover/HandoverDone";
 import { LoadActions } from "./load/LoadActions";
 import { LoadDialogs } from "./load/LoadDialogs";
 import { LoadInfoCard } from "./load/LoadInfoCard";
+import { LoadNextStepStrip } from "./load/LoadNextStepStrip";
+import { LoadScanPreview } from "./load/LoadScanPreview";
 import { LoadShipments } from "./load/LoadShipments";
-import { LoadScanSection } from "./load/LoadScanSection";
-import { useRejectedScans } from "./load/RejectedScans";
 import { RefetchErrorNotice } from "./primitives";
 import { ShippingLoadError } from "./ShippingLoadError";
 import { ShippingPermissionGate } from "./ShippingPermissionGate";
@@ -25,18 +27,22 @@ import { useShippingActor } from "./useShippingActor";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
+import type { LoadLayoutSlot } from "./ftl/PlanVehicleCard";
 import type { LoadDialogKind } from "./load/LoadDialogs";
 
 const L = UI_LABELS.shipping;
 
-function LoadBody({ id }: { id: string }) {
+function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot }) {
   const canRead = useCan(SHIPMENT_PERMISSIONS.read);
   const actor = useShippingActor();
   const query = useLoad(id, { enabled: canRead });
-  const rejected = useRejectedScans(id);
   const [dialog, setDialog] = useState<LoadDialogKind>(null);
   const [refusal, setRefusal] = useState<HandoverRefusal | null>(null);
   const [done, setDone] = useState<Load | null>(null);
+  const [packError, setPackError] = useState<string | null>(null);
+  const printPack = usePrintDocumentPack({
+    onError: (failure) => setPackError(shippingErrorMessage(failure)),
+  });
   useBreadcrumbLabel(id, query.data?.code);
 
   if (!canRead)
@@ -67,6 +73,14 @@ function LoadBody({ id }: { id: string }) {
   }
   const actions = allowedLoadActions(load, actor);
   const close = () => setDialog(null);
+  const print = () => {
+    setPackError(null);
+    printPack.mutate({
+      loadId: load.loadId,
+      loadCode: load.code,
+      fallbackName: L.pack.packFileName(load.code),
+    });
+  };
 
   return (
     // Giao diện kiểu Vercel như chi tiết load plan (globals.css `.surface-soft`): không tiêu đề hiển
@@ -82,20 +96,33 @@ function LoadBody({ id }: { id: string }) {
               load={load}
               actions={actions}
               onHandover={() => setDialog("handover")}
-              onCancel={() => setDialog("cancel")}
-              onControlledCancel={() => setDialog("controlledCancel")}
+              onPrintPack={print}
+              printing={printPack.isPending}
+              onOpen={setDialog}
             />
           }
         />
-        {isFtlLoad(load) && <FtlLoadCards load={load} actions={actions} onOpen={setDialog} />}
-        <LoadScanSection load={load} actions={actions} rejected={rejected} />
+        {packError && (
+          <p role="alert" className="text-danger text-[0.8125rem]">
+            {packError}
+          </p>
+        )}
+        <LoadNextStepStrip
+          load={load}
+          actions={actions}
+          onOpen={setDialog}
+          onPrintPack={print}
+          printing={printPack.isPending}
+        />
+        {/* Đã bàn giao (DISPATCHED) → về từng đơn trên chuyến để làm bước kế tiếp, không tự chuyển trang (WEB-BACK-0303) */}
+        {load.status === LOAD_STATUS.DISPATCHED && <BackToOrderList orders={load.shipments} />}
+        <FtlLoadCards load={load} actions={actions} onOpen={setDialog} layoutSlot={layoutSlot} />
+        {load.status !== LOAD_STATUS.CANCELLED && <LoadScanPreview load={load} />}
         <LoadShipments
           load={load}
-          canEditShipments={!!hasLoadAction(actions, "addShipment")}
-          canUnscan={!!hasLoadAction(actions, "unscan")}
+          actions={actions}
           refusal={refusal}
           onDismissRefusal={() => setRefusal(null)}
-          onAdd={() => setDialog("add")}
         />
       </div>
       <LoadDialogs
@@ -109,17 +136,20 @@ function LoadBody({ id }: { id: string }) {
           close();
         }}
       />
-      <p className="text-ink-tertiary mt-3 text-xs">{L.noTracking}</p>
       {done && <HandoverDone load={done} onClose={() => setDone(null)} />}
     </div>
   );
 }
 
-/** Chuyến xe: quét kiện lên xe theo biên bản, thêm / bỏ lô, bàn giao cho hãng (SCRUM-288). */
-export function LoadScreen({ id }: { id: string }) {
+/**
+ * Chuyến xe (một xe của kế hoạch): vòng đời + việc tiếp theo, đặt xe, mã vận đơn, in bộ chứng từ bàn giao rồi tick xác nhận
+ * bàn giao cho hãng (docs 09 §4.2; SPEC 04/12/2026 — không quét, không "Bắt đầu xếp xe"). `layoutSlot`: ảnh nhỏ sơ đồ xếp
+ * xe do lớp ghép `components/backoffice` đưa vào (feature không import chéo).
+ */
+export function LoadScreen({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot }) {
   return (
     <ShippingPermissionGate permissions={[SHIPMENT_PERMISSIONS.viewPage]}>
-      <LoadBody id={id} />
+      <LoadBody id={id} layoutSlot={layoutSlot} />
     </ShippingPermissionGate>
   );
 }

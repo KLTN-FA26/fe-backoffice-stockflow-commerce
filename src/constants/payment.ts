@@ -1,0 +1,253 @@
+/**
+ * Thanh toán theo hợp đồng & công nợ (docs ecommerce/15-payment) — hằng số của màn Kế toán:
+ * đợt thanh toán, phiếu thu, hoàn tiền. Một file riêng (như `inventory.ts`) để import trực tiếp
+ * `@/constants/payment`, không chạm các file hằng số chung.
+ */
+
+/* ── Quyền (BE `PaymentResources`, seed V20261108002400 + V20261108003000) ───────────────── */
+
+/**
+ * Đợt thanh toán — resource `payment-installments`: VIEW_PAGE + READ cho Kế toán, Sales (xem để gửi
+ * thông tin chuyển khoản / nhắc nợ) và Quản trị hệ thống. Không có action ghi: đợt do hệ thống sinh.
+ */
+export const PAYMENT_INSTALLMENT_PERMISSIONS = {
+  viewPage: "payment-installments:VIEW_PAGE",
+  read: "payment-installments:READ",
+} as const;
+
+/**
+ * Phiếu thu — resource `payment-receipts`: CREATE = lập phiếu thu (`POST /payment-receipts`),
+ * UPDATE = huỷ phiếu thu ghi sai (`POST /payment-receipts/{id}/void`). Seed: Kế toán + Quản trị hệ thống.
+ */
+export const PAYMENT_RECEIPT_PERMISSIONS = {
+  viewPage: "payment-receipts:VIEW_PAGE",
+  read: "payment-receipts:READ",
+  create: "payment-receipts:CREATE",
+  update: "payment-receipts:UPDATE",
+  /** `GET /payment-receipts/export` (Excel). Seed: Kế toán (V20261126000100). */
+  export: "payment-receipts:EXPORT",
+} as const;
+
+/**
+ * Hoàn tiền — resource `payment-refunds`: CREATE = ghi nhận đã hoàn, UPDATE = huỷ ghi nhận ghi sai.
+ * Seed: Kế toán + Quản trị hệ thống đủ 4 action; Sales chỉ VIEW_PAGE + READ (theo dõi để trả lời khách).
+ * Định nghĩa duy nhất nằm ở `./permissions` (màn đơn cũng đọc cùng resource), re-export ở đây cho màn Kế toán.
+ */
+export { PAYMENT_REFUND_PERMISSIONS } from "./permissions";
+
+/**
+ * Công nợ phải thu theo khách — resource `reporting-receivables` (BE `ReceivablesReportController`,
+ * `GET /reports/receivables`; seed V20261126000100): VIEW_PAGE + READ cho Kế toán, Sales, Sales Manager; EXPORT cho Kế
+ * toán và Sales Manager. Không phải `payment-installments`: một tài khoản xem được đợt chưa chắc xem được báo cáo này.
+ */
+export const RECEIVABLES_REPORT_PERMISSIONS = {
+  viewPage: "reporting-receivables:VIEW_PAGE",
+  read: "reporting-receivables:READ",
+  export: "reporting-receivables:EXPORT",
+} as const;
+
+/* ── Route ───────────────────────────────────────────────────────────────────────────────── */
+
+const PAYMENT_BASE = "/admin/payment";
+
+export const PAYMENT_ROUTES = {
+  installments: {
+    list: `${PAYMENT_BASE}/installments`,
+    detail: (id: string) => `${PAYMENT_BASE}/installments/${encodeURIComponent(id)}`,
+    /** Các đợt của một đơn (docs 15 §5.2) — segment tĩnh `orders` ưu tiên hơn `[id]`. */
+    ofOrder: (orderId: string, returnLoad?: { loadId: string; loadCode: string }) =>
+      `${PAYMENT_BASE}/installments/orders/${encodeURIComponent(orderId)}${
+        // Đi từ lý do chặn bàn giao của một chuyến: nhớ chuyến để "Quay lại chuyến" sau khi lập phiếu thu (S07-5).
+        returnLoad
+          ? `?loadId=${encodeURIComponent(returnLoad.loadId)}&loadCode=${encodeURIComponent(returnLoad.loadCode)}`
+          : ""
+      }`,
+    byCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/installments?customerId=${encodeURIComponent(customerId)}`,
+    /** Công nợ phải thu (BE-5): đợt đã đến mốc và còn nợ (`owing=true`: DUE hoặc PARTIALLY_PAID). */
+    receivables: `${PAYMENT_BASE}/installments?owing=true`,
+    /**
+     * "Đã giao, chưa thu" (HOP-DONG-API-2 §C6, E-BO8): đợt trả sau khi giao còn nợ — `GET /installments` đã có sẵn hai bộ
+     * lọc này, không cần BE mới.
+     */
+    deliveredNotCollected: `${PAYMENT_BASE}/installments?milestone=AFTER_DELIVERY&owing=true`,
+    /** Đợt đã quá hạn (cờ `overdue`, WF-05 fix plan §8). */
+    overdue: `${PAYMENT_BASE}/installments?owing=true&overdue=true`,
+    /** Các đợt còn nợ của một khách — đích drill-down của trang công nợ theo khách (BO-UX-37). */
+    owingByCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/installments?owing=true&customerId=${encodeURIComponent(customerId)}`,
+  },
+  receipts: {
+    list: `${PAYMENT_BASE}/receipts`,
+    detail: (id: string) => `${PAYMENT_BASE}/receipts/${encodeURIComponent(id)}`,
+  },
+  /** Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`). */
+  receivables: `${PAYMENT_BASE}/receivables`,
+  /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
+  redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
+  refunds: {
+    list: `${PAYMENT_BASE}/refunds`,
+    ofOrder: (orderId: string) => `${PAYMENT_BASE}/refunds/${encodeURIComponent(orderId)}`,
+  },
+} as const;
+
+/* ── Trạng thái (docs 15 §5.1, §5.2, §5.3 — nguyên văn) ─────────────────────────────────── */
+
+/**
+ * Giá trị BE thêm sau mà FE chưa biết (trạng thái đợt / phiếu / hoàn, mốc, loại tính hoàn) đọc về thành `UNKNOWN` (WF-05
+ * BO-11, audit C-32): hiển thị "Không rõ", không mở thao tác nào. KHÔNG bao giờ gửi lên BE (bộ lọc dùng kiểu `…ApiStatus`).
+ */
+export const PAYMENT_UNKNOWN = "UNKNOWN" as const;
+
+/**
+ * BE `InstallmentStatus`; `Cancelled` bổ sung ngoài danh sách đã chốt (docs 15 §5.1, 2026-11-05). Quá hạn
+ * KHÔNG phải trạng thái: là cờ `overdue: boolean` của đợt (plan WF-02 F1).
+ */
+export const INSTALLMENT_API_STATUSES = [
+  "NOT_DUE",
+  "DUE",
+  "PARTIALLY_PAID",
+  "PAID",
+  "CANCELLED",
+] as const;
+export type InstallmentApiStatus = (typeof INSTALLMENT_API_STATUSES)[number];
+export type InstallmentReadStatus = InstallmentApiStatus | typeof PAYMENT_UNKNOWN;
+/**
+ * Trạng thái lọc được ở `GET /installments`. Quá hạn là CỜ `overdue` tính từ hạn trả khi đọc (WF-05 fix
+ * plan §8) — `status=OVERDUE` bị BE trả 400 `INSTALLMENT_OVERDUE_IS_A_FLAG`; lọc quá hạn bằng `overdue=true`.
+ */
+export const INSTALLMENT_FILTER_STATUSES = [
+  "NOT_DUE",
+  "DUE",
+  "PARTIALLY_PAID",
+  "PAID",
+  "CANCELLED",
+] as const satisfies readonly InstallmentApiStatus[];
+export const INSTALLMENT_STATUS_BY_API = {
+  NOT_DUE: "Not Due",
+  DUE: "Due",
+  PARTIALLY_PAID: "Partially Paid",
+  PAID: "Paid",
+  CANCELLED: "Cancelled",
+  // status-map: "UNKNOWN" → "Không rõ"
+  UNKNOWN: "UNKNOWN",
+} as const satisfies Record<InstallmentReadStatus, string>;
+/** Trạng thái HIỂN THỊ: đợt còn nợ có cờ `overdue` hiện "Overdue" (chỉ để vẽ, không gửi lên BE). */
+export type InstallmentDisplayStatus = InstallmentReadStatus | "OVERDUE";
+export const INSTALLMENT_DISPLAY_STATUS_BY_API = {
+  ...INSTALLMENT_STATUS_BY_API,
+  OVERDUE: "Overdue",
+} as const satisfies Record<InstallmentDisplayStatus, string>;
+
+/**
+ * Mốc của đợt — BE `InstallmentMilestone`. `CANCELLATION_FEE` không phải mốc của lịch: là khoản phí
+ * huỷ còn thiếu (docs 15 §4.6 bước 18), thu như một đợt.
+ */
+export const INSTALLMENT_MILESTONES = [
+  "ON_SIGNING",
+  "BEFORE_DELIVERY",
+  "AFTER_DELIVERY",
+  "CANCELLATION_FEE",
+  // Phí chuyến giao không thành (khách từ chối / sai địa chỉ) — trả như một đợt (BE 4B, WF-05 §2-3).
+  "FAILED_TRIP_FEE",
+  // Phụ phí đổi địa điểm giao sau khi ký (HOP-DONG-API-2 §C3.1): phụ phí + thuế GTGT, đến hạn ngay, không chặn bàn giao.
+  "ADDRESS_CHANGE_FEE",
+] as const;
+export type InstallmentMilestone = (typeof INSTALLMENT_MILESTONES)[number];
+export type InstallmentReadMilestone = InstallmentMilestone | typeof PAYMENT_UNKNOWN;
+
+/**
+ * Mốc của khoản phí (BE `InstallmentMilestone.isFee`): khoản phí không phải đợt của lịch thanh toán, nên không gọi
+ * "Đợt 21" — hiện tên khoản phí (FE-7).
+ */
+export const FEE_INSTALLMENT_MILESTONES = [
+  "CANCELLATION_FEE",
+  "FAILED_TRIP_FEE",
+  "ADDRESS_CHANGE_FEE",
+] as const satisfies readonly InstallmentMilestone[];
+
+/**
+ * Số thứ tự dành cho khoản phí (BE `Installment.FIRST_FEE_SEQ` / `LAST_FEE_SEQ`): lịch có tối đa 20 đợt (14 BR-13), khoản
+ * phí đánh số 21–40. Chỉ dùng khi dữ liệu không mang mốc (thẻ chuyển khoản trong chat) — có mốc thì đọc mốc.
+ */
+export const FEE_INSTALLMENT_SEQ = { first: 21, last: 40 } as const;
+
+/** Trạng thái đợt còn nhận tiền: chưa `Paid` / `Cancelled` (docs 15 BR-05; BE `InstallmentStatus.takesMoney`). */
+export const INSTALLMENT_PAYABLE_STATUSES = [
+  "NOT_DUE",
+  "DUE",
+  "PARTIALLY_PAID",
+] as const satisfies readonly InstallmentApiStatus[];
+
+/** Phiếu thu và ghi nhận hoàn (docs 15 §5.3): `Recorded` → `Voided`. */
+export const RECEIPT_API_STATUSES = ["RECORDED", "VOIDED"] as const;
+export type ReceiptApiStatus = (typeof RECEIPT_API_STATUSES)[number];
+export type ReceiptReadStatus = ReceiptApiStatus | typeof PAYMENT_UNKNOWN;
+export const RECEIPT_STATUS_BY_API = {
+  RECORDED: "Recorded",
+  VOIDED: "Voided",
+  UNKNOWN: "UNKNOWN",
+} as const satisfies Record<ReceiptReadStatus, string>;
+
+/** Trạng thái thanh toán của đơn — tính từ các đợt, không lưu (docs 15 §5.2). */
+export const ORDER_PAYMENT_API_STATUSES = ["UNPAID", "PARTIALLY_PAID", "PAID"] as const;
+export type OrderPaymentApiStatus = (typeof ORDER_PAYMENT_API_STATUSES)[number];
+export type OrderPaymentReadStatus = OrderPaymentApiStatus | typeof PAYMENT_UNKNOWN;
+export const ORDER_PAYMENT_STATUS_BY_API = {
+  UNPAID: "Unpaid",
+  PARTIALLY_PAID: "Partially Paid",
+  PAID: "Paid",
+  UNKNOWN: "UNKNOWN",
+} as const satisfies Record<OrderPaymentReadStatus, string>;
+
+/** Tình trạng hoàn tiền của đơn — tính ra, không lưu (docs 15 §5.3). */
+export const REFUND_API_STATUSES = ["NONE", "PENDING", "PARTIALLY_REFUNDED", "REFUNDED"] as const;
+export type RefundApiStatus = (typeof REFUND_API_STATUSES)[number];
+export type RefundReadStatus = RefundApiStatus | typeof PAYMENT_UNKNOWN;
+
+/**
+ * Nguồn của một lần tính hoàn (BE `OrderSettlement.Kind`; docs 15 §4.5, §4.6): huỷ đơn, đóng phần còn lại, trả hàng, và
+ * (WF-05 Q-2, BE-03) lô hãng hoàn về / thất lạc — tính như khách trả hàng: đợt của chính lô trước, rồi nợ cũ, thừa thì hoàn.
+ */
+export const SETTLEMENT_KINDS = [
+  "ORDER_CANCELLED",
+  "REMAINDER_CLOSED",
+  "GOODS_RETURNED",
+  "SHIPMENT_RETURNED",
+] as const;
+export type SettlementKind = (typeof SETTLEMENT_KINDS)[number];
+export type SettlementReadKind = SettlementKind | typeof PAYMENT_UNKNOWN;
+
+/* ── Giới hạn (BE `RecordReceiptRequest`, `VoidReceiptRequest`, `RecordRefundRequest`) ────── */
+
+export const PAYMENT_LIMITS = {
+  /** `reference` ≤ 100 ký tự (docs 15 §3, BR-03). */
+  referenceMax: 100,
+  /** Ký tự cho phép của mã tham chiếu sao kê: chữ, số, khoảng trắng và `. _ / : # -`. */
+  referencePattern: /^[\p{L}\p{N} ._/:#-]+$/u,
+  /** `note` ≤ 500. */
+  noteMax: 500,
+  /** Lý do huỷ phiếu thu / huỷ ghi nhận hoàn ≤ 500 (docs 15 §3). */
+  reasonMax: 500,
+  /** Một phiếu thu tối đa 100 dòng. */
+  linesMax: 100,
+  /** Số tiền mỗi dòng: số nguyên đồng ≥ 1, tối đa 15 chữ số. */
+  amountMin: 1,
+  amountDigitsMax: 15,
+  /** Trần `size` của BE (`Pages.MAX_PAGE_SIZE`). */
+  pageSizeMax: 200,
+} as const;
+
+/**
+ * Khoá localStorage của cấu hình trang (số dòng / trang). Bộ lọc nằm trên URL (state-persistence.md).
+ * Để ở file này thay vì `STORAGE_KEYS` để không chạm hằng số chung.
+ */
+export const PAYMENT_STORAGE_KEYS = {
+  installmentsConfig: "stockflow:admin:payment:installments:config",
+  receiptsConfig: "stockflow:admin:payment:receipts:config",
+  refundsConfig: "stockflow:admin:payment:refunds:config",
+  installmentsColumns: "stockflow:admin:payment:installments:columns",
+  receiptsColumns: "stockflow:admin:payment:receipts:columns",
+  receivablesConfig: "stockflow:admin:payment:receivables:config",
+  receivablesColumns: "stockflow:admin:payment:receivables:columns",
+} as const;

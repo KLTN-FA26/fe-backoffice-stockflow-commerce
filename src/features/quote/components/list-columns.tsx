@@ -1,22 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { CalendarX2, Combine } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
-  PAYMENT_TERM_LABELS,
+  CUSTOMER_FALLBACK_LABEL,
   QUOTE_API_STATUSES,
-  QUOTE_STATUS_BY_API,
+  QUOTE_STATUS_LABELS,
 } from "@/constants";
+import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
+import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
 
-import { formatDate } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format/date";
 
 import { isExpired } from "@/features/quote/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { MONO, quoteStatusLabel } from "./copy";
+import { MONO, QUOTE_LIST_LABELS as L, QUOTE_STATUS_TONE_KEY, quoteStatusLabel } from "./copy";
+import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
+import { QuoteNumberCell, QuoteProjectCell } from "./quote-list-cells";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { QuoteRow } from "@/features/quote/types";
@@ -28,68 +34,151 @@ export const STATUS_OPTIONS = QUOTE_API_STATUSES.map((value) => ({
 
 export const SORTABLE = new Set(["quoteNumber", "status", "validUntil", "createdAt"]);
 
-export const COLUMNS: ColumnDef<QuoteRow>[] = [
-  {
-    key: "quoteNumber",
-    header: "Số báo giá",
-    sortable: true,
-    cell: (row) => (
-      <Link
-        href={ADMIN_ROUTES.quotes.detail(row.id)}
-        className={`text-accent font-medium hover:underline ${MONO}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {row.quoteNumber}
-      </Link>
-    ),
-  },
-  { key: "customer", header: "Khách hàng", cell: (row) => <CustomerName id={row.customerId} /> },
-  {
-    key: "status",
-    header: "Trạng thái",
-    sortable: true,
-    cell: (row) => <StatusDot domain="order" status={QUOTE_STATUS_BY_API[row.status]} />,
-  },
-  {
-    key: "revision",
-    header: "Bản",
-    align: "right",
-    cell: (row) => <span className={MONO}>{row.revision}</span>,
-  },
-  {
-    key: "paymentTerm",
-    header: "Thanh toán",
-    cell: (row) => (
-      <span className="text-ink-secondary">{PAYMENT_TERM_LABELS[row.paymentTerm]}</span>
-    ),
-  },
-  {
-    key: "validUntil",
-    header: "Hiệu lực đến",
-    sortable: true,
-    align: "right",
-    cell: (row) => (
-      <span
-        className={`tabular-nums ${row.status === "SENT" && isExpired(row.validUntil) ? "text-danger" : "text-ink-secondary"}`}
-      >
-        {formatDate(row.validUntil)}
-      </span>
-    ),
-  },
-  {
-    key: "order",
-    header: "Đơn bán",
-    cell: (row) =>
-      row.convertedOrderId ? (
-        <Link
-          href={ADMIN_ROUTES.orders.detail(row.convertedOrderId)}
-          className="text-accent hover:underline"
-          onClick={(event) => event.stopPropagation()}
-        >
-          Xem đơn
-        </Link>
-      ) : (
-        <span className="text-ink-tertiary">—</span>
+export const QUOTE_COLUMNS = [
+  "quoteNumber",
+  "customer",
+  "project",
+  "status",
+  "total",
+  "validUntil",
+  "sentAt",
+  "order",
+  "actions",
+] as const;
+export type QuoteColumn = (typeof QUOTE_COLUMNS)[number];
+export const QUOTE_LOCKED_COLUMNS: readonly QuoteColumn[] = ["quoteNumber", "actions"];
+export const QUOTE_COLUMN_LABELS: Record<QuoteColumn, string> = {
+  quoteNumber: L.number,
+  customer: L.customer,
+  project: QUOTE_PROJECT_LABELS.column,
+  status: L.status,
+  total: L.total,
+  validUntil: L.validUntil,
+  sentAt: L.sentAt,
+  order: L.order,
+  actions: "Thao tác",
+};
+
+/** Báo giá đã gửi mà quá hạn hiệu lực (job chưa kịp chuyển EXPIRED): khách không còn chấp nhận được. */
+export const sentButExpired = (row: Pick<QuoteRow, "status" | "validUntil">) =>
+  row.status === "SENT" && isExpired(row.validUntil);
+
+/**
+ * Trạng thái; báo giá đã gửi mà quá hạn hiệu lực ghi rõ "Hết hiệu lực" bằng chữ (BO-UX-13, WCAG 1.4.1 — không chỉ đổi
+ * màu ngày) như trang chi tiết; nháp chờ duyệt giá ghi "Chờ duyệt giá" (14 BR-10); nháp còn yêu cầu gộp của khách chờ ghi
+ * rõ (Q7, chủ dự án 04/12: chưa duyệt giá / gửi được cho tới khi Sale trả lời yêu cầu gộp).
+ */
+function QuoteStatusCell({ row }: { row: QuoteRow }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <StatusDot
+        domain="order"
+        status={QUOTE_STATUS_TONE_KEY[row.status]}
+        label={QUOTE_STATUS_LABELS[row.status]}
+      />
+      {row.status === "DRAFT" && row.priceReviewPending && <PriceReviewBadge />}
+      {row.status === "DRAFT" && row.pendingMergeAskCount > 0 && (
+        <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
+          <Combine className="text-dot-warning size-3.5" aria-hidden="true" />
+          {QUOTE_MERGE_LABELS.pendingBadge(row.pendingMergeAskCount)}
+        </span>
+      )}
+      {sentButExpired(row) && (
+        <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
+          <CalendarX2 className="text-dot-danger size-3.5" aria-hidden="true" />
+          {L.expired}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Cột danh sách báo giá. "Tổng có thuế" (R5-2 `total`) chỉ có khi BE trả số cho ít nhất một dòng của trang — BE chưa có
+ * trường này thì cột không hiện, thay vì một cột toàn "—".
+ */
+export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
+  const columns: ColumnDef<QuoteRow>[] = [
+    {
+      key: "quoteNumber",
+      header: L.number,
+      sortable: true,
+      cell: (row) => <QuoteNumberCell row={row} />,
+    },
+    {
+      key: "customer",
+      header: L.customer,
+      // #286: tên / mã khách BE kèm sẵn trong dòng → luôn có `name`, <CustomerName> không gọi `GET /customers/{id}`
+      // cho từng dòng (N+1). Thiếu cả hai thì nhãn trung tính, không tra.
+      cell: (row) => (
+        <CustomerName
+          id={row.customerId}
+          name={row.customerName ?? row.customerCode ?? CUSTOMER_FALLBACK_LABEL}
+          code={row.customerCode}
+        />
       ),
-  },
-];
+    },
+    {
+      key: "project",
+      header: QUOTE_PROJECT_LABELS.column,
+      cell: (row) => <QuoteProjectCell row={row} />,
+    },
+    {
+      key: "status",
+      header: L.status,
+      sortable: true,
+      cell: (row) => <QuoteStatusCell row={row} />,
+    },
+    {
+      key: "total",
+      header: L.total,
+      align: "right",
+      cell: (row) =>
+        row.total != null ? (
+          <span className={`text-ink-primary font-medium ${MONO}`}>{formatMoney(row.total)}</span>
+        ) : (
+          <span className="text-ink-tertiary text-xs">{L.notPriced}</span>
+        ),
+    },
+    {
+      key: "validUntil",
+      header: L.validUntil,
+      sortable: true,
+      align: "right",
+      cell: (row) => (
+        <span className="text-ink-secondary tabular-nums">{formatDate(row.validUntil)}</span>
+      ),
+    },
+    {
+      key: "sentAt",
+      header: L.sentAt,
+      align: "right",
+      cell: (row) => (
+        <span className="text-ink-secondary tabular-nums">
+          {row.sentAt ? formatDateTime(row.sentAt) : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "order",
+      header: L.order,
+      cell: (row) =>
+        row.convertedOrderId ? (
+          <Link
+            href={ADMIN_ROUTES.orders.detail(row.convertedOrderId)}
+            className={
+              row.convertedOrderNumber
+                ? `text-accent-text hover:underline ${MONO}`
+                : "text-accent-text hover:underline"
+            }
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.convertedOrderNumber ?? L.openOrder}
+          </Link>
+        ) : (
+          <span className="text-ink-tertiary">—</span>
+        ),
+    },
+  ];
+  return showTotal ? columns : columns.filter((column) => column.key !== "total");
+}

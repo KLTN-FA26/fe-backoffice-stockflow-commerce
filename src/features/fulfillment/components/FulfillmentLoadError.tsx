@@ -30,9 +30,10 @@ const COPY: Record<LoadErrorKind, { title: string; description: string }> = {
   },
 };
 
+// Không biết kho → về bước chọn kho của tab Kho (route cũ `/admin/picking` cũng chỉ chuyển hướng tới đó)
 const SCOPE = {
-  picking: { title: fulfillment.pickingTitle, list: ADMIN_ROUTES.picking.list },
-  packing: { title: fulfillment.packingTitle, list: ADMIN_ROUTES.packing.list },
+  picking: { title: fulfillment.pickingTitle, list: ADMIN_ROUTES.warehouseMap.root },
+  packing: { title: fulfillment.packingTitle, list: ADMIN_ROUTES.warehouseMap.root },
 } as const;
 
 interface FulfillmentLoadErrorProps {
@@ -43,6 +44,8 @@ interface FulfillmentLoadErrorProps {
   onRetry?: () => void;
   /** Hiện trong vùng nội dung: không vẽ PageHeader, không có nút quay lại. */
   inline?: boolean;
+  /** Danh sách để quay lại — trong tab theo kho là danh sách của kho đó; bỏ trống = route cũ (chuyển hướng). */
+  listHref?: string;
 }
 
 /** Trạng thái lỗi dùng chung cho hai màn xuất kho — 403 / 404 / 5xx / mất mạng tách riêng (§8). */
@@ -52,6 +55,7 @@ export function FulfillmentLoadError({
   kind: forcedKind,
   onRetry,
   inline = false,
+  listHref,
 }: FulfillmentLoadErrorProps) {
   const kind = forcedKind ?? (error ? classifyLoadError(error) : "not-found");
   const copy = COPY[kind];
@@ -62,7 +66,7 @@ export function FulfillmentLoadError({
   const back =
     isPermissionKind && !canReadList
       ? { href: ADMIN_ROUTES.home, label: common.backToHome }
-      : { href: SCOPE[scope].list, label: common.backToList };
+      : { href: listHref ?? SCOPE[scope].list, label: common.backToList };
 
   const body = (
     <>

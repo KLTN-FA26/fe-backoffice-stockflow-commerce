@@ -7,12 +7,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { INVENTORY_API, INVENTORY_QUERY_KEYS } from "@/constants/inventory";
 
 import {
-  stockAlertKeys,
   stockKeys,
   stockReservationKeys,
-  useAtp,
   useReservations,
-  useStockAlerts,
   useStockLevels,
   useWarehouseStockItems,
 } from "./queries";
@@ -59,15 +56,7 @@ afterAll(() => server.close());
 describe("overview query keys", () => {
   it("nest stock reads under the shared stock root that adjustment approval invalidates", () => {
     expect(stockKeys.levels("CUP-PP-500", null)[0]).toBe(INVENTORY_QUERY_KEYS.stock);
-    expect(stockKeys.atp("CUP-PP-500", "HN01", null)).toEqual([
-      INVENTORY_QUERY_KEYS.stock,
-      "atp",
-      null,
-      "CUP-PP-500",
-      "HN01",
-    ]);
     expect(stockReservationKeys.list(null, null)[0]).toBe("inventory-reservations");
-    expect(stockAlertKeys.list(null, null)[0]).toBe("inventory-alerts");
   });
 });
 
@@ -108,7 +97,7 @@ describe("useWarehouseStockItems", () => {
       status: ["AVAILABLE" as const],
       page: 1,
       size: 20,
-      sort: { field: "expiryDate" as const, direction: "asc" as const },
+      sort: { field: "receivedAt" as const, direction: "asc" as const },
     };
     const { result } = renderHook(() => useWarehouseStockItems(params), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -126,51 +115,22 @@ describe("useWarehouseStockItems", () => {
         status: "AVAILABLE",
         page: 1,
         size: 20,
-        sort: "expiryDate,asc",
+        sort: "receivedAt,asc",
       },
     ]);
   });
 });
 
-describe("useAtp", () => {
-  it("never asks for unscoped, system-wide ATP", () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useAtp({ sku: "CUP-PP-500", warehouse: " " }), {
-      wrapper,
-    });
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(requests).toHaveLength(0);
-  });
-
-  it("asks for one warehouse and keeps zero as data", async () => {
-    serve(INVENTORY_API.atp, 0);
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useAtp({ sku: "cup-pp-500", warehouse: "HCM01" }), {
-      wrapper,
-    });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBe(0);
-    expect(requests[0]?.searchParams.get("warehouse")).toBe("HCM01");
-  });
-});
-
 describe("paged lists", () => {
-  it("load reservations and alerts with their filters", async () => {
+  it("load reservations with their filters", async () => {
     serve(INVENTORY_API.reservations, emptyPage);
-    serve(INVENTORY_API.alerts, emptyPage);
     const { wrapper } = setup();
     const reservations = renderHook(
       () => useReservations({ sku: "CUP-PP-500", warehouse: "HN01", page: 0, size: 20 }),
       { wrapper },
     );
-    const alerts = renderHook(
-      () => useStockAlerts({ kind: ["REORDER", "SAFETY"], sku: "CUP-PP-500", page: 0, size: 20 }),
-      { wrapper },
-    );
     await waitFor(() => expect(reservations.result.current.isSuccess).toBe(true));
-    await waitFor(() => expect(alerts.result.current.isSuccess).toBe(true));
-    expect(requests.map((url) => url.pathname).sort()).toEqual([
-      `/api/backend${INVENTORY_API.alerts}`,
+    expect(requests.map((url) => url.pathname)).toEqual([
       `/api/backend${INVENTORY_API.reservations}`,
     ]);
   });

@@ -20,4 +20,6 @@ export const ROLES = [
   "E-commerce Admin",
   "Sales Staff",
   "Order Coordinator",
+  "Sales Manager",
+  "Production Coordinator",
 ] as const;

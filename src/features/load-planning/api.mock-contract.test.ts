@@ -27,12 +27,8 @@ import {
 } from "./__fixtures__/mock-contract";
 import { LAYOUT_PICKUP_KIT } from "./__fixtures__/layouts";
 import { checkLayout } from "./lib/layout-check";
-import {
-  beCandidateListSchema,
-  beLayoutListSchema,
-  bePlanDetailSchema,
-  bePlanRowPageSchema,
-} from "./plan-schemas";
+import { beCandidateListSchema } from "./plan-choice-schemas";
+import { beLayoutListSchema, bePlanDetailSchema, bePlanRowPageSchema } from "./plan-schemas";
 import { beReconciliationSchema } from "./reconciliation-schemas";
 
 import type { PlanDetail } from "./plan-types";
@@ -271,7 +267,7 @@ describe("khớp BE ở các ca biên (review)", () => {
   it("every parcel too large for every type is still PLANNED, with the whole shipment on the tray and no vehicle", async () => {
     const shipment = getMockShipments().find((s) => s.shipmentId === SEED.hcmShipment);
     if (!shipment) throw new Error("seed");
-    shipment.packages = shipment.packages.filter((p) => p.partName === "Kệ sách");
+    shipment.packages = shipment.packages.filter((p) => p.partName === "Kệ trưng bày ly");
     const { plan, response } = await planOf(SEED.hcmShipment, "WH-HCM-01", "PICKUP");
     expect(response.status).toBe(200);
     expect(plan).toMatchObject({

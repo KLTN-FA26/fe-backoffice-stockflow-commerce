@@ -7,21 +7,18 @@
  */
 
 import {
-  FULFILLMENT_DESIGN_REVERIFICATION_PERMISSIONS as REVERIFY,
   FULFILLMENT_PACKING_PERMISSIONS as PACKING,
   FULFILLMENT_TASK_OVERSIGHT_PERMISSIONS as OVERSIGHT,
 } from "@/constants";
 
 import { mockGrantsOf } from "./mock-user-grants";
-import { resetPackingMockStore } from "./mock-routes-packing-store";
+import { resetCartonCheckMockStore } from "./mock-routes-carton-check-store";
 import { resetPickLineMockStore, syncCancelledOrders } from "./mock-routes-pick-lines-store";
 import {
   MOCK_TO_BACKEND_STATUS,
   backendOrderStatusOf,
   fakeSha256,
-  lockedChecksumOf,
   mockOrderCancellations,
-  putMockOrderOnDesignHold,
   setMockOrderStatus,
   snapshotIdOf,
 } from "./mock-routes-orders-store";
@@ -31,20 +28,16 @@ import type { AxiosRequestConfig } from "axios";
 import type { Order, OrderStatus } from "@/lib/mock-data";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-export type MockPickStatus = "PENDING" | "PICKING" | "PICKED" | "SHORT" | "CANCELLED";
-export type MockPackStatus = "PENDING" | "PACKING" | "ON_HOLD" | "PACKED" | "CANCELLED";
-
-export interface MockEvidence {
-  orderLineId: string;
-  snapshotId: string;
-  expectedChecksum: string;
-  actualChecksum: string;
-  matching: boolean;
-  verifiedAt: string;
-}
+/** BE `PickStatus` (docs 07 §5.1): STAGED = task đích STAGING đã lấy hết dòng về khu chờ xuất. */
+export type MockPickStatus = "PENDING" | "PICKING" | "STAGED" | "PICKED" | "CANCELLED";
+/** BE `PackStatus` (docs 08 §5.1). */
+export type MockPackStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type MockDestination = "DISPATCH" | "STAGING";
 
 export interface MockTask {
   taskId: string;
+  /** Số task đọc được `PK-yyyyMMdd-nnnn` (issue #286) — đánh theo ngày tạo task, tăng dần trong ngày. */
+  taskNumber: string;
   orderId: string;
   /** BE PR #136 trả thêm số đơn + kho trên task. */
   orderNumber: string;
@@ -57,8 +50,12 @@ export interface MockTask {
   pickedAt?: string;
   packedAt?: string;
   createdAt: string;
-  /** Append-only; trả ra mới nhất trước như BE. */
-  evidence: MockEvidence[];
+  /** Đích lấy hàng (BE 4C-5): DISPATCH mặc định; STAGING kèm khu chờ xuất của kho. */
+  destination: MockDestination;
+  stagingLocationCode?: string;
+  /** Lúc mọi thùng về khu chờ xuất (pick STAGED) / lúc quản lý kho chuyển cả task sang khu xuất hàng. */
+  stagedAt?: string;
+  movedToDispatchAt?: string;
   /** Đơn huỷ sau khi đã bắt đầu lấy → hàng đã lấy phải trả về kệ (BE `pick.needs_put_back`). */
   needsPutBack?: boolean;
 }
@@ -67,11 +64,6 @@ interface SeedSpec {
   pick: MockPickStatus;
   pack: MockPackStatus;
   assignee: string;
-  /**
-   * ASSUMPTION (mock-only): file thiết kế trong kho lưu trữ bị lệch so với bản đã chốt; số là số
-   * lần kiểm tra lại còn thất bại trước khi coi như QC đã khôi phục đúng file.
-   */
-  tamperedReverifyFailures?: number;
 }
 
 /**
@@ -80,26 +72,15 @@ interface SeedSpec {
  * `Confirmed` không có task: coi như đã được điều phối release (READY_TO_FULFILL) để demo tạo task.
  */
 const SEED_BY_ORDER_STATUS: Partial<Record<OrderStatus, SeedSpec>> = {
-  "Ready to Fulfill": {
-    pick: "PENDING",
-    pack: "PENDING",
-    assignee: "USER-WH-01",
-    tamperedReverifyFailures: 1,
-  },
+  "Ready to Fulfill": { pick: "PENDING", pack: "PENDING", assignee: "USER-WH-01" },
   Picking: { pick: "PICKING", pack: "PENDING", assignee: "USER-WH-02" },
-  "Partially Fulfilled": {
-    pick: "PICKED",
-    pack: "ON_HOLD",
-    assignee: "USER-WH-01",
-    tamperedReverifyFailures: 0,
-  },
-  Packed: { pick: "PICKED", pack: "PACKED", assignee: "USER-WH-03" },
+  // Giao một phần: kiểm thùng đã bắt đầu, đã có shipment đầu, còn thùng chờ kiểm (docs 08 §5.1 In Progress)
+  "Partially Fulfilled": { pick: "PICKED", pack: "IN_PROGRESS", assignee: "USER-WH-01" },
+  Packed: { pick: "PICKED", pack: "COMPLETED", assignee: "USER-WH-03" },
   Cancelled: { pick: "CANCELLED", pack: "CANCELLED", assignee: "USER-WH-02" },
 };
 
 let store: Map<string, MockTask> | undefined;
-/** orderId → số lần kiểm tra lại còn thất bại (có key = file đang lệch). */
-const tampered = new Map<string, number>();
 let sequence = 0;
 /** Lần huỷ đơn mock đã đồng bộ sang task (-1 = chưa lần nào). */
 let syncedCancellations = -1;
@@ -107,9 +88,8 @@ let syncedCancellations = -1;
 export function resetFulfillmentMockStore(): void {
   syncedCancellations = -1;
   resetPickLineMockStore();
-  resetPackingMockStore();
+  resetCartonCheckMockStore();
   store = undefined;
-  tampered.clear();
   sequence = 0;
 }
 
@@ -118,44 +98,12 @@ export async function findMockOrder(orderId: string): Promise<Order | undefined>
   return orders.find((order) => order.orderId === orderId);
 }
 
-export const isTampered = (orderId: string) => tampered.has(orderId);
-
-/**
- * BE `verifyAll`: mỗi dòng có thiết kế ghi một evidence. Trả `true` nếu mọi dòng khớp.
- * `reverify` = lần gọi từ kiểm tra lại (mô phỏng QC khôi phục file sau số lần đã seed).
- */
-export function verifyDesigns(
-  task: MockTask,
-  order: Order,
-  reverify: boolean,
-  verifiedAt = new Date().toISOString(),
-): boolean {
-  const failuresLeft = tampered.get(order.orderId);
-  if (reverify && failuresLeft !== undefined) {
-    if (failuresLeft > 0) tampered.set(order.orderId, failuresLeft - 1);
-    else tampered.delete(order.orderId);
-  }
-  const mismatch = tampered.has(order.orderId);
-  for (const line of order.lines) {
-    if (!line.designId) continue;
-    const expectedChecksum = lockedChecksumOf(line);
-    task.evidence.unshift({
-      orderLineId: line.lineId,
-      snapshotId: snapshotIdOf(line),
-      expectedChecksum,
-      actualChecksum: mismatch ? fakeSha256(`tampered:${line.lineId}`) : expectedChecksum,
-      matching: !mismatch,
-      verifiedAt,
-    });
-  }
-  return !mismatch || !order.lines.some((line) => line.designId);
-}
-
 function seedTask(order: Order, spec: SeedSpec): MockTask {
   const at = (minutes: number) =>
     new Date(new Date(order.placedAt).getTime() + minutes * 60_000).toISOString();
   const task: MockTask = {
     taskId: mockTaskId(order.orderId),
+    taskNumber: "",
     orderId: order.orderId,
     orderNumber: order.orderNumber,
     warehouseId: order.fulfillmentWarehouseId,
@@ -165,21 +113,19 @@ function seedTask(order: Order, spec: SeedSpec): MockTask {
     assignedAt: at(30),
     startedAt: spec.pick === "PICKING" || spec.pick === "PICKED" ? at(45) : undefined,
     pickedAt: spec.pick === "PICKED" ? at(70) : undefined,
-    packedAt: spec.pack === "PACKED" ? at(95) : undefined,
+    packedAt: spec.pack === "COMPLETED" ? at(95) : undefined,
     createdAt: at(30),
-    evidence: [],
+    destination: "DISPATCH",
     // Seed: đơn huỷ sau khi đã lấy — dòng đầu đã lấy chờ trả về kệ (xem `getMockPickLines`)
     needsPutBack: spec.pick === "CANCELLED",
   };
-  if (spec.tamperedReverifyFailures !== undefined) {
-    tampered.set(order.orderId, spec.tamperedReverifyFailures);
-  }
-  if (spec.pack === "ON_HOLD") verifyDesigns(task, order, false, at(100));
   return task;
 }
 
 /** userId → tên hiển thị (BE trả `assignedUserName` trên task); nạp cùng lúc với store. */
 const staffNameById = new Map<string, string>();
+/** warehouseId → mã + tên kho (BE kèm `warehouseCode` / `warehouseName` trên task, issue #286). */
+const warehouseById = new Map<string, { warehouseCode: string; warehouseName: string }>();
 
 /**
  * Store task; mỗi lần đọc đồng bộ đơn đã bị huỷ ở mock đơn hàng (BE `OrderCancellationListener` chạy sau sự
@@ -198,8 +144,10 @@ export async function getFulfillmentStore(): Promise<Map<string, MockTask>> {
 
 async function loadStore(): Promise<Map<string, MockTask>> {
   if (store) return store;
-  const { orders, staffUsers } = await import("@/lib/mock-data");
+  const { orders, staffUsers, warehouses } = await import("@/lib/mock-data");
   for (const user of staffUsers) staffNameById.set(user.userId, user.fullName);
+  for (const w of warehouses)
+    warehouseById.set(w.warehouseId, { warehouseCode: w.code, warehouseName: w.name });
   const seeded = new Map<string, MockTask>();
   const used = new Set<OrderStatus>();
   // Seed chỉ đổi trạng thái đơn còn nguyên như mock-data — không ghi đè vòng đời đã đổi trong phiên (vd đơn
@@ -212,11 +160,10 @@ async function loadStore(): Promise<Map<string, MockTask>> {
     if (!spec || used.has(order.status)) continue;
     used.add(order.status);
     const task = seedTask(order, spec);
+    task.taskNumber = nextTaskNumber(task.createdAt, seeded.values());
     seeded.set(task.taskId, task);
     if (!(await untouched(order))) continue;
     if (task.pickStatus === "PENDING") setMockOrderStatus(order.orderId, "PICKING");
-    // BE: lệch checksum → đơn ON_HOLD (reason DESIGN_MISMATCH), về lại bước đang làm khi gỡ giữ
-    if (task.packStatus === "ON_HOLD") await putMockOrderOnDesignHold(order.orderId);
   }
   const demoOrder = orders.find((order) => order.status === "Confirmed");
   if (demoOrder && (await untouched(demoOrder))) {
@@ -236,6 +183,22 @@ function mockTaskId(seed: string): string {
     hex.slice(16, 20),
     hex.slice(20, 32),
   ].join("-");
+}
+
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/**
+ * BE số task `PK-yyyyMMdd-nnnn`: ngày tạo theo giờ Việt Nam, số thứ tự 4 chữ số tăng dần trong ngày (theo các task đã có).
+ */
+export function nextTaskNumber(createdAt: string, existing: Iterable<MockTask>): string {
+  const day = new Date(new Date(createdAt).getTime() + VN_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10)
+    .replaceAll("-", "");
+  const prefix = `PK-${day}-`;
+  let count = 0;
+  for (const task of existing) if (task.taskNumber.startsWith(prefix)) count += 1;
+  return `${prefix}${String(count + 1).padStart(4, "0")}`;
 }
 
 export function nextTaskId(): string {
@@ -260,11 +223,11 @@ export async function taskLinesOf(task: MockTask) {
 
 /** `FulfillmentTaskResponse` — field chưa có giá trị bị bỏ (Jackson non_null). */
 export function toTaskResponse(task: MockTask) {
-  const { createdAt: _createdAt, evidence, ...rest } = task;
+  const { createdAt: _createdAt, ...rest } = task;
   return {
     ...rest,
     assignedUserName: staffNameById.get(task.assignedUserId),
-    integrityEvidence: evidence.map((entry) => ({ ...entry })),
+    ...warehouseById.get(task.warehouseId),
   };
 }
 
@@ -288,15 +251,13 @@ export async function currentActor(): Promise<MockActor> {
 }
 
 /**
- * BE `TaskAccess.requireVisible` (BE PR #148): người được gán; người có task-oversight:READ hoặc
- * design-reverification:READ; và người đóng gói (packing:UPDATE) khi lấy hàng đã xong — người đóng gói
+ * BE `TaskAccess.requireVisible` (BE PR #148): người được gán; người có task-oversight:READ; và người đóng gói (packing:UPDATE) khi lấy hàng đã xong — người đóng gói
  * không nhất thiết là người lấy hàng. Dùng chung cho task và dòng lấy hàng.
  */
 export function canSee(task: MockTask, actor: MockActor): boolean {
   return (
     task.assignedUserId === actor.userId ||
     actor.can(OVERSIGHT.read) ||
-    actor.can(REVERIFY.read) ||
     (task.pickStatus === "PICKED" && actor.can(PACKING.update))
   );
 }

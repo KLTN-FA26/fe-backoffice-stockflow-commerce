@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   isOptimisticLockError,
+  isPreviewGoneError,
   isStaleLoadPlanError,
   knownLoadPlanReadError,
   loadPlanErrorMessage,
@@ -16,6 +17,8 @@ const api = (code: string, status = 409, fields?: Record<string, string>) =>
 describe("loadPlanErrorMessage", () => {
   it.each([
     ["OPTIMISTIC_LOCK", M.OPTIMISTIC_LOCK],
+    ["LOAD_PLAN_PREVIEW_STALE", M.LOAD_PLAN_PREVIEW_STALE],
+    ["LOAD_PLAN_PREVIEW_NOT_FOUND", M.LOAD_PLAN_PREVIEW_NOT_FOUND],
     ["LOAD_PLAN_NEEDS_RECALCULATION", M.LOAD_PLAN_NEEDS_RECALCULATION],
     ["LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED", M.LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED],
     ["LOAD_PLAN_LOADING_STARTED", M.LOAD_PLAN_LOADING_STARTED],
@@ -47,7 +50,7 @@ describe("loadPlanErrorMessage", () => {
       api("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED", 409, { orderNumber: "SO-20261004-000001" }),
     );
     expect(text).toContain("SO-20261004-000001");
-    expect(text).toContain("LP-4");
+    expect(text).not.toMatch(/LP-\d/);
   });
 
   it("LP-4 names EVERY order when the BE sends one fieldError per order", () => {
@@ -170,34 +173,14 @@ describe("placement edit errors (VALIDATION_FAILED + field code)", () => {
   });
 });
 
-describe("codes of BE PR #164 (transfer load planning)", () => {
-  it.each([
-    ["TRANSFER_SHIPS_WHOLE", M.TRANSFER_SHIPS_WHOLE],
-    ["LOAD_PLAN_SOURCE_MISMATCH", M.LOAD_PLAN_SOURCE_MISMATCH],
-    ["TRANSFER_NOT_PACKED", M.TRANSFER_NOT_PACKED],
-    ["TRANSFER_ORDER_NOT_FOUND", M.TRANSFER_ORDER_NOT_FOUND],
-    ["TRANSFER_NOT_FULL_TRUCKLOAD", M.TRANSFER_NOT_FULL_TRUCKLOAD],
-    ["TRANSFER_GOODS_LEFT", M.TRANSFER_GOODS_LEFT],
-  ] as const)("%s → its own Vietnamese sentence, never the BE English", (code, message) => {
-    const text = loadPlanErrorMessage(api(code));
-    expect(text).toBe(message);
-    expect(text).not.toBe(M.generic);
-    expect(text).not.toContain("Tiếng Anh");
-  });
-
-  it("TRANSFER_SHIPS_WHOLE tells the user what to do: place every parcel", () => {
-    expect(M.TRANSFER_SHIPS_WHOLE).toMatch(/không để lại/);
-  });
-
-  it("a stale transfer candidate list (not packed any more, source mismatch) reloads the screen; ships-whole does not", () => {
-    expect(isStaleLoadPlanError(api("TRANSFER_NOT_PACKED"))).toBe(true);
-    expect(isStaleLoadPlanError(api("LOAD_PLAN_SOURCE_MISMATCH"))).toBe(true);
-    expect(isStaleLoadPlanError(api("TRANSFER_SHIPS_WHOLE"))).toBe(false);
-  });
-
-  it("read errors on the candidate list say the Vietnamese sentence for the known transfer codes", () => {
-    expect(knownLoadPlanReadError(api("TRANSFER_ORDER_NOT_FOUND", 404))).toBe(
-      M.TRANSFER_ORDER_NOT_FOUND,
-    );
+describe("XEP-THU preview errors", () => {
+  it("both new codes reload the plan (stale) and count as 'the result is gone'", () => {
+    for (const code of ["LOAD_PLAN_PREVIEW_STALE", "LOAD_PLAN_PREVIEW_NOT_FOUND"]) {
+      expect(isStaleLoadPlanError(api(code))).toBe(true);
+      expect(isPreviewGoneError(api(code))).toBe(true);
+    }
+    expect(isPreviewGoneError(api("OPTIMISTIC_LOCK"))).toBe(true);
+    expect(isPreviewGoneError(api("LOAD_PLAN_EMPTY"))).toBe(false);
+    expect(isPreviewGoneError(new Error("x"))).toBe(false);
   });
 });

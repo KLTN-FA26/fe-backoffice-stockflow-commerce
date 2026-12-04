@@ -1,9 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ImageOff, Star, Trash2, Upload } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { ImageOff, Pencil, Star, Trash2, Upload } from "lucide-react";
+
+import { UI_LABELS } from "@/constants";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,7 +21,8 @@ import {
   useVariantMedia,
   useWithdrawVariantMedia,
 } from "../../variant-queries";
-import { PUBLISH_MEDIA_MAX } from "../../variant-schemas";
+import { MEDIA_PER_VARIANT_MAX, PUBLISH_MEDIA_MAX } from "../../variant-schemas";
+import { MediaDescribeDialog } from "./MediaDescribeDialog";
 
 import type { VariantMedia } from "../../variant-schemas";
 
@@ -27,10 +31,11 @@ const THUMB_EDGE = 256;
 /** BE `FileCategory.PRODUCT_IMAGE`: JPEG / PNG / WebP, tối đa 10 MB. */
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_BYTES = 10 * 1024 * 1024;
+const N = UI_LABELS.product.names;
 
 /**
- * Ảnh của một biến thể (BE PR #71). Ảnh mới riêng tư cho tới khi được xuất bản; người xuất bản
- * phải khác người tải lên (BE 409 SELF_APPROVAL_NOT_ALLOWED) và sản phẩm phải đã duyệt. Các cờ
+ * Ảnh của một biến thể (BE PR #71). Ảnh mới riêng tư cho tới khi được xuất bản; sản phẩm phải đã duyệt.
+ * Người tải lên tự xuất bản được — BE bỏ duyệt bốn mắt (ADR-0012). Các cờ
  * `can*` lấy từ `mediaCapabilities` (product-capabilities.ts), không tự suy từ trạng thái ở đây.
  */
 export function VariantMediaGallery({
@@ -41,6 +46,7 @@ export function VariantMediaGallery({
   canPublish,
   canWithdraw,
   compact = false,
+  title,
 }: {
   productId: string;
   variantId: string;
@@ -53,10 +59,13 @@ export function VariantMediaGallery({
   canWithdraw: boolean;
   /** Chỉ xem (thẻ bên phải trang sản phẩm): không có thao tác. */
   compact?: boolean;
+  /** Có thì bọc trong `DetailSection` (trang biến thể): nút tải lên / xuất bản nằm bên phải tiêu đề mục. */
+  title?: string;
 }) {
   const query = useVariantMedia(productId, variantId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<VariantMedia | null>(null);
+  const [describing, setDescribing] = useState<VariantMedia | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const upload = useUploadVariantMedia();
   const publish = usePublishVariantMedia();
@@ -67,12 +76,21 @@ export function VariantMediaGallery({
   const fail = (context: Parameters<typeof variantErrorMessage>[1]) => (e: unknown) =>
     toast.error("Không thực hiện được", variantErrorMessage(e, context));
 
-  if (query.isLoading) return <p className="text-ink-tertiary text-xs">Đang tải ảnh…</p>;
+  const frame = (content: ReactNode, actions?: ReactNode) =>
+    title ? (
+      <DetailSection title={title} actions={actions}>
+        {content}
+      </DetailSection>
+    ) : (
+      content
+    );
+
+  if (query.isLoading) return frame(<p className="text-ink-tertiary text-xs">Đang tải ảnh…</p>);
   if (query.isError) {
-    return (
+    return frame(
       <p role="alert" className="text-danger text-xs">
         {variantErrorMessage(query.error, "media")}
-      </p>
+      </p>,
     );
   }
   const media = query.data ?? [];
@@ -85,7 +103,64 @@ export function VariantMediaGallery({
       return next;
     });
 
-  return (
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      {canUpload && (
+        <>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={ACCEPT}
+            aria-label="Chọn ảnh để tải lên"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              if (file.size > MAX_BYTES) {
+                toast.error("Ảnh quá lớn", "Mỗi ảnh tối đa 10 MB.");
+                return;
+              }
+              upload.mutate({ ...target, file }, { onError: fail("upload") });
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            // BE `MAX_IMAGES_PER_VARIANT` (docs 01 §3): tối đa 20 ảnh — chặn trước, không đợi 400
+            disabled={upload.isPending || media.length >= MEDIA_PER_VARIANT_MAX}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Upload className="size-3.5" />
+            {upload.isPending ? "Đang tải lên…" : "Tải ảnh lên"}
+          </Button>
+          {media.length >= MEDIA_PER_VARIANT_MAX && (
+            <p className="text-ink-tertiary text-xs">
+              Đã đủ {MEDIA_PER_VARIANT_MAX} ảnh — xoá bớt ảnh để tải ảnh mới.
+            </p>
+          )}
+        </>
+      )}
+      {canPublish && unpublishedSelected.length > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          disabled={publish.isPending || unpublishedSelected.length > PUBLISH_MEDIA_MAX}
+          onClick={() =>
+            publish.mutate(
+              { ...target, mediaIds: unpublishedSelected.map((m) => m.mediaId) },
+              { onSuccess: () => setSelected(new Set()), onError: fail("publish") },
+            )
+          }
+        >
+          Xuất bản {unpublishedSelected.length} ảnh
+        </Button>
+      )}
+    </div>
+  );
+
+  return frame(
     <div className="space-y-3">
       {media.length === 0 ? (
         <div className="border-border-default text-ink-tertiary flex flex-col items-center gap-1 rounded-[var(--r-sm)] border border-dashed py-6 text-xs">
@@ -93,7 +168,14 @@ export function VariantMediaGallery({
           Chưa có ảnh
         </div>
       ) : (
-        <ul className={compact ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-3"}>
+        <ul
+          className={
+            // Ô cố định ~9rem ở trang rộng: chia đôi chiều ngang làm ảnh nhỏ bị phóng to, vỡ hình
+            compact
+              ? "grid grid-cols-3 gap-2"
+              : "grid grid-cols-[repeat(auto-fill,minmax(8rem,9rem))] gap-3"
+          }
+        >
           {media.map((m) => (
             <li key={m.mediaId} className="space-y-1">
               <label className="relative block">
@@ -103,35 +185,52 @@ export function VariantMediaGallery({
                     aria-label={`Chọn ảnh ${m.originalName ?? m.mediaId} để xuất bản`}
                     checked={selected.has(m.mediaId)}
                     onCheckedChange={() => toggle(m.mediaId)}
-                    className="absolute top-1.5 left-1.5"
+                    className="bg-bg-surface absolute top-1.5 left-1.5"
                   />
                 )}
-                <span className="absolute top-1.5 right-1.5 flex gap-1">
-                  {m.primary && <Badge tone="accent">Ảnh bìa</Badge>}
-                  <Badge tone={m.published ? "positive" : "muted"}>
-                    {m.published ? "Đã xuất bản" : "Riêng tư"}
-                  </Badge>
-                </span>
+                {compact ? (
+                  <MediaStatusDots media={m} />
+                ) : (
+                  <span className="absolute top-1.5 right-1.5 flex gap-1">
+                    {m.primary && <Badge tone="accent">Ảnh bìa</Badge>}
+                    <Badge tone={m.published ? "positive" : "muted"}>
+                      {m.published ? "Đã xuất bản" : "Riêng tư"}
+                    </Badge>
+                  </span>
+                )}
               </label>
+              {!compact && <MediaPeople media={m} />}
               {!compact && (
-                <div className="flex flex-wrap items-center gap-1">
-                  {canManage && !m.primary && (
-                    <IconButton
-                      label="Đặt làm ảnh bìa"
-                      disabled={makePrimary.isPending}
-                      onClick={() =>
-                        makePrimary.mutate({ ...target, media: m }, { onError: fail("media") })
-                      }
-                    >
-                      <Star className="size-3.5" />
-                    </IconButton>
-                  )}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1">
+                    {canManage && !m.primary && (
+                      <IconButton
+                        label="Đặt làm ảnh bìa"
+                        disabled={makePrimary.isPending}
+                        onClick={() =>
+                          makePrimary.mutate({ ...target, media: m }, { onError: fail("media") })
+                        }
+                      >
+                        <Star className="size-3.5" />
+                      </IconButton>
+                    )}
+                    {canManage && (
+                      <IconButton label="Sửa mô tả / thứ tự ảnh" onClick={() => setDescribing(m)}>
+                        <Pencil className="size-3.5" />
+                      </IconButton>
+                    )}
+                    {canManage && (
+                      <IconButton label="Xoá ảnh" onClick={() => setDeleting(m)} danger>
+                        <Trash2 className="size-3.5" />
+                      </IconButton>
+                    )}
+                  </div>
                   {canWithdraw && m.published && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 px-2 text-xs"
+                      className="h-7 w-full px-2 text-xs"
                       disabled={withdraw.isPending}
                       onClick={() =>
                         withdraw.mutate(
@@ -143,11 +242,6 @@ export function VariantMediaGallery({
                       Gỡ khỏi cửa hàng
                     </Button>
                   )}
-                  {canManage && (
-                    <IconButton label="Xoá ảnh" onClick={() => setDeleting(m)} danger>
-                      <Trash2 className="size-3.5" />
-                    </IconButton>
-                  )}
                 </div>
               )}
             </li>
@@ -155,57 +249,14 @@ export function VariantMediaGallery({
         </ul>
       )}
 
-      {!compact && (
-        <div className="flex flex-wrap items-center gap-2">
-          {canUpload && (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept={ACCEPT}
-                aria-label="Chọn ảnh để tải lên"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  if (file.size > MAX_BYTES) {
-                    toast.error("Ảnh quá lớn", "Mỗi ảnh tối đa 10 MB.");
-                    return;
-                  }
-                  upload.mutate({ ...target, file }, { onError: fail("upload") });
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={upload.isPending}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Upload className="size-3.5" />
-                {upload.isPending ? "Đang tải lên…" : "Tải ảnh lên"}
-              </Button>
-            </>
-          )}
-          {canPublish && unpublishedSelected.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={publish.isPending || unpublishedSelected.length > PUBLISH_MEDIA_MAX}
-              onClick={() =>
-                publish.mutate(
-                  { ...target, mediaIds: unpublishedSelected.map((m) => m.mediaId) },
-                  { onSuccess: () => setSelected(new Set()), onError: fail("publish") },
-                )
-              }
-            >
-              Xuất bản {unpublishedSelected.length} ảnh
-            </Button>
-          )}
-        </div>
-      )}
+      {!compact && !title && toolbar}
 
+      <MediaDescribeDialog
+        productId={productId}
+        variantId={variantId}
+        media={describing}
+        onClose={() => setDescribing(null)}
+      />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
@@ -221,7 +272,8 @@ export function VariantMediaGallery({
           );
         }}
       />
-    </div>
+    </div>,
+    !compact && toolbar,
   );
 }
 
@@ -241,7 +293,7 @@ function Thumb({
       {url.data ? (
         // Link có hạn do BE ký — không qua next/image (domain thay đổi theo kho ảnh).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url.data} alt={alt} className="size-full object-cover" />
+        <img src={url.data} alt={alt} className="size-full object-contain" />
       ) : (
         <span className="text-ink-tertiary px-2 text-center text-[0.6875rem] break-all">
           {url.isLoading ? "Đang tải…" : (media.originalName ?? "Không xem trước được")}
@@ -264,8 +316,31 @@ function Badge({
     muted: "bg-bg-surface/90 text-ink-secondary border-border-default border",
   }[tone];
   return (
-    <span className={`rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold ${cls}`}>
+    <span
+      className={`rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap ${cls}`}
+    >
       {children}
+    </span>
+  );
+}
+
+/**
+ * Ô ảnh của thẻ bên phải chỉ rộng vài chục px: nhãn chữ sẽ xuống dòng và che ảnh, nên ở đây là chấm màu
+ * (ảnh bìa = accent, đã xuất bản = positive, riêng tư = xám), tên trạng thái trong tooltip và cho screen reader.
+ */
+function MediaStatusDots({ media }: { media: VariantMedia }) {
+  const status = media.published ? "Đã xuất bản" : "Riêng tư";
+  const label = media.primary ? `Ảnh bìa, ${status.toLowerCase()}` : status;
+  return (
+    <span title={label} className="absolute top-1 right-1 flex gap-0.5">
+      <span className="sr-only">{label}</span>
+      {media.primary && (
+        <span aria-hidden className="bg-accent ring-bg-surface size-2 rounded-full ring-1" />
+      )}
+      <span
+        aria-hidden
+        className={`ring-bg-surface size-2 rounded-full ring-1 ${media.published ? "bg-positive" : "bg-ink-tertiary"}`}
+      />
     </span>
   );
 }
@@ -296,5 +371,22 @@ function IconButton({
     >
       {children}
     </Button>
+  );
+}
+
+/**
+ * Ai tải lên / xuất bản ảnh: tên BE trả kèm (`uploadedByName` / `publishedByName`, issue #286 — họ tên
+ * khi cột lưu id, còn không thì username). BE chưa gửi tên → bỏ, không hiện id thô (BO-UX-6).
+ */
+function MediaPeople({ media }: { media: VariantMedia }) {
+  const uploader = media.uploadedByName;
+  const publisher = media.publishedByName;
+  if (!uploader && !(media.published && publisher)) return null;
+  return (
+    <p className="text-ink-tertiary truncate text-[0.6875rem]">
+      {uploader && N.mediaUploadedBy(uploader)}
+      {uploader && media.published && publisher && " · "}
+      {media.published && publisher && N.mediaPublishedBy(publisher)}
+    </p>
   );
 }

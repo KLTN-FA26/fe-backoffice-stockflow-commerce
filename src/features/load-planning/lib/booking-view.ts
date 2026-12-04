@@ -45,5 +45,16 @@ export function bookingViewOf(input: {
   return isError ? { kind: "error" } : { kind: "loading" };
 }
 
+/**
+ * Kho xuất in trên phiếu: tên kho do chuyến trả về (người xem có quyền đọc lô); chưa có thì "mã · tên" kho của kế hoạch
+ * (BE trả cạnh id, #286 — không tải danh mục kho chỉ để hiện tên). Không có thì null — phiếu ghi "—", không bao giờ in id thô.
+ */
+export function warehouseLabelOf(
+  booking: LoadBooking | null,
+  planWarehouse: string | null,
+): string | null {
+  return booking?.warehouseName || planWarehouse;
+}
+
 /** Nút in chỉ mở khi không còn gì đang tải: tờ in ra phải có đủ thông tin đặt xe (hoặc lý do vắng). */
 export const bookingSettled = (view: BookingView): boolean => view.kind !== "loading";

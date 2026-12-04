@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { PRODUCT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
+import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { toast } from "@/components/shared/Toast";
@@ -50,8 +51,9 @@ export function BrandFormDialog({
 function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
   const can = usePermissionChecker();
   const mode = brand ? "edit" : "create";
-  // UI-only — Backend phải re-check (@RequiresPermission product-products:UPDATE)
-  const readOnly = Boolean(brand) && !can(PRODUCT_PERMISSIONS.update);
+  // UI-only — Backend phải re-check (@RequiresPermission product-taxonomy:UPDATE, HOP-DONG-API-1 §B1: cây danh mục có
+  // quyền riêng, người sửa được sản phẩm chưa chắc sửa được thương hiệu / danh mục)
+  const readOnly = Boolean(brand) && !can(PRODUCT_TAXONOMY_PERMISSIONS.update);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<BrandFormValues>({
     resolver: zodResolver(makeBrandFormSchema(mode)),

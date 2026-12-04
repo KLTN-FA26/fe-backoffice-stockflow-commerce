@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
   ORDER_PERMISSIONS,
 } from "@/constants";
+import { AUTH_UI } from "@/constants/auth";
 import { PERMISSION_QUERY } from "@/constants/permissions";
 import { OrderPermissionGate } from "@/features/order/components/OrderPermissionGate";
 import { api } from "@/lib/api/client";
@@ -152,6 +154,16 @@ describe("admin layout — cổng back-office chung (BE ScopeGuards#requireBackO
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("đang tải vai trò → cùng loader xe tải với AuthGuard, không chuyển sang skeleton cả trang", () => {
+    signIn();
+    vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
+    renderAdmin();
+    // Một loader duy nhất cho cả chuỗi cổng: xe tải → skeleton không-shell → skeleton trang là
+    // hai lần loading nối nhau. Skeleton chỉ xuất hiện khi đã có shell (loading.tsx của route).
+    expect(screen.getByRole("status")).toHaveTextContent(AUTH_UI.verifyingSession);
+    expect(screen.queryByRole("status", { name: "Đang tải nội dung" })).not.toBeInTheDocument();
+  });
+
   it("lỗi tải quyền (503) → báo lỗi + Thử lại, không coi là khách hàng", async () => {
     signIn();
     vi.spyOn(api, "get").mockRejectedValue(new ApiError(503, "SERVICE_UNAVAILABLE", "down"));
@@ -192,6 +204,9 @@ describe("admin layout — sau cổng chung, cổng quyền từng trang vẫn q
     CREDIT_HOLD_PERMISSIONS.read,
     CREDIT_HOLD_PERMISSIONS.approve,
     CUSTOMER_CREDIT_PROFILE_PERMISSIONS.read,
+    // BE V20261227000400 (AUTH-6): Kế toán mở trang khách để cấp hạn mức — xem, không sửa
+    CUSTOMER_PERMISSIONS.viewPage,
+    CUSTOMER_PERMISSIONS.read,
   ];
 
   it("D/E. ACCOUNTANT (không có sales-orders:VIEW_PAGE) vào được hàng đợi công nợ", async () => {

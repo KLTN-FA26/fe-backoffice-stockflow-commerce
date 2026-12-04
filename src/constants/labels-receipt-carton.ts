@@ -13,28 +13,23 @@ export const CARTON_LABEL_FORMAT_LABELS = {
   THERMAL_ROLL: "Cuộn nhiệt — nhãn 60×40 mm",
 } as const satisfies Record<CartonLabelFormat, string>;
 
-/** Lỗi validate form chia thùng (zod Input) — hiện inline dưới ô. */
-export const RECEIPT_CARTON_FIELD_MESSAGES = {
-  unitRequired: "Chọn đơn vị thùng",
-  cartonQuantity: "SL trong thùng phải là số nguyên ≥ 1",
-  cartonsExceedLine: "Các thùng chứa nhiều hơn SL nhận của dòng",
-  duplicateLpn: "LPN này đã có ở thùng khác của dòng",
-  cartonsTooMany: `Tối đa ${RECEIPT_CARTON_LIMITS.cartonsPerLineMax} thùng mỗi dòng`,
-  qcLooseSum: (loose: number) =>
-    `Đạt + Cách ly + Không đạt của hàng lẻ phải bằng SL lẻ ${loose} (thùng tính nguyên thùng)`,
-} as const;
+/** Thẻ chọn khổ nhãn trong dialog in: tên khổ + cỡ nhãn (cùng nội dung `CARTON_LABEL_FORMAT_LABELS`, tách hai dòng). */
+export const CARTON_LABEL_FORMAT_PARTS = {
+  A4_SHEET: { name: "Tờ A4", detail: "24 nhãn 70×37 mm mỗi tờ" },
+  THERMAL_ROLL: { name: "Cuộn nhiệt", detail: "Từng nhãn 60×40 mm" },
+} as const satisfies Record<CartonLabelFormat, { name: string; detail: string }>;
 
 /**
- * Mã lỗi BE khi lưu kiểm đếm có thùng / in nhãn / QC theo thùng → câu tiếng Việt (gộp vào `RECEIPT_ERROR_MESSAGES`).
- * `RECEIPT_PACKAGES_EXCEED_LINE` / `RECEIPT_LINE_HAS_PACKAGES` ở ngữ cảnh duyệt phiếu dùng
- * `RECEIPT_DECISION_ERROR_MESSAGES`.
+ * Mã lỗi BE khi lưu kiểm đếm có thùng / in nhãn → câu tiếng Việt (gộp vào `RECEIPT_ERROR_MESSAGES`).
  */
 export const RECEIPT_CARTON_ERROR_MESSAGES = {
   RECEIPT_PACKAGES_EXCEED_LINE: "Các thùng chứa nhiều hơn số lượng nhận của dòng",
+  // Docs 03 §4.1 bước 5: dòng đã từng có thùng (kể cả Void) không bỏ được, không đổi đơn vị thùng khi còn thùng cũ
   RECEIPT_LINE_HAS_PACKAGES:
-    "Dòng đã từng có thùng dán nhãn: giữ nguyên dòng PO và số lô, không bỏ khỏi phiếu được, và chỉ đổi đơn vị khi bỏ hết thùng cũ. Muốn sửa lô — huỷ phiếu rồi đếm lại",
+    "Dòng đã từng có thùng dán nhãn không bỏ khỏi phiếu được, cũng không đổi quy cách thùng khi còn thùng cũ. Muốn làm lại — huỷ phiếu rồi đếm lại",
+  // BE #396 `GoodsReceiptServiceImpl.cartonUnit` dùng cả mã này khi thùng chưa đủ kích thước / khối lượng (docs 01 BR-03)
   RECEIPT_LINE_UNIT_INVALID:
-    "Đơn vị không hợp lệ cho thùng: thùng phải theo một đơn vị đóng gói đang dùng; dòng không có thùng thì đếm theo đơn vị cơ sở",
+    "Đơn vị không hợp lệ cho thùng: thùng phải theo một đơn vị đóng gói đang dùng và quy cách thùng đã khai đủ kích thước, khối lượng thùng đầy; dòng không có thùng thì đếm theo đơn vị cơ sở",
   UOM_CONVERSION_NOT_FOUND: "Mặt hàng không có đơn vị này",
   RECEIPT_PACKAGES_NOT_SUPPORTED: "Phiếu nhận hàng gia công không chia thùng — hãy đếm hàng lẻ",
   STOCK_PACKAGE_NOT_FOUND:
@@ -45,16 +40,6 @@ export const RECEIPT_CARTON_ERROR_MESSAGES = {
     "Thùng không còn nằm ở khu QC của dòng — kiểm tra lại vị trí thùng. Dữ liệu đã được tải lại.",
   STOCK_PACKAGE_LABELS_EMPTY: "Không có thùng nào để in nhãn",
   STOCK_PACKAGE_LABELS_TOO_MANY: `Mỗi lần in tối đa ${RECEIPT_CARTON_LIMITS.labelsMax} nhãn thùng`,
-} as const;
-
-/**
- * Lỗi theo ô do BE trả mã chung (`VALIDATION_FAILED`) — BE ghi câu tiếng Anh trong `fieldErrors[].message`, FE thay
- * bằng câu tiếng Việt theo đường dẫn ô (`GoodsReceiptServiceImpl#cartonUnit`).
- */
-export const RECEIPT_CARTON_VALIDATION_MESSAGES = {
-  unitOfMeasure: RECEIPT_CARTON_FIELD_MESSAGES.unitRequired,
-  quantity: RECEIPT_CARTON_FIELD_MESSAGES.cartonQuantity,
-  lpn: "LPN bị liệt kê hai lần — mỗi thùng chỉ một dòng",
 } as const;
 
 /** Chữ hiển thị của màn chia thùng / bảng thùng / in nhãn / QC theo thùng. */
@@ -95,31 +80,16 @@ export const RECEIPT_CARTON_LABELS = {
     `${cartons} thùng · lẻ ${loose}${unit ? ` · đơn vị ${unit}` : ""}`,
   headers: {
     lpn: "LPN",
-    received: "Đếm được",
+    countedAt: "Đếm lúc",
     now: "Hiện còn",
     nominal: "Danh nghĩa",
     status: "Trạng thái",
     location: "Vị trí",
   },
+  notCounted: "Chưa đếm",
   selectCarton: (lpn: string) => `Chọn thùng ${lpn} để in lại`,
   printLine: "In nhãn cả dòng",
   reprint: (count: number) => `In lại ${count} nhãn`,
-  // Dialog kết luận QC theo nguyên thùng
-  qcCartonsTitle: "Thùng — kết luận nguyên thùng, không mở thùng",
-  qcChoice: (outcome: string, lpn: string) => `${outcome} thùng ${lpn}`,
-  qcCartonAway: (location: string) => `Đang ở ${location}, không ở khu QC — tính là Đạt`,
-  qcLooseAccepted: "Đạt (lẻ)",
-  qcOutcome: { ACCEPTED: "Đạt", QUARANTINE: "Cách ly", REJECTED: "Không đạt" },
-  qcLooseTitle: (loose: number) => `Hàng lẻ: ${loose}`,
-  qcPartQuantity: (part: string, loose: boolean) => (loose ? `SL lẻ ${part}` : `SL ${part}`),
-  qcPartLocation: (part: string) => `Khu ${part}`,
-  qcPartReason: (part: string) => `Lý do ${part}`,
-  qcPartHint: {
-    quarantined: "Chờ kết luận lại — vào khu QUARANTINE",
-    rejected: "Trả NCC — vào khu QUARANTINE, tồn Blocked",
-  },
-  qcFields: { quantity: "SL", location: "Khu", reason: "Lý do" },
-  qcTotal: (total: number, moved: number) => `Tổng: ${total} / ${moved}`,
 } as const;
 
 /** Dialog in nhãn thùng (BE trả PDF — xem trước rồi in / tải xuống). */

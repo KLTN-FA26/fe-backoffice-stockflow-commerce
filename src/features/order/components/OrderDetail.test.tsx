@@ -2,7 +2,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCTION_ORDER_PERMISSIONS, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import {
+  ORDER_PERMISSIONS,
+  PRODUCTION_ORDER_PERMISSIONS,
+  SHIPMENT_PERMISSIONS,
+  UI_LABELS,
+} from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
@@ -10,8 +16,10 @@ import { toast } from "@/components/shared/Toast";
 
 import { apiGuestOrder, apiOrder, apiOrderWith, apiPartialOrder } from "../__fixtures__/order";
 import {
-  ORDER_PERMISSION_SETS,
   mockOrderApiGet,
+  ORDER_PERMISSION_SETS,
+  orderAction,
+  orderActionOrNull,
   pickOrderSelectOption,
   pickSelectOption,
   renderOrderScreen,
@@ -21,11 +29,39 @@ import { OrderDetail } from "./OrderDetail";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderDto } from "../types";
+import { clickOrderDetailTab } from "../__fixtures__/render";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+/** Người chỉ có quyền huỷ đơn (`sales-order-cancellations:UPDATE`) — không giữ / gỡ giữ được. */
+const CANCEL_ONLY = [
+  ORDER_PERMISSIONS.viewPage,
+  ORDER_PERMISSIONS.read,
+  ORDER_PERMISSIONS.cancel,
+] as const;
+
 const DETAIL_PATH = `/orders/${apiOrder.orderId}`;
 const CANCEL_PATH = `${DETAIL_PATH}/admin-cancellation`;
+const INSTALLMENTS_PATH = `/installments/orders/${apiOrder.orderId}`;
+
+/** BE `OrderInstallmentsResponse` tối thiểu: một đợt khi ký đã thu `paid`. */
+const installmentsSummary = (paid: number) => ({
+  paymentStatus: "PARTIALLY_PAID",
+  total: 350_000,
+  paid,
+  outstanding: 350_000 - paid,
+  currency: "VND",
+  installments: [
+    {
+      installmentId: "i-1",
+      seq: 1,
+      name: "Khi ký",
+      amount: 350_000,
+      paidAmount: paid,
+      status: "PARTIALLY_PAID",
+    },
+  ],
+});
 
 async function renderDetail(permissions: readonly PermissionCode[], handler: () => unknown) {
   mockOrderApiGet(permissions, { [DETAIL_PATH]: handler });
@@ -52,12 +88,20 @@ describe("OrderDetail — action-gating theo mã quyền + trạng thái BE", ()
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => apiOrder);
 
     expect(await screen.findByRole("heading", { name: apiOrder.orderNumber })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Huỷ đơn" })).toBeInTheDocument();
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
+  });
+
+  it("header chỉ hiện số đơn — không hiện id kỹ thuật, kể cả rút gọn (backoffice-erp-ui B17b)", async () => {
+    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiOrder);
+    const heading = await screen.findByRole("heading", { name: apiOrder.orderNumber });
+    const header = heading.closest("header");
+    expect(header).not.toBeNull();
+    expect(header?.textContent).not.toContain(apiOrder.orderId.slice(0, 8));
   });
 
   it("SALES_STAFF (sales-order-cancellations:UPDATE, BE V20261013000200) → có nút Huỷ đơn", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiOrder);
-    expect(await screen.findByRole("button", { name: "Huỷ đơn" })).toBeInTheDocument();
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
   it("chỉ có quyền đọc (không có sales-order-cancellations:UPDATE) → không có nút Huỷ đơn", async () => {
@@ -67,7 +111,7 @@ describe("OrderDetail — action-gating theo mã quyền + trạng thái BE", ()
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith("/identity/me/permissions", expect.anything()),
     );
-    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Huỷ đơn")).toBeNull();
   });
 
   it("BR-ORD-004: có quyền huỷ nhưng đơn SHIPPED → không có nút Huỷ đơn", async () => {
@@ -77,7 +121,7 @@ describe("OrderDetail — action-gating theo mã quyền + trạng thái BE", ()
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith("/identity/me/permissions", expect.anything()),
     );
-    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Huỷ đơn")).toBeNull();
   });
 
   it("breadcrumb dùng mã đơn (SO-…) thay vì orderId UUID", async () => {
@@ -145,30 +189,39 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
     expect(await screen.findByText("Bạn chỉ có quyền xem đơn hàng.")).toBeInTheDocument();
   });
 
-  it("đơn PACKED + quyền huỷ (Sales) → hướng dẫn đi luồng trả hàng (BR-ORD-004), không nói 'đã giao'", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => withStatus("PACKED"));
+  it("đơn PACKED đã lên xe + quyền huỷ → một dòng 'Đơn đã lên xe…', không nói 'đã giao'", async () => {
+    await renderDetail(CANCEL_ONLY, () => apiOrderWith({ status: "PACKED", loadingStarted: true }));
     expect(
-      await screen.findByText(
-        "Đơn đã đóng gói / bàn giao vận chuyển — không huỷ được, xử lý qua luồng trả hàng.",
-      ),
+      await screen.findByText("Đơn đã bàn giao, không huỷ hay đổi địa chỉ được"),
     ).toBeInTheDocument();
   });
 
-  it("đơn PICKING + Sales (không có APPROVE, có quyền huỷ) → có Huỷ đơn; đơn PICKING đã đóng gói → giải thích theo quyền", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => withStatus("PICKING"));
-    expect(await screen.findByRole("button", { name: "Huỷ đơn" })).toBeInTheDocument();
+  it("đơn PACKED chưa lên xe + quyền huỷ → vẫn có Huỷ đơn (LC-HUY)", async () => {
+    await renderDetail(CANCEL_ONLY, () =>
+      apiOrderWith({ status: "PACKED", loadingStarted: false }),
+    );
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
-  it("đơn ON_HOLD (giữ tay) + Sales (không gỡ giữ được) → giải thích cần quyền khác, không nói 'đã bàn giao'", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () =>
+  it("đơn PICKING + Sales (sales-order-holds:UPDATE + quyền huỷ) → có Huỷ đơn và Giữ đơn", async () => {
+    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => withStatus("PICKING"));
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
+    expect(await orderAction("Giữ đơn")).toBeInTheDocument();
+  });
+
+  it("đơn ON_HOLD (giữ tay) + người không có sales-order-holds:UPDATE → giải thích cần quyền khác, không nói 'đã bàn giao'", async () => {
+    await renderDetail(CANCEL_ONLY, () =>
       apiOrderWith({
         status: "ON_HOLD",
         holdReason: "ADDRESS",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
-    expect(await screen.findByText(/Đơn đang tạm giữ — việc gỡ giữ/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đơn đã bàn giao, không huỷ hay đổi địa chỉ được"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/bàn giao vận chuyển/)).not.toBeInTheDocument();
   });
 
@@ -182,7 +235,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** Mở dialog huỷ, chọn mã lý do (+ ghi chú) rồi bấm Huỷ đơn trong dialog. */
 async function cancelWith(user: User, reason: RegExp | string, note = "") {
-  await user.click(await screen.findByRole("button", { name: "Huỷ đơn" }));
+  await user.click(await orderAction("Huỷ đơn"));
   await pickOrderSelectOption(user, /Lý do huỷ/, reason);
   const dialog = screen.getByRole("dialog");
   if (note) {
@@ -224,7 +277,7 @@ describe(
       const user = userEvent.setup();
       await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => apiOrder);
 
-      await user.click(await screen.findByRole("button", { name: "Huỷ đơn" }));
+      await user.click(await orderAction("Huỷ đơn"));
       const dialog = screen.getByRole("dialog");
       expect(within(dialog).getByRole("button", { name: "Huỷ đơn" })).toBeDisabled();
       await pickOrderSelectOption(user, /Lý do huỷ/, "Lý do khác");
@@ -232,26 +285,37 @@ describe(
       expect(within(dialog).getByRole("button", { name: "Huỷ đơn" })).toBeDisabled();
     });
 
-    it("đơn đã thu tiền đang sản xuất → cảnh báo hệ quả với lệnh sản xuất, KHÔNG hứa phí, KHÔNG có ô giữ phí, báo tạo yêu cầu hoàn tiền chờ kế toán; body không có retainedPercent", async () => {
+    it("đơn đã thu tiền đang sản xuất → cảnh báo hệ quả với lệnh sản xuất, KHÔNG hứa phí, ô phí mặc định 'Không giữ phí', báo tạo yêu cầu hoàn tiền chờ kế toán; body không có retainedPercent / feeBearer", async () => {
       const user = userEvent.setup();
-      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => ({
-        ...withStatus("IN_PRODUCTION"),
-        paidAmount: 200_000,
-      }));
+      // "Đã thu" từ các đợt thanh toán (WF-05 BO-08) — `OrderResponse` không còn `paidAmount`
+      mockOrderApiGet(
+        [...ORDER_PERMISSION_SETS.coordinator, PAYMENT_INSTALLMENT_PERMISSIONS.read],
+        {
+          [DETAIL_PATH]: () => withStatus("IN_PRODUCTION"),
+          [INSTALLMENTS_PATH]: () => installmentsSummary(200_000),
+        },
+      );
+      await act(async () => {
+        renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
+      });
       const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
 
-      await user.click(await screen.findByRole("button", { name: "Huỷ đơn" }));
+      await user.click(await orderAction("Huỷ đơn"));
       const dialog = screen.getByRole("dialog");
       // BE PrintRunService#onOrderCancelled: LSX chưa in huỷ, đang in / gia công ngoài bị treo. Form không gửi
       // phí → không được nói "tính phí sản xuất" mâu thuẫn với ghi chú hoàn toàn bộ tiền đã thu bên dưới
       const consequence = within(dialog).getByText(/Đơn đang sản xuất/);
       expect(consequence).toHaveTextContent(/lệnh sản xuất chưa in sẽ được huỷ/);
-      expect(consequence).toHaveTextContent(/không áp dụng phí huỷ/);
+      expect(consequence).toHaveTextContent(
+        /Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/,
+      );
       expect(within(dialog).queryByText(/tính phí/)).not.toBeInTheDocument();
-      // OrderResponse không có mốc bắt đầu in → FE không mở ô giữ phí (BE CANCELLATION_FEE_BEFORE_PRINTING)
-      expect(within(dialog).queryByLabelText(/Giữ lại/)).not.toBeInTheDocument();
+      // FB-STAFF: có ô phí, mặc định không giữ phí; OrderResponse không có mốc bắt đầu in → FE không khoá, BE quyết
+      expect(within(dialog).getByRole("radio", { name: /Không giữ phí/ })).toBeChecked();
+      expect(within(dialog).queryByRole("radio", { name: "Công ty" })).not.toBeInTheDocument();
       // BE chỉ tạo refund PENDING; kế toán chi trả → không được hứa tiền đã/sẽ hoàn đủ
-      const refundNote = within(dialog).getByText(/tạo yêu cầu hoàn tiền/);
+      const refundNote = await within(dialog).findByText(/tạo yêu cầu hoàn tiền/);
+      expect(refundNote).toHaveTextContent(/200\.000/);
       expect(refundNote).toHaveTextContent(/cần kế toán xử lý/);
       expect(refundNote).toHaveTextContent(/không đồng nghĩa tiền đã được hoàn/);
       expect(within(dialog).queryByText(/hoàn đủ/)).not.toBeInTheDocument();
@@ -267,13 +331,89 @@ describe(
       );
     });
 
+    it("FB-STAFF (D50): giữ phí % → phải chọn Bên chịu phí (không chọn sẵn, nút khoá), rồi body mang retainedPercent + feeBearer", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
+      await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
+      expect(within(dialog).getByRole("radio", { name: "Khách" })).not.toBeChecked();
+      expect(within(dialog).getByRole("radio", { name: "Công ty" })).not.toBeChecked();
+      expect(within(dialog).getByRole("button", { name: "Huỷ đơn" })).toBeDisabled();
+      await user.click(within(dialog).getByRole("radio", { name: "Công ty" }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          CANCEL_PATH,
+          { reasonCode: "CUSTOMER_REQUEST", retainedPercent: 30, feeBearer: "COMPANY" },
+          WITH_IDEMPOTENCY_KEY,
+        ),
+      );
+    });
+
+    it("m3 (D50): chọn bên chịu phí rồi bỏ phí ('Không giữ phí') → body không có feeBearer", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
+      await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
+      await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+      await user.click(within(dialog).getByRole("radio", { name: /Không giữ phí/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+
+      // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          CANCEL_PATH,
+          { reasonCode: "CUSTOMER_REQUEST" },
+          WITH_IDEMPOTENCY_KEY,
+        ),
+      );
+    });
+
+    it("FB-STAFF (D50): khoản thoả thuận → body mang agreedFee + feeBearer; chưa đủ lý do / nội dung thì báo lỗi ô, không gửi", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("IN_PRODUCTION"));
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: withStatus("CANCELLED") });
+
+      await user.click(await orderAction("Huỷ đơn"));
+      await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("radio", { name: /số tiền thoả thuận/ }));
+      await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
+      expect(post).not.toHaveBeenCalled();
+      expect(await within(dialog).findAllByRole("alert")).not.toHaveLength(0);
+    });
+
+    it("WF-05 BO-08: BE cũ còn gửi paidAmount trên đơn, nhưng không đọc được các đợt → không nói số đã thu", async () => {
+      const user = userEvent.setup();
+      await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => ({
+        ...withStatus("IN_PRODUCTION"),
+        paidAmount: 200_000,
+      }));
+
+      await user.click(await orderAction("Huỷ đơn"));
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).queryByText(/tạo yêu cầu hoàn tiền/)).not.toBeInTheDocument();
+    });
+
     it("đơn ON_HOLD giữ từ PICKING → cảnh báo theo bước đã bị giữ (dừng lấy hàng + put-back)", async () => {
       const user = userEvent.setup();
       await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
         apiOrderWith({ status: "ON_HOLD", holdReason: "FRAUD", statusBeforeHold: "PICKING" }),
       );
 
-      await user.click(await screen.findByRole("button", { name: "Huỷ đơn" }));
+      await user.click(await orderAction("Huỷ đơn"));
       expect(within(screen.getByRole("dialog")).getByText(/put-back/)).toBeInTheDocument();
     });
 
@@ -490,7 +630,7 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     expect(screen.getByText("Đang lấy hàng")).toBeInTheDocument();
   });
 
-  it("mốc thời gian, tiền (billed / effective / amountDue) và giao thất bại", async () => {
+  it("mốc thời gian, giá trị sau khi đóng phần còn lại và giao thất bại; field tiền BE đã bỏ không hiện", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
       apiOrderWith({
         status: "DELIVERY_FAILED",
@@ -503,26 +643,30 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
         amountDueBeforeHandover: 0,
       }),
     );
+    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
+    clickOrderDetailTab("Hợp đồng & thanh toán");
 
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     expect(screen.getByText("Đóng gói xong")).toBeInTheDocument();
     expect(screen.getByText("Bàn giao vận chuyển")).toBeInTheDocument();
     expect(screen.getByText("Khách vắng mặt")).toBeInTheDocument();
-    expect(screen.getByText("Đã ghi công nợ")).toBeInTheDocument();
     expect(screen.getByText("Giá trị sau khi đóng phần còn lại")).toBeInTheDocument();
-    expect(screen.getByText("Khách còn nợ")).toBeInTheDocument();
-    // = 0 → không có hàng nào bị chặn bàn giao vì tiền
+    // BE `OrderResponse` không còn billedAmount / amountDue / amountDueBeforeHandover (4B-10) — khối không đọc chúng nữa
+    expect(screen.queryByText("Đã ghi công nợ")).not.toBeInTheDocument();
+    expect(screen.queryByText("Khách còn nợ")).not.toBeInTheDocument();
     expect(screen.queryByText("Phải trả trước khi xuất hàng")).not.toBeInTheDocument();
   });
 
   it("danh sách lô giao với trạng thái từng lô và số lượng giao từng dòng", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiPartialOrder);
+    await screen.findByRole("tab", { name: "Giao hàng" });
+    clickOrderDetailTab("Giao hàng");
 
     expect(await screen.findByRole("region", { name: "Lô giao" })).toBeInTheDocument();
     expect(screen.getByText("Lô 1")).toBeInTheDocument();
     expect(screen.getByText("Đã bàn giao")).toBeInTheDocument();
-    expect(screen.getByText("Đã bàn giao:")).toBeInTheDocument();
-    expect(screen.getByText("Đã giao:")).toBeInTheDocument();
+    // Số đã giao từng dòng: cột "Đã giao" của bảng dòng hàng (GIAO-DIEN §4.2)
+    expect(screen.getByRole("columnheader", { name: "Đã giao" })).toBeInTheDocument();
     expect(screen.getByText("Giao một phần")).toBeInTheDocument();
   });
 
@@ -531,6 +675,8 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
       [...ORDER_PERMISSION_SETS.readOnly, SHIPMENT_PERMISSIONS.read],
       () => apiPartialOrder,
     );
+    await screen.findByRole("tab", { name: "Giao hàng" });
+    clickOrderDetailTab("Giao hàng");
 
     const link = await screen.findByRole("link", { name: "Xem lô giao 1" });
     expect(link).toHaveTextContent("Lô 1");
@@ -542,6 +688,8 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
 
   it("thiếu quyền đọc lô giao → chỉ hiện chữ 'Lô 1', không dẫn tới trang bị từ chối", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiPartialOrder);
+    await screen.findByRole("tab", { name: "Giao hàng" });
+    clickOrderDetailTab("Giao hàng");
 
     await screen.findByText("Lô 1");
     expect(screen.queryByRole("link", { name: /Xem lô giao/ })).not.toBeInTheDocument();
@@ -549,10 +697,10 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
 });
 
 describe("OrderDetail — Giữ đơn", () => {
-  it("chỉ ORDER_COORDINATOR (APPROVE) thấy 'Giữ đơn' ở đơn đang lấy hàng", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => withStatus("PICKING"));
+  it("người không có sales-order-holds:UPDATE không thấy 'Giữ đơn'; Sales thì thấy", async () => {
+    await renderDetail(CANCEL_ONLY, () => withStatus("PICKING"));
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
-    expect(screen.queryByRole("button", { name: "Giữ đơn" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Giữ đơn")).toBeNull();
   });
 
   it("chọn lý do + ghi chú → POST /hold {reasonCode, note}, đóng dialog", async () => {
@@ -560,7 +708,7 @@ describe("OrderDetail — Giữ đơn", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Giữ đơn" }));
+    await user.click(await orderAction("Giữ đơn"));
     await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / hãng vận chuyển không giao tới");
     await user.type(screen.getByLabelText(/Ghi chú/), "  Sai phường  ");
     await user.click(screen.getByRole("button", { name: "Giữ đơn", hidden: false }));
@@ -582,7 +730,7 @@ describe("OrderDetail — Giữ đơn", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Giữ đơn" }));
+    await user.click(await orderAction("Giữ đơn"));
     await pickSelectOption(user, /Lý do giữ/, "Lý do khác");
     await user.click(screen.getAllByRole("button", { name: "Giữ đơn" }).at(-1) as HTMLElement);
 
@@ -597,13 +745,15 @@ describe("OrderDetail — Giữ đơn", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Giữ đơn" }));
+    await user.click(await orderAction("Giữ đơn"));
     await user.click(screen.getAllByRole("button", { name: "Giữ đơn" }).at(-1) as HTMLElement);
     expect(await screen.findByRole("alert")).toHaveTextContent("Chọn lý do");
     expect(post).not.toHaveBeenCalled();
 
     await pickSelectOption(user, /Lý do giữ/, "Vấn đề thanh toán");
-    expect(screen.queryByRole("option", { name: "Vượt hạn mức công nợ" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Chờ duyệt công nợ (khách quá hạn hoặc vượt hạn mức)" }),
+    ).not.toBeInTheDocument();
   });
 
   it("ORDER_INVALID_TRANSITION → toast tiếng Việt, đóng dialog, tải lại đơn", async () => {
@@ -614,7 +764,7 @@ describe("OrderDetail — Giữ đơn", () => {
     const toastError = vi.spyOn(toast, "error");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Giữ đơn" }));
+    await user.click(await orderAction("Giữ đơn"));
     await pickSelectOption(user, /Lý do giữ/, "Vấn đề thanh toán");
     await user.click(screen.getAllByRole("button", { name: "Giữ đơn" }).at(-1) as HTMLElement);
 
@@ -640,7 +790,7 @@ describe("OrderDetail — Giữ đơn: Idempotency-Key theo lần thử", () => 
       .mockResolvedValueOnce({ data: withStatus("ON_HOLD") });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Giữ đơn" }));
+    await user.click(await orderAction("Giữ đơn"));
     await pickSelectOption(user, /Lý do giữ/, "Vấn đề thanh toán");
     const submit = () =>
       user.click(screen.getAllByRole("button", { name: "Giữ đơn" }).at(-1) as HTMLElement);
@@ -671,7 +821,7 @@ describe("OrderDetail — Gỡ giữ", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Gỡ giữ" }));
+    await user.click(await orderAction("Gỡ giữ"));
     // Bắt buộc ghi chú: gửi trống bị chặn
     await user.click(screen.getAllByRole("button", { name: "Gỡ giữ" }).at(-1) as HTMLElement);
     expect(await screen.findByText("Hãy ghi cách đã xử lý")).toBeInTheDocument();
@@ -694,16 +844,16 @@ describe("OrderDetail — Gỡ giữ", () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => held("CREDIT"));
 
     expect(await screen.findByText(/Duyệt hoặc từ chối ở màn duyệt công nợ/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Gỡ giữ" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
     // Vẫn huỷ được (ON_HOLD → CANCELLED)
-    expect(screen.getByRole("button", { name: "Huỷ đơn" })).toBeInTheDocument();
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 
-  it("giữ do DESIGN_MISMATCH → không có nút Gỡ giữ, hướng dẫn kiểm tra lại kiện ở bàn đóng gói", async () => {
+  it("giữ do DESIGN_MISMATCH (lịch sử cũ) → vẫn đọc được lý do, không có nút Gỡ giữ", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => held("DESIGN_MISMATCH"));
 
-    expect(await screen.findByText(/kiểm tra lại kiện ở bàn đóng gói/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Gỡ giữ" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Sai lệch thiết kế (luồng cũ)")).toBeInTheDocument();
+    expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
   });
 
   it("ORDER_NOT_ON_HOLD → câu tiếng Việt", async () => {
@@ -712,7 +862,7 @@ describe("OrderDetail — Gỡ giữ", () => {
     const toastError = vi.spyOn(toast, "error");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Gỡ giữ" }));
+    await user.click(await orderAction("Gỡ giữ"));
     await user.type(screen.getByLabelText(/Cách đã xử lý/), "ok");
     await user.click(screen.getAllByRole("button", { name: "Gỡ giữ" }).at(-1) as HTMLElement);
 
@@ -727,7 +877,7 @@ describe("OrderDetail — Ghi giao thất bại", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Ghi giao thất bại" }));
+    await user.click(await orderAction("Ghi giao thất bại"));
     await pickSelectOption(user, /Lý do giao thất bại/, "Khách vắng mặt");
     await user.click(
       screen.getAllByRole("button", { name: "Ghi giao thất bại" }).at(-1) as HTMLElement,
@@ -750,7 +900,7 @@ describe("OrderDetail — Ghi giao thất bại", () => {
     );
 
     expect(await screen.findByText(/kết quả giao được ghi theo từng lô/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ghi giao thất bại" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Ghi giao thất bại")).toBeNull();
   });
 
   it("ORDER_DELIVERY_VIA_SHIPMENT (BE từ chối) → câu tiếng Việt", async () => {
@@ -761,7 +911,7 @@ describe("OrderDetail — Ghi giao thất bại", () => {
     const toastError = vi.spyOn(toast, "error");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Ghi giao thất bại" }));
+    await user.click(await orderAction("Ghi giao thất bại"));
     await pickSelectOption(user, /Lý do giao thất bại/, "Khách từ chối nhận");
     await user.click(
       screen.getAllByRole("button", { name: "Ghi giao thất bại" }).at(-1) as HTMLElement,
@@ -778,7 +928,7 @@ describe("OrderDetail — Đóng phần còn lại", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrder });
     const user = userEvent.setup();
 
-    expect(await screen.findByRole("button", { name: "Giữ đơn" })).toBeInTheDocument();
+    expect(await orderAction("Giữ đơn")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Đóng phần còn lại" }));
     await pickSelectOption(user, /Lý do đóng/, "Lý do khác");
     await user.type(screen.getByLabelText(/Ghi chú/), "Hết hàng cả kho");
@@ -798,17 +948,17 @@ describe("OrderDetail — Đóng phần còn lại", () => {
     );
   });
 
-  it("SALES_STAFF (cancellations:UPDATE) đóng được nhưng không có Giữ đơn", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.salesStaff, () => apiPartialOrder);
+  it("chỉ có cancellations:UPDATE (không có holds:UPDATE) đóng được nhưng không có Giữ đơn", async () => {
+    await renderDetail(CANCEL_ONLY, () => apiPartialOrder);
 
-    expect(await screen.findByRole("button", { name: "Đóng phần còn lại" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Giữ đơn" })).not.toBeInTheDocument();
+    expect(await orderAction("Đóng phần còn lại")).toBeInTheDocument();
+    expect(await orderActionOrNull("Giữ đơn")).toBeNull();
   });
 
   it("chỉ đọc → không có nút; đơn không phải PARTIALLY_FULFILLED → không có nút", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiPartialOrder);
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
-    expect(screen.queryByRole("button", { name: "Đóng phần còn lại" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Đóng phần còn lại")).toBeNull();
   });
 });
 
@@ -823,76 +973,52 @@ describe("OrderDetail — số liệu BE luôn gửi (0 khi chưa có lô / chư
     expect(screen.queryByText(/Không giao/)).not.toBeInTheDocument();
   });
 
-  it("đơn đã đóng bớt đơn vị nhưng chưa có lô: chỉ hiện 'Không giao (đã đóng)'", async () => {
+  it("đơn đã đóng bớt đơn vị nhưng chưa có lô: chỉ hiện số cái không giao", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
       apiOrderWith({
         lines: [{ ...apiOrder.lines[0], cancelledQuantity: 1 }],
       }),
     );
 
-    expect(await screen.findByText(/Không giao \(đã đóng\):/)).toBeInTheDocument();
+    expect(await screen.findByText("1 cái không giao")).toBeInTheDocument();
     expect(screen.queryByText(/Đã bàn giao:/)).not.toBeInTheDocument();
   });
 
-  it("billedAmount = 0 ẩn với đơn trả trước; hiện với đơn CREDIT (kể cả 0) hoặc khi > 0", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => apiOrder);
-    await screen.findByRole("heading", { name: apiOrder.orderNumber });
-    expect(screen.queryByText("Đã ghi công nợ")).not.toBeInTheDocument();
-    expect(screen.getByText("Khách còn nợ")).toBeInTheDocument();
-  });
-
-  it("đơn CREDIT: hiện 'Đã ghi công nợ' dù = 0", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
-      apiOrderWith({ paymentTerm: "CREDIT" }),
-    );
-    expect(await screen.findByText("Đã ghi công nợ")).toBeInTheDocument();
-  });
-
-  it("billedAmount > 0 hiện dù đơn không phải CREDIT", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
-      apiOrderWith({ billedAmount: 120000 }),
-    );
-    expect(await screen.findByText("Đã ghi công nợ")).toBeInTheDocument();
-  });
-
-  it.each(["DRAFT", "CANCELLED", "CLOSED"] as const)(
-    "%s: ẩn 'Khách còn nợ' và 'Phải trả trước khi xuất hàng' dù BE tính từ tổng đơn",
+  it.each(["PACKED", "DRAFT", "CANCELLED"] as const)(
+    "%s: không hiện số tiền BE đã bỏ (đã ghi công nợ / khách còn nợ / phải trả trước khi xuất) dù response cũ còn mang",
     async (status) => {
-      await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => withStatus(status));
-
+      await renderDetail(ORDER_PERMISSION_SETS.readOnly, () =>
+        apiOrderWith({ status, paymentTerm: "CREDIT", billedAmount: 120000 }),
+      );
       await screen.findByRole("heading", { name: apiOrder.orderNumber });
+      expect(screen.queryByText("Đã ghi công nợ")).not.toBeInTheDocument();
       expect(screen.queryByText("Khách còn nợ")).not.toBeInTheDocument();
       expect(screen.queryByText("Phải trả trước khi xuất hàng")).not.toBeInTheDocument();
     },
   );
-
-  it("đơn trả trước còn nợ trước khi xuất kho: hiện cả hai dòng", async () => {
-    await renderDetail(ORDER_PERMISSION_SETS.readOnly, () => withStatus("PACKED"));
-    expect(await screen.findByText("Khách còn nợ")).toBeInTheDocument();
-    expect(screen.getByText("Phải trả trước khi xuất hàng")).toBeInTheDocument();
-  });
 });
 
 describe("OrderDetail — huỷ khi đã đóng gói (BE Order#requireNotPacked)", () => {
-  it("đơn ON_HOLD giữ từ PACKED (có packedAt) → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
+  it("đơn ON_HOLD giữ từ PACKED, đã lên xe → không có nút Huỷ đơn, vẫn gỡ giữ được", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
       apiOrderWith({
         status: "ON_HOLD",
         holdReason: "FRAUD",
         statusBeforeHold: "PACKED",
         packedAt: "2026-09-08T01:00:00Z",
+        loadingStarted: true,
       }),
     );
 
-    expect(await screen.findByRole("button", { name: "Gỡ giữ" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).not.toBeInTheDocument();
+    expect(await orderAction("Gỡ giữ")).toBeInTheDocument();
+    expect(await orderActionOrNull("Huỷ đơn")).toBeNull();
   });
 
   it("đơn ON_HOLD giữ từ PICKING (chưa packedAt) → vẫn huỷ được", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () =>
       apiOrderWith({ status: "ON_HOLD", holdReason: "FRAUD", statusBeforeHold: "PICKING" }),
     );
-    expect(await screen.findByRole("button", { name: "Huỷ đơn" })).toBeInTheDocument();
+    expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
   });
 });
 
@@ -907,7 +1033,7 @@ describe("OrderDetail — giữ đơn không rõ lý do", () => {
       expect(
         await screen.findByText(/Không xác định được lý do giữ — chưa thể gỡ giữ/),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Gỡ giữ" })).not.toBeInTheDocument();
+      expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
     },
   );
 
@@ -937,18 +1063,18 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
       }),
     );
     await screen.findByText("Đơn đang tạm giữ");
-    expect(screen.queryByRole("button", { name: /Duyệt vượt hạn mức/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Duyệt công nợ/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Từ chối/ })).not.toBeInTheDocument();
   });
 
-  it("2. giữ công nợ thật (CREDIT + lý do CREDIT) → kế toán thấy Duyệt vượt hạn mức", async () => {
+  it("2. giữ công nợ thật (lý do CREDIT, BE không gửi paymentTerm — TT-1) → kế toán thấy Duyệt công nợ", async () => {
     await renderDetail(ACCOUNTANT_READING, () =>
-      apiOrderWith({ status: "ON_HOLD", paymentTerm: "CREDIT", holdReason: "CREDIT" }),
+      apiOrderWith({ status: "ON_HOLD", paymentTerm: undefined, holdReason: "CREDIT" }),
     );
-    expect(await screen.findByRole("button", { name: /Duyệt vượt hạn mức/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Duyệt công nợ/ })).toBeInTheDocument();
     // Không có quyền huỷ / giữ → không có nút nào khác
-    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Gỡ giữ" })).not.toBeInTheDocument();
+    expect(await orderActionOrNull("Huỷ đơn")).toBeNull();
+    expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
   });
 
   it("4. trạng thái UNKNOWN → không có nút thao tác nào kể cả với Coordinator", async () => {
@@ -958,9 +1084,9 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
     expect(within(card).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("7. LSX theo dòng in và lô giao cùng hiện trên một trang chi tiết", async () => {
+  it("7. Đơn sản xuất theo dòng in (dưới dòng hàng) và lô giao (tab Giao hàng) trên cùng trang chi tiết", async () => {
     const lineId = apiPartialOrder.lines[0]?.lineId ?? "";
-    // Chỉ đọc đơn + đọc LSX (production-orders:READ — BE ProductionOrderController#list)
+    // Chỉ đọc đơn + đọc Đơn sản xuất (production-orders:READ — BE ProductionOrderController#list)
     mockOrderApiGet([...ORDER_PERMISSION_SETS.readOnly, PRODUCTION_ORDER_PERMISSIONS.read], {
       [DETAIL_PATH]: () =>
         apiOrderWith({
@@ -972,20 +1098,26 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
             },
           ],
         }),
-      // BE ProductionOrderController#list — PageResponse<ProductionOrderRowResponse>
-      "/production/orders": () => ({
+      // BE ProductionOrderController#list — PageResponse<ProductionOrder>
+      "/production-orders": () => ({
         items: [
           {
             id: "0b0b0b0b-0000-4000-8000-000000000001",
-            orderNumber: "LSX-0001",
-            type: "ORDER",
-            mode: "IN_HOUSE",
-            status: "COMPLETED",
-            plannedQuantity: 2,
-            goodQuantity: 2,
+            code: "PRD-20261020-0001",
             salesOrderId: apiOrder.orderId,
-            salesOrderLineId: lineId,
-            createdAt: "2026-10-20T03:00:00Z",
+            status: "RECEIVED",
+            lines: [
+              {
+                id: "0c0c0c0c-0000-4000-8000-000000000001",
+                orderLineId: lineId,
+                sku: "CUP-PRINT-12OZ",
+                cartons: 2,
+                unitsPerCarton: 1,
+                totalUnits: 2,
+                receivedCartons: 2,
+              },
+            ],
+            version: 1,
           },
         ],
         page: 0,
@@ -1002,10 +1134,10 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
     });
 
     expect(
-      await screen.findByRole("listitem", { name: "Lệnh sản xuất LSX-0001" }),
+      await screen.findByRole("listitem", { name: "Đơn sản xuất PRD-20261020-0001" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Lô giao" })).toBeInTheDocument();
-    expect(screen.getByText("Đã bàn giao:")).toBeInTheDocument();
+    clickOrderDetailTab("Giao hàng");
+    expect(await screen.findByRole("region", { name: "Lô giao" })).toBeInTheDocument();
   });
 
   it.each(["CONFIRMED", "PICKING", "SHIPPED", "PARTIALLY_FULFILLED"] as const)(

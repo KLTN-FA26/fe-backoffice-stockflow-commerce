@@ -1,118 +1,149 @@
-/** Selector thuần cho LSX — số liệu suy ra từ field BE, không bịa. */
+/** Selector thuần của Đơn sản xuất — không side effect, test được không cần React. */
 
-import { PRODUCTION_STATUS_BY_API } from "@/constants";
-import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
+import type { EditInput, ProductionOrder, ProductionOrderEditValues } from "./types";
 
-import type { ProductionApiStatus } from "@/constants";
-import type {
-  HoldReason,
-  PendingHold,
-  ProductionDetail,
-  ProductionRow,
-  QcRound,
-  ScrapReason,
-} from "./types";
-
-export const HOLD_REASON_LABEL: Readonly<Record<HoldReason, string>> = {
-  FILE_REJECTED: "File in bị từ chối",
-  BLANKS_SHORT: "Thiếu phôi",
-  MACHINE_DOWN: "Máy hỏng",
-  WAITING_CUSTOMER: "Chờ khách",
-  SUBCONTRACTOR_LATE: "Nhà gia công trễ",
-  OTHER: "Lý do khác",
-};
-
-export const SCRAP_REASON_LABEL: Readonly<Record<ScrapReason, string>> = {
-  PRINT_DEFECT: "Lỗi in",
-  DAMAGED_BLANK: "Phôi hỏng",
-  QC_FAILED: "Không đạt QC",
-  SETUP: "Canh chỉnh máy",
-  OTHER: "Khác",
-};
-
-export function productionStatusLabel(status: ProductionApiStatus | string): string {
-  const key = PRODUCTION_STATUS_BY_API[status as ProductionApiStatus] ?? status;
-  return STATUS_LABEL_VI[key] ?? key;
+export interface ProductionOrderTotals {
+  cartons: number;
+  receivedCartons: number;
+  totalUnits: number;
 }
 
-const isStatus = (value: string | null | undefined): value is ProductionApiStatus =>
-  !!value && value in PRODUCTION_STATUS_BY_API;
-
-/** ON_HOLD → trạng thái trước khi treo (từ lịch sử BE); trạng thái khác → chính nó. */
-export function effectiveStatus(
-  order: Pick<ProductionDetail, "summary" | "history">,
-): ProductionApiStatus | null {
-  if (order.summary.status !== "ON_HOLD") return order.summary.status;
-  const hold = [...order.history].reverse().find((change) => change.toStatus === "ON_HOLD");
-  // BE ProductionOrder.receivedFromSubcontractor giữ ON_HOLD nhưng ghi ON_HOLD→ON_HOLD
-  // khi hàng gia công đến trong lúc đang treo; sau khi mở lại bước tiếp theo là QC.
-  if (hold?.fromStatus === "ON_HOLD" && order.summary.mode === "SUBCONTRACTED") return "QC";
-  return isStatus(hold?.fromStatus) ? hold.fromStatus : null;
+/** Σ số thùng / đã nhập / tổng cái của các dòng (docs 17 §4.3 bước 11: nhập theo số thùng). */
+export function productionOrderTotals(
+  order: Pick<ProductionOrder, "lines">,
+): ProductionOrderTotals {
+  return order.lines.reduce(
+    (sum, line) => ({
+      cartons: sum.cartons + line.cartons,
+      receivedCartons: sum.receivedCartons + line.receivedCartons,
+      totalUnits: sum.totalUnits + line.totalUnits,
+    }),
+    { cartons: 0, receivedCartons: 0, totalUnits: 0 },
+  );
 }
 
-/** Phôi đã xuất còn chưa in = giới hạn SL in của lần ghi sản lượng (BE: printed ≤ issued − printed). */
-export function printableBlanks(
-  order: Pick<ProductionDetail, "issuedQuantity" | "printedQuantity">,
-): number {
-  return Math.max(0, order.issuedQuantity - order.printedQuantity);
+/** BR-25 (docs 17 §6): có cảnh báo sức chứa kho nhận không — vượt dự kiến hoặc vượt nếu gửi hết đơn nháp. Không chặn. */
+export function hasCapacityWarning(order: Pick<ProductionOrder, "capacity">): boolean {
+  const capacity = order.capacity;
+  return Boolean(capacity && (capacity.exceedsProjected || capacity.exceedsIfAllApproved));
 }
 
-/** Chờ QC = good − Σ passed (BE không trả trực tiếp). */
-export function awaitingQc(
-  order: Pick<ProductionDetail, "summary">,
-  rounds: readonly QcRound[],
-): number {
-  return Math.max(
-    0,
-    order.summary.goodQuantity - rounds.reduce((sum, round) => sum + round.passed, 0),
+/**
+ * Mã kho nhận để hiện — BE kèm `receivingWarehouseCode` (#286); BE cũ: bảng sức chứa kèm trong response (Điều phối
+ * sản xuất không có quyền đọc danh mục kho).
+ */
+export const receivingWarehouseCode = (
+  order: Pick<ProductionOrder, "capacity"> &
+    Partial<Pick<ProductionOrder, "receivingWarehouseCode">>,
+): string | null => order.receivingWarehouseCode ?? order.capacity?.board.warehouseCode ?? null;
+
+/** Tên kho nhận (#286 `receivingWarehouseName`, dự phòng tên trong bảng sức chứa); `null` khi không có. */
+export const receivingWarehouseName = (
+  order: Pick<ProductionOrder, "capacity"> &
+    Partial<Pick<ProductionOrder, "receivingWarehouseName">>,
+): string | null => order.receivingWarehouseName ?? order.capacity?.board.warehouseName ?? null;
+
+/** "Mã · Tên" của một đơn vị / kho; thiếu một trong hai thì phần còn lại; không có gì → `null`. */
+export function codeNameLabel(
+  code: string | null | undefined,
+  name: string | null | undefined,
+): string | null {
+  if (code && name) return `${code} · ${name}`;
+  return name || code || null;
+}
+
+/** Nhãn đơn vị sản xuất từ chính dòng (#286 `producerCode` / `producerName`). */
+export const producerLabelOf = (
+  order: Partial<Pick<ProductionOrder, "producerCode" | "producerName">>,
+) => codeNameLabel(order.producerCode, order.producerName);
+
+/**
+ * Nhãn chip lọc đơn vị / kho nhận đọc từ các dòng đã tải (#286) — khi danh mục không đọc được, thay cho mảnh UUID.
+ * `null` khi chưa có dòng nào của id đó.
+ */
+export function filterLabelOnRows(
+  rows: readonly ProductionOrder[] | undefined,
+  filter: { producerId?: string | null; warehouseId?: string | null },
+): string | null {
+  const row = rows?.find((order) =>
+    filter.producerId
+      ? order.producerId === filter.producerId
+      : order.receivingWarehouseId === filter.warehouseId,
+  );
+  if (!row) return null;
+  return filter.producerId
+    ? producerLabelOf(row)
+    : codeNameLabel(receivingWarehouseCode(row), receivingWarehouseName(row));
+}
+
+/** Bản ghi → giá trị form sửa nháp. */
+export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues {
+  return {
+    producerId: order.producerId ?? "",
+    needByDate: order.needByDate,
+    note: order.note ?? "",
+    sampleApprovalRequired: order.sampleApprovalRequired,
+    sampleRequiredByDefault: order.sampleRequiredByDefault,
+    sampleWaiverReason: order.sampleWaiverReason ?? "",
+    lines: order.lines.map((line) => ({
+      orderLineId: line.orderLineId,
+      sku: line.sku,
+      cartons: String(line.cartons),
+      packingRequirements: line.packingRequirements ?? "",
+    })),
+  };
+}
+
+/**
+ * Giá trị form đã kiểm → body `PUT` (BE `EditProductionOrderRequest`). `lines` chỉ gồm dòng đổi số thùng hoặc yêu cầu
+ * đóng gói — BE: "only the lines to change". Lý do tắt duyệt mẫu chỉ gửi khi đang tắt.
+ */
+export function editBodyOf(
+  order: ProductionOrder,
+  values: ProductionOrderEditValues,
+): EditInput["body"] {
+  const original = new Map(order.lines.map((line) => [line.orderLineId, line]));
+  const lines = values.lines
+    .filter((line) => {
+      const before = original.get(line.orderLineId);
+      return (
+        !before ||
+        before.cartons !== Number(line.cartons) ||
+        (before.packingRequirements ?? "") !== line.packingRequirements
+      );
+    })
+    .map((line) => ({
+      orderLineId: line.orderLineId,
+      cartons: Number(line.cartons),
+      packingRequirements: line.packingRequirements || undefined,
+    }));
+  return {
+    producerId: values.producerId,
+    needByDate: values.needByDate,
+    note: values.note || undefined,
+    sampleApprovalRequired: values.sampleApprovalRequired,
+    sampleWaiverReason: values.sampleApprovalRequired
+      ? undefined
+      : values.sampleWaiverReason || undefined,
+    lines,
+  };
+}
+
+/** Lọc trong trang theo mã Đơn sản xuất hoặc SKU (BE danh sách không có tham số tìm kiếm). */
+export function matchesProductionOrder(order: ProductionOrder, query: string): boolean {
+  const q = query.trim().toUpperCase();
+  if (!q) return true;
+  return (
+    order.code.toUpperCase().includes(q) ||
+    order.lines.some((line) => line.sku.toUpperCase().includes(q))
   );
 }
 
 /**
- * Lần QC này có hoàn tất LSX không — cùng quy tắc BE `ProductionOrder.recordQc`: sau lần QC, số tốt
- * = good − lỗi; đủ planned thì COMPLETED (bàn giao vào khu PACKING, SCRUM-412), thiếu thì về READY in
- * bù. Chỉ lần hoàn tất mới cần khu đóng gói (`PrintRunService.recordQc`).
+ * BE trả 409 PRODUCTION_ORDER_EXCEEDS_SHORTAGE với message "…lacks N carton(s)…" (brief BE §3.5) — lấy N để báo tại
+ * dòng. Không đọc được thì `null` (vẫn báo chung).
  */
-export function qcCompletesOrder(
-  summary: Pick<ProductionDetail["summary"], "goodQuantity" | "plannedQuantity">,
-  failedNow: number,
-): boolean {
-  return summary.goodQuantity - failedNow >= summary.plannedQuantity;
-}
-
-/** Phôi còn cần = planned − good − (issued − printed). */
-export function blanksStillNeeded(
-  order: Pick<ProductionDetail, "summary" | "issuedQuantity" | "printedQuantity">,
-): number {
-  return Math.max(
-    0,
-    order.summary.plannedQuantity -
-      order.summary.goodQuantity -
-      (order.issuedQuantity - order.printedQuantity),
-  );
-}
-
-export function isOverdue(row: Pick<ProductionRow, "dueDate" | "status">, today: string): boolean {
-  return !!row.dueDate && row.dueDate < today && !["COMPLETED", "CANCELLED"].includes(row.status);
-}
-
-export function todayVn(now = new Date()): string {
-  return now.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
-}
-
-/**
- * SCRUM-409/410 xác nhận khi quét — cùng quy tắc BE `MaterialIssueService.requireScanned`: vị trí quét phải là
- * vị trí của phiếu giữ (không phân biệt hoa thường); mã quét phải là SKU của phiếu (không phân biệt hoa thường)
- * hoặc đúng mã vạch của SKU. Chỉ để báo sai ngay tại chỗ — BE vẫn kiểm tra lại trước khi chuyển hàng.
- */
-export function scanMismatch(
-  hold: Pick<PendingHold, "locationCode" | "sku" | "barcode">,
-  scannedLocation: string,
-  scannedCode: string,
-): "location" | "item" | null {
-  const same = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
-  if (scannedLocation.trim() && !same(scannedLocation, hold.locationCode)) return "location";
-  const code = scannedCode.trim();
-  if (code && !same(code, hold.sku) && code !== (hold.barcode ?? "").trim()) return "item";
-  return null;
+export function shortageFromMessage(message: string | undefined): number | null {
+  const match = message?.match(/lacks (\d+) carton/);
+  return match ? Number(match[1]) : null;
 }

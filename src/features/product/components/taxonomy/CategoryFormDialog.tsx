@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { PRODUCT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { UI_LABELS } from "@/constants";
+import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { toast } from "@/components/shared/Toast";
@@ -31,7 +32,7 @@ type CategoryTextField = (typeof CATEGORY_FIELDS)[number];
 const isCategoryField = (field: string | undefined): field is CategoryTextField =>
   field !== undefined && (CATEGORY_FIELDS as readonly string[]).includes(field);
 
-/** Tạo (`category` trống) / sửa / xem danh mục — mã và cha bất biến, không xoá (ngưng dùng). */
+/** Tạo (`category` trống) / sửa / xem danh mục — mã bất biến, đổi cha = chuyển cả nhánh, không xoá (ngưng dùng). */
 export function CategoryFormDialog({
   category,
   open,
@@ -51,8 +52,9 @@ export function CategoryFormDialog({
 function CategoryForm({ category, onDone }: { category?: CategoryNode; onDone: () => void }) {
   const can = usePermissionChecker();
   const mode = category ? "edit" : "create";
-  // UI-only — Backend phải re-check (@RequiresPermission product-products:UPDATE)
-  const readOnly = Boolean(category) && !can(PRODUCT_PERMISSIONS.update);
+  // UI-only — Backend phải re-check (@RequiresPermission product-taxonomy:UPDATE, HOP-DONG-API-1 §B1: cây danh mục có
+  // quyền riêng, người sửa được sản phẩm chưa chắc sửa được thương hiệu / danh mục)
+  const readOnly = Boolean(category) && !can(PRODUCT_TAXONOMY_PERMISSIONS.update);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(makeCategoryFormSchema(mode)),
@@ -89,7 +91,10 @@ function CategoryForm({ category, onDone }: { category?: CategoryNode; onDone: (
       else setError(message);
     };
     if (category) {
-      update.mutate({ categoryId: category.categoryId, values }, { onSuccess: onDone, onError });
+      update.mutate(
+        { categoryId: category.categoryId, values, currentParentId: category.parentId ?? null },
+        { onSuccess: onDone, onError },
+      );
     } else {
       create.mutate(values, { onSuccess: onDone, onError });
     }

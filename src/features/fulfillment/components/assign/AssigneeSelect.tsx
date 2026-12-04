@@ -1,19 +1,28 @@
 "use client";
 
+import { useEffect } from "react";
+import { cn } from "cn";
+
 import { UI_LABELS } from "@/constants";
 import { useAssignees } from "@/features/fulfillment/queries";
 import { assigneeName } from "@/features/fulfillment/reference-api";
 import { Alert } from "@/components/shared/Alert";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import {
+  Select,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/shared/combobox-select";
 
 import { FieldError } from "../primitives";
 
 const { fulfillment, loadError, common } = UI_LABELS;
-export const SELECT_FIELD =
-  "border-border-default bg-bg-surface mt-1 w-full rounded-[var(--r-sm)] text-[0.8125rem]";
+/** Ô chọn của form dialog task — class ô nhập dùng chung, cách nhãn phía trên 4px. */
+export const TASK_SELECT_CLASS = cn(FORM_SELECT_CLASS, "mt-1");
 
 /**
  * Chọn người được gán — danh sách do BE trả theo kho (`GET /fulfillment/assignees?warehouseId=`: nhân viên
@@ -40,6 +49,12 @@ export function AssigneeSelect({
   autoFocus?: boolean;
 }) {
   const users = useAssignees(warehouseId, canAssign);
+  // Kho chỉ có đúng một nhân viên nhận được → chọn sẵn (R6); giao lại cho người đang được gán thì không chọn thay
+  const onlyUserId = users.data?.length === 1 ? users.data[0]?.userId : undefined;
+  const selectOnly = onlyUserId && onlyUserId !== currentUserId ? onlyUserId : undefined;
+  useEffect(() => {
+    if (selectOnly && !value) onChange(selectOnly);
+  }, [selectOnly, value, onChange]);
 
   if (!canAssign) {
     return (
@@ -76,7 +91,7 @@ export function AssigneeSelect({
           autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "task-assignee-error" : undefined}
-          className={SELECT_FIELD}
+          className={TASK_SELECT_CLASS}
         >
           <SelectValue
             placeholder={

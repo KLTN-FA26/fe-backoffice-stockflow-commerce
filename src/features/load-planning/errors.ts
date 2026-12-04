@@ -9,10 +9,13 @@ import {
   LOAD_PLAN_EDITOR_STALE_MESSAGES as EDITOR_STALE,
   LOAD_PLAN_ERROR_MESSAGES as MESSAGES,
   LOAD_PLAN_PARTIAL_SHIPMENT_ORDER,
+  LOAD_PLAN_REDELIVERY_NOT_TOGETHER,
 } from "@/constants";
+import { FREIGHT_ERROR_MESSAGES } from "@/constants/labels-freight";
 import { ApiError } from "@/lib/api/error";
 
 const NOT_ON_TRAY = "LOAD_PLAN_PACKAGE_NOT_ON_TRAY";
+const CONSOLIDATION_OFF = "LOAD_PLAN_CONSOLIDATION_OFF";
 
 type KnownCode = Exclude<keyof typeof MESSAGES, "generic">;
 
@@ -62,6 +65,17 @@ export function loadPlanErrorMessage(error: unknown): string {
       ? LOAD_PLAN_PARTIAL_SHIPMENT_ORDER(orders)
       : MESSAGES.ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED;
   }
+  // VC-13: tắt ghép đơn mà lựa chọn có hai khách / địa chỉ (HOP-DONG-API §1.11)
+  if (error.code === CONSOLIDATION_OFF) return FREIGHT_ERROR_MESSAGES.LOAD_PLAN_CONSOLIDATION_OFF;
+  // D58 §2.H: xác nhận kế hoạch khi hàng giao lại không nằm trên xe chở đợt của nó — BE nêu mã lô ở `shipmentCode`
+  if (error.code === "DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER") {
+    const shipmentCode =
+      (error.fieldErrorList ?? []).find((entry) => entry.field === "shipmentCode")?.message ??
+      error.fieldErrors?.shipmentCode;
+    return shipmentCode
+      ? LOAD_PLAN_REDELIVERY_NOT_TOGETHER(shipmentCode)
+      : MESSAGES.DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER;
+  }
   if (isKnownCode(error.code)) return MESSAGES[error.code];
   if (error.status === 403) return MESSAGES.FORBIDDEN;
   return MESSAGES.generic;
@@ -75,6 +89,9 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   "OPTIMISTIC_LOCK",
   "LOAD_PLAN_NOT_FOUND",
   "LOAD_PLAN_VEHICLE_NOT_FOUND",
+  // XEP-THU: kết quả tính xếp xe không còn khớp kế hoạch / đã hết hạn
+  "LOAD_PLAN_PREVIEW_STALE",
+  "LOAD_PLAN_PREVIEW_NOT_FOUND",
   "INVALID_LOAD_PLAN_TRANSITION",
   "LOAD_PLAN_NEEDS_RECALCULATION",
   "LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED",
@@ -86,9 +103,8 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   "PACKAGE_UNLOAD_PENDING",
   "LOAD_PLAN_PACKAGE_TAKEN",
   "SHIPMENT_STATE_CONFLICT",
-  // SCRUM-287 PR F9: lệnh chuyển kho đã đổi (dừng lấy hàng, đã có kế hoạch khác) — danh sách ứng viên đã cũ
-  "TRANSFER_NOT_PACKED",
-  "LOAD_PLAN_SOURCE_MISMATCH",
+  // Lô giao vừa rời kế hoạch (người khác gỡ trước): danh sách lô trên màn đã cũ
+  "LOAD_PLAN_SHIPMENT_NOT_IN_PLAN",
 ]);
 
 export function isStaleLoadPlanError(error: unknown): boolean {
@@ -109,6 +125,16 @@ export function knownLoadPlanReadError(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   if (isKnownCode(error.code) && error.code !== "VALIDATION_FAILED") return MESSAGES[error.code];
   return error.status === 403 ? MESSAGES.OUT_OF_DATA_SCOPE : null;
+}
+
+/** Kết quả tính chưa lưu không còn dùng được: kế hoạch đã đổi (409) hoặc hết hạn / đã bỏ / đã lưu (404). */
+export function isPreviewGoneError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "LOAD_PLAN_PREVIEW_STALE" ||
+      error.code === "LOAD_PLAN_PREVIEW_NOT_FOUND" ||
+      error.code === "OPTIMISTIC_LOCK")
+  );
 }
 
 /** 409 OPTIMISTIC_LOCK: màn phải tải lại rồi báo (mọi thay đổi gửi `expectedVersion`). */

@@ -16,6 +16,7 @@ import { orderKeys } from "../queries";
 
 import type { ApiError } from "@/lib/api/error";
 import type { OrderErrorView } from "../errors";
+import type { ReleaseErrorContext } from "../release-errors";
 
 /**
  * Một lần thử release của hộp thoại: lý do từ chối + `Idempotency-Key`. Thứ tự xử lý lỗi:
@@ -28,14 +29,14 @@ import type { OrderErrorView } from "../errors";
  * 4. Còn lại → lý do (mã quy tắc, SKU, traceId) trong hộp thoại.
  * Form chỉ mount khi hộp thoại mở nên đóng hộp thoại là bỏ cả key.
  */
-export function useReleaseAttempt(onClose: () => void) {
+export function useReleaseAttempt(onClose: () => void, context: ReleaseErrorContext = {}) {
   const queryClient = useQueryClient();
   const [refusal, setRefusal] = useState<OrderErrorView | null>(null);
   const [attempt] = useState(() => createIdempotencyAttempt());
 
   const onError = (error: ApiError, setWarehouseError: (message: string) => void) => {
     attempt.settle(error);
-    const view = releaseErrorView(error);
+    const view = releaseErrorView(error, context);
     if (RELEASE_STALE_CODES.includes(error.code)) {
       onClose();
       toast.error(view.title, view.detail);

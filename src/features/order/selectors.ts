@@ -2,14 +2,16 @@
  * Order — selectors (pure derivations). PURE — không side effect, không import icon.
  */
 
-import { ORDER_CANCELLATION_REASON_CODES, ORDER_CANCELLATION_REASON_LABELS } from "@/constants";
+import {
+  ORDER_CANCELLATION_REASON_CODES,
+  ORDER_CANCELLATION_REASON_LABELS,
+  ORDER_HISTORY_LABELS,
+  ORDER_REMAINDER_CLOSURE_HISTORY_REASON_LABELS,
+} from "@/constants";
+import { daysBetween } from "@/lib/date-range";
 import { currencyFractionDigits } from "@/lib/format";
 
-import type {
-  CreditRejectionAction,
-  OrderCancellationReasonCode,
-  OrderPaymentTerm,
-} from "@/constants";
+import type { OrderCancellationReasonCode } from "@/constants";
 import type { CreditHold, Order, OrderReadStatus, ProductionOrder } from "./types";
 
 /**
@@ -34,20 +36,6 @@ export function shouldFlagOrderRow(order: Pick<Order, "status">): boolean {
 // Trạng thái cọc (docs 15 BR-02, docs 19 BR-09) — một định nghĩa, ở luật release của PR #74
 export { depositState } from "./release-rules";
 export type { DepositState } from "./release-rules";
-
-export type CreditState = "not-applicable" | "on-hold" | "within-limit";
-
-/**
- * Trạng thái công nợ — BE không có field riêng. Chờ duyệt vượt hạn mức ⇔ On Hold với lý do CREDIT
- * (BE `Order#submitOnCredit` + `holdReason`, PR #133). Đơn CREDIT bị giữ vì lý do khác (địa chỉ, thiết
- * kế, giữ tay) đã qua kiểm hạn mức lúc xác nhận → "within-limit". Số liệu vượt bao nhiêu: `creditHoldSummary`.
- */
-export function creditState(
-  order: Pick<Order, "paymentTerm" | "status" | "holdReason">,
-): CreditState {
-  if (order.paymentTerm !== "CREDIT") return "not-applicable";
-  return order.status === "On Hold" && order.holdReason === "CREDIT" ? "on-hold" : "within-limit";
-}
 
 /** Phần vượt hạn mức: dư nợ + giá trị đơn − hạn mức (docs 14 BR-06). Không âm. */
 export function creditOverage(hold: Pick<CreditHold, "creditLimit" | "exposure" | "orderAmount">) {
@@ -77,21 +65,6 @@ export function creditHoldSummary(
   const excess = creditOverage(hold);
   const minorUnits = Math.round(excess * 10 ** currencyFractionDigits(hold.order.currency));
   return minorUnits > 0 ? { kind: "over-limit", excess } : { kind: "overdue" };
-}
-
-/**
- * Cách xử lý từ chối chọn được với công nợ HIỆN TẠI của khách. Huỷ luôn được; chuyển sang trả
- * trước / đặt cọc chỉ khi `allowedTerms` của BE có phương thức đó (BE trả 409
- * PAYMENT_TERM_NOT_ALLOWED nếu không — docs 14 BR-05). Chưa có credit position (đang tải / lỗi /
- * thiếu quyền) → chỉ huỷ, không đoán phương thức. BE vẫn là nơi quyết định cuối.
- */
-export function availableRefusalActions(
-  allowedTerms: readonly OrderPaymentTerm[] | null,
-): CreditRejectionAction[] {
-  const actions: CreditRejectionAction[] = ["CANCEL"];
-  if (allowedTerms?.includes("PREPAID")) actions.push("SWITCH_TO_PREPAID");
-  if (allowedTerms?.includes("DEPOSIT")) actions.push("SWITCH_TO_DEPOSIT");
-  return actions;
 }
 
 /* ── Lý do huỷ ───────────────────────────────────────────────────────── */
@@ -125,6 +98,29 @@ export function cancellationReasonLabel(code: string): string {
   return isKnownReasonCode(code) ? ORDER_CANCELLATION_REASON_LABELS[code] : code;
 }
 
+/**
+ * Nhãn tiếng Việt của mã lý do đóng phần còn lại; mã lạ → null (không hiện mã thô cho người dùng).
+ */
+export function remainderClosureReasonLabel(code: string | null): string | null {
+  if (!code) return null;
+  return ORDER_REMAINDER_CLOSURE_HISTORY_REASON_LABELS[code] ?? null;
+}
+
+const REMAINDER_CLOSED_STATUS_REASON = /^REMAINDER_CLOSED_([A-Z_]+)(?:[:\s]\s*([\s\S]*))?$/;
+
+/**
+ * Lý do của bước đổi trạng thái do đóng phần còn lại: BE ghi `REMAINDER_CLOSED_<MÃ>[: ghi chú]` → "Hết hàng, không
+ * cung cấp được — ghi chú". Không phải dạng đó thì trả null (giữ nguyên chuỗi); mã lạ chỉ còn ghi chú.
+ */
+export function formatRemainderClosedStatusReason(reason: string | null): string | null {
+  const match = reason ? REMAINDER_CLOSED_STATUS_REASON.exec(reason.trim()) : null;
+  if (!match) return null;
+  const label = remainderClosureReasonLabel(match[1] ?? null);
+  const note = match[2]?.trim() || null;
+  if (label && note) return `${label} — ${note}`;
+  return label ?? note ?? ORDER_HISTORY_LABELS.remainderClosed;
+}
+
 /** Một dòng đọc được: "Khách yêu cầu — khách đổi ý" thay vì "CUSTOMER_REQUEST: khách đổi ý". */
 export function formatCancellationReason(reason: string | null): string | null {
   const { code, note } = parseCancellationReason(reason);
@@ -148,22 +144,16 @@ export function customLineCount(order: Pick<Order, "lines">): number {
   return order.lines.filter((line) => line.isCustom).length;
 }
 
-export interface LineProductionOrders {
-  /** LSX gốc của dòng (docs 19 BR-01: đúng 1). */
-  parents: ProductionOrder[];
-  /** LSX con tách gia công, theo `parentId` (docs 19 BR-12). */
-  children: ProductionOrder[];
-}
+/** Đơn sản xuất của một dòng đơn bán, theo thứ tự lập (mỗi đợt giao một Đơn sản xuất — docs 17 §4.3 bước 6). */
+export type LineProductionOrders = ProductionOrder[];
 
-/** Gom LSX theo dòng đơn: gốc (`parentId` null) và con gia công trỏ về gốc của dòng đó. */
+/** Gom phần Đơn sản xuất theo dòng đơn bán (`orderLineId`). */
 export function groupProductionOrdersByLine(
   productionOrders: readonly ProductionOrder[],
 ): Map<string, LineProductionOrders> {
   const byLine = new Map<string, LineProductionOrders>();
   for (const po of productionOrders) {
-    const entry = byLine.get(po.salesOrderLineId) ?? { parents: [], children: [] };
-    (po.parentId ? entry.children : entry.parents).push(po);
-    byLine.set(po.salesOrderLineId, entry);
+    byLine.set(po.orderLineId, [...(byLine.get(po.orderLineId) ?? []), po]);
   }
   return byLine;
 }
@@ -184,15 +174,44 @@ export function cancelConsequence(
   const effective = status === "On Hold" && statusBeforeHold ? statusBeforeHold : status;
   switch (effective) {
     // BE PrintRunService#onOrderCancelled: LSX chưa in → huỷ; đang in / gia công ngoài → treo để xưởng
-    // dừng việc, quản lý xử lý phôi + hàng đã in (BR-PRD-10). Form huỷ KHÔNG gửi retainedPercent /
-    // agreedFee (OrderCancelForm) → không hứa phí sản xuất (docs 19 BR-10 chỉ áp dụng khi giữ phí).
+    // dừng việc, quản lý xử lý phôi + hàng đã in (BR-PRD-10). Phí (FB-STAFF, D50) là việc của ô "Phí giữ lại" trong
+    // form (OrderCancelForm), không mặc định → câu này không hứa phí và không nói là không có phí.
     case "In Production":
-      return "Đơn đang sản xuất: lệnh sản xuất chưa in sẽ được huỷ; lệnh đang in hoặc gia công ngoài sẽ được treo để xưởng xử lý phôi và hàng đã in. Thao tác huỷ này không áp dụng phí huỷ.";
+      return 'Đơn đang sản xuất: lệnh sản xuất chưa in sẽ được huỷ; lệnh đang in hoặc gia công ngoài sẽ được treo để xưởng xử lý phôi và hàng đã in. Phí huỷ (nếu có) chỉ giữ được khi hàng đã in hàng loạt — chọn ở mục "Phí giữ lại" bên dưới.';
     case "Ready to Fulfill":
-      return "Đơn đã release cho kho nhưng chưa lấy hàng: huỷ sẽ nhả giữ chỗ tồn (docs 17 BR-03).";
+      return "Đơn đã có lệnh xuất kho nhưng chưa lấy hàng: huỷ sẽ nhả giữ chỗ tồn.";
     case "Picking":
-      return "Kho đang lấy hàng: huỷ sẽ dừng lấy hàng và put-back hàng đã lấy về vị trí (docs 17 BR-03).";
+      return "Kho đang lấy hàng: huỷ sẽ dừng lấy hàng và put-back hàng đã lấy về vị trí.";
     default:
       return null;
   }
+}
+
+/**
+ * Hạn trả và số ngày quá hạn của một đợt (BO-UX-24 / BO-UX-28): hạn là `dueDate` của BE (đợt và kế hoạch thanh toán
+ * của hợp đồng đã ký, R5-12 giữ tên này); ưu tiên `daysOverdue` của BE, không có thì đếm từ `dueDate` khi `overdue`, tới
+ * hôm nay (giờ Việt Nam, `today` = `YYYY-MM-DD`). Không đoán khi BE không cho hạn (đợt chưa tới mốc).
+ */
+export function installmentDue(
+  installment: {
+    dueDate?: string | null;
+    daysOverdue?: number | null;
+    overdue?: boolean | null;
+    status?: string;
+  },
+  today: string,
+): { dueDate: string | null; daysOverdue: number } {
+  const dueDate = installment.dueDate ?? null;
+  if (installment.daysOverdue != null) return { dueDate, daysOverdue: installment.daysOverdue };
+  if (!dueDate || installment.overdue === false || installment.status === "PAID")
+    return { dueDate, daysOverdue: 0 };
+  return { dueDate, daysOverdue: Math.max(0, daysBetween(dueDate.slice(0, 10), today)) };
+}
+
+/**
+ * BO-UX-22: đơn Nháp / Chờ ký hợp đồng chưa có việc kho, giao hàng, chứng từ giao — thẻ của các việc đó chưa có nghĩa.
+ * Trạng thái lạ (UNKNOWN) không bị ẩn gì: không đoán.
+ */
+export function isPastContract(status: OrderReadStatus): boolean {
+  return status !== "Draft" && status !== "Pending Contract";
 }

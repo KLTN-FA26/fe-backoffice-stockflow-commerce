@@ -6,12 +6,11 @@
 
 import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
 import {
-  FULFILLMENT_DESIGN_REVERIFICATION_PERMISSIONS as REVERIFY,
   FULFILLMENT_PACKAGE_PERMISSIONS as PACK,
   FULFILLMENT_PACKING_PERMISSIONS as PACKING,
   FULFILLMENT_PICK_PERMISSIONS as PICK,
@@ -22,14 +21,21 @@ import {
 } from "@/constants";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { PICKER_ID } from "./task";
+import { PICKER_ID, WAREHOUSE_ID } from "./task";
 
+import type { OnUrlUpdateFunction } from "nuqs/adapters/testing";
 import type { PermissionCode } from "@/lib/auth";
 
 /** Người đăng nhập trong test = một bộ mã quyền (FE không đọc tên vai trò để quyết định quyền). */
 export interface TestIdentity {
   permissions: readonly PermissionCode[];
+  /** Phạm vi dữ liệu của `GET /identity/me/permissions` (mặc định ALL — không giới hạn kho). */
+  dataScope?: "WAREHOUSE" | "ALL";
+  /** Kho được gán khi `dataScope` = WAREHOUSE. */
+  warehouses?: readonly { id: string; prefix: string }[];
 }
 
 /** Đọc task + hàng chờ / phiên đóng gói (seed: nhân viên kho, quản lý kho). */
@@ -41,13 +47,12 @@ const FLOOR: PermissionCode[] = [
   PACKING.read,
   PACKING.update,
 ];
-/** Quản lý kho: thêm tiếp quản phiên, gán / giám sát task, kiểm tra lại thiết kế. */
+/** Quản lý kho: thêm tiếp quản phiên, gán / giám sát task. */
 const MANAGER: PermissionCode[] = [
   ...FLOOR,
   PACKING.approve,
   ...Object.values(ASSIGNMENT),
   OVERSIGHT.read,
-  ...Object.values(REVERIFY),
 ];
 
 /** Bộ quyền theo seed BE. Vai trò kho KHÔNG có sales-orders:READ. */
@@ -64,12 +69,8 @@ export const IDENTITIES = {
       ORDER_PERMISSIONS.read,
     ],
   },
-  // Không có VIEW_PAGE ở cả hai resource; chỉ kiểm tra lại thiết kế
-  qcStaff: { permissions: [PICK.read, PACK.read, ...Object.values(REVERIFY)] },
-  // NV kho được admin cấp thêm quyền đọc đơn — trạm đóng gói đọc cờ `printLinesReady` của đơn (BE PR #150)
-  staffWithOrders: {
-    permissions: [...FLOOR, ORDER_PERMISSIONS.read],
-  },
+  // Không có VIEW_PAGE ở cả hai resource; chỉ đọc
+  qcStaff: { permissions: [PICK.read, PACK.read] },
 } satisfies Record<string, TestIdentity>;
 
 export type RouteHandler = (params: unknown, body?: unknown, config?: unknown) => unknown;
@@ -90,7 +91,8 @@ export function mockFulfillmentApi(
           data: {
             roles: ["TEST"],
             permissions: [...identity.permissions],
-            dataScope: "ALL",
+            dataScope: identity.dataScope ?? "ALL",
+            ...(identity.warehouses ? { warehouses: [...identity.warehouses] } : {}),
           },
         };
       }
@@ -103,7 +105,8 @@ export function mockFulfillmentApi(
     .mockImplementation(async (url: string, body?: unknown, config?: unknown) => {
       const handler = postRoutes[url];
       if (!handler) throw new Error(`Không có mock cho POST ${url}`);
-      return { data: await handler(undefined, body, config) };
+      // `headers` như AxiosResponse — tải file (PDF nhãn) đọc `content-disposition`
+      return { data: await handler(undefined, body, config), headers: {} };
     });
   const del = vi
     .spyOn(api, "delete")
@@ -120,12 +123,21 @@ export function mockFulfillmentApi(
   return { get, post, put, del };
 }
 
-/** `userId` mặc định là người được gán của fixture `apiTask()`; `searchParams` = URL ban đầu (nuqs). */
+/** Kho của tab theo kho trong test — trùng kho của task mẫu (`WAREHOUSE_ID`). */
+export const TAB_WAREHOUSE = { id: WAREHOUSE_ID, prefix: "HCM", name: "Kho Hồ Chí Minh" };
+
+/**
+ * `userId` mặc định là người được gán của fixture `apiTask()`; `searchParams` = URL ban đầu (nuqs); `onUrlUpdate` nhận
+ * mỗi lần màn ghi URL (kiểm bộ lọc lên URL).
+ */
 export function renderFulfillmentScreen(
   ui: React.ReactElement,
   userId: string = PICKER_ID,
   searchParams = "",
+  onUrlUpdate?: OnUrlUpdateFunction,
 ) {
+  // Ô chọn gõ-thẳng (cmdk) cần ResizeObserver / scrollIntoView mà jsdom không có
+  patchCmdk();
   useAuthStore.setState({
     user: {
       userId,
@@ -144,8 +156,14 @@ export function renderFulfillmentScreen(
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-        <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+      <NuqsTestingAdapter searchParams={searchParams} hasMemory onUrlUpdate={onUrlUpdate}>
+        <Suspense fallback={<div>loading</div>}>
+          {/* Màn lấy hàng / kiểm thùng / cất lại nằm trong tab theo kho (spec 2026-11-22) */}
+          <WorkspaceWarehouseProvider value={TAB_WAREHOUSE}>
+            {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+            <TooltipProvider>{ui}</TooltipProvider>
+          </WorkspaceWarehouseProvider>
+        </Suspense>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
   );
@@ -167,6 +185,27 @@ export async function pickSelectOption(
   await user.click(await screen.findByRole("option", { name: option }));
 }
 
+/** jsdom thiếu `ResizeObserver` / `scrollIntoView` mà `cmdk` (popover công cụ toolbar, lọc header cột) dùng → vá rỗng. */
+export function patchCmdk() {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+}
+
+/** Quét một mã vào ô quét lớn (`ScanInput`): gõ mã rồi Enter như máy quét. `scope` = hộp thoại chứa ô quét (nếu có). */
+export async function scanCode(
+  user: { type: (el: Element, text: string) => Promise<void> },
+  label: string | RegExp,
+  code: string,
+  scope?: HTMLElement,
+) {
+  const field = scope ? within(scope).getByLabelText(label) : await screen.findByLabelText(label);
+  await user.type(field, `${code}{Enter}`);
+}
+
 /**
  * Chọn một mục của combobox gõ-thẳng (`InputCombobox`, vd `CodeCombobox`): bấm ô theo nhãn, gõ chữ để lọc rồi
  * bấm option khớp tên. jsdom thiếu `ResizeObserver` / `scrollIntoView` mà `cmdk` dùng → vá trước.
@@ -179,14 +218,27 @@ export async function pickInputComboboxOption(
   label: string | RegExp,
   option: string,
 ) {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-  Element.prototype.scrollIntoView ??= () => {};
+  patchCmdk();
   const box = await screen.findByRole("combobox", { name: label });
   await user.click(box);
   await user.type(box, option);
   await user.click(await screen.findByRole("option", { name: option }));
+}
+
+/**
+ * Quét / gõ đủ một mã vào combobox gõ-thẳng rồi Enter (máy quét kiểu bàn phím): KHÔNG bấm option — danh sách phải chọn
+ * đúng mã đã gõ, kể cả khi có mã dài hơn chứa nó ("A-01-1" so với "A-01-10").
+ */
+export async function scanInputComboboxCode(
+  user: {
+    click: (el: Element) => Promise<void>;
+    type: (el: Element, text: string) => Promise<void>;
+  },
+  label: string | RegExp,
+  code: string,
+) {
+  patchCmdk();
+  const box = await screen.findByRole("combobox", { name: label });
+  await user.click(box);
+  await user.type(box, `${code}{Enter}`);
 }

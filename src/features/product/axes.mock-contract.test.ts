@@ -19,10 +19,13 @@ import {
   updateAttributeValue,
 } from "./attribute-api";
 import {
+  applyDescriptiveValuesToAllVariants,
   generateVariants,
   getProductAttributes,
+  getVariantDescriptiveValues,
   replaceProductAxes,
   replaceProductDescriptives,
+  replaceVariantDescriptiveValues,
 } from "./axes-api";
 import { listProductVersions } from "./lifecycle-api";
 import { addVariant, listVariants } from "./variant-api";
@@ -92,11 +95,9 @@ async function baseInput(axes?: AxisInput[], code = `AXP-${uid()}`) {
   return {
     code,
     name: "Sản phẩm trục",
-    nameEn: "Axes product",
     categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
-    descriptionEn: "",
     taxClass: "STANDARD" as const,
     kind: "STANDARD" as const,
     ...(axes ? { axes } : {}),
@@ -476,59 +477,82 @@ describe("trục của sản phẩm (BE PR #114 PUT /axes)", () => {
   });
 });
 
-describe("thuộc tính mô tả (BE PR #114 PUT /descriptive-attributes)", () => {
-  it("lưu từng loại: văn bản, số (kèm đơn vị), đúng / sai, một lựa chọn, nhiều lựa chọn; đọc lại đúng thứ tự", async () => {
-    const product = await createProduct(await baseInput());
+// Sản phẩm khai báo thuộc tính mô tả, giá trị là của từng quy cách (kltn-docs 13 chốt lại 2026-12-04).
+describe("thuộc tính mô tả: khai báo ở sản phẩm, giá trị ở quy cách", () => {
+  it("lưu từng loại cho một quy cách: văn bản, số, đúng / sai, một / nhiều lựa chọn; quy cách khác không đổi", async () => {
     const text = await dictionary("TEXT", []);
     const num = await dictionary("NUMBER", []);
     const flag = await dictionary("BOOLEAN", []);
     const one = await dictionary("SELECT", ["P", "Q"]);
     const many = await dictionary("MULTISELECT", ["M1", "M2", "M3"]);
-    const saved = await replaceProductDescriptives({
+    const axisAttr = await dictionary("SELECT", ["X1", "X2"]);
+    const product = await createProduct(await baseInput([axis(axisAttr, "X1", "X2")]));
+    const declared = await replaceProductDescriptives({
       productId: product.productId,
-      attributes: [
-        { attributeId: text.attributeId, sortOrder: 0, text: "Cotton" },
-        { attributeId: num.attributeId, sortOrder: 1, number: 12.5 },
-        { attributeId: flag.attributeId, sortOrder: 2, bool: false },
-        { attributeId: one.attributeId, sortOrder: 3, valueIds: ids(one, "Q") },
-        { attributeId: many.attributeId, sortOrder: 4, valueIds: ids(many, "M1", "M3") },
+      attributes: [text, num, flag, one, many].map((a, sortOrder) => ({
+        attributeId: a.attributeId,
+        sortOrder,
+      })),
+    });
+    expect(declared.descriptives).toHaveLength(5);
+    expect(declared.descriptives.every((d) => d.values.length === 0 && d.text == null)).toBe(true);
+
+    await generateVariants({ productId: product.productId });
+    const [first, second] = await listVariants(product.productId);
+    if (!first || !second) throw new Error("cần hai quy cách");
+    const saved = await replaceVariantDescriptiveValues({
+      productId: product.productId,
+      variantId: first.variantId,
+      values: [
+        { attributeId: text.attributeId, text: "Cotton" },
+        { attributeId: num.attributeId, number: 12.5 },
+        { attributeId: flag.attributeId, bool: false },
+        { attributeId: one.attributeId, valueIds: ids(one, "Q") },
+        { attributeId: many.attributeId, valueIds: ids(many, "M1", "M3") },
       ],
     });
-    expect(saved.descriptives).toHaveLength(5);
-    expect(saved.descriptives[0]).toMatchObject({ code: text.code, text: "Cotton" });
-    expect(saved.descriptives[1]).toMatchObject({ number: 12.5 });
-    expect(saved.descriptives[2]).toMatchObject({ bool: false });
-    expect(saved.descriptives[3]?.values.map((v) => v.code)).toEqual(["Q"]);
-    expect(saved.descriptives[4]?.values.map((v) => v.code)).toEqual(["M1", "M3"]);
-    expect((await getProductAttributes(product.productId)).descriptives).toHaveLength(5);
+    expect(saved[0]).toMatchObject({ code: text.code, text: "Cotton" });
+    expect(saved[1]).toMatchObject({ number: 12.5 });
+    expect(saved[2]).toMatchObject({ bool: false });
+    expect(saved[3]?.values.map((v) => v.code)).toEqual(["Q"]);
+    expect(saved[4]?.values.map((v) => v.code)).toEqual(["M1", "M3"]);
+    const other = await getVariantDescriptiveValues(product.productId, second.variantId);
+    expect(other.every((d) => d.values.length === 0 && d.text == null)).toBe(true);
 
-    // Cả danh sách thay thế toàn bộ; rỗng xoá hết.
-    const smaller = await replaceProductDescriptives({
-      productId: product.productId,
-      attributes: [{ attributeId: text.attributeId, text: "Lanh" }],
-    });
-    expect(smaller.descriptives.map((d) => d.text)).toEqual(["Lanh"]);
+    // Áp dụng cho mọi quy cách; gỡ khai báo thì giá trị đi theo.
     expect(
-      (await replaceProductDescriptives({ productId: product.productId, attributes: [] }))
-        .descriptives,
-    ).toEqual([]);
+      await applyDescriptiveValuesToAllVariants({
+        productId: product.productId,
+        values: [{ attributeId: text.attributeId, text: "Lanh" }],
+      }),
+    ).toBeGreaterThanOrEqual(2);
+    expect((await getVariantDescriptiveValues(product.productId, second.variantId))[0]?.text).toBe(
+      "Lanh",
+    );
+    await replaceProductDescriptives({ productId: product.productId, attributes: [] });
+    expect(await getVariantDescriptiveValues(product.productId, first.variantId)).toEqual([]);
   });
 
-  it("sai kiểu giá trị → 400; một thuộc tính không vừa là trục vừa là mô tả; thuộc tính ngừng dùng không thêm mới", async () => {
+  it("sai kiểu giá trị → 400; thuộc tính chưa khai báo → 400; một thuộc tính không vừa là trục vừa là mô tả", async () => {
     const a = await dictionary("SELECT", ["X1"]);
     const text = await dictionary("TEXT", []);
     const product = await createProduct(await baseInput([axis(a, "X1")]));
-    const put = (attributes: Record<string, unknown>[]) =>
-      http.put(`/products/${product.productId}/descriptive-attributes`, { attributes });
+    const [variant] = await listVariants(product.productId);
+    if (!variant) throw new Error("cần một quy cách");
+    await replaceProductDescriptives({
+      productId: product.productId,
+      attributes: [{ attributeId: text.attributeId }],
+    });
+    const put = (values: Record<string, unknown>[]) =>
+      http.put(`/products/${product.productId}/variants/${variant.variantId}/descriptive-values`, {
+        values,
+      });
     expect((await apiError(put([{ attributeId: text.attributeId, valueIds: ["x"] }]))).code).toBe(
       "VALIDATION_FAILED",
     );
     expect((await apiError(put([{ attributeId: text.attributeId, text: "   " }]))).code).toBe(
       "VALIDATION_FAILED",
     );
-    expect(
-      (await apiError(put([{ attributeId: a.attributeId, valueIds: ids(a, "X1") }]))).code,
-    ).toBe("VALIDATION_FAILED");
     expect(
       (
         await apiError(
@@ -539,14 +563,22 @@ describe("thuộc tính mô tả (BE PR #114 PUT /descriptive-attributes)", () =
         )
       ).code,
     ).toBe("VALIDATION_FAILED");
+    expect(
+      (await apiError(put([{ attributeId: a.attributeId, valueIds: ids(a, "X1") }]))).code,
+    ).toBe("VALIDATION_FAILED");
     expect((await apiError(put([{ attributeId: "không-có", text: "a" }]))).code).toBe(
       "ATTRIBUTE_NOT_FOUND",
     );
+    expect(
+      (
+        await apiError(
+          http.put(`/products/${product.productId}/descriptive-attributes`, {
+            attributes: [{ attributeId: a.attributeId }],
+          }),
+        )
+      ).code,
+    ).toBe("VALIDATION_FAILED");
     // Trục lại không chọn được thuộc tính đang là mô tả.
-    await replaceProductDescriptives({
-      productId: product.productId,
-      attributes: [{ attributeId: text.attributeId, text: "ok" }],
-    });
     expect(
       (
         await apiError(
@@ -567,7 +599,7 @@ describe("thuộc tính mô tả (BE PR #114 PUT /descriptive-attributes)", () =
     await approve(product.productId);
     const saved = await replaceProductDescriptives({
       productId: product.productId,
-      attributes: [{ attributeId: text.attributeId, text: "Mô tả" }],
+      attributes: [{ attributeId: text.attributeId }],
     });
     expect(saved.descriptives).toHaveLength(1);
     const history = await listProductVersions(product.productId);

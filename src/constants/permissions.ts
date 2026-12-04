@@ -18,23 +18,14 @@ export const SUPPLIER_PERMISSIONS = {
 } as const;
 
 /**
- * Danh mục hàng của NCC — resource `procurement-supplier-items` (BE SupplierItemController).
- * Seed V20260928006000 chỉ cấp đủ 5 action cho PROCUREMENT_STAFF (ACCOUNTANT,
- * ECOMMERCE_ADMIN không có).
- */
-export const SUPPLIER_ITEM_PERMISSIONS = {
-  viewPage: "procurement-supplier-items:VIEW_PAGE",
-  read: "procurement-supplier-items:READ",
-  create: "procurement-supplier-items:CREATE",
-  update: "procurement-supplier-items:UPDATE",
-  delete: "procurement-supplier-items:DELETE",
-} as const;
-
-/**
  * Đơn hàng — resource `sales-orders` (BE `OrderResources.ORDERS`).
- * - `approve` / `release` (cùng APPROVE, scope ALL — `OrderReleaseController`): giữ đơn, gỡ giữ,
- *   ghi giao thất bại, release đơn sang kho / sản xuất (`POST /orders/{id}/release`, SCRUM-423);
- *   seed BE chỉ cấp cho ORDER_COORDINATOR (SALES_STAFF chỉ có VIEW_PAGE/READ/CREATE/UPDATE).
+ * - `release`: release đơn sang kho xuất (`POST /orders/{id}/release`, BR-03 docs 17) — resource riêng
+ *   `sales-order-releases` (UPDATE, scope ALL, BE V20261115000200): quản lý kho của kho xuất; BE kiểm thêm kho
+ *   người gọi phụ trách (`WarehouseScope`). `sales-orders:APPROVE` đã bị BE xoá khỏi mọi vai trò (tách thành
+ *   `sales-order-releases`, `sales-order-holds`, `fulfillment-delivery-outcomes:APPROVE`).
+ * - `hold`: giữ đơn (`POST /orders/{id}/hold`) và gỡ giữ (`POST /orders/{id}/hold/resolution`) — resource riêng
+ *   `sales-order-holds` (UPDATE, scope ALL; seed: SALES_STAFF + SYSTEM_ADMIN, docs 17 §4.9). Ghi giao thất bại ở cấp
+ *   đơn là `FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve`, không còn ở đây.
  * - `cancel`: huỷ đơn phía admin (`POST /orders/{id}/admin-cancellation`) và đóng phần còn lại của
  *   đơn giao một phần (`POST /orders/{id}/remainder-closure`) — BE tách sang resource
  *   `sales-order-cancellations` (UPDATE, scope ALL; seed: ORDER_COORDINATOR + SALES_STAFF).
@@ -48,20 +39,117 @@ export const ORDER_PERMISSIONS = {
   // ORDER_COORDINATOR và (BE PR #148, "ACCREAD") ACCOUNTANT
   read: "sales-orders:READ",
   create: "sales-orders:CREATE",
-  // Giữ / gỡ giữ / ghi giao thất bại — OrderReleaseController, APPROVE scope ALL (BE PR #133)
-  approve: "sales-orders:APPROVE",
-  // Release đơn sang kho / sản xuất — OrderReleaseController, cùng APPROVE scope ALL (SCRUM-423)
-  release: "sales-orders:APPROVE",
+  // Giữ / gỡ giữ — OrderReleaseController (`sales-order-holds:UPDATE`, scope ALL, Sales); mã `sales-orders:APPROVE` BE đã xoá
+  hold: "sales-order-holds:UPDATE",
+  // Release đơn sang kho xuất — OrderReleaseController (`sales-order-releases:UPDATE`, scope ALL, WM của kho xuất)
+  release: "sales-order-releases:UPDATE",
   // Huỷ đơn phía admin + đóng phần còn lại — resource riêng `sales-order-cancellations`
   // (BE V20261013000200): SALES_STAFF + ORDER_COORDINATOR có UPDATE.
   cancel: "sales-order-cancellations:UPDATE",
   // Cho phép / dừng giao một phần của đơn (`PUT /orders/{id}/partial-shipment`, BE PR #150) — resource
   // `sales-order-partial-shipments` (UPDATE, scope ALL; seed: SALES_STAFF + SYSTEM_ADMIN)
   partialShipment: "sales-order-partial-shipments:UPDATE",
-  // Chọn / đổi hình thức giao của đơn (`POST /orders/{id}/release` với `deliveryMode` khác của đơn và
-  // `PUT /orders/{id}/delivery-mode`, BE PR #157, LP-1) — resource `sales-order-delivery-modes` (UPDATE,
-  // scope ALL; seed: ORDER_COORDINATOR + SYSTEM_ADMIN). Đọc hình thức giao đi kèm `sales-orders:READ`.
-  deliveryModes: "sales-order-delivery-modes:UPDATE",
+  // Đổi địa chỉ giao của đơn tới khi thùng đầu tiên được dán nhãn (`PUT /orders/{id}/shipping-address`, docs 17 §4.7
+  // bước 23-24, BR-16; 08 BR-04) — resource riêng `sales-order-addresses` (UPDATE, scope ALL; seed: SALES_STAFF + SYSTEM_ADMIN)
+  shippingAddress: "sales-order-addresses:UPDATE",
+  // Đóng phần thất lạc của một lô hãng báo mất (WF-05 Q-12, BE-17; `POST /orders/{id}/shipments/{shipmentId}/lost-closure`)
+  // — resource riêng `sales-lost-shipment-closures` (APPROVE; seed V20261216000050: SALES_STAFF, SYSTEM_ADMIN)
+  lostShipmentClosure: "sales-lost-shipment-closures:APPROVE",
+} as const;
+
+/**
+ * Kho xuất của đơn — resource `sales-order-shipping-warehouses` (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3).
+ * `read` = xem kho đã chọn, tồn từng kho (`GET /orders/{id}/shipping-warehouse/options`) và tình trạng giữ hàng
+ * (`GET /orders/{id}/stock-coverage`); `update` = Sale chọn kho xuất và giữ hàng (`PUT /orders/{id}/shipping-warehouse`).
+ * Seed BE (PermissionMatrixTest): READ của SALES_STAFF, SALES_MANAGER, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR,
+ * SYSTEM_ADMIN; UPDATE chỉ SALES_STAFF + SYSTEM_ADMIN.
+ */
+export const ORDER_SHIPPING_WAREHOUSE_PERMISSIONS = {
+  read: "sales-order-shipping-warehouses:READ",
+  update: "sales-order-shipping-warehouses:UPDATE",
+} as const;
+
+/**
+ * Lịch giao của đơn — resource `sales-order-delivery-batches` (BE `OrderResources.DELIVERY_BATCHES`, PR #317, WF4 BE-13,
+ * seed V20261124000650): `read` cho `GET /orders/{id}/delivery-batches` — ô chọn đợt giao khi release và panel lịch giao.
+ * Mọi vai đọc được hợp đồng trước đây (`sales-contracts:READ`) và mọi vai release (`sales-order-releases:UPDATE`, quản lý
+ * kho) — quản lý kho đọc lịch giao mà không phải đọc hợp đồng. Người giới hạn theo kho chỉ thấy lịch của đơn xuất từ / release
+ * cho kho của mình (BE trả 404 cho đơn ngoài tầm). Dời cửa sổ giao vẫn là `sales-contracts:UPDATE` (bên dưới).
+ */
+export const ORDER_DELIVERY_BATCH_PERMISSIONS = {
+  read: "sales-order-delivery-batches:READ",
+} as const;
+
+/**
+ * Chat Sale ↔ khách — resource `chat-conversations` (BE StaffChatController, seed V20261124000300: SALES_STAFF,
+ * SALES_MANAGER, SYSTEM_ADMIN đủ VIEW_PAGE / READ / CREATE / UPDATE). Giám sát (`chat-supervision`) chỉ quản lý.
+ */
+export const CHAT_PERMISSIONS = {
+  viewPage: "chat-conversations:VIEW_PAGE",
+  read: "chat-conversations:READ",
+  create: "chat-conversations:CREATE",
+  update: "chat-conversations:UPDATE",
+  /** Người giám sát chat (16 §2): phân công hội thoại chưa ai nhận, xử lý hội thoại đã chuyển cấp. */
+  supervise: "chat-supervision:UPDATE",
+  /** Câu trả lời mẫu (S23, S24; seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN). */
+  cannedRead: "chat-canned-responses:READ",
+  /** Màn quản lý câu mẫu (BE `CannedResponseController`: VIEW_PAGE, READ, CREATE, UPDATE, DELETE). */
+  cannedViewPage: "chat-canned-responses:VIEW_PAGE",
+  cannedCreate: "chat-canned-responses:CREATE",
+  cannedUpdate: "chat-canned-responses:UPDATE",
+  cannedDelete: "chat-canned-responses:DELETE",
+  /** Báo cáo theo Sale (`GET /chat/reports/agents`, `ChatReportController`): chỉ người giám sát. */
+  superviseRead: "chat-supervision:READ",
+} as const;
+
+/**
+ * CHAT-HOP-DONG D4, §2.4: internal questions to a named colleague. Granted to SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN,
+ * ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR; the person asked must hold `update`. A separate object, not a
+ * nested key of `CHAT_PERMISSIONS`, so `Object.values(CHAT_PERMISSIONS)` stays a list of codes.
+ */
+export const CHAT_INTERNAL_REQUEST_PERMISSIONS = {
+  viewPage: "chat-internal-requests:VIEW_PAGE",
+  read: "chat-internal-requests:READ",
+  update: "chat-internal-requests:UPDATE",
+} as const;
+
+/**
+ * Hợp đồng bán — resource `sales-contracts` (BE `OrderResources.SALES_CONTRACTS`). Chỉ khai báo mã FE đang dùng:
+ * - `read`: không còn dùng cho lịch giao (đã chuyển sang `sales-order-delivery-batches:READ`, bên trên); giữ lại cho fixture
+ *   / mock mô tả vai đọc hợp đồng. Seed BE: SALES_STAFF, SALES_MANAGER, ACCOUNTANT, PRODUCTION_COORDINATOR, SYSTEM_ADMIN.
+ * - `update`: Sale dời cửa sổ giao (`POST /orders/{id}/delivery-batches/{batchId}/window-change`, docs 17 BR-28 "chỉ
+ *   Sale"). Seed BE: SALES_STAFF + SYSTEM_ADMIN (PermissionMatrixTest).
+ */
+export const SALES_CONTRACT_PERMISSIONS = {
+  read: "sales-contracts:READ",
+  // WF-02 pha B: lập hợp đồng nháp (`POST /orders/{id}/contract`)
+  create: "sales-contracts:CREATE",
+  // Sửa nháp, gửi, huỷ hợp đồng; dời cửa sổ giao
+  update: "sales-contracts:UPDATE",
+  // Ghi nhận đã ký (`POST /orders/{id}/contract/signature`)
+  approve: "sales-contracts:APPROVE",
+} as const;
+
+/**
+ * Hàng đợi yêu cầu huỷ của khách (`GET /orders/cancellation-requests`) — resource `sales-order-cancellations`, action
+ * READ (BE V20261022000200, tách khỏi `sales-orders:READ` để Kế toán đọc đơn không mở luôn hàng đợi). Seed BE:
+ * SALES_STAFF + SYSTEM_ADMIN. Duyệt / từ chối là `ORDER_PERMISSIONS.cancel` (cùng resource, UPDATE). Resource này không
+ * có VIEW_PAGE (BE `OrderCancellationsResourceDeclaration`: chỉ READ, UPDATE) nên trang gate bằng READ.
+ */
+export const CANCELLATION_REQUEST_PERMISSIONS = {
+  read: "sales-order-cancellations:READ",
+} as const;
+
+/**
+ * Hoàn tiền của đơn — resource `payment-refunds` (BE `RefundController`). FE đơn hàng chỉ ĐỌC kết quả tất toán sau huỷ; màn Kế toán (`@/constants/payment`) dùng thêm VIEW_PAGE / CREATE / UPDATE
+ * (`GET /refunds/orders/{orderId}`): seed BE cấp READ cho ACCOUNTANT, SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN (và
+ * khách, scope OWN). Ghi nhận / huỷ phiếu hoàn là việc của Kế toán ở màn thanh toán, không thuộc màn đơn.
+ */
+export const PAYMENT_REFUND_PERMISSIONS = {
+  viewPage: "payment-refunds:VIEW_PAGE",
+  read: "payment-refunds:READ",
+  create: "payment-refunds:CREATE",
+  update: "payment-refunds:UPDATE",
 } as const;
 
 /**
@@ -95,6 +183,28 @@ export const GOODS_RECEIPT_PERMISSIONS = {
   create: "procurement-goods-receipts:CREATE",
   update: "procurement-goods-receipts:UPDATE",
   approve: "procurement-goods-receipts:APPROVE",
+} as const;
+
+/**
+ * Nhiệm vụ cất hàng — resource `warehouse-putaway-tasks` (BE `PutawayController`, docs 05). Seed: WAREHOUSE_STAFF,
+ * WAREHOUSE_MANAGER, SYSTEM_ADMIN có cả ba. READ: danh sách + chi tiết kèm bin gợi ý; UPDATE: xác nhận cất một thùng.
+ */
+export const PUTAWAY_TASK_PERMISSIONS = {
+  viewPage: "warehouse-putaway-tasks:VIEW_PAGE",
+  read: "warehouse-putaway-tasks:READ",
+  update: "warehouse-putaway-tasks:UPDATE",
+} as const;
+
+/**
+ * Chuyến cất hàng — resource `warehouse-putaway-trips` (BE `PutawayTripController`, migration
+ * V20261124000100). WAREHOUSE_STAFF: VIEW_PAGE/READ/UPDATE; APPROVE (đóng chuyến bỏ dở của người khác, docs 05 §2)
+ * chỉ WAREHOUSE_MANAGER và SYSTEM_ADMIN.
+ */
+export const PUTAWAY_TRIP_PERMISSIONS = {
+  viewPage: "warehouse-putaway-trips:VIEW_PAGE",
+  read: "warehouse-putaway-trips:READ",
+  update: "warehouse-putaway-trips:UPDATE",
+  approve: "warehouse-putaway-trips:APPROVE",
 } as const;
 
 /**
@@ -167,6 +277,20 @@ export const VARIANT_PERMISSIONS = {
 } as const;
 
 /**
+ * Cấu hình in của biến thể (mẫu tuỳ biến) — resource `product-customization-templates` (BE
+ * `CustomizationTemplateController`, `ProductResources.CUSTOMIZATION_TEMPLATES`; seed baseline
+ * V20261111000000). READ: xem danh sách, chi tiết và link tải file model; CREATE: tạo mẫu (`POST`);
+ * UPDATE: sửa mẫu, gửi file model / file tham chiếu, kích hoạt và ngừng dùng. Quản lý bán hàng và System
+ * Admin giữ resource này; nhân viên bán hàng không (chủ dự án xác nhận) dù có quyền đọc sản phẩm.
+ */
+export const CUSTOMIZATION_TEMPLATE_PERMISSIONS = {
+  viewPage: "product-customization-templates:VIEW_PAGE",
+  read: "product-customization-templates:READ",
+  create: "product-customization-templates:CREATE",
+  update: "product-customization-templates:UPDATE",
+} as const;
+
+/**
  * Từ điển thuộc tính — resource `product-attributes` (BE `AttributeController`,
  * `CategoryAttributeController`). Thêm / sửa / xoá một giá trị là UPDATE của thuộc tính (không có
  * quyền riêng cho giá trị); gán bộ thuộc tính cho danh mục cũng là UPDATE.
@@ -232,8 +356,20 @@ export const INVENTORY_PERMISSIONS = {
   movementRead: "inventory-stock-movements:READ",
   // GET /inventory/stock-items?sku= (tồn theo SKU và vị trí) — gợi ý nguồn khi chuyển vị trí
   stockRead: "inventory-stock-items:READ",
-  // GET /inventory/alerts, /inventory/alerts/summary (BE StockAlertController, resource inventory-alerts)
-  alertRead: "inventory-alerts:READ",
+} as const;
+
+/**
+ * Phiếu kiểm kê — resource `inventory-cycle-counts` (BE `CycleCountController`, seed V20260903000100,
+ * V20261023000300, V20261028001000). READ / UPDATE: người đếm (NV kho) xem và đếm phiếu; CREATE: lập / giao
+ * phiếu; APPROVE: thấy số sổ sách, yêu cầu đếm lại, huỷ phiếu (Quản lý kho). Docs 20 BR-07: ai có APPROVE
+ * mới thấy sổ sách của phiếu kiểm mù.
+ */
+export const CYCLE_COUNT_PERMISSIONS = {
+  viewPage: "inventory-cycle-counts:VIEW_PAGE",
+  read: "inventory-cycle-counts:READ",
+  create: "inventory-cycle-counts:CREATE",
+  update: "inventory-cycle-counts:UPDATE",
+  approve: "inventory-cycle-counts:APPROVE",
 } as const;
 
 /**
@@ -252,8 +388,8 @@ export const INVENTORY_ITEM_PERMISSIONS = {
 
 /**
  * Bảng giá riêng của khách hàng — resource `catalog-customer-prices` (BE `CustomerPriceController`,
- * `/api/v1/catalog/customer-prices`). Seed V20261017000510: ECOMMERCE_ADMIN đủ quyền; SALES_STAFF
- * VIEW_PAGE / READ; ORDER_COORDINATOR chỉ READ. Xoá (DELETE) chưa dùng ở FE nên không khai báo.
+ * `/api/v1/catalog/customer-prices`). Seed BE (baseline V20261111000000): SALES_MANAGER và SYSTEM_ADMIN đủ quyền
+ * (kể cả DELETE); SALES_STAFF VIEW_PAGE / READ.
  */
 export const CUSTOMER_PRICE_PERMISSIONS = {
   viewPage: "catalog-customer-prices:VIEW_PAGE",
@@ -263,6 +399,25 @@ export const CUSTOMER_PRICE_PERMISSIONS = {
   create: "catalog-customer-prices:CREATE",
   // PUT …/{customerId}/{sku} (thay toàn bộ, cần version)
   update: "catalog-customer-prices:UPDATE",
+  // DELETE …/{customerId}/{sku}?version= (13 §4.2 bước 5)
+  delete: "catalog-customer-prices:DELETE",
+} as const;
+
+/**
+ * Giá chuẩn theo quy cách — resource `catalog-standard-prices` (BE `StandardPriceController`,
+ * `/api/v1/catalog/standard-prices`; kltn-docs 13 BR-04 sửa ngày 2026-11-26). Seed BE (V20261230000100): SALES_MANAGER và
+ * SYSTEM_ADMIN đủ quyền; SALES_STAFF VIEW_PAGE / READ. Khách hàng không có resource này.
+ */
+export const STANDARD_PRICE_PERMISSIONS = {
+  viewPage: "catalog-standard-prices:VIEW_PAGE",
+  // GET /catalog/standard-prices?sku=, GET …/{sku}
+  read: "catalog-standard-prices:READ",
+  // POST …/{sku}
+  create: "catalog-standard-prices:CREATE",
+  // PUT …/{sku} (thay toàn bộ, cần version)
+  update: "catalog-standard-prices:UPDATE",
+  // DELETE …/{sku}?version=
+  delete: "catalog-standard-prices:DELETE",
 } as const;
 
 /**
@@ -282,20 +437,13 @@ export const WAREHOUSE_LOCATION_PERMISSIONS = {
 } as const;
 
 /**
- * Tổng quan tồn kho (SCRUM-438) — resource `InventoryResources.STOCK_ITEMS` / `RESERVATIONS` /
- * `ALERTS`. Tồn kho và giữ chỗ là hai resource riêng; seed BE V20260903000100.
+ * Tổng quan tồn kho (SCRUM-438) — resource `InventoryResources.STOCK_ITEMS` / `RESERVATIONS`. Tồn kho và giữ chỗ là hai resource riêng; seed BE V20260903000100.
  */
 export const INVENTORY_OVERVIEW_PERMISSIONS = {
   stockViewPage: "inventory-stock-items:VIEW_PAGE",
   stockRead: "inventory-stock-items:READ",
   reservationViewPage: "inventory-reservations:VIEW_PAGE",
   reservationRead: "inventory-reservations:READ",
-  // GET /inventory/alerts (StockAlertController, READ) — cảnh báo nhúng trong màn tổng quan và màn
-  // Cảnh báo tồn kho. Seed V20261014000900.
-  alertRead: "inventory-alerts:READ",
-  // Màn Cảnh báo tồn kho (`/admin/inventory/alerts`, đích deep link thông báo SCRUM-147): BE khai báo
-  // VIEW_PAGE cho resource inventory-alerts; seed V20261014000900 cấp cùng READ.
-  alertViewPage: "inventory-alerts:VIEW_PAGE",
 } as const;
 
 /**
@@ -341,7 +489,7 @@ export const FULFILLMENT_PICKING_PERMISSIONS = {
  * Hàng chờ / phiên đóng gói và tải artifact thiết kế — resource `fulfillment-packages`
  * (BE FulfillmentResources.PACKAGES). READ: `GET /packing-queue`, `GET /tasks/{id}/packing-session`,
  * tải artifact. `fulfillment-packages:CREATE` không còn bảo vệ endpoint nào (BE PR #148): thao tác đóng
- * gói là `fulfillment-packing:UPDATE`, kiểm tra lại thiết kế là `fulfillment-design-reverification:UPDATE`.
+ * gói là `fulfillment-packing:UPDATE`. BE đã bỏ bước kiểm tra thiết kế lúc đóng gói.
  */
 export const FULFILLMENT_PACKAGE_PERMISSIONS = {
   viewPage: "fulfillment-packages:VIEW_PAGE",
@@ -361,14 +509,11 @@ export const FULFILLMENT_PACKING_PERMISSIONS = {
 } as const;
 
 /**
- * Kiểm tra lại thiết kế — resource `fulfillment-design-reverification` (BE PR #148). UPDATE:
- * `POST /tasks/{id}/design-integrity-reverification`. READ: task đang giữ do lệch thiết kế hiện cho
- * người này (không cần là người được gán) và tải được file thiết kế. Seed: QC_STAFF,
- * WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ * Giao phiên kiểm thùng đang làm cho nhân viên kho khác — resource `fulfillment-packing-assignment` (BE
+ * `PUT /fulfillment/tasks/{id}/packing-assignment`, docs 08 BR-12, V20270206000100). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
  */
-export const FULFILLMENT_DESIGN_REVERIFICATION_PERMISSIONS = {
-  read: "fulfillment-design-reverification:READ",
-  update: "fulfillment-design-reverification:UPDATE",
+export const FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS = {
+  update: "fulfillment-packing-assignment:UPDATE",
 } as const;
 
 /**
@@ -383,6 +528,13 @@ export const CUSTOMER_PERMISSIONS = {
   create: "customer-customers:CREATE",
   update: "customer-customers:UPDATE",
   approve: "customer-status:APPROVE",
+} as const;
+
+/** Sổ địa chỉ của khách — resource `customer-addresses` (BE CustomerAddressController `GET /customers/{id}/addresses`). */
+export const CUSTOMER_ADDRESS_PERMISSIONS = {
+  read: "customer-addresses:READ",
+  create: "customer-addresses:CREATE",
+  update: "customer-addresses:UPDATE",
 } as const;
 
 /**
@@ -412,26 +564,52 @@ export const QUOTE_PERMISSIONS = {
 } as const;
 
 /**
- * Yêu cầu làm mẫu — resource `production-sample-requests` (BE SampleRequestController, SCRUM-403;
- * seed V20261010000500 + V20261017000200: CUSTOMER V/R/APPROVE, SALES_STAFF có APPROVE).
+ * Duyệt giá báo giá — resource `sales-quote-price-approvals` (BE `QuotePriceApprovalsResourceDeclaration`, kltn-docs 14
+ * BR-10 sửa ngày 2026-11-26): `POST /quotes/{id}/price-approval` và `/price-rejection`. Seed: SALES_MANAGER, SYSTEM_ADMIN.
+ * Rút lại yêu cầu duyệt (`/price-review-withdrawal`) dùng `sales-quotes:UPDATE` của Sales.
  */
-export const SAMPLE_REQUEST_PERMISSIONS = {
-  viewPage: "production-sample-requests:VIEW_PAGE",
-  read: "production-sample-requests:READ",
-  create: "production-sample-requests:CREATE",
-  update: "production-sample-requests:UPDATE",
-  approve: "production-sample-requests:APPROVE",
+export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
+  approve: "sales-quote-price-approvals:APPROVE",
 } as const;
 
 /**
- * Lệnh sản xuất (LSX) — resource `production-orders` (BE ProductionOrderController, SCRUM-405..415).
- * UPDATE = prepress, treo, in, ghi sản lượng · APPROVE = huỷ / dừng / tiếp tục, tách gia công.
+ * Đơn sản xuất — resource `production-orders` (BE `OrderResources.PRODUCTION_ORDERS`, PermissionMatrixTest; docs 17
+ * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi cho đơn vị sản xuất, ghi nhận nhận đơn, ngày dự
+ * kiến, bắt đầu sản xuất, huỷ, đóng, gửi lại mail, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
+ * Chốt lại 2026-11-20 (BE V20261213000200): bỏ bước duyệt — `production-orders:APPROVE` đã xoá; Sales Manager chỉ xem và
+ * được báo khi một đơn được gửi (`production-order-sends:READ`, chỉ là đối tượng nhận thông báo, FE không gate theo nó).
  */
 export const PRODUCTION_ORDER_PERMISSIONS = {
   viewPage: "production-orders:VIEW_PAGE",
   read: "production-orders:READ",
+  create: "production-orders:CREATE",
   update: "production-orders:UPDATE",
-  approve: "production-orders:APPROVE",
+} as const;
+
+/**
+ * Danh mục đơn vị sản xuất — resource `sales-producers` (BE `OrderResources.PRODUCERS`, docs 17 §4.3, chốt 2026-11-07):
+ * Điều phối sản xuất thêm / sửa; Sales Manager, Sale, Quản lý kho chỉ đọc.
+ */
+export const PRODUCER_PERMISSIONS = {
+  viewPage: "sales-producers:VIEW_PAGE",
+  read: "sales-producers:READ",
+  create: "sales-producers:CREATE",
+  update: "sales-producers:UPDATE",
+} as const;
+
+/** Lịch sản xuất — resource `production-schedule` (docs 17 §4.12 bước 47): Điều phối SX, Sale, QLKD, Quản lý kho. */
+export const PRODUCTION_SCHEDULE_PERMISSIONS = {
+  viewPage: "production-schedule:VIEW_PAGE",
+  read: "production-schedule:READ",
+} as const;
+
+/**
+ * Cờ trễ trên trang đơn — resource `delay-alerts` (docs 17 §4.12 bước 49): Sale, Sales Manager, Quản lý kho và (BE
+ * V20261209000400) Điều phối sản xuất. BE tự bỏ `DELIVERY_LATE` khỏi danh sách với ai thiếu `delivery-delay-alerts:READ`
+ * (Điều phối sản xuất — BR-30), nên FE không lọc lại.
+ */
+export const DELAY_ALERT_PERMISSIONS = {
+  read: "delay-alerts:READ",
 } as const;
 
 /** Bảng giá theo khách — `catalog-customer-prices` (BE d215f6e, P7): Sales chỉ đọc. */
@@ -447,16 +625,25 @@ export const DESIGN_SNAPSHOT_PERMISSIONS = {
   read: "design-snapshots:READ",
 } as const;
 
-/** Xuất phôi cho LSX + gửi / nhận gia công — `production-material-issues` (seed V20261017000400). */
-export const MATERIAL_ISSUE_PERMISSIONS = {
-  read: "production-material-issues:READ",
-  create: "production-material-issues:CREATE",
+/**
+ * Thiết kế của khách — `design-designs` (BE `DesignReviewController`, `DesignWorkflowController`; seed
+ * V20261111000000, V20261213000200). VIEW_PAGE / READ có cả SALES_STAFF, SALES_MANAGER; APPROVE (hàng đợi duyệt, duyệt /
+ * trả lại) chỉ PRODUCTION_COORDINATOR và SYSTEM_ADMIN — menu duyệt gate bằng `approve`, không bằng `viewPage`.
+ */
+export const DESIGN_PERMISSIONS = {
+  viewPage: "design-designs:VIEW_PAGE",
+  read: "design-designs:READ",
+  approve: "design-designs:APPROVE",
 } as const;
 
-/** QC thành phẩm LSX — `production-qc-results` (seed V20261017000420: QC_STAFF, WAREHOUSE_MANAGER). */
-export const PRODUCTION_QC_PERMISSIONS = {
-  read: "production-qc-results:READ",
-  create: "production-qc-results:CREATE",
+/**
+ * Yêu cầu báo giá thiết kế — mã `design-quote-requests` giữ nguyên sau khi bỏ yêu cầu từng bản (BE PR #560); màn của nó là
+ * `/admin/design-project-quote-requests` (BE `DesignProjectQuoteRequestController`; SALES_STAFF, SALES_MANAGER).
+ */
+export const DESIGN_QUOTE_REQUEST_PERMISSIONS = {
+  viewPage: "design-quote-requests:VIEW_PAGE",
+  read: "design-quote-requests:READ",
+  update: "design-quote-requests:UPDATE",
 } as const;
 
 /**
@@ -465,19 +652,6 @@ export const PRODUCTION_QC_PERMISSIONS = {
  * khách hàng khỏi back-office. Không phải mã quyền: quyền thao tác luôn theo mã quyền ở file này.
  */
 export const PORTAL_CUSTOMER_ROLE = "CUSTOMER";
-
-/**
- * Lệnh chuyển kho — resource `inventory-transfer-orders` (BE TransferOrderController, SCRUM-326/327).
- * Tạo / sửa nháp / gửi duyệt / huỷ = CREATE; lấy hàng / xuất kho ở kho nguồn = UPDATE; duyệt / từ chối
- * = APPROVE (seed BE: chỉ WAREHOUSE_MANAGER).
- */
-export const TRANSFER_PERMISSIONS = {
-  viewPage: "inventory-transfer-orders:VIEW_PAGE",
-  read: "inventory-transfer-orders:READ",
-  create: "inventory-transfer-orders:CREATE",
-  update: "inventory-transfer-orders:UPDATE",
-  approve: "inventory-transfer-orders:APPROVE",
-} as const;
 
 /**
  * Xem lô giao / chuyến xe / hãng — resource `fulfillment-shipments` (BE `ShipmentController`,
@@ -490,18 +664,12 @@ export const SHIPMENT_PERMISSIONS = {
 } as const;
 
 /**
- * Xếp xe & bàn giao — resource `fulfillment-dispatch` (BE PR #148). CREATE: mở chuyến
- * (`POST /fulfillment/loads`). UPDATE: thêm / bớt lô, quét / gỡ quét kiện, bàn giao, chọn hãng cho lô
- * (`PUT /shipments/{id}/carrier`). Seed: WAREHOUSE_STAFF, WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ * Xếp xe & bàn giao — resource `fulfillment-dispatch` (BE `DispatchController`, chỉ có UPDATE): ghi nhận đặt xe, huỷ đặt xe,
+ * bắt đầu xếp, quét / gỡ quét kiện, dỡ kiện, nhập mã vận đơn trước khi rời kho, bàn giao. Seed: WAREHOUSE_STAFF,
+ * WAREHOUSE_MANAGER, SYSTEM_ADMIN.
  */
 export const FULFILLMENT_DISPATCH_PERMISSIONS = {
-  create: "fulfillment-dispatch:CREATE",
   update: "fulfillment-dispatch:UPDATE",
-} as const;
-
-/** Huỷ chuyến xe trước khi rời kho (`POST /loads/{id}/cancellation`) — seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN. */
-export const FULFILLMENT_LOAD_CANCELLATION_PERMISSIONS = {
-  update: "fulfillment-load-cancellations:UPDATE",
 } as const;
 
 /**
@@ -515,9 +683,39 @@ export const FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS = {
   update: "fulfillment-controlled-cancellations:UPDATE",
 } as const;
 
-/** Danh mục hãng vận chuyển: thêm / sửa (`POST`, `PUT /fulfillment/carriers`) — seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN. */
+/**
+ * Sửa mã vận đơn SAU KHI chuyến rời kho (`PUT /fulfillment/loads/{id}/waybill` khi chuyến DISPATCHED) — BR-24 docs 09:
+ * chỉ quản lý kho, bắt buộc lý do. BE V20261108001400 seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN. Nhập mã vận đơn TRƯỚC
+ * khi rời kho chỉ cần `fulfillment-dispatch:UPDATE`.
+ */
+export const FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS = {
+  update: "fulfillment-waybill-corrections:UPDATE",
+} as const;
+
+/**
+ * Nhập mã vận đơn hàng loạt từ file (BE `WaybillImportController`, docs 09 §4.4, BR-25): READ = tải file mẫu + xem
+ * các lần nhập; CREATE = xem trước + nhập file. BE V20261108001500 seed: WAREHOUSE_STAFF, WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS = {
+  read: "fulfillment-waybill-imports:READ",
+  create: "fulfillment-waybill-imports:CREATE",
+} as const;
+
+/**
+ * Danh mục hãng vận chuyển: thêm / sửa (`POST`, `PUT /fulfillment/carriers`) — seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ * Xem danh sách hãng là `fulfillment-shipments:READ` (resource này chỉ có UPDATE, không VIEW_PAGE / READ).
+ */
 export const FULFILLMENT_CARRIER_PERMISSIONS = {
   update: "fulfillment-carriers:UPDATE",
+} as const;
+
+/**
+ * Ghi mốc hành trình của chuyến (BE `DispatchController` `POST /fulfillment/loads/{id}/tracking-milestones`, docs 09 §4.5,
+ * BR-36; BE #569): chỉ có UPDATE (không VIEW_PAGE / READ — mốc đi cùng chuyến). Seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN;
+ * BE kiểm thêm kho của chuyến trong phạm vi.
+ */
+export const FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS = {
+  update: "fulfillment-tracking-milestones:UPDATE",
 } as const;
 
 /**
@@ -532,10 +730,30 @@ export const FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS = {
 } as const;
 
 /**
+ * Sửa tay kết quả giao khi hãng báo sai — `POST /fulfillment/shipments/{id}/delivery-outcome-correction` (docs 09 §4.3
+ * bước 5, E17). BE seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS = {
+  update: "fulfillment-delivery-corrections:UPDATE",
+} as const;
+
+/**
  * Danh mục kho — resource `warehouse-warehouses` (BE WarehouseController: GET /warehouses = READ).
  * Seed V20260928006000: WAREHOUSE_MANAGER, WAREHOUSE_STAFF, INVENTORY_PLANNER, PROCUREMENT_STAFF;
  * V20261017000800 thêm SALES_STAFF; QC_STAFF không có.
  */
+/**
+ * Bảng sức chứa kho — resource `warehouse-capacity` (BE `OrderResources.WAREHOUSE_CAPACITY`, seed
+ * V20261125000100): Quản lý kho (chỉ kho được gán — BE tự thu hẹp), Sale, Điều phối sản xuất, Quản lý kinh doanh
+ * (docs 06 §2). Sửa hệ số sử dụng đi qua `PUT /warehouses/{id}` nên cần `warehouse-warehouses:UPDATE`.
+ */
+export const WAREHOUSE_CAPACITY_PERMISSIONS = {
+  viewPage: "warehouse-capacity:VIEW_PAGE",
+  read: "warehouse-capacity:READ",
+  warehouseRead: "warehouse-warehouses:READ",
+  warehouseUpdate: "warehouse-warehouses:UPDATE",
+} as const;
+
 export const WAREHOUSE_PERMISSIONS = {
   // Trang danh mục kho `/admin/warehouses` (`WarehouseController` @PermissionResource route)
   viewPage: "warehouse-warehouses:VIEW_PAGE",
@@ -573,9 +791,16 @@ export const PERMISSION_QUERY = {
 export const PERMISSION_UI = {
   deniedTitle: "Không có quyền truy cập",
   deniedDescription: "Bạn không có quyền mở trang này.",
+  /** Vòng kiểm 3 (P1): trang 403 nói cần quyền gì và nhờ ai — không để người dùng tự đoán. */
+  deniedNeeds: "Trang này cần quyền:",
+  deniedWhoToAsk:
+    "Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn ở trang Phân quyền. Nếu việc này thuộc người khác, hỏi quản lý trực tiếp của bạn.",
+  backHome: "Về trang chủ",
   errorTitle: "Không thể tải quyền truy cập",
   retry: "Thử lại",
   productCreateDenied: "Bạn không có quyền tạo sản phẩm.",
+  customerCreateDenied: "Bạn không có quyền tạo khách hàng.",
+  quoteCreateDenied: "Bạn không có quyền tạo báo giá.",
   demoContext: "Chỉ đổi nhãn vai trò demo; quyền vẫn lấy từ phiên đăng nhập.",
   backOfficeDeniedTitle: "Tài khoản không dùng được trang quản trị",
   backOfficeDeniedDescription:
@@ -593,3 +818,198 @@ export const REPORTING_PERMISSIONS = {
   read: "reporting-reports:READ",
   export: "reporting-reports:EXPORT",
 } as const;
+
+/**
+ * Sửa lý do giao thất bại khi đã biết lý do thật — `POST /fulfillment/shipments/{id}/failure-reason-correction` (docs 09
+ * edge "hoàn hàng khi còn Handed Over"). Cùng mã quyền sửa tay kết quả giao. BE seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const SHIPMENT_FAILURE_REASON_PERMISSIONS = {
+  correct: "fulfillment-delivery-corrections:UPDATE",
+} as const;
+
+/**
+ * File vận đơn và POD của một đơn — `GET /fulfillment/orders/{id}/delivery-documents` (docs 09 §2: Sale gửi khách khi
+ * khách xin qua chat). BE seed: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN; khách không có (BR-05).
+ */
+export const ORDER_DELIVERY_DOCUMENT_PERMISSIONS = {
+  read: "fulfillment-delivery-documents:READ",
+} as const;
+
+/**
+ * Huỷ lô giao Sẵn sàng xuất — `POST /fulfillment/shipments/{id}/cancellation` (docs 09 §5.1, RTM-RTDCANCEL). BE seed:
+ * WAREHOUSE_MANAGER, SYSTEM_ADMIN.
+ */
+export const SHIPMENT_CANCELLATION_PERMISSIONS = {
+  update: "fulfillment-shipment-cancellations:UPDATE",
+} as const;
+
+/**
+ * Hồ sơ pháp lý của khách (địa chỉ đăng ký, người đại diện, email hoá đơn, tài khoản ngân hàng) — resource riêng
+ * `customer-legal-profiles` của BE `CustomerLegalProfileController` (`GET` / `PUT /customers/{id}/legal-profile`). Seed
+ * V20261120000100: SALES_STAFF, SALES_MANAGER, ACCOUNTANT, SYSTEM_ADMIN đều READ + UPDATE. Hợp đồng không lập được khi
+ * khách chưa có hồ sơ này (409 `CUSTOMER_LEGAL_PROFILE_MISSING`).
+ */
+export const CUSTOMER_LEGAL_PROFILE_PERMISSIONS = {
+  read: "customer-legal-profiles:READ",
+  update: "customer-legal-profiles:UPDATE",
+} as const;
+
+/* ── Màn theo vai trò, đợt 1 (HOP-DONG-API-1 §B1/§B7, BE migration V20270130000100) ──────────────────────── */
+
+/**
+ * Thương hiệu & danh mục — resource riêng `product-taxonomy` (BE `ProductResources.TAXONOMY`), tách khỏi
+ * `product-products` để Sale giữ quyền sửa sản phẩm mà không sửa được cây danh mục. Đọc vẫn là `product-products:READ`.
+ * Seed: chép cho mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale (QUYET-DINH F3) — hệ thống: SM, SA.
+ */
+export const PRODUCT_TAXONOMY_PERMISSIONS = {
+  create: "product-taxonomy:CREATE",
+  update: "product-taxonomy:UPDATE",
+} as const;
+
+/**
+ * Slug và SEO của trang quy cách trên storefront — `PUT /products/{id}/variants/{variantId}/ecommerce` (BE
+ * `CatalogListingsResourceDeclaration`; sản phẩm không còn slug/SEO riêng, kltn-docs 13 chốt lại 2026-12-02).
+ * Xuất bản / gỡ xuất bản vẫn là `product-products:APPROVE`. Seed: SM, SA.
+ */
+export const CATALOG_LISTING_PERMISSIONS = {
+  update: "catalog-listings:UPDATE",
+} as const;
+
+/**
+ * Phạm vi hoá đơn điện tử (BE `InvoicingResources`, QUYET-DINH F1/F5):
+ * - `allCustomers`: đọc hoá đơn của mọi khách và bảng kê (`GET /einvoices/register`) — SM, ACC, SA. Không có mã này
+ *   thì BE chỉ trả hoá đơn của khách người gọi phụ trách / đang lo thay / khách chưa có Sale (404 cho hoá đơn khác).
+ * - `providerCalls`: nhật ký gọi nhà cung cấp hoá đơn (`GET /einvoices/{id}/provider-calls`) — ACC, SA.
+ * - `resendEmail`: gửi lại e-mail hoá đơn (`POST /einvoices/{id}/email`) — SS, SM, ACC, SA; thay cho
+ *   `customer-legal-profiles:UPDATE` (Kế toán mất quyền sửa hồ sơ pháp lý nhưng vẫn gửi lại được).
+ */
+export const EINVOICE_SCOPE_PERMISSIONS = {
+  allCustomers: "einvoices-all-customers:READ",
+  providerCalls: "einvoice-provider-calls:READ",
+  resendEmail: "einvoice-mails:UPDATE",
+} as const;
+
+/**
+ * Phiếu gửi đơn sản xuất, nhật ký gửi và thông tin đơn vị sản xuất (BE `OrderResources.PRODUCTION_DISPATCH`):
+ * `GET /production-orders/{id}/slip`, `/dispatch`; không có mã này thì BE trả `producerId/producerName/acceptanceNote`
+ * rỗng và từ chối lọc theo `producerId` (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
+ */
+export const PRODUCTION_DISPATCH_PERMISSIONS = {
+  read: "production-dispatch:READ",
+} as const;
+
+/**
+ * Lịch thanh toán mặc định của khách — resource `customer-payment-schedules` (BE `PaymentScheduleController`):
+ * READ xem lịch và hàng chờ duyệt (`GET /customers/payment-schedules`), UPDATE đề xuất / lưu (Sale chỉ khách mình
+ * phụ trách — BR-S12), APPROVE duyệt lịch có đợt sau giao (Kế toán). Seed sau đợt 1: UPDATE = SS, ACC, SA.
+ */
+export const PAYMENT_SCHEDULE_PERMISSIONS = {
+  read: "customer-payment-schedules:READ",
+  update: "customer-payment-schedules:UPDATE",
+  approve: "customer-payment-schedules:APPROVE",
+} as const;
+
+/** Truy xuất lô — resource `inventory-lot-traces` (BE `LotTraceController`, `/inventory/lots`). */
+export const LOT_TRACE_PERMISSIONS = {
+  viewPage: "inventory-lot-traces:VIEW_PAGE",
+  read: "inventory-lot-traces:READ",
+} as const;
+
+/** Báo cáo Xuất–nhập–tồn — resource `reporting-stock-summary` (BE `/reports/stock-summary`, `/lines`, export). */
+export const STOCK_SUMMARY_PERMISSIONS = {
+  viewPage: "reporting-stock-summary:VIEW_PAGE",
+  read: "reporting-stock-summary:READ",
+  export: "reporting-stock-summary:EXPORT",
+} as const;
+
+/**
+ * % dự phòng của ước tính vận chuyển báo giá (WF02, giữ theo quyết định chủ dự án 02/12/2026) — resource
+ * `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14).
+ */
+export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
+  read: "sales-freight-budget-settings:READ",
+  update: "sales-freight-budget-settings:UPDATE",
+} as const;
+
+/**
+ * Lãi / lỗ vận chuyển — resource `reporting-freight-pnl` (BE migration V20270204000130, VC-15; quyết định chủ dự án
+ * 04/12/2026): chỉ Quản lý kinh doanh, Kế toán và Quản trị hệ thống; Sale không thấy. READ đọc thẻ lãi / lỗ trên đơn và
+ * báo cáo; trang báo cáo cần thêm VIEW_PAGE.
+ */
+export const FREIGHT_PNL_PERMISSIONS = {
+  viewPage: "reporting-freight-pnl:VIEW_PAGE",
+  read: "reporting-freight-pnl:READ",
+} as const;
+
+/**
+ * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
+ * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
+ * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
+ */
+export const CONSOLIDATION_SETTING_PERMISSIONS = {
+  read: "fulfillment-consolidation-settings:READ",
+  update: "fulfillment-consolidation-settings:UPDATE",
+} as const;
+
+/**
+ * Gợi ý địa chỉ Goong khi gõ — resource `address-suggestions` (BE AddressSuggestionController, kltn-docs 18 BR-13):
+ * cấp cho mọi vai trò nhập được địa chỉ (sổ địa chỉ, đổi địa chỉ giao, điểm lấy hàng — migration V20270201000400).
+ */
+export const ADDRESS_SUGGESTION_PERMISSIONS = {
+  read: "address-suggestions:READ",
+} as const;
+
+/**
+ * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
+ * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
+ * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
+ */
+export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
+  create: "sales-quote-shipping-estimates:CREATE",
+  read: "sales-quote-shipping-estimates:READ",
+} as const;
+
+/** Tên tiếng Việt của hành động trong mã quyền `resource:ACTION` — dùng ở trang 403. */
+export const PERMISSION_ACTION_LABELS = {
+  VIEW_PAGE: "mở trang",
+  READ: "xem",
+  CREATE: "tạo",
+  UPDATE: "sửa",
+  DELETE: "xoá",
+  APPROVE: "duyệt",
+  EXPORT: "xuất file",
+} as const;
+
+/**
+ * Tên nghiệp vụ của resource hay gặp ở trang 403 (vòng kiểm 3, P1). Resource không có ở đây hiện bằng mã gốc — vẫn đúng
+ * để quản trị hệ thống tra ở trang Phân quyền.
+ */
+export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
+  "production-orders": "Đơn sản xuất",
+  "production-schedule": "Lịch và tiến độ sản xuất",
+  "production-samples": "Mẫu in",
+  "sales-producers": "Đơn vị sản xuất",
+  "sales-quotes": "Báo giá",
+  "sales-quote-price-approvals": "Duyệt giá báo giá",
+  "sales-contracts": "Hợp đồng bán",
+  "sales-orders": "Đơn bán",
+  "customer-customers": "Khách hàng",
+  "customer-addresses": "Địa chỉ khách hàng",
+  "chat-conversations": "Trao đổi với khách",
+  "design-quote-requests": "Yêu cầu báo giá theo dự án",
+  "payment-installments": "Đợt thanh toán",
+  "payment-receipts": "Phiếu thu",
+  "payment-refunds": "Hoàn tiền",
+  "payment-bank-transactions": "Giao dịch ngân hàng",
+  einvoices: "Hoá đơn điện tử",
+  "reporting-reports": "Báo cáo bán hàng",
+  "reporting-freight-pnl": "Lãi / lỗ vận chuyển",
+  "procurement-goods-receipts": "Phiếu nhập kho",
+  "fulfillment-shipments": "Lô giao và chuyến xe",
+  "fulfillment-load-plans": "Kế hoạch xếp xe",
+  "warehouse-warehouses": "Danh mục kho",
+  "warehouse-capacity": "Sức chứa kho",
+  "sales-pricing-settings": "Cài đặt giá",
+  "sales-freight-budget-settings": "Tham số vận chuyển",
+  "catalog-standard-prices": "Giá chuẩn",
+};

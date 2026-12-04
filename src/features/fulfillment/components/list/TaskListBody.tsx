@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { FilterX, PackageSearch } from "lucide-react";
 
-import { UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { isOutOfDataScope } from "@/features/fulfillment/errors";
-import { isOnDesignHold } from "@/features/fulfillment/selectors";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -24,7 +24,8 @@ const F = fulfillment.filter;
 /**
  * Vùng bảng — tách các trạng thái (api-conventions §8): tải lần đầu, lỗi tải, kho lọc ngoài phạm vi,
  * chưa có task, lọc không ra kết quả (EmptyState riêng + Bỏ lọc), trang vượt quá dữ liệu.
- * EmptyState không lặp lại nút tạo task — nút duy nhất nằm ở PageHeader (người dùng chốt).
+ * Hai loại rỗng nằm TRONG bảng (`DataTable emptyState`) để header — và nút lọc người được gán trên header — vẫn còn
+ * (data-table-mode-a §4.1). EmptyState không lặp lại nút tạo task — nút duy nhất nằm trên thanh breadcrumb.
  */
 export function TaskListBody({
   s,
@@ -37,15 +38,17 @@ export function TaskListBody({
   const title = scope === "picking" ? fulfillment.pickingTitle : fulfillment.packingTitle;
 
   if (!s.canRead) return <FulfillmentLoadError inline scope={scope} error={null} kind="no-read" />;
-  // Lọc theo kho ngoài phạm vi → BE 403 (SCRUM-466), không phải lỗi tải chung
-  if (query.isError && s.warehouse && isOutOfDataScope(query.error)) {
+  // Kho của tab ngoài phạm vi → BE 403 (SCRUM-466), không phải lỗi tải chung — dẫn về chọn kho khác
+  if (query.isError && isOutOfDataScope(query.error)) {
     return (
       <EmptyState
         icon={<FilterX className="size-8" />}
         title={F.outOfScope}
         action={
-          <Button type="button" variant="outline" size="sm" onClick={() => s.setWarehouse(null)}>
-            {F.clearWarehouse}
+          <Button type="button" variant="outline" size="sm" asChild>
+            <Link href={ADMIN_ROUTES.warehouseMap.root}>
+              {UI_LABELS.warehouseMap.workspace.backToChooser}
+            </Link>
           </Button>
         }
       />
@@ -75,29 +78,6 @@ export function TaskListBody({
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-tasks") {
-    return (
-      <EmptyState
-        icon={<PackageSearch className="size-8" />}
-        title="Chưa có task xuất kho"
-        description="Chưa có đơn nào được đưa vào xuất kho trong phạm vi bạn được xem."
-      />
-    );
-  }
-  if (s.emptyState === "no-match") {
-    return (
-      <EmptyState
-        icon={<FilterX className="size-8" />}
-        title={F.noMatchTitle}
-        description={F.noMatchDescription}
-        action={
-          <Button type="button" variant="outline" size="sm" onClick={s.clearFilters}>
-            {F.clear}
-          </Button>
-        }
-      />
-    );
-  }
   if (s.emptyState === "invalid-page") {
     return (
       <EmptyState
@@ -114,18 +94,36 @@ export function TaskListBody({
   }
 
   const page = query.data;
+  const empty =
+    s.emptyState === "no-match" ? (
+      <EmptyState
+        icon={<FilterX className="size-8" />}
+        title={F.noMatchTitle}
+        description={F.noMatchDescription}
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={s.clearFilters}>
+            {F.clear}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        icon={<PackageSearch className="size-8" />}
+        title={UI_LABELS.fulfillment.taskEmptyTitle}
+        description="Chưa có đơn nào được đưa vào xuất kho trong phạm vi bạn được xem."
+      />
+    );
   return (
     <>
       <RefetchBar active={query.isFetching} label={`Đang tải lại ${title.toLowerCase()}`} />
       <DataTable
         stickyHeader
         columns={columns}
-        data={page.items}
+        data={s.rows}
         rowKey={(row) => row.taskId}
-        caption={`Hiển thị ${page.items.length} / ${page.totalElements} task xuất kho`}
-        // Kiện bị giữ do lệch thiết kế cần QC / quản lý kho xử lý (data-table-mode-a: row cần chú ý)
-        flagRow={isOnDesignHold}
+        caption={UI_LABELS.fulfillment.taskTableCaption(page.items.length, page.totalElements)}
         onRowClick={s.navigateToDetail}
+        emptyState={empty}
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         serverPagination={{

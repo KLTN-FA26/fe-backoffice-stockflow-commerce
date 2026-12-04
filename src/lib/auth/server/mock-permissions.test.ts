@@ -7,22 +7,23 @@ import { describe, expect, it, vi } from "vitest";
 import { AUTH_COOKIE_NAME, MOCK_LOGIN_PASSWORD } from "@/constants/auth";
 import {
   ATTRIBUTE_PERMISSIONS,
+  CANCELLATION_REQUEST_PERMISSIONS,
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
   FULFILLMENT_PICK_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS as ITEM_PERMISSIONS,
-  SUPPLIER_ITEM_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
   INVENTORY_OVERVIEW_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   ORDER_PERMISSIONS,
+  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PERMISSION_QUERY,
   PRODUCT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   SUPPLIER_PERMISSIONS,
-  TRANSFER_PERMISSIONS,
   VARIANT_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants/permissions";
@@ -48,43 +49,81 @@ describe("explicit mock permission responses", () => {
     );
     // Fixture "không có quyền": user không có trong bảng grant, kể cả khi giả lập System Admin
     expect(mockSessionPermissions("unknown", ["System Admin"]).permissions).toEqual([]);
-    // Planner theo seed BE: không có quyền duyệt dù giả lập System Admin
-    const planner = mockSessionPermissions("USER-PLAN-01", ["System Admin"]).permissions;
-    expect(planner).toContain(TRANSFER_PERMISSIONS.create);
-    expect(planner).not.toContain(TRANSFER_PERMISSIONS.approve);
     expect(mockSessionPermissions("USER-PROC-01", []).permissions).toContain(
       SUPPLIER_PERMISSIONS.create,
     );
   });
-  // Seed BE: V20260903000100 (sales-orders APPROVE chỉ ORDER_COORDINATOR), V20261013000200
+  // Seed BE: V20260903000100 (sales-orders APPROVE, nay đã xoá), V20261013000200
   // (sales-order-cancellations:UPDATE cho SALES_STAFF + ORDER_COORDINATOR), V20261013000400
   // (sales-order-credit-holds APPROVE chỉ ACCOUNTANT; Sales/Coordinator chỉ VIEW_PAGE/READ).
   it("order / cancellation / credit-hold grants match the BE seed exactly, per role", () => {
     const orderScope = (userId: string) =>
-      mockSessionPermissions(userId, []).permissions.filter((code) =>
-        code.startsWith("sales-order"),
+      mockSessionPermissions(userId, []).permissions.filter(
+        (code) => code.startsWith("sales-order") || code === ORDER_PERMISSIONS.lostShipmentClosure,
       );
     const ORDER = ORDER_PERMISSIONS;
     const CREDIT = CREDIT_HOLD_PERMISSIONS;
     // BE PR #150: SALES_STAFF quyết giao một phần (không phải ORDER_COORDINATOR); BE PR #157: ORDER_COORDINATOR
     // chọn / đổi hình thức giao; BE PR #148 ("ACCREAD"): ACCOUNTANT xem đơn
+    // WF4: SALES_STAFF + SYSTEM_ADMIN đọc hàng đợi yêu cầu huỷ (`sales-order-cancellations:READ`, resource riêng)
+    const queue = CANCELLATION_REQUEST_PERMISSIONS.read;
+    // BE PR #317 (V20261124000650): lịch giao `sales-order-delivery-batches:READ` cho mọi vai đọc hợp đồng và vai release
+    const schedule = ORDER_DELIVERY_BATCH_PERMISSIONS.read;
+    // 4B-7 (PermissionMatrixTest): `sales-order-shipping-warehouses` READ + UPDATE cho SALES_STAFF + SYSTEM_ADMIN
+    const shipping = Object.values(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS);
     const sales = [
       ORDER.viewPage,
       ORDER.read,
       ORDER.cancel,
+      // BE: SALES_STAFF + SYSTEM_ADMIN giữ / gỡ giữ đơn (sales-order-holds:UPDATE)
+      ORDER.hold,
       ORDER.partialShipment,
+      // PR-0 V20261216000050 (WF-05 Q-12): đóng phần thất lạc
+      ORDER.lostShipmentClosure,
       CREDIT.viewPage,
       CREDIT.read,
+      queue,
+      schedule,
+      ...shipping,
+      // Seed BE (vòng kiểm 3, S1 — Sale nhận đúng quyền của SALES_STAFF): tạo / sửa đơn và đổi địa chỉ giao của đơn
+      ORDER.create,
+      "sales-orders:UPDATE",
+      ORDER.shippingAddress,
     ];
     const coordinator = [
       ...new Set([
-        ...Object.values(ORDER).filter((code) => code !== ORDER.partialShipment),
+        ...Object.values(ORDER).filter(
+          // Đóng phần thất lạc (PR-0 V20261216000050): chỉ SALES_STAFF + SYSTEM_ADMIN
+          (code) =>
+            code !== ORDER.partialShipment &&
+            code !== ORDER.hold &&
+            code !== ORDER.lostShipmentClosure,
+        ),
         CREDIT.viewPage,
         CREDIT.read,
+        schedule,
       ]),
     ];
-    const accountant = [ORDER.viewPage, ORDER.read, CREDIT.viewPage, CREDIT.read, CREDIT.approve];
-    const admin = [...new Set([...Object.values(ORDER), ...Object.values(CREDIT)])];
+    const accountant = [
+      ORDER.viewPage,
+      ORDER.read,
+      CREDIT.viewPage,
+      CREDIT.read,
+      CREDIT.approve,
+      schedule,
+    ];
+    // Quản trị demo giữ thêm mọi quyền SYSTEM_ADMIN của seed BE (vòng kiểm 3, P1): sửa / xuất đơn
+    const admin = [
+      ...new Set([
+        ...Object.values(ORDER),
+        ...Object.values(CREDIT),
+        queue,
+        schedule,
+        ...shipping,
+        "sales-orders:UPDATE",
+        "sales-orders:EXPORT",
+      ]),
+    ];
 
     for (const id of ["USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]) {
       expect(orderScope(id)).toEqual([...sales].sort());
@@ -94,7 +133,8 @@ describe("explicit mock permission responses", () => {
     expect(orderScope("USER-ADMIN-01")).toEqual([...admin].sort());
 
     // Vắng mặt quan trọng: không role nào được nới quyền do merge
-    expect(orderScope("USER-ACC-01")).not.toContain(ORDER.approve);
+    expect(orderScope("USER-ACC-01")).not.toContain(ORDER.hold);
+    expect(orderScope("USER-COORD-01")).not.toContain(ORDER.hold);
     expect(orderScope("USER-COORD-01")).not.toContain(CREDIT.approve);
     expect(orderScope("USER-SALE-01")).not.toContain(ORDER.release);
     expect(orderScope("USER-SALE-01")).not.toContain(CREDIT.approve);
@@ -130,19 +170,10 @@ describe("explicit mock permission responses", () => {
     ]) {
       expect(coord).toContain(code);
     }
-    // Chuyển kho (phần WAREHOUSE_STAFF) + chuyến xe
-    for (const code of [
-      TRANSFER_PERMISSIONS.viewPage,
-      TRANSFER_PERMISSIONS.read,
-      TRANSFER_PERMISSIONS.update,
-      ...Object.values(SHIPMENT_PERMISSIONS),
-    ]) {
-      expect(coord).toContain(code);
-    }
-    // Không nới: duyệt công nợ chỉ ACCOUNTANT; duyệt / tạo chuyển kho không phải phần Coordinator
+    // Chuyến xe
+    for (const code of Object.values(SHIPMENT_PERMISSIONS)) expect(coord).toContain(code);
+    // Không nới: duyệt công nợ chỉ ACCOUNTANT
     expect(coord).not.toContain(CREDIT_HOLD_PERMISSIONS.approve);
-    expect(coord).not.toContain(TRANSFER_PERMISSIONS.approve);
-    expect(coord).not.toContain(TRANSFER_PERMISSIONS.create);
   });
 
   it("admin và E-commerce Admin có product-attributes / product-variants (seed BE V20260928006000); nhân viên kho thì không", () => {
@@ -227,16 +258,16 @@ describe("Fulfillment / order grants (BE PR #148, V20261022000200)", () => {
       "fulfillment-picking:UPDATE",
       "fulfillment-packing:READ",
       "fulfillment-packing:UPDATE",
-      "fulfillment-dispatch:CREATE",
       "fulfillment-dispatch:UPDATE",
+      "fulfillment-waybill-imports:READ",
+      "fulfillment-waybill-imports:CREATE",
     ])
       expect(staff).toContain(code);
     for (const code of [
       "fulfillment-packing:APPROVE",
       "fulfillment-task-assignment:UPDATE",
       "fulfillment-task-oversight:READ",
-      "fulfillment-design-reverification:UPDATE",
-      "fulfillment-load-cancellations:UPDATE",
+      "fulfillment-waybill-corrections:UPDATE",
       "fulfillment-carriers:UPDATE",
       "fulfillment-delivery-outcomes:UPDATE",
     ])
@@ -249,17 +280,15 @@ describe("Fulfillment / order grants (BE PR #148, V20261022000200)", () => {
       "fulfillment-packing:APPROVE",
       "fulfillment-task-assignment:CREATE",
       "fulfillment-task-oversight:READ",
-      "fulfillment-design-reverification:READ",
-      "fulfillment-load-cancellations:UPDATE",
+      "fulfillment-waybill-corrections:UPDATE",
       "fulfillment-carriers:UPDATE",
       "fulfillment-delivery-outcomes:UPDATE",
     ])
       expect(manager).toContain(code);
   });
 
-  it("QC chỉ kiểm tra lại thiết kế; kế toán đọc được đơn (BE PR #148 ACCREAD); điều phối ghi đã giao", () => {
+  it("QC không đóng gói; kế toán đọc được đơn (BE PR #148 ACCREAD); điều phối ghi đã giao", () => {
     const qc = grants("USER-QC-01");
-    expect(qc).toContain("fulfillment-design-reverification:UPDATE");
     expect(qc).not.toContain("fulfillment-packing:UPDATE");
     const accountant = grants("USER-ACC-01");
     expect(accountant).toEqual(
@@ -284,11 +313,25 @@ describe("Fulfillment / order grants (BE PR #148, V20261022000200)", () => {
       expect(grants(userId)).not.toContain("fulfillment-vehicle-types:READ");
   });
 
-  it("hình thức giao + ước tính xếp xe (BE PR #157 / #160): điều phối đơn và quản lý kho; Sales và nhân viên kho không", () => {
-    // sales-order-delivery-modes:UPDATE — seed ORDER_COORDINATOR + SYSTEM_ADMIN (không phải SALES_STAFF)
+  it("release đơn + ước tính xếp xe (BE V20261115000200 / PR #160): quản lý kho / quản trị release được; Sales, kế toán và nhân viên kho thì không; hình thức giao đã bỏ", () => {
+    // sales-order-releases:UPDATE — seed WAREHOUSE_MANAGER + SYSTEM_ADMIN (mock: tài khoản điều phối cũ giữ mọi mã đơn bán)
     for (const userId of ["USER-COORD-01", "USER-ADMIN-01"])
-      expect(grants(userId)).toContain("sales-order-delivery-modes:UPDATE");
+      expect(grants(userId)).toContain("sales-order-releases:UPDATE");
     for (const userId of ["USER-SALE-01", "USER-WH-01", "USER-ACC-01"])
+      expect(grants(userId)).not.toContain("sales-order-releases:UPDATE");
+    // sales-contracts:READ (đọc hợp đồng) — Sales, kế toán, quản trị; KHÔNG có quản lý kho / NV kho
+    for (const userId of ["USER-SALE-01", "USER-ACC-01", "USER-ADMIN-01"])
+      expect(grants(userId)).toContain("sales-contracts:READ");
+    for (const userId of ["USER-WH-01", "USER-QC-01"])
+      expect(grants(userId)).not.toContain("sales-contracts:READ");
+    // sales-order-delivery-batches:READ (BE PR #317: đọc lịch giao để chọn đợt) — mọi vai đọc hợp đồng VÀ vai release
+    // (quản lý kho), nhân viên kho / QC thì không
+    for (const userId of ["USER-SALE-01", "USER-ACC-01", "USER-ADMIN-01", "USER-COORD-01"])
+      expect(grants(userId)).toContain("sales-order-delivery-batches:READ");
+    for (const userId of ["USER-WH-01", "USER-QC-01"])
+      expect(grants(userId)).not.toContain("sales-order-delivery-batches:READ");
+    // Mã hình thức giao và sales-orders:APPROVE-làm-release không còn ở đâu
+    for (const userId of ["USER-COORD-01", "USER-ADMIN-01", "USER-SALE-01", "USER-WH-01"])
       expect(grants(userId)).not.toContain("sales-order-delivery-modes:UPDATE");
     // fulfillment-load-estimates CREATE + READ — ORDER_COORDINATOR, WAREHOUSE_MANAGER, SYSTEM_ADMIN
     for (const userId of ["USER-COORD-01", "USER-ADMIN-01"])
@@ -395,21 +438,20 @@ describe("Inventory item grants (BE PR #119, seed V20260928006000)", () => {
 describe("Overview grants match backend seeds", () => {
   const OV = INVENTORY_OVERVIEW_PERMISSIONS;
   it.each([
-    ["USER-ADMIN-01", true, true, true, true],
-    ["USER-WH-01", true, true, true, true],
-    ["USER-PLAN-01", true, false, true, true],
-    ["USER-QC-01", true, false, false, false],
-    ["USER-PROC-01", false, false, false, true],
-    ["USER-ECAD-01", false, false, false, false],
-    ["USER-SALE-01", false, false, false, true],
+    ["USER-ADMIN-01", true, true, true],
+    ["USER-WH-01", true, true, true],
+    ["USER-PLAN-01", true, false, true],
+    ["USER-QC-01", true, false, false],
+    ["USER-PROC-01", false, false, true],
+    ["USER-ECAD-01", false, false, false],
+    ["USER-SALE-01", false, false, true],
   ] as const)(
-    "%s has seeded stock, reservation, alert and directory reads",
-    (id, stock, holds, alerts, directory) => {
+    "%s has seeded stock, reservation and directory reads",
+    (id, stock, holds, directory) => {
       const { permissions } = mockSessionPermissions(id, []);
       for (const [code, allowed] of [
         [OV.stockRead, stock],
         [OV.reservationRead, holds],
-        [OV.alertRead, alerts],
         [WAREHOUSE_PERMISSIONS.read, directory],
       ] as const) {
         expect(permissions.includes(code)).toBe(allowed);
@@ -447,6 +489,14 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
     expect(response.status).toBe(200);
     return myPermissionsSchema.parse(await response.json()).permissions;
   }
+  const SALES_CUSTOMER_CODES: string[] = [
+    CP.viewPage,
+    CP.read,
+    CUSTOMER_PERMISSIONS.viewPage,
+    LOOKUP,
+    CUSTOMER_PERMISSIONS.create,
+    CUSTOMER_PERMISSIONS.update,
+  ];
   const customerCodes = (permissions: readonly string[]) =>
     permissions
       .filter((code) => /^(catalog-customer-prices|customer-customers):/.test(code))
@@ -454,13 +504,13 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
 
   it.each([
     // SYSTEM_ADMIN (+ Warehouse Manager): mọi quyền FE khai báo
-    ["USER-ADMIN-01", [...Object.values(CP), LOOKUP]],
+    ["USER-ADMIN-01", [...Object.values(CP), ...SALES_CUSTOMER_CODES.slice(2)]],
     // ECOMMERCE_ADMIN: VIEW_PAGE / READ / CREATE / UPDATE (+ DELETE của BE, FE chưa dùng) + tra khách
     ["USER-ECAD-01", [...Object.values(CP), LOOKUP]],
-    // SALES_STAFF: chỉ xem + tra khách, KHÔNG tạo / sửa
-    ["USER-SALE-01", [CP.viewPage, CP.read, LOOKUP]],
-    ["USER-SALE-02", [CP.viewPage, CP.read, LOOKUP]],
-    ["USER-SALE-03", [CP.viewPage, CP.read, LOOKUP]],
+    // SALES_STAFF: bảng giá riêng chỉ xem; khách hàng xem / tạo / sửa (seed BE customer-customers cho SALES_STAFF)
+    ["USER-SALE-01", SALES_CUSTOMER_CODES],
+    ["USER-SALE-02", SALES_CUSTOMER_CODES],
+    ["USER-SALE-03", SALES_CUSTOMER_CODES],
     // ORDER_COORDINATOR (+ Warehouse Staff): chỉ READ — không VIEW_PAGE, không tra khách (khoảng trống G8 của BE)
     ["USER-COORD-01", [CP.read]],
     // Không có trong seed catalog-customer-prices / customer-customers
@@ -478,13 +528,10 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
     expect(procurement).not.toContain(PRODUCT_PERMISSIONS.update);
     expect(procurement).not.toContain(PRODUCT_PERMISSIONS.read);
     expect(procurement).not.toContain(ITEM_PERMISSIONS.update);
-    expect(procurement).toContain(SUPPLIER_ITEM_PERMISSIONS.read);
     for (const userId of ["USER-ECAD-01", "USER-SALE-01", "USER-COORD-01"]) {
-      const permissions = await sessionPermissions(userId);
-      expect(permissions).not.toContain(SUPPLIER_ITEM_PERMISSIONS.read);
-      expect(permissions).not.toContain(ITEM_PERMISSIONS.update);
+      expect(await sessionPermissions(userId)).not.toContain(ITEM_PERMISSIONS.update);
     }
-    for (const userId of ["USER-SALE-01", "USER-COORD-01"])
-      expect(await sessionPermissions(userId)).not.toContain(PRODUCT_PERMISSIONS.update);
+    // Sale giữ product-products:UPDATE theo seed BE (V20270130000100: mọi vai trò trừ khách); tài khoản điều phối cũ thì không
+    expect(await sessionPermissions("USER-COORD-01")).not.toContain(PRODUCT_PERMISSIONS.update);
   });
 });

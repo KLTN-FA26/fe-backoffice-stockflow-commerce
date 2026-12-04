@@ -6,8 +6,8 @@
  * tables.  When docs change, update here + tests in one commit.
  *
  * Usage:
- *   canTransition(PO_TRANSITIONS, "Draft", "Pending Approval") // true
- *   isTerminal(PO_TRANSITIONS, "Closed")                       // true
+ *   canTransition(PRODUCT_TRANSITIONS, "Draft", "Pending Approval") // true
+ *   isTerminal(PRODUCT_TRANSITIONS, "Discontinued")              // true
  */
 
 /* ── Generic helpers ─────────────────────────────────────────────────── */
@@ -33,21 +33,14 @@ export function allowedTransitions<S extends string>(
 
 /* ── Types from mock-data ────────────────────────────────────────────── */
 
-import type {
-  ProductStatus,
-  SkuStatus,
-  PoStatus,
-  QcStatus,
-  InvoiceStatus,
-  PutawayStatus,
-  MoveTaskStatus,
-} from "@/lib/mock-data";
+import type { ProductStatus, SkuStatus, QcStatus, MoveTaskStatus } from "@/lib/mock-data";
 // OrderStatus lấy từ constants/statuses.ts (không phải mock-data) — đúng 19 trạng thái BE
 // (OrderStatus.java, PR #133), dùng cho zod enum / lifecycle / filter UI; OrderReadStatus thêm
 // UNKNOWN (trạng thái BE FE chưa hiểu) — chỉ đọc, không chuyển tiếp được, không là đích.
-// ReceiptStatus cũng vậy — 6 trạng thái docs 03 §5.1 (mock-data chỉ có 5, thiếu "In QC").
+// ReceiptStatus cũng vậy — trạng thái BE GoodsReceiptStatus (docs 03 §5).
 // PickStatus / PackStatus: các trạng thái BE `/fulfillment/tasks` phát ra được (SCRUM-437).
 import type {
+  CartonStatus,
   LoadStatus,
   OrderReadStatus,
   OrderStatus,
@@ -55,7 +48,6 @@ import type {
   PickStatus,
   ReceiptStatus,
   ShipmentApiStatus,
-  TransferStatus,
 } from "@/constants/statuses";
 
 /* ── Module 01: Product ──────────────────────────────────────────────── */
@@ -77,35 +69,19 @@ export const SKU_TRANSITIONS: Record<SkuStatus, readonly SkuStatus[]> = {
   Obsolete: [],
 };
 
-/* ── Module 02: Purchase Order ───────────────────────────────────────── */
-
-// docs/warehouse/02-purchase-order §5
-export const PO_TRANSITIONS: Record<PoStatus, readonly PoStatus[]> = {
-  Draft: ["Pending Approval", "Approved", "Cancelled"],
-  "Pending Approval": ["Approved", "Draft"],
-  Approved: ["Confirmed", "Cancelled"],
-  Confirmed: ["Partially Received", "Received", "Cancelled", "Closed"],
-  "Partially Received": ["Received", "Closed"],
-  Received: ["Closed"],
-  Closed: [],
-  Cancelled: [],
-};
-
 /* ── Module 03: Receipt ──────────────────────────────────────────────── */
 
-// ReceiptStatus = "Draft" | "Pending Approval" | "Confirmed" | "In QC" | "In Putaway" | "Closed" | "Cancelled"
-// docs/warehouse/03-receipt §5.1 — bảng "Chuyển tiếp"; BE GoodsReceiptStatus (PR #62, SCRUM-477)
+// ReceiptStatus = "Draft" | "Pending Approval" | "Confirmed" | "In Putaway" | "Closed" | "Cancelled"
+// docs/warehouse/03-receipt §5 — bảng "Chuyển tiếp" (rescope 04/11); BE GoodsReceiptStatus. Phiếu hàng hoàn có
+// màn riêng (`features/return`), nên bảng này là của phiếu theo Đơn sản xuất.
 export const RECEIPT_TRANSITIONS: Record<ReceiptStatus, readonly ReceiptStatus[]> = {
-  // BR-05: chỉ huỷ được khi chưa Confirmed; đã Confirmed thì sửa bằng điều chỉnh tồn.
-  // BR-02 / BR-RCP-001 (docs 03 §4 bước 5): đếm vượt dung sai → Pending Approval, chờ Quản lý kho duyệt
-  Draft: ["Pending Approval", "Confirmed", "Cancelled"],
-  // Quản lý kho duyệt (đủ SL) hoặc từ chối phần vượt (tới dung sai) → ghi nhận như Confirmed; từ chối
-  // mà không còn gì trong dung sai thì phiếu Cancelled. Chưa ghi nhận tồn nên huỷ được như Draft.
-  "Pending Approval": ["In QC", "In Putaway", "Cancelled"],
-  // Có dòng cần QC → In QC, không có → In Putaway (BR-07)
-  Confirmed: ["In QC", "In Putaway"],
-  // Hết phần Accepted phải putaway → đi thẳng Closed
-  "In QC": ["In Putaway", "Closed"],
+  // BR-05 (docs 03 §6): chỉ phiếu Draft được huỷ; đã xác nhận thì sửa bằng điều chỉnh tồn có duyệt.
+  // BE đi qua Confirmed trong cùng transaction xác nhận rồi sang In Putaway (không QC ở kho, BR-07).
+  Draft: ["Confirmed", "Cancelled"],
+  // Mã cũ của BE — không còn bước duyệt vượt dung sai (BR-02: không nhận quá Đơn sản xuất); chỉ đọc
+  "Pending Approval": [],
+  Confirmed: ["In Putaway"],
+  // Cất xong mọi thùng → Closed tự động (docs 03 §4.1 bước 8)
   "In Putaway": ["Closed"],
   Closed: [],
   Cancelled: [],
@@ -118,74 +94,56 @@ export const QC_TRANSITIONS: Record<QcStatus, readonly QcStatus[]> = {
   Rejected: [],
 };
 
-/* ── Module 04: Invoice ──────────────────────────────────────────────── */
-
-// InvoiceStatus = "Draft" | "Matched" | "Exception" | "Disputed" | "Approved for Payment" | "Paid" | "Cancelled"
-// docs/warehouse/04-invoice §5
-export const INVOICE_TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
-  Draft: ["Matched", "Exception"],
-  Matched: ["Approved for Payment"],
-  Exception: ["Disputed", "Matched", "Cancelled"],
-  Disputed: ["Matched", "Cancelled"],
-  "Approved for Payment": ["Paid"],
-  Paid: [],
-  Cancelled: [],
-};
-
-/* ── Module 05: Putaway ──────────────────────────────────────────────── */
-
-// PutawayStatus = "Pending" | "Assigned" | "In Progress" | "Partially Completed" | "On Hold" | "Completed" | "Cancelled"
-// docs/warehouse/05-putaway §5
-export const PUTAWAY_TRANSITIONS: Record<PutawayStatus, readonly PutawayStatus[]> = {
-  Pending: ["Assigned"],
-  Assigned: ["In Progress"],
-  "In Progress": ["Completed", "Partially Completed", "On Hold"],
-  "Partially Completed": ["In Progress", "Completed"],
-  "On Hold": ["In Progress", "Cancelled"],
-  Completed: [],
-  Cancelled: [],
-};
+/* ── Module 05: Putaway — `features/putaway/lifecycle.ts` (BE PutawayStatus, docs 05 §5) ── */
 
 /* ── Module 07: Picking ──────────────────────────────────────────────── */
 
-// HỆ QUY CHIẾU LÀ BE: chép đúng các chuyển trạng thái BE `PickJpaEntity` đang cho phép
-// (start / complete / cancel), dùng chung cho mọi màn đọc pick task. Docs 07 §5.1 chỉ để tham khảo
-// — BE thêm/bỏ chuyển tiếp thì FE mới đổi theo, FE không tự thêm trạng thái docs mà BE chưa có.
-// "→ Cancelled" do đơn bị huỷ (BE OrderCancellationListener), không phải thao tác trên task.
-// `SHORT` có trong enum BE nhưng BE chưa có luồng nào đưa vào hay ra.
+// HỆ QUY CHIẾU LÀ BE: chép đúng các chuyển trạng thái BE `PickStatus` / `PickJpaEntity` (docs 07 §5.1), dùng
+// chung cho mọi màn đọc pick task:
+//   PENDING → PICKING (bắt đầu) → PICKED (đích DISPATCH) | STAGED (đích STAGING, mọi dòng đã về khu chờ xuất);
+//   STAGED → PICKED (quản lý kho chuyển cả tác vụ sang khu xuất hàng, `dispatch-transfer`);
+//   STAGED / PICKED → PICKING (lấy bổ sung — `top-up`, docs 07 §4.3 bước 7);
+//   mọi trạng thái chưa huỷ → CANCELLED do đơn bị huỷ (BE OrderCancellationListener), không phải thao tác trên task.
 export const PICK_TRANSITIONS: Record<PickStatus, readonly PickStatus[]> = {
   Pending: ["Picking", "Cancelled"],
-  Picking: ["Picked", "Cancelled"],
-  Short: [],
-  Picked: [],
+  Picking: ["Picked", "Staged", "Cancelled"],
+  Staged: ["Picking", "Picked", "Cancelled"],
+  Picked: ["Picking", "Cancelled"],
   Cancelled: [],
 };
 
 /* ── Module 08: Packing ──────────────────────────────────────────────── */
 
-// HỆ QUY CHIẾU LÀ BE: chép đúng phiên đóng gói BE `PackingSession` (PR #136, 03-state-machines):
-// PENDING → PACKING (packer nhận đơn, `packing-start`) → PACKED (không còn gì chờ giao), PACKING ⇄
-// ON_HOLD (thiết kế dòng in lệch checksum, BR-DSG-003; QC / quản lý kho kiểm tra lại thì phiên về
-// PACKING — docs 08 §5 "Verification Failed → In Progress" — chứ KHÔNG ra PACKED), → CANCELLED khi
-// đơn huỷ. Giao một phần giữ phiên ở PACKING. `PACKED` / `CANCELLED` là trạng thái cuối.
+// HỆ QUY CHIẾU LÀ BE: chép đúng `PackStatus` (docs 08 §5.1, BE V20261113000700): PENDING → IN_PROGRESS (bắt đầu
+// kiểm thùng, `packing-start`) → COMPLETED (hoàn tất đủ) hoặc ở lại IN_PROGRESS (hoàn tất một phần: đã tạo
+// shipment, còn thùng chờ kiểm); PENDING / IN_PROGRESS → CANCELLED khi đơn huỷ trước thùng đầu tiên được dán
+// nhãn. `COMPLETED` / `CANCELLED` là trạng thái cuối. Không còn ON_HOLD (không có giữ vì kiểm tra thiết kế).
 export const PACK_TRANSITIONS: Record<PackStatus, readonly PackStatus[]> = {
-  Pending: ["Packing", "Cancelled"],
-  Packing: ["Packed", "On Hold", "Cancelled"],
-  "On Hold": ["Packing", "Cancelled"],
-  Packed: [],
+  Pending: ["In Progress", "Cancelled"],
+  "In Progress": ["In Progress", "Completed", "Cancelled"],
+  Completed: [],
   Cancelled: [],
+};
+
+// Thùng giao (docs 08 §5.2, BE `PackageStatus`; BE-1 04/12/2026, XUAT3-KT): To Check → Labeled ("Đã kiểm thùng", sau khi in
+// bộ mẫu in — không quét nữa); To Check / Checked / Labeled → Removed (loại thùng hư hỏng; Labeled chỉ khi chưa thuộc
+// shipment). `Checked` chỉ còn trong lịch sử (thùng của luồng quét cũ) nhưng vẫn đi tiếp được sang Labeled. Labeled còn đi
+// tiếp vào shipment (module 09) nhưng đó không phải một trạng thái của thùng ở trạm. `Removed` là cuối.
+export const CARTON_TRANSITIONS: Record<CartonStatus, readonly CartonStatus[]> = {
+  "To Check": ["Labeled", "Removed"],
+  Checked: ["Labeled", "Removed"],
+  Labeled: ["Removed"],
+  Removed: [],
 };
 
 /* ── Module 09: Shipping — chuyến xe (load) ──────────────────────────── */
 
-// BE `LoadStatus` (PR #137): chuyến gửi kiện (PARCEL) bắt đầu ở LOADING khi tài xế hãng tới →
-// DISPATCHED khi hai bên ký biên bản. PLANNED → VEHICLE_BOOKED → LOADING là đường của chuyến nguyên
-// xe (FTL, SCRUM-287/392); huỷ đặt xe (`booking-cancellation`, BE PR #162) đưa VEHICLE_BOOKED về
-// PLANNED. Huỷ chuyến được ở mọi trạng thái còn mở (kiện về khu chờ xuất) — chuyến của kế hoạch xếp xe
-// thì huỷ qua kế hoạch (409 LOAD_MANAGED_BY_PLAN).
+// BE `LoadStatus`: PLANNED → VEHICLE_BOOKED → DISPATCHED (SPEC 04/12/2026: không còn bước "Bắt đầu xếp xe", bàn giao bằng bộ
+// chứng từ in + tick). LOADING chỉ còn ở chuyến cũ lúc triển khai (xác nhận bàn giao được như VEHICLE_BOOKED) và trong
+// lịch sử. Huỷ đặt xe (`booking-cancellation`) đưa VEHICLE_BOOKED về PLANNED; chuyến của kế hoạch xếp xe huỷ qua kế hoạch.
 export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
   PLANNED: ["VEHICLE_BOOKED", "CANCELLED"],
-  VEHICLE_BOOKED: ["PLANNED", "LOADING", "CANCELLED"],
+  VEHICLE_BOOKED: ["PLANNED", "DISPATCHED", "CANCELLED"],
   LOADING: ["DISPATCHED", "CANCELLED"],
   DISPATCHED: [],
   CANCELLED: [],
@@ -202,24 +160,6 @@ export const SHIPMENT_TRANSITIONS: Record<ShipmentApiStatus, readonly ShipmentAp
   DELIVERY_FAILED: ["DELIVERED", "RETURNED"],
   DELIVERED: [],
   RETURNED: [],
-  CANCELLED: [],
-};
-
-/* ── Module 10: Inter-warehouse Transfer ─────────────────────────────── */
-
-// docs 10 §5 = BE `TransferStatus.canTransitionTo` (SCRUM-327). DRAFT → APPROVED khi tổng SL ≤ ngưỡng
-// duyệt; PENDING_APPROVAL → DRAFT khi bị từ chối; PICKING → APPROVED khi dừng lấy hàng.
-// BR-04 (docs 10 §6): chỉ huỷ trước khi rời kho nguồn — sau IN_TRANSIT chỉ còn đóng (CLOSED).
-export const TRANSFER_TRANSITIONS: Record<TransferStatus, readonly TransferStatus[]> = {
-  DRAFT: ["PENDING_APPROVAL", "APPROVED", "CANCELLED"],
-  PENDING_APPROVAL: ["APPROVED", "DRAFT"],
-  APPROVED: ["PICKING", "CANCELLED"],
-  PICKING: ["IN_TRANSIT", "APPROVED"],
-  IN_TRANSIT: ["PARTIALLY_RECEIVED", "RECEIVED"],
-  PARTIALLY_RECEIVED: ["RECEIVED", "CLOSED"],
-  RECEIVED: ["COMPLETED"],
-  COMPLETED: [],
-  CLOSED: [],
   CANCELLED: [],
 };
 
@@ -242,18 +182,28 @@ export const MOVE_TRANSITIONS: Record<MoveTaskStatus, readonly MoveTaskStatus[]>
 
 /* ── Module 14: Order ────────────────────────────────────────────────── */
 
-// Chép nguyên BE `order/api/OrderStatus.java#canTransitionTo` (19 trạng thái, BE PR #133 — bảng chuyển
+// Chép nguyên BE `order/api/OrderStatus.java#canTransitionTo` (21 trạng thái; docs 17 §5.1 — bảng chuyển
 // cũng nằm ở DB `ordering.order_status_transition`, trigger chặn mọi nhảy cóc). FE khớp BE, không dựng
 // theo docs 17. Mã wire ↔ nhãn FE: features/order/status-map.ts (PENDING_PAYMENT ↔ "Pending Payment"…).
+// WF-05 BO-06 (C-11): chép lại từ BE develop + các cạnh mới của G1 (fix plan §6.1 X-8, §6.2 F-8, BE-40).
 export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> = {
-  Draft: ["Pending Payment", "Confirmed", "On Hold", "Cancelled"],
+  // 14 §5.3: chỉ đi qua hợp đồng — cạnh checkout cũ sang Pending Payment / Confirmed / On Hold đã bỏ (4B-10)
+  Draft: ["Pending Contract", "Cancelled"],
+  // Hợp đồng đã gửi, chờ ký (14 §5.3): ký → chờ đợt ON_SIGNING / xác nhận / treo tín dụng; huỷ hợp đồng → Draft
+  "Pending Contract": ["Draft", "Pending Payment", "Confirmed", "On Hold", "Cancelled"],
   "Pending Payment": ["Confirmed", "Cancelled"],
-  Confirmed: ["In Production", "Ready to Fulfill", "On Hold", "Cancelled"],
-  "In Production": ["Ready to Fulfill", "On Hold", "Cancelled"],
+  // Awaiting Stock: đợt giao kế tiếp thiếu thành phẩm, Đơn sản xuất đã gửi (17 §4.4 bước 15, BR-04)
+  Confirmed: ["Awaiting Stock", "In Production", "Ready to Fulfill", "On Hold", "Cancelled"],
+  // Nhận đủ hàng → release → Ready to Fulfill; giao trước phần có sẵn → Partially Fulfilled (17 §5.1)
+  "Awaiting Stock": ["Ready to Fulfill", "Partially Fulfilled", "On Hold", "Cancelled"],
+  "In Production": ["Ready to Fulfill", "Partially Fulfilled", "On Hold", "Cancelled"],
   // PACKED trực tiếp: đơn chỉ có hàng in (17 §4.2.6)
-  "Ready to Fulfill": ["Picking", "Packed", "On Hold", "Cancelled"],
+  "Ready to Fulfill": ["Picking", "Packed", "Partially Fulfilled", "On Hold", "Cancelled"],
   Picking: ["Packed", "Partially Fulfilled", "On Hold", "Cancelled"],
-  // Giao một phần (G4-Q3): phần còn lại đóng gói / bàn giao / đóng bởi nhân viên → đơn theo các lô giao
+  // Giao một phần (G4-Q3): phần còn lại đóng gói / bàn giao / đóng bởi nhân viên → đơn theo các lô giao.
+  // Partially Refunded: một lô hoàn về trong khi lô khác đã giao, phần đó được hoàn tiền (RTM-RETURNED-PARTIAL).
+  // Closed: như thế nhưng không có gì phải hoàn — không hoàn đồng nào thì không phải "hoàn một phần" (WF-05 BE-45, audit r2
+  // M-6; BE `Order.closeWithoutRefund`, V20261223000100)
   "Partially Fulfilled": [
     "Packed",
     "Shipped",
@@ -261,13 +211,16 @@ export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> 
     "Delivered",
     "Returned",
     "On Hold",
+    "Partially Refunded",
+    "Closed",
   ],
   // Không còn Cancelled: kiện đã đóng xong thì đi luồng trả hàng (quyết định 17/10, BR-ORD-004)
-  Packed: ["Shipped", "Partially Fulfilled", "On Hold"],
+  Packed: ["Shipped", "Partially Fulfilled", "On Hold", "Cancelled"],
   // Quay lại đúng trạng thái đã bị giữ; CONFIRMED / PENDING_PAYMENT cũng là quyết định công nợ (15 §4.3)
   "On Hold": [
     "Confirmed",
     "Pending Payment",
+    "Awaiting Stock",
     "In Production",
     "Ready to Fulfill",
     "Picking",
@@ -275,15 +228,43 @@ export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> 
     "Packed",
     "Cancelled",
   ],
-  Shipped: ["Delivered", "Delivery Failed", "Partially Fulfilled"],
-  "Delivery Failed": ["Delivered", "Returned", "Partially Fulfilled"],
-  Delivered: ["Completed", "Return Requested"],
-  // Yêu cầu trả bị từ chối → về Delivered (quyết định 21/10)
-  "Return Requested": ["Returned", "Delivered"],
-  Returned: ["Refunded", "Partially Refunded"],
-  Refunded: ["Closed"],
-  "Partially Refunded": ["Closed"],
-  Completed: ["Closed"],
+  // On Hold: chỉ còn trên đơn cũ (lô hoàn về giữ đơn chờ Sale, trước BE #377)
+  Shipped: ["Delivered", "Delivery Failed", "Partially Fulfilled", "On Hold"],
+  "Delivery Failed": ["Delivered", "Returned", "Partially Fulfilled", "On Hold"],
+  // Delivery Failed: chỉ khi Quản lý kho sửa tay vì hãng báo sai, đơn chưa hoàn tất (17 BR-27)
+  Delivered: ["Completed", "Return Requested", "Delivery Failed"],
+  // Từ chối → về Delivered (quyết định 21/10). F-8 / BE-40: rút yêu cầu trả về đúng trạng thái gốc (Completed /
+  // Refunded / Partially Refunded của một khiếu nại thêm)
+  // Delivery Failed / Partially Fulfilled: khiếu nại kết thúc không hoàn gì trên đơn có lô giao thất bại / giao một phần —
+  // đơn về lại đường giao (BE-46, BE `OrderStatus.canTransitionTo`)
+  "Return Requested": [
+    "Returned",
+    "Delivered",
+    "Completed",
+    "Refunded",
+    "Partially Refunded",
+    "Delivery Failed",
+    "Partially Fulfilled",
+  ],
+  // X-8: trả hàng kết thúc không hoàn đồng nào (Q-4) → Completed nếu đơn đã hoàn tất trước đó, ngược lại Delivered.
+  // Delivery Failed / Partially Fulfilled: khiếu nại kết thúc không hoàn gì, đơn về đường giao (BE-46).
+  // Closed: hãng chở mọi lô về / thất lạc và không có gì phải hoàn (WF-05 BE-45, audit r2 M-6; BE `Order.closeWithoutRefund`)
+  // — không bao giờ với đơn RETURNED do khách trả hàng
+  Returned: [
+    "Refunded",
+    "Partially Refunded",
+    "Delivered",
+    "Completed",
+    "Delivery Failed",
+    "Partially Fulfilled",
+    "Closed",
+  ],
+  // Khiếu nại thêm sau hoàn tiền / sau hoàn tất vẫn mở được cho tới khi đơn đóng hẳn (BE `canTransitionTo`).
+  // Returned: một lần ghi hoàn tiền bị huỷ — đơn chờ hoàn lại (TT-4)
+  Refunded: ["Closed", "Return Requested", "Returned"],
+  // Partially Fulfilled: lần hoàn bị huỷ là của lô hoàn về, phần còn lại đã giao (RTM-RETURNED-PARTIAL)
+  "Partially Refunded": ["Closed", "Return Requested", "Returned", "Partially Fulfilled"],
+  Completed: ["Closed", "Return Requested"],
   // Terminal (OrderStatus#isTerminal)
   Cancelled: [],
   Closed: [],

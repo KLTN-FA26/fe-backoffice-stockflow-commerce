@@ -61,7 +61,6 @@ const created = {
   productId: "11111111-1111-4111-8111-111111111111",
   code: "CUP",
   name: "Ly",
-  nameEn: "Cup",
   taxClass: "STANDARD",
   kind: "STANDARD",
   status: "DRAFT",
@@ -107,7 +106,6 @@ afterEach(() => vi.restoreAllMocks());
 async function fillMaster(user: ReturnType<typeof userEvent.setup>, code = "cup") {
   await user.type(await screen.findByLabelText(/Mã sản phẩm/), code);
   await user.type(screen.getByLabelText(/^Tên sản phẩm/), "Ly");
-  await user.type(screen.getByLabelText(/Tên tiếng Anh/), "Cup");
   await pickOption(user, /Thương hiệu/, "Thương hiệu A");
   await pickTreeOption(user, /Danh mục/, "Ly giấy");
 }
@@ -138,7 +136,9 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
     await waitFor(() => expect(post).toHaveBeenCalled());
     const body = post.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(body).not.toHaveProperty("axes");
-    expect(body).toMatchObject({ code: "cup", kind: "STANDARD" });
+    expect(body).toMatchObject({ code: "cup" });
+    // BE `CreateProductRequest` không có `kind` — hệ thống gán CUSTOMIZABLE (docs 01 BR-19)
+    expect(body).not.toHaveProperty("kind");
     await waitFor(() =>
       expect(pushMock).toHaveBeenCalledWith(`/admin/products/${created.productId}`),
     );

@@ -1,8 +1,10 @@
-import { ProductionDetailView } from "@/features/production-order";
+import { ProductionOrderDetail } from "@/features/production-order/components/ProductionOrderDetail";
 
 export default async function ProductionOrderDetailPage({
   params,
-}: PageProps<"/admin/production-orders/[id]">) {
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  return <ProductionDetailView id={id} />;
+  return <ProductionOrderDetail id={id} />;
 }

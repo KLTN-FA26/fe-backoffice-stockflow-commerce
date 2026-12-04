@@ -3,10 +3,12 @@
 import type { OrderDto, OrderPageDto } from "../types";
 
 export const apiOrder: OrderDto = {
+  amendments: [],
   orderId: "0b6f7c1e-4c5d-4f1a-9a77-2f3e6f1d2a10",
   orderNumber: "SO-20260907-000431",
   customerId: "5d1e2f3a-1111-4222-8333-444455556666",
   status: "PENDING_PAYMENT",
+  loadingStarted: false,
   totalAmount: 350000,
   currency: "VND",
   lines: [
@@ -45,11 +47,9 @@ export const apiOrder: OrderDto = {
     postalCode: null,
   },
   billingAddress: null,
-  // BE luôn gửi các số tiền (billedAmount bắt đầu từ 0; amountDue tính từ tổng đơn)
+  // Đã thu / còn nợ / công nợ không còn trên đơn (BE 4B-10, WF-05 BO-08) — chỉ tổng sau khi đóng và phải trả trước bàn giao
   paymentTerm: "PREPAID",
-  billedAmount: 0,
   effectiveTotal: 350000,
-  amountDue: 350000,
   amountDueBeforeHandover: 350000,
 };
 
@@ -71,6 +71,7 @@ export function apiOrderPage(items: OrderDto[], page = 0, size = 15): OrderPageD
  * có `customerId`, `billingAddress`, `createdBy`… (không phải `customerId: null`).
  */
 export const apiGuestOrder = {
+  amendments: [],
   orderId: "7e1d2c3b-9a8f-4e6d-8c5b-1a2b3c4d5e6f",
   orderNumber: "SO-20261002-000002",
   status: "CONFIRMED",
@@ -104,17 +105,16 @@ export const apiGuestOrder = {
  * BE `CreditPositionResponse` của khách `apiOrder.customerId` — công nợ HIỆN TẠI. Field null bị bỏ
  * (Jackson non_null). `depositPercent` là phần trăm.
  */
+/** BE `CreditPositionResponse` (origin/develop 438fe6fb) — không còn điều khoản thanh toán. */
 export const apiCreditPosition = {
   customerId: apiOrder.customerId ?? "",
-  allowedTerms: ["PREPAID", "DEPOSIT", "CREDIT"],
-  defaultTerm: "CREDIT",
-  depositPercent: 40,
   creditLimit: 1_000_000,
   creditTermDays: 30,
   exposure: 800_000,
   availableCredit: 200_000,
   currency: "VND",
   hasOverdue: false,
+  overdueAmount: 0,
 };
 
 /** Đơn BE ở trạng thái `status` kèm hai cờ giao một phần của BE PR #150. */
@@ -151,13 +151,11 @@ export const apiPartialOrder: OrderDto = {
   ],
   packedAt: "2026-09-08T01:00:00Z",
   effectiveTotal: 350000,
-  amountDue: 100000,
   amountDueBeforeHandover: 0,
   shipments: [
     {
       shipmentId: "6c5e0a10-1111-4222-8333-444455556666",
       status: "HANDED_OVER",
-      amount: 175000,
       handedOverAt: "2026-09-08T02:00:00Z",
       lines: [{ lineId: PARTIAL_LINE_ID, quantity: 1 }],
     },
@@ -169,8 +167,6 @@ export const apiCancelledOrder: OrderDto = {
   ...apiOrder,
   status: "CANCELLED",
   paymentTerm: "DEPOSIT",
-  paymentStatus: "PARTIALLY_PAID",
-  paidAmount: 105000,
   depositRequired: 105000,
   depositReceivedAt: "2026-09-07T04:00:00Z",
   warehouseId: "8f8f8f8f-0000-4000-8000-000000000001",
@@ -194,19 +190,11 @@ export const apiCancelledOrder: OrderDto = {
     reasonCode: "CUSTOMER_REQUEST",
     reason: "CUSTOMER_REQUEST: Khách đổi ý",
     retainedAmount: 50000,
+    feeBearer: "CUSTOMER",
     feeReason: "Đã in",
     feeDetail: "Thoả thuận giữ 50.000 ₫ tiền in",
     feeAmount: 50000,
   },
-  amountDue: 245000,
   amountDueBeforeHandover: 245000,
 };
-
-/** Đơn BE ở trạng thái `status` kèm hình thức giao (BE PR #157) và cờ khoá. */
-export function apiOrderDelivery(
-  status: OrderDto["status"],
-  delivery: { deliveryMode: "PARCEL" | "FULL_TRUCKLOAD"; deliveryModeLocked: boolean },
-  patch: Record<string, unknown> = {},
-): OrderDto {
-  return apiOrderWith({ status, ...delivery, ...patch });
-}
+export { apiOrderAt } from "./order-at";

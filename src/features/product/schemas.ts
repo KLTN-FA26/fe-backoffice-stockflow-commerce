@@ -33,13 +33,6 @@ export const productAttributeSchema = z.object({
   swatch: z.record(z.string(), z.string()).optional(),
 });
 
-export const pricingFormulaSchema = z.object({
-  basePrintPrice: z.number().min(0),
-  perSquareCmPrice: z.number().min(0),
-  techniqueMultiplier: z.record(printTechniqueSchema, z.number().positive()),
-  colorCountSurcharge: z.number().min(0),
-});
-
 export const printAreaSchema = z.object({
   printAreaId: z.string(),
   productId: z.string(),
@@ -48,29 +41,35 @@ export const printAreaSchema = z.object({
   widthMm: z.number().positive(),
   heightMm: z.number().positive(),
   minDpi: z.number().int().positive(),
-  bleedMm: z.number().min(0),
-  safeMarginMm: z.number().min(0),
   allowedTechniques: z.array(printTechniqueSchema).min(1),
 });
+
+/** BE `ProductMatchResponse` — sản phẩm có thể trùng (cùng thương hiệu + danh mục chính, tên trùng khoá). */
+export const productMatchSchema = z.object({
+  productId: z.string().min(1),
+  code: z.string(),
+  name: z.string(),
+  status: z.string(),
+});
+export type ProductMatch = z.infer<typeof productMatchSchema>;
 
 export const productSchema = z.object({
   productId: z.string(),
   code: z.string().optional(),
   name: z.string().min(1),
-  nameEn: z.string().min(1),
   /** Legacy/mock catalog fields. ProductResponse does not provide these in real mode. */
   slug: z.string().min(1).optional(),
   type: productTypeSchema,
   categoryId: z.string().min(1).nullable(),
+  /** BE `ProductResponse.categoryName` (issue #286) — thiếu (BE cũ / null bị bỏ) thì hiện "—". */
+  categoryName: z.string().optional(),
   status: productStatusSchema,
   /** BE `ProductResponse.version` — gửi lại khi sửa / ngừng kinh doanh (409 OPTIMISTIC_LOCK nếu đã đổi). */
   version: z.number().int(),
   description: z.string(),
-  descriptionEn: z.string(),
   images: z.array(z.string()),
   model3dUrl: z.string().optional(),
-  basePrice: z.number().min(0).optional(),
-  pricingFormula: pricingFormulaSchema.optional(),
+  // Không có giá bán / công thức giá in: quy cách không có giá (kltn-docs 01 §1, 13 BR-04)
   attributes: z.array(productAttributeSchema).optional(),
   printAreas: z.array(printAreaSchema).optional(),
   taxClass: z.enum(["standard", "reduced", "exempt"]),
@@ -84,13 +83,23 @@ export const productSchema = z.object({
   createdAt: z.string(),
   createdBy: z.string(),
   submittedBy: z.string().optional(),
+  /** BE `ProductResponse.submittedByName` / `approvedByName` (issue #286) — tên cạnh id người làm. */
+  submittedByName: z.string().optional(),
   submittedAt: z.string().optional(),
   approvedBy: z.string().optional(),
+  approvedByName: z.string().optional(),
   approvedAt: z.string().optional(),
+  /**
+   * BE `ProductResponse.canApprove` (issue #286): người gọi duyệt được sản phẩm này (PENDING_APPROVAL +
+   * `product-products:APPROVE` + không tự duyệt, trừ người giữ `product-lifecycle:APPROVE`). Thiếu
+   * (BE cũ) → FE tự suy bằng `mayApproveProduct`.
+   */
+  canApprove: z.boolean().optional(),
   suspendedAt: z.string().optional(),
   suspendReason: z.string().optional(),
   discontinuedAt: z.string().optional(),
   discontinueReason: z.string().optional(),
+  possibleDuplicates: z.array(productMatchSchema).optional(),
   weightKg: z.number().positive().nullable().optional(),
   lengthCm: z.number().positive().nullable().optional(),
   widthCm: z.number().positive().nullable().optional(),
@@ -131,7 +140,10 @@ export const beBrandSchema = z.object({
   active: z.boolean(),
 });
 
-/** BE PR #71: STANDARD (bán nguyên mẫu) | CUSTOMIZABLE (in theo thiết kế của khách). */
+/**
+ * BE `ProductKind` — hệ thống gán, không ai chọn (kltn-docs 01 §3, BR-19): mọi sản phẩm là CUSTOMIZABLE;
+ * STANDARD đã @Deprecated, chỉ còn để đọc sản phẩm cũ.
+ */
 export const productKindValues = ["STANDARD", "CUSTOMIZABLE"] as const;
 
 /** BE `ProductStatus` (product/api/ProductStatus.java). INACTIVE = tạm ngưng (kltn-docs 01 §5.1). */
@@ -161,14 +173,13 @@ export const productMasterDtoSchema = z.object({
   productId: z.string().min(1),
   code: z.string(),
   name: z.string(),
-  nameEn: z.string().nullish(),
   slug: z.string().nullish(),
   brandId: z.string().nullish(),
   brandName: z.string().nullish(),
   categoryId: z.string().nullish(),
+  categoryName: z.string().nullish(),
   shortDescription: z.string().nullish(),
   description: z.string().nullish(),
-  descriptionEn: z.string().nullish(),
   taxClass: z.enum(["STANDARD", "REDUCED", "EXEMPT"]),
   kind: z.enum(productKindValues),
   status: beProductStatusSchema,
@@ -177,15 +188,21 @@ export const productMasterDtoSchema = z.object({
   createdAt: z.string(),
   createdBy: z.string().nullish(),
   submittedBy: z.string().nullish(),
+  submittedByName: z.string().nullish(),
   submittedAt: z.string().nullish(),
   approvedBy: z.string().nullish(),
+  approvedByName: z.string().nullish(),
   approvedAt: z.string().nullish(),
+  /** Issue #286: BE luôn trả; `nullish` để BE cũ không làm hỏng parse. */
+  canApprove: z.boolean().nullish(),
   rejectionReason: z.string().nullish(),
   /** Chỉ có khi INACTIVE (tạm ngưng) / DISCONTINUED — kèm lý do (BE `ck_products_inactive` / `_discontinued`). */
   suspendedAt: z.string().nullish(),
   suspendReason: z.string().nullish(),
   discontinuedAt: z.string().nullish(),
   discontinueReason: z.string().nullish(),
+  /** Chỉ có ở POST / PUT / GET một sản phẩm (docs 01 §4.3, BR-16) — cảnh báo, không chặn. */
+  possibleDuplicates: z.array(productMatchSchema).nullish(),
 });
 
 /** BE `CreateProductRequest.code`: 1–50 ký tự chữ/số/'_'/'-', bắt đầu bằng chữ hoặc số. */
@@ -200,7 +217,6 @@ export const createProductSchema = z.object({
     .max(50, "Mã sản phẩm tối đa 50 ký tự")
     .regex(PRODUCT_CODE_PATTERN, "Mã chỉ gồm chữ, số, '_' và '-', bắt đầu bằng chữ hoặc số"),
   name: z.string().trim().min(1, "Nhập tên sản phẩm").max(255, "Tên tối đa 255 ký tự"),
-  nameEn: z.string().trim().min(1, "Nhập tên tiếng Anh").max(300, "Tên tiếng Anh tối đa 300 ký tự"),
   // docs 01 §3 requires category at product creation. The backend accepts null for a draft,
   // but the admin workflow deliberately enforces the stricter business source of truth.
   categoryId: z.string().trim().min(1, "Chọn danh mục"),
@@ -208,9 +224,8 @@ export const createProductSchema = z.object({
   brandId: z.string().trim().min(1, "Chọn thương hiệu"),
   shortDescription: z.string().optional(),
   description: z.string(),
-  descriptionEn: z.string(),
   taxClass: z.enum(["STANDARD", "REDUCED", "EXEMPT"]),
-  kind: z.enum(productKindValues),
+  // Không có `kind`: BE `CreateProductRequest` / `UpdateProductRequest` không nhận (hệ thống gán CUSTOMIZABLE)
   /**
    * BE PR #116: có `axes` thì BE tạo luôn MỌI tổ hợp giá trị đang dùng (SKU `MÃ-GIÁ_TRỊ-…`, tổ hợp
    * đầu tiên là biến thể mặc định) trong cùng giao dịch — bị từ chối (SKU trùng, quá 100 tổ hợp…) thì
@@ -240,14 +255,11 @@ export const discontinueProductSchema = z.object({
 export const productDraftFormSchema = z.object({
   productCode: createProductSchema.shape.code,
   name: createProductSchema.shape.name,
-  nameEn: createProductSchema.shape.nameEn,
   categoryId: createProductSchema.shape.categoryId,
   brandId: createProductSchema.shape.brandId,
   shortDescription: z.string(),
   description: z.string(),
-  descriptionEn: z.string(),
   taxClass: createProductSchema.shape.taxClass,
-  customizable: z.boolean(),
 });
 
 export const transitionProductSchema = z

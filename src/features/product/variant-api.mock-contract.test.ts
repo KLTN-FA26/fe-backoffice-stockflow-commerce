@@ -7,9 +7,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
-import { fetchInventoryItemSummary } from "@/lib/references/inventory-item-lookup";
 
 import { getProductAttributes } from "./axes-api";
+import { listSkuUnits } from "./carton-api";
 import {
   addVariant,
   deleteVariantMedia,
@@ -168,34 +168,53 @@ describe("biến thể theo trục (BE PR #115/#116: optionValueIds, không còn
   });
 });
 
-// BE PR #119: logistics của SKU không còn dưới sản phẩm — nằm ở hồ sơ hàng tồn của biến thể.
-describe("hồ sơ hàng tồn của biến thể (BE PR #119)", () => {
-  it("biến thể mang inventoryItemId, tra được ở /inventory/items/{id} cùng SKU", async () => {
+// BE #491: quy cách gốc không có hồ sơ hàng tồn; BE #490: cờ cho phép xoay thùng nằm ở biến thể.
+describe("biến thể là quy cách gốc (BE #490, #491)", () => {
+  it("không mang inventoryItemId, có rotatable; đơn vị cơ sở của SKU đọc được qua uom-conversions", async () => {
     const variants = await listVariants(PRODUCT);
-    expect(variants.every((v) => typeof v.inventoryItemId === "string")).toBe(true);
+    expect(variants.every((v) => !("inventoryItemId" in v))).toBe(true);
+    expect(variants.every((v) => v.rotatable)).toBe(true);
     const [v] = variants;
-    if (!v?.inventoryItemId) throw new Error("variant has no inventory item");
-    const item = await fetchInventoryItemSummary(v.inventoryItemId);
-    expect(item).toMatchObject({ id: v.inventoryItemId, sku: v.sku });
-    expect(item.logistics.unitOfMeasure).toBeTruthy();
+    if (!v) throw new Error("no variant");
+    const [base] = await listSkuUnits(PRODUCT, v.variantId);
+    expect(base).toMatchObject({ sku: v.sku, base: true, factor: 1 });
+    expect(base?.unitOfMeasure).toBeTruthy();
   });
 
-  it("biến thể vừa thêm cũng có hồ sơ (BE tạo item cùng biến thể)", async () => {
+  it("rotatable: thêm với false, sửa bật lại; vắng khi sửa = giữ nguyên", async () => {
     const created = await addVariant({
       productId: NO_AXES_PRODUCT,
-      sku: "NOAXES-ITEM",
-      name: "Có hồ sơ",
+      sku: "NOAXES-ROT",
+      name: "Không xoay",
+      optionValueIds: [],
+      rotatable: false,
+    });
+    expect(created.rotatable).toBe(false);
+    const kept = await updateVariant({
+      productId: NO_AXES_PRODUCT,
+      variantId: created.variantId,
+      position: created.position,
+      sku: "",
+      name: "Không xoay",
       optionValueIds: [],
     });
-    expect(created.inventoryItemId).toBeTruthy();
-    const item = await fetchInventoryItemSummary(created.inventoryItemId ?? "");
-    expect(item.sku).toBe("NOAXES-ITEM");
+    expect(kept.rotatable).toBe(false);
+    const turned = await updateVariant({
+      productId: NO_AXES_PRODUCT,
+      variantId: created.variantId,
+      position: created.position,
+      sku: "",
+      name: "Không xoay",
+      optionValueIds: [],
+      rotatable: true,
+    });
+    expect(turned.rotatable).toBe(true);
     const activated = await transitionVariant({
       productId: NO_AXES_PRODUCT,
       variantId: created.variantId,
       action: "activate",
     });
-    expect(activated.inventoryItemId).toBe(created.inventoryItemId);
+    expect(activated.rotatable).toBe(true);
   });
 });
 

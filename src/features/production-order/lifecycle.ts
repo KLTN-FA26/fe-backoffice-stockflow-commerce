@@ -1,176 +1,112 @@
 /**
- * Thao tác LSX theo trạng thái — chép bảng chuyển tiếp của BE `ProductionOrder` (d215f6e,
- * BE docs/handoffs/SCRUM-394-395.md / BE docs/handoffs/SPRINT2-WORKSHOP-PLAN.md). "eff" = trạng thái trước khi treo khi ON_HOLD.
- *   PENDING_PREPRESS: prepress PASS→READY / FAIL→ON_HOLD(FILE_REJECTED) (BR-PRD-02); treo; huỷ; tách gia công
- *   READY: xuất phôi (tại xưởng) → MATERIAL_ISSUED khi đủ (BR-PRD-03); gửi gia công (LSX gia công); treo; huỷ
- *   MATERIAL_ISSUED: bắt đầu in → PRINTING; treo; huỷ
- *   PRINTING: ghi sản lượng → QC (BR-PRD-04 phế trừ kho); treo; dừng
- *   SUBCONTRACTED: nhận hàng (hệ thống) → QC; treo; huỷ (quy trình gia công)
- *   QC: ghi QC → COMPLETED / READY (thiếu → in bù); treo; dừng
- *   ON_HOLD: tiếp tục → trạng thái trước; huỷ nếu eff ∈ {PENDING_PREPRESS, READY, MATERIAL_ISSUED}; dừng nếu eff ∈ {PRINTING, QC}
- *   COMPLETED, CANCELLED: cuối — không nút nào.
- * UI-only — Backend phải re-check (quyền + phạm vi kho + khoá dòng).
+ * Vòng đời Đơn sản xuất — chép bảng "Chuyển tiếp cho phép" của kltn-docs 17 §5.3 (khớp BE
+ * `ProductionOrderStatus.next()`), và nút nào hiện theo trạng thái + mã quyền.
+ * UI-only — Backend phải re-check (`@RequiresPermission` production-orders, BR-06, BR-23, BR-24).
  */
 
-import {
-  MATERIAL_ISSUE_PERMISSIONS,
-  PRODUCTION_ORDER_PERMISSIONS,
-  PRODUCTION_QC_PERMISSIONS,
-} from "@/constants";
+import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
 
-import { effectiveStatus } from "./selectors";
-
-import type { ProductionApiStatus } from "@/constants";
-import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { ProductionDetail, Settlement, SubcontractReceipt } from "./types";
-
-export type ProductionAction =
-  | "prepress"
-  | "issue"
-  | "startPrinting"
-  | "output"
-  | "qc"
-  | "hold"
-  | "resume"
-  | "cancel"
-  | "stop"
-  | "split"
-  | "dispatch";
-
-const HOLDABLE: readonly ProductionApiStatus[] = [
-  "PENDING_PREPRESS",
-  "READY",
-  "MATERIAL_ISSUED",
-  "PRINTING",
-  "SUBCONTRACTED",
-  "QC",
-];
-const CANCELLABLE_IN_HOUSE: readonly ProductionApiStatus[] = [
-  "PENDING_PREPRESS",
-  "READY",
-  "MATERIAL_ISSUED",
-];
-const CANCELLABLE_SUBCONTRACT: readonly ProductionApiStatus[] = [
-  "PENDING_PREPRESS",
-  "READY",
-  "SUBCONTRACTED",
-];
-const STOPPABLE: readonly ProductionApiStatus[] = ["PRINTING", "QC"];
-const SPLITTABLE: readonly ProductionApiStatus[] = ["PENDING_PREPRESS", "READY", "ON_HOLD"];
-
-export const TERMINAL_PRODUCTION_STATUSES: readonly ProductionApiStatus[] = [
-  "COMPLETED",
-  "CANCELLED",
-];
-
-export function allowedProductionActions(
-  order: ProductionDetail,
-  can: (code: PermissionCode) => boolean,
-): ProductionAction[] {
-  const { status, mode, type, parentId } = order.summary;
-  if (TERMINAL_PRODUCTION_STATUSES.includes(status)) return [];
-  const eff = effectiveStatus(order);
-  const inHouse = mode === "IN_HOUSE";
-  const update = can(PRODUCTION_ORDER_PERMISSIONS.update);
-  const approve = can(PRODUCTION_ORDER_PERMISSIONS.approve);
-  const actions: ProductionAction[] = [];
-  if (status === "PENDING_PREPRESS" && update) actions.push("prepress");
-  if (status === "READY" && inHouse && can(MATERIAL_ISSUE_PERMISSIONS.create))
-    actions.push("issue");
-  if (status === "READY" && !inHouse && can(MATERIAL_ISSUE_PERMISSIONS.create))
-    actions.push("dispatch");
-  if (status === "MATERIAL_ISSUED" && update) actions.push("startPrinting");
-  if (status === "PRINTING" && update) actions.push("output");
-  if (status === "QC" && can(PRODUCTION_QC_PERMISSIONS.create)) actions.push("qc");
-  if (HOLDABLE.includes(status) && update) actions.push("hold");
-  if (status === "ON_HOLD" && approve) actions.push("resume");
-  const cancellable = inHouse ? CANCELLABLE_IN_HOUSE : CANCELLABLE_SUBCONTRACT;
-  if (approve && eff && cancellable.includes(eff)) actions.push("cancel");
-  if (approve && eff && STOPPABLE.includes(eff)) actions.push("stop");
-  // BR-PRD-11/12: chỉ LSX đơn, tại xưởng, chưa có cha mới tách gia công được.
-  if (approve && type === "ORDER" && inHouse && !parentId && SPLITTABLE.includes(status))
-    actions.push("split");
-  return actions;
-}
-
-export type SubcontractRecoveryAction = "recall" | "inHouse" | "supplement";
-
-const IN_HOUSE_FROM: readonly ProductionApiStatus[] = [
-  "PENDING_PREPRESS",
-  "READY",
-  "SUBCONTRACTED",
-  "QC",
-];
+import type { ProducerChannel, ProductionOrderStatus } from "@/constants";
+import type { PermissionCode } from "@/lib/auth";
+import type { ProductionOrder } from "./types";
 
 /**
- * Xử lý sự cố gia công (QA2): thu hồi phôi (chỉ gửi phôi, quyền xuất phôi), chuyển phần còn lại
- * về xưởng khi eff ∈ {PENDING_PREPRESS, READY, SUBCONTRACTED, QC}, đặt thêm khi chưa kết thúc —
- * hai thao tác sau cần `production-orders:APPROVE`. UI-only — BE kiểm tra số lượng / phôi còn ở NCC.
+ * Docs 17 §5.3. Terminal (`Received`, `Cancelled`, `Closed`) không có chuyển tiếp nào.
+ * BR-23 (docs 17 §6, chốt lại 2026-11-20): bỏ bước duyệt — Điều phối sản xuất gửi thẳng `Draft` → `Sent`.
+ * `Pending Approval` chỉ còn trong lịch sử: không chuyển vào, không chuyển ra (BE V20261213000100 đưa đơn đang chờ về
+ * `Draft`).
  */
-export function allowedSubcontractRecovery(
-  order: ProductionDetail,
-  can: (code: PermissionCode) => boolean,
-): SubcontractRecoveryAction[] {
-  const { status, mode } = order.summary;
-  if (mode !== "SUBCONTRACTED" || TERMINAL_PRODUCTION_STATUSES.includes(status)) return [];
-  const eff = effectiveStatus(order);
-  const actions: SubcontractRecoveryAction[] = [];
-  if (order.subcontract?.method === "SUPPLIED_BLANKS" && can(MATERIAL_ISSUE_PERMISSIONS.create))
-    actions.push("recall");
-  if (can(PRODUCTION_ORDER_PERMISSIONS.approve) && eff && IN_HOUSE_FROM.includes(eff))
-    actions.push("inHouse");
-  if (can(PRODUCTION_ORDER_PERMISSIONS.approve)) actions.push("supplement");
-  return actions;
-}
-
-/**
- * Bảng chuyển trạng thái (tài liệu + test) — chép từ BE `ProductionOrder` (BE develop 492a2d61,
- * BE docs/handoffs/SCRUM-394-395.md). Ngoài các nút ở header file này còn có bước của hệ thống:
- *   READY → QC: LSX gia công nhận nốt hàng sau một lần QC thiếu (`receivedFromSubcontractor`).
- *   READY / SUBCONTRACTED / QC / ON_HOLD → COMPLETED: lấy phần còn nợ về xưởng khi không còn nợ và không
- *   còn hàng chờ QC (`giveBackToPrintShop`, 03 §16 G9); lấy về toàn bộ → CANCELLED.
- *   PRINTING → READY: ghi sản lượng mà mọi cái đều phế (BE ghi PRINTING→QC→READY trong cùng lượt).
- */
-export const PRODUCTION_TRANSITIONS: Readonly<
-  Record<ProductionApiStatus, readonly ProductionApiStatus[]>
-> = {
-  PENDING_PREPRESS: ["READY", "ON_HOLD", "CANCELLED"],
-  READY: ["MATERIAL_ISSUED", "SUBCONTRACTED", "QC", "ON_HOLD", "COMPLETED", "CANCELLED"],
-  MATERIAL_ISSUED: ["PRINTING", "ON_HOLD", "CANCELLED"],
-  PRINTING: ["QC", "READY", "ON_HOLD", "CANCELLED"],
-  SUBCONTRACTED: ["QC", "ON_HOLD", "COMPLETED", "CANCELLED"],
-  QC: ["COMPLETED", "READY", "ON_HOLD", "CANCELLED"],
-  ON_HOLD: [
-    "PENDING_PREPRESS",
-    "READY",
-    "MATERIAL_ISSUED",
-    "PRINTING",
-    "SUBCONTRACTED",
-    "QC",
-    "COMPLETED",
-    "CANCELLED",
-  ],
-  COMPLETED: [],
+export const PRODUCTION_ORDER_TRANSITIONS = {
+  DRAFT: ["SENT", "CANCELLED"],
+  PENDING_APPROVAL: [],
+  SENT: ["ACCEPTED", "IN_PRODUCTION", "CANCELLED"],
+  ACCEPTED: ["SAMPLE_PENDING", "IN_PRODUCTION", "CANCELLED"],
+  SAMPLE_PENDING: ["IN_PRODUCTION", "CANCELLED"],
+  IN_PRODUCTION: ["PARTIALLY_RECEIVED", "RECEIVED", "CLOSED"],
+  PARTIALLY_RECEIVED: ["RECEIVED", "CLOSED"],
+  RECEIVED: [],
   CANCELLED: [],
+  CLOSED: [],
+} as const satisfies Record<ProductionOrderStatus, readonly ProductionOrderStatus[]>;
+
+export const canTransition = (from: ProductionOrderStatus, to: ProductionOrderStatus): boolean =>
+  (PRODUCTION_ORDER_TRANSITIONS[from] as readonly ProductionOrderStatus[]).includes(to);
+
+export const isTerminal = (status: ProductionOrderStatus): boolean =>
+  PRODUCTION_ORDER_TRANSITIONS[status].length === 0;
+
+/** Từ khi đơn vị sản xuất nhận đơn tới khi nhập đủ: ngày dự kiến còn có nghĩa (docs 17 §4.3 bước 8–11). */
+const EXPECTED_DATE_STATUSES: readonly ProductionOrderStatus[] = [
+  "ACCEPTED",
+  "SAMPLE_PENDING",
+  "IN_PRODUCTION",
+  "PARTIALLY_RECEIVED",
+];
+
+/** Đã gửi và còn mở: gửi lại mail cho đơn vị sản xuất được (BE `ProductionOrderDispatch#resend`). */
+const RESENDABLE_STATUSES: readonly ProductionOrderStatus[] = ["SENT", ...EXPECTED_DATE_STATUSES];
+
+export interface ProductionOrderActor {
+  can: (code: PermissionCode) => boolean;
+}
+
+export interface ProductionOrderActions {
+  edit: boolean;
+  send: boolean;
+  accept: boolean;
+  changeExpected: boolean;
+  startProduction: boolean;
+  cancel: boolean;
+  close: boolean;
+  resend: boolean;
+  /** ACCEPTED nhưng cần duyệt mẫu → không có "Bắt đầu sản xuất"; khách duyệt mẫu mới chuyển (BR-24). */
+  startBlockedBySample: boolean;
+}
+
+export const NO_PRODUCTION_ORDER_ACTIONS: ProductionOrderActions = {
+  edit: false,
+  send: false,
+  accept: false,
+  changeExpected: false,
+  startProduction: false,
+  cancel: false,
+  close: false,
+  resend: false,
+  startBlockedBySample: false,
 };
 
-/** Đối soát phôi một lần nhận (Q9): chỉ hình thức gửi phôi, chưa đối soát, quyền xuất phôi. */
-export function canReconcileReceipt(
-  order: ProductionDetail,
-  receipt: SubcontractReceipt,
-  can: (code: PermissionCode) => boolean,
-): boolean {
-  return (
-    order.subcontract?.method === "SUPPLIED_BLANKS" &&
-    !receipt.reconciledAt &&
-    can(MATERIAL_ISSUE_PERMISSIONS.create)
-  );
+type Subject = Pick<ProductionOrder, "status" | "sampleApprovalRequired">;
+
+/**
+ * Nút thao tác theo docs 17 §5.3. `channel` (từ `/dispatch`) chỉ cần cho "Gửi lại mail": kênh PDF thì Điều phối sản
+ * xuất tự giao phiếu, không có mail để gửi lại.
+ */
+export function productionOrderActions(
+  order: Subject,
+  actor: ProductionOrderActor,
+  channel?: ProducerChannel | null,
+): ProductionOrderActions {
+  const { status } = order;
+  const update = actor.can(PRODUCTION_ORDER_PERMISSIONS.update);
+  // Docs 17 §5.3: Sent → In Production chỉ do hệ thống khi hàng về (không cần duyệt mẫu); người dùng chỉ bắt đầu sản
+  // xuất từ Accepted (BE `POST /production-start` — "an ACCEPTED production order", 409 PRODUCTION_ORDER_SAMPLE_REQUIRED)
+  const startable = status === "ACCEPTED" && canTransition(status, "IN_PRODUCTION");
+  return {
+    edit: update && status === "DRAFT",
+    // BR-23 (docs 17 §6, chốt lại 2026-11-20): người lập tự gửi được, không cần người thứ hai
+    send: update && canTransition(status, "SENT"),
+    accept: update && canTransition(status, "ACCEPTED"),
+    changeExpected: update && EXPECTED_DATE_STATUSES.includes(status),
+    // BR-24 (docs 17 §6): có cờ duyệt mẫu thì chỉ khách duyệt mẫu mới sang In Production
+    startProduction: update && startable && !order.sampleApprovalRequired,
+    // BR-06 (docs 17 §6): huỷ chỉ trước khi in hàng loạt; đóng chỉ từ In Production / Partially Received
+    cancel: update && canTransition(status, "CANCELLED"),
+    close: update && canTransition(status, "CLOSED"),
+    resend: update && channel === "EMAIL" && RESENDABLE_STATUSES.includes(status),
+    startBlockedBySample: update && startable && order.sampleApprovalRequired,
+  };
 }
 
-/** Duyệt khấu trừ hao hụt (QA1): quyết toán chờ duyệt + `production-orders:APPROVE`. */
-export function canApproveLoss(
-  settlement: Settlement,
-  can: (code: PermissionCode) => boolean,
-): boolean {
-  return settlement.status === "AWAITING_APPROVAL" && can(PRODUCTION_ORDER_PERMISSIONS.approve);
-}
+/** Có nút ghi nào không — terminal thì luôn không (docs 17 §5.3). */
+export const hasMutatingAction = (actions: ProductionOrderActions): boolean =>
+  Object.entries(actions).some(([key, value]) => value && key !== "startBlockedBySample");

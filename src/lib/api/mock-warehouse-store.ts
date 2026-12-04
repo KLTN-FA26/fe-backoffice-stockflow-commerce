@@ -1,8 +1,8 @@
 /**
  * Store in-memory cho mock module 06 (danh mục kho + bản đồ kho), dạng dữ liệu của BE
  * (`warehouse.warehouse` / `zone` / `shelf` / `shelf_level` / `bin` / `area` / `boundary`).
- * Seed = đúng seed demo BE `db/demo/V20260928009000__demo_master_data.sql` §4 (kho HCM 60 × 40 m, 2 zone,
- * 3 kệ × 2 tầng × 2 bin, 5 khu vực, 1 tường + 1 cửa) — không tự bịa số liệu. Chỉ dùng khi USE_MOCK=true.
+ * Seed = đúng seed demo BE `db/demo/V20261111000001__demo_seed.sql` (kho HCM 60 × 40 m, 2 zone, 3 kệ × 2 tầng
+ * × 2 bin, 10 khu vực gồm 1 khu INACTIVE, 1 tường + 1 cửa) — không tự bịa số liệu. Chỉ dùng khi USE_MOCK=true.
  */
 
 import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
@@ -34,8 +34,6 @@ export interface MockWarehouse {
 export interface MockStorageLocation {
   locationId: string;
   locationCode: string;
-  storageClass: string;
-  capacityUnits: number | null;
   maxWeight: number | null;
   pickable: boolean;
   putawayTarget: boolean;
@@ -47,7 +45,6 @@ export interface MockBin extends MockStorageLocation {
   description: string | null;
   footprint: MockFootprint;
   type: string;
-  storageClassOverride: string | null;
   status: MockLocationStatus;
 }
 
@@ -70,7 +67,6 @@ export interface MockShelf {
   footprint: MockFootprint;
   obstacle: boolean;
   pickFaces: { north: boolean; east: boolean; south: boolean; west: boolean };
-  defaultStorageClass: string;
   status: MockLocationStatus;
   version: number;
   levels: MockLevel[];
@@ -129,8 +125,8 @@ const fp = (x: number, y: number, width: number, length: number): MockFootprint 
   rotation: 0,
 });
 
-/** Seed BE §4: kệ A01 / A02 (zone A, OVERSIZE), B01 (zone B, NORMAL); tầng 1–2; bin A (x 0), B (x 5). */
-function seedShelf(code: string, zone: string, y: number, storageClass: string): MockShelf {
+/** Seed BE §4: kệ A01 / A02 (zone A), B01 (zone B); tầng 1–2; bin A (x 0), B (x 5). */
+function seedShelf(code: string, zone: string, y: number): MockShelf {
   const levels = [1, 2].map((levelIndex) => ({
     id: `mock-level-HCM-${code}-${levelIndex}`,
     levelIndex,
@@ -143,11 +139,8 @@ function seedShelf(code: string, zone: string, y: number, storageClass: string):
       description: null,
       footprint: fp(i * 5, 0, 5, 1.2),
       type: "PALLET",
-      storageClassOverride: null,
       locationId: `mock-loc-HCM-${code}-${levelIndex}-${binCode}`,
       locationCode: `HCM-${code}-${levelIndex}-${binCode}`,
-      storageClass,
-      capacityUnits: 40,
       maxWeight: 250,
       pickable: true,
       putawayTarget: true,
@@ -164,14 +157,19 @@ function seedShelf(code: string, zone: string, y: number, storageClass: string):
     footprint: fp(5, y, 10, 1.2),
     obstacle: true,
     pickFaces: { north: false, east: false, south: true, west: false },
-    defaultStorageClass: storageClass,
     status: "ACTIVE",
     version: 0,
     levels,
   };
 }
 
-function seedArea(code: string, type: string, name: string, box: MockFootprint): MockArea {
+function seedArea(
+  code: string,
+  type: string,
+  name: string,
+  box: MockFootprint,
+  status: MockArea["status"] = "ACTIVE",
+): MockArea {
   const storage = type !== "NON_STORAGE";
   return {
     id: `mock-area-HCM-${code}`,
@@ -181,14 +179,12 @@ function seedArea(code: string, type: string, name: string, box: MockFootprint):
     name,
     footprint: box,
     obstacle: !storage,
-    status: "ACTIVE",
+    status,
     version: 0,
     location: storage
       ? {
           locationId: `mock-loc-HCM-${code}`,
           locationCode: `HCM-${code}`,
-          storageClass: "OVERSIZE",
-          capacityUnits: null,
           maxWeight: null,
           pickable: false,
           putawayTarget: false,
@@ -221,18 +217,21 @@ function seed(): MockWarehouseStore {
   return {
     warehouses: new Map([[hcm.id, hcm]]),
     // Màu zone là DỮ LIỆU người dùng nhập (#RRGGBB) — chép nguyên từ seed BE
-    zones: [zone("A", "Khu A - Sofa", "#4F81BD"), zone("B", "Khu B - Bàn", "#9BBB59")],
-    shelves: [
-      seedShelf("A01", "A", 5, "OVERSIZE"),
-      seedShelf("A02", "A", 9, "OVERSIZE"),
-      seedShelf("B01", "B", 14, "NORMAL"),
-    ],
+    zones: [zone("A", "Khu A - Ly", "#4F81BD"), zone("B", "Khu B - Bao bì", "#9BBB59")],
+    shelves: [seedShelf("A01", "A", 5), seedShelf("A02", "A", 9), seedShelf("B01", "B", 14)],
     areas: [
       seedArea("RCV01", "RECEIVING", "Khu nhận hàng", fp(40, 2, 15, 8)),
       seedArea("QC01", "QUARANTINE", "Khu cách ly QC", fp(40, 12, 8, 6)),
-      seedArea("PACK01", "PACKING", "Khu đóng gói", fp(40, 20, 10, 6)),
+      seedArea("PACK01", "DISPATCH", "Khu đóng gói", fp(40, 20, 10, 6)),
       seedArea("DSP01", "DISPATCH", "Khu chờ giao", fp(40, 28, 10, 6)),
       seedArea("OFFICE", "NON_STORAGE", "Văn phòng kho", fp(2, 30, 10, 8)),
+      // Các khu BE seed thêm sau (V20261111000001__demo_seed.sql trên develop): hàng lỗi chờ trả NCC, xưởng in,
+      // khu tràn (05 BR-13), khu chờ xuất (06 §4.5) và khu kiểm hàng cũ đã ngưng (QC gộp vào QUARANTINE, BR-22)
+      seedArea("RTV01", "QUARANTINE", "Khu hàng lỗi chờ trả NCC", fp(51, 20, 6, 6)),
+      seedArea("PRD01", "PRODUCTION", "Xưởng in", fp(26, 12, 12, 8)),
+      seedArea("OVF01", "OVERFLOW", "Khu tạm khi kho đầy", fp(30, 30, 8, 6)),
+      seedArea("STG01", "STAGING", "Khu chờ xuất", fp(26, 22, 12, 6)),
+      seedArea("QCA01", "QUARANTINE", "Khu kiểm tra chất lượng", fp(50, 12, 8, 6), "INACTIVE"),
     ],
     boundaries: [
       {

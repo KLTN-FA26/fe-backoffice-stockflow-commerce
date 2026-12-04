@@ -33,3 +33,14 @@ export const NOTIFICATION_LABELS = {
   unreadBadge: (count: number) => `${count} thông báo chưa đọc`,
   severity: { INFO: "Thông tin", WARN: "Cảnh báo", CRITICAL: "Khẩn cấp" },
 } as const;
+
+/**
+ * Soát luồng 03/12 (BE-API L4–L7): nhãn nhóm của thông báo tay đôi trên đơn — `SALES_FOLLOW_UP` (đơn đã xác nhận cần chọn
+ * kho xuất; Điều phối đang chờ Sale chọn kho), `ORDER_FLOW` (đợt thiếu hàng cần lập đơn sản xuất; đợt đủ hàng chờ xuất kho).
+ */
+export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  QUOTE_MERGE_ASK: "Yêu cầu gộp báo giá",
+  PRINT_SAMPLE: "Phản hồi mẫu in",
+  SALES_FOLLOW_UP: "Đơn hàng · việc của Sale",
+  ORDER_FLOW: "Đơn hàng · việc tiếp theo",
+};

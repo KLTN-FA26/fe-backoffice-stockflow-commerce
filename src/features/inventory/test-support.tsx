@@ -5,12 +5,16 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { WorkspaceWarehouseProvider } from "@/lib/workspace";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
+import { cycleCountDto, cycleCountLineDto, cycleCountSummaryDto } from "./cycle-count-schemas";
 import { stockAdjustmentDto } from "./schemas";
 
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
 import type { RoleName } from "@/lib/auth/roles";
+import type { CycleCount, CycleCountLine, CycleCountSummary } from "./cycle-count-types";
 import type { StockAdjustment } from "./types";
 
 // Generated test-only fixtures follow pinned StockAdjustmentResponse; they are
@@ -21,12 +25,61 @@ export function adjustmentFixture(overrides: Partial<StockAdjustment> = {}) {
     number: "TEST-ADJUSTMENT",
     locationCode: "HCM-A01-1-A",
     sku: "CUP-PP-500",
-    quantityDelta: -3,
-    reason: "SCRAP",
+    direction: "WRITE_OFF",
+    nominalQty: 3,
+    reason: "DAMAGED",
     status: "PENDING_APPROVAL",
     requestedBy: crypto.randomUUID(),
     requestedAt: "2026-10-11T00:00:00Z",
     version: 0,
+    ...overrides,
+  });
+}
+
+// Test-only payloads in CycleCountResponse shape (backend develop df34c338). They are never registered as demo
+// records. `booked` / `adjustments` are absent by default — what a counter on a blind count receives (docs 20 BR-07).
+export function cycleCountLineFixture(overrides: Partial<CycleCountLine> = {}) {
+  return cycleCountLineDto.parse({
+    id: crypto.randomUUID(),
+    locationCode: "HCM-A01-1-B",
+    sku: "CUP-PP-500",
+    lotNumber: "PO-1001",
+    stockPackageId: crypto.randomUUID(),
+    lpn: "LPN-20261110-000001",
+    recountRequired: false,
+    ...overrides,
+  });
+}
+
+export function cycleCountFixture(overrides: Partial<CycleCount> = {}) {
+  return cycleCountDto.parse({
+    id: crypto.randomUUID(),
+    countNumber: "CC-20261112-0001",
+    // Phiếu mẫu thuộc kho của tab theo kho trong test
+    warehouseId: INVENTORY_TAB_WAREHOUSE.id,
+    triggerType: "SHORT_PICK",
+    status: "PLANNED",
+    blind: true,
+    plannedDate: "2026-11-12",
+    createdAt: "2026-11-12T01:00:00Z",
+    lines: [cycleCountLineFixture()],
+    ...overrides,
+  });
+}
+
+export function cycleCountSummaryFixture(overrides: Partial<CycleCountSummary> = {}) {
+  return cycleCountSummaryDto.parse({
+    id: crypto.randomUUID(),
+    countNumber: "CC-20261112-0001",
+    // Phiếu mẫu thuộc kho của tab theo kho trong test
+    warehouseId: INVENTORY_TAB_WAREHOUSE.id,
+    triggerType: "SHORT_PICK",
+    status: "PLANNED",
+    blind: true,
+    plannedDate: "2026-11-12",
+    createdAt: "2026-11-12T01:00:00Z",
+    lineCount: 1,
+    countedCount: 0,
     ...overrides,
   });
 }
@@ -71,13 +124,25 @@ export function setInventoryTestActor(role: RoleName, userId = crypto.randomUUID
   return userId;
 }
 
+/** Kho của tab theo kho trong test (spec 2026-11-22) — Kiểm kê làm việc trong kho này. */
+export const INVENTORY_TAB_WAREHOUSE = {
+  id: "d0000001-0000-4000-8000-0000000000a1",
+  prefix: "HCM",
+  name: "Kho Hồ Chí Minh",
+};
+
 export function renderInventory(ui: ReactNode, searchParams = "") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <WorkspaceWarehouseProvider value={INVENTORY_TAB_WAREHOUSE}>
+          {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+          <TooltipProvider>{ui}</TooltipProvider>
+        </WorkspaceWarehouseProvider>
+      </QueryClientProvider>
     </NuqsTestingAdapter>,
   );
 }
@@ -154,6 +219,7 @@ export const OVERVIEW_STOCK_ITEMS = [
 export const OVERVIEW_RESERVATION = {
   reservationId: "0e380000-0000-4000-8000-000000000101",
   orderId: "0e380000-0000-4000-8000-000000000201",
+  orderNumber: "SO-20261014-000001",
   stockItemId: "0e380000-0000-4000-8000-000000000002",
   sku: "CUP-PP-500",
   locationCode: "HN01-A01-02-B",
@@ -177,10 +243,7 @@ export function overviewAlert(kind: string, extra: Record<string, unknown> = {})
   };
 }
 
-/**
- * Backend + warehouse directory for the overview. Each override replaces one endpoint's answer;
- * alerts answer by kind (low stock vs expiry), as the two panels ask separately.
- */
+/** Backend + warehouse directory for the overview. Each override replaces one endpoint's answer. */
 export function overviewHandlers(
   overrides: {
     levels?: unknown;
@@ -188,8 +251,6 @@ export function overviewHandlers(
     items?: unknown;
     atp?: unknown;
     reservations?: unknown;
-    lowStock?: unknown;
-    expiry?: unknown;
   } = {},
 ) {
   const ok = (data: unknown) => HttpResponse.json({ success: true, data });
@@ -209,11 +270,5 @@ export function overviewHandlers(
     http.get(inventoryEndpoint("/inventory/reservations"), () =>
       answer(overrides.reservations, overviewPage([OVERVIEW_RESERVATION])),
     ),
-    http.get(inventoryEndpoint("/inventory/alerts"), ({ request }) => {
-      const kind = new URL(request.url).searchParams.get("kind") ?? "";
-      return kind.includes("REORDER")
-        ? answer(overrides.lowStock, overviewPage([]))
-        : answer(overrides.expiry, overviewPage([]));
-    }),
   ];
 }

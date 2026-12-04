@@ -8,25 +8,22 @@
  */
 export const DATE_PICKER_YEAR_SPAN = { back: 10, ahead: 10 } as const;
 
-/** Giới hạn đơn đặt NCC — lấy đúng ràng buộc DB/BE nhánh `test` (BE request chưa có @Size). */
-export const PO_LIMITS = {
-  /** BE `purchase_order_lines.note VARCHAR(255)` (BE PR #71). */
-  lineDescriptionMax: 255,
-  /** BE lý do khôi phục / đổi ngày giao 1..1000. */
-  reasonMax: 1000,
-  /** BE `purchase_orders.cancel_reason` / `close_reason VARCHAR(255)` (BE PR #71). */
-  closeReasonMax: 255,
-  /** BE lý do từ chối duyệt — `purchase_order_approvals.reason VARCHAR(500)`. */
-  rejectReasonMax: 500,
-  /** BE `UpdatePurchaseOrderRequest.lines` @Size(max = 200). */
-  linesMax: 200,
-  /** BE `purchase_orders.note TEXT`, giới hạn ở request 2000. */
-  noteMax: 2000,
-  /** BE `SupplierConfirmationRequest.supplierReference` @Size(max = 100). */
-  supplierReferenceMax: 100,
-  /** BE `int quantityOrdered` (Java int). */
-  quantityMax: 2_147_483_647,
-} as const;
+/**
+ * Công cụ lọc của `ListToolbar` (WF4 UX S01-4): ít lựa chọn thì hiện sẵn, nhiều mới cần ô tìm.
+ * `statusInlineMax`: từ 2 đến ngần này trạng thái → nút chọn nhanh hiện sẵn trên thanh (không phải bấm biểu tượng phễu rồi tìm).
+ * `listSearchMin`: danh sách chọn (trạng thái / trường tìm / cột) chỉ có ô "Tìm…" khi nhiều hơn ngần này mục (≤ 10 mục nhìn một lượt là thấy).
+ */
+export const LIST_TOOLBAR_LIMITS = { statusInlineMax: 4, listSearchMin: 10 } as const;
+
+/**
+ * Ô ngày / ngày giờ gõ được (`DatePicker`, `DateTimePicker`): `minYear` / `maxYear` là biên mặc định của bộ đọc ngày gõ tay
+ * (ô tự thu hẹp về khoảng năm của lịch, xem `DATE_PICKER_YEAR_SPAN`; năm "26" gõ thiếu không thành năm 0026);
+ * `fallbackTime` là giờ điền sẵn khi chọn một ngày trên lịch mà ô giờ còn trống.
+ */
+export const DATE_INPUT = { minYear: 1900, maxYear: 2999, fallbackTime: "08:00" } as const;
+
+/** Thời gian toast nằm lại (ms): lỗi / cảnh báo lâu hơn để người đọc chậm kịp đọc. */
+export const TOAST_DURATION_MS = { default: 4000, attention: 8000 } as const;
 
 export const ORDER_LIMITS = {
   /** BE `AdminCancelOrderRequest.note` @Size(max = 1000); bắt buộc khi reasonCode = OTHER. */
@@ -58,34 +55,31 @@ export const ORDER_LIMITS = {
   remainderClosureNoteMax: 1000,
   /** `PartialShipmentRequest.note` @Size(max = 500) — BE PR #150. */
   partialShipmentNoteMax: 500,
-  /** `DeliveryModeRequest.note` @Size(max = 500) — BE PR #157. */
-  deliveryModeNoteMax: 500,
   /** `CancellationFeeRequest.reason` @Size(max = 500) — `CloseRemainderRequest.agreedFee` (BE PR #150). */
   feeReasonMax: 500,
   /** `CancellationFeeRequest.detail` @Size(max = 2000). */
   feeDetailMax: 2000,
+  /** `ApproveCancellationRequest.note` / `RejectCancellationRequest.note` @Size(max = 1000) — docs 17 §4.8 bước 28. */
+  cancellationDecisionNoteMax: 1000,
+  /** `WindowChangeRequest.note` @NotBlank @Size(max = 1000) — docs 17 BR-28. */
+  windowChangeNoteMax: 1000,
 } as const;
 
-/** Giới hạn phiếu nhận — đúng ràng buộc request BE goods receipt (PR #62, SCRUM-435). */
-export const RECEIPT_LIMITS = {
-  /** `ReceiptLinesRequest.lines` @Size(max = 200). */
-  linesMax: 200,
-  /** `ReceiptLinesRequest.Line.lotNumber` / `locationCode` @Size(max = 64); `MoveToQcRequest`. */
-  codeMax: 64,
-  /** `ReceiptLinesRequest.Line.note` @Size(max = 255). */
-  lineNoteMax: 255,
-  /** `CreateGoodsReceiptRequest.deliveryNote` @Size(max = 100). */
-  deliveryNoteMax: 100,
-  /** `CreateGoodsReceiptRequest.note` @Size(max = 2000). */
-  noteMax: 2000,
-  /** `QcDecisionRequest.Part.reason` @Size(max = 500). */
-  qcReasonMax: 500,
-  /** `ReceiptDecisionRequest.reason` @NotBlank @Size(max = 500) — duyệt / từ chối phần vượt (SCRUM-477). */
-  approvalReasonMax: 500,
-  /** `CreateGoodsReceiptWithoutPoRequest.reason` @NotBlank @Size(max = 500) — lý do không có PO (BR-RCP-002). */
-  blindReasonMax: 500,
-  /** `ReceiptLinesRequest.Line.sku` @Size(max = 64) — dòng của phiếu không có PO gọi hàng bằng SKU. */
-  skuMax: 64,
+/**
+ * Tệp bằng chứng khách đồng ý khi dời cửa sổ giao (docs 17 BR-28; BE `FileCategory.DOCUMENT`, kiểm lại ở `StagedUploads`):
+ * PDF, Word, Excel hoặc ảnh JPEG / PNG chụp văn bản, tối đa 25 MB. FE chỉ chặn sớm — BE là bên quyết (415 / 413).
+ */
+export const WINDOW_EVIDENCE_FILE = {
+  maxBytes: 25 * 1024 * 1024,
+  contentTypes: [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "image/jpeg",
+    "image/png",
+  ],
+  /** Giá trị `accept` của ô chọn tệp. */
+  accept: ".pdf,.docx,.xlsx,.jpg,.jpeg,.png",
 } as const;
 
 /** Thùng có LPN trên phiếu nhận (SCRUM-473) — đúng ràng buộc request BE. */
@@ -102,6 +96,19 @@ export const RECEIPT_CARTON_LIMITS = {
   scrollAfter: 10,
 } as const;
 
+/**
+ * Lập phiếu nhập theo Đơn sản xuất + kiểm đếm (docs 03 §3 Input, SCRUM-566) — đúng ràng buộc request BE
+ * `CreateProductionGoodsReceiptRequest` / `ReceiptLinesRequest`.
+ */
+export const PRODUCTION_RECEIPT_LIMITS = {
+  /** `deliveryNote` @Size(max = 100). */
+  deliveryNoteMax: 100,
+  /** `note` @Size(max = 2000). */
+  noteMax: 2000,
+  /** `lines` @Size(max = 200) — docs 03 §3: 1–200 dòng. */
+  linesMax: 200,
+} as const;
+
 /** Giới hạn task xuất kho — đúng ràng buộc request BE FulfillmentController. */
 export const FULFILLMENT_LIMITS = {
   /** `ReverificationRequest.resolutionNote` @NotBlank @Size(max = 1000). */
@@ -114,8 +121,10 @@ export const FULFILLMENT_LIMITS = {
 
 /** Dòng lấy hàng — đúng ràng buộc BE (SCRUM-267/275, PR #147). */
 export const PICK_LINE_LIMITS = {
-  /** `ConfirmPickRequest.locationCode / scannedCode`, `ShortPickRequest.locationCode` @Size(max = 64). */
+  /** `ConfirmPickRequest.locationCode`, `ShortPickRequest.locationCode`, `PutBackRequest.locationCode` @Size(max = 64). */
   codeMax: 64,
+  /** `ConfirmPickRequest.lpn`, `PutBackRequest.lpn` @Size(max = 30). */
+  lpnMax: 30,
   /** Một trang dòng lấy hàng — `Pages.MAX_PAGE_SIZE` (task dài hơn thì tải tiếp trang sau). */
   pageSize: 200,
   /** Ô tìm của hàng đợi trả về kệ lọc ở client — debounce 300ms (api-conventions §9). */
@@ -123,59 +132,21 @@ export const PICK_LINE_LIMITS = {
 } as const;
 
 /**
- * Giới hạn trạm đóng gói — đúng ràng buộc request BE PR #136 (`PackScanRequest`, `SealPackageRequest`,
- * `PackingCompletionRequest`, `OpenPackageRequest`).
+ * Giới hạn trạm kiểm thùng — đúng ràng buộc request BE (4C-6): `CartonScanRequest.lpn` @NotBlank @Size(max = 30),
+ * `CartonSelectionRequest.lpns` @Size(max = 500), `CartonRemovalRequest.note` / `PackingCompletionRequest.note`
+ * @Size(max = 500).
  */
-export const PACKING_LIMITS = {
-  /** `PackScanRequest.quantity` @Positive @Max(1_000_000); `removeUnits.quantity` cùng giới hạn. */
-  quantityMax: 1_000_000,
-  /** `PackScanRequest.scannedCode` @NotBlank @Size(max = 64). */
-  scannedCodeMax: 64,
-  /** `PackScanRequest.lotNumber` @Size(max = 64). */
-  lotMax: 64,
-  /** `PackScanRequest.serialNumber` @Size(max = 100). */
-  serialMax: 100,
-  /** `PackingCompletionRequest.note` @Size(max = 500) — bắt buộc khi giao một phần. */
+export const CARTON_CHECK_LIMITS = {
+  /** `CartonScanRequest.lpn`; `{lpn}` của `label-reprint` / `removal` cùng giới hạn. */
+  lpnMax: 30,
+  /** BE `ScanPreviews.MAX_CODE_LENGTH` — mã "Thử quét" (LPN hoặc mã nhãn `…-C<n>-V<v>`) 1–64 ký tự. */
+  scanCodeMax: 64,
+  /** `CartonSelectionRequest.lpns` — số thùng tối đa mỗi lần dán / in nhãn. */
+  selectionMax: 500,
+  /** Ghi chú loại thùng và ghi chú giao một phần (bắt buộc khi giao một phần). */
   noteMax: 500,
-  /** `SealPackageRequest.weightKg` @Digits(integer = 7, fraction = 3) @Positive. */
-  weightKgMax: 9_999_999.999,
-  weightKgScale: 3,
-  /** `SealPackageRequest.lengthCm/widthCm/heightCm` @DecimalMax("100000") @Digits(fraction = 2). */
-  dimensionCmMax: 100_000,
-  dimensionCmScale: 2,
   /** Thời gian giữ màu phản hồi sau mỗi lần quét đúng. */
   scanFeedbackMs: 1500,
-} as const;
-
-/** Giới hạn đóng gói chuyển kho — request BE `TransferCartonRequest`, `TransferKitRequest`, `PackingCompletionRequest`. */
-export const TRANSFER_PACK_LIMITS = {
-  /** `TransferCartonRequest.lpn` @NotBlank @Size(max = 30). */
-  lpnMax: 30,
-  /** `TransferKitRequest.partCount` @Min(2) @Max(99). */
-  kitPartsMin: 2,
-  kitPartsMax: 99,
-  /** `PackingCompletionRequest.note` @Size(max = 500) — bắt buộc khi chỉ chuyển phần đã đóng. */
-  noteMax: 500,
-  /** `kitOverrideReason` @Size(max = 500) (KIT-FORCE). */
-  kitReasonMax: 500,
-} as const;
-
-/** Giới hạn lệnh chuyển kho — đúng ràng buộc request BE (CreateTransferOrderRequest, ReasonRequest). */
-export const TRANSFER_LIMITS = {
-  /** `lines` @Size(max = 200). */
-  linesMax: 200,
-  /** `Line.quantity` @Max(1_000_000). */
-  quantityMax: 1_000_000,
-  /** `Line.lotNumber` @Size(max = 64); SKU @Pattern `[A-Za-z0-9-]{3,64}`. */
-  codeMax: 64,
-  skuMin: 3,
-  /** `ReasonRequest.reason` @Size(max = 500). */
-  reasonMax: 500,
-  /**
-   * `stockflow.inventory.transfer.approval-threshold-units` (mặc định 100; docs 10 §4 bước 3 + §5 "Draft → Approved: Submit (dưới ngưỡng)"): tổng SL ≤ ngưỡng
-   * thì gửi duyệt là duyệt luôn. Chỉ để hiện gợi ý — BE đọc cấu hình thật.
-   */
-  approvalThresholdUnits: 100,
 } as const;
 
 /** Giới hạn thương hiệu / danh mục — BE `Create*Request` / `Update*Request` + migration PIM dictionary. */
@@ -196,13 +167,6 @@ export const TAXONOMY_LIMITS = {
   maxLookupPages: 25,
 } as const;
 
-/** Giới hạn chính sách tồn — BE PR #119. */
-export const INVENTORY_POLICY_LIMITS = {
-  /** `UpdateItemPolicyRequest.maxShelfLifeDays` @Min(1) @Max(36500). */
-  maxShelfLifeDaysMin: 1,
-  maxShelfLifeDaysMax: 36500,
-} as const;
-
 /** Ô quét mã vạch dùng chung (`use-scan-tone`). */
 export const SCAN_LIMITS = {
   /** Chờ trình duyệt mở AudioContext tối đa — quá thì bỏ tiếng báo đang chờ. */
@@ -215,6 +179,10 @@ export const SCAN_LIMITS = {
  */
 export const SHIPPING_LIMITS = {
   scanCodeMax: 48,
+  /** "Thử quét" (BE `scan-preview`): 400 khi trống hoặc quá 64 ký tự. */
+  scanPreviewCodeMax: 64,
+  /** "Gỡ lô khỏi xe" (BE `ShipmentRemovalRequest.shipmentIds`): tối đa 50 lô một lần. */
+  removalMaxShipments: 50,
   carrierRepresentativeMax: 120,
   vehiclePlateMax: 20,
   driverNameMax: 120,
@@ -222,51 +190,43 @@ export const SHIPPING_LIMITS = {
   signatureRefMax: 255,
   noteMax: 500,
   cancelReasonMax: 500,
-  /** `LoadShipmentsRequest.shipmentIds` / `OpenLoadRequest.shipmentIds`. */
-  shipmentIdsMax: 200,
+  /** `BookingRequest.waybillNo` / `WaybillRequest.waybillNo` (`DispatchLoad.WAYBILL`: 1-64 ký tự in được). */
+  waybillNoMax: 64,
+  /** Chuỗi giờ hẹn lấy hàng từ ô `datetime-local` (`yyyy-MM-ddTHH:mm`). */
+  pickupAtMax: 32,
+  /** Giờ của nút chọn nhanh "Hôm nay / Ngày mai" ở giờ hẹn lấy hàng (giờ bắt đầu ca kho). */
+  quickPickupTime: "08:30",
+  /** Hãng: `CarrierRequest` (code 2-32, name ≤ 120, người liên hệ ≤ 120, điện thoại ≤ 32). */
+  carrierCodeMin: 2,
+  carrierCodeMax: 32,
+  carrierNameMax: 120,
+  carrierContactNameMax: 120,
+  carrierContactPhoneMax: 32,
+  /** File nhập mã vận đơn: `WaybillImportFile.MAX_BYTES` (1 MiB), tối đa 1.000 dòng dữ liệu. */
+  waybillImportMaxBytes: 1024 * 1024,
+  waybillImportMaxRows: 1000,
   /** Thời gian giữ màu phản hồi sau mỗi lần quét. */
   scanFeedbackMs: 1500,
   /** Chuyến đang xếp hàng (LOADING): tự tải lại để thấy kiện quét từ máy khác. */
   loadPollMs: 15_000,
+  /** Số chuyến đã bàn giao gần nhất của kho đọc để biết hãng dùng gần nhất (ô chọn hãng khi đặt xe). */
+  recentLoadsSize: 20,
+  /** Số mã kiện chưa quét liệt kê dưới nút bàn giao (còn lại ghi "và N kiện khác"). */
+  unscannedListed: 5,
 } as const;
 
 /**
- * Danh mục hàng NCC — nguồn BE: `SupplierItemTerms` (mã NCC, lead time), `PurchasePrices`
- * (số lẻ giá, tối đa 2 và không vượt số lẻ tiền tệ), `Pages.MAX_PAGE_SIZE`.
+ * Hiệu lực mặc định của báo giá mới: hôm nay + 30 ngày, Sale sửa được (owner Tú chốt 2026-11-26, UX-Q2). Docs 14 chỉ nêu
+ * "ngày hết hiệu lực ở tương lai"; số ngày này được ghi vào docs ở PR https://github.com/KLTN-FA26/docs/pull/55.
  */
-export const SUPPLIER_ITEM_LIMITS = {
-  supplierSkuCodeMax: 50,
-  leadTimeDaysMax: 365,
-  priceMaxScale: 2,
-  // BE `SaveSupplierItemRequest.price` @Digits(integer = 16) + `PurchasePrices.MAX` (numeric(18,2))
-  priceIntegerDigitsMax: 16,
-  // BE `moq` / `packSize` là `Integer` Java — quá int32 thì Jackson không bind được (400 chung)
-  intMax: 2_147_483_647,
-  catalogPageSize: 200,
-} as const;
+export const QUOTE_DEFAULT_VALIDITY_DAYS = 30;
 
 /**
- * Thông tin mua hàng của SKU — BE `SkuPurchasingRequest` + `ItemPurchasingRules` (docs 01 §3
- * "Thông tin mua hàng"). Cùng giới hạn với danh mục NCC (`SupplierItemTerms`).
+ * Bậc giá theo thùng — chung cho bảng giá riêng của khách (BE `CustomerPriceRequest`) và giá chuẩn theo quy cách (BE
+ * `StandardPriceRequest`, cùng `PriceTiers`): `@NotEmpty @Size(max = 20) tiers`, `Tier.@Min(1) int minQuantity`,
+ * `@Size(max = 500) note`, `SellingPrice` (VND số nguyên dương, tối đa 16 chữ số phần nguyên).
  */
-export const SKU_PURCHASING_LIMITS = {
-  // `referencePurchasePrice` @Digits(integer = 16, fraction = 2); `MAX_PRICE` 9999999999999999.99
-  priceIntegerDigitsMax: 16,
-  // `stripTrailingZeros().scale() > 2` bị từ chối → "1.500" hợp lệ, "1.005" không
-  priceMaxScale: 2,
-  // `ItemPurchasingRules.MAX_LEAD_TIME_DAYS`
-  leadTimeDaysMax: 365,
-  moqMin: 1,
-  // `leadTimeDays` / `moq` là `Integer` Java — quá int32 thì Jackson không bind được (400 chung)
-  intMax: 2_147_483_647,
-} as const;
-
-/**
- * Bảng giá riêng của khách hàng — BE `CustomerPriceRequest` (`@NotEmpty @Size(max = 20) tiers`,
- * `Tier.@Min(1) int minQuantity`, `@Size(max = 500) note`), `CustomerPrice.MAX_TIERS`, `SellingPrice`
- * (VND số nguyên dương, tối đa 16 chữ số phần nguyên).
- */
-export const CUSTOMER_PRICE_LIMITS = {
+export const PRICE_TIER_LIMITS = {
   tiersMax: 20,
   minQuantityMin: 1,
   // `minQuantity` là `int` Java — quá int32 thì Jackson không bind được (400 chung)
@@ -275,21 +235,64 @@ export const CUSTOMER_PRICE_LIMITS = {
   priceIntegerDigitsMax: 16,
 } as const;
 
-/** Số khách mỗi trang gợi ý ở ô chọn khách (`GET /customers?q=`) — `Pages.DEFAULT_PAGE_SIZE` của BE (tối đa 200). */
+/** Bảng giá riêng của khách hàng — cùng giới hạn bậc giá (`PRICE_TIER_LIMITS`). */
+export const CUSTOMER_PRICE_LIMITS = PRICE_TIER_LIMITS;
+
+/** Duyệt giá báo giá — BE `QuoteRequests.PriceApproval.note` / `PriceRejection.reason` (`@Size(max = 500)`). */
+export const QUOTE_PRICE_REVIEW_LIMITS = { noteMax: 500 } as const;
+
+/**
+ * Địa chỉ trong sổ địa chỉ của khách (VC-7: địa chỉ giao Sale gõ mới trên báo giá) — độ dài như BE `SaveAddressRequest`
+ * (`@Size`: `recipientName` 200, `line1` / `line2` 255, `wardName` / `provinceName` 120; cột `customer.customer_address`).
+ */
+export const CUSTOMER_ADDRESS_LIMITS = {
+  recipientNameMax: 200,
+  lineMax: 255,
+  divisionNameMax: 120,
+} as const;
+
+/**
+ * Ngưỡng duyệt giá mặc định của BE (`stockflow.order.quote.price-approval-percent`, mặc định 10; 14 BR-10): bậc giá thấp
+ * hơn giá tham chiếu QUÁ ngưỡng này thì báo giá chờ Quản lý kinh doanh duyệt. Form chỉ dùng để XEM TRƯỚC khi báo giá
+ * chưa có `priceCheck.thresholdPercent` (báo giá mới, chưa lưu) — BE quyết định lại lúc gửi.
+ */
+export const QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT = 10;
+
+/**
+ * Yêu cầu báo giá đang mở đã chờ bao lâu thì tô (rà UI WF-02 bo-01): từ `warnHours` giờ → cam, từ `longHours` → đỏ.
+ * ASSUMPTION: kltn-docs chưa có SLA phản hồi yêu cầu báo giá; 1 ngày / 3 ngày là mốc tạm, chủ dự án chỉnh khi chốt SLA.
+ */
+export const QUOTE_REQUEST_WAIT_HOURS = { warn: 24, long: 72 } as const;
+
+/**
+ * Số dòng tối đa một ô chọn có tìm (`InputCombobox`) hiện cùng lúc — còn nữa thì nhắc "Còn N kết quả — gõ thêm"
+ * (luật R1, WF4 UX audit: 8–10 dòng, người dùng thu hẹp bằng cách gõ thay vì cuộn).
+ */
+export const COMBOBOX_MAX_ROWS = 10;
+
+/**
+ * Số khách mỗi trang gợi ý ở ô chọn khách có phân trang của màn Bảng giá khách hàng (`GET /customers?q=&page=`) —
+ * `Pages.DEFAULT_PAGE_SIZE` của BE (tối đa 200). Giữ 20 (ô này có nút Trang trước / sau, không cắt còn
+ * `COMBOBOX_MAX_ROWS` như các ô không phân trang).
+ */
 export const CUSTOMER_OPTIONS_PAGE_SIZE = 20;
 
 /**
- * Số gợi ý mỗi lần tìm hồ sơ hàng tồn/**
- * Số gợi ý mỗi lần tìm hồ sơ hàng tồn (`GET /inventory/items?q=`) ở ô chọn SKU — bằng
- * `Pages.DEFAULT_PAGE_SIZE` của BE (tối đa `Pages.MAX_PAGE_SIZE` 200); gõ thêm để thu hẹp.
+ * Số gợi ý mỗi lần tìm hồ sơ hàng tồn (`GET /inventory/items?q=`) ở ô chọn SKU — bằng `COMBOBOX_MAX_ROWS`
+ * (BE nhận tối đa `Pages.MAX_PAGE_SIZE` 200); gõ thêm để thu hẹp.
  */
-export const INVENTORY_ITEM_OPTIONS_PAGE_SIZE = 20;
+export const INVENTORY_ITEM_OPTIONS_PAGE_SIZE = COMBOBOX_MAX_ROWS;
 
 /**
  * Giới hạn danh mục loại xe — `VehicleTypeRequest` / `ck_vehicle_type_*` của BE PR #153. Kích thước
  * trong xe tính bằng mm, tải trọng kg; khe góc (gusset) chừa ở mỗi góc trên trần (docs 09 BR-10).
  */
 export const VEHICLE_TYPE_LIMITS = {
+  /**
+   * Danh sách loại xe tải MỘT lần cả danh mục (`Pages.MAX_PAGE_SIZE` của BE) rồi sắp theo loại + tải trọng và phân trang ở FE:
+   * BE chỉ sắp theo tên / mã / trạng thái / ngày tạo, không theo loại phương tiện hay tải trọng.
+   */
+  listAllSize: 200,
   codeMin: 2,
   codeMax: 32,
   nameMax: 120,
@@ -344,8 +347,17 @@ export const LOAD_PLANNING_LIMITS = {
   viewerHeightPx: 360,
   /** Chiều cao khung 3D của trình soạn xếp tay (px; gốc `canvasHeight` = 560, thu lại để vừa cạnh khay). */
   editorViewerHeightPx: 520,
+  /** Chiều cao khung 3D theo màn hình: lấy phần còn lại dưới đầu trang và thanh công cụ, không thấp hơn 320 và không cao hơn 760. */
+  editorViewerHeightCss: "clamp(320px, calc(100dvh - 330px), 760px)",
   /** Bước nhích tay (mm) — `NUDGE_STEP` của `manual-packing-editor.tsx`; nhích dừng sát vật cản nếu gần hơn. */
   nudgeStepMm: 50,
+  /** Các mức bước nhích chọn được (mm); ngoài ra còn "sát cạnh" = nhích tới khi chạm vật cản. */
+  nudgeStepsMm: [10, 50, 100, 500],
+  /** Các lần nhích liên tiếp cùng một lựa chọn trong khoảng này (ms) gộp thành MỘT bước hoàn tác. */
+  nudgeCoalesceMs: 1000,
+  /** Giữ nút nhích: sau chừng này ms bắt đầu lặp, mỗi lần cách nhau `nudgeRepeatMs`. */
+  nudgeRepeatDelayMs: 400,
+  nudgeRepeatMs: 80,
   /** Số bước hoàn tác giữ lại (gốc 20; trạng thái chia sẻ mảng kiện nên giữ nhiều cũng nhẹ). */
   editorHistoryMax: 50,
   /** Lớp phủ "xem chỗ trống" chỉ vẽ chừng này khoảng trống lớn nhất (gốc `slice(0, 40)`). */
@@ -361,8 +373,6 @@ export const LOAD_PLANNING_LIMITS = {
 export const LOAD_PLAN_LIMITS = {
   /** `shipmentIds` @Size(max = 200). */
   shipmentsMax: 200,
-  /** `transferOrderIds` @Size(max = 1): kế hoạch nguồn TRANSFER chứa đúng một lệnh chuyển kho (BE PR #164). */
-  transferOrdersMax: 1,
   /** `vehicleTypeIds` @Size(max = 50). */
   vehicleTypesMax: 50,
   /** `reason` @NotBlank @Size(max = 500) khi mở lại / huỷ. */
@@ -375,10 +385,27 @@ export const LOAD_PLAN_LIMITS = {
   estimateTolerancePct: 10,
   /** Số loại xe tải về một lần cho ô chọn loại xe (danh mục tối đa vài chục). */
   vehicleTypePickerSize: 100,
+  /** Từ ngần này lô ứng viên trở lên, màn lập kế hoạch mới hiện ô tìm lô (ít hơn thì cả bảng nằm gọn trên màn). */
+  shipmentSearchFrom: 5,
   /** `LoadPlacementsRequest.vehicles` @Size(max = 100). */
   placementVehiclesMax: 100,
   /** `LoadPlacementsRequest.Vehicle.boxes` và `tray` @Size(max = 2000). */
   placementBoxesMax: 2000,
+} as const;
+
+/**
+ * Bảng sức chứa kho (docs 06 §4.6, open-questions C43): hệ số sử dụng của kho nhận giá trị trong (0%, 100%], mặc
+ * định 100%. BE `UpdateWarehouseRequest.utilizationFactor` lưu dạng (0, 1] tối đa 4 số lẻ → phần trăm tối đa 2 số lẻ.
+ */
+export const WAREHOUSE_CAPACITY_LIMITS = {
+  factorPercentMax: 100,
+  factorPercentDecimals: 2,
+  /** Sức chứa / chiếm theo m³ — BE làm tròn 3 số lẻ (`CapacityBoard.SCALE`). */
+  volumeDecimals: 3,
+  /** Phần trăm BE trả 0–100, 2 số lẻ; hiện 1 số lẻ cho gọn. */
+  percentDecimals: 1,
+  /** Từ ngưỡng này thanh % đang chiếm chuyển sang cảnh báo (cam) — chỉ là tín hiệu hiển thị, không phải BR. */
+  warnPercent: 85,
 } as const;
 
 /**
@@ -411,6 +438,12 @@ export const WAREHOUSE_MAP_LIMITS = {
   /** Bước lưới vẽ 2D (m): vạch mảnh mỗi 1 m, vạch đậm mỗi 5 m. */
   gridMinor: 1,
   gridMajor: 5,
+  /** BR-17 (docs 06 §4.3): tối đa 2.000 nhãn vị trí mỗi lần in; danh sách mã gửi 1–2.000 mã. */
+  labelsPerPrintMax: 2000,
+  /** BE `LocationLabelRequest.locationCodes` — mỗi mã `[A-Za-z0-9-]{1,64}`. */
+  labelCodeMax: 64,
+  /** Câu lỗi nêu tối đa chừng này mã / thùng, còn lại chỉ đếm (như BE `LISTED_CODES`; BR-04 BE trả ≤ 50 thùng). */
+  listedInMessage: 10,
   /** Chiều cao tường vẽ 3D (m) — chỉ trực quan, BE không lưu chiều cao tường. */
   wallHeight3d: 3,
   /** Chế độ sửa: kéo / vẽ bám lưới 0,5 m; phím mũi tên dời 0,1 m (Shift: 1 m) — chỉnh tinh ở bảng thông số. */
@@ -435,6 +468,10 @@ export const WAREHOUSE_MAP_LIMITS = {
   stockProbeSize: 20,
   /** Số dòng tồn đọc cho một kệ khi xem hàng trên kệ ở 3D. */
   shelfStockSize: 100,
+  /** Thùng (LPN) đọc cho MỘT bin khi xem kệ ở 3D — đủ phủ số thùng vẽ được trong một bin. */
+  binCartonSize: 100,
+  /** Số kiện vẽ trong khoang hàng ở trang chi tiết vị trí — còn lại gom thành "+N thùng" (bảng bên dưới có đủ). */
+  bayCartonsShown: 12,
   /** Tồn cả kho cho toàn cảnh 3D: đọc theo trang cỡ này, dừng ở trần dòng — kho lớn hơn thì báo một phần. */
   warehouseStockPageSize: 200,
   warehouseStockMaxRows: 2000,
@@ -461,6 +498,8 @@ export const WAREHOUSE_MAP_3D = {
   /** Tấm nhãn vị trí gắn trên beam. */
   labelWidth: 0.26,
   labelHeight: 0.07,
+  /** Thanh chắn ngang (tiết diện vuông) ở mặt kệ không lấy hàng (docs 06 BR-08). */
+  rail: 0.045,
   /** Tường cắt thấp để nhìn được vào trong kho. */
   wallCutaway: 1.1,
   wallThickness: 0.2,
@@ -478,3 +517,202 @@ export const WAREHOUSE_MAP_3D = {
   focusMin: 3.5,
   focusMax: 28,
 } as const;
+
+/**
+ * Đo và kiểm file 3D `.glb` của cấu hình in (module 12). Nguồn: quy ước file 3D → cấu hình in 2D,
+ * storefront `docs/superpowers/specs/2026-11-13-design-print-config-files-2d-3d.md` (§5 kiểm file,
+ * §6 mặc định, §8 giới hạn nạp). Giá trị giữ nguyên như bản đã review ở storefront.
+ */
+export const MODEL3D_LIMITS = {
+  /** Dung sai hình (mm): lệch mặt nón, mặt không phẳng, góc hình chữ nhật (§5). */
+  shapeToleranceMm: 0.5,
+  /** Dung sai so với số của nhà sản xuất, và khi so file với mẫu (mm): đúng 1 mm vẫn đạt (§5). */
+  comparisonToleranceMm: 1,
+  /** Chiều cao ly hợp lệ (mm), ngoài khoảng này coi là sai đơn vị (§5). */
+  cupHeightRangeMm: [20, 400],
+  /** Chiều cao túi hợp lệ (mm) (§5). */
+  bagHeightRangeMm: [20, 600],
+  /** Số cạnh tối thiểu quanh thân ly (§5). */
+  minBodyEdges: 32,
+  /** Số tam giác tối đa của cả model (§5). */
+  maxTriangles: 100_000,
+  /** Dung lượng file tối đa (byte): 10 MB (§5). */
+  maxFileBytes: 10 * 1024 * 1024,
+  /** File to hơn mức này (byte, 50 MB) không được đọc tại trình duyệt; từ 10 đến 50 MB vẫn đọc và báo vượt mức (màn hình upload, B3). */
+  maxReadBytes: 50 * 1024 * 1024,
+  /** Các đỉnh cách nhau chưa tới mức này theo chiều cao (mm) thuộc cùng một vòng. */
+  ringToleranceMm: 0.05,
+  /** Khe hở trong vòng tam giác hẹp hơn mức này (độ) bị bỏ qua. */
+  holeToleranceDeg: 0.5,
+  /** Hiệu số bán kính trên - dưới dưới mức này (mm) thì thân ly trải như hình trụ (spec §4.3). */
+  cylinderTaperMm: 0.5,
+  /** glTF tính bằng mét, engine tính bằng mm. */
+  mmPerMetre: 1000,
+  /** Một lần tải, và riêng một lần phân tích file, được chạy tối đa chừng này (ms) (§8). */
+  loadTimeoutMs: 15_000,
+  /** Số URL được giữ byte trong bộ nhớ đệm (§8). */
+  keptUrls: 4,
+  /** Tải lỗi được nhớ chừng này (ms) để không gọi lại ngay (§8). */
+  failureMemoryMs: 60_000,
+  /** Lệch tối đa giữa `shape_json` của hình quạt và hình dựng từ model (zod của mẫu). */
+  sectorRadiusToleranceMm: 0.1,
+  sectorSweepToleranceRad: 0.001,
+} as const;
+
+/**
+ * Quy tắc file in mặc định (§6). Vành miệng ly đo từ file 3D (`cupModelOf`). Không còn lề an toàn, tràn lề, mép dán
+ * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất tự dựng bản in.
+ */
+export const PRINT_TEMPLATE_DEFAULTS = {
+  minDpi: 300,
+  maxFileSizeMb: 50,
+  /** kltn-docs 01 §4.10 (2026-12-02): màu in mặc định "In màu"; thay hệ màu và số màu tối đa. */
+  printColor: "FULL_COLOR",
+  allowedFileFormats: ["image/png", "image/jpeg"],
+} as const;
+
+/**
+ * Giới hạn của cấu hình in (customization template) mà BE kiểm — nguồn: BE `CustomizationTemplateRequest`
+ * / `PrintAreaRequest` / `CustomizationTemplateController` (origin/develop) và, cho file `.glb`, yêu cầu BE
+ * B-1 / B-2 (`docs/superpowers/reports/2026-11-13-design-yeu-cau-bo-sung-cho-be.md` của storefront).
+ * Màn hình báo lỗi trước khi gửi; BE vẫn kiểm lại.
+ */
+export const PRINT_CONFIG_LIMITS = {
+  /** `name` tối đa 255 ký tự (template và vùng in). */
+  nameMaxLength: 255,
+  /** `code` của template: 1–50 chữ in hoa, số hoặc dấu gạch; ký tự đầu không là dấu gạch (BE `PrintConfigService`). */
+  codePattern: /^[A-Z0-9][A-Z0-9-]{0,49}$/,
+  /** `minDpi` 72–2400. */
+  minDpiRange: [72, 2400],
+  /** `maxFileSizeMb` 1–50. */
+  maxFileSizeMbRange: [1, 50],
+  /** `allowedFileFormats`: not empty, each one of these (BE `PrintConfigRules`). */
+  allowedFileFormats: ["image/png", "image/jpeg", "image/webp"],
+  /** `printColor` (BE `PrintColor`, kltn-docs 01 §4.10 chốt 2026-12-02): In màu / Chỉ in đen. */
+  printColors: ["FULL_COLOR", "BLACK_ONLY"],
+  /** Màu duy nhất của "Chỉ in đen" (BE `PrintColor.BLACK`): không có trắng, phần không in là màu của ly. */
+  blackInk: "#000000",
+  /** Chất liệu ly đọc từ file 3D (BE `PrintConfigRules.CUP_MATERIALS`; PP thêm 2026-12-02). */
+  cupMaterials: ["paper-white", "kraft", "pet-clear", "pp"],
+  /** Chất liệu túi (BE `PrintConfigRules.BAG_MATERIALS`). */
+  bagMaterials: ["kraft-brown", "kraft-white"],
+  /** Tiền tố tên vật liệu của lưới in trong file `.glb`: `stock:<mã chất liệu>` (kltn-docs 01 §4.10). */
+  stockPrefix: "stock:",
+  /** `allowedFontCodes` entries are 1–64 characters. */
+  fontCodeMaxLength: 64,
+  /** Mọi số đo của model tối đa 2000 mm (BE `PrintConfigRules.requirePositive` / `requireNonNegative`). */
+  modelFigureMaxMm: 2000,
+  /** Đường kính miệng, đáy và chiều cao của ly tối thiểu 10 mm (BE `PrintConfigRules.MIN_CUP_DIAMETER_MM`). */
+  cupMinSizeMm: 10,
+  /** `meshName` 1–100 ký tự (B-2). */
+  meshNameMaxLength: 100,
+  /** Đuôi file model (B-1). */
+  modelFileExtension: ".glb",
+  /** SHA-256 viết thường dạng hex (BE `model3d.fileChecksum`, CHECK `ck_customization_templates_model_file`). */
+  checksumPattern: /^[0-9a-f]{64}$/,
+} as const;
+
+/**
+ * Lưới đánh số vẽ lên phần in của model để xem thử (storefront `grid-texture.ts` của bộ xem thử, gỡ
+ * ra khỏi storefront ở `docs/superpowers/patches/2026-11-13-glb-do-kiem.patch`). Cỡ nét và chữ tính
+ * bằng mm; canvas vẽ theo tỷ lệ pixel trên mm.
+ */
+export const MODEL3D_GRID = {
+  /** Một vạch mảnh mỗi 10 mm. */
+  stepMm: 10,
+  /** Một vạch đậm và một số mỗi ô 50 mm. */
+  cellMm: 50,
+  /** Cạnh dài nhất của canvas lưới (pixel). */
+  longEdgePx: 2048,
+  lineMinorMm: 0.15,
+  lineMajorMm: 0.4,
+  lineGuideMm: 0.5,
+  lineEdgeMm: 1.4,
+  labelMm: 7,
+  edgeLabelMm: 4.5,
+  labelHaloMm: 1.6,
+  /** Bước lấy mẫu của một vạch (mm), để vạch ngang trên tờ ly cong theo cung. */
+  sampleMm: 2,
+  edgeLabelInsetMm: 4,
+} as const;
+
+/**
+ * Khung nhìn model 3D có lưới đánh số (cấu hình in). Giá trị chọn cho dễ nhìn, không từ tài liệu nghiệp vụ:
+ * góc mở và độ cao camera làm model đủ lớn mà vẫn thấy cả vành ly; khuôn phẳng vẽ nhỏ hơn texture vì chỉ cần đọc.
+ */
+export const MODEL3D_VIEW = {
+  /** Góc mở dọc của camera (độ). */
+  fovDeg: 35,
+  /** Camera nhìn xuống nhẹ từ độ cao này (độ) để thấy cả miệng ly. */
+  elevationDeg: 10,
+  /** Chừa thêm quanh model khi lấy khung (1 = vừa khít). */
+  framingMargin: 1.15,
+  /** Zoom gần nhất / xa nhất, theo khoảng cách lấy khung. */
+  minDistanceFactor: 0.4,
+  maxDistanceFactor: 3,
+  /** Tỷ lệ pixel của khuôn phẳng so với texture trên model. */
+  sheetScale: 0.5,
+  /** Chờ người dùng gõ xong ô lề/đường nối rồi mới vẽ lại lưới (ms). */
+  redrawDelayMs: 300,
+  /** Độ nét texture lưới khi nhìn nghiêng (lọc dị hướng): lưới đường mảnh vẫn đọc được ở góc xiên. */
+  gridAnisotropy: 8,
+  /** Lưới đặt sát thân ly / mặt túi của file: lệch độ sâu (polygon offset) để lưới luôn thắng phép thử độ sâu. */
+  gridPolygonOffsetFactor: -1,
+  gridPolygonOffsetUnits: -1,
+  /** Mặt cắt gần của camera = bán kính khung / hệ số này (không cắt mất model khi zoom sát). */
+  nearDivisor: 50,
+  /** Mặt cắt xa của camera = khoảng cách lấy khung × hệ số này (đủ xa để model nằm trọn khi zoom ra xa nhất). */
+  farFactor: 20,
+  /** Tỷ lệ pixel của canvas: tối thiểu / tối đa (màn hình mật độ cao không vẽ quá nặng). */
+  pixelRatioMin: 1,
+  pixelRatioMax: 2,
+  /** Ánh sáng: môi trường (ambient) và hai đèn hướng (chính, phụ) cho model nhìn có khối nhưng không tối mặt nào. */
+  ambientIntensity: 1.2,
+  keyLight: { intensity: 1.4, position: [3, 5, 4] },
+  fillLight: { intensity: 0.5, position: [-3, 2, -4] },
+} as const;
+
+/** Màn Thùng hàng (LPN) — search / lọc chữ gọi BE nên debounce (api-conventions §9); cỡ trang ≤ BE `Pages.MAX_PAGE_SIZE`. */
+export const CARTON_LIST_LIMITS = {
+  searchDebounceMs: 300,
+  // Bộ cỡ trang chuẩn Mode A (data-table-mode-a §5)
+  pageSizes: [10, 15, 20, 50] as const,
+  defaultPageSize: 20,
+} as const;
+
+/**
+ * Giá đặt xe và tham số vận chuyển (QUYET-DINH VC-11, VC-13; BE #569):
+ * - `FREIGHT_PERCENT_MAX` / `FREIGHT_PERCENT_DECIMALS`: % dự phòng 0..100, tối đa 2 chữ số thập phân (VC-14; BE NUMERIC(5,2)).
+ * - `FREIGHT_NOTE_MAX`: ghi chú đổi tham số ≤ 500 ký tự (VC-13, VC-14).
+ * - `FREIGHT_PRICE_MAX_DIGITS`: giá xe đã thoả thuận là số nguyên VND ≤ 13 chữ số (BE `@Digits(integer = 13, fraction = 0)`).
+ */
+export const FREIGHT_PERCENT_MAX = 100;
+export const FREIGHT_PERCENT_DECIMALS = 2;
+export const FREIGHT_NOTE_MAX = 500;
+export const FREIGHT_PRICE_MAX_DIGITS = 13;
+
+/**
+ * Chat workspace (CHAT-HOP-DONG):
+ * - `snoozeMinMinutes` / `snoozeMaxDays`: D8 `stockflow.chat.snooze-min` PT5M and `snooze-max` P30D.
+ * - `waitingDangerHours`: D12.1 — the waiting badge turns danger after 24 h (or when the row is overdue, BR-09).
+ * - `businessOpening`: D8 presets "tomorrow / next Monday at the opening". ASSUMPTION (CHAT-HOP-DONG D8): the BE's
+ *   business hours open at 08:00 Vietnam time; the BE re-checks the window, not the hour.
+ * - `questionMax` (D4, ≤2000), `answerMax` (§3.3, 1–4000), `escalationReasonMax` (D6, ≤1000).
+ */
+export const CHAT_WORKSPACE_LIMITS = {
+  snoozeMinMinutes: 5,
+  snoozeMaxDays: 30,
+  waitingDangerHours: 24,
+  businessOpening: "08:00",
+  questionMax: 2000,
+  answerMax: 4000,
+  escalationReasonMax: 1000,
+  listPageSize: 20,
+  documentLimit: 20,
+} as const;
+
+/** Below this window width the chat page folds the app nav away (the shell collapses offcanvas; owner feedback 2026-12-03). */
+export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;
+
+/** Below this width (px) the chat list's scope bar keeps two tabs and moves "Quá hạn" under "Khác" (a 300 px pane). */
+export const CHAT_SCOPE_BAR_FULL_WIDTH = 344;

@@ -2,11 +2,15 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ADMIN_ROUTES, FULFILLMENT_COLUMNS, PICK_API_STATUSES } from "@/constants";
+import { FULFILLMENT_COLUMNS, PICK_API_STATUSES, WORKSPACE_PATHS } from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
+import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useFulfillmentTasks } from "@/features/fulfillment/queries";
+import { filterTasksOnPage } from "@/features/fulfillment/selectors";
 
 import {
+  ALL_COLUMNS,
+  LOCKED_COLUMNS,
   STORAGE_KEY,
   defaultColumns,
   defaultConfig,
@@ -22,16 +26,21 @@ import type { TaskPageConfig } from "./constants";
 export type TaskListEmptyState = "none" | "no-tasks" | "no-match" | "invalid-page";
 
 /**
- * State danh sách task — trang + bộ lọc trên URL (nuqs: `page`, `status`, `warehouse`, `assignee`), cột + số
- * dòng trong localStorage (state-persistence.md). BE `GET /fulfillment/tasks` lọc theo một trạng thái pick,
- * kho và người được gán (SCRUM-466); không có tìm kiếm / sắp xếp. Trạng thái lạ trên URL → coi như không lọc.
+ * State danh sách task — trang + bộ lọc trên URL (nuqs: `page`, `status`, `assignee`, lọc chữ cột `taskQ` / `orderQ`), cột + số dòng trong
+ * localStorage (state-persistence.md). Kho là kho của tab theo kho (đường dẫn, spec 2026-11-22). BE
+ * `GET /fulfillment/tasks` lọc theo một trạng thái pick, kho, người được gán (SCRUM-466), đơn và tìm theo mã task / số
+ * đơn (`search`); không có sắp xếp. Trạng thái lạ trên URL → coi như không lọc.
  */
 export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
   const router = useRouter();
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [status, setStatusParam] = useQueryState("status", parseAsStringLiteral(PICK_API_STATUSES));
-  const [warehouse, setWarehouseParam] = useQueryState("warehouse", parseAsString);
+  const warehouse = useWorkspaceWarehouse().id;
+  const href = useWorkspaceHref();
   const [assignee, setAssigneeParam] = useQueryState("assignee", parseAsString);
+  // Lọc chữ trên header cột (mỗi cột một khoá URL) — gửi BE `search`; khi cả hai ô cùng có, ô thứ hai lọc trên trang đang xem
+  const [taskQ, setTaskQParam] = useQueryState("taskQ", parseAsString.withDefault(""));
+  const [orderQ, setOrderQParam] = useQueryState("orderQ", parseAsString.withDefault(""));
   const { config, updateConfig } = usePageConfig<TaskPageConfig>(
     STORAGE_KEY[scope],
     defaultConfig(scope),
@@ -42,14 +51,18 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
       page: Math.max(0, page - 1),
       size: config.pageSize,
       status: status ?? undefined,
-      warehouseId: warehouse ?? undefined,
+      warehouseId: warehouse,
       assignedUserId: assignee ?? undefined,
+      // BE tìm một chuỗi trên mã task hoặc số đơn; ô còn lại (nếu cả hai cùng có) lọc tiếp trên trang đang xem
+      search: taskQ.trim() || orderQ.trim() || undefined,
     },
     { enabled: canRead },
   );
 
-  const hasFilters = status !== null || warehouse !== null || assignee !== null;
+  const pageFiltered = taskQ.trim() !== "" || orderQ.trim() !== "";
+  const hasFilters = status !== null || assignee !== null || pageFiltered;
   const data = query.data;
+  const rows = data ? filterTasksOnPage(data.items, { task: taskQ, order: orderQ }) : [];
   const emptyState: TaskListEmptyState = !data
     ? "none"
     : data.totalElements === 0
@@ -58,11 +71,13 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
         : "no-tasks"
       : data.items.length === 0
         ? "invalid-page"
-        : "none";
+        : rows.length === 0
+          ? "no-match"
+          : "none";
 
   const navigateToDetail = useCallback(
-    (row: FulfillmentTask) => router.push(ADMIN_ROUTES[scope].detail(row.taskId)),
-    [router, scope],
+    (row: FulfillmentTask) => router.push(href(WORKSPACE_PATHS.pickingTask(row.taskId))),
+    [router, href],
   );
 
   // Đổi lọc → về trang 1 (data-table-mode-a §5)
@@ -70,30 +85,34 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     void setStatusParam(value);
     void setPage(1);
   };
-  // Người được gán thuộc một kho (`/fulfillment/assignees?warehouseId`) → đổi kho thì bỏ lọc người
-  const setWarehouse = (value: string | null) => {
-    void setWarehouseParam(value);
-    void setAssigneeParam(null);
-    void setPage(1);
-  };
   const setAssignee = (value: string | null) => {
     void setAssigneeParam(value);
     void setPage(1);
   };
+  const setTaskQ = (value: string) => {
+    void setTaskQParam(value || null);
+    void setPage(1);
+  };
+  const setOrderQ = (value: string) => {
+    void setOrderQParam(value || null);
+    void setPage(1);
+  };
   const clearFilters = () => {
     void setStatusParam(null);
-    void setWarehouseParam(null);
     void setAssigneeParam(null);
+    void setTaskQParam(null);
+    void setOrderQParam(null);
     void setPage(1);
   };
 
+  // Cột khoá (mã task, thao tác) luôn hiện; giữ đúng thứ tự cột gốc khi bật lại (data-table-mode-a §4.2)
   const toggleColumn = (column: string) => {
-    if (column === FULFILLMENT_COLUMNS.ACTIONS) return;
+    if (LOCKED_COLUMNS.includes(column)) return;
     updateConfig((c) => ({
       ...c,
-      visibleColumns: c.visibleColumns.includes(column)
-        ? c.visibleColumns.filter((x) => x !== column)
-        : [...c.visibleColumns, column],
+      visibleColumns: ALL_COLUMNS.filter((x) =>
+        x === column ? !c.visibleColumns.includes(x) : c.visibleColumns.includes(x),
+      ),
     }));
   };
 
@@ -113,14 +132,19 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     status,
     warehouse,
     assignee,
+    taskQ,
+    orderQ,
+    rows,
+    pageFiltered,
     hasFilters,
     visibleColumnCount: config.visibleColumns.filter((c) => c !== FULFILLMENT_COLUMNS.ACTIONS)
       .length,
     hasColumnConfig: !sameColumns(config.visibleColumns, defaultColumns(scope)),
     setPage,
     setStatus,
-    setWarehouse,
     setAssignee,
+    setTaskQ,
+    setOrderQ,
     clearFilters,
     navigateToDetail,
     toggleColumn,

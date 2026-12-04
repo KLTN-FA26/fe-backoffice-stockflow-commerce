@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
@@ -10,10 +11,12 @@ import { orientationsOf } from "../../lib/empty-spaces";
 
 import type { LayoutOrientation } from "@/constants";
 import { LandingSpotList } from "./LandingSpotList";
+import { OrientationIcon } from "./OrientationIcon";
 
 import type { LandingGhost } from "../../lib/empty-spaces";
 import type { ColorMap } from "../../lib/palette";
 import type { TrayLine } from "../../editor/selectors";
+import type { OrientationChoice } from "../../editor/use-editor";
 
 const T = UI_LABELS.loadPlan.editor.tray;
 
@@ -23,7 +26,11 @@ export interface TrayPanelProps {
   selectedKey: string | null;
   /** Dòng có kiện vi phạm luật (vd bộ bị tách). */
   flaggedKeys: ReadonlySet<string>;
-  orientation: LayoutOrientation | null;
+  orientation: OrientationChoice;
+  /** Hướng cũ của kiện (hoặc của kiện cùng loại trên xe) nếu có — gợi ý đầu tiên khi đặt lại. */
+  preferred: LayoutOrientation | null;
+  /** Xe đang xem đã đủ tải trọng cho kiện này: không có ô nào. */
+  overweight: boolean;
   /** Ô gợi ý chỗ đặt của dòng đang chọn trên xe đang xem. */
   ghosts: readonly LandingGhost[];
   vehicleSeq: number;
@@ -31,7 +38,7 @@ export interface TrayPanelProps {
   onActiveSpot: (id: string | null) => void;
   computing: boolean;
   onPick: (key: string) => void;
-  onOrientation: (orientation: LayoutOrientation | null) => void;
+  onOrientation: (orientation: OrientationChoice) => void;
 }
 
 /**
@@ -43,9 +50,21 @@ export function TrayPanel(props: TrayPanelProps) {
   const selected = props.lines.find((line) => line.key === props.selectedKey);
   const first = selected?.parcels[0];
   const poses = first ? orientationsOf(first.origMm, first.rotatable) : [];
+  // Hết dòng đang đặt (đặt xong kiện cuối): ô chọn vị trí biến mất cùng tiêu điểm — đưa tiêu điểm về tiêu đề khay
+  // để người dùng bàn phím không phải Tab lại từ đầu trang
+  const heading = useRef<HTMLHeadingElement>(null);
+  const before = useRef({ key: props.selectedKey, total });
+  useEffect(() => {
+    const was = before.current;
+    const placedLast = was.key !== null && props.selectedKey === null && total < was.total;
+    const active = document.activeElement;
+    if (placedLast && (!active || active === document.body)) heading.current?.focus();
+    before.current = { key: props.selectedKey, total };
+  }, [props.selectedKey, total]);
+  const anyActive = props.orientation === "ANY" || (props.orientation === null && !props.preferred);
   return (
     <section aria-label={T.title} className="border-border-default space-y-2 rounded border p-3">
-      <h3 className="text-ink-primary text-sm font-medium">
+      <h3 ref={heading} tabIndex={-1} className="text-ink-primary text-sm font-medium outline-none">
         {T.title} ({total})
       </h3>
       {props.lines.length === 0 ? (
@@ -91,11 +110,21 @@ export function TrayPanel(props: TrayPanelProps) {
           </p>
           {poses.length > 1 && (
             <div className="flex flex-wrap gap-1">
+              {props.preferred && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant={props.orientation === null ? "secondary" : "outline"}
+                  onClick={() => props.onOrientation(null)}
+                >
+                  {T.previousOrientation}
+                </Button>
+              )}
               <Button
                 type="button"
                 size="xs"
-                variant={props.orientation === null ? "secondary" : "outline"}
-                onClick={() => props.onOrientation(null)}
+                variant={anyActive ? "secondary" : "outline"}
+                onClick={() => props.onOrientation(props.preferred ? "ANY" : null)}
               >
                 {T.allOrientations}
               </Button>
@@ -108,6 +137,7 @@ export function TrayPanel(props: TrayPanelProps) {
                   variant={props.orientation === pose.orientation ? "secondary" : "outline"}
                   onClick={() => props.onOrientation(pose.orientation)}
                 >
+                  <OrientationIcon pose={pose} />
                   {formatLWH(pose, "")}
                 </Button>
               ))}
@@ -123,7 +153,9 @@ export function TrayPanel(props: TrayPanelProps) {
             {props.computing
               ? T.computing
               : props.ghosts.length === 0
-                ? T.noSpots
+                ? props.overweight
+                  ? T.overweight
+                  : T.noSpots
                 : T.spots(props.ghosts.length)}
           </p>
           <LandingSpotList

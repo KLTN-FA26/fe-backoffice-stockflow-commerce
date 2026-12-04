@@ -14,7 +14,6 @@ import {
   DOOR_STATUSES,
   LOCATION_STATUSES,
   MAP_UNITS,
-  STORAGE_CLASSES,
   WAREHOUSE_STATUSES,
 } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
@@ -71,11 +70,10 @@ export const layoutBinDto = z.object({
   description: z.string().nullish(),
   footprint: footprintDto,
   type: z.enum(BIN_TYPES),
-  storageClassOverride: z.enum(STORAGE_CLASSES).nullish(),
   locationId: z.string(),
   locationCode: z.string(),
-  storageClass: z.enum(STORAGE_CLASSES),
-  capacityUnits: z.number().int().nullish(),
+  /** Sức chứa tính sẵn = rộng × dài × chiều cao thông thuỷ của tầng (06 BR-19); vắng khi tầng chưa khai. */
+  capacityVolumeM3: beDecimal.nullish(),
   maxWeight: beDecimal.nullish(),
   pickable: z.boolean(),
   putawayTarget: z.boolean(),
@@ -102,7 +100,6 @@ export const layoutShelfDto = z.object({
   footprint: footprintDto,
   obstacle: z.boolean(),
   pickFaces: pickFacesDto,
-  defaultStorageClass: z.enum(STORAGE_CLASSES),
   status: locationStatus,
   effectiveStatus: locationStatus,
   version: z.number().int(),
@@ -123,8 +120,6 @@ export const layoutAreaDto = z.object({
   version: z.number().int(),
   locationId: z.string().nullish(),
   locationCode: z.string().nullish(),
-  storageClass: z.enum(STORAGE_CLASSES).nullish(),
-  capacityUnits: z.number().int().nullish(),
   maxWeight: beDecimal.nullish(),
   pickable: z.boolean().nullish(),
   putawayTarget: z.boolean().nullish(),
@@ -174,13 +169,28 @@ export const savedRefDto = z.object({ id: z.string(), version: z.number().int() 
 /** BE `WarehouseStockItemResponse` — bản đồ chỉ cần biết vị trí nào còn dòng tồn. */
 export const stockProbeDto = bePageSchema(z.object({ locationCode: z.string() }).loose());
 
-/** Hàng trên một kệ (3D): mã vị trí + SKU + tồn; `onHand` vắng khi vị trí đang kiểm kê (SCRUM-146). */
+/**
+ * Tồn theo vị trí (BE `WarehouseStockItemResponse`) cho 3D và danh sách vị trí: `onHand` / `reserved` vắng khi vị trí
+ * đang kiểm kê và người xem không có quyền duyệt (SCRUM-146, `hiddenDuringCount`).
+ */
 export const locationStockDto = bePageSchema(
   z
     .object({
       locationCode: z.string(),
       sku: z.string().nullish(),
+      lotNumber: z.string().nullish(),
       onHand: beDecimal.nullish(),
+      reserved: beDecimal.nullish(),
+      hiddenDuringCount: z.boolean().nullish(),
     })
     .loose(),
 );
+
+/**
+ * `details` của 409 LOCATION_HOLDS_CARTONS (BR-04, BE `LocationOccupants.refuse`): tổng số thùng thật và tối đa 50 thùng
+ * đầu theo mã vị trí rồi LPN.
+ */
+export const holdsCartonsDetailsDto = z.object({
+  total: z.number().int().nonnegative(),
+  cartons: z.array(z.object({ locationCode: z.string(), lpn: z.string() })),
+});

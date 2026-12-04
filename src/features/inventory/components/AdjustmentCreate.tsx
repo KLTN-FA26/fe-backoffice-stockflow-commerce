@@ -3,10 +3,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 
-import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
+import {
+  INVENTORY_LABELS,
+  INVENTORY_LIMITS,
+  INVENTORY_ROUTES,
+  STOCK_ADJUSTMENT_DIRECTIONS,
+  STOCK_ADJUSTMENT_REQUEST_REASONS,
+} from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
 import { ApiError } from "@/lib/api/error";
@@ -20,7 +27,7 @@ import { AdjustmentFields } from "./AdjustmentFields";
 import { InventoryOffline } from "./InventoryFeedback";
 import { InventoryPermissionGate } from "./InventoryPermissionGate";
 
-import type { CreateAdjustmentInput } from "../types";
+import type { CreateAdjustmentInput, StockAdjustment } from "../types";
 
 export function AdjustmentCreate() {
   return (
@@ -30,13 +37,33 @@ export function AdjustmentCreate() {
   );
 }
 
-function AdjustmentCreateContent() {
-  const router = useRouter();
+// Link từ màn Cách ly thùng ("Ghi giảm thùng lỗi", docs 20 §4.8 bước 3): điền sẵn LPN, chiều và lý do.
+const PREFILL_PARSERS = {
+  lpn: parseAsString,
+  direction: parseAsStringLiteral(STOCK_ADJUSTMENT_DIRECTIONS),
+  reason: parseAsStringLiteral(STOCK_ADJUSTMENT_REQUEST_REASONS),
+};
+
+type Prefill = Partial<Pick<CreateAdjustmentInput, "lpn" | "direction" | "reason">>;
+
+/**
+ * Form tạo phiếu điều chỉnh — dùng chung cho trang tạo (link điền sẵn từ màn Cách ly thùng) và modal "Tạo mới" của
+ * danh sách. `onCreated` quyết định đi đâu sau khi tạo (trang → chi tiết, modal → đóng).
+ */
+export function useAdjustmentCreateForm(
+  prefill: Prefill,
+  onCreated: (adjustment: StockAdjustment) => void,
+) {
   const mutation = useCreateAdjustment();
   const form = useForm<CreateAdjustmentInput>({
     resolver: zodResolver(adjustmentCreateInput),
     mode: "onChange",
-    defaultValues: { locationCode: "", sku: "", lotNumber: "", note: "" },
+    defaultValues: {
+      lpn: (prefill.lpn ?? "").slice(0, INVENTORY_LIMITS.lpnLength),
+      direction: prefill.direction ?? undefined,
+      reason: prefill.reason ?? undefined,
+      note: "",
+    },
   });
   // `mutation.isPending` is a render snapshot: two submits in one frame both see false.
   // This ref flips synchronously after schema validation, before the first await.
@@ -46,18 +73,10 @@ function AdjustmentCreateContent() {
     submitting.current = true;
     form.clearErrors("root");
     try {
-      const adjustment = await mutation.mutateAsync(input);
-      router.push(INVENTORY_ROUTES.adjustment(adjustment.adjustmentId));
+      onCreated(await mutation.mutateAsync(input));
     } catch (error: unknown) {
       if (error instanceof ApiError) {
-        for (const field of [
-          "locationCode",
-          "sku",
-          "lotNumber",
-          "quantityDelta",
-          "reason",
-          "note",
-        ] as const) {
+        for (const field of ["lpn", "direction", "reason", "note"] as const) {
           const message = error.fieldErrors?.[field];
           if (message) form.setError(field, { type: "server", message });
         }
@@ -67,6 +86,20 @@ function AdjustmentCreateContent() {
       submitting.current = false;
     }
   };
+  return { form, mutation, submit: () => void form.handleSubmit(submitValid)() };
+}
+
+function AdjustmentCreateContent() {
+  const router = useRouter();
+  const [prefill] = useQueryStates(PREFILL_PARSERS);
+  const { form, mutation, submit } = useAdjustmentCreateForm(
+    {
+      lpn: prefill.lpn ?? undefined,
+      direction: prefill.direction ?? undefined,
+      reason: prefill.reason ?? undefined,
+    },
+    (adjustment) => router.push(INVENTORY_ROUTES.adjustment(adjustment.adjustmentId)),
+  );
   return (
     // Giao diện kiểu Vercel như wizard sản phẩm (globals.css `.surface-soft`). Không hiện tiêu đề —
     // breadcrumb topbar đã có tên trang; h1 giữ cho screen reader.
@@ -74,7 +107,10 @@ function AdjustmentCreateContent() {
       <h1 className="sr-only">{INVENTORY_LABELS.createAdjustment}</h1>
       <InventoryOffline />
       <form
-        onSubmit={(event) => void form.handleSubmit(submitValid)(event)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
         className="border-border-default bg-bg-surface space-y-[var(--card-pad)] rounded-(--section-radius) border p-[var(--card-pad)] shadow-(--card-shadow)"
       >
         <fieldset disabled={mutation.isPending}>

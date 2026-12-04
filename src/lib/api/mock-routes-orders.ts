@@ -14,7 +14,15 @@
  */
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
-import { registerDeliveryModeMockRoutes } from "./mock-routes-order-delivery-mode";
+import { findWf02Order, wf02OrderHistory, wf02OrderResponse } from "./mock-contract-orders";
+import { withAmendmentMoneyFor } from "./mock-order-amendments";
+import { flowOfMockOrder, flowOfWf02, mockReleaseReadiness, withFlow } from "./mock-order-flow";
+import { registerOrderCancellationRequestMockRoutes } from "./mock-routes-order-cancellation-requests";
+import { registerOrderCompletionHoldMockRoutes } from "./mock-routes-order-completion-holds";
+import { registerOrderReleaseMockRoutes } from "./mock-routes-order-release";
+import { registerOrderShippingWarehouseMockRoutes } from "./mock-routes-order-shipping-warehouse";
+import { registerOrderDeliveryFailureMockRoutes } from "./mock-routes-order-delivery-failures";
+import { registerOrderScheduleMockRoutes } from "./mock-routes-order-schedule";
 import { registerOrderActionMockRoutes } from "./mock-routes-orders-actions";
 import {
   BE_ORDER_STATUSES,
@@ -38,7 +46,6 @@ import {
   isCustomLine,
   markDeliveryFailed,
   ok,
-  packedOnlyAheadOfPrints,
   printingStarted,
   putOnHold,
   readBody,
@@ -51,7 +58,6 @@ import {
   termsMet,
   toOrderResponse,
   validationError,
-  wasPacked,
 } from "./mock-routes-orders-store";
 
 import type { BeOrderStatus, MockHistoryEntry } from "./mock-routes-orders-store";
@@ -62,15 +68,11 @@ export {
   backendStatus,
   fakeSha256,
   hasPrintLines,
-  isCodDeposit,
-  isDeliveryModeLocked,
   lockedChecksumOf,
   mockOrderAllowsPartialShipment,
   mockOrderCancellations,
-  putMockOrderOnDesignHold,
   putMockOrderOnInventoryHold,
   resetOrderMockStore,
-  resolveMockDesignHold,
   resolveMockInventoryHold,
   seedLifecycle,
   setMockOrderBalancePolicy,
@@ -78,13 +80,9 @@ export {
   snapshotIdOf,
   toOrderResponse,
 } from "./mock-routes-orders-store";
-export type { MockDeliveryMode } from "./mock-routes-orders-store";
 
 /** Người Sales của phiên demo — tên hiện ở lịch sử đơn (BE trả `actorName` của người quyết). */
 const MOCK_SALES_ACTOR = { id: "USER-SALE-01", name: "Nhân viên Sales" } as const;
-
-/** Điều phối viên của phiên demo — tên hiện ở lịch sử đơn khi đổi hình thức giao (BE PR #157). */
-const MOCK_COORDINATOR_ACTOR = { id: "USER-COORD-01", name: "Điều phối đơn" } as const;
 
 /** BE `Order#decidePartialShipment`: các trạng thái còn đổi được cách giao. */
 const PARTIAL_SHIPMENT_OPEN_STATUSES: readonly BeOrderStatus[] = [
@@ -265,6 +263,10 @@ function registerReadRoutes(): void {
     if (customerId) filtered = filtered.filter((o) => o.customerId === customerId);
     if (placedFrom) filtered = filtered.filter((o) => placedDay(o.placedAt) >= placedFrom);
     if (placedTo) filtered = filtered.filter((o) => placedDay(o.placedAt) <= placedTo);
+    // BE-API (hàng việc Sale): đơn Đã xác nhận chưa chọn kho xuất. ASSUMPTION (mock-only): mock-data không có người phụ
+    // trách khách nên `responsibleToMe` không thu hẹp thêm.
+    if (params.get("awaitingShippingWarehouse") === "true")
+      filtered = filtered.filter((o) => o.status === "CONFIRMED" && !o.shippingWarehouseId);
     filtered.sort((a, b) => {
       const result = compareOrders(a, b, sortField);
       return sortDir === "desc" ? -result : result;
@@ -278,13 +280,25 @@ function registerReadRoutes(): void {
   // GET /orders/:id
   registerMockRoute("GET", "/orders/:id", async (config) => {
     const order = await findOrder(idParam(config));
+    // Đơn WF-02 (báo giá → hợp đồng, đặt theo thùng) có store riêng — mock-data không có đơn theo thùng
+    const wf02 = order ? undefined : findWf02Order(idParam(config));
+    if (wf02)
+      return ok(
+        await withFlow(await withAmendmentMoneyFor(wf02OrderResponse(wf02)), flowOfWf02(wf02)),
+      );
     if (!order) return notFound();
-    return ok(toOrderResponse(order));
+    return ok({
+      ...toOrderResponse(order),
+      // Soát luồng L2: chỉ chi tiết đơn của nhân viên mang `releaseReadiness` (BE-API)
+      releaseReadiness: mockReleaseReadiness(flowOfMockOrder(order, backendStatus(order))),
+    });
   });
 
   // GET /orders/:id/history — dựng từ `orderEvents` (module 17) + bước phát sinh trong phiên
   registerMockRoute("GET", "/orders/:id/history", async (config) => {
     const order = await findOrder(idParam(config));
+    const wf02 = order ? undefined : findWf02Order(idParam(config));
+    if (wf02) return ok(wf02OrderHistory(wf02));
     if (!order) return notFound();
     const { orderEvents } = await import("@/lib/mock-data");
 
@@ -307,7 +321,7 @@ function registerReadRoutes(): void {
       type: "STATUS_CHANGE",
       ...entry,
     }));
-    // BE PR #150 / #157: quyết định giao một phần (Sales) + đổi hình thức giao (điều phối viên) xen giữa
+    // BE PR #150: quyết định giao một phần (Sales) xen giữa
     const state = seedLifecycle(order);
     const decisions = state.decisions.map((decision) => ({
       type: "PARTIAL_SHIPMENT_DECISION",
@@ -319,19 +333,20 @@ function registerReadRoutes(): void {
       actorName: MOCK_SALES_ACTOR.name,
       partialShipmentAllowed: decision.allowed,
     }));
-    const modeChanges = state.deliveryModeChanges.map((change) => ({
-      type: "DELIVERY_MODE_CHANGE",
+    // BE `order_remainder_closure`: mỗi lần đóng phần còn lại là một mục riêng, kể cả khi trạng thái không đổi
+    const closures = state.closures.map((closure) => ({
+      type: "REMAINDER_CLOSURE",
       from: null,
       to: null,
-      reason: change.note,
-      occurredAt: change.changedAt,
-      actorId: MOCK_COORDINATOR_ACTOR.id,
-      actorName: MOCK_COORDINATOR_ACTOR.name,
-      deliveryMode: change.mode,
-      previousDeliveryMode: change.previousMode,
+      reason: closure.note,
+      occurredAt: closure.closedAt,
+      actorId: MOCK_SALES_ACTOR.id,
+      actorName: MOCK_SALES_ACTOR.name,
+      closureReasonCode: closure.reasonCode,
     }));
-    // Cũ nhất trước như BE; sort ổn định giữ thứ tự ghi của các mục cùng thời điểm
-    const entries = [...statusChanges, ...decisions, ...modeChanges].sort(
+    // Cũ nhất trước như BE; sort ổn định giữ thứ tự ghi của các mục cùng thời điểm (đóng phần còn lại đứng trước
+    // bước đổi trạng thái do chính nó)
+    const entries = [...closures, ...statusChanges, ...decisions].sort(
       (a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
     );
     return ok(entries);
@@ -429,14 +444,7 @@ function registerCancellationRoute(): void {
         `Order ${order.orderNumber} is ${current} and can no longer be cancelled; raise a return instead`,
       );
     }
-    // BE PR #150: đã đóng gói thì không huỷ — trừ hàng có sẵn đóng trước hàng in mà chưa lô nào rời kho
-    if (wasPacked(order) && !packedOnlyAheadOfPrints(order)) {
-      return error(
-        409,
-        "ORDER_NOT_CANCELLABLE",
-        `Order ${order.orderNumber} is packed; it can no longer be cancelled - raise a return instead`,
-      );
-    }
+    // Anh chốt 02/12: huỷ được tới khi thùng đầu tiên lên xe (409 ORDER_ALREADY_LOADING) — mock chưa có thùng lên xe nên không chặn
     // Quyết định 2026-10-17 (BR-ORD-004): chưa in thì hoàn đủ, không giữ phí / phần trăm nào
     const keepsSomething = fee !== null || (typeof retained === "number" && retained > 0);
     if (keepsSomething && !printingStarted(order)) {
@@ -473,7 +481,7 @@ function registerCancellationRoute(): void {
 /* ── Giữ / gỡ giữ / giao thất bại / đóng phần còn lại (BE PR #133) ───── */
 
 function registerLifecycleRoutes(): void {
-  // POST /orders/:id/hold {reasonCode, note?} — sales-orders:APPROVE (BE Order#putOnHold)
+  // POST /orders/:id/hold {reasonCode, note?} — sales-order-holds:UPDATE (BE Order#putOnHold)
   registerMockRoute("POST", "/orders/:id/hold", async (config) => {
     const body = readBody(config);
     const reasonCode = bodyString(body, "reasonCode");
@@ -493,7 +501,7 @@ function registerLifecycleRoutes(): void {
     return ok(toOrderResponse(order));
   });
 
-  // POST /orders/:id/hold/resolution {note} — sales-orders:APPROVE (BE Order#resolveHold)
+  // POST /orders/:id/hold/resolution {note} — sales-order-holds:UPDATE (BE Order#resolveHold)
   registerMockRoute("POST", "/orders/:id/hold/resolution", async (config) => {
     const note = bodyString(readBody(config), "note");
     // ResolveHoldRequest.note @NotBlank — bean validation chạy trước service
@@ -509,13 +517,6 @@ function registerLifecycleRoutes(): void {
         "A credit hold is decided through credit approval",
       );
     }
-    if (hold.reason === "DESIGN_MISMATCH") {
-      return error(
-        409,
-        "ORDER_DESIGN_HOLD_USE_REVERIFICATION",
-        "A design hold is resolved by reverifying the package",
-      );
-    }
     // G2-3: giữ vì thanh toán gỡ bằng tiền, không bằng ghi chú
     if (hold.reason === "PAYMENT" && !termsMet(order)) {
       return error(409, "ORDER_BALANCE_NOT_PAID", "This order must be paid before its goods leave");
@@ -524,7 +525,7 @@ function registerLifecycleRoutes(): void {
     return ok(toOrderResponse(order));
   });
 
-  // POST /orders/:id/delivery-failure {reasonCode, note?} — sales-orders:APPROVE (BE Order#markDeliveryFailed)
+  // POST /orders/:id/delivery-failure {reasonCode, note?} — fulfillment-delivery-outcomes:APPROVE (BE Order#markDeliveryFailed)
   registerMockRoute("POST", "/orders/:id/delivery-failure", async (config) => {
     const body = readBody(config);
     const reasonCode = bodyString(body, "reasonCode");
@@ -580,9 +581,16 @@ export function registerOrderMockRoutes(): void {
   // Đăng ký TRƯỚC `/orders/:id`: adapter khớp theo thứ tự đăng ký, `/orders/credit-holds` sẽ bị
   // `/orders/:id` nuốt nếu đăng ký sau.
   registerOrderActionMockRoutes();
+  // `/orders/cancellation-requests` cũng phải đứng trước `/orders/:id`
+  registerOrderCancellationRequestMockRoutes();
+  // `/orders/delivery-failures` (WF-05 GH-1) cũng là segment tĩnh — trước `/orders/:id`
+  registerOrderDeliveryFailureMockRoutes();
+  registerOrderCompletionHoldMockRoutes();
   registerReadRoutes();
   registerCancellationRoute();
   registerLifecycleRoutes();
-  // Release + đổi hình thức giao (PR #74 sở hữu release)
-  registerDeliveryModeMockRoutes();
+  // Release; lịch giao + dời cửa sổ giao (BR-28)
+  registerOrderReleaseMockRoutes();
+  registerOrderShippingWarehouseMockRoutes();
+  registerOrderScheduleMockRoutes();
 }

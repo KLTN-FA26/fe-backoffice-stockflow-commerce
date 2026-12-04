@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -133,6 +133,23 @@ describe("VehicleTypeFormDialog — thêm loại xe", () => {
   });
 });
 
+describe("VehicleTypeFormDialog — chữ trong hộp (WF04 UI audit D3)", () => {
+  it("58: không câu mở (thêm và sửa), không dòng giá thuê 'Chỉ để tham khảo…'; hint ngắn cho khe góc và cửa", async () => {
+    renderDialog();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    for (const gone of [/Khai báo kích thước thùng/, /Chỉ để tham khảo/, /Cạnh khối lập phương/]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.getByText("0–1000 mm, trống = 0.")).toBeInTheDocument();
+    expect(screen.getByText("Trống = không giới hạn.")).toBeInTheDocument();
+    cleanup();
+    renderDialog(apiVehicleType());
+    expect(await screen.findByDisplayValue("Container 20' Dry (20DC)")).toBeInTheDocument();
+    expect(screen.queryByText(/Mã không đổi được sau khi tạo/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chỉ để tham khảo/)).not.toBeInTheDocument();
+  });
+});
+
 describe("VehicleTypeFormDialog — sửa loại xe", () => {
   it("nạp sẵn giá trị; mã chỉ đọc; có ô trạng thái", async () => {
     renderDialog(apiVehicleType());
@@ -140,25 +157,34 @@ describe("VehicleTypeFormDialog — sửa loại xe", () => {
     expect(field(L.field.code)).toBeDisabled();
     expect(field(L.field.code)).toHaveValue("20DC");
     expect(field(L.field.innerLengthMm)).toHaveValue("5898");
+    // Nhập mm nhưng nơi khác hiện mét: dưới ô có quy đổi (UX audit S20-2)
+    expect(screen.getByText("= 5,898 m")).toBeInTheDocument();
     expect(field(L.field.maxPayloadKg)).toHaveValue("28200");
     expect(field(L.field.status)).toBeInTheDocument();
     expect(screen.getByText("33,20 m³")).toBeInTheDocument();
   });
 
-  it("loại xe mặc định: mã và loại bị khoá, có gợi ý; loại xe tự thêm đổi được loại", async () => {
+  it("loại xe mặc định: mã và loại bị khoá (không còn dòng giải thích 'Loại xe mặc định…')", async () => {
     renderDialog(apiVehicleType());
-    const kind = await screen.findByRole("combobox", { name: new RegExp(`^${L.field.kind}`) });
-    expect(kind).toBeDisabled();
+    const kind = await screen.findByRole("radiogroup", { name: new RegExp(`^${L.field.kind}`) });
+    expect(
+      within(kind)
+        .getAllByRole("radio")
+        .every((radio) => radio.hasAttribute("disabled")),
+    ).toBe(true);
     expect(field(L.field.code)).toBeDisabled();
-    expect(screen.getByText(L.form.presetLockedHint)).toBeInTheDocument();
+    expect(screen.queryByText(/Loại xe mặc định/)).not.toBeInTheDocument();
   });
 
   it("loại xe tự thêm: loại chọn được, chỉ mã bị khoá", async () => {
     renderDialog(apiCustomTruck());
-    const kind = await screen.findByRole("combobox", { name: new RegExp(`^${L.field.kind}`) });
-    expect(kind).toBeEnabled();
+    const kind = await screen.findByRole("radiogroup", { name: new RegExp(`^${L.field.kind}`) });
+    expect(
+      within(kind)
+        .getAllByRole("radio")
+        .every((radio) => radio.hasAttribute("disabled")),
+    ).toBe(false);
     expect(field(L.field.code)).toBeDisabled();
-    expect(screen.queryByText(L.form.presetLockedHint)).not.toBeInTheDocument();
   });
 
   it("khe góc quá lớn so với thùng: báo ngay ở ô khe góc và khoá nút Lưu; trống gửi 0", async () => {

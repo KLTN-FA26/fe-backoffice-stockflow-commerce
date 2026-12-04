@@ -8,43 +8,98 @@ import {
 import { UI_LABELS } from "@/constants";
 import { STOCK_ADJUSTMENT_STATUSES } from "@/constants/statuses";
 import { statusLabelVi } from "@/lib/status-map";
-import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
-import { ListToolbar } from "@/components/shared/ListToolbar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
+import type { ReactNode } from "react";
+import type { ListOption, ListSummaryItem } from "@/components/shared/ListToolbar";
+import type { InventoryColumnsState } from "../use-inventory-columns";
 import type { useInventoryListFilters } from "../use-list-filters";
 
 type ListState = ReturnType<typeof useInventoryListFilters>;
-type AdjustmentStatus = (typeof STOCK_ADJUSTMENT_STATUSES)[number];
-type MovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+type Mode = "adjustment" | "movement";
 
 const L = INVENTORY_LABELS;
-const ALL = "all";
 const STATUS_OPTIONS = STOCK_ADJUSTMENT_STATUSES.map((value) => ({
   value,
   label: statusLabelVi(value, "stock") ?? value,
 }));
+const TYPE_OPTIONS = STOCK_MOVEMENT_TYPES.map((value) => ({
+  value,
+  label: STOCK_MOVEMENT_LABELS[value],
+}));
+
+/** Lọc một giá trị (BE nhận MỘT trạng thái / loại) — trạng thái phiếu hoặc loại biến động tuỳ trang. */
+function facetOf(state: ListState, mode: Mode) {
+  const { filters, setFilters } = state;
+  return mode === "adjustment"
+    ? {
+        title: L.status,
+        options: STATUS_OPTIONS,
+        value: filters.status,
+        set: (value: string | null) =>
+          void setFilters({ status: STOCK_ADJUSTMENT_STATUSES.find((s) => s === value) ?? null }),
+      }
+    : {
+        title: L.movementType,
+        options: TYPE_OPTIONS,
+        value: filters.type,
+        set: (value: string | null) =>
+          void setFilters({ type: STOCK_MOVEMENT_TYPES.find((t) => t === value) ?? null }),
+      };
+}
 
 /**
- * Toolbar chuẩn Mode A cho hai trang kho: search chính = SKU, trạng thái qua nút Filter (phiếu
- * điều chỉnh), hàng facet nghiệp vụ dưới toolbar (vị trí, loại biến động). Bộ lọc vẫn trên URL.
+ * Nút lọc trên header bảng (backoffice-erp-ui A5) — cùng khoá URL với bảng "Bộ lọc". Vị trí khớp đúng mã ở cả nguồn lẫn
+ * đích của sổ kho nên gắn lên cả hai cột; ô tìm chính (SKU) không bị ghi đè.
+ */
+export function inventoryHeaderFilters(
+  state: ListState,
+  mode: Mode,
+): Partial<Record<string, ReactNode>> {
+  const facet = facetOf(state, mode);
+  const location = (
+    <ColumnFilterButton
+      label={L.location}
+      value={state.filters.location}
+      placeholder={L.locationFilter}
+      onChange={(location) => void state.setFilters({ location })}
+    />
+  );
+  const option = (
+    <HeaderOptionFilter
+      label={facet.title}
+      value={facet.value}
+      options={facet.options}
+      onChange={facet.set}
+      searchPlaceholder={L.optionSearch}
+      emptyLabel={L.optionEmpty}
+    />
+  );
+  return mode === "adjustment"
+    ? { location, status: option }
+    : { fromLocation: location, toLocation: location, type: option };
+}
+
+/**
+ * Toolbar hai trang kho (style Vercel, backoffice-erp-ui A2–A4): hàng tìm kiếm chỉ còn ô SKU; "Bộ lọc" + "Ẩn hiện cột"
+ * ở thanh cấu hình. Bộ lọc vẫn trên URL, cột đang hiện ở `usePageConfig`.
  */
 export function InventoryToolbar({
   state,
   mode,
-  actions,
+  columnOptions,
+  columns,
 }: {
   state: ListState;
-  mode: "adjustment" | "movement";
-  /** Nút của trang (tạo phiếu, link sang trang kho còn lại) — cuối toolbar. */
-  actions?: React.ReactNode;
+  mode: Mode;
+  columnOptions: ListOption<string>[];
+  columns: InventoryColumnsState;
 }) {
   const { filters } = state;
-  const status = filters.status;
-  const summary = [
+  const facet = facetOf(state, mode);
+  const facetLabel = facet.options.find((o) => o.value === facet.value)?.label;
+  const summary: ListSummaryItem[] = [
     {
       label: L.sku,
       value: filters.sku || UI_LABELS.common.notEntered,
@@ -57,96 +112,52 @@ export function InventoryToolbar({
       active: Boolean(filters.location),
       onClear: () => void state.setFilters({ location: "" }),
     },
-    mode === "adjustment"
-      ? {
-          label: L.status,
-          value: status ? (statusLabelVi(status, "stock") ?? status) : L.all,
-          active: Boolean(status),
-          onClear: () => void state.setFilters({ status: null }),
-        }
-      : {
-          label: L.movementType,
-          value: filters.type ? STOCK_MOVEMENT_LABELS[filters.type] : L.all,
-          active: Boolean(filters.type),
-          onClear: () => void state.setFilters({ type: null }),
-        },
+    {
+      label: facet.title,
+      value: facetLabel ?? facet.value ?? L.all,
+      active: facet.value !== null,
+      onClear: () => facet.set(null),
+    },
+    {
+      label: L.summaryColumns,
+      value: `${columns.visible.length}/${columnOptions.length}`,
+      active: columns.hasColumnConfig,
+      onClear: columns.reset,
+    },
   ];
 
   return (
-    <div>
-      <ListToolbar<AdjustmentStatus, string, string>
-        search={filters.sku}
-        onSearchChange={(sku) => void state.setFilters({ sku })}
-        searchPlaceholder={`${L.sku}…`}
-        {...(mode === "adjustment" && {
-          statusOptions: STATUS_OPTIONS,
-          selectedStatuses: status ? [status] : [],
-          // BE nhận MỘT trạng thái → chọn một, bấm lại để bỏ
-          onToggleStatus: (value: AdjustmentStatus) =>
-            void state.setFilters({ status: status === value ? null : value }),
-          onClearStatuses: () => void state.setFilters({ status: null }),
-          hasStatusFilter: Boolean(status),
-        })}
-        summaryItems={summary}
-        onResetAll={() => void state.reset()}
-        resetDisabled={!state.hasFilters}
-        actions={actions}
-        facets={
-          <>
-            <FacetField id={`${mode}-location`} label={L.location}>
-              <Input
-                id={`${mode}-location`}
-                value={filters.location}
-                onChange={(event) => void state.setFilters({ location: event.target.value })}
-                className={`${FORM_INPUT_CLASS} w-[13rem]`}
-              />
-            </FacetField>
-            {mode === "movement" && (
-              <FacetField id="movement-type" label={L.movementType}>
-                <Select
-                  value={filters.type ?? ALL}
-                  onValueChange={(value) =>
-                    void state.setFilters({
-                      type: value === ALL ? null : (value as MovementType),
-                    })
-                  }
-                >
-                  <SelectTrigger id="movement-type" className={`${FORM_SELECT_CLASS} w-[13rem]`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <TitledSelectContent title={L.movementType}>
-                    <SelectItem value={ALL}>{L.all}</SelectItem>
-                    {STOCK_MOVEMENT_TYPES.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {STOCK_MOVEMENT_LABELS[type]}
-                      </SelectItem>
-                    ))}
-                  </TitledSelectContent>
-                </Select>
-              </FacetField>
-            )}
-          </>
-        }
-      />
-    </div>
-  );
-}
-
-function FacetField({
-  id,
-  label,
-  children,
-}: {
-  id: string;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Label htmlFor={id} className="text-ink-secondary text-[0.8125rem]">
-        {label}
-      </Label>
-      {children}
-    </div>
+    <ListToolbar<string, string, string>
+      search={filters.sku}
+      onSearchChange={(sku) => void state.setFilters({ sku })}
+      searchPlaceholder={`${L.sku}…`}
+      filterPanel={
+        <ListFilterColumn
+          title={facet.title}
+          searchPlaceholder={L.optionSearch}
+          emptyText={L.optionEmpty}
+          options={facet.options}
+          isChecked={(value) => value === facet.value}
+          onSelect={(value) => facet.set(value === facet.value ? null : value)}
+        />
+      }
+      hasPanelFilter={facet.value !== null}
+      onClearPanelFilters={() => facet.set(null)}
+      columnOptions={columnOptions}
+      selectedColumns={columns.visible}
+      defaultColumns={columns.defaults}
+      lockedColumns={columns.locked}
+      visibleColumnCount={columns.visible.length}
+      onToggleColumn={columns.toggle}
+      onResetColumns={columns.reset}
+      hasColumnConfig={columns.hasColumnConfig}
+      summaryItems={summary}
+      onResetAll={() => {
+        void state.reset();
+        columns.reset();
+      }}
+      resetDisabled={!state.hasFilters && !columns.hasColumnConfig}
+      controlsIn="summary"
+    />
   );
 }

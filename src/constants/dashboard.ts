@@ -1,39 +1,30 @@
-import { INVENTORY_API } from "./inventory";
-import { INVENTORY_PERMISSIONS } from "./permissions";
-
 import type { OrderStatus } from "./statuses";
 
-// Wire contract: backend develop — mọi widget tổng quan đọc API thật có sẵn; không có API thì không
-// hiện ở chế độ nối BE (xem `MockDashboardPanels`).
+// Wire contract: backend develop — mọi widget tổng quan đọc API thật có sẵn; widget không có API BE thì không có trên
+// trang chủ (vòng kiểm 3, S4: các widget mẫu kho cũ — lấy / đóng gói / di chuyển, chuyển kho, QC, giao lẻ — đã gỡ).
 export const DASHBOARD_API = {
   orders: "/orders",
-  purchaseOrders: "/purchase-orders",
   receipts: "/goods-receipts",
-  transfers: "/inventory/transfer-orders",
   pickTasks: "/fulfillment/tasks",
-  alerts: INVENTORY_API.alerts,
-  alertSummary: "/inventory/alerts/summary",
 } as const;
 
 export const DASHBOARD_QUERY_KEYS = {
   count: "dashboard-count",
-  alertSummary: "dashboard-alert-summary",
-  alerts: "dashboard-alerts",
 } as const;
 
 // Đếm bằng `totalElements` của một trang cỡ 1 (BE `Pages`: size tối thiểu 1).
 export const DASHBOARD_LIMITS = {
   countPageSize: 1,
-  alertRows: 8,
 } as const;
 
 // Trạng thái BE (giá trị enum) mỗi chỉ số đếm — không dùng nhãn Title Case của FE.
 // OrderStatus.java: đơn đã đặt và chưa giao cho kho thực hiện, cộng đơn đang tạm giữ (ON_HOLD) —
-// đơn giữ cũng cần người xử lý (quyết định 20/10).
+// đơn giữ cũng cần người xử lý (quyết định 20/10). Soát luồng L10: IN_PRODUCTION là trạng thái cũ không đơn nào vào nữa;
+// đơn đã gửi đơn sản xuất nằm ở AWAITING_STOCK.
 export const DASHBOARD_ORDER_PENDING_STATUSES = [
   "PENDING_PAYMENT",
   "CONFIRMED",
-  "IN_PRODUCTION",
+  "AWAITING_STOCK",
   "READY_TO_FULFILL",
   "ON_HOLD",
 ] as const;
@@ -42,63 +33,110 @@ export const DASHBOARD_ORDER_PENDING_STATUSES = [
 export const DASHBOARD_ORDER_PENDING_FILTER = [
   "Pending Payment",
   "Confirmed",
-  "In Production",
+  "Awaiting Stock",
   "Ready to Fulfill",
   "On Hold",
 ] as const satisfies readonly OrderStatus[];
-// PurchaseOrder: chờ duyệt (docs 02).
-export const DASHBOARD_PO_PENDING_STATUSES = ["PENDING_APPROVAL"] as const;
-// GoodsReceiptStatus.java / docs 03 §5.1: còn đang xử lý (chưa CLOSED / CANCELLED).
+// GoodsReceiptStatus.java / docs 03 §5: còn đang xử lý (chưa CLOSED / CANCELLED). BE đã bỏ IN_QC (2b) — gửi mã
+// đó thì BE trả 400 khi bind enum.
 export const DASHBOARD_RECEIPT_PROCESSING_STATUSES = [
   "DRAFT",
   "PENDING_APPROVAL",
   "CONFIRMED",
-  "IN_QC",
   "IN_PUTAWAY",
 ] as const;
-// TransferStatus.java: hàng đã rời kho nguồn, kho đích chưa nhận đủ.
-export const DASHBOARD_TRANSFER_IN_TRANSIT_STATUSES = ["IN_TRANSIT", "PARTIALLY_RECEIVED"] as const;
 // PickStatus.java: task lấy hàng chưa xong. BE lọc `status` một giá trị mỗi lần → đếm từng trạng thái rồi cộng.
 export const DASHBOARD_PICK_OPEN_STATUSES = ["PENDING", "PICKING"] as const;
-// StockAlert.Status: cần người xử lý (chưa ACKNOWLEDGED / RESOLVED).
-export const DASHBOARD_ALERT_OPEN_STATUS = "OPEN";
-
-export const DASHBOARD_ALERT_KIND_LABELS: Record<string, string> = {
-  REORDER: "Đến điểm đặt hàng",
-  SAFETY: "Dưới tồn an toàn",
-  EXPIRING: "Sắp hết hạn",
-  EXPIRED: "Đã hết hạn",
-};
-
-export const DASHBOARD_ALERT_PERMISSION = INVENTORY_PERMISSIONS.alertRead;
-
 export const DASHBOARD_LABELS = {
-  title: "Tổng quan",
+  // Trang chủ back-office là danh sách việc của người đăng nhập (HOP-DONG-API-1 §E1, cùng nhãn menu `NAV_ITEM_LABELS.home`)
+  title: "Việc của bạn",
   subtitle: "Theo dõi vận hành kho, đơn hàng và tồn kho.",
   ordersPending: "Đơn chờ xử lý",
-  poPending: "PO chờ duyệt",
   receiptsProcessing: "Phiếu nhận đang xử lý",
-  picksOpen: "Task lấy hàng đang mở",
-  // Ngắn để vừa một dòng trong ô dải số liệu ở laptop (~150px)
-  transfersInTransit: "Chuyển kho trên đường",
-  alertsOpen: "Cảnh báo tồn kho",
+  picksOpen: "Nhiệm vụ lấy hàng đang mở",
   loading: "…",
   unavailable: "—",
   unavailableHint: "Không tải được",
   retry: "Thử lại",
   permissionsError: "Không tải được quyền truy cập nên chưa hiện được số liệu.",
-  alertsTitle: "Cảnh báo tồn kho",
-  alertsEmptyTitle: "Không có cảnh báo cần xử lý",
-  alertsEmptyDescription: "Tồn kho đang trong ngưỡng cấu hình.",
-  alertsLoadError: "Không tải được cảnh báo tồn kho.",
-  alertKind: "Loại",
-  alertSku: "SKU",
-  alertWarehouse: "Kho",
-  alertAllWarehouses: "Toàn hệ thống",
-  alertObserved: "Hiện có",
-  alertThreshold: "Ngưỡng",
-  alertLot: "Lô",
-  alertExpiry: "Hạn dùng",
-  alertOpenedAt: "Phát sinh",
-  alertsMore: "Chỉ hiện các cảnh báo mới nhất.",
 } as const;
+
+/**
+ * Bảng điều khiển theo vai trò (L-12): ô "việc của bạn" của Sale và Kế toán, đọc API danh sách sẵn có. Mỗi ô gate theo
+ * quyền của chính endpoint (+ quyền xác định vai trò nếu cần) — không bịa số khi thiếu API.
+ */
+export const ROLE_DASHBOARD_API = {
+  projectQuoteRequests: "/design-project-quote-requests",
+  quotes: "/quotes",
+  installments: "/installments",
+  creditHolds: "/orders/credit-holds",
+} as const;
+
+export const ROLE_DASHBOARD_LIMITS = {
+  /** "Sắp hết hạn" = hiệu lực còn ≤ chừng này ngày (L-12). */
+  expiringWithinDays: 3,
+} as const;
+
+export const ROLE_DASHBOARD_LABELS = {
+  title: "Việc của bạn",
+  newQuoteRequests: "Yêu cầu báo giá mới",
+  expiringQuotes: "Báo giá sắp hết hạn (≤ 3 ngày)",
+  unreadChats: "Tin chat chưa đọc",
+  installmentsOwing: "Đợt đến hạn chưa thu",
+  installmentsOverdue: "Đợt quá hạn",
+  creditHolds: "Đơn chờ duyệt công nợ",
+} as const;
+
+/**
+ * Trang "Việc của bạn" theo hồ sơ công việc (HOP-DONG-API-1 §E2): mỗi hàng việc là MỘT lệnh đếm BE (`page=0&size=1` →
+ * `totalElements`, hoặc trường có tên) với đúng bộ tham số mà danh sách nó mở gửi lên BE.
+ */
+export const WORK_QUEUE_API = {
+  chatConversations: "/chat/conversations",
+  leads: "/leads",
+  projectQuoteRequests: "/design-project-quote-requests",
+  quotes: "/quotes",
+  salesContracts: "/sales-contracts",
+  productionProgress: "/production-progress",
+  cancellationRequests: "/orders/cancellation-requests",
+  deliveryFailureCount: "/orders/delivery-failures/count",
+  returns: "/returns",
+  installments: "/installments",
+  einvoices: "/einvoices",
+  products: "/products",
+  customers: "/customers",
+  ownerChangeRequests: "/sales-owner-change-requests",
+  bankTransactions: "/bank-transactions",
+  contractCreditReviews: "/orders/contract-credit-reviews",
+  creditHolds: "/orders/credit-holds",
+  creditRequests: "/credit-requests",
+  paymentScheduleQueue: "/customers/payment-schedules",
+  refunds: "/refunds",
+  // Kho và sản xuất (bố cục "Tất cả chức năng" của người không quản trị) — chỉ danh sách có màn lọc đúng tham số
+  goodsReceipts: "/goods-receipts",
+  returnReceipts: "/goods-receipts/returns",
+  stockAdjustments: "/inventory/adjustments",
+  shipments: "/fulfillment/shipments",
+  loads: "/fulfillment/loads",
+  productionOrders: "/production-orders",
+  designReviewRounds: "/design-review-rounds",
+  /** Soát luồng L5: đợt giao thiếu hàng chưa có đơn sản xuất phủ (`total`, `awaitingShippingWarehouse`). */
+  shortBatches: "/production-schedule/short-batches",
+  /** Soát luồng L7: đợt giao giữ đủ thùng, kho xuất kho được ngay (`total`). */
+  releasableBatches: "/orders/releasable-batches",
+  /** Soát luồng L4 (BE-API): danh sách đơn — hàng "Đơn đã xác nhận, cần chọn kho xuất" của Sale. */
+  orders: "/orders",
+} as const;
+
+/** Trang chủ quản trị: đếm người dùng theo trạng thái (trang cỡ 1) và số vai trò (danh sách không phân trang). */
+export const ADMIN_HOME_API = {
+  users: "/identity/users",
+  roles: "/identity/roles",
+} as const;
+
+export const WORK_QUEUE_LIMITS = {
+  /** "Sắp hết hạn" = hiệu lực còn ≤ chừng này ngày (KE-HOACH §2.3, ghi rõ trên nhãn hàng). */
+  expiringWithinDays: 3,
+} as const;
+
+export { ADMIN_HOME_LABELS, WORK_QUEUE_LABELS } from "./labels-work-queue";

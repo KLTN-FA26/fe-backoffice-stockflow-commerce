@@ -1,182 +1,154 @@
 "use client";
 
-import Link from "next/link";
-import { Controller } from "react-hook-form";
-import { ArrowLeft, LoaderCircle, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-import { ADMIN_ROUTES, PAYMENT_TERM_LABELS } from "@/constants";
-import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { Card } from "@/components/shared/Card";
-import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT } from "@/constants/numbers";
 
-import { QuoteLineEditor } from "./form/QuoteLineEditor";
-import { EMPTY_LINE, useQuoteForm } from "./form/useQuoteForm";
+import { useCan } from "@/lib/auth";
 
-import type { Quote } from "@/features/quote/types";
+import { useCustomerSkus } from "@/features/quote/queries";
+import { useQuoteFromRequest } from "@/features/quote/source-request";
 
-/** Tạo / sửa báo giá nháp. Giá cuối cùng do BE tính; FE chỉ xem trước. */
+import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
+
+import { MergeAskNotices } from "./amendment/MergeAskNotices";
+import { supplementEditorProps } from "./amendment/supplement-editor";
+import { useSupplementLines } from "./amendment/useSupplementLines";
+import { RevisionNotice } from "./detail/QuoteNotices";
+import { QuoteFormBar } from "./form/QuoteFormBar";
+import { QuoteGeneralFields, QuoteTermsField } from "./form/QuoteGeneralFields";
+import { QuoteLinesEditor } from "./form/QuoteLinesEditor";
+import { QuoteStaleNotice } from "./form/QuoteStaleNotice";
+import { QuoteSummaryPanel, useLineVerdicts } from "./form/QuoteSummaryPanel";
+import { useQuoteForm } from "./form/useQuoteForm";
+import { FormSendReadiness } from "./freight/FormSendReadiness";
+import { QuoteFreightSections } from "./freight/QuoteFreightSections";
+
+import type { CustomerSku, Quote } from "@/features/quote/types";
+import type { QuickQuote } from "@/lib/domain/quick-quote";
+
+/**
+ * Tạo / sửa báo giá theo thùng (GIAO-DIEN §1.2): khách, giao hàng, dòng hàng, phí và điều khoản. Lưu / Lưu và
+ * gửi ở thanh dưới dính (`FormBottomBar`, loại trang Form của mode A). Giá cuối cùng do BE tính; FE chỉ xem trước.
+ */
 export function QuoteForm({
   quote,
   initialCustomerId,
+  initialQuickQuote,
 }: {
   quote?: Quote;
   initialCustomerId?: string;
+  initialQuickQuote?: QuickQuote;
 }) {
-  const q = useQuoteForm({ quote, initialCustomerId });
+  const router = useRouter();
+  const canSend = useCan(QUOTE_PERMISSIONS.update);
+  const q = useQuoteForm({ quote, initialCustomerId, initialQuickQuote });
   const { form } = q;
-  const { errors } = form.formState;
+  const skusQuery = useCustomerSkus(q.customerId || undefined);
+  // 14 BR-04: chỉ SKU riêng đang ACTIVE, thuộc dự án đã chọn (flow audit §2); giữ SKU đã có trên báo giá khi sửa.
+  const onQuote = new Set([
+    ...(quote?.lines.map((line) => line.sku) ?? []),
+    ...(quote?.supplement?.removals.map((line) => line.sku) ?? []),
+  ]);
+  const { scope } = q.projects;
+  const skus: CustomerSku[] = (skusQuery.data ?? []).filter(
+    (sku) =>
+      onQuote.has(sku.sku) ||
+      (sku.status === "ACTIVE" && (!scope || scope.has(sku.sku.toUpperCase()))),
+  );
+  const perCarton = new Map(quote?.lines.map((line) => [line.sku, line.unitsPerCarton]) ?? []);
+  // R5-4: cái/thùng của SKU riêng (khi BE trả) cho dòng chưa lưu; dòng đã lưu dùng số BE ghi trên dòng.
+  const unitsPerCartonOf = (sku: string) =>
+    perCarton.get(sku) ?? skus.find((option) => option.sku === sku)?.unitsPerCarton ?? null;
   const backHref = quote ? ADMIN_ROUTES.quotes.detail(quote.id) : ADMIN_ROUTES.quotes.list;
+  // Ngưỡng duyệt giá BE đã dùng cho bản nháp này; báo giá mới chưa có thì lấy mặc định của BE (chỉ để xem trước).
+  const threshold =
+    quote?.priceCheck?.thresholdPercent ??
+    quote?.priceReview?.thresholdPercent ??
+    QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT;
+  const rows = useLineVerdicts(form, q.customerId, skus, threshold);
+  // F2: dòng lấy từ yêu cầu báo giá của khách giữ SKU (UI-only; BE vẫn nhận đổi dòng).
+  const fromRequest = useQuoteFromRequest(quote);
+  const needsApproval = rows.some((row) => row.verdict === "needsApproval");
+  const locked = q.pending || q.stale || !!q.owner.blockedReason;
+  // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn, thêm SKU.
+  const supplement = useSupplementLines({ form, lines: q.lines, quote, unitsPerCartonOf });
 
   return (
-    <>
-      <PageHeader
-        title={quote ? `Sửa báo giá ${quote.quoteNumber}` : "Tạo báo giá"}
-        subtitle="Lưu thành nháp; gửi khách ở màn chi tiết sau khi kiểm tra giá từng dòng."
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href={backHref}>
-              <ArrowLeft className="size-3.5" /> Quay lại
-            </Link>
-          </Button>
-        }
-      />
-      <form
-        onSubmit={(event) => void q.submit(event)}
-        noValidate
-        className="max-w-5xl space-y-4 pb-16"
-      >
-        {q.formError && (
-          <div
-            role="alert"
-            className="border-danger/30 bg-danger/5 text-danger rounded-[var(--r-sm)] border px-4 py-3 text-[0.8125rem]"
-          >
-            {q.formError}
+    <div className="surface-soft surface-compact content-max">
+      <h1 className="sr-only">{quote ? `Sửa báo giá ${quote.quoteNumber}` : "Tạo báo giá"}</h1>
+      <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-4 pb-24">
+        {quote && <RevisionNotice quote={quote} />}
+        {quote && <MergeAskNotices quote={quote} />}
+        {q.stale && <QuoteStaleNotice onReload={q.reload} />}
+        <FormErrorNotice message={q.formError} />
+        {/* Hai cột chỉ từ 2xl: ở 1366 px bảng dòng hàng cần cả bề ngang, cột tóm tắt xuống dưới. */}
+        <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-4">
+            <QuoteGeneralFields
+              form={form}
+              customerLocked={!!quote}
+              quote={quote}
+              projects={q.projects.state}
+            />
+            <QuoteLinesEditor
+              form={form}
+              lines={q.lines}
+              quote={quote}
+              customerId={q.customerId}
+              skus={skus}
+              skusState={{
+                pending: skusQuery.isPending,
+                error: skusQuery.isError,
+                fetching: skusQuery.isFetching,
+                retry: () => void skusQuery.refetch(),
+              }}
+              unitsPerCartonOf={unitsPerCartonOf}
+              skuLocked={fromRequest}
+              thresholdPercent={threshold}
+              supplement={supplementEditorProps(supplement)}
+            />
+            {q.customerId && (
+              <section aria-label={QUOTE_FORM_LABELS.sections.freight} className="space-y-4">
+                <QuoteFreightSections form={form} quote={quote} budget={q.budget} />
+              </section>
+            )}
+            <QuoteTermsField form={form} />
           </div>
-        )}
-        <Card className="grid gap-4 md:grid-cols-2">
-          <Controller
-            control={form.control}
-            name="customerId"
-            render={({ field }) => (
-              <CustomerPicker
-                idPrefix="quote"
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.customerId?.message}
-                locked={!!quote}
+          <aside
+            aria-label={QUOTE_FORM_LABELS.summary.region}
+            className="space-y-3 2xl:sticky 2xl:top-4"
+          >
+            <QuoteSummaryPanel
+              customerId={q.customerId}
+              quote={quote}
+              customerSkus={skus}
+              rows={rows}
+              thresholdPercent={threshold}
+            />
+            {canSend && q.customerId && (
+              <FormSendReadiness
+                form={form}
+                estimateReady={q.budget.estimateReady}
+                unmeasuredSkus={q.budget.unmeasuredSkus}
               />
             )}
-          />
-          <FormField
-            id="quote-term"
-            label="Điều khoản thanh toán"
-            required
-            error={errors.paymentTerm?.message}
-            hint={
-              q.customerId && q.credit.isError
-                ? "Không đọc được điều khoản của khách — BE sẽ kiểm tra khi lưu."
-                : "Chỉ các điều khoản đang được phép cho khách (BE kiểm lại khi gửi và khi khách chấp nhận)."
-            }
-          >
-            <select
-              {...form.register("paymentTerm")}
-              {...fieldA11y("quote-term", errors.paymentTerm?.message, true)}
-              className={`${FORM_INPUT_CLASS} border px-2`}
-            >
-              {(q.allowedTerms.length ? q.allowedTerms : (["PREPAID"] as const)).map((term) => (
-                <option key={term} value={term}>
-                  {PAYMENT_TERM_LABELS[term]}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          {q.paymentTerm === "DEPOSIT" && (
-            <FormField
-              id="quote-deposit"
-              label="Tỷ lệ cọc (%)"
-              error={errors.depositPercent?.message}
-              hint="Để trống = dùng tỷ lệ cọc đã thoả thuận trên hồ sơ khách."
-            >
-              <Input
-                {...form.register("depositPercent")}
-                {...fieldA11y("quote-deposit", errors.depositPercent?.message, true)}
-                inputMode="decimal"
-                className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
-              />
-            </FormField>
-          )}
-          <FormField
-            id="quote-valid"
-            label="Hiệu lực đến hết ngày"
-            required
-            error={errors.validUntil?.message}
-          >
-            <Input
-              type="date"
-              {...form.register("validUntil")}
-              {...fieldA11y("quote-valid", errors.validUntil?.message)}
-              className={FORM_INPUT_CLASS}
-            />
-          </FormField>
-          <FormField
-            id="quote-terms"
-            label="Điều khoản khác"
-            error={errors.terms?.message}
-            className="md:col-span-2"
-          >
-            <Textarea
-              {...form.register("terms")}
-              {...fieldA11y("quote-terms", errors.terms?.message)}
-              rows={3}
-            />
-          </FormField>
-        </Card>
-
-        {q.customerId ? (
-          q.lines.fields.map((field, index) => (
-            <QuoteLineEditor
-              key={field.id}
-              form={form}
-              index={index}
-              customerId={q.customerId}
-              blankUnits={
-                q.units.get(
-                  (form.getValues(`lines.${index}.blankSku`) ?? "").trim().toUpperCase(),
-                ) ?? 0
-              }
-              canRemove={q.lines.fields.length > 1}
-              onRemove={() => q.lines.remove(index)}
-            />
-          ))
-        ) : (
-          <p className="text-ink-tertiary text-[0.8125rem]">
-            Chọn khách hàng trước để thêm dòng báo giá.
-          </p>
-        )}
-        {errors.lines?.root?.message && (
-          <p className="text-danger text-xs">{errors.lines.root.message}</p>
-        )}
-
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!q.customerId || q.lines.fields.length >= 50}
-            onClick={() => q.lines.append(EMPTY_LINE)}
-          >
-            <Plus className="size-3.5" /> Thêm dòng
-          </Button>
-          <Button type="submit" disabled={q.pending}>
-            {q.pending && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-            {quote ? "Lưu báo giá" : "Lưu nháp"}
-          </Button>
+          </aside>
         </div>
+        <QuoteFormBar
+          editing={!!quote}
+          dirty={form.formState.isDirty}
+          canSend={canSend}
+          locked={locked}
+          pending={q.pending}
+          needsApproval={needsApproval}
+          owner={q.owner}
+          onDiscard={() => router.push(backHref)}
+          onSubmitAndSend={() => void q.submitAndSend()}
+        />
       </form>
-    </>
+    </div>
   );
 }

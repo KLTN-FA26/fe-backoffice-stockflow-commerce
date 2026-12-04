@@ -1,5 +1,5 @@
 /**
- * Shipping — mutations lô giao: chọn hãng, ghi nhận kết quả giao. Response là lô mới nhất → ghi vào
+ * Shipping — mutations lô giao: ghi nhận và sửa tay kết quả giao. Response là lô mới nhất → ghi vào
  * cache chi tiết; danh sách lô, chuyến (trạng thái lô trên chuyến) và đơn hàng (BR-05) được tải lại.
  */
 
@@ -7,16 +7,20 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { TOAST_MESSAGES } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
-import { toast } from "@/components/shared/Toast";
 
-import { assignCarrier, recordDeliveryOutcome } from "./shipment-api";
-import { isStaleLoadError, shippingErrorMessage } from "./errors";
+import { correctDeliveryOutcome, recordDeliveryOutcome } from "./shipment-api";
+import { isStaleLoadError } from "./errors";
 import { loadKeys, shipmentKeys } from "./queries";
 
-import type { AssignCarrierInput, RecordOutcomeInput, Shipment } from "./types";
+import type { CorrectOutcomeInput } from "./correction-schemas";
+import type { RecordOutcomeInput, Shipment } from "./types";
 
 /** = `orderKeys.all` của features/order — khai báo lại để không import chéo feature. */
 const ORDER_ROOT_KEY = ["orders"] as const;
+/** = `einvoiceKeys.all` / `installmentKeys.all` — ghi nhận / sửa kết quả giao đổi hoá đơn nháp và hạn các đợt sau giao (docs 09 §4.3). */
+const EINVOICE_ROOT_KEY = ["einvoices"] as const;
+const INSTALLMENT_ROOT_KEY = ["payment-installments"] as const;
+const DELIVERY_FOLLOWERS = [ORDER_ROOT_KEY, EINVOICE_ROOT_KEY, INSTALLMENT_ROOT_KEY] as const;
 const T = TOAST_MESSAGES.shipping;
 
 function withShipmentCache<TInput extends { shipmentId: string }>(
@@ -45,21 +49,21 @@ function withShipmentCache<TInput extends { shipmentId: string }>(
   };
 }
 
-export const useAssignCarrier = withShipmentCache(
-  createMutation<AssignCarrierInput, Shipment>(assignCarrier, {
-    invalidate: [[...shipmentKeys.all, "list"]],
+export const useRecordDeliveryOutcome = withShipmentCache(
+  createMutation<RecordOutcomeInput, Shipment>(recordDeliveryOutcome, {
+    invalidate: [shipmentKeys.all, loadKeys.all, ...DELIVERY_FOLLOWERS],
+    successMessage: T.outcomeRecorded,
+    // Dialog kết quả giao hiện lỗi inline
     showErrorToast: false,
-    onSuccess: (shipment) =>
-      toast.success(shipment.shipment.carrierId ? T.carrierSaved : T.carrierCleared),
-    onError: (error) => toast.error(shippingErrorMessage(error)),
   }),
 );
 
-export const useRecordDeliveryOutcome = withShipmentCache(
-  createMutation<RecordOutcomeInput, Shipment>(recordDeliveryOutcome, {
-    invalidate: [shipmentKeys.all, loadKeys.all, ORDER_ROOT_KEY],
-    successMessage: T.outcomeRecorded,
-    // Dialog kết quả giao hiện lỗi inline
+/** Sửa tay kết quả giao: đơn đi theo, hoá đơn nháp của lô cũng đổi nên tải lại cả đơn. */
+export const useCorrectDeliveryOutcome = withShipmentCache(
+  createMutation<CorrectOutcomeInput, Shipment>(correctDeliveryOutcome, {
+    invalidate: [shipmentKeys.all, loadKeys.all, ...DELIVERY_FOLLOWERS],
+    successMessage: T.outcomeCorrected,
+    // Dialog sửa hiện lỗi inline
     showErrorToast: false,
   }),
 );

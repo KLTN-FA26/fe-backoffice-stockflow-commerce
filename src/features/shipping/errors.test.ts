@@ -5,7 +5,6 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   handoverRefusalOf,
-  reprintLabelHref,
   isScanQueueFatal,
   isStaleLoadError,
   isTransientError,
@@ -26,7 +25,7 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
     }
   });
 
-  it("phủ các mã BE của PR #137 mà màn xử lý", () => {
+  it("phủ các mã BE mà màn quét / bàn giao / đặt xe / mã vận đơn xử lý", () => {
     const required = [
       "HANDOVER_NOT_SIGNED",
       "LOAD_NOT_FOUND",
@@ -34,36 +33,79 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
       "PACKAGE_NOT_IN_LOAD",
       "PACKAGE_ALREADY_LOADED",
       "PACKAGE_NOT_READY",
-      "PACKAGE_OTHER_CARRIER",
+      "PACKAGE_UNLOAD_PENDING",
       "LOAD_NOT_FULLY_LOADED",
       "LOAD_EMPTY",
-      "LABEL_OUTDATED",
       "OPTIMISTIC_LOCK",
       "INVALID_LOAD_TRANSITION",
+      "INVALID_LOAD_PLAN_TRANSITION",
+      "LOAD_UNLOAD_PENDING",
+      "LOAD_HANDOVER_BLOCKED",
+      "LOAD_WAYBILL_MISSING",
+      "LOAD_DRIVER_MISSING",
+      "WAYBILL_DUPLICATE",
+      "WAYBILL_IMPORT_INVALID_FILE",
+      "CARRIER_CODE_EXISTS",
+      // Mốc hành trình (BE #569, docs 09 §4.5)
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
       "ORDER_BALANCE_NOT_PAID",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CANCELLED",
+      // Ghi tay kết quả giao: thời điểm giao + sửa tay (docs 09 §4.3 bước 2, 5)
+      "SHIPMENT_DELIVERY_TIME_IN_FUTURE",
+      "SHIPMENT_DELIVERY_TIME_BEFORE_HANDOVER",
+      // WF-05 audit r2 M-8: giao lại sau lần giao thất bại, thời điểm trước lần thất bại
+      "SHIPMENT_DELIVERY_TIME_BEFORE_FAILURE",
+      "ORDER_DELIVERY_NOT_CORRECTABLE",
       "SHIPMENT_STATE_CONFLICT",
-      "SHIPMENT_ON_ANOTHER_LOAD",
-      "LOAD_SCAN_ID_CONFLICT",
-      "CARRIER_INACTIVE",
-      "ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED",
     ];
-    for (const code of required) expect(SHIPPING_ERROR_MESSAGES).toHaveProperty(code);
+    for (const code of required) {
+      expect(SHIPPING_ERROR_MESSAGES).toHaveProperty(code);
+      // Câu tiếng Việt thật, không rơi vào câu chung và không lộ message tiếng Anh của BE
+      const message = shippingErrorMessage(err(code));
+      expect(message).not.toBe(SHIPPING_ERROR_MESSAGES.generic);
+      expect(message).not.toBe("en");
+    }
+  });
+
+  it("mã của chuyến gửi kiện / lệnh chuyển kho đã bỏ → coi như mã lạ (câu chung)", () => {
+    for (const code of ["LABEL_OUTDATED", "PACKAGE_OTHER_CARRIER", "TRANSFER_NOT_PACKED"]) {
+      expect(SHIPPING_ERROR_MESSAGES).not.toHaveProperty(code);
+      expect(shippingErrorMessage(err(code))).toBe(SHIPPING_ERROR_MESSAGES.generic);
+    }
   });
 
   it("BE nêu tên lô → câu có tiền tố 'Lô <mã>'", () => {
-    const message = shippingErrorMessage(err("LABEL_OUTDATED", 409, { shipmentCode: "SO-1-S2" }));
-    expect(message).toBe(`Lô SO-1-S2: ${SHIPPING_ERROR_MESSAGES.LABEL_OUTDATED}`);
+    const message = shippingErrorMessage(
+      err("ORDER_BALANCE_NOT_PAID", 409, { shipmentCode: "SO-1-S2" }),
+    );
+    expect(message).toBe(`Lô SO-1-S2: ${SHIPPING_ERROR_MESSAGES.ORDER_BALANCE_NOT_PAID}`);
   });
 
-  it("mã chưa biết nhưng BE nêu tên lô (đơn huỷ, lô xung đột, vượt số lượng…) → vẫn 'Lô X' + lý do chung", () => {
-    for (const code of [
-      "ORDER_CANCELLED",
-      "ORDER_SHIPMENT_CONFLICT",
-      "ORDER_SHIPMENT_QUANTITY_EXCEEDED",
-    ]) {
+  it("mã chưa biết nhưng BE nêu tên lô (lô xung đột, vượt số lượng…) → vẫn 'Lô X' + lý do chung", () => {
+    for (const code of ["ORDER_SHIPMENT_CONFLICT", "ORDER_SHIPMENT_QUANTITY_EXCEEDED"]) {
       expect(shippingErrorMessage(err(code, 409, { shipmentCode: "SO-9-S1" }))).toBe(
         `Lô SO-9-S1: ${SHIPPING_ERROR_MESSAGES.shipmentRefused}`,
       );
+    }
+  });
+
+  it("BE #569: mã lỗi mốc hành trình có câu tiếng Việt và làm chuyến cũ tải lại; mã tích hợp hãng đã bỏ không còn câu riêng", () => {
+    for (const code of [
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
+    ]) {
+      expect(shippingErrorMessage(err(code))).not.toBe(SHIPPING_ERROR_MESSAGES.generic);
+      expect(isStaleLoadError(err(code))).toBe(true);
+    }
+    for (const code of [
+      "CARRIER_BOOKING_FAILED",
+      "CARRIER_CANCEL_REFUSED",
+      "CARRIER_BOOKS_THROUGH_API",
+      "FREIGHT_OVERRUN_APPROVAL_REQUIRED",
+    ]) {
+      expect(shippingErrorMessage(err(code))).toBe(SHIPPING_ERROR_MESSAGES.generic);
     }
   });
 
@@ -82,10 +124,19 @@ describe("phân loại lỗi", () => {
       "LOAD_NOT_FULLY_LOADED",
       "SHIPMENT_ON_ANOTHER_LOAD",
       "PACKAGE_NOT_READY",
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
+      "LOAD_DRIVER_MISSING",
     ]) {
       expect(isStaleLoadError(err(code))).toBe(true);
     }
-    for (const code of ["PACKAGE_NOT_IN_LOAD", "HANDOVER_NOT_SIGNED", "LABEL_OUTDATED"]) {
+    for (const code of [
+      "PACKAGE_NOT_IN_LOAD",
+      "HANDOVER_NOT_SIGNED",
+      "LOAD_HANDOVER_BLOCKED",
+      "LOAD_WAYBILL_MISSING",
+      "WAYBILL_DUPLICATE",
+    ]) {
       expect(isStaleLoadError(err(code))).toBe(false);
     }
     expect(isStaleLoadError(new Error("x"))).toBe(false);
@@ -108,48 +159,40 @@ describe("phân loại lỗi", () => {
 });
 
 describe("handoverRefusalOf — lô chặn bàn giao", () => {
-  it("chưa thanh toán / đang giữ / nhãn lệch có tên lô → dữ liệu để đánh dấu lô; nhãn lệch mở lối in lại", () => {
-    const label = handoverRefusalOf(err("LABEL_OUTDATED", 409, { shipmentCode: "SO-1-S1" }));
-    expect(label).toMatchObject({
-      code: "LABEL_OUTDATED",
+  it("chưa thanh toán / đang giữ có tên lô → dữ liệu để đánh dấu lô, kèm câu có tiền tố 'Lô'", () => {
+    const unpaid = handoverRefusalOf(
+      err("ORDER_BALANCE_NOT_PAID", 409, { shipmentCode: "SO-1-S1" }),
+    );
+    expect(unpaid).toEqual({
+      code: "ORDER_BALANCE_NOT_PAID",
       shipmentCode: "SO-1-S1",
-      reprintLabel: true,
+      message: `Lô SO-1-S1: ${SHIPPING_ERROR_MESSAGES.ORDER_BALANCE_NOT_PAID}`,
     });
-    expect(label?.message).toContain("SO-1-S1");
-    expect(
-      handoverRefusalOf(err("ORDER_BALANCE_NOT_PAID", 409, { shipmentCode: "S" }))?.reprintLabel,
-    ).toBe(false);
     expect(
       handoverRefusalOf(err("ORDER_INVALID_TRANSITION", 409, { shipmentCode: "S" })),
     ).toBeDefined();
   });
 
-  it("mã chưa biết có tên lô → vẫn đánh dấu lô với lý do chung, không mở lối in nhãn", () => {
+  it("không còn cờ in lại nhãn (COD đã bỏ)", () => {
     const refusal = handoverRefusalOf(err("ORDER_CANCELLED", 409, { shipmentCode: "SO-9-S1" }));
-    expect(refusal).toMatchObject({
-      code: "ORDER_CANCELLED",
-      shipmentCode: "SO-9-S1",
-      reprintLabel: false,
-    });
-    expect(refusal?.message).toBe(`Lô SO-9-S1: ${SHIPPING_ERROR_MESSAGES.shipmentRefused}`);
+    expect(refusal).not.toHaveProperty("reprintLabel");
+    expect(refusal?.message).toBe(`Lô SO-9-S1: ${SHIPPING_ERROR_MESSAGES.ORDER_CANCELLED}`);
+  });
+
+  it("mã chưa biết có tên lô → vẫn đánh dấu lô với lý do chung", () => {
+    const refusal = handoverRefusalOf(err("ORDER_SHIPMENT_CONFLICT", 409, { shipmentCode: "S9" }));
+    expect(refusal?.message).toBe(`Lô S9: ${SHIPPING_ERROR_MESSAGES.shipmentRefused}`);
   });
 
   it("không nêu tên lô hoặc lỗi khác → không đánh dấu lô nào", () => {
-    expect(handoverRefusalOf(err("LABEL_OUTDATED"))).toBeUndefined();
+    expect(handoverRefusalOf(err("ORDER_BALANCE_NOT_PAID"))).toBeUndefined();
     expect(handoverRefusalOf(err("OPTIMISTIC_LOCK"))).toBeUndefined();
+    expect(handoverRefusalOf(new Error("x"))).toBeUndefined();
     expect(shipmentCodeOf(new Error("x"))).toBeUndefined();
   });
 });
 
-describe("reprintLabelHref", () => {
-  it("có taskId → thẳng trạm đóng gói của task; chưa có → danh sách task", () => {
-    expect(reprintLabelHref("task-1")).toBe("/admin/packing/task-1");
-    expect(reprintLabelHref(undefined)).toBe("/admin/picking");
-    expect(reprintLabelHref(null)).toBe("/admin/picking");
-  });
-});
-
-describe("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED (BE PR #150) — mở chuyến, thêm lô, bàn giao", () => {
+describe("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED (BE PR #150) — bàn giao", () => {
   it("câu tiếng Việt: nhờ Sale bật giao một phần trên đơn", () => {
     expect(shippingErrorMessage(err("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED"))).toBe(
       SHIPPING_ERROR_MESSAGES.ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED,
@@ -167,32 +210,11 @@ describe("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED (BE PR #150) — mở chuyến, th�
     expect(handoverRefusalOf(error)).toMatchObject({
       code: "ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED",
       shipmentCode: "SO-1-S2",
-      reprintLabel: false,
     });
   });
 });
 
-describe("chuyến nguyên xe (BE PR #162)", () => {
-  it("phủ các mã mới của đặt xe / bắt đầu xếp / dỡ kiện / bàn giao theo xe", () => {
-    for (const code of [
-      "LOAD_UNLOAD_PENDING",
-      "LOAD_MANAGED_BY_PLAN",
-      "INVALID_LOAD_PLAN_TRANSITION",
-      "ORDER_NOT_CANCELLABLE",
-      "CARRIER_NOT_FOUND",
-      "CARRIER_INACTIVE",
-      "SHIPMENT_OTHER_CARRIER",
-      "PACKAGE_REQUIRES_LOAD_PLAN",
-      "ORDER_BALANCE_NOT_PAID",
-      "ORDER_INVALID_TRANSITION",
-      "ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED",
-    ]) {
-      expect(SHIPPING_ERROR_MESSAGES).toHaveProperty(code);
-      // Câu tiếng Việt thật, không rơi vào câu chung
-      expect(shippingErrorMessage(err(code))).not.toBe(SHIPPING_ERROR_MESSAGES.generic);
-    }
-  });
-
+describe("chuyến là một xe của kế hoạch", () => {
   it("quét kiện của xe khác: câu nêu số xe và mã chuyến của xe đúng", () => {
     const error = err("PACKAGE_NOT_IN_LOAD", 409, { vehicleSeq: "2", loadCode: "LD-F002" });
     expect(wrongVehicleOf(error)).toEqual({ seq: "2", loadCode: "LD-F002" });
@@ -232,30 +254,58 @@ describe("chuyến nguyên xe (BE PR #162)", () => {
     expect(isStaleLoadError(err("LOAD_UNLOAD_PENDING"))).toBe(true);
     expect(isStaleLoadError(err("INVALID_LOAD_PLAN_TRANSITION"))).toBe(true);
     expect(handoverRefusalOf(err("LOAD_UNLOAD_PENDING"))).toBeUndefined();
-    expect(isStaleLoadError(err("LOAD_MANAGED_BY_PLAN"))).toBe(false);
-  });
-
-  it("ORDER_NOT_CANCELLABLE khi bàn giao có tên lô → 'Lô X: …'", () => {
-    expect(
-      shippingErrorMessage(err("ORDER_NOT_CANCELLABLE", 409, { shipmentCode: "SO-1-S1" })),
-    ).toBe(`Lô SO-1-S1: ${SHIPPING_ERROR_MESSAGES.ORDER_NOT_CANCELLABLE}`);
   });
 });
 
-describe("mã của BE PR #164 ở bàn giao xe chở lệnh chuyển kho", () => {
-  it.each(["TRANSFER_NOT_PACKED", "RESERVATION_NOT_ACTIVE", "STOCK_CARTON_NOT_SHIPPABLE"] as const)(
-    "%s → câu tiếng Việt riêng, không lộ tiếng Anh, không phải câu chung",
-    (code) => {
-      const message = shippingErrorMessage(err(code));
-      expect(message).toBe(SHIPPING_ERROR_MESSAGES[code]);
-      expect(message).not.toBe(SHIPPING_ERROR_MESSAGES.generic);
-      expect(message).not.toBe("en");
-    },
-  );
+describe("WF-05 G1 — recording an outcome on a shipment closed as lost", () => {
+  it("ORDER_SHIPMENT_INVALID_TRANSITION has its Vietnamese sentence", () => {
+    expect(SHIPPING_ERROR_MESSAGES.ORDER_SHIPMENT_INVALID_TRANSITION).toMatch(/đóng phần thất lạc/);
+  });
+});
 
-  it("lệnh không còn đã đóng gói / phần giữ hàng đã nhả → dữ liệu chuyến đã cũ: tải lại; thùng không khớp thì không", () => {
-    expect(isStaleLoadError(err("TRANSFER_NOT_PACKED"))).toBe(true);
-    expect(isStaleLoadError(err("RESERVATION_NOT_ACTIVE"))).toBe(true);
-    expect(isStaleLoadError(err("STOCK_CARTON_NOT_SHIPPABLE"))).toBe(false);
+describe("mục 6 — lỗi nhãn vận chuyển khi xếp xe / bàn giao (SPEC 02/12 §1.2, §1.5)", () => {
+  const withDetails = (code: string, details: Record<string, unknown>) =>
+    new ApiError(409, code, "English", undefined, undefined, undefined, undefined, details);
+
+  it("LPN quét lên xe → 'Đây là mã LPN. Quét mã trên nhãn vận chuyển.'", () => {
+    expect(shippingErrorMessage(new ApiError(409, "LOAD_SCAN_NEEDS_SHIPPING_LABEL", "x"))).toBe(
+      "Đây là mã LPN. Quét mã trên nhãn vận chuyển.",
+    );
+  });
+
+  it("nhãn cũ, thùng nhãn kiểu cũ, thùng đã loại", () => {
+    expect(
+      shippingErrorMessage(withDetails("LABEL_VOIDED", { currentVersion: 3 }), "SO-1-C1-V2"),
+    ).toBe("Nhãn cũ (v2). Dùng nhãn mới v3, bóc nhãn cũ.");
+    // SPEC 04/12/2026: bộ chứng từ / bàn giao bị chặn khi còn thùng cần in lại nhãn — nêu số thùng khi BE gửi mã nhãn
+    expect(shippingErrorMessage(new ApiError(409, "LABEL_REPRINT_NEEDED", "x"))).toBe(
+      "Còn thùng cần in lại nhãn.",
+    );
+    expect(
+      shippingErrorMessage(withDetails("LABEL_REPRINT_NEEDED", { labelCodes: ["SO-1-C1-V2"] })),
+    ).toBe("Còn 1 thùng cần in lại nhãn: SO-1-C1-V2");
+    expect(shippingErrorMessage(new ApiError(409, "LABEL_CARTON_REMOVED", "x"))).toBe(
+      "Nhãn của thùng đã loại.",
+    );
+  });
+
+  it("bàn giao: HANDOVER_LABEL_RESCAN_NEEDED nêu số thùng và danh sách mã nhãn", () => {
+    expect(
+      shippingErrorMessage(
+        withDetails("HANDOVER_LABEL_RESCAN_NEEDED", { labelCodes: ["SO-1-C1-V2", "SO-1-C2-V2"] }),
+      ),
+    ).toBe("Còn 2 thùng in lại nhãn chưa quét trên xe: SO-1-C1-V2, SO-1-C2-V2");
+  });
+
+  it("bộ chứng từ bàn giao + gỡ lô khỏi xe: câu tiếng Việt ngắn theo mã BE (SPEC §6.4)", () => {
+    const say = (code: string) => shippingErrorMessage(new ApiError(409, code, "x"));
+    expect(say("LOAD_PLATE_MISSING")).toBe("Thiếu biển số.");
+    expect(say("LOAD_WAYBILL_MISSING")).toBe("Thiếu mã vận đơn.");
+    expect(say("LOAD_DRIVER_MISSING")).toBe("Thiếu tên tài xế.");
+    expect(say("LOAD_DOCUMENTS_NOT_PRINTED")).toBe("Chưa in bộ chứng từ bàn giao.");
+    expect(say("LOAD_DOCUMENTS_OUTDATED")).toBe("Chuyến đã đổi sau lần in. In lại bộ chứng từ.");
+    expect(say("LOAD_DOCUMENTS_NOT_CONFIRMED")).toBe("Chưa tick đủ chứng từ.");
+    expect(say("LOAD_REMOVAL_SPLITS_SHIPMENT")).toMatch(/xe khác/);
+    expect(say("LOAD_PLAN_RELAYOUT_INCOMPLETE")).toMatch(/Sơ đồ tính lại/);
   });
 });

@@ -23,8 +23,8 @@ import {
 } from "./__fixtures__/order";
 import { approveCreditHold, getCreditPosition, rejectCreditHold } from "./action-api";
 import { STATUS_OPTIONS } from "./components/order-list/constants";
-import { releaseOrder } from "./delivery-mode-api";
 import { getOrderHistory } from "./history-api";
+import { releaseOrder } from "./release-api";
 import { orderDtoSchema } from "./schemas";
 
 import type { OrderStatus } from "./types";
@@ -110,6 +110,11 @@ describe("order API contract (BE OrderResponse)", () => {
         shippedQuantity: null,
         deliveredQuantity: null,
         cancelledQuantity: null,
+        // 4B-2: dòng không đặt theo thùng → BE bỏ hai field này
+        cartons: null,
+        unitsPerCarton: null,
+        designName: null,
+        cartonPrice: null,
       },
     ]);
     // BE non_null: field vòng đời vắng → null / mảng rỗng, không parse fail
@@ -125,8 +130,9 @@ describe("order API contract (BE OrderResponse)", () => {
     );
     expect(order.lines[0]?.isCustom).toBe(true);
     expect(order.paymentTerm).toBeNull();
-    expect(order.paymentStatus).toBeNull();
     expect(order.cancellation).toBeNull();
+    expect(order.settlementReadiness).toBeNull();
+    expect(order.refundedAt).toBeNull();
   });
 
   it("map field thanh toán / release / huỷ (SCRUM-423/427/460)", () => {
@@ -135,8 +141,6 @@ describe("order API contract (BE OrderResponse)", () => {
         ...beOrder,
         status: "CANCELLED",
         paymentTerm: "DEPOSIT",
-        paymentStatus: "PARTIALLY_PAID",
-        paidAmount: 100000,
         depositRequired: 105000,
         warehouseId: "8f8f8f8f-0000-4000-8000-000000000001",
         cancellation: { reasonCode: "CUSTOMER_REQUEST", retainedAmount: 0 },
@@ -144,8 +148,6 @@ describe("order API contract (BE OrderResponse)", () => {
     );
     expect(order).toMatchObject({
       paymentTerm: "DEPOSIT",
-      paymentStatus: "PARTIALLY_PAID",
-      paidAmount: 100000,
       depositRequired: 105000,
       depositReceivedAt: null,
       warehouseId: "8f8f8f8f-0000-4000-8000-000000000001",
@@ -242,7 +244,6 @@ describe("order API contract (BE OrderResponse)", () => {
       { holdReason: 1 },
       { deliveryFailureReason: false },
       { statusBeforeHold: 2 },
-      { paymentStatus: true },
       { paymentTerm: 1 },
       { shipments: [{ shipmentId: "s-1", status: 7 }] },
     ]) {
@@ -318,13 +319,62 @@ describe("order API — trạng thái BE mới FE chưa hỗ trợ (forward-comp
     expect(history[0]).toMatchObject({ actorName: null, reason: null });
   });
 
-  it("paymentStatus lạ → UNKNOWN; paymentTerm lạ → null (không thành lựa chọn mới)", async () => {
-    vi.spyOn(api, "get").mockResolvedValue({
-      data: { ...beOrder, paymentTerm: "INSTALLMENT", paymentStatus: "REFUNDED" },
-    });
+  it("paymentTerm lạ → null (không thành lựa chọn mới)", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: { ...beOrder, paymentTerm: "INSTALLMENT" } });
     const order = await getOrder(beOrder.orderId);
-    expect(order.paymentStatus).toBe("UNKNOWN");
     expect(order.paymentTerm).toBeNull();
+  });
+
+  it("WF-05 BO-08: field tiền BE đã bỏ (trạng thái TT, công nợ, COD) không còn trên model dù BE cũ gửi", () => {
+    const order = toOrder(
+      orderDtoSchema.parse({
+        ...beOrder,
+        paymentStatus: "PAID",
+        paidAmount: 100000,
+        paidInFullAt: "2026-09-08T00:00:00Z",
+        billedAmount: 100000,
+        amountDue: 0,
+        amountDueOnDelivery: 0,
+        shipments: [{ shipmentId: "s-1", status: "DELIVERED", amount: 1, codAmount: 1 }],
+      }),
+    );
+    for (const key of [
+      "paymentStatus",
+      "paidInFullAt",
+      "billedAmount",
+      "amountDue",
+      "amountDueOnDelivery",
+    ]) {
+      expect(order, key).not.toHaveProperty(key);
+    }
+    expect(order.shipments[0]).not.toHaveProperty("amount");
+    expect(order.shipments[0]).not.toHaveProperty("codAmount");
+  });
+
+  it("bo-17: đã thu / còn phải thu / quá hạn của các đợt — null (chưa có đợt) khác vắng (BE trước PR #497)", () => {
+    const withMoney = toOrder(
+      orderDtoSchema.parse({
+        ...beOrder,
+        paidAmount: 100000,
+        outstandingAmount: 250000,
+        overdueAmount: 50000,
+      }),
+    );
+    expect(withMoney).toMatchObject({
+      paidAmount: 100000,
+      outstandingAmount: 250000,
+      overdueAmount: 50000,
+    });
+    const noContract = toOrder(
+      orderDtoSchema.parse({
+        ...beOrder,
+        paidAmount: null,
+        outstandingAmount: null,
+        overdueAmount: null,
+      }),
+    );
+    expect(noContract.paidAmount).toBeNull();
+    expect(toOrder(orderDtoSchema.parse(beOrder)).paidAmount).toBeUndefined();
   });
 
   it("paymentTerm vắng key / null → model null; đã biết giữ nguyên", () => {
@@ -342,7 +392,7 @@ describe("order list filter — UNKNOWN chỉ để đọc, không bao giờ g�
     expect(STATUS_OPTIONS.map((option) => option.value)).toEqual([...ORDER_STATUSES]);
     // useOrderListState: useUrlFilters(FILTERABLE_STATUSES) — ?status=UNKNOWN bị nuqs bỏ
     expect(ORDER_STATUSES).not.toContain("UNKNOWN");
-    expect(ORDER_STATUSES).toHaveLength(19);
+    expect(ORDER_STATUSES).toHaveLength(21);
   });
 
   it("serializer bỏ UNKNOWN / mã cũ / chuỗi lạ lọt vào lúc chạy, giữ trạng thái đã biết", () => {
@@ -357,11 +407,13 @@ describe("order list filter — UNKNOWN chỉ để đọc, không bao giờ g�
     expect(buildOrderListQuery({ status: leaked }).getAll("status")).toEqual(["SHIPPED"]);
   });
 
-  it("mọi trạng thái đã biết serialize đúng 19 mã BE hiện hành (không phát bí danh IN_FULFILMENT / PAID)", () => {
+  it("mọi trạng thái đã biết serialize đúng 21 mã BE hiện hành (không phát bí danh IN_FULFILMENT / PAID)", () => {
     expect(buildOrderListQuery({ status: [...ORDER_STATUSES] }).getAll("status")).toEqual([
       "DRAFT",
+      "PENDING_CONTRACT",
       "PENDING_PAYMENT",
       "CONFIRMED",
+      "AWAITING_STOCK",
       "IN_PRODUCTION",
       "READY_TO_FULFILL",
       "PICKING",
@@ -398,9 +450,7 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
         deliveryFailureReason: "CUSTOMER_ABSENT",
         completedAt: "2026-09-16T02:00:00Z",
         closedAt: "2026-10-16T02:00:00Z",
-        billedAmount: 100000,
         effectiveTotal: 250000,
-        amountDue: 50000,
         amountDueBeforeHandover: 0,
         lines: [
           { ...beOrder.lines[0], shippedQuantity: 1, deliveredQuantity: 0, cancelledQuantity: 1 },
@@ -409,7 +459,6 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
           {
             shipmentId: "s-1",
             status: "HANDED_OVER",
-            amount: 175000,
             handedOverAt: "2026-09-08T02:00:00Z",
             lines: [{ lineId: beOrder.lines[0]?.lineId, quantity: 1 }],
           },
@@ -426,9 +475,7 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
       packedAt: "2026-09-08T01:00:00Z",
       deliveryFailureReason: "CUSTOMER_ABSENT",
       closedAt: "2026-10-16T02:00:00Z",
-      billedAmount: 100000,
       effectiveTotal: 250000,
-      amountDue: 50000,
       amountDueBeforeHandover: 0,
     });
     expect(order.lines[0]).toMatchObject({
@@ -439,8 +486,7 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
     expect(order.shipments).toHaveLength(2);
     expect(order.shipments[0]).toMatchObject({
       status: "HANDED_OVER",
-      billedAmount: null,
-      amount: 175000,
+      handedOverAt: "2026-09-08T02:00:00Z",
     });
     // Trạng thái lô lạ → UNKNOWN, lô không có `lines` → []
     expect(order.shipments[1]).toMatchObject({ status: "UNKNOWN", lines: [] });
@@ -466,22 +512,17 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
       {
         shipmentId: "6c5e0a10-1111-4222-8333-444455556666",
         status: "HANDED_OVER",
-        amount: 175000,
-        billedAmount: null,
         handedOverAt: "2026-09-08T02:00:00Z",
         outcomeAt: null,
         failureReason: null,
         lines: [{ lineId: "9f0e1d2c-aaaa-4bbb-8ccc-dddd00001111", quantity: 1 }],
-        codAmount: null,
+        lostClosable: null,
       },
     ]);
     // Mapper không tự tính tiền: số nào BE gửi thì giữ nguyên, vắng → null
     expect(order).toMatchObject({
       effectiveTotal: 350000,
-      amountDue: 100000,
       amountDueBeforeHandover: 0,
-      billedAmount: 0,
-      amountDueOnDelivery: null,
       packedAt: "2026-09-08T01:00:00Z",
     });
   });
@@ -491,7 +532,6 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
     expect(order).toMatchObject({
       status: "Cancelled",
       paymentTerm: "DEPOSIT",
-      paymentStatus: "PARTIALLY_PAID",
       depositReceivedAt: "2026-09-07T04:00:00Z",
       releasedAt: "2026-09-07T05:00:00Z",
       cancellation: {
@@ -507,16 +547,11 @@ describe("OrderResponse vòng đời + tiền (BE PR #133)", () => {
   });
 
   // Giá trị policy lạ → "UNKNOWN" ("Không rõ"), theo BE PR #150 của develop (PR #74 dựa vào để chặn FTL + COD)
-  it("đơn cọc thu khi giao (G2-3): balancePolicy + amountDueOnDelivery; giá trị policy lạ → UNKNOWN", () => {
+  it("đơn cọc thu khi giao (G2-3): balancePolicy; giá trị policy lạ → UNKNOWN", () => {
     const order = toOrder(
-      orderDtoSchema.parse({
-        ...beOrder,
-        paymentTerm: "DEPOSIT",
-        balancePolicy: "ON_DELIVERY",
-        amountDueOnDelivery: 245000,
-      }),
+      orderDtoSchema.parse({ ...beOrder, paymentTerm: "DEPOSIT", balancePolicy: "ON_DELIVERY" }),
     );
-    expect(order).toMatchObject({ balancePolicy: "ON_DELIVERY", amountDueOnDelivery: 245000 });
+    expect(order).toMatchObject({ balancePolicy: "ON_DELIVERY" });
     expect(
       toOrder(orderDtoSchema.parse({ ...beOrder, balancePolicy: "LATER" })).balancePolicy,
     ).toBe("UNKNOWN");
@@ -584,15 +619,16 @@ describe("GET /orders — danh sách trắng tham số (BE OrderController#list)
 describe("getCreditPosition — GET /orders/credit-position/{customerId}", () => {
   it("A. gọi đúng path với UUID khách, map field vắng → null", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValue({
-      data: { ...apiCreditPosition, depositPercent: undefined },
+      data: { ...apiCreditPosition, creditLimit: undefined, availableCredit: undefined },
     });
     const position = await getCreditPosition(apiCreditPosition.customerId);
     expect(get).toHaveBeenCalledWith(
       `/orders/credit-position/${apiCreditPosition.customerId}`,
       expect.anything(),
     );
-    expect(position.depositPercent).toBeNull();
-    expect(position.allowedTerms).toEqual(["PREPAID", "DEPOSIT", "CREDIT"]);
+    expect(position.creditLimit).toBeNull();
+    expect(position.availableCredit).toBeNull();
+    expect(position.oldestOverdueDueDate).toBeNull();
   });
 
   it("A. id khách không phải UUID (CUS-0007) → không bao giờ gọi BE", async () => {
@@ -615,7 +651,7 @@ describe("Idempotency-Key — chỉ thao tác ghi đơn, header riêng từng re
       { reasonCode: "OTHER", note: "x" },
     ],
     [
-      // Release của PR #74 (`delivery-mode-api.ts`) — cùng hợp đồng header
+      // Release của PR #74 (`release-api.ts`) — cùng hợp đồng header
       "release",
       () => releaseOrder({ id: ID, warehouseId: "W1", idempotencyKey: KEY }),
       `/orders/${ID}/release`,
@@ -629,9 +665,9 @@ describe("Idempotency-Key — chỉ thao tác ghi đơn, header riêng từng re
     ],
     [
       "từ chối công nợ",
-      () => rejectCreditHold({ id: ID, action: "CANCEL", note: "no", idempotencyKey: KEY }),
+      () => rejectCreditHold({ id: ID, note: "no", idempotencyKey: KEY }),
       `/orders/${ID}/credit-rejection`,
-      { action: "CANCEL", note: "no" },
+      { note: "no" },
     ],
   ])(
     "A/B/E. %s → đúng key trong header, body + path không đổi, key KHÔNG vào body",
@@ -786,5 +822,85 @@ describe("thao tác trạng thái đơn (BE PR #133) — mỗi endpoint trả Or
     expect(config).toEqual({ headers: { "Idempotency-Key": key } });
     expect(JSON.stringify(body)).not.toContain(key);
     expect(body).not.toHaveProperty("id");
+  });
+});
+
+describe("OrderResponse.settlementReadiness (WF-05 F-1, BO-02)", () => {
+  const ready = {
+    branch: "REFUND_CLOSE",
+    returnWindowDays: 14,
+    returnWindowEndsAt: "2026-11-15T17:00:00Z",
+    owing: false,
+    openReturn: false,
+    uninvoicedShipmentIds: ["s-2"],
+    shippingFeeUninvoiced: false,
+    refundOutstanding: true,
+    completionHeld: false,
+    completesAt: null,
+    closesAt: "2026-12-15T17:30:00Z",
+    blockers: ["REFUND_OUTSTANDING", "SHIPMENT_UNINVOICED"],
+  };
+
+  it("map nguyên số BE, kèm refundedAt", () => {
+    const order = toOrder(
+      orderDtoSchema.parse({
+        ...beOrder,
+        refundedAt: "2026-11-10T03:00:00Z",
+        settlementReadiness: ready,
+      }),
+    );
+    expect(order.refundedAt).toBe("2026-11-10T03:00:00Z");
+    expect(order.settlementReadiness).toMatchObject({
+      branch: "REFUND_CLOSE",
+      returnWindowDays: 14,
+      uninvoicedShipmentIds: ["s-2"],
+      refundOutstanding: true,
+      closesAt: "2026-12-15T17:30:00Z",
+      returnAdjustmentUnissued: false,
+      blockers: [
+        { code: "REFUND_OUTSTANDING", known: true },
+        { code: "SHIPMENT_UNINVOICED", known: true },
+      ],
+    });
+  });
+
+  it("nhánh / mã chặn BE thêm sau không làm hỏng đơn; field vắng → mặc định không chặn", () => {
+    const order = toOrder(
+      orderDtoSchema.parse({
+        ...beOrder,
+        settlementReadiness: { branch: "ARCHIVE", blockers: ["NEW_RULE"] },
+      }),
+    );
+    expect(order.settlementReadiness).toMatchObject({
+      branch: "UNKNOWN",
+      blockers: [{ code: "NEW_RULE", known: false }],
+      owing: false,
+      uninvoicedShipmentIds: [],
+      returnWindowEndsAt: null,
+    });
+  });
+
+  it("BE cũ / chưa giao gì (vắng hoặc null) → null", () => {
+    expect(toOrder(orderDtoSchema.parse(beOrder)).settlementReadiness).toBeNull();
+    expect(
+      toOrder(orderDtoSchema.parse({ ...beOrder, settlementReadiness: null })).settlementReadiness,
+    ).toBeNull();
+  });
+});
+
+describe("toOrder — người đọc không xem tiền của đơn (Kho, Điều phối SX)", () => {
+  it("BE bỏ tổng và giá dòng (JSON không có field) → null, không thành 0; hàng vẫn đủ", () => {
+    const { totalAmount: _total, ...withoutTotal } = beOrder;
+    const order = toOrder(
+      orderDtoSchema.parse({
+        ...withoutTotal,
+        lines: beOrder.lines.map(({ unitPrice: _price, lineTotal: _line, ...line }) => line),
+      }),
+    );
+    expect(order.totalAmount).toBeNull();
+    expect(order.lines.length).toBeGreaterThan(0);
+    for (const line of order.lines) {
+      expect(line).toMatchObject({ unitPrice: null, lineTotal: null, sku: expect.any(String) });
+    }
   });
 });

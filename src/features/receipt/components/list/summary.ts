@@ -1,7 +1,7 @@
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDate } from "@/lib/format/date";
 
-import { COLUMN_LABELS, DEFAULT_COLUMNS, SEARCH_SCOPE_LABEL } from "./constants";
+import { COLUMN_LABELS, DEFAULT_COLUMNS } from "./constants";
 
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { ReceiptListState } from "./useReceiptListState";
@@ -10,11 +10,11 @@ function dayLabel(day: string): string {
   return formatDate(`${day}T00:00:00+07:00`);
 }
 
-/** Thanh "Cấu hình" dưới toolbar (data-table-mode-a §3). BE không có search trong cột. */
-export function buildReceiptSummary(
-  s: ReceiptListState,
-  poNumber: string | undefined,
-): ListSummaryItem[] {
+/**
+ * Chip của thanh cấu hình (data-table-mode-a §3): chỉ nhóm đang bật — thanh kiểu Vercel vẽ mọi viên được truyền vào,
+ * nên bỏ các viên "Chưa dùng / Tất cả" để thanh gọn. Phạm vi tìm (số phiếu) nằm ở placeholder ô tìm.
+ */
+export function buildReceiptSummary(s: ReceiptListState): ListSummaryItem[] {
   const { filters } = s;
   const statusLabel = filters.status.map((v) => STATUS_LABEL_VI[v] ?? v).join(", ");
   const range =
@@ -23,12 +23,11 @@ export function buildReceiptSummary(
       : "Tất cả";
   return [
     {
-      label: "Search chính",
+      label: "Tìm kiếm chính",
       value: filters.q.trim() ? `“${filters.q}”` : "Chưa dùng",
       active: filters.q.trim() !== "",
       onClear: () => void filters.setQ(""),
     },
-    { label: "Trường search", value: SEARCH_SCOPE_LABEL },
     {
       label: "Trạng thái",
       value: statusLabel || "Tất cả",
@@ -45,16 +44,11 @@ export function buildReceiptSummary(
       },
     },
     {
-      label: "Đơn đặt hàng",
-      value: s.po ? (poNumber ?? s.po) : "Tất cả",
-      active: !!s.po,
-      onClear: () => s.setPo(""),
-    },
-    {
-      label: "Loại phiếu",
-      value: s.noPo ? "Chỉ phiếu không có PO" : "Tất cả",
-      active: s.noPo,
-      onClear: () => s.setNoPo(false),
+      label: "Đơn sản xuất",
+      value: s.productionOrderLabel || "Tất cả",
+      active: !!s.productionOrder,
+      onClear: () => s.setProductionOrder(""),
+      clearLabel: "Bỏ lọc Đơn sản xuất",
     },
     {
       label: "Sắp xếp",
@@ -70,5 +64,5 @@ export function buildReceiptSummary(
       active: s.hasColumnConfig,
       onClear: () => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS })),
     },
-  ];
+  ].filter((item) => item.active);
 }

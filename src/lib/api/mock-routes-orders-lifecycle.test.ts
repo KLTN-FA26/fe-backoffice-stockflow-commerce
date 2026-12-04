@@ -6,13 +6,14 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { useAuthStore } from "@/lib/auth/auth-store";
+
 import { resolveMockRoute } from "./mock-adapter";
 import { registerOrderMockRoutes } from "./mock-routes-orders";
 import {
   BE_ORDER_STATUSES,
   backendOrderStatusOf,
   mockOrderCancellations,
-  putMockOrderOnDesignHold,
   putMockOrderOnInventoryHold,
   resetOrderMockStore,
   resolveMockInventoryHold,
@@ -88,6 +89,20 @@ const creditHoldIds = async () =>
 
 beforeAll(() => {
   registerOrderMockRoutes();
+  // Release cần `sales-order-releases:UPDATE` (BE V20261115000200): đăng nhập tài khoản demo có mã đó
+  useAuthStore.setState({
+    user: {
+      userId: "USER-ADMIN-01",
+      username: "t@t.vn",
+      fullName: "Test",
+      email: "t@t.vn",
+      status: "ACTIVE",
+      roles: [],
+      lastLoginAt: null,
+      mustChangePassword: false,
+    },
+    status: "authenticated",
+  });
 });
 
 afterEach(() => resetOrderMockStore());
@@ -102,16 +117,47 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     "POST /orders/:id/hold/resolution",
     "POST /orders/:id/delivery-failure",
     "POST /orders/:id/remainder-closure",
-    // Release + đổi hình thức giao: mock của PR #74 (`mock-routes-order-delivery-mode.ts`)
+    // Release (`mock-routes-order-release.ts`); không còn đổi hình thức giao (BE bỏ)
     "POST /orders/:id/release",
-    "PUT /orders/:id/delivery-mode",
+    // Lịch giao + dời cửa sổ giao (`mock-routes-order-schedule.ts`, docs 17 BR-28)
+    "GET /orders/:id/delivery-batches",
+    "POST /orders/:id/delivery-batches/:batchId/window-change",
+    "POST /orders/:id/delivery-batches/:batchId/window-change/evidence/uploads",
+    "GET /orders/:id/delivery-batches/:batchId/window-change/evidence/messages",
+    // "Kho đối tượng" của mock: nhận PUT tệp bằng chứng (đường tải cùng origin)
+    "PUT /__mock-storage/:uploadId",
+    // Yêu cầu huỷ của khách + kết quả tất toán (`mock-routes-order-cancellation-requests.ts`, docs 17 §4.8)
+    "GET /orders/cancellation-requests",
+    "POST /orders/:id/cancellation-requests/:requestId/approval",
+    "POST /orders/:id/cancellation-requests/:requestId/rejection",
     // Giao một phần (BE PR #150)
     "PUT /orders/:id/partial-shipment",
     "GET /orders/credit-position/:id",
     "GET /orders/credit-holds",
     "POST /orders/:id/credit-approval",
     "POST /orders/:id/credit-rejection",
-    "GET /production/orders",
+    "GET /production-orders",
+    "GET /production-orders/:id",
+    // Giao thất bại — hàng đợi + quyết định của Sale (`mock-routes-order-delivery-failures.ts`, WF-05 GH-1)
+    "GET /orders/delivery-failures",
+    "GET /orders/delivery-failures/refunds-owed",
+    // Vòng kiểm 3 S9: đếm cho ô trang chủ
+    "GET /orders/delivery-failures/count",
+    "GET /orders/:id/delivery-failures",
+    "POST /orders/:id/delivery-failures/:caseId/cancellation",
+    "POST /orders/:id/delivery-failures/:caseId/redelivery",
+    "POST /orders/:id/delivery-failures/:caseId/redelivery-withdrawal",
+    "POST /orders/:id/delivery-failures/cancellation",
+    "POST /orders/:id/shipments/:shipmentId/lost-closure/evidence/uploads",
+    "POST /orders/:id/shipments/:shipmentId/lost-closure",
+    // Giữ hoàn tất (WF-05 GH-2)
+    "GET /orders/:id/completion-hold",
+    "POST /orders/:id/completion-hold",
+    "POST /orders/:id/completion-hold/release",
+    // Kho xuất của đơn — Sale chọn kho và giữ hàng (`mock-routes-order-shipping-warehouse.ts`, docs 17 §4.2 bước 2-3)
+    "GET /orders/:id/shipping-warehouse/options",
+    "GET /orders/:id/stock-coverage",
+    "PUT /orders/:id/shipping-warehouse",
   ];
 
   it("không trùng, không mất endpoint nào của hai nhánh", () => {
@@ -124,6 +170,13 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
       registrations.indexOf("GET /orders/:id"),
     );
     expect(resolveMockRoute("GET", "/orders/credit-holds")?.params).toEqual({});
+  });
+
+  it("/orders/cancellation-requests đăng ký trước /orders/:id (không bị :id nuốt)", () => {
+    expect(registrations.indexOf("GET /orders/cancellation-requests")).toBeLessThan(
+      registrations.indexOf("GET /orders/:id"),
+    );
+    expect(resolveMockRoute("GET", "/orders/cancellation-requests")?.params).toEqual({});
   });
 });
 
@@ -165,27 +218,6 @@ describe("vòng đời 19 trạng thái (BE PR #133)", () => {
 });
 
 describe("giữ đơn", () => {
-  it("lệch thiết kế → ON_HOLD DESIGN_MISMATCH, nhớ trạng thái trước; gỡ tay bị từ chối; kiểm lại đạt → PACKED", async () => {
-    await putMockOrderOnDesignHold(PICKING);
-    expect(await order(PICKING)).toMatchObject({
-      status: "ON_HOLD",
-      holdReason: "DESIGN_MISMATCH",
-      statusBeforeHold: "PICKING",
-      holdReasonPublic: "UNDER_REVIEW",
-    });
-    // Giữ lần hai không ghi đè trạng thái trước
-    await putMockOrderOnDesignHold(PICKING);
-    expect((await order(PICKING)).statusBeforeHold).toBe("PICKING");
-    expect(await errorCode("POST", `/orders/${PICKING}/hold/resolution`, { note: "đã xem" })).toBe(
-      "ORDER_DESIGN_HOLD_USE_REVERIFICATION",
-    );
-    setMockOrderStatus(PICKING, "PACKED");
-    const packed = await order(PICKING);
-    expect(packed).toMatchObject({ status: "PACKED", packedAt: expect.any(String) });
-    expect(packed).not.toHaveProperty("holdReason");
-    expect(packed).not.toHaveProperty("statusBeforeHold");
-  });
-
   it("giữ tay rồi gỡ → về đúng trạng thái cũ; lịch sử mang lý do BE", async () => {
     await data("POST", `/orders/${READY}/hold`, { reasonCode: "ADDRESS", note: "Sai phường" });
     expect(await order(READY)).toMatchObject({
@@ -276,15 +308,12 @@ describe("giữ công nợ tách biệt với lý do giữ khác", () => {
 });
 
 describe("huỷ admin (AdminCancelOrderRequest — reasonCode / note / retainedPercent / agreedFee)", () => {
-  it("đơn đã đóng gói rồi bị giữ vẫn không huỷ được (packedAt, không chỉ trạng thái)", async () => {
+  it("đơn đã đóng gói rồi bị giữ vẫn huỷ được (chưa lên xe — anh chốt 02/12)", async () => {
     setMockOrderStatus(READY, "PACKED");
     await data("POST", `/orders/${READY}/hold`, { reasonCode: "CUSTOMER", note: "" });
     expect((await order(READY)).status).toBe("ON_HOLD");
-    expect(
-      await errorCode("POST", `/orders/${READY}/admin-cancellation`, {
-        reasonCode: "CUSTOMER_REQUEST",
-      }),
-    ).toBe("ORDER_NOT_CANCELLABLE");
+    await data("POST", `/orders/${READY}/admin-cancellation`, { reasonCode: "CUSTOMER_REQUEST" });
+    expect((await order(READY)).status).toBe("CANCELLED");
   });
 
   it("huỷ thành công trả OrderResponse + cancellation, ghi lịch sử, xoá dữ liệu giữ", async () => {
@@ -389,6 +418,14 @@ describe("giao thất bại / đóng phần còn lại", () => {
       to: "SHIPPED",
       reason: "REMAINDER_CLOSED_OUT_OF_STOCK",
     });
+    // BE `order_remainder_closure`: là một mục riêng của lịch sử, đứng trước bước đổi trạng thái do chính nó
+    const entries = await history(PARTIAL);
+    expect(entries.at(-2)).toMatchObject({
+      type: "REMAINDER_CLOSURE",
+      closureReasonCode: "OUT_OF_STOCK",
+    });
+    // sau `ok()` các trường null bị bỏ khỏi JSON: mục này không có from / to (không phải đổi trạng thái)
+    expect(entries.at(-2)).not.toHaveProperty("to");
   });
 
   it("giao thất bại cả đơn chỉ khi không có lô; lý do được giữ, rời DELIVERY_FAILED thì xoá", async () => {
@@ -406,7 +443,7 @@ describe("giao thất bại / đóng phần còn lại", () => {
 
 describe("release + quyết định công nợ dùng chung store", () => {
   it("release → READY_TO_FULFILL thấy được ở list / detail / mock xuất kho / lịch sử", async () => {
-    // Release do mock của PR #74 xử lý (trả OrderResponse trần) — đọc lại qua store dùng chung
+    // Release do `mock-routes-order-release.ts` xử lý (trả OrderResponse trần) — đọc lại qua store dùng chung
     const { status } = await call("POST", `/orders/${CONFIRMED_STOCK}/release`, {
       warehouseId: "WH-HN-01",
     });
@@ -423,10 +460,10 @@ describe("release + quyết định công nợ dùng chung store", () => {
       from: "CONFIRMED",
       to: "READY_TO_FULFILL",
     });
-    // Release lần 2: không còn CONFIRMED (mock PR #74 trả CONFLICT — `release-errors.ts` coi như ORDER_INVALID_TRANSITION)
+    // Release lần 2: không còn CONFIRMED (BE `ORDER_INVALID_TRANSITION`, 409)
     expect(
       await errorCode("POST", `/orders/${CONFIRMED_STOCK}/release`, { warehouseId: "WH-HN-01" }),
-    ).toBe("CONFLICT");
+    ).toBe("ORDER_INVALID_TRANSITION");
   });
 
   // Lý do từ chối release (BR-PRD-08 / BR-PRD-09 / nợ quá hạn) thuộc mock release của PR #74 — xem
@@ -446,15 +483,12 @@ describe("release + quyết định công nợ dùng chung store", () => {
     });
   });
 
-  it("từ chối → đặt cọc: PENDING_PAYMENT + DEPOSIT, lịch sử CREDIT_REJECTED", async () => {
-    const switched = await data("POST", `/orders/${CREDIT_ON_HOLD}/credit-rejection`, {
-      action: "SWITCH_TO_DEPOSIT",
-      depositPercent: 50,
-      note: "Khách cọc",
+  it("từ chối {note} → huỷ đơn, lịch sử CREDIT_REJECTED (BE CreditRefusalRequest)", async () => {
+    const refused = await data("POST", `/orders/${CREDIT_ON_HOLD}/credit-rejection`, {
+      note: "Khách quá hạn",
     });
-    expect(switched).toMatchObject({ status: "PENDING_PAYMENT", paymentTerm: "DEPOSIT" });
-    expect(switched).not.toHaveProperty("holdReason");
-    expect((await history(CREDIT_ON_HOLD)).at(-1)).toMatchObject({ reason: "CREDIT_REJECTED" });
+    expect(refused).toMatchObject({ status: "CANCELLED" });
+    expect((await history(CREDIT_ON_HOLD)).at(-1)?.reason).toMatch(/^CREDIT_REJECTED/);
   });
 });
 
@@ -545,7 +579,6 @@ describe("resetOrderMockStore", () => {
     await data("POST", `/orders/${CREDIT_ON_HOLD}/credit-approval`, { note: "ok" });
     await data("POST", `/orders/${READY}/hold`, { reasonCode: "ADDRESS", note: "" });
     await data("POST", `/orders/${PARTIAL}/remainder-closure`, { reasonCode: "OUT_OF_STOCK" });
-    await putMockOrderOnDesignHold(PICKING);
 
     resetOrderMockStore();
     expect(await Promise.all(ids.map(order))).toEqual(fresh);

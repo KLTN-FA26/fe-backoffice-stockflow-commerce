@@ -11,14 +11,20 @@
  */
 
 import {
+  COMPLETION_HOLD_ERROR_MESSAGES,
+  COMPLETION_HOLD_LABELS,
+  DELIVERY_FAILURE_ERROR_MESSAGES,
   ORDER_ACTION_LABELS,
-  ORDER_DELIVERY_MODE_UI,
   ORDER_ERROR_MESSAGES,
   ORDER_LIMITS,
   ORDER_PARTIAL_SHIPMENT_LABELS,
   ORDER_RELEASE_LABELS,
+  ORDER_SHIPPING_ADDRESS_LABELS,
+  ORDER_SHIPPING_WAREHOUSE_LABELS,
   UI_LABELS,
 } from "@/constants";
+
+import { serverErrorMessage } from "@/lib/api/error-message";
 
 import type { ApiError } from "@/lib/api/error";
 
@@ -95,16 +101,24 @@ export const ORDER_STALE_ERROR_CODES: readonly string[] = [
   "ORDER_INVALID_TRANSITION",
   "ORDER_NOT_ON_HOLD",
   "ORDER_CREDIT_HOLD_USE_APPROVAL",
-  "ORDER_DESIGN_HOLD_USE_REVERIFICATION",
   "ORDER_DELIVERY_VIA_SHIPMENT",
   "ORDER_NOT_CANCELLABLE",
   "ORDER_CANCELLED",
   // Người khác đã duyệt / từ chối (hoặc đơn không còn giữ công nợ) — CreditHoldService#decide
   "ORDER_NOT_ON_CREDIT_HOLD",
+  // WF-05: đơn đã chuyển sang giữ vì giao thất bại — gỡ bằng quyết định hồ sơ, tải lại để thấy khối "Giao thất bại"
+  "ORDER_DELIVERY_FAILURE_USE_DECISION",
   // BE PR #150: đơn đã đi / đóng (hoặc đã tách vì hàng có sẵn đi trước hàng in) — tải lại để thấy trạng thái thật
   "ORDER_PARTIAL_SHIPMENT_LOCKED",
   // BE PR #157: hình thức giao đã khoá (kho bắt đầu đóng gói / đơn qua đóng gói) — tải lại để thấy trạng thái thật
   "DELIVERY_MODE_LOCKED",
+  // WF04 G2 (docs 08 BR-04): thùng đầu tiên vừa được dán nhãn / đơn đã sang bước khác — tải lại, nút đổi địa chỉ tự ẩn
+  "ORDER_ADDRESS_LOCKED",
+  // Thùng đầu tiên đã quét lên xe — huỷ / đổi địa chỉ không còn; tải lại, nút tự ẩn
+  "ORDER_ALREADY_LOADING",
+  // Docs 17 §4.2 bước 2, BR-22: đơn đã đổi bước / đã giữ hàng ở kho hiện tại — tải lại, thẻ "Kho xuất" hiện đúng trạng thái
+  "ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED",
+  "ORDER_SHIPPING_WAREHOUSE_LOCKED",
 ];
 
 export type OrderErrorCategory =
@@ -168,7 +182,11 @@ export function orderErrorCategory(error: Pick<ApiError, "code" | "status">): Or
  * Lỗi chung mọi thao tác: tranh chấp, idempotency, trạng thái đã đổi, quyền, không tìm thấy, mạng.
  * `null` → để hàm gọi xử lý tiếp (fallback chung).
  */
-function commonErrorView(error: ApiError, title: string, action: string): OrderErrorView | null {
+export function commonErrorView(
+  error: ApiError,
+  title: string,
+  action: string,
+): OrderErrorView | null {
   const traceId = error.traceId;
   switch (error.code) {
     case "OPTIMISTIC_LOCK":
@@ -227,7 +245,7 @@ function commonErrorView(error: ApiError, title: string, action: string): OrderE
 }
 
 /** Mã lạ / 5xx: câu chung theo thao tác, giữ traceId — không hiện message tiếng Anh của máy chủ. */
-function fallback(error: ApiError, title: string, action: string): OrderErrorView {
+export function fallback(error: ApiError, title: string, action: string): OrderErrorView {
   return {
     title,
     detail: `Đã xảy ra lỗi khi ${action}. Vui lòng thử lại.`,
@@ -329,15 +347,10 @@ export const CREDIT_APPROVAL_FIELD_ERRORS = {
   note: CREDIT_NOTE_FIELD,
 } as const satisfies ServerFieldMap<"note">;
 
-/** BE `CreditRefusalRequest(action, depositPercent, note)`. */
+/** BE `CreditRefusalRequest(note)` — từ chối chỉ có ghi chú. */
 export const CREDIT_REJECTION_FIELD_ERRORS = {
-  action: { field: "action", message: "Chọn cách xử lý." },
-  depositPercent: {
-    field: "depositPercent",
-    message: `Tỷ lệ cọc phải lớn hơn ${ORDER_LIMITS.depositPercentMin}% và nhỏ hơn ${ORDER_LIMITS.depositPercentMax}%.`,
-  },
   note: CREDIT_NOTE_FIELD,
-} as const satisfies ServerFieldMap<"action" | "depositPercent" | "note">;
+} as const satisfies ServerFieldMap<"note">;
 
 const CREDIT_FAILED = UI_LABELS.order.creditFailedTitle;
 
@@ -348,23 +361,19 @@ export function creditDecisionErrorView(error: ApiError): OrderErrorView {
     case "ORDER_NOT_ON_CREDIT_HOLD":
       return {
         title: CREDIT_FAILED,
-        detail: "Đơn không còn chờ duyệt vượt hạn mức (đã được người khác xử lý).",
-        traceId,
-      };
-    // docs 14 BR-05: chỉ dùng phương thức thanh toán được phép cho khách
-    case "PAYMENT_TERM_NOT_ALLOWED":
-      return {
-        title: CREDIT_FAILED,
-        detail: "Khách không được phép dùng phương thức thanh toán đã chọn. Chọn cách xử lý khác.",
-        rule: "BR-05",
+        detail: "Đơn không còn chờ duyệt công nợ (đã được người khác xử lý).",
         traceId,
       };
     case "VALIDATION_FAILED":
-      return { title: CREDIT_FAILED, detail: "Kiểm tra lại ghi chú và tỷ lệ cọc.", traceId };
+      return { title: CREDIT_FAILED, detail: "Kiểm tra lại ghi chú.", traceId };
     default:
+      // WF-02: lỗi nghiệp vụ BE trả message tiếng Việt → hiện nguyên văn.
       return (
-        commonErrorView(error, CREDIT_FAILED, "duyệt vượt hạn mức") ??
-        fallback(error, CREDIT_FAILED, "xử lý đơn")
+        commonErrorView(error, CREDIT_FAILED, "duyệt tín dụng") ?? {
+          title: CREDIT_FAILED,
+          detail: serverErrorMessage(error, {}, fallback(error, CREDIT_FAILED, "xử lý đơn").detail),
+          traceId,
+        }
       );
   }
 }
@@ -378,7 +387,8 @@ export type OrderStatusActionKey =
   | "remainderClosure"
   | "partialShipment"
   | "release"
-  | "deliveryMode";
+  | "shippingAddress"
+  | "shippingWarehouse";
 
 /** Tiêu đề lỗi theo thao tác (giao một phần có bộ nhãn riêng — nút đổi theo bật / tắt). */
 const FAILED_TITLES: Readonly<Record<OrderStatusActionKey, string>> = {
@@ -388,7 +398,8 @@ const FAILED_TITLES: Readonly<Record<OrderStatusActionKey, string>> = {
   remainderClosure: ORDER_ACTION_LABELS.remainderClosure.failedTitle,
   partialShipment: ORDER_PARTIAL_SHIPMENT_LABELS.failedTitle,
   release: ORDER_RELEASE_LABELS.failedTitle,
-  deliveryMode: ORDER_DELIVERY_MODE_UI.dialog.failedTitle,
+  shippingAddress: ORDER_SHIPPING_ADDRESS_LABELS.failedTitle,
+  shippingWarehouse: ORDER_SHIPPING_WAREHOUSE_LABELS.dialog.failedTitle,
 };
 
 /** Câu cho 400 VALIDATION_FAILED theo thao tác — BE trả fieldErrors / message tiếng Anh, không hiện thẳng. */
@@ -400,8 +411,9 @@ const VALIDATION_DETAIL: Readonly<Record<OrderStatusActionKey, string>> = {
   remainderClosure:
     "Hãy chọn lý do (“Lý do khác” cần ghi chú). Khoản phí phải là số tiền nguyên VND lớn hơn 0, không vượt giá trị phần hàng in bị đóng, kèm lý do và chi tiết.",
   partialShipment: `Ghi chú tối đa ${ORDER_LIMITS.partialShipmentNoteMax} ký tự.`,
-  release: "Hãy chọn kho xuất hàng và hình thức giao hợp lệ.",
-  deliveryMode: `Hãy chọn hình thức giao; ghi chú tối đa ${ORDER_LIMITS.deliveryModeNoteMax} ký tự.`,
+  release: "Hãy chọn kho xuất hàng hợp lệ.",
+  shippingAddress: "Hãy chọn một địa chỉ giao trong sổ địa chỉ của khách.",
+  shippingWarehouse: "Hãy chọn một kho xuất trong danh sách.",
 };
 
 /** Động từ cho câu lỗi chung / dự phòng của từng thao tác ("Bạn không có quyền …", "Đã xảy ra lỗi khi …"). */
@@ -411,12 +423,20 @@ const STATUS_ACTION_VERB: Readonly<Record<OrderStatusActionKey, string>> = {
   deliveryFailure: "ghi giao thất bại",
   remainderClosure: "đóng phần còn lại của đơn",
   partialShipment: "đổi cách giao một phần",
-  release: "release đơn",
-  deliveryMode: "đổi hình thức giao",
+  release: "xuất kho cho đơn",
+  shippingAddress: "đổi địa chỉ giao của đơn",
+  shippingWarehouse: "chọn kho xuất cho đơn",
 };
 
 function isOrderErrorCode(code: string): code is keyof typeof ORDER_ERROR_MESSAGES {
   return Object.hasOwn(ORDER_ERROR_MESSAGES, code);
+}
+
+/** Mã lỗi giao thất bại / sửa kết quả giao (WF-05) — bảng riêng `DELIVERY_FAILURE_ERROR_MESSAGES`. */
+export function isDeliveryFailureErrorCode(
+  code: string,
+): code is keyof typeof DELIVERY_FAILURE_ERROR_MESSAGES {
+  return Object.hasOwn(DELIVERY_FAILURE_ERROR_MESSAGES, code);
 }
 
 /**
@@ -441,14 +461,13 @@ export function orderActionErrorView(
   if (isOrderErrorCode(error.code)) {
     return { title, detail: ORDER_ERROR_MESSAGES[error.code], traceId };
   }
+  // WF-05: gỡ giữ đơn giữ vì giao thất bại (ORDER_DELIVERY_FAILURE_USE_DECISION) và các mã giao thất bại khác
+  if (isDeliveryFailureErrorCode(error.code)) {
+    return { title, detail: DELIVERY_FAILURE_ERROR_MESSAGES[error.code], traceId };
+  }
   if (error.code === "VALIDATION_FAILED") {
     // BE trả fieldErrors tiếng Anh ("reasonCode is required"…) — không hiện thẳng.
     return { title, detail: VALIDATION_DETAIL[action], traceId };
-  }
-  // Release / đổi hình thức: 403 khi chọn hình thức khác của đơn mà thiếu `sales-order-delivery-modes:UPDATE`
-  // (BE PR #157)
-  if (error.code === "FORBIDDEN" && (action === "release" || action === "deliveryMode")) {
-    return { title, detail: ORDER_DELIVERY_MODE_UI.forbidden, traceId };
   }
   return (
     commonErrorView(error, title, "thực hiện thao tác này") ??
@@ -456,10 +475,52 @@ export function orderActionErrorView(
   );
 }
 
+/* ── Giữ hoàn tất (WF-05 GH-2) ────────────────────────────────────────── */
+
+/**
+ * Dữ liệu trên màn đã cũ (người khác vừa giữ / gỡ, đơn vừa hoàn tất / đóng) → đóng hộp thoại, tải lại. CONFLICT không
+ * thuộc nhóm này: BE giữ hoàn tất không trả CONFLICT chung.
+ */
+export const COMPLETION_HOLD_STALE_CODES: readonly string[] = [
+  ...ORDER_STALE_ERROR_CODES.filter((code) => code !== "CONFLICT"),
+  "ORDER_COMPLETION_ALREADY_HELD",
+  "ORDER_COMPLETION_HOLD_NOT_APPLICABLE",
+  "ORDER_COMPLETION_NOT_HELD",
+];
+
+export type CompletionHoldDecision = "hold" | "release";
+
+function isCompletionHoldErrorCode(
+  code: string,
+): code is keyof typeof COMPLETION_HOLD_ERROR_MESSAGES {
+  return Object.hasOwn(COMPLETION_HOLD_ERROR_MESSAGES, code);
+}
+
+/** BE `OrderCompletionHolds#hold` / `#release` → câu tiếng Việt theo `error.code` (không hiện message tiếng Anh). */
+export function completionHoldErrorView(
+  error: ApiError,
+  decision: CompletionHoldDecision,
+): OrderErrorView {
+  const title = COMPLETION_HOLD_LABELS[decision].failedTitle;
+  const traceId = error.traceId;
+  if (isCompletionHoldErrorCode(error.code)) {
+    return { title, detail: COMPLETION_HOLD_ERROR_MESSAGES[error.code], traceId };
+  }
+  if (error.code === "VALIDATION_FAILED") {
+    const detail =
+      decision === "hold"
+        ? "Kiểm tra lại lý do giữ và ghi chú (bắt buộc với lý do khác, tối đa 1000 ký tự)."
+        : "Nhập kết quả xác minh (tối đa 1000 ký tự).";
+    return { title, detail, traceId };
+  }
+  const verb = decision === "hold" ? "giữ hoàn tất đơn" : "gỡ giữ hoàn tất đơn";
+  return commonErrorView(error, title, verb) ?? fallback(error, title, verb);
+}
+
 /* ── Lệnh sản xuất của đơn ──────────────────────────────────────────── */
 
 /**
- * `GET /production/orders` bị từ chối quyền: 403 FORBIDDEN (thiếu `production-orders:READ`, hoặc
+ * `GET /production-orders` bị từ chối quyền: 403 FORBIDDEN (thiếu `production-orders:READ`, hoặc
  * quyền bị thu sau khi FE đã tải danh sách quyền) / OUT_OF_DATA_SCOPE. Báo "không có quyền xem",
  * không phải lỗi tải + Thử lại (bấm lại cũng không qua).
  */

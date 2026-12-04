@@ -1,37 +1,63 @@
 /**
- * Mock routes — điều chỉnh tồn + sổ kho (SCRUM-424/439), chỉ dùng khi USE_MOCK=true.
+ * Mock routes — điều chỉnh tồn theo thùng + sổ kho (docs 20 §4.3, BR-04, BR-05, BR-06, BR-14), chỉ dùng khi
+ * USE_MOCK=true.
  *
- * Hợp đồng chép từ BE develop 0f18f24: StockOperationsController (đường dẫn, @Valid),
- * StockOperationsServiceImpl (thứ tự kiểm tra, sổ kho khi duyệt), StockAdjustment (bốn mắt,
- * vòng đời, SCRAP/SAMPLE chỉ giảm, OTHER phải có giải thích), ErrorCode (mã + HTTP status).
+ * Hợp đồng chép từ BE develop df34c338: StockOperationsController (đường dẫn, @Valid),
+ * RequestAdjustmentRequest (LPN + chiều WRITE_OFF / RESTOCK + lý do, không có số lượng), StockAdjustment (bốn mắt,
+ * vòng đời, OTHER phải có giải thích, COUNT_VARIANCE chỉ do kiểm kê tạo và không rút được), ErrorCode (mã + HTTP
+ * status). Thùng lấy từ sổ thùng mock (`mock-inventory-cartons.ts`, thùng của phiếu nhận).
  *
  * State nằm trong bộ nhớ module và bắt đầu RỖNG — không thêm bản ghi vào mock-data.ts. Phiếu
  * và dòng sổ kho chỉ sinh ra từ chính các thao tác tạo / duyệt trong phiên mock.
  *
- * Chuyển vị trí (`POST /inventory/movements`, StockOperationsServiceImpl.relocate) kiểm @Valid, hai vị
- * trí khác nhau, cùng kho (MOVE_ACROSS_WAREHOUSES theo tiền tố mã vị trí) và idempotent theo requestId;
- * `GET /inventory/stock-items` luôn rỗng vì mock không có tồn.
+ * Chuyển vị trí (`POST /inventory/movements`, StockOperationsServiceImpl.relocatePackages, BE 0a0226a8): chuyển NGUYÊN
+ * THÙNG theo LPN (MoveStockPackagesRequest), cả danh sách hoặc không thùng nào, idempotent theo requestId
+ * (IDEMPOTENCY_KEY_REUSED khi cùng id khác thùng / đích). Kiểm thùng tồn tại, In Stock, khác đích, cùng kho, không
+ * phải khu tập kết, không trong phiếu kiểm kê mở, luật cách ly; mỗi thùng ghi một dòng sổ MOVE.
  *
- * Không mô phỏng (mock không có dữ liệu tồn kho thật để quyết định): STOCK_ITEM_NOT_FOUND,
- * INSUFFICIENT_STOCK, INVENTORY_POLICY_STOCK_CONFLICT, OUT_OF_DATA_SCOPE và `status`/`toStatus`
+ * Không mô phỏng: STOCK_PACKAGE_HELD (mock thùng không có khoản giữ), CARTON_DOES_NOT_FIT_BIN (mock không có kích
+ * thước bin / thùng), LOCATION_NOT_FOUND / LOCATION_NOT_USABLE của đích, OUT_OF_DATA_SCOPE và `status`/`toStatus`
  * của dòng sổ kho (BE lấy từ trạng thái thật của stock item).
  */
 
 import {
   INVENTORY_API,
   INVENTORY_LIMITS,
+  STOCK_ADJUSTMENT_DIRECTIONS,
   STOCK_ADJUSTMENT_REASON,
   STOCK_ADJUSTMENT_REASONS,
+  STOCK_ADJUSTMENT_REQUEST_REASONS,
   STOCK_MOVEMENT_TYPES,
 } from "@/constants/inventory";
 import { STOCK_ADJUSTMENT_STATUS, STOCK_ADJUSTMENT_STATUSES } from "@/constants/statuses";
 
 import { MOVE_API, MOVE_LIMITS } from "@/constants/move";
 
-import { SKU_INPUT_PATTERN } from "@/lib/validation/sku";
-
 import { registerMockRoute } from "./mock-adapter";
+import {
+  isMockCartonUnderCount,
+  registerCycleCountMockRoutes,
+  resetCycleCountMockState,
+} from "./mock-routes-cycle-counts";
+import {
+  findMockCarton,
+  isMockQuarantined,
+  mockWarehouseCodeOf,
+  resetMockCartonLedger,
+  setMockCartonStatus,
+  setMockQuarantined,
+} from "./mock-inventory-cartons";
+import { registerMoveSuggestionMockRoutes } from "./mock-routes-move-suggestions";
+import { registerQuarantineMockRoutes } from "./mock-routes-quarantine";
 import { registerInventoryStockMockRoutes } from "./mock-routes-inventory-stock";
+import { MOCK_AREAS } from "./mock-routes-goods-receipts-store";
+import { isMockStagingArea } from "./mock-routes-warehouse-layout";
+import {
+  MOCK_UUID_PATTERN,
+  mockActorId,
+  mockStaffName,
+  withMockStaffNames,
+} from "./mock-display-names";
 import {
   beError,
   parseJsonBody,
@@ -41,7 +67,11 @@ import {
 } from "./mock-routes-purchase-orders-store";
 
 import type { AxiosRequestConfig } from "axios";
+import type { MockCarton } from "./mock-inventory-cartons";
 import type { MockFieldError } from "./mock-routes-purchase-orders-store";
+
+// Chuyển sang mock-display-names (dùng chung với tên người làm); giữ export cũ cho các mock khác.
+export { mockActorId };
 
 interface MockAdjustment {
   adjustmentId: string;
@@ -49,7 +79,9 @@ interface MockAdjustment {
   locationCode: string;
   sku: string;
   lotNumber: string | null;
-  quantityDelta: number;
+  /** ADR-0011 (BE, issue #305): cả thùng — WRITE_OFF / RESTOCK; số đơn vị là `nominalQty` của thùng. */
+  direction: "WRITE_OFF" | "RESTOCK";
+  nominalQty: number;
   reason: string;
   note: string | null;
   status: string;
@@ -61,6 +93,12 @@ interface MockAdjustment {
   postedAt: string | null;
   withdrawnAt: string | null;
   version: number;
+  /** Id của thùng (`StockPackage.id`) và LPN của nó — phiếu nào cũng đúng một thùng (docs 20 BR-14). */
+  stockPackageId: string;
+  cartonLpn: string;
+  /** Có khi phiếu do kiểm kê sinh ra; `countedBy` là người đã đếm dòng đó — cũng không được tự duyệt. */
+  cycleCountLineId: string | null;
+  countedBy: string | null;
   seq: number;
 }
 
@@ -71,11 +109,16 @@ interface MockMovement {
   lotNumber: string | null;
   fromLocation: string | null;
   toLocation: string | null;
+  /** ADR-0011 (BE, issue #305): một `lpn` thay cho `fromLpn` / `toLpn`. */
+  lpn: string | null;
   quantity: number;
   referenceType: string;
   referenceId: string;
   reason: string | null;
   actorId: string;
+  /** Dòng ADJUSTMENT: người đề nghị (`actorId` là người duyệt) và — với chênh lệch kiểm kê — người đếm. */
+  requestedBy: string | null;
+  countedBy: string | null;
   occurredAt: string;
   seq: number;
 }
@@ -88,13 +131,16 @@ let seq = 0;
 export function resetInventoryMockState(): void {
   adjustments.clear();
   movements.length = 0;
+  servedMoves.clear();
   numberByDay.clear();
   seq = 0;
+  resetMockCartonLedger();
+  resetCycleCountMockState();
 }
 
 /* ── Wire helpers ────────────────────────────────────────────────────── */
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = MOCK_UUID_PATTERN;
 const PAGE_SIZE_DEFAULT = 20; // BE Pages.DEFAULT_PAGE_SIZE
 const PAGE_SIZE_MAX = 200; // BE Pages.MAX_PAGE_SIZE
 const CLOSED_STATUSES: readonly string[] = [
@@ -110,27 +156,30 @@ function ok(data: unknown, status = 200) {
 /** Jackson NON_NULL: trường null không có mặt trong JSON. */
 function nonNull<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(value).filter(([key, field]) => field !== null && key !== "seq"),
+    Object.entries(value).filter(
+      ([key, field]) =>
+        field !== null && key !== "seq" && key !== "cartonLpn" && key !== "countedBy",
+    ),
   ) as Partial<T>;
 }
 
-/**
- * Người dùng của phiên mock (cùng nguồn với `/identity/me/permissions`). Id mock-data không
- * phải UUID còn BE luôn trả UUID → đổi ổn định sang UUID; cùng người luôn ra cùng id.
- */
-export function mockActorId(userId: string): string {
-  if (UUID_PATTERN.test(userId)) return userId.toLowerCase();
-  const hex = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35]
-    .map((seed) => {
-      let hash = seed >>> 0;
-      for (let index = 0; index < userId.length; index += 1) {
-        hash = Math.imul(hash ^ userId.charCodeAt(index), 16777619) >>> 0;
-      }
-      return hash.toString(16).padStart(8, "0");
-    })
-    .join("");
-  const variant = ((parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+/** Issue #286: BE trả tên người làm cạnh id — tên lấy từ nhân viên mock, không biết thì bỏ (NON_NULL). */
+function adjustmentWire(row: MockAdjustment) {
+  return nonNull({
+    ...row,
+    requestedByName: mockStaffName(row.requestedBy),
+    decidedByName: mockStaffName(row.decidedBy),
+    countedByName: mockStaffName(row.countedBy),
+  });
+}
+
+function movementWire(row: MockMovement) {
+  return nonNull({
+    ...row,
+    actorName: mockStaffName(row.actorId),
+    requestedByName: mockStaffName(row.requestedBy),
+    countedByName: mockStaffName(row.countedBy),
+  });
 }
 
 async function currentActor(): Promise<string | null> {
@@ -182,7 +231,7 @@ function readPage(config: AxiosRequestConfig) {
 function pageOf<T extends object>(all: readonly T[], page: number, size: number) {
   const totalPages = Math.ceil(all.length / size);
   return {
-    items: all.slice(page * size, page * size + size).map(nonNull),
+    items: all.slice(page * size, page * size + size),
     page,
     size,
     totalElements: all.length,
@@ -240,7 +289,7 @@ function listAdjustments(config: AxiosRequestConfig) {
     .filter((row) => !sku || row.sku === sku)
     .filter((row) => !location || row.locationCode === location)
     .sort(sort);
-  return ok(pageOf(rows, page, size));
+  return ok(pageOf(rows.map(adjustmentWire), page, size));
 }
 
 /** BE `load`: id phải là UUID (path variable), không có → 404. */
@@ -270,7 +319,7 @@ function requirePending(adjustment: MockAdjustment) {
 function save(adjustment: MockAdjustment, patch: Partial<MockAdjustment>) {
   const next = { ...adjustment, ...patch, version: adjustment.version + 1 };
   adjustments.set(next.adjustmentId, next);
-  return ok(nonNull(next));
+  return ok(adjustmentWire(next));
 }
 
 /** RequestAdjustmentRequest (@Valid) → 400 VALIDATION_FAILED kèm fieldErrors. */
@@ -278,20 +327,12 @@ function requestFieldErrors(body: Record<string, unknown>): MockFieldError[] {
   const errors: MockFieldError[] = [];
   const add = (field: string, message: string, rule: string) =>
     errors.push({ field, message, code: rule });
-  const location = readString(body.locationCode);
-  if (!location) add("locationCode", "locationCode is required", "NotBlank");
-  else if (location.length > INVENTORY_LIMITS.locationLength)
-    add("locationCode", "locationCode is at most 64 characters", "Size");
-  const sku = readString(body.sku);
-  if (!sku) add("sku", "sku is required", "NotBlank");
-  else if (!SKU_INPUT_PATTERN.test(sku)) add("sku", "malformed SKU", "Pattern");
-  if (typeof body.lotNumber === "string" && body.lotNumber.length > INVENTORY_LIMITS.lotLength)
-    add("lotNumber", "lotNumber is at most 64 characters", "Size");
-  const delta = body.quantityDelta;
-  if (typeof delta === "number" && delta < -INVENTORY_LIMITS.delta)
-    add("quantityDelta", "quantityDelta is at least -1,000,000", "Min");
-  if (typeof delta === "number" && delta > INVENTORY_LIMITS.delta)
-    add("quantityDelta", "quantityDelta is at most 1,000,000", "Max");
+  const lpn = readString(body.lpn);
+  if (!lpn) add("lpn", "lpn is required", "NotBlank");
+  else if (lpn.length > INVENTORY_LIMITS.lpnLength)
+    add("lpn", "lpn is at most 30 characters", "Size");
+  if (body.direction === undefined || body.direction === null)
+    add("direction", "direction is required", "NotNull");
   if (body.reason === undefined || body.reason === null)
     add("reason", "reason is required", "NotNull");
   if (typeof body.note === "string" && body.note.length > INVENTORY_LIMITS.noteLength)
@@ -299,47 +340,138 @@ function requestFieldErrors(body: Record<string, unknown>): MockFieldError[] {
   return errors;
 }
 
+const STOCK_ADJUSTMENT_ALL_REASONS: readonly string[] = STOCK_ADJUSTMENT_REASONS;
+const REQUESTABLE_REASONS: readonly string[] = STOCK_ADJUSTMENT_REQUEST_REASONS;
+const DIRECTIONS: readonly string[] = STOCK_ADJUSTMENT_DIRECTIONS;
+
+/** Phiếu nào đang giữ thùng: chờ duyệt (BR-10, BR-11). Dùng cho điều chỉnh tay và cho kiểm kê. */
+export function hasPendingMockAdjustment(stockPackageId: string): boolean {
+  return [...adjustments.values()].some(
+    (row) =>
+      row.stockPackageId === stockPackageId &&
+      row.status === STOCK_ADJUSTMENT_STATUS.PENDING_APPROVAL,
+  );
+}
+
+/**
+ * Phiếu COUNT_VARIANCE do nộp phiếu kiểm kê sinh ra (docs 20 §4.2 c8): cả thùng, chờ duyệt. Người đề nghị là
+ * người nộp; `countedBy` là người đếm dòng — BE cấm cả hai tự duyệt (`ADJUSTMENT_SELF_APPROVAL`).
+ */
+export function openMockCountVariance(input: {
+  stockPackageId: string;
+  lpn: string;
+  locationCode: string;
+  sku: string;
+  lotNumber: string | null;
+  direction: MockAdjustment["direction"];
+  nominalQty: number;
+  lineId: string;
+  requestedBy: string;
+  countedBy: string | null;
+  note: string;
+}) {
+  const now = new Date();
+  seq += 1;
+  const adjustment: MockAdjustment = {
+    adjustmentId: crypto.randomUUID(),
+    number: nextNumber(now),
+    locationCode: input.locationCode,
+    sku: input.sku,
+    lotNumber: input.lotNumber,
+    direction: input.direction,
+    nominalQty: input.nominalQty,
+    reason: STOCK_ADJUSTMENT_REASON.COUNT_VARIANCE,
+    note: input.note,
+    status: STOCK_ADJUSTMENT_STATUS.PENDING_APPROVAL,
+    requestedBy: input.requestedBy,
+    requestedAt: now.toISOString(),
+    decidedBy: null,
+    decidedAt: null,
+    rejectionReason: null,
+    postedAt: null,
+    withdrawnAt: null,
+    version: 0,
+    stockPackageId: input.stockPackageId,
+    cartonLpn: input.lpn,
+    cycleCountLineId: input.lineId,
+    countedBy: input.countedBy,
+    seq,
+  };
+  adjustments.set(adjustment.adjustmentId, adjustment);
+  return adjustment.adjustmentId;
+}
+
+/** `CycleCountResponse.Adjustment` của một phiếu — kiểm kê đọc số, chênh lệch và trạng thái hiện tại. */
+export function mockAdjustmentView(adjustmentId: string) {
+  const row = adjustments.get(adjustmentId);
+  return row
+    ? {
+        id: row.adjustmentId,
+        number: row.number,
+        direction: row.direction,
+        status: row.status,
+      }
+    : null;
+}
+
 async function createAdjustment(config: AxiosRequestConfig) {
   const actor = await currentActor();
   if (!actor) return unauthenticated();
   const body = parseJsonBody(config.data);
-  const reason = body.reason;
-  // Jackson: giá trị enum lạ / kiểu sai → body không đọc được.
+  // Jackson: enum lạ / kiểu sai → body không đọc được.
   if (
-    (reason !== undefined &&
-      reason !== null &&
-      !STOCK_ADJUSTMENT_REASONS.some((r) => r === reason)) ||
-    (body.quantityDelta !== undefined && !Number.isInteger(body.quantityDelta))
+    (body.reason !== undefined &&
+      body.reason !== null &&
+      !STOCK_ADJUSTMENT_ALL_REASONS.some((reason) => reason === body.reason)) ||
+    (body.direction !== undefined &&
+      body.direction !== null &&
+      !DIRECTIONS.some((direction) => direction === body.direction))
   ) {
     return beError(400, "MALFORMED_REQUEST", "The request body could not be read");
   }
   const fieldErrors = requestFieldErrors(body);
   if (fieldErrors.length) return validationFailed("Invalid request data", fieldErrors);
 
-  const quantityDelta = typeof body.quantityDelta === "number" ? body.quantityDelta : 0;
+  const reason = String(body.reason);
   const note = readString(body.note) || null;
-  // StockAdjustment constructor: thứ tự kiểm tra như BE.
-  if (quantityDelta === 0) return validationFailed("Invalid request data");
+  // COUNT_VARIANCE chỉ do kiểm kê tạo; EXPIRED / SCRAP / SAMPLE / SUBCONTRACT_LOSS là lý do cũ → 400.
+  if (!REQUESTABLE_REASONS.includes(reason)) {
+    return validationFailed(`Reason ${reason} cannot be requested for a carton`);
+  }
   if (reason === STOCK_ADJUSTMENT_REASON.OTHER && !note) {
     return validationFailed("An adjustment with reason OTHER must say why in the note");
   }
-  if (
-    (reason === STOCK_ADJUSTMENT_REASON.SCRAP || reason === STOCK_ADJUSTMENT_REASON.SAMPLE) &&
-    quantityDelta > 0
-  ) {
-    return validationFailed(`An adjustment with reason ${String(reason)} can only reduce stock`);
+  const carton = await findMockCarton(readString(body.lpn));
+  if (!carton) {
+    return beError(404, "STOCK_PACKAGE_NOT_FOUND", `No carton with LPN ${readString(body.lpn)}`);
   }
-
+  const writeOff = body.direction === "WRITE_OFF";
+  // Thùng ghi giảm phải đang trong kho; nạp lại chỉ thùng đã thất lạc.
+  if (carton.pkg.status !== (writeOff ? "IN_STOCK" : "LOST")) {
+    return beError(
+      409,
+      "INVALID_STOCK_PACKAGE_TRANSITION",
+      "This stock package cannot do that in its current status",
+    );
+  }
+  if (hasPendingMockAdjustment(carton.pkg.id)) {
+    return beError(
+      409,
+      "STOCK_PACKAGE_ADJUSTMENT_PENDING",
+      "Another adjustment of this carton is waiting for approval",
+    );
+  }
   const now = new Date();
   seq += 1;
   const adjustment: MockAdjustment = {
     adjustmentId: crypto.randomUUID(),
     number: nextNumber(now),
-    locationCode: code(body.locationCode),
-    sku: code(body.sku),
-    lotNumber: readString(body.lotNumber) || null,
-    quantityDelta,
-    reason: String(reason),
+    locationCode: carton.pkg.locationCode ?? "",
+    sku: carton.sku,
+    lotNumber: carton.lotNumber,
+    direction: writeOff ? "WRITE_OFF" : "RESTOCK",
+    nominalQty: carton.pkg.nominalQty,
+    reason,
     note,
     status: STOCK_ADJUSTMENT_STATUS.PENDING_APPROVAL,
     requestedBy: actor,
@@ -350,14 +482,19 @@ async function createAdjustment(config: AxiosRequestConfig) {
     postedAt: null,
     withdrawnAt: null,
     version: 0,
+    stockPackageId: carton.pkg.id,
+    cartonLpn: carton.pkg.lpn,
+    cycleCountLineId: null,
+    countedBy: null,
     seq,
   };
   adjustments.set(adjustment.adjustmentId, adjustment);
-  return ok(nonNull(adjustment), 201);
+  return ok(adjustmentWire(adjustment), 201);
 }
 
+/** Bốn mắt (docs 20 BR-05): người đề nghị không duyệt; với COUNT_VARIANCE, người đã đếm dòng cũng không. */
 function selfDecision(adjustment: MockAdjustment, actor: string) {
-  return adjustment.requestedBy === actor
+  return adjustment.requestedBy === actor || adjustment.countedBy === actor
     ? beError(
         409,
         "ADJUSTMENT_SELF_APPROVAL",
@@ -376,20 +513,36 @@ async function approve(config: AxiosRequestConfig) {
   const refused = requirePending(adjustment) ?? selfDecision(adjustment, actor);
   if (refused) return refused;
   const now = new Date().toISOString();
-  const delta = adjustment.quantityDelta;
+  const restock = adjustment.direction === "RESTOCK";
+  // Duyệt là ghi tồn ngay (BR-05): thùng ghi giảm → Consumed (kiểm kê không thấy → Lost); nạp lại → In Stock.
+  const carton = await findMockCarton(adjustment.cartonLpn);
+  if (carton) {
+    setMockCartonStatus(
+      carton,
+      restock
+        ? "IN_STOCK"
+        : adjustment.reason === STOCK_ADJUSTMENT_REASON.COUNT_VARIANCE
+          ? "LOST"
+          : "CONSUMED",
+    );
+    setMockQuarantined(adjustment.cartonLpn, false);
+  }
   seq += 1;
   movements.push({
     movementId: crypto.randomUUID(),
     type: "ADJUSTMENT",
     sku: adjustment.sku,
     lotNumber: adjustment.lotNumber,
-    fromLocation: delta < 0 ? adjustment.locationCode : null,
-    toLocation: delta > 0 ? adjustment.locationCode : null,
-    quantity: Math.abs(delta),
+    fromLocation: restock ? null : adjustment.locationCode,
+    toLocation: restock ? adjustment.locationCode : null,
+    lpn: adjustment.cartonLpn,
+    quantity: adjustment.nominalQty,
     referenceType: "STOCK_ADJUSTMENT",
     referenceId: adjustment.adjustmentId,
     reason: adjustment.reason + (adjustment.note === null ? "" : `: ${adjustment.note}`),
     actorId: actor,
+    requestedBy: adjustment.requestedBy,
+    countedBy: adjustment.countedBy,
     occurredAt: now,
     seq,
   });
@@ -438,6 +591,14 @@ async function withdraw(config: AxiosRequestConfig) {
   const { adjustment } = loaded;
   const refused = requirePending(adjustment);
   if (refused) return refused;
+  // BR-06 (docs 20): chênh lệch kiểm kê chỉ được duyệt hoặc từ chối.
+  if (adjustment.reason === STOCK_ADJUSTMENT_REASON.COUNT_VARIANCE) {
+    return beError(
+      409,
+      "COUNT_VARIANCE_NOT_WITHDRAWABLE",
+      "A count variance is approved or rejected, not withdrawn",
+    );
+  }
   if (adjustment.requestedBy !== actor) {
     return beError(
       403,
@@ -464,61 +625,115 @@ function listMovements(config: AxiosRequestConfig) {
   }
   const sku = code(params.sku);
   const location = code(params.location);
+  const lpn = code(params.lpn);
   const rows = movements
     .filter((row) => !type || row.type === type)
+    .filter((row) => !lpn || row.lpn?.toUpperCase() === lpn)
     .filter((row) => !sku || row.sku === sku)
     .filter((row) => !location || row.fromLocation === location || row.toLocation === location)
     .sort((a, b) => b.seq - a.seq);
-  return ok(pageOf(rows, page, size));
+  return ok(pageOf(rows.map(movementWire), page, size));
 }
 
 /* ── Move (POST /inventory/movements) ────────────────────────────────── */
 
 const MOVE_REFERENCE_TYPE = "MOVE_TASK"; // StockOperationsController: MoveReference.MOVE_TASK
 
-/** MoveStockRequest (@Valid) → 400 VALIDATION_FAILED kèm fieldErrors. */
+/** Lệnh đã phục vụ theo requestId: tập LPN + đích (BE so khi gửi lại, IDEMPOTENCY_KEY_REUSED nếu khác). */
+const servedMoves = new Map<string, { lpns: string[]; to: string }>();
+
+/** MoveStockPackagesRequest (@Valid) → 400 VALIDATION_FAILED kèm fieldErrors. */
 function moveFieldErrors(body: Record<string, unknown>): MockFieldError[] {
   const errors: MockFieldError[] = [];
   const add = (field: string, message: string, rule: string) =>
     errors.push({ field, message, code: rule });
   if (body.requestId === undefined || body.requestId === null)
     add("requestId", "requestId is required", "NotNull");
-  const sku = readString(body.sku);
-  if (!sku) add("sku", "sku is required", "NotBlank");
-  else if (!SKU_INPUT_PATTERN.test(sku)) add("sku", "malformed SKU", "Pattern");
-  if (typeof body.lotNumber === "string" && body.lotNumber.length > MOVE_LIMITS.lotLength)
-    add("lotNumber", "lotNumber is at most 64 characters", "Size");
-  for (const field of ["fromLocation", "toLocation"] as const) {
-    const value = readString(body[field]);
-    if (!value) add(field, `${field} is required`, "NotBlank");
-    else if (value.length > MOVE_LIMITS.locationLength)
-      add(field, `${field} is at most 64 characters`, "Size");
-  }
-  const quantity = body.quantity;
-  if (typeof quantity === "number" && quantity < MOVE_LIMITS.quantityMin)
-    add("quantity", "quantity must be at least 1", "Min");
-  if (typeof quantity === "number" && quantity > MOVE_LIMITS.quantityMax)
-    add("quantity", "quantity is at most 1,000,000", "Max");
+  const lpns = Array.isArray(body.lpns) ? body.lpns : [];
+  if (lpns.length === 0) add("lpns", "lpns needs at least one carton", "NotEmpty");
+  if (lpns.length > MOVE_LIMITS.lpnsMax) add("lpns", "lpns holds at most 500 cartons", "Size");
+  lpns.forEach((lpn, index) => {
+    const value = readString(lpn);
+    if (!value) add(`lpns[${index}]`, "an LPN is not blank", "NotBlank");
+    else if (value.length > MOVE_LIMITS.lpnLength)
+      add(`lpns[${index}]`, "an LPN is at most 30 characters", "Size");
+  });
+  const to = readString(body.toLocation);
+  if (!to) add("toLocation", "toLocation is required", "NotBlank");
+  else if (to.length > MOVE_LIMITS.locationLength)
+    add("toLocation", "toLocation is at most 64 characters", "Size");
   return errors;
 }
 
-/** LocationId.warehouseCode(): đoạn trước dấu gạch đầu tiên. */
-function warehouseCode(location: string): string {
-  const dash = location.indexOf("-");
-  return dash > 0 ? location.slice(0, dash) : location;
+/** BE `MovedStockPackageResponse`. */
+function movedOf(carton: MockCarton) {
+  return {
+    lpn: carton.pkg.lpn,
+    sku: carton.sku,
+    unitOfMeasure: "CARTON",
+    quantity: carton.pkg.quantity,
+    locationCode: carton.pkg.locationCode ?? "",
+    status: carton.pkg.status,
+  };
+}
+
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((value) => b.includes(value));
+
+/**
+ * StockOperationsServiceImpl.relocatePackages (MOVE_TASK): thứ tự kiểm như BE — tồn tại → gửi lại → trạng thái + hai
+ * vị trí → kiểm kê → giữ cho đơn → cách ly; mọi thùng qua hết rồi mới chuyển (cả danh sách hoặc không thùng nào).
+ */
+async function moveCartons(cartons: MockCarton[], to: string) {
+  for (const { pkg } of cartons) {
+    // Docs 11 BR-04: chỉ thùng In Stock.
+    if (pkg.status !== "IN_STOCK")
+      return beError(409, "INVALID_STOCK_PACKAGE_TRANSITION", `${pkg.lpn} is ${pkg.status}`);
+    const from = (pkg.locationCode ?? "").toUpperCase();
+    if (from === to) return validationFailed("A move needs two different locations");
+    // Docs 11 BR-01.
+    if (mockWarehouseCodeOf(from) !== mockWarehouseCodeOf(to))
+      return beError(
+        409,
+        "MOVE_ACROSS_WAREHOUSES",
+        `${from} and ${to} are in different warehouses`,
+      );
+    // Docs 11 BR-09: khu tập kết chỉ vào bằng lấy hàng, ra bằng xuất / trả lại.
+    for (const end of [from, to]) {
+      if (await isMockStagingArea(end))
+        return beError(409, "STAGING_MOVE_NOT_ALLOWED", `${end} is a staging area`, [], {
+          locationCode: end,
+        });
+    }
+  }
+  // Docs 11 BR-06.
+  if (cartons.some(({ pkg }) => isMockCartonUnderCount(pkg.id)))
+    return beError(409, "STOCK_SLOT_UNDER_COUNT", "This stock slot is under a cycle count");
+  // Docs 20 BR-21: hàng cách ly rời khu bằng gỡ cách ly; hàng đang bán vào khu cách ly bằng cách ly.
+  const intoQuarantine = MOCK_AREAS[to] === "QUARANTINE";
+  for (const { pkg } of cartons) {
+    if (intoQuarantine && !isMockQuarantined(pkg.lpn))
+      return beError(409, "LOCATION_AREA_MISMATCH", `${pkg.lpn} is on sale`, [], { lpn: pkg.lpn });
+    if (!intoQuarantine && isMockQuarantined(pkg.lpn))
+      return beError(409, "STOCK_PACKAGE_QUARANTINED", `${pkg.lpn} is in quarantine`, [], {
+        lpn: pkg.lpn,
+      });
+  }
+  return null;
 }
 
 async function createMove(config: AxiosRequestConfig) {
   const actor = await currentActor();
   if (!actor) return unauthenticated();
   const body = parseJsonBody(config.data);
-  // Jackson: requestId không phải UUID / quantity không phải số nguyên → body không đọc được.
+  // Jackson: requestId không phải UUID / lpns không phải mảng chuỗi → body không đọc được.
   if (
     (typeof body.requestId === "string" && !UUID_PATTERN.test(body.requestId)) ||
     (body.requestId !== undefined &&
       body.requestId !== null &&
       typeof body.requestId !== "string") ||
-    (body.quantity !== undefined && !Number.isInteger(body.quantity))
+    (body.lpns !== undefined &&
+      (!Array.isArray(body.lpns) || body.lpns.some((lpn) => typeof lpn !== "string")))
   ) {
     return beError(400, "MALFORMED_REQUEST", "The request body could not be read");
   }
@@ -526,76 +741,80 @@ async function createMove(config: AxiosRequestConfig) {
   if (fieldErrors.length) return validationFailed("Invalid request data", fieldErrors);
 
   const requestId = String(body.requestId).toLowerCase();
-  // Replay first: a retried move must not move the goods again.
-  const done = movements.find(
-    (row) =>
-      row.type === "MOVE" &&
-      row.referenceType === MOVE_REFERENCE_TYPE &&
-      row.referenceId === requestId,
-  );
-  const from = code(body.fromLocation);
   const to = code(body.toLocation);
-  if (!done) {
-    if (from === to) return validationFailed("A move needs two different locations");
-    // Docs 11 BR-01.
-    if (warehouseCode(from) !== warehouseCode(to)) {
-      return beError(
-        409,
-        "MOVE_ACROSS_WAREHOUSES",
-        `${from} and ${to} are in different warehouses; use a transfer order`,
-      );
-    }
+  const asked = Array.isArray(body.lpns)
+    ? body.lpns.map((lpn) => readString(lpn).toUpperCase())
+    : [];
+  const cartons: MockCarton[] = [];
+  for (const lpn of new Set(asked)) {
+    const carton = await findMockCarton(lpn);
+    if (!carton) return beError(404, "STOCK_PACKAGE_NOT_FOUND", `No stock package ${lpn}`);
+    cartons.push(carton);
   }
-  const move =
-    done ??
-    (() => {
-      seq += 1;
-      const line: MockMovement = {
-        movementId: crypto.randomUUID(),
-        type: "MOVE",
-        sku: code(body.sku),
-        lotNumber: readString(body.lotNumber) || null,
-        fromLocation: from,
-        toLocation: to,
-        quantity: Number(body.quantity),
-        referenceType: MOVE_REFERENCE_TYPE,
-        referenceId: requestId,
-        reason: null,
-        actorId: actor,
-        occurredAt: new Date().toISOString(),
-        seq,
-      };
-      movements.push(line);
-      return line;
-    })();
-  return ok(
-    nonNull({
-      movementId: move.movementId,
-      sku: move.sku,
-      lotNumber: move.lotNumber,
-      fromLocation: move.fromLocation,
-      toLocation: move.toLocation,
-      quantity: move.quantity,
-      occurredAt: move.occurredAt,
-    }),
-    201,
-  );
+  const lpns = cartons.map(({ pkg }) => pkg.lpn.toUpperCase());
+  // Gửi lại trước: lệnh đã chuyển không chuyển lần nữa; cùng id mà khác thùng / khác đích → 422.
+  const served = servedMoves.get(requestId);
+  if (served) {
+    if (!sameSet(served.lpns, lpns) || served.to !== to)
+      return beError(
+        422,
+        "IDEMPOTENCY_KEY_REUSED",
+        "This idempotency key was already used for a different request",
+      );
+    return ok(cartons.map(movedOf), 201);
+  }
+  const refused = await moveCartons(cartons, to);
+  if (refused) return refused;
+  const now = new Date().toISOString();
+  for (const carton of cartons) {
+    seq += 1;
+    movements.push({
+      movementId: crypto.randomUUID(),
+      type: "MOVE",
+      sku: carton.sku,
+      lotNumber: carton.lotNumber,
+      fromLocation: carton.pkg.locationCode,
+      toLocation: to,
+      lpn: carton.pkg.lpn,
+      quantity: carton.pkg.quantity,
+      referenceType: MOVE_REFERENCE_TYPE,
+      referenceId: requestId,
+      reason: null,
+      actorId: actor,
+      requestedBy: null,
+      countedBy: null,
+      occurredAt: now,
+      seq,
+    });
+    carton.pkg.locationCode = to;
+  }
+  servedMoves.set(requestId, { lpns, to });
+  return ok(cartons.map(movedOf), 201);
 }
 
 export function registerInventoryMockRoutes(): void {
   const one = `${INVENTORY_API.adjustments}/:id`;
-  registerMockRoute("GET", INVENTORY_API.adjustments, listAdjustments);
-  registerMockRoute("POST", INVENTORY_API.adjustments, createAdjustment);
-  registerMockRoute("GET", one, (config) => {
-    const loaded = load(config);
-    return loaded.error ?? ok(nonNull(loaded.adjustment));
-  });
-  registerMockRoute("POST", `${one}/approval`, approve);
-  registerMockRoute("POST", `${one}/rejection`, reject);
-  registerMockRoute("POST", `${one}/withdrawal`, withdraw);
-  registerMockRoute("GET", INVENTORY_API.movements, listMovements);
+  registerMockRoute("GET", INVENTORY_API.adjustments, withMockStaffNames(listAdjustments));
+  registerMockRoute("POST", INVENTORY_API.adjustments, withMockStaffNames(createAdjustment));
+  registerMockRoute(
+    "GET",
+    one,
+    withMockStaffNames((config) => {
+      const loaded = load(config);
+      return loaded.error ?? ok(adjustmentWire(loaded.adjustment));
+    }),
+  );
+  registerMockRoute("POST", `${one}/approval`, withMockStaffNames(approve));
+  registerMockRoute("POST", `${one}/rejection`, withMockStaffNames(reject));
+  registerMockRoute("POST", `${one}/withdrawal`, withMockStaffNames(withdraw));
+  registerMockRoute("GET", INVENTORY_API.movements, withMockStaffNames(listMovements));
   registerInventoryStockMockRoutes();
+  registerCycleCountMockRoutes();
+  // Trước `GET /inventory/stock-packages/:lpn` của cách ly — adapter lấy route khớp đầu tiên.
+  registerMoveSuggestionMockRoutes();
+  registerQuarantineMockRoutes();
   registerMockRoute("POST", MOVE_API.move, createMove);
-  // Mock không có tồn theo vị trí: danh sách rỗng (BE trả mảng rỗng khi SKU chưa có tồn).
-  registerMockRoute("GET", MOVE_API.stockItems, () => ok([]));
+  // `GET /inventory/stock-items?sku=` (mọi kho): mock không có tồn theo vị trí → danh sách rỗng. Màn Di chuyển giờ tra
+  // thùng theo LPN (`/inventory/stock-packages`, registerQuarantineMockRoutes).
+  registerMockRoute("GET", "/inventory/stock-items", () => ok([]));
 }

@@ -1,128 +1,100 @@
 import { describe, expect, it } from "vitest";
 
-import { inventoryItemDtoSchema, policyFormSchema } from "./schemas";
+import { inventoryItemDtoSchema, inventoryItemSummaryDtoSchema } from "./schemas";
 
-const validPolicy = {
-  reorderPoint: "10",
-  safetyStock: "5",
-  maxQty: "100",
-  maxShelfLifeDays: "",
-  removalStrategy: "FIFO",
-  trackingMode: "NONE",
-  expiryTracked: false,
-} as const;
-
-function pathsOf(input: Record<string, unknown>): string[] {
-  const r = policyFormSchema.safeParse({ ...validPolicy, ...input });
-  return r.success ? [] : r.error.issues.map((i) => i.path.join("."));
-}
-
-describe("policyFormSchema (BE PR #119 StockPolicy.validate)", () => {
-  it("chính sách hợp lệ", () => {
-    expect(policyFormSchema.safeParse(validPolicy).success).toBe(true);
-  });
-
-  it("BR StockPolicy: tồn an toàn > điểm đặt lại → lỗi ở safetyStock", () => {
-    expect(pathsOf({ reorderPoint: "10", safetyStock: "11", maxQty: "" })).toEqual(["safetyStock"]);
-  });
-
-  it("maxQty < reorderPoint hoặc < safetyStock → lỗi ở maxQty", () => {
-    expect(pathsOf({ maxQty: "5", reorderPoint: "10" })).toContain("maxQty");
-    expect(pathsOf({ maxQty: "3", reorderPoint: "", safetyStock: "4" })).toContain("maxQty");
-  });
-
-  it("expiryTracked + trackingMode NONE → lỗi ở expiryTracked", () => {
-    expect(pathsOf({ expiryTracked: true, trackingMode: "NONE", removalStrategy: "FEFO" })).toEqual(
-      ["expiryTracked"],
-    );
-  });
-
-  it("expiryTracked + LOT + FIFO → lỗi", () => {
-    expect(pathsOf({ expiryTracked: true, trackingMode: "LOT", removalStrategy: "FIFO" })).toEqual([
-      "expiryTracked",
-    ]);
-  });
-
-  it("expiryTracked + LOT + FEFO → hợp lệ", () => {
-    expect(pathsOf({ expiryTracked: true, trackingMode: "LOT", removalStrategy: "FEFO" })).toEqual(
-      [],
-    );
-  });
-
-  it("maxShelfLifeDays 0 / 36501 → lỗi; 1 và 36500 hợp lệ", () => {
-    const base = { expiryTracked: true, trackingMode: "LOT", removalStrategy: "FEFO" };
-    expect(pathsOf({ ...base, maxShelfLifeDays: "0" })).toEqual(["maxShelfLifeDays"]);
-    expect(pathsOf({ ...base, maxShelfLifeDays: "36501" })).toEqual(["maxShelfLifeDays"]);
-    expect(pathsOf({ ...base, maxShelfLifeDays: "1" })).toEqual([]);
-    expect(pathsOf({ ...base, maxShelfLifeDays: "36500" })).toEqual([]);
-  });
-
-  it("maxShelfLifeDays có số khi tắt theo dõi hạn dùng → form chấp nhận (toPolicyRequest gửi null)", () => {
-    expect(pathsOf({ maxShelfLifeDays: "30", expiryTracked: false })).toEqual([]);
-  });
-
-  it("'1e2' / '0x10' không phải số nguyên → lỗi ở đúng ô", () => {
-    expect(pathsOf({ reorderPoint: "1e2", safetyStock: "", maxQty: "" })).toEqual(["reorderPoint"]);
-    expect(pathsOf({ maxQty: "0x10" })).toEqual(["maxQty"]);
-    const base = { expiryTracked: true, trackingMode: "LOT", removalStrategy: "FEFO" };
-    expect(pathsOf({ ...base, maxShelfLifeDays: "1e2" })).toEqual(["maxShelfLifeDays"]);
-  });
-
-  it("'1.5' và '-1' là lỗi ở đúng ô; rỗng / khoảng trắng hợp lệ", () => {
-    expect(pathsOf({ reorderPoint: "1.5", safetyStock: "", maxQty: "" })).toEqual(["reorderPoint"]);
-    expect(pathsOf({ safetyStock: "-1" })).toEqual(["safetyStock"]);
-    expect(pathsOf({ maxQty: "1.5" })).toEqual(["maxQty"]);
-    expect(pathsOf({ reorderPoint: "", safetyStock: "  ", maxQty: "" })).toEqual([]);
-  });
+/**
+ * BE `InventoryItemResponse` sau BE #396 (V20261215000100, docs 01 BR-03) và #490 (Q9): logistics chỉ còn đơn vị
+ * tính, mã vạch — số đo là của thùng, cờ xoay là của quy cách gốc.
+ */
+const dto = (logistics: Record<string, unknown> = {}) => ({
+  id: "i1",
+  sku: "SKU-1",
+  version: 2,
+  logistics: { unitOfMeasure: "EACH", barcode: "893", ...logistics },
 });
 
-describe("inventoryItemDtoSchema", () => {
-  const logistics = {
-    unitOfMeasure: "PCS",
-    packageCount: 1,
-    packSize: 1,
-    storageClass: "NORMAL",
-    requiresAdultSignature: false,
-    qcRequired: false,
-  };
-  const withLogistics = (l: Record<string, unknown>) => ({
-    id: "i1",
-    sku: "SKU-1",
-    version: 2,
-    logistics: l,
-    policy: { removalStrategy: "FIFO", trackingMode: "NONE", expiryTracked: false },
-    evaluation: { usableOnHand: 0 },
-  });
+/** 10 trường số đo BE cũ còn trả trước #396 — FE phải chạy được với cả BE cũ lẫn mới. */
+const OLD_MEASURES = {
+  weightKg: "0.020",
+  lengthCm: 10,
+  widthCm: 5,
+  heightCm: 2,
+  packageWeightKg: 1,
+  packageLengthCm: 30,
+  packageWidthCm: 20,
+  packageHeightCm: 10,
+  packageCount: 1,
+  packSize: 50,
+};
 
-  it("BE #121 logistics.rotatable: giữ false; response cũ thiếu trường → true", () => {
-    const off = inventoryItemDtoSchema.parse(withLogistics({ ...logistics, rotatable: false }));
-    expect(off.logistics.rotatable).toBe(false);
-    expect(inventoryItemDtoSchema.parse(withLogistics(logistics)).logistics.rotatable).toBe(true);
-  });
-
-  it("bỏ qua field lạ (rotatable) từ BE", () => {
-    const dto = {
+describe("inventoryItemDtoSchema (BE InventoryItemResponse)", () => {
+  it("BE #396/#490: logistics chỉ có đơn vị tính, mã vạch — parse được, không còn số đo", () => {
+    expect(inventoryItemDtoSchema.parse(dto())).toEqual({
       id: "i1",
       sku: "SKU-1",
       version: 2,
-      logistics: {
-        unitOfMeasure: "PCS",
-        packageCount: 1,
-        packSize: 1,
-        storageClass: "NORMAL",
-        requiresAdultSignature: false,
-        qcRequired: false,
-      },
-      policy: {
-        reorderPoint: null,
-        safetyStock: null,
-        removalStrategy: "FIFO",
-        trackingMode: "NONE",
-        expiryTracked: false,
-      },
-      evaluation: { usableOnHand: 0 },
-      rotatable: true,
-    };
-    expect(() => inventoryItemDtoSchema.parse(dto)).not.toThrow();
+      logistics: { unitOfMeasure: "EACH", barcode: "893" },
+    });
+  });
+
+  it("BE cũ còn trả 10 trường số đo: vẫn parse, bỏ các trường đó", () => {
+    const item = inventoryItemDtoSchema.parse(dto(OLD_MEASURES));
+    expect(item.logistics).toEqual({ unitOfMeasure: "EACH", barcode: "893" });
+  });
+
+  it("BE trước #490 còn trả rotatable: vẫn parse, bỏ trường đó (cờ đọc ở quy cách gốc)", () => {
+    const item = inventoryItemDtoSchema.parse(dto({ rotatable: false }));
+    expect(item.logistics).toEqual({ unitOfMeasure: "EACH", barcode: "893" });
+  });
+
+  it("dòng danh sách chỉ có id, sku, đơn vị tính, mã vạch (BE non_null bỏ mã vạch trống)", () => {
+    expect(
+      inventoryItemSummaryDtoSchema.parse({ id: "i1", sku: "A", unitOfMeasure: "EACH" }),
+    ).toEqual({ id: "i1", sku: "A", unitOfMeasure: "EACH" });
+  });
+});
+
+describe("InventoryItemSummary — hợp đồng BE #555 (dòng thật từ GET /inventory/items)", () => {
+  // Dòng chụp từ API thật (kho BDG, 2026-12-01)
+  const REAL_ROW = {
+    id: "9f92e4e3-1250-932a-8613-6562307b6373",
+    sku: "HOPM-MIQ",
+    unitOfMeasure: "EACH",
+    productId: "fc1ff078-4070-67cb-12d0-41b0a6b69ba8",
+    productName: "Hộp giấy đựng bánh in logo",
+    variantName: "Hộp giấy đựng bánh in logo - cỡ M - Công ty TNHH Mì Quảng Hội An Xưa",
+    variantStatus: "ACTIVE",
+    onHand: 10500,
+    available: 9900,
+    reserved: 0,
+    allocated: 0,
+    atp: 0,
+    onHandCartons: 35,
+    availableCartons: 33,
+    atpCartons: 0,
+    byStatus: { AVAILABLE: 9900, QUARANTINE: 600 },
+    warehouses: [{ code: "BDG", name: "Kho Bình Dương", onHand: 10500, atp: 0 }],
+    lotCount: 3,
+    oldestLotReceivedAt: "2026-11-02T02:00:00Z",
+    lastMovementAt: "2026-11-27T03:17:00Z",
+    lastOutboundAt: "2026-11-11T01:28:00Z",
+  };
+
+  it("parse đủ số tồn, theo trạng thái, kho, lô", () => {
+    const row = inventoryItemSummaryDtoSchema.parse(REAL_ROW);
+    expect(row.onHand).toBe(10500);
+    expect(row.byStatus).toEqual({ AVAILABLE: 9900, QUARANTINE: 600 });
+    expect(row.warehouses?.[0]?.code).toBe("BDG");
+  });
+
+  it("người không có quyền đọc tồn: BE bỏ mọi field tồn (non_null) → parse được, các số là undefined", () => {
+    const row = inventoryItemSummaryDtoSchema.parse({
+      id: REAL_ROW.id,
+      sku: REAL_ROW.sku,
+      unitOfMeasure: REAL_ROW.unitOfMeasure,
+      productName: REAL_ROW.productName,
+    });
+    expect(row.onHand).toBeUndefined();
+    expect(row.byStatus).toBeUndefined();
   });
 });

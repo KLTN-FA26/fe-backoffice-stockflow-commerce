@@ -1,12 +1,12 @@
 /**
  * API bảng giá riêng của khách hàng — BE `CustomerPriceController` (`/catalog/customer-prices`; client
  * đã thêm `/api/v1`). Parse zod tại biên (api-conventions §3.2) và kiểm response đúng khách / SKU đã hỏi.
- * Danh sách là MẢNG thường (BE không phân trang) — không gửi `page` / `size`. Chưa dùng: `/schedule`
- * (xem trước giá khách trả) và DELETE.
+ * Danh sách là MẢNG thường (BE không phân trang) — không gửi `page` / `size`.
  */
 import { z } from "zod";
 
 import { api } from "@/lib/api/client";
+import { toPriceTierBody } from "@/lib/pricing/price-tiers";
 
 import {
   beCustomerPriceSchema,
@@ -14,7 +14,7 @@ import {
   customerPriceVersionSchema,
 } from "./schemas";
 
-import type { CustomerPrice, CustomerPriceValues, ValidCustomerPriceValues } from "./schemas";
+import type { CustomerPrice, CustomerPriceValues } from "./schemas";
 
 const BASE = "/catalog/customer-prices";
 
@@ -70,19 +70,8 @@ export async function getCustomerPrice(
   return parsePrice(data, customerId, sku);
 }
 
-/**
- * Body `CustomerPriceRequest`. Đơn giá đã qua `travelsExactly` nên `Number` ở đây in lại đúng chữ số khi
- * `JSON.stringify`. Tạo: KHÔNG có `version` (BE: vắng = tạo). Thay: luôn có `version`.
- */
-export function toCustomerPriceBody(values: ValidCustomerPriceValues) {
-  return {
-    tiers: values.tiers.map((t) => ({
-      minQuantity: t.minQuantity,
-      unitPrice: Number(t.unitPrice),
-    })),
-    note: values.note,
-  };
-}
+/** Body `CustomerPriceRequest` — bậc giá + ghi chú (`toPriceTierBody`). Tạo: KHÔNG có `version`; thay: luôn có. */
+export const toCustomerPriceBody = toPriceTierBody;
 
 export interface CreateCustomerPriceInput {
   customerId: string;
@@ -110,4 +99,17 @@ export async function updateCustomerPrice(input: UpdateCustomerPriceInput): Prom
   const body = toCustomerPriceBody(customerPriceValuesSchema.parse(input.values));
   const { data } = await api.put<unknown>(path, { ...body, version });
   return parsePrice(data, input.customerId, input.sku);
+}
+
+export interface DeleteCustomerPriceInput {
+  customerId: string;
+  sku: string;
+  /** `version` của lần đọc gần nhất — lệch → 409 OPTIMISTIC_LOCK. */
+  version: number;
+}
+
+/** `DELETE /{customerId}/{sku}?version=` — xoá giá riêng (kể cả giá cũ theo cái); không có → 404. */
+export async function deleteCustomerPrice(input: DeleteCustomerPriceInput): Promise<void> {
+  const version = customerPriceVersionSchema.parse(input.version);
+  await api.delete(pricePath(input.customerId, input.sku), { params: { version } });
 }

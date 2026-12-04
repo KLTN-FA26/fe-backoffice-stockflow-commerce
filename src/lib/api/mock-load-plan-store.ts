@@ -1,6 +1,6 @@
 /**
  * Store in-memory cho mock kế hoạch xếp xe (SCRUM-287 PR D, BE PR #161). Lô giao nguyên xe và kiện lấy từ fixture của
- * F1 (`features/load-planning/__fixtures__`: bộ bàn A+B + ghế bar) cộng vài lô nhỏ; bốn kế hoạch phủ các trạng thái:
+ * F1 (`features/load-planning/__fixtures__`: bộ khay ly (khay + ống ly) + thùng ống hút) cộng vài lô nhỏ; bốn kế hoạch phủ các trạng thái:
  * PLANNED (đủ kiện trên một xe), DRAFT, CANCELLED, và CONFIRMED với một xe đang xếp hàng (thử BR-14). Chỉ dùng khi
  * USE_MOCK=true.
  */
@@ -8,14 +8,6 @@
 import { LOAD_PLAN_STATUS } from "@/constants";
 import { LAYOUT_PICKUP_KIT } from "@/features/load-planning/__fixtures__/layouts";
 
-import {
-  SEED_PACKED_TRANSFER_FROM,
-  SEED_PACKED_TRANSFER_ID,
-  SEED_PACKED_TRANSFER_NUMBER,
-  SEED_PACKED_TRANSFER_PACKED_AT,
-  SEED_PACKED_TRANSFER_PARCELS,
-  SEED_PACKED_TRANSFER_TO,
-} from "./mock-transfer-pack-seed";
 import { getVehicleTypeStore } from "./mock-vehicle-type-store";
 
 import type { LoadPlanSelectionMode, LoadPlanStatus, LoadPlanUnplacedReason } from "@/constants";
@@ -37,7 +29,6 @@ export interface MockParcel {
 }
 
 export interface MockShipment {
-  /** Lô giao; với lệnh chuyển kho (`transfer`) là chính id lệnh — mock dùng chung kho ứng viên cho cả hai nguồn. */
   shipmentId: string;
   code: string;
   orderId: string;
@@ -46,8 +37,6 @@ export interface MockShipment {
   readyAt: string;
   warehouseId: string;
   packages: MockParcel[];
-  /** SCRUM-287 PR T: đây là MỘT lệnh chuyển kho đã đóng gói (nguồn TRANSFER), không phải lô giao của đơn khách. */
-  transfer?: { transferOrderId: string; number: string; toWarehouseId: string; status: string };
 }
 
 export interface MockPlanVehicle {
@@ -77,8 +66,6 @@ export interface MockPlan {
   code: string;
   requestId: string;
   warehouseId: string;
-  /** Nguồn của kế hoạch (BE `LoadPlan.source_type`): lô giao của đơn khách hay MỘT lệnh chuyển kho (`shipmentIds` = [id lệnh]). */
-  sourceType: "ORDER" | "TRANSFER";
   selectionMode: LoadPlanSelectionMode;
   status: LoadPlanStatus;
   note: string | null;
@@ -151,7 +138,7 @@ function shipment(
   };
 }
 
-/** Kiện của lô S1 = đúng các hộp của fixture F1 (xe bán tải 4 bộ bàn + 3 ghế bar), id kiện = `ref` của hộp. */
+/** Kiện của lô S1 = đúng các hộp của fixture F1 (xe bán tải 4 bộ khay ly + 3 thùng ống hút), id kiện = `ref` của hộp. */
 function kitShipment(): MockShipment {
   const head = { shipmentId: ID(1), code: "SO-20261004-000001-S1" };
   const packages = LAYOUT_PICKUP_KIT.boxes.map((box, index): MockParcel => ({
@@ -180,55 +167,21 @@ function kitShipment(): MockShipment {
   };
 }
 
-/** Lệnh chuyển kho seed đã đóng gói (`TO-2026-0006`): ứng viên của kế hoạch xe nguồn TRANSFER. */
-function seedTransferShipment(): MockShipment {
-  const head = { shipmentId: SEED_PACKED_TRANSFER_ID, code: SEED_PACKED_TRANSFER_NUMBER };
-  return {
-    ...head,
-    orderId: "",
-    orderNumber: "",
-    allowPartialShipment: false,
-    readyAt: SEED_PACKED_TRANSFER_PACKED_AT,
-    warehouseId: SEED_PACKED_TRANSFER_FROM,
-    packages: SEED_PACKED_TRANSFER_PARCELS.map((p) => ({
-      packageId: `${SEED_PACKED_TRANSFER_ID}-pkg-${p.n}`,
-      labelCode: `PKG-${SEED_PACKED_TRANSFER_ID}-${p.n}`,
-      shipmentId: SEED_PACKED_TRANSFER_ID,
-      shipmentCode: SEED_PACKED_TRANSFER_NUMBER,
-      partName: p.sku,
-      lengthMm: p.lengthCm * 10,
-      widthMm: p.widthCm * 10,
-      heightMm: p.heightCm * 10,
-      weightKg: p.kg,
-      rotatable: true,
-      kitGroupId: null,
-      kitPartNo: null,
-      kitPartCount: null,
-    })),
-    transfer: {
-      transferOrderId: SEED_PACKED_TRANSFER_ID,
-      number: SEED_PACKED_TRANSFER_NUMBER,
-      toWarehouseId: SEED_PACKED_TRANSFER_TO,
-      status: "PICKING",
-    },
-  };
-}
-
 function seedShipments(): MockShipment[] {
   return [
     kitShipment(),
     // Có kiện 2600 mm: dài hơn mọi xe bán tải / xe tải nhỏ → TOO_LARGE; đơn KHÔNG cho giao một phần (LP-4)
     shipment(2, HN, "SO-20261006-000004", false, [
-      ["Bàn trà", 6, 1000, 600, 500, 14],
-      ["Tủ vải", 2, 2600, 500, 500, 30],
+      ["Thùng túi giấy", 6, 1000, 600, 500, 14],
+      // Cuộn băng rôn quảng cáo (POSM) đi kèm đơn ly: kiện dài 2600 mm vượt mọi xe nhỏ → TOO_LARGE
+      ["Cuộn băng rôn (POSM)", 2, 2600, 500, 500, 30],
     ]),
-    shipment(3, HN, "SO-20261007-000002", true, [["Ghế ăn", 8, 800, 500, 300, 6.2]]),
+    shipment(3, HN, "SO-20261007-000002", true, [["Thùng ly giấy", 8, 800, 500, 300, 6.2]]),
     shipment(4, HCM, "SO-20261008-000003", true, [
-      ["Kệ sách", 4, 1200, 300, 1800, 22],
-      ["Phụ kiện", 6, 400, 300, 200, 3],
+      ["Kệ trưng bày ly", 4, 1200, 300, 1800, 22],
+      ["Thùng nắp ly", 6, 400, 300, 200, 3],
     ]),
-    shipment(5, HN, "SO-20261003-000007", true, [["Sofa", 5, 600, 400, 400, 9.5]]),
-    seedTransferShipment(),
+    shipment(5, HN, "SO-20261003-000007", true, [["Thùng ly nhựa PP", 5, 600, 400, 400, 9.5]]),
   ];
 }
 
@@ -237,7 +190,6 @@ function seedPlans(shipments: MockShipment[]): MockPlan[] {
   const pickup = types.find((type) => type.code === "PICKUP") ?? types[0];
   const truck = types.find((type) => type.code === "TRUCK-1T25") ?? types[0];
   const common = {
-    sourceType: "ORDER" as const,
     unplaced: new Map<string, LoadPlanUnplacedReason>(),
     leftBehind: [],
     acknowledgement: null,
@@ -359,6 +311,24 @@ function seedPlans(shipments: MockShipment[]): MockPlan[] {
   ];
 }
 
+/** Kết quả tính xếp xe chưa lưu (XEP-THU, BE `load_plan_preview`): bản sao kế hoạch sau khi tính, chưa áp vào kế hoạch thật. */
+export interface MockPreview {
+  previewId: string;
+  loadPlanId: string;
+  kind: "PLAN" | "PLAN_WITH_INPUTS" | "VEHICLE";
+  vehicleSeq: number | null;
+  baseVersion: number;
+  expiresAt: string;
+  result: MockPlan;
+}
+
+let previews: Map<string, MockPreview> | null = null;
+
+export function getMockPreviews(): Map<string, MockPreview> {
+  previews ??= new Map();
+  return previews;
+}
+
 let shipments: MockShipment[] | null = null;
 let plans: Map<string, MockPlan> | null = null;
 let planSerial = 4;
@@ -376,6 +346,7 @@ export function getMockPlans(): Map<string, MockPlan> {
 export function resetLoadPlanMockStore(): void {
   shipments = null;
   plans = null;
+  previews = null;
   planSerial = 4;
 }
 

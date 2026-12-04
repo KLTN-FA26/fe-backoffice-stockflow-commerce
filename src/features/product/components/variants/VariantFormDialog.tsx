@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 
+import { UI_LABELS } from "@/constants";
+
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { Select, SelectItem, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem, SelectValue } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { variantErrorMessage } from "../../variant-errors";
 import { useAddVariant, useProductAxes, useUpdateVariant } from "../../variant-queries";
@@ -52,6 +55,8 @@ function VariantForm({
   const axes = useMemo<ProductAxis[]>(() => axesQuery.data ?? [], [axesQuery.data]);
   const hasAxes = axes.length > 0;
   const [values, setValues] = useState({ sku: variant?.sku ?? "", name: variant?.name ?? "" });
+  // BE #490: cờ xoay thùng của quy cách gốc — sửa được ở mọi trạng thái (BE `ProductVariantService.update`)
+  const [rotatable, setRotatable] = useState(variant?.rotatable ?? true);
   // attributeId → valueId đang chọn; khởi tạo từ tuỳ chọn hiện có của biến thể khi sửa.
   const [selected, setSelected] = useState<Record<string, string>>(() =>
     Object.fromEntries((variant?.options ?? []).map((o) => [o.attributeId, o.valueId])),
@@ -65,7 +70,11 @@ function VariantForm({
   // Biến thể đã rời DRAFT mà chưa có tuỳ chọn thì không gán thêm được nữa (BE từ chối) — bỏ qua trục.
   const optionAxes = locked && (variant?.options.length ?? 0) === 0 ? [] : axes;
   const optionValueIds = optionAxes.map((axis) => selected[axis.attributeId]).filter(Boolean);
-  const parsed = variantInputSchemaFor(optionAxes.length).safeParse({ ...values, optionValueIds });
+  const parsed = variantInputSchemaFor(optionAxes.length).safeParse({
+    ...values,
+    optionValueIds,
+    rotatable,
+  });
   const issueOf = (field: "sku" | "name") =>
     parsed.success ? undefined : parsed.error.issues.find((i) => i.path[0] === field)?.message;
   const set = (field: "sku" | "name") => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -92,7 +101,7 @@ function VariantForm({
       description={
         variant
           ? "Đổi tên, mã SKU hoặc tuỳ chọn. Mã SKU và tuỳ chọn chỉ đổi được khi biến thể còn Nháp."
-          : "Biến thể mới ở trạng thái Nháp; kho tạo sẵn mục tồn kho cho SKU này."
+          : "Biến thể mới ở trạng thái Nháp."
       }
       submitLabel={variant ? "Lưu" : "Thêm biến thể"}
       canSubmit={parsed.success && axesReady}
@@ -170,6 +179,23 @@ function VariantForm({
       >
         <ProductInput id="variant-name" value={values.name} onChange={set("name")} />
       </Field>
+      <div className="flex min-h-11 items-start gap-2">
+        <Checkbox
+          id="variant-rotatable"
+          className="mt-0.5"
+          checked={rotatable}
+          onCheckedChange={(on) => setRotatable(on === true)}
+          aria-describedby="variant-rotatable-hint"
+        />
+        <div className="space-y-0.5">
+          <label htmlFor="variant-rotatable" className="text-ink-primary text-[0.8125rem]">
+            {UI_LABELS.product.variants.rotatable}
+          </label>
+          <p id="variant-rotatable-hint" className="text-ink-tertiary text-xs">
+            {UI_LABELS.product.variants.rotatableHint}
+          </p>
+        </div>
+      </div>
     </FormDialogBody>
   );
 }

@@ -1,6 +1,18 @@
-import { PackageCheck } from "lucide-react";
-import { ComingSoonPage } from "@/components/shared/ComingSoonPage";
+import { WORKSPACE_PATHS } from "@/constants";
+import { WorkspaceRedirect } from "@/lib/workspace";
 
-export default function PutawayPage() {
-  return <ComingSoonPage title="Cất hàng" icon={PackageCheck} />;
+/** Route cũ: Cất hàng giờ nằm trong tab theo kho — `?warehouse=` → `/admin/warehouse-map/{prefix}/putaway` (spec §5.5). */
+export default async function LegacyPutawayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ warehouse?: string | string[] }>;
+}) {
+  const { warehouse } = await searchParams;
+  return (
+    <WorkspaceRedirect
+      warehouseId={typeof warehouse === "string" ? warehouse : null}
+      path={WORKSPACE_PATHS.putaway}
+      keepQuery
+    />
+  );
 }

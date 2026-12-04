@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ADMIN_ROUTES, LOAD_COLUMNS, UI_LABELS } from "@/constants";
 import {
   CELL,
+  EmptyCell,
   dateCell,
   numberCell,
   stackCell,
@@ -13,13 +14,15 @@ import {
   viewColumn,
 } from "@/components/shared/column-helpers";
 
+import { LoadOrdersCell } from "./LoadOrdersCell";
+
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { LoadRow } from "@/features/shipping/types";
 
 const C = LOAD_COLUMNS;
 const L = UI_LABELS.shipping;
 
-/** Cột bảng chuyến xe — không có cột mã vận đơn / tracking (hãng là bên thứ ba). */
+/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, đơn hàng, hãng, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
 export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRow>[] {
   return [
     {
@@ -35,7 +38,6 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
         </Link>
       ),
     },
-    textCell<LoadRow>(C.MODE, L.ftl.modeColumn, (row) => L.load.mode[row.mode]),
     // Chuyến nguyên xe: mã kế hoạch (liên kết sang chi tiết kế hoạch) + số xe
     stackCell<LoadRow>(
       C.PLAN,
@@ -55,7 +57,19 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       (row) => (row.vehicleSeq != null ? `${L.ftl.vehicleSeq} ${row.vehicleSeq}` : null),
       { mono: true },
     ),
+    // Đơn trên chuyến (BE `orders`, LOAD-ORDER-0303): số đơn liên kết sang chi tiết đơn khi có quyền
+    {
+      key: C.ORDERS,
+      header: L.loads.ordersColumn,
+      cell: (row) => <LoadOrdersCell orders={row.orders} />,
+    },
     textCell<LoadRow>(C.CARRIER, L.field.carrier, (row) => row.carrierName ?? ""),
+    {
+      key: C.WAYBILL,
+      header: L.loads.waybillColumn,
+      cell: (row) =>
+        row.waybillNo ? <span className={CELL.ref}>{row.waybillNo}</span> : <EmptyCell />,
+    },
     // Ô hai dòng: biển số (mono) + tài xế
     stackCell<LoadRow>(
       C.VEHICLE,

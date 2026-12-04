@@ -5,6 +5,8 @@
 
 export const WAREHOUSE_MAP_EDIT_LABELS = {
   enter: "Chỉnh sửa bản đồ",
+  /** Xem 3D bản nháp đang sửa — chỉ xem, quay lại 2D để sửa tiếp. */
+  preview3dNote: "Đang xem 3D bản nháp chưa lưu — chuyển về 2D để sửa tiếp.",
   toolGroup: "Công cụ vẽ",
   tool: {
     select: "Chọn / di chuyển (V)",
@@ -45,9 +47,8 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
     changedBadge: "Đã sửa — chưa lưu",
     remove: "Xoá",
     removeSaved: "Ngừng dùng",
-    removeSavedHint:
-      "Kệ / khu vực đã lưu không xoá hẳn: lưu sẽ chuyển sang Inactive, mã giữ lại (BR-04).",
-    codeLocked: "Mã không đổi được sau khi lưu (BR-13).",
+    removeSavedHint: "Kệ / khu vực đã lưu không xoá hẳn: lưu sẽ chuyển sang Inactive, mã giữ lại.",
+    codeLocked: "Mã không đổi được sau khi lưu.",
     placement: "Vị trí · kích thước",
     build: "Tầng & bin (tạo cùng kệ)",
     location: "Vị trí tồn kho",
@@ -57,9 +58,9 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
   stock: {
     checking: "Đang kiểm tra tồn ở vị trí này…",
     stocked:
-      "Vị trí đang có hàng — chỉ sửa được tên, mô tả và zone. Chuyển hết hàng đi trước khi dời, đổi kích thước, đổi lớp lưu trữ hoặc ngừng dùng (BR-04).",
+      "Vị trí đang có hàng — chỉ sửa được tên, mô tả và zone. Chuyển hết hàng đi trước khi dời, đổi kích thước hoặc ngừng dùng.",
     unknown:
-      "Không kiểm tra được tồn — hãy chắc chắn vị trí không còn hàng trước khi dời hoặc ngừng dùng (BR-04).",
+      "Không kiểm tra được tồn — hãy chắc chắn vị trí không còn hàng trước khi dời hoặc ngừng dùng.",
   },
   op: {
     zoneCreate: (name: string) => `Tạo zone ${name}`,
@@ -80,25 +81,48 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
     areaName: (code: string) => `Khu vực ${code}`,
   },
   validation: {
-    shrinkBelowBins: "Kệ không thu nhỏ được quá phạm vi bin đang có (BR-07).",
+    shrinkBelowBins: "Kệ không thu nhỏ được quá phạm vi bin đang có.",
     zoneMissing: "Zone không còn trong bản nháp.",
-    storageToNonStorage: "Khu chứa hàng không đổi được thành khu không chứa hàng (BR-11).",
+    storageToNonStorage: "Khu chứa hàng không đổi được thành khu không chứa hàng.",
   },
 } as const;
 
-/** Tab "Kho & bản đồ" — chọn kho ở Danh mục kho, rồi mới vào các trang của kho đó. */
+/**
+ * Tab "Kho" — chọn kho ở Danh mục kho, rồi mới vào các trang của kho đó (vận hành + bản đồ). Đổi từ "Kho & bản đồ"
+ * khi Nhận hàng vào tab: bản đồ chỉ còn là một nhóm trong tab.
+ */
 export const WAREHOUSE_WORKSPACE_LABELS = {
-  navGroup: "Kho & bản đồ",
+  navGroup: "Kho",
   choose: "Đang tải danh sách kho",
   change: "Đổi kho",
-  pickHint: "Chọn một kho ở Danh mục kho để mở bản đồ và gợi ý vị trí của kho đó.",
+  pickHint: "Chưa vào kho nào — bấm một kho ở Danh mục kho để mở trang vận hành và bản đồ.",
+  current: "Kho đang làm việc",
   notFoundTitle: (prefix: string) => `Không có kho ${prefix}`,
   notFoundDescription:
     "Kho không còn trong danh mục hoặc bạn chưa được cấp quyền xem — chọn kho khác.",
   backToChooser: "Chọn kho khác",
+  // Kho trên URL không có: liệt kê các kho vào được, bấm là sang đúng trang đó của kho ấy (S12-7)
+  pickOne: "Mở trang này ở một kho đang có:",
   loadFailed: "Không tải được danh sách kho.",
   retry: "Thử lại",
-  pages: { map: "Bản đồ kho", slotting: "Gợi ý vị trí" },
+  pages: {
+    map: "Bản đồ kho",
+    slotting: "Gợi ý vị trí",
+    locations: "Danh sách vị trí",
+    picking: "Lấy hàng",
+    moves: "Di chuyển nội bộ",
+    stock: "Tồn kho",
+    cartons: "Thùng hàng",
+  },
+  // Tab làm việc theo kho (spec 2026-11-22): màn vận hành chỉ mở ở kho được gán; bản đồ thì không giới hạn (06)
+  notAssignedTitle: "Bạn không được gán kho này",
+  notAssignedDescription:
+    "Màn vận hành chỉ mở ở kho bạn được gán. Bạn vẫn xem được bản đồ của kho này.",
+  openMap: "Mở bản đồ kho",
+  noAssignmentTitle: "Bạn chưa được gán kho nào — liên hệ quản trị viên",
+  notAssignedBadge: "Không được gán",
+  // `all`: trang xem mọi kho (Danh mục kho, Sức chứa kho) — tách khỏi trang của kho đang làm việc
+  groups: { operations: "Vận hành", map: "Bản đồ", all: "Tất cả kho" },
 } as const;
 
 /** Một dòng trong bảng phím tắt — `keys` là các phím bấm cùng lúc (hoặc lựa chọn, nối bằng "/"). */
@@ -164,7 +188,7 @@ export const WAREHOUSE_MAP_EDIT_TOASTS = {
   /** Thử dời / xoay / đổi cỡ hình bị khoá (`moveBlock`) — báo lý do thay vì im lặng. */
   moveBlocked: {
     stocked: (code: string) =>
-      `${code} đang có hàng — không được di chuyển. Chuyển hết hàng đi trước (BR-04).`,
+      `${code} đang có hàng — không được di chuyển. Chuyển hết hàng đi trước.`,
     checking: "Đang kiểm tra tồn ở vị trí này — thử lại sau giây lát.",
     noUpdate: "Bạn không có quyền sửa hình đã lưu (warehouse-locations:UPDATE).",
   },

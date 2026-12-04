@@ -1,20 +1,22 @@
 /**
- * Fixture chuyến nguyên xe (FTL) theo contract BE PR #162: một xe của kế hoạch xếp xe, đặt xe, kiện thuộc bộ,
- * kiện cần dỡ, biên bản theo xe. Trường null của BE bị BỎ khỏi JSON nên fixture cũng bỏ.
+ * Fixture chuyến theo contract BE hiện tại: một xe của kế hoạch xếp xe ở từng bước (chưa đặt → đã đặt → đang xếp → đã bàn
+ * giao), kiện cần dỡ, biên bản theo xe, cảnh báo / chặn bàn giao. Trường null của BE bị BỎ khỏi JSON nên fixture cũng bỏ.
  */
 
 import { apiLoad, apiManifest, loadShipment, parcel } from "./load";
 
-import type { Load, LoadParcel, LoadRow, Manifest, PendingUnload } from "../types";
+import type {
+  DocumentPack,
+  HandoverWarning,
+  Load,
+  LoadParcel,
+  LoadRow,
+  Manifest,
+  PendingUnload,
+} from "../types";
 
 export const FTL_ID = "LD-F001";
 export const OTHER_VEHICLE = { seq: "2", loadCode: "LD-F002" };
-
-export const kit = (partNo: number, partCount = 2) => ({
-  groupId: "kit-SO-1",
-  partNo,
-  partCount,
-});
 
 export function ftlParcel(
   code: string,
@@ -39,34 +41,55 @@ export function pendingUnload(
   };
 }
 
-/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe với GHN; lô SO-1-S1 có kiện 1/2 của bộ đã lên xe, kiện 2/2 chưa. */
+/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe với GHN, chưa có mã vận đơn; lô SO-1-S1 có hai kiện chưa quét. */
 export function ftlLoad(patch: Partial<Load> = {}): Load {
   return apiLoad({
     loadId: FTL_ID,
     code: FTL_ID,
-    mode: "FULL_TRUCKLOAD",
     status: "VEHICLE_BOOKED",
-    codTotal: 0,
+    waybillNo: undefined,
     loadingStartedAt: undefined,
     shipments: [
-      loadShipment("SO-1-S1", [
-        ftlParcel("PKG-SO-1-1", false, { kit: kit(1) }),
-        ftlParcel("PKG-SO-1-2", false, { kit: kit(2) }),
-      ]),
+      loadShipment("SO-1-S1", [ftlParcel("PKG-SO-1-1", false), ftlParcel("PKG-SO-1-2", false)]),
     ],
-    loadPlanId: "lp-1",
-    loadPlanCode: "LP-2026-0001",
-    vehicleSeq: 1,
-    vehicleTypeCode: "TRUCK-1T25",
     bookedAt: "2026-10-21T01:00:00Z",
-    bookedBy: "staff",
-    pendingUnloads: [],
-    carrierBookingToCancel: false,
     ...patch,
   });
 }
 
-/** Xe chưa đặt: không hãng / biển số / tài xế. */
+export const PACK_PRINT_ID = "11111111-1111-4111-8111-111111111111";
+
+/**
+ * Lần in bộ chứng từ bàn giao (BE `LoadResponse.documentPack`) của `ftlLoad()`: 02-VT của đơn SO-1, biên bản bàn giao, biên bản
+ * giao nhận của lô SO-1-S1, sơ đồ xếp xe.
+ */
+export function documentPack(patch: Partial<DocumentPack> = {}): DocumentPack {
+  return {
+    printId: PACK_PRINT_ID,
+    printedAt: "2026-10-21T02:00:00Z",
+    printedByName: "Nhân viên kho",
+    current: true,
+    documents: [
+      { key: "ISSUE_VOUCHER:ord-SO-1-S1", kind: "ISSUE_VOUCHER", refCode: "LD-F001/SO-1" },
+      { key: "MANIFEST", kind: "MANIFEST", refCode: FTL_ID },
+      { key: "DELIVERY_NOTE:shp-SO-1-S1", kind: "DELIVERY_NOTE", refCode: "SO-1-S1" },
+      { key: "LOADING_SHEET", kind: "LOADING_SHEET", refCode: FTL_ID },
+    ],
+    ...patch,
+  };
+}
+
+/** Xe đã đặt, đủ tài xế / biển số / mã vận đơn, CHƯA in bộ chứng từ. */
+export function bookedComplete(patch: Partial<Load> = {}): Load {
+  return ftlLoad({ waybillNo: "GHN-250001", ...patch });
+}
+
+/** Xe đã đặt, đủ thông tin và đã in bộ chứng từ (còn khớp chuyến). */
+export function packPrintedLoad(patch: Partial<Load> = {}): Load {
+  return bookedComplete({ documentPack: documentPack(), ...patch });
+}
+
+/** Xe chưa đặt: không hãng / biển số / tài xế / mã vận đơn. */
 export function plannedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad({
     status: "PLANNED",
@@ -85,19 +108,31 @@ export function loadingFtl(patch: Partial<Load> = {}): Load {
   return ftlLoad({ status: "LOADING", loadingStartedAt: "2026-10-21T03:00:00Z", ...patch });
 }
 
+/** Xe đã bàn giao bằng bộ chứng từ (không người ký, không mã biên bản), thời điểm rời kho. */
+export function dispatchedLoad(patch: Partial<Load> = {}): Load {
+  return ftlLoad({
+    status: "DISPATCHED",
+    waybillNo: "GHN-250001",
+    loadingStartedAt: "2026-10-21T03:00:00Z",
+    dispatchedAt: "2026-10-21T04:00:00Z",
+    dispatchedByName: "Nhân viên kho",
+    documentPack: documentPack(),
+    ...patch,
+  });
+}
+
 export function ftlRow(patch: Partial<LoadRow> = {}): LoadRow {
   return {
     loadId: FTL_ID,
     code: FTL_ID,
     warehouseId: "wh-hcm",
-    mode: "FULL_TRUCKLOAD",
     status: "VEHICLE_BOOKED",
     carrierId: "car-ghn",
     carrierName: "Giao Hàng Nhanh",
     shipmentCount: 1,
     packageCount: 0,
-    codTotal: 0,
     version: 2,
+    orders: [],
     loadPlanId: "lp-1",
     loadPlanCode: "LP-2026-0001",
     vehicleSeq: 1,
@@ -106,75 +141,18 @@ export function ftlRow(patch: Partial<LoadRow> = {}): LoadRow {
 }
 
 export function ftlManifest(patch: Partial<Manifest> = {}): Manifest {
-  const base = apiManifest();
+  return { ...apiManifest(), loadCode: FTL_ID, ...patch };
+}
+
+/** Đơn chưa được phép đi (BE `HandoverWarning` / một phần tử của `details.orders`). */
+export function blockedOrder(patch: Partial<HandoverWarning> = {}): HandoverWarning {
   return {
-    ...base,
-    loadCode: FTL_ID,
-    mode: "FULL_TRUCKLOAD",
-    loadPlanCode: "LP-2026-0001",
-    vehicleSeq: 1,
-    vehicleTypeCode: "TRUCK-1T25",
-    codTotal: 0,
+    orderId: "ord-SO-2",
+    orderNumber: "SO-2",
+    reasonCode: "ORDER_BALANCE_NOT_PAID",
+    amountDue: 15_000_000,
+    currency: "VND",
+    deliveryBatchSeq: 1,
     ...patch,
   };
-}
-
-/* ── Xe của kế hoạch nguồn TRANSFER (BE PR #164): dòng của xe là MỘT lệnh chuyển kho ───────────────────────────── */
-
-export const TRANSFER_ORDER_ID = "to-ftl-1";
-export const TRANSFER_NUMBER = "TO-20261022-0001";
-
-/**
- * Dòng biên bản của lệnh chuyển kho: `shipmentId` / `orderId` / `orderNumber` / `taskId` vắng, `code` là số lệnh, chỉ có
- * `transferOrderId`; không thu hộ.
- */
-export function transferShipment(
-  parcels: LoadParcel[],
-  patch: Partial<Load["shipments"][number]> = {},
-): Load["shipments"][number] {
-  return {
-    code: TRANSFER_NUMBER,
-    transferOrderId: TRANSFER_ORDER_ID,
-    status: "UNKNOWN",
-    packageCount: parcels.length,
-    loadedCount: parcels.filter((p) => p.loaded).length,
-    labelCodAmount: 0,
-    packages: parcels,
-    ...patch,
-  };
-}
-
-/** Xe số 1 của một kế hoạch TRANSFER đã đặt xe, chở một lệnh chuyển kho (hai kiện, chưa quét). */
-export function transferLoad(patch: Partial<Load> = {}): Load {
-  return ftlLoad({
-    shipments: [transferShipment([ftlParcel("PKG-TO-1-1", false), ftlParcel("PKG-TO-1-2", false)])],
-    loadPlanCode: "LP-2026-0005",
-    ...patch,
-  });
-}
-
-export function transferManifest(patch: Partial<Manifest> = {}): Manifest {
-  return ftlManifest({
-    shipments: [
-      {
-        shipmentCode: TRANSFER_NUMBER,
-        transferOrderId: TRANSFER_ORDER_ID,
-        recipientName: "Kho Đà Nẵng",
-        deliveryAddress: "12 Nguyễn Văn Linh, Đà Nẵng",
-        packageCount: 2,
-        weightKg: 37,
-        codAmount: 0,
-        codChangedSinceLabel: false,
-        packages: [
-          { labelCode: "PKG-TO-1-1", weightKg: 18.5, loaded: true, labelOutdated: false },
-          { labelCode: "PKG-TO-1-2", weightKg: 18.5, loaded: false, labelOutdated: false },
-        ],
-      },
-    ],
-    shipmentCount: 1,
-    packageCount: 2,
-    totalWeightKg: 37,
-    codTotal: 0,
-    ...patch,
-  });
 }

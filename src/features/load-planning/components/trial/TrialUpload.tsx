@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef } from "react";
-import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Download, FileSpreadsheet, Loader2 } from "lucide-react";
 
 import { TRIAL_ACCEPT, TRIAL_LABELS, TRIAL_TEMPLATE } from "@/constants";
 import { Button } from "@/components/ui/button";
+
+import { TrialFileGuide } from "./TrialFileGuide";
 
 interface TrialUploadProps {
   onPick: (file: File) => void;
@@ -13,10 +15,16 @@ interface TrialUploadProps {
   error: string | null;
 }
 
-/** Bước 1: chọn file .xlsx (đọc ngay trong trình duyệt) hoặc tải file mẫu EasyCargo. Không gửi file lên máy chủ. */
+/**
+ * Bước 1: chọn file .xlsx (đọc ngay trong trình duyệt) hoặc tải file mẫu EasyCargo. Không gửi file lên máy chủ. Cạnh "Tải
+ * file mẫu" là dòng thu gọn "Cách đọc file ▸" (đóng mặc định): mở ra mới thấy cột nào bắt buộc, đơn vị đọc thế nào.
+ */
 export function TrialUpload({ onPick, reading, fileName, error }: TrialUploadProps) {
   const L = TRIAL_LABELS.upload;
   const input = useRef<HTMLInputElement>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideId = useId();
+  const GuideIcon = guideOpen ? ChevronDown : ChevronRight;
   return (
     <div className="space-y-2">
       <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
@@ -50,8 +58,19 @@ export function TrialUpload({ onPick, reading, fileName, error }: TrialUploadPro
             {L.template}
           </a>
         </Button>
+        <button
+          type="button"
+          aria-expanded={guideOpen}
+          aria-controls={guideId}
+          onClick={() => setGuideOpen((open) => !open)}
+          className="text-accent hover:text-ink-primary focus-visible:ring-brand/30 inline-flex items-center gap-1 rounded-[var(--r-sm)] px-1 text-[0.8125rem] font-medium outline-none focus-visible:ring-2"
+        >
+          {TRIAL_LABELS.guide.title}
+          <GuideIcon className="size-3.5" aria-hidden />
+        </button>
         {fileName && <span className="text-ink-tertiary text-xs">{L.fileName(fileName)}</span>}
       </div>
+      {guideOpen && <TrialFileGuide id={guideId} />}
       {error && (
         <p role="alert" className="text-danger text-[0.8125rem]">
           {error}

@@ -1,11 +1,14 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format";
+import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 
 import { apiOrder, apiOrderPage } from "../__fixtures__/order";
 import { ORDER_PERMISSION_SETS, mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
@@ -13,6 +16,7 @@ import { OrderList } from "./OrderList";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { RouteHandler } from "../__fixtures__/render";
+import type { OrderDto } from "../types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -37,6 +41,35 @@ function lastListQuery(): URLSearchParams {
 
 afterEach(() => vi.restoreAllMocks());
 
+describe("OrderList — bố cục trang danh sách (BO-UX-2)", () => {
+  it("không tiêu đề / phụ đề hiển thị; h1 sr-only; link hàng đợi công nợ trên thanh breadcrumb, không ở hàng tìm", async () => {
+    mockOrderApiGet([...ORDER_PERMISSION_SETS.salesStaff, "sales-order-credit-holds:VIEW_PAGE"], {
+      "/orders": () => apiOrderPage([apiOrder]),
+    });
+    renderOrderScreen(<OrderList />);
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.getByRole("heading", { level: 1, name: "Đơn hàng" })).toHaveClass("sr-only");
+    expect(screen.queryByText(/Theo dõi đơn bán/)).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: UI_LABELS.order.creditHoldsTitle });
+    expect(link).toHaveAttribute("href", "/admin/orders/credit-holds");
+    // backoffice-erp-ui A1/A2: nút của trang ở `#header-actions` (topbar), hàng tìm chỉ còn ô tìm
+    const slot = document.getElementById(HEADER_ACTIONS_ID);
+    if (!slot) throw new Error("thiếu #header-actions");
+    expect(within(slot).getByRole("link", { name: UI_LABELS.order.creditHoldsTitle })).toBe(link);
+  });
+
+  it("thanh cấu hình chỉ có chip đang bật — không còn 'Chưa dùng / Tất cả / Tìm theo' (data-table-mode-a §3)", async () => {
+    mockOrderApiGet(ORDER_PERMISSION_SETS.salesStaff, {
+      "/orders": () => apiOrderPage([apiOrder]),
+    });
+    renderOrderScreen(<OrderList />);
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.queryByText("Chưa dùng")).toBeNull();
+    expect(screen.queryByText("Tìm theo")).toBeNull();
+    expect(screen.queryByText("Tìm kiếm chính")).toBeNull();
+  });
+});
+
 describe("OrderList — phân trang/lọc phía server", () => {
   it("mặc định gửi page=0&size=15, render đơn với nhãn trạng thái tiếng Việt", async () => {
     renderList(() => apiOrderPage([apiOrder, secondOrder]));
@@ -58,6 +91,89 @@ describe("OrderList — phân trang/lọc phía server", () => {
     const query = lastListQuery();
     expect(query.get("search")).toBe("SO-2026");
     expect(query.get("page")).toBe("1");
+  });
+});
+
+describe("OrderList — cột Khách hàng hiện tên, không hiện UUID (QA A5, BE-15)", () => {
+  it("BE trả customerName → hiện tên khách; không còn id khách trần trong bảng", async () => {
+    renderList(() =>
+      apiOrderPage([
+        { ...apiOrder, customerName: "Công ty Bao Bì An Phát", customerCode: "0312345678" },
+      ]),
+    );
+
+    const cell = await screen.findByText("Công ty Bao Bì An Phát");
+    expect(cell).toHaveAttribute("title", expect.stringContaining("0312345678"));
+    expect(screen.queryByText(apiOrder.customerId as string)).not.toBeInTheDocument();
+  });
+
+  it("BE không trả tên / mã → nhãn trung tính, không mảnh UUID (BO-UX-6)", async () => {
+    renderList(() => apiOrderPage([apiOrder]));
+
+    await screen.findByText(apiOrder.orderNumber);
+    expect(document.body.textContent).not.toContain(
+      `KH ${(apiOrder.customerId as string).slice(0, 8)}`,
+    );
+    expect(screen.queryByText(apiOrder.customerId as string)).not.toBeInTheDocument();
+  });
+});
+
+describe("OrderList — cột Thanh toán (audit bo-17, BE PR #497)", () => {
+  const WITH_INSTALLMENTS = [
+    ...ORDER_PERMISSION_SETS.salesStaff,
+    PAYMENT_INSTALLMENT_PERMISSIONS.read,
+  ];
+
+  /** Ô có đúng nội dung `text` (khoảng trắng của formatMoney chuẩn hoá). */
+  const byText = (text: string) =>
+    screen.getByText(
+      (_, el) =>
+        el?.tagName === "SPAN" &&
+        (el.textContent ?? "").replace(/\s+/g, " ") === text.replace(/\s+/g, " "),
+    );
+
+  function renderWith(permissions: readonly PermissionCode[], rows: OrderDto[]) {
+    mockOrderApiGet([...permissions], { "/orders": () => apiOrderPage(rows) });
+    return renderOrderScreen(<OrderList />);
+  }
+
+  it("đã thu / còn phải thu, phần quá hạn tô đỏ; đơn chưa có đợt → “Chưa có hợp đồng”", async () => {
+    renderWith(WITH_INSTALLMENTS, [
+      { ...apiOrder, paidAmount: 100000, outstandingAmount: 250000, overdueAmount: 50000 },
+      { ...secondOrder, paidAmount: null, outstandingAmount: null, overdueAmount: null },
+    ]);
+
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.getByRole("columnheader", { name: /Thanh toán/ })).toBeInTheDocument();
+    expect(byText(`Còn ${formatMoney(250000, "VND")}`)).toBeInTheDocument();
+    expect(byText(`Quá hạn ${formatMoney(50000, "VND")}`)).toHaveClass("text-danger");
+    expect(screen.getByText("Chưa có hợp đồng")).toBeInTheDocument();
+  });
+
+  it("không quá hạn → không có dòng đỏ", async () => {
+    renderWith(WITH_INSTALLMENTS, [
+      { ...apiOrder, paidAmount: 100000, outstandingAmount: 250000, overdueAmount: 0 },
+    ]);
+
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.queryByText(/Quá hạn/)).not.toBeInTheDocument();
+  });
+
+  it("không có payment-installments:READ → không có cột (BE cũng không trả số)", async () => {
+    renderWith(ORDER_PERMISSION_SETS.salesStaff, [
+      { ...apiOrder, paidAmount: null, outstandingAmount: null, overdueAmount: null },
+    ]);
+
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.queryByRole("columnheader", { name: /Thanh toán/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Chưa có hợp đồng")).not.toBeInTheDocument();
+  });
+
+  it("BE chưa trả field (trước PR #497) → không có cột, trang vẫn chạy", async () => {
+    renderWith(WITH_INSTALLMENTS, [apiOrder]);
+
+    await screen.findByText(apiOrder.orderNumber);
+    expect(screen.queryByRole("columnheader", { name: /Thanh toán/ })).not.toBeInTheDocument();
   });
 });
 

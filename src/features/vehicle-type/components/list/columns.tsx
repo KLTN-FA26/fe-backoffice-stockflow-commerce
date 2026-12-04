@@ -12,15 +12,10 @@ import {
 
 import { formatNumber } from "@/lib/format";
 
-import {
-  formatDoorMm,
-  formatInnerSizeMetres,
-  formatInnerSizeMm,
-  formatPayload,
-} from "@/features/vehicle-type/selectors";
+import { formatDoorMm, formatInnerSizeMm, formatPayload } from "@/features/vehicle-type/selectors";
 
 import { CELL, codeCell, ToneDot, textCell } from "@/components/shared/column-helpers";
-import { Badge } from "@/components/ui/badge";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { VehicleTypeActions } from "@/features/vehicle-type/lifecycle";
@@ -45,71 +40,45 @@ function StatusCell({ status }: { status: VehicleType["status"] }) {
   );
 }
 
-/** Nút sửa / ngừng dùng cuối dòng — chỉ hiện khi có quyền cập nhật (`vehicleTypeActions`). */
+/** Menu "⋯" cuối dòng: Sửa, Dùng lại / Ngừng dùng (chữ đỏ, cuối) — chỉ khi có quyền cập nhật (`vehicleTypeActions`). */
 function RowActions({ row, h }: { row: VehicleType; h: VehicleTypeColumnHandlers }) {
   const actions = h.actionsOf(row);
   const [target] = actions.statusTargets;
-  const toggleLabel = target === VEHICLE_TYPE_STATUS.ACTIVE ? L.activate : L.deactivate;
+  const activating = target === VEHICLE_TYPE_STATUS.ACTIVE;
   return (
-    <div className="flex items-center justify-end gap-1.5">
-      {actions.edit && (
-        <button
-          type="button"
-          aria-label={`${L.edit} ${row.code}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            h.onEdit(row);
-          }}
-          className={CELL.action}
-        >
-          <Pencil className="size-3.5" />
-        </button>
-      )}
-      {target && (
-        <button
-          type="button"
-          aria-label={`${toggleLabel} ${row.code}`}
-          title={toggleLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            h.onToggleStatus(row);
-          }}
-          className={CELL.action}
-        >
-          <Power className="size-3.5" />
-        </button>
-      )}
-    </div>
+    <RowActionsMenu
+      label={`Thao tác — ${row.code}`}
+      actions={[
+        ...(actions.edit ? [{ label: L.edit, icon: Pencil, onSelect: () => h.onEdit(row) }] : []),
+        ...(target
+          ? [
+              {
+                label: activating ? L.activate : L.deactivate,
+                icon: Power,
+                danger: !activating,
+                onSelect: () => h.onToggleStatus(row),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
-/** Cột bảng loại xe: kích thước hiện mét, mm ở tooltip; loại xe mặc định có nhãn riêng. */
+/**
+ * Cột bảng loại xe: kích thước, cửa, khe góc đều bằng mm có dấu chấm hàng nghìn (đơn vị ghi ở tiêu đề cột). Không đánh
+ * dấu "Mặc định" từng dòng (huy hiệu gắn trên gần như mọi dòng nên không phân biệt được gì).
+ */
 export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef<VehicleType>[] {
   const col = L.column;
   const columns: ColumnDef<VehicleType>[] = [
-    {
-      ...codeCell<VehicleType>(C.CODE, col.code, (row) => row.code),
-      cell: (row) => (
-        <span className="inline-flex items-center gap-2">
-          <span className={CELL.code}>{row.code}</span>
-          {row.preset && (
-            <Badge variant="outline" title={L.presetHint}>
-              {L.presetBadge}
-            </Badge>
-          )}
-        </span>
-      ),
-    },
+    codeCell<VehicleType>(C.CODE, col.code, (row) => row.code),
     textCell<VehicleType>(C.NAME, col.name, (row) => row.name, { color: "primary" }),
     textCell<VehicleType>(C.KIND, col.kind, (row) => VEHICLE_TYPE_KIND_LABELS[row.kind]),
     {
       key: C.INNER_SIZE,
       header: col.innerSize,
-      cell: (row) => (
-        <span className={CELL.ref} title={formatInnerSizeMm(row)}>
-          {formatInnerSizeMetres(row)}
-        </span>
-      ),
+      cell: (row) => <span className={CELL.ref}>{formatInnerSizeMm(row)}</span>,
     },
     {
       key: C.PAYLOAD,
@@ -133,10 +102,16 @@ export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef
       key: C.GUSSET,
       header: col.gusset,
       align: "right",
-      cell: (row) => <span className={CELL.number}>{`${row.gussetMm} ${L.unitMm}`}</span>,
+      cell: (row) => <span className={CELL.number}>{formatNumber(row.gussetMm)}</span>,
     },
     { key: C.STATUS, header: col.status, cell: (row) => <StatusCell status={row.status} /> },
-    { key: C.ACTIONS, header: "", cell: (row) => <RowActions row={row} h={h} /> },
+    {
+      key: C.ACTIONS,
+      header: col.actions,
+      align: "right",
+      className: "w-20",
+      cell: (row) => <RowActions row={row} h={h} />,
+    },
   ];
   // Chỉ xem: cột thao tác sẽ trống hoàn toàn nên bỏ đi
   return h.showActions ? columns : columns.filter((column) => column.key !== C.ACTIONS);

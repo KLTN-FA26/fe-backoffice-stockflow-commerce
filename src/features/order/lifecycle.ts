@@ -41,7 +41,11 @@ export type {
 function outcomeAllowed(outcome: OrderActionOutcome, status: OrderStatus): boolean {
   switch (outcome.kind) {
     case "to":
-      return outcome.statuses.every((target) => canTransition(ORDER_TRANSITIONS, status, target));
+      // `stayIn`: thao tác để nguyên đơn ở trạng thái này (release đợt giao sau) — không có cạnh nào để kiểm
+      return (
+        outcome.stayIn?.includes(status) ||
+        outcome.statuses.every((target) => canTransition(ORDER_TRANSITIONS, status, target))
+      );
     case "follow-shipments":
       return outcome.possible.every((target) => canTransition(ORDER_TRANSITIONS, status, target));
     case "restore-before-hold":
@@ -84,14 +88,25 @@ export function allowedOrderActions(
 
 /** Ngữ cảnh action dựng từ đơn chi tiết (`GET /orders/{id}`) — mọi field BE đã trả hoặc chuẩn hoá null. */
 export function orderActionContextOf(
-  order: Pick<Order, "paymentTerm" | "holdReason" | "shipments" | "packedAt" | "statusBeforeHold">,
+  order: Pick<
+    Order,
+    | "holdReason"
+    | "shipments"
+    | "packedAt"
+    | "firstLabeledAt"
+    | "loadingStarted"
+    | "statusBeforeHold"
+    | "settlementReadiness"
+  >,
 ): OrderActionContext {
   return {
-    paymentTerm: order.paymentTerm,
     holdReason: order.holdReason,
     hasShipments: order.shipments.length > 0,
     packedAt: order.packedAt,
+    firstLabeledAt: order.firstLabeledAt,
+    loadingStarted: order.loadingStarted,
     statusBeforeHold: order.statusBeforeHold,
+    settlementBranch: order.settlementReadiness?.branch ?? null,
   };
 }
 

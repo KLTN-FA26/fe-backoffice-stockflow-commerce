@@ -9,6 +9,7 @@ import { addDays, inclusiveDays, todayIso, validateRange } from "@/lib/date-rang
 
 import { registerMockRoute } from "./mock-adapter";
 import { beError, beOk } from "./mock-routes-purchase-orders-store";
+import { registerWarehouseFloorMockRoutes } from "./mock-routes-warehouse-floor";
 
 import type { AxiosRequestConfig } from "axios";
 import type { DateRange } from "@/lib/date-range";
@@ -63,13 +64,14 @@ function invalid(range: DateRange) {
     : null;
 }
 
+// Vòng kiểm 3 M4: hàng của doanh nghiệp này là ly, hộp, túi in theo thiết kế của khách — không còn áo / quần mẫu cũ
 const CATALOG: readonly { sku: string; productName?: string; unit: number }[] = [
-  { sku: "SKU-TSHIRT-WHT-M", productName: "Áo thun trắng M", unit: 180_000 },
-  { sku: "SKU-HOODIE-BLK-L", productName: "Áo hoodie đen L", unit: 420_000 },
-  { sku: "SKU-JEANS-BLU-32", productName: "Quần jeans xanh 32", unit: 560_000 },
-  { sku: "SKU-CAP-NVY", productName: "Nón lưỡi trai navy", unit: 120_000 },
-  { sku: "SKU-BAG-CNV-01", unit: 340_000 }, // no name -> FE falls back to the SKU
-  { sku: "SKU-SOCK-PK6", productName: "Tất cổ ngắn (6 đôi)", unit: 95_000 },
+  { sku: "LY-GIAY-DEMO-12OZ-XANH", productName: "Ly giấy 12 oz in logo xanh", unit: 1_150_000 },
+  { sku: "LY-GIAY-DEMO-12OZ-TSM", productName: "Ly giấy 12 oz Trà Sữa Mây", unit: 1_200_000 },
+  { sku: "LY-NHUA-PET-16OZ-01", productName: "Ly nhựa PET 16 oz in 1 màu", unit: 980_000 },
+  { sku: "HOP-GIAY-KRAFT-750", productName: "Hộp giấy kraft 750 ml in logo", unit: 1_450_000 },
+  { sku: "TUI-GIAY-QUAI-XOAN-02", unit: 760_000 }, // no name -> FE falls back to the SKU
+  { sku: "NAP-LY-90-PS", productName: "Nắp ly phi 90", unit: 320_000 },
 ];
 
 function topProducts(range: DateRange, limit: number) {
@@ -88,6 +90,7 @@ function topProducts(range: DateRange, limit: number) {
 }
 
 export function registerReportMockRoutes(): void {
+  registerWarehouseFloorMockRoutes();
   registerMockRoute("GET", REPORTING_API.salesDaily, (config) => {
     const range = rangeOf(config);
     return invalid(range) ?? beOk(dailyRows(range));

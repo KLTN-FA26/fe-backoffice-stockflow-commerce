@@ -29,7 +29,7 @@ import type { Product, ProductAction } from "@/features/product";
 const L = UI_LABELS.product;
 
 // Icon theo hành động — cùng cách thẻ hành động trang chi tiết NCC (`ACTION_ICON`)
-const ACTION_ICON: Record<NonNullable<ProductAction["transition"]>, ReactNode> = {
+export const ACTION_ICON: Record<NonNullable<ProductAction["transition"]>, ReactNode> = {
   submit: <Send className="size-3.5" />,
   approve: <CheckCircle2 className="size-3.5" />,
   reject: <Undo2 className="size-3.5" />,
@@ -52,21 +52,23 @@ const DANGER = `border-danger text-danger hover:text-danger hover:bg-danger/10 d
 
 /**
  * Nút chuyển trạng thái hiện cho người dùng: `allowedProductActions` (trạng thái + quyền), bỏ
- * "Phê duyệt" khi chính người đó gửi duyệt mà không được tự duyệt (`mayApproveProduct`, bốn mắt).
- * UI-only — Backend phải re-check.
+ * "Phê duyệt" khi người gọi không được duyệt sản phẩm này.
+ *
+ * Duyệt được hay không lấy từ `ProductResponse.canApprove` của BE (issue #286 — BE đã tính trạng thái,
+ * quyền `product-products:APPROVE` và luật bốn mắt BR-PRD-003) thay vì so `submittedBy` với id người
+ * đăng nhập. BE cũ chưa trả trường này → mới tự suy bằng `mayApproveProduct`. Vẫn giao với
+ * `allowedProductActions` để nút không hiện ở trạng thái / quyền FE biết là sai.
+ * UI-only — Backend phải re-check (409 SELF_APPROVAL_NOT_ALLOWED).
  */
-function visibleProductActions(
+export function visibleProductActions(
   product: Product,
   can: (permission: PermissionCode) => boolean,
   currentUserId: string | undefined,
 ): readonly ProductAction[] {
+  const approvable =
+    product.canApprove ?? mayApproveProduct(product.submittedBy, currentUserId, can);
   return allowedProductActions(product.status, can).filter(
-    (action) =>
-      action.transition &&
-      !(
-        action.transition === "approve" &&
-        !mayApproveProduct(product.submittedBy, currentUserId, can)
-      ),
+    (action) => action.transition && !(action.transition === "approve" && !approvable),
   );
 }
 
@@ -79,17 +81,37 @@ export function ProductActionCard({
   can,
   currentUserId,
   isPending,
+  pendingAction = null,
   onAction,
 }: {
   product: Product;
   can: (permission: PermissionCode) => boolean;
   currentUserId: string | undefined;
   isPending: boolean;
+  /** Hành động đang chạy (gồm cả lúc tải lại sản phẩm sau khi BE nhận): nút đó hiện "Đang xử lý…". */
+  pendingAction?: ProductAction["transition"] | null;
   onAction: (action: ProductAction) => void;
 }) {
   // UI-only — Backend phải re-check quyền UPDATE và trạng thái Nháp (BE `Product.updateDetails`).
   const canEdit = can(PRODUCT_PERMISSIONS.update) && product.status === PRODUCT_STATUS.DRAFT;
   const actions = visibleProductActions(product, can, currentUserId);
+  // Việc chính (Gửi duyệt, Phê duyệt, Đăng bán…) đứng đầu, rồi "Chỉnh sửa", việc nguy hiểm (Xoá…) cuối.
+  const primaryActions = actions.filter((action) => !action.destructive);
+  const destructiveActions = actions.filter((action) => action.destructive);
+  const renderAction = (action: ProductAction) => (
+    <Button
+      key={action.code}
+      type="button"
+      variant={action.destructive ? "ghost" : "default"}
+      size="sm"
+      disabled={isPending}
+      onClick={() => onAction(action)}
+      className={action.destructive ? DANGER : PRIMARY}
+    >
+      {action.transition && ACTION_ICON[action.transition]}{" "}
+      {pendingAction && pendingAction === action.transition ? L.actionCard.pending : action.label}
+    </Button>
+  );
   return (
     <section className={PRODUCT_CARD_CLASS}>
       <div className="mb-4 flex justify-center">
@@ -97,6 +119,7 @@ export function ProductActionCard({
       </div>
       <ProductStatusReason product={product} />
       <div className="space-y-2">
+        {primaryActions.map(renderAction)}
         {canEdit && (
           <Button asChild variant="outline" size="sm" className={OUTLINE}>
             <Link href={ADMIN_ROUTES.products.edit(product.productId)}>
@@ -104,19 +127,7 @@ export function ProductActionCard({
             </Link>
           </Button>
         )}
-        {actions.map((action) => (
-          <Button
-            key={action.code}
-            type="button"
-            variant={action.destructive ? "ghost" : "default"}
-            size="sm"
-            disabled={isPending}
-            onClick={() => onAction(action)}
-            className={action.destructive ? DANGER : PRIMARY}
-          >
-            {action.transition && ACTION_ICON[action.transition]} {action.label}
-          </Button>
-        ))}
+        {destructiveActions.map(renderAction)}
         {!canEdit && actions.length === 0 && (
           <p className="text-ink-tertiary text-center text-xs">{L.actionCard.noActions}</p>
         )}

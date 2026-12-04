@@ -1,21 +1,33 @@
 import { describe, expect, it } from "vitest";
 
+import { ADMIN_ROUTES } from "@/constants";
+
 import { toSafeNotificationPath } from "./link";
 
-// Exact link BE InventoryAlertMessages builds for a lot alert (kind + warehouse UUID).
-const BE_ALERT_LINK =
-  "/admin/inventory/alerts?kind=EXPIRED&warehouseId=0e380000-0000-4000-8000-0000000000a1";
+// Exact link BE InstallmentOverdueNotificationListener builds (order detail).
+const BE_OVERDUE_LINK = "/admin/orders/0e380000-0000-4000-8000-000000000201";
 
 describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-147)", () => {
   it.each([
-    [BE_ALERT_LINK, BE_ALERT_LINK],
-    ["/admin/inventory/alerts?kind=REORDER", "/admin/inventory/alerts?kind=REORDER"],
-    [
-      "/admin/orders/0e380000-0000-4000-8000-000000000201",
-      "/admin/orders/0e380000-0000-4000-8000-000000000201",
-    ],
+    [BE_OVERDUE_LINK, BE_OVERDUE_LINK],
+    ["/admin/orders?status=ON_HOLD", "/admin/orders?status=ON_HOLD"],
     ["/admin", "/admin"],
     ["/admin/orders#line-2", "/admin/orders#line-2"],
+    // WF-05 BO-11: BE invoicing / production notifications link their route, relative to /admin
+    [
+      "/invoicing/einvoices/0e380000-0000-4000-8000-000000000301",
+      "/admin/invoicing/einvoices/0e380000-0000-4000-8000-000000000301",
+    ],
+    [
+      "/invoicing/einvoices?orderId=0e380000-0000-4000-8000-000000000201",
+      "/admin/invoicing/einvoices?orderId=0e380000-0000-4000-8000-000000000201",
+    ],
+    ["/production/orders/p-1", ADMIN_ROUTES.productionOrders.detail("p-1")],
+    // Soát luồng L5: "Đợt … thiếu … thùng" (BE `BatchStockNotices`) mở hộp Lập của đợt trên trang Đơn sản xuất
+    [
+      "/production/schedule?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1",
+      `${ADMIN_ROUTES.productionOrders.list}?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1`,
+    ],
   ])("keeps the canonical in-app path %s", (raw, expected) => {
     expect(toSafeNotificationPath(raw)).toBe(expected);
   });
@@ -44,9 +56,30 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
     ["encoded dot segment", "/admin/%2e%2e/login"],
     ["outside the back-office", "/login"],
     ["prefix look-alike", "/administrator"],
+    ["section look-alike", "/invoicingx/einvoices"],
+    ["dot segments into a section", "/invoicing/../login"],
     ["storefront API", "/api/backend/identity/me"],
     ["oversized", `/admin/${"a".repeat(2100)}`],
   ])("rejects %s", (_, raw) => {
     expect(toSafeNotificationPath(raw)).toBeNull();
+  });
+});
+
+// Audit r3 EINV-6 (BE r3b): the e-invoice notices now name the back-office customer page, or the invoice's own page when
+// there is no customer; the old "/customers/{id}" led nowhere and still does.
+describe("toSafeNotificationPath — e-invoice notices (audit r3 EINV-6)", () => {
+  const customer = "0193a1b2-0000-7000-8000-000000000001";
+  const invoice = "0193a1b2-0000-7000-8000-000000000002";
+  it("opens the customer's page and the invoice's page as the BE writes them", () => {
+    expect(toSafeNotificationPath(`/admin/customers/${customer}`)).toBe(
+      ADMIN_ROUTES.customers.detail(customer),
+    );
+    expect(toSafeNotificationPath(`/invoicing/einvoices/${invoice}`)).toBe(
+      `${ADMIN_ROUTES.home}/invoicing/einvoices/${invoice}`,
+    );
+  });
+
+  it("the old link shape is still refused (it is not a back-office path)", () => {
+    expect(toSafeNotificationPath(`/customers/${customer}`)).toBeNull();
   });
 });

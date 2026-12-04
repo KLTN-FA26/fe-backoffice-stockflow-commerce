@@ -61,7 +61,8 @@ export function FormDialogBody({
   children,
 }: {
   title: string;
-  description: string;
+  /** Vắng → không hiện câu mô tả (tên hộp thoại + nút đã đủ rõ); trình đọc màn hình vẫn nghe tiêu đề. */
+  description?: string;
   submitLabel: string;
   canSubmit: boolean;
   isPending: boolean;
@@ -78,21 +79,25 @@ export function FormDialogBody({
 }) {
   return (
     <form
-      // Form là grid item của DialogContent: thiếu min-w-0 thì bảng / lưới rộng bên trong đẩy form tràn khỏi khung
-      className="min-w-0"
+      // Form là grid item của DialogContent: thiếu min-w-0 thì bảng / lưới rộng bên trong đẩy form tràn khỏi khung.
+      // Cao tối đa bằng màn hình (trừ lề): tiêu đề và chân (nút Lưu / Huỷ) đứng yên, chỉ phần thân cuộn — form dài
+      // (vd Sửa loại xe) không còn mất tiêu đề và nút Lưu ra ngoài màn.
+      className="flex max-h-[calc(100dvh-2rem)] min-h-0 min-w-0 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
         if (canSubmit && !isPending && !readOnly) onSubmit();
       }}
     >
-      <DialogHeader className="border-border-default border-b px-[18px] py-4">
+      <DialogHeader className="border-border-default shrink-0 border-b px-[18px] py-4">
         <DialogTitle className="text-ink-primary font-[family-name:var(--font-display)] text-[1.05rem] leading-tight font-semibold">
           {title}
         </DialogTitle>
       </DialogHeader>
-      <div className="space-y-3 px-[18px] py-[18px]">
-        <DialogDescription className="text-ink-secondary text-[0.875rem] leading-relaxed">
-          {description}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-[18px] py-[18px]">
+        <DialogDescription
+          className={description ? "text-ink-secondary text-[0.875rem] leading-relaxed" : "sr-only"}
+        >
+          {description ?? title}
         </DialogDescription>
         {readOnly ? (
           <fieldset disabled className="m-0 min-w-0 space-y-3 border-0 p-0">
@@ -107,16 +112,15 @@ export function FormDialogBody({
           </p>
         )}
       </div>
-      <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
+      <DialogFooter className="surface-soft surface-compact border-border-default bg-bg-subtle mx-0 mb-0 shrink-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
         {!hideCancel && (
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={onCancel}
             // Đang gửi thì không huỷ được (giống ConfirmDialog) — khoá luôn để không trông như bấm được
             disabled={isPending}
-            className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-[var(--r-sm)]"
+            className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted h-(--action-h) rounded-(--action-radius) px-(--action-px)"
           >
             {readOnly ? "Đóng" : "Huỷ"}
           </Button>
@@ -124,10 +128,9 @@ export function FormDialogBody({
         {!readOnly && (
           <Button
             type="submit"
-            size="sm"
             variant={danger ? "destructive" : "default"}
             disabled={!canSubmit || isPending}
-            className="rounded-[var(--r-sm)] disabled:opacity-50"
+            className="h-(--action-h) rounded-(--action-radius) px-(--action-px) disabled:opacity-50"
           >
             {isPending && <Loader2 className="size-3.5 animate-spin" />}
             {submitLabel}

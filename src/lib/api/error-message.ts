@@ -1,8 +1,13 @@
+import { DESIGN_MOVE_ERROR_MESSAGES } from "@/constants/labels-quote-project";
+
+import { quoteRequestConflictMessage } from "@/lib/validation/quote-request-conflict";
+
 import { ApiError } from "./error";
 
 /**
- * Lỗi chung của BE (`common/error/ErrorCode.java`, bundle messages_vi). Lỗi nghiệp vụ 4xx BE trả
- * message TIẾNG ANH (handleBusiness dùng ex.getMessage()), nên FE luôn chọn câu theo `errorCode`.
+ * Lỗi chung của BE (`common/error/ErrorCode.java`, bundle messages_vi). Từ BE PR #365 phần lớn lỗi nghiệp vụ 4xx
+ * đã có `message` tiếng Việt: màn hình nào dùng `serverErrorMessage` thì hiện câu đó. Câu theo `errorCode` ở
+ * đây và trong map của từng module là dự phòng, và là câu chính cho lỗi BE còn trả tiếng Anh (WF-02 N4).
  */
 export const COMMON_API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   NETWORK_ERROR: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng.",
@@ -21,11 +26,13 @@ export const COMMON_API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   BACKEND_UNAVAILABLE: "Không kết nối được máy chủ nghiệp vụ.",
   PAYLOAD_TOO_LARGE: "Dữ liệu gửi lên quá lớn.",
   CSRF_REJECTED: "Yêu cầu bị từ chối vì không cùng nguồn. Vui lòng tải lại trang.",
+  // Flow audit 2026-12-03 §2.4: thiết kế không chuyển dự án được khi đang ở báo giá chưa xong — mọi màn chuyển thiết kế.
+  ...DESIGN_MOVE_ERROR_MESSAGES,
 };
 
 export const GENERIC_API_ERROR = "Không thực hiện được thao tác. Vui lòng thử lại.";
 
-/** Câu tiếng Việt cho lỗi: map của module → map chung → câu mặc định. Không bao giờ hiện message tiếng Anh của BE. */
+/** Câu tiếng Việt cho lỗi: map của module → map chung → câu mặc định. Không hiện `message` của BE (xem `serverErrorMessage`). */
 export function apiErrorMessage(
   error: unknown,
   messages: Readonly<Record<string, string>> = {},
@@ -48,4 +55,47 @@ export function isStaleApiError(error: unknown, extraCodes: readonly string[] = 
 /** `fieldErrors` của BE (`field` → message) cho react-hook-form; tên trường giữ nguyên. */
 export function apiFieldErrors(error: unknown): Record<string, string> {
   return error instanceof ApiError ? (error.fieldErrors ?? {}) : {};
+}
+
+/** Mã lỗi khung (mạng, phiên, quyền) — luôn dùng câu FE, không phụ thuộc message BE. */
+const FRAMEWORK_CODES = new Set([
+  "NETWORK_ERROR",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "AUTHORIZATION_UNAVAILABLE",
+  "BACKEND_UNAVAILABLE",
+  "CSRF_REJECTED",
+]);
+
+/**
+ * WF-02 (BE PR #365): lỗi nghiệp vụ 4xx trả `message` tiếng Việt → hiện nguyên văn. `overrides` theo
+ * `errorCode` chỉ dùng khi cần câu riêng (vd OPTIMISTIC_LOCK → "đã tải lại"). Lỗi khung / 5xx / không có
+ * message dùng câu FE như `apiErrorMessage`.
+ */
+export function serverErrorMessage(
+  error: unknown,
+  overrides: Readonly<Record<string, string>> = {},
+  fallback = GENERIC_API_ERROR,
+): string {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.code === "QUOTE_REQUEST_DESIGN_ALREADY_ASKED")
+    return quoteRequestConflictMessage(error.details);
+  const override = overrides[error.code];
+  if (override) return override;
+  return serverMessageOf(error) ?? COMMON_API_ERROR_MESSAGES[error.code] ?? fallback;
+}
+
+/**
+ * The BE's own (Vietnamese) `message` of a 4xx business error, or null when there is none worth showing: framework
+ * codes, 5xx, an empty message, or a message that only repeats the code. Callers fall back to their own sentence.
+ */
+export function serverMessageOf(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const fromServer =
+    error.status >= 400 &&
+    error.status < 500 &&
+    !FRAMEWORK_CODES.has(error.code) &&
+    error.message.trim() !== "" &&
+    error.message !== error.code;
+  return fromServer ? error.message : null;
 }

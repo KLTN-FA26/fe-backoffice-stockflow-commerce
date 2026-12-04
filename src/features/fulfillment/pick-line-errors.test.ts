@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   FULFILLMENT_ERROR_MESSAGES as MSG,
+  FULFILLMENT_FIELD_MESSAGES as MSG_FIELD,
   PICK_LINE_ERROR_MESSAGES as PL,
   PUT_BACK_ERROR_MESSAGES as PB,
 } from "@/constants";
@@ -15,17 +16,37 @@ import {
   shortPickError,
 } from "./pick-line-errors";
 
-const LINE = { locationCode: "HN-A01-01-01-A", sku: "TEE-BLK-M", allocatedQty: 3 };
+const LINE = { locationCode: "HN-A01-01-01-A", sku: "TEE-BLK-M", lpn: "LPN0000000001" };
 const be = (status: number, code: string) => new ApiError(status, code, "x");
+/** Lỗi mang `details` (BE PR #317, WF4 BE-14): giá trị đúng ở `details.expectedLocationCode` / `details.expectedLpn`. */
+const beWith = (code: string, details: Record<string, unknown>) =>
+  new ApiError(409, code, "x", undefined, undefined, undefined, undefined, details);
 
-describe("confirmLineError — BE PickList.confirm (vị trí → mã hàng → số lượng, dừng ở lỗi đầu)", () => {
-  it.each([
-    ["PICK_LOCATION_MISMATCH", "locationCode", PL.locationMismatch(LINE.locationCode)],
-    ["PICK_ITEM_MISMATCH", "scannedCode", PL.itemMismatch(LINE.sku)],
-    ["PICK_QUANTITY_EXCEEDS_ALLOCATION", "quantity", PL.quantityExceeds(3)],
-    ["PICK_QUANTITY_SHORT", "quantity", PL.quantityShort(3)],
-  ] as const)("%s → lỗi dưới ô %s", (code, field, message) => {
-    expect(confirmLineError(be(409, code), LINE)).toEqual({ field, message, stale: false });
+describe("confirmLineError — BE PickList.confirm (chỉ quét LPN từ PICK-LPN-0303; docs 07 BR-10)", () => {
+  it("PICK_ITEM_MISMATCH → lỗi dưới ô LPN, nêu đúng LPN của dòng", () => {
+    expect(confirmLineError(be(409, "PICK_ITEM_MISMATCH"), LINE)).toEqual({
+      field: "lpn",
+      message: PL.itemMismatch(LINE.lpn),
+      stale: false,
+    });
+  });
+
+  it("PICK_LOCATION_MISMATCH không còn câu 'sai vị trí' ở bước xác nhận — rơi về câu chung, không gắn ô", () => {
+    const result = confirmLineError(be(409, "PICK_LOCATION_MISMATCH"), LINE);
+    expect(result.field).toBeUndefined();
+    expect(result.message).not.toBe(PL.locationMismatch(LINE.locationCode));
+  });
+
+  it("câu tiếng Việt nêu bin đúng và LPN đúng của dòng (không phải SKU)", () => {
+    expect(PL.locationMismatch("HN-A01-01-01-A")).toContain("HN-A01-01-01-A");
+    expect(PL.itemMismatch("LPN0000000001")).toContain("LPN0000000001");
+    expect(PL.itemMismatch("LPN0000000001")).not.toContain("TEE-BLK-M");
+    // Dòng cũ không có LPN: vẫn có câu, không in "undefined"
+    expect(PL.itemMismatch(null)).not.toMatch(/undefined|null/);
+  });
+
+  it("mã quy tắc số lượng của luồng cũ không còn nhánh riêng — rơi về câu chung", () => {
+    expect(confirmLineError(be(409, "PICK_QUANTITY_SHORT"), LINE).field).toBeUndefined();
   });
 
   it.each([
@@ -51,16 +72,49 @@ describe("confirmLineError — BE PickList.confirm (vị trí → mã hàng → 
   });
 });
 
+describe("details.expectedLocationCode / details.expectedLpn (BE PR #317, WF4 BE-14)", () => {
+  it("sai thùng nêu LPN trong details", () => {
+    expect(
+      confirmLineError(beWith("PICK_ITEM_MISMATCH", { expectedLpn: "LPN0000000099" }), LINE),
+    ).toEqual({ field: "lpn", message: PL.itemMismatch("LPN0000000099"), stale: false });
+  });
+
+  it("báo thiếu sai vị trí và cất lại sai thùng cũng đọc details", () => {
+    expect(
+      shortPickError(
+        beWith("PICK_LOCATION_MISMATCH", { expectedLocationCode: "HCM-B02-1-A" }),
+        LINE,
+      ),
+    ).toMatchObject({ message: PL.locationMismatch("HCM-B02-1-A") });
+    expect(
+      putBackError(beWith("PICK_ITEM_MISMATCH", { expectedLpn: "LPN0000000099" }), {
+        lpn: "LPN0000000001",
+      }),
+    ).toMatchObject({ field: "lpn", message: PB.itemMismatch("LPN0000000099") });
+  });
+
+  it("details thiếu / rỗng / không phải chuỗi → dùng giá trị của dòng", () => {
+    for (const details of [{}, { expectedLocationCode: "  " }, { expectedLocationCode: 7 }]) {
+      expect(shortPickError(beWith("PICK_LOCATION_MISMATCH", details), LINE).message).toBe(
+        PL.locationMismatch(LINE.locationCode),
+      );
+    }
+  });
+});
+
 describe("shortPickError — BE PickList.reportShort", () => {
-  it("sai vị trí → ô Vị trí; số tìm thấy ngoài 0..phân bổ−1 (400) → ô Số tìm thấy", () => {
+  it("sai vị trí → ô Vị trí (nêu bin đúng); thiếu lý do (400 fieldErrors.reason) → ô Lý do", () => {
     expect(shortPickError(be(409, "PICK_LOCATION_MISMATCH"), LINE)).toEqual({
       field: "locationCode",
       message: PL.locationMismatch(LINE.locationCode),
       stale: false,
     });
-    expect(shortPickError(be(400, "VALIDATION_FAILED"), LINE)).toEqual({
-      field: "foundQuantity",
-      message: PL.shortFoundRange(2),
+    const missingReason = new ApiError(400, "VALIDATION_FAILED", "x", {
+      reason: "must not be null",
+    });
+    expect(shortPickError(missingReason, LINE)).toEqual({
+      field: "reason",
+      message: MSG_FIELD.shortReasonRequired,
       stale: false,
     });
   });
@@ -88,11 +142,48 @@ describe("reallocateError — BE reallocateShort", () => {
   });
 });
 
-describe("putBackError — BE PickList.putBack (SCRUM-275)", () => {
+describe("putBackError — BE PickList.putBack (docs 07 §4.5 bước 14)", () => {
+  it("D58 vòng 3: PUT_BACK_GOODS_LEFT → thùng đã rời kho theo lô hàng, coi là dữ liệu cũ (đóng + tải lại)", () => {
+    expect(putBackError(be(409, "PUT_BACK_GOODS_LEFT"))).toEqual({
+      message: "Thùng này đã rời kho theo một lô hàng - không cất lại. Dữ liệu đã được tải lại.",
+      stale: true,
+    });
+  });
+
   it("PUT_BACK_LOCATION_INVALID → lỗi dưới ô Vị trí trả", () => {
     expect(putBackError(be(409, "PUT_BACK_LOCATION_INVALID"))).toEqual({
       field: "locationCode",
       message: PB.locationInvalid,
+      stale: false,
+    });
+  });
+
+  it("thùng cách ly: PUT_BACK_LOCATION_INVALID nói phải vào khu cách ly, không phải bin", () => {
+    expect(putBackError(be(409, "PUT_BACK_LOCATION_INVALID"), { quarantine: true }).message).toBe(
+      PB.quarantineLocationInvalid,
+    );
+  });
+
+  it("CARTON_DOES_NOT_FIT_BIN (422, BR-12) → lỗi dưới ô Vị trí trả", () => {
+    expect(putBackError(be(422, "CARTON_DOES_NOT_FIT_BIN"))).toEqual({
+      field: "locationCode",
+      message: PB.doesNotFit,
+      stale: false,
+    });
+  });
+
+  it("PICK_ITEM_MISMATCH → lỗi dưới ô LPN, nêu LPN đúng của dòng", () => {
+    expect(putBackError(be(409, "PICK_ITEM_MISMATCH"), { lpn: "LPN0000000001" })).toEqual({
+      field: "lpn",
+      message: PB.itemMismatch("LPN0000000001"),
+      stale: false,
+    });
+    expect(PB.itemMismatch("LPN0000000001")).toContain("LPN0000000001");
+  });
+
+  it("STOCK_PACKAGE_TAKEN_WHOLE → banner (một phần thùng đã đi cách ly), không tải lại", () => {
+    expect(putBackError(be(409, "STOCK_PACKAGE_TAKEN_WHOLE"))).toEqual({
+      message: PB.takenWhole,
       stale: false,
     });
   });

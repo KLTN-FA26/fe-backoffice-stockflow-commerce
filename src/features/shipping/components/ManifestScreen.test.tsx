@@ -22,50 +22,46 @@ const PATH = `/fulfillment/loads/${LOAD_ID}/manifest`;
 const M = UI_LABELS.shipping.manifest;
 
 function renderManifest(manifest: Manifest) {
-  const spies = mockShippingApi(ACTORS.warehouseStaff, { get: { [PATH]: () => manifest } });
+  const spies = mockShippingApi(ACTORS.warehouseStaff, {
+    get: {
+      [PATH]: () => manifest,
+      [`${PATH}.pdf`]: () => new Blob(["%PDF"], { type: "application/pdf" }),
+      [`${PATH}.xlsx`]: () => new Blob(["PK"], { type: "application/octet-stream" }),
+    },
+  });
   renderShippingScreen(<ManifestScreen id={LOAD_ID} />);
   return spies;
 }
 
 describe("ManifestScreen — biên bản bàn giao in được", () => {
-  it("đủ kiện: hiện kho, hãng, xe, từng lô với người nhận / COD, tổng; in bằng window.print", async () => {
+  it("hiện kho, hãng, xe, mã vận đơn, từng lô với người nhận, tổng; Tải PDF và Xuất Excel tải file do máy chủ sinh", async () => {
     const user = userEvent.setup();
-    const print = vi.spyOn(window, "print").mockImplementation(() => {});
-    renderManifest(apiManifest());
+    const { get } = renderManifest(apiManifest());
     expect(await screen.findByRole("heading", { name: M.docTitle })).toBeInTheDocument();
     expect(screen.getByText("Kho TP.HCM")).toBeInTheDocument();
     expect(screen.getByText("GHN Giao Hàng Nhanh")).toBeInTheDocument();
     expect(screen.getByText("51C-628.14")).toBeInTheDocument();
     expect(screen.getByText("Vũ Đức Long")).toBeInTheDocument();
     expect(screen.getByText("15 Quang Trung, Hà Đông, Hà Nội")).toBeInTheDocument();
-    expect(screen.getAllByText(/270\.000/).length).toBeGreaterThan(0);
+    // Mã vận đơn (BR-23) nằm trên biên bản để hai bên đối chiếu khi ký
+    const waybill = screen.getByText(UI_LABELS.shipping.ftl.manifest.waybill).parentElement;
+    expect(waybill).toHaveTextContent("GHN-250001");
+    expect(screen.getByText("PKG-SO-1-1")).toBeInTheDocument();
+    expect(screen.getByText(`${M.totalPackages}`)).toBeInTheDocument();
     expect(screen.getByText(M.warehouseSign)).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: M.print });
-    expect(button).toBeEnabled();
-    await user.click(button);
-    expect(print).toHaveBeenCalledTimes(1);
+    const pdf = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.downloadPdf });
+    const xlsx = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.exportExcel });
+    expect(pdf).toBeEnabled();
+    expect(xlsx).toBeEnabled();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:manifest", revokeObjectURL: vi.fn() });
+    await user.click(pdf);
+    await user.click(xlsx);
+    vi.unstubAllGlobals();
+    expect(get.mock.calls.some(([url]) => url === `${PATH}.pdf`)).toBe(true);
+    expect(get.mock.calls.some(([url]) => url === `${PATH}.xlsx`)).toBe(true);
   });
 
-  it("còn kiện chưa lên xe → báo thiếu, không cho in để ký; bản in tay chỉ là bản đối soát", async () => {
-    const base = apiManifest();
-    const manifest = apiManifest({
-      shipments: [
-        {
-          ...(base.shipments[0] as NonNullable<(typeof base.shipments)[0]>),
-          packages: [{ labelCode: "PKG-SO-1-1", loaded: false, labelOutdated: false }],
-        },
-      ],
-    });
-    renderManifest(manifest);
-    const button = await screen.findByRole("button", { name: M.print });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", M.printBlocked);
-    expect(screen.getByText(`${M.missingPrefix} 1 ${M.packagesUnit}`)).toBeInTheDocument();
-    expect(screen.getByText(M.draftBanner)).toBeInTheDocument();
-  });
-
-  it("đã bàn giao: in được, hiện người ký, mã biên bản, ghi chú và COD đổi so với nhãn", async () => {
-    const base = apiManifest();
+  it("đã bàn giao: hiện người ký, mã biên bản và ghi chú", async () => {
     renderManifest(
       apiManifest({
         status: "DISPATCHED",
@@ -74,21 +70,46 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
         carrierRepresentative: "Trần Văn Tài",
         signatureRef: "BB-2026-9",
         handoverNote: "Hàng dễ vỡ",
-        shipments: [
-          {
-            ...(base.shipments[0] as NonNullable<(typeof base.shipments)[0]>),
-            codChangedSinceLabel: true,
-          },
-        ],
       }),
     );
     expect(await screen.findByText("Trần Văn Tài")).toBeInTheDocument();
     expect(screen.getByText("BB-2026-9")).toBeInTheDocument();
     expect(screen.getByText(/Hàng dễ vỡ/)).toBeInTheDocument();
     expect(screen.getByText("Nhân viên kho A")).toBeInTheDocument();
-    expect(screen.getByText(M.codChanged)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: M.print })).toBeEnabled();
-    expect(screen.queryByText(M.draftBanner)).not.toBeInTheDocument();
+    expect(screen.getByText(UI_LABELS.shipping.pack.manifest.hintDispatched)).toBeInTheDocument();
+  });
+
+  it("chuyến chưa có mã vận đơn: ô mã vận đơn để dấu gạch cho hai bên điền đối chiếu", async () => {
+    renderManifest(apiManifest({ waybillNo: undefined }));
+    await screen.findByRole("heading", { name: M.docTitle });
+    const waybill = screen.getByText(UI_LABELS.shipping.ftl.manifest.waybill).parentElement;
+    expect(waybill).toHaveTextContent("—");
+    expect(screen.queryByText("GHN-250001")).not.toBeInTheDocument();
+  });
+
+  it("biên bản BE không còn COD / mode: trường thừa không làm hỏng, lô và kiện vẫn in ra", async () => {
+    const base = apiManifest();
+    const legacy = {
+      ...base,
+      mode: "PARCEL",
+      shipments: base.shipments.map((s) => ({
+        ...s,
+        codAmount: 270_000,
+        codChangedSinceLabel: true,
+      })),
+    } as Manifest;
+    renderManifest(legacy);
+    expect(await screen.findByText("Vũ Đức Long")).toBeInTheDocument();
+    expect(screen.getByText("SO-1-S1")).toBeInTheDocument();
+    expect(screen.getByText("PKG-SO-1-1")).toBeInTheDocument();
+    expect(screen.queryByText(/270\.000/)).not.toBeInTheDocument();
+  });
+
+  it("biên bản theo xe: hiện kế hoạch + số xe, loại xe và ghi chú chỉ gồm kiện của xe", async () => {
+    renderManifest(apiManifest());
+    expect(await screen.findByText("LP-2026-0001 · xe số 1")).toBeInTheDocument();
+    expect(screen.getByText("TRUCK-1T25")).toBeInTheDocument();
+    expect(screen.getByText(UI_LABELS.shipping.ftl.manifest.perVehicleNote)).toBeInTheDocument();
   });
 
   it("không có quyền đọc → không gọi API biên bản", async () => {

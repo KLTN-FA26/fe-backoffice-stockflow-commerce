@@ -1,0 +1,108 @@
+/**
+ * Kho xuất của đơn — Sale chọn kho và giữ hàng (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
+ * BR-25): mỗi đơn có đúng một kho xuất; chọn xong hệ thống giữ ở kho đó nguyên thùng, phần có sẵn, không hạn; phần thiếu
+ * được giữ tiếp khi hàng nhập kho. Chọn kho thiếu chỗ cho phần phải sản xuất chỉ bị cảnh báo, không bị chặn.
+ */
+
+/** Kết quả giữ hàng sau khi chọn kho: đủ / một phần / chưa giữ được thùng nào. */
+export const ORDER_SHIPPING_WAREHOUSE_OUTCOMES = ["full", "partial", "none"] as const;
+
+/**
+ * BE `Options.changeLock` (HOP-DONG-API-1 §C-W W-1): vì sao Sale không chọn / đổi kho được lúc này — điều kiện đầu tiên
+ * đúng theo thứ tự: đơn không còn ở bước chọn kho (không phải Đã xác nhận / Đang chờ hàng, hoặc chưa trả theo hợp đồng) →
+ * `ORDER_STATUS`; đã giữ hàng ở kho đang chọn → `STOCK_HELD`; đã gửi đơn sản xuất về kho đó → `PRODUCTION_ORDER_SENT`
+ * (docs 17 §4.2 bước 2, BR-22). `NONE` = chọn được.
+ */
+export const SHIPPING_WAREHOUSE_CHANGE_LOCKS = [
+  "NONE",
+  "ORDER_STATUS",
+  "STOCK_HELD",
+  "PRODUCTION_ORDER_SENT",
+] as const;
+export type ShippingWarehouseChangeLock = (typeof SHIPPING_WAREHOUSE_CHANGE_LOCKS)[number];
+
+export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
+  card: {
+    title: "Kho xuất",
+    none: "Chưa chọn kho xuất",
+    noneHint:
+      "Chọn kho xuất để giữ hàng cho đơn. Quản lý kho chỉ ra lệnh xuất kho được khi đơn đã giữ đủ thùng ở kho xuất.",
+    /** Có tên (BE#488) thì "Kho xuất: Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
+    chosen: (code: string, name?: string | null) =>
+      name && name !== code ? `Kho xuất: ${name} (${code})` : `Kho xuất: ${code}`,
+    chosenUnknown: "đã chọn",
+    loading: "Đang tải tình trạng giữ hàng…",
+    failed: "Không tải được tình trạng giữ hàng của đơn.",
+    /** Đã có hàng giữ ở kho xuất → không đổi sang kho khác (docs 17 §4.2 bước 2, BR-22). */
+    locked: "Đã giữ hàng ở kho này nên không đổi sang kho khác được.",
+    choose: "Chọn kho xuất",
+    change: "Đổi kho xuất",
+  },
+  coverage: {
+    full: "Đã giữ đủ hàng — quản lý kho có thể xuất kho cho đơn.",
+    partial: (held: number, total: number) =>
+      `Đã giữ ${held}/${total} thùng. Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.`,
+    nothing: "Chưa giữ được thùng nào. Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
+    lines: "Theo dòng hàng",
+    batches: "Theo đợt giao",
+    lineHeld: (held: number, total: number) => `${held}/${total} thùng`,
+    batchTitle: (seq: number) => `Đợt ${seq}`,
+    batchFull: "đủ hàng",
+    batchShort: (missing: number) => `thiếu ${missing} thùng`,
+  },
+  dialog: {
+    title: "Chọn kho xuất",
+    description: (orderNumber: string) =>
+      `Chọn kho xuất hàng của đơn ${orderNumber}. Hệ thống giữ ở kho này nguyên thùng, phần đang có sẵn; phần thiếu được giữ tiếp khi hàng nhập kho. Kho đầu danh sách là kho hệ thống gợi ý.`,
+    loading: "Đang tải danh sách kho…",
+    failed: "Không tải được danh sách kho.",
+    empty: "Chưa có kho nào đang hoạt động.",
+    groupLabel: "Kho xuất hàng",
+    submit: "Chọn kho và giữ hàng",
+    failedTitle: "Không chọn được kho xuất",
+    /** Kho đầu danh sách — thứ tự gợi ý của hệ thống (KE-HOACH §5.1). */
+    recommended: "Gợi ý",
+    details: "Chi tiết",
+    warehouseCode: "Mã kho",
+    current: "Đang chọn",
+    /** "Có sẵn x/y thùng; thiếu z thùng phải sản xuất" (KE-HOACH §5.1, HOP-DONG-API-1 §E5); đủ hàng thì bỏ vế sau. */
+    available: (cartons: number, total: number) =>
+      cartons >= total
+        ? `Có sẵn ${cartons}/${total} thùng`
+        : `Có sẵn ${cartons}/${total} thùng; thiếu ${total - cartons} thùng phải sản xuất`,
+    lineAvailable: (sku: string, available: number, cartons: number) =>
+      `${sku}: ${available}/${cartons} thùng`,
+    projectedFree: "Còn trống dự kiến",
+    pending: "Chờ duyệt",
+    freeIfAllApproved: "Còn trống nếu duyệt hết",
+    needed: "Cần cho phần phải sản xuất",
+    volume: (m3: string) => `${m3} m³`,
+    /**
+     * Cảnh báo duy nhất khi phần phải sản xuất có thể không vừa chỗ trống (BE `exceedsProjected` / `exceedsIfAllApproved`)
+     * — chỉ cảnh báo, vẫn chọn được (BR-25, KE-HOACH §5.1).
+     */
+    capacityWarning: "Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn",
+    singleHint: "Kho này được giữ hàng cho đơn ngay khi chọn.",
+    /** Vì sao không chọn / đổi kho được (BE `changeLock`) — nút chọn bị khoá. */
+    changeLock: {
+      ORDER_STATUS: "Đơn không còn ở bước chọn kho",
+      STOCK_HELD: "Đã giữ hàng tại kho này",
+      PRODUCTION_ORDER_SENT: "Đã gửi đơn sản xuất cho kho này",
+    } satisfies Record<Exclude<ShippingWarehouseChangeLock, "NONE">, string>,
+    /** Chọn kho khác kho gợi ý trong khi kho gợi ý đang có hàng của đơn (KE-HOACH §5.1). */
+    confirmOther: {
+      title: "Không dùng hàng có sẵn ở kho gợi ý?",
+      description: (recommended: string, cartons: number, chosen: string) =>
+        `Kho gợi ý ${recommended} đang có sẵn ${cartons} thùng cho đơn này. Chọn ${chosen} thì số thùng đó sẽ không được dùng cho đơn.`,
+      confirm: "Vẫn chọn kho này",
+      cancel: "Quay lại",
+    },
+  },
+  /** Câu báo thành công theo kết quả giữ hàng (toast). */
+  success: {
+    full: "Đã chọn kho xuất và giữ đủ hàng cho đơn",
+    partial: (held: number, total: number) =>
+      `Đã chọn kho xuất và giữ ${held}/${total} thùng — phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
+    none: "Đã chọn kho xuất — chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
+  },
+} as const;

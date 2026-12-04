@@ -5,7 +5,6 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   ADMIN_CANCEL_FIELD_ERRORS,
-  CREDIT_REJECTION_FIELD_ERRORS,
   ORDER_STALE_ERROR_CODES,
   adminCancelErrorView,
   creditDecisionErrorView,
@@ -19,6 +18,15 @@ import {
 function apiError(status: number, code: string, message = "server message in English") {
   return new ApiError(status, code, message, undefined, "corr-123");
 }
+
+describe("ORDER_ALREADY_LOADING — đơn đã lên xe", () => {
+  it("câu tiếng Việt cố định, tải lại đơn (stale)", () => {
+    expect(ORDER_ERROR_MESSAGES.ORDER_ALREADY_LOADING).toBe(
+      "Đơn đã bàn giao, không huỷ hay đổi địa chỉ được",
+    );
+    expect(orderErrorCategory(apiError(409, "ORDER_ALREADY_LOADING"))).toBe("stale");
+  });
+});
 
 describe("adminCancelErrorView — branch theo errorCode BE", () => {
   it.each(["ORDER_NOT_CANCELLABLE", "CONFLICT"])(
@@ -68,12 +76,13 @@ describe("creditDecisionErrorView (SCRUM-427)", () => {
     );
   });
 
-  it("PAYMENT_TERM_NOT_ALLOWED → docs 14 BR-05", () => {
-    expect(creditDecisionErrorView(apiError(409, "PAYMENT_TERM_NOT_ALLOWED")).rule).toBe("BR-05");
+  it("WF-02: lỗi nghiệp vụ BE (message tiếng Việt) hiện nguyên văn", () => {
+    const message = "Đơn SO-1 không còn chờ duyệt tín dụng.";
+    expect(creditDecisionErrorView(apiError(409, "SOMETHING_NEW", message)).detail).toBe(message);
   });
 });
 
-describe("isProductionForbidden — GET /production/orders", () => {
+describe("isProductionForbidden — GET /production-orders", () => {
   it.each(["FORBIDDEN", "OUT_OF_DATA_SCOPE"])("403 %s → không có quyền xem LSX", (code) => {
     expect(isProductionForbidden(apiError(403, code))).toBe(true);
   });
@@ -114,15 +123,14 @@ describe("tranh chấp đồng thời — OPTIMISTIC_LOCK / LOCK_TIMEOUT (BE 409
   });
 
   it("C. mã nghiệp vụ 409 vẫn có câu riêng, không bị nuốt bởi nhánh khoá", () => {
-    expect(creditDecisionErrorView(apiError(409, "PAYMENT_TERM_NOT_ALLOWED")).rule).toBe("BR-05");
     expect(creditDecisionErrorView(apiError(409, "ORDER_NOT_ON_CREDIT_HOLD")).detail).toMatch(
       /người khác xử lý/,
     );
     expect(adminCancelErrorView(apiError(409, "ORDER_NOT_CANCELLABLE")).rule).toBe("BR-ORD-004");
   });
 
-  it("D. 409 / mã lạ → câu chung như cũ", () => {
-    const v = creditDecisionErrorView(apiError(409, "SOMETHING_NEW"));
+  it("D. 409 / mã lạ không có message BE → câu chung như cũ", () => {
+    const v = creditDecisionErrorView(apiError(409, "SOMETHING_NEW", "SOMETHING_NEW"));
     expect(v.detail).toBe("Đã xảy ra lỗi khi xử lý đơn. Vui lòng thử lại.");
   });
 });
@@ -142,10 +150,10 @@ describe("mapServerFieldErrors — fieldErrors BE → ô form (map riêng từng
 
   it("B. nhiều field nhận ra → giữ tất cả", () => {
     const { mapped } = mapServerFieldErrors(
-      withFields({ note: "note is required", depositPercent: "must be below 100" }),
-      CREDIT_REJECTION_FIELD_ERRORS,
+      withFields({ reasonCode: "must not be null", note: "too long" }),
+      ADMIN_CANCEL_FIELD_ERRORS,
     );
-    expect(mapped.map((m) => m.field)).toEqual(["note", "depositPercent"]);
+    expect(mapped.map((m) => m.field)).toEqual(["reasonCode", "note"]);
   });
 
   it("C. field lạ (vd field cấp lớp, `reason` cũ) → không gắn ô, trả message để báo chung", () => {
@@ -230,7 +238,6 @@ describe("orderActionErrorView — mọi mã ORDER_* mới đều có câu tiế
     "ORDER_INVALID_TRANSITION",
     "ORDER_NOT_ON_HOLD",
     "ORDER_CREDIT_HOLD_USE_APPROVAL",
-    "ORDER_DESIGN_HOLD_USE_REVERIFICATION",
     "ORDER_DELIVERY_VIA_SHIPMENT",
     "ORDER_BALANCE_NOT_PAID",
     "ORDER_SHIPMENT_NOT_FOUND",
@@ -250,14 +257,10 @@ describe("orderActionErrorView — mọi mã ORDER_* mới đều có câu tiế
     expect(view.traceId).toBe("corr-123");
   });
 
-  it("gỡ giữ CREDIT / DESIGN_MISMATCH → chỉ dẫn xử lý ở màn khác", () => {
+  it("gỡ giữ CREDIT → chỉ dẫn xử lý ở màn khác", () => {
     expect(
       orderActionErrorView(apiError(409, "ORDER_CREDIT_HOLD_USE_APPROVAL"), "resolveHold").detail,
     ).toContain("duyệt công nợ");
-    expect(
-      orderActionErrorView(apiError(409, "ORDER_DESIGN_HOLD_USE_REVERIFICATION"), "resolveHold")
-        .detail,
-    ).toContain("bàn đóng gói");
   });
 
   it("tiêu đề theo thao tác", () => {

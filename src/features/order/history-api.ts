@@ -12,6 +12,18 @@ import { mapBackendOrderStatus } from "./status-map";
 
 import type { OrderHistoryEntry, OrderHistoryEntryDto } from "./types";
 
+type HistoryAddress = OrderHistoryEntryDto["newAddress"];
+
+/** Một địa chỉ của mục đổi địa chỉ thành một dòng: người nhận · SĐT, số nhà, xã / phường, tỉnh. Trống → null. */
+function addressLine(address: HistoryAddress): string | null {
+  if (!address) return null;
+  const who = [address.recipientName, address.phone].filter(Boolean).join(" · ");
+  const where = [address.line1, address.line2, address.wardName, address.provinceName]
+    .filter(Boolean)
+    .join(", ");
+  return [who, where].filter(Boolean).join(" — ") || null;
+}
+
 const ORDERS_PATH = "/orders";
 
 /**
@@ -27,12 +39,37 @@ export function toOrderHistoryEntry(dto: OrderHistoryEntryDto): OrderHistoryEntr
   if (dto.type === "PARTIAL_SHIPMENT_DECISION" && typeof dto.partialShipmentAllowed === "boolean") {
     return { ...base, kind: "partial-shipment", allowed: dto.partialShipmentAllowed };
   }
+  if (dto.type === "REMAINDER_CLOSURE") {
+    return { ...base, kind: "remainder-closure", reasonCode: dto.closureReasonCode ?? null };
+  }
   if (dto.type === "DELIVERY_MODE_CHANGE" && dto.deliveryMode) {
     return {
       ...base,
       kind: "delivery-mode",
       mode: dto.deliveryMode,
       previousMode: dto.previousDeliveryMode ?? null,
+    };
+  }
+  // WF04 G2 (docs 17 BR-16): Sale đổi địa chỉ giao trước khi dán nhãn
+  const newAddress = dto.type === "ADDRESS_CHANGE" ? addressLine(dto.newAddress) : null;
+  if (newAddress) {
+    return {
+      ...base,
+      kind: "address-change",
+      from: addressLine(dto.previousAddress),
+      to: newAddress,
+    };
+  }
+  // WF-05 BE-52 (TT-3): phiếu hoàn tiền bị huỷ khi còn yêu cầu trả hàng mở — không đổi trạng thái
+  if (dto.type === "REFUND_VOIDED") return { ...base, kind: "refund-voided" };
+  // WF4-F2C (docs 08 §4.2 bước 4): kho loại thùng ở trạm kiểm thùng — không đổi trạng thái
+  if (dto.type === "CARTON_REMOVAL" && dto.cartonLpn) {
+    return {
+      ...base,
+      kind: "carton-removal",
+      lpn: dto.cartonLpn,
+      removalReason: dto.cartonRemovalReason ?? null,
+      continuesPartial: dto.continuesPartial === true,
     };
   }
   if (dto.type === "STATUS_CHANGE" && dto.to) {

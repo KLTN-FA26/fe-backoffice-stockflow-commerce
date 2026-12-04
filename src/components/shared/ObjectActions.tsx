@@ -1,0 +1,174 @@
+"use client";
+
+import { createContext, useContext, useState } from "react";
+import Link from "next/link";
+import { cn } from "cn";
+import { ChevronDown, LoaderCircle, MoreHorizontal } from "lucide-react";
+import { Popover as PopoverPrimitive } from "radix-ui";
+
+import { Button } from "@/components/ui/button";
+
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+/**
+ * Hàng thao tác của header đối tượng (backoffice-erp-ui B10), kiểu "Gỡ xuất bản [⋯]": MỘT nút chính nền đậm có icon đúng
+ * nội dung, mọi việc khác trong menu "⋯" — việc huỷ / xoá chữ đỏ, việc thường (sửa, xuất…) chữ thường. Không chứa nghiệp vụ.
+ *
+ * Thao tác nào cũng có thể tự giữ dialog của nó (đặt cạnh nút trong cùng component). Menu vì vậy luôn được dựng (chỉ ẩn khi
+ * đóng — `forceMount`), nên bấm một mục rồi menu đóng thì dialog của mục đó vẫn còn. `ActionTrigger` tự đổi dáng theo chỗ
+ * đặt (nút chính hay mục menu) qua context, nên component thao tác chỉ cần dùng `ActionTrigger` thay cho `Button`.
+ *
+ * `split` (owner 04/12/2026): chỗ nào có nhiều nút thao tác đứng cạnh nhau thì chỉ MỘT nút chính + nút mũi tên (▾) dính liền
+ * mở danh sách thao tác phụ (kiểu "develop ▾" của GitHub) — thay cho nút "⋯" rời. Việc huỷ / xoá chữ đỏ ở cuối danh sách (đặt
+ * `danger` trên `ActionTrigger`). Không có nút chính thì vẫn là nút "⋯" như thường.
+ */
+
+type Slot = { kind: "primary"; split?: boolean } | { kind: "menu"; close: () => void };
+const SlotContext = createContext<Slot>({ kind: "primary" });
+
+export function ObjectActions({
+  primary,
+  menuLabel,
+  hasMenu,
+  split = false,
+  fullWidth = false,
+  children,
+}: {
+  /** Nút chính (thường là một `ActionTrigger`, hoặc component thao tác dùng nó). */
+  primary?: ReactNode;
+  /** Tên truy cập của nút "⋯", vd "Thao tác khác với đơn hàng". */
+  menuLabel: string;
+  /** Có mục nào trong menu — không có thì không hiện nút "⋯". */
+  hasMenu: boolean;
+  /** Các mục của menu "⋯" / "▾". */
+  children?: ReactNode;
+  /**
+   * Nút split (`SplitActions`): nút "▾" dính liền nút chính (cùng một khối, như "develop ▾" của GitHub) thay cho nút "⋯"
+   * rời (xem trên). Cần có `primary` và mục trong menu, không thì như thường.
+   */
+  split?: boolean;
+  /** Dàn hết bề rộng khung chứa (cột thao tác hẹp): nút chính giãn, nút ▾ giữ cỡ. */
+  fullWidth?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const joined = split && !!primary && hasMenu;
+  return (
+    <div
+      className={cn(
+        "flex items-center",
+        joined ? "gap-px" : "gap-2",
+        fullWidth ? "w-full" : "shrink-0",
+      )}
+    >
+      {primary && (
+        <SlotContext.Provider value={{ kind: "primary", split: joined }}>
+          {primary}
+        </SlotContext.Provider>
+      )}
+      {hasMenu && (
+        <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+          <PopoverPrimitive.Trigger asChild>
+            {joined ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                aria-label={menuLabel}
+                className="h-(--action-h) w-8 shrink-0 rounded-l-none rounded-r-(--action-radius)"
+              >
+                <ChevronDown className="size-4" aria-hidden />
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" size="icon-sm" aria-label={menuLabel}>
+                <MoreHorizontal className="size-4" aria-hidden />
+              </Button>
+            )}
+          </PopoverPrimitive.Trigger>
+          <PopoverPrimitive.Portal forceMount>
+            <PopoverPrimitive.Content
+              forceMount
+              align="end"
+              sideOffset={4}
+              aria-label={menuLabel}
+              // Đóng thì ẩn hẳn (thuộc tính `hidden`, không chỉ CSS) — không ai thấy / chạm được mục ẩn, kể cả screen reader
+              hidden={!open}
+              className="bg-popover text-popover-foreground ring-foreground/10 z-50 flex w-60 flex-col gap-0.5 rounded-lg p-1 text-sm shadow-md ring-1 outline-hidden"
+            >
+              <SlotContext.Provider value={{ kind: "menu", close: () => setOpen(false) }}>
+                {children}
+              </SlotContext.Provider>
+            </PopoverPrimitive.Content>
+          </PopoverPrimitive.Portal>
+        </PopoverPrimitive.Root>
+      )}
+    </div>
+  );
+}
+
+const MENU_ITEM =
+  "text-ink-primary hover:bg-bg-muted w-full justify-start gap-2 font-normal focus-visible:bg-bg-muted";
+const MENU_DANGER = "text-danger hover:bg-danger/10 hover:text-danger";
+
+/**
+ * Một thao tác: ngoài menu là nút chính nền đậm, trong menu "⋯" là mục chữ (đỏ khi `danger`). `href` → link; còn lại
+ * `onClick` (bấm trong menu thì đóng menu trước).
+ */
+export function ActionTrigger({
+  icon: Icon,
+  label,
+  onClick,
+  href,
+  disabled,
+  danger = false,
+  loading = false,
+  title,
+}: {
+  icon: LucideIcon;
+  label: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  disabled?: boolean;
+  /** Việc phá huỷ (huỷ, xoá, từ chối, đóng…). */
+  danger?: boolean;
+  loading?: boolean;
+  title?: string;
+}) {
+  const slot = useContext(SlotContext);
+  const inMenu = slot.kind === "menu";
+  const joined = slot.kind === "primary" && slot.split === true;
+  const icon = loading ? (
+    <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+  ) : (
+    <Icon className={cn("size-3.5", inMenu && !danger && "text-ink-tertiary")} aria-hidden />
+  );
+  const className = inMenu
+    ? cn(MENU_ITEM, danger && MENU_DANGER)
+    : cn("gap-1.5", joined && "h-(--action-h) min-w-0 flex-1 rounded-r-none");
+  const variant = inMenu ? ("ghost" as const) : ("default" as const);
+  if (href && !disabled)
+    return (
+      <Button asChild size="sm" variant={variant} className={className} title={title}>
+        <Link href={href} onClick={() => inMenu && slot.close()}>
+          {icon}
+          {label}
+        </Link>
+      </Button>
+    );
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={variant}
+      className={className}
+      disabled={disabled || loading}
+      title={title}
+      onClick={() => {
+        if (inMenu) slot.close();
+        onClick?.();
+      }}
+    >
+      {icon}
+      {label}
+    </Button>
+  );
+}

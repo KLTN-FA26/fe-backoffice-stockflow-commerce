@@ -2,7 +2,7 @@
  * Shipping — selector thuần: đối soát biên bản với kiện đã quét (docs 09 §4.1 bước 3, BR-03).
  */
 
-import type { Load, LoadParcel, LoadShipment, ShipmentRow } from "./types";
+import type { Load, LoadParcel, LoadShipment } from "./types";
 
 export function isParcelLoaded(parcel: LoadParcel): boolean {
   return parcel.loaded;
@@ -39,14 +39,23 @@ export function reconcileLoad(
   };
 }
 
-/** Mã kiện đang nằm trên xe của chuyến — để bỏ khỏi danh sách "quét không thành công". */
+/**
+ * Mã của kiện đang nằm trên xe của chuyến — mã nhãn VÀ LPN (BE nhận cả hai khi quét; docs 08 §4.3 bước 6: mã trên nhãn
+ * giao hàng là LPN) — để bỏ khỏi danh sách "quét không thành công".
+ */
 export function loadedLabelCodes(load: Pick<Load, "shipments">): string[] {
   return load.shipments.flatMap((shipment) =>
-    shipment.packages.filter(isParcelLoaded).map((parcel) => parcel.labelCode),
+    shipment.packages
+      .filter(isParcelLoaded)
+      .flatMap((parcel) => [
+        parcel.labelCode,
+        ...(parcel.lpn ? [parcel.lpn] : []),
+        ...(parcel.labelBarcode ? [parcel.labelBarcode] : []),
+      ]),
   );
 }
 
-/** Kiện có mã nhãn này đang nằm trên xe của chuyến (so không phân biệt hoa thường như BE). */
+/** Kiện có mã nhãn hoặc LPN này đang nằm trên xe của chuyến (so không phân biệt hoa thường như BE). */
 export function isLabelLoaded(load: Pick<Load, "shipments">, labelCode: string): boolean {
   const wanted = labelCode.toUpperCase();
   return loadedLabelCodes(load).some((code) => code.toUpperCase() === wanted);
@@ -59,23 +68,14 @@ export function findShipmentByCode(
   return load.shipments.find((shipment) => shipment.code === code);
 }
 
-export interface SelectedShipmentsSummary {
-  /** Kho chung của các lô đã chọn; `null` khi không chọn lô nào. */
-  warehouseId: string | null;
-  mixedWarehouses: boolean;
-  /** Hãng chung đã gán; `null` khi chưa lô nào gán hoặc các lô gán hãng khác nhau. */
-  carrierId: string | null;
-  mixedCarriers: boolean;
-}
-
-/** Tóm tắt các lô đã chọn để mở chuyến: cùng một kho, cùng một hãng (BE 409 SHIPMENT_NOT_FOR_LOAD / OTHER_CARRIER). */
-export function summarizeSelection(rows: readonly ShipmentRow[]): SelectedShipmentsSummary {
-  const warehouses = new Set(rows.map((row) => row.warehouseId));
-  const carriers = new Set(rows.map((row) => row.carrierId).filter((id): id is string => !!id));
-  return {
-    warehouseId: warehouses.size === 1 ? (rows[0]?.warehouseId ?? null) : null,
-    mixedWarehouses: warehouses.size > 1,
-    carrierId: carriers.size === 1 ? ([...carriers][0] ?? null) : null,
-    mixedCarriers: carriers.size > 1,
-  };
+/**
+ * Nhãn kho từ mã + tên BE trả cạnh `warehouseId` (#286): "HN · Kho Hà Nội"; chỉ có tên → tên; BE cũ chưa trả → null
+ * (ô ghi "—", không bao giờ hiện UUID thô). Không tải danh mục kho chỉ để hiện tên.
+ */
+export function warehouseRefLabel(ref: {
+  warehouseCode?: string | null;
+  warehouseName?: string | null;
+}): string | null {
+  if (!ref.warehouseName) return ref.warehouseCode ?? null;
+  return ref.warehouseCode ? `${ref.warehouseCode} · ${ref.warehouseName}` : ref.warehouseName;
 }

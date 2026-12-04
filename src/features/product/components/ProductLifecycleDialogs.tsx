@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { VARIANT_PERMISSIONS } from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import {
@@ -15,6 +17,7 @@ import {
   useSuspendProduct,
 } from "@/features/product";
 
+import { CustomerSkuImpact } from "./CustomerSkuImpact";
 import { DiscontinueResultDialog } from "./DiscontinueResultDialog";
 import { OpenReferencesList } from "./OpenReferencesList";
 import { ProductRejectDialog } from "./ProductRejectDialog";
@@ -43,6 +46,7 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
   const suspend = useSuspendProduct();
   const resume = useResumeProduct();
   const discontinue = useDiscontinueProduct();
+  const canReadVariants = usePermissionChecker()(VARIANT_PERMISSIONS.read);
   const remove = useDeleteProduct();
   const pending =
     suspend.isPending || resume.isPending || discontinue.isPending || remove.isPending;
@@ -65,7 +69,7 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
         open={dialog === "suspend"}
         onOpenChange={change}
         title="Tạm ngưng sản phẩm?"
-        description={`${name} sẽ bị ẩn khỏi cửa hàng và không nhận dòng đơn mua mới. Đơn mua, đơn bán và phiếu nhận đang chạy vẫn được xử lý. Có thể tiếp tục kinh doanh sau.`}
+        description={`${name} sẽ bị ẩn khỏi cửa hàng và không nhận báo giá, đơn hàng hay Đơn sản xuất mới. Chứng từ đang chạy vẫn được xử lý. Có thể tiếp tục kinh doanh sau.`}
         confirmLabel="Tạm ngưng"
         requireReason
         reasonLabel="Lý do tạm ngưng"
@@ -125,7 +129,14 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
           );
         }}
       >
-        <DiscontinueReferences query={references} />
+        <div className="space-y-2">
+          <DiscontinueReferences query={references} />
+          <CustomerSkuImpact
+            productId={product.productId}
+            enabled={dialog === "discontinue" && product.type === "Customizable" && canReadVariants}
+            consequence="trên sản phẩm này sẽ ngừng dùng theo sản phẩm."
+          />
+        </div>
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === "delete"}
@@ -166,7 +177,7 @@ function DiscontinueReferences({ query }: { query: ReturnType<typeof useOpenRefe
   if (query.data.references.length === 0) {
     return (
       <p className="text-ink-tertiary text-xs">
-        Hiện không có đơn mua hoặc đơn bán đang mở tham chiếu SKU của sản phẩm.
+        Hiện không có Đơn sản xuất hoặc đơn bán đang mở tham chiếu SKU của sản phẩm.
       </p>
     );
   }

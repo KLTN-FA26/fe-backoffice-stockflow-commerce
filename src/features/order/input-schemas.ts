@@ -5,12 +5,14 @@
 
 import { z } from "zod";
 
-import { ORDER_DELIVERY_MODES } from "@/constants/labels-delivery-mode";
 import {
   ORDER_DELIVERY_FAILURE_REASONS,
   ORDER_MANUAL_HOLD_REASONS,
   ORDER_REMAINDER_CLOSURE_REASONS,
+  FEE_BEARERS,
+  FEE_BEARER_LABELS,
   ORDER_REMAINDER_FEE_LABELS,
+  ORDER_SHIPPING_ADDRESS_LABELS,
 } from "@/constants/labels-order";
 import { ORDER_LIMITS } from "@/constants/numbers";
 
@@ -64,6 +66,9 @@ export const deliveryFailureSchema = reasonWithNote(
   "Ghi chú",
 );
 
+/** Bên chịu phí (D46/D50): `CancellationFeeBearer` của BE. */
+export const feeBearerSchema = z.enum(FEE_BEARERS, { error: FEE_BEARER_LABELS.required });
+
 /**
  * Khoản phí đã thoả thuận khi đóng phần còn lại (`CloseRemainderRequest.agreedFee` = `CancellationFeeRequest`,
  * BE PR #150): số tiền nguyên VND > 0 (BE `Order#requireRemainderFee`: đúng số chữ số thập phân của tiền
@@ -100,10 +105,16 @@ export const remainderClosureSchema = z
       ),
     /** Tuỳ chọn; chỉ sau khi hàng in đã in (BE 409 CANCELLATION_FEE_BEFORE_PRINTING nếu chưa). */
     agreedFee: agreedFeeSchema.optional(),
+    /** D50: bắt buộc khi có phí, không mặc định; BE 400 nếu thiếu (hoặc có mà không có phí). */
+    feeBearer: feeBearerSchema.optional(),
   })
   .refine((value) => value.reasonCode !== "OTHER" || value.note.length > 0, {
     path: ["note"],
     message: NOTE_REQUIRED,
+  })
+  .refine((value) => value.agreedFee === undefined || value.feeBearer !== undefined, {
+    path: ["feeBearer"],
+    message: FEE_BEARER_LABELS.required,
   });
 
 /**
@@ -121,25 +132,20 @@ export const partialShipmentSchema = z.object({
     ),
 });
 
-/**
- * Đổi hình thức giao (`PUT /orders/{id}/delivery-mode`, `DeliveryModeRequest`, BE PR #157, LP-1):
- * `deliveryMode` bắt buộc (PARCEL | FULL_TRUCKLOAD), `note` ≤ 500 không bắt buộc (vào lịch sử đơn).
- */
-export const deliveryModeSchema = z.object({
-  deliveryMode: z.enum(ORDER_DELIVERY_MODES, { error: "Chọn hình thức giao" }),
-  note: z
-    .string()
-    .trim()
-    .max(
-      ORDER_LIMITS.deliveryModeNoteMax,
-      `Ghi chú tối đa ${ORDER_LIMITS.deliveryModeNoteMax} ký tự`,
-    ),
-});
-
 export type HoldOrderValues = z.infer<typeof holdOrderSchema>;
 export type ResolveOrderHoldValues = z.infer<typeof resolveOrderHoldSchema>;
 export type DeliveryFailureValues = z.infer<typeof deliveryFailureSchema>;
 export type RemainderClosureValues = z.infer<typeof remainderClosureSchema>;
 export type AgreedFeeValues = z.infer<typeof agreedFeeSchema>;
 export type PartialShipmentValues = z.infer<typeof partialShipmentSchema>;
-export type DeliveryModeValues = z.infer<typeof deliveryModeSchema>;
+
+/**
+ * Đổi địa chỉ giao (`PUT /orders/{id}/shipping-address`, BE `ShippingAddressChangeRequest`): một địa chỉ giao trong sổ
+ * địa chỉ của khách (docs 14 §4.2 bước 9). BR-16 (docs 17): chỉ đổi được tới khi thùng đầu tiên được dán nhãn — BE kiểm
+ * (409 ORDER_ADDRESS_LOCKED); form chỉ hiện khi `canChangeShippingAddress`.
+ */
+export const shippingAddressChangeSchema = z.object({
+  // Id do BE cấp; địa chỉ của seed demo không đúng biến thể RFC 4122 nên không dùng `.uuid()` (như product/schemas)
+  shippingAddressId: z.string().trim().min(1, ORDER_SHIPPING_ADDRESS_LABELS.addressRequired),
+});
+export type ShippingAddressChangeValues = z.infer<typeof shippingAddressChangeSchema>;

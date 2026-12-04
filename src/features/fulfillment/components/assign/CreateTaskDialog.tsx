@@ -2,37 +2,53 @@
 
 import { useState } from "react";
 
-import { FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS, PICK_DESTINATION, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { fulfillmentErrorMessage } from "@/features/fulfillment/errors";
 import { createTaskInputSchema } from "@/features/fulfillment/input-schemas";
 import { useCreateFulfillmentTask } from "@/features/fulfillment/mutations";
 import { useTaskCandidates } from "@/features/fulfillment/queries";
+import { prePickStagingOnly } from "@/features/fulfillment/selectors";
 import { Alert } from "@/components/shared/Alert";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { AssigneeSelect } from "./AssigneeSelect";
+import { DestinationField, useStagingArea } from "./DestinationField";
 import { TaskCandidateSelect } from "./TaskCandidateSelect";
+
+import type { PickDestination } from "@/constants";
+import type { FulfillmentTask } from "@/features/fulfillment/types";
 
 const { fulfillment } = UI_LABELS;
 
-type FieldErrors = Partial<Record<"orderId" | "assignedUserId", string>>;
+type FieldErrors = Partial<Record<"orderId" | "assignedUserId" | "stagingLocationCode", string>>;
 
 /**
- * Đưa một đơn vào xuất kho và gán người lấy hàng (BE `POST /fulfillment/tasks`).
- * BR-01 (docs 07 §6): chỉ picking khi đơn đã release — BE (PR #133) chỉ nhận đơn READY_TO_FULFILL;
- * đơn CONFIRMED phải release trước, đơn có dòng in phải release sản xuất trước (BR-06).
- * Danh sách đơn đọc từ `GET /fulfillment/task-candidates` (BE PR #151, cần `fulfillment-task-assignment:CREATE`)
- * thay cho `GET /orders` (cần `sales-orders:READ` — quản lý kho không có). Người nhận vẫn lấy từ
- * `GET /fulfillment/assignees` (cần `fulfillment-task-assignment:UPDATE`).
+ * Tạo nhiệm vụ lấy hàng (BE `POST /fulfillment/tasks`, docs 07 §4.1 bước 2): chọn đơn (đã có lệnh xuất kho, hoặc đơn chờ
+ * hàng lấy trước phần đã giữ), đích lấy hàng (BR-01) và người lấy hàng; chọn sẵn khi chỉ có một đơn / một người.
  */
-export function CreateTaskDialog({ onClose }: { onClose: () => void }) {
+export function CreateTaskDialog({
+  onClose,
+  warehouseId: tabWarehouseId,
+  initialOrderId = "",
+  onCreated,
+}: {
+  onClose: () => void;
+  /** Kho của tab — chỉ đơn xuất từ kho này. */
+  warehouseId: string;
+  /** Mở từ chi tiết đơn: chọn sẵn đơn đó. */
+  initialOrderId?: string;
+  /** Sau khi tạo xong (hoặc đơn đã có task): người gọi mở luôn trang nhiệm vụ đó. */
+  onCreated?: (task: FulfillmentTask) => void;
+}) {
   const canCreate = useCan(FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS.create);
   const canAssign = useCan(FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS.update);
-  const candidates = useTaskCandidates(canCreate);
+  const candidates = useTaskCandidates(canCreate, tabWarehouseId);
   const create = useCreateFulfillmentTask();
-  const [orderId, setOrderId] = useState("");
+  const [pickedOrderId, setPickedOrderId] = useState(initialOrderId);
   const [assignedUserId, setAssignedUserId] = useState("");
+  const [destination, setDestination] = useState<PickDestination>(PICK_DESTINATION.DISPATCH);
+  const [stagingChoice, setStagingChoice] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -42,29 +58,54 @@ export function CreateTaskDialog({ onClose }: { onClose: () => void }) {
     setServerError(null);
   };
 
+  const options = candidates.data?.items ?? [];
+  const orderId = pickedOrderId || (options.length === 1 ? (options[0]?.orderId ?? "") : "");
+  const selected = options.find((order) => order.orderId === orderId);
+  // Người nhận / khu chờ xuất theo kho của đơn; chưa chọn đơn thì kho của tab (người nhận hiện sẵn, không khoá)
+  const warehouseId = selected?.warehouseId ?? tabWarehouseId;
+  // Docs 07 §4.1 bước 2: đơn chờ hàng chưa giao một phần → chỉ khu chờ xuất (BE re-check)
+  const stagingOnly = prePickStagingOnly(selected);
+  const target = stagingOnly ? PICK_DESTINATION.STAGING : destination;
+  const stagingArea = useStagingArea(warehouseId, target, stagingChoice);
+
   const submit = () => {
-    const parsed = createTaskInputSchema.safeParse({ orderId, assignedUserId });
-    if (!parsed.success) {
-      const flat = parsed.error.flatten().fieldErrors;
-      setErrors({ orderId: flat.orderId?.[0], assignedUserId: flat.assignedUserId?.[0] });
+    const parsed = createTaskInputSchema.safeParse({
+      orderId,
+      assignedUserId,
+      destination: target,
+      stagingLocationCode: stagingArea.code || undefined,
+    });
+    if (!parsed.success || stagingArea.needsChoice) {
+      const flat: Partial<Record<string, string[]>> = parsed.success
+        ? {}
+        : parsed.error.flatten().fieldErrors;
+      setErrors({
+        orderId: flat.orderId?.[0],
+        assignedUserId: flat.assignedUserId?.[0],
+        stagingLocationCode: stagingArea.needsChoice
+          ? fulfillment.destination.stagingAreaRequired
+          : undefined,
+      });
       return;
     }
     create.mutate(parsed.data, {
-      onSuccess: onClose,
+      onSuccess: (task) => {
+        onClose();
+        onCreated?.(task);
+      },
       onError: (error) => setServerError(fulfillmentErrorMessage(error, "create")),
     });
   };
 
-  const options = candidates.data?.items ?? [];
-  // Người nhận theo kho của đơn đã chọn (BE `GET /fulfillment/assignees?warehouseId=`)
-  const warehouseId = options.find((order) => order.orderId === orderId)?.warehouseId;
   return (
     <FormDialog open onOpenChange={(open) => !open && onClose()}>
       <FormDialogBody
         title={fulfillment.action.create}
-        description="Chọn đơn đã release (sẵn sàng xuất kho) để đưa vào xuất kho và gán nhân viên lấy hàng. Mỗi đơn chỉ có một task."
+        description={fulfillment.createDescription}
         submitLabel={fulfillment.action.create}
-        canSubmit={canCreate && canAssign && !candidates.isError && options.length > 0}
+        canSubmit={
+          canCreate && canAssign && !candidates.isError && options.length > 0 && !stagingArea.none
+        }
         isPending={create.isPending}
         error={serverError}
         onSubmit={submit}
@@ -77,9 +118,10 @@ export function CreateTaskDialog({ onClose }: { onClose: () => void }) {
             error={errors.orderId}
             onChange={(value) =>
               edit(() => {
-                setOrderId(value);
+                setPickedOrderId(value);
                 // Đổi đơn có thể đổi kho → danh sách người nhận khác, bỏ lựa chọn cũ
                 setAssignedUserId("");
+                setStagingChoice("");
               }, "orderId")
             }
           />
@@ -88,6 +130,20 @@ export function CreateTaskDialog({ onClose }: { onClose: () => void }) {
             {fulfillment.noCreateDescription}
           </Alert>
         )}
+        <DestinationField
+          value={target}
+          stagingOnly={stagingOnly}
+          onChange={(value) =>
+            edit(() => {
+              setDestination(value);
+              setStagingChoice("");
+            }, "stagingLocationCode")
+          }
+          stagingArea={stagingArea}
+          chosenStaging={stagingChoice}
+          onStagingChange={(code) => edit(() => setStagingChoice(code), "stagingLocationCode")}
+          error={errors.stagingLocationCode}
+        />
         <AssigneeSelect
           canAssign={canAssign}
           warehouseId={warehouseId}

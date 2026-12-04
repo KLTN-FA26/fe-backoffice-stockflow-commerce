@@ -1,17 +1,24 @@
 /**
- * Fixture kế hoạch xếp xe (BE PR #161) cho test: dựng từ bố cục F1 (`LAYOUT_PICKUP_KIT` — xe bán tải 4 bộ bàn A+B + 3 ghế
- * bar) nên bảng kiện, bản đồ màu và hộp 3D khớp nhau. Dạng trả về là kiểu đã parse; schema parse lại được nguyên văn.
+ * Fixture kế hoạch xếp xe (BE PR #161) cho test: dựng từ bố cục F1 (`LAYOUT_PICKUP_KIT` — xe bán tải 4 bộ khay ly
+ * (khay + ống ly) + 3 thùng ống hút) nên bảng kiện, bản đồ màu và hộp 3D khớp nhau. Dạng trả về là kiểu đã parse; schema parse lại được nguyên văn.
  */
 
 import { LAYOUT_PICKUP_KIT } from "./layouts";
 
-import type { CandidateShipment, PlanDetail, PlanParcel, PlanVehicle } from "../plan-types";
+import type {
+  CandidateShipment,
+  PlanDetail,
+  PlanParcel,
+  PlanPreview,
+  PlanVehicle,
+} from "../plan-types";
 import type { Layout } from "../types";
 
 export const PLAN_ID = "11111111-0000-4000-8000-000000000001";
 export const WAREHOUSE_ID = "WH-HN-01";
 export const SHIPMENT_ID = "22222222-0000-4000-8000-000000000001";
 export const VEHICLE_TYPE_ID = "33333333-0000-4000-8000-000000000001";
+export const PREVIEW_ID = "44444444-0000-4000-8000-000000000001";
 
 const BASE_PARCEL = {
   shipmentId: SHIPMENT_ID,
@@ -66,7 +73,7 @@ export function unplacedParcel(
     ...BASE_PARCEL,
     packageId: `unplaced-${reason}-${n}`,
     labelCode: `PKG-U${n}`,
-    partName: "Tủ vải",
+    partName: "Standee quảng cáo",
     lengthMm: 2600,
     widthMm: 500,
     heightMm: 500,
@@ -84,7 +91,6 @@ export function planFixture(overrides: Partial<PlanDetail> = {}): PlanDetail {
     loadPlanId: PLAN_ID,
     code: "LP-20261022-0001",
     warehouseId: WAREHOUSE_ID,
-    sourceType: "SHIPMENT",
     selectionMode: "SINGLE_TYPE",
     status: "PLANNED",
     note: null,
@@ -106,6 +112,7 @@ export function planFixture(overrides: Partial<PlanDetail> = {}): PlanDetail {
         orderNumber: "SO-20261004-000001",
         allowPartialShipment: false,
         packageCount: packages.length,
+        ridesWithShipmentIds: [],
       },
     ],
     vehicles: [vehicleOfLayout(LAYOUT_PICKUP_KIT)],
@@ -130,13 +137,17 @@ export function planFixture(overrides: Partial<PlanDetail> = {}): PlanDetail {
 }
 
 /** Kế hoạch PLANNED còn một kiện ở khay (chưa xác nhận để lại). */
-export function planWithUnplaced(reason: NonNullable<PlanParcel["unplacedReason"]> = "TOO_LARGE") {
+export function planWithUnplaced(
+  reason: NonNullable<PlanParcel["unplacedReason"]> = "TOO_LARGE",
+  overrides: Partial<PlanDetail> = {},
+) {
   const base = planFixture();
   const parcel = unplacedParcel(reason);
   return planFixture({
     packages: [...base.packages, parcel],
     packageCount: base.packageCount + 1,
     unplacedCount: 1,
+    ...overrides,
   });
 }
 
@@ -148,6 +159,7 @@ export function candidateFixture(overrides: Partial<CandidateShipment> = {}): Ca
     orderId: "order-1",
     orderNumber: "SO-20261004-000001",
     allowPartialShipment: false,
+    ridesWithShipmentIds: [],
     readyAt: "2026-10-22T01:30:00Z",
     packageCount: packages.length,
     packagesInOtherPlans: 0,
@@ -158,74 +170,25 @@ export function candidateFixture(overrides: Partial<CandidateShipment> = {}): Ca
   };
 }
 
-/* ── Nguồn TRANSFER (BE PR #164, LP-9): MỘT lệnh chuyển kho đã đóng gói, đi nguyên ─────────────────────────────────── */
-
-export const TRANSFER_ORDER_ID = "44444444-0000-4000-8000-000000000001";
-export const TRANSFER_NUMBER = "TO-20261022-0001";
-export const TRANSFER_TO_WAREHOUSE_ID = "WH-HCM-01";
-
-/** Kiện của lệnh chuyển kho: không có lô giao / mã lô giao, chỉ có `transferOrderId`. */
-export function transferParcelsOfLayout(layout: Layout): PlanParcel[] {
-  return parcelsOfLayout(layout).map((parcel) => {
-    const { shipmentId: _shipmentId, shipmentCode: _shipmentCode, ...rest } = parcel;
-    return {
-      ...rest,
-      transferOrderId: TRANSFER_ORDER_ID,
-      labelCode: `PKG-${TRANSFER_NUMBER}-${parcel.labelCode}`,
-    };
-  });
-}
-
-/** Ứng viên nguồn TRANSFER: `shipmentId` / `orderId` / `orderNumber` vắng, `code` là số lệnh. */
-export function transferCandidateFixture(
-  overrides: Partial<CandidateShipment> = {},
-): CandidateShipment {
-  const packages = transferParcelsOfLayout(LAYOUT_PICKUP_KIT).map((p) => ({
-    ...p,
-    vehicleSeq: null,
-  }));
+/**
+ * Kết quả tính xếp xe chưa lưu (BE `LoadPlans.Preview`) của `planFixture()` (version 4): hai xe thay cho một. `baseVersion`
+ * = version của kế hoạch lúc tính; `plan.version` bằng nó (BE không đổi), id xe là id tạm.
+ */
+export function previewFixture(overrides: Partial<PlanPreview> = {}): PlanPreview {
+  const second = { ...LAYOUT_PICKUP_KIT, seq: 2 };
+  const base = planFixture();
   return {
-    sourceType: "TRANSFER",
-    transferOrderId: TRANSFER_ORDER_ID,
-    toWarehouseId: TRANSFER_TO_WAREHOUSE_ID,
-    code: TRANSFER_NUMBER,
-    allowPartialShipment: false,
-    readyAt: "2026-10-22T04:00:00Z",
-    packageCount: packages.length,
-    packagesInOtherPlans: 0,
-    weightKg: 201,
-    volumeMm3: 8_023_920_000,
-    packages,
+    previewId: PREVIEW_ID,
+    kind: "PLAN",
+    baseVersion: base.version,
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    plan: planFixture({
+      vehicles: [
+        vehicleOfLayout(LAYOUT_PICKUP_KIT, { loadPlanVehicleId: "tmp-1" }),
+        vehicleOfLayout(second, { loadPlanVehicleId: "tmp-2" }),
+      ],
+    }),
+    layouts: [LAYOUT_PICKUP_KIT, second],
     ...overrides,
   };
-}
-
-/** Kế hoạch nguồn TRANSFER: `shipments` rỗng, lệnh chuyển kho ở `transferOrder`. */
-export function transferPlanFixture(overrides: Partial<PlanDetail> = {}): PlanDetail {
-  const packages = transferParcelsOfLayout(LAYOUT_PICKUP_KIT);
-  return planFixture({
-    sourceType: "TRANSFER",
-    shipments: [],
-    transferOrder: {
-      transferOrderId: TRANSFER_ORDER_ID,
-      number: TRANSFER_NUMBER,
-      fromWarehouseId: WAREHOUSE_ID,
-      toWarehouseId: TRANSFER_TO_WAREHOUSE_ID,
-      status: "PICKING",
-      packageCount: packages.length,
-    },
-    packages,
-    ...overrides,
-  });
-}
-
-/** Kế hoạch TRANSFER còn một kiện ở khay (lệnh đi nguyên nên không chốt được). */
-export function transferPlanWithUnplaced() {
-  const base = transferPlanFixture();
-  const { shipmentId: _s, shipmentCode: _c, ...parcel } = unplacedParcel("TOO_LARGE");
-  return transferPlanFixture({
-    packages: [...base.packages, { ...parcel, transferOrderId: TRANSFER_ORDER_ID }],
-    packageCount: base.packageCount + 1,
-    unplacedCount: 1,
-  });
 }

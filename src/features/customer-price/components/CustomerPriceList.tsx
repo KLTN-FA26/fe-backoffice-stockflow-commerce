@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Plus } from "lucide-react";
 
 import {
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
   CUSTOMER_PRICE_UI_LABELS,
-  INVENTORY_ITEM_PERMISSIONS,
+  PRODUCT_PERMISSIONS,
+  VARIANT_PERMISSIONS,
 } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-options";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { Button } from "@/components/ui/button";
 
 import { CustomerPicker } from "./CustomerPicker";
@@ -37,8 +38,13 @@ function CustomerPriceListContent() {
   const canLookup = useCan(CUSTOMER_PERMISSIONS.read);
   const canCreate = useCan(CUSTOMER_PRICE_PERMISSIONS.create);
   const canUpdate = useCan(CUSTOMER_PRICE_PERMISSIONS.update);
-  // Gợi ý SKU đọc hồ sơ hàng tồn — quyền khác; thiếu thì vẫn nhập SKU tay
-  const canSuggestSku = useCan(INVENTORY_ITEM_PERMISSIONS.read);
+  const canDelete = useCan(CUSTOMER_PRICE_PERMISSIONS.delete);
+  // Số cái / thùng của SKU riêng: tra SKU riêng (product-variants) + đơn vị tính (product-products)
+  const canReadSkus = useCan(VARIANT_PERMISSIONS.read);
+  const canReadUnits = useCan(PRODUCT_PERMISSIONS.read);
+  const canSeeCarton = canReadSkus && canReadUnits;
+  // Gợi ý SKU riêng của khách (`GET /customer-skus`) — quyền khác; thiếu thì vẫn nhập SKU tay
+  const canSuggestSku = useCan(VARIANT_PERMISSIONS.read);
   const selection = useSelectedCustomer();
   const { customerId } = selection;
   const [target, setTarget] = useState<PriceFormTarget | null>(null);
@@ -47,21 +53,36 @@ function CustomerPriceListContent() {
   const formCustomer = useCustomerRef(target?.customerId ?? null, canLookup);
 
   return (
-    // Trang danh sách kiểu Vercel (mode-a-backoffice §3 loại trang): không title hiển thị, tên ở breadcrumb
+    // Trang danh sách kiểu Vercel (backoffice-erp-ui A): không title hiển thị, tên ở breadcrumb; nút tạo mới trên thanh
+    // breadcrumb — khoá kèm lý do khi chưa chọn khách hoặc thiếu quyền.
     <div className="surface-soft space-y-4">
       <h1 className="sr-only">{L.title}</h1>
+      <HeaderActions>
+        <HeaderCreateButton
+          onClick={() => customerId && canCreate && setTarget({ mode: "create", customerId })}
+          disabled={!customerId || !canCreate}
+          aria-label={L.toolbar.createAria}
+          tooltip={
+            !canCreate
+              ? L.toolbar.createDenied
+              : !customerId
+                ? L.toolbar.pickCustomerFirst
+                : L.toolbar.createTooltip
+          }
+        />
+      </HeaderActions>
       {canLookup && (
         <div className="max-w-xl">
           <CustomerPicker displayValue="" onSelect={selection.select} />
         </div>
       )}
       {customerId && (
-        <SelectedCustomer customerId={customerId} canLookup={canLookup} onClear={selection.clear} />
-      )}
-      {customerId && canCreate && (
-        <Button type="button" size="sm" onClick={() => setTarget({ mode: "create", customerId })}>
-          <Plus className="size-3.5" /> {L.form.create}
-        </Button>
+        <SelectedCustomer
+          customerId={customerId}
+          canLookup={canLookup}
+          canReadPrices={canReadPrices}
+          onClear={selection.clear}
+        />
       )}
       {selection.invalid ? (
         <EmptyState
@@ -78,6 +99,8 @@ function CustomerPriceListContent() {
           key={customerId}
           customerId={customerId}
           canRead={canReadPrices}
+          canDelete={canDelete}
+          canSeeCarton={canSeeCarton}
           onEdit={canUpdate ? (sku) => setTarget({ mode: "edit", customerId, sku }) : undefined}
         />
       ) : (

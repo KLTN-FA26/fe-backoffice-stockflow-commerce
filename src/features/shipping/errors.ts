@@ -1,16 +1,16 @@
 /**
- * Shipping — map errorCode BE (PR #137 + mã chung) → câu tiếng Việt, và phân loại lỗi cho màn quét /
- * bàn giao (dữ liệu cũ → tải lại; lỗi tạm thời → gửi lại cùng id; lô nào chặn bàn giao).
+ * Shipping — map errorCode BE → câu tiếng Việt, và phân loại lỗi cho màn quét / bàn giao (dữ liệu cũ → tải lại; lỗi
+ * tạm thời → gửi lại cùng id; lô nào chặn bàn giao). Chặn cả xe (`LOAD_HANDOVER_BLOCKED`) ở `handover-blocks.ts`.
  */
 
 import {
-  ADMIN_ROUTES,
   SHIPPING_ERROR_MESSAGES,
   SHIPPING_WRONG_VEHICLE_MESSAGE,
   SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE,
   UI_LABELS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
+import { parseLabelCode } from "@/lib/label-code";
 
 type KnownErrorCode = Exclude<keyof typeof SHIPPING_ERROR_MESSAGES, "generic" | "shipmentRefused">;
 
@@ -41,7 +41,7 @@ export function wrongVehicleOf(error: unknown): { seq: string; loadCode?: string
  * lỗi phía đơn khi bàn giao (đơn huỷ, lô xung đột, vượt số lượng…): mã chưa biết mà có tên lô vẫn nói
  * được lô nào bị chặn, kèm lý do chung.
  */
-export function shippingErrorMessage(error: unknown): string {
+export function shippingErrorMessage(error: unknown, scannedCode?: string): string {
   if (!(error instanceof ApiError)) return SHIPPING_ERROR_MESSAGES.generic;
   const wrongVehicle = wrongVehicleOf(error);
   if (wrongVehicle) {
@@ -52,6 +52,8 @@ export function shippingErrorMessage(error: unknown): string {
         )
       : SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE.replace("{seq}", wrongVehicle.seq);
   }
+  const label = labelErrorMessage(error, scannedCode);
+  if (label) return label;
   const shipmentCode = shipmentCodeOf(error);
   if (!isKnownErrorCode(error.code)) {
     return shipmentCode
@@ -60,6 +62,48 @@ export function shippingErrorMessage(error: unknown): string {
   }
   const message = SHIPPING_ERROR_MESSAGES[error.code];
   return shipmentCode ? `Lô ${shipmentCode}: ${message}` : message;
+}
+
+/** `details.<key>` dạng chuỗi / số của lỗi BE; thiếu → undefined (không bịa). */
+function detailText(error: ApiError, key: string): string | undefined {
+  const value: unknown = error.details?.[key];
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
+/**
+ * Lỗi nhãn vận chuyển có dữ kiện (SPEC 02/12 §1.2, §1.5): `LABEL_VOIDED` (`details.currentVersion`) →
+ * "Nhãn cũ (v{x}). Dùng nhãn mới v{y}, bóc nhãn cũ."; `HANDOVER_LABEL_RESCAN_NEEDED` (`details.labelCodes[]`) →
+ * "Còn {n} thùng in lại nhãn chưa quét trên xe: …". `scannedCode` = mã vừa quét (lấy số phiên bản nhãn cũ).
+ */
+export function labelErrorMessage(error: unknown, scannedCode?: string): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const M = UI_LABELS.shipping.labelErrors;
+  if (error.code === "LABEL_VOIDED") {
+    const current = detailText(error, "currentVersion");
+    const old = scannedCode ? parseLabelCode(scannedCode)?.version : undefined;
+    if (current && old !== undefined) return M.voidedWithVersions(String(old), current);
+    return current ? M.voidedWithCurrent(current) : M.voidedGeneric;
+  }
+  // SPEC 04/12/2026 §4.3: in bộ chứng từ / bàn giao khi còn thùng cần in lại nhãn (`details.labelCodes[]`)
+  if (error.code === "LABEL_REPRINT_NEEDED") {
+    const raw: unknown = error.details?.labelCodes;
+    const codes = Array.isArray(raw)
+      ? raw.filter((item): item is string => typeof item === "string")
+      : [];
+    return codes.length > 0 ? M.reprintNeeded(codes.length, codes.join(", ")) : undefined;
+  }
+  if (error.code === "HANDOVER_LABEL_RESCAN_NEEDED") {
+    const raw: unknown = error.details?.labelCodes;
+    const codes = Array.isArray(raw)
+      ? raw.filter((item): item is string => typeof item === "string")
+      : [];
+    return codes.length > 0
+      ? M.rescanNeeded(codes.length, codes.join(", "))
+      : M.rescanNeededGeneric;
+  }
+  return undefined;
 }
 
 /** Lỗi dỡ kiện: 409 PACKAGE_NOT_IN_LOAD ở đây nghĩa là kiện không nằm trong danh sách cần dỡ của xe này. */
@@ -78,18 +122,24 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   "LOAD_PLAN_VEHICLE_DISPATCHED",
   "OPTIMISTIC_LOCK",
   "LOAD_NOT_FULLY_LOADED",
-  // BE PR #164: lệnh chuyển kho trên xe đã đổi / phần giữ đã nhả → tải lại chuyến
-  "TRANSFER_NOT_PACKED",
-  "RESERVATION_NOT_ACTIVE",
   "LOAD_EMPTY",
   "LOAD_NOT_FOUND",
   "SHIPMENT_NOT_FOUND",
   "SHIPMENT_STATE_CONFLICT",
   "SHIPMENT_ON_ANOTHER_LOAD",
   "SHIPMENT_NOT_FOR_LOAD",
-  "SHIPMENT_OTHER_CARRIER",
   "PACKAGE_NOT_READY",
   "CARRIER_INACTIVE",
+  // Mốc hành trình (BE #569): chuyến đã đổi ở nơi khác (xe chưa rời kho, mốc vừa được ghi) → tải lại
+  "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+  "TRACKING_MILESTONE_ALREADY_RECORDED",
+  // WF4-DRIVER: tên tài xế vừa bị xoá / chưa có ở nơi khác → tải lại để dòng "Thiếu …" đúng
+  "LOAD_DRIVER_MISSING",
+  // SPEC 04/12/2026: chuyến đổi sau lần in / biển số vừa bị xoá / bộ chứng từ chưa in → tải lại để dòng "in lại" đúng
+  "LOAD_PLATE_MISSING",
+  "LOAD_DOCUMENTS_NOT_PRINTED",
+  "LOAD_DOCUMENTS_OUTDATED",
+  "LOAD_DOCUMENTS_NOT_CONFIRMED",
 ]);
 
 /** Trạng thái chuyến / lô đã đổi ở nơi khác (máy quét khác, người khác bàn giao) → tải lại. */
@@ -125,8 +175,6 @@ export interface HandoverRefusal {
   code: string;
   shipmentCode?: string;
   message: string;
-  /** Nhãn kiện lệch COD (BR-04): in lại nhãn ở trạm đóng gói rồi ký lại. */
-  reprintLabel: boolean;
 }
 
 /**
@@ -138,18 +186,5 @@ export function handoverRefusalOf(error: unknown): HandoverRefusal | undefined {
   if (!(error instanceof ApiError)) return undefined;
   const shipmentCode = shipmentCodeOf(error);
   if (!shipmentCode) return undefined;
-  return {
-    code: error.code,
-    shipmentCode,
-    message: shippingErrorMessage(error),
-    reprintLabel: error.code === "LABEL_OUTDATED",
-  };
-}
-
-/**
- * Nơi in lại nhãn kiện: trạm đóng gói của đơn (endpoint nhãn ghi nhận lần in) khi BE trả `taskId` của
- * lô; chưa có thì danh sách task, từ task của đơn vào Đóng gói.
- */
-export function reprintLabelHref(taskId?: string | null): string {
-  return taskId ? ADMIN_ROUTES.packing.detail(taskId) : ADMIN_ROUTES.picking.list;
+  return { code: error.code, shipmentCode, message: shippingErrorMessage(error) };
 }

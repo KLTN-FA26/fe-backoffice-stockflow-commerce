@@ -2,9 +2,11 @@
 
 import { LOAD_ESTIMATE_PERMISSIONS, TRIAL_LABELS } from "@/constants";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/shared/Alert";
 import { Card } from "@/components/shared/Card";
+import { Badge } from "@/components/ui/badge";
 
+import { TRIAL_MODE_OPTIONS } from "../../trial/trial-modes";
 import { useTrialScreen } from "../../trial/use-trial-screen";
 import { EstimateControls } from "../estimate/EstimateControls";
 
@@ -19,10 +21,10 @@ function TrialContent() {
   return (
     // Trang dạng form (`surface-soft surface-compact`): tên trang nằm ở breadcrumb, h1 chỉ cho trình đọc màn hình
     <div className="surface-soft surface-compact space-y-4">
+      {/* "Không lưu" chỉ nói MỘT lần, ở huy hiệu này (không lặp ở câu mở, hộp ghi chú, kết quả) */}
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="sr-only">{L.pageTitle}</h1>
         <Badge variant="outline">{L.badge}</Badge>
-        <p className="text-ink-secondary text-[0.8125rem]">{L.intro}</p>
       </div>
       <Card className="space-y-6">
         <TrialUpload
@@ -45,12 +47,16 @@ function TrialContent() {
               onSelectedChange={s.setSelectedIds}
               mode={s.mode}
               onModeChange={s.setMode}
+              modeOptions={TRIAL_MODE_OPTIONS}
               onRun={s.execute}
               isPending={s.running}
-              blockedReason={s.overCap ? L.run.blockedOverCap : null}
+              blockedReason={s.blockedReason}
               hasResult={s.result !== null}
               runLabels={L.run}
             />
+            {s.mode === "PRIORITY_FILL" && s.file.parsed.summary.fillRows === 0 && (
+              <Alert tone="info">{L.preview.noFill}</Alert>
+            )}
           </div>
         )}
         {s.runError && (
@@ -61,7 +67,7 @@ function TrialContent() {
       </Card>
       {s.result && (
         <Card>
-          <TrialResult estimate={s.result} />
+          <TrialResult estimate={s.result} vehicleTypes={s.vehicleTypes.data} />
         </Card>
       )}
     </div>

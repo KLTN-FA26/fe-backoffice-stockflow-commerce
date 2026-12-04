@@ -1,11 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Suspense } from "react";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
+import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCT_STATUS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+import { renderWithProviders as renderBase } from "@/test/render";
+import { clickRowAction, openRowMenu } from "@/test/ui-actions";
 
 import type { Product } from "@/features/product";
 
@@ -19,7 +22,11 @@ const {
   pushMock,
   refetchMock,
   transitionMutateMock,
+  useCategoriesMock,
+  useVariantsMock,
 } = vi.hoisted(() => ({
+  useVariantsMock: vi.fn(),
+  useCategoriesMock: vi.fn(() => ({ data: { items: [] }, isLoading: false })),
   transitionMutateMock: vi.fn(),
   useProductMock: vi.fn(),
   discontinueMutateMock: vi.fn(),
@@ -44,8 +51,8 @@ vi.mock("@/features/product", async () => {
   return {
     ...actual,
     useProduct: useProductMock,
-    useVariants: () => ({ data: [], isLoading: false }),
-    useCategories: () => ({ data: { items: [] }, isLoading: false }),
+    useVariants: useVariantsMock,
+    useCategories: useCategoriesMock,
     useTransitionProduct: () => ({ ...idle, mutate: transitionMutateMock }),
     usePublishProduct: () => idle,
     useUnpublishProduct: () => idle,
@@ -61,9 +68,6 @@ vi.mock("./ProductHistory", () => ({ ProductHistory: () => <div>history</div> })
 vi.mock("./ProductAttributesSection", () => ({
   ProductAttributesSection: () => <div>attributes</div>,
 }));
-vi.mock("./ProductListingSection", () => ({
-  ProductListingSection: () => <div>listing</div>,
-}));
 
 vi.mock("./variants/VariantsSection", () => ({ VariantsSection: () => <div>variants</div> }));
 // Nút thêm / sinh trên tiêu đề mục Biến thể đọc trục qua React Query — test riêng ở VariantsSection.test.
@@ -74,17 +78,19 @@ vi.mock("./variants/VariantMediaGallery", () => ({
 
 import { ProductDetail } from "./ProductDetail";
 
+/** Trang chi tiết đọc tab đang mở từ URL (nuqs). */
+const renderWithProviders = (ui: ReactElement) =>
+  renderBase(<NuqsTestingAdapter hasMemory>{ui}</NuqsTestingAdapter>);
+
 const product = (status: Product["status"], version = 3): Product => ({
   productId: "product-1",
   code: "PRD-1",
   name: "Ly giấy",
-  nameEn: "Paper cup",
   type: "Standard",
   categoryId: null,
   status,
   version,
   description: "",
-  descriptionEn: "",
   images: [],
   taxClass: "standard",
   brand: "Brand",
@@ -99,12 +105,14 @@ const resolvedParams = Object.assign(Promise.resolve({ id: "product-1" }), {
 });
 
 async function renderDetail() {
-  render(
+  // The detail reads the approver's name and refetches itself after a transition (React Query).
+  renderWithProviders(
     <Suspense fallback={null}>
       <ProductDetail params={resolvedParams} />
     </Suspense>,
   );
-  return screen.findByRole("button", { name: "Ngừng kinh doanh" });
+  // Ngừng kinh doanh / Tạm ngưng / Xoá / Từ chối (việc nguy hiểm) nằm trong menu "⋯" của header.
+  await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
 }
 
 const noReferences = {
@@ -115,6 +123,7 @@ const noReferences = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useVariantsMock.mockReturnValue({ data: [], isLoading: false, isSuccess: true });
   useOpenReferencesMock.mockReturnValue(noReferences);
   useProductMock.mockReturnValue({
     data: product(PRODUCT_STATUS.PUBLISHED),
@@ -126,7 +135,8 @@ beforeEach(() => {
 describe("ProductDetail — ngừng kinh doanh cần lý do + version (BE DiscontinueProductRequest)", () => {
   it("mở hộp thoại hỏi lý do, gửi { id, reason, version } của lần đọc", async () => {
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
 
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     const confirm = within(dialog).getByRole("button", { name: "Ngừng kinh doanh" });
@@ -146,7 +156,8 @@ describe("ProductDetail — ngừng kinh doanh cần lý do + version (BE Discon
 
   it("lý do tối đa 500 ký tự (chặn ở ô nhập)", async () => {
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     expect(within(dialog).getByRole("textbox")).toHaveAttribute("maxlength", "500");
   });
@@ -158,7 +169,8 @@ describe("ProductDetail — ngừng kinh doanh cần lý do + version (BE Discon
       (_input: unknown, options: { onError: (error: unknown) => void }) =>
         options.onError(Object.assign(new Error("x"), { code: "OPTIMISTIC_LOCK" })),
     );
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     await user.type(within(dialog).getByRole("textbox"), "Lý do");
     await user.click(within(dialog).getByRole("button", { name: "Ngừng kinh doanh" }));
@@ -172,20 +184,23 @@ describe("ProductDetail — ngừng kinh doanh cần lý do + version (BE Discon
       isLoading: false,
       refetch: refetchMock,
     });
+    const user = userEvent.setup();
     await renderDetail();
     expect(screen.getAllByText("Tạm ngưng").length).toBeGreaterThan(0);
+    const menu = await openRowMenu(user);
+    expect(within(menu).getByRole("button", { name: "Ngừng kinh doanh" })).toBeEnabled();
   });
 });
 
 describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ còn mở và cảnh báo sau khi ngừng", () => {
-  it("liệt kê đơn mua / đơn bán còn mở tham chiếu SKU trong hộp thoại, trước khi xác nhận", async () => {
+  it("liệt kê Đơn sản xuất / đơn bán còn mở tham chiếu SKU trong hộp thoại, trước khi xác nhận", async () => {
     useOpenReferencesMock.mockReturnValue({
       isLoading: false,
       isError: false,
       data: {
         references: [
           {
-            kind: "PURCHASE_ORDER_LINE",
+            kind: "PRODUCTION_ORDER_LINE",
             documentNumber: "PO-1",
             documentId: "p1",
             sku: "CUP-12OZ",
@@ -196,11 +211,12 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
       },
     });
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     expect(within(dialog).getByText("PO-1")).toBeInTheDocument();
     expect(within(dialog).getByText("ORD-9")).toBeInTheDocument();
-    expect(within(dialog).getByText(/Dòng đơn mua/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Dòng Đơn sản xuất/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Dòng đơn bán/)).toBeInTheDocument();
   });
 
@@ -213,13 +229,14 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
       isError: false,
       data: {
         references: [
-          { kind: "PURCHASE_ORDER_LINE", documentNumber: "PO-OLD", documentId: "p", sku: "CUP" },
+          { kind: "PRODUCTION_ORDER_LINE", documentNumber: "PO-OLD", documentId: "p", sku: "CUP" },
         ],
         truncated: false,
       },
     });
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     expect(within(dialog).getByText(/Đang kiểm tra chứng từ còn mở/)).toBeInTheDocument();
     expect(within(dialog).queryByText("PO-OLD")).not.toBeInTheDocument();
@@ -228,7 +245,8 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
   it("không tải được chứng từ vẫn ngừng kinh doanh được", async () => {
     useOpenReferencesMock.mockReturnValue({ isLoading: false, isError: true, data: undefined });
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     expect(
       within(dialog).getByText(/Không tải được danh sách chứng từ còn mở/),
@@ -237,15 +255,15 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
     expect(within(dialog).getByRole("button", { name: "Ngừng kinh doanh" })).toBeEnabled();
   });
 
-  it("sau khi ngừng: cảnh báo hiện bằng tiếng Việt kèm chứng từ — không lộ mã OPEN_PURCHASE_ORDER_LINES", async () => {
+  it("sau khi ngừng: cảnh báo hiện bằng tiếng Việt kèm chứng từ — không lộ mã OPEN_PRODUCTION_ORDER_LINES", async () => {
     discontinueMutateMock.mockImplementation(
       (_input: unknown, options: { onSuccess: (result: unknown) => void }) =>
         options.onSuccess({
           product: product(PRODUCT_STATUS.DISCONTINUED),
-          warnings: ["OPEN_PURCHASE_ORDER_LINES", "UNSHIPPED_ORDER_LINES"],
+          warnings: ["OPEN_PRODUCTION_ORDER_LINES", "UNSHIPPED_ORDER_LINES"],
           openReferences: [
             {
-              kind: "PURCHASE_ORDER_LINE",
+              kind: "PRODUCTION_ORDER_LINE",
               documentNumber: "PO-7",
               documentId: "p7",
               sku: "CUP-12OZ",
@@ -255,17 +273,18 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
         }),
     );
     const user = userEvent.setup();
-    await renderDetail().then((button) => user.click(button));
+    await renderDetail();
+    await clickRowAction(user, "Ngừng kinh doanh");
     const dialog = await screen.findByRole("dialog", { name: "Ngừng kinh doanh sản phẩm?" });
     await user.type(within(dialog).getByRole("textbox"), "Hết mẫu");
     await user.click(within(dialog).getByRole("button", { name: "Ngừng kinh doanh" }));
 
     const result = await screen.findByRole("dialog", { name: "Đã ngừng kinh doanh sản phẩm" });
-    expect(within(result).getByText(/dòng đơn mua \(PO\) đang mở/i)).toBeInTheDocument();
+    expect(within(result).getByText(/dòng Đơn sản xuất đang mở/i)).toBeInTheDocument();
     expect(within(result).getByText(/dòng đơn bán đã đặt chưa giao/i)).toBeInTheDocument();
     expect(within(result).getByText("PO-7")).toBeInTheDocument();
     expect(within(result).getByText(/Còn nhiều chứng từ nữa/)).toBeInTheDocument();
-    expect(result).not.toHaveTextContent("OPEN_PURCHASE_ORDER_LINES");
+    expect(result).not.toHaveTextContent("OPEN_PRODUCTION_ORDER_LINES");
     expect(result).not.toHaveTextContent("UNSHIPPED_ORDER_LINES");
   });
 });
@@ -273,12 +292,13 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
 describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461)", () => {
   it("Published: Tạm ngưng hỏi lý do rồi gửi { id, reason, version }", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await user.click(await screen.findByRole("button", { name: "Tạm ngưng" }));
+    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
+    await clickRowAction(user, "Tạm ngưng");
     const dialog = await screen.findByRole("dialog", { name: "Tạm ngưng sản phẩm?" });
     const confirm = within(dialog).getByRole("button", { name: "Tạm ngưng" });
     expect(confirm).toBeDisabled();
@@ -304,7 +324,7 @@ describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461
       refetch: refetchMock,
     });
     const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
@@ -332,12 +352,13 @@ describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461
       options.onSuccess(),
     );
     const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await user.click(await screen.findByRole("button", { name: "Xoá sản phẩm" }));
+    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
+    await clickRowAction(user, "Xoá sản phẩm");
     const dialog = await screen.findByRole("dialog", { name: "Xoá sản phẩm nháp?" });
     expect(deleteMutateMock).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Xoá sản phẩm" }));
@@ -361,12 +382,13 @@ describe("ProductDetail — tạm ngưng, tiếp tục, xoá nháp (BE SCRUM-461
         options.onError(Object.assign(new Error("x"), { code: "PRODUCT_IN_USE" })),
     );
     const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await user.click(await screen.findByRole("button", { name: "Xoá sản phẩm" }));
+    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
+    await clickRowAction(user, "Xoá sản phẩm");
     const dialog = await screen.findByRole("dialog", { name: "Xoá sản phẩm nháp?" });
     await user.click(within(dialog).getByRole("button", { name: "Xoá sản phẩm" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/không xoá được/);
@@ -383,12 +405,13 @@ describe("ProductDetail — từ chối duyệt qua hộp thoại có lý do, kh
     });
     const prompt = vi.spyOn(window, "prompt");
     const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await user.click(await screen.findByRole("button", { name: "Từ chối" }));
+    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
+    await clickRowAction(user, "Từ chối");
     const dialog = await screen.findByRole("dialog", { name: "Từ chối duyệt sản phẩm?" });
     const confirm = within(dialog).getByRole("button", { name: "Từ chối" });
     expect(confirm).toBeDisabled();
@@ -406,61 +429,64 @@ describe("ProductDetail — từ chối duyệt qua hộp thoại có lý do, kh
 });
 
 describe("ProductDetail — mục Mô tả", () => {
+  // Mô tả nằm thẳng trong khung hồ sơ khi vào trang (không phải bấm mới thấy).
   async function openDescription() {
-    const user = userEvent.setup();
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await user.click(await screen.findByRole("button", { name: "Mô tả" }));
+    expect(await screen.findByText("Mô tả")).toBeVisible();
   }
 
   it("mô tả rỗng (BE không trả / chuỗi trắng): hiện 'Chưa có mô tả', không để mục trống", async () => {
     useProductMock.mockReturnValue({
-      data: { ...product(PRODUCT_STATUS.DRAFT), description: "  ", descriptionEn: "" },
+      data: { ...product(PRODUCT_STATUS.DRAFT), description: "  " },
       isLoading: false,
       refetch: refetchMock,
     });
     await openDescription();
-    expect(await screen.findByText(UI_LABELS.product.description.empty)).toBeInTheDocument();
+    expect(await screen.findByText(`${UI_LABELS.product.description.empty}.`)).toBeInTheDocument();
   });
 
-  it("có mô tả: hiện cả tiếng Việt lẫn tiếng Anh", async () => {
+  it("có mô tả (HTML của Tiptap, ADR-0013): hiện có định dạng, bỏ thẻ ngoài danh sách cho phép", async () => {
     useProductMock.mockReturnValue({
       data: {
         ...product(PRODUCT_STATUS.DRAFT),
-        description: "Ly giấy 2 lớp",
-        descriptionEn: "Double-wall paper cup",
+        description: "<p>Ly giấy <strong>2 lớp</strong></p><script>alert(1)</script>",
       },
       isLoading: false,
       refetch: refetchMock,
     });
     await openDescription();
-    expect(await screen.findByText("Ly giấy 2 lớp")).toBeInTheDocument();
-    expect(screen.getByText("Double-wall paper cup")).toBeInTheDocument();
-    expect(screen.queryByText(UI_LABELS.product.description.empty)).not.toBeInTheDocument();
+    const bold = (await screen.findAllByText("2 lớp"))[0];
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.closest(".rich-text")?.querySelector("script")).toBeNull();
+    expect(screen.queryByText(`${UI_LABELS.product.description.empty}.`)).not.toBeInTheDocument();
   });
 });
 
-describe("ProductDetail — thẻ Chứng từ còn mở ở cột phải", () => {
+describe("ProductDetail — tab Chứng từ còn mở", () => {
   const renderPage = () =>
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
 
-  it("đã xuất bản: thẻ luôn hiện (không cần mở hộp thoại ngừng kinh doanh)", async () => {
+  it("đã xuất bản: tab luôn có (không cần mở hộp thoại ngừng kinh doanh)", async () => {
     renderPage();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("tab", { name: UI_LABELS.product.openReferences.title }));
     expect(
-      await screen.findByRole("heading", { name: UI_LABELS.product.openReferences.title }),
+      await screen.findByRole("region", { name: UI_LABELS.product.openReferences.title }),
     ).toBeInTheDocument();
     expect(screen.getByText(UI_LABELS.product.openReferences.empty)).toBeInTheDocument();
     expect(useOpenReferencesMock).toHaveBeenCalledWith("product-1", true, { cached: true });
   });
 
-  it("nháp: không có thẻ", async () => {
+  it("nháp: không có tab", async () => {
     useProductMock.mockReturnValue({
       data: product(PRODUCT_STATUS.DRAFT),
       isLoading: false,
@@ -468,8 +494,12 @@ describe("ProductDetail — thẻ Chứng từ còn mở ở cột phải", () =
     });
     renderPage();
     await screen.findByRole("button", { name: "Gửi duyệt" });
+    expect(screen.getByRole("tab", { name: "Lịch sử" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: UI_LABELS.product.openReferences.title }),
+      screen.queryByRole("tab", { name: UI_LABELS.product.openReferences.title }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: UI_LABELS.product.openReferences.title }),
     ).not.toBeInTheDocument();
   });
 });
@@ -481,12 +511,12 @@ describe("ProductDetail — breadcrumb và nhóm thuế", () => {
       isLoading: false,
       refetch: refetchMock,
     });
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
     );
-    await screen.findByRole("button", { name: "Ngừng kinh doanh" });
+    await screen.findByRole("heading", { level: 1, name: "Ly giấy" });
     expect(useBreadcrumbLabelStore.getState().labels["product-1"]).toBe("PRD-1");
     expect(screen.getByText("Giảm thuế")).toBeInTheDocument();
     expect(screen.queryByText("reduced")).not.toBeInTheDocument();
@@ -502,7 +532,7 @@ describe("ProductDetail — lỗi tải: chỉ 404 mới là không tìm thấy 
       error,
       refetch: refetchMock,
     });
-    render(
+    renderWithProviders(
       <Suspense fallback={null}>
         <ProductDetail params={resolvedParams} />
       </Suspense>,
@@ -534,5 +564,65 @@ describe("ProductDetail — lỗi tải: chỉ 404 mới là không tìm thấy 
     renderError(new ApiError(403, "FORBIDDEN", "Forbidden"));
     expect(await screen.findByText(UI_LABELS.loadError.forbiddenTitle)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: UI_LABELS.common.retry })).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductDetail — tên cạnh id (issue #286)", () => {
+  it("hiện categoryName của sản phẩm, không tải danh sách danh mục chỉ để tra tên", async () => {
+    useProductMock.mockReturnValue({
+      data: {
+        ...product(PRODUCT_STATUS.PUBLISHED),
+        categoryId: "cat-1",
+        categoryName: "Ly giấy 2 lớp",
+      },
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    await renderDetail();
+    const profile = screen.getByRole("region", { name: "Hồ sơ sản phẩm" });
+    expect(within(profile).getByText("Ly giấy 2 lớp")).toBeInTheDocument();
+    expect(within(profile).queryByText("cat-1")).not.toBeInTheDocument();
+    expect(useCategoriesMock).not.toHaveBeenCalled();
+  });
+});
+
+// Xuất bản và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04).
+describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sàn: nhắc một dòng", () => {
+  const notice = UI_LABELS.product.actionCard.noVariantOnStorefront;
+  const variant = (status: string, publishedAt: string | null) => ({
+    variantId: "v-1",
+    sku: "PRD-1-12OZ",
+    status,
+    publishedAt,
+  });
+
+  it("đã xuất bản, không quy cách nào đánh dấu: hiện lời nhắc", async () => {
+    useVariantsMock.mockReturnValue({
+      data: [variant("ACTIVE", null)],
+      isLoading: false,
+      isSuccess: true,
+    });
+    await renderDetail();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+  });
+
+  it("có quy cách Đang dùng đã đánh dấu: không nhắc", async () => {
+    useVariantsMock.mockReturnValue({
+      data: [variant("ACTIVE", "2026-12-04T00:00:00Z")],
+      isLoading: false,
+      isSuccess: true,
+    });
+    await renderDetail();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it("chưa xuất bản (Đã duyệt): không nhắc", async () => {
+    useProductMock.mockReturnValue({
+      data: product(PRODUCT_STATUS.APPROVED),
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    await renderDetail();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });

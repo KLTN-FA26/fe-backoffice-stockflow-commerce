@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 
-import { ProductionList } from "@/features/production-order";
-
+import { ProductionWorkspace } from "@/features/production-order/components/ProductionWorkspace";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 export default function ProductionOrdersPage() {
   return (
     <Suspense fallback={<PageSkeleton variant="list" />}>
-      <ProductionList />
+      <ProductionWorkspace />
     </Suspense>
   );
 }

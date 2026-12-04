@@ -18,9 +18,10 @@ import { AUTH_API_BASE, AUTH_PATHS } from "@/constants/auth";
 import { PERMISSION_QUERY } from "@/constants/permissions";
 
 import { api } from "./client";
+import { mockWorkDayResponse } from "./mock-work-day";
 
-import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import type { LegacyPaginatedResponse, PaginatedResponse } from "./query-factory";
+import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 /* ── Types ───────────────────────────────────────────────────────────── */
 
@@ -44,6 +45,14 @@ export function registerMockRoute(method: string, pattern: string, handler: Rout
 }
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
+
+/** A count read of a dashboard tile / work row: GET, page 0, size 1 (`fetchFilteredCount`, `workQueueRequestParams`). */
+export function isCountProbe(config: AxiosRequestConfig): boolean {
+  if ((config.method ?? "get").toLowerCase() !== "get") return false;
+  const params = config.params as Record<string, unknown> | URLSearchParams | undefined;
+  const size = params instanceof URLSearchParams ? params.get("size") : params?.size;
+  return String(size) === "1";
+}
 
 /** Random delay between 200–500ms to simulate network latency. */
 const delay = (ms?: number) =>
@@ -167,7 +176,8 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
     config.url === "/identity/roles" ||
     config.url?.startsWith("/identity/roles/") ||
     config.url === "/identity/users" ||
-    config.url?.startsWith("/identity/users/")
+    // Việc đang phụ trách của một Sale (sales-owner BR-S08) là route mock, không qua BFF.
+    (config.url?.startsWith("/identity/users/") && !config.url.endsWith("/handover-summary"))
   )
     return networkAdapter(config);
   if (routesReady) await routesReady;
@@ -175,8 +185,11 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
   const url = config.url ?? "/";
   const method = (config.method ?? "GET").toUpperCase();
 
+  // Ngày mẫu của "Việc của bạn" (`?mockDay=busy|empty`) — chỉ lệnh đếm của trang, tắt thì không làm gì; đứng trước
+  // khớp route vì vài hàng chờ chưa có route mock
+  const workDay = mockWorkDayResponse(method, withQueryString(config).url ?? url);
   const matched = matchRoute(method, url);
-  if (!matched) {
+  if (!matched && !workDay) {
     console.warn(`[mock-adapter] No handler for ${method} ${url}`);
     return settleMockResponse({ status: 404, data: { message: "Not found" }, headers: {} }, config);
   }
@@ -184,8 +197,9 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
   // Simulate latency
   await delay();
 
-  // 5% random server error for resilience testing
-  if (Math.random() < 0.05) {
+  // 5% random server error for resilience testing — not on a count probe (a page of size 1: the home tiles and work
+  // rows), which shows "Không tải được" with no retry and made a tile such as "Đơn bị treo tín dụng" look broken
+  if (!isCountProbe(config) && Math.random() < 0.05) {
     return settleMockResponse(
       {
         status: 500,
@@ -199,6 +213,9 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
       config,
     );
   }
+
+  if (workDay || !matched)
+    return settleMockResponse(workDay ?? { status: 404, data: null, headers: {} }, config);
 
   // Handler nhận config có query string (axios không tự serialize cho custom
   // adapter) + URL params đã match.
@@ -253,96 +270,138 @@ export function activateMockAdapter(): void {
   // exist by the time the first request arrives.
   routesReady = Promise.all([
     import("./mock-routes"),
-    import("./mock-routes-suppliers"),
-    import("./mock-routes-supplier-items"),
-    import("./mock-routes-purchase-orders"),
-    import("./mock-routes-purchase-orders-draft"),
     import("./mock-routes-orders"),
     import("./mock-routes-goods-receipts"),
     import("./mock-routes-variants"),
-    import("./mock-routes-sku-purchasing"),
+    import("./mock-routes-product-images"),
+    import("./mock-routes-uom-conversions"),
+    import("./mock-routes-customer-skus"),
+    import("./mock-routes-sales-owner-access"),
     import("./mock-routes-customers"),
     import("./mock-routes-customer-prices"),
+    import("./mock-routes-standard-prices"),
+    import("./mock-routes-payment"),
+    import("./mock-routes-einvoice"),
+    import("./mock-routes-refunds"),
     import("./mock-routes-attributes"),
     import("./mock-routes-product-attributes"),
-    import("./mock-routes-product-commerce"),
+    import("./mock-routes-print-configs"),
     import("./mock-routes-inventory"),
     import("./mock-routes-inventory-items"),
-    import("./mock-routes-stock-alerts"),
     import("./mock-routes-notifications"),
     import("./mock-routes-reports"),
     import("./mock-routes-fulfillment"),
     import("./mock-routes-warehouse-layout"),
-    import("./mock-routes-transfer-orders"),
-    import("./mock-routes-transfer-packs"),
     import("./mock-routes-dispatch"),
     import("./mock-routes-taxonomy"),
     import("./mock-routes-vehicle-types"),
     import("./mock-routes-load-estimates"),
     import("./mock-routes-load-plans"),
     import("./mock-routes-warehouses"),
+    import("./mock-routes-returns"),
+    import("./mock-routes-return-receipts"),
+    import("./mock-routes-wf02"),
+    import("./mock-routes-putaway"),
+    import("./mock-routes-putaway-trips"),
+    import("./mock-routes-freight"),
+    import("./mock-routes-pricing"),
+    import("./mock-routes-distance-policy"),
+    import("./mock-routes-assistant"),
+    import("./mock-routes-work-queue"),
+    import("./mock-routes-production-samples"),
   ]).then(
     ([
       { registerAllMockRoutes },
-      { registerSupplierMockRoutes },
-      { registerSupplierItemMockRoutes },
-      { registerPurchaseOrderMockRoutes },
-      { registerPoDraftMockRoutes },
       { registerOrderMockRoutes },
       { registerGoodsReceiptMockRoutes },
       { registerVariantMockRoutes },
-      { registerSkuPurchasingMockRoutes },
+      { registerProductImageMockRoutes },
+      { registerUomConversionMockRoutes },
+      { registerCustomerSkuMockRoutes },
+      { registerSalesOwnerAccessMockRoutes },
       { registerCustomerMockRoutes },
       { registerCustomerPriceMockRoutes },
+      { registerStandardPriceMockRoutes },
+      { registerPaymentMockRoutes },
+      { registerEInvoiceMockRoutes },
+      { registerRefundMockRoutes },
       { registerAttributeMockRoutes },
       { registerProductAttributeMockRoutes },
-      { registerProductCommerceMockRoutes },
+      { registerPrintConfigMockRoutes },
       { registerInventoryMockRoutes },
       { registerInventoryItemMockRoutes },
-      { registerStockAlertMockRoutes },
       { registerNotificationMockRoutes },
       { registerReportMockRoutes },
       { registerFulfillmentMockRoutes },
       { registerWarehouseLayoutMockRoutes },
-      { registerTransferOrderMockRoutes },
-      { registerTransferPackMockRoutes },
       { registerDispatchMockRoutes },
       { registerTaxonomyMockRoutes },
       { registerVehicleTypeMockRoutes },
       { registerLoadEstimateMockRoutes },
       { registerLoadPlanMockRoutes },
       { registerWarehouseMockRoutes },
+      { registerReturnMockRoutes },
+      { registerReturnReceiptMockRoutes },
+      { registerWf02MockRoutes },
+      { registerPutawayMockRoutes },
+      { registerPutawayTripMockRoutes },
+      { registerFreightMockRoutes },
+      { registerPricingMockRoutes },
+      { registerDistancePolicyMockRoutes },
+      { registerAssistantMockRoutes },
+      { registerWorkQueueMockRoutes },
+      { registerProductionSampleMockRoutes },
     ]) => {
       registerAllMockRoutes();
-      registerSupplierMockRoutes();
-      registerSupplierItemMockRoutes();
-      registerPurchaseOrderMockRoutes();
-      registerPoDraftMockRoutes();
+      // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
+      registerWorkQueueMockRoutes();
+      // Mẫu in theo SKU (D137): `/production-orders/sample-queue` phải khớp trước `/production-orders/:id` của module đơn
+      registerProductionSampleMockRoutes();
+      // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
+      registerFreightMockRoutes();
+      registerPricingMockRoutes();
+      registerDistancePolicyMockRoutes();
+      registerPutawayMockRoutes();
+      registerPutawayTripMockRoutes();
+      // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi
+      // mẫu `/orders/:id/…` chung của module đơn (khớp theo thứ tự đăng ký).
+      registerWf02MockRoutes();
       registerOrderMockRoutes();
+      // Trả hàng (WF-05 BO-12): `/goods-receipts/returns` phải đứng TRƯỚC `/goods-receipts/:id` (khớp theo thứ tự
+      // đăng ký).
+      registerReturnMockRoutes();
+      registerReturnReceiptMockRoutes();
       registerGoodsReceiptMockRoutes();
       registerVariantMockRoutes();
-      registerSkuPurchasingMockRoutes();
+      registerProductImageMockRoutes();
+      registerUomConversionMockRoutes();
+      registerCustomerSkuMockRoutes();
+      // Sale phụ trách khách: `/customers/duplicates` phải khớp trước `/customers/:customerId`.
+      registerSalesOwnerAccessMockRoutes();
       registerCustomerMockRoutes();
       registerCustomerPriceMockRoutes();
+      registerStandardPriceMockRoutes();
+      registerPaymentMockRoutes();
+      registerEInvoiceMockRoutes();
+      registerRefundMockRoutes();
       registerAttributeMockRoutes();
       registerProductAttributeMockRoutes();
-      registerProductCommerceMockRoutes();
+      registerPrintConfigMockRoutes();
       registerInventoryMockRoutes();
       registerInventoryItemMockRoutes();
-      registerStockAlertMockRoutes();
       registerNotificationMockRoutes();
       registerReportMockRoutes();
       registerFulfillmentMockRoutes();
       registerWarehouseLayoutMockRoutes();
-      registerTransferOrderMockRoutes();
-      registerTransferPackMockRoutes();
       registerDispatchMockRoutes();
       registerTaxonomyMockRoutes();
       registerVehicleTypeMockRoutes();
       registerLoadEstimateMockRoutes();
       registerLoadPlanMockRoutes();
-      // Sau goods-receipts: thay `GET /warehouses` rút gọn bằng danh mục kho đầy đủ của module 06
+      // Danh mục kho của module 06 (`/warehouses`)
       registerWarehouseMockRoutes();
+      // Trợ lý AI (`/assistant/...`); FE chỉ gọi khi bật cờ ASSISTANT_UI
+      registerAssistantMockRoutes();
     },
   );
 

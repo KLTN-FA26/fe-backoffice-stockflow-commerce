@@ -1,7 +1,6 @@
 /**
  * Render màn phiếu nhận trong test với API giả lập theo URL — đi qua đúng chuỗi thật:
- * `/identity/me/permissions` → useCan → UI (mẫu `features/purchase-order/__fixtures__/render.tsx`).
- * Bộ quyền chép seed BE V20260903000100 + V20260929000100.
+ * `/identity/me/permissions` → useCan → UI. Bộ quyền chép seed BE V20260903000100 + V20260929000100.
  */
 
 import { Suspense } from "react";
@@ -13,56 +12,50 @@ import { vi } from "vitest";
 import {
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
-  PO_PERMISSIONS,
-  QC_TASK_PERMISSIONS,
+  PRODUCTION_ORDER_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS as SP,
-  SUPPLIER_PERMISSIONS,
-  WAREHOUSE_PERMISSIONS,
 } from "@/constants";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { PermissionCode } from "@/lib/auth";
+
+// jsdom thiếu ResizeObserver / scrollIntoView / pointer capture mà cmdk (InputCombobox) và Radix Select dùng.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
 
 const GR = GOODS_RECEIPT_PERMISSIONS;
 const GR_WORK = [GR.viewPage, GR.read, GR.create, GR.update];
 
 export const RECEIPT_ROLE_PERMISSIONS = {
   viewOnly: [GR.viewPage],
-  // Seed BE: WAREHOUSE_STAFF — goods-receipts + inventory-inventory-items:READ (V20260928006000), nhưng
-  // KHÔNG có purchase-orders:READ
+  // Xem phiếu nhưng không sửa (vd kế toán / Sales tra cứu)
+  reader: [GR.viewPage, GR.read],
+  // Seed BE: WAREHOUSE_STAFF — goods-receipts + inventory-inventory-items:READ (V20260928006000)
   // + seed V20261020000700: NV kho xem / in / in lại nhãn thùng (inventory-stock-packages VIEW_PAGE, READ, CREATE)
   warehouseStaff: [...GR_WORK, INVENTORY_ITEM_PERMISSIONS.read, SP.viewPage, SP.read, SP.create],
-  // Như trên nhưng chưa được cấp xem hồ sơ hàng tồn → đếm phiếu không có PO phải gõ tay SKU
-  warehouseStaffNoInventory: [...GR_WORK, SP.viewPage, SP.read, SP.create],
-  // Seed BE: WAREHOUSE_MANAGER — goods-receipts (cả APPROVE từ V20261029002000, duyệt nhận vượt dung sai
-  // BR-RCP-001) + PO VIEW_PAGE/READ/APPROVE
+  // Seed BE: WAREHOUSE_MANAGER — goods-receipts + thùng (cả UPDATE) + production-orders:READ (baseline
+  // V20261111000000) — chọn Đơn sản xuất khi lập phiếu, lấy dòng cần đếm (SCRUM-566)
   warehouseManager: [
     ...GR_WORK,
+    PRODUCTION_ORDER_PERMISSIONS.read,
     INVENTORY_ITEM_PERMISSIONS.read,
-    GR.approve,
     SP.viewPage,
     SP.read,
     SP.create,
     SP.update,
-    // Seed BE (V20261017000800 + V20260928006000): WAREHOUSE_MANAGER xem được NCC và kho — đủ để tạo phiếu không có PO
-    SUPPLIER_PERMISSIONS.read,
-    WAREHOUSE_PERMISSIONS.read,
-    PO_PERMISSIONS.viewPage,
-    PO_PERMISSIONS.read,
-    PO_PERMISSIONS.approve,
   ],
-  // Seed BE: QC_STAFF — xem phiếu + qc-tasks:APPROVE
-  qcStaff: [
-    GR.viewPage,
-    GR.read,
-    QC_TASK_PERMISSIONS.viewPage,
-    QC_TASK_PERMISSIONS.read,
-    QC_TASK_PERMISSIONS.approve,
-    // V20261020000700: QC chỉ xem thùng, không in nhãn
-    SP.viewPage,
-    SP.read,
-  ],
+  // Seed BE: SALES_STAFF — đọc Đơn sản xuất nhưng không có goods-receipts (không lập / đếm phiếu)
+  salesStaff: [PRODUCTION_ORDER_PERMISSIONS.read],
+  // Xem phiếu và thùng nhưng không in nhãn
+  cartonViewer: [GR.viewPage, GR.read, SP.viewPage, SP.read],
 } satisfies Record<string, PermissionCode[]>;
 
 export type RouteHandler = (params: unknown, body?: unknown) => unknown;
@@ -117,7 +110,10 @@ export function renderReceiptScreen(ui: React.ReactElement, searchParams = "") {
   return render(
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-        <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        {/* Shell bọc TooltipProvider; nút "Tạo mới" trên thanh breadcrumb có tooltip */}
+        <TooltipProvider>
+          <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        </TooltipProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
   );

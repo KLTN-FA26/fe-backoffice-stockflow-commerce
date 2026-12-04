@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { UI_LABELS } from "@/constants";
+import {
+  LOAD_PLAN_EDITOR_REJECT_MESSAGES as REJECT,
+  PLACEMENT_RULE_LABELS,
+  UI_LABELS,
+} from "@/constants";
 import { Alert } from "@/components/shared/Alert";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 
+import { clearDraft, loadDraft, saveDraft } from "../../editor/draft";
 import { exceedsPlacementLimits } from "../../editor/payload";
 import { useEditor } from "../../editor/use-editor";
+import { useEditorKeys } from "../../editor/use-editor-keys";
 import { useEditorIssues } from "../../editor/use-editor-issues";
 import { useSaveFlow } from "../../editor/use-save-flow";
 import { useUnsavedGuard } from "../../editor/use-unsaved-guard";
@@ -30,6 +38,8 @@ export interface PlacementEditorProps {
   initial: EditorState;
   openedVersion: number;
   doors: DoorsByType;
+  /** Tên tiếng Việt của loại xe theo `vehicleTypeId` (như trang chi tiết); thiếu thì dùng mã xe. */
+  typeNames?: ReadonlyMap<string, string>;
   onExit: () => void;
 }
 
@@ -43,9 +53,16 @@ export function PlacementEditor({
   initial,
   openedVersion,
   doors,
+  typeNames,
   onExit,
 }: PlacementEditorProps) {
   const editor = useEditor(initial);
+  // Bản nháp của lần mở trước (tải lại trang giữa chừng): hỏi khôi phục, không tự áp
+  const [draft, setDraft] = useState(() => loadDraft(loadPlanId, openedVersion, initial));
+  const leave = () => {
+    clearDraft(loadPlanId);
+    onExit();
+  };
   const { state, selected } = editor;
   const save = useSaveFlow({
     loadPlanId,
@@ -54,7 +71,7 @@ export function PlacementEditor({
     baseline: editor.baseline,
     doors,
     onReload: editor.reset,
-    onSaved: onExit,
+    onSaved: leave,
   });
   const colorMap = useMemo(
     () =>
@@ -68,7 +85,17 @@ export function PlacementEditor({
     selected,
     save.serverIssues,
   );
-  useUnsavedGuard(editor.dirty);
+  const guard = useUnsavedGuard(editor.dirty);
+  const { dirty } = editor;
+  useEffect(() => {
+    if (dirty) saveDraft(loadPlanId, openedVersion, state);
+  }, [dirty, loadPlanId, openedVersion, state]);
+  useEditorKeys(editor);
+  const ruleLabels = [
+    ...new Set(
+      selected.flatMap((ref) => rulesOf.get(ref) ?? []).map((rule) => PLACEMENT_RULE_LABELS[rule]),
+    ),
+  ];
 
   const focus = (ref: string) => {
     const found = state.vehicles.find((v) => v.boxes.some((b) => b.ref === ref));
@@ -92,37 +119,22 @@ export function PlacementEditor({
         onToggleEmpty={editor.toggleEmpty}
         onSettle={editor.settle}
       />
-      {save.conflict && (
-        <ConflictPanel
-          kind={save.conflict.kind}
-          message={save.conflict.message}
-          diff={save.diff}
-          ready={save.serverReady}
-          failed={save.refreshFailed}
-          onRetry={save.retry}
-          saving={save.saving}
-          onReload={save.reload}
-          onOverwrite={save.overwrite}
-        />
-      )}
-      {save.error && <Alert tone="danger">{save.error}</Alert>}
-      {serverActive.length > 0 && (
-        <Alert tone="danger">{E.save.violation(serverActive.length)}</Alert>
-      )}
       <EditorVehicleTabs
         vehicles={state.vehicles}
         selectedSeq={editor.vehicle.seq}
         flaggedSeqs={flaggedSeqs}
+        typeNames={typeNames}
         onSelect={editor.selectVehicle}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <EditorMain editor={editor} colorMap={colorMap} tones={tones} rulesOf={rulesOf} />
+        <EditorMain editor={editor} colorMap={colorMap} tones={tones} />
         <EditorSidebar
           editor={editor}
           colorMap={colorMap}
           issues={issues}
           serverKeys={serverKeys}
           rulesOf={rulesOf}
+          ruleLabels={ruleLabels}
           onFocus={focus}
         />
       </div>
@@ -132,8 +144,83 @@ export function PlacementEditor({
         issueCount={issues.length}
         emptiedSeqs={state.vehicles.filter((v) => v.boxes.length === 0).map((v) => v.seq)}
         tooMany={exceedsPlacementLimits(state)}
+        feedback={
+          <>
+            {draft && !editor.dirty && (
+              <Alert tone="info">
+                <p>{E.draft.found}</p>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      editor.restore(draft);
+                      setDraft(null);
+                    }}
+                  >
+                    {E.draft.restore}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      clearDraft(loadPlanId);
+                      setDraft(null);
+                    }}
+                  >
+                    {E.draft.discard}
+                  </Button>
+                </div>
+              </Alert>
+            )}
+            {editor.notice && (
+              <div role="status">
+                <Alert tone="warning">{REJECT[editor.notice.reason]}</Alert>
+              </div>
+            )}
+            {save.conflict && (
+              <ConflictPanel
+                kind={save.conflict.kind}
+                message={save.conflict.message}
+                diff={save.diff}
+                ready={save.serverReady}
+                failed={save.refreshFailed}
+                onRetry={save.retry}
+                saving={save.saving}
+                onReload={save.reload}
+                onOverwrite={save.overwrite}
+              />
+            )}
+            {save.error && (
+              <div role="alert">
+                <Alert tone="danger">{save.error}</Alert>
+              </div>
+            )}
+            {serverActive.length > 0 && (
+              <div role="alert">
+                <Alert tone="danger">{E.save.violation(serverActive.length)}</Alert>
+              </div>
+            )}
+          </>
+        }
         onSave={save.save}
-        onExit={onExit}
+        onExit={leave}
+      />
+      <ConfirmDialog
+        open={guard.blocked}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+        title={E.discard.title}
+        description={E.discard.description}
+        confirmLabel={E.discard.confirm}
+        cancelLabel={E.discard.keep}
+        onConfirm={() => {
+          clearDraft(loadPlanId);
+          guard.leave();
+        }}
       />
     </div>
   );

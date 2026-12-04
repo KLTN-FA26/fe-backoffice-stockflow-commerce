@@ -2,18 +2,16 @@
  * Fulfillment task — action-gating (feature-architecture §6).
  *
  * Bảng chuyển trạng thái dùng chung `PICK_TRANSITIONS` / `PACK_TRANSITIONS` (lib/domain).
- * Thao tác của trạm đóng gói (nhận đơn, kiện, quét, hoàn tất) gate ở `packing-lifecycle.ts`; ở đây còn
- * gán / lấy hàng / kiểm tra lại thiết kế. Từ BE PR #148 mỗi endpoint chỉ gate bằng MỘT mã quyền
+ * Thao tác của trạm kiểm thùng (bắt đầu, quét LPN, dán nhãn, loại thùng, hoàn tất) gate ở `carton-check-lifecycle.ts`; ở đây còn
+ * gán / lấy hàng / chuyển cả tác vụ sang khu xuất hàng. Từ BE PR #148 mỗi endpoint chỉ gate bằng MỘT mã quyền
  * (`@RequiresPermission`, không còn `@PreAuthorize` theo vai trò) — FE không đọc tên vai trò để quyết định
- * quyền. Phần lớn thao tác lấy hàng còn đòi người gọi là người được gán, nên ở đây kiểm: trạng thái,
- * mã quyền, người được gán.
+ * quyền. Phần lớn thao tác lấy hàng còn đòi người gọi là người được gán — hoặc người có
+ * `fulfillment-task-assignment:UPDATE` làm thay khi task đã có người được gán (BE `TaskAccess.requireWorker`,
+ * docs 07 BR-08 / WF4-QLK-TAKEOVER) — nên ở đây kiểm: trạng thái, mã quyền, quyền làm việc trên task.
  * UI-only — Backend phải re-check (FulfillmentController + FulfillmentServiceImpl).
  */
 
 import {
-  FULFILLMENT_DESIGN_REVERIFICATION_PERMISSIONS,
-  FULFILLMENT_PACKAGE_PERMISSIONS,
-  FULFILLMENT_PACKING_PERMISSIONS,
   FULFILLMENT_PICKING_PERMISSIONS,
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   PACK_STATUS,
@@ -28,7 +26,6 @@ import type { PermissionCode } from "@/lib/auth";
 const LABEL = UI_LABELS.fulfillment.action;
 const ASSIGNMENT = FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS;
 const PICKING = FULFILLMENT_PICKING_PERMISSIONS;
-const REVERIFY = FULFILLMENT_DESIGN_REVERIFICATION_PERMISSIONS;
 
 /** Người đang đăng nhập, đủ để tính quyền thao tác trên một task. */
 export interface FulfillmentActor {
@@ -40,9 +37,12 @@ export interface FulfillmentGateState {
   pickStatus: PickStatus;
   packStatus: PackStatus;
   assignedUserId?: string | null;
+  /** BE `GET /tasks/{id}`: đơn còn thùng đã giữ cho task mà chưa có dòng (docs 07 §4.3 bước 7). */
+  topUpAvailable?: boolean | null;
 }
 
-export type FulfillmentActionCode = "assign" | "startPicking" | "completePicking" | "reverify";
+export type FulfillmentActionCode =
+  "assign" | "changeDestination" | "startPicking" | "completePicking" | "moveToDispatch" | "topUp";
 
 interface StatusGate<S extends string> {
   readonly from: readonly S[];
@@ -55,7 +55,7 @@ export interface FulfillmentAction {
   readonly label: string;
   /** Mã quyền BE bảo vệ endpoint (`@RequiresPermission`). */
   readonly permission: PermissionCode;
-  /** BE `pick.requireAssigned(actor)` — quản lý kho cũng không làm hộ. */
+  /** BE `TaskAccess.requireWorker`: người được gán, hoặc người có task-assignment:UPDATE làm thay (task đã có người gán). */
   readonly assigneeOnly: boolean;
   readonly pick?: StatusGate<PickStatus>;
   readonly pack?: StatusGate<PackStatus>;
@@ -72,6 +72,15 @@ export const FULFILLMENT_ACTIONS: readonly FulfillmentAction[] = [
     pick: { from: [PICK_STATUS.PENDING] },
   },
   {
+    code: "changeDestination",
+    label: LABEL.changeDestination,
+    // BE `PUT /tasks/{id}/destination` — fulfillment-task-assignment:UPDATE (docs 07 §4.1 bước 3, BR-08); chỉ khi
+    // pick còn PENDING (`PickJpaEntity#changeDestination`, 409 PICK_TASK_STATE_CONFLICT)
+    permission: ASSIGNMENT.update,
+    assigneeOnly: false,
+    pick: { from: [PICK_STATUS.PENDING] },
+  },
+  {
     code: "startPicking",
     label: LABEL.startPicking,
     // BE `POST /tasks/{id}/picking-start` — fulfillment-picking:UPDATE
@@ -82,26 +91,47 @@ export const FULFILLMENT_ACTIONS: readonly FulfillmentAction[] = [
   {
     code: "completePicking",
     label: LABEL.completePicking,
-    // BE `POST /tasks/{id}/picking-completion` — fulfillment-picking:UPDATE
+    // BE `POST /tasks/{id}/picking-completion` — fulfillment-picking:UPDATE. Đích DISPATCH → Picked, đích STAGING →
+    // Staged (docs 07 §4.2 bước 6): kết quả phụ thuộc đích của task nên bảng không ghi `to`.
     permission: PICKING.update,
     assigneeOnly: true,
-    pick: { from: [PICK_STATUS.PICKING], to: PICK_STATUS.PICKED },
+    pick: { from: [PICK_STATUS.PICKING] },
   },
   {
-    code: "reverify",
-    label: LABEL.reverify,
-    // X-CHK (BR-DSG-003, docs 08): BE PR #148 — `POST /tasks/{id}/design-integrity-reverification`
-    // là fulfillment-design-reverification:UPDATE (seed QC_STAFF, WAREHOUSE_MANAGER), không cần là người
-    // được gán lấy hàng
-    permission: REVERIFY.update,
+    code: "moveToDispatch",
+    label: LABEL.moveToDispatch,
+    // BE `POST /tasks/{id}/dispatch-transfer` (docs 07 §4.3 bước 8, BR-11) — quyết định của người phân việc
+    // (quản lý kho): fulfillment-task-assignment:UPDATE, không cần là người được gán. Chỉ task `Staged`; đơn
+    // đang treo thì BE từ chối (409 PICK_ORDER_ON_HOLD).
+    permission: ASSIGNMENT.update,
     assigneeOnly: false,
-    // BE PR #136: kiểm tra lại khớp → phiên về PACKING, người đóng gói hoàn tất lại (không ra PACKED)
-    pack: { from: [PACK_STATUS.ON_HOLD], to: PACK_STATUS.PACKING },
+    pick: { from: [PICK_STATUS.STAGED], to: PICK_STATUS.PICKED },
+  },
+  {
+    code: "topUp",
+    label: LABEL.topUp,
+    // BE `POST /tasks/{id}/top-up` (docs 07 §4.3 bước 7, BR-07) — fulfillment-task-assignment:UPDATE, quản lý kho phân
+    // bổ bổ sung: thùng còn thiếu đã về kho thêm vào cùng task, task `Staged` / `Picked` quay lại `Picking`. Chỉ khi
+    // BE báo còn thùng đã giữ chưa có dòng (`topUpAvailable`, xem `allowedFulfillmentActions`).
+    permission: ASSIGNMENT.update,
+    assigneeOnly: false,
+    pick: { from: [PICK_STATUS.STAGED, PICK_STATUS.PICKED], to: PICK_STATUS.PICKING },
   },
 ];
 
 export function isAssignee(task: FulfillmentGateState, actor: FulfillmentActor): boolean {
   return actor.userId !== null && task.assignedUserId === actor.userId;
+}
+
+/**
+ * Làm việc được trên task lấy hàng — khớp BE `TaskAccess.requireWorker` (docs 07 BR-08, WF4-QLK-TAKEOVER): người
+ * được gán, hoặc người có `fulfillment-task-assignment:UPDATE` (quản lý kho) làm thay — chỉ khi task ĐÃ có người
+ * được gán (task chưa gán thì không ai làm thay). Chỉ dùng mã quyền, không đọc tên vai trò.
+ * UI-only — Backend phải re-check.
+ */
+export function canWorkOnTask(task: FulfillmentGateState, actor: FulfillmentActor): boolean {
+  if (isAssignee(task, actor)) return true;
+  return !!task.assignedUserId && actor.can(ASSIGNMENT.update);
 }
 
 function passes<S extends string>(
@@ -122,7 +152,8 @@ function allowedByStatus(action: FulfillmentAction, task: FulfillmentGateState):
 
 /**
  * Action khả dụng cho task + người dùng: 1. trạng thái pick/pack và bảng chuyển trạng thái;
- * 2. mã quyền; 3. là người được gán (nếu action đòi).
+ * 2. mã quyền; 3. là người được gán hoặc người làm thay (nếu action đòi); 4. "Lấy bổ sung" chỉ khi BE báo còn
+ * thùng đã giữ chưa có dòng (`topUpAvailable` — chỉ có ở chi tiết task, danh sách không hiện nút này).
  */
 export function allowedFulfillmentActions(
   task: FulfillmentGateState,
@@ -131,14 +162,16 @@ export function allowedFulfillmentActions(
   return FULFILLMENT_ACTIONS.filter(
     (action) =>
       allowedByStatus(action, task) &&
+      // Backend phải re-check (docs 07 §4.3 bước 7: BE lập dòng từ khoản giữ chưa có dòng) — UI-only
+      (action.code !== "topUp" || task.topUpAvailable === true) &&
       actor.can(action.permission) &&
-      (!action.assigneeOnly || isAssignee(task, actor)),
+      (!action.assigneeOnly || canWorkOnTask(task, actor)),
   );
 }
 
 /**
  * Người dùng đủ quyền cho một action đang mở theo trạng thái, nhưng không phải người
- * được gán → màn hình giải thích thay vì chỉ ẩn nút.
+ * được gán và cũng không làm thay được → màn hình giải thích thay vì chỉ ẩn nút.
  */
 export function isBlockedAsNonAssignee(
   task: FulfillmentGateState,
@@ -151,26 +184,13 @@ export function isBlockedAsNonAssignee(
       action.assigneeOnly &&
       allowedByStatus(action, task) &&
       actor.can(action.permission) &&
-      !isAssignee(task, actor),
+      !canWorkOnTask(task, actor),
   );
 }
 
 /** Tạo task: BE `POST /fulfillment/tasks` — fulfillment-task-assignment:CREATE. */
 export function canCreateTask(actor: FulfillmentActor): boolean {
   return actor.can(ASSIGNMENT.create);
-}
-
-/**
- * Tải artifact thiết kế: endpoint cần packages:READ; BE `TaskAccess.requireArtifactAccess` cho qua người
- * được gán, người có design-reverification:READ (quản lý kho / QC) và — khi lấy hàng đã xong — người
- * có fulfillment-packing:UPDATE (người đóng gói). Điều phối đơn không có quyền nào trong số đó.
- */
-export function canDownloadArtifact(task: FulfillmentGateState, actor: FulfillmentActor): boolean {
-  if (!actor.can(FULFILLMENT_PACKAGE_PERMISSIONS.read) || isTaskCancelled(task)) return false;
-  if (isAssignee(task, actor) || actor.can(REVERIFY.read)) return true;
-  return (
-    task.pickStatus === PICK_STATUS.PICKED && actor.can(FULFILLMENT_PACKING_PERMISSIONS.update)
-  );
 }
 
 /** Đơn bị huỷ → BE huỷ cả pick lẫn pack (OrderCancellationListener). */

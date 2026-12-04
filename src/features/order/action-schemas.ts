@@ -9,7 +9,11 @@
 import { z } from "zod";
 
 import { ORDER_LIMITS } from "@/constants/numbers";
-import { CREDIT_REJECTION_ACTIONS, ORDER_CANCELLATION_REASON_CODES } from "@/constants/orders";
+import { CANCELLATION_REQUEST_LABELS } from "@/constants/labels-order-cancellation-request";
+import { FEE_BEARER_LABELS } from "@/constants/labels-order";
+import { ORDER_CANCELLATION_REASON_CODES } from "@/constants/orders";
+
+import { feeBearerSchema } from "./input-schemas";
 
 /* ── Credit hold (SCRUM-427) ─────────────────────────────────────────── */
 
@@ -24,34 +28,10 @@ const creditNote = z
 export const creditApprovalSchema = z.object({ note: creditNote });
 
 /**
- * BE `CreditRefusalRequest(action, depositPercent?, note)`.
- * docs 15 §4.3 / docs 14 edge case "Đơn công nợ vượt hạn mức": từ chối → huỷ, hoặc khách chuyển
- * sang trả trước / đặt cọc.
+ * BE `CreditRefusalRequest(note)` (origin/develop 438fe6fb) — docs 15 §4.3: từ chối = huỷ đơn
+ * (CREDIT_REJECTED); không còn chuyển sang trả trước / đặt cọc.
  */
-export const creditRejectionSchema = z
-  .object({
-    action: z.enum(CREDIT_REJECTION_ACTIONS, { error: "Chọn cách xử lý" }),
-    depositPercent: z.number().optional(),
-    note: creditNote,
-  })
-  .superRefine((value, ctx) => {
-    if (value.action !== "SWITCH_TO_DEPOSIT") return;
-    const pct = value.depositPercent;
-    // BE CreditRefusalRequest: depositPercent 0 < x < 100 (biên mở) khi chuyển sang đặt cọc;
-    // bỏ trống → BE dùng % cọc mặc định của hồ sơ công nợ khách.
-    if (pct === undefined) return;
-    if (!(pct > ORDER_LIMITS.depositPercentMin && pct < ORDER_LIMITS.depositPercentMax)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["depositPercent"],
-        message: `Tỷ lệ cọc phải lớn hơn ${ORDER_LIMITS.depositPercentMin}% và nhỏ hơn ${ORDER_LIMITS.depositPercentMax}%`,
-      });
-    }
-  })
-  // Chỉ gửi depositPercent khi chuyển sang đặt cọc
-  .transform((value) =>
-    value.action === "SWITCH_TO_DEPOSIT" ? value : { action: value.action, note: value.note },
-  );
+export const creditRejectionSchema = z.object({ note: creditNote });
 
 /* ── Admin cancel ────────────────────────────────────────────────────── */
 
@@ -90,13 +70,29 @@ export const adminCancelOrderSchema = z
       .max(ORDER_LIMITS.cancelNoteMax, `Ghi chú tối đa ${ORDER_LIMITS.cancelNoteMax} ký tự`)
       .optional(),
     retainedPercent: z
-      .number()
+      .number({ error: CANCELLATION_REQUEST_LABELS.fee.percentInvalid })
       .min(ORDER_LIMITS.retainedPercentMin, "Tỷ lệ giữ lại không được âm")
       .max(ORDER_LIMITS.retainedPercentMax, "Tỷ lệ giữ lại tối đa 100%")
       .optional(),
     agreedFee: agreedFeeSchema.optional(),
+    /** D46 / D50 (FB-STAFF): bên chịu phí — bắt buộc khi có phí, không mặc định; không có phí thì không gửi. */
+    feeBearer: feeBearerSchema.optional(),
   })
   .superRefine((value, ctx) => {
+    // D50 — BE `OrderWebMapper#toFee`: có phí (% > 0 hoặc khoản thoả thuận) thì BẮT BUỘC bên chịu phí; có bên chịu mà
+    // không có phí thì 400
+    const sharePercent = value.retainedPercent ?? 0;
+    const hasFee = value.agreedFee !== undefined || sharePercent > 0;
+    if (hasFee && value.feeBearer === undefined) {
+      ctx.addIssue({ code: "custom", path: ["feeBearer"], message: FEE_BEARER_LABELS.required });
+    }
+    if (!hasFee && value.feeBearer !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["retainedPercent"],
+        message: CANCELLATION_REQUEST_LABELS.fee.percentInvalid,
+      });
+    }
     // BE Order#cancel: reasonCode OTHER bắt buộc có note (VALIDATION_FAILED)
     if (value.reasonCode === "OTHER" && !value.note) {
       ctx.addIssue({ code: "custom", path: ["note"], message: "Lý do khác cần ghi chú" });

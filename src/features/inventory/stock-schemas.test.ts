@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   RESERVATION_RELEASE_REASONS,
   RESERVATION_STATUSES,
-  STOCK_ALERT_KINDS,
   STOCK_STATUSES,
 } from "@/constants/inventory";
 
@@ -11,10 +10,8 @@ import {
   atpDto,
   reservationPageDto,
   reservationRowDto,
-  stockAlertDto,
-  stockAlertListInput,
+  reservationListInput,
   stockLevelsDto,
-  skuLookupInput,
   stockLevelsInput,
   warehouseStockItemDto,
   warehouseStockItemsInput,
@@ -53,19 +50,6 @@ const reservation = {
   quantity: 20,
   status: "HELD",
   reservedAt: "2026-10-14T02:00:00Z",
-};
-
-const reorderAlert = {
-  id: "0e380000-0000-4000-8000-000000000301",
-  kind: "REORDER",
-  sku: "CUP-PP-500",
-  observedQty: 430,
-  thresholdQty: 500,
-  reservationImpaired: false,
-  status: "OPEN",
-  openedAt: "2026-10-15T01:00:00Z",
-  lastObservedAt: "2026-10-16T01:00:00Z",
-  version: 0,
 };
 
 function page<T>(items: T[]) {
@@ -180,9 +164,10 @@ describe("ReservationRowResponse", () => {
     expect(reservationRowDto.parse(released).releaseReason).toBe(releaseReason);
   });
 
-  it("accepts an omitted lot, expiresAt, releaseReason and closedAt on a pinned live hold", () => {
+  it("accepts an omitted lot, releaseReason and closedAt on a pinned live hold", () => {
     const parsed = reservationRowDto.parse(reservation);
-    expect(parsed.expiresAt).toBeUndefined();
+    // ADR-0011 (BE, issue #305): `expiresAt` is gone from the hold.
+    expect(parsed).not.toHaveProperty("expiresAt");
     expect(parsed.releaseReason).toBeUndefined();
     expect(parsed.closedAt).toBeUndefined();
     expect(parsed).not.toHaveProperty("orderNumber");
@@ -190,34 +175,6 @@ describe("ReservationRowResponse", () => {
 
   it("parses a zero-based page", () => {
     expect(reservationPageDto.parse(page([reservation])).page).toBe(0);
-  });
-});
-
-describe("StockAlertResponse", () => {
-  it.each(STOCK_ALERT_KINDS)("parses kind %s", (kind) => {
-    expect(stockAlertDto.parse({ ...reorderAlert, kind }).kind).toBe(kind);
-  });
-
-  it("parses an SKU-wide low-stock alert with no warehouse, lot or expiry", () => {
-    const parsed = stockAlertDto.parse(reorderAlert);
-    expect(parsed.warehouseId).toBeUndefined();
-    expect(parsed.daysToExpiry).toBeUndefined();
-    expect(parsed.thresholdQty).toBe(500);
-  });
-
-  it("parses an expiry alert with warehouse, lot, expiry date and days to expiry", () => {
-    const parsed = stockAlertDto.parse({
-      ...reorderAlert,
-      kind: "EXPIRED",
-      warehouseId: "WH-HN-01",
-      warehouseCode: "HN01",
-      lotNumber: "L2599",
-      expiryDate: "2026-10-01",
-      daysToExpiry: -15,
-      thresholdQty: undefined,
-      reservationImpaired: true,
-    });
-    expect(parsed).toMatchObject({ warehouseCode: "HN01", lotNumber: "L2599", daysToExpiry: -15 });
   });
 });
 
@@ -247,18 +204,28 @@ describe("request inputs", () => {
     const parsed = warehouseStockItemsInput.parse({
       warehouseId: "WH-HN-01",
       status: ["AVAILABLE", "EXPIRED"],
-      sort: { field: "expiryDate", direction: "asc" },
+      sort: { field: "receivedAt", direction: "asc" },
       page: 0,
       size: 20,
     });
     expect(parsed.status).toBe("AVAILABLE,EXPIRED");
-    expect(parsed.sort).toBe("expiryDate,asc");
+    expect(parsed.sort).toBe("receivedAt,asc");
+  });
+
+  // BE d8c7694c dropped expiry and FEFO: `expiryDate` left the sort whitelist (400 UNSUPPORTED_PARAMETER).
+  it("does not offer expiryDate as a sort field any more", () => {
+    expect(
+      warehouseStockItemsInput.safeParse({
+        warehouseId: "WH-HN-01",
+        sort: { field: "expiryDate", direction: "asc" },
+        page: 0,
+        size: 20,
+      }).success,
+    ).toBe(false);
   });
 
   it("refuses values the backend would reject or treat as match-nothing", () => {
     const base = { page: 0, size: 20 };
-    expect(stockAlertListInput.safeParse({ ...base, kind: [] }).success).toBe(false);
-    expect(stockAlertListInput.safeParse({ ...base, kind: ["LOW"] }).success).toBe(false);
     expect(
       warehouseStockItemsInput.safeParse({
         ...base,
@@ -273,17 +240,19 @@ describe("request inputs", () => {
 describe("exact SKU contract", () => {
   it.each(["A", "SKU_01", "SKU.01", "SKU-01", "  sku_01  "])("accepts and normalises %s", (sku) => {
     const expected = sku.trim().toUpperCase();
-    expect(skuLookupInput.parse({ sku }).sku).toBe(expected);
     expect(stockLevelsInput.parse({ sku }).sku).toBe(expected);
   });
 
   it.each(["", "  ", "-SKU", ".SKU", "_SKU", "A B", "A".repeat(65)])("rejects %s", (sku) => {
-    expect(skuLookupInput.safeParse({ sku }).success).toBe(false);
     expect(stockLevelsInput.safeParse({ sku }).success).toBe(false);
   });
 });
 
 it("overview pagination rejects sizes above the backend Pages ceiling", () => {
-  expect(stockAlertListInput.safeParse({ page: 0, size: 200 }).success).toBe(true);
-  expect(stockAlertListInput.safeParse({ page: 0, size: 201 }).success).toBe(false);
+  expect(reservationListInput.safeParse({ sku: "CUP-PP-500", page: 0, size: 200 }).success).toBe(
+    true,
+  );
+  expect(reservationListInput.safeParse({ sku: "CUP-PP-500", page: 0, size: 201 }).success).toBe(
+    false,
+  );
 });

@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { CheckCircle2, ExternalLink, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { FileText, Undo2 } from "lucide-react";
 
-import { UI_LABELS } from "@/constants";
-import { formatMoney } from "@/lib/format/money";
-import { reprintLabelHref } from "@/features/shipping/errors";
-import { isShipmentComplete } from "@/features/shipping/selectors";
+import { LOAD_PLAN_RIDE_LABELS, UI_LABELS } from "@/constants";
+import { shippingErrorMessage } from "@/features/shipping/errors";
+import { useDownloadIssueVoucher } from "@/features/shipping/handover-docs-mutations";
 import { Alert } from "@/components/shared/Alert";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 import { Button } from "@/components/ui/button";
 
-import { LoadProgress } from "../primitives";
 import { ShipmentIdentity } from "./ShipmentIdentity";
 import { ShipmentParcels } from "./ShipmentParcels";
 
@@ -18,47 +18,67 @@ import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { LoadShipment } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.load;
+const P = UI_LABELS.shipping.pack;
 
 interface ShipmentCardProps {
+  loadId: string;
+  loadCode: string;
   shipment: LoadShipment;
-  currency: string | null | undefined;
-  /** Lô này chặn việc bàn giao (BE nêu tên lô) → viền đỏ + lý do + lối xử lý. */
+  /**
+   * D58 §2.H: mã các lô trên chuyến mà lô này phải đi cùng (hàng giao lại ↔ lô của đợt) — để kho biết khi bàn giao. Lô đi cùng
+   * không nằm trên chuyến này thì không có mã ở đây (BE vẫn chặn bàn giao nếu sai).
+   */
+  ridesWithCodes?: readonly string[];
+  /** Lô này chặn việc bàn giao (BE nêu tên lô) → viền đỏ + lý do. */
   refusal?: HandoverRefusal | null;
-  canRemove: boolean;
-  canUnscan: boolean;
-  unscanning: boolean;
-  onRemove: (shipment: LoadShipment) => void;
-  onUnscan: (shipment: LoadShipment, packageId: string) => void;
+  /** Có bộ chứng từ để tải phiếu xuất kho của đơn (xe đã đặt hoặc đã bàn giao). */
+  showVoucher: boolean;
+  /** "Gỡ lô khỏi xe" có trong thao tác được phép (quyền + xe đã đặt); `undefined` = không hiện. */
+  onRemove?: () => void;
   onDismissRefusal: () => void;
 }
 
 /**
- * Một lô trên biên bản: tiến độ kiện lên xe, COD, các kiện (gỡ khỏi xe được trước bàn giao) và — khi
- * BE từ chối bàn giao vì lô này (chưa thanh toán, đơn tạm giữ, nhãn lệch COD) — lý do ngay tại lô.
+ * Một lô trên chuyến: các kiện, thao tác của lô (nút split: "Phiếu xuất kho" của đơn + "Gỡ lô khỏi xe" đỏ cuối danh sách) và —
+ * khi BE từ chối bàn giao vì lô này (đợt thanh toán chưa thu, đơn tạm giữ…) — lý do ngay tại lô.
  */
 export function ShipmentCard({
+  loadId,
+  loadCode,
   shipment,
-  currency,
+  ridesWithCodes = [],
   refusal,
-  canRemove,
-  canUnscan,
-  unscanning,
+  showVoucher,
   onRemove,
-  onUnscan,
   onDismissRefusal,
 }: ShipmentCardProps) {
-  const complete = isShipmentComplete(shipment);
-  const money = (amount: number | null | undefined) =>
-    amount != null && (shipment.currency ?? currency)
-      ? formatMoney(amount, (shipment.currency ?? currency) as string)
-      : null;
-  // Lệnh chuyển kho không thu hộ: không hiện "COD trên nhãn" / "COD chốt" cho dòng của lệnh
-  const transfer = !!shipment.transferOrderId;
-  const labelCod = transfer ? null : money(shipment.labelCodAmount);
-  const fixedCod = transfer ? null : money(shipment.codAmount);
+  const voucher = useDownloadIssueVoucher();
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const downloadVoucher = () => {
+    setVoucherError(null);
+    voucher.mutate(
+      {
+        loadId,
+        orderId: shipment.orderId,
+        fallbackName: P.issueVoucherFileName(loadCode, shipment.orderNumber ?? shipment.orderId),
+      },
+      { onError: (failure) => setVoucherError(shippingErrorMessage(failure)) },
+    );
+  };
+  const voucherItem = showVoucher && (
+    <ActionTrigger
+      icon={FileText}
+      label={P.issueVoucher}
+      loading={voucher.isPending}
+      onClick={downloadVoucher}
+    />
+  );
+  const removeItem = onRemove && (
+    <ActionTrigger icon={Undo2} label={P.removeShipment} danger onClick={onRemove} />
+  );
   return (
     <section
-      aria-label={`${transfer ? UI_LABELS.shipping.ftl.transfer.cardAria : UI_LABELS.shipping.shipments.title} ${shipment.code}`}
+      aria-label={`${UI_LABELS.shipping.shipments.title} ${shipment.code}`}
       className={`bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] ${
         refusal ? "border-danger" : "border-border-default"
       }`}
@@ -66,47 +86,32 @@ export function ShipmentCard({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <ShipmentIdentity shipment={shipment} />
-          {complete && (
-            <span className="text-positive inline-flex items-center gap-1 text-xs font-medium">
-              <CheckCircle2 className="size-3.5" aria-hidden /> {L.shipmentComplete}
+          {ridesWithCodes.length > 0 && (
+            <span className="bg-bg-muted text-ink-secondary rounded-[var(--r-sm)] px-1.5 py-0.5 text-xs font-medium">
+              {LOAD_PLAN_RIDE_LABELS.ridesWith(ridesWithCodes.join(", "))}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <LoadProgress
-            loaded={shipment.loadedCount}
-            expected={shipment.packageCount}
-            label={`${L.shipmentLoaded} ${shipment.code}`}
-          />
-          {canRemove && (
-            <Button type="button" variant="outline" size="xs" onClick={() => onRemove(shipment)}>
-              <Trash2 className="size-3" /> {L.removeShipment}
-            </Button>
-          )}
-        </div>
+        {(voucherItem || removeItem) && (
+          // Chỉ có "Gỡ lô khỏi xe" (không phiếu xuất kho) → vẫn là nút chính; có cả hai → phiếu xuất kho chính, gỡ lô trong "▾"
+          <SplitActions
+            primary={voucherItem || removeItem}
+            menuLabel={`${P.moreActions} ${shipment.code}`}
+            hasMenu={!!voucherItem && !!removeItem}
+          >
+            {voucherItem && removeItem}
+          </SplitActions>
+        )}
       </div>
-      {(labelCod || fixedCod) && (
-        <p className="text-ink-secondary mb-2 text-xs">
-          {labelCod && `${L.labelCod}: ${labelCod}`}
-          {labelCod && fixedCod && " · "}
-          {fixedCod && `${L.fixedCod}: ${fixedCod}`}
+      {voucherError && (
+        <p role="alert" className="text-danger mb-2 text-[0.8125rem]">
+          {voucherError}
         </p>
       )}
       {refusal && (
         <Alert tone="danger" title={L.refusalTitle} className="mb-3">
           <p>{refusal.message}</p>
           <p className="mt-1">{L.refusalHint}</p>
-          {refusal.reprintLabel && (
-            <p className="mt-1">
-              {L.reprintHint}{" "}
-              <Link
-                href={reprintLabelHref(shipment.taskId)}
-                className="inline-flex items-center gap-1 underline"
-              >
-                {L.reprintLabel} <ExternalLink className="size-3" aria-hidden />
-              </Link>
-            </p>
-          )}
           <Button
             type="button"
             variant="link"
@@ -118,12 +123,7 @@ export function ShipmentCard({
           </Button>
         </Alert>
       )}
-      <ShipmentParcels
-        shipment={shipment}
-        canUnscan={canUnscan}
-        unscanning={unscanning}
-        onUnscan={onUnscan}
-      />
+      <ShipmentParcels shipment={shipment} />
     </section>
   );
 }
