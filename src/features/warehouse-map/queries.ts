@@ -1,11 +1,17 @@
 import { useCallback } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
+import { BIN_PACKING_QUERY_KEYS } from "@/constants";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import { getWarehouseLayout, listWarehouses } from "./api";
-import { getLocationSummary, listLocationCartonPage, listLocationCartons } from "./api-cartons";
+import {
+  getBinPacking,
+  getLocationSummary,
+  listLocationCartonPage,
+  listLocationCartons,
+} from "./api-cartons";
 import { hasStockAt, listShelfStock, listWarehouseStock } from "./api-draft";
 
 import type { ListWarehouseParams } from "./api";
@@ -140,5 +146,17 @@ export function useLocationCartons(locationCode: string, enabled: boolean) {
     queryFn: ({ signal }) => listLocationCartonPage(locationCode, signal),
     enabled,
     ...QUERY_TIMES.detail,
+  });
+}
+
+/** Xếp thử một ô kệ (khung 3D trang chi tiết vị trí) — chỉ gọi khi hộp thoại mở, tính lại mỗi lần mở. */
+export const binPackingKeys = createQueryKeys(BIN_PACKING_QUERY_KEYS.bin);
+
+export function useBinPacking(locationCode: string, enabled: boolean) {
+  return useQuery({
+    queryKey: binPackingKeys.detail(locationCode),
+    queryFn: ({ signal }) => getBinPacking(locationCode, signal),
+    enabled,
+    staleTime: 0,
   });
 }

@@ -1,0 +1,38 @@
+/** Đúng hình BE `BinPackingResponse` (NON_NULL: trường null bị bỏ). */
+export const BIN_PACKING_FIXTURE = {
+  locationCode: "HCM-A01-1-A",
+  widthM: 1.2,
+  lengthM: 0.8,
+  heightM: 0.9,
+  drawable: true,
+  fits: false,
+  fillPercent: 37.5,
+  refusal: "NO_ROOM",
+  placed: [
+    {
+      lpn: "LPN-1",
+      sku: "CUP-1",
+      kind: "STANDING",
+      xMm: 10,
+      yMm: 10,
+      zMm: 0,
+      widthMm: 600,
+      lengthMm: 400,
+      heightMm: 400,
+      turned: false,
+    },
+    {
+      lpn: "LPN-2",
+      sku: "CUP-1",
+      kind: "RESERVED",
+      xMm: 620,
+      yMm: 10,
+      zMm: 0,
+      widthMm: 400,
+      lengthMm: 600,
+      heightMm: 400,
+      turned: true,
+    },
+  ],
+  left: [{ lpn: "LPN-NEW", sku: "CUP-2", kind: "INCOMING", reason: "NO_SPACE" }],
+};
