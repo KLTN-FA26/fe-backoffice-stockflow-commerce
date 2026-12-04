@@ -136,7 +136,9 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     mapHeight: "Chiều dài (m)",
   },
   form: {
-    description: "Khai báo kho với bản đồ trống. Tạo xong sẽ mở bản đồ để vẽ tường, khu vực và kệ.",
+    discardTitle: "Bỏ thay đổi?",
+    discardDescription: "Chưa lưu",
+    discard: "Bỏ thay đổi",
     sectionGeneral: "Thông tin chung",
     sectionMap: "Khung bản đồ",
     // BR-10 / BR-13: prefix mở đầu mọi mã vị trí, không đổi sau khi tạo — câu ngắn để không chiếm chỗ
@@ -156,7 +158,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     mapUnitHint: "Chỉ hỗ trợ mét; không đổi được sau khi tạo.",
     mapHint: "Gốc toạ độ ở góc trên-trái. Khung chỉ thu nhỏ được tới phạm vi bố cục hiện có.",
     previewTitle: "Xem trước khung",
-    previewEmpty: "Nhập chiều rộng và chiều dài để xem khung.",
+    previewEmpty: "Chưa có khung",
     locationExample: "Ví dụ mã bin",
     submit: "Tạo kho",
     cancel: "Huỷ",

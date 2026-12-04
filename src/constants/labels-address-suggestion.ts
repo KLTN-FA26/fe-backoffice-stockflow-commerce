@@ -26,6 +26,8 @@ export const ADDRESS_MAP = {
 
 export const ADDRESS_MAP_LABELS = {
   region: "Bản đồ",
+  failed: "Lỗi bản đồ",
+  retry: "Thử lại",
 } as const;
 
 export const ADDRESS_SUGGESTION_LABELS = {

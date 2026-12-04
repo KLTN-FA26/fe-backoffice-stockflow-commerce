@@ -113,6 +113,31 @@ beforeEach(() => {
 });
 
 describe("tạo kho + điểm kho", () => {
+  it("chỉ đổi điểm kho → Huỷ hỏi trước; Quay lại giữ điểm", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+    await pickPoint();
+    await userEvent.click(screen.getByRole("button", { name: L.form.cancel }));
+    expect(await screen.findByRole("dialog", { name: L.form.discardTitle })).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Quay lại" }));
+    expect(screen.getByRole("combobox", { name: new RegExp(L.field.point) })).toHaveValue(
+      "Lô CN2, KCN Bắc Thăng Long",
+    );
+    expect(screen.getByText(/Đã xác định vị trí/)).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("chỉ gõ địa chỉ điểm → Esc hỏi trước khi bỏ", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+    await userEvent.type(screen.getByRole("combobox", { name: new RegExp(L.field.point) }), "x");
+    // Esc đầu đóng gợi ý; Esc tiếp yêu cầu đóng form.
+    await userEvent.keyboard("{Escape}{Escape}");
+    expect(await screen.findByRole("dialog", { name: L.form.discardTitle })).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it(
     "chọn điểm → tạo kho xong gọi ngay đặt điểm kho rồi mở bản đồ kho",
     async () => {

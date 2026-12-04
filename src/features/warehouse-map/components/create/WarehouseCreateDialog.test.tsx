@@ -2,6 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { UI_LABELS } from "@/constants";
+
 import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
 
@@ -70,6 +72,41 @@ beforeEach(() => {
 });
 
 describe("modal khai báo kho mới", () => {
+  it("form trống → Huỷ đóng ngay; không hiện mô tả dài", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+    expect(screen.queryByText(/Khai báo kho với bản đồ trống/)).toBeNull();
+    expect(screen.queryByText(/Nhập chiều rộng và chiều dài/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Huỷ", "Esc", "ngoài"])("form đã đổi → %s hỏi trước khi bỏ", async (method) => {
+    const onClose = vi.fn();
+    renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText(/Tên kho/), "Kho Hà Nội");
+    if (method === "Huỷ") await userEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    else if (method === "Esc") await userEvent.keyboard("{Escape}");
+    else {
+      // Overlay không có role / nhãn truy cập.
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      if (!(overlay instanceof HTMLElement)) throw new Error("Missing dialog overlay");
+      await userEvent.click(overlay);
+    }
+    expect(
+      await screen.findByRole("dialog", { name: UI_LABELS.warehouseMap.form.discardTitle }),
+    ).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Quay lại" }));
+    expect(screen.getByLabelText(/Tên kho/)).toHaveValue("Kho Hà Nội");
+    await userEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: UI_LABELS.warehouseMap.form.discard }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
   it(
     "bấm Tạo kho khi thiếu ô bắt buộc → báo lỗi tại ô, con trỏ về ô thiếu đầu tiên; đủ thì gửi prefix viết hoa",
     async () => {

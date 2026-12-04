@@ -145,7 +145,26 @@ export function OriginDialog({ row, close }: OriginDialogProps) {
         loading={mutation.isPending}
         closeOnConfirm={false}
         onConfirm={() => confirming && save(confirming)}
-      />
+      >
+        {confirming && (
+          <dl className="text-ink-primary space-y-2 text-sm">
+            <div>
+              <dt className="text-ink-secondary">{L.warehouse}</dt>
+              <dd>{row.warehouseName}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-secondary">{L.address}</dt>
+              <dd className="break-words">{confirming.address}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-secondary">{L.coordinates}</dt>
+              <dd className="font-mono tabular-nums">
+                {confirming.latitude}, {confirming.longitude}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </ConfirmDialog>
       {discardDialog}
     </>
   );

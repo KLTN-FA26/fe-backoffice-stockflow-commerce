@@ -70,10 +70,11 @@ export const PRICING_LABELS = {
   noOrigin: "Chưa có điểm",
   warehouse: "Kho",
   address: "Địa chỉ",
+  coordinates: "Toạ độ",
   /** Hợp đồng Goong 04/12: điểm kho đặt một lần (về sau 409 `FREIGHT_ORIGIN_LOCKED`) — hint cạnh ô + hỏi lại trước khi lưu. */
   originDescription: "Đặt một lần, không sửa",
   originConfirmTitle: "Lưu điểm kho?",
-  originConfirmDescription: "Không sửa được sau khi lưu.",
+  originConfirmDescription: "Khoá vĩnh viễn",
   originConfirm: "Lưu điểm",
   originHistory: "Lịch sử đổi điểm xuất phát",
   originHistoryEmpty: "Chưa đổi điểm xuất phát nào.",

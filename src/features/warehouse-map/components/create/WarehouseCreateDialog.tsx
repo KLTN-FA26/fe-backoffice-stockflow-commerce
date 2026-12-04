@@ -49,15 +49,6 @@ const T = TOAST_MESSAGES.warehouseMap;
  * khi tạo. Đặt điểm lỗi không chặn: kho đã tạo, "Chưa có điểm" (kèm lý do BE gửi), đặt lại ở Cài đặt cước.
  */
 export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
-  return (
-    // Hai cột (thông tin + địa chỉ | khung bản đồ + xem trước) → rộng hơn modal form mặc định
-    <FormDialog open onOpenChange={(next) => !next && onClose()} className="sm:max-w-[880px]">
-      <WarehouseCreateForm onClose={onClose} />
-    </FormDialog>
-  );
-}
-
-function WarehouseCreateForm({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const create = useCreateWarehouse();
   const saveOrigin = useSetWarehouseOrigin();
@@ -67,6 +58,7 @@ function WarehouseCreateForm({ onClose }: { onClose: () => void }) {
   const [point, setPoint] = useState<AddressPoint | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pointError, setPointError] = useState<string | undefined>(undefined);
+  const [discarding, setDiscarding] = useState(false);
   /** Kho + điểm đã hợp lệ, chờ xác nhận lưu điểm (không sửa được sau đó). */
   const [confirming, setConfirming] = useState<{
     body: WarehouseCreateBody;
@@ -77,6 +69,13 @@ function WarehouseCreateForm({ onClose }: { onClose: () => void }) {
     mode: "onChange",
     defaultValues: EMPTY_WAREHOUSE_FORM,
   });
+  const pending = create.isPending || saveOrigin.isPending;
+  const dirty = form.formState.isDirty || originText !== "" || point !== null;
+  const requestClose = () => {
+    if (pending) return;
+    if (dirty) setDiscarding(true);
+    else onClose();
+  };
 
   const createWarehouse = (body: WarehouseCreateBody, origin: WarehouseOriginBody | null) =>
     create.mutate(body, {
@@ -126,42 +125,47 @@ function WarehouseCreateForm({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <FormDialogBody
-        title={L.createTitle}
-        description={L.form.description}
-        submitLabel={L.form.submit}
-        // Luôn bấm được: thiếu ô bắt buộc thì báo lỗi tại ô và đưa con trỏ tới ô thiếu đầu tiên (RHF shouldFocusError).
-        canSubmit
-        isPending={create.isPending || saveOrigin.isPending}
-        error={serverError}
-        onSubmit={() => void submit()}
-        onCancel={onClose}
+      <FormDialog
+        open
+        onOpenChange={(next) => !next && requestClose()}
+        className="sm:max-w-[880px]"
       >
-        {/* Thân của FormDialogBody tự cuộn — không thêm khung cuộn thứ hai (cuộn lồng trên mobile). */}
-        <div>
-          <WarehouseCreateFields
-            form={form}
-            origin={
-              canSetOrigin
-                ? {
-                    id: POINT_ID,
-                    text: originText,
-                    point,
-                    error: pointError,
-                    onText: (text) => {
-                      setOriginText(text);
-                      setPointError(undefined);
-                    },
-                    onPoint: (next) => {
-                      setPoint(next);
-                      if (next) setPointError(undefined);
-                    },
-                  }
-                : undefined
-            }
-          />
-        </div>
-      </FormDialogBody>
+        <FormDialogBody
+          title={L.createTitle}
+          submitLabel={L.form.submit}
+          // Luôn bấm được: thiếu ô bắt buộc thì báo lỗi tại ô và đưa con trỏ tới ô thiếu đầu tiên (RHF shouldFocusError).
+          canSubmit
+          isPending={create.isPending || saveOrigin.isPending}
+          error={serverError}
+          onSubmit={() => void submit()}
+          onCancel={requestClose}
+        >
+          {/* Thân của FormDialogBody tự cuộn — không thêm khung cuộn thứ hai (cuộn lồng trên mobile). */}
+          <div>
+            <WarehouseCreateFields
+              form={form}
+              origin={
+                canSetOrigin
+                  ? {
+                      id: POINT_ID,
+                      text: originText,
+                      point,
+                      error: pointError,
+                      onText: (text) => {
+                        setOriginText(text);
+                        setPointError(undefined);
+                      },
+                      onPoint: (next) => {
+                        setPoint(next);
+                        if (next) setPointError(undefined);
+                      },
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        </FormDialogBody>
+      </FormDialog>
       <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) =>
@@ -174,6 +178,14 @@ function WarehouseCreateForm({ onClose }: { onClose: () => void }) {
         loading={create.isPending || saveOrigin.isPending}
         closeOnConfirm={false}
         onConfirm={() => confirming && createWarehouse(confirming.body, confirming.origin)}
+      />
+      <ConfirmDialog
+        open={discarding}
+        onOpenChange={setDiscarding}
+        title={L.form.discardTitle}
+        description={L.form.discardDescription}
+        confirmLabel={L.form.discard}
+        onConfirm={onClose}
       />
     </>
   );

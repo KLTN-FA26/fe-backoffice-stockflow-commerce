@@ -87,6 +87,10 @@ it("chọn gợi ý Goong mới lưu được điểm kho; sửa chữ bỏ to�
   await waitFor(() => expect(screen.getByRole("button", { name: L.save })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: L.save }));
   expect(await screen.findByText(L.originConfirmDescription)).toBeVisible();
+  const confirmation = screen.getByRole("dialog", { name: L.originConfirmTitle });
+  expect(within(confirmation).getByText(row.warehouseName)).toBeVisible();
+  expect(within(confirmation).getByText("Điểm xuất kho HCM")).toBeVisible();
+  expect(within(confirmation).getByText("10.8, 106.7")).toBeVisible();
   expect(put).not.toHaveBeenCalled();
   await confirmSave(user);
   await waitFor(() =>
@@ -277,6 +281,8 @@ it("Goong 04/12: kéo / đặt ghim trên bản đồ → lưu với nguồn PIN
   act(() => fake.markers[0]?.drag(10.9, 106.8));
   await waitFor(() => expect(screen.getByRole("button", { name: L.save })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: L.save }));
+  const confirmation = await screen.findByRole("dialog", { name: L.originConfirmTitle });
+  expect(within(confirmation).getByText("10.9, 106.8")).toBeVisible();
   await confirmSave(user);
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith(A.origin("w1"), {

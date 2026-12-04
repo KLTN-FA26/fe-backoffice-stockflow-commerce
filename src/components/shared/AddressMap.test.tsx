@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADDRESS_MAP, ADDRESS_MAP_LABELS } from "@/constants";
+
+import * as goongLoader from "@/lib/goong-map";
 
 import { AddressMap } from "./AddressMap";
 import { fake } from "@/test/goong-js-fake";
@@ -12,8 +15,32 @@ vi.mock("@goongmaps/goong-js/dist/goong-js.css", () => ({}));
 const KEY = "test-maptiles-key";
 
 beforeEach(() => fake.reset());
+afterEach(() => vi.restoreAllMocks());
 
 describe("AddressMap", () => {
+  it("tải thư viện lỗi → báo lỗi; thử lại khôi phục bản đồ với điểm mới nhất", async () => {
+    vi.spyOn(goongLoader, "loadGoongJs").mockRejectedValueOnce(new Error("load failed"));
+    const { rerender } = render(<AddressMap point={null} apiKey={KEY} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(ADDRESS_MAP_LABELS.failed);
+    rerender(<AddressMap point={{ latitude: 10.8, longitude: 106.7 }} apiKey={KEY} />);
+    await userEvent.click(screen.getByRole("button", { name: ADDRESS_MAP_LABELS.retry }));
+    await waitFor(() => expect(fake.markers).toHaveLength(1));
+    expect(fake.maps[0]?.options.center).toEqual([106.7, 10.8]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("khởi tạo lỗi → thử lại tạo được bản đồ", async () => {
+    const goong = await goongLoader.loadGoongJs();
+    vi.spyOn(goong, "Map").mockImplementationOnce(function () {
+      throw new Error("WebGL failed");
+    });
+    render(<AddressMap point={null} apiKey={KEY} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(ADDRESS_MAP_LABELS.failed);
+    await userEvent.click(screen.getByRole("button", { name: ADDRESS_MAP_LABELS.retry }));
+    await waitFor(() => expect(fake.maps).toHaveLength(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("không có key → không hiện bản đồ, không tải thư viện", async () => {
     render(<AddressMap point={null} onPin={vi.fn()} apiKey="" />);
     expect(screen.queryByRole("region", { name: ADDRESS_MAP_LABELS.region })).toBeNull();

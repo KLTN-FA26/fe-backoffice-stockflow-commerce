@@ -17,6 +17,7 @@ declare module "@goongmaps/goong-js" {
   export class Map {
     constructor(options: MapOptions);
     on(type: "click", listener: (event: MapMouseEvent) => void): this;
+    on(type: "error", listener: (event: unknown) => void): this;
     flyTo(options: { center: LngLatLike; zoom?: number }): this;
     remove(): void;
   }

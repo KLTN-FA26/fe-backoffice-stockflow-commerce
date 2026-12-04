@@ -6,6 +6,8 @@ import { ADDRESS_MAP, ADDRESS_MAP_LABELS as L } from "@/constants";
 
 import { loadGoongJs } from "@/lib/goong-map";
 
+import { Button } from "@/components/ui/button";
+
 import type { GoongJs } from "@/lib/goong-map";
 import type { Map as GoongMap, Marker } from "@goongmaps/goong-js";
 
@@ -45,8 +47,8 @@ function addMarker(
 }
 
 /**
- * Bản đồ Goong có một ghim (vô nghiệp vụ). Không có key maptiles hoặc thư viện tải lỗi → không hiện gì; ô địa chỉ đi kèm
- * vẫn dùng được. Thư viện tải lười khi bản đồ mount, không vào bundle của màn khác.
+ * Bản đồ Goong có một ghim (vô nghiệp vụ). Lỗi tải / khởi tạo cho phép thử lại.
+ * Thư viện tải lười khi bản đồ mount, không vào bundle của màn khác.
  */
 export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMapProps) {
   const key = apiKey.trim();
@@ -61,9 +63,11 @@ export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMa
   const onPinRef = useRef(onPin);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     onPinRef.current = onPin;
+    initial.current = point;
   });
   /** Chỉ gọi trong effect / handler (đọc ref). */
   const emitRef = useRef((p: MapPoint) => {
@@ -75,8 +79,22 @@ export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMa
     if (!key) return;
     let cancelled = false;
     const emit = emitRef.current;
-    loadGoongJs().then(
-      (goong) => {
+    const dispose = () => {
+      marker.current?.remove();
+      map.current?.remove();
+      marker.current = null;
+      map.current = null;
+      lib.current = null;
+      pinned.current = null;
+    };
+    const fail = () => {
+      if (cancelled) return;
+      dispose();
+      setReady(false);
+      setFailed(true);
+    };
+    void loadGoongJs()
+      .then((goong) => {
         const element = container.current;
         if (cancelled || !element) return;
         goong.accessToken = key;
@@ -89,6 +107,7 @@ export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMa
           zoom: start ? ADDRESS_MAP.pointZoom : ADDRESS_MAP.defaultZoom,
         });
         map.current = created;
+        created.on("error", fail);
         if (editable)
           created.on("click", (event) => {
             const p = { latitude: event.lngLat.lat, longitude: event.lngLat.lng };
@@ -97,20 +116,14 @@ export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMa
             emit(p);
           });
         setReady(true);
-      },
-      () => {
-        if (!cancelled) setFailed(true);
-      },
-    );
+      })
+      .catch(fail);
 
     return () => {
       cancelled = true;
-      marker.current?.remove();
-      map.current?.remove();
-      marker.current = null;
-      map.current = null;
+      dispose();
     };
-  }, [key, editable]);
+  }, [key, editable, attempt]);
 
   const latitude = point?.latitude ?? null;
   const longitude = point?.longitude ?? null;
@@ -132,13 +145,31 @@ export function AddressMap({ point, onPin, label = L.region, apiKey }: AddressMa
     current.flyTo({ center: lngLat(p), zoom: ADDRESS_MAP.pointZoom });
   }, [ready, latitude, longitude, editable]);
 
-  if (!key || failed) return null;
+  if (!key) return null;
   return (
     <div
-      ref={container}
       role="region"
       aria-label={label}
       className="border-border-default h-56 w-full overflow-hidden rounded-md border"
-    />
+    >
+      <div ref={container} className={failed ? "hidden" : "h-full w-full"} />
+      {failed && (
+        <div className="flex h-full flex-col items-center justify-center gap-2">
+          <p role="alert" className="text-ink-secondary text-sm">
+            {L.failed}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            {L.retry}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
