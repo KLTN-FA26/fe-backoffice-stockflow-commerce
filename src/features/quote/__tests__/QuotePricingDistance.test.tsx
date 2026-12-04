@@ -129,7 +129,7 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    expect(await screen.findByText("Chưa có toạ độ")).toBeVisible();
+    expect(await screen.findByText("Địa chỉ chưa ghim")).toBeVisible();
     // The short tag comes with its action: back to the delivery address field.
     expect(screen.getByRole("button", { name: "Chọn lại địa chỉ" })).toBeVisible();
     expect(surcharge()).toHaveValue("");
@@ -143,7 +143,7 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
     const calls = api.post.mock.calls.filter(([url]) => url === BUDGET_URL);
     expect(calls).toHaveLength(2);
     expect(calls[1]?.[1]).toMatchObject({ distanceBandCode: "B2", quoteId: SAVED.id });
-    expect(screen.getByText("Mốc chọn tay")).toBeVisible();
+    expect(screen.getByText("(chọn bằng tay)")).toBeVisible();
   });
 
   it("mốc đến từ chính lần ước tính: Sale không cần mã cài đặt, không đọc bảng mốc riêng", async () => {

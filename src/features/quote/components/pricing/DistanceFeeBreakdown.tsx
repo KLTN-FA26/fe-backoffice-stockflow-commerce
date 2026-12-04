@@ -36,7 +36,7 @@ export function DistanceFeeBreakdown({
   onReselectAddress,
 }: {
   fee: Breakdown;
-  /** Form báo giá: "Chưa có toạ độ" kèm nút đưa con trỏ về ô địa chỉ giao. */
+  /** Form báo giá: "Địa chỉ chưa ghim" kèm nút đưa con trỏ về ô địa chỉ giao. */
   onReselectAddress?: () => void;
 }) {
   const priced = fee.total !== null;
@@ -60,16 +60,18 @@ export function DistanceFeeBreakdown({
           </dd>
         </div>
       </dl>
-      {fee.status !== DISTANCE_FEE_STATUS.ROAD && (
-        <p className="flex flex-wrap items-center gap-2">
-          <StatusTag tone="warning">{D.statuses[fee.status]}</StatusTag>
-          {fee.status === DISTANCE_FEE_STATUS.NO_DESTINATION && onReselectAddress && (
-            <Button type="button" variant="outline" size="sm" onClick={onReselectAddress}>
-              {D.reselectAddress}
-            </Button>
-          )}
-        </p>
-      )}
+      {/* BAND_BY_HAND: ô "Mốc" đã ghi "(chọn bằng tay)", không lặp lại bằng một nhãn. */}
+      {fee.status !== DISTANCE_FEE_STATUS.ROAD &&
+        !(fee.status === DISTANCE_FEE_STATUS.BAND_BY_HAND && fee.bandChosenByHand) && (
+          <p className="flex flex-wrap items-center gap-2">
+            <StatusTag tone="warning">{D.statuses[fee.status]}</StatusTag>
+            {fee.status === DISTANCE_FEE_STATUS.NO_DESTINATION && onReselectAddress && (
+              <Button type="button" variant="outline" size="sm" onClick={onReselectAddress}>
+                {D.reselectAddress}
+              </Button>
+            )}
+          </p>
+        )}
       <UnmeasuredSkusNotice skus={fee.unmeasuredSkus} />
       {priced && fee.batches.length > 0 && (
         <div className="overflow-x-auto">

@@ -17,6 +17,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@goongmaps/goong-js": "^1.0.9",
     "@hookform/resolvers": "^5.9.1",
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",

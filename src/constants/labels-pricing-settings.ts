@@ -66,9 +66,16 @@ export const PRICING_LABELS = {
   /** Vòng kiểm 3 M2: nút sửa đứng ngay cạnh cảnh báo "chưa có điểm xuất phát", không giấu trong "…". */
   setOrigin: "Đặt điểm kho",
   setOriginOf: (warehouse: string) => `Đặt điểm kho ${warehouse}`,
+  /** Hợp đồng Goong 04/12: kho chưa có điểm xuất phát (điểm đặt một lần, không sửa). */
+  noOrigin: "Chưa có điểm",
   warehouse: "Kho",
   address: "Địa chỉ",
-  originDescription: "Chọn địa chỉ từ gợi ý Goong để xác nhận toạ độ điểm xuất phát.",
+  coordinates: "Toạ độ",
+  /** Hợp đồng Goong 04/12: điểm kho đặt một lần (về sau 409 `FREIGHT_ORIGIN_LOCKED`) — hint cạnh ô + hỏi lại trước khi lưu. */
+  originDescription: "Đặt một lần, không sửa",
+  originConfirmTitle: "Lưu điểm kho?",
+  originConfirmDescription: "Khoá vĩnh viễn",
+  originConfirm: "Lưu điểm",
   originHistory: "Lịch sử đổi điểm xuất phát",
   originHistoryEmpty: "Chưa đổi điểm xuất phát nào.",
   originBefore: "Trước",
@@ -90,15 +97,15 @@ export const PRICING_LABELS = {
   subtotal: "Trước tối thiểu/làm tròn",
   fee: "Phí đợt",
   minimumApplied: "Đã áp dụng mức tối thiểu",
-  manual: "Mốc được chọn bằng tay",
+  manual: "Mốc chọn tay",
   unknown: "—",
   distance: "Khoảng cách (km)",
   batchLabel: (n: number) => `Đợt giao ${n}`,
   statuses: {
-    ROAD: "Đã xác định khoảng cách đường bộ",
-    NO_ORIGIN: "Kho chưa có điểm xuất phát. Hãy cập nhật điểm kho hoặc chọn mốc bằng tay.",
-    NO_DESTINATION: "Chưa có toạ độ giao hàng. Chọn địa chỉ từ gợi ý hoặc chọn mốc bằng tay.",
-    UNAVAILABLE: "Chưa lấy được khoảng cách đường bộ. Thử lại hoặc chọn mốc bằng tay.",
+    ROAD: "Theo đường bộ",
+    NO_ORIGIN: "Chưa đặt điểm",
+    NO_DESTINATION: "Địa chỉ chưa ghim",
+    UNAVAILABLE: "Chưa có km",
   },
   actions: { CREATE: "Tạo", UPDATE: "Sửa", DELETE: "Xoá" },
 } as const;
@@ -116,7 +123,10 @@ export const PRICING_MESSAGES = {
   extra: "Chỉ mốc cuối có phụ phí mỗi km vượt.",
   rounding: "Bước làm tròn từ 1 đến 1.000.000 đồng.",
   batch: "Nhập thể tích m³ hoặc SKU và số thùng, không nhập cả hai.",
-  point: "Chọn địa chỉ từ gợi ý Goong.",
+  point: "Chọn từ gợi ý",
+  /** Khung Việt Nam của BE (lat 6–24, lng 102–118) — ghim kéo ra ngoài thì chặn ở FE. */
+  outside: "Điểm ngoài Việt Nam",
+  addressLength: "Địa chỉ tối đa 500 ký tự",
   /** BE `FreightDistancePolicyService.estimate`: no warehouse and no band → 400 "Name the warehouse, or choose a band". */
   warehouseOrBand: "Chọn kho xuất phát hoặc chọn mốc khoảng cách.",
   duplicate: "Đã có phí khuôn mặc định cho sản phẩm và số màu in này; hãy sửa dòng đó",
@@ -128,6 +138,8 @@ export const PRICING_ERRORS = {
     "Dữ liệu đã được người khác thay đổi. Đóng hộp thoại rồi mở lại để xem bản mới trước khi lưu.",
   PLATE_FEE_DEFAULT_DUPLICATE: PRICING_MESSAGES.duplicate,
   PLATE_FEE_DEFAULT_NOT_FOUND: PRICING_MESSAGES.missing,
+  /** Hợp đồng Goong 04/12: PUT …/origins/{id} khi kho đã có điểm → 409. */
+  FREIGHT_ORIGIN_LOCKED: "Kho đã có điểm",
 } as const;
 
 export const PRICE_CHECK_LABELS = {

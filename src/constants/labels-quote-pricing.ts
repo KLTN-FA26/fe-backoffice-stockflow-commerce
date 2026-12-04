@@ -37,17 +37,18 @@ export const DISTANCE_FEE_LABELS = {
   },
   batch: (no: number) => `Đợt ${no}`,
   minimumApplied: "Áp mức tối thiểu",
+  /** Ghi chú 1–3 chữ (luật UI 04/12); thiếu kích thước thùng thì `UnmeasuredSkusNotice` nêu SKU. */
   statuses: {
     ROAD: "Theo đường bộ",
     BAND_BY_HAND: "Mốc chọn tay",
-    NO_ORIGIN: "Kho chưa có toạ độ",
-    NO_DESTINATION: "Chưa có toạ độ",
-    UNAVAILABLE: "Chưa có khoảng cách",
+    NO_ORIGIN: "Kho chưa có điểm",
+    NO_DESTINATION: "Địa chỉ chưa ghim",
+    UNAVAILABLE: "Chưa có km",
     NOTHING_ESTIMABLE: "Thiếu kích thước thùng",
     INCOMPLETE: "Thiếu kích thước thùng",
     UNKNOWN: "Chưa tính được",
   } satisfies Record<DistanceFeeStatus | "UNKNOWN", string>,
-  /** Nút đi kèm nhãn "Chưa có toạ độ" trên form báo giá. */
+  /** Nút đi kèm nhãn "Địa chỉ chưa ghim" trên form báo giá. */
   reselectAddress: "Chọn lại địa chỉ",
   unmeasured: (skus: string) => `Thiếu kích thước thùng: ${skus}`,
   unmeasuredOpen: (sku: string) => `Mở ${sku}`,
