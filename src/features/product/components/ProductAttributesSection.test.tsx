@@ -50,7 +50,7 @@ const attributes = {
       unit: null,
       sortOrder: 0,
       values: [],
-      text: "Cotton",
+      text: null,
       number: null,
       bool: null,
     },
@@ -63,7 +63,7 @@ const attributes = {
       sortOrder: 1,
       values: [],
       text: null,
-      number: 1.5,
+      number: null,
       bool: null,
     },
     {
@@ -76,7 +76,7 @@ const attributes = {
       values: [],
       text: null,
       number: null,
-      bool: false,
+      bool: null,
     },
     {
       attributeId: "s",
@@ -85,7 +85,7 @@ const attributes = {
       dataType: "SELECT",
       unit: null,
       sortOrder: 3,
-      values: [{ valueId: "vn", code: "VN", label: "Việt Nam", active: true }],
+      values: [],
       text: null,
       number: null,
       bool: null,
@@ -105,32 +105,33 @@ const renderSection = (status: ProductStatus) =>
   renderApp(<ProductAttributesSection productId={PRODUCT} status={status} />);
 
 describe("ProductAttributesSection — GET /products/{id}/attributes", () => {
-  it("hiện trục (giá trị kèm màu, giá trị đã vô hiệu) và thuộc tính mô tả theo từng loại", async () => {
+  // Sản phẩm chỉ khai báo thuộc tính mô tả; giá trị ở từng quy cách (kltn-docs 13 chốt lại 2026-12-04).
+  it("hiện trục (giá trị kèm màu, giá trị đã vô hiệu) và danh sách thuộc tính mô tả khai báo", async () => {
     setup([]);
     renderSection("Approved");
     expect(await screen.findByText("Trắng")).toBeInTheDocument();
     // giá trị đã vô hiệu: gạch ngang, chú thích "Đã vô hiệu" (title) thay chữ "(đã vô hiệu)"
     expect(screen.getByTitle("Đã vô hiệu")).toHaveTextContent("Cũ");
     expect(screen.getByTitle("Đã vô hiệu")).toHaveClass("line-through");
-    expect(screen.getByText("Cotton")).toBeInTheDocument();
-    expect(screen.getByText("1.5 kg")).toBeInTheDocument();
-    expect(screen.getByText("Không")).toBeInTheDocument();
-    expect(screen.getByText("Việt Nam")).toBeInTheDocument();
+    expect(screen.getByText("Chất liệu")).toBeInTheDocument();
+    expect(screen.getByText("Khối lượng")).toBeInTheDocument();
+    expect(screen.getByText("(kg)")).toBeInTheDocument();
+    expect(screen.getByText("Xuất xứ")).toBeInTheDocument();
   });
 
-  it("nút Sửa trục cần product-variants:UPDATE; Sửa thuộc tính cần product-products:UPDATE — hai quyền khác nhau", async () => {
+  it("nút Sửa trục cần product-variants:UPDATE; Sửa danh sách thuộc tính mô tả cần product-products:UPDATE — hai quyền khác nhau", async () => {
     setup([VARIANT_PERMISSIONS.update]);
     renderSection("Draft");
     await screen.findByText("Trắng");
     expect(screen.getByRole("button", { name: /Sửa trục/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Sửa thuộc tính/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sửa danh sách/ })).not.toBeInTheDocument();
   });
 
   it("chỉ có quyền sửa nội dung sản phẩm: sửa được thuộc tính mô tả, không sửa được trục", async () => {
     setup([PRODUCT_PERMISSIONS.update]);
     renderSection("Approved");
     await screen.findByText("Trắng");
-    expect(screen.getByRole("button", { name: /Sửa thuộc tính/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sửa danh sách/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sửa trục/ })).not.toBeInTheDocument();
   });
 

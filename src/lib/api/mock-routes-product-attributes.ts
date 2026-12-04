@@ -5,22 +5,26 @@
  *  - thêm / gỡ TRỤC chỉ khi sản phẩm còn Nháp (409 PRODUCT_AXES_LOCKED), và không thêm trục mới được
  *    nữa khi đã có biến thể mang tuỳ chọn; thêm / bớt giá trị của trục đã có thì mở;
  *  - giá trị còn được biến thể dùng thì không gỡ được (409 ATTRIBUTE_IN_USE);
- *  - trục phải là SELECT / COLOR; một thuộc tính chỉ một vai trò (trục hoặc mô tả) trên một sản phẩm.
+ *  - trục phải là SELECT / COLOR; một thuộc tính chỉ một vai trò (trục hoặc mô tả) trên một sản phẩm;
+ *  - sản phẩm khai báo thuộc tính mô tả, giá trị là của từng quy cách (kltn-docs 13 chốt lại 2026-12-04).
  */
 
 import { registerMockRoute } from "./mock-adapter";
 import {
   byDictionaryOrder,
+  dropMockVariantDescriptives,
   mockAxesOf,
   mockDescriptivesOf,
   mockDictionary,
+  mockVariantDescriptivesOf,
   setMockAxes,
   setMockDescriptives,
+  setMockVariantDescriptives,
 } from "./mock-attribute-store";
 import { recordMockHistory } from "./mock-product-history";
 import { findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
 import { bodyOf, fail, ok, pathParams, validationFailed } from "./mock-route-utils";
-import { mockVariantsOf } from "./mock-routes-variants";
+import { findMockVariant, mockVariantsOf } from "./mock-routes-variants";
 
 import type { MockAttribute, MockAxisRow, MockDescriptiveRow } from "./mock-attribute-store";
 
@@ -205,19 +209,14 @@ export function registerProductAttributeMockRoutes(): void {
     return ok(await viewOf(id));
   });
 
+  // Khai báo thuộc tính mô tả của sản phẩm; giá trị nằm ở từng quy cách (kltn-docs 13 chốt lại 2026-12-04).
   registerMockRoute("PUT", "/products/:id/descriptive-attributes", async (config) => {
     const id = pathParams(config).id ?? "";
     const product = await findMockProduct(id);
     if (!product) return productNotFound();
     const entries = bodyOf(config).attributes;
     if (!Array.isArray(entries)) return validationFailed("attributes", "attributes is required");
-    if (!mockProductAcceptsChanges(product)) {
-      return fail(
-        409,
-        "INVALID_PRODUCT_STATUS_TRANSITION",
-        `Product ${id} is ${product.status} and accepts no change`,
-      );
-    }
+    if (!mockProductAcceptsChanges(product)) return notAccepting(id, product.status);
     const dictionary = await mockDictionary();
     const before = await mockDescriptivesOf(id);
     const axes = await mockAxesOf(id);
@@ -239,80 +238,181 @@ export function registerProductAttributeMockRoutes(): void {
       const kept = before.find((b) => b.attributeId === attribute.attributeId);
       if (!kept && !attribute.active)
         return invalid(`Attribute ${attribute.code} is inactive and cannot be newly added`);
-      const valueIds = Array.isArray(raw.valueIds) ? (raw.valueIds as string[]) : [];
-      const hasText = typeof raw.text === "string";
-      const hasNumber = typeof raw.number === "number";
-      const hasBool = typeof raw.bool === "boolean";
-      const row: MockDescriptiveRow = {
+      rows.push({
         attributeId: attribute.attributeId,
         sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : index,
         valueIds: [],
         text: null,
         number: null,
         bool: null,
-      };
-      switch (attribute.dataType) {
-        case "SELECT":
-        case "COLOR":
-        case "MULTISELECT": {
-          if (hasText || hasNumber || hasBool)
-            return invalid(`Attribute ${attribute.code} takes dictionary values only`);
-          const single = attribute.dataType !== "MULTISELECT";
-          if (valueIds.length === 0 || (single && valueIds.length !== 1))
-            return invalid(
-              single
-                ? `Attribute ${attribute.code} takes exactly one value`
-                : `Attribute ${attribute.code} takes at least one value`,
-            );
-          if (new Set(valueIds).size !== valueIds.length)
-            return invalid(`Attribute ${attribute.code} lists the same value twice`);
-          for (const valueId of valueIds) {
-            if (kept?.valueIds.includes(valueId)) continue;
-            const problem = requireNewValue(attribute, valueId);
-            if (problem) return problem;
-          }
-          row.valueIds = valueIds;
-          break;
-        }
-        case "TEXT":
-          if (valueIds.length > 0 || hasNumber || hasBool)
-            return invalid(`Attribute ${attribute.code} does not take that kind of value`);
-          if (!hasText || !(raw.text as string).trim())
-            return invalid(`Attribute ${attribute.code} needs a text`);
-          row.text = (raw.text as string).trim();
-          break;
-        case "NUMBER":
-          if (valueIds.length > 0 || hasText || hasBool)
-            return invalid(`Attribute ${attribute.code} does not take that kind of value`);
-          if (!hasNumber) return invalid(`Attribute ${attribute.code} needs a number`);
-          row.number = raw.number as number;
-          break;
-        case "BOOLEAN":
-          if (valueIds.length > 0 || hasText || hasNumber)
-            return invalid(`Attribute ${attribute.code} does not take that kind of value`);
-          if (!hasBool) return invalid(`Attribute ${attribute.code} needs true or false`);
-          row.bool = raw.bool as boolean;
-          break;
-      }
-      rows.push(row);
+      });
     }
     await setMockDescriptives(id, rows);
+    dropMockVariantDescriptives(
+      (await mockVariantsOf(id)).map((v) => v.variantId),
+      seen,
+    );
     const shape = (list: MockDescriptiveRow[]) =>
       JSON.stringify(
         [...list]
           .sort((a, b) => a.attributeId.localeCompare(b.attributeId))
-          .map((d) => [
-            d.attributeId,
-            d.sortOrder,
-            [...d.valueIds].sort(),
-            d.text,
-            d.number,
-            d.bool,
-          ]),
+          .map((d) => [d.attributeId, d.sortOrder]),
       );
     if (shape(before) !== shape(rows)) {
       recordMockHistory(id, "UPDATED", { changedFields: ["descriptiveAttributes"] });
     }
     return ok(await viewOf(id));
   });
+
+  registerMockRoute(
+    "GET",
+    "/products/:id/variants/:variantId/descriptive-values",
+    async (config) => {
+      const { id = "", variantId = "" } = pathParams(config);
+      if (!(await findMockProduct(id))) return productNotFound();
+      if (!(await findMockVariant(id, variantId))) return variantNotFound();
+      return ok(await variantViewOf(id, variantId));
+    },
+  );
+
+  registerMockRoute(
+    "PUT",
+    "/products/:id/variants/:variantId/descriptive-values",
+    async (config) => {
+      const { id = "", variantId = "" } = pathParams(config);
+      const product = await findMockProduct(id);
+      if (!product) return productNotFound();
+      if (!(await findMockVariant(id, variantId))) return variantNotFound();
+      if (!mockProductAcceptsChanges(product)) return notAccepting(id, product.status);
+      const rows = await valueRowsOf(id, variantId, bodyOf(config).values);
+      if (!Array.isArray(rows)) return rows;
+      await setMockVariantDescriptives(variantId, rows);
+      recordMockHistory(id, "VARIANT_UPDATED", { changedFields: ["descriptiveValues"] });
+      return ok(await variantViewOf(id, variantId));
+    },
+  );
+
+  // "Áp dụng cho mọi quy cách": mọi quy cách không OBSOLETE.
+  registerMockRoute("PUT", "/products/:id/descriptive-values", async (config) => {
+    const id = pathParams(config).id ?? "";
+    const product = await findMockProduct(id);
+    if (!product) return productNotFound();
+    if (!mockProductAcceptsChanges(product)) return notAccepting(id, product.status);
+    const live = (await mockVariantsOf(id)).filter((v) => v.status !== "OBSOLETE");
+    for (const variant of live) {
+      const rows = await valueRowsOf(id, variant.variantId, bodyOf(config).values);
+      if (!Array.isArray(rows)) return rows;
+      await setMockVariantDescriptives(variant.variantId, rows);
+    }
+    return ok({ variants: live.length });
+  });
+}
+
+const variantNotFound = () => fail(404, "VARIANT_NOT_FOUND", "Variant not found");
+const notAccepting = (id: string, status: string) =>
+  fail(
+    409,
+    "INVALID_PRODUCT_STATUS_TRANSITION",
+    `Product ${id} is ${status} and accepts no change`,
+  );
+
+/** Khai báo của sản phẩm kèm giá trị của một quy cách (BE `ProductAttributeService.variantValues`). */
+async function variantViewOf(productId: string, variantId: string) {
+  const declared = (await viewOf(productId)).descriptives;
+  const values = await mockVariantDescriptivesOf(variantId);
+  const dictionary = await mockDictionary();
+  return declared.map((d) => {
+    const row = values.find((v) => v.attributeId === d.attributeId);
+    const attribute = dictionary.find((a) => a.attributeId === d.attributeId);
+    return {
+      ...d,
+      values: (attribute?.values ?? [])
+        .filter((v) => row?.valueIds.includes(v.valueId))
+        .map((v) => ({ valueId: v.valueId, code: v.code, label: v.label, active: v.active })),
+      text: row?.text ?? null,
+      number: row?.number ?? null,
+      bool: row?.bool ?? null,
+    };
+  });
+}
+
+/** BE `ProductAttributeSet.variantValues`: giá trị theo loại thuộc tính đã khai báo; thiếu = không có giá trị. */
+async function valueRowsOf(
+  productId: string,
+  variantId: string,
+  entries: unknown,
+): Promise<MockDescriptiveRow[] | ReturnType<typeof fail>> {
+  if (!Array.isArray(entries)) return validationFailed("values", "values is required");
+  const dictionary = await mockDictionary();
+  const declared = await mockDescriptivesOf(productId);
+  const before = await mockVariantDescriptivesOf(variantId);
+  const rows: MockDescriptiveRow[] = [];
+  for (const raw of entries as Record<string, unknown>[]) {
+    const attribute = dictionary.find((a) => a.attributeId === raw.attributeId);
+    if (!attribute)
+      return fail(404, "ATTRIBUTE_NOT_FOUND", `Attribute ${String(raw.attributeId)} not found`);
+    const declaration = declared.find((d) => d.attributeId === attribute.attributeId);
+    if (!declaration)
+      return invalid(`Attribute ${attribute.code} is not a descriptive attribute of this product`);
+    if (rows.some((r) => r.attributeId === attribute.attributeId))
+      return invalid(`Attribute ${attribute.code} appears twice among the values`);
+    const kept = before.find((b) => b.attributeId === attribute.attributeId);
+    const valueIds = Array.isArray(raw.valueIds) ? (raw.valueIds as string[]) : [];
+    const hasText = typeof raw.text === "string";
+    const hasNumber = typeof raw.number === "number";
+    const hasBool = typeof raw.bool === "boolean";
+    const row: MockDescriptiveRow = {
+      attributeId: attribute.attributeId,
+      sortOrder: declaration.sortOrder,
+      valueIds: [],
+      text: null,
+      number: null,
+      bool: null,
+    };
+    switch (attribute.dataType) {
+      case "SELECT":
+      case "COLOR":
+      case "MULTISELECT": {
+        if (hasText || hasNumber || hasBool)
+          return invalid(`Attribute ${attribute.code} takes dictionary values only`);
+        const single = attribute.dataType !== "MULTISELECT";
+        if (valueIds.length === 0 || (single && valueIds.length !== 1))
+          return invalid(
+            single
+              ? `Attribute ${attribute.code} takes exactly one value`
+              : `Attribute ${attribute.code} takes at least one value`,
+          );
+        if (new Set(valueIds).size !== valueIds.length)
+          return invalid(`Attribute ${attribute.code} lists the same value twice`);
+        for (const valueId of valueIds) {
+          if (kept?.valueIds.includes(valueId)) continue;
+          const problem = requireNewValue(attribute, valueId);
+          if (problem) return problem;
+        }
+        row.valueIds = valueIds;
+        break;
+      }
+      case "TEXT":
+        if (valueIds.length > 0 || hasNumber || hasBool)
+          return invalid(`Attribute ${attribute.code} does not take that kind of value`);
+        if (!hasText || !(raw.text as string).trim())
+          return invalid(`Attribute ${attribute.code} needs a text`);
+        row.text = (raw.text as string).trim();
+        break;
+      case "NUMBER":
+        if (valueIds.length > 0 || hasText || hasBool)
+          return invalid(`Attribute ${attribute.code} does not take that kind of value`);
+        if (!hasNumber) return invalid(`Attribute ${attribute.code} needs a number`);
+        row.number = raw.number as number;
+        break;
+      case "BOOLEAN":
+        if (valueIds.length > 0 || hasText || hasNumber)
+          return invalid(`Attribute ${attribute.code} does not take that kind of value`);
+        if (!hasBool) return invalid(`Attribute ${attribute.code} needs true or false`);
+        row.bool = raw.bool as boolean;
+        break;
+    }
+    rows.push(row);
+  }
+  return rows;
 }
