@@ -11,6 +11,8 @@ export const QUERY_ROOTS = {
   quotes: ["quotes"],
   /** = `chatKeys.all` (features/chat) — đóng / lập báo giá từ yêu cầu thiết kế đổi thẻ trong hội thoại. */
   chat: ["chat"],
+  /** = `projectQuoteRequestKeys.all` (features/design-quote-request) — gộp / từ chối yêu cầu gộp đổi hộp yêu cầu. */
+  projectQuoteRequests: ["design-project-quote-requests"],
   /** = `orderKeys.all` (features/order). */
   orders: ["orders"],
   /** = `einvoiceKeys.all` (features/einvoice) — hoá đơn điện tử theo lần giao (docs 21). */

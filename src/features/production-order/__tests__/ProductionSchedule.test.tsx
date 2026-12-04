@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ADMIN_ROUTES,
   DELAY_ALERT_LABELS,
   ORDER_PERMISSIONS,
   PRODUCTION_LABELS,
@@ -126,7 +127,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     const { shippingWarehouseId, shippingWarehouseCode, ...noWarehouse } = shortBatch();
     void shippingWarehouseId;
     void shippingWarehouseCode;
-    setupData({ shortBatches: [noWarehouse as ShortDeliveryBatch] });
+    setupData({ shortBatches: [noWarehouse as ShortDeliveryBatch] }, "?tab=batches");
     expect(await screen.findByText("SO-2026-0050")).toBeInTheDocument();
     expect(within(await panel()).getByText("Chưa chọn kho xuất")).toBeInTheDocument();
   });
@@ -493,16 +494,13 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       expect(within(dialog).getByRole("button", { name: D.submit })).toBeEnabled();
     });
 
-    it("đơn bán chưa chọn kho xuất → nút Lập khoá kèm lý do và link mở đơn bán (BE từ chối khi thiếu kho)", async () => {
-      const { user, post } = setupQueue([
+    it("đơn bán chưa chọn kho xuất → lý do trên dòng, không có thao tác Lập", async () => {
+      const { post } = setupQueue([
         shortBatch({ shippingWarehouseId: undefined, shippingWarehouseCode: undefined }),
       ]);
-      const dialog = await openFirst(user);
-      expect(
-        within(dialog).getByText(new RegExp(D.blockedNoWarehouse.slice(0, 30))),
-      ).toBeInTheDocument();
-      expect(within(dialog).getByRole("link", { name: D.goToOrder })).toBeInTheDocument();
-      expect(within(dialog).getByRole("button", { name: D.submit })).toBeDisabled();
+      expect(await screen.findByText("Chờ Sale chọn kho xuất.")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
     });
 
@@ -767,5 +765,58 @@ describe("Panel chi tiết đợt (develop #348) — đơn vị sản xuất the
     expect(
       within(existing).getByRole("columnheader", { name: PRODUCTION_LABELS.order.column.producer }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Live round 2: only drawable batches have actions and enter the tab count", () => {
+  it.each([
+    "INVENTORY",
+    "CREDIT",
+    "CUSTOMER_REQUEST",
+    "DELIVERY_FAILED",
+    "PAYMENT_VOID",
+    "NEW_REASON",
+  ])("held %s and warehouse missing: reason without draw-up action", async (holdReason) => {
+    setupData(
+      {
+        shortBatches: [
+          shortBatch(),
+          shortBatch({
+            deliveryBatchId: "held",
+            salesOrderId: "held-order",
+            orderNumber: "SO-HELD",
+            holdReason,
+          }),
+          shortBatch({
+            deliveryBatchId: "waiting",
+            orderNumber: "SO-WAIT",
+            shippingWarehouseId: null,
+          }),
+        ],
+      },
+      "?tab=batches&drawOrder=held-order&drawBatch=2",
+    );
+    const held = await screen.findByRole("row", { name: /SO-HELD/ });
+    expect(held).toHaveTextContent(
+      holdReason === "DELIVERY_FAILED"
+        ? "Chờ Sale quyết định hồ sơ giao thất bại"
+        : "Đơn đang tạm giữ",
+    );
+    expect(within(held).getByRole("link", { name: "SO-HELD" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.detail("held-order"),
+    );
+    expect(within(held).queryByRole("button")).not.toBeInTheDocument();
+    const waiting = screen.getByRole("row", { name: /SO-WAIT/ });
+    expect(waiting).toHaveTextContent("Chờ Sale chọn kho xuất");
+    expect(within(waiting).queryByRole("button")).not.toBeInTheDocument();
+    expect(tab(L.tabs.batches)).toHaveTextContent("1");
+    const drawable = screen.getByRole("region", { name: "Lập được (1)" });
+    const blocked = screen.getByRole("region", { name: "Chưa lập được (2)" });
+    expect(within(drawable).getAllByRole("row")).toHaveLength(2);
+    expect(within(blocked).getAllByRole("row")).toHaveLength(3);
+    expect(within(drawable).queryByText("SO-HELD")).not.toBeInTheDocument();
+    expect(within(blocked).getByText("SO-WAIT")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

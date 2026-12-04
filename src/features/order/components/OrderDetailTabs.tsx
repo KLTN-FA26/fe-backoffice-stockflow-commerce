@@ -14,6 +14,7 @@ import { DeliverySchedulePanel } from "./delivery-schedule/DeliverySchedulePanel
 import { OrderDeliveryDocuments } from "./OrderDeliveryDocuments";
 import { OrderEstimateCard } from "./OrderEstimateCard";
 import { OrderFinanceCard } from "./OrderFinanceCard";
+import { OrderFreightMarginCard } from "./freight-margin/OrderFreightMarginCard";
 import { OrderHistory } from "./OrderHistory";
 import { OrderLotTraceLink } from "./OrderLotTraceLink";
 import { OrderPartialShipmentCard } from "./OrderPartialShipmentCard";
@@ -87,6 +88,8 @@ export function OrderDetailTabs({
             <>
               <OrderContractSection order={order} can={can} />
               <OrderFinanceCard order={order} can={can} />
+              {/* Pricing plan §5: freight P/L for `reporting-freight-pnl:READ` only; placement still open (D133) — here for now */}
+              <OrderFreightMarginCard orderId={order.orderId} can={can} />
               {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
               {fulfilmentStage ? (
                 settlement

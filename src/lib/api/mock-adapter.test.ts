@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serializeMockParams } from "./mock-adapter";
+import { isCountProbe, serializeMockParams } from "./mock-adapter";
 
 /**
  * Regression cho bug: axios KHÔNG serialize `config.params` vào `config.url`
@@ -32,5 +32,19 @@ describe("serializeMockParams", () => {
   it("bỏ qua phần tử rỗng trong mảng nhưng giữ phần tử hợp lệ", () => {
     const search = new URLSearchParams(serializeMockParams({ status: ["Draft", "", null] }));
     expect(search.getAll("status")).toEqual(["Draft"]);
+  });
+});
+
+/**
+ * Pricing round 2 B2: the 5% random 500 skipped a dashboard tile's count read (GET, size 1), which had no retry and showed
+ * "Không tải được" on e.g. the Accountant's "Đơn bị treo tín dụng" tile.
+ */
+describe("isCountProbe", () => {
+  it("GET cỡ trang 1 (object hoặc URLSearchParams) là lần đếm; trang thường hay ghi thì không", () => {
+    expect(isCountProbe({ method: "get", params: { page: 0, size: 1 } })).toBe(true);
+    expect(isCountProbe({ params: new URLSearchParams("page=0&size=1") })).toBe(true);
+    expect(isCountProbe({ method: "get", params: { page: 0, size: 20 } })).toBe(false);
+    expect(isCountProbe({ method: "post", params: { size: 1 } })).toBe(false);
+    expect(isCountProbe({ method: "get" })).toBe(false);
   });
 });

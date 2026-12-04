@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { productionScheduleDto } from "../schedule-schemas";
 import {
+  batchDrawBlockReason,
+  isDrawableBatch,
   lackingTotals,
   batchLineBreakdown,
   byNeedByDate,
@@ -15,6 +17,26 @@ import {
 import { schedule, scheduledOrder, shortBatch } from "../__fixtures__/schedule";
 
 describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
+  it("new hold reason is optional, preserved by parsing, and prevents drawing", () => {
+    const { holdReason, ...older } = shortBatch();
+    void holdReason;
+    expect(
+      productionScheduleDto.parse(schedule({ shortBatches: [older] })).shortBatches[0]?.holdReason,
+    ).toBeUndefined();
+    expect(isDrawableBatch(older)).toBe(true);
+    const held = shortBatch({ holdReason: "INVENTORY" });
+    expect(
+      productionScheduleDto.parse(schedule({ shortBatches: [held] })).shortBatches[0]?.holdReason,
+    ).toBe("INVENTORY");
+    expect(isDrawableBatch(held)).toBe(false);
+    expect(batchDrawBlockReason(held)).toBe(
+      "Đơn đang tạm giữ: Thiếu hàng / lệch tồn kho — gỡ tạm giữ trước",
+    );
+    expect(batchDrawBlockReason(shortBatch({ holdReason: "FUTURE_REASON" }))).toBe(
+      "Đơn đang tạm giữ",
+    );
+    expect(isDrawableBatch(shortBatch({ shippingWarehouseId: null }))).toBe(false);
+  });
   it("parse hợp đồng BE; alerts vắng → mảng rỗng", () => {
     const { alerts, ...noAlerts } = scheduledOrder();
     void alerts;

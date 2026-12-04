@@ -13,6 +13,17 @@ import type { ProductionOrderStatus } from "./orders";
 export const PRODUCER_CHANNELS = ["EMAIL", "PDF"] as const;
 export type ProducerChannel = (typeof PRODUCER_CHANNELS)[number];
 
+/** BE notification message types and delivery state (production dispatch). */
+export const PRODUCTION_MAIL = {
+  sent: "production_order_sent",
+  sampleApproved: "production_order_sample_approved",
+  stopped: "production_order_stopped",
+  failed: "FAILED",
+  pending: "PENDING",
+  awaitingAcceptance: "SENT",
+  maxAttempts: 5,
+} as const;
+
 /** BE `Producer.Status`: INACTIVE = không nhận Đơn sản xuất mới (409 PRODUCER_INACTIVE). */
 export const PRODUCER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 export type ProducerStatus = (typeof PRODUCER_STATUSES)[number];
@@ -73,4 +84,12 @@ export const PRODUCTION_LIMITS = {
 } as const;
 
 /** Loại tệp vòng mẫu BE nhận (`ProductionSampleService` — ảnh, MP4, QuickTime, WebM). */
-export const SAMPLE_MEDIA_ACCEPT = "image/*,video/mp4,video/quicktime,video/webm";
+export const SAMPLE_MEDIA_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+] as const;
+export const SAMPLE_MEDIA_ACCEPT = SAMPLE_MEDIA_TYPES.join(",");

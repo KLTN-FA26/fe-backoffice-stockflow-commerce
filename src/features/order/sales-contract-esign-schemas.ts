@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CONTRACT_ESIGN_LIMITS as L, CONTRACT_TERMS_REVIEW } from "@/constants/contract-esign";
+import { CONTRACT_TERMS_REVIEW, CONTRACT_ESIGN_LIMITS as L } from "@/constants/contract-esign";
 
 import { isoDate } from "@/lib/validation/primitives";
 
@@ -97,6 +97,8 @@ export const contractRevisionsSchema = z.array(
     sentBy: z.string().nullish(),
     sentByName: z.string().nullish(),
     changeRequestReason: z.string().nullish(),
+    changeCause: z.string().nullish(),
+    supplementNumber: z.string().nullish(),
     changeRequestedAt: z.string().nullish(),
     documentAvailable: z.boolean().nullish(),
   }),

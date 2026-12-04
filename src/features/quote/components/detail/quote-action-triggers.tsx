@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, FileOutput, FilePenLine, Send } from "lucide-react";
+import { CheckCircle2, FileOutput, FilePenLine, Send, Undo2 } from "lucide-react";
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import { QUOTE_WITHDRAWAL_LABELS } from "@/constants/labels-quote-project";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 import type { StaffQuoteAction } from "@/features/quote/lifecycle";
@@ -18,6 +19,8 @@ export function quoteActionTrigger(
   ctx: {
     sendLabel: string;
     sendBlocked: string | null;
+    /** Q7: why the Sales Manager may not approve the prices yet (a customer merge ask waits), or null. */
+    approveBlocked?: string | null;
     /** BR-S12: người xem không được làm trên khách này — lý do (tắt Gửi / Mở bản sửa). */
     ownerBlocked: string | null;
     revising: boolean;
@@ -31,6 +34,8 @@ export function quoteActionTrigger(
         <ActionTrigger
           icon={CheckCircle2}
           label={QUOTE_PRICE_REVIEW_LABELS.action.approve}
+          disabled={!!ctx.approveBlocked}
+          title={ctx.approveBlocked ?? undefined}
           onClick={() => ctx.openReview("approvePrice")}
         />
       );
@@ -53,6 +58,17 @@ export function quoteActionTrigger(
           disabled={!!ctx.ownerBlocked}
           title={ctx.ownerBlocked ?? undefined}
           onClick={() => ctx.openDialog("revise")}
+        />
+      );
+    case "withdraw":
+      // Flow audit 2026-12-03 §3.3: không phải nút chính — chỉ trong menu "⋯" của báo giá đã gửi.
+      return (
+        <ActionTrigger
+          icon={Undo2}
+          label={QUOTE_WITHDRAWAL_LABELS.action}
+          disabled={!!ctx.ownerBlocked}
+          title={ctx.ownerBlocked ?? undefined}
+          onClick={() => ctx.openDialog("withdraw")}
         />
       );
     case "convert":

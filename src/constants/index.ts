@@ -424,6 +424,7 @@ export {
   PRODUCT_TAXONOMY_PERMISSIONS,
   PRODUCTION_DISPATCH_PERMISSIONS,
   STOCK_SUMMARY_PERMISSIONS,
+  FREIGHT_PNL_PERMISSIONS,
 } from "./permissions";
 export {
   DELAY_ALERT_TYPES,
@@ -454,6 +455,19 @@ export {
   REPRINT_REASON_LABELS,
   SAMPLE_ROUND_RESULT_LABELS,
 } from "./labels-production";
+export {
+  PRODUCTION_MAIL_TYPES,
+  PRODUCTION_SAMPLE_API,
+  SAMPLE_LINE_STATES,
+  SAMPLE_QUEUE,
+  SAMPLE_QUEUE_STATES,
+} from "./production-samples";
+export type { SampleLineState, SampleQueueState } from "./production-samples";
+export {
+  SAMPLE_LINE_STATE_LABELS,
+  SAMPLE_QUEUE_LABELS,
+  SAMPLE_SKU_LABELS,
+} from "./labels-production-samples";
 export { SHARED_QUERY_ROOTS } from "./query-roots";
 export { ADMIN_ROUTES, APP_ROUTES, PORTAL_ROUTES, WORKSPACE_PATHS } from "./routes";
 export { STORAGE_KEYS } from "./storage-keys";
@@ -499,6 +513,9 @@ export {
   PAYMENT_TERMS,
   PRODUCTION_ORDER_TYPES,
   QUOTE_API_STATUSES,
+  QUOTE_ALREADY_ON_PLACES,
+  QUOTE_REVISION_CAUSES,
+  QUOTE_REVISION_CAUSE,
   QUOTE_STATUS_BY_API,
   QUOTE_STATUS_LABELS,
   QUOTE_FEE_KINDS,
@@ -583,6 +600,8 @@ export type {
   OrderStatusGroup,
   PaymentTerm,
   QuoteApiStatus,
+  QuoteAlreadyOnPlace,
+  QuoteRevisionCause,
   QuoteFeeKind,
   TrackingMilestoneCode,
   DeliveryOutcome,

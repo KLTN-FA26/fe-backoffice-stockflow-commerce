@@ -1,7 +1,40 @@
 /** Selector thuần của lịch sản xuất (kltn-docs 17 §4.12) — không side effect. */
 
+import {
+  ORDER_HOLD_REASON_LABELS,
+  ORDER_NEXT_STEP_STRIP_LABELS,
+  PRODUCTION_LABELS,
+} from "@/constants";
+
 import type { DelayAlertType } from "@/constants";
 import type { DelayFlag, ScheduledProductionOrder, ShortDeliveryBatch } from "./schedule-schemas";
+
+/** Live-run 03/12: BE refuses drawing a batch until Sales choose a warehouse and the order is released from hold. */
+export const isDrawableBatch = (
+  batch: Pick<ShortDeliveryBatch, "shippingWarehouseId" | "holdReason">,
+) => !!batch.shippingWarehouseId && batch.holdReason == null;
+
+/** The actionable group and waiting group share the tab's eligibility predicate. */
+export function shortBatchGroups(batches: readonly ShortDeliveryBatch[]) {
+  return [true, false].map((drawable) => ({
+    drawable,
+    batches: batches.filter((batch) => isDrawableBatch(batch) === drawable),
+  }));
+}
+
+export function batchDrawBlockReason(batch: ShortDeliveryBatch): string | null {
+  if (batch.holdReason != null) {
+    const reason = batch.holdReason;
+    const hint = PRODUCTION_LABELS.drawUp.holdHints[reason];
+    if (hint) return hint;
+    // BE `HoldReason` — mã lạ (BE thêm sau) → câu chung, không đoán
+    const label = Object.hasOwn(ORDER_HOLD_REASON_LABELS, reason)
+      ? ORDER_HOLD_REASON_LABELS[reason as keyof typeof ORDER_HOLD_REASON_LABELS]
+      : null;
+    return PRODUCTION_LABELS.drawUp.held(label);
+  }
+  return batch.shippingWarehouseId ? null : ORDER_NEXT_STEP_STRIP_LABELS.chooseWarehouse.waiting;
+}
 
 const DAY_MS = 86_400_000;
 const utc = (iso: string) =>

@@ -9981,7 +9981,9 @@ export type RoleName =
   | "Accountant"
   | "E-commerce Admin"
   | "Sales Staff"
-  | "Order Coordinator";
+  | "Order Coordinator"
+  | "Sales Manager"
+  | "Production Coordinator";
 
 export interface StaffUser {
   userId: ID;
@@ -10103,6 +10105,23 @@ export const staffUsers: StaffUser[] = [
     email: "hoa.ly@stockflow.vn",
     roles: ["Order Coordinator", "Warehouse Staff"],
     warehouseIds: ["WH-HN-01"],
+    active: true,
+  },
+  // Vòng kiểm 3 (P1): hai vai trò BE có thật chưa có tài khoản demo — quyền chép đúng seed BE (mock-role-seed-grants)
+  {
+    userId: "USER-SM-01",
+    fullName: "Ngô Thanh Bình",
+    email: "binh.ngo@stockflow.vn",
+    roles: ["Sales Manager"],
+    warehouseIds: [],
+    active: true,
+  },
+  {
+    userId: "USER-PC-01",
+    fullName: "Đặng Minh Châu",
+    email: "chau.dang@stockflow.vn",
+    roles: ["Production Coordinator"],
+    warehouseIds: [],
     active: true,
   },
 ];

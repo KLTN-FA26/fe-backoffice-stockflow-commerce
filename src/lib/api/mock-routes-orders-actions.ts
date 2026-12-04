@@ -8,6 +8,8 @@
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { mockWarehouseNames } from "./mock-display-names";
+import { batchesOf } from "./mock-order-delivery-schedule";
+import { sampleOrderOf, seedSampleOrders } from "./mock-production-sample-store";
 import { MOCK_WAREHOUSE_ID, productionCartonsOf } from "./mock-routes-goods-receipts-store";
 import {
   MOCK_CREDIT_LIMIT,
@@ -268,8 +270,30 @@ export async function mockProductionOrders(): Promise<MockProductionOrder[]> {
   return rows.filter((row): row is MockProductionOrder => row !== null);
 }
 
+/**
+ * Gieo các Đơn sản xuất cần duyệt mẫu theo SKU (`mock-production-sample-store`) từ đơn bán có dòng in — một lần, lười.
+ * Chúng không vào danh sách `GET /production-orders`; chỉ mở theo id và qua hàng chờ "Việc mẫu in".
+ */
+export async function ensureMockSampleOrders(): Promise<void> {
+  const { orders } = await import("@/lib/mock-data");
+  const seeds = await Promise.all(
+    orders.map(async (order) => {
+      const row = await productionOrderOf(order);
+      if (!row) return null;
+      return {
+        row,
+        customerId: order.customerId ? mockCustomerUuid(order.customerId) : null,
+        customerName: order.recipientName ?? null,
+        deliveryBatchId: batchesOf(order)[0]?.batchId ?? `${order.orderId}-B1`,
+      };
+    }),
+  );
+  seedSampleOrders(seeds.filter((seed) => seed !== null));
+}
+
 export async function findMockProductionOrder(id: string): Promise<MockProductionOrder | null> {
-  return (await mockProductionOrders()).find((row) => row.id === id) ?? null;
+  await ensureMockSampleOrders();
+  return sampleOrderOf(id) ?? (await mockProductionOrders()).find((row) => row.id === id) ?? null;
 }
 
 function registerProductionRoute(): void {

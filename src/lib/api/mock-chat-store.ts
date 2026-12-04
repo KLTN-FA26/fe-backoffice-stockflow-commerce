@@ -15,16 +15,17 @@ import {
   chatSeed,
   chatToday,
 } from "./mock-chat-seed";
+import { projectChatSeed } from "./mock-chat-seed-projects";
 import {
   WORKSPACE_CUSTOMER_ACCOUNTS,
   WORKSPACE_PEOPLE,
   workspaceSeed,
 } from "./mock-chat-seed-workspace";
 import { callerMayMove, workspaceFields } from "./mock-chat-workspace-store";
+import { findMockProject } from "./mock-quote-project";
 import { mockActorId } from "./mock-routes-inventory";
-import { mockGrantsOf, MOCK_USER_GRANTS } from "./mock-user-grants";
+import { MOCK_USER_GRANTS, mockGrantsOf } from "./mock-user-grants";
 
-import type { ChatConversationStatus } from "@/constants";
 import type {
   MockChatCard,
   MockChatMessage,
@@ -32,6 +33,7 @@ import type {
   MockConversation,
   MockReadMarker,
 } from "./mock-chat-seed";
+import type { ChatConversationStatus } from "@/constants";
 
 export interface ChatCaller {
   /** UUID của người gọi (như `sender_id` / `assigned_agent_id` của BE). */
@@ -54,7 +56,7 @@ function awaitingSince(seed: MockChatSeed, c: MockConversation): string | null {
   return mine.find((m) => m.senderType === "CUSTOMER" && m.seq > answered)?.sentAt ?? null;
 }
 
-/** The WF-02 seed plus the workspace seed of the chat overhaul (CHAT-HOP-DONG §4.4). */
+/** The WF-02 seed, the workspace seed of the chat overhaul (CHAT-HOP-DONG §4.4) and the project conversations. */
 function seedAll(now: number): MockChatSeed {
   const base = chatSeed(now);
   for (const c of base.conversations) {
@@ -63,12 +65,14 @@ function seedAll(now: number): MockChatSeed {
     c.awaitingReplySince ??= awaitingSince(base, c);
   }
   const extra = workspaceSeed(now);
+  // vòng kiểm 3: project conversation seed
+  const projects = projectChatSeed(now);
   return {
     ...base,
-    conversations: [...base.conversations, ...extra.conversations],
-    messages: [...base.messages, ...extra.messages],
-    contexts: [...base.contexts, ...extra.contexts],
-    markers: [...base.markers, ...extra.markers],
+    conversations: [...base.conversations, ...extra.conversations, ...projects.conversations],
+    messages: [...base.messages, ...extra.messages, ...projects.messages],
+    contexts: [...base.contexts, ...extra.contexts, ...projects.contexts],
+    markers: [...base.markers, ...extra.markers, ...projects.markers],
     customers: [...base.customers, ...extra.customers],
     documents: [...base.documents, ...extra.documents],
     installments: [...base.installments, ...extra.installments],
@@ -136,6 +140,14 @@ function approved(design: Record<string, unknown>): boolean {
  */
 function quotable(payload: Record<string, unknown>): boolean {
   if (isSet(payload.quoteId)) return false;
+  // BE: a request whose merge into a quote is still asked offers no quote (`refusal.chat.mergeAskPending`)
+  const merge = payload.merge;
+  if (
+    typeof merge === "object" &&
+    merge !== null &&
+    (merge as { state?: unknown }).state === "PENDING"
+  )
+    return false;
   if (payload.scope !== "PROJECT" || payload.status !== "OPEN") return false;
   const lines = Array.isArray(payload.lines) ? payload.lines : [];
   return (
@@ -300,6 +312,24 @@ export function conversationView(
   return {
     id: c.id,
     customerId: c.customerId,
+    project: c.projectId
+      ? { id: c.projectId, name: findMockProject(c.projectId)?.name ?? null }
+      : null,
+    latestStatus: (() => {
+      const m = messagesOf(c.id)
+        .filter((m) => m.card?.state === "OPEN")
+        .sort((a, b) => b.seq - a.seq)[0];
+      return m?.card
+        ? {
+            cardKind: m.card.kind,
+            status: m.card.payload.status ?? null,
+            number: m.card.payload.number ?? m.card.payload.quoteNumber ?? null,
+            messageId: m.id,
+            seq: m.seq,
+            sentAt: m.sentAt,
+          }
+        : null;
+    })(),
     customerName: customerName(c.customerId),
     subject: c.subject,
     status: c.status,

@@ -97,7 +97,6 @@ export type ViewerFields = Pick<
   | "canClaim"
   | "canAssign"
   | "canSnooze"
-  | "canMerge"
   | "canReopen"
   | "canTakeOver"
   | "canAskInternal"

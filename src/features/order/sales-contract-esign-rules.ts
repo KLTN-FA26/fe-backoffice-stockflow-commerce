@@ -51,3 +51,19 @@ export function contractEsignActions(
     actions.push("companySign", "upload");
   return actions;
 }
+
+const OWNER_GATED: readonly ContractEsignAction[] = ["review", "withdraw", "extend"];
+
+/**
+ * Why an e-sign button is disabled, or `null`. The sales-owner gate (BR-S12) covers the staff writes; a supplementary
+ * quote that blocks the contract (flow audit 2026-12-03 round 2, BO (b)) also blocks "Gửi duyệt điều khoản": the terms
+ * would be approved on a contract that must change once the supplement is accepted or withdrawn. UI-only; BE rechecks.
+ */
+export function contractEsignBlocker(
+  action: ContractEsignAction,
+  ownerBlocked: string | null,
+  amendmentBlocked: string | null,
+): string | null {
+  if (!OWNER_GATED.includes(action)) return null;
+  return ownerBlocked ?? (action === "review" ? amendmentBlocked : null);
+}

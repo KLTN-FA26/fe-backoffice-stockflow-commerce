@@ -4,9 +4,7 @@ import Link from "next/link";
 import { Clock, MessageSquareWarning } from "lucide-react";
 
 import {
-  ADMIN_ROUTES,
   DESIGN_QUOTE_REQUEST_LABELS as COPY,
-  DESIGN_QUOTE_REQUEST_STATUS_LABELS,
   DESIGN_STATUS_LABELS,
   DESIGN_STATUS_TONE_KEY,
 } from "@/constants";
@@ -15,12 +13,13 @@ import { formatDate, formatDateTime } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
-import { CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { waitingOf } from "../selectors";
 import { QuoteRequestActions } from "./QuoteRequestActions";
+import { RequestAddressLine } from "./request-address";
+import { RequestStatus } from "./RequestStatus";
 
 import type { DesignStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -84,41 +83,6 @@ export function ReturnReasonIcon({ reason, name }: { reason: string; name: strin
         <TooltipContent className="max-w-72">{reason}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
-  );
-}
-
-/**
- * Trạng thái yêu cầu theo `closedOutcome`: đóng vì đã có báo giá (`QUOTED`) → "Đã báo giá QT-…" dẫn tới báo giá; Sale
- * đóng (`CLOSED_BY_STAFF`) → "Đóng không báo giá" kèm lý do; trống (khách bỏ hết dòng) → "Đã đóng".
- */
-export function RequestStatus({ row }: { row: ProjectQuoteRequest }) {
-  const quoted = row.status === "CLOSED" && row.closedOutcome === "QUOTED" && row.quoteId;
-  return (
-    // Stacked, not side by side: the quote link must not run under the pinned actions column at 1366 px.
-    <span className="inline-flex flex-col items-start gap-0.5">
-      <StatusDot
-        domain="order"
-        status={row.status === "OPEN" ? "PENDING_APPROVAL" : "CLOSED"}
-        label={
-          row.status === "CLOSED" && row.closedOutcome === "CLOSED_BY_STAFF"
-            ? COPY.closedByStaff
-            : DESIGN_QUOTE_REQUEST_STATUS_LABELS[row.status]
-        }
-      />
-      {quoted && row.quoteId && (
-        <Link
-          href={ADMIN_ROUTES.quotes.detail(row.quoteId)}
-          className={`${CELL.code} hover:underline`}
-        >
-          {COPY.quotedAs} {row.quoteNumber ?? ""}
-        </Link>
-      )}
-      {row.closeReason && row.closedOutcome === "CLOSED_BY_STAFF" && (
-        <span className="text-ink-tertiary line-clamp-2 max-w-[14rem] text-xs">
-          {COPY.closeReason}: {row.closeReason}
-        </span>
-      )}
-    </span>
   );
 }
 
@@ -210,14 +174,18 @@ export function projectQuoteRequestColumns(
       sortable: true,
       compare: byText((row) => row.projectName),
       // Tên dự án dẫn tới trang chi tiết yêu cầu (bo-04).
+      // Flow audit 2026-12-03 §3: địa chỉ giao dưới tên — hai yêu cầu cùng dự án khác nhau ở địa chỉ.
       cell: (row) => (
-        <Link
-          href={viewHref(row)}
-          title={row.projectName}
-          className="text-accent-text block max-w-[14rem] truncate font-medium hover:underline"
-        >
-          {row.projectName}
-        </Link>
+        <span className="block">
+          <Link
+            href={viewHref(row)}
+            title={row.projectName}
+            className="text-accent-text block max-w-[14rem] truncate font-medium hover:underline"
+          >
+            {row.projectName}
+          </Link>
+          <RequestAddressLine row={row} />
+        </span>
       ),
     },
     {

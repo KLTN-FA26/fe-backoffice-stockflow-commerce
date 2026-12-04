@@ -52,6 +52,7 @@ export const shortDeliveryBatchDto = z.object({
   /** Vắng khi đơn Xác nhận chưa chọn kho xuất (BE bỏ trường) — dòng hiện "Chưa chọn kho xuất". */
   shippingWarehouseId: z.string().nullish(),
   shippingWarehouseCode: z.string().nullish(),
+  holdReason: z.string().nullish(),
   deliveryBatchId: z.string(),
   seq: z.number().int(),
   windowStart: z.string().nullish(),

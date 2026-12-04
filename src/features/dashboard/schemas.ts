@@ -14,11 +14,18 @@ export const listCountDto = z.array(z.unknown());
 
 /**
  * Soát luồng 03/12: `GET /orders/releasable-batches` (`total`) và `GET /production-schedule/short-batches` (`total`,
- * `awaitingShippingWarehouse`) — chỉ đọc số, không đọc dòng.
+ * `awaitingShippingWarehouse`, `onHold`). Đủ mọi items → đếm từng dòng để tránh trừ hai lần.
  */
 export const summaryCountDto = z.object({
   total: z.number().int().nonnegative(),
   awaitingShippingWarehouse: z.number().int().nonnegative().optional(),
+  onHold: z.number().int().nonnegative().optional(),
+  items: z
+    .array(
+      z.object({ shippingWarehouseId: z.string().nullish(), holdReason: z.string().nullish() }),
+    )
+    .optional(),
+  truncated: z.boolean().optional(),
 });
 
 /** Q-7 `GET /orders/delivery-failures/count` → `CountResponse`. */

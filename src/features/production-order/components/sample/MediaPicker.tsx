@@ -1,16 +1,30 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { Film, Image as ImageIcon, Paperclip, X } from "lucide-react";
+import { Paperclip } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
-import { PRODUCTION_LABELS, SAMPLE_MEDIA_ACCEPT } from "@/constants";
-import { formatDecimal } from "@/lib/format";
+import { PRODUCTION_LABELS, SAMPLE_MEDIA_ACCEPT, SAMPLE_SKU_LABELS } from "@/constants";
 
 import { sampleFileProblems } from "@/features/production-order/sample-files";
 
 import { Button } from "@/components/ui/button";
 
+import { FileSkuSelect } from "./FileSkuSelect";
+import { PickedMediaFile } from "./PickedMediaFile";
+
+import type { SampleUploadState } from "./useSampleUpload";
+import type { SkuOption } from "@/features/production-order/sample-skus";
+
 const S = PRODUCTION_LABELS.sample;
+const K = SAMPLE_SKU_LABELS;
+
+/** D137: SKU của từng tệp. Một SKU → gắn sẵn (chỉ hiện chữ); nhiều SKU → mỗi tệp một ô chọn + "gán tất cả". */
+export interface FileSkus {
+  options: readonly SkuOption[];
+  chosen: ReadonlyMap<File, string>;
+  onChoose: (file: File, lineId: string) => void;
+  onChooseAll: (lineId: string) => void;
+}
 
 /**
  * Chọn ảnh / video mẫu (nhiều tệp). Kiểm loại / dung lượng / số tệp ngay khi chọn; danh sách có nút bỏ từng tệp.
@@ -20,14 +34,20 @@ export function MediaPicker({
   files,
   onChange,
   disabled,
+  states,
+  onRetry,
+  skus,
 }: {
   files: File[];
   onChange: (files: File[]) => void;
   disabled?: boolean;
+  states?: Map<File, SampleUploadState>;
+  onRetry?: (file: File) => void;
+  skus?: FileSkus;
 }) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const problems = sampleFileProblems(files);
+  const [problems, setProblems] = useState<string[]>([]);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -46,7 +66,15 @@ export function MediaPicker({
           className="sr-only"
           disabled={disabled}
           onChange={(event) => {
-            onChange([...files, ...Array.from(event.target.files ?? [])]);
+            const next = [...files];
+            const rejected: string[] = [];
+            for (const file of Array.from(event.target.files ?? [])) {
+              const errors = sampleFileProblems([...next, file]);
+              if (errors.length) rejected.push(...errors);
+              else next.push(file);
+            }
+            setProblems(rejected);
+            onChange(next);
             event.target.value = "";
           }}
         />
@@ -61,29 +89,39 @@ export function MediaPicker({
         </Button>
       </div>
       <p className="text-ink-tertiary text-xs">{S.filesHint}</p>
+      {skus && skus.options.length > 1 && files.length > 1 && (
+        <FileSkuSelect
+          options={skus.options}
+          value={undefined}
+          onChange={skus.onChooseAll}
+          label={K.assignAll}
+          placeholder={K.assignAllPlaceholder}
+          disabled={disabled}
+        />
+      )}
       {files.length > 0 && (
         <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
           {files.map((file, index) => (
-            <li key={`${file.name}-${index}`} className="flex items-center gap-2 py-1">
-              {file.type.startsWith("video/") ? (
-                <Film className="text-ink-tertiary size-3.5" aria-hidden="true" />
-              ) : (
-                <ImageIcon className="text-ink-tertiary size-3.5" aria-hidden="true" />
-              )}
-              <span className="text-ink-primary min-w-0 flex-1 truncate">{file.name}</span>
-              <span className="text-ink-tertiary text-xs tabular-nums">
-                {formatDecimal(file.size / (1024 * 1024), 1)} MB
-              </span>
-              <button
-                type="button"
-                aria-label={S.removeFile(file.name)}
-                disabled={disabled}
-                onClick={() => onChange(files.filter((_, i) => i !== index))}
-                className="text-ink-tertiary hover:text-ink-primary focus-visible:ring-border-strong rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <X className="size-3.5" />
-              </button>
-            </li>
+            <PickedMediaFile
+              key={index}
+              file={file}
+              disabled={disabled}
+              state={states?.get(file)}
+              onRemove={() => onChange(files.filter((_, i) => i !== index))}
+              onRetry={onRetry ? () => onRetry(file) : undefined}
+              sku={
+                skus && skus.options.length > 0 ? (
+                  <FileSkuSelect
+                    options={skus.options}
+                    value={skus.chosen.get(file)}
+                    onChange={(lineId) => skus.onChoose(file, lineId)}
+                    label={PRODUCTION_LABELS.detail.lineColumns.sku}
+                    ariaLabel={K.skuField(file.name)}
+                    disabled={disabled}
+                  />
+                ) : undefined
+              }
+            />
           ))}
         </ul>
       )}

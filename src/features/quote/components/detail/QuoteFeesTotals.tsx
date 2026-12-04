@@ -2,8 +2,9 @@
 
 import { Calculator } from "lucide-react";
 
-import { QUOTE_FEE_LABELS } from "@/constants";
+import { QUOTE_FEE_KIND_LABELS } from "@/constants/labels-quote-pricing";
 import { formatMoney } from "@/lib/format/money";
+import { cartonSurchargeText } from "@/features/quote/pricing-selectors";
 import { displayTotals } from "@/features/quote/selectors";
 import { DetailSection } from "@/components/shared/DetailSection";
 
@@ -11,7 +12,10 @@ import { MONO } from "../copy";
 
 import type { Quote } from "@/features/quote/types";
 
-/** Bảng phí + tổng (chưa thuế / thuế / có thuế) — số của BE (`proposed` hoặc `accepted`). */
+/**
+ * Bảng phí + tổng (chưa thuế / thuế / có thuế) — số của BE (`proposed` hoặc `accepted`). Phụ phí theo thùng (pricing plan
+ * §4) là dòng BE tự lập, chỉ đọc: "đơn giá / thùng × số thùng — lý do" (khách đọc lý do này).
+ */
 export function QuoteFeesTotals({ quote }: { quote: Quote }) {
   const totals = displayTotals(quote);
   return (
@@ -25,8 +29,13 @@ export function QuoteFeesTotals({ quote }: { quote: Quote }) {
             {quote.fees.map((fee) => (
               <tr key={fee.id}>
                 <th scope="row" className="text-ink-secondary py-1.5 text-left font-normal">
-                  {QUOTE_FEE_LABELS[fee.kind]}
+                  {QUOTE_FEE_KIND_LABELS[fee.kind]}
                   {fee.sku && <span className={`ml-1 ${MONO}`}>{fee.sku}</span>}
+                  {cartonSurchargeText(fee) && (
+                    <span className="text-ink-tertiary block text-xs">
+                      {cartonSurchargeText(fee)}
+                    </span>
+                  )}
                 </th>
                 <td className={`py-1.5 text-right ${MONO}`}>
                   {fee.amount != null ? (

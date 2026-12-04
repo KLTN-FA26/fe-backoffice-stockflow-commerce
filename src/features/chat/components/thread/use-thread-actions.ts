@@ -19,7 +19,7 @@ import type { ChatConversation } from "../../schemas";
 
 /** The thread's dialogs; one open at a time. */
 export type ThreadDialog =
-  "transfer" | "resolve" | "askInternal" | "escalate" | "snooze" | "merge" | "attach" | null;
+  "transfer" | "resolve" | "askInternal" | "escalate" | "snooze" | "attach" | null;
 
 /**
  * The commands of the thread header and its ⋯ menu: the ones that run at once (claim, take over, wait for the

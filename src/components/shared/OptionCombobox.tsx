@@ -51,6 +51,7 @@ export function OptionCombobox({
   disabled,
   hasError,
   describedBy,
+  openOnClick,
 }: {
   id: string;
   text: OptionComboboxText;
@@ -65,6 +66,7 @@ export function OptionCombobox({
   disabled?: boolean;
   hasError?: boolean;
   describedBy?: string;
+  openOnClick?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -76,6 +78,7 @@ export function OptionCombobox({
   return (
     <InputCombobox
       id={id}
+      openOnClick={openOnClick}
       open={open}
       onOpenChange={(next) => {
         if (next) onOpen?.();

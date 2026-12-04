@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useDesignPreview } from "../../queries";
 import { DesignStatusDot, ReturnReasonIcon } from "../quote-request-columns";
+import { AlreadyOnList } from "../request-address";
 
 import type { ProjectQuoteRequestLine } from "../../types";
 
@@ -79,6 +80,7 @@ export function ProjectLineCard({
             <dd className="text-ink-primary tabular-nums">{line.cartons}</dd>
           </div>
         </dl>
+        <AlreadyOnList line={line} />
       </div>
     </article>
   );

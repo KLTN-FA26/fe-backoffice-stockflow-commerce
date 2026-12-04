@@ -679,7 +679,7 @@ export const FREIGHT_PRICE_MAX_DIGITS = 13;
  * - `waitingDangerHours`: D12.1 — the waiting badge turns danger after 24 h (or when the row is overdue, BR-09).
  * - `businessOpening`: D8 presets "tomorrow / next Monday at the opening". ASSUMPTION (CHAT-HOP-DONG D8): the BE's
  *   business hours open at 08:00 Vietnam time; the BE re-checks the window, not the hour.
- * - `questionMax` (D4, ≤2000), `answerMax` (§3.3, 1–4000), `escalationReasonMax` (D6, ≤1000), `mergeNoteMax`.
+ * - `questionMax` (D4, ≤2000), `answerMax` (§3.3, 1–4000), `escalationReasonMax` (D6, ≤1000).
  */
 export const CHAT_WORKSPACE_LIMITS = {
   snoozeMinMinutes: 5,
@@ -689,7 +689,6 @@ export const CHAT_WORKSPACE_LIMITS = {
   questionMax: 2000,
   answerMax: 4000,
   escalationReasonMax: 1000,
-  mergeNoteMax: 500,
   listPageSize: 20,
   documentLimit: 20,
 } as const;

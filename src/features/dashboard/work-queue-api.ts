@@ -36,8 +36,11 @@ export async function fetchWorkQueueCount(
   if (row.field === "total" || row.field === "drawableTotal") {
     const parsed = summaryCountDto.safeParse(data);
     if (!parsed.success) throw contractError();
-    const { total, awaitingShippingWarehouse = 0 } = parsed.data;
-    return row.field === "total" ? total : Math.max(0, total - awaitingShippingWarehouse);
+    const { total, awaitingShippingWarehouse = 0, onHold = 0, items, truncated } = parsed.data;
+    if (row.field === "total") return total;
+    if (items?.length === total && !truncated)
+      return items.filter((item) => !!item.shippingWarehouseId && item.holdReason == null).length;
+    return Math.max(0, total - awaitingShippingWarehouse - onHold);
   }
   if (row.field === "items") {
     const parsed = listCountDto.safeParse(data);

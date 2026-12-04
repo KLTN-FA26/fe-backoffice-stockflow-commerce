@@ -16,6 +16,8 @@ const SYSTEM_SEEDS: SeedRole[] = [
   { code: "INVENTORY_PLANNER", name: "Inventory Planner" },
   { code: "PROCUREMENT_STAFF", name: "Procurement Staff" },
   { code: "SALES_STAFF", name: "Sales Staff" },
+  { code: "SALES_MANAGER", name: "Sales Manager" },
+  { code: "PRODUCTION_COORDINATOR", name: "Production Coordinator" },
   { code: "ACCOUNTANT", name: "Accountant" },
 ];
 

@@ -26,6 +26,7 @@ export function VnProvinceCombobox({
   onChange,
   lazy = false,
   clearable = false,
+  openOnClick = false,
   hasError,
   describedBy,
 }: {
@@ -35,6 +36,7 @@ export function VnProvinceCombobox({
   onChange: (next: VnDivisionChoice) => void;
   lazy?: boolean;
   clearable?: boolean;
+  openOnClick?: boolean;
   hasError?: boolean;
   describedBy?: string;
 }) {
@@ -43,6 +45,7 @@ export function VnProvinceCombobox({
   const options = toVnDivisionOptions(provinces.data);
   return (
     <OptionCombobox
+      openOnClick={openOnClick}
       id={id}
       text={text}
       displayValue={value.name}

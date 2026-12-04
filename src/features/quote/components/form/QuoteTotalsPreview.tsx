@@ -5,6 +5,7 @@ import { useWatch } from "react-hook-form";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
 import { formLineAmount } from "@/features/quote/carton-price";
+import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
 import { previewTotals } from "@/features/quote/selectors";
 import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 
@@ -34,15 +35,22 @@ export function QuoteTotalsPreview({
   const [lines, plateFees] = useWatch({ control: form.control, name: ["lines", "plateFees"] });
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
   const saved = new Map(quote?.lines.map((line) => [line.sku, line]) ?? []);
+  const lineRate = (sku: string) => saved.get(sku)?.taxRate ?? bySku.get(sku)?.taxRate ?? null;
   const items: (PreviewItem | null)[] = (lines ?? []).map((line) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
-    const known = saved.get(sku);
-    const customerSku = bySku.get(sku);
-    const amount = formLineAmount(line, line.unitsPerCarton ?? known?.unitsPerCarton ?? null);
-    return amount === null
-      ? null
-      : { amount, taxRate: known?.taxRate ?? customerSku?.taxRate ?? null };
+    const units = line.unitsPerCarton ?? saved.get(sku)?.unitsPerCarton ?? null;
+    const amount = formLineAmount(line, units);
+    return amount === null ? null : { amount, taxRate: lineRate(sku) };
   });
+  // Pricing plan §4: a line's surcharge per carton is a CARTON_SURCHARGE fee at the goods line's VAT (BE `CartonSurcharge`).
+  const surcharges: PreviewItem[] = (lines ?? []).flatMap((line) => {
+    const amount = cartonSurchargeAmount(line.cartonSurchargePerCarton, line.cartons);
+    const sku = line.sku?.trim().toUpperCase() ?? "";
+    return amount !== null && sku ? [{ amount, taxRate: lineRate(sku) }] : [];
+  });
+  // Pricing plan §3: the plate fee's own rate as typed; empty → the rate the BE filled at the last save, if any.
+  const plateRate = (typed: string | undefined, sku: string) =>
+    typed && Number.isFinite(Number(typed)) ? Number(typed) : feeRate("PLATE_FEE", sku);
   const feeRate = (kind: "PLATE_FEE" | "SHIPPING_FEE", sku?: string) =>
     quote?.fees.find((fee) => fee.kind === kind && (sku === undefined || fee.sku === sku))
       ?.taxRate ?? null;
@@ -56,8 +64,9 @@ export function QuoteTotalsPreview({
   const fees: PreviewItem[] = [
     ...(plateFees ?? [])
       .filter((fee) => Number(fee.amount) > 0)
-      .map((fee) => ({ amount: Number(fee.amount), taxRate: feeRate("PLATE_FEE", fee.sku) })),
+      .map((fee) => ({ amount: Number(fee.amount), taxRate: plateRate(fee.taxRate, fee.sku) })),
     ...(shipping > 0 ? [{ amount: shipping, taxRate: feeRate("SHIPPING_FEE") }] : []),
+    ...surcharges,
   ];
   const priced = items.length > 0 && items.every((item) => item !== null);
   const known = items.filter((item): item is PreviewItem => item !== null);

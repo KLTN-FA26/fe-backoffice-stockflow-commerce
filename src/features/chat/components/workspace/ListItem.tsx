@@ -1,21 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { cn } from "cn";
 import { AlarmClock, ArrowUpCircle, AtSign, Lock } from "lucide-react";
+import Link from "next/link";
 
 import { CHAT_A11Y_LABELS } from "@/constants";
 import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
 
 import { formatDateTime } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { inboxTime, messagePreview } from "../../inbox-view";
+import { conversationProjectName, latestProjectStatus } from "../../project-selectors";
 import { isInternalNote } from "../../selectors";
 import { customerInitials, shortCustomerName, statusChip } from "../../selectors-workspace";
 import { ChatAvatar } from "../ChatAvatar";
-
 import { WaitingBadge } from "./WaitingBadge";
 
 import type { ChatConversation } from "../../schemas";
@@ -48,6 +48,7 @@ export function ListItem({
   const mine = !!last && !!meId && last.senderId === meId;
   const preview = last ? messagePreview(last) : null;
   const chip = statusChip(item, meId);
+  const latestLine = latestProjectStatus(item.latestStatus);
   return (
     <Link
       href={href}
@@ -68,7 +69,7 @@ export function ListItem({
               unread ? "font-semibold" : "font-medium",
             )}
           >
-            {shortCustomerName(item.customerName) || item.subject}
+            {conversationProjectName(item)}
             {unread && (
               <span className="sr-only">, {CHAT_A11Y_LABELS.unreadBadge(item.unread)}</span>
             )}
@@ -80,6 +81,15 @@ export function ListItem({
             {item.lastMessageAt ? inboxTime(item.lastMessageAt) : ""}
           </span>
         </div>
+        <p
+          className={cn(
+            "text-ink-tertiary mt-0.5 truncate text-xs",
+            unread ? "font-semibold" : "font-medium",
+          )}
+        >
+          {shortCustomerName(item.customerName)}
+        </p>
+        {latestLine && <p className="text-ink-secondary text-xs">{latestLine}</p>}
         <p
           className={cn(
             "mt-0.5 flex min-w-0 items-center gap-1 text-[0.8125rem]",

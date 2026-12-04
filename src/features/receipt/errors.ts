@@ -3,6 +3,7 @@
  */
 
 import { RECEIPT_ERROR_MESSAGES } from "@/constants";
+
 import { ApiError } from "@/lib/api/error";
 
 type KnownErrorCode = Exclude<keyof typeof RECEIPT_ERROR_MESSAGES, "generic">;
@@ -14,6 +15,8 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
 /** Câu tiếng Việt cho một lỗi bất kỳ khi thao tác với phiếu nhận. */
 export function receiptErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    // BE localizes production.notReceivableKey(): unopened sample, waiting sample, not sent, full or ended.
+    if (error.code === "PRODUCTION_ORDER_NOT_RECEIVABLE" && error.message) return error.message;
     if (isKnownErrorCode(error.code)) return RECEIPT_ERROR_MESSAGES[error.code];
     // BE đã dịch message sang tiếng Việt cho các lỗi chung còn lại
     if (error.message) return error.message;

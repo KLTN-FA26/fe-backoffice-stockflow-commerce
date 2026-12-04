@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { designWaitNote, offersCreateQuote, quoteRequestView } from "../selectors";
+import {
+  designWaitNote,
+  messageNotSentText,
+  offersCreateQuote,
+  quoteRequestView,
+} from "../selectors";
 
 import type { ChatCard } from "../schemas";
 
@@ -56,6 +61,12 @@ describe("legacy design quote request card (BE PR #560: quote by project only)",
     ).toBe(false);
   });
 
+  it("hides 'Lập báo giá' while the customer's merge into a quote is PENDING (pricing round 2 item 12)", () => {
+    const merging = (state: string) => offered({ scope: "PROJECT", lines: [], merge: { state } });
+    expect(offersCreateQuote(merging("PENDING"))).toBe(false);
+    expect(offersCreateQuote(merging("REJECTED"))).toBe(true);
+  });
+
   it("has no waiting note on a DESIGN card; a PROJECT card waits while a line is not approved", () => {
     expect(designWaitNote(quoteRequestView(card({ designStatus: "PENDING_REVIEW" })))).toBeNull();
     expect(
@@ -68,5 +79,20 @@ describe("legacy design quote request card (BE PR #560: quote by project only)",
         quoteRequestView(card({ scope: "PROJECT", lines: [{ designStatus: "APPROVED" }] })),
       ),
     ).toBeNull();
+  });
+});
+
+describe("messageNotSentText (BE 201 messageNotSent, pricing round 2 item 8)", () => {
+  it("NOT_ASSIGNEE names who answers; another reason says the message was not sent; none → null", () => {
+    expect(
+      messageNotSentText({ messageNotSent: "NOT_ASSIGNEE", assignedAgentName: "Lan" }),
+    ).toMatch(/do Lan phụ trách, nên tin bạn nhập chưa gửi/);
+    expect(messageNotSentText({ messageNotSent: "NOT_ASSIGNEE", assignedAgentName: null })).toMatch(
+      /do người khác phụ trách/,
+    );
+    expect(messageNotSentText({ messageNotSent: "SOMETHING", assignedAgentName: "Lan" })).toMatch(
+      /^Tin bạn nhập chưa gửi cho khách/,
+    );
+    expect(messageNotSentText({ messageNotSent: null, assignedAgentName: "Lan" })).toBeNull();
   });
 });

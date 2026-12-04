@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_SHIPPING_BUDGET_LABELS } from "@/constants/labels-quote-shipping";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
@@ -68,7 +69,7 @@ function renderBox(
   renderScreen(<Harness {...props} />, role);
   return api;
 }
-const surcharge = () => screen.getByLabelText("Phụ phí vận chuyển / thùng dòng 1");
+const surcharge = () => screen.getByLabelText("Cước xe / thùng dòng 1");
 const RUN = "Ước tính ngân sách";
 
 describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", () => {
@@ -76,7 +77,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     const api = renderBox();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    await waitFor(() => expect(surcharge()).toHaveValue("8.000"));
     expect(api.post).toHaveBeenCalledWith(BUDGET_URL, {
       quoteId: SAVED.id,
       customerId: CUSTOMER_ID,
@@ -97,12 +98,14 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     );
     expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
     expect(screen.getByText("Chưa xác định tuyến")).toBeVisible();
-    // F = 7 334 × 60 = 440 040; D = +40 (0,01%).
-    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
-      "440.040",
-    );
-    expect(screen.getByText("Chênh lệch so với ngân sách").nextSibling).toHaveTextContent(
-      "40 ₫ (0,01%)",
+    // Flow audit round 2 B3: the suggestion is the fee by distance (480 000 / 60 = 8 000), not the vehicle 7 334.
+    // F = 8 000 × 60 = 480 000; against the vehicle budget (internal) D = +40 000 (9,09%).
+    expect(
+      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
+    ).toHaveTextContent("480.000");
+    expect(screen.getByText("Phí theo khoảng cách").nextSibling).toHaveTextContent("480.000");
+    expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
+      "40.000 ₫ (9,09%)",
     );
   });
 
@@ -110,29 +113,29 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     renderBox();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    await waitFor(() => expect(surcharge()).toHaveValue("8.000"));
     await user.clear(surcharge());
     await user.type(surcharge(), "7000");
-    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
-      "420.000",
-    );
-    expect(screen.getByText("Chênh lệch so với ngân sách").nextSibling).toHaveTextContent(
+    expect(
+      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
+    ).toHaveTextContent("420.000");
+    expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
       "-20.000 ₫ (-4,55%)",
     );
     // "Dùng gợi ý" puts the suggestion back.
     await user.click(screen.getByRole("button", { name: "Dùng gợi ý" }));
-    expect(surcharge()).toHaveValue("7.334");
+    expect(surcharge()).toHaveValue("8.000");
   });
 
   it("đổi số thùng sau khi ước tính → báo ước tính đã cũ, không còn gợi ý / chênh lệch", async () => {
     renderBox();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    await waitFor(() => expect(surcharge()).toHaveValue("7.334"));
+    await waitFor(() => expect(surcharge()).toHaveValue("8.000"));
     await user.clear(screen.getByLabelText("Số thùng dòng 1"));
     await user.type(screen.getByLabelText("Số thùng dòng 1"), "80");
     expect(await screen.findByText("Dữ liệu đã đổi — ước tính lại")).toBeVisible();
-    expect(screen.queryByText("Chênh lệch so với ngân sách")).toBeNull();
+    expect(screen.queryByText("Chênh lệch so với ngân sách xe")).toBeNull();
   });
 
   it("NOT_PRICED → nói lý do, Sale nhập phụ phí tay; phí vẫn tính", async () => {
@@ -144,10 +147,12 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     ).toBeVisible();
     expect(surcharge()).toHaveValue("");
     await user.type(surcharge(), "5000");
-    expect(screen.getByText("Phí vận chuyển = Σ phụ phí × thùng").nextSibling).toHaveTextContent(
-      "300.000",
-    );
-    expect(screen.getByText("Ngân sách").nextSibling).toHaveTextContent("chưa có ngân sách");
+    expect(
+      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
+    ).toHaveTextContent("300.000");
+    expect(
+      screen.getByText("Ngân sách xe (nội bộ, chỉ tính lãi / lỗ)").nextSibling,
+    ).toHaveTextContent("chưa có ngân sách");
   });
 
   it("review fix 2026-12-01: tuyến UNKNOWN và đợt TOO_MANY_COMPOSITIONS có câu riêng", async () => {
@@ -189,14 +194,15 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
 });
 
 describe("Gating ước tính (sales-quote-shipping-estimates:CREATE) — phụ phí vẫn nhập được", () => {
-  it("vai không có mã CREATE: không nút ước tính, không gọi /budget; ô phụ phí vẫn có", async () => {
+  it("vai không có mã CREATE: nút ước tính khoá kèm lý do (vòng kiểm 3, S2), không gọi /budget; ô phụ phí vẫn có", async () => {
     const api = mockApi("ORDER_COORDINATOR");
     renderScreen(<Harness />, "ORDER_COORDINATOR");
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith("/identity/me/permissions", expect.anything()),
     );
     expect(surcharge()).toBeVisible();
-    expect(screen.queryByRole("button", { name: RUN })).toBeNull();
+    expect(await screen.findByText(QUOTE_SHIPPING_BUDGET_LABELS.noPermission)).toBeVisible();
+    expect(screen.getByRole("button", { name: RUN })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 });

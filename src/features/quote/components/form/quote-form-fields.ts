@@ -13,11 +13,15 @@ export function toFormPath(field: string): string {
 
 /**
  * A BE field of the body → the form's: `fees[i]` are the plate fees in order (form-body.ts; no shipping fee is sent any
- * more, VC-1); `batches[k]` is a batch left empty (§1.2 rule 3) — shown on the batch count, as the form shows it.
+ * more, VC-1); `batches[k]` is a batch left empty (§1.2 rule 3) — shown on the batch count, as the form shows it;
+ * `lines[i].amendsOrderLineId` (a supplement line) — on the line's SKU.
  */
 export function bodyFieldPath(field: string): string | null {
   const fee = /^fees\[(\d+)\]/.exec(field);
   if (fee) return `plateFees.${fee[1]}.amount`;
+  // Flow audit 2026-12-03 §6: `QUOTE_SUPPLEMENT_LINE_INVALID` nêu dòng đơn mà dòng trỏ tới — hiện ở ô SKU của dòng.
+  const amends = /^lines\[(\d+)\]\.amendsOrderLineId$/.exec(field);
+  if (amends) return `lines.${amends[1]}.sku`;
   return /^batches\[\d+\]$/.test(field) ? "plannedDeliveryBatches" : null;
 }
 
@@ -28,4 +32,7 @@ export const FIELD_BY_CODE: Readonly<Record<string, Path<QuoteFormValues>>> = {
   QUOTE_DELIVERY_ADDRESS_INCOMPLETE: "deliveryAddressId",
   WAREHOUSE_NOT_FOUND: "originWarehouseId",
   QUOTE_ORIGIN_WAREHOUSE_INACTIVE: "originWarehouseId",
+  // Flow audit 2026-12-03 §2: báo giá mới phải có dự án; dự án đã gắn thì cố định.
+  QUOTE_PROJECT_REQUIRED: "projectId",
+  QUOTE_PROJECT_FIXED: "projectId",
 };

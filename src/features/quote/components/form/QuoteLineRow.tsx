@@ -1,44 +1,34 @@
 "use client";
 
-import { useEffect } from "react";
-import { Controller, useWatch } from "react-hook-form";
 import { Trash2 } from "lucide-react";
+import { Controller } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
-import { formLineAmount, formLineVerdict } from "@/features/quote/carton-price";
-import { FORM_INPUT_CLASS, fieldA11y } from "@/components/shared/FormField";
+import { fieldA11y, FORM_INPUT_CLASS } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { CartonPriceCell } from "./CartonPriceCell";
-import { LinePriceVerdictChip } from "./LinePriceVerdict";
+import { LinePriceReference } from "./LinePriceReference";
+import { QuoteLineUnits } from "./QuoteLineUnits";
 import { QuoteSkuField } from "./QuoteSkuField";
 import { useLinePriceSuggestion } from "./useLinePriceSuggestion";
+import { useQuoteLineState } from "./useQuoteLineState";
 
-import type { UseFormReturn } from "react-hook-form";
 import type { CustomerSku, QuoteFormValues } from "@/features/quote/types";
+import type { ReactNode } from "react";
+import type { UseFormReturn } from "react-hook-form";
 
 const L = QUOTE_FORM_LABELS.lines;
 const NUM = "tabular-nums font-[family-name:var(--font-mono)]";
 const LINE_CELL = "px-3 py-2.5 align-top";
 
 /**
- * Một hàng của bảng dòng hàng (GIAO-DIEN §1.2): SKU · thùng · cái (tự tính) · giá / thùng · kiểm giá · thành tiền · xoá.
- * `unitsPerCarton`: số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4) — form giữ nó để báo ngay giá không
- * chia hết (F3).
+ * Một hàng của bảng dòng hàng (GIAO-DIEN §1.2): SKU · thùng · cái · giá / thùng · kiểm giá · thành tiền · xoá. `unitsPerCarton`:
+ * số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4) — để báo ngay giá không chia hết (F3).
  */
-export function QuoteLineRow({
-  form,
-  index,
-  customerId,
-  skus,
-  unitsPerCarton,
-  skuLocked,
-  canRemove,
-  onRemove,
-  thresholdPercent,
-}: {
+interface QuoteLineRowProps {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
   customerId: string;
@@ -49,37 +39,37 @@ export function QuoteLineRow({
   canRemove: boolean;
   onRemove: () => void;
   thresholdPercent: number;
-}) {
-  const { register, control, formState, setValue, getValues } = form;
+  /** Ô đầu dòng thay số thứ tự (báo giá bổ sung: vai trò của dòng, flow audit 2026-12-03 §6.3). */
+  lead?: ReactNode;
+}
+
+export function QuoteLineRow({
+  form,
+  index,
+  customerId,
+  skus,
+  unitsPerCarton,
+  skuLocked,
+  canRemove,
+  onRemove,
+  lead,
+}: QuoteLineRowProps) {
+  const { register, formState, control } = form;
   const errors = formState.errors.lines?.[index];
-  const line = useWatch({ control, name: `lines.${index}` });
-  const allLines = useWatch({ control, name: "lines" });
-  const sku = line?.sku ?? "";
-  const takenElsewhere = new Set(
-    (allLines ?? []).filter((_, other) => other !== index).map((item) => item.sku),
+  const { line, sku, takenElsewhere, units, amount } = useQuoteLineState(
+    form,
+    index,
+    skus,
+    skuLocked,
+    unitsPerCarton,
   );
-  // R6: khách chỉ có một SKU báo giá được → chọn sẵn, không bắt chọn.
-  const onlySku = skus.length === 1 ? (skus[0]?.sku ?? "") : "";
-  useEffect(() => {
-    if (onlySku && !sku && !skuLocked) setValue(`lines.${index}.sku`, onlySku);
-  }, [onlySku, sku, skuLocked, index, setValue]);
-  // F3: cái / thùng vào form để zod báo ngay giá không chia hết; không làm form "đã sửa".
-  useEffect(() => {
-    if (getValues(`lines.${index}.unitsPerCarton`) !== unitsPerCarton)
-      setValue(`lines.${index}.unitsPerCarton`, unitsPerCarton);
-  }, [unitsPerCarton, index, getValues, setValue]);
   const price = useLinePriceSuggestion(customerId, sku, skus);
-  const cartons = Number(line?.cartons);
-  const units = unitsPerCarton && cartons > 0 ? cartons * unitsPerCarton : null;
-  const amount = line ? formLineAmount(line, unitsPerCarton) : null;
-  const verdict =
-    sku && line ? formLineVerdict(line, unitsPerCarton, price.references, thresholdPercent) : null;
   const prefix = `line-${index}`;
   const cartonsError = errors?.cartons?.message;
 
   return (
     <tr>
-      <td className={`${LINE_CELL} text-ink-secondary ${NUM}`}>{index + 1}</td>
+      <td className={`${LINE_CELL} text-ink-secondary ${NUM}`}>{lead ?? index + 1}</td>
       <td className={`${LINE_CELL} min-w-56`}>
         <Controller
           control={control}
@@ -121,22 +111,18 @@ export function QuoteLineRow({
         )}
       </td>
       <td className={`${LINE_CELL} text-ink-primary pt-4 text-right ${NUM}`}>
-        {units !== null ? (
-          units.toLocaleString("vi-VN")
-        ) : (
-          <span className="text-ink-tertiary">—</span>
-        )}
-        {unitsPerCarton && (
-          <span className="text-ink-secondary block text-xs font-normal">
-            {unitsPerCarton.toLocaleString("vi-VN")}/thùng
-          </span>
-        )}
+        <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
       </td>
       <td className={`${LINE_CELL} w-56`}>
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} price={price} />
       </td>
       <td className={`${LINE_CELL} pt-4`}>
-        {verdict && <LinePriceVerdictChip verdict={verdict} />}
+        <LinePriceReference
+          customerId={customerId}
+          sku={sku}
+          cartons={String(line?.cartons ?? "")}
+          cartonPrice={String(line?.cartonPrice ?? "")}
+        />
       </td>
       <td className={`${LINE_CELL} text-ink-primary pt-4 text-right font-semibold ${NUM}`}>
         {amount !== null ? (

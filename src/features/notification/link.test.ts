@@ -22,7 +22,7 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
       "/invoicing/einvoices?orderId=0e380000-0000-4000-8000-000000000201",
       "/admin/invoicing/einvoices?orderId=0e380000-0000-4000-8000-000000000201",
     ],
-    ["/production/orders/p-1", "/admin/production/orders/p-1"],
+    ["/production/orders/p-1", ADMIN_ROUTES.productionOrders.detail("p-1")],
     // Soát luồng L5: "Đợt … thiếu … thùng" (BE `BatchStockNotices`) mở hộp Lập của đợt trên trang Đơn sản xuất
     [
       "/production/schedule?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1",

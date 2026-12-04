@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
 import { NAV_GROUPS, navItemVisibility, resolveNav } from "./BackofficeShell";
 import { matchingWorkProfiles, WORK_PROFILES } from "./work-profiles";
 
-import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { NavGroup } from "./BackofficeShell";
 import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
 
 const GRANTS_20261129: Record<"sale" | "salesManager" | "accountant", readonly PermissionCode[]> = {
   sale: [
@@ -350,14 +350,27 @@ const layout = (groups: readonly NavGroup[]) =>
  * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
  */
 const GRANTS: typeof GRANTS_20261129 = {
-  sale: [...GRANTS_20261129.sale, "sales-freight-budget-settings:READ"],
+  sale: [
+    ...GRANTS_20261129.sale,
+    "sales-freight-budget-settings:READ",
+    "sales-pricing-settings:READ",
+  ],
   salesManager: [
     ...GRANTS_20261129.salesManager,
     "fulfillment-consolidation-settings:READ",
     "sales-freight-budget-settings:READ",
+    "sales-pricing-settings:READ",
+    "sales-pricing-settings:UPDATE",
     "sales-freight-budget-settings:UPDATE",
+    // V20270204000130 (VC-15, quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin; Sale không có
+    "reporting-freight-pnl:VIEW_PAGE",
+    "reporting-freight-pnl:READ",
   ],
-  accountant: [...GRANTS_20261129.accountant],
+  accountant: [
+    ...GRANTS_20261129.accountant,
+    "reporting-freight-pnl:VIEW_PAGE",
+    "reporting-freight-pnl:READ",
+  ],
 };
 
 describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () => {
@@ -413,6 +426,8 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
           "freight-settings:Tham số vận chuyển",
+
+          "pricing-settings:Cài đặt giá",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -461,9 +476,18 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "freight-settings:Tham số vận chuyển",
+
+          "pricing-settings:Cài đặt giá",
         ],
       ],
-      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất–nhập–tồn"]],
+      [
+        "Báo cáo & đối chiếu",
+        [
+          "receivables:Công nợ phải thu",
+          "stock-summary:Xuất–nhập–tồn",
+          "freight-pnl:Lãi / lỗ vận chuyển",
+        ],
+      ],
       [
         "Tra cứu ít dùng",
         [
@@ -512,7 +536,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Chứng từ kho",
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
-      ["Báo cáo", ["stock-summary:Xuất–nhập–tồn"]],
+      ["Báo cáo", ["stock-summary:Xuất–nhập–tồn", "freight-pnl:Lãi / lỗ vận chuyển"]],
     ]);
   });
 });

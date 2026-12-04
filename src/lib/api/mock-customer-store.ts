@@ -5,7 +5,7 @@
  * Tìm / sắp / phân trang theo BE `CustomerSearchRepository.search` + `SortWhitelist` + `Pages`.
  */
 
-import { wf02MockCustomer } from "./mock-quote-seed";
+import { WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID, wf02MockCustomer } from "./mock-quote-seed";
 
 /** BE `CustomerStatus`. */
 export const MOCK_CUSTOMER_STATUSES = [
@@ -96,6 +96,17 @@ export function allMockCustomers(): readonly MockCustomer[] {
 /** Khách vừa tạo qua `POST /customers` (mock) — vào cuối danh sách, như một dòng mới của BE. */
 export function addMockCustomer(customer: MockCustomer): void {
   customers = [...allMockCustomers(), customer];
+}
+
+/**
+ * Mọi khách `GET /customers` tìm được: 45 khách của danh sách và hai khách của seed demo WF-02 (BE có họ trong cùng bảng),
+ * để ô chọn khách của báo giá tìm ra "Trà Sữa Mây" (vòng kiểm 3 UX, S5).
+ */
+export function searchableMockCustomers(): readonly MockCustomer[] {
+  const wf02 = [WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID]
+    .map((id) => wf02MockCustomer(id))
+    .filter((c): c is MockCustomer => c !== null);
+  return [...allMockCustomers(), ...wf02];
 }
 
 /**

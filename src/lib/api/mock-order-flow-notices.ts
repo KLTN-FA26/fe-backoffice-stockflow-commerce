@@ -13,6 +13,7 @@ import {
 } from "@/constants/permissions";
 import { ADMIN_ROUTES } from "@/constants/routes";
 
+import { finalRoundNotices } from "./mock-final-round-notices";
 import { allFlowOrders, mockReleaseReadiness, mockShortBatches } from "./mock-order-flow";
 import { chosenShippingOf } from "./mock-order-shipping-warehouse";
 import { backendStatus } from "./mock-routes-orders-store";
@@ -61,7 +62,7 @@ function notice(
 export async function currentFlowNotices(recipientId: string): Promise<MockFlowNotice[]> {
   const orders = await allFlowOrders(backendStatus);
   const sales = ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update;
-  const out: MockFlowNotice[] = [];
+  const out: MockFlowNotice[] = finalRoundNotices(recipientId, notice);
   for (const order of orders) {
     // L4: SALES_FOLLOW_UP "Đơn {số} đã xác nhận — chọn kho xuất"
     if (order.status === "CONFIRMED" && !chosenShippingOf(order.orderId))

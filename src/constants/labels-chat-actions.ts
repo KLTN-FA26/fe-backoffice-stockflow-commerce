@@ -74,26 +74,6 @@ export const CHAT_SNOOZE_LABELS = {
   undone: "Đã bỏ hẹn nhắc.",
 } as const;
 
-/** D7 merge dialog. */
-export const CHAT_MERGE_LABELS = {
-  title: "Gộp hội thoại",
-  description: "Gộp hội thoại này vào một hội thoại khác còn mở của cùng khách.",
-  target: "Gộp vào",
-  oldest: "Cũ nhất",
-  none: "Khách không có hội thoại nào khác còn mở để gộp vào.",
-  consequencesTitle: "Khi gộp",
-  consequences: [
-    "Hội thoại này đóng hẳn; khách được chuyển sang hội thoại đích.",
-    "Thẻ còn mở, chứng từ và câu hỏi nội bộ chuyển sang hội thoại đích.",
-    "Tin nhắn ở lại đây và đọc được từ hội thoại đích.",
-    "Không hoàn tác được.",
-  ],
-  note: "Ghi chú (không bắt buộc)",
-  submit: "Gộp hội thoại",
-  done: "Đã gộp hội thoại.",
-  candidateMeta: (status: string, date: string) => `${status} · mở ${date}`,
-} as const;
-
 /** D9 Sales reopen. */
 export const CHAT_REOPEN_LABELS = {
   done: "Đã mở lại hội thoại.",
@@ -236,6 +216,32 @@ export const CHAT_PRODUCTION_CARD_LABELS = {
   expected: (date: string) => `Dự kiến xong ${date}`,
   progress: "Tiến độ in",
   open: "Mở đơn",
+} as const;
+
+/** `SAMPLE_APPROVAL`: the round and the customer's answer per SKU (D137). */
+export const CHAT_SAMPLE_CARD_LABELS = {
+  round: (roundNo: number, code: string | null) =>
+    `Mẫu in vòng ${roundNo}${code ? ` · ${code}` : ""}`,
+  skus: "SKU của vòng mẫu",
+  answers: {
+    APPROVED: "Đã duyệt",
+    REPRINT_REQUESTED: "Yêu cầu in lại",
+  } as Readonly<Record<string, string>>,
+  waiting: "Chờ khách trả lời",
+  note: (note: string) => `Ghi chú: ${note}`,
+  open: "Mở đơn",
+} as const;
+
+/**
+ * Staff opening a conversation (BE `StaffChatService.open`): the customer already had one open, someone else answers it,
+ * so the message typed was NOT posted (`messageNotSent = NOT_ASSIGNEE`) — the screen says so and what to do instead.
+ */
+export const CHAT_OPEN_LABELS = {
+  notSentTitle: "Tin nhắn chưa được gửi",
+  notSentNotAssignee: (assignee: string | null) =>
+    `Khách đã có hội thoại đang mở${assignee ? ` do ${assignee} phụ trách` : " do người khác phụ trách"}, nên tin bạn nhập chưa gửi cho khách. Đã mở hội thoại đó: nhờ người phụ trách trả lời, hỏi nội bộ, hoặc tiếp quản nếu bạn là giám sát.`,
+  notSentOther:
+    "Tin bạn nhập chưa gửi cho khách. Đã mở hội thoại sẵn có: gửi lại từ khung soạn tin nếu bạn được trả lời.",
 } as const;
 
 /** §3.5: the eight new error codes (BE messages are Vietnamese already; these are the fallbacks). */

@@ -6,19 +6,21 @@
 
 import { registerMockRoute } from "./mock-adapter";
 import { postCsatCard } from "./mock-chat-cards";
+import { registerChatExtraRoutes } from "./mock-chat-extras";
 import {
   acceptAgentMessage,
+  answersError,
   chatError,
   clampSize,
   findConversation,
   guard,
-  answersError,
   isError,
   pageIndex,
   READ,
   REFUSAL,
   UPDATE,
 } from "./mock-chat-http";
+import { askInternal, registerChatRequestRoutes } from "./mock-chat-requests";
 import { CHAT_COMPANY_BANK } from "./mock-chat-seed";
 import {
   advanceMarker,
@@ -35,8 +37,7 @@ import {
   postMessage,
   unreadOf,
 } from "./mock-chat-store";
-import { registerChatExtraRoutes } from "./mock-chat-extras";
-import { askInternal, registerChatRequestRoutes } from "./mock-chat-requests";
+import { registerChatToolRoutes } from "./mock-chat-tools";
 import { registerChatWorkspaceRoutes } from "./mock-chat-workspace-routes";
 import {
   clearSnooze,
@@ -49,16 +50,16 @@ import {
   waitingOf,
   withdrawOpenRequests,
 } from "./mock-chat-workspace-store";
+import { bodyOf, ok, pageOf, queryOf, text } from "./mock-route-utils";
+import { registerChatProjectMockRoutes } from "./mock-routes-chat-projects";
 import { activeCoverOf } from "./mock-routes-sales-work";
 import { salesOwnerStore } from "./mock-sales-owner-store";
-import { registerChatToolRoutes } from "./mock-chat-tools";
-import { bodyOf, ok, pageOf, queryOf, text } from "./mock-route-utils";
 
-import type { AxiosRequestConfig } from "axios";
-import type { ChatConversationStatus } from "@/constants";
 import type { MockChatMessage, MockConversation } from "./mock-chat-seed";
 import type { ChatCaller } from "./mock-chat-store";
 import type { MockResponseShape } from "./mock-route-utils";
+import type { ChatConversationStatus } from "@/constants";
+import type { AxiosRequestConfig } from "axios";
 
 const CONV = "/chat/conversations/:id";
 const TEXT_MAX = 4000;
@@ -529,6 +530,7 @@ export function registerChatMockRoutes(): void {
   registerMockRoute("POST", `${CONV}/status`, changeStatus);
   registerChatToolRoutes();
   registerChatExtraRoutes();
+  registerChatProjectMockRoutes();
   registerChatWorkspaceRoutes();
   registerChatRequestRoutes();
 }

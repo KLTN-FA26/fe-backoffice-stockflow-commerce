@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { toQuoteFormValues } from "@/features/quote/form-body";
+import { lineSuggestion } from "@/features/quote/pricing-selectors";
 import {
   budgetBlockerMessage,
   budgetRequest,
   budgetRequestKey,
+  isBandFieldError,
 } from "@/features/quote/shipping-budget-request";
 import { useEstimateShippingBudget } from "@/features/quote/shipping-estimate-queries";
 
@@ -21,7 +23,11 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  * the readiness list of the summary panel:
  * - the request for the form as it stands, what keeps it off, and whether the last result still describes the form
  *   (the same lines, batches, address, warehouse — surcharges, prices and validity do not move the trucks);
- * - a run prefills the surcharges still empty with the suggestion (VC-3); "Dùng gợi ý" overwrites them all;
+ * - a run prefills the surcharges still empty with the suggestion (VC-3); "Dùng gợi ý" overwrites them all. The
+ *   suggestion is the line's `suggestedSurchargePerCarton` — the shipping fee by DISTANCE shared per carton (pricing
+ *   round 2 item 4) — never `budgetSurchargePerCarton` (the vehicle budget's share, profit / loss only);
+ * - with no road km, Sales may pick a distance band by hand: the run is made again with `distanceBandCode` (kept for the
+ *   next runs, not part of what the offer is — the trucks do not move);
  * - `estimateReady`: a send will find an estimate matching the offer — a current run (one made before the quote existed
  *   is stored on it by `storeFor` at the save), or the quote's saved estimate when the form still holds what was saved.
  */
@@ -52,6 +58,9 @@ export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quo
   const key = budgetRequestKey(request.input);
   const estimate = useEstimateShippingBudget();
   const [ranKey, setRanKey] = useState<string | null>(null);
+  const [bandCode, setBandCode] = useState<string | null>(null);
+  const withBand = (band: string | null) =>
+    request.input && band ? { ...request.input, distanceBandCode: band } : request.input;
   const result = estimate.isPending ? null : (estimate.data ?? null);
   const current = result !== null && ranKey === key;
   const savedKey = quote
@@ -61,9 +70,8 @@ export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quo
 
   /** Puts each line's suggestion into its surcharge; `onlyEmpty` keeps what Sales already typed. */
   const fillSuggestions = (budget: QuoteShippingBudget, onlyEmpty: boolean) => {
-    const bySku = new Map(budget.lines.map((line) => [line.sku, line.suggestedSurchargePerCarton]));
     form.getValues("lines").forEach((line, index) => {
-      const suggested = bySku.get(line.sku.trim().toUpperCase());
+      const suggested = lineSuggestion(budget, line.sku);
       if (suggested == null) return;
       if (onlyEmpty && (line.shippingSurchargePerCarton ?? "") !== "") return;
       form.setValue(`lines.${index}.shippingSurchargePerCarton`, String(suggested), DIRTY);
@@ -75,27 +83,47 @@ export function useQuoteShippingBudget(form: UseFormReturn<QuoteFormValues>, quo
    * changed form keeps the "estimate again" prompt instead. Failure is quiet: the detail card offers the run.
    */
   const storeFor = async (quoteId: string) => {
-    if (!result || !current || !request.input || result.quoteId === quoteId) return;
-    await estimate.mutateAsync({ ...request.input, quoteId }).catch(() => undefined);
+    const input = withBand(bandCode);
+    if (!result || !current || !input || result.quoteId === quoteId) return;
+    await estimate.mutateAsync({ ...input, quoteId }).catch(() => undefined);
   };
-  const run = () => {
-    if (!request.input) return;
+  const run = (band: string | null = bandCode) => {
+    const input = withBand(band);
+    if (!input) return;
     setRanKey(key);
-    estimate.mutate(request.input, { onSuccess: (budget) => fillSuggestions(budget, true) });
+    setBandCode(band);
+    estimate.mutate(input, {
+      onSuccess: (budget) => fillSuggestions(budget, true),
+      // Any 400 on the hand band (a road km now, the band needs one, or it left the policy): forget it, the next run
+      // asks the km.
+      onError: (error) => {
+        if (isBandFieldError(error)) setBandCode(null);
+      },
+    });
   };
 
   return {
     request,
     blocker: budgetBlockerMessage(request),
-    run,
+    run: () => run(),
+    /** The band picked by hand (no road km), or null. */
+    bandCode,
+    chooseBand: (band: string) => run(band),
     storeFor,
     pending: estimate.isPending,
     error: estimate.isError ? estimate.error : null,
     result,
     current,
     /** The quote's saved estimate no longer matches the saved offer (shown until a run replaces it). */
-    savedStale: !!quote?.freight && !quote.freight.matchesOffer && result === null,
-    estimateReady: current || (savedMatches && result === null),
+    savedStale: !!quote?.freight && !savedMatches && result === null,
+    // BE nhận mọi ước tính đã lưu có cùng dấu vân tay: form trở về đúng báo giá đã lưu (ước tính khớp) thì vẫn gửi được,
+    // dù vừa chạy thử một ước tính cho số liệu khác.
+    estimateReady: current || savedMatches,
+    /**
+     * Pricing round 2 item 5: the current run names SKUs without carton measures (status INCOMPLETE) — the send waits
+     * until they are measured and the estimate is run again. ASSUMPTION: the BE send does not refuse this itself.
+     */
+    unmeasuredSkus: current ? (result?.distanceShippingFee?.unmeasuredSkus ?? []) : [],
     applySuggestions: () => {
       if (result) fillSuggestions(result, false);
     },

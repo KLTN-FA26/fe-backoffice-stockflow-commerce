@@ -6,7 +6,8 @@ import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { todayVn } from "@/features/quote/form-schemas";
-import { displayTotals, isExpired } from "@/features/quote/selectors";
+import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
+import { displayedPriceCheck, displayTotals, isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
 import { MONO } from "../copy";
@@ -25,11 +26,11 @@ function Fact({ label, children }: { label?: string; children: ReactNode }) {
   );
 }
 
-/** Kiểm giá của bản đang xem: lần gửi duyệt của bản này, không có thì kiểm tra lúc này của nháp (14 BR-10). */
-function priceVerdict(quote: Quote): "ok" | "needsApproval" | null {
-  const review = quote.priceReview?.revision === quote.revision ? quote.priceReview : null;
-  const lines = review?.lines ?? quote.priceCheck?.lines;
-  if (!lines?.length) return null;
+/** Kiểm giá của bản đang xem (`displayedPriceCheck`): đã duyệt, cần duyệt, đạt, hoặc không có gì để báo. */
+function priceVerdict(quote: Quote): "approved" | "ok" | "needsApproval" | null {
+  const { approved, lines } = displayedPriceCheck(quote);
+  if (approved) return "approved";
+  if (!lines.length) return null;
   return lines.some((line) => line.needsApproval) ? "needsApproval" : "ok";
 }
 
@@ -71,7 +72,13 @@ export function QuoteHeaderFacts({ quote }: { quote: Quote }) {
       </Fact>
       {verdict && (
         <Fact label="Giá">
-          <LinePriceVerdictChip verdict={verdict} />
+          {verdict === "approved" ? (
+            <span className="text-positive-ink text-xs font-medium">
+              {QUOTE_PRICE_REVIEW_LABELS.section.approved}
+            </span>
+          ) : (
+            <LinePriceVerdictChip verdict={verdict} />
+          )}
         </Fact>
       )}
     </span>

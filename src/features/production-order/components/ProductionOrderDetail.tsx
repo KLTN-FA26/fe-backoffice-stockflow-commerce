@@ -2,17 +2,18 @@
 
 import { PRODUCTION_LABELS, PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
 import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
-import { useAuthStore } from "@/lib/auth/auth-store";
+
 import { usePermissionChecker } from "@/lib/auth";
+import { useAuthStore } from "@/lib/auth/auth-store";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { productionOrderActions } from "@/features/production-order/lifecycle";
+import { mailCanResend, mailFailureNotices } from "@/features/production-order/mail-selectors";
 import {
   useProductionOrder,
   useProductionOrderDispatch,
 } from "@/features/production-order/queries";
-import { latestMailFailed } from "@/features/production-order/selectors";
 
 import { DelayAlertsPanel } from "@/components/backoffice/DelayAlertsPanel";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
@@ -73,6 +74,8 @@ function DetailContent({ id }: { id: string }) {
     );
 
   const actions = productionOrderActions(order, { can }, dispatch.data?.channel);
+  const mailFailures = mailFailureNotices(dispatch.data, order.status);
+  const canResend = actions.resend && mailCanResend(dispatch.data);
   return (
     // Object page ERP (backoffice-erp-ui B10–B12): header đối tượng (mã, trạng thái, nút chính + "⋯") → cảnh báo → khung
     // hồ sơ (vòng đời + thông số) → dòng sản xuất hiện thẳng → tab nhóm ít dùng.
@@ -82,14 +85,16 @@ function DetailContent({ id }: { id: string }) {
         name={order.code}
         status={<ProductionStatusDot status={order.status} />}
         statusInline
-        actions={<ActionsCard order={order} actions={actions} />}
+        actions={<ActionsCard order={order} actions={{ ...actions, resend: canResend }} />}
       />
       <div className="mb-5 space-y-3 empty:hidden">
         <DelayAlertsPanel salesOrderId={order.salesOrderId} productionOrderId={order.id} />
         <CapacityWarning order={order} />
-        {latestMailFailed(dispatch.data) && (
-          <Alert tone="warning">{PRODUCTION_LABELS.dispatch.mailFailed}</Alert>
-        )}
+        {mailFailures.map((notice) => (
+          <Alert key={notice.text} tone={notice.tone}>
+            {notice.text}
+          </Alert>
+        ))}
         {actions.startBlockedBySample && (
           <Alert tone="info">{PRODUCTION_LABELS.actions.sampleBlocksStart}</Alert>
         )}
@@ -98,7 +103,7 @@ function DetailContent({ id }: { id: string }) {
       <div className="mb-6">
         <LinesCard order={order} />
       </div>
-      <DetailTabs order={order} me={me} dispatch={dispatch.data} canResend={actions.resend} />
+      <DetailTabs order={order} me={me} dispatch={dispatch.data} canResend={canResend} />
     </>
   );
 }

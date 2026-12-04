@@ -1,76 +1,61 @@
 "use client";
 
-import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
-import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
-import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
-import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
-import { NAV_ITEM_LABELS } from "@/constants/labels-nav";
-import {
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  CONSOLIDATION_SETTING_PERMISSIONS,
-  EINVOICE_SCOPE_PERMISSIONS,
-  LOT_TRACE_PERMISSIONS,
-  PAYMENT_SCHEDULE_PERMISSIONS,
-  PRODUCT_TAXONOMY_PERMISSIONS,
-  SALES_CONTRACT_PERMISSIONS,
-  STOCK_SUMMARY_PERMISSIONS,
-} from "@/constants/permissions";
-
 import {
   Activity,
   ArrowLeftRight,
+  BadgeDollarSign,
   Ban,
   Banknote,
-  Building2,
   Boxes,
+  Building2,
   CalendarCheck,
   CalendarClock,
+  Camera,
+  ChartColumn,
   ClipboardCheck,
   ClipboardList,
   Factory,
   FileInput,
-  FileSpreadsheet,
   FileSignature,
-  ChartColumn,
-  MessageSquareText,
-  MessageCircleQuestion,
-  MessagesSquare,
+  FileSpreadsheet,
   FileText,
   FlaskConical,
-  Gauge,
   FolderTree,
+  Gauge,
+  HandCoins,
+  Handshake,
   History as HistoryIcon,
   Landmark,
-  BadgeDollarSign,
-  HandCoins,
   LayoutDashboard,
   ListChecks,
   Map as MapIcon,
   MapPin,
+  MessageCircleQuestion,
+  MessageSquareText,
+  MessagesSquare,
   Package,
   PackageOpen,
   PackagePlus,
+  PackageX,
   Palette,
-  Handshake,
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
   ReceiptText,
-  Settings2,
-  ShieldCheck,
-  ShieldAlert,
-  UserCog,
-  Settings,
-  TableProperties,
-  PackageX,
   ScanBarcode,
+  Settings,
+  Settings2,
+  ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
+  TableProperties,
   Tag,
   Tags,
   ThumbsDown,
   Truck,
   TruckElectric,
   Undo2,
+  UserCog,
   UserPlus,
   UserRoundSearch,
   UsersRound,
@@ -88,14 +73,16 @@ import {
   CANCELLATION_REQUEST_LABELS,
   CANCELLATION_REQUEST_PERMISSIONS,
   CARTON_LIST_LABELS,
-  CUSTOMER_PERMISSIONS,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
+  CHAT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  CUSTOMER_PRICE_UI_LABELS,
+  DELIVERY_FAILURE_LABELS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
-  CUSTOMER_PRICE_UI_LABELS,
-  DELIVERY_FAILURE_LABELS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
@@ -105,11 +92,14 @@ import {
   LOAD_PLAN_PRINT_LABELS,
   NAV_GROUP_LABELS,
   ORDER_PERMISSIONS,
+  PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
+  PRODUCTION_LABELS,
+  PRODUCTION_ORDER_PERMISSIONS,
+  PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
-  CHAT_INTERNAL_REQUEST_PERMISSIONS,
-  CHAT_PERMISSIONS,
+  SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
   STANDARD_PRICE_UI_LABELS,
@@ -118,24 +108,34 @@ import {
   UI_LABELS,
   VEHICLE_TYPE_PERMISSIONS,
   WAREHOUSE_CAPACITY_PERMISSIONS,
-  PRODUCER_PERMISSIONS,
-  PRODUCTION_LABELS,
-  PRODUCTION_ORDER_PERMISSIONS,
-  PRODUCTION_SCHEDULE_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
-import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
-import { QUARANTINE_LABELS } from "@/constants/quarantine";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
+import {
+  BANK_TRANSACTION_LABELS,
+  BANK_TRANSACTION_PERMISSIONS,
+  BANK_TRANSACTION_ROUTES,
+} from "@/constants/bank-transaction";
+import { CONTRACT_ESIGN_LABELS, CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
+import {
+  CREDIT_REQUEST_LABELS,
+  CREDIT_REQUEST_PERMISSIONS,
+  CREDIT_REQUEST_ROUTES,
+} from "@/constants/credit-request";
 import {
   EINVOICE_PERMISSIONS,
   EINVOICE_ROUTES,
   EINVOICE_SETTINGS_PERMISSIONS,
 } from "@/constants/einvoice";
+import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
+import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
+import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
-import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
 import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
+import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
   PAYMENT_RECEIPT_PERMISSIONS,
@@ -143,18 +143,21 @@ import {
   PAYMENT_ROUTES,
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
+import {
+  CONSOLIDATION_SETTING_PERMISSIONS,
+  EINVOICE_SCOPE_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_PNL_PERMISSIONS,
+  LOT_TRACE_PERMISSIONS,
+  PAYMENT_SCHEDULE_PERMISSIONS,
+  PRODUCT_TAXONOMY_PERMISSIONS,
+  SALES_CONTRACT_PERMISSIONS,
+  STOCK_SUMMARY_PERMISSIONS,
+} from "@/constants/permissions";
+import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
+import { QUARANTINE_LABELS } from "@/constants/quarantine";
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
-import {
-  BANK_TRANSACTION_LABELS,
-  BANK_TRANSACTION_PERMISSIONS,
-  BANK_TRANSACTION_ROUTES,
-} from "@/constants/bank-transaction";
-import {
-  CREDIT_REQUEST_LABELS,
-  CREDIT_REQUEST_PERMISSIONS,
-  CREDIT_REQUEST_ROUTES,
-} from "@/constants/credit-request";
-import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
 import {
   OWNER_CHANGE_REQUEST_PERMISSIONS,
   SALES_LEAD_PERMISSIONS,
@@ -163,21 +166,20 @@ import {
   STAFF_COVER_PERMISSIONS,
 } from "@/constants/sales-owner";
 
+import { usePermissionChecker } from "@/lib/auth/components/Can";
+import { useAppStore } from "@/lib/store/use-app-store";
+import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+
 import { useStaffChatBadge } from "@/features/chat";
 import { NotificationBell } from "@/features/notification";
 import { warehouseBreadcrumbTail } from "@/features/warehouse-map/components/workspace/WarehouseCrumb";
 import { WarehouseNavPanel } from "@/features/warehouse-map/components/workspace/WarehouseNavPanel";
 import { WarehouseSwitcher } from "@/features/warehouse-map/components/workspace/WarehouseSwitcher";
-import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace/WorkspaceEntry";
 import { WORKSPACE_PERMISSIONS } from "@/features/warehouse-map/components/workspace/workspace-pages";
-
-import { usePermissionChecker } from "@/lib/auth/components/Can";
-import { useAppStore } from "@/lib/store/use-app-store";
-import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
-import { useAssistantUi } from "@/providers/assistant-ui";
-import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
+import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace/WorkspaceEntry";
 
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
+import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 import { Logo } from "@/components/shared/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -195,11 +197,13 @@ import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
 import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
+import { useAssistantUi } from "@/providers/assistant-ui";
 
+import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
-import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
+
 /* -------------------------------------------------------------------------- */
 /*  Sidebar nav config                                                       */
 /* -------------------------------------------------------------------------- */
@@ -438,6 +442,26 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: ORDER_PERMISSIONS.viewPage,
         anyPermission: [QUOTE_PERMISSIONS.viewPage],
       },
+      // Vòng kiểm 3 M5: cài đặt giá và tham số vận chuyển là việc của bán hàng (QLKD sửa, Sale xem), không phải hệ thống
+      {
+        id: "pricing-settings",
+        label: NAV_ITEM_LABELS.pricingSettings,
+        href: ADMIN_ROUTES.pricingSettings,
+        icon: Settings2,
+        permission: PRICING_SETTINGS_PERMISSIONS.read,
+      },
+      {
+        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
+        id: "freight-settings",
+        label: NAV_ITEM_LABELS.freightSettings,
+        href: ADMIN_ROUTES.freightSettings,
+        icon: Settings2,
+        anyPermission: [
+          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+          CONSOLIDATION_SETTING_PERMISSIONS.read,
+        ],
+      },
     ],
   },
   {
@@ -504,6 +528,16 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ClipboardList,
         // BE ProductionOrderController route `/production/orders`
         permission: PRODUCTION_ORDER_PERMISSIONS.viewPage,
+      },
+      {
+        // Việc mẫu in (D137): ba ngăn cần mở vòng / chờ khách / cần in lại của Điều phối sản xuất. Như BE
+        // (`ProductionSampleQueueController`, `production-orders:READ`): đọc hàng chờ chỉ cần READ; nút việc trên hàng
+        // tự tắt khi thiếu `:UPDATE` (BE kiểm lại).
+        id: "production-sample-queue",
+        label: SAMPLE_QUEUE_LABELS.pageTitle,
+        href: ADMIN_ROUTES.productionOrders.sampleQueue,
+        icon: Camera,
+        permission: PRODUCTION_ORDER_PERMISSIONS.read,
       },
       {
         // Tiến độ đơn của khách (§E6): đọc mới chỉ trả thông tin Sale cần (BE `GET /production-progress`, cùng
@@ -702,6 +736,15 @@ export const NAV_GROUPS: NavGroup[] = [
         // Danh mục hãng: xem là `fulfillment-shipments:READ`, thêm / sửa là `fulfillment-carriers:UPDATE` (resource này không có VIEW_PAGE)
         permission: SHIPMENT_PERMISSIONS.viewPage,
       },
+      {
+        // Báo cáo lãi / lỗ vận chuyển (VC-15, quyết định 04/12): chỉ QLKD, Kế toán, Admin — cổng trang VIEW_PAGE + READ
+        id: "freight-pnl",
+        label: NAV_ITEM_LABELS.freightPnl,
+        href: ADMIN_ROUTES.reports.freightPnl,
+        icon: ChartColumn,
+        permission: FREIGHT_PNL_PERMISSIONS.viewPage,
+        allPermissions: [FREIGHT_PNL_PERMISSIONS.read],
+      },
     ],
   },
   {
@@ -833,18 +876,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.permissions,
         icon: ShieldCheck,
         permission: IDENTITY_PERMISSIONS.rbacRead,
-      },
-      {
-        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
-        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
-        id: "freight-settings",
-        label: NAV_ITEM_LABELS.freightSettings,
-        href: ADMIN_ROUTES.freightSettings,
-        icon: Settings2,
-        anyPermission: [
-          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
-          CONSOLIDATION_SETTING_PERMISSIONS.read,
-        ],
       },
     ],
   },
@@ -1164,7 +1195,7 @@ export function buildBreadcrumbItems(
 function SidebarCollapseButton() {
   const { state, isMobile, openMobile, toggleSidebar } = useSidebar();
   const open = isMobile ? openMobile : state === "expanded";
-  const label = open ? "Thu nhỏ sidebar" : "Mở rộng sidebar";
+  const label = open ? SHELL_TOGGLE_LABELS.collapse : SHELL_TOGGLE_LABELS.expand;
 
   return (
     <Tooltip>

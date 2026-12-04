@@ -4,10 +4,11 @@ import { useWatch } from "react-hook-form";
 
 import { Card } from "@/components/shared/Card";
 
+import { formFreightReadiness } from "@/features/quote/freight-selectors";
+
 import { SendReadinessList } from "./SendReadinessList";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { FreightReadinessItem } from "@/features/quote/freight-selectors";
 import type { QuoteFormValues } from "@/features/quote/types";
 
 /**
@@ -17,25 +18,23 @@ import type { QuoteFormValues } from "@/features/quote/types";
 export function FormSendReadiness({
   form,
   estimateReady,
+  unmeasuredSkus,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   estimateReady: boolean;
+  unmeasuredSkus?: readonly string[];
 }) {
   const [addressId, warehouseId, lines] = useWatch({
     control: form.control,
     name: ["deliveryAddressId", "originWarehouseId", "lines"],
   });
-  const carton = (lines ?? []).filter((line) => (line.sku ?? "").trim() !== "");
-  const items: FreightReadinessItem[] = [
-    { key: "address", ok: !!addressId },
-    { key: "warehouse", ok: !!warehouseId },
-    {
-      key: "surcharges",
-      ok:
-        carton.length > 0 && carton.every((line) => (line.shippingSurchargePerCarton ?? "") !== ""),
-    },
-    { key: "estimate", ok: estimateReady },
-  ];
+  const items = formFreightReadiness({
+    deliveryAddressId: addressId,
+    originWarehouseId: warehouseId,
+    lines,
+    estimateReady,
+    unmeasuredSkus,
+  });
   return (
     <Card>
       <SendReadinessList items={items} />

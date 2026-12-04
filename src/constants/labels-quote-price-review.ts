@@ -49,9 +49,11 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     discountHeader: "Thấp hơn",
     statusHeader: "Duyệt",
     needsApproval: "Cần duyệt",
+    approved: "Đã duyệt",
+    approvedTitle: "Giá đã duyệt",
     ok: "Đạt",
     cartons: (cartons: number) => `${cartons.toLocaleString("vi-VN")} thùng`,
-    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần QLKD duyệt`,
+    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần Quản lý kinh doanh duyệt`,
     above: (percent: string) => `cao hơn ${percent}%`,
     /** bo-09: tóm tắt một dòng thay cho bảng toàn "Đạt". */
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,

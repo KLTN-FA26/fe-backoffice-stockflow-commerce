@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { SHARED_QUERY_ROOTS } from "@/constants";
+
 import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createQueryKeys } from "@/lib/api/query-factory";
@@ -17,8 +18,8 @@ import { getProductionSchedule } from "./schedule-api";
 
 import type { ListProductionOrderParams } from "./api";
 import type { ProductionScheduleParams } from "./schedule-schemas";
-import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type { ProductionOrder } from "./types";
+import type { PaginatedResponse } from "@/lib/api/query-factory";
 
 /** Khoá gốc `production-orders` (= mã resource BE). Gửi đi / mẫu / nhập kho đổi chi tiết lẫn danh sách qua `all`. */
 const base = createQueryKeys<ListProductionOrderParams>("production-orders");
@@ -64,6 +65,7 @@ export function useProductionOrderPage(
 
 export const useProductionOrder = createDetailQuery<ProductionOrder>(base, getProductionOrder);
 
+/** Một trang lịch sử gửi mail; banner đọc `latest[]` của BE (mọi loại mail, không phân trang) — không tải mọi trang. */
 export function useProductionOrderDispatch(id: string, page: number, enabled: boolean) {
   return useQuery({
     queryKey: productionOrderKeys.dispatch(id, page),

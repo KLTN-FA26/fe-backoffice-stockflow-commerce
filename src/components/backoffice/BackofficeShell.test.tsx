@@ -282,30 +282,30 @@ describe("Chế độ mở rộng (focusMode) và nút thu / mở sidebar", () =
 
   it("bật rồi tắt chế độ mở rộng → sidebar về đúng lựa chọn của người dùng", async () => {
     await renderShell([]);
-    await userEvent.click(toggle("Thu nhỏ sidebar"));
+    await userEvent.click(toggle("Thu gọn thanh bên"));
     act(() => useAppStore.getState().setFocusMode(true));
-    expect(toggle("Mở rộng sidebar")).toBeInTheDocument();
+    expect(toggle("Mở rộng thanh bên")).toBeInTheDocument();
     act(() => useAppStore.getState().setFocusMode(false));
-    expect(toggle("Mở rộng sidebar")).toBeInTheDocument();
+    expect(toggle("Mở rộng thanh bên")).toBeInTheDocument();
   });
 
   it("đang mở rộng mà bấm mở sidebar → thoát chế độ mở rộng và sidebar mở", async () => {
     await renderShell([]);
     act(() => useAppStore.getState().setFocusMode(true));
-    await userEvent.click(toggle("Mở rộng sidebar"));
+    await userEvent.click(toggle("Mở rộng thanh bên"));
     expect(useAppStore.getState().focusMode).toBe(false);
-    expect(toggle("Thu nhỏ sidebar")).toBeInTheDocument();
+    expect(toggle("Thu gọn thanh bên")).toBeInTheDocument();
   });
 
   it("thu nhỏ sidebar → ẩn hẳn (không còn cột icon), nút trên topbar mở lại", async () => {
     await renderShell([]);
-    await userEvent.click(toggle("Thu nhỏ sidebar"));
+    await userEvent.click(toggle("Thu gọn thanh bên"));
     const sidebar = document.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]');
     expect(sidebar).toHaveAttribute("data-state", "collapsed");
     expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas");
     // Không render bản cột icon (nút kính lúp "Tìm nhanh") — nội dung giữ nguyên bản mở rộng
     expect(screen.queryByRole("button", { name: "Tìm nhanh" })).not.toBeInTheDocument();
-    await userEvent.click(toggle("Mở rộng sidebar"));
+    await userEvent.click(toggle("Mở rộng thanh bên"));
     expect(sidebar).toHaveAttribute("data-state", "expanded");
   });
 });

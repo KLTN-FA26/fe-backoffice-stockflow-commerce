@@ -1,7 +1,6 @@
 "use client";
 
 import { ApiError } from "@/lib/api/error";
-import { Alert } from "@/components/shared/Alert";
 
 import { isProductionForbidden } from "../errors";
 
@@ -15,16 +14,9 @@ interface ProductionQueryState {
   refetch: () => unknown;
 }
 
-const NO_PRODUCTION_PERMISSION = (
-  <Alert tone="info" title="Không xem được đơn sản xuất">
-    Tài khoản chưa có quyền xem đơn sản xuất (production-orders:READ). Thông tin đơn khác vẫn hiển
-    thị bình thường.
-  </Alert>
-);
-
 /**
  * Trạng thái tải đơn sản xuất ở cấp đơn — lỗi chỉ báo ở đây, KHÔNG làm hỏng trang đơn. Thiếu quyền
- * (FE biết trước, hoặc BE trả 403) → báo không có quyền, không gọi lại; lỗi khác (5xx, mạng, dữ liệu
+ * (FE biết trước, hoặc BE trả 403) → ẩn phần sản xuất; lỗi khác (5xx, mạng, dữ liệu
  * sai định dạng) → báo lỗi + Thử lại. Danh sách rỗng KHÔNG phải lỗi — từng dòng tự báo "chưa có".
  */
 export function ProductionStatusNotice({
@@ -35,10 +27,10 @@ export function ProductionStatusNotice({
   /** `production-orders:READ` — UI-only, Backend phải re-check (ProductionOrderController#list). */
   canRead: boolean;
 }) {
-  if (!canRead) return NO_PRODUCTION_PERMISSION;
+  if (!canRead) return null;
   if (!query.isError) return null;
   if (query.error instanceof ApiError && isProductionForbidden(query.error)) {
-    return NO_PRODUCTION_PERMISSION;
+    return null;
   }
   // Lỗi gốc (không chỉ ApiError): sai hợp đồng (ZodError) phải báo "dữ liệu sai định dạng", không
   // rơi về "không tìm thấy đơn"

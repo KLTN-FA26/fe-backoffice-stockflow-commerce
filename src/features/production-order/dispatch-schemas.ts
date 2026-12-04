@@ -1,4 +1,4 @@
-/** Phiếu gửi, các lần gửi mail và lịch giao của đơn bán (BE `ProductionOrderDispatchController`) — tách khỏi `schemas.ts`. */
+/** Phiếu gửi và các lần gửi mail (BE `ProductionOrderDispatchController`) — tách khỏi `schemas.ts`, nơi re-export. */
 
 import { z } from "zod";
 
@@ -18,6 +18,12 @@ export const dispatchMessageDto = z.object({
   attemptNumber: z.number().int(),
   recipient: z.string().nullish(),
   generation: z.number().int(),
+  /** Loại mail, mã ổn định BE: SENT | SAMPLE_APPROVED | STOPPED (chuỗi — loại mới không làm hỏng màn). */
+  mailType: z.string().nullish(),
+  /** BE thôi tự gửi lại lần này (lần cuối được phép, hoặc bị từ chối hẳn): phải gửi lại bằng tay. */
+  gaveUp: z.boolean().nullish(),
+  /** Lần tự gửi lại kế tiếp (lùi 1 phút / 10 phút / 1 giờ / 6 giờ); vắng khi không còn lịch. */
+  nextAttemptAt: z.string().nullish(),
 });
 
 /** BE `ProductionOrderDispatch`: kênh, phiếu đã gửi (vắng khi chưa duyệt) và các lần gửi mail. */
@@ -27,20 +33,9 @@ export const dispatchDto = z.object({
     .object({ sha256: z.string(), sizeBytes: z.number().int(), createdAt: z.string() })
     .nullish(),
   messages: bePageSchema(dispatchMessageDto),
-});
-
-/** Phần lịch giao của đơn bán FE cần để hiện số đơn + cửa sổ giao (`GET /orders/{id}/delivery-batches`). */
-export const salesOrderBatchesDto = z.object({
-  orderId: z.string(),
-  orderNumber: z.string().nullish(),
-  batches: z
-    .array(
-      z.object({
-        batchId: z.string(),
-        seq: z.number().int(),
-        windowStart: z.string().nullish(),
-        windowEnd: z.string().nullish(),
-      }),
-    )
-    .default([]),
+  /**
+   * Lần gửi gần nhất của từng loại mail, không phân trang — nguồn của banner "đơn vị đã nhận chưa / hệ thống còn thử".
+   * BE cũ không gửi → `mail-selectors` tính từ trang lịch sử đang có.
+   */
+  latest: z.array(dispatchMessageDto).nullish(),
 });

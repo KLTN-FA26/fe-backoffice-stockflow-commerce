@@ -44,9 +44,12 @@ describe("allowedStaffQuoteActions — action gating (3 roles)", () => {
       expect(allowedStaffQuoteActions(status, all)).not.toContain("convert");
     expect(allowedStaffQuoteActions("ACCEPTED", all)).toContain("convert");
   });
-  it("SALES on DRAFT: edit, send, cancel; SENT has no content action", () => {
+  it("SALES on DRAFT: edit, send, cancel; SENT only withdraws (flow audit 2026-12-03 §3.3)", () => {
     expect(allowedStaffQuoteActions("DRAFT", all)).toEqual(["edit", "send", "cancel"]);
-    expect(allowedStaffQuoteActions("SENT", all)).toEqual([]);
+    expect(allowedStaffQuoteActions("SENT", all)).toEqual(["withdraw"]);
+    expect(allowedStaffQuoteActions("SENT", readOnly)).toEqual([]);
+    // A pre-rescope (per-unit) quote is read only: no withdrawal either
+    expect(allowedStaffQuoteActions("SENT", all, true)).toEqual([]);
   });
   it("read-only role sees nothing; coordinator only converts", () => {
     expect(allowedStaffQuoteActions("DRAFT", readOnly)).toEqual([]);
@@ -128,6 +131,9 @@ describe("selectors", () => {
             taxClass: null,
             taxRate: null,
             tax: null,
+            reason: null,
+            cartonSurchargePerCarton: null,
+            cartons: null,
           },
         ],
       }),
@@ -202,6 +208,9 @@ describe("sendBlockReason — nhóm thuế (BE QUOTE_TAX_CLASS_MISSING)", () => 
           taxClass: null,
           taxRate: null,
           tax: null,
+          reason: null,
+          cartonSurchargePerCarton: null,
+          cartons: null,
         },
       ],
     });

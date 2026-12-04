@@ -4,18 +4,16 @@ import { DASHBOARD_LABELS } from "@/constants/dashboard";
 
 import { AssistantWorkQueue } from "@/features/assistant/slots";
 import { useStaffChatBadge } from "@/features/chat";
-import { HomeWork, MockDashboardPanels, useHomeView } from "@/features/dashboard";
+import { HomeWork, useHomeView } from "@/features/dashboard";
 import { SalesSection } from "@/features/reporting";
 import { WarehouseFloor } from "@/features/warehouse-floor";
 
 import { useWorkProfile } from "@/components/backoffice/work-profiles";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { useIsMock } from "@/providers/app-providers";
-
 export default function AdminDashboardPage() {
-  // Widget không có API BE chỉ có dữ liệu mẫu → không hiện khi nối BE thật; KPI đọc API thật.
-  const isMock = useIsMock();
+  // Vòng kiểm 3 (S4): trang chủ chỉ có khối đọc API thật, theo quyền. Các widget mẫu kho cũ (cảnh báo lấy / đóng gói /
+  // di chuyển, chuyển kho, QC, hoạt động vận đơn giao lẻ, hiệu suất kho kiểu honeycombing) là tính năng đã bỏ ở BE — đã gỡ.
   // Số tin chat chưa đọc từ badge dùng chung của sidebar (cùng query) — truyền xuống, feature dashboard không import chat
   const unreadChats = useStaffChatBadge();
   // Hồ sơ công việc chọn theo quyền đặc trưng (§E1/§E2); `undefined` khi quyền chưa tải
@@ -48,7 +46,6 @@ export default function AdminDashboardPage() {
       )}
       {/* Kế hoạch v2 FE-1: việc cần xử lý của trợ lý, sau mọi khối cũ — tự ẩn khi cờ ASSISTANT_UI tắt / thiếu quyền */}
       <AssistantWorkQueue />
-      {isMock && !isWarehouse && <MockDashboardPanels />}
     </div>
   );
 }

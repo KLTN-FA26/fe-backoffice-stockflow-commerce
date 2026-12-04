@@ -1,13 +1,27 @@
 /** Chat — selector thuần: đọc payload thẻ (JSON tự do) thành giá trị đã narrow. */
 
 import { QUOTE_STATUS_LABELS, SALES_CONTRACT_STATUS_LABELS } from "@/constants";
+import { CHAT_OPEN_LABELS } from "@/constants/labels-chat-actions";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { statusLabelVi } from "@/lib/status-map";
 
-import type { ChatCard, ChatMessage } from "./schemas";
+import type { ChatCard, ChatConversation, ChatMessage } from "./schemas";
 
 const str = (value: unknown): string | null => (typeof value === "string" && value ? value : null);
 const num = (value: unknown): number | null => (typeof value === "number" ? value : null);
+
+/**
+ * BE 201 on opening a conversation that already exists (`messageNotSent`): why the message typed was not posted, or null
+ * when it was (or none was typed). `NOT_ASSIGNEE`: someone else answers that customer (pricing round 2 item 8).
+ */
+export function messageNotSentText(
+  opened: Pick<ChatConversation, "messageNotSent" | "assignedAgentName">,
+): string | null {
+  if (!opened.messageNotSent) return null;
+  return opened.messageNotSent === "NOT_ASSIGNEE"
+    ? CHAT_OPEN_LABELS.notSentNotAssignee(opened.assignedAgentName ?? null)
+    : CHAT_OPEN_LABELS.notSentOther;
+}
 
 export interface QuoteRequestView {
   scope: "DESIGN" | "PROJECT";
@@ -66,13 +80,25 @@ export function quoteRequestView(card: ChatCard): QuoteRequestView {
 export const isLegacyDesignQuoteRequest = (view: QuoteRequestView): boolean =>
   view.scope === "DESIGN";
 
+/** The request's merge ask is still waiting (`payload.merge.state` PENDING): it is answered on the target quote. */
+const mergePending = (card: ChatCard): boolean => {
+  const merge = card.payload?.merge;
+  return (
+    typeof merge === "object" &&
+    merge !== null &&
+    (merge as { state?: unknown }).state === "PENDING"
+  );
+};
+
 /**
  * "Lập báo giá" trên thẻ: theo `card.staffActions` của BE (`CREATE_QUOTE`), trừ thẻ yêu cầu từng bản cũ — không vẽ nút dù
- * BE còn liệt kê.
+ * BE còn liệt kê — và thẻ khách đang xin gộp vào một báo giá (merge PENDING: BE `refusal.chat.mergeAskPending`, gộp hoặc
+ * từ chối gộp trước).
  */
 export function offersCreateQuote(card: ChatCard): boolean {
   return (
     !isLegacyDesignQuoteRequest(quoteRequestView(card)) &&
+    !mergePending(card) &&
     card.staffActions.includes("CREATE_QUOTE")
   );
 }

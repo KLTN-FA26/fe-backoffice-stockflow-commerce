@@ -21,8 +21,8 @@ import {
 
 import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
-import type { LucideIcon } from "lucide-react";
 import type { WorkHomeProfile } from "./work-queues";
+import type { LucideIcon } from "lucide-react";
 
 export type WorkKind = "overdue" | "todo" | "waiting";
 
@@ -148,6 +148,10 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "loads-vehicle-booked": at("dispatch", "waiting"),
     "po-needed": at("production"),
     "production-drafts": at("production"),
+    "sample-needs-media": at("production"),
+    "sample-needs-round": at("production"),
+    "sample-reprint": at("production"),
+    "sample-awaiting-customer": at("production", "waiting"),
     "design-review-rounds": at("production"),
   },
 };

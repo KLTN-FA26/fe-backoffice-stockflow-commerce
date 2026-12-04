@@ -9,24 +9,25 @@
  * PENDING_PAYMENT hoặc CONFIRMED), `confirmByInstallments` (đợt khi ký trả đủ → CONFIRMED, lý do `INSTALLMENT_PAID`).
  */
 
+import { mockOrderSupplements } from "./mock-order-amendments";
+import { mockInstallments, outstandingOf } from "./mock-payment-store";
 import { mulDivHalfUp, percentOf } from "./mock-quote-money";
 import {
-  WF02_TSM_CUSTOMER_ID,
-  WF02_DEMO_CUSTOMER_ID,
-  WF02_USERS,
-  TSM_SKU,
-  XANH_SKU,
   addDays,
   instantFromNow,
   taxRateOn,
+  TSM_SKU,
   vnDay,
+  WF02_DEMO_CUSTOMER_ID,
+  WF02_TSM_CUSTOMER_ID,
+  WF02_USERS,
   wf02Customer,
   wf02MockCustomer,
+  XANH_SKU,
 } from "./mock-quote-seed";
-import { mockInstallments, outstandingOf } from "./mock-payment-store";
 
-import type { QuoteFeeKind } from "@/constants";
 import type { Wf02Address } from "./mock-quote-seed";
+import type { QuoteFeeKind } from "@/constants";
 
 export type Wf02OrderStatus =
   | "DRAFT"
@@ -54,6 +55,10 @@ export interface Wf02OrderFee {
   sku: string | null;
   amount: number;
   taxRate: number | null;
+  /** CARTON_SURCHARGE only (BE `OrderResponse.Fee`): per carton, the reason the customer reads, the cartons. */
+  cartonSurchargePerCarton?: number | null;
+  cartonSurchargeReason?: string | null;
+  cartons?: number | null;
 }
 
 interface Wf02HistoryEntry {
@@ -84,6 +89,9 @@ export interface Wf02Order {
    * cũ). Vắng ở đơn seed → địa chỉ giao của seed khách.
    */
   shippingAddress?: Wf02OrderAddress;
+  /** BE `OrderResponse.sourceQuoteId/Number`: báo giá đã thành đơn này (vắng ở đơn seed). */
+  sourceQuoteId?: string | null;
+  sourceQuoteNumber?: string | null;
 }
 
 /** Địa chỉ giao của đơn — như địa chỉ của khách, thêm dòng 2 của địa chỉ trên báo giá. */
@@ -275,6 +283,8 @@ export interface QuotedOrderCommand {
   requestId: string;
   customerId: string;
   quoteNumber: string;
+  /** Báo giá chuyển thành đơn (BE `Order.sourceQuoteId`). */
+  quoteId?: string;
   lines: Omit<Wf02OrderLine, "lineId">[];
   fees: Wf02OrderFee[];
   /** VC-8: địa chỉ khách đã chấp nhận trên báo giá — đơn đi tới đó, không lấy địa chỉ mặc định. */
@@ -296,6 +306,8 @@ export function placeQuotedOrder(command: QuotedOrderCommand): Wf02Order {
     lines: command.lines.map((line) => ({ ...line, lineId: crypto.randomUUID() })),
     fees: command.fees,
     shippingAddress: command.shippingAddress,
+    sourceQuoteId: command.quoteId ?? null,
+    sourceQuoteNumber: command.quoteId ? command.quoteNumber : null,
     placedAt: now,
     createdBy: WF02_USERS.sales,
     history: [
@@ -334,12 +346,16 @@ export function wf02OrderResponse(order: Wf02Order) {
   const total = orderTotal(order);
   const held = order.status === "ON_HOLD" ? order.holdReason : null;
   return {
+    ...mockOrderSupplements(order),
     orderId: order.orderId,
     orderNumber: order.orderNumber,
     customerId: order.customerId,
     customerName: profile?.fullName ?? null,
     customerCode: profile?.taxCode ?? null,
     status: order.status,
+    ...(order.sourceQuoteId
+      ? { sourceQuoteId: order.sourceQuoteId, sourceQuoteNumber: order.sourceQuoteNumber }
+      : {}),
     totalAmount: total,
     currency: "VND",
     lines: order.lines.map((line) => ({
@@ -381,6 +397,13 @@ export function wf02OrderResponse(order: Wf02Order) {
       amount: fee.amount,
       taxRate: fee.taxRate,
       taxAmount: feeTax(fee),
+      ...(fee.kind === "CARTON_SURCHARGE"
+        ? {
+            cartonSurchargePerCarton: fee.cartonSurchargePerCarton ?? null,
+            cartonSurchargeReason: fee.cartonSurchargeReason ?? null,
+            cartons: fee.cartons ?? null,
+          }
+        : {}),
     })),
   };
 }

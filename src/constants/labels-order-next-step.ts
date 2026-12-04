@@ -54,6 +54,8 @@ export const ORDER_RELEASE_READINESS_LABELS = {
 /** Vai trò làm bước kế tiếp — nói "ai làm" trên dải việc tiếp theo. */
 export const ORDER_NEXT_STEP_ACTORS = {
   sales: "Sale",
+  customer: "Khách hàng",
+  salesManager: "Quản lý bán hàng",
   accountant: "Kế toán",
   coordinator: "Điều phối",
   warehouse: "Kho",
@@ -67,7 +69,14 @@ export type OrderNextStepActor = keyof typeof ORDER_NEXT_STEP_ACTORS;
 export const ORDER_NEXT_STEP_STRIP_LABELS = {
   title: "Việc tiếp theo",
   contract: {
+    waitingSignature: "Chờ khách ký",
+    companySignature: "Ký thay công ty",
+    draftList: "Lập / gửi hợp đồng",
     Draft: "Lập hợp đồng",
+    /** Soát luồng VPS 03/12 lỗi 4: đơn nháp đã có hợp đồng nháp — việc còn lại là hoàn thiện rồi gửi khách. */
+    drafted: "Hoàn thiện và gửi hợp đồng cho khách",
+    /** 15 BR-11: hợp đồng nháp đang chờ Kế toán duyệt tín dụng — Sale chưa gửi được. */
+    creditReview: "Duyệt tín dụng hợp đồng trước khi gửi khách",
     "Pending Contract": "Ghi nhận hợp đồng khách đã ký",
     "Pending Payment": "Chờ khách trả đợt khi ký",
     anchor: "#contract",

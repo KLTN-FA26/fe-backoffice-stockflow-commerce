@@ -39,12 +39,13 @@ import {
 } from "@/constants/labels-nav";
 import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
+
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 
-import type { LucideIcon } from "lucide-react";
-import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { NavGroup, NavItem } from "./BackofficeShell";
+import type { PermissionCode } from "@/lib/auth/me-permissions";
+import type { LucideIcon } from "lucide-react";
 
 export type WorkProfileKey = "sales" | "sales-lead" | "finance" | "warehouse";
 /** `all` = "Tất cả chức năng": danh mục `NAV_GROUPS` đầy đủ, bố cục mặc định. */
@@ -173,6 +174,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "lot-trace",
         // VC-14: Sale xem % dự phòng của ước tính vận chuyển (chỉ đọc)
         "freight-settings",
+        "pricing-settings",
         "canned-responses",
         "covers",
       ]),
@@ -180,7 +182,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     // Sale theo dõi sản xuất ở "Tiến độ đơn của khách"; trang "Đơn sản xuất" (tab Cần lập / Tiến độ / Tất cả) là của
     // Điều phối sản xuất — không vào menu Sale (lịch sản xuất cũ đã gộp vào đó, develop #348)
     // Phí giao lại phải hoàn (D58 §2.L) là việc Kế toán hoàn tay — Sale theo dõi ở "Tiến độ hoàn tiền"
-    hidden: ["attributes", "production-orders", "redelivery-refunds"],
+    hidden: ["attributes", "production-orders", "production-sample-queue", "redelivery-refunds"],
   },
   "sales-lead": {
     key: "sales-lead",
@@ -217,8 +219,14 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "customer-prices",
         // VC-13, VC-14: % dự phòng của ước tính vận chuyển và công tắc ghép đơn
         "freight-settings",
+        "pricing-settings",
       ]),
-      group("sales-lead", G.reportsReconcile, ChartColumn, ["receivables", "stock-summary"]),
+      group("sales-lead", G.reportsReconcile, ChartColumn, [
+        "receivables",
+        "stock-summary",
+        // VC-15 (quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin
+        "freight-pnl",
+      ]),
       group("sales-lead", G.rareLookup, Archive, [
         "installments",
         "credit-requests",
@@ -227,7 +235,13 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
     ],
     // KE-HOACH §3.2: Đơn sản xuất thành tab tra cứu (mở từ đơn / tiến độ), không là mục riêng
-    hidden: ["production-orders", "producers", "warehouse-capacity", "redelivery-refunds"],
+    hidden: [
+      "production-orders",
+      "production-sample-queue",
+      "producers",
+      "warehouse-capacity",
+      "redelivery-refunds",
+    ],
   },
   finance: {
     key: "finance",
@@ -261,7 +275,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "return-receipts",
         "adjustments",
       ]),
-      group("finance", G.reports, ChartColumn, ["stock-summary"]),
+      group("finance", G.reports, ChartColumn, ["stock-summary", "freight-pnl"]),
     ],
     hidden: ["delivery-failures"],
   },

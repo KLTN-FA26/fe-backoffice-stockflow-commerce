@@ -2,8 +2,10 @@
 
 import { QUOTE_STATUS_LABELS as S } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
 import { formatDate } from "@/lib/format/date";
 import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
+import { quoteProjectLabel } from "@/features/quote/project-selectors";
 import { isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
@@ -62,6 +64,10 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
       <ProfileFact label="Khách hàng">
         {/* #286: tên / mã khách BE kèm sẵn → không tra `GET /customers/{id}` khi đã có tên */}
         <CustomerName id={quote.customerId} name={quote.customerName} code={quote.customerCode} />
+      </ProfileFact>
+      {/* Flow audit 2026-12-03 §2: dự án thiết kế, hoặc nhãn báo giá cũ. */}
+      <ProfileFact label={QUOTE_PROJECT_LABELS.field}>
+        {quoteProjectLabel(quote, QUOTE_PROJECT_LABELS)}
       </ProfileFact>
       <ProfileFact label="Hiệu lực đến">
         <span className={expired ? "text-danger" : "tabular-nums"}>

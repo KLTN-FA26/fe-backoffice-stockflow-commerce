@@ -141,6 +141,8 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     // Giao thất bại — hàng đợi + quyết định của Sale (`mock-routes-order-delivery-failures.ts`, WF-05 GH-1)
     "GET /orders/delivery-failures",
     "GET /orders/delivery-failures/refunds-owed",
+    // Vòng kiểm 3 S9: đếm cho ô trang chủ
+    "GET /orders/delivery-failures/count",
     "GET /orders/:id/delivery-failures",
     "POST /orders/:id/delivery-failures/:caseId/cancellation",
     "POST /orders/:id/delivery-failures/:caseId/redelivery",

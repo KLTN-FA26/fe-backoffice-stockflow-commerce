@@ -20,8 +20,8 @@ import { PERMISSION_QUERY } from "@/constants/permissions";
 import { api } from "./client";
 import { mockWorkDayResponse } from "./mock-work-day";
 
-import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import type { LegacyPaginatedResponse, PaginatedResponse } from "./query-factory";
+import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 /* ── Types ───────────────────────────────────────────────────────────── */
 
@@ -45,6 +45,14 @@ export function registerMockRoute(method: string, pattern: string, handler: Rout
 }
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
+
+/** A count read of a dashboard tile / work row: GET, page 0, size 1 (`fetchFilteredCount`, `workQueueRequestParams`). */
+export function isCountProbe(config: AxiosRequestConfig): boolean {
+  if ((config.method ?? "get").toLowerCase() !== "get") return false;
+  const params = config.params as Record<string, unknown> | URLSearchParams | undefined;
+  const size = params instanceof URLSearchParams ? params.get("size") : params?.size;
+  return String(size) === "1";
+}
 
 /** Random delay between 200–500ms to simulate network latency. */
 const delay = (ms?: number) =>
@@ -189,8 +197,9 @@ async function mockAdapter(config: InternalAxiosRequestConfig): Promise<AxiosRes
   // Simulate latency
   await delay();
 
-  // 5% random server error for resilience testing
-  if (Math.random() < 0.05) {
+  // 5% random server error for resilience testing — not on a count probe (a page of size 1: the home tiles and work
+  // rows), which shows "Không tải được" with no retry and made a tile such as "Đơn bị treo tín dụng" look broken
+  if (!isCountProbe(config) && Math.random() < 0.05) {
     return settleMockResponse(
       {
         status: 500,
@@ -296,8 +305,11 @@ export function activateMockAdapter(): void {
     import("./mock-routes-putaway"),
     import("./mock-routes-putaway-trips"),
     import("./mock-routes-freight"),
+    import("./mock-routes-pricing"),
+    import("./mock-routes-distance-policy"),
     import("./mock-routes-assistant"),
     import("./mock-routes-work-queue"),
+    import("./mock-routes-production-samples"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -336,14 +348,21 @@ export function activateMockAdapter(): void {
       { registerPutawayMockRoutes },
       { registerPutawayTripMockRoutes },
       { registerFreightMockRoutes },
+      { registerPricingMockRoutes },
+      { registerDistancePolicyMockRoutes },
       { registerAssistantMockRoutes },
       { registerWorkQueueMockRoutes },
+      { registerProductionSampleMockRoutes },
     ]) => {
       registerAllMockRoutes();
       // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
       registerWorkQueueMockRoutes();
+      // Mẫu in theo SKU (D137): `/production-orders/sample-queue` phải khớp trước `/production-orders/:id` của module đơn
+      registerProductionSampleMockRoutes();
       // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
       registerFreightMockRoutes();
+      registerPricingMockRoutes();
+      registerDistancePolicyMockRoutes();
       registerPutawayMockRoutes();
       registerPutawayTripMockRoutes();
       // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi

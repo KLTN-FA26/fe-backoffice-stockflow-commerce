@@ -47,6 +47,7 @@ export function QuoteOriginWarehouseField({
   return (
     <FormField id={ID} label={L.label} error={error} hint={canRead ? L.hint : L.noAccess}>
       <OptionCombobox
+        openOnClick
         id={ID}
         text={{
           ariaLabel: L.label,

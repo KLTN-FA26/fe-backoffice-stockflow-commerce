@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { useState } from "react";
 
 import { ApiError } from "@/lib/api/error";
+
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import { CONTRACT_CREDIT_NOTE_MAX } from "../../contract-credit-review-schemas";
-import {
-  contractErrorMessage,
-  useApproveContractCredit,
-  useRejectContractCredit,
-} from "../../sales-contract-mutations";
+import { useApproveContractCredit, useRejectContractCredit } from "../../sales-contract-mutations";
+import { ContractSendError } from "../contract/ContractSendError";
 import { CreditPositionPanel } from "../credit-hold/CreditPositionPanel";
 import { useCustomerCreditPosition } from "../credit-hold/useCustomerCreditPosition";
+import { useCreditApprovalBlock } from "./CreditApprovalBlock";
 
 import type { ContractCreditReview } from "../../contract-credit-review-schemas";
 
@@ -27,11 +26,11 @@ const STILL_PENDING_CODES = new Set([
   "PAYMENT_SCHEDULE_NEEDS_CREDIT",
 ]);
 
-function DecisionError({ error }: { error: unknown }) {
+function DecisionError({ error, orderId }: { error: unknown; orderId: string }) {
   const stillPending = error instanceof ApiError && STILL_PENDING_CODES.has(error.code);
   return (
     <div className="space-y-1">
-      <p>{contractErrorMessage(error)}</p>
+      <ContractSendError error={error} orderId={orderId} />
       {stillPending && (
         <p>Hợp đồng chưa gửi được nên vẫn chờ duyệt — hãy Từ chối kèm lý do để Sale sửa lại.</p>
       )}
@@ -59,6 +58,7 @@ export function ContractCreditDecision({
   row: ContractCreditReview;
   canDecide: boolean;
 }) {
+  const block = useCreditApprovalBlock(row, canDecide);
   const approve = useApproveContractCredit();
   const reject = useRejectContractCredit();
   const [open, setOpen] = useState<Decision>(null);
@@ -99,7 +99,7 @@ export function ContractCreditDecision({
       reasonMaxLength={CONTRACT_CREDIT_NOTE_MAX}
       loading={(decision === "approve" ? approve : reject).isPending}
       closeOnConfirm={false}
-      error={error ? <DecisionError error={error} /> : undefined}
+      error={error ? <DecisionError error={error} orderId={row.orderId} /> : undefined}
       onConfirm={(note) => submit(decision, note)}
     >
       {open === decision && <CurrentPosition customerId={row.customerId} />}
@@ -107,26 +107,30 @@ export function ContractCreditDecision({
   );
 
   return (
-    <RowActionsMenu
-      label={`Thao tác — ${row.contractNumber}`}
-      actions={[
-        {
-          label: "Duyệt",
-          icon: CheckCircle2,
-          disabled: approve.isPending,
-          onSelect: () => setOpen("approve"),
-        },
-        {
-          label: "Từ chối",
-          icon: XCircle,
-          danger: true,
-          disabled: reject.isPending,
-          onSelect: () => setOpen("reject"),
-        },
-      ]}
-    >
-      {dialog("approve")}
-      {dialog("reject")}
-    </RowActionsMenu>
+    <>
+      {block.notice}
+      <RowActionsMenu
+        label={`Thao tác — ${row.contractNumber}`}
+        actions={[
+          {
+            label: "Duyệt",
+            icon: CheckCircle2,
+            disabled: approve.isPending || block.pending || !!block.reason,
+            hint: block.reason ?? undefined,
+            onSelect: () => setOpen("approve"),
+          },
+          {
+            label: "Từ chối",
+            icon: XCircle,
+            danger: true,
+            disabled: reject.isPending,
+            onSelect: () => setOpen("reject"),
+          },
+        ]}
+      >
+        {dialog("approve")}
+        {dialog("reject")}
+      </RowActionsMenu>
+    </>
   );
 }

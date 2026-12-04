@@ -6,6 +6,7 @@ import { CancellationRequestCardBody } from "./cards/CancellationRequestCardBody
 import { DeliveryFailureCardBody } from "./cards/DeliveryFailureCardBody";
 import { ProductionProgressCardBody } from "./cards/ProductionProgressCardBody";
 import { ReturnRequestCardBody } from "./cards/ReturnRequestCardBody";
+import { SampleApprovalCardBody } from "./cards/SampleApprovalCardBody";
 import { ChatStatusPill } from "./ChatStatusPill";
 import { DocumentCardBody } from "./DocumentCardBody";
 import { QuoteRequestCardBody } from "./QuoteRequestCardBody";
@@ -36,6 +37,8 @@ function Body({
       return <DeliveryFailureCardBody card={card} text={text} />;
     case "PRODUCTION_PROGRESS":
       return <ProductionProgressCardBody card={card} text={text} />;
+    case "SAMPLE_APPROVAL":
+      return <SampleApprovalCardBody card={card} text={text} />;
     default:
       return <DocumentCardBody card={card} />;
   }

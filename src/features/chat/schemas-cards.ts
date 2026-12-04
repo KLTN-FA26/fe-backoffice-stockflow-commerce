@@ -60,6 +60,8 @@ export const returnCardPayloadSchema = z.object({
 
 /** D11.3 `DELIVERY_FAILURE` (no internal note, no carton list). */
 export const deliveryFailureCardPayloadSchema = z.object({
+  awaitingReceipt: omittedOrNull(z.boolean()),
+  dueAt: text,
   caseId: z.string(),
   orderId: z.string(),
   orderNumber: z.string(),
@@ -90,7 +92,38 @@ export const productionCardPayloadSchema = z.object({
   updatedAt: text,
 });
 
+/**
+ * `SAMPLE_APPROVAL` (BE `SampleRoundCards.Card`): one entry per SKU of the print sample round, each with the customer's
+ * own answer (D137). A card posted before D137 listed bare SKU strings — read those as SKUs still waiting.
+ */
+const sampleSkuSchema = z.union([
+  z.string().transform((sku) => ({
+    productionOrderLineId: null,
+    sku,
+    name: null,
+    answer: null,
+    note: null,
+  })),
+  z.object({
+    productionOrderLineId: text,
+    sku: z.string(),
+    name: text,
+    /** null while it waits; APPROVED or REPRINT_REQUESTED. */
+    answer: text,
+    /** What to change, with a reprint request. */
+    note: text,
+  }),
+]);
+export const sampleCardPayloadSchema = z.object({
+  roundNo: z.number().int(),
+  productionOrderCode: text,
+  salesOrderId: text,
+  status: text,
+  skus: z.array(sampleSkuSchema).default([]),
+});
+
 export type CancellationCardPayload = z.infer<typeof cancellationCardPayloadSchema>;
 export type ReturnCardPayload = z.infer<typeof returnCardPayloadSchema>;
 export type DeliveryFailureCardPayload = z.infer<typeof deliveryFailureCardPayloadSchema>;
 export type ProductionCardPayload = z.infer<typeof productionCardPayloadSchema>;
+export type SampleCardPayload = z.infer<typeof sampleCardPayloadSchema>;

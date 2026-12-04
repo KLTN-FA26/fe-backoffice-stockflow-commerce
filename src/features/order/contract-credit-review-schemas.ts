@@ -10,6 +10,9 @@ import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 export const contractCreditReviewDtoSchema = z.object({
+  openSupplement: omittedOrNull(
+    z.object({ quoteId: z.string(), quoteNumber: z.string(), visibleToCustomer: z.boolean() }),
+  ),
   reviewId: z.string(),
   orderId: z.string(),
   orderNumber: z.string(),

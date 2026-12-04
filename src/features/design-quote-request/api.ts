@@ -22,6 +22,8 @@ export interface ProjectQuoteRequestParams {
   responsibleToMe?: boolean;
   /** Q-4: đủ bản duyệt (`true`) / chưa (`false`). Trống = mọi yêu cầu. */
   ready?: boolean;
+  /** Flow audit 2026-12-03 §3: chỉ yêu cầu của dự án này. */
+  projectId?: string;
   /** Trang 0-based trên dây. */
   page: number;
   size: number;
@@ -39,6 +41,7 @@ export async function listProjectQuoteRequests(
       ...(params.status ? { status: params.status } : {}),
       ...(params.responsibleToMe ? { responsibleToMe: true } : {}),
       ...(params.ready === undefined ? {} : { ready: params.ready }),
+      ...(params.projectId ? { projectId: params.projectId } : {}),
     },
     signal,
   });

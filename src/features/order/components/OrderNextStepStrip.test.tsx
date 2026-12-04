@@ -28,6 +28,25 @@ const as = (codes: readonly PermissionCode[]) => (code: PermissionCode) => codes
 const batch = { kind: "BATCH", deliveryBatchId: "b-1", batchSeq: 1, neededCartons: 20 } as const;
 
 describe("OrderNextStepStrip", () => {
+  it("đơn nháp chờ hợp đồng tải xong mới hiện bước tiếp theo", () => {
+    const order = toOrder({ ...apiOrder, status: "DRAFT" });
+    const { rerender } = renderWithProviders(
+      <OrderNextStepStrip order={order} can={as([])} canRelease={false} contractLoading />,
+    );
+    expect(screen.queryByRole("region", { name: "Việc tiếp theo" })).not.toBeInTheDocument();
+    rerender(
+      <OrderNextStepStrip
+        order={order}
+        can={as([])}
+        canRelease={false}
+        contractLoading={false}
+        contract={{ status: "DRAFT", creditReview: "NONE" }}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "Việc tiếp theo" })).toHaveTextContent(
+      "Hoàn thiện và gửi hợp đồng cho khách",
+    );
+  });
   it("Quản lý kho, đợt 1 mới giữ 0/20 thùng → 'Xuất kho đợt 1' khoá, nói chưa tới bước của kho", () => {
     const order = confirmed({
       ...batch,

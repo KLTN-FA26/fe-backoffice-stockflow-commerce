@@ -9,6 +9,13 @@ import type {
   quoteDeliveryAddressDtoSchema,
   quoteFreightDtoSchema,
 } from "./quote-freight-schemas";
+import type {
+  distanceBandOptionSchema,
+  distanceFeeBatchSchema,
+  distanceShippingFeeSchema,
+  shippingFeeDetailBatchSchema,
+  shippingFeeDetailSchema,
+} from "./quote-pricing-schemas";
 import type { quoteDeliveryAddressInputSchema, quoteSaveBodySchema } from "./request-schemas";
 import type {
   customerPriceDtoSchema,
@@ -86,3 +93,8 @@ export type QuoteSaveBody = z.input<typeof quoteSaveBodySchema>;
 export type QuoteDeliveryAddressInput = z.input<typeof quoteDeliveryAddressInputSchema>;
 export type QuoteAddressFormValues = z.input<typeof quoteAddressFormSchema>;
 export type QuoteAddressFormOutput = z.output<typeof quoteAddressFormSchema>;
+export type DistanceShippingFee = z.infer<typeof distanceShippingFeeSchema>;
+export type DistanceFeeBatch = z.infer<typeof distanceFeeBatchSchema>;
+export type ShippingFeeDetailBatch = z.infer<typeof shippingFeeDetailBatchSchema>;
+export type DistanceBandOption = z.infer<typeof distanceBandOptionSchema>;
+export type ShippingFeeDetail = z.infer<typeof shippingFeeDetailSchema>;

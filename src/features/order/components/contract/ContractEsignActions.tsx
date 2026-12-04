@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 
 import { getContractEsignLink } from "../../sales-contract-esign-api";
 import { contractEsignError } from "../../sales-contract-esign-queries";
-import { contractEsignActions } from "../../sales-contract-esign-rules";
+import { contractEsignActions, contractEsignBlocker } from "../../sales-contract-esign-rules";
 
 import { ContractEsignDialog } from "./ContractEsignDialog";
 
@@ -25,10 +25,13 @@ export function ContractEsignActions({
   contract,
   can,
   ownerBlocked,
+  amendmentBlocked = null,
 }: {
   contract: SalesContract;
   can: (code: PermissionCode) => boolean;
   ownerBlocked: string | null;
+  /** A supplementary quote blocks the contract — the same reason the send / record-signed buttons show. */
+  amendmentBlocked?: string | null;
 }) {
   const [dialog, setDialog] = useState<ContractEsignAction | null>(null);
   const [unavailable, setUnavailable] = useState<string[]>([]);
@@ -43,22 +46,28 @@ export function ContractEsignActions({
         <Notice tone="info">{contract.termsReviewDetail?.note}</Notice>
       )}
       <div className="flex flex-wrap gap-2">
-        {actions.map((action) => (
-          <Button
-            key={action}
-            size="sm"
-            variant={action === "companySign" || action === "review" ? "default" : "outline"}
-            disabled={!!ownerBlocked && ["review", "withdraw", "extend"].includes(action)}
-            title={
-              ["review", "withdraw", "extend"].includes(action)
-                ? (ownerBlocked ?? undefined)
-                : undefined
-            }
-            onClick={() => setDialog(action)}
-          >
-            {L[action]}
-          </Button>
-        ))}
+        {actions.map((action) => {
+          const blocker = contractEsignBlocker(action, ownerBlocked, amendmentBlocked);
+          return (
+            <Button
+              key={action}
+              size="sm"
+              variant={action === "companySign" || action === "review" ? "default" : "outline"}
+              disabled={!!blocker}
+              title={blocker ?? undefined}
+              aria-describedby={
+                blocker
+                  ? blocker === ownerBlocked
+                    ? "contract-owner-blocked"
+                    : "contract-send-blocked"
+                  : undefined
+              }
+              onClick={() => setDialog(action)}
+            >
+              {L[action]}
+            </Button>
+          );
+        })}
         {actions.includes("companySign") && !unavailable.includes("external") && (
           <Button
             size="sm"

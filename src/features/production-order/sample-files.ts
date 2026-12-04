@@ -3,14 +3,14 @@
  * QuickTime, WebM; ≤ 100 MB; ≤ 10 tệp mỗi lần — `SampleRounds.MEDIA_PER_UPLOAD_MAX`). BE kiểm lại khi gắn tệp.
  */
 
-import { PRODUCTION_LABELS, PRODUCTION_LIMITS, SAMPLE_MEDIA_ACCEPT } from "@/constants";
+import { PRODUCTION_LABELS, PRODUCTION_LIMITS } from "@/constants";
+import { SAMPLE_MEDIA_TYPES } from "@/constants/production";
 
 const S = PRODUCTION_LABELS.sample;
 /** Cùng một danh sách với ô chọn tệp (`accept`) — sửa một chỗ trong constants. */
-const VIDEO_TYPES = SAMPLE_MEDIA_ACCEPT.split(",").filter((type) => type.startsWith("video/"));
+const MEDIA_TYPES: readonly string[] = SAMPLE_MEDIA_TYPES;
 
-export const isSampleMediaType = (type: string): boolean =>
-  type.startsWith("image/") || VIDEO_TYPES.includes(type);
+export const isSampleMediaType = (type: string): boolean => MEDIA_TYPES.includes(type);
 
 /** Lỗi của bộ tệp đã chọn, theo thứ tự gặp; rỗng = gửi được. */
 export function sampleFileProblems(files: readonly File[]): string[] {

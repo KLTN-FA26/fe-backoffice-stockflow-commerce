@@ -13,15 +13,15 @@
  * GÁN THUỘC TÍNH cho đơn có sẵn theo quy tắc, không thêm bản ghi đơn mới.
  */
 
-import { RETURN_WINDOW_DAYS, endOfDays } from "@/lib/domain/order-completion";
+import { endOfDays, RETURN_WINDOW_DAYS } from "@/lib/domain/order-completion";
 
 import { resetCancellationRequestMockStore } from "./mock-order-cancellation-requests";
 import { openCompletionHoldOf, resetCompletionHoldMockStore } from "./mock-order-completion-holds";
 import { resetDeliveryScheduleMockStore } from "./mock-order-delivery-schedule";
 import { chosenShippingOf, resetShippingWarehouseMockStore } from "./mock-order-shipping-warehouse";
 
-import type { AxiosRequestConfig } from "axios";
 import type { Order, OrderLine, OrderManagementStatus } from "@/lib/mock-data";
+import type { AxiosRequestConfig } from "axios";
 
 /** BE `order/api/OrderStatus.java` — 19 trạng thái (BE PR #133). */
 export type BeOrderStatus =
@@ -989,6 +989,7 @@ export function toOrderResponse(order: Order) {
     orderId: order.orderId,
     orderNumber: order.orderNumber,
     customerId: order.customerId ? mockCustomerUuid(order.customerId) : null,
+    signingInstallmentsPaid: termsMet(order),
     status,
     totalAmount: order.grandTotal,
     currency: order.currency,

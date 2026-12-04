@@ -9,7 +9,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
-import type { DispatchMessage } from "@/features/production-order/types";
+import type { DispatchMessage, ProductionOrderDispatch } from "@/features/production-order/types";
 
 const L = PRODUCTION_LABELS.dispatch;
 const C = L.columns;
@@ -60,12 +60,24 @@ const COLUMNS: ColumnDef<DispatchMessage>[] = [
   },
 ];
 
-/** Lịch sử gửi mail cho đơn vị sản xuất (BE `ProductionOrderMessageAttempt`) — bảng tự có khung, không bọc card. */
-export function DispatchMessagesTable({ messages }: { messages: readonly DispatchMessage[] }) {
+/**
+ * Lịch sử gửi mail cho đơn vị sản xuất (BE `ProductionOrderMessageAttempt`) — bảng tự có khung, không bọc card. Phân trang
+ * phía BE (mới nhất trước); banner đọc `latest[]` nên không cần tải mọi trang.
+ */
+export function DispatchMessagesTable({
+  page,
+  onPageChange,
+}: {
+  page: ProductionOrderDispatch["messages"];
+  onPageChange: (page: number) => void;
+}) {
   return (
     <DataTable
       columns={COLUMNS}
-      data={[...messages]}
+      data={[...page.items]}
+      pageSize={page.size}
+      pageSizeOptions={[page.size]}
+      serverPagination={{ ...page, onPageChange, onPageSizeChange: () => undefined }}
       rowKey={(m) => `${m.generation}-${m.attemptNumber}-${m.message}`}
       emptyState={<EmptyState title={L.messagesEmpty} className={IN_TABLE_EMPTY_CLASS} />}
     />

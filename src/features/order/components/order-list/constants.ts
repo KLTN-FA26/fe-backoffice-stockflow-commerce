@@ -63,7 +63,6 @@ export const COLUMN_LABELS: Record<string, string> = {
 
 /** "Việc tiếp theo" của một dòng — chỉ suy ra từ field `GET /orders` đã trả (trạng thái, lý do giữ, kho xuất). */
 export const NEXT_STEP_LABELS = {
-  draft: "Lập hợp đồng",
   pendingContract: "Chờ khách ký hợp đồng",
   pendingPayment: "Chờ khách trả đợt khi ký",
   chooseWarehouse: "Chọn kho xuất",

@@ -9,6 +9,7 @@ import {
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
+import { QUOTE_MERGE_STATE_LABELS } from "@/constants/labels-quote-amendment";
 
 import type { DesignStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
@@ -35,6 +36,9 @@ const BLOCKED_BY_STATUS: Partial<Record<DesignStatus, string>> = {
  * đã duyệt (APPROVED) và có SKU riêng — cùng điều kiện BE kiểm khi lập (BR-25.2; thiếu → 409 DESIGN_NOT_APPROVED).
  */
 export function quoteBlocker(row: ProjectQuoteRequest): string | null {
+  // Flow audit 2026-12-03 §4.4: yêu cầu gộp đang chờ được gộp / từ chối ở báo giá nó nhắm tới, không lập báo giá riêng
+  // (BE 409 `DESIGN_QUOTE_REQUEST_CLOSED`, reason MERGE_PENDING).
+  if (row.merge?.state === "PENDING") return QUOTE_MERGE_STATE_LABELS.createQuoteBlocked;
   if (row.lines.length === 0) return COPY.blockedEmpty;
   for (const line of row.lines) {
     const blocked = BLOCKED_BY_STATUS[line.designStatus];
@@ -66,8 +70,17 @@ export function quoteRequestActions(
       hint: blocker ?? undefined,
     });
   }
-  if (open && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.update))
-    actions.push({ id: "close", label: COPY.close, enabled: true });
+  if (open && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.update)) {
+    // Flow audit 2026-12-03 round 2 Q4: closing a request whose merge ask is still PENDING would drop the ask silently
+    // (the target quote stays CHANGES_REQUESTED) — BE answers 409; Sales declines the merge with a reason instead.
+    const mergePending = row.merge?.state === "PENDING";
+    actions.push({
+      id: "close",
+      label: COPY.close,
+      enabled: !mergePending,
+      hint: mergePending ? QUOTE_MERGE_STATE_LABELS.closeBlocked : undefined,
+    });
+  }
   return actions;
 }
 

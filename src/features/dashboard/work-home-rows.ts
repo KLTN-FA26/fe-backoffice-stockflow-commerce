@@ -24,4 +24,4 @@ export function placedWorkRows(profile: WorkHomeProfile, today: string, can: Can
 
 /** Link "Mở nhanh" của bộ mà người xem mở được. */
 export const quickLinksFor = (profile: WorkHomeProfile, can: Can): WorkQuickLink[] =>
-  WORK_QUICK_LINKS[profile].filter((link) => can(link.permission));
+  WORK_QUICK_LINKS[profile].filter((link) => link.permissions.every(can));

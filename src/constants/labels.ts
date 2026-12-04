@@ -62,6 +62,8 @@ export const UI_LABELS = {
     openProfile: "Mở hồ sơ khách",
     more: (remaining: number) => `Còn ${remaining} khách — gõ thêm để thu hẹp`,
     taxCode: (taxCode: string) => `MST ${taxCode}`,
+    ownerMine: "Khách của bạn",
+    owner: (name: string) => `Sale phụ trách: ${name}`,
   },
   // Thanh công cụ danh sách dùng chung (components/shared/ListToolbar, ListConfigSummary) — nhãn không dùng chữ kỹ thuật
   listToolbar: {

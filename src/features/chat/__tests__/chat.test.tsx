@@ -72,7 +72,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
         },
       }),
     });
-    await userEvent.click(await screen.findByRole("button", { name: /Lập báo giá/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Lập báo giá$/ }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${BASE}/cards/m-card/actions`, {
         action: "CREATE_QUOTE",
@@ -84,7 +84,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
   it("thiết kế chưa duyệt (không có staffActions) → không có nút, hiện 'Chờ duyệt thiết kế'", async () => {
     renderConversation([quoteRequestCard([], "PENDING_REVIEW")]);
     expect(await screen.findByText("Chờ duyệt thiết kế")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
 
   it("thẻ dự án: thiết kế bị trả lại hiện lý do trả lại của dòng, không có nút", async () => {
@@ -101,7 +101,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     ]);
     expect(await screen.findByText(/Thiếu vùng cắt/)).toBeInTheDocument();
     expect(screen.getByText("Đã duyệt 0/1")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
 
   // BE PR #560: yêu cầu báo giá từng bản đã bỏ — thẻ DESIGN cũ đã bị đóng, bấm "Lập báo giá" thì 409.
@@ -113,7 +113,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     // Cả hai thẻ đều hiện; chỉ thẻ dự án có nút
     expect(await screen.findByText("Bộ ly Tết")).toBeInTheDocument();
     expect(screen.getByText("Ly giấy 12oz logo xanh", { selector: "div" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Lập báo giá/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Lập báo giá$/ })).toHaveLength(1);
   });
 
   it("thẻ DESIGN cũ còn mở: không có câu 'Chờ duyệt thiết kế' (không bao giờ lập được nữa)", async () => {
@@ -131,7 +131,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
       await screen.findByText("Ly giấy 12oz logo xanh", { selector: "div" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
 
   // Phòng thủ của bảng mã lỗi: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (ChatCardActions.staffAct, kiểm đầu tiên),

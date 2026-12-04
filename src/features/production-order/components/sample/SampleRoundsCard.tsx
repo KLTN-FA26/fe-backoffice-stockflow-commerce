@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { PhysicalSampleDialog } from "./PhysicalSampleDialog";
 import { SampleMediaDialog } from "./SampleMediaDialog";
 import { SampleRoundItem } from "./SampleRoundItem";
+import { SampleSkuSummary } from "./SampleSkuSummary";
 
 import type { ProductionOrder } from "@/features/production-order/types";
 import type { SampleMediaMode } from "./SampleMediaDialog";
@@ -28,7 +29,8 @@ type Dialog = { kind: "media"; mode: SampleMediaMode } | { kind: "physical" };
 
 /**
  * "Vòng mẫu in" trên chi tiết Đơn sản xuất (docs 17 §4.3 bước 9, BR-24): các vòng, số lần in mẫu miễn phí đã dùng (cảnh
- * báo khi vượt — không chặn), và thao tác của Điều phối sản xuất. Đơn không có cờ duyệt mẫu thì chỉ ghi chú.
+ * báo khi vượt — không chặn), mẫu theo từng SKU và việc tiếp theo (D137), và thao tác của Điều phối sản xuất. Đơn không có
+ * cờ duyệt mẫu thì chỉ ghi chú.
  */
 export function SampleRoundsCard({ order }: { order: ProductionOrder }) {
   const can = usePermissionChecker();
@@ -75,6 +77,7 @@ export function SampleRoundsCard({ order }: { order: ProductionOrder }) {
             {S.freeRounds(view.countedRounds, view.freeSampleRounds ?? null)}
           </p>
           {view.freeRoundsExceeded && <Alert tone="warning">{S.freeExceeded}</Alert>}
+          <SampleSkuSummary view={view} />
           {view.rounds.length === 0 ? (
             <p className="text-ink-tertiary text-xs">{S.empty}</p>
           ) : (

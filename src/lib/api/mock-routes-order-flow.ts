@@ -7,6 +7,9 @@
  * - GET /production-schedule/short-batches?limit — `production-schedule:READ`: đợt thiếu hàng chưa có đơn sản xuất phủ,
  *   `awaitingShippingWarehouse` = đơn chưa chọn kho xuất.
  * - GET /production-schedule — `production-schedule:READ`: `shortBatches` như trên (mock không có lịch đơn sản xuất).
+ * - GET /production-progress?view — `production-schedule:READ` (HOP-DONG-API-1 G-1): mock không dựng tiến độ đơn, nên trả
+ *   trang rỗng `{ rows, orderCount: 0 }`; trước đây không có route, ô "Đơn có nguy cơ trễ hạn" báo "Không tải được"
+ *   (vòng kiểm 3 M1). `view` lạ → 400 VALIDATION_FAILED như BE.
  */
 
 import { ORDER_PERMISSIONS, PRODUCTION_SCHEDULE_PERMISSIONS } from "@/constants";
@@ -19,6 +22,8 @@ import { hasMockPermission } from "./mock-routes-order-schedule";
 import { backendStatus } from "./mock-routes-orders-store";
 
 import type { AxiosRequestConfig } from "axios";
+
+const PROGRESS_VIEWS = ["ALL", "WAITING_STOCK", "AWAITING_SAMPLE", "AT_RISK"];
 
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 
@@ -78,9 +83,30 @@ export function registerOrderFlowMockRoutes(): void {
     return ok({
       total: items.length,
       awaitingShippingWarehouse: items.filter((item) => item.awaitingShippingWarehouse).length,
+      // Như BE: chỉ đếm đợt đã có kho xuất mà đơn đang tạm giữ (total − chờ kho − tạm giữ = lập được ngay)
+      onHold: items.filter((item) => item.shippingWarehouseId && item.holdReason != null).length,
       truncated: false,
       items: items.slice(0, limit),
     });
+  });
+
+  registerMockRoute("GET", "/production-progress", async (config) => {
+    if (!(await hasMockPermission(PRODUCTION_SCHEDULE_PERMISSIONS.read))) return forbidden();
+    const query = queryOf(config);
+    const view = query.get("view") ?? "ALL";
+    if (!PROGRESS_VIEWS.includes(view))
+      return fail(400, "VALIDATION_FAILED", `Unknown view ${view}`);
+    const size = Number(query.get("size") ?? 20);
+    const rows = {
+      items: [],
+      totalElements: 0,
+      page: 0,
+      size,
+      totalPages: 0,
+      hasNext: false,
+      hasPrevious: false,
+    };
+    return ok({ rows, orderCount: 0 });
   });
 
   registerMockRoute("GET", "/production-schedule", async () => {

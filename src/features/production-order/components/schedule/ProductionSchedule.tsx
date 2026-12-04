@@ -19,6 +19,7 @@ import {
   byWindowStart,
   filterScheduledOrders,
   filterShortBatches,
+  isDrawableBatch,
 } from "@/features/production-order/schedule-selectors";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
@@ -57,12 +58,12 @@ function ScheduleContent() {
     ? filterScheduledOrders(byNeedByDate(data.productionOrders), filters.text)
     : [];
   const batches = data ? filterShortBatches(byWindowStart(data.shortBatches), filters.text) : [];
-  const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp, batches);
+  const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp, batches.filter(isDrawableBatch));
   // Đếm theo dữ liệu BE trả về, không theo search chữ — gõ tìm không được làm nhảy tab mặc định. Lỗi tải → không
   // còn chờ dữ liệu nữa, chọn luôn tab mặc định thay vì giữ chỗ mãi.
   const { tab, setTab } = useScheduleTab(
     canDrawUp,
-    schedule.isError ? 0 : data?.shortBatches.length,
+    schedule.isError ? 0 : data?.shortBatches.filter(isDrawableBatch).length,
   );
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
@@ -85,7 +86,7 @@ function ScheduleContent() {
     <ScheduleTabBar
       tab={tab}
       onTabChange={setTab}
-      counts={data && { batches: batches.length, orders: orders.length }}
+      counts={data && { batches: batches.filter(isDrawableBatch).length, orders: orders.length }}
       showAll={can(PRODUCTION_ORDER_PERMISSIONS.read)}
     />
   );

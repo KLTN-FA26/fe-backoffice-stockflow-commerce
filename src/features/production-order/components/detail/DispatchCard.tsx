@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { Download, Send } from "lucide-react";
+import { useState } from "react";
 
 import { PRODUCER_CHANNEL_LABELS, PRODUCTION_LABELS } from "@/constants";
+
 import { openLink } from "@/lib/files/open-blob";
 import { formatDateTime } from "@/lib/format/date";
 
 import { getSlipLink } from "@/features/production-order/api";
 import { productionOrderErrorMessage } from "@/features/production-order/errors";
+import { orderMailNote } from "@/features/production-order/mail-selectors";
+import { useProductionOrderDispatch } from "@/features/production-order/queries";
 
 import { Button } from "@/components/ui/button";
 
@@ -35,6 +38,10 @@ export function DispatchCard({
   const [resending, setResending] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Trang 0 đã có từ chi tiết (banner); trang sau tải riêng khi người dùng lật lịch sử
+  const [page, setPage] = useState(0);
+  const later = useProductionOrderDispatch(order.id, page, page > 0);
+  const history = page > 0 && later.data ? later.data.messages : dispatch.messages;
   const openSlip = async () => {
     setOpening(true);
     setError(null);
@@ -47,9 +54,10 @@ export function DispatchCard({
       setOpening(false);
     }
   };
-  const messages = dispatch.messages.items;
-
-  const recipient = messages.find((m) => m.recipient)?.recipient;
+  const note = orderMailNote(dispatch, order.status);
+  const recipient = [...(dispatch.latest ?? []), ...dispatch.messages.items].find(
+    (m) => m.recipient,
+  )?.recipient;
   const facts: [string, string][] = [
     [L.channel, PRODUCER_CHANNEL_LABELS[dispatch.channel]],
     ...(recipient ? [[L.recipient, recipient] as [string, string]] : []),
@@ -93,6 +101,7 @@ export function DispatchCard({
           )}
         </div>
       </div>
+      {note && <p className="text-ink-secondary text-xs">{note}</p>}
       {error && (
         <p role="alert" className="text-danger text-xs">
           {error}
@@ -101,7 +110,7 @@ export function DispatchCard({
       {dispatch.channel === "PDF" ? (
         <p className="text-ink-tertiary text-xs">{L.pdfChannelHint}</p>
       ) : (
-        <DispatchMessagesTable messages={messages} />
+        <DispatchMessagesTable page={history} onPageChange={setPage} />
       )}
       {resending && (
         <ConfirmActionDialog kind="resend" order={order} onClose={() => setResending(false)} />

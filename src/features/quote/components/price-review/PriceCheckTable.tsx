@@ -1,10 +1,9 @@
 "use client";
 
-import { cn } from "cn";
-
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { formatDecimal } from "@/lib/format";
 import { formatMoney } from "@/lib/format/money";
+import { cn } from "@/lib/utils";
 
 import { MONO } from "../copy";
 
@@ -36,7 +35,13 @@ export function orderedForReview(lines: readonly PriceCheckLine[]): PriceCheckLi
  * phần trăm thấp hơn và có phải duyệt không. Số đọc nguyên từ BE (`priceCheck` của nháp, hoặc `priceReview.lines` lúc
  * gửi duyệt) — FE không tự tính. Bậc cần duyệt được tô và ghi "Cần duyệt" bằng chữ.
  */
-export function PriceCheckTable({ lines }: { lines: readonly PriceCheckLine[] }) {
+export function PriceCheckTable({
+  lines,
+  approved = false,
+}: {
+  lines: readonly PriceCheckLine[];
+  approved?: boolean;
+}) {
   return (
     <div
       role="region"
@@ -76,7 +81,7 @@ export function PriceCheckTable({ lines }: { lines: readonly PriceCheckLine[] })
             line.tiers.map((tier, index) => (
               <tr
                 key={`${line.lineNo}-${tier.minQuantity}`}
-                className={cn(tier.needsApproval && "bg-warning/5")}
+                className={cn(!approved && tier.needsApproval && "bg-warning/5")}
               >
                 <td className={TD}>
                   {index === 0 && (
@@ -104,7 +109,9 @@ export function PriceCheckTable({ lines }: { lines: readonly PriceCheckLine[] })
                 </td>
                 <td className={NUM}>{discountText(tier)}</td>
                 <td className={TD}>
-                  {tier.needsApproval ? (
+                  {approved && tier.needsApproval ? (
+                    <span className="text-positive-ink font-medium">{S.approved}</span>
+                  ) : tier.needsApproval ? (
                     <span className="text-warning-ink font-medium">{S.needsApproval}</span>
                   ) : (
                     <span className="text-ink-secondary">{S.ok}</span>

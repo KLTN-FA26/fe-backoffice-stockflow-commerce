@@ -2,7 +2,7 @@
  * bo-10 / bo-13 (rà UI WF-02 2026-11-27): khung tóm tắt bên phải form báo giá — khách, kiểm tra giá từng dòng cập nhật khi
  * gõ, giá tham chiếu dưới ô đơn giá, nút "Lưu và gửi"; lỗi tải SKU riêng có nút Thử lại.
  */
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import {
   QUOTE_DRAFT_PLATE_UNPRICED,
   SKU,
 } from "../__fixtures__/quote-ds02";
+import { pickProject, projectRoutes } from "./project-picker";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -55,6 +56,7 @@ const PRICE = {
 function renderCreate(skus: () => unknown = () => [SKU_ROW]) {
   const api = mockApi("SALES_STAFF", {
     get: {
+      ...projectRoutes(),
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": skus,
       [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => PRICE,
@@ -115,20 +117,22 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     expect(within(summary()).getByText(/7\.048\.620 .* quá hạn/)).toBeInTheDocument();
   });
 
-  it("'Lưu và gửi' saves the draft, then opens the quote with the send confirmation", async () => {
+  it("'Lưu và gửi' with no address yet: names the FIRST missing condition (address), saves nothing", async () => {
     const user = userEvent.setup();
     const api = renderCreate();
     await screen.findByText("Ly 12oz xanh");
+    await pickProject(user);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1150000");
     // GIAO-DIEN §1.2: Lưu / Lưu và gửi sit in the sticky bottom bar, not in the summary column.
     await user.click(screen.getByRole("button", { name: "Lưu và gửi khách" }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/quotes", expect.anything()));
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(
-        `/admin/quotes/${QUOTE_DRAFT_PLATE_UNPRICED.id}?send=true`,
-      ),
-    );
+    // Live run 03/12, bug 2 + vòng kiểm 3 (S2): the form says what is missing before saving — the first condition of
+    // "Đủ điều kiện gửi khách" (address → warehouse → estimate → surcharges), not "Bấm Ước tính" while the estimate
+    // cannot run yet.
+    expect(await screen.findByText("Chọn địa chỉ giao trước khi gửi báo giá.")).toBeInTheDocument();
+    expect(screen.queryByText(/Bấm "Ước tính ngân sách"/)).toBeNull();
+    expect(api.post).not.toHaveBeenCalledWith("/quotes", expect.anything());
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("the customer-SKU load error has a retry button", async () => {

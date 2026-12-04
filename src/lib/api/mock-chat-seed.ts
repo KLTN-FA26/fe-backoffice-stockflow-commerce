@@ -49,6 +49,7 @@ export interface MockChatMessage {
 }
 
 export interface MockConversation {
+  projectId?: string | null;
   id: string;
   customerId: string;
   subject: string;
@@ -750,7 +751,24 @@ function chatSeedMessages(at: (offset: number) => string): MockChatMessage[] {
           salesOrderId: id(306),
           status: "WAITING",
           physicalSampleSentOn: null,
-          skus: ["KH-DEMO-CUP-01"],
+          // BE `SampleRoundCards.Sku` (D137): one entry per SKU with its media and the customer's answer
+          skus: [
+            {
+              productionOrderLineId: id(398),
+              sku: "KH-DEMO-CUP-01",
+              name: "Ly giấy 12oz in logo",
+              media: [
+                {
+                  id: id(311),
+                  fileName: "mau-in-vong-1.jpg",
+                  contentType: "image/jpeg",
+                  video: false,
+                },
+              ],
+              answer: null,
+              note: null,
+            },
+          ],
           media: [
             {
               id: id(311),
