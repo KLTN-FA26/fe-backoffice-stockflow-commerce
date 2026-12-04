@@ -42,17 +42,14 @@ export const WORK_QUEUE_LABELS = {
     title: "Làm ngay",
     region: "Việc quá hạn cần làm ngay",
   },
+  /** Nhãn ngắn trên lưới khi mọi hàng đều 0 — lưới thẻ vẫn hiện với số 0 (chủ dự án chốt 2026-12-04). */
   cleared: {
-    title: "Không có việc cần xử lý hôm nay",
+    title: "Hết việc",
     /**
      * Kho và sản xuất: chỉ chứng từ toàn kho đã hết — việc theo từng kho (lấy, cất, kiểm thùng…) vẫn có thể còn ở "Tổng
-     * quan sàn kho" bên dưới, nên không nói "đã xử lý hết".
+     * quan sàn kho", nên không nói "hết việc".
      */
-    operationsTitle: "Không còn chứng từ chờ xử lý",
-    operationsWithFloorTitle:
-      "Không còn chứng từ chờ xử lý — việc theo kho xem ở Tổng quan sàn kho bên dưới",
-    description: "Bạn đã xử lý hết. Mở nhanh:",
-    operationsDescription: "Mở nhanh:",
+    operationsTitle: "Hết chứng từ",
   },
   quickLinks: {
     label: "Mở nhanh:",

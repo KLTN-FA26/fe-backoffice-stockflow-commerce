@@ -31,12 +31,13 @@ interface WorkHomeProps {
   fallback?: ReactNode;
   /** Nút phụ cạnh "Làm mới". */
   headerExtra?: ReactNode;
-  /** Thẻ "đã xử lý hết" riêng của bộ (vd kho và sản xuất: việc theo kho vẫn ở "Tổng quan sàn kho"). */
+  /** Nhãn "hết việc" riêng của bộ (vd kho và sản xuất: việc theo kho vẫn ở "Tổng quan sàn kho"). */
   cleared?: WorkCleared;
 }
 
 /**
- * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối, "Mở nhanh".
+ * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối (mọi hàng có
+ * quyền, kể cả hàng 0 — bố cục cố định từ lúc tải), "Mở nhanh".
  * Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
 export function WorkHome({ profile, fallback = null, headerExtra, cleared }: WorkHomeProps) {
@@ -60,7 +61,7 @@ export function WorkHome({ profile, fallback = null, headerExtra, cleared }: Wor
   );
 }
 
-const DEFAULT_CLEARED: WorkCleared = { title: L.cleared.title, description: L.cleared.description };
+const DEFAULT_CLEARED: WorkCleared = { title: L.cleared.title };
 
 interface WorkHomeBodyProps {
   profile: WorkHomeProfile;
@@ -84,25 +85,23 @@ function WorkHomeBody({ profile, rows, links, headerExtra, cleared }: WorkHomeBo
     <section aria-labelledby="work-home-title" className="mb-4">
       <WorkHomeHeader
         summary={
-          <WorkSummaryLine
-            summary={clear ? undefined : summarize(counts.states)}
-            scope={L.scope[profile]}
-          />
+          <>
+            {/* Mọi hàng 0: chỉ thêm nhãn ngắn ở dòng đầu — lưới thẻ (số 0) vẫn hiện, không bị đẩy xuống */}
+            {clear && <WorkHomeCleared {...cleared} />}
+            <WorkSummaryLine
+              summary={clear ? undefined : summarize(counts.states)}
+              scope={L.scope[profile]}
+            />
+          </>
         }
         updatedAt={counts.updatedAt}
         isRefreshing={counts.isRefreshing}
         onRefresh={counts.refresh}
         extra={headerExtra}
       />
-      {clear ? (
-        <WorkHomeCleared links={links} {...cleared} />
-      ) : (
-        <>
-          {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}
-          <WorkGrid cells={cells} />
-          <WorkQuickLinks links={links} className="mt-2" />
-        </>
-      )}
+      {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}
+      <WorkGrid cells={cells} />
+      <WorkQuickLinks links={links} className="mt-2" />
     </section>
   );
 }
