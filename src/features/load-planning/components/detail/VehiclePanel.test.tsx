@@ -126,9 +126,9 @@ describe("VehiclePanel — change vehicle type", () => {
 
 describe("VehiclePanel — read-only preview (XEP-THU)", () => {
   it("hides the print link when it is told the plan on screen is not the saved one", () => {
-    const { rerender } = render(<VehiclePanel {...props} />);
+    const { rerender } = render(<VehiclePanel {...props} canRecalculate={false} />);
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
-    rerender(<VehiclePanel {...props} canPrint={false} />);
+    rerender(<VehiclePanel {...props} canRecalculate={false} canPrint={false} />);
     expect(screen.queryByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeNull();
   });
 });
