@@ -31,7 +31,10 @@ export const LOAD_ESTIMATE_LABELS = {
   noPermission: "Bạn không có quyền xem ước tính xếp xe.",
   controls: {
     vehicleTypes: "Loại xe được dùng",
-    vehicleTypesHint: (max: number) => `Không chọn = mọi loại xe đang dùng. Tối đa ${max} loại.`,
+    vehicleTypesHint: "Không chọn = tất cả.",
+    /** Loại container gom sau nút này (như màn Lập kế hoạch xếp xe). */
+    moreTypes: (count: number) => `Xem thêm ${count} loại`,
+    fewerTypes: "Thu gọn",
     vehicleTypesLoading: "Đang tải loại xe…",
     vehicleTypesFailed: "Không tải được danh sách loại xe.",
     vehicleTypesEmpty: "Chưa có loại xe nào đang dùng.",
@@ -88,9 +91,9 @@ export const LOAD_ESTIMATE_LABELS = {
     vehicleTab: (seq: number, code: string) => `Xe #${seq} · ${code}`,
     noVehicles: "Không xếp được hàng nào lên xe.",
     /** `meta.budgetExhausted` hoặc có kiện SEARCH_CUT_OFF: lời giải tốt nhất tìm được trong thời gian cho phép. */
-    budgetExhausted: "Dừng do hết thời gian tính",
-    budgetExhaustedHint:
-      "Đây là phương án tốt nhất tìm được trong thời gian cho phép; tính lại có thể cho kết quả khác.",
+    budgetExhausted: "Dừng do hết thời gian tính; chạy lại có thể khác.",
+    /** Tên loại xe của kết quả: "Xe: Xe tải 5 tấn". */
+    vehicle: "Xe",
   },
   lines: {
     title: "Thùng hàng theo dòng đơn",

@@ -12,16 +12,10 @@ import {
 
 import { formatNumber } from "@/lib/format";
 
-import {
-  formatDoorMm,
-  formatInnerSizeMetres,
-  formatInnerSizeMm,
-  formatPayload,
-} from "@/features/vehicle-type/selectors";
+import { formatDoorMm, formatInnerSizeMm, formatPayload } from "@/features/vehicle-type/selectors";
 
 import { CELL, codeCell, ToneDot, textCell } from "@/components/shared/column-helpers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { Badge } from "@/components/ui/badge";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { VehicleTypeActions } from "@/features/vehicle-type/lifecycle";
@@ -71,33 +65,20 @@ function RowActions({ row, h }: { row: VehicleType; h: VehicleTypeColumnHandlers
   );
 }
 
-/** Cột bảng loại xe: kích thước hiện mét, mm ở tooltip; loại xe mặc định có nhãn riêng. */
+/**
+ * Cột bảng loại xe: kích thước, cửa, khe góc đều bằng mm có dấu chấm hàng nghìn (đơn vị ghi ở tiêu đề cột). Không đánh
+ * dấu "Mặc định" từng dòng (huy hiệu gắn trên gần như mọi dòng nên không phân biệt được gì).
+ */
 export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef<VehicleType>[] {
   const col = L.column;
   const columns: ColumnDef<VehicleType>[] = [
-    {
-      ...codeCell<VehicleType>(C.CODE, col.code, (row) => row.code),
-      cell: (row) => (
-        <span className="inline-flex items-center gap-2">
-          <span className={CELL.code}>{row.code}</span>
-          {row.preset && (
-            <Badge variant="outline" title={L.presetHint}>
-              {L.presetBadge}
-            </Badge>
-          )}
-        </span>
-      ),
-    },
+    codeCell<VehicleType>(C.CODE, col.code, (row) => row.code),
     textCell<VehicleType>(C.NAME, col.name, (row) => row.name, { color: "primary" }),
     textCell<VehicleType>(C.KIND, col.kind, (row) => VEHICLE_TYPE_KIND_LABELS[row.kind]),
     {
       key: C.INNER_SIZE,
       header: col.innerSize,
-      cell: (row) => (
-        <span className={CELL.ref} title={formatInnerSizeMm(row)}>
-          {formatInnerSizeMetres(row)}
-        </span>
-      ),
+      cell: (row) => <span className={CELL.ref}>{formatInnerSizeMm(row)}</span>,
     },
     {
       key: C.PAYLOAD,
@@ -121,7 +102,7 @@ export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef
       key: C.GUSSET,
       header: col.gusset,
       align: "right",
-      cell: (row) => <span className={CELL.number}>{`${row.gussetMm} ${L.unitMm}`}</span>,
+      cell: (row) => <span className={CELL.number}>{formatNumber(row.gussetMm)}</span>,
     },
     { key: C.STATUS, header: col.status, cell: (row) => <StatusCell status={row.status} /> },
     {

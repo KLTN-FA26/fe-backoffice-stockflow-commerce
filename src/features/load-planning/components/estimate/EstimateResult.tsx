@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 
 import { LOAD_ESTIMATE_LABELS } from "@/constants";
-import { Alert } from "@/components/shared/Alert";
 
 import { isBudgetExhausted, summarizeEstimate } from "../../lib/estimate-view";
 import { computeKitBalance } from "../../lib/kit-balance";
@@ -36,9 +35,7 @@ export function EstimateResult({ estimate }: { estimate: LoadEstimate }) {
     <div className="space-y-4">
       <IncompleteBanner missing={estimate.missing} />
       {isBudgetExhausted(estimate) && (
-        <Alert tone="info" title={L.budgetExhausted}>
-          {L.budgetExhaustedHint}
-        </Alert>
+        <p className="text-ink-tertiary text-xs">{L.budgetExhausted}</p>
       )}
       <LayoutMetrics summary={summarizeEstimate(estimate)} />
       {vehicle ? (

@@ -56,7 +56,7 @@ export function useCarrierListState(canRead: boolean) {
       void setPage(1);
     },
     setStatus: (value: string) => {
-      void setStatus(STATUS_FILTERS.find((known) => known === value) ?? "ALL");
+      void setStatus(STATUS_FILTERS.find((known) => known === value && known !== "ALL") ?? null);
       void setPage(1);
     },
     clearFilters: () => {

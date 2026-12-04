@@ -132,8 +132,6 @@ export const TRIAL_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const TRIAL_LABELS = {
   pageTitle: "Ước tính thử",
   badge: "Chạy thử — không lưu",
-  intro:
-    "Tải file Excel danh sách kiện theo mẫu EasyCargo để xem thử các kiện xếp lên xe thế nào. Kết quả chỉ để xem: không lưu ước tính, không gắn với đơn hay kế hoạch nào.",
   noPermission: "Bạn không có quyền ước tính xếp xe.",
   upload: {
     title: "1. Chọn file Excel",
@@ -180,8 +178,6 @@ export const TRIAL_LABELS = {
       "Kích thước đọc theo dòng đơn vị trong file (mm, cm, mét, inch), không có thì mặc định xentimét. Khối lượng theo đơn vị dưới cột Total weight (kg, g, tấn, lb), không có thì mặc định kg.",
     lines:
       "Mỗi dòng trong file là một dòng hàng: chế độ Giữ nguyên dòng xếp mọi kiện của dòng lên cùng một xe.",
-    safeTitle: "Không ảnh hưởng dữ liệu thật",
-    safe: "Ước tính thử không tạo ước tính, không tạo kế hoạch xếp xe và không gắn với đơn nào.",
   },
   modes: {
     SINGLE_TYPE: "Một loại xe",
@@ -217,7 +213,8 @@ export const TRIAL_LABELS = {
     height: "Cao (mm)",
     rotatable: "Xoay được",
     weight: "Khối lượng (kg)",
-    fill: "Hàng chèn",
+    /** Ngắn để cột cuối không bị cắt (cột cùng tên "Hàng chèn" của file mẫu). */
+    fill: "Chèn",
     yes: "Có",
     no: "Không",
     noGroup: "—",
@@ -240,7 +237,6 @@ export const TRIAL_LABELS = {
   },
   result: {
     title: "Kết quả chạy thử",
-    hint: "Kết quả này không được lưu: tải lại trang hoặc chọn file khác là mất.",
   },
   /** Mã lỗi BE của `POST /fulfillment/load-estimates/trial` → câu tiếng Việt. */
   errorMessages: {

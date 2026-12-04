@@ -33,7 +33,6 @@ export function CarrierFormDialog({
     >
       <FormDialogBody
         title={state.isEdit ? FORM.editTitle : FORM.createTitle}
-        description={FORM.description}
         submitLabel={state.isEdit ? FORM.save : FORM.create}
         canSubmit={state.canSubmit}
         isPending={pending}

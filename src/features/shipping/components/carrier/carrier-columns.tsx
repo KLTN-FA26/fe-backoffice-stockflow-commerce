@@ -3,7 +3,7 @@
 import { Pencil } from "lucide-react";
 
 import { CARRIER_COLUMNS, UI_LABELS } from "@/constants";
-import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -11,7 +11,10 @@ import type { Carrier } from "@/features/shipping/types";
 
 const C = UI_LABELS.shipping.waybill.carriers;
 
-/** Cột danh mục hãng: mã, tên, liên hệ, trạng thái; nút Sửa chỉ khi có quyền sửa hãng. */
+/**
+ * Cột danh mục hãng: mã, tên, liên hệ, trạng thái; nút Sửa chỉ khi có quyền sửa hãng. Mã hãng là chữ thường (không xanh
+ * như link: bấm vào không mở gì); trạng thái là chấm màu + nhãn như các danh sách khác.
+ */
 export function buildCarrierColumns(
   onEdit: ((carrier: Carrier) => void) | null,
 ): ColumnDef<Carrier>[] {
@@ -19,7 +22,7 @@ export function buildCarrierColumns(
     {
       key: CARRIER_COLUMNS.CODE,
       header: C.column.code,
-      cell: (row) => <span className={CELL.code}>{row.code}</span>,
+      cell: (row) => <span className={CELL.ref}>{row.code}</span>,
     },
     {
       key: CARRIER_COLUMNS.NAME,
@@ -38,9 +41,10 @@ export function buildCarrierColumns(
       key: CARRIER_COLUMNS.STATUS,
       header: C.column.status,
       cell: (row) => (
-        <span className={row.status === "ACTIVE" ? "text-positive" : "text-ink-tertiary"}>
-          {C.status[row.status]}
-        </span>
+        <ToneDot
+          tone={row.status === "ACTIVE" ? "positive" : "muted"}
+          label={C.status[row.status]}
+        />
       ),
     },
   ];
@@ -48,7 +52,7 @@ export function buildCarrierColumns(
     columns.push({
       ...rowActionsColumn<Carrier>((row) => ({
         label: `Thao tác — ${row.code}`,
-        actions: [{ label: C.editAria(row.code), icon: Pencil, onSelect: () => onEdit(row) }],
+        actions: [{ label: C.edit, icon: Pencil, onSelect: () => onEdit(row) }],
       })),
       key: CARRIER_COLUMNS.ACTIONS,
       header: C.column.actions,

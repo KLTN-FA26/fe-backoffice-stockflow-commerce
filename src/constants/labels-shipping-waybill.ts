@@ -160,8 +160,12 @@ export const SHIPPING_WAYBILL_LABELS = {
     listCaption: "hãng",
     refetching: "Đang tải lại danh mục hãng",
     create: "Thêm hãng",
+    /** Nút "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1). */
+    createAria: "Tạo mới hãng vận chuyển",
+    createTooltip: "Thêm hãng vận chuyển",
+    createDenied: "Bạn không có quyền thêm hãng vận chuyển.",
+    summarySearch: "Tìm kiếm chính",
     edit: "Sửa",
-    editAria: (code: string) => `Sửa hãng ${code}`,
     empty: {
       noDataTitle: "Chưa có hãng vận chuyển",
       noDataDescription: "Thêm hãng đầu tiên để ghi nhận đặt xe cho các chuyến.",
@@ -179,9 +183,8 @@ export const SHIPPING_WAYBILL_LABELS = {
     form: {
       createTitle: "Thêm hãng vận chuyển",
       editTitle: "Sửa hãng vận chuyển",
-      description: "Hãng ngừng dùng không nhận chuyến mới; chuyến đã đặt vẫn giữ nguyên.",
       code: "Mã hãng",
-      codeHint: `${SHIPPING_LIMITS.carrierCodeMin}–${SHIPPING_LIMITS.carrierCodeMax} ký tự: chữ, số, “-” hoặc “_”; chữ thường được đổi thành chữ hoa.`,
+      codeHint: `${SHIPPING_LIMITS.carrierCodeMin}–${SHIPPING_LIMITS.carrierCodeMax} ký tự; tự in hoa.`,
       name: "Tên hãng",
       contactName: "Người liên hệ",
       contactPhone: "Điện thoại liên hệ",
