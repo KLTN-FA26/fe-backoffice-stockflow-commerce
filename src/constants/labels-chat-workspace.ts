@@ -65,6 +65,11 @@ export const CHAT_LIST_LABELS = {
   listRegion: "Hộp thư",
   customerConversations: (customer: string) => `Hội thoại của ${customer}`,
   conversationCount: (count: number) => `${count} hội thoại`,
+  /** The chevron of a customer row: every conversation of the customer, whatever page, tab or status. */
+  allConversations: (customer: string) => `Mọi hội thoại của ${customer}`,
+  /** The ended conversations of an opened customer row. */
+  older: (count: number) => `Cũ (${count})`,
+  loadingConversations: "Đang tải",
   you: "Bạn",
   waitingForYou: "Chờ bạn trả lời",
   noPreview: "Chưa có tin nhắn",
@@ -77,7 +82,7 @@ export const CHAT_LIST_LABELS = {
   requeued: "Quay lại hàng chờ, ưu tiên",
   overdue: "Quá hạn",
   internalOpen: (count: number) => `${count} câu hỏi nội bộ đang chờ`,
-  emptyTitle: "Không có hội thoại bạn xem được",
+  emptyTitle: "Chưa có hội thoại",
   noMatchTitle: "Không có hội thoại khớp",
   loadError: "Không tải được hộp thư.",
   retry: "Thử lại",
@@ -97,7 +102,6 @@ export const CHAT_LIST_LABELS = {
 /** The thread pane (§4.2 `ThreadHeader`, `ThreadMoreMenu`, `Timeline`). */
 export const CHAT_THREAD_LABELS = {
   placeholderTitle: "Chọn một hội thoại",
-  placeholderDescription: "Chọn hội thoại ở danh sách bên trái để đọc và trả lời khách.",
   region: "Hội thoại",
   owner: (name: string) => `Phụ trách: ${name}`,
   unassigned: "Chưa có Sale phụ trách",
@@ -167,7 +171,14 @@ export const CHAT_SHORTCUT_LABELS = {
   send: ["Ctrl", "Enter"] as const,
   search: "/",
   escape: "Esc",
-  help: "Phím tắt: R trả lời khách, N ghi chú nội bộ, Ctrl + Enter gửi, / tìm, Esc rời ô soạn.",
+  /** The empty thread pane's key legend (owner rule 2026-12-04: hints of 1–3 words). */
+  legendAria: "Phím tắt",
+  legend: [
+    { keys: ["R"], label: "Trả lời" },
+    { keys: ["N"], label: "Ghi chú" },
+    { keys: ["Ctrl", "Enter"], label: "Gửi" },
+    { keys: ["/"], label: "Tìm" },
+  ],
 } as const;
 
 /** The context pane (§4.2 `ContextPane`, D13). */

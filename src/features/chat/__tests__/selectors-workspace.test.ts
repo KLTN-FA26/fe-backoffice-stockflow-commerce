@@ -28,6 +28,7 @@ import {
   shortCustomerName,
   shortName,
   sortedCandidates,
+  splitCustomerConversations,
   statusChip,
   waitingDuration,
   waitingTone,
@@ -327,5 +328,17 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
       row("g-new", "A", { lastMessageAt: at(1) }),
     ]);
     expect(ordered.map((c) => c.id)).toEqual(["g-new", "g-old", "p-ly", "p-tet"]);
+  });
+
+  it("an opened customer: the ones still going in that order, the ended and merged ones apart, latest first", () => {
+    const { current, older } = splitCustomerConversations([
+      row("closed-old", "A", { status: "CLOSED", lastMessageAt: at(40) }),
+      row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
+      row("merged", "A", { mergedIntoId: "g-new", lastMessageAt: at(20) }),
+      row("g-new", "A", { lastMessageAt: at(1) }),
+      row("resolved", "A", { status: "RESOLVED", lastMessageAt: at(5) }),
+    ]);
+    expect(current.map((c) => c.id)).toEqual(["g-new", "p-tet"]);
+    expect(older.map((c) => c.id)).toEqual(["resolved", "merged", "closed-old"]);
   });
 });

@@ -256,7 +256,61 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     renderWorkspace([row(CONVERSATION_ID)]);
     const link = await screen.findByRole("link", { name: /Khách hàng demo/ });
     expect(link.getAttribute("href")).toMatch(new RegExp(`^/admin/chat/${CONVERSATION_ID}`));
-    expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+    expect(link).not.toHaveAttribute("aria-expanded");
+    // Beside it, a chevron for every conversation of the customer, closed
+    expect(
+      screen.getByRole("button", { name: "Mọi hội thoại của Khách hàng demo" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("one conversation on the page is not 'only one': the chevron lists the rest (later page, ended, snoozed)", async () => {
+    // Page 1 holds one conversation of the demo customer; the BE has two more open (one snoozed) and one ended
+    const project = row("d-project", {
+      project: { id: "p-1", name: "Ly logo xanh" },
+      lastMessageAt: since(1),
+    });
+    const snoozed = row("d-snoozed", { snoozedUntil: new Date(Date.now() + HOUR).toISOString() });
+    const ended = row("d-ended", { status: "RESOLVED" });
+    const api = renderWorkspace([row(CONVERSATION_ID)], "", false, [
+      row(CONVERSATION_ID),
+      project,
+      snoozed,
+      ended,
+    ]);
+    const chevron = await screen.findByRole("button", {
+      name: "Mọi hội thoại của Khách hàng demo",
+    });
+    await userEvent.click(chevron);
+    expect(chevron).toHaveAttribute("aria-expanded", "true");
+    // Asked for every status and the caller's snoozed ones too, page after page
+    await waitFor(() =>
+      expect(inboxCalls(api).filter((c) => c.customerId === CUSTOMER_ID)).toHaveLength(2),
+    );
+    const customerCall = api.get.mock.calls.find(
+      ([url, config]) =>
+        url === "/chat/conversations" &&
+        customerIdOf((config as { params: URLSearchParams }).params) === CUSTOMER_ID,
+    );
+    const sent = (customerCall?.[1] as { params: URLSearchParams }).params;
+    expect(sent.getAll("status")).toHaveLength(11);
+    expect(sent.get("snoozed")).toBe("INCLUDE");
+    expect(sent.get("mine")).toBeNull();
+    const list = screen.getByRole("list", { name: "Hội thoại của Khách hàng demo" });
+    await waitFor(() => expect(within(list).getAllByRole("link")).toHaveLength(3));
+    expect(within(list).getByText("Ly logo xanh")).toBeInTheDocument();
+    expect(within(list).getAllByRole("img", { name: /Hẹn nhắc lúc/ })).toHaveLength(1);
+    // The row now says how many are still going
+    expect(screen.getByRole("link", { name: /Khách hàng demo/ })).toHaveTextContent("3 hội thoại");
+    // The ended one waits behind "Cũ (1)"
+    const older = within(list).getByRole("button", { name: /Cũ \(1\)/ });
+    expect(older).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(older);
+    expect(within(list).getAllByRole("link")).toHaveLength(4);
+    expect(
+      within(screen.getByRole("list", { name: "Cũ (1)" }))
+        .getByRole("link")
+        .getAttribute("href"),
+    ).toMatch(/^\/admin\/chat\/d-ended/);
   });
 
   it("several: one row with the unread sum and the longest wait; opened, it lists them all, general first", async () => {

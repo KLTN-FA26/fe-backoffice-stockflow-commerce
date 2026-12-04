@@ -229,10 +229,10 @@ describe("hộp chuyển khoản — số còn phải thu (BE-6)", () => {
 });
 
 describe("Hộp thư", () => {
-  it("lọc 'Của tôi' gửi mine=true, trang 0; với Sale đó là mặc định nên hộp thư trống nói 'không có hội thoại bạn xem được'", async () => {
+  it("lọc 'Của tôi' gửi mine=true, trang 0; với Sale đó là mặc định nên hộp thư trống nói 'Chưa có hội thoại'", async () => {
     const api = mockApi("SALES_STAFF", { get: { "/chat/conversations": () => bePage([]) } });
     renderScreen(<ChatInbox />, "SALES_STAFF", "?scope=mine");
-    expect(await screen.findByText("Không có hội thoại bạn xem được")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có hội thoại")).toBeInTheDocument();
     const call = api.get.mock.calls.find((c) => c[0] === "/chat/conversations")?.[1] as {
       params: URLSearchParams;
     };

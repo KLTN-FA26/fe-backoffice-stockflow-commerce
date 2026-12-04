@@ -13,6 +13,7 @@ import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { formatDuration } from "@/lib/format/date";
 
+import { isEnded, isMerged } from "./lifecycle";
 import { conversationProjectName } from "./project-selectors";
 import { contextStatusLabel } from "./selectors";
 
@@ -183,6 +184,23 @@ export function customerConversationsOrder<
     .filter((c) => !!c.project)
     .sort((a, b) => conversationProjectName(a).localeCompare(conversationProjectName(b), "vi"));
   return [...general, ...projects];
+}
+
+/**
+ * A customer's opened row (owner feedback 2026-12-04): the conversations still going ("Trao đổi chung" first, then each
+ * project by name), and the ended ones apart ("Cũ"), the latest first. A merged source counts as ended.
+ */
+export function splitCustomerConversations<
+  T extends Pick<
+    ChatConversation,
+    "project" | "lastMessageAt" | "createdAt" | "status" | "mergedIntoId"
+  >,
+>(rows: readonly T[]): { current: T[]; older: T[] } {
+  const ended = (c: T) => isEnded(c.status) || isMerged(c);
+  return {
+    current: customerConversationsOrder(rows.filter((c) => !ended(c))),
+    older: rows.filter(ended).sort((a, b) => activity(b) - activity(a)),
+  };
 }
 
 export interface StatusChip {

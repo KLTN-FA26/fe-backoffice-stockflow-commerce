@@ -3,6 +3,7 @@
  * origin/develop 438fe6fb). Phân trang 0-based. Parse tại biên.
  */
 
+import { CHAT_CONVERSATION_STATUSES } from "@/constants";
 import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { api } from "@/lib/api/client";
 
@@ -15,7 +16,7 @@ import {
 } from "./schemas";
 
 import type { ChatConversationStatus, ChatInboxScope } from "@/constants";
-import type { ChatSort, ChatWaitingOn } from "@/constants/labels-chat-workspace";
+import type { ChatSnoozedFilter, ChatSort, ChatWaitingOn } from "@/constants/labels-chat-workspace";
 import type { ChatConversation } from "./schemas";
 
 const CONVERSATIONS = "/chat/conversations";
@@ -42,6 +43,8 @@ export interface InboxParams {
   sort?: ChatSort;
   /** D12.1 `waitingOn` (multi). */
   waitingOn?: ChatWaitingOn[];
+  /** D8 the caller's own snoozed ones beside the scope; absent = BE default `EXCLUDE`. */
+  snoozed?: ChatSnoozedFilter;
   page?: number;
   size?: number;
 }
@@ -71,19 +74,32 @@ export async function listConversations(params: InboxParams, signal?: AbortSigna
   if (params.awaitingReply) query.set("awaitingReply", "true");
   if (params.customerId) query.set("customerId", params.customerId);
   if (params.sort && params.sort !== "PRIORITY") query.set("sort", params.sort);
+  if (params.snoozed && !query.has("snoozed")) query.set("snoozed", params.snoozed);
   const { data } = await api.get<unknown>(CONVERSATIONS, { params: query, signal });
   return chatConversationPageSchema.parse(data);
 }
 
 /**
- * Every open conversation of one customer the caller reads (BE `customerId=`, no scope flag; the caller's snoozed ones
- * stay hidden until their time, BE default `snoozed=EXCLUDE`), page after page until the last: the inbox's opened customer row lists them all, not only those of its loaded page.
+ * Every conversation of one customer the caller reads, ended and snoozed ones too (BE `customerId=`, no scope flag, every
+ * status, `snoozed=INCLUDE`), page after page until the last. The inbox's customer row opens onto this list, so no
+ * conversation of the customer is out of reach: not one on a later page, outside the tab or quick filter, snoozed, or
+ * ended (whether a customer has other conversations is unknown from one page; the inbox row has no per-customer count).
  */
 export async function listCustomerConversations(customerId: string, signal?: AbortSignal) {
   const size = CHAT_WORKSPACE_LIMITS.customerConversationsSize;
   const items: ChatConversation[] = [];
   for (let page = 0; ; page += 1) {
-    const result = await listConversations({ scope: "all", customerId, page, size }, signal);
+    const result = await listConversations(
+      {
+        scope: "all",
+        customerId,
+        status: [...CHAT_CONVERSATION_STATUSES],
+        snoozed: "INCLUDE",
+        page,
+        size,
+      },
+      signal,
+    );
     items.push(...result.items);
     if (!result.hasNext || result.items.length === 0) return items;
   }

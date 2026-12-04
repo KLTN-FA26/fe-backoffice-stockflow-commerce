@@ -180,8 +180,32 @@ function CustomerSummary({
 }
 
 /**
- * A customer with one conversation is a link that opens it; with several, a button (aria-expanded) that lists them
- * below it (`children`). The open conversation stays `aria-current="page"`.
+ * The chevron sits under the avatar, in the row's bottom left corner (space the row leaves empty, so a 300 px pane loses no
+ * width to it), whether it is the row's own button or a button beside a link.
+ */
+const CHEVRON_SLOT = "absolute bottom-2 left-4 grid size-7 place-items-center";
+
+function Chevron({ expanded, small = false }: { expanded: boolean; small?: boolean }) {
+  return (
+    <ChevronDown
+      aria-hidden
+      className={cn(
+        small ? "size-3.5" : "size-4",
+        "transition-transform",
+        expanded && "rotate-180",
+      )}
+    />
+  );
+}
+
+/**
+ * A customer as one row of the list. Whether it has other conversations is unknown from the loaded page (other pages,
+ * other tabs, snoozed, ended; the BE row carries no per-customer count), so every customer opens onto all of them:
+ * - one conversation on the page: the row is a link that opens it, and a chevron button beside it (aria-expanded) lists
+ *   every conversation of the customer below;
+ * - several: the row itself is that button.
+ * `total` is how many are still going once the full list is in (else the page's count). The open conversation stays
+ * `aria-current="page"`.
  */
 export function CustomerRow({
   group,
@@ -190,6 +214,7 @@ export function CustomerRow({
   ownerLine = null,
   expanded,
   onToggle,
+  total,
   children,
   meId,
   now,
@@ -201,42 +226,82 @@ export function CustomerRow({
   ownerLine?: string | null;
   expanded: boolean;
   onToggle: () => void;
+  /** The customer's conversations still going, once all of them are loaded. */
+  total?: number;
   /** The customer's conversations, rendered while `expanded`. */
   children?: ReactNode;
 } & RowContext) {
   const listId = useId();
   const only = group.conversations.length === 1 ? group.conversations[0] : undefined;
   const name = group.customerName ?? undefined;
+  const short = shortCustomerName(name);
   const grid = "grid w-full grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 px-2.5 py-3 text-left";
+  const list = expanded && (
+    <ul
+      id={listId}
+      aria-label={CHAT_LIST_LABELS.customerConversations(short)}
+      className="border-border-default mb-1 ml-7 space-y-0.5 border-l pl-2"
+    >
+      {children}
+    </ul>
+  );
+  const count = Math.max(total ?? 0, group.conversations.length);
   if (only) {
-    const selected = only.id === selectedId;
+    // Once opened, the list below marks the open conversation; the row itself no longer does
+    const selected = only.id === selectedId && !expanded;
     return (
-      <Link
-        href={hrefOf(only.id)}
-        aria-current={selected ? "page" : undefined}
-        title={name}
-        className={cn(ROW, grid, selected ? "bg-bg-muted" : "hover:bg-bg-subtle")}
-      >
-        <CustomerSummary
-          group={group}
-          ownerLine={ownerLine}
-          meId={meId}
-          now={now}
-          footer={
-            <>
-              <ConversationStatus item={only} meId={meId} />
-              {only.project && (
-                <span
-                  className="text-ink-tertiary min-w-0 truncate text-xs"
-                  title={conversationProjectName(only)}
-                >
-                  {conversationProjectName(only)}
-                </span>
-              )}
-            </>
-          }
-        />
-      </Link>
+      <>
+        <div className="relative">
+          <Link
+            href={hrefOf(only.id)}
+            aria-current={selected ? "page" : undefined}
+            title={name}
+            className={cn(ROW, grid, selected ? "bg-bg-muted" : "hover:bg-bg-subtle")}
+          >
+            <CustomerSummary
+              group={group}
+              ownerLine={ownerLine}
+              meId={meId}
+              now={now}
+              footer={
+                <>
+                  <ConversationStatus item={only} meId={meId} />
+                  {only.project && (
+                    <span
+                      className="text-ink-tertiary min-w-0 truncate text-xs"
+                      title={conversationProjectName(only)}
+                    >
+                      {conversationProjectName(only)}
+                    </span>
+                  )}
+                  {count > 1 && (
+                    <span className="text-ink-secondary text-xs">
+                      {CHAT_LIST_LABELS.conversationCount(count)}
+                    </span>
+                  )}
+                </>
+              }
+            />
+          </Link>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={expanded ? listId : undefined}
+            aria-label={CHAT_LIST_LABELS.allConversations(short)}
+            title={CHAT_LIST_LABELS.allConversations(short)}
+            onClick={onToggle}
+            className={cn(
+              ROW,
+              CHEVRON_SLOT,
+              "text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary",
+              expanded && "text-ink-primary",
+            )}
+          >
+            <Chevron expanded={expanded} />
+          </button>
+        </div>
+        {list}
+      </>
     );
   }
   return (
@@ -247,7 +312,7 @@ export function CustomerRow({
         aria-controls={expanded ? listId : undefined}
         title={name}
         onClick={onToggle}
-        className={cn(ROW, grid, expanded ? "bg-bg-subtle" : "hover:bg-bg-subtle")}
+        className={cn(ROW, grid, "relative", expanded ? "bg-bg-subtle" : "hover:bg-bg-subtle")}
       >
         <CustomerSummary
           group={group}
@@ -255,26 +320,46 @@ export function CustomerRow({
           meId={meId}
           now={now}
           footer={
-            <span className="text-ink-secondary inline-flex items-center gap-1 text-xs">
-              {CHAT_LIST_LABELS.conversationCount(group.conversations.length)}
-              <ChevronDown
-                aria-hidden
-                className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
-              />
+            <span className="text-ink-secondary text-xs">
+              {CHAT_LIST_LABELS.conversationCount(count)}
             </span>
           }
         />
+        <span className={cn(CHEVRON_SLOT, "text-ink-tertiary", expanded && "text-ink-primary")}>
+          <Chevron expanded={expanded} />
+        </span>
       </button>
-      {expanded && (
-        <ul
-          id={listId}
-          aria-label={CHAT_LIST_LABELS.customerConversations(shortCustomerName(name))}
-          className="border-border-default mb-1 ml-7 space-y-0.5 border-l pl-2"
-        >
-          {children}
-        </ul>
-      )}
+      {list}
     </>
+  );
+}
+
+/** "Cũ (n)": the ended conversations of an opened customer, folded (open from the start when one of them is open). */
+export function OlderToggle({
+  count,
+  expanded,
+  onToggle,
+  controls,
+}: {
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+  controls: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={expanded ? controls : undefined}
+      onClick={onToggle}
+      className={cn(
+        ROW,
+        "text-ink-secondary hover:bg-bg-subtle hover:text-ink-primary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs",
+      )}
+    >
+      {CHAT_LIST_LABELS.older(count)}
+      <Chevron expanded={expanded} small />
+    </button>
   );
 }
 
