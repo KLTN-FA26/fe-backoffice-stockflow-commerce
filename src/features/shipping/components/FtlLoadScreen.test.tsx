@@ -170,6 +170,7 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
       },
     });
     renderShippingScreen(<LoadScreen id={FTL_ID} />);
+    await user.click(await screen.findByRole("button", { name: F.booking.moreActions }));
     await user.click(await screen.findByRole("button", { name: F.booking.enterDriver }));
     const dialog = await screen.findByRole("dialog");
     const submit = within(dialog).getByRole("button", { name: F.driverDialog.submit });
@@ -186,8 +187,9 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
         driverPhone: "0901",
       }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: F.booking.moreActions }));
     expect(await screen.findByRole("button", { name: F.booking.editDriver })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("lỗi 409 INVALID_LOAD_TRANSITION khi nhập tài xế hiện trong hộp thoại", async () => {
@@ -203,6 +205,7 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
       },
     });
     renderShippingScreen(<LoadScreen id={FTL_ID} />);
+    await user.click(await screen.findByRole("button", { name: F.booking.moreActions }));
     await user.click(await screen.findByRole("button", { name: F.booking.enterDriver }));
     const dialog = await screen.findByRole("dialog");
     await user.type(
@@ -218,6 +221,7 @@ describe("Chuyến nguyên xe — xe của kế hoạch và đặt xe", () => {
     const { post } = renderFtl(ACTORS.warehouseStaff, ftlLoad(), {
       bookingCancellation: () => plannedLoad({ bookingCancelReason: "Hãng huỷ" }),
     });
+    await user.click(await screen.findByRole("button", { name: F.booking.moreActions }));
     await user.click(await screen.findByRole("button", { name: F.booking.cancel }));
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: F.cancelBookingDialog.confirm });

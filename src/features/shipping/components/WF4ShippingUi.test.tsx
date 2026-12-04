@@ -122,10 +122,9 @@ describe("S17-5: thẻ Đặt xe (khai báo tay, không hãng — NC-1)", () => 
     }
     // Trạng thái chuyến chỉ ở thẻ thông tin đầu trang, không lặp trong thẻ này
     expect(inside.queryByText("Đã đặt xe")).not.toBeInTheDocument();
-    // Việc chính nằm ở dải "Việc tiếp theo": thẻ chỉ còn nút sửa / huỷ
-    expect(inside.getByRole("button", { name: F.booking.editDriver }).className).not.toMatch(
-      /bg-brand/,
-    );
+    // Luật split-button: một nút chính "Sửa thông tin đặt xe" + "▾" (sửa tài xế, huỷ đặt xe)
+    expect(inside.getByRole("button", { name: F.booking.rebook })).toBeInTheDocument();
+    expect(inside.getByRole("button", { name: F.booking.moreActions })).toBeInTheDocument();
   });
 
   it("biển số / tài xế chưa có là '—'; chuyến đặt trước khi ghi giá: 'Chưa ghi giá'", async () => {

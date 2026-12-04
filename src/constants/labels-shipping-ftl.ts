@@ -22,6 +22,7 @@ export const SHIPPING_FTL_LABELS = {
     book: "Đặt xe",
     rebook: "Sửa thông tin đặt xe",
     cancel: "Huỷ đặt xe",
+    moreActions: "Thao tác khác với đặt xe",
     lastCancelled: "Lần đặt xe trước đã huỷ",
     lastCancelledAt: "lúc",
     waybill: "Mã vận đơn",
