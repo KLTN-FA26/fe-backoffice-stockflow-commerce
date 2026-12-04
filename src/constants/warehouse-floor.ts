@@ -124,6 +124,8 @@ export const WAREHOUSE_FLOOR_LABELS = {
     short: (n: number) => `${n} báo thiếu`,
     batch: (seq: number) => `Đợt ${seq}`,
     window: (start: string, end: string) => `Giao ${start} – ${end}`,
+    /** Giao chậm nhất ngày X (kế hoạch 2 §B): hai ngày của cửa sổ trùng nhau. */
+    deadline: (day: string) => `Giao chậm nhất ${day}`,
     onHold: (reason: string) => `Đơn đang tạm giữ: ${reason}`,
     staging: (code: string) => `Về khu chờ xuất ${code}`,
   },

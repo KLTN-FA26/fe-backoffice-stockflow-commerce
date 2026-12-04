@@ -2,7 +2,7 @@
  * Mock route — hợp đồng mua bán của đơn (WF-02 pha B), đúng hợp đồng BE `SalesContractController`
  * (`/orders/{orderId}/contract…`, origin/develop; plan WF02-FE Phụ lục A.2): đọc (404 `SALES_CONTRACT_NOT_FOUND` khi chưa
  * có), lịch sử, lập (200, body rỗng = mặc định), sửa nháp, gợi ý tiền theo đợt giao, gửi, ghi nhận đã ký (multipart),
- * huỷ, xem trước PDF, link tải bản đã gửi / đã ký. Đăng ký TRƯỚC route đơn hàng (`mock-routes-wf02.ts`).
+ * huỷ, xem trước PDF, link tải bản đã gửi / đã ký, gửi được chưa (`send-readiness`, kế hoạch 2 §A). Đăng ký TRƯỚC route đơn hàng (`mock-routes-wf02.ts`).
  * Luật ở `mock-contract-rules.ts` / `mock-contract-terms.ts`, store ở `mock-contract-store.ts` + `mock-contract-orders.ts`.
  */
 
@@ -15,6 +15,7 @@ import {
   fileKeyOf,
   loadContract,
   sendContract,
+  sendReadinessOf,
   signContract,
   suggestPlan,
 } from "./mock-contract-rules";
@@ -84,6 +85,12 @@ export function registerContractMockRoutes(): void {
     "PUT",
     BASE,
     guarded(async (config) => draftView(await editContract(orderIdOf(config), bodyOf(config)))),
+  );
+  // Kế hoạch 2 §A: hợp đồng gửi được chưa — chỉ đọc.
+  registerMockRoute(
+    "GET",
+    `${BASE}/send-readiness`,
+    guarded(async (config) => ok(await sendReadinessOf(orderIdOf(config)))),
   );
   registerMockRoute(
     "GET",

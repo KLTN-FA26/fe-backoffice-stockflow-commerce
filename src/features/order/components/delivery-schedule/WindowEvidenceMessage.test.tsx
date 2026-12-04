@@ -90,8 +90,7 @@ async function openDialog(list: () => unknown = () => messages) {
 }
 
 async function fillRest(user: User, dialog: HTMLElement) {
-  await pickDate(user, within(dialog).getByLabelText(/^Từ ngày/), inDays(40));
-  await pickDate(user, within(dialog).getByLabelText(/^Đến ngày/), inDays(43));
+  await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
   await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
   await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách nhắn đồng ý");
 }
@@ -144,7 +143,7 @@ describe("Bằng chứng — tin nhắn của khách", () => {
       expect(post).toHaveBeenCalledWith(
         WINDOW_PATH,
         {
-          windowStart: inDays(40),
+          windowStart: inDays(43),
           windowEnd: inDays(43),
           reasonCode: "CUSTOMER_REQUEST",
           note: "Khách nhắn đồng ý",

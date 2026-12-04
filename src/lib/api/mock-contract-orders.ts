@@ -92,6 +92,8 @@ export interface Wf02Order {
   /** BE `OrderResponse.sourceQuoteId/Number`: báo giá đã thành đơn này (vắng ở đơn seed). */
   sourceQuoteId?: string | null;
   sourceQuoteNumber?: string | null;
+  /** Kế hoạch 2 §C: ngày giao khách gợi ý (từ yêu cầu báo giá, qua báo giá) — `ContractView.suggestedDeliveryDates`. */
+  suggestedDeliveryDates?: string[] | null;
 }
 
 /** Địa chỉ giao của đơn — như địa chỉ của khách, thêm dòng 2 của địa chỉ trên báo giá. */

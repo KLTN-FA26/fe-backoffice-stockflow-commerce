@@ -344,9 +344,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
       expect(
         within(card).queryByRole("button", { name: "Dời cửa sổ giao" }),
       ).not.toBeInTheDocument();
-      expect(
-        within(card).getByText(/Chỉ nhân viên Sale mới đổi được cửa sổ giao/),
-      ).toBeInTheDocument();
+      expect(within(card).getByText("Chỉ Sale")).toBeInTheDocument();
       vi.restoreAllMocks();
       document.body.innerHTML = "";
     }
@@ -356,9 +354,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     await renderSchedule(WF4_PERMISSION_SETS.warehouseManager);
     const card = await panel();
     expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(
-      within(card).getByText(/Chỉ nhân viên Sale mới đổi được cửa sổ giao/),
-    ).toBeInTheDocument();
+    expect(within(card).getByText("Chỉ Sale")).toBeInTheDocument();
   });
 
   it("không có sales-order-delivery-batches:READ (kể cả khi đọc được hợp đồng) → không hiện panel và KHÔNG gọi API lịch giao", async () => {
@@ -382,7 +378,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     );
     const card = await panel();
     expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(within(card).getAllByText(/không dời được/)).toHaveLength(4);
+    expect(within(card).getAllByText("Không dời được")).toHaveLength(4);
     expect(within(card).getByText("Không rõ")).toBeInTheDocument();
   });
 });
@@ -400,11 +396,9 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
   async function fillValid(
     user: ReturnType<typeof userEvent.setup>,
     dialog: HTMLElement,
-    start = inDays(40),
-    end = inDays(43),
+    deadline = inDays(43),
   ) {
-    await pickDate(user, within(dialog).getByLabelText(/^Từ ngày/), start);
-    await pickDate(user, within(dialog).getByLabelText(/^Đến ngày/), end);
+    await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), deadline);
     await pickOrderSelectOption(user, /Lý do/, /Bên bán giao trễ/);
     await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "  Xưởng in trễ  ");
     await attachEvidence(user, dialog);
@@ -412,9 +406,9 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
 
   it("mô tả nói rõ đợt + đơn, gợi ý cửa sổ hiện hành; nút gửi khoá tới khi form hợp lệ", async () => {
     const { dialog } = await openDialog();
-    expect(dialog).toHaveTextContent(`Dời cửa sổ giao của đợt 2 (đơn ${apiOrder.orderNumber})`);
+    expect(dialog).toHaveTextContent(`Đợt 2 · đơn ${apiOrder.orderNumber}`);
     expect(dialog).toHaveTextContent(
-      `Cửa sổ hiện hành: ${formatWindowRange(inDays(30), inDays(34))}`,
+      `Hạn giao hiện hành: ${formatWindowRange(inDays(30), inDays(34))}`,
     );
     expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
   });
@@ -430,7 +424,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
       expect(post).toHaveBeenCalledWith(
         WINDOW_PATH(BATCH_2),
         {
-          windowStart: inDays(40),
+          windowStart: inDays(43),
           windowEnd: inDays(43),
           reasonCode: "SELLER_DELAY",
           note: "Xưởng in trễ",
@@ -445,10 +439,8 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
   it("BR-28 giữ thứ tự: dời đợt 1 qua ngày bắt đầu đợt 2 → báo đợt 2, chặn gửi, KHÔNG gọi API", async () => {
     const post = mockPost(TWO_BATCHES());
     const { user, dialog } = await openDialog(0);
-    await fillValid(user, dialog, inDays(35), inDays(36));
-    expect(
-      await within(dialog).findByText(/Đợt 2 sẽ bắt đầu trước đợt đứng trước nó/),
-    ).toBeInTheDocument();
+    await fillValid(user, dialog, inDays(36));
+    expect(await within(dialog).findByText("Đợt 2 có hạn sớm hơn đợt trước.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
     expect(post).not.toHaveBeenCalledWith(
       WINDOW_PATH(BATCH_1),
@@ -459,7 +451,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
 
   it("lịch khoá các ngày trong quá khứ (BR-28: cửa sổ mới không ở quá khứ)", async () => {
     const { user, dialog } = await openDialog();
-    await openDatePicker(user, within(dialog).getByLabelText(/^Từ ngày/));
+    await openDatePicker(user, within(dialog).getByLabelText(/^Giao chậm nhất/));
     const grid = await screen.findByRole("grid");
     const disabled = within(grid)
       .getAllByRole("gridcell")
@@ -467,15 +459,11 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     expect(disabled.length).toBeGreaterThan(0);
   });
 
-  it("chọn ngày kết thúc rồi dời ngày bắt đầu qua nó → báo 'Ngày kết thúc không được trước ngày bắt đầu'", async () => {
-    const { user, dialog } = await openDialog();
-    await pickDate(user, within(dialog).getByLabelText(/^Từ ngày/), inDays(40));
-    await pickDate(user, within(dialog).getByLabelText(/^Đến ngày/), inDays(41));
-    await pickDate(user, within(dialog).getByLabelText(/^Từ ngày/), inDays(45));
-    expect(
-      await within(dialog).findByText("Ngày kết thúc không được trước ngày bắt đầu"),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
+  it("kế hoạch 2: một ô 'Giao chậm nhất' — không còn 'Từ ngày' / 'Đến ngày'", async () => {
+    const { dialog } = await openDialog();
+    expect(within(dialog).getByLabelText(/^Giao chậm nhất/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/^Từ ngày/)).toBeNull();
+    expect(within(dialog).queryByLabelText(/^Đến ngày/)).toBeNull();
   });
 
   it("bằng chứng: chọn tệp hoặc tin nhắn của khách (không bắt dán mã); mặc định là tệp, chưa có bằng chứng thì chưa gửi được", async () => {
@@ -503,8 +491,7 @@ describe("Dời cửa sổ giao — lý do BE từ chối bằng tiếng Việt"
       within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
     );
     const dialog = await screen.findByRole("dialog");
-    await pickDate(user, within(dialog).getByLabelText(/^Từ ngày/), inDays(40));
-    await pickDate(user, within(dialog).getByLabelText(/^Đến ngày/), inDays(43));
+    await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
     await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
     await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách xin dời");
     await attachEvidence(user, dialog);

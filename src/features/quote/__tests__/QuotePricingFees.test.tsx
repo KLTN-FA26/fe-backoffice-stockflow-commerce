@@ -79,9 +79,7 @@ describe("Phí khuôn: VAT riêng, gợi ý từ bảng phí khuôn mặc địn
       LOOKUP_URL,
       expect.objectContaining({ params: { sku: SKU } }),
     );
-    expect(
-      screen.getByText(/Theo bảng phí khuôn mặc định: .*VAT 8% — Sale có thể sửa\./),
-    ).toBeVisible();
+    expect(screen.getByText(/Gợi ý .* · VAT 8%/)).toBeVisible();
     await userEvent.clear(rate);
     await userEvent.type(rate, "10");
     expect(rate).toHaveValue("10");
@@ -94,9 +92,7 @@ describe("Phí khuôn: VAT riêng, gợi ý từ bảng phí khuôn mặc địn
     );
     expect(api.get).not.toHaveBeenCalledWith(LOOKUP_URL, expect.anything());
     expect(screen.getByLabelText(`VAT phí khuôn ${SKU} (%)`)).toHaveValue("");
-    expect(
-      screen.getByText("Để trống: theo bảng phí khuôn mặc định, không có thì VAT chuẩn."),
-    ).toBeVisible();
+    expect(screen.getByText("Không bắt buộc")).toBeVisible();
   });
 
   it("VAT ngoài 0..<100 bị chặn", async () => {
@@ -117,11 +113,9 @@ describe("Phụ phí theo thùng khách thấy (B4)", () => {
     const perCarton = within(table).getByLabelText("Phụ phí / thùng dòng 1");
     await user.type(perCarton, "1500");
     expect(within(table).getByRole("row", { name: /^1/ })).toHaveTextContent(/30\.000/);
-    expect(await screen.findByText("Có phụ phí thì phải ghi lý do (khách đọc).")).toBeVisible();
+    expect(await screen.findByText("Ghi lý do phụ phí")).toBeVisible();
     await user.type(within(table).getByLabelText("Lý do phụ phí dòng 1"), "Đơn ít thùng");
-    await waitFor(() =>
-      expect(screen.queryByText("Có phụ phí thì phải ghi lý do (khách đọc).")).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText("Ghi lý do phụ phí")).toBeNull());
   });
 });
 
@@ -129,7 +123,7 @@ describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
   it("form mới chưa có dòng phí khuôn → nói bấm Lưu nháp thì hệ thống thêm", () => {
     mockApi("SALES_STAFF");
     renderScreen(<Harness plates={false} />, "SALES_STAFF");
-    expect(screen.getByText(/bấm Lưu nháp/)).toHaveTextContent("Phí khuôn in");
+    expect(screen.getByText("Sau khi lưu nháp")).toBeInTheDocument();
   });
   it("báo giá đã lưu không có phí khuôn → nói các SKU đã từng sản xuất", () => {
     mockApi("SALES_STAFF");
@@ -137,6 +131,6 @@ describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
       <Harness plates={false} quote={quoteDtoSchema.parse(QUOTE_ACCEPTED)} />,
       "SALES_STAFF",
     );
-    expect(screen.getByText(/đã từng sản xuất/)).toBeInTheDocument();
+    expect(screen.getByText("Không có phí khuôn")).toBeInTheDocument();
   });
 });

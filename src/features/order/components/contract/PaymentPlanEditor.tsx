@@ -42,7 +42,7 @@ export function PaymentPlanEditor({
   return (
     // min-w-0: fieldset mặc định rộng tối thiểu bằng nội dung — thẻ đợt sẽ tràn khỏi khung thay vì co lại (bo-20)
     <fieldset className="min-w-0 space-y-2">
-      <legend className="text-ink-primary text-sm font-semibold">Lịch thanh toán</legend>
+      <legend className="sr-only">Lịch thanh toán</legend>
       {listError && (
         <p role="alert" className="text-danger text-xs">
           {listError}

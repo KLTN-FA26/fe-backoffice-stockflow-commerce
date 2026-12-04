@@ -41,6 +41,7 @@ import {
   schedule,
   suggestTied,
 } from "./mock-contract-terms";
+import { readinessReasons } from "./mock-contract-readiness";
 import { legalBuyerOf } from "./mock-legal-profile-store";
 import { mockInstallments } from "./mock-payment-store";
 import { viDay, wholeNumber } from "./mock-quote-money";
@@ -371,6 +372,23 @@ function requireCreditFor(order: Wf02Order, contract: MockContract): void {
       "PAYMENT_SCHEDULE_NEEDS_CREDIT",
       `Hợp đồng ${contract.contractNumber} có đợt thanh toán sau giao, nhưng hiện khách không còn hạn mức công nợ được kế toán duyệt.`,
     );
+}
+
+/**
+ * `GET …/send-readiness` (kế hoạch 2 §A): đúng các bước kiểm của `sendContract` (trừ version và tín dụng), gom thành lý
+ * do thay vì dừng ở lỗi đầu. Không ghi gì.
+ */
+export async function sendReadinessOf(orderId: string) {
+  const { order, contract } = await loadContract(orderId);
+  const reasons = [
+    () => requireStatus(contract, "DRAFT", "sent"),
+    () => requireDraftOrder(order),
+    () => requireTermsUnlocked(contract),
+    () => requireTermsApproved(contract),
+    () => requireNoMockMergeAsk(orderId),
+    () => requireWindows(contract.schedule, vnDay()),
+  ].flatMap(readinessReasons);
+  return { ready: reasons.length === 0, reasons };
 }
 
 /** `POST …/sending` — DRAFT → SENT, đơn → PENDING_CONTRACT (14 §4.3 bước 13). */

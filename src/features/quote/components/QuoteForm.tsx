@@ -11,6 +11,7 @@ import { useCan } from "@/lib/auth";
 import { useCustomerSkus } from "@/features/quote/queries";
 import { useQuoteFromRequest } from "@/features/quote/source-request";
 
+import { SectionProgress, SectionStep } from "@/components/shared/SectionProgress";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 
 import { MergeAskNotices } from "./amendment/MergeAskNotices";
@@ -23,6 +24,7 @@ import { QuoteLinesEditor } from "./form/QuoteLinesEditor";
 import { QuoteStaleNotice } from "./form/QuoteStaleNotice";
 import { QuoteSummaryPanel, useLineVerdicts } from "./form/QuoteSummaryPanel";
 import { useQuoteForm } from "./form/useQuoteForm";
+import { useQuoteSectionProgress } from "./form/useQuoteSectionProgress";
 import { FormSendReadiness } from "./freight/FormSendReadiness";
 import { QuoteFreightSections } from "./freight/QuoteFreightSections";
 
@@ -75,23 +77,26 @@ export function QuoteForm({
   const locked = q.pending || q.stale || !!q.owner.blockedReason;
   // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn, thêm SKU.
   const supplement = useSupplementLines({ form, lines: q.lines, quote, unitsPerCartonOf });
+  // Kế hoạch 2 (thứ bậc thị giác): mỗi phần đánh số, kèm "✓ Xong" / "Còn thiếu n".
+  const progress = useQuoteSectionProgress(form, q.budget);
 
   return (
     <div className="surface-soft surface-compact content-max">
       <h1 className="sr-only">{quote ? `Sửa báo giá ${quote.quoteNumber}` : "Tạo báo giá"}</h1>
-      <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-4 pb-24">
+      <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-6 pb-24">
         {quote && <RevisionNotice quote={quote} />}
         {quote && <MergeAskNotices quote={quote} />}
         {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
         {/* Hai cột chỉ từ 2xl: ở 1366 px bảng dòng hàng cần cả bề ngang, cột tóm tắt xuống dưới. */}
         <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-6">
             <QuoteGeneralFields
               form={form}
               customerLocked={!!quote}
               quote={quote}
               projects={q.projects.state}
+              progress={<SectionProgress missing={progress.general} />}
             />
             <QuoteLinesEditor
               form={form}
@@ -109,9 +114,15 @@ export function QuoteForm({
               skuLocked={fromRequest}
               thresholdPercent={threshold}
               supplement={supplementEditorProps(supplement)}
+              progress={q.customerId ? <SectionProgress missing={progress.lines} /> : undefined}
             />
             {q.customerId && (
               <section aria-label={QUOTE_FORM_LABELS.sections.freight} className="space-y-4">
+                <h2 className="text-accent-text flex items-center gap-2 text-base font-semibold">
+                  <SectionStep step={3} />
+                  {QUOTE_FORM_LABELS.sections.freight}
+                  <SectionProgress missing={progress.freight} />
+                </h2>
                 <QuoteFreightSections form={form} quote={quote} budget={q.budget} />
               </section>
             )}

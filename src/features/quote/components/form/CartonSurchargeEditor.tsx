@@ -27,9 +27,6 @@ export function CartonSurchargeEditor({ form }: { form: UseFormReturn<QuoteFormV
       <h3 id="quote-carton-surcharge-title" className="text-ink-primary text-xs font-semibold">
         {C.title}
       </h3>
-      <p className="text-ink-tertiary text-xs">
-        {C.hint} {C.derived}
-      </p>
       <div className="overflow-x-auto">
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{C.title}</caption>

@@ -108,7 +108,7 @@ describe("DrawUpDialog — pick the shipment by name, never type an id (UX audit
       },
     });
     renderEInvoiceScreen(<DrawUpDialog orderId="ord-13" onClose={vi.fn()} />);
-    expect(await screen.findByText(/Chỉ đọc được 2 trong 450 hoá đơn/)).toBeInTheDocument();
+    expect(await screen.findByText(/Có thể thiếu lô \(2\/450\)/)).toBeInTheDocument();
   });
 
   it("keeps the shipment box wired to its hint for assistive technology", async () => {

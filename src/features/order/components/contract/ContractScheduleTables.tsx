@@ -6,6 +6,7 @@ import {
   ORDER_INSTALLMENTS_LABELS,
 } from "@/constants";
 import { formatDate, toLocalIsoDate } from "@/lib/format/date";
+import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 
 import { dueRuleText } from "../../sales-contract-rules";
 import { installmentDue } from "../../selectors";
@@ -53,7 +54,7 @@ export function ContractScheduleTables({
         <thead className="bg-bg-subtle text-ink-secondary">
           <tr>
             <th className={TH}>Đợt</th>
-            <th className={TH}>Cửa sổ giao</th>
+            <th className={TH}>Hạn giao</th>
             <th className={TH}>Dòng (SKU × thùng = cái)</th>
             <th className={`${TH} text-right`}>Giá trị đợt</th>
           </tr>
@@ -64,7 +65,7 @@ export function ContractScheduleTables({
               <td className={`${TD} ${MONO}`}>{batch.seq}</td>
               <td className={TD}>
                 {batch.windowStart
-                  ? `${formatDate(batch.windowStart)} – ${formatDate(batch.windowEnd ?? batch.windowStart)}`
+                  ? formatDeliveryWindow(batch.windowStart, batch.windowEnd ?? batch.windowStart)
                   : "—"}
               </td>
               <td className={TD}>

@@ -31,6 +31,11 @@ function contractView(sent: boolean) {
       mergeAskPending: true,
       supplementInPreparation: true,
     }),
+    // Kế hoạch 2: only the BE's readiness locks "Gửi".
+    [`/orders/${dto.orderId}/contract/send-readiness`]: () => ({
+      ready: false,
+      reasons: [{ code: "MERGE_ASK_PENDING", message: F.mergePending("QT-1") }],
+    }),
   });
   renderOrderScreen(
     <OrderContractSection
@@ -43,8 +48,10 @@ function contractView(sent: boolean) {
 describe("contract final-round blockers", () => {
   it("disables send, explains the merge and links to the quote's asks", async () => {
     contractView(false);
-    expect(await screen.findByRole("button", { name: "Gửi hợp đồng" })).toBeDisabled();
-    expect(screen.getByText(F.mergePending("QT-1"))).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 1 mục\)/ }),
+    ).toBeDisabled();
+    expect(screen.getAllByText(F.mergePending("QT-1"))[0]).toBeVisible();
     expect(screen.getByRole("link", { name: F.mergeAsks })).toHaveAttribute(
       "href",
       "/admin/quotes/base#merge-asks",

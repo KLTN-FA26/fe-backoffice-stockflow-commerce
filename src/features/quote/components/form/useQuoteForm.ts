@@ -15,12 +15,13 @@ import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { QUOTE_EDIT_LOCK_MESSAGE, quoteErrorMessage } from "@/features/quote/errors";
 import { EMPTY_LINE, emptyQuoteForm, toQuoteFormValues } from "@/features/quote/form-body";
 import { quoteFormSchema } from "@/features/quote/form-schemas";
-import { formSendBlockReason } from "@/features/quote/freight-selectors";
+import { formFreightReadiness, formSendBlockReason } from "@/features/quote/freight-selectors";
 import { useCreateQuote, useUpdateQuote } from "@/features/quote/mutations";
 import { useQuoteProjects } from "@/features/quote/project-options";
 
 import { useQuoteShippingBudget } from "../shipping-estimate/useQuoteShippingBudget";
 import { cartonPriceRefusal } from "./carton-price-refusal";
+import { focusFieldById, focusFirstInvalid } from "./focus-first-invalid";
 import { projectLineRefusal } from "./project-refusal";
 import { bodyFieldPath, FIELD_BY_CODE, toFormPath } from "./quote-form-fields";
 import { useBatchSplitReset } from "./useBatchSplitReset";
@@ -30,6 +31,12 @@ import type { QuickQuote } from "@/lib/domain/quick-quote";
 import type { Path } from "react-hook-form";
 /** Tham số URL của trang báo giá: mở sẵn hộp xác nhận gửi sau khi "Lưu và gửi" trên form. */
 export const QUOTE_SEND_PARAM = "send";
+
+/** Ô của điều kiện gửi còn thiếu đầu tiên (kế hoạch 2 bước 5): "Lưu và gửi" đưa con trỏ tới đó. */
+const SEND_FIELD_ID = {
+  address: "quote-delivery-address",
+  warehouse: "quote-origin-warehouse",
+} as const;
 
 export function useQuoteForm({
   quote,
@@ -87,6 +94,8 @@ export function useQuoteForm({
   useUnsavedChangesWarning(form.formState.isDirty && !create.isSuccess && !update.isSuccess);
 
   const onError = (error: unknown) => {
+    // Kế hoạch 2 bước 5: lỗi BE gắn ô → con trỏ tới ô lỗi đầu tiên.
+    focusFirstInvalid();
     const lock = error instanceof ApiError && error.code === "OPTIMISTIC_LOCK";
     const message = lock ? QUOTE_EDIT_LOCK_MESSAGE : quoteErrorMessage(error, owner.ownerName);
     if (isSalesOwnerError(error)) owner.refresh();
@@ -117,45 +126,54 @@ export function useQuoteForm({
    * (BE tính tổng, thuế và kiểm tra giá trên bản đó), nên Sale vẫn thấy con số chốt trước khi bấm gửi.
    */
   const submitWith = (after: "detail" | "send") =>
-    form.handleSubmit((values) => {
-      setFormError(null);
-      // §1.8: kiểm ước tính theo dữ liệu đang nhập trước mọi request lưu / gửi.
-      // BE luôn đòi một ước tính khớp báo giá khi gửi (`requireBudgetMatches`): báo trước, không lưu rồi mới báo.
-      // Vòng kiểm 3 (S2): báo điều kiện thiếu ĐẦU TIÊN theo danh sách "Đủ điều kiện gửi khách" (địa chỉ → kho → ước
-      // tính → phụ phí), không bảo bấm "Ước tính ngân sách" khi chưa có địa chỉ / kho để ước tính.
-      const blocked =
-        after === "send"
-          ? formSendBlockReason(
-              {
-                ...form.getValues(),
-                estimateReady: budget.estimateReady,
-                unmeasuredSkus: budget.unmeasuredSkus,
-              },
-              budget.result !== null || !!quote?.freight,
-            )
-          : null;
-      if (blocked) {
-        setFormError(blocked);
-        return;
-      }
-      // §1.8: an estimate run before the quote existed is kept on it before the detail opens, so a send finds it.
-      const onSuccess = (saved: Quote) =>
-        void budget
-          .storeFor(saved.id)
-          .finally(() =>
-            router.replace(
-              after === "send"
-                ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
-                : ADMIN_ROUTES.quotes.detail(saved.id),
-            ),
+    form.handleSubmit(
+      (values) => {
+        setFormError(null);
+        // §1.8: kiểm ước tính theo dữ liệu đang nhập trước mọi request lưu / gửi.
+        // BE luôn đòi một ước tính khớp báo giá khi gửi (`requireBudgetMatches`): báo trước, không lưu rồi mới báo.
+        // Vòng kiểm 3 (S2): báo điều kiện thiếu ĐẦU TIÊN theo danh sách "Đủ điều kiện gửi khách" (địa chỉ → kho → ước
+        // tính → phụ phí), không bảo bấm "Ước tính ngân sách" khi chưa có địa chỉ / kho để ước tính.
+        const blocked =
+          after === "send"
+            ? formSendBlockReason(
+                {
+                  ...form.getValues(),
+                  estimateReady: budget.estimateReady,
+                  unmeasuredSkus: budget.unmeasuredSkus,
+                },
+                budget.result !== null || !!quote?.freight,
+              )
+            : null;
+        if (blocked) {
+          setFormError(blocked);
+          const first = formFreightReadiness({
+            ...form.getValues(),
+            estimateReady: budget.estimateReady,
+            unmeasuredSkus: budget.unmeasuredSkus,
+          }).find((item) => !item.ok)?.key;
+          if (first === "address" || first === "warehouse") focusFieldById(SEND_FIELD_ID[first]);
+          return;
+        }
+        // §1.8: an estimate run before the quote existed is kept on it before the detail opens, so a send finds it.
+        const onSuccess = (saved: Quote) =>
+          void budget
+            .storeFor(saved.id)
+            .finally(() =>
+              router.replace(
+                after === "send"
+                  ? `${ADMIN_ROUTES.quotes.detail(saved.id)}?${QUOTE_SEND_PARAM}=true`
+                  : ADMIN_ROUTES.quotes.detail(saved.id),
+              ),
+            );
+        if (quote)
+          update.mutate(
+            { id: quote.id, version: baseVersion ?? quote.version, values },
+            { onSuccess, onError },
           );
-      if (quote)
-        update.mutate(
-          { id: quote.id, version: baseVersion ?? quote.version, values },
-          { onSuccess, onError },
-        );
-      else create.mutate({ requestId, values }, { onSuccess, onError });
-    });
+        else create.mutate({ requestId, values }, { onSuccess, onError });
+      },
+      () => focusFirstInvalid(),
+    );
   const submit = submitWith("detail");
   const submitAndSend = submitWith("send");
 

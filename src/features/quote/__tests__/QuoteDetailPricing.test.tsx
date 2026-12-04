@@ -63,16 +63,11 @@ describe("Chi tiết báo giá: phí vận chuyển theo khoảng cách và ph�
     const section = screen.getByRole("region", { name: "Phí vận chuyển theo khoảng cách" });
     expect(within(section).getByText(/Như đã gửi khách ở bản 1/)).toBeVisible();
     expect(within(section).getByText("25,4 km")).toBeVisible();
-    expect(within(section).getByText("Bảng phí phiên bản 3")).toBeVisible();
     expect(within(section).getByRole("row", { name: /Đợt 1/ })).toHaveTextContent("480.000");
     expect(within(section).getByText("Phí vận chuyển trên báo giá").nextSibling).toHaveTextContent(
       "500.000",
     );
-    expect(
-      within(section).getByText(
-        "Phí trên báo giá khác phí tính theo khoảng cách (Sale đã chỉnh phụ phí).",
-      ),
-    ).toBeVisible();
+    expect(within(section).getByText("Đã chỉnh")).toBeVisible();
   });
 
   it("dòng phụ phí theo thùng chỉ đọc: đơn giá/thùng × số thùng · lý do", () => {

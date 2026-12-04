@@ -40,13 +40,13 @@ export const DELIVERY_SCHEDULE_LABELS = {
   contractWindow: (range: string) => `Theo hợp đồng: ${range}`,
   moved: "Đã dời",
   late: "Trễ",
-  lateHint: "Đã qua ngày kết thúc cửa sổ giao mà chưa bàn giao hết.",
+  lateHint: "Quá hạn giao",
   released: (when: string) => `Đã có lệnh xuất kho ${when}`,
   notReleased: "Chưa có lệnh xuất kho",
   cartonsHeader: "Thùng theo SKU",
   cartons: (held: number, total: number) => `${held}/${total} thùng đã giữ`,
   noLines: "Đợt không có dòng hàng.",
-  lockedHint: "Đợt đã có thùng bàn giao (hoặc đã đóng) — cửa sổ giao không dời được.",
+  lockedHint: "Không dời được",
   history: "Lịch sử dời cửa sổ",
   historyEntry: (oldRange: string, newRange: string) => `${oldRange} → ${newRange}`,
   /** Bằng chứng là tin nhắn chat của khách: nêu nội dung và giờ gửi, không bao giờ hiện mã tin nhắn. */
@@ -61,19 +61,20 @@ export const DELIVERY_SCHEDULE_LABELS = {
   changedAt: (when: string) => `lúc ${when}`,
   changedBy: (name: string) => `bởi ${name}`,
   /** Ghi chú cuối panel — để người đọc biết vì sao nút bị ẩn khi thiếu quyền. */
-  readOnly: "Chỉ nhân viên Sale mới đổi được cửa sổ giao.",
+  readOnly: "Chỉ Sale",
 } as const;
 
 export const WINDOW_CHANGE_LABELS = {
   button: "Dời cửa sổ giao",
   title: "Dời cửa sổ giao",
-  description: (seq: number, orderNumber: string) =>
-    `Dời cửa sổ giao của đợt ${seq} (đơn ${orderNumber}). Hợp đồng đã ký giữ nguyên; lịch giao hiệu lực của khách đổi theo. Không đổi SKU, số thùng, số đợt.`,
+  description: (seq: number, orderNumber: string) => `Đợt ${seq} · đơn ${orderNumber}`,
   submit: "Dời cửa sổ giao",
   success: "Đã dời cửa sổ giao",
   failedTitle: "Không dời được cửa sổ giao",
   startLabel: "Từ ngày",
   endLabel: "Đến ngày",
+  /** Kế hoạch 2 §B (04/12): một ngày X — giao lúc nào cũng được, quá X là trễ; gửi BE windowStart = windowEnd = X. */
+  deadlineLabel: "Giao chậm nhất",
   reasonLabel: "Lý do",
   reasonPlaceholder: "Chọn lý do",
   noteLabel: "Ghi chú",
@@ -87,7 +88,7 @@ export const WINDOW_CHANGE_LABELS = {
     label: "Tin nhắn khách đã đồng ý",
     placeholder: "Chọn tin nhắn của khách",
     searchPlaceholder: "Gõ để tìm trong tin nhắn của khách",
-    hint: "Chỉ hiện tin do chính khách gửi trong chat của khách mà bạn được xem (về đơn này hoặc chưa gắn đơn), mới nhất trước.",
+    hint: "Tin do khách gửi",
     loading: "Đang tải tin nhắn của khách…",
     loadError: "Không tải được tin nhắn của khách. Bấm để thử lại.",
     /**
@@ -99,8 +100,7 @@ export const WINDOW_CHANGE_LABELS = {
     noMatch: "Không có tin nhắn nào khớp.",
     attachmentOnly: "Tệp khách gửi trong chat",
     optionMeta: (when: string, subject: string | null) => (subject ? `${when} · ${subject}` : when),
-    forbidden:
-      "Bạn không có quyền xem tin nhắn của khách để làm bằng chứng (sales-contracts:UPDATE).",
+    forbidden: "Không có quyền xem tin nhắn của khách",
   },
   /** Bằng chứng là tệp (BE: tải thẳng lên kho rồi gửi `evidenceUploadId`, docs 17 BR-28). */
   file: {
@@ -133,10 +133,10 @@ export const WINDOW_CHANGE_LABELS = {
     unknown: "Không tải lên được tệp. Chọn lại tệp để thử lại.",
   },
   /** Lỗi kiểm ở FE trước khi gửi — cùng điều kiện BE kiểm (BR-28). */
-  startRequired: "Chọn ngày bắt đầu cửa sổ mới",
+  startRequired: "Chọn ngày giao chậm nhất",
   endRequired: "Chọn ngày kết thúc cửa sổ mới",
   endBeforeStart: "Ngày kết thúc không được trước ngày bắt đầu",
-  startInPast: "Cửa sổ mới không được bắt đầu ở quá khứ",
+  startInPast: "Ngày giao chậm nhất không được ở quá khứ",
   reasonRequired: "Chọn mã lý do",
   noteRequired: "Ghi chú là bắt buộc",
   noteTooLong: "Ghi chú tối đa 1000 ký tự",
@@ -144,9 +144,8 @@ export const WINDOW_CHANGE_LABELS = {
   evidenceFileRequired: "Chọn tệp bằng chứng và chờ tải lên xong",
   evidenceInvalid: "Tin nhắn đã chọn không hợp lệ — chọn lại tin nhắn của khách",
   /** Thứ tự các đợt (BR-28): đợt sau không bắt đầu sớm hơn đợt trước. */
-  orderViolation: (seq: number) =>
-    `Đợt ${seq} sẽ bắt đầu trước đợt đứng trước nó — hãy dời cả các đợt sau.`,
-  previousWindowHint: (range: string) => `Cửa sổ hiện hành: ${range}`,
+  orderViolation: (seq: number) => `Đợt ${seq} có hạn sớm hơn đợt trước.`,
+  previousWindowHint: (range: string) => `Hạn giao hiện hành: ${range}`,
   /** Lý do BE từ chối — câu Việt + mã quy tắc. */
   locked:
     "Đợt này đã có thùng bàn giao nên cửa sổ giao không dời được nữa. Dữ liệu đã được tải lại.",

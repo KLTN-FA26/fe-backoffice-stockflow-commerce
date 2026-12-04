@@ -352,6 +352,10 @@ export function contractView(
     version: contract.version,
     creditWarning: warning,
     returnWindowDays: contract.returnWindowDays,
+    // Kế hoạch 2 §C: bỏ trống thì BE không có trường này (non_null; mảng rỗng cũng bỏ).
+    suggestedDeliveryDates: order.suggestedDeliveryDates?.length
+      ? order.suggestedDeliveryDates
+      : null,
     appendixAvailable:
       (SALES_CONTRACT_SIGNED_STATUSES as readonly string[]).includes(contract.status) &&
       windowMovedFromSigned(contract.orderId),

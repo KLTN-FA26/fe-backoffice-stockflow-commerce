@@ -187,7 +187,7 @@ describe("Contract editor — round 5", () => {
   it("B1 / BO-UX-29: delivery windows are date pickers; each line shows the ordered cartons", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
-    const start = screen.getByLabelText("Đợt 1 từ ngày");
+    const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
@@ -220,33 +220,93 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     }),
   });
 
-  it("a delivery batch without its window: the button is locked and the line under it names the batch", async () => {
-    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]));
-    const send = await screen.findByRole("button", { name: /Gửi hợp đồng/ });
+  const READINESS = `${PATH}/send-readiness`;
+  const missingWindow = {
+    ready: false,
+    reasons: [
+      {
+        code: "WINDOW_MISSING",
+        field: "deliverySchedule[0].windowStart",
+        message: "Đợt giao 1 chưa có ngày giao.",
+      },
+      { code: "MERGE_ASK_PENDING", message: "Khách đang xin gộp hàng vào QT-1." },
+    ],
+  };
+
+  it("kế hoạch 2: only the BE locks Gửi — 'còn N mục', and the reasons sit in 'Còn thiếu để gửi'", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => missingWindow,
+    });
+    const send = await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 2 mục\)/ });
     expect(send).toBeDisabled();
-    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
-    expect(send).toHaveAttribute("aria-describedby", "contract-send-blocked");
+    expect(send).toHaveAttribute("aria-describedby", "contract-send-readiness");
+    const panel = screen.getByRole("region", { name: /Còn thiếu để gửi/ });
+    expect(within(panel).getByText("Khách đang xin gộp hàng vào QT-1.")).toBeVisible();
+    // The FE's own hint is not shown beside the BE's answer.
+    expect(screen.queryByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeNull();
   });
 
-  it("a window that starts before today is named too; the credit warning cannot bypass the lock", async () => {
-    renderSection(() => ({
-      ...withWindows([
-        ["2020-01-01", "2020-01-02"],
-        ["2099-12-23", "2099-12-25"],
-      ]),
-      creditWarning: contractDraftOverdue.creditWarning,
-    }));
+  it("kế hoạch 2: a reason tied to a field opens the editor and puts the cursor in that field", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => missingWindow,
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Đợt giao 1 chưa có ngày giao." }));
+    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    await waitFor(() => expect(field).toHaveFocus());
+    // The same answer marks the field and counts it on its section card.
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("heading", { level: 3, name: /Lịch giao/ })).toHaveTextContent(
+      "Còn thiếu 1",
+    );
+  });
+
+  it("kế hoạch 2: readiness failing never locks Gửi; the FE hint stays a hint", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => {
+        throw new Error("down");
+      },
+    });
+    expect(await screen.findByText("Chưa kiểm được")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
+    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
+  });
+
+  it("kế hoạch 2: a past window (WINDOW_PAST) locks Gửi and the credit warning cannot bypass it", async () => {
+    renderSection(
+      () => ({
+        ...withWindows([
+          ["2020-01-01", "2020-01-02"],
+          ["2099-12-23", "2099-12-25"],
+        ]),
+        creditWarning: contractDraftOverdue.creditWarning,
+      }),
+      SALES,
+      {
+        [READINESS]: () => ({
+          ready: false,
+          reasons: [
+            {
+              code: "WINDOW_PAST",
+              field: "deliverySchedule[0].windowEnd",
+              message: "Hạn giao đợt 1 đã qua.",
+            },
+          ],
+        }),
+      },
+    );
     expect(
-      await screen.findByText(/^Cần sửa: cửa sổ giao đợt 1 bắt đầu trước hôm nay/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Gửi hợp đồng/ })).toBeDisabled();
-    // "Vẫn gửi" would open the same send dialog: it is not offered while the schedule is blocked.
+      await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 1 mục\)/ }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hạn giao đợt 1 đã qua." })).toBeInTheDocument();
+    // "Vẫn gửi" would open the same send dialog: it is not offered while the BE says not ready.
     expect(screen.queryByRole("button", { name: "Vẫn gửi" })).toBeNull();
   });
 
-  it("every window known and not in the past: nothing blocks", async () => {
+  it("every window known and the BE says ready: nothing blocks", async () => {
     renderSection(() => contractDraft);
-    expect(await screen.findByRole("button", { name: /Gửi hợp đồng/ })).toBeEnabled();
+    expect(await screen.findByText(/Đủ điều kiện gửi/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
     expect(screen.queryByText(/^Còn thiếu:/)).toBeNull();
   });
 
@@ -259,11 +319,11 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Sửa/ }));
     // The date field is the typable picker of #303 (input + calendar button in their own box): climb to the field
-    // that carries the visible "Từ ngày" label.
-    let batch = screen.getByLabelText("Đợt 1 từ ngày").parentElement as HTMLElement;
-    while (!within(batch).queryByText("Từ ngày") && batch.parentElement)
+    // that carries the visible "Giao chậm nhất" label (kế hoạch 2 §B: one date per batch).
+    let batch = screen.getByLabelText("Đợt 1 giao chậm nhất").parentElement as HTMLElement;
+    while (!within(batch).queryByText("Giao chậm nhất") && batch.parentElement)
       batch = batch.parentElement;
-    expect(within(batch).getByText("Từ ngày").textContent).toContain("*");
+    expect(within(batch).getByText("Giao chậm nhất").textContent).toContain("*");
     await user.click(screen.getByRole("button", { name: /Thêm đợt giao/ }));
     expect(screen.getByLabelText("Đợt 2 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveValue("30");
     // Nothing is left to schedule any more: a further batch starts at 0.
@@ -273,16 +333,16 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
 });
 
 describe("Contract summary and actions — round 5", () => {
-  it("BO-UX-27: primary first, then Sửa, then the PDF; 'Huỷ hợp đồng' last", async () => {
+  it("kế hoạch 2: Sửa, then 'Xem bản hợp đồng', then the primary Gửi; 'Huỷ hợp đồng' last", async () => {
     renderSection(() => contractDraft);
     await screen.findByRole("button", { name: /Gửi hợp đồng/ });
     const names = screen
       .getAllByRole("button")
       .map((button) => button.textContent?.trim())
       .filter((name) =>
-        ["Gửi hợp đồng", "Sửa", "Xem trước PDF", "Huỷ hợp đồng"].includes(name ?? ""),
+        ["Gửi hợp đồng", "Sửa", "Xem bản hợp đồng", "Huỷ hợp đồng"].includes(name ?? ""),
       );
-    expect(names).toEqual(["Gửi hợp đồng", "Sửa", "Xem trước PDF", "Huỷ hợp đồng"]);
+    expect(names).toEqual(["Sửa", "Xem bản hợp đồng", "Gửi hợp đồng", "Huỷ hợp đồng"]);
   });
 
   it("BO-UX-28: before signing the plan states the rule; the default complaint days are named", async () => {

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { ApiError } from "@/lib/api/error";
 
+import { prefillDeadlines } from "../../contract-draft";
 import { getPaymentPlanSuggestion } from "../../sales-contract-api";
 import {
   contractFormSchema,
@@ -19,28 +20,18 @@ import {
   useEditSalesContract,
 } from "../../sales-contract-mutations";
 
+import { contractFieldPath, focusContractPath } from "./contract-field-path";
+
 import type { Path } from "react-hook-form";
 import type { ContractFormOutput, ContractFormValues } from "../../sales-contract-form";
 import type { SalesContract } from "../../sales-contract-schemas";
 
-/**
- * `fieldErrors[].field` của BE → đường dẫn form. `deliverySchedule[i].lines[j]` đếm theo dòng ĐÃ GỬI (bỏ dòng 0 thùng)
- * → đổi về chỉ số dòng đơn của form; `paymentPlan[i].amount|percent` → ô giá trị.
- */
-export function contractFieldPath(field: string, values: ContractFormValues): string {
-  const line = /^deliverySchedule\[(\d+)\]\.lines\[(\d+)\]\.(\w+)$/.exec(field);
-  if (line) {
-    const batch = values.deliverySchedule[Number(line[1])];
-    const sent = (batch?.lines ?? [])
-      .map((entry, index) => ({ entry, index }))
-      .filter(({ entry }) => Number(entry.cartons) > 0);
-    const index = sent[Number(line[2])]?.index ?? Number(line[2]);
-    return `deliverySchedule.${line[1]}.lines.${index}.cartons`;
-  }
-  const plan = /^paymentPlan\[(\d+)\]\.(amount|percent)$/.exec(field);
-  if (plan) return `paymentPlan.${plan[1]}.value`;
-  if (field === "deliverySchedule" || field === "paymentPlan") return `${field}.root`;
-  return field.replace(/\[(\d+)\]/g, ".$1");
+export { contractFieldPath } from "./contract-field-path";
+
+/** Một lỗi gắn ô của BE (`fieldErrors[]`) — lưu hoặc gửi bị từ chối. */
+export interface ContractFieldError {
+  field: string;
+  message: string;
 }
 
 export const NEEDS_CREDIT_HINT = " Đổi đợt Sau giao sang Trước giao, hoặc cấp hạn mức cho khách.";
@@ -79,6 +70,21 @@ export function useContractEditor({
   }));
   const savedSchedule = useRef(initial.schedule);
   const untouchedPlan = useRef(initial.plan);
+  // Kế hoạch 2 §C: đợt còn trống ngày lấy ngày khách gợi ý cùng thứ tự — điền như Sale gõ (form "đã sửa", Lưu mới ghi),
+  // đánh dấu "gợi ý, kiểm lại". Chỉ một lần khi mở form.
+  const [prefilled] = useState(() => {
+    const { filled } = prefillDeadlines(initial.schedule, contract.suggestedDeliveryDates);
+    return new Set(filled);
+  });
+  const { setValue } = form;
+  const suggestedDates = contract.suggestedDeliveryDates;
+  useEffect(() => {
+    for (const index of prefilled) {
+      const day = suggestedDates[index] ?? "";
+      setValue(`deliverySchedule.${index}.windowStart`, day, { shouldDirty: true });
+      setValue(`deliverySchedule.${index}.windowEnd`, day, { shouldDirty: true });
+    }
+  }, [prefilled, suggestedDates, setValue]);
   // Version của bản mà các ô đang hiển thị. `contract` là prop sống: đổi tab thì query tải lại và `contract.version` đổi,
   // còn các ô vẫn là bản cũ. Gửi version sống kèm giá trị cũ sẽ ghi đè bản mới mà BE không báo 409 (WF-02 mục 7),
   // nên chỉ gửi `baseVersion` và chờ Sale bấm "Tải lại theo bản mới".
@@ -93,14 +99,25 @@ export function useContractEditor({
     setFormError(null);
   };
 
-  const onError = (error: unknown) => {
+  /** Ô của một `field` BE: đặt con trỏ và cuộn tới (bấm một lý do "Còn thiếu để gửi"). */
+  const focusField = (field: string) =>
+    focusContractPath(form, contractFieldPath(field, form.getValues()));
+
+  /** Gắn lỗi của BE vào từng ô, rồi đặt con trỏ + cuộn tới ô lỗi đầu tiên (kế hoạch 2 bước 4). */
+  const applyFieldErrors = (list: readonly ContractFieldError[]) => {
     const values = form.getValues();
-    const list = error instanceof ApiError ? (error.fieldErrorList ?? []) : [];
-    for (const entry of list)
-      form.setError(contractFieldPath(entry.field, values) as Path<ContractFormValues>, {
+    const paths = list.map((entry) => contractFieldPath(entry.field, values));
+    list.forEach((entry, index) =>
+      form.setError(paths[index] as Path<ContractFormValues>, {
         type: "server",
         message: entry.message,
-      });
+      }),
+    );
+    if (paths[0]) focusContractPath(form, paths[0]);
+  };
+
+  const onError = (error: unknown) => {
+    applyFieldErrors(error instanceof ApiError ? (error.fieldErrorList ?? []) : []);
     const needsCredit = error instanceof ApiError && error.code === "PAYMENT_SCHEDULE_NEEDS_CREDIT";
     if (error instanceof ApiError && error.code === "OPTIMISTIC_LOCK") {
       setFormError(CONTRACT_EDIT_LOCK_MESSAGE);
@@ -160,6 +177,9 @@ export function useContractEditor({
   return {
     form,
     submit,
+    focusField,
+    applyFieldErrors,
+    prefilled,
     formError,
     stale,
     reload,

@@ -15,8 +15,6 @@ export function UnmeasuredSkusNotice({ skus }: { skus: readonly string[] }) {
   return (
     <Notice tone="warning">
       <span className="block font-medium">{D.unmeasured(skus.join(", "))}</span>
-      <span className="block">{D.unmeasuredWho}</span>
-      <span className="block">{D.unmeasuredBlocksSend}</span>
       <span className="mt-1 flex flex-wrap gap-x-3">
         {skus.map((sku) => (
           <PermittedLink

@@ -12,19 +12,20 @@ import {
 import { CONTRACT_ESIGN_ERRORS } from "@/constants/contract-esign";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
-import { ApiError } from "@/lib/api/error";
 import { toLocalIsoDate } from "@/lib/format/date";
-import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { StatusDot } from "@/components/shared/StatusDot";
-import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
 import { useContractAmendment } from "../../contract-amendment";
 import { useOrderInstallmentsSummary } from "../../queries";
-import { contractErrorMessage, useCreateSalesContract } from "../../sales-contract-mutations";
 import { useSalesContract } from "../../sales-contract-queries";
+import {
+  readinessBlocks,
+  readinessFieldsOf,
+  useContractSendReadiness,
+} from "../../sales-contract-readiness";
 import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
 import { contractBatchPlanMismatch } from "../../sales-contract-batch-plan";
 import {
@@ -46,12 +47,13 @@ import { ContractSignaturePanel } from "./ContractSignaturePanel";
 import { CancelledContractNotice } from "./CancelledContractNotice";
 import { ContractActions } from "./ContractActions";
 import { ContractEditor } from "./ContractEditor";
-import { CreateContractDialog } from "./CreateContractDialog";
+import { ContractSendReadinessPanel } from "./ContractSendReadinessPanel";
 import { OrderAmendments } from "./OrderAmendments";
 import { ContractHistory } from "./ContractHistory";
 import { ContractLoadState } from "./ContractLoadState";
 import { ContractNotice } from "./ContractNotice";
 import { ContractSummary } from "./ContractSummary";
+import { useContractDrafting } from "./useContractDrafting";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Order } from "../../types";
@@ -59,13 +61,14 @@ import type { ContractDialog } from "./ContractActions";
 
 const H = ORDER_CONTRACT_LABELS.history;
 const S = ORDER_CONTRACT_LABELS.section;
+const C = ORDER_CONTRACT_LABELS.create;
 
 /**
  * Khối "Hợp đồng" của chi tiết đơn (WF-02 pha B, docs 14 §4.3 bước 11–16), neo `#contract`.
- * bo-19: "Lập hợp đồng" hỏi lại trước (BE lập ngay bản nháp theo mặc định); vừa lập xong thì việc đầu tiên là xem lại
- * ("Sửa" / "Xem trước PDF"), "Gửi hợp đồng" lùi thành nút phụ cho tới khi Sale lưu lại hợp đồng hoặc xem trước PDF.
- * BR-S12 (chế độ chặt): khách do Sale khác phụ trách → Lập / Sửa / Gửi / Huỷ hợp đồng hiện nhưng tắt, kèm lý do; việc vận
- * hành của đơn (BR-S13) không bị chặn.
+ * Kế hoạch 2 (04/12): "Lập hợp đồng" lập bản nháp theo mặc định rồi mở thẳng form soạn; ô "Còn thiếu để gửi" (BE
+ * `send-readiness`) ở đầu khối, mỗi lý do đưa tới đúng ô; chỉ BE khoá nút Gửi ("còn N mục"), đang tải / lỗi thì vẫn gửi
+ * được. BR-S12 (chế độ chặt): khách do Sale khác phụ trách → Lập / Sửa / Gửi / Huỷ hợp đồng hiện nhưng tắt, kèm lý do; việc
+ * vận hành của đơn (BR-S13) không bị chặn.
  */
 export function OrderContractSection({
   order,
@@ -76,20 +79,19 @@ export function OrderContractSection({
 }) {
   const canRead = can(SALES_CONTRACT_PERMISSIONS.read);
   const query = useSalesContract(order.orderId, canRead);
-  const create = useCreateSalesContract();
-  const [editing, setEditing] = useState(false);
   const [signed, setSigned] = useState(false);
-  const [confirmCreate, setConfirmCreate] = useState(false);
-  /** Vừa lập trong phiên này, chưa lưu lại / chưa xem PDF — mời xem lại trước khi gửi (bo-19). */
-  const [reviewFirst, setReviewFirst] = useState(false);
   const [dialog, setDialog] = useState<ContractDialog>(null);
-  const [legalMissing, setLegalMissing] = useState<string | null>(null);
   const contract = query.data ?? null;
-  // Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa → chưa gửi / ký được.
+  // Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa → chưa ký được.
   const amendment = useContractAmendment(order, contract);
   // BR-S12 — UI-only, Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES)
   const owner = useSalesOwnerAccess(order.customerId);
   const ownerBlocked = owner.blockedReason;
+  const drafting = useContractDrafting({
+    orderId: order.orderId,
+    ownerName: owner.ownerName,
+    onOwnerError: owner.refresh,
+  });
   const today = toLocalIsoDate(new Date().toISOString());
   // BO-UX-28: hợp đồng đã ký → đợt thật (hạn, đã thu / còn), khi người xem đọc được các đợt.
   const signedContract =
@@ -97,40 +99,22 @@ export function OrderContractSection({
   const installments = useOrderInstallmentsSummary(order.orderId, {
     enabled: canRead && signedContract && can(PAYMENT_INSTALLMENT_PERMISSIONS.read),
   });
+  const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
+  const canSend = !!contract && actions.includes("send") && !ownerBlocked;
+  const readiness = useContractSendReadiness(order.orderId, canRead && canSend);
   if (!canRead) return null;
 
-  const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
+  const blockedCount = readinessBlocks(readiness.data);
   const batchPlan = contract ? contractBatchPlanMismatch(contract) : null;
   const outcome = signed ? signOutcomeText(order) : null;
-  const startContract = () => {
-    setLegalMissing(null);
-    create.mutate(
-      { orderId: order.orderId },
-      {
-        onSuccess: () => {
-          setConfirmCreate(false);
-          setReviewFirst(true);
-        },
-        onError: (error) => {
-          setConfirmCreate(false);
-          // Khách chưa có hồ sơ pháp lý: không chỉ toast, dẫn Sale tới nơi nhập (không import `features/customer`).
-          if (error instanceof ApiError && error.code === "CUSTOMER_LEGAL_PROFILE_MISSING")
-            setLegalMissing(contractErrorMessage(error));
-          else toast.error(contractErrorMessage(error, owner.ownerName));
-          if (isSalesOwnerError(error)) owner.refresh();
-        },
-      },
-    );
-  };
-
   const editable =
     !!contract &&
     contract.status === "DRAFT" &&
     contract.creditReview !== "PENDING" &&
     contract.termsReview !== "PENDING";
-  // Lý do chưa gửi được — trong dải thông báo duy nhất của khối, không dưới nút (GIAO-DIEN §3.2).
-  const sendBlocked =
-    contract && actions.includes("send") && !ownerBlocked
+  // Nhắc do FE tự tính, chỉ khi BE chưa trả lời được (API lỗi) — không khoá nút (kế hoạch 2, ràng buộc an toàn).
+  const sendHint =
+    contract && canSend && readiness.isError
       ? (amendment.blocked ?? contractTermsNeedApproval(contract))
         ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
         : sendBlockersText(sendBlockers(contract, today))
@@ -171,12 +155,12 @@ export function OrderContractSection({
           {actions.includes("create") && (
             <Button
               size="sm"
-              disabled={create.isPending || !!ownerBlocked}
+              disabled={drafting.creating || !!ownerBlocked}
               title={ownerBlocked ?? undefined}
               aria-describedby={ownerBlocked ? "contract-owner-blocked" : undefined}
-              onClick={() => setConfirmCreate(true)}
+              onClick={drafting.start}
             >
-              {contract ? "Lập hợp đồng mới" : "Lập hợp đồng"}
+              {contract ? C.again : C.start}
             </Button>
           )}
           {live && (
@@ -191,15 +175,15 @@ export function OrderContractSection({
             <ContractActions
               contract={live}
               actions={actions}
-              onEdit={() => setEditing(true)}
+              onEdit={drafting.open}
               onSigned={() => setSigned(true)}
               dialog={dialog}
               setDialog={setDialog}
               papers={contractPapers(live, order.status)}
-              reviewFirst={reviewFirst}
-              onPreviewed={() => setReviewFirst(false)}
               owner={owner}
               amendmentBlocked={amendment.blocked}
+              sendBlockedCount={canSend ? blockedCount : null}
+              onSendFieldErrors={editable ? drafting.showFieldErrors : undefined}
             />
           )}
         </div>
@@ -217,20 +201,24 @@ export function OrderContractSection({
           orderId={order.orderId}
           customerId={order.customerId}
           contract={contract}
-          legalMissing={legalMissing}
+          legalMissing={drafting.legalMissing}
           signedOutcome={outcome}
-          sendBlocked={sendBlocked}
-          batchPlan={editing ? null : batchPlan}
+          sendBlocked={sendHint}
+          batchPlan={drafting.editing ? null : batchPlan}
           amendment={amendment}
-          reviewFirst={reviewFirst}
+          created={drafting.draftDefaults}
           canWithdrawReview={actions.includes("withdraw-review")}
-          onEdit={actions.includes("edit") && !ownerBlocked ? () => setEditing(true) : undefined}
-          onSend={
-            actions.includes("send") && !ownerBlocked && !sendBlocked
-              ? () => setDialog("send")
-              : undefined
-          }
+          onEdit={actions.includes("edit") && !ownerBlocked ? drafting.open : undefined}
+          onSend={canSend && blockedCount == null ? () => setDialog("send") : undefined}
         />
+        {live && canSend && (
+          <ContractSendReadinessPanel
+            readiness={readiness.data}
+            pending={readiness.isPending}
+            failed={readiness.isError}
+            onPick={editable ? drafting.pick : () => undefined}
+          />
+        )}
         {query.isPending || query.isError ? (
           <ContractLoadState
             error={query.isError ? query.error : null}
@@ -243,15 +231,18 @@ export function OrderContractSection({
           </>
         ) : (
           live &&
-          (editing && editable ? (
+          (drafting.editing && editable ? (
             <ContractEditor
               contract={live}
               order={order}
-              onDone={() => setEditing(false)}
+              draftDefaults={drafting.draftDefaults}
+              focus={drafting.focus}
+              fieldErrors={drafting.fieldErrors}
+              readinessFields={readinessFieldsOf(readiness.data)}
+              onDone={drafting.close}
               onSaved={() => {
-                setEditing(false);
-                setReviewFirst(false);
-                // S06-4: về đầu khối hợp đồng — thấy ngay nút "Gửi hợp đồng" và trạng thái, không phải cuộn tìm.
+                drafting.close();
+                // S06-4: về đầu khối hợp đồng — thấy ngay ô "Còn thiếu để gửi", nút Gửi và trạng thái.
                 scrollToSection("contract");
               }}
             />
@@ -273,13 +264,6 @@ export function OrderContractSection({
           </section>
         )}
       </div>
-      <CreateContractDialog
-        order={order}
-        open={confirmCreate}
-        loading={create.isPending}
-        onClose={() => setConfirmCreate(false)}
-        onConfirm={startContract}
-      />
     </section>
   );
 }

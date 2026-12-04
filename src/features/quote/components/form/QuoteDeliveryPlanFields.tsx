@@ -7,6 +7,7 @@ import { VnProvinceCombobox } from "@/components/backoffice/VnProvinceCombobox";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
 
+import { DesiredDeliveryHint } from "./DesiredDeliveryHint";
 import { QuoteDeliveryAddressField } from "./QuoteDeliveryAddressField";
 import { QuoteOriginWarehouseField } from "./QuoteOriginWarehouseField";
 
@@ -77,6 +78,7 @@ export function QuoteDeliveryPlanFields({
             />
           )}
         />
+        <DesiredDeliveryHint form={form} quote={quote} />
       </FormField>
       {!addressId && (
         <FormField

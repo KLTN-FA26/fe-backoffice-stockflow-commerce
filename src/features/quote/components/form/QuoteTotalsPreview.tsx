@@ -80,7 +80,8 @@ export function QuoteTotalsPreview({
     <dl
       aria-label={T.title}
       aria-live="polite"
-      className="ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
+      // Computed, not typed (kế hoạch 2): a tinted read-only strip, the total emphasised.
+      className="bg-bg-subtle border-border-default ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-(--r-sm) border p-3 text-sm"
     >
       <dt className="text-ink-secondary">{T.subtotal}</dt>
       <dd className={priced ? `text-right ${NUM}` : muted}>
@@ -94,7 +95,7 @@ export function QuoteTotalsPreview({
       </dd>
       <dt className={`text-ink-primary font-semibold ${line}`}>{T.total}</dt>
       <dd
-        className={`${line} text-right font-semibold ${taxKnown ? `text-ink-primary ${NUM}` : "text-ink-tertiary"}`}
+        className={`${line} text-right text-base font-bold ${taxKnown ? `text-accent-text ${NUM}` : "text-ink-tertiary"}`}
       >
         {taxKnown ? money(totals.total) : "—"}
       </dd>

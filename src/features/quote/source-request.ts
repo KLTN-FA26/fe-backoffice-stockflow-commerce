@@ -19,40 +19,89 @@ import { omittedOrNull } from "@/lib/validation/primitives";
 
 import type { Quote } from "./types";
 
-/** Chỉ phần cần để nối yêu cầu với báo giá; khoá lạ bỏ qua. */
+/** Chỉ phần cần để nối yêu cầu với báo giá (và ngày khách muốn giao, kế hoạch 2 §C); khoá lạ bỏ qua. */
 const requestPageSchema = bePageSchema(
-  z.object({ id: z.string(), quoteId: omittedOrNull(z.string()) }),
+  z.object({
+    id: z.string(),
+    quoteId: omittedOrNull(z.string()),
+    desiredDeliveryDate: omittedOrNull(z.string()),
+    desiredDeliveryDates: z
+      .array(z.string())
+      .nullish()
+      .transform((dates) => dates ?? []),
+  }),
 );
+
+export interface SourceRequest {
+  id: string;
+  /** Ngày khách muốn giao, tăng dần; BE cũ chỉ có một ngày → mảng một ngày; không có → []. */
+  desiredDeliveryDates: string[];
+}
 
 /** Số yêu cầu đã đóng gần nhất của khách được xem — một báo giá nháp luôn trỏ từ một yêu cầu mới đóng. */
 const LOOKUP_SIZE = 50;
+
+/** Yêu cầu đã đóng của khách trỏ tới báo giá này (hoặc đúng `sourceRequestId` khi BE trả sẵn). */
+export async function findSourceRequest(
+  customerId: string,
+  quoteId: string,
+  sourceRequestId?: string | null,
+  signal?: AbortSignal,
+): Promise<SourceRequest | null> {
+  const { data } = await api.get<unknown>("/design-project-quote-requests", {
+    params: { customerId, status: "CLOSED", page: 0, size: LOOKUP_SIZE },
+    signal,
+  });
+  const id = quoteId.toLowerCase();
+  const found = requestPageSchema
+    .parse(data)
+    .items.find(
+      (request) =>
+        (!!sourceRequestId && request.id === sourceRequestId) ||
+        request.quoteId?.toLowerCase() === id,
+    );
+  if (!found) return null;
+  const dates = found.desiredDeliveryDates.length
+    ? found.desiredDeliveryDates
+    : found.desiredDeliveryDate
+      ? [found.desiredDeliveryDate]
+      : [];
+  return { id: found.id, desiredDeliveryDates: dates };
+}
 
 export async function findSourceRequestId(
   customerId: string,
   quoteId: string,
   signal?: AbortSignal,
 ): Promise<string | null> {
-  const { data } = await api.get<unknown>("/design-project-quote-requests", {
-    params: { customerId, status: "CLOSED", page: 0, size: LOOKUP_SIZE },
-    signal,
-  });
-  const id = quoteId.toLowerCase();
-  return (
-    requestPageSchema.parse(data).items.find((request) => request.quoteId?.toLowerCase() === id)
-      ?.id ?? null
-  );
+  return (await findSourceRequest(customerId, quoteId, null, signal))?.id ?? null;
 }
 
-/** Báo giá này có lập từ yêu cầu báo giá của khách không (F2). Chưa biết / không xem được yêu cầu → `false`. */
-export function useQuoteFromRequest(quote: Quote | undefined): boolean {
+/**
+ * Báo giá này có lập từ yêu cầu báo giá của khách không (F2), và ngày khách muốn giao của yêu cầu đó (kế hoạch 2 §C).
+ * Chưa biết / không xem được yêu cầu → `fromRequest` theo `sourceRequestId`, không có ngày.
+ */
+export function useSourceRequest(quote: Quote | undefined): {
+  fromRequest: boolean;
+  desiredDeliveryDates: string[];
+} {
   const canRead = useCan(DESIGN_QUOTE_REQUEST_PERMISSIONS.read);
   const known = !!quote?.sourceRequestId;
   const query = useQuery({
     queryKey: ["quotes", "source-request", quote?.customerId, quote?.id] as const,
-    queryFn: ({ signal }) => findSourceRequestId(quote?.customerId ?? "", quote?.id ?? "", signal),
-    enabled: !!quote && !known && canRead,
+    queryFn: ({ signal }) =>
+      findSourceRequest(quote?.customerId ?? "", quote?.id ?? "", quote?.sourceRequestId, signal),
+    enabled: !!quote && canRead,
     retry: false,
     ...QUERY_TIMES.master,
   });
-  return known || !!query.data;
+  return {
+    fromRequest: known || !!query.data,
+    desiredDeliveryDates: query.data?.desiredDeliveryDates ?? [],
+  };
+}
+
+/** Báo giá này có lập từ yêu cầu báo giá của khách không (F2). Chưa biết / không xem được yêu cầu → `false`. */
+export function useQuoteFromRequest(quote: Quote | undefined): boolean {
+  return useSourceRequest(quote).fromRequest;
 }
