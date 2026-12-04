@@ -30,6 +30,7 @@ export function VehiclePanel({
   canEditInputs = false,
   canEditPlacements = false,
   canDrop,
+  canPrint = true,
   pending,
   onRecalculate,
   onEditInputs,
@@ -48,6 +49,8 @@ export function VehiclePanel({
   canEditInputs?: boolean;
   /** "Bỏ xe khỏi kế hoạch" (SCRUM-474 UNLOAD-DROP): xe còn PLANNED, mọi xe khác đã đi, có mã quyền huỷ có kiểm soát. */
   canDrop: boolean;
+  /** Phiếu in đọc kế hoạch đang lưu: ẩn khi đang xem kết quả chưa lưu (XEP-THU). */
+  canPrint?: boolean;
   /**
    * "Chỉnh xếp tay": nút chính của thanh công cụ — cùng điều kiện với mục "Chỉnh xếp tay" ở menu `…` của đầu trang
    * (`actions.editPlacements`: PLANNED, còn xe, có `:UPDATE`). Không được phép → nút chính là "In phiếu xếp hàng".
@@ -80,6 +83,8 @@ export function VehiclePanel({
     />
   );
   const editPlacements = canEditPlacements && !!onEditPlacements;
+  // Đang xem kết quả chưa lưu (XEP-THU): phiếu in đọc kế hoạch đang lưu nên không hiện; xe không còn thao tác nào thì thôi
+  const primary = editPlacements ? editManually : canPrint ? print : null;
   const menuHasItems =
     editPlacements ||
     canRecalculate ||
@@ -92,26 +97,24 @@ export function VehiclePanel({
       <div className="flex flex-wrap items-center justify-end gap-3">
         {/* Nút split (backoffice-erp-ui mục 24): được chỉnh xếp tay → chính là "Chỉnh xếp tay"; không thì "In phiếu xếp
             hàng". Còn lại trong "▾" (tính lại xe, in, tải PDF, đổi loại xe), việc phá huỷ (bỏ xe) đỏ ở cuối. */}
-        <SplitActions
-          menuLabel={L.vehicleMoreActions}
-          hasMenu={menuHasItems}
-          primary={editPlacements ? editManually : print}
-        >
-          {canRecalculate && recalculate}
-          {editPlacements && print}
-          {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
-          {canEditInputs && onEditInputs && (
-            <ActionTrigger icon={Repeat} label={L.actions.changeVehicle} onClick={onEditInputs} />
-          )}
-          {canDrop && (
-            <ActionTrigger
-              icon={Trash2}
-              danger
-              label={UI_LABELS.shipping.ftl.controlledCancel.drop.button}
-              onClick={onDrop}
-            />
-          )}
-        </SplitActions>
+        {primary && (
+          <SplitActions menuLabel={L.vehicleMoreActions} hasMenu={menuHasItems} primary={primary}>
+            {canRecalculate && recalculate}
+            {editPlacements && canPrint && print}
+            {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}
+            {canEditInputs && onEditInputs && (
+              <ActionTrigger icon={Repeat} label={L.actions.changeVehicle} onClick={onEditInputs} />
+            )}
+            {canDrop && (
+              <ActionTrigger
+                icon={Trash2}
+                danger
+                label={UI_LABELS.shipping.ftl.controlledCancel.drop.button}
+                onClick={onDrop}
+              />
+            )}
+          </SplitActions>
+        )}
       </div>
       {layout ? (
         <>

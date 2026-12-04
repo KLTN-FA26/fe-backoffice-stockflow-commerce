@@ -17,7 +17,6 @@ import { recountableLines } from "../cycle-count-selectors";
 import { CycleCountActions } from "./CycleCountActions";
 import { CycleCountHeader } from "./CycleCountHeader";
 import { CycleCountLines } from "./CycleCountLines";
-import { CycleCountScan } from "./CycleCountScan";
 import { InventoryError, InventoryOffline } from "./InventoryFeedback";
 import { InventoryPermissionGate } from "./InventoryPermissionGate";
 
@@ -74,7 +73,6 @@ function CycleCountSheet({ count, busy }: { count: CycleCount; busy: boolean }) 
         actions={<CycleCountActions count={count} recountLineIds={[...selected]} />}
       />
       <div className="space-y-[var(--card-pad)]">
-        {canCount && <CycleCountScan count={count} />}
         <CycleCountLines
           count={count}
           canCount={canCount}

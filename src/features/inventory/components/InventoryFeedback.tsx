@@ -128,3 +128,17 @@ export function InventoryNoMovements() {
     />
   );
 }
+
+/** Lỗi của một thao tác (duyệt / từ chối / rút…): câu tiếng Việt + mã truy vết nếu BE trả. */
+export function InventoryActionError({ detail, traceId }: { detail: string; traceId?: string }) {
+  return (
+    <>
+      <p>{detail}</p>
+      {traceId && (
+        <p>
+          {INVENTORY_LABELS.trace}: {traceId}
+        </p>
+      )}
+    </>
+  );
+}

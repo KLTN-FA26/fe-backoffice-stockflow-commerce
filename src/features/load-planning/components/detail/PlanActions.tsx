@@ -13,7 +13,6 @@ const CC = UI_LABELS.shipping.ftl.controlledCancel;
 const BLOCK_TEXT: Record<ConfirmBlock, string> = L.confirmBlocked;
 
 export type PlanDialogKind =
-  | "calculate"
   | "acknowledge"
   | "confirm"
   | "reopen"
@@ -34,13 +33,16 @@ export function PlanActions({
   actions,
   onOpen,
   onEdit,
+  onCalculate,
   calculating = false,
 }: {
   actions: LoadPlanActions;
   onOpen: (kind: PlanDialogKind) => void;
+  /** "Tính xếp xe": không hộp thoại — chưa có xe thì lưu ngay, đã có xe thì ra kết quả chưa lưu (XEP-THU). */
+  onCalculate: () => void;
   /** Mở trình soạn xếp tay (PR F5). */
   onEdit: () => void;
-  /** Đang tính xếp xe (không qua hộp thoại): nút chính khoá, nhãn "Đang tính…". */
+  /** Đang tính xếp xe: nút chính khoá, nhãn "Đang tính…". */
   calculating?: boolean;
 }) {
   const A = L.actions;
@@ -67,7 +69,7 @@ export function PlanActions({
       primary !== "calculate" && {
         key: "calculate",
         label: A.calculate,
-        run: open("calculate"),
+        run: onCalculate,
       },
     actions.acknowledge && { key: "acknowledge", label: A.acknowledge, run: open("acknowledge") },
     actions.reopen && { key: "reopen", label: A.reopen, run: open("reopen") },
@@ -101,7 +103,7 @@ export function PlanActions({
             size="sm"
             className={PRIMARY}
             disabled={calculating}
-            onClick={() => onOpen("calculate")}
+            onClick={onCalculate}
           >
             {calculating ? A.calculating : A.calculate}
           </Button>

@@ -6,11 +6,10 @@ import { PUTAWAY_DETAIL_LABELS } from "@/constants";
 
 import {
   cartonProblem,
-  cartonSearchParams,
-  cartonsAlreadyAt,
-  cartonsInWarehouse,
   destinationCodes,
+  destinationProblem,
   isInWarehouse,
+  moveGroups,
   normalizeLpn,
   suggestionItems,
   suggestionLpns,
@@ -68,16 +67,39 @@ describe("cartonProblem (docs 11 §4.1 bước 1)", () => {
   });
 });
 
-describe("cartonsAlreadyAt", () => {
-  const rows: ScannedCarton[] = [
-    toScanned(carton()),
-    toScanned(carton({ lpn: "LPN-2", locationCode: "HCM-A02-1-A" })),
-    { lpn: "LPN-3", sku: null, lotNumber: null, onHand: null, locationCode: null },
-  ];
-  it("names the cartons already at the destination (BE 422 VALIDATION_FAILED)", () => {
-    expect(cartonsAlreadyAt(rows, " hcm-a01-2-b")).toEqual(["LPN-20261111-000001"]);
-    expect(cartonsAlreadyAt(rows, "HCM-B01-1-A")).toEqual([]);
-    expect(cartonsAlreadyAt(rows, "")).toEqual([]);
+describe("destinationProblem — một dòng của bảng lệnh", () => {
+  const row = toScanned(carton());
+  it("no destination yet is not an error to show, the row just cannot be sent", () => {
+    expect(destinationProblem(row, "  ", "HCM")).toBeNull();
+  });
+  it("BR-01: the destination must be in the tab warehouse", () => {
+    expect(destinationProblem(row, "hn-pack01", "hcm")).toBe(MOVE_MESSAGES.otherWarehouse("HCM"));
+  });
+  it("BR-01 + BE requireMovableBetween: not where the carton already is (422)", () => {
+    expect(destinationProblem(row, " hcm-a01-2-b", "HCM")).toBe(MOVE_MESSAGES.alreadyHere);
+  });
+  it("a usable code of the warehouse passes; an unverified carton only checks the warehouse", () => {
+    expect(destinationProblem(row, "HCM-PACK01", "HCM")).toBeNull();
+    const unverified: ScannedCarton = {
+      lpn: "LPN-3",
+      sku: null,
+      lotNumber: null,
+      onHand: null,
+      locationCode: null,
+    };
+    expect(destinationProblem(unverified, "HCM-A01-2-B", "HCM")).toBeNull();
+  });
+});
+
+describe("moveGroups — một lệnh BE cho mỗi vị trí đích (docs 11 BR-07)", () => {
+  it("groups rows by normalized destination, in the order first seen; rows without one are left out", () => {
+    const rows = ["L1", "L2", "L3", "L4"].map((lpn) => toScanned(carton({ lpn })));
+    expect(
+      moveGroups(rows, { L1: "hcm-pack01", L2: "HCM-A02-1-A", L3: " HCM-PACK01 ", L4: "" }),
+    ).toEqual([
+      { toLocation: "HCM-PACK01", lpns: ["L1", "L3"] },
+      { toLocation: "HCM-A02-1-A", lpns: ["L2"] },
+    ]);
   });
 });
 
@@ -114,23 +136,6 @@ describe("destinationCodes (docs 11 §4.1 bước 2)", () => {
 
   it("no layout → no suggestions", () => {
     expect(destinationCodes(undefined)).toEqual([]);
-  });
-});
-
-describe("carton finder", () => {
-  it("a location code of the tab warehouse searches by location, anything else by SKU", () => {
-    expect(cartonSearchParams(" hcm-a01-2-b ", "HCM")).toEqual({ location: "HCM-A01-2-B" });
-    expect(cartonSearchParams("sofa-3s-grey", "HCM")).toEqual({ sku: "SOFA-3S-GREY" });
-    expect(cartonSearchParams("  ", "HCM")).toBeNull();
-  });
-
-  it("keeps only cartons of the tab warehouse", () => {
-    const rows = [
-      carton(),
-      carton({ lpn: "LPN-HN", locationCode: "HN-A01-1-A" }),
-      carton({ lpn: "X", locationCode: null }),
-    ];
-    expect(cartonsInWarehouse(rows, "HCM").map((row) => row.lpn)).toEqual(["LPN-20261111-000001"]);
   });
 });
 

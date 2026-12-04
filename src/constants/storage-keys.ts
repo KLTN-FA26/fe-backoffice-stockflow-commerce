@@ -61,8 +61,6 @@ export const STORAGE_KEYS = {
   loadPlanRequest: "stockflow:admin:load-plans:create-request",
   /** sessionStorage — `requestId` của lần mở chuyến (BE trả lại chuyến cũ khi gửi lại cùng id). */
   loadOpenRequest: "stockflow:admin:loads:open-request",
-  /** sessionStorage — mã quét không thành công theo chuyến (màn xếp hàng). */
-  shipmentRejectedScans: "stockflow:admin:shipments:rejected-scans",
   /** Hàng chờ kiểm thùng: số dòng / trang (localStorage, bộ lọc nằm trên URL). */
   adminPackingQueueConfig: "stockflow:admin:packing:queue-config",
   adminPackingQueueColumns: "stockflow:admin:warehouse-map:packing:columns",

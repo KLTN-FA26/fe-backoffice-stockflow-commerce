@@ -37,7 +37,9 @@ async function openBooking(post: Record<string, (p: unknown, b?: unknown) => unk
     post,
   });
   renderShippingScreen(<LoadScreen id={FTL_ID} />);
-  await user.click(await screen.findByRole("button", { name: F.booking.book }));
+  await user.click(
+    await screen.findByRole("button", { name: UI_LABELS.shipping.pack.nextStep.planned.button }),
+  );
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: /Giao Hàng Nhanh/ }));

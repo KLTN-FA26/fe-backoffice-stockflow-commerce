@@ -3,6 +3,7 @@
  * (`/admin/load-plans/<kế hoạch>/vehicles/<số xe>/print`). Ẩn khi chuyến không có kế hoạch hoặc thiếu quyền đọc kế hoạch xếp xe.
  */
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
@@ -40,6 +41,10 @@ async function renderLoad(actor: TestActor, load: Load, id: string) {
 describe("Chi tiết chuyến — Xem sơ đồ xếp xe", () => {
   it("chuyến của kế hoạch + có quyền đọc kế hoạch: nút dẫn tới phiếu sơ đồ của đúng xe", async () => {
     await renderLoad(withPlanAccess(ACTORS.warehouseManager), ftlLoad({ vehicleSeq: 2 }), FTL_ID);
+    // Việc phụ nằm trong danh sách ▾ của nút split (quy tắc 04/12/2026)
+    await userEvent
+      .setup()
+      .click(screen.getAllByRole("button", { name: L.pack.moreActions })[0] as HTMLElement);
     expect(await screen.findByRole("link", { name: L.load.actions.viewLayout })).toHaveAttribute(
       "href",
       ADMIN_ROUTES.loadPlans.print("lp-1", 2),

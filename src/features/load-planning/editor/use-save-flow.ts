@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { LOAD_PLAN_STATUS } from "@/constants";
+import { LOAD_PLAN_STATUS, UI_LABELS } from "@/constants";
 
 import { isOptimisticLockError, isStaleLoadPlanError, loadPlanErrorMessage } from "../errors";
 import { useSavePlacements } from "../mutations";
@@ -97,7 +97,11 @@ export function useSaveFlow(input: SaveFlowInput) {
             setConflict({ kind: "lock", message: loadPlanErrorMessage(e), sentAt });
           else if (e.status === 409 || e.status === 404 || isStaleLoadPlanError(e))
             setConflict({ kind: "stale", message: loadPlanErrorMessage(e), sentAt });
-          else setError(loadPlanErrorMessage(e));
+          // Thiếu quyền thì báo đúng lý do (bấm lại cũng vô ích); mọi lỗi còn lại (5xx, mạng): bản chỉnh vẫn ở đây, thử lại
+          else
+            setError(
+              e.status === 403 ? loadPlanErrorMessage(e) : UI_LABELS.loadPlan.editor.save.error,
+            );
         },
       },
     );

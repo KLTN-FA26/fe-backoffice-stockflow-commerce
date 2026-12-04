@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -8,7 +8,8 @@ import {
   INVENTORY_API,
   INVENTORY_LABELS,
   INVENTORY_ROUTES,
-  STOCK_MOVEMENT_LABELS,
+  INVENTORY_STORAGE_KEYS,
+  enumLabel,
 } from "@/constants/inventory";
 import { MOVE_LABELS } from "@/constants/move";
 import { PAGE_SIZE } from "@/constants/table";
@@ -26,7 +27,10 @@ const server = setupServer();
 const endpoint = inventoryEndpoint(INVENTORY_API.movements);
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-beforeEach(() => setInventoryTestActor("Warehouse Staff"));
+beforeEach(() => {
+  localStorage.clear();
+  setInventoryTestActor("Warehouse Staff");
+});
 afterEach(() => {
   cleanup();
   server.resetHandlers();
@@ -88,8 +92,8 @@ describe("RecentMoves", () => {
       "href",
       INVENTORY_ROUTES.movements,
     );
-    // Danh sách chỉ có MOVE: ghi chú "Loại biến động" thay cho cột loại (bỏ để bảng gọn)
-    expect(screen.getByText(new RegExp(STOCK_MOVEMENT_LABELS.MOVE))).toBeInTheDocument();
+    // Danh sách chỉ có MOVE: không còn ghi chú loại biến động, cũng không có cột loại
+    expect(screen.queryByText(new RegExp(INVENTORY_LABELS.movementType))).not.toBeInTheDocument();
     expect(
       screen.queryByRole("columnheader", { name: INVENTORY_LABELS.movementType }),
     ).not.toBeInTheDocument();
@@ -138,6 +142,81 @@ describe("RecentMoves", () => {
       ),
     );
     expect(await screen.findByText(MOVE_LABELS.recentEmpty)).toBeInTheDocument();
+  });
+
+  it("lọc trạng thái trên trang đang xem (BE không có tham số), có ghi chú phạm vi + chip; ẩn hiện cột lưu máy", async () => {
+    const asked = vi.fn();
+    const line = (sku: string, status: string) => ({
+      movementId: crypto.randomUUID(),
+      type: "MOVE",
+      sku,
+      fromLocation: "HCM-A01-1-A",
+      toLocation: "HCM-PACK01",
+      quantity: 5,
+      status,
+      referenceType: "MOVE_TASK",
+      occurredAt: "2026-10-19T03:00:00Z",
+    });
+    server.use(
+      inventoryPermissions([INVENTORY_PERMISSIONS.movementRead]),
+      http.get(endpoint, ({ request }) => {
+        asked(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json({
+          success: true,
+          data: {
+            ...emptyPage,
+            items: [line("CUP-AVAIL", "AVAILABLE"), line("CUP-QUAR", "QUARANTINE")],
+            totalElements: 2,
+            totalPages: 1,
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderInventory(<RecentMoves warehouseId="wh-1" />);
+    await screen.findByText("CUP-QUAR");
+    expect(screen.queryByText(MOVE_LABELS.recentStatusPageOnly)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Bộ lọc/ }));
+    const statuses = within(await screen.findByRole("region", { name: INVENTORY_LABELS.status }));
+    await user.click(
+      statuses.getByRole("option", {
+        name: enumLabel(INVENTORY_LABELS.stockStatusLabel, "QUARANTINE"),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("CUP-AVAIL")).not.toBeInTheDocument());
+    expect(screen.getByText("CUP-QUAR")).toBeInTheDocument();
+    expect(screen.getByText(MOVE_LABELS.recentStatusPageOnly)).toBeInTheDocument();
+    // Không gửi trạng thái lên BE, không gọi lại API
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(asked.mock.lastCall?.[0]).not.toHaveProperty("status");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: `Xoá ${INVENTORY_LABELS.status}` }));
+    expect(await screen.findByText("CUP-AVAIL")).toBeInTheDocument();
+
+    // Ẩn cột Lô: header mất, chip x/y, lưu localStorage; Thời điểm khoá
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    expect(
+      await screen.findByRole("option", { name: INVENTORY_LABELS.occurredAt }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("option", { name: INVENTORY_LABELS.lot }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("columnheader", { name: INVENTORY_LABELS.lot }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEYS.recentMoveColumns) ?? "{}")
+        .visibleColumns,
+    ).not.toContain("lot");
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", { name: `Xoá ${INVENTORY_LABELS.summaryColumns}` }),
+    );
+    expect(
+      await screen.findByRole("columnheader", { name: INVENTORY_LABELS.lot }),
+    ).toBeInTheDocument();
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 
   it("says so when there is no move yet", async () => {

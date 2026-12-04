@@ -88,7 +88,7 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     const second = screen.getByText("SO-20261010-000432").closest("tr") as HTMLElement;
     expect(within(second).getByText("Nguyễn Văn Đạt")).toBeInTheDocument();
     expect(within(second).getByText("Đang xử lý")).toBeInTheDocument();
-    expect(within(second).getByText(L.cartonsCell(3, 2, 4))).toBeInTheDocument();
+    expect(within(second).getByText(L.cartonsCell(2, 4))).toBeInTheDocument();
     // Mọi dòng cùng kho của tab → không còn cột Kho
     expect(screen.queryByRole("columnheader", { name: L.queueColumns.warehouse })).toBeNull();
     // Phân trang BE: trang 0, mặc định PAGE_SIZE.md; luôn gửi kho của tab, chưa lọc trạng thái

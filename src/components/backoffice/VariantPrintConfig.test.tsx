@@ -131,7 +131,7 @@ describe("VariantPrintConfig — quy cách thùng (preflight CARTON_SPEC_MISSING
     expect(warning).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: PRINT_CONFIG_PAGE_LABELS.cartonMissing.link }),
-    ).toHaveAttribute("href", ADMIN_ROUTES.products.variant(SEED.productId, SEED.variantId));
+    ).toHaveAttribute("href", ADMIN_ROUTES.variant(SEED.variantId));
   });
 
   it("a variant with a carton says nothing about it", async () => {

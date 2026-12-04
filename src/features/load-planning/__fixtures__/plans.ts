@@ -5,13 +5,20 @@
 
 import { LAYOUT_PICKUP_KIT } from "./layouts";
 
-import type { CandidateShipment, PlanDetail, PlanParcel, PlanVehicle } from "../plan-types";
+import type {
+  CandidateShipment,
+  PlanDetail,
+  PlanParcel,
+  PlanPreview,
+  PlanVehicle,
+} from "../plan-types";
 import type { Layout } from "../types";
 
 export const PLAN_ID = "11111111-0000-4000-8000-000000000001";
 export const WAREHOUSE_ID = "WH-HN-01";
 export const SHIPMENT_ID = "22222222-0000-4000-8000-000000000001";
 export const VEHICLE_TYPE_ID = "33333333-0000-4000-8000-000000000001";
+export const PREVIEW_ID = "44444444-0000-4000-8000-000000000001";
 
 const BASE_PARCEL = {
   shipmentId: SHIPMENT_ID,
@@ -159,6 +166,29 @@ export function candidateFixture(overrides: Partial<CandidateShipment> = {}): Ca
     weightKg: 201,
     volumeMm3: 8_023_920_000,
     packages,
+    ...overrides,
+  };
+}
+
+/**
+ * Kết quả tính xếp xe chưa lưu (BE `LoadPlans.Preview`) của `planFixture()` (version 4): hai xe thay cho một. `baseVersion`
+ * = version của kế hoạch lúc tính; `plan.version` bằng nó (BE không đổi), id xe là id tạm.
+ */
+export function previewFixture(overrides: Partial<PlanPreview> = {}): PlanPreview {
+  const second = { ...LAYOUT_PICKUP_KIT, seq: 2 };
+  const base = planFixture();
+  return {
+    previewId: PREVIEW_ID,
+    kind: "PLAN",
+    baseVersion: base.version,
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    plan: planFixture({
+      vehicles: [
+        vehicleOfLayout(LAYOUT_PICKUP_KIT, { loadPlanVehicleId: "tmp-1" }),
+        vehicleOfLayout(second, { loadPlanVehicleId: "tmp-2" }),
+      ],
+    }),
+    layouts: [LAYOUT_PICKUP_KIT, second],
     ...overrides,
   };
 }

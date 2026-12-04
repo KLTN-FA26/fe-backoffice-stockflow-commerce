@@ -45,7 +45,8 @@ export function LocationCell({ row }: { row: CartonRow }) {
   if (!row.locationCode) return <EmptyCell />;
   const href = cartonLocationHref(row.warehouseCode, row.locationCode);
   return href ? (
-    <Link href={href} onClick={stop} className={`${CELL.ref} hover:underline`}>
+    // Mã có link → màu link (`CELL.code`, accent-text ≥ 4.5:1) như các mã chứng từ khác
+    <Link href={href} onClick={stop} className={`${CELL.code} hover:underline`}>
       {row.locationCode}
     </Link>
   ) : (

@@ -11,8 +11,6 @@ import { ApiError } from "@/lib/api/error";
 
 import { moveErrorDetailsDto } from "./schemas";
 
-import type { MoveCreateInput } from "./types";
-
 export type MoveErrorKind =
   "not-found" | "forbidden" | "conflict" | "validation" | "contract" | "network" | "server";
 
@@ -96,23 +94,4 @@ export function moveErrorView(error: unknown): MoveErrorView {
 /** Lệnh gửi lại cùng requestId nhưng khác nội dung — cần một id mới trước khi gửi tiếp. */
 export function isIdempotencyReused(error: unknown): boolean {
   return error instanceof ApiError && error.code === "IDEMPOTENCY_KEY_REUSED";
-}
-
-// Server `fieldErrors` (BE @Valid, English text) → the form field they belong to, with our own Vietnamese wording.
-// BE names an element of the list as `lpns[3]`: every `lpns…` key belongs to the carton list.
-const FIELD_MESSAGES: Record<keyof MoveCreateInput, string> = {
-  lpns: M.validation,
-  toLocation: MOVE_MESSAGES.required,
-};
-
-export function moveFieldErrors(error: unknown): Partial<Record<keyof MoveCreateInput, string>> {
-  if (!(error instanceof ApiError) || !error.fieldErrors) return {};
-  const fields = Object.keys(error.fieldErrors);
-  const result: Partial<Record<keyof MoveCreateInput, string>> = {};
-  for (const field of Object.keys(FIELD_MESSAGES) as Array<keyof MoveCreateInput>) {
-    if (fields.some((name) => name === field || name.startsWith(`${field}[`))) {
-      result[field] = FIELD_MESSAGES[field];
-    }
-  }
-  return result;
 }

@@ -125,11 +125,12 @@ export const PACK_TRANSITIONS: Record<PackStatus, readonly PackStatus[]> = {
   Cancelled: [],
 };
 
-// Thùng giao (docs 08 §5.2, BE `PackageStatus` của 4C-6): To Check → Checked (quét đúng LPN) → Labeled (in và dán nhãn
-// giao hàng); To Check / Checked / Labeled → Removed (loại thùng hư hỏng; Labeled chỉ khi chưa thuộc shipment). Labeled
-// còn đi tiếp vào shipment (module 09) nhưng đó không phải một trạng thái của thùng ở trạm. `Removed` là cuối.
+// Thùng giao (docs 08 §5.2, BE `PackageStatus`; BE-1 04/12/2026, XUAT3-KT): To Check → Labeled ("Đã kiểm thùng", sau khi in
+// bộ mẫu in — không quét nữa); To Check / Checked / Labeled → Removed (loại thùng hư hỏng; Labeled chỉ khi chưa thuộc
+// shipment). `Checked` chỉ còn trong lịch sử (thùng của luồng quét cũ) nhưng vẫn đi tiếp được sang Labeled. Labeled còn đi
+// tiếp vào shipment (module 09) nhưng đó không phải một trạng thái của thùng ở trạm. `Removed` là cuối.
 export const CARTON_TRANSITIONS: Record<CartonStatus, readonly CartonStatus[]> = {
-  "To Check": ["Checked", "Removed"],
+  "To Check": ["Labeled", "Removed"],
   Checked: ["Labeled", "Removed"],
   Labeled: ["Removed"],
   Removed: [],
@@ -137,14 +138,12 @@ export const CARTON_TRANSITIONS: Record<CartonStatus, readonly CartonStatus[]> =
 
 /* ── Module 09: Shipping — chuyến xe (load) ──────────────────────────── */
 
-// BE `LoadStatus` (PR #137): chuyến gửi kiện (PARCEL) bắt đầu ở LOADING khi tài xế hãng tới →
-// DISPATCHED khi hai bên ký biên bản. PLANNED → VEHICLE_BOOKED → LOADING là đường của chuyến nguyên
-// xe (FTL, SCRUM-287/392); huỷ đặt xe (`booking-cancellation`, BE PR #162) đưa VEHICLE_BOOKED về
-// PLANNED. Huỷ chuyến được ở mọi trạng thái còn mở (kiện về khu chờ xuất) — chuyến của kế hoạch xếp xe
-// thì huỷ qua kế hoạch (409 LOAD_MANAGED_BY_PLAN).
+// BE `LoadStatus`: PLANNED → VEHICLE_BOOKED → DISPATCHED (SPEC 04/12/2026: không còn bước "Bắt đầu xếp xe", bàn giao bằng bộ
+// chứng từ in + tick). LOADING chỉ còn ở chuyến cũ lúc triển khai (xác nhận bàn giao được như VEHICLE_BOOKED) và trong
+// lịch sử. Huỷ đặt xe (`booking-cancellation`) đưa VEHICLE_BOOKED về PLANNED; chuyến của kế hoạch xếp xe huỷ qua kế hoạch.
 export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
   PLANNED: ["VEHICLE_BOOKED", "CANCELLED"],
-  VEHICLE_BOOKED: ["PLANNED", "LOADING", "CANCELLED"],
+  VEHICLE_BOOKED: ["PLANNED", "DISPATCHED", "CANCELLED"],
   LOADING: ["DISPATCHED", "CANCELLED"],
   DISPATCHED: [],
   CANCELLED: [],

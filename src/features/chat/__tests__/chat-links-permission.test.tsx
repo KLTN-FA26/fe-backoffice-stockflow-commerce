@@ -170,7 +170,7 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
     );
     expect(
       await screen.findByRole("link", { name: "Quy cách Ly giấy · 12oz (LY-12OZ)" }),
-    ).toHaveAttribute("href", "/admin/products/p-1/variants/v-1");
+    ).toHaveAttribute("href", "/admin/variants/v-1");
     expect(screen.getByRole("link", { name: "Sản phẩm Hộp giấy" })).toHaveAttribute(
       "href",
       "/admin/products/p-2",

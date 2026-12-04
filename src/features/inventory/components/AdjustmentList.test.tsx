@@ -8,6 +8,7 @@ import { UI_LABELS } from "@/constants";
 import { INVENTORY_API, INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 import { STOCK_ADJUSTMENT_STATUS } from "@/constants/statuses";
+import { clickRowAction } from "@/test/ui-actions";
 
 import {
   adjustmentFixture,
@@ -32,8 +33,14 @@ const emptyPage = {
   hasNext: false,
   hasPrevious: false,
 };
-const { adjustmentRead, adjustmentViewPage, movementRead, movementViewPage, stockUpdate } =
-  INVENTORY_PERMISSIONS;
+const {
+  adjustmentApprove,
+  adjustmentRead,
+  adjustmentViewPage,
+  movementRead,
+  movementViewPage,
+  stockUpdate,
+} = INVENTORY_PERMISSIONS;
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
   // jsdom không có ResizeObserver / scrollIntoView mà `cmdk` (popover lọc trạng thái) dùng
@@ -61,6 +68,37 @@ function emptyList() {
 }
 
 describe("adjustment queue", () => {
+  it("approves from the row menu: one POST, the dialog closes and the row is posted", async () => {
+    let row = adjustmentFixture();
+    const approved = vi.fn();
+    server.use(
+      inventoryPermissions([adjustmentViewPage, adjustmentRead, adjustmentApprove]),
+      http.get(endpoint, () =>
+        HttpResponse.json({
+          success: true,
+          data: { ...emptyPage, items: [row], totalElements: 1 },
+        }),
+      ),
+      http.post(inventoryEndpoint(INVENTORY_API.approval(row.adjustmentId)), () => {
+        approved();
+        row = { ...row, status: STOCK_ADJUSTMENT_STATUS.POSTED, postedAt: "2026-10-11T00:01:00Z" };
+        return HttpResponse.json({ success: true, data: row });
+      }),
+    );
+    renderInventory(<AdjustmentList />);
+    await screen.findByText(row.number);
+    const user = userEvent.setup();
+    await clickRowAction(user, INVENTORY_LABELS.approve);
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: INVENTORY_LABELS.approve,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(approved).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Đã ghi sổ")).toBeInTheDocument();
+  });
+
   it("loads the URL approval queue and links its detail", async () => {
     const fixture = adjustmentFixture();
     server.use(
@@ -122,7 +160,7 @@ describe("adjustment queue", () => {
     renderInventory(<AdjustmentList />);
     await screen.findByText(INVENTORY_LABELS.noAdjustments);
     expect(
-      screen.queryByRole("link", { name: INVENTORY_LABELS.createAdjustment }),
+      screen.queryByRole("button", { name: INVENTORY_LABELS.createAdjustment }),
     ).not.toBeInTheDocument();
   });
 
@@ -135,7 +173,7 @@ describe("adjustment queue", () => {
     renderInventory(<AdjustmentList />);
     await screen.findByText(INVENTORY_LABELS.noAdjustments);
     expect(
-      screen.queryByRole("link", { name: INVENTORY_LABELS.createAdjustment }),
+      screen.queryByRole("button", { name: INVENTORY_LABELS.createAdjustment }),
     ).not.toBeInTheDocument();
   });
 
@@ -147,9 +185,11 @@ describe("adjustment queue", () => {
     );
     renderInventory(<AdjustmentList />);
     await screen.findByText(INVENTORY_LABELS.noAdjustments);
+    // Tạo mới mở modal ngay trên danh sách, không chuyển trang
+    await userEvent.click(screen.getByRole("button", { name: INVENTORY_LABELS.createAdjustment }));
     expect(
-      screen.getAllByRole("link", { name: INVENTORY_LABELS.createAdjustment }).length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole("dialog", { name: INVENTORY_LABELS.createAdjustment }),
+    ).toBeInTheDocument();
   });
 
   it("a formerly privileged role without adjustment READ is denied and nothing is fetched", async () => {

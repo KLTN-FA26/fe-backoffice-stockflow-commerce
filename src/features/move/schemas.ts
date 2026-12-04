@@ -78,12 +78,20 @@ export const cartonDto = z.object({
   locationCode: z.string().nullish(),
 });
 
-// BE `StockPackageResponse` (GET /inventory/stock-packages, một trang) — cùng phần trên của từng dòng.
-export const cartonPageDto = z.object({
-  items: z.array(cartonDto),
-  hasNext: z.boolean().default(false),
+// BE `StockPackageResponse` (GET /inventory/stock-packages, một trang) — lựa chọn của ô LPN: chỉ phần để hiện dòng
+// gợi ý; chọn xong vẫn tra chi tiết thùng (`cartonDto`) và kiểm luật như nhập tay.
+export const cartonOptionsDto = z.object({
+  items: z.array(
+    z.object({
+      lpn: z.string(),
+      sku: z.string().nullish(),
+      lotNumber: z.string().nullish(),
+      onHand: z.number().nullish(),
+      locationCode: z.string().nullish(),
+    }),
+  ),
+  totalElements: z.number().int().nonnegative(),
 });
-
 // Một dòng của danh sách thùng sẽ chuyển (state của form, không đi qua mạng). Thùng thêm khi không tra được (thiếu
 // inventory-stock-packages:READ) chỉ có LPN — các trường còn lại `null`, BE kiểm khi gửi lệnh.
 export const scannedCartonSchema = z.object({

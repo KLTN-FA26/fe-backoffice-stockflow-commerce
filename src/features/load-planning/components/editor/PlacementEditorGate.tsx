@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { UI_LABELS } from "@/constants";
+import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 
@@ -46,6 +47,10 @@ export function PlacementEditorGate({
       ),
     [types.data],
   );
+  const typeNames = useMemo(
+    () => new Map((types.data ?? []).map((type) => [type.vehicleTypeId, vehicleTypeName(type)])),
+    [types.data],
+  );
   // Loại xe lỗi (403 thiếu quyền đọc danh mục, mạng) không chặn soạn: chỉ mất kiểm trước vế cửa, BE vẫn kiểm.
   const typesSettled = !types.isPending || types.fetchStatus === "paused";
   const built = useMemo(
@@ -81,6 +86,7 @@ export function PlacementEditorGate({
       initial={opened.state}
       openedVersion={opened.version}
       doors={doors}
+      typeNames={typeNames}
       onExit={onExit}
     />
   );

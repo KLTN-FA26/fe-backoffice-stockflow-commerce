@@ -25,8 +25,8 @@ const C = UI_LABELS.cartonCheck.complete;
 type Mode = "full" | "partial";
 
 /**
- * Hoàn tất kiểm thùng (docs 08 §4.4 bước 8): các thùng đã dán nhãn chưa vào shipment thành một shipment. Đủ thùng cả
- * đơn, hoặc giao một phần kèm lý do bắt buộc (BR-01; đơn phải được Sale cho phép — BE `PACK_PARTIAL_NOT_ALLOWED`).
+ * "Đã kiểm thùng" (docs 08 §4.4 bước 8, BE-1 04/12/2026): các thùng chưa loại, chưa vào shipment thành một shipment. Đủ
+ * thùng cả đơn, hoặc giao một phần kèm lý do bắt buộc (BR-01; đơn phải được Sale cho phép — BE `PACK_PARTIAL_NOT_ALLOWED`).
  * `requestId` nhớ theo task trong sessionStorage — bấm lại sau lỗi mạng gửi cùng id nên BE trả lại shipment đã tạo.
  */
 export function CompleteDialog({
@@ -43,7 +43,9 @@ export function CompleteDialog({
   const [noteError, setNoteError] = useState<string | undefined>();
   const [serverError, setServerError] = useState<string | null>(null);
   const [result, setResult] = useState<FulfillmentTask | null>(null);
-  const blocked = ready.pending.length > 0 || ready.toShip.length === 0;
+  // Thùng còn phải in (lại) nhãn: chưa có nhãn, hoặc nhãn hiện tại chưa in (BE `LABEL_NOT_PRINTED` / `LABEL_REPRINT_NEEDED`)
+  const unprinted = [...ready.unlabeled, ...ready.needsReprint];
+  const blocked = !ready.printed || unprinted.length > 0 || ready.toShip.length === 0;
 
   const submit = () => {
     const parsed = completeInputSchema.safeParse({ mode, note });
@@ -87,12 +89,13 @@ export function CompleteDialog({
           <CompletionResult session={session} task={result} />
         ) : (
           <>
-            {ready.pending.length > 0 && (
+            {!ready.printed && <Alert tone="danger">{C.blockedNotPrinted}</Alert>}
+            {unprinted.length > 0 && (
               <Alert tone="danger" title={C.pendingTitle}>
-                {C.pendingDescription(ready.pending.map((carton) => carton.lpn).join(", "))}
+                {C.pendingDescription(unprinted.map((carton) => carton.lpn).join(", "))}
               </Alert>
             )}
-            {ready.pending.length === 0 && ready.toShip.length === 0 && (
+            {unprinted.length === 0 && ready.toShip.length === 0 && (
               <Alert tone="warning" title={C.nothingTitle}>
                 {C.nothingDescription}
               </Alert>
@@ -103,7 +106,7 @@ export function CompleteDialog({
                 <ul className="text-ink-secondary mt-1 text-[0.8125rem]">
                   {ready.missing.map((line) => (
                     <li key={line.orderLineId} className={MONO}>
-                      {C.missingLine(line.sku, line.labeledUnits, line.wantedUnits)}
+                      {C.missingLine(line.sku, line.units, line.wantedUnits)}
                     </li>
                   ))}
                 </ul>

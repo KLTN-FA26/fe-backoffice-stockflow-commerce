@@ -209,7 +209,7 @@ export const LOAD_PLAN_UI_LABELS = {
       calculating: "Đang tính…",
       recalculate: "Tính lại xe",
       editInputs: "Đổi loại xe / chế độ",
-      changeVehicle: "Đổi loại xe",
+      changeVehicle: "Đổi loại xe / chế độ",
       confirm: "Chốt kế hoạch",
       reopen: "Mở lại",
       cancel: "Huỷ kế hoạch",
@@ -295,13 +295,37 @@ export const LOAD_PLAN_UI_LABELS = {
       order: "Đơn",
     },
   },
+  /** Kết quả tính xếp xe chưa lưu (XEP-THU): chỉ lưu khi bấm "Lưu kết quả này". */
+  preview: {
+    running: "Đang tính xếp xe… có thể mất vài giây.",
+    title: "Kết quả chưa lưu",
+    inputsNote: "Lô, loại xe, chế độ mới chỉ lưu khi bấm “Lưu kết quả này”.",
+    compareAria: "So sánh bản đang lưu với kết quả mới",
+    colSaved: "Đang lưu",
+    colPreview: "Kết quả mới",
+    vehicles: "Số xe",
+    placed: "Kiện đã xếp",
+    unplaced: "Kiện chưa xếp",
+    volumeFill: "Lấp đầy thể tích",
+    weightFill: "Tải trọng",
+    vehicleRow: (seq: number, what: string) => `Xe #${seq} — ${what}`,
+    vehiclePieces: "số kiện",
+    vehicleVolumeFill: "lấp đầy thể tích",
+    vehicleWeightFill: "tải trọng",
+    none: "—",
+    save: "Lưu kết quả này",
+    saving: "Đang lưu…",
+    discard: "Bỏ, giữ bản cũ",
+    viewAria: "Xem bản",
+    viewPreview: "Kết quả mới",
+    viewSaved: "Đang lưu",
+    stale: "Kế hoạch vừa được đổi — kết quả này đã cũ.",
+    expired: "Kết quả đã hết hạn.",
+    retry: "Tính lại",
+    acceptStale: "Chưa lưu: kế hoạch đã đổi hoặc kết quả đã hết hạn. Hãy tính lại.",
+    saveNetwork: "Chưa lưu được vì mất kết nối. Kiểm tra mạng rồi bấm “Lưu kết quả này” lại.",
+  },
   dialog: {
-    calculate: {
-      title: "Tính xếp xe",
-      description:
-        "Chạy bộ xếp xe cho cả kế hoạch. Nếu đã có bố cục (kể cả chỉnh tay), kết quả mới sẽ thay thế nó.",
-      confirm: "Tính xếp xe",
-    },
     acknowledge: {
       title: "Để lại các kiện chưa xếp",
       description:
@@ -333,6 +357,9 @@ export const LOAD_PLAN_UI_LABELS = {
       title: "Sửa kế hoạch",
       confirm: "Lưu và tính lại xe",
       confirming: "Đang lưu và tính lại…",
+      /** Kế hoạch đã có xe: chưa lưu gì, chỉ tính xếp xe với lựa chọn mới (kết quả lưu ở bước sau, XEP-THU). */
+      calculate: "Tính xếp xe",
+      calculating: "Đang tính…",
       /** Đã lưu đầu vào nhưng tính lỗi: kế hoạch ở bản nháp với đầu vào mới, tính lại bằng nút "Tính xếp xe". */
       calcFailed: (message: string) =>
         `Đã lưu thay đổi nhưng chưa tính lại được xe: ${message} Bấm "Tính xếp xe" để thử lại.`,
@@ -356,7 +383,8 @@ export const LOAD_PLAN_UI_LABELS = {
 export const LOAD_PLAN_TOAST_MESSAGES = {
   created: "Đã lập kế hoạch xếp xe",
   calculated: "Đã tính xếp xe",
-  vehicleRecalculated: "Đã tính lại xe",
+  previewSaved: "Đã lưu kết quả tính xếp xe",
+  vehiclePreviewSaved: "Đã lưu kết quả tính lại xe",
   acknowledged: "Đã xác nhận để lại các kiện chưa xếp",
   confirmed: "Đã chốt kế hoạch",
   reopened: "Đã mở lại kế hoạch",
@@ -376,6 +404,8 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
   LOAD_PLAN_NOT_FOUND: "Không tìm thấy kế hoạch xếp xe.",
   LOAD_PLAN_SHIPMENT_NOT_IN_PLAN: "Lô giao này không còn trong kế hoạch. Đã tải lại kế hoạch.",
   LOAD_PLAN_VEHICLE_NOT_FOUND: "Xe này không còn trong kế hoạch. Đã tải lại dữ liệu mới nhất.",
+  LOAD_PLAN_PREVIEW_STALE: "Kế hoạch đã đổi sau khi tính. Hãy tính lại.",
+  LOAD_PLAN_PREVIEW_NOT_FOUND: "Kết quả đã hết hạn, đã bỏ hoặc đã lưu. Hãy tính lại.",
   INVALID_LOAD_PLAN_TRANSITION:
     "Kế hoạch không làm được thao tác này ở trạng thái hiện tại. Đã tải lại dữ liệu mới nhất.",
   LOAD_PLAN_PACKAGE_TAKEN: "Một kiện của lô đã chọn đang nằm trong kế hoạch xếp xe khác.",

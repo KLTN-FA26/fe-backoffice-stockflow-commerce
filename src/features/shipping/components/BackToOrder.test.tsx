@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_ROUTES, ORDER_FLOW_LABELS, ORDER_PERMISSIONS, UI_LABELS } from "@/constants";
 
+import { documentPack } from "../__fixtures__/ftl-load";
 import { LOAD_ID, apiLoad, apiShipment, loadShipment, parcel } from "../__fixtures__/load";
 import {
   SHIPPING_ACTORS as ACTORS,
@@ -69,15 +70,20 @@ describe("LoadScreen — nút Về đơn sau khi ký bàn giao", () => {
   it("ký bàn giao xong → hộp kết quả có nút Về đơn cho từng đơn; không tự chuyển trang", async () => {
     const user = userEvent.setup();
     const dispatched = twoOrders({ status: "DISPATCHED", version: 5 });
-    renderLoad(withOrder(ACTORS.warehouseStaff), twoOrders(), () => dispatched);
+    renderLoad(
+      withOrder(ACTORS.warehouseStaff),
+      twoOrders({ status: "VEHICLE_BOOKED", waybillNo: "W-1", documentPack: documentPack() }),
+      () => dispatched,
+    );
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
     await user.click(
-      await screen.findByRole("button", { name: UI_LABELS.shipping.load.actions.handover }),
+      (
+        await screen.findAllByRole("button", { name: UI_LABELS.shipping.load.actions.handover })
+      )[0] as HTMLElement,
     );
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signerIsDriver }));
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signedConfirm }));
-    await user.click(within(dialog).getByRole("button", { name: H.title }));
+    for (const box of within(dialog).getAllByRole("checkbox")) await user.click(box);
+    await user.click(within(dialog).getByRole("button", { name: UI_LABELS.shipping.pack.confirm }));
     const done = await screen.findByRole("dialog", { name: new RegExp(FTL.doneTitle) });
     expect(within(done).getByRole("link", { name: back("SO-1") })).toHaveAttribute(
       "href",
@@ -98,7 +104,7 @@ describe("LoadScreen — nút Về đơn sau khi ký bàn giao", () => {
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 
-  it("chuyến chưa bàn giao (LOADING) → chưa có nút", async () => {
+  it("chuyến chưa bàn giao (VEHICLE_BOOKED) → chưa có nút", async () => {
     renderLoad(withOrder(ACTORS.warehouseStaff), twoOrders());
     expect(await screen.findByText(UI_LABELS.shipping.load.info)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();

@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOAD_PLAN_PERMISSIONS, LOAD_PLAN_PRINT_LABELS } from "@/constants";
+import { LOAD_PLAN_PERMISSIONS, LOAD_PLAN_PRINT_LABELS, UI_LABELS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { renderWithProviders } from "@/test/render";
 
@@ -29,7 +29,14 @@ afterEach(() => {
 const BUTTON = { name: LOAD_PLAN_PRINT_LABELS.pdfButton };
 const rendered = (load = ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2 })) =>
   renderWithProviders(
-    <LoadActions load={load} actions={[]} onHandover={() => {}} onControlledCancel={() => {}} />,
+    <LoadActions
+      load={load}
+      actions={[]}
+      onHandover={() => {}}
+      onPrintPack={() => {}}
+      printing={false}
+      onOpen={() => {}}
+    />,
   );
 
 describe("LoadActions — Tải PDF phiếu xếp hàng của xe (WF4-PDF-PRINT-1118)", () => {
@@ -49,7 +56,9 @@ describe("LoadActions — Tải PDF phiếu xếp hàng của xe (WF4-PDF-PRINT-
     });
 
     rendered();
-    await userEvent.setup().click(screen.getByRole("button", BUTTON));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: UI_LABELS.shipping.pack.moreActions }));
+    await user.click(screen.getByRole("button", BUTTON));
 
     await waitFor(() => expect(saved).toEqual(["loading-sheet-LP-1-vehicle2.pdf"]));
     expect(get.mock.calls[0]?.[0]).toBe(

@@ -1,8 +1,8 @@
 /**
  * Trạm kiểm thùng — mutations + invalidation map (api-conventions §2.3).
  *
- * - Câu trả lời dạng phiên (start / quét / dán nhãn / in lại / loại thùng) được ghi thẳng vào cache phiên: không chờ
- *   tải lại, quét liên tục thấy số "Đã quét" đổi ngay.
+ * - Câu trả lời dạng phiên (start / dán nhãn / in lại / loại thùng) được ghi thẳng vào cache phiên: không chờ
+ *   tải lại. In bộ mẫu in / in nhãn trả PDF nên làm mới phiên (`printSet`, `labelPrintedAt`).
  * - Thùng đầu tiên được dán nhãn khoá đơn (docs 08 BR-04: không huỷ, không đổi địa chỉ giao) → dán nhãn làm mới cả
  *   đơn. Loại thùng đưa thùng vào hàng chờ cất lại (docs 08 §4.2 bước 4) → làm mới hàng đợi trả về kệ.
  * - Lỗi "phiên đã đổi ở nơi khác" (`isStaleCartonCheckError`) → tải lại phiên, hàng chờ, task và đơn ở MỌI mutation.
@@ -17,15 +17,15 @@ import { createMutation } from "@/lib/api/query-factory";
 import { toast } from "@/components/shared/Toast";
 
 import {
-  checkCarton,
   completeCartonCheck,
-  handOverCartonCheck,
   getPackingSheet,
+  getScanPreview,
+  handOverCartonCheck,
   labelCartons,
+  printCartonSet,
   printShippingLabels,
   removeCarton,
   reprintCartonLabel,
-  scanCartonLabel,
   startCartonCheck,
 } from "./carton-check-api";
 import { isStaleCartonCheckError } from "./carton-check-errors";
@@ -36,12 +36,12 @@ import { putBackKeys } from "./queries";
 
 import type {
   CartonCheckSession,
-  CartonLabelScanInput,
   CartonRemovalInput,
   CartonReprintInput,
-  CartonScanInput,
   CartonSelectionInput,
   CompleteCartonCheckInput,
+  ScanPreview,
+  ScanPreviewInput,
   ShippingLabelsPdf,
 } from "./carton-check-types";
 import type { FulfillmentTask } from "./types";
@@ -97,29 +97,11 @@ export const useHandOverCartonCheck = withCartonCheck(
   asSession,
 );
 
-/** Không toast thành công: màn quét tự hiện phản hồi từng lần quét. */
-export const useCheckCarton = withCartonCheck(
-  createMutation<CartonScanInput, CartonCheckSession>(checkCarton, {
-    invalidate: [cartonCheckKeys.queues()],
-    showErrorToast: false,
-  }),
-  asSession,
-);
-
 /** Phát nhãn (mục 6): không toast — hộp in PDF mở ngay sau đó là phản hồi. */
 export const useLabelCartons = withCartonCheck(
   createMutation<CartonSelectionInput, CartonCheckSession>(labelCartons, {
     // Lần phát nhãn đầu khoá đơn (BR-04) → màn đơn thấy đơn không huỷ được nữa
     invalidate: [cartonCheckKeys.queues(), ...TASK_AND_ORDER_KEYS],
-    showErrorToast: false,
-  }),
-  asSession,
-);
-
-/** Quét nhãn vận chuyển ở ô dưới: không toast, ô quét tự hiện câu báo ngay dưới ô (người dùng lớn tuổi). */
-export const useScanCartonLabel = withCartonCheck(
-  createMutation<CartonLabelScanInput, CartonCheckSession>(scanCartonLabel, {
-    invalidate: [cartonCheckKeys.queues()],
     showErrorToast: false,
   }),
   asSession,
@@ -144,9 +126,31 @@ export const useRemoveCarton = withCartonCheck(
   asSession,
 );
 
-/** Chỉ tạo file PDF — BE không đổi gì, nên không invalidate và không toast. */
+/**
+ * In nhãn: BE-1 (04/12/2026) ghi lần in trên từng thùng (hết "Cần in lại nhãn"), nhưng câu trả lời là PDF → làm mới phiên.
+ * Không toast.
+ */
 export const usePrintShippingLabels = withCartonCheck(
   createMutation<CartonSelectionInput, ShippingLabelsPdf>(printShippingLabels, {
+    invalidate: [cartonCheckKeys.sessions()],
+    showErrorToast: false,
+  }),
+);
+
+/**
+ * "In bộ mẫu in": BE phát nhãn còn thiếu rồi ghi lần in (người, lúc, số nhãn) → làm mới phiên (`printSet`, `labelPrintedAt`,
+ * `needsReprint`) và hàng chờ; lần phát nhãn đầu khoá đơn (BR-04) nên làm mới cả đơn. Không toast: hộp xem trước PDF là phản hồi.
+ */
+export const usePrintCartonSet = withCartonCheck(
+  createMutation<string, ShippingLabelsPdf>(printCartonSet, {
+    invalidate: [cartonCheckKeys.queues(), cartonCheckKeys.sessions(), ...TASK_AND_ORDER_KEYS],
+    showErrorToast: false,
+  }),
+);
+
+/** "Thử quét": chỉ đọc, BE không ghi gì nên không invalidate, không toast. */
+export const useScanPreview = withCartonCheck(
+  createMutation<ScanPreviewInput, ScanPreview>((input) => getScanPreview(input), {
     showErrorToast: false,
   }),
 );

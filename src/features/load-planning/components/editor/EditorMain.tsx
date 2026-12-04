@@ -1,46 +1,38 @@
 "use client";
 
-import {
-  LOAD_PLAN_EDITOR_REJECT_MESSAGES as REJECT,
-  PLACEMENT_RULE_LABELS,
-  UI_LABELS,
-} from "@/constants";
-import { Alert } from "@/components/shared/Alert";
+import { useState } from "react";
+
+import { UI_LABELS } from "@/constants";
+import { MoreToggle } from "@/components/shared/MoreToggle";
 
 import { ColorLegend } from "../detail/ColorLegend";
 
 import { EditorViewer } from "./EditorViewer";
-import { SelectionPanel } from "./SelectionPanel";
 
 import type { BoxTone } from "../../lib/editor-scene";
 import type { ColorMap } from "../../lib/palette";
-import type { PlacementRule } from "@/constants";
 import type { EditorModel } from "../../editor/use-editor";
 
 const E = UI_LABELS.loadPlan.editor;
 
-/** Cột chính: khung 3D của xe đang chỉnh, chú giải màu, lý do thao tác bị từ chối và bảng điều khiển kiện đang chọn. */
+/**
+ * Cột chính: khung 3D của xe đang chỉnh, chú giải màu và hướng dẫn (thu gọn, đóng mặc định). Bảng điều khiển kiện đang chọn
+ * nằm ở đầu cột phải (không bị đẩy xuống dưới màn) và lý do thao tác bị từ chối hiện ở thanh lưu dính đáy.
+ */
 export function EditorMain({
   editor,
   colorMap,
   tones,
-  rulesOf,
 }: {
   editor: EditorModel;
   colorMap: ColorMap;
   tones: ReadonlyMap<string, BoxTone>;
-  /** Luật bị vi phạm theo `ref`. */
-  rulesOf: ReadonlyMap<string, readonly PlacementRule[]>;
 }) {
-  const { vehicle, selected, notice } = editor;
+  const { vehicle } = editor;
+  const [help, setHelp] = useState(false);
   const partNames = [...new Set(vehicle.boxes.map((box) => box.partName))].sort((a, b) =>
     a.localeCompare(b, "vi"),
   );
-  const ruleLabels = [
-    ...new Set(
-      selected.flatMap((ref) => rulesOf.get(ref) ?? []).map((rule) => PLACEMENT_RULE_LABELS[rule]),
-    ),
-  ];
   return (
     <div className="space-y-3">
       <EditorViewer
@@ -50,30 +42,24 @@ export function EditorMain({
         ghosts={editor.ghosts}
         activeGhostId={editor.activeSpot}
         emptySpaces={editor.emptyShown}
+        activeSpaceId={editor.activeSpace}
         onBoxPick={editor.pickBox}
         onGhostPlace={editor.placeGhost}
-        onBackgroundClick={editor.clearSelection}
+        onBackgroundClick={editor.clearPicked}
       />
       <ColorLegend partNames={partNames} colorMap={colorMap} />
-      {notice && (
-        <div role="status">
-          <Alert tone="warning">{REJECT[notice.reason]}</Alert>
-        </div>
-      )}
-      <SelectionPanel
-        vehicle={vehicle}
-        otherSeqs={editor.state.vehicles.filter((v) => v.seq !== vehicle.seq).map((v) => v.seq)}
-        selected={selected}
-        ruleLabels={ruleLabels}
-        onNudge={editor.nudge}
-        onRotate={editor.rotate}
-        onToTray={() => editor.toTray()}
-        onMoveToVehicle={editor.moveToVehicle}
-        onSelectPeers={editor.selectPeers}
-        onSelectKit={editor.selectKit}
-        onDeselect={editor.clearSelection}
-      />
-      <p className="text-ink-tertiary text-xs">{E.description}</p>
+      <div>
+        <MoreToggle
+          label={E.helpToggle}
+          openLabel={E.helpToggle}
+          open={help}
+          onOpenChange={setHelp}
+          controls="editor-help"
+        />
+        <p id="editor-help" hidden={!help} className="text-ink-tertiary pt-1 text-xs">
+          {E.description}
+        </p>
+      </div>
     </div>
   );
 }

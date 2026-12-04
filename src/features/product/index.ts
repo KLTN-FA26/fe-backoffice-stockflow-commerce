@@ -220,12 +220,14 @@ export {
   generatedSku,
   matrixSize,
   replaceAxesSchema,
+  replaceDescriptiveValuesSchema,
   replaceDescriptivesSchema,
 } from "./axes-schemas";
 export type {
   AxisInput,
   DescriptiveDraft,
   DescriptiveEntry,
+  DescriptiveValueEntry,
   ProductAttributes,
   ProductDescriptive,
 } from "./axes-schemas";
@@ -237,6 +239,9 @@ export {
   useProductAttributes,
   useReplaceProductAxes,
   useReplaceProductDescriptives,
+  useApplyDescriptiveValuesToAll,
+  useReplaceVariantDescriptiveValues,
+  useVariantDescriptiveValues,
 } from "./variant-queries";
 
 /* ── Listing TMĐT ────────────────────────────────────────────────────── */
@@ -251,6 +256,6 @@ export { useSaveCartonSpec, useSkuUnits } from "./carton-queries";
 
 /* Danh sách quy cách của mọi sản phẩm (`GET /variants`, plan 2026-12-02 §5.2.1). */
 export { VariantList } from "./components/variant-list/VariantList";
-export { listAllVariants } from "./variant-list-api";
-export { useAllVariants } from "./variant-queries";
+export { getVariantById, listAllVariants } from "./variant-list-api";
+export { useAllVariants, useVariantById } from "./variant-queries";
 export type { VariantListItem, VariantListParams } from "./variant-list-schemas";

@@ -2,16 +2,9 @@
 
 import Link from "next/link";
 import { cn } from "cn";
-import { parseAsString, useQueryState } from "nuqs";
 import { BookOpen } from "lucide-react";
 
-import {
-  INVENTORY_LABELS,
-  INVENTORY_PAGE_SIZES,
-  INVENTORY_ROUTES,
-  INVENTORY_STORAGE_KEYS,
-  STOCK_MOVEMENT_LABELS,
-} from "@/constants/inventory";
+import { INVENTORY_LABELS, INVENTORY_PAGE_SIZES, INVENTORY_ROUTES } from "@/constants/inventory";
 import { MOVE_LABELS } from "@/constants/move";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
@@ -19,86 +12,46 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasPermission, useMyPermissions } from "@/lib/auth";
 
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
-import { ColumnFilterButton, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
+import {
+  ColumnFilterButton,
+  HeaderOptionFilter,
+  withHeaderFilters,
+} from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { ListToolbar, TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
+import {
+  ListFilterColumn,
+  ListToolbar,
+  TOOLBAR_ACTION_CLASS,
+} from "@/components/shared/ListToolbar";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 import { Button } from "@/components/ui/button";
 
 import { useMovements } from "../queries";
-import { useInventoryListFilters } from "../use-list-filters";
+import { movementsWithStatus } from "../selectors";
 import {
   InventoryError,
   InventoryInvalidPage,
   InventoryNoFilterResults,
 } from "./InventoryFeedback";
-import { buildMovementColumns } from "./inventory-columns";
 import { isInvalidPage, serverPage } from "./inventory-page";
+import {
+  RECENT_MOVE_COLUMN_OPTIONS,
+  RECENT_MOVE_COLUMNS,
+  recentMoveSummary,
+  STOCK_STATUS_OPTIONS,
+  useRecentMoveFilters,
+} from "./recent-move-filters";
 
 import type { ReactNode } from "react";
-import type { ListSummaryItem } from "@/components/shared/ListToolbar";
+import type { RecentMoveFilters } from "./recent-move-filters";
 
-// Mọi dòng đều là MOVE (ghi chú "Loại biến động" đã nói) — bỏ cột loại để bảng gọn, đỡ cuộn ngang
-const MOVEMENT_COLUMNS = buildMovementColumns().filter((column) => column.key !== "type");
 const SECONDARY_ACTION_CLASS = cn(
   "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted",
   TOOLBAR_ACTION_CLASS,
 );
-const NOTE = `${INVENTORY_LABELS.movementType}: ${STOCK_MOVEMENT_LABELS.MOVE}`;
 const DEBOUNCE_MS = 300;
-
-/** Bộ lọc của danh sách: LPN (ô tìm chính), SKU / vị trí (header cột) — đều là tham số BE, nằm trên URL. */
-function useRecentMoveFilters() {
-  const list = useInventoryListFilters(INVENTORY_STORAGE_KEYS.recentMoves);
-  const [lpn, setLpnParam] = useQueryState("lpn", parseAsString.withDefault(""));
-  const setLpn = (value: string) => {
-    void setLpnParam(value || null);
-    void list.setPage(1);
-  };
-  return {
-    ...list,
-    lpn,
-    setLpn,
-    hasFilters: list.hasFilters || lpn.trim() !== "",
-    resetAll: () => {
-      void setLpnParam(null);
-      void list.reset();
-    },
-  };
-}
-type RecentMoveFilters = ReturnType<typeof useRecentMoveFilters>;
-
-function summaryItems(state: RecentMoveFilters): ListSummaryItem[] {
-  const { sku, location } = state.filters;
-  const columnSearch = [
-    sku.trim() && `${INVENTORY_LABELS.sku} “${sku.trim()}”`,
-    location.trim() && `${INVENTORY_LABELS.location} “${location.trim()}”`,
-  ].filter(Boolean);
-  return [
-    ...(state.lpn.trim()
-      ? [
-          {
-            label: MOVE_LABELS.recentSummarySearch,
-            value: `“${state.lpn.trim()}”`,
-            active: true,
-            onClear: () => state.setLpn(""),
-          },
-        ]
-      : []),
-    ...(columnSearch.length
-      ? [
-          {
-            label: MOVE_LABELS.recentSummaryColumnSearch,
-            value: columnSearch.join(", "),
-            active: true,
-            onClear: () => void state.setFilters({ sku: "", location: "" }),
-          },
-        ]
-      : []),
-  ];
-}
 
 /**
  * Danh sách chính của trang Di chuyển nội bộ: các lần chuyển vị trí của một kho — sổ kho lọc `type=MOVE` + `warehouseId`
@@ -121,15 +74,41 @@ export function RecentMoves({
   const canRead = hasPermission(permissions.data, INVENTORY_PERMISSIONS.movementRead);
   return (
     <>
-      {/* Không có nút Bộ lọc / Ẩn hiện cột → thanh Cấu hình chỉ hiện khi có lọc đang bật (WF4 UX S01-3) */}
-      <ListToolbar
+      {/* "Bộ lọc" (trạng thái) + "Ẩn hiện cột" ở thanh cấu hình kiểu Vercel (backoffice-erp-ui A3–A4) */}
+      <ListToolbar<string, string, string>
         search={canRead ? state.lpn : undefined}
         onSearchChange={canRead ? state.setLpn : undefined}
         searchPlaceholder={MOVE_LABELS.recentSearchPlaceholder}
-        summaryItems={canRead ? summaryItems(state) : []}
-        note={NOTE}
-        onResetAll={state.resetAll}
-        resetDisabled={!state.hasFilters}
+        summaryItems={canRead ? recentMoveSummary(state) : []}
+        note={state.status ? MOVE_LABELS.recentStatusPageOnly : undefined}
+        filterPanel={
+          canRead ? (
+            <ListFilterColumn
+              title={INVENTORY_LABELS.status}
+              searchPlaceholder={INVENTORY_LABELS.optionSearch}
+              emptyText={INVENTORY_LABELS.optionEmpty}
+              options={STOCK_STATUS_OPTIONS}
+              isChecked={(value) => value === state.status}
+              onSelect={(value) => state.setStatus(value === state.status ? null : value)}
+            />
+          ) : undefined
+        }
+        hasPanelFilter={state.status !== null}
+        onClearPanelFilters={() => state.setStatus(null)}
+        columnOptions={canRead ? RECENT_MOVE_COLUMN_OPTIONS : undefined}
+        selectedColumns={state.columns.visible}
+        defaultColumns={state.columns.defaults}
+        lockedColumns={state.columns.locked}
+        visibleColumnCount={state.columns.visible.length}
+        onToggleColumn={state.columns.toggle}
+        onResetColumns={state.columns.reset}
+        hasColumnConfig={state.columns.hasColumnConfig}
+        controlsIn="summary"
+        onResetAll={() => {
+          state.resetAll();
+          state.columns.reset();
+        }}
+        resetDisabled={!state.hasFilters && !state.columns.hasColumnConfig}
         actions={
           <>
             {canRead && (
@@ -186,7 +165,8 @@ function RecentMovesList({
       onChange={(value) => void state.setFilters({ location: value })}
     />
   );
-  const columns = withHeaderFilters(MOVEMENT_COLUMNS, {
+  const visible = RECENT_MOVE_COLUMNS.filter((c) => state.columns.visible.includes(c.key));
+  const columns = withHeaderFilters(visible, {
     sku: (
       <ColumnFilterButton
         label={INVENTORY_LABELS.sku}
@@ -197,6 +177,17 @@ function RecentMovesList({
     ),
     fromLocation: locationFilter,
     toLocation: locationFilter,
+    // Cùng khoá URL với bảng "Bộ lọc"; lọc trên trang đang xem (BE không có tham số trạng thái)
+    status: (
+      <HeaderOptionFilter
+        label={INVENTORY_LABELS.status}
+        value={state.status}
+        options={STOCK_STATUS_OPTIONS}
+        onChange={state.setStatus}
+        searchPlaceholder={INVENTORY_LABELS.optionSearch}
+        emptyLabel={INVENTORY_LABELS.optionEmpty}
+      />
+    ),
   });
   // Rỗng vẫn giữ bảng + header (còn nút lọc cột), thông báo nằm trong thân bảng (backoffice-erp-ui A7)
   const empty = isInvalidPage(query.data) ? (
@@ -215,7 +206,7 @@ function RecentMovesList({
       <DataTable
         stickyHeader
         columns={columns}
-        data={query.data.items}
+        data={movementsWithStatus(query.data.items, state.status)}
         rowKey={(row) => row.movementId}
         caption={MOVE_LABELS.recentTitle}
         emptyState={empty}

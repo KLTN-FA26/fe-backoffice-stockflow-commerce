@@ -86,6 +86,14 @@ export function labelErrorMessage(error: unknown, scannedCode?: string): string 
     if (current && old !== undefined) return M.voidedWithVersions(String(old), current);
     return current ? M.voidedWithCurrent(current) : M.voidedGeneric;
   }
+  // SPEC 04/12/2026 §4.3: in bộ chứng từ / bàn giao khi còn thùng cần in lại nhãn (`details.labelCodes[]`)
+  if (error.code === "LABEL_REPRINT_NEEDED") {
+    const raw: unknown = error.details?.labelCodes;
+    const codes = Array.isArray(raw)
+      ? raw.filter((item): item is string => typeof item === "string")
+      : [];
+    return codes.length > 0 ? M.reprintNeeded(codes.length, codes.join(", ")) : undefined;
+  }
   if (error.code === "HANDOVER_LABEL_RESCAN_NEEDED") {
     const raw: unknown = error.details?.labelCodes;
     const codes = Array.isArray(raw)
@@ -125,8 +133,13 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   // Mốc hành trình (BE #569): chuyến đã đổi ở nơi khác (xe chưa rời kho, mốc vừa được ghi) → tải lại
   "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
   "TRACKING_MILESTONE_ALREADY_RECORDED",
-  // WF4-DRIVER: tên tài xế vừa bị xoá / chưa có ở nơi khác → tải lại để ô nhập tài xế hiện trong hộp thoại bàn giao
+  // WF4-DRIVER: tên tài xế vừa bị xoá / chưa có ở nơi khác → tải lại để dòng "Thiếu …" đúng
   "LOAD_DRIVER_MISSING",
+  // SPEC 04/12/2026: chuyến đổi sau lần in / biển số vừa bị xoá / bộ chứng từ chưa in → tải lại để dòng "in lại" đúng
+  "LOAD_PLATE_MISSING",
+  "LOAD_DOCUMENTS_NOT_PRINTED",
+  "LOAD_DOCUMENTS_OUTDATED",
+  "LOAD_DOCUMENTS_NOT_CONFIRMED",
 ]);
 
 /** Trạng thái chuyến / lô đã đổi ở nơi khác (máy quét khác, người khác bàn giao) → tải lại. */

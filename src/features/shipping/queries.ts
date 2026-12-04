@@ -39,14 +39,8 @@ export const importWarehouseKey = () => [...loadKeys.all, "waybill-import-wareho
 
 export const useLoads = createListQuery<LoadRow, ListLoadParams>(loadKeys, listLoads);
 
-/**
- * Chi tiết chuyến: đang xếp hàng (LOADING) thì tự tải lại định kỳ — kiện quét từ máy khác hiện ra và
- * nút bàn giao tự mở khi đủ kiện, không cần F5. Chuyến khác trạng thái thì thôi.
- */
-export const useLoad = createDetailQuery<Load>(loadKeys, getLoad, {
-  refetchInterval: (query) =>
-    query.state.data?.status === LOAD_STATUS.LOADING ? SHIPPING_LIMITS.loadPollMs : false,
-});
+/** Chi tiết chuyến (SPEC 04/12/2026: không còn quét từ máy khác nên không tải lại định kỳ). */
+export const useLoad = createDetailQuery<Load>(loadKeys, getLoad);
 
 /**
  * Hãng dùng gần nhất của kho — GẦN ĐÚNG: hãng có chuyến bàn giao muộn nhất trong 20 chuyến đã bàn giao mà BE liệt kê trước
@@ -78,11 +72,8 @@ export function useManifest(loadId: string, enabled = true) {
     queryFn: ({ signal }) => getManifest(loadId, signal),
     enabled: enabled && !!loadId,
     ...QUERY_TIMES.detail,
-    // Biên bản in luôn lấy bản mới: đối soát đang xếp thay đổi từng lần quét
+    // Biên bản luôn lấy bản mới: lô / kiện trên xe đổi khi gỡ lô khỏi xe
     refetchOnMount: "always",
-    // Đang xếp hàng (LOADING) → tự tải lại: kiện quét từ máy khác hiện ra, bản đủ kiện mở nút in
-    refetchInterval: (query) =>
-      query.state.data?.status === LOAD_STATUS.LOADING ? SHIPPING_LIMITS.loadPollMs : false,
   });
 }
 

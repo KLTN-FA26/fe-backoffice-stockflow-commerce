@@ -1,0 +1,136 @@
+/**
+ * Nhãn của bộ chứng từ bàn giao, hộp thoại tick xác nhận bàn giao, "Gỡ lô khỏi xe", "Thử quét" trên chuyến, biên bản PDF /
+ * Excel, vòng đời + dải "Việc tiếp theo" của chuyến (SPEC 04/12/2026 §6.2; docs 09 §4.2 bước 8, BR-37, BR-40). Câu ngắn,
+ * không giải thích thêm — chữ in nghiêng trong SPEC lấy nguyên văn.
+ *
+ * File này được mobile chép nguyên (cùng chuỗi): không import gì ngoài `constants`.
+ */
+
+export const SHIPPING_HANDOVER_LABELS = {
+  /* ── Bộ chứng từ bàn giao ─────────────────────────────────────── */
+  printPack: "In bộ chứng từ bàn giao",
+  printingPack: "Đang tạo…",
+  packFileName: (loadCode: string) =>
+    `bo-chung-tu-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
+  printed: (time: string, name: string) => `Đã in ${time} · ${name}`,
+  printedNoName: (time: string) => `Đã in ${time}`,
+  outdated: "Chuyến đã đổi — in lại",
+  missing: {
+    driver: "Thiếu tên tài xế",
+    plate: "Thiếu biển số",
+    waybill: "Thiếu mã vận đơn",
+    reprint: (count: number) => `Còn ${count} thùng cần in lại nhãn`,
+    reprintUnknown: "Còn thùng cần in lại nhãn",
+  },
+  /** Dòng chặn bàn giao dưới nút (chung hộp với `handoverMissing.title`). */
+  blockers: {
+    documents: "Chưa in bộ chứng từ",
+    documentsOutdated: "Chuyến đã đổi — in lại",
+  },
+  /** Chứng từ lẻ. */
+  issueVoucher: "Phiếu xuất kho",
+  issueVoucherFileName: (loadCode: string, orderNumber: string) =>
+    `phieu-xuat-kho-${loadCode}-${orderNumber}.pdf`.replace(/[^\w.-]+/g, "_"),
+  /* ── Hộp thoại tick ───────────────────────────────────────────── */
+  confirm: "Xác nhận bàn giao",
+  note: "Ghi chú",
+  documentLabel: {
+    ISSUE_VOUCHER: (refCode: string) => `Phiếu xuất kho ${refCode}`.trim(),
+    MANIFEST: () => "Biên bản bàn giao",
+    DELIVERY_NOTE: (refCode: string) => `Biên bản giao nhận ${refCode}`.trim(),
+    LOADING_SHEET: () => "Sơ đồ xếp xe",
+  },
+  /** `kind` lạ (BE thêm loại chứng từ) → tên chung. */
+  documentFallback: (refCode: string) => `Chứng từ ${refCode}`.trim(),
+  documentsAria: "Chứng từ đã in",
+  staleDialog: "Chuyến đã đổi sau lần in. In lại bộ chứng từ.",
+  /* ── Gỡ lô khỏi xe ────────────────────────────────────────────── */
+  removeShipment: "Gỡ lô khỏi xe",
+  removeTitle: (code: string) => `Gỡ lô ${code} khỏi xe?`,
+  removeConfirm: "Gỡ lô",
+  removeMustGoComplete: "Đơn không giao một phần — gỡ cả các lô này",
+  removeAlso: "Gỡ cùng",
+  /* ── Thử quét trên chuyến (không ghi gì) ──────────────────────── */
+  scanPreview: {
+    title: "Thử quét",
+    placeholder: "Quét hoặc nhập mã",
+    submit: "Thử",
+    label: (code: string, order: string | null) =>
+      order ? `Nhãn ${code} · đơn ${order} · xe này` : `Nhãn ${code} · xe này`,
+    oldLabel: (scanned: number | null, current: number | null) =>
+      scanned != null && current != null ? `Nhãn cũ v${scanned} · mới nhất v${current}` : "Nhãn cũ",
+    otherVehicle: (loadCode: string | null) =>
+      loadCode ? `Kiện xe khác (${loadCode})` : "Kiện xe khác",
+    lpn: "Đây là LPN",
+    unknown: "Không nhận ra mã",
+  },
+  /* ── Biên bản PDF / Excel ─────────────────────────────────────── */
+  manifest: {
+    downloadPdf: "Tải PDF",
+    exportExcel: "Xuất Excel",
+    pdfFileName: (loadCode: string) =>
+      `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
+    xlsxFileName: (loadCode: string) =>
+      `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.xlsx`,
+    hint: "Biên bản bàn giao của riêng xe này — tải PDF để in, hoặc xuất Excel.",
+    hintDispatched: "Chuyến đã bàn giao — bản biên bản của xe này.",
+    cancelled: "CHUYẾN ĐÃ HUỶ",
+  },
+  /* ── Vòng đời chuyến ──────────────────────────────────────────── */
+  lifecycle: {
+    label: "Vòng đời chuyến",
+    steps: ["Lên kế hoạch", "Đặt xe", "In bộ chứng từ", "Bàn giao", "Đang giao", "Kết quả giao"],
+  },
+  /* ── Dải "Việc tiếp theo" của chuyến ─────────────────────────── */
+  nextStep: {
+    title: "Việc tiếp theo",
+    actors: {
+      coordinator: "Nhân viên điều phối",
+      warehouse: "Nhân viên kho",
+      manager: "Quản lý kho",
+    },
+    planned: { text: "Đặt xe với hãng", button: "Ghi nhận đặt xe" },
+    missing: (parts: readonly string[]) => parts.join(", "),
+    enterDriver: "Nhập tên tài xế",
+    enterPlate: "Nhập biển số",
+    enterWaybill: "Nhập mã vận đơn",
+    reprintLabels: "In lại nhãn",
+    printPack: { text: "In bộ chứng từ bàn giao", button: "In bộ chứng từ" },
+    reprintPack: { text: "Chuyến đã đổi — in lại", button: "In bộ chứng từ" },
+    confirm: { text: "Tick đủ chứng từ đã in", button: "Xác nhận bàn giao" },
+    milestone: { text: "Ghi mốc hành trình", button: "Ghi mốc hành trình" },
+    outcome: { text: "Ghi kết quả giao từng lô", button: "Ghi kết quả giao" },
+    waiting: "Đang chờ",
+  },
+  /* ── Xe của kế hoạch: ảnh nhỏ sơ đồ ──────────────────────────── */
+  thumbnail: {
+    open: "Xem sơ đồ xếp xe",
+    pieces: "Số kiện",
+    utilization: "% lấp đầy",
+    weight: "Khối lượng",
+    alt: "Sơ đồ xếp xe",
+  },
+  /* ── Nút split của chuyến ─────────────────────────────────────── */
+  moreActions: "Thao tác khác với chuyến",
+  /* ── Đơn đã bàn giao: dòng ở trang đơn dùng ORDER_LOADING_STARTED_NOTICE ──── */
+} as const;
+
+/** Mã lỗi BE mới của bộ chứng từ + gỡ lô (SPEC §4.3, §4.3a, §6.4). */
+export const SHIPPING_HANDOVER_ERROR_MESSAGES = {
+  LOAD_PLATE_MISSING: "Thiếu biển số.",
+  LOAD_WAYBILL_MISSING: "Thiếu mã vận đơn.",
+  LOAD_DRIVER_MISSING: "Thiếu tên tài xế.",
+  LOAD_DOCUMENTS_NOT_PRINTED: "Chưa in bộ chứng từ bàn giao.",
+  LOAD_DOCUMENTS_OUTDATED: "Chuyến đã đổi sau lần in. In lại bộ chứng từ.",
+  LOAD_DOCUMENTS_NOT_CONFIRMED: "Chưa tick đủ chứng từ.",
+  LABEL_REPRINT_NEEDED: "Còn thùng cần in lại nhãn.",
+  LOAD_REMOVAL_SPLITS_SHIPMENT: "Lô này có kiện trên xe khác của kế hoạch — không gỡ riêng được.",
+  LOAD_PLAN_RELAYOUT_INCOMPLETE: "Sơ đồ tính lại không xếp đủ kiện còn lại — chưa gỡ được.",
+  /** Gỡ hết lô của xe: BE 400 VALIDATION_FAILED, câu riêng ở hộp thoại. */
+  removeAll: "Dùng Huỷ đặt xe hoặc Bỏ xe khỏi kế hoạch.",
+} as const;
+
+export const SHIPPING_HANDOVER_TOAST_MESSAGES = {
+  packPrinted: "Đã in bộ chứng từ bàn giao",
+  shipmentRemoved: "Đã gỡ lô khỏi xe",
+} as const;
