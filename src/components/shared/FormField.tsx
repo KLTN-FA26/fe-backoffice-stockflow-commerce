@@ -10,7 +10,7 @@ export const FORM_INPUT_CLASS =
  * Cỡ chữ vùng nội dung (GIAO-DIEN G1, 03/12/2026): ba cỡ — nhãn 13px đậm vừa màu chữ chính, ô nhập / giá trị 14px, gợi ý
  * 12px `ink-secondary`. Nhãn 12px xám chồng lên gợi ý 12px nhạt hơn làm form "mờ"; độ tương phản không phải nguyên nhân.
  */
-export const FIELD_LABEL_CLASS = "text-ink-primary text-[0.8125rem] font-medium";
+export const FIELD_LABEL_CLASS = "text-ink-secondary text-[0.8125rem] font-medium";
 export const FIELD_HINT_CLASS = "text-ink-secondary text-xs";
 
 /** Props a11y cho input: id khớp label, aria-invalid + aria-describedby trỏ tới dòng lỗi / gợi ý. */

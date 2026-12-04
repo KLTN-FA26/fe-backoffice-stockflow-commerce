@@ -152,10 +152,8 @@ describe("Quote detail — next step and send confirmation (S03-1)", () => {
       get: { [detailUrl]: () => priced, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    expect(
-      await screen.findByText("Báo giá đã đủ giá và phí — kiểm tra rồi bấm Gửi khách."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/nhập đủ giá và phí/)).toBeNull();
+    expect(await screen.findByText("Sẵn sàng gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Còn thiếu giá / phí")).toBeNull();
   });
 
   it("the confirmation says who the quote goes to and until which day it is valid", async () => {

@@ -26,11 +26,14 @@ export function OrderPicker({
   label,
   placeholder,
   id = "order-picker",
+  className = "w-64 max-w-full",
 }: {
   onSelect: (order: OrderRef) => void;
   label: string;
   placeholder: string;
   id?: string;
+  /** Bề rộng ô (mặc định ô lọc hẹp trên thanh công cụ; trong hộp thoại thì cả dòng). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -40,7 +43,7 @@ export function OrderPicker({
   const remaining = (search.data?.total ?? 0) - items.length;
   const typed = debounced.trim() !== "";
   return (
-    <div className="w-64 max-w-full">
+    <div className={className}>
       <InputCombobox
         id={id}
         open={open}

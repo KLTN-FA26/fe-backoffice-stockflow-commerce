@@ -18,7 +18,7 @@ const base = {
 
 it("NO_ORIGIN → câu ngắn nói Sale làm gì, không có bảng phí", () => {
   render(<DistanceFeeBreakdown fee={{ ...base, status: "NO_ORIGIN" }} />);
-  expect(screen.getByText("Kho chưa có điểm — chọn mốc tay")).toBeVisible();
+  expect(screen.getByText("Kho chưa có điểm")).toBeVisible();
   expect(screen.queryByText(/NO_ORIGIN/)).toBeNull();
   expect(screen.queryByRole("table")).toBeNull();
 });

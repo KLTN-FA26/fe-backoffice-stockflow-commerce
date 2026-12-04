@@ -26,6 +26,7 @@ export {
   formatPercent,
   formatRatePercent,
 } from "./number";
+export { formatDeliveryWindow, formatDesiredDelivery, isSingleDayWindow } from "./delivery-window";
 export {
   addDaysIso,
   caretAfterDigits,

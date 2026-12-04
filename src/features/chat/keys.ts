@@ -8,6 +8,8 @@ export const chatKeys = {
   /** Gốc của mọi trang hộp thư (mọi bộ lọc) — sự kiện hàng đợi tải lại đúng nhánh này. */
   inboxes: () => [...chatKeys.all, "inbox"] as const,
   inbox: (params: InboxParams) => [...chatKeys.inboxes(), params] as const,
+  /** Every conversation of one customer (the inbox's opened customer row), under the inbox root so it refreshes too. */
+  customerInbox: (customerId: string) => [...chatKeys.inboxes(), "customer", customerId] as const,
   conversation: (id: string) => [...chatKeys.all, "conversation", id] as const,
   messages: (id: string) => [...chatKeys.all, "conversation", id, "messages"] as const,
   older: (id: string) => [...chatKeys.messages(id), "older"] as const,

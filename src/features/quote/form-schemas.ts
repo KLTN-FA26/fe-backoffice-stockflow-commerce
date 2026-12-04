@@ -24,6 +24,11 @@ const ADDRESS = QUOTE_FORM_LABELS.addressDialog.errors;
 /* ── Input (form) ────────────────────────────────────────────────────── */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** BE QUOTE_PROJECT_REQUIRED: nháp cũ có projectOptional được miễn chọn dự án. */
+export const quoteProjectMissing = (
+  projectId: string | undefined,
+  projectOptional: boolean | undefined,
+) => !projectOptional && !UUID.test((projectId ?? "").trim());
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const INT = /^\d+$/;
 /** Pricing plan §3 (BE `@Digits(3, 2)`, `< 100`): a VAT percent with at most two decimals. */
@@ -75,7 +80,7 @@ export const quoteFormSchema = z
   .strict()
   .superRefine((form, ctx) => {
     // BE 400 QUOTE_PROJECT_REQUIRED: báo giá mới phải thuộc một dự án của khách.
-    if (!form.projectOptional && !UUID.test(form.projectId))
+    if (quoteProjectMissing(form.projectId, form.projectOptional))
       ctx.addIssue({ code: "custom", path: ["projectId"], message: QUOTE_PROJECT_LABELS.required });
     // BE: validUntil phải ở tương lai.
     if (form.validUntil && form.validUntil <= todayVn())

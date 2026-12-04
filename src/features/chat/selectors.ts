@@ -36,6 +36,8 @@ export interface QuoteRequestView {
   returnReason: string | null;
   cartons: number | null;
   desiredDeliveryDate: string | null;
+  /** Kế hoạch 2 §C: các ngày khách muốn giao; vắng → []. */
+  desiredDeliveryDates: string[];
   quoteId: string | null;
   quoteNumber: string | null;
   lines: {
@@ -63,6 +65,9 @@ export function quoteRequestView(card: ChatCard): QuoteRequestView {
     returnReason: str(p.returnReason),
     cartons: num(p.cartons),
     desiredDeliveryDate: str(p.desiredDeliveryDate),
+    desiredDeliveryDates: Array.isArray(p.desiredDeliveryDates)
+      ? p.desiredDeliveryDates.filter((day): day is string => typeof day === "string")
+      : [],
     quoteId: str(p.quoteId),
     quoteNumber: str(p.quoteNumber),
     lines: lines.map((line) => ({

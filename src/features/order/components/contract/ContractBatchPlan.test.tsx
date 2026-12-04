@@ -69,7 +69,7 @@ describe("Hợp đồng nháp lệch số đợt của báo giá (E-BO5)", () =>
     await user.click(within(editor).getByRole("button", { name: "Tạo 3 đợt" }));
     for (const batch of [1, 2, 3]) {
       expect(screen.getByLabelText(`Đợt ${batch} — ${LINE} (thùng)`)).toHaveValue("0");
-      expect(screen.getByLabelText(`Đợt ${batch} từ ngày`)).toHaveValue("");
+      expect(screen.getByLabelText(`Đợt ${batch} giao chậm nhất`)).toHaveValue("");
     }
     // Rows now match the plan: no warning. Removing one row brings it back while editing.
     expect(within(editor).queryByText(/^Báo giá dự kiến/)).toBeNull();

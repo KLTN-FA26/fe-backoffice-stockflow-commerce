@@ -22,11 +22,10 @@ export const QUOTE_PROJECT_LABELS = {
   retry: "Thử lại",
   none: "Khách chưa có dự án nào có yêu cầu hoặc báo giá.",
   required: "Chọn dự án thiết kế cho báo giá",
-  fixedHint: "Dự án của báo giá đã cố định, không đổi được.",
-  legacyHint:
-    "Báo giá cũ chưa có dự án: có thể gắn một dự án cho bản nháp này (gắn rồi không đổi được).",
-  scopeHint: "Chỉ SKU thuộc bản thiết kế của dự án này được đưa vào báo giá.",
-  scopeUnknown: "Chưa xác định được SKU nào thuộc dự án này — hệ thống sẽ kiểm khi lưu báo giá.",
+  fixedHint: "Đã cố định",
+  legacyHint: "Gắn một lần",
+  scopeHint: "Chỉ SKU của dự án",
+  scopeUnknown: "Kiểm khi lưu",
   /** Nhãn của báo giá lập trước khi báo giá có dự án (BE `noProject`). */
   legacy: "Báo giá cũ (không dự án)",
   column: "Dự án",

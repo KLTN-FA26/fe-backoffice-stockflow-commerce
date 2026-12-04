@@ -193,8 +193,8 @@ describe("BO-10: every WF-05 error code the e-invoice screens can receive has Vi
         },
       ),
     );
-    expect(message).toMatch(/mức cao nhất 10%/);
-    expect(message).toMatch(/cảnh báo mới/);
+    expect(message).toMatch(/Chưa xác định nhóm thuế/);
+    expect(message).toMatch(/Cảnh báo mới/);
   });
 });
 
@@ -353,6 +353,6 @@ describe("portal result (audit r2 M-2, Low 10)", () => {
         },
       ),
     );
-    expect(refusal).toMatch(/đã phát hành — không rút/);
+    expect(refusal).toMatch(/Nhà cung cấp đã phát hành/);
   });
 });

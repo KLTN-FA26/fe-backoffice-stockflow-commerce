@@ -8,7 +8,6 @@ import {
   CUSTOMER_PERMISSIONS,
 } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { formatDecimal } from "@/lib/format";
 import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
@@ -98,13 +97,7 @@ function CustomerCard({ customerId, quote }: { customerId: string; quote?: Quote
  * Kiểm tra giá từng dòng, cập nhật khi gõ (14 BR-10, xem trước của BE `QuotePriceCheck`): dòng cần duyệt lên đầu; tất cả
  * đạt thì một dòng tóm tắt "n/n dòng đạt giá".
  */
-function PriceCheckCard({
-  rows,
-  thresholdPercent,
-}: {
-  rows: readonly LineVerdictRow[];
-  thresholdPercent: number;
-}) {
+function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
   const ok = rows.filter((row) => row.verdict === "ok").length;
   const flagged = rows.filter(
     (row) => row.verdict === "needsApproval" || row.verdict === "noPrice",
@@ -157,9 +150,6 @@ function PriceCheckCard({
           )}
         </>
       )}
-      <p className="text-ink-secondary text-xs">
-        {S.threshold(formatDecimal(thresholdPercent, 2))}
-      </p>
     </Card>
   );
 }
@@ -173,20 +163,16 @@ export function QuoteSummaryPanel({
   quote,
   customerSkus,
   rows,
-  thresholdPercent,
 }: {
   customerId: string;
   quote?: Quote;
   customerSkus: readonly CustomerSku[];
   rows: readonly LineVerdictRow[];
-  thresholdPercent: number;
 }) {
   return (
     <div className="space-y-3">
       {customerId && <CustomerCard customerId={customerId} quote={quote} />}
-      {customerId && customerSkus.length > 0 && (
-        <PriceCheckCard rows={rows} thresholdPercent={thresholdPercent} />
-      )}
+      {customerId && customerSkus.length > 0 && <PriceCheckCard rows={rows} />}
     </div>
   );
 }

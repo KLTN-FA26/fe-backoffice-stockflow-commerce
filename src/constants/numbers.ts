@@ -707,12 +707,11 @@ export const CHAT_WORKSPACE_LIMITS = {
   questionMax: 2000,
   answerMax: 4000,
   escalationReasonMax: 1000,
-  listPageSize: 20,
+  listPageSize: 50,
+  /** A customer row opened: its conversations are read page after page of this size (BE `max-page-size`, 100). */
+  customerConversationsSize: 100,
   documentLimit: 20,
 } as const;
 
 /** Below this window width the chat page folds the app nav away (the shell collapses offcanvas; owner feedback 2026-12-03). */
 export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;
-
-/** Below this width (px) the chat list's scope bar keeps two tabs and moves "Quá hạn" under "Khác" (a 300 px pane). */
-export const CHAT_SCOPE_BAR_FULL_WIDTH = 344;

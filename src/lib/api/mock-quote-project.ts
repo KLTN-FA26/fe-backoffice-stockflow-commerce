@@ -5,6 +5,7 @@
 
 import { QUOTE_PROJECT_ERROR_MESSAGES as M } from "@/constants/labels-quote-project";
 
+import { WORKSPACE_SEED } from "./mock-chat-seed-workspace";
 import { NOT_FOUND_MESSAGE, refuse } from "./mock-quote-refusal";
 import { WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID, TSM_SKU, XANH_SKU } from "./mock-quote-seed";
 import { isUuidText, text } from "./mock-route-utils";
@@ -37,6 +38,19 @@ export const MOCK_DESIGN_PROJECTS: readonly MockDesignProject[] = [
     customerId: WF02_TSM_CUSTOMER_ID,
     name: "Trà Sữa Mây — ly 12 oz",
     skus: [TSM_SKU],
+  },
+  // Chat workspace seed: project conversations of two inbox customers (one row per customer, several conversations)
+  {
+    id: WORKSPACE_SEED.xoigaProject,
+    customerId: WORKSPACE_SEED.xoiGa,
+    name: "Ly 12oz logo Xôi Gà",
+    skus: [],
+  },
+  {
+    id: WORKSPACE_SEED.capheProject,
+    customerId: WORKSPACE_SEED.caPhe,
+    name: "Ly 16oz chi nhánh mới",
+    skus: [],
   },
 ];
 

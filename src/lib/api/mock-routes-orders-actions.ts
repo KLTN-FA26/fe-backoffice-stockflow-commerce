@@ -9,6 +9,7 @@
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { mockWarehouseNames } from "./mock-display-names";
 import { batchesOf } from "./mock-order-delivery-schedule";
+import { wf02Customer } from "./mock-quote-seed";
 import { sampleOrderOf, seedSampleOrders } from "./mock-production-sample-store";
 import { MOCK_WAREHOUSE_ID, productionCartonsOf } from "./mock-routes-goods-receipts-store";
 import {
@@ -96,6 +97,25 @@ function registerCreditRoutes(): void {
       return error(400, "UNSUPPORTED_PARAMETER", "Unsupported parameter", [
         { field: "customerId", message: "must be UUID" },
       ]);
+    }
+    // Khách của luồng hợp đồng (WF-02 seed): hạn mức + dư nợ seed — trước đây 404, form soạn hợp đồng báo lỗi công nợ.
+    const wf02 = wf02Customer(id);
+    if (wf02) {
+      const credit = wf02.credit;
+      return ok({
+        customerId: wf02.customerId,
+        ...(credit
+          ? {
+              creditLimit: credit.creditLimit,
+              creditTermDays: credit.creditTermDays,
+              availableCredit: Math.max(0, credit.creditLimit - credit.exposure),
+            }
+          : {}),
+        exposure: credit?.exposure ?? 0,
+        currency: "VND",
+        hasOverdue: credit?.hasOverdue ?? false,
+        overdueAmount: credit?.hasOverdue ? credit.exposure : 0,
+      });
     }
     const { orders } = await import("@/lib/mock-data");
     const owner = orders.find((o) => o.customerId && mockCustomerUuid(o.customerId) === id);

@@ -81,8 +81,6 @@ export function WindowChangeForm({
       map: WINDOW_CHANGE_FIELD_ERRORS,
       setError: (field, message) => form.setError(field, { type: "server", message }),
     });
-  const windowStart = useWatch({ control: form.control, name: "windowStart" });
-  const windowEnd = useWatch({ control: form.control, name: "windowEnd" });
   const evidenceKind = useWatch({ control: form.control, name: "evidenceKind" });
   const evidenceMessageId = useWatch({ control: form.control, name: "evidenceMessageId" });
   // Tệp tải xong → id vào form (đủ điều kiện "có bằng chứng"); bắt đầu tệp mới / bỏ tệp → id rỗng
@@ -142,8 +140,6 @@ export function WindowChangeForm({
         register={form.register}
         errors={form.formState.errors}
         today={today}
-        windowStart={windowStart}
-        windowEnd={windowEnd}
         idPrefix={idPrefix}
       />
       <WindowEvidenceField

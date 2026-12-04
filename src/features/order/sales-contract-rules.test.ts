@@ -117,9 +117,14 @@ describe("TC-F04-02 — đối chiếu trước khi lưu", () => {
     );
   });
   it("fieldErrors BE → đúng ô form (dòng đếm theo dòng đã gửi; amount/percent → ô giá trị)", () => {
+    // Kế hoạch 2 §B: một ô "Giao chậm nhất" (giữ `windowEnd`) cho cả hai đầu cửa sổ.
     expect(contractFieldPath("deliverySchedule[1].windowStart", form)).toBe(
-      "deliverySchedule.1.windowStart",
+      "deliverySchedule.1.windowEnd",
     );
+    expect(contractFieldPath("deliverySchedule[1].windowEnd", form)).toBe(
+      "deliverySchedule.1.windowEnd",
+    );
+    expect(contractFieldPath("sellerSigner.name", form)).toBe("sellerSignerName");
     expect(contractFieldPath("deliverySchedule[0].lines[0].cartons", form)).toBe(
       "deliverySchedule.0.lines.0.cartons",
     );

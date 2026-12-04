@@ -74,6 +74,11 @@ export const projectQuoteRequestDtoSchema = z.object({
   customerId: z.string(),
   customerName: omittedOrNull(z.string()),
   desiredDeliveryDate: omittedOrNull(z.string()),
+  /** Kế hoạch 2 §C: các ngày khách muốn giao (tăng dần); vắng khi khách không chọn. */
+  desiredDeliveryDates: z
+    .array(z.string())
+    .nullish()
+    .transform((dates) => dates ?? []),
   requestedBy: z.string(),
   requestedAt: z.string(),
   status: requestStatusSchema,

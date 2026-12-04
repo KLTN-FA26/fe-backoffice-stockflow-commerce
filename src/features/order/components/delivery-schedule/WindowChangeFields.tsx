@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller } from "react-hook-form";
+import { Controller, useController } from "react-hook-form";
 
 import {
   ORDER_LIMITS,
@@ -32,70 +32,47 @@ interface WindowChangeFieldsProps {
   errors: FieldErrors<WindowChangeFormInput>;
   /** Hôm nay `YYYY-MM-DD` (Asia/Ho_Chi_Minh) — ngày sớm nhất chọn được (BR-28). */
   today: string;
-  /** Hai đầu đang chọn — cận dưới của ô "Đến ngày" và để báo lỗi chéo ô ngay khi lệch. */
-  windowStart: string;
-  windowEnd: string;
   idPrefix: string;
 }
 
-/** Ô của form dời cửa sổ giao: cửa sổ mới, mã lý do, ghi chú (bằng chứng: `WindowEvidenceField`). */
+/**
+ * Ô của form dời cửa sổ giao: hạn giao mới, mã lý do, ghi chú (bằng chứng: `WindowEvidenceField`). Kế hoạch 2 §B (04/12):
+ * một ngày "Giao chậm nhất" X — chọn ngày thì cả hai đầu cửa sổ thành X (`windowStart = windowEnd = X`, API giữ nguyên).
+ */
 export function WindowChangeFields({
   control,
   register,
   errors,
   today,
-  windowStart,
-  windowEnd,
   idPrefix,
 }: WindowChangeFieldsProps) {
   const id = (name: string) => `${idPrefix}-${name}`;
-  // Luật chéo ô (BR-28) hiện ngay khi lệch, không đợi các ô khác hợp lệ mới kiểm
-  const endError =
-    errors.windowEnd?.message ??
-    (windowStart && windowEnd && windowEnd < windowStart ? L.endBeforeStart : undefined);
+  const end = useController({ control, name: "windowEnd" });
+  const deadlineError = errors.windowStart?.message ?? errors.windowEnd?.message;
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="grid gap-1.5">
-          <Label htmlFor={id("start")} className={LABEL}>
-            {L.startLabel} <RequiredMark />
-          </Label>
-          <Controller
-            control={control}
-            name="windowStart"
-            render={({ field }) => (
-              <DatePicker
-                id={id("start")}
-                value={field.value}
-                onChange={field.onChange}
-                min={today}
-                aria-invalid={errors.windowStart ? true : undefined}
-                aria-describedby={errors.windowStart ? id("start-error") : undefined}
-              />
-            )}
-          />
-          <FormFieldError id={id("start-error")} message={errors.windowStart?.message} />
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor={id("end")} className={LABEL}>
-            {L.endLabel} <RequiredMark />
-          </Label>
-          <Controller
-            control={control}
-            name="windowEnd"
-            render={({ field }) => (
-              <DatePicker
-                id={id("end")}
-                value={field.value}
-                onChange={field.onChange}
-                min={windowStart || today}
-                aria-invalid={endError ? true : undefined}
-                aria-describedby={endError ? id("end-error") : undefined}
-              />
-            )}
-          />
-          <FormFieldError id={id("end-error")} message={endError} />
-        </div>
+      <div className="grid gap-1.5 sm:max-w-[13rem]">
+        <Label htmlFor={id("start")} className={LABEL}>
+          {L.deadlineLabel} <RequiredMark />
+        </Label>
+        <Controller
+          control={control}
+          name="windowStart"
+          render={({ field }) => (
+            <DatePicker
+              id={id("start")}
+              value={field.value}
+              onChange={(day) => {
+                field.onChange(day);
+                end.field.onChange(day);
+              }}
+              min={today}
+              aria-invalid={deadlineError ? true : undefined}
+              aria-describedby={deadlineError ? id("start-error") : undefined}
+            />
+          )}
+        />
+        <FormFieldError id={id("start-error")} message={deadlineError} />
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={id("reason")} className={LABEL}>
