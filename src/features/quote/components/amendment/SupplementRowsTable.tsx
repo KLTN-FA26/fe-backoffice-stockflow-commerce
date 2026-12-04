@@ -13,8 +13,8 @@ import type { SupplementRow } from "@/features/quote/supplement-selectors";
 
 const ROLE_TONE: Record<SupplementRowRole, string> = {
   KEEP: "text-ink-secondary",
-  CHANGE: "text-warning border-warning/40",
-  ADD: "text-positive border-positive/40",
+  CHANGE: "text-warning-ink border-warning/40",
+  ADD: "text-positive-ink border-positive/40",
   REMOVE: "text-danger border-danger/40",
 };
 

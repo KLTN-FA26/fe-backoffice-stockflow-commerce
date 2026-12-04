@@ -27,7 +27,7 @@ function OrderCell({ row }: { row: FreightPnlRow }) {
       <span className="flex items-center gap-1.5">
         <Link
           href={ADMIN_ROUTES.orders.freightMargin(row.orderId)}
-          className="text-accent font-mono hover:underline"
+          className="text-accent-text font-mono hover:underline"
         >
           {row.orderNumber ?? row.orderId.slice(0, 8)}
         </Link>

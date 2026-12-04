@@ -86,12 +86,16 @@ describe("dashboard — no demo numbers against the real backend", () => {
   });
 });
 
-describe("dashboard — mock mode keeps its demo widgets", () => {
-  it("shows every widget; the purchasing proposals panel is gone with purchasing (BE 4A-8)", async () => {
+// Flow audit round 3 (S4): the demo-only warehouse widgets described features the BE removed, so they are gone in
+// mock mode too — the home page shows only blocks that read a real API, by permission.
+describe("dashboard — mock mode has no demo-only widgets either", () => {
+  it("shows none of the removed demo widgets; the purchasing proposals panel is gone with purchasing (BE 4A-8)", async () => {
     mockMode.isMock = true;
     renderPage();
+    expect(screen.getByRole("heading", { name: DASHBOARD_LABELS.title })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector("[aria-busy]")).toBeNull());
     for (const title of MOCK_ONLY_WIDGETS) {
-      expect(await screen.findByText(title)).toBeInTheDocument();
+      expect(screen.queryByText(title)).not.toBeInTheDocument();
     }
     expect(screen.queryByText("Đề xuất nhập hàng")).not.toBeInTheDocument();
   });

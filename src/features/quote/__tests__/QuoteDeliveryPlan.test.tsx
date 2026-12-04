@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CUSTOMER_ID } from "../__fixtures__/quote-ds02";
 import { ADDRESS_ID, WAREHOUSE_ID } from "../__fixtures__/quote-freight";
 import { PROJECT_ID, pickProject } from "./project-picker";
-import { renderCreate, saves, lastSave, pick } from "./quote-delivery-plan.setup";
+import { renderCreate, saves, lastSave, pick } from "./quote-delivery-plan.test-support";
 
 describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
   it("bấm ô tỉnh và kho mở danh sách mà không cần gõ", async () => {

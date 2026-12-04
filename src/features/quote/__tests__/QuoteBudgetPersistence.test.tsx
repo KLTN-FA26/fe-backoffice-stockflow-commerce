@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { mockApi } from "@/test/api-screen";
 import { QUOTE_DRAFT_PLATE_UNPRICED } from "../__fixtures__/quote-ds02";
 import { pickProject } from "./project-picker";
-import { replace, renderCreate, saves, pick } from "./quote-delivery-plan.setup";
+import { replace, renderCreate, saves, pick } from "./quote-delivery-plan.test-support";
 
 describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): Sale không phải ước tính hai lần", () => {
   const budgets = (api: ReturnType<typeof mockApi>) =>

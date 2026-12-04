@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { pickProject } from "./project-picker";
-import { renderCreate, saves, lastSave } from "./quote-delivery-plan.setup";
+import { renderCreate, saves, lastSave } from "./quote-delivery-plan.test-support";
 
 describe("Số thùng từng đợt (VC-10, 14 BR-33 sửa 2026-12-01)", () => {
   it("3 đợt, 7 thùng → chia đều 3 · 2 · 2; sửa ô lệch tổng → báo ngay và chặn lưu; 'Chia đều' trả lại", async () => {

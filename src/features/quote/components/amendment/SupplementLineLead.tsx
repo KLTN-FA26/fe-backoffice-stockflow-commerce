@@ -9,8 +9,8 @@ import type { OrderLineBefore } from "@/features/quote/supplement-form";
 
 const TONE: Record<SupplementLineRole, string> = {
   KEEP: "text-ink-secondary",
-  CHANGE: "text-warning border-warning/40",
-  ADD: "text-positive border-positive/40",
+  CHANGE: "text-warning-ink border-warning/40",
+  ADD: "text-positive-ink border-positive/40",
 };
 
 /** Ô đầu dòng của form báo giá bổ sung: số dòng, vai trò, và dòng đơn như trước khi đổi. */
