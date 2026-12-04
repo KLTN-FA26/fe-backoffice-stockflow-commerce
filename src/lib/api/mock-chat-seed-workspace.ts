@@ -2,7 +2,8 @@
  * Seed of the chat workspace (CHAT-HOP-DONG §4.4, only USE_MOCK=true): six B2B customers who buy printed cups and
  * packaging, and sixteen conversations so every one of the eleven statuses (D1) shows, with internal questions (D4),
  * an escalation to a named supervisor (D6), a merged pair (D7), a snooze (D8), notes with @mentions (D12.5), the "Khách
- * đã xem" marker (D12.3), the log (D12.2) and the four after-sales cards (D11).
+ * đã xem" marker (D12.3), the log (D12.2) and the four after-sales cards (D11). Most customers have two or three
+ * conversations, two of them in a design project, so the inbox's one-row-per-customer list has something to open.
  *
  * ASSUMPTION (CHAT-HOP-DONG §4.4): mock-only demo data for the chat overhaul — the BE demo seed has no such rows yet.
  * Times are relative to `now`, like the WF-02 seed.
@@ -82,6 +83,9 @@ export const WORKSPACE_SEED = {
   orderTraChanh: u("4000", 9),
   quoteXoiGa: u("4000", 20),
   installmentCanTinOverdue: u("5000", 1),
+  /** Design projects of two customers, so their rows in the inbox open onto a project conversation beside the rest. */
+  xoigaProject: u("7000", 1),
+  capheProject: u("7000", 2),
 } as const;
 
 const W = WORKSPACE_SEED;
@@ -379,6 +383,7 @@ function conversationsOf(now: number, at: (o: number) => string): ConversationSp
       row: {
         id: W.xoigaQuote,
         customerId: W.xoiGa,
+        projectId: W.xoigaProject,
         subject: "Báo giá ly 12oz in logo",
         status: "ACTIVE",
         assignedAgentId: A.sale1,
@@ -505,6 +510,7 @@ function conversationsOf(now: number, at: (o: number) => string): ConversationSp
       row: {
         id: W.capheAssigned,
         customerId: W.caPhe,
+        projectId: W.capheProject,
         subject: "In ly 16oz cho chi nhánh mới",
         status: "ASSIGNED",
         assignedAgentId: A.sale1,

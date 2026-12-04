@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MessagesSquare, SearchX } from "lucide-react";
 
@@ -12,11 +13,18 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
 import { chatErrorMessage } from "../../mutations";
-import { useInbox } from "../../queries";
+import { useCustomerConversations, useInbox } from "../../queries";
+import {
+  customerConversationsOrder,
+  groupByCustomer,
+  hiddenBySnooze,
+} from "../../selectors-workspace";
 
-import { ListItem } from "./ListItem";
+import { ConversationRow, CustomerRow } from "./ListItem";
 import { useNow } from "./use-now";
 
+import type { ChatConversation } from "../../schemas";
+import type { CustomerGroup } from "../../selectors-workspace";
 import type { WorkspaceFilters } from "./useWorkspaceFilters";
 
 const EMPTY = "rounded-none border-0 bg-transparent px-4 whitespace-normal";
@@ -35,7 +43,49 @@ function RowSkeleton() {
   );
 }
 
-/** The rows of the list pane: skeleton, error with retry, the two empty states, rows, pager. */
+/**
+ * An opened customer's conversations: ALL of them the caller reads (`customerId=` page after page, no scope flag, no
+ * quick filter; snoozed ones hidden until their time), not only those of the loaded page — a customer's conversations may sit on several
+ * pages or outside the filter. The page's rows show until that answer comes.
+ */
+function CustomerConversations({
+  group,
+  enabled,
+  hrefOf,
+  selectedId,
+  meId,
+  now,
+}: {
+  group: CustomerGroup;
+  enabled: boolean;
+  hrefOf: (id: string) => string;
+  selectedId: string | null;
+  meId: string | null;
+  now: number;
+}) {
+  const query = useCustomerConversations(group.customerId, enabled);
+  const loaded = query.data ?? [];
+  const rows: ChatConversation[] = customerConversationsOrder(
+    (loaded.length > 0 ? loaded : group.conversations).filter((c) => !hiddenBySnooze(c, now)),
+  );
+  return rows.map((item) => (
+    <li key={item.id}>
+      <ConversationRow
+        item={item}
+        href={hrefOf(item.id)}
+        selected={item.id === selectedId}
+        meId={meId}
+        now={now}
+      />
+    </li>
+  ));
+}
+
+/**
+ * The rows of the list pane, one per customer (owner feedback 2026-12-04): skeleton, error with retry, the two empty
+ * states, rows, pager. A customer with several conversations opens in place; the one holding the open conversation is
+ * open from the start, so that conversation stays in sight.
+ */
 export function ListBody({
   filters,
   canRead,
@@ -52,6 +102,8 @@ export function ListBody({
   const owners = useSalesOwners(query.data?.items.map((item) => item.customerId) ?? []);
   const search = useSearchParams().toString();
   const now = useNow();
+  // A customer opened or closed by hand; otherwise open only when it holds the open conversation
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   const hrefOf = (id: string) => `${ADMIN_ROUTES.chat.detail(id)}${search ? `?${search}` : ""}`;
 
   if (query.isPending)
@@ -77,7 +129,6 @@ export function ListBody({
         className={EMPTY}
         icon={<SearchX className="size-7" />}
         title={CHAT_LIST_LABELS.noMatchTitle}
-        description={CHAT_LIST_LABELS.noMatchDescription}
         action={
           <Button size="sm" variant="outline" onClick={filters.reset}>
             {CHAT_LIST_LABELS.clearFilters}
@@ -89,25 +140,48 @@ export function ListBody({
         className={EMPTY}
         icon={<MessagesSquare className="size-7" />}
         title={CHAT_LIST_LABELS.emptyTitle}
-        description={CHAT_LIST_LABELS.emptyDescription}
       />
     );
   const { hasNext, hasPrevious } = query.data;
+  const groups = groupByCustomer(
+    query.data.items.filter((item) => !hiddenBySnooze(item, now)),
+    now,
+  );
+  const isOpen = (group: CustomerGroup) =>
+    toggled.get(group.customerId) ?? group.conversations.some((c) => c.id === selectedId);
+  const toggle = (group: CustomerGroup) =>
+    setToggled((before) => new Map(before).set(group.customerId, !isOpen(group)));
   return (
     <>
       <ul aria-label={CHAT_LIST_LABELS.listAria} className="space-y-0.5 px-2 pb-2">
-        {query.data.items.map((item) => (
-          <li key={item.id}>
-            <ListItem
-              item={item}
-              href={hrefOf(item.id)}
-              selected={item.id === selectedId}
-              ownerLine={salesOwnerLine(owners.get(item.customerId))}
-              meId={meId}
-              now={now}
-            />
-          </li>
-        ))}
+        {groups.map((group) => {
+          const expanded = isOpen(group);
+          return (
+            <li key={group.customerId}>
+              <CustomerRow
+                group={group}
+                hrefOf={hrefOf}
+                selectedId={selectedId}
+                ownerLine={salesOwnerLine(owners.get(group.customerId))}
+                expanded={expanded}
+                onToggle={() => toggle(group)}
+                meId={meId}
+                now={now}
+              >
+                {expanded && (
+                  <CustomerConversations
+                    group={group}
+                    enabled={canRead}
+                    hrefOf={hrefOf}
+                    selectedId={selectedId}
+                    meId={meId}
+                    now={now}
+                  />
+                )}
+              </CustomerRow>
+            </li>
+          );
+        })}
       </ul>
       {(hasNext || hasPrevious) && (
         <div className="flex justify-between gap-2 px-4 pb-3">

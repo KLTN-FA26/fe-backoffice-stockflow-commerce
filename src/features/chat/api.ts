@@ -3,6 +3,7 @@
  * origin/develop 438fe6fb). Phân trang 0-based. Parse tại biên.
  */
 
+import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { api } from "@/lib/api/client";
 
 import {
@@ -15,6 +16,7 @@ import {
 
 import type { ChatConversationStatus, ChatInboxScope } from "@/constants";
 import type { ChatSort, ChatWaitingOn } from "@/constants/labels-chat-workspace";
+import type { ChatConversation } from "./schemas";
 
 const CONVERSATIONS = "/chat/conversations";
 const conv = (id: string, suffix = "") => `${CONVERSATIONS}/${encodeURIComponent(id)}${suffix}`;
@@ -29,8 +31,13 @@ export interface InboxParams {
    * "unread". A scope of its own on the BE: sent with no scope flag.
    */
   awaitingReply?: boolean;
-  /** Hội thoại của một khách (liên kết "Mở chat" từ màn khác). */
+  /** Hội thoại của một khách (liên kết "Mở chat" từ màn khác; dòng khách mở ra ở hộp thư). */
   customerId?: string;
+  /**
+   * BE `overdue=true` beside the scope's own flag (16 BR-09): the "Quá hạn" quick filter of the list combines with
+   * "Của tôi" / "Chưa nhận" (every condition given must hold, BE `InboxFilter`).
+   */
+  overdue?: boolean;
   /** D12.1 order; absent = `PRIORITY` (today's order). */
   sort?: ChatSort;
   /** D12.1 `waitingOn` (multi). */
@@ -59,12 +66,27 @@ export async function listConversations(params: InboxParams, signal?: AbortSigna
   for (const status of params.status ?? []) query.append("status", status);
   for (const waiting of params.waitingOn ?? []) query.append("waitingOn", waiting);
   scopeParams(params.scope, query);
+  if (params.overdue) query.set("overdue", "true");
   if (params.unread) query.set("unread", "true");
   if (params.awaitingReply) query.set("awaitingReply", "true");
   if (params.customerId) query.set("customerId", params.customerId);
   if (params.sort && params.sort !== "PRIORITY") query.set("sort", params.sort);
   const { data } = await api.get<unknown>(CONVERSATIONS, { params: query, signal });
   return chatConversationPageSchema.parse(data);
+}
+
+/**
+ * Every open conversation of one customer the caller reads (BE `customerId=`, no scope flag; the caller's snoozed ones
+ * stay hidden until their time, BE default `snoozed=EXCLUDE`), page after page until the last: the inbox's opened customer row lists them all, not only those of its loaded page.
+ */
+export async function listCustomerConversations(customerId: string, signal?: AbortSignal) {
+  const size = CHAT_WORKSPACE_LIMITS.customerConversationsSize;
+  const items: ChatConversation[] = [];
+  for (let page = 0; ; page += 1) {
+    const result = await listConversations({ scope: "all", customerId, page, size }, signal);
+    items.push(...result.items);
+    if (!result.hasNext || result.items.length === 0) return items;
+  }
 }
 
 export async function getConversation(id: string, signal?: AbortSignal) {

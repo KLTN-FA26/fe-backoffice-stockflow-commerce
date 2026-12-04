@@ -114,9 +114,11 @@ export const CHAT_VARIANT_CONTEXT_STATUS_LABELS: Readonly<Record<string, string>
 };
 
 /**
- * Inbox scopes (S1; CHAT-HOP-DONG §4.2): Của tôi · Hàng chờ · Quá hạn · Được nhắc · Đã hẹn · Tất cả. `mine`,
- * `unassigned`, `overdue` are BE flags of the same name; `mentions` is `mentioned=true` (D12.5) and `snoozed` is
- * `snoozed=ONLY` (D8). "Tất cả" only for a chat supervisor (`chat-supervision:READ`, HOP-DONG-API-1 §E3).
+ * Inbox scopes (S1; CHAT-HOP-DONG §4.2). `mine`, `unassigned`, `overdue` are BE flags of the same name; `mentions` is
+ * `mentioned=true` (D12.5) and `snoozed` is `snoozed=ONLY` (D8). The list's bar shows only Của tôi · Chưa nhận · Tất cả
+ * (owner feedback 2026-12-04): "Quá hạn" is a quick filter there, "Được nhắc" is an "@" mark on the row (an old link
+ * still opens it), and there is no "Đã hẹn" view: a snoozed conversation comes back to "Của tôi" at its time.
+ * "Tất cả" only for a chat supervisor (`chat-supervision:READ`, HOP-DONG-API-1 §E3).
  */
 export const CHAT_INBOX_SCOPES = [
   "mine",
@@ -129,7 +131,7 @@ export const CHAT_INBOX_SCOPES = [
 export type ChatInboxScope = (typeof CHAT_INBOX_SCOPES)[number];
 export const CHAT_INBOX_SCOPE_LABELS = {
   mine: "Của tôi",
-  unassigned: "Hàng chờ",
+  unassigned: "Chưa nhận",
   overdue: "Quá hạn",
   mentions: "Được nhắc",
   snoozed: "Đã hẹn",

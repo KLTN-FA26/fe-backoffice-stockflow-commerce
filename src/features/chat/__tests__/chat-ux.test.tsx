@@ -467,15 +467,23 @@ describe("BO-UX-47 — inbox unread rows and scope filter", () => {
         "/chat/conversations": () =>
           bePage([
             { ...myConversation, unread: 3 },
-            { ...myConversation, id: "c-2", subject: "Đã đọc hết", unread: 0 },
+            {
+              ...myConversation,
+              id: "c-2",
+              customerId: "cu-2",
+              customerName: "Khách đã đọc",
+              subject: "Đã đọc hết",
+              unread: 0,
+            },
           ]),
       },
     });
     renderScreen(<ChatInbox />, "SALES_STAFF");
     // Owner feedback 2026-12-03: the name is bold when unread (no separate dot); the count is spoken
-    const [first, second] = await screen.findAllByRole("link", { name: /Khách hàng demo/ });
-    expect(within(first as HTMLElement).getByText("Khách hàng demo")).toHaveClass("font-semibold");
-    expect(within(second as HTMLElement).getByText("Khách hàng demo")).toHaveClass("font-medium");
+    const first = await screen.findByRole("link", { name: /Khách hàng demo/ });
+    const second = screen.getByRole("link", { name: /Khách đã đọc/ });
+    expect(within(first).getByText("Khách hàng demo")).toHaveClass("font-semibold");
+    expect(within(second).getByText("Khách đã đọc")).toHaveClass("font-medium");
     expect(screen.getByText(/3 tin chưa đọc/)).toHaveClass("sr-only");
 
     // §E3: a Sale without chat-supervision:READ has no "Tất cả"; "Của tôi" is the default
@@ -485,8 +493,8 @@ describe("BO-UX-47 — inbox unread rows and scope filter", () => {
       "aria-pressed",
       "true",
     );
-    await userEvent.click(within(group).getByRole("button", { name: "Hàng chờ" }));
-    expect(within(group).getByRole("button", { name: "Hàng chờ" })).toHaveAttribute(
+    await userEvent.click(within(group).getByRole("button", { name: "Chưa nhận" }));
+    expect(within(group).getByRole("button", { name: "Chưa nhận" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
