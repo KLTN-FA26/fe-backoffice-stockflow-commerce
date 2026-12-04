@@ -1,35 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 
-import { UI_LABELS } from "@/constants";
+import { SHIPPING_LIMITS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { handoverRefusalOf, shippingErrorMessage } from "@/features/shipping/errors";
-import { useRecordDriver } from "@/features/shipping/ftl-mutations";
-import { hasWaybill } from "@/features/shipping/ftl-selectors";
-import { handoverBlockedOrders, isWaybillMissingError } from "@/features/shipping/handover-blocks";
-import { handoverInputSchema } from "@/features/shipping/input-schemas";
+import { handoverBlockedOrders } from "@/features/shipping/handover-blocks";
+import { handoverConfirmInputSchema } from "@/features/shipping/input-schemas";
 import { useHandoverLoad } from "@/features/shipping/mutations";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
-import { RejectedScansNotice } from "../load/RejectedScans";
 import { HandoverBlockedNotice } from "./HandoverBlockedNotice";
-import { HANDOVER_SERVER_FIELDS, HandoverFields } from "./HandoverFields";
-import { MissingWaybillNotice } from "./MissingWaybillNotice";
-import { useSignerIsDriver } from "./useSignerIsDriver";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
-import type {
-  HandoverFormInput,
-  HandoverValues,
-  HandoverWarning,
-  Load,
-} from "@/features/shipping/types";
+import type { HandoverWarning, Load, PackDocument } from "@/features/shipping/types";
 
-const H = UI_LABELS.shipping.handover;
-const FTL = UI_LABELS.shipping.ftl.handover;
+const P = UI_LABELS.shipping.pack;
+
+/** Tên chứng từ trên màn: theo `kind` (hoặc phần đầu của `key`), kèm mã (số phiếu, mã lô). */
+export function documentLabel(document: PackDocument): string {
+  const kind = document.kind ?? document.key.split(":")[0] ?? "";
+  const ref = document.refCode ?? "";
+  switch (kind) {
+    case "ISSUE_VOUCHER":
+      return P.documentLabel.ISSUE_VOUCHER(ref);
+    case "MANIFEST":
+      return P.documentLabel.MANIFEST();
+    case "DELIVERY_NOTE":
+      return P.documentLabel.DELIVERY_NOTE(ref);
+    case "LOADING_SHEET":
+      return P.documentLabel.LOADING_SHEET();
+    default:
+      return P.documentFallback(ref);
+  }
+}
 
 interface HandoverDialogProps {
   load: Load;
@@ -38,150 +45,130 @@ interface HandoverDialogProps {
   onDone: (load: Load) => void;
   /** BE từ chối vì một lô cụ thể → màn đánh dấu lô đó (kể cả sau khi đóng hộp). */
   onRefused: (refusal: HandoverRefusal) => void;
-  /** Mở nhập mã vận đơn; `undefined` khi người dùng không nhập được (thiếu quyền, hãng đặt xe qua API). */
-  onEnterWaybill?: () => void;
 }
 
 /**
- * Xác nhận bàn giao (docs 09 §4.1 bước 3): biên bản giấy đã in, hai bên ký → ghi người ký bên hãng,
- * biển số, SĐT tài xế, mã biên bản đã ký. `version` là phiên bản chuyến lúc MỞ hộp thoại (BE 409
- * OPTIMISTIC_LOCK nếu có người quét / bỏ lô trong lúc hai bên ký). Bắt buộc có mã vận đơn (BR-23): chưa có thì báo ngay và
- * mời nhập; BE từ chối cả xe (LOAD_HANDOVER_BLOCKED) thì liệt kê từng đơn chặn (BR-18).
+ * Xác nhận bàn giao (SPEC 04/12/2026 §6.2, docs 09 §4.2 bước 8; XUAT4-TICK): một ô tick cho MỖI chứng từ của lần in gần nhất
+ * (02-VT từng đơn, biên bản bàn giao, biên bản giao nhận từng lô, sơ đồ xếp), ghi chú tuỳ chọn, nút "Xác nhận bàn giao" chỉ
+ * mở khi tick đủ. Chữ ký nằm trên giấy: không ô người ký / mã biên bản. Gửi `version` của chuyến lúc MỞ hộp thoại (BE 409
+ * OPTIMISTIC_LOCK nếu đã đổi), `printId`, khoá mọi chứng từ. BE từ chối cả xe (LOAD_HANDOVER_BLOCKED) thì liệt kê từng đơn chặn
+ * (BR-18). Backend phải re-check (BR-18, BR-37).
  */
-export function HandoverDialog({
-  load,
-  onClose,
-  onDone,
-  onRefused,
-  onEnterWaybill,
-}: HandoverDialogProps) {
-  // `onSuccess` ở mức hook (không ở `mutate`): ghi cache đưa chuyến sang DISPATCHED có thể gỡ hộp thoại
-  // này trước khi callback của `mutate` chạy — callback mức hook vẫn chạy.
+export function HandoverDialog({ load, onClose, onDone, onRefused }: HandoverDialogProps) {
+  const pack = load.documentPack;
+  const documents = pack?.documents ?? [];
+  const keys = documents.map((document) => document.key);
   const handover = useHandoverLoad({ onSuccess: onDone });
-  // null sau OPTIMISTIC_LOCK: lần ký kế tiếp lấy phiên bản đã tải lại (sau khi người ký xem lại)
+  // null sau OPTIMISTIC_LOCK: lần xác nhận kế tiếp lấy phiên bản đã tải lại (sau khi người dùng xem lại)
   const [version, setVersion] = useState<number | null>(load.version);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [blockedOrders, setBlockedOrders] = useState<readonly HandoverWarning[] | null>(null);
-  // Chuyến chưa có mã vận đơn (biết trước) hoặc BE vừa báo 409 LOAD_WAYBILL_MISSING (mã vừa bị xoá ở nơi khác)
-  const [waybillMissing, setWaybillMissing] = useState(false);
-  const noWaybill = !hasWaybill(load) || waybillMissing;
-  // WF4-DRIVER: chưa có tên tài xế thì phải nhập trước khi ký (kể cả hãng đặt xe qua API — nhập qua `PUT loads/{id}/driver`)
-  const driverMissing = !load.driverName;
-  const record = useRecordDriver();
-  const schema = handoverInputSchema(!load.vehiclePlate, driverMissing);
-  const form = useForm<HandoverFormInput, unknown, HandoverValues>({
-    resolver: zodResolver(schema),
-    mode: "onChange",
-    defaultValues: {
-      // KHÔNG điền sẵn từ tên tài xế (docs 09 §4.2 bước 8): chỉ hộp kiểm "Người ký là tài xế" mới sao chép sang
-      carrierRepresentative: "",
-      driverName: "",
-      vehiclePlate: load.vehiclePlate ?? "",
-      driverPhone: load.driverPhone ?? "",
-      signatureRef: "",
-      note: "",
-    },
-  });
-  const signerIsDriver = useSignerIsDriver(form, load.driverName);
-  // Sửa bất kỳ ô nào → lỗi máy chủ của lần gửi trước không còn đúng
-  useEffect(
-    () =>
-      form.subscribe({
-        formState: { values: true },
-        callback: ({ type }) => {
-          if (type === "change") setServerError(null);
-        },
-      }),
-    [form],
-  );
+  const allTicked = keys.length > 0 && keys.every((key) => ticked.has(key));
 
-  const submit = form.handleSubmit((values) => {
-    setServerError(null);
+  const toggle = (key: string, checked: boolean) =>
+    setTicked((current) => {
+      const next = new Set(current);
+      if (checked) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  const submit = () => {
+    if (!pack) return;
+    const parsed = handoverConfirmInputSchema(keys).safeParse({
+      confirmedDocuments: [...ticked],
+      note,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? null);
+      return;
+    }
+    setError(null);
     setBlockedOrders(null);
-    const { driverName, ...body } = values;
-    const sign = (currentVersion: number) =>
-      handover.mutate(
-        { loadId: load.loadId, version: currentVersion, values: body },
-        { onError: onSignError },
-      );
-    // BE `HandoverRequest` không có tên tài xế: lưu trước qua `PUT loads/{id}/driver` (chuyến đang xếp, mọi hãng), rồi ký với
-    // `version` mới. SĐT tài xế của biên bản không gửi ở đây: lần ký mang nó theo.
-    if (driverMissing && driverName) {
-      record.mutate(
-        { loadId: load.loadId, values: { driverName, driverPhone: undefined } },
-        {
-          onSuccess: (updated) => sign(updated.version),
-          onError: (error) => {
-            setServerError(shippingErrorMessage(error));
-            if (error instanceof ApiError && error.fieldErrors?.driverName) {
-              form.setError("driverName", {
-                type: "server",
-                message: error.fieldErrors.driverName,
-              });
-            }
-          },
-        },
-      );
-      return;
-    }
-    sign(version ?? load.version);
-  });
+    handover.mutate(
+      {
+        loadId: load.loadId,
+        version: version ?? load.version,
+        printId: pack.printId,
+        // MỌI chứng từ của lần in (BE 409 LOAD_DOCUMENTS_NOT_CONFIRMED nếu thiếu hoặc thừa)
+        confirmedDocuments: keys,
+        note: parsed.data.note,
+      },
+      { onError: onSubmitError },
+    );
+  };
 
-  const onSignError = (error: unknown) => {
-    const orders = handoverBlockedOrders(error);
+  const onSubmitError = (failure: unknown) => {
+    const orders = handoverBlockedOrders(failure);
     setBlockedOrders(orders ?? null);
-    setWaybillMissing(isWaybillMissingError(error));
-    // Danh sách đơn chặn / thiếu mã vận đơn đã có khối riêng ở trên — không lặp câu lỗi chung
-    setServerError(orders || isWaybillMissingError(error) ? null : shippingErrorMessage(error));
-    // Chuyến đã đổi trong lúc ký → GIỮ các ô đã nhập (tên người ký, mã biên bản, ghi chú), bỏ tick
-    // "đã ký": hai bên xem lại biên bản (đã tải lại phía sau) rồi tick lại mới ký tiếp được
-    if (error instanceof ApiError && error.code === "OPTIMISTIC_LOCK") {
+    // Danh sách đơn chặn đã có khối riêng ở trên — không lặp câu lỗi chung
+    setError(orders ? null : shippingErrorMessage(failure));
+    // Chuyến đã đổi trong lúc xem → bỏ tick: người dùng xem lại bộ chứng từ (đã tải lại phía sau) rồi tick lại mới xác nhận tiếp được
+    if (failure instanceof ApiError && failure.code === "OPTIMISTIC_LOCK") {
       setVersion(null);
-      form.resetField("signed");
+      setTicked(new Set());
       return;
     }
-    const named = handoverRefusalOf(error);
+    const named = handoverRefusalOf(failure);
     if (named) onRefused(named);
-    // @Valid của BE → gắn lỗi vào đúng ô (api-conventions §4.4)
-    if (error instanceof ApiError) {
-      for (const name of HANDOVER_SERVER_FIELDS) {
-        const message = error.fieldErrors?.[name];
-        if (message) form.setError(name, { type: "server", message });
-      }
-    }
   };
 
   return (
     // Đang gửi thì không cho đóng: đóng giữa chừng sẽ mất thông báo lỗi
-    <FormDialog
-      open
-      onOpenChange={(next) => !next && !handover.isPending && !record.isPending && onClose()}
-    >
+    <FormDialog open onOpenChange={(next) => !next && !handover.isPending && onClose()}>
       <FormDialogBody
-        title={`${H.title} · ${load.code}`}
-        description={FTL.description}
-        submitLabel={H.title}
-        // BR-23: chưa có mã vận đơn thì BE từ chối ký — khoá nút, dòng "Còn thiếu" nêu mã vận đơn
-        canSubmit={form.formState.isValid && !noWaybill}
-        isPending={handover.isPending || record.isPending}
-        error={serverError}
-        onSubmit={() => void submit()}
-        onCancel={() => !handover.isPending && !record.isPending && onClose()}
+        title={`${P.confirm} · ${load.code}`}
+        submitLabel={P.confirm}
+        // Bộ đã đổi sau lần in (`current` false) thì không tick xác nhận được: phải in lại trước
+        canSubmit={allTicked && !!pack?.current}
+        isPending={handover.isPending}
+        error={error}
+        onSubmit={submit}
+        onCancel={() => !handover.isPending && onClose()}
       >
-        <RejectedScansNotice load={load} />
-        {noWaybill && <MissingWaybillNotice onEnter={onEnterWaybill} />}
         {blockedOrders && (
           <HandoverBlockedNotice
             orders={blockedOrders}
             load={{ loadId: load.loadId, code: load.code }}
           />
         )}
-        <HandoverFields
-          form={form}
-          load={load}
-          signerIsDriver={signerIsDriver}
-          noWaybill={noWaybill}
-        />
+        {pack && !pack.current && (
+          <p role="alert" className="text-warning text-[0.8125rem]">
+            {P.outdated}
+          </p>
+        )}
+        <ul aria-label={P.documentsAria} className="space-y-2">
+          {documents.map((document) => (
+            <li key={document.key}>
+              <label className="text-ink-primary flex items-start gap-2 text-[0.875rem]">
+                <Checkbox
+                  checked={ticked.has(document.key)}
+                  onCheckedChange={(checked) => toggle(document.key, checked === true)}
+                  className="mt-0.5"
+                />
+                <span>{documentLabel(document)}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <Label
+            htmlFor="handover-note"
+            className="text-ink-secondary mb-1 block text-xs font-medium"
+          >
+            {P.note}
+          </Label>
+          <Textarea
+            id="handover-note"
+            rows={2}
+            maxLength={SHIPPING_LIMITS.noteMax}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            className="border-border-default bg-bg-surface rounded-[var(--r-sm)] text-[0.8125rem]"
+          />
+        </div>
       </FormDialogBody>
     </FormDialog>
   );

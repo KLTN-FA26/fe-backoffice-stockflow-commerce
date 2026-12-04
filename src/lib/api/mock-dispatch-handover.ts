@@ -1,13 +1,14 @@
 /**
- * Mock bàn giao + kết quả giao — mã lỗi đúng BE `DispatchService.handOver` / `DispatchLoad.handOver` / `Shipment`:
- * 409 OPTIMISTIC_LOCK (khoá `version`); bàn giao là tất cả hoặc không (09 BR-18): có đơn chưa được phép đi (chưa thu đợt
- * thanh toán trước khi giao, chưa tới cửa sổ giao, đang giữ) → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`; rồi 409
- * LOAD_UNLOAD_PENDING, 400 HANDOVER_NOT_SIGNED, 409 LOAD_WAYBILL_MISSING (BR-23), LOAD_DRIVER_MISSING (WF4-DRIVER), LOAD_EMPTY, LOAD_NOT_FULLY_LOADED;
- * ghi nhận kết quả theo bảng chuyển trạng thái docs 09 §5.
+ * Mock bàn giao + kết quả giao — mã lỗi đúng BE `DispatchService.handOverVehicle` / `DispatchLoad.handOver` / `Shipment`
+ * (SPEC 04/12/2026 §4.3): bàn giao bằng bộ chứng từ đã in + tick đủ, không quét, không ký trên máy. Thứ tự: 409 INVALID_LOAD_TRANSITION,
+ * 409 OPTIMISTIC_LOCK (`version`), LOAD_WAYBILL_MISSING, LOAD_DRIVER_MISSING, LOAD_PLATE_MISSING, LOAD_EMPTY, rồi
+ * LOAD_DOCUMENTS_NOT_PRINTED / LOAD_DOCUMENTS_OUTDATED, LOAD_DOCUMENTS_NOT_CONFIRMED (`details.missing`), rồi bàn giao là tất cả
+ * hoặc không (09 BR-18): có đơn chưa được phép đi → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`; ghi nhận kết quả theo bảng
+ * chuyển trạng thái docs 09 §5.
  */
 
 import { isLastVehicleOf } from "./mock-dispatch-ftl-rules";
-import { parcelsOn } from "./mock-dispatch-ftl-view";
+import { contentHashOf } from "./mock-dispatch-pack";
 import { MOCK_COORDINATOR, MOCK_DISPATCHER } from "./mock-dispatch-store";
 import { handoverBlocksOf, loadDetailView, shipmentDetailView } from "./mock-dispatch-view";
 import { fail, ok, validationFailed } from "./mock-route-utils";
@@ -25,6 +26,13 @@ export function handover(
 ): MockResponseShape {
   // Đã bàn giao: trả nguyên chuyến (gọi lại là vô hại)
   if (load.status === "DISPATCHED") return ok(loadDetailView(state, load));
+  if (load.status !== "VEHICLE_BOOKED" && load.status !== "LOADING") {
+    return fail(
+      409,
+      "INVALID_LOAD_TRANSITION",
+      `Load ${load.code} is ${load.status}; it cannot be handed over`,
+    );
+  }
   if (body.version !== load.version) {
     return fail(
       409,
@@ -32,12 +40,41 @@ export function handover(
       `Load ${load.code} changed since version ${String(body.version)} (now ${load.version})`,
     );
   }
-  if (load.status !== "LOADING") {
+  if (!load.waybillNo) {
+    return fail(409, "LOAD_WAYBILL_MISSING", `Load ${load.code} has no waybill number`);
+  }
+  if (!load.driverName) {
+    return fail(409, "LOAD_DRIVER_MISSING", `Load ${load.code} has no driver name`);
+  }
+  if (!load.vehiclePlate) {
+    return fail(409, "LOAD_PLATE_MISSING", `Load ${load.code} has no vehicle plate`);
+  }
+  const members = load.shipmentIds
+    .map((id) => state.shipments.get(id))
+    .filter((s): s is MockShipment => !!s);
+  if (members.length === 0)
+    return fail(409, "LOAD_EMPTY", `Load ${load.code} has no shipment on its manifest`);
+  const pack = load.pack;
+  if (!pack) {
+    return fail(409, "LOAD_DOCUMENTS_NOT_PRINTED", `Load ${load.code}: print the document pack first`);
+  }
+  if (body.printId !== pack.printId || pack.hash !== contentHashOf(load)) {
     return fail(
       409,
-      "INVALID_LOAD_TRANSITION",
-      `Load ${load.code} is ${load.status}; it cannot be handed over`,
+      "LOAD_DOCUMENTS_OUTDATED",
+      `Load ${load.code} changed after its documents were printed`,
+      [],
+      { printedAt: pack.printedAt },
     );
+  }
+  const confirmed = new Set(
+    Array.isArray(body.confirmedDocuments) ? body.confirmedDocuments.map(String) : [],
+  );
+  const notTicked = pack.documents.map((d) => d.key).filter((key) => !confirmed.has(key));
+  if (notTicked.length > 0) {
+    return fail(409, "LOAD_DOCUMENTS_NOT_CONFIRMED", `Tick every document of the pack`, [], {
+      missing: notTicked,
+    });
   }
   // Tất cả hoặc không: một đơn không được đi thì cả xe bị từ chối, kèm danh sách đơn (số tiền thiếu, đợt giao, ngày mở cửa sổ)
   const blocks = handoverBlocksOf(state, load);
@@ -48,58 +85,6 @@ export function handover(
       `The vehicle cannot be handed over: ${blocks.map((b) => `${b.orderNumber} (${b.reasonCode})`).join(", ")}`,
       [],
       { orders: blocks.map((b) => ({ ...b, amountDue: String(b.amountDue) })) },
-    );
-  }
-  // BE PR #162: kiện của đơn đã huỷ còn trên xe thì chưa ký được
-  if (load.ftl.pendingUnloads.length > 0) {
-    return fail(
-      409,
-      "LOAD_UNLOAD_PENDING",
-      `Load ${load.code} still carries ${load.ftl.pendingUnloads.length} parcel(s) of a cancelled order: unload them first`,
-    );
-  }
-  if (body.signed !== true) {
-    return fail(
-      400,
-      "HANDOVER_NOT_SIGNED",
-      `Both sides sign the manifest of load ${load.code} before it leaves`,
-    );
-  }
-  // BR-23: không có mã vận đơn thì chưa ký được
-  if (!load.waybillNo) {
-    return fail(
-      409,
-      "LOAD_WAYBILL_MISSING",
-      `Load ${load.code} has no waybill number: record the carrier's number before the driver signs`,
-    );
-  }
-  // WF4-DRIVER (BE PR #316): tên tài xế có trên chuyến trước khi ký; người ký bên hãng không được coi là tài xế
-  if (!load.driverName) {
-    return fail(
-      409,
-      "LOAD_DRIVER_MISSING",
-      `Load ${load.code} has no driver name: record the driver before the driver signs`,
-    );
-  }
-  const representative = text(body.carrierRepresentative);
-  const plate = text(body.vehiclePlate) || load.vehiclePlate;
-  if (!representative) return validationFailed("carrierRepresentative", "must not be blank");
-  if (!plate) return validationFailed("vehiclePlate", "The manifest names the vehicle plate");
-  const members = load.shipmentIds
-    .map((id) => state.shipments.get(id))
-    .filter((s): s is MockShipment => !!s);
-  if (members.length === 0)
-    return fail(409, "LOAD_EMPTY", `Load ${load.code} has no shipment on its manifest`);
-  const missing = members.flatMap((s) =>
-    parcelsOn(load, s)
-      .filter((p) => !load.loaded.has(p.packageId))
-      .map((p) => p.labelCode),
-  );
-  if (missing.length > 0) {
-    return fail(
-      409,
-      "LOAD_NOT_FULLY_LOADED",
-      `Not scanned onto the vehicle yet: ${missing.sort().join(", ")}`,
     );
   }
   const at = stamp();
@@ -118,11 +103,9 @@ export function handover(
     });
   }
   load.status = "DISPATCHED";
+  // BE: `load.startLoading(actor, now)` chạy lúc xác nhận (CHECK ck_dispatch_load_loading)
+  load.loadingStartedAt ??= at;
   load.dispatchedAt = at;
-  load.carrierRepresentative = representative;
-  load.vehiclePlate = plate;
-  load.driverPhone = text(body.driverPhone) || load.driverPhone;
-  load.signatureRef = text(body.signatureRef) || null;
   load.handoverNote = text(body.note) || null;
   load.version += 1;
   return ok(loadDetailView(state, load));

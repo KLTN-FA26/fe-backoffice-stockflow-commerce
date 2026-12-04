@@ -59,6 +59,26 @@ export const trackingMilestoneSchema = z.object({
   recordedByName: z.string().nullish(),
 });
 
+/**
+ * BE `LoadResponse.DocumentPack` (SPEC 04/12/2026 §4.3, BR-37): lần in gần nhất của bộ chứng từ bàn giao của xe — ai in, lúc
+ * nào, nội dung chuyến còn khớp tờ giấy không (`current`), và các chứng từ phải tick khi bàn giao. `documents[].key` là
+ * chuỗi gửi lại ở `confirmedDocuments` (`ISSUE_VOUCHER:<orderId>` / `MANIFEST` / `DELIVERY_NOTE:<shipmentId>` /
+ * `LOADING_SHEET`); `kind` là phần đầu của khoá, `refCode` là mã nêu tên chứng từ trên màn (số phiếu, mã lô…).
+ */
+export const packDocumentSchema = z.object({
+  key: z.string(),
+  kind: z.string().nullish(),
+  refCode: z.string().nullish(),
+});
+export const documentPackSchema = z.object({
+  printId: z.string(),
+  printedAt: isoInstant,
+  printedBy: z.string().nullish(),
+  printedByName: z.string().nullish(),
+  current: z.boolean(),
+  documents: z.array(packDocumentSchema),
+});
+
 /** `LoadRowResponse`: kế hoạch của xe, số thứ tự xe và mã vận đơn. */
 export const ftlRowFields = {
   loadPlanId: z.string().nullish(),
@@ -89,8 +109,12 @@ export const ftlLoadFields = {
   carrierBookingToCancel: z.boolean().nullish(),
   /** Mốc hành trình Quản lý kho ghi tay, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
   trackingMilestones: z.array(trackingMilestoneSchema).nullish(),
-  /** Chỉ có trong câu trả lời của "bắt đầu xếp" và khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
+  /** BE tính lại ở mỗi lần đọc chuyến đã đặt xe (VEHICLE_BOOKED, và LOADING cũ) khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
   handoverWarnings: z.array(handoverWarningSchema).nullish(),
+  /** Lần in gần nhất của bộ chứng từ bàn giao; null / vắng khi chưa in (BE cũ: vắng). */
+  documentPack: documentPackSchema.nullish(),
+  /** Xe đã đặt còn thiếu gì để in bộ chứng từ: `DRIVER` / `PLATE` / `WAYBILL` / `REPRINT`; mã lạ giữ nguyên chuỗi, FE bỏ qua. */
+  missingForPack: z.array(z.string()).nullish(),
 };
 
 /** `ManifestResponse`: biên bản theo xe (BR-15) — chỉ kiện kế hoạch xếp lên xe. */

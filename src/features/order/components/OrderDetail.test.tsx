@@ -192,7 +192,7 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
   it("đơn PACKED đã lên xe + quyền huỷ → một dòng 'Đơn đã lên xe…', không nói 'đã giao'", async () => {
     await renderDetail(CANCEL_ONLY, () => apiOrderWith({ status: "PACKED", loadingStarted: true }));
     expect(
-      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
+      await screen.findByText("Đơn đã bàn giao, không huỷ hay đổi địa chỉ được"),
     ).toBeInTheDocument();
   });
 
@@ -220,7 +220,7 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
       }),
     );
     expect(
-      await screen.findByText("Đơn đã lên xe, không huỷ hay đổi địa chỉ được"),
+      await screen.findByText("Đơn đã bàn giao, không huỷ hay đổi địa chỉ được"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/bàn giao vận chuyển/)).not.toBeInTheDocument();
   });

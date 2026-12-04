@@ -11,6 +11,7 @@ import {
   parcelsOn,
 } from "./mock-dispatch-ftl-view";
 
+import { missingForPack, packView } from "./mock-dispatch-pack";
 import { MOCK_DISPATCHER } from "./mock-dispatch-store";
 import { bookedPriceFields } from "./mock-freight-store";
 
@@ -137,7 +138,12 @@ export function loadDetailView(
   load: MockLoad,
   given?: readonly HandoverWarningView[],
 ) {
-  const warnings = given ?? (load.status === "LOADING" ? handoverBlocksOf(state, load) : []);
+  // BE tính lại ở mỗi lần đọc chuyến đã đặt xe (SPEC 04/12/2026; trước đây chỉ khi LOADING)
+  const warnings =
+    given ??
+    (load.status === "LOADING" || load.status === "VEHICLE_BOOKED"
+      ? handoverBlocksOf(state, load)
+      : []);
   const members = membersOf(state, load);
   const carrier = carrierOf(state, load.carrierId);
   const expected = members.reduce((sum, s) => sum + parcelsOn(load, s).length, 0);
@@ -172,6 +178,8 @@ export function loadDetailView(
     // VC-11 (HOP-DONG-API §3.4 F4): giá đặt xe đã lưu (giá đã thoả thuận chưa VAT + lúc ghi)
     ...bookedPriceFields(load.loadId),
     handoverWarnings: warnings.length > 0 ? warnings : undefined,
+    documentPack: packView(load),
+    missingForPack: missingForPack(load),
     shipments: members.map((shipment) => ({
       shipmentId: shipment.shipmentId,
       code: shipment.code,

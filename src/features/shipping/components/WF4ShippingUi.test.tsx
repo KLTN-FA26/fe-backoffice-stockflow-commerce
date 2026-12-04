@@ -4,15 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
 import { FREIGHT_BOOKING_LABELS } from "@/constants/labels-freight";
-import { useRejectedScansStore } from "@/features/shipping/rejected-scans-store";
-import { resetScanIds } from "@/features/shipping/scan-ids";
 
 import {
   FTL_ID,
   blockedOrder,
   ftlLoad,
   ftlRow,
-  loadingFtl,
+  packPrintedLoad,
   plannedLoad,
 } from "../__fixtures__/ftl-load";
 import { loadShipment, parcel } from "../__fixtures__/load";
@@ -31,15 +29,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   vi.restoreAllMocks();
-  useRejectedScansStore.setState({ byLoad: {} });
-  resetScanIds();
   sessionStorage.clear();
 });
 
 const PATH = `/fulfillment/loads/${FTL_ID}`;
 const L = UI_LABELS.shipping;
 const F = L.ftl;
-const H = L.handover;
+const BOOK = L.pack.nextStep.planned.button;
 const FB = FREIGHT_BOOKING_LABELS;
 
 type Routes = Parameters<typeof mockShippingApi>[1];
@@ -57,15 +53,14 @@ function renderLoad(load: Load, extra: Routes = {}) {
 const ready = () => screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
 
 describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () => {
-  it("còn đơn chưa thu tiền dù đã quét đủ: nút khoá, dưới nút có số tiền, ai xử lý và liên kết tới đơn", async () => {
-    const load = loadingFtl({
-      waybillNo: "GHN-250001",
+  it("còn đơn chưa thu tiền: nút khoá, dưới nút có số tiền, ai xử lý và liên kết tới đơn", async () => {
+    const load = packPrintedLoad({
       shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", true)])],
       handoverWarnings: [blockedOrder({ amountDue: 7_560_000 })],
     });
     renderLoad(load);
     await ready();
-    const button = screen.getByRole("button", { name: L.load.actions.handover });
+    const button = screen.getAllByRole("button", { name: L.load.actions.handover })[0] as HTMLElement;
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", L.load.disabledReason.ordersBlocked);
     const lines = screen.getByText(L.load.handoverMissing.title).closest("div") as HTMLElement;
@@ -77,90 +72,23 @@ describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () =
     expect(lines).toHaveTextContent("Kế toán lập phiếu thu");
   });
 
-  it("còn kiện chưa quét: nêu số kiện và mã kiện, hướng đi tiếp", async () => {
-    renderLoad(
-      loadingFtl({
-        shipments: [
-          loadShipment("SO-1-S1", [
-            parcel("PKG-SO-1-1", true),
-            parcel("PKG-SO-1-2", false),
-            parcel("PKG-SO-1-3", false),
-          ]),
-        ],
-      }),
-    );
-    await ready();
-    expect(
-      screen.getByText(L.load.handoverMissing.unscanned(2, "PKG-SO-1-2, PKG-SO-1-3", 0)),
-    ).toBeInTheDocument();
-  });
-
   it("hết chặn thì dòng biến mất và nút mở", async () => {
     renderLoad(
-      loadingFtl({
-        waybillNo: "GHN-250001",
+      packPrintedLoad({
         shipments: [loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", true)])],
       }),
     );
     await ready();
-    expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: L.load.actions.handover })[0]).toBeEnabled();
     expect(screen.queryByText(L.load.handoverMissing.title)).not.toBeInTheDocument();
   });
-});
 
-describe("BR-18 / BR-23: lý do chưa bàn giao được không biến mất sau khi quét", () => {
-  it("quét kiện cuối: phản hồi của BE không kèm handoverWarnings, nút vẫn khoá và dòng 'Còn thiếu' còn đó", async () => {
-    const user = userEvent.setup();
-    const unscanned = loadingFtl({
-      waybillNo: "GHN-250001",
-      shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", false)])],
-      handoverWarnings: [blockedOrder({ amountDue: 7_560_000 })],
-      version: 4,
-    });
-    // Phản hồi của scan / unscan / tài xế / mã vận đơn KHÔNG có handoverWarnings (chỉ GET và "bắt đầu xếp" có)
-    const scanned: Load = {
-      ...unscanned,
-      loadedPackageCount: 1,
-      handoverWarnings: undefined,
-      shipments: [loadShipment("SO-2-S1", [parcel("PKG-SO-2-1", true)])],
-      version: 5,
-    };
-    renderLoad(unscanned, { post: { [`${PATH}/scans`]: () => scanned } });
+  it("chưa in bộ chứng từ: nút In bộ chứng từ mở; thiếu mã vận đơn thì nút khoá và dòng 'Thiếu mã vận đơn' nói rõ", async () => {
+    renderLoad(packPrintedLoad({ waybillNo: undefined, documentPack: undefined }));
     await ready();
-    expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeDisabled();
-    const input = screen.getByPlaceholderText(/Quét hoặc nhập mã trên nhãn vận chuyển/);
-    await user.type(input, "PKG-SO-2-1{Enter}");
-    await waitFor(() =>
-      expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "1"),
-    );
-    // Đã đủ kiện, nhưng đơn vẫn chưa được phép đi: nút khoá, lý do vẫn nằm dưới nút
-    expect(screen.getByRole("button", { name: L.load.actions.handover })).toBeDisabled();
-    const lines = screen.getByText(L.load.handoverMissing.title).closest("div") as HTMLElement;
-    expect(lines).toHaveTextContent(/7\.560\.000/);
-    expect(lines).toHaveTextContent("Kế toán lập phiếu thu");
-    expect(screen.queryByText(L.load.handoverMissing.unscanned(1, "PKG-SO-2-1", 0))).toBeNull();
-  });
-
-  it("chưa có mã vận đơn: dòng dưới nút nói nhập ở đâu; trong hộp thoại nút ký khoá và 'Còn thiếu' nêu mã vận đơn", async () => {
-    const user = userEvent.setup();
-    renderLoad(
-      loadingFtl({
-        waybillNo: undefined,
-        shipments: [loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", true)])],
-      }),
-    );
-    await ready();
-    const lines = screen.getByText(L.load.handoverMissing.title).closest("div") as HTMLElement;
-    expect(within(lines).getByText(L.load.handoverMissing.waybill)).toBeInTheDocument();
-    // Nút còn mở để vào hộp thoại nhập mã vận đơn (BE sẽ từ chối nếu ký ngay)
-    await user.click(screen.getByRole("button", { name: L.load.actions.handover }));
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signerIsDriver }));
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signedConfirm }));
-    expect(within(dialog).getByRole("button", { name: H.title })).toBeDisabled();
-    expect(
-      within(dialog).getByText(`${H.missing.prefix}: ${H.missing.waybill}`),
-    ).toBeInTheDocument();
+    const print = await screen.findByRole("button", { name: L.pack.printPack });
+    expect(print).toBeDisabled();
+    expect(screen.getByRole("button", { name: L.pack.missing.waybill })).toBeInTheDocument();
   });
 });
 
@@ -196,11 +124,10 @@ describe("S17-5: thẻ Đặt xe với hãng (khai báo tay, BE #569)", () => {
     }
     // Trạng thái chuyến chỉ ở thẻ thông tin đầu trang, không lặp trong thẻ này
     expect(inside.queryByText("Đã đặt xe")).not.toBeInTheDocument();
-    // "Nhập tài xế" không còn là nút chính cạnh "Bắt đầu xếp hàng"
+    // Việc chính nằm ở dải "Việc tiếp theo": thẻ chỉ còn nút sửa / huỷ
     expect(inside.getByRole("button", { name: F.booking.editDriver }).className).not.toMatch(
       /bg-brand/,
     );
-    expect(inside.getByRole("button", { name: F.booking.start }).className).toMatch(/bg-brand/);
   });
 
   it("biển số / tài xế chưa có là '—'; chuyến đặt trước khi ghi giá: 'Chưa ghi giá'", async () => {
@@ -226,7 +153,7 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
     renderLoad(plannedLoad(), {
       get: { "/fulfillment/carriers": () => bePage([CARRIERS[0]]) },
     });
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("combobox")).toHaveTextContent("Giao Hàng Nhanh");
     // VC-11: hãng không có API → còn thiếu giá đã thoả thuận; có giá là gửi được, không phải chọn hãng
@@ -260,7 +187,7 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
           ]),
       },
     });
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     const trigger = within(dialog).getByRole("combobox");
     expect(trigger).not.toHaveTextContent("Viettel Post");
@@ -277,7 +204,7 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
   it("chọn Ahamove cũng chỉ ra form khai báo tay: giá, biển số, tài xế, mã vận đơn; không giờ hẹn, thứ tự điểm giao, bảng giá hãng, ngân sách chuyến", async () => {
     const user = userEvent.setup();
     renderLoad(plannedLoad());
-    await user.click(await screen.findByRole("button", { name: F.booking.book }));
+    await user.click(await screen.findByRole("button", { name: BOOK }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("combobox"));
     await user.click(await screen.findByRole("option", { name: /Ahamove/ }));
@@ -306,8 +233,7 @@ describe("S17-3 / S17-2 / S17-4: hộp thoại đặt xe", () => {
 describe("S18-4: hộp 'Xe đã bàn giao'", () => {
   it("một câu 'Đã bàn giao N kiện cho <hãng>', nút Xem biên bản và Đóng", async () => {
     const user = userEvent.setup();
-    const full = loadingFtl({
-      waybillNo: "GHN-250001",
+    const full = packPrintedLoad({
       shipments: [
         loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", true), parcel("PKG-SO-1-2", true)]),
       ],
@@ -322,41 +248,29 @@ describe("S18-4: hộp 'Xe đã bàn giao'", () => {
       ],
     };
     renderLoad(full, { post: { [`${PATH}/handover`]: () => done } });
-    await user.click(await screen.findByRole("button", { name: L.load.actions.handover }));
+    await user.click(
+      (await screen.findAllByRole("button", { name: L.load.actions.handover }))[0] as HTMLElement,
+    );
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signerIsDriver }));
-    await user.click(within(dialog).getByRole("checkbox", { name: H.signedConfirm }));
-    await user.click(within(dialog).getByRole("button", { name: H.title }));
+    for (const box of within(dialog).getAllByRole("checkbox")) await user.click(box);
+    await user.click(within(dialog).getByRole("button", { name: L.pack.confirm }));
     const result = await screen.findByRole("dialog", { name: new RegExp(F.handover.doneTitle) });
     expect(
       within(result).getByText(F.handover.doneSummary(2, "Giao Hàng Nhanh")),
     ).toBeInTheDocument();
     // "Đã bàn giao" không lặp ba lần như trước: tiêu đề + câu tóm tắt + trạng thái lô
-    expect(within(result).getByRole("link", { name: H.done.manifest })).toHaveAttribute(
+    expect(within(result).getByRole("link", { name: L.handover.done.manifest })).toHaveAttribute(
       "href",
       `/admin/loads/${FTL_ID}/manifest`,
     );
-    expect(within(result).getByRole("button", { name: H.done.close })).toBeInTheDocument();
+    expect(within(result).getByRole("button", { name: L.handover.done.close })).toBeInTheDocument();
   });
 });
 
-describe("S18-5 / S20-3: chữ cho người dùng", () => {
-  it("lỗi quét lên xe không dùng chữ kỹ thuật 'Máy chủ' hay 'báo kỹ thuật'", () => {
-    for (const text of [L.scan.notLoaded, L.scan.invalidResponse]) {
-      expect(text).not.toMatch(/Máy chủ|kỹ thuật/);
-      expect(text).toMatch(/hãy quét lại/);
-    }
-  });
-
+describe("S20-3: chữ cho người dùng", () => {
   it("một tên cho số điện thoại tài xế: 'Điện thoại tài xế', không lẫn 'SĐT'", () => {
-    for (const text of [
-      L.field.driverPhone,
-      F.bookDialog.driverPhone,
-      F.driverDialog.driverPhone,
-      H.driverPhone,
-      H.moreOpen,
-    ])
+    for (const text of [L.field.driverPhone, F.bookDialog.driverPhone, F.driverDialog.driverPhone])
       expect(text).not.toMatch(/SĐT/);
-    expect(H.driverPhone).toBe("Điện thoại tài xế");
+    expect(L.field.driverPhone).toBe("Điện thoại tài xế");
   });
 });

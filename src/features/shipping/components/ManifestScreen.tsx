@@ -1,12 +1,17 @@
 "use client";
 
-import { Printer } from "lucide-react";
+import { useState } from "react";
+import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
 
-import { ADMIN_ROUTES, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, LOAD_STATUS, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { shippingErrorMessage } from "@/features/shipping/errors";
+import {
+  useDownloadManifestPdf,
+  useDownloadManifestXlsx,
+} from "@/features/shipping/handover-docs-mutations";
 import { useManifest } from "@/features/shipping/queries";
-import { Alert } from "@/components/shared/Alert";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
@@ -16,10 +21,15 @@ import { ShippingLoadError } from "./ShippingLoadError";
 import { ShippingPermissionGate } from "./ShippingPermissionGate";
 
 const M = UI_LABELS.shipping.manifest;
+const P = UI_LABELS.shipping.pack.manifest;
+const ACTION = "h-(--action-h) rounded-(--action-radius) px-(--action-px)";
 
 function ManifestBody({ id }: { id: string }) {
   const canRead = useCan(SHIPMENT_PERMISSIONS.read);
   const query = useManifest(id, canRead);
+  const pdf = useDownloadManifestPdf();
+  const xlsx = useDownloadManifestXlsx();
+  const [error, setError] = useState<string | null>(null);
   useBreadcrumbLabel(id, query.data?.loadCode);
   const backHref = ADMIN_ROUTES.loads.detail(id);
 
@@ -49,50 +59,71 @@ function ManifestBody({ id }: { id: string }) {
       />
     );
   }
-  const dispatched = manifest.status === "DISPATCHED";
-  const missing = manifest.shipments.reduce(
-    (sum, shipment) => sum + shipment.packages.filter((parcel) => !parcel.loaded).length,
-    0,
-  );
-  // Biên bản để ký chỉ in khi đủ kiện (hoặc đã bàn giao) — tránh hai bên ký tờ lệch với thực tế
-  const draft = !dispatched && (manifest.packageCount === 0 || missing > 0);
+  const code = manifest.loadCode;
+  const download = (kind: "pdf" | "xlsx") => {
+    setError(null);
+    const run = kind === "pdf" ? pdf : xlsx;
+    run.mutate(
+      {
+        loadId: id,
+        fallbackName: kind === "pdf" ? P.pdfFileName(code) : P.xlsxFileName(code),
+      },
+      { onError: (failure) => setError(shippingErrorMessage(failure)) },
+    );
+  };
 
   return (
-    // Giao diện kiểu Vercel (globals.css `.surface-soft`): không tiêu đề hiển thị — breadcrumb đã dẫn
-    // về chuyến; gợi ý + nút in thành một hàng (ẩn khi in).
+    // Giao diện kiểu Vercel (globals.css `.surface-soft`): không tiêu đề hiển thị — breadcrumb đã dẫn về chuyến;
+    // gợi ý + hai nút tải thành một hàng.
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{`${M.title} · ${manifest.loadCode}`}</h1>
-      <div className="print:hidden">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-ink-secondary text-[0.8125rem]">
-            {dispatched ? M.dispatchedHint : M.reconcileHint}
-          </p>
+      <h1 className="sr-only">{`${M.title} · ${code}`}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-ink-secondary text-[0.8125rem]">
+          {manifest.status === LOAD_STATUS.DISPATCHED ? P.hintDispatched : P.hint}
+        </p>
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={draft}
-            title={draft ? M.printBlocked : undefined}
-            onClick={() => window.print()}
-            className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+            disabled={pdf.isPending}
+            onClick={() => download("pdf")}
+            className={ACTION}
           >
-            <Printer className="size-3.5" /> {M.print}
+            {pdf.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}{" "}
+            {P.downloadPdf}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={xlsx.isPending}
+            onClick={() => download("xlsx")}
+            className={ACTION}
+          >
+            {xlsx.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="size-3.5" />
+            )}{" "}
+            {P.exportExcel}
           </Button>
         </div>
-        <div className="mb-4 space-y-2">
-          {draft && (
-            <Alert tone="danger" title={`${M.missingPrefix} ${missing} ${M.packagesUnit}`}>
-              {M.printBlocked}
-            </Alert>
-          )}
-        </div>
       </div>
+      {error && (
+        <p role="alert" className="text-danger mb-3 text-[0.8125rem]">
+          {error}
+        </p>
+      )}
       {query.isError && <RefetchErrorNotice onRetry={() => void query.refetch()} />}
-      <ManifestDocument manifest={manifest} draft={draft} />
+      <ManifestDocument manifest={manifest} />
     </div>
   );
 }
 
-/** Biên bản bàn giao in được (SCRUM-288): đối soát kiện, in để hai bên ký (`window.print`). */
+/** Biên bản bàn giao của một xe: xem trên màn, tải PDF (in để ký) và xuất Excel — cả hai do máy chủ sinh (SPEC 04/12/2026 §5.2–5.3). */
 export function ManifestScreen({ id }: { id: string }) {
   return (
     <ShippingPermissionGate permissions={[SHIPMENT_PERMISSIONS.viewPage]}>

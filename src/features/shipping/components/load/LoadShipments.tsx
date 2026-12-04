@@ -1,34 +1,44 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
-import { forgetScanId } from "@/features/shipping/scan-ids";
+import { useState } from "react";
+
+import { LOAD_STATUS, UI_LABELS } from "@/constants";
+import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { findShipmentByCode } from "@/features/shipping/selectors";
-import { useUnscanPackage } from "@/features/shipping/mutations";
 import { EmptyState } from "@/components/shared/EmptyState";
 
+import { RemoveShipmentDialog } from "./RemoveShipmentDialog";
 import { ShipmentCard } from "./ShipmentCard";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
+import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
 import type { Load } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.load;
 
 interface LoadShipmentsProps {
   load: Load;
-  canUnscan: boolean;
+  actions: readonly AllowedLoadAction[];
   refusal: HandoverRefusal | null;
   onDismissRefusal: () => void;
 }
 
 /**
- * Các lô trên biên bản của xe (docs 09 §4.2 bước 8): kiện của từng lô, gỡ kiện khỏi xe trước bàn giao, và lô nào đang chặn
- * bàn giao. Danh sách lô do kế hoạch xếp xe quyết định nên không thêm / bớt lô tay.
+ * Các lô trên biên bản của xe (docs 09 §4.2 bước 8): kiện của từng lô, phiếu xuất kho của đơn, "Gỡ lô khỏi xe" (xe đã đặt, trước
+ * bàn giao — BR-40) và lô nào đang chặn bàn giao. Danh sách lô do kế hoạch xếp xe quyết định nên không thêm lô tay.
  */
-export function LoadShipments({ load, canUnscan, refusal, onDismissRefusal }: LoadShipmentsProps) {
-  const unscan = useUnscanPackage();
+export function LoadShipments({ load, actions, refusal, onDismissRefusal }: LoadShipmentsProps) {
+  const [removing, setRemoving] = useState<string | null>(null);
+  const canRemove = !!hasLoadAction(actions, "removeShipments");
+  // Phiếu xuất kho chỉ có khi đã có bộ chứng từ của chuyến: xe đã đặt, đang xếp (cũ) hoặc đã bàn giao
+  const showVoucher =
+    load.status === LOAD_STATUS.VEHICLE_BOOKED ||
+    load.status === LOAD_STATUS.LOADING ||
+    load.status === LOAD_STATUS.DISPATCHED;
   // Lô bị chỉ mặt đã rời chuyến (tải lại) → không còn gì để đánh dấu
   const activeRefusal =
     refusal?.shipmentCode && findShipmentByCode(load, refusal.shipmentCode) ? refusal : null;
+  const target = load.shipments.find((shipment) => shipment.shipmentId === removing);
 
   return (
     <section aria-label={L.shipmentsTitle} className="space-y-3">
@@ -39,22 +49,25 @@ export function LoadShipments({ load, canUnscan, refusal, onDismissRefusal }: Lo
       {load.shipments.map((shipment) => (
         <ShipmentCard
           key={shipment.shipmentId}
+          loadId={load.loadId}
+          loadCode={load.code}
           shipment={shipment}
           ridesWithCodes={load.shipments
             .filter((other) => shipment.ridesWithShipmentIds.includes(other.shipmentId))
             .map((other) => other.code)}
           refusal={activeRefusal?.shipmentCode === shipment.code ? activeRefusal : null}
-          canUnscan={canUnscan}
-          unscanning={unscan.isPending}
-          onUnscan={(owner, packageId) => {
-            // Sau khi gỡ, quét lại phải là lần quét MỚI (không dùng lại scanId đang chờ của mã này)
-            const label = owner.packages.find((p) => p.packageId === packageId)?.labelCode;
-            if (label) forgetScanId(load.loadId, label);
-            unscan.mutate({ loadId: load.loadId, packageId });
-          }}
+          showVoucher={showVoucher}
+          onRemove={canRemove ? () => setRemoving(shipment.shipmentId) : undefined}
           onDismissRefusal={onDismissRefusal}
         />
       ))}
+      {target && (
+        <RemoveShipmentDialog
+          load={load}
+          shipment={target}
+          onClose={() => setRemoving(null)}
+        />
+      )}
     </section>
   );
 }

@@ -27,18 +27,13 @@ function SignatureBox({ title, name }: { title: string; name?: string | null }) 
 }
 
 /**
- * Biên bản bàn giao in được (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): kho, hãng, xe, mã vận đơn, từng lô với
- * người nhận / kiện, tổng, và hai ô ký (không thu hộ khi giao — BR-08). Khi in, khung back-office bị ẩn (`print:hidden`
- * ở BackofficeShell) — chỉ còn tài liệu này. Bản thiếu kiện (in bằng Ctrl+P) chỉ là bản đối soát, không có ô ký.
+ * Biên bản bàn giao của xe (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): kho, hãng, xe, mã vận đơn, từng lô với người nhận /
+ * kiện, tổng, và ô ký (không thu hộ khi giao — BR-08). Bản để in là PDF từ máy chủ ("Tải PDF"), không còn `window.print()` và
+ * không còn bản nháp thiếu kiện (SPEC 04/12/2026).
  */
-export function ManifestDocument({ manifest, draft }: { manifest: Manifest; draft: boolean }) {
+export function ManifestDocument({ manifest }: { manifest: Manifest }) {
   return (
-    <article className="border-border-default bg-bg-surface space-y-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] print:border-0 print:p-0">
-      {draft && (
-        <p className="border-danger text-danger hidden rounded-[var(--r-sm)] border p-2 text-center text-[0.8125rem] font-semibold print:block">
-          {M.draftBanner}
-        </p>
-      )}
+    <article className="border-border-default bg-bg-surface space-y-4 rounded-[var(--card-radius)] border p-[var(--card-pad)]">
       <header className="text-center">
         <h2 className="text-ink-primary text-lg font-semibold">{M.docTitle}</h2>
         <p className={`text-ink-secondary text-[0.8125rem] ${MONO}`}>
@@ -46,7 +41,7 @@ export function ManifestDocument({ manifest, draft }: { manifest: Manifest; draf
         </p>
         <ManifestVehicleNote />
       </header>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <InfoItem label={M.warehouse} value={manifest.warehouseName ?? "—"} />
         <InfoItem label={M.warehouseAddress} value={manifest.warehouseAddress ?? "—"} />
         <InfoItem
@@ -76,7 +71,7 @@ export function ManifestDocument({ manifest, draft }: { manifest: Manifest; draf
         />
         <ManifestVehicleInfo manifest={manifest} />
       </div>
-      <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border print:overflow-visible">
+      <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{`${M.shipment} ${manifest.loadCode}`}</caption>
           <thead className="bg-bg-subtle text-ink-secondary">
@@ -92,9 +87,6 @@ export function ManifestDocument({ manifest, draft }: { manifest: Manifest; draf
               </th>
               <th scope="col" className={cn(TH, "text-right")}>
                 {M.weight}
-              </th>
-              <th scope="col" className={cn(TH, "text-right")}>
-                {M.loaded}
               </th>
             </tr>
           </thead>
@@ -125,7 +117,7 @@ export function ManifestDocument({ manifest, draft }: { manifest: Manifest; draf
             {M.signatureRef} <span className={MONO}>{manifest.signatureRef}</span>
           </p>
         )}
-        <div className={cn("grid grid-cols-2 gap-4 pt-2", draft && "print:hidden")}>
+        <div className="grid grid-cols-2 gap-4 pt-2">
           <SignatureBox title={M.warehouseSign} name={manifest.dispatchedByName} />
           <SignatureBox title={M.carrierSign} name={manifest.carrierRepresentative} />
         </div>

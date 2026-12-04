@@ -179,6 +179,10 @@ export const SCAN_LIMITS = {
  */
 export const SHIPPING_LIMITS = {
   scanCodeMax: 48,
+  /** "Thử quét" (BE `scan-preview`): 400 khi trống hoặc quá 64 ký tự. */
+  scanPreviewCodeMax: 64,
+  /** "Gỡ lô khỏi xe" (BE `ShipmentRemovalRequest.shipmentIds`): tối đa 50 lô một lần. */
+  removalMaxShipments: 50,
   carrierRepresentativeMax: 120,
   vehiclePlateMax: 20,
   driverNameMax: 120,
