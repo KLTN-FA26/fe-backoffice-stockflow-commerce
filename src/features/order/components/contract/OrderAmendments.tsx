@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
 import { SupplementQuoteAction } from "@/components/backoffice/SupplementQuoteAction";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { contractErrorMessage } from "../../sales-contract-mutations";
 
@@ -38,10 +39,12 @@ export function OrderAmendments({
   const money = (value: number | null) =>
     value == null ? "—" : formatMoney(value, order.currency);
   return (
-    <section aria-label={L.amendmentsTitle} className="space-y-2">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-ink-primary text-sm font-semibold">{L.amendmentsTitle}</h3>
-        {amendable && (
+    <DetailPanel
+      title={L.amendmentsTitle}
+      count={amendment.amendments.length || undefined}
+      flush
+      actions={
+        amendable && (
           <SupplementQuoteAction
             openSupplement={amendment.supplement}
             baseQuoteId={sourceQuoteId}
@@ -49,12 +52,16 @@ export function OrderAmendments({
             refusal={supplementRefusal({ orderStatus: order.status, contractStatus })}
             errorMessage={(error) => contractErrorMessage(error)}
           />
-        )}
-      </div>
-      {amendment.amendments.length > 0 && (
-        <ul className="text-ink-secondary space-y-1 text-xs">
+        )
+      }
+    >
+      {amendment.amendments.length > 0 ? (
+        <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
           {amendment.amendments.map((item) => (
-            <li key={item.supplementQuoteId} className="flex flex-wrap justify-between gap-2">
+            <li
+              key={item.supplementQuoteId}
+              className="text-ink-secondary flex items-center justify-between gap-4 px-4 py-2.5"
+            >
               <Link
                 href={ADMIN_ROUTES.quotes.detail(item.supplementQuoteId)}
                 className={`text-accent-text hover:underline ${MONO}`}
@@ -74,7 +81,9 @@ export function OrderAmendments({
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="text-ink-tertiary px-4 py-2.5 text-[0.8125rem]">{L.amendmentsNone}</p>
       )}
-    </section>
+    </DetailPanel>
   );
 }

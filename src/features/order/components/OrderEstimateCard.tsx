@@ -34,7 +34,7 @@ export function OrderEstimateCard({ order, estimateSlot }: OrderEstimateCardProp
   return (
     <section
       aria-label={ORDER_ESTIMATE_CARD_LABELS.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] empty:hidden"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow) empty:hidden"
     >
       {estimate}
     </section>

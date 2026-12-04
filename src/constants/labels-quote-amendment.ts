@@ -110,6 +110,7 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   editorHint:
     "Mọi dòng của đơn đều ở đây: đổi số thùng hoặc giá để đổi dòng, bỏ dòng (giữ lại được), hoặc thêm SKU mới của dự án.",
   amendmentsTitle: "Báo giá bổ sung đã áp vào đơn",
+  amendmentsNone: "Chưa có báo giá bổ sung.",
   amendmentRow: (number: string, revision: number | null) =>
     revision == null ? number : `${number} · hợp đồng bản ${revision}`,
   refusals: {

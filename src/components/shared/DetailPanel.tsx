@@ -85,22 +85,53 @@ export function FactGrid({ columns = 4, children }: { columns?: 2 | 3 | 4; child
   return <dl className={cn("grid grid-cols-1 gap-x-8 gap-y-4", cols)}>{children}</dl>;
 }
 
+/**
+ * Nhóm thông số có tiêu đề nhỏ trong một panel ("Điều khoản", "Người ký"…): cùng lưới `FactGrid` nên các nhóm thẳng cột
+ * với nhau; nhóm sau cách nhóm trước một vạch mảnh.
+ */
+export function FactGroup({
+  title,
+  columns = 4,
+  children,
+}: {
+  title: string;
+  columns?: 2 | 3 | 4;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="space-y-3 border-t border-(--table-line) pt-4 first:border-t-0 first:pt-0"
+    >
+      <h3 className="text-ink-secondary text-xs font-semibold">{title}</h3>
+      <FactGrid columns={columns}>{children}</FactGrid>
+    </section>
+  );
+}
+
 export function Fact({
   label,
   mono = false,
+  strong = false,
+  wide = false,
   children,
 }: {
   label: string;
   mono?: boolean;
+  /** Giá trị nổi bật (tổng tiền): chữ lớn hơn một bậc, đậm. */
+  strong?: boolean;
+  /** Ô trải hết hàng của lưới (đoạn chữ dài: thoả thuận riêng, địa chỉ). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className={cn("min-w-0 space-y-1", wide && "col-span-full")}>
       <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
       <dd
         className={cn(
           "text-ink-primary text-sm font-medium break-words",
-          mono && "font-[family-name:var(--font-mono)] font-normal",
+          mono && "font-[family-name:var(--font-mono)] font-normal tabular-nums",
+          strong && "text-base font-semibold",
         )}
       >
         {children}

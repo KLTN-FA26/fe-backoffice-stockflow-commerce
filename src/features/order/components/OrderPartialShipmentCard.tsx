@@ -42,9 +42,9 @@ export function OrderPartialShipmentCard({ order, can }: OrderPartialShipmentCar
   return (
     <section
       aria-label={L.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-2 text-[0.9375rem] font-semibold">{L.title}</h2>
+      <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
       <p className="text-ink-primary text-[0.8125rem] font-medium">
         {control.allowed ? L.stateOn : L.stateOff}
       </p>

@@ -41,9 +41,9 @@ export function CancellationRequestCard({ order, can }: CancellationRequestCardP
     return (
       <section
         aria-label={L.title}
-        className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+        className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
       >
-        <h2 className="text-ink-primary mb-2 text-[0.9375rem] font-semibold">{L.title}</h2>
+        <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
         <p className="text-ink-tertiary text-xs">{L.failed}</p>
       </section>
     );
@@ -56,9 +56,9 @@ export function CancellationRequestCard({ order, can }: CancellationRequestCardP
       // Đích của `ADMIN_ROUTES.orders.cancellationRequest` (hàng đợi yêu cầu huỷ mở dòng → thẻ này)
       id="cancellation-request"
       aria-label={L.title}
-      className="border-border-default bg-bg-surface scroll-mt-4 rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface scroll-mt-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-3 text-[0.9375rem] font-semibold">{L.title}</h2>
+      <h2 className="text-ink-primary mb-3 text-sm font-semibold">{L.title}</h2>
       <ul className="divide-border-default divide-y">
         {requests.map((request) => (
           <li key={request.requestId} className="space-y-2 py-3 first:pt-0 last:pb-0">

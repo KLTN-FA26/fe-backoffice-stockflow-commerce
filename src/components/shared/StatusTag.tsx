@@ -6,6 +6,7 @@ const TONE = {
   neutral: "border-border-default bg-bg-muted text-ink-secondary",
   warning: "border-warning/30 bg-warning/10 text-warning-ink",
   positive: "border-positive/30 bg-positive/10 text-positive-ink",
+  danger: "border-danger/30 bg-danger/10 text-danger",
 } as const;
 
 /**
