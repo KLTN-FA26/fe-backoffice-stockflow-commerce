@@ -8,6 +8,8 @@ import type {
   beCartonPaymentDueSchema,
   beCartonSchema,
   beCartonShipmentSchema,
+  bePrintSetSchema,
+  beScanPreviewSchema,
 } from "./carton-check-schemas";
 
 /* ── DTO trên wire ───────────────────────────────────────────────────── */
@@ -17,6 +19,10 @@ export type CartonCheckSessionDto = z.infer<typeof beCartonCheckSessionSchema>;
 export type CartonCheckLine = z.infer<typeof beCartonCheckLineSchema>;
 export type CartonShipment = z.infer<typeof beCartonShipmentSchema>;
 export type CartonPaymentDue = z.infer<typeof beCartonPaymentDueSchema>;
+/** Lần in bộ mẫu in gần nhất của phiên (BE `CartonCheckSessionResponse.PrintSet`). */
+export type CartonPrintSet = z.infer<typeof bePrintSetSchema>;
+/** Kết quả "Thử quét" (BE `ScanPreviewResponse`) — chỉ đọc, không ghi gì. */
+export type ScanPreview = z.infer<typeof beScanPreviewSchema>;
 
 /* ── Model FE: trạng thái đổi 1-1 sang tên hiển thị nguyên văn docs, giá trị lạ → "Unknown" ── */
 
@@ -50,20 +56,10 @@ export interface CartonCheckQueueParams {
   [key: string]: unknown;
 }
 
-export interface CartonScanInput {
+export interface ScanPreviewInput {
   taskId: string;
-  /** LPN như máy quét đọc — BE nhận mọi kiểu chữ hoa / thường. */
-  lpn: string;
-}
-
-export interface CartonLabelScanInput {
-  taskId: string;
-  /** LPN của thùng vừa quét ở ô trên. */
-  lpn: string;
-  /** Mã trên nhãn vận chuyển (`…-C<n>-V<v>`) quét ở ô dưới. */
-  labelCode: string;
-  /** `Idempotency-Key` — gửi lại đúng nội dung sau lỗi mạng không ghi hai lần. */
-  idempotencyKey?: string;
+  /** LPN hoặc mã nhãn vận chuyển như máy quét đọc (1–64 ký tự). */
+  code: string;
 }
 
 export interface CartonSelectionInput {
@@ -96,7 +92,7 @@ export interface CompleteCartonCheckInput {
   note?: string;
 }
 
-/** File PDF nhãn giao hàng BE trả về. */
+/** File PDF BE trả về (nhãn giao hàng, bộ mẫu in). */
 export interface ShippingLabelsPdf {
   blob: Blob;
   fileName: string;

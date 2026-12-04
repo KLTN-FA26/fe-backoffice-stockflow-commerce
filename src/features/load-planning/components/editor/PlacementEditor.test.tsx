@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOAD_PLAN_ERROR_MESSAGES as ERRORS, PLACEMENT_RULE_LABELS, UI_LABELS } from "@/constants";
+import { PLACEMENT_RULE_LABELS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { LAYOUT_PICKUP_KIT } from "../../__fixtures__/layouts";
@@ -413,7 +413,7 @@ describe("trình soạn xếp tay — lỗi khi lưu", () => {
     await user.click(stoolButtons()[0]);
     await user.click(screen.getByRole("button", { name: E.selection.nudge.toDoor }));
     await user.click(screen.getByRole("button", { name: E.save.save }));
-    expect(await screen.findByText(ERRORS.generic)).toBeInTheDocument();
+    expect(await screen.findByText(E.save.error)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: E.save.save })).toBeEnabled();
   });
 });

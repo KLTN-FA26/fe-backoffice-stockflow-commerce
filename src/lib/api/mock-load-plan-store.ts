@@ -311,6 +311,24 @@ function seedPlans(shipments: MockShipment[]): MockPlan[] {
   ];
 }
 
+/** Kết quả tính xếp xe chưa lưu (XEP-THU, BE `load_plan_preview`): bản sao kế hoạch sau khi tính, chưa áp vào kế hoạch thật. */
+export interface MockPreview {
+  previewId: string;
+  loadPlanId: string;
+  kind: "PLAN" | "PLAN_WITH_INPUTS" | "VEHICLE";
+  vehicleSeq: number | null;
+  baseVersion: number;
+  expiresAt: string;
+  result: MockPlan;
+}
+
+let previews: Map<string, MockPreview> | null = null;
+
+export function getMockPreviews(): Map<string, MockPreview> {
+  previews ??= new Map();
+  return previews;
+}
+
 let shipments: MockShipment[] | null = null;
 let plans: Map<string, MockPlan> | null = null;
 let planSerial = 4;
@@ -328,6 +346,7 @@ export function getMockPlans(): Map<string, MockPlan> {
 export function resetLoadPlanMockStore(): void {
   shipments = null;
   plans = null;
+  previews = null;
   planSerial = 4;
 }
 

@@ -41,7 +41,7 @@ export const LOAD_PLANNING_LABELS = {
     unplaced: "Chưa xếp",
   },
   itemTable: {
-    title: "Số kiện đã xếp theo xe",
+    title: "Số kiện theo xe",
     item: "Kiện",
     loaded: "Đã xếp",
     total: "Tổng",

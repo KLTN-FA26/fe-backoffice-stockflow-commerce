@@ -12,9 +12,12 @@ import { toast } from "@/components/shared/Toast";
 
 import { createLoadPlan, setLoadPlanInputs } from "./api";
 import {
+  acceptPreview,
   cancelPlanControlled,
+  discardPreview,
   dropVehicleFromPlan,
-  recalculateVehicle,
+  previewPlan,
+  previewVehicle,
   removeShipmentFromPlan,
   runPlanStep,
   savePlacements,
@@ -45,8 +48,9 @@ export const useCreateLoadPlan = withStaleRefetch(
   isStaleLoadPlanError,
 );
 
+/** Không toast thành công: hộp thoại đổi đầu vào còn phải tính lại xe rồi mới báo một lần ("Đã tính xếp xe"). */
 export const useSetLoadPlanInputs = withStaleRefetch(
-  createMutation(setLoadPlanInputs, { ...base, successMessage: T.inputsSaved }),
+  createMutation(setLoadPlanInputs, base),
   ROOT,
   isStaleLoadPlanError,
 );
@@ -96,11 +100,35 @@ export const useRemoveShipmentFromPlan = withStaleRefetch(
   isStaleLoadPlanError,
 );
 
-export const useRecalculateVehicle = withStaleRefetch(
-  createMutation(recalculateVehicle, { ...base, successMessage: T.vehicleRecalculated }),
+/**
+ * Tính xếp xe cả kế hoạch / một xe mà CHƯA lưu (XEP-THU): không tải lại gì, không toast (kết quả hiện ở khung "Kết quả chưa
+ * lưu"); lỗi hiện ở nơi gọi. 409 dữ liệu cũ vẫn tải lại kế hoạch để lần tính sau gửi đúng `expectedVersion`.
+ */
+export const usePreviewPlan = withStaleRefetch(
+  createMutation(previewPlan, { showErrorToast: false }),
   ROOT,
   isStaleLoadPlanError,
 );
+
+export const usePreviewVehicle = withStaleRefetch(
+  createMutation(previewVehicle, { showErrorToast: false }),
+  ROOT,
+  isStaleLoadPlanError,
+);
+
+/** "Lưu kết quả này": tải lại kế hoạch + bố cục + đối chiếu; thông báo theo loại kết quả. Lỗi hiện ở khung kết quả. */
+export const useAcceptPreview = withStaleRefetch(
+  createMutation(acceptPreview, {
+    ...base,
+    onSuccess: (_plan, input) =>
+      toast.success(input.kind === "VEHICLE" ? T.vehiclePreviewSaved : T.previewSaved),
+  }),
+  ROOT,
+  isStaleLoadPlanError,
+);
+
+/** "Bỏ, giữ bản cũ": im lặng, kết quả không còn cũng không sao (BE 204). */
+export const useDiscardPreview = createMutation(discardPreview, { showErrorToast: false });
 
 /**
  * Lưu bố cục xếp tay. Không toast lỗi: 422 (vi phạm theo kiện) và 409 (đổi từ nơi khác) do trình soạn tự hiện để giữ

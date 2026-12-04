@@ -16,6 +16,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { productChangeGate, useProduct, useVariants } from "@/features/product";
+import { Notice } from "@/components/shared/Notice";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
@@ -79,6 +80,15 @@ export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         pendingAction={status.pendingAction}
         onAction={(action) => void status.run(action)}
       />
+      {/* Xuất bản và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04): đã xuất bản mà
+          không quy cách Đang dùng nào được đánh dấu thì sàn không hiện gì (13 BR-19) — nhắc, không chặn. */}
+      {product.status === PRODUCT_STATUS.PUBLISHED &&
+        variantsQuery.isSuccess &&
+        !variants.some((v) => v.status === "ACTIVE" && v.publishedAt) && (
+          <Notice tone="warning" className="mb-4">
+            {UI_LABELS.product.actionCard.noVariantOnStorefront}
+          </Notice>
+        )}
       {/* BE `ProductResponse.possibleDuplicates` (GET một sản phẩm) — cảnh báo, không chặn (docs 01 BR-16) */}
       <ProductDuplicateList matches={product.possibleDuplicates ?? []} />
       <ProductOverviewPanel

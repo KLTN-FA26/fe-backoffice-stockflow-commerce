@@ -4,8 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PICK_LINE_LABELS } from "@/constants";
 
-import { LPN_1, PICK_LINE_2, apiPickLines } from "../../__fixtures__/pick-lines";
-import { TASK_PATH, renderPickingDetail, routeOf } from "../../__fixtures__/picking-detail";
+import { LPN_1, PICK_LINE_2, PICK_LINE_3, apiPickLines } from "../../__fixtures__/pick-lines";
+import {
+  TASK_PATH,
+  WALK_ALL,
+  openStop,
+  renderPickingDetail,
+  routeOf,
+  scanWalkLpn,
+} from "../../__fixtures__/picking-detail";
 import { IDENTITIES } from "../../__fixtures__/render";
 import { apiTask, apiTaskLines } from "../../__fixtures__/task";
 
@@ -18,6 +25,11 @@ const ROUTE_PATH = `${TASK_PATH}/route`;
 const picking = () => apiTask({ pickStatus: "PICKING" });
 const routeList = async () =>
   (await screen.findByRole("heading", { name: R.title })).closest("section") as HTMLElement;
+/** Nút điểm dừng trong danh sách lộ trình (chờ tải xong) — khối còn nút "Chọn lại thùng". */
+const stopButtons = async (section: HTMLElement) => {
+  await within(section).findByRole("button", { name: new RegExp(`^${R.stop(1)} — `) });
+  return within(section).getAllByRole("button", { name: /^Điểm dừng \d+ — / });
+};
 const routeCalls = (get: { mock: { calls: unknown[][] } }) =>
   get.mock.calls.filter(([url]) => url === ROUTE_PATH).length;
 
@@ -27,7 +39,7 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     const lines = apiPickLines().map((l) =>
       l.lineId === PICK_LINE_2 ? { ...l, locationCode: "HN-A01-01-01-A" } : l,
     );
-    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { lines });
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { lines, searchParams: WALK_ALL });
     const section = await routeList();
     const first = await within(section).findByRole("button", {
       name: `${R.stop(1)} — HN-A01-01-01-A`,
@@ -44,50 +56,80 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
       const stops = routeOf(apiPickLines());
       return stops.map((s, i) => (i === stops.length - 1 ? { ...s, x: null, y: null } : s));
     };
-    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route });
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route, searchParams: WALK_ALL });
     const section = await routeList();
-    const buttons = await within(section).findAllByRole("button");
+    const buttons = await stopButtons(section);
     expect(buttons.at(-1)).toHaveTextContent(R.noMap);
     expect(buttons[0]).not.toHaveTextContent(R.noMap);
   });
 
   it("điểm cùng điểm đứng với điểm trước (gộp chấm trên bản đồ) vẫn không bị ghi 'Chưa có trên bản đồ'", async () => {
     const route = () => routeOf(apiPickLines()).map((s) => ({ ...s, x: 3, y: 1 }));
-    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route });
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route, searchParams: WALK_ALL });
     const section = await routeList();
-    const buttons = await within(section).findAllByRole("button");
+    const buttons = await stopButtons(section);
     expect(buttons.length).toBeGreaterThan(1);
     for (const button of buttons) expect(button).not.toHaveTextContent(R.noMap);
   });
 
-  it("danh sách rỗng → 'Không còn điểm dừng', không báo lỗi", async () => {
-    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { route: () => [] });
+  it("lượt hết điểm dừng → 'Lượt này đã lấy xong' + Chọn lượt tiếp về bảng chọn thùng, không báo lỗi", async () => {
+    const user = userEvent.setup();
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), {
+      route: () => [],
+      searchParams: WALK_ALL,
+    });
     const section = await routeList();
-    expect(await within(section).findByText(R.empty)).toBeInTheDocument();
+    expect(await within(section).findByText(R.walkDone)).toBeInTheDocument();
     expect(within(section).queryByText(R.loadError)).toBeNull();
+    await user.click(within(section).getByRole("button", { name: R.nextWalk }));
+    expect(
+      await screen.findByRole("button", { name: PICK_LINE_LABELS.startPick(0) }),
+    ).toBeInTheDocument();
   });
 
-  it("bấm một điểm dừng → làm nổi các dòng của nó trong bảng dòng", async () => {
+  it("bấm một điểm dừng → mở hộp quét của thùng ở bin đó", async () => {
     const user = userEvent.setup();
-    renderPickingDetail(IDENTITIES.warehouseStaff, picking());
-    const section = await routeList();
-    await user.click(
-      await within(section).findByRole("button", { name: `${R.stop(2)} — HN-A01-01-02-A` }),
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), { searchParams: WALK_ALL });
+    const dialog = await openStop(user, "HN-A01-01-02-A");
+    expect(within(dialog).getByText(PICK_LINE_LABELS.confirmTitle(2))).toBeInTheDocument();
+  });
+
+  it("lượt chọn thùng (URL `walk`) → GET route gửi lineIds của các thùng đã chọn (BE #579)", async () => {
+    let params: unknown;
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), {
+      searchParams: `?walk=${PICK_LINE_2},${PICK_LINE_3}`,
+      route: (sent) => {
+        params = sent;
+        return routeOf(apiPickLines());
+      },
+    });
+    await routeList();
+    await waitFor(() =>
+      expect(params).toEqual({ lineIds: `${PICK_LINE_2},${PICK_LINE_3}`, cartons: undefined }),
     );
-    const table = screen.getByRole("table", { name: PICK_LINE_LABELS.sectionTitle });
-    const flagged = within(table)
-      .getAllByRole("row")
-      .filter((row) => row.dataset.highlighted === "true");
-    expect(flagged.map((row) => row.id)).toEqual([`pick-line-${PICK_LINE_2}`]);
+  });
+
+  it("lượt n thùng gần nhất (URL `cartons`) → GET route gửi cartons, không lineIds", async () => {
+    let params: unknown;
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), {
+      searchParams: "?cartons=2",
+      route: (sent) => {
+        params = sent;
+        return routeOf(apiPickLines());
+      },
+    });
+    await routeList();
+    await waitFor(() => expect(params).toEqual({ lineIds: undefined, cartons: 2 }));
   });
 
   it("sau khi xác nhận một dòng, lộ trình được gọi lại (tính lại từ chỗ đang đứng)", async () => {
     const user = userEvent.setup();
-    const { get } = renderPickingDetail(IDENTITIES.warehouseStaff, picking());
+    const { get } = renderPickingDetail(IDENTITIES.warehouseStaff, picking(), {
+      searchParams: WALK_ALL,
+    });
     await routeList();
     await waitFor(() => expect(routeCalls(get)).toBe(1));
-    await user.type(screen.getByLabelText(PICK_LINE_LABELS.scanLocation), "HN-A01-01-01-A{Enter}");
-    await user.type(await screen.findByLabelText(PICK_LINE_LABELS.scanLpn), `${LPN_1}{Enter}`);
+    await scanWalkLpn(user, LPN_1);
     await waitFor(() => expect(routeCalls(get)).toBeGreaterThan(1));
     // Dòng 1 đã lấy → điểm dừng của nó rời lộ trình
     const section = await routeList();

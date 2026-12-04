@@ -12,6 +12,7 @@ import {
   formatAdjustmentDelta,
   inventoryPageRange,
   movementTypeLabel,
+  movementsWithStatus,
 } from "./selectors";
 
 describe("inventory pagination metadata", () => {
@@ -65,5 +66,18 @@ describe("movement type label", () => {
     ])("reads %s of a %s-unit carton as %s", (direction, nominalQty, text) => {
       expect(formatAdjustmentDelta({ direction, nominalQty })).toBe(text);
     });
+  });
+});
+
+describe("movementsWithStatus — lọc trạng thái trên trang đang xem", () => {
+  const rows = [
+    { id: 1, status: "AVAILABLE", toStatus: null },
+    { id: 2, status: "QUARANTINE", toStatus: "AVAILABLE" },
+    { id: 3, status: null, toStatus: "DAMAGED" },
+  ];
+  it("keeps a line whose status before or after matches; null keeps every line", () => {
+    expect(movementsWithStatus(rows, "AVAILABLE").map((r) => r.id)).toEqual([1, 2]);
+    expect(movementsWithStatus(rows, "DAMAGED").map((r) => r.id)).toEqual([3]);
+    expect(movementsWithStatus(rows, null)).toHaveLength(3);
   });
 });

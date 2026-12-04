@@ -492,9 +492,16 @@ export const RETURN_RECEIPT_LABELS = {
     shipmentPlaceholder: "Chọn lô giao đã hoàn về",
     warehouse: "Kho nhận (kho xuất của đơn)",
     warehousePlaceholder: "Chọn kho",
+    // Lô giao RTO (03/12/2026): kho là kho đã xuất lô đó — hệ thống tự điền, không chọn
+    shipmentWarehouse: "Kho nhận (kho đã xuất lô giao)",
+    shipmentWarehousePending: "Chọn lô giao để biết kho đã xuất",
+    shipmentWarehouseUnnamed: "Kho đã xuất lô giao",
     area: "Khu cách ly",
     areaPlaceholder: "Chọn khu QUARANTINE",
     noArea: "Kho chưa có khu cách ly dùng được.",
+    // WF-05 giao lại (chốt 2026-12-02): hàng hãng hoàn về không do lỗi hãng không vào khu cách ly
+    dispatchOrigin:
+      "Hàng hoàn không do lỗi hãng: từng thùng về đúng khu xuất hàng nó đã xuất, chờ giao lại — không cất lên kệ. Thùng hư thì chọn đưa vào khu cách ly ngay trên phiếu. Đơn vẫn tạm giữ chờ Sale quyết định.",
     note: "Ghi chú",
     submit: "Lập phiếu",
     noSource: "Chưa có yêu cầu / lô giao nào chờ nhập.",
@@ -509,6 +516,8 @@ export const RETURN_RECEIPT_LABELS = {
     source: "Nguồn",
     order: "Đơn hàng",
     quarantine: "Khu cách ly",
+    returnLocation: "Hàng về",
+    dispatchOrigin: "Khu xuất hàng ban đầu của từng thùng",
     note: "Ghi chú",
     receivedAt: "Lập lúc",
     confirmedAt: "Xác nhận lúc",
@@ -537,6 +546,12 @@ export const RETURN_RECEIPT_LABELS = {
     lot: "Lô",
     quantity: "SL",
     conditionColumn: "Tình trạng",
+    // WF-05 (chốt 03/12/2026): thùng nguyên về khu xuất chờ giao lại; thùng hư kho chọn đưa vào khu cách ly
+    destinationColumn: "Nhập vào",
+    toDispatch: "Khu xuất (chờ giao lại)",
+    toQuarantine: (code: string) => `Cách ly · ${code}`,
+    destinationAria: (lpn: string) => `Nơi nhập thùng ${lpn}`,
+    noQuarantineArea: "Kho chưa có khu cách ly dùng được.",
     scannedState: "Đã quét",
     notScanned: "Chưa quét",
     remove: "Gỡ",
@@ -590,5 +605,6 @@ export const RETURN_RECEIPT_LABELS = {
     cancelled: "Đã huỷ phiếu",
     looseRecorded: "Đã ghi nhận hàng lẻ",
     looseRemoved: "Đã gỡ hàng lẻ",
+    destinationChanged: "Đã đổi nơi nhập thùng",
   },
 } as const;

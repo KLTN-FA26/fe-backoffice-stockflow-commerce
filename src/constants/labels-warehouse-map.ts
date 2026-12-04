@@ -224,9 +224,12 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     origin: (code: string | null) => (code ? `Vừa cất — ${code}` : "Vừa cất"),
     legendOrigin: "Vừa cất",
     // docs 05 §4.5 ⚠️ C46: thứ tự vẫn theo khoảng cách Manhattan (BR-17); đường đi BE ước lượng từ bản đồ (BE #410)
-    note: "Thứ tự điểm dừng tính theo khoảng cách thẳng; đường vẽ vòng qua kệ, tường và cửa đóng theo bản đồ — chỉ là ước lượng, chặng không tìm được lối thì nối thẳng. Đi theo lối thực tế.",
     noRead: "Cần quyền xem bản đồ kho (warehouse-locations:READ) để thấy lộ trình trên bản đồ.",
     loadFailed: "Không tải được bản đồ kho — xem lộ trình theo danh sách điểm dừng.",
+    shelfTitle: (code: string) => `Kệ ${code}`,
+    shelfCount: (count: number) => (count > 0 ? `${count} bin cần tới` : "Không có bin cần tới"),
+    shelfHint: "Bấm một kệ trên bản đồ để xem bin cần tới ở kệ đó.",
+    binTarget: (code: string, sequence: number) => `Điểm ${sequence} — ${code}: mở quét`,
   },
   /** Chọn vị trí trên mặt bằng 2D — vd vị trí đích của lệnh chuyển thùng (docs 11 §4.1 bước 1–2). */
   pick: {
@@ -234,7 +237,6 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     legendMarked: "Vị trí hiện tại của thùng",
     legendPicked: "Vị trí đích đã chọn",
     legendSuggested: "Bin gợi ý (đậm nhất = hạng nhất)",
-    hint: "Bấm một khu để chọn làm đích; bấm một kệ để chọn bin của kệ đó.",
     shelfBins: (code: string) => `Bin của kệ ${code}`,
     bin: (code: string, marked: boolean, pickable: boolean, rank: number | null = null) =>
       `${code}${marked ? " — đang chứa thùng" : ""}${rank === null ? "" : ` — gợi ý #${rank}`}${pickable ? "" : " — không chọn được"}`,
@@ -243,7 +245,6 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     notPickable: (code: string) => `${code} không chọn được làm đích.`,
     noRead: "Cần quyền xem bản đồ kho (warehouse-locations:READ) để chọn vị trí trên bản đồ.",
     loadFailed: "Không tải được bản đồ kho — nhập hoặc quét mã vị trí.",
-    note: "Bản đồ chỉ để định hướng; tồn thật theo sổ thùng.",
   },
   panel: {
     title: "Chi tiết",
@@ -272,6 +273,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     size: "Kích thước",
     position: "Vị trí",
     noLevels: "Kệ chưa có tầng.",
+    routeTarget: (code: string) => `${code} — ô kệ cần cất trong chuyến`,
     noBins: "Chưa có bin",
     locationCode: "Mã vị trí",
     usable: "Dùng được",

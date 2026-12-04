@@ -49,12 +49,9 @@ export const useReturnReceipt = createDetailQuery<ReturnReceipt>(
   getReturnReceipt,
 );
 
-/** Các yêu cầu trả hàng của một đơn (thẻ trên màn đơn) — mới nhất trước. */
+/** Các yêu cầu trả hàng của một đơn (thẻ trên màn đơn) — thứ tự mặc định của BE (mới cập nhật trước), FE không gửi sort. */
 export const useOrderReturns = (orderId: string | null | undefined, enabled = true) =>
-  useReturns(
-    { orderId: orderId ?? "", page: 0, size: 50, sort: "requestedAt,desc" },
-    { enabled: enabled && !!orderId },
-  );
+  useReturns({ orderId: orderId ?? "", page: 0, size: 50 }, { enabled: enabled && !!orderId });
 
 /**
  * Yêu cầu có thể nhận phiếu nhập hàng hoàn — nguồn chọn khi lập phiếu (WF-05 Q-11, BE-13: cả hàng về muộn). Tải mọi

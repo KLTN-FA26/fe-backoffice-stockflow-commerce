@@ -13,25 +13,23 @@ import type { PlanDetail, PlanStepKind } from "@/features/load-planning/plan-typ
 
 const D = UI_LABELS.loadPlan.dialog;
 
+/** Bước có hộp xác nhận: "tính xếp xe" không còn hộp (chưa có xe → tính ngay, đã có xe → kết quả chưa lưu). */
+type PlanDialogStepKind = Exclude<PlanStepKind, "calculate">;
+
 const COPY = {
-  calculate: {
-    title: D.calculate.title,
-    description: D.calculate.description,
-    confirm: D.calculate.confirm,
-  },
   acknowledge: {
     title: D.acknowledge.title,
     description: D.acknowledge.description,
     confirm: D.acknowledge.confirm,
   },
-  confirm: {
-    title: D.confirm.title,
-    description: D.confirm.description,
-    confirm: D.confirm.confirm,
-  },
+  // Câu mô tả của bước chốt phụ thuộc kế hoạch (số chuyến xe, kiện chưa xếp) nên dựng ở dưới
+  confirm: { title: D.confirm.title, description: "", confirm: D.confirm.confirm },
   reopen: { title: D.reopen.title, description: D.reopen.description, confirm: D.reopen.confirm },
   cancel: { title: D.cancel.title, description: D.cancel.description, confirm: D.cancel.confirm },
-} as const satisfies Record<PlanStepKind, { title: string; description: string; confirm: string }>;
+} as const satisfies Record<
+  PlanDialogStepKind,
+  { title: string; description: string; confirm: string }
+>;
 
 /**
  * Hộp thoại xác nhận một bước đổi trạng thái (tính, để lại kiện chưa xếp, chốt, mở lại, huỷ) ngay trong trang — mở lại
@@ -44,13 +42,20 @@ export function PlanStepDialog({
   onClose,
 }: {
   plan: PlanDetail;
-  kind: PlanStepKind;
+  kind: PlanDialogStepKind;
   onClose: () => void;
 }) {
   const step = usePlanStep();
   const current = useLoadPlan(plan.loadPlanId).data ?? plan;
   const [error, setError] = useState<string | null>(null);
   const copy = COPY[kind];
+  // Chốt: "Tạo n chuyến xe chờ đặt xe." — dòng "k kiện chưa xếp sẽ về khu chờ xuất" chỉ khi còn kiện chưa xếp
+  const description =
+    kind === "confirm" ? D.confirm.description(current.vehicles.length) : copy.description;
+  const unplacedNote =
+    kind === "confirm" && current.unplacedCount > 0
+      ? D.confirm.unplacedNote(current.unplacedCount)
+      : null;
   const needsReason = kind === "reopen" || kind === "cancel";
   const finish = {
     onSuccess: onClose,
@@ -77,7 +82,7 @@ export function PlanStepDialog({
       open
       onOpenChange={(open) => !open && !step.isPending && onClose()}
       title={`${copy.title} ${current.code}`}
-      description={copy.description}
+      description={description}
       confirmLabel={copy.confirm}
       cancelLabel={D.keepOpen}
       variant={kind === "cancel" ? "danger" : "default"}
@@ -88,6 +93,8 @@ export function PlanStepDialog({
       closeOnConfirm={false}
       error={error}
       onConfirm={submit}
-    />
+    >
+      {unplacedNote && <p className="text-ink-secondary text-[0.875rem]">{unplacedNote}</p>}
+    </ConfirmDialog>
   );
 }

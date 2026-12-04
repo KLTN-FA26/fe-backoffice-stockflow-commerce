@@ -398,8 +398,11 @@ export const FEE_BEARER_LABELS = {
   all: "Tất cả",
 } as const;
 
-/** Đơn đã có thùng lên xe: ẩn nút huỷ / đổi địa chỉ, hiện đúng một dòng này (BE 409 ORDER_ALREADY_LOADING). */
-export const ORDER_LOADING_STARTED_NOTICE = "Đơn đã lên xe, không huỷ hay đổi địa chỉ được";
+/**
+ * Xe đầu tiên chở hàng của đơn đã bàn giao (SPEC 04/12/2026, LC-HUY / LC-SAUXEP): ẩn nút huỷ / đổi địa chỉ, hiện đúng một dòng
+ * này (BE 409 ORDER_ALREADY_LOADING).
+ */
+export const ORDER_LOADING_STARTED_NOTICE = "Đơn đã bàn giao, không huỷ hay đổi địa chỉ được";
 
 /* ── Nhãn UI thao tác trạng thái ─────────────────────────────────────── */
 

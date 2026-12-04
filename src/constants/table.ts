@@ -81,6 +81,16 @@ export const VARIANT_COLUMNS = {
   VALUES: "values",
 } as const;
 
+/** Cột bảng danh sách quy cách của mọi sản phẩm (`/admin/variants`, BE `GET /variants`). */
+export const VARIANT_LIST_COLUMNS = {
+  SKU: "sku",
+  NAME: "name",
+  PRODUCT: "product",
+  CATEGORY: "category",
+  STATUS: "status",
+  ACTIONS: "actions",
+} as const;
+
 /** Cột bảng hồ sơ hàng tồn (BE PR #119 `InventoryItemResponse`). */
 export const INVENTORY_ITEM_COLUMNS = {
   SKU: "sku",
@@ -104,6 +114,7 @@ export const LOAD_COLUMNS = {
   CARRIER: "carrier",
   CODE: "code",
   DISPATCHED_AT: "dispatchedAt",
+  ORDERS: "orders",
   PROGRESS: "progress",
   SHIPMENTS: "shipments",
   STATUS: "status",
@@ -210,11 +221,7 @@ export const PUTAWAY_COLUMNS = {
   ACTION: "action",
   LOT: "lot",
   LPN: "lpn",
-  // WF-05 (docs 05 §4.4): thùng gỡ cách ly — đơn, shipment, phiếu nhập hàng hoàn mà thùng đã hoàn về
-  ORDER: "order",
   QUANTITY: "quantity",
-  RETURN_RECEIPT: "returnReceipt",
-  SHIPMENT: "shipment",
   SKU: "sku",
   SOURCE: "source",
   SOURCE_LOCATION: "sourceLocation",
@@ -243,6 +250,7 @@ export const SHORT_BATCH_COLUMNS = {
 
 /** Cột danh sách kế hoạch xếp xe (BE `LoadPlans.PlanRow`). */
 export const LOAD_PLAN_COLUMNS = {
+  ACTIONS: "actions",
   CODE: "code",
   CREATED_AT: "createdAt",
   MODE: "mode",

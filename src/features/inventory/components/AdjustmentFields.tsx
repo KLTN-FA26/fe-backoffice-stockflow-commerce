@@ -1,3 +1,5 @@
+import { cn } from "cn";
+import { Minus, Plus } from "lucide-react";
 import { Controller } from "react-hook-form";
 
 import {
@@ -9,9 +11,8 @@ import {
   STOCK_ADJUSTMENT_REQUEST_REASONS,
 } from "@/constants/inventory";
 
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -21,12 +22,18 @@ import {
 } from "@/components/shared/combobox-select";
 import { Textarea } from "@/components/ui/textarea";
 
+import { AdjustmentLpnField } from "./AdjustmentLpnField";
+
 import type { UseFormReturn } from "react-hook-form";
 import type { CreateAdjustmentInput } from "../types";
 
+const LABEL_CLASS = "text-ink-primary text-[0.8125rem] font-medium";
+const DIRECTION_ICON = { WRITE_OFF: Minus, RESTOCK: Plus } as const;
+
 function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
   return (
-    <p id={id} role={message ? "alert" : undefined} className="text-danger text-sm">
+    <p id={id} role="alert" className="text-danger text-xs">
       {message}
     </p>
   );
@@ -34,7 +41,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /**
  * Đề nghị điều chỉnh MỘT thùng (docs 20 §4.3): LPN, chiều, lý do, ghi chú. Không có số lượng — thùng được
- * ghi giảm / nạp lại nguyên thùng (BR-14).
+ * ghi giảm / nạp lại nguyên thùng (BR-14). Chiều chỉ có 2 giá trị → hiện sẵn 2 lựa chọn, không giấu trong select.
  */
 export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmentInput> }) {
   const {
@@ -42,56 +49,76 @@ export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmen
     formState: { errors },
   } = form;
   return (
-    <div className="grid grid-cols-1 gap-[var(--card-pad)] md:grid-cols-2">
-      <div className="md:col-span-2">
-        <Label htmlFor="adjustment-lpn">{INVENTORY_LABELS.lpn} *</Label>
-        <Input
-          className="bg-bg-surface rounded-[var(--r-sm)] font-[family-name:var(--font-mono)]"
-          id="adjustment-lpn"
-          {...register("lpn")}
-          maxLength={INVENTORY_LIMITS.lpnLength}
-          placeholder={INVENTORY_LABELS.lpnPlaceholder}
-          autoComplete="off"
-          spellCheck={false}
-          autoFocus
-          aria-invalid={Boolean(errors.lpn)}
-          aria-describedby="lpn-help lpn-error"
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="adjustment-lpn" className={LABEL_CLASS}>
+          {INVENTORY_LABELS.lpn} *
+        </Label>
+        <Controller
+          control={form.control}
+          name="lpn"
+          render={({ field }) => (
+            <AdjustmentLpnField
+              value={field.value ?? ""}
+              onChange={(lpn) => field.onChange(lpn.slice(0, INVENTORY_LIMITS.lpnLength))}
+              onBlur={field.onBlur}
+              hasError={Boolean(errors.lpn)}
+            />
+          )}
         />
-        <p id="lpn-help" className="text-ink-secondary text-sm">
-          {INVENTORY_LABELS.lpnHelp}
-        </p>
         <FieldError id="lpn-error" message={errors.lpn?.message} />
       </div>
-      <div>
-        <Label htmlFor="adjustment-direction">{INVENTORY_LABELS.direction} *</Label>
+      <div className="space-y-1.5">
+        <span id="adjustment-direction-label" className={LABEL_CLASS}>
+          {INVENTORY_LABELS.direction} *
+        </span>
         <Controller
           control={form.control}
           name="direction"
           render={({ field }) => (
-            <Select value={field.value ?? ""} onValueChange={field.onChange}>
-              <SelectTrigger
-                id="adjustment-direction"
-                onBlur={field.onBlur}
-                aria-invalid={Boolean(errors.direction)}
-                aria-describedby="direction-error"
-                className={FORM_SELECT_CLASS}
-              >
-                <SelectValue placeholder={INVENTORY_LABELS.chooseDirection} />
-              </SelectTrigger>
-              <TitledSelectContent title={INVENTORY_LABELS.direction}>
-                {STOCK_ADJUSTMENT_DIRECTIONS.map((direction) => (
-                  <SelectItem key={direction} value={direction}>
+            <div
+              role="radiogroup"
+              aria-labelledby="adjustment-direction-label"
+              aria-describedby="direction-error"
+              className="grid grid-cols-2 gap-2"
+            >
+              {STOCK_ADJUSTMENT_DIRECTIONS.map((direction) => {
+                const checked = field.value === direction;
+                const Icon = DIRECTION_ICON[direction];
+                return (
+                  <button
+                    key={direction}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => field.onChange(direction)}
+                    onBlur={field.onBlur}
+                    className={cn(
+                      "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted focus-visible:ring-brand/20 flex h-10 items-center gap-2 rounded-(--field-radius) border px-3 text-left text-sm transition-colors focus-visible:ring-3 focus-visible:outline-none",
+                      checked && "border-brand ring-brand/10 font-medium ring-2",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "bg-bg-muted text-ink-secondary flex size-5 shrink-0 items-center justify-center rounded-full",
+                        checked && "bg-brand text-ink-inverse",
+                      )}
+                    >
+                      <Icon className="size-3" aria-hidden />
+                    </span>
                     {STOCK_ADJUSTMENT_DIRECTION_LABELS[direction]}
-                  </SelectItem>
-                ))}
-              </TitledSelectContent>
-            </Select>
+                  </button>
+                );
+              })}
+            </div>
           )}
         />
         <FieldError id="direction-error" message={errors.direction?.message} />
       </div>
-      <div>
-        <Label htmlFor="adjustment-reason">{INVENTORY_LABELS.adjustmentReason} *</Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="adjustment-reason" className={LABEL_CLASS}>
+          {INVENTORY_LABELS.adjustmentReason} *
+        </Label>
         <Controller
           control={form.control}
           name="reason"
@@ -124,10 +151,12 @@ export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmen
         />
         <FieldError id="reason-error" message={errors.reason?.message} />
       </div>
-      <div className="md:col-span-2">
-        <Label htmlFor="adjustment-note">{INVENTORY_LABELS.note}</Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="adjustment-note" className={LABEL_CLASS}>
+          {INVENTORY_LABELS.note}
+        </Label>
         <Textarea
-          className="bg-bg-surface rounded-[var(--r-sm)]"
+          className={`${FORM_TEXTAREA_CLASS} min-h-20`}
           id="adjustment-note"
           {...register("note")}
           maxLength={INVENTORY_LIMITS.noteLength}

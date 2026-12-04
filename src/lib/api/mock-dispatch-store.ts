@@ -128,6 +128,15 @@ export interface MockTrackingMilestone {
   recordedByName: string | null;
 }
 
+/** Lần in gần nhất của bộ chứng từ bàn giao (BE `LoadResponse.documentPack`): `hash` = dấu vết nội dung lúc in. */
+export interface MockPack {
+  printId: string;
+  printedAt: string;
+  printedByName: string;
+  hash: string;
+  documents: { key: string; kind: string; refCode: string }[];
+}
+
 export interface MockLoad {
   loadId: string;
   code: string;
@@ -155,6 +164,8 @@ export interface MockLoad {
   cancelReason: string | null;
   version: number;
   ftl: MockFtlPart;
+  /** Lần in bộ chứng từ gần nhất (SPEC 04/12/2026); vắng / null khi chưa in. */
+  pack?: MockPack | null;
 }
 
 export interface MockCarrier {

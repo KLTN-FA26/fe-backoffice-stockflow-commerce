@@ -1,6 +1,10 @@
 /** Chat — selector thuần: đọc payload thẻ (JSON tự do) thành giá trị đã narrow. */
 
-import { QUOTE_STATUS_LABELS, SALES_CONTRACT_STATUS_LABELS } from "@/constants";
+import {
+  CHAT_VARIANT_CONTEXT_STATUS_LABELS,
+  QUOTE_STATUS_LABELS,
+  SALES_CONTRACT_STATUS_LABELS,
+} from "@/constants";
 import { CHAT_OPEN_LABELS } from "@/constants/labels-chat-actions";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { statusLabelVi } from "@/lib/status-map";
@@ -138,7 +142,9 @@ export function contextStatusLabel(kind: string, status: string): string {
           ? QUOTE_STATUS_LABELS
           : kind === "CONTRACT"
             ? SALES_CONTRACT_STATUS_LABELS
-            : undefined;
+            : kind === "VARIANT"
+              ? CHAT_VARIANT_CONTEXT_STATUS_LABELS
+              : undefined;
   if (byKind?.[status]) return byKind[status];
   if (kind === "ORDER") {
     const fe = (REPORT_ORDER_STATUS_TO_FE as Readonly<Record<string, string>>)[status];

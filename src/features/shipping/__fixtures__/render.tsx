@@ -140,12 +140,13 @@ export function mockShippingApi(actor: TestActor, routes: ApiRoutes = {}) {
       }
       const handler = routes.get?.[url];
       if (!handler) throw missing("GET", url);
-      return { data: handler(config?.params) };
+      // `headers` như response axios thật: các bản tải file đọc `content-disposition`
+      return { data: handler(config?.params), headers: {} };
     });
   const withBody = (verb: string, table?: Routes) => async (url: string, body?: unknown) => {
     const handler = table?.[url];
     if (!handler) throw missing(verb, url);
-    return { data: handler(undefined, body) };
+    return { data: handler(undefined, body), headers: {} };
   };
   const post = vi.spyOn(api, "post").mockImplementation(withBody("POST", routes.post));
   const put = vi.spyOn(api, "put").mockImplementation(withBody("PUT", routes.put));

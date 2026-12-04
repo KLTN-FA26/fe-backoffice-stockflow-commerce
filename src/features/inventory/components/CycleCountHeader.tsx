@@ -1,20 +1,12 @@
 "use client";
 
 import { CYCLE_COUNT_LABELS, CYCLE_COUNT_STATUS } from "@/constants/cycle-count";
-import { CYCLE_COUNT_PERMISSIONS } from "@/constants/permissions";
 
-import { usePermissionChecker } from "@/lib/auth";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
 
-import { Alert } from "@/components/shared/Alert";
-import {
-  LifecycleSteps,
-  ObjectHeader,
-  ProfileFact,
-  ProfileFrame,
-} from "@/components/shared/ObjectPage";
+import { LifecycleSteps, ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { countProgress } from "../cycle-count-selectors";
@@ -41,33 +33,29 @@ function lifecycleOf(status: CycleCount["status"]) {
 }
 
 /**
- * Đầu trang + khung hồ sơ của phiếu kiểm kê (object page ERP — backoffice-erp-ui B10–B11; docs 20 §4.2, §5.2): tên là mã
- * phiếu, việc chuyển trạng thái bên phải (`actions`), vòng đời ở đầu khung, thông số 4 cột, ghi chú ở cuối. Ghi chú và
- * sổ sách chỉ có khi BE trả — không tự dựng.
+ * Đầu trang phiếu kiểm kê (docs 20 §4.2): mã phiếu + trạng thái, một dòng thông tin ngắn ngay dưới, việc chuyển trạng
+ * thái bên phải (`actions`). Ô nào BE chưa trả thì bỏ, không hiện "—".
  */
 export function CycleCountHeader({ count, actions }: { count: CycleCount; actions?: ReactNode }) {
   const userId = useAuthStore((state) => state.user?.userId);
-  const can = usePermissionChecker();
   const progress = countProgress(count.lines);
-  // Docs 20 BR-07: ai có APPROVE mới thấy sổ sách của phiếu kiểm mù; người đếm thì không.
-  const booksHidden = count.blind && !can(CYCLE_COUNT_PERMISSIONS.approve);
   // Issue #286: BE kèm tên người được giao / tên kho cạnh id — thiếu tên thì nhãn chung, không hiện id
   const assignee = !count.assignedUserId
     ? L.unassigned
     : count.assignedUserId === userId
       ? L.assignedToYou
       : (count.assignedUserName ?? L.assignedToOther);
-  const warehouse = count.warehouseName ?? count.warehouseCode ?? null;
-  const facts = [
-    [L.trigger, triggerLabel(count.triggerType)],
-    [L.warehouse, warehouse],
-    [L.plannedDate, count.plannedDate ? formatDate(count.plannedDate) : null],
-    [L.progress, `${progress.counted}/${progress.total}`],
-    [L.blind, count.blind ? L.blindBadge : null],
-    [L.counter, assignee],
-    [L.startedAt, count.startedAt ? formatDateTime(count.startedAt) : null],
-    [L.completedAt, count.completedAt ? formatDateTime(count.completedAt) : null],
-  ] as const;
+  const warehouse = count.warehouseName ?? count.warehouseCode;
+  const facts: ReactNode[] = [
+    warehouse,
+    `${L.progress} ${progress.counted}/${progress.total}`,
+    count.blind && L.blindBadge,
+    `${L.counter}: ${assignee}`,
+    count.startedAt && `${L.startedAt} ${formatDateTime(count.startedAt)}`,
+    count.completedAt && `${L.completedAt} ${formatDateTime(count.completedAt)}`,
+    triggerLabel(count.triggerType),
+    count.plannedDate && `${L.plannedDate} ${formatDate(count.plannedDate)}`,
+  ];
   const { steps, current } = lifecycleOf(count.status);
   return (
     <>
@@ -75,31 +63,22 @@ export function CycleCountHeader({ count, actions }: { count: CycleCount; action
         name={count.countNumber}
         statusInline
         status={<StatusDot domain="stock" status={count.status} size="sm" />}
+        meta={facts.filter(Boolean).map((fact, index) => (
+          <span key={index} className="tabular-nums">
+            {fact}
+          </span>
+        ))}
         actions={actions}
       />
-      {booksHidden && (
-        <Alert tone="info" className="mb-5">
-          {L.blindHint}
-        </Alert>
+      <div className="-mt-1 mb-5">
+        <LifecycleSteps label={L.lifecycle} steps={steps} current={current} />
+      </div>
+      {count.note && (
+        <p className="text-ink-secondary -mt-2 mb-5 text-[0.8125rem] break-words">
+          <span className="text-ink-tertiary">{L.note}: </span>
+          {count.note}
+        </p>
       )}
-      <ProfileFrame
-        label={L.profile}
-        head={<LifecycleSteps label={L.lifecycle} steps={steps} current={current} />}
-        footer={
-          count.note ? (
-            <p className="text-ink-secondary text-[0.8125rem] break-words">
-              <span className="text-ink-tertiary">{L.note}: </span>
-              {count.note}
-            </p>
-          ) : undefined
-        }
-      >
-        {facts.map(([label, value]) => (
-          <ProfileFact key={label} label={label}>
-            <span className="tabular-nums">{value ?? L.missing}</span>
-          </ProfileFact>
-        ))}
-      </ProfileFrame>
     </>
   );
 }

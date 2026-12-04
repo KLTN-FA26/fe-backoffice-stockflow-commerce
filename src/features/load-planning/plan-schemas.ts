@@ -192,3 +192,15 @@ export const bePlanDetailSchema = z.object({
 
 /** `GET load-plans/{id}/layouts`: Layout của từng xe theo `seq`. */
 export const beLayoutListSchema = z.array(LayoutSchema);
+
+/** `LoadPlans.Preview` (XEP-THU): kết quả tính xếp xe chưa lưu. `plan.version` = `baseVersion`; id xe trong `plan` là id tạm. */
+export const bePlanPreviewSchema = z.object({
+  previewId: z.string(),
+  kind: z.enum(["PLAN", "PLAN_WITH_INPUTS", "VEHICLE"]),
+  /** Chỉ có với `kind = VEHICLE`. */
+  vehicleSeq: z.number().int().nullish(),
+  baseVersion: z.number().int(),
+  expiresAt: z.string(),
+  plan: bePlanDetailSchema,
+  layouts: beLayoutListSchema,
+});

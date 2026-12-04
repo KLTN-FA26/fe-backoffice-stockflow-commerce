@@ -7,6 +7,7 @@ import {
   List,
   Map as MapIcon,
   Move,
+  ScanBarcode,
   PackageCheck,
   PackageSearch,
   Undo2,
@@ -23,6 +24,7 @@ import {
   PUTAWAY_LABELS,
   PUTAWAY_TASK_PERMISSIONS,
   RECEIVING_LABELS,
+  STOCK_PACKAGE_PERMISSIONS,
   UI_LABELS,
   WAREHOUSE_LOCATION_PERMISSIONS,
   WORKSPACE_PATHS,
@@ -129,6 +131,16 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
     icon: Boxes,
     // BE InventoryItemController (inventory-inventory-items); số tồn: inventory-stock-items là DataScope.WAREHOUSE
     permission: INVENTORY_ITEM_PERMISSIONS.viewPage,
+    assignedOnly: true,
+  },
+  {
+    // Thùng hàng (LPN) của kho — cùng màn tra cứu thùng, chỉ thùng của kho này (docs 20 §4.1)
+    path: WORKSPACE_PATHS.cartons,
+    group: "operations",
+    label: W.pages.cartons,
+    icon: ScanBarcode,
+    // BE StockPackageController (inventory-stock-packages), lọc theo kho của người xem (WarehouseScope)
+    permission: STOCK_PACKAGE_PERMISSIONS.viewPage,
     assignedOnly: true,
   },
   {

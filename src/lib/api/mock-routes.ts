@@ -66,6 +66,16 @@ function withBrandId(product: MockProduct): MockProduct {
   };
 }
 
+/** Mock không có `lastModifiedAt`: lấy mốc mới nhất trong vòng đời sản phẩm (ISO cùng múi giờ so được theo chuỗi). */
+function lastTouchedAt(product: MockProduct): string {
+  return [
+    product.createdAt,
+    product.approvedAt,
+    product.suspendedAt,
+    product.discontinuedAt,
+  ].reduce<string>((latest, value) => (value && value > latest ? value : latest), "");
+}
+
 function validationFailed(fieldErrors: Record<string, string>) {
   return {
     status: 422,
@@ -110,9 +120,9 @@ export function registerAllMockRoutes(): void {
       .getAll("status")
       .map(readProductStatus)
       .filter((status): status is Product["status"] => status !== null);
-    const [sortField = "code", sortDirection = "asc"] = (params.get("sort") ?? "code,asc").split(
-      ",",
-    );
+    // Như BE `ProductServiceImpl`: không gửi sort → mới cập nhật trước (`lastModifiedAt DESC`).
+    const sortParam = params.get("sort");
+    const [sortField = "", sortDirection = "asc"] = (sortParam ?? "").split(",");
 
     let filtered = products.map(withBrandId);
     if (q)
@@ -125,7 +135,9 @@ export function registerAllMockRoutes(): void {
     const brandId = params.get("brandId");
     if (categoryId) filtered = filtered.filter((p) => p.categoryId === categoryId);
     if (brandId) filtered = filtered.filter((p) => p.brandId === brandId);
-    if (sortField === "code" || sortField === "name" || sortField === "status") {
+    if (!sortParam) {
+      filtered.sort((left, right) => lastTouchedAt(right).localeCompare(lastTouchedAt(left)));
+    } else if (sortField === "code" || sortField === "name" || sortField === "status") {
       filtered.sort((left, right) => {
         const leftValue = sortField === "code" ? left.productId : left[sortField];
         const rightValue = sortField === "code" ? right.productId : right[sortField];

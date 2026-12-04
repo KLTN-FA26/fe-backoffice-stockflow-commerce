@@ -116,6 +116,71 @@ describe("orderVehicleTypes", () => {
   });
 });
 
+const CONTAINERS = [
+  type("CONTAINER", "40HC", "Container 40' High Cube", 26500, 12032, 2352, 2698),
+  type("CONTAINER", "40DC", "Container 40' Dry", 26700, 12032, 2352, 2393),
+  type("CONTAINER", "45HC", "Container 45' High Cube", 27700, 13556, 2352, 2698),
+  type("CONTAINER", "20DC", "Container 20' Dry", 28200, 5898, 2352, 2393),
+];
+
+describe("container order (VEH-FIX-0303)", () => {
+  it("is smallest inner volume first, not lightest payload first: 20' Dry before the 40' and 45'", () => {
+    expect(sortVehicleTypes(CONTAINERS).map((t) => t.code)).toEqual([
+      "20DC",
+      "40DC",
+      "40HC",
+      "45HC",
+    ]);
+  });
+
+  it("keeps the 'phải dùng nhiều xe' group: types that cannot hold the load in one vehicle come after", () => {
+    const load = { weightKg: 112, volumeMm3: 5_000_000_000 };
+    const ordered = orderVehicleTypes([...CONTAINERS, PICKUP, T125], load);
+    expect(ordered.fitting.map((t) => t.code)).toEqual([
+      "TRUCK-1T25",
+      "20DC",
+      "40DC",
+      "40HC",
+      "45HC",
+    ]);
+    expect(ordered.others.map((t) => t.code)).toEqual(["PICKUP"]);
+  });
+});
+
+const CARTON = { lengthMm: 600, widthMm: 400, heightMm: 500, rotatable: true };
+const cartons = (n: number) => Array.from({ length: n }, () => CARTON);
+
+describe("fitsInOne with the cartons (dimension-aware)", () => {
+  it("never says a pickup holds 6–7 cartons of 60×40×50 although their total volume (0.72–0.84 m³) is under 0.855 m³", () => {
+    for (const n of [6, 7]) {
+      const load = {
+        weightKg: n * 8.6,
+        volumeMm3: n * 600 * 400 * 500,
+        parcels: cartons(n),
+      };
+      expect(load.volumeMm3).toBeLessThan(1500 * 1140 * 500);
+      expect(fitsInOne(PICKUP, load)).toBe(false);
+    }
+  });
+
+  it("still says it holds the volume-only load when no cartons are known", () => {
+    expect(fitsInOne(PICKUP, { weightKg: 60, volumeMm3: 840_000_000 })).toBe(true);
+  });
+
+  it("puts the pickup in 'phải dùng nhiều xe' for 13 cartons and keeps the 1.25 t truck in the fitting group", () => {
+    const load = { weightKg: 111.8, volumeMm3: 13 * 600 * 400 * 500, parcels: cartons(13) };
+    const ordered = orderVehicleTypes([PICKUP, T125, T5, DC20], load);
+    expect(ordered.fitting.map((t) => t.code)).toEqual(["TRUCK-1T25", "TRUCK-5T", "20DC"]);
+    expect(ordered.others.map((t) => t.code)).toEqual(["PICKUP"]);
+  });
+
+  it("a carton longer than the cargo space never fits, however small the total volume", () => {
+    const long = { lengthMm: 2600, widthMm: 100, heightMm: 100, rotatable: true };
+    expect(fitsInOne(PICKUP, { weightKg: 5, volumeMm3: 26_000_000, parcels: [long] })).toBe(false);
+    expect(fitsInOne(T125, { weightKg: 5, volumeMm3: 26_000_000, parcels: [long] })).toBe(true);
+  });
+});
+
 describe("sortVehicleTypes", () => {
   it("groups pickup, trucks, containers, then payload, then volume", () => {
     const smallBoxHeavy = type("TRUCK", "TRUCK-B", "B", 1250, 2000, 1500, 1500);

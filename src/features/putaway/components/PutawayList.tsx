@@ -6,6 +6,7 @@ import { Printer } from "lucide-react";
 import {
   PUTAWAY_LABELS,
   PUTAWAY_TASK_PERMISSIONS,
+  PUTAWAY_TRIP_PERMISSIONS,
   RECEIPT_CARTON_LIMITS,
   STOCK_PACKAGE_PERMISSIONS,
   WORKSPACE_PATHS,
@@ -44,6 +45,8 @@ function PutawayContent() {
   // In phiếu cất hàng (BE lpn-list, quyền inventory-stock-packages:CREATE — UI-only, BE re-check): thùng đang chọn,
   // không chọn thì mọi thùng đang hiện; tối đa 500 thùng như BE (422)
   const canPrint = useCan(STOCK_PACKAGE_PERMISSIONS.create);
+  // Chọn dòng còn để xếp nhanh lên chuyến cất hàng (docs 05 §4.5) — chỉ thùng đã chọn, không lấy cả trang
+  const canTrip = useCan(PUTAWAY_TRIP_PERMISSIONS.update);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [printing, setPrinting] = useState<readonly string[] | null>(null);
   const chosen = rows.filter((row) => selected.has(row.id));
@@ -72,7 +75,12 @@ function PutawayContent() {
 
   return (
     <>
-      <PutawayToolbar state={state} columns={columns} printAction={printAction} />
+      <PutawayToolbar
+        state={state}
+        columns={columns}
+        printAction={printAction}
+        tripLpns={chosen.flatMap((row) => (row.lpn ? [row.lpn] : []))}
+      />
       {printing && <PutawayLpnListDialog lpns={printing} onClose={() => setPrinting(null)} />}
       {query.isError ? (
         <LoadErrorState
@@ -102,7 +110,7 @@ function PutawayContent() {
               rowKey={(row) => row.id}
               caption={L.title}
               stickyHeader
-              selectable={canPrint}
+              selectable={canPrint || canTrip}
               selectedKeys={selected}
               onSelectionChange={setSelected}
               emptyState={

@@ -3,8 +3,6 @@
  * `nesting-standalone`, bỏ phần thêm SKU / chạy thử / giải lại bằng solver (design v2 §4). `UI_LABELS.loadPlan.editor` trỏ về đây.
  */
 
-import { LOAD_PLANNING_LIMITS } from "./numbers";
-
 /** Lý do một thao tác soạn bị từ chối ngay tại chỗ (không có bước hoàn tác). */
 export const LOAD_PLAN_EDITOR_REJECT_MESSAGES = {
   notFound: "Không tìm thấy kiện hoặc xe này nữa.",
@@ -32,8 +30,16 @@ export const LOAD_PLAN_EDITOR_LABELS = {
   open: "Chỉnh xếp tay",
   title: "Chỉnh xếp tay",
   description:
-    "Chọn kiện để nhích, xoay hoặc đưa ra khay; chọn kiện ở khay rồi bấm ô xanh để đặt. Mọi thay đổi chỉ được gửi khi bấm Lưu; máy chủ kiểm tra lại toàn bộ.",
+    "Chọn kiện để nhích, xoay hoặc đưa ra khay; chọn kiện ở khay rồi bấm ô xanh để đặt. Thay đổi chỉ được gửi khi bấm Lưu; máy chủ kiểm tra lại toàn bộ.",
   exit: "Thoát chỉnh sửa",
+  /** Bản nháp sessionStorage của lần mở trước (QA UX-15). */
+  draft: {
+    found: "Có bản chỉnh chưa lưu từ lần mở trước.",
+    restore: "Khôi phục",
+    discard: "Bỏ bản đó",
+  },
+  /** "Hướng dẫn ▾": lời giải thích thu gọn, đóng mặc định (backoffice-erp-ui mục 15). */
+  helpToggle: "Hướng dẫn",
   discard: {
     title: "Bỏ các thay đổi chưa lưu?",
     description: "Các chỉnh sửa trên màn này chưa được gửi lên máy chủ và sẽ mất.",
@@ -59,28 +65,38 @@ export const LOAD_PLAN_EDITOR_LABELS = {
   },
   vehicle: {
     boxes: (n: number) => `${n} kiện`,
+    /** Tab xe: "x / max kg" để thấy còn bao nhiêu tải trọng, và tab có xe vượt tải. */
+    weight: (kg: string, max: string) => `${kg} / ${max} kg`,
   },
   selection: {
     title: "Kiện đang chọn",
     none: "Bấm một kiện trong khung 3D để chọn (giữ Shift hoặc bật “Chọn nhiều” để chọn thêm).",
     count: (n: number) => `${n} kiện đã chọn`,
     position: (x: number, y: number, z: number) => `(${x}, ${y}, ${z}) mm`,
-    stepNote: `Mỗi lần nhích tối đa ${LOAD_PLANNING_LIMITS.nudgeStepMm} mm, dừng sát vật cản`,
+    stepNote: "Dừng sát vật cản. Phím mũi tên, PgUp / PgDn cũng nhích; Ctrl+Z hoàn tác.",
     toTray: "Đưa ra khay",
     toTrayN: (n: number) => `Đưa ${n} kiện ra khay`,
     toVehicle: (seq: number) => `Chuyển sang xe #${seq}`,
+    toVehicleMenu: "Chọn xe khác để chuyển sang",
     toVehicleHint:
       "Đưa ra khay chung rồi mở xe kia để bấm ô xanh đặt vào; kiện của một bộ phải đi cùng một xe.",
+    /** Dòng của một xe trong danh sách "Chuyển sang xe ▾": còn bao nhiêu chỗ / vì sao không nhận được. */
+    vehicleRoom: (seq: number, kgLeft: string, volumePct: string) =>
+      `Xe #${seq} · còn ${kgLeft} kg · trống ${volumePct}`,
+    vehicleRoomBlocked: (seq: number, why: string) => `Xe #${seq} · ${why}`,
+    cannotTake: { weight: "vượt tải trọng", volume: "không đủ chỗ trống" },
     selectPeers: (n: number) => `Chọn thêm kiện cùng loại (${n})`,
     selectKit: (n: number) => `Chọn cả bộ (${n})`,
     deselect: "Bỏ chọn",
     nudge: {
       left: "Sang trái",
       right: "Sang phải",
-      toDoor: "Ra phía cửa xe",
+      toDoor: "Về phía cửa",
       inward: "Vào phía đầu xe",
       up: "Nâng lên",
       down: "Hạ xuống",
+      stepLabel: "Bước (mm)",
+      edge: "Sát cạnh",
     },
     rotate: {
       title: "Xoay (dài×rộng×cao theo trục xe)",
@@ -88,8 +104,24 @@ export const LOAD_PLAN_EDITOR_LABELS = {
       noFit: "Không vừa chỗ này",
       fixed: "Kiện này không được xoay.",
       single: "Kiện này chỉ có một hướng đặt.",
+      /** Vì sao một số hướng bị khoá (hiện chữ, không chỉ khi rê chuột). */
+      blockedDoor: "Hướng gạch ngang: không lọt cửa xe.",
+      blockedSpace: "Hướng gạch ngang: không vừa chỗ hiện tại.",
+      blockedBoth: "Hướng gạch ngang: không lọt cửa xe hoặc không vừa chỗ hiện tại.",
       mixed: "Chọn các kiện cùng loại để xoay cùng lúc.",
     },
+  },
+  cartons: {
+    title: "Chọn kiện trong danh sách",
+    toggle: "Danh sách kiện trên xe",
+    empty: "Xe này chưa có kiện.",
+    pick: (name: string, label: string) => `Chọn kiện ${name} · ${label}`,
+    flagged: "vi phạm",
+  },
+  spaces: {
+    title: "Chỗ trống lớn nhất",
+    empty: "Không còn khoảng trống nào đáng kể.",
+    item: (n: number, size: string) => `#${n} · ${size}`,
   },
   tray: {
     title: "Khay chung (kiện chưa xếp)",
@@ -99,6 +131,8 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     pick: (name: string) => `Chọn ${name} để đặt vào xe`,
     selected: (name: string, n: number) => `Đang đặt: ${name} (còn ${n})`,
     allOrientations: "Mọi hướng",
+    /** Hướng kiện vừa rời (hoặc của kiện cùng loại trên xe): gợi ý đầu tiên khi đặt lại. */
+    previousOrientation: "Hướng cũ",
     spotList: {
       title: "Chọn vị trí đặt bằng bàn phím",
       aria: "Vị trí đặt được cho kiện đang chọn",
@@ -108,6 +142,7 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     },
     spots: (n: number) => `${n} vị trí đặt được`,
     noSpots: "Không còn chỗ nào cho kiện này trên xe đang xem.",
+    overweight: "Xe đang xem đã đủ tải trọng, không nhận thêm kiện này.",
     computing: "Đang tính chỗ đặt…",
     flagged: "Có kiện vi phạm luật",
   },
@@ -118,6 +153,9 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     onTray: "Khay",
     moveOut: "→ Khay",
     qty: "Số lượng chuyển ra khay",
+    qtyInvalid: "Nhập số từ 1 trở lên",
+    /** Mặc định số kiện đang chọn trong khung 3D nếu có, không thì "n kiện đầu". */
+    qtyRule: "Trống = kiện đang chọn, không có thì tất cả",
     empty: "Xe này chưa có kiện.",
   },
   issues: {
@@ -161,7 +199,11 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     vehiclesChanged: "Danh sách xe của kế hoạch đã đổi.",
     cannotOverwrite: "Không ghi đè được vì tập xe hoặc tập kiện đã khác — hãy tải lại.",
     moved: (label: string, from: string, to: string) => `${label}: ${from} → ${to}`,
-    place: (seq: number | null) => (seq === null ? "khay" : `xe #${seq}`),
+    place: (seq: number | null, spot?: string) =>
+      seq === null ? "khay" : spot ? `xe #${seq} ${spot}` : `xe #${seq}`,
+    /** "(x, y, z) · D×R×C mm" của một kiện ở một bên. */
+    spot: (x: number, y: number, z: number, size: string) => `(${x}, ${y}, ${z}) · ${size}`,
+    reviewHint: "Bản của bạn sẽ thay bản mới nếu ghi đè.",
     more: (n: number) => `…và ${n} kiện khác.`,
     overwrite: "Ghi đè bằng bản của tôi",
     back: "Quay lại chỉnh",
@@ -170,6 +212,7 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     aria: (code: string) => `Khung 3D chỉnh xếp xe ${code}`,
     hoverLabel: (name: string, label: string) => `${name} · ${label}`,
     landingAria: (n: number) => `${n} ô gợi ý chỗ đặt`,
+    door: "Cửa xe",
   },
   notReady: "Dữ liệu kế hoạch đang được tải lại. Thử lại sau giây lát.",
   loadFailed: "Không tải được bố cục các xe nên chưa mở được trình soạn.",

@@ -51,6 +51,9 @@ export const WORKSPACE_PATHS = {
   /** Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số tồn chỉ của kho này. */
   stock: "stock",
   stockItem: (itemId: string) => `stock/${id(itemId)}`,
+  /** Thùng hàng (LPN) của kho — cùng màn tra cứu thùng, chỉ thùng của kho này (docs 20 §4.1). */
+  cartons: "cartons",
+  cartonDetail: (lpn: string) => `cartons/${id(lpn)}`,
   cycleCount: (countId: string) => `cycle-counts/${id(countId)}`,
 } as const;
 
@@ -191,6 +194,10 @@ export const ADMIN_ROUTES = {
   },
   /** Từ điển thuộc tính (BE PR #113) — thay màn "Thuộc tính biến thể" dựng từ dữ liệu mẫu. */
   attributes: `${ADMIN_BASE}/attributes`,
+  /** Quy cách (biến thể) của mọi sản phẩm — BE `GET /variants` (plan 2026-12-02 §5.2.1). */
+  variants: `${ADMIN_BASE}/variants`,
+  /** Chi tiết một quy cách — trang con của "Quy cách"; id sản phẩm đọc qua BE `GET /variants/{id}`. */
+  variant: (variantId: string) => `${ADMIN_BASE}/variants/${variantId}`,
   /** Thương hiệu & danh mục — BE `ProductTaxonomyController` (gate product-products). */
   taxonomy: {
     list: `${ADMIN_BASE}/taxonomy`,

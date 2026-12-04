@@ -49,15 +49,13 @@ export const PUTAWAY_LABELS = {
     [C.QUANTITY]: "SL",
     [C.SOURCE_LOCATION]: "Đang ở",
     [C.SOURCE]: "Nguồn",
-    [C.ORDER]: "Đơn hàng",
-    [C.SHIPMENT]: "Shipment",
-    [C.RETURN_RECEIPT]: "Phiếu hoàn",
     [C.STATUS]: "Trạng thái",
     [C.ACTION]: "Thao tác",
   } satisfies Record<Column, string>,
   source: {
     RECEIPT: "Phiếu nhập",
     QUARANTINE_RELEASE: "Giải phóng cách ly",
+    CARRIER_RETURN: "Hàng hoàn chờ giao lại",
   } satisfies Record<Source, string>,
   putAway: (lpn: string) => `Cất thùng ${lpn}`,
   putAwayShort: "Cất",
@@ -259,6 +257,14 @@ export const PUTAWAY_TRIP_LABELS = {
   },
   myTrip: "Chuyến của tôi",
   openAction: "Chuyến cất hàng",
+  /** Đã có chuyến mở (mỗi người một chuyến — BR-15): nút chỉ dẫn vào chuyến đó. */
+  openActive: "Chuyến đang mở",
+  openActiveHint:
+    "Bạn đang có một chuyến cất hàng chưa đóng. Đóng chuyến đó nếu muốn tạo chuyến mới.",
+  /** Có thùng đang chọn ở danh sách Cất hàng → mở chuyến (hoặc dùng chuyến đang xếp) và xếp các thùng đó lên xe. */
+  openWith: (count: number) => `Xếp ${count} thùng lên chuyến`,
+  loadPartial: (failed: number, total: number) =>
+    `Không xếp được ${failed}/${total} thùng lên xe — xem lại ở danh sách Cất hàng.`,
   // Object page ERP (backoffice-erp-ui B10–B11)
   profile: "Hồ sơ chuyến cất hàng",
   lifecycle: "Vòng đời chuyến",
@@ -284,12 +290,10 @@ export const PUTAWAY_TRIP_LABELS = {
     title: "Xếp thùng lên xe",
     field: "Quét LPN",
     placeholder: "Quét hoặc nhập LPN",
-    hint: "Enter để xếp thùng lên xe. Chỉ thùng chờ cất cùng kho; quét lại thùng đã có trên xe không đổi gì.",
     depart: "Bắt đầu đi cất",
-    departHint: "Hệ thống gán ô kệ cho từng thùng, giữ chỗ và xếp lộ trình.",
     emptyCart: "Xếp ít nhất một thùng trước khi đi.",
     onCart: (count: number) => `${count.toLocaleString("vi-VN")} thùng trên xe`,
-    enterKey: "Enter",
+    loaded: (lpn: string) => `Đã xếp ${lpn} lên xe`,
   },
   cart: {
     title: "Thùng trên xe",
@@ -367,4 +371,7 @@ export const PUTAWAY_TRIP_ERROR_MESSAGES = {
   PUTAWAY_TASK_NOT_FOUND: "Thùng không chờ cất (đã cất hoặc chưa ghi nhận).",
   MOVE_ACROSS_WAREHOUSES: "Thùng thuộc kho khác kho của chuyến.",
   LOCATION_NOT_FOUND: "Thùng chưa có vị trí trong kho.",
+  // WF-05 giao lại (2026-12-02): thùng hoàn về đã phân bổ cho chuyến giao lại — lấy hàng ngay tại khu xuất hàng
+  STOCK_PACKAGE_HELD:
+    "Thùng đã được phân bổ cho chuyến giao lại của đơn — lấy hàng tại khu xuất, không cất lên kệ.",
 } as const;

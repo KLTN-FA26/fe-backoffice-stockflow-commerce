@@ -165,6 +165,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   stockReady: "Đủ hàng, chờ Quản lý kho release",
   stockShort: (held: number, units: number) => `Chờ đủ hàng (đã giữ ${held}/${units})`,
   notStocked: (count: number) => `${count} thùng đã mở, không nhập lại tồn`,
+  quarantined: (count: number) => `${count} thùng hư đã vào khu cách ly`,
   decidedCause: "Nguyên nhân Sale ghi",
   mode: "Cách giao lại",
   fee: "Phí giao lại",

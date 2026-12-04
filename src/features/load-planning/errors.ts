@@ -89,6 +89,9 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   "OPTIMISTIC_LOCK",
   "LOAD_PLAN_NOT_FOUND",
   "LOAD_PLAN_VEHICLE_NOT_FOUND",
+  // XEP-THU: kết quả tính xếp xe không còn khớp kế hoạch / đã hết hạn
+  "LOAD_PLAN_PREVIEW_STALE",
+  "LOAD_PLAN_PREVIEW_NOT_FOUND",
   "INVALID_LOAD_PLAN_TRANSITION",
   "LOAD_PLAN_NEEDS_RECALCULATION",
   "LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED",
@@ -122,6 +125,16 @@ export function knownLoadPlanReadError(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   if (isKnownCode(error.code) && error.code !== "VALIDATION_FAILED") return MESSAGES[error.code];
   return error.status === 403 ? MESSAGES.OUT_OF_DATA_SCOPE : null;
+}
+
+/** Kết quả tính chưa lưu không còn dùng được: kế hoạch đã đổi (409) hoặc hết hạn / đã bỏ / đã lưu (404). */
+export function isPreviewGoneError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "LOAD_PLAN_PREVIEW_STALE" ||
+      error.code === "LOAD_PLAN_PREVIEW_NOT_FOUND" ||
+      error.code === "OPTIMISTIC_LOCK")
+  );
 }
 
 /** 409 OPTIMISTIC_LOCK: màn phải tải lại rồi báo (mọi thay đổi gửi `expectedVersion`). */

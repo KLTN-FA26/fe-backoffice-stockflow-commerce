@@ -10,16 +10,22 @@ const rowOf = (name: string) => screen.getByRole("row", { name: new RegExp(name)
 describe("VehicleItemTable", () => {
   it("names the table for assistive tech with a caption", () => {
     render(<VehicleItemTable layouts={[LAYOUT_40HC]} />);
-    expect(screen.getByRole("table", { name: "Số kiện đã xếp theo xe" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Số kiện theo xe" })).toBeInTheDocument();
   });
 
   it("lists one row per item with the nominal D×R×C in cm and the per-vehicle count", () => {
     render(<VehicleItemTable layouts={[LAYOUT_40HC]} />);
-    expect(screen.getAllByText("Số kiện đã xếp theo xe")).toHaveLength(2); // tiêu đề hiện + caption sr-only
+    expect(screen.getAllByText("Số kiện theo xe")).toHaveLength(2); // tiêu đề hiện + caption sr-only
     const row = within(rowOf("Thùng ly nhựa PP"));
     expect(row.getByText("60×40×40")).toBeInTheDocument();
     expect(row.getByText("LP-A")).toBeInTheDocument();
     expect(row.getAllByText("120")).toHaveLength(3); // xe #1, đã xếp, tổng
+  });
+
+  it("with hideTitle (the title sits on the collapsible row above) prints no title but keeps the table named", () => {
+    render(<VehicleItemTable layouts={[LAYOUT_40HC]} hideTitle />);
+    expect(screen.queryByText("Số kiện theo xe")).not.toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Số kiện theo xe" })).toBeInTheDocument();
   });
 
   it("has a column per vehicle, titled with its type", () => {

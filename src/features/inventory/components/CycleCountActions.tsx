@@ -121,9 +121,6 @@ export function CycleCountActions({
           </Button>
         )}
       </div>
-      {actions.includes(CYCLE_COUNT_ACTION.SUBMIT) && !fullyCounted && (
-        <p className="text-ink-secondary text-sm">{L.submitBlocked}</p>
-      )}
       {actions.includes(CYCLE_COUNT_ACTION.RECOUNT) && (
         <p className="text-ink-secondary text-sm">{L.recountHint}</p>
       )}

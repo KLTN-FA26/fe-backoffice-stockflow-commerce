@@ -21,7 +21,7 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "APPLIED",
     // Hoá đơn điện tử đã phát hành (BE EInvoiceStatus.ISSUED, docs 21 §5.1)
     "Issued",
-    // Thùng đã in và dán nhãn giao hàng (BE PackageStatus.LABELED, docs 08 §5.2)
+    // Thùng đã kiểm xong — LPN và nhãn vận chuyển (BE PackageStatus.LABELED, docs 08 §5.2)
     "Labeled",
     // Thùng đã vào kho, chưa mở (BE StockPackageStatus.IN_STOCK, SCRUM-473)
     "In Stock",
@@ -413,8 +413,9 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   "Package Open": "Đang mở",
   // Thùng giao ở trạm kiểm thùng (docs 08 §5.2)
   "To Check": "Chờ kiểm",
-  Checked: "Đã kiểm",
-  Labeled: "Đã dán nhãn",
+  // Kiểm một bước: Checked = mới quét LPN, Labeled = đã quét cả mã nhãn vận chuyển (thùng kiểm xong)
+  Checked: "Đã quét LPN",
+  Labeled: "Đã kiểm",
   Removed: "Đã loại",
   Shipped: "Đã gửi",
   Assigned: "Đã gán",

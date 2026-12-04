@@ -38,8 +38,8 @@ const SHIFT_LABELS = {
   returned: "Hàng hoàn",
   putAway: "Đã cất",
   picked: "Đã lấy",
-  checked: "Đã kiểm",
-  labeled: "Đã dán nhãn",
+  checked: "Đã quét LPN",
+  labeled: "Đã kiểm",
   putBack: "Đã cất lại",
   counted: "Đã kiểm kê",
 } as const;
@@ -59,6 +59,7 @@ const ENUM_LABELS: Readonly<Record<string, string>> = {
   ON_HOLD: "Đơn tạm giữ",
   RECEIPT: "Hàng nhập",
   QUARANTINE_RELEASE: "Thả từ khu cách ly",
+  CARRIER_RETURN: "Hàng hoàn chờ giao lại",
   PRODUCTION: "Nhập từ sản xuất",
   RETURN: "Hàng hoàn",
   LATE: "Trễ hạn cần",
@@ -114,7 +115,7 @@ export const WAREHOUSE_FLOOR_LABELS = {
   packing: {
     title: "Phiên kiểm thùng đang dở",
     progress: (checked: number, labeled: number, total: number) =>
-      `Đã kiểm ${checked}/${total} · đã dán nhãn ${labeled}`,
+      `Đã quét ${checked}/${total} · đã kiểm ${labeled}`,
     byOther: (name: string) => `${name} đang kiểm`,
   },
   resume: "Tiếp tục",

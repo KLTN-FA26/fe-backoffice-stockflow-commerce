@@ -25,6 +25,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { adjustmentReasonLabel, formatAdjustmentDelta, movementTypeLabel } from "../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
+import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { StockAdjustment, StockMovement } from "../types";
 
 const L = INVENTORY_LABELS;
@@ -50,7 +51,12 @@ export const isPendingAdjustment = (row: StockAdjustment) =>
   row.status === STOCK_ADJUSTMENT_STATUS.PENDING_APPROVAL;
 
 /** Cột bảng phiếu điều chỉnh tồn — chuẩn ô bảng Mode A (column-helpers). */
-export function buildAdjustmentColumns(): ColumnDef<StockAdjustment>[] {
+export function buildAdjustmentColumns(handlers?: {
+  /** Bấm mã phiếu / "Xem chi tiết" → mở modal tại chỗ, không sang trang chi tiết. */
+  onView: (row: StockAdjustment) => void;
+  /** Thao tác duyệt của dòng (Duyệt / Từ chối / Rút) — theo `allowedAdjustmentActions`. */
+  rowActions: (row: StockAdjustment) => RowAction[];
+}): ColumnDef<StockAdjustment>[] {
   return [
     {
       key: "number",
@@ -59,7 +65,12 @@ export function buildAdjustmentColumns(): ColumnDef<StockAdjustment>[] {
         <Link
           href={INVENTORY_ROUTES.adjustment(row.adjustmentId)}
           className={`${CELL.code} hover:underline`}
-          onClick={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!handlers) return;
+            event.preventDefault();
+            handlers.onView(row);
+          }}
         >
           {row.number}
         </Link>
@@ -82,7 +93,10 @@ export function buildAdjustmentColumns(): ColumnDef<StockAdjustment>[] {
     rowActionsColumn<StockAdjustment>((row) => ({
       label: `Thao tác — ${row.number}`,
       actions: [
-        { label: L.viewDetail, icon: Eye, href: INVENTORY_ROUTES.adjustment(row.adjustmentId) },
+        handlers
+          ? { label: L.viewDetail, icon: Eye, onSelect: () => handlers.onView(row) }
+          : { label: L.viewDetail, icon: Eye, href: INVENTORY_ROUTES.adjustment(row.adjustmentId) },
+        ...(handlers?.rowActions(row) ?? []),
       ],
     })),
   ];

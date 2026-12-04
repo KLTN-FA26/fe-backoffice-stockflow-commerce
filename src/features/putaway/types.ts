@@ -6,6 +6,7 @@ import type {
   bePutawayTaskSchema,
   putawayConfirmInputSchema,
 } from "./schemas";
+import type { beBinOptionSchema, beCartonBinOptionsSchema } from "./redelivery-schemas";
 import type {
   beTripCartonSchema,
   beTripSchema,
@@ -39,3 +40,7 @@ export type PutawayTripStatus = PutawayTrip["status"];
 export type TripLoadValues = z.output<typeof tripLoadInputSchema>;
 export type TripPlaceFormValues = z.input<typeof tripPlaceInputSchema>;
 export type TripPlaceValues = z.output<typeof tripPlaceInputSchema>;
+
+// WF-05 giao lại (chốt 2026-12-02)
+export type CartonBinOptions = z.infer<typeof beCartonBinOptionsSchema>;
+export type BinOption = z.infer<typeof beBinOptionSchema>;

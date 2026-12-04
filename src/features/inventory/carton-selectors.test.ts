@@ -31,10 +31,10 @@ describe("openTaskHref — việc đang làm trên thùng (docs 20 BR-10) mở t
   });
 });
 
-describe("cartonLocationHref — vị trí của thùng trên Danh sách vị trí", () => {
-  it("mở danh sách vị trí của kho, lọc sẵn đúng mã", () => {
+describe("cartonLocationHref — trang chi tiết vị trí của thùng", () => {
+  it("mở thẳng trang chi tiết vị trí trong kho của thùng", () => {
     expect(cartonLocationHref("HCM", "HCM-A01-2-B")).toBe(
-      "/admin/warehouse-map/HCM/locations?code=HCM-A01-2-B",
+      "/admin/warehouse-map/HCM/locations/HCM-A01-2-B",
     );
   });
 

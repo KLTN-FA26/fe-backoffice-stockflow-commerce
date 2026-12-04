@@ -82,6 +82,15 @@ describe("ShipmentPicker — công tắc ghép đơn", () => {
     expect(screen.getByRole("columnheader", { name: FC.address })).toBeInTheDocument();
   });
 
+  it("the delivery address wraps inside its cell instead of running over the next column (VEH-FIX-0303)", () => {
+    renderPicker(true);
+    const address = screen.getAllByText(/12 Lê Lợi, Phường Bến Nghé/)[0].closest("td");
+    expect(address).toHaveClass("max-w-64", "whitespace-normal", "break-words");
+    // Any width-capped cell must wrap or truncate, otherwise its text spills over the cell to its right
+    for (const cell of document.querySelectorAll("td[class*='max-w-']"))
+      expect(cell.className).toMatch(/whitespace-normal|truncate/);
+  });
+
   it("bật: không khoá, không báo", () => {
     renderPicker(true);
     expect(screen.queryByText(FC.offNotice)).not.toBeInTheDocument();

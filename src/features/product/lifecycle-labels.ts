@@ -76,6 +76,8 @@ const FIELD_LABEL: Record<string, string> = {
   kind: "Loại sản phẩm",
   axes: "Trục biến thể",
   descriptiveAttributes: "Thuộc tính mô tả",
+  // BE VARIANT_UPDATED khi đổi giá trị thông số của quy cách (kltn-docs 13 chốt lại 2026-12-04)
+  descriptiveValues: "Thông số mô tả",
   sku: "Mã SKU",
   attributeSignature: "Tổ hợp tuỳ chọn",
   position: "Vị trí",

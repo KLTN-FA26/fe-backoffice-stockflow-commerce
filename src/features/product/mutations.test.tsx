@@ -13,7 +13,6 @@ import {
   useTransitionProduct,
   useUpdateProduct,
 } from "./mutations";
-import { listingKeys } from "./listing-queries";
 import { PRODUCT_HISTORY_ROOT, productKeys } from "./queries";
 import { variantKeys } from "./variant-queries";
 
@@ -61,9 +60,7 @@ describe("product publication mutation", () => {
   });
 });
 
-// Revision của listing / giá CHÍNH LÀ version của sản phẩm (BE CatalogCommerceService.get): đổi sản phẩm
-// làm cũ listing + giá, và ngược lại.
-describe("product mutations also refresh the listing and prices that share its version", () => {
+describe("product mutations refresh the product queries", () => {
   const ID = "11111111-1111-4111-8111-111111111111";
   const product = {
     productId: ID,
@@ -84,7 +81,6 @@ describe("product mutations also refresh the listing and prices that share its v
       await result.current.mutateAsync({ id: ID, reason: "x", version: 3 });
     });
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: productKeys.all }));
-    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: listingKeys.all }));
   });
 
   it("update and publish", async () => {
@@ -110,7 +106,7 @@ describe("product mutations also refresh the listing and prices that share its v
     const keys = invalidate.mock.calls.map((c) =>
       JSON.stringify((c[0] as { queryKey: unknown }).queryKey),
     );
-    expect(keys.filter((k) => k === JSON.stringify(listingKeys.all))).toHaveLength(2);
+    expect(keys.filter((k) => k === JSON.stringify(productKeys.all))).toHaveLength(2);
   });
 });
 
@@ -159,7 +155,7 @@ describe("duyệt / ngừng kinh doanh đổi trạng thái biến thể ở BE 
 describe("xoá nháp bỏ cache của sản phẩm đã xoá thay vì làm mới (làm mới = 404)", () => {
   const ID = "11111111-1111-4111-8111-111111111111";
 
-  it("bỏ chi tiết, lịch sử, biến thể, listing của bản đã xoá; chỉ làm mới danh sách", async () => {
+  it("bỏ chi tiết, lịch sử, biến thể của bản đã xoá; chỉ làm mới danh sách", async () => {
     vi.spyOn(api, "delete").mockResolvedValueOnce({ data: null });
     const { invalidate, remove, wrapper } = setup();
     const { result } = renderHook(() => useDeleteProduct(), { wrapper });
@@ -170,12 +166,9 @@ describe("xoá nháp bỏ cache của sản phẩm đã xoá thay vì làm mới
     const removed = remove.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
     expect(removed).toEqual(
       expect.arrayContaining(
-        [
-          productKeys.detail(ID),
-          [...PRODUCT_HISTORY_ROOT, ID],
-          ["variants", ID],
-          ["listing", ID],
-        ].map((key) => JSON.stringify(key)),
+        [productKeys.detail(ID), [...PRODUCT_HISTORY_ROOT, ID], ["variants", ID]].map((key) =>
+          JSON.stringify(key),
+        ),
       ),
     );
     const keys = invalidatedKeys(invalidate);

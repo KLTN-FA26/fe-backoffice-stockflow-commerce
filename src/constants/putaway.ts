@@ -23,6 +23,10 @@ export const PUTAWAY_API = {
     `/putaway-trips/${encodeURIComponent(id)}/cartons/${encodeURIComponent(lpn)}/reassignment`,
   closure: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/closure`,
   forcedClosure: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/forced-closure`,
+  // Màn thực hiện cất hàng (2026-12-02): ô kệ chọn được cho từng thùng trên xe
+  binOptions: (id: string) => `/putaway-trips/${encodeURIComponent(id)}/bin-options`,
+  assignment: (id: string, lpn: string) =>
+    `/putaway-trips/${encodeURIComponent(id)}/cartons/${encodeURIComponent(lpn)}/assignment`,
 } as const;
 
 export const PUTAWAY_QUERY_KEYS = {
@@ -59,11 +63,13 @@ export const PUTAWAY_TRIP_ITEM_STATUS = {
   RETURNED: "RETURNED",
 } as const satisfies Record<string, (typeof PUTAWAY_TRIP_ITEM_STATUSES)[number]>;
 
-// BE PutawayTask.source; docs 05 BR-01 — chỉ hai nguồn.
-export const PUTAWAY_SOURCES = ["RECEIPT", "QUARANTINE_RELEASE"] as const;
+// BE PutawayTask.source; docs 05 BR-01. CARRIER_RETURN: lịch sử (02–03/12/2026) — thùng hãng hoàn về từng có nhiệm vụ
+// cất tuỳ chọn; từ 03/12/2026 không mở nữa (hàng chờ giao lại ở khu xuất hoặc vào cách ly).
+export const PUTAWAY_SOURCES = ["RECEIPT", "QUARANTINE_RELEASE", "CARRIER_RETURN"] as const;
 export const PUTAWAY_SOURCE = {
   RECEIPT: "RECEIPT",
   QUARANTINE_RELEASE: "QUARANTINE_RELEASE",
+  CARRIER_RETURN: "CARRIER_RETURN",
 } as const satisfies Record<string, (typeof PUTAWAY_SOURCES)[number]>;
 
 // BE PutawaySuggestionResponse.reason; docs 05 §4.3 / BR-05 — nhóm xếp hạng, nhóm đầu tốt nhất.
@@ -80,4 +86,13 @@ export const PUTAWAY_LIMITS = {
   // Bảng thùng trên xe của một chuyến (bảng phụ trong thẻ chi tiết)
   cartPageSize: 20,
   searchDebounceMs: 300,
+} as const;
+
+// Trạng thái hiển thị của dòng LPN trên màn thực hiện cất → mã trạng thái mang đúng tone của `lib/status-map`.
+export const PUTAWAY_ROW_STATE_TONE = {
+  WAITING: "ON_CART",
+  PROCESSING: "IN_PROGRESS",
+  PLACED: "PLACED",
+  FAILED: "FAILED",
+  RETURNED: "RETURNED",
 } as const;

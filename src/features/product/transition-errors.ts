@@ -16,11 +16,6 @@ export function productTransitionErrorMessage(error: ApiError): string {
       return PRODUCT_ERROR_MESSAGES.notApproved;
     case "PRODUCT_CATEGORY_REQUIRED":
       return PRODUCT_ERROR_MESSAGES.categoryRequired;
-    case "PRODUCT_SKU_REQUIRED":
-      return PRODUCT_ERROR_MESSAGES.skuRequired;
-    // BE CatalogCommerceService.publish: chưa lưu listing. Không còn điều kiện giá (kltn-docs 13 §4.1 bước 2).
-    case "CATALOG_LISTING_REQUIRED":
-      return PRODUCT_ERROR_MESSAGES.listingRequired;
     // BE Product.requireDetails: thiếu thông tin bắt buộc khi gửi duyệt / duyệt (docs 01 §3)
     case "PRODUCT_DETAILS_REQUIRED":
       return PRODUCT_ERROR_MESSAGES.detailsRequired;

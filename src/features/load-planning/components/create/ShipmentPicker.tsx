@@ -112,7 +112,9 @@ export function ShipmentPicker({
         </Button>
       </div>
       {overLimit && <Alert tone="info">{L.overLimit(candidates.length, limit)}</Alert>}
-      {consolidationAllowed === false && <Alert tone="info">{FC.offNotice}</Alert>}
+      {consolidationAllowed === false && (
+        <p className="text-ink-tertiary text-xs">{FC.offNotice}</p>
+      )}
       {candidates.length >= LOAD_PLAN_LIMITS.shipmentSearchFrom && (
         <Input
           type="search"

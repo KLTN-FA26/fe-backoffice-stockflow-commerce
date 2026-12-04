@@ -285,7 +285,6 @@ export function activateMockAdapter(): void {
     import("./mock-routes-refunds"),
     import("./mock-routes-attributes"),
     import("./mock-routes-product-attributes"),
-    import("./mock-routes-product-commerce"),
     import("./mock-routes-print-configs"),
     import("./mock-routes-inventory"),
     import("./mock-routes-inventory-items"),
@@ -328,7 +327,6 @@ export function activateMockAdapter(): void {
       { registerRefundMockRoutes },
       { registerAttributeMockRoutes },
       { registerProductAttributeMockRoutes },
-      { registerProductCommerceMockRoutes },
       { registerPrintConfigMockRoutes },
       { registerInventoryMockRoutes },
       { registerInventoryItemMockRoutes },
@@ -388,7 +386,6 @@ export function activateMockAdapter(): void {
       registerRefundMockRoutes();
       registerAttributeMockRoutes();
       registerProductAttributeMockRoutes();
-      registerProductCommerceMockRoutes();
       registerPrintConfigMockRoutes();
       registerInventoryMockRoutes();
       registerInventoryItemMockRoutes();

@@ -169,6 +169,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales", G.lookupTools, BookOpen, [
         "products",
+        "variants",
         "standard-prices",
         "customer-prices",
         "lot-trace",
@@ -213,6 +214,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales-lead", G.productsPricing, Package, [
         "products",
+        "variants",
         "taxonomy",
         "attributes",
         "standard-prices",

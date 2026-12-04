@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
@@ -7,10 +7,13 @@ import { inventoryItemKeys } from "@/lib/references/inventory-item-keys";
 import { isStaleAttributeError } from "./attribute-errors";
 import { attributeKeys } from "./attribute-queries";
 import {
+  applyDescriptiveValuesToAllVariants,
   generateVariants,
   getProductAttributes,
+  getVariantDescriptiveValues,
   replaceProductAxes,
   replaceProductDescriptives,
+  replaceVariantDescriptiveValues,
 } from "./axes-api";
 import {
   addVariant,
@@ -26,11 +29,13 @@ import {
   uploadVariantMedia,
   withdrawVariantMedia,
 } from "./variant-api";
+import { getVariantById, listAllVariants } from "./variant-list-api";
 import { isStaleVariantError } from "./variant-errors";
 import { PRODUCT_HISTORY_ROOT } from "./queries";
 
 import type { AxisInput, DescriptiveEntry, ProductAttributes } from "./axes-schemas";
 import type { GeneratedVariants, VariantMedia } from "./variant-schemas";
+import type { VariantListParams } from "./variant-list-schemas";
 
 /** Khoá theo sản phẩm: mọi thay đổi biến thể / trục / ảnh chỉ làm mới đúng sản phẩm đó. */
 export const variantKeys = {
@@ -43,9 +48,16 @@ export const variantKeys = {
     ["variants", productId, variantId, "media"] as const,
   mediaUrl: (productId: string, variantId: string, mediaId: string, edge: number) =>
     ["variants", productId, variantId, "media", mediaId, edge] as const,
+  /** Danh sách biến thể của mọi sản phẩm (`GET /variants`); nằm dưới `all` nên làm mới chung với biến thể. */
+  catalogue: (params: VariantListParams) => ["variants", "catalogue", params] as const,
+  /** Một quy cách theo id (`GET /variants/{id}`) — trang chi tiết mở từ "Quy cách". */
+  byId: (variantId: string) => ["variants", "catalogue", "byId", variantId] as const,
   /** Đơn vị tính / quy cách thùng của SKU (`carton-queries.ts`). */
   units: (productId: string, variantId: string) =>
     ["variants", productId, variantId, "units"] as const,
+  /** Giá trị thuộc tính mô tả của một quy cách (kltn-docs 13 chốt lại 2026-12-04). */
+  descriptiveValues: (productId: string, variantId: string) =>
+    ["variants", productId, variantId, "descriptive-values"] as const,
 };
 
 /** `enabled = false` khi thiếu `product-variants:READ` (BE gate GET biến thể) — không gọi để khỏi 403. */
@@ -176,6 +188,25 @@ export const useReplaceProductDescriptives = withStaleRefetch(
   isStaleAttributeError,
 );
 
+/** Thuộc tính sản phẩm khai báo kèm giá trị của quy cách; cần `product-products:READ`. */
+export function useVariantDescriptiveValues(productId: string, variantId: string, enabled = true) {
+  return useQuery({
+    queryKey: variantKeys.descriptiveValues(productId, variantId),
+    queryFn: ({ signal }) => getVariantDescriptiveValues(productId, variantId, signal),
+    enabled,
+  });
+}
+
+export const useReplaceVariantDescriptiveValues = variantMutation(
+  replaceVariantDescriptiveValues,
+  "Đã lưu thông số của quy cách",
+);
+
+export const useApplyDescriptiveValuesToAll = variantMutation(
+  applyDescriptiveValuesToAllVariants,
+  "Đã áp dụng thông số cho mọi quy cách",
+);
+
 export const useGenerateVariants = withStaleRefetch(
   createMutation<
     { productId: string; optionValueIds?: Record<string, string[]> },
@@ -184,3 +215,20 @@ export const useGenerateVariants = withStaleRefetch(
   staleAxes,
   isStaleAttributeError,
 );
+
+/** Một trang danh sách biến thể của mọi sản phẩm; giữ trang cũ khi đổi lọc để bảng không nháy. */
+export function useAllVariants(params: VariantListParams) {
+  return useQuery({
+    queryKey: variantKeys.catalogue(params),
+    queryFn: ({ signal }) => listAllVariants(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Một quy cách theo id: trang `/admin/variants/{id}` cần id sản phẩm để đọc phần còn lại. */
+export function useVariantById(variantId: string) {
+  return useQuery({
+    queryKey: variantKeys.byId(variantId),
+    queryFn: ({ signal }) => getVariantById(variantId, signal),
+  });
+}

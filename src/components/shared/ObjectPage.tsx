@@ -54,7 +54,13 @@ export function ObjectHeader({
   );
   const subline = code || meta || !statusInline;
   return (
-    <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    // Header một dòng (không dòng phụ) → nút canh giữa theo tên; có dòng phụ thì canh đầu
+    <header
+      className={cn(
+        "mb-5 flex flex-col gap-4 lg:flex-row lg:justify-between",
+        subline ? "lg:items-start" : "lg:items-center",
+      )}
+    >
       <div className="min-w-0 space-y-1.5">
         {statusInline ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -87,22 +93,36 @@ export function ObjectHeader({
   );
 }
 
+const END_DOT = { danger: "bg-danger", muted: "bg-muted-tone" } as const;
+
 /** Vòng đời nằm ngang ở đầu khung hồ sơ: bước đã qua xanh, bước hiện tại nổi, bước sau mờ. */
 export function LifecycleSteps({
   label,
   steps,
   current,
+  notes,
+  alerts,
+  endTone,
 }: {
   label: string;
   steps: readonly string[];
+  /** Kết cục xấu của bước cuối (vd Từ chối → `danger`, Đã rút / Đã huỷ → `muted`): chấm và vạch dẫn tới nó đổi màu
+   *  thay cho xanh "đã qua". */
+  endTone?: "danger" | "muted";
   /** Chỉ số bước hiện tại; bằng `steps.length` = đã qua hết. */
   current: number;
+  /** Ghi chú nhỏ cạnh từng bước (vd mốc thời gian), cùng thứ tự với `steps`. */
+  notes?: readonly (string | null | undefined)[];
+  /** Ghi chú chữ đỏ dưới một bước (chỉ số bước → chữ), vd "Giao hàng lại" — trang quyết định nội dung, component không
+   *  biết nghiệp vụ. */
+  alerts?: Readonly<Record<number, string>>;
 }) {
   return (
     <ol aria-label={label} className="flex min-w-0 flex-wrap items-center gap-y-2">
       {steps.map((step, index) => {
         const done = index < current;
         const active = index === current;
+        const toned = endTone && done && index === steps.length - 1;
         return (
           <li key={step} aria-current={active ? "step" : undefined} className="flex items-center">
             <span className="flex items-center gap-2">
@@ -112,30 +132,48 @@ export function LifecycleSteps({
                   "size-2.5 shrink-0 rounded-full",
                   active
                     ? "bg-accent ring-accent/25 ring-4"
-                    : done
-                      ? "bg-positive"
-                      : "bg-bg-muted ring-border-strong ring-1",
+                    : toned
+                      ? END_DOT[endTone]
+                      : done
+                        ? "bg-positive"
+                        : "bg-bg-muted ring-border-strong ring-1",
                 )}
               />
-              <span
-                className={cn(
-                  "text-[0.8125rem] whitespace-nowrap",
-                  active
-                    ? "text-ink-primary font-semibold"
-                    : done
-                      ? "text-ink-secondary"
-                      : "text-ink-tertiary",
+              <span className="flex flex-col">
+                <span
+                  className={cn(
+                    "text-[0.8125rem] whitespace-nowrap",
+                    active
+                      ? "text-ink-primary font-semibold"
+                      : done
+                        ? "text-ink-secondary"
+                        : "text-ink-tertiary",
+                  )}
+                >
+                  {step}
+                </span>
+                {alerts?.[index] && (
+                  <span className="text-danger text-xs leading-tight font-medium whitespace-nowrap">
+                    {alerts[index]}
+                  </span>
                 )}
-              >
-                {step}
               </span>
+              {notes?.[index] && (
+                <span className="text-ink-tertiary text-xs whitespace-nowrap tabular-nums">
+                  {notes[index]}
+                </span>
+              )}
             </span>
             {index < steps.length - 1 && (
               <span
                 aria-hidden
                 className={cn(
                   "mx-3 h-px w-8 shrink-0",
-                  index + 1 <= current ? "bg-positive" : "bg-border-default",
+                  endTone && index + 1 === steps.length - 1 && current >= steps.length
+                    ? END_DOT[endTone]
+                    : index + 1 <= current
+                      ? "bg-positive"
+                      : "bg-border-default",
                 )}
               />
             )}
@@ -209,5 +247,40 @@ export function ProfileFact({
         {children}
       </dd>
     </div>
+  );
+}
+
+/**
+ * Thông tin ngắn của trang có luồng trạng thái — một dải "nhãn trên / giá trị dưới" ngay dưới header, KHÔNG khung
+ * card (backoffice-erp-ui B11c). Ô không có giá trị thì bỏ, không hiện "—". Thông tin dài / nhiều thì mới dùng
+ * `ProfileFrame`.
+ */
+export function InlineFacts({
+  label,
+  facts,
+  grid = false,
+}: {
+  label: string;
+  facts: readonly (readonly [string, ReactNode])[];
+  /** Xếp cột cố định (modal / khung hẹp) thay cho dải tự xuống dòng — các ô thẳng cột với nhau. */
+  grid?: boolean;
+}) {
+  const shown = facts.filter(([, value]) => value !== null && value !== undefined && value !== "");
+  if (shown.length === 0) return null;
+  return (
+    <dl
+      aria-label={label}
+      className={cn(
+        "mb-5",
+        grid ? "grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3" : "flex flex-wrap gap-x-8 gap-y-3",
+      )}
+    >
+      {shown.map(([name, value]) => (
+        <div key={name} className="min-w-0 space-y-0.5">
+          <dt className="text-ink-tertiary text-xs">{name}</dt>
+          <dd className="text-ink-primary text-sm font-medium break-words tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

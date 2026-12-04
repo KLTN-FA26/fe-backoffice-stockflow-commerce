@@ -1,7 +1,10 @@
 "use client";
 
 import { MyTripPage, TripPage, tripRoutePath } from "@/features/putaway";
-import { WarehouseRouteMap } from "@/features/warehouse-map/components/map/WarehouseRouteMap";
+import {
+  RouteLegend,
+  WarehouseRouteMap,
+} from "@/features/warehouse-map/components/map/WarehouseRouteMap";
 
 import type { PutawayTrip } from "@/features/putaway";
 
@@ -10,9 +13,16 @@ import type { PutawayTrip } from "@/features/putaway";
  * Kho Map 2D. Đặt ở tầng route vì feature không import feature khác; tách file client vì trang server không truyền được
  * hàm render sang component client.
  */
-const routeMap = (trip: PutawayTrip) => (
-  <WarehouseRouteMap warehouseId={trip.warehouseId} path={tripRoutePath(trip)} />
-);
+// Chú thích ký hiệu lên thanh tiêu đề "Sơ đồ kho" thay vì dưới bản đồ
+const routeMap = (trip: PutawayTrip) => {
+  const path = tripRoutePath(trip);
+  return {
+    map: (
+      <WarehouseRouteMap warehouseId={trip.warehouseId} path={path} legend={false} placeDetail />
+    ),
+    legend: <RouteLegend path={path} />,
+  };
+};
 
 export function MyTripRoutePage() {
   return <MyTripPage routeMap={routeMap} />;

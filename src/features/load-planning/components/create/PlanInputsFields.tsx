@@ -2,12 +2,15 @@
 
 import { LOAD_PLAN_SELECTION_MODE, UI_LABELS } from "@/constants";
 import { knownLoadPlanReadError } from "@/features/load-planning/errors";
+import { selectedParcels } from "@/features/load-planning/lib/vehicle-type-pack";
 import { fillLineOptions, totalsOf } from "@/features/load-planning/plan-selectors";
 
 import { FillLinesPicker } from "./FillLinesPicker";
 import { ModePicker } from "./ModePicker";
 import { ShipmentPicker } from "./ShipmentPicker";
 import { VehicleTypePicker } from "./VehicleTypePicker";
+
+import type { TypeCollapse } from "./VehicleTypePicker";
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { CandidateShipment, VehicleTypeOption } from "@/features/load-planning/plan-types";
@@ -24,6 +27,7 @@ export function PlanInputsFields({
   inputs,
   recommendedCodes,
   consolidationAllowed = null,
+  vehicleTypeCollapse = { kind: "containers" },
 }: {
   idPrefix: string;
   warehouseId: string;
@@ -35,6 +39,8 @@ export function PlanInputsFields({
   recommendedCodes?: ReadonlySet<string>;
   /** VC-13: công tắc ghép đơn áp cho kế hoạch này (`null` = chưa biết). */
   consolidationAllowed?: boolean | null;
+  /** Loại xe nào gom sau "Xem thêm": màn lập mới gom container; hộp thoại đổi đầu vào chỉ hiện loại đã chọn + vài loại. */
+  vehicleTypeCollapse?: TypeCollapse;
 }) {
   const { weightKg, volumeMm3 } = totalsOf(candidates.data ?? [], inputs.shipments);
   const hasRecommendation = (recommendedCodes?.size ?? 0) > 0;
@@ -44,7 +50,6 @@ export function PlanInputsFields({
         <h3 id={`${idPrefix}-shipments`} className="text-ink-primary text-sm font-medium">
           {L.shipmentsTitle} <span className="text-danger">*</span>
         </h3>
-        <p className="text-ink-tertiary text-xs">{L.shipmentsHint}</p>
         <ShipmentPicker
           warehouseId={warehouseId}
           candidates={candidates.data}
@@ -64,17 +69,22 @@ export function PlanInputsFields({
         <h3 id={`${idPrefix}-types`} className="text-ink-primary text-sm font-medium">
           {L.vehicleTypesTitle} <span className="text-danger">*</span>
         </h3>
-        <p className="text-ink-tertiary text-xs">
-          {hasRecommendation ? L.vehicleTypesHintEstimated : L.vehicleTypesHint}
-        </p>
+        {hasRecommendation && (
+          <p className="text-ink-tertiary text-xs">{L.vehicleTypesHintEstimated}</p>
+        )}
         <VehicleTypePicker
           types={types.data}
           loading={types.isPending}
           failed={types.isError}
           selected={inputs.vehicleTypes}
           onToggle={inputs.toggleVehicleType}
-          load={{ weightKg, volumeMm3 }}
+          load={{
+            weightKg,
+            volumeMm3,
+            parcels: selectedParcels(candidates.data ?? [], inputs.shipments),
+          }}
           recommendedCodes={recommendedCodes}
+          collapse={vehicleTypeCollapse}
         />
       </section>
       <section aria-labelledby={`${idPrefix}-mode`} className="space-y-2">

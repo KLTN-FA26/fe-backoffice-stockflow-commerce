@@ -28,7 +28,7 @@ interface UnplacedTrayProps {
 }
 
 /**
- * Khay kiện chưa xếp: mỗi kiện kèm lý do bằng tiếng Việt (TOO_LARGE, TOO_HEAVY, NO_VEHICLE_AVAILABLE, NO_SPACE,
+ * Khay kiện chưa xếp (ẩn khi không còn kiện nào): mỗi kiện kèm lý do bằng tiếng Việt (TOO_LARGE, TOO_HEAVY, NO_VEHICLE_AVAILABLE, NO_SPACE,
  * SEARCH_CUT_OFF, MANUAL), trạng thái xác nhận để lại (BR-13), và "đưa lại vào xe" — tính lại riêng xe đang xem kèm
  * các kiện đã chọn (kiện của một bộ kéo theo cả bộ ở BE).
  */
@@ -44,13 +44,8 @@ export function UnplacedTray({
   onReturn,
   onAcknowledge,
 }: UnplacedTrayProps) {
-  if (parcels.length === 0)
-    return (
-      <section aria-label={U.title}>
-        <h3 className="text-ink-primary mb-1 text-sm font-medium">{U.title}</h3>
-        <p className="text-ink-tertiary text-sm">{U.empty}</p>
-      </section>
-    );
+  // Không còn kiện nào chưa xếp: ẩn cả khối (thanh số liệu đã có "Chưa xếp 0")
+  if (parcels.length === 0) return null;
   const returnable = canReturn && vehicleSeq !== null;
   const hasKit = parcels.some((parcel) => selected.has(parcel.packageId) && parcel.kitGroupId);
   return (

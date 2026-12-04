@@ -1,16 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import LegacyVariantAttributeDetailPage from "./[id]/page";
-import LegacyVariantAttributesPage from "./page";
+import LegacyVariantDetailPage from "../products/[id]/variants/[variantId]/page";
 
 const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-describe("màn Thuộc tính biến thể cũ (dữ liệu mẫu) → từ điển thuộc tính thật", () => {
-  it("/admin/variants và /admin/variants/[id] chuyển hướng về /admin/attributes", () => {
-    LegacyVariantAttributesPage();
-    LegacyVariantAttributeDetailPage();
-    expect(redirect).toHaveBeenNthCalledWith(1, "/admin/attributes");
-    expect(redirect).toHaveBeenNthCalledWith(2, "/admin/attributes");
+describe("chi tiết quy cách là trang con của Quy cách", () => {
+  it("link cũ /admin/products/[id]/variants/[variantId] chuyển về /admin/variants/[variantId]", async () => {
+    await LegacyVariantDetailPage({ params: Promise.resolve({ id: "p-1", variantId: "v-1" }) });
+    expect(redirect).toHaveBeenCalledWith("/admin/variants/v-1");
   });
 });

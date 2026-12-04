@@ -1,41 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Package } from "lucide-react";
 
-import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_STATUS } from "@/constants";
+import { PUTAWAY_TRIP_LABELS, PUTAWAY_TRIP_STATUS, WORKSPACE_PATHS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { useWorkspaceHref } from "@/lib/workspace";
 import { tripActions } from "@/features/putaway/trip-lifecycle";
 import {
   useCloseTrip,
   useForceCloseTrip,
-  useReassignTripCarton,
   useUnloadTripCarton,
 } from "@/features/putaway/trip-mutations";
 
-import { DETAIL_GRID_CLASS } from "@/components/shared/DetailSection";
+import { DetailSection } from "@/components/shared/DetailSection";
 
-import { TripCartTable } from "./TripCartTable";
+import { TripExecuteView } from "../redelivery/TripExecuteView";
+import { TripCartList } from "./TripCartList";
 import { TripCloseButton } from "./TripCloseButton";
 import { TripInfoSection } from "./TripInfoSection";
 import { TripLoadCard } from "./TripLoadCard";
-import { TripLoadHeader } from "./TripLoadHeader";
-import { TripPlaceCard } from "./TripPlaceCard";
-import { TripRouteSection } from "./TripRouteSection";
-import { TripSideNote } from "./TripSideNote";
 import { tripCallbacks } from "./useTripAction";
 
 import type { ReactNode } from "react";
 import type { PutawayTrip } from "@/features/putaway/types";
 
-/** Bản đồ lộ trình do trang ghép vào (feature bản đồ kho) — vắng thì chỉ có danh sách điểm dừng. */
-export type TripRouteMapSlot = (trip: PutawayTrip) => ReactNode;
+/** Sơ đồ kho do trang ghép vào (feature bản đồ kho) — vắng thì chỉ có danh sách LPN. */
+export type TripRouteMapSlot = (trip: PutawayTrip) => { map: ReactNode; legend?: ReactNode };
 
 const L = PUTAWAY_TRIP_LABELS;
 
 /**
- * Màn một chuyến cất hàng (docs 05 §4.5, trang chi tiết style Vercel). Trái: thông tin chuyến + thùng trên xe (LOADING
- * / đã kết thúc) hoặc lộ trình (IN_PROGRESS). Phải (góc trên): thẻ thao tác theo trạng thái — gate qua `tripActions`.
+ * Màn một chuyến cất hàng (docs 05 §4.5, trang chi tiết style Vercel). LOADING (lập chuyến): quét LPN thủ công, đơn
+ * hàng đang tạm giữ (WF-05 giao lại — panel LPN quét từng thùng / tất cả), thùng trên xe. IN_PROGRESS (thực hiện cất):
+ * sơ đồ kho rộng cả trang, bên dưới danh sách LPN chọn ô kệ + "Cất hàng" / "Cất toàn bộ" — không còn ô nhập mã ô kệ /
+ * LPN trên web (BE quét vẫn giữ cho máy quét). Đã kết thúc: thùng của chuyến + ghi chú. Gate qua `tripActions`.
  */
 export function TripView({
   trip,
@@ -50,17 +51,25 @@ export function TripView({
   const me = useAuthStore((state) => state.user?.userId);
   const actions = tripActions(trip, me, can);
   const unload = useUnloadTripCarton();
-  const reassign = useReassignTripCarton();
   const close = useCloseTrip();
   const forceClose = useForceCloseTrip();
-  const [reassigning, setReassigning] = useState<string | null>(null);
+  const router = useRouter();
+  const putawayHref = useWorkspaceHref()(WORKSPACE_PATHS.putaway);
+  // Huỷ / đóng chuyến của mình → về danh sách Cất hàng; replace để Back không quay lại chuyến đã đóng
+  const closeMine = (done: () => void) =>
+    close.mutate(
+      { tripId: trip.id },
+      {
+        ...tripCallbacks(onStale, done),
+        onSuccess: () => {
+          done();
+          router.replace(putawayHref);
+        },
+      },
+    );
 
   const closeButton = (
-    <TripCloseButton
-      trip={trip}
-      pending={close.isPending}
-      onConfirm={(done) => close.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))}
-    />
+    <TripCloseButton trip={trip} pending={close.isPending} onConfirm={closeMine} />
   );
   const unloadCarton = (lpn: string) => {
     // Chặn bấm đúp: lần thứ hai sẽ báo "thùng không có trên xe"
@@ -71,23 +80,21 @@ export function TripView({
   if (actions.load)
     return (
       <>
-        <TripLoadHeader
+        <TripInfoSection
           trip={trip}
           action={
-            <TripCloseButton
-              trip={trip}
-              compact
-              pending={close.isPending}
-              onConfirm={(done) => close.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))}
-            />
+            <TripCloseButton trip={trip} compact pending={close.isPending} onConfirm={closeMine} />
           }
         />
-        <TripLoadCard trip={trip} departBlocked={actions.departBlocked} onStale={onStale} />
-        <TripCartTable
-          cartons={trip.cartons}
-          onUnload={unloadCarton}
-          unloadPending={unload.isPending}
-        />
+        {/* Bảng thùng trên xe bên trái, khung quét + Bắt đầu đi cất bên phải */}
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <TripCartList
+            cartons={trip.cartons}
+            onUnload={unloadCarton}
+            unloadPending={unload.isPending}
+          />
+          <TripLoadCard trip={trip} departBlocked={actions.departBlocked} onStale={onStale} />
+        </div>
       </>
     );
 
@@ -97,50 +104,71 @@ export function TripView({
       : trip.status === PUTAWAY_TRIP_STATUS.CLOSED
         ? L.ended.CLOSED
         : null;
-  const side = actions.place ? (
-    <TripPlaceCard trip={trip} onStale={onStale} closeButton={closeButton} />
-  ) : (
-    <TripSideNote trip={trip} text={endedText ?? (trip.operatorId !== me ? L.notMine : L.readOnly)}>
-      {actions.forceClose && (
-        <TripCloseButton
-          trip={trip}
-          force
-          pending={forceClose.isPending}
-          onConfirm={(done) => forceClose.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))}
-        />
-      )}
-    </TripSideNote>
-  );
+  // Thực hiện cất (IN_PROGRESS): sơ đồ kho cả bề ngang, danh sách LPN bên dưới; chủ chuyến thao tác, người khác chỉ xem
+  if (trip.status === PUTAWAY_TRIP_STATUS.IN_PROGRESS)
+    return (
+      <TripExecuteView
+        trip={trip}
+        route={routeMap?.(trip)}
+        editable={actions.place}
+        note={actions.place ? undefined : trip.operatorId !== me ? L.notMine : L.readOnly}
+        onStale={onStale}
+        actions={
+          actions.place
+            ? closeButton
+            : actions.forceClose && (
+                <TripCloseButton
+                  trip={trip}
+                  force
+                  pending={forceClose.isPending}
+                  onConfirm={(done) =>
+                    forceClose.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))
+                  }
+                />
+              )
+        }
+      />
+    );
 
+  // Chuyến đã kết thúc / của người khác / chỉ xem: danh sách thùng kiểu hàng, ghi chú + nút lên thanh tiêu đề
+  const ended =
+    trip.status === PUTAWAY_TRIP_STATUS.COMPLETED || trip.status === PUTAWAY_TRIP_STATUS.CLOSED;
   return (
     <>
-      {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc */}
       <TripInfoSection trip={trip} />
-      <div className={DETAIL_GRID_CLASS}>
-        <div className="min-w-0 space-y-5">
-          {trip.status === PUTAWAY_TRIP_STATUS.IN_PROGRESS ? (
-            <TripRouteSection
-              trip={trip}
-              pendingLpn={reassigning}
-              map={routeMap?.(trip)}
-              onReassign={
-                actions.place
-                  ? (lpn) => {
-                      setReassigning(lpn);
-                      reassign.mutate(
-                        { tripId: trip.id, lpn },
-                        tripCallbacks(onStale, () => setReassigning(null)),
-                      );
-                    }
-                  : undefined
-              }
-            />
-          ) : (
-            <TripCartTable cartons={trip.cartons} />
-          )}
-        </div>
-        <div className="space-y-5">{side}</div>
-      </div>
+      <DetailSection
+        bare
+        title={L.cart.title}
+        icon={Package}
+        iconClassName="text-ink-primary"
+        actions={
+          <div className="flex items-center gap-3 [&_button]:w-auto">
+            <span className="text-ink-secondary text-[0.8125rem]">
+              {endedText ?? (trip.operatorId !== me ? L.notMine : L.readOnly)}
+            </span>
+            {actions.forceClose && (
+              <TripCloseButton
+                trip={trip}
+                force
+                pending={forceClose.isPending}
+                onConfirm={(done) =>
+                  forceClose.mutate({ tripId: trip.id }, tripCallbacks(onStale, done))
+                }
+              />
+            )}
+            {ended && (
+              <Link
+                href={putawayHref}
+                className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted inline-flex h-(--action-h) items-center rounded-(--action-radius) border px-3 text-[0.8125rem] font-medium shadow-(--control-shadow)"
+              >
+                {L.ended.backToList}
+              </Link>
+            )}
+          </div>
+        }
+      >
+        <TripCartList cartons={trip.cartons} />
+      </DetailSection>
     </>
   );
 }

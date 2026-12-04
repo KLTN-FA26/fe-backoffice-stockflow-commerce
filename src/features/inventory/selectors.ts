@@ -66,3 +66,15 @@ export function selectWarehouseByCode(
   const wanted = code.trim().toUpperCase();
   return directory.find((warehouse) => warehouse.code.trim().toUpperCase() === wanted) ?? null;
 }
+
+/**
+ * Dòng sổ có trạng thái tồn `status` ở phía trước hoặc sau (dòng đổi trạng thái khớp cả hai) — lọc trạng thái phía FE
+ * vì BE `GET /inventory/movements` không nhận tham số trạng thái; chỉ thấy các dòng của trang đã tải. `null` → giữ nguyên.
+ */
+export function movementsWithStatus<T extends { status?: string | null; toStatus?: string | null }>(
+  rows: readonly T[],
+  status: string | null,
+): T[] {
+  if (status === null) return [...rows];
+  return rows.filter((row) => row.status === status || row.toStatus === status);
+}

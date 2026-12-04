@@ -58,13 +58,16 @@ const parse = (data: unknown): ReturnReceipt => returnReceiptDtoSchema.parse(dat
 export async function createReturnReceipt(input: {
   returnRequestId?: string;
   shipmentId?: string;
-  quarantineLocationCode: string;
+  /** Bỏ trống cho lô giao hoàn về khu xuất hàng ban đầu (WF-05 giao lại) — BE không hỏi khu cách ly. */
+  quarantineLocationCode?: string;
   note?: string;
 }): Promise<ReturnReceipt> {
   const { data } = await api.post<unknown>(BASE, {
     ...(input.returnRequestId ? { returnRequestId: input.returnRequestId } : {}),
     ...(input.shipmentId ? { shipmentId: input.shipmentId } : {}),
-    quarantineLocationCode: input.quarantineLocationCode,
+    ...(input.quarantineLocationCode
+      ? { quarantineLocationCode: input.quarantineLocationCode }
+      : {}),
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
   });
   return parse(data);
@@ -150,6 +153,22 @@ export async function removeLooseLine(input: { id: string; lineId: string }) {
 
 export async function removeReturnCarton(input: { id: string; lpn: string }) {
   const { data } = await api.delete<unknown>(`${BASE}/${seg(input.id)}/cartons/${seg(input.lpn)}`);
+  return parse(data);
+}
+
+/**
+ * WF-05 (chốt 03/12/2026): thùng của lô giao hoàn về khu xuất — kho đưa thùng hư vào khu cách ly (`quarantineLocationCode`)
+ * hoặc để về khu xuất (null). BE `PUT /goods-receipts/returns/{id}/cartons/{lpn}/quarantine` (goods-receipts:UPDATE).
+ */
+export async function quarantineReturnCarton(input: {
+  id: string;
+  lpn: string;
+  quarantineLocationCode: string | null;
+}) {
+  const { data } = await api.put<unknown>(
+    `${BASE}/${seg(input.id)}/cartons/${seg(input.lpn)}/quarantine`,
+    { quarantineLocationCode: input.quarantineLocationCode },
+  );
   return parse(data);
 }
 

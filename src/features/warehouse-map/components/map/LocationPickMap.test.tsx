@@ -79,33 +79,16 @@ describe("LocationPickMap — chọn vị trí trên Kho Map 2D (docs 11 §4.1 b
     expect(within(map).getByText(K.notPickable("HCM-STG01"))).toBeVisible();
   });
 
-  it("bấm kệ → lưới bin: chỉ bin chọn được bấm được, bin đang chứa thùng được nêu", async () => {
+  it("bấm kệ → không mở lưới bin dưới bản đồ, không chọn gì (bin chọn ở ô Chuyển tới)", async () => {
     const { onPick } = show("WAREHOUSE_STAFF");
     const map = await screen.findByRole("region", { name: K.label });
     await userEvent.click(within(map).getByRole("button", { name: /Kệ A01/ }));
-    const bins = within(map).getByRole("region", { name: K.shelfBins("A01") });
-    expect(
-      within(bins).getByRole("button", { name: K.bin("HCM-A01-1-A", true, false) }),
-    ).toBeDisabled();
-    expect(
-      within(bins).getByRole("button", { name: K.bin("HCM-A01-1-B", false, false) }),
-    ).toBeDisabled();
-    await userEvent.click(
-      within(bins).getByRole("button", { name: K.bin("HCM-A01-2-A", false, true) }),
-    );
-    expect(onPick).toHaveBeenCalledWith("HCM-A01-2-A");
+    expect(within(map).queryByRole("region", { name: K.shelfBins("A01") })).toBeNull();
+    expect(onPick).not.toHaveBeenCalled();
   });
 
-  it("đích đang là một bin (gõ / quét mã) → mở sẵn lưới bin của kệ đó, bin được đánh dấu đã chọn", async () => {
-    show("WAREHOUSE_STAFF", { value: "HCM-A01-2-A" });
-    const bins = await screen.findByRole("region", { name: K.shelfBins("A01") });
-    expect(
-      within(bins).getByRole("button", { name: K.bin("HCM-A01-2-A", false, true) }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("bin gợi ý: kệ của bin hạng nhất tô đậm, lưới bin nêu số hạng, chú giải chỉ hiện khi có gợi ý", async () => {
-    const { onPick } = show("WAREHOUSE_STAFF", {
+  it("bin gợi ý: kệ của bin hạng nhất tô đậm, chú giải chỉ hiện khi có gợi ý", async () => {
+    show("WAREHOUSE_STAFF", {
       suggested: ["HCM-A01-2-A", "HCM-A01-1-B"],
       pickable: ["HCM-A01-2-A", "HCM-A01-1-B"],
     });
@@ -115,13 +98,6 @@ describe("LocationPickMap — chọn vị trí trên Kho Map 2D (docs 11 §4.1 b
     expect(marks).toHaveLength(1);
     expect(marks[0]).toHaveAttribute("fill-opacity", "0.24");
     expect(within(map).getByText(K.legendSuggested)).toBeVisible();
-    await userEvent.click(within(map).getByRole("button", { name: /Kệ A01/ }));
-    const bins = within(map).getByRole("region", { name: K.shelfBins("A01") });
-    expect(within(bins).getByText(K.rank(1))).toBeVisible();
-    await userEvent.click(
-      within(bins).getByRole("button", { name: K.bin("HCM-A01-1-B", false, true, 2) }),
-    );
-    expect(onPick).toHaveBeenCalledWith("HCM-A01-1-B");
   });
 
   it("không có gợi ý → không tô xanh, không chú giải gợi ý", async () => {

@@ -23,10 +23,22 @@ describe("diffEditorStates", () => {
     const nudged = applyEdit(base, { kind: "nudge", seq: 1, refs: ["BOX-002"], axis: "z", dir: 1 });
     if (!away.ok || !nudged.ok) throw new Error("rejected");
     expect(diffEditorStates(base, away.state).moved).toEqual([
-      { ref: "BOX-001", label: "PKG-BOX", from: 1, to: null },
+      expect.objectContaining({
+        ref: "BOX-001",
+        label: "PKG-BOX",
+        from: 1,
+        to: null,
+        toSpot: null,
+      }),
     ]);
     expect(diffEditorStates(base, nudged.state).moved).toEqual([
-      { ref: "BOX-002", label: "PKG-BOX", from: 1, to: 1 },
+      expect.objectContaining({
+        ref: "BOX-002",
+        from: 1,
+        to: 1,
+        fromSpot: expect.objectContaining({ zMm: 0 }),
+        toSpot: expect.objectContaining({ zMm: 50 }),
+      }),
     ]);
   });
 

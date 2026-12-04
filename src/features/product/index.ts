@@ -220,12 +220,14 @@ export {
   generatedSku,
   matrixSize,
   replaceAxesSchema,
+  replaceDescriptiveValuesSchema,
   replaceDescriptivesSchema,
 } from "./axes-schemas";
 export type {
   AxisInput,
   DescriptiveDraft,
   DescriptiveEntry,
+  DescriptiveValueEntry,
   ProductAttributes,
   ProductDescriptive,
 } from "./axes-schemas";
@@ -237,15 +239,23 @@ export {
   useProductAttributes,
   useReplaceProductAxes,
   useReplaceProductDescriptives,
+  useApplyDescriptiveValuesToAll,
+  useReplaceVariantDescriptiveValues,
+  useVariantDescriptiveValues,
 } from "./variant-queries";
 
 /* ── Listing TMĐT ────────────────────────────────────────────────────── */
 export { listingFormSchema, normalizeSlug } from "./listing-schemas";
-export type { Listing, ListingFormValues } from "./listing-schemas";
+export type { ListingFormValues } from "./listing-schemas";
 export { listingErrorMessage } from "./listing-errors";
-export { listingKeys, useListing, useSaveListing } from "./listing-queries";
 
 /* ── Đơn vị tính / quy cách thùng của SKU ────────────────────────────── */
 export { cartonOf, isCartonCandidate } from "./carton-schemas";
 export type { CartonLookup, UomConversion } from "./carton-schemas";
 export { useSaveCartonSpec, useSkuUnits } from "./carton-queries";
+
+/* Danh sách quy cách của mọi sản phẩm (`GET /variants`, plan 2026-12-02 §5.2.1). */
+export { VariantList } from "./components/variant-list/VariantList";
+export { getVariantById, listAllVariants } from "./variant-list-api";
+export { useAllVariants, useVariantById } from "./variant-queries";
+export type { VariantListItem, VariantListParams } from "./variant-list-schemas";

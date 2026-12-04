@@ -1,6 +1,6 @@
-import { LoadScreen } from "@/features/shipping/components/LoadScreen";
+import { LoadScreenWithLayout } from "@/components/backoffice/LoadScreenWithLayout";
 
 export default async function LoadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <LoadScreen id={id} />;
+  return <LoadScreenWithLayout id={id} />;
 }

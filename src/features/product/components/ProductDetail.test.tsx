@@ -23,7 +23,9 @@ const {
   refetchMock,
   transitionMutateMock,
   useCategoriesMock,
+  useVariantsMock,
 } = vi.hoisted(() => ({
+  useVariantsMock: vi.fn(),
   useCategoriesMock: vi.fn(() => ({ data: { items: [] }, isLoading: false })),
   transitionMutateMock: vi.fn(),
   useProductMock: vi.fn(),
@@ -49,7 +51,7 @@ vi.mock("@/features/product", async () => {
   return {
     ...actual,
     useProduct: useProductMock,
-    useVariants: () => ({ data: [], isLoading: false }),
+    useVariants: useVariantsMock,
     useCategories: useCategoriesMock,
     useTransitionProduct: () => ({ ...idle, mutate: transitionMutateMock }),
     usePublishProduct: () => idle,
@@ -65,9 +67,6 @@ vi.mock("@/features/product", async () => {
 vi.mock("./ProductHistory", () => ({ ProductHistory: () => <div>history</div> }));
 vi.mock("./ProductAttributesSection", () => ({
   ProductAttributesSection: () => <div>attributes</div>,
-}));
-vi.mock("./ProductListingSection", () => ({
-  ProductListingSection: () => <div>listing</div>,
 }));
 
 vi.mock("./variants/VariantsSection", () => ({ VariantsSection: () => <div>variants</div> }));
@@ -124,6 +123,7 @@ const noReferences = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useVariantsMock.mockReturnValue({ data: [], isLoading: false, isSuccess: true });
   useOpenReferencesMock.mockReturnValue(noReferences);
   useProductMock.mockReturnValue({
     data: product(PRODUCT_STATUS.PUBLISHED),
@@ -583,5 +583,46 @@ describe("ProductDetail — tên cạnh id (issue #286)", () => {
     expect(within(profile).getByText("Ly giấy 2 lớp")).toBeInTheDocument();
     expect(within(profile).queryByText("cat-1")).not.toBeInTheDocument();
     expect(useCategoriesMock).not.toHaveBeenCalled();
+  });
+});
+
+// Xuất bản và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04).
+describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sàn: nhắc một dòng", () => {
+  const notice = UI_LABELS.product.actionCard.noVariantOnStorefront;
+  const variant = (status: string, publishedAt: string | null) => ({
+    variantId: "v-1",
+    sku: "PRD-1-12OZ",
+    status,
+    publishedAt,
+  });
+
+  it("đã xuất bản, không quy cách nào đánh dấu: hiện lời nhắc", async () => {
+    useVariantsMock.mockReturnValue({
+      data: [variant("ACTIVE", null)],
+      isLoading: false,
+      isSuccess: true,
+    });
+    await renderDetail();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+  });
+
+  it("có quy cách Đang dùng đã đánh dấu: không nhắc", async () => {
+    useVariantsMock.mockReturnValue({
+      data: [variant("ACTIVE", "2026-12-04T00:00:00Z")],
+      isLoading: false,
+      isSuccess: true,
+    });
+    await renderDetail();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it("chưa xuất bản (Đã duyệt): không nhắc", async () => {
+    useProductMock.mockReturnValue({
+      data: product(PRODUCT_STATUS.APPROVED),
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    await renderDetail();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });

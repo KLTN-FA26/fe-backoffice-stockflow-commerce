@@ -15,7 +15,6 @@ import {
 import { isStaleAttributeError } from "./attribute-errors";
 import { attributeKeys } from "./attribute-queries";
 import { deleteProduct, resumeProduct, suspendProduct } from "./lifecycle-api";
-import { listingKeys } from "./listing-queries";
 import { PRODUCT_HISTORY_ROOT, productKeys } from "./queries";
 import { isStaleProductError } from "./transition-errors";
 import { variantKeys } from "./variant-queries";
@@ -29,8 +28,8 @@ import type {
   TransitionProductInput,
 } from "./api";
 
-/** Revision của listing / giá = version của sản phẩm: mọi thay đổi sản phẩm làm cũ cả listing lẫn giá. */
-const PRODUCT_AND_LISTING = [productKeys.all, listingKeys.all];
+/** Sản phẩm không còn listing riêng (slug/SEO nằm ở quy cách, kltn-docs 13 chốt lại 2026-12-02). */
+const PRODUCT_AND_LISTING = [productKeys.all];
 /**
  * Duyệt / ngừng kinh doanh đổi luôn trạng thái biến thể ở BE: `ProductServiceImpl.approve` →
  * `variants.activateDrafts` (Nháp → Đang dùng), `discontinue` → `variants.obsoleteAll`.
@@ -113,12 +112,11 @@ export const useResumeProduct = lifecycle(
 
 type DeleteProductInput = { id: string; version: number };
 
-/** Khoá của một sản phẩm đã xoá: chi tiết, lịch sử, biến thể / trục / ảnh, listing / giá. */
+/** Khoá của một sản phẩm đã xoá: chi tiết, lịch sử, biến thể / trục / ảnh. */
 const deletedProductKeys = (id: string) => [
   productKeys.detail(id),
   [...PRODUCT_HISTORY_ROOT, id],
   variantKeys.product(id),
-  listingKeys.product(id),
 ];
 
 /**

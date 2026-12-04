@@ -15,6 +15,7 @@ import { DocumentCardBody } from "../components/DocumentCardBody";
 import { QuoteRequestCardBody } from "../components/QuoteRequestCardBody";
 import { chatCardSchema, chatConversationSchema, chatMessageSchema } from "../schemas";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
 
 vi.mock("next/navigation", () => ({
@@ -46,8 +47,12 @@ const contractCard = chatCardSchema.parse({
   payload: { number: "HD-1", status: "SENT", orderId: "o-1" },
 });
 
-function renderAs(role: TestRole, ui: React.ReactElement) {
-  mockApi(role, { get: { [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview } });
+function renderAs(role: TestRole, ui: React.ReactElement, extra: readonly PermissionCode[] = []) {
+  mockApi(
+    role,
+    { get: { [`/chat/customers/${CUSTOMER_ID}/overview`]: () => overview } },
+    { extra },
+  );
   renderScreen(ui, role);
 }
 
@@ -135,6 +140,67 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
     );
     expect(await screen.findByText("Báo giá QT-1")).toBeInTheDocument();
     expect(screen.getByText("Đơn hàng SO-1")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("customer panel (kltn-docs 13 Q12): a variant names its SKU and opens its page with the product view", async () => {
+    const withVariant = chatConversationSchema.parse({
+      ...conversation,
+      contexts: [
+        {
+          id: "ctx-v",
+          kind: "VARIANT",
+          refId: "v-1",
+          label: "Ly giấy · 12oz",
+          productId: "p-1",
+          sku: "LY-12OZ",
+        },
+        { id: "ctx-p", kind: "PRODUCT", refId: "p-2", label: "Hộp giấy" },
+      ],
+    });
+    renderAs(
+      "SALES_STAFF",
+      <ContextPane
+        conversation={withVariant}
+        canSend={false}
+        canAttach={false}
+        onAttach={() => undefined}
+      />,
+      ["product-products:VIEW_PAGE"],
+    );
+    expect(
+      await screen.findByRole("link", { name: "Quy cách Ly giấy · 12oz (LY-12OZ)" }),
+    ).toHaveAttribute("href", "/admin/variants/v-1");
+    expect(screen.getByRole("link", { name: "Sản phẩm Hộp giấy" })).toHaveAttribute(
+      "href",
+      "/admin/products/p-2",
+    );
+  });
+
+  it("customer panel: without the product page, the variant stays plain text with its SKU", async () => {
+    const withVariant = chatConversationSchema.parse({
+      ...conversation,
+      contexts: [
+        {
+          id: "ctx-v",
+          kind: "VARIANT",
+          refId: "v-1",
+          label: "Ly giấy · 12oz",
+          productId: "p-1",
+          sku: "LY-12OZ",
+        },
+      ],
+    });
+    renderAs(
+      "SALES_STAFF",
+      <ContextPane
+        conversation={withVariant}
+        canSend={false}
+        canAttach={false}
+        onAttach={() => undefined}
+      />,
+    );
+    expect(await screen.findByText("Quy cách Ly giấy · 12oz (LY-12OZ)")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 

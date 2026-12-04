@@ -69,7 +69,8 @@ export interface LoadPlanActions {
   confirmBlocked: ConfirmBlock | null;
 }
 
-const NONE: LoadPlanActions = {
+/** Không thao tác nào: trang chỉ xem (đang xem kết quả chưa lưu, XEP-THU). */
+export const NO_ACTIONS: LoadPlanActions = {
   create: false,
   calculate: false,
   editInputs: false,
@@ -122,7 +123,7 @@ const allows = (from: LoadPlanStatus, to: LoadPlanStatus): boolean =>
  */
 export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): LoadPlanActions {
   const create = actor.can(LOAD_PLAN_PERMISSIONS.create);
-  if (!plan) return { ...NONE, create };
+  if (!plan) return { ...NO_ACTIONS, create };
   // Quyền riêng của quản lý kho, độc lập với `:UPDATE`; chỉ hiện khi huỷ thường bị BR-14 chặn (đã xếp hàng / đã có xe đi).
   // Backend phải re-check (BR-14).
   const cancelControlled =
@@ -135,7 +136,7 @@ export function loadPlanActions(plan: PlanDetail | null, actor: LoadPlanActor): 
     : [];
   const update = actor.can(LOAD_PLAN_PERMISSIONS.update);
   if (!update)
-    return { ...NONE, create, cancelControlled, cancelControlledBlocked, dropVehicleSeqs };
+    return { ...NO_ACTIONS, create, cancelControlled, cancelControlledBlocked, dropVehicleSeqs };
   const { status } = plan;
   const planned = status === LOAD_PLAN_STATUS.PLANNED;
   const acknowledged = !!plan.unplacedAcknowledgement;

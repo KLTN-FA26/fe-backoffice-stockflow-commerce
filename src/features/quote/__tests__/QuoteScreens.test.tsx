@@ -236,6 +236,42 @@ describe("Quote detail", () => {
     );
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/orders/${ORDER_ID}#contract`));
   });
+  it("báo giá đã tạo đơn, giá đã được duyệt: dải đầu trang dẫn tới hợp đồng của đơn", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [detailUrl]: () => ({
+          ...QUOTE_ACCEPTED,
+          status: "CONVERTED",
+          version: 3,
+          convertedOrder: {
+            orderId: ORDER_ID,
+            orderNumber: "SO-20261120-900001",
+            status: "DRAFT",
+            total: 77550000,
+          },
+          priceReview: {
+            id: "review-1",
+            revision: QUOTE_ACCEPTED.revision,
+            outcome: "APPROVED",
+            thresholdPercent: 10,
+            submittedAt: "2026-11-20T01:00:00Z",
+            decidedAt: "2026-11-20T02:00:00Z",
+            lines: [],
+          },
+        }),
+        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      },
+    });
+    renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
+    expect(await screen.findByRole("link", { name: "Hợp đồng" })).toHaveAttribute(
+      "href",
+      `/admin/orders/${ORDER_ID}#contract`,
+    );
+    expect(screen.getByRole("link", { name: "Mở đơn" })).toHaveAttribute(
+      "href",
+      `/admin/orders/${ORDER_ID}`,
+    );
+  });
   it("SKU_NOT_SELLABLE khi tạo đơn: câu BE hiện đúng một lần, không nối thêm câu của FE", async () => {
     const message =
       "Báo giá QT-20261120-9001 có SKU không còn bán (LY-X): huỷ báo giá kèm lý do rồi lập báo giá mới.";

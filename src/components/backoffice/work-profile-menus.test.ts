@@ -422,6 +422,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Tra cứu & công cụ",
         [
           "products:Sản phẩm & SKU",
+          "variants:Quy cách",
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
@@ -471,6 +472,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Sản phẩm & giá",
         [
           "products:Sản phẩm & SKU",
+          "variants:Quy cách",
           "taxonomy:Thương hiệu & danh mục",
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",
@@ -484,7 +486,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Báo cáo & đối chiếu",
         [
           "receivables:Công nợ phải thu",
-          "stock-summary:Xuất–nhập–tồn",
+          "stock-summary:Xuất nhập tồn",
           "freight-pnl:Lãi / lỗ vận chuyển",
         ],
       ],
@@ -536,7 +538,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Chứng từ kho",
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
-      ["Báo cáo", ["stock-summary:Xuất–nhập–tồn", "freight-pnl:Lãi / lỗ vận chuyển"]],
+      ["Báo cáo", ["stock-summary:Xuất nhập tồn", "freight-pnl:Lãi / lỗ vận chuyển"]],
     ]);
   });
 });

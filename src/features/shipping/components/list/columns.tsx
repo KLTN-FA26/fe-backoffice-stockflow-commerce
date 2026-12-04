@@ -14,13 +14,15 @@ import {
   viewColumn,
 } from "@/components/shared/column-helpers";
 
+import { LoadOrdersCell } from "./LoadOrdersCell";
+
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { LoadRow } from "@/features/shipping/types";
 
 const C = LOAD_COLUMNS;
 const L = UI_LABELS.shipping;
 
-/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, hãng, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
+/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, đơn hàng, hãng, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
 export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRow>[] {
   return [
     {
@@ -55,6 +57,12 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       (row) => (row.vehicleSeq != null ? `${L.ftl.vehicleSeq} ${row.vehicleSeq}` : null),
       { mono: true },
     ),
+    // Đơn trên chuyến (BE `orders`, LOAD-ORDER-0303): số đơn liên kết sang chi tiết đơn khi có quyền
+    {
+      key: C.ORDERS,
+      header: L.loads.ordersColumn,
+      cell: (row) => <LoadOrdersCell orders={row.orders} />,
+    },
     textCell<LoadRow>(C.CARRIER, L.field.carrier, (row) => row.carrierName ?? ""),
     {
       key: C.WAYBILL,

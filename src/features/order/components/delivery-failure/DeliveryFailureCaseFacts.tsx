@@ -9,6 +9,7 @@ import {
   caseStock,
   decisionLastDay,
   notStockedCartons,
+  quarantinedCartons,
   showsDecisionNote,
 } from "../../delivery-failure-display";
 
@@ -41,6 +42,7 @@ export function DeliveryFailureCaseFacts({ failure }: { failure: DeliveryFailure
   const lastDay = decisionLastDay(failure.decisionDueAt);
   const stock = caseStock(failure);
   const notStocked = notStockedCartons(failure);
+  const quarantined = quarantinedCartons(failure);
   const reason =
     failure.failureReason === "OTHER" && failure.failureNote
       ? L.carrierFaultNote
@@ -74,6 +76,7 @@ export function DeliveryFailureCaseFacts({ failure }: { failure: DeliveryFailure
             </Meta>
           )}
           {notStocked > 0 && <Meta> · {L.notStocked(notStocked)}</Meta>}
+          {quarantined > 0 && <Meta> · {L.quarantined(quarantined)}</Meta>}
         </Fact>
       )}
       {failure.decidedCause && (

@@ -4,7 +4,7 @@ import { MOVE_ERROR_MESSAGES, MOVE_MESSAGES } from "@/constants/move";
 
 import { ApiError } from "@/lib/api/error";
 
-import { isIdempotencyReused, moveErrorView, moveFieldErrors } from "./errors";
+import { isIdempotencyReused, moveErrorView } from "./errors";
 
 const error = (
   status: number,
@@ -88,23 +88,5 @@ describe("moveErrorView — branches on errorCode, never on the English message"
     expect(isIdempotencyReused(error(422, "IDEMPOTENCY_KEY_REUSED"))).toBe(true);
     expect(isIdempotencyReused(error(422, "VALIDATION_FAILED"))).toBe(false);
     expect(isIdempotencyReused(new Error("x"))).toBe(false);
-  });
-});
-
-describe("moveFieldErrors", () => {
-  it("maps `lpns` / `lpns[i]` to the carton list and ignores fields the form lacks", () => {
-    expect(
-      moveFieldErrors(
-        error(400, "VALIDATION_FAILED", {
-          "lpns[3]": "an LPN is at most 30 characters",
-          toLocation: "toLocation is required",
-          requestId: "requestId is required",
-        }),
-      ),
-    ).toEqual({ lpns: MOVE_ERROR_MESSAGES.validation, toLocation: MOVE_MESSAGES.required });
-    expect(moveFieldErrors(error(400, "VALIDATION_FAILED", { lpns: "x" }))).toEqual({
-      lpns: MOVE_ERROR_MESSAGES.validation,
-    });
-    expect(moveFieldErrors(new Error("x"))).toEqual({});
   });
 });

@@ -50,6 +50,7 @@ export async function fetchInventoryItemOptions(
   const params = new URLSearchParams({
     page: "0",
     size: String(INVENTORY_ITEM_OPTIONS_PAGE_SIZE),
+    sort: "sku,asc",
   });
   const term = q.trim();
   if (term) params.set("q", term);

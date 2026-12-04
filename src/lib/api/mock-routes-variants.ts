@@ -21,12 +21,14 @@ import {
   setMockAxes,
 } from "./mock-attribute-store";
 import { recordMockHistory } from "./mock-product-history";
-import { findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
+import { allMockProducts, findMockProduct, mockProductAcceptsChanges } from "./mock-product-store";
 import {
   bodyOf as body,
   fail,
   ok,
+  pageOf,
   pathParams as params,
+  queryOf,
   slugCode,
   text as str,
 } from "./mock-route-utils";
@@ -522,6 +524,141 @@ const toMatrixAxes = (
   }));
 
 export function registerVariantMockRoutes(): void {
+  // BE `GET /variants` (`VariantCatalogueController`, plan 2026-12-02 §5.2.1): biến thể của mọi sản phẩm.
+  registerMockRoute("GET", "/variants", async (config) => {
+    const query = queryOf(config);
+    const products = new Map((await allMockProducts()).map((p) => [p.productId, p]));
+    const term = (query.get("q") ?? "").trim().toLowerCase();
+    const sku = (query.get("sku") ?? "").trim().toLowerCase();
+    const statuses = query.getAll("status");
+    const rows = (await store()).filter((v) => {
+      const product = products.get(v.productId);
+      const haystack = [v.sku, v.name, product?.name ?? "", product?.productId ?? ""]
+        .join(" ")
+        .toLowerCase();
+      return (
+        (!term || haystack.includes(term)) &&
+        (!sku || v.sku.toLowerCase().includes(sku)) &&
+        (!query.get("productId") || v.productId === query.get("productId")) &&
+        (!query.get("categoryId") || product?.categoryId === query.get("categoryId")) &&
+        (statuses.length === 0 || statuses.includes(v.status))
+      );
+    });
+    const [key = "sku", dir] = (query.get("sort") ?? "").split(",");
+    const field = key === "name" || key === "status" ? key : "sku";
+    rows.sort((a, b) => (dir === "desc" ? -1 : 1) * a[field].localeCompare(b[field]));
+    const page = Number(query.get("page") ?? 0);
+    const size = Number(query.get("size") ?? 20);
+    return ok(
+      pageOf(
+        rows.map((v) => {
+          const product = products.get(v.productId);
+          return {
+            variantId: v.variantId,
+            sku: v.sku,
+            name: v.name,
+            status: v.status,
+            defaultVariant: v.defaultVariant,
+            productId: v.productId,
+            // Mock product mang mã ở `productId` (PRD-xxx), không có trường `code` riêng.
+            productCode: product?.productId ?? null,
+            productName: product?.name ?? null,
+            productStatus: product?.status ?? null,
+            categoryName: product?.categoryName ?? null,
+          };
+        }),
+        page,
+        size,
+      ),
+    );
+  });
+
+  // Trang quy cách trên cửa hàng (BE CatalogManagementController, kltn-docs 13 BR-18, BR-19): giữ trong bộ nhớ mock.
+  const shelf = new Map<
+    string,
+    {
+      slug: string;
+      seoTitle: string | null;
+      seoDescription: string | null;
+      publishedAt: string | null;
+      firstPublishedAt: string | null;
+      version: number;
+    }
+  >();
+  const listingOf = async (config: AxiosRequestConfig) => {
+    const variant = await find(config);
+    if (!variant) return undefined;
+    const product = await findMockProduct(variant.productId);
+    const own = shelf.get(variant.variantId) ?? {
+      slug: variant.sku
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, ""),
+      seoTitle: null,
+      seoDescription: null,
+      publishedAt: null,
+      firstPublishedAt: null,
+      version: 0,
+    };
+    shelf.set(variant.variantId, own);
+    // Mock giữ status sản phẩm dạng chữ hiển thị; BE trả enum viết hoa (PUBLISHED…).
+    const productStatus = (product?.status ?? "Draft").toUpperCase().replace(/ /g, "_");
+    return {
+      variant,
+      own,
+      body: {
+        productId: variant.productId,
+        variantId: variant.variantId,
+        sku: variant.sku,
+        name: variant.name,
+        status: variant.status,
+        productStatus,
+        slug: own.slug,
+        seoTitle: own.seoTitle,
+        seoDescription: own.seoDescription,
+        published: own.publishedAt !== null,
+        publishedAt: own.publishedAt,
+        publishedBy: own.publishedAt ? "mock" : null,
+        onStorefront:
+          own.publishedAt !== null && variant.status === "ACTIVE" && productStatus === "PUBLISHED",
+        slugLocked: own.firstPublishedAt !== null,
+        version: own.version,
+      },
+    };
+  };
+  registerMockRoute("GET", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    return found ? ok(found.body) : fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+  });
+  registerMockRoute("PUT", "/products/:id/variants/:variantId/ecommerce", async (config) => {
+    const found = await listingOf(config);
+    if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+    const input = body(config);
+    const slug = str(input.slug);
+    if (found.own.firstPublishedAt && slug !== found.own.slug)
+      return fail(409, "CONFLICT", "Đường dẫn đã khoá");
+    Object.assign(found.own, {
+      slug,
+      seoTitle: str(input.seoTitle) || null,
+      seoDescription: str(input.seoDescription) || null,
+      version: found.own.version + 1,
+    });
+    return ok((await listingOf(config))!.body);
+  });
+  for (const [path, publish] of [
+    ["publication", true],
+    ["unpublication", false],
+  ] as const) {
+    registerMockRoute("POST", `/products/:id/variants/:variantId/${path}`, async (config) => {
+      const found = await listingOf(config);
+      if (!found) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy biến thể");
+      const now = new Date().toISOString();
+      found.own.publishedAt = publish ? now : null;
+      if (publish) found.own.firstPublishedAt ??= now;
+      return ok((await listingOf(config))!.body);
+    });
+  }
+
   registerMockRoute("GET", "/products/:id/variants", async (config) => {
     const { id } = params(config);
     const rows = (await store()).filter((v) => v.productId === id);

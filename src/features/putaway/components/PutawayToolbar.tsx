@@ -1,19 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { Route } from "lucide-react";
-
-import {
-  PUTAWAY_LABELS,
-  PUTAWAY_TRIP_LABELS,
-  PUTAWAY_TRIP_PERMISSIONS,
-  UI_LABELS,
-  WORKSPACE_PATHS,
-} from "@/constants";
+import { PUTAWAY_LABELS, PUTAWAY_TRIP_PERMISSIONS, UI_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth";
-import { useWorkspaceHref } from "@/lib/workspace";
-import { ListToolbar, TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
+import { TripOpenButton } from "./trip/TripOpenButton";
 import { LOCKED_PUTAWAY_COLUMNS, PUTAWAY_DATA_COLUMNS } from "./usePutawayColumns";
 
 import type { ReactNode } from "react";
@@ -61,14 +52,16 @@ export function PutawayToolbar({
   state,
   columns,
   printAction,
+  tripLpns,
 }: {
   state: PutawayFiltersState;
   columns: PutawayColumnsState;
   /** Nút "In phiếu cất hàng" — vắng khi không có quyền in. */
   printAction?: ReactNode;
+  /** LPN của các dòng đang chọn — nút chuyến xếp chúng lên xe. */
+  tripLpns?: readonly string[];
 }) {
   const canTrip = useCan(PUTAWAY_TRIP_PERMISSIONS.viewPage);
-  const tripHref = useWorkspaceHref()(WORKSPACE_PATHS.myTrip);
   return (
     <ListToolbar<string, string, PutawayColumn>
       controlsIn="summary"
@@ -76,15 +69,7 @@ export function PutawayToolbar({
         <>
           {printAction}
           {/* Gom nhiều thùng lên một xe (docs 05 §4.5) — chuyến mở ở kho của tab */}
-          {canTrip && (
-            <Link
-              href={tripHref}
-              className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted inline-flex items-center border font-medium ${TOOLBAR_ACTION_CLASS}`}
-            >
-              <Route className="text-dot-info size-3.5" />
-              {PUTAWAY_TRIP_LABELS.openAction}
-            </Link>
-          )}
+          {canTrip && <TripOpenButton lpns={tripLpns} />}
         </>
       }
       search={state.filters.q}

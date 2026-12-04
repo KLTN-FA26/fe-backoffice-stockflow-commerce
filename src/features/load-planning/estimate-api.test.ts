@@ -119,7 +119,7 @@ describe("estimate API", () => {
     const types = await listEstimateVehicleTypes();
     expect(types).toHaveLength(2);
     expect(get).toHaveBeenCalledWith("/fulfillment/vehicle-types", {
-      params: { status: "ACTIVE", page: 0, size: 200 },
+      params: { status: "ACTIVE", page: 0, size: 200, sort: "name,asc" },
       signal: undefined,
     });
   });
