@@ -48,8 +48,8 @@ export function QuoteDeliveryPlanFields({
           control={control}
           name="plannedDeliveryBatches"
           render={({ field }) => (
-            // Ô hẹp: đơn vị "đợt" nằm ngay trong ô, không trôi ra mép cột.
-            <div className="w-32">
+            // Keep the control aligned with the other full-column delivery fields.
+            <div className="w-full">
               <NumberInput
                 name={field.name}
                 ref={field.ref}

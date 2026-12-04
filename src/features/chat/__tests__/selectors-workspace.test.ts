@@ -270,8 +270,9 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
       ],
       NOW,
     );
-    expect(groups.map((g) => g.customerId)).toEqual(["A", "B"]);
-    const [a, b] = groups;
+    expect(groups.map((g) => g.customerId)).toEqual(["B", "A"]);
+    const a = groups.find((group) => group.customerId === "A");
+    const b = groups.find((group) => group.customerId === "B");
     expect(a?.conversations.map((c) => c.id)).toEqual(["a1", "a2", "a3"]);
     expect(a?.unread).toBe(7);
     expect(a?.latest.id).toBe("a2");
@@ -284,7 +285,7 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     expect(b?.contactName).toBeNull();
   });
 
-  it("the customer waiting longest comes first; those nobody waits on keep the BE's order", () => {
+  it("equal activity keeps its order independently of waiting duration", () => {
     const groups = groupByCustomer(
       [
         row("c1", "C"),
@@ -295,7 +296,7 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
       ],
       NOW,
     );
-    expect(groups.map((g) => g.customerId)).toEqual(["B", "A", "C", "D"]);
+    expect(groups.map((g) => g.customerId)).toEqual(["C", "A", "D", "B"]);
   });
 
   it("a snooze of mine hides the row until its time; someone else's does not", () => {
@@ -320,14 +321,14 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     expect(waitsOnMe({ waitingOn: "CUSTOMER", waitingFor: null }, me)).toBe(false);
   });
 
-  it("a customer's conversations: 'Trao đổi chung' first (latest first), then projects by name", () => {
+  it("a customer's general and project conversations share recent activity ordering", () => {
     const ordered = customerConversationsOrder([
       row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
       row("g-old", "A", { lastMessageAt: at(9) }),
       row("p-ly", "A", { project: { id: "2", name: "Ánh dương ly" } }),
       row("g-new", "A", { lastMessageAt: at(1) }),
     ]);
-    expect(ordered.map((c) => c.id)).toEqual(["g-new", "g-old", "p-ly", "p-tet"]);
+    expect(ordered.map((c) => c.id)).toEqual(["g-new", "g-old", "p-tet", "p-ly"]);
   });
 
   it("an opened customer: the ones still going in that order, the ended and merged ones apart, latest first", () => {

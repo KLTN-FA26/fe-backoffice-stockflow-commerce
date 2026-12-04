@@ -21,6 +21,7 @@ export function quoteActionTrigger(
     sendBlocked: string | null;
     /** Q7: why the Sales Manager may not approve the prices yet (a customer merge ask waits), or null. */
     approveBlocked?: string | null;
+    convertBlocked?: string | null;
     /** BR-S12: người xem không được làm trên khách này — lý do (tắt Gửi / Mở bản sửa). */
     ownerBlocked: string | null;
     revising: boolean;
@@ -76,6 +77,8 @@ export function quoteActionTrigger(
         <ActionTrigger
           icon={FileOutput}
           label="Tạo đơn"
+          disabled={!!ctx.convertBlocked}
+          title={ctx.convertBlocked ?? undefined}
           onClick={() => ctx.openDialog("convert")}
         />
       );

@@ -14,13 +14,12 @@ function Required() {
   );
 }
 
-const HEAD =
-  "text-ink-primary px-3 py-2 text-left text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
 
 /** Hàng tiêu đề của bảng dòng hàng trên form báo giá. */
 export function QuoteLinesHead() {
   return (
-    <thead className="bg-bg-subtle border-b border-(--table-line)">
+    <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
       <tr>
         <th scope="col" className={`${HEAD} w-10`}>
           {L.no}
@@ -36,11 +35,11 @@ export function QuoteLinesHead() {
         <th scope="col" className={`${HEAD} text-right`}>
           {L.units}
         </th>
-        <th scope="col" className={HEAD}>
+        <th scope="col" className={`${HEAD} text-right`}>
           {`${QUOTE_FORM_LABELS.cartonPrice.label} (đ)`}
           <Required />
         </th>
-        <th scope="col" className={HEAD}>
+        <th scope="col" className={`${HEAD} w-40`}>
           {L.check}
         </th>
         <th scope="col" className={`${HEAD} text-right`}>

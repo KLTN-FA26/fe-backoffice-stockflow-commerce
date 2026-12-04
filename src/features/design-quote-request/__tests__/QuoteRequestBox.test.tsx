@@ -59,7 +59,7 @@ function request(overrides: Record<string, unknown> = {}) {
 /** Một dòng thiết kế ở trạng thái khác (không SKU riêng). */
 const withLine = (line: Record<string, unknown>) =>
   request({
-    approvedCount: 0,
+    approvedCount: line.designStatus === "APPROVED" ? 1 : 0,
     lines: [{ designId: DESIGN_ID, designName: "Ly A", cartons: 10, ...line }],
   });
 
@@ -222,7 +222,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(actions.some((action) => action.id === "close")).toBe(canClose);
   });
 
-  it("Lập báo giá tắt khi còn thiết kế PENDING_REVIEW với câu 'Lập được sau khi duyệt' (không lặp nhãn trạng thái)", async () => {
+  it("Lập báo giá tắt khi còn thiết kế PENDING_REVIEW với lý do ngắn", async () => {
     mockApi("SALES_STAFF", {
       get: { [LIST]: () => bePage([withLine({ designStatus: "PENDING_REVIEW" })]) },
     });
@@ -233,7 +233,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(within(menu).getByRole("button", { name: "Mở chat" })).toBeEnabled();
     const create = within(menu).getByRole("button", { name: CREATE });
     expect(create).toBeDisabled();
-    expect(create).toHaveTextContent(/^Lập báo giáLập được sau khi duyệt$/);
+    expect(create).toHaveTextContent(/^Lập báo giáChưa duyệt$/);
   });
 
   it("Lập báo giá tắt khi thiết kế đã duyệt mà chưa có SKU riêng", async () => {

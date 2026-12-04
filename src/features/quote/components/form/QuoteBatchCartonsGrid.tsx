@@ -11,7 +11,7 @@ import {
   plannedBatchesOf,
   wholeOf,
 } from "@/features/quote/shipping-estimate-rules";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { BatchGridRow, STICKY_LINE_CELL } from "./BatchGridRow";
 
@@ -40,7 +40,13 @@ function lineProblem(cells: readonly string[], cartons: number | null, batches: 
  * carton, is named at once (the BE refuses both with 400). Shown only with two batches or more. Twenty batches do not
  * fit a form column: the grid scrolls sideways with the line column pinned.
  */
-export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormValues> }) {
+export function QuoteBatchCartonsGrid({
+  form,
+  step,
+}: {
+  form: UseFormReturn<QuoteFormValues>;
+  step?: number;
+}) {
   const [lines, batchesText] = useWatch({
     control: form.control,
     name: ["lines", "plannedDeliveryBatches"],
@@ -71,11 +77,8 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
   const columns = Array.from({ length: batches }, (_, k) => k + 1);
 
   return (
-    <Card className="space-y-2">
-      <section aria-labelledby="quote-batch-grid-title" className="space-y-2">
-        <h2 id="quote-batch-grid-title" className="text-ink-primary text-sm font-semibold">
-          {G.title}
-        </h2>
+    <DetailPanel title={G.title} step={step}>
+      <div className="space-y-2">
         <p className="text-ink-tertiary text-xs">{G.hint}</p>
         <div className="overflow-x-auto">
           <table className="w-full text-[0.8125rem]">
@@ -143,7 +146,7 @@ export function QuoteBatchCartonsGrid({ form }: { form: UseFormReturn<QuoteFormV
             {batchEmptyText}
           </p>
         )}
-      </section>
-    </Card>
+      </div>
+    </DetailPanel>
   );
 }

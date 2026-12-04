@@ -1,7 +1,5 @@
 "use client";
 
-import { Truck } from "lucide-react";
-
 import { QUOTE_SHIPPING_ESTIMATE_PERMISSIONS } from "@/constants/permissions";
 import {
   QUOTE_SHIPPING_BUDGET_LABELS as B,
@@ -12,7 +10,7 @@ import { useCan } from "@/lib/auth";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 import { formatDateTime } from "@/lib/format/date";
 import { shippingBudgetErrorMessage } from "@/features/quote/shipping-budget-request";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 
 import { DistanceFeePanel } from "../pricing/DistanceFeePanel";
@@ -24,6 +22,7 @@ import { InternalBadge } from "./InternalBadge";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { SurchargeEditor } from "./SurchargeEditor";
 
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
@@ -40,24 +39,21 @@ import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 export function QuoteShippingBudgetBox({
   form,
   budget,
+  step,
+  progress,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   budget: QuoteShippingBudgetState;
+  step?: number;
+  progress?: ReactNode;
 }) {
   const canEstimate = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create);
   // Chỉ nói "thiếu quyền" khi quyền đã tải xong — không nháy nút khoá trong lúc đang tải
   const permissionsLoaded = useMyPermissions().isSuccess;
   const result = budget.result;
   return (
-    <Card className="space-y-3">
-      <section aria-labelledby="quote-shipping-budget-title" className="space-y-3">
-        <h2
-          id="quote-shipping-budget-title"
-          className="text-ink-primary flex items-center gap-2 text-sm font-semibold"
-        >
-          <Truck className="size-3.5" aria-hidden="true" /> {L.title}
-          <InternalBadge />
-        </h2>
+    <DetailPanel title={L.title} step={step} progress={progress} actions={<InternalBadge />}>
+      <div className="space-y-3">
         {permissionsLoaded && !canEstimate && (
           // Vòng kiểm 3 (S2): không giấu nút — khoá và nói vì sao, ai cấp quyền
           <BudgetRunButton disabled pending={false} blocker={B.noPermission} onClick={() => {}} />
@@ -107,7 +103,7 @@ export function QuoteShippingBudgetBox({
           budget={budget.current ? result : null}
           onUseSuggestions={budget.applySuggestions}
         />
-      </section>
-    </Card>
+      </div>
+    </DetailPanel>
   );
 }

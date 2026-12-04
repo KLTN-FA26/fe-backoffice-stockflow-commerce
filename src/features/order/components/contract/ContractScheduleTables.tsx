@@ -10,7 +10,7 @@ import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { formatDate, toLocalIsoDate } from "@/lib/format/date";
 import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { dueRuleText } from "../../sales-contract-rules";
 import { installmentDue } from "../../selectors";
@@ -186,32 +186,38 @@ export function ContractScheduleTables({
   contract,
   money,
   installments,
+  section,
 }: {
   contract: SalesContract;
   money: (amount: number) => string;
   /** Các đợt thật của hợp đồng đã ký (khi người xem đọc được), để hiện đã thu / còn theo từng đợt. */
   installments?: readonly ContractInstallmentFigures[];
+  section?: "delivery" | "payment";
 }) {
   const bySeq = new Map((installments ?? []).map((installment) => [installment.seq, installment]));
   const today = toLocalIsoDate(new Date().toISOString());
   return (
     <>
-      <DetailSection title={T.delivery} bare>
-        <DataTable
-          data={[...contract.deliverySchedule]}
-          columns={deliveryColumns(money)}
-          rowKey={(batch) => String(batch.seq)}
-          pageSize={50}
-        />
-      </DetailSection>
-      <DetailSection title={T.payment} bare>
-        <DataTable
-          data={[...contract.paymentPlan]}
-          columns={paymentColumns({ money, bySeq, paid: bySeq.size > 0, today })}
-          rowKey={(entry) => String(entry.seq)}
-          pageSize={50}
-        />
-      </DetailSection>
+      {section !== "payment" && (
+        <DetailPanel title={T.delivery} flush>
+          <DataTable
+            data={[...contract.deliverySchedule]}
+            columns={deliveryColumns(money)}
+            rowKey={(batch) => String(batch.seq)}
+            pageSize={50}
+          />
+        </DetailPanel>
+      )}
+      {section !== "delivery" && (
+        <DetailPanel title={T.payment} flush>
+          <DataTable
+            data={[...contract.paymentPlan]}
+            columns={paymentColumns({ money, bySeq, paid: bySeq.size > 0, today })}
+            rowKey={(entry) => String(entry.seq)}
+            pageSize={50}
+          />
+        </DetailPanel>
+      )}
     </>
   );
 }

@@ -17,7 +17,7 @@ import { MONO } from "../copy";
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 
-const TD = "px-2 py-1.5 align-top";
+const TD = "px-3 py-2 align-top";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -57,7 +57,7 @@ export function CartonSurchargeRow({
         <span className="text-ink-primary block">{lineNo}</span>
         <span className={`text-ink-tertiary block text-xs ${MONO}`}>{sku}</span>
       </th>
-      <td className={`${TD} text-right ${MONO}`}>
+      <td className={`${TD} pt-4 text-right ${MONO}`}>
         {/^\d+$/.test(cartons ?? "") ? formatNumber(Number(cartons)) : "—"}
       </td>
       <td className={`${TD} w-40`}>
@@ -84,6 +84,7 @@ export function CartonSurchargeRow({
       </td>
       <td className={TD}>
         <Input
+          className="h-9"
           id={reasonId}
           maxLength={CARTON_SURCHARGE_REASON_MAX}
           aria-label={C.reasonLabel(lineNo)}
@@ -95,7 +96,7 @@ export function CartonSurchargeRow({
         />
         <FieldError id={`${reasonId}-error`} message={reasonError} />
       </td>
-      <td className={`${TD} text-right ${MONO}`}>
+      <td className={`${TD} pt-4 text-right ${MONO}`}>
         {amount !== null ? formatMoney(amount, "VND") : "—"}
       </td>
     </tr>

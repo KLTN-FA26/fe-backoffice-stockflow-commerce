@@ -2,11 +2,13 @@
 
 import {
   CHAT_VARIANT_CONTEXT_STATUS_LABELS,
+  DESIGN_QUOTE_REQUEST_LABELS,
   QUOTE_STATUS_LABELS,
   SALES_CONTRACT_STATUS_LABELS,
 } from "@/constants";
 import { CHAT_OPEN_LABELS } from "@/constants/labels-chat-actions";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
+import { quoteDesignsApproved } from "@/lib/domain/quote-design-approval";
 import { statusLabelVi } from "@/lib/status-map";
 
 import type { ChatCard, ChatConversation, ChatMessage } from "./schemas";
@@ -118,7 +120,7 @@ export function offersCreateQuote(card: ChatCard): boolean {
  */
 export function designWaitNote(view: QuoteRequestView): string | null {
   if (isLegacyDesignQuoteRequest(view)) return null;
-  return view.lines.some((line) => line.designStatus !== "APPROVED") ? "Chờ duyệt thiết kế" : null;
+  return quoteDesignsApproved(view) ? null : DESIGN_QUOTE_REQUEST_LABELS.blockedPending;
 }
 
 export const DESIGN_STATUS_LABELS: Readonly<Record<string, string>> = {

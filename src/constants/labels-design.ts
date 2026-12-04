@@ -192,9 +192,10 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   closeReason: "Lý do đóng",
   approvedOf: (approved: number, total: number) => `Đã duyệt ${approved}/${total}`,
   // Why "Lập báo giá" is off, without repeating the design status shown beside it.
-  blockedPending: "Lập được sau khi duyệt",
-  blockedDraft: "Đợi khách gửi lại",
-  blockedArchived: "Thiết kế đã xoá — chỉ còn Đóng",
+  blockedPending: "Chưa duyệt",
+  blockedVerification: "Chưa xác minh",
+  blockedDraft: "Chưa duyệt",
+  blockedArchived: "Đã lưu trữ",
   blockedNoSku: "Thiết kế chưa có SKU riêng",
   blockedEmpty: "Dự án chưa có thiết kế",
   moreActions: "Thao tác khác",

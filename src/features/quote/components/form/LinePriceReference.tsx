@@ -79,7 +79,7 @@ export function LinePriceReference({
       </p>
     );
   return (
-    <div className={cn("min-w-64", query.isFetching && "opacity-70")}>
+    <div className={cn("min-w-0", query.isFetching && "opacity-70")}>
       {query.line && query.data ? (
         <PriceReferenceFacts line={query.line} thresholdPercent={query.data.thresholdPercent} />
       ) : (

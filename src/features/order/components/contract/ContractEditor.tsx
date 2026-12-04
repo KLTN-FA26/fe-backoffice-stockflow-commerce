@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
+import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { DiscardChangesButton } from "@/components/shared/DiscardChangesButton";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export function ContractEditor({
   useEditorRequests(focus, fieldErrors, focusField, applyFieldErrors);
 
   return (
-    <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-4">
+    <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-4 pb-24">
       {editor.stale && <ContractStaleNotice onReload={editor.reload} />}
       <FormErrorNotice message={editor.formError} />
       <ContractDraftSummary form={form} contract={contract} />
@@ -104,8 +105,8 @@ export function ContractEditor({
         title={S.payment}
         suggested={suggested(["paymentPlan"])}
         missing={missing("payment")}
+        actions={<ContractPaymentSuggest editor={editor} />}
       >
-        <ContractPaymentSuggest editor={editor} />
         <PaymentPlanEditor
           form={form}
           totalWithTax={contract.totals.totalAmount}
@@ -136,12 +137,22 @@ export function ContractEditor({
           <ContractSignersFields form={form} parties={contract} />
         </DraftSection>
       )}
-      <div className="flex justify-end gap-2">
-        <DiscardChangesButton dirty={form.formState.isDirty} onDiscard={onDone} />
-        <Button type="submit" disabled={editor.pending || editor.stale}>
+      <FormBottomBar>
+        <DiscardChangesButton
+          dirty={form.formState.isDirty}
+          onDiscard={onDone}
+          size="sm"
+          className={FORM_BAR_ACTION_CLASS.outline}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          className={FORM_BAR_ACTION_CLASS.primary}
+          disabled={editor.pending || editor.stale}
+        >
           {editor.pending && <LoaderCircle className="size-4 animate-spin" />} Lưu hợp đồng
         </Button>
-      </div>
+      </FormBottomBar>
     </form>
   );
 }

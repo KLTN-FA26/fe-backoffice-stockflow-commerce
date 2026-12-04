@@ -40,14 +40,20 @@ export function ContractDraftSummary({
       </div>
       <div>
         <dt className="text-ink-secondary text-xs">{S.total}</dt>
-        <dd className="text-accent-text text-base font-bold tabular-nums">
+        <dd className="text-ink-primary text-sm font-semibold tabular-nums">
           {formatMoney(contract.totals.totalAmount, contract.totals.currency)}
         </dd>
       </div>
-      <div>
-        <dt className="text-ink-secondary text-xs">{S.batches(schedule.length)}</dt>
-        <dd className="text-ink-primary text-sm font-semibold">
-          {S.deadline}: <span className="tabular-nums">{last ? formatDate(last) : "—"}</span>
+      <div className="min-w-0">
+        <dt className="text-ink-secondary text-xs">{S.region}</dt>
+        <dd className="text-ink-primary text-sm font-semibold tabular-nums">
+          {S.batches(schedule.length)}
+        </dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="text-ink-secondary text-xs">{S.deadline}</dt>
+        <dd className="text-ink-primary text-sm font-semibold tabular-nums">
+          {last ? formatDate(last) : "—"}
         </dd>
       </div>
     </dl>

@@ -10,11 +10,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { DESIGN_QUOTE_REQUEST_PERMISSIONS } from "@/constants";
+import { DESIGN_QUOTE_REQUEST_LABELS, DESIGN_QUOTE_REQUEST_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { useCan } from "@/lib/auth/components/Can";
+import { quoteDesignsApproved } from "@/lib/domain/quote-design-approval";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 import type { Quote } from "./types";
@@ -24,6 +25,9 @@ const requestPageSchema = bePageSchema(
   z.object({
     id: z.string(),
     quoteId: omittedOrNull(z.string()),
+    approvedCount: z.number().int().nullish(),
+    lineCount: z.number().int().nullish(),
+    lines: z.array(z.object({ designStatus: z.string().nullable() })).optional(),
     desiredDeliveryDate: omittedOrNull(z.string()),
     desiredDeliveryDates: z
       .array(z.string())
@@ -34,11 +38,12 @@ const requestPageSchema = bePageSchema(
 
 export interface SourceRequest {
   id: string;
+  approvalBlocked: boolean;
   /** Ngày khách muốn giao, tăng dần; BE cũ chỉ có một ngày → mảng một ngày; không có → []. */
   desiredDeliveryDates: string[];
 }
 
-/** Số yêu cầu đã đóng gần nhất của khách được xem — một báo giá nháp luôn trỏ từ một yêu cầu mới đóng. */
+/** Page size for finding the request, including older quotes still awaiting conversion. */
 const LOOKUP_SIZE = 50;
 
 /** Yêu cầu đã đóng của khách trỏ tới báo giá này (hoặc đúng `sourceRequestId` khi BE trả sẵn). */
@@ -48,25 +53,36 @@ export async function findSourceRequest(
   sourceRequestId?: string | null,
   signal?: AbortSignal,
 ): Promise<SourceRequest | null> {
-  const { data } = await api.get<unknown>("/design-project-quote-requests", {
-    params: { customerId, status: "CLOSED", page: 0, size: LOOKUP_SIZE },
-    signal,
-  });
   const id = quoteId.toLowerCase();
-  const found = requestPageSchema
-    .parse(data)
-    .items.find(
+  let found: z.infer<typeof requestPageSchema>["items"][number] | undefined;
+  let page = 0;
+  let hasNext = true;
+  while (!found && hasNext) {
+    const { data } = await api.get<unknown>("/design-project-quote-requests", {
+      params: { customerId, status: "CLOSED", page, size: LOOKUP_SIZE },
+      signal,
+    });
+    const parsed = requestPageSchema.parse(data);
+    found = parsed.items.find(
       (request) =>
         (!!sourceRequestId && request.id === sourceRequestId) ||
         request.quoteId?.toLowerCase() === id,
     );
+    hasNext = parsed.hasNext;
+    page += 1;
+  }
   if (!found) return null;
   const dates = found.desiredDeliveryDates.length
     ? found.desiredDeliveryDates
     : found.desiredDeliveryDate
       ? [found.desiredDeliveryDate]
       : [];
-  return { id: found.id, desiredDeliveryDates: dates };
+  return {
+    id: found.id,
+    desiredDeliveryDates: dates,
+    // Owner 2026-12-05: old requests may still contain unapproved designs. Check lines even if counts disagree.
+    approvalBlocked: !quoteDesignsApproved({ ...found, lines: found.lines ?? [] }),
+  };
 }
 
 export async function findSourceRequestId(
@@ -84,6 +100,7 @@ export async function findSourceRequestId(
 export function useSourceRequest(quote: Quote | undefined): {
   fromRequest: boolean;
   desiredDeliveryDates: string[];
+  approvalBlocker: string | null;
 } {
   const canRead = useCan(DESIGN_QUOTE_REQUEST_PERMISSIONS.read);
   const known = !!quote?.sourceRequestId;
@@ -93,11 +110,16 @@ export function useSourceRequest(quote: Quote | undefined): {
       findSourceRequest(quote?.customerId ?? "", quote?.id ?? "", quote?.sourceRequestId, signal),
     enabled: !!quote && canRead,
     retry: false,
-    ...QUERY_TIMES.master,
+    ...QUERY_TIMES.list,
   });
   return {
     fromRequest: known || !!query.data,
     desiredDeliveryDates: query.data?.desiredDeliveryDates ?? [],
+    approvalBlocker: query.data?.approvalBlocked
+      ? DESIGN_QUOTE_REQUEST_LABELS.blockedPending
+      : (canRead && query.isPending) || (known && (!canRead || query.isError || !query.data))
+        ? DESIGN_QUOTE_REQUEST_LABELS.blockedVerification
+        : null,
   };
 }
 

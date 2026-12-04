@@ -143,7 +143,7 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
       const api = renderInbox(role, "?awaitingReply=1", supervisor);
       await screen.findByText("Báo giá ly logo xanh");
       const first = inboxCalls(api)[0];
-      expect(first).toEqual({ awaitingReply: "true", page: "0", size: "50" });
+      expect(first).toEqual({ awaitingReply: "true", page: "0", size: "50", sort: "RECENT" });
       const quick = screen.getByRole("group", { name: "Lọc nhanh" });
       const awaiting = within(quick).getByRole("button", { name: "Chờ tôi trả lời" });
       expect(awaiting).toHaveAttribute("aria-pressed", "true");

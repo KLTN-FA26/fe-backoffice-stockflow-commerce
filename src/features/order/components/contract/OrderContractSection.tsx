@@ -13,6 +13,7 @@ import { CONTRACT_ESIGN_ERRORS } from "@/constants/contract-esign";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { toLocalIsoDate } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format/money";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -53,8 +54,10 @@ import { ContractHistorySection } from "./ContractHistory";
 import { ContractLoadState } from "./ContractLoadState";
 import { ContractNotice } from "./ContractNotice";
 import { ContractSummary } from "./ContractSummary";
+import { ContractScheduleTables } from "./ContractScheduleTables";
 import { useContractDrafting } from "./useContractDrafting";
 
+import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Order } from "../../types";
 import type { ContractDialog } from "./ContractActions";
@@ -72,7 +75,9 @@ const C = ORDER_CONTRACT_LABELS.create;
 export function OrderContractSection({
   order,
   can,
+  children,
 }: {
+  children?: ReactNode;
   order: Order;
   can: (code: PermissionCode) => boolean;
 }) {
@@ -101,7 +106,7 @@ export function OrderContractSection({
   const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
   const canSend = !!contract && actions.includes("send") && !ownerBlocked;
   const readiness = useContractSendReadiness(order.orderId, contract, canRead && canSend);
-  if (!canRead) return null;
+  if (!canRead) return <>{children}</>;
 
   const blockedCount = readinessBlocks(readiness.data);
   const batchPlan = contract ? contractBatchPlanMismatch(contract) : null;
@@ -122,9 +127,7 @@ export function OrderContractSection({
 
   const reading = !!live && !(drafting.editing && editable);
   return (
-    // GIAO-DIEN §3.2 (giao diện 05/12, kiểu object page): khối tóm tắt — thanh tiêu đề (số hợp đồng, trạng thái, ký số) và
-    // việc của hợp đồng bên phải, một dải thông báo, hàng tiền + mốc — rồi các mục cùng khuôn, cùng nhịp: Điều khoản → Lịch
-    // giao → Lịch thanh toán → Các bên → Báo giá bổ sung → Chữ ký → Lịch sử hợp đồng (ở cuối, không bật / tắt).
+    // Owner 2026-12-05: contract → signatures → payment/finance/invoices slot → amendments → history.
     <section id="contract" aria-labelledby="contract-title" className="scroll-mt-20 space-y-5">
       <div className="border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)">
         <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
@@ -149,7 +152,7 @@ export function OrderContractSection({
             )}
             {contract && <ContractEsignBadges contract={contract} />}
           </div>
-          <div className="flex min-w-0 flex-wrap items-start justify-end gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             {actions.includes("create") && (
               <Button
                 size="sm"
@@ -250,11 +253,18 @@ export function OrderContractSection({
           )}
         </div>
       </div>
-      {reading && live && (
-        <ContractDetails contract={live} installments={installments.data?.installments} />
-      )}
-      <OrderAmendments order={order} contractStatus={live?.status ?? null} amendment={amendment} />
+      {reading && live && <ContractDetails contract={live} />}
       {live && <ContractSignaturePanel orderId={order.orderId} />}
+      {reading && live && (
+        <ContractScheduleTables
+          contract={live}
+          section="payment"
+          money={(amount) => formatMoney(amount, live.totals.currency)}
+          installments={installments.data?.installments}
+        />
+      )}
+      {children}
+      <OrderAmendments order={order} contractStatus={live?.status ?? null} amendment={amendment} />
       {query.isSuccess && <ContractHistorySection orderId={order.orderId} withRevisions={!!live} />}
     </section>
   );

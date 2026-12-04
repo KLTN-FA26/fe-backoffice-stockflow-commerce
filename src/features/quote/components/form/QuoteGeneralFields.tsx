@@ -26,7 +26,7 @@ function nextDay(iso: string): string {
 
 /**
  * Mục "Khách & giao hàng" của báo giá (GIAO-DIEN §1.2): khách, hiệu lực, ngày giao khách yêu cầu; địa chỉ giao, kho dự kiến
- * xuất, số đợt giao (VC-7, VC-9, VC-10); tỉnh / thành chỉ khi chưa có địa chỉ. Lưới 3 cột, ô ngày hẹp theo nội dung (G2).
+ * xuất, số đợt giao (VC-7, VC-9, VC-10). Lưới 3 cột, ô nhập giãn hết cột và cùng chiều cao.
  * Ngày chọn bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
  */
 export function QuoteGeneralFields({
@@ -55,7 +55,7 @@ export function QuoteGeneralFields({
     : null;
   return (
     <DetailPanel title={QUOTE_FORM_LABELS.sections.customer} step={1} progress={progress}>
-      <div className="grid gap-x-6 gap-y-4 md:grid-cols-3">
+      <div className="grid items-start gap-4 md:grid-cols-3">
         <Controller
           control={control}
           name="customerId"
@@ -78,7 +78,6 @@ export function QuoteGeneralFields({
           id="quote-valid"
           label="Hiệu lực đến hết ngày"
           required
-          className="md:max-w-[13rem]"
           error={errors.validUntil?.message}
           hint={
             daysLeft !== null && daysLeft > 0
@@ -109,9 +108,8 @@ export function QuoteGeneralFields({
         </FormField>
         <FormField
           id="quote-delivery"
-          label={`Ngày giao khách yêu cầu ${QUOTE_FORM_LABELS.optional}`}
+          label="Ngày giao mong muốn (tuỳ chọn)"
           error={errors.requestedDeliveryDate?.message}
-          className="md:max-w-[13rem]"
         >
           <Controller
             control={control}
@@ -136,7 +134,7 @@ export function QuoteGeneralFields({
 }
 
 /** Mục "Điều khoản" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. */
-/** `step`: số thứ tự phần — phần phí vận chuyển (3) chỉ hiện khi đã chọn khách, nên Điều khoản là 3 hoặc 4. */
+/** `step`: số thứ tự tiếp theo các thẻ giao hàng và phí đang hiển thị. */
 export function QuoteTermsField({
   form,
   step,

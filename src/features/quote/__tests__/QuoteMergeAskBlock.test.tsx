@@ -3,7 +3,7 @@
  * waits, the quote is not sent and the Sales Manager does not approve its prices — the buttons are off with the reason,
  * and the strip leads to the ask (this page's, or the base quote's for a supplement). The price review list marks it.
  */
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -96,7 +96,7 @@ describe("Q7: yêu cầu gộp chờ chặn gửi và duyệt giá", () => {
 
   it("không có yêu cầu gộp chờ → không chặn", async () => {
     renderDetail("SALES_MANAGER", PENDING);
-    expect(await screen.findByRole("button", { name: /Duyệt giá/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Duyệt giá/ })).toBeEnabled());
     expect(screen.queryByText(REASON)).toBeNull();
   });
 

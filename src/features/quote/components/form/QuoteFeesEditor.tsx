@@ -6,7 +6,7 @@ import { QUOTE_FEE_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
 import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 
 import { MONO } from "../copy";
@@ -30,9 +30,11 @@ const F = QUOTE_FORM_LABELS.fees;
 export function QuoteFeesEditor({
   form,
   quote,
+  step,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
+  step?: number;
 }) {
   const [plateFees, lines] = useWatch({ control: form.control, name: ["plateFees", "lines"] });
   const fee = shippingFee(
@@ -48,36 +50,39 @@ export function QuoteFeesEditor({
     : (quote?.fees.find((item) => item.kind === "SHIPPING_FEE")?.amount ?? null);
 
   return (
-    <Card className="space-y-3">
-      <h2 className="text-ink-primary text-sm font-semibold">Phí</h2>
-      {/* Form mới: phí khuôn do BE thêm khi lưu nháp — không cần một câu nhắc. */}
-      {quote && (plateFees ?? []).length === 0 && (
-        <p className="text-ink-secondary text-sm">{F.plateNone}</p>
-      )}
-      {(plateFees ?? []).map((plate, index) => (
-        <PlateFeeField key={plate.sku} form={form} index={index} sku={plate.sku} />
-      ))}
-      <CartonSurchargeEditor form={form} />
-      {/* VC-1: read-only — the server derives the line from the surcharges on every save. */}
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-(--table-line) pt-3 text-sm">
-        <dt className="text-ink-secondary">
-          {QUOTE_FEE_LABELS.SHIPPING_FEE}
-          <span className="text-ink-secondary block text-xs">{F.shippingDerived}</span>
-        </dt>
-        <dd className="text-ink-primary text-right font-medium">
-          {fee.fee > 0 ? (
-            <span className={MONO}>{formatMoney(fee.fee, "VND")}</span>
-          ) : (
-            F.shippingNone
-          )}
-          {fee.missing > 0 && (
-            <span className="text-warning-ink block text-xs font-normal">
-              {F.shippingMissing(fee.missing)}
-            </span>
-          )}
-        </dd>
-      </dl>
-      {typed !== null && <Notice tone="warning">{F.legacyTyped(formatMoney(typed, "VND"))}</Notice>}
-    </Card>
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.fees} step={step}>
+      <div className="space-y-3">
+        {/* Form mới: phí khuôn do BE thêm khi lưu nháp — không cần một câu nhắc. */}
+        {quote && (plateFees ?? []).length === 0 && (
+          <p className="text-ink-secondary text-sm">{F.plateNone}</p>
+        )}
+        {(plateFees ?? []).map((plate, index) => (
+          <PlateFeeField key={plate.sku} form={form} index={index} sku={plate.sku} />
+        ))}
+        <CartonSurchargeEditor form={form} />
+        {/* VC-1: read-only — the server derives the line from the surcharges on every save. */}
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-(--table-line) px-3 pt-3 text-sm">
+          <dt className="text-ink-secondary">
+            {QUOTE_FEE_LABELS.SHIPPING_FEE}
+            <span className="text-ink-secondary block text-xs">{F.shippingDerived}</span>
+          </dt>
+          <dd className="text-ink-primary text-right font-medium">
+            {fee.fee > 0 ? (
+              <span className={MONO}>{formatMoney(fee.fee, "VND")}</span>
+            ) : (
+              F.shippingNone
+            )}
+            {fee.missing > 0 && (
+              <span className="text-warning-ink block text-xs font-normal">
+                {F.shippingMissing(fee.missing)}
+              </span>
+            )}
+          </dd>
+        </dl>
+        {typed !== null && (
+          <Notice tone="warning">{F.legacyTyped(formatMoney(typed, "VND"))}</Notice>
+        )}
+      </div>
+    </DetailPanel>
   );
 }
