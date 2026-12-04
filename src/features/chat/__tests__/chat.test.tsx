@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CHAT_PROJECT_LABELS } from "@/constants/chat-projects";
+
 import { isStaleApiError } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -58,6 +60,16 @@ function renderConversation(
   renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
   return api;
 }
+
+describe("Lập báo giá nhanh — vị trí nút", () => {
+  it("nằm trong nhóm nút của đầu hội thoại, không còn hàng riêng trên ô soạn tin", async () => {
+    renderConversation([customerText]);
+    const button = await screen.findByRole("button", { name: CHAT_PROJECT_LABELS.quick });
+    expect(button).toHaveTextContent(CHAT_PROJECT_LABELS.quickShort);
+    expect(button.closest("header")).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: CHAT_PROJECT_LABELS.quick })).toHaveLength(1);
+  });
+});
 
 describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
   it("thẻ QUOTE_REQUEST có CREATE_QUOTE trong staffActions → 'Lập báo giá' → mở báo giá nháp vừa tạo", async () => {

@@ -30,7 +30,16 @@ const project = {
   name: "Ly xanh",
   status: "ACTIVE",
   defaultProject: false,
-  approvedDesigns: [{ id: "d1", name: "Mẫu xanh", customerSku: "LY-XANH", unitsPerCarton: 1000 }],
+  approvedDesigns: [
+    {
+      id: "d1",
+      name: "Mẫu xanh",
+      customerSku: "LY-XANH",
+      previewUrl: "https://files.example.com/ly-xanh.png?sig=1",
+      unitsPerCarton: 1000,
+    },
+    { id: "d2", name: "Mẫu đỏ", customerSku: "LY-DO", previewUrl: null, unitsPerCarton: 1000 },
+  ],
 };
 
 const conv = chatConversationSchema.parse({
@@ -80,7 +89,10 @@ describe("project chat", () => {
     renderScreen(<QuickQuotePicker conversation={conv} allowed />, "SALES_STAFF");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: L.quick }));
-    await user.type(await screen.findByRole("spinbutton", { name: /Số thùng/ }), "12");
+    await user.type(
+      await screen.findByRole("spinbutton", { name: `${L.cartons} · Mẫu xanh` }),
+      "12",
+    );
     await user.click(screen.getByRole("button", { name: L.continue }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const href = String(push.mock.calls[0]?.[0]);
@@ -91,6 +103,25 @@ describe("project chat", () => {
       projectId: "p1",
       lines: [{ sku: "LY-XANH", cartons: 12 }],
     });
+  });
+  it("each design row shows its preview (alt = design name), its SKU and a labelled carton box", async () => {
+    mockApi("SALES_STAFF", { get: { [projectsPath]: () => [project] } });
+    renderScreen(<QuickQuotePicker conversation={conv} allowed />, "SALES_STAFF");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: L.quick }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("img", { name: "Mẫu xanh" })).toHaveAttribute(
+      "src",
+      "https://files.example.com/ly-xanh.png?sig=1",
+    );
+    // No preview → a placeholder that still says which design it is
+    expect(within(dialog).getByRole("img", { name: `Mẫu đỏ — ${L.noPreview}` })).toBeVisible();
+    expect(within(dialog).getByText("LY-XANH")).toBeVisible();
+    expect(within(dialog).getAllByText(L.cartons)).toHaveLength(2);
+    expect(
+      within(dialog).getByRole("spinbutton", { name: `${L.cartons} · Mẫu đỏ` }),
+    ).toHaveAttribute("placeholder", "0");
+    expect(within(dialog).getByText(L.quickHint)).toBeVisible();
   });
   it("hides quick quote without quote permission", async () => {
     mockApi("PRODUCTION_COORDINATOR");
@@ -115,7 +146,9 @@ describe("project chat", () => {
     expect(await screen.findByText(L.pickFirst)).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Mở danh sách Dự án/ }));
     await user.click(await screen.findByRole("option", { name: /Ly xanh/ }));
-    expect(await screen.findByRole("spinbutton", { name: /Số thùng/ })).toBeVisible();
+    expect(
+      await screen.findByRole("spinbutton", { name: `${L.cartons} · Mẫu xanh` }),
+    ).toBeVisible();
   });
   it("a general conversation of a customer with no project explains what to do", async () => {
     mockApi("SALES_STAFF", { get: { [projectsPath]: () => [] } });

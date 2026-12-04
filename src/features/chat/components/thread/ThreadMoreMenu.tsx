@@ -8,13 +8,16 @@ import {
   FileSymlink,
   HandHelping,
   MessageCircle,
+  ReceiptText,
   RotateCcw,
   UserCheck,
   UserRoundPlus,
   Users,
 } from "lucide-react";
 
+import { CHAT_PROJECT_LABELS } from "@/constants/chat-projects";
 import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
+
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import type { RowAction } from "@/components/shared/RowActionsMenu";
@@ -29,10 +32,13 @@ export function ThreadMoreMenu({
   actions,
   state,
   primary,
+  onQuickQuote,
 }: {
   actions: ConversationActions;
   state: ThreadActionsState;
   primary: string | null;
+  /** Set when the quick quote is allowed (quote gate + permissions, `useCanQuickQuote`); null hides the item. */
+  onQuickQuote: (() => void) | null;
 }) {
   const L = CHAT_THREAD_LABELS;
   const items: (RowAction & { show: boolean })[] = [
@@ -44,6 +50,13 @@ export function ThreadMoreMenu({
       label: actions.assign ? L.assign : L.transfer,
       icon: UserRoundPlus,
       onSelect: () => state.setDialog("transfer"),
+    },
+    {
+      // Also a header button on a wide pane; on a narrow one only here
+      show: !!onQuickQuote,
+      label: CHAT_PROJECT_LABELS.quick,
+      icon: ReceiptText,
+      onSelect: () => onQuickQuote?.(),
     },
     { show: actions.resume, label: L.resume, icon: MessageCircle, onSelect: state.resume },
     {
