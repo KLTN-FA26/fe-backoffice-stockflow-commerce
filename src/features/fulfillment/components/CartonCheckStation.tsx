@@ -21,7 +21,7 @@ import { CartonCheckNotices } from "./carton-check/CartonCheckNotices";
 import { CartonCheckProfile } from "./carton-check/CartonCheckProfile";
 import { CartonCheckStatusCard } from "./carton-check/CartonCheckStatusCard";
 import { CartonLinesSection } from "./carton-check/CartonLinesSection";
-import { CartonPairScanCard } from "./carton-check/CartonPairScanCard";
+import { CartonTryScanCard } from "./carton-check/CartonTryScanCard";
 import { CartonsSection } from "./carton-check/CartonsSection";
 import { ShipmentsSection } from "./carton-check/ShipmentsSection";
 import { ShippingLabelsDialog } from "./carton-check/ShippingLabelsDialog";
@@ -120,7 +120,7 @@ function CartonCheckStationReady({
     // Phiên của kho khác kho trên URL → chuyển sang đúng kho (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={session.warehouseId} path={WORKSPACE_PATHS.packingTask(id)}>
       <div className="surface-soft surface-compact">
-        {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (quét, bảng thùng, thao tác) */}
+        {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (thử quét, bảng thùng, thao tác) */}
         <CartonCheckProfile session={session} access={access} />
         {sessionError && (
           <Alert tone="warning" className="mb-3 print:hidden">
@@ -150,17 +150,18 @@ function CartonCheckStationReady({
                 ),
               })}
           </div>
-          {/* Giống màn lấy hàng (PickingWorkArea): ô quét + thẻ trạng thái nằm cột phải. Màn hẹp (một cột) lên đầu (S01-12);
-              màn rộng cột phải dính khi cuộn bảng dòng / thùng — ô quét luôn trong tầm nhìn */}
+          {/* Giống màn lấy hàng (PickingWorkArea): ô Thử quét + thẻ trạng thái nằm cột phải. Màn hẹp (một cột) lên đầu (S01-12);
+              màn rộng cột phải dính khi cuộn bảng dòng / thùng — nút in và Đã kiểm thùng luôn trong tầm nhìn */}
           <div className="order-first space-y-5 xl:sticky xl:top-0 xl:order-none xl:self-start">
-            {access.canWork && <CartonPairScanCard session={session} access={access} />}
+            {access.canTryScan && <CartonTryScanCard session={session} />}
             <CartonCheckStatusCard
               session={session}
               access={access}
               actor={actor}
               waitingPick={waitingPick}
               task={task}
-              onStarted={() => labelPrint.issue({ all: true })}
+              labelPrint={labelPrint}
+              onStarted={() => labelPrint.issueOnly()}
             />
           </div>
         </div>
@@ -178,8 +179,9 @@ function CartonCheckStationReady({
 }
 
 /**
- * Trạm kiểm thùng & dán nhãn giao hàng của một task (BE 4C-6, docs 08): bắt đầu phiên, quét LPN từng thùng, dán nhãn và
- * in PDF nhãn giao hàng, in lại nhãn, loại thùng hư hỏng và hoàn tất thành shipment (đủ thùng hoặc giao một phần).
+ * Trạm kiểm thùng & dán nhãn giao hàng của một task (BE 4C-6, docs 08; BE-1 04/12/2026): bắt đầu phiên (phát nhãn), "In bộ mẫu
+ * in", in lại nhãn, loại thùng hư hỏng và "Đã kiểm thùng" thành shipment (đủ thùng hoặc giao một phần). Không ai quét thùng
+ * để kiểm; "Thử quét" chỉ cho biết mã là gì.
  * `lpnLabelSlot`: hộp thoại in lại nhãn LPN của thùng (docs 08 §6); `planLoadSlot`: nút lập kế hoạch xếp xe cho lô chờ
  * xuất chưa vào kế hoạch (WF-04 #8) — cả hai do chỗ ghép truyền vào.
  */

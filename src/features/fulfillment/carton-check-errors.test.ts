@@ -3,8 +3,6 @@ import { ZodError } from "zod";
 
 import {
   CARTON_CHECK_ERROR_MESSAGES as MSG,
-  CARTON_LABEL_SCAN_DETAIL_MESSAGES as DETAIL,
-  CARTON_LABEL_SCAN_ERROR_MESSAGES as LABEL_MSG,
   CARTON_CHECK_HOLD_ERROR_MESSAGES,
   CARTON_CHECK_FIELD_MESSAGES,
   CARTON_CHECK_INVALID_RESPONSE_MESSAGE,
@@ -55,11 +53,8 @@ describe("cartonCheckErrorMessage — mã lỗi BE 4C-6 → câu tiếng Việt"
     expect(MSG.PACK_PARTIAL_NOT_ALLOWED).toMatch(/Sale/);
   });
 
-  it("CARTON_NOT_CHECKED đổi nghĩa theo thao tác: dán nhãn / in / in lại", () => {
+  it("CARTON_NOT_CHECKED đổi nghĩa theo thao tác: in / in lại", () => {
     const error = apiError(409, "CARTON_NOT_CHECKED");
-    expect(cartonCheckErrorMessage(error, { context: "label" })).toBe(
-      CARTON_NOT_CHECKED_MESSAGES.label,
-    );
     expect(cartonCheckErrorMessage(error, { context: "print" })).toBe(
       CARTON_NOT_CHECKED_MESSAGES.print,
     );
@@ -186,39 +181,11 @@ describe("PACK_ORDER_ON_HOLD (WF4-K2) — câu theo lý do treo, nói ai gỡ", 
   });
 });
 
-describe("cartonCheckErrorMessage — lỗi quét nhãn vận chuyển (SPEC 02/12 §1.2)", () => {
-  const withDetails = (code: string, details: Record<string, unknown>) =>
-    new ApiError(409, code, "English", undefined, undefined, undefined, undefined, details);
-
-  it.each(Object.keys(LABEL_MSG) as (keyof typeof LABEL_MSG)[])("%s có câu riêng", (code) => {
-    expect(cartonCheckErrorMessage(apiError(409, code))).toBe(LABEL_MSG[code]);
-  });
-
-  it("LABEL_VOIDED nêu phiên bản nhãn cũ (đọc từ mã vừa quét) và phiên bản mới (details)", () => {
-    const error = withDetails("LABEL_VOIDED", { currentVersion: 2 });
-    expect(cartonCheckErrorMessage(error, { scannedLabelCode: "SO-1-C3-V1" })).toBe(
-      "Nhãn cũ (v1). Dùng nhãn mới v2, bóc nhãn cũ.",
-    );
-    expect(cartonCheckErrorMessage(error)).toBe(DETAIL.LABEL_VOIDED.withCurrent("2"));
-    expect(cartonCheckErrorMessage(apiError(409, "LABEL_VOIDED"))).toBe(
-      DETAIL.LABEL_VOIDED.generic,
-    );
-  });
-
-  it("LABEL_NOT_FOR_CARTON nêu LPN của thùng có nhãn đó; thiếu details → 'Nhãn của thùng khác.'", () => {
-    expect(cartonCheckErrorMessage(withDetails("LABEL_NOT_FOR_CARTON", { lpn: "LPN-7" }))).toBe(
-      "Nhãn của thùng khác (thùng LPN-7).",
-    );
-    expect(cartonCheckErrorMessage(apiError(409, "LABEL_NOT_FOR_CARTON"))).toBe(
-      "Nhãn của thùng khác.",
-    );
-  });
-
+describe("cartonCheckErrorMessage — in bộ mẫu in / Đã kiểm thùng (BE-1, 04/12/2026)", () => {
   it.each([
-    ["LABEL_REPRINT_NEEDED", "Thùng này cần in lại nhãn"],
-    ["LPN_NOT_SCANNED_FIRST", "Hãy quét LPN trước"],
-    ["LABEL_CARTON_REMOVED", "Thùng đã loại"],
-    ["PACKING_SESSION_COMPLETED", "Phiên kiểm đã xong — quét nhãn mới khi xếp xe"],
+    ["PACK_PRINT_SET_NOT_PRINTED", "Chưa in bộ mẫu in."],
+    ["LABEL_REPRINT_NEEDED", "Còn thùng cần in lại nhãn."],
+    ["LABEL_NOT_PRINTED", "Thùng chưa có nhãn. Bấm In nhãn."],
     ["PACK_STATE_CONFLICT", "Phiên kiểm thùng đã đổi, chưa làm được. Đã tải lại."],
   ])("%s → câu tiếng Việt ngắn, không lộ chữ Anh của BE", (code, text) => {
     const message = cartonCheckErrorMessage(apiError(409, code));
@@ -226,15 +193,19 @@ describe("cartonCheckErrorMessage — lỗi quét nhãn vận chuyển (SPEC 02/
     expect(message).not.toBe("English message");
   });
 
-  it("LABEL_REPRINT_NEEDED / PACKING_SESSION_COMPLETED → tải lại phiên", () => {
-    for (const code of ["LABEL_REPRINT_NEEDED", "PACKING_SESSION_COMPLETED"]) {
+  it("PACK_PRINT_SET_NOT_PRINTED / LABEL_REPRINT_NEEDED / LABEL_NOT_PRINTED → tải lại phiên (người khác vừa in / in lại)", () => {
+    for (const code of [
+      "PACK_PRINT_SET_NOT_PRINTED",
+      "LABEL_REPRINT_NEEDED",
+      "LABEL_NOT_PRINTED",
+    ]) {
       expect(isStaleCartonCheckError(apiError(409, code))).toBe(true);
     }
   });
 
-  it("nhãn đã loại / thùng chưa có nhãn / nhãn cũ là lỗi 'phiên đã đổi' → tải lại phiên", () => {
-    for (const code of ["LABEL_VOIDED", "LABEL_CARTON_REMOVED", "LABEL_NOT_PRINTED"]) {
-      expect(isStaleCartonCheckError(apiError(409, code))).toBe(true);
+  it("mã của hai endpoint quét cũ không còn câu riêng ở web (chỉ mobile bản cũ gọi)", () => {
+    for (const code of ["LABEL_VOIDED", "LABEL_NOT_FOR_CARTON", "LPN_SCANNED_AS_LABEL"]) {
+      expect(cartonCheckErrorMessage(apiError(409, code))).toBe(FULFILLMENT_ERROR_MESSAGES.generic);
     }
   });
 });

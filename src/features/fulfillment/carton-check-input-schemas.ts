@@ -8,19 +8,15 @@ import { CARTON_CHECK_FIELD_MESSAGES, CARTON_CHECK_LIMITS } from "@/constants";
 
 const MSG = CARTON_CHECK_FIELD_MESSAGES;
 
-/** BE `CartonScanRequest.lpn` @NotBlank @Size(max = 30). Đúng / sai LPN do BE quyết (409 `CARTON_NOT_IN_TASK`). */
-export const lpnInputSchema = z
+/**
+ * BE `ScanPreviews.requireCode` ("Thử quét"): mã 1–64 ký tự sau khi cắt khoảng trắng (400 `VALIDATION_FAILED` nếu trống
+ * hoặc dài hơn). Mã là gì (LPN, nhãn, lạ) do BE quyết.
+ */
+export const scanCodeInputSchema = z
   .string()
   .trim()
-  .min(1, MSG.lpnRequired)
-  .max(CARTON_CHECK_LIMITS.lpnMax, MSG.lpnTooLong);
-
-/** BE `CartonLabelScanRequest.labelCode` @NotBlank @Size(max = 60) (SPEC 02/12 §3, mục 6). Đúng / sai nhãn do BE quyết. */
-export const labelCodeInputSchema = z
-  .string()
-  .trim()
-  .min(1, MSG.labelCodeRequired)
-  .max(CARTON_CHECK_LIMITS.labelCodeMax, MSG.labelCodeTooLong);
+  .min(1, MSG.scanCodeRequired)
+  .max(CARTON_CHECK_LIMITS.scanCodeMax, MSG.scanCodeTooLong);
 
 /** BE `CartonRemovalRequest.note` @Size(max = 500) — không bắt buộc. */
 export const removalInputSchema = z.object({
