@@ -1,13 +1,16 @@
 "use client";
 
-import { cn } from "cn";
 import { Lock, Paperclip } from "lucide-react";
 
 import { CHAT_MENTION_LABELS } from "@/constants";
 import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
+
 import { openLink } from "@/lib/files/open-blob";
 import { formatClock } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
+
 import { toast } from "@/components/shared/Toast";
+import { Button } from "@/components/ui/button";
 
 import { attachmentLink } from "../../api";
 import { chatErrorMessage } from "../../mutations";
@@ -16,6 +19,7 @@ import { mentionSegments, personInitials, shortName } from "../../selectors-work
 import { AttachmentPreview, isImageAttachment } from "../AttachmentPreview";
 import { ChatAvatar } from "../ChatAvatar";
 import { ChatCardView } from "../ChatCardView";
+import { MoveMessageAction } from "../projects/MoveMessageAction";
 
 import type { ChatMessage } from "../../schemas";
 import type { QuoteGate } from "../ChatCardView";
@@ -33,13 +37,15 @@ function Attachments({ message }: { message: ChatMessage }) {
       {isImageAttachment(file) && (
         <AttachmentPreview conversationId={message.conversationId} file={file} />
       )}
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         type="button"
         className="text-accent-text inline-flex items-center gap-1 text-[0.8125rem] hover:underline"
         onClick={() => void download(file.id)}
       >
         <Paperclip aria-hidden className="size-3.5" /> {file.fileName}
-      </button>
+      </Button>
     </div>
   ));
 }
@@ -134,6 +140,7 @@ export function MessageBubble({
         >
           <Body message={message} />
           <Attachments message={message} />
+          {incoming && <MoveMessageAction message={message} />}
         </div>
       </div>
     </li>

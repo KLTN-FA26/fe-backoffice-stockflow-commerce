@@ -83,7 +83,7 @@ export const QUOTE_FORM_LABELS = {
       noPrice: "Chưa có giá",
     },
     noSku: "Chưa chọn sản phẩm",
-    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần QLKD duyệt`,
+    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần Quản lý kinh doanh duyệt`,
     saveAndSend: "Lưu và gửi khách",
     saveAndSendForApproval: "Lưu và gửi duyệt giá",
   },
@@ -131,7 +131,8 @@ export const QUOTE_FORM_LABELS = {
     noShipping: "Khách chưa có địa chỉ giao trong sổ địa chỉ — thêm địa chỉ cho khách rồi tạo đơn.",
     loadFailed: "Không tải được sổ địa chỉ của khách — chưa tạo đơn được, thử lại sau.",
     /** Without `customer-addresses:READ` the address book cannot be read, so the address cannot be chosen here. */
-    noAccess: "Bạn không xem được sổ địa chỉ của khách nên chưa chọn được địa chỉ giao cho đơn.",
+    noAccess:
+      "Tài khoản của bạn chưa có quyền xem sổ địa chỉ của khách (Xem địa chỉ khách hàng) nên chưa chọn được địa chỉ giao cho đơn. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
     billingFallback: "Không tải được sổ địa chỉ — hoá đơn dùng địa chỉ mặc định của khách.",
   },
   /** Delivery plan of the quote (VC-7, VC-9, VC-10; HOP-DONG-API §1.2, §1.7). */
@@ -157,7 +158,8 @@ export const QUOTE_FORM_LABELS = {
     empty: "Khách chưa có địa chỉ giao — thêm địa chỉ mới.",
     loading: "Đang tải sổ địa chỉ…",
     failed: "Không tải được sổ địa chỉ của khách.",
-    noAccess: "Bạn không xem được sổ địa chỉ của khách.",
+    noAccess:
+      "Tài khoản của bạn chưa có quyền xem sổ địa chỉ của khách (Xem địa chỉ khách hàng), nên chưa chọn được địa chỉ giao và chưa gửi được báo giá. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
     needCustomer: "Chọn khách hàng trước.",
     add: "Thêm địa chỉ mới",
     removedFromBook: "đã xoá khỏi sổ địa chỉ",
@@ -199,7 +201,8 @@ export const QUOTE_FORM_LABELS = {
     none: "Không có kho khớp.",
     loading: "Đang tải danh sách kho…",
     failed: "Không tải được danh sách kho.",
-    noAccess: "Bạn không xem được danh sách kho.",
+    noAccess:
+      "Tài khoản của bạn chưa có quyền xem danh sách kho (Xem kho). Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
     hint: "Chỉ để ước tính phí vận chuyển",
   },
   /** VC-10: cartons of each line in each planned batch (HOP-DONG-API §1.2). */
@@ -225,7 +228,10 @@ export const QUOTE_FORM_LABELS = {
   fees: {
     shippingDerived: "= Σ phụ phí/thùng × thùng",
     plateHint: "0 = miễn phí",
-    plateLater: "Phí khuôn hiện sau khi lưu nháp",
+    plateLater:
+      "Phí khuôn in: SKU nào in lần đầu thì hệ thống tự thêm dòng phí khuôn khi bạn bấm Lưu nháp — sau đó nhập số tiền ở đây.",
+    plateNone:
+      "Không có phí khuôn: các SKU đã lưu đều đã từng sản xuất. Thêm SKU in lần đầu thì bấm Lưu nháp để hệ thống thêm phí khuôn.",
     shippingMissing: (count: number) => `chưa đủ phụ phí (${count} dòng chưa nhập)`,
     shippingNone: "không thu",
     /** O-13: a draft saved by the old form with a typed shipping fee and no surcharge yet. */
@@ -239,6 +245,7 @@ export const QUOTE_FORM_LABELS = {
     warehouse: "Có kho dự kiến xuất",
     surcharges: "Mọi dòng có phụ phí vận chuyển / thùng",
     estimate: "Ngân sách vận chuyển đã ước tính đúng báo giá",
+    measures: "Mọi SKU có kích thước thùng để tính phí vận chuyển",
     done: "đã có",
     missing: "còn thiếu",
   },

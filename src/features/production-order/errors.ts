@@ -8,13 +8,15 @@ export const productionOrderErrorMessage = (error: unknown): string =>
   apiErrorMessage(error, PRODUCTION_ERROR_MESSAGES);
 
 /**
- * Dữ liệu đã cũ: version lệch, trạng thái đã đổi ở nơi khác, đợt hết thiếu — tải lại đơn / lịch để lần thử sau đúng.
+ * Dữ liệu đã cũ: version lệch, trạng thái đã đổi ở nơi khác, đợt hết thiếu, SKU không còn trong vòng mẫu — tải lại đơn /
+ * lịch / vòng mẫu để lần thử sau đúng.
  */
 export const isStaleProductionOrderError = (error: unknown): boolean =>
   isStaleApiError(error, [
     "PRODUCTION_ORDER_STATUS_INVALID",
     "PRODUCTION_ORDER_NOTHING_SHORT",
     "PRODUCTION_ORDER_NOT_FOUND",
+    "SAMPLE_ROUND_LINE_NOT_FOUND",
   ]);
 
 export const isForbiddenError = (error: unknown): boolean =>

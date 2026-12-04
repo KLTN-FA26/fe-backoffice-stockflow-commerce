@@ -1,5 +1,6 @@
 "use client";
 
+import { QUOTE_REVISION_LABELS as R } from "@/constants/labels-quote-project";
 import { formatDateTime } from "@/lib/format/date";
 import { lastChangeRequest } from "@/features/quote/selectors";
 import { Notice } from "@/components/shared/Notice";
@@ -21,4 +22,27 @@ export function ChangeRequestNotice({ history }: { history: Quote["history"] }) 
       <span className="whitespace-pre-line">{request.feedback ?? "Không ghi nội dung."}</span>
     </Notice>
   );
+}
+
+/** Nháp Sale đã thu hồi (flow audit 2026-12-03 §3.3, BE `revisionCause` SALES_WITHDRAWN): lý do Sale ghi, khách cũng đọc. */
+export function WithdrawnText({ quote }: { quote: Quote }) {
+  return (
+    <>
+      <strong>{R.withdrawnTitle(quote.revision)}</strong>{" "}
+      <span className="whitespace-pre-line">{quote.revisionNote ?? R.noNote}</span>{" "}
+      <span className="text-ink-secondary">{R.revisingNote}</span>
+    </>
+  );
+}
+
+/** Đầu form sửa nháp: vì sao báo giá đang là nháp — Sale thu hồi, hoặc khách yêu cầu sửa. */
+export function RevisionNotice({ quote }: { quote: Quote }) {
+  if (quote.status !== "DRAFT") return null;
+  if (quote.revisionCause === "SALES_WITHDRAWN")
+    return (
+      <Notice tone="info">
+        <WithdrawnText quote={quote} />
+      </Notice>
+    );
+  return <ChangeRequestNotice history={quote.history} />;
 }

@@ -32,6 +32,8 @@ const ROLE_LABELS: Record<RoleName, string> = {
   "E-commerce Admin": "🛒 E-commerce Admin",
   "Sales Staff": "💼 Sales Staff",
   "Order Coordinator": "📋 Order Coordinator",
+  "Sales Manager": "📈 Sales Manager",
+  "Production Coordinator": "🏷️ Production Coordinator",
 };
 
 export function RoleSwitcher() {

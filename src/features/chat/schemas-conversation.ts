@@ -90,6 +90,17 @@ export const chatMergedFromSchema = z.object({
 export const chatConversationSchema = z.object({
   id: z.string(),
   customerId: z.string(),
+  project: z.object({ id: z.string(), name: omittedOrNull(z.string()) }).nullish(),
+  latestStatus: z
+    .object({
+      cardKind: z.string(),
+      status: omittedOrNull(z.string()),
+      number: omittedOrNull(z.string()),
+      messageId: z.string(),
+      seq: z.number(),
+      sentAt: z.string(),
+    })
+    .nullish(),
   customerName: omittedOrNull(z.string()),
   subject: omittedOrNull(z.string()),
   status: statusSchema,
@@ -130,8 +141,12 @@ export const chatConversationSchema = z.object({
   mergedIntoId: z.string().nullish(),
   mergedFrom: z.array(chatMergedFromSchema).nullish(),
   reused: z.boolean().nullish(),
+  /**
+   * Staff open only (BE `ChatConversationView.messageNotSent`): why the message given was not posted into the reused
+   * conversation — `NOT_ASSIGNEE` when someone else answers it. Absent = posted (or none given).
+   */
+  messageNotSent: z.string().nullish(),
   canSnooze: z.boolean().nullish(),
-  canMerge: z.boolean().nullish(),
   canReopen: z.boolean().nullish(),
   canTakeOver: z.boolean().nullish(),
   canAskInternal: z.boolean().nullish(),

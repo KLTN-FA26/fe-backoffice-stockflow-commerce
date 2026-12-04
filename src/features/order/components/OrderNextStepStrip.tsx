@@ -3,22 +3,27 @@
 import { Factory } from "lucide-react";
 
 import {
-  ORDER_NEXT_STEP_ACTORS,
   ORDER_NEXT_STEP_STRIP_LABELS as L,
+  ORDER_NEXT_STEP_ACTORS,
   ORDER_RELEASE_READINESS_LABELS,
+  ORDER_STATUSES,
 } from "@/constants";
+
 import { NextStepNotice } from "@/components/shared/NextStepNotice";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 
+import { useContractAmendment } from "../contract-amendment";
 import { orderNextStep } from "../next-step";
-
 import { OrderReleaseAction } from "./OrderReleaseAction";
 import { ChooseShippingWarehouseAction } from "./shipping-warehouse/ChooseShippingWarehouseAction";
 
-import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
-import type { OrderNextStepAction } from "../next-step";
+import type { Contract4Step, OrderNextStepAction } from "../next-step";
+import type { SalesContract } from "../sales-contract-schemas";
 import type { Order } from "../types";
+import type { PermissionCode } from "@/lib/auth";
+
+const [DRAFT_ORDER_STATUS] = ORDER_STATUSES;
 
 interface OrderNextStepStripProps {
   order: Order;
@@ -26,6 +31,12 @@ interface OrderNextStepStripProps {
   /** Lệnh "Xuất kho" có trong thao tác được phép của đơn (`allowedOrderActions`). */
   canRelease: boolean;
   estimateSlot?: OrderEstimateSlot;
+  /** Hợp đồng của đơn (cùng query với khối Hợp đồng) — đơn nháp đã có hợp đồng nháp thì bước là gửi, không phải lập. */
+  contract?:
+    | (Contract4Step &
+        Partial<Pick<SalesContract, "openSupplement" | "contentStaleSince" | "contentMismatches">>)
+    | null;
+  contractLoading?: boolean;
 }
 
 /**
@@ -38,8 +49,24 @@ export function OrderNextStepStrip({
   can,
   canRelease,
   estimateSlot,
+  contract,
+  contractLoading = false,
 }: OrderNextStepStripProps) {
-  const step = orderNextStep(order, can, canRelease);
+  // Flow audit 2026-12-03 §6.4: báo giá bổ sung mở / hợp đồng lệch đơn đã sửa → bước không phải "gửi hợp đồng".
+  const amendment = useContractAmendment(order, contract);
+  const step = orderNextStep(
+    order,
+    can,
+    canRelease,
+    contract && {
+      ...contract,
+      amendment: {
+        supplementNumber: amendment.supplement?.quoteNumber ?? null,
+        stale: amendment.mismatches.length > 0,
+      },
+    },
+  );
+  if (order.status === DRAFT_ORDER_STATUS && contractLoading) return null;
   if (!step) return null;
   const actor = ORDER_NEXT_STEP_ACTORS[step.actor];
   return (

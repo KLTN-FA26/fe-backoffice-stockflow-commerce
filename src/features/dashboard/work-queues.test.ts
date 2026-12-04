@@ -159,6 +159,14 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["loads-vehicle-booked", "/fulfillment/loads", { status: "VEHICLE_BOOKED" }],
       ["po-needed", "/production-schedule/short-batches", {}],
       ["production-drafts", "/production-orders", { status: "DRAFT" }],
+      ["sample-needs-media", "/production-orders/sample-queue", { state: "NEEDS_MEDIA" }],
+      ["sample-needs-round", "/production-orders/sample-queue", { state: "NEEDS_ROUND" }],
+      ["sample-reprint", "/production-orders/sample-queue", { state: "REPRINT_REQUESTED" }],
+      [
+        "sample-awaiting-customer",
+        "/production-orders/sample-queue",
+        { state: "AWAITING_CUSTOMER" },
+      ],
       ["design-review-rounds", "/design-review-rounds", {}],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
@@ -185,6 +193,13 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
     expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
     expect(href("po-needed")).toBe("/admin/production-orders?tab=batches");
+    // Việc mẫu in (D137): đúng ngăn của màn
+    expect(href("sample-needs-round")).toBe(
+      "/admin/production-orders/sample-queue?state=NEEDS_ROUND",
+    );
+    expect(href("sample-awaiting-customer")).toBe(
+      "/admin/production-orders/sample-queue?state=AWAITING_CUSTOMER",
+    );
     expect(href("batches-releasable")).toBe("/admin/orders/releasable-batches");
   });
 
@@ -194,6 +209,8 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     expect(codes("loads-planned")).toContain("fulfillment-dispatch:UPDATE");
     expect(codes("shipments-ready")).toContain("fulfillment-load-plans:CREATE");
     expect(codes("production-drafts")).toContain("production-orders:UPDATE");
+    // Trang "Việc mẫu in" chỉ cần READ (như BE `ProductionSampleQueueController`); hàng việc thêm UPDATE
+    expect(codes("sample-reprint")).toEqual(["production-orders:READ", "production-orders:UPDATE"]);
     expect(codes("design-review-rounds")).toEqual(["design-designs:APPROVE"]);
     // Soát luồng: chỉ người lập được đơn sản xuất / ra lệnh xuất kho
     expect(codes("po-needed")).toContain("production-orders:CREATE");

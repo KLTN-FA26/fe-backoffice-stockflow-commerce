@@ -256,15 +256,28 @@ describe("PUT — luật lịch giao / lịch thanh toán", () => {
 });
 
 describe("gửi → ký: ba kết quả của đơn", () => {
-  it("DS-02b: gửi vẫn được (cảnh báo OVERDUE); ký → đơn ON_HOLD / CREDIT, 3 đợt mở, cọc 23.328.000 đến hạn", async () => {
+  it("DS-02b (15 BR-11): gửi khi quá hạn → chờ Kế toán (vẫn Nháp); duyệt → gửi; ký không xấu hơn → không giữ CREDIT, 3 đợt mở, cọc 23.328.000 đến hạn", async () => {
     const draft = await contractOf(TSM);
-    const sent = await sendSalesContract({ orderId: TSM, version: draft.version });
-    expect([sent.status, sent.creditWarning?.outcome]).toEqual(["SENT", "OVERDUE"]);
+    const waiting = await sendSalesContract({ orderId: TSM, version: draft.version });
+    expect([waiting.status, waiting.creditReview, waiting.creditWarning?.outcome]).toEqual([
+      "DRAFT",
+      "PENDING",
+      "OVERDUE",
+    ]);
+    const approved = await api.post<{ version: number; status: string }>(
+      `/orders/${TSM}/contract/credit-review/approval`,
+      { version: waiting.version, note: "Kế toán duyệt" },
+    );
+    expect(approved.data.status).toBe("SENT");
     expect((await getOrder(TSM)).status).toBe("Pending Contract");
-    const signed = await sign({ orderId: TSM, version: sent.version, signedOn: vnDay() });
+    const signed = await sign({
+      orderId: TSM,
+      version: approved.data.version,
+      signedOn: vnDay(),
+    });
     expect([signed.status, signed.signedFileName]).toEqual(["SIGNED", "hop-dong-da-ky.pdf"]);
-    const order = await getOrder(TSM);
-    expect([order.status, order.holdReason]).toEqual(["On Hold", "CREDIT"]);
+    // BE placeSigned: approved before sending and no worse now → not held; the deposit is due on signing
+    expect((await getOrder(TSM)).status).toBe("Pending Payment");
     const installments = await getOrderInstallments(TSM);
     expect(installments.installments.map((i) => [i.milestone, i.amount, i.status])).toEqual([
       ["ON_SIGNING", 23_328_000, "DUE"],

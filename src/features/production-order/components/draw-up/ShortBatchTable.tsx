@@ -2,13 +2,20 @@
 
 import { Fragment } from "react";
 import { PanelRight } from "lucide-react";
+import Link from "next/link";
 
 import {
+  ADMIN_ROUTES,
   ORDER_SHIPPING_WAREHOUSE_LABELS,
   PRODUCTION_LABELS,
   SHORT_BATCH_COLUMNS as C,
 } from "@/constants";
 import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  batchDrawBlockReason,
+  isDrawableBatch,
+} from "@/features/production-order/schedule-selectors";
 
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { CELL, StackText } from "@/components/shared/column-helpers";
@@ -58,7 +65,7 @@ export function ShortBatchTable({
       cell: (row) => (
         <StackText
           main={
-            onOpen ? (
+            onOpen && isDrawableBatch(row) ? (
               <Button
                 type="button"
                 variant="link"
@@ -66,15 +73,32 @@ export function ShortBatchTable({
                   event.stopPropagation();
                   onOpen(row);
                 }}
-                className={`${CELL.code} h-auto p-0 hover:underline`}
+                className={cn(CELL.code, "h-auto p-0 hover:underline")}
               >
                 {row.orderNumber}
               </Button>
             ) : (
-              <span className={CELL.code}>{row.orderNumber}</span>
+              <Link
+                href={ADMIN_ROUTES.orders.detail(row.salesOrderId)}
+                className={cn(
+                  CELL.code,
+                  "text-accent-text focus-visible:ring-brand hover:underline focus-visible:ring-2 focus-visible:outline-none",
+                )}
+              >
+                {row.orderNumber}
+              </Link>
             )
           }
-          sub={`${L.batch} ${row.seq}`}
+          sub={
+            <>
+              {`${L.batch} ${row.seq}`}
+              {batchDrawBlockReason(row) && (
+                <span className="text-ink-tertiary block whitespace-normal">
+                  {batchDrawBlockReason(row)}
+                </span>
+              )}
+            </>
+          }
         />
       ),
     },
@@ -108,7 +132,7 @@ export function ShortBatchTable({
       header: L.lines,
       // Nhiều SKU thì xuống dòng trong khung rộng cố định (ô bảng mặc định không bẻ dòng); mỗi "SKU × n" không bị bẻ giữa mã
       cell: (row) => (
-        <span className={`${CELL.ref} block max-w-96 min-w-56 whitespace-normal`}>
+        <span className={cn(CELL.ref, "block max-w-96 min-w-56 whitespace-normal")}>
           {/* Dấu ", " nằm NGOÀI khối không bẻ dòng — đó là chỗ trình duyệt được phép xuống dòng */}
           {row.lines.map((line, i) => (
             <Fragment key={`${line.sku}-${i}`}>
@@ -124,15 +148,16 @@ export function ShortBatchTable({
   if (onOpen)
     columns.push({
       key: C.ACTION,
-      header: "Thao tác",
+      header: L.actions,
       align: "right",
       className: "w-20",
-      cell: (row) => (
-        <RowActionsMenu
-          label={`Thao tác — ${row.orderNumber} ${L.batch} ${row.seq}`}
-          actions={[{ label: L.openDetail, icon: PanelRight, onSelect: () => onOpen(row) }]}
-        />
-      ),
+      cell: (row) =>
+        isDrawableBatch(row) ? (
+          <RowActionsMenu
+            label={L.rowActions(row.orderNumber, row.seq)}
+            actions={[{ label: L.openDetail, icon: PanelRight, onSelect: () => onOpen(row) }]}
+          />
+        ) : null,
     });
   return (
     <DataTable
@@ -142,7 +167,13 @@ export function ShortBatchTable({
       caption={L.title}
       emptyState={empty}
       stickyHeader={stickyHeader}
-      onRowClick={onOpen}
+      onRowClick={
+        onOpen
+          ? (row) => {
+              if (isDrawableBatch(row)) onOpen(row);
+            }
+          : undefined
+      }
     />
   );
 }

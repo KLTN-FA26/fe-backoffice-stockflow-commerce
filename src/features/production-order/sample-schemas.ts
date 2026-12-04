@@ -5,12 +5,21 @@
 
 import { z } from "zod";
 
-import { PRODUCTION_LABELS, REPRINT_REASONS, SAMPLE_ROUND_RESULTS } from "@/constants";
+import {
+  PRODUCTION_LABELS,
+  REPRINT_REASONS,
+  SAMPLE_LINE_STATES,
+  SAMPLE_ROUND_RESULTS,
+} from "@/constants";
 import { todayIso } from "@/lib/date-range";
 
 import { productionOrderStatusSchema } from "./schemas";
 
 const S = PRODUCTION_LABELS.sample;
+
+/** Enum khoan dung: giá trị BE thêm sau thành `UNKNOWN`, không làm hỏng cả màn. */
+export const lenientEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.enum([...values, "UNKNOWN"]).catch("UNKNOWN");
 
 /** BE `SampleMedia` — byte xem qua `.../view-url`. */
 export const sampleMediaDto = z.object({
@@ -20,6 +29,30 @@ export const sampleMediaDto = z.object({
   sizeBytes: z.number().int(),
   video: z.boolean(),
   uploadedAt: z.string(),
+  /** D137: SKU (dòng Đơn sản xuất) tệp chụp; vắng = ảnh chung của vòng cũ, trước khi duyệt theo SKU. */
+  productionOrderLineId: z.string().nullish(),
+});
+
+/** BE `SampleRoundSku` (D137): một SKU của vòng — ảnh của nó (kể cả ảnh chung cũ) và câu trả lời của khách. */
+export const sampleRoundSkuDto = z.object({
+  productionOrderLineId: z.string(),
+  sku: z.string(),
+  name: z.string().nullish(),
+  /** Vắng khi còn chờ khách. */
+  answer: lenientEnum(SAMPLE_ROUND_RESULTS).nullish(),
+  note: z.string().nullish(),
+  answeredAt: z.string().nullish(),
+  media: z.array(sampleMediaDto).default([]),
+});
+
+/** BE `SampleLineState` (D137): mọi SKU của Đơn sản xuất và mẫu của nó đang ở đâu. */
+export const sampleLineStateDto = z.object({
+  productionOrderLineId: z.string(),
+  sku: z.string(),
+  name: z.string().nullish(),
+  cartons: z.number().int(),
+  state: lenientEnum(SAMPLE_LINE_STATES),
+  approvedInRound: z.number().int().nullish(),
 });
 
 /** BE `SampleRound`. `result` vắng khi vòng còn chờ khách. */
@@ -37,6 +70,10 @@ export const sampleRoundDto = z.object({
   answeredBy: z.string().nullish(),
   answeredAt: z.string().nullish(),
   media: z.array(sampleMediaDto).default([]),
+  openedByName: z.string().nullish(),
+  answeredByName: z.string().nullish(),
+  /** D137: các SKU vòng này cho khách xem. BE cũ không gửi → rỗng, màn hiện ảnh như trước. */
+  skus: z.array(sampleRoundSkuDto).default([]),
 });
 
 /** BE `SampleRounds`: các vòng + số lần miễn phí của hợp đồng (14 BR-18) so với số vòng đã tính. */
@@ -53,6 +90,8 @@ export const sampleRoundsDto = z.object({
   freeRoundsExceeded: z.boolean(),
   waitingRoundId: z.string().nullish(),
   rounds: z.array(sampleRoundDto).default([]),
+  /** D137: mọi SKU của đơn và trạng thái mẫu — nguồn để gắn SKU cho tệp tải lên. */
+  lines: z.array(sampleLineStateDto).default([]),
 });
 
 export const sampleMediaLinkDto = z.object({ url: z.string(), expiresAt: z.string().nullish() });
@@ -86,6 +125,8 @@ export const physicalSampleInput = z.object({
 
 export type SampleMedia = z.infer<typeof sampleMediaDto>;
 export type SampleRound = z.infer<typeof sampleRoundDto>;
+export type SampleRoundSku = z.infer<typeof sampleRoundSkuDto>;
+export type SampleLine = z.infer<typeof sampleLineStateDto>;
 export type SampleRounds = z.infer<typeof sampleRoundsDto>;
 export type OpenRoundValues = z.infer<ReturnType<typeof openRoundInput>>;
 export type PhysicalSampleValues = z.infer<typeof physicalSampleInput>;

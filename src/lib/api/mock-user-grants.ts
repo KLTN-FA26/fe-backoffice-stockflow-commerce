@@ -1,60 +1,66 @@
-import { CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
-import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
 /**
  * Quyền của từng tài khoản demo (USE_MOCK=true) — dùng chung cho BFF mock (`/identity/me/permissions`,
  * server) và mock backend phía client (`lib/api/mock-routes-*`, cổng quyền thay `@RequiresPermission`).
  * Không import `server-only` để mock backend đọc được. Tính theo userId, KHÔNG suy từ tên vai trò.
  */
 
+import { ASSISTANT_PERMISSIONS } from "@/constants/assistant";
+import { CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
+import { EINVOICE_PERMISSIONS, EINVOICE_SETTINGS_PERMISSIONS } from "@/constants/einvoice";
+import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
 import {
   ADDRESS_SUGGESTION_PERMISSIONS,
   ATTRIBUTE_PERMISSIONS,
-  CONSOLIDATION_SETTING_PERMISSIONS,
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  CHAT_PERMISSIONS,
+  CANCELLATION_REQUEST_PERMISSIONS,
+  CATALOG_LISTING_PERMISSIONS,
   CHAT_INTERNAL_REQUEST_PERMISSIONS,
-  CUSTOMIZATION_TEMPLATE_PERMISSIONS,
+  CHAT_PERMISSIONS,
+  CONSOLIDATION_SETTING_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_ADDRESS_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   CUSTOMER_PRICE_PERMISSIONS,
+  CUSTOMIZATION_TEMPLATE_PERMISSIONS,
+  CYCLE_COUNT_PERMISSIONS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  EINVOICE_SCOPE_PERMISSIONS,
+  FREIGHT_BUDGET_SETTING_PERMISSIONS,
+  FREIGHT_PNL_PERMISSIONS,
   FULFILLMENT_CARRIER_PERMISSIONS,
-  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
+  FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
-  FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
-  FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   FULFILLMENT_PACKAGE_PERMISSIONS,
   FULFILLMENT_PACKING_PERMISSIONS,
   FULFILLMENT_PICK_PERMISSIONS,
   FULFILLMENT_PICKING_PERMISSIONS,
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   FULFILLMENT_TASK_OVERSIGHT_PERMISSIONS,
+  FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
+  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
+  FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
   INVENTORY_OVERVIEW_PERMISSIONS,
-  CYCLE_COUNT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
   LOAD_ESTIMATE_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
-  ORDER_PERMISSIONS,
   ORDER_DELIVERY_BATCH_PERMISSIONS,
+  ORDER_PERMISSIONS,
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
-  CATALOG_LISTING_PERMISSIONS,
-  EINVOICE_SCOPE_PERMISSIONS,
-  PRODUCT_TAXONOMY_PERMISSIONS,
-  PRODUCTION_DISPATCH_PERMISSIONS,
-  SALES_CONTRACT_PERMISSIONS,
-  CANCELLATION_REQUEST_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
   PO_PERMISSIONS,
   PRODUCT_PERMISSIONS,
+  PRODUCT_TAXONOMY_PERMISSIONS,
+  PRODUCTION_DISPATCH_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   PUTAWAY_TASK_PERMISSIONS,
@@ -63,6 +69,7 @@ import {
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
   REPORTING_PERMISSIONS,
+  SALES_CONTRACT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -72,7 +79,8 @@ import {
   WAREHOUSE_LOCATION_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants/permissions";
-import { EINVOICE_PERMISSIONS, EINVOICE_SETTINGS_PERMISSIONS } from "@/constants/einvoice";
+import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
+import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
 import {
   OWNER_CHANGE_REQUEST_PERMISSIONS,
   SALES_LEAD_PERMISSIONS,
@@ -80,13 +88,10 @@ import {
   SALES_WORKLOAD_PERMISSIONS,
   STAFF_COVER_PERMISSIONS,
 } from "@/constants/sales-owner";
-import {
-  PAYMENT_INSTALLMENT_PERMISSIONS,
-  PAYMENT_RECEIPT_PERMISSIONS,
-  RECEIVABLES_REPORT_PERMISSIONS,
-} from "@/constants/payment";
-import { ASSISTANT_PERMISSIONS } from "@/constants/assistant";
-import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
+import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
+
+import { BE_ROLE_SEED_GRANTS } from "./mock-role-seed-grants";
+import { SYSTEM_ADMIN_SEED_GRANTS } from "./mock-role-seed-grants-admin";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
@@ -233,13 +238,11 @@ const STOCK_PACKAGE_ALL = Object.values(SP);
 // Chỉ cấp mã FE khai báo (DELETE của BE chưa dùng ở FE).
 const CP = CUSTOMER_PRICE_PERMISSIONS;
 const CUSTOMER_PRICE_ALL = Object.values(CP);
-const CUSTOMER_PRICE_READ = [CP.viewPage, CP.read];
 const CUSTOMER_LOOKUP = CUSTOMER_PERMISSIONS.read;
 // Seed BE V20261230000100 (catalog-standard-prices, 13 BR-04 sửa ngày 2026-11-26): SALES_MANAGER và SYSTEM_ADMIN đủ
 // quyền, SALES_STAFF VIEW_PAGE + READ. Duyệt giá báo giá (`sales-quote-price-approvals:APPROVE`, 14 BR-10): SALES_MANAGER
 // và SYSTEM_ADMIN — mock admin là System Admin.
 const STANDARD_PRICE_ALL = Object.values(STANDARD_PRICE_PERMISSIONS);
-const STANDARD_PRICE_READ = [STANDARD_PRICE_PERMISSIONS.viewPage, STANDARD_PRICE_PERMISSIONS.read];
 const WH_WORK = [
   ...GR_WORK,
   ...FULFILLMENT_READ,
@@ -305,7 +308,6 @@ const PAY_INSTALLMENT_READ = [
   PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
   PAYMENT_INSTALLMENT_PERMISSIONS.read,
 ];
-const PAY_REFUND_READ = [PAYMENT_REFUND_PERMISSIONS.viewPage, PAYMENT_REFUND_PERMISSIONS.read];
 const PAY_ACCOUNTANT = [
   ...PAY_INSTALLMENT_READ,
   ...Object.values(PAYMENT_RECEIPT_PERMISSIONS),
@@ -314,12 +316,7 @@ const PAY_ACCOUNTANT = [
 // Seed BE V20261126000100 (`reporting-receivables`, công nợ theo khách): ACCOUNTANT đủ 3 action, SALES_STAFF VIEW_PAGE +
 // READ (không EXPORT: xuất là mang công nợ của mọi khách ra ngoài); SYSTEM_ADMIN giữ mọi quyền.
 const RECEIVABLES_ALL = Object.values(RECEIVABLES_REPORT_PERMISSIONS);
-const RECEIVABLES_READ = [
-  RECEIVABLES_REPORT_PERMISSIONS.viewPage,
-  RECEIVABLES_REPORT_PERMISSIONS.read,
-];
 const PAY_ACCOUNTANT_ALL = [...PAY_ACCOUNTANT, ...RECEIVABLES_ALL];
-const PAY_SALES = [...PAY_INSTALLMENT_READ, ...PAY_REFUND_READ, ...RECEIVABLES_READ];
 
 // Seed BE V20261120000300 (hoá đơn điện tử, docs 21): ACCOUNTANT và SYSTEM_ADMIN đủ 6 action `einvoices`;
 // cấu hình: ACCOUNTANT chỉ READ, SYSTEM_ADMIN READ + UPDATE; SALES_MANAGER chỉ VIEW_PAGE + READ hoá đơn.
@@ -329,9 +326,6 @@ const EINVOICE_SETTINGS_ALL = Object.values(EINVOICE_SETTINGS_PERMISSIONS);
 // Seed BE V20261124000300 (chat, docs 16): chat-conversations đủ action cho SALES_STAFF / SALES_MANAGER / SYSTEM_ADMIN,
 // chat-canned-responses cho cả ba; chat-supervision (giao hội thoại chưa ai nhận, xử lý hội thoại đã chuyển cấp) chỉ
 // SALES_MANAGER / SYSTEM_ADMIN.
-const CHAT_AGENT = Object.values(CHAT_PERMISSIONS).filter(
-  (code) => code !== CHAT_PERMISSIONS.supervise && code !== CHAT_PERMISSIONS.superviseRead,
-);
 const CHAT_ALL = Object.values(CHAT_PERMISSIONS);
 // CHAT-HOP-DONG §2.4 (V20270210000300): internal questions to a named colleague — SALES_STAFF, SALES_MANAGER,
 // SYSTEM_ADMIN, ACCOUNTANT, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR. The person asked must hold UPDATE; holding it
@@ -340,7 +334,7 @@ const CHAT_INTERNAL_REQUESTS = Object.values(CHAT_INTERNAL_REQUEST_PERMISSIONS);
 
 // Yêu cầu báo giá theo dự án — baseline BE V20261111000000: SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN đều VIEW_PAGE + READ +
 // UPDATE; V20270130000100 (§3.5) thu UPDATE của SALES_MANAGER (Sale đóng yêu cầu, quản lý chỉ đọc). CREATE là của khách
-// (storefront). Mock chưa có tài khoản SALES_MANAGER nên chỉ Sale và System Admin dùng nhóm này.
+// (storefront). Sale và Quản lý kinh doanh nhận theo seed (mock-role-seed-grants); nhóm này chỉ còn cho System Admin.
 const DESIGN_QUOTE_REQUEST_ALL = Object.values(DESIGN_QUOTE_REQUEST_PERMISSIONS);
 
 // WF-02 (docs 14 §2; BE PermissionMatrixTest): Sale lập / sửa / gửi / huỷ báo giá và tạo đơn từ báo giá; lập, gửi, ghi
@@ -355,11 +349,6 @@ const CONTRACT_SALES = [SALES_CONTRACT_PERMISSIONS.create, SALES_CONTRACT_PERMIS
 const LEGAL_PROFILE_ALL = Object.values(CUSTOMER_LEGAL_PROFILE_PERMISSIONS);
 // V20270130000100 (§B2, QUYET-DINH F1/F5): Sale được đọc hoá đơn (BE lọc theo khách phụ trách) và gửi lại e-mail hoá
 // đơn bằng quyền riêng `einvoice-mails:UPDATE`; Kế toán thêm đọc hoá đơn mọi khách, nhật ký gọi nhà cung cấp và gửi lại.
-const EINVOICE_SALES = [
-  EINVOICE_PERMISSIONS.viewPage,
-  EINVOICE_PERMISSIONS.read,
-  EINVOICE_SCOPE_PERMISSIONS.resendEmail,
-];
 const EINVOICE_SCOPE_ALL = Object.values(EINVOICE_SCOPE_PERMISSIONS);
 // V20270130000100 (§B1/§B2): mã mới của System Admin (cũng là Quản lý kho duy nhất ở mock) — thương hiệu & danh mục,
 // slug / SEO, phiếu gửi đơn sản xuất (Điều phối SX, Quản lý KD, Quản lý kho, System Admin).
@@ -375,11 +364,13 @@ const SALES_WF02 = [
   ...LEGAL_PROFILE_ALL,
   // V20270203000130 (VC-14): Sale xem % dự phòng của ước tính vận chuyển, không sửa
   FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
+  PRICING_SETTINGS_PERMISSIONS.read,
 ];
 // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ đủ mã công tắc ghép đơn (VC-13); BE #569 bỏ các mã ngân sách / duyệt
 // vượt / lãi lỗ
 const FREIGHT_ALL = [
   ...Object.values(FREIGHT_BUDGET_SETTING_PERMISSIONS),
+  ...Object.values(PRICING_SETTINGS_PERMISSIONS),
   ...Object.values(CONSOLIDATION_SETTING_PERMISSIONS),
 ];
 // Sale phụ trách khách (hợp đồng sales-owner §Permissions): Sale xem người phụ trách, lập / huỷ lịch thay của mình, xử lý
@@ -453,6 +444,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
     // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ mã công tắc ghép đơn (VC-13)
     ...FREIGHT_ALL,
+    // V20270306000300 (lãi / lỗ vận chuyển quay lại, quyết định 04/12): SALES_MANAGER, ACCOUNTANT, SYSTEM_ADMIN
+    ...Object.values(FREIGHT_PNL_PERMISSIONS),
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-PROC-01": [
@@ -522,6 +515,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // thao tác sửa phiếu cần UPDATE nên không hiện
     GOODS_RECEIPT_PERMISSIONS.viewPage,
     GOODS_RECEIPT_PERMISSIONS.read,
+    // V20270306000300 (lãi / lỗ vận chuyển quay lại, quyết định 04/12): Kế toán xem lãi / lỗ vận chuyển
+    ...Object.values(FREIGHT_PNL_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: duyệt / xuất bản nhưng không tạm ngưng / ngừng kinh doanh (product-lifecycle chỉ
   // System Admin, BE PR #123)
@@ -536,78 +531,13 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...CUSTOMER_PRICE_ALL,
     CUSTOMER_LOOKUP,
   ],
-  "USER-SALE-01": [
-    ...CHAT_INTERNAL_REQUESTS,
-    ORDER_PERMISSIONS.viewPage,
-    ORDER_PERMISSIONS.read,
-    ORDER_PERMISSIONS.cancel,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) giữ / gỡ giữ đơn (`sales-order-holds:UPDATE`)
-    ORDER_PERMISSIONS.hold,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) quyết đơn có giao một phần không
-    ORDER_PERMISSIONS.partialShipment,
-    // PR-0 V20261216000050 (WF-05 Q-12): SALES_STAFF + SYSTEM_ADMIN đóng phần thất lạc
-    ORDER_PERMISSIONS.lostShipmentClosure,
-    ...ORDER_SALES_EXTRA,
-    ...SALES_WF4_EXTRA,
-    WAREHOUSE_READ,
-    ...CUSTOMER_PRICE_READ,
-    CUSTOMER_LOOKUP,
-    ...PAY_SALES,
-    ...CHAT_AGENT,
-    ...SALES_WF02,
-    ...STANDARD_PRICE_READ,
-    ...SALES_OWNER_STAFF,
-    ...EINVOICE_SALES,
-    ...DESIGN_QUOTE_REQUEST_ALL,
-  ],
-  "USER-SALE-02": [
-    ...CHAT_INTERNAL_REQUESTS,
-    ORDER_PERMISSIONS.viewPage,
-    ORDER_PERMISSIONS.read,
-    ORDER_PERMISSIONS.cancel,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) giữ / gỡ giữ đơn (`sales-order-holds:UPDATE`)
-    ORDER_PERMISSIONS.hold,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) quyết đơn có giao một phần không
-    ORDER_PERMISSIONS.partialShipment,
-    // PR-0 V20261216000050 (WF-05 Q-12): SALES_STAFF + SYSTEM_ADMIN đóng phần thất lạc
-    ORDER_PERMISSIONS.lostShipmentClosure,
-    ...ORDER_SALES_EXTRA,
-    ...SALES_WF4_EXTRA,
-    WAREHOUSE_READ,
-    ...CUSTOMER_PRICE_READ,
-    CUSTOMER_LOOKUP,
-    ...PAY_SALES,
-    ...CHAT_AGENT,
-    ...SALES_WF02,
-    ...STANDARD_PRICE_READ,
-    ...SALES_OWNER_STAFF,
-    ...EINVOICE_SALES,
-    ...DESIGN_QUOTE_REQUEST_ALL,
-  ],
-  "USER-SALE-03": [
-    ...CHAT_INTERNAL_REQUESTS,
-    ORDER_PERMISSIONS.viewPage,
-    ORDER_PERMISSIONS.read,
-    ORDER_PERMISSIONS.cancel,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) giữ / gỡ giữ đơn (`sales-order-holds:UPDATE`)
-    ORDER_PERMISSIONS.hold,
-    // Seed BE: SALES_STAFF + SYSTEM_ADMIN (không phải ORDER_COORDINATOR) quyết đơn có giao một phần không
-    ORDER_PERMISSIONS.partialShipment,
-    // PR-0 V20261216000050 (WF-05 Q-12): SALES_STAFF + SYSTEM_ADMIN đóng phần thất lạc
-    ORDER_PERMISSIONS.lostShipmentClosure,
-    ...ORDER_SALES_EXTRA,
-    ...SALES_WF4_EXTRA,
-    WAREHOUSE_READ,
-    ...CUSTOMER_PRICE_READ,
-    CUSTOMER_LOOKUP,
-    ...PAY_SALES,
-    ...CHAT_AGENT,
-    ...SALES_WF02,
-    ...STANDARD_PRICE_READ,
-    ...SALES_OWNER_STAFF,
-    ...EINVOICE_SALES,
-    ...DESIGN_QUOTE_REQUEST_ALL,
-  ],
+  // Vòng kiểm 3 (S1, P1): Sale, Quản lý kinh doanh và Điều phối sản xuất nhận đúng quyền của vai trò trong seed BE (chép từ
+  // identity.role_permission sau mọi migration) — mock không cấp thiếu hay thừa so với BE.
+  "USER-SALE-01": BE_ROLE_SEED_GRANTS.SALES_STAFF,
+  "USER-SALE-02": BE_ROLE_SEED_GRANTS.SALES_STAFF,
+  "USER-SALE-03": BE_ROLE_SEED_GRANTS.SALES_STAFF,
+  "USER-SM-01": BE_ROLE_SEED_GRANTS.SALES_MANAGER,
+  "USER-PC-01": BE_ROLE_SEED_GRANTS.PRODUCTION_COORDINATOR,
   // Seed BE: SALES_STAFF có sales-order-cancellations:UPDATE (huỷ đơn, đóng phần còn lại) và sales-order-holds:UPDATE
   // (giữ / gỡ giữ); ghi giao thất bại ở cấp đơn là fulfillment-delivery-outcomes:APPROVE
   // Order Coordinator + Warehouse Staff → thêm quyền kho xuất của WAREHOUSE_STAFF
@@ -680,6 +610,15 @@ const ASSISTANT_GRANTS: Readonly<Record<string, readonly PermissionCode[]>> = {
   "USER-SALE-03": ASSISTANT_CHAT,
 };
 
+const ADMIN_USER_ID = "USER-ADMIN-01";
+/** Mã seed BE vẫn cấp nhưng không còn bảo vệ endpoint nào FE gọi (ghi thay bằng resource riêng, BE PR #148) — không cấp. */
+const FE_RETIRED: readonly string[] = [
+  "fulfillment-pick-lists:UPDATE",
+  "fulfillment-packages:CREATE",
+  "fulfillment-shipments:CREATE",
+  "fulfillment-shipments:UPDATE",
+];
+
 /** Tập mã quyền của một tài khoản demo (rỗng khi không biết userId). */
 export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   const grants = new Set<PermissionCode>(MOCK_USER_GRANTS[userId] ?? []);
@@ -689,5 +628,8 @@ export function mockGrantsOf(userId: string): ReadonlySet<PermissionCode> {
   for (const [holders, granted] of FREIGHT_JOIN_GRANTS)
     if ([...grants].some((code) => holders.includes(code))) grants.add(granted);
   for (const code of ASSISTANT_GRANTS[userId] ?? []) grants.add(code);
+  // Quản trị demo giữ thêm mọi quyền SYSTEM_ADMIN của seed BE (trang trên menu của quản trị đều mở được như ở BE)
+  if (userId === ADMIN_USER_ID)
+    for (const code of SYSTEM_ADMIN_SEED_GRANTS) if (!FE_RETIRED.includes(code)) grants.add(code);
   return grants;
 }

@@ -17,6 +17,8 @@ export const BACKEND_ROLE_BY_MOCK_ROLE: Record<RoleName, string> = {
   "E-commerce Admin": "ECOMMERCE_ADMIN",
   "Sales Staff": "SALES_STAFF",
   "Order Coordinator": "ORDER_COORDINATOR",
+  "Sales Manager": "SALES_MANAGER",
+  "Production Coordinator": "PRODUCTION_COORDINATOR",
 };
 
 function isMockRoleName(role: string): role is RoleName {

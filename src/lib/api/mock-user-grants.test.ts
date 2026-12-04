@@ -33,15 +33,18 @@ describe("MOCK_USER_GRANTS theo seed quyền của BE", () => {
   });
 
   // Baseline V20261111000000 + V20270130000100 (§3.5): VIEW_PAGE / READ / UPDATE cho SALES_STAFF và SYSTEM_ADMIN
-  // (SALES_MANAGER chỉ VIEW_PAGE + READ — mock chưa có tài khoản này); CREATE là của khách nên không nhân viên nào giữ.
+  // (SALES_MANAGER chỉ VIEW_PAGE + READ — tài khoản USER-SM-01, vòng kiểm 3); CREATE là của khách nên không nhân viên nào giữ.
   it.each(Object.values(DESIGN_QUOTE_REQUEST_PERMISSIONS))(
-    "%s: đúng Sale và System Admin",
+    "%s: đúng Sale, Quản lý kinh doanh (xem) và System Admin",
     (code) => {
       const holders = Object.entries(MOCK_USER_GRANTS)
         .filter(([, grants]) => grants.includes(code))
         .map(([userId]) => userId)
         .sort();
-      expect(holders).toEqual(["USER-ADMIN-01", "USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]);
+      const manager = code === DESIGN_QUOTE_REQUEST_PERMISSIONS.update ? [] : ["USER-SM-01"];
+      expect(holders).toEqual(
+        ["USER-ADMIN-01", "USER-SALE-01", "USER-SALE-02", "USER-SALE-03", ...manager].sort(),
+      );
     },
   );
 

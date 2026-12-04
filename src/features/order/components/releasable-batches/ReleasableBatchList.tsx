@@ -3,8 +3,11 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, ORDER_PERMISSIONS, RELEASABLE_BATCH_LABELS as L } from "@/constants";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+
 import { formatNumber } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -15,8 +18,19 @@ import { OrderLoadError } from "../OrderLoadError";
 import { OrderPermissionGate } from "../OrderPermissionGate";
 import { OrderTableSkeleton } from "../OrderSkeletons";
 
-import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ReleasableBatch } from "../../releasable-batch-api";
+import type { ColumnDef } from "@/components/shared/DataTable";
+
+/**
+ * BE `ReleasableBatchResponse.kind` (audit D1): REDELIVERY names the batch that failed, REDELIVERY_WITH_NEXT_BATCH the
+ * next batch the returned goods ride with — both by `batchSeq`.
+ */
+function batchText(row: ReleasableBatch): string {
+  const seq = row.batchSeq == null ? "" : ` · ${L.batch} ${row.batchSeq}`;
+  if (row.kind === "REDELIVERY") return `${F.redelivery}${seq}`;
+  if (row.kind === "REDELIVERY_WITH_NEXT_BATCH") return `${F.redeliveryWithBatch}${seq}`;
+  return row.kind === "ORDER" || row.batchSeq == null ? L.wholeOrder : `${L.batch} ${row.batchSeq}`;
+}
 
 const ROUTE_SEGMENT = ADMIN_ROUTES.orders.releasableBatches.split("/").at(-1);
 
@@ -42,11 +56,7 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
   {
     key: "batch",
     header: L.batch,
-    cell: (row) => (
-      <span className={CELL.text}>
-        {row.kind === "ORDER" || row.batchSeq == null ? L.wholeOrder : `${L.batch} ${row.batchSeq}`}
-      </span>
-    ),
+    cell: (row) => <span className={CELL.text}>{batchText(row)}</span>,
   },
   {
     key: "window",

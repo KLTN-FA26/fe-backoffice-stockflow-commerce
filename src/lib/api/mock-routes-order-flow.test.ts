@@ -50,7 +50,13 @@ async function shortOf(orderId: string) {
   const { data } = await api.get<{
     total: number;
     awaitingShippingWarehouse: number;
-    items: { salesOrderId: string; awaitingShippingWarehouse: boolean; shortCartons: number }[];
+    onHold: number;
+    items: {
+      salesOrderId: string;
+      awaitingShippingWarehouse: boolean;
+      shortCartons: number;
+      holdReason: string | null;
+    }[];
   }>(WORK_QUEUE_API.shortBatches);
   return { ...data, mine: data.items.filter((item) => item.salesOrderId === orderId) };
 }
@@ -80,6 +86,8 @@ describe("mock — tay đôi Sale → Điều phối → Kho", () => {
     const short = await shortOf(order.orderId);
     expect(short.mine.length).toBeGreaterThan(0);
     expect(short.mine.every((item) => item.awaitingShippingWarehouse)).toBe(true);
+    expect(short.onHold).toBeGreaterThanOrEqual(0);
+    expect(short.mine.every((item) => item.holdReason == null)).toBe(true);
   });
 
   it("chọn kho thiếu hàng → Điều phối có đợt cần lập, kho chưa xuất được (ORDER_STOCK_NOT_HELD)", async () => {

@@ -6,12 +6,13 @@ import { useSearchParams } from "next/navigation";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CHAT_THREAD_LABELS, CHAT_WAITING_FOR_LABELS } from "@/constants/labels-chat-workspace";
+
 import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
 import { Button } from "@/components/ui/button";
 
+import { conversationProjectName } from "../../project-selectors";
 import { shortCustomerName, shortName, statusChip } from "../../selectors-workspace";
 import { ChatStatusPill } from "../ChatStatusPill";
-
 import { ThreadMoreMenu } from "./ThreadMoreMenu";
 
 import type { ConversationActions } from "../../actions";
@@ -79,7 +80,7 @@ export function ThreadHeader({
           title={conversation.customerName ?? undefined}
           className="text-ink-primary line-clamp-2 min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold tracking-tight [overflow-wrap:anywhere]"
         >
-          {shortCustomerName(conversation.customerName) || conversation.subject}
+          {conversationProjectName(conversation)}
         </h2>
         {(actions.transfer || actions.assign) && (
           <Button
@@ -114,6 +115,11 @@ export function ThreadHeader({
       </div>
       <div className="text-ink-tertiary mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap">
         <ChatStatusPill toneKey={chip.toneKey} label={chip.label} className="shrink-0 py-0" />
+        {conversation.customerName && (
+          <span className="text-ink-secondary truncate">
+            {shortCustomerName(conversation.customerName)}
+          </span>
+        )}
         {conversation.subject && (
           <span className="text-ink-secondary truncate">{conversation.subject}</span>
         )}

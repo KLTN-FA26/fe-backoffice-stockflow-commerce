@@ -22,6 +22,7 @@ import {
   requestQuoteChanges,
   reviseQuote,
   sendQuote,
+  withdrawQuote,
 } from "./mock-quote-rules";
 import {
   approveQuotePrice,
@@ -67,6 +68,30 @@ function quoteIdOf(config: AxiosRequestConfig): string {
   return id;
 }
 
+/**
+ * The list's filters and scope (BE `Quotes.Criteria`) but the status, shared by the list and `status-counts`; a refused
+ * parameter is the 400 response itself.
+ */
+function scoped(query: URLSearchParams): MockQuote[] | ReturnType<typeof typeMismatch> {
+  const customerId = query.get("customerId");
+  if (customerId && !isUuidText(customerId)) return typeMismatch("customerId", "UUID");
+  // Flow audit 2026-12-03 §2: `projectId` (UUID), `legacy=true` → chỉ báo giá cũ không dự án.
+  const projectId = query.get("projectId");
+  if (projectId && !isUuidText(projectId)) return typeMismatch("projectId", "UUID");
+  const legacy = query.get("legacy") === "true";
+  const search = (query.get("search") ?? "").trim().toUpperCase();
+  // BE `Quotes.Criteria.pricePending`: "PENDING" (không phân biệt hoa thường) → chỉ nháp chờ duyệt giá
+  const pricePending = (query.get("priceReview") ?? "").toUpperCase() === "PENDING";
+  return mockQuotes().filter(
+    (q) =>
+      (!customerId || q.customerId === customerId.toLowerCase()) &&
+      (!search || q.quoteNumber.toUpperCase().includes(search)) &&
+      (!projectId || q.projectId === projectId.toLowerCase()) &&
+      (!legacy || !q.projectId) &&
+      (!pricePending || (q.priceReviewPending ?? false)),
+  );
+}
+
 function list(config: AxiosRequestConfig) {
   const query = queryOf(config);
   const page = Number(query.get("page") ?? 0);
@@ -75,27 +100,39 @@ function list(config: AxiosRequestConfig) {
   if (!Number.isInteger(size) || size < 1) return typeMismatch("size", "Integer");
   const statuses = query.getAll("status").flatMap((s) => s.split(","));
   if (statuses.some((s) => !isStatus(s))) return typeMismatch("status", "QuoteStatus");
-  const customerId = query.get("customerId");
-  if (customerId && !isUuidText(customerId)) return typeMismatch("customerId", "UUID");
-  const search = (query.get("search") ?? "").trim().toUpperCase();
-  // BE `Quotes.Criteria.pricePending`: "PENDING" (không phân biệt hoa thường) → chỉ nháp chờ duyệt giá
-  const pricePending = (query.get("priceReview") ?? "").toUpperCase() === "PENDING";
+  const quotes = scoped(query);
+  if (!Array.isArray(quotes)) return quotes;
   const [field = "", direction = "desc"] = (query.get("sort") ?? "").split(",");
   const known = field in SORT_KEYS;
   const key = SORT_KEYS[known ? field : "createdAt"] ?? ((q: MockQuote) => q.createdAt);
   const sign = known && direction.toLowerCase() === "asc" ? 1 : -1;
-  const rows = mockQuotes()
-    .filter(
-      (q) =>
-        (!customerId || q.customerId === customerId.toLowerCase()) &&
-        (!search || q.quoteNumber.toUpperCase().includes(search)) &&
-        (!pricePending || (q.priceReviewPending ?? false)) &&
-        // BE `statusAt`: báo giá đã gửi quá hạn nằm ở EXPIRED, không ở SENT
-        (statuses.length === 0 || statuses.includes(statusAt(q))),
-    )
+  const rows = quotes
+    // BE `statusAt`: báo giá đã gửi quá hạn nằm ở EXPIRED, không ở SENT
+    .filter((q) => statuses.length === 0 || statuses.includes(statusAt(q)))
     .sort((a, b) => (key(a) < key(b) ? -sign : key(a) > key(b) ? sign : 0))
     .map(quoteRow);
   return ok(pageOf(rows, page, size));
+}
+
+/**
+ * `GET /quotes/status-counts` (BE `QuoteStatusCountsResponse`, PR #497): how many quotes per status under the list's
+ * filters, the total and the drafts waiting for price approval — the tab counts. Registered before `/quotes/:id`, or
+ * that route would take "status-counts" for an id.
+ */
+function statusCounts(config: AxiosRequestConfig) {
+  const quotes = scoped(queryOf(config));
+  if (!Array.isArray(quotes)) return quotes;
+  const byStatus: Record<string, number> = {};
+  for (const quote of quotes) {
+    const status = statusAt(quote);
+    byStatus[status] = (byStatus[status] ?? 0) + 1;
+  }
+  return ok({
+    byStatus,
+    total: quotes.length,
+    priceReviewPending: quotes.filter((q) => statusAt(q) === "DRAFT" && q.priceReviewPending)
+      .length,
+  });
 }
 
 function detail(config: AxiosRequestConfig) {
@@ -140,6 +177,7 @@ const actorAction = (
 
 export function registerQuoteMockRoutes(): void {
   registerMockRoute("GET", "/quotes", guarded(list));
+  registerMockRoute("GET", "/quotes/status-counts", guarded(statusCounts));
   registerMockRoute(
     "POST",
     "/quotes",
@@ -160,5 +198,6 @@ export function registerQuoteMockRoutes(): void {
   registerMockRoute("POST", "/quotes/:id/change-request", action(requestQuoteChanges));
   registerMockRoute("POST", "/quotes/:id/revision", action(reviseQuote));
   registerMockRoute("POST", "/quotes/:id/cancellation", action(cancelQuote));
+  registerMockRoute("POST", "/quotes/:id/withdrawal", action(withdrawQuote));
   registerMockRoute("POST", "/quotes/:id/conversion", action(convertQuote));
 }

@@ -68,6 +68,10 @@ export function eventText(entry: ChatLogEntry): string | null {
       return CHAT_EVENT_LABELS.INTERNAL_REQUEST_ANSWERED(actor);
     case "INTERNAL_REQUEST_WITHDRAWN":
       return CHAT_EVENT_LABELS.INTERNAL_REQUEST_WITHDRAWN(actor, target);
+    case "MESSAGE_MOVED":
+      return entry.detail && "fromConversation" in entry.detail
+        ? CHAT_EVENT_LABELS.MESSAGE_MOVED_FROM(actor)
+        : CHAT_EVENT_LABELS.MESSAGE_MOVED_TO(actor);
   }
 }
 

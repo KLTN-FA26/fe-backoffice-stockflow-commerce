@@ -3,13 +3,17 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
+
 import { Notice } from "@/components/shared/Notice";
 
 import { BatchPlanNotice } from "./BatchPlanNotice";
+import { ContractAmendmentNotice } from "./ContractAmendmentNotice";
 import { ContractCreditReviewNotice } from "./ContractCreditReviewNotice";
 import { ContractCreditWarning } from "./ContractCreditWarning";
 
+import type { ContractAmendmentState } from "../../contract-amendment";
 import type { BatchPlanMismatch } from "../../sales-contract-batch-plan";
 import type { SalesContract } from "../../sales-contract-schemas";
 
@@ -24,7 +28,8 @@ function hasCreditReviewNotice(contract: SalesContract): boolean {
 /**
  * MỘT dải thông báo của khối Hợp đồng (GIAO-DIEN §3.2; Fiori message strip): điều quan trọng nhất theo thứ tự — chưa lập
  * được (thiếu hồ sơ pháp lý) > kết quả vừa ký > chưa gửi được > duyệt tín dụng > cảnh báo công nợ > lệch số đợt > vừa
- * lập. Các thông báo khác không xếp chồng bên dưới.
+ * lập. Báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa (flow audit 2026-12-03 §6.4) đứng trước "chưa gửi được". Các
+ * thông báo khác không xếp chồng bên dưới.
  */
 export function ContractNotice({
   orderId,
@@ -38,6 +43,7 @@ export function ContractNotice({
   canWithdrawReview,
   onEdit,
   onSend,
+  amendment,
 }: {
   orderId: string;
   customerId: string | null | undefined;
@@ -51,6 +57,7 @@ export function ContractNotice({
   canWithdrawReview: boolean;
   onEdit?: () => void;
   onSend?: () => void;
+  amendment?: ContractAmendmentState;
 }) {
   if (legalMissing)
     return (
@@ -73,6 +80,14 @@ export function ContractNotice({
     );
   if (signedOutcome) return <Notice tone="positive">{signedOutcome}</Notice>;
   if (!contract || contract.status === "CANCELLED") return null;
+  if (amendment?.blocked)
+    return (
+      <>
+        <ContractAmendmentNotice amendment={amendment} />
+        {contract.supplementInPreparation && <Notice tone="info">{F.supplementPreparing}</Notice>}
+      </>
+    );
+  if (contract.supplementInPreparation) return <Notice tone="info">{F.supplementPreparing}</Notice>;
   if (sendBlocked)
     return (
       <div id="contract-send-blocked">

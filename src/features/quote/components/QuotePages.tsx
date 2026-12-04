@@ -3,10 +3,15 @@
 import { useSearchParams } from "next/navigation";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
+import { QUICK_QUOTE_PARAM } from "@/constants/chat-projects";
+
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { useQuote } from "@/features/quote/queries";
+import { parseQuickQuote } from "@/lib/domain/quick-quote";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+
+import { useQuote } from "@/features/quote/queries";
+
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
@@ -15,7 +20,12 @@ import { QuoteForm } from "./QuoteForm";
 
 function CreateContent() {
   const params = useSearchParams();
-  return <QuoteForm initialCustomerId={params.get("customerId") ?? undefined} />;
+  return (
+    <QuoteForm
+      initialCustomerId={params.get("customerId") ?? undefined}
+      initialQuickQuote={parseQuickQuote(params.get(QUICK_QUOTE_PARAM))}
+    />
+  );
 }
 
 export function QuoteCreate() {

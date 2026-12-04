@@ -50,13 +50,6 @@ export const answerInputSchema = z.object({
 });
 export type AnswerInput = z.infer<typeof answerInputSchema>;
 
-/** D7: merge into another open conversation of the same customer (the BE checks the rest, `CHAT_MERGE_NOT_ALLOWED`). */
-export const mergeInputSchema = z.object({
-  targetId: uuid("Chọn hội thoại đích."),
-  note: z.string().trim().max(LIMITS.mergeNoteMax, `Ghi chú tối đa ${LIMITS.mergeNoteMax} ký tự.`),
-});
-export type MergeInput = z.infer<typeof mergeInputSchema>;
-
 /**
  * D8: a snooze lies between now + 5 minutes and now + 30 days (`stockflow.chat.snooze-min` / `snooze-max`, BE 400
  * `refusal.chat.snoozeWindow`). `until` is a Vietnam local `yyyy-MM-ddTHH:mm`; `now` is injected for tests.

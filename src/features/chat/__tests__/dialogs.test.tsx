@@ -10,7 +10,6 @@ import { CONVERSATION_ID, conversation } from "../__fixtures__/chat";
 import { AskInternalDialog } from "../components/dialogs/AskInternalDialog";
 import { AttachContextDialog } from "../components/dialogs/AttachContextDialog";
 import { EscalateDialog } from "../components/dialogs/EscalateDialog";
-import { MergeDialog } from "../components/dialogs/MergeDialog";
 import { SnoozeDialog } from "../components/dialogs/SnoozeDialog";
 import { chatConversationSchema } from "../schemas";
 
@@ -162,37 +161,6 @@ describe("Nhắc tôi sau (D8)", () => {
         until: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/),
       }),
     );
-  });
-});
-
-describe("Gộp vào… (D7)", () => {
-  it("preselects the oldest candidate, lists the consequences, opens the target after merging", async () => {
-    const api = mockApi("SALES_STAFF", {
-      get: {
-        [`${BASE}/merge-candidates`]: () => [
-          {
-            ...conversation,
-            id: "newer",
-            subject: "Hỏi phí ship",
-            createdAt: "2026-12-02T01:00:00Z",
-          },
-          { ...conversation, id: "older", subject: "Đặt in ly", createdAt: "2026-11-01T01:00:00Z" },
-        ],
-      },
-      post: { [`${BASE}/merge`]: () => ({ ...conversation, id: "older" }) },
-    });
-    renderScreen(
-      <MergeDialog conversationId={CONVERSATION_ID} open onOpenChange={close} />,
-      "SALES_STAFF",
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByRole("radio", { name: /Đặt in ly/ })).toBeChecked();
-    expect(within(dialog).getByText("Không hoàn tác được.")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Gộp hội thoại" }));
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(`${BASE}/merge`, { targetId: "older" }),
-    );
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/chat/older"));
   });
 });
 

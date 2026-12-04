@@ -40,6 +40,7 @@ export function shortBatch(overrides: Partial<ShortDeliveryBatch> = {}): ShortDe
     salesOrderId: "so-2",
     orderNumber: "SO-2026-0050",
     shippingWarehouseId: "wh-1",
+    holdReason: null,
     shippingWarehouseCode: "HCM",
     deliveryBatchId: "batch-9",
     seq: 2,

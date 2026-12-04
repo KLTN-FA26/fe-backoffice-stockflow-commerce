@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ADMIN_ROUTES, CHAT_ATTACHABLE_CONTEXTS, CHAT_CONTEXT_LABELS } from "@/constants";
+import { CHAT_OPEN_LABELS } from "@/constants/labels-chat-actions";
 import { ApiError } from "@/lib/api/error";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { toast } from "@/components/shared/Toast";
 import { FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import {
@@ -24,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { chatErrorMessage, useOpenConversation } from "../mutations";
 import { useDocuments } from "../queries-workspace";
+import { messageNotSentText } from "../selectors";
 import { documentOptions } from "../selectors-workspace";
 
 import type { ChatAttachableContext } from "@/constants";
@@ -95,6 +98,9 @@ function OpenConversationForm({ onClose: close }: { onClose: () => void }) {
       {
         onSuccess: (created) => {
           close();
+          // BE 201 with the reused conversation: the message typed was not posted — say it, the open still succeeded.
+          const notSent = messageNotSentText(created);
+          if (notSent) toast.warning(CHAT_OPEN_LABELS.notSentTitle, notSent);
           router.push(ADMIN_ROUTES.chat.detail(created.id));
         },
         onError: (failure) => {

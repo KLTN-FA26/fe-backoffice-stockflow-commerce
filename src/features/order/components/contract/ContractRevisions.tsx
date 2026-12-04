@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CONTRACT_ESIGN_LABELS as L } from "@/constants/contract-esign";
+import { CONTRACT_AMENDMENT_LABELS as A } from "@/constants/labels-quote-amendment";
 
 import { openLink } from "@/lib/files/open-blob";
 import { formatDateTime } from "@/lib/format/date";
@@ -11,6 +12,7 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { supplementOfRevision } from "../../revision-cause";
 import { getContractEsignLink } from "../../sales-contract-esign-api";
 import { contractEsignError, useContractRevisions } from "../../sales-contract-esign-queries";
 
@@ -81,10 +83,16 @@ export function ContractRevisions({ orderId }: { orderId: string }) {
                   </Button>
                 )}
             </div>
-            {revision.changeRequestReason && (
-              <p className="break-words whitespace-pre-wrap">
-                Yêu cầu chỉnh sửa: {revision.changeRequestReason}
+            {supplementOfRevision(revision) !== null ? (
+              <p>
+                {A.revisionCause}: {A.revisionBy(supplementOfRevision(revision) || "—")}
               </p>
+            ) : (
+              revision.changeRequestReason && (
+                <p className="break-words whitespace-pre-wrap">
+                  Yêu cầu chỉnh sửa: {revision.changeRequestReason}
+                </p>
+              )
             )}
             {revision.changeRequestedAt && <p>{formatDateTime(revision.changeRequestedAt)}</p>}
           </li>

@@ -9,6 +9,7 @@ import {
 } from "@/constants/labels-quote-shipping";
 import { QUOTE_API_STATUS } from "@/constants/statuses";
 import { useCan } from "@/lib/auth";
+import { useMyPermissions } from "@/lib/auth/me-permissions";
 import { formatDateTime } from "@/lib/format/date";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { toQuoteFormValues } from "@/features/quote/form-body";
@@ -52,12 +53,17 @@ export function QuoteShippingEstimateCard({ quote }: { quote: Quote }) {
 function EstimateCard({ quote }: { quote: Quote }) {
   const query = useQuoteShippingEstimates(quote.id, true);
   const canRun = useCan(QUOTE_SHIPPING_ESTIMATE_PERMISSIONS.create); // UI-only — the BE re-checks it on Q3
+  const permissionsLoaded = useMyPermissions().isSuccess;
   const freight = quote.freight;
   const draft = quote.status === QUOTE_API_STATUS.DRAFT;
   return (
     <DetailSection title={C.title} icon={Truck} actions={<InternalBadge />}>
       <div className="space-y-3">
         {canRun && draft && !quote.legacy && <RunOnSavedQuote quote={quote} />}
+        {permissionsLoaded && !canRun && draft && !quote.legacy && (
+          // Vòng kiểm 3 (S2): nút khoá kèm lý do thay vì biến mất
+          <BudgetRunButton disabled pending={false} blocker={B.noPermission} onClick={() => {}} />
+        )}
         {freight && !freight.matchesOffer && draft && (
           <Notice tone="warning">{B.savedStale}</Notice>
         )}

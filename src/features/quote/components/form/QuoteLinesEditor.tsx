@@ -8,14 +8,14 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { QuoteLineRow } from "./QuoteLineRow";
+import { QuoteLinesHead } from "./QuoteLinesHead";
 import { QuoteTotalsPreview } from "./QuoteTotalsPreview";
 
+import type { ReactNode } from "react";
 import type { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
 
 const L = QUOTE_FORM_LABELS.lines;
-const HEAD =
-  "text-ink-primary px-3 py-2 text-left text-[0.8125rem] font-semibold whitespace-nowrap";
 
 export interface CustomerSkusState {
   pending: boolean;
@@ -27,7 +27,8 @@ export interface CustomerSkusState {
 /**
  * Mục "Dòng hàng" của form báo giá: MỘT bảng, mỗi dòng một hàng (GIAO-DIEN §1.2, kiểu dòng báo giá của Odoo), tạm tính
  * canh phải dưới bảng. Không có nút "Thêm dòng" (F2, 03/12/2026): dòng đến từ yêu cầu báo giá của khách, hoặc dòng đầu của
- * báo giá mới; BE vẫn nhận thêm dòng.
+ * báo giá mới; BE vẫn nhận thêm dòng. Báo giá bổ sung (flow audit 2026-12-03 §6.3) truyền `supplement`: ô đầu dòng ghi vai
+ * trò, bỏ dòng đơn qua `removeLine` (giữ lại được), phần dưới bảng thêm SKU / dòng đã bỏ.
  */
 export function QuoteLinesEditor({
   form,
@@ -39,6 +40,7 @@ export function QuoteLinesEditor({
   unitsPerCartonOf,
   skuLocked,
   thresholdPercent,
+  supplement,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   lines: UseFieldArrayReturn<QuoteFormValues, "lines">;
@@ -50,6 +52,13 @@ export function QuoteLinesEditor({
   /** F2: báo giá lập từ yêu cầu báo giá của khách (`useQuoteFromRequest`) — SKU từng dòng chỉ đọc. */
   skuLocked: boolean;
   thresholdPercent: number;
+  supplement?: {
+    lead: (index: number) => ReactNode;
+    /** Dòng giữ / đổi một dòng đơn: SKU cố định. */
+    skuLocked: (index: number) => boolean;
+    removeLine: (index: number) => void;
+    footer: ReactNode;
+  } | null;
 }) {
   const rootError = form.formState.errors.lines?.root?.message;
   return (
@@ -87,34 +96,7 @@ export function QuoteLinesEditor({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-sm">
               <caption className="sr-only">{L.caption}</caption>
-              <thead className="bg-bg-subtle border-b border-(--table-line)">
-                <tr>
-                  <th scope="col" className={`${HEAD} w-10`}>
-                    {L.no}
-                  </th>
-                  <th scope="col" className={HEAD}>
-                    {QUOTE_FORM_LABELS.sku.label}
-                  </th>
-                  <th scope="col" className={`${HEAD} text-right`}>
-                    {L.cartons}
-                  </th>
-                  <th scope="col" className={`${HEAD} text-right`}>
-                    {L.units}
-                  </th>
-                  <th scope="col" className={HEAD}>
-                    {`${QUOTE_FORM_LABELS.cartonPrice.label} (đ)`}
-                  </th>
-                  <th scope="col" className={HEAD}>
-                    {L.check}
-                  </th>
-                  <th scope="col" className={`${HEAD} text-right`}>
-                    {L.amount}
-                  </th>
-                  <th scope="col" className={`${HEAD} w-10`}>
-                    <span className="sr-only">{L.actions}</span>
-                  </th>
-                </tr>
-              </thead>
+              <QuoteLinesHead />
               <tbody className="divide-y divide-(--table-line)">
                 {lines.fields.map((field, index) => (
                   <QuoteLineRow
@@ -124,9 +106,12 @@ export function QuoteLinesEditor({
                     customerId={customerId}
                     skus={skus}
                     unitsPerCarton={unitsPerCartonOf(form.getValues(`lines.${index}.sku`))}
-                    skuLocked={skuLocked}
+                    skuLocked={skuLocked || !!supplement?.skuLocked(index)}
                     canRemove={lines.fields.length > 1}
-                    onRemove={() => lines.remove(index)}
+                    onRemove={() =>
+                      supplement ? supplement.removeLine(index) : lines.remove(index)
+                    }
+                    lead={supplement?.lead(index)}
                     thresholdPercent={thresholdPercent}
                   />
                 ))}
@@ -138,6 +123,7 @@ export function QuoteLinesEditor({
               {rootError}
             </p>
           )}
+          {supplement?.footer}
           <div className="border-t border-(--table-line) px-4 py-3">
             <QuoteTotalsPreview form={form} quote={quote} customerSkus={skus} />
           </div>

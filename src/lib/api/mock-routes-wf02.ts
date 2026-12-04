@@ -7,9 +7,12 @@ import { registerBusinessDocumentMockRoutes } from "./mock-routes-business-docum
 import { registerChatMockRoutes } from "./mock-routes-chat";
 import { registerContractEsignMockRoutes } from "./mock-routes-contract-esign";
 import { registerContractListMockRoutes } from "./mock-routes-contract-list";
-
 import { registerContractMockRoutes } from "./mock-routes-contracts";
+import { registerFreightPnlMockRoutes } from "./mock-routes-freight-pnl";
+import { registerCustomerProjectsMockRoutes } from "./mock-routes-customer-projects";
 import { registerLegalProfileMockRoutes } from "./mock-routes-legal-profile";
+import { registerOrderFreightMarginMockRoutes } from "./mock-routes-order-freight-margin";
+import { registerQuoteAmendmentMockRoutes } from "./mock-routes-quote-amendments";
 import { registerQuoteFreightMockRoutes } from "./mock-routes-quote-freight";
 import { registerQuoteMockRoutes } from "./mock-routes-quotes";
 
@@ -19,9 +22,16 @@ export function registerWf02MockRoutes(): void {
   registerQuoteMockRoutes();
   // Sổ địa chỉ giao của khách (HOP-DONG-API shipping-fee §3.3; không còn ước tính ngân sách vận chuyển).
   registerQuoteFreightMockRoutes();
+  // Lãi / lỗ vận chuyển của đơn (pricing plan 2026-12-03 §5).
+  registerOrderFreightMarginMockRoutes();
+  // Báo cáo lãi / lỗ vận chuyển (VC-15, quyết định 04/12): QLKD, Kế toán, Admin.
+  registerFreightPnlMockRoutes();
   registerContractMockRoutes();
   registerContractEsignMockRoutes();
   registerContractListMockRoutes();
+  // Gộp vào báo giá + báo giá bổ sung (flow audit 2026-12-03 §4, §6): bọc lại route báo giá / gửi hợp đồng ở trên.
+  registerQuoteAmendmentMockRoutes();
   registerLegalProfileMockRoutes();
   registerChatMockRoutes();
+  registerCustomerProjectsMockRoutes();
 }

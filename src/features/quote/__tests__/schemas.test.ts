@@ -5,6 +5,7 @@ import { toQuoteBody, toQuoteFormValues } from "../form-body";
 import { quoteFormSchema } from "../form-schemas";
 import { quoteDtoSchema, quotePageDtoSchema } from "../schemas";
 import { lineAmount, previewTotals, tierPrice } from "../selectors";
+import { PROJECT_ID } from "./project-picker";
 
 describe("quote DTO (BE QuoteResponse, seed QT-20261120-9001)", () => {
   it("parses the real shape; omitted nulls read as null", () => {
@@ -65,6 +66,7 @@ describe("TC-F03-02 — line amount and totals", () => {
 describe("quote form → BE body", () => {
   const base = {
     customerId: QUOTE_ACCEPTED.customerId,
+    projectId: PROJECT_ID,
     validUntil: "2099-12-31",
     requestedDeliveryDate: "",
     terms: "",
@@ -161,6 +163,7 @@ describe("quote form → BE body", () => {
 describe("QF — số đợt giao dự kiến và tỉnh / thành giao (HOP-DONG-API-2 §C1)", () => {
   const base = {
     customerId: QUOTE_ACCEPTED.customerId,
+    projectId: PROJECT_ID,
     validUntil: "2099-12-31",
     requestedDeliveryDate: "",
     terms: "",

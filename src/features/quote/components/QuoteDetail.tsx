@@ -12,6 +12,9 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
+import { MergeAskNotices } from "./amendment/MergeAskNotices";
+import { QuoteHeaderActions } from "./amendment/QuoteHeaderActions";
+import { SupplementPanel } from "./amendment/SupplementPanel";
 import { QUOTE_COPY, QUOTE_LIST_LABELS, QUOTE_STATUS_TONE_KEY } from "./copy";
 import { QuoteFeesTotals } from "./detail/QuoteFeesTotals";
 import { QuoteHeaderFacts } from "./detail/QuoteHeaderFacts";
@@ -19,8 +22,8 @@ import { QuoteHistory } from "./detail/QuoteHistory";
 import { QuoteLineFreightTable } from "./detail/QuoteLineFreightTable";
 import { QuoteLinesTable } from "./detail/QuoteLinesTable";
 import { QuoteOverviewPanel } from "./detail/QuoteOverviewPanel";
-import { QuoteStaffActions } from "./detail/QuoteStaffActions";
 import { QuoteStatusStrip } from "./detail/QuoteStatusStrip";
+import { QuoteShippingFeeDetail } from "./pricing/QuoteShippingFeeDetail";
 import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
 import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
 import { QuoteShippingEstimateCard } from "./shipping-estimate/QuoteShippingEstimateCard";
@@ -72,13 +75,16 @@ function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
             {quote.status === "DRAFT" && quote.priceReviewPending && <PriceReviewBadge />}
           </>
         }
-        actions={<QuoteStaffActions quote={quote} />}
+        actions={<QuoteHeaderActions quote={quote} />}
       />
-      <div className="mb-5">
+      <div className="mb-5 space-y-2">
         <QuoteStatusStrip quote={quote} />
+        {/* Flow audit 2026-12-03 §4.4: yêu cầu gộp của khách đang chờ — một dải cho mỗi yêu cầu. */}
+        <MergeAskNotices quote={quote} />
       </div>
       <QuoteOverviewPanel quote={quote} />
       <div className="mb-6 space-y-5">
+        <SupplementPanel quote={quote} />
         <QuoteLinesTable quote={quote} />
         <QuotePriceReviewSection quote={quote} />
         {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
@@ -88,6 +94,7 @@ function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
           status: quote.status,
         })}
         <QuoteFeesTotals quote={quote} />
+        <QuoteShippingFeeDetail quote={quote} />
       </div>
       <PageTabs
         tabs={TABS.map((value) => ({ value, label: TAB_LABELS[value] }))}

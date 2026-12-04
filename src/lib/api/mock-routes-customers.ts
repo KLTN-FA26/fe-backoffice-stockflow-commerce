@@ -14,10 +14,10 @@ import {
 import {
   CUSTOMER_SORT_FIELDS,
   MOCK_CUSTOMER_STATUSES,
-  allMockCustomers,
   findMockCustomer,
   maskTaxCode,
   matchesSearch,
+  searchableMockCustomers,
   sortCustomers,
 } from "./mock-customer-store";
 import {
@@ -96,7 +96,7 @@ async function listRoute(config: AxiosRequestConfig) {
   const ownedBy = await salesOwnerFilter(query);
   // D41: khách cũ thiếu MST mang cờ `taxCodeMissing`; lọc `taxCodeMissing=true`
   const taxCodeMissing = query.get("taxCodeMissing") === "true";
-  const rows = allMockCustomers().filter(
+  const rows = searchableMockCustomers().filter(
     (c) =>
       matchesSearch(c, q) &&
       (!segmentId || c.segmentId === segmentId.toLowerCase()) &&

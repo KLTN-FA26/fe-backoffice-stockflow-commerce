@@ -20,6 +20,21 @@ const rowOf = (key: string) => {
 };
 
 describe("hàng việc đọc bản tóm tắt", () => {
+  it("ba đợt gồm một lập được, một tạm giữ, một chờ kho: dashboard đếm một như tab", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({
+      data: {
+        total: 3,
+        awaitingShippingWarehouse: 1,
+        onHold: 1,
+        items: [
+          { shippingWarehouseId: "wh", holdReason: null },
+          { shippingWarehouseId: "wh", holdReason: "DELIVERY_FAILED" },
+          { shippingWarehouseId: null, holdReason: null },
+        ],
+      },
+    });
+    await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(1);
+  });
   it("Cần lập đơn sản xuất: bỏ các đợt của đơn chưa có kho xuất", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValue({
       data: { total: 5, awaitingShippingWarehouse: 2, truncated: false, items: [] },
@@ -42,4 +57,25 @@ describe("hàng việc đọc bản tóm tắt", () => {
       code: "INVALID_DASHBOARD_CONTRACT",
     });
   });
+});
+
+it("drawableTotal subtracts held rows, tolerates older BE, and avoids double subtraction with full items", async () => {
+  const get = vi.spyOn(api, "get");
+  get.mockResolvedValue({ data: { total: 16, awaitingShippingWarehouse: 6, onHold: 2 } });
+  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(8);
+  get.mockResolvedValue({ data: { total: 16, awaitingShippingWarehouse: 6 } });
+  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(10);
+  get.mockResolvedValue({
+    data: {
+      total: 3,
+      awaitingShippingWarehouse: 1,
+      onHold: 1,
+      items: [
+        { shippingWarehouseId: null, holdReason: "INVENTORY" },
+        { shippingWarehouseId: "wh", holdReason: null },
+        { shippingWarehouseId: "wh" },
+      ],
+    },
+  });
+  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(2);
 });

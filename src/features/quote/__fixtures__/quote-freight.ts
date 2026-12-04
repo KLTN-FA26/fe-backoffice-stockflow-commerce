@@ -74,7 +74,11 @@ const batch = (batchNo: number) => ({
   costExclVat: 200000,
 });
 
-/** `/budget` priced: 2 × 200 000 đ excl. VAT, +10 % → 440 000; suggestion ceil(440 000 / 60) = 7 334 đ / thùng. */
+/**
+ * `/budget` priced: 2 × 200 000 đ excl. VAT, +10 % → 440 000; the vehicle budget's share ceil(440 000 / 60) = 7 334 đ /
+ * thùng is `budgetSurchargePerCarton` (profit / loss only); the suggestion is the distance fee's 8 000 đ / thùng, so
+ * `suggestedFee` = 8 000 × 60 = 480 000 and `suggestedDifference` = 480 000 − 440 000 (pricing round 2 item 4).
+ */
 export const BUDGET_PRICED = {
   estimateId: ESTIMATE_ID,
   quoteId: QUOTE_DRAFT_PLATE_UNPRICED.id,
@@ -99,12 +103,61 @@ export const BUDGET_PRICED = {
       estimable: true,
       budgetShare: 440000,
       budgetPerCarton: 7333.3333,
-      suggestedSurchargePerCarton: 7334,
+      budgetSurchargePerCarton: 7334,
+      suggestedSurchargePerCarton: 8000,
     },
   ],
-  suggestedFee: 440040,
-  suggestedDifference: 40,
+  suggestedFee: 480000,
+  suggestedDifference: 40000,
   fingerprint: "abc",
+  /** Pricing plan §2: the fee by distance band × m³ — what the suggestions come from (8 000 ≠ the vehicle 7 334). */
+  distanceShippingFee: {
+    policyId: "d0000000-0000-4000-8000-000000000001",
+    policyVersionNo: 3,
+    status: "ROAD",
+    km: 25.4,
+    bandCode: "B2",
+    bandChosenByHand: false,
+    batches: [1, 2].map((batchNo) => ({
+      batchNo,
+      volumeM3: 2.4,
+      dropFee: 150000,
+      volumeFee: 72000,
+      extraKmFee: 0,
+      subtotal: 222000,
+      minimumApplied: true,
+      fee: 240000,
+    })),
+    fee: 480000,
+    suggestedSurchargePerCarton: { [SKU]: 8000 },
+    /** The policy's bands; the open last one needs the km (`choosableByHand` false). */
+    bands: [
+      {
+        code: "B1",
+        fromKm: 0,
+        toKm: 10,
+        dropFee: 100000,
+        pricePerM3: 20000,
+        choosableByHand: true,
+      },
+      {
+        code: "B2",
+        fromKm: 10,
+        toKm: 40,
+        dropFee: 150000,
+        pricePerM3: 30000,
+        choosableByHand: true,
+      },
+      {
+        code: "B3",
+        fromKm: 40,
+        dropFee: 200000,
+        pricePerM3: 40000,
+        pricePerExtraKm: 3000,
+        choosableByHand: false,
+      },
+    ],
+  },
 };
 
 /** `/budget` not priced: every batch timed out; Sales then type the surcharges (§1.4: 200, not an error). */
@@ -123,11 +176,13 @@ export const BUDGET_NOT_PRICED = {
       ...BUDGET_PRICED.lines[0],
       budgetShare: undefined,
       budgetPerCarton: undefined,
+      budgetSurchargePerCarton: undefined,
       suggestedSurchargePerCarton: undefined,
     },
   ],
   suggestedFee: undefined,
   suggestedDifference: undefined,
+  distanceShippingFee: null,
 };
 
 /** An accepted quote whose offer carried the address (VC-8): the order goes there, nothing to choose at conversion. */

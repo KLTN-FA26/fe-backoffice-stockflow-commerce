@@ -1,3 +1,5 @@
+import { ORDER_NEXT_STEP_STRIP_LABELS } from "@/constants";
+
 import { NEXT_STEP_LABELS } from "./constants";
 
 import type { Order } from "../../types";
@@ -15,7 +17,7 @@ export function orderListNextStep(
 ): string | null {
   switch (order.status) {
     case "Draft":
-      return L.draft;
+      return ORDER_NEXT_STEP_STRIP_LABELS.contract.draftList;
     case "Pending Contract":
       return L.pendingContract;
     case "Pending Payment":

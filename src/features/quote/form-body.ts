@@ -12,13 +12,9 @@ import { todayVn } from "./form-schemas";
 import { quoteSaveBodySchema } from "./request-schemas";
 import { defaultBatchSplit, effectiveSplit, plannedBatchesOf } from "./shipping-estimate-rules";
 
-import type {
-  Quote,
-  QuoteFormOutput,
-  QuoteFormValues,
-  QuoteLineFormValues,
-  QuoteSaveBody,
-} from "./types";
+export { toQuoteFormValues } from "./form-values";
+
+import type { QuoteFormOutput, QuoteFormValues, QuoteLineFormValues, QuoteSaveBody } from "./types";
 
 /** Ngày hết hiệu lực điền sẵn (`YYYY-MM-DD`, giờ VN). */
 export function defaultValidUntil(today = todayVn()): string {
@@ -31,6 +27,19 @@ export function endOfDayVn(day: string): string {
 }
 
 /** The save body, checked against the strict mirror of `QuoteRequests.Create` / `Edit` before it leaves. */
+/**
+ * A supplementary line amending an order line whose saved surcharge Sales cleared: send 0 — the BE removes the surcharge
+ * agreed, while an omitted one keeps it (`QuoteRequests.Line.cartonSurchargePerCarton`). Anywhere else 0 is refused.
+ */
+function clearsAgreedSurcharge(
+  line: Pick<
+    QuoteLineFormValues,
+    "amendsOrderLineId" | "cartonSurchargePerCarton" | "cartonSurchargeSaved"
+  >,
+): boolean {
+  return !!line.amendsOrderLineId && !line.cartonSurchargePerCarton && !!line.cartonSurchargeSaved;
+}
+
 export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
   const skus = new Set(values.lines.map((line) => line.sku.trim().toUpperCase()));
   const batches = plannedBatchesOf(values.plannedDeliveryBatches);
@@ -51,6 +60,10 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
       : {}),
     ...(values.deliveryAddressId ? { deliveryAddressId: values.deliveryAddressId } : {}),
     ...(values.originWarehouseId ? { originWarehouseId: values.originWarehouseId } : {}),
+    ...(values.projectId ? { projectId: values.projectId } : {}),
+    ...(values.removedOrderLineIds?.length
+      ? { removedOrderLineIds: values.removedOrderLineIds }
+      : {}),
     lines: values.lines.map((line) => {
       const cartons = Number(line.cartons);
       return {
@@ -72,6 +85,16 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
         ...(line.shippingSurchargePerCarton !== ""
           ? { shippingSurchargePerCarton: Number(line.shippingSurchargePerCarton) }
           : {}),
+        ...(line.amendsOrderLineId ? { amendsOrderLineId: line.amendsOrderLineId } : {}),
+        // Pricing plan §4: phụ phí / thùng khách trả kèm lý do — gửi lại mỗi lần lưu, không thì BE bỏ phụ phí.
+        ...(line.cartonSurchargePerCarton
+          ? {
+              cartonSurchargePerCarton: Number(line.cartonSurchargePerCarton),
+              cartonSurchargeReason: line.cartonSurchargeReason ?? "",
+            }
+          : clearsAgreedSurcharge(line)
+            ? { cartonSurchargePerCarton: 0 }
+            : {}),
       };
     }),
     // 14 BR-17: phí khuôn do BE tự thêm; FE chỉ gửi lại số tiền (bỏ trống = chưa định giá). Không còn phí vận chuyển gõ
@@ -82,6 +105,8 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
         kind: "PLATE_FEE" as const,
         sku: fee.sku,
         ...(fee.amount ? { amount: Number(fee.amount) } : {}),
+        // Pricing plan §3: VAT riêng của phí khuôn; trống = BE lấy theo bảng mặc định, không có thì VAT chuẩn.
+        ...(fee.taxRate ? { taxRate: Number(fee.taxRate) } : {}),
       })),
   });
 }
@@ -93,11 +118,16 @@ export const EMPTY_LINE: QuoteLineFormValues = {
   tiers: [],
   batchCartons: [],
   shippingSurchargePerCarton: "",
+  amendsOrderLineId: "",
+  cartonSurchargePerCarton: "",
+  cartonSurchargeReason: "",
 };
 
-export function emptyQuoteForm(customerId = ""): QuoteFormValues {
+export function emptyQuoteForm(customerId = "", projectId = ""): QuoteFormValues {
   return {
     customerId,
+    projectId,
+    projectOptional: false,
     validUntil: defaultValidUntil(),
     requestedDeliveryDate: "",
     terms: "",
@@ -108,63 +138,6 @@ export function emptyQuoteForm(customerId = ""): QuoteFormValues {
     originWarehouseId: "",
     deliveryProvinceCode: "",
     deliveryProvinceName: "",
-  };
-}
-
-/** A stored split as form cells: `[]` when it is the even split (the form keeps following the cartons then). */
-function splitCells(line: Quote["lines"][number], batches: number): string[] {
-  const stored = line.batchCartons ?? [];
-  const even = defaultBatchSplit(line.cartons ?? 0, batches);
-  const same = stored.length === even.length && stored.every((value, k) => value === even[k]);
-  return stored.length === 0 || same ? [] : stored.map(String);
-}
-
-/**
- * Giá một thùng của dòng đã lưu (F3): BE trả `cartonPrice`; dòng cũ chỉ một bậc thì quy ngược (đơn giá × cái / thùng) — cùng
- * một giá, nay đọc theo thùng. Dòng cũ nhiều bậc: "" (bậc giá giữ chỉ xem cho tới khi Sale nhập giá thùng).
- */
-function cartonPriceOf(line: Quote["lines"][number]): string {
-  // BE-API F3: `cartonPrice` = giá một cái ở số thùng của dòng × cái / thùng, kể cả dòng nhiều bậc — dòng đó giữ bậc.
-  if (line.tiers.length > 1) return "";
-  if (line.cartonPrice != null) return String(line.cartonPrice);
-  const only = line.tiers.length === 1 ? line.tiers[0] : undefined;
-  return only && line.unitsPerCarton
-    ? String(Math.round(only.unitPrice * line.unitsPerCarton))
-    : "";
-}
-
-/** Báo giá nháp → giá trị form. Bậc giá cũ (nhiều bậc) giữ nguyên khi sửa nếu Sale không nhập giá một thùng. */
-export function toQuoteFormValues(quote: Quote): QuoteFormValues {
-  const batches = quote.plannedDeliveryBatches ?? 1;
-  return {
-    customerId: quote.customerId,
-    validUntil: new Date(quote.validUntil).toLocaleDateString("sv-SE", {
-      timeZone: "Asia/Ho_Chi_Minh",
-    }),
-    requestedDeliveryDate: quote.requestedDeliveryDate ?? "",
-    terms: quote.terms ?? "",
-    lines: quote.lines.map((line) => ({
-      sku: line.sku,
-      cartons: line.cartons != null ? String(line.cartons) : "",
-      cartonPrice: cartonPriceOf(line),
-      unitsPerCarton: line.unitsPerCarton ?? null,
-      tiers: cartonPriceOf(line)
-        ? []
-        : line.tiers.map((tier) => ({
-            minQuantity: String(tier.minQuantity),
-            unitPrice: String(tier.unitPrice),
-          })),
-      batchCartons: splitCells(line, batches),
-      shippingSurchargePerCarton:
-        line.shippingSurchargePerCarton != null ? String(line.shippingSurchargePerCarton) : "",
-    })),
-    plateFees: quote.fees
-      .filter((fee) => fee.kind === "PLATE_FEE" && fee.sku)
-      .map((fee) => ({ sku: fee.sku ?? "", amount: fee.amount != null ? String(fee.amount) : "" })),
-    plannedDeliveryBatches: String(batches),
-    deliveryAddressId: quote.deliveryAddressId ?? "",
-    originWarehouseId: quote.originWarehouseId ?? "",
-    deliveryProvinceCode: quote.deliveryProvinceCode ?? "",
-    deliveryProvinceName: quote.deliveryProvinceName ?? "",
+    removedOrderLineIds: [],
   };
 }

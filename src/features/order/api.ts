@@ -1,150 +1,28 @@
-/**
- * Order — API layer, khớp BE `OrderController` (develop).
- *
- * Base URL của env đã gồm `/api/v1` → path không ghi `v1`. Envelope `{success, data}`
- * đã được interceptor ở `lib/api/client.ts` bóc. Parse tại biên (api-conventions §3.2):
- * zod validate một lần ở đây rồi map DTO BE → model FE; component chỉ thấy `Order`.
- * Credit hold / lệnh sản xuất: `action-api.ts`. Release + hình thức giao (PR #74): `delivery-mode-api.ts`.
- * Lịch sử: `history-api.ts`. Giao một phần: `partial-shipment-api.ts`.
- */
-
 import { PAGE_SIZE } from "@/constants";
+
 import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
-import { addressLineText } from "./address-change-rules";
+import { toOrder } from "./order-mapper";
 import { isValidOrderCustomerId, orderDtoSchema, orderPageDtoSchema } from "./schemas";
-import { mapBackendOrderStatus, toBackendOrderStatuses } from "./status-map";
+import { toBackendOrderStatuses } from "./status-map";
 
-import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
   AdminCancelOrderInput,
   DeliveryFailureValues,
   HoldOrderValues,
   Order,
-  OrderDto,
   OrderStatus,
   RemainderClosureValues,
   ResolveOrderHoldValues,
 } from "./types";
+import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
+export { toOrder } from "./order-mapper";
 
 export const ORDERS_PATH = "/orders";
 
 export function orderPath(id: string, suffix = ""): string {
   return `${ORDERS_PATH}/${encodeURIComponent(id)}${suffix}`;
-}
-
-/** DTO BE → model FE. Pure — export để test. */
-export function toOrder(dto: OrderDto): Order {
-  const address = dto.shippingAddress ?? null;
-  const addressText = address
-    ? addressLineText([address.line1, address.line2, address.wardName, address.provinceName])
-    : "";
-  const cancellation = dto.cancellation ?? null;
-  return {
-    orderId: dto.orderId,
-    orderNumber: dto.orderNumber,
-    customerId: dto.customerId ?? null,
-    customerName: dto.customerName ?? null,
-    customerCode: dto.customerCode ?? null,
-    sourceQuoteId: dto.sourceQuoteId ?? null,
-    sourceQuoteNumber: dto.sourceQuoteNumber ?? null,
-    status: mapBackendOrderStatus(dto.status),
-    totalAmount: dto.totalAmount ?? null,
-    currency: dto.currency,
-    placedAt: dto.placedAt,
-    recipientName: address?.recipientName ?? dto.contactName ?? "",
-    recipientPhone: address?.phone ?? dto.contactPhone ?? "",
-    contactEmail: dto.contactEmail ?? null,
-    shippingAddressText: addressText || null,
-    lines: dto.lines.map((line) => ({
-      lineId: line.lineId,
-      sku: line.sku,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice ?? null,
-      lineTotal: line.lineTotal ?? null,
-      // BE OrderLine#isMadeToOrder: dòng in ⇔ có design snapshot (docs 14 BR-02)
-      isCustom: line.designSnapshotId != null,
-      designSnapshotId: line.designSnapshotId ?? null,
-      reservationIds: line.reservationIds,
-      shippedQuantity: line.shippedQuantity ?? null,
-      deliveredQuantity: line.deliveredQuantity ?? null,
-      cancelledQuantity: line.cancelledQuantity ?? null,
-      cartons: line.cartons ?? null,
-      unitsPerCarton: line.unitsPerCarton ?? null,
-      designName: line.designName ?? null,
-      cartonPrice: line.cartonPrice ?? null,
-    })),
-    holdReason: dto.holdReason ?? null,
-    holdReasonPublic: dto.holdReasonPublic ?? null,
-    statusBeforeHold: dto.statusBeforeHold ? mapBackendOrderStatus(dto.statusBeforeHold) : null,
-    holdNote: dto.holdNote ?? null,
-    packedAt: dto.packedAt ?? null,
-    firstLabeledAt: dto.firstLabeledAt ?? null,
-    loadingStarted: dto.loadingStarted ?? false,
-    shippedAt: dto.shippedAt ?? null,
-    deliveredAt: dto.deliveredAt ?? null,
-    deliveryFailureReason: dto.deliveryFailureReason ?? null,
-    completedAt: dto.completedAt ?? null,
-    closedAt: dto.closedAt ?? null,
-    refundedAt: dto.refundedAt ?? null,
-    settlementReadiness: dto.settlementReadiness ?? null,
-    version: dto.version ?? null,
-    effectiveTotal: dto.effectiveTotal ?? null,
-    amountDueBeforeHandover: dto.amountDueBeforeHandover ?? null,
-    netAmount: dto.netAmount ?? null,
-    taxAmount: dto.taxAmount ?? null,
-    fees: (dto.fees ?? []).map((fee) => ({
-      kind: fee.kind,
-      sku: fee.sku ?? null,
-      amount: fee.amount,
-      taxRate: fee.taxRate ?? null,
-      taxAmount: fee.taxAmount ?? null,
-    })),
-    shipments: (dto.shipments ?? []).map((shipment) => ({
-      shipmentId: shipment.shipmentId,
-      status: shipment.status,
-      handedOverAt: shipment.handedOverAt ?? null,
-      outcomeAt: shipment.outcomeAt ?? null,
-      failureReason: shipment.failureReason ?? null,
-      lines: shipment.lines ?? [],
-      lostClosable: shipment.lostClosable ?? null,
-    })),
-    paymentTerm: dto.paymentTerm ?? null,
-    creditTermDays: dto.creditTermDays ?? null,
-    balancePolicy: dto.balancePolicy ?? null,
-    warehouseId: dto.warehouseId ?? null,
-    warehouseCode: dto.warehouseCode ?? null,
-    warehouseName: dto.warehouseName ?? null,
-    shippingWarehouseId: dto.shippingWarehouseId ?? null,
-    shippingWarehouseCode: dto.shippingWarehouseCode ?? null,
-    shippingWarehouseName: dto.shippingWarehouseName ?? null,
-    releaseReadiness: dto.releaseReadiness ?? null,
-    // Giữ `undefined` (BE chưa có field) khác `null` (đơn chưa có đợt): danh sách dựa vào đó để ẩn cột Thanh toán.
-    paidAmount: dto.paidAmount,
-    outstandingAmount: dto.outstandingAmount,
-    overdueAmount: dto.overdueAmount,
-    feeBorneByCompany: dto.feeBorneByCompany ?? false,
-    releasedAt: dto.releasedAt ?? null,
-    cancellation: cancellation
-      ? {
-          reasonCode: cancellation.reasonCode ?? null,
-          reason: cancellation.reason ?? null,
-          retainedAmount: cancellation.retainedAmount ?? null,
-          feeReason: cancellation.feeReason ?? null,
-          feeDetail: cancellation.feeDetail ?? null,
-          feeAmount: cancellation.feeAmount ?? null,
-          feeBearer: cancellation.feeBearer ?? null,
-        }
-      : null,
-    allowPartialShipment: dto.allowPartialShipment ?? null,
-    printLinesReady: dto.printLinesReady ?? null,
-    deliveryMode: dto.deliveryMode ?? null,
-    deliveryModeLocked: dto.deliveryModeLocked ?? null,
-    depositRequired: dto.depositRequired ?? null,
-    depositReceivedAt: dto.depositReceivedAt ?? null,
-    printLineCount: dto.lines.filter((line) => line.designSnapshotId).length,
-  };
 }
 
 /* ── List ────────────────────────────────────────────────────────────── */
@@ -260,8 +138,11 @@ export function adminCancelOrder(input: OrderMutationVars<AdminCancelOrderInput>
 //   `feeBearer` (CUSTOMER | COMPANY, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
 
 export type HoldOrderInput = OrderMutationVars<HoldOrderValues>;
+
 export type ResolveOrderHoldInput = OrderMutationVars<ResolveOrderHoldValues>;
+
 export type DeliveryFailureInput = OrderMutationVars<DeliveryFailureValues>;
+
 export type RemainderClosureInput = OrderMutationVars<RemainderClosureValues>;
 
 function reasonBody({ reasonCode, note }: { reasonCode: string; note: string }) {

@@ -29,8 +29,6 @@ export const chatKeys = {
   events: (id: string) => [...chatKeys.all, "conversation", id, "events"] as const,
   conversationRequests: (id: string) =>
     [...chatKeys.all, "conversation", id, "internal-requests"] as const,
-  mergeCandidates: (id: string) =>
-    [...chatKeys.all, "conversation", id, "merge-candidates"] as const,
   supervisors: () => [...chatKeys.all, "supervisors"] as const,
   consultees: (q: string) => [...chatKeys.all, "consultees", q] as const,
   documents: (customerId: string, kind: string, q: string) =>

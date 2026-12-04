@@ -5,7 +5,6 @@ import {
   AlarmClockOff,
   ArrowUpRight,
   Clock,
-  Combine,
   FileSymlink,
   HandHelping,
   MessageCircle,
@@ -72,12 +71,6 @@ export function ThreadMoreMenu({
       onSelect: () => state.setDialog("snooze"),
     },
     { show: actions.unsnooze, label: L.unsnooze, icon: AlarmClockOff, onSelect: state.unsnooze },
-    {
-      show: actions.merge,
-      label: L.merge,
-      icon: Combine,
-      onSelect: () => state.setDialog("merge"),
-    },
     { show: actions.reopen, label: L.reopen, icon: RotateCcw, onSelect: state.reopen },
     {
       show: actions.attach,

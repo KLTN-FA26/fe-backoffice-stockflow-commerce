@@ -9,6 +9,11 @@
 import { z } from "zod";
 
 import { ADDRESS_GEO_SOURCE } from "@/constants";
+import {
+  CARTON_SURCHARGE_MAX,
+  CARTON_SURCHARGE_REASON_MAX,
+  PLATE_FEE_TAX_RATE_LIMIT,
+} from "@/constants/labels-quote-pricing";
 import { QUOTE_BATCHES_MAX, QUOTE_SHIPPING_SURCHARGE_MAX } from "@/constants/labels-quote-shipping";
 import { beUuid } from "@/lib/validation/primitives";
 
@@ -32,8 +37,25 @@ const lineBodySchema = z
       .min(0)
       .max(QUOTE_SHIPPING_SURCHARGE_MAX)
       .optional(),
+    /** Flow audit 2026-12-03 §6: báo giá bổ sung — dòng đơn mà dòng này giữ / đổi; vắng = dòng thêm. */
+    amendsOrderLineId: beUuid.optional(),
+    /**
+     * Pricing plan §4: surcharge per carton the customer pays, whole VND 1..10 000 000, always with its reason. 0 (no
+     * reason) only on a supplementary line amending an order line: it removes the surcharge agreed (omitted keeps it).
+     */
+    cartonSurchargePerCarton: z.number().int().min(0).max(CARTON_SURCHARGE_MAX).optional(),
+    cartonSurchargeReason: z.string().min(1).max(CARTON_SURCHARGE_REASON_MAX).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (line) =>
+      line.cartonSurchargePerCarton === 0
+        ? line.amendsOrderLineId != null && line.cartonSurchargeReason == null
+        : (line.cartonSurchargePerCarton == null) === (line.cartonSurchargeReason == null),
+    {
+      path: ["cartonSurchargeReason"],
+    },
+  );
 
 /** 4B-3 fee line: only plate fees now — the shipping fee is derived from the surcharges (§1.6, VC-1). */
 const feeBodySchema = z
@@ -41,6 +63,8 @@ const feeBodySchema = z
     kind: z.literal("PLATE_FEE"),
     sku: z.string().min(1),
     amount: z.number().int().min(0).optional(),
+    /** Pricing plan §3: the plate fee's own VAT percent, 0 up to (not incl.) 100, two decimals; omitted = the default's. */
+    taxRate: z.number().min(0).lt(PLATE_FEE_TAX_RATE_LIMIT).multipleOf(0.01).optional(),
   })
   .strict();
 
@@ -56,6 +80,10 @@ export const quoteSaveBodySchema = z
     deliveryProvinceName: z.string().max(120).optional(),
     deliveryAddressId: beUuid.optional(),
     originWarehouseId: beUuid.optional(),
+    /** Flow audit 2026-12-03 §2: bắt buộc khi lập; khi sửa chỉ để gắn dự án cho nháp cũ (vắng = giữ dự án của báo giá). */
+    projectId: beUuid.optional(),
+    /** §6: báo giá bổ sung — dòng đơn bỏ khi khách chấp nhận (`Edit.removedOrderLineIds`, ≤ 50). */
+    removedOrderLineIds: z.array(beUuid).max(50).optional(),
   })
   .strict();
 

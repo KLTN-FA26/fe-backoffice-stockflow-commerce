@@ -144,6 +144,12 @@ export const DEFAULT_RETURN_WINDOW_DAYS = RETURN_LIMITS.windowDays;
 const onSigningDefault = (entry: { milestone: string; dueDays: string }) =>
   entry.milestone === "ON_SIGNING" && !entry.dueDays;
 
+/**
+ * Soát luồng VPS 03/12, lỗi 5: ô phạt / dung sai / bảo hành mở ra với giá trị đang áp dụng — giá trị riêng của hợp đồng,
+ * không có thì giá trị chuẩn BE trả (`standardTerms`). Không đoán số khi BE không trả: để trống, gửi null, BE tự lấy chuẩn.
+ */
+const termValue = (value: number | null | undefined) => (value != null ? String(value) : "");
+
 /** Body `Draft` (không gồm `version`). */
 export function toContractDraftBody(
   values: ContractFormOutput,
@@ -232,12 +238,15 @@ export function toContractForm(
     ...(contract.termsReview != null
       ? {
           specialTerms: contract.specialTerms ?? "",
-          penaltyPercent: contract.penaltyPercent != null ? String(contract.penaltyPercent) : "",
-          quantityTolerancePercent:
-            contract.quantityTolerancePercent != null
-              ? String(contract.quantityTolerancePercent)
-              : "",
-          warrantyMonths: contract.warrantyMonths != null ? String(contract.warrantyMonths) : "",
+          penaltyPercent: termValue(
+            contract.penaltyPercent ?? contract.standardTerms?.penaltyPercent,
+          ),
+          quantityTolerancePercent: termValue(
+            contract.quantityTolerancePercent ?? contract.standardTerms?.quantityTolerancePercent,
+          ),
+          warrantyMonths: termValue(
+            contract.warrantyMonths ?? contract.standardTerms?.warrantyMonths,
+          ),
           // F7: người ký đã lưu, chưa có thì người đại diện của mỗi bên (BE mới điền sẵn khi lập).
           ...signerFormValues(contract),
         }

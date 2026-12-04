@@ -1,15 +1,17 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCTION_LABELS, REPRINT_REASON_LABELS } from "@/constants";
+
 import { uploadFileDirect } from "@/lib/api/direct-upload";
 import { ApiError } from "@/lib/api/error";
+
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 
-import { SampleRoundsCard } from "../components/sample/SampleRoundsCard";
 import { PRODUCTION_ACTORS, productionOrder } from "../__fixtures__/production-order";
 import { sampleRound, sampleRounds } from "../__fixtures__/sample-rounds";
+import { SampleRoundsCard } from "../components/sample/SampleRoundsCard";
 
 import type { SampleRounds } from "../sample-schemas";
 
@@ -38,7 +40,16 @@ function setup(
   return spies;
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.stubGlobal(
+    "URL",
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:sample"), revokeObjectURL: vi.fn() }),
+  );
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("SampleRoundsCard (docs 17 §4.3 bước 9)", () => {
   it("khách yêu cầu in lại → mở vòng mới bắt buộc lý do, gửi uploadIds + lý do", async () => {

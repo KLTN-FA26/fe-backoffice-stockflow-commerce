@@ -1,6 +1,6 @@
 /**
  * Chat workspace queries (CHAT-HOP-DONG §4.4): scope counts, the log, internal questions, the people a conversation
- * can go to, merge candidates, document candidates, and the merged history. The socket invalidates them
+ * can go to, document candidates, and the merged history. The socket invalidates them
  * (`realtime.ts`); polling stays a slow safety net.
  */
 
@@ -17,7 +17,6 @@ import {
   listConversationRequests,
   listDocuments,
   listEvents,
-  listMergeCandidates,
   listSupervisors,
 } from "./api-workspace";
 import { chatKeys } from "./keys";
@@ -64,14 +63,6 @@ export function useConsultees(q: string, enabled: boolean) {
   return useQuery({
     queryKey: chatKeys.consultees(q),
     queryFn: ({ signal }) => listConsultees(q, signal),
-    enabled,
-  });
-}
-
-export function useMergeCandidates(id: string, enabled: boolean) {
-  return useQuery({
-    queryKey: chatKeys.mergeCandidates(id),
-    queryFn: ({ signal }) => listMergeCandidates(id, signal),
     enabled,
   });
 }

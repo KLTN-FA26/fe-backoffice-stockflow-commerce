@@ -12,9 +12,11 @@ import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { Textarea } from "@/components/ui/textarea";
 
 import { QuoteDeliveryPlanFields } from "./QuoteDeliveryPlanFields";
+import { QuoteProjectField } from "./QuoteProjectField";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { ProjectsState } from "./QuoteProjectField";
 
 /** Ngày sau `iso` (`YYYY-MM-DD`): hiệu lực phải ở tương lai (BE, form-schemas). */
 function nextDay(iso: string): string {
@@ -30,9 +32,12 @@ export function QuoteGeneralFields({
   form,
   customerLocked,
   quote,
+  projects,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   customerLocked: boolean;
+  /** Dự án của khách (flow audit 2026-12-03 §2). */
+  projects: ProjectsState;
   /** The saved quote: its delivery address snapshot and warehouse name show before the lists load. */
   quote?: Quote;
 }) {
@@ -54,12 +59,17 @@ export function QuoteGeneralFields({
             <CustomerPicker
               idPrefix="quote"
               value={field.value}
-              onChange={field.onChange}
+              onChange={(next: string) => {
+                // Dự án thuộc khách: đổi khách thì chọn lại dự án.
+                if (next !== field.value) form.setValue("projectId", "", { shouldDirty: true });
+                field.onChange(next);
+              }}
               error={errors.customerId?.message}
               locked={customerLocked}
             />
           )}
         />
+        <QuoteProjectField form={form} quote={quote} projects={projects} />
         <FormField
           id="quote-valid"
           label="Hiệu lực đến hết ngày"

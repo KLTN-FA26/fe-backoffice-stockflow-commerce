@@ -3,12 +3,14 @@
 import { useState } from "react";
 
 import { fileTooLargeMessage, uploadFileMaxBytes } from "@/constants/upload-limits";
+
 import { toLocalIsoDate } from "@/lib/format/date";
-import { Notice } from "@/components/shared/Notice";
-import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { FilePickerField } from "@/components/shared/FilePickerField";
+
 import { DatePicker } from "@/components/shared/DatePicker";
-import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FilePickerField } from "@/components/shared/FilePickerField";
+import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { fieldA11y, FormField } from "@/components/shared/FormField";
+import { Notice } from "@/components/shared/Notice";
 
 import { contractErrorMessage, useSignSalesContract } from "../../sales-contract-mutations";
 import {
@@ -18,8 +20,9 @@ import {
   SIGNED_FILE_ACCEPT,
   SIGNED_FILE_TYPE_MESSAGE,
 } from "../../sales-contract-rules";
-
 import { ChatFilePicker } from "./ChatFilePicker";
+import { isContractMergeError } from "./ContractMergeBlock";
+import { ContractSendError } from "./ContractSendError";
 
 import type { SalesContract } from "../../sales-contract-schemas";
 
@@ -62,7 +65,7 @@ function SignForm({
   const sentOn = contract.sentAt ? toLocalIsoDate(contract.sentAt) : undefined;
   const [file, setFile] = useState<File | null>(null);
   const [signedOn, setSignedOn] = useState(today);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const dateError =
     signedOn > today
@@ -87,7 +90,7 @@ function SignForm({
       submitLabel="Ghi nhận đã ký"
       canSubmit={!!file && !fileError && !!signedOn && !dateError}
       isPending={sign.isPending}
-      error={error}
+      error={error && !isContractMergeError(error) ? contractErrorMessage(error) : null}
       onCancel={onClose}
       onSubmit={() => {
         if (!file) return;
@@ -99,11 +102,14 @@ function SignForm({
               onSigned();
               onClose();
             },
-            onError: (failure) => setError(contractErrorMessage(failure)),
+            onError: setError,
           },
         );
       }}
     >
+      {isContractMergeError(error) && (
+        <ContractSendError error={error} orderId={contract.orderId} />
+      )}
       {passedText && <Notice tone="warning">{passedText}</Notice>}
       <FormField id="sign-file" label="File đã ký" required error={fileError}>
         <FilePickerField

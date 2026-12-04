@@ -1,21 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { ADMIN_ROUTES, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+
+import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+
 import {
+  isQuoteErrorCode,
   QUOTE_FREIGHT_EDIT_CODES,
   QUOTE_PRICE_MISSING_CODES,
-  isQuoteErrorCode,
 } from "@/features/quote/errors";
 import { formatDeliveryAddress, freightReadiness } from "@/features/quote/freight-selectors";
 import { useSendQuote } from "@/features/quote/mutations";
+
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
+import { QuoteMergeError } from "../amendment/QuoteMergeError";
 import { SendReadinessList } from "../freight/SendReadinessList";
 
 import type { Quote } from "@/features/quote/types";
@@ -38,6 +44,7 @@ export function SendQuoteDialog({
   onClose: () => void;
   onError: (error: unknown) => void;
 }) {
+  const [mergeError, setMergeError] = useState<unknown>(null);
   const router = useRouter();
   const send = useSendQuote();
   // Tổng BE đã tính cho bản nháp: Sale thấy con số khách sẽ thấy trước khi gửi.
@@ -59,12 +66,17 @@ export function SendQuoteDialog({
       variant="default"
       loading={send.isPending}
       closeOnConfirm={false}
+      error={mergeError ? <QuoteMergeError error={mergeError} quoteId={quote.id} /> : undefined}
       onConfirm={() =>
         send.mutate(
           { id: quote.id, version: quote.version },
           {
             onSuccess: onClose,
             onError: (error) => {
+              if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING") {
+                setMergeError(error);
+                return;
+              }
               onClose();
               onError(error);
               // Thiếu phí khuôn / giá, hay địa chỉ / kho / phụ phí → về form sửa để nhập (plan §4).

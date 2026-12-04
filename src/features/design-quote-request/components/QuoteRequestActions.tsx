@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { useOpenChat, useStartQuote } from "../mutations";
+import { closeRequestErrorMessage, useOpenChat, useStartQuote } from "../mutations";
 import { quoteRequestActions, quoteRequestName } from "../lifecycle";
 
 import type { LucideIcon } from "lucide-react";
@@ -29,6 +29,8 @@ export interface CloseRequestMutation {
   mutate: (input: CloseRequestInput, options?: { onSuccess?: () => void }) => void;
   isPending: boolean;
   isError: boolean;
+  /** The last failure, for its sentence (`closeRequestErrorMessage`). */
+  error?: Error | null;
   /** The last call: one hook serves every row, so a row reads only its own state. */
   variables?: CloseRequestInput;
   reset: () => void;
@@ -146,7 +148,7 @@ export function QuoteRequestActions({
           loading={closingThis}
           error={
             close.isError && close.variables?.id === row.id
-              ? "Không đóng được yêu cầu. Thử lại."
+              ? closeRequestErrorMessage(close.error)
               : undefined
           }
           onConfirm={() => {

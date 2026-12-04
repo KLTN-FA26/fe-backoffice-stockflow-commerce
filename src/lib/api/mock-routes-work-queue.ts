@@ -9,7 +9,9 @@ import { WORK_QUEUE_API as API } from "@/constants/dashboard";
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { ok } from "./mock-route-utils";
+import { registerContractCreditMockRoutes } from "./mock-routes-contract-credit";
 import { registerOrderFlowMockRoutes } from "./mock-routes-order-flow";
+import { registerProjectQuoteRequestMockRoutes } from "./mock-routes-project-quote-requests";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -21,10 +23,10 @@ function emptyPage(config: AxiosRequestConfig) {
 }
 
 export function registerWorkQueueMockRoutes(): void {
-  // Mock chưa có yêu cầu báo giá theo dự án (docs 12 §4.8) — khách tạo trên storefront
-  registerMockRoute("GET", API.projectQuoteRequests, emptyPage);
+  // Yêu cầu báo giá theo dự án (docs 12 §4.8, flow audit 2026-12-03 §3): vài yêu cầu seed của hai khách WF-02
+  registerProjectQuoteRequestMockRoutes();
   // Mock chưa có hợp đồng chờ kế toán duyệt tín dụng (15 §4.3)
-  registerMockRoute("GET", API.contractCreditReviews, emptyPage);
+  registerContractCreditMockRoutes();
   // Cùng nguồn với danh sách ca giao thất bại của mock (luôn rỗng — `mock-routes-order-delivery-failures`)
   registerMockRoute("GET", API.deliveryFailureCount, () => ok({ count: 0 }));
   // Mock chưa có lượt duyệt thiết kế theo dự án (docs 12 §4.10) — hàng chờ của Điều phối sản xuất

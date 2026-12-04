@@ -224,3 +224,19 @@ export function linePriceVerdict(
   if (verdicts.some((kind) => kind === "over" || kind === "noReference")) return "needsApproval";
   return verdicts.some((kind) => kind === "unknown") ? "unknown" : "ok";
 }
+
+/**
+ * Kiểm giá hiển thị cho bản đang xem (14 BR-10; soát luồng VPS 03/12, lỗi 11) — một chỗ cho header, bảng dòng và khung
+ * duyệt giá:
+ * - lượt duyệt ĐƯỢC CHẤP THUẬN của chính bản này → `approved` (mọi trạng thái);
+ * - nháp: lượt duyệt của bản này (đang chờ / bị từ chối / rút lại), không có thì kiểm tra lúc này (`priceCheck`);
+ * - đã gửi mà không có lượt được chấp thuận: BE chỉ cho gửi thẳng khi giá đạt, nên không còn gì để báo (`lines` rỗng).
+ */
+export function displayedPriceCheck(quote: Quote) {
+  const current = quote.priceReview?.revision === quote.revision ? quote.priceReview : null;
+  const approved = current?.outcome === "APPROVED" ? current : null;
+  const draft = quote.status === "DRAFT";
+  const lines =
+    approved?.lines ?? (draft ? (current?.lines ?? quote.priceCheck?.lines) : null) ?? [];
+  return { approved, lines };
+}

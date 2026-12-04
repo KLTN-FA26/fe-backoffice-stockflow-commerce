@@ -97,8 +97,8 @@ describe("mock sales owner (HOP-DONG-API BE-A)", () => {
       salesOwnerId: CHAT_SEED.sales,
       salesOwnerState: "ASSIGNED",
     });
-    // Hai khách seed WF-02 (không nằm trong `/customers`) + khách của danh sách
-    expect(summary.customers).toBe(owned.totalElements + 2);
+    // Vòng kiểm 3 S5: hai khách seed WF-02 nay cũng nằm trong `/customers`, như BE
+    expect(summary.customers).toBe(owned.totalElements);
     expect(summary.openConversations).not.toBeNull();
   });
 });

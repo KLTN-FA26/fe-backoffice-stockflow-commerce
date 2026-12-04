@@ -17,6 +17,9 @@ const orderNotFound = () => fail(404, "NOT_FOUND", "Resource not found");
 
 export function registerOrderDeliveryFailureMockRoutes(): void {
   registerMockRoute("GET", "/orders/delivery-failures", async () => ok([]));
+  // Vòng kiểm 3 S9: ô "Ca giao thất bại…" của trang chủ đếm qua endpoint này (BE `DeliveryFailureCountResponse`);
+  // không có ca nào → 0, như danh sách rỗng ở trên
+  registerMockRoute("GET", "/orders/delivery-failures/count", async () => ok({ count: 0 }));
   // D58 §2.L: không có ca → không có phí giao lại phải hoàn
   registerMockRoute("GET", "/orders/delivery-failures/refunds-owed", async () => ok([]));
 

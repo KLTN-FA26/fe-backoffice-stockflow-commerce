@@ -6,117 +6,21 @@
  * UI-only — Backend phải re-check (quyền sales-contracts CREATE / UPDATE / APPROVE).
  */
 
-import { SALES_CONTRACT_PERMISSIONS, SALES_CONTRACT_SIGNED_STATUSES } from "@/constants";
-import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
-
 import { DEFAULT_ON_SIGNING_DUE_DAYS } from "./sales-contract-form";
 
-import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { ContractFormValues } from "./sales-contract-form";
-import type { ContractCreditReviewView, SalesContract } from "./sales-contract-schemas";
+import type { SalesContract } from "./sales-contract-schemas";
+import type { ContractCreditReviewView } from "./sales-contract-schemas";
 import type { Order } from "./types";
 
-export type ContractAction =
-  "create" | "edit" | "send" | "sign" | "cancel" | "preview" | "withdraw-review";
-
-export const CONTRACT_TRANSITIONS = {
-  DRAFT: ["SENT", "CANCELLED"],
-  // HOP-DONG-API.md Lifecycle (2026-11-28).
-  SENT: ["DRAFT", "CUSTOMER_SIGNED", "SIGNED", "CANCELLED"],
-  CUSTOMER_SIGNED: ["SIGNED", "CANCELLED"],
-  // LIQUIDATED: đơn kết thúc mà không giao được gì, đã xong tiền (Q-6, BE-06)
-  SIGNED: ["COMPLETED", "LIQUIDATED"],
-  COMPLETED: [],
-  LIQUIDATED: [],
-  CANCELLED: [],
-  UNKNOWN: [],
-} as const satisfies Record<SalesContract["status"], readonly SalesContract["status"][]>;
-
-/**
- * 15 BR-11 (BE PR #486): nháp đang chờ Kế toán duyệt tín dụng (`creditReview = PENDING`) — BE trả 409
- * CONTRACT_CREDIT_REVIEW_PENDING cho sửa / gửi lại / gợi ý lịch → bỏ "edit", "send"; Sale có "withdraw-review" để rút
- * về sửa. Huỷ hợp đồng và xem PDF nháp không bị BE chặn nên giữ.
- */
-export function allowedContractActions(
-  contract:
-    | (Pick<SalesContract, "status"> & Partial<Pick<SalesContract, "creditReview" | "termsReview">>)
-    | null,
-  orderStatus: Order["status"],
-  can: (code: PermissionCode) => boolean,
-): ContractAction[] {
-  const status = contract?.status ?? null;
-  const actions: ContractAction[] = [];
-  if (
-    (status === null || status === "CANCELLED") &&
-    orderStatus === "Draft" &&
-    can(SALES_CONTRACT_PERMISSIONS.create)
-  )
-    actions.push("create");
-  const termsPending = status === "DRAFT" && contract?.termsReview === "PENDING";
-  const reviewPending = status === "DRAFT" && contract?.creditReview === "PENDING";
-  if (status === "DRAFT" && can(SALES_CONTRACT_PERMISSIONS.update))
-    actions.push(
-      ...(termsPending
-        ? []
-        : reviewPending
-          ? (["withdraw-review"] as const)
-          : (["edit", "send"] as const)),
-      "cancel",
-    );
-  if (status === "DRAFT") actions.push("preview");
-  if (
-    (status === "SENT" || status === "CUSTOMER_SIGNED") &&
-    can(SALES_CONTRACT_PERMISSIONS.approve)
-  )
-    actions.push("sign");
-  if ((status === "SENT" || status === "CUSTOMER_SIGNED") && can(SALES_CONTRACT_PERMISSIONS.update))
-    actions.push("cancel");
-  return actions;
-}
-
-/**
- * BR-S12 (KE-HOACH sales-owner, chế độ chặt): lập / sửa / gửi / huỷ hợp đồng chỉ người phụ trách khách, người lo thay và
- * Sales Manager làm được trên khách có chủ. Ghi nhận đã ký, xem PDF, rút duyệt tín dụng: không đổi. Backend phải re-check
- * (409 CUSTOMER_OWNED_BY_OTHER_SALES).
- */
-export const OWNER_GATED_CONTRACT_ACTIONS: readonly ContractAction[] = [
-  "create",
-  "edit",
-  "send",
-  "cancel",
-];
-
-export function isOwnerGatedContractAction(action: ContractAction): boolean {
-  return OWNER_GATED_CONTRACT_ACTIONS.includes(action);
-}
-
-/** Đơn không còn giao / thu gì thêm — BE `ContractPaperService.ended` (COMPLETED, CANCELLED, CLOSED, REFUNDED, PARTIALLY_REFUNDED). */
-const CONTRACT_ENDED_ORDER_STATUSES: readonly Order["status"][] = [
-  "Completed",
-  "Cancelled",
-  "Closed",
-  "Refunded",
-  "Partially Refunded",
-];
-
-/**
- * Giấy tờ sau ký (BE `feat/business-documents`, endpoints #1, #2): phụ lục chỉ khi BE báo `appendixAvailable` (đã ký và
- * có đợt giao đang hiệu lực khác cửa sổ đã ký — đúng điều kiện GET …/appendix trả 200); biên bản thanh lý khi đã ký VÀ
- * hợp đồng đã kết thúc (Hoàn tất / Thanh lý) hoặc đơn đã kết thúc. BE còn từ chối khi số "Còn lại" khác 0 (owner
- * 2026-11-23, `details.reason` NOT_SETTLED) — FE không tính lại, hiện câu lỗi có số tiền. Quyền `sales-contracts:READ` do
- * nút kiểm. UI-only — Backend re-check.
- */
-export function contractPapers(
-  contract: Pick<SalesContract, "status" | "appendixAvailable">,
-  orderStatus: Order["status"],
-): { appendix: boolean; liquidation: boolean } {
-  const signed = (SALES_CONTRACT_SIGNED_STATUSES as readonly string[]).includes(contract.status);
-  const ended =
-    contract.status === "COMPLETED" ||
-    contract.status === "LIQUIDATED" ||
-    CONTRACT_ENDED_ORDER_STATUSES.includes(orderStatus);
-  return { appendix: signed && contract.appendixAvailable, liquidation: signed && ended };
-}
+export {
+  CONTRACT_TRANSITIONS,
+  allowedContractActions,
+  OWNER_GATED_CONTRACT_ACTIONS,
+  isOwnerGatedContractAction,
+  contractPapers,
+} from "./sales-contract-lifecycle";
+export type { ContractAction } from "./sales-contract-lifecycle";
 
 export interface CartonGap {
   orderLineId: string;
@@ -263,83 +167,13 @@ export function contractFieldLabel(field: string): string {
   return field;
 }
 
-/** Kết quả sau khi ký (F-04.3) theo trạng thái đơn đọc lại. */
-export function signOutcomeText(order: Pick<Order, "status" | "holdReason">): string | null {
-  if (order.status === "Pending Payment")
-    return "Đã ký. Đơn chờ thanh toán đợt khi ký (chưa giữ hàng).";
-  if (order.status === "Confirmed") return "Đã ký. Đơn đã xác nhận.";
-  if (order.status === "On Hold" && order.holdReason === "CREDIT")
-    return "Đã ký. Đơn đang chờ Kế toán duyệt tín dụng.";
-  return null;
-}
-
-/**
- * Mục 10: các đợt giao có cửa sổ kết thúc trước HÔM NAY (không phải ngày ký — ngày ký luôn ≤ hôm nay).
- * `today` là "YYYY-MM-DD" theo Asia/Ho_Chi_Minh. Chỉ để cảnh báo, không chặn ghi nhận đã ký.
- */
-export function passedBatches(
-  contract: Pick<SalesContract, "deliverySchedule">,
-  today: string,
-): { seq: number; windowEnd: string }[] {
-  return contract.deliverySchedule.flatMap((batch) =>
-    batch.windowEnd && batch.windowEnd < today
-      ? [{ seq: batch.seq, windowEnd: batch.windowEnd }]
-      : [],
-  );
-}
-
-export function passedBatchesText(passed: readonly { seq: number }[]): string | null {
-  if (passed.length === 0) return null;
-  return `Đợt giao ${passed.map((batch) => batch.seq).join(", ")} đã qua — sau khi ký dùng 'Dời cửa sổ giao' ở khối Lịch giao để đặt lại.`;
-}
-
-/**
- * Gửi hợp đồng cần mọi đợt giao có cửa sổ giao và không đợt nào bắt đầu trước hôm nay (docs 14 §4.3 bước 11, BR-23; BE
- * `ContractTerms.requireWindows`). Tính trước để nút "Gửi hợp đồng" khoá kèm lý do, thay vì để Sale bấm rồi mới nghe lỗi.
- * `today` là "YYYY-MM-DD" theo Asia/Ho_Chi_Minh. UI-only — BE vẫn kiểm lại.
- */
-export function sendBlockers(
-  contract: Pick<SalesContract, "deliverySchedule">,
-  today: string,
-): { missing: number[]; past: number[] } {
-  const missing: number[] = [];
-  const past: number[] = [];
-  contract.deliverySchedule.forEach((batch, index) => {
-    const seq = batch.seq ?? index + 1;
-    if (!batch.windowStart) missing.push(seq);
-    else if (batch.windowStart < today) past.push(seq);
-  });
-  return { missing, past };
-}
-
-/** Một dòng "Còn thiếu: …" dưới nút Gửi hợp đồng (R7); `null` khi gửi được. */
-export function sendBlockersText(blockers: { missing: number[]; past: number[] }): string | null {
-  const parts: string[] = [];
-  if (blockers.missing.length > 0)
-    parts.push(ORDER_CONTRACT_LABELS.sendBlocked.missing(blockers.missing));
-  if (blockers.past.length > 0) parts.push(ORDER_CONTRACT_LABELS.sendBlocked.past(blockers.past));
-  return parts.length > 0 ? parts.join(" ") : null;
-}
-
-/** Mục 29: BE `FileCategory.DOCUMENT` — pdf, docx, xlsx, jpeg, png (else 415). `.webp` is not accepted. */
-const SIGNED_FILE_TYPES: Record<string, string> = {
-  "application/pdf": ".pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
-  "image/jpeg": ".jpg,.jpeg",
-  "image/png": ".png",
-};
-export const SIGNED_FILE_ACCEPT = Object.keys(SIGNED_FILE_TYPES).join(",");
-export const SIGNED_FILE_TYPE_MESSAGE = "Chỉ nhận PDF, Word, Excel hoặc ảnh JPG/PNG.";
-
-/**
- * MIME type first; some browsers leave it empty (or say `application/octet-stream`) for Office files, so fall
- * back to the extension in both cases.
- */
-export function isSignedFileTypeAllowed(file: Pick<File, "name" | "type">): boolean {
-  if (file.type && file.type !== "application/octet-stream") return file.type in SIGNED_FILE_TYPES;
-  const name = file.name.toLowerCase();
-  return Object.values(SIGNED_FILE_TYPES)
-    .flatMap((extensions) => extensions.split(","))
-    .some((extension) => name.endsWith(extension));
-}
+export {
+  signOutcomeText,
+  passedBatches,
+  passedBatchesText,
+  sendBlockers,
+  sendBlockersText,
+  SIGNED_FILE_ACCEPT,
+  SIGNED_FILE_TYPE_MESSAGE,
+  isSignedFileTypeAllowed,
+} from "./sales-contract-send-rules";

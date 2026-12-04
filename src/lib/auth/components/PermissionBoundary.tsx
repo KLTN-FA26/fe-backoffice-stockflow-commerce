@@ -1,10 +1,14 @@
 "use client";
 
+import Link from "next/link";
+
+import { ADMIN_ROUTES } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 
 import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { hasPermission, useMyPermissions } from "@/lib/auth/me-permissions";
+import { describePermission } from "@/lib/auth/permission-text";
 
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
@@ -32,12 +36,34 @@ export function PermissionBoundary({
         <Button onClick={() => void query.refetch()}>{PERMISSION_UI.retry}</Button>
       </section>
     );
-  if (query.isError || !permissions.every((code) => hasPermission(query.data, code)))
-    return (
-      <section role="alert" className="space-y-4 p-[var(--card-pad)]">
-        <h2 className="text-ink-primary font-semibold">{PERMISSION_UI.deniedTitle}</h2>
-        <p className="text-ink-secondary">{PERMISSION_UI.deniedDescription}</p>
-      </section>
-    );
+  const missing = query.isError
+    ? permissions
+    : permissions.filter((code) => !hasPermission(query.data, code));
+  if (missing.length > 0) return <Denied missing={missing} />;
   return children;
+}
+
+/** Trang 403 (vòng kiểm 3, P1): nói cần quyền gì, nhờ ai, và lối về trang chủ — không để người dùng tự đoán. */
+function Denied({ missing }: { missing: readonly PermissionCode[] }) {
+  return (
+    <section role="alert" className="max-w-[68ch] space-y-3 p-[var(--card-pad)]">
+      <h2 className="text-ink-primary font-semibold">{PERMISSION_UI.deniedTitle}</h2>
+      <p className="text-ink-secondary">{PERMISSION_UI.deniedDescription}</p>
+      <div className="text-ink-secondary text-[0.8125rem]">
+        <p>{PERMISSION_UI.deniedNeeds}</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          {missing.map((code) => (
+            <li key={code}>
+              {describePermission(code)}{" "}
+              <span className="text-ink-tertiary font-mono text-xs">({code})</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-ink-secondary text-[0.8125rem]">{PERMISSION_UI.deniedWhoToAsk}</p>
+      <Button asChild size="sm" variant="outline">
+        <Link href={ADMIN_ROUTES.home}>{PERMISSION_UI.backHome}</Link>
+      </Button>
+    </section>
+  );
 }

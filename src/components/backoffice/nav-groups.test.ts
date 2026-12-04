@@ -2,27 +2,26 @@
  * Sidebar chia tab theo nhóm chức năng và module của docs (docs 00 §3 "Bản đồ module"):
  * mỗi trang nằm ở nhóm của module sở hữu nó, không gom chung một nhóm "Thực hiện đơn".
  */
+// Trợ lý AI: danh mục theo cờ `ASSISTANT_UI` (mục trợ lý không nằm trong `NAV_GROUPS`)
+
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_ROUTES, NAV_GROUP_LABELS, PRODUCTION_LABELS, UI_LABELS } from "@/constants";
+import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { RETURN_ROUTES } from "@/constants/returns";
-import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
-
 import { SALES_ROUTES } from "@/constants/sales-owner";
-import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 
-import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
-// Trợ lý AI: danh mục theo cờ `ASSISTANT_UI` (mục trợ lý không nằm trong `NAV_GROUPS`)
 import { ASSISTANT_NAV_ENTRIES, navGroupsFor, visibleNavGroups } from "./BackofficeShell";
+import { NAV_GROUPS, navItemVisibility } from "./BackofficeShell";
 
 const hrefsOf = (title: string) =>
   NAV_GROUPS.find((group) => group.title === title)?.items.map((item) => item.href);
@@ -93,6 +92,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
       ADMIN_ROUTES.orders.list,
+      // Vòng kiểm 3 M5: cài đặt giá và tham số vận chuyển thuộc bán hàng
+      ADMIN_ROUTES.pricingSettings,
+      ADMIN_ROUTES.freightSettings,
     ]);
   });
 
@@ -105,9 +107,10 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: Đơn sản xuất (gộp lịch) → tiến độ đơn của khách (§E6) → đơn vị sản xuất (danh mục để cuối)", () => {
+  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → đơn vị sản xuất", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
+      ADMIN_ROUTES.productionOrders.sampleQueue,
       ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.producers,
     ]);
@@ -142,7 +145,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ và danh mục để cuối", () => {
+  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ và danh mục, rồi báo cáo lãi / lỗ vận chuyển (VC-15) để cuối", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.shipping)).toEqual([
       ADMIN_ROUTES.shipments.list,
       ADMIN_ROUTES.loadPlans.list,
@@ -150,6 +153,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.loadEstimateTrial,
       ADMIN_ROUTES.vehicleTypes,
       ADMIN_ROUTES.carriers,
+      ADMIN_ROUTES.reports.freightPnl,
     ]);
   });
 
@@ -175,8 +179,6 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.system)).toEqual([
       ADMIN_ROUTES.users.list,
       ADMIN_ROUTES.permissions,
-      // VC-13: tham số vận chuyển (công tắc ghép đơn)
-      ADMIN_ROUTES.freightSettings,
     ]);
   });
 
@@ -272,6 +274,7 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
       "einvoices-all-customers:READ",
     ],
     ["stock-summary", ["reporting-stock-summary:VIEW_PAGE"], "reporting-stock-summary:READ"],
+    ["freight-pnl", ["reporting-freight-pnl:VIEW_PAGE"], "reporting-freight-pnl:READ"],
     ["lot-trace", ["inventory-lot-traces:VIEW_PAGE"], "inventory-lot-traces:READ"],
     [
       "payment-schedule-queue",
@@ -279,6 +282,13 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
       "customer-payment-schedules:READ",
     ],
     ["order-progress", ["production-schedule:VIEW_PAGE"], "production-schedule:READ"],
+    // BE `ProductionSampleQueueController`: production-orders:READ only (no VIEW_PAGE, no UPDATE).
+    ["production-sample-queue", [], "production-orders:READ"],
+    [
+      "production-sample-queue",
+      ["production-orders:VIEW_PAGE", "production-orders:UPDATE"],
+      "production-orders:READ",
+    ],
   ])("%s: thiếu %j + %s → ẩn; đủ → hiện", (id, partial, missing) => {
     expect(visibleWith(partial)(item(id))).toBe(false);
     expect(visibleWith([...partial, missing])(item(id))).toBe(true);

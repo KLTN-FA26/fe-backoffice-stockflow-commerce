@@ -3,14 +3,20 @@
 import { useState } from "react";
 
 import { QUOTE_PRICE_REVIEW_LABELS, QUOTE_PRICE_REVIEW_LIMITS } from "@/constants";
+
+import { ApiError } from "@/lib/api/error";
+
 import {
   useApproveQuotePrice,
   useRejectQuotePrice,
   useWithdrawQuotePriceReview,
 } from "@/features/quote/mutations";
+
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+
+import { QuoteMergeError } from "../amendment/QuoteMergeError";
 
 import type { Quote } from "@/features/quote/types";
 
@@ -35,16 +41,25 @@ export function PriceReviewDialogs({
   onClose: () => void;
   onError: (error: unknown) => void;
 }) {
+  const [mergeError, setMergeError] = useState<unknown>(null);
   const [note, setNote] = useState("");
   const approve = useApproveQuotePrice();
   const reject = useRejectQuotePrice();
   const withdraw = useWithdrawQuotePriceReview();
   const target = { id: quote.id, version: quote.version };
   const close = () => {
+    setMergeError(null);
     setNote("");
     onClose();
   };
-  const callbacks = { onSuccess: close, onError };
+  const callbacks = {
+    onSuccess: close,
+    onError: (error: unknown) => {
+      if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING")
+        setMergeError(error);
+      else onError(error);
+    },
+  };
 
   return (
     <>
@@ -57,6 +72,7 @@ export function PriceReviewDialogs({
         variant="default"
         loading={approve.isPending}
         closeOnConfirm={false}
+        error={mergeError ? <QuoteMergeError error={mergeError} quoteId={quote.id} /> : undefined}
         confirmDisabled={note.length > MAX}
         onConfirm={() => approve.mutate({ ...target, note }, callbacks)}
       >

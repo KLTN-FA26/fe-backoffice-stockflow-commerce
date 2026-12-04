@@ -12,6 +12,7 @@ import { textIncludes } from "@/lib/text-match";
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
 import { usePriceReviewFilter } from "./price-review/usePriceReviewFilter";
+import { useQuoteProjectFilter } from "./useQuoteProjectFilter";
 
 import type { QuoteRow } from "@/features/quote/types";
 
@@ -49,6 +50,7 @@ export function useQuoteListFilters() {
     parseAsString.withDefault(""),
   );
   const priceReview = usePriceReviewFilter(() => void filters.setPage(1));
+  const project = useQuoteProjectFilter(customerId, () => void filters.setPage(1));
   // Q-1: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và hạn hiệu lực ≤ ngày — cả hai là tham số BE trên URL
   const mine = useResponsibleToMeFilter();
   const [validUntilTo, setValidUntilTo] = useQueryState(
@@ -76,6 +78,7 @@ export function useQuoteListFilters() {
     filters,
     customerId,
     priceReview,
+    project,
     columnFilters,
     serverSearch: filters.debouncedQ.trim() || number || undefined,
     hasColumnFilters,
@@ -83,6 +86,7 @@ export function useQuoteListFilters() {
       list.hasBaseFilters ||
       !!customerId ||
       !!priceReview.value ||
+      project.active ||
       hasColumnFilters ||
       // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
       !mine.isDefault ||
@@ -94,6 +98,7 @@ export function useQuoteListFilters() {
     scope: {
       responsibleToMe: mine.value || undefined,
       validUntilTo: validUntilTo || undefined,
+      ...project.scope,
     },
     setResponsibleToMe: (next: boolean) => {
       mine.set(next);
@@ -112,10 +117,12 @@ export function useQuoteListFilters() {
       !!priceReview.value &&
       !list.hasBaseFilters &&
       !customerId &&
+      !project.active &&
       !hasColumnFilters &&
       mine.isDefault &&
       !validUntilTo,
     setCustomerId: (next: string) => {
+      if (next !== customerId) project.clearProject();
       void setCustomerIdState(next || null);
       void filters.setPage(1);
     },
@@ -146,6 +153,7 @@ export function useQuoteListFilters() {
       filters.reset();
       void setCustomerIdState(null);
       priceReview.clear();
+      project.clear();
       void setColumnFilters(null);
       // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
       mine.reset();

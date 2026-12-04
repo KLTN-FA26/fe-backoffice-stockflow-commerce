@@ -1,14 +1,15 @@
+import { Camera, ClipboardList, GitMerge, Warehouse } from "lucide-react";
+
 import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
 import { NOTIFICATION_LABELS, ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
 
 import { formatDateTime } from "@/lib/format/date";
-import { ClipboardList, Warehouse } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 
+import type { Notification } from "../types";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Notification } from "../types";
 
 const SEVERITY_STYLE: Record<Notification["severity"], string> = {
   INFO: "border-info/30 bg-info/10 text-info",
@@ -22,6 +23,8 @@ const categoryLabel = (category: string): string | undefined =>
 
 /** BE-API L4–L7: order hand-off bells carry an icon so they read apart from chat and invoice notices at a glance. */
 const CATEGORY_ICON: Readonly<Record<string, LucideIcon>> = {
+  QUOTE_MERGE_ASK: GitMerge,
+  PRINT_SAMPLE: Camera,
   SALES_FOLLOW_UP: Warehouse,
   ORDER_FLOW: ClipboardList,
 };

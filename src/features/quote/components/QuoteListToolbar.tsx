@@ -52,7 +52,7 @@ export function QuoteListToolbar({
   state: QuoteListFilters;
   columns: ColumnVisibility<QuoteColumn>;
 }) {
-  const { filters, priceReview, customerId } = state;
+  const { filters, priceReview, project, customerId } = state;
   return (
     <ListToolbar<QuoteApiStatus, never, QuoteColumn>
       {...columnToolbarProps(columns, QUOTE_COLUMN_LABELS, QUOTE_COLUMNS)}
@@ -84,12 +84,14 @@ export function QuoteListToolbar({
             />
           </section>
           {priceReview.column}
+          {project.column}
         </>
       }
-      hasPanelFilter={!!customerId || !!priceReview.value}
+      hasPanelFilter={!!customerId || !!priceReview.value || project.active}
       onClearPanelFilters={() => {
         state.setCustomerId("");
         priceReview.clear();
+        project.clear();
       }}
       // bo-06: chỉ hiện ô tìm / tìm trong cột khi đang dùng — không có viên "Chưa dùng" hay "Tìm theo" (chữ kỹ thuật).
       summaryItems={[
@@ -126,6 +128,7 @@ export function QuoteListToolbar({
           onClear: () => state.setCustomerId(""),
         },
         priceReview.summaryItem,
+        project.summaryItem,
         {
           label: RESPONSIBLE_TO_ME_LABELS.chip,
           value: state.responsibleToMe.value

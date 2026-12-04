@@ -1,7 +1,7 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { ORDER_LINE_TABLE_LABELS, PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { apiOrder } from "../__fixtures__/order";
@@ -111,18 +111,46 @@ const productionCalls = (get: Awaited<ReturnType<typeof renderDetail>>) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("Chưa có Đơn sản xuất → lối mở thẳng hộp Lập (S11-5)", () => {
-  it("người có production-orders:CREATE thấy link 'Lập Đơn sản xuất' trỏ tới lịch với đơn này", async () => {
-    await renderDetail(customOrder, () => page([]), [
-      ...ORDER_PERMISSION_SETS.salesStaff,
-      PRODUCTION_ORDER_PERMISSIONS.read,
-      PRODUCTION_ORDER_PERMISSIONS.create,
-    ]);
-    const link = await screen.findByRole("link", { name: "Lập đơn sản xuất" });
-    expect(link).toHaveAttribute(
-      "href",
-      `/admin/production-orders?tab=batches&drawOrder=${apiOrder.orderId}`,
-    );
-  });
+  it.each(["CONFIRMED", "AWAITING_STOCK"])(
+    "%s có kho Sale chọn và quyền lập: link tới lịch",
+    async (status) => {
+      await renderDetail(
+        { ...customOrder, status, shippingWarehouseId: batch1.receivingWarehouseId },
+        () => page([]),
+        [
+          ...ORDER_PERMISSION_SETS.salesStaff,
+          PRODUCTION_ORDER_PERMISSIONS.read,
+          PRODUCTION_ORDER_PERMISSIONS.create,
+        ],
+      );
+      const link = await screen.findByRole("link", { name: "Lập đơn sản xuất" });
+      expect(link).toHaveAttribute(
+        "href",
+        `/admin/production-orders?tab=batches&drawOrder=${apiOrder.orderId}`,
+      );
+    },
+  );
+
+  it.each([
+    { status: "IN_PRODUCTION", shippingWarehouseId: batch1.receivingWarehouseId },
+    { status: "CONFIRMED", shippingWarehouseId: null },
+    {
+      status: "CONFIRMED",
+      shippingWarehouseId: batch1.receivingWarehouseId,
+      holdReason: "DELIVERY_FAILED",
+    },
+  ])(
+    "$status / $shippingWarehouseId / $holdReason: không mời lập khi chưa đủ điều kiện",
+    async (state) => {
+      await renderDetail({ ...customOrder, ...state }, () => page([]), [
+        ...ORDER_PERMISSION_SETS.salesStaff,
+        PRODUCTION_ORDER_PERMISSIONS.read,
+        PRODUCTION_ORDER_PERMISSIONS.create,
+      ]);
+      await screen.findByText("Chưa có đơn sản xuất");
+      expect(screen.queryByRole("link", { name: "Lập đơn sản xuất" })).not.toBeInTheDocument();
+    },
+  );
 
   it("không có quyền lập → chỉ câu giải thích, không link", async () => {
     await renderDetail(customOrder, () => page([]), [
@@ -199,25 +227,38 @@ describe("OrderDetail — Đơn sản xuất theo dòng in (docs 17 §4.3)", () 
     expect(screen.getByRole("heading", { name: apiOrder.orderNumber })).toBeInTheDocument();
   });
 
-  it("BE 403 (quyền bị thu) → báo không có quyền, không Thử lại", async () => {
+  it("BE 403 (quyền bị thu) → ẩn phần sản xuất, không Thử lại", async () => {
     await renderDetail(customOrder, () => {
       throw new ApiError(403, "FORBIDDEN", "Access denied");
     });
 
-    expect(await screen.findByText("Không xem được đơn sản xuất")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: apiOrder.orderNumber });
+    expect(screen.queryByText("Không xem được đơn sản xuất")).not.toBeInTheDocument();
+    expect(screen.queryByText(/production-orders:READ/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thử lại" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("columnheader", { name: ORDER_LINE_TABLE_LABELS.production }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
-  it("thiếu production-orders:READ (vd chỉ đọc đơn) → không gọi API, báo không có quyền", async () => {
-    const get = await renderDetail(
-      customOrder,
-      () => page([batch1]),
-      ORDER_PERMISSION_SETS.readOnly,
-    );
+  it("kế toán thiếu production-orders:READ → không gọi API, ẩn phần sản xuất", async () => {
+    const get = await renderDetail(customOrder, () => page([batch1]), [
+      ...ORDER_PERMISSION_SETS.accountant,
+      ...ORDER_PERMISSION_SETS.readOnly,
+    ]);
 
-    expect(await screen.findByText("Không xem được đơn sản xuất")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: apiOrder.orderNumber });
+    expect(screen.queryByText("Không xem được đơn sản xuất")).not.toBeInTheDocument();
+    expect(screen.queryByText(/production-orders:READ/)).not.toBeInTheDocument();
     expect(productionCalls(get)).toHaveLength(0);
     expect(screen.queryByText(/Chưa có đơn sản xuất/)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("columnheader", { name: ORDER_LINE_TABLE_LABELS.production }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("đơn chỉ hàng sẵn → không gọi API đơn sản xuất, không thông báo", async () => {

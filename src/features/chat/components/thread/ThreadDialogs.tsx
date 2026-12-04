@@ -7,7 +7,6 @@ import { AssignDialog } from "../AssignDialog";
 import { AskInternalDialog } from "../dialogs/AskInternalDialog";
 import { AttachContextDialog } from "../dialogs/AttachContextDialog";
 import { EscalateDialog } from "../dialogs/EscalateDialog";
-import { MergeDialog } from "../dialogs/MergeDialog";
 import { SnoozeDialog } from "../dialogs/SnoozeDialog";
 
 import type { ConversationActions } from "../../actions";
@@ -54,7 +53,6 @@ export function ThreadDialogs({
       />
       <EscalateDialog conversationId={id} open={is("escalate")} onOpenChange={toggle("escalate")} />
       <SnoozeDialog conversationId={id} open={is("snooze")} onOpenChange={toggle("snooze")} />
-      <MergeDialog conversationId={id} open={is("merge")} onOpenChange={toggle("merge")} />
       <AttachContextDialog
         conversation={conversation}
         open={is("attach")}

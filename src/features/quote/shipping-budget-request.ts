@@ -66,9 +66,10 @@ export function budgetRequest(
   const badSplit =
     validSplits.length !== splits.length ||
     emptyBatches(batchTotals(validSplits, batches)).length > 0;
+  // Vòng kiểm 3 (S2): cùng thứ tự với danh sách "Đủ điều kiện gửi khách" — địa chỉ giao trước, rồi kho
   const blockers: BudgetBlocker[] = [
-    ...(source.originWarehouseId ? [] : ["warehouse" as const]),
     ...(source.deliveryAddressId || source.deliveryProvinceCode ? [] : ["destination" as const]),
+    ...(source.originWarehouseId ? [] : ["warehouse" as const]),
     ...(lines.length === 0 ? ["lines" as const] : []),
     ...(lines.length > 0 && badSplit ? ["batches" as const] : []),
     ...(overCapLines.length > 0 ? ["overCap" as const] : []),
@@ -121,6 +122,52 @@ const isKnown = (code: string): code is KnownError => code !== "fallback" && cod
 export function shippingBudgetErrorMessage(error: unknown): string {
   const owned = salesOwnerErrorMessage(error);
   if (owned) return owned;
+  const band = bandRefusal(error);
+  // The 400's top message is the generic validation one; the FE sentence names the reason and the next step.
+  if (band) return B.errors[band];
   if (error instanceof ApiError && isKnown(error.code)) return B.errors[error.code];
   return B.errors.fallback;
+}
+
+/** BE field codes of a hand band refused (pricing round 2 item 6) → the key of its Vietnamese fallback. */
+const BAND_REFUSALS = {
+  BandByHandWithRoad: "bandByHandWithRoad",
+  OpenBandByHand: "openBandByHand",
+  Unknown: "unknownBand",
+} as const;
+
+/**
+ * The BE names the hand band's field two ways: `FreightDistancePolicyService` refuses `distanceBandCode`
+ * (`BandByHandWithRoad`), `FreightDistancePricing.price` refuses `bandCode` (`Unknown`, `OpenBandByHand`).
+ */
+const BAND_FIELDS = ["distanceBandCode", "bandCode"] as const;
+
+function bandFieldCode(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.status !== 400) return null;
+  for (const field of BAND_FIELDS) {
+    const code = error.fieldCodes?.[field];
+    if (code) return code;
+    if (error.fieldErrors?.[field]) return "";
+  }
+  return null;
+}
+
+/**
+ * A 400 on the hand band's field, whatever its code: the band held is no good, so the hook drops it and the next run
+ * asks the distance again (else the stale band would be sent forever).
+ */
+export function isBandFieldError(error: unknown): boolean {
+  return bandFieldCode(error) !== null;
+}
+
+/**
+ * A band chosen by hand that the BE refused for a known reason: the route has a road distance now
+ * (`BandByHandWithRoad`), the band charges per extra km and needs one (`OpenBandByHand`), or the policy in force has no
+ * such band any more (`Unknown`).
+ */
+export function bandRefusal(
+  error: unknown,
+): (typeof BAND_REFUSALS)[keyof typeof BAND_REFUSALS] | null {
+  const code = bandFieldCode(error);
+  return code && code in BAND_REFUSALS ? BAND_REFUSALS[code as keyof typeof BAND_REFUSALS] : null;
 }

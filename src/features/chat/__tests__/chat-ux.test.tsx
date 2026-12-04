@@ -260,6 +260,57 @@ describe("BO-UX-45 — transfer details, previewed and shown to the staff", () =
     expect(view.amount).toBe(15_000_000);
   });
 
+  it("pricing round 2 item 8: the transfer card names its project ('Dự án'); none without one", async () => {
+    expect(
+      transferViewFromCard(
+        chatCardSchema.parse({
+          kind: "PAYMENT_INFO",
+          state: "OPEN",
+          payload: { ...transferPayload, projectName: "Bộ ly Tết" },
+        }),
+      ).projectName,
+    ).toBe("Bộ ly Tết");
+    expect(
+      transferViewFromCard(
+        chatCardSchema.parse({ kind: "PAYMENT_INFO", state: "OPEN", payload: transferPayload }),
+      ).projectName,
+    ).toBeNull();
+    renderConversation([
+      card("PAYMENT_INFO", "OPEN", { ...transferPayload, projectName: "Bộ ly Tết" }),
+    ]);
+    const qr = await screen.findByRole("img", { name: "Mã VietQR chuyển khoản" });
+    const body = qr.closest("li");
+    expect(body).toHaveTextContent("Dự án");
+    expect(body).toHaveTextContent("Bộ ly Tết");
+  });
+
+  it("pricing round 2 item 8: a SAMPLE_APPROVAL card reads its SKUs as objects with the customer's answer", async () => {
+    renderConversation([
+      card("SAMPLE_APPROVAL", "OPEN", {
+        roundNo: 2,
+        productionOrderCode: "LSX-0001",
+        salesOrderId: "o-1",
+        skus: [
+          { productionOrderLineId: "l-1", sku: "LY-A", name: "Ly A", answer: "APPROVED" },
+          {
+            productionOrderLineId: "l-2",
+            sku: "LY-B",
+            answer: "REPRINT_REQUESTED",
+            note: "Đậm màu hơn",
+          },
+          "LY-C",
+        ],
+      }),
+    ]);
+    const list = await screen.findByRole("list", { name: "SKU của vòng mẫu" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("LY-A · Ly A · Đã duyệt");
+    expect(items[1]).toHaveTextContent("Yêu cầu in lại");
+    expect(items[1]).toHaveTextContent("Ghi chú: Đậm màu hơn");
+    expect(items[2]).toHaveTextContent("LY-C · Chờ khách trả lời");
+    expect(screen.getByText("Mẫu in vòng 2 · LSX-0001")).toBeInTheDocument();
+  });
+
   it("FE-7: a fee item (seq 21+) reads by its Vietnamese name, never as 'đợt 21'", () => {
     const view = transferViewFromCard(
       chatCardSchema.parse({

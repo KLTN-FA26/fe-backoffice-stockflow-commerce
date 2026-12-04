@@ -1,0 +1,123 @@
+import { addressLineText } from "./address-change-rules";
+import { mapBackendOrderStatus } from "./status-map";
+
+import type { Order, OrderDto } from "./types";
+
+/** DTO BE → model FE. Pure — export để test. */
+export function toOrder(dto: OrderDto): Order {
+  const address = dto.shippingAddress ?? null;
+  const addressText = address
+    ? addressLineText([address.line1, address.line2, address.wardName, address.provinceName])
+    : "";
+  const cancellation = dto.cancellation ?? null;
+  return {
+    orderId: dto.orderId,
+    orderNumber: dto.orderNumber,
+    customerId: dto.customerId ?? null,
+    customerName: dto.customerName ?? null,
+    customerCode: dto.customerCode ?? null,
+    amendments: dto.amendments,
+    openSupplement: dto.openSupplement,
+    sourceQuoteId: dto.sourceQuoteId ?? null,
+    sourceQuoteNumber: dto.sourceQuoteNumber ?? null,
+    status: mapBackendOrderStatus(dto.status),
+    totalAmount: dto.totalAmount ?? null,
+    currency: dto.currency,
+    placedAt: dto.placedAt,
+    recipientName: address?.recipientName ?? dto.contactName ?? "",
+    recipientPhone: address?.phone ?? dto.contactPhone ?? "",
+    contactEmail: dto.contactEmail ?? null,
+    shippingAddressText: addressText || null,
+    lines: dto.lines.map((line) => ({
+      lineId: line.lineId,
+      sku: line.sku,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice ?? null,
+      lineTotal: line.lineTotal ?? null,
+      // BE OrderLine#isMadeToOrder: dòng in ⇔ có design snapshot (docs 14 BR-02)
+      isCustom: line.designSnapshotId != null,
+      designSnapshotId: line.designSnapshotId ?? null,
+      reservationIds: line.reservationIds,
+      shippedQuantity: line.shippedQuantity ?? null,
+      deliveredQuantity: line.deliveredQuantity ?? null,
+      cancelledQuantity: line.cancelledQuantity ?? null,
+      cartons: line.cartons ?? null,
+      unitsPerCarton: line.unitsPerCarton ?? null,
+      designName: line.designName ?? null,
+      cartonPrice: line.cartonPrice ?? null,
+    })),
+    signingInstallmentsPaid: dto.signingInstallmentsPaid,
+    holdReason: dto.holdReason ?? null,
+    holdReasonPublic: dto.holdReasonPublic ?? null,
+    statusBeforeHold: dto.statusBeforeHold ? mapBackendOrderStatus(dto.statusBeforeHold) : null,
+    holdNote: dto.holdNote ?? null,
+    packedAt: dto.packedAt ?? null,
+    firstLabeledAt: dto.firstLabeledAt ?? null,
+    loadingStarted: dto.loadingStarted ?? false,
+    shippedAt: dto.shippedAt ?? null,
+    deliveredAt: dto.deliveredAt ?? null,
+    deliveryFailureReason: dto.deliveryFailureReason ?? null,
+    completedAt: dto.completedAt ?? null,
+    closedAt: dto.closedAt ?? null,
+    refundedAt: dto.refundedAt ?? null,
+    settlementReadiness: dto.settlementReadiness ?? null,
+    version: dto.version ?? null,
+    effectiveTotal: dto.effectiveTotal ?? null,
+    amountDueBeforeHandover: dto.amountDueBeforeHandover ?? null,
+    netAmount: dto.netAmount ?? null,
+    taxAmount: dto.taxAmount ?? null,
+    fees: (dto.fees ?? []).map((fee) => ({
+      kind: fee.kind,
+      sku: fee.sku ?? null,
+      amount: fee.amount,
+      taxRate: fee.taxRate ?? null,
+      taxAmount: fee.taxAmount ?? null,
+      cartonSurchargePerCarton: fee.cartonSurchargePerCarton ?? null,
+      cartonSurchargeReason: fee.cartonSurchargeReason ?? null,
+      cartons: fee.cartons ?? null,
+    })),
+    shipments: (dto.shipments ?? []).map((shipment) => ({
+      shipmentId: shipment.shipmentId,
+      status: shipment.status,
+      handedOverAt: shipment.handedOverAt ?? null,
+      outcomeAt: shipment.outcomeAt ?? null,
+      failureReason: shipment.failureReason ?? null,
+      lines: shipment.lines ?? [],
+      lostClosable: shipment.lostClosable ?? null,
+    })),
+    paymentTerm: dto.paymentTerm ?? null,
+    creditTermDays: dto.creditTermDays ?? null,
+    balancePolicy: dto.balancePolicy ?? null,
+    warehouseId: dto.warehouseId ?? null,
+    warehouseCode: dto.warehouseCode ?? null,
+    warehouseName: dto.warehouseName ?? null,
+    shippingWarehouseId: dto.shippingWarehouseId ?? null,
+    shippingWarehouseCode: dto.shippingWarehouseCode ?? null,
+    shippingWarehouseName: dto.shippingWarehouseName ?? null,
+    releaseReadiness: dto.releaseReadiness ?? null,
+    // Giữ `undefined` (BE chưa có field) khác `null` (đơn chưa có đợt): danh sách dựa vào đó để ẩn cột Thanh toán.
+    paidAmount: dto.paidAmount,
+    outstandingAmount: dto.outstandingAmount,
+    overdueAmount: dto.overdueAmount,
+    feeBorneByCompany: dto.feeBorneByCompany ?? false,
+    releasedAt: dto.releasedAt ?? null,
+    cancellation: cancellation
+      ? {
+          reasonCode: cancellation.reasonCode ?? null,
+          reason: cancellation.reason ?? null,
+          retainedAmount: cancellation.retainedAmount ?? null,
+          feeReason: cancellation.feeReason ?? null,
+          feeDetail: cancellation.feeDetail ?? null,
+          feeAmount: cancellation.feeAmount ?? null,
+          feeBearer: cancellation.feeBearer ?? null,
+        }
+      : null,
+    allowPartialShipment: dto.allowPartialShipment ?? null,
+    printLinesReady: dto.printLinesReady ?? null,
+    deliveryMode: dto.deliveryMode ?? null,
+    deliveryModeLocked: dto.deliveryModeLocked ?? null,
+    depositRequired: dto.depositRequired ?? null,
+    depositReceivedAt: dto.depositReceivedAt ?? null,
+    printLineCount: dto.lines.filter((line) => line.designSnapshotId).length,
+  };
+}

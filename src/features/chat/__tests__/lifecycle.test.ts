@@ -75,7 +75,7 @@ describe("CONVERSATION_TRANSITIONS (docs 16 §5, BE ConversationStatus.MOVES, D7
 });
 
 describe("allowedActions — agent in charge", () => {
-  it("ACTIVE: replies, notes, transfers, resolves, asks, escalates, waits for the customer, snoozes, merges", () => {
+  it("ACTIVE: replies, notes, transfers, resolves, asks, escalates, waits for the customer, snoozes", () => {
     const actions = allowedActions(conv("ACTIVE"), ME, SALES);
     expect(actions).toMatchObject({
       reply: true,
@@ -86,7 +86,6 @@ describe("allowedActions — agent in charge", () => {
       escalate: true,
       waitCustomer: true,
       snooze: true,
-      merge: true,
       claim: false,
       takeOver: false,
       reopen: false,
@@ -126,13 +125,12 @@ describe("allowedActions — a colleague who only reads", () => {
     const actions = allowedActions(conv("ACTIVE", { assignedAgentId: OTHER }), ME, SALES);
     expect(actions.reply).toBe(false);
     expect(actions.note).toBe(true);
-    expect([
-      actions.resolve,
-      actions.transfer,
-      actions.merge,
-      actions.snooze,
-      actions.askInternal,
-    ]).toEqual([false, false, false, false, false]);
+    expect([actions.resolve, actions.transfer, actions.snooze, actions.askInternal]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(replyBlockedReason(conv("ACTIVE", { assignedAgentId: OTHER }), ME, SALES)).toBe(
       "notYours",
     );
@@ -156,13 +154,12 @@ describe("allowedActions — supervisor (D6.3, O5)", () => {
     expect(replyBlockedReason(elsewhere, ME, SUPERVISOR)).toBe("takeOver");
   });
 
-  it("an agent's ordinary conversation: steers (moves, transfer, merge) but takes over to answer", () => {
+  it("an agent's ordinary conversation: steers (moves, transfer) but takes over to answer", () => {
     const actions = allowedActions(conv("ACTIVE", { assignedAgentId: OTHER }), ME, SUPERVISOR);
     expect(actions).toMatchObject({
       reply: false,
       takeOver: true,
       transfer: true,
-      merge: true,
       resolve: true,
     });
   });
@@ -186,11 +183,10 @@ describe("allowedActions — accountant (no chat permission)", () => {
 });
 
 describe("allowedActions — the BE's viewer flags win over the fallback rules", () => {
-  it("canReply / canTakeOver / canMerge / canSnooze / canReopen / canAskInternal", () => {
+  it("canReply / canTakeOver / canSnooze / canReopen / canAskInternal", () => {
     const flagged = conv("ACTIVE", {
       canReply: false,
       canTakeOver: true,
-      canMerge: false,
       canSnooze: false,
       canReopen: false,
       canAskInternal: false,
@@ -198,9 +194,15 @@ describe("allowedActions — the BE's viewer flags win over the fallback rules",
     expect(allowedActions(flagged, ME, SALES)).toMatchObject({
       reply: false,
       takeOver: true,
-      merge: false,
       snooze: false,
       askInternal: false,
     });
+  });
+});
+
+describe("allowedActions — merging is not offered (BE `canMerge` always false)", () => {
+  it("the agent in charge of an open conversation gets no merge action, whatever the BE sends", () => {
+    const actions = allowedActions(conv("ACTIVE", { assignedAgentId: ME }), ME, SALES);
+    expect(actions).not.toHaveProperty("merge");
   });
 });

@@ -1,11 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { FilePlus2, LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { ADMIN_ROUTES, CHAT_UNKNOWN_LABELS, QUOTE_PERMISSIONS } from "@/constants";
+
+import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format/date";
+
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
@@ -18,6 +21,7 @@ import {
   payloadText,
   quoteRequestView,
 } from "../selectors";
+import { RequestOutcome } from "./projects/RequestOutcome";
 
 import type { ChatCard, ChatMessage } from "../schemas";
 
@@ -59,36 +63,41 @@ export function QuoteRequestCardBody({
   const designStatus = designStatusLabel(view.designStatus);
   return (
     <div className="space-y-1">
-      <div className="font-medium">{view.title ?? "Thiết kế"}</div>
+      <RequestOutcome value={card.payload} />
+      <div className="font-medium">{view.title ?? L.requestCard.design}</div>
       {view.scope === "DESIGN" ? (
         <div className="text-ink-secondary">
-          {view.cartons != null && `${view.cartons} thùng`}
-          {view.desiredDeliveryDate && ` · giao mong muốn ${formatDate(view.desiredDeliveryDate)}`}
+          {view.cartons != null && L.requestCard.cartons(view.cartons)}
+          {view.desiredDeliveryDate && L.requestCard.delivery(formatDate(view.desiredDeliveryDate))}
           {designStatus && ` · ${designStatus}`}
         </div>
       ) : (
         <>
           {view.approvedCount !== null && view.lineCount !== null && (
             <div className="text-ink-secondary tabular-nums">
-              Đã duyệt {view.approvedCount}/{view.lineCount}
+              {L.requestCard.approved(view.approvedCount, view.lineCount)}
             </div>
           )}
           <ul className="text-ink-secondary">
             {view.lines.map((line, i) => (
               <li key={i}>
-                {line.designName} — {line.cartons} thùng (
+                {line.designName} — {L.requestCard.cartons(line.cartons)} (
                 {designStatusLabel(line.designStatus) ?? CHAT_UNKNOWN_LABELS.designStatus})
                 {line.returnReason && (
-                  <span className="text-warning-ink block">Lý do trả lại: {line.returnReason}</span>
+                  <span className="text-warning-ink block">
+                    {L.requestCard.returned(line.returnReason)}
+                  </span>
                 )}
               </li>
             ))}
           </ul>
         </>
       )}
-      {view.closeReason && <div className="text-ink-tertiary">Lý do đóng: {view.closeReason}</div>}
+      {view.closeReason && (
+        <div className="text-ink-tertiary">{L.requestCard.closed(view.closeReason)}</div>
+      )}
       {view.returnReason && (
-        <div className="text-warning-ink">Lý do trả lại: {view.returnReason}</div>
+        <div className="text-warning-ink">{L.requestCard.returned(view.returnReason)}</div>
       )}
       {view.quoteId && (
         // AUTH-8: thiếu quyền mở trang báo giá thì chỉ hiện chữ
@@ -98,7 +107,7 @@ export function QuoteRequestCardBody({
           className="text-accent-text hover:underline"
           plainClassName="text-ink-secondary block"
         >
-          Báo giá {view.quoteNumber ?? ""}
+          {L.requestCard.quote(view.quoteNumber)}
         </PermittedLink>
       )}
       {!offered && !view.quoteId && card.state === "OPEN" && waitNote && (
@@ -126,7 +135,7 @@ export function QuoteRequestCardBody({
           ) : (
             <FilePlus2 className="size-3.5" />
           )}{" "}
-          Lập báo giá
+          {L.requestCard.create}
         </Button>
       )}
       {canCreate && !quoteGate.allowed && quoteGate.hint && (

@@ -298,6 +298,7 @@ export const CHAT_TRANSFER_LABELS = {
   amount: "Số tiền",
   content: "Nội dung CK",
   dueDate: "Hạn trả",
+  project: "Dự án",
   noBank: "Chưa cấu hình tài khoản ngân hàng của công ty.",
   qrLabel: "Mã VietQR chuyển khoản",
   qrCaption: "Quét bằng ứng dụng ngân hàng: tài khoản, số tiền và nội dung được điền sẵn.",

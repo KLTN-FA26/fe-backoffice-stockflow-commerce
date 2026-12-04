@@ -62,6 +62,38 @@ describe("orderNextStep — trước khi xác nhận: việc của hợp đồng
   });
 });
 
+describe("orderNextStep — đơn nháp theo hợp đồng của nó (soát luồng VPS 03/12, lỗi 4)", () => {
+  const draft = (contract: Parameters<typeof orderNextStep>[3]) =>
+    orderNextStep(
+      { orderId: ORDER_ID, status: "Draft", releaseReadiness: null },
+      () => true,
+      false,
+      contract,
+    );
+
+  it("chưa có hợp đồng: Sale lập hợp đồng", () => {
+    expect(draft(null)).toMatchObject({ actor: "sales", text: "Lập hợp đồng" });
+  });
+  it("đã có hợp đồng nháp: Sale hoàn thiện và gửi, không còn 'Lập hợp đồng'", () => {
+    expect(draft({ status: "DRAFT", creditReview: "NONE" })).toMatchObject({
+      actor: "sales",
+      text: "Hoàn thiện và gửi hợp đồng cho khách",
+      action: { kind: "anchor", href: "#contract" },
+    });
+  });
+  it("hợp đồng nháp đang chờ duyệt tín dụng: việc của Kế toán", () => {
+    expect(draft({ status: "DRAFT", creditReview: "PENDING" })).toMatchObject({
+      actor: "accountant",
+      text: "Duyệt tín dụng hợp đồng trước khi gửi khách",
+    });
+  });
+  it("hợp đồng đã huỷ: lập lại", () => {
+    expect(draft({ status: "CANCELLED", creditReview: "NONE" })).toMatchObject({
+      text: "Lập hợp đồng",
+    });
+  });
+});
+
 describe("orderNextStep — đã xác nhận, theo vai trò người xem", () => {
   it.each([
     // [vai trò, readiness, actor, câu, loại nút]

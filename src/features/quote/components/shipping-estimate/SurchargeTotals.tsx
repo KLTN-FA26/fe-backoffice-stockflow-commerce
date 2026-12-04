@@ -10,8 +10,8 @@ import type { QuoteShippingBudget } from "@/features/quote/types";
 const vnd = (value: number) => formatMoney(value, "VND");
 
 /**
- * The fee as the server will compute it on save (VC-1: `F = Σ S_i × c_i`), the suggested fee and the budget of the
- * current estimate, and the difference `F − B` with its percent (VC-2, §1.6: shown, never blocking). Lines without a
+ * The fee as the server will compute it on save (VC-1: `F = Σ S_i × c_i`), the fee by distance (what the suggestions come
+ * from, flow audit round 2 B3) and the vehicle budget of the current estimate — internal, for profit / loss only — and the difference `F − B` with its percent (VC-2, §1.6: shown, never blocking). Lines without a
  * surcharge are counted (a send needs them all); a fee of 0 means no shipping fee line at all (14 BR-20).
  */
 export function SurchargeTotals({
@@ -32,10 +32,12 @@ export function SurchargeTotals({
       >
         <dt className="text-ink-primary font-semibold">{B.surcharge.fee}</dt>
         <dd className={`text-ink-primary text-right font-semibold ${MONO}`}>{vnd(fee.fee)}</dd>
-        {budget?.suggestedFee != null && (
+        {budget?.distanceShippingFee?.fee != null && (
           <>
             <dt className="text-ink-secondary">{B.surcharge.suggestedFee}</dt>
-            <dd className={`text-ink-primary text-right ${MONO}`}>{vnd(budget.suggestedFee)}</dd>
+            <dd className={`text-ink-primary text-right ${MONO}`}>
+              {vnd(budget.distanceShippingFee.fee)}
+            </dd>
           </>
         )}
         <dt className="text-ink-secondary">{B.surcharge.budget}</dt>

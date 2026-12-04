@@ -46,6 +46,19 @@ describe("eventText (D12.2)", () => {
   });
 });
 
+describe("MESSAGE_MOVED (BE ChatMessageMoves)", () => {
+  it("source line: moved to the project thread; target line: moved from the customer's thread, with who did it", () => {
+    const moved = (detail: Record<string, unknown>) =>
+      eventText(event("e", "2026-12-03T02:50:00Z", { type: "MESSAGE_MOVED", detail }));
+    expect(moved({ projectId: "p", toConversation: "c-2", copy: "m-9" })).toBe(
+      "Tin được chuyển đến hội thoại dự án bởi Lan",
+    );
+    expect(moved({ fromConversation: "c-1", original: "m-1" })).toBe(
+      "Tin được chuyển từ hội thoại chung của khách bởi Lan",
+    );
+  });
+});
+
 describe("buildTimeline (D12.2, D12.3, D7)", () => {
   it("interleaves log lines with messages by time and puts a day separator before each Vietnam day", () => {
     const items = buildTimeline(

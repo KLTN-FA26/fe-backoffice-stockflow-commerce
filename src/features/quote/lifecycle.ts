@@ -1,7 +1,8 @@
 /**
  * Vòng đời báo giá — chép từ BE `QuoteStatus.canTransitionTo` (origin/develop 438fe6fb) và docs 14 §5:
  *   DRAFT → SENT (gửi) | CANCELLED (huỷ, lý do bắt buộc); sửa nội dung chỉ khi DRAFT
- *   SENT → ACCEPTED | CHANGES_REQUESTED (chỉ khách) ; quá validUntil → EXPIRED (job)
+ *   SENT → ACCEPTED | CHANGES_REQUESTED (chỉ khách) ; quá validUntil → EXPIRED (job) ; DRAFT (Sale thu hồi để sửa, lý
+ *     do bắt buộc — flow audit 2026-12-03 §3.3, BE `QuoteStatus.SENT → DRAFT`)
  *   CHANGES_REQUESTED → DRAFT (mở bản sửa, revision + 1)
  *   ACCEPTED → CONVERTED (tạo đơn Nháp) | CANCELLED (chỉ khi là báo giá cũ — QD-16 — có dòng `purchasability` ≠
  *     PURCHASABLE — BE-14 — hoặc khách không còn ACTIVE — LC-2; BE kiểm lại)
@@ -21,6 +22,7 @@ import type { PermissionCode } from "@/lib/auth/me-permissions";
 export type StaffQuoteAction =
   | "edit"
   | "send"
+  | "withdraw"
   | "cancel"
   | "revise"
   | "convert"
@@ -52,7 +54,7 @@ function permitted(action: StaffQuoteAction, can: (code: PermissionCode) => bool
 
 export const QUOTE_TRANSITIONS: Readonly<Record<QuoteApiStatus, readonly QuoteApiStatus[]>> = {
   DRAFT: ["SENT", "CANCELLED"],
-  SENT: ["ACCEPTED", "CHANGES_REQUESTED", "EXPIRED"],
+  SENT: ["ACCEPTED", "CHANGES_REQUESTED", "EXPIRED", "DRAFT"],
   CHANGES_REQUESTED: ["DRAFT"],
   ACCEPTED: ["CONVERTED", "CANCELLED"],
   EXPIRED: [],
@@ -62,8 +64,8 @@ export const QUOTE_TRANSITIONS: Readonly<Record<QuoteApiStatus, readonly QuoteAp
 
 const STAFF_ACTIONS: Readonly<Record<QuoteApiStatus, readonly StaffQuoteAction[]>> = {
   DRAFT: ["edit", "send", "cancel"],
-  // Chờ khách: không có nút đổi nội dung (plan A4).
-  SENT: [],
+  // Chờ khách: không sửa nội dung tại chỗ (plan A4); Sale thu hồi về nháp kèm lý do (flow audit 2026-12-03 §3.3).
+  SENT: ["withdraw"],
   CHANGES_REQUESTED: ["revise"],
   ACCEPTED: ["cancel", "convert"],
   EXPIRED: [],
@@ -108,6 +110,7 @@ export function allowedStaffQuoteActions(
 export const OWNER_GATED_QUOTE_ACTIONS: readonly StaffQuoteAction[] = [
   "edit",
   "send",
+  "withdraw",
   "revise",
   "cancel",
   "withdrawPriceReview",

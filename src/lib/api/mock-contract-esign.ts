@@ -43,6 +43,7 @@ interface Signature {
   inspection?: Inspection;
 }
 interface EsignState {
+  contentStaleSince?: string | null;
   specialTerms: string | null;
   penaltyPercent: number | null;
   quantityTolerancePercent: number | null;
@@ -65,6 +66,8 @@ interface EsignState {
     sentAt: string;
     sentByName: string;
     changeRequestReason?: string;
+    changeCause?: string | null;
+    supplementNumber?: string | null;
     changeRequestedAt?: string;
     documentAvailable: boolean;
   }[];

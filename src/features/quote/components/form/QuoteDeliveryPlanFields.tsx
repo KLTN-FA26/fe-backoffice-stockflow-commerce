@@ -85,6 +85,7 @@ export function QuoteDeliveryPlanFields({
           error={provinceError}
         >
           <VnProvinceCombobox
+            openOnClick
             id="quote-province"
             text={PROVINCE_TEXT}
             value={{ code: code ?? "", name: name ?? "" }}

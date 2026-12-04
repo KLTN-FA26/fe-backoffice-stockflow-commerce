@@ -4,11 +4,14 @@
  * Duyệt: báo giá gửi khách ngay (SENT). Từ chối: lý do bắt buộc, về nháp sửa được. Rút lại: về nháp.
  */
 
+import { supplementOf } from "./mock-quote-amendment-store";
+import { mergeAsksWaitingOn } from "./mock-quote-amendment-store";
 import { viDateTime } from "./mock-quote-money";
 import { decide, pendingReview, refuseSelfReview, reviewText } from "./mock-quote-price-review";
-import { refuseInvalid } from "./mock-quote-refusal";
+import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { markSent, quoteGuards } from "./mock-quote-rules";
 import { WF02_USERS } from "./mock-quote-seed";
+import { findMockQuote } from "./mock-quote-store";
 
 import type { MockActor } from "./mock-quote-price-review";
 import type { MockFieldError } from "./mock-quote-refusal";
@@ -41,6 +44,26 @@ export function approveQuotePrice(
   const note = reviewText(body, "note");
   const { quote, review } = pendingQuote(id, body);
   refuseSelfReview(quote, review, actor);
+  // Owner decision 2026-12-04 (Q7; BE `requireNoMergeAskWaiting(quote, true)`): approving sends the quote — not without
+  // the goods a waiting merge ask adds (on the quote, or on a supplement's base quote). Rejecting / withdrawing stay open.
+  const pendingMergeAsks = mergeAsksWaitingOn(quote.id);
+  if (pendingMergeAsks > 0)
+    refuse(
+      409,
+      "QUOTE_MERGE_ASK_PENDING",
+      `Báo giá ${quote.quoteNumber} đang có yêu cầu gộp của khách chờ xử lý: Sale thêm vào báo giá hoặc từ chối kèm lý do trước khi duyệt giá.`,
+      [],
+      {
+        pendingMergeAsks,
+        ...(supplementOf(quote.id)
+          ? {
+              baseQuoteId: supplementOf(quote.id)?.baseQuoteId,
+              baseQuoteNumber: findMockQuote(supplementOf(quote.id)?.baseQuoteId ?? "")
+                ?.quoteNumber,
+            }
+          : {}),
+      },
+    );
   if (Date.parse(quote.validUntil) <= Date.now())
     refuseInvalid(
       `Báo giá ${quote.quoteNumber} có hiệu lực đến ${viDateTime(quote.validUntil)}, đã qua: đặt hạn hiệu lực mới trước khi gửi.`,

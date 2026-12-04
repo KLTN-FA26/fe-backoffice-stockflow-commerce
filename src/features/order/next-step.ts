@@ -15,11 +15,12 @@ import {
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
 } from "@/constants";
+import { CONTRACT_AMENDMENT_LABELS as A } from "@/constants/labels-quote-amendment";
 
-import type { OrderNextStepActor } from "@/constants";
-import type { PermissionCode } from "@/lib/auth";
 import type { ReleaseReadiness } from "./release-readiness-schemas";
 import type { Order, OrderReadStatus } from "./types";
+import type { OrderNextStepActor } from "@/constants";
+import type { PermissionCode } from "@/lib/auth";
 
 export type OrderNextStepAction =
   | { kind: "anchor"; href: string }
@@ -53,17 +54,63 @@ export function readinessReasonText(readiness: ReleaseReadiness): string {
 
 type Order4Step = Pick<Order, "orderId" | "status" | "releaseReadiness">;
 
+/** Hợp đồng của đơn, đủ để biết bước kế tiếp của đơn nháp; null / thiếu = chưa có hoặc không đọc được. */
+export interface Contract4Step {
+  status: string;
+  creditReview: "NONE" | "PENDING";
+  /**
+   * Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở (số của nó) hoặc hợp đồng lệch với đơn đã sửa — bước là xử lý
+   * cái đó, không phải gửi / ghi nhận ký (BE 409 `CONTRACT_SUPPLEMENT_OPEN`, `CONTRACT_CONTENT_STALE`).
+   */
+  amendment?: { supplementNumber: string | null; stale: boolean } | null;
+}
+
+/** Bước của Sale khi hợp đồng bị chặn bởi báo giá bổ sung; null = không chặn. */
+function amendmentStep(contract: Contract4Step | null | undefined): OrderNextStep | null {
+  const block = contract?.amendment;
+  const action: OrderNextStepAction = { kind: "anchor", href: L.contract.anchor };
+  if (block?.supplementNumber)
+    return { actor: "sales", text: A.stepSupplement(block.supplementNumber), action };
+  return block?.stale ? { actor: "sales", text: A.stepStale, action } : null;
+}
+
+/**
+ * Bước của đơn nháp (soát luồng VPS 03/12, lỗi 4): chưa có hợp đồng → Sale lập; có hợp đồng nháp → Sale hoàn thiện và
+ * gửi; hợp đồng nháp đang chờ duyệt tín dụng → Kế toán duyệt. Không đọc được hợp đồng → câu cũ "Lập hợp đồng".
+ */
+function draftStep(contract: Contract4Step | null | undefined): OrderNextStep {
+  const action: OrderNextStepAction = { kind: "anchor", href: L.contract.anchor };
+  const blocked = amendmentStep(contract);
+  if (blocked) return blocked;
+  if (contract?.status === "DRAFT" && contract.creditReview === "PENDING")
+    return { actor: "accountant", text: L.contract.creditReview, action };
+  if (contract?.status === "DRAFT") return { actor: "sales", text: L.contract.drafted, action };
+  return { actor: "sales", text: L.contract.Draft, action };
+}
+
 /**
  * @param canRelease lệnh "Xuất kho" có trong thao tác được phép (trạng thái + `sales-order-releases:UPDATE`,
  *   `allowedOrderActions`) — người xem là Quản lý kho của bước này.
+ * @param contract hợp đồng của đơn (cùng query với khối Hợp đồng); chỉ dùng cho đơn nháp.
  */
 export function orderNextStep(
   order: Order4Step,
   can: (code: PermissionCode) => boolean,
   canRelease: boolean,
+  contract?: Contract4Step | null,
 ): OrderNextStep | null {
   const { status } = order;
-  if (status === "Draft" || status === "Pending Contract" || status === "Pending Payment")
+  if (status === "Draft") return draftStep(contract);
+  if (status === "Pending Contract" && amendmentStep(contract)) return amendmentStep(contract);
+  if (status === "Pending Contract" && contract?.status === "SENT")
+    return { actor: "customer", text: L.contract.waitingSignature, action: null };
+  if (status === "Pending Contract" && contract?.status === "CUSTOMER_SIGNED")
+    return {
+      actor: "salesManager",
+      text: L.contract.companySignature,
+      action: { kind: "anchor", href: L.contract.anchor },
+    };
+  if (status === "Pending Contract" || status === "Pending Payment")
     return {
       actor: status === "Pending Payment" ? "accountant" : "sales",
       text: L.contract[status],

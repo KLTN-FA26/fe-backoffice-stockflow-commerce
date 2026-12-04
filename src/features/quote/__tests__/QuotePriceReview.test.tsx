@@ -309,3 +309,50 @@ describe("danh sách báo giá", () => {
     await waitFor(() => expect(params()).toContain("PENDING"));
   });
 });
+
+describe("Live round 2: current revision approval overrides price checks for display", () => {
+  it.each(["DRAFT", "CONVERTED", "SENT"])(
+    "%s shows approved prices with decision metadata",
+    async (status) => {
+      renderDetail("SALES_STAFF", {
+        ...DRAFT,
+        status,
+        priceReview: review({
+          outcome: "APPROVED",
+          decidedByName: "Quản lý",
+          decidedAt: "2099-11-12T06:00:00Z",
+        }),
+      });
+      expect(await screen.findByText("Giá đã duyệt")).toBeVisible();
+
+      expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
+      const table = screen.getByRole("table", { name: "Bậc giá so với giá tham chiếu" });
+      expect(within(table).getAllByText("Đã duyệt")).toHaveLength(1);
+      expect(within(table).getByText("Đạt")).toBeVisible();
+      expect(within(table).queryByText("Cần duyệt")).not.toBeInTheDocument();
+      expect(screen.getByTitle(/Quản lý ·/)).toHaveTextContent("Đã duyệt");
+    },
+  );
+  it.each(["REJECTED", "WITHDRAWN"])(
+    "a sent quote whose last review was %s shows no review left over (it was sent at prices that passed)",
+    async (outcome) => {
+      renderDetail("SALES_STAFF", {
+        ...DRAFT,
+        status: "SENT",
+        priceReview: review({ outcome }),
+      });
+      await screen.findByRole("heading", { name: "Dòng báo giá" });
+      expect(screen.queryByRole("table", { name: "Bậc giá so với giá tham chiếu" })).toBeNull();
+      expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
+      expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
+    },
+  );
+  it("an older approval cannot approve the current draft", async () => {
+    renderDetail("SALES_STAFF", {
+      ...DRAFT,
+      priceReview: review({ outcome: "APPROVED", revision: 0 }),
+    });
+    expect(await screen.findByText(/dòng cần Quản lý kinh doanh duyệt giá/)).toBeVisible();
+    expect(screen.queryByText("Giá đã duyệt")).not.toBeInTheDocument();
+  });
+});

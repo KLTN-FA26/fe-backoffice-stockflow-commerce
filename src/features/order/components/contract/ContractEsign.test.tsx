@@ -14,8 +14,8 @@ import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
 
 import { contractDraft } from "../../__fixtures__/contract";
-import { contractEsignActions } from "../../sales-contract-esign-rules";
-import { toContractForm } from "../../sales-contract-form";
+import { contractEsignActions, contractEsignBlocker } from "../../sales-contract-esign-rules";
+import { toContractDraftBody, toContractForm } from "../../sales-contract-form";
 import { salesContractDtoSchema } from "../../sales-contract-schemas";
 
 import { ContractEsignActions } from "./ContractEsignActions";
@@ -43,7 +43,7 @@ describe("Contract terms and signing controls", () => {
   it("compares numeric edits to configured defaults including zero", async () => {
     renderWithProviders(<Editor />);
     const input = screen.getByLabelText(L.penaltyPercent);
-    await userEvent.type(input, "8");
+    expect(input).toHaveValue("8");
     expect(screen.queryByText(L.nonstandard)).not.toBeInTheDocument();
     await userEvent.clear(input);
     await userEvent.type(input, "0");
@@ -139,6 +139,27 @@ describe("Contract terms and signing controls", () => {
     );
     expect(screen.queryByText("English message")).not.toBeInTheDocument();
   });
+  it("disables 'Gửi duyệt điều khoản' with the reason while a supplementary quote blocks the contract", () => {
+    const reason = "Báo giá bổ sung QT-0001-BS1 đang mở: chờ khách chấp nhận hoặc thu hồi.";
+    renderWithProviders(
+      <ContractEsignActions
+        contract={{ ...draft, specialTerms: "Điều khoản riêng" }}
+        can={() => true}
+        ownerBlocked={null}
+        amendmentBlocked={reason}
+      />,
+    );
+    const review = screen.getByRole("button", { name: L.review });
+    expect(review).toBeDisabled();
+    expect(review).toHaveAttribute("title", reason);
+    expect(review).toHaveAttribute("aria-describedby", "contract-send-blocked");
+  });
+  it("a supplement does not block the other e-sign actions; the owner gate still wins", () => {
+    expect(contractEsignBlocker("extend", null, "BS")).toBeNull();
+    expect(contractEsignBlocker("companySign", "Sale khác", "BS")).toBeNull();
+    expect(contractEsignBlocker("review", "Sale khác", "BS")).toBe("Sale khác");
+    expect(contractEsignBlocker("review", null, null)).toBeNull();
+  });
   it("keeps company signing available when the sales-owner write gate blocks staff actions", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { testCertificate: true, subject: draft.seller.name },
@@ -175,5 +196,30 @@ describe("Contract terms and signing controls", () => {
     expect(screen.getByText(L.valid)).toBeInTheDocument();
     expect(screen.getByText(L.matches)).toBeInTheDocument();
     expect(screen.getByText(L.chain)).toBeInTheDocument();
+  });
+});
+
+describe("Live round 2: effective contract terms", () => {
+  it.each([
+    [{ penaltyPercent: 0, quantityTolerancePercent: 2, warrantyMonths: 12 }, ["0", "2", "12"]],
+    [
+      { standardTerms: { penaltyPercent: 7, quantityTolerancePercent: 3, warrantyMonths: 9 } },
+      ["7", "3", "9"],
+    ],
+    [{ standardTerms: undefined }, ["", "", ""]],
+  ])("initializes values and preserves them in the BE body: %j", (overrides, expected) => {
+    const contract = salesContractDtoSchema.parse({ ...draft, ...overrides });
+    const values = toContractForm(contract, []);
+    function Terms() {
+      const form = useForm<ContractFormValues>({ defaultValues: values });
+      return <ContractTermsEditor form={form} standardTerms={contract.standardTerms} />;
+    }
+    renderWithProviders(<Terms />);
+    const fields = ["penaltyPercent", "quantityTolerancePercent", "warrantyMonths"] as const;
+    const body = toContractDraftBody(values, contract.standardTerms);
+    fields.forEach((field, index) => {
+      expect(screen.getByLabelText(L[field])).toHaveValue(expected[index]);
+      expect(body[field]).toBe(expected[index] === "" ? null : Number(expected[index]));
+    });
   });
 });

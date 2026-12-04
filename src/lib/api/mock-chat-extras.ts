@@ -7,6 +7,7 @@ import { CHAT_PERMISSIONS } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
 import { chatError, guard, isError } from "./mock-chat-http";
+import { openMockProjectConversation, projectOfContext } from "./mock-chat-projects";
 import {
   attachContextRow,
   chatPeople,
@@ -15,11 +16,12 @@ import {
   documentOf,
   postMessage,
 } from "./mock-chat-store";
+import { findMockProject } from "./mock-quote-project";
 import { bodyOf, fail, ok, queryOf, text, validationFailed } from "./mock-route-utils";
 
-import type { AxiosRequestConfig } from "axios";
 import type { MockCannedResponse, MockConversation } from "./mock-chat-seed";
 import type { MockResponseShape } from "./mock-route-utils";
+import type { AxiosRequestConfig } from "axios";
 
 const CREATE = CHAT_PERMISSIONS.create;
 const SHORTCUT = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -37,37 +39,29 @@ async function openConversation(config: AxiosRequestConfig): Promise<MockRespons
   }
   const kind = text(body.contextKind);
   const refId = text(body.contextId);
-  if (kind && documentOf(kind, refId)?.customerId !== customerId) {
+  if (
+    kind &&
+    (kind === "DESIGN_PROJECT"
+      ? findMockProject(refId)?.customerId
+      : documentOf(kind, refId)?.customerId) !== customerId
+  ) {
     return chatError("CHAT_CONTEXT_NOT_FOUND");
   }
   const people = await chatPeople();
   const now = Date.now();
-  const conversation: MockConversation = {
-    id: crypto.randomUUID(),
+  const { conversation, reused } = openMockProjectConversation(
     customerId,
-    subject: text(body.subject),
-    status: people.get(req.caller.id)?.agent ? "ASSIGNED" : "QUEUED",
-    assignedAgentId: people.get(req.caller.id)?.agent ? req.caller.id : null,
-    escalationReason: null,
-    firstResponseDueAt: null,
-    firstRespondedAt: null,
-    resolutionDueAt: null,
-    resolvedAt: null,
-    reopenUntil: null,
-    csatScore: null,
-    csatComment: null,
-    csatSubmittedAt: null,
-    createdAt: new Date(now).toISOString(),
-    lastMessageSeq: 0,
-    lastMessageAt: null,
-    // D2 / D3: staff "Mở hội thoại mới" always opens a new one; general = opened about no document
-    general: !kind,
-    statusChangedAt: new Date(now).toISOString(),
-  };
-  chatState().conversations.push(conversation);
+    projectOfContext(kind, refId),
+    req.caller,
+    now,
+  );
   if (kind) attachContextRow(conversation, kind, refId, now);
+  // BE `StaffChatService.open`: a reused conversation nobody has is taken by the opener; one someone else answers is
+  // not taken — the message is not posted and the view says why (`messageNotSent`), still 201 (audit round 2 C5).
+  if (reused && !conversation.assignedAgentId) conversation.assignedAgentId = req.caller.id;
   const first = text(body.text);
-  if (first) {
+  const notSent = !!first && reused && conversation.assignedAgentId !== req.caller.id;
+  if (first && !notSent) {
     postMessage(
       conversation,
       {
@@ -89,7 +83,14 @@ async function openConversation(config: AxiosRequestConfig): Promise<MockRespons
       conversation.firstRespondedAt = new Date(now).toISOString();
     }
   }
-  return ok(conversationView(conversation, req.caller, people, true, now), 201);
+  return ok(
+    {
+      ...conversationView(conversation, req.caller, people, true, now),
+      reused,
+      ...(notSent ? { messageNotSent: "NOT_ASSIGNEE" } : {}),
+    },
+    201,
+  );
 }
 
 interface CannedDraft {

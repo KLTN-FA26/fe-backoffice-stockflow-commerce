@@ -3,6 +3,7 @@
 import type { OrderDto, OrderPageDto } from "../types";
 
 export const apiOrder: OrderDto = {
+  amendments: [],
   orderId: "0b6f7c1e-4c5d-4f1a-9a77-2f3e6f1d2a10",
   orderNumber: "SO-20260907-000431",
   customerId: "5d1e2f3a-1111-4222-8333-444455556666",
@@ -70,6 +71,7 @@ export function apiOrderPage(items: OrderDto[], page = 0, size = 15): OrderPageD
  * có `customerId`, `billingAddress`, `createdBy`… (không phải `customerId: null`).
  */
 export const apiGuestOrder = {
+  amendments: [],
   orderId: "7e1d2c3b-9a8f-4e6d-8c5b-1a2b3c4d5e6f",
   orderNumber: "SO-20261002-000002",
   status: "CONFIRMED",
@@ -195,11 +197,4 @@ export const apiCancelledOrder: OrderDto = {
   },
   amountDueBeforeHandover: 245000,
 };
-
-/** Đơn BE ở trạng thái `status` (BE không còn hình thức giao — docs 17 BR-16), kèm các field ghi đè. */
-export function apiOrderAt(
-  status: OrderDto["status"],
-  patch: Record<string, unknown> = {},
-): OrderDto {
-  return apiOrderWith({ status, ...patch });
-}
+export { apiOrderAt } from "./order-at";

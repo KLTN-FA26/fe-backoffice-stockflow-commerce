@@ -7,7 +7,7 @@
 import { QUOTE_FREIGHT_ERROR_MESSAGES as M } from "@/constants/labels-quote-shipping";
 
 import { addressSnapshot, findCustomerAddress } from "./mock-quote-address-book";
-import { freightOf, offerKey } from "./mock-quote-budget";
+import { freightOf, offerKey, shippingFeeDetailOf } from "./mock-quote-budget";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { text } from "./mock-route-utils";
 import { getWarehouseStore } from "./mock-warehouse-store";
@@ -70,6 +70,7 @@ export function quoteFreightView(quote: MockQuote) {
       ? (getWarehouseStore().warehouses.get(quote.originWarehouseId)?.name ?? null)
       : null,
     freight: freightOf(quote),
+    shippingFeeDetail: shippingFeeDetailOf(quote),
   };
 }
 

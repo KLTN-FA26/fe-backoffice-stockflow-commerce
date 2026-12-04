@@ -16,11 +16,13 @@ import { formatMoney } from "@/lib/format/money";
 import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { useQuoteConversationId } from "@/features/quote/queries";
 import { isExpired, isPriceReviewSubmitter, lastChangeRequest } from "@/features/quote/selectors";
+import { mergeAskBlock } from "@/features/quote/supplement-selectors";
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { MONO } from "../copy";
+import { WithdrawnText } from "./QuoteNotices";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
 import { quoteNextStep } from "./QuoteNextStep";
 
@@ -101,9 +103,35 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     </Button>
   );
 
+  // Q7 (owner 2026-12-04): a customer merge ask waiting blocks both sending and approving the prices — it leads the
+  // strip, with the way to the ask (this page's, or the base quote's for a supplement).
+  const merge = mergeAskBlock(quote);
+  if (merge)
+    return (
+      <Strip
+        tone="warning"
+        action={
+          <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+            <Link href={merge.href}>{merge.label}</Link>
+          </Button>
+        }
+      >
+        <span id="quote-merge-blocked">{merge.reason}</span>
+      </Strip>
+    );
   const blocked = draft && !quote.priceReviewPending ? quoteSendBlockReason(quote) : null;
   // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
-  const request = draft && !hasPriceReviewNotice(quote) ? lastChangeRequest(quote.history) : null;
+  const reason = draft && !hasPriceReviewNotice(quote);
+  // Flow audit §3.3: nháp Sale thu hồi — lý do thu hồi thay cho ý khách cũ.
+  const withdrawn = reason && quote.revisionCause === "SALES_WITHDRAWN";
+  const request = reason && !withdrawn ? lastChangeRequest(quote.history) : null;
+  if (withdrawn)
+    return (
+      <Strip tone="info" action={editLink}>
+        <WithdrawnText quote={quote} />
+        {blocked && <span className="text-ink-secondary mt-0.5 block">{blocked}</span>}
+      </Strip>
+    );
   if (request)
     return (
       <Strip tone="warning" action={editLink}>

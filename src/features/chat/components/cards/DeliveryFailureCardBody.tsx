@@ -1,10 +1,13 @@
 import { ADMIN_ROUTES, SHIPMENT_PERMISSIONS } from "@/constants";
 import { CHAT_DELIVERY_FAILURE_CARD_LABELS as L } from "@/constants/labels-chat-actions";
+import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
+
+import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 
 import { deliveryFailureCardPayloadSchema } from "../../schemas";
-
 import { CardFact, CardFallback, CardOrderLink, orderNumberLine } from "./CardLine";
 
 import type { ChatCard } from "../../schemas";
@@ -25,6 +28,8 @@ export function DeliveryFailureCardBody({ card, text }: { card: ChatCard; text: 
   return (
     <div className="space-y-1.5">
       {orderNumberLine(p.orderNumber)}
+      {p.awaitingReceipt && <p className="text-ink-secondary text-xs">{F.awaitingReceipt}</p>}
+      {p.dueAt && <p className="text-ink-secondary text-xs">{F.dueAt(formatDateTime(p.dueAt))}</p>}
       <p className="text-ink-secondary text-[0.8125rem]">
         {L.statuses[p.status]}
         {mode && ` · ${mode}`}

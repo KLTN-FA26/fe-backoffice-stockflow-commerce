@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
@@ -81,6 +82,8 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       PAYMENT_ROUTES.receivables,
       // Sale xem hàng đợi đơn treo công nợ (sales-order-credit-holds:VIEW_PAGE), chỉ Kế toán duyệt
       ADMIN_ROUTES.orders.creditHolds,
+      // Seed BE (mock-role-seed-grants): SALES_STAFF giữ customer-credit-requests VIEW_PAGE — Sale ghi ý kiến đề nghị hạn mức
+      CREDIT_REQUEST_ROUTES.list,
       PAYMENT_ROUTES.refunds.list,
       PAYMENT_ROUTES.redeliveryRefunds,
       // V20270130000100 (§B2, QUYET-DINH F5): Sale đọc hoá đơn của khách mình; bảng kê toàn công ty gate EXPORT (§E1)

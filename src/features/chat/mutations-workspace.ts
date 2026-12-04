@@ -1,6 +1,6 @@
 /**
  * Chat workspace mutations (CHAT-HOP-DONG §4.4). Invalidation map:
- * - status / escalate / take over / merge / snooze / reopen / ask / withdraw → `chatKeys.all` (the conversation, every
+ * - status / escalate / take over / snooze / reopen / ask / withdraw → `chatKeys.all` (the conversation, every
  *   list page, the scope counts, the log and the conversation's internal questions all move together);
  * - answering a question (the consultee, who may not read conversations) → the consultee side and the counts only.
  * Errors are shown by the screen (BE messages are Vietnamese); success toasts come from here.
@@ -10,7 +10,6 @@ import {
   CHAT_ASK_INTERNAL_LABELS,
   CHAT_ESCALATE_LABELS,
   CHAT_INTERNAL_REQUEST_LABELS,
-  CHAT_MERGE_LABELS,
   CHAT_SNOOZE_LABELS,
   CHAT_TAKE_OVER_LABELS,
 } from "@/constants/labels-chat-actions";
@@ -21,7 +20,6 @@ import { answerInternalRequest } from "./api-requests";
 import { assignConversation } from "./api-tools";
 import {
   askInternal,
-  mergeConversation,
   reopenConversation,
   snoozeConversation,
   unsnoozeConversation,
@@ -47,10 +45,6 @@ export const useAskInternal = createMutation(askInternal, {
 export const useWithdrawInternal = createMutation(withdrawInternal, {
   ...base,
   successMessage: CHAT_INTERNAL_REQUEST_LABELS.withdrawDone,
-});
-export const useMergeConversation = createMutation(mergeConversation, {
-  ...base,
-  successMessage: CHAT_MERGE_LABELS.done,
 });
 export const useSnooze = createMutation(snoozeConversation, {
   ...base,

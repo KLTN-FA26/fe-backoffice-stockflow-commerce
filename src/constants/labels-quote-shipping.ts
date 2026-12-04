@@ -81,6 +81,9 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     lineOverCap: (lineNos: string, max: string) =>
       `Dòng ${lineNos}: quá ${max} thùng — ước tính tối đa ${max} thùng một dòng.`,
   },
+  /** Vòng kiểm 3 (S2): nút không ẩn khi thiếu quyền — khoá kèm lý do và nhờ ai. */
+  noPermission:
+    "Tài khoản của bạn chưa có quyền ước tính ngân sách vận chuyển — chưa ước tính thì chưa gửi được báo giá. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
   stale: "Dữ liệu đã đổi — ước tính lại",
   savedStale: "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
   computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,
@@ -135,27 +138,27 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     UNKNOWN: "—",
   },
   surcharge: {
-    title: "Phụ phí vận chuyển / thùng",
-    hint: "Gợi ý theo thể tích; được sửa, được để 0",
+    title: "Cước xe chia theo thùng",
+    hint: "Cộng lại thành dòng phí vận chuyển khách trả. Gợi ý lấy từ phí vận chuyển theo khoảng cách, chia theo thể tích thùng; được sửa, được để 0. Khác với phụ phí đơn ít thùng ở phần Phí.",
     columns: {
       line: "Dòng",
       cartons: "Thùng",
       volume: "m³ / thùng",
       suggested: "Gợi ý / thùng",
-      surcharge: "Phụ phí / thùng",
+      surcharge: "Cước xe / thùng",
       lineFee: "Thành tiền",
     },
     useSuggestions: "Dùng gợi ý",
-    inputLabel: (lineNo: number) => `Phụ phí vận chuyển / thùng dòng ${lineNo}`,
-    invalid: (max: string) => `Phụ phí là số nguyên VND từ 0 đến ${max} đ / thùng`,
+    inputLabel: (lineNo: number) => `Cước xe / thùng dòng ${lineNo}`,
+    invalid: (max: string) => `Cước xe / thùng là số nguyên VND từ 0 đến ${max} đ`,
     unmeasured: "chưa đo được thùng — nhập tay",
-    fee: "Phí vận chuyển = Σ phụ phí × thùng",
+    fee: "Phí vận chuyển = Σ cước xe / thùng × số thùng",
     missing: (count: number) =>
-      `${count} dòng chưa có phụ phí — cần đủ mọi dòng trước khi gửi khách (được để 0).`,
-    noFee: "Tổng phụ phí bằng 0: báo giá không có dòng phí vận chuyển.",
-    budget: "Ngân sách",
-    suggestedFee: "Phí theo gợi ý",
-    difference: "Chênh lệch so với ngân sách",
+      `${count} dòng chưa có cước xe / thùng — cần đủ mọi dòng trước khi gửi khách (được để 0).`,
+    noFee: "Tổng cước xe bằng 0: báo giá không có dòng phí vận chuyển.",
+    budget: "Ngân sách xe (nội bộ, chỉ tính lãi / lỗ)",
+    suggestedFee: "Phí theo khoảng cách",
+    difference: "Chênh lệch so với ngân sách xe",
     noBudget: "chưa có ngân sách",
   },
   /** `/budget` refusals (HOP-DONG-API §3.3 Q3), Vietnamese; another salesperson's customer reads as on every quote screen. */
@@ -167,6 +170,11 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     NOT_FOUND: "Không tìm thấy báo giá này nữa — tải lại trang.",
     RATE_LIMITED: "Đã ước tính quá nhiều lần trong một phút — đợi một chút rồi bấm lại.",
     VALIDATION_FAILED: "Số thùng từng đợt hoặc dữ liệu ước tính chưa hợp lệ — kiểm tra lại.",
+    bandByHandWithRoad:
+      "Tuyến này đã có quãng đường thực: mốc phí lấy theo quãng đường, không chọn tay. Bấm “Ước tính ngân sách” lại.",
+    openBandByHand:
+      "Mốc này tính thêm tiền theo km vượt nên không chọn tay được khi chưa có quãng đường — chọn lại địa chỉ giao từ gợi ý bản đồ.",
+    unknownBand: "Mốc khoảng cách này không còn trong bảng giá hiện hành, chọn lại",
     fallback: "Không ước tính được ngân sách vận chuyển — thử lại sau.",
   },
 } as const;
@@ -185,8 +193,17 @@ export const QUOTE_FREIGHT_ERROR_MESSAGES = {
     "Phí vận chuyển bằng tổng phụ phí theo thùng của các dòng, không nhập tay.",
   QUOTE_SHIPPING_SURCHARGE_MISSING:
     "Mỗi dòng cần phụ phí vận chuyển / thùng (được để 0) trước khi gửi.",
+  /** Soát luồng VPS 03/12, lỗi 2: chưa ước tính lần nào — báo ngay trong form, trước khi lưu. */
+  QUOTE_SHIPPING_ESTIMATE_MISSING:
+    'Bấm "Ước tính ngân sách" ở khung Phí vận chuyển trước khi gửi khách.',
   QUOTE_SHIPPING_ESTIMATE_STALE:
     "Hãy ước tính lại ngân sách vận chuyển: dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi.",
+  /**
+   * Pricing round 2 item 5 — FE-only (the BE does not refuse the send itself): the distance fee is INCOMPLETE because
+   * some SKUs have no carton measures; the fee Sales would offer leaves their cartons out.
+   */
+  QUOTE_SHIPPING_FEE_INCOMPLETE:
+    "Chưa gửi được: có SKU chưa có kích thước thùng nên phí vận chuyển chưa tính đủ. Nhờ quản lý sản phẩm nhập kích thước thùng rồi ước tính lại.",
   QUOTE_DELIVERY_ADDRESS_FIXED:
     "Đơn giao tới địa chỉ khách đã chấp nhận trên báo giá; muốn đổi thì đổi địa chỉ sau khi lên đơn.",
   QUOTE_CONVERSION_ADDRESS_REQUIRED:

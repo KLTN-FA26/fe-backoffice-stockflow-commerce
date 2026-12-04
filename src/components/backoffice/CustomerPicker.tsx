@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, UI_LABELS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useAuthStore } from "@/lib/auth";
 import { useCustomerRef, useCustomerSearch } from "@/lib/references/customer-lookup";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import {
@@ -28,12 +29,28 @@ const L = UI_LABELS.customerPicker;
  * Dòng phụ của khách: "MST · tỉnh" (tỉnh giao mặc định, BE#488 — chỉ có khi có `customer-addresses:READ`, BE cũ không
  * trả). Thiếu cả hai (khách cá nhân, không địa chỉ) thì email để phân biệt hai người trùng tên.
  */
-function customerSubline(customer: CustomerRef): string {
+function customerSubline(customer: CustomerRef, meId: string | null): string {
   const parts = [
     customer.taxCode ? L.taxCode(customer.taxCode) : null,
     customer.defaultShippingProvinceName || null,
   ].filter((part) => part !== null);
-  return parts.length > 0 ? parts.join(" · ") : customer.email;
+  const base = parts.length > 0 ? parts.join(" · ") : customer.email;
+  const owner = ownerText(customer, meId);
+  return owner ? `${base} · ${owner}` : base;
+}
+
+/** Who answers for the customer (vòng kiểm 3 S5): a Sales sees at once which suggestions are someone else's. */
+function ownerText(customer: CustomerRef, meId: string | null): string | null {
+  if (!customer.salesOwnerId) return null;
+  if (customer.salesOwnerId === meId) return L.ownerMine;
+  return customer.salesOwnerName ? L.owner(customer.salesOwnerName) : null;
+}
+
+/** The caller's own customers first, the BE's name order kept inside each group. */
+function mineFirst(items: readonly CustomerRef[], meId: string | null): CustomerRef[] {
+  if (!meId) return [...items];
+  const mine = items.filter((c) => c.salesOwnerId === meId);
+  return [...mine, ...items.filter((c) => c.salesOwnerId !== meId)];
 }
 
 /**
@@ -84,7 +101,8 @@ export function CustomerPicker({
       : // Đang tải tên → để trống (hiện gợi ý "Chọn khách hàng…"), không hiện nhãn "Khách hàng" như đã chọn xong;
         // tải xong mà không có tên (thiếu quyền tra khách / lỗi) mới dùng nhãn trung tính
         (ref.data?.fullName ?? (ref.isPending ? "" : CUSTOMER_FALLBACK_LABEL));
-  const items = search.data?.items ?? [];
+  const meId = useAuthStore((s) => s.user?.userId ?? null);
+  const items = mineFirst(search.data?.items ?? [], meId);
   const remaining = (search.data?.total ?? 0) - items.length;
   const a11y = fieldA11y(searchId, error, !filterMode);
   // Chữ đang gõ chưa phải kết quả đang hiện (chờ debounce) → khoá dòng: Enter không chọn nhầm khách của lần tìm trước
@@ -162,7 +180,7 @@ export function CustomerPicker({
                       {customer.fullName}
                     </span>
                     <span className="text-ink-tertiary truncate text-xs">
-                      {customerSubline(customer)}
+                      {customerSubline(customer, meId)}
                     </span>
                   </div>
                 </CommandItem>

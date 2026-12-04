@@ -5,12 +5,13 @@
 
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 
+import { isIncomplete } from "./pricing-selectors";
 import { sendBlockReason } from "./selectors";
 
 import type { Quote, QuoteDeliveryAddress } from "./types";
 
 /** One condition of a send (VC-7 address, VC-9 warehouse, VC-2 surcharges, §1.8 an estimate matching the offer). */
-export type FreightReadinessKey = "address" | "warehouse" | "surcharges" | "estimate";
+export type FreightReadinessKey = "address" | "warehouse" | "surcharges" | "estimate" | "measures";
 
 export interface FreightReadinessItem {
   key: FreightReadinessKey;
@@ -20,7 +21,8 @@ export interface FreightReadinessItem {
 type FreightQuote = Pick<
   Quote,
   "deliveryAddress" | "originWarehouseId" | "shippingFeeDerived" | "freight"
->;
+> &
+  Partial<Pick<Quote, "shippingFeeDetail">>;
 
 /** The BE refusal each missing condition would bring (Q5 order). */
 const REFUSAL: Readonly<Record<FreightReadinessKey, keyof typeof QUOTE_FREIGHT_ERROR_MESSAGES>> = {
@@ -28,6 +30,7 @@ const REFUSAL: Readonly<Record<FreightReadinessKey, keyof typeof QUOTE_FREIGHT_E
   warehouse: "QUOTE_ORIGIN_WAREHOUSE_REQUIRED",
   surcharges: "QUOTE_SHIPPING_SURCHARGE_MISSING",
   estimate: "QUOTE_SHIPPING_ESTIMATE_STALE",
+  measures: "QUOTE_SHIPPING_FEE_INCOMPLETE",
 };
 
 /**
@@ -36,12 +39,61 @@ const REFUSAL: Readonly<Record<FreightReadinessKey, keyof typeof QUOTE_FREIGHT_E
  * offer. UI-only — Backend phải re-check (QuoteService.send, the same checks before a price review).
  */
 export function freightReadiness(quote: FreightQuote): FreightReadinessItem[] {
+  // Vòng kiểm 3 (S2): thứ tự Sale làm — địa chỉ → kho → ước tính ngân sách (điền sẵn gợi ý phụ phí) → phụ phí từng dòng
   return [
     { key: "address", ok: quote.deliveryAddress != null },
     { key: "warehouse", ok: !!quote.originWarehouseId },
-    { key: "surcharges", ok: quote.shippingFeeDerived },
     { key: "estimate", ok: quote.freight?.matchesOffer === true },
+    // Pricing round 2 item 5: every SKU measured, else the distance fee leaves cartons out (UI-only — ASSUMPTION: the
+    // BE send does not refuse an INCOMPLETE fee; this keeps Sales from offering a fee that misses cartons).
+    { key: "measures", ok: !isIncomplete(quote.shippingFeeDetail ?? null) },
+    { key: "surcharges", ok: quote.shippingFeeDerived },
   ];
+}
+
+/** What the form holds for a send (vòng kiểm 3, S2): the same four conditions, read from the form. */
+export interface FormFreightState {
+  deliveryAddressId?: string | null | undefined;
+  originWarehouseId?: string | null | undefined;
+  lines?:
+    readonly { sku?: string | null; shippingSurchargePerCarton?: string | null }[] | undefined;
+  estimateReady: boolean;
+  /** SKUs the current estimate could not measure (`distanceShippingFee.unmeasuredSkus`); empty or absent = all measured. */
+  unmeasuredSkus?: readonly string[] | undefined;
+}
+
+/** The four send conditions as the form stands, in the order of `freightReadiness`. */
+export function formFreightReadiness(state: FormFreightState): FreightReadinessItem[] {
+  const carton = (state.lines ?? []).filter((line) => (line.sku ?? "").trim() !== "");
+  return [
+    { key: "address", ok: !!state.deliveryAddressId },
+    { key: "warehouse", ok: !!state.originWarehouseId },
+    { key: "estimate", ok: state.estimateReady },
+    { key: "measures", ok: (state.unmeasuredSkus ?? []).length === 0 },
+    {
+      key: "surcharges",
+      ok:
+        carton.length > 0 && carton.every((line) => (line.shippingSurchargePerCarton ?? "") !== ""),
+    },
+  ];
+}
+
+/**
+ * The sentence for the first missing condition of the form (vòng kiểm 3, S2): "Lưu và gửi khách" names the first thing to
+ * do — never "Bấm Ước tính ngân sách" while the address or the warehouse the estimate needs is still missing.
+ * `everEstimated`: an estimate was run or saved once (then a missing one reads "estimate again").
+ */
+export function formSendBlockReason(
+  state: FormFreightState,
+  everEstimated: boolean,
+): string | null {
+  const missing = formFreightReadiness(state).find((item) => !item.ok);
+  if (!missing) return null;
+  if (missing.key === "estimate")
+    return everEstimated
+      ? QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_STALE
+      : QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_MISSING;
+  return QUOTE_FREIGHT_ERROR_MESSAGES[REFUSAL[missing.key]];
 }
 
 /** The sentence of the first missing condition, or null when the quote may be sent as far as the shipping fee goes. */

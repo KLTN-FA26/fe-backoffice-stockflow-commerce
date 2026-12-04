@@ -33,8 +33,10 @@ import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { deleteCustomerPrice, resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { customerAddresses } from "./mock-quote-address-book";
+import { addMockMergeAsk } from "./mock-quote-amendment-store";
 import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
 import { resetQuoteMockStore } from "./mock-quote-store";
+import { MOCK_PROJECT_XANH } from "./mock-quote-project";
 import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
 import { resetStandardPriceMockStore } from "./mock-standard-price-store";
 
@@ -74,6 +76,8 @@ function signInAs(userId: string, fullName: string) {
 function form(tiers: { minQuantity: string; unitPrice: string }[]) {
   const raw: QuoteFormOutput = {
     customerId: WF02_DEMO_CUSTOMER_ID,
+    projectId: MOCK_PROJECT_XANH,
+    projectOptional: false,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: addDays(vnDay(), 21),
     terms: "",
@@ -209,7 +213,11 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
       submittedByName: "Sale demo",
     });
     const queue = await listQuotes({ page: 0, priceReview: "PENDING" });
-    expect(queue.items.map((row) => [row.id, row.priceReviewPending])).toEqual([[quote.id, true]]);
+    // The seed already holds one draft waiting for a price review (vòng kiểm 3, QT-20261203-9004)
+    expect(queue.items.map((row) => [row.id, row.priceReviewPending])).toEqual(
+      expect.arrayContaining([[quote.id, true]]),
+    );
+    expect(queue.items.every((row) => row.priceReviewPending)).toBe(true);
 
     const edit = await errorOf(
       updateQuote({ id: waiting.id, version: waiting.version, values: form(LOW) }),
@@ -232,7 +240,10 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
       reason: "Khách lấy số lượng lớn",
     });
     expect(approved.priceCheck).toBeNull();
-    expect((await listQuotes({ page: 0, priceReview: "PENDING" })).items).toHaveLength(0);
+    // Only the seeded QT-20261203-9004 still waits
+    expect(
+      (await listQuotes({ page: 0, priceReview: "PENDING" })).items.map((row) => row.quoteNumber),
+    ).toEqual(["QT-20261203-9004"]);
   });
 
   it("từ chối cần lý do; bị từ chối thì về nháp sửa được", async () => {
@@ -280,6 +291,35 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
     expect(cancelled.status).toBe("CANCELLED");
     expect(cancelled.priceReview).toMatchObject({ outcome: "WITHDRAWN", reason: "Khách thôi" });
     expect((await getQuote(cancelled.id)).priceReviewPending).toBe(false);
+  });
+});
+
+describe("Q7 (chủ dự án 04/12): yêu cầu gộp của khách đang chờ chặn duyệt giá", () => {
+  it("báo giá chờ duyệt có yêu cầu gộp → pendingMergeAskCount 1 (chi tiết + dòng), Quản lý KD duyệt → 409 QUOTE_MERGE_ASK_PENDING; từ chối vẫn được", async () => {
+    const quote = await draft(LOW);
+    const waiting = await sendQuote({ id: quote.id, version: quote.version });
+    addMockMergeAsk({
+      requestId: crypto.randomUUID(),
+      quoteId: waiting.id,
+      requestedAt: "2026-11-19T02:00:00Z",
+      lines: [{ designId: "d1", designName: "Mặt chính", customerSku: XANH_SKU, cartons: 20 }],
+    });
+    expect((await getQuote(waiting.id)).pendingMergeAskCount).toBe(1);
+    const queue = await listQuotes({ page: 0, priceReview: "PENDING" });
+    expect(queue.items.find((row) => row.id === waiting.id)?.pendingMergeAskCount).toBe(1);
+    signInAs(MANAGER, "Quản lý KD");
+    const refused = await errorOf(approveQuotePrice({ id: waiting.id, version: waiting.version }));
+    expect([refused.status, refused.code, refused.details?.pendingMergeAsks]).toEqual([
+      409,
+      "QUOTE_MERGE_ASK_PENDING",
+      1,
+    ]);
+    const rejected = await rejectQuotePrice({
+      id: waiting.id,
+      version: waiting.version,
+      reason: "Trả lời yêu cầu gộp trước",
+    });
+    expect([rejected.status, rejected.priceReviewPending]).toEqual(["DRAFT", false]);
   });
 });
 
@@ -331,5 +371,13 @@ describe("giá chuẩn (13 BR-04)", () => {
     expect([stale.status, stale.code]).toEqual([409, "OPTIMISTIC_LOCK"]);
     await deleteStandardPrice({ sku: "LY-GIAY-DEMO-12OZ", version: 1 });
     expect(await listStandardPrices()).toEqual([]);
+  });
+});
+
+describe("seed: báo giá chờ duyệt giá (vòng kiểm 3)", () => {
+  it("QT-20261203-9004 waits for a price review a salesperson sent, so the Sales Manager's queue is not empty", async () => {
+    const queue = await listQuotes({ page: 0, priceReview: "PENDING" });
+    const seeded = queue.items.find((row) => row.quoteNumber === "QT-20261203-9004");
+    expect(seeded?.priceReviewPending).toBe(true);
   });
 });

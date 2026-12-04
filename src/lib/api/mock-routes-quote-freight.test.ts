@@ -23,6 +23,7 @@ import { customerAddresses, resetMockAddressBook } from "./mock-quote-address-bo
 import { resetMockBudgets } from "./mock-quote-budget";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
+import { MOCK_PROJECT_XANH } from "./mock-quote-project";
 import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
 
 import type { Quote, QuoteFormOutput } from "@/features/quote/types";
@@ -43,6 +44,8 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
 function form(over: Partial<QuoteFormOutput> = {}) {
   const raw: QuoteFormOutput = {
     customerId: WF02_DEMO_CUSTOMER_ID,
+    projectId: MOCK_PROJECT_XANH,
+    projectOptional: false,
     validUntil: addDays(vnDay(), 10),
     requestedDeliveryDate: "",
     terms: "",
@@ -150,6 +153,58 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       budget: null,
     });
     expect(tooBig.lines[0]?.suggestedSurchargePerCarton).toBeNull();
+  });
+
+  it("pricing round 2: mốc trong câu trả lời (mốc mở không chọn tay); ngân sách xe ở budgetSurchargePerCarton", async () => {
+    const budget = await estimateShippingBudget({
+      customerId: WF02_DEMO_CUSTOMER_ID,
+      originWarehouseId: MOCK_WAREHOUSE_ID,
+      deliveryAddressId: ADDRESS(),
+      plannedDeliveryBatches: 1,
+      lines: [{ sku: XANH_SKU, cartons: 60 }],
+    });
+    expect(budget.distanceShippingFee?.bands.map((b) => [b.code, b.choosableByHand])).toEqual([
+      ["B1", true],
+      ["B2", true],
+      ["B3", false],
+    ]);
+    const line = budget.lines[0];
+    expect(typeof line?.budgetSurchargePerCarton).toBe("number");
+    // The suggestion is the distance fee's share, never the vehicle budget's.
+    expect(line?.suggestedSurchargePerCarton ?? null).toBe(
+      budget.distanceShippingFee?.suggestedSurchargePerCarton[XANH_SKU] ?? null,
+    );
+    if (line?.suggestedSurchargePerCarton == null) expect(budget.suggestedFee ?? null).toBeNull();
+  });
+
+  it("pricing round 2: mốc chọn tay bị từ chối khi đã có địa chỉ (BandByHandWithRoad) hoặc là mốc mở (OpenBandByHand)", async () => {
+    const withRoad = await errorOf(
+      estimateShippingBudget({
+        customerId: WF02_DEMO_CUSTOMER_ID,
+        originWarehouseId: MOCK_WAREHOUSE_ID,
+        deliveryAddressId: ADDRESS(),
+        plannedDeliveryBatches: 1,
+        lines: [{ sku: XANH_SKU, cartons: 60 }],
+        distanceBandCode: "B1",
+      }),
+    );
+    expect(withRoad).toMatchObject({ status: 400 });
+    expect(withRoad.fieldCodes?.distanceBandCode).toBe("BandByHandWithRoad");
+    const byProvince = (distanceBandCode: string) =>
+      estimateShippingBudget({
+        originWarehouseId: MOCK_WAREHOUSE_ID,
+        deliveryProvinceCode: "01",
+        plannedDeliveryBatches: 1,
+        lines: [{ sku: XANH_SKU, cartons: 60 }],
+        distanceBandCode,
+      });
+    // FreightDistancePricing.price refuses on `bandCode`: the open band, and a band the policy no longer has.
+    expect((await errorOf(byProvince("B3"))).fieldCodes?.bandCode).toBe("OpenBandByHand");
+    expect((await errorOf(byProvince("B9"))).fieldCodes?.bandCode).toBe("Unknown");
+    expect((await byProvince("B1")).distanceShippingFee).toMatchObject({
+      bandCode: "B1",
+      bandChosenByHand: true,
+    });
   });
 
   it("đợt trống → 400 batches[k]; kho lạ → 404", async () => {

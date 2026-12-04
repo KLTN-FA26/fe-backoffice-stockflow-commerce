@@ -3,28 +3,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PRODUCTION_LABELS } from "@/constants";
-import { DirectUploadError } from "@/lib/api/direct-upload";
+
 import { ApiError } from "@/lib/api/error";
 
-import { productionOrderErrorMessage } from "@/features/production-order/errors";
 import { uploadSampleMedia } from "@/features/production-order/sample-api";
 
 const S = PRODUCTION_LABELS.sample;
+export interface SampleUploadState {
+  state: "uploading" | "success" | "error";
+  error?: string;
+}
 
-/**
- * Tải lần lượt các tệp mẫu lên kho lưu trữ (băm → xin slot → PUT) và trả các `uploadId` để mở vòng / thêm tệp. Tệp nào
- * lỗi thì dừng, báo đúng tên tệp; đóng hộp thoại (unmount) thì huỷ tải.
- *
- * `uploadId` của tệp đã tải được giữ theo từng `File`: bấm gửi lại (tệp sau lỗi, hoặc mở vòng mất phản hồi) không tải lại
- * tệp đã lên kho, và gửi lại đúng các `uploadId` cũ để BE nhận ra lần thử trước đã ghi (`ProductionSampleService#replay`)
- * thay vì mở thêm vòng / gắn trùng tệp. `settleFailure` bỏ hết khi BE đã từ chối hẳn (4xx, không ghi gì) — lần sau tải
- * mới, không kẹt slot hết hạn; mất phản hồi / 5xx thì giữ.
- */
+/** Continue after a failed file; retain successful ids for retry and BE replay after a lost response. */
 export function useSampleUpload(orderId: string) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [states, setStates] = useState(new Map<File, SampleUploadState>());
   const controller = useRef<AbortController | null>(null);
   const uploaded = useRef(new Map<File, string>());
-
   useEffect(() => () => controller.current?.abort(), []);
 
   const uploadAll = useCallback(
@@ -33,34 +28,51 @@ export function useSampleUpload(orderId: string) {
       const current = new AbortController();
       controller.current = current;
       const ids: string[] = [];
+      let failed = false;
       setProgress({ done: 0, total: files.length });
+      const update = (file: File, state: SampleUploadState) => {
+        if (!current.signal.aborted) setStates((before) => new Map(before).set(file, state));
+      };
       try {
-        for (const file of files) {
+        for (const [index, file] of files.entries()) {
+          if (current.signal.aborted) throw new Error(S.uploadIncomplete);
+          update(file, { state: "uploading" });
           try {
             const id =
               uploaded.current.get(file) ??
               (await uploadSampleMedia(orderId, file, undefined, current.signal));
+            if (current.signal.aborted) throw new Error(S.uploadIncomplete);
             uploaded.current.set(file, id);
             ids.push(id);
+            update(file, { state: "success" });
           } catch (error: unknown) {
-            // Kho từ chối / mất mạng / huỷ: chọn lại tệp, xin slot mới
-            if (error instanceof DirectUploadError) throw new Error(S.uploadFailed(file.name));
-            throw new Error(`${S.uploadFailed(file.name)} ${productionOrderErrorMessage(error)}`);
+            if (current.signal.aborted) throw error;
+            failed = true;
+            update(file, { state: "error", error: S.uploadFailed(file.name) });
           }
-          setProgress({ done: ids.length, total: files.length });
+          if (!current.signal.aborted) setProgress({ done: index + 1, total: files.length });
         }
+        if (failed) throw new Error(S.uploadIncomplete);
         return ids;
       } finally {
-        setProgress(null);
+        if (!current.signal.aborted) setProgress(null);
       }
     },
     [orderId],
   );
 
   const settleFailure = useCallback((failure: unknown) => {
-    if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500)
+    if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
       uploaded.current.clear();
+      setStates(new Map());
+    }
   }, []);
-
-  return { uploadAll, settleFailure, progress };
+  const retryFile = async (file: File) => {
+    try {
+      await uploadAll([file]);
+    } catch {
+      /* Per-file error is shown beside the preview. */
+    }
+  };
+  return { uploadAll, settleFailure, progress, states, retryFile };
 }

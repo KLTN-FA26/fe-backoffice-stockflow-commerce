@@ -42,11 +42,13 @@ export function toSafeNotificationPath(raw: string): string | null {
   if (url.origin !== PROBE_ORIGIN || ENCODED_SEPARATOR.test(url.pathname)) return null;
   const admin = ADMIN_ROUTES.home;
   const section = url.pathname.split("/")[1] ?? "";
-  const path =
-    BE_ROUTE_ALIASES[url.pathname] ??
-    ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
-      ? `${admin}${url.pathname}`
-      : url.pathname);
+  const productionOrder = /^\/production\/orders\/([^/]+)$/.exec(url.pathname);
+  const path = productionOrder?.[1]
+    ? ADMIN_ROUTES.productionOrders.detail(productionOrder[1])
+    : (BE_ROUTE_ALIASES[url.pathname] ??
+      ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
+        ? `${admin}${url.pathname}`
+        : url.pathname));
   if (path !== admin && !path.startsWith(`${admin}/`)) return null;
   return `${path}${url.search}${url.hash}`;
 }

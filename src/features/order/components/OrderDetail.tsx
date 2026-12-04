@@ -9,6 +9,7 @@ import {
   PRODUCTION_ORDER_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
 } from "@/constants";
+import { ApiError } from "@/lib/api/error";
 import { usePermissionChecker } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -192,6 +193,8 @@ function OrderDetailContent({
         can={can}
         canRelease={canRelease}
         estimateSlot={estimateSlot}
+        contract={contract.data ?? null}
+        contractLoading={contract.isPending && can(SALES_CONTRACT_PERMISSIONS.read)}
       />
       <OrderInfoCard order={order} can={can} />
       {assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
@@ -208,13 +211,18 @@ function OrderDetailContent({
           currency={order.currency}
           held={schedule.data ? heldByLine(schedule.data) : undefined}
           hasShipments={order.shipments.length > 0}
-          renderProduction={(line) => (
-            <LineProductionCell
-              entry={productionByLine.get(line.lineId)}
-              state={productionState}
-              drawUpHref={drawUpHrefFor(order.orderId, can)}
-            />
-          )}
+          renderProduction={
+            canReadProduction &&
+            !(production.error instanceof ApiError && production.error.status === 403)
+              ? (line) => (
+                  <LineProductionCell
+                    entry={productionByLine.get(line.lineId)}
+                    state={productionState}
+                    drawUpHref={drawUpHrefFor(order, can)}
+                  />
+                )
+              : undefined
+          }
         />
       </div>
       <OrderDetailTabs
