@@ -53,6 +53,7 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
   });
   const errors = form.formState.errors;
   const failureReason = useWatch({ control: form.control, name: "failureReason" });
+  const reasonText = useWatch({ control: form.control, name: "reason" }) ?? "";
   useEffect(
     () =>
       form.subscribe({
@@ -92,7 +93,6 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
     <FormDialog open onOpenChange={(next) => !next && !correct.isPending && onClose()}>
       <FormDialogBody
         title={`${C.title} · ${shipment.code}`}
-        description={C.description}
         submitLabel={C.submit}
         canSubmit={form.formState.isValid && !time.problem}
         isPending={correct.isPending}
@@ -139,6 +139,7 @@ export function CorrectionDialog({ data, onClose }: { data: Shipment; onClose: (
           {time.otherDay && <Alert tone="warning">{C.otherDayWarning}</Alert>}
           <CorrectionReasonField
             register={form.register("reason")}
+            length={reasonText.length}
             error={errors.reason?.message}
           />
           <p className="text-ink-tertiary text-xs">{D.audit}</p>

@@ -32,13 +32,17 @@ export function FailureNoteField({
         rows={2}
         maxLength={SHIPPING_LIMITS.noteMax}
         aria-invalid={error ? true : undefined}
-        aria-describedby={`${id}-hint`}
+        placeholder={reasonIsOther ? undefined : D.notePlaceholder}
+        aria-describedby={reasonIsOther ? `${id}-hint` : undefined}
         className="border-border-default bg-bg-surface rounded-[var(--r-sm)] text-[0.8125rem]"
         {...register}
       />
-      <p id={`${id}-hint`} className="text-ink-tertiary mt-1 text-xs">
-        {reasonIsOther ? D.noteRequired : D.noteOptional}
-      </p>
+      {/* Không bắt buộc → chữ mờ trong ô; bắt buộc ("Lý do khác") thì giữ câu nhắc dưới ô */}
+      {reasonIsOther && (
+        <p id={`${id}-hint`} className="text-ink-tertiary mt-1 text-xs">
+          {D.noteRequired}
+        </p>
+      )}
       <FieldError>{error}</FieldError>
     </div>
   );

@@ -46,11 +46,9 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
   shipmentCancel: {
     button: "Huỷ lô giao",
     title: "Huỷ lô giao",
-    description:
-      "Lô chưa bàn giao. Thùng đánh dấu hư vào khu cách ly; thùng còn tốt vào hàng chờ cất lại. Đơn chuyển Tạm giữ (thiếu hàng) để phân bổ thùng khác, kiểm lại thùng mới rồi gỡ treo.",
+    description: "Kiện không đánh dấu hư sẽ được cất lại.",
     reasonLabel: "Lý do huỷ",
-    damagedLabel: "Thùng hư hỏng (vào cách ly)",
-    damagedHint: "Đánh dấu các thùng hư; thùng không đánh dấu được cất lại vào kho.",
+    damagedLabel: "Kiện hư hỏng (vào cách ly)",
     confirm: "Huỷ lô",
   },
   /** File vận đơn và POD của đơn — Sale gửi khách khi khách xin qua chat (docs 09 §2, §7). */

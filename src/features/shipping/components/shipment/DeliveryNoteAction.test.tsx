@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,7 @@ import {
   mockShippingApi,
   renderShippingScreen,
 } from "../../__fixtures__/render";
-import { DeliveryNoteButton } from "./DeliveryNoteButton";
+import { DeliveryNoteAction } from "./DeliveryNoteAction";
 
 import type { ShipmentRow } from "../../types";
 import type { TestActor } from "../../__fixtures__/render";
@@ -32,15 +33,26 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+/** Trang nhận lỗi qua `onError` và hiện dưới hàng nút (menu đã đóng nên mục không tự hiện lỗi). */
+function Harness({ shipment }: { shipment: ShipmentRow }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <DeliveryNoteAction shipment={shipment} onError={setError} />
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
 function render(actor: TestActor, patch: Partial<ShipmentRow> = {}, handler?: () => unknown) {
   const spies = mockShippingApi(actor, {
     get: { [URL_NOTE]: handler ?? (() => new Blob(["%PDF"], { type: "application/pdf" })) },
   });
-  renderShippingScreen(<DeliveryNoteButton shipment={apiShipment(patch).shipment} />);
+  renderShippingScreen(<Harness shipment={apiShipment(patch).shipment} />);
   return spies;
 }
 
-describe("DeliveryNoteButton", () => {
+describe("DeliveryNoteAction", () => {
   it("downloads the PDF as a blob and saves it under a name built from the shipment code", async () => {
     const user = userEvent.setup();
     const { get } = render(ACTORS.viewOnly, { status: "HANDED_OVER" });
@@ -50,7 +62,7 @@ describe("DeliveryNoteButton", () => {
     expect(call?.[1]).toMatchObject({ responseType: "blob" });
   });
 
-  it("shows a Vietnamese error under the button when the BE refuses", async () => {
+  it("reports a Vietnamese error to the page when the BE refuses", async () => {
     const user = userEvent.setup();
     render(ACTORS.viewOnly, { status: "HANDED_OVER" }, () => {
       throw new ApiError(409, "SHIPMENT_STATE_CONFLICT", "en");
@@ -61,7 +73,11 @@ describe("DeliveryNoteButton", () => {
     expect(screen.getByRole("button", { name: L.button })).toBeEnabled();
   });
 
-  it("is hidden without fulfillment-shipments:READ and for a cancelled shipment", async () => {
+  it("is labelled 'Tải PDF biên bản' (the upload box keeps its own, different wording)", () => {
+    expect(L.button).toBe("Tải PDF biên bản");
+  });
+
+  it("is hidden without fulfillment-shipments:READ", async () => {
     render(ACTORS.noAccess);
     expect(screen.queryByRole("button", { name: L.button })).not.toBeInTheDocument();
   });

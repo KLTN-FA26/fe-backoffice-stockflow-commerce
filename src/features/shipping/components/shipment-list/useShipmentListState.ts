@@ -8,8 +8,10 @@ import { usePageConfig } from "@/hooks/use-page-config";
 import { useShipments } from "@/features/shipping/queries";
 
 import {
+  DEFAULT_COLUMNS,
   DEFAULT_CONFIG,
   DEFAULT_STATUS_FILTER,
+  LOCKED_COLUMNS,
   SHIPMENT_STATUS_FILTERS,
   mergeStoredConfig,
 } from "./constants";
@@ -65,12 +67,34 @@ export function useShipmentListState(canRead: boolean) {
     [router],
   );
 
+  /** Bật / tắt một cột; cột khoá (mã lô giao, thao tác) không đổi được. */
+  const toggleColumn = (column: string) => {
+    if (LOCKED_COLUMNS.includes(column)) return;
+    updateConfig((current) => {
+      const next = current.visibleColumns.includes(column)
+        ? current.visibleColumns.filter((c) => c !== column)
+        : [...current.visibleColumns, column];
+      return { ...current, visibleColumns: DEFAULT_COLUMNS.filter((c) => next.includes(c)) };
+    });
+  };
+  const resetColumns = () =>
+    updateConfig((current) => ({ ...current, visibleColumns: DEFAULT_COLUMNS }));
+  const hasColumnConfig = DEFAULT_COLUMNS.some((c) => !config.visibleColumns.includes(c));
+
   /** Đổi bộ lọc → về trang 1. */
   const filter = <T>(setter: (value: T) => unknown) => {
     return (value: T) => {
       void setter(value);
       void setPage(1);
     };
+  };
+
+  const clearFilters = () => {
+    void setQ(null);
+    void setStatus(null);
+    void setWarehouseId(null);
+    void setCarrierId(null);
+    void setPage(1);
   };
 
   return {
@@ -83,7 +107,11 @@ export function useShipmentListState(canRead: boolean) {
     warehouseId,
     carrierId,
     hasFilters,
+    hasColumnConfig,
+    visibleColumnCount: config.visibleColumns.length,
     emptyState,
+    toggleColumn,
+    resetColumns,
     setPage: (value: number) => void setPage(value),
     setQ: filter((value: string) => setQ(value)),
     setStatus: filter((value: string) =>
@@ -96,12 +124,11 @@ export function useShipmentListState(canRead: boolean) {
       updateConfig((current) => ({ ...current, pageSize }));
       void setPage(1);
     },
-    clearFilters: () => {
-      void setQ(null);
-      void setStatus(null);
-      void setWarehouseId(null);
-      void setCarrierId(null);
-      void setPage(1);
+    clearFilters,
+    /** Bỏ mọi bộ lọc và trả các cột về mặc định. */
+    resetAll: () => {
+      clearFilters();
+      resetColumns();
     },
   };
 }

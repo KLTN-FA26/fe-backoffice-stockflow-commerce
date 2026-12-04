@@ -20,13 +20,13 @@ export function DeliveryTimeField({
   onChange,
   handedOverAt,
   error,
-  hint = D.deliveredAtHint,
+  hint,
 }: {
   value: string;
   onChange: (value: string) => void;
   handedOverAt?: string | null;
   error?: string | null;
-  /** Câu dưới ô; mặc định: để nguyên là lúc ghi nhận. */
+  /** Câu dưới ô (chỉ khi cần giải thích riêng, vd sửa kết quả); không truyền thì không có câu nào. */
   hint?: string;
 }) {
   return (
@@ -46,12 +46,14 @@ export function DeliveryTimeField({
         showReason={false}
         quick={[{ label: D.deliveredNow, value: () => toLocalDateTime() }]}
         aria-invalid={error ? true : undefined}
-        aria-describedby="outcome-delivered-at-hint"
+        aria-describedby={hint ? "outcome-delivered-at-hint" : undefined}
         className="h-8"
       />
-      <p id="outcome-delivered-at-hint" className="text-ink-tertiary mt-1 text-xs">
-        {hint}
-      </p>
+      {hint && (
+        <p id="outcome-delivered-at-hint" className="text-ink-tertiary mt-1 text-xs">
+          {hint}
+        </p>
+      )}
       <FieldError>{error ?? undefined}</FieldError>
     </div>
   );

@@ -3,8 +3,6 @@
  * quả với lý do bắt buộc. Tách file riêng để `labels-shipping.ts` chỉ nối thêm.
  */
 
-import { SHIPPING_LIMITS } from "./numbers";
-
 /** Thêm vào `shipment.outcomeDialog`. */
 export const SHIPPING_OUTCOME_DIALOG_EXTRA = {
   summary: {
@@ -20,22 +18,17 @@ export const SHIPPING_OUTCOME_DIALOG_EXTRA = {
   audit: "Hệ thống lưu người ghi nhận và thời điểm ghi nhận.",
   deliveredAt: "Thời điểm giao",
   deliveredNow: "Bây giờ",
-  deliveredAtHint:
-    "Giờ hãng báo đã giao (giờ Việt Nam); để nguyên là lúc ghi nhận. Đây là ngày giao của đơn: ngày lập hoá đơn nháp của lô và mốc tính hạn các đợt thanh toán sau giao.",
   reasonGroup: "Lý do",
 } as const;
 
 export const SHIPPING_CORRECTION_LABELS = {
   action: "Sửa kết quả giao",
   title: "Sửa kết quả giao",
-  description:
-    "Dùng khi hãng báo sai kết quả. Hệ thống ghi lại người sửa, thời điểm, kết quả cũ và mới.",
   current: "Kết quả hiện tại",
   to: "Sửa thành",
   toDelivered: "Đã giao",
   toFailed: "Giao thất bại",
   reason: "Lý do sửa",
-  reasonHint: `Bắt buộc, tối đa ${SHIPPING_LIMITS.cancelReasonMax} ký tự. Nêu vì sao báo cáo của hãng sai.`,
   reasonRequired: "Nhập lý do sửa",
   reasonPlaceholder: "Ví dụ: khách xác nhận đã nhận hàng lúc 10 giờ",
   invoiceNote:

@@ -125,13 +125,14 @@ describe("AttachedFilesCard — danh sách", () => {
     expect(document.body.textContent).not.toMatch(UUID);
   });
 
-  it("POD: tiêu đề và mô tả của biên bản giao nhận", async () => {
+  it("POD: tiêu đề 'Biên bản ký nhận', không có đoạn mô tả", async () => {
     renderCard({
       kind: "pod",
       listed: [file({ fileName: "bien-ban.png", contentType: "image/png" })],
     });
     expect(await screen.findByRole("heading", { name: `${L.pod.title} (1)` })).toBeInTheDocument();
-    expect(screen.getByText(L.pod.description)).toBeInTheDocument();
+    expect(L.pod.description).toBe("");
+    expect(screen.queryByText(/khách hàng không xem được/)).not.toBeInTheDocument();
     expect(screen.getByText("Ảnh PNG")).toBeInTheDocument();
   });
 

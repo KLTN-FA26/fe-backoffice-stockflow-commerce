@@ -140,7 +140,7 @@ describe("ShipmentScreen — nút Về đơn ở đầu trang", () => {
 
   it("không có quyền đọc đơn → không có nút Về đơn", async () => {
     renderShipment(ACTORS.warehouseStaff);
-    expect(await screen.findByText(UI_LABELS.shipping.shipment.info)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "SO-1-S1" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 
@@ -148,7 +148,7 @@ describe("ShipmentScreen — nút Về đơn ở đầu trang", () => {
     renderShipment({
       permissions: [...ACTORS.warehouseStaff.permissions, ORDER_PERMISSIONS.viewPage],
     });
-    expect(await screen.findByText(UI_LABELS.shipping.shipment.info)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "SO-1-S1" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 });

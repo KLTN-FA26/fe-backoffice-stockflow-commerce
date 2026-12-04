@@ -1,55 +1,60 @@
-import { PACKAGE_STATUS_DISPLAY, PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
+import { PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
+import { CELL } from "@/components/shared/column-helpers";
+import { DataTable } from "@/components/shared/DataTable";
+import { DetailSection } from "@/components/shared/DetailSection";
+import { CollapsibleRow } from "@/components/shared/MoreToggle";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { MONO, NUM, Section } from "../primitives";
 import { FailureReasonCorrections } from "./FailureReasonCorrections";
 
+import type { ColumnDef } from "@/components/shared/DataTable";
 import type { Shipment } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.shipment;
 
-/** Kiện trong lô + lịch sử các bước (ai ghi nhận, lúc nào — docs 09 BR-02; dòng cũ do webhook ghi không có người ghi). */
+type Parcel = Shipment["packages"][number];
+
+/**
+ * Cột bảng kiện: mã kiện + cân nặng. Không có cột "Trạng thái kiện" — kiện trong lô luôn cùng một trạng thái ("Đã kiểm") dù
+ * lô đã giao hay chưa, trạng thái của lô đã nằm ở đầu trang.
+ */
+const PARCEL_COLUMNS: ColumnDef<Parcel>[] = [
+  {
+    key: "labelCode",
+    header: L.parcelCode,
+    cell: (parcel) => <span className={CELL.number}>{parcel.labelCode}</span>,
+  },
+  {
+    key: "weight",
+    header: UI_LABELS.shipping.load.parcelWeight,
+    align: "right",
+    cell: (parcel) => (
+      <span className={CELL.number}>
+        {parcel.weightKg == null ? "—" : formatNumber(parcel.weightKg)}
+      </span>
+    ),
+  },
+];
+
+/**
+ * Kiện trong lô hiện thẳng (bảng đặt thẳng, không viền ngoài — backoffice-erp-ui mục 14), lịch sử các bước là một dòng
+ * thu gọn "Lịch sử (n) ▸" dưới bảng, đóng mặc định (mục 15; ai ghi nhận, lúc nào — docs 09 BR-02; dòng cũ do webhook ghi
+ * không có người ghi).
+ */
 export function ShipmentDetails({ data }: { data: Shipment }) {
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <Section title={`${L.packages} (${data.packages.length})`}>
-        <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
-          <table className="w-full text-[0.8125rem]">
-            <caption className="sr-only">{L.packages}</caption>
-            <thead className="bg-bg-subtle text-ink-secondary">
-              <tr>
-                <th scope="col" className="px-3 py-2 text-left font-medium">
-                  {L.parcelCode}
-                </th>
-                <th scope="col" className="px-3 py-2 text-left font-medium">
-                  {L.parcelStatus}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  {UI_LABELS.shipping.load.parcelWeight}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.packages.map((parcel) => (
-                <tr key={parcel.packageId} className="border-border-default border-t">
-                  <td className={`text-ink-primary px-3 py-2 font-medium ${MONO}`}>
-                    {parcel.labelCode}
-                  </td>
-                  <td className="px-3 py-2">
-                    <StatusDot domain="shipment" status={PACKAGE_STATUS_DISPLAY[parcel.status]} />
-                  </td>
-                  <td className={`text-ink-primary px-3 py-2 ${NUM}`}>
-                    {parcel.weightKg == null ? "—" : formatNumber(parcel.weightKg)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-      <Section title={L.timeline}>
+    <div className="space-y-5">
+      <DetailSection bare title={`${L.packages} (${data.packages.length})`}>
+        <DataTable
+          columns={PARCEL_COLUMNS}
+          data={data.packages}
+          rowKey={(parcel) => parcel.packageId}
+          caption={L.packages}
+        />
+      </DetailSection>
+      <CollapsibleRow title={L.historyRow(data.timeline.length)}>
         {data.timeline.length === 0 ? (
           <p className="text-ink-tertiary text-[0.8125rem]">{L.timelineEmpty}</p>
         ) : (
@@ -73,7 +78,7 @@ export function ShipmentDetails({ data }: { data: Shipment }) {
             ))}
           </ol>
         )}
-      </Section>
+      </CollapsibleRow>
       <FailureReasonCorrections corrections={data.reasonCorrections} />
     </div>
   );
