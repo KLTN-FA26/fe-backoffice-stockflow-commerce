@@ -238,6 +238,9 @@ describe("Thẻ mã vận đơn — chỉ đọc (NC-2)", () => {
     const card = waybillSection();
     expect(card.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
     expect(card.getByText(W.hint)).toBeInTheDocument();
+    // NC-2b: QR + mã vạch Code 128 của mã vận đơn
+    expect(card.getByRole("img", { name: /QR.*SFC-HAN-261021-001-1/ })).toBeInTheDocument();
+    expect(card.getByRole("img", { name: /Mã vạch.*SFC-HAN-261021-001-1/ })).toBeInTheDocument();
     expect(card.queryByRole("button")).not.toBeInTheDocument();
     expect(card.getByRole("link", { name: W.importLink })).toHaveAttribute(
       "href",

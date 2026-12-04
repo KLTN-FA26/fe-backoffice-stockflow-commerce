@@ -47,9 +47,9 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     // Mã vận đơn (BR-23) nằm trên biên bản để hai bên đối chiếu khi ký
     const waybill = screen.getByText(UI_LABELS.shipping.ftl.manifest.waybill).parentElement;
     expect(waybill).toHaveTextContent("SFC-HAN-261021-001-1");
-    expect(
-      within(waybill as HTMLElement).getByRole("img", { name: /SFC-HAN-261021-001-1/ }),
-    ).toBeInTheDocument();
+    const codes = within(waybill as HTMLElement);
+    expect(codes.getByRole("img", { name: /QR.*SFC-HAN-261021-001-1/ })).toBeInTheDocument();
+    expect(codes.getByRole("img", { name: /Mã vạch.*SFC-HAN-261021-001-1/ })).toBeInTheDocument();
     expect(screen.getByText("PKG-SO-1-1")).toBeInTheDocument();
     expect(screen.getByText(`${M.totalPackages}`)).toBeInTheDocument();
     expect(screen.getByText(M.warehouseSign)).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     const waybill = screen.getByText(UI_LABELS.shipping.ftl.manifest.waybill).parentElement;
     expect(waybill).toHaveTextContent("—");
     expect(screen.queryByText("SFC-HAN-261021-001-1")).not.toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: /QR/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QR|Mã vạch/ })).not.toBeInTheDocument();
   });
 
   it("biên bản BE không còn COD / mode: trường thừa không làm hỏng, lô và kiện vẫn in ra", async () => {

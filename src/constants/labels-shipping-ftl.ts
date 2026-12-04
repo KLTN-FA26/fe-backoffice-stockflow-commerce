@@ -194,6 +194,7 @@ export const SHIPPING_FTL_LABELS = {
     perVehicleNote: "Biên bản của riêng xe này — chỉ gồm kiện kế hoạch xếp lên xe.",
     waybill: "Mã vận đơn",
     waybillCode: "Mã QR của mã vận đơn",
+    waybillBarcode: "Mã vạch của mã vận đơn",
   },
   handover: {
     doneTitle: "Xe đã bàn giao",

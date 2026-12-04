@@ -14,6 +14,7 @@ import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 
 import { InfoItem } from "../primitives";
+import { WaybillCodes } from "./WaybillCodes";
 
 import type { Load } from "@/features/shipping/types";
 
@@ -54,6 +55,7 @@ export function WaybillCard({ load }: { load: Load }) {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <InfoItem label={W.number} value={load.waybillNo} mono />
           </div>
+          <WaybillCodes value={load.waybillNo} />
           <p className="text-ink-tertiary mt-2 text-xs">{W.hint}</p>
         </>
       ) : (
