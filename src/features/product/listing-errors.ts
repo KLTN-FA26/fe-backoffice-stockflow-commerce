@@ -9,6 +9,9 @@ const CODE_MESSAGE: Record<string, string> = {
   // BE ProductPublicationAdapter.publishVariant (kltn-docs 13 BR-19): quy cách cần ảnh riêng đã xuất bản.
   PRODUCT_GALLERY_REQUIRED:
     "Quy cách chưa có ảnh nào được xuất bản. Hãy tải lên và xuất bản ít nhất một ảnh của quy cách này rồi đánh dấu lên sàn.",
+  // BE ProductVariantService.publishVariant (13 BR-19, chốt lại 2026-12-04): sản phẩm lên sàn trước.
+  PRODUCT_NOT_PUBLISHED:
+    "Sản phẩm chưa xuất bản. Hãy xuất bản sản phẩm trước rồi mới đánh dấu quy cách lên sàn.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   VALIDATION_FAILED: "Dữ liệu chưa hợp lệ: kiểm tra đường dẫn hoặc mô tả SEO.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",

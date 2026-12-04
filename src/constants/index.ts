@@ -754,3 +754,19 @@ export {
   ADDRESS_SUGGESTION_MIN_CHARS,
 } from "./labels-address-suggestion";
 export type { AddressGeoSource } from "./labels-address-suggestion";
+export {
+  BIN_PACKING_API,
+  BIN_PACKING_KINDS,
+  BIN_PACKING_LABELS,
+  BIN_PACKING_LEFT_REASONS,
+  BIN_PACKING_LIMITS,
+  BIN_PACKING_QUERY_KEYS,
+  BIN_PACKING_REFUSALS,
+  BIN_VIEW_KINDS,
+} from "./bin-packing";
+export type {
+  BinPackingKind,
+  BinPackingLeftReason,
+  BinPackingRefusal,
+  BinViewKind,
+} from "./bin-packing";
