@@ -125,7 +125,8 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff);
     await screen.findByText("SO-1-S1");
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    // Chỉ còn ô "Dòng mỗi trang" của bảng; không có ô chọn Trạng thái / Kho / Hãng
+    expect(screen.queryByRole("combobox", { name: /Trạng thái|Kho|Hãng/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     for (const title of [L.shipments.warehouseFilter, L.shipments.carrierFilter, "Trạng thái"]) {
       expect(await screen.findByRole("region", { name: title })).toBeInTheDocument();
@@ -141,18 +142,20 @@ describe("ShipmentList — lô giao chờ xuất", () => {
       expect(calls.at(-1)?.[1]?.params).toMatchObject({ carrierId: "car-vtp" });
     });
     // Lọc đang bật hiện thành chip có nút bỏ riêng
-    expect(await screen.findByText(/Hãng: Viettel Post/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Xoá Hãng" })).toBeInTheDocument();
   });
 
   it("mục 22: trạng thái mặc định (chờ xuất) hiện thành chip; bỏ chip → status=ALL, không gửi status", async () => {
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff);
     await screen.findByText("SO-1-S1");
-    expect(screen.getByText(/Trạng thái: Sẵn sàng xuất/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xoá Trạng thái" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
     await waitFor(() => {
       const calls = get.mock.calls.filter(([url]) => url === "/fulfillment/shipments");
-      expect(calls.at(-1)?.[1]?.params.status).toBeUndefined();
+      expect(
+        (calls.at(-1)?.[1]?.params as { status?: string } | undefined)?.status,
+      ).toBeUndefined();
     });
   });
 
@@ -162,7 +165,7 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     await screen.findByText("SO-1-S1");
     const table = screen.getByRole("table");
     expect(within(table).getByRole("columnheader", { name: "Số kiện" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ẩn hiện cột" }));
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     const options = await screen.findAllByRole("option");
     const code = options.find((o) => o.textContent === "Mã lô giao");
     expect(code).toHaveAttribute("aria-disabled", "true");

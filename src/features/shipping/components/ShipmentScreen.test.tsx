@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ORDER_PERMISSIONS,
   SHIPPING_DELIVERY_TIME_MESSAGES as DT,
   SHIPPING_ERROR_MESSAGES as ERR,
   UI_LABELS,
@@ -71,7 +72,8 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
     );
     expect(screen.getByRole("link", { name: "LOAD-1" })).toHaveAttribute("href", "/admin/loads/L1");
     expect(screen.getByText("PKG-SO-1-1")).toBeInTheDocument();
-    expect(screen.getByText(/Packer/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: L.historyRow(1) }));
+    expect(await screen.findByText(/Packer/)).toBeInTheDocument();
     expect(screen.queryByText(/mã vận đơn: /i)).not.toBeInTheDocument();
   });
 
@@ -85,7 +87,7 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
       const { put } = renderShipment(actor, shipment({ carrierId: "car-ghn", carrierName: "GHN" }));
       await screen.findByRole("heading", { name: "SO-1-S1" });
       expect(screen.getByText("GHN")).toBeInTheDocument();
-      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox", { name: /hãng/i })).not.toBeInTheDocument();
       expect(put).not.toHaveBeenCalled();
     },
   );
@@ -622,7 +624,16 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
   });
 
   it("mục 29 + 31: nút chính 'Ghi nhận đã giao ▾' (trong ▾: giao thất bại, Tải PDF biên bản); 'Về đơn' là nút phụ", async () => {
-    renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
+    renderShipment(
+      {
+        permissions: [
+          ...ACTORS.orderCoordinator.permissions,
+          ORDER_PERMISSIONS.viewPage,
+          ORDER_PERMISSIONS.read,
+        ],
+      },
+      shipment({ status: "HANDED_OVER" }),
+    );
     const user = userEvent.setup();
     const actions = await visibleActions(user);
     expect(actions).toEqual([
