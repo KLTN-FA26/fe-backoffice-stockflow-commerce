@@ -348,14 +348,15 @@ describe("Màn quyết định", () => {
     });
     renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
     const user = userEvent.setup();
-    // Bản mới nhất mỗi loại: 3 file, mỗi loại một lần
+    // Bản mới nhất mỗi loại, trừ ảnh xem trước (đã hiện ở khối "Xem trước"): file in và mô tả thiết kế
     const current = within(await currentFiles());
-    expect(current.getAllByRole("listitem")).toHaveLength(3);
+    expect(current.getAllByRole("listitem")).toHaveLength(2);
     expect(current.getByText("print_ready.pdf")).toBeInTheDocument();
-    // Lần gửi trước tách riêng ngay dưới (không thu gọn — B15), có số lượng
+    expect(current.queryByText("customer_preview.png")).not.toBeInTheDocument();
+    // Lần gửi trước tách riêng ngay dưới (không thu gọn — B15), có số lượng, cũng không kèm ảnh xem trước
     const previous = within(await filesPanel()).getByRole("heading", { name: /Các lần gửi trước/ });
-    expect(previous).toHaveTextContent("Các lần gửi trước 2");
-    expect(within(await filesPanel()).getAllByRole("list")[1]?.children).toHaveLength(2);
+    expect(previous).toHaveTextContent("Các lần gửi trước 1");
+    expect(within(await filesPanel()).getAllByRole("list")[1]?.children).toHaveLength(1);
     const preflightCalls = () =>
       api.get.mock.calls.filter((c) => String(c[0]).endsWith("/preflight"));
     expect(preflightCalls()).toHaveLength(0);
