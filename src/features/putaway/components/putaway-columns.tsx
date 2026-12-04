@@ -10,8 +10,6 @@ import { isPutawayTaskClosed } from "@/features/putaway/lifecycle";
 import { CELL, EmptyCell, statusCell } from "@/components/shared/column-helpers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
-import { putawayOriginColumns } from "./putaway-origin-cells";
-
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PutawayTask } from "@/features/putaway/types";
 import type { PutawayColumn } from "./usePutawayColumns";
@@ -106,7 +104,6 @@ export function putawayColumns(
       header: col.source,
       cell: (row) => <SourceCell row={row} />,
     },
-    ...putawayOriginColumns(),
     [C.STATUS]: statusCell(C.STATUS, col.status, (row) => row.status, "putaway"),
     [C.ACTION]: {
       key: C.ACTION,

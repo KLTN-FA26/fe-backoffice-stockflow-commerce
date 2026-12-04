@@ -221,11 +221,7 @@ export const PUTAWAY_COLUMNS = {
   ACTION: "action",
   LOT: "lot",
   LPN: "lpn",
-  // WF-05 (docs 05 §4.4): thùng gỡ cách ly — đơn, shipment, phiếu nhập hàng hoàn mà thùng đã hoàn về
-  ORDER: "order",
   QUANTITY: "quantity",
-  RETURN_RECEIPT: "returnReceipt",
-  SHIPMENT: "shipment",
   SKU: "sku",
   SOURCE: "source",
   SOURCE_LOCATION: "sourceLocation",
