@@ -4,7 +4,8 @@ import { DESIGN_QUOTE_REQUEST_LABELS as COPY } from "@/constants";
 import { QUOTE_REQUEST_ADDRESS_LABELS } from "@/constants/labels-quote-project";
 import { REQUEST_PROFILE_LABELS as L } from "@/constants/labels-request-profile";
 
-import { formatDate, formatDateTime } from "@/lib/format/date";
+import { formatDateTime } from "@/lib/format/date";
+import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
@@ -53,7 +54,7 @@ export function RequestProfile({ request }: { request: ProjectQuoteRequest }) {
       </ProfileFact>
       <ProfileFact label={C.delivery}>
         <span className="tabular-nums">
-          {request.desiredDeliveryDate ? formatDate(request.desiredDeliveryDate) : "—"}
+          {formatDesiredDelivery(request.desiredDeliveryDates, request.desiredDeliveryDate) ?? "—"}
         </span>
       </ProfileFact>
       <ProfileFact label={QUOTE_REQUEST_ADDRESS_LABELS.address} span={2}>

@@ -84,12 +84,20 @@ describe("Quote form — round 5", () => {
     // One valid SKU: chosen already, shown as plain text (R6).
     await screen.findByText("Ly 12oz xanh");
     const table = screen.getByRole("table", { name: "Các dòng báo giá" });
-    expect(within(table).getByRole("columnheader", { name: "Thùng" })).toBeVisible();
-    expect(within(table).getByRole("columnheader", { name: "Giá / thùng (đ)" })).toBeVisible();
+    // Kế hoạch 2 bước 5: required columns carry "*" (hidden from screen readers, which hear "(bắt buộc)").
+    expect(within(table).getByRole("columnheader", { name: "Thùng (bắt buộc)" })).toBeVisible();
+    expect(
+      within(table).getByRole("columnheader", { name: "Giá / thùng (đ) (bắt buộc)" }),
+    ).toBeVisible();
+    // An SKU chosen with no cartons / price yet: a short reminder under each, nothing locked.
+    expect(screen.getByText("Thiếu số thùng")).toBeInTheDocument();
+    expect(screen.getByText("Thiếu giá")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
     // F6: the reference at 20 cartons is the 20-carton tier, 1.250 ₫ a unit.
     await userEvent.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.250.000");
+    expect(screen.queryByText("Thiếu số thùng")).toBeNull();
+    expect(screen.queryByText("Thiếu giá")).toBeNull();
   });
 
   it("BO-UX-16: with units per carton and tax rate on the customer SKU, the total is previewed before saving", async () => {
@@ -178,5 +186,45 @@ describe("Quote form — round 5", () => {
     const alert = await screen.findByText(message);
     expect(alert.closest('[role="alert"]')).not.toBeNull();
     await waitFor(() => expect(alert.closest("[tabindex]")).toHaveFocus());
+  });
+});
+
+describe("kế hoạch 2 bước 5 — lưu bị chặn đưa con trỏ tới ô thiếu đầu tiên", () => {
+  it("dòng còn trống số thùng: 'Lưu nháp' → con trỏ ở ô số thùng dòng 1", async () => {
+    renderCreate({ unitsPerCarton: 1000 });
+    await screen.findByText("Ly 12oz xanh");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    const cartons = screen.getByRole("textbox", { name: "Số thùng dòng 1" });
+    await waitFor(() => expect(cartons).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("aria-invalid", "true"));
+  });
+
+  it("con trỏ ở ô lỗi ĐẦU TIÊN theo màn hình, không bị RHF kéo xuống ô đăng ký trước", async () => {
+    renderCreate({ unitsPerCarton: 1000 });
+    await screen.findByText("Ly 12oz xanh");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Số thùng dòng 1" })).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      ),
+    );
+    // Sau cả nhịp focus của RHF (setTimeout) con trỏ vẫn ở ô lỗi đầu tiên.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const first = document.querySelector('[aria-invalid="true"]');
+    expect(document.activeElement).toBe(first);
+  });
+});
+
+describe("kế hoạch 2 — thứ bậc thị giác của form báo giá", () => {
+  it("các phần đánh số, kèm 'Còn thiếu n' theo cùng điều kiện với dấu *", async () => {
+    renderCreate({ unitsPerCarton: 1000 });
+    await screen.findByText("Ly 12oz xanh");
+    const lines = screen.getByRole("region", { name: "Dòng hàng" }).querySelector("header");
+    // One line, its SKU chosen: cartons and price missing.
+    expect(lines).toHaveTextContent("Còn thiếu 2");
+    await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
+    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1250000");
+    await waitFor(() => expect(lines).toHaveTextContent("Xong"));
   });
 });

@@ -9,7 +9,7 @@ export const FINAL_ROUND_LABELS = {
   sampleAnswered: (code: string) => `Khách đã trả lời mẫu in ${code}`,
   releaseKinds: "Gồm cả giao lại: chuyến riêng hoặc cùng đợt kế",
   mergeAsks: "Xem yêu cầu gộp",
-  supplementPreparing: "Đang soạn báo giá bổ sung — khách chưa ký được cho tới khi gửi",
+  supplementPreparing: "Khách chưa ký được",
   creditSupplement: (number: string) =>
     `Đơn đang có báo giá bổ sung ${number} — chờ khách quyết định`,
   /** `number` absent: BE hides a quote number the customer was never sent (chat card `merge.quoteNumber`). */

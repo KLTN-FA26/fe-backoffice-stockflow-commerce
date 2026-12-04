@@ -155,6 +155,14 @@ export const salesContractDtoSchema = z.object({
    * CT2: staff view of a DRAFT only — present when the planned count differs from the rows of the schedule; null for the
    * customer, a non-DRAFT, equal counts or no plan. A warning, never a refusal (QUYET-DINH C1).
    */
+  /**
+   * Kế hoạch 2 §C (chốt 04/12): các ngày khách gợi ý khi xin báo giá (từ yêu cầu, qua báo giá và đơn) — form hợp đồng gợi ý
+   * ngày "giao chậm nhất" cho từng đợt (đợt i lấy ngày i). Thiếu = khách không gợi ý.
+   */
+  suggestedDeliveryDates: z
+    .array(z.string())
+    .nullish()
+    .transform((value) => value ?? []),
   scheduleWarning: omittedOrNull(
     z.object({ plannedDeliveryBatches: z.number().int(), scheduledBatches: z.number().int() }),
   ),

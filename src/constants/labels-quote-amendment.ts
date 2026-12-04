@@ -131,11 +131,9 @@ export const QUOTE_SUPPLEMENT_LABELS = {
 
 /** Hợp đồng của đơn có báo giá bổ sung đang mở, hoặc lệch với đơn sau bổ sung. */
 export const CONTRACT_AMENDMENT_LABELS = {
-  supplementOpen: (number: string) =>
-    `Đang có báo giá bổ sung ${number} — chưa gửi / ký được hợp đồng. Khách trả lời, hoặc Sale huỷ báo giá bổ sung, trước.`,
+  supplementOpen: (number: string) => `Báo giá bổ sung ${number} đang mở`,
   openSupplement: "Mở báo giá bổ sung",
-  stale: (reasons: string) =>
-    `Hợp đồng lệch với đơn sau bổ sung: ${reasons} — sửa lịch giao và đợt thanh toán rồi gửi lại.`,
+  stale: (reasons: string) => `Lệch đơn: ${reasons}`,
   mismatches: {
     UNSCHEDULED_LINES: "lịch giao chưa khớp số thùng của đơn",
     PLAN_TOTAL_MISMATCH: "tổng các đợt thanh toán khác tổng đơn",

@@ -92,7 +92,7 @@ describe("buildWindowChangeSchema (BR-28)", () => {
     ).toEqual([L.evidenceInvalid]);
   });
 
-  it("đợt bị phạm thứ tự → báo đúng số đợt, kèm gợi ý dời các đợt sau", () => {
+  it("đợt bị phạm thứ tự → báo đúng số đợt, một câu ngắn", () => {
     const ordered = buildWindowChangeSchema({
       today: "2026-11-12",
       orderViolation: (start) => (start > "2026-11-30" ? 2 : null),
@@ -100,7 +100,7 @@ describe("buildWindowChangeSchema (BR-28)", () => {
     expect(messagesOf({ windowStart: "2026-12-01", windowEnd: "2026-12-02" }, ordered)).toEqual([
       L.orderViolation(2),
     ]);
-    expect(L.orderViolation(2)).toMatch(/dời cả các đợt sau/);
+    expect(L.orderViolation(2)).toBe("Đợt 2 có hạn sớm hơn đợt trước.");
     expect(messagesOf({}, ordered)).toEqual([]);
   });
 });

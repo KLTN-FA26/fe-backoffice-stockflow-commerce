@@ -69,16 +69,16 @@ describe("Lãi / lỗ vận chuyển của đơn (B7)", () => {
   it("thu khách so với ngân sách xe lúc gửi, có % dự phòng, phí theo khoảng cách và từng đợt", async () => {
     renderCard(() => MARGIN);
     const card = await screen.findByRole("region", { name: "Lãi / lỗ vận chuyển" });
-    expect(within(card).getByText(/So với ngân sách xe lúc gửi báo giá \(bản 2\)/)).toBeVisible();
+    expect(within(card).getByText(/Theo báo giá bản 2/)).toBeVisible();
     expect(within(card).getByText("Phí vận chuyển thu khách").nextSibling).toHaveTextContent(
       "3.200.000",
     );
-    expect(
-      within(card).getByText("Ngân sách xe (ước tính + dự phòng 10%)").nextSibling,
-    ).toHaveTextContent("3.190.000");
+    expect(within(card).getByText("Ngân sách xe (+10%)").nextSibling).toHaveTextContent(
+      "3.190.000",
+    );
     // Vòng kiểm 3 (M3): BE `margin` = thu − ngân sách xe → gọi đúng tên; "thu − chi phí xe ước tính" là số riêng
     expect(
-      within(card).getByText("Chênh lệch so với ngân sách xe", { selector: "dt" }).nextSibling,
+      within(card).getByText("Chênh lệch ngân sách", { selector: "dt" }).nextSibling,
     ).toHaveTextContent(/10\.000\s₫ \(0,31%\)/);
     expect(
       within(card).getByText("Thu − chi phí xe ước tính", { selector: "dt" }).nextSibling,
@@ -107,11 +107,7 @@ describe("Lãi / lỗ vận chuyển của đơn (B7)", () => {
     renderCard(() => {
       throw apiError(409, "CUSTOMER_OWNED_BY_OTHER_SALES");
     });
-    expect(
-      await screen.findByText(
-        "Khách này do Sale khác phụ trách — không xem được lãi / lỗ vận chuyển.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("Khách của Sale khác")).toBeVisible();
   });
 
   it("không có mã: không gọi, không hiện gì", () => {

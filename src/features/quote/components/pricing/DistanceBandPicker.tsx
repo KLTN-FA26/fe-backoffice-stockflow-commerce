@@ -32,9 +32,9 @@ export function DistanceBandPicker({
   onChoose: (code: string) => void;
 }) {
   return (
-    <FormField id={ID} label={D.bandPicker} hint={D.bandPickerHint}>
+    <FormField id={ID} label={D.bandPicker}>
       <FormSelect value={value ?? ""} onValueChange={onChoose} disabled={disabled}>
-        <SelectTrigger id={ID} aria-describedby={`${ID}-hint`} className={FORM_SELECT_CLASS}>
+        <SelectTrigger id={ID} className={FORM_SELECT_CLASS}>
           <SelectValue placeholder={D.bandPicker} />
         </SelectTrigger>
         <TitledSelectContent title={D.bandPicker}>

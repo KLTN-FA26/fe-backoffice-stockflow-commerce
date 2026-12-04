@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { QuoteDeliveryPlanFields } from "./QuoteDeliveryPlanFields";
 import { QuoteProjectField } from "./QuoteProjectField";
 
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 import type { ProjectsState } from "./QuoteProjectField";
@@ -33,9 +34,12 @@ export function QuoteGeneralFields({
   customerLocked,
   quote,
   projects,
+  progress,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   customerLocked: boolean;
+  /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
+  progress?: ReactNode;
   /** Dự án của khách (flow audit 2026-12-03 §2). */
   projects: ProjectsState;
   /** The saved quote: its delivery address snapshot and warehouse name show before the lists load. */
@@ -50,7 +54,7 @@ export function QuoteGeneralFields({
     ? differenceInCalendarDays(parseISO(validUntil), parseISO(today))
     : null;
   return (
-    <DetailPanel title={QUOTE_FORM_LABELS.sections.customer}>
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.customer} step={1} progress={progress}>
       <div className="grid gap-x-6 gap-y-4 md:grid-cols-3">
         <Controller
           control={control}
@@ -79,7 +83,9 @@ export function QuoteGeneralFields({
           hint={
             daysLeft !== null && daysLeft > 0
               ? QUOTE_FORM_LABELS.validity.daysLeft(daysLeft)
-              : undefined
+              : !validUntil
+                ? QUOTE_FORM_LABELS.missing.field
+                : undefined
           }
         >
           <Controller
@@ -130,10 +136,17 @@ export function QuoteGeneralFields({
 }
 
 /** Mục "Điều khoản" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. */
-export function QuoteTermsField({ form }: { form: UseFormReturn<QuoteFormValues> }) {
+/** `step`: số thứ tự phần — phần phí vận chuyển (3) chỉ hiện khi đã chọn khách, nên Điều khoản là 3 hoặc 4. */
+export function QuoteTermsField({
+  form,
+  step,
+}: {
+  form: UseFormReturn<QuoteFormValues>;
+  step: number;
+}) {
   const error = form.formState.errors.terms?.message;
   return (
-    <DetailPanel title={QUOTE_FORM_LABELS.sections.terms}>
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.terms} step={step}>
       <FormField id="quote-terms" label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`} error={error}>
         <Textarea
           {...form.register("terms")}

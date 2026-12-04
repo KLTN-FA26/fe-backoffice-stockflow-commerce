@@ -47,7 +47,7 @@ export const quoteLineInputSchema = z
   .object({
     /** SKU riêng của khách (14 BR-04): chỉ chọn từ danh sách, không gõ tự do. */
     sku: z.string().trim().min(1, "Chọn SKU riêng của khách"),
-    cartons: positiveInt("Số thùng là số nguyên ≥ 1").refine(
+    cartons: positiveInt(QUOTE_FORM_LABELS.missing.cartonsMin).refine(
       (v) => Number(v) <= 1_000_000,
       "Tối đa 1.000.000 thùng",
     ),

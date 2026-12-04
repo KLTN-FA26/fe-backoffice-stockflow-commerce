@@ -7,6 +7,7 @@
 import { z } from "zod";
 
 import { CONTRACT_MILESTONES } from "@/constants";
+import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { RETURN_LIMITS } from "@/constants/returns";
 
 import { contractTermsFormShape } from "./sales-contract-esign-schemas";
@@ -77,12 +78,12 @@ export const contractFormSchema = z
           path: [...path, "windowEnd"],
           message: "Đến ngày không trước từ ngày",
         });
-      // Đợt sau bắt đầu không sớm hơn đợt trước.
+      // Đợt sau không có hạn sớm hơn đợt trước (14 BR-23). Lỗi gắn vào ô "Giao chậm nhất" (`windowEnd`, kế hoạch 2 §B).
       if (batch.windowStart && previousStart && batch.windowStart < previousStart)
         ctx.addIssue({
           code: "custom",
-          path: [...path, "windowStart"],
-          message: "Đợt sau không bắt đầu sớm hơn đợt trước",
+          path: [...path, "windowEnd"],
+          message: CONTRACT_DRAFTING_LABELS.deadline.laterThanPrevious,
         });
       if (batch.windowStart) previousStart = batch.windowStart;
       batch.lines.forEach((line, j) => {

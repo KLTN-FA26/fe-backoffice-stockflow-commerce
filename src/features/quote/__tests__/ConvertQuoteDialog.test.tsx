@@ -67,7 +67,7 @@ describe("Tạo đơn — báo giá có địa chỉ giao (VC-8)", () => {
     expect(
       within(dialog).getByText(/Kho A, 0900000000, 12 Nguyễn Huệ, Phường Bến Nghé/),
     ).toBeVisible();
-    expect(within(dialog).getByText(/Khách đã chấp nhận địa chỉ này trên báo giá/)).toBeVisible();
+    expect(within(dialog).getByText("Theo báo giá đã chấp nhận")).toBeVisible();
     expect(within(dialog).queryByRole("combobox", { name: "Địa chỉ giao hàng" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn" }));
     await waitFor(() =>
@@ -97,7 +97,7 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
       address("b1", "BILLING", "1 Hàng Bài", false),
     ]);
     const dialog = await openDialog();
-    expect(within(dialog).getByText(/Báo giá này chưa có địa chỉ giao/)).toBeVisible();
+    expect(within(dialog).getByText("Chọn địa chỉ giao cho đơn.")).toBeVisible();
     const submit = within(dialog).getByRole("button", { name: "Tạo đơn" });
     expect(submit).toBeDisabled();
     const select = await within(dialog).findByRole("combobox", { name: /^Địa chỉ giao hàng/ });
@@ -123,9 +123,7 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
   it("khách chưa có địa chỉ giao nào → nói rõ, không tạo đơn được", async () => {
     renderConvert(QUOTE_ACCEPTED, [address("b1", "BILLING", "1 Hàng Bài", true)]);
     const dialog = await openDialog();
-    expect(
-      await within(dialog).findByText(/Khách chưa có địa chỉ giao trong sổ địa chỉ/),
-    ).toBeVisible();
+    expect(await within(dialog).findByText("Khách chưa có địa chỉ giao.")).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Tạo đơn" })).toBeDisabled();
   });
 

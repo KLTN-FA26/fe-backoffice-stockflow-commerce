@@ -6,6 +6,8 @@
  * UI-only — Backend phải re-check (quyền sales-contracts CREATE / UPDATE / APPROVE).
  */
 
+import { CONTRACT_SCHEDULE_LABELS } from "@/constants/labels-contract-schedule";
+
 import { DEFAULT_ON_SIGNING_DUE_DAYS } from "./sales-contract-form";
 
 import type { ContractFormValues } from "./sales-contract-form";
@@ -69,18 +71,16 @@ export function dueRuleText(entry: {
     entry.deliveryBatchSeq === "" || entry.deliveryBatchSeq == null
       ? null
       : Number(entry.deliveryBatchSeq);
-  const delivery = batch ? `ngày giao đợt ${batch}` : "ngày giao";
+  const labels = CONTRACT_SCHEDULE_LABELS.due;
   switch (entry.milestone) {
     case "ON_SIGNING":
-      return `Hạn = ngày ký + ${days ?? DEFAULT_ON_SIGNING_DUE_DAYS} ngày`;
+      return labels.signing(days ?? DEFAULT_ON_SIGNING_DUE_DAYS);
     case "BEFORE_DELIVERY":
-      return batch ? `Hạn = trước khi xuất hàng đợt ${batch}` : "Hạn = trước khi xuất hàng";
+      return labels.beforeDelivery(batch);
     case "AFTER_DELIVERY":
-      return days != null
-        ? `Hạn = ${delivery} + ${days} ngày`
-        : `Hạn = ${delivery} + hạn tín dụng của khách`;
+      return labels.afterDelivery(batch, days);
     default:
-      return days != null ? `Hạn = mốc + ${days} ngày` : "";
+      return days != null ? labels.milestone(days) : "";
   }
 }
 
@@ -118,9 +118,12 @@ export function creditWarningText(
   format: (amount: number) => string,
 ): string {
   // 15 BR-11 (BE PR #486): gửi lúc này không tới khách ngay mà phải chờ Kế toán duyệt tín dụng trước.
-  if (warning.outcome === "OVERDUE")
-    return "Khách đang có khoản quá hạn. Bấm gửi thì hợp đồng phải chờ Kế toán duyệt tín dụng rồi mới tới khách.";
-  return `Phần trả sau giao (${format(warning.afterDelivery ?? 0)}) cộng dư nợ hiện tại (${format(warning.exposure ?? 0)}) vượt hạn mức (${format(warning.creditLimit ?? 0)}). Bấm gửi thì hợp đồng phải chờ Kế toán duyệt tín dụng rồi mới tới khách.`;
+  if (warning.outcome === "OVERDUE") return "Khách quá hạn · chờ Kế toán duyệt";
+  return CONTRACT_SCHEDULE_LABELS.credit.detail(
+    format(warning.afterDelivery ?? 0),
+    format(warning.exposure ?? 0),
+    format(warning.creditLimit ?? 0),
+  );
 }
 
 /** Vì sao hợp đồng phải chờ Kế toán (BE `checkOutcome`, số liệu tại lúc gửi duyệt). */

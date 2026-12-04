@@ -152,9 +152,9 @@ describe("Nháp bị chặn — Sale chỉ thấy điều mình phải bổ sung
     );
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Cần bổ sung hồ sơ pháp lý của khách")).toBeInTheDocument();
-    expect(screen.getByText(/thiếu tên, mã số thuế hoặc địa chỉ/)).toBeInTheDocument();
-    expect(screen.getByText(/chưa có e-mail nhận hoá đơn/)).toBeInTheDocument();
-    expect(screen.queryByText(/chưa chốt thuế suất/)).toBeNull();
+    expect(screen.getByText(/Thiếu tên \/ MST \/ địa chỉ/)).toBeInTheDocument();
+    expect(screen.getByText(/Thiếu e-mail bên mua/)).toBeInTheDocument();
+    expect(screen.queryByText(/Thuế suất chưa chốt/)).toBeNull();
     const link = screen.getByRole("link", { name: "Mở hồ sơ pháp lý của khách" });
     expect(link.getAttribute("href")).toContain("/admin/customers/cust-9?legalProfile=edit");
     expect(link.getAttribute("href")).toContain(
@@ -165,7 +165,7 @@ describe("Nháp bị chặn — Sale chỉ thấy điều mình phải bổ sung
   it("Kế toán: mọi cảnh báo như cũ, không có khối 'cần bổ sung'", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: detailRoutes(blocked) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    expect(await screen.findByText(/chưa chốt thuế suất/)).toBeInTheDocument();
+    expect(await screen.findByText(/Thuế suất chưa chốt/)).toBeInTheDocument();
     expect(screen.queryByText("Cần bổ sung hồ sơ pháp lý của khách")).toBeNull();
   });
 });

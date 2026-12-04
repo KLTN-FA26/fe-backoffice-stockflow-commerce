@@ -50,6 +50,28 @@ export async function withAmendmentMoneyFor<T extends { amendments: object[] }>(
     }),
   };
 }
+/**
+ * BE `SalesContract.contentMismatches`: what of the schedule and the plan no longer fits the order. UNSCHEDULED_LINES — a
+ * line whose cartons over the batches are not its own, a batch line of a line gone, or an empty batch;
+ * PLAN_TOTAL_MISMATCH — the installments do not add up to the order's total with tax.
+ */
+export function contractMismatchesOf(contract: MockContract, order: Wf02Order): string[] {
+  const mismatches: string[] = [];
+  const scheduled = new Map<string, number>();
+  for (const batch of contract.schedule)
+    for (const line of batch.lines)
+      scheduled.set(line.orderLineId, (scheduled.get(line.orderLineId) ?? 0) + line.cartons);
+  if (
+    contract.schedule.some((batch) => batch.lines.length === 0) ||
+    order.lines.some((l) => scheduled.get(l.lineId) !== l.cartons) ||
+    [...scheduled.keys()].some((id) => !order.lines.some((l) => l.lineId === id))
+  )
+    mismatches.push("UNSCHEDULED_LINES");
+  if (contract.plan.reduce((sum, p) => sum + p.amount, 0) !== orderTotal(order))
+    mismatches.push("PLAN_TOTAL_MISMATCH");
+  return mismatches;
+}
+
 export function mockContractSupplements(contract: MockContract, order: Wf02Order) {
   // BE `SalesContracts.OpenSupplement(quoteId, quoteNumber, visibleToCustomer)`: no status on the contract's view.
   const open = mockOrderSupplements(order).openSupplement;
@@ -60,20 +82,7 @@ export function mockContractSupplements(contract: MockContract, order: Wf02Order
         visibleToCustomer: open.visibleToCustomer,
       }
     : null;
-  const mismatches: string[] = [];
-  if (contract.status === "DRAFT") {
-    const scheduled = new Map<string, number>();
-    for (const batch of contract.schedule)
-      for (const line of batch.lines)
-        scheduled.set(line.orderLineId, (scheduled.get(line.orderLineId) ?? 0) + line.cartons);
-    if (
-      order.lines.some((l) => scheduled.get(l.lineId) !== l.cartons) ||
-      [...scheduled.keys()].some((id) => !order.lines.some((l) => l.lineId === id))
-    )
-      mismatches.push("UNSCHEDULED_LINES");
-    if (contract.plan.reduce((sum, p) => sum + p.amount, 0) !== orderTotal(order))
-      mismatches.push("PLAN_TOTAL_MISMATCH");
-  }
+  const mismatches = contract.status === "DRAFT" ? contractMismatchesOf(contract, order) : [];
   const mergeAskPending =
     (contract.status === "DRAFT" || contract.status === "SENT") &&
     pendingMergeAskCount(order.sourceQuoteId ?? "") > 0;

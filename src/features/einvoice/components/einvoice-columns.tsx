@@ -37,28 +37,37 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = [
   {
     key: "type",
     header: C.type,
-    cell: (row) => <TypeText type={row.type} adjusted={row.adjusted} />,
+    cell: (row) => (
+      <div className="w-28 whitespace-normal">
+        <TypeText type={row.type} adjusted={row.adjusted} />
+      </div>
+    ),
   },
   {
     key: "order",
     header: C.order,
-    cell: (row) =>
-      row.orderNumber ? (
-        <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
-      ) : null,
-  },
-  {
-    key: "shipment",
-    header: C.shipment,
-    cell: (row) => <span className="font-mono text-[0.8125rem]">{row.shipmentCode ?? "—"}</span>,
+    // Lô giao nằm dưới số đơn (một cột thay hai): bảng vừa 1280 px, cột tiền không bị đẩy ra ngoài khung.
+    cell: (row) => (
+      <div className="min-w-0">
+        {row.orderNumber ? (
+          <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
+        ) : null}
+        {row.shipmentCode && (
+          <div className="text-ink-tertiary font-mono text-xs" title={C.shipment}>
+            {row.shipmentCode}
+          </div>
+        )}
+      </div>
+    ),
   },
   {
     key: "buyer",
     header: C.buyer,
     cell: (row) => (
-      <div className="min-w-0">
+      // Tên dài cắt gọn (đủ tên ở `title`): ở 1280–1440 px cột tiền và trạng thái vẫn trong khung, không phải cuộn ngang.
+      <div className="max-w-48 min-w-0" title={row.buyerName ?? undefined}>
         <div className="truncate">{row.buyerName ?? "—"}</div>
-        <div className="text-ink-tertiary font-mono text-xs">{row.buyerTaxCode ?? "Thiếu MST"}</div>
+        <div className="text-ink-tertiary font-mono text-xs">{row.buyerTaxCode ?? C.noTaxCode}</div>
       </div>
     ),
   },
@@ -86,7 +95,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = [
       ) : (
         <span className="inline-flex items-center gap-1">
           {row.overdue && (
-            <AlertTriangle aria-label="Quá hạn phát hành" className="text-dot-danger size-3.5" />
+            <AlertTriangle aria-label={C.overdue} className="text-dot-danger size-3.5" />
           )}
           <DateCell iso={row.issueDueAt} />
         </span>

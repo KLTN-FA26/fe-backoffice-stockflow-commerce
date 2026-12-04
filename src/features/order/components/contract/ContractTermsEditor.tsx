@@ -61,18 +61,16 @@ function signerWarnings(
   };
 }
 
-export function ContractTermsEditor({
+type TermsForm = UseFormReturn<ContractFormValues, unknown, ContractFormOutput>;
+
+/** Điều khoản riêng và ba điều khoản số (phạt, dung sai, bảo hành) — phần "Điều khoản" của form soạn (kế hoạch 2). */
+export function ContractTermsFields({
   form,
   standardTerms,
-  parties,
 }: {
   standardTerms?: SalesContract["standardTerms"];
-  form: UseFormReturn<ContractFormValues, unknown, ContractFormOutput>;
-  /** Hai bên của hợp đồng — người đại diện để đối chiếu người ký (F7). */
-  parties?: Pick<SalesContract, "seller" | "buyer">;
+  form: TermsForm;
 }) {
-  const signerValues = useWatch({ control: form.control, name: SIGNER_FIELDS });
-  const warnings = signerWarnings(signerValues, parties);
   const terms = useWatch({ control: form.control, name: "specialTerms" }) ?? "";
   const numeric = useWatch({ control: form.control, name: NUMERIC_FIELDS });
   const nonstandard =
@@ -86,71 +84,101 @@ export function ContractTermsEditor({
     );
   const errors = form.formState.errors;
   return (
+    <fieldset className="min-w-0 space-y-3">
+      <legend className="sr-only">{L.terms}</legend>
+      {nonstandard && <StatusBadge domain="order" status="Nonstandard" />}
+      <FormField
+        id="contract-special-terms"
+        label={L.specialTerms}
+        error={errors.specialTerms?.message}
+      >
+        <Textarea
+          {...form.register("specialTerms")}
+          {...fieldA11y("contract-special-terms", errors.specialTerms?.message)}
+          maxLength={LIMITS.specialTerms}
+          className={FORM_INPUT_CLASS}
+        />
+        <p className="text-ink-tertiary text-right text-xs tabular-nums" aria-live="polite">
+          {terms.length} / {LIMITS.specialTerms}
+        </p>
+      </FormField>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {NUMERIC_FIELDS.map((name) => (
+          <FormField
+            key={name}
+            id={`contract-${name}`}
+            label={L[name]}
+            error={errors[name]?.message}
+          >
+            <Input
+              {...form.register(name)}
+              {...fieldA11y(`contract-${name}`, errors[name]?.message)}
+              inputMode="numeric"
+              placeholder={standardTerms?.[name] != null ? String(standardTerms[name]) : undefined}
+              className={FORM_INPUT_CLASS}
+            />
+          </FormField>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Người ký hai bên (F7 / L14) — phần "Người ký" của form soạn, cuối cùng (kế hoạch 2). */
+export function ContractSignersFields({
+  form,
+  parties,
+}: {
+  form: TermsForm;
+  /** Hai bên của hợp đồng — người đại diện để đối chiếu người ký (F7). */
+  parties?: Pick<SalesContract, "seller" | "buyer">;
+}) {
+  const signerValues = useWatch({ control: form.control, name: SIGNER_FIELDS });
+  const warnings = signerWarnings(signerValues, parties);
+  const errors = form.formState.errors;
+  return (
+    <fieldset className="min-w-0 space-y-3">
+      <legend className="sr-only">{L.signers}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {SIGNER_FIELDS.map((name) => (
+          <FormField
+            key={name}
+            id={`contract-${name}`}
+            label={L[name]}
+            error={errors[name]?.message}
+            hint={
+              warnings[name] ? (
+                <span className="text-warning-ink">{warnings[name]}</span>
+              ) : undefined
+            }
+          >
+            <Input
+              {...form.register(name)}
+              {...fieldA11y(`contract-${name}`, errors[name]?.message, !!warnings[name])}
+              maxLength={name === "authorizationRef" ? LIMITS.authorization : LIMITS.signer}
+              className={FORM_INPUT_CLASS}
+            />
+          </FormField>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Cả hai phần (điều khoản rồi người ký) — dùng khi không cần chia theo thứ tự soạn. */
+export function ContractTermsEditor({
+  form,
+  standardTerms,
+  parties,
+}: {
+  standardTerms?: SalesContract["standardTerms"];
+  form: TermsForm;
+  parties?: Pick<SalesContract, "seller" | "buyer">;
+}) {
+  return (
     <>
-      <fieldset className="space-y-3">
-        <legend className="text-ink-primary text-sm font-semibold">{L.terms}</legend>
-        {nonstandard && <StatusBadge domain="order" status="Nonstandard" />}
-        <FormField
-          id="contract-special-terms"
-          label={L.specialTerms}
-          error={errors.specialTerms?.message}
-        >
-          <Textarea
-            {...form.register("specialTerms")}
-            {...fieldA11y("contract-special-terms", errors.specialTerms?.message)}
-            maxLength={LIMITS.specialTerms}
-            className={FORM_INPUT_CLASS}
-          />
-          <p className="text-ink-tertiary text-right text-xs tabular-nums" aria-live="polite">
-            {terms.length} / {LIMITS.specialTerms}
-          </p>
-        </FormField>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {NUMERIC_FIELDS.map((name) => (
-            <FormField
-              key={name}
-              id={`contract-${name}`}
-              label={L[name]}
-              error={errors[name]?.message}
-            >
-              <Input
-                {...form.register(name)}
-                {...fieldA11y(`contract-${name}`, errors[name]?.message)}
-                inputMode="numeric"
-                placeholder={
-                  standardTerms?.[name] != null ? String(standardTerms[name]) : undefined
-                }
-                className={FORM_INPUT_CLASS}
-              />
-            </FormField>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="space-y-3">
-        <legend className="text-ink-primary text-sm font-semibold">{L.signers}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {SIGNER_FIELDS.map((name) => (
-            <FormField
-              key={name}
-              id={`contract-${name}`}
-              label={L[name]}
-              error={errors[name]?.message}
-              hint={
-                warnings[name] ? (
-                  <span className="text-warning-ink">{warnings[name]}</span>
-                ) : undefined
-              }
-            >
-              <Input
-                {...form.register(name)}
-                {...fieldA11y(`contract-${name}`, errors[name]?.message, !!warnings[name])}
-                maxLength={name === "authorizationRef" ? LIMITS.authorization : LIMITS.signer}
-                className={FORM_INPUT_CLASS}
-              />
-            </FormField>
-          ))}
-        </div>
-      </fieldset>
+      <ContractTermsFields form={form} standardTerms={standardTerms} />
+      <ContractSignersFields form={form} parties={parties} />
     </>
   );
 }

@@ -73,7 +73,8 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
           </tbody>
         </table>
       </div>
-      <div className="border-border-default ml-auto max-w-sm space-y-1 border-t pt-3 text-[0.8125rem]">
+      {/* Computed totals: a tinted read-only strip, the grand total emphasised (kế hoạch 2, thứ bậc thị giác). */}
+      <div className="bg-bg-subtle border-border-default ml-auto max-w-sm space-y-1 rounded-(--r-sm) border p-3 text-[0.8125rem]">
         {invoice.totalsByRate.map((row) => (
           <div key={String(row.taxRate)} className="text-ink-secondary flex justify-between gap-4">
             <span>Thuế suất {rate(row.taxRate)}</span>
@@ -90,7 +91,7 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
           <span>Tiền thuế GTGT</span>
           {money(invoice.taxTotal)}
         </div>
-        <div className="text-ink-primary flex justify-between gap-4 font-semibold">
+        <div className="text-accent-text flex justify-between gap-4 border-t border-(--table-line) pt-1 text-base font-bold tabular-nums">
           <span>Tổng có thuế</span>
           {money(invoice.grandTotal)}
         </div>

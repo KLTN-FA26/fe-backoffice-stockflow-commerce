@@ -54,14 +54,9 @@ describe("Chi tiết phí vận chuyển theo khoảng cách trên báo giá", (
   it("INCOMPLETE: nêu SKU thiếu kích thước thùng, ai bổ sung, chặn gửi; link tới sản phẩm cho người có quyền", async () => {
     mockApi("SALES_STAFF", {}, { extra: ["product-products:VIEW_PAGE"] });
     renderScreen(<QuoteShippingFeeDetail quote={quoteWith(INCOMPLETE)} />, "SALES_STAFF");
-    expect(
-      await screen.findByText("SKU chưa có kích thước thùng: LY-A-12OZ, LY-B-16OZ."),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Chưa gửi báo giá được khi còn SKU thiếu kích thước thùng."),
-    ).toBeVisible();
+    expect(await screen.findByText("Thiếu kích thước thùng: LY-A-12OZ, LY-B-16OZ")).toBeVisible();
     const link = await screen.findByRole("link", {
-      name: "Tìm LY-A-12OZ trong danh sách sản phẩm",
+      name: "Mở LY-A-12OZ",
     });
     expect(link.getAttribute("href")).toContain("productQ=LY-A-12OZ");
     expect(screen.queryByRole("table")).toBeNull();
@@ -70,9 +65,7 @@ describe("Chi tiết phí vận chuyển theo khoảng cách trên báo giá", (
   it("INCOMPLETE, không có quyền xem sản phẩm: vẫn nêu SKU, không có link", async () => {
     mockApi("SALES_STAFF", {});
     renderScreen(<QuoteShippingFeeDetail quote={quoteWith(INCOMPLETE)} />, "SALES_STAFF");
-    expect(
-      await screen.findByText("SKU chưa có kích thước thùng: LY-A-12OZ, LY-B-16OZ."),
-    ).toBeVisible();
-    expect(screen.queryByRole("link", { name: /Tìm LY-A-12OZ/ })).toBeNull();
+    expect(await screen.findByText("Thiếu kích thước thùng: LY-A-12OZ, LY-B-16OZ")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Mở LY-A-12OZ/ })).toBeNull();
   });
 });

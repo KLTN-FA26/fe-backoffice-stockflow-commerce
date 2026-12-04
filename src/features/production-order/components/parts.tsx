@@ -2,6 +2,7 @@
 
 import { PRODUCTION_ORDER_STATUS_DISPLAY, PRODUCTION_ORDER_STATUS_LABELS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
+import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 import { EMPTY_CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -26,12 +27,17 @@ export function ProductionStatusDot({
   );
 }
 
-/** Cửa sổ giao "từ – đến" (docs 14 BR-23); thiếu đầu nào hiện "—" đầu đó. */
+/**
+ * Cửa sổ giao "từ – đến" (docs 14 BR-23); thiếu đầu nào hiện "—" đầu đó. Hai ngày trùng (giao chậm nhất ngày X, kế hoạch 2
+ * §B) → "Chậm nhất dd/MM/yyyy".
+ */
 export function formatWindow(
   start: string | null | undefined,
   end: string | null | undefined,
 ): string {
   if (!start && !end) return EMPTY_CELL;
+  if (start && end && start.slice(0, 10) === end.slice(0, 10))
+    return formatDeliveryWindow(start, end);
   return `${start ? formatDate(start) : EMPTY_CELL} – ${end ? formatDate(end) : EMPTY_CELL}`;
 }
 

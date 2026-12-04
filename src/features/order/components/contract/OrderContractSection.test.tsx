@@ -70,37 +70,18 @@ function renderSection(contract: () => unknown, order: Order = draftOrder, permi
 afterEach(() => vi.restoreAllMocks());
 
 describe("Hợp đồng — đọc (B1)", () => {
-  it("404 SALES_CONTRACT_NOT_FOUND + đơn Nháp → 'Lập hợp đồng' hỏi lại, rồi gửi POST không body", async () => {
+  it("kế hoạch 2: 404 SALES_CONTRACT_NOT_FOUND + đơn Nháp → 'Lập hợp đồng' gửi POST không body ngay, không hỏi lại", async () => {
     renderSection(() => {
       throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
     });
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: contractDraft });
     expect(await screen.findByText("Đơn chưa có hợp đồng.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Lập hợp đồng" }));
-    // bo-19: bấm nút chưa lập gì — hộp thoại nói đơn nào, tổng tiền, lịch mặc định
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(`Lập hợp đồng nháp cho đơn ${draftOrder.orderNumber}?`),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText("1 đợt giao cho cả đơn (sửa được)")).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lập hợp đồng" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(post).toHaveBeenCalledWith(PATH, {}));
   });
 
-  it("bo-19: 'Huỷ' trong hộp thoại không lập hợp đồng", async () => {
-    renderSection(() => {
-      throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
-    });
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: contractDraft });
-    await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Huỷ" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("bo-19: vừa lập xong → mời xem lại: 'Sửa' là nút chính, 'Gửi hợp đồng' sau 'Xem trước PDF'", async () => {
+  it("kế hoạch 2: vừa lập xong → form soạn mở thẳng, bốn phần theo thứ tự, giá trị mặc định gắn 'Gợi ý'", async () => {
     let created = false;
     renderSection(() => {
       if (!created) throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
@@ -111,15 +92,18 @@ describe("Hợp đồng — đọc (B1)", () => {
       return { data: contractDraft };
     });
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lập hợp đồng" }));
-    expect(await screen.findByText(/Đã lập HĐ nháp .* — xem lại rồi gửi/)).toBeInTheDocument();
-    await screen.findByRole("button", { name: /Gửi hợp đồng/ });
-    const names = screen
-      .getAllByRole("button")
-      .map((button) => button.textContent?.trim())
-      .filter((name) => ["Gửi hợp đồng", "Sửa", "Xem trước PDF"].includes(name ?? ""));
-    expect(names).toEqual(["Sửa", "Xem trước PDF", "Gửi hợp đồng"]);
+    expect(await screen.findByText(/Đã lập HĐ nháp/)).toBeInTheDocument();
+    const form = await screen.findByRole("button", { name: "Lưu hợp đồng" });
+    const headings = within(form.closest("form") as HTMLElement)
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent ?? "");
+    // Numbered cards (the number is drawn, aria-hidden), in the order Sales work.
+    expect(headings[0]).toMatch(/^1Lịch giao/);
+    expect(headings[1]).toMatch(/^2Thanh toán/);
+    expect(headings[2]).toMatch(/^3Điều khoản/);
+    expect(headings.filter((text) => text.includes("Gợi ý")).length).toBeGreaterThan(0);
+    // The default mock answers ready: every section reads "Xong".
+    expect(headings[0]).toContain("Xong");
   });
 
   it("409 CUSTOMER_LEGAL_PROFILE_MISSING → link to the legal profile that comes back to the contract (BO-UX-30)", async () => {
@@ -131,8 +115,6 @@ describe("Hợp đồng — đọc (B1)", () => {
       new ApiError(409, "CUSTOMER_LEGAL_PROFILE_MISSING", message),
     );
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lập hợp đồng" }));
     expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Nhập thông tin pháp lý" })).toHaveAttribute(
       "href",
@@ -146,20 +128,23 @@ describe("Hợp đồng — đọc (B1)", () => {
     renderSection(() => contractSent);
     expect(await screen.findByText("HD-20261120-900001-1")).toBeInTheDocument();
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
-    expect(screen.getAllByText(/LY-GIAY-DEMO-12OZ-XANH × 30 = 30\.000 cái/)).toHaveLength(2);
+    expect(screen.getAllByText(/LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30\.000 cái/)).toHaveLength(2);
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "Giá trị hàng" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Giá trị đợt là");
   });
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {
     renderSection(() => contractDraftOverdue);
-    expect(await screen.findByText(/Khách đang có khoản quá hạn/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Gửi Kế toán duyệt" }));
+    expect(await screen.findByRole("button", { name: "Nợ quá hạn" })).toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "Nợ quá hạn" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("chờ Kế toán duyệt");
+    await userEvent.click(screen.getByRole("button", { name: "Gửi duyệt" }));
     const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(/phải chờ Kế toán duyệt tín dụng rồi mới tới khách/),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/chờ Kế toán duyệt/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" })).toBeInTheDocument();
   });
 });
@@ -170,7 +155,7 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
     vi.spyOn(api, "post").mockResolvedValue({ data: contractDraftPendingReview });
     const warning = vi.spyOn(toast, "warning").mockImplementation(() => "");
     const success = vi.spyOn(toast, "success").mockImplementation(() => "");
-    await userEvent.click(await screen.findByRole("button", { name: "Gửi Kế toán duyệt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gửi duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" }));
     await waitFor(() =>
@@ -475,7 +460,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
     },
   );
 
-  it("mục 8: gửi bị từ chối → hộp thoại giữ mở, hiện từng fieldErrors theo tên đợt", async () => {
+  it("kế hoạch 2: gửi bị từ chối kèm fieldErrors → đóng hộp thoại, mở form, tô ô lỗi, con trỏ tới ô đầu tiên", async () => {
     renderSection(() => contractDraft);
     vi.spyOn(api, "post").mockRejectedValue(
       new ApiError(
@@ -496,9 +481,11 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Gửi hợp đồng/ }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi hợp đồng" }));
-    expect(await within(dialog).findByText("Lịch giao không hợp lệ.")).toBeInTheDocument();
-    expect(within(dialog).getByText("Đợt giao 1 · Từ ngày:")).toBeInTheDocument();
-    expect(within(dialog).getByText(/Cửa sổ giao không được ở quá khứ\./)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    expect(await screen.findByText("Cửa sổ giao không được ở quá khứ.")).toBeInTheDocument();
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toHaveAttribute("aria-invalid", "true");
   });
 
   it("lỗi 2: file scan trên 25 MB bị chặn ngay trên form, nói rõ giới hạn", async () => {

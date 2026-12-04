@@ -186,10 +186,12 @@ export function EInvoiceInfoCard({ invoice }: { invoice: EInvoice }) {
             "—"
           )}
         </InfoRow>
-        {invoice.contractNumber && <InfoRow label="Hợp đồng">{invoice.contractNumber}</InfoRow>}
+        {invoice.contractNumber && (
+          <InfoRow label={EINVOICE_LABELS.detail.contract}>{invoice.contractNumber}</InfoRow>
+        )}
         <InfoRow label={C.shipment}>
           <span className="font-mono">
-            {invoice.shipmentCode ?? "Phần phí còn lại (vận chuyển, phí khuôn)"}
+            {invoice.shipmentCode ?? EINVOICE_LABELS.detail.remainderFees}
           </span>
         </InfoRow>
         <InfoRow label={C.issueDate}>

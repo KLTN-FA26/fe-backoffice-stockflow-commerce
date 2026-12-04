@@ -45,7 +45,7 @@ export function QuoteOriginWarehouseField({
   const chosen = options.find((option) => option.value === value);
   const display = chosen ? chosen.label : value ? (savedName ?? "") : "";
   return (
-    <FormField id={ID} label={L.label} error={error} hint={canRead ? L.hint : L.noAccess}>
+    <FormField id={ID} label={L.label} required error={error} hint={canRead ? L.hint : L.noAccess}>
       <OptionCombobox
         openOnClick
         id={ID}

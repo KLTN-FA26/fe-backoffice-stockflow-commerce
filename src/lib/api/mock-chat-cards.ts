@@ -149,10 +149,14 @@ export function postCsatCard(c: MockConversation, now = Date.now()): MockChatMes
 /** Payload thẻ yêu cầu báo giá trên thiết kế DS-02a, theo phạm vi (BE `DocumentCards`). */
 function quoteRequestPayload(
   scope: "PROJECT" | "DESIGN",
-  input: { cartons: number; desiredDeliveryDate: string | null },
+  input: { cartons: number; desiredDeliveryDate: string | null; desiredDeliveryDates?: string[] },
   now: number,
 ): Record<string, unknown> {
   const requestedAt = new Date(now).toISOString();
+  // Kế hoạch 2 §C: BE bỏ trường khi khách không chọn ngày nào.
+  const dates = input.desiredDeliveryDates?.length
+    ? { desiredDeliveryDates: input.desiredDeliveryDates }
+    : {};
   if (scope === "DESIGN")
     return {
       scope,
@@ -165,6 +169,7 @@ function quoteRequestPayload(
       returnReason: null,
       cartons: input.cartons,
       desiredDeliveryDate: input.desiredDeliveryDate,
+      ...dates,
       requestStatus: "OPEN",
       requestedAt,
     };
@@ -176,6 +181,7 @@ function quoteRequestPayload(
     projectName: DS02A_DESIGN_REQUEST.projectName,
     status: "OPEN",
     desiredDeliveryDate: input.desiredDeliveryDate,
+    ...dates,
     approvedCount: 1,
     lineCount: 1,
     lines: [
@@ -198,7 +204,12 @@ function quoteRequestPayload(
  * mock back-office không tự sinh: dùng cho test và để nối với mock phía khách khi có.
  */
 export function postQuoteRequestCard(
-  input: { scope: "PROJECT" | "DESIGN"; cartons: number; desiredDeliveryDate: string | null },
+  input: {
+    scope: "PROJECT" | "DESIGN";
+    cartons: number;
+    desiredDeliveryDate: string | null;
+    desiredDeliveryDates?: string[];
+  },
   now = Date.now(),
 ): MockChatMessage | null {
   const c = chatState().conversations.find((x) => x.id === CHAT_SEED.ds02a);
