@@ -6,7 +6,7 @@ import { mockApi, renderScreen } from "@/test/api-screen";
 import { CUSTOMER_ID, conversation, overview } from "../__fixtures__/chat";
 import { ContextPane } from "../components/context/ContextPane";
 import { DocumentCardBody } from "../components/DocumentCardBody";
-import { ListItem } from "../components/workspace/ListItem";
+import { ConversationRow } from "../components/workspace/ListItem";
 import { inboxTime, messagePreview, openDocuments } from "../inbox-view";
 import { chatCardSchema, chatConversationSchema, chatCustomerOverviewSchema } from "../schemas";
 
@@ -78,7 +78,13 @@ describe("bo-32 — giờ ngắn, một dòng", () => {
       },
     });
     renderScreen(
-      <ListItem item={item} href="/admin/chat/x" selected={false} meId={null} now={Date.now()} />,
+      <ConversationRow
+        item={item}
+        href="/admin/chat/x"
+        selected={false}
+        meId={null}
+        now={Date.now()}
+      />,
       "SALES_STAFF",
     );
     const time = screen.getByText("27/11/2025");

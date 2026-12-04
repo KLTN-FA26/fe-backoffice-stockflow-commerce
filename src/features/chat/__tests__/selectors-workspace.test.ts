@@ -10,18 +10,29 @@ import {
 import { CHAT_COMPOSER_LABELS } from "@/constants";
 import { toneOf } from "@/lib/status-map";
 
-import { escalateInputSchema, askInternalInputSchema, snoozeInputSchema } from "../schemas";
+import { conversation } from "../__fixtures__/chat";
 import {
+  chatConversationSchema,
+  escalateInputSchema,
+  askInternalInputSchema,
+  snoozeInputSchema,
+} from "../schemas";
+import {
+  customerConversationsOrder,
   customerInitials,
+  groupByCustomer,
+  hiddenBySnooze,
   mentionSegments,
   openOrdersOf,
   personInitials,
   shortCustomerName,
   shortName,
   sortedCandidates,
+  splitCustomerConversations,
   statusChip,
   waitingDuration,
   waitingTone,
+  waitsOnMe,
 } from "../selectors-workspace";
 import { snoozePresetTime } from "../snooze";
 import { isTypingTarget, shortcutOf } from "../components/use-chat-shortcuts";
@@ -214,5 +225,120 @@ describe("shortcuts (D12.4)", () => {
     const inside = document.createElement("button");
     dialog.append(inside);
     expect(key("n", {}, inside)).toBeNull();
+  });
+});
+
+describe("one row per customer (owner feedback 2026-12-04)", () => {
+  const at = (hoursAgo: number) => new Date(NOW - hoursAgo * HOUR).toISOString();
+  const row = (id: string, customerId: string, over: Record<string, unknown> = {}) =>
+    chatConversationSchema.parse({ ...conversation, id, customerId, ...over });
+  const contact = (name: string, hoursAgo: number) => ({
+    id: `m-${name}`,
+    conversationId: "x",
+    seq: 1,
+    kind: "TEXT",
+    visibility: "CUSTOMER",
+    senderType: "CUSTOMER",
+    senderName: name,
+    body: "Chào em",
+    sentAt: at(hoursAgo),
+  });
+
+  it("groups by customer; sums unread; the latest message and the longest wait", () => {
+    const groups = groupByCustomer(
+      [
+        row("a1", "A", {
+          unread: 2,
+          lastMessageAt: at(5),
+          waitingOn: "SALES",
+          waitingSince: at(5),
+        }),
+        row("b1", "B", { unread: 0, lastMessageAt: at(1) }),
+        row("a2", "A", {
+          unread: 1,
+          lastMessageAt: at(2),
+          waitingOn: "INTERNAL",
+          waitingSince: at(30),
+          lastMessage: contact("Lê Thị Hồng", 2),
+        }),
+        row("a3", "A", {
+          unread: 4,
+          lastMessageAt: at(3),
+          waitingOn: "CUSTOMER",
+          waitingSince: at(50),
+        }),
+      ],
+      NOW,
+    );
+    expect(groups.map((g) => g.customerId)).toEqual(["A", "B"]);
+    const [a, b] = groups;
+    expect(a?.conversations.map((c) => c.id)).toEqual(["a1", "a2", "a3"]);
+    expect(a?.unread).toBe(7);
+    expect(a?.latest.id).toBe("a2");
+    // Waiting on the customer is not the customer waiting on us: a3 is not the longest wait
+    expect(a?.longestWaiting?.id).toBe("a2");
+    expect(a?.contactName).toBe("Lê Thị Hồng");
+    expect(b?.conversations).toHaveLength(1);
+    expect(b?.unread).toBe(0);
+    expect(b?.longestWaiting).toBeNull();
+    expect(b?.contactName).toBeNull();
+  });
+
+  it("the customer waiting longest comes first; those nobody waits on keep the BE's order", () => {
+    const groups = groupByCustomer(
+      [
+        row("c1", "C"),
+        row("a1", "A", { waitingOn: "SALES", waitingSince: at(2) }),
+        row("d1", "D"),
+        row("b1", "B", { waitingOn: "SALES_CLAIM", waitingSince: at(9) }),
+        row("a2", "A", { waitingOn: "CUSTOMER", waitingSince: at(40) }),
+      ],
+      NOW,
+    );
+    expect(groups.map((g) => g.customerId)).toEqual(["B", "A", "C", "D"]);
+  });
+
+  it("a snooze of mine hides the row until its time; someone else's does not", () => {
+    expect(hiddenBySnooze({ snoozedUntil: at(-2), snoozedByMe: true }, NOW)).toBe(true);
+    expect(hiddenBySnooze({ snoozedUntil: at(1), snoozedByMe: true }, NOW)).toBe(false);
+    expect(hiddenBySnooze({ snoozedUntil: at(-2), snoozedByMe: null }, NOW)).toBe(true);
+    expect(hiddenBySnooze({ snoozedUntil: at(-2), snoozedByMe: false }, NOW)).toBe(false);
+    expect(hiddenBySnooze({ snoozedUntil: null, snoozedByMe: true }, NOW)).toBe(false);
+  });
+
+  it("'Chờ bạn': a Sales reply or claim not aimed at someone else", () => {
+    const me = "u-me";
+    expect(waitsOnMe({ waitingOn: "SALES", waitingFor: null }, me)).toBe(true);
+    expect(waitsOnMe({ waitingOn: "SALES", waitingFor: { userId: me, name: "Lan" } }, me)).toBe(
+      true,
+    );
+    expect(waitsOnMe({ waitingOn: "SALES", waitingFor: { userId: "u-2", name: "Quân" } }, me)).toBe(
+      false,
+    );
+    expect(waitsOnMe({ waitingOn: "SALES_CLAIM", waitingFor: null }, me)).toBe(true);
+    expect(waitsOnMe({ waitingOn: "INTERNAL", waitingFor: null }, me)).toBe(false);
+    expect(waitsOnMe({ waitingOn: "CUSTOMER", waitingFor: null }, me)).toBe(false);
+  });
+
+  it("a customer's conversations: 'Trao đổi chung' first (latest first), then projects by name", () => {
+    const ordered = customerConversationsOrder([
+      row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
+      row("g-old", "A", { lastMessageAt: at(9) }),
+      row("p-ly", "A", { project: { id: "2", name: "Ánh dương ly" } }),
+      row("g-new", "A", { lastMessageAt: at(1) }),
+    ]);
+    expect(ordered.map((c) => c.id)).toEqual(["g-new", "g-old", "p-ly", "p-tet"]);
+  });
+
+  it("an opened customer: the ones still going in that order, the ended and merged ones apart, latest first", () => {
+    const { current, older } = splitCustomerConversations([
+      row("closed-old", "A", { status: "CLOSED", lastMessageAt: at(40) }),
+      row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
+      row("merged", "A", { mergedIntoId: "g-new", lastMessageAt: at(20) }),
+      row("g-new", "A", { lastMessageAt: at(1) }),
+      row("resolved", "A", { status: "RESOLVED", lastMessageAt: at(5) }),
+    ]);
+    expect(current.map((c) => c.id)).toEqual(["g-new", "p-tet"]);
+    expect(older.map((c) => c.id)).toEqual(["resolved", "merged", "closed-old"]);
   });
 });

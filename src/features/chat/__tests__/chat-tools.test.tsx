@@ -199,7 +199,7 @@ describe("tìm trong tin nhắn (S21)", () => {
   it("dưới 2 ký tự: không gọi tìm kiếm, vẫn là hộp thư", async () => {
     const api = mockApi("SALES_STAFF", { get: { "/chat/conversations": () => bePage([]) } });
     renderScreen(<ChatInbox />, "SALES_STAFF", "?q=a");
-    expect(await screen.findByText("Không có hội thoại bạn xem được")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có hội thoại")).toBeInTheDocument();
     expect(api.get.mock.calls.some((c) => c[0] === "/chat/search")).toBe(false);
   });
 });
