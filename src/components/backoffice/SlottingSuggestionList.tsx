@@ -5,6 +5,8 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import type { ReactNode } from "react";
+
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 const HEAD = "text-ink-secondary h-9 px-3 text-xs font-semibold";
 const CELL = "px-3 py-2 align-middle";
@@ -40,7 +42,8 @@ export interface SlottingSuggestionLabels {
 
 /**
  * Danh sách bin gợi ý xếp hạng (FRONTEND-AI-RULES §6 `SlottingSuggestionList`) — thứ tự = thứ hạng, không có điểm số.
- * Chỉ hiển thị: nhận dữ liệu đã dịch / định dạng qua props, không biết nghiệp vụ. `onChoose` vắng = chỉ xem.
+ * Chỉ hiển thị: nhận dữ liệu đã dịch / định dạng qua props, không biết nghiệp vụ. `onChoose` vắng = chỉ xem;
+ * `rowAction` thêm nút phụ cho từng dòng.
  *
  * Bốn cột gọn để vừa cột trái trang chi tiết ở 1024px (≈ 400px): lý do nằm dưới mã bin, thể tích + tải xếp hai dòng
  * trong một cột căn phải — số mono, tabular. Cùng dáng bảng `DataTable` (header `bg.subtle`, vạch dòng `--table-line`).
@@ -50,12 +53,16 @@ export function SlottingSuggestionList({
   labels,
   selected,
   onChoose,
+  rowAction,
 }: {
   items: readonly SlottingSuggestionItem[];
   labels: SlottingSuggestionLabels;
   selected?: string | null;
   onChoose?: (locationCode: string) => void;
+  /** Nút phụ của dòng, trước nút chọn (vd "Xem 3D" — xếp thử ô kệ). */
+  rowAction?: (locationCode: string) => ReactNode;
 }) {
+  const hasActions = Boolean(onChoose || rowAction);
   const amount = (value: string | null, label: string) => (
     <span
       className={cn("block", value === null ? "text-ink-tertiary text-xs" : "text-ink-primary")}
@@ -74,8 +81,8 @@ export function SlottingSuggestionList({
               <TableHead className={cn(HEAD, "w-10")}>{labels.rank}</TableHead>
               <TableHead className={HEAD}>{labels.location}</TableHead>
               <TableHead className={cn(HEAD, "text-right")}>{labels.capacity}</TableHead>
-              {onChoose && (
-                <TableHead className={cn(HEAD, "w-24 text-right")}>
+              {hasActions && (
+                <TableHead className={cn(HEAD, "text-right", rowAction ? "w-40" : "w-24")}>
                   <span className="sr-only">{labels.action}</span>
                 </TableHead>
               )}
@@ -105,19 +112,24 @@ export function SlottingSuggestionList({
                     {amount(item.freeVolume, labels.freeVolume)}
                     {amount(item.freeWeight, labels.freeWeight)}
                   </TableCell>
-                  {onChoose && (
+                  {hasActions && (
                     <TableCell className={cn(CELL, "text-right")}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        aria-label={labels.chooseBin(item.locationCode)}
-                        aria-pressed={isSelected}
-                        onClick={() => onChoose(item.locationCode)}
-                        className={isSelected ? CHOSEN_CLASS : CHOOSE_CLASS}
-                      >
-                        {isSelected ? labels.chosen : labels.choose}
-                      </Button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {rowAction?.(item.locationCode)}
+                        {onChoose && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            aria-label={labels.chooseBin(item.locationCode)}
+                            aria-pressed={isSelected}
+                            onClick={() => onChoose(item.locationCode)}
+                            className={isSelected ? CHOSEN_CLASS : CHOOSE_CLASS}
+                          >
+                            {isSelected ? labels.chosen : labels.choose}
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { OrderPicker } from "@/components/backoffice/OrderPicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FormField } from "@/components/shared/FormField";
 
 import { DrawUpForm } from "./DrawUpForm";
 
@@ -27,7 +28,6 @@ function DrawUpContent({ orderId, onClose }: { orderId: string | null; onClose: 
   return (
     <FormDialogBody
       title={D.title}
-      description={D.orderHint}
       submitLabel={D.submit}
       canSubmit={false}
       isPending={false}
@@ -35,12 +35,18 @@ function DrawUpContent({ orderId, onClose }: { orderId: string | null; onClose: 
       onCancel={onClose}
       onSubmit={() => undefined}
     >
-      <OrderPicker
-        id="drawup-order"
-        label={D.orderLabel}
-        placeholder={D.orderPlaceholder}
-        onSelect={(order) => setPicked({ orderId: order.orderId, orderNumber: order.orderNumber })}
-      />
+      {/* Nhãn "Đơn hàng *" nhìn thấy được, ô cả dòng. */}
+      <FormField id="drawup-order" label={D.orderLabel} required>
+        <OrderPicker
+          id="drawup-order"
+          label={D.orderLabel}
+          placeholder={D.orderPlaceholder}
+          className="w-full"
+          onSelect={(order) =>
+            setPicked({ orderId: order.orderId, orderNumber: order.orderNumber })
+          }
+        />
+      </FormField>
     </FormDialogBody>
   );
 }

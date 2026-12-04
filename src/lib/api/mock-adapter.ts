@@ -303,6 +303,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-wf02"),
     import("./mock-routes-putaway"),
     import("./mock-routes-putaway-trips"),
+    import("./mock-routes-bin-packing"),
     import("./mock-routes-freight"),
     import("./mock-routes-pricing"),
     import("./mock-routes-distance-policy"),
@@ -345,6 +346,7 @@ export function activateMockAdapter(): void {
       { registerWf02MockRoutes },
       { registerPutawayMockRoutes },
       { registerPutawayTripMockRoutes },
+      { registerBinPackingMockRoutes },
       { registerFreightMockRoutes },
       { registerPricingMockRoutes },
       { registerDistancePolicyMockRoutes },
@@ -363,6 +365,7 @@ export function activateMockAdapter(): void {
       registerDistancePolicyMockRoutes();
       registerPutawayMockRoutes();
       registerPutawayTripMockRoutes();
+      registerBinPackingMockRoutes();
       // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi
       // mẫu `/orders/:id/…` chung của module đơn (khớp theo thứ tự đăng ký).
       registerWf02MockRoutes();

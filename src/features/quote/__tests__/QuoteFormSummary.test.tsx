@@ -86,9 +86,7 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
     await user.clear(price);
     await user.type(price, "1000000");
-    expect(
-      within(summary()).getByText("1 dòng cần Quản lý kinh doanh duyệt giá"),
-    ).toBeInTheDocument();
+    expect(within(summary()).getByText("1 dòng cần duyệt giá")).toBeInTheDocument();
     expect(within(summary()).getByText("Cần duyệt")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
   });

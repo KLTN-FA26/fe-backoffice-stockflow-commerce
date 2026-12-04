@@ -160,7 +160,7 @@ describe("allowedEInvoiceActions — three roles (docs 21 BR-02)", () => {
   it("audit r2 H-2: says why withdrawing is not offered, and from when when it is only too recent", () => {
     expect(
       withdrawalBlockedText({ status: "SUBMITTING", withdrawalBlockedBy: "PROVIDER_HOLDS" }),
-    ).toContain("không bao giờ rút");
+    ).toContain("đang giữ hoá đơn");
     const tooRecent = withdrawalBlockedText({
       status: "SUBMITTING",
       withdrawalBlockedBy: "TOO_RECENT",
@@ -431,7 +431,7 @@ describe("selectors", () => {
       warnings: ["BUYER_PROFILE_CHANGED"],
       earlierPendingInvoice: null,
     });
-    expect(lines[0]).toContain("Làm mới bên mua");
+    expect(lines[0]).toContain("Bên mua khác hồ sơ khách");
     expect(lines[0]).not.toBe(warningMessages({ warnings: ["X"], earlierPendingInvoice: null })[0]);
   });
 
@@ -442,7 +442,7 @@ describe("selectors", () => {
     });
     expect(lines[0]).not.toMatch(/BR-\d/);
     expect(lines[1]).toContain("HDDT-0007");
-    expect(lines[2]).toContain("cảnh báo mới");
+    expect(lines[2]).toContain("Cảnh báo mới");
   });
 
   it("every BE warning has its own line (BE PR #369 warnings included)", () => {
@@ -450,7 +450,7 @@ describe("selectors", () => {
       warnings: [...EINVOICE_WARNINGS],
       earlierPendingInvoice: null,
     });
-    expect(lines.some((line) => line.includes("cảnh báo mới"))).toBe(false);
+    expect(lines.some((line) => line.includes("Cảnh báo mới"))).toBe(false);
     const [email, outOfDate, exempt, signature] = warningMessages({
       warnings: [
         "BUYER_EMAIL_MISSING",
@@ -460,8 +460,8 @@ describe("selectors", () => {
       ],
       earlierPendingInvoice: null,
     });
-    expect(email).toContain("email");
-    expect(outOfDate).toContain("Thuế suất trên nháp không còn đúng");
+    expect(email).toContain("e-mail");
+    expect(outOfDate).toContain("Thuế suất đã cũ");
     expect(exempt).toContain("không chịu thuế");
     expect(signature).toContain("Chữ ký số");
   });
@@ -484,16 +484,14 @@ describe("selectors", () => {
         rejectionCode: "WITHDRAWN_RESULT_UNCONFIRMED",
         rejectionMessage: "Phiếu hỗ trợ SP-123",
       }),
-    ).toMatch(/không xác nhận được kết quả.*30 ngày.*SP-123/);
+    ).toMatch(/Đã rút \(chưa xác nhận\).*SP-123/);
     // audit r2 Low 11: Kế toán ghi "cơ quan thuế từ chối" từ cổng — không đọc thành "Nhà cung cấp từ chối"
     expect(
       rejectionText({
         rejectionCode: "REFUSED_BY_TAX_AUTHORITY",
         rejectionMessage: "CQT trả mã lỗi trên cổng",
       }),
-    ).toBe(
-      "Cơ quan thuế từ chối (Kế toán ghi lại từ cổng nhà cung cấp): CQT trả mã lỗi trên cổng.",
-    );
+    ).toBe("Cơ quan thuế từ chối: CQT trả mã lỗi trên cổng.");
   });
 
   it("Q-10: an invoice issued after the delivery day reads “Lập trễ N ngày”", () => {

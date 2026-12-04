@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -6,12 +6,18 @@ import { PUTAWAY_DETAIL_LABELS, PUTAWAY_ERROR_MESSAGES } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+import { BIN_PACKING_FIXTURE } from "@/test/bin-packing";
 
 import { PutawayTaskDetail } from "../components/detail/PutawayTaskDetail";
 import { task } from "./fixtures";
 
 import type { TestRole } from "@/test/api-screen";
 import type { PutawayTask } from "../types";
+
+// Khung 3D (three) không dựng được trong jsdom — thay bằng chỗ giữ có mã ô.
+vi.mock("@/components/backoffice/bin-viewer/BinViewer", () => ({
+  BinViewer: ({ code }: { code: string }) => <div data-testid="bin-viewer">{code}</div>,
+}));
 
 const replace = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -299,5 +305,31 @@ describe("PutawayTaskDetail — cất xong thì đi tiếp thùng sau (S13-2)", 
     expect(
       await screen.findByRole("button", { name: L.takeLast("HCM-A09-9-Z") }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("PutawayTaskDetail — xếp thử ô gợi ý trong 3D (05 BR-03, owner 2026-12-04)", () => {
+  it("mỗi ô gợi ý có nút Xem 3D, mở hộp thoại gọi đúng ô của dòng", async () => {
+    const packing = vi.fn(() => ({ ...BIN_PACKING_FIXTURE, locationCode: "HCM-A01-1-B" }));
+    mockApi("WAREHOUSE_STAFF", {
+      get: {
+        "/putaway-tasks/t-1": () => SUGGESTED,
+        "/putaway-tasks/t-1/suggestions/HCM-A01-1-B/packing": packing,
+      },
+    });
+    renderScreen(
+      <WorkspaceWarehouseProvider value={{ id: "wh-1", prefix: "HCM", name: "Kho Hồ Chí Minh" }}>
+        <PutawayTaskDetail taskId="t-1" />
+      </WorkspaceWarehouseProvider>,
+      "WAREHOUSE_STAFF",
+    );
+    expect(
+      await screen.findByRole("button", { name: "Xem 3D ô kệ HCM-A01-1-A" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xem 3D ô kệ HCM-A01-1-B" }));
+    const dialog = await screen.findByRole("dialog", { name: "Xếp thử ô kệ HCM-A01-1-B" });
+    expect(await within(dialog).findByText("Không lọt")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("bin-viewer")).toHaveTextContent("HCM-A01-1-B");
+    expect(packing).toHaveBeenCalled();
   });
 });

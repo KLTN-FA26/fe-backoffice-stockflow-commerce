@@ -51,6 +51,8 @@ interface SeedRequest {
   sku: string;
   cartons: number;
   daysAgo: number;
+  /** Kế hoạch 2 §C: ngày khách muốn giao, số ngày tính từ hôm nay (tăng dần); vắng = khách không chọn. */
+  desiredInDays?: number[];
   alreadyOn: { where: string; number: string | null; cartons: number; quoteId?: string }[];
 }
 
@@ -67,6 +69,7 @@ const SEED: readonly SeedRequest[] = [
     sku: XANH_SKU,
     cartons: 40,
     daysAgo: 1,
+    desiredInDays: [10, 24],
     alreadyOn: [{ where: "SIGNED_CONTRACT", number: "SO-20261120-0001", cartons: 60 }],
   },
   {
@@ -106,6 +109,13 @@ export const resetProjectQuoteRequestMock = () => {
 export const mockProjectRequests = (projectId: string) =>
   SEED.filter((r) => r.projectId === projectId).map(view);
 
+/** Ngày khách muốn giao: `desiredDeliveryDate` = ngày đầu, `desiredDeliveryDates` vắng khi không có ngày nào (BE bỏ). */
+function desiredView(inDays: readonly number[] | undefined) {
+  if (!inDays?.length) return {};
+  const dates = inDays.map((days) => addDays(vnDay(), days));
+  return { desiredDeliveryDate: dates[0], desiredDeliveryDates: dates };
+}
+
 /** BE `DesignProjectQuoteRequestResponse` of one seed request. */
 function view(seed: SeedRequest) {
   const address =
@@ -121,6 +131,7 @@ function view(seed: SeedRequest) {
       seed.customerId === WF02_TSM_CUSTOMER_ID ? WF02_USERS.tsmCustomer : WF02_USERS.demoCustomer,
     requestedAt: vnInstantDaysAgo(seed.daysAgo, "09:30"),
     status: closed.has(seed.id) || quoted.has(seed.id) ? "CLOSED" : "OPEN",
+    ...desiredView(seed.desiredInDays),
     // BE R5-5: what closed it — Sale's reason, or the quote drawn up from it.
     ...(closed.has(seed.id)
       ? { closedOutcome: "CLOSED_BY_STAFF", closeReason: closed.get(seed.id) }
@@ -238,6 +249,8 @@ async function quoteFromRequest(config: AxiosRequestConfig) {
     projectId: seed.projectId,
     validUntil: addDays(vnDay(), 30),
     lines: [{ sku: seed.sku, cartons: seed.cartons }],
+    // Kế hoạch 2 §C: số đợt giao mặc định = số ngày khách muốn giao.
+    ...(seed.desiredInDays?.length ? { plannedDeliveryBatches: seed.desiredInDays.length } : {}),
     ...(address?.type === "SHIPPING" ? { deliveryAddressId: address.addressId } : {}),
   });
   quoted.set(seed.id, quote.id);

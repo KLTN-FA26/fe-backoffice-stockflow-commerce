@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { Button } from "@/components/ui/button";
 
 import { shipmentChoiceLabel, shipmentChoices } from "../drawup-shipments";
 import { applyEInvoiceFieldErrors, einvoiceErrorMessage } from "../errors";
@@ -62,6 +63,8 @@ export function DrawUpForm({
   });
   const shipmentError = form.formState.errors.shipmentId?.message;
   const loading = invoices.isPending || delivered.isPending;
+  const loadFailed = invoices.isError || delivered.isError;
+  const shipmentsReady = !loading && !loadFailed;
   const submit = form.handleSubmit((values) =>
     drawUp.mutate(
       { orderId: values.orderId, shipmentId: values.shipmentId?.trim() || undefined },
@@ -84,9 +87,8 @@ export function DrawUpForm({
   return (
     <FormDialogBody
       title={D.title}
-      description={D.description}
       submitLabel={D.submit}
-      canSubmit
+      canSubmit={shipmentsReady}
       isPending={drawUp.isPending}
       error={error}
       onCancel={onClose}
@@ -104,12 +106,31 @@ export function DrawUpForm({
           </button>
         </p>
       )}
+      {loadFailed && (
+        <div className="flex items-center gap-2">
+          <p role="alert" className="text-danger text-xs">
+            {D.shipmentLoadError}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={invoices.isFetching || delivered.isFetching}
+            onClick={() => {
+              if (invoices.isError) void invoices.refetch();
+              if (delivered.isError) void delivered.refetch();
+            }}
+          >
+            {D.retry}
+          </Button>
+        </div>
+      )}
       <FormField
         id="drawup-shipment"
         label={D.shipmentLabel}
         error={shipmentError}
         hint={
-          loading ? undefined : (
+          !shipmentsReady ? undefined : (
             <>
               {D.shipmentHint}
               {total > items.length && ` ${D.truncated(items.length, total)}`}
@@ -122,11 +143,12 @@ export function DrawUpForm({
           name="shipmentId"
           render={({ field }) => (
             <FormSelect
+              disabled={!shipmentsReady}
               value={field.value ? field.value : REMAINDER_VALUE}
               onValueChange={(value) => field.onChange(value === REMAINDER_VALUE ? "" : value)}
             >
               <SelectTrigger
-                {...fieldA11y("drawup-shipment", shipmentError, !loading)}
+                {...fieldA11y("drawup-shipment", shipmentError, shipmentsReady)}
                 className="w-full"
               >
                 <SelectValue />

@@ -17,6 +17,7 @@ import { getOrder } from "@/features/order/api";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
+import { WF02_TSM_CUSTOMER_ID } from "./mock-quote-seed";
 import { activateMockAdapter } from "./mock-adapter";
 import { resetOrderMockStore } from "./mock-routes-orders";
 import { mockCustomerUuid } from "./mock-routes-orders-store";
@@ -155,6 +156,17 @@ describe("GET /orders/credit-position/:customerId (CreditHoldController#position
     expect(prepaidOnly).toMatchObject({
       creditLimit: null,
       availableCredit: null,
+    });
+  });
+
+  it("khách của luồng hợp đồng (seed WF-02) có công nợ — form soạn hợp đồng không báo lỗi", async () => {
+    const tsm = await getCreditPosition(WF02_TSM_CUSTOMER_ID);
+    expect(tsm).toMatchObject({
+      customerId: WF02_TSM_CUSTOMER_ID,
+      creditLimit: 300_000_000,
+      exposure: 41_195_000,
+      availableCredit: 258_805_000,
+      hasOverdue: true,
     });
   });
 

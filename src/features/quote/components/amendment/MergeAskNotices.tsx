@@ -8,6 +8,7 @@ import { QUOTE_MERGE_LABELS as L } from "@/constants/labels-quote-amendment";
 
 import { useCan } from "@/lib/auth";
 import { formatDate } from "@/lib/format/date";
+import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 
 import { quoteErrorMessage } from "@/features/quote/errors";
 import { useAbsorbMergeAsk } from "@/features/quote/mutations";
@@ -35,7 +36,11 @@ function AskDetails({ ask }: { ask: PendingMergeAsk }) {
   const merging = ask.lines.filter((line) => line.onExisting);
   const facts = [
     ask.deliveryAddressLabel,
-    ask.desiredDeliveryDate ? L.desiredDate(formatDate(ask.desiredDeliveryDate)) : null,
+    ask.desiredDeliveryDates.length > 1
+      ? formatDesiredDelivery(ask.desiredDeliveryDates)
+      : ask.desiredDeliveryDate
+        ? L.desiredDate(formatDate(ask.desiredDeliveryDate))
+        : null,
     ...merging.map(
       (line) =>
         `${line.designName ?? line.customerSku ?? "—"}: ${L.onExisting[line.onExisting ?? "ADD"](line.cartonsOnQuoteNow)}`,

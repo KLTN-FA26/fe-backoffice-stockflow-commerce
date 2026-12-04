@@ -42,8 +42,8 @@ const draft = {
   },
 };
 
-function renderSection(contract: () => unknown) {
-  mockOrderApiGet(SALES, { [PATH]: contract });
+function renderSection(contract: () => unknown, extra: Record<string, () => unknown> = {}) {
+  mockOrderApiGet(SALES, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => SALES.includes(code);
   renderOrderScreen(<OrderContractSection order={order} can={can} />);
 }
@@ -129,7 +129,7 @@ describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
     expect(await screen.findByText(/Hạn ký/)).toBeInTheDocument();
   });
 
-  it("một dải thông báo: thiếu cửa sổ giao đứng trước cảnh báo lệch số đợt, không xếp chồng", async () => {
+  it("một dải thông báo: (readiness lỗi) thiếu cửa sổ giao đứng trước cảnh báo lệch số đợt, không xếp chồng", async () => {
     const noWindow = {
       ...draft,
       plannedDeliveryBatches: 3,
@@ -137,7 +137,12 @@ describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
         ({ windowStart: _s, windowEnd: _e, ...batch }) => batch,
       ),
     };
-    renderSection(() => noWindow);
+    // Kế hoạch 2: the FE's own hint shows only while the BE's readiness cannot answer.
+    renderSection(() => noWindow, {
+      [`${PATH}/send-readiness`]: () => {
+        throw new Error("down");
+      },
+    });
     const block = await screen.findByRole("region", { name: /Hợp đồng/ });
     expect(await within(block).findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
     expect(within(block).queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();

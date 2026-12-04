@@ -377,7 +377,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "Đã kiểm tra");
     await userEvent.click(within(dialog).getByRole("button", { name: "Rút hoá đơn" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/không bao giờ rút/);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Nhà cung cấp đang xử lý/);
   });
 
   it("audit r2 H-2: when the BE already knows the result is unconfirmed, the support's answer is asked up front", async () => {
@@ -493,9 +493,9 @@ describe("EInvoiceDetail — manual issue re-checked (WF-05 F-16, Q-10)", () => 
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     await userEvent.click(await screen.findByRole("button", { name: "Phát hành" }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(/Dòng đơn chưa chốt thuế suất/);
+    expect(dialog).toHaveTextContent(/Thuế suất chưa chốt/);
     await userEvent.click(within(dialog).getByRole("button", { name: "Phát hành" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/mức cao nhất 10%/);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Chưa xác định nhóm thuế/);
     expect(api.post).toHaveBeenCalledWith("/einvoices/einv-1/issuance", {
       version: 3,
       acknowledgedWarnings: ["TAX_RATE_NOT_ON_CONTRACT"],

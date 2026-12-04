@@ -25,12 +25,17 @@ import {
 } from "./mock-route-utils";
 import { MOCK_CARTON_SPEC } from "./mock-routes-carton-check-store";
 import { pricingGuard } from "./mock-routes-pricing";
+import { getWarehouseStore } from "./mock-warehouse-store";
 
 import type { DistancePolicy, Origin } from "@/features/freight-settings/distance-types";
 
 async function origins(): Promise<Origin[]> {
   const state = await getDispatchState();
-  return [...state.warehouseNames].map(
+  const known = new Map(state.warehouseNames);
+  // Kho tạo ở màn danh mục kho (store module 06) cũng có điểm xuất phát — BO đặt ngay sau khi tạo.
+  for (const w of getWarehouseStore().warehouses.values())
+    if (!known.has(w.id)) known.set(w.id, { code: w.prefix, name: w.name, address: w.address });
+  return [...known].map(
     ([warehouseId, w]) =>
       db.origins.get(warehouseId) ?? {
         warehouseId,
@@ -107,6 +112,9 @@ export function registerDistancePolicyMockRoutes() {
       const warehouseId = pathParams(c).warehouseId;
       const before = (await origins()).find((r) => r.warehouseId === warehouseId);
       if (!before) return fail(404, "WAREHOUSE_NOT_FOUND", "Không tìm thấy kho");
+      // Hợp đồng Goong 04/12: điểm đặt một lần — kho đã có điểm thì 409, trước cả kiểm version.
+      if (before.latitude !== null)
+        return fail(409, "FREIGHT_ORIGIN_LOCKED", "Warehouse departure point is already set");
       const parsed = originInput.safeParse(bodyOf(c));
       if (!parsed.success) return validationFailed("latitude", M.point);
       if (parsed.data.version !== before.version) return optimisticLock();

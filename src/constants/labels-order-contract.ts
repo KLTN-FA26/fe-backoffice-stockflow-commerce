@@ -39,22 +39,14 @@ export const ORDER_CONTRACT_LABELS = {
     percentAmount: (amount: string) => `≈ ${amount}`,
   },
   /**
-   * bo-19: xác nhận trước khi lập hợp đồng nháp — bấm là BE lập ngay (`POST /orders/{id}/contract` không body: một đợt giao
-   * cho cả đơn, lịch thanh toán mặc định của khách, số lần in mẫu theo cấu hình).
+   * Kế hoạch 2 (04/12): "Lập hợp đồng" lập bản nháp theo mặc định (`POST /orders/{id}/contract` không body) rồi mở thẳng
+   * form soạn — không hỏi lại, không có bước tóm tắt.
    */
   create: {
-    title: (orderNumber: string) => `Lập hợp đồng nháp cho đơn ${orderNumber}?`,
-    description: "Lập bản nháp theo mặc định; chưa gửi khách.",
-    total: "Tổng đơn (có thuế)",
-    lines: "Số dòng hàng",
-    batches: "Lịch giao",
-    batchesValue: "1 đợt giao cho cả đơn (sửa được)",
-    plan: "Lịch thanh toán",
-    planValue: "Theo mặc định của khách (sửa được)",
-    confirm: "Lập hợp đồng",
-    cancel: "Huỷ",
-    /** Ngay sau khi lập: mời xem lại trước khi gửi. */
-    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber} — xem lại rồi gửi.`,
+    start: "Lập hợp đồng",
+    again: "Lập hợp đồng mới",
+    /** Ngay sau khi lập (kế hoạch 2: form soạn mở sẵn): kiểm lại các giá trị gợi ý, lưu rồi gửi. */
+    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber}.`,
   },
   history: { title: "Lịch sử hợp đồng" },
   /** Khối Hợp đồng (GIAO-DIEN §3.2). */

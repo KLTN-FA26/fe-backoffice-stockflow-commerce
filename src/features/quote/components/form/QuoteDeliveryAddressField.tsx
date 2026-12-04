@@ -72,10 +72,12 @@ export function QuoteDeliveryAddressField({
         ? L.empty
         : !value && savedText
           ? savedText
-          : undefined;
+          : !value
+            ? QUOTE_FORM_LABELS.missing.field
+            : undefined;
 
   return (
-    <FormField id={ID} label={L.label} error={error} hint={hint} className="md:col-span-2">
+    <FormField id={ID} label={L.label} required error={error} hint={hint} className="md:col-span-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <OptionCombobox

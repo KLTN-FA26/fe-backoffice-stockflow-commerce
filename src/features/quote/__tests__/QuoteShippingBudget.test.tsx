@@ -100,9 +100,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     expect(screen.getByText("Chưa xác định tuyến")).toBeVisible();
     // Flow audit round 2 B3: the suggestion is the fee by distance (480 000 / 60 = 8 000), not the vehicle 7 334.
     // F = 8 000 × 60 = 480 000; against the vehicle budget (internal) D = +40 000 (9,09%).
-    expect(
-      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
-    ).toHaveTextContent("480.000");
+    expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("480.000");
     expect(screen.getByText("Phí theo khoảng cách").nextSibling).toHaveTextContent("480.000");
     expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
       "40.000 ₫ (9,09%)",
@@ -116,9 +114,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await waitFor(() => expect(surcharge()).toHaveValue("8.000"));
     await user.clear(surcharge());
     await user.type(surcharge(), "7000");
-    expect(
-      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
-    ).toHaveTextContent("420.000");
+    expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("420.000");
     expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
       "-20.000 ₫ (-4,55%)",
     );
@@ -143,16 +139,12 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
     expect(
-      await screen.findByText(/hết thời gian xếp xe cho mọi loại xe\. Nhập phụ phí từng dòng/),
+      await screen.findByText(/hết thời gian xếp xe cho mọi loại xe\. Nhập tay/),
     ).toBeVisible();
     expect(surcharge()).toHaveValue("");
     await user.type(surcharge(), "5000");
-    expect(
-      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
-    ).toHaveTextContent("300.000");
-    expect(
-      screen.getByText("Ngân sách xe (nội bộ, chỉ tính lãi / lỗ)").nextSibling,
-    ).toHaveTextContent("chưa có ngân sách");
+    expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("300.000");
+    expect(screen.getByText("Ngân sách xe").nextSibling).toHaveTextContent("chưa có ngân sách");
   });
 
   it("review fix 2026-12-01: tuyến UNKNOWN và đợt TOO_MANY_COMPOSITIONS có câu riêng", async () => {
@@ -168,7 +160,7 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await userEvent.click(await screen.findByRole("button", { name: RUN }));
     expect(
       await screen.findByText(
-        /quá nhiều kiểu đợt khác nhau — gộp bớt hoặc nhập phụ phí tay\. Nhập phụ phí/,
+        /quá nhiều kiểu đợt khác nhau — gộp bớt hoặc nhập phụ phí tay\. Nhập tay/,
       ),
     ).toBeVisible();
     expect(screen.getAllByText(/Chưa có giá: quá nhiều kiểu đợt khác nhau — gộp bớt/)).toHaveLength(

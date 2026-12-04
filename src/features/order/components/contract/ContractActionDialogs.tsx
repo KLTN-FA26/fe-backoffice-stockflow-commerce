@@ -7,6 +7,7 @@ import {
   CONTRACT_CANCEL_REASON_MAX,
 } from "@/constants/labels-contract-actions";
 
+import { ApiError } from "@/lib/api/error";
 import { formatMoney } from "@/lib/format/money";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 
@@ -27,6 +28,7 @@ import { SignContractDialog } from "./SignContractDialog";
 import type { SalesContract } from "../../sales-contract-schemas";
 import type { ContractDialog } from "./ContractActions";
 import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
+import type { ContractFieldError } from "./useContractEditor";
 
 export function ContractActionDialogs({
   contract,
@@ -34,12 +36,18 @@ export function ContractActionDialogs({
   setDialog,
   onSigned,
   owner,
+  onSendFieldErrors,
 }: {
   contract: SalesContract;
   dialog: ContractDialog;
   setDialog: (dialog: ContractDialog) => void;
   onSigned: () => void;
   owner?: Pick<SalesOwnerAccessState, "blockedReason" | "ownerName" | "refresh">;
+  /**
+   * Kế hoạch 2 bước 4: gửi bị từ chối kèm lỗi gắn ô → đóng hộp thoại, mở form soạn với các ô tô đỏ. Không truyền thì lỗi
+   * hiện trong hộp thoại như trước.
+   */
+  onSendFieldErrors?: (errors: readonly ContractFieldError[]) => void;
 }) {
   const send = useSendSalesContract();
   const cancel = useCancelSalesContract();
@@ -89,8 +97,15 @@ export function ContractActionDialogs({
               },
               // Giữ hộp thoại mở, hiện lỗi kèm fieldErrors ngay trong đó (dialog modal che phần còn lại).
               onError: (error) => {
-                setSendError(error);
                 if (isSalesOwnerError(error)) owner?.refresh();
+                const fields = error instanceof ApiError ? (error.fieldErrorList ?? []) : [];
+                if (fields.length > 0 && onSendFieldErrors) {
+                  close();
+                  toast.error(contractErrorMessage(error, owner?.ownerName));
+                  onSendFieldErrors(fields);
+                  return;
+                }
+                setSendError(error);
               },
             },
           )

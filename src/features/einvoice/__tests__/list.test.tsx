@@ -111,7 +111,7 @@ describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
   it("a user who may open the page but not read is told so, and nothing is requested", async () => {
     const api = mockEInvoiceApi(PAGE_ONLY_GRANTS, routes());
     renderEInvoiceScreen(<EInvoiceList />);
-    expect(await screen.findByText(/chưa có quyền xem hoá đơn điện tử/)).toBeInTheDocument();
+    expect(await screen.findByText(/chưa có quyền xem hoá đơn/)).toBeInTheDocument();
     expect(api.get.mock.calls.some(([url]) => url === "/einvoices")).toBe(false);
   });
 

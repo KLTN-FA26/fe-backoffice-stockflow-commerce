@@ -50,8 +50,9 @@ export function QuoteFeesEditor({
   return (
     <Card className="space-y-3">
       <h2 className="text-ink-primary text-sm font-semibold">Phí</h2>
-      {(plateFees ?? []).length === 0 && (
-        <p className="text-ink-secondary text-sm">{quote ? F.plateNone : F.plateLater}</p>
+      {/* Form mới: phí khuôn do BE thêm khi lưu nháp — không cần một câu nhắc. */}
+      {quote && (plateFees ?? []).length === 0 && (
+        <p className="text-ink-secondary text-sm">{F.plateNone}</p>
       )}
       {(plateFees ?? []).map((plate, index) => (
         <PlateFeeField key={plate.sku} form={form} index={index} sku={plate.sku} />

@@ -102,8 +102,9 @@ export function PaymentPlanRow({
   const LABEL = "text-ink-secondary mb-1 block text-xs font-medium";
   return (
     <li className="border-border-default space-y-2 rounded-[var(--r-sm)] border p-3">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
+      {/* Mobile: Tên đợt một hàng riêng, Mốc + xoá hàng dưới — ô tên không bị bóp còn vài chữ. */}
+      <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <label htmlFor={id("name")} className={LABEL}>
             {P.name}
           </label>
@@ -116,7 +117,7 @@ export function PaymentPlanRow({
           />
           <FieldError id={id("name")} message={e?.name?.message} />
         </div>
-        <div className="w-36 shrink-0">
+        <div className="min-w-0 flex-1 sm:w-36 sm:flex-none sm:shrink-0">
           <label htmlFor={id("milestone")} className={LABEL}>
             {P.milestone}
           </label>

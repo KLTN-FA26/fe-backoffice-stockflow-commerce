@@ -14,9 +14,10 @@ export const useSaveDistancePolicy = withStaleRefetch(
   [distanceKeys.all],
   ["OPTIMISTIC_LOCK"],
 );
+// FREIGHT_ORIGIN_LOCKED: someone set the point first — refetch so the row turns view-only.
 export const useSaveOrigin = withStaleRefetch(
   createMutation(saveOrigin, options),
   [distanceKeys.all],
-  ["OPTIMISTIC_LOCK"],
+  ["OPTIMISTIC_LOCK", "FREIGHT_ORIGIN_LOCKED"],
 );
 export const useDistanceEstimate = () => useMutation({ mutationFn: estimateDistance });

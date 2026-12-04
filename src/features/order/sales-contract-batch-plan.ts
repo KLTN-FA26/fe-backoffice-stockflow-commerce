@@ -39,14 +39,18 @@ export function editedBatchPlanMismatch(
   return planned != null && planned > 0 && planned !== scheduled ? { planned, scheduled } : null;
 }
 
-/** "Tạo N dòng đợt giao": N rows with no window and 0 cartons on every order line, for Sales to fill in. */
+/**
+ * "Tạo N dòng đợt giao": N rows with 0 cartons on every order line, for Sales to fill in. A row takes the customer's
+ * suggested day of the same rank as its deadline (kế hoạch 2 §C: `windowStart = windowEnd = X`), else no window.
+ */
 export function emptyBatchRows(
   planned: number,
   orderLineIds: readonly string[],
+  suggestedDates: readonly string[] = [],
 ): ContractFormValues["deliverySchedule"] {
-  return Array.from({ length: planned }, () => ({
-    windowStart: "",
-    windowEnd: "",
+  return Array.from({ length: planned }, (_, index) => ({
+    windowStart: suggestedDates[index] ?? "",
+    windowEnd: suggestedDates[index] ?? "",
     lines: orderLineIds.map((orderLineId) => ({ orderLineId, cartons: "0" })),
   }));
 }

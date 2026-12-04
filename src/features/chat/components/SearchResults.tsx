@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { chatErrorMessage } from "../mutations";
 import { useMessageSearch } from "../queries";
 import { isInternalNote } from "../selectors";
-import { customerInitials } from "../selectors-workspace";
+import { customerInitials, shortCustomerName } from "../selectors-workspace";
 
 import { ChatAvatar } from "./ChatAvatar";
 
@@ -77,8 +77,14 @@ export function SearchResults({
               <ChatAvatar initials={customerInitials(hit.customerName)} />
               <div className="min-w-0 text-[0.8125rem]">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-ink-primary truncate text-sm font-medium">
-                    {hit.customerName ?? hit.subject ?? CHAT_LIST_LABELS.conversation}
+                  {/* Like the list's rows: the short name, two lines rather than cut */}
+                  <span
+                    className="text-ink-primary line-clamp-2 text-sm leading-snug font-medium [overflow-wrap:anywhere]"
+                    title={hit.customerName ?? undefined}
+                  >
+                    {hit.customerName
+                      ? shortCustomerName(hit.customerName)
+                      : (hit.subject ?? CHAT_LIST_LABELS.conversation)}
                   </span>
                   <span className="text-ink-tertiary shrink-0 text-xs tabular-nums">
                     {formatDateTime(hit.message.sentAt).slice(0, 5)}

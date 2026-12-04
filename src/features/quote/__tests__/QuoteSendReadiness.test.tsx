@@ -89,9 +89,9 @@ describe("Gửi khách khi còn thiếu phần phí vận chuyển (Q5)", () => 
     await userEvent.click(await screen.findByRole("button", { name: /Gửi khách/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/12 Nguyễn Huệ, Phường Bến Nghé/)).toBeVisible();
-    const list = within(dialog).getByRole("region", { name: "Đủ điều kiện gửi khách" });
+    const list = within(dialog).getByRole("region", { name: "Điều kiện gửi khách" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(5);
-    expect(list).toHaveTextContent("Mọi SKU có kích thước thùng");
+    expect(list).toHaveTextContent("Đủ kích thước thùng");
     expect(list).not.toHaveTextContent("còn thiếu");
   });
 
@@ -182,7 +182,7 @@ describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
     expect(budgetSnapshot).toHaveTextContent("-20.000 ₫ (-4,55%)");
     expect(budgetSnapshot).toHaveTextContent("Bảng giá thuê xe");
     expect(legacy).toHaveTextContent("40 thùng");
-    expect(legacy).toHaveTextContent("Không có số xe");
+    expect(legacy).toHaveTextContent("Chưa có số xe");
     // A sent quote is not estimated again.
     expect(screen.queryByRole("button", { name: "Ước tính ngân sách" })).toBeNull();
   });
@@ -193,11 +193,7 @@ describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
       post: { "/quote-shipping-estimates/budget": () => BUDGET_PRICED },
     });
     renderScreen(<QuoteShippingEstimateCard quote={STALE_DRAFT} />, "SALES_STAFF");
-    expect(
-      await screen.findByText(
-        "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("Cần ước tính lại")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/quote-shipping-estimates/budget", {

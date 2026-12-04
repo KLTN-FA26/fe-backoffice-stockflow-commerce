@@ -5,8 +5,13 @@ import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 
-import { CHAT_PERMISSIONS, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN } from "@/constants";
-import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
+import {
+  CHAT_INBOX_SCOPE_LABELS,
+  CHAT_PERMISSIONS,
+  CHAT_SEARCH_MAX,
+  CHAT_SEARCH_MIN,
+  CHAT_STATUS_LABELS,
+} from "@/constants";
 import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useAuthStore, useCan } from "@/lib/auth";
@@ -21,7 +26,7 @@ import { SearchResults } from "../SearchResults";
 
 import { CHAT_SEARCH_SLOT, useListShortcut } from "./list-shortcuts";
 import { ListBody } from "./ListBody";
-import { ListControls } from "./ListControls";
+import { QuickFilters } from "./QuickFilters";
 import { ScopeTabs } from "./ScopeTabs";
 import { useWorkspaceFilters } from "./useWorkspaceFilters";
 
@@ -42,8 +47,9 @@ function useInboxSearch() {
 }
 
 /**
- * The list pane (§4.2 `ListPane`, the mockup's `.list`): "Hộp thư" + "Nhắn khách", search (`/` focuses it), scope
- * tabs with counts, order and filters, then the rows. Its own landmark; the page's `h1` is screen-reader only.
+ * The list pane (§4.2 `ListPane`, the mockup's `.list`): "Hộp thư" + "Nhắn khách", search (`/` focuses it), up to three
+ * tabs with counts, three quick filters, chips for what a link asked (customer, status, a scope with no tab), then one
+ * row per customer. Its own landmark; the page's `h1` is screen-reader only.
  */
 export function ListPane({
   selectedId,
@@ -92,22 +98,24 @@ export function ListPane({
         </div>
         {!search.active && (
           <ScopeTabs
-            scopes={filters.scopes}
+            tabs={filters.tabs}
             value={filters.scope}
             counts={counts.data}
             onChange={filters.setScope}
           />
         )}
       </div>
-      {!search.active && <ListControls filters={filters} />}
-      {(filters.customerId || filters.awaitingReply) && !search.active && (
+      {!search.active && <QuickFilters filters={filters} />}
+      {(filters.customerId || filters.status || filters.linkScope) && !search.active && (
         <div className="flex flex-wrap gap-1.5 px-4 pt-1">
-          {filters.awaitingReply && (
-            <FilterChip
-              label={CHAT_READ_SCOPE_LABELS.awaitingReplyChip}
-              onClear={() => filters.setAwaitingReply(false)}
-            >
-              <span>{CHAT_READ_SCOPE_LABELS.awaitingReply}</span>
+          {filters.linkScope && (
+            <FilterChip label={CHAT_LIST_LABELS.scopeChip} onClear={filters.clearLinkScope}>
+              <span>{CHAT_INBOX_SCOPE_LABELS[filters.linkScope]}</span>
+            </FilterChip>
+          )}
+          {filters.status && (
+            <FilterChip label={CHAT_LIST_LABELS.statusChip} onClear={filters.clearStatus}>
+              <span>{CHAT_STATUS_LABELS[filters.status]}</span>
             </FilterChip>
           )}
           {filters.customerId && (

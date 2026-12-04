@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileDown, LoaderCircle } from "lucide-react";
 
 import { SALES_CONTRACT_SIGNED_STATUSES } from "@/constants";
+import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { openBlob, openLink } from "@/lib/files/open-blob";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
@@ -16,7 +17,7 @@ import type { SalesContract } from "../../sales-contract-schemas";
 type Download = "preview" | "document" | "signed";
 
 /**
- * Xem trước PDF nháp (`/preview`), tải bản đã gửi (`/document`), tải bản đã ký (`/signed-file`). Trong lúc BE dựng
+ * "Xem bản hợp đồng" — PDF nháp (`/preview`, kế hoạch 2 bước 5: xem trước khi Gửi), tải bản đã gửi (`/document`), tải bản đã ký (`/signed-file`). Trong lúc BE dựng
  * PDF, nút đang chạy quay vòng và cả nhóm khoá lại — không bấm chồng nhiều lần (BO-UX-31). Sau khi ký: phụ lục hợp đồng
  * và biên bản thanh lý (BE `feat/business-documents` #1, #2; quyền `sales-contracts:READ`, tên file của BE).
  */
@@ -25,14 +26,11 @@ export function ContractDownloads({
   canPreview,
   onError,
   papers = { appendix: false, liquidation: false },
-  onPreviewed,
 }: {
   contract: SalesContract;
   canPreview: boolean;
   onError: (error: unknown) => void;
   papers?: { appendix: boolean; liquidation: boolean };
-  /** Bản xem trước PDF đã mở được (bo-19: hợp đồng vừa lập coi như đã xem lại). */
-  onPreviewed?: () => void;
 }) {
   const [busy, setBusy] = useState<Download | null>(null);
   const run = async (kind: Download, load: () => Promise<void>) => {
@@ -64,16 +62,15 @@ export function ContractDownloads({
           disabled={busy !== null}
           aria-busy={busy === "preview" || undefined}
           onClick={() =>
-            void run("preview", async () => {
+            void run("preview", async () =>
               openBlob(
                 await getContractPreview(contract.orderId),
                 `${contract.contractNumber}.pdf`,
-              );
-              onPreviewed?.();
-            })
+              ),
+            )
           }
         >
-          {icon("preview")} Xem trước PDF
+          {icon("preview")} {CONTRACT_DRAFTING_LABELS.preview}
         </Button>
       )}
       {sent && (

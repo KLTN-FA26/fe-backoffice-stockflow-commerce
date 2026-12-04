@@ -9,8 +9,26 @@ export const ADDRESS_SUGGESTION_MIN_CHARS = 3;
 export const ADDRESS_SUGGESTION_DEBOUNCE_MS = 300;
 /** Cache gợi ý phía trình duyệt — ngắn như cache Redis của BE (10 phút); chữ gõ lại trong lúc đó không gọi lại BE. */
 export const ADDRESS_SUGGESTION_CACHE = { staleTime: 5 * 60_000, gcTime: 10 * 60_000 } as const;
-/** Nguồn toạ độ duy nhất BE nhận (`geoSource`, BE `GeoPoint.Source`). */
+/** Nguồn toạ độ khi chọn gợi ý Goong (`geoSource`, BE `GeoPoint.Source`). */
 export const ADDRESS_GEO_SOURCE = "GOONG" as const;
+/** Hợp đồng Goong 04/12: người dùng kéo / đặt ghim trên bản đồ. */
+export const ADDRESS_PIN_SOURCE = "PIN" as const;
+export const ADDRESS_GEO_SOURCES = [ADDRESS_GEO_SOURCE, ADDRESS_PIN_SOURCE] as const;
+export type AddressGeoSource = (typeof ADDRESS_GEO_SOURCES)[number];
+
+/** Bản đồ Goong Maps JS: style web công khai, khung mặc định (TP.HCM) khi chưa có điểm. */
+export const ADDRESS_MAP = {
+  style: "https://tiles.goong.io/assets/goong_map_web.json",
+  defaultCenter: [106.7, 10.78] as [number, number],
+  defaultZoom: 10,
+  pointZoom: 15,
+} as const;
+
+export const ADDRESS_MAP_LABELS = {
+  region: "Bản đồ",
+  failed: "Lỗi bản đồ",
+  retry: "Thử lại",
+} as const;
 
 export const ADDRESS_SUGGESTION_LABELS = {
   /** Dòng trạng thái dưới ô địa chỉ — 18 BR-13, chữ nguyên văn của tài liệu. */

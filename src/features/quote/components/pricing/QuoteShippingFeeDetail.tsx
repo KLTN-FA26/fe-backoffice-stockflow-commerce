@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { shippingFeeDiffers } from "@/features/quote/pricing-selectors";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { StatusTag } from "@/components/shared/StatusTag";
 
 import { MONO } from "../copy";
 
@@ -44,11 +45,10 @@ export function QuoteShippingFeeDetail({ quote }: { quote: Quote }) {
               <span>{S.rounding}</span>
               <span className={MONO}>{formatMoney(detail.roundingDifference, "VND")}</span>
             </p>
-            <p className="text-ink-tertiary text-xs">{S.roundingHint}</p>
           </div>
         )}
         {detail.roundingDifference == null && shippingFeeDiffers(detail) && (
-          <p className="text-ink-tertiary text-xs">{S.differs}</p>
+          <StatusTag>{S.differs}</StatusTag>
         )}
       </div>
     </DetailSection>

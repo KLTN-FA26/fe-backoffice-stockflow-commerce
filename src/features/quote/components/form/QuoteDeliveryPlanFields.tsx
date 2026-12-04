@@ -7,6 +7,7 @@ import { VnProvinceCombobox } from "@/components/backoffice/VnProvinceCombobox";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
 
+import { DesiredDeliveryHint } from "./DesiredDeliveryHint";
 import { QuoteDeliveryAddressField } from "./QuoteDeliveryAddressField";
 import { QuoteOriginWarehouseField } from "./QuoteOriginWarehouseField";
 
@@ -64,19 +65,23 @@ export function QuoteDeliveryPlanFields({
           control={control}
           name="plannedDeliveryBatches"
           render={({ field }) => (
-            <NumberInput
-              name={field.name}
-              ref={field.ref}
-              value={field.value ?? ""}
-              // §1.2: another batch count splits every line evenly again (useBatchSplitReset).
-              onChange={(event) => field.onChange(event.target.value.slice(0, 2))}
-              onBlur={field.onBlur}
-              suffix={L.batchesUnit}
-              className="w-32"
-              {...fieldA11y("quote-batches", errors.plannedDeliveryBatches?.message)}
-            />
+            // Ô hẹp: đơn vị "đợt" nằm ngay trong ô, không trôi ra mép cột.
+            <div className="w-32">
+              <NumberInput
+                name={field.name}
+                ref={field.ref}
+                value={field.value ?? ""}
+                // §1.2: another batch count splits every line evenly again (useBatchSplitReset).
+                onChange={(event) => field.onChange(event.target.value.slice(0, 2))}
+                onBlur={field.onBlur}
+                suffix={L.batchesUnit}
+                className="w-full"
+                {...fieldA11y("quote-batches", errors.plannedDeliveryBatches?.message)}
+              />
+            </div>
           )}
         />
+        <DesiredDeliveryHint form={form} quote={quote} />
       </FormField>
       {!addressId && (
         <FormField

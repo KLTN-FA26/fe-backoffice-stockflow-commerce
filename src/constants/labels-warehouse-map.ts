@@ -129,12 +129,16 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     province: "Tỉnh / thành phố",
     ward: "Phường / xã",
     returnAddress: "Địa chỉ hoàn hàng",
+    /** Hợp đồng Goong 04/12: điểm xuất phát tính km, đặt ngay sau khi tạo kho. */
+    point: "Điểm kho",
     mapUnit: "Đơn vị bản đồ",
     mapWidth: "Chiều rộng (m)",
     mapHeight: "Chiều dài (m)",
   },
   form: {
-    description: "Khai báo kho với bản đồ trống. Tạo xong sẽ mở bản đồ để vẽ tường, khu vực và kệ.",
+    discardTitle: "Bỏ thay đổi?",
+    discardDescription: "Chưa lưu",
+    discard: "Bỏ thay đổi",
     sectionGeneral: "Thông tin chung",
     sectionMap: "Khung bản đồ",
     // BR-10 / BR-13: prefix mở đầu mọi mã vị trí, không đổi sau khi tạo — câu ngắn để không chiếm chỗ
@@ -154,7 +158,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     mapUnitHint: "Chỉ hỗ trợ mét; không đổi được sau khi tạo.",
     mapHint: "Gốc toạ độ ở góc trên-trái. Khung chỉ thu nhỏ được tới phạm vi bố cục hiện có.",
     previewTitle: "Xem trước khung",
-    previewEmpty: "Nhập chiều rộng và chiều dài để xem khung.",
+    previewEmpty: "Chưa có khung",
     locationExample: "Ví dụ mã bin",
     submit: "Tạo kho",
     cancel: "Huỷ",
@@ -366,6 +370,8 @@ export const WAREHOUSE_MAP_UI_LABELS = {
 
 export const WAREHOUSE_MAP_TOAST_MESSAGES = {
   warehouseCreated: "Đã tạo kho — bắt đầu vẽ bản đồ",
+  /** Tạo kho xong nhưng đặt điểm kho lỗi — đặt lại ở Cài đặt cước. */
+  originNotSaved: "Chưa lưu điểm",
   zoneCreated: "Đã thêm zone",
   shelfCreated: "Đã thêm kệ",
   areaCreated: "Đã thêm khu vực",

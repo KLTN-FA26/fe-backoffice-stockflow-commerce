@@ -12,6 +12,7 @@ import {
   attachmentLink,
   getConversation,
   listConversations,
+  listCustomerConversations,
   listMessages,
   listMessagesSince,
 } from "./api";
@@ -105,6 +106,16 @@ export function useInbox(params: InboxParams, enabled: boolean) {
   return useQuery({
     queryKey: chatKeys.inbox(params),
     queryFn: ({ signal }) => listConversations(params, signal),
+    enabled,
+    ...usePolling(),
+  });
+}
+
+/** Every conversation of one customer the caller reads (the inbox's opened customer row), not one page of them. */
+export function useCustomerConversations(customerId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: chatKeys.customerInbox(customerId),
+    queryFn: ({ signal }) => listCustomerConversations(customerId, signal),
     enabled,
     ...usePolling(),
   });

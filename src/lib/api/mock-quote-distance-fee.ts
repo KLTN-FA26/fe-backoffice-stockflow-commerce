@@ -5,6 +5,8 @@
  * at least the minimum, rounded up to 1 000 đ; each SKU's suggestion is its share by volume, rounded up per carton.
  * Pricing round 2: the answer lists the policy's bands (`choosableByHand` false for the open last band); a hand band is
  * refused while the road km is known (`BandByHandWithRoad`) or for the open band (`OpenBandByHand`), as the BE does.
+ * Goong contract 04/12: an origin warehouse without a departure point has no road km either (NO_ORIGIN) — Sales pick the
+ * band by hand (BAND_BY_HAND) and the quote still saves.
  */
 
 import { refuseInvalid } from "./mock-quote-refusal";
@@ -36,9 +38,9 @@ const BAND_OPTIONS = [
  * (`BandByHandWithRoad`); `FreightDistancePricing.price` refuses it on `bandCode` when the policy in force has no such band
  * (`Unknown`) or when it is the open band priced per extra km (`OpenBandByHand`).
  */
-function refuseHandBand(input: MockBudgetInput, distanceBandCode: string) {
+function refuseHandBand(road: boolean, distanceBandCode: string) {
   if (!distanceBandCode) return;
-  if (input.hasAddress)
+  if (road)
     refuseInvalid("Đã có khoảng cách đường bộ: không chọn mốc bằng tay.", [
       {
         field: "distanceBandCode",
@@ -68,12 +70,23 @@ function refuseHandBand(input: MockBudgetInput, distanceBandCode: string) {
 const up = (value: number, step: number) => Math.ceil(value / step) * step;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-export function mockDistanceFee(input: MockBudgetInput, distanceBandCode: string) {
-  refuseHandBand(input, distanceBandCode);
-  const byHand = !input.hasAddress && distanceBandCode in BANDS;
-  const bandCode = input.hasAddress ? "B2" : byHand ? distanceBandCode : null;
+export function mockDistanceFee(
+  input: MockBudgetInput,
+  distanceBandCode: string,
+  hasOrigin = true,
+) {
+  const road = input.hasAddress && hasOrigin;
+  refuseHandBand(road, distanceBandCode);
+  const byHand = !road && distanceBandCode in BANDS;
+  const bandCode = road ? "B2" : byHand ? distanceBandCode : null;
   const band = bandCode ? BANDS[bandCode] : undefined;
-  const status = input.hasAddress ? "ROAD" : byHand ? "BAND_BY_HAND" : "NO_DESTINATION";
+  const status = road
+    ? "ROAD"
+    : byHand
+      ? "BAND_BY_HAND"
+      : input.hasAddress
+        ? "NO_ORIGIN"
+        : "NO_DESTINATION";
   const batches = band
     ? Array.from({ length: input.batches }, (_, k) => {
         const cartons = input.lines.reduce((sum, line) => sum + (line.batchCartons[k] ?? 0), 0);
@@ -103,7 +116,7 @@ export function mockDistanceFee(input: MockBudgetInput, distanceBandCode: string
     policyId: "mock-distance-policy",
     policyVersionNo: 1,
     status,
-    km: input.hasAddress ? ROAD_KM : null,
+    km: road ? ROAD_KM : null,
     bandCode,
     bandChosenByHand: byHand,
     batches,

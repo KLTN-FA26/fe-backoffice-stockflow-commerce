@@ -41,6 +41,11 @@ export const pendingMergeAskSchema = z.object({
   deliveryAddressId: omittedOrNull(z.string()),
   deliveryAddressLabel: omittedOrNull(z.string()),
   desiredDeliveryDate: omittedOrNull(z.string()),
+  /** Kế hoạch 2 §C: các ngày khách muốn giao; vắng khi khách không chọn. */
+  desiredDeliveryDates: z
+    .array(z.string())
+    .nullish()
+    .transform((dates) => dates ?? []),
   lines: z.array(pendingMergeLineSchema).default([]),
 });
 

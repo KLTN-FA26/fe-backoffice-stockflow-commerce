@@ -81,10 +81,13 @@ const codeOf = async (promise: Promise<unknown>) => (await refusal(promise)).sli
 const ids = (page: { items: { id: string }[] }) => page.items.map((c) => c.id);
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
-beforeAll(() => {
+// The mock routes load on the first request (several seconds cold on a slow machine): warm them here, not in a test
+beforeAll(async () => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
-});
+  actAs("USER-SALE-01");
+  await listConversations({ scope: "mine", size: 1 });
+}, 30_000);
 beforeEach(() => {
   resetChatMockState();
   actAs("USER-SALE-01");
@@ -109,6 +112,17 @@ describe("seed — every status of D1, the D12.1 fields", () => {
     expect((await getConversation(W.nuocepRedelivery)).waitingOn).toBe("CUSTOMER");
     expect((await getConversation(W.minhphatResolved)).waitingOn).toBe("NONE");
     expect((await getConversation(W.cantinInternal)).customerCode).toBe("KH-0101");
+  });
+
+  it("the inbox's customer rows have something to open: customers with several conversations, some in a project", async () => {
+    const rows = (await listConversations({ scope: "mine", size: 100 })).items;
+    const perCustomer = new Map<string, number>();
+    for (const row of rows)
+      perCustomer.set(row.customerId, (perCustomer.get(row.customerId) ?? 0) + 1);
+    expect([...perCustomer.values()].filter((count) => count > 1).length).toBeGreaterThanOrEqual(3);
+    const projects = rows.filter((row) => row.project?.name).map((row) => row.customerId);
+    expect(projects).toEqual(expect.arrayContaining([W.xoiGa, W.caPhe]));
+    expect((await getConversation(W.capheAssigned)).project?.name).toBe("Ly 16oz chi nhánh mới");
   });
 
   it("D6.3 viewer flags: the agent answers; a supervisor takes over, or answers an escalation aimed at them", async () => {

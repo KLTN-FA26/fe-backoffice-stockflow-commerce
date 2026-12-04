@@ -39,7 +39,7 @@ export function ContractNotice({
   signedOutcome,
   sendBlocked,
   batchPlan,
-  reviewFirst,
+  created,
   canWithdrawReview,
   onEdit,
   onSend,
@@ -50,10 +50,14 @@ export function ContractNotice({
   contract: SalesContract | null;
   legalMissing: string | null;
   signedOutcome: string | null;
-  /** Lý do chưa gửi được (thiếu / sai cửa sổ giao, điều khoản chờ duyệt) — chỉ khi Sale có nút Gửi. */
+  /**
+   * Nhắc FE tự tính vì sao có thể chưa gửi được (thiếu / sai hạn giao, điều khoản chờ duyệt) — chỉ khi Sale có nút Gửi
+   * và chưa có câu trả lời của BE (`send-readiness` lỗi); không khoá nút.
+   */
   sendBlocked: string | null;
   batchPlan: BatchPlanMismatch | null;
-  reviewFirst: boolean;
+  /** Vừa lập trong phiên này (kế hoạch 2: form soạn đã mở sẵn). */
+  created: boolean;
   canWithdrawReview: boolean;
   onEdit?: () => void;
   onSend?: () => void;
@@ -99,7 +103,7 @@ export function ContractNotice({
   if (contract.status === "DRAFT" && contract.creditWarning && contract.termsReview !== "PENDING")
     return <ContractCreditWarning contract={contract} onEdit={onEdit} onSend={onSend} />;
   if (batchPlan) return <BatchPlanNotice mismatch={batchPlan} />;
-  if (reviewFirst && contract.status === "DRAFT")
+  if (created && contract.status === "DRAFT")
     return (
       <Notice tone="positive" live>
         {ORDER_CONTRACT_LABELS.create.created(contract.contractNumber)}

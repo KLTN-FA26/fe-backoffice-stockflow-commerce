@@ -11,6 +11,8 @@ import { Alert } from "@/components/shared/Alert";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
 
+import { SuggestionPackingButton, SuggestionPackingDialog } from "./SuggestionPackingDialog";
+
 import type { ReactNode } from "react";
 import type { SlottingSuggestionLabels } from "@/components/backoffice/SlottingSuggestionList";
 import type { PutawaySuggestion, PutawayTask } from "@/features/putaway/types";
@@ -70,6 +72,8 @@ export function PutawaySuggestionsSection({
 }) {
   const done = task.status === PUTAWAY_TASK_STATUS.DONE;
   const [expanded, setExpanded] = useState(false);
+  // Ô kệ đang xem 3D (xếp thử với thùng của nhiệm vụ) — null = hộp thoại đóng
+  const [packingCode, setPackingCode] = useState<string | null>(null);
   const items = suggestionItems(task.suggestions);
   // Ô kệ đang chọn nằm ngoài 3 dòng đầu thì vẫn hiện (không giấu lựa chọn của người dùng)
   const visible =
@@ -91,6 +95,9 @@ export function PutawaySuggestionsSection({
             labels={SUGGESTION_LABELS}
             selected={selected}
             onChoose={onChoose}
+            rowAction={(code) => (
+              <SuggestionPackingButton locationCode={code} onOpen={setPackingCode} />
+            )}
           />
           {collapsible && (hidden > 0 || (expanded && items.length > VISIBLE_SUGGESTIONS)) && (
             <Button
@@ -137,6 +144,13 @@ export function PutawaySuggestionsSection({
         </Alert>
       )}
       {footer && <div className="mt-3 flex justify-end">{footer}</div>}
+      {packingCode && (
+        <SuggestionPackingDialog
+          taskId={task.id}
+          locationCode={packingCode}
+          onClose={() => setPackingCode(null)}
+        />
+      )}
     </DetailSection>
   );
 }
