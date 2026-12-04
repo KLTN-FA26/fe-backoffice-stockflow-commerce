@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { TrackingMilestoneCode, UnloadReasonCode } from "@/constants";
+import type { TrackingMilestoneCode } from "@/constants";
 
 import type {
   documentPackSchema,
