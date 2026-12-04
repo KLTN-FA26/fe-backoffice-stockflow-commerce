@@ -3,7 +3,8 @@
  * and converted with `NEXT_PUBLIC_USE_MOCK=true`:
  * - Q3 `POST /quote-shipping-estimates/budget` — deterministic budget (`mock-quote-budget.ts`), stored with `quoteId`;
  * - Q4 `GET /quotes/{id}/shipping-estimates` — the newest budget and the sent snapshots;
- * - `GET` / `POST /customers/{customerId}/addresses` — the address book of the demo customers (VC-7).
+ * - `GET` / `POST /customers/{customerId}/addresses`, `PUT …/{addressId}` — the address book of the demo customers (VC-7;
+ *   "Ghim ngay" puts a point on an address without one).
  * Validation as §1.2 / Q3 (400 VALIDATION_FAILED with field errors; 404 for an unknown quote, address or warehouse).
  */
 
@@ -12,6 +13,7 @@ import {
   customerAddresses,
   createCustomerAddress,
   findCustomerAddress,
+  updateCustomerAddress,
 } from "./mock-quote-address-book";
 import { computeBudget, estimatesOf, rememberBudget, splitOf } from "./mock-quote-budget";
 import { mockDistanceFee } from "./mock-quote-distance-fee";
@@ -133,5 +135,18 @@ export function registerQuoteFreightMockRoutes(): void {
     "POST",
     "/customers/:customerId/addresses",
     guarded((config) => ok(createCustomerAddress(customerIdOf(config), bodyOf(config)), 201)),
+  );
+  registerMockRoute(
+    "PUT",
+    "/customers/:customerId/addresses/:addressId",
+    guarded((config) =>
+      ok(
+        updateCustomerAddress(
+          customerIdOf(config),
+          pathParams(config).addressId ?? "",
+          bodyOf(config),
+        ),
+      ),
+    ),
   );
 }

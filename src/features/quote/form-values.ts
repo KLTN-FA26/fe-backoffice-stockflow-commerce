@@ -70,8 +70,6 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
     plannedDeliveryBatches: String(batches),
     deliveryAddressId: quote.deliveryAddressId ?? "",
     originWarehouseId: quote.originWarehouseId ?? "",
-    deliveryProvinceCode: quote.deliveryProvinceCode ?? "",
-    deliveryProvinceName: quote.deliveryProvinceName ?? "",
     removedOrderLineIds: (quote.supplement?.removals ?? []).map((removal) => removal.orderLineId),
   };
 }

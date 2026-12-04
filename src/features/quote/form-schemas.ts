@@ -9,8 +9,6 @@ import { z } from "zod";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { PLATE_FEE_LABELS, PLATE_FEE_TAX_RATE_LIMIT } from "@/constants/labels-quote-pricing";
 import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
-import { CUSTOMER_ADDRESS_LIMITS as LIMITS } from "@/constants/numbers";
-import { phone } from "@/lib/validation/primitives";
 
 import { quoteLineInputSchema, todayVn } from "./form-line-schema";
 import { refineBatchSplit } from "./form-refines";
@@ -19,7 +17,6 @@ import { plannedBatchesOf, wholeOf } from "./shipping-estimate-rules";
 export { quoteLineInputSchema, tierInputSchema, todayVn } from "./form-line-schema";
 
 const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
-const ADDRESS = QUOTE_FORM_LABELS.addressDialog.errors;
 
 /* ── Input (form) ────────────────────────────────────────────────────── */
 
@@ -61,9 +58,6 @@ export const quoteFormSchema = z
     deliveryAddressId: z.string().trim().default(""),
     /** VC-9 (§1.7): kho dự kiến xuất, chỉ để tính tuyến; "" = chưa chọn. */
     originWarehouseId: z.string().trim().default(""),
-    /** QF: province — code and name together ("" = none); taken from the address once one is chosen (§1.7). */
-    deliveryProvinceCode: z.string().trim().optional(),
-    deliveryProvinceName: z.string().trim().optional(),
     /** Flow audit 2026-12-03 §2: dự án thiết kế của báo giá; "" = chưa chọn. */
     projectId: z.string().trim().default(""),
     /**
@@ -139,13 +133,6 @@ export const quoteFormSchema = z
         message: PLAN.batchesInvalid,
       });
     else refineBatchSplit(form.lines, batches, ctx);
-    // QF: both province fields or none (BE 400 VALIDATION_FAILED on `deliveryProvinceName`, `ck_quote_delivery_province`).
-    if (!form.deliveryProvinceCode !== !form.deliveryProvinceName)
-      ctx.addIssue({
-        code: "custom",
-        path: ["deliveryProvinceName"],
-        message: PLAN.provinceIncomplete,
-      });
   });
 
 export const cancelReasonSchema = z
@@ -154,25 +141,8 @@ export const cancelReasonSchema = z
   .min(1, "Ghi lý do huỷ")
   .max(500, "Tối đa 500 ký tự");
 
-const required = (message: string, max: number) =>
-  z.string().trim().min(1, message).max(max, ADDRESS.tooLong(max));
-
 /**
- * VC-7 (14 BR-38 mới, HOP-DONG-API §1.7, O-22): địa chỉ giao Sale gõ mới trên báo giá, lưu vào sổ địa chỉ của khách. Cần
- * người nhận, số điện thoại và phường / xã — đơn cần đủ ba thứ khi lên đơn (`OrderAddressSnapshot`); giới hạn độ dài như
- * BE `SaveAddressRequest`. Toạ độ của gợi ý Goong đã chọn (18 BR-13): có đủ hoặc không có.
+ * VC-7 (14 BR-38 mới, HOP-DONG-API §1.7, O-22): địa chỉ giao Sale gõ mới trên báo giá, lưu vào sổ địa chỉ của khách — schema
+ * dùng chung với hộp đổi địa chỉ giao của đơn (`lib/references/customer-address-form`, cite BR ở đó).
  */
-export const quoteAddressFormSchema = z
-  .object({
-    recipientName: required(ADDRESS.recipient, LIMITS.recipientNameMax),
-    phone: z.string().trim().pipe(phone),
-    line1: required(ADDRESS.line1, LIMITS.lineMax),
-    line2: z.string().trim().max(LIMITS.lineMax, ADDRESS.tooLong(LIMITS.lineMax)),
-    provinceCode: z.string().trim().min(1, ADDRESS.province),
-    provinceName: required(ADDRESS.province, LIMITS.divisionNameMax),
-    wardCode: z.string().trim().min(1, ADDRESS.ward),
-    wardName: required(ADDRESS.ward, LIMITS.divisionNameMax),
-    latitude: z.number().nullable(),
-    longitude: z.number().nullable(),
-  })
-  .strict();
+export { customerAddressFormSchema as quoteAddressFormSchema } from "@/lib/references/customer-address-form";

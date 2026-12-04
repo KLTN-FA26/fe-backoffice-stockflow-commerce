@@ -3,6 +3,7 @@
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatAddress } from "@/lib/references/customer-lookup";
 import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
+import { pinTagOf } from "@/components/backoffice/customer-address/AddressPinNotice";
 import { FormField } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { FormSelect } from "@/components/shared/FormSelect";
@@ -73,9 +74,9 @@ export function ConvertShippingAddress({
             <TitledSelectContent title={C.shippingLabel}>
               {addresses.map((address) => (
                 <SelectItem key={address.addressId} value={address.addressId}>
-                  {[address.recipientName, address.wardName, address.provinceName]
+                  {`${[address.recipientName, address.wardName, address.provinceName]
                     .filter(Boolean)
-                    .join(" — ")}
+                    .join(" — ")} (${pinTagOf(address)})`}
                 </SelectItem>
               ))}
             </TitledSelectContent>

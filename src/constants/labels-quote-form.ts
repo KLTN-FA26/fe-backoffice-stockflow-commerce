@@ -1,5 +1,7 @@
 /** Chữ của form báo giá và hộp thoại gửi / tạo đơn (docs 14 §4.1). */
 
+import { CUSTOMER_ADDRESS_DIALOG_LABELS } from "./labels-customer-address";
+
 export const QUOTE_FORM_LABELS = {
   /** Hậu tố nhãn của ô không bắt buộc (S01-14): ô bắt buộc có dấu * đỏ, ô tuỳ chọn ghi rõ. */
   optional: "(không bắt buộc)",
@@ -146,14 +148,6 @@ export const QUOTE_FORM_LABELS = {
     batches: "Số đợt giao dự kiến",
     batchesUnit: "đợt",
     batchesInvalid: "Số đợt giao từ 1 đến 20",
-    province: "Tỉnh / thành giao",
-    provincePlaceholder: "Chọn tỉnh / thành",
-    provinceSearch: "Gõ tên tỉnh / thành…",
-    provinceLoading: "Đang tải danh sách tỉnh / thành…",
-    provinceEmpty: "Không có tỉnh / thành khớp.",
-    provinceFailed: "Không tải được danh sách tỉnh / thành.",
-    provinceRetry: "Thử lại",
-    provinceIncomplete: "Chọn lại tỉnh / thành giao trong danh sách",
   },
   /** VC-7: the delivery address of the quote, one of the customer's SHIPPING addresses. */
   deliveryAddress: {
@@ -170,34 +164,7 @@ export const QUOTE_FORM_LABELS = {
     removedFromBook: "đã xoá khỏi sổ địa chỉ",
   },
   /** VC-7: a new address typed on the quote and saved into the customer's address book (`POST /customers/{id}/addresses`). */
-  addressDialog: {
-    title: "Thêm địa chỉ giao",
-    description: "Lưu vào sổ địa chỉ của khách",
-    recipient: "Người nhận",
-    phone: "Số điện thoại",
-    line1: "Số nhà, tên đường",
-    line1Placeholder: "Gõ địa chỉ để có gợi ý…",
-    line2: "Toà nhà, ghi chú",
-    province: "Tỉnh / thành",
-    provincePlaceholder: "Chọn tỉnh / thành",
-    provinceSearch: "Gõ tên tỉnh / thành…",
-    ward: "Phường / xã",
-    wardPlaceholder: "Chọn phường / xã",
-    wardSearch: "Gõ tên phường / xã…",
-    wardNeedsProvince: "Chọn tỉnh / thành trước",
-    loading: "Đang tải danh sách…",
-    empty: "Không có mục khớp.",
-    failed: "Không tải được danh sách.",
-    retry: "Thử lại",
-    submit: "Lưu và chọn",
-    errors: {
-      recipient: "Nhập tên người nhận",
-      line1: "Nhập số nhà, tên đường",
-      province: "Chọn tỉnh / thành",
-      ward: "Chọn phường / xã",
-      tooLong: (max: number) => `Tối đa ${max} ký tự`,
-    },
-  },
+  addressDialog: CUSTOMER_ADDRESS_DIALOG_LABELS,
   /** VC-9: the warehouse the goods are expected to leave from, for the route only. */
   originWarehouse: {
     label: "Kho dự kiến xuất",

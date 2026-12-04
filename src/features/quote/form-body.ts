@@ -51,13 +51,7 @@ export function toQuoteBody(values: QuoteFormOutput): QuoteSaveBody {
       : {}),
     // VC-10 (HOP-DONG-API §1.2): luôn gửi số đợt (mặc định 1) và số thùng từng đợt của mọi dòng.
     plannedDeliveryBatches: batches,
-    // §1.7: có địa chỉ thì tỉnh là tỉnh của địa chỉ (form điền khi chọn); chưa có địa chỉ thì nháp ước lượng theo tỉnh.
-    ...(values.deliveryProvinceCode && values.deliveryProvinceName
-      ? {
-          deliveryProvinceCode: values.deliveryProvinceCode,
-          deliveryProvinceName: values.deliveryProvinceName,
-        }
-      : {}),
+    // §1.7: không gửi tỉnh / thành — BE lấy tỉnh từ chính địa chỉ giao (QuoteService ghi đè giá trị gửi lên).
     ...(values.deliveryAddressId ? { deliveryAddressId: values.deliveryAddressId } : {}),
     ...(values.originWarehouseId ? { originWarehouseId: values.originWarehouseId } : {}),
     ...(values.projectId ? { projectId: values.projectId } : {}),
@@ -136,8 +130,6 @@ export function emptyQuoteForm(customerId = "", projectId = ""): QuoteFormValues
     plannedDeliveryBatches: "1",
     deliveryAddressId: "",
     originWarehouseId: "",
-    deliveryProvinceCode: "",
-    deliveryProvinceName: "",
     removedOrderLineIds: [],
   };
 }

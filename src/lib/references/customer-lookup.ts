@@ -92,17 +92,30 @@ const addressRefSchema = z.object({
   phone: z.string(),
   line1: z.string(),
   line2: z.string().nullish(),
+  /** BE `CustomerAddressResponse.wardCode` — read so "Ghim ngay" can send the address back whole (PUT). */
+  wardCode: z.string().nullish(),
   wardName: z.string(),
   /** Province code (string of the VN divisions code); compared with a quote's delivery province (HOP-DONG-API-2 E-BO4). */
   provinceCode: z.string().nullish(),
   provinceName: z.string(),
+  postalCode: z.string().nullish(),
   defaultAddress: z.boolean(),
-  /** kltn-docs 18 BR-13: toạ độ của gợi ý đã chọn khi lưu địa chỉ — null khi gõ tay / lưu trước khi có tính năng. */
+  /** kltn-docs 18 BR-13: toạ độ của gợi ý đã chọn / ghim khi lưu địa chỉ — null khi gõ tay / lưu trước khi có tính năng. */
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
   geoSource: z.string().nullish(),
+  /** Optimistic lock of the book entry (`SaveAddressRequest.version`, 409 OPTIMISTIC_LOCK on a stale edit). */
+  version: z.number().int().nullish(),
 });
+export { addressRefSchema as customerAddressRefSchema };
 export type CustomerAddressRef = z.infer<typeof addressRefSchema>;
+
+/** 18 BR-13: the address has a point on the map (both coordinates) — what the distance fee needs (else NO_DESTINATION). */
+export function isAddressPinned(
+  address: Pick<CustomerAddressRef, "latitude" | "longitude"> | null | undefined,
+): boolean {
+  return address?.latitude != null && address.longitude != null;
+}
 
 /** Sổ địa chỉ của khách (VN tỉnh / xã) — `customer-addresses:READ` (Sales, Quản trị TMĐT). */
 export function useCustomerAddressOptions(customerId: string | undefined, enabled = true) {

@@ -7,34 +7,28 @@ import { PROJECT_ID, pickProject } from "./project-picker";
 import { renderCreate, saves, lastSave, pick } from "./quote-delivery-plan.test-support";
 
 describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
-  it("bấm ô tỉnh và kho mở danh sách mà không cần gõ", async () => {
+  it("không có ô tỉnh / thành giao; bấm ô kho mở danh sách mà không cần gõ", async () => {
     renderCreate();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await pickProject(user);
-    await user.click(screen.getByRole("combobox", { name: "Tỉnh / thành giao" }));
-    await user.click(await screen.findByRole("option", { name: /Thành phố Hà Nội/ }));
-    expect(screen.getByRole("combobox", { name: "Tỉnh / thành giao" })).toHaveValue(
-      "Thành phố Hà Nội",
-    );
+    expect(screen.queryByRole("combobox", { name: "Tỉnh / thành giao" })).toBeNull();
     await user.click(screen.getByRole("combobox", { name: "Kho dự kiến xuất" }));
     await user.click(await screen.findByRole("option", { name: /Kho Hồ Chí Minh/ }));
     expect(screen.getByRole("combobox", { name: "Kho dự kiến xuất" })).toHaveValue(
       "Kho Hồ Chí Minh",
     );
   });
-  it("chọn địa chỉ trong sổ → tỉnh lấy theo địa chỉ, ô tỉnh ẩn; chọn kho → body mang cả hai", async () => {
+  it("chọn địa chỉ trong sổ và kho → body mang cả hai, không gửi tỉnh (BE lấy từ địa chỉ)", async () => {
     const api = renderCreate();
     const user = userEvent.setup();
     await screen.findByText("Ly 12oz xanh");
     await pickProject(user);
-    expect(screen.getByRole("combobox", { name: "Tỉnh / thành giao" })).toBeVisible();
     await user.click(screen.getByRole("combobox", { name: "Địa chỉ giao" }));
     await user.click(await screen.findByRole("option", { name: /Kho A/ }));
     expect(screen.getByRole("combobox", { name: "Địa chỉ giao" })).toHaveValue(
       "Kho A, 12 Nguyễn Huệ, Phường Bến Nghé, Thành phố Hồ Chí Minh",
     );
-    expect(screen.queryByRole("combobox", { name: "Tỉnh / thành giao" })).toBeNull();
     await pick("Kho dự kiến xuất", /Kho Hồ Chí Minh/);
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     // F3: a line needs its carton price before it saves.
@@ -45,10 +39,10 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
       projectId: PROJECT_ID,
       deliveryAddressId: ADDRESS_ID,
       originWarehouseId: WAREHOUSE_ID,
-      deliveryProvinceCode: "79",
-      deliveryProvinceName: "Thành phố Hồ Chí Minh",
       plannedDeliveryBatches: 1,
     });
+    expect(lastSave(api)).not.toHaveProperty("deliveryProvinceCode");
+    expect(lastSave(api)).not.toHaveProperty("deliveryProvinceName");
   });
 
   it("không có customer-addresses:CREATE → không có nút 'Thêm địa chỉ mới'", async () => {
@@ -100,5 +94,67 @@ describe("Địa chỉ giao và kho dự kiến xuất (VC-7, VC-9)", () => {
     expect(screen.getByRole("combobox", { name: "Địa chỉ giao" })).toHaveValue(
       "Chị Lan, 1 Lê Duẩn, Phường Sài Gòn, Thành phố Hồ Chí Minh",
     );
+    // 18 BR-13: the new address has its point — no "not located" line under the picker.
+    expect(screen.queryByText("Chưa xác định vị trí trên bản đồ")).toBeNull();
+  });
+
+  it("18 BR-13: mỗi lựa chọn ghi 'Chưa ghim' / 'Đã ghim'; chọn địa chỉ chưa ghim → báo chưa có vị trí, không có quyền sửa thì không có 'Ghim ngay'", async () => {
+    renderCreate();
+    const user = userEvent.setup();
+    await screen.findByText("Ly 12oz xanh");
+    await pickProject(user);
+    await user.click(screen.getByRole("combobox", { name: "Địa chỉ giao" }));
+    const option = await screen.findByRole("option", { name: /Kho A/ });
+    expect(option).toHaveTextContent("Chưa ghim");
+    await user.click(option);
+    expect(await screen.findByText("Chưa xác định vị trí trên bản đồ")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ghim ngay" })).toBeNull();
+  });
+
+  it("Ghim ngay: mở hộp sửa đúng địa chỉ đó, chọn gợi ý Goong → PUT giữ loại, mặc định, mã bưu chính, version và gửi toạ độ; địa chỉ vẫn được chọn", async () => {
+    const api = renderCreate(["customer-addresses:UPDATE", "address-suggestions:READ"]);
+    const user = userEvent.setup();
+    await screen.findByText("Ly 12oz xanh");
+    await pickProject(user);
+    await user.click(screen.getByRole("combobox", { name: "Địa chỉ giao" }));
+    await user.click(await screen.findByRole("option", { name: /Kho A/ }));
+    await user.click(await screen.findByRole("button", { name: "Ghim ngay" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sửa địa chỉ giao" });
+    expect(within(dialog).getByLabelText(/^Người nhận/)).toHaveValue("Kho A");
+    const street = within(dialog).getByRole("combobox", { name: "Số nhà, tên đường" });
+    await user.clear(street);
+    await user.type(street, "1 Lê");
+    await user.click(await screen.findByRole("option", { name: /1 Lê Duẩn/ }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("combobox", { name: "Phường / xã" })).toHaveValue(
+        "Phường Sài Gòn",
+      ),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Lưu và chọn" }));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(`/customers/${CUSTOMER_ID}/addresses/${ADDRESS_ID}`, {
+        type: "SHIPPING",
+        recipientName: "Kho A",
+        phone: "0900000000",
+        line1: "1 Lê Duẩn",
+        wardCode: "26734",
+        wardName: "Phường Sài Gòn",
+        provinceCode: "79",
+        provinceName: "Thành phố Hồ Chí Minh",
+        countryCode: "VN",
+        postalCode: "700000",
+        defaultAddress: true,
+        version: 3,
+        latitude: 10.78,
+        longitude: 106.7,
+        geoSource: "GOONG",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post).not.toHaveBeenCalledWith(
+      `/customers/${CUSTOMER_ID}/addresses`,
+      expect.anything(),
+    );
+    expect(screen.queryByText("Chưa xác định vị trí trên bản đồ")).toBeNull();
   });
 });

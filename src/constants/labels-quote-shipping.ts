@@ -75,7 +75,7 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   running: "Đang ước tính ngân sách…",
   needs: {
     warehouse: "Chọn kho dự kiến xuất để ước tính.",
-    destination: "Chọn địa chỉ giao (hoặc tỉnh / thành giao) để ước tính.",
+    destination: "Chọn địa chỉ giao để ước tính.",
     lines: "Chọn SKU và nhập số thùng để ước tính.",
     batches: "Sửa số thùng từng đợt cho hợp lệ rồi ước tính.",
     lineOverCap: (lineNos: string, max: string) =>
@@ -205,8 +205,4 @@ export const QUOTE_FREIGHT_ERROR_MESSAGES = {
     "Đơn giao tới địa chỉ khách đã chấp nhận trên báo giá; muốn đổi thì đổi địa chỉ sau khi lên đơn.",
   QUOTE_CONVERSION_ADDRESS_REQUIRED:
     "Báo giá này chưa có địa chỉ giao: chọn địa chỉ giao của khách cho đơn.",
-} as const;
-
-export const QUOTE_FREIGHT_TOAST_MESSAGES = {
-  addressCreated: "Đã thêm địa chỉ vào sổ địa chỉ của khách và chọn cho báo giá.",
 } as const;
