@@ -21,9 +21,10 @@ export interface MockCarton {
   checkedAt?: string;
   labeledAt?: string;
   labelVersion: number;
-  /** Phiên bản nhãn đã quét ở ô dưới (SPEC 02/12 §2 `label_verified_version`); khác `labelVersion` = cần quét lại. */
-  labelVerifiedVersion?: number;
-  labelVerifiedAt?: string;
+  /** Phiên bản nhãn đã IN (BE-1 `label_printed_version`, 1..labelVersion); khác `labelVersion` = "Cần in lại nhãn". */
+  labelPrintedVersion?: number;
+  /** Lúc in phiên bản nhãn hiện tại (BE `labelPrintedAt`). */
+  labelPrintedAt?: string;
   /** Nhãn kiểu cũ cần in lại (SPEC §2 `legacy_label`). */
   legacyLabel?: boolean;
   lengthCm?: number;
@@ -48,9 +49,17 @@ export interface MockShipment {
   requestId?: string;
 }
 
+/** Lần in bộ mẫu in gần nhất (BE-1 `pack_print_set`). */
+export interface MockPrintSet {
+  printedAt: string;
+  printedByName?: string;
+  count: number;
+}
+
 export interface MockCheckSession {
   taskId: string;
   orderNumber: string;
+  printSet?: MockPrintSet;
   startedBy?: string;
   startedByName?: string;
   startedAt?: string;
@@ -84,12 +93,13 @@ const sameLpn = (a: string, b: string) => a.trim().toUpperCase() === b.trim().to
 export const labelBarcodeOf = (carton: MockCarton): string | undefined =>
   carton.labelVersion > 0 ? `${carton.labelCode}-V${carton.labelVersion}` : undefined;
 
-/** Đã quét đúng phiên bản nhãn mới nhất. */
-export const isMockVerified = (carton: MockCarton): boolean =>
-  carton.labelVersion > 0 && carton.labelVerifiedVersion === carton.labelVersion;
+/** BE-1: thùng phải in (lại) nhãn trước "Đã kiểm thùng": nhãn kiểu cũ, hoặc phiên bản nhãn hiện tại chưa in. */
+export const needsMockReprint = (carton: MockCarton): boolean =>
+  carton.legacyLabel === true ||
+  (carton.labelVersion > 0 && carton.labelPrintedVersion !== carton.labelVersion);
 
 /** BE (SPEC §3): `^(.+-C\d+)-V(\d+)$`; anh chốt 02/12: bỏ `-V<n>` thì coi là bản mới nhất. Không phân biệt hoa thường. */
-const BARCODE = /^(.+-C\d+)(?:-V(\d+))?$/i;
+export const BARCODE = /^(.+-C\d+)(?:-V(\d+))?$/i;
 
 export function findMockCarton(session: MockCheckSession, lpn: string): MockCarton {
   const carton = session.cartons.find((candidate) => sameLpn(candidate.lpn, lpn));
@@ -104,20 +114,6 @@ const removed = (carton: MockCarton) =>
     `Carton ${carton.lpn} was removed from the order (${carton.removalReason}); it waits in the put-back queue`,
   );
 
-/** BE `CartonCheck.check`: To Check → Checked; đã Checked / Labeled thì giữ nguyên (BR-05); Removed → 409. */
-export function checkMockCarton(session: MockCheckSession, lpn: string, at: string): MockCarton {
-  // Mục 6: mã là nhãn của phiên (không phải LPN) → LABEL_SCANNED_AS_LPN, không báo "thùng lạ"
-  if (!session.cartons.some((c) => sameLpn(c.lpn, lpn)) && labelOwner(session, lpn)) {
-    throw new PackError(409, "LABEL_SCANNED_AS_LPN", "A shipping label code was scanned as an LPN");
-  }
-  const carton = findMockCarton(session, lpn);
-  if (carton.status === "CHECKED" || carton.status === "LABELED") return carton;
-  if (carton.status === "REMOVED") throw removed(carton);
-  carton.status = "CHECKED";
-  carton.checkedAt = at;
-  return carton;
-}
-
 function measure(carton: MockCarton, spec: MockCartonSpec): void {
   carton.lengthCm = spec.lengthCm;
   carton.widthCm = spec.widthCm;
@@ -129,7 +125,7 @@ function measure(carton: MockCarton, spec: MockCartonSpec): void {
 }
 
 /** Thùng có mã nhãn gốc `<labelCode>` khớp mã quét (bất kể phiên bản); không khớp → undefined. */
-function labelOwner(session: MockCheckSession, code: string): MockCarton | undefined {
+export function labelOwner(session: MockCheckSession, code: string): MockCarton | undefined {
   const parsed = BARCODE.exec(code.trim());
   const base = parsed?.[1]?.toUpperCase();
   return base ? session.cartons.find((c) => c.labelCode.toUpperCase() === base) : undefined;
@@ -184,59 +180,8 @@ const labelError = (
 ) => new PackError(status, code, message, [], details);
 
 /**
- * BE `CartonCheck.verifyLabel` (SPEC 02/12 §1.2; anh chốt 02/12: mức khớp EXACT, không đổi chỗ): ghép LPN với mã nhãn.
- * Thứ tự: mã là LPN → mã không đúng dạng / nhãn không thuộc phiên → thùng của nhãn đã loại → nhãn cũ (`LABEL_VOIDED`) →
- * thùng vừa quét đã loại / chưa có nhãn → nhãn của thùng khác (`LABEL_NOT_FOR_CARTON`). Mã thiếu `-V<n>` = bản mới
- * nhất. Đạt: thùng `LABELED` + đã quét phiên bản mới nhất; thùng `TO_CHECK` tự được check trước. Quét lại → không đổi gì.
- */
-export function verifyMockLabel(
-  session: MockCheckSession,
-  lpn: string,
-  labelCode: string,
-  at: string,
-): MockCarton {
-  const carton = findMockCarton(session, lpn);
-  if (session.cartons.some((c) => sameLpn(c.lpn, labelCode))) {
-    throw labelError(409, "LPN_SCANNED_AS_LABEL", "An LPN was scanned as a shipping label code");
-  }
-  const owner = labelOwner(session, labelCode);
-  if (!owner || owner.labelVersion === 0) {
-    throw labelError(409, "LABEL_NOT_IN_SESSION", "The label does not belong to this order");
-  }
-  if (owner.status === "REMOVED") {
-    throw labelError(409, "LABEL_CARTON_REMOVED", "The carton of this label was removed");
-  }
-  const scannedVersion = BARCODE.exec(labelCode.trim())?.[2];
-  if (scannedVersion !== undefined && Number(scannedVersion) !== owner.labelVersion) {
-    throw labelError(409, "LABEL_VOIDED", "The label was replaced by a newer version", {
-      currentVersion: owner.labelVersion,
-    });
-  }
-  if (carton.status === "REMOVED") throw removed(carton);
-  if (carton.labelVersion === 0) {
-    throw labelError(409, "LABEL_NOT_PRINTED", `Carton ${carton.lpn} has no label yet`);
-  }
-  if (owner !== carton) {
-    throw labelError(409, "LABEL_NOT_FOR_CARTON", `The label belongs to ${owner.lpn}`, {
-      lpn: owner.lpn,
-    });
-  }
-  if (carton.status === "TO_CHECK") {
-    carton.status = "CHECKED";
-    carton.checkedAt = at;
-  }
-  if (!isMockVerified(carton)) {
-    carton.labelVerifiedVersion = carton.labelVersion;
-    carton.labelVerifiedAt = at;
-  }
-  carton.status = "LABELED";
-  carton.legacyLabel = false;
-  return carton;
-}
-
-/**
- * BE `CartonCheck.reprint` sau mục 6 (SPEC 02/12 §1.3): mọi thùng đã có nhãn, chưa loại; `fromVersion` đã qua → không đổi
- * gì (gửi lại); mỗi lần +1 phiên bản, nhãn cũ vô hiệu, thùng phải quét lại cặp (verified ở phiên bản cũ).
+ * BE `CartonCheck.reprint` (SPEC 02/12 §1.3; BE-1 04/12/2026): mọi thùng đã có nhãn, chưa loại; `fromVersion` đã qua → không
+ * đổi gì (gửi lại); mỗi lần +1 phiên bản, nhãn cũ vô hiệu, thùng "Cần in lại nhãn" tới khi in (phiên bản đã in ở lại cũ).
  */
 export function reprintMockCarton(
   session: MockCheckSession,
@@ -292,10 +237,51 @@ export interface CompletionPlan {
   partial: boolean;
 }
 
+/** BE `CartonCheck.markPrinted`: phiên bản nhãn hiện tại của các thùng này đã in (người, lúc). */
+export function markMockPrinted(cartons: readonly MockCarton[], at: string): void {
+  for (const carton of cartons) {
+    carton.labelPrintedVersion = carton.labelVersion;
+    carton.labelPrintedAt = at;
+    carton.legacyLabel = false;
+  }
+}
+
+/** Thùng chưa loại, chưa vào shipment — thứ "In bộ mẫu in" in và "Đã kiểm thùng" gom thành shipment. */
+export const mockToShip = (session: MockCheckSession): MockCarton[] =>
+  session.cartons.filter((c) => c.status !== "REMOVED" && !c.shipmentId);
+
 /**
- * BE `CartonCheck.complete`, theo thứ tự docs 08 §4.4 bước 8: (1) còn thùng To Check / Checked → `PACKING_INCOMPLETE`;
- * (2) không có thùng Labeled chưa vào shipment → `PACK_NOTHING_TO_SHIP`; (3) thiếu so với dòng đơn: không xin giao một
- * phần → `PACKING_INCOMPLETE`; đơn không cho phép → `PACK_PARTIAL_NOT_ALLOWED`; thiếu ghi chú → 400.
+ * BE `CartonCheck.printSet` (BE-1): phát nhãn còn thiếu (nhãn đã có thì giữ), rồi các thùng chưa loại, chưa vào shipment
+ * được in ở phiên bản hiện tại và phiên ghi lần in. Không thùng nào để in → 409 `LABEL_NOT_PRINTED`; phiên chưa bắt đầu /
+ * đã huỷ → 409 `PACK_STATE_CONFLICT` (route kiểm).
+ */
+export function printMockSet(
+  session: MockCheckSession,
+  specs: ReadonlyMap<string, MockCartonSpec>,
+  at: string,
+  printedByName: string | undefined,
+): MockCarton[] {
+  issueMockLabels(session, undefined, specs, at);
+  const toPrint = mockToShip(session)
+    .filter((c) => c.labelVersion > 0)
+    .sort((a, b) => a.packageNo - b.packageNo);
+  if (toPrint.length === 0) {
+    throw labelError(
+      409,
+      "LABEL_NOT_PRINTED",
+      `No carton of order ${session.orderNumber} has a shipping label to print`,
+    );
+  }
+  markMockPrinted(toPrint, at);
+  session.printSet = { printedAt: at, printedByName, count: toPrint.length };
+  return toPrint;
+}
+
+/**
+ * BE `CartonCheck.complete` (BE-1, XUAT3-KT), theo thứ tự: (1) chưa in bộ mẫu in → `PACK_PRINT_SET_NOT_PRINTED`; (2) thùng
+ * chưa có nhãn → `LABEL_NOT_PRINTED`; (3) thùng nhãn hiện tại chưa in / nhãn kiểu cũ → `LABEL_REPRINT_NEEDED`; (4) không
+ * có thùng → `PACK_NOTHING_TO_SHIP`; (5) thiếu so với dòng đơn: không xin giao một phần → `PACKING_INCOMPLETE`; đơn không
+ * cho phép → `PACK_PARTIAL_NOT_ALLOWED`; thiếu ghi chú → 400. Không ai quét thùng.
  */
 export function planMockCompletion(
   session: MockCheckSession,
@@ -304,32 +290,53 @@ export function planMockCompletion(
   partialAllowed: boolean,
   note: string | undefined,
 ): CompletionPlan {
-  // Mục 6: thùng đã in lại mà chưa quét nhãn mới cũng chưa xong
-  const open = session.cartons.filter(
-    (c) =>
-      c.status === "TO_CHECK" ||
-      c.status === "CHECKED" ||
-      (c.status === "LABELED" && !isMockVerified(c) && !c.shipmentId),
-  );
-  if (open.length > 0) {
+  if (!session.printSet) {
     throw new PackError(
       409,
-      "PACKING_INCOMPLETE",
-      `${open.length} carton(s) still to check, scan the label of, or remove: ${open.map((c) => c.lpn).join(", ")}`,
-      open.map((c) => ({ field: `cartons[${c.lpn}]`, message: c.status, code: "NotLabeled" })),
+      "PACK_PRINT_SET_NOT_PRINTED",
+      `Print the set of labels of order ${session.orderNumber} first`,
     );
   }
-  const toShip = session.cartons.filter(
-    (c) => c.status === "LABELED" && isMockVerified(c) && !c.shipmentId,
-  );
+  const toShip = mockToShip(session);
+  const unlabelled = toShip.filter((c) => c.labelVersion === 0);
+  if (unlabelled.length > 0) {
+    throw new PackError(
+      409,
+      "LABEL_NOT_PRINTED",
+      `${unlabelled.length} carton(s) have no shipping label yet: ${unlabelled.map((c) => c.lpn).join(", ")}`,
+      unlabelled.map((c) => ({
+        field: `cartons[${c.lpn}]`,
+        message: c.status,
+        code: "LabelNotPrinted",
+      })),
+    );
+  }
+  const unprinted = toShip.filter(needsMockReprint);
+  if (unprinted.length > 0) {
+    throw new PackError(
+      409,
+      "LABEL_REPRINT_NEEDED",
+      `${unprinted.length} carton(s) need their label printed: ${unprinted.map((c) => c.lpn).join(", ")}`,
+      unprinted.map((c) => ({
+        field: `cartons[${c.lpn}]`,
+        message: c.status,
+        code: "LabelReprintNeeded",
+      })),
+    );
+  }
   if (toShip.length === 0) {
     throw new PackError(
       409,
       "PACK_NOTHING_TO_SHIP",
-      `No labelled carton of order ${session.orderNumber} waits to ship`,
+      `No carton of order ${session.orderNumber} is waiting to ship`,
     );
   }
-  const missing = [...wanted].filter(([line, units]) => labeledUnitsOf(session, line) < units);
+  // BE `unitsOf`: số cái của dòng trong các thùng chưa loại (đã vào shipment hay sắp vào)
+  const unitsOf = (line: string) =>
+    session.cartons
+      .filter((c) => c.orderLineId === line && c.status !== "REMOVED")
+      .reduce((sum, c) => sum + c.quantity, 0);
+  const missing = [...wanted].filter(([line, units]) => unitsOf(line) < units);
   if (missing.length > 0) {
     if (!partialRequested) {
       throw new PackError(
@@ -352,4 +359,70 @@ export function planMockCompletion(
     }
   }
   return { cartons: toShip, partial: missing.length > 0 };
+}
+
+/** BE `ScanPreviewResponse` ("Thử quét"): chỉ field có giá trị (Jackson non_null). */
+export interface MockScanPreview {
+  kind: "LPN" | "LABEL" | "UNKNOWN";
+  code: string;
+  lpn?: string;
+  labelCode?: string;
+  scannedVersion?: number;
+  currentVersion?: number;
+  current?: boolean;
+  orderNumber?: string;
+  packageNo?: number;
+  sku?: string;
+  quantity?: number;
+  cartonStatus?: MockCartonStatus;
+  shipmentCode?: string;
+  inThisContext: boolean;
+}
+
+/**
+ * BE `ScanPreviews.describe` (BE-1) — CHỈ ĐỌC, không đổi phiên. Mã khớp mã nhãn gốc (`<số đơn>-C<n>`, có hay không `-V<n>`):
+ * `LABEL`, phiên bản chưa từng phát → `UNKNOWN`; mã khớp LPN: `LPN`; còn lại `UNKNOWN`. ASSUMPTION (mock-only): mock chỉ biết
+ * thùng của phiên này nên mã của đơn khác là `UNKNOWN` (BE thật trả `LPN` / `LABEL` với `inThisContext: false`).
+ */
+export function previewMockCode(
+  session: MockCheckSession,
+  raw: string,
+  shipmentCodeOf: (shipmentId: string) => string | undefined,
+): MockScanPreview {
+  const code = raw.trim();
+  const unknown: MockScanPreview = { kind: "UNKNOWN", code, inThisContext: false };
+  const parsed = BARCODE.exec(code);
+  const byLabel = parsed?.[1]
+    ? session.cartons.find((c) => c.labelCode.toUpperCase() === parsed[1]?.toUpperCase())
+    : undefined;
+  const scannedVersion = parsed?.[2] === undefined ? undefined : Number(parsed[2]);
+  let carton: MockCarton | undefined;
+  let kind: "LPN" | "LABEL" = "LPN";
+  if (byLabel) {
+    if (byLabel.labelVersion === 0 || (scannedVersion ?? 0) > byLabel.labelVersion) return unknown;
+    carton = byLabel;
+    kind = "LABEL";
+  } else {
+    carton = session.cartons.find((c) => sameLpn(c.lpn, code));
+  }
+  if (!carton) return unknown;
+  return {
+    kind,
+    code,
+    lpn: carton.lpn,
+    labelCode: carton.labelCode,
+    scannedVersion: kind === "LABEL" ? scannedVersion : undefined,
+    currentVersion: carton.labelVersion > 0 ? carton.labelVersion : undefined,
+    current:
+      kind === "LABEL"
+        ? scannedVersion === undefined || scannedVersion === carton.labelVersion
+        : undefined,
+    orderNumber: session.orderNumber,
+    packageNo: carton.packageNo,
+    sku: carton.sku,
+    quantity: carton.quantity,
+    cartonStatus: carton.status,
+    shipmentCode: carton.shipmentId ? shipmentCodeOf(carton.shipmentId) : undefined,
+    inThisContext: true,
+  };
 }

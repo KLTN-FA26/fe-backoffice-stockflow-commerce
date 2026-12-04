@@ -3,7 +3,7 @@
  * bật Jackson `non_null`: field chưa có giá trị bị BỎ khỏi JSON, mock cũng không để key `undefined`.
  */
 
-import { isMockVerified, labelBarcodeOf, labeledUnitsOf } from "./mock-carton-check-session";
+import { labelBarcodeOf, labeledUnitsOf, needsMockReprint } from "./mock-carton-check-session";
 import { mockCartonSpecs, unmeasuredSkusOf } from "./mock-routes-carton-check-store";
 
 import type { Order } from "@/lib/mock-data";
@@ -53,9 +53,11 @@ const cartonView = (carton: MockCarton) =>
     checkedAt: carton.checkedAt,
     labeledAt: carton.labeledAt,
     labelVersion: carton.labelVersion,
-    labelVerified: isMockVerified(carton),
-    labelVerifiedAt: isMockVerified(carton) ? carton.labelVerifiedAt : undefined,
-    needsReprint: carton.legacyLabel === true,
+    // BE-1: web không quét nữa; BE vẫn gửi `labelVerified` (mobile bản cũ) — mock không có ai quét → false
+    labelVerified: false,
+    needsReprint: needsMockReprint(carton),
+    // BE luôn gửi `labelPrintedAt` (null khi chưa in); mock bỏ khoá như các field null khác (schema nhận cả hai)
+    labelPrintedAt: carton.labelVersion > 0 ? carton.labelPrintedAt : undefined,
     lengthCm: carton.lengthCm,
     widthCm: carton.widthCm,
     heightCm: carton.heightCm,
@@ -107,6 +109,8 @@ export function sessionView(session: MockCheckSession, packStatus: string, order
     labelsToPrint: session.cartons.filter((c) => c.status !== "REMOVED" && c.labelVersion === 0)
       .length,
     paymentDue: due === null ? undefined : { amount: due, currency: order.currency },
+    // BE luôn gửi khoá `printSet` (null khi chưa in)
+    printSet: session.printSet ?? null,
     skusWithoutCartonSpec: unmeasuredSkusOf(
       session.cartons
         .filter((carton) => carton.status === "TO_CHECK" || carton.status === "CHECKED")

@@ -66,8 +66,9 @@ function labelSeeded(carton: MockCarton, at: string): void {
     checkedAt: at,
     labeledAt: at,
     labelVersion: 1,
-    labelVerifiedVersion: 1,
-    labelVerifiedAt: at,
+    // BE-1: nhãn seed đã in (phiên bản 1) cùng lúc dán nhãn
+    labelPrintedVersion: 1,
+    labelPrintedAt: at,
     lengthCm: MOCK_CARTON_SPEC.lengthCm,
     widthCm: MOCK_CARTON_SPEC.widthCm,
     heightCm: MOCK_CARTON_SPEC.heightCm,
@@ -83,9 +84,9 @@ function seedProgress(session: MockCheckSession, task: TaskFacts, order: Order):
   if (task.packStatus === "COMPLETED") {
     cartons.forEach((carton) => labelSeeded(carton, at));
   } else if (task.packStatus === "IN_PROGRESS") {
-    const [first, second] = cartons;
+    // BE-1: không còn trạng thái "đã quét" — các thùng sau thùng đầu giữ To Check tới "Đã kiểm thùng"
+    const [first] = cartons;
     if (first) labelSeeded(first, at);
-    if (second) Object.assign(second, { status: "CHECKED", checkedAt: at });
   } else if (task.packStatus === "CANCELLED") {
     cartons.forEach((carton) =>
       Object.assign(carton, { status: "REMOVED", removalReason: "ORDER_CANCELLED" }),
@@ -107,6 +108,8 @@ function seedProgress(session: MockCheckSession, task: TaskFacts, order: Order):
   };
   session.shipments.push(shipment);
   shipped.forEach((carton) => (carton.shipmentId = shipment.shipmentId));
+  // Shipment đã có thì bộ mẫu in đã in một lần (BE-1: "Đã kiểm thùng" cần `pack_print_set`)
+  session.printSet = { printedAt: at, printedByName: session.startedByName, count: shipped.length };
 }
 
 /** BE `CartonCheck.receive`: thùng của các dòng lấy hàng PICKED mà phiên chưa có → To Check. */

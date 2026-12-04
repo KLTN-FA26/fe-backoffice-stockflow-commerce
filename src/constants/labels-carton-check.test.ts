@@ -9,7 +9,7 @@ import {
 } from "./labels-carton-check";
 import { WAREHOUSE_FLOOR_LABELS } from "./warehouse-floor";
 
-/** Cụm từ của luồng "dán nhãn" cũ — kiểm thùng giờ là một bước: quét LPN + mã nhãn vận chuyển → "đã kiểm". */
+/** Cụm từ của luồng "dán nhãn" cũ — kiểm thùng giờ là in bộ mẫu in rồi bấm "Đã kiểm thùng" (không quét). */
 const OLD_FLOW = /dán nhãn/i;
 
 /** Gọi hàm nhãn với số mẫu; hàm cần chữ (`toLocaleLowerCase`...) thì thử lại với chữ mẫu. */
@@ -48,8 +48,8 @@ describe("nhãn kiểm thùng — không còn chữ 'dán nhãn' của luồng c
     expect(strings(group).filter((text) => OLD_FLOW.test(text))).toEqual([]);
   });
 
-  it("hàng chờ: '<đã quét>/<tổng> đã quét · N đã kiểm'", () => {
-    expect(CARTON_CHECK_UI_LABELS.cartonsCell(3, 2, 4)).toBe("3/4 đã quét · 2 đã kiểm");
+  it("hàng chờ: '<đã kiểm>/<tổng> đã kiểm'", () => {
+    expect(CARTON_CHECK_UI_LABELS.cartonsCell(2, 4)).toBe("2/4 đã kiểm");
   });
 
   it("phiên đã hoàn tất chỉ đọc: 'Đã kiểm đủ thùng — phiên đã hoàn tất.'", () => {
