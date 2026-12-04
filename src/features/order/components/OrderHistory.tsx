@@ -180,9 +180,9 @@ export function OrderHistory({
   return (
     <section
       aria-label={L.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-[0.9375rem] font-semibold">
+      <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-sm font-semibold">
         <History className="text-accent size-4" />
         {L.title}
       </h2>

@@ -45,9 +45,9 @@ export function OrderShipments({ order }: OrderShipmentsProps) {
   return (
     <section
       aria-label="Lô giao"
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-[0.9375rem] font-semibold">
+      <h2 className="text-ink-primary mb-3 flex items-center gap-2 text-sm font-semibold">
         <Truck className="text-accent size-4" />
         Lô giao ({order.shipments.length})
       </h2>

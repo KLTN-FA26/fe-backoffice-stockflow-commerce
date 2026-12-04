@@ -75,9 +75,9 @@ export function OrderDeliveryDocuments({ orderId }: { orderId: string }) {
   return (
     <section
       aria-label={D.title}
-      className="border-border-default bg-bg-surface space-y-3 rounded-[var(--card-radius)] border p-[var(--card-pad)] text-[0.8125rem]"
+      className="border-border-default bg-bg-surface space-y-3 rounded-[var(--card-radius)] border p-[var(--card-pad)] text-[0.8125rem] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary flex items-center gap-2 text-[0.9375rem] font-semibold">
+      <h2 className="text-ink-primary flex items-center gap-2 text-sm font-semibold">
         <FileText className="text-accent size-4" />
         {D.title}
       </h2>

@@ -133,7 +133,11 @@ describe("Hợp đồng — đọc (B1)", () => {
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
-    await userEvent.hover(screen.getByRole("button", { name: "Giá trị hàng" }));
+    // Giải thích nằm ở biểu tượng (i) trên tiêu đề cột "Giá trị đợt", không còn nút chữ dưới bảng.
+    const valueHeader = screen.getByRole("columnheader", { name: /Giá trị đợt/ });
+    await userEvent.hover(
+      within(valueHeader).getByRole("button", { name: "Giải thích giá trị đợt" }),
+    );
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Giá trị đợt là");
   });
 
@@ -654,7 +658,8 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     renderOrderScreen(
       <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
-    expect(await screen.findByText("Bên mua")).toBeInTheDocument();
+    const parties = await screen.findByRole("region", { name: "Các bên" });
+    expect(within(parties).getByText("Bên mua")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tải phụ lục hợp đồng" })).not.toBeInTheDocument();
   });
 

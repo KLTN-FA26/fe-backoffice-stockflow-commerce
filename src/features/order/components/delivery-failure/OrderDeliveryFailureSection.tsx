@@ -53,9 +53,9 @@ export function OrderDeliveryFailureSection({
   return (
     <section
       aria-label={L.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-[0.9375rem] font-semibold">
+      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-sm font-semibold">
         <PackageX className="text-warning size-3.5" aria-hidden="true" /> {L.title}
       </h2>
       {query.isPending ? (

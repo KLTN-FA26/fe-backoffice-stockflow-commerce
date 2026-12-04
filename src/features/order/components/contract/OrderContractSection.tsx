@@ -41,7 +41,6 @@ import { scrollToSection } from "../scroll-to-section";
 
 import { ContractEsignActions } from "./ContractEsignActions";
 import { ContractEsignBadges } from "./ContractEsignBadges";
-import { ContractRevisions } from "./ContractRevisions";
 import { ContractSignaturePanel } from "./ContractSignaturePanel";
 
 import { CancelledContractNotice } from "./CancelledContractNotice";
@@ -49,7 +48,8 @@ import { ContractActions } from "./ContractActions";
 import { ContractEditor } from "./ContractEditor";
 import { ContractSendReadinessPanel } from "./ContractSendReadinessPanel";
 import { OrderAmendments } from "./OrderAmendments";
-import { ContractHistory } from "./ContractHistory";
+import { ContractDetails } from "./ContractDetails";
+import { ContractHistorySection } from "./ContractHistory";
 import { ContractLoadState } from "./ContractLoadState";
 import { ContractNotice } from "./ContractNotice";
 import { ContractSummary } from "./ContractSummary";
@@ -59,7 +59,6 @@ import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Order } from "../../types";
 import type { ContractDialog } from "./ContractActions";
 
-const H = ORDER_CONTRACT_LABELS.history;
 const S = ORDER_CONTRACT_LABELS.section;
 const C = ORDER_CONTRACT_LABELS.create;
 
@@ -121,149 +120,142 @@ export function OrderContractSection({
       : null;
   const live = contract && contract.status !== "CANCELLED" ? contract : null;
 
+  const reading = !!live && !(drafting.editing && editable);
   return (
-    // GIAO-DIEN §3.2: một khối có thanh tiêu đề (số hợp đồng, trạng thái, ký số) và việc của hợp đồng bên phải → một dải
-    // thông báo → dữ kiện, lịch giao, lịch thanh toán, hai bên → các bản sửa, chữ ký, lịch sử (ở cuối, không bật / tắt).
-    <section
-      id="contract"
-      aria-labelledby="contract-title"
-      className="border-border-default bg-bg-surface scroll-mt-20 overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)"
-    >
-      <header className="border-border-default flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2
-            id="contract-title"
-            className="text-ink-primary flex items-center gap-2 text-sm font-semibold"
-          >
-            <FileSignature className="size-3.5" aria-hidden="true" /> {S.title}
-            {contract && (
-              <span className="font-[family-name:var(--font-mono)] font-normal">
-                {contract.contractNumber}
-              </span>
-            )}
-          </h2>
-          {contract && (
-            <StatusDot
-              domain="order"
-              status={SALES_CONTRACT_STATUS_TONE_KEY[contract.status]}
-              label={SALES_CONTRACT_STATUS_LABELS[contract.status]}
-            />
-          )}
-          {contract && <ContractEsignBadges contract={contract} />}
-        </div>
-        <div className="flex min-w-0 flex-wrap items-start justify-end gap-2">
-          {actions.includes("create") && (
-            <Button
-              size="sm"
-              disabled={drafting.creating || !!ownerBlocked}
-              title={ownerBlocked ?? undefined}
-              aria-describedby={ownerBlocked ? "contract-owner-blocked" : undefined}
-              onClick={drafting.start}
+    // GIAO-DIEN §3.2 (giao diện 05/12, kiểu object page): khối tóm tắt — thanh tiêu đề (số hợp đồng, trạng thái, ký số) và
+    // việc của hợp đồng bên phải, một dải thông báo, hàng tiền + mốc — rồi các mục cùng khuôn, cùng nhịp: Điều khoản → Lịch
+    // giao → Lịch thanh toán → Các bên → Báo giá bổ sung → Chữ ký → Lịch sử hợp đồng (ở cuối, không bật / tắt).
+    <section id="contract" aria-labelledby="contract-title" className="scroll-mt-20 space-y-5">
+      <div className="border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)">
+        <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h2
+              id="contract-title"
+              className="text-ink-primary flex items-center gap-2 text-sm font-semibold"
             >
-              {contract ? C.again : C.start}
-            </Button>
-          )}
-          {live && (
-            <ContractEsignActions
-              contract={live}
-              can={can}
-              ownerBlocked={ownerBlocked}
-              amendmentBlocked={amendment.blocked}
+              <FileSignature className="size-3.5" aria-hidden="true" /> {S.title}
+              {contract && (
+                <span className="font-[family-name:var(--font-mono)] font-normal">
+                  {contract.contractNumber}
+                </span>
+              )}
+            </h2>
+            {contract && (
+              <StatusDot
+                domain="order"
+                status={SALES_CONTRACT_STATUS_TONE_KEY[contract.status]}
+                label={SALES_CONTRACT_STATUS_LABELS[contract.status]}
+              />
+            )}
+            {contract && <ContractEsignBadges contract={contract} />}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-start justify-end gap-2">
+            {actions.includes("create") && (
+              <Button
+                size="sm"
+                disabled={drafting.creating || !!ownerBlocked}
+                title={ownerBlocked ?? undefined}
+                aria-describedby={ownerBlocked ? "contract-owner-blocked" : undefined}
+                onClick={drafting.start}
+              >
+                {contract ? C.again : C.start}
+              </Button>
+            )}
+            {live && (
+              <ContractEsignActions
+                contract={live}
+                can={can}
+                ownerBlocked={ownerBlocked}
+                amendmentBlocked={amendment.blocked}
+              />
+            )}
+            {live && (
+              <ContractActions
+                contract={live}
+                actions={actions}
+                onEdit={drafting.open}
+                onSigned={() => setSigned(true)}
+                dialog={dialog}
+                setDialog={setDialog}
+                papers={contractPapers(live, order.status)}
+                owner={owner}
+                amendmentBlocked={amendment.blocked}
+                sendBlockedCount={canSend ? blockedCount : null}
+                onSendFieldErrors={editable ? drafting.showFieldErrors : undefined}
+              />
+            )}
+          </div>
+        </header>
+        <div className="space-y-4 p-4">
+          {/* BR-S12: lý do khi có nút hợp đồng bị tắt vì người phụ trách; người lo thay thấy dòng của mình. */}
+          <SalesOwnerAccessNote
+            id="contract-owner-blocked"
+            access={{
+              blockedReason: actions.some(isOwnerGatedContractAction) ? ownerBlocked : null,
+              coverNote: owner.coverNote,
+            }}
+          />
+          <ContractNotice
+            orderId={order.orderId}
+            customerId={order.customerId}
+            contract={contract}
+            legalMissing={drafting.legalMissing}
+            signedOutcome={outcome}
+            sendBlocked={sendHint}
+            batchPlan={drafting.editing ? null : batchPlan}
+            amendment={amendment}
+            created={drafting.draftDefaults}
+            canWithdrawReview={actions.includes("withdraw-review")}
+            onEdit={actions.includes("edit") && !ownerBlocked ? drafting.open : undefined}
+            onSend={canSend && blockedCount == null ? () => setDialog("send") : undefined}
+          />
+          {live && canSend && (
+            <ContractSendReadinessPanel
+              readiness={readiness.data}
+              pending={readiness.isPending}
+              failed={readiness.isError}
+              onPick={editable ? drafting.pick : () => undefined}
             />
           )}
-          {live && (
-            <ContractActions
-              contract={live}
-              actions={actions}
-              onEdit={drafting.open}
-              onSigned={() => setSigned(true)}
-              dialog={dialog}
-              setDialog={setDialog}
-              papers={contractPapers(live, order.status)}
-              owner={owner}
-              amendmentBlocked={amendment.blocked}
-              sendBlockedCount={canSend ? blockedCount : null}
-              onSendFieldErrors={editable ? drafting.showFieldErrors : undefined}
+          {query.isPending || query.isError ? (
+            <ContractLoadState
+              error={query.isError ? query.error : null}
+              onRetry={() => void query.refetch()}
             />
+          ) : !contract ? (
+            <>
+              <p className="text-ink-secondary text-sm">{S.none}</p>
+              <CancelledContractNotice orderId={order.orderId} />
+            </>
+          ) : (
+            live &&
+            (drafting.editing && editable ? (
+              <ContractEditor
+                contract={live}
+                order={order}
+                draftDefaults={drafting.draftDefaults}
+                focus={drafting.focus}
+                fieldErrors={drafting.fieldErrors}
+                readinessFields={readinessFieldsOf(readiness.data)}
+                onDone={drafting.close}
+                onSaved={() => {
+                  drafting.close();
+                  // S06-4: về đầu khối hợp đồng — thấy ngay ô "Còn thiếu để gửi", nút Gửi và trạng thái.
+                  scrollToSection("contract");
+                }}
+              />
+            ) : (
+              <ContractSummary contract={live} />
+            ))
           )}
         </div>
-      </header>
-      <div className="space-y-4 p-4">
-        {/* BR-S12: lý do khi có nút hợp đồng bị tắt vì người phụ trách; người lo thay thấy dòng của mình. */}
-        <SalesOwnerAccessNote
-          id="contract-owner-blocked"
-          access={{
-            blockedReason: actions.some(isOwnerGatedContractAction) ? ownerBlocked : null,
-            coverNote: owner.coverNote,
-          }}
-        />
-        <ContractNotice
-          orderId={order.orderId}
-          customerId={order.customerId}
-          contract={contract}
-          legalMissing={drafting.legalMissing}
-          signedOutcome={outcome}
-          sendBlocked={sendHint}
-          batchPlan={drafting.editing ? null : batchPlan}
-          amendment={amendment}
-          created={drafting.draftDefaults}
-          canWithdrawReview={actions.includes("withdraw-review")}
-          onEdit={actions.includes("edit") && !ownerBlocked ? drafting.open : undefined}
-          onSend={canSend && blockedCount == null ? () => setDialog("send") : undefined}
-        />
-        {live && canSend && (
-          <ContractSendReadinessPanel
-            readiness={readiness.data}
-            pending={readiness.isPending}
-            failed={readiness.isError}
-            onPick={editable ? drafting.pick : () => undefined}
-          />
-        )}
-        {query.isPending || query.isError ? (
-          <ContractLoadState
-            error={query.isError ? query.error : null}
-            onRetry={() => void query.refetch()}
-          />
-        ) : !contract ? (
-          <>
-            <p className="text-ink-secondary text-sm">{S.none}</p>
-            <CancelledContractNotice orderId={order.orderId} />
-          </>
-        ) : (
-          live &&
-          (drafting.editing && editable ? (
-            <ContractEditor
-              contract={live}
-              order={order}
-              draftDefaults={drafting.draftDefaults}
-              focus={drafting.focus}
-              fieldErrors={drafting.fieldErrors}
-              readinessFields={readinessFieldsOf(readiness.data)}
-              onDone={drafting.close}
-              onSaved={() => {
-                drafting.close();
-                // S06-4: về đầu khối hợp đồng — thấy ngay ô "Còn thiếu để gửi", nút Gửi và trạng thái.
-                scrollToSection("contract");
-              }}
-            />
-          ) : (
-            <ContractSummary contract={live} installments={installments.data?.installments} />
-          ))
-        )}
-        <OrderAmendments
-          order={order}
-          contractStatus={live?.status ?? null}
-          amendment={amendment}
-        />
-        {live && <ContractRevisions orderId={order.orderId} />}
-        {live && <ContractSignaturePanel orderId={order.orderId} />}
-        {query.isSuccess && (
-          <section aria-label={H.title} className="space-y-2">
-            <h3 className="text-ink-primary text-sm font-semibold">{H.title}</h3>
-            <ContractHistory orderId={order.orderId} />
-          </section>
-        )}
       </div>
+      {reading && live && (
+        <ContractDetails contract={live} installments={installments.data?.installments} />
+      )}
+      <OrderAmendments order={order} contractStatus={live?.status ?? null} amendment={amendment} />
+      {live && <ContractSignaturePanel orderId={order.orderId} />}
+      {query.isSuccess && <ContractHistorySection orderId={order.orderId} withRevisions={!!live} />}
     </section>
   );
 }

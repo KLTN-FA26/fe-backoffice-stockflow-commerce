@@ -68,12 +68,9 @@ export function OrderFreightMarginCard({
     <section
       id="order-freight-margin"
       aria-labelledby="order-freight-margin-title"
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2
-        id="order-freight-margin-title"
-        className="text-ink-primary text-[0.9375rem] font-semibold"
-      >
+      <h2 id="order-freight-margin-title" className="text-ink-primary text-sm font-semibold">
         {L.title}
       </h2>
       <p className="text-ink-tertiary mb-3 text-xs">

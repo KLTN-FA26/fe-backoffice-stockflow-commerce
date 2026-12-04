@@ -34,9 +34,9 @@ export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehous
     <section
       id="order-shipping-warehouse"
       aria-label={L.title}
-      className="border-border-default bg-bg-surface scroll-mt-20 rounded-[var(--card-radius)] border p-[var(--card-pad)]"
+      className="border-border-default bg-bg-surface scroll-mt-20 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
-      <h2 className="text-ink-primary mb-2 text-[0.9375rem] font-semibold">{L.title}</h2>
+      <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
       {coverage.isPending && <p className="text-ink-secondary text-xs">{L.loading}</p>}
       {coverage.isError && (
         <p role="alert" className="text-danger text-xs">
