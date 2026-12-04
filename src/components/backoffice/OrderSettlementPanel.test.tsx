@@ -388,6 +388,10 @@ describe("audit r3 (BE r3b): EINV-7 information line, LM-2 fee-rest draw-up", ()
     const user = userEvent.setup();
     const api = mockEInvoiceApi(ALL, {
       ...routes(0, []),
+      get: {
+        ...routes(0, []).get,
+        "/orders/ord-13": () => ({ orderId: "ord-13", shipments: [] }),
+      },
       post: {
         "/einvoices": () => detailJson({ id: "e-rest", type: "ADJUSTMENT", status: "DRAFT" }),
       },
