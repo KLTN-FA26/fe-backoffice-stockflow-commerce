@@ -73,7 +73,7 @@ export function DistanceFeeBreakdown({
       <UnmeasuredSkusNotice skus={fee.unmeasuredSkus} />
       {priced && fee.batches.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-[0.8125rem]">
+          <table className="w-full min-w-[36rem] text-[0.8125rem]">
             <caption className="sr-only">{D.title}</caption>
             <thead className="bg-bg-subtle text-ink-secondary border-y border-(--table-line) text-left">
               <tr>

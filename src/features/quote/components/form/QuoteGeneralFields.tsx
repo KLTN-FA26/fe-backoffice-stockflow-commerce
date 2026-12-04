@@ -136,10 +136,17 @@ export function QuoteGeneralFields({
 }
 
 /** Mục "Điều khoản" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. */
-export function QuoteTermsField({ form }: { form: UseFormReturn<QuoteFormValues> }) {
+/** `step`: số thứ tự phần — phần phí vận chuyển (3) chỉ hiện khi đã chọn khách, nên Điều khoản là 3 hoặc 4. */
+export function QuoteTermsField({
+  form,
+  step,
+}: {
+  form: UseFormReturn<QuoteFormValues>;
+  step: number;
+}) {
   const error = form.formState.errors.terms?.message;
   return (
-    <DetailPanel title={QUOTE_FORM_LABELS.sections.terms} step={4}>
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.terms} step={step}>
       <FormField id="quote-terms" label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`} error={error}>
         <Textarea
           {...form.register("terms")}

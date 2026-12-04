@@ -125,7 +125,6 @@ describe("TC-F04-02 — đối chiếu trước khi lưu", () => {
       "deliverySchedule.1.windowEnd",
     );
     expect(contractFieldPath("sellerSigner.name", form)).toBe("sellerSignerName");
-    expect(contractFieldPath("companySigner.title", form)).toBe("sellerSignerTitle");
     expect(contractFieldPath("deliverySchedule[0].lines[0].cartons", form)).toBe(
       "deliverySchedule.0.lines.0.cartons",
     );

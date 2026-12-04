@@ -50,7 +50,7 @@ export function cartonMismatches(gaps: readonly CartonGap[]): CartonGap[] {
 export function sectionOfPath(path: string): ContractDraftSection {
   if (path.startsWith("deliverySchedule")) return "schedule";
   if (path.startsWith("paymentPlan")) return "payment";
-  if (/^(sellerSigner|buyerSigner|authorizationRef|companySigner)/.test(path)) return "signers";
+  if (/^(sellerSigner|buyerSigner|authorizationRef)/.test(path)) return "signers";
   return "terms";
 }
 

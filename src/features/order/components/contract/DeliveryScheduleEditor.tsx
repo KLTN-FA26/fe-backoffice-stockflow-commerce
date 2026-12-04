@@ -61,7 +61,7 @@ export function DeliveryScheduleEditor({
   const mismatch = editedBatchPlanMismatch(plannedBatches, batches.fields.length);
 
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="sr-only">Lịch giao</legend>
       {suggestedDates.length > 0 && (
         <p className="text-ink-secondary text-xs">
@@ -122,7 +122,8 @@ export function DeliveryScheduleEditor({
               return (
                 <div key={line.lineId} className="text-[0.8125rem]">
                   <div className="text-ink-secondary flex items-center gap-2">
-                    <label htmlFor={id} className="w-56 truncate">
+                    {/* Mobile: tên SKU co lại, ô số thùng không tràn ra mép khung. */}
+                    <label htmlFor={id} className="min-w-0 flex-1 truncate sm:w-56 sm:flex-none">
                       <span className="font-[family-name:var(--font-mono)]">{line.sku}</span>
                       {line.designName && (
                         <span className="text-ink-secondary block truncate text-xs">
@@ -138,7 +139,7 @@ export function DeliveryScheduleEditor({
                       className={NUM}
                     />
                     {/* BO-UX-29: số thùng đặt của dòng ngay cạnh ô, không phải kéo xuống bảng đối chiếu. */}
-                    <span id={`${id}-hint`}>
+                    <span id={`${id}-hint`} className="shrink-0 whitespace-nowrap">
                       / {(line.cartons ?? 0).toLocaleString("vi-VN")} thùng
                     </span>
                   </div>

@@ -88,9 +88,7 @@ describe("Quote form — design project (flow audit 2026-12-03 §2)", () => {
     const user = userEvent.setup();
     // Two SKUs before a project: the line has a search box.
     expect(await screen.findByRole("combobox", SKU_BOX)).toBeInTheDocument();
-    expect(
-      screen.getByText("Chỉ SKU thuộc bản thiết kế của dự án này được đưa vào báo giá."),
-    ).toBeVisible();
+    expect(screen.getByText("Chỉ SKU của dự án")).toBeVisible();
     await pickProject(user);
     expect(screen.getByRole("combobox", PROJECT_BOX)).toHaveValue(PROJECT_NAME);
     // Only the project's SKU is left: the line shows it as text (R6).
@@ -167,7 +165,7 @@ describe("Quote form — project of a saved draft", () => {
     const box = await screen.findByRole("combobox", PROJECT_BOX);
     expect(box).toHaveValue(PROJECT_NAME);
     expect(box).toBeDisabled();
-    expect(screen.getByText("Dự án của báo giá đã cố định, không đổi được.")).toBeInTheDocument();
+    expect(screen.getByText("Đã cố định")).toBeInTheDocument();
   });
 
   it("a legacy draft (no project) may be bound once; the box is optional", async () => {
@@ -175,11 +173,7 @@ describe("Quote form — project of a saved draft", () => {
     const box = await screen.findByRole("combobox", PROJECT_BOX);
     expect(box).toBeEnabled();
     expect(box).toHaveValue("");
-    expect(
-      screen.getByText(
-        "Báo giá cũ chưa có dự án: có thể gắn một dự án cho bản nháp này (gắn rồi không đổi được).",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Gắn một lần")).toBeInTheDocument();
   });
 
   it("a draft Sales took back shows their reason, not an older customer request", async () => {

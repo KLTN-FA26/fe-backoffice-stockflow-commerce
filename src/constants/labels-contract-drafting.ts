@@ -22,6 +22,27 @@ export const CONTRACT_DRAFTING_LABELS = {
     goTo: "Tới ô cần sửa",
     sendBlocked: (n: number) => `còn ${n} mục`,
     sendBlockedTitle: (n: number) => `Còn ${n} mục chưa xong.`,
+    /** Một lý do của BE theo `code` (+ `params`) — nhãn ngắn; mã lạ thì hiện câu của BE. */
+    reasons: {
+      NOT_YOUR_CUSTOMER: "Khách của Sale khác",
+      SUPPLEMENT_OPEN: (quote: string | null) =>
+        quote ? `Báo giá bổ sung ${quote} đang mở` : "Báo giá bổ sung đang mở",
+      MERGE_ASK_PENDING: "Khách đang xin gộp hàng",
+      NOT_DRAFT: "Hợp đồng không còn nháp",
+      CREDIT_REVIEW_PENDING: "Chờ kế toán duyệt",
+      TERMS_REVIEW_PENDING: "Chờ duyệt điều khoản",
+      TERMS_REVIEW_REQUIRED: "Cần duyệt điều khoản",
+      ORDER_NOT_DRAFT: "Đơn không còn nháp",
+      UNSCHEDULED_LINES: "Lịch giao lệch số thùng",
+      PLAN_TOTAL_MISMATCH: "Thanh toán lệch tổng đơn",
+      CONTENT_STALE: "Lệch nội dung đơn",
+      WINDOW_MISSING: (batch: number | null) =>
+        batch ? `Đợt ${batch}: chưa có hạn giao` : "Chưa có hạn giao",
+      WINDOW_PAST: (batch: number | null) =>
+        batch ? `Đợt ${batch}: hạn giao đã qua` : "Hạn giao đã qua",
+      CUSTOMER_NOT_ACTIVE: "Khách ngừng hoạt động",
+      CREDIT_NOT_APPROVED: "Chưa có hạn mức nợ",
+    },
   },
   sections: {
     schedule: "Lịch giao",

@@ -120,10 +120,11 @@ describe("Phụ phí theo thùng khách thấy (B4)", () => {
 });
 
 describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
-  it("form mới chưa có dòng phí khuôn → nói bấm Lưu nháp thì hệ thống thêm", () => {
+  it("form mới chưa có dòng phí khuôn → không thêm câu nhắc nào", () => {
     mockApi("SALES_STAFF");
     renderScreen(<Harness plates={false} />, "SALES_STAFF");
-    expect(screen.getByText("Sau khi lưu nháp")).toBeInTheDocument();
+    expect(screen.queryByText("Sau khi lưu nháp")).toBeNull();
+    expect(screen.queryByText("Không có phí khuôn")).toBeNull();
   });
   it("báo giá đã lưu không có phí khuôn → nói các SKU đã từng sản xuất", () => {
     mockApi("SALES_STAFF");

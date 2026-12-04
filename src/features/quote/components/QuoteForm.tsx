@@ -89,7 +89,7 @@ export function QuoteForm({
         {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
         {/* Hai cột chỉ từ 2xl: ở 1366 px bảng dòng hàng cần cả bề ngang, cột tóm tắt xuống dưới. */}
-        <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-6">
             <QuoteGeneralFields
               form={form}
@@ -126,7 +126,7 @@ export function QuoteForm({
                 <QuoteFreightSections form={form} quote={quote} budget={q.budget} />
               </section>
             )}
-            <QuoteTermsField form={form} />
+            <QuoteTermsField form={form} step={q.customerId ? 4 : 3} />
           </div>
           <aside
             aria-label={QUOTE_FORM_LABELS.summary.region}
@@ -137,7 +137,6 @@ export function QuoteForm({
               quote={quote}
               customerSkus={skus}
               rows={rows}
-              thresholdPercent={threshold}
             />
             {canSend && q.customerId && (
               <FormSendReadiness

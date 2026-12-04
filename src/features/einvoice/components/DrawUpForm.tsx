@@ -84,7 +84,6 @@ export function DrawUpForm({
   return (
     <FormDialogBody
       title={D.title}
-      description={D.description}
       submitLabel={D.submit}
       canSubmit
       isPending={drawUp.isPending}

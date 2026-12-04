@@ -6,6 +6,8 @@ export const QUOTE_FORM_LABELS = {
   /** Kế hoạch 2 bước 5: ô còn trống mà lưu / gửi cần — nhắc 1–3 chữ, không khoá gì. */
   missing: {
     cartons: "Thiếu số thùng",
+    /** Lỗi ô số thùng (trống, 0 hay chữ): ngắn, không ký hiệu. */
+    cartonsMin: "Số thùng từ 1",
     price: "Thiếu giá",
     field: "Còn thiếu",
   },
@@ -79,7 +81,7 @@ export const QUOTE_FORM_LABELS = {
     },
     checkTitle: "Kiểm tra giá",
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
-    needsApproval: (count: number) => `${count} dòng cần Quản lý kinh doanh duyệt giá`,
+    needsApproval: (count: number) => `${count} dòng cần duyệt giá`,
     pending: "Chưa đủ dữ liệu",
     noLines: "Chưa có dòng nào để kiểm tra.",
     verdict: {
@@ -230,16 +232,15 @@ export const QUOTE_FORM_LABELS = {
   fees: {
     shippingDerived: "Tự tính",
     plateHint: "0 = miễn phí",
-    plateLater: "Sau khi lưu nháp",
     plateNone: "Không có phí khuôn",
-    shippingMissing: (count: number) => `chưa đủ phụ phí (${count} dòng chưa nhập)`,
+    shippingMissing: (count: number) => `thiếu ${count} dòng`,
     shippingNone: "không thu",
     /** O-13: a draft saved by the old form with a typed shipping fee and no surcharge yet. */
     legacyTyped: (amount: string) => `Phí nhập tay cũ: ${amount}`,
   },
   /** What a send needs (VC-7, VC-9, VC-2, §1.8), shown before Sales send. */
   sendReadiness: {
-    title: "Đủ điều kiện gửi khách",
+    title: "Điều kiện gửi khách",
     address: "Có địa chỉ giao",
     warehouse: "Có kho dự kiến xuất",
     surcharges: "Cước xe / thùng đủ mọi dòng",

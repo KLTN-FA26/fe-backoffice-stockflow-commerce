@@ -299,6 +299,17 @@ export const installmentView = (i: MockPlannedInstallment) => ({
  * @param warning cảnh báo tín dụng: GET / lập / sửa trả cảnh báo của bản NHÁP (14 §4.3 bước 13), gửi trả cảnh báo lúc
  *                gửi; lịch sử và các bước khác không có
  */
+/**
+ * Kế hoạch 2 §C (BE `withSuggestedDeliveryDates`): chỉ hợp đồng nháp, bỏ ngày đã qua, tăng dần; không có thì null (BE bỏ
+ * trường — `non_null`).
+ */
+function suggestedDatesOf(contract: MockContract, order: Wf02Order): string[] | null {
+  if (contract.status !== "DRAFT") return null;
+  const today = vnDay();
+  const days = (order.suggestedDeliveryDates ?? []).filter((day) => day >= today).sort();
+  return days.length > 0 ? days : null;
+}
+
 export function contractView(
   contract: MockContract,
   order: Wf02Order,
@@ -352,10 +363,7 @@ export function contractView(
     version: contract.version,
     creditWarning: warning,
     returnWindowDays: contract.returnWindowDays,
-    // Kế hoạch 2 §C: bỏ trống thì BE không có trường này (non_null; mảng rỗng cũng bỏ).
-    suggestedDeliveryDates: order.suggestedDeliveryDates?.length
-      ? order.suggestedDeliveryDates
-      : null,
+    suggestedDeliveryDates: suggestedDatesOf(contract, order),
     appendixAvailable:
       (SALES_CONTRACT_SIGNED_STATUSES as readonly string[]).includes(contract.status) &&
       windowMovedFromSigned(contract.orderId),

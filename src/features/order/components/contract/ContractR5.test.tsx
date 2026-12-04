@@ -228,8 +228,13 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
         code: "WINDOW_MISSING",
         field: "deliverySchedule[0].windowStart",
         message: "Đợt giao 1 chưa có ngày giao.",
+        params: { batch: 1 },
       },
-      { code: "MERGE_ASK_PENDING", message: "Khách đang xin gộp hàng vào QT-1." },
+      {
+        code: "MERGE_ASK_PENDING",
+        message: "Khách đang xin gộp hàng vào QT-1.",
+        params: { count: 1, quoteNumber: "QT-1" },
+      },
     ],
   };
 
@@ -241,7 +246,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     expect(send).toBeDisabled();
     expect(send).toHaveAttribute("aria-describedby", "contract-send-readiness");
     const panel = screen.getByRole("region", { name: /Còn thiếu để gửi/ });
-    expect(within(panel).getByText("Khách đang xin gộp hàng vào QT-1.")).toBeVisible();
+    expect(within(panel).getByText("Khách đang xin gộp hàng")).toBeVisible();
     // The FE's own hint is not shown beside the BE's answer.
     expect(screen.queryByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeNull();
   });
@@ -251,7 +256,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
       [READINESS]: () => missingWindow,
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Đợt giao 1 chưa có ngày giao." }));
+    await user.click(await screen.findByRole("button", { name: "Đợt 1: chưa có hạn giao" }));
     const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
     await waitFor(() => expect(field).toHaveFocus());
     // The same answer marks the field and counts it on its section card.
@@ -288,8 +293,9 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
           reasons: [
             {
               code: "WINDOW_PAST",
-              field: "deliverySchedule[0].windowEnd",
+              field: "deliverySchedule[0].windowStart",
               message: "Hạn giao đợt 1 đã qua.",
+              params: { batch: 1 },
             },
           ],
         }),
@@ -298,7 +304,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     expect(
       await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 1 mục\)/ }),
     ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Hạn giao đợt 1 đã qua." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đợt 1: hạn giao đã qua" })).toBeInTheDocument();
     // "Vẫn gửi" would open the same send dialog: it is not offered while the BE says not ready.
     expect(screen.queryByRole("button", { name: "Vẫn gửi" })).toBeNull();
   });

@@ -198,6 +198,22 @@ describe("kế hoạch 2 bước 5 — lưu bị chặn đưa con trỏ tới ô
     await waitFor(() => expect(cartons).toHaveAttribute("aria-invalid", "true"));
     await waitFor(() => expect(document.activeElement).toHaveAttribute("aria-invalid", "true"));
   });
+
+  it("con trỏ ở ô lỗi ĐẦU TIÊN theo màn hình, không bị RHF kéo xuống ô đăng ký trước", async () => {
+    renderCreate({ unitsPerCarton: 1000 });
+    await screen.findByText("Ly 12oz xanh");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Số thùng dòng 1" })).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      ),
+    );
+    // Sau cả nhịp focus của RHF (setTimeout) con trỏ vẫn ở ô lỗi đầu tiên.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const first = document.querySelector('[aria-invalid="true"]');
+    expect(document.activeElement).toBe(first);
+  });
 });
 
 describe("kế hoạch 2 — thứ bậc thị giác của form báo giá", () => {

@@ -53,6 +53,9 @@ export function useQuoteForm({
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<QuoteFormValues, unknown, QuoteFormOutput>({
     resolver: zodResolver(quoteFormSchema),
+    // Ô lỗi đầu tiên THEO MÀN HÌNH do `focusFirstInvalid` chọn; để RHF tự focus thì nó lấy theo thứ tự đăng ký ô (ô
+    // Controller như Dự án không có) và đè lên sau một nhịp — con trỏ nhảy xuống bảng dòng hàng.
+    shouldFocusError: false,
     defaultValues: quote
       ? toQuoteFormValues(quote)
       : initialQuickQuote

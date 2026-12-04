@@ -96,18 +96,16 @@ export const EINVOICE_LABELS = {
   /** Hộp "Lập hoá đơn nháp" — chọn lô giao đã giao thành công thay vì gõ mã (UX audit S21-1). */
   drawUp: {
     title: "Lập hoá đơn nháp",
-    description: "Theo lô giao hoặc phần phí còn lại",
     submit: "Lập nháp",
     shipmentLabel: "Lô giao",
     shipmentHint: "Lô đã giao",
-    remainderOption: "Phần phí còn lại (không gắn lô giao)",
+    remainderOption: "Phần phí còn lại",
     invoiceState: (status: string) => `hoá đơn ${status.toLowerCase()}`,
     noInvoice: "chưa có hoá đơn",
     byDate: (date: string) => `Lô giao ngày ${date}`,
     truncated: (shown: number, total: number) => `Có thể thiếu lô (${shown}/${total})`,
     orderLabel: "Đơn hàng",
     orderPlaceholder: "Tìm số đơn, tên người liên hệ, SĐT…",
-    orderHint: "Chọn đơn trước",
     orderChosen: (orderNumber: string) => `Đơn ${orderNumber}`,
     changeOrder: "Đổi đơn",
   },
@@ -157,6 +155,8 @@ export const EINVOICE_LABELS = {
     dueAt: "Hạn phát hành",
     grandTotal: "Tổng có thuế",
     status: "Trạng thái",
+    noTaxCode: "Thiếu MST",
+    overdue: "Quá hạn phát hành",
   },
   /**
    * HOP-DONG-API-1 §E8: người không xử lý hoá đơn (không có `einvoices:UPDATE`, vd Sale) chỉ thấy điều mình phải bổ sung
@@ -170,6 +170,8 @@ export const EINVOICE_LABELS = {
   },
   detail: {
     general: "Thông tin chung",
+    contract: "Hợp đồng",
+    remainderFees: "Phần phí còn lại",
     /** WF-05 HĐ-3: lần giao của hoá đơn bị sửa thành thất bại (`deliveryFailedAt`). */
     deliveryFailedAt: "Giao thất bại lúc",
     buyer: "Bên mua",

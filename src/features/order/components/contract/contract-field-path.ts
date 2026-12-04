@@ -8,18 +8,12 @@ import { draftSectionId, sectionOfPath } from "../../contract-draft";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import type { ContractFormValues } from "../../sales-contract-form";
 
-/**
- * Người ký trong body BE (`sellerSigner.name`, …) → ô form phẳng. ASSUMPTION (kế hoạch 2 §A): readiness `SIGNER_MISSING`
- * có thể gọi ô người ký phía công ty là `companySigner.*` — cùng ô người ký bên bán.
- */
+/** Người ký trong `fieldErrors` của lần lưu (`sellerSigner.name`, …) → ô form phẳng. */
 const SIGNER_FIELDS: Readonly<Record<string, string>> = {
   sellerSigner: "sellerSignerName",
   "sellerSigner.name": "sellerSignerName",
   "sellerSigner.title": "sellerSignerTitle",
   "sellerSigner.authorizationRef": "authorizationRef",
-  companySigner: "sellerSignerName",
-  "companySigner.name": "sellerSignerName",
-  "companySigner.title": "sellerSignerTitle",
   buyerSigner: "buyerSignerName",
   "buyerSigner.name": "buyerSignerName",
   "buyerSigner.title": "buyerSignerTitle",

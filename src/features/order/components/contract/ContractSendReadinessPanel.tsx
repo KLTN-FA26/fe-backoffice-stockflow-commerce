@@ -4,6 +4,8 @@ import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
+import { readinessReasonText } from "../../sales-contract-readiness";
+
 import type { ContractSendReadiness } from "../../sales-contract-readiness";
 
 const R = CONTRACT_DRAFTING_LABELS.readiness;
@@ -60,10 +62,10 @@ export function ContractSendReadinessPanel({
                     title={R.goTo}
                     onClick={() => reason.field && onPick(reason.field)}
                   >
-                    {reason.message}
+                    {readinessReasonText(reason)}
                   </Button>
                 ) : (
-                  <span>{reason.message}</span>
+                  <span>{readinessReasonText(reason)}</span>
                 )}
               </li>
             ))}

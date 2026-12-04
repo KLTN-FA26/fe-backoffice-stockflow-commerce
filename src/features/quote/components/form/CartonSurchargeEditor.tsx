@@ -28,7 +28,7 @@ export function CartonSurchargeEditor({ form }: { form: UseFormReturn<QuoteFormV
         {C.title}
       </h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-[0.8125rem]">
+        <table className="w-full min-w-[36rem] text-[0.8125rem]">
           <caption className="sr-only">{C.title}</caption>
           <thead className="bg-bg-subtle text-ink-secondary border-y border-(--table-line) text-left">
             <tr>

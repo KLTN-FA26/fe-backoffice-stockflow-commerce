@@ -84,7 +84,7 @@ export function ContractTermsFields({
     );
   const errors = form.formState.errors;
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="sr-only">{L.terms}</legend>
       {nonstandard && <StatusBadge domain="order" status="Nonstandard" />}
       <FormField
@@ -137,7 +137,7 @@ export function ContractSignersFields({
   const warnings = signerWarnings(signerValues, parties);
   const errors = form.formState.errors;
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="sr-only">{L.signers}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         {SIGNER_FIELDS.map((name) => (

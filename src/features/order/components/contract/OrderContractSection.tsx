@@ -101,7 +101,7 @@ export function OrderContractSection({
   });
   const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
   const canSend = !!contract && actions.includes("send") && !ownerBlocked;
-  const readiness = useContractSendReadiness(order.orderId, canRead && canSend);
+  const readiness = useContractSendReadiness(order.orderId, contract, canRead && canSend);
   if (!canRead) return null;
 
   const blockedCount = readinessBlocks(readiness.data);

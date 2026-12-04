@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { formatDeliveryWindow, isSingleDayWindow } from "@/lib/format/delivery-window";
-import { readinessReasons } from "@/lib/api/mock-contract-readiness";
-import { refuse } from "@/lib/api/mock-quote-refusal";
 
 import {
   cartonMismatches,
@@ -12,7 +10,12 @@ import {
   sectionOfPath,
 } from "./contract-draft";
 import { emptyBatchRows } from "./sales-contract-batch-plan";
-import { contractSendReadinessSchema, readinessBlocks } from "./sales-contract-readiness";
+import {
+  contractSendReadinessSchema,
+  readinessBlocks,
+  readinessFieldsOf,
+  readinessReasonText,
+} from "./sales-contract-readiness";
 import { salesContractDtoSchema } from "./sales-contract-schemas";
 import { contractDraft } from "./__fixtures__/contract";
 
@@ -105,18 +108,36 @@ describe("kế hoạch 2 — send-readiness", () => {
     ).toBe(2);
   });
 
-  it("mock: mỗi lần từ chối thành lý do; lỗi lịch giao theo ô thành WINDOW_MISSING / WINDOW_PAST", () => {
-    expect(readinessReasons(() => undefined)).toEqual([]);
+  it("nhãn ngắn theo code + params của BE; mã lạ → câu của BE", () => {
+    const text = (code: string, params?: Record<string, unknown>) =>
+      readinessReasonText({ code, message: "câu BE", field: null, params: params ?? null });
+    expect(text("WINDOW_MISSING", { batch: 2 })).toBe("Đợt 2: chưa có hạn giao");
+    expect(text("WINDOW_PAST", { batch: 1 })).toBe("Đợt 1: hạn giao đã qua");
+    expect(text("CONTENT_STALE", { reason: "PLAN_TOTAL_MISMATCH" })).toBe(
+      "Thanh toán lệch tổng đơn",
+    );
+    expect(text("CONTENT_STALE", { reason: "UNSCHEDULED_LINES" })).toBe("Lịch giao lệch số thùng");
+    expect(text("SUPPLEMENT_OPEN", { quoteNumber: "QT-9" })).toBe("Báo giá bổ sung QT-9 đang mở");
+    expect(text("MERGE_ASK_PENDING", { count: 1, quoteNumber: "QT-1" })).toBe(
+      "Khách đang xin gộp hàng",
+    );
+    expect(text("SOMETHING_NEW")).toBe("câu BE");
+  });
+
+  it("câu dưới ô không lặp số đợt; lý do không gắn ô thì không tô ô nào", () => {
     expect(
-      readinessReasons(() => refuse(409, "CONTRACT_MERGE_ASK_PENDING", "Khách đang xin gộp.")),
-    ).toEqual([{ code: "MERGE_ASK_PENDING", field: null, message: "Khách đang xin gộp." }]);
-    expect(
-      readinessReasons(() =>
-        refuse(409, "DELIVERY_SCHEDULE_INVALID", "Lịch giao không hợp lệ.", [
-          { field: "deliverySchedule[0].windowStart", message: "Đợt 1 chưa có ngày giao." },
-          { field: "deliverySchedule[1].windowEnd", message: "Đợt 2 ở quá khứ." },
-        ]),
-      ).map((reason) => reason.code),
-    ).toEqual(["WINDOW_MISSING", "WINDOW_PAST"]);
+      readinessFieldsOf({
+        ready: false,
+        reasons: [
+          {
+            code: "WINDOW_PAST",
+            field: "deliverySchedule[1].windowStart",
+            message: "m",
+            params: { batch: 2 },
+          },
+          { code: "MERGE_ASK_PENDING", field: null, message: "m", params: null },
+        ],
+      }),
+    ).toEqual([{ field: "deliverySchedule[1].windowStart", message: "Hạn giao đã qua" }]);
   });
 });

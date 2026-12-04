@@ -89,7 +89,7 @@ describe("Gửi khách khi còn thiếu phần phí vận chuyển (Q5)", () => 
     await userEvent.click(await screen.findByRole("button", { name: /Gửi khách/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/12 Nguyễn Huệ, Phường Bến Nghé/)).toBeVisible();
-    const list = within(dialog).getByRole("region", { name: "Đủ điều kiện gửi khách" });
+    const list = within(dialog).getByRole("region", { name: "Điều kiện gửi khách" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     expect(list).toHaveTextContent("Đủ kích thước thùng");
     expect(list).not.toHaveTextContent("còn thiếu");
