@@ -76,6 +76,20 @@ describe("VariantStorefrontSection — quy cách trên cửa hàng (13 BR-19)", 
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${BASE}/unpublication`));
   });
 
+  it("sản phẩm chưa xuất bản: nút đánh dấu bị khoá kèm lý do, không gửi gì (13 BR-19, 2026-12-04)", async () => {
+    const { post } = installApi({
+      permissions: [PRODUCT_PERMISSIONS.approve],
+      get: () => listing({ productStatus: "APPROVED" }),
+    });
+    render();
+    const mark = await screen.findByRole("button", { name: "Đánh dấu lên sàn" });
+    expect(mark).toBeDisabled();
+    expect(mark).toHaveAccessibleDescription(
+      "Sản phẩm chưa xuất bản: hãy xuất bản sản phẩm trước rồi mới đánh dấu quy cách lên sàn.",
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("quy cách ngừng dùng: không sửa, không đánh dấu dù có quyền", async () => {
     installApi({
       permissions: [PRODUCT_PERMISSIONS.approve, CATALOG_LISTING_PERMISSIONS.update],

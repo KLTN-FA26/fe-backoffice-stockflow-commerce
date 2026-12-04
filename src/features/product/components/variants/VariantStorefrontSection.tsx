@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 import { listingErrorMessage } from "../../listing-errors";
 import { listingFormSchema, normalizeSlug } from "../../listing-schemas";
-import { shelfStateOf } from "../../variant-listing-schemas";
+import { mayMarkVariant, shelfStateOf } from "../../variant-listing-schemas";
 import {
   useSaveVariantListing,
   useSetVariantOnShelf,
@@ -31,9 +31,9 @@ const SHELF_LABEL: Record<VariantShelfState, string> = {
 
 /**
  * Trang của quy cách trên cửa hàng (kltn-docs 13 BR-18, BR-19; chốt lại 2026-12-02): đường dẫn, SEO và đánh dấu
- * lên sàn. Quy cách lên sàn khi sản phẩm đã xuất bản, quy cách đang dùng và đã đánh dấu; đánh dấu chỉ cần sản phẩm đã
- * duyệt (Q13), có ảnh riêng đã đăng, không cần khuôn in (Q14). Gỡ khỏi sàn không ảnh hưởng thiết kế, SKU riêng, báo
- * giá, đơn. UI-only — backend phải re-check (13 BR-19).
+ * lên sàn. Sản phẩm xuất bản trước rồi mới đánh dấu quy cách (chốt lại 2026-12-04); quy cách cần đang dùng, có ảnh
+ * riêng đã đăng, không cần khuôn in (Q14). Gỡ khỏi sàn không ảnh hưởng thiết kế, SKU riêng, báo giá, đơn. UI-only —
+ * backend phải re-check (13 BR-19).
  */
 export function VariantStorefrontSection({
   productId,
@@ -61,6 +61,8 @@ export function VariantStorefrontSection({
   const canEdit = can(CATALOG_LISTING_PERMISSIONS.update) && listing.status !== "OBSOLETE";
   // Lỗi báo bằng toast tiếng Việt của `useSetVariantOnShelf`.
   const toggle = () => shelf.mutate({ productId, variantId, publish: !listing.published });
+  // Gỡ luôn được; đánh dấu thì sản phẩm phải đã xuất bản — nút vẫn hiện, khoá kèm lý do.
+  const markLocked = !listing.published && !mayMarkVariant(listing);
   return (
     <DetailPanel
       title="Trên cửa hàng"
@@ -78,7 +80,8 @@ export function VariantStorefrontSection({
               size="sm"
               variant={listing.published ? "outline" : "default"}
               onClick={toggle}
-              disabled={shelf.isPending}
+              disabled={shelf.isPending || markLocked}
+              aria-describedby={markLocked ? "variant-mark-locked" : undefined}
             >
               {listing.published ? (
                 <StoreIcon className="size-3.5" aria-hidden />
@@ -103,6 +106,11 @@ export function VariantStorefrontSection({
           <span className="line-clamp-3">{listing.seoDescription || "Chưa đặt"}</span>
         </Fact>
       </FactGrid>
+      {canShelve && markLocked && (
+        <p id="variant-mark-locked" className="text-ink-secondary mt-4 text-xs">
+          Sản phẩm chưa xuất bản: hãy xuất bản sản phẩm trước rồi mới đánh dấu quy cách lên sàn.
+        </p>
+      )}
       {state === "waiting" && (
         <p className="text-ink-secondary mt-4 text-xs">
           Quy cách đã đánh dấu, sẽ lên sàn khi sản phẩm được xuất bản.
