@@ -9,7 +9,7 @@ import { CartonSurchargeRow } from "./CartonSurchargeRow";
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 
-const TH = "px-2 py-1.5 font-medium";
+const TH = "px-3 py-2 font-medium whitespace-nowrap";
 
 /**
  * "Phụ phí đơn ít thùng" — pricing plan 2026-12-03 §4, flow audit round 2 B4: per line a surcharge per carton
@@ -38,7 +38,7 @@ export function CartonSurchargeEditor({ form }: { form: UseFormReturn<QuoteFormV
               <th scope="col" className={`${TH} text-right`}>
                 {C.columns.cartons}
               </th>
-              <th scope="col" className={TH}>
+              <th scope="col" className={`${TH} text-right`}>
                 {C.columns.perCarton}
               </th>
               <th scope="col" className={TH}>

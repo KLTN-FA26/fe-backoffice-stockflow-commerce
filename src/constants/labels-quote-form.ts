@@ -101,6 +101,7 @@ export const QUOTE_FORM_LABELS = {
   sections: {
     customer: "Khách & giao hàng",
     freight: "Vận chuyển & phí",
+    fees: "Phí",
     terms: "Điều khoản",
   },
   /** Totals under the lines table — a preview; the BE figures are final. */

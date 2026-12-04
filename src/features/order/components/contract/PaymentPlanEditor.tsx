@@ -3,6 +3,7 @@
 import { useFieldArray, useWatch } from "react-hook-form";
 import { Plus } from "lucide-react";
 
+import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { formatMoney } from "@/lib/format/money";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +14,8 @@ import { PaymentPlanRow } from "./PaymentPlanRow";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { ContractFormValues } from "../../sales-contract-form";
+
+const P = ORDER_CONTRACT_LABELS.plan;
 
 /**
  * Lịch thanh toán: mỗi đợt một thẻ — tên, mốc, số tiền hoặc %, số ngày (BEFORE_DELIVERY không có), đợt giao gắn kèm
@@ -48,7 +51,7 @@ export function PaymentPlanEditor({
           {listError}
         </p>
       )}
-      {/* S06-2: mỗi đợt một thẻ 2 dòng (tên + mốc + xoá / giá trị + hạn + đợt giao) — không còn bảng 860px phải cuộn ngang. */}
+      {/* Mỗi đợt một lưới: điều khiển cùng baseline, gợi ý ngay dưới trường tương ứng. */}
       <ul className="space-y-2">
         {plan.fields.map((field, i) => (
           <PaymentPlanRow
@@ -63,16 +66,24 @@ export function PaymentPlanEditor({
           />
         ))}
       </ul>
-      <p
-        className={`text-[0.8125rem] ${diff === 0 ? "text-ink-secondary" : "text-danger"}`}
+      <div
         aria-live="polite"
+        className="border-border-default bg-bg-subtle rounded-(--r-sm) border p-3 text-[0.8125rem]"
       >
-        Tổng các đợt = <strong className="tabular-nums">{formatMoney(sum, currency)}</strong> / Tổng
-        đơn có thuế ={" "}
-        <strong className="tabular-nums">{formatMoney(totalWithTax, currency)}</strong>
-        {diff !== 0 &&
-          ` — chênh ${formatMoney(Math.abs(diff), currency)} (${diff > 0 ? "dư" : "thiếu"})`}
-      </p>
+        <dl className="ml-auto grid max-w-lg grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+          <dt className="text-ink-secondary">{P.total}</dt>
+          <dd className="text-right font-semibold tabular-nums">{formatMoney(sum, currency)}</dd>
+          <dt className="text-ink-secondary">{P.orderTotal}</dt>
+          <dd className="text-right font-semibold tabular-nums">
+            {formatMoney(totalWithTax, currency)}
+          </dd>
+        </dl>
+        {diff !== 0 && (
+          <p className="text-danger mt-1 text-right tabular-nums">
+            {P.difference(formatMoney(Math.abs(diff), currency), diff > 0)}
+          </p>
+        )}
+      </div>
       <ContractCreditPosition
         customerId={customerId}
         deferred={planDeferredAmount(entries ?? [], totalWithTax)}

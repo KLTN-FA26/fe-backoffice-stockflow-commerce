@@ -5,7 +5,7 @@ import { Controller, useWatch } from "react-hook-form";
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { formatDeliveryWindow, isSingleDayWindow } from "@/lib/format/delivery-window";
 import { DatePicker } from "@/components/shared/DatePicker";
-import { fieldA11y } from "@/components/shared/FormField";
+import { FIELD_LABEL_CLASS, fieldA11y } from "@/components/shared/FormField";
 
 import { RequiredMark } from "../FormFieldError";
 
@@ -49,8 +49,8 @@ export function BatchDeadlineField({
   const earliest = previous > today ? previous : today;
   const legacy = !!start && !!end && !isSingleDayWindow(start, end);
   return (
-    <div className="w-48">
-      <label htmlFor={id} className="text-ink-secondary text-xs">
+    <div className="w-56 shrink-0">
+      <label htmlFor={id} className={`${FIELD_LABEL_CLASS} mb-1 block whitespace-nowrap`}>
         {D.label} <RequiredMark />
         {suggestedDay && end === suggestedDay && <SuggestedMark />}
       </label>

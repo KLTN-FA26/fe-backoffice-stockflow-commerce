@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/shared/Toast";
-import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
 import { QuoteDetail } from "..";
@@ -63,12 +63,15 @@ const WITH_ASK = {
 function renderDetail(
   quote: unknown,
   post: Record<string, (params: unknown, body?: unknown) => unknown> = {},
+  designStatus = "APPROVED",
 ) {
   const api = mockApi("SALES_STAFF", {
     get: {
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
+      "/design-project-quote-requests": () =>
+        bePage([{ id: REQUEST_ID, lines: [{ designStatus }] }]),
     },
     post,
   });
@@ -77,6 +80,14 @@ function renderDetail(
 }
 
 describe("Yêu cầu gộp của khách trên báo giá", () => {
+  it.each(["PENDING_REVIEW", "DRAFT"])("blocks accepting a merge containing %s", async (status) => {
+    const api = renderDetail(WITH_ASK, {}, status);
+    const button = await screen.findByRole("button", { name: "Thêm vào báo giá" });
+    await waitFor(() => expect(button).toHaveAttribute("title", "Chưa duyệt"));
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(api.post).not.toHaveBeenCalled();
+  });
   it("dải 'Khách muốn thêm' nêu thiết kế, số thùng và cách gộp vào dòng đang có; Thêm gửi phiên bản đang xem", async () => {
     const api = renderDetail(WITH_ASK, { [absorptionUrl]: () => QUOTE_DRAFT_PLATE_UNPRICED });
     expect(

@@ -7,7 +7,6 @@ import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { ContractScheduleTables } from "./ContractScheduleTables";
 import { ContractTermsSummary } from "./ContractTermsSummary";
 
-import type { ContractInstallmentFigures } from "./ContractScheduleTables";
 import type { SalesContract } from "../../sales-contract-schemas";
 
 const S = ORDER_CONTRACT_LABELS.section;
@@ -39,21 +38,14 @@ function PartyColumn({ title, party }: { title: string; party: Party }) {
 }
 
 /**
- * Phần đọc của hợp đồng dưới khối tóm tắt (GIAO-DIEN §3.2): Điều khoản (+ người ký) → Lịch giao → Lịch thanh toán → Các
- * bên. Mỗi mục một khung tiêu đề cùng kiểu, cách nhau cùng một nhịp của tab.
+ * Phần đọc của hợp đồng: điều khoản, lịch giao và các bên. Lịch thanh toán đặt sau chữ ký ở khối cha.
  */
-export function ContractDetails({
-  contract,
-  installments,
-}: {
-  contract: SalesContract;
-  installments?: readonly ContractInstallmentFigures[];
-}) {
+export function ContractDetails({ contract }: { contract: SalesContract }) {
   const money = (amount: number) => formatMoney(amount, contract.totals.currency);
   return (
     <>
       <ContractTermsSummary contract={contract} />
-      <ContractScheduleTables contract={contract} money={money} installments={installments} />
+      <ContractScheduleTables contract={contract} money={money} section="delivery" />
       <DetailPanel title={S.parties}>
         <div className="grid grid-cols-2 divide-x divide-(--table-line)">
           <div className="pr-6">

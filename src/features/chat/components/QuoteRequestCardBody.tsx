@@ -54,8 +54,7 @@ export function QuoteRequestCardBody({
   const waitNote = designWaitNote(view);
   const router = useRouter();
   const action = useStaffCardAction();
-  // Nút vẽ đúng `card.staffActions` của BE (CardActions.quotable): chỉ khi thiết kế đã duyệt và chưa có báo giá. Thẻ
-  // DESIGN cũ: BE đã đóng yêu cầu (409 DESIGN_QUOTE_REQUEST_CLOSED) → không vẽ nút.
+  // The frontend checks approval independently of the backend's offered action (owner 2026-12-05).
   const offered = offersCreateQuote(card);
   // AUTH-2: lập báo giá từ thẻ là tạo báo giá — thiếu `sales-quotes:CREATE` thì không hiện nút.
   // UI-only, Backend phải re-check (QuoteFromRequestService.draw đòi quyền này).
@@ -117,13 +116,14 @@ export function QuoteRequestCardBody({
           {L.requestCard.quote(view.quoteNumber)}
         </PermittedLink>
       )}
-      {!offered && !view.quoteId && card.state === "OPEN" && waitNote && (
+      {!view.quoteId && card.state === "OPEN" && waitNote && (
         <div className="text-ink-tertiary">{waitNote}</div>
       )}
       {canCreate && (
         <Button
           size="sm"
-          disabled={action.isPending || !quoteGate.allowed}
+          disabled={action.isPending || !quoteGate.allowed || !!waitNote}
+          title={waitNote ?? quoteGate.hint ?? undefined}
           onClick={() =>
             action.mutate(
               { id: message.conversationId, messageId: message.id, action: "CREATE_QUOTE" },

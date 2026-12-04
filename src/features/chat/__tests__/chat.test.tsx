@@ -93,11 +93,32 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}`));
   });
 
-  it("thiết kế chưa duyệt (không có staffActions) → không có nút, hiện 'Chờ duyệt thiết kế'", async () => {
+  it("unapproved designs without staff actions show the approval reason", async () => {
     renderConversation([quoteRequestCard([], "PENDING_REVIEW")]);
-    expect(await screen.findByText("Chờ duyệt thiết kế")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa duyệt")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
+
+  it.each(["PENDING_REVIEW", "DRAFT"])(
+    "blocks %s even when the chat card offers CREATE_QUOTE without counts",
+    async (status) => {
+      const message = quoteRequestCard(["CREATE_QUOTE"], status);
+      const api = renderConversation([
+        {
+          ...message,
+          card: {
+            ...message.card,
+            payload: { ...message.card.payload, approvedCount: undefined, lineCount: undefined },
+          },
+        },
+      ]);
+      const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("title", "Chưa duyệt");
+      await userEvent.click(button);
+      expect(api.post).not.toHaveBeenCalled();
+    },
+  );
 
   it("thẻ dự án: thiết kế bị trả lại hiện lý do trả lại của dòng, không có nút", async () => {
     const card = quoteRequestCard([], "DRAFT");

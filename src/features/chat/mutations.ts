@@ -34,13 +34,34 @@ import {
   previewCannedResponse,
   updateCannedResponse,
 } from "./api-tools";
+import { updateInboxMessage } from "./inbox-message-cache";
 import { chatKeys } from "./queries";
+
+import type { ChatMessage } from "./schemas";
 
 const base = { invalidate: [chatKeys.all], showErrorToast: false } as const;
 
-export const useSendText = createMutation(sendText, base);
-export const useSendNote = createMutation(sendNote, base);
-export const useSendAttachment = createMutation(sendAttachment, base);
+/** Update immediately on the send response, including when the socket is disconnected. */
+function createSendMutation<TInput>(
+  send: (input: TInput) => Promise<ChatMessage>,
+  config: { successMessage?: string } = {},
+) {
+  const useSend = createMutation(send, { ...base, ...config });
+  return function useSendMessage(options?: Parameters<typeof useSend>[0]) {
+    const client = useQueryClient();
+    return useSend({
+      ...options,
+      onSuccess: (message, variables, ...rest) => {
+        updateInboxMessage(client, message, true);
+        options?.onSuccess?.(message, variables, ...rest);
+      },
+    });
+  };
+}
+
+export const useSendText = createSendMutation(sendText);
+export const useSendNote = createSendMutation(sendNote);
+export const useSendAttachment = createSendMutation(sendAttachment);
 export const useMarkRead = createMutation(markRead, base);
 export const useClaimConversation = createMutation(claimConversation, {
   ...base,
@@ -54,8 +75,7 @@ export const useStaffCardAction = createMutation(staffCardAction, {
   ...base,
   invalidate: [chatKeys.all, QUERY_ROOTS.quotes],
 });
-export const useSendTransferDetails = createMutation(sendTransferDetails, {
-  ...base,
+export const useSendTransferDetails = createSendMutation(sendTransferDetails, {
   successMessage: "Đã gửi thông tin chuyển khoản.",
 });
 

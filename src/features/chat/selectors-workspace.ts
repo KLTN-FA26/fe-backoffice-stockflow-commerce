@@ -13,8 +13,8 @@ import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { formatDuration } from "@/lib/format/date";
 
+import { compareConversationActivity, sortConversations } from "./conversation-order";
 import { isEnded, isMerged } from "./lifecycle";
-import { conversationProjectName } from "./project-selectors";
 import { contextStatusLabel } from "./selectors";
 
 import type { ChatWaitingOn } from "@/constants/labels-chat-workspace";
@@ -87,8 +87,8 @@ export function waitingDuration(conversation: WaitingFields, now: number): strin
 
 /**
  * One row of the list per customer (owner feedback 2026-12-04: a Sales person with many customers saw a wall of
- * "Trao đổi chung" rows). The customer who has waited on us longest comes first; customers nobody waits on follow in
- * the BE's order (`PRIORITY`), where their first conversation stood. A customer's conversations keep the BE's order.
+ * "Trao đổi chung" rows). Groups follow the latest conversation's activity (owner 2026-12-05), with priority kept.
+ * The longest wait remains visible as a hint.
  */
 export interface CustomerGroup {
   customerId: string;
@@ -134,7 +134,7 @@ export function waitsOnMe(
   return !target || (!!meId && target === meId);
 }
 
-/** Groups inbox rows by customer, the longest wait first (see {@link CustomerGroup}). */
+/** Groups inbox rows by customer, latest activity first (see {@link CustomerGroup}). */
 export function groupByCustomer(rows: readonly ChatConversation[], now: number): CustomerGroup[] {
   const byCustomer = new Map<string, ChatConversation[]>();
   for (const row of rows) {
@@ -166,24 +166,17 @@ export function groupByCustomer(rows: readonly ChatConversation[], now: number):
       unread: conversations.reduce((sum, c) => sum + c.unread, 0),
     };
   });
-  const waited = (g: CustomerGroup) =>
-    g.longestWaiting ? (waitedMs(g.longestWaiting, now) ?? -1) : -1;
-  // Array#sort is stable: equal waits (and nobody waiting) keep the BE's order
-  return groups.sort((a, b) => waited(b) - waited(a));
+  // Equal activity keeps the previous order.
+  return groups.sort((a, b) => compareConversationActivity(a.latest, b.latest));
 }
 
 /**
- * A customer's conversations as its opened row lists them: "Trao đổi chung" first (the latest first when there are
- * several), then each project conversation by project name.
+ * General and project conversations share the same stable activity order.
  */
 export function customerConversationsOrder<
   T extends Pick<ChatConversation, "project" | "lastMessageAt" | "createdAt">,
 >(rows: readonly T[]): T[] {
-  const general = rows.filter((c) => !c.project).sort((a, b) => activity(b) - activity(a));
-  const projects = rows
-    .filter((c) => !!c.project)
-    .sort((a, b) => conversationProjectName(a).localeCompare(conversationProjectName(b), "vi"));
-  return [...general, ...projects];
+  return sortConversations(rows);
 }
 
 /**

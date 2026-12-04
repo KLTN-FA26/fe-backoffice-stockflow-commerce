@@ -10,6 +10,7 @@ import {
   EINVOICE_ROUTES,
   EINVOICE_STATUS_BY_API,
 } from "@/constants/einvoice";
+import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
@@ -22,7 +23,7 @@ import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { DrawUpDialog, useEInvoices, invoiceReference } from "@/features/einvoice";
 import { useOrderInstallments, useOrderRefund } from "@/features/payment";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
@@ -110,107 +111,134 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
       : [];
 
   return (
-    <Card className="space-y-4 text-[0.8125rem]">
-      <h2 className="text-ink-primary text-sm font-semibold">Thanh toán, hoá đơn & hoàn tất</h2>
-
-      {canInstallments && (
-        <section aria-label="Đợt thanh toán" className="space-y-1">
-          <div className={ROW}>
-            <h3 className="text-ink-primary font-semibold">Đợt thanh toán</h3>
-            <Link
-              className="text-accent-text hover:underline"
-              href={PAYMENT_ROUTES.installments.ofOrder(props.orderId)}
-            >
-              Xem các đợt
-            </Link>
-          </div>
-          {plan ? (
-            <p className="text-ink-secondary">
-              Hợp đồng <span className={MONO}>{plan.contractNumber}</span> · đã thu{" "}
-              <span className={MONO}>{formatMoney(plan.paid, plan.currency)}</span> /{" "}
-              <span className={MONO}>{formatMoney(plan.total, plan.currency)}</span> · còn{" "}
-              <span className={MONO}>{formatMoney(plan.outstanding, plan.currency)}</span>
-            </p>
-          ) : (
-            <p className="text-ink-tertiary">
-              {installments.isPending
-                ? "Đang tải…"
-                : installments.isError && !isNoPlan(installments.error)
-                  ? "Không tải được các đợt thanh toán."
-                  : "Đơn chưa có đợt thanh toán (hợp đồng chưa ký)."}
-            </p>
-          )}
-        </section>
-      )}
-
-      {canInvoices && (
-        <section aria-label="Hoá đơn điện tử" className="space-y-1">
-          <div className={ROW}>
-            <h3 className="text-ink-primary font-semibold">Hoá đơn điện tử</h3>
-            <Link
-              className="text-accent-text hover:underline"
-              href={EINVOICE_ROUTES.ofOrder(props.orderId)}
-            >
-              Xem / lập hoá đơn
-            </Link>
-          </div>
-          {rows.length === 0 ? (
-            <p className="text-ink-tertiary">
-              {invoices.isPending
-                ? "Đang tải…"
-                : "Chưa có hoá đơn — nháp được tạo khi một lô giao được giao thành công."}
-            </p>
-          ) : (
-            <ul className="divide-y divide-[var(--table-line)]">
-              {rows.map((row) => (
-                <li key={row.id} className={`${ROW} py-1`}>
-                  <Link
-                    className={`text-accent-text hover:underline ${MONO}`}
-                    href={EINVOICE_ROUTES.detail(row.id)}
-                  >
-                    {invoiceReference(row)}
-                  </Link>
-                  <span className="text-ink-secondary font-mono">
-                    {row.shipmentCode ?? "Phí vận chuyển"}
-                  </span>
-                  <span className={MONO}>{formatMoney(row.grandTotal, "VND")}</span>
-                  <StatusDot domain="invoice" status={EINVOICE_STATUS_BY_API[row.status]} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {canRefunds && refund.data && hasRefundRow(refund.data) && (
-        <RefundRow refund={refund.data} orderId={props.orderId} />
-      )}
-      {canRefunds &&
-        refund.data &&
-        props.status === "Partially Refunded" &&
-        refund.data.refunded === 0 && (
-          // Audit r2 M-6 (BE-45): đơn ghi "Hoàn tiền một phần" mà chưa hoàn đồng nào (dữ liệu trước bản sửa — BE nay đóng
-          // thẳng đơn không có gì phải hoàn) — nói rõ, không để người xem tưởng khách đã nhận tiền
-          <p className="text-ink-secondary flex gap-1.5">
-            <Info className="text-ink-tertiary mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {R.noRefundDespiteStatus}
-          </p>
+    <DetailPanel title="Thanh toán, hoá đơn & hoàn tất">
+      <div className="space-y-4 text-[0.8125rem]">
+        {canInstallments && (
+          <section aria-label="Đợt thanh toán" className="space-y-1">
+            <div className={ROW}>
+              <h3 className="text-ink-primary font-semibold">Đợt thanh toán</h3>
+              <Link
+                className="text-accent-text hover:underline"
+                href={PAYMENT_ROUTES.installments.ofOrder(props.orderId)}
+              >
+                Xem các đợt
+              </Link>
+            </div>
+            {plan ? (
+              <p className="text-ink-secondary">
+                Hợp đồng <span className={MONO}>{plan.contractNumber}</span> · đã thu{" "}
+                <span className={MONO}>{formatMoney(plan.paid, plan.currency)}</span> /{" "}
+                <span className={MONO}>{formatMoney(plan.total, plan.currency)}</span> · còn{" "}
+                <span className={MONO}>{formatMoney(plan.outstanding, plan.currency)}</span>
+              </p>
+            ) : (
+              <p className="text-ink-tertiary">
+                {installments.isPending
+                  ? "Đang tải…"
+                  : installments.isError && !isNoPlan(installments.error)
+                    ? "Không tải được các đợt thanh toán."
+                    : "Đơn chưa có đợt thanh toán (hợp đồng chưa ký)."}
+              </p>
+            )}
+          </section>
         )}
 
-      {readiness ? (
-        <ReadinessSection readiness={readiness} status={props.status} orderId={props.orderId} />
-      ) : (
-        <>
-          {checks.length > 0 && <FallbackChecks checks={checks} />}
-          {props.status === "Completed" && props.completedAt && (
-            <p className="text-ink-secondary">
-              Đơn đã hoàn tất; tự đóng ngày{" "}
-              {formatDate(closingDate(props.completedAt).toISOString())} nếu không còn nợ.
+        {canInvoices && (
+          <section aria-label="Hoá đơn điện tử" className="space-y-1">
+            <div className={ROW}>
+              <h3 className="text-ink-primary font-semibold">Hoá đơn điện tử</h3>
+              <Link
+                className="text-accent-text hover:underline"
+                href={EINVOICE_ROUTES.ofOrder(props.orderId)}
+              >
+                Xem / lập hoá đơn
+              </Link>
+            </div>
+            {rows.length === 0 ? (
+              <p className="text-ink-tertiary">
+                {invoices.isPending
+                  ? "Đang tải…"
+                  : "Chưa có hoá đơn — nháp được tạo khi một lô giao được giao thành công."}
+              </p>
+            ) : (
+              <table className="w-full text-left">
+                <caption className="sr-only">Hoá đơn điện tử</caption>
+                <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line)">
+                  <tr>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {EINVOICE_LABELS.columns.reference}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {EINVOICE_LABELS.columns.shipment}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      {EINVOICE_LABELS.columns.grandTotal}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      {EINVOICE_LABELS.columns.status}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-(--table-line)">
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="px-3 py-2">
+                        <Link
+                          className={`text-accent-text hover:underline ${MONO}`}
+                          href={EINVOICE_ROUTES.detail(row.id)}
+                        >
+                          {invoiceReference(row)}
+                        </Link>
+                      </td>
+                      <td className="text-ink-secondary px-3 py-2 font-mono">
+                        {row.shipmentCode ?? "Phí vận chuyển"}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(row.grandTotal, "VND")}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex justify-end">
+                          <StatusDot domain="invoice" status={EINVOICE_STATUS_BY_API[row.status]} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {canRefunds && refund.data && hasRefundRow(refund.data) && (
+          <RefundRow refund={refund.data} orderId={props.orderId} />
+        )}
+        {canRefunds &&
+          refund.data &&
+          props.status === "Partially Refunded" &&
+          refund.data.refunded === 0 && (
+            // Audit r2 M-6 (BE-45): đơn ghi "Hoàn tiền một phần" mà chưa hoàn đồng nào (dữ liệu trước bản sửa — BE nay đóng
+            // thẳng đơn không có gì phải hoàn) — nói rõ, không để người xem tưởng khách đã nhận tiền
+            <p className="text-ink-secondary flex gap-1.5">
+              <Info className="text-ink-tertiary mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              {R.noRefundDespiteStatus}
             </p>
           )}
-        </>
-      )}
-    </Card>
+
+        {readiness ? (
+          <ReadinessSection readiness={readiness} status={props.status} orderId={props.orderId} />
+        ) : (
+          <>
+            {checks.length > 0 && <FallbackChecks checks={checks} />}
+            {props.status === "Completed" && props.completedAt && (
+              <p className="text-ink-secondary">
+                Đơn đã hoàn tất; tự đóng ngày{" "}
+                {formatDate(closingDate(props.completedAt).toISOString())} nếu không còn nợ.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </DetailPanel>
   );
 }
 

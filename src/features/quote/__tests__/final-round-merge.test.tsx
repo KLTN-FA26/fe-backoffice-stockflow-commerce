@@ -1,4 +1,4 @@
-import { mockApi, renderScreen } from "@/test/api-screen";
+import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +27,10 @@ const ask = {
 
 function show(role: "SALES_STAFF" | "WAREHOUSE_STAFF" = "SALES_STAFF") {
   const spies = mockApi(role, {
+    get: {
+      "/design-project-quote-requests": () =>
+        bePage([{ id: ask.requestId, lines: [{ designStatus: "APPROVED" }] }]),
+    },
     post: {
       "/quotes/base/merge-asks/request/absorption": () => QUOTE_DRAFT_PLATE_UNPRICED,
       "/quotes/base/merge-asks/request/decline": () => QUOTE_DRAFT_PLATE_UNPRICED,

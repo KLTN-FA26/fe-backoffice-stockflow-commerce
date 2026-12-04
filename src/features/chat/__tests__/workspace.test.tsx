@@ -313,8 +313,7 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     ).toMatch(/^\/admin\/chat\/d-ended/);
   });
 
-  it("several: one row with the unread sum and the longest wait; opened, it lists them all, general first", async () => {
-    // The BE puts the demo customer first; Xôi Gà has waited longer, so it leads the list
+  it("several: one row with the unread sum and wait hint; equal activity keeps list order", async () => {
     const api = renderWorkspace([row(CONVERSATION_ID), tet, general], "", false, [
       tet,
       general,
@@ -329,12 +328,12 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     expect(within(customer).getAllByTitle(/Khách đã chờ/)).toHaveLength(1);
     expect(within(customer).getByTitle("Khách đã chờ 1 ngày, quá hạn")).toBeInTheDocument();
     expect(within(customer).getByText("Chờ bạn 1 ngày")).toBeInTheDocument();
-    // The customer who has waited longest comes first
+    // Equal activity keeps its order; waiting remains a hint rather than changing the sort.
     const rows = within(screen.getByRole("list", { name: "Danh sách khách" })).getAllByRole(
       "listitem",
     );
-    expect(rows[0]).toHaveTextContent("Xôi Gà Sáng Sớm");
-    expect(rows[1]).toHaveTextContent("Khách hàng demo");
+    expect(rows[0]).toHaveTextContent("Khách hàng demo");
+    expect(rows[1]).toHaveTextContent("Xôi Gà Sáng Sớm");
 
     await userEvent.click(customer);
     expect(customer).toHaveAttribute("aria-expanded", "true");
@@ -359,8 +358,8 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
         .getAllByRole("link")
         .map((l) => l.getAttribute("href")),
     ).toEqual([
-      "/admin/chat/x-general?scope=overdue&sort=WAITING_LONGEST",
       "/admin/chat/x-tet?scope=overdue&sort=WAITING_LONGEST",
+      "/admin/chat/x-general?scope=overdue&sort=WAITING_LONGEST",
       "/admin/chat/x-cups?scope=overdue&sort=WAITING_LONGEST",
     ]);
     expect(within(list).getByText("Trao đổi chung")).toBeInTheDocument();

@@ -84,7 +84,7 @@ export function QuoteDeliveryAddressField({
 
   return (
     <FormField id={ID} label={L.label} required error={error} hint={hint} className="md:col-span-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-start gap-2">
         <div className="min-w-0 flex-1">
           <OptionCombobox
             id={ID}
@@ -127,7 +127,13 @@ export function QuoteDeliveryAddressField({
         </div>
         {customerId && (
           <Can permission={CUSTOMER_ADDRESS_PERMISSIONS.create}>
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing("new")}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 shrink-0"
+              onClick={() => setEditing("new")}
+            >
               <Plus className="size-3.5" aria-hidden="true" /> {L.add}
             </Button>
           </Can>

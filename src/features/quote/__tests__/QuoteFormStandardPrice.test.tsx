@@ -109,9 +109,7 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
   it("S01-14: optional boxes say so, required ones keep the red star", async () => {
     setup();
     await screen.findByText("Ly 12oz xanh");
-    expect(
-      screen.getByLabelText(/^Ngày giao khách yêu cầu \(không bắt buộc\)/),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Ngày giao mong muốn \(tuỳ chọn\)/)).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /^Điều khoản \(không bắt buộc\)/ }),
     ).toBeInTheDocument();

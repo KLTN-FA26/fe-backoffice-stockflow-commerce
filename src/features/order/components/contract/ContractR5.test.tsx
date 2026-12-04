@@ -191,7 +191,9 @@ describe("Contract editor — round 5", () => {
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    expect(screen.getAllByText("/ 60 thùng")).toHaveLength(2);
+    for (const id of ["batch-0-line-0-hint", "batch-1-line-0-hint"]) {
+      expect(document.getElementById(id)).toHaveTextContent("/ 60 thùng");
+    }
     expect(screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveAttribute(
       "aria-describedby",
       "batch-0-line-0-hint",

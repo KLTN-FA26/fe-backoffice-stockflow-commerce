@@ -111,7 +111,7 @@ export function QuoteLineRow({
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} price={price} />
         {noPrice && <LineMissing text={QUOTE_FORM_LABELS.missing.price} />}
       </td>
-      <td className={`${LINE_CELL} pt-4`}>
+      <td className={`${LINE_CELL} w-40 pt-4`}>
         <LinePriceReference
           customerId={customerId}
           sku={sku}

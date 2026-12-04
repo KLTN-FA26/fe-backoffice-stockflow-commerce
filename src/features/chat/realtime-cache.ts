@@ -5,6 +5,8 @@
  * (`ChatViews.staffBroadcastRow`), so the viewer's own values stay until the GET brings fresh ones.
  */
 
+import { sortConversations } from "./conversation-order";
+
 import type { ChatConversation, ChatMessage, ChatMessagePage } from "./schemas";
 
 export interface InboxPage {
@@ -59,17 +61,19 @@ export function replaceInboxRow<T extends InboxPage>(
   if (!page?.items.some((item) => item.id === row.id)) return page;
   return {
     ...page,
-    items: page.items.map((item) =>
-      item.id === row.id
-        ? {
-            ...row,
-            unread: item.unread,
-            nextStatuses: item.nextStatuses,
-            canReply: item.canReply,
-            canClaim: item.canClaim,
-            canAssign: item.canAssign,
-          }
-        : item,
+    items: sortConversations(
+      page.items.map((item) =>
+        item.id === row.id && row.lastSeq >= item.lastSeq
+          ? {
+              ...row,
+              unread: item.unread,
+              nextStatuses: item.nextStatuses,
+              canReply: item.canReply,
+              canClaim: item.canClaim,
+              canAssign: item.canAssign,
+            }
+          : item,
+      ),
     ),
   };
 }

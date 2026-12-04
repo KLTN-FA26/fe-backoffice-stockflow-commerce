@@ -70,6 +70,52 @@ function renderSection(contract: () => unknown, order: Order = draftOrder, permi
 afterEach(() => vi.restoreAllMocks());
 
 describe("Hợp đồng — đọc (B1)", () => {
+  it("keeps finance visible without contract-read permission", () => {
+    mockOrderApiGet([], {});
+    renderOrderScreen(
+      <OrderContractSection order={draftOrder} can={() => false}>
+        <section aria-label="Tài chính">Tài chính đơn</section>
+      </OrderContractSection>,
+    );
+    expect(screen.getByRole("region", { name: "Tài chính" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Hợp đồng/ })).toBeNull();
+  });
+
+  it("places signatures before payment and finance, and history after finance", async () => {
+    mockOrderApiGet(SALES, {
+      [PATH]: () => contractSent,
+      [`${PATH}/signatures`]: () => ({ customer: null, company: null }),
+    });
+    renderOrderScreen(
+      <OrderContractSection order={draftOrder} can={(code) => SALES.includes(code)}>
+        <section aria-label="Tài chính">Tài chính đơn</section>
+      </OrderContractSection>,
+    );
+    const signature = await screen.findByRole("heading", { name: "Chữ ký" });
+    const payment = screen.getByRole("heading", { name: "Lịch thanh toán" });
+    const finance = screen.getByRole("region", { name: "Tài chính" });
+    const history = screen.getByRole("heading", { name: "Lịch sử hợp đồng" });
+    expect(
+      signature.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      payment.compareDocumentPosition(finance) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      finance.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps one save/discard pair in the draft's fixed action bar", async () => {
+    renderSection(() => contractDraft);
+    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    const save = screen.getByRole("button", { name: "Lưu hợp đồng" });
+    const bar = save.closest("[data-form-bottom-bar]");
+    expect(bar).toHaveClass("fixed", "bottom-0");
+    expect(bar).toContainElement(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    expect(screen.getAllByRole("button", { name: "Lưu hợp đồng" })).toHaveLength(1);
+  });
+
   it("kế hoạch 2: 404 SALES_CONTRACT_NOT_FOUND + đơn Nháp → 'Lập hợp đồng' gửi POST không body ngay, không hỏi lại", async () => {
     renderSection(() => {
       throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");

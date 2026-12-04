@@ -62,10 +62,11 @@ export function PlateFeeField({
     : null;
   const amountHint = amount === "" ? QUOTE_FORM_LABELS.fees.plateHint : (note ?? undefined);
   return (
-    <div className="grid gap-x-3 sm:grid-cols-[1fr_9rem]">
+    <div className="grid max-w-xl items-start gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_10rem]">
+      <p className="text-ink-secondary col-span-full truncate font-mono text-xs">{sku}</p>
       <FormField
         id={id}
-        label={`${QUOTE_FEE_LABELS.PLATE_FEE} — ${sku}`}
+        label={QUOTE_FEE_LABELS.PLATE_FEE}
         error={errors?.amount?.message}
         hint={amountHint}
       >
@@ -80,6 +81,7 @@ export function PlateFeeField({
               onChange={field.onChange}
               onBlur={field.onBlur}
               echo
+              aria-label={`${QUOTE_FEE_LABELS.PLATE_FEE} — ${sku}`}
               {...fieldA11y(id, errors?.amount?.message, !!amountHint)}
             />
           )}
@@ -87,11 +89,13 @@ export function PlateFeeField({
       </FormField>
       <FormField
         id={rateId}
-        label={P.taxRateOf(sku)}
+        label="VAT phí khuôn (%)"
         error={errors?.taxRate?.message}
         hint={(taxRate ?? "") === "" ? P.taxRateHint : undefined}
       >
         <Input
+          className="h-9 text-right tabular-nums"
+          aria-label={`VAT phí khuôn ${sku} (%)`}
           inputMode="decimal"
           {...fieldA11y(rateId, errors?.taxRate?.message, (taxRate ?? "") === "")}
           {...form.register(`plateFees.${index}.taxRate`)}

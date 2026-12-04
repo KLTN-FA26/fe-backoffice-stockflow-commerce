@@ -19,6 +19,7 @@ export function DraftSection({
   suggested = false,
   missing = null,
   children,
+  actions,
 }: {
   section: ContractDraftSection;
   step: number;
@@ -28,6 +29,7 @@ export function DraftSection({
   /** Số lý do "Còn thiếu để gửi" chỉ vào phần này; `null` = chưa biết (BE chưa trả lời). */
   missing?: number | null;
   children: ReactNode;
+  actions?: ReactNode;
 }) {
   const id = draftSectionId(section);
   return (
@@ -36,15 +38,18 @@ export function DraftSection({
       aria-labelledby={`${id}-title`}
       className="border-border-default bg-bg-surface min-w-0 scroll-mt-20 space-y-3 rounded-(--section-radius) border p-4 shadow-(--card-shadow)"
     >
-      <h3
-        id={`${id}-title`}
-        className="text-accent-text flex flex-wrap items-center gap-2 text-base font-semibold"
-      >
-        <SectionStep step={step} />
-        {title}
-        {suggested && <SuggestedMark />}
-        <SectionProgress missing={missing} />
-      </h3>
+      <div className="border-border-default -mx-4 -mt-4 flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2.5">
+        <h3
+          id={`${id}-title`}
+          className="text-accent-text flex flex-wrap items-center gap-2 text-base font-semibold"
+        >
+          <SectionStep step={step} />
+          {title}
+          {suggested && <SuggestedMark />}
+          <SectionProgress missing={missing} />
+        </h3>
+        {actions}
+      </div>
       {children}
     </section>
   );

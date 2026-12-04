@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useWatch } from "react-hook-form";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
@@ -9,9 +10,10 @@ import { QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT } from "@/constants/numbers";
 import { useCan } from "@/lib/auth";
 
 import { useCustomerSkus } from "@/features/quote/queries";
+import { plannedBatchesOf } from "@/features/quote/shipping-estimate-rules";
 import { useQuoteFromRequest } from "@/features/quote/source-request";
 
-import { SectionProgress, SectionStep } from "@/components/shared/SectionProgress";
+import { SectionProgress } from "@/components/shared/SectionProgress";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 
 import { MergeAskNotices } from "./amendment/MergeAskNotices";
@@ -48,6 +50,13 @@ export function QuoteForm({
   const canSend = useCan(QUOTE_PERMISSIONS.update);
   const q = useQuoteForm({ quote, initialCustomerId, initialQuickQuote });
   const { form } = q;
+  const [plannedBatches, formLines] = useWatch({
+    control: form.control,
+    name: ["plannedDeliveryBatches", "lines"],
+  });
+  const freightStep = 3;
+  const shippingStep =
+    freightStep + Number(plannedBatchesOf(plannedBatches) > 1 && !!formLines?.length);
   const skusQuery = useCustomerSkus(q.customerId || undefined);
   // 14 BR-04: chỉ SKU riêng đang ACTIVE, thuộc dự án đã chọn (flow audit §2); giữ SKU đã có trên báo giá khi sửa.
   const onQuote = new Set([
@@ -118,15 +127,16 @@ export function QuoteForm({
             />
             {q.customerId && (
               <section aria-label={QUOTE_FORM_LABELS.sections.freight} className="space-y-4">
-                <h2 className="text-accent-text flex items-center gap-2 text-base font-semibold">
-                  <SectionStep step={3} />
-                  {QUOTE_FORM_LABELS.sections.freight}
-                  <SectionProgress missing={progress.freight} />
-                </h2>
-                <QuoteFreightSections form={form} quote={quote} budget={q.budget} />
+                <QuoteFreightSections
+                  form={form}
+                  quote={quote}
+                  budget={q.budget}
+                  shippingStep={shippingStep}
+                  progress={<SectionProgress missing={progress.freight} />}
+                />
               </section>
             )}
-            <QuoteTermsField form={form} step={q.customerId ? 4 : 3} />
+            <QuoteTermsField form={form} step={q.customerId ? shippingStep + 2 : freightStep} />
           </div>
           <aside
             aria-label={QUOTE_FORM_LABELS.summary.region}

@@ -4,6 +4,7 @@ import { QuoteBatchCartonsGrid } from "../form/QuoteBatchCartonsGrid";
 import { QuoteFeesEditor } from "../form/QuoteFeesEditor";
 import { QuoteShippingBudgetBox } from "../shipping-estimate/QuoteShippingBudgetBox";
 
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 import type { QuoteShippingBudgetState } from "../shipping-estimate/useQuoteShippingBudget";
@@ -17,16 +18,20 @@ export function QuoteFreightSections({
   form,
   quote,
   budget,
+  shippingStep,
+  progress,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
   budget: QuoteShippingBudgetState;
+  shippingStep: number;
+  progress?: ReactNode;
 }) {
   return (
     <>
-      <QuoteBatchCartonsGrid form={form} />
-      <QuoteShippingBudgetBox form={form} budget={budget} />
-      <QuoteFeesEditor form={form} quote={quote} />
+      <QuoteBatchCartonsGrid form={form} step={shippingStep - 1} />
+      <QuoteShippingBudgetBox form={form} budget={budget} step={shippingStep} progress={progress} />
+      <QuoteFeesEditor form={form} quote={quote} step={shippingStep + 1} />
     </>
   );
 }

@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changeStatus, getConversation, listConversations, markRead } from "@/features/chat/api";
+import { chatConversationPageSchema } from "@/features/chat/schemas";
 import {
   answerInternalRequest,
   getInternalRequest,
@@ -160,13 +161,24 @@ describe("D12.7 counts, D12.1 sort, D8 snooze scope, D12.5 mentions", () => {
     expect(await codeOf(getInboxCounts())).toEqual([403, "FORBIDDEN"]);
   });
 
-  it("WAITING_LONGEST: the oldest unanswered first, the answered last", async () => {
-    const page = await listConversations({ scope: "mine", sort: "WAITING_LONGEST", size: 100 });
+  it("the backend still supports WAITING_LONGEST independently of the frontend's recent-message ordering", async () => {
+    const { data } = await api.get<unknown>("/chat/conversations", {
+      params: new URLSearchParams({ mine: "true", sort: "WAITING_LONGEST", size: "100" }),
+    });
+    const page = chatConversationPageSchema.parse(data);
     const since = page.items.map((c) => c.awaitingReplySince ?? null);
     const waiting = since.filter((s): s is string => s !== null);
     expect(waiting).toEqual([...waiting].sort());
     expect(since.slice(0, waiting.length).every((s) => s !== null)).toBe(true);
     expect(page.items[0]?.id).toBe(W.trachanhCancel);
+  });
+
+  it("the frontend requests recent activity and keeps messages newest first", async () => {
+    const page = await listConversations({ scope: "mine", size: 100 });
+    const activity = page.items
+      .filter((row) => !row.priority)
+      .map((row) => Date.parse(row.lastMessageAt ?? row.createdAt));
+    expect(activity).toEqual([...activity].sort((a, b) => b - a));
   });
 
   it("the caller's snoozed one leaves 'Của tôi' for 'Đã hẹn' until un-snoozed", async () => {

@@ -75,7 +75,7 @@ describe("Quote form — round 5", () => {
     // S02-2: filled in with today + 30 days (owner decision UX-Q2), still editable.
     expect(valid).not.toHaveValue("");
     expect(screen.getByText("Còn 30 ngày")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Ngày giao khách yêu cầu/).tagName).toBe("INPUT");
+    expect(screen.getByLabelText(/^Ngày giao mong muốn/).tagName).toBe("INPUT");
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
@@ -132,6 +132,16 @@ describe("Quote form — round 5", () => {
     const lines = await screen.findByRole("region", { name: "Dòng hàng" });
     const freight = await screen.findByRole("region", { name: "Vận chuyển & phí" });
     expect(lines.compareDocumentPosition(freight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const sectionSteps = () =>
+      Array.from(
+        document.querySelectorAll("section > header"),
+        (header) => header.querySelector('[aria-hidden="true"]')?.textContent,
+      ).filter(Boolean);
+    expect(sectionSteps()).toEqual(["1", "2", "3", "4", "5"]);
+    const batches = screen.getByLabelText(/^Số đợt giao dự kiến/);
+    await userEvent.clear(batches);
+    await userEvent.type(batches, "2");
+    expect(sectionSteps()).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
   });
 

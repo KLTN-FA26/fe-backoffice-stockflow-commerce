@@ -34,6 +34,9 @@ export const ORDER_CONTRACT_LABELS = {
     value: "Giá trị",
     days: "Hạn (ngày)",
     batch: "Gắn đợt giao",
+    total: "Tổng các đợt",
+    orderTotal: "Tổng đơn có thuế",
+    difference: (amount: string, excess: boolean) => `Chênh ${amount} (${excess ? "dư" : "thiếu"})`,
     amountMode: { amount: "Số tiền (₫)", percent: "% tổng đơn" },
     /** bo-20: số tiền một đợt tính theo % quy ra (theo tổng có thuế; phần lẻ BE dồn đợt cuối). */
     percentAmount: (amount: string) => `≈ ${amount}`,
