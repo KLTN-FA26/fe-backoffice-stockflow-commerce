@@ -6,7 +6,8 @@
  *   GET /warehouse-capacity/{warehouseId} → WarehouseCapacityBoard    (403 OUT_OF_DATA_SCOPE, 404 WAREHOUSE_NOT_FOUND)
  *   GET /warehouses/{warehouseId}         → Warehouse                 (warehouse-warehouses:READ)
  *   PUT /warehouses/{warehouseId}         → Warehouse                 (warehouse-warehouses:UPDATE; thay toàn bộ,
- *                                            `utilizationFactor` tuỳ chọn — 409 OPTIMISTIC_LOCK khi `version` cũ)
+ *                                            `utilizationFactor` / `binClearanceMm` tuỳ chọn — 409 OPTIMISTIC_LOCK
+ *                                            khi `version` cũ)
  *
  * BE (`WarehouseCapacityController`) đặt bảng trong module order; FE gom vào feature riêng.
  */
@@ -45,12 +46,14 @@ export async function getFactorWarehouse(
 }
 
 /**
- * Đổi hệ số sử dụng (docs 06 §4.6 bước 2, C43). `PUT /warehouses/{id}` thay toàn bộ nên gửi lại tên, địa chỉ, khung
- * bản đồ và `version` của lần đọc gần nhất — chỉ hệ số đổi. Prefix / đơn vị bản đồ không có trong body (BR-13).
+ * Đổi hệ số sử dụng và khe hở giữa các thùng (docs 06 §4.6 bước 2, C43). `PUT /warehouses/{id}` thay toàn bộ nên gửi
+ * lại tên, địa chỉ, khung bản đồ và `version` của lần đọc gần nhất — chỉ hai thiết lập đổi. Prefix / đơn vị bản đồ
+ * không có trong body (BR-13).
  */
 export async function updateUtilizationFactor({
   warehouse,
   utilizationFactor,
+  binClearanceMm,
 }: UtilizationFactorUpdate): Promise<FactorWarehouse> {
   const { data } = await api.put<unknown>(warehousePath(warehouse.id), {
     name: warehouse.name,
@@ -60,6 +63,7 @@ export async function updateUtilizationFactor({
     mapHeight: warehouse.mapHeight,
     version: warehouse.version,
     utilizationFactor,
+    binClearanceMm,
   });
   return factorWarehouseDto.parse(data);
 }

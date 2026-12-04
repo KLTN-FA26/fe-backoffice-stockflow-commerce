@@ -219,7 +219,7 @@ describe("Bảng sức chứa — chi tiết một kho (docs 06 §4.6 bước 4)
     expect(await screen.findByText(L.notFoundTitle)).toBeInTheDocument();
   });
 
-  it("sửa hệ số: chặn 0%, lưu 90% gửi lại đủ trường kho + version, hệ số 0.9", async () => {
+  it("thiết lập xếp hàng: chặn 69,99% và khe hở 51 mm, lưu 90% / 15 mm gửi lại đủ trường kho + version", async () => {
     const { put } = mockApi("WAREHOUSE_MANAGER");
     renderAs("WAREHOUSE_MANAGER", <WarehouseCapacityDetail prefix="HCM01" />);
     await userEvent.click(await screen.findByRole("button", { name: L.editFactor }));
@@ -228,11 +228,21 @@ describe("Bảng sức chứa — chi tiết một kho (docs 06 §4.6 bước 4)
     );
     expect(input).toHaveValue("85");
     await userEvent.clear(input);
-    await userEvent.type(input, "0");
+    await userEvent.type(input, "69.99");
     expect(await screen.findByText(L.validation.factorRange)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.factorDialog.submit })).toBeDisabled();
     await userEvent.clear(input);
     await userEvent.type(input, "90");
+    const clearance = screen.getByLabelText(
+      new RegExp(L.factorDialog.clearanceField.replace(/[()]/g, ".")),
+    );
+    expect(clearance).toHaveValue("10");
+    await userEvent.clear(clearance);
+    await userEvent.type(clearance, "51");
+    expect(await screen.findByText(L.validation.clearanceRange)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: L.factorDialog.submit })).toBeDisabled();
+    await userEvent.clear(clearance);
+    await userEvent.type(clearance, "15");
     await userEvent.click(screen.getByRole("button", { name: L.factorDialog.submit }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("/warehouses/wh-hcm", {
@@ -243,6 +253,7 @@ describe("Bảng sức chứa — chi tiết một kho (docs 06 §4.6 bước 4)
         mapHeight: 40,
         version: 7,
         utilizationFactor: 0.9,
+        binClearanceMm: 15,
       }),
     );
   });

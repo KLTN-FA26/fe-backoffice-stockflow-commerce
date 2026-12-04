@@ -12,8 +12,9 @@ export type CapacityGroupKind = CapacityGroup["kind"];
 export type FactorWarehouse = z.infer<typeof factorWarehouseDto>;
 export type UtilizationFactorInput = z.infer<typeof utilizationFactorInput>;
 
-/** Lưu hệ số: bản kho vừa đọc (để gửi lại đủ trường + `version`) và hệ số mới (0, 1]. */
+/** Lưu thiết lập: bản kho vừa đọc (để gửi lại đủ trường + `version`), hệ số mới [0.7, 1] và khe hở (mm). */
 export interface UtilizationFactorUpdate {
   warehouse: FactorWarehouse;
   utilizationFactor: number;
+  binClearanceMm: number;
 }

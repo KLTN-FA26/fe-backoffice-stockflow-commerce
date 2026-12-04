@@ -75,6 +75,8 @@ export const factorWarehouseDto = z.object({
   mapHeight: beDecimal,
   version: z.number().int(),
   utilizationFactor: beDecimal.nullish(),
+  /** Khe hở giữa các thùng khi xếp thử (mm); kho cũ chưa có → mặc định của BE. */
+  binClearanceMm: z.number().int().nullish(),
 });
 
 // ---- Input ---------------------------------------------------------------------------------------------------------
@@ -82,10 +84,13 @@ export const factorWarehouseDto = z.object({
 const DECIMALS = new RegExp(`^\\d+(?:[.,]\\d{1,${LIMITS.factorPercentDecimals}})?$`);
 const percentOf = (raw: string) => Number(raw.trim().replace(",", "."));
 
+const WHOLE = /^\d+$/;
+
 /**
- * Form "Sửa hệ số sử dụng" — người dùng nhập phần trăm.
- * Docs 06 §4.6 bước 2 + open-questions C43 (chốt 2026-11-05): một hệ số cho cả kho, trong (0%, 100%], mặc định
- * 100%. BE `UpdateWarehouseRequest.utilizationFactor` `@DecimalMin(0, exclusive) @DecimalMax(1) @Digits(fraction=4)`.
+ * Form "Thiết lập xếp hàng vào bin" — người dùng nhập phần trăm và khe hở.
+ * Docs 06 §4.6 bước 2 + open-questions C43 (chốt lại 2026-12-04): một hệ số cho cả kho, trong [70%, 100%], mặc định
+ * 100%, cũng là mức lấp tối đa của bin khi cất hàng (05 BR-03). BE `UpdateWarehouseRequest.utilizationFactor`
+ * `@DecimalMin("0.7") @DecimalMax(1) @Digits(fraction=4)`; `binClearanceMm` số nguyên `@DecimalMin(0) @DecimalMax(50)`.
  */
 export const utilizationFactorInput = z.object({
   factorPercent: z
@@ -93,11 +98,18 @@ export const utilizationFactorInput = z.object({
     .trim()
     .min(1, V.factorRequired)
     .refine((raw) => DECIMALS.test(raw), V.factorDecimals)
-    // C43: 0% < hệ số ≤ 100%
+    // C43 (chốt lại 2026-12-04): 70% ≤ hệ số ≤ 100%
     .refine((raw) => {
       const percent = percentOf(raw);
-      return percent > 0 && percent <= LIMITS.factorPercentMax;
+      return percent >= LIMITS.factorPercentMin && percent <= LIMITS.factorPercentMax;
     }, V.factorRange),
+  binClearanceMm: z
+    .string()
+    .trim()
+    .min(1, V.clearanceRequired)
+    // C43 (chốt lại 2026-12-04): khe hở mỗi kho, số nguyên 0–50 mm
+    .refine((raw) => WHOLE.test(raw), V.clearanceWhole)
+    .refine((raw) => Number(raw) <= LIMITS.clearanceMmMax, V.clearanceRange),
 });
 
 /** Phần trăm đã kiểm (chuỗi form) → hệ số BE (0, 1], 4 số lẻ. */

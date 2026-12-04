@@ -756,6 +756,7 @@ export {
   BIN_PACKING_LEFT_REASONS,
   BIN_PACKING_LIMITS,
   BIN_PACKING_QUERY_KEYS,
+  BIN_PACKING_REFUSAL_CAUSES,
   BIN_PACKING_REFUSALS,
   BIN_VIEW_KINDS,
 } from "./bin-packing";
@@ -763,5 +764,6 @@ export type {
   BinPackingKind,
   BinPackingLeftReason,
   BinPackingRefusal,
+  BinPackingRefusalCause,
   BinViewKind,
 } from "./bin-packing";

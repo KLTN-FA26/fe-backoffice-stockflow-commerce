@@ -65,7 +65,7 @@ export function hasTextFilter(filters: PutawayTextFilters): boolean {
   return filters.q.trim() !== "";
 }
 
-/** Thể tích trống (m³) — tối đa 3 chữ số lẻ; null = không giới hạn (tầng chưa có chiều cao, docs 05 BR-03). */
+/** Thể tích ô còn nhận tới mức lấp của kho (m³) — tối đa 3 chữ số lẻ; null = không giới hạn (tầng chưa có chiều cao, docs 05 BR-03). */
 export function freeVolumeText(value: number | null | undefined): string | null {
   return value == null ? null : formatDecimal(value, 3);
 }

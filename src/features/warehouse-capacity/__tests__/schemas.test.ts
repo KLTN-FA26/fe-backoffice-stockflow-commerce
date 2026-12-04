@@ -12,7 +12,11 @@ import { fullBoardJson, roomyBoardJson } from "./fixtures";
 
 const V = UI_LABELS.warehouseCapacity.validation;
 const errorOf = (factorPercent: string) => {
-  const result = utilizationFactorInput.safeParse({ factorPercent });
+  const result = utilizationFactorInput.safeParse({ factorPercent, binClearanceMm: "10" });
+  return result.success ? null : result.error.issues[0]?.message;
+};
+const clearanceErrorOf = (binClearanceMm: string) => {
+  const result = utilizationFactorInput.safeParse({ factorPercent: "85", binClearanceMm });
   return result.success ? null : result.error.issues[0]?.message;
 };
 
@@ -30,9 +34,20 @@ describe("capacityBoardDto — hợp đồng BE `WarehouseCapacityBoard`", () =>
   });
 });
 
-describe("utilizationFactorInput — C43: hệ số trong (0%, 100%]", () => {
-  it("nhận 85, 100, 0,5 và 85.25", () => {
-    for (const value of ["85", "100", "0,5", "85.25"]) expect(errorOf(value)).toBeNull();
+describe("utilizationFactorInput — C43 (chốt lại 2026-12-04): hệ số trong [70%, 100%], khe hở 0–50 mm", () => {
+  it("nhận 70, 85, 100 và 85.25", () => {
+    for (const value of ["70", "85", "100", "85.25"]) expect(errorOf(value)).toBeNull();
+  });
+  it("dưới 70% bị chặn", () => {
+    expect(errorOf("69.99")).toBe(V.factorRange);
+    expect(errorOf("0,5")).toBe(V.factorRange);
+  });
+  it("khe hở: số nguyên 0–50 mm", () => {
+    for (const value of ["0", "10", "50"]) expect(clearanceErrorOf(value)).toBeNull();
+    expect(clearanceErrorOf("51")).toBe(V.clearanceRange);
+    expect(clearanceErrorOf("10.5")).toBe(V.clearanceWhole);
+    expect(clearanceErrorOf("-1")).toBe(V.clearanceWhole);
+    expect(clearanceErrorOf(" ")).toBe(V.clearanceRequired);
   });
   it("bắt buộc nhập", () => {
     expect(errorOf("  ")).toBe(V.factorRequired);

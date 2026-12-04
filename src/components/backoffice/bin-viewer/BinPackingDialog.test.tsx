@@ -19,12 +19,27 @@ describe("BinPackingDialog", () => {
     render(<BinPackingDialog locationCode="HCM-A01-1-A" query={ok} onClose={() => {}} />);
     expect(screen.getByRole("dialog", { name: "Xếp thử ô kệ HCM-A01-1-A" })).toBeInTheDocument();
     expect(screen.getByText("Không lọt")).toBeInTheDocument();
-    expect(screen.getByText(/không còn chỗ xếp thùng/i)).toBeInTheDocument();
+    expect(screen.getByText("Vượt hệ số sử dụng của kho")).toBeInTheDocument();
     expect(screen.getByText("37,5% thể tích")).toBeInTheDocument();
+    expect(screen.getByText("Tối đa 70% (hệ số sử dụng của kho)")).toBeInTheDocument();
+    expect(screen.getByText("Khe hở 20 mm")).toBeInTheDocument();
     expect(screen.getByTestId("viewer")).toHaveTextContent("HCM-A01-1-A");
     expect(screen.getByText("Thùng không xếp được (1)")).toBeInTheDocument();
     expect(screen.getByText("LPN-NEW")).toBeInTheDocument();
     expect(screen.getByText("Hết chỗ")).toBeInTheDocument();
+  });
+
+  it("a refusal without a cause (older BE) falls back to the refusal's text", () => {
+    const { refusalCause: _cause, ...older } = BIN_PACKING_FIXTURE;
+    const parsed = beBinPackingSchema.parse(older);
+    render(
+      <BinPackingDialog
+        locationCode="HCM-A01-1-A"
+        query={{ ...ok, data: parsed }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/không còn chỗ xếp thùng/i)).toBeInTheDocument();
   });
 
   it("an undrawable bin says so instead of drawing", () => {

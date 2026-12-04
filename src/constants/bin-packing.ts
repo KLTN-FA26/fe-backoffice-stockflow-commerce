@@ -1,7 +1,8 @@
 /**
  * Xếp thử một ô kệ (BE `BinPacker`, quyết định chủ sản phẩm 2026-12-04; kltn-docs 05 BR-03 / 06 BR-19 sau khi sửa): BE
- * đặt từng thùng vào ô — đứng thẳng, cách nhau và cách vách 10 mm, kê trọn trên mặt thùng dưới — và trả chỗ đặt để
- * vẽ 3D. Chỉ xem: không lưu, vị trí là một cách xếp có thật, người cất có thể xếp khác.
+ * đặt từng thùng vào ô — đứng thẳng, cách nhau và cách vách theo khe hở của kho, kê trọn trên mặt thùng dưới — và trả
+ * chỗ đặt để vẽ 3D. Ô còn chỗ khi xếp lọt và tổng thể tích không vượt hệ số sử dụng của kho (C43 chốt lại 2026-12-04).
+ * Chỉ xem: không lưu, vị trí là một cách xếp có thật, người cất có thể xếp khác.
  */
 
 export const BIN_PACKING_API = {
@@ -29,14 +30,16 @@ export type BinPackingLeftReason = (typeof BIN_PACKING_LEFT_REASONS)[number];
 export const BIN_PACKING_REFUSALS = ["DOES_NOT_FIT", "NO_ROOM"] as const;
 export type BinPackingRefusal = (typeof BIN_PACKING_REFUSALS)[number];
 
+/** BE `PutawayRanker.Cause` — bước nào từ chối ô: cỡ thùng · xếp thử · hệ số sử dụng của kho · tải trọng. */
+export const BIN_PACKING_REFUSAL_CAUSES = ["SIZE", "PACKING", "FILL_LIMIT", "WEIGHT"] as const;
+export type BinPackingRefusalCause = (typeof BIN_PACKING_REFUSAL_CAUSES)[number];
+
 /** Góc nhìn nhanh của khung 3D ô kệ. */
 export const BIN_VIEW_KINDS = ["iso", "front", "top"] as const;
 export type BinViewKind = (typeof BIN_VIEW_KINDS)[number];
 
 export const BIN_PACKING_LIMITS = {
   viewerHeightPx: 380,
-  /** Khe giữa các thùng (BE `stockflow.inventory.bin-packing.clearance-mm`), chỉ để giải thích trên màn. */
-  clearanceMm: 10,
 } as const;
 
 export const BIN_PACKING_LABELS = {
@@ -44,7 +47,7 @@ export const BIN_PACKING_LABELS = {
   openFor: (code: string) => `Xem 3D ô kệ ${code}`,
   title: (code: string) => `Xếp thử ô kệ ${code}`,
   description:
-    "Hệ thống xếp thử từng thùng vào ô: thùng đứng thẳng, cách nhau và cách vách 10 mm, kê trọn trên thùng bên dưới. Đây là một cách xếp có thật — chỉ mang tính minh hoạ, người cất có thể xếp khác.",
+    "Hệ thống xếp thử từng thùng vào ô: thùng đứng thẳng, cách nhau và cách vách theo khe hở của kho, kê trọn trên thùng bên dưới, và không lấp quá hệ số sử dụng của kho. Đây là một cách xếp có thật — chỉ mang tính minh hoạ, người cất có thể xếp khác.",
   close: "Đóng",
   loading: "Đang xếp thử…",
   loadError: "Không tải được bản xếp thử",
@@ -54,6 +57,8 @@ export const BIN_PACKING_LABELS = {
   verdict: "Kết quả",
   fill: "Đã dùng",
   fillPercent: (value: string) => `${value}% thể tích`,
+  fillLimit: (value: string) => `Tối đa ${value}% (hệ số sử dụng của kho)`,
+  clearance: (mm: string) => `Khe hở ${mm} mm`,
   binSize: "Kích thước ô",
   binSizeValue: (w: string, l: string, h: string | null) =>
     h === null ? `${w} × ${l} m, không giới hạn cao` : `${w} × ${l} × ${h} m`,
@@ -64,6 +69,12 @@ export const BIN_PACKING_LABELS = {
     DOES_NOT_FIT: "Thùng to hơn ô kệ",
     NO_ROOM: "Ô kệ không còn chỗ xếp thùng (hoặc quá tải trọng)",
   } satisfies Record<BinPackingRefusal, string>,
+  refusalCause: {
+    SIZE: "Thùng to hơn ô kệ",
+    PACKING: "Xếp thử không còn chỗ đặt thùng",
+    FILL_LIMIT: "Vượt hệ số sử dụng của kho",
+    WEIGHT: "Quá tải trọng của ô kệ",
+  } satisfies Record<BinPackingRefusalCause, string>,
   kind: {
     STANDING: "Đang trong ô",
     RESERVED: "Chuyến cất đang giữ chỗ",

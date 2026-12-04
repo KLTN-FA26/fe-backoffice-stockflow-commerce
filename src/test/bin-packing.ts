@@ -8,6 +8,9 @@ export const BIN_PACKING_FIXTURE = {
   fits: false,
   fillPercent: 37.5,
   refusal: "NO_ROOM",
+  clearanceMm: 20,
+  fillLimitPercent: 70,
+  refusalCause: "FILL_LIMIT",
   placed: [
     {
       lpn: "LPN-1",

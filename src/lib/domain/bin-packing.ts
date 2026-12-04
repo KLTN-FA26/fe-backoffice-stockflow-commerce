@@ -6,7 +6,12 @@
 
 import { z } from "zod";
 
-import { BIN_PACKING_KINDS, BIN_PACKING_LEFT_REASONS, BIN_PACKING_REFUSALS } from "@/constants";
+import {
+  BIN_PACKING_KINDS,
+  BIN_PACKING_LEFT_REASONS,
+  BIN_PACKING_REFUSAL_CAUSES,
+  BIN_PACKING_REFUSALS,
+} from "@/constants";
 
 /** BE serialise BigDecimal thành số JSON; nhận cả chuỗi số, chặn NaN. */
 const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
@@ -44,6 +49,12 @@ export const beBinPackingSchema = z.object({
   fits: z.boolean(),
   fillPercent: beDecimal.nullish(),
   refusal: z.enum(BIN_PACKING_REFUSALS).nullish(),
+  /** Bước từ chối ô (BE `PutawayRanker.Cause`); BE cũ không trả → chỉ còn `refusal`. */
+  refusalCause: z.enum(BIN_PACKING_REFUSAL_CAUSES).nullish(),
+  /** Khe hở giữa các thùng của kho (mm), C43 chốt lại 2026-12-04. */
+  clearanceMm: z.number().int().nullish(),
+  /** Mức lấp tối đa = hệ số sử dụng của kho × 100; null khi ô không có thể tích. */
+  fillLimitPercent: beDecimal.nullish(),
   placed: z.array(placedSchema).default([]),
   left: z.array(leftSchema).default([]),
 });

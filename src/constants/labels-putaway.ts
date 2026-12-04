@@ -133,7 +133,8 @@ export const PUTAWAY_DETAIL_LABELS = {
     capacity: "Chỗ trống",
     action: "Thao tác",
   },
-  freeVolume: "Thể tích trống",
+  /** Chỗ ô còn nhận tới mức lấp theo hệ số sử dụng của kho (C43 chốt lại 2026-12-04), không phải chỗ trống vật lý. */
+  freeVolume: "Còn nhận được",
   freeWeight: "Tải còn",
   unlimited: "Không giới hạn",
   cubicMeters: (value: string) => `${value} m³`,

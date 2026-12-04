@@ -7,6 +7,7 @@ import { binPackingFits, binSizeMm } from "@/lib/domain/bin-packing";
 import { ToneDot } from "@/components/shared/column-helpers";
 
 import { BinViewer } from "./BinViewer";
+import { LeftCartons } from "./LeftCartons";
 
 import type { BinPacking, BinPackingPlaced } from "@/lib/domain/bin-packing";
 import type { BinCartonTone, BinViewerCarton } from "./bin-scene";
@@ -51,9 +52,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+function Note({ children }: { children: React.ReactNode }) {
+  return <p className="text-ink-secondary mt-0.5 text-xs font-normal">{children}</p>;
+}
+
 /**
- * Nội dung bản xếp thử một ô kệ: kết quả (lọt / không lọt kèm lý do BE), phần trăm thể tích đã dùng, cỡ ô, khung 3D,
- * chú giải và các thùng không xếp được. Chỉ hiển thị — dữ liệu đã parse đi vào qua props.
+ * Nội dung bản xếp thử một ô kệ: kết quả (lọt / không lọt kèm bước BE từ chối), phần trăm thể tích đã dùng và mức tối
+ * đa theo hệ số sử dụng của kho, cỡ ô và khe hở của kho, khung 3D, chú giải và các thùng không xếp được. Chỉ hiển thị — dữ liệu đã parse đi vào qua props.
  */
 export function BinPackingBody({ packing }: { packing: BinPacking }) {
   const size = binSizeMm(packing);
@@ -65,14 +70,19 @@ export function BinPackingBody({ packing }: { packing: BinPacking }) {
         <Fact label={L.verdict}>
           <ToneDot tone={fits ? "positive" : "danger"} label={fits ? L.fits : L.doesNotFit} />
           {packing.refusal && (
-            <p className="text-ink-secondary mt-0.5 text-xs font-normal">
-              {L.refusal[packing.refusal]}
-            </p>
+            <Note>
+              {packing.refusalCause
+                ? L.refusalCause[packing.refusalCause]
+                : L.refusal[packing.refusal]}
+            </Note>
           )}
         </Fact>
         {packing.fillPercent != null && (
           <Fact label={L.fill}>
             <span className={MONO}>{L.fillPercent(formatDecimal(packing.fillPercent, 1))}</span>
+            {packing.fillLimitPercent != null && (
+              <Note>{L.fillLimit(formatDecimal(packing.fillLimitPercent, 2))}</Note>
+            )}
           </Fact>
         )}
         {packing.widthM != null && packing.lengthM != null && (
@@ -84,6 +94,9 @@ export function BinPackingBody({ packing }: { packing: BinPacking }) {
                 packing.heightM == null ? null : metres(packing.heightM),
               )}
             </span>
+            {packing.clearanceMm != null && (
+              <Note>{L.clearance(formatNumber(packing.clearanceMm))}</Note>
+            )}
           </Fact>
         )}
         <Fact label={L.cartons}>
@@ -113,30 +126,7 @@ export function BinPackingBody({ packing }: { packing: BinPacking }) {
         </ul>
       )}
 
-      {packing.left.length > 0 && (
-        <section className="space-y-1.5">
-          <h3 className="text-ink-primary text-[0.8125rem] font-semibold">
-            {L.leftTitle(packing.left.length)}
-          </h3>
-          <ul className="border-border-default divide-y divide-(--table-line) rounded-(--card-radius) border">
-            {packing.left.map((left) => (
-              <li
-                key={`${left.lpn}-${left.kind}`}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[0.8125rem]"
-              >
-                <span className="min-w-0">
-                  <span className={`text-ink-primary ${MONO}`}>{left.lpn}</span>
-                  <span className="text-ink-tertiary ml-2 text-xs">{L.kind[left.kind]}</span>
-                </span>
-                <ToneDot
-                  tone={left.reason === "NO_SPACE" ? "danger" : "muted"}
-                  label={L.leftReason[left.reason]}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <LeftCartons left={packing.left} />
     </div>
   );
 }

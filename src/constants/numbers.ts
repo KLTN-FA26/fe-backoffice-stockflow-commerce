@@ -394,12 +394,18 @@ export const LOAD_PLAN_LIMITS = {
 } as const;
 
 /**
- * Bảng sức chứa kho (docs 06 §4.6, open-questions C43): hệ số sử dụng của kho nhận giá trị trong (0%, 100%], mặc
- * định 100%. BE `UpdateWarehouseRequest.utilizationFactor` lưu dạng (0, 1] tối đa 4 số lẻ → phần trăm tối đa 2 số lẻ.
+ * Bảng sức chứa kho (docs 06 §4.6, open-questions C43 chốt lại 2026-12-04): hệ số sử dụng của kho nhận giá trị trong
+ * [70%, 100%], mặc định 100%, và cũng là mức lấp tối đa khi cất hàng vào bin (05 BR-03). BE
+ * `UpdateWarehouseRequest.utilizationFactor` lưu dạng [0.7, 1] tối đa 4 số lẻ → phần trăm tối đa 2 số lẻ. Khe hở giữa
+ * các thùng khi xếp thử: số nguyên 0–50 mm, mặc định 10 (`UpdateWarehouseRequest.binClearanceMm`).
  */
 export const WAREHOUSE_CAPACITY_LIMITS = {
+  factorPercentMin: 70,
   factorPercentMax: 100,
   factorPercentDecimals: 2,
+  clearanceMmMin: 0,
+  clearanceMmMax: 50,
+  clearanceMmDefault: 10,
   /** Sức chứa / chiếm theo m³ — BE làm tròn 3 số lẻ (`CapacityBoard.SCALE`). */
   volumeDecimals: 3,
   /** Phần trăm BE trả 0–100, 2 số lẻ; hiện 1 số lẻ cho gọn. */
