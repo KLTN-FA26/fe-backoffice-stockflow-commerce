@@ -126,6 +126,7 @@ export function ftlRow(patch: Partial<LoadRow> = {}): LoadRow {
     status: "VEHICLE_BOOKED",
     shipmentCount: 1,
     packageCount: 0,
+    expectedPackageCount: 2,
     version: 2,
     orders: [],
     loadPlanId: "lp-1",

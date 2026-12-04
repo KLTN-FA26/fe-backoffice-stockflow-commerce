@@ -91,6 +91,7 @@ export const SHIPPING_UI_LABELS = {
     listCaption: "chuyến xe",
     refetching: "Đang tải lại danh sách chuyến xe",
     openRow: "Mở chuyến",
+    packagesColumn: "Số kiện",
     waybillColumn: "Mã vận đơn",
     importWaybills: "Đặt xe hàng loạt từ file",
     empty: {

@@ -32,7 +32,10 @@ export const beLoadRowOrderSchema = z.object({
   orderNumber: z.string().nullish(),
 });
 
-/** BE `LoadRowResponse`. `packageCount`: kiện ĐÃ quét lên xe. */
+/**
+ * BE `LoadRowResponse`. `packageCount`: kiện ĐÃ quét lên xe (không còn ai quét → 0 tới khi bàn giao); `expectedPackageCount`:
+ * số kiện của xe theo kế hoạch xếp xe — cùng số với chi tiết chuyến, đúng cả trước và sau bàn giao.
+ */
 export const beLoadRowSchema = z.object({
   loadId: z.string(),
   code: z.string(),
@@ -43,6 +46,7 @@ export const beLoadRowSchema = z.object({
   driverName: z.string().nullish(),
   shipmentCount: count,
   packageCount: count,
+  expectedPackageCount: count,
   loadingStartedAt: isoInstant.nullish(),
   dispatchedAt: isoInstant.nullish(),
   version: z.number().int(),

@@ -44,6 +44,7 @@ const ROW: LoadRow = {
   driverName: "Lê Văn Xế",
   shipmentCount: 2,
   packageCount: 1,
+  expectedPackageCount: 6,
   waybillNo: "SFC-HAN-261021-001-1",
   version: 4,
   orders: [],
@@ -219,6 +220,28 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
       const calls = get.mock.calls.filter(([url]) => url === "/fulfillment/loads");
       expect(calls.at(-1)?.[1]?.params).toMatchObject({ status: "VEHICLE_BOOKED" });
     });
+  });
+});
+
+describe("LoadList — cột Số kiện (KIEN-COT)", () => {
+  it("cột 'Số kiện' đọc expectedPackageCount (kiện theo kế hoạch), không phải kiện đã quét: chuyến chưa bàn giao vẫn hiện số thật", async () => {
+    renderList(ACTORS.warehouseStaff, "", [
+      { ...ROW, packageCount: 0, expectedPackageCount: 6 },
+      ftlRow({ loadId: "LD-F001", code: "LD-F001", packageCount: 0, expectedPackageCount: 3 }),
+    ]);
+    await screen.findByRole("link", { name: "LD-F001" });
+    const table = screen.getByRole("table");
+    const headers = within(table).getAllByRole("columnheader");
+    const index = headers.findIndex((h) => h.textContent === L.loads.packagesColumn);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(headers.some((h) => /Kiện đã lên xe/.test(h.textContent ?? ""))).toBe(false);
+    const rows = within(table).getAllByRole("row");
+    const cell = (code: string) =>
+      within(
+        rows.find((r) => within(r).queryByRole("link", { name: code })) as HTMLElement,
+      ).getAllByRole("cell")[index];
+    expect(cell(LOAD_ID)).toHaveTextContent("6");
+    expect(cell("LD-F001")).toHaveTextContent("3");
   });
 });
 

@@ -97,6 +97,7 @@ export function loadRowView(state: DispatchState, load: MockLoad) {
     driverName: load.driverName,
     shipmentCount: members.length,
     packageCount: members.reduce((sum, s) => sum + loadedCount(load, s), 0),
+    expectedPackageCount: members.reduce((sum, s) => sum + parcelsOn(load, s).length, 0),
     loadingStartedAt: load.loadingStartedAt,
     dispatchedAt: load.dispatchedAt,
     version: load.version,

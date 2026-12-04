@@ -77,7 +77,8 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       { mono: true },
     ),
     numberCell<LoadRow>(C.SHIPMENTS, L.load.shipmentCount, (row) => row.shipmentCount),
-    numberCell<LoadRow>(C.PROGRESS, "Kiện đã lên xe", (row) => row.packageCount),
+    // Số kiện của xe theo kế hoạch (không phải kiện đã quét: không còn ai quét kiện lên xe)
+    numberCell<LoadRow>(C.PROGRESS, L.loads.packagesColumn, (row) => row.expectedPackageCount),
     statusCell<LoadRow>(C.STATUS, "Trạng thái", (row) => row.status, "shipment", {
       withIcon: true,
     }),

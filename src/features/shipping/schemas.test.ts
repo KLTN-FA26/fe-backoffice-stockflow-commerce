@@ -49,6 +49,7 @@ describe("chuyến xe", () => {
           status: "LOADING",
           shipmentCount: 0,
           packageCount: 0,
+          expectedPackageCount: 0,
           version: 0,
         },
       ]),
