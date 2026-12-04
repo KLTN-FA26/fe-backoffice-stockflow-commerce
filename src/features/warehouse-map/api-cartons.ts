@@ -11,10 +11,13 @@
 
 import { z } from "zod";
 
-import { WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
+import { BIN_PACKING_API, WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
 import { STOCK_PACKAGE_API } from "@/constants/quarantine";
 import { api } from "@/lib/api/client";
 import { bePageSchema } from "@/lib/api/page-schema";
+import { beBinPackingSchema } from "@/lib/domain/bin-packing";
+
+import type { BinPacking } from "@/lib/domain/bin-packing";
 
 /** BE `StockPackageResponse` — các field màn vị trí hiện; còn lại để `loose`. */
 export const locationCartonsDto = bePageSchema(
@@ -87,4 +90,19 @@ export async function getLocationSummary(
     signal,
   });
   return locationSummaryDto.parse(data);
+}
+
+/**
+ * Xếp thử một ô kệ như đang đứng — thùng trong ô và chỗ chuyến cất đang giữ (owner 2026-12-04; docs 06 BR-19). Cùng
+ * quyền `inventory-stock-packages:READ`; 404 LOCATION_NOT_FOUND cho mã không phải BIN, 403 ngoài phạm vi kho.
+ */
+export async function getBinPacking(
+  locationCode: string,
+  signal?: AbortSignal,
+): Promise<BinPacking> {
+  const { data } = await api.get<unknown>(BIN_PACKING_API.bin, {
+    params: { locationCode },
+    signal,
+  });
+  return beBinPackingSchema.parse(data);
 }

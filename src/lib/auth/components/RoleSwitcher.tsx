@@ -75,7 +75,8 @@ export function RoleSwitcher() {
         title="Role Switcher (Dev Mode)"
       >
         <span className="bg-warning inline-block h-2 w-2 rounded-full" />
-        <span className="max-w-[200px] truncate">
+        {/* On a phone the chat top bar has no room beside the breadcrumb: the dot only, the name for readers */}
+        <span className={cn("max-w-[200px] truncate", top && "max-sm:sr-only")}>
           {impersonatedRole ? `⚡ ${currentLabel}` : currentLabel}
         </span>
       </button>
