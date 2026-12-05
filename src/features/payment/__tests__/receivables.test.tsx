@@ -51,26 +51,24 @@ const anPhat = {
 const report = (rows: unknown[]) => ({ asOf: "2026-11-23", rows: bePage(rows), totals: [] });
 
 describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
-  it("một dòng mỗi khách: còn nợ, quá hạn, hạn cũ nhất, tuổi nợ; bấm khách → các đợt còn nợ của khách", async () => {
+  it("một dòng mỗi khách: còn nợ, quá hạn, hạn cũ nhất, tuổi nợ 5 nhóm; bấm khách → công nợ của khách", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/reports/receivables": () => report([anPhat]) } });
     renderPaymentScreen(<ReceivablesList />);
     const link = await screen.findByRole("link", { name: /Công ty Bao Bì An Phát/ });
-    expect(link).toHaveAttribute(
-      "href",
-      "/admin/payment/installments?owing=true&customerId=cust-9",
-    );
+    expect(link).toHaveAttribute("href", "/admin/payment/receivables/cust-9");
     const row = link.closest("tr") as HTMLElement;
     expect(within(row).getByText(/50\.000\.000/)).toBeInTheDocument();
     expect(within(row).getByText(/20\.000\.000/)).toBeInTheDocument();
     expect(within(row).getByText(/30\.000\.000/)).toBeInTheDocument();
     expect(within(row).getByText(/15\.000\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/^5\.000\.000/)).toBeInTheDocument();
+    // 61–90 và > 90 ngày là HAI cột riêng (không còn gộp thành 5.000.000), cột "Chưa đến hạn" có mặt
+    expect(within(row).getByText(/^3\.000\.000/)).toBeInTheDocument();
+    expect(within(row).getByText(/^2\.000\.000/)).toBeInTheDocument();
+    expect(within(row).queryByText(/^5\.000\.000/)).not.toBeInTheDocument();
     expect(within(row).getByText(/MST 0312345678/)).toBeInTheDocument();
     expect(row).toHaveAttribute("data-flagged", "true");
     await userEvent.click(within(row).getByText(/^30\.000\.000/));
-    expect(nav.push).toHaveBeenCalledWith(
-      "/admin/payment/installments?owing=true&customerId=cust-9",
-    );
+    expect(nav.push).toHaveBeenCalledWith("/admin/payment/receivables/cust-9");
   });
 
   it("đợt thu khi ký quá hạn (signingOverdue) có cột riêng và tự nó cũng đánh dấu dòng", async () => {
@@ -258,7 +256,11 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     expect(within(totals).getByText(/^900\.000\.000/)).toBeInTheDocument();
     expect(within(totals).getByText(/^315\.000\.000/)).toBeInTheDocument();
     expect(within(totals).getByText(/^7\.000\.000/)).toBeInTheDocument();
-    expect(within(totals).getByText(/^15\.000\.000/)).toBeInTheDocument();
+    // 61–90 (10 triệu) và > 90 ngày (5 triệu) tách riêng trong dải tổng, không cộng thành 15 triệu
+    expect(within(totals).getByText(/^10\.000\.000/)).toBeInTheDocument();
+    expect(within(totals).getByText(/^5\.000\.000/)).toBeInTheDocument();
+    expect(within(totals).queryByText(/^15\.000\.000/)).not.toBeInTheDocument();
+    expect(within(totals).getByText("Chưa đến hạn")).toBeInTheDocument();
   });
 
   it("cột Hạn mức: số hạn mức + % đã dùng (dư nợ / hạn mức); khách chưa có hạn mức → 'Chưa cấp'", async () => {
@@ -289,7 +291,9 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     ).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Hạn cũ nhất/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Số đợt/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /> 60 ngày/ })).toBeInTheDocument();
+    for (const name of [/Chưa đến hạn/, /1–30 ngày/, /31–60 ngày/, /61–90 ngày/, /> 90 ngày/])
+      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /> 60 ngày/ })).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Thao tác" }).className).toContain("sticky");
   });
 });

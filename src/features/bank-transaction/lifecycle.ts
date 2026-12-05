@@ -8,6 +8,7 @@
 
 import { BANK_TRANSACTION_PERMISSIONS } from "@/constants/bank-transaction";
 
+import type { BankTransactionDirection } from "@/constants/bank-transaction";
 import type { PermissionCode } from "@/lib/auth";
 import type { BankTransactionStatus } from "./types";
 
@@ -22,10 +23,15 @@ export const BANK_TRANSACTION_TRANSITIONS = {
 
 export type BankTransactionAction = "assign" | "ignore";
 
+/**
+ * Tiền ra không bao giờ gán vào đợt (BE 409 `BANK_TRANSACTION_OUTGOING`): chỉ khớp với ghi nhận hoàn tiền hoặc bỏ qua.
+ * `direction` mặc định `IN` (máy chủ cũ không gửi chiều).
+ */
 export function allowedBankTransactionActions(
   status: BankTransactionStatus,
   can: (code: PermissionCode) => boolean,
+  direction: BankTransactionDirection = "IN",
 ): BankTransactionAction[] {
   if (status !== "NEEDS_REVIEW" || !can(BANK_TRANSACTION_PERMISSIONS.update)) return [];
-  return ["assign", "ignore"];
+  return direction === "OUT" ? ["ignore"] : ["assign", "ignore"];
 }

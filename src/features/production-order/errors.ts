@@ -2,9 +2,19 @@
 
 import { PRODUCTION_ERROR_MESSAGES } from "@/constants";
 import { ApiError } from "@/lib/api/error";
-import { apiErrorMessage, isStaleApiError } from "@/lib/api/error-message";
+import { apiErrorMessage, isStaleApiError, serverMessageOf } from "@/lib/api/error-message";
+
+/**
+ * File của bản thiết kế thiếu / lệch checksum (docs 12 BR-10): BE nêu SKU và loại file trong câu tiếng Việt — điều
+ * phối cần biết SKU nào để báo Sale — nên hiện câu của BE; không có thì câu trong constants.
+ */
+const PRINT_FILE_CODES: ReadonlySet<string> = new Set([
+  "PRINT_FILE_MISSING",
+  "PRINT_FILE_MISMATCH",
+]);
 
 export const productionOrderErrorMessage = (error: unknown): string =>
+  (error instanceof ApiError && PRINT_FILE_CODES.has(error.code) ? serverMessageOf(error) : null) ??
   apiErrorMessage(error, PRODUCTION_ERROR_MESSAGES);
 
 /**

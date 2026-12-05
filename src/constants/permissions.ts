@@ -925,6 +925,27 @@ export const FREIGHT_PNL_PERMISSIONS = {
 } as const;
 
 /**
+ * Màn tài chính (duyệt 05/12/2026: "Việc của bạn" của Kế toán, Tổng quan tài chính, Thanh toán theo hợp đồng, công nợ một
+ * khách) — resource `reporting-finance` (BE `/reports/finance/**`): chỉ Kế toán và Quản trị hệ thống. READ đọc số liệu và
+ * các danh sách drill-down; trang cần thêm VIEW_PAGE.
+ */
+export const REPORTING_FINANCE_PERMISSIONS = {
+  viewPage: "reporting-finance:VIEW_PAGE",
+  read: "reporting-finance:READ",
+} as const;
+
+/**
+ * Sổ dòng tiền (duyệt 05/12/2026) — resource `payment-bank-ledger` (BE `BankLedgerController`): chỉ Kế toán và Quản trị hệ
+ * thống. READ đọc sổ + danh sách phiếu thu tay; EXPORT = file Excel; UPDATE = nhập số dư đầu kỳ.
+ */
+export const BANK_LEDGER_PERMISSIONS = {
+  viewPage: "payment-bank-ledger:VIEW_PAGE",
+  read: "payment-bank-ledger:READ",
+  export: "payment-bank-ledger:EXPORT",
+  update: "payment-bank-ledger:UPDATE",
+} as const;
+
+/**
  * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
  * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
  * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
@@ -987,6 +1008,8 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   einvoices: "Hoá đơn điện tử",
   "reporting-reports": "Báo cáo bán hàng",
   "reporting-freight-pnl": "Lãi / lỗ vận chuyển",
+  "reporting-finance": "Báo cáo tài chính",
+  "payment-bank-ledger": "Sổ dòng tiền",
   "procurement-goods-receipts": "Phiếu nhập kho",
   "fulfillment-shipments": "Lô giao và chuyến xe",
   "fulfillment-load-plans": "Kế hoạch xếp xe",

@@ -164,6 +164,13 @@ export const PAYMENT_LABELS = {
   receipts: {
     navLabel: "Phiếu thu",
     pageTitle: "Phiếu thu",
+    /** Giao dịch SePay mà phiếu thu được lập từ (duyệt 05/12). */
+    bankTransactionTitle: "Giao dịch ngân hàng (SePay)",
+    bankProviderId: "ID giao dịch SePay",
+    bankReference: "Mã tham chiếu ngân hàng",
+    bankGateway: "Ngân hàng",
+    bankTransactionAt: "Thời điểm ngân hàng ghi",
+    bankOpen: "Xem giao dịch ngân hàng",
     createAction: "Lập phiếu thu",
     /** bo-24: BE `search` — tên / MST khách, số hợp đồng, số đơn (PR #497). */
     searchPlaceholder: "Tìm theo khách, MST, số hợp đồng hoặc số đơn",
@@ -411,9 +418,12 @@ export const RECEIVABLES_LABELS = {
   /** BE `signingOverdue`: đợt thu khi ký đã quá hạn — không nằm trong "Còn phải thu" / "Quá hạn" (docs 15 §4.3). */
   signingOverdue: "Quá hạn đợt ký",
   oldestDue: "Hạn cũ nhất",
-  d0to30: "0–30 ngày",
+  /** Năm nhóm tuổi nợ, tách riêng như BE trả (không gộp 61–90 với > 90). */
+  notYetDue: "Chưa đến hạn",
+  d1to30: "1–30 ngày",
   d31to60: "31–60 ngày",
-  over60: "> 60 ngày",
+  d61to90: "61–90 ngày",
+  over90: "> 90 ngày",
   installmentCount: "Số đợt",
   viewInstallments: "Xem các đợt",
   viewOwing: "Xem các đợt còn nợ",
@@ -425,7 +435,7 @@ export const RECEIVABLES_LABELS = {
   creditUsedTitle: "Dư nợ tính hạn mức (còn phải thu + phần sau giao của hàng chưa giao) / hạn mức",
   /** Chú thích ở header (bo-23): hai cột quá hạn đọc khác nhau. */
   overdueHint:
-    "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Còn phải thu” và chia theo tuổi nợ 0–30 / 31–60 / > 60 ngày.",
+    "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Còn phải thu” và chia theo tuổi nợ 1–30 / 31–60 / 61–90 / > 90 ngày.",
   signingOverdueHint:
     "Đợt phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Không nằm trong “Còn phải thu” hay “Quá hạn”, nhưng vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
   hintLabel: (column: string) => `Giải thích cột ${column}`,

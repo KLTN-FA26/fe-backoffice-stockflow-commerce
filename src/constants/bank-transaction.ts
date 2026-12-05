@@ -28,6 +28,17 @@ export const BANK_TRANSACTION_STATUS_BY_API = {
   UNKNOWN: "UNKNOWN",
 } as const satisfies Record<BankTransactionApiStatus | "UNKNOWN", string>;
 
+/**
+ * Chiều giao dịch của BE (`direction`, Sổ dòng tiền 05/12): IN = tiền vào tài khoản, OUT = tiền ra (khớp với ghi nhận hoàn
+ * tiền, không bao giờ gán vào đợt). Danh sách gửi `IN` / `OUT` / `ALL`; BE không gửi tham số = `IN`.
+ */
+export const BANK_TRANSACTION_DIRECTIONS = ["IN", "OUT"] as const;
+export type BankTransactionDirection = (typeof BANK_TRANSACTION_DIRECTIONS)[number];
+export const BANK_TRANSACTION_LIST_DIRECTIONS = ["IN", "OUT", "ALL"] as const;
+export type BankTransactionListDirection = (typeof BANK_TRANSACTION_LIST_DIRECTIONS)[number];
+/** Mở danh sách = đúng mặc định hiện tại của BE (chỉ tiền vào). */
+export const BANK_TRANSACTION_DEFAULT_DIRECTION: BankTransactionListDirection = "IN";
+
 /** Tab: "Tất cả" mặc định (không gửi `status`; WF05), "Chờ xử lý" chọn thêm. */
 export const BANK_TRANSACTION_TABS = ["review", "all"] as const;
 export type BankTransactionTab = (typeof BANK_TRANSACTION_TABS)[number];
@@ -42,6 +53,8 @@ export const BANK_TRANSACTION_REVIEW_REASONS: Readonly<Record<string, string>> =
   OTHER_ACCOUNT: "Tiền vào tài khoản khác với tài khoản nhận",
   REFUSED: "Hệ thống không tự lập được phiếu thu, cần gán tay",
   RECEIPT_VOIDED: "Phiếu thu lập từ giao dịch này đã bị huỷ, cần gán lại hoặc bỏ qua",
+  // Tiền ra (Sổ dòng tiền): không có ghi nhận hoàn tiền nào khớp mã tham chiếu và số tiền
+  NO_REFUND_MATCHED: "Chưa có ghi nhận hoàn tiền khớp mã tham chiếu và số tiền",
 };
 
 /** Ghi chú khi gán / lý do bỏ qua ≤ 500 ký tự; tối đa 100 dòng gán (BE `AssignBankTransactionRequest`). */
@@ -120,4 +133,39 @@ export const BANK_TRANSACTION_LABELS = {
     due: (date: string) => `hạn ${date}`,
   },
   automaticTitle: "Hệ thống tự lập từ chuyển khoản (Bank feed SePay)",
+  /** Dữ liệu SePay gửi về (duyệt 05/12): đủ các trường và JSON gốc, thu gọn mặc định. */
+  sepay: {
+    title: "Dữ liệu SePay trả về",
+    providerId: "ID giao dịch SePay",
+    gateway: "Ngân hàng",
+    rawToggle: "Xem JSON gốc SePay gửi về",
+    rawClose: "Ẩn JSON gốc",
+    rawLabel: "JSON gốc SePay gửi về",
+    noRaw: "Chưa có JSON gốc cho giao dịch này.",
+  },
+  /** Chiều giao dịch (Sổ dòng tiền 05/12): lọc ở danh sách, hiện ở chi tiết. */
+  direction: {
+    column: "Chiều",
+    filterLabel: "chiều giao dịch",
+    chip: "Chiều",
+    searchPlaceholder: "Tìm chiều giao dịch…",
+    emptyOption: "Không có lựa chọn nào",
+    labels: { IN: "Tiền vào", OUT: "Tiền ra", ALL: "Tất cả" } satisfies Record<
+      BankTransactionListDirection,
+      string
+    >,
+    balanceAfter: "Số dư sau giao dịch",
+    refund: "Ghi nhận hoàn tiền",
+    refundOpen: "Mở trang Hoàn tiền",
+    /** Tiền ra không gán vào đợt: trạng thái đọc theo nghĩa hoàn tiền. */
+    outStatus: {
+      RECEIVED: "Đang xử lý",
+      APPLIED: "Khớp hoàn tiền",
+      NEEDS_REVIEW: "Chưa khớp hoàn tiền",
+      IGNORED: "Bỏ qua",
+      UNKNOWN: "Không rõ",
+    } satisfies Record<BankTransactionApiStatus | "UNKNOWN", string>,
+  },
+  /** Chip lọc nhiều trạng thái (`?status=RECEIVED,NEEDS_REVIEW` — "Đã nhận, chưa khớp đợt" của màn tài chính). */
+  statusChipSeparator: ", ",
 } as const;

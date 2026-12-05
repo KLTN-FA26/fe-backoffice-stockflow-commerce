@@ -3,9 +3,9 @@
  *
  *   GET  /production-orders?warehouseId&status&producerId&salesOrderId&page&size&sort  (production-orders:READ)
  *   GET  /production-orders/{id}                     → có `history`
- *   POST /production-orders {salesOrderId, deliveryBatchSeq, producerId}  (:CREATE; 409 PRODUCTION_ORDER_NOTHING_SHORT)
+ *   POST /production-orders {salesOrderId, deliveryBatchSeq, producerId}  (:CREATE; 409 PRODUCTION_ORDER_NOTHING_SHORT, PRINT_FILE_MISSING / PRINT_FILE_MISMATCH)
  *   PUT  /production-orders/{id}                     sửa nháp (:UPDATE; 409 PRODUCTION_ORDER_EXCEEDS_SHORTAGE)
- *   POST …/sending {version}                 gửi thẳng cho đơn vị SX, không qua duyệt (409 PRINT_FILE_MISMATCH)
+ *   POST …/sending {version}                 gửi thẳng cho đơn vị SX, không qua duyệt (409 PRINT_FILE_MISSING / PRINT_FILE_MISMATCH)
  *   POST …/acceptance {version, expectedCompletionDate, note?}
  *   POST …/production-start {version, expectedCompletionDate?} · PUT …/expected-completion-date
  *   POST …/cancellation · …/closing {version, reason}                     (:UPDATE)

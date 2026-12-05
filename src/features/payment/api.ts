@@ -23,6 +23,8 @@ import type {
   ReceiptApiStatus,
 } from "@/constants/payment";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
+import { receivableAging } from "./selectors";
+
 import type {
   Installment,
   OrderInstallments,
@@ -287,11 +289,7 @@ export async function listReceivables(
       overdue: row.overdue,
       signingOverdue: row.signingOverdue ?? 0,
       oldestDueOn: row.oldestDueDate ?? null,
-      aging: {
-        d0to30: row.overdue1To30 ?? 0,
-        d31to60: row.overdue31To60 ?? 0,
-        over60: (row.overdue61To90 ?? 0) + (row.overdueOver90 ?? 0),
-      },
+      aging: receivableAging(row),
       installmentCount: row.openItems ?? null,
       currency: row.currency ?? "VND",
       creditLimit: row.creditLimit ?? null,
@@ -305,11 +303,7 @@ export async function listReceivables(
       owed: t.receivable,
       overdue: t.overdue,
       signingOverdue: t.signingOverdue ?? 0,
-      aging: {
-        d0to30: t.overdue1To30 ?? 0,
-        d31to60: t.overdue31To60 ?? 0,
-        over60: (t.overdue61To90 ?? 0) + (t.overdueOver90 ?? 0),
-      },
+      aging: receivableAging(t),
     }),
   );
   return { ...page, totals };
