@@ -110,9 +110,9 @@ describe("ProductAttributesSection — GET /products/{id}/attributes", () => {
     setup([]);
     renderSection("Published");
     expect(await screen.findByText("Trắng")).toBeInTheDocument();
-    // giá trị đã vô hiệu: gạch ngang, chú thích "Đã vô hiệu" (title) thay chữ "(đã vô hiệu)"
-    expect(screen.getByTitle("Đã vô hiệu")).toHaveTextContent("Cũ");
-    expect(screen.getByTitle("Đã vô hiệu")).toHaveClass("line-through");
+    // giá trị đã vô hiệu: gạch ngang, chú thích "<nhãn> — Đã vô hiệu" (title) thay chữ "(đã vô hiệu)"
+    expect(screen.getByTitle("Cũ — Đã vô hiệu")).toHaveTextContent("Cũ");
+    expect(screen.getByTitle("Cũ — Đã vô hiệu")).toHaveClass("line-through");
     expect(screen.getByText("Chất liệu")).toBeInTheDocument();
     expect(screen.getByText("Khối lượng")).toBeInTheDocument();
     expect(screen.getByText("(kg)")).toBeInTheDocument();
