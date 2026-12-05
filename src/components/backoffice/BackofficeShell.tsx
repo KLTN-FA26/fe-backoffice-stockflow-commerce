@@ -131,6 +131,7 @@ import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
@@ -148,6 +149,7 @@ import {
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
   FREIGHT_PNL_PERMISSIONS,
+  REPORTING_FINANCE_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
@@ -857,6 +859,25 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Settings,
         permission: EINVOICE_SETTINGS_PERMISSIONS.read,
       },
+      {
+        // Tổng quan tài chính (duyệt 05/12): kỳ dùng chung, số tiền bấm được xuống từng dòng — `reporting-finance`, cổng trang
+        // VIEW_PAGE + READ. Với Kế toán đứng ở nhóm "Báo cáo" của hồ sơ.
+        id: "finance-overview",
+        label: NAV_ITEM_LABELS.financeOverview,
+        href: ADMIN_ROUTES.reports.finance,
+        icon: ChartColumn,
+        permission: REPORTING_FINANCE_PERMISSIONS.viewPage,
+        allPermissions: [REPORTING_FINANCE_PERMISSIONS.read],
+      },
+      {
+        // Thanh toán theo hợp đồng ký trong kỳ (duyệt 05/12) — cùng quyền `reporting-finance`
+        id: "contract-payments",
+        label: NAV_ITEM_LABELS.contractPayments,
+        href: ADMIN_ROUTES.reports.contractPayments,
+        icon: FileSignature,
+        permission: REPORTING_FINANCE_PERMISSIONS.viewPage,
+        allPermissions: [REPORTING_FINANCE_PERMISSIONS.read],
+      },
     ],
   },
   {
@@ -994,6 +1015,9 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,
   [ADMIN_ROUTES.loads.waybillImport]: UI_LABELS.shipping.waybill.import.title,
+  // Danh sách đứng sau một con số của màn tài chính (nằm dưới mục "Tổng quan tài chính")
+  [ADMIN_ROUTES.reports.financeInstallments]: FINANCE_REPORT_LABELS.installments.pageTitle,
+  [ADMIN_ROUTES.reports.financeVehicleCosts]: FINANCE_REPORT_LABELS.vehicleCosts.pageTitle,
 };
 
 /** Luật thấy một mục theo bộ kiểm quyền `can` — thiếu mã bắt buộc thì ẩn; mục không khai quyền luôn hiện. */

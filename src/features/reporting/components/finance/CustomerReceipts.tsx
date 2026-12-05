@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import { FINANCE_LIMITS } from "@/constants/finance-report";
+import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { PAYMENT_ROUTES } from "@/constants/payment";
+
+import { formatDate } from "@/lib/format/date";
+
+import { DataTable } from "@/components/shared/DataTable";
+
+import { FullMoney, MONO } from "./finance-shared";
+
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { CustomerReceipt } from "../../types";
+
+const L = FINANCE_REPORT_LABELS.customer;
+const C = L.receiptsColumns;
+
+/** "ID SePay · mã tham chiếu" — link sang giao dịch ngân hàng đầy đủ; phiếu lập tay không có giao dịch. */
+function SepayCell({ receipt }: { receipt: CustomerReceipt }) {
+  const bank = receipt.bankTransaction;
+  if (!bank) return <span className="text-ink-tertiary">{L.manualReceipt}</span>;
+  return (
+    <Link
+      href={BANK_TRANSACTION_ROUTES.detail(bank.id)}
+      onClick={(event) => event.stopPropagation()}
+      className={`${MONO} text-accent-text hover:underline`}
+    >
+      {[bank.providerTransactionId, bank.bankReference].filter(Boolean).join(" · ") || bank.id}
+    </Link>
+  );
+}
+
+const COLUMNS: ColumnDef<CustomerReceipt>[] = [
+  {
+    key: "receipt",
+    header: C.receipt,
+    cell: (row) => <span className={MONO}>{row.reference}</span>,
+  },
+  {
+    key: "receivedOn",
+    header: C.receivedOn,
+    cell: (row) => (
+      <span className="text-ink-secondary tabular-nums">{formatDate(row.receivedOn)}</span>
+    ),
+  },
+  {
+    key: "amount",
+    header: C.amount,
+    align: "right",
+    cell: (row) => <FullMoney amount={row.amount} />,
+  },
+  { key: "sepay", header: C.sepay, cell: (row) => <SepayCell receipt={row} /> },
+  {
+    key: "bank",
+    header: C.bank,
+    cell: (row) => row.bankTransaction?.gateway ?? <span className="text-ink-tertiary">—</span>,
+  },
+];
+
+/** Tiền đã thu của khách kèm dữ liệu SePay của giao dịch sinh ra phiếu; bấm dòng → phiếu thu. */
+export function CustomerReceipts({ rows }: { rows: readonly CustomerReceipt[] }) {
+  const router = useRouter();
+  if (rows.length === 0) return <p className="text-ink-secondary text-sm">{L.noReceipts}</p>;
+  return (
+    <DataTable
+      columns={COLUMNS}
+      data={[...rows]}
+      rowKey={(row) => row.receiptId}
+      caption={L.receiptsTitle}
+      onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
+      pageSize={FINANCE_LIMITS.customerReceipts}
+    />
+  );
+}

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, FileText, ListOrdered } from "lucide-react";
+import { Ban, FileText, Landmark, ListOrdered } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
@@ -103,6 +104,33 @@ function ReceiptDetailContent({ id }: { id: string }) {
               {receipt.note && <InfoRow label={R.note}>{receipt.note}</InfoRow>}
             </dl>
           </DetailSection>
+          {receipt.bankTransaction && (
+            <DetailSection title={R.bankTransactionTitle} icon={Landmark}>
+              <dl className="grid grid-cols-[minmax(140px,auto)_1fr] gap-x-4 gap-y-2 text-[0.8125rem]">
+                <InfoRow label={R.bankProviderId}>
+                  <span className="font-mono">
+                    {receipt.bankTransaction.providerTransactionId ?? "—"}
+                  </span>
+                </InfoRow>
+                <InfoRow label={R.bankReference}>
+                  <span className="font-mono">{receipt.bankTransaction.bankReference ?? "—"}</span>
+                </InfoRow>
+                <InfoRow label={R.bankGateway}>{receipt.bankTransaction.gateway ?? "—"}</InfoRow>
+                {receipt.bankTransaction.transactionAt && (
+                  <InfoRow label={R.bankTransactionAt}>
+                    {formatDateTime(receipt.bankTransaction.transactionAt)}
+                  </InfoRow>
+                )}
+                <InfoRow label={R.bankOpen}>
+                  <CodeLink href={BANK_TRANSACTION_ROUTES.detail(receipt.bankTransaction.id)}>
+                    {receipt.bankTransaction.bankReference ??
+                      receipt.bankTransaction.providerTransactionId ??
+                      R.bankOpen}
+                  </CodeLink>
+                </InfoRow>
+              </dl>
+            </DetailSection>
+          )}
           <DetailSection title={R.lines} icon={ListOrdered}>
             <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
               {receipt.lines.map((line) => (

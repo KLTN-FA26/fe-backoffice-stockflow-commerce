@@ -33,6 +33,8 @@ interface WorkHomeProps {
   headerExtra?: ReactNode;
   /** Nhãn "hết việc" riêng của bộ (vd kho và sản xuất: việc theo kho vẫn ở "Tổng quan sàn kho"). */
   cleared?: WorkCleared;
+  /** Khối của màn khác chen giữa dòng đầu trang và các thẻ việc (vd phần tài chính của Kế toán) — do trang truyền vào. */
+  aboveCards?: ReactNode;
 }
 
 /**
@@ -40,7 +42,13 @@ interface WorkHomeProps {
  * quyền, kể cả hàng 0 — bố cục cố định từ lúc tải), "Mở nhanh".
  * Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
-export function WorkHome({ profile, fallback = null, headerExtra, cleared }: WorkHomeProps) {
+export function WorkHome({
+  profile,
+  fallback = null,
+  headerExtra,
+  cleared,
+  aboveCards,
+}: WorkHomeProps) {
   const permissions = useMyPermissions();
   if (permissions.isPending) {
     return <Skeleton className="mb-4 h-40 rounded-[var(--card-radius)]" aria-busy="true" />;
@@ -49,7 +57,14 @@ export function WorkHome({ profile, fallback = null, headerExtra, cleared }: Wor
   const can = (code: Parameters<typeof hasPermission>[1]) => hasPermission(permissions.data, code);
   // "Sắp hết hạn" tính theo ngày làm việc Việt Nam, không theo múi giờ trình duyệt
   const rows = placedWorkRows(profile, todayIso(), can);
-  if (rows.length === 0) return <>{fallback}</>;
+  if (rows.length === 0) {
+    return (
+      <>
+        {aboveCards}
+        {fallback}
+      </>
+    );
+  }
   return (
     <WorkHomeBody
       profile={profile}
@@ -57,6 +72,7 @@ export function WorkHome({ profile, fallback = null, headerExtra, cleared }: Wor
       links={quickLinksFor(profile, can)}
       headerExtra={headerExtra}
       cleared={cleared ?? DEFAULT_CLEARED}
+      aboveCards={aboveCards}
     />
   );
 }
@@ -69,9 +85,17 @@ interface WorkHomeBodyProps {
   links: readonly WorkQuickLink[];
   headerExtra: ReactNode;
   cleared: WorkCleared;
+  aboveCards: ReactNode;
 }
 
-function WorkHomeBody({ profile, rows, links, headerExtra, cleared }: WorkHomeBodyProps) {
+function WorkHomeBody({
+  profile,
+  rows,
+  links,
+  headerExtra,
+  cleared,
+  aboveCards,
+}: WorkHomeBodyProps) {
   const counts = useWorkCounts(rows);
   const clear = isClearDay(counts.states);
   const urgent = urgentRows(counts.states);
@@ -99,6 +123,7 @@ function WorkHomeBody({ profile, rows, links, headerExtra, cleared }: WorkHomeBo
         onRefresh={counts.refresh}
         extra={headerExtra}
       />
+      {aboveCards}
       {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}
       <WorkGrid cells={cells} />
       <WorkQuickLinks links={links} className="mt-2" />

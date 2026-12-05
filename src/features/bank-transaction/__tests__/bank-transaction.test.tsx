@@ -572,3 +572,45 @@ describe("bo-27: hộp thoại gán vào đợt", () => {
     );
   });
 });
+
+describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePay gốc (duyệt 05/12)", () => {
+  it("?status=RECEIVED,NEEDS_REVIEW ('Đã nhận chưa khớp đợt') gửi cả hai trạng thái, tab Tất cả + chip", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([{ ...needsReview, status: "RECEIVED" }]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?status=RECEIVED,NEEDS_REVIEW");
+    await screen.findAllByText("Đang xử lý");
+    expect(tableCalls(get)[0]?.get("status")).toBe("RECEIVED,NEEDS_REVIEW");
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("status")).toBeNull());
+  });
+
+  it("chi tiết: ID SePay, ngân hàng và khối 'Xem JSON gốc SePay gửi về' thu gọn mặc định", async () => {
+    const raw = '{"id":92704,"gateway":"MBBank","transferAmount":660000}';
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => ({ ...needsReview, gateway: "MBBank", raw }),
+        "/installments": () => bePage([installment]),
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("ID giao dịch SePay")).toBeInTheDocument();
+    expect(screen.getAllByText("MBBank").length).toBeGreaterThan(0);
+    // Thu gọn mặc định: chưa thấy JSON
+    expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Xem JSON gốc SePay gửi về/ }));
+    expect(await screen.findByText(/"transferAmount": 660000/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Ẩn JSON gốc/ }));
+    expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
+  });
+
+  it("BE chưa gửi raw (máy chủ cũ): không có khối JSON gốc", async () => {
+    mockApi("ACCOUNTANT", {
+      get: { [DETAIL]: () => needsReview, "/installments": () => bePage([installment]) },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    await screen.findByText("ID giao dịch SePay");
+    expect(screen.queryByRole("button", { name: /Xem JSON gốc/ })).not.toBeInTheDocument();
+  });
+});

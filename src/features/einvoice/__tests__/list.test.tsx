@@ -35,6 +35,33 @@ const routes = (items: unknown[] = [draft, overdue, issued]) => ({
   get: { "/einvoices": () => bePage(items) },
 });
 
+describe("EInvoiceList — liên kết từ Tổng quan tài chính (duyệt 05/12)", () => {
+  it("?status=SUBMITTING&submittedBefore=<mốc> gửi đúng cả hai tham số và hiện chip để bỏ", async () => {
+    const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, routes([draft]));
+    renderEInvoiceScreen(
+      <EInvoiceList />,
+      "?status=SUBMITTING&submittedBefore=2026-12-05T02:30:00Z",
+    );
+    await screen.findByText("HDDT-0001");
+    const sent = api.get.mock.calls.find(([url]) => url === "/einvoices")?.[1] as {
+      params: URLSearchParams;
+    };
+    expect(sent.params.get("status")).toBe("SUBMITTING");
+    expect(sent.params.get("submittedBefore")).toBe("2026-12-05T02:30:00Z");
+    expect(screen.getByRole("button", { name: /Bỏ lọc đã gửi trước/i })).toBeInTheDocument();
+  });
+
+  it("?warning=SIGNATURE_INVALID gửi warning= (lỗi chữ ký)", async () => {
+    const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, routes([draft]));
+    renderEInvoiceScreen(<EInvoiceList />, "?warning=SIGNATURE_INVALID");
+    await screen.findByText("HDDT-0001");
+    const sent = api.get.mock.calls.find(([url]) => url === "/einvoices")?.[1] as {
+      params: URLSearchParams;
+    };
+    expect(sent.params.get("warning")).toBe("SIGNATURE_INVALID");
+  });
+});
+
 describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
   it("shows each invoice with its reference, buyer, totals and status; issued ones by their number", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, routes());
