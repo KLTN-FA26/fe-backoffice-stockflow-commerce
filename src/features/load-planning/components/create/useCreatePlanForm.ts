@@ -91,7 +91,9 @@ export function useCreatePlanForm() {
       candidate.shipmentId === linkedShipment &&
       candidate.packageCount - candidate.packagesInOtherPlans > 0,
   )?.shipmentId;
-  const onlyShipment = linkedCandidate ?? onlySelectable(candidateList);
+  // "Chỉ có một lô" chỉ biết khi mọi kho đã trả lời (kho trả lời trước không được chiếm lô khi kho kia còn lô)
+  const onlyShipment =
+    linkedCandidate ?? (candidates.isPending ? null : onlySelectable(candidateList));
   useEffect(() => {
     if (!shipmentsTouched && onlyShipment) presetShipments([onlyShipment]);
   }, [onlyShipment, shipmentsTouched, presetShipments]);

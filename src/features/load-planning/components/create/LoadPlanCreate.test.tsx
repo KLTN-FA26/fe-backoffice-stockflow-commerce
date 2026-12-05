@@ -948,6 +948,19 @@ describe("LoadPlanCreate — không có bước chọn kho trước (owner 05/12
     expect(screen.queryByText(HN_1.code)).not.toBeInTheDocument();
   });
 
+  it("does not choose the only shipment seen so far while another warehouse is still loading", async () => {
+    let release: (rows: unknown[]) => void = () => {};
+    const slow = new Promise<unknown[]>((resolve) => (release = resolve));
+    renderAll(ACTORS.dispatcher, [HN, DNI], (id) => (id === HN.id ? [HN_1] : (slow as never)));
+    // The list waits for every warehouse, so nothing is ticked on a half-known list
+    await screen.findByLabelText(L.shipmentsTitle);
+    expect(screen.queryByRole("checkbox", { name: /^Lô giao / })).not.toBeInTheDocument();
+    release([DNI_1]);
+    expect(await box(DNI_1.code)).not.toBeChecked();
+    expect(await box(HN_1.code)).not.toBeChecked();
+    expect(screen.queryByText(/Kho xuất/)).not.toBeInTheDocument();
+  });
+
   it("a warehouse that fails (outside the scope) is skipped silently while the others list", async () => {
     renderAll(ACTORS.dispatcher, [HN, DNI], (id) => {
       if (id === DNI.id) throw new ApiError(403, "OUT_OF_DATA_SCOPE", "Not authorised");
