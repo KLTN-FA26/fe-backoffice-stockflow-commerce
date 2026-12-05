@@ -2,7 +2,8 @@
 /**
  * Opening a variant's page must not load three.js. The section is reached from the feature's `index.ts`; nothing in
  * what that file statically imports (inside this feature) may import three, the loader, the measuring code, or the
- * `model3d` entry. Only `use-glb-reading.ts` may reach them, through a dynamic `import()` made when a file is chosen.
+ * `model3d` entry. Only `use-glb-reading.ts` (when a file is chosen) and `use-stored-model.ts` (when the stored file's link
+ * is known) may reach them, through a dynamic `import()`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -122,19 +123,24 @@ describe("three.js stays out of the first load", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the 3D view is reached only through a dynamic import, made by the slot once there is something to show", () => {
-    const slot = readFileSync(path.join(FEATURE, "components", "ModelViewSlot.tsx"), "utf8");
-    expect(slot).toMatch(/dynamic\(\s*\(\) => import\("\.\/model-view\/PrintModelView"\)/);
-    expect(slot).toMatch(/ssr: false/);
-    // the only file outside the folder that names it at all is the slot, in that one import
+  it("the 3D view is reached only through one dynamic import, shared by the edit and the view mode", () => {
+    const lazy = readFileSync(path.join(FEATURE, "components", "LazyPrintModelView.tsx"), "utf8");
+    expect(lazy).toMatch(/dynamic\(\s*\(\) => import\("\.\/model-view\/PrintModelView"\)/);
+    expect(lazy).toMatch(/ssr: false/);
+    // the only file outside the folder that names it at all is the lazy wrapper, in that one import
     const naming = productionFiles(FEATURE).filter((file) =>
       readFileSync(file, "utf8").includes(`/${VIEW_DIR}/`),
     );
-    expect(naming.map((file) => path.basename(file))).toEqual(["ModelViewSlot.tsx"]);
+    expect(naming.map((file) => path.basename(file))).toEqual(["LazyPrintModelView.tsx"]);
   });
 
   it("the reading hook loads model3d on demand, when a file is chosen", () => {
     const source = readFileSync(path.join(FEATURE, "components", "use-glb-reading.ts"), "utf8");
+    expect(source).toMatch(/await import\("\.\.\/model3d"\)/);
+  });
+
+  it("the stored model of the view mode loads model3d on demand, once its link is known", () => {
+    const source = readFileSync(path.join(FEATURE, "components", "use-stored-model.ts"), "utf8");
     expect(source).toMatch(/await import\("\.\.\/model3d"\)/);
   });
 });

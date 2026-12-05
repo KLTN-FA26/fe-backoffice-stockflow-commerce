@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CARTON_LABEL_REPRINT_REASONS, UI_LABELS } from "@/constants";
+import { openPendingTab } from "@/lib/files/open-blob";
 import { cartonCheckErrorMessage } from "@/features/fulfillment/carton-check-errors";
 import { useReprintCartonLabel } from "@/features/fulfillment/carton-check-mutations";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
@@ -15,6 +16,7 @@ import {
 } from "@/components/shared/combobox-select";
 import { Label } from "@/components/ui/label";
 
+import type { PendingTab } from "@/lib/files/open-blob";
 import type {
   Carton,
   CartonCheckSession,
@@ -28,7 +30,7 @@ const R = UI_LABELS.cartonCheck.reprint;
 
 /**
  * In lại nhãn rách / mất (docs 08 §4.3 bước 7, BR-08): phiên bản nhãn +1, nhãn cũ vô hiệu. Gửi `fromVersion` = phiên
- * bản đang dán nên bấm lại sau lỗi mạng không tạo thêm một phiên bản. Xong thì mở luôn PDF nhãn mới.
+ * bản đang dán nên bấm lại sau lỗi mạng không tạo thêm một phiên bản. Xong thì mở luôn PDF nhãn mới ở tab mới.
  */
 export function ReprintLabelDialog({
   session,
@@ -39,7 +41,8 @@ export function ReprintLabelDialog({
   session: CartonCheckSession;
   carton: Carton;
   onClose: () => void;
-  onReprinted: (lpn: string) => void;
+  /** Đã in lại: `tab` là tab mới mở sẵn lúc bấm, để mở PDF nhãn mới ở đó (anh chốt 05/12/2026). */
+  onReprinted: (lpn: string, tab: PendingTab) => void;
 }) {
   const reprint = useReprintCartonLabel();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -47,6 +50,8 @@ export function ReprintLabelDialog({
 
   const submit = () => {
     setServerError(null);
+    // Tab mở ngay lúc bấm: sau khi chờ BE trình duyệt không cho mở tab mới nữa
+    const tab = openPendingTab();
     reprint.mutate(
       {
         taskId: session.taskId,
@@ -55,14 +60,16 @@ export function ReprintLabelDialog({
         reason: reason === NO_REASON ? undefined : reason,
       },
       {
-        onSuccess: () => onReprinted(carton.lpn),
-        onError: (error) =>
+        onSuccess: () => onReprinted(carton.lpn, tab),
+        onError: (error) => {
+          tab.close();
           setServerError(
             cartonCheckErrorMessage(error, {
               context: "reprint",
               starterName: session.startedByName,
             }),
-          ),
+          );
+        },
       },
     );
   };

@@ -50,11 +50,6 @@ export function usePlanInputsState(initial?: Partial<PlanInputs>) {
     /** Điền sẵn từ hệ thống (lô duy nhất, loại xe của ước tính) — không tính là người dùng đã chọn. */
     presetShipments,
     presetVehicleTypes,
-    /** Đổi kho: lô của kho cũ bỏ đi, người dùng chưa chọn gì ở kho mới. */
-    resetShipments: () => {
-      setShipmentsTouched(false);
-      setShipments(new Set());
-    },
     setMode,
   };
 }

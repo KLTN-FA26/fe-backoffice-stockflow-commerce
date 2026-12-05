@@ -622,8 +622,19 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Còn phiếu nhập kho nháp theo đơn sản xuất này — xử lý phiếu nháp trước.",
   PRODUCTION_ORDER_SAMPLE_REQUIRED:
     "Đơn cần khách duyệt mẫu in — chỉ sang Đang sản xuất khi khách duyệt mẫu.",
+  /**
+   * docs 12 BR-10 / 17 BR-23: file trong kho lưu trữ không còn khớp checksum đã chốt → chặn. Câu dự phòng — BE trả câu
+   * tiếng Việt nêu SKU (`refusal.productionOrder.printFileMismatch`), màn hình hiện câu đó trước.
+   */
   PRINT_FILE_MISMATCH:
-    "File in không còn khớp bản thiết kế đã duyệt — không gửi được. Kiểm tra lại thiết kế của SKU.",
+    "File của bản thiết kế đã duyệt không còn khớp mã kiểm tra (checksum) đã chốt — không gửi sản xuất được. Khách tạo bản sửa thiết kế và gửi duyệt lại (Sale hướng dẫn qua chat).",
+  /**
+   * docs 12 BR-10 (§6 "File trong kho lưu trữ bị thay / hỏng sau khi duyệt"): kho lưu trữ không còn file của bản thiết
+   * kế đã duyệt — lỗi nghiệp vụ 409, không phải kho tệp mất kết nối (`STORAGE_ERROR` 503, bấm Thử lại). Câu dự phòng —
+   * BE trả câu nêu SKU và loại file (`refusal.productionOrder.printFileMissing`), màn hình hiện câu đó trước.
+   */
+  PRINT_FILE_MISSING:
+    "Kho lưu trữ tệp không còn file của bản thiết kế đã duyệt — không gửi sản xuất được. Khách tạo bản sửa thiết kế và gửi duyệt lại (Sale hướng dẫn qua chat).",
   PRODUCTION_ORDER_SLIP_NOT_FOUND: "Chưa có phiếu đơn sản xuất.",
   PRODUCTION_ORDER_SLIP_MISMATCH: "Phiếu đã lưu không còn khớp bản đã gửi — báo quản trị.",
   PRODUCTION_ORDER_RESEND_NOT_ALLOWED:

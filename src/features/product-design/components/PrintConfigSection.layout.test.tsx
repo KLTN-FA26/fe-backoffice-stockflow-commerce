@@ -206,7 +206,7 @@ describe("the status card's save", () => {
     expect(save).toBeDisabled();
 
     expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
-    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+    const seam = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
     await user.clear(seam);
     await user.type(seam, "6{Enter}");
     // The stored configuration asks before it saves: Enter opens the same dialog the button does.
@@ -249,7 +249,7 @@ describe("view and edit of a stored configuration", () => {
       screen.queryByRole("table", { name: "Số không lấy từ file 3D" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
-    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+    const seam = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
     await user.clear(seam);
     await user.type(seam, "6");
 
@@ -259,7 +259,7 @@ describe("view and edit of a stored configuration", () => {
     // The dropped edit is gone: editing again starts from the stored value.
     await editStored(user);
     expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
-    expect(screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)")).toHaveValue(50);
+    expect(screen.getByLabelText("Dung lượng ảnh tối đa (MB)")).toHaveValue(50);
   });
 
   it("a changed field says what is stored under it, and stops saying it once back to the stored value", async () => {
@@ -267,7 +267,7 @@ describe("view and edit of a stored configuration", () => {
     renderSection();
     await editStored(user);
     await screen.findByRole("region", RULES_SECTION);
-    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+    const seam = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
     expect(screen.queryByText(/^Đang lưu:/)).not.toBeInTheDocument();
     await user.clear(seam);
     await user.type(seam, "6");

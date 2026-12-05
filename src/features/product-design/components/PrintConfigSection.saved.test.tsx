@@ -62,7 +62,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 /** A file rule in the edit form: the field these tests change (a cup has no number default left). */
-const SIZE_FIELD = "Dung lượng tối đa mỗi ảnh (MB)";
+const SIZE_FIELD = "Dung lượng ảnh tối đa (MB)";
 const RULES_TABLE = { name: "Ràng buộc file" };
 
 async function editAndSetSize(user: ReturnType<typeof userEvent.setup>, rim: string) {
@@ -100,14 +100,14 @@ describe("PrintConfigSection: the saved configuration", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, and its checksum", async () => {
+  it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, without its checksum", async () => {
     renderSection();
     const link = await screen.findByRole("link", { name: "Xem / tải sample-cup-12oz.glb" });
     expect(link).toHaveAttribute("href", "/mock/models/sample-cup-12oz.glb");
     expect(link).toHaveAttribute("download", "sample-cup-12oz.glb");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    expect(screen.getByText("SHA-256 4ad2b01bb0d2…")).toBeInTheDocument();
+    expect(screen.queryByText(/SHA-256/)).not.toBeInTheDocument();
   });
 
   it("M-7: a variant whose template has no file shows no link and asks for no link", async () => {
@@ -276,7 +276,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const defaults = within(await screen.findByRole("table", RULES_TABLE));
     await waitFor(() =>
       expect(
-        defaults.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+        defaults.getByRole("row", { name: /Dung lượng ảnh tối đa.*6 MB/ }),
       ).toBeInTheDocument(),
     );
     expect(screen.getByRole("button", EDIT_BUTTON)).toBeInTheDocument(); // back to the view mode
@@ -407,7 +407,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const defaults = within(await screen.findByRole("table", RULES_TABLE));
     await waitFor(() =>
       expect(
-        defaults.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+        defaults.getByRole("row", { name: /Dung lượng ảnh tối đa.*6 MB/ }),
       ).toBeInTheDocument(),
     );
     // A stored save goes back to the view mode: edit again.

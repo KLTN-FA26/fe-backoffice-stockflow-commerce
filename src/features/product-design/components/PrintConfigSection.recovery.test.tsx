@@ -47,7 +47,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function setSeam(user: ReturnType<typeof userEvent.setup>, value: string) {
   await screen.findByRole("region", RULES_SECTION);
-  const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+  const seam = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
   await user.clear(seam);
   await user.type(seam, value);
   return seam;
@@ -120,7 +120,7 @@ describe("discarding a chosen file", () => {
     await waitFor(() => expect(screen.queryByText("Nhận ra: Túi")).not.toBeInTheDocument());
 
     expect(screen.getByRole("region", RULES_SECTION)).toBeVisible();
-    const rim = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+    const rim = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
     await user.clear(rim);
     await user.type(rim, "4");
     expect(screen.queryByLabelText("Gập miệng túi (mm)")).not.toBeInTheDocument();
