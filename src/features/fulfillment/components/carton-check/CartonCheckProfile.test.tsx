@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { UI_LABELS } from "@/constants";
+import { useAuthStore } from "@/lib/auth";
 
 import { IDENTITIES } from "../../__fixtures__/render";
 import { STARTER_ID, apiSession, startedSession } from "../../__fixtures__/carton-check";
@@ -9,6 +10,7 @@ import { toCartonCheckSession } from "../../carton-check-api";
 import { cartonCheckAccess } from "../../carton-check-lifecycle";
 import { CartonCheckProfile } from "./CartonCheckProfile";
 
+import type { AuthUser } from "@/lib/auth";
 import type { CartonCheckSessionDto } from "../../carton-check-types";
 import type { FulfillmentActor } from "../../lifecycle";
 
@@ -16,6 +18,17 @@ const S = UI_LABELS.cartonCheck.status;
 const actor: FulfillmentActor = {
   can: (code) => IDENTITIES.warehouseStaff.permissions.includes(code),
   userId: STARTER_ID,
+};
+
+const baseUser: AuthUser = {
+  userId: STARTER_ID,
+  username: "t@t.vn",
+  fullName: "Test",
+  email: "t@t.vn",
+  status: "ACTIVE",
+  roles: [],
+  lastLoginAt: null,
+  mustChangePassword: false,
 };
 
 function renderProfile(dto: CartonCheckSessionDto) {
@@ -38,10 +51,19 @@ describe("CartonCheckProfile — object page ERP (B10–B11, docs 08 §5)", () =
     expect(screen.getByText(`${S.starter}: ${S.waiting}`)).toBeInTheDocument();
   });
 
-  it("chính mình đang kiểm → bước giữa, người kiểm là 'Bạn'", () => {
+  it("chính mình đang kiểm → bước giữa, người kiểm là tên tài khoản (không phải 'Bạn')", () => {
     renderProfile(startedSession());
     expect(current()).toBe(steps()[1]);
-    expect(screen.getByText(`${S.starter}: ${S.you}`)).toBeInTheDocument();
+    expect(screen.getByText(`${S.starter}: Hoàng Anh Tuấn`)).toBeInTheDocument();
+    expect(screen.queryByText(/Bạn/)).toBeNull();
+  });
+
+  it("chính mình đang kiểm nhưng BE chưa trả tên → dùng tên tài khoản đăng nhập", () => {
+    useAuthStore.setState({
+      user: { ...baseUser, userId: STARTER_ID, fullName: "Trần Thị Mai" },
+    });
+    renderProfile(startedSession({ startedByName: null }));
+    expect(screen.getByText(`${S.starter}: Trần Thị Mai`)).toBeInTheDocument();
   });
 
   it("phiên huỷ → nhánh riêng hai bước, đã qua hết", () => {

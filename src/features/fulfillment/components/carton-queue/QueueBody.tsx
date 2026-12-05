@@ -3,6 +3,7 @@
 import { PackageSearch } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { useAuthStore } from "@/lib/auth";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
@@ -36,6 +37,7 @@ export function QueueBody({
   visible: readonly string[];
 }) {
   const { query } = s;
+  const selfName = useAuthStore((state) => state.user?.fullName ?? null);
 
   if (!s.canRead)
     return <FulfillmentLoadError inline scope="packing" error={null} kind="no-read" />;
@@ -106,7 +108,7 @@ export function QueueBody({
 
   const page = query.data;
   const columns = withHeaderFilters(
-    buildQueueColumns({ selfId, detailHref: s.detailHref }).filter((column) =>
+    buildQueueColumns({ selfId, selfName, detailHref: s.detailHref }).filter((column) =>
       visible.includes(column.key),
     ),
     queueHeaderFilters(s),

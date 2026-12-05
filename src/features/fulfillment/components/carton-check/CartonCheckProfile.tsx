@@ -1,6 +1,7 @@
 "use client";
 
 import { PACK_STATUS, UI_LABELS } from "@/constants";
+import { useAuthStore } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
 import { LifecycleSteps, ObjectHeader } from "@/components/shared/ObjectPage";
@@ -42,7 +43,8 @@ export function CartonCheckProfile({
   /** Nút của trạm ở góc phải trên, cùng hàng số đơn (`CartonCheckHeaderActions`). */
   actions?: ReactNode;
 }) {
-  const starter = access.isOwner ? S.you : (session.startedByName ?? S.waiting);
+  const selfName = useAuthStore((state) => state.user?.fullName ?? null);
+  const starter = session.startedByName ?? (access.isOwner ? selfName : null) ?? "—";
   const { steps, current } = lifecycleOf(session.status);
   // Thông tin ngắn lên dòng meta dưới số đơn, ô không có giá trị thì bỏ (backoffice-erp-ui B11c)
   const facts = [

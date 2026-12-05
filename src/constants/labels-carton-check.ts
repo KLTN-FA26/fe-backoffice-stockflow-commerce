@@ -143,7 +143,6 @@ export const CARTON_CHECK_UI_LABELS = {
     completedAt: "Hoàn tất lúc",
     session: "Phiên kiểm",
     pick: "Lấy hàng",
-    you: "Bạn",
     waiting: "Chưa bắt đầu",
     // Object page ERP (backoffice-erp-ui B10, B11c)
     lifecycle: "Vòng đời kiểm thùng",
