@@ -48,13 +48,13 @@ function renderList(actor: TestActor, search = "", rows: ShipmentRow[] = ROWS) {
 }
 
 describe("ShipmentList — lô giao chờ xuất", () => {
-  it("mặc định lọc lô chờ xuất của mọi kho; lọc theo kho / hãng / mã gửi đúng tham số BE", async () => {
+  it("mở ở Tất cả (không gửi status); lọc theo kho / hãng / mã gửi đúng tham số BE", async () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?warehouse=wh-hcm&carrier=car-ghn&q=SO-1");
     await screen.findByText("SO-1-S1");
     await waitFor(() => {
       const params = get.mock.calls.find(([url]) => url === "/fulfillment/shipments")?.[1]?.params;
+      expect(params).not.toHaveProperty("status", expect.anything());
       expect(params).toMatchObject({
-        status: "READY_TO_DISPATCH",
         warehouseId: "wh-hcm",
         carrierId: "car-ghn",
         search: "SO-1",
@@ -145,9 +145,9 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     expect(await screen.findByRole("button", { name: "Xoá Hãng" })).toBeInTheDocument();
   });
 
-  it("mục 22: trạng thái mặc định (chờ xuất) hiện thành chip; bỏ chip → status=ALL, không gửi status", async () => {
+  it("mục 22: chọn Sẵn sàng xuất hiện thành chip lọc (gửi status); bỏ chip → về Tất cả, không gửi status", async () => {
     const user = userEvent.setup();
-    const { get } = renderList(ACTORS.warehouseStaff);
+    const { get } = renderList(ACTORS.warehouseStaff, "?status=READY_TO_DISPATCH");
     await screen.findByText("SO-1-S1");
     expect(screen.getByRole("button", { name: "Xoá Trạng thái" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));

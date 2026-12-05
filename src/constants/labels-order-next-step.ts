@@ -169,15 +169,23 @@ export const ORDER_LIST_FLOW_FILTER_LABELS = {
 /** Danh sách "Đợt giao đủ hàng, chờ xuất kho" (L7, BE `GET /orders/releasable-batches`). */
 export const RELEASABLE_BATCH_LABELS = {
   title: "Đợt giao đủ hàng, chờ xuất kho",
-  caption: "Đợt giao đã giữ đủ thùng, kho xuất kho được ngay",
+  caption:
+    "Đợt giao đã giữ đủ thùng: chờ xuất kho, và các đợt đã xuất kho; đơn vừa thao tác ở trên cùng",
   order: "Đơn",
   customer: "Khách hàng",
   batch: "Đợt",
   window: "Cửa sổ giao",
   warehouse: "Kho xuất",
   cartons: "Thùng",
+  state: "Trạng thái",
   wholeOrder: "Cả đơn",
-  empty: "Chưa có đợt giao nào đủ hàng chờ xuất kho.",
-  truncated: (shown: number, total: number) => `Đang hiện ${shown}/${total} đợt, sớm nhất trước.`,
+  /** Tên các đợt trong bộ lọc nhanh và cột Trạng thái (BE `state`). */
+  stateLabels: { RELEASABLE: "Chờ xuất", RELEASED: "Đã xuất kho" },
+  /** Lọc nhanh: mặc định là Tất cả; chọn "Chờ xuất" để chỉ thấy đợt xuất kho được ngay. */
+  filter: { status: "Trạng thái", all: "Tất cả" },
+  empty: "Chưa có đợt giao nào đủ hàng.",
+  emptyReleasable: "Chưa có đợt giao nào đủ hàng chờ xuất kho.",
+  truncated: (shown: number, total: number) =>
+    `Đang hiện ${shown}/${total} đợt, đơn vừa thao tác trước.`,
   failed: "Không tải được danh sách đợt chờ xuất kho.",
 } as const;

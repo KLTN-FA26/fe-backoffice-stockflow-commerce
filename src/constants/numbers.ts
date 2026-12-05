@@ -288,11 +288,6 @@ export const INVENTORY_ITEM_OPTIONS_PAGE_SIZE = COMBOBOX_MAX_ROWS;
  * trong xe tính bằng mm, tải trọng kg; khe góc (gusset) chừa ở mỗi góc trên trần (docs 09 BR-10).
  */
 export const VEHICLE_TYPE_LIMITS = {
-  /**
-   * Danh sách loại xe tải MỘT lần cả danh mục (`Pages.MAX_PAGE_SIZE` của BE) rồi sắp theo loại + tải trọng và phân trang ở FE:
-   * BE chỉ sắp theo tên / mã / trạng thái / ngày tạo, không theo loại phương tiện hay tải trọng.
-   */
-  listAllSize: 200,
   codeMin: 2,
   codeMax: 32,
   nameMax: 120,

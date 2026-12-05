@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { ADMIN_ROUTES, ORDER_PERMISSIONS, RELEASABLE_BATCH_LABELS as L } from "@/constants";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
@@ -11,6 +12,8 @@ import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ListToolbar } from "@/components/shared/ListToolbar";
+import { StatusDot } from "@/components/shared/StatusDot";
 
 import { formatWindowRange } from "../../delivery-window-rules";
 import { useReleasableBatches } from "../../queries";
@@ -20,6 +23,14 @@ import { OrderTableSkeleton } from "../OrderSkeletons";
 
 import type { ReleasableBatch } from "../../releasable-batch-api";
 import type { ColumnDef } from "@/components/shared/DataTable";
+
+/** Trên URL chỉ có lọc "Chờ xuất"; bỏ trống = Tất cả (gửi BE `status=ALL`, thêm các đợt đã xuất kho). */
+const STATUS_FILTERS = ["RELEASABLE"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
+const STATUS_OPTIONS = STATUS_FILTERS.map((value) => ({
+  value,
+  label: L.stateLabels[value],
+}));
 
 /**
  * BE `ReleasableBatchResponse.kind` (audit D1): REDELIVERY names the batch that failed, REDELIVERY_WITH_NEXT_BATCH the
@@ -79,6 +90,16 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
     ),
   },
   {
+    key: "state",
+    header: L.state,
+    cell: (row) =>
+      row.state === "RELEASED" ? (
+        <StatusDot domain="order" status="positive" label={L.stateLabels.RELEASED} size="sm" />
+      ) : (
+        <StatusDot domain="order" status="warning" label={L.stateLabels.RELEASABLE} size="sm" />
+      ),
+  },
+  {
     key: "cartons",
     header: L.cartons,
     align: "right",
@@ -93,8 +114,9 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
 
 /**
  * "Đợt giao đủ hàng, chờ xuất kho" (soát luồng L7): đích của hàng việc cùng tên trên trang chủ Quản lý kho — đọc đúng lệnh
- * mà hàng việc đếm (`GET /orders/releasable-batches`), mỗi dòng mở trang đơn để bấm "Xuất kho đợt N". Không có lọc: BE
- * chỉ nhận `limit`. UI-only — Backend phải re-check (`sales-order-releases:UPDATE`, phạm vi kho).
+ * mà hàng việc đếm (`GET /orders/releasable-batches`), mỗi dòng mở trang đơn để bấm "Xuất kho đợt N". Mở ở Tất cả (cả đợt
+ * đã xuất kho, đơn vừa thao tác ở trên cùng — owner WF04); lọc nhanh "Chờ xuất" = đúng tập mà hàng việc đếm. UI-only — Backend
+ * phải re-check (`sales-order-releases:UPDATE`, phạm vi kho).
  */
 export function ReleasableBatchList() {
   useBreadcrumbLabel(ROUTE_SEGMENT, L.title);
@@ -106,32 +128,60 @@ export function ReleasableBatchList() {
 }
 
 function ReleasableBatchListContent() {
-  const query = useReleasableBatches();
-  if (query.isPending) return <OrderTableSkeleton />;
-  if (query.isError)
-    return <OrderLoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const { items, total } = query.data;
+  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS));
+  const query = useReleasableBatches(status ?? "ALL");
+  const toolbar = (
+    <ListToolbar<StatusFilter, never, never>
+      controlsIn="summary"
+      filterPanel={<></>}
+      statusOptions={STATUS_OPTIONS}
+      selectedStatuses={status ? [status] : []}
+      // Một lọc duy nhất: tick là "Chờ xuất", tick lại là Tất cả
+      onToggleStatus={(value) => void setStatus(status === value ? null : value)}
+      onClearStatuses={() => void setStatus(null)}
+      hasStatusFilter={status !== null}
+      summaryItems={[
+        {
+          label: L.filter.status,
+          value: status ? L.stateLabels[status] : L.filter.all,
+          active: status !== null,
+          onClear: () => void setStatus(null),
+        },
+      ]}
+      onResetAll={() => void setStatus(null)}
+      resetDisabled={status === null}
+    />
+  );
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.title}</h1>
-      {total > items.length && (
-        <p className="text-ink-secondary mb-2 text-[0.8125rem]">
-          {L.truncated(items.length, total)}
-        </p>
-      )}
-      <DataTable
-        columns={COLUMNS}
-        data={items}
-        rowKey={(row) => `${row.orderId}:${row.deliveryBatchId ?? "order"}`}
-        caption={L.caption}
-        stickyHeader
-        emptyState={
-          <EmptyState
-            title={L.empty}
-            className="rounded-none border-0 bg-transparent whitespace-normal"
+      {toolbar}
+      {query.isPending ? (
+        <OrderTableSkeleton />
+      ) : query.isError ? (
+        <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <>
+          {query.data.total > query.data.items.length && (
+            <p className="text-ink-secondary mb-2 text-[0.8125rem]">
+              {L.truncated(query.data.items.length, query.data.total)}
+            </p>
+          )}
+          <DataTable
+            columns={COLUMNS}
+            data={query.data.items}
+            rowKey={(row) => `${row.orderId}:${row.deliveryBatchId ?? "order"}`}
+            caption={L.caption}
+            stickyHeader
+            emptyState={
+              <EmptyState
+                title={status ? L.emptyReleasable : L.empty}
+                className="rounded-none border-0 bg-transparent whitespace-normal"
+              />
+            }
           />
-        }
-      />
+        </>
+      )}
     </div>
   );
 }

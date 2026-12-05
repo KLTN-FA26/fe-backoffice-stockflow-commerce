@@ -31,7 +31,7 @@ import {
   type ListContractCreditReviewParams,
 } from "./contract-credit-review-api";
 import { getDeliverySchedule } from "./delivery-batch-api";
-import { listReleasableBatches } from "./releasable-batch-api";
+import { listReleasableBatches, type ReleasableBatchStatus } from "./releasable-batch-api";
 import { getOrderHistory } from "./history-api";
 import { getOrderInstallmentsSummary } from "./installments-summary-api";
 import { getReleaseWarnings } from "./release-api";
@@ -73,7 +73,8 @@ export const orderKeys = {
   creditPosition: (customerId: string) =>
     [...baseOrderKeys.all, "credit-position", customerId] as const,
   /** Đợt giao đủ hàng chờ xuất kho (L7) — dưới `orders`: xuất kho xong (invalidate `orderKeys.all`) tự tải lại. */
-  releasableBatches: () => [...baseOrderKeys.all, "releasable-batches"] as const,
+  releasableBatches: (status?: string) =>
+    [...baseOrderKeys.all, "releasable-batches", status] as const,
 };
 
 /**
@@ -221,10 +222,13 @@ export function useOrderRefund(id: string, options: { enabled?: boolean } = {}) 
 }
 
 /** Đợt giao đủ hàng, chờ xuất kho (soát luồng L7) — chỉ gọi khi có `sales-order-releases:UPDATE`. */
-export function useReleasableBatches(options: { enabled?: boolean } = {}) {
+export function useReleasableBatches(
+  status: ReleasableBatchStatus,
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
-    queryKey: orderKeys.releasableBatches(),
-    queryFn: ({ signal }) => listReleasableBatches(signal),
+    queryKey: orderKeys.releasableBatches(status),
+    queryFn: ({ signal }) => listReleasableBatches(status, signal),
     ...QUERY_TIMES.list,
     enabled: options.enabled ?? true,
     retry: retryTransient,

@@ -98,7 +98,8 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           R.batchesReleasable,
           [ORDER_PERMISSIONS.release],
           API.releasableBatches,
-          {},
+          // Màn đích mở ở Tất cả: liên kết mang `status=RELEASABLE` để tập hiện ra đúng tập hàng việc đếm
+          { status: "RELEASABLE" },
           ADMIN_ROUTES.orders.releasableBatches,
           { field: "total", hint: F.releaseKinds },
         ),

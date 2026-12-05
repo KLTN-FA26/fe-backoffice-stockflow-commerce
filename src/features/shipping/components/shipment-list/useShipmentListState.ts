@@ -22,7 +22,7 @@ export type ShipmentListEmptyState = "none" | "no-shipments" | "no-results" | "i
 
 /**
  * State danh sách lô giao — trang, tìm kiếm, trạng thái, kho, hãng nằm trên URL (nuqs), số dòng /
- * trang trong localStorage (state-persistence.md). BE nhận MỘT trạng thái; mặc định lô chờ xuất.
+ * trang trong localStorage (state-persistence.md). BE nhận MỘT trạng thái; mặc định Tất cả (không gửi status).
  */
 export function useShipmentListState(canRead: boolean) {
   const router = useRouter();

@@ -121,11 +121,11 @@ describe("mock — tay đôi Sale → Điều phối → Kho", () => {
     expect(schedule.batches[0]?.lines.every((line) => line.heldCartons === line.cartons)).toBe(
       true,
     );
-    const ready = await listReleasableBatches();
+    const ready = await listReleasableBatches("RELEASABLE");
     expect(ready.items.map((item) => item.orderId)).toContain(order.orderId);
 
     await releaseOrder({ id: order.orderId, warehouseId: full.warehouseId });
-    const after = await listReleasableBatches();
+    const after = await listReleasableBatches("RELEASABLE");
     expect(after.items.map((item) => item.orderId)).not.toContain(order.orderId);
     expect((await getOrder(order.orderId)).status).toBe("Ready to Fulfill");
   });

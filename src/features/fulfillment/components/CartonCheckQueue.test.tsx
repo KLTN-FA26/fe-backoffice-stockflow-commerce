@@ -91,12 +91,12 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(within(second).getByText(L.cartonsCell(2, 4))).toBeInTheDocument();
     // Mọi dòng cùng kho của tab → không còn cột Kho
     expect(screen.queryByRole("columnheader", { name: L.queueColumns.warehouse })).toBeNull();
-    // Phân trang BE: trang 0, mặc định PAGE_SIZE.md; luôn gửi kho của tab, chưa lọc trạng thái
+    // Phân trang BE: trang 0, mặc định PAGE_SIZE.md; luôn gửi kho của tab; mở ở Tất cả (status=ALL, kể cả phiên đã xong)
     expect(queueCalls(get)[0]).toEqual({
       page: 0,
       size: PAGE_SIZE.md,
       warehouseId: WAREHOUSE_ID,
-      status: undefined,
+      status: "ALL",
     });
   });
 
@@ -181,6 +181,16 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     await waitFor(() => expect(urls.at(-1)).not.toContain("status="));
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+
+  it("lọc 'Đang chờ' gửi status=QUEUED, 'Đã kiểm xong' gửi status=COMPLETED", async () => {
+    const user = userEvent.setup();
+    const { get } = renderQueue([queueRow()]);
+    await screen.findByText("SO-20261010-000431");
+    await pickStatus(user, L.statusFilter.QUEUED);
+    await waitFor(() => expect(queueCalls(get).at(-1)).toMatchObject({ status: "QUEUED" }));
+    await pickStatus(user, L.statusFilter.COMPLETED);
+    await waitFor(() => expect(queueCalls(get).at(-1)).toMatchObject({ status: "COMPLETED" }));
   });
 
   it("BE nhận một trạng thái: chọn mục khác thay mục cũ; X trên chip bỏ lọc", async () => {

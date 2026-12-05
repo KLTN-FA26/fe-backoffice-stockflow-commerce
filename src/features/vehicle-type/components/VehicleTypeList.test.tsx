@@ -113,7 +113,7 @@ describe("VehicleTypeList — hiển thị danh sách", () => {
     expect(custom.getByText(L.noDoor)).toBeInTheDocument();
   });
 
-  it("62: sắp theo loại xe (bán tải, xe tải, container) rồi tải trọng — kể cả khi BE trả lộn thứ tự", async () => {
+  it("WF04: giữ nguyên thứ tự BE (loại vừa thay đổi trước) — FE không sắp lại theo loại xe / tải trọng", async () => {
     const rows = [
       apiVehicleType({
         vehicleTypeId: "c-big",
@@ -148,25 +148,14 @@ describe("VehicleTypeList — hiển thị danh sách", () => {
       .getAllByRole("row")
       .slice(1)
       .map((tr) => within(tr).getAllByRole("cell")[0]?.textContent);
-    expect(codes).toEqual(["PICKUP", "TRUCK-2T5", "TRUCK-5T", "40HC", "20DC"]);
+    expect(codes).toEqual(["40HC", "TRUCK-5T", "20DC", "TRUCK-2T5", "PICKUP"]);
   });
 
-  it("danh mục tải MỘT lần (size tối đa) rồi phân trang ở FE: ?page=2 cắt đúng, tham số BE chỉ còn search / status", async () => {
-    const rows = Array.from({ length: 20 }, (_, index) =>
-      apiCustomTruck({
-        vehicleTypeId: `t-${index}`,
-        code: `TRUCK-${String(index).padStart(2, "0")}`,
-        name: `Xe tải ${index}`,
-        maxPayloadKg: 1000 + index,
-      }),
-    );
-    const { get } = renderList(ACTORS.viewOnly, "?status=INACTIVE&q=20&page=2", rows);
-    // Trang 2 (15 dòng / trang): 5 dòng cuối theo tải trọng
-    expect(await screen.findByText("TRUCK-19")).toBeInTheDocument();
-    expect(screen.queryByText("TRUCK-14")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(1 + 5);
+  it("phân trang, tìm và lọc do BE: ?page=2 gửi page=1 cùng cỡ trang của cấu hình", async () => {
+    const { get } = renderList(ACTORS.viewOnly, "?status=INACTIVE&q=20&page=2");
+    await screen.findByText("20DC");
     const params = get.mock.calls.find(([url]) => url === PATH)?.[1]?.params;
-    expect(params).toMatchObject({ status: "INACTIVE", search: "20", page: 0, size: 200 });
+    expect(params).toMatchObject({ status: "INACTIVE", search: "20", page: 1, size: 15 });
   });
 
   it("chưa có loại xe và lọc không ra kết quả là hai thông điệp khác nhau", async () => {

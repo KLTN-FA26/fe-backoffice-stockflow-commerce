@@ -41,7 +41,7 @@ export function CancellationRequestToolbar({
       searchPlaceholder={L.list.search}
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={filters.status ? [filters.status] : []}
-      // BE nhận MỘT trạng thái: tick là chọn một, tick lại = "Tất cả"; "Xoá lọc" về mặc định (đang chờ)
+      // BE nhận MỘT trạng thái: tick là chọn một, tick lại = "Tất cả"; "Xoá lọc" về mặc định (Tất cả)
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? "ALL" : value)}
       onClearStatuses={() => filters.setStatus(DEFAULT_REQUEST_STATUS)}
       hasStatusFilter={filters.statusChanged}
@@ -78,7 +78,7 @@ export function CancellationRequestToolbar({
           value: filters.responsibleToMe
             ? RESPONSIBLE_TO_ME_LABELS.chipValue
             : RESPONSIBLE_TO_ME_LABELS.allValue,
-          // Mặc định của hồ sơ không phải bộ lọc; bỏ chip = về mặc định
+          // Mặc định của trang (tắt) không phải bộ lọc; bỏ chip = về mặc định
           active: filters.responsibleToMeChanged,
           onClear: filters.resetResponsibleToMe,
         },
