@@ -10,18 +10,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import {
-  ADMIN_ROUTES,
-  ROW_HIGHLIGHT_PARAM,
-  SHIPMENT_PERMISSIONS,
-  TOAST_MESSAGES,
-  WF04_NEXT_STEP_LABELS,
-} from "@/constants";
+import { SHIPMENT_PERMISSIONS, TOAST_MESSAGES, WF04_NEXT_STEP_LABELS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { createMutation } from "@/lib/api/query-factory";
 import { toast } from "@/components/shared/Toast";
 
 import { handoverLoad } from "./api";
+import { handoverShipmentsHref } from "./handover-next-step";
 import { isStaleLoadError, shippingErrorMessage } from "./errors";
 import { loadKeys, manifestKey, shipmentKeys } from "./queries";
 
@@ -121,7 +116,7 @@ export function useHandoverLoad(options?: Parameters<typeof useHandoverLoadBase>
           shipmentIds.length > 0 && can(SHIPMENT_PERMISSIONS.read)
             ? {
                 label: WF04_NEXT_STEP_LABELS.afterHandover,
-                href: `${ADMIN_ROUTES.shipments.list}?${ROW_HIGHLIGHT_PARAM}=${shipmentIds.map(encodeURIComponent).join(",")}`,
+                href: handoverShipmentsHref(shipmentIds),
               }
             : undefined,
       });

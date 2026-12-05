@@ -91,4 +91,24 @@ describe("Bàn giao theo xe — toast việc kế tiếp", () => {
       href: `${ADMIN_ROUTES.shipments.list}?highlight=${ids}`,
     });
   });
+
+  it("hộp kết quả (chặn bấm ra ngoài) có cùng nút 'Lô giao →', cùng đích làm nổi", async () => {
+    const user = userEvent.setup();
+    const full = packPrintedLoad({
+      shipments: [loadShipment("SO-1-S1", [ftlParcel("PKG-SO-1-1", true)])],
+    });
+    renderFtl(ACTORS.warehouseStaff, full, { handover: () => ({ ...full, status: "DISPATCHED" }) });
+    await user.click(
+      (await screen.findAllByRole("button", { name: L.load.actions.handover }))[0] as HTMLElement,
+    );
+    const dialog = screen.getByRole("dialog");
+    for (const box of within(dialog).getAllByRole("checkbox")) await user.click(box);
+    await user.click(within(dialog).getByRole("button", { name: L.pack.confirm }));
+    const result = await screen.findByRole("dialog", { name: /Xe đã bàn giao/ });
+    const link = within(result).getByRole("link", { name: WF04_NEXT_STEP_LABELS.afterHandover });
+    expect(link).toHaveAttribute(
+      "href",
+      `${ADMIN_ROUTES.shipments.list}?highlight=${full.shipments[0]?.shipmentId}`,
+    );
+  });
 });
