@@ -46,7 +46,8 @@ export const PUTAWAY_LABELS = {
     [C.LPN]: "LPN",
     [C.SKU]: "SKU",
     [C.LOT]: "Lô",
-    [C.QUANTITY]: "SL",
+    // Mỗi nhiệm vụ cất là một thùng (LPN) — số là SL hàng trong thùng đó
+    [C.QUANTITY]: "SL/thùng",
     [C.SOURCE_LOCATION]: "Đang ở",
     [C.SOURCE]: "Nguồn",
     [C.STATUS]: "Trạng thái",

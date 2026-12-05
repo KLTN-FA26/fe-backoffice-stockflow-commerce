@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, PackageCheck } from "lucide-react";
+import { ArrowDown, Check, Loader2, PackageCheck } from "lucide-react";
 
 import { PUTAWAY_DETAIL_LABELS } from "@/constants";
 import { Alert } from "@/components/shared/Alert";
@@ -22,12 +22,24 @@ export const PUTAWAY_FIELD_IDS = { lpn: "putaway-lpn", locationCode: "putaway-lo
 
 const focusField = (id: string) => document.getElementById(id)?.focus();
 
-function Fact({ label, value }: { label: string; value: string }) {
+/** Dải "thùng → ô kệ gợi ý" hai dòng (khung 320px không đủ một hàng cho LPN): biết ngay cất thùng nào vào đâu. */
+function RouteStrip({ lpn, bin }: { lpn: string; bin: string }) {
+  const row = "flex items-baseline justify-between gap-3";
+  const value = `text-ink-primary text-[0.8125rem] font-semibold ${MONO}`;
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-ink-secondary">{label}</dt>
-      <dd className={`text-ink-primary font-medium ${MONO}`}>{value}</dd>
-    </div>
+    <dl className="border-border-default bg-bg-subtle mb-4 space-y-1 rounded-(--field-radius) border px-3 py-2.5">
+      <div className={row}>
+        <dt className="text-ink-tertiary text-xs">{L.lpn}</dt>
+        <dd className={value}>{lpn}</dd>
+      </div>
+      <div className={row}>
+        <dt className="text-ink-tertiary flex items-center gap-1 text-xs">
+          <ArrowDown className="size-3" aria-hidden />
+          {L.best}
+        </dt>
+        <dd className={value}>{bin}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -65,18 +77,16 @@ export function PutawayConfirmCard({
       <DetailCardTitle icon={PackageCheck}>
         <span id="putaway-confirm-title">{L.confirmTitle}</span>
       </DetailCardTitle>
-      <dl className="mb-3 space-y-1.5 text-[0.8125rem]">
-        <Fact label={L.lpn} value={task.lpn ?? "—"} />
-        <Fact label={L.best} value={task.suggestions[0]?.locationCode ?? "—"} />
-      </dl>
+      <RouteStrip lpn={task.lpn ?? "—"} bin={task.suggestions[0]?.locationCode ?? "—"} />
       {banner && (
         <Alert tone="danger" className="mb-3">
           {banner}
         </Alert>
       )}
-      <form onSubmit={(event) => void submit(event)} className="space-y-3" noValidate>
+      <form onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
         <PutawayScanField
           id={PUTAWAY_FIELD_IDS.lpn}
+          step={1}
           label={L.lpnField}
           hint={L.lpnHint}
           error={errors.lpn?.message}
@@ -94,6 +104,7 @@ export function PutawayConfirmCard({
         <div className="space-y-2">
           <PutawayScanField
             id={PUTAWAY_FIELD_IDS.locationCode}
+            step={2}
             label={L.locationField}
             hint={L.locationHint}
             error={errors.locationCode?.message}
@@ -116,10 +127,11 @@ export function PutawayConfirmCard({
                         : PUTAWAY_FIELD_IDS.lpn,
                     );
                   }}
-                  className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-11 rounded-[var(--r-sm)] px-3 text-[0.8125rem] ${MONO} ${
-                    chosenBin === code ? "border-brand bg-bg-muted" : ""
+                  className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-11 gap-1.5 rounded-full px-4 text-[0.8125rem] ${MONO} ${
+                    chosenBin === code ? "border-brand bg-bg-muted font-semibold" : ""
                   }`}
                 >
+                  {chosenBin === code && <Check className="size-3.5" aria-hidden />}
                   {code === lastBin && code !== task.suggestions[0]?.locationCode
                     ? L.takeLast(code)
                     : L.takeAlternative(code)}
@@ -131,9 +143,13 @@ export function PutawayConfirmCard({
         <Button
           type="submit"
           disabled={pending}
-          className={`${DETAIL_ACTION_CLASS.primary} h-11 text-sm`}
+          className={`${DETAIL_ACTION_CLASS.primary} h-11 w-full text-sm`}
         >
-          {pending && <Loader2 className="size-3.5 animate-spin" />}
+          {pending ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          ) : (
+            <PackageCheck className="size-4" aria-hidden />
+          )}
           {L.submit}
         </Button>
       </form>

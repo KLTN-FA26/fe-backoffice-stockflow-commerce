@@ -36,6 +36,9 @@ export const PUTAWAY_EXECUTE_LABELS = {
   volume: (value: string) => `${value} m³`,
   optionLabel: (code: string, free: string) => `${code} · còn ${free} m³`,
   remainingOf: (free: string, carton: string) => `còn ${free} m³ · thùng ${carton} m³`,
+  // Kích thước thùng lấy từ kết quả xếp thử ô kệ đang chọn (BE chưa trả trong chuyến)
+  cartonSize: (l: number, w: number, h: number) => `thùng ${l} × ${w} × ${h} mm`,
+  cartonSizeTitle: "Dài × rộng × cao của thùng",
   unknown: "—",
   putAway: "Cất hàng",
   putAwayOf: (lpn: string) => `Cất thùng ${lpn}`,

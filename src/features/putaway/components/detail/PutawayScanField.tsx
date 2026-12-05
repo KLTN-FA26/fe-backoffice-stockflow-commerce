@@ -20,19 +20,33 @@ export function PutawayScanField({
   label,
   hint,
   error,
+  step,
   ...input
 }: Omit<ComponentProps<typeof Input>, "id"> & {
   id: string;
   label: string;
+  /** Số bước (quét LPN trước, ô kệ sau) — vẽ thành vòng số trước nhãn. */
+  step?: number;
   hint: string;
   error?: string;
 }) {
   const messageId = error ? `${id}-error` : `${id}-hint`;
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
-        {label}
-      </Label>
+      {/* Vòng số nằm ngoài <Label> để tên ô vẫn đúng chữ của nhãn */}
+      <div className="flex items-center gap-2">
+        {step !== undefined && (
+          <span
+            aria-hidden
+            className="bg-brand text-ink-inverse grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums"
+          >
+            {step}
+          </span>
+        )}
+        <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
+          {label}
+        </Label>
+      </div>
       <div className="relative">
         <ScanLine className="text-accent pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2" />
         <Input
