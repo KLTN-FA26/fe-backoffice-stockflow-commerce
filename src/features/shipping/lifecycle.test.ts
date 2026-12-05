@@ -81,8 +81,8 @@ describe("allowedLoadActions — theo trạng thái, nhân viên kho (fulfillmen
     ]);
   });
 
-  it("DISPATCHED / CANCELLED: không còn thao tác nào", () => {
-    expect(codes(gate({ status: "DISPATCHED" }), STAFF)).toEqual([]);
+  it("DISPATCHED / CANCELLED: không còn thao tác nào (trừ xem lại bản sao bộ chứng từ)", () => {
+    expect(codes(gate({ status: "DISPATCHED" }), STAFF)).toEqual(["viewPack"]);
     expect(codes(gate({ status: "CANCELLED" }), STAFF)).toEqual([]);
   });
 
@@ -117,7 +117,7 @@ describe("allowedLoadActions — quản lý kho", () => {
   });
 
   it("DISPATCHED: chỉ ghi mốc hành trình (BR-36); không còn sửa mã vận đơn", () => {
-    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual(["recordMilestone"]);
+    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual(["viewPack", "recordMilestone"]);
   });
 });
 
@@ -134,7 +134,7 @@ describe("allowedLoadActions — mã vận đơn là chỉ đọc (NC-2)", () =>
 
   it("xe đã rời kho: nhân viên kho không có thao tác; điều phối chỉ ghi kết quả giao", () => {
     const dispatched = gate({ status: "DISPATCHED" });
-    expect(codes(dispatched, STAFF)).toEqual([]);
+    expect(codes(dispatched, STAFF)).toEqual(["viewPack"]);
     expect(codes(dispatched, COORDINATOR)).toEqual(["recordOutcome"]);
   });
 });
@@ -211,6 +211,32 @@ describe("allowedLoadActions — in bộ chứng từ (BE 409 LOAD_*_MISSING, LA
     ]) {
       expect(reason(gate(patch), STAFF, "printPack")).toMatch(/thiếu thông tin/);
     }
+  });
+});
+
+describe("allowedLoadActions — xem lại bộ chứng từ sau bàn giao (BE in bản sao)", () => {
+  it("DISPATCHED: cần fulfillment-dispatch:UPDATE như in bộ; không khoá dù thiếu tài xế / biển số / mã vận đơn / nhãn", () => {
+    const bare = gate({
+      status: "DISPATCHED",
+      driverName: undefined,
+      vehiclePlate: undefined,
+      waybillNo: undefined,
+      missingForPack: ["REPRINT"],
+    });
+    expect(codes(bare, STAFF)).toContain("viewPack");
+    expect(
+      hasLoadAction(allowedLoadActions(bare, STAFF), "viewPack")?.disabledReason,
+    ).toBeUndefined();
+    expect(codes(bare, VIEW_ONLY)).not.toContain("viewPack");
+    expect(codes(bare, COORDINATOR)).not.toContain("viewPack");
+  });
+
+  it("chỉ ở DISPATCHED; không có 'In bộ chứng từ' / 'Xác nhận bàn giao' ở đó", () => {
+    for (const status of ["PLANNED", "VEHICLE_BOOKED", "LOADING", "CANCELLED"] as const)
+      expect(codes(gate({ status }), MANAGER)).not.toContain("viewPack");
+    const after = codes(gate({ status: "DISPATCHED" }), MANAGER);
+    expect(after).not.toContain("printPack");
+    expect(after).not.toContain("handover");
   });
 });
 

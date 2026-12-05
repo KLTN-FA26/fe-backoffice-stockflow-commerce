@@ -94,7 +94,7 @@ describe("LoadScreen — gate mã quyền / trạng thái", () => {
     expect(await screen.findByRole("button", { name: P.printPack })).toBeEnabled();
   });
 
-  it("chuyến đã bàn giao: không In bộ chứng từ / Xác nhận bàn giao", async () => {
+  it("chuyến đã bàn giao: không In bộ chứng từ / Xác nhận bàn giao, không dải nhắc in", async () => {
     renderLoad(
       ACTORS.warehouseManager,
       bookedLoad({ status: "DISPATCHED", dispatchedAt: "2026-10-21T03:00:00Z" }),
@@ -102,5 +102,15 @@ describe("LoadScreen — gate mã quyền / trạng thái", () => {
     await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
     expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.load.actions.handover })).not.toBeInTheDocument();
+    expect(screen.queryByText(P.nextStep.printPack.text)).not.toBeInTheDocument();
+  });
+
+  it("chuyến đã bàn giao: người chỉ xem không có nút bộ chứng từ", async () => {
+    renderLoad(
+      ACTORS.viewOnly,
+      bookedLoad({ status: "DISPATCHED", dispatchedAt: "2026-10-21T03:00:00Z" }),
+    );
+    await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
+    expect(screen.queryByRole("button", { name: P.viewPack })).not.toBeInTheDocument();
   });
 });
