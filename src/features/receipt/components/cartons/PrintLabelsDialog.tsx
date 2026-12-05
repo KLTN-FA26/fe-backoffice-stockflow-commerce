@@ -21,9 +21,12 @@ export type PrintTarget = { receiptLineId: string; count: number } | { lpns: rea
 export function PrintLabelsDialog({
   target,
   onClose,
+  description,
 }: {
   target: PrintTarget;
   onClose: () => void;
+  /** Mô tả thay cho câu mặc định (vd in cả phiếu — không liệt kê hết LPN). */
+  description?: string;
 }) {
   const [format, setFormat] = useState<CartonLabelFormat>("THERMAL_ROLL");
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +52,10 @@ export function PrintLabelsDialog({
     <PrintPreviewDialog
       labels={P}
       description={
-        "receiptLineId" in target
+        description ??
+        ("receiptLineId" in target
           ? P.lineDescription(target.count)
-          : P.reprintDescription(target.lpns.join(", "))
+          : P.reprintDescription(target.lpns.join(", ")))
       }
       options={
         <LabelFormatPicker

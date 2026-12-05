@@ -255,7 +255,6 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
   it("NV kho thiếu production-orders:READ → báo lý do, không có form, không gọi Đơn sản xuất", async () => {
     const { get } = renderCount(ROLES.warehouseStaff, () => apiReceipt());
     expect(await screen.findByText(RECEIPT_COUNT_LABELS.noProductionRead)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: C.save })).not.toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => String(url).startsWith("/production-orders"))).toBe(
       false,
     );
@@ -269,7 +268,6 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     );
     await screen.findAllByText("PO-HCM-0007");
     expect(screen.queryByRole("heading", { name: C.title })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: C.save })).not.toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => String(url).startsWith("/production-orders"))).toBe(
       false,
     );

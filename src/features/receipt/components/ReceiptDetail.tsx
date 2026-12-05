@@ -59,6 +59,7 @@ function ReceiptDetailBody({ id }: { id: string }) {
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={receipt.number}
+        statusInline
         status={<StatusDot domain="receipt" status={receipt.status} size="sm" withIcon />}
         actions={<ReceiptActions receipt={receipt} countDirty={countDirty} />}
       />

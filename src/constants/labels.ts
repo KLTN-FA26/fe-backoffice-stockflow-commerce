@@ -258,7 +258,7 @@ export const UI_LABELS = {
     // Cột bảng dòng nhận ở trang chi tiết
     lineColumn: {
       sku: "SKU",
-      quantity: "SL",
+      quantity: "Số cái",
       lot: "Lô",
       location: "Vị trí nhận",
       note: "Ghi chú",
@@ -277,8 +277,7 @@ export const UI_LABELS = {
     // Card thao tác khi không còn nút cấp phiếu
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem phiếu nhận.",
-      inPutaway: "Đang chờ cất hàng lên vị trí lưu trữ.",
-      openPutaway: "Xem việc cất hàng của phiếu",
+      openPutaway: "Đi cất hàng của phiếu",
     },
     noCountLines: "Chưa có dòng kiểm đếm.",
     linesDraftTitle: "Dòng kiểm đếm",
@@ -302,12 +301,17 @@ export const UI_LABELS = {
       totalQuantity: "Tổng SL nhận",
       lines: "Số dòng",
       note: "Ghi chú",
+      // Ô gộp người + thời điểm trên hồ sơ phiếu
+      received: "Nhận hàng",
+      confirmed: "Xác nhận",
+      closed: "Đóng phiếu",
+      cartonCount: (n: string) => `${n} thùng`,
+      pieceCount: (n: string) => `${n} cái`,
     },
     // Trang chi tiết dạng object page ERP (backoffice-erp-ui B10–B14)
     object: {
       profile: "Hồ sơ phiếu nhận",
       lifecycle: "Vòng đời phiếu nhận",
-      moreActions: (number: string) => `Thao tác khác — ${number}`,
     },
     // Cột tiến độ thùng theo dòng Đơn sản xuất (4A-5)
     productionProgress: {

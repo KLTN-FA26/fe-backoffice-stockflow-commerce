@@ -59,14 +59,17 @@ export function buildCountRows(
   });
 }
 
-export type CountResult = "full" | "short" | "over" | "none";
+export type CountResult = "full" | "short" | "over" | "none" | "done";
 
-/** Docs 03 §4.1 bước 3: đủ / thiếu / thừa theo số thùng nhận luỹ kế so với số thùng đặt. */
+/**
+ * Docs 03 §4.1 bước 3: đủ / thiếu / thừa theo số thùng nhận luỹ kế so với số thùng đặt. Phiếu này chưa có thùng mà
+ * dòng đã nhận đủ ở phiếu khác → `done` (không còn gì để đếm), khác với `none` (còn phải đếm).
+ */
 export function countResult(
   row: Pick<CountRow, "existing" | "newCartons" | "receivedCartons" | "orderedCartons">,
 ): CountResult {
   const total = countRowTotal(row);
-  if (total === 0) return "none";
+  if (total === 0) return row.receivedCartons >= row.orderedCartons ? "done" : "none";
   const cumulative = row.receivedCartons + total;
   if (cumulative > row.orderedCartons) return "over";
   return cumulative === row.orderedCartons ? "full" : "short";
