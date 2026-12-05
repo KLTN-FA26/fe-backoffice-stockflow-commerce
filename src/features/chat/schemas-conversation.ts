@@ -12,6 +12,8 @@ import { CHAT_WAITING_ON } from "@/constants/labels-chat-workspace";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
+import { chatMessageDealSchema, chatReplyToSchema } from "./schemas-deal";
+
 export const chatCardSchema = z.object({
   kind: z.string(),
   state: z.string(),
@@ -49,6 +51,10 @@ export const chatMessageSchema = z.object({
   sentAt: z.string(),
   editedAt: omittedOrNull(z.string()),
   deleted: z.boolean().default(false),
+  /** Chat by deal (contract §2): the message it quotes ("Trả lời"); null = none. */
+  replyTo: chatReplyToSchema.nullish(),
+  /** Chat by deal (contract §2): its deal, or the `DESIGN` topic; null = no deal ("Tất cả" only). */
+  deal: chatMessageDealSchema.nullish(),
 });
 
 export const chatContextSchema = z.object({

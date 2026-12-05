@@ -9,3 +9,4 @@ export * from "./schemas-tools";
 export * from "./schemas-workspace";
 export * from "./schemas-cards";
 export * from "./schemas-input";
+export * from "./schemas-deal";

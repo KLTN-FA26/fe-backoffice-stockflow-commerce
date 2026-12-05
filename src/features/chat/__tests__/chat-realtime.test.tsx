@@ -18,7 +18,12 @@ import {
 } from "../__fixtures__/chat";
 import { chatPollInterval } from "../polling";
 import { chatKeys } from "../queries";
-import { replaceInboxRow, replaceMessageInPages, upsertMessage } from "../realtime-cache";
+import {
+  knownDealIn,
+  replaceInboxRow,
+  replaceMessageInPages,
+  upsertMessage,
+} from "../realtime-cache";
 import { chatConversationSchema, chatMessagePageSchema, chatMessageSchema } from "../schemas";
 
 /** A stand-in for the one chat socket (`lib/realtime`): screens subscribe; the test emits and flips the status. */
@@ -122,6 +127,18 @@ describe("realtime cache updates (pure)", () => {
       "x",
     );
     expect(replaceMessageInPages(older, message({ id: "other" }))).toBe(older);
+  });
+
+  it("knownDealIn finds the deal any cached read holds for a message (newest page, older pages, a deal page)", () => {
+    const deal = { key: "q-1", design: false, label: "QT-1", quoteId: "q-1", quoteNumber: "QT-1" };
+    const dealPage = chatMessagePageSchema.parse(
+      messagePage([{ ...customerText, id: "m-9", deal }]),
+    );
+    const older = { pages: [dealPage], pageParams: [0] };
+    expect(knownDealIn([page, dealPage], "m-9")).toMatchObject(deal);
+    expect(knownDealIn([undefined, page, older], "m-9")).toMatchObject(deal);
+    expect(knownDealIn([page, older], customerText.id)).toBeNull();
+    expect(knownDealIn([page], "absent")).toBeNull();
   });
 
   it("replaceInboxRow takes the socket row but keeps the viewer's unread count and action flags", () => {
