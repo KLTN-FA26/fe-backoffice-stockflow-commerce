@@ -84,15 +84,20 @@ export function blockToScene(
 }
 
 /** Nhãn khi rê chuột: tên + KÍCH THƯỚC ĐÃ XOAY — cùng SKU xếp hai kiểu sẽ ra hai chuỗi khác nhau. */
-export function hoverLabel(box: LayoutBox): string {
-  return `${box.partName || box.label || LOAD_PLANNING_LABELS.unnamed} · ${formatLWH(box)}`;
+export function hoverLabel(box: LayoutBox, tag?: string): string {
+  const base = `${box.partName || box.label || LOAD_PLANNING_LABELS.unnamed} · ${formatLWH(box)}`;
+  return tag ? `${tag} · ${base}` : base;
 }
 
 export function faceCode(box: LayoutBox): string {
   return truncateLabel((box.label || box.partName).trim());
 }
 
-export function prepareScene(layout: Layout, colorMap?: ColorMap): SceneData {
+export function prepareScene(
+  layout: Layout,
+  colorMap?: ColorMap,
+  tags?: ReadonlyMap<string, string>,
+): SceneData {
   const extent = extentOf(layout.innerMm);
   const scale = sceneScale(extent);
   // Ưu tiên bảng màu của người gọi (chú giải bên cạnh) để 3D và chú giải luôn khớp.
@@ -102,8 +107,8 @@ export function prepareScene(layout: Layout, colorMap?: ColorMap): SceneData {
     ...blockToScene(box, extent, scale),
     id: `${index}-${box.ref}`,
     box,
-    color: colorOf(colors, box.partName),
-    label: hoverLabel(box),
+    color: colorOf(colors, box.partName, box.ref),
+    label: hoverLabel(box, tags?.get(box.ref)),
     code: faceCode(box),
   }));
   const gussets = layout.gussets.map((g, index): SceneBlock => ({

@@ -29,12 +29,15 @@ export function buildEditorBoxes(
   extent: ExtentMm,
   scale: number,
   colors: ColorMap,
+  tags?: ReadonlyMap<string, string>,
 ): EditorSceneBox[] {
   return boxes.map((box) => ({
     ref: box.ref,
     ...blockToScene(box, extent, scale),
-    baseColor: colorOf(colors, box.partName),
-    label: `${box.partName || box.label} · ${box.label}`,
+    baseColor: colorOf(colors, box.partName, box.ref),
+    label: [tags?.get(box.ref), `${box.partName || box.label} · ${box.label}`]
+      .filter(Boolean)
+      .join(" · "),
   }));
 }
 

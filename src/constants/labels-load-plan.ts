@@ -188,6 +188,22 @@ export const LOAD_PLAN_UI_LABELS = {
     calcFailed: (message: string) =>
       `Đã tạo kế hoạch nhưng chưa tính được xếp xe: ${message} Mở kế hoạch để tính lại.`,
   },
+  /** Chú giải màu kiện ở khung 3D: một dòng mỗi (đơn, loại thùng). */
+  boxLegend: {
+    order: "Đơn hàng",
+    carton: "Thùng",
+    packages: "Số kiện",
+    product: "Mặt hàng",
+    noOrder: "—",
+    /** Tên thùng khi dữ liệu chưa có tên đơn vị đóng gói: lấy theo kích thước (cm). */
+    cartonBySize: (size: string) => `Thùng ${size} cm`,
+    /** Nút con mắt ở cuối dòng: mở danh sách mã kiện (LPN) của dòng. */
+    viewCodes: (carton: string) => `Xem mã kiện của ${carton}`,
+    codesTitle: (count: number) => `${count} kiện (LPN)`,
+    copyAll: "Sao chép tất cả",
+    /** Một mặt hàng chung cho mọi dòng: ghi một lần dưới bảng. */
+    singleProduct: (name: string) => `Mặt hàng: ${name}`,
+  },
   detail: {
     general: "Thông tin chung",
     code: "Mã kế hoạch",
