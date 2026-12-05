@@ -91,4 +91,6 @@ export const REPORTING_LABELS = {
   rebuildFailed: "Không tính lại được số liệu",
   ordersAxis: "Đơn",
   revenueAxis: "Doanh thu",
+  /** Owner 2026-12-05: biểu đồ ghi đơn vị một lần, không viết tắt "Tr". */
+  millionUnit: "triệu đồng",
 } as const;
