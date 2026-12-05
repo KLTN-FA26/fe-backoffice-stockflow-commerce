@@ -53,6 +53,17 @@ const COMMON = {
   typeOther: "Tệp",
   download: "Tải xuống",
   downloading: "Đang mở…",
+  viewImage: (fileName: string) => `Xem ảnh ${fileName}`,
+  viewer: {
+    prev: "Ảnh trước",
+    next: "Ảnh sau",
+    counter: (index: number, total: number) => `Ảnh ${index} / ${total}`,
+    unavailable: "Chưa hiện được ảnh. Bấm Tải xuống để mở file.",
+  },
+  preview: {
+    picked: (fileName: string) => `Ảnh đã chọn: ${fileName}`,
+    remove: "Bỏ ảnh xem trước",
+  },
   choose: "Chọn file để tải lên",
   chooseHint: "hoặc kéo thả file vào đây",
   retry: "Thử lại",

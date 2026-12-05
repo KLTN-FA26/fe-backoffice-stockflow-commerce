@@ -21,7 +21,7 @@ import {
 } from "./attached-files-schemas";
 
 import type { DirectUploadProgress, UploadDeclaration } from "@/lib/api/direct-upload";
-import type { AttachedFile } from "./attached-files-schemas";
+import type { AttachedFile, DownloadLink } from "./attached-files-schemas";
 import type { AttachedFilesTarget } from "./attached-files";
 
 export async function listAttachedFiles(
@@ -72,14 +72,23 @@ export async function uploadAttachedFile({
   return beAttachedFileSchema.parse(data);
 }
 
-/** Link tải ngắn hạn của một file — hỏi lại mỗi lần bấm, không lưu. */
+/** Link tải ngắn hạn kèm hạn dùng (nếu BE trả) — dùng cho ảnh xem trước, cache trong bộ nhớ tới gần hết hạn. */
+export async function getAttachedFileLinkInfo(
+  target: AttachedFilesTarget,
+  ownerId: string,
+  fileId: string,
+): Promise<DownloadLink> {
+  const { data } = await api.get<unknown>(
+    `${target.basePath(ownerId)}/${encodeURIComponent(fileId)}/download-url`,
+  );
+  return beDownloadLinkSchema.parse(data);
+}
+
+/** Link tải ngắn hạn của một file — nút Tải xuống hỏi lại mỗi lần bấm, không lưu. */
 export async function getAttachedFileLink(
   target: AttachedFilesTarget,
   ownerId: string,
   fileId: string,
 ): Promise<string> {
-  const { data } = await api.get<unknown>(
-    `${target.basePath(ownerId)}/${encodeURIComponent(fileId)}/download-url`,
-  );
-  return beDownloadLinkSchema.parse(data).url;
+  return (await getAttachedFileLinkInfo(target, ownerId, fileId)).url;
 }

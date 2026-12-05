@@ -8,6 +8,9 @@ import {
 } from "@/constants/labels-shipping-evidence";
 import { Button } from "@/components/ui/button";
 
+import { isImageContentType } from "../../attached-files";
+import { useObjectUrl } from "../../useObjectUrl";
+import { ImageThumb } from "../files/ImageThumb";
 import { UploadBox } from "../files/UploadBox";
 import { FieldError } from "../primitives";
 
@@ -41,7 +44,7 @@ export function OutcomeEvidenceField({
       {evidence.full ? (
         <p className="text-ink-tertiary text-xs">{L.limitReached(MAX)}</p>
       ) : (
-        <UploadBox kind="pod" busy={false} onFile={evidence.add} />
+        <UploadBox kind="pod" busy={false} onFile={evidence.add} showPreview={false} />
       )}
       <p className="text-ink-tertiary text-xs">
         {L.hint(MAX)} {correction ? L.correctionHint : L.deliveredHint}
@@ -67,8 +70,10 @@ function EvidenceRow({ item, onRemove }: { item: EvidenceItem; onRemove: () => v
           icon: <LoaderCircle className="text-ink-tertiary size-3.5 animate-spin" aria-hidden />,
           text: item.percent > 0 ? L.uploading(item.percent) : L.preparing,
         };
+  const previewUrl = useObjectUrl(isImageContentType(item.file.type) ? item.file : null);
   return (
     <li className="flex min-w-0 items-center gap-2 px-3 py-2 text-[0.8125rem]">
+      {previewUrl && <ImageThumb src={previewUrl} />}
       {status.icon}
       <div className="min-w-0 flex-1">
         <p className="text-ink-primary truncate">{item.fileName}</p>
