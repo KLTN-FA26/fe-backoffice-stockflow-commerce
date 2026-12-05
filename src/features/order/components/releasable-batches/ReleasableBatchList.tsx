@@ -10,6 +10,7 @@ import { formatNumber } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ListToolbar } from "@/components/shared/ListToolbar";
@@ -130,6 +131,8 @@ export function ReleasableBatchList() {
 function ReleasableBatchListContent() {
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS));
   const query = useReleasableBatches(status ?? "ALL");
+  // Vào bằng nút của toast sau "Giao lại" (`?highlight=đơn:đợt`): đợt của ca nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   const toolbar = (
     <ListToolbar<StatusFilter, never, never>
       controlsIn="summary"
@@ -172,6 +175,9 @@ function ReleasableBatchListContent() {
             data={query.data.items}
             rowKey={(row) => `${row.orderId}:${row.deliveryBatchId ?? "order"}`}
             caption={L.caption}
+            rowHighlight={(row) =>
+              highlight.phaseOf(`${row.orderId}:${row.deliveryBatchId ?? "order"}`)
+            }
             stickyHeader
             emptyState={
               <EmptyState

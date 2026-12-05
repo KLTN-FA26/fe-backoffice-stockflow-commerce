@@ -8,6 +8,8 @@ import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return"
 import { createMutation } from "@/lib/api/query-factory";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { usePermissionChecker } from "@/lib/auth";
+import { toast } from "@/components/shared/Toast";
 
 import {
   addCustody,
@@ -25,6 +27,7 @@ import {
 } from "./api";
 import { chooseForCustodyNote, endCustodyNote, endCustomerCustody } from "./custody-api";
 import { RETURN_STALE_CODES } from "./errors";
+import { confirmedReturnReceiptAction, returnReceiptConfirmedToastId } from "./next-step";
 import { custodyNoteKeys, customerCustodyKeys, returnKeys, returnReceiptKeys } from "./queries";
 import {
   cancelReturnReceipt,
@@ -155,11 +158,31 @@ export const useRecordLooseLine = returnMutation(recordLooseLine, R.looseRecorde
 export const useRemoveLooseLine = returnMutation(removeLooseLine, R.looseRemoved, [
   returnReceiptKeys.all,
 ]);
-export const useConfirmReturnReceipt = returnMutation(
+const useConfirmReturnReceiptBase = returnMutation(
   confirmReturnReceipt,
-  R.confirmed,
+  undefined,
   RECEIPT_INVALIDATION,
 );
+
+/**
+ * Xác nhận phiếu nhập hàng hoàn. Toast có nút sang bước sau theo docs 17 (`confirmedReturnReceiptAction`): "Trả hàng →"
+ * cho phiếu của yêu cầu trả hàng, "Giao hàng cần xử lý →" cho phiếu của lô hãng hoàn về.
+ */
+export function useConfirmReturnReceipt(
+  options?: Parameters<typeof useConfirmReturnReceiptBase>[0],
+) {
+  const can = usePermissionChecker();
+  return useConfirmReturnReceiptBase({
+    ...options,
+    onSuccess: (receipt, ...rest) => {
+      toast.success(R.confirmed, undefined, {
+        id: returnReceiptConfirmedToastId(receipt.id),
+        action: confirmedReturnReceiptAction(receipt, can),
+      });
+      options?.onSuccess?.(receipt, ...rest);
+    },
+  });
+}
 export const useCancelReturnReceipt = returnMutation(
   cancelReturnReceipt,
   R.cancelled,

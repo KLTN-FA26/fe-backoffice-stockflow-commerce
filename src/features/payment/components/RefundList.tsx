@@ -23,6 +23,7 @@ import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
 
 import { useRefunds } from "../queries";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 
 import { REFUND_COPY } from "./copy";
 import { REFUND_COLUMNS } from "./refund-columns";
@@ -49,6 +50,8 @@ function RefundListContent() {
     },
     { enabled: canRead && mine.value !== undefined },
   );
+  // Vào bằng nút của toast sau khi chấm dứt / ghi nhận hoàn (`?highlight=<mã đơn>`): đơn nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc; bỏ lọc / đặt lại trả về đúng mặc định đó
   const hasFilters = outstanding !== null || !!customerId || !mine.isDefault;
   const clearAll = () => {
@@ -147,6 +150,7 @@ function RefundListContent() {
         canRead={canRead}
         columns={REFUND_COLUMNS}
         rowKey={(row) => row.orderId}
+        rowHighlight={(row) => highlight.phaseOf(row.orderId)}
         onRowClick={(row) => router.push(PAYMENT_ROUTES.refunds.ofOrder(row.orderId))}
         noun="đơn cần hoàn tiền"
         errorCopy={REFUND_COPY}
