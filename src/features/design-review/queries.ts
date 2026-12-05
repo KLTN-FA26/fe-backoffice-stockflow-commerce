@@ -5,6 +5,7 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import {
   getArtifactDownloadUrl,
   getArtifactPreflight,
+  getArtifactViewUrl,
   getDesign,
   getReviewRound,
   listDesignArtifacts,
@@ -24,6 +25,8 @@ export const designKeys = {
   preflight: (id: string, artifactId: string) =>
     [...designKeys.design(id), "preflight", artifactId] as const,
   link: (id: string, artifactId: string) => [...designKeys.design(id), "link", artifactId] as const,
+  viewLink: (id: string, artifactId: string) =>
+    [...designKeys.design(id), "view-link", artifactId] as const,
 };
 
 /** Vòng duyệt dự án. `all` để invalidate cả danh sách lẫn chi tiết sau khi quyết định. */
@@ -104,12 +107,22 @@ export const artifactLinkOptions = (id: string, artifactId: string) => ({
   gcTime: 30_000,
 });
 
-export function useArtifactLink(id: string, artifactId: string, enabled: boolean) {
-  return useQuery({ ...artifactLinkOptions(id, artifactId), enabled, refetchOnWindowFocus: false });
-}
-
 /** "Tải về": lấy link mới ngay lúc bấm (link cũ có thể đã hết hạn). */
 export function useFetchArtifactLink(id: string) {
   const queryClient = useQueryClient();
   return (artifactId: string) => queryClient.fetchQuery(artifactLinkOptions(id, artifactId));
+}
+
+/** Link xem (BE `inline`), cùng nhịp với link tải: luôn lấy mới, không giữ lâu. */
+const artifactViewLinkOptions = (id: string, artifactId: string) => ({
+  queryKey: designKeys.viewLink(id, artifactId),
+  queryFn: ({ signal }: { signal?: AbortSignal }) => getArtifactViewUrl(id, artifactId, signal),
+  staleTime: 0,
+  gcTime: 30_000,
+});
+
+/** "Xem": lấy link xem mới ngay lúc bấm để trình duyệt mở file (PDF, ảnh) ở tab mới. */
+export function useFetchArtifactViewLink(id: string) {
+  const queryClient = useQueryClient();
+  return (artifactId: string) => queryClient.fetchQuery(artifactViewLinkOptions(id, artifactId));
 }
