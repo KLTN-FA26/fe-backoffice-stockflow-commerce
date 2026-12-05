@@ -29,6 +29,8 @@ import type { ViewRequest } from "../viewer/CameraPreset";
 export interface EditorViewportProps {
   vehicle: EditVehicle;
   colorMap: ColorMap;
+  /** Chữ đầu nhãn rê chuột theo `ref` kiện (LPN · số đơn). */
+  tags?: ReadonlyMap<string, string>;
   tones: ReadonlyMap<string, BoxTone>;
   ghosts: readonly LandingGhost[];
   /** Ô đang chọn bằng bàn phím trong danh sách vị trí: sáng hơn các ô khác. */
@@ -49,6 +51,7 @@ const SHRINK = 0.99;
 export function EditorViewport({
   vehicle,
   colorMap,
+  tags,
   tones,
   ghosts,
   activeGhostId = null,
@@ -63,8 +66,8 @@ export function EditorViewport({
   const extent = useMemo(() => extentOf(vehicle.innerMm), [vehicle.innerMm]);
   const scale = sceneScale(extent);
   const boxes = useMemo(
-    () => buildEditorBoxes(vehicle.boxes, extent, scale, colorMap),
-    [vehicle.boxes, extent, scale, colorMap],
+    () => buildEditorBoxes(vehicle.boxes, extent, scale, colorMap, tags),
+    [vehicle.boxes, extent, scale, colorMap, tags],
   );
   const gussets = useMemo(
     () => vehicle.gussets.map((g, i) => ({ id: `gusset-${i}`, ...blockToScene(g, extent, scale) })),

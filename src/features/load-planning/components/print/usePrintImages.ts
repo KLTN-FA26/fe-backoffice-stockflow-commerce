@@ -42,7 +42,7 @@ export function usePrintImages(
     capturePrintImages(
       layout,
       buildLoadingSteps([layout]),
-      (box) => colorOf(colorMap, box.partName),
+      (box) => colorOf(colorMap, box.partName, box.ref),
       (box) => letters.get(box.partName) ?? "",
       (done, total) => {
         if (!control.cancelled) setState({ status: "capturing", done, total });

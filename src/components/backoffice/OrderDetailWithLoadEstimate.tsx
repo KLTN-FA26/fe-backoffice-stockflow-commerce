@@ -5,10 +5,12 @@ import { LoadEstimateButton, OrderLoadEstimateCard } from "@/features/load-plann
 import { OrderDetail } from "@/features/order";
 import { OrderReturnsCard } from "@/features/return";
 
+import { OrderBatchFlowLinks } from "./OrderBatchFlowLinks";
 import { OrderFlowLinks } from "./OrderFlowLinks";
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
 import type {
+  OrderBatchFlowSlot,
   OrderEstimateSlot,
   OrderFlowSlot,
   OrderReturnsSlot,
@@ -43,8 +45,11 @@ const renderAssistant: OrderAssistantSlot = ({ orderNumber, currency }) => (
   <NextStepsPanel orderNumber={orderNumber} currency={currency} />
 );
 
-/** WF-04 UX-Q3: nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe của đơn. */
+/** WF-04 UX-Q3: việc kho của đơn (nhiệm vụ lấy hàng / trạm kiểm thùng / lập kế hoạch xếp xe) gộp vào nút split ở header. */
 const renderFlow: OrderFlowSlot = (props) => <OrderFlowLinks {...props} />;
+
+/** Liên kết của từng đợt giao (chuyến xe / lô giao / kế hoạch xếp xe) trên thẻ "Lịch giao" của tab Giao hàng. */
+const renderBatchFlow: OrderBatchFlowSlot = (props) => <OrderBatchFlowLinks {...props} />;
 
 export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -55,6 +60,7 @@ export function OrderDetailWithLoadEstimate({ params }: { params: Promise<{ id: 
       returnsSlot={renderReturns}
       assistantSlot={renderAssistant}
       flowSlot={renderFlow}
+      batchFlowSlot={renderBatchFlow}
     />
   );
 }
