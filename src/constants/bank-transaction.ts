@@ -28,7 +28,7 @@ export const BANK_TRANSACTION_STATUS_BY_API = {
   UNKNOWN: "UNKNOWN",
 } as const satisfies Record<BankTransactionApiStatus | "UNKNOWN", string>;
 
-/** Tab: "Chờ xử lý" mặc định, "Tất cả" (không gửi `status`). */
+/** Tab: "Tất cả" mặc định (không gửi `status`; WF05), "Chờ xử lý" chọn thêm. */
 export const BANK_TRANSACTION_TABS = ["review", "all"] as const;
 export type BankTransactionTab = (typeof BANK_TRANSACTION_TABS)[number];
 

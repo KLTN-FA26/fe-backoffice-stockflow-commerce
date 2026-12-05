@@ -124,20 +124,6 @@ export function blocksRemainderClosure(
 }
 
 /**
- * Lịch sử: mới nhất trước (BE trả `openedAt` tăng dần). So theo thời điểm (offset khác nhau vẫn đúng); giá trị không
- * parse được xếp cuối, không làm hỏng danh sách.
- */
-export function newestFirst<T extends Pick<DeliveryFailureCase, "openedAt">>(
-  cases: readonly T[],
-): T[] {
-  const time = (value: string) => {
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed;
-  };
-  return [...cases].sort((a, b) => time(b.openedAt) - time(a.openedAt));
-}
-
-/**
  * Chấm dứt khi CHƯA có ca (`POST /orders/{id}/delivery-failures/cancellation`): đơn giữ vì giao thất bại VÀ có lô hãng đã
  * báo hoàn mà chưa có ca. BE `uncased` còn xét "lô còn nợ đơn vị" (FE không biết) → BE vẫn có thể từ chối (409).
  */

@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe("ReturnList", () => {
-  it("open tab asks the BE for the open statuses and links each RMA", async () => {
+  it("opens on Tất cả (no status sent) and links each RMA; WF05", async () => {
     const list = vi.fn((_params: unknown) => bePage([returnRowJson()]));
     mockReturnApi(SALES_GRANTS, { get: { "/returns": (params) => list(params) } });
     renderReturnScreen(<ReturnList />);
@@ -31,6 +31,16 @@ describe("ReturnList", () => {
       "href",
       "/admin/orders/returns/ret-1",
     );
+    const params = list.mock.calls[0]?.[0] as URLSearchParams;
+    expect(params.getAll("status")).toEqual([]);
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("?tab=open asks the BE for the open statuses", async () => {
+    const list = vi.fn((_params: unknown) => bePage([returnRowJson()]));
+    mockReturnApi(SALES_GRANTS, { get: { "/returns": (params) => list(params) } });
+    renderReturnScreen(<ReturnList />, "?tab=open");
+    await screen.findByRole("link", { name: "RMA-20261110-0001" });
     const params = list.mock.calls[0]?.[0] as URLSearchParams;
     expect(params.getAll("status")).toEqual([
       "REQUESTED",
@@ -43,7 +53,7 @@ describe("ReturnList", () => {
   it("status filter (URL) narrows the open tab to the picked statuses on the BE", async () => {
     const list = vi.fn((_params: unknown) => bePage([returnRowJson()]));
     mockReturnApi(SALES_GRANTS, { get: { "/returns": (params) => list(params) } });
-    renderReturnScreen(<ReturnList />, "?status=REQUESTED,RESOLVED");
+    renderReturnScreen(<ReturnList />, "?tab=open&status=REQUESTED,RESOLVED");
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     const params = list.mock.calls.at(-1)?.[0] as URLSearchParams;
     // RESOLVED is not an open status → dropped while the "Đang xử lý" tab is active

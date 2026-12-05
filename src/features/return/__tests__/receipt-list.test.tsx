@@ -66,8 +66,16 @@ describe("Phiếu nhập hàng hoàn — danh sách (backoffice-erp-ui A)", () =
     expect(screen.getByRole("button", { name: "Xoá Tìm kiếm chính" })).toBeInTheDocument();
   });
 
-  it("tab 'Đang nhận' chỉ lấy Nháp và không có lọc trạng thái trên header", async () => {
+  it("mở ở tab 'Tất cả' (WF05): không gửi `status`, có lọc trạng thái trên header", async () => {
     const { lastParams } = renderList();
+    await screen.findByRole("link", { name: "GR-RET-0001" });
+    expect(lastParams().getAll("status")).toEqual([]);
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Lọc trạng thái" })).toBeInTheDocument();
+  });
+
+  it("tab 'Đang nhận' (?tab=draft) chỉ lấy Nháp và không có lọc trạng thái trên header", async () => {
+    const { lastParams } = renderList("?tab=draft");
     await screen.findByRole("link", { name: "GR-RET-0001" });
     expect(lastParams().getAll("status")).toEqual(["DRAFT"]);
     expect(screen.queryByRole("button", { name: "Lọc trạng thái" })).toBeNull();
@@ -75,7 +83,7 @@ describe("Phiếu nhập hàng hoàn — danh sách (backoffice-erp-ui A)", () =
 
   it("tab 'Tất cả': lọc trạng thái trên header gửi đúng `status` BE", async () => {
     const user = userEvent.setup();
-    const { lastParams } = renderList("?tab=all");
+    const { lastParams } = renderList();
     await screen.findByRole("link", { name: "GR-RET-0001" });
     expect(lastParams().getAll("status")).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Lọc trạng thái" }));
@@ -93,7 +101,7 @@ describe("Phiếu nhập hàng hoàn — danh sách (backoffice-erp-ui A)", () =
             : bePage([row()]),
       },
     });
-    renderReturnScreen(<ReturnReceiptList />, "?tab=all&status=CANCELLED");
+    renderReturnScreen(<ReturnReceiptList />, "?status=CANCELLED");
     expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /Số phiếu/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
