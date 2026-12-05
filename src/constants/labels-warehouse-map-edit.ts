@@ -47,9 +47,11 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
     changedBadge: "Đã sửa — chưa lưu",
     remove: "Xoá",
     removeSaved: "Ngừng dùng",
-    removeSavedHint: "Kệ / khu vực đã lưu không xoá hẳn: lưu sẽ chuyển sang Inactive, mã giữ lại.",
+    removeSavedHint:
+      "Không xoá hẳn — khi lưu bản đồ, vị trí chuyển sang Ngừng dùng và giữ nguyên mã.",
+    removeHint: "Bỏ hình này khỏi bản vẽ — áp dụng khi lưu bản đồ.",
     codeLocked: "Mã không đổi được sau khi lưu.",
-    placement: "Vị trí · kích thước",
+    placement: "Vị trí và kích thước",
     build: "Tầng & bin (tạo cùng kệ)",
     location: "Vị trí tồn kho",
     noUpdate: "Bạn không có quyền sửa hình đã lưu (warehouse-locations:UPDATE).",
@@ -122,7 +124,13 @@ export const WAREHOUSE_WORKSPACE_LABELS = {
   noAssignmentTitle: "Bạn chưa được gán kho nào — liên hệ quản trị viên",
   notAssignedBadge: "Không được gán",
   // `all`: trang xem mọi kho (Danh mục kho, Sức chứa kho) — tách khỏi trang của kho đang làm việc
-  groups: { operations: "Vận hành", map: "Bản đồ", all: "Tất cả kho" },
+  groups: {
+    operations: "Vận hành",
+    // Việc giữ tồn đúng sau khi hàng đã lên kệ: trả về kệ, di chuyển, kiểm kê, tra tồn / thùng
+    stockControl: "Kiểm soát tồn",
+    map: "Bản đồ",
+    all: "Tất cả kho",
+  },
 } as const;
 
 /** Một dòng trong bảng phím tắt — `keys` là các phím bấm cùng lúc (hoặc lựa chọn, nối bằng "/"). */

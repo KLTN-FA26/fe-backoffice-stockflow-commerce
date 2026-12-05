@@ -115,8 +115,9 @@ describe("chế độ sửa bản đồ", () => {
     await userEvent.click(screen.getByRole("button", { name: /Thông số/ }));
     expect(screen.getByText(/Vị trí đang có hàng/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ngừng dùng/ })).toBeDisabled();
-    expect(screen.getByLabelText("X (m)")).toBeDisabled();
-    expect(screen.getByLabelText("Mã")).toBeDisabled();
+    expect(screen.getByLabelText("X")).toBeDisabled();
+    // BR-13: kệ đã lưu không có ô sửa mã — mã chỉ hiện ở tiêu đề dialog
+    expect(screen.queryByLabelText("Mã")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Tên")).toBeEnabled();
   });
 

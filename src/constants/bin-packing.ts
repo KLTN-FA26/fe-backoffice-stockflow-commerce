@@ -34,7 +34,8 @@ export const BIN_VIEW_KINDS = ["iso", "front", "top"] as const;
 export type BinViewKind = (typeof BIN_VIEW_KINDS)[number];
 
 export const BIN_PACKING_LIMITS = {
-  viewerHeightPx: 380,
+  // Modal xem 3D gần full màn: khung 3D lấy phần cao còn lại (trừ header, dòng thông số, footer), tối thiểu 380px
+  viewerHeight: "max(380px, calc(100dvh - 19rem))",
   /** Khe giữa các thùng (BE `stockflow.inventory.bin-packing.clearance-mm`), chỉ để giải thích trên màn. */
   clearanceMm: 10,
 } as const;
@@ -81,5 +82,12 @@ export const BIN_PACKING_LABELS = {
     viewGroup: "Góc nhìn",
     views: { iso: "Chéo", front: "Trước", top: "Trên" } satisfies Record<BinViewKind, string>,
     openTop: "Tầng không giới hạn chiều cao",
+    pickHint: "Bấm vào thùng để xem thông tin",
+    dimWidth: (value: string) => `Rộng ${value} m`,
+    dimLength: (value: string) => `Dài ${value} m`,
+    dimHeight: (value: string) => `Cao ${value} m`,
+    cartonSize: "Dài × rộng × cao",
+    cartonSizeValue: (l: number, w: number, h: number) => `${l} × ${w} × ${h} mm`,
+    closeCarton: "Bỏ chọn thùng",
   },
 } as const;

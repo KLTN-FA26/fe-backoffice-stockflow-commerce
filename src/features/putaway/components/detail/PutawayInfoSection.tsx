@@ -12,12 +12,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import { statusLabelVi } from "@/lib/status-map";
 
-import {
-  LifecycleSteps,
-  ObjectHeader,
-  ProfileFact,
-  ProfileFrame,
-} from "@/components/shared/ObjectPage";
+import { InlineFacts, LifecycleSteps, ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { PutawayOriginSection } from "./PutawayOriginSection";
@@ -41,58 +36,63 @@ function lifecycleOf(status: PutawayTask["status"]) {
   };
 }
 
+const META = "text-ink-primary font-[family-name:var(--font-mono)]";
+
 /**
- * Đầu trang + khung hồ sơ của nhiệm vụ cất một thùng (object page ERP — backoffice-erp-ui B10–B11): tên là LPN (thiếu thì
- * SKU), trạng thái; vòng đời ở đầu khung; thông số 4 cột. Bin gợi ý và thẻ xác nhận nằm ở vùng làm việc bên dưới.
+ * Đầu trang nhiệm vụ cất một thùng — trang có luồng trạng thái nên không bọc card (backoffice-erp-ui B11c): tên là LPN
+ * (thiếu thì SKU) + trạng thái, dòng phụ SKU / lô; vòng đời ngay dưới, ngoài mọi khung; vài thông số ngắn thành một
+ * dải (ô trống tự bỏ). Kho không nhắc lại — đã có ở breadcrumb. Bin gợi ý và thẻ xác nhận nằm ở vùng làm việc bên dưới.
  */
 export function PutawayProfile({ task }: { task: PutawayTask }) {
   const fromReceipt = task.source === PUTAWAY_SOURCE.RECEIPT && task.goodsReceiptId;
   const { steps, current } = lifecycleOf(task.status);
+  const mono = (value: string | null | undefined) =>
+    value ? <span className={MONO}>{value}</span> : null;
+  const facts = [
+    [L.quantity, mono(L.units(formatNumber(task.quantity)))],
+    // "Còn phải cất" chỉ khi đã cất một phần — bằng số lượng thì lặp lại vô ích
+    [L.left, task.left !== task.quantity ? mono(L.units(formatNumber(task.left))) : null],
+    [L.sourceLocation, mono(task.sourceLocationCode)],
+    [L.target, mono(task.targetLocationCode)],
+    [
+      L.source,
+      fromReceipt ? (
+        <Link
+          href={ADMIN_ROUTES.receipts.detail(task.goodsReceiptId ?? "")}
+          className="text-accent-text hover:underline"
+        >
+          {PUTAWAY_LABELS.source.RECEIPT}
+        </Link>
+      ) : (
+        PUTAWAY_LABELS.source[task.source]
+      ),
+    ],
+  ] as const;
   return (
     <>
       <ObjectHeader
         name={task.lpn ?? task.sku}
         statusInline
         status={<StatusDot domain="putaway" status={task.status} size="sm" />}
+        meta={
+          <>
+            {[
+              [L.sku, task.sku],
+              [L.lot, task.lotNumber],
+            ]
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <span key={label}>
+                  {label} <span className={META}>{value}</span>
+                </span>
+              ))}
+          </>
+        }
       />
-      <ProfileFrame
-        label={L.profile}
-        head={<LifecycleSteps label={L.lifecycle} steps={steps} current={current} />}
-      >
-        <ProfileFact label={L.sku}>
-          <span className={MONO}>{task.sku}</span>
-        </ProfileFact>
-        <ProfileFact label={L.lot}>
-          <span className={MONO}>{task.lotNumber ?? "—"}</span>
-        </ProfileFact>
-        <ProfileFact label={L.quantity}>
-          <span className={MONO}>{L.units(formatNumber(task.quantity))}</span>
-        </ProfileFact>
-        <ProfileFact label={L.left}>
-          <span className={MONO}>{L.units(formatNumber(task.left))}</span>
-        </ProfileFact>
-        <ProfileFact label={L.sourceLocation}>
-          <span className={MONO}>{task.sourceLocationCode}</span>
-        </ProfileFact>
-        <ProfileFact label={L.target}>
-          <span className={MONO}>{task.targetLocationCode ?? "—"}</span>
-        </ProfileFact>
-        <ProfileFact label={L.source}>
-          {fromReceipt ? (
-            <Link
-              href={ADMIN_ROUTES.receipts.detail(task.goodsReceiptId ?? "")}
-              className="text-accent-text hover:underline"
-            >
-              {PUTAWAY_LABELS.source.RECEIPT}
-            </Link>
-          ) : (
-            PUTAWAY_LABELS.source[task.source]
-          )}
-        </ProfileFact>
-        <ProfileFact label={L.warehouse}>
-          {task.warehouseName ?? task.warehouseCode ?? "—"}
-        </ProfileFact>
-      </ProfileFrame>
+      <div className="mb-5 space-y-4">
+        <LifecycleSteps label={L.lifecycle} steps={steps} current={current} />
+        <InlineFacts label={L.profile} facts={facts} />
+      </div>
     </>
   );
 }

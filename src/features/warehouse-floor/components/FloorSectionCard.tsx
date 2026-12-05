@@ -30,7 +30,7 @@ const DOT: Record<FloorTone, string> = {
 
 // Thẻ lớn, dòng cao ≥ 44px — bấm được bằng găng tay trên máy tính bảng
 const ROW =
-  "flex min-h-11 items-center gap-3 rounded-[var(--r-sm)] px-2 py-2 text-sm transition-colors";
+  "flex min-h-11 items-center gap-3 rounded-[var(--r-sm)] px-2 py-1.5 text-[0.8125rem] transition-colors";
 const FOCUS = "focus-visible:ring-border-strong outline-none focus-visible:ring-2";
 /** Link "Xem tất cả": vùng bấm 44px, có viền focus — dùng chung cho thẻ và bảng hàng đợi. */
 export const FLOOR_LINK_CLASS = `text-accent-text -mr-2 inline-flex min-h-11 items-center rounded-[var(--r-sm)] px-2 text-[0.8125rem] font-medium hover:underline ${FOCUS}`;
@@ -40,9 +40,7 @@ function RowBody({ row }: { row: FloorRow }) {
     <>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-ink-primary truncate font-medium">{row.title}</span>
-        {row.meta && (
-          <span className="text-ink-secondary truncate text-[0.8125rem]">{row.meta}</span>
-        )}
+        {row.meta && <span className="text-ink-secondary truncate text-xs">{row.meta}</span>}
         {row.extra && <span className="mt-1.5 block">{row.extra}</span>}
       </span>
       {row.aside && <span className="shrink-0">{row.aside}</span>}
@@ -103,14 +101,14 @@ export function FloorSectionCard({
     <section aria-labelledby={headingId}>
       <Card className="flex h-full flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 id={headingId} className="text-ink-primary text-[0.9375rem] font-semibold">
+          <h3 id={headingId} className="text-ink-primary text-sm font-semibold">
             {title}
           </h3>
           {section && (
-            <span className="text-ink-primary font-display inline-flex items-center gap-2 text-lg font-semibold tabular-nums">
+            <span className="text-ink-primary font-display inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
               <span
                 aria-hidden
-                className={`size-2.5 rounded-full ${DOT[severityTone(section.severity)]}`}
+                className={`size-2 rounded-full ${DOT[severityTone(section.severity)]}`}
               />
               {section.count}
             </span>
