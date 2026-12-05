@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CARTON_CHECK_ERROR_MESSAGES,
   LOAD_PLAN_PERMISSIONS,
+  ORDER_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
   UI_LABELS,
 } from "@/constants";
@@ -481,11 +482,16 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     );
   });
 
-  it("bước 3: đã kiểm thùng → nút chính 'Lập kế hoạch xếp xe' (mở sẵn lô giao), chip 'Đã kiểm thùng HH:mm'; ▾ in lại mẫu in (POST print-set), về đơn, mở lô giao, In toàn bộ, Lịch sử in", async () => {
+  it("bước 3: đã kiểm thùng → nút riêng 'Lập kế hoạch xếp xe' (mở sẵn lô giao) và 'Về đơn'; chip 'Đã kiểm thùng HH:mm'; nút chia 'In mã vận đơn' (POST print-set) + ▾ Xem, Tải, In toàn bộ, Lịch sử in", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       identity: {
-        permissions: [...IDENTITIES.warehouseStaff.permissions, LOAD_PLAN_PERMISSIONS.create],
+        permissions: [
+          ...IDENTITIES.warehouseStaff.permissions,
+          LOAD_PLAN_PERMISSIONS.create,
+          ORDER_PERMISSIONS.viewPage,
+          ORDER_PERMISSIONS.read,
+        ],
       },
       session: completedSession(),
       post: () => ({ [PRINT_SET_PATH]: pdfBlob }),
@@ -494,25 +500,48 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
       "href",
       "/admin/load-plans/create?warehouse=wh-hcm-0001&shipment=s-1",
     );
+    const back = screen.getByRole("link", { name: L.action.backToOrder("SO-20261010-000431") });
+    const main = screen.getByRole("button", { name: L.action.printSet });
+    const caret = screen.getByRole("button", { name: L.action.printMore });
+    // "Về đơn" không nằm trong nút chia
+    expect(main.parentElement).toBe(caret.parentElement);
+    expect(main.parentElement).not.toContainElement(back);
     expect(screen.getByText(/^Đã kiểm thùng \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
-    await user.click(screen.getByRole("button", { name: L.action.printMore }));
-    expect(await screen.findByRole("button", { name: L.action.reprintSet })).toBeEnabled();
+    await user.click(caret);
+    expect(await screen.findByRole("button", { name: L.action.viewSet })).toBeEnabled();
+    expect(screen.getByRole("button", { name: L.action.downloadSet })).toBeEnabled();
     expect(screen.getByRole("button", { name: L.action.printSheet })).toBeEnabled();
     expect(screen.getByRole("button", { name: L.action.printHistory(2) })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.recreateSet })).toBeNull();
-    await user.click(screen.getByRole("button", { name: L.action.reprintSet }));
+    await user.click(screen.getByRole("button", { name: L.action.viewSet }));
     await expectPdfTab();
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
   });
 
-  it("bước 3, lô giao đã bàn giao: không in lại mẫu in được nữa", async () => {
+  it("sau bàn giao: In / Xem / Tải mã vận đơn và In toàn bộ tắt, di chuột thấy 'Đơn đã giao cho khách'; không gọi BE", async () => {
     const user = userEvent.setup();
-    renderCartonCheckStation({
-      session: { ...completedSession(), shipments: [{ ...READY, status: "HANDED_OVER" as const }] },
+    const { post, get } = renderCartonCheckStation({
+      session: { ...completedSession(), shipments: [{ ...READY, status: "DELIVERED" as const }] },
     });
-    await user.click(await screen.findByRole("button", { name: L.action.printMore }));
-    expect(screen.queryByRole("button", { name: L.action.reprintSet })).toBeNull();
+    const main = await screen.findByRole("button", { name: L.action.printSet });
+    expect(main).toBeDisabled();
+    expect(main).toHaveAttribute("title", L.action.handedOverTooltip);
+    await user.click(screen.getByRole("button", { name: L.action.printMore }));
+    for (const name of [
+      L.action.viewSet,
+      L.action.downloadSet,
+      L.action.printSheet,
+      L.action.downloadSheet,
+    ]) {
+      const item = await screen.findByRole("button", { name });
+      expect(item).toBeDisabled();
+      expect(item).toHaveAttribute("title", L.action.handedOverTooltip);
+    }
+    expect(screen.getByRole("button", { name: L.action.printHistory(2) })).toBeEnabled();
+    expect(post).not.toHaveBeenCalled();
+    expect(get.mock.calls.some((call) => String(call[0]).includes("packing-sheet"))).toBe(false);
+    expect(screen.queryByRole("link", { name: L.action.planLoad })).toBeNull();
   });
 
   it("Tạo mẫu in lỗi → đóng tab trống, một câu ngắn dưới nút, không toast", async () => {
@@ -948,7 +977,8 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
     });
     expect(await screen.findByText(/^Đã kiểm thùng \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
+    // In mã vận đơn vẫn có sau khi kiểm xong (anh chốt 05/12/2026)
+    expect(screen.getByRole("button", { name: L.action.printSet })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
     const names = await rowActionNames(user, "LPN000001");
     expect(names).toContain(L.action.print);

@@ -26,6 +26,7 @@ import {
   printableCartons,
   printSetStep,
   stationActions,
+  allHandedOver,
 } from "./carton-check-lifecycle";
 
 import type { CartonCheckSessionDto } from "./carton-check-types";
@@ -488,20 +489,25 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(actionsOf(dto).menu).not.toContain("printSet");
   });
 
-  it("bước 2 — đã tạo: 'In mẫu in' (in bao nhiêu lần cũng được); ▾ in nhãn, In toàn bộ, Lịch sử in, Tạo lại (tắt)", () => {
+  it("bước 2 — đã tạo: 'In mã vận đơn'; ▾ Xem, Tải, in nhãn, In toàn bộ, Tải In toàn bộ, Lịch sử in, Tạo lại (tắt); Về đơn là nút riêng", () => {
     const model = actionsOf(allPrintedSession());
     expect(printSetStep(session(allPrintedSession()))).toBe("print");
     expect(model.primary).toBe("printSet");
-    expect(model.menu.slice(0, 4)).toEqual([
+    expect(model.menu.slice(0, 7)).toEqual([
+      "viewSet",
+      "downloadSet",
       "printLabels",
       "printSheet",
+      "downloadSheet",
       "printHistory",
       "recreateSet",
     ]);
     expect(model.recreateDisabled).toBe(true);
+    expect(model.backToOrder).toBe(true);
+    expect(model.planLoad).toBe(false);
   });
 
-  it("bước 2b — mẫu đã cũ: nút chính 'Tạo lại mẫu in'", () => {
+  it("bước 2b — đã cũ: nút chính 'Tạo lại mã vận đơn'", () => {
     const dto = { ...allPrintedSession(), printSetStale: true, printSetCreated: null };
     expect(printSetStep(session(dto))).toBe("recreate");
     const model = actionsOf(dto);
@@ -510,37 +516,46 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(model.menu).not.toContain("printSet");
   });
 
-  it("bước 3 — đã kiểm thùng: 'Lập kế hoạch xếp xe' (lô vừa tạo); ▾ in lại, về đơn, mở lô giao, In toàn bộ, Lịch sử in", () => {
+  it("bước 3 — đã kiểm thùng: 'Lập kế hoạch xếp xe' và 'Về đơn' là nút riêng; nút chia vẫn là 'In mã vận đơn' + ▾ PDF", () => {
     const model = actionsOf(completed());
     expect(printSetStep(session(completed()))).toBe("done");
-    expect(model.primary).toBe("planLoad");
+    expect(model.planLoad).toBe(true);
+    expect(model.backToOrder).toBe(true);
+    expect(model.primary).toBe("printSet");
     expect(model.readyShipment?.shipmentId).toBe(READY.shipmentId);
-    expect(model.menu.slice(0, 5)).toEqual([
-      "reprintSet",
-      "backToOrder",
-      "openShipment",
+    expect(model.menu.slice(0, 7)).toEqual([
+      "viewSet",
+      "downloadSet",
+      "printLabels",
       "printSheet",
+      "downloadSheet",
       "printHistory",
+      "openShipment",
     ]);
+    expect(model.menu).not.toContain("recreateSet");
   });
 
-  it("bước 3 không có quyền lập kế hoạch: nút chính là in lại mẫu in", () => {
-    expect(actionsOf(completed(), { ...ALL, canPlanLoad: false }).primary).toBe("reprintSet");
+  it("bước 3 không có quyền lập kế hoạch: không có nút lập kế hoạch, nút chia giữ nguyên", () => {
+    const model = actionsOf(completed(), { ...ALL, canPlanLoad: false });
+    expect(model.planLoad).toBe(false);
+    expect(model.primary).toBe("printSet");
   });
 
-  it("in lại sau 'Đã kiểm thùng' tới khi bàn giao: canPrintSet bật khi lô còn chờ xuất, tắt khi đã bàn giao", () => {
-    const done = session(completed());
-    expect(cartonCheckAccess(done, staff).canPrintSet).toBe(true);
-    expect(printableCartons(done)).toHaveLength(2);
-    const gone = session({
-      ...completed(),
-      shipments: [{ ...READY, status: "HANDED_OVER" as const }],
-    });
-    expect(cartonCheckAccess(gone, staff).canPrintSet).toBe(false);
-    expect(printableCartons(gone)).toEqual([]);
-    expect(
-      actionsOf({ ...completed(), shipments: [{ ...READY, status: "HANDED_OVER" as const }] }).menu,
-    ).not.toContain("reprintSet");
+  it("sau bàn giao: In / Xem / Tải và In toàn bộ vẫn hiện nhưng tắt (handedOver); thùng đã bàn giao không in nhãn", () => {
+    const handed = { ...completed(), shipments: [{ ...READY, status: "DELIVERED" as const }] };
+    const done = session(handed);
+    expect(cartonCheckAccess(done, staff).canPrintSet).toBe(false);
+    expect(printableCartons(done)).toEqual([]);
+    expect(allHandedOver(done)).toBe(true);
+    const model = actionsOf(handed);
+    expect(model.handedOver).toBe(true);
+    expect(model.primary).toBe("printSet");
+    expect(model.menu).toEqual(expect.arrayContaining(["viewSet", "downloadSet", "printSheet"]));
+    expect(model.planLoad).toBe(false);
+    expect(model.menu).not.toContain("openShipment");
+    const carton = required(done.cartons[0]);
+    expect(cartonActions(carton, done, cartonCheckAccess(done, staff)).print).toBe(false);
+    expect(allHandedOver(session(completed()))).toBe(false);
   });
 
   it("chỉ quyền xem (không packing:UPDATE): không có nút tạo / in mẫu in", () => {

@@ -1,11 +1,13 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Download,
+  Eye,
   History,
   Package,
   Plus,
@@ -107,10 +109,11 @@ function createdLine(session: CartonCheckSession): string | null {
 
 /**
  * Nút của trạm kiểm thùng ở góc phải trên, cùng hàng với số đơn — cùng chỗ, cùng kiểu với "Biên bản bàn giao" của trang
- * chuyến (anh chốt 05/12/2026; quy tắc nút chia 04/12/2026: một nút chính + ▾ dính liền). Thứ tự việc: Tạo mẫu in → In mẫu in
- * (bao nhiêu lần cũng được, tới khi bàn giao) → "Đã kiểm thùng" → Lập kế hoạch xếp xe. Mẫu đã cũ (thùng thêm / bị loại /
- * nhãn in lại sau lúc tạo) → "Tạo lại mẫu in" và "Đã kiểm thùng" chờ tới khi tạo lại. Nút chính và ▾ theo
- * `stationActions` (quyền + trạng thái) — không rải if/else trong JSX. UI-only — Backend phải re-check.
+ * chuyến (anh chốt 05/12/2026; quy tắc nút chia 04/12/2026: một nút chính + ▾ dính liền). Nút chia chỉ chứa việc PDF: Tạo
+ * mã vận đơn → In / Xem / Tải mã vận đơn (bao nhiêu lần cũng được, cả sau bàn giao), In toàn bộ, Lịch sử in. "← Về đơn" và
+ * "→ Lập kế hoạch xếp xe" (sau "Đã kiểm thùng") là nút riêng. Đã cũ (thùng thêm / bị loại / nhãn in lại) → "Tạo lại mã vận
+ * đơn" và "Đã kiểm thùng" chờ tới khi tạo lại. Nút theo `stationActions` (quyền + trạng thái) — không rải if/else trong JSX.
+ * UI-only — Backend phải re-check.
  */
 export function CartonCheckHeaderActions({
   session,
@@ -151,13 +154,16 @@ export function CartonCheckHeaderActions({
       : undefined;
   const blockedReason = access.canWork ? completeBlockedReason(session, access) : null;
   const shipment = model.readyShipment;
+  // Bàn giao hết: in / xem / tải tắt, di chuột thấy "Đơn đã giao cho khách" (BE chỉ in tới khi bàn giao)
+  const gone = model.handedOver;
+  const goneTitle = gone ? A.handedOverTooltip : undefined;
   const printTrigger = (icon: typeof Printer, label: string, disabled = false, title?: string) => (
     <ActionTrigger
       icon={icon}
       label={label}
-      disabled={disabled || access.held}
+      disabled={disabled || access.held || gone}
       loading={printSet.isPending}
-      title={title ?? holdText}
+      title={goneTitle ?? title ?? holdText}
       onClick={printSet.print}
     />
   );
@@ -185,28 +191,28 @@ export function CartonCheckHeaderActions({
         return model.recreateDisabled
           ? printTrigger(RefreshCw, A.recreateSet, true, A.recreateSetIdle)
           : printTrigger(RefreshCw, A.recreateSet);
-      case "reprintSet":
-        return printTrigger(Printer, A.reprintSet);
-      case "planLoad":
-        return shipment && session.warehouseId ? (
-          <ActionTrigger
-            icon={ArrowRight}
-            label={A.planLoad}
-            href={ADMIN_ROUTES.loadPlans.createFor(session.warehouseId, shipment.shipmentId)}
-          />
-        ) : null;
+      case "viewSet":
+        return printTrigger(Eye, A.viewSet);
       case "printLabels":
         return (
           <ActionTrigger
             icon={Printer}
-            label={`${A.printAll} (${printableCartons(session).length})`}
+            label={gone ? A.printAll : `${A.printAll} (${printableCartons(session).length})`}
             loading={labelPrint.printing}
+            disabled={gone}
+            title={goneTitle}
             onClick={() => labelPrint.openPrint({ lpns: undefined })}
           />
         );
       case "printSheet":
         return (
-          <PackingSheetAction taskId={session.taskId} label={A.printSheet} onError={setPdfError} />
+          <PackingSheetAction
+            taskId={session.taskId}
+            label={A.printSheet}
+            onError={setPdfError}
+            disabled={gone}
+            title={goneTitle}
+          />
         );
       case "printHistory":
         return (
@@ -221,7 +227,8 @@ export function CartonCheckHeaderActions({
           <ActionTrigger
             icon={Download}
             label={A.downloadSet}
-            disabled={access.held}
+            disabled={access.held || gone}
+            title={goneTitle}
             loading={printSet.isPending}
             onClick={printSet.download}
           />
@@ -233,14 +240,8 @@ export function CartonCheckHeaderActions({
             label={A.downloadSheet}
             onError={setPdfError}
             download
-          />
-        );
-      case "backToOrder":
-        return (
-          <ActionTrigger
-            icon={ArrowLeft}
-            label={A.backToOrder(session.orderNumber ?? "")}
-            href={ADMIN_ROUTES.orders.detail(session.orderId)}
+            disabled={gone}
+            title={goneTitle}
           />
         );
       case "openShipment":
@@ -278,6 +279,24 @@ export function CartonCheckHeaderActions({
   return (
     <div className="flex flex-col items-end gap-1.5 print:hidden">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {/* "← Về đơn" là nút thường riêng; nút chia chỉ chứa việc in / xem / tải PDF (anh chốt 05/12/2026) */}
+        {model.backToOrder && (
+          <Button variant="outline" size="sm" asChild className={SIDE_BUTTON}>
+            <Link href={ADMIN_ROUTES.orders.detail(session.orderId)}>
+              <ArrowLeft className="size-3.5" aria-hidden />
+              {A.backToOrder(session.orderNumber ?? "")}
+            </Link>
+          </Button>
+        )}
+        {/* Việc kế tiếp sau "Đã kiểm thùng": lập kế hoạch xếp xe cho lô giao vừa tạo (cùng đường dẫn với hộp kết quả) */}
+        {model.planLoad && shipment && session.warehouseId && (
+          <Button size="sm" asChild className={SIDE_BUTTON}>
+            <Link href={ADMIN_ROUTES.loadPlans.createFor(session.warehouseId, shipment.shipmentId)}>
+              <ArrowRight className="size-3.5" aria-hidden />
+              {A.planLoad}
+            </Link>
+          </Button>
+        )}
         {hasButtons && (
           <SplitActions
             primary={model.primary ? render(model.primary) : undefined}

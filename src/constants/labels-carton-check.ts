@@ -8,6 +8,14 @@
 import { ORDER_HOLD_REASON_LABELS, type ORDER_HOLD_REASONS } from "./labels-order";
 import { CARTON_CHECK_LIMITS } from "./numbers";
 
+/**
+ * Tên gọi bộ nhãn vận chuyển của phiên kiểm thùng trên các nút (anh chốt 05/12/2026: "In / Xem / Tải mã vận đơn"). Đổi tên
+ * chỉ cần sửa dòng này. Lưu ý: trang chuyến cũng có "Mã vận đơn" (số vận đơn của chuyến, docs 09 BR-23) — hai thứ khác nhau.
+ */
+const LABEL_SET_NOUN = "mã vận đơn";
+/** Cùng tên, viết hoa chữ đầu (đầu câu). */
+const LABEL_SET_NOUN_CAP = LABEL_SET_NOUN.charAt(0).toUpperCase() + LABEL_SET_NOUN.slice(1);
+
 export const CARTON_CHECK_UI_LABELS = {
   /** Mục menu bên trái. */
   navTitle: "Kiểm thùng",
@@ -74,28 +82,28 @@ export const CARTON_CHECK_UI_LABELS = {
     /** SPEC 04/12 §6.1: thay "Hoàn tất kiểm thùng". */
     complete: "Đã kiểm thùng",
     /**
-     * Nút góc phải trên cùng (anh chốt 05/12/2026): Tạo mẫu in → In mẫu in (bao nhiêu lần cũng được, tới khi bàn giao) →
-     * Đã kiểm thùng. Mỗi lần là MỘT file PDF gồm nhãn 100 × 150 mm từng thùng + bảng "In toàn bộ"; BE ghi người in, lúc in.
+     * Bộ nhãn vận chuyển của phiên (nhãn 100 × 150 mm + bảng "In toàn bộ", một PDF) — tên gọi ở `LABEL_SET_NOUN`.
      */
-    createSet: "Tạo mẫu in",
-    printSet: "In mẫu in",
-    /** Mẫu đã cũ (thùng thêm / bị loại / nhãn in lại sau lúc tạo): tạo lại rồi mới "Đã kiểm thùng". */
-    recreateSet: "Tạo lại mẫu in",
-    /** Mục trong ▾ "Tạo lại mẫu in" khi mẫu chưa cũ: tắt kèm lý do. */
-    recreateSetIdle: "Chỉ mở khi mẫu in đã cũ",
-    /** Sau "Đã kiểm thùng": in lại đúng phiên bản nhãn hiện tại, tới khi lô giao được bàn giao. */
-    reprintSet: "In mẫu in (in lại)",
+    createSet: `Tạo ${LABEL_SET_NOUN}`,
+    printSet: `In ${LABEL_SET_NOUN}`,
+    viewSet: `Xem ${LABEL_SET_NOUN}`,
+    /** Đã cũ (thùng thêm / bị loại / nhãn in lại sau lần in gần nhất): tạo lại rồi mới "Đã kiểm thùng". */
+    recreateSet: `Tạo lại ${LABEL_SET_NOUN}`,
+    /** Mục trong ▾ "Tạo lại mã vận đơn" khi chưa cũ: tắt kèm lý do. */
+    recreateSetIdle: `Chỉ mở khi ${LABEL_SET_NOUN} đã cũ`,
     /** Chữ (tên truy cập) của nút ▾ dính liền nút chính ở góc phải trên. */
     printMore: "Thao tác khác",
     /** "In toàn bộ" trong ▾ của góc phải trên (bảng LPN ↔ mã nhãn). */
     printSheet: "In toàn bộ (bảng LPN ↔ mã nhãn)",
     printHistory: (count: number) => `Lịch sử in (${count} lần)`,
     /** Tải về máy (PDF mở ở tab mới khi bấm In; tải về nằm trong ▾ — anh chốt 05/12/2026). */
-    downloadSet: "Tải PDF mẫu in",
+    downloadSet: `Tải ${LABEL_SET_NOUN}`,
     downloadSheet: "Tải PDF In toàn bộ",
     planLoad: "Lập kế hoạch xếp xe",
     backToOrder: (orderNumber: string) => `Về đơn ${orderNumber}`,
     openShipment: (code: string) => `Mở lô giao ${code}`,
+    /** Gợi ý khi di chuột lên nút in / xem / tải đã tắt vì mọi thùng đã bàn giao (anh chốt 05/12/2026). */
+    handedOverTooltip: "Đơn đã giao cho khách",
     /** Chip sau khi kiểm xong, cạnh nút chính. */
     doneChip: (time: string) => `Đã kiểm thùng ${time}`,
     print: "In nhãn",
@@ -247,11 +255,11 @@ export const CARTON_CHECK_UI_LABELS = {
     createdLine: (time: string, name: string | null | undefined, count: number) =>
       [`Tạo lúc ${time}`, name, `đã in ${count} lần`].filter(Boolean).join(" · "),
     /** "Đã kiểm thùng" tắt vì chưa tạo / mẫu cũ. */
-    completeAfterCreate: '"Đã kiểm thùng" mở sau khi tạo mẫu in',
-    completeAfterRecreate: 'Mẫu in đã cũ — "Đã kiểm thùng" mở sau khi tạo lại mẫu in',
+    completeAfterCreate: `"Đã kiểm thùng" mở sau khi tạo ${LABEL_SET_NOUN}`,
+    completeAfterRecreate: `${LABEL_SET_NOUN_CAP} đã cũ — "Đã kiểm thùng" mở sau khi tạo lại ${LABEL_SET_NOUN}`,
     history: {
-      title: "Lịch sử in mẫu in",
-      description: "Mỗi lần in mẫu in (tạo, in lại) đều được ghi: ai in, lúc nào, bao nhiêu nhãn.",
+      title: `Lịch sử in ${LABEL_SET_NOUN}`,
+      description: `Mỗi lần in, xem hay tải ${LABEL_SET_NOUN} đều được ghi: ai, lúc nào, bao nhiêu nhãn.`,
       when: "Lúc in",
       who: "Người in",
       count: "Số nhãn",
@@ -429,8 +437,9 @@ export const CARTON_CHECK_ERROR_MESSAGES = {
   // BE-1 (04/12/2026): "Đã kiểm thùng" cần bộ mẫu in đã in một lần; thùng còn chờ in nhãn (lần đầu, in lại, nhãn kiểu cũ)
   PACK_PRINT_SET_NOT_PRINTED: "Chưa in bộ mẫu in.",
   // Anh chốt 05/12/2026: thùng thêm / bị loại / nhãn in lại sau lúc tạo mẫu in → tạo lại mẫu in rồi mới "Đã kiểm thùng"
-  PACK_PRINT_SET_STALE: "Mẫu in đã cũ (có thùng thêm, bị loại hoặc nhãn in lại). Tạo lại mẫu in.",
-  LABEL_NOT_PRINTED: "Thùng chưa có nhãn. Bấm In nhãn.",
+  PACK_PRINT_SET_STALE: `${LABEL_SET_NOUN_CAP} đã cũ (có thùng thêm, bị loại hoặc nhãn in lại). Tạo lại ${LABEL_SET_NOUN}.`,
+  // Không còn thùng nào có nhãn để in (câu cũ "Bấm In nhãn." gây hiểu nhầm khi thùng đã có nhãn)
+  LABEL_NOT_PRINTED: "Chưa có thùng nào có nhãn để in.",
   LABEL_REPRINT_NEEDED: "Còn thùng cần in lại nhãn.",
   OUT_OF_DATA_SCOPE: "Đơn này thuộc kho ngoài phạm vi bạn được thao tác.",
   ORDER_CANCELLED: "Đơn hàng đã huỷ nên phiên kiểm thùng đã đóng.",

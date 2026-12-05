@@ -185,7 +185,7 @@ describe("cartonCheckErrorMessage — in bộ mẫu in / Đã kiểm thùng (BE-
   it.each([
     ["PACK_PRINT_SET_NOT_PRINTED", "Chưa in bộ mẫu in."],
     ["LABEL_REPRINT_NEEDED", "Còn thùng cần in lại nhãn."],
-    ["LABEL_NOT_PRINTED", "Thùng chưa có nhãn. Bấm In nhãn."],
+    ["LABEL_NOT_PRINTED", "Chưa có thùng nào có nhãn để in."],
     ["PACK_STATE_CONFLICT", "Phiên kiểm thùng đã đổi, chưa làm được. Đã tải lại."],
   ])("%s → câu tiếng Việt ngắn, không lộ chữ Anh của BE", (code, text) => {
     const message = cartonCheckErrorMessage(apiError(409, code));
