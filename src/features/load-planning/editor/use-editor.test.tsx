@@ -70,3 +70,17 @@ describe("useEditor", () => {
     expect(result.current.ghosts.every((g) => g.orientation === "LWH")).toBe(true);
   });
 });
+
+describe("useEditor allToTray", () => {
+  it("sends every box of the current vehicle to the tray in one undo step", () => {
+    const { result } = renderHook(() => useEditor(editorState()));
+    const before = result.current.vehicle.boxes.length;
+    expect(before).toBeGreaterThan(1);
+    act(() => result.current.allToTray());
+    expect(result.current.vehicle.boxes).toHaveLength(0);
+    expect(result.current.state.tray.length).toBe(1 + before);
+    act(() => result.current.undo());
+    expect(result.current.vehicle.boxes).toHaveLength(before);
+    expect(result.current.state.tray).toHaveLength(1);
+  });
+});
