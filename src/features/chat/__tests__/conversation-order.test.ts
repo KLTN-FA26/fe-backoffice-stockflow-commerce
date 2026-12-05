@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import { conversation, customerText } from "../__fixtures__/chat";
-import { sortConversations } from "../conversation-order";
+import { moveToFront } from "../conversation-order";
 import { applyInboxMessage, updateInboxMessage } from "../inbox-message-cache";
 import { chatKeys } from "../keys";
 import { replaceInboxRow } from "../realtime-cache";
@@ -48,8 +48,7 @@ describe("conversation activity ordering", () => {
       unread: 1,
     });
     expect(groupByCustomer(expected, Date.now())[0]?.latest.id).toBe(incoming.conversationId);
-    // Fetch and live delivery agree; neither changes the input array or selection by id.
-    expect(sortConversations(expected)).toEqual(expected);
+    // Live delivery does not change the input array or selection by id.
     expect(rows[2]?.lastSeq).toBe(3);
   });
 
@@ -64,12 +63,38 @@ describe("conversation activity ordering", () => {
     if (oldRow) expect(replaceInboxRow({ items: sent }, oldRow)?.items).toEqual(sent);
   });
 
-  it("keeps priority rows and equal-time order stable", () => {
-    const tied = rows.map((row) => ({ ...row, lastMessageAt: incoming.sentAt }));
-    expect(sortConversations(tied)).toEqual(tied);
-    expect(
-      sortConversations([...rows, { ...rows[0], id: "priority", priority: true }])[0]?.id,
-    ).toBe("priority");
+  it("never re-sorts a page: the BE order (changed last first) stands, priority flag or not", () => {
+    // A row whose last message is older sits first because the BE changed it last.
+    const beOrder = [
+      { ...rows[2], id: "changed-last" },
+      { ...rows[0], id: "priority", priority: true },
+      { ...rows[1], id: "newest-message" },
+    ] as typeof rows;
+    const client = new QueryClient();
+    const pageKey = chatKeys.inbox({ scope: "mine" });
+    client.setQueryData(pageKey, { items: beOrder });
+    const other = chatMessageSchema.parse({ ...incoming, conversationId: "unknown-conversation" });
+    updateInboxMessage(client, other);
+    expect((client.getQueryData(pageKey) as { items: typeof rows }).items.map((r) => r.id)).toEqual(
+      ["changed-last", "priority", "newest-message"],
+    );
+    const replaced = replaceInboxRow({ items: beOrder }, { ...(beOrder[2] as (typeof rows)[0]) });
+    expect(replaced?.items.map((r) => r.id)).toEqual([
+      "changed-last",
+      "priority",
+      "newest-message",
+    ]);
+  });
+
+  it("moveToFront keeps the others in place, and an unknown or first id changes nothing", () => {
+    const ids = (list: { id: string }[]) => list.map((r) => r.id);
+    expect(ids(moveToFront(rows, "conversation-1"))).toEqual([
+      "conversation-1",
+      "conversation-3",
+      "conversation-2",
+    ]);
+    expect(ids(moveToFront(rows, "conversation-3"))).toEqual(ids(rows));
+    expect(ids(moveToFront(rows, "nope"))).toEqual(ids(rows));
   });
 
   it("refetches when the conversation is missing from a cached list", () => {

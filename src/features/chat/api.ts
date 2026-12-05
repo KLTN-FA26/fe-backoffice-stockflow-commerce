@@ -4,10 +4,10 @@
  */
 
 import { CHAT_CONVERSATION_STATUSES } from "@/constants";
+import { CHAT_DEFAULT_SORT } from "@/constants/labels-chat-workspace";
 import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { api } from "@/lib/api/client";
 
-import { sortConversations } from "./conversation-order";
 import {
   chatConversationPageSchema,
   chatConversationSchema,
@@ -40,7 +40,7 @@ export interface InboxParams {
    * "Của tôi" / "Chưa nhận" (every condition given must hold, BE `InboxFilter`).
    */
   overdue?: boolean;
-  /** D12.1 order; absent = latest activity (`RECENT`, owner 2026-12-05). */
+  /** D12.1 order; absent = {@link CHAT_DEFAULT_SORT}, the one default of every tab. */
   sort?: ChatSort;
   /** D12.1 `waitingOn` (multi). */
   waitingOn?: ChatWaitingOn[];
@@ -74,11 +74,11 @@ export async function listConversations(params: InboxParams, signal?: AbortSigna
   if (params.unread) query.set("unread", "true");
   if (params.awaitingReply) query.set("awaitingReply", "true");
   if (params.customerId) query.set("customerId", params.customerId);
-  query.set("sort", params.sort ?? "RECENT");
+  query.set("sort", params.sort ?? CHAT_DEFAULT_SORT);
   if (params.snoozed && !query.has("snoozed")) query.set("snoozed", params.snoozed);
   const { data } = await api.get<unknown>(CONVERSATIONS, { params: query, signal });
   const page = chatConversationPageSchema.parse(data);
-  return { ...page, items: sortConversations(page.items) };
+  return page;
 }
 
 /**
@@ -103,7 +103,7 @@ export async function listCustomerConversations(customerId: string, signal?: Abo
       signal,
     );
     items.push(...result.items);
-    if (!result.hasNext || result.items.length === 0) return sortConversations(items);
+    if (!result.hasNext || result.items.length === 0) return items;
   }
 }
 
