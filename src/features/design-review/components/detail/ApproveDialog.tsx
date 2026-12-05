@@ -33,7 +33,7 @@ export function ApproveDialog({
   onConfirm,
 }: {
   designId: string;
-  /** File in (`PRINT_READY`) đang chờ duyệt: hộp Duyệt chạy kiểm tra nó khi mở (BO-UX-8). */
+  /** File mô tả thiết kế (`PRINT_READY`) đang chờ duyệt: hộp Duyệt chạy kiểm tra nó khi mở (BO-UX-8). */
   printFileId: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;

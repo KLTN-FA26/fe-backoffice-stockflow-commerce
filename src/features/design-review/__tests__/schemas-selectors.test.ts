@@ -84,7 +84,7 @@ describe("selectors", () => {
     ]);
   });
 
-  it("currentSubmission bỏ phiếu sản xuất khỏi bộ khách gửi", () => {
+  it("currentSubmission bỏ hướng dẫn sản xuất khỏi bộ khách gửi", () => {
     const artifacts = designArtifactListSchema.parse([
       {
         ...ARTIFACTS[1],
