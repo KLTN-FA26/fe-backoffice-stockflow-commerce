@@ -127,6 +127,7 @@ export function AttachedFilesCard({
           currentId={viewingId}
           onChange={setViewingId}
           onDownload={(chosen) => void download(chosen)}
+          downloadFailed={openError}
         />
         {openError && (
           <Alert tone="danger">

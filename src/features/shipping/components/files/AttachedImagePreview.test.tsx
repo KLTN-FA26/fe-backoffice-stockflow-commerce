@@ -136,6 +136,33 @@ describe("xem ảnh lớn", () => {
   });
 });
 
+describe("tải xuống lỗi từ hộp xem", () => {
+  it("hiện câu tiếng Việt ngay trong hộp (role=alert), không đóng hộp", async () => {
+    const user = userEvent.setup();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    // Link ảnh xem được (ô nhỏ), riêng lần hỏi link tải thì lỗi: đếm số lần gọi
+    let calls = 0;
+    mockShippingApi(ACTORS.warehouseStaff, {
+      get: {
+        [BASE]: () => [A],
+        [`${BASE}/${ID.a}/download-url`]: () => {
+          calls += 1;
+          if (calls > 1) throw new Error("boom");
+          return { url: urlOf(ID.a), expiresAt: FAR_FUTURE };
+        },
+      },
+    });
+    renderShippingScreen(<AttachedFilesCard kind="pod" ownerId={SHIPMENT} canUpload={false} />);
+    await user.click(await screen.findByRole("button", { name: L.common.viewImage(A.fileName) }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("img", { name: A.fileName });
+    await user.click(within(dialog).getByRole("button", { name: L.common.download }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(L.common.error.openFailed);
+    expect(click).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
 describe("xem trước ảnh khi chọn file", () => {
   const create = vi.fn((file: File) => `blob:${file.name}`);
   const revoke = vi.fn();

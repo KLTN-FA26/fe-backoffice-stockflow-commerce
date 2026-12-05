@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { SHIPPING_FILE_LABELS } from "@/constants/shipping-files";
+import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,6 +30,7 @@ export function AttachedImageViewer({
   currentId,
   onChange,
   onDownload,
+  downloadFailed = false,
 }: {
   target: AttachedFilesTarget;
   ownerId: string;
@@ -36,6 +38,8 @@ export function AttachedImageViewer({
   currentId: string | null;
   onChange: (fileId: string | null) => void;
   onDownload: (file: AttachedFile) => void;
+  /** Lần tải xuống vừa rồi lỗi: hiện câu báo ngay trong hộp (thẻ phía sau bị lớp phủ che). */
+  downloadFailed?: boolean;
 }) {
   const C = SHIPPING_FILE_LABELS.common;
   const index = images.findIndex((image) => image.fileId === currentId);
@@ -86,6 +90,11 @@ export function AttachedImageViewer({
                 broken && <p className="text-ink-tertiary p-6 text-sm">{C.viewer.unavailable}</p>
               )}
             </div>
+            {downloadFailed && (
+              <Alert tone="danger">
+                <span role="alert">{C.error.openFailed}</span>
+              </Alert>
+            )}
             <div className="flex items-center justify-between gap-2">
               <div className="flex gap-2">
                 <Button
