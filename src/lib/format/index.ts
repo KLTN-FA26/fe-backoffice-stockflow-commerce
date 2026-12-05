@@ -2,6 +2,7 @@ export {
   currencyFractionDigits,
   fitsCurrencyScale,
   formatCompact,
+  formatCompactPair,
   formatDecimalMoney,
   formatMillions,
   formatMoney,

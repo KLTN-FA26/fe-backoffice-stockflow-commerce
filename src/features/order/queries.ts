@@ -27,6 +27,7 @@ import {
   type ListCancellationRequestParams,
 } from "./cancellation-request-api";
 import {
+  getLiveCreditOverdue,
   listContractCreditReviews,
   type ListContractCreditReviewParams,
 } from "./contract-credit-review-api";
@@ -56,6 +57,9 @@ export const orderKeys = {
   /** Hợp đồng chờ Kế toán duyệt tín dụng trước khi gửi (15 BR-11) — dưới `orders`: mọi mutation hợp đồng làm mới. */
   contractCreditReviews: (params?: ListContractCreditReviewParams) =>
     [...baseOrderKeys.all, "contract-credit-reviews", params] as const,
+  /** Quá hạn HÔM NAY của khách (báo cáo công nợ), cạnh số lúc gửi duyệt trên hàng chờ duyệt tín dụng (K3). */
+  liveCreditOverdue: (customerId: string) =>
+    [...baseOrderKeys.all, "live-credit-overdue", customerId] as const,
   /** Lịch giao của đơn (đợt giao) — dưới root `orders`: release xong (invalidate `orderKeys.all`) tự tải lại. */
   deliverySchedule: (id: string) => [...baseOrderKeys.all, "delivery-schedule", id] as const,
   /** Các đợt thanh toán của đơn (khối Thanh toán) — dưới `orders` nên mọi mutation đơn làm mới. */
@@ -96,6 +100,16 @@ export const useContractCreditReviews = createListQuery<
   ContractCreditReview,
   ListContractCreditReviewParams
 >({ ...orderKeys, list: orderKeys.contractCreditReviews }, listContractCreditReviews);
+
+/** Quá hạn tính hôm nay của một khách; chỉ gọi khi người xem đọc được báo cáo công nợ. */
+export function useLiveCreditOverdue(customerId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: orderKeys.liveCreditOverdue(customerId),
+    queryFn: ({ signal }) => getLiveCreditOverdue(customerId, signal),
+    enabled,
+    ...QUERY_TIMES.list,
+  });
+}
 
 export const useCreditHolds = createListQuery<CreditHold, ListCreditHoldParams>(
   { ...orderKeys, list: orderKeys.creditHolds },

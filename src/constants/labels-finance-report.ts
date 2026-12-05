@@ -22,6 +22,8 @@ const SET_LABELS: Record<FinanceInstallmentSet, string> = {
   OVERDUE_31_60: "Quá hạn 31–60 ngày",
   OVERDUE_61_90: "Quá hạn 61–90 ngày",
   OVERDUE_OVER_90: "Quá hạn trên 90 ngày",
+  DUE_30: "Dự kiến thu 30 ngày",
+  DUE_OR_OVERDUE: "Đến hạn và quá hạn",
 };
 
 /** Năm nhóm tuổi nợ (khoá của `overview.aging`). */
@@ -67,6 +69,13 @@ export const FINANCE_REPORT_LABELS = {
     dueSoon: "Đến hạn 7 ngày tới",
     unmatched: "Đã nhận, chưa khớp đợt",
     received: "Đã thu trong kỳ",
+    /** Ba ô thêm (BE #646): dự kiến thu 30 ngày, phải đòi (x đến hạn, y quá hạn), số ngày thu tiền bình quân. */
+    dueNext30: "Dự kiến 30 ngày",
+    dueOrOverdue: "Cần đòi",
+    dueCount: (due: number, overdue: number) => `${due} đến hạn (${overdue} quá hạn)`,
+    dso: "DSO",
+    dsoDays: (days: number) => `${days.toLocaleString("vi-VN")} ngày`,
+    noDso: "—",
     urgentTitle: "Cần xử lý hôm nay",
     unmatchedKind: "Tiền về chưa gán đợt",
     overdueKind: "Đợt quá hạn",

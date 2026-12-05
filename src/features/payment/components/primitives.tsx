@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, REFUND_STATUS_LABELS } from "@/constants/labels-payment";
@@ -14,7 +15,12 @@ import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { installmentName, isFeeInstallment } from "../selectors";
+import {
+  blocksHandover,
+  handoverGrantedUnpaid,
+  installmentName,
+  isFeeInstallment,
+} from "../selectors";
 
 import { MONO } from "./copy";
 
@@ -29,6 +35,25 @@ import type {
 import type { Installment } from "../types";
 
 const EMPTY = PAYMENT_LABELS.empty;
+const GRANTED_CHIP =
+  "text-ink-primary ml-2 inline-flex items-center rounded-[var(--r-sm)] bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
+
+/**
+ * Cổng bàn giao của đợt (docs 15 BR-08, K5): "Đang chặn bàn giao" khi đợt trước giao còn nợ; đợt giao đã được Sale cho
+ * giao trước (`handoverGrantId`) thì chip "Giao trước · chưa thu" thay vào — tiền vẫn nợ, chỉ cổng đã mở.
+ */
+export function HandoverGateBadge({ installment }: { installment: Installment }) {
+  if (handoverGrantedUnpaid(installment))
+    return <span className={GRANTED_CHIP}>{PAYMENT_LABELS.installments.handoverGranted}</span>;
+  if (!blocksHandover(installment)) return null;
+  // BO-UX-1: chữ màu ink, tông cảnh báo ở icon
+  return (
+    <span className="text-ink-primary ml-2 inline-flex items-center gap-1 text-xs">
+      <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
+      {PAYMENT_LABELS.installments.handoverBlocked}
+    </span>
+  );
+}
 
 /** Nhãn "Tự động" cho phiếu thu hệ thống lập từ chuyển khoản SePay (`isAutomaticReceipt`). */
 export function AutomaticReceiptBadge() {
@@ -51,8 +76,17 @@ export function DateCell({ iso }: { iso: string | null | undefined }) {
   return <span className="text-ink-secondary tabular-nums">{iso ? formatDate(iso) : EMPTY}</span>;
 }
 
-export function InstallmentStatusDot({ status }: { status: InstallmentDisplayStatus }) {
-  return <StatusDot domain="payment" status={INSTALLMENT_DISPLAY_STATUS_BY_API[status]} />;
+/** `label`: a sharper reading of the same status (e.g. "Chờ thu · hạn 18/01" for a DUE installment due later). */
+export function InstallmentStatusDot({
+  status,
+  label,
+}: {
+  status: InstallmentDisplayStatus;
+  label?: string;
+}) {
+  return (
+    <StatusDot domain="payment" status={INSTALLMENT_DISPLAY_STATUS_BY_API[status]} label={label} />
+  );
 }
 
 export function ReceiptStatusDot({ status }: { status: ReceiptReadStatus }) {

@@ -94,6 +94,11 @@ export const PAYMENT_LABELS = {
     orderNotFoundDescription:
       "Đơn không tồn tại hoặc chưa thuộc hợp đồng đã ký nên chưa sinh đợt thanh toán.",
     noDueDate: "Chưa có hạn",
+    /** Đợt trả trước khi giao: không có hạn theo ngày, tới hạn khi đợt giao sắp bàn giao (accounting plan 1.2). */
+    beforeBatch: (seq: number) => `Trước giao đợt ${seq}`,
+    beforeDelivery: "Trước giao",
+    /** Đợt đã tới mốc (DUE) mà hạn trả còn ở phía trước: chưa phải "Đến hạn" (accounting plan 1.2). */
+    waitingDue: (date: string) => `Chờ thu · hạn ${date}`,
     batchTied: (seq: number) => `Đợt giao ${seq}`,
     /** HOP-DONG-API-2 §C6 BS3 (E-BO8): đợt giao gắn kèm đã giao chưa, từ `deliveryBatchDeliveredAt`. */
     batchDelivered: (seq: number, date: string) => `Đợt giao ${seq}: đã giao ngày ${date}`,
@@ -105,6 +110,8 @@ export const PAYMENT_LABELS = {
     deliveredNotCollectedPreset: "Đã giao, chưa thu",
     deliveredNotCollectedHint: "Các đợt trả sau khi giao mà khách còn nợ",
     handoverBlocked: "Đang chặn bàn giao",
+    /** K5: đợt giao đã được Sale cho giao trước — tiền của đợt này vẫn nợ. */
+    handoverGranted: "Giao trước · chưa thu",
     kpis: {
       label: "Đợt cần thu",
       dueToday: "Đến hạn hôm nay",
@@ -112,6 +119,27 @@ export const PAYMENT_LABELS = {
       overdue: "Quá hạn",
       unavailable: "Không tải được số liệu",
     },
+  },
+  /** K5: tab của Kế toán — các lần Sale cho một đợt giao bàn giao trước khi thu (`GET /handover-grants`). */
+  handoverGrants: {
+    tabInstallments: "Đợt thanh toán",
+    tab: "Cho giao trước",
+    order: "Đơn hàng",
+    batch: "Đợt giao",
+    reason: "Lý do",
+    by: "Người cho",
+    at: "Lúc cho",
+    state: "Hiệu lực",
+    live: "Còn hiệu lực",
+    revoked: (date: string) => `Đã huỷ ${date}`,
+    revokedBy: (name: string) => `bởi ${name}`,
+    batchWindow: (seq: number, from: string, to: string) => `Đợt ${seq} (${from}–${to})`,
+    batchSeq: (seq: number) => `Đợt ${seq}`,
+    caption: (shown: number, total: number) => `Hiển thị ${shown} / ${total} lần cho phép`,
+    me: "Bạn",
+    emptyTitle: "Chưa có lần cho giao trước",
+    loadError: "Không tải được danh sách",
+    retry: "Thử lại",
   },
   columns: {
     contract: "Hợp đồng",
@@ -414,6 +442,8 @@ export const RECEIVABLES_LABELS = {
   reconciliation: "Đối chiếu công nợ",
   taxCode: "MST",
   owed: "Còn phải thu",
+  /** BE `totalOwed` = còn phải thu + mọi đợt ký chưa trả (accounting plan 2.1, K3): tổng khách đang nợ. */
+  totalOwed: "Tổng nợ",
   overdue: "Quá hạn",
   /** BE `signingOverdue`: đợt thu khi ký đã quá hạn — không nằm trong "Còn phải thu" / "Quá hạn" (docs 15 §4.3). */
   signingOverdue: "Quá hạn đợt ký",
@@ -433,6 +463,12 @@ export const RECEIVABLES_LABELS = {
   noCreditLimit: "Chưa cấp",
   creditUsed: (percent: number) => `Đã dùng ${percent}%`,
   creditUsedTitle: "Dư nợ tính hạn mức (còn phải thu + phần sau giao của hàng chưa giao) / hạn mức",
+  /** "210 tr / 1,5 tỷ ₫": dư nợ tính hạn mức (BE `creditUsed`) trên hạn mức (accounting plan 2.2). */
+  creditUse: (used: string, limit: string) => `${used} / ${limit}`,
+  /** Chú thích 1–3 chữ ở header mỗi cột tiền (K3; luật chủ sở hữu: chữ phụ ngắn). */
+  owedHint: "Sau giao, phí",
+  totalOwedHint: "Cả đợt ký",
+  creditLimitHint: "Dư nợ / hạn mức",
   /** Chú thích ở header (bo-23): hai cột quá hạn đọc khác nhau. */
   overdueHint:
     "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Còn phải thu” và chia theo tuổi nợ 1–30 / 31–60 / 61–90 / > 90 ngày.",

@@ -916,7 +916,8 @@ export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
 
 /**
  * Màn tài chính (duyệt 05/12/2026: "Việc của bạn" của Kế toán, Tổng quan tài chính, Thanh toán theo hợp đồng, công nợ một
- * khách) — resource `reporting-finance` (BE `/reports/finance/**`): chỉ Kế toán và Quản trị hệ thống. READ đọc số liệu và
+ * khách) — resource `reporting-finance` (BE `/reports/finance/**`): Kế toán, Quản trị hệ thống và QLKD (V20270325000400,
+ * quyết định 05/12). READ đọc số liệu và
  * các danh sách drill-down; trang cần thêm VIEW_PAGE.
  */
 export const REPORTING_FINANCE_PERMISSIONS = {

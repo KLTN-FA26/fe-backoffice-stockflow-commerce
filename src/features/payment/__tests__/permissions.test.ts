@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
+import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 import { mockGrantsOf } from "@/lib/api/mock-user-grants";
 import { NAV_GROUPS, visibleNavGroups } from "@/components/backoffice/BackofficeShell";
 
@@ -15,9 +17,13 @@ const paymentCodes = (userId: string) =>
   [...mockGrantsOf(userId)].filter((code) => code.startsWith("payment-")).sort();
 
 describe("payment grants of the demo accounts match the BE seed (V20261108002400, V20261108003000)", () => {
-  it("accountant: view installments; record + void + export receipts; record + void refunds", () => {
+  it("accountant: view installments; record + void + export receipts; record + void refunds; bank transactions", () => {
     expect(paymentCodes("USER-ACC-01")).toEqual(
       [
+        // V20270103000100: giao dịch ngân hàng SePay — Kế toán đọc, gán, bỏ qua
+        "payment-bank-transactions:READ",
+        "payment-bank-transactions:UPDATE",
+        "payment-bank-transactions:VIEW_PAGE",
         "payment-installments:READ",
         "payment-installments:VIEW_PAGE",
         "payment-receipts:CREATE",
@@ -62,6 +68,8 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(visibleFor("USER-ACC-01")?.items.map((item) => item.href)).toEqual([
       PAYMENT_ROUTES.installments.list,
       PAYMENT_ROUTES.receipts.list,
+      // V20270103000100: giao dịch ngân hàng SePay (Kế toán)
+      BANK_TRANSACTION_ROUTES.list,
       // BO-UX-37: công nợ theo khách (`reporting-receivables`, seed V20261126000100)
       PAYMENT_ROUTES.receivables,
       // Đơn treo vì tín dụng — Kế toán duyệt (docs 15 §4.3 bước 10)
@@ -73,6 +81,9 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       EINVOICE_ROUTES.register,
       // Kế toán đọc cấu hình hoá đơn (seed V20261120000300: einvoice-settings READ)
       EINVOICE_ROUTES.settings,
+      // Màn tài chính (`reporting-finance`): Tổng quan tài chính, Thanh toán theo hợp đồng
+      ADMIN_ROUTES.reports.finance,
+      ADMIN_ROUTES.reports.contractPayments,
     ]);
   });
 
@@ -90,6 +101,18 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       EINVOICE_ROUTES.list,
     ]);
     expect(visibleFor("USER-WH-01")).toBeUndefined();
+  });
+
+  it("finance overview (`reporting-finance`): the accountant, the Sales Manager (V20270325000400) and the admin, never Sales staff", () => {
+    for (const id of ["USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]) {
+      for (const code of Object.values(REPORTING_FINANCE_PERMISSIONS))
+        expect(mockGrantsOf(id).has(code)).toBe(false);
+      // Sales keep their receivables screen
+      expect(visibleFor(id)?.items.map((item) => item.href)).toContain(PAYMENT_ROUTES.receivables);
+    }
+    for (const id of ["USER-ACC-01", "USER-SM-01", "USER-ADMIN-01"])
+      for (const code of Object.values(REPORTING_FINANCE_PERMISSIONS))
+        expect(mockGrantsOf(id).has(code)).toBe(true);
   });
 
   it("the receivables page is gated by the BE report's own resource, not by the installments'", () => {

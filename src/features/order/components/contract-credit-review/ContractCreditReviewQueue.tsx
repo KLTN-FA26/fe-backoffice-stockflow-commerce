@@ -6,10 +6,12 @@ import { parseAsInteger, useQueryState } from "nuqs";
 import { useState } from "react";
 
 import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, PAGE_SIZE } from "@/constants";
+import { CREDIT_REVIEW_OVERDUE_LABELS } from "@/constants/labels-order";
 import { formatMoney } from "@/lib/format/money";
 import { formatDateTime } from "@/lib/format/date";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
 import { useContractCreditReviews } from "../../queries";
@@ -18,6 +20,7 @@ import { OrderLoadError } from "../OrderLoadError";
 import { OrderTableSkeleton } from "../OrderSkeletons";
 
 import { ContractCreditDecision } from "./ContractCreditDecision";
+import { CreditOverdueComparison } from "./CreditOverdueComparison";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ContractCreditReview } from "../../contract-credit-review-schemas";
@@ -70,6 +73,12 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
           {creditReviewReasonText(row, money)}
         </span>
       ),
+    },
+    {
+      key: "overdue",
+      header: CREDIT_REVIEW_OVERDUE_LABELS.column,
+      align: "right",
+      cell: (row) => <CreditOverdueComparison row={row} />,
     },
     {
       key: "afterDelivery",
@@ -140,7 +149,10 @@ export function ContractCreditReviewQueue({
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại hợp đồng chờ duyệt" />
           <DataTable
-            columns={columns(canOpenOrders, canDecide)}
+            columns={moneyTableColumns(columns(canOpenOrders, canDecide), {
+              contract: "code",
+              submittedAt: "date",
+            })}
             data={query.data.items}
             rowKey={(row) => row.reviewId}
             pageSize={size}

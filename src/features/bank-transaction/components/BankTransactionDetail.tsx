@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import {
   BANK_TRANSACTION_LABELS,
   BANK_TRANSACTION_PERMISSIONS,
@@ -25,6 +23,7 @@ import { allowedBankTransactionActions } from "../lifecycle";
 import { useBankTransaction } from "../queries";
 import { reviewReasonText } from "../selectors";
 
+import { BankEvidence } from "./BankEvidence";
 import { BankTransactionActions } from "./BankTransactionActions";
 import { MatchingInstallments } from "./MatchingInstallments";
 import { SepayRawJson } from "./SepayRawJson";
@@ -34,6 +33,7 @@ import { SuggestionSlotHost } from "./SuggestionSlotHost";
 import type { BankTransactionDetailProps } from "../suggestion-slot";
 
 const DASH = "—";
+const L = BANK_TRANSACTION_LABELS;
 
 function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDetailProps) {
   const canRead = useCan(BANK_TRANSACTION_PERMISSIONS.read);
@@ -56,6 +56,9 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
   if (!t) return <PageSkeleton variant="detail" />;
   const reason = reviewReasonText(t.reviewReason);
   const actions = allowedBankTransactionActions(t.status, can, t.direction);
+  // Tiền vào đã ghi: khách là khách của phiếu thu, nằm ở "Ghi vào"; chưa ghi: khách hệ thống đoán, nằm ở đây (K2). Tiền
+  // ra khớp hoàn tiền không có phiếu thu: kết quả nằm ở khối "Kết quả"
+  const applied = t.status === "APPLIED" && t.direction !== "OUT";
 
   return (
     <div className="surface-soft surface-compact space-y-5">
@@ -78,8 +81,9 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
           <p className="font-medium">{reason}</p>
         </Notice>
       )}
+      {/* K2: mọi dữ kiện của ngân hàng có nhãn — mã SePay không còn đứng trơ ở đầu trang */}
       <DetailPanel title="Giao dịch">
-        <FactGrid>
+        <FactGrid columns={applied ? 4 : 3}>
           <Fact label="Số tiền">{formatMoney(t.amount, t.currency)}</Fact>
           {t.balanceAfter != null && (
             <Fact label={BANK_TRANSACTION_LABELS.direction.balanceAfter}>
@@ -102,40 +106,34 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
           <Fact label="Mã thanh toán" mono>
             {t.paymentCode ?? DASH}
           </Fact>
-          <Fact label="Khách (gợi ý)">
-            {t.customerName ?? t.customerCode ?? DASH}
-            {t.customerName && t.customerCode && (
-              <span className={`${MONO} text-ink-tertiary block font-normal`}>
-                {t.customerCode}
-              </span>
-            )}
-          </Fact>
           <Fact label="Nhận lúc">{formatDateTime(t.receivedAt)}</Fact>
+          {!applied && (
+            <Fact label="Khách (gợi ý)">
+              {t.customerName ?? t.customerCode ?? DASH}
+              {t.customerName && t.customerCode && (
+                <span className={`${MONO} text-ink-tertiary block font-normal`}>
+                  {t.customerCode}
+                </span>
+              )}
+            </Fact>
+          )}
         </FactGrid>
         <p className={`${MONO} text-ink-primary mt-4 text-[0.8125rem] break-words`}>
           <span className="text-ink-tertiary font-sans">Nội dung: </span>
           {t.content ?? DASH}
         </p>
       </DetailPanel>
+      <BankEvidence transaction={t} />
       <SepayRawJson raw={t.raw} />
       {actions.includes("assign") && <MatchingInstallments transaction={t} />}
       {/* Kế hoạch v2 FE-4b: gợi ý khớp của trợ lý, cùng điều kiện; không truyền khe → không vẽ gì */}
       {actions.includes("assign") && suggestionSlot && (
         <SuggestionSlotHost transaction={t} slot={suggestionSlot} />
       )}
-      {(t.status === "APPLIED" || t.status === "IGNORED") && (
+      {/* Tiền vào đã ghi: người ghi, lúc ghi nằm ở "Ghi vào" (BankEvidence); tiền ra khớp hoàn tiền và giao dịch bỏ qua ở đây */}
+      {(t.status === "IGNORED" || (t.status === "APPLIED" && t.direction === "OUT")) && (
         <DetailPanel title="Kết quả">
           <FactGrid>
-            {t.receiptId && (
-              <Fact label="Phiếu thu">
-                <Link
-                  href={PAYMENT_ROUTES.receipts.detail(t.receiptId)}
-                  className={`${MONO} text-accent-text hover:underline`}
-                >
-                  {t.receiptReference ?? t.receiptId}
-                </Link>
-              </Fact>
-            )}
             {t.refundRecordId && (
               <Fact label={BANK_TRANSACTION_LABELS.direction.refund}>
                 <span className={`${MONO} block font-normal`}>{t.bankReference ?? DASH}</span>
@@ -150,7 +148,7 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
               </Fact>
             )}
             <Fact label="Người xử lý">
-              {t.automatic ? BANK_TRANSACTION_LABELS.automatic : (t.reviewedByName ?? DASH)}
+              {t.automatic ? L.automatic : (t.reviewedByName ?? DASH)}
             </Fact>
             <Fact label="Lúc">
               {t.reviewedAt || t.decidedAt

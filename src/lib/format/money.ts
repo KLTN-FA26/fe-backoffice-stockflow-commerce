@@ -87,6 +87,24 @@ export function formatCompact(amount: number, currency: string = "VND"): string 
   return formatMoney(amount, currency);
 }
 
+/**
+ * Two VND amounts in shorthand, "210 tr / 1,5 tỷ" (credit used / credit limit, accounting plan 2.2): the column is
+ * money already, so no sign. Under a million an amount stays whole ("850.000"); a currency other than VND keeps full
+ * precision and its sign on both sides.
+ */
+export function formatCompactPair(first: number, second: number, currency: string = "VND"): string {
+  if (currency !== "VND")
+    return `${formatMoney(first, currency)} / ${formatMoney(second, currency)}`;
+  const short = (amount: number) => {
+    if (Math.abs(amount) >= 1_000_000_000)
+      return `${(amount / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷ`;
+    if (Math.abs(amount) >= 1_000_000)
+      return `${(amount / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr`;
+    return amount.toLocaleString("vi-VN", { maximumFractionDigits: 0 });
+  };
+  return `${short(first)} / ${short(second)}`;
+}
+
 /** VND shorthand (backwards compat). */
 export function formatVND(amount: number): string {
   return formatMoney(amount, "VND");

@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { api } from "@/lib/api/client";
 import { storageClient } from "@/lib/api/direct-upload";
 import { ApiError } from "@/lib/api/error";
@@ -531,5 +532,208 @@ describe("Dời cửa sổ giao — lý do BE từ chối bằng tiếng Việt"
     const { dialog } = await submitRefusedWith("OPTIMISTIC_LOCK");
     expect(await within(dialog).findByText(/vừa được người khác cập nhật/)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("K5 — Cho giao trước (đợt bị chặn vì tiền trước giao)", () => {
+  const GRANTS_PATH = `/orders/${apiOrder.orderId}/handover-grants`;
+  const GRANT_PATH = `${SCHEDULE_PATH}/${BATCH_1}/handover-grants`;
+  const SALES_WITH_LOG = [...WF4_PERMISSION_SETS.sales, PAYMENT_INSTALLMENT_PERMISSIONS.read];
+  const unpaid = {
+    installmentId: "i-2",
+    seq: 2,
+    milestone: "BEFORE_DELIVERY",
+    deliveryBatchId: BATCH_1,
+    outstanding: 5_000_000,
+    dueDate: "2026-12-12",
+    status: "DUE",
+  };
+  const blocked = () =>
+    apiSchedule([
+      apiBatch({
+        payment: {
+          dueBeforeHandover: 5_000_000,
+          currency: "VND",
+          blocksHandover: true,
+          installments: [unpaid],
+          handoverGrantable: true,
+        },
+      }),
+    ]);
+  /** Tiền khi ký còn nợ: lần cho phép không mở được đợt (BE #646 `handoverGrantable` false). */
+  const signingUnpaid = {
+    installmentId: "i-1",
+    seq: 1,
+    milestone: "ON_SIGNING",
+    deliveryBatchId: null,
+    outstanding: 3_000_000,
+    dueDate: "2026-12-01",
+    status: "DUE",
+  };
+  const blockedBySigning = () =>
+    apiSchedule([
+      apiBatch({
+        payment: {
+          dueBeforeHandover: 8_000_000,
+          currency: "VND",
+          blocksHandover: true,
+          installments: [signingUnpaid, unpaid],
+          handoverGrantable: false,
+        },
+      }),
+    ]);
+  /** Đã cho mà tiền khi ký bị huỷ phiếu sau đó: vẫn chặn bằng tiền khi ký, lần cho phép còn hiệu lực. */
+  const grantedButSigningUnpaid = () =>
+    apiSchedule([
+      apiBatch({
+        payment: {
+          dueBeforeHandover: 3_000_000,
+          currency: "VND",
+          blocksHandover: true,
+          installments: [signingUnpaid, unpaid],
+          handoverGranted: true,
+          handoverGrantId: "g-1",
+          handoverGrantable: false,
+        },
+      }),
+    ]);
+  const granted = () =>
+    apiSchedule([
+      apiBatch({
+        payment: {
+          dueBeforeHandover: 0,
+          currency: "VND",
+          blocksHandover: false,
+          installments: [unpaid],
+          handoverGranted: true,
+          handoverGrantId: "g-1",
+          handoverGrantable: false,
+        },
+      }),
+    ]);
+  /** BE `HandoverGrantService.GrantView`. */
+  const grant = {
+    id: "g-1",
+    orderId: apiOrder.orderId,
+    orderNumber: "SO-1",
+    batchId: BATCH_1,
+    batchSeq: 1,
+    batchWindowStart: "2026-12-10",
+    batchWindowEnd: "2026-12-14",
+    reason: "Khách quen, trả trong tuần",
+    grantedBy: "someone-else",
+    grantedByName: "Nguyễn Sale",
+    grantedAt: "2026-12-01T03:00:00Z",
+    revokedBy: null,
+    revokedByName: null,
+    revokedAt: null,
+    live: true,
+  };
+  const grantPage = (items: unknown[]) => ({
+    items,
+    page: 0,
+    size: 200,
+    totalElements: items.length,
+    totalPages: items.length ? 1 : 0,
+    hasNext: false,
+    hasPrevious: false,
+  });
+
+  async function renderWith(schedule: () => unknown, grants: unknown[] = []) {
+    await renderWf4Detail(SALES_WITH_LOG, {
+      [SCHEDULE_PATH]: schedule,
+      [GRANTS_PATH]: () => grantPage(grants),
+    });
+    return { user: userEvent.setup(), card: await panel() };
+  }
+
+  it("Sale thấy 'Cho giao trước' trên đợt bị chặn; lý do bắt buộc; gửi POST với lý do đã trim", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ data: { ...grant, grantedBy: "u-test" } });
+    const { user, card } = await renderWith(blocked);
+    await user.click(within(card).getByRole("button", { name: /Cho giao trước/ }));
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", { name: /Cho giao trước/ });
+    await user.click(submit);
+    expect(await within(dialog).findByText("Nhập lý do")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+    await user.type(within(dialog).getByLabelText(/Lý do/), "  Khách quen  ");
+    await user.click(submit);
+    await waitFor(() => expect(post).toHaveBeenCalledWith(GRANT_PATH, { reason: "Khách quen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("đợt đã được cho: chip 'Giao trước · chưa thu', đợt thanh toán vẫn hiện chưa thu, có 'Huỷ cho phép', không còn nút cho", async () => {
+    const { card } = await renderWith(granted, [grant]);
+    expect(await within(card).findByText("Giao trước · chưa thu")).toBeInTheDocument();
+    expect(within(card).getByText(/Cho giao trước, chưa thu/)).toBeInTheDocument();
+    expect(within(card).getByText(/còn nợ 5\.000\.000/)).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: /Huỷ cho phép/ })).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: /^Cho giao trước$/ }),
+    ).not.toBeInTheDocument();
+    expect(within(card).queryByText(/someone-else/)).not.toBeInTheDocument();
+  });
+
+  it("còn tiền khi ký (handoverGrantable false): không có nút 'Cho giao trước', vẫn chặn bằng số BE tính", async () => {
+    const { card } = await renderWith(blockedBySigning);
+    expect(
+      await within(card).findByText(/Đang chặn bàn giao: còn 8\.000\.000/),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: /Cho giao trước/ })).not.toBeInTheDocument();
+  });
+
+  it("đã cho mà tiền khi ký còn nợ: chip vẫn hiện, đợt vẫn chặn bằng tiền khi ký, không có nút cho lần nữa", async () => {
+    const { card } = await renderWith(grantedButSigningUnpaid, [grant]);
+    expect(await within(card).findByText("Giao trước · chưa thu")).toBeInTheDocument();
+    expect(within(card).getByText(/Đang chặn bàn giao: còn 3\.000\.000/)).toBeInTheDocument();
+    expect(within(card).queryByText(/Cho giao trước, chưa thu/)).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: /^Cho giao trước$/ }),
+    ).not.toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: /Huỷ cho phép/ })).toBeInTheDocument();
+  });
+
+  it("rê chip: tên người cho do BE gửi, không phải id", async () => {
+    const { user, card } = await renderWith(granted, [grant]);
+    await user.hover(await within(card).findByText("Giao trước · chưa thu"));
+    expect((await screen.findAllByText(/Nguyễn Sale/)).length).toBeGreaterThan(0);
+  });
+
+  it("không đọc được nhật ký cho phép: vẫn thấy chip theo handoverGranted của đợt, không gọi nhật ký", async () => {
+    const spy = await renderWf4Detail(WF4_PERMISSION_SETS.sales, { [SCHEDULE_PATH]: granted });
+    const card = await panel();
+    expect(await within(card).findByText("Giao trước · chưa thu")).toBeInTheDocument();
+    expect(callsTo(spy, GRANTS_PATH)).toBe(0);
+  });
+
+  it("HANDOVER_GRANT_CONFLICT: giữ hộp thoại và hiện nguyên câu của BE", async () => {
+    vi.spyOn(api, "post").mockRejectedValue(
+      new ApiError(
+        409,
+        "HANDOVER_GRANT_CONFLICT",
+        "Đợt giao này đã được cho giao trước",
+        undefined,
+        "t-9",
+      ),
+    );
+    const { user, card } = await renderWith(blocked);
+    await user.click(within(card).getByRole("button", { name: /Cho giao trước/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/Lý do/), "Khách quen");
+    await user.click(within(dialog).getByRole("button", { name: /Cho giao trước/ }));
+    expect(
+      await within(dialog).findByText(/Đợt giao này đã được cho giao trước/),
+    ).toBeInTheDocument();
+  });
+
+  it("Huỷ cho phép: POST revocation của đúng đợt", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ data: { ...grant, revokedAt: "2026-12-02T00:00:00Z" } });
+    const { user, card } = await renderWith(granted, [grant]);
+    await user.click(await within(card).findByRole("button", { name: /Huỷ cho phép/ }));
+    await waitFor(() => expect(post.mock.calls[0]?.[0]).toBe(`${GRANT_PATH}/revocation`));
   });
 });
