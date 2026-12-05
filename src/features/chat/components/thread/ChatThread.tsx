@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 
 import { ADMIN_ROUTES, CHAT_PERMISSIONS } from "@/constants";
@@ -10,7 +9,7 @@ import { usePermissionChecker } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { Button } from "@/components/ui/button";
 
-import { chatErrorMessage, isConversationGone, useMarkRead } from "../../mutations";
+import { chatErrorMessage, isConversationGone } from "../../mutations";
 import { useConversation } from "../../queries";
 import { useConversationRealtime } from "../../realtime";
 
@@ -21,8 +20,9 @@ import type { ReactNode } from "react";
 import type { ChatConversationScreenProps } from "../../assistant-slot";
 
 /**
- * The thread pane + customer context of the workspace (§4.1): `/admin/chat/{id}`. Loads the conversation, marks it
- * read as messages arrive (the marker never goes back), listens on its socket topics, names the breadcrumb.
+ * The thread pane + customer context of the workspace (§4.1): `/admin/chat/{id}`. Loads the conversation, listens on
+ * its socket topics, names the breadcrumb. Marking it read is the thread view's (`ThreadView`): only it knows whether a
+ * deal filter hides messages.
  */
 export function ChatThread({ id, assistantSlot }: ChatConversationScreenProps) {
   const can = usePermissionChecker();
@@ -30,16 +30,10 @@ export function ChatThread({ id, assistantSlot }: ChatConversationScreenProps) {
   const conversation = useConversation(id, canRead);
   const gone = conversation.isError && isConversationGone(conversation.error);
   useConversationRealtime(id, conversation.isSuccess);
-  const { mutate: markRead } = useMarkRead();
-  const lastSeq = conversation.data?.lastSeq ?? 0;
-  const unread = conversation.data?.unread ?? 0;
   useBreadcrumbLabel(
     id,
     conversation.data?.customerName ?? conversation.data?.subject ?? undefined,
   );
-  useEffect(() => {
-    if (unread > 0 && can(CHAT_PERMISSIONS.update)) markRead({ id, seq: lastSeq });
-  }, [can, id, lastSeq, markRead, unread]);
 
   if (!canRead) return <Centered>{CHAT_THREAD_LABELS.readOnly}</Centered>;
   if (conversation.isPending) return <ThreadSkeleton />;

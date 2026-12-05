@@ -24,9 +24,12 @@ import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderAct
 
 import { WarehouseCreateDialog } from "./create/WarehouseCreateDialog";
 import { buildWarehouseColumns } from "./list/columns";
+import { WarehouseAddressDialog } from "./list/WarehouseAddressDialog";
 import { useWarehouseListState } from "./list/useWarehouseListState";
 import { WAREHOUSE_STATUS_OPTIONS, WarehouseFilters } from "./list/WarehouseFilters";
 import { WarehouseListBody } from "./list/WarehouseListBody";
+
+import type { Warehouse } from "@/features/warehouse-map/types";
 
 const L = UI_LABELS.warehouseMap;
 
@@ -38,6 +41,7 @@ function WarehouseListContent() {
   const actions = warehouseMapActions({ can: usePermissionChecker() });
   const s = useWarehouseListState(canRead);
   const [creating, setCreating] = useState(false);
+  const [settingAddress, setSettingAddress] = useState<Warehouse | null>(null);
 
   return (
     // Giao diện kiểu Vercel (`.surface-soft`): không title hiển thị — tên trang nằm ở breadcrumb topbar
@@ -61,6 +65,7 @@ function WarehouseListContent() {
           buildWarehouseColumns({
             canOpenMap,
             isAssigned: (prefix) => canEnterWarehouse(assigned, prefix),
+            onSetAddress: actions.setAddress ? setSettingAddress : undefined,
           }),
           {
             [C.ADDRESS]: (
@@ -88,13 +93,21 @@ function WarehouseListContent() {
         }
       />
       {creating && <WarehouseCreateDialog onClose={() => setCreating(false)} />}
+      {settingAddress && (
+        <WarehouseAddressDialog
+          key={`${settingAddress.id}-${settingAddress.version}`}
+          warehouse={settingAddress}
+          onClose={() => setSettingAddress(null)}
+        />
+      )}
     </div>
   );
 }
 
 /**
  * Danh mục kho (docs 06 §4.1 bước 1): prefix, tên, địa chỉ, khung bản đồ, trạng thái. Xem cần
- * `warehouse-warehouses:VIEW_PAGE` + `:READ`; nút "Tạo mới" trên breadcrumb (mở modal khai báo kho) cần `:CREATE`; mở bản đồ cần
+ * `warehouse-warehouses:VIEW_PAGE` + `:READ`; nút "Tạo mới" trên breadcrumb (mở modal khai báo kho) cần `:CREATE`; "Đặt
+ * địa chỉ" của kho chưa có toạ độ cần `:UPDATE` (gộp địa chỉ kho 05/12); mở bản đồ cần
  * `warehouse-locations:READ` (UI-only — Backend phải re-check `@RequiresPermission`).
  */
 export function WarehouseList() {

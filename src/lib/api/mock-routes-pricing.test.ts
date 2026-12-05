@@ -8,10 +8,7 @@ import {
   estimateDistance,
   getDistancePolicy,
   getDistanceVersions,
-  getOriginChanges,
-  getOrigins,
   saveDistancePolicy,
-  saveOrigin,
 } from "@/features/freight-settings/distance-api";
 import {
   createPlateFee,
@@ -25,8 +22,7 @@ import {
   updatePlateFee,
 } from "@/features/pricing-settings/api";
 import { checkLinePrices } from "@/features/quote/line-price-check-api";
-import { createWarehouse } from "@/features/warehouse-map/api";
-import { setWarehouseOrigin } from "@/features/warehouse-map/warehouse-origin";
+import { createWarehouse, setWarehouseAddress } from "@/features/warehouse-map/api";
 
 import { api } from "./client";
 import { ApiError } from "./error";
@@ -34,7 +30,7 @@ import { activateMockAdapter } from "./mock-adapter";
 import { deleteCustomerPrice, resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { pricingMock, resetPricingMock } from "./mock-pricing-store";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
-import { resetWarehouseMockStore } from "./mock-warehouse-store";
+import { getWarehouseStore, resetWarehouseMockStore } from "./mock-warehouse-store";
 import {
   deleteStandardPrice,
   DEMO_CUP_VARIANT,
@@ -157,11 +153,14 @@ describe("mock pricing contracts", () => {
       api.put(A.policy, { ...body, bands: [{ code: "A", toKm: 1, dropFee: 0, pricePerM3: 0 }] }),
     ).rejects.toBeInstanceOf(ApiError);
   });
-  it("origins GET/PUT optimistic locking and estimate statuses", async () => {
-    const origin = (await getOrigins())[0];
-    if (!origin) throw new Error("no warehouse");
+  it("warehouse address merge 05/12: km starts at the warehouse address; set once, then locked", async () => {
+    resetWarehouseMockStore();
+    const hcm = [...getWarehouseStore().warehouses.values()][0];
+    if (!hcm) throw new Error("no warehouse");
+    // Demo HCM has no point yet (BE seed).
+    expect(hcm.latitude).toBeNull();
     const body = {
-      warehouseId: origin.warehouseId,
+      warehouseId: hcm.id,
       latitude: null,
       longitude: null,
       geoSource: null,
@@ -170,22 +169,25 @@ describe("mock pricing contracts", () => {
     };
     expect((await estimateDistance(body)).distanceStatus).toBe("NO_ORIGIN");
     const point = {
-      version: null,
       address: "Điểm kho",
       latitude: 10.8,
       longitude: 106.7,
       geoSource: "GOONG" as const,
     };
-    const saved = await saveOrigin({ warehouseId: origin.warehouseId, body: point });
-    expect(saved.version).toBe(0);
-    // Goong contract 04/12: the point is set once — any later PUT is 409, even with the current version.
+    // A stale version is refused before anything is written.
     await refusal(
-      saveOrigin({ warehouseId: origin.warehouseId, body: point }),
-      "FREIGHT_ORIGIN_LOCKED",
+      setWarehouseAddress({ warehouseId: hcm.id, body: { ...point, version: hcm.version + 3 } }),
+      "OPTIMISTIC_LOCK",
     );
+    const saved = await setWarehouseAddress({
+      warehouseId: hcm.id,
+      body: { ...point, version: hcm.version },
+    });
+    expect(saved).toMatchObject({ address: "Điểm kho", latitude: 10.8, geoSource: "GOONG" });
+    // Set once: any later set is 409, even with the current version.
     await refusal(
-      saveOrigin({ warehouseId: origin.warehouseId, body: { ...point, version: 0 } }),
-      "FREIGHT_ORIGIN_LOCKED",
+      setWarehouseAddress({ warehouseId: hcm.id, body: { ...point, version: saved.version } }),
+      "WAREHOUSE_ADDRESS_LOCKED",
     );
     expect((await estimateDistance(body)).distanceStatus).toBe("NO_DESTINATION");
     const destination = { ...body, latitude: 10.9, longitude: 106.8, geoSource: "GOONG" as const };
@@ -202,63 +204,48 @@ describe("mock pricing contracts", () => {
       minimumApplied: false,
       fee: 200000,
     });
+    // The departure point endpoints are gone.
+    await expect(api.get("/freight-settings/origins")).rejects.toBeInstanceOf(ApiError);
   });
-  it("origin changes log: the first set is logged; a second set is locked and not logged", async () => {
-    expect(await getOriginChanges()).toEqual([]);
-    const origin = (await getOrigins())[0];
-    if (!origin) throw new Error("no warehouse");
-    const point = {
-      address: "Điểm A",
-      latitude: 10.8,
-      longitude: 106.7,
-      geoSource: "GOONG" as const,
+  it("warehouse address merge 05/12: a new warehouse needs its Goong point; a dragged pin is accepted", async () => {
+    resetWarehouseMockStore();
+    const base = {
+      prefix: "GM1",
+      name: "Kho Goong",
+      address: "1 Đường A, Phường B, Tỉnh C",
+      returnAddress: null,
+      mapUnit: "M" as const,
+      mapWidth: 10,
+      mapHeight: 10,
     };
-    const first = await saveOrigin({
-      warehouseId: origin.warehouseId,
-      body: { ...point, version: null },
-    });
+    await refusal(api.post("/warehouses", base), "WAREHOUSE_ADDRESS_POINT_REQUIRED");
+    await refusal(api.post("/warehouses", { ...base, latitude: 10.8 }), "VALIDATION_FAILED");
     await refusal(
-      saveOrigin({
-        warehouseId: origin.warehouseId,
-        body: { ...point, address: "Điểm B", latitude: 10.9, version: first.version },
-      }),
-      "FREIGHT_ORIGIN_LOCKED",
+      api.post("/warehouses", { ...base, latitude: 30, longitude: 106.7, geoSource: "GOONG" }),
+      "VALIDATION_FAILED",
     );
-    const changes = await getOriginChanges();
-    expect(changes).toHaveLength(1);
-    expect(changes[0]).toMatchObject({
-      warehouseId: origin.warehouseId,
-      addressBefore: null,
-      latitudeBefore: null,
-      addressAfter: "Điểm A",
+    const warehouse = await createWarehouse({
+      ...base,
+      latitude: 10.81,
+      longitude: 106.72,
+      geoSource: "PIN",
     });
-  });
-  it("Goong contract 04/12: a dragged pin (geoSource PIN) is accepted", async () => {
-    const origin = (await getOrigins())[0];
-    if (!origin) throw new Error("no warehouse");
-    const saved = await saveOrigin({
-      warehouseId: origin.warehouseId,
-      body: {
-        version: null,
-        address: "Ghim",
-        latitude: 10.81,
-        longitude: 106.72,
-        geoSource: "PIN",
-      },
-    });
-    expect(saved).toMatchObject({ geoSource: "PIN", latitude: 10.81, version: 0 });
-    const other = (await getOrigins())[1];
-    if (!other) throw new Error("no second warehouse");
-    // No origin yet + a non-null version → OPTIMISTIC_LOCK (BE contract).
+    expect(warehouse).toMatchObject({ prefix: "GM1", latitude: 10.81, geoSource: "PIN" });
     await refusal(
-      saveOrigin({
-        warehouseId: other.warehouseId,
-        body: { version: 2, address: "Ghim", latitude: 10.8, longitude: 106.7, geoSource: "PIN" },
+      setWarehouseAddress({
+        warehouseId: warehouse.id,
+        body: {
+          address: "Khác",
+          latitude: 10.8,
+          longitude: 106.7,
+          geoSource: "GOONG",
+          version: warehouse.version,
+        },
       }),
-      "OPTIMISTIC_LOCK",
+      "WAREHOUSE_ADDRESS_LOCKED",
     );
     const estimate = await estimateDistance({
-      warehouseId: origin.warehouseId,
+      warehouseId: warehouse.id,
       latitude: 10.9,
       longitude: 106.8,
       geoSource: "PIN",
@@ -266,28 +253,6 @@ describe("mock pricing contracts", () => {
       batches: [{ volumeM3: 1, cartons: null }],
     });
     expect(estimate.distanceStatus).toBe("UNAVAILABLE");
-  });
-  it("Goong contract 04/12: a new warehouse gets its point right after it is created", async () => {
-    resetWarehouseMockStore();
-    const warehouse = await createWarehouse({
-      prefix: "GM1",
-      name: "Kho Goong",
-      address: "1 Đường A, Phường B, Tỉnh C",
-      returnAddress: null,
-      mapUnit: "M",
-      mapWidth: 10,
-      mapHeight: 10,
-    });
-    expect((await getOrigins()).find((r) => r.warehouseId === warehouse.id)?.latitude).toBeNull();
-    await setWarehouseOrigin({
-      warehouseId: warehouse.id,
-      body: { version: null, address: "Ghim", latitude: 10.8, longitude: 106.7, geoSource: "PIN" },
-    });
-    expect((await getOrigins()).find((r) => r.warehouseId === warehouse.id)).toMatchObject({
-      warehouseCode: "GM1",
-      latitude: 10.8,
-      geoSource: "PIN",
-    });
   });
   it("manual band, per-batch minimum, rounding, cartons and extra km", async () => {
     const body = {

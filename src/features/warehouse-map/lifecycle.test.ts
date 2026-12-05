@@ -50,9 +50,10 @@ describe("LOCATION_STATUS_TRANSITIONS (docs 06 §5)", () => {
 });
 
 describe("action-gating theo quyền (3 vai trò)", () => {
-  it("Quản lý kho: tạo kho, vẽ bản đồ, xoá tường / cửa, đổi trạng thái", () => {
+  it("Quản lý kho: tạo kho, đặt địa chỉ, vẽ bản đồ, xoá tường / cửa, đổi trạng thái", () => {
     expect(warehouseMapActions(MANAGER)).toEqual({
       createWarehouse: true,
+      setAddress: true,
       editLayout: true,
       updateLayout: true,
       deleteBoundary: true,
@@ -63,6 +64,7 @@ describe("action-gating theo quyền (3 vai trò)", () => {
   it("NV kho: chỉ xem bản đồ — không nút mutating nào", () => {
     expect(warehouseMapActions(STAFF)).toEqual({
       createWarehouse: false,
+      setAddress: false,
       editLayout: false,
       updateLayout: false,
       deleteBoundary: false,

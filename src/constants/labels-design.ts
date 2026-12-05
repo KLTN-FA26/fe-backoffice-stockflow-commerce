@@ -86,7 +86,7 @@ export const DESIGN_QUOTE_REQUEST_STATUS_LABELS: Readonly<Record<string, string>
 /** Chữ trên màn duyệt thiết kế. */
 export const DESIGN_REVIEW_LABELS = {
   notFoundTitle: "Thiết kế không còn chờ duyệt",
-  notFoundDescription: "Thiết kế đã được duyệt, trả lại hoặc khách đã xoá.",
+  notFoundDescription: "Thiết kế đã bị trả lại cho khách hoặc khách đã xoá.",
   backToRounds: "Về danh sách vòng duyệt",
   backToRound: "Về vòng duyệt",
   colorDisclaimer: "Màu in thật có thể khác màn hình.",
@@ -153,6 +153,7 @@ export const DESIGN_ROUND_LABELS = {
   outcomeWaiting: "Đang chờ",
   outcomeGone: "Không còn dữ liệu",
   reviewAndDecide: "Xem & quyết định",
+  viewApproved: "Xem chi tiết",
   approveAll: "Duyệt tất cả",
   confirmTitle: "Duyệt tất cả thiết kế còn chờ?",
   running: "Đang duyệt {n} thiết kế… có thể mất vài phút, đừng đóng trang.",

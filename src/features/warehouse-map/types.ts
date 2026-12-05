@@ -29,6 +29,7 @@ export type LocationStatus = LayoutShelf["status"];
 export type LocationStockItem = z.infer<typeof locationStockDto>["items"][number];
 
 export type {
+  WarehouseAddressBody,
   WarehouseCreateBody,
   WarehouseCreateInput,
   ZoneCreateBody,

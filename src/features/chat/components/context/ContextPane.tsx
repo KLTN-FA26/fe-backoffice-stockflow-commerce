@@ -10,6 +10,7 @@ import { chatErrorMessage } from "../../mutations";
 import { useCustomerOverview } from "../../queries";
 import { customerInitials } from "../../selectors-workspace";
 import { ChatAvatar } from "../ChatAvatar";
+import { DealDossier } from "../deals/DealDossier";
 import { ProjectDossier } from "../projects/ProjectDossier";
 import { ContextDocumentsCard } from "./ContextDocumentsCard";
 import { OpenOrdersCard } from "./OpenOrdersCard";
@@ -29,7 +30,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * The customer beside the thread (§4.2 `ContextPane`, D13, the mockup's `.ctx`): profile (name, code / MST, contact,
- * phone · e-mail), open orders, receivables, documents of the conversation.
+ * phone · e-mail), open orders, receivables, documents of the conversation. Chat by deal (owner decision 2026-12-05): the
+ * dossier is grouped by deal (`DealDossier`, from the conversation's deals), for a project's conversation and a general
+ * one alike; a project's conversation keeps its project dossier (`ProjectDossier`) below the deals.
  */
 export function ContextPane({
   conversation,
@@ -84,6 +87,7 @@ export function ContextPane({
           <ReceivablesCard conversationId={conversation.id} overview={data} canSend={canSend} />
         </>
       ) : null}
+      <DealDossier projectId={conversation.project?.id} />
       {conversation.project && (
         <ProjectDossier projectId={conversation.project.id} customerId={conversation.customerId} />
       )}

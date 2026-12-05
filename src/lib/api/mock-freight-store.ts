@@ -1,6 +1,6 @@
 /**
- * Mock giá đặt xe, % dự phòng ước tính báo giá và công tắc ghép đơn (QUYET-DINH VC-11, VC-13, VC-14; HOP-DONG-API §3.2, §3.4; BE #569 bỏ ngân sách chuyến, duyệt
- * vượt ngân sách, % dự phòng / ngưỡng và báo cáo lãi lỗ) — chỉ dùng khi USE_MOCK=true. Giá đặt là giá đã thoả thuận chưa VAT
+ * Mock giá đặt xe và công tắc ghép đơn (QUYET-DINH VC-11, VC-13; HOP-DONG-API §3.2, §3.4; BE #569 bỏ ngân sách chuyến, duyệt
+ * vượt ngân sách, ngưỡng và báo cáo lãi lỗ; % dự phòng bỏ ngày 05/12) — chỉ dùng khi USE_MOCK=true. Giá đặt là giá đã thoả thuận chưa VAT
  * do kho nhập, lưu theo chuyến.
  */
 
@@ -9,22 +9,7 @@ export interface MockBookedPrice {
   bookedPriceAt: string;
 }
 
-export interface MockBudgetSetting {
-  contingencyPercent: number;
-  version: number;
-  updatedAt: string | null;
-  updatedByName: string | null;
-}
-
 export const freightMock = {
-  budget: {
-    // V20270203000100: 10 % (VC-4); BE #569 bỏ ngưỡng duyệt vượt ngân sách
-    contingencyPercent: 10,
-    version: 0,
-    updatedAt: null,
-    updatedByName: null,
-  } as MockBudgetSetting,
-  budgetChanges: [] as Record<string, unknown>[],
   consolidation: {
     // V20270203000110: mặc định tắt (VC-13)
     consolidationAllowed: false,

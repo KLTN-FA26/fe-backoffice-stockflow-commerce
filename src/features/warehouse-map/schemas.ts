@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import {
+  ADDRESS_GEO_SOURCES,
   AREA_TYPES,
   BIN_TYPES,
   BOUNDARY_TYPES,
@@ -38,6 +39,10 @@ export const warehouseDto = z.object({
   name: z.string(),
   address: z.string(),
   returnAddress: z.string().nullish(),
+  // Gộp địa chỉ kho 05/12: toạ độ của địa chỉ (Goong); vắng = kho chưa có toạ độ, đặt một lần
+  latitude: beDecimal.nullish(),
+  longitude: beDecimal.nullish(),
+  geoSource: z.enum(ADDRESS_GEO_SOURCES).nullish(),
   mapUnit: z.enum(MAP_UNITS),
   mapWidth: beDecimal,
   mapHeight: beDecimal,

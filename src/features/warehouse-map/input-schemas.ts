@@ -6,9 +6,15 @@
 
 import { z } from "zod";
 
-import { MAP_UNITS, UI_LABELS, WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
+import {
+  ADDRESS_GEO_SOURCE,
+  ADDRESS_GEO_SOURCES,
+  MAP_UNITS,
+  UI_LABELS,
+  WAREHOUSE_MAP_LIMITS as LIMITS,
+} from "@/constants";
 
-import { joinVnAddress } from "@/lib/references/vn-divisions";
+import { pointAddress, pointLatitude, pointLongitude } from "@/lib/validation/pricing";
 
 import { hasAtMostDecimals } from "./selectors";
 
@@ -54,34 +60,41 @@ const optionalText = (max: number) =>
     .max(max, V.tooLong(max))
     .transform((value) => (value === "" ? null : value));
 
+/* ── Địa chỉ kho (gộp địa chỉ kho 05/12) ──────────────────────────────── */
+
+/**
+ * Một địa chỉ mỗi kho: chữ + toạ độ chọn trên Goong (gợi ý `GOONG` hoặc ghim kéo `PIN`), đặt một lần rồi không đổi.
+ * BE `GeoPoint`: đủ cả ba hoặc thiếu (400 `WAREHOUSE_ADDRESS_POINT_REQUIRED`), trong khung Việt Nam (lat 6–24, lng
+ * 102–118). Chưa có điểm thì toạ độ là NaN → "Chọn từ gợi ý".
+ */
+export const warehouseAddressFields = {
+  address: pointAddress,
+  latitude: pointLatitude,
+  longitude: pointLongitude,
+  geoSource: z.enum(ADDRESS_GEO_SOURCES),
+};
+
+/** `POST /warehouses/{id}/address` — chỉ khi kho chưa có toạ độ; `version` của lần đọc gần nhất. */
+export const warehouseAddressSchema = z
+  .object({ ...warehouseAddressFields, version: z.number().int() })
+  .strict();
+
+export type WarehouseAddressBody = z.infer<typeof warehouseAddressSchema>;
+
 /* ── Khai báo kho (docs 06 §4.1 bước 1) ───────────────────────────────── */
 
-export const warehouseCreateSchema = z
-  .object({
-    // BR-10 / BR-13: prefix 1–10 ký tự A–Z0–9, duy nhất toàn hệ thống, không đổi sau khi tạo
-    prefix: locationPart(LIMITS.prefixMax, V.prefixFormat),
-    name: z.string().trim().min(1, V.required).max(LIMITS.nameMax, V.tooLong(LIMITS.nameMax)),
-    // Địa chỉ chọn theo đơn vị hành chính 2 cấp rồi ghép thành một dòng `address` như BE lưu
-    street: z.string().trim().min(1, V.required),
-    /** Mã tỉnh để tải phường / xã — chỉ dùng trong form, không gửi BE. */
-    provinceCode: z.string(),
-    provinceName: z.string().trim().min(1, V.provinceRequired),
-    wardName: z.string().trim().min(1, V.wardRequired),
-    returnAddress: optionalText(LIMITS.addressMax),
-    // BR-13: đơn vị bản đồ chỉ mét và không đổi
-    mapUnit: z.enum(MAP_UNITS),
-    mapWidth: measure({ positive: true }),
-    mapHeight: measure({ positive: true }),
-  })
-  .superRefine((value, ctx) => {
-    // RegisterWarehouseRequest.address @Size(max = 500) — tính trên chuỗi đã ghép
-    if (joinVnAddress(value.street, value.wardName, value.provinceName).length > LIMITS.addressMax)
-      ctx.addIssue({ code: "custom", message: V.tooLong(LIMITS.addressMax), path: ["street"] });
-  })
-  .transform(({ street, provinceCode: _code, provinceName, wardName, ...rest }) => ({
-    ...rest,
-    address: joinVnAddress(street, wardName, provinceName),
-  }));
+export const warehouseCreateSchema = z.object({
+  // BR-10 / BR-13: prefix 1–10 ký tự A–Z0–9, duy nhất toàn hệ thống, không đổi sau khi tạo
+  prefix: locationPart(LIMITS.prefixMax, V.prefixFormat),
+  name: z.string().trim().min(1, V.required).max(LIMITS.nameMax, V.tooLong(LIMITS.nameMax)),
+  // Gộp địa chỉ kho 05/12: bắt buộc chọn trên Goong, gửi chữ + toạ độ trong cùng `POST /warehouses`
+  ...warehouseAddressFields,
+  returnAddress: optionalText(LIMITS.addressMax),
+  // BR-13: đơn vị bản đồ chỉ mét và không đổi
+  mapUnit: z.enum(MAP_UNITS),
+  mapWidth: measure({ positive: true }),
+  mapHeight: measure({ positive: true }),
+});
 
 export type WarehouseCreateInput = z.input<typeof warehouseCreateSchema>;
 export type WarehouseCreateBody = z.output<typeof warehouseCreateSchema>;
@@ -89,10 +102,10 @@ export type WarehouseCreateBody = z.output<typeof warehouseCreateSchema>;
 export const EMPTY_WAREHOUSE_FORM: WarehouseCreateInput = {
   prefix: "",
   name: "",
-  street: "",
-  provinceCode: "",
-  provinceName: "",
-  wardName: "",
+  address: "",
+  latitude: Number.NaN,
+  longitude: Number.NaN,
+  geoSource: ADDRESS_GEO_SOURCE,
   returnAddress: "",
   mapUnit: "M",
   mapWidth: "",

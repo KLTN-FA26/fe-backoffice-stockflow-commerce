@@ -14,10 +14,6 @@ export const PRICING_API = {
   policy: "/freight-settings/distance-policy",
   versions: "/freight-settings/distance-policy/versions",
   estimate: "/freight-settings/distance-policy/estimate",
-  origins: "/freight-settings/origins",
-  origin: (id: string) => `/freight-settings/origins/${id}`,
-  /** Pricing round 2 item 9: the log of departure point changes, newest first, at most 200. */
-  originChanges: "/freight-settings/origins/changes",
 } as const;
 
 // PricingSettingRequests / FreightDistancePolicy domain (pricing plan 2026-12-03 §§1–3).
@@ -46,8 +42,6 @@ export const PRICING_KEYS = {
   threshold: "threshold",
   plateFees: "plate-fees",
   changes: "changes",
-  origins: "origins",
-  originChanges: "origin-changes",
   policy: "policy",
   versions: "versions",
   tab: "pricingTab",

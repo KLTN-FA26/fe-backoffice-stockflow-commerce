@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown } from "lucide-react";
 
 import { CHAT_A11Y_LABELS } from "@/constants";
+import { CHAT_DEAL_LABELS } from "@/constants/labels-chat-deal";
 import { CHAT_LIST_LABELS, CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
 import { useAuthStore } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -14,9 +15,12 @@ import { hasMessageGap, mergeMessages } from "../../selectors";
 import { buildTimeline } from "../../timeline";
 import { useChatScroll, useNewMessageAnnouncer } from "../../use-chat-scroll";
 
+import { useDealThread } from "../deals/deal-thread";
+
 import { MessageBubble } from "./MessageBubble";
 import { DaySeparator, MergedHistory, SeenMarker, SystemEventLine } from "./TimelineMarkers";
 
+import type { RefObject } from "react";
 import type { ChatLogEntry, ChatMergedFrom, ChatMessagePage, ChatReadMarker } from "../../schemas";
 import type { QuoteGate } from "../ChatCardView";
 
@@ -25,6 +29,8 @@ import type { QuoteGate } from "../ChatCardView";
  * `seq`), interleaved with the log, day separators, the seen marker and merged-history blocks by `buildTimeline`.
  * Sticks to the bottom while there; keeps the position when older messages load. BO-UX-46: the scroll area takes
  * keyboard focus, and new messages of others are read out through a hidden `aria-live` log.
+ * Chat by deal: `deal` reads the thread through one deal (or `DESIGN`), with its own older pages; a jump to a quoted
+ * message loads older pages until its `seq` is there, and goes on in "Tất cả" when the filter does not hold it.
  */
 export function Timeline({
   conversationId,
@@ -33,8 +39,10 @@ export function Timeline({
   readMarkers,
   mergedFrom,
   quoteGate,
+  deal = null,
 }: {
   conversationId: string;
+  deal?: string | null;
   latest: ChatMessagePage;
   events: readonly ChatLogEntry[];
   readMarkers: readonly ChatReadMarker[] | null | undefined;
@@ -43,9 +51,9 @@ export function Timeline({
 }) {
   const meId = useAuthStore((state) => state.user?.userId ?? null);
   const [anchor, setAnchor] = useState<number | null>(null);
-  const older = useOlderMessages(conversationId, anchor);
+  const older = useOlderMessages(conversationId, anchor, deal);
   const slid = anchor !== null && !!older.data && (latest.items[0]?.seq ?? 0) > anchor;
-  const gap = useGapMessages(conversationId, anchor === null ? null : anchor - 1, slid);
+  const gap = useGapMessages(conversationId, anchor === null ? null : anchor - 1, slid, deal);
   const items = mergeMessages(latest.items, [
     ...(older.data?.pages ?? []).map((page) => page.items),
     ...(gap.data?.pages ?? []).map((page) => page.items),
@@ -70,7 +78,14 @@ export function Timeline({
     if (anchor === null) setAnchor(latest.nextBefore ?? null);
     else void older.fetchNextPage();
   };
-  const timeline = buildTimeline(items, events, readMarkers, mergedFrom);
+  // A filtered view shows that deal's messages only: the log lines, seen marker and merged blocks belong to "Tất cả"
+  const timeline = buildTimeline(
+    items,
+    deal ? [] : events,
+    deal ? null : readMarkers,
+    deal ? null : mergedFrom,
+  );
+  useJumpToMessage(listRef, items, { hasOlder, loading, failed: older.isError, loadOlder });
 
   return (
     <div className="relative min-h-0">
@@ -117,7 +132,7 @@ export function Timeline({
           )}
           {timeline.length === 0 && (
             <li className="text-ink-tertiary self-center text-[0.8125rem]">
-              {CHAT_THREAD_LABELS.noMessages}
+              {deal ? CHAT_DEAL_LABELS.emptyFiltered : CHAT_THREAD_LABELS.noMessages}
             </li>
           )}
           {timeline.map((item) => {
@@ -143,4 +158,38 @@ export function Timeline({
       )}
     </div>
   );
+}
+
+const FLASH = ["ring-2", "ring-brand/50"];
+
+/**
+ * Scrolls to the message the thread asked for (`DealThread.jump`, a `seq`), loading older pages until it is there; when
+ * no older page is left the thread is told it was not found (under a filter it then looks in "Tất cả").
+ */
+function useJumpToMessage(
+  listRef: RefObject<HTMLDivElement | null>,
+  items: readonly { seq: number }[],
+  page: { hasOlder: boolean; loading: boolean; failed: boolean; loadOlder: () => void },
+) {
+  const thread = useDealThread();
+  const target = thread?.jump ?? null;
+  const oldest = items[0]?.seq ?? null;
+  const { hasOlder, loading, failed, loadOlder } = page;
+  const done = thread?.jumpDone;
+  useEffect(() => {
+    if (target === null || !done) return;
+    const found = listRef.current?.querySelector<HTMLElement>(`[data-seq="${target}"]`);
+    if (found) {
+      found.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      found.classList.add(...FLASH);
+      setTimeout(() => found.classList.remove(...FLASH), 1200);
+      done(true);
+      return;
+    }
+    if (loading) return;
+    if (hasOlder && !failed && (oldest === null || oldest > target)) loadOlder();
+    else done(false);
+    // `loadOlder` / `done` are new functions each render; the effect follows the target and what is loaded
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, oldest, hasOlder, loading, failed]);
 }

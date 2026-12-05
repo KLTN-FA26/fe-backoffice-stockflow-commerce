@@ -62,25 +62,7 @@ export const PRICING_LABELS = {
   roundingStep: "Bước làm tròn (VND)",
   addBand: "Thêm mốc",
   removeBand: "Xoá mốc",
-  origins: "Điểm xuất phát kho",
-  /** Vòng kiểm 3 M2: nút sửa đứng ngay cạnh cảnh báo "chưa có điểm xuất phát", không giấu trong "…". */
-  setOrigin: "Đặt điểm kho",
-  setOriginOf: (warehouse: string) => `Đặt điểm kho ${warehouse}`,
-  /** Hợp đồng Goong 04/12: kho chưa có điểm xuất phát (điểm đặt một lần, không sửa). */
-  noOrigin: "Chưa có điểm",
   warehouse: "Kho",
-  address: "Địa chỉ",
-  coordinates: "Toạ độ",
-  /** Hợp đồng Goong 04/12: điểm kho đặt một lần (về sau 409 `FREIGHT_ORIGIN_LOCKED`) — hint cạnh ô + hỏi lại trước khi lưu. */
-  originDescription: "Đặt một lần, không sửa",
-  originConfirmTitle: "Lưu điểm kho?",
-  originConfirmDescription: "Khoá vĩnh viễn",
-  originConfirm: "Lưu điểm",
-  originHistory: "Lịch sử đổi điểm xuất phát",
-  originHistoryEmpty: "Chưa đổi điểm xuất phát nào.",
-  originBefore: "Trước",
-  originAfter: "Sau",
-  originNone: "Chưa có",
   estimate: "Thử tính phí vận chuyển",
   destination: "Địa chỉ giao",
   band: "Mốc chọn bằng tay",
@@ -103,7 +85,8 @@ export const PRICING_LABELS = {
   batchLabel: (n: number) => `Đợt giao ${n}`,
   statuses: {
     ROAD: "Theo đường bộ",
-    NO_ORIGIN: "Chưa đặt điểm",
+    // Gộp địa chỉ kho 05/12: mã giữ nguyên, nghĩa là địa chỉ kho chưa có toạ độ
+    NO_ORIGIN: "Kho chưa có toạ độ",
     NO_DESTINATION: "Địa chỉ chưa ghim",
     UNAVAILABLE: "Chưa có km",
   },
@@ -138,8 +121,6 @@ export const PRICING_ERRORS = {
     "Dữ liệu đã được người khác thay đổi. Đóng hộp thoại rồi mở lại để xem bản mới trước khi lưu.",
   PLATE_FEE_DEFAULT_DUPLICATE: PRICING_MESSAGES.duplicate,
   PLATE_FEE_DEFAULT_NOT_FOUND: PRICING_MESSAGES.missing,
-  /** Hợp đồng Goong 04/12: PUT …/origins/{id} khi kho đã có điểm → 409. */
-  FREIGHT_ORIGIN_LOCKED: "Kho đã có điểm",
 } as const;
 
 export const PRICE_CHECK_LABELS = {

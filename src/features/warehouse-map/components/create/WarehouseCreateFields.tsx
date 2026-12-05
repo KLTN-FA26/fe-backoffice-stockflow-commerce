@@ -1,17 +1,15 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
-import { PRICING_LABELS } from "@/constants/labels-pricing-settings";
+import { useWatch } from "react-hook-form";
 
-import { SettingsPointField } from "@/components/backoffice/SettingsPointField";
+import { ADDRESS_GEO_SOURCE, UI_LABELS } from "@/constants";
 
 import { FormField, TextInput } from "../shared/form-parts";
 import { HintButton } from "../shared/HintButton";
+import { WarehouseAddressField } from "../shared/WarehouseAddressField";
 import { MapFramePreview } from "./MapFramePreview";
-import { WarehouseAddressFields } from "./WarehouseAddressFields";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { AddressPoint } from "@/lib/references/address-suggestions";
 import type { WarehouseCreateBody, WarehouseCreateInput } from "@/features/warehouse-map/types";
 
 const L = UI_LABELS.warehouseMap;
@@ -21,28 +19,21 @@ const MONO = "font-[family-name:var(--font-mono)] uppercase";
 type Form = UseFormReturn<WarehouseCreateInput, unknown, WarehouseCreateBody>;
 type TextName = "prefix" | "name" | "returnAddress" | "mapWidth" | "mapHeight";
 
-/** Điểm kho (gợi ý + bản đồ) — chỉ có khi người tạo được đặt điểm kho. */
-export interface WarehousePointState {
-  id: string;
-  text: string;
-  point: AddressPoint | null;
-  error?: string;
-  onText: (text: string) => void;
-  onPoint: (point: AddressPoint | null) => void;
-}
+/** Id ô địa chỉ — hộp thoại đưa con trỏ về đây khi chưa chọn điểm. */
+export const WAREHOUSE_ADDRESS_FIELD_ID = "wh-address";
 
 /**
- * Form khai báo kho, 2 cột: trái — thông tin chung, địa chỉ (tỉnh / xã / số nhà — hành chính 2 cấp), địa
- * chỉ hoàn hàng; phải — khung bản đồ (docs 06 §3 "Khung kho") + xem trước. Lưu ý nằm sau nút "?".
+ * Form khai báo kho, 2 cột: trái — thông tin chung, địa chỉ kho (một ô Goong: gợi ý hoặc kéo ghim, gộp địa chỉ kho
+ * 05/12), địa chỉ hoàn hàng; phải — khung bản đồ (docs 06 §3 "Khung kho") + xem trước. Lưu ý nằm sau nút "?".
  */
-export function WarehouseCreateFields({
-  form,
-  origin,
-}: {
-  form: Form;
-  origin?: WarehousePointState;
-}) {
+export function WarehouseCreateFields({ form }: { form: Form }) {
   const errors = form.formState.errors;
+  const [address, latitude, longitude] = useWatch({
+    control: form.control,
+    name: ["address", "latitude", "longitude"],
+  });
+  // Đang gõ (chưa có điểm) thì chưa báo lỗi; báo khi bấm Tạo kho, sau đó theo từng thay đổi.
+  const validate = () => form.formState.isSubmitted;
   const text = (
     name: TextName,
     opts: { required?: boolean; hint?: string; className?: string; autoFocus?: boolean } = {},
@@ -81,21 +72,28 @@ export function WarehouseCreateFields({
             {text("name", { required: true })}
           </div>
         </section>
-        <WarehouseAddressFields form={form} />
-        {origin && (
-          <SettingsPointField
-            id={origin.id}
-            label={L.field.point}
-            Field={FormField}
-            hint={PRICING_LABELS.originDescription}
-            error={origin.error}
-            value={origin.text}
-            located={origin.point !== null}
-            onChange={origin.onText}
-            onPoint={origin.onPoint}
-            map={{ point: origin.point }}
-          />
-        )}
+        <WarehouseAddressField
+          id={WAREHOUSE_ADDRESS_FIELD_ID}
+          value={address}
+          latitude={latitude}
+          longitude={longitude}
+          error={errors.latitude?.message ?? errors.longitude?.message ?? errors.address?.message}
+          onText={(text) =>
+            form.setValue("address", text, { shouldDirty: true, shouldValidate: validate() })
+          }
+          onPoint={(point) => {
+            const shouldValidate = point !== null || validate();
+            form.setValue("latitude", point?.latitude ?? Number.NaN, {
+              shouldDirty: true,
+              shouldValidate,
+            });
+            form.setValue("longitude", point?.longitude ?? Number.NaN, {
+              shouldDirty: true,
+              shouldValidate,
+            });
+            form.setValue("geoSource", point?.geoSource ?? ADDRESS_GEO_SOURCE);
+          }}
+        />
         {text("returnAddress", { hint: L.form.returnAddressHint })}
       </div>
       <div className="space-y-5">

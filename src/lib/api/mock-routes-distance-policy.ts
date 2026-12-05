@@ -3,14 +3,9 @@ import { FREIGHT_BUDGET_SETTING_PERMISSIONS as P } from "@/constants/permissions
 import { PRICING_API as A } from "@/constants/pricing-settings";
 import { FREIGHT_DISTANCE_STATUS } from "@/constants/statuses";
 
-import {
-  estimateInput,
-  originInput,
-  policyInput,
-} from "@/features/freight-settings/distance-schemas";
+import { estimateInput, policyInput } from "@/features/freight-settings/distance-schemas";
 
 import { registerMockRoute } from "./mock-adapter";
-import { getDispatchState } from "./mock-dispatch-store";
 import { pricingMock as db } from "./mock-pricing-store";
 import { wf02Sku } from "./mock-quote-seed";
 import {
@@ -19,7 +14,6 @@ import {
   ok,
   optimisticLock,
   pageOf,
-  pathParams,
   queryOf,
   validationFailed,
 } from "./mock-route-utils";
@@ -27,30 +21,8 @@ import { MOCK_CARTON_SPEC } from "./mock-routes-carton-check-store";
 import { pricingGuard } from "./mock-routes-pricing";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
-import type { DistancePolicy, Origin } from "@/features/freight-settings/distance-types";
+import type { DistancePolicy } from "@/features/freight-settings/distance-types";
 
-async function origins(): Promise<Origin[]> {
-  const state = await getDispatchState();
-  const known = new Map(state.warehouseNames);
-  // Kho tạo ở màn danh mục kho (store module 06) cũng có điểm xuất phát — BO đặt ngay sau khi tạo.
-  for (const w of getWarehouseStore().warehouses.values())
-    if (!known.has(w.id)) known.set(w.id, { code: w.prefix, name: w.name, address: w.address });
-  return [...known].map(
-    ([warehouseId, w]) =>
-      db.origins.get(warehouseId) ?? {
-        warehouseId,
-        warehouseCode: w.code,
-        warehouseName: w.name,
-        address: null,
-        latitude: null,
-        longitude: null,
-        geoSource: null,
-        version: null,
-        updatedAt: null,
-        updatedByName: null,
-      },
-  );
-}
 const current = () => db.policies[0];
 export function registerDistancePolicyMockRoutes() {
   registerMockRoute("GET", A.policy, () => pricingGuard(P.read, () => ok(current())));
@@ -103,45 +75,6 @@ export function registerDistancePolicyMockRoutes() {
       return ok(policy);
     }),
   );
-  registerMockRoute("GET", A.origins, () => pricingGuard(P.read, async () => ok(await origins())));
-  registerMockRoute("GET", A.originChanges, () =>
-    pricingGuard(P.read, () => ok(db.originChanges.slice(0, 200))),
-  );
-  registerMockRoute("PUT", `${A.origins}/:warehouseId`, (c) =>
-    pricingGuard(P.update, async () => {
-      const warehouseId = pathParams(c).warehouseId;
-      const before = (await origins()).find((r) => r.warehouseId === warehouseId);
-      if (!before) return fail(404, "WAREHOUSE_NOT_FOUND", "Không tìm thấy kho");
-      // Hợp đồng Goong 04/12: điểm đặt một lần — kho đã có điểm thì 409, trước cả kiểm version.
-      if (before.latitude !== null)
-        return fail(409, "FREIGHT_ORIGIN_LOCKED", "Warehouse departure point is already set");
-      const parsed = originInput.safeParse(bodyOf(c));
-      if (!parsed.success) return validationFailed("latitude", M.point);
-      if (parsed.data.version !== before.version) return optimisticLock();
-      const { useAuthStore } = await import("@/lib/auth/auth-store");
-      const row = {
-        ...before,
-        ...parsed.data,
-        version: before.version === null ? 0 : before.version + 1,
-        updatedAt: new Date().toISOString(),
-        updatedByName: useAuthStore.getState().user?.fullName ?? null,
-      };
-      db.origins.set(before.warehouseId, row);
-      db.originChanges.unshift({
-        warehouseId: before.warehouseId,
-        addressBefore: before.address,
-        latitudeBefore: before.latitude,
-        longitudeBefore: before.longitude,
-        addressAfter: row.address,
-        latitudeAfter: row.latitude,
-        longitudeAfter: row.longitude,
-        changedBy: useAuthStore.getState().user?.userId ?? null,
-        changedByName: row.updatedByName,
-        changedAt: row.updatedAt,
-      });
-      return ok(row);
-    }),
-  );
   registerMockRoute("POST", A.estimate, (c) =>
     pricingGuard(P.read, async () => {
       const input = estimateInput.safeParse(bodyOf(c));
@@ -152,7 +85,10 @@ export function registerDistancePolicyMockRoutes() {
       // BE `FreightDistancePolicyService.estimate`: no band and no warehouse → 400 (no field named).
       if (!b.bandCode && !b.warehouseId)
         return fail(400, "VALIDATION_FAILED", "Name the warehouse, or choose a band");
-      const warehouse = (await origins()).find((r) => r.warehouseId === b.warehouseId);
+      // Gộp địa chỉ kho 05/12: km tính từ toạ độ địa chỉ kho; kho chưa có toạ độ → NO_ORIGIN.
+      const warehouse = b.warehouseId
+        ? getWarehouseStore().warehouses.get(b.warehouseId)
+        : undefined;
       const key = JSON.stringify([
         warehouse?.latitude,
         warehouse?.longitude,

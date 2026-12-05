@@ -11,14 +11,12 @@ import { OfflineNotice } from "@/components/shared/OfflineNotice";
 import { QueryActivity } from "@/components/shared/QueryActivity";
 
 import { allowedSettingActions } from "../lifecycle";
-import { BudgetSettingsCard } from "./BudgetSettingsCard";
 import { ConsolidationSettingCard } from "./ConsolidationSettingCard";
 import { FREIGHT_SETTINGS_COPY } from "./copy";
 import { DistanceEstimatePanel } from "./DistanceEstimatePanel";
 import { DistancePolicyPanel } from "./DistancePolicyPanel";
 import { DistanceVersions } from "./DistanceVersions";
-import { OriginsPanel } from "./OriginsPanel";
-import { BudgetChangesTable, ConsolidationChangesTable } from "./SettingChangesTable";
+import { ConsolidationChangesTable } from "./SettingChangesTable";
 
 function FreightSettingsContent() {
   const can = usePermissionChecker();
@@ -32,22 +30,21 @@ function FreightSettingsContent() {
       <h1 className="sr-only">{L.pageTitle}</h1>
       <QueryActivity label={PRICING_LABELS.loading} />
       <OfflineNotice label={PRICING_LABELS.offline} />
-      {readBudget && <BudgetSettingsCard canEdit={actions.includes("editBudget")} />}
       {readBudget && <DistancePolicyPanel canEdit={actions.includes("editBudget")} />}
       {readBudget && <DistanceVersions />}
       {readBudget && <DistanceEstimatePanel />}
-      {readBudget && <OriginsPanel canEdit={actions.includes("editBudget")} />}
       {readSwitch && <ConsolidationSettingCard canEdit={actions.includes("editSwitch")} />}
-      {readBudget && <BudgetChangesTable />}
       {readSwitch && <ConsolidationChangesTable />}
     </div>
   );
 }
 
 /**
- * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): % dự phòng của ước tính vận chuyển báo giá (ngưỡng duyệt vượt ngân sách đã bỏ — BE #569) — Quản lý kinh doanh sửa, Sale chỉ
- * xem — rồi công tắc ghép đơn trên xe — Quản trị bật / tắt —, mỗi tham số một nhật ký thay đổi. Mỗi khối chỉ hiện với người
- * giữ quyền đọc của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
+ * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): bảng giá theo khoảng cách × m³, các phiên bản và thử tính — Quản lý
+ * kinh doanh sửa, Sale chỉ xem — rồi công tắc ghép đơn trên xe (Quản trị bật / tắt) với nhật ký của nó. Ô "% dự
+ * phòng" và nhật ký của nó đã bỏ cùng ngân sách xe (quyết định chủ dự án 05/12). Km tính từ địa chỉ kho ở danh mục
+ * kho (gộp địa chỉ kho 05/12), nên trang không còn bảng điểm xuất phát. Mỗi khối chỉ hiện với người giữ quyền đọc
+ * của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
  */
 export function FreightSettingsPage() {
   return (

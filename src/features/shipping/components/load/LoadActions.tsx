@@ -54,6 +54,7 @@ export function LoadActions({
   onOpen: (dialog: LoadDialogKind) => void;
 }) {
   const printPack = hasLoadAction(actions, "printPack");
+  const viewPack = hasLoadAction(actions, "viewPack");
   const handover = hasLoadAction(actions, "handover");
   const sheet = loadingSheetOf(load, useShippingActor());
   const downloadSheet = useDownloadLoadingSheet();
@@ -85,6 +86,23 @@ export function LoadActions({
       onClick={onDownloadPack}
     />
   );
+  // Xe đã bàn giao: bản sao bộ chứng từ — không khoá theo thiếu sót (BE không kiểm khi in bản sao)
+  const viewPackItem = viewPack && (
+    <ActionTrigger
+      icon={FileText}
+      label={printing ? P.printingPack : P.viewPack}
+      loading={printing}
+      onClick={onPrintPack}
+    />
+  );
+  const downloadCopyItem = viewPack && (
+    <ActionTrigger
+      icon={Download}
+      label={P.downloadPackCopy}
+      loading={printing}
+      onClick={onDownloadPack}
+    />
+  );
   const handoverItem = handover && (
     <ActionTrigger
       icon={Truck}
@@ -103,17 +121,23 @@ export function LoadActions({
   );
   // Xe đã đặt: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
   const handoverFirst = !!handoverItem && isPackCurrent(load);
-  const primary = handoverFirst ? handoverItem : printItem || manifestItem;
+  const primary = handoverFirst ? handoverItem : printItem || viewPackItem || manifestItem;
   const manifestInMenu = primary !== manifestItem;
   const secondaryAction = handoverFirst ? printItem : handoverItem;
   const hasMenu =
-    !!secondaryAction || !!downloadPackItem || !!layoutHref || !!sheet || manifestInMenu;
+    !!secondaryAction ||
+    !!downloadPackItem ||
+    !!downloadCopyItem ||
+    !!layoutHref ||
+    !!sheet ||
+    manifestInMenu;
 
   return (
     <div className="flex flex-col items-end gap-1.5">
       <SplitActions primary={primary} menuLabel={P.moreActions} hasMenu={hasMenu}>
         {secondaryAction}
         {downloadPackItem}
+        {downloadCopyItem}
         {layoutHref && <ActionTrigger icon={Boxes} label={A.viewLayout} href={layoutHref} newTab />}
         {sheet && (
           <>

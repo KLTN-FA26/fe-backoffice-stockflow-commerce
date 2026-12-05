@@ -10,7 +10,12 @@ import { withStaleRefetch } from "@/lib/api/stale-refetch";
 import { warehouseLocationKeys } from "@/lib/references/warehouse-locations";
 import { warehouseOptionKeys } from "@/lib/references/warehouse-options";
 
-import { changePlaceStatus, createWarehouse, printLocationLabels } from "./api";
+import {
+  changePlaceStatus,
+  createWarehouse,
+  printLocationLabels,
+  setWarehouseAddress,
+} from "./api";
 import { DraftSaveError, saveMapDraft } from "./draft-save";
 import { isStaleLayoutError } from "./errors";
 import { warehouseKeys, warehouseLayoutKeys } from "./queries";
@@ -24,6 +29,20 @@ export const useCreateWarehouse = createMutation(createWarehouse, {
   successMessage: T.warehouseCreated,
   showErrorToast: false,
 });
+
+/**
+ * Đặt địa chỉ một lần (gộp địa chỉ kho 05/12). Người khác vừa đặt (409 `WAREHOUSE_ADDRESS_LOCKED`) hoặc bản kho cũ
+ * (`OPTIMISTIC_LOCK`) → tải lại danh mục để dòng hiện địa chỉ mới; lỗi báo trong hộp thoại.
+ */
+export const useSetWarehouseAddress = withStaleRefetch(
+  createMutation(setWarehouseAddress, {
+    invalidate: [warehouseKeys.all, warehouseOptionKeys.all],
+    successMessage: T.addressSet,
+    showErrorToast: false,
+  }),
+  [warehouseKeys.all],
+  ["OPTIMISTIC_LOCK", "WAREHOUSE_ADDRESS_LOCKED"],
+);
 
 const layoutMutation = <TInput, TResult>(
   fn: (input: TInput) => Promise<TResult>,

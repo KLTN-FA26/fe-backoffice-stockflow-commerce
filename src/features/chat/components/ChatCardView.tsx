@@ -8,6 +8,7 @@ import { ProductionProgressCardBody } from "./cards/ProductionProgressCardBody";
 import { ReturnRequestCardBody } from "./cards/ReturnRequestCardBody";
 import { SampleApprovalCardBody } from "./cards/SampleApprovalCardBody";
 import { ChatStatusPill } from "./ChatStatusPill";
+import { DealTag } from "./deals/DealTag";
 import { DocumentCardBody } from "./DocumentCardBody";
 import { QuoteRequestCardBody } from "./QuoteRequestCardBody";
 
@@ -61,9 +62,10 @@ export function ChatCardView({
   const state = cardStateView(card);
   return (
     <div className="border-border-default bg-bg-surface space-y-2 rounded-(--card-radius) border px-3.5 py-3 text-[0.8125rem] shadow-(--sh-sm)">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-ink-tertiary text-xs">{cardKindLabel(card.kind)}</span>
-        <ChatStatusPill toneKey={state.toneKey} label={state.label} />
+        {message.deal && <DealTag deal={message.deal} />}
+        <ChatStatusPill toneKey={state.toneKey} label={state.label} className="ml-auto" />
       </div>
       <Body message={message} card={card} quoteGate={quoteGate} />
     </div>

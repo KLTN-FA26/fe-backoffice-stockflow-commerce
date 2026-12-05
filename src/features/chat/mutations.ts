@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { CHAT_READ_SCOPE_LABELS } from "@/constants/labels-chat";
+import { CHAT_DEAL_ERROR_MESSAGES } from "@/constants/labels-chat-deal";
 import { CHAT_MESSAGE_BY_CODE } from "@/constants/labels-chat-actions";
 import { SALES_OWNER_ERROR_CODES } from "@/constants/sales-owner";
 import { fileTooLargeMessage } from "@/constants/upload-limits";
@@ -26,6 +27,7 @@ import {
   sendText,
 } from "./api";
 import { sendTransferDetails, staffCardAction } from "./api-cards";
+import { tagMessageDeal } from "./api-deals";
 import {
   assignConversation,
   attachContext,
@@ -63,6 +65,8 @@ export const useSendText = createSendMutation(sendText);
 export const useSendNote = createSendMutation(sendNote);
 export const useSendAttachment = createSendMutation(sendAttachment);
 export const useMarkRead = createMutation(markRead, base);
+/** Chat by deal §4 "Gắn vào deal": the thread, its deal pages and the deal counts all refresh (`chatKeys.all`). */
+export const useTagMessageDeal = createMutation(tagMessageDeal, base);
 export const useClaimConversation = createMutation(claimConversation, {
   ...base,
   successMessage: "Đã nhận hội thoại.",
@@ -133,6 +137,7 @@ export function chatErrorMessage(error: unknown, ownerName?: string | null): str
   if (owned) return owned;
   return serverErrorMessage(error, {
     ...CHAT_MESSAGE_BY_CODE,
+    ...CHAT_DEAL_ERROR_MESSAGES,
     PAYLOAD_TOO_LARGE: fileTooLargeMessage("chatAttachment"),
     CHAT_NOT_ASSIGNEE: "Chỉ người phụ trách hội thoại hoặc người giám sát chat làm được việc này.",
     DESIGN_QUOTE_REQUEST_CLOSED:
