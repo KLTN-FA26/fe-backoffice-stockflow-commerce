@@ -30,7 +30,7 @@ import { PlanLinesNotice } from "./PlanLinesNotice";
 
 import type { PickWalk } from "@/features/fulfillment/pick-line-api";
 import type { FulfillmentTask, PickLine } from "@/features/fulfillment/types";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const L = PICK_LINE_LABELS;
 // Nền trắng + viền + bóng như ô của toolbar (nổi trên nền F6), cao bằng nút "Bắt đầu lấy" bên cạnh
@@ -50,6 +50,7 @@ export function PickLinesSection({
   onRetry,
   canOpenPutBacks = false,
   onStart,
+  footer,
   ...table
 }: {
   task: FulfillmentTask;
@@ -61,6 +62,8 @@ export function PickLinesSection({
   canOpenPutBacks?: boolean;
   /** Bấm "Bắt đầu lấy": thùng đã tick và / hoặc số thùng gần nhất (BE #579: gửi cả hai = n gần nhất trong số đã chọn). */
   onStart?: (walk: PickWalk) => void;
+  /** Dưới bảng (vd nút "Xác nhận lấy hết"). */
+  footer?: ReactNode;
 } & Omit<ComponentProps<typeof PickLinesTable>, "lines">) {
   const putBacksHref = useWorkspaceHref()(WORKSPACE_PATHS.putBacks);
   function body() {
@@ -125,6 +128,7 @@ export function PickLinesSection({
           />
         </div>
         <PickLinesTable lines={lines} {...table} />
+        {footer}
       </div>
     );
   }

@@ -290,6 +290,9 @@ describe("PutawayList (docs 05 §4.2)", () => {
     setup({ extra: ["inventory-stock-packages:CREATE"] });
     URL.createObjectURL = vi.fn(() => "blob:lpn-list");
     URL.revokeObjectURL = vi.fn();
+    // Tab giả: jsdom không mở tab thật — chỉ cần các field hook dùng
+    const tab = { closed: false, close: vi.fn(), document: { title: "" }, location: { href: "" } };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
     const post = vi.spyOn(api, "post").mockResolvedValue({
       data: new Blob(["%PDF"]),
       headers: {},
@@ -307,7 +310,22 @@ describe("PutawayList (docs 05 §4.2)", () => {
         expect.objectContaining({ responseType: "blob" }),
       ),
     );
-    expect(await screen.findByTitle(L.lpnList.preview)).toHaveAttribute("src", "blob:lpn-list");
+    // Tab mới mở ngay lúc bấm (không bị chặn popup), file xong thì tab đi tới PDF
+    await waitFor(() => expect(tab.location.href).toBe("blob:lpn-list"));
+    expect(openSpy).toHaveBeenCalledWith("", "_blank");
+    openSpy.mockRestore();
+  });
+
+  it("in phiếu cất hàng lỗi → đóng tab mới, toast câu tiếng Việt", async () => {
+    const user = userEvent.setup();
+    setup({ extra: ["inventory-stock-packages:CREATE"] });
+    const tab = { closed: false, close: vi.fn(), document: { title: "" }, location: { href: "" } };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    vi.spyOn(api, "post").mockRejectedValue(new Error("boom"));
+    await screen.findByText("LPN-2");
+    await user.click(screen.getByRole("button", { name: L.lpnList.action }));
+    await waitFor(() => expect(tab.close).toHaveBeenCalled());
+    openSpy.mockRestore();
   });
 
   it("không có quyền in nhãn / phiếu (stock-packages:CREATE) → không có nút in; cột chọn vẫn có để xếp lên chuyến", async () => {

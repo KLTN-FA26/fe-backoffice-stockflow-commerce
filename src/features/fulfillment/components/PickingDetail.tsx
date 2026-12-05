@@ -55,6 +55,8 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
         {/* Lấy hàng xong → "Về đơn SO-…" luôn ở đầu trang (WEB-BACK-0303): người dùng tự quay lại đơn, không tự chuyển trang */}
         <TaskHeader
           task={task}
+          actor={actor}
+          orderNumber={orderNumber}
           actions={
             <>
               {task.pickStatus === PICK_STATUS.PICKED && (

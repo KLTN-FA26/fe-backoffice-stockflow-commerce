@@ -150,7 +150,7 @@ export function PickRouteSection({
   }
 
   return (
-    <Section title={L.title} description={L.note} actions={chooseAgain(L.chooseAgain)}>
+    <Section bare title={L.title} description={L.note} actions={chooseAgain(L.chooseAgain)}>
       {body()}
     </Section>
   );

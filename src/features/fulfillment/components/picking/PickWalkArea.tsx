@@ -8,6 +8,7 @@ import { usePickRoute } from "@/features/fulfillment/queries";
 import { Button } from "@/components/ui/button";
 
 import { PickRouteSection } from "./PickRouteSection";
+import { TakenCartonsSection } from "./TakenCartonsSection";
 import { usePickLpnScan } from "./usePickLpnScan";
 import { useWalkScan } from "./useWalkScan";
 import { WalkLpnScan } from "./WalkLpnScan";
@@ -70,7 +71,6 @@ export function usePickWalkArea({
 
   const main = (
     <>
-      {canConfirm && <WalkLpnScan scan={lpnScan} disabled={!!scan.active} />}
       <PickRouteSection
         taskId={task.taskId}
         enabled={canRead}
@@ -92,10 +92,13 @@ export function usePickWalkArea({
           if (canConfirm && location) scan.openAt(location);
         }}
       />
+      {lines && <TakenCartonsSection lines={lines} />}
     </>
   );
+  // Ô quét LPN ở cột phải, cạnh lộ trình (PickingWorkArea)
   const side = (
     <>
+      {canConfirm && <WalkLpnScan scan={lpnScan} disabled={!!scan.active} />}
       {canConfirm && scan.lastDone && (
         <p role="status" className="text-positive flex items-center gap-1.5 text-[0.8125rem]">
           <CheckCircle2 className="size-4" /> {scan.lastDone}

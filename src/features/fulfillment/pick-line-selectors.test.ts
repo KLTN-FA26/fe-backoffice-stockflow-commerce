@@ -13,12 +13,14 @@ import {
   needsLinePlanning,
   nextOpenLine,
   openLineCount,
+  openLinesFirst,
   pickIncompleteReason,
   sameScannedCode,
   pickProgress,
   putBackLocationOptions,
   shortLineCount,
   stagingAreaOptions,
+  takenLines,
 } from "./pick-line-selectors";
 
 import type { PickLine } from "./types";
@@ -193,5 +195,26 @@ describe("vị trí cất lại thùng — BE PickList.putBack: bin đang dùng 
   it("stagingAreaOptions: chỉ khu STAGING đang dùng được (đích STAGING khi tạo task)", () => {
     expect(stagingAreaOptions(LOCATIONS).map((o) => o.value)).toEqual(["HN-STAGE-01"]);
     expect(stagingAreaOptions(undefined)).toEqual([]);
+  });
+});
+
+describe("bảng lấy hàng — thứ tự mặc định và thùng đã lấy", () => {
+  it("openLinesFirst: dòng chờ lấy lên đầu, các dòng khác giữ nguyên thứ tự", () => {
+    const sorted = openLinesFirst(withStatus(["Picked", "Short", "Open"]));
+    expect(sorted.map((line) => line.status)).toEqual(["Open", "Picked", "Short"]);
+    // Cùng nhóm thì giữ thứ tự gốc (sort ổn định)
+    const all = openLinesFirst(withStatus(["Open", "Open", "Open"]));
+    expect(all.map((line) => line.lineId)).toEqual(lines().map((line) => line.lineId));
+  });
+
+  it("takenLines: chỉ Picked / Staged, mới lấy nhất trước; bỏ Open / Short / Cancelled", () => {
+    const [a, b, c] = withStatus(["Picked", "Staged", "Open"]);
+    const taken = takenLines([
+      { ...(a as PickLine), pickedAt: "2026-12-05T01:00:00Z" },
+      { ...(b as PickLine), pickedAt: "2026-12-05T02:00:00Z" },
+      c as PickLine,
+      { ...(a as PickLine), lineId: "short", status: "Short" },
+    ]);
+    expect(taken.map((line) => line.lineId)).toEqual([b?.lineId, a?.lineId]);
   });
 });

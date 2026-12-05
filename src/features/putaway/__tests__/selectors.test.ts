@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  filterPutawayColumns,
   filterPutawayTasks,
   freeVolumeText,
   freeWeightText,
@@ -97,5 +98,37 @@ describe("nextPendingTask — nút 'Cất thùng tiếp theo (còn N)'", () => {
       task: null,
       remaining: 0,
     });
+  });
+});
+
+describe("filterPutawayColumns — lọc trên header cột (FE)", () => {
+  const NONE = { lpn: "", sku: "", lot: "", location: "", source: [], status: [] };
+
+  it("không lọc gì → giữ mọi dòng", () => {
+    expect(filterPutawayColumns(rows, NONE)).toHaveLength(rows.length);
+  });
+
+  it("chữ theo từng cột, không phân biệt hoa thường; các cột cộng dồn (AND)", () => {
+    expect(filterPutawayColumns(rows, { ...NONE, sku: "red" }).map((r) => r.id)).toEqual([
+      "a",
+      "c",
+    ]);
+    expect(
+      filterPutawayColumns(rows, { ...NONE, location: "rcv", lot: "x" }).map((r) => r.id),
+    ).toEqual(["a"]);
+    expect(filterPutawayColumns(rows, { ...NONE, lot: "x", sku: "blue" })).toEqual([]);
+  });
+
+  it("nguồn / trạng thái chọn nhiều", () => {
+    const mixed = [
+      task({ id: "r", source: "RECEIPT", status: "PENDING" }),
+      task({ id: "q", source: "QUARANTINE_RELEASE", status: "IN_PROGRESS" }),
+    ];
+    expect(filterPutawayColumns(mixed, { ...NONE, source: ["RECEIPT"] }).map((r) => r.id)).toEqual([
+      "r",
+    ]);
+    expect(
+      filterPutawayColumns(mixed, { ...NONE, status: ["PENDING", "IN_PROGRESS"] }),
+    ).toHaveLength(2);
   });
 });

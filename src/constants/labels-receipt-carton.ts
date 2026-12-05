@@ -89,6 +89,7 @@ export const RECEIPT_CARTON_LABELS = {
   notCounted: "Chưa đếm",
   selectCarton: (lpn: string) => `Chọn thùng ${lpn} để in lại`,
   printLine: "In nhãn cả dòng",
+  printLineAria: (sku: string) => `In nhãn thùng của ${sku}`,
   reprint: (count: number) => `In lại ${count} nhãn`,
 } as const;
 
@@ -98,6 +99,10 @@ export const CARTON_PRINT_LABELS = {
   lineDescription: (count: number) =>
     `Nhãn cho ${count} thùng còn hiệu lực của dòng: LPN (chữ, QR, Code 128), SKU và SL đếm được / danh nghĩa.`,
   reprintDescription: (lpns: string) => `In lại nhãn: ${lpns}`,
+  // Nút ở đầu trang phiếu nhận: in nhãn mọi thùng còn hiệu lực của cả phiếu
+  receiptAction: "In nhãn LPN",
+  receiptDescription: (count: number) =>
+    `Nhãn cho ${count} thùng còn hiệu lực của phiếu: LPN (chữ, QR, Code 128), SKU và SL đếm được / danh nghĩa.`,
   format: "Khổ nhãn",
   generate: "Tạo file in",
   regenerate: "Tạo lại",

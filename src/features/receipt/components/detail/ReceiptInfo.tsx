@@ -3,9 +3,11 @@
 import { RECEIPT_STATUS, UI_LABELS } from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDateTime } from "@/lib/format/date";
+import { formatNumber } from "@/lib/format/number";
 import { totalReceivedQuantity } from "@/features/receipt/selectors";
-import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
+import { InlineFacts, LifecycleSteps } from "@/components/shared/ObjectPage";
 
+import type { ReactNode } from "react";
 import type { ReceiptStatus } from "@/constants";
 import type { GoodsReceipt } from "@/features/receipt/types";
 
@@ -14,7 +16,7 @@ const O = UI_LABELS.receipt.object;
 const MONO = "font-[family-name:var(--font-mono)]";
 const NUM = `${MONO} tabular-nums`;
 
-const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
+const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : null);
 
 /**
  * Phiếu theo Đơn sản xuất đi Nháp → Chờ cất hàng → Đã đóng (docs 03 §5); Huỷ là nhánh rẽ từ Nháp — dừng ở bước 2, không
@@ -36,58 +38,70 @@ function lifecycleOf(status: ReceiptStatus) {
   return { steps, current };
 }
 
-/** Người trong phiếu: tên BE trả kèm (nếu có), tooltip là id. */
-function person(id: string | null | undefined, name: string | null | undefined) {
-  return <span title={id ?? undefined}>{name ?? id ?? "—"}</span>;
+/** Ô hai tầng: giá trị chính, dòng phụ nhỏ màu nhạt (thời điểm / đơn vị phụ). Không có gì → bỏ ô. */
+function stacked(main: ReactNode, sub: ReactNode) {
+  if (!main && !sub) return null;
+  return (
+    <span className="flex flex-col">
+      <span>{main ?? sub}</span>
+      {main && sub && <span className="text-ink-tertiary text-xs font-normal">{sub}</span>}
+    </span>
+  );
 }
 
+/** Người trong phiếu: tên BE trả kèm (nếu có), tooltip là id. */
+function person(id: string | null | undefined, name: string | null | undefined) {
+  return id || name ? <span title={id ?? undefined}>{name ?? id}</span> : null;
+}
+
+const mono = (value: string | null | undefined) =>
+  value ? <span className={MONO}>{value}</span> : null;
+
 /**
- * Khung hồ sơ (backoffice-erp-ui B11): vòng đời → 12 ô thông số (số thùng / tổng SL đếm từ dòng BE trả về) → ghi chú.
+ * Hồ sơ phiếu nhận không khung card (backoffice-erp-ui B11c): một dải thông số — người + thời điểm gộp một ô để vừa
+ * một hàng, ô trống bỏ — rồi vòng đời, ghi chú.
  */
 export function ReceiptProfile({ receipt }: { receipt: GoodsReceipt }) {
   const { steps, current } = lifecycleOf(receipt.status);
   const cartons = receipt.lines.reduce((sum, line) => sum + line.packages.length, 0);
+  const facts = [
+    [FIELD.receiptType, UI_LABELS.receipt.receiptType[receipt.receiptType]],
+    [FIELD.productionOrder, mono(receipt.productionOrderCode)],
+    [FIELD.producer, receipt.producerName],
+    [FIELD.warehouse, receipt.warehouseName ?? receipt.warehouseCode],
+    [FIELD.deliveryNote, mono(receipt.deliveryNote)],
+    [
+      FIELD.received,
+      stacked(person(receipt.receivedBy, receipt.receivedByName), dt(receipt.receivedAt)),
+    ],
+    [
+      FIELD.confirmed,
+      stacked(person(receipt.confirmedBy, receipt.confirmedByName), dt(receipt.confirmedAt)),
+    ],
+    [FIELD.closed, dt(receipt.closedAt)],
+    [
+      FIELD.totalQuantity,
+      // Thùng trước, số cái nhạt bên dưới — kho đếm theo thùng
+      stacked(
+        <span className={NUM}>{FIELD.cartonCount(formatNumber(cartons))}</span>,
+        <span className={NUM}>
+          {FIELD.pieceCount(formatNumber(totalReceivedQuantity(receipt)))}
+        </span>,
+      ),
+    ],
+  ] as const;
   return (
-    <ProfileFrame
-      label={O.profile}
-      head={<LifecycleSteps label={O.lifecycle} steps={steps} current={current} />}
-      footer={
-        receipt.note ? (
-          <p className="text-ink-secondary text-[0.8125rem] break-words">
-            <span className="text-ink-tertiary">{FIELD.note}: </span>
-            {receipt.note}
-          </p>
-        ) : undefined
-      }
-    >
-      <ProfileFact label={FIELD.receiptType}>
-        {UI_LABELS.receipt.receiptType[receipt.receiptType]}
-      </ProfileFact>
-      <ProfileFact label={FIELD.productionOrder}>
-        <span className={MONO}>{receipt.productionOrderCode ?? "—"}</span>
-      </ProfileFact>
-      <ProfileFact label={FIELD.producer}>{receipt.producerName ?? "—"}</ProfileFact>
-      <ProfileFact label={FIELD.warehouse}>
-        {receipt.warehouseName ?? receipt.warehouseCode ?? "—"}
-      </ProfileFact>
-      <ProfileFact label={FIELD.deliveryNote}>
-        <span className={MONO}>{receipt.deliveryNote ?? "—"}</span>
-      </ProfileFact>
-      <ProfileFact label={FIELD.receivedAt}>{dt(receipt.receivedAt)}</ProfileFact>
-      <ProfileFact label={FIELD.receivedBy}>
-        {person(receipt.receivedBy, receipt.receivedByName)}
-      </ProfileFact>
-      <ProfileFact label={FIELD.confirmedAt}>{dt(receipt.confirmedAt)}</ProfileFact>
-      <ProfileFact label={FIELD.confirmedBy}>
-        {person(receipt.confirmedBy, receipt.confirmedByName)}
-      </ProfileFact>
-      <ProfileFact label={FIELD.closedAt}>{dt(receipt.closedAt)}</ProfileFact>
-      <ProfileFact label={FIELD.totalQuantity}>
-        <span className={NUM}>{totalReceivedQuantity(receipt)}</span>
-      </ProfileFact>
-      <ProfileFact label={FIELD.cartons}>
-        <span className={NUM}>{cartons}</span>
-      </ProfileFact>
-    </ProfileFrame>
+    <>
+      <InlineFacts label={O.profile} facts={facts} />
+      <div className="mb-5">
+        <LifecycleSteps label={O.lifecycle} steps={steps} current={current} />
+      </div>
+      {receipt.note && (
+        <p className="text-ink-secondary mb-5 max-w-[68ch] text-sm break-words">
+          <span className="text-ink-tertiary">{FIELD.note}: </span>
+          {receipt.note}
+        </p>
+      )}
+    </>
   );
 }

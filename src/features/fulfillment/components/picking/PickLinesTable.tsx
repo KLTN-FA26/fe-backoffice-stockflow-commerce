@@ -1,12 +1,15 @@
 "use client";
 
-import { PICK_LINE_LABELS, PICK_LINE_STATUS, PUT_BACK_LABELS } from "@/constants";
+import Link from "next/link";
+
+import { PICK_LINE_LABELS, PICK_LINE_STATUS, PUT_BACK_LABELS, WORKSPACE_PATHS } from "@/constants";
+import { useWorkspaceHref } from "@/lib/workspace";
 import { isConfirmableLine } from "@/features/fulfillment/pick-line-lifecycle";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { MONO } from "../primitives";
+import { LINK, MONO } from "../primitives";
 import { usePickLineHeaderFilters } from "./PickLineHeaderFilters";
 
 import type { PickLine } from "@/features/fulfillment/types";
@@ -60,22 +63,34 @@ export function PickLinesTable({
   lineAction?: (line: PickLine) => ReactNode;
 }) {
   const { rows, headerFilters, emptyState } = usePickLineHeaderFilters(lines);
+  // Vị trí / LPN dẫn sang trang chi tiết trong tab của kho đang làm
+  const href = useWorkspaceHref();
   const hasShort = lines.some((line) => line.shortQty > 0);
   const hasAction = !!lineAction && lines.some((line) => lineAction(line));
   const columns: ColumnDef<PickLine>[] = [
     {
-      key: "sequence",
-      header: COL.sequence,
-      className: "text-ink-tertiary tabular-nums",
-      cell: (line) => line.sequenceNo,
-    },
-    {
       key: "location",
       header: COL.location,
       className: MONO,
-      cell: (line) => line.locationCode,
+      cell: (line) => (
+        <Link href={href(WORKSPACE_PATHS.locationDetail(line.locationCode))} className={LINK}>
+          {line.locationCode}
+        </Link>
+      ),
     },
-    { key: "lpn", header: COL.lpn, className: MONO, cell: (line) => line.lpn ?? "—" },
+    {
+      key: "lpn",
+      header: COL.lpn,
+      className: MONO,
+      cell: (line) =>
+        line.lpn ? (
+          <Link href={href(WORKSPACE_PATHS.cartonDetail(line.lpn))} className={LINK}>
+            {line.lpn}
+          </Link>
+        ) : (
+          "—"
+        ),
+    },
     {
       key: "sku",
       header: COL.skuLot,
@@ -102,7 +117,10 @@ export function PickLinesTable({
           {
             key: "actions",
             header: L.actionsColumn,
-            cell: (line) => lineAction?.(line),
+            align: "center",
+            cell: (line) => (
+              <div className="flex items-center justify-center gap-2">{lineAction?.(line)}</div>
+            ),
           } satisfies ColumnDef<PickLine>,
         ]
       : []),

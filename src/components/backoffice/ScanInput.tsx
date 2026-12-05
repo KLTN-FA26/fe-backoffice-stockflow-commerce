@@ -31,12 +31,14 @@ interface ScanInputProps {
   /** Kết quả lần quét gần nhất — viền + dòng thông báo đổi màu, đọc qua `aria-live`. */
   feedback?: ScanFeedback | null;
   /**
-   * Nút xác nhận cạnh ô (cao 48px như ô) cho người gõ tay không dùng máy quét — bấm là gửi mã đang gõ như Enter.
+   * Nút xác nhận dưới ô (cùng cao với ô) cho người gõ tay không dùng máy quét — bấm là gửi mã đang gõ như Enter.
    * Vắng = chỉ Enter (máy quét gửi Enter sau mã).
    */
   submitLabel?: string;
   /** Chừa dòng trống dưới ô cho kết quả quét (mặc định). `false` khi màn tự đặt nội dung ngay dưới ô. */
   reserveMessageLine?: boolean;
+  /** Ô + nút cao 40px (như ô nhập thường) thay 48px — cho cột hẹp cạnh bản đồ. */
+  compact?: boolean;
 }
 
 /**
@@ -56,6 +58,7 @@ export function ScanInput({
   feedback,
   submitLabel,
   reserveMessageLine = true,
+  compact = false,
 }: ScanInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scan = useScanInput(inputRef, { onScan, disabled });
@@ -68,7 +71,12 @@ export function ScanInput({
       </Label>
       <div className="space-y-2">
         <div className="relative">
-          <ScanLine className="text-accent pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2" />
+          <ScanLine
+            className={cn(
+              "text-accent pointer-events-none absolute top-1/2 left-3 -translate-y-1/2",
+              compact ? "size-4" : "size-5",
+            )}
+          />
           <Input
             id={id}
             ref={inputRef}
@@ -85,7 +93,9 @@ export function ScanInput({
             aria-describedby={hint ? `${id}-hint` : undefined}
             className={cn(
               // `dark:bg-bg-surface`: Input shadcn có `dark:bg-input/30` đè nền + màu phản hồi ở dark mode
-              "border-border-default bg-bg-surface dark:bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-12 rounded-[var(--r-sm)] pr-10 pl-11 font-[family-name:var(--font-mono)] text-base tracking-wide md:text-base",
+              "border-border-default bg-bg-surface dark:bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 rounded-[var(--r-sm)] pr-10 font-[family-name:var(--font-mono)] tracking-wide",
+              // `cn` không gộp class trùng (không phải tailwind-merge) → chọn một bộ cỡ, không ghi đè
+              compact ? "h-10 pl-9 text-sm md:text-sm" : "h-12 pl-11 text-base md:text-base",
               // Gợi ý nhỏ, chữ thường: mã quét to dễ đọc, còn câu gợi ý không bị cắt cụt ở ô hẹp
               "placeholder:font-sans placeholder:text-sm placeholder:tracking-normal",
               tone?.field,
@@ -102,7 +112,10 @@ export function ScanInput({
             // Giữ focus ở ô quét: bấm nút không được cướp focus của máy quét
             onMouseDown={(event) => event.preventDefault()}
             onClick={scan.submit}
-            className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse h-12 w-full rounded-[var(--r-sm)] px-4 text-sm"
+            className={cn(
+              "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse w-full rounded-[var(--r-sm)] px-4 text-sm",
+              compact ? "h-10" : "h-12",
+            )}
           >
             {submitLabel}
           </Button>

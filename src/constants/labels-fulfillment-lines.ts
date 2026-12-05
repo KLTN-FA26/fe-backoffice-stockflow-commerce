@@ -135,7 +135,6 @@ export const PICK_LINE_LABELS = {
   /** Dòng STAGED: thùng đã nằm ở khu chờ xuất của task, chưa trừ tồn (docs 07 §4.2 bước 5). */
   stagedAt: (locationCode: string) => `Tại khu chờ xuất ${locationCode}`,
   column: {
-    sequence: "#",
     location: "Vị trí",
     lpn: "LPN",
     sku: "SKU",
@@ -145,6 +144,25 @@ export const PICK_LINE_LABELS = {
     allocated: "SL/thùng",
     picked: "SL đã lấy",
     status: "Trạng thái",
+  },
+  /** Xác nhận lấy ngay trên bảng (không quét) — từng dòng hoặc lấy hết các dòng còn chờ. */
+  confirmRow: {
+    action: "Xác nhận lấy",
+    all: (count: number) => `Xác nhận lấy hết (${count} thùng)`,
+    allTitle: "Xác nhận lấy hết?",
+    allDescription: (count: number) =>
+      `Xác nhận đã lấy ${count} thùng còn chờ trong bảng — mỗi thùng được xác nhận lần lượt như khi quét LPN.`,
+    running: (done: number, total: number) => `Đang xác nhận ${done}/${total}…`,
+    allDone: (count: number) => `Đã xác nhận lấy ${count} thùng`,
+    partial: (done: number, failed: number) =>
+      `Đã xác nhận ${done} thùng, ${failed} thùng chưa xác nhận được — xem lại các dòng còn chờ.`,
+  },
+  /** Bảng thùng đã lấy dưới lộ trình khi đang đi lượt. */
+  taken: {
+    title: "Thùng đã lấy",
+    count: (count: number) => `${count} thùng`,
+    pickedAt: "Lấy lúc",
+    empty: "Chưa lấy thùng nào — quét LPN thùng vừa lấy ở ô bên phải.",
   },
   /** Lộ trình lấy hàng trên bản đồ kho (docs 07 §1, BR-03.3, C17) — BE `GET /tasks/{id}/route`. */
   route: {

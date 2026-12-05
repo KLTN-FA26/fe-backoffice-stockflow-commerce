@@ -201,3 +201,18 @@ export function filterPickLines(lines: readonly PickLine[], f: PickLineFilters):
       (f.statuses.length === 0 || f.statuses.includes(line.status)),
   );
 }
+
+/** Thùng đã lấy (đã rời bin: `Picked` / `Staged`), mới lấy nhất trước — bảng "Thùng đã lấy" dưới lộ trình. */
+export function takenLines(lines: readonly PickLine[]): PickLine[] {
+  return lines
+    .filter(isTaken)
+    .sort(
+      (a, b) => (b.pickedAt ?? "").localeCompare(a.pickedAt ?? "") || b.sequenceNo - a.sequenceNo,
+    );
+}
+
+/** Mặc định của bảng lấy hàng: dòng còn chờ lấy (Open) lên đầu, còn lại giữ nguyên thứ tự (sort ổn định). */
+export function openLinesFirst(lines: readonly PickLine[]): PickLine[] {
+  const rank = (line: PickLine) => (line.status === PICK_LINE_STATUS.OPEN ? 0 : 1);
+  return [...lines].sort((a, b) => rank(a) - rank(b));
+}

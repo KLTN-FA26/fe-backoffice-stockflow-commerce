@@ -24,6 +24,7 @@ export function WalkLpnScan({ scan, disabled }: { scan: PickLpnScan; disabled: b
       pending={scan.pending}
       feedback={scan.feedback}
       submitLabel={L.submit}
+      compact
       onScan={scan.onScan}
     />
   );

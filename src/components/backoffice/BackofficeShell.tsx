@@ -198,6 +198,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { PageReloadButton } from "./PageReloadButton";
 import { QuickPageSearch } from "./QuickPageSearch";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
@@ -1405,6 +1406,8 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
             </div>
             {/* Nút hành động chính của trang (`HeaderActions`) ở góc phải topbar */}
             <div id={HEADER_ACTIONS_ID} className="relative ml-auto flex items-center gap-2" />
+            {/* Tải lại dữ liệu trang — mép phải topbar, sau nút hành động của trang */}
+            <PageReloadButton />
           </header>
 
           {/* Content */}

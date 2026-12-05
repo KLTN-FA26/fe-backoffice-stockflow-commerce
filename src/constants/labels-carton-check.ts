@@ -148,8 +148,7 @@ export const CARTON_CHECK_UI_LABELS = {
     pick: "Lấy hàng",
     you: "Bạn",
     waiting: "Chưa bắt đầu",
-    // Object page ERP (backoffice-erp-ui B10–B11)
-    profile: "Hồ sơ phiên kiểm thùng",
+    // Object page ERP (backoffice-erp-ui B10, B11c)
     lifecycle: "Vòng đời kiểm thùng",
     task: "Nhiệm vụ",
   },
@@ -182,10 +181,7 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   lines: {
     title: "Dòng hàng của đơn",
-    description:
-      "Số cần giao của đợt này, số thùng của dòng và tiến độ kiểm thùng. Số cái trong thùng là số chuẩn của SKU — không mở thùng đếm.",
     sku: "SKU",
-    wanted: "Cần",
     cartons: "Thùng",
     labeled: "Đã kiểm",
     removed: "Đã loại",
@@ -222,10 +218,7 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   cartons: {
     title: "Thùng của đơn",
-    description:
-      "Mỗi thùng là một kiện giao: Chưa kiểm → Đã kiểm. Kích thước và khối lượng lấy theo quy cách thùng của SKU, không nhập tay.",
     empty: "Phần lấy hàng của nhiệm vụ chưa có thùng nào.",
-    colNo: "#",
     colLpn: "LPN",
     colSku: "SKU / lô",
     lotLine: (lot: string) => `Lô ${lot}`,
