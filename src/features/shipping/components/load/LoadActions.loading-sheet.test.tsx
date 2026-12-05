@@ -27,6 +27,7 @@ afterEach(() => {
 });
 
 const BUTTON = { name: LOAD_PLAN_PRINT_LABELS.pdfButton };
+const VIEW = { name: LOAD_PLAN_PRINT_LABELS.pdfView };
 const rendered = (load = ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2 })) =>
   renderWithProviders(
     <LoadActions
@@ -34,6 +35,7 @@ const rendered = (load = ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2 })) =>
       actions={[]}
       onHandover={() => {}}
       onPrintPack={() => {}}
+      onDownloadPack={() => {}}
       printing={false}
       onOpen={() => {}}
     />,
@@ -49,6 +51,31 @@ describe("LoadActions — Tải PDF phiếu xếp hàng của xe (WF4-PDF-PRINT-
     });
     vi.stubGlobal("URL", { createObjectURL: () => "blob:sheet", revokeObjectURL: vi.fn() });
     const saved: string[] = [];
+    vi.spyOn(window, "open").mockImplementation((url) => {
+      saved.push(String(url));
+      return window;
+    });
+
+    rendered();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: UI_LABELS.shipping.pack.moreActions }));
+    await user.click(screen.getByRole("button", VIEW));
+
+    await waitFor(() => expect(saved).toEqual(["blob:sheet"]));
+    expect(get.mock.calls[0]?.[0]).toBe(
+      "/fulfillment/load-plans/lp-1/vehicles/2/loading-sheet.pdf",
+    );
+  });
+
+  it("'Tải PDF' (mục kế bên) lưu file về máy với tên BE trả về, không mở tab", async () => {
+    actor = { can: (code) => code === LOAD_PLAN_PERMISSIONS.read };
+    vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: new Blob(["%PDF"], { type: "application/pdf" }),
+      headers: { "content-disposition": 'attachment; filename="loading-sheet-LP-1-vehicle2.pdf"' },
+    });
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:sheet", revokeObjectURL: vi.fn() });
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
+    const saved: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
@@ -61,15 +88,14 @@ describe("LoadActions — Tải PDF phiếu xếp hàng của xe (WF4-PDF-PRINT-
     await user.click(screen.getByRole("button", BUTTON));
 
     await waitFor(() => expect(saved).toEqual(["loading-sheet-LP-1-vehicle2.pdf"]));
-    expect(get.mock.calls[0]?.[0]).toBe(
-      "/fulfillment/load-plans/lp-1/vehicles/2/loading-sheet.pdf",
-    );
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("chuyến đã huỷ → không có nút", () => {
     actor = { can: () => true };
     rendered(ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2, status: "CANCELLED" }));
     expect(screen.queryByRole("button", BUTTON)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", VIEW)).not.toBeInTheDocument();
   });
 
   it("không có mã quyền đọc kế hoạch → không có nút", () => {

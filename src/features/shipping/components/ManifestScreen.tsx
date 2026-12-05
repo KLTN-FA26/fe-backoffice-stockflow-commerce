@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 
 import { ADMIN_ROUTES, LOAD_STATUS, SHIPMENT_PERMISSIONS, UI_LABELS } from "@/constants";
+import { saveFile } from "@/lib/api/file-download";
 import { useCan } from "@/lib/auth";
+import { openFile } from "@/lib/files/open-blob";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { shippingErrorMessage } from "@/features/shipping/errors";
 import {
@@ -12,7 +14,9 @@ import {
   useDownloadManifestXlsx,
 } from "@/features/shipping/handover-docs-mutations";
 import { useManifest } from "@/features/shipping/queries";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { SplitActions } from "@/components/shared/SplitActions";
 import { Button } from "@/components/ui/button";
 
 import { ManifestDocument } from "./manifest/ManifestDocument";
@@ -60,7 +64,7 @@ function ManifestBody({ id }: { id: string }) {
     );
   }
   const code = manifest.loadCode;
-  const download = (kind: "pdf" | "xlsx") => {
+  const fetchFile = (kind: "pdf" | "xlsx", onSuccess: typeof openFile) => {
     setError(null);
     const run = kind === "pdf" ? pdf : xlsx;
     run.mutate(
@@ -68,7 +72,7 @@ function ManifestBody({ id }: { id: string }) {
         loadId: id,
         fallbackName: kind === "pdf" ? P.pdfFileName(code) : P.xlsxFileName(code),
       },
-      { onError: (failure) => setError(shippingErrorMessage(failure)) },
+      { onSuccess, onError: (failure) => setError(shippingErrorMessage(failure)) },
     );
   };
 
@@ -82,25 +86,31 @@ function ManifestBody({ id }: { id: string }) {
           {manifest.status === LOAD_STATUS.DISPATCHED ? P.hintDispatched : P.hint}
         </p>
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pdf.isPending}
-            onClick={() => download("pdf")}
-            className={ACTION}
+          {/* PDF: "Xem PDF" mở tab mới (nút chính), "Tải PDF" lưu về máy trong "▾" */}
+          <SplitActions
+            primary={
+              <ActionTrigger
+                icon={FileText}
+                label={P.viewPdf}
+                loading={pdf.isPending}
+                onClick={() => fetchFile("pdf", openFile)}
+              />
+            }
+            menuLabel={P.pdfMoreActions}
+            hasMenu
           >
-            {pdf.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Download className="size-3.5" />
-            )}{" "}
-            {P.downloadPdf}
-          </Button>
+            <ActionTrigger
+              icon={Download}
+              label={P.downloadPdf}
+              loading={pdf.isPending}
+              onClick={() => fetchFile("pdf", saveFile)}
+            />
+          </SplitActions>
           <Button
             variant="outline"
             size="sm"
             disabled={xlsx.isPending}
-            onClick={() => download("xlsx")}
+            onClick={() => fetchFile("xlsx", saveFile)}
             className={ACTION}
           >
             {xlsx.isPending ? (

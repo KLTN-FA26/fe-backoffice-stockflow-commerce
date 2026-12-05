@@ -7,6 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { saveFile } from "@/lib/api/file-download";
+import { openFile } from "@/lib/files/open-blob";
 import { createMutation } from "@/lib/api/query-factory";
 import { TOAST_MESSAGES } from "@/constants";
 
@@ -32,17 +33,21 @@ import type {
 
 const T = TOAST_MESSAGES.shipping;
 
+/** `open` (mặc định): xem ở tab mới; `download`: lưu file về máy. */
+export type PdfMode = "open" | "download";
+
 /** Tên file dự phòng khi BE không gửi `Content-Disposition` — truyền vào từ nhãn (`UI_LABELS.shipping.pack`). */
 export interface PackFileInput extends PrintDocumentPackInput {
   fallbackName: string;
+  mode?: PdfMode;
 }
 
-/** In bộ chứng từ bàn giao: lưu PDF rồi tải lại chuyến (có `documentPack` mới). */
+/** In bộ chứng từ bàn giao: mở PDF ở tab mới (hoặc tải về) rồi tải lại chuyến (có `documentPack` mới). */
 export function usePrintDocumentPack(options?: { onError?: (error: unknown) => void }) {
   const queryClient = useQueryClient();
   return usePrintBase({
     onSuccess: (file, input) => {
-      saveFile(file);
+      (input.mode === "download" ? saveFile : openFile)(file);
       void queryClient.invalidateQueries({ queryKey: loadKeys.detail(input.loadId) });
       void queryClient.invalidateQueries({ queryKey: LOAD_LIST_KEY });
     },
@@ -64,9 +69,10 @@ export interface ManifestFileInput {
   fallbackName: string;
 }
 
+/** Biên bản PDF: nơi gọi truyền `onSuccess: openFile` (xem) hoặc `saveFile` (tải) cho từng lần bấm. */
 export const useDownloadManifestPdf = createMutation<ManifestFileInput, DownloadedFile>(
   ({ loadId, fallbackName }) => downloadManifestPdf(loadId, fallbackName),
-  { showErrorToast: false, onSuccess: saveFile },
+  { showErrorToast: false },
 );
 
 export const useDownloadManifestXlsx = createMutation<ManifestFileInput, DownloadedFile>(
@@ -82,7 +88,7 @@ export interface IssueVoucherInput {
 
 export const useDownloadIssueVoucher = createMutation<IssueVoucherInput, DownloadedFile>(
   ({ loadId, orderId, fallbackName }) => downloadIssueVoucher(loadId, orderId, fallbackName),
-  { showErrorToast: false, onSuccess: saveFile },
+  { showErrorToast: false },
 );
 
 /** "Thử quét": một lần hỏi, không cache, không ghi gì. */

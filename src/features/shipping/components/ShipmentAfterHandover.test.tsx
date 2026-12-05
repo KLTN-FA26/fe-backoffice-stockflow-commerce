@@ -178,7 +178,7 @@ describe("RTM-RTDCANCEL — QLK huỷ lô Sẵn sàng xuất", () => {
     expect(await visibleActions(userEvent.setup())).not.toContain(X.button);
   });
 
-  it("mục 29–30: lô sẵn sàng xuất — nút chính Tải PDF biên bản, 'Huỷ lô giao' là mục cuối của '▾'", async () => {
+  it("mục 29–30: lô sẵn sàng xuất — nút chính Xem PDF biên bản, 'Huỷ lô giao' là mục cuối của '▾'", async () => {
     render(CANCELLER, ready());
     const actions = await visibleActions(userEvent.setup());
     expect(actions[0]).toBe(L.deliveryNote.button);
