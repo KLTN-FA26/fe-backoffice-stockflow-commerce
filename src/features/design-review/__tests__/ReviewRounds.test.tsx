@@ -368,13 +368,14 @@ describe("Chi tiết vòng duyệt", () => {
 
   it("thẻ còn chờ dẫn tới chi tiết thiết kế kèm ?round=", async () => {
     open();
-    // Chỉ hai thiết kế còn chờ có menu "⋯" với "Xem & quyết định"
+    // Hai thiết kế còn chờ có "Xem & quyết định"; bản đã duyệt có "Xem chi tiết" (12 BR-03); bản trả lại không có menu
     const menus = await within(await designsPanel()).findAllByRole("button", {
       name: /^Thao tác — /,
     });
     expect(menus.map((menu) => menu.getAttribute("aria-label"))).toEqual([
       "Thao tác — Ly A",
       "Thao tác — Ly B",
+      "Thao tác — Ly C",
     ]);
     const user = userEvent.setup();
     for (const [index, id] of [D1, D2].entries()) {
@@ -385,6 +386,12 @@ describe("Chi tiết vòng duyệt", () => {
       );
       await user.keyboard("{Escape}");
     }
+    await user.click(menus[2] as HTMLElement);
+    expect(await screen.findByRole("link", { name: "Xem chi tiết" })).toHaveAttribute(
+      "href",
+      `/admin/designs/review-queue/${D3}?round=${ROUND_ID}`,
+    );
+    expect(screen.queryByRole("link", { name: "Xem & quyết định" })).not.toBeInTheDocument();
   });
 
   it("hết giờ / mất kết nối: không gửi lại, tải lại vòng", async () => {
