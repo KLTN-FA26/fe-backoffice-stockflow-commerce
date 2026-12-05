@@ -618,6 +618,8 @@ describe("Quote form", () => {
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
     const cell = await screen.findByRole("group", { name: "Sản phẩm (SKU riêng) dòng 1" });
     expect(within(cell).getByText("Theo yêu cầu báo giá của khách")).toBeInTheDocument();
+    // Owner 06/12/2026: a short badge on screen, the full sentence for screen readers and in the tooltip.
+    expect(within(cell).getByText("Theo yêu cầu")).toBeVisible();
     expect(screen.queryByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ })).toBeNull();
     // Cartons and price stay editable.
     expect(screen.getByRole("textbox", { name: "Số thùng dòng 1" })).toBeEnabled();

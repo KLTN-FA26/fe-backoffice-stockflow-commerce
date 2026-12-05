@@ -68,11 +68,13 @@ it("debounce chỉnh dòng, huỷ request cũ và bỏ qua câu trả lời mu�
   await user.click(screen.getByRole("button", { name: "Giá thứ hai" }));
   await user.click(screen.getByRole("button", { name: "Giá cuối" }));
   expect(firstSignal?.aborted).toBe(true);
-  expect(await screen.findByText(L.sources.STANDARD_PRICE)).toBeInTheDocument();
+  // The chip's name carries the reference's source (the details are in its tooltip).
+  const chip = (source: string) => screen.queryByRole("button", { name: new RegExp(source) });
+  await waitFor(() => expect(chip(L.sources.STANDARD_PRICE)).toBeInTheDocument());
   expect(post).toHaveBeenCalledTimes(2);
   expect(post.mock.calls[1]?.[1]).toMatchObject({ lines: [{ cartonPrice: 600000 }] });
   finish?.(result("CUSTOMER_PRICE"));
-  await waitFor(() => expect(screen.queryByText(L.sources.CUSTOMER_PRICE)).not.toBeInTheDocument());
+  await waitFor(() => expect(chip(L.sources.CUSTOMER_PRICE)).not.toBeInTheDocument());
   await user.click(screen.getByRole("button", { name: "Xoá giá" }));
-  expect(screen.queryByText(L.sources.STANDARD_PRICE)).not.toBeInTheDocument();
+  expect(chip(L.sources.STANDARD_PRICE)).not.toBeInTheDocument();
 });

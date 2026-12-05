@@ -21,6 +21,8 @@ export const QUOTE_FORM_LABELS = {
   },
   /** F2 (03/12/2026): a line drawn from the customer's request keeps its SKU (the design the customer fixed). */
   skuLocked: "Theo yêu cầu báo giá của khách",
+  /** The short badge of `skuLocked` in the lines table; the full sentence stays for screen readers. */
+  skuLockedBadge: "Theo yêu cầu",
   /** The quote lines as one table (GIAO-DIEN §1.2). */
   lines: {
     title: "Dòng hàng",
@@ -39,6 +41,16 @@ export const QUOTE_FORM_LABELS = {
   validity: {
     daysLeft: (days: number) => `Còn ${days} ngày`,
   },
+  /** `requestedDeliveryDate`: the day the customer wants the goods by (owner 06/12/2026: "Giao trước ngày"). */
+  deliverBy: "Giao trước ngày",
+  /**
+   * `terms`: free text the customer reads on the portal and on the quote PDF, printed after the company's standing
+   * terms as "Điều khoản khác" (BE `QuoteDocument`); not copied into the contract.
+   */
+  terms: {
+    label: "Điều khoản khác",
+    hint: "Khách thấy, in PDF",
+  },
   /** F3 (03/12/2026, option B): Sales type the price of one carton; the BE keeps the unit price. */
   cartonPrice: {
     label: "Giá / thùng",
@@ -54,6 +66,8 @@ export const QUOTE_FORM_LABELS = {
     legacy: "Bậc giá cũ",
     legacyHint: "Nhập giá một thùng để thay",
     fromReference: (price: string, source: string) => `Gợi ý ${price} (${source.toLowerCase()})`,
+    /** The visible text of the suggestion button; `fromReference` stays its accessible name and tooltip. */
+    suggest: (price: string) => `Gợi ý ${price}`,
     noReference: "Chưa có giá tham chiếu",
     referenceLoading: "Đang tải giá gợi ý…",
     referenceFailed: "Không tải được giá gợi ý",
@@ -102,7 +116,7 @@ export const QUOTE_FORM_LABELS = {
     customer: "Khách & giao hàng",
     freight: "Vận chuyển & phí",
     fees: "Phí",
-    terms: "Điều khoản",
+    terms: "Điều khoản khác",
   },
   /** Totals under the lines table — a preview; the BE figures are final. */
   totals: {
@@ -198,6 +212,19 @@ export const QUOTE_FORM_LABELS = {
   },
   /** The fees card: plate fees typed, the shipping fee derived (VC-1, HOP-DONG-API §1.6). */
   fees: {
+    /** The fee table of the form: one group per SKU, its plate fee and its small-order surcharge. */
+    table: "Phí theo sản phẩm",
+    columns: {
+      item: "Khoản phí",
+      price: "Đơn giá",
+      quantity: "Số lượng",
+      vat: "VAT",
+      note: "Ghi chú",
+      amount: "Thành tiền",
+    },
+    cartons: (count: string) => `${count} thùng`,
+    /** A carton surcharge is taxed at its goods line's rate (BE `CartonSurcharge`). */
+    vatOfLine: "Theo hàng",
     shippingDerived: "Tự tính",
     plateHint: "0 = miễn phí",
     plateNone: "Không có phí khuôn",

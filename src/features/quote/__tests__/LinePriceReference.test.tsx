@@ -1,10 +1,15 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRICE_CHECK_LABELS as L } from "@/constants/labels-pricing-settings";
 import { PRICING_API } from "@/constants/pricing-settings";
 
-import { LinePriceReference, PriceReferenceFacts } from "../components/form/LinePriceReference";
+import {
+  LinePriceReference,
+  PriceCheckChip,
+  PriceReferenceFacts,
+} from "../components/form/LinePriceReference";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import type { PriceCheckLine } from "../line-price-check-schemas";
@@ -28,7 +33,7 @@ const line: PriceCheckLine = {
 };
 describe("giá tham chiếu từ BE", () => {
   it.each(["WITHIN", "BELOW_FLOOR", "NO_REFERENCE", "NOT_PRICED"] as const)(
-    "hiện verdict %s và giá/nguồn",
+    "chi tiết %s: kết luận, nguồn, giá sàn, chiết khấu, ngưỡng",
     (verdict) => {
       mockApi("SALES_STAFF", {});
       renderScreen(
@@ -37,9 +42,38 @@ describe("giá tham chiếu từ BE", () => {
       );
       expect(screen.getByText(L.verdicts[verdict])).toBeInTheDocument();
       expect(screen.getByText(L.sources.CUSTOMER_PRICE)).toBeInTheDocument();
-      expect(screen.getByText(/Giá sàn:/)).toHaveTextContent("900.000");
+      expect(screen.getByText(L.floor).nextElementSibling).toHaveTextContent("900.000");
+      expect(screen.getByText(L.threshold).nextElementSibling).toHaveTextContent("10");
     },
   );
+  it.each([
+    ["WITHIN", "Đạt"],
+    ["BELOW_FLOOR", "Dưới giá sàn"],
+    ["NO_REFERENCE", "Cần duyệt"],
+    ["NOT_PRICED", "Chưa có giá"],
+  ] as const)("ô Kiểm giá: một chip ngắn %s → %s, chi tiết ở tooltip", async (verdict, chip) => {
+    mockApi("SALES_STAFF", {});
+    renderScreen(
+      <PriceCheckChip line={{ ...line, verdict }} thresholdPercent={10} />,
+      "SALES_STAFF",
+    );
+    const trigger = screen.getByRole("button", { name: new RegExp(`^${chip}:`) });
+    expect(trigger).toHaveTextContent(chip);
+    // The four lines of details are not on screen until the chip is hovered / focused.
+    expect(screen.queryByText(L.floor)).toBeNull();
+    await userEvent.hover(trigger);
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent(L.verdicts[verdict]);
+    expect(tip).toHaveTextContent(/900\.000/);
+  });
+  it("giá thùng không chia hết → chip 'Giá lẻ'", () => {
+    mockApi("SALES_STAFF", {});
+    renderScreen(
+      <PriceCheckChip line={{ ...line, cartonPriceDivisible: false }} thresholdPercent={10} />,
+      "SALES_STAFF",
+    );
+    expect(screen.getByRole("button", { name: /^Giá lẻ:/ })).toBeInTheDocument();
+  });
   it("không gọi khi thiếu SKU/thùng/giá", async () => {
     const { post } = mockApi("SALES_STAFF", {});
     renderScreen(
@@ -64,7 +98,9 @@ describe("giá tham chiếu từ BE", () => {
       <LinePriceReference customerId="c1" sku="SKU" cartons="20" cartonPrice="800000" />,
       "SALES_STAFF",
     );
-    expect(await screen.findByText(L.sources.STANDARD_PRICE)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: new RegExp(L.sources.STANDARD_PRICE) }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         PRICING_API.priceCheck,
