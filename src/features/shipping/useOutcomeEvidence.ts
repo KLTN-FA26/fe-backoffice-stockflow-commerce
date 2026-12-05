@@ -14,6 +14,8 @@ import type { OutcomeEvidencePurpose } from "./outcome-evidence-api";
 export interface EvidenceItem {
   key: string;
   fileName: string;
+  /** File ở máy — chỉ để vẽ ảnh xem trước. */
+  file: File;
   percent: number;
   uploadId: string | null;
   error: string | null;
@@ -46,7 +48,10 @@ export function useOutcomeEvidence(shipmentId: string, purpose: OutcomeEvidenceP
       setItems((current) =>
         current.length >= OUTCOME_EVIDENCE_LIMITS.max
           ? current
-          : [...current, { key, fileName: file.name, percent: 0, uploadId: null, error: problem }],
+          : [
+              ...current,
+              { key, fileName: file.name, file, percent: 0, uploadId: null, error: problem },
+            ],
       );
       if (problem) return;
       const controller = new AbortController();

@@ -24,7 +24,7 @@ const CATEGORY_FIELDS = [
   "parentId",
   "name",
   "sortOrder",
-  "imageUrl",
+  // Không còn ô URL ảnh: lỗi BE của `imageUrl` rơi xuống dòng lỗi chung thay vì gắn vào ô ẩn
   "seoTitle",
   "seoDescription",
 ] as const satisfies readonly (keyof CategoryFormValues)[];
@@ -64,6 +64,7 @@ function CategoryForm({ category, onDone }: { category?: CategoryNode; onDone: (
       parentId: category?.parentId ?? "",
       name: category?.name ?? "",
       sortOrder: category ? String(category.sortOrder) : "",
+      // Không có ô nhập nữa, nhưng PUT thay toàn bộ: giữ ảnh đang lưu để không bị xoá khi sửa
       imageUrl: category?.imageUrl ?? "",
       seoTitle: category?.seoTitle ?? "",
       seoDescription: category?.seoDescription ?? "",

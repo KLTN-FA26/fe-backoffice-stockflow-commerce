@@ -1,7 +1,6 @@
-import { useCallback } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import { BIN_PACKING_QUERY_KEYS } from "@/constants";
+import { BIN_PACKING_QUERY_KEYS, SHARED_QUERY_ROOTS } from "@/constants";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
@@ -9,13 +8,14 @@ import { getWarehouseLayout, listWarehouses } from "./api";
 import {
   getBinPacking,
   getLocationSummary,
+  getShelfPacking,
+  getWarehousePacking,
   listLocationCartonPage,
-  listLocationCartons,
 } from "./api-cartons";
 import { hasStockAt, listShelfStock, listWarehouseStock } from "./api-draft";
 
+import type { BinPacking } from "@/lib/domain/bin-packing";
 import type { ListWarehouseParams } from "./api";
-import type { LocationCarton } from "./api-cartons";
 import type { Warehouse } from "./types";
 
 /** Khoá gốc `warehouse-warehouses` = mã resource BE: tạo kho làm mới danh sách qua `all`. */
@@ -96,32 +96,45 @@ export function useWarehouseStock(warehouse: { id: string; prefix: string }, ena
   });
 }
 
-/** Thùng (LPN) theo từng bin của kệ đang xem ở 3D — một request mỗi bin có hàng (API lọc đúng một mã). */
-export const binCartonKeys = createQueryKeys("warehouse-map-bin-cartons");
+/** Theo mã vị trí — cảnh 3D tra thùng của từng ô. */
+function byLocation(bins: readonly BinPacking[]): Map<string, BinPacking> {
+  return new Map(bins.map((bin) => [bin.locationCode, bin]));
+}
 
 /**
- * LPN theo mã bin; `null` khi chưa đọc xong / lỗi / không được đọc (`enabled` false) — khi đó cảnh vẽ thùng ước
- * lượng từ số lượng tồn, không dán tem.
+ * Thùng thật của cả kho cho toàn cảnh 3D (owner 2026-12-05) — một request; `enabled` false khi thiếu quyền đọc thùng.
+ * Khoá nằm dưới root tồn dùng chung (`SHARED_QUERY_ROOTS.inventoryStock`): cất, lấy, trả lại, kiểm kê, cách ly đều
+ * invalidate root đó, nên bản đồ vẽ lại thùng ngay sau khi tồn đổi mà các feature đó không phải biết bản đồ.
  */
-export function useBinCartons(locationCodes: readonly string[], enabled: boolean) {
-  // `combine` ổn định: React Query chỉ tính lại Map khi kết quả đổi — cảnh 3D dựng lại thùng theo tham chiếu Map
-  const combine = useCallback(
-    (results: { isSuccess: boolean; data?: LocationCarton[] }[]) =>
-      enabled && results.every((result) => result.isSuccess)
-        ? new Map(
-            locationCodes.map((code, i) => [code, (results[i]?.data ?? []).map((c) => c.lpn)]),
-          )
-        : null,
-    [locationCodes, enabled],
-  );
-  return useQueries({
-    queries: locationCodes.map((code) => ({
-      queryKey: binCartonKeys.detail(code),
-      queryFn: ({ signal }: { signal: AbortSignal }) => listLocationCartons(code, signal),
-      enabled,
-      ...QUERY_TIMES.detail,
-    })),
-    combine,
+export const warehousePackingKeys = {
+  all: [SHARED_QUERY_ROOTS.inventoryStock, BIN_PACKING_QUERY_KEYS.warehouse] as const,
+  of: (warehouseId: string) => [...warehousePackingKeys.all, warehouseId] as const,
+};
+
+export function useWarehousePacking(warehouseId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: warehousePackingKeys.of(warehouseId),
+    queryFn: ({ signal }) => getWarehousePacking(warehouseId, signal),
+    select: byLocation,
+    enabled,
+    ...QUERY_TIMES.detail,
+  });
+}
+
+/** Thùng thật của một kệ khi xem riêng kệ đó — một request cho cả kệ (thay một request mỗi ô). */
+export const shelfPackingKeys = {
+  all: [SHARED_QUERY_ROOTS.inventoryStock, BIN_PACKING_QUERY_KEYS.shelf] as const,
+  of: (warehouseId: string, shelfCode: string) =>
+    [...shelfPackingKeys.all, warehouseId, shelfCode] as const,
+};
+
+export function useShelfPacking(warehouseId: string, shelfCode: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: shelfPackingKeys.of(warehouseId, shelfCode ?? ""),
+    queryFn: ({ signal }) => getShelfPacking(warehouseId, shelfCode ?? "", signal),
+    select: byLocation,
+    enabled: enabled && shelfCode !== null,
+    ...QUERY_TIMES.detail,
   });
 }
 

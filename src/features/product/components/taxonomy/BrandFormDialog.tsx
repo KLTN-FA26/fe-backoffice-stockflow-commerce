@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { UI_LABELS } from "@/constants";
 import { PRODUCT_TAXONOMY_PERMISSIONS } from "@/constants/permissions";
@@ -17,18 +17,14 @@ import { isStaleTaxonomyError, taxonomyFormError } from "../../taxonomy-errors";
 import { useCreateBrand, useUpdateBrand } from "../../taxonomy-mutations";
 import { Field } from "../variants/Field";
 import { CheckboxField } from "./form-parts";
-import { UrlPreviewThumb } from "./TaxonomyThumb";
 
 import type { BrandFormValues } from "../../taxonomy-input-schemas";
 import type { Brand } from "../../taxonomy-schemas";
 
 const L = UI_LABELS.taxonomy;
-const BRAND_FIELDS: readonly string[] = [
-  "code",
-  "name",
-  "logoUrl",
-] satisfies (keyof BrandFormValues)[];
-const isBrandField = (field: string | undefined): field is "code" | "name" | "logoUrl" =>
+// Form không còn ô URL logo: lỗi BE của `logoUrl` hiện ở dòng lỗi chung, không gắn vào ô ẩn.
+const BRAND_FIELDS: readonly string[] = ["code", "name"] satisfies (keyof BrandFormValues)[];
+const isBrandField = (field: string | undefined): field is "code" | "name" =>
   field !== undefined && BRAND_FIELDS.includes(field);
 
 /** Tạo (`brand` trống) / sửa / xem thương hiệu — mã bất biến, không xoá (ngưng dùng thay thế). */
@@ -61,12 +57,11 @@ function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
     defaultValues: {
       code: brand?.code ?? "",
       name: brand?.name ?? "",
+      // Không có ô nhập nữa, nhưng PUT thay toàn bộ (`toBrandUpdateRequest`): giữ logo đang lưu để không bị xoá.
       logoUrl: brand?.logoUrl ?? "",
       active: brand?.active ?? true,
     },
   });
-  const logoUrl = useWatch({ control: form.control, name: "logoUrl" });
-  const name = useWatch({ control: form.control, name: "name" });
   const create = useCreateBrand();
   const update = useUpdateBrand();
   const { errors, isValid } = form.formState;
@@ -125,17 +120,6 @@ function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
           />
         </Field>
       </div>
-      <Field label={L.field.logoUrl} id="brand-logo" error={errors.logoUrl?.message}>
-        <div className="flex items-center gap-2">
-          <UrlPreviewThumb url={logoUrl} name={name} />
-          <Input
-            id="brand-logo"
-            {...form.register("logoUrl")}
-            placeholder="https://…"
-            className={FORM_INPUT_CLASS}
-          />
-        </div>
-      </Field>
       {brand && (
         <div className="space-y-1">
           <CheckboxField control={form.control} name="active" label={L.active} />

@@ -6,18 +6,14 @@ import { Cartons3D } from "./Cartons3D";
 import { Racks3D } from "./Racks3D";
 
 import type { LayoutShelf } from "@/features/warehouse-map/types";
+import type { BinPacking } from "@/lib/domain/bin-packing";
 import type { ScenePalette } from "./use-scene-palette";
 
-/** Tồn theo mã vị trí + tập mã có hàng (để bỏ thùng nhựa rỗng ở bin đã vẽ thùng carton). */
-interface StockView {
-  stock: ReadonlyMap<string, number | null>;
-  stocked: ReadonlySet<string>;
-  /** LPN thật theo mã bin (chỉ kệ đang xem). */
-  lpns?: ReadonlyMap<string, readonly string[]> | null;
-}
+/** Thùng thật theo mã bin (xếp thử của BE); null khi chưa có. */
+type Packing = ReadonlyMap<string, BinPacking> | null;
 
 /**
- * Kệ + thùng hàng: toàn cảnh vẽ cả kho theo tồn cả kho; xem một kệ thì chỉ kệ đó theo tồn của kệ.
+ * Kệ + thùng hàng: toàn cảnh vẽ cả kho theo thùng cả kho; xem một kệ thì chỉ kệ đó theo thùng của kệ.
  * Lớp toàn cảnh luôn dựng sẵn, xem kệ thì chỉ ẩn đi — thoát ra không phải dựng lại (không giật đúng
  * lúc camera bay về toàn cảnh).
  */
@@ -26,8 +22,8 @@ export function ShelvesLayer({
   shelf,
   zoneColors,
   palette,
-  overview,
-  focus,
+  overviewPacking,
+  shelfPacking,
   onSelect,
   onHover,
 }: {
@@ -36,8 +32,8 @@ export function ShelvesLayer({
   shelf: LayoutShelf | null;
   zoneColors: ReadonlyMap<string, string>;
   palette: ScenePalette;
-  overview: StockView;
-  focus: StockView;
+  overviewPacking: Packing;
+  shelfPacking: Packing;
   onSelect: (shelfId: string) => void;
   onHover: (shelfId: string | null) => void;
 }) {
@@ -46,13 +42,13 @@ export function ShelvesLayer({
   return (
     <>
       <group visible={!shelf}>
-        <Racks3D shelves={shelves} stocked={overview.stocked} interactive={!shelf} {...common} />
-        <Cartons3D shelves={shelves} stock={overview.stock} palette={palette} />
+        <Racks3D shelves={shelves} interactive={!shelf} {...common} />
+        <Cartons3D shelves={shelves} packing={overviewPacking} palette={palette} />
       </group>
       {shelf && (
         <>
-          <Racks3D shelves={isolated} stocked={focus.stocked} {...common} />
-          <Cartons3D shelves={isolated} stock={focus.stock} lpns={focus.lpns} palette={palette} />
+          <Racks3D shelves={isolated} {...common} />
+          <Cartons3D shelves={isolated} packing={shelfPacking} detail palette={palette} />
         </>
       )}
     </>

@@ -46,7 +46,15 @@ export const beBinPackingSchema = z.object({
   refusal: z.enum(BIN_PACKING_REFUSALS).nullish(),
   placed: z.array(placedSchema).default([]),
   left: z.array(leftSchema).default([]),
+  /**
+   * Chỉ API kho / kệ của bản đồ 3D: ô có thùng đang kiểm kê mù mà người xem không được biết sổ (docs 20 BR-07) — không
+   * thùng nào, không `fillPercent`. Vắng (API một ô) = false.
+   */
+  countHidden: z.boolean().default(false),
 });
+
+/** BE `BinPackingsResponse` — nhiều ô một lần (kho / kệ), theo mã vị trí. */
+export const beBinPackingsSchema = z.object({ bins: z.array(beBinPackingSchema) });
 
 export type BinPacking = z.infer<typeof beBinPackingSchema>;
 export type BinPackingPlaced = BinPacking["placed"][number];

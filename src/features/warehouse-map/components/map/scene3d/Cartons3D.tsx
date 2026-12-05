@@ -1,99 +1,83 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Color } from "three";
+import { Color, MeshStandardMaterial } from "three";
 
-import { cartonParts } from "@/features/warehouse-map/cartons-3d";
+import { packedCartonParts } from "@/features/warehouse-map/cartons-3d";
 
-import { cartonMaterials, disposeMaterials } from "./carton-texture";
-import { LPN_LABEL_MAX } from "./lpn-label";
-import { LpnLabels3D } from "./LpnLabels3D";
 import { PartsMesh } from "./PartsMesh";
-import { cartonGeometry } from "./rack-detail";
 
-import type { CartonPart } from "@/features/warehouse-map/cartons-3d";
 import type { LayoutShelf } from "@/features/warehouse-map/types";
+import type { BinPacking } from "@/lib/domain/bin-packing";
 import type { ScenePalette } from "./use-scene-palette";
 
+/** Độ trong của chỗ một chuyến cất đang giữ — thấy được chỗ đã hứa mà không lẫn với thùng thật. */
+const RESERVED_OPACITY = 0.35;
+
 /**
- * Thùng carton trên các kệ (toàn cảnh: cả kho; xem kệ: một kệ) — chỉ ở bin có dòng tồn (`stock`). Mỗi nhóm một
- * `InstancedMesh`, vật liệu có texture vẽ sẵn (kraft, băng keo, ký hiệu); mỗi thùng lệch sắc giấy nhẹ. Thùng biết
- * LPN thật (`lpns`, kệ đang xem) thì dán tem LPN của nó thay tem in sẵn. Không bắt chuột (bấm xuyên tới kệ).
+ * Thùng carton THẬT trên các kệ (owner 2026-12-05): mỗi hộp trơn là một thùng BE trả về, đúng cỡ mm, ở một chỗ đứng
+ * tham khảo (xếp thử) trong khối bin trong suốt — không texture, không tem (owner: thùng không cần chi tiết). Hai
+ * thùng sát nhau lệch sắc nhẹ để còn đếm được. `detail` (xem một kệ) vẽ thêm mờ chỗ chuyến cất đang giữ. Không có
+ * dữ liệu (đang tải, lỗi, thiếu quyền) → không vẽ gì, không bịa.
  */
 export function Cartons3D({
   shelves,
-  stock,
-  lpns,
+  packing,
+  detail = false,
   palette,
 }: {
   shelves: readonly LayoutShelf[];
-  stock: ReadonlyMap<string, number | null>;
-  /** LPN thật theo mã bin — chỉ có khi xem một kệ và được đọc danh sách thùng. */
-  lpns?: ReadonlyMap<string, readonly string[]> | null;
+  packing: ReadonlyMap<string, BinPacking> | null | undefined;
+  detail?: boolean;
   palette: ScenePalette;
 }) {
-  const materials = useMemo(
-    () => ({
-      printed: cartonMaterials(palette),
-      plain: cartonMaterials(palette, { shippingLabel: false }),
-    }),
-    [palette],
-  );
-  useEffect(
-    () => () => {
-      disposeMaterials(materials.printed);
-      disposeMaterials(materials.plain);
-    },
-    [materials],
-  );
-  // Thùng bo cạnh nhỏ (giữ 6 nhóm mặt cho 6 vật liệu)
-  const geometry = useMemo(() => cartonGeometry(), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-
   const groups = useMemo(() => {
-    const cartons = shelves.flatMap((shelf) => cartonParts(shelf, stock, lpns ?? undefined));
-    // Ba sắc: nguyên bản, ngả đậm, ngả sáng — nhân lên texture nên chỉ lệch rất nhẹ
-    const white = new Color(palette.label);
+    const cartons = packing ? shelves.flatMap((shelf) => packedCartonParts(shelf, packing)) : [];
+    const base = new Color(palette.carton);
     const shades = [
-      white.getStyle(),
-      white.clone().lerp(new Color(palette.cartonDark), 0.18).getStyle(),
-      white.clone().lerp(new Color(palette.cartonLight), 0.1).getStyle(),
+      base.getStyle(),
+      base.clone().lerp(new Color(palette.cartonDark), 0.35).getStyle(),
+      base.clone().lerp(new Color(palette.cartonLight), 0.3).getStyle(),
     ];
-    const group = (list: CartonPart[]) => ({
-      list,
-      parts: list.map((part) => ({ ...part, rotation: [part.yaw, 0] as [number, number] })),
-      colors: list.map((part) => shades[part.shade] ?? white.getStyle()),
+    const asBox = (part: (typeof cartons)[number]) => ({
+      ...part,
+      rotation: [part.yaw, 0] as [number, number],
     });
-    // Tem LPN gom một atlas có giới hạn cỡ texture — thùng vượt mức dùng tem in sẵn
-    const withLpn = cartons.filter((part) => part.lpn);
+    const standing = cartons.filter((part) => part.kind !== "RESERVED");
     return {
-      printed: group([...cartons.filter((part) => !part.lpn), ...withLpn.slice(LPN_LABEL_MAX)]),
-      labelled: group(withLpn.slice(0, LPN_LABEL_MAX)),
+      standing: standing.map(asBox),
+      colors: standing.map((part) => shades[part.shade] ?? base.getStyle()),
+      reserved: detail ? cartons.filter((part) => part.kind === "RESERVED").map(asBox) : [],
     };
-  }, [shelves, stock, lpns, palette]);
+  }, [shelves, packing, detail, palette]);
 
-  const { printed, labelled } = groups;
   return (
     <>
-      {printed.parts.length > 0 && (
-        <PartsMesh
-          parts={printed.parts}
-          colors={printed.colors}
-          materials={materials.printed}
-          geometry={geometry}
-        />
+      {groups.standing.length > 0 && (
+        <PartsMesh parts={groups.standing} colors={groups.colors} roughness={0.85} metalness={0} />
       )}
-      {labelled.parts.length > 0 && (
-        <>
-          <PartsMesh
-            parts={labelled.parts}
-            colors={labelled.colors}
-            materials={materials.plain}
-            geometry={geometry}
-          />
-          <LpnLabels3D cartons={labelled.list} palette={palette} />
-        </>
-      )}
+      {groups.reserved.length > 0 && <ReservedMesh parts={groups.reserved} color={palette.info} />}
     </>
   );
+}
+
+function ReservedMesh({
+  parts,
+  color,
+}: {
+  parts: Parameters<typeof PartsMesh>[0]["parts"];
+  color: string;
+}) {
+  const material = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color,
+        transparent: true,
+        opacity: RESERVED_OPACITY,
+        depthWrite: false,
+      }),
+    [color],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  return <PartsMesh parts={parts} materials={material} castShadow={false} />;
 }
