@@ -4,6 +4,7 @@ import {
   currencyFractionDigits,
   fitsCurrencyScale,
   formatCompact,
+  formatCompactPair,
   formatDecimalMoney,
   formatMoney,
 } from "./money";
@@ -26,6 +27,12 @@ describe("formatMoney", () => {
   it("compact form only abbreviates VND", () => {
     expect(formatCompact(2_500_000_000, "VND")).toContain("tỷ");
     expect(formatCompact(2_500, "USD")).toContain("$");
+  });
+
+  it("formatCompactPair: hạn mức đã dùng / hạn mức, VND không ký hiệu, dưới 1 triệu giữ nguyên", () => {
+    expect(formatCompactPair(210_000_000, 1_500_000_000)).toBe("210 tr / 1,5 tỷ");
+    expect(formatCompactPair(850_000, 2_000_000)).toBe("850.000 / 2 tr");
+    expect(formatCompactPair(10, 20, "USD")).toContain("$");
   });
 });
 

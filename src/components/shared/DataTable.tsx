@@ -89,9 +89,10 @@ export interface ColumnDef<T> {
   hasHeaderFilter?: boolean;
   /**
    * Ghim cột vào mép phải khung cuộn ngang (cột thao tác): nút chính của dòng luôn thấy được ở 1366px dù bảng
-   * rộng hơn màn hình (BO-UX-10, BO-UX-38).
+   * rộng hơn màn hình (BO-UX-10, BO-UX-38). `left`: ghim cột đầu (mã / tên của dòng) khi cuộn ngang (bảng tiền, K1);
+   * bảng có cột chọn (`selectable`) thì không ghim trái — ô tick đã đứng ở mép trái.
    */
-  sticky?: "right";
+  sticky?: "left" | "right";
 }
 
 /**
@@ -105,6 +106,10 @@ function isStickyRight<T>(col: ColumnDef<T>): boolean {
 /** Cột ghim phải: nền đặc (không lộ chữ cột cuộn dưới nó) + vạch đổ bóng trái báo còn nội dung phía sau. */
 const STICKY_RIGHT =
   "sticky right-0 shadow-[inset_1px_0_0_var(--table-line),-6px_0_8px_-6px_rgb(0_0_0/0.12)]";
+
+/** Cột ghim trái: vạch đổ bóng phải, cùng kiểu cột ghim phải. */
+const STICKY_LEFT =
+  "sticky left-0 shadow-[inset_-1px_0_0_var(--table-line),6px_0_8px_-6px_rgb(0_0_0/0.12)]";
 
 /**
  * Nền đặc của ô ghim trong thân bảng: theo đúng nền của dòng (`TableRow`: hover, đang chọn, có menu mở → `bg-subtle`),
@@ -330,6 +335,7 @@ export function DataTable<T>({
                     col.align === "right" && "text-right",
                     dense && "px-2.5",
                     isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle text-center`,
+                    col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                     col.headerClassName,
                   )}
                 >
@@ -422,6 +428,9 @@ export function DataTable<T>({
                           col.align === "right" && "text-right tabular-nums",
                           isStickyRight(col) &&
                             `${STICKY_RIGHT} ${STICKY_RIGHT_BODY_BG} text-center`,
+                          col.sticky === "left" &&
+                            !selectable &&
+                            `${STICKY_LEFT} ${STICKY_RIGHT_BODY_BG}`,
                           col.className,
                         )}
                       >
