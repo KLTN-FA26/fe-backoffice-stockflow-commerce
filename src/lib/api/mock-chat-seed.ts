@@ -46,6 +46,13 @@ export interface MockChatMessage {
   attachments: MockChatAttachment[];
   mentions: string[];
   sentAt: string;
+  /**
+   * Chat by deal (`chat-deal-api.md` §2): the deal key or `DESIGN` the message was sent with, replied into or tagged
+   * with later; a card's deal is derived from its payload instead (`mock-chat-deals.ts`). Absent = none.
+   */
+  deal?: string | null;
+  /** The message this one quotes ("Trả lời"), same conversation. */
+  replyToId?: string | null;
 }
 
 export interface MockConversation {

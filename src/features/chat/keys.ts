@@ -14,6 +14,13 @@ export const chatKeys = {
   messages: (id: string) => [...chatKeys.all, "conversation", id, "messages"] as const,
   older: (id: string) => [...chatKeys.messages(id), "older"] as const,
   gap: (id: string) => [...chatKeys.messages(id), "gap"] as const,
+  /** Chat by deal §5: the thread read through one deal (or `DESIGN`), under `messages(id)` so its refreshes reach it. */
+  dealPages: (id: string) => [...chatKeys.messages(id), "deal"] as const,
+  dealMessages: (id: string, deal: string) => [...chatKeys.dealPages(id), deal] as const,
+  dealOlder: (id: string, deal: string) => [...chatKeys.dealMessages(id, deal), "older"] as const,
+  dealGap: (id: string, deal: string) => [...chatKeys.dealMessages(id, deal), "gap"] as const,
+  /** Chat by deal §6: the conversation's deals (filter row + dossier). */
+  deals: (id: string) => [...chatKeys.all, "conversation", id, "deals"] as const,
   overview: (customerId: string) => [...chatKeys.all, "overview", customerId] as const,
   transfer: (installmentId: string) => [...chatKeys.all, "transfer", installmentId] as const,
   staff: (q: string, conversationId = "") => [...chatKeys.all, "staff", q, conversationId] as const,

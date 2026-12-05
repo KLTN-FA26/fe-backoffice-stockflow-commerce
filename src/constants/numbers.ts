@@ -682,6 +682,12 @@ export const FREIGHT_NOTE_MAX = 500;
 export const FREIGHT_PRICE_MAX_DIGITS = 13;
 
 /**
+ * Chat by deal, option A (owner decision 2026-12-05): the thread's filter row shows one chip per deal while the
+ * conversation has fewer than this many deals, and a single "Giao dịch n" dropdown from this many on.
+ */
+export const CHAT_DEAL_MENU_FROM = 4;
+
+/**
  * Chat workspace (CHAT-HOP-DONG):
  * - `snoozeMinMinutes` / `snoozeMaxDays`: D8 `stockflow.chat.snooze-min` PT5M and `snooze-max` P30D.
  * - `waitingDangerHours`: D12.1 — the waiting badge turns danger after 24 h (or when the row is overdue, BR-09).

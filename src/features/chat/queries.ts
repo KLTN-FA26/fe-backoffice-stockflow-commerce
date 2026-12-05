@@ -25,6 +25,7 @@ import {
   getTransferInstructions,
   searchMessages,
 } from "./api-tools";
+import { getConversationDeals } from "./api-deals";
 import { getCustomerOverview } from "./api-workspace";
 import { chatKeys } from "./keys";
 import { usePolling } from "./polling";
@@ -150,12 +151,23 @@ export function useConversation(id: string, enabled: boolean) {
 
 /**
  * 50 tin mới nhất (BE trả mới nhất trước khi đọc bằng `before`; không truyền = mới nhất). Màn tắt `enabled` khi hội thoại
- * trả 404; tự query cũng thôi poll khi chính nó nhận 404.
+ * trả 404; tự query cũng thôi poll khi chính nó nhận 404. `deal` (chat by deal §5): the thread read through one deal or
+ * the `DESIGN` topic, a cache of its own; null = every message.
  */
-export function useMessages(id: string, enabled: boolean) {
+export function useMessages(id: string, enabled: boolean, deal: string | null = null) {
   return useQuery({
-    queryKey: chatKeys.messages(id),
-    queryFn: ({ signal }) => listMessages(id, undefined, signal),
+    queryKey: deal ? chatKeys.dealMessages(id, deal) : chatKeys.messages(id),
+    queryFn: ({ signal }) => listMessages(id, undefined, signal, deal),
+    enabled,
+    ...useConversationPolling(),
+  });
+}
+
+/** Chat by deal §6: the conversation's deals; polled like the thread (counts move with every message). */
+export function useConversationDeals(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: chatKeys.deals(id),
+    queryFn: ({ signal }) => getConversationDeals(id, signal),
     enabled,
     ...useConversationPolling(),
   });
@@ -166,10 +178,10 @@ export function useMessages(id: string, enabled: boolean) {
  * `anchor` = `nextBefore` của trang mới nhất lúc bấm (đóng băng, để trang mới nhất trôi tiếp không làm lệch);
  * các trang sau theo `nextBefore` của trang trước.
  */
-export function useOlderMessages(id: string, anchor: number | null) {
+export function useOlderMessages(id: string, anchor: number | null, deal: string | null = null) {
   return useInfiniteQuery({
-    queryKey: chatKeys.older(id),
-    queryFn: ({ pageParam, signal }) => listMessages(id, pageParam, signal),
+    queryKey: deal ? chatKeys.dealOlder(id, deal) : chatKeys.older(id),
+    queryFn: ({ pageParam, signal }) => listMessages(id, pageParam, signal, deal),
     initialPageParam: anchor ?? 0,
     getNextPageParam: (page) => page.nextBefore ?? undefined,
     enabled: anchor !== null,
@@ -180,10 +192,15 @@ export function useOlderMessages(id: string, anchor: number | null) {
  * Lấp khoảng hở: trang mới nhất (poll) trượt đi khi có tin mới nên tin giữa trang cũ đã tải và cửa sổ mới nhất không
  * nằm ở đâu cả. Đọc ngược lên từ `since` (tin cuối của trang cũ) tới khi chạm cửa sổ mới nhất; chỉ chạy khi `enabled`.
  */
-export function useGapMessages(id: string, since: number | null, enabled: boolean) {
+export function useGapMessages(
+  id: string,
+  since: number | null,
+  enabled: boolean,
+  deal: string | null = null,
+) {
   return useInfiniteQuery({
-    queryKey: chatKeys.gap(id),
-    queryFn: ({ pageParam, signal }) => listMessagesSince(id, pageParam, signal),
+    queryKey: deal ? chatKeys.dealGap(id, deal) : chatKeys.gap(id),
+    queryFn: ({ pageParam, signal }) => listMessagesSince(id, pageParam, signal, deal),
     initialPageParam: since ?? 0,
     getNextPageParam: (page) => page.nextSince ?? undefined,
     enabled: since !== null && enabled,

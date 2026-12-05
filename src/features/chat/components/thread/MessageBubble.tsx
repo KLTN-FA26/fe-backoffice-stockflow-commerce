@@ -19,6 +19,8 @@ import { mentionSegments, personInitials, shortName } from "../../selectors-work
 import { AttachmentPreview, isImageAttachment } from "../AttachmentPreview";
 import { ChatAvatar } from "../ChatAvatar";
 import { ChatCardView } from "../ChatCardView";
+import { DealTag } from "../deals/DealTag";
+import { MessageActions, ReplyQuote } from "../deals/MessageDealParts";
 import { MoveMessageAction } from "../projects/MoveMessageAction";
 
 import type { ChatMessage } from "../../schemas";
@@ -74,6 +76,8 @@ function Body({ message }: { message: ChatMessage }) {
  * One message of the timeline (the mockup's `.m` / `.note` / `.doc`): the customer's on the left in grey with their
  * initials, staff replies on the right in the soft accent, internal notes on the right in yellow with a lock and the
  * words "Khách không thấy" (16 BR-07; never colour alone), cards as document cards, system lines centred.
+ * Chat by deal: each carries its deal tag, the message it quotes, and on hover "Trả lời" / "Gắn vào deal";
+ * `data-seq` lets the timeline scroll to a quoted message.
  */
 export function MessageBubble({
   message,
@@ -85,25 +89,43 @@ export function MessageBubble({
   const time = formatClock(message.sentAt);
   if (message.card)
     return (
-      <li className="max-w-[min(30rem,85%)] self-start @2xl/pane:ml-10">
+      <li
+        data-seq={message.seq}
+        className="group max-w-[min(30rem,85%)] self-start rounded-(--card-radius) @2xl/pane:ml-10"
+      >
         <ChatCardView message={message} quoteGate={quoteGate} />
-        <p className="text-ink-tertiary mt-1 text-[0.6875rem] tabular-nums">{time}</p>
+        <p className="text-ink-tertiary mt-1 flex items-center gap-1.5 text-[0.6875rem] tabular-nums">
+          {time}
+          <MessageActions message={message} />
+        </p>
       </li>
     );
   if (message.senderType === "SYSTEM")
     return (
-      <li className="border-border-default bg-bg-subtle text-ink-tertiary self-center rounded-full border px-3 py-0.5 text-xs">
-        {message.body} · <span className="tabular-nums">{time}</span>
+      <li
+        data-seq={message.seq}
+        className="border-border-default bg-bg-subtle text-ink-tertiary flex items-center gap-1.5 self-center rounded-full border px-3 py-0.5 text-xs"
+      >
+        <span>
+          {message.body} · <span className="tabular-nums">{time}</span>
+        </span>
+        {message.deal && <DealTag deal={message.deal} />}
       </li>
     );
   if (isInternalNote(message))
     return (
-      <li className="border-warning/40 bg-warning/10 text-ink-primary max-w-[70%] self-end rounded-(--card-radius) border px-3 py-1 text-sm leading-tight">
-        <p className="text-warning-ink flex items-center gap-1.5 text-[0.6875rem] leading-4 font-semibold">
+      <li
+        data-seq={message.seq}
+        className="group border-warning/40 bg-warning/10 text-ink-primary max-w-[70%] self-end rounded-(--card-radius) border px-3 py-1 text-sm leading-tight"
+      >
+        <p className="text-warning-ink flex flex-wrap items-center gap-1.5 text-[0.6875rem] leading-4 font-semibold">
           <Lock aria-hidden className="size-3" />
           {shortName(message.senderName) ?? ""} · {CHAT_THREAD_LABELS.noteTag} ·{" "}
           <span className="tabular-nums">{time}</span>
+          {message.deal && <DealTag deal={message.deal} />}
+          <MessageActions message={message} />
         </p>
+        {message.replyTo && <ReplyQuote quoted={message.replyTo} />}
         <Body message={message} />
         {message.mentions.length > 0 && (
           <p className="sr-only">{CHAT_MENTION_LABELS.mentionedCount(message.mentions.length)}</p>
@@ -114,8 +136,9 @@ export function MessageBubble({
   const incoming = message.senderType === "CUSTOMER";
   return (
     <li
+      data-seq={message.seq}
       className={cn(
-        "flex max-w-[70%] gap-2.5",
+        "group flex max-w-[70%] gap-2.5",
         incoming ? "self-start" : "flex-row-reverse self-end",
       )}
     >
@@ -123,12 +146,16 @@ export function MessageBubble({
       <div className="min-w-0">
         <p
           className={cn(
-            "text-ink-tertiary text-[0.6875rem] leading-4",
-            incoming ? "ml-0.5" : "mr-0.5 text-right",
+            "text-ink-tertiary flex items-center gap-1.5 text-[0.6875rem] leading-4",
+            incoming ? "ml-0.5" : "mr-0.5 flex-row-reverse",
           )}
         >
-          {message.senderName ?? CHAT_THREAD_LABELS.system} ·{" "}
-          <span className="tabular-nums">{time}</span>
+          <span>
+            {message.senderName ?? CHAT_THREAD_LABELS.system} ·{" "}
+            <span className="tabular-nums">{time}</span>
+          </span>
+          {message.deal && <DealTag deal={message.deal} />}
+          <MessageActions message={message} />
         </p>
         <div
           className={cn(
@@ -138,6 +165,7 @@ export function MessageBubble({
               : "border-info/25 bg-info/10 rounded-tr-[var(--r-sm)] border",
           )}
         >
+          {message.replyTo && <ReplyQuote quoted={message.replyTo} />}
           <Body message={message} />
           <Attachments message={message} />
           {incoming && <MoveMessageAction message={message} />}

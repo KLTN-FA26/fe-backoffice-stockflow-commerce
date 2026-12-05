@@ -164,6 +164,9 @@ export function useConversationRealtime(id: string, enabled: boolean) {
       queryClient.setQueryData<ChatMessagePage>(chatKeys.messages(id), (page) =>
         upsertMessage(page, message.data),
       );
+      // Chat by deal: a page read through one deal, and the deal counts, come from the BE (its filter decides)
+      invalidate(chatKeys.dealPages(id));
+      invalidate(chatKeys.deals(id), true);
       if (type === "message.updated") {
         for (const key of [chatKeys.older(id), chatKeys.gap(id)]) {
           queryClient.setQueryData<MessagePages>(key, (pages) =>
