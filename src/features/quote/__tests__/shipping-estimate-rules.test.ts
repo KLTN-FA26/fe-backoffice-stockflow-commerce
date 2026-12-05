@@ -6,13 +6,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   batchTotals,
-  budgetDifference,
   defaultBatchSplit,
   effectiveSplit,
   emptyBatches,
+  estimateBatchCount,
   lineFee,
   plannedBatchesOf,
-  roundHalfUp,
   shippingFee,
 } from "../shipping-estimate-rules";
 
@@ -54,38 +53,29 @@ describe("Chia đều số thùng theo đợt (VC-10, §1.2)", () => {
   });
 });
 
-describe("Phí vận chuyển = Σ phụ phí × thùng và chênh lệch với ngân sách (VC-1, VC-2, §1.6, §1.13)", () => {
-  it("S_A 7.334 × 300 + S_B 10.000 × 100 = 3.200.200 đ; D = −99.800 đ, D% = −3,02", () => {
+describe("Phí vận chuyển = Σ phụ phí × thùng (VC-1, §1.6, §1.13)", () => {
+  it("S_A 7.334 × 300 + S_B 10.000 × 100 = 3.200.200 đ", () => {
     expect(lineFee(7_334, 300)).toBe(2_200_200);
     const fee = shippingFee([
       { cartons: 300, surcharge: 7_334 },
       { cartons: 100, surcharge: 10_000 },
     ]);
     expect(fee).toEqual({ fee: 3_200_200, missing: 0 });
-    expect(budgetDifference(fee.fee, 3_300_000)).toEqual({ difference: -99_800, percent: -3.02 });
   });
 
-  it("phí theo gợi ý 3.300.200 → dư 200 đ (phần làm tròn lên), D% = 0,01", () => {
-    expect(budgetDifference(7_334 * 300 + 11_000 * 100, 3_300_000)).toEqual({
-      difference: 200,
-      percent: 0.01,
-    });
-  });
-
-  it("dòng chưa có phụ phí không cộng vào phí và được đếm là thiếu; không có ngân sách → không có chênh lệch", () => {
+  it("dòng chưa có phụ phí không cộng vào phí và được đếm là thiếu", () => {
     expect(
       shippingFee([
         { cartons: 10, surcharge: null },
         { cartons: 5, surcharge: 0 },
       ]),
     ).toEqual({ fee: 0, missing: 1 });
-    expect(budgetDifference(1_000, null)).toBeNull();
-    expect(budgetDifference(1_000, 0)).toEqual({ difference: 1_000, percent: null });
   });
+});
 
-  it("HALF_UP như BE: nửa làm tròn ra xa số 0", () => {
-    expect(roundHalfUp(2.345, 2)).toBe(2.35);
-    expect(roundHalfUp(-2.345, 2)).toBe(-2.35);
-    expect(roundHalfUp(7_333.33335, 4)).toBe(7_333.3334);
+describe("Số đợt của một lần ước tính = số thùng từng đợt dài nhất của các dòng (§1.2)", () => {
+  it("2 đợt khi có dòng chia 2 đợt; 1 khi không có dòng nào", () => {
+    expect(estimateBatchCount([{ batchCartons: [30, 30] }, { batchCartons: [60] }])).toBe(2);
+    expect(estimateBatchCount([])).toBe(1);
   });
 });

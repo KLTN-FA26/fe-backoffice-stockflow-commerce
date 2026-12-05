@@ -1,9 +1,9 @@
 /**
- * Shipping budget of a quote for the mock (HOP-DONG-API shipping-fee-2026-12-01 §1.3–§1.5, §1.8), deterministic so the
- * demo and the tests read the same numbers, in the shape of the worked example §1.13: every carton is 0,08 m³ and 5 kg;
- * a batch up to 16 m³ takes one TRUCK_5T, a larger one TRUCK_8T (32 m³ each); TRUCK_5T within Hồ Chí Minh (province 79)
- * is priced from the rental catalogue (BE #569: no carrier price); a batch above 3 000 cartons is not priced. Contingency 10 %. The newest run per quote and the
- * snapshots of each send are kept in memory; a send matches the run by its key (the §1.8 fingerprint inputs).
+ * Shipping estimate of a quote for the mock (HOP-DONG-API shipping-fee-2026-12-01 §1.5, §1.8), deterministic so the demo
+ * and the tests read the same numbers: every carton is 0,08 m³ and 5 kg. Since the owner decision of 2026-12-05 it plans
+ * and prices no vehicle: a run carries the goods, the per-line suggestion from the fee by distance band × m³ and the
+ * fingerprint. The newest run per quote and the snapshots of each send are kept in memory; a send matches the run by its
+ * key (the §1.8 fingerprint inputs).
  */
 
 import { text } from "./mock-route-utils";
@@ -13,24 +13,6 @@ import type { MockQuote } from "./mock-quote-store";
 
 const CARTON_M3 = 0.08;
 const CARTON_KG = 5;
-const CONTINGENCY = 10;
-const MAX_BATCH_CARTONS = 3000;
-const TRUCKS = {
-  small: {
-    vehicleTypeId: "vt-truck-5t",
-    code: "TRUCK_5T",
-    name: "Xe tải 5 tấn",
-    m3: 16,
-    rental: 1_450_000,
-  },
-  large: {
-    vehicleTypeId: "vt-truck-8t",
-    code: "TRUCK_8T",
-    name: "Xe tải 8 tấn",
-    m3: 32,
-    rental: 2_200_000,
-  },
-} as const;
 
 export interface MockBudgetInput {
   quoteId: string | null;
@@ -38,6 +20,7 @@ export interface MockBudgetInput {
   /** The address id, else "province:<code>" (§1.8). */
   destination: string;
   provinceCode: string | null;
+  /** A delivery address was chosen (else only a province): the distance fee needs one for a road distance. */
   hasAddress: boolean;
   batches: number;
   lines: { sku: string; cartons: number; batchCartons: number[] }[];
@@ -83,76 +66,23 @@ export function offerKey(quote: MockQuote): string | null {
 
 const round = (value: number, dp: number) => Math.round(value * 10 ** dp) / 10 ** dp;
 
-function priceBatch(batchNo: number, cartons: number) {
-  const volumeM3 = round(cartons * CARTON_M3, 4);
-  const base = { batchNo, cartons, volumeM3, weightKg: cartons * CARTON_KG, options: [] };
-  if (cartons > MAX_BATCH_CARTONS)
-    return {
-      ...base,
-      status: "NOT_PRICED",
-      notPricedReason: "TOO_MANY_CARTONS",
-      costExclVat: null,
-    };
-  const truck = volumeM3 <= TRUCKS.small.m3 ? TRUCKS.small : TRUCKS.large;
-  const vehicles = truck === TRUCKS.small ? 1 : Math.ceil(volumeM3 / truck.m3);
-  const lastFill = Math.round(((volumeM3 - (vehicles - 1) * truck.m3) / truck.m3) * 100);
-  const chosen = {
-    vehicleTypeId: truck.vehicleTypeId,
-    code: truck.code,
-    name: truck.name,
-    vehicles,
-    lastVehicleFillPercent: lastFill,
-  };
-  // BE #569: no carrier (Ahamove) price — every batch is priced from the rental catalogue
-  const unit = truck.rental;
-  return {
-    ...base,
-    status: "PRICED",
-    notPricedReason: null,
-    chosen,
-    priceSource: "RENTAL_PRICE",
-    unitPriceExclVat: unit,
-    costExclVat: unit * vehicles,
-  };
-}
-
 /**
- * `QuoteShippingBudgetResponse` for one run (§1.3–§1.5). Pricing round 2: a line's `suggestedSurchargePerCarton` is the
- * distance fee's share (`distanceSuggestion`, by SKU), the vehicle budget's share moved to `budgetSurchargePerCarton`;
- * `suggestedFee` / `suggestedDifference` are null while the distance fee suggests nothing.
+ * `QuoteShippingBudgetResponse` for one run (§1.5): the goods, each line's `suggestedSurchargePerCarton` — the distance
+ * fee's share (`distanceSuggestion`, by SKU) — and `suggestedFee`, null while the distance fee suggests nothing.
  */
 export function computeBudget(
   input: MockBudgetInput,
   by: string | null,
   distanceSuggestion: Readonly<Record<string, number>> = {},
 ) {
-  const batches = Array.from({ length: input.batches }, (_, k) =>
-    priceBatch(
-      k + 1,
-      input.lines.reduce((sum, line) => sum + (line.batchCartons[k] ?? 0), 0),
-    ),
-  );
-  const notPriced = batches.find((batch) => batch.status === "NOT_PRICED");
-  const estimatedCost = notPriced
-    ? null
-    : batches.reduce((sum, b) => sum + (b.costExclVat ?? 0), 0);
-  const budget =
-    estimatedCost === null ? null : Math.round((estimatedCost * (100 + CONTINGENCY)) / 100);
   const volume = input.lines.reduce((sum, line) => sum + line.cartons * CARTON_M3, 0);
-  const lines = input.lines.map((line) => {
-    const share = budget === null ? null : (budget * CARTON_M3 * line.cartons) / volume;
-    return {
-      ...line,
-      cartonVolumeM3: CARTON_M3,
-      volumeM3: round(line.cartons * CARTON_M3, 4),
-      estimable: true,
-      budgetShare: share === null ? null : round(share, 4),
-      budgetPerCarton: budget === null ? null : round((budget * CARTON_M3) / volume, 4),
-      budgetSurchargePerCarton:
-        budget === null ? null : Math.ceil(round((budget * CARTON_M3) / volume, 6)),
-      suggestedSurchargePerCarton: distanceSuggestion[line.sku] ?? null,
-    };
-  });
+  const lines = input.lines.map((line) => ({
+    ...line,
+    cartonVolumeM3: CARTON_M3,
+    volumeM3: round(line.cartons * CARTON_M3, 4),
+    estimable: true,
+    suggestedSurchargePerCarton: distanceSuggestion[line.sku] ?? null,
+  }));
   const suggestedFee = lines.every((l) => l.suggestedSurchargePerCarton !== null)
     ? lines.reduce((sum, l) => sum + (l.suggestedSurchargePerCarton ?? 0) * l.cartons, 0)
     : null;
@@ -163,23 +93,14 @@ export function computeBudget(
     computedByName: by,
     originWarehouseId: input.originWarehouseId,
     deliveryProvinceCode: input.provinceCode,
-    // BE chỉ trả PROVINCE_ONLY (chưa có địa chỉ) hoặc UNKNOWN (có địa chỉ)
-    routeKind: input.hasAddress ? "UNKNOWN" : "PROVINCE_ONLY",
-    contingencyPercent: CONTINGENCY,
-    status: notPriced ? "NOT_PRICED" : "PRICED",
-    notPricedReason: notPriced?.notPricedReason ?? null,
     totals: {
       cartons: input.lines.reduce((s, l) => s + l.cartons, 0),
       volumeM3: round(volume, 4),
       weightKg: input.lines.reduce((s, l) => s + l.cartons, 0) * CARTON_KG,
       missing: [],
     },
-    batches,
-    estimatedCost,
-    budget,
     lines,
     suggestedFee,
-    suggestedDifference: suggestedFee === null || budget === null ? null : suggestedFee - budget,
     fingerprint: budgetKey(input),
   };
 }
@@ -241,31 +162,15 @@ export const latestBudgetOf = (quoteId: string): MockBudget | undefined => lates
 const feeOf = (quote: MockQuote) =>
   quote.fees.find((fee) => fee.kind === "SHIPPING_FEE")?.amount ?? 0;
 
-const difference = (fee: number, budget: number | null) =>
-  budget === null
-    ? { difference: null, differencePercent: null }
-    : {
-        difference: fee - budget,
-        differencePercent: budget > 0 ? round(((fee - budget) * 100) / budget, 2) : null,
-      };
-
 /** `QuoteResponse.freight` (Q2): the newest run and whether it still matches the offer. */
 export function freightOf(quote: MockQuote) {
   const run = latest.get(quote.id);
   if (!run) return null;
-  const fee = feeOf(quote);
   return {
     estimateId: run.estimateId,
     matchesOffer: run.fingerprint === offerKey(quote),
-    status: run.status,
-    notPricedReason: run.notPricedReason,
-    routeKind: run.routeKind,
-    contingencyPercent: run.contingencyPercent,
-    estimatedCost: run.estimatedCost,
-    budget: run.budget,
     suggestedFee: run.suggestedFee,
-    fee,
-    ...difference(fee, run.budget),
+    fee: feeOf(quote),
     computedAt: run.computedAt,
     computedByName: run.computedByName,
   };
@@ -284,13 +189,6 @@ export function recordSentSnapshot(quote: MockQuote, by: string | null): void {
       ? {
           method: "BUDGET",
           totals: run.totals,
-          status: run.status,
-          notPricedReason: run.notPricedReason,
-          routeKind: run.routeKind,
-          contingencyPercent: run.contingencyPercent,
-          estimatedCost: run.estimatedCost,
-          budget: run.budget,
-          batches: run.batches,
           lines: run.lines,
           shippingFee: fee,
           surcharges: quote.lines.map((line) => ({
@@ -299,7 +197,6 @@ export function recordSentSnapshot(quote: MockQuote, by: string | null): void {
             surchargePerCarton: line.shippingSurchargePerCarton ?? null,
             lineFee: (line.shippingSurchargePerCarton ?? 0) * line.cartons,
           })),
-          ...difference(fee, run.budget),
         }
       : {}),
   };

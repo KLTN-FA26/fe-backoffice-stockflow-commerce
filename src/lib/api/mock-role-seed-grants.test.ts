@@ -32,7 +32,7 @@ describe("tài khoản demo nhận đúng quyền seed BE (vòng kiểm 3 — S1
   });
 
   it.each(["USER-SM-01", "USER-ACC-01", "USER-ADMIN-01"])(
-    "%s xem được báo cáo lãi / lỗ vận chuyển (V20270306000300: Quản lý KD, Kế toán, Quản trị)",
+    "%s giữ mã lãi / lỗ vận chuyển như DB (V20270306000300; back office đã ẩn báo cáo 05/12)",
     (userId) => {
       const grants = mockGrantsOf(userId);
       expect(grants.has("reporting-freight-pnl:VIEW_PAGE")).toBe(true);

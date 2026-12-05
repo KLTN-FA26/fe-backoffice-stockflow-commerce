@@ -145,14 +145,13 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ và danh mục loại xe (không còn danh mục hãng), rồi báo cáo lãi / lỗ vận chuyển (VC-15) để cuối", () => {
+  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ và danh mục loại xe (không còn danh mục hãng; báo cáo lãi / lỗ vận chuyển đã ẩn 05/12)", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.shipping)).toEqual([
       ADMIN_ROUTES.shipments.list,
       ADMIN_ROUTES.loadPlans.list,
       ADMIN_ROUTES.loads.list,
       ADMIN_ROUTES.loadEstimateTrial,
       ADMIN_ROUTES.vehicleTypes,
-      ADMIN_ROUTES.reports.freightPnl,
     ]);
   });
 
@@ -273,7 +272,6 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
       "einvoices-all-customers:READ",
     ],
     ["stock-summary", ["reporting-stock-summary:VIEW_PAGE"], "reporting-stock-summary:READ"],
-    ["freight-pnl", ["reporting-freight-pnl:VIEW_PAGE"], "reporting-freight-pnl:READ"],
     ["lot-trace", ["inventory-lot-traces:VIEW_PAGE"], "inventory-lot-traces:READ"],
     [
       "payment-schedule-queue",

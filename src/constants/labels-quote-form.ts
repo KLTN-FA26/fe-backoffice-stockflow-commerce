@@ -212,7 +212,7 @@ export const QUOTE_FORM_LABELS = {
     address: "Có địa chỉ giao",
     warehouse: "Có kho dự kiến xuất",
     surcharges: "Cước xe / thùng đủ mọi dòng",
-    estimate: "Đã ước tính ngân sách",
+    estimate: "Đã ước tính phí",
     measures: "Đủ kích thước thùng",
     done: "đã có",
     missing: "còn thiếu",

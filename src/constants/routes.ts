@@ -169,8 +169,6 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
     contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
-    /** Thẻ "Lãi / lỗ vận chuyển" ở tab "Hợp đồng" của chi tiết đơn (link từ báo cáo lãi / lỗ vận chuyển). */
-    freightMargin: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=contract#order-freight-margin`,
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
     cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
     /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
@@ -297,10 +295,9 @@ export const ADMIN_ROUTES = {
   loadEstimateTrial: `${ADMIN_BASE}/load-estimates/trial`,
   /** "Tiến độ đơn của khách" — BE `GET /production-progress` (HOP-DONG-API-1 §C-G, §E6). */
   orderProgress: `${ADMIN_BASE}/order-progress`,
-  /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9); lãi / lỗ vận chuyển (BE `GET /reports/freight-pnl`). */
+  /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
-    freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
   },
   /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
   pricingSettings: `${ADMIN_BASE}/pricing-settings`,

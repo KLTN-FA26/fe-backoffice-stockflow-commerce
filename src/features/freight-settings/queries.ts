@@ -9,21 +9,9 @@ import { SHARED_QUERY_ROOTS } from "@/constants";
 
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
-import {
-  getBudgetSetting,
-  getConsolidationSetting,
-  listBudgetSettingChanges,
-  listConsolidationSettingChanges,
-} from "./api";
+import { getConsolidationSetting, listConsolidationSettingChanges } from "./api";
 
 import type { SettingChangeParams } from "./api";
-
-export const freightSettingKeys = {
-  all: ["freight-settings"] as const,
-  budget: () => [...freightSettingKeys.all, "budget"] as const,
-  budgetChanges: (params: SettingChangeParams) =>
-    [...freightSettingKeys.all, "budget-changes", params] as const,
-};
 
 export const consolidationSettingKeys = {
   all: [SHARED_QUERY_ROOTS.consolidationSetting] as const,
@@ -31,24 +19,6 @@ export const consolidationSettingKeys = {
   changes: (params: SettingChangeParams) =>
     [...consolidationSettingKeys.all, "changes", params] as const,
 };
-
-export function useBudgetSetting(enabled: boolean) {
-  return useQuery({
-    queryKey: freightSettingKeys.budget(),
-    queryFn: ({ signal }) => getBudgetSetting(signal),
-    enabled,
-    staleTime: QUERY_TIMES.detail.staleTime,
-  });
-}
-
-export function useBudgetSettingChanges(params: SettingChangeParams, enabled: boolean) {
-  return useQuery({
-    queryKey: freightSettingKeys.budgetChanges(params),
-    queryFn: ({ signal }) => listBudgetSettingChanges(params, signal),
-    enabled,
-    staleTime: QUERY_TIMES.list.staleTime,
-  });
-}
 
 export function useConsolidationSetting(enabled: boolean) {
   return useQuery({

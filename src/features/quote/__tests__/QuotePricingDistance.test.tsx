@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_SHIPPING_BUDGET_LABELS } from "@/constants/labels-quote-shipping";
 import { ApiError } from "@/lib/api/error";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
@@ -27,7 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 const BUDGET_URL = "/quote-shipping-estimates/budget";
 const POLICY_URL = "/freight-settings/distance-policy";
 const SAVED = quoteDtoSchema.parse(QUOTE_DRAFT_PLATE_UNPRICED);
-const RUN = "Ước tính ngân sách";
+const RUN = QUOTE_SHIPPING_BUDGET_LABELS.run;
 
 const NO_ROAD = {
   ...BUDGET_PRICED,
@@ -42,7 +43,6 @@ const NO_ROAD = {
   },
   lines: [{ ...BUDGET_PRICED.lines[0], suggestedSurchargePerCarton: undefined }],
   suggestedFee: undefined,
-  suggestedDifference: undefined,
 };
 const BY_HAND = {
   ...BUDGET_PRICED,
@@ -107,11 +107,9 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
       within(panel).getByText("Phí vận chuyển theo khoảng cách (chưa VAT)").nextSibling,
     ).toHaveTextContent("480.000");
     expect(screen.queryByText("Chọn mốc khoảng cách")).toBeNull();
-    // The vehicle budget is still there, labelled internal.
-    expect(screen.getByText("Ngân sách xe (nội bộ)")).toBeVisible();
   });
 
-  it("'Dùng gợi ý' lấy suggestedSurchargePerCarton của dòng (phí theo khoảng cách), không budgetSurchargePerCarton", async () => {
+  it("'Dùng gợi ý' lấy suggestedSurchargePerCarton của dòng (phí theo khoảng cách)", async () => {
     renderBox(() => BUDGET_PRICED);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));

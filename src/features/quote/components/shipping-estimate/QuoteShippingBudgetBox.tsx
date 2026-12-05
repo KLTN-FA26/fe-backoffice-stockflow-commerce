@@ -5,7 +5,6 @@ import {
   QUOTE_SHIPPING_BUDGET_LABELS as B,
   QUOTE_SHIPPING_LABELS as L,
 } from "@/constants/labels-quote-shipping";
-import { DISTANCE_FEE_LABELS } from "@/constants/labels-quote-pricing";
 import { useCan } from "@/lib/auth";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 import { formatDateTime } from "@/lib/format/date";
@@ -15,9 +14,7 @@ import { Notice } from "@/components/shared/Notice";
 
 import { DistanceFeePanel } from "../pricing/DistanceFeePanel";
 
-import { BudgetBatchTable } from "./BudgetBatchTable";
 import { BudgetRunButton } from "./BudgetRunButton";
-import { BudgetSummary } from "./BudgetSummary";
 import { InternalBadge } from "./InternalBadge";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
 import { SurchargeEditor } from "./SurchargeEditor";
@@ -28,10 +25,10 @@ import type { QuoteFormValues } from "@/features/quote/types";
 import type { QuoteShippingBudgetState } from "./useQuoteShippingBudget";
 
 /**
- * "Phí vận chuyển" of the quote form (VC-1 … VC-5, HOP-DONG-API shipping-fee-2026-12-01 §5.1): "Ước tính ngân sách" plans
- * every delivery batch and prices it (from the rental catalogue, the source shown per batch), then the
- * budget with its contingency — internal, for profit / loss only — and the fee by distance band × m³ the per-carton
- * suggestions come from (flow audit round 2 B2, B3); Sales set the surcharges, the fee follows. The estimate
+ * "Phí vận chuyển" of the quote form (VC-1, VC-3, HOP-DONG-API shipping-fee-2026-12-01 §5.1): "Ước tính ngân sách" prices
+ * the offer by distance band × m³ and shares that fee over the lines as per-carton suggestions (flow audit round 2 B2,
+ * B3); Sales set the surcharges, the fee follows. No vehicles are planned or priced for a quote any more (owner decision
+ * 2026-12-05: the vehicle budget, its batches and its difference from the fee are gone). The estimate
  * part needs `sales-quote-shipping-estimates:CREATE` (UI-only — Backend phải re-check); the surcharges are part of the
  * quote and stay editable without it. A result that no longer describes the form is marked stale, not hidden. Internal:
  * the customer only ever sees the one fee line.
@@ -88,12 +85,7 @@ export function QuoteShippingBudgetBox({
                   pending={budget.pending}
                   onChooseBand={budget.chooseBand}
                 />
-                <h3 className="text-ink-secondary border-t border-(--table-line) pt-2 text-xs font-semibold">
-                  {DISTANCE_FEE_LABELS.internalBudget}
-                </h3>
                 <ShippingTotalsSummary totals={result.totals} />
-                <BudgetSummary figures={result} />
-                <BudgetBatchTable batches={result.batches} />
               </div>
             )}
           </>

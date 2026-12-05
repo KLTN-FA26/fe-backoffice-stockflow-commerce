@@ -14,9 +14,6 @@ export const FREIGHT_BOOKING_LABELS = {
   unpriced: "Chưa ghi giá (đặt trước khi ghi giá)",
 } as const;
 
-const BUDGET_DESCRIPTION =
-  "Áp cho mỗi lần ước tính ngân sách vận chuyển của báo giá từ nay; giá trị đang dùng được chụp lại mỗi lần.";
-const READ_ONLY_BUDGET = "Chỉ Quản lý kinh doanh sửa được.";
 const SWITCH_DESCRIPTION = "Chỉ áp cho kế hoạch xếp xe lập mới; kế hoạch đã lập giữ cách cũ.";
 const READ_ONLY_SWITCH = "Chỉ Quản trị hệ thống bật / tắt được.";
 
@@ -31,16 +28,10 @@ export const FREIGHT_SETTINGS_LABELS = {
   notFoundDescription: "Tham số vận chuyển chưa được khởi tạo trên máy chủ.",
   forbiddenDescription: "Bạn không xem được tham số vận chuyển.",
   noReadDescription: "Bạn chưa có quyền xem tham số vận chuyển.",
-  budgetTitle: "Ngân sách vận chuyển",
-  budgetDescription: panelDescription(BUDGET_DESCRIPTION, READ_ONLY_BUDGET),
   loading: "Đang tải tham số",
-  contingency: "% dự phòng",
   updated: "Sửa lần cuối",
   never: "Chưa sửa",
   edit: "Sửa",
-  editTitle: "Sửa % dự phòng",
-  editDescription: "Báo giá đã chụp giá trị cũ giữ nguyên; giá trị mới áp từ lần ước tính sau.",
-  percentHint: "Từ 0 đến 100, tối đa 2 chữ số thập phân.",
   save: "Lưu",
   note: "Ghi chú",
   noteHint: "Không bắt buộc — lưu vào nhật ký thay đổi.",
@@ -59,7 +50,6 @@ export const FREIGHT_SETTINGS_LABELS = {
     "Kế hoạch lập từ nay được chở hàng của nhiều khách, nhiều địa chỉ trên một xe.",
   turnOffDescription:
     "Kế hoạch lập từ nay chỉ gồm hàng của một khách tới một địa chỉ. Kế hoạch đã lập không đổi.",
-  budgetHistory: "Nhật ký đổi % dự phòng",
   switchHistory: "Nhật ký công tắc ghép đơn",
   historyNoun: "lần đổi",
   historyEmptyTitle: "Chưa có thay đổi",
@@ -67,7 +57,6 @@ export const FREIGHT_SETTINGS_LABELS = {
   history: {
     changedAt: "Lúc",
     changedBy: "Người đổi",
-    contingency: "% dự phòng",
     allowed: "Ghép đơn",
     note: "Ghi chú",
     change: (before: string, after: string) => `${before} → ${after}`,
@@ -76,9 +65,6 @@ export const FREIGHT_SETTINGS_LABELS = {
 
 /** Câu kiểm tra ô nhập (Input schema — khớp ràng buộc BE của HOP-DONG-API §3). */
 export const FREIGHT_FIELD_MESSAGES = {
-  percentRequired: "Nhập một số từ 0 đến 100",
-  percentRange: "Từ 0 đến 100",
-  percentDecimals: "Tối đa 2 chữ số thập phân",
   noteTooLong: "Tối đa 500 ký tự",
   agreedPriceRequired: "Nhập giá xe đã thoả thuận",
   agreedPriceTooLarge: "Giá quá lớn",
@@ -92,7 +78,6 @@ export const FREIGHT_ERROR_MESSAGES = {
 
 /** Toast thành công. */
 export const FREIGHT_TOAST_MESSAGES = {
-  budgetSaved: "Đã lưu ngân sách vận chuyển.",
   switchSaved: "Đã đổi công tắc ghép đơn trên xe.",
 } as const;
 

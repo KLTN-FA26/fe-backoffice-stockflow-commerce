@@ -35,8 +35,6 @@ export const NAV_ITEM_LABELS = {
   chatRequests: "Câu hỏi nội bộ",
   orderProgress: "Tiến độ đơn của khách",
   stockSummary: "Xuất nhập tồn",
-  /** Báo cáo lãi / lỗ vận chuyển (chỉ QLKD, Kế toán, Admin — quyết định 04/12). */
-  freightPnl: "Lãi / lỗ vận chuyển",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   pricingSettings: "Cài đặt giá",

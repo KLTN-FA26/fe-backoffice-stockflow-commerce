@@ -6,6 +6,7 @@ import { configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
@@ -128,7 +129,9 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     // "Đủ điều kiện gửi khách" (address → warehouse → estimate → surcharges), not "Bấm Ước tính" while the estimate
     // cannot run yet.
     expect(await screen.findByText("Chọn địa chỉ giao trước khi gửi báo giá.")).toBeInTheDocument();
-    expect(screen.queryByText(/Bấm "Ước tính ngân sách"/)).toBeNull();
+    expect(
+      screen.queryByText(QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_MISSING),
+    ).toBeNull();
     expect(api.post).not.toHaveBeenCalledWith("/quotes", expect.anything());
     expect(replace).not.toHaveBeenCalled();
   });

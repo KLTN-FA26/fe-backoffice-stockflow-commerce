@@ -915,16 +915,6 @@ export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
 } as const;
 
 /**
- * Lãi / lỗ vận chuyển — resource `reporting-freight-pnl` (BE migration V20270204000130, VC-15; quyết định chủ dự án
- * 04/12/2026): chỉ Quản lý kinh doanh, Kế toán và Quản trị hệ thống; Sale không thấy. READ đọc thẻ lãi / lỗ trên đơn và
- * báo cáo; trang báo cáo cần thêm VIEW_PAGE.
- */
-export const FREIGHT_PNL_PERMISSIONS = {
-  viewPage: "reporting-freight-pnl:VIEW_PAGE",
-  read: "reporting-freight-pnl:READ",
-} as const;
-
-/**
  * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
  * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
  * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
