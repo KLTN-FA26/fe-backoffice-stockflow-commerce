@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { ArrowLeftRight, Eye, Link2 } from "lucide-react";
 
 import {
@@ -68,18 +68,20 @@ function BankTransactionListContent() {
     "tab",
     parseAsStringLiteral(BANK_TRANSACTION_TABS).withDefault("all"),
   );
-  // Đúng một trạng thái BE trên URL (`?status=RECEIVED` / `NEEDS_REVIEW` — link "Việc của bạn", §E2): gửi BE nguyên văn
-  // để số trên thẻ bằng số dòng. NEEDS_REVIEW là tab "Chờ xử lý"; trạng thái khác lọc trong tab "Tất cả" (chip bỏ được).
-  const [status, setStatus] = useQueryState(
+  // Một hoặc nhiều trạng thái BE trên URL, nối bằng dấu phẩy (`?status=RECEIVED` / `NEEDS_REVIEW` — link "Việc của bạn", §E2;
+  // `?status=RECEIVED,NEEDS_REVIEW` — "Đã nhận, chưa khớp đợt" của màn tài chính): gửi BE nguyên văn để số trên thẻ bằng số
+  // dòng. Đúng NEEDS_REVIEW là tab "Chờ xử lý"; còn lại lọc trong tab "Tất cả" (chip bỏ được).
+  const [statuses, setStatuses] = useQueryState(
     "status",
-    parseAsStringLiteral(BANK_TRANSACTION_API_STATUSES),
+    parseAsArrayOf(parseAsStringLiteral(BANK_TRANSACTION_API_STATUSES)),
   );
-  const tab: BankTransactionTab = status
-    ? status === "NEEDS_REVIEW"
+  const onlyNeedsReview = statuses?.length === 1 && statuses[0] === "NEEDS_REVIEW";
+  const tab: BankTransactionTab = statuses?.length
+    ? onlyNeedsReview
       ? "review"
       : "all"
     : tabParam;
-  const statusFilter = status !== null && status !== "NEEDS_REVIEW" ? status : null;
+  const statusFilter = statuses?.length && !onlyNeedsReview ? statuses : null;
   // Ngày ngân hàng ghi (BE `from` / `to`), lọc ở header cột "Thời điểm"
   const [from, setFrom] = useQueryState("from", parseAsString.withDefault(""));
   const [to, setTo] = useQueryState("to", parseAsString.withDefault(""));
@@ -93,7 +95,7 @@ function BankTransactionListContent() {
     {
       page: paged.apiPage,
       size: paged.pageSize,
-      status: status ?? (review ? "NEEDS_REVIEW" : undefined),
+      status: statuses?.length ? statuses.join(",") : review ? "NEEDS_REVIEW" : undefined,
       from: from || undefined,
       to: to || undefined,
       amount: amountQuery ? Number(amountQuery) : undefined,
@@ -118,7 +120,7 @@ function BankTransactionListContent() {
   };
   // Bỏ chip trạng thái → ở lại tab "Tất cả" (chip chỉ có ở tab này), không nhảy về hàng chờ
   const clearStatus = () => {
-    void setStatus(null);
+    void setStatuses(null);
     void setTab("all");
     paged.resetPage();
   };
@@ -176,7 +178,7 @@ function BankTransactionListContent() {
         value={tab}
         onChange={(next) => {
           void setTab(next);
-          void setStatus(null);
+          void setStatuses(null);
           paged.resetPage();
         }}
         idPrefix="bank-transactions"
@@ -187,7 +189,9 @@ function BankTransactionListContent() {
           items={[
             {
               label: BANK_TRANSACTION_STATUS_LABEL,
-              value: statusFilter ? statusLabel(statusFilter) : "Tất cả",
+              value: statusFilter
+                ? statusFilter.map(statusLabel).join(L.statusChipSeparator)
+                : "Tất cả",
               active: !!statusFilter,
               onClear: clearStatus,
             },

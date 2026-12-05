@@ -120,4 +120,16 @@ export const BANK_TRANSACTION_LABELS = {
     due: (date: string) => `hạn ${date}`,
   },
   automaticTitle: "Hệ thống tự lập từ chuyển khoản (Bank feed SePay)",
+  /** Dữ liệu SePay gửi về (duyệt 05/12): đủ các trường và JSON gốc, thu gọn mặc định. */
+  sepay: {
+    title: "Dữ liệu SePay trả về",
+    providerId: "ID giao dịch SePay",
+    gateway: "Ngân hàng",
+    rawToggle: "Xem JSON gốc SePay gửi về",
+    rawClose: "Ẩn JSON gốc",
+    rawLabel: "JSON gốc SePay gửi về",
+    noRaw: "Chưa có JSON gốc cho giao dịch này.",
+  },
+  /** Chip lọc nhiều trạng thái (`?status=RECEIVED,NEEDS_REVIEW` — "Đã nhận, chưa khớp đợt" của màn tài chính). */
+  statusChipSeparator: ", ",
 } as const;

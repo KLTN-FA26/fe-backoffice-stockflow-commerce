@@ -83,6 +83,9 @@ export const PAYMENT_ROUTES = {
   },
   /** Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`). */
   receivables: `${PAYMENT_BASE}/receivables`,
+  /** Công nợ MỘT khách: hạn mức, tuổi nợ 5 nhóm, đợt chưa thu, tiền đã thu kèm dữ liệu SePay. */
+  receivablesOf: (customerId: string) =>
+    `${PAYMENT_BASE}/receivables/${encodeURIComponent(customerId)}`,
   /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
   redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
   refunds: {
@@ -249,5 +252,6 @@ export const PAYMENT_STORAGE_KEYS = {
   installmentsColumns: "stockflow:admin:payment:installments:columns",
   receiptsColumns: "stockflow:admin:payment:receipts:columns",
   receivablesConfig: "stockflow:admin:payment:receivables:config",
-  receivablesColumns: "stockflow:admin:payment:receivables:columns",
+  // v2: bảng tách đủ 5 nhóm tuổi nợ (trước đây gộp 61–90 với > 90) — cấu hình cột cũ không có cột mới
+  receivablesColumns: "stockflow:admin:payment:receivables:columns:v2",
 } as const;

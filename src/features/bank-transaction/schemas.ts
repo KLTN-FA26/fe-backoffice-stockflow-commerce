@@ -47,6 +47,10 @@ export const bankTransactionDtoSchema = z.object({
   reviewedByName: z.string().nullish(),
   reviewedAt: z.string().nullish(),
   ignoreReason: z.string().nullish(),
+  /** Tên ngân hàng trong dữ liệu SePay gửi về (BE thêm 05/12, màn tài chính); vắng ở BE cũ. */
+  gateway: z.string().nullish(),
+  /** JSON gốc SePay gửi về, đúng như nhận (chuỗi) — chỉ ở chi tiết; vắng ở BE cũ. */
+  raw: z.string().nullish(),
 });
 
 export const bankTransactionPageDtoSchema = bePageSchema(bankTransactionDtoSchema);

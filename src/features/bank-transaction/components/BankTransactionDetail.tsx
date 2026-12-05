@@ -25,6 +25,7 @@ import { reviewReasonText } from "../selectors";
 
 import { BankTransactionActions } from "./BankTransactionActions";
 import { MatchingInstallments } from "./MatchingInstallments";
+import { SepayRawJson } from "./SepayRawJson";
 import { BANK_TRANSACTION_COPY, BankTransactionStatusDot, MONO } from "./primitives";
 import { SuggestionSlotHost } from "./SuggestionSlotHost";
 
@@ -79,9 +80,13 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
           <Fact label="Tài khoản nhận" mono>
             {t.accountNumber ?? DASH}
           </Fact>
+          <Fact label={BANK_TRANSACTION_LABELS.sepay.providerId} mono>
+            {t.providerTransactionId ?? DASH}
+          </Fact>
           <Fact label="Mã tham chiếu ngân hàng" mono>
             {t.bankReference ?? DASH}
           </Fact>
+          <Fact label={BANK_TRANSACTION_LABELS.sepay.gateway}>{t.gateway ?? DASH}</Fact>
           <Fact label="Mã thanh toán" mono>
             {t.paymentCode ?? DASH}
           </Fact>
@@ -100,6 +105,7 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
           {t.content ?? DASH}
         </p>
       </DetailPanel>
+      <SepayRawJson raw={t.raw} />
       {actions.includes("assign") && <MatchingInstallments transaction={t} />}
       {/* Kế hoạch v2 FE-4b: gợi ý khớp của trợ lý, cùng điều kiện; không truyền khe → không vẽ gì */}
       {actions.includes("assign") && suggestionSlot && (
