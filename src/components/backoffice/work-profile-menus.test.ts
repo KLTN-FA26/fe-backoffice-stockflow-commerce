@@ -373,6 +373,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     // Màn tài chính duyệt 05/12/2026: Kế toán và Admin (Sale / QLKD không có)
     "reporting-finance:VIEW_PAGE",
     "reporting-finance:READ",
+    // Sổ dòng tiền duyệt 05/12/2026: Kế toán và Admin
+    "payment-bank-ledger:VIEW_PAGE",
+    "payment-bank-ledger:READ",
   ],
 };
 
@@ -515,6 +518,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "installments:Đợt thanh toán",
           "payment-receipts:Phiếu thu",
           "receivables:Công nợ phải thu",
+          "bank-ledger:Sổ dòng tiền",
         ],
       ],
       [
@@ -678,6 +682,7 @@ describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", 
       "assistant-collections",
       "payment-receipts",
       "receivables",
+      "bank-ledger",
     ]);
   });
 

@@ -28,6 +28,8 @@ const useAssignBankTransactionBase = withStaleRefetch(
         QUERY_ROOTS.paymentInstallments,
         PAYMENT_RECEIPTS_ROOT,
         QUERY_ROOTS.orders,
+        // Sổ dòng tiền: dòng vừa gán đổi pill "Khớp"
+        QUERY_ROOTS.bankLedger,
       ],
       showErrorToast: false,
     },
@@ -57,7 +59,7 @@ export const useIgnoreBankTransaction = withStaleRefetch(
   createMutation<Parameters<typeof ignoreBankTransaction>[0], BankTransaction>(
     ignoreBankTransaction,
     {
-      invalidate: [bankTransactionKeys.all],
+      invalidate: [bankTransactionKeys.all, QUERY_ROOTS.bankLedger],
       successMessage: "Đã bỏ qua giao dịch.",
       showErrorToast: false,
     },

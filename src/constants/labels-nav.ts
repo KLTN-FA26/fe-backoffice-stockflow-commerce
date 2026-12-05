@@ -40,6 +40,8 @@ export const NAV_ITEM_LABELS = {
   /** Màn tài chính duyệt 05/12: tổng quan và thanh toán theo hợp đồng (Kế toán, Quản trị). */
   financeOverview: "Tổng quan tài chính",
   contractPayments: "Thanh toán theo hợp đồng",
+  /** Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay (Kế toán, Quản trị). */
+  bankLedger: "Sổ dòng tiền",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   pricingSettings: "Cài đặt giá",

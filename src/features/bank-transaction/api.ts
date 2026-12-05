@@ -9,6 +9,7 @@ import {
   payableInstallmentPageSchema,
 } from "./schemas";
 
+import type { BankTransactionListDirection } from "@/constants/bank-transaction";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type { AssignBody, BankTransaction, PayableInstallment } from "./types";
 
@@ -25,6 +26,8 @@ export interface ListBankTransactionParams extends ListQueryParams {
   /** Ngày ngân hàng ghi, `YYYY-MM-DD` (giờ VN): BE `from` / `to` là Instant, `to` loại trừ. */
   from?: string;
   to?: string;
+  /** `IN` (mặc định của BE) / `OUT` / `ALL`; trống = BE dùng `IN`. */
+  direction?: BankTransactionListDirection;
   /** bo-25: đúng số tiền (đồng) của giao dịch — BE `amount` (PR #497); BE cũ bỏ qua tham số. */
   amount?: number;
 }
@@ -48,9 +51,10 @@ export async function listBankTransactions(
   params: ListBankTransactionParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<BankTransaction>> {
-  const { page = 0, size = PAGE_SIZE.md, status, from, to, amount } = params;
+  const { page = 0, size = PAGE_SIZE.md, status, from, to, amount, direction } = params;
   const query = new URLSearchParams({ page: String(Math.max(0, page)), size: String(size) });
   if (status) query.set("status", status);
+  if (direction) query.set("direction", direction);
   if (amount != null) query.set("amount", String(amount));
   if (from) query.set("from", dayStartInstant(from));
   if (to) query.set("to", dayAfterStartInstant(to));

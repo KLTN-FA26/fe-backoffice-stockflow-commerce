@@ -257,6 +257,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "installments",
         "payment-receipts",
         "receivables",
+        "bank-ledger",
       ]),
       group("finance", G.creditApproval, ShieldAlert, [
         "credit-holds",

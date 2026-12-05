@@ -162,6 +162,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       PAYMENT_ROUTES.receipts.list,
       BANK_TRANSACTION_ROUTES.list,
       PAYMENT_ROUTES.receivables,
+      // Sổ dòng tiền (duyệt 05/12, payment-bank-ledger) cạnh công nợ phải thu
+      PAYMENT_ROUTES.bankLedger,
       ADMIN_ROUTES.orders.creditHolds,
       CREDIT_REQUEST_ROUTES.list,
       // Hàng chờ duyệt lịch thanh toán mặc định (§E4) cạnh đề nghị hạn mức — cùng người duyệt

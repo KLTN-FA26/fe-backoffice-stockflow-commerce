@@ -17,7 +17,7 @@ import type { BankTransaction } from "../types";
 export const BANK_TRANSACTION_STATUS_LABEL = "Trạng thái";
 
 /**
- * 5 cột dữ liệu — ngày giao dịch là link sang chi tiết (bấm cả dòng cũng mở chi tiết, `onRowClick`); cột "Thao tác"
+ * 6 cột dữ liệu — ngày giao dịch là link sang chi tiết (bấm cả dòng cũng mở chi tiết, `onRowClick`); cột "Thao tác"
  * do trang thêm (`rowActionsColumn`).
  */
 export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
@@ -32,6 +32,15 @@ export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
       >
         {formatDateTime(row.transactionAt ?? row.receivedAt)}
       </Link>
+    ),
+  },
+  {
+    key: "direction",
+    header: BANK_TRANSACTION_LABELS.direction.column,
+    cell: (row) => (
+      <span className="text-ink-primary text-[0.8125rem]">
+        {BANK_TRANSACTION_LABELS.direction.labels[row.direction]}
+      </span>
     ),
   },
   {
@@ -73,6 +82,6 @@ export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
   {
     key: "status",
     header: BANK_TRANSACTION_STATUS_LABEL,
-    cell: (row) => <BankTransactionStatusDot status={row.status} />,
+    cell: (row) => <BankTransactionStatusDot status={row.status} direction={row.direction} />,
   },
 ];

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import {
   BANK_TRANSACTION_API_STATUSES,
+  BANK_TRANSACTION_DIRECTIONS,
   BANK_TRANSACTION_LIMITS,
 } from "@/constants/bank-transaction";
 
@@ -14,6 +15,8 @@ import { bePageSchema } from "@/lib/api/page-schema";
 
 export const bankTransactionDtoSchema = z.object({
   id: z.string(),
+  /** `IN` = tiền vào, `OUT` = tiền ra (Sổ dòng tiền 05/12); BE cũ không gửi → tiền vào. */
+  direction: z.enum(BANK_TRANSACTION_DIRECTIONS).default("IN"),
   provider: z.string(),
   /** `WEBHOOK` | `CATCH_UP`. */
   source: z.string(),
@@ -40,6 +43,10 @@ export const bankTransactionDtoSchema = z.object({
   installmentId: z.string().nullish(),
   receiptReference: z.string().nullish(),
   receiptId: z.string().nullish(),
+  /** Tiền ra đã khớp một ghi nhận hoàn tiền (APPLIED). */
+  refundRecordId: z.string().nullish(),
+  /** Số dư tài khoản sau giao dịch theo SePay; `null` khi SePay không gửi. */
+  balanceAfter: z.number().nullish(),
   /** `true` = hệ thống tự lập phiếu thu. */
   automatic: z.boolean().default(false),
   decidedAt: z.string().nullish(),

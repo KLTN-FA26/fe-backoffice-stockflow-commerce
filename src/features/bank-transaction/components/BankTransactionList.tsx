@@ -7,7 +7,9 @@ import { ArrowLeftRight, Eye, Link2 } from "lucide-react";
 
 import {
   BANK_TRANSACTION_API_STATUSES,
+  BANK_TRANSACTION_DEFAULT_DIRECTION,
   BANK_TRANSACTION_LABELS,
+  BANK_TRANSACTION_LIST_DIRECTIONS,
   BANK_TRANSACTION_PERMISSIONS,
   BANK_TRANSACTION_ROUTES,
   BANK_TRANSACTION_STATUS_BY_API,
@@ -22,7 +24,11 @@ import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { statusLabelVi } from "@/lib/status-map";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import { HeaderDateRangeFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
+import {
+  HeaderDateRangeFilter,
+  HeaderOptionFilter,
+  withHeaderFilters,
+} from "@/components/shared/ColumnHeaderFilter";
 import { ListConfigSummary } from "@/components/shared/ListConfigSummary";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -85,6 +91,14 @@ function BankTransactionListContent() {
   // Ngày ngân hàng ghi (BE `from` / `to`), lọc ở header cột "Thời điểm"
   const [from, setFrom] = useQueryState("from", parseAsString.withDefault(""));
   const [to, setTo] = useQueryState("to", parseAsString.withDefault(""));
+  // Chiều giao dịch (BE `direction`, Sổ dòng tiền 05/12): mở trang = tiền vào, đúng mặc định hiện tại của BE; lọc ở header cột "Chiều"
+  const [direction, setDirection] = useQueryState(
+    "direction",
+    parseAsStringLiteral(BANK_TRANSACTION_LIST_DIRECTIONS).withDefault(
+      BANK_TRANSACTION_DEFAULT_DIRECTION,
+    ),
+  );
+  const directionFiltered = direction !== BANK_TRANSACTION_DEFAULT_DIRECTION;
   // Đúng số tiền (BE `amount`, bo-25), lọc ở header cột "Số tiền"; gửi BE sau khi ngừng gõ
   const [amountParam, setAmount] = useQueryState("amount", parseAsString.withDefault(""));
   const amount = amountParam.replace(/\D/g, "");
@@ -96,6 +110,8 @@ function BankTransactionListContent() {
       page: paged.apiPage,
       size: paged.pageSize,
       status: statuses?.length ? statuses.join(",") : review ? "NEEDS_REVIEW" : undefined,
+      // Tiền vào là mặc định của BE: không gửi tham số (cùng lời gọi như trước, khớp lệnh đếm của "Việc của bạn")
+      direction: directionFiltered ? direction : undefined,
       from: from || undefined,
       to: to || undefined,
       amount: amountQuery ? Number(amountQuery) : undefined,
@@ -108,10 +124,14 @@ function BankTransactionListContent() {
     { enabled: canRead },
   );
   const hasDates = !!from || !!to;
-  const hasFilters = hasDates || !!amount || !!statusFilter;
+  const hasFilters = hasDates || !!amount || !!statusFilter || directionFiltered;
   const clearDates = () => {
     void setFrom("");
     void setTo("");
+    paged.resetPage();
+  };
+  const clearDirection = () => {
+    void setDirection(null);
     paged.resetPage();
   };
   const clearAmount = () => {
@@ -127,6 +147,7 @@ function BankTransactionListContent() {
   const clearAll = () => {
     clearDates();
     clearAmount();
+    clearDirection();
     if (statusFilter) clearStatus();
   };
 
@@ -150,6 +171,23 @@ function BankTransactionListContent() {
           }}
         />
       ),
+      direction: (
+        <HeaderOptionFilter
+          label={L.direction.filterLabel}
+          value={direction}
+          options={BANK_TRANSACTION_LIST_DIRECTIONS.map((value) => ({
+            value,
+            label: L.direction.labels[value],
+          }))}
+          onChange={(value) => {
+            const next = BANK_TRANSACTION_LIST_DIRECTIONS.find((choice) => choice === value);
+            void setDirection(next ?? null);
+            paged.resetPage();
+          }}
+          searchPlaceholder={L.direction.searchPlaceholder}
+          emptyLabel={L.direction.emptyOption}
+        />
+      ),
       amount: (
         <AmountHeaderFilter
           value={amount}
@@ -164,7 +202,7 @@ function BankTransactionListContent() {
       const actions: RowAction[] = [
         { label: L.viewDetail, icon: Eye, href: BANK_TRANSACTION_ROUTES.detail(row.id) },
       ];
-      if (allowedBankTransactionActions(row.status, can).includes("assign"))
+      if (allowedBankTransactionActions(row.status, can, row.direction).includes("assign"))
         actions.push({ label: L.assignAction, icon: Link2, onSelect: () => setAssigning(row) });
       return { label: L.rowActions(formatMoney(row.amount, row.currency)), actions };
     }),
@@ -200,6 +238,12 @@ function BankTransactionListContent() {
               value: `${from ? dayLabel(from) : "…"} – ${to ? dayLabel(to) : "…"}`,
               active: hasDates,
               onClear: clearDates,
+            },
+            {
+              label: L.direction.chip,
+              value: L.direction.labels[direction],
+              active: directionFiltered,
+              onClear: clearDirection,
             },
             {
               label: L.amountChip,
