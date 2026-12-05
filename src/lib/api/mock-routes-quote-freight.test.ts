@@ -20,6 +20,7 @@ import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { customerAddresses, resetMockAddressBook } from "./mock-quote-address-book";
+import { pricingMock } from "./mock-pricing-store";
 import { resetMockBudgets } from "./mock-quote-budget";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
@@ -93,7 +94,22 @@ beforeAll(async () => {
   // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
   await api.get("/quotes", { params: { page: 0, size: 1 } });
 }, 30_000);
+/** Goong 04/12: the origin warehouse has its departure point → road km (ROAD). */
+const setOrigin = (warehouseId: string) =>
+  pricingMock.origins.set(warehouseId, {
+    warehouseId,
+    warehouseCode: "HCM",
+    warehouseName: "Kho HCM",
+    address: "KCN",
+    latitude: 10.75,
+    longitude: 106.72,
+    geoSource: "GOONG",
+    version: 0,
+    updatedAt: null,
+    updatedByName: null,
+  });
 beforeEach(() => {
+  pricingMock.origins.clear();
   resetQuoteMockStore();
   resetWf02OrderMockStore();
   resetCustomerPriceMockStore();
@@ -177,7 +193,31 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
     if (line?.suggestedSurchargePerCarton == null) expect(budget.suggestedFee ?? null).toBeNull();
   });
 
+  it("Goong 04/12: kho xuất chưa có điểm → NO_ORIGIN, chưa có tổng; chọn mốc tay → BAND_BY_HAND", async () => {
+    const run = (distanceBandCode?: string) =>
+      estimateShippingBudget({
+        customerId: WF02_DEMO_CUSTOMER_ID,
+        originWarehouseId: MOCK_WAREHOUSE_ID,
+        deliveryAddressId: ADDRESS(),
+        plannedDeliveryBatches: 1,
+        lines: [{ sku: XANH_SKU, cartons: 60 }],
+        ...(distanceBandCode ? { distanceBandCode } : {}),
+      });
+    expect((await run()).distanceShippingFee).toMatchObject({
+      status: "NO_ORIGIN",
+      km: null,
+      bandCode: null,
+      fee: null,
+    });
+    expect((await run("B2")).distanceShippingFee).toMatchObject({
+      status: "BAND_BY_HAND",
+      bandCode: "B2",
+      bandChosenByHand: true,
+    });
+  });
+
   it("pricing round 2: mốc chọn tay bị từ chối khi đã có địa chỉ (BandByHandWithRoad) hoặc là mốc mở (OpenBandByHand)", async () => {
+    setOrigin(MOCK_WAREHOUSE_ID);
     const withRoad = await errorOf(
       estimateShippingBudget({
         customerId: WF02_DEMO_CUSTOMER_ID,

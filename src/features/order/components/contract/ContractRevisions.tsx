@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Download } from "lucide-react";
 
 import { CONTRACT_ESIGN_LABELS as L } from "@/constants/contract-esign";
+import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { CONTRACT_AMENDMENT_LABELS as A } from "@/constants/labels-quote-amendment";
-
 import { openLink } from "@/lib/files/open-blob";
 import { formatDateTime } from "@/lib/format/date";
-
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,88 +16,108 @@ import { supplementOfRevision } from "../../revision-cause";
 import { getContractEsignLink } from "../../sales-contract-esign-api";
 import { contractEsignError, useContractRevisions } from "../../sales-contract-esign-queries";
 
+import { HistoryGroup, HistoryRow } from "./HistoryList";
+
+const H = ORDER_CONTRACT_LABELS.history;
+
+/**
+ * Nhóm "Phiên bản đã gửi" trong mục Lịch sử hợp đồng: mỗi lần gửi một dòng (phiên bản, người gửi, lúc gửi, lý do sửa) và
+ * nút "Tải" căn phải. BE chưa có ký số (`null`) → không hiện nhóm.
+ */
 export function ContractRevisions({ orderId }: { orderId: string }) {
   const query = useContractRevisions(orderId);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<number[]>([]);
   if (query.data === null) return null;
-  if (query.isPending) return <Skeleton className="h-16 w-full" />;
-  if (query.isError)
-    return (
-      <Notice tone="warning">
-        Không tải được lịch sử phiên bản.{" "}
-        <Button size="sm" variant="link" onClick={() => void query.refetch()}>
-          Thử lại
-        </Button>
-      </Notice>
-    );
+  const download = async (number: number) => {
+    setBusy(number);
+    setError(null);
+    try {
+      const link = await getContractEsignLink(orderId, `/revisions/${number}/document`);
+      if (link) openLink(link.url);
+      else {
+        setUnavailable((items) => [...items, number]);
+        setError(L.unavailable);
+      }
+    } catch (failure: unknown) {
+      setError(contractEsignError(failure));
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
-    <section aria-label={L.revisions} className="border-border-default space-y-2 border-t pt-3">
-      <h3 className="text-ink-primary text-sm font-semibold">{L.revisions}</h3>
-      {error && <Notice tone="warning">{error}</Notice>}
-      {!query.data.length && (
-        <p className="text-ink-secondary text-xs">Chưa có phiên bản đã gửi.</p>
-      )}
-      <ul className="divide-border-default divide-y">
-        {query.data.map((revision, index) => (
-          <li
-            key={revision.revision ?? index}
-            className="text-ink-secondary space-y-1 py-2 text-xs"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                Phiên bản {revision.revision ?? "—"} · {revision.sentByName}{" "}
-                {revision.sentAt && formatDateTime(revision.sentAt)}
-              </span>
-              {revision.documentAvailable &&
-                revision.revision != null &&
-                !unavailable.includes(revision.revision) && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy !== null}
-                    onClick={async () => {
-                      const number = revision.revision;
-                      if (number == null) return;
-                      setBusy(number);
-                      setError(null);
-                      try {
-                        const link = await getContractEsignLink(
-                          orderId,
-                          `/revisions/${number}/document`,
-                        );
-                        if (link) openLink(link.url);
-                        else {
-                          setUnavailable((items) => [...items, number]);
-                          setError(L.unavailable);
-                        }
-                      } catch (failure: unknown) {
-                        setError(contractEsignError(failure));
-                      } finally {
-                        setBusy(null);
-                      }
-                    }}
-                  >
-                    {busy === revision.revision ? "Đang tải…" : "Tải phiên bản"}
-                  </Button>
-                )}
+    <HistoryGroup title={H.revisions}>
+      {query.isPending ? (
+        <div className="px-4 py-2.5">
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : query.isError ? (
+        <div className="px-4 py-2.5">
+          <Notice tone="warning">
+            {H.revisionsError}{" "}
+            <Button size="sm" variant="link" onClick={() => void query.refetch()}>
+              {H.retry}
+            </Button>
+          </Notice>
+        </div>
+      ) : (
+        <>
+          {error && (
+            <div className="px-4 pt-2.5">
+              <Notice tone="warning">{error}</Notice>
             </div>
-            {supplementOfRevision(revision) !== null ? (
-              <p>
-                {A.revisionCause}: {A.revisionBy(supplementOfRevision(revision) || "—")}
-              </p>
-            ) : (
-              revision.changeRequestReason && (
-                <p className="break-words whitespace-pre-wrap">
-                  Yêu cầu chỉnh sửa: {revision.changeRequestReason}
-                </p>
-              )
-            )}
-            {revision.changeRequestedAt && <p>{formatDateTime(revision.changeRequestedAt)}</p>}
-          </li>
-        ))}
-      </ul>
-    </section>
+          )}
+          {!query.data.length ? (
+            <p className="text-ink-tertiary px-4 py-2.5 text-[0.8125rem]">{H.noRevisions}</p>
+          ) : (
+            <ul className="divide-y divide-(--table-line)">
+              {query.data.map((revision, index) => {
+                const number = revision.revision;
+                const supplement = supplementOfRevision(revision);
+                const cause =
+                  supplement !== null
+                    ? `${A.revisionCause}: ${A.revisionBy(supplement || "—")}`
+                    : revision.changeRequestReason
+                      ? `${H.changeRequest}: ${revision.changeRequestReason}`
+                      : null;
+                return (
+                  <HistoryRow
+                    key={number ?? index}
+                    title={H.revision(number ?? "—")}
+                    meta={[revision.sentByName, revision.sentAt && formatDateTime(revision.sentAt)]}
+                    note={
+                      cause && (
+                        <>
+                          {cause}
+                          {revision.changeRequestedAt &&
+                            ` · ${formatDateTime(revision.changeRequestedAt)}`}
+                        </>
+                      )
+                    }
+                    aside={
+                      revision.documentAvailable &&
+                      number != null &&
+                      !unavailable.includes(number) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy !== null}
+                          aria-label={`${H.download} ${H.revision(number).toLowerCase()}`}
+                          onClick={() => void download(number)}
+                        >
+                          <Download className="size-3.5" aria-hidden />
+                          {busy === number ? H.downloading : H.download}
+                        </Button>
+                      )
+                    }
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </HistoryGroup>
   );
 }

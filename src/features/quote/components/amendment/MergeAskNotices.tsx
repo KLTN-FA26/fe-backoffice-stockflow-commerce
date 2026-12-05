@@ -8,9 +8,11 @@ import { QUOTE_MERGE_LABELS as L } from "@/constants/labels-quote-amendment";
 
 import { useCan } from "@/lib/auth";
 import { formatDate } from "@/lib/format/date";
+import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 
 import { quoteErrorMessage } from "@/features/quote/errors";
 import { useAbsorbMergeAsk } from "@/features/quote/mutations";
+import { useMergeRequestApproval } from "@/features/quote/request-approval";
 import { MERGE_ASKS_ANCHOR, mergeAbsorbBlocker } from "@/features/quote/supplement-selectors";
 
 import { Notice } from "@/components/shared/Notice";
@@ -35,7 +37,11 @@ function AskDetails({ ask }: { ask: PendingMergeAsk }) {
   const merging = ask.lines.filter((line) => line.onExisting);
   const facts = [
     ask.deliveryAddressLabel,
-    ask.desiredDeliveryDate ? L.desiredDate(formatDate(ask.desiredDeliveryDate)) : null,
+    ask.desiredDeliveryDates.length > 1
+      ? formatDesiredDelivery(ask.desiredDeliveryDates)
+      : ask.desiredDeliveryDate
+        ? L.desiredDate(formatDate(ask.desiredDeliveryDate))
+        : null,
     ...merging.map(
       (line) =>
         `${line.designName ?? line.customerSku ?? "—"}: ${L.onExisting[line.onExisting ?? "ADD"](line.cartonsOnQuoteNow)}`,
@@ -64,6 +70,7 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
     })),
     ...quote.baseQuotePendingMergeAsks,
   ];
+  const approvalBlocker = useMergeRequestApproval(quote.customerId, canUpdate && asks.length > 0);
   if (asks.length === 0) return null;
   // Round 2 BO (c): only a quote BE takes the ask into offers "Thêm vào báo giá"; otherwise say what to do first.
   const absorbBlocked = mergeAbsorbBlocker(quote.status);
@@ -74,64 +81,66 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
       aria-label={L.title(asks.length)}
       className="scroll-mt-20 space-y-2"
     >
-      {asks.map((ask) => (
-        <Notice key={ask.requestId} tone="info">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <span className="min-w-0">
-              <strong>{askSummary(ask)}</strong>
-              <AskDetails ask={ask} />
-              {canUpdate && absorbBlocked && (
-                <span
-                  id={`merge-absorb-blocked-${ask.requestId}`}
-                  className="text-ink-secondary mt-0.5 block text-xs"
-                >
-                  {absorbBlocked}
+      {asks.map((ask) => {
+        const blocker = absorbBlocked ?? approvalBlocker(ask.requestId);
+        return (
+          <Notice key={ask.requestId} tone="info">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <span className="min-w-0">
+                <strong>{askSummary(ask)}</strong>
+                <AskDetails ask={ask} />
+                {canUpdate && blocker && (
+                  <span
+                    id={`merge-absorb-blocked-${ask.requestId}`}
+                    className="text-ink-secondary mt-0.5 block text-xs"
+                  >
+                    {blocker}
+                  </span>
+                )}
+              </span>
+              {canUpdate && (
+                <span className="flex shrink-0 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={absorb.isPending || !!blocker}
+                    title={blocker ?? undefined}
+                    aria-describedby={blocker ? `merge-absorb-blocked-${ask.requestId}` : undefined}
+                    onClick={() =>
+                      absorb.mutate(
+                        {
+                          quoteId: ask.baseQuoteId,
+                          requestId: ask.requestId,
+                          version: ask.baseQuoteVersion,
+                        },
+                        {
+                          onSuccess: (saved) => {
+                            if (saved.id !== quote.id)
+                              router.push(ADMIN_ROUTES.quotes.detail(saved.id));
+                          },
+                          onError,
+                        },
+                      )
+                    }
+                  >
+                    {L.absorb}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setDeclining({ quoteId: ask.baseQuoteId, requestId: ask.requestId })
+                    }
+                  >
+                    {L.decline}
+                  </Button>
                 </span>
               )}
-            </span>
-            {canUpdate && (
-              <span className="flex shrink-0 gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={absorb.isPending || !!absorbBlocked}
-                  aria-describedby={
-                    absorbBlocked ? `merge-absorb-blocked-${ask.requestId}` : undefined
-                  }
-                  onClick={() =>
-                    absorb.mutate(
-                      {
-                        quoteId: ask.baseQuoteId,
-                        requestId: ask.requestId,
-                        version: ask.baseQuoteVersion,
-                      },
-                      {
-                        onSuccess: (saved) => {
-                          if (saved.id !== quote.id)
-                            router.push(ADMIN_ROUTES.quotes.detail(saved.id));
-                        },
-                        onError,
-                      },
-                    )
-                  }
-                >
-                  {L.absorb}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setDeclining({ quoteId: ask.baseQuoteId, requestId: ask.requestId })
-                  }
-                >
-                  {L.decline}
-                </Button>
-              </span>
-            )}
-          </div>
-        </Notice>
-      ))}
+            </div>
+          </Notice>
+        );
+      })}
       <MergeDeclineDialog
         quoteId={declining?.quoteId ?? quote.id}
         requestId={declining?.requestId ?? null}

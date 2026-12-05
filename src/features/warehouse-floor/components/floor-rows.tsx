@@ -42,7 +42,9 @@ export function pickRows(floor: WarehouseFloor): FloorRow[] {
     const day = dayOf(floor);
     const window =
       task.windowStart && task.windowEnd
-        ? L.pick.window(day(task.windowStart), day(task.windowEnd))
+        ? task.windowStart === task.windowEnd
+          ? L.pick.deadline(day(task.windowEnd))
+          : L.pick.window(day(task.windowStart), day(task.windowEnd))
         : undefined;
     return {
       key: task.taskId,

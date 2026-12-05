@@ -8,9 +8,8 @@ import { ApiError } from "@/lib/api";
 import {
   useDeleteProduct,
   useDiscontinueProduct,
-  useSuspendProduct,
   usePublishProduct,
-  useTransitionProduct,
+  useUnpublishProduct,
   useUpdateProduct,
 } from "./mutations";
 import { PRODUCT_HISTORY_ROOT, productKeys } from "./queries";
@@ -68,17 +67,17 @@ describe("product mutations refresh the product queries", () => {
     name: "A",
     taxClass: "STANDARD",
     kind: "CUSTOMIZABLE",
-    status: "INACTIVE",
+    status: "UNPUBLISHED",
     version: 4,
     createdAt: "2026-01-01T00:00:00Z",
   };
 
-  it("suspend", async () => {
-    vi.spyOn(api, "post").mockResolvedValueOnce({ data: product });
+  it("unpublish", async () => {
+    vi.spyOn(api, "post").mockResolvedValueOnce({ data: null });
     const { invalidate, wrapper } = setup();
-    const { result } = renderHook(() => useSuspendProduct(), { wrapper });
+    const { result } = renderHook(() => useUnpublishProduct(), { wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ id: ID, reason: "x", version: 3 });
+      await result.current.mutateAsync({ id: ID, reason: "x" });
     });
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: productKeys.all }));
   });
@@ -110,7 +109,7 @@ describe("product mutations refresh the product queries", () => {
   });
 });
 
-describe("duyệt / ngừng kinh doanh đổi trạng thái biến thể ở BE → làm mới biến thể", () => {
+describe("xuất bản / ngừng xuất bản / ngừng kinh doanh đổi trạng thái quy cách ở BE → làm mới quy cách", () => {
   const ID = "11111111-1111-4111-8111-111111111111";
   const approved = {
     productId: ID,
@@ -118,17 +117,28 @@ describe("duyệt / ngừng kinh doanh đổi trạng thái biến thể ở BE 
     name: "A",
     taxClass: "STANDARD",
     kind: "CUSTOMIZABLE",
-    status: "APPROVED",
+    status: "PUBLISHED",
     version: 5,
     createdAt: "2026-01-01T00:00:00Z",
   };
 
-  it("duyệt (BE ProductServiceImpl.approve → variants.activateDrafts)", async () => {
-    vi.spyOn(api, "post").mockResolvedValueOnce({ data: approved });
+  // Docs 01 §4.9: ngừng xuất bản kéo quy cách PUBLISHED theo, xuất bản lại đưa quy cách "do sản phẩm" về
+  it("xuất bản", async () => {
+    vi.spyOn(api, "post").mockResolvedValueOnce({ data: { variantsLeftUnpublished: [] } });
     const { invalidate, wrapper } = setup();
-    const { result } = renderHook(() => useTransitionProduct(), { wrapper });
+    const { result } = renderHook(() => usePublishProduct(), { wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ id: ID, action: "approve" });
+      await result.current.mutateAsync(ID);
+    });
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: variantKeys.all }));
+  });
+
+  it("ngừng xuất bản", async () => {
+    vi.spyOn(api, "post").mockResolvedValueOnce({ data: null });
+    const { invalidate, wrapper } = setup();
+    const { result } = renderHook(() => useUnpublishProduct(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ id: ID, reason: "x" });
     });
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: variantKeys.all }));
   });
@@ -195,35 +205,14 @@ describe("409 trạng thái / version cũ khi chuyển vòng đời → tải l�
   }
   const detail = JSON.stringify(productKeys.detail(ID));
 
-  it("gửi duyệt 409 INVALID_PRODUCT_STATUS_TRANSITION (người khác đã gửi / duyệt)", async () => {
-    vi.spyOn(api, "post").mockRejectedValueOnce(fail("INVALID_PRODUCT_STATUS_TRANSITION"));
-    expect(await failing(() => useTransitionProduct(), { id: ID, action: "submit" })).toContain(
-      detail,
-    );
-  });
-
-  it("duyệt 409 OPTIMISTIC_LOCK", async () => {
-    vi.spyOn(api, "post").mockRejectedValueOnce(fail("OPTIMISTIC_LOCK"));
-    expect(await failing(() => useTransitionProduct(), { id: ID, action: "approve" })).toContain(
-      detail,
-    );
-  });
-
   it("xuất bản 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
     vi.spyOn(api, "post").mockRejectedValueOnce(fail("INVALID_PRODUCT_STATUS_TRANSITION"));
     expect(await failing(() => usePublishProduct(), ID)).toContain(detail);
   });
 
-  it("xuất bản 409 PRODUCT_NOT_APPROVED (SP vừa bị tạm ngưng ở nơi khác)", async () => {
-    vi.spyOn(api, "post").mockRejectedValueOnce(fail("PRODUCT_NOT_APPROVED"));
-    expect(await failing(() => usePublishProduct(), ID)).toContain(detail);
-  });
-
-  it("tạm ngưng 409 INVALID_PRODUCT_STATUS_TRANSITION (không chỉ OPTIMISTIC_LOCK)", async () => {
+  it("ngừng xuất bản 409 INVALID_PRODUCT_STATUS_TRANSITION (người khác đã ngừng / ngừng kinh doanh)", async () => {
     vi.spyOn(api, "post").mockRejectedValueOnce(fail("INVALID_PRODUCT_STATUS_TRANSITION"));
-    expect(await failing(() => useSuspendProduct(), { id: ID, reason: "x", version: 3 })).toContain(
-      detail,
-    );
+    expect(await failing(() => useUnpublishProduct(), { id: ID, reason: "x" })).toContain(detail);
   });
 
   it("xoá nháp 409 OPTIMISTIC_LOCK", async () => {
@@ -231,8 +220,8 @@ describe("409 trạng thái / version cũ khi chuyển vòng đời → tải l�
     expect(await failing(() => useDeleteProduct(), { id: ID, version: 2 })).toContain(detail);
   });
 
-  it("lỗi nghiệp vụ (PRODUCT_GALLERY_REQUIRED) không tải lại", async () => {
-    vi.spyOn(api, "post").mockRejectedValueOnce(fail("PRODUCT_GALLERY_REQUIRED"));
+  it("lỗi nghiệp vụ (PRODUCT_BRAND_REQUIRED) không tải lại", async () => {
+    vi.spyOn(api, "post").mockRejectedValueOnce(fail("PRODUCT_BRAND_REQUIRED"));
     expect(await failing(() => usePublishProduct(), ID)).toEqual([]);
   });
 });

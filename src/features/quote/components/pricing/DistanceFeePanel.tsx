@@ -4,7 +4,9 @@ import { Route } from "lucide-react";
 
 import { DISTANCE_FEE_LABELS as D } from "@/constants/labels-quote-pricing";
 import { handBands, offersBandPicker } from "@/features/quote/pricing-selectors";
-import { Notice } from "@/components/shared/Notice";
+import { StatusTag } from "@/components/shared/StatusTag";
+
+import { focusFieldById } from "../form/focus-first-invalid";
 
 import { DistanceBandPicker } from "./DistanceBandPicker";
 import { DistanceFeeBreakdown } from "./DistanceFeeBreakdown";
@@ -38,8 +40,10 @@ export function DistanceFeePanel({
       >
         <Route className="size-3.5" aria-hidden="true" /> {D.title}
       </h3>
-      <p className="text-ink-tertiary text-xs">{D.hint}</p>
-      <DistanceFeeBreakdown fee={{ ...fee, total: fee.fee }} />
+      <DistanceFeeBreakdown
+        fee={{ ...fee, total: fee.fee }}
+        onReselectAddress={() => focusFieldById("quote-delivery-address")}
+      />
       {offersBandPicker(fee) &&
         (bands.length > 0 ? (
           <DistanceBandPicker
@@ -49,7 +53,7 @@ export function DistanceFeePanel({
             onChoose={onChooseBand}
           />
         ) : (
-          fee.bands.length > 0 && <Notice tone="warning">{D.noHandBand}</Notice>
+          fee.bands.length > 0 && <StatusTag tone="warning">{D.noHandBand}</StatusTag>
         ))}
     </section>
   );

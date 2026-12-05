@@ -1,17 +1,31 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PUTAWAY_DETAIL_LABELS, PUTAWAY_ERROR_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PUTAWAY_DETAIL_LABELS,
+  PUTAWAY_ERROR_MESSAGES,
+  TOAST_MESSAGES,
+  WORKSPACE_PATHS,
+} from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+import { BIN_PACKING_FIXTURE } from "@/test/bin-packing";
+import { toast } from "@/components/shared/Toast";
 
 import { PutawayTaskDetail } from "../components/detail/PutawayTaskDetail";
 import { task } from "./fixtures";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
 import type { PutawayTask } from "../types";
+
+// Khung 3D (three) không dựng được trong jsdom — thay bằng chỗ giữ có mã ô.
+vi.mock("@/components/backoffice/bin-viewer/BinViewer", () => ({
+  BinViewer: ({ code }: { code: string }) => <div data-testid="bin-viewer">{code}</div>,
+}));
 
 const replace = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -39,16 +53,21 @@ function setup(
   role: TestRole,
   data: PutawayTask = SUGGESTED,
   confirm?: (body: unknown) => unknown,
+  extra: readonly PermissionCode[] = [],
 ) {
-  const spies = mockApi(role, {
-    get: { "/putaway-tasks/t-1": () => data },
-    post: {
-      "/putaway-tasks/t-1/confirmations": (_params, body) =>
-        confirm
-          ? confirm(body)
-          : { ...data, status: "DONE", left: 0, targetLocationCode: "HCM-A01-1-A" },
+  const spies = mockApi(
+    role,
+    {
+      get: { "/putaway-tasks/t-1": () => data },
+      post: {
+        "/putaway-tasks/t-1/confirmations": (_params, body) =>
+          confirm
+            ? confirm(body)
+            : { ...data, status: "DONE", left: 0, targetLocationCode: "HCM-A01-1-A" },
+      },
     },
-  });
+    { extra },
+  );
   renderScreen(
     <WorkspaceWarehouseProvider value={{ id: "wh-1", prefix: "HCM", name: "Kho Hồ Chí Minh" }}>
       <PutawayTaskDetail taskId="t-1" />
@@ -299,5 +318,88 @@ describe("PutawayTaskDetail — cất xong thì đi tiếp thùng sau (S13-2)", 
     expect(
       await screen.findByRole("button", { name: L.takeLast("HCM-A09-9-Z") }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("PutawayTaskDetail — xếp thử ô gợi ý trong 3D (05 BR-03, owner 2026-12-04)", () => {
+  it("mỗi ô gợi ý có nút Xem 3D, mở hộp thoại gọi đúng ô của dòng", async () => {
+    const packing = vi.fn(() => ({ ...BIN_PACKING_FIXTURE, locationCode: "HCM-A01-1-B" }));
+    mockApi("WAREHOUSE_STAFF", {
+      get: {
+        "/putaway-tasks/t-1": () => SUGGESTED,
+        "/putaway-tasks/t-1/suggestions/HCM-A01-1-B/packing": packing,
+      },
+    });
+    renderScreen(
+      <WorkspaceWarehouseProvider value={{ id: "wh-1", prefix: "HCM", name: "Kho Hồ Chí Minh" }}>
+        <PutawayTaskDetail taskId="t-1" />
+      </WorkspaceWarehouseProvider>,
+      "WAREHOUSE_STAFF",
+    );
+    expect(
+      await screen.findByRole("button", { name: "Xem 3D ô kệ HCM-A01-1-A" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xem 3D ô kệ HCM-A01-1-B" }));
+    const dialog = await screen.findByRole("dialog", { name: "Xếp thử ô kệ HCM-A01-1-B" });
+    expect(await within(dialog).findByText("Không lọt")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("bin-viewer")).toHaveTextContent("HCM-A01-1-B");
+    expect(packing).toHaveBeenCalled();
+  });
+});
+
+describe("PutawayTaskDetail — toast sau khi cất (WF03: việc kế tiếp)", () => {
+  async function putAway(role: TestRole, data: PutawayTask, extra: readonly PermissionCode[] = []) {
+    const user = userEvent.setup();
+    const success = vi.spyOn(toast, "success").mockImplementation(() => undefined);
+    setup(role, data, undefined, extra);
+    await user.type(await screen.findByLabelText(L.lpnField), data.lpn ?? "");
+    await user.type(screen.getByLabelText(L.locationField), "HCM-A01-1-A");
+    await user.click(screen.getByRole("button", { name: L.submit }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    return success;
+  }
+
+  it("thùng thuộc một phiếu + người dùng xem được phiếu → nút 'Xem phiếu nhận →' mở phiếu trong tab kho, làm nổi dòng của thùng", async () => {
+    const data = task({
+      goodsReceiptId: "gr-9",
+      goodsReceiptLineId: "grl-9",
+      warehouseCode: "HCM",
+    });
+    const success = await putAway("WAREHOUSE_MANAGER", data, [
+      "procurement-goods-receipts:VIEW_PAGE",
+      "procurement-goods-receipts:READ",
+    ]);
+    const [message, , options] = success.mock.calls[0] ?? [];
+    expect(message).toBe(TOAST_MESSAGES.putaway.confirmed(data.lpn ?? "", "HCM-A01-1-A"));
+    expect(options).toEqual({
+      id: "putaway-confirmed:gr-9",
+      action: {
+        label: TOAST_MESSAGES.nextStep.viewReceipt,
+        href: `${ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.receivingReceipt("gr-9"))}?highlight=grl-9`,
+      },
+    });
+  });
+
+  it("không xem được phiếu nhận (không có quyền goods-receipts) → toast thường, không nút", async () => {
+    const data = task({
+      goodsReceiptId: "gr-9",
+      goodsReceiptLineId: "grl-9",
+      warehouseCode: "HCM",
+    });
+    const success = await putAway("WAREHOUSE_STAFF", data);
+    expect(success.mock.calls[0]?.[2]).toMatchObject({ action: undefined });
+  });
+
+  it("thùng gỡ cách ly (không có phiếu) → toast thường, không nút", async () => {
+    const data = task({
+      goodsReceiptId: null,
+      goodsReceiptLineId: null,
+      source: "QUARANTINE_RELEASE",
+    });
+    const success = await putAway("WAREHOUSE_MANAGER", data, [
+      "procurement-goods-receipts:VIEW_PAGE",
+      "procurement-goods-receipts:READ",
+    ]);
+    expect(success.mock.calls[0]?.[2]).toMatchObject({ action: undefined });
   });
 });

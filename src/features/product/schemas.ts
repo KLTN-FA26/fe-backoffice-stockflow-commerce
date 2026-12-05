@@ -79,24 +79,13 @@ export const productSchema = z.object({
   /** BE PR #71: thương hiệu là bản ghi `product.brands`, gán theo id. */
   brandId: z.string().nullable().optional(),
   shortDescription: z.string().optional(),
-  rejectionReason: z.string().optional(),
   createdAt: z.string(),
   createdBy: z.string(),
-  submittedBy: z.string().optional(),
-  /** BE `ProductResponse.submittedByName` / `approvedByName` (issue #286) — tên cạnh id người làm. */
-  submittedByName: z.string().optional(),
-  submittedAt: z.string().optional(),
-  approvedBy: z.string().optional(),
-  approvedByName: z.string().optional(),
-  approvedAt: z.string().optional(),
-  /**
-   * BE `ProductResponse.canApprove` (issue #286): người gọi duyệt được sản phẩm này (PENDING_APPROVAL +
-   * `product-products:APPROVE` + không tự duyệt, trừ người giữ `product-lifecycle:APPROVE`). Thiếu
-   * (BE cũ) → FE tự suy bằng `mayApproveProduct`.
-   */
-  canApprove: z.boolean().optional(),
-  suspendedAt: z.string().optional(),
-  suspendReason: z.string().optional(),
+  /** BE `ProductResponse.publishedAt`: lần xuất bản gần nhất; còn giữ khi Ngừng xuất bản (docs 01 §5.1). */
+  publishedAt: z.string().optional(),
+  /** Chỉ có khi Ngừng xuất bản — lý do bắt buộc (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới). */
+  unpublishedAt: z.string().optional(),
+  unpublishReason: z.string().optional(),
   discontinuedAt: z.string().optional(),
   discontinueReason: z.string().optional(),
   possibleDuplicates: z.array(productMatchSchema).optional(),
@@ -146,15 +135,11 @@ export const beBrandSchema = z.object({
  */
 export const productKindValues = ["STANDARD", "CUSTOMIZABLE"] as const;
 
-/** BE `ProductStatus` (product/api/ProductStatus.java). INACTIVE = tạm ngưng (kltn-docs 01 §5.1). */
-export const beProductStatusValues = [
-  "DRAFT",
-  "PENDING_APPROVAL",
-  "APPROVED",
-  "PUBLISHED",
-  "INACTIVE",
-  "DISCONTINUED",
-] as const;
+/**
+ * BE `ProductStatus` (product/api/ProductStatus.java) — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): DRAFT,
+ * PUBLISHED, UNPUBLISHED (ngừng xuất bản), DISCONTINUED.
+ */
+export const beProductStatusValues = ["DRAFT", "PUBLISHED", "UNPUBLISHED", "DISCONTINUED"] as const;
 
 /**
  * Trạng thái BE chưa biết (BE thêm sau) → "UNKNOWN" thay vì làm hỏng cả danh sách sản phẩm —
@@ -187,18 +172,10 @@ export const productMasterDtoSchema = z.object({
   version: z.number().int().min(0),
   createdAt: z.string(),
   createdBy: z.string().nullish(),
-  submittedBy: z.string().nullish(),
-  submittedByName: z.string().nullish(),
-  submittedAt: z.string().nullish(),
-  approvedBy: z.string().nullish(),
-  approvedByName: z.string().nullish(),
-  approvedAt: z.string().nullish(),
-  /** Issue #286: BE luôn trả; `nullish` để BE cũ không làm hỏng parse. */
-  canApprove: z.boolean().nullish(),
-  rejectionReason: z.string().nullish(),
-  /** Chỉ có khi INACTIVE (tạm ngưng) / DISCONTINUED — kèm lý do (BE `ck_products_inactive` / `_discontinued`). */
-  suspendedAt: z.string().nullish(),
-  suspendReason: z.string().nullish(),
+  publishedAt: z.string().nullish(),
+  /** Chỉ có khi UNPUBLISHED / DISCONTINUED — kèm lý do (BE `ck_products_unpublished` / `_discontinued`). */
+  unpublishedAt: z.string().nullish(),
+  unpublishReason: z.string().nullish(),
   discontinuedAt: z.string().nullish(),
   discontinueReason: z.string().nullish(),
   /** Chỉ có ở POST / PUT / GET một sản phẩm (docs 01 §4.3, BR-16) — cảnh báo, không chặn. */
@@ -262,17 +239,28 @@ export const productDraftFormSchema = z.object({
   taxClass: createProductSchema.shape.taxClass,
 });
 
-export const transitionProductSchema = z
-  .object({
-    id: z.string(),
-    // Ngừng kinh doanh có body riêng (`discontinueProductSchema`) nên không đi qua đây.
-    action: z.enum(["submit", "approve", "reject"]),
-    reason: z.string().optional(),
-  })
-  .refine((value) => value.action !== "reject" || Boolean(value.reason?.trim()), {
-    path: ["reason"],
-    message: "Lý do từ chối là bắt buộc",
-  });
+/** Độ dài tối đa của lý do ngừng xuất bản — BE `UnpublishProductRequest.reason` @Size(max = 500). */
+export const UNPUBLISH_REASON_MAX = 500;
+
+/**
+ * BE `UnpublishProductRequest`: lý do bắt buộc, tối đa 500 ký tự (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới —
+ * Published → Unpublished cần lý do; mọi quy cách đang xuất bản ngừng theo "do sản phẩm").
+ */
+export const unpublishProductSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Lý do ngừng xuất bản là bắt buộc")
+    .max(UNPUBLISH_REASON_MAX, `Lý do tối đa ${UNPUBLISH_REASON_MAX} ký tự`),
+});
+
+/**
+ * BE `ProductPublicationResponse`: quy cách đã ngừng "do sản phẩm" mà không về lại được khi xuất bản lại (không còn
+ * ảnh đã đăng của chính nó — docs 01 §5.1, giả định G19). Rỗng ở lần xuất bản đầu.
+ */
+export const productPublicationSchema = z.object({
+  variantsLeftUnpublished: z.array(z.string()).default([]),
+});
 
 export type ProductStatusValue = z.infer<typeof productStatusSchema>;
 export type ProductTypeValue = z.infer<typeof productTypeSchema>;
@@ -285,4 +273,5 @@ export type ProductDto = z.infer<typeof productSchema>;
 export type CategoryDto = z.infer<typeof categorySchema>;
 export type BeCategoryDto = z.infer<typeof beCategorySchema>;
 export type BrandDto = z.infer<typeof beBrandSchema>;
-export type TransitionProductInput = z.infer<typeof transitionProductSchema>;
+export type UnpublishProductBody = z.infer<typeof unpublishProductSchema>;
+export type ProductPublication = z.infer<typeof productPublicationSchema>;

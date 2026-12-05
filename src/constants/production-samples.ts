@@ -13,7 +13,7 @@ export const SAMPLE_LINE_STATES = [
 ] as const;
 export type SampleLineState = (typeof SAMPLE_LINE_STATES)[number];
 
-/** Ba ngăn việc của hàng chờ (BE `QueueState`), theo thứ tự tab. */
+/** Các ngăn việc của hàng chờ (BE `QueueState`), theo thứ tự tab (sau "Tất cả"). */
 export const SAMPLE_QUEUE_STATES = [
   "NEEDS_ROUND",
   "NEEDS_MEDIA",
@@ -21,6 +21,14 @@ export const SAMPLE_QUEUE_STATES = [
   "REPRINT_REQUESTED",
 ] as const;
 export type SampleQueueState = (typeof SAMPLE_QUEUE_STATES)[number];
+
+/**
+ * Ngăn "Tất cả" của hàng chờ: mọi trạng thái trong một danh sách (mọi danh sách mở ở "Tất cả"). Không phải giá trị BE —
+ * chọn "Tất cả" thì FE không gửi `state` (BE `ProductionSampleService.queue`: `state` null = mọi trạng thái).
+ */
+export const SAMPLE_QUEUE_ALL = "ALL" as const;
+export const SAMPLE_QUEUE_TABS = [SAMPLE_QUEUE_ALL, ...SAMPLE_QUEUE_STATES] as const;
+export type SampleQueueTab = (typeof SAMPLE_QUEUE_TABS)[number];
 
 /** Loại mail gửi đơn vị sản xuất — mã ổn định BE (`mailType`), thay cho mã mẫu thư (`message`). */
 export const PRODUCTION_MAIL_TYPES = {

@@ -22,7 +22,10 @@ export const LIST_TOOLBAR_LIMITS = { statusInlineMax: 4, listSearchMin: 10 } as 
  */
 export const DATE_INPUT = { minYear: 1900, maxYear: 2999, fallbackTime: "08:00" } as const;
 
-/** Thời gian toast nằm lại (ms): lỗi / cảnh báo lâu hơn để người đọc chậm kịp đọc. */
+/**
+ * Thời gian toast nằm lại (ms): lỗi / cảnh báo lâu hơn để người đọc chậm kịp đọc. Toast có nút việc kế tiếp
+ * (`ToastOptions.action`) dùng `attention` (8 giây — đủ đọc và với tay bấm; dừng đếm khi rê chuột hoặc có focus trong toast).
+ */
 export const TOAST_DURATION_MS = { default: 4000, attention: 8000 } as const;
 
 export const ORDER_LIMITS = {
@@ -280,11 +283,6 @@ export const INVENTORY_ITEM_OPTIONS_PAGE_SIZE = COMBOBOX_MAX_ROWS;
  * trong xe tính bằng mm, tải trọng kg; khe góc (gusset) chừa ở mỗi góc trên trần (docs 09 BR-10).
  */
 export const VEHICLE_TYPE_LIMITS = {
-  /**
-   * Danh sách loại xe tải MỘT lần cả danh mục (`Pages.MAX_PAGE_SIZE` của BE) rồi sắp theo loại + tải trọng và phân trang ở FE:
-   * BE chỉ sắp theo tên / mã / trạng thái / ngày tạo, không theo loại phương tiện hay tải trọng.
-   */
-  listAllSize: 200,
   codeMin: 2,
   codeMax: 32,
   nameMax: 120,
@@ -699,12 +697,11 @@ export const CHAT_WORKSPACE_LIMITS = {
   questionMax: 2000,
   answerMax: 4000,
   escalationReasonMax: 1000,
-  listPageSize: 20,
+  listPageSize: 50,
+  /** A customer row opened: its conversations are read page after page of this size (BE `max-page-size`, 100). */
+  customerConversationsSize: 100,
   documentLimit: 20,
 } as const;
 
 /** Below this window width the chat page folds the app nav away (the shell collapses offcanvas; owner feedback 2026-12-03). */
 export const CHAT_ROOMY_SHELL_MIN_WIDTH = 1600;
-
-/** Below this width (px) the chat list's scope bar keeps two tabs and moves "Quá hạn" under "Khác" (a 300 px pane). */
-export const CHAT_SCOPE_BAR_FULL_WIDTH = 344;

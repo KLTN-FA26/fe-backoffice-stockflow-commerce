@@ -28,7 +28,9 @@ export {
   productStatusValues,
   productTypeSchema,
   productTypeValues,
-  transitionProductSchema,
+  unpublishProductSchema,
+  productPublicationSchema,
+  UNPUBLISH_REASON_MAX,
   updateProductSchema,
   uomSchema,
   uomValues,
@@ -43,7 +45,8 @@ export type {
   ProductDto,
   ProductStatusValue,
   ProductTypeValue,
-  TransitionProductInput,
+  ProductPublication,
+  UnpublishProductBody,
   UpdateProductInput,
 } from "./schemas";
 
@@ -54,12 +57,11 @@ export {
   allowedTransitions,
   canTransition,
   isProductTerminal,
-  isSelfApproval,
   isTerminal,
-  mayApproveProduct,
+  productActionLabel,
   nextProductStatuses,
 } from "./lifecycle";
-export type { ProductAction } from "./lifecycle";
+export type { ProductAction, ProductTransition } from "./lifecycle";
 export { mediaCapabilities, productChangeGate } from "./product-capabilities";
 export type { MediaCapabilities, ProductChangeGate } from "./product-capabilities";
 
@@ -103,14 +105,11 @@ export {
   useDiscontinueProduct,
   usePublishProduct,
   useCreateProduct,
-  useResumeProduct,
-  useSuspendProduct,
-  useTransitionProduct,
   useUpdateProduct,
   useUnpublishProduct,
 } from "./mutations";
 
-/* ── Cuối vòng đời: tạm ngưng / tiếp tục / xoá nháp / lịch sử (BE SCRUM-461) ── */
+/* ── Cuối vòng đời: xoá nháp / chứng từ mở / lịch sử ── */
 export {
   OPEN_REFERENCE_KINDS,
   PRODUCT_CHANGE_TYPES,
@@ -118,7 +117,6 @@ export {
   openReferenceSchema,
   openReferencesSchema,
   productVersionSchema,
-  suspendProductSchema,
 } from "./lifecycle-schemas";
 export type {
   OpenReference,

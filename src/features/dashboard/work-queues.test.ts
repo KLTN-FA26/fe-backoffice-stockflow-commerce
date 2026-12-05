@@ -23,8 +23,6 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "awaiting-reply": { awaitingReply: "1" },
   "contract-credit-reviews": { tab: "contracts" },
   "credit-holds": { tab: "orders" },
-  // ProductList: khoá `productStatus` (nhãn FE) → BE `status=PENDING_APPROVAL`
-  "products-pending-approval": { productStatus: "Pending Approval" },
   // Phiếu nhận: `status` trên URL là nhãn FE ("Draft") → BE `status=DRAFT`
   "receipts-draft": { status: "Draft" },
   // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`
@@ -152,7 +150,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["receipts-draft", "/goods-receipts", { status: "DRAFT" }],
       ["return-receipts-draft", "/goods-receipts/returns", { status: "DRAFT" }],
       ["adjustments-pending", "/inventory/adjustments", { status: "PENDING_APPROVAL" }],
-      ["batches-releasable", "/orders/releasable-batches", {}],
+      ["batches-releasable", "/orders/releasable-batches", { status: "RELEASABLE" }],
       ["shipments-ready", "/fulfillment/shipments", { status: "READY_TO_DISPATCH" }],
       ["loads-planned", "/fulfillment/loads", { status: "PLANNED" }],
       ["loads-loading", "/fulfillment/loads", { status: "LOADING" }],
@@ -167,7 +165,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
         "/production-orders/sample-queue",
         { state: "AWAITING_CUSTOMER" },
       ],
-      ["design-review-rounds", "/design-review-rounds", {}],
+      ["design-review-rounds", "/design-review-rounds", { status: "WAITING" }],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
     const summaries: Record<string, string> = {
@@ -191,7 +189,8 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
     expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
     expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
-    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
+    // Đếm và mở đúng vòng đang chờ: BE mặc định trả cả vòng đã quyết
+    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds?status=WAITING");
     expect(href("po-needed")).toBe("/admin/production-orders?tab=batches");
     // Việc mẫu in (D137): đúng ngăn của màn
     expect(href("sample-needs-round")).toBe(
@@ -200,7 +199,8 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     expect(href("sample-awaiting-customer")).toBe(
       "/admin/production-orders/sample-queue?state=AWAITING_CUSTOMER",
     );
-    expect(href("batches-releasable")).toBe("/admin/orders/releasable-batches");
+    // Màn đích mở ở Tất cả: liên kết mang lọc để tập hiện ra là tập hàng việc đếm
+    expect(href("batches-releasable")).toBe("/admin/orders/releasable-batches?status=RELEASABLE");
   });
 
   it("quyền gồm cả quyền làm việc của hàng (không hứa việc người xem không làm được)", () => {

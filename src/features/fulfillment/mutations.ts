@@ -11,7 +11,17 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { PICK_SHEET_LABELS, SHARED_QUERY_ROOTS, TOAST_MESSAGES } from "@/constants";
+import {
+  FULFILLMENT_PACKAGE_PERMISSIONS,
+  PICK_SHEET_LABELS,
+  ROW_HIGHLIGHT_PARAM,
+  SHARED_QUERY_ROOTS,
+  TOAST_MESSAGES,
+  WF04_NEXT_STEP_LABELS,
+  WORKSPACE_PATHS,
+} from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
+import { useWorkspaceHref } from "@/lib/workspace";
 import { createMutation } from "@/lib/api/query-factory";
 import { toast } from "@/components/shared/Toast";
 
@@ -112,14 +122,37 @@ export const useStartPicking = withStaleRefetch(
   }),
 );
 
-export const useCompletePicking = withStaleRefetch(
+const useCompletePickingBase = withStaleRefetch(
   createMutation<string, FulfillmentTask>(completePicking, {
     invalidate: TASK_KEYS,
-    successMessage: TOAST.pickingCompleted,
     showErrorToast: false,
     onError: toastError("pick"),
   }),
 );
+
+/**
+ * "Hoàn tất lấy hàng": toast thành công kèm nút "Kiểm thùng →" tới hàng chờ kiểm thùng của kho, đơn vừa lấy xong được làm
+ * nổi (`?highlight=<taskId>`; docs 07 §4.2 bước 6 → 08 §4.1 bước 1). Người không xem được trang kiểm thùng chỉ thấy toast.
+ */
+export function useCompletePicking(options?: Parameters<typeof useCompletePickingBase>[0]) {
+  const can = usePermissionChecker();
+  const href = useWorkspaceHref();
+  return useCompletePickingBase({
+    ...options,
+    onSuccess: (task, taskId, ...rest) => {
+      toast.success(TOAST.pickingCompleted, undefined, {
+        id: `picking-done:${taskId}`,
+        action: can(FULFILLMENT_PACKAGE_PERMISSIONS.viewPage)
+          ? {
+              label: WF04_NEXT_STEP_LABELS.afterPicking,
+              href: `${href(WORKSPACE_PATHS.packing)}?${ROW_HIGHLIGHT_PARAM}=${encodeURIComponent(taskId)}`,
+            }
+          : undefined,
+      });
+      options?.onSuccess?.(task, taskId, ...rest);
+    },
+  });
+}
 
 export const useMoveToDispatch = withStaleRefetch(
   createMutation<string, FulfillmentTask>(moveToDispatch, {

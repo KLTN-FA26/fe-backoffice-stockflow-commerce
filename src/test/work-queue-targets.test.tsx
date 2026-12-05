@@ -360,7 +360,9 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         { timeout: 4000 },
       );
       const sent = Object.fromEntries(Object.entries(first).filter(([key]) => !PAGING.has(key)));
-      expect(sent).toEqual(row.params);
+      expect(sent).toEqual(
+        endpoint === "/chat/conversations" ? { ...row.params, sort: "UPDATED" } : row.params,
+      );
       // Màn không gọi trước một lần với mặc định khác rồi mới gọi đúng (§E2 "không hiện số sai")
       expect(screen.queryByText("Không có mock")).toBeNull();
     },

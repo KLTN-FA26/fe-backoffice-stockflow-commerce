@@ -25,12 +25,6 @@ export type CaseStatus = (typeof DELIVERY_FAILURE_CASE_STATUSES)[number];
 /** `ALL` = mọi trạng thái (không gửi `status`) — cần ghi rõ trên URL khi mặc định của hồ sơ là một trạng thái. */
 const STATUS_FILTERS = [...DELIVERY_FAILURE_CASE_STATUSES, "ALL"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
-/**
- * Mặc định của hồ sơ Kinh doanh (KE-HOACH §2.4): `OPEN` — đúng ca chờ Sale quyết (D58: mọi hàng hoàn trừ LOST / DAMAGED,
- * kể cả hàng còn đang về), đúng tham số ô "Giao hàng cần quyết định". Hồ sơ khác xem màn như lịch sử: mọi trạng thái.
- */
-const SALES_DEFAULT_STATUS: CaseStatus = "OPEN";
-
 export const FILTER_LABELS: Record<DeliveryFailureFilterKey, string> = {
   dfOrder: L.columns.order,
   dfReceipt: L.columns.receipt,
@@ -52,21 +46,21 @@ export const reasonLabel = (code: string) =>
  * ?status&responsibleToMe&overdue` — ô "Hàng hoàn quá hạn trả lời" mở `?status=OPEN&overdue=true`); ô tìm `q` + lọc cột
  * chạy ở FE trên mọi hồ sơ đã tải (BE trả cả danh sách, không phân trang).
  *
- * Mặc định theo hồ sơ công việc (`useResponsibleToMeFilter`): Kinh doanh mở `OPEN` + "Khách tôi phụ trách"; hồ sơ khác mở
- * mọi trạng thái, mọi khách. `overdue` mặc định tắt. Chưa biết hồ sơ → `ready=false`, chưa gọi BE.
+ * Mọi hồ sơ (kể cả Kinh doanh) mở trang ở "Tất cả": mọi trạng thái, mọi khách (chủ sản phẩm chốt WF05; trước đây Kinh doanh
+ * mở `OPEN` + "Khách tôi phụ trách"). Ca chờ quyết vẫn có ở bộ lọc trạng thái và ô "Giao hàng cần quyết định" (`?status=OPEN`).
+ * `overdue` mặc định tắt. Chưa biết hồ sơ → `ready=false`, chưa gọi BE.
  */
 export function useDeliveryFailureFilters() {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [overdue, setOverdue] = useQueryState("overdue", parseAsBoolean.withDefault(false));
   const { profile } = useWorkProfile();
-  const defaultStatus: StatusFilter | undefined =
-    profile === undefined ? undefined : profile === "sales" ? SALES_DEFAULT_STATUS : "ALL";
+  const defaultStatus: StatusFilter | undefined = profile === undefined ? undefined : "ALL";
   const [urlStatus, setUrlStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS));
   const statusFilter = urlStatus ?? defaultStatus;
   const status: CaseStatus | null =
     statusFilter === undefined || statusFilter === "ALL" ? null : statusFilter;
   const statusChanged = urlStatus !== null && urlStatus !== defaultStatus;
-  const responsible = useResponsibleToMeFilter();
+  const responsible = useResponsibleToMeFilter({ defaultForSales: false });
   const responsibleToMe = responsible.value === true;
   const columns = useColumnTextFilters(DELIVERY_FAILURE_FILTER_KEYS);
   const rowFilterActive = q.trim() !== "" || columns.active;

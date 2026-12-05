@@ -207,16 +207,23 @@ async function mine(config: AxiosRequestConfig): Promise<MockResponseShape> {
   if (isError(req)) return req;
   const query = queryOf(config);
   const side = query.get("side") ?? "ASSIGNED";
+  const changedAt = (r: MockInternalRequest) =>
+    Date.parse(r.withdrawnAt ?? r.answeredAt ?? r.askedAt);
   const status = query.get("status");
-  if (!["ASSIGNED", "ASKED"].includes(side)) return chatError("UNSUPPORTED_PARAMETER");
+  if (!["ASSIGNED", "ASKED", "ALL"].includes(side)) return chatError("UNSUPPORTED_PARAMETER");
   if (status && !["OPEN", "ANSWERED", "WITHDRAWN"].includes(status))
     return chatError("UNSUPPORTED_PARAMETER");
   const rows = chatState()
     .internalRequests.filter((r) =>
-      side === "ASSIGNED" ? r.assigneeId === req.caller.id : r.askedBy === req.caller.id,
+      side === "ASSIGNED"
+        ? r.assigneeId === req.caller.id
+        : side === "ASKED"
+          ? r.askedBy === req.caller.id
+          : r.assigneeId === req.caller.id || r.askedBy === req.caller.id,
     )
     .filter((r) => !status || r.status === status)
-    .sort((a, b) => Date.parse(b.askedAt) - Date.parse(a.askedAt));
+    // The question changed last first, as the back end orders it (SORT-COL-0303)
+    .sort((a, b) => changedAt(b) - changedAt(a));
   const page = Math.max(0, Math.trunc(Number(query.get("page") ?? 0)) || 0);
   const size = Math.min(100, Math.max(1, Math.trunc(Number(query.get("size") ?? 20)) || 20));
   const people = await chatPeople();

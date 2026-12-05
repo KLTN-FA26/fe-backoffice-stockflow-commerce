@@ -1,6 +1,6 @@
 /**
  * "Việc của bạn" kiểu C: một lệnh BE mỗi hàng (đúng tham số của danh sách), dải "Làm ngay", thẻ phân hệ, việc chờ người
- * khác mờ ở cuối thẻ, hàng 0 ẩn, ngày trống, hàng lỗi riêng lẻ, gate theo quyền.
+ * khác mờ ở cuối thẻ, hàng 0 vẫn hiện "0", ngày trống (thẻ vẫn hiện), hàng lỗi riêng lẻ, gate theo quyền.
  */
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -129,20 +129,31 @@ describe("Kế toán — một ngày bận", () => {
     expect(within(strip).getAllByRole("link")).toHaveLength(1);
   });
 
-  it("thẻ phân hệ: quá hạn lên đầu; hàng 0 ẩn; chờ người khác ở cuối thẻ dưới chú thích", async () => {
+  it("thẻ phân hệ: quá hạn lên đầu; hàng 0 vẫn hiện số 0 nhạt; chờ người khác ở cuối thẻ dưới chú thích", async () => {
     busyFinance();
     renderDashboard(<WorkHome profile="finance" />);
     await screen.findByText("24 việc");
     const collections = screen.getByRole("region", { name: L.areas.collections });
     expect(within(collections).getByText(L.rows.bankReceived)).toBeInTheDocument();
-    expect(within(collections).queryByText(L.rows.bankNeedsReview)).not.toBeInTheDocument();
+    // Hàng 0: vẫn hiện, ghi "0" màu nhạt, vẫn là link mở danh sách
+    const zeroRow = within(collections).getByRole("link", {
+      name: L.openList(L.rows.bankNeedsReview, "0"),
+    });
+    expect(zeroRow.getAttribute("href")).toMatch(/^\/admin\//);
+    expect(within(zeroRow).getByText("0")).toHaveClass("text-ink-tertiary");
+    expect(within(zeroRow).getByText("0")).not.toHaveClass("font-semibold");
     // Hàng quá hạn: số màu danger; không thêm thẻ "quá hạn" khi nhãn đã nói "quá hạn"
     expect(
       within(collections).getByRole("link", { name: L.openList(L.rows.installmentsOverdue, "7") }),
     ).toBeInTheDocument();
     expect(within(collections).queryByText(L.overdueTag)).not.toBeInTheDocument();
-    // Tín dụng toàn 0 → không có thẻ
-    expect(area(L.areas.credit)).not.toBeInTheDocument();
+    // Tín dụng toàn 0 → thẻ vẫn hiện, mọi hàng ghi "0", không có tổng
+    const credit = area(L.areas.credit) as HTMLElement;
+    expect(credit).toBeInTheDocument();
+    const creditLinks = within(credit).getAllByRole("link");
+    expect(creditLinks.length).toBeGreaterThan(0);
+    for (const link of creditLinks) expect(within(link).getByText("0")).toBeInTheDocument();
+    expect(within(credit).queryByText(L.areaTotal("0"))).not.toBeInTheDocument();
     const invoices = area(L.areas.invoices) as HTMLElement;
     expect(within(invoices).getByText(L.waitingCaption)).toBeInTheDocument();
     expect(
@@ -190,18 +201,45 @@ describe("trạng thái", () => {
     expect(await screen.findByText("12 việc")).toBeInTheDocument();
   });
 
-  it('ngày trống: một thẻ "không có việc" với link mở nhanh, không có thẻ phân hệ', async () => {
+  it('ngày trống: nhãn ngắn "hết việc" phía trên, các thẻ vẫn hiện với số 0, vẫn có link mở nhanh', async () => {
     server.use(dashboardPermissions(allCodesOf("sales")));
     countEverything(() => 0);
     renderDashboard(<WorkHome profile="sales" />);
-    expect(await screen.findByRole("heading", { name: L.cleared.title })).toBeInTheDocument();
-    expect(screen.getByText(L.cleared.description)).toBeInTheDocument();
+    expect(await screen.findByText(L.cleared.title)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: L.quickLinks.quotes })).toHaveAttribute(
       "href",
       "/admin/quotes",
     );
-    expect(area(L.areas.quotes)).not.toBeInTheDocument();
+    const quotes = area(L.areas.quotes) as HTMLElement;
+    expect(quotes).toBeInTheDocument();
+    expect(
+      within(quotes).getByRole("link", { name: L.openList(L.rows.quoteChangesRequested, "0") }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: L.urgent.title })).not.toBeInTheDocument();
+  });
+
+  it("bố cục cố định: số thẻ và số hàng lúc đang tải bằng lúc đã có số (kể cả toàn 0)", async () => {
+    server.use(dashboardPermissions(allCodesOf("sales")));
+    server.use(
+      http.get(/\/api\/backend\/(?!identity\/).*/, async ({ request }) => {
+        await delay(60);
+        const path = new URL(request.url).pathname;
+        if (path.endsWith("/delivery-failures/count")) return ok({ count: 0 });
+        if (path.endsWith("/production-progress")) return ok({ rows: page(0), orderCount: 0 });
+        if (path.endsWith("/releasable-batches") || path.endsWith("/short-batches"))
+          return ok({ total: 0, awaitingShippingWarehouse: 0, truncated: false, items: [] });
+        return ok(page(0));
+      }),
+    );
+    renderDashboard(<WorkHome profile="sales" />);
+    await screen.findByRole("region", { name: L.areas.quotes });
+    const shape = () => ({
+      areas: screen.getAllByRole("region").length,
+      rows: screen.getAllByRole("listitem").length,
+    });
+    const whileLoading = shape();
+    await screen.findByText(L.cleared.title);
+    expect(shape()).toEqual(whileLoading);
   });
 
   it("một hàng lỗi: chỉ hàng đó báo lỗi + Thử lại, các hàng khác vẫn có số; thử lại được", async () => {
@@ -286,22 +324,15 @@ describe("hàng thiếu quyền thì ẩn — theo bộ quyền của vai trò",
 });
 
 describe("bộ kho và sản xuất", () => {
-  it('ngày trống: tiêu đề riêng của bộ (không nói "đã xử lý hết" khi việc theo kho còn ở sàn kho)', async () => {
+  it('ngày trống: nhãn riêng của bộ (không nói "hết việc" khi việc theo kho còn ở sàn kho), thẻ vẫn hiện', async () => {
     server.use(dashboardPermissions(allCodesOf("operations")));
     countEverything(() => 0);
     renderDashboard(
-      <WorkHome
-        profile="operations"
-        cleared={{
-          title: L.cleared.operationsWithFloorTitle,
-          description: L.cleared.operationsDescription,
-        }}
-      />,
+      <WorkHome profile="operations" cleared={{ title: L.cleared.operationsTitle }} />,
     );
-    expect(
-      await screen.findByRole("heading", { name: L.cleared.operationsWithFloorTitle }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(L.cleared.operationsTitle)).toBeInTheDocument();
     expect(screen.queryByText(L.cleared.title)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("region").length).toBeGreaterThan(0);
   });
 
   it("ô của dải cũ còn quyền → thành hàng việc (chat của người giữ quyền chat)", async () => {

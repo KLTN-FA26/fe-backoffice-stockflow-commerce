@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changeStatus, getConversation, listConversations, markRead } from "@/features/chat/api";
+import { chatConversationPageSchema } from "@/features/chat/schemas";
 import {
   answerInternalRequest,
   getInternalRequest,
@@ -81,10 +82,13 @@ const codeOf = async (promise: Promise<unknown>) => (await refusal(promise)).sli
 const ids = (page: { items: { id: string }[] }) => page.items.map((c) => c.id);
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
-beforeAll(() => {
+// The mock routes load on the first request (several seconds cold on a slow machine): warm them here, not in a test
+beforeAll(async () => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
-});
+  actAs("USER-SALE-01");
+  await listConversations({ scope: "mine", size: 1 });
+}, 30_000);
 beforeEach(() => {
   resetChatMockState();
   actAs("USER-SALE-01");
@@ -109,6 +113,17 @@ describe("seed — every status of D1, the D12.1 fields", () => {
     expect((await getConversation(W.nuocepRedelivery)).waitingOn).toBe("CUSTOMER");
     expect((await getConversation(W.minhphatResolved)).waitingOn).toBe("NONE");
     expect((await getConversation(W.cantinInternal)).customerCode).toBe("KH-0101");
+  });
+
+  it("the inbox's customer rows have something to open: customers with several conversations, some in a project", async () => {
+    const rows = (await listConversations({ scope: "mine", size: 100 })).items;
+    const perCustomer = new Map<string, number>();
+    for (const row of rows)
+      perCustomer.set(row.customerId, (perCustomer.get(row.customerId) ?? 0) + 1);
+    expect([...perCustomer.values()].filter((count) => count > 1).length).toBeGreaterThanOrEqual(3);
+    const projects = rows.filter((row) => row.project?.name).map((row) => row.customerId);
+    expect(projects).toEqual(expect.arrayContaining([W.xoiGa, W.caPhe]));
+    expect((await getConversation(W.capheAssigned)).project?.name).toBe("Ly 16oz chi nhánh mới");
   });
 
   it("D6.3 viewer flags: the agent answers; a supervisor takes over, or answers an escalation aimed at them", async () => {
@@ -146,13 +161,24 @@ describe("D12.7 counts, D12.1 sort, D8 snooze scope, D12.5 mentions", () => {
     expect(await codeOf(getInboxCounts())).toEqual([403, "FORBIDDEN"]);
   });
 
-  it("WAITING_LONGEST: the oldest unanswered first, the answered last", async () => {
-    const page = await listConversations({ scope: "mine", sort: "WAITING_LONGEST", size: 100 });
+  it("the backend still supports WAITING_LONGEST independently of the frontend's recent-message ordering", async () => {
+    const { data } = await api.get<unknown>("/chat/conversations", {
+      params: new URLSearchParams({ mine: "true", sort: "WAITING_LONGEST", size: "100" }),
+    });
+    const page = chatConversationPageSchema.parse(data);
     const since = page.items.map((c) => c.awaitingReplySince ?? null);
     const waiting = since.filter((s): s is string => s !== null);
     expect(waiting).toEqual([...waiting].sort());
     expect(since.slice(0, waiting.length).every((s) => s !== null)).toBe(true);
     expect(page.items[0]?.id).toBe(W.trachanhCancel);
+  });
+
+  it("the frontend requests recent activity and keeps messages newest first", async () => {
+    const page = await listConversations({ scope: "mine", size: 100 });
+    const activity = page.items
+      .filter((row) => !row.priority)
+      .map((row) => Date.parse(row.lastMessageAt ?? row.createdAt));
+    expect(activity).toEqual([...activity].sort((a, b) => b - a));
   });
 
   it("the caller's snoozed one leaves 'Của tôi' for 'Đã hẹn' until un-snoozed", async () => {

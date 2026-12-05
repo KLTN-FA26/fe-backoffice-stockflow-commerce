@@ -59,7 +59,7 @@ function request(overrides: Record<string, unknown> = {}) {
 /** Một dòng thiết kế ở trạng thái khác (không SKU riêng). */
 const withLine = (line: Record<string, unknown>) =>
   request({
-    approvedCount: 0,
+    approvedCount: line.designStatus === "APPROVED" ? 1 : 0,
     lines: [{ designId: DESIGN_ID, designName: "Ly A", cartons: 10, ...line }],
   });
 
@@ -98,27 +98,22 @@ const callsTo = (spy: ReturnType<typeof mockApi>["get"], url: string) =>
   spy.mock.calls.filter((call) => call[0] === url);
 
 describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", () => {
-  it("mặc định gọi API dự án với status=OPEN, page=0 và 'Khách của tôi'; bỏ status khi ?status=ALL", async () => {
+  it("mặc định gọi API dự án với page=0, KHÔNG status, KHÔNG 'Khách của tôi' (kể cả hồ sơ Kinh doanh); ?status=OPEN gửi status", async () => {
     const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
     const sent = () => callsTo(api.get, LIST).map((c) => (c[1] as { params: Params }).params);
     const open = renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     expect(await screen.findByText(NAME)).toBeInTheDocument();
-    // Hồ sơ Kinh doanh: mặc định "Khách của tôi" (Q-4 responsibleToMe)
-    expect(sent()[0]).toEqual({
-      page: 0,
-      size: expect.any(Number),
-      status: "OPEN",
-      responsibleToMe: true,
-    });
+    // Trang này mặc định "Tất cả" và tắt "Khách của tôi" cho mọi hồ sơ (kể cả Kinh doanh)
+    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number) });
     // Các dòng của dự án nằm ở trang chi tiết; danh sách hiện tiến độ duyệt
     expect(screen.getByText("Đã duyệt 1/1")).toBeInTheDocument();
     // Không còn gọi hộp yêu cầu từng bản (BE PR #560: 404)
     expect(api.get.mock.calls.map((call) => call[0])).not.toContain("/design-quote-requests");
     open.unmount();
     api.get.mockClear();
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=ALL");
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=OPEN");
     await screen.findByText(NAME);
-    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number), responsibleToMe: true });
+    expect(sent()[0]).toEqual({ page: 0, size: expect.any(Number), status: "OPEN" });
   });
 
   it("Đóng một dòng chỉ khoá dòng đó, các dòng khác vẫn đóng được", async () => {
@@ -222,7 +217,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(actions.some((action) => action.id === "close")).toBe(canClose);
   });
 
-  it("Lập báo giá tắt khi còn thiết kế PENDING_REVIEW với câu 'Lập được sau khi duyệt' (không lặp nhãn trạng thái)", async () => {
+  it("Lập báo giá tắt khi còn thiết kế PENDING_REVIEW với lý do ngắn", async () => {
     mockApi("SALES_STAFF", {
       get: { [LIST]: () => bePage([withLine({ designStatus: "PENDING_REVIEW" })]) },
     });
@@ -233,7 +228,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(within(menu).getByRole("button", { name: "Mở chat" })).toBeEnabled();
     const create = within(menu).getByRole("button", { name: CREATE });
     expect(create).toBeDisabled();
-    expect(create).toHaveTextContent(/^Lập báo giáLập được sau khi duyệt$/);
+    expect(create).toHaveTextContent(/^Lập báo giáChưa duyệt$/);
   });
 
   it("Lập báo giá tắt khi thiết kế đã duyệt mà chưa có SKU riêng", async () => {
@@ -407,7 +402,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     api.get.mockClear();
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?page=2");
     await screen.findByText(NAME);
-    expect(sent()[0]).toMatchObject({ status: "OPEN", page: 1 });
+    expect(sent()[0]).toEqual({ page: 1, size: expect.any(Number) });
   });
 
   it("chọn 'Đã đóng' gửi status=CLOSED và về trang đầu", async () => {
@@ -444,12 +439,12 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     },
   );
 
-  it("Quản lý kinh doanh: mặc định xem mọi khách (không gửi responsibleToMe); bật công tắc thì gửi", async () => {
+  it("Quản lý kinh doanh: mặc định xem mọi khách và mọi trạng thái; bật công tắc thì gửi responsibleToMe", async () => {
     const api = mockApi("SALES_MANAGER", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_MANAGER");
     await screen.findByText(NAME);
     const first = callsTo(api.get, LIST)[0]?.[1] as { params: Params };
-    expect(first.params).toEqual({ page: 0, size: expect.any(Number), status: "OPEN" });
+    expect(first.params).toEqual({ page: 0, size: expect.any(Number) });
     await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
     await waitFor(() => {
       const last = callsTo(api.get, LIST).at(-1)?.[1] as { params: Params };
@@ -458,36 +453,40 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
   });
 });
 
-describe("Yêu cầu báo giá — mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
+describe("Yêu cầu báo giá — 'Khách của tôi' tắt mặc định ở trang này, cho mọi hồ sơ (WF01)", () => {
   const lastParams = (api: ReturnType<typeof mockApi>) =>
     (callsTo(api.get, LIST).at(-1)?.[1] as { params: Params }).params;
 
-  it("Sale ở mặc định: rỗng là câu của hàng việc, 'Đặt lại' khoá, BE nhận responsibleToMe=true", async () => {
+  it("Sale ở mặc định: công tắc tắt, rỗng là câu của hàng việc, 'Đặt lại' khoá, BE không nhận responsibleToMe", async () => {
     const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     expect(await screen.findByText("Chưa có yêu cầu báo giá dự án nào")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
-    expect(lastParams(api)).toMatchObject({ responsibleToMe: true });
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).not.toBeChecked();
+    expect(lastParams(api)?.responsibleToMe).toBeUndefined();
   });
 
-  it("Sale tắt 'Khách của tôi': 'Đặt lại' bấm được", async () => {
+  it("Sale bật 'Khách của tôi': BE nhận responsibleToMe=true, 'Đặt lại' bấm được và đưa về tắt", async () => {
     const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     await screen.findByText(NAME);
     await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => expect(lastParams(api)?.responsibleToMe).toBeUndefined());
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ responsibleToMe: true }));
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
+    // Về mặc định (tắt): dữ liệu của khoá mặc định còn trong cache nên không gọi lại BE — kiểm công tắc và nút
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Khách của tôi" })).not.toBeChecked(),
+    );
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
 
-  it("Sale đang tắt (URL responsibleToMe=false): 'Đặt lại' → BE nhận lại responsibleToMe=true, 'Đặt lại' khoá", async () => {
+  it("Sale mở link có responsibleToMe=true (việc của bạn): BE nhận true", async () => {
     const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?responsibleToMe=false");
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?responsibleToMe=true");
     await screen.findByText(NAME);
-    expect(lastParams(api)?.responsibleToMe).toBeUndefined();
-    await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
-    await waitFor(() => expect(lastParams(api)).toMatchObject({ responsibleToMe: true }));
-    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+    expect(lastParams(api)).toMatchObject({ responsibleToMe: true });
   });
 
   it("Quản lý kinh doanh bật (URL): 'Đặt lại' → tắt", async () => {
@@ -497,5 +496,40 @@ describe("Yêu cầu báo giá — mặc định 'Khách của tôi' của hồ 
     await userEvent.click(screen.getByRole("button", { name: "Đặt lại" }));
     await waitFor(() => expect(lastParams(api)?.responsibleToMe).toBeUndefined());
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+});
+
+describe("Yêu cầu báo giá — viên lọc chỉ hiện khi lọc đang bật (WF01)", () => {
+  const lastParams = (api: ReturnType<typeof mockApi>) =>
+    (callsTo(api.get, LIST).at(-1)?.[1] as { params: Params }).params;
+
+  it("mặc định: 'Trạng thái Tất cả', không có viên 'Thiết kế' / 'Dự án'; không lọc nào → 'Đặt lại' khoá", async () => {
+    mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
+    await screen.findByText(NAME);
+    expect(screen.getAllByText("Trạng thái").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sẵn sàng báo giá")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chờ thiết kế")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dự án đã chọn")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+
+  it("?ready=true hiện viên 'Thiết kế Sẵn sàng báo giá' và gửi ready=true; bấm X bỏ viên", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?ready=true");
+    await screen.findByText(NAME);
+    expect(screen.getByText("Sẵn sàng báo giá")).toBeInTheDocument();
+    expect(lastParams(api)).toMatchObject({ ready: true });
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Thiết kế" }));
+    await waitFor(() => expect(screen.queryByText("Sẵn sàng báo giá")).not.toBeInTheDocument());
+  });
+
+  it("?ready=false hiện 'Chờ thiết kế'; ?projectId hiện viên 'Dự án' và gửi projectId", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?ready=false&projectId=0p-other");
+    await screen.findByText(NAME);
+    expect(screen.getByText("Chờ thiết kế")).toBeInTheDocument();
+    expect(screen.getByText("Dự án đã chọn")).toBeInTheDocument();
+    expect(lastParams(api)).toMatchObject({ ready: false, projectId: "0p-other" });
   });
 });

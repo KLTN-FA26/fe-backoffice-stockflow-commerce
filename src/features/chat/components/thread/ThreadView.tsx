@@ -19,7 +19,6 @@ import { Composer } from "../composer/Composer";
 import { ReplyBlockedBanner } from "../composer/ReplyBlockedBanner";
 import { ContextPane } from "../context/ContextPane";
 import { ProjectMessageContext } from "../projects/message-context";
-import { QuickQuotePicker } from "../projects/QuickQuotePicker";
 import { useInsertRequest } from "../use-composer-insert";
 import { claimBlockedReason, ThreadNotices } from "./ThreadBanners";
 import { ThreadDialogs } from "./ThreadDialogs";
@@ -70,6 +69,7 @@ export function ThreadView({
               state={state}
               meId={meId}
               claimBlocked={claimBlocked}
+              quoteAllowed={quoteGate.allowed}
               onShowContext={() => setContextOpen(true)}
             />
             <ThreadNotices
@@ -99,7 +99,6 @@ export function ThreadView({
               />
             )}
             <div className="border-border-default border-t">
-              <QuickQuotePicker conversation={data} allowed={quoteGate.allowed} />
               {assistantSlot && (
                 <div className="px-5 pt-3 @2xl/pane:px-7">
                   {assistantSlot({

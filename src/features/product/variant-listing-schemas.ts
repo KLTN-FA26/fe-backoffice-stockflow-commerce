@@ -1,13 +1,13 @@
 /**
- * Trang của một quy cách trên cửa hàng — BE `CatalogManagementController` (kltn-docs 13 BR-18, BR-19; chốt lại
- * 2026-12-02, Q13–Q17):
+ * Trang của một quy cách trên cửa hàng — BE `CatalogManagementController` (kltn-docs 13 BR-18, BR-09):
  *   GET/PUT /products/{id}/variants/{variantId}/ecommerce              slug + SEO, khoá lạc quan bằng `version`
- *   POST    /products/{id}/variants/{variantId}/publication|unpublication   đánh dấu lên sàn / gỡ khỏi sàn
- * Form sửa dùng lại `listingFormSchema` (slug được chuẩn hoá như slug sản phẩm).
+ *   POST    /products/{id}/variants/{variantId}/publication|unpublication   xuất bản / ngừng xuất bản quy cách
+ * Xuất bản quy cách là trạng thái của chính nó (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới) — không còn cờ
+ * "đánh dấu lên sàn". Form sửa dùng lại `listingFormSchema` (slug được chuẩn hoá như slug sản phẩm).
  */
 import { z } from "zod";
 
-import { VARIANT_STATUSES } from "./variant-schemas";
+import { VARIANT_STATUSES, VARIANT_UNPUBLISHED_CAUSES } from "@/constants";
 
 /** BE `VariantListingResponse`. */
 export const beVariantListingSchema = z.object({
@@ -20,24 +20,16 @@ export const beVariantListingSchema = z.object({
   slug: z.string(),
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
-  /** Đã đánh dấu lên sàn. */
+  /** Quy cách đang PUBLISHED. */
   published: z.boolean(),
   publishedAt: z.string().nullish(),
   publishedBy: z.string().nullish(),
-  /** Khách đang thấy: sản phẩm `PUBLISHED`, quy cách `ACTIVE` và đã đánh dấu. */
+  /** Khách đang thấy: quy cách và sản phẩm cùng PUBLISHED. */
   onStorefront: z.boolean(),
   /** Đã từng lên sàn: đường dẫn không đổi được nữa (BR-09). */
   slugLocked: z.boolean(),
   version: z.number().int().min(0),
+  /** `PRODUCT` | `OWN` khi UNPUBLISHED, vắng ở trạng thái khác. */
+  unpublishedCause: z.enum(VARIANT_UNPUBLISHED_CAUSES).nullish(),
 });
 export type VariantListing = z.infer<typeof beVariantListingSchema>;
-
-/** Nhãn trạng thái lên sàn (13 BR-19): đánh dấu chỉ có tác dụng khi sản phẩm đã xuất bản. */
-export type VariantShelfState = "off" | "waiting" | "on";
-
-export function shelfStateOf(
-  listing: Pick<VariantListing, "published" | "onStorefront">,
-): VariantShelfState {
-  if (listing.onStorefront) return "on";
-  return listing.published ? "waiting" : "off";
-}

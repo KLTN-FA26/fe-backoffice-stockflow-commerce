@@ -11,10 +11,13 @@ import type { ReceivingFilters } from "./useReceivingFilters";
 
 const L = RECEIVING_LABELS;
 
-/** `?tab=` — giữ tên tham số cũ để link cũ (`?tab=all`) vẫn mở đúng. Mặc định `draft`. */
-export const RECEIVING_TABS = ["draft", "all"] as const;
+/**
+ * `?tab=` — giữ tên tham số cũ để link cũ (`?tab=draft`, `?tab=all`) vẫn mở đúng. Mặc định `all` ("Tất cả" đứng đầu, như
+ * mọi danh sách); "Đang nhận" (`draft`) là lựa chọn, giữ trên URL.
+ */
+export const RECEIVING_TABS = ["all", "draft"] as const;
 export type ReceivingTab = (typeof RECEIVING_TABS)[number];
-export const DEFAULT_RECEIVING_TAB: ReceivingTab = "draft";
+export const DEFAULT_RECEIVING_TAB: ReceivingTab = "all";
 
 export type ReceivingColumn = Exclude<(typeof C)[keyof typeof C], typeof C.CONFIRMED_AT>;
 

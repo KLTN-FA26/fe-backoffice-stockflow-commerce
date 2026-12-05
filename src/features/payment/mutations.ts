@@ -10,9 +10,12 @@ import { saveFile } from "@/lib/api/file-download";
 import { createMutation } from "@/lib/api/query-factory";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { usePermissionChecker } from "@/lib/auth";
+import { toast } from "@/components/shared/Toast";
 
 import { exportReceipts, recordReceipt, recordRefund, voidReceipt, voidRefundRecord } from "./api";
 import { PAYMENT_STALE_CODES } from "./errors";
+import { recordedRefundAction, refundRecordedToastId } from "./next-step";
 import type { ReceiptFilterParams } from "./api";
 import { installmentKeys, receiptKeys, refundKeys } from "./queries";
 
@@ -30,7 +33,7 @@ const RECEIPT_INVALIDATION = [
 
 function paymentMutation<TInput, TResult>(
   fn: (input: TInput) => Promise<TResult>,
-  successMessage: string,
+  successMessage: string | undefined,
   invalidate: readonly (readonly string[])[],
 ) {
   return withStaleRefetch(
@@ -47,10 +50,22 @@ export const useVoidReceipt = paymentMutation(
   "Đã huỷ phiếu thu.",
   RECEIPT_INVALIDATION,
 );
-export const useRecordRefund = paymentMutation(recordRefund, "Đã ghi nhận hoàn tiền.", [
-  refundKeys.all,
-  ORDER_ROOT,
-]);
+const useRecordRefundBase = paymentMutation(recordRefund, undefined, [refundKeys.all, ORDER_ROOT]);
+
+/** Ghi nhận đã hoàn. Toast có nút "Tiến độ hoàn tiền →" nổi đơn vừa ghi (`recordedRefundAction`). */
+export function useRecordRefund(options?: Parameters<typeof useRecordRefundBase>[0]) {
+  const can = usePermissionChecker();
+  return useRecordRefundBase({
+    ...options,
+    onSuccess: (refund, ...rest) => {
+      toast.success("Đã ghi nhận hoàn tiền.", undefined, {
+        id: refundRecordedToastId(refund.orderId),
+        action: recordedRefundAction(refund, can),
+      });
+      options?.onSuccess?.(refund, ...rest);
+    },
+  });
+}
 export const useVoidRefundRecord = paymentMutation(voidRefundRecord, "Đã huỷ ghi nhận hoàn tiền.", [
   refundKeys.all,
   ORDER_ROOT,

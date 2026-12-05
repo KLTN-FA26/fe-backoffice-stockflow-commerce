@@ -10,8 +10,11 @@ import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 export const SHIPMENT_STATUS_FILTERS = [...PACK_SHIPMENT_API_STATUSES, "ALL"] as const;
 export type ShipmentStatusFilter = (typeof SHIPMENT_STATUS_FILTERS)[number];
 
-/** Mặc định: lô chờ xuất — việc hằng ngày của kho (docs 09 §4.1 bước 1–2). */
-export const DEFAULT_STATUS_FILTER: ShipmentStatusFilter = "READY_TO_DISPATCH";
+/**
+ * Mặc định: "Tất cả" — mọi danh sách mở ở Tất cả, hàng vừa thao tác ở trên cùng (owner WF04; "chờ xuất" là một lọc trong
+ * danh sách, bấm chọn).
+ */
+export const DEFAULT_STATUS_FILTER: ShipmentStatusFilter = "ALL";
 
 export const PAGE_SIZE_OPTIONS: number[] = [PAGE_SIZE.sm, PAGE_SIZE.md, PAGE_SIZE.lg, PAGE_SIZE.xl];
 

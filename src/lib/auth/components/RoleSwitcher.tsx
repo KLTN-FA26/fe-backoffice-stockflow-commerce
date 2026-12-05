@@ -58,7 +58,16 @@ export function RoleSwitcher() {
     : `${user.roles.map((r) => r).join(", ")}`;
 
   return (
-    <div className={cn("fixed right-4 z-50 print:hidden", top ? "top-2.5" : "bottom-4")}>
+    // A page with a fixed form bar (Lưu / Gửi bottom-right): the badge moves to the top bar's empty right end, never over
+    // the bar's main button or the content just above it
+    <div
+      className={cn(
+        "fixed right-4 z-50 print:hidden",
+        top
+          ? "top-2.5"
+          : "bottom-4 [body:has([data-form-bottom-bar])_&]:top-2.5 [body:has([data-form-bottom-bar])_&]:bottom-auto",
+      )}
+    >
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
@@ -66,7 +75,8 @@ export function RoleSwitcher() {
         title="Role Switcher (Dev Mode)"
       >
         <span className="bg-warning inline-block h-2 w-2 rounded-full" />
-        <span className="max-w-[200px] truncate">
+        {/* On a phone the chat top bar has no room beside the breadcrumb: the dot only, the name for readers */}
+        <span className={cn("max-w-[200px] truncate", top && "max-sm:sr-only")}>
           {impersonatedRole ? `⚡ ${currentLabel}` : currentLabel}
         </span>
       </button>

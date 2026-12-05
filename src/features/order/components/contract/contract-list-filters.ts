@@ -12,13 +12,12 @@ const NO_SORT = new Set<string>();
 /**
  * Bộ lọc danh sách hợp đồng trên URL, tên và giá trị trùng tham số BE `GET /sales-contracts` (ô "Việc của bạn" mở màn này
  * bằng đúng các tham số nó đếm, vd `?status=DRAFT&termsReview=REJECTED&responsibleToMe=true`). `responsibleToMe` (Q-2,
- * QUYET-DINH B4: khách đang phụ trách / lo thay hôm nay) mặc định bật cho hồ sơ công việc `sales` (§E5); có trên URL thì
- * thắng mặc định; mặc định đó KHÔNG phải bộ lọc ("Bỏ bộ lọc" / "Đặt lại" trả về đúng nó). `mine` giữ nghĩa cũ (người phụ
- * trách lúc lập — BR-26).
+ * QUYET-DINH B4: khách đang phụ trách / lo thay hôm nay) chỉ bật khi người dùng bật hoặc URL nói (WF02: trang mở ra thấy tất cả, kể cả hồ sơ `sales`). `mine` giữ nghĩa cũ (người phụ trách lúc lập — BR-26).
  */
 export function useContractListFilters() {
   const paged = usePagedList(CONTRACT_ESIGN_PATHS.storage, NO_SORT);
-  const responsible = useResponsibleToMeFilter();
+  // Trang mở ra thấy tất cả, kể cả hồ sơ Kinh doanh (WF02): "Khách tôi phụ trách" chỉ bật khi người dùng bật hoặc URL nói
+  const responsible = useResponsibleToMeFilter({ defaultForSales: false });
   const [values, setValues] = useQueryStates({
     status: parseAsArrayOf(parseAsString).withDefault([]),
     q: parseAsString.withDefault(""),

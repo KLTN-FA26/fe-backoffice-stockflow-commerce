@@ -85,16 +85,17 @@ describe("BANK_TRANSACTION_TRANSITIONS + gating (phần C)", () => {
 });
 
 describe("Danh sách giao dịch ngân hàng", () => {
-  it("mặc định tab Chờ xử lý gửi status=NEEDS_REVIEW; tab Tất cả không gửi status", async () => {
+  it("mặc định tab Tất cả không gửi status (WF05); tab Chờ xử lý gửi status=NEEDS_REVIEW", async () => {
     const { get } = mockApi("ACCOUNTANT", {
       get: { "/bank-transactions": () => bePage([needsReview]) },
     });
     renderScreen(<BankTransactionList />, "ACCOUNTANT");
     expect(await screen.findByText("Số tiền lớn hơn số còn phải thu của đợt")).toBeInTheDocument();
     const statusOf = (index: number) => tableCalls(get)[index]?.get("status");
-    expect(statusOf(0)).toBe("NEEDS_REVIEW");
-    await userEvent.click(screen.getByRole("tab", { name: "Tất cả" }));
-    await waitFor(() => expect(statusOf(1)).toBeNull());
+    expect(statusOf(0)).toBeNull();
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("tab", { name: /Chờ xử lý/ }));
+    await waitFor(() => expect(statusOf(1)).toBe("NEEDS_REVIEW"));
   });
 
   it("?status=RECEIVED (link 'Tiền về chưa gán') gửi đúng status=RECEIVED, tab Tất cả + chip; bỏ chip thì hết lọc", async () => {

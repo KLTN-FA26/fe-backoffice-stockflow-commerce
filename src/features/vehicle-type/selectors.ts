@@ -46,11 +46,11 @@ const kindRank = (kind: string) => {
 /** Dòng đủ để sắp xếp (`kind` nhận chuỗi lạ để loại lạ xuống cuối). */
 type SortableRow = { kind: string; maxPayloadKg: number; code: string };
 
-/** Thứ tự danh sách: theo loại phương tiện, rồi tải trọng tăng dần, rồi mã (ổn định). */
-export function compareVehicleTypeRows(
-  a: SortableRow,
-  b: SortableRow,
-): number {
+/**
+ * Thứ tự chọn: theo loại phương tiện, rồi tải trọng tăng dần, rồi mã (ổn định). KHÔNG dùng cho danh sách loại xe — danh sách
+ * giữ thứ tự của BE (mới thay đổi trước, owner WF04).
+ */
+export function compareVehicleTypeRows(a: SortableRow, b: SortableRow): number {
   return (
     kindRank(a.kind) - kindRank(b.kind) ||
     a.maxPayloadKg - b.maxPayloadKg ||
@@ -59,9 +59,7 @@ export function compareVehicleTypeRows(
 }
 
 /** Danh mục sắp theo `compareVehicleTypeRows` (không đổi mảng gốc). */
-export function sortVehicleTypeRows<T extends SortableRow>(
-  rows: readonly T[],
-): T[] {
+export function sortVehicleTypeRows<T extends SortableRow>(rows: readonly T[]): T[] {
   return [...rows].sort(compareVehicleTypeRows);
 }
 

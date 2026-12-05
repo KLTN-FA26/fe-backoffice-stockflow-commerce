@@ -1,71 +1,110 @@
 import { describe, expect, it } from "vitest";
 
-import { VARIANT_PERMISSIONS } from "@/constants";
+import { PRODUCT_PERMISSIONS, VARIANT_PERMISSIONS, VARIANT_STATUSES } from "@/constants";
 
-import { allowedVariantActions, countVariantsByStatus } from "./variant-lifecycle";
+import {
+  VARIANT_TRANSITIONS,
+  allowedVariantActions,
+  countVariantsByStatus,
+} from "./variant-lifecycle";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { Variant } from "./variant-schemas";
 
-const with_ =
+const role =
   (...codes: PermissionCode[]) =>
   (code: PermissionCode) =>
     codes.includes(code);
-const actions = (
-  status: Variant["status"],
-  can: (c: PermissionCode) => boolean,
-  defaultVariant = false,
-) => allowedVariantActions({ status, defaultVariant }, can).map((a) => a.code);
-const { update, approve } = VARIANT_PERMISSIONS;
+/** Quản lý kinh doanh / System Admin: xuất bản (product APPROVE) + ngừng dùng (variant APPROVE). */
+const MANAGER = role(
+  PRODUCT_PERMISSIONS.read,
+  PRODUCT_PERMISSIONS.approve,
+  VARIANT_PERMISSIONS.read,
+  VARIANT_PERMISSIONS.update,
+  VARIANT_PERMISSIONS.approve,
+);
+/** Nhân viên kinh doanh: chỉ xem (seed BE V20270314000100). */
+const SALES_STAFF = role(PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.read);
 
-describe("allowedVariantActions (BE VariantStatus#canTransitionTo + @RequiresPermission)", () => {
-  it("DRAFT → kích hoạt / ngừng dùng cần APPROVE; UPDATE thôi thì không có gì", () => {
-    expect(actions("DRAFT", with_(update, approve))).toEqual(["activate", "obsolete"]);
-    expect(actions("DRAFT", with_(update))).toEqual([]);
+type Facts = Pick<Variant, "status" | "defaultVariant" | "unpublishedCause">;
+const variant = (status: Variant["status"], over: Partial<Facts> = {}): Facts => ({
+  status,
+  defaultVariant: false,
+  unpublishedCause: status === "UNPUBLISHED" ? "OWN" : null,
+  ...over,
+});
+const codes = (v: Facts, can = MANAGER, productPublished = true, acceptsChanges = true) =>
+  allowedVariantActions(v, can, productPublished, acceptsChanges).map((a) => a.code);
+
+describe("VARIANT_TRANSITIONS — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới)", () => {
+  it("có đủ mọi trạng thái", () => {
+    expect(Object.keys(VARIANT_TRANSITIONS).sort()).toEqual([...VARIANT_STATUSES].sort());
   });
 
-  it("ACTIVE → tạm chặn (UPDATE) + ngừng dùng (APPROVE); BLOCKED → kích hoạt lại", () => {
-    expect(actions("ACTIVE", with_(update))).toEqual(["block"]);
-    expect(actions("ACTIVE", with_(update, approve))).toEqual(["block", "obsolete"]);
-    expect(actions("BLOCKED", with_(approve))).toEqual(["activate", "obsolete"]);
+  it("DRAFT → PUBLISHED | OBSOLETE; PUBLISHED ⇄ UNPUBLISHED; OBSOLETE là terminal", () => {
+    expect(VARIANT_TRANSITIONS.DRAFT).toEqual(["PUBLISHED", "OBSOLETE"]);
+    expect(VARIANT_TRANSITIONS.PUBLISHED).toEqual(["UNPUBLISHED", "OBSOLETE"]);
+    expect(VARIANT_TRANSITIONS.UNPUBLISHED).toEqual(["PUBLISHED", "OBSOLETE"]);
+    expect(VARIANT_TRANSITIONS.OBSOLETE).toEqual([]);
+  });
+});
+
+describe("allowedVariantActions", () => {
+  it("DRAFT / UNPUBLISHED → xuất bản + ngừng dùng; PUBLISHED → ngừng xuất bản + ngừng dùng", () => {
+    expect(codes(variant("DRAFT"))).toEqual(["publish", "obsolete"]);
+    expect(codes(variant("UNPUBLISHED"))).toEqual(["publish", "obsolete"]);
+    expect(codes(variant("PUBLISHED"))).toEqual(["unpublish", "obsolete"]);
   });
 
-  it("sản phẩm chưa duyệt: không có Kích hoạt (BE 409; duyệt sản phẩm tự kích hoạt biến thể Nháp)", () => {
-    expect(
-      allowedVariantActions(
-        { status: "DRAFT", defaultVariant: false },
-        with_(update, approve),
-        false,
-      ).map((a) => a.code),
-    ).toEqual(["obsolete"]);
+  it("OBSOLETE: không thao tác nào", () => {
+    expect(codes(variant("OBSOLETE"))).toEqual([]);
   });
 
-  it("OBSOLETE là kết thúc; biến thể mặc định không ngừng dùng riêng", () => {
-    expect(actions("OBSOLETE", with_(update, approve))).toEqual([]);
-    expect(actions("ACTIVE", with_(update, approve), true)).toEqual(["block"]);
+  it("Nhân viên kinh doanh: không nút nào ở mọi trạng thái", () => {
+    for (const status of VARIANT_STATUSES) expect(codes(variant(status), SALES_STAFF)).toEqual([]);
   });
 
-  it("đếm biến thể theo trạng thái", () => {
-    const v = (status: Variant["status"]) => ({ status }) as Variant;
-    expect(countVariantsByStatus([v("ACTIVE"), v("ACTIVE"), v("OBSOLETE")])).toEqual({
-      DRAFT: 0,
-      ACTIVE: 2,
-      BLOCKED: 0,
-      OBSOLETE: 1,
+  it("xuất bản / ngừng xuất bản là product-products:APPROVE; ngừng dùng là product-variants:APPROVE", () => {
+    expect(codes(variant("PUBLISHED"), role(PRODUCT_PERMISSIONS.approve))).toEqual(["unpublish"]);
+    expect(codes(variant("DRAFT"), role(VARIANT_PERMISSIONS.approve))).toEqual(["obsolete"]);
+  });
+
+  it("sản phẩm chưa xuất bản: 'Xuất bản' vẫn hiện nhưng khoá, kèm lý do", () => {
+    const [publish] = allowedVariantActions(variant("DRAFT"), MANAGER, false);
+    expect(publish?.code).toBe("publish");
+    expect(publish?.disabledReason).toMatch(/Sản phẩm chưa xuất bản/);
+    const [ready] = allowedVariantActions(variant("DRAFT"), MANAGER, true);
+    expect(ready?.disabledReason).toBeUndefined();
+  });
+
+  it("quy cách mặc định không ngừng dùng riêng", () => {
+    expect(codes(variant("PUBLISHED", { defaultVariant: true }))).toEqual(["unpublish"]);
+  });
+
+  it("sản phẩm ngừng kinh doanh (không nhận thay đổi): không nút nào", () => {
+    expect(codes(variant("PUBLISHED"), MANAGER, false, false)).toEqual([]);
+  });
+
+  it("ngừng do sản phẩm: được ngừng xuất bản lần nữa để thành ngừng riêng (BE unpublishVariant)", () => {
+    expect(codes(variant("UNPUBLISHED", { unpublishedCause: "PRODUCT" }))).toEqual([
+      "publish",
+      "unpublish",
+      "obsolete",
+    ]);
+    expect(codes(variant("UNPUBLISHED", { unpublishedCause: "OWN" }))).not.toContain("unpublish");
+  });
+});
+
+describe("countVariantsByStatus", () => {
+  it("đếm theo bốn trạng thái mới", () => {
+    const rows = (["DRAFT", "PUBLISHED", "PUBLISHED", "UNPUBLISHED"] as const).map(
+      (status) => ({ status }) as Variant,
+    );
+    expect(countVariantsByStatus(rows)).toEqual({
+      DRAFT: 1,
+      PUBLISHED: 2,
+      UNPUBLISHED: 1,
+      OBSOLETE: 0,
     });
-  });
-
-  // BE `ProductVariantService.requireChangeable`: kích hoạt / chặn / ngừng dùng đều bị từ chối khi
-  // sản phẩm chờ duyệt hoặc đã ngừng kinh doanh.
-  it("không có thao tác nào khi sản phẩm không nhận thay đổi", () => {
-    const all = with_(update, approve);
-    expect(
-      allowedVariantActions({ status: "ACTIVE", defaultVariant: false }, all, true, true).length,
-    ).toBeGreaterThan(0);
-    for (const status of ["DRAFT", "ACTIVE", "BLOCKED"] as const) {
-      expect(allowedVariantActions({ status, defaultVariant: false }, all, true, false)).toEqual(
-        [],
-      );
-    }
   });
 });

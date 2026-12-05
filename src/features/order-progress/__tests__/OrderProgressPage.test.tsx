@@ -1,6 +1,6 @@
 /**
  * "Tiến độ đơn của khách" (HOP-DONG-API-1 §E6): gate `production-schedule:VIEW_PAGE` + `:READ`; tab = `view`; "Khách tôi
- * phụ trách" mặc định theo hồ sơ công việc (`sales` bật); tham số URL đi nguyên sang BE `GET /production-progress`; cột,
+ * phụ trách" mặc định TẮT ở trang này, kể cả hồ sơ `sales` (WF03); tham số URL đi nguyên sang BE `GET /production-progress`; cột,
  * link và thao tác theo quyền; năm trạng thái của danh sách.
  */
 import { screen, waitFor, within } from "@testing-library/react";
@@ -65,16 +65,17 @@ function setup(
 }
 
 describe("Tiến độ đơn của khách — hồ sơ công việc và tham số BE", () => {
-  it("Sale (hồ sơ sales): mặc định responsibleToMe=true ngay từ lần gọi đầu, tab Tất cả, không gửi view", async () => {
+  it("Sale (hồ sơ sales): trang mở ở tab Tất cả, KHÔNG lọc khách phụ trách (khác mặc định chung), không gửi view", async () => {
     const { calls } = setup("SALES_STAFF");
     expect(await screen.findByText("SO-2026-0042")).toBeInTheDocument();
     expect(calls().length).toBeGreaterThan(0);
     for (const params of calls()) {
-      expect(params.responsibleToMe).toBe(true);
+      expect(params.responsibleToMe).toBeUndefined();
       expect(params.view).toBeUndefined();
     }
     expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
-    expect(within(await mineOption()).getByRole("checkbox")).toBeChecked();
+    expect(within(await mineOption()).getByRole("checkbox")).not.toBeChecked();
+    expectNoReset();
   });
 
   it("Sales Manager (hồ sơ sales-lead) mở ?view=AT_RISK (ô 'Đơn có rủi ro') → gửi đúng view, không lọc khách phụ trách", async () => {
@@ -99,10 +100,10 @@ describe("Tiến độ đơn của khách — hồ sơ công việc và tham s�
     expect(calls().at(-1)).toMatchObject(expected);
   });
 
-  it("Sale mở ?responsibleToMe=false → URL thắng mặc định", async () => {
-    const { calls } = setup("SALES_STAFF", "?responsibleToMe=false");
+  it("Sale mở ?responsibleToMe=true → URL thắng mặc định, lọc khách phụ trách", async () => {
+    const { calls } = setup("SALES_STAFF", "?responsibleToMe=true");
     await screen.findByText("SO-2026-0042");
-    expect(calls().every((params) => params.responsibleToMe === undefined)).toBe(true);
+    expect(calls().every((params) => params.responsibleToMe === true)).toBe(true);
   });
 
   it("bấm tab 'Chờ khách duyệt mẫu' → gọi lại với view=AWAITING_SAMPLE", async () => {
@@ -182,13 +183,13 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
   });
 
-  it("rỗng ở mặc định của Sale (Khách tôi phụ trách) → 'Không có đơn nào đang chờ', không 'Bỏ bộ lọc', không 'Đặt lại' (BO1-4)", async () => {
+  it("rỗng ở mặc định của Sale (tất cả khách) → 'Không có đơn nào đang chờ', không 'Bỏ bộ lọc', không 'Đặt lại' (BO1-4)", async () => {
     const { calls } = setup("SALES_STAFF", "", { handler: () => progressResponse([]) });
     expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bỏ bộ lọc" })).not.toBeInTheDocument();
     expectNoReset();
-    expect(calls().at(-1)?.responsibleToMe).toBe(true);
+    expect(calls().at(-1)?.responsibleToMe).toBeUndefined();
   });
 
   it("chuẩn danh sách ERP: không còn ô tick / ô chọn rời; Khách, Đơn bán lọc trên header cột; có ẩn hiện cột", async () => {
@@ -200,20 +201,20 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(within(order).getByRole("button", { name: "Lọc đơn bán" })).toBeInTheDocument();
   });
 
-  it("Sale bỏ tick 'Khách tôi phụ trách' → lệch mặc định nên hiện 'Đặt lại' (BO1-4)", async () => {
+  it("Sale tick 'Khách tôi phụ trách' → lệch mặc định nên gọi BE lọc khách và hiện 'Đặt lại' (BO1-4)", async () => {
     const { calls } = setup("SALES_STAFF");
     await userEvent.setup().click(await mineOption());
-    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
+    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBe(true));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
 
-  it("rỗng khi Sale đã tắt lọc (URL responsibleToMe=false) → 'Không tìm thấy kết quả' + 'Bỏ bộ lọc' về lại mặc định (BO1-4)", async () => {
-    const { calls } = setup("SALES_STAFF", "?responsibleToMe=false", {
+  it("rỗng khi Sale đã bật lọc (URL responsibleToMe=true) → 'Không tìm thấy kết quả' + 'Bỏ bộ lọc' về lại mặc định (tất cả khách) (BO1-4)", async () => {
+    const { calls } = setup("SALES_STAFF", "?responsibleToMe=true", {
       handler: () => progressResponse([]),
     });
     expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
-    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBe(true));
+    await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBeUndefined());
     expect(await screen.findByText("Không có đơn nào đang chờ")).toBeInTheDocument();
     expectNoReset();
   });

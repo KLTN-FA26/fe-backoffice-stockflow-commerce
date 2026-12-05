@@ -20,8 +20,8 @@ const NO_SORT = new Set<string>();
  * Trạng thái danh sách hoá đơn — mọi bộ lọc trên URL (nuqs) với ĐÚNG tên và giá trị tham số của BE `GET /einvoices`
  * (`status`, `type`, `warning`, `responsibleToMe`, `orderId`, `customerId`, `issuedFrom`, `issuedTo`), để liên kết từ "Việc
  * của bạn" (vd `?warning=BUYER_PROFILE_INCOMPLETE&responsibleToMe=true`) mở đúng danh sách đã đếm. "Quá hạn phát hành"
- * (`overdue`) là cờ của màn, gửi BE thành `dueBefore`. BE nhận MỘT trạng thái / loại và tự xếp: chưa phát hành trước,
- * hạn gần trước.
+ * (`overdue`) là cờ của màn, gửi BE thành `dueBefore`. BE nhận MỘT trạng thái / loại; hoá đơn xếp theo lần đổi gần
+ * nhất trước ở mọi bộ lọc (WF05, chủ sở hữu chốt) — hạn phát hành là cột và bộ lọc, không phải thứ tự.
  */
 export function useEInvoiceListState(canRead: boolean) {
   const paged = usePagedList(EINVOICE_STORAGE_KEYS.listConfig, NO_SORT);
@@ -34,9 +34,9 @@ export function useEInvoiceListState(canRead: boolean) {
   const [warning, setWarning] = useQueryState("warning", parseAsStringLiteral(EINVOICE_WARNINGS));
   const [orderId, setOrderId] = useQueryState("orderId", parseAsString.withDefault(""));
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
-  // "Khách tôi phụ trách" (HOP-DONG-API-1 §E8): URL thắng; vắng thì mặc định theo hồ sơ (Kinh doanh: bật). `undefined`
-  // khi hồ sơ chưa biết (quyền đang tải) — danh sách chờ, không gọi BE với mặc định sai rồi gọi lại.
-  const responsible = useResponsibleToMeFilter();
+  // "Khách tôi phụ trách" (HOP-DONG-API-1 §E8): URL thắng; vắng thì TẮT ở mọi hồ sơ, kể cả Kinh doanh (WF05: trang mở ở
+  // "Tất cả"). `undefined` khi hồ sơ chưa biết (quyền đang tải) — danh sách chờ, không gọi BE với mặc định sai rồi gọi lại.
+  const responsible = useResponsibleToMeFilter({ defaultForSales: false });
 
   const query = useEInvoices(
     {

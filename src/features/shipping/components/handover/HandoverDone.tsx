@@ -2,12 +2,20 @@
 
 import Link from "next/link";
 
-import { ADMIN_ROUTES, PACK_SHIPMENT_STATUS_DISPLAY, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PACK_SHIPMENT_STATUS_DISPLAY,
+  SHIPMENT_PERMISSIONS,
+  UI_LABELS,
+  WF04_NEXT_STEP_LABELS,
+} from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { BackToOrderList } from "@/components/backoffice/BackToOrder";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
+import { handoverShipmentsHref } from "../../handover-next-step";
 import { MONO } from "../primitives";
 
 import type { Load, LoadShipment } from "@/features/shipping/types";
@@ -37,6 +45,7 @@ function ShipmentHandoverStatus({ status }: { status: LoadShipment["status"] }) 
  * Kết quả bàn giao: một câu "Đã bàn giao N kiện lên xe <biển số>" (không lặp "Đã bàn giao" ba lần — S18-4), các lô trên xe, nút
  * "Xem biên bản" và Đóng. Chuyến DISPATCHED và các lô trên xe (lô nào đã bàn giao hẳn, lô nào chờ xe cuối). */
 export function HandoverDone({ load, onClose }: { load: Load; onClose: () => void }) {
+  const can = usePermissionChecker();
   return (
     <FormDialog open onOpenChange={(next) => !next && onClose()}>
       <FormDialogBody
@@ -79,6 +88,14 @@ export function HandoverDone({ load, onClose }: { load: Load; onClose: () => voi
         <Button variant="outline" size="sm" asChild>
           <Link href={ADMIN_ROUTES.loads.manifest(load.loadId)}>{H.manifest}</Link>
         </Button>
+        {/* Cùng đích với nút của toast (hộp này chặn bấm ra ngoài nên toast chưa bấm được) */}
+        {can(SHIPMENT_PERMISSIONS.read) && load.shipments.length > 0 && (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={handoverShipmentsHref(load.shipments.map((s) => s.shipmentId))}>
+              {WF04_NEXT_STEP_LABELS.afterHandover}
+            </Link>
+          </Button>
+        )}
       </FormDialogBody>
     </FormDialog>
   );

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Store, StoreIcon } from "lucide-react";
+import { Pencil } from "lucide-react";
 
-import { CATALOG_LISTING_PERMISSIONS, PRODUCT_PERMISSIONS } from "@/constants/permissions";
+import { VARIANT_STATUS } from "@/constants";
+import { CATALOG_LISTING_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
@@ -11,29 +12,18 @@ import { Button } from "@/components/ui/button";
 
 import { listingErrorMessage } from "../../listing-errors";
 import { listingFormSchema, normalizeSlug } from "../../listing-schemas";
-import { shelfStateOf } from "../../variant-listing-schemas";
-import {
-  useSaveVariantListing,
-  useSetVariantOnShelf,
-  useVariantListing,
-} from "../../variant-listing-queries";
+import { useSaveVariantListing, useVariantListing } from "../../variant-listing-queries";
 import { ProductInput, ProductTextarea } from "../form-controls";
 import { Field } from "./Field";
 
 import type { ListingFormValues } from "../../listing-schemas";
-import type { VariantListing, VariantShelfState } from "../../variant-listing-schemas";
-
-const SHELF_LABEL: Record<VariantShelfState, string> = {
-  on: "Đang trên sàn",
-  waiting: "Chờ sản phẩm xuất bản",
-  off: "Chưa lên sàn",
-};
+import type { VariantListing } from "../../variant-listing-schemas";
 
 /**
- * Trang của quy cách trên cửa hàng (kltn-docs 13 BR-18, BR-19; chốt lại 2026-12-02): đường dẫn, SEO và đánh dấu
- * lên sàn. Quy cách lên sàn khi sản phẩm đã xuất bản, quy cách đang dùng và đã đánh dấu; đánh dấu chỉ cần sản phẩm đã
- * duyệt (Q13), có ảnh riêng đã đăng, không cần khuôn in (Q14). Gỡ khỏi sàn không ảnh hưởng thiết kế, SKU riêng, báo
- * giá, đơn. UI-only — backend phải re-check (13 BR-19).
+ * Trang của quy cách trên cửa hàng (kltn-docs 13 BR-18, BR-09): đường dẫn và SEO. Lên sàn là trạng thái của chính
+ * quy cách — nút "Xuất bản" / "Ngừng xuất bản" ở phần đầu panel (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới);
+ * không còn "đánh dấu lên sàn". Khách thấy quy cách khi nó và sản phẩm cùng PUBLISHED (`onStorefront`).
+ * UI-only — backend phải re-check.
  */
 export function VariantStorefrontSection({
   productId,
@@ -44,7 +34,6 @@ export function VariantStorefrontSection({
 }) {
   const can = usePermissionChecker();
   const query = useVariantListing(productId, variantId);
-  const shelf = useSetVariantOnShelf();
   const [editing, setEditing] = useState(false);
   if (query.isLoading) return <p className="text-ink-tertiary text-[0.8125rem]">Đang tải…</p>;
   if (query.isError || !query.data) {
@@ -55,44 +44,25 @@ export function VariantStorefrontSection({
     );
   }
   const listing = query.data;
-  const state = shelfStateOf(listing);
-  // Đánh dấu / gỡ: quyền xuất bản sản phẩm (Q9); slug / SEO: quyền nội dung cửa hàng (13 BR-18).
-  const canShelve = can(PRODUCT_PERMISSIONS.approve) && listing.status !== "OBSOLETE";
-  const canEdit = can(CATALOG_LISTING_PERMISSIONS.update) && listing.status !== "OBSOLETE";
-  // Lỗi báo bằng toast tiếng Việt của `useSetVariantOnShelf`.
-  const toggle = () => shelf.mutate({ productId, variantId, publish: !listing.published });
+  // Slug / SEO: quyền nội dung cửa hàng (13 BR-18).
+  const canEdit =
+    can(CATALOG_LISTING_PERMISSIONS.update) && listing.status !== VARIANT_STATUS.OBSOLETE;
   return (
     <DetailPanel
       title="Trên cửa hàng"
-      description="Mỗi quy cách là một trang riêng trên cửa hàng: đường dẫn, SEO và đánh dấu lên sàn."
+      description="Mỗi quy cách là một trang riêng trên cửa hàng: đường dẫn và SEO."
       actions={
-        <div className="flex gap-2">
-          {canEdit && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <Pencil className="size-3.5" aria-hidden /> Sửa
-            </Button>
-          )}
-          {canShelve && (
-            <Button
-              type="button"
-              size="sm"
-              variant={listing.published ? "outline" : "default"}
-              onClick={toggle}
-              disabled={shelf.isPending}
-            >
-              {listing.published ? (
-                <StoreIcon className="size-3.5" aria-hidden />
-              ) : (
-                <Store className="size-3.5" aria-hidden />
-              )}
-              {listing.published ? "Gỡ khỏi sàn" : "Đánh dấu lên sàn"}
-            </Button>
-          )}
-        </div>
+        canEdit ? (
+          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Pencil className="size-3.5" aria-hidden /> Sửa
+          </Button>
+        ) : undefined
       }
     >
       <FactGrid columns={4}>
-        <Fact label="Trạng thái trên sàn">{SHELF_LABEL[state]}</Fact>
+        <Fact label="Trạng thái trên sàn">
+          {listing.onStorefront ? "Đang trên sàn" : "Chưa lên sàn"}
+        </Fact>
         <Fact label="Đường dẫn (slug)" mono>
           {listing.slug}
         </Fact>
@@ -103,11 +73,6 @@ export function VariantStorefrontSection({
           <span className="line-clamp-3">{listing.seoDescription || "Chưa đặt"}</span>
         </Fact>
       </FactGrid>
-      {state === "waiting" && (
-        <p className="text-ink-secondary mt-4 text-xs">
-          Quy cách đã đánh dấu, sẽ lên sàn khi sản phẩm được xuất bản.
-        </p>
-      )}
       <FormDialog open={editing} onOpenChange={setEditing}>
         {editing && <VariantListingForm listing={listing} onDone={() => setEditing(false)} />}
       </FormDialog>

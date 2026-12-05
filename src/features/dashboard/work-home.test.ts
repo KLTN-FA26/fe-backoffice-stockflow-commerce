@@ -1,5 +1,5 @@
 /**
- * Bố cục "Kiểu C" của "Việc của bạn": phân hệ khai theo mã hàng, hàng 0 ẩn, thẻ xếp theo mức khẩn, hàng lưới cân đối,
+ * Bố cục "Kiểu C" của "Việc của bạn": phân hệ khai theo mã hàng, hàng 0 vẫn hiện, thẻ xếp theo mức khẩn, hàng lưới cân đối,
  * tổng không cộng hàng tập con và không bao giờ đoán số.
  */
 import { describe, expect, it } from "vitest";
@@ -85,7 +85,7 @@ describe("buildWorkAreas", () => {
     kind,
   });
 
-  it("hàng 0 ẩn; phân hệ không còn hàng nào thì không có thẻ; hàng đang tải / lỗi vẫn hiện", () => {
+  it("hàng 0 vẫn hiện; thẻ toàn 0 vẫn có; hàng đang tải / lỗi vẫn hiện; phân hệ không có hàng nào thì không có thẻ", () => {
     const areas = buildWorkAreas([
       state("a", quotes(), 0),
       state("b", quotes(), 2),
@@ -93,8 +93,33 @@ describe("buildWorkAreas", () => {
       state("d", { area: "invoices", kind: "todo" }, undefined),
       state("e", { area: "credit", kind: "todo" }, undefined, "error"),
     ]);
-    expect(areas.map((model) => model.area.key)).toEqual(["credit", "quotes", "invoices"]);
-    expect(areas.find((m) => m.area.key === "quotes")?.own.map((s) => s.row.key)).toEqual(["b"]);
+    expect(areas.map((model) => model.area.key).sort()).toEqual(
+      ["chat", "credit", "invoices", "quotes"].sort(),
+    );
+    expect(areas.find((m) => m.area.key === "quotes")?.own.map((s) => s.row.key)).toEqual([
+      "a",
+      "b",
+    ]);
+    const chat = areas.find((m) => m.area.key === "chat");
+    expect(chat?.own.map((s) => s.row.key)).toEqual(["c"]);
+    expect(chat?.total).toBe(0);
+    expect(areas.some((m) => m.area.key === "contracts")).toBe(false);
+  });
+
+  it("bộ thẻ không phụ thuộc số đếm: đang tải và đã có số (kể cả 0) cho cùng danh sách thẻ, cùng hàng", () => {
+    const placements: [string, WorkPlacement][] = [
+      ["a", quotes()],
+      ["b", { area: "chat", kind: "todo" }],
+      ["c", { area: "invoices", kind: "waiting" }],
+    ];
+    const shape = (areas: ReturnType<typeof buildWorkAreas>) =>
+      areas
+        .map((m) => `${m.area.key}:${[...m.own, ...m.waiting].map((s) => s.row.key).join(",")}`)
+        .sort();
+    const loading = buildWorkAreas(placements.map(([key, p]) => state(key, p, undefined)));
+    const zero = buildWorkAreas(placements.map(([key, p]) => state(key, p, 0)));
+    expect(shape(zero)).toEqual(shape(loading));
+    expect(zero).toHaveLength(3);
   });
 
   it("thứ tự: có quá hạn → có việc của mình → chỉ còn chờ người khác; cùng mức giữ thứ tự luồng", () => {

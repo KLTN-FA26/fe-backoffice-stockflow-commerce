@@ -98,7 +98,8 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           R.batchesReleasable,
           [ORDER_PERMISSIONS.release],
           API.releasableBatches,
-          {},
+          // Màn đích mở ở Tất cả: liên kết mang `status=RELEASABLE` để tập hiện ra đúng tập hàng việc đếm
+          { status: "RELEASABLE" },
           ADMIN_ROUTES.orders.releasableBatches,
           { field: "total", hint: F.releaseKinds },
         ),
@@ -153,13 +154,13 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
         sample("sample-needs-round", R.sampleNeedsRound, "NEEDS_ROUND"),
         sample("sample-reprint", R.sampleReprint, "REPRINT_REQUESTED"),
         sample("sample-awaiting-customer", R.sampleAwaitingCustomer, "AWAITING_CUSTOMER"),
-        // Hàng chờ duyệt thiết kế theo dự án (docs 12 §4.10): BE chỉ trả lượt đang chờ, không có tham số lọc
+        // Hàng chờ duyệt thiết kế theo dự án (docs 12 §4.10): BE trả mọi vòng, `status=WAITING` chỉ lấy vòng đang chờ
         row(
           "design-review-rounds",
           R.designReviewRounds,
           [DESIGN_PERMISSIONS.approve],
           API.designReviewRounds,
-          {},
+          { status: "WAITING" },
           ADMIN_ROUTES.designReviewRounds.list,
         ),
       ],

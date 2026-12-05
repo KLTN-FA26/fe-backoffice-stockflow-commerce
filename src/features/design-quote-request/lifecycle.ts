@@ -11,6 +11,8 @@ import {
 } from "@/constants";
 import { QUOTE_MERGE_STATE_LABELS } from "@/constants/labels-quote-amendment";
 
+import { quoteDesignsApproved } from "@/lib/domain/quote-design-approval";
+
 import type { DesignStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
 import type { ProjectQuoteRequest } from "./types";
@@ -44,6 +46,7 @@ export function quoteBlocker(row: ProjectQuoteRequest): string | null {
     const blocked = BLOCKED_BY_STATUS[line.designStatus];
     if (blocked) return blocked;
   }
+  if (!quoteDesignsApproved(row)) return COPY.blockedPending;
   return row.lines.every((line) => line.customerSku) ? null : COPY.blockedNoSku;
 }
 

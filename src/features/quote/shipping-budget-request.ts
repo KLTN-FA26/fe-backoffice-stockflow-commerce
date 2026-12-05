@@ -26,7 +26,6 @@ export interface BudgetSource {
   lines?: readonly { sku?: string; cartons?: string; batchCartons?: readonly string[] }[];
   plannedDeliveryBatches?: string;
   deliveryAddressId?: string;
-  deliveryProvinceCode?: string;
   originWarehouseId?: string;
 }
 
@@ -42,7 +41,7 @@ export interface BudgetRequest {
 
 /**
  * The request for the form as it stands: lines with a SKU and whole cartons ≥ 1 (the rest of the form may be half
- * filled), each with its split (§1.2); the address, else the province (§1.7: a draft may estimate by province);
+ * filled), each with its split (§1.2); the delivery address (§1.7 — the form has no province of its own);
  * `customerId` always (required with an address when there is no quote yet, equal to the quote's otherwise).
  */
 export function budgetRequest(
@@ -68,22 +67,20 @@ export function budgetRequest(
     emptyBatches(batchTotals(validSplits, batches)).length > 0;
   // Vòng kiểm 3 (S2): cùng thứ tự với danh sách "Đủ điều kiện gửi khách" — địa chỉ giao trước, rồi kho
   const blockers: BudgetBlocker[] = [
-    ...(source.deliveryAddressId || source.deliveryProvinceCode ? [] : ["destination" as const]),
+    ...(source.deliveryAddressId ? [] : ["destination" as const]),
     ...(source.originWarehouseId ? [] : ["warehouse" as const]),
     ...(lines.length === 0 ? ["lines" as const] : []),
     ...(lines.length > 0 && badSplit ? ["batches" as const] : []),
     ...(overCapLines.length > 0 ? ["overCap" as const] : []),
   ];
-  if (blockers.length > 0 || !source.originWarehouseId)
+  if (blockers.length > 0 || !source.originWarehouseId || !source.deliveryAddressId)
     return { input: null, blockers, overCapLines };
   return {
     input: {
       ...(context.quoteId ? { quoteId: context.quoteId } : {}),
       ...(context.customerId ? { customerId: context.customerId } : {}),
       originWarehouseId: source.originWarehouseId,
-      ...(source.deliveryAddressId
-        ? { deliveryAddressId: source.deliveryAddressId }
-        : { deliveryProvinceCode: source.deliveryProvinceCode }),
+      deliveryAddressId: source.deliveryAddressId,
       plannedDeliveryBatches: batches,
       lines: lines.map((line) => ({
         sku: line.sku,

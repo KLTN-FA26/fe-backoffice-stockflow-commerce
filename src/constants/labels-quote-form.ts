@@ -1,8 +1,18 @@
 /** Chữ của form báo giá và hộp thoại gửi / tạo đơn (docs 14 §4.1). */
 
+import { CUSTOMER_ADDRESS_DIALOG_LABELS } from "./labels-customer-address";
+
 export const QUOTE_FORM_LABELS = {
   /** Hậu tố nhãn của ô không bắt buộc (S01-14): ô bắt buộc có dấu * đỏ, ô tuỳ chọn ghi rõ. */
   optional: "(không bắt buộc)",
+  /** Kế hoạch 2 bước 5: ô còn trống mà lưu / gửi cần — nhắc 1–3 chữ, không khoá gì. */
+  missing: {
+    cartons: "Thiếu số thùng",
+    /** Lỗi ô số thùng (trống, 0 hay chữ): ngắn, không ký hiệu. */
+    cartonsMin: "Số thùng từ 1",
+    price: "Thiếu giá",
+    field: "Còn thiếu",
+  },
   sku: {
     label: "Sản phẩm (SKU riêng)",
     placeholder: "Chọn sản phẩm…",
@@ -24,7 +34,7 @@ export const QUOTE_FORM_LABELS = {
     remove: (lineNo: number) => `Xoá dòng ${lineNo}`,
     actions: "Thao tác",
     needCustomer: "Chọn khách hàng trước.",
-    noSkus: "Khách chưa có SKU riêng đang bán (SKU cấp khi thiết kế được duyệt).",
+    noSkus: "Khách chưa có SKU riêng.",
   },
   validity: {
     daysLeft: (days: number) => `Còn ${days} ngày`,
@@ -73,8 +83,8 @@ export const QUOTE_FORM_LABELS = {
     },
     checkTitle: "Kiểm tra giá",
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
-    needsApproval: (count: number) => `${count} dòng cần Quản lý kinh doanh duyệt giá`,
-    pending: "Một số dòng chưa đủ dữ liệu — hệ thống kiểm khi gửi",
+    needsApproval: (count: number) => `${count} dòng cần duyệt giá`,
+    pending: "Chưa đủ dữ liệu",
     noLines: "Chưa có dòng nào để kiểm tra.",
     verdict: {
       ok: "Đạt",
@@ -91,6 +101,7 @@ export const QUOTE_FORM_LABELS = {
   sections: {
     customer: "Khách & giao hàng",
     freight: "Vận chuyển & phí",
+    fees: "Phí",
     terms: "Điều khoản",
   },
   /** Totals under the lines table — a preview; the BE figures are final. */
@@ -113,8 +124,8 @@ export const QUOTE_FORM_LABELS = {
     retry: "Thử lại",
   },
   nextStep: {
-    needPrices: "Bước tiếp theo: nhập đủ giá và phí, rồi Gửi khách.",
-    readyToSend: "Báo giá đã đủ giá và phí — kiểm tra rồi bấm Gửi khách.",
+    needPrices: "Còn thiếu giá / phí",
+    readyToSend: "Sẵn sàng gửi",
   },
   send: { to: "Gửi cho", validUntil: "Hiệu lực đến hết ngày" },
   convert: {
@@ -122,32 +133,22 @@ export const QUOTE_FORM_LABELS = {
     shippingLabel: "Địa chỉ giao hàng",
     billingLabel: "Địa chỉ xuất hoá đơn",
     /** VC-8: the order goes to the address the customer accepted on the quote; Sales do not change it here. */
-    fixedNote:
-      "Khách đã chấp nhận địa chỉ này trên báo giá — đơn giao tới đây. Muốn đổi thì đổi địa chỉ sau khi lên đơn.",
+    fixedNote: "Theo báo giá đã chấp nhận",
     /** VC-8: a quote sent before the delivery address existed — Sales choose the address by hand, no default. */
-    legacyRequired: "Báo giá này chưa có địa chỉ giao: chọn địa chỉ giao của khách cho đơn.",
+    legacyRequired: "Chọn địa chỉ giao cho đơn.",
     shippingPlaceholder: "Chọn địa chỉ giao",
     shippingMissing: "Chọn địa chỉ giao cho đơn",
-    noShipping: "Khách chưa có địa chỉ giao trong sổ địa chỉ — thêm địa chỉ cho khách rồi tạo đơn.",
-    loadFailed: "Không tải được sổ địa chỉ của khách — chưa tạo đơn được, thử lại sau.",
+    noShipping: "Khách chưa có địa chỉ giao.",
+    loadFailed: "Không tải được sổ địa chỉ.",
     /** Without `customer-addresses:READ` the address book cannot be read, so the address cannot be chosen here. */
-    noAccess:
-      "Tài khoản của bạn chưa có quyền xem sổ địa chỉ của khách (Xem địa chỉ khách hàng) nên chưa chọn được địa chỉ giao cho đơn. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
-    billingFallback: "Không tải được sổ địa chỉ — hoá đơn dùng địa chỉ mặc định của khách.",
+    noAccess: "Bạn chưa có quyền xem sổ địa chỉ.",
+    billingFallback: "Dùng địa chỉ mặc định",
   },
   /** Delivery plan of the quote (VC-7, VC-9, VC-10; HOP-DONG-API §1.2, §1.7). */
   deliveryPlan: {
     batches: "Số đợt giao dự kiến",
     batchesUnit: "đợt",
     batchesInvalid: "Số đợt giao từ 1 đến 20",
-    province: "Tỉnh / thành giao",
-    provincePlaceholder: "Chọn tỉnh / thành",
-    provinceSearch: "Gõ tên tỉnh / thành…",
-    provinceLoading: "Đang tải danh sách tỉnh / thành…",
-    provinceEmpty: "Không có tỉnh / thành khớp.",
-    provinceFailed: "Không tải được danh sách tỉnh / thành.",
-    provinceRetry: "Thử lại",
-    provinceIncomplete: "Chọn lại tỉnh / thành giao trong danh sách",
   },
   /** VC-7: the delivery address of the quote, one of the customer's SHIPPING addresses. */
   deliveryAddress: {
@@ -158,41 +159,13 @@ export const QUOTE_FORM_LABELS = {
     empty: "Khách chưa có địa chỉ giao — thêm địa chỉ mới.",
     loading: "Đang tải sổ địa chỉ…",
     failed: "Không tải được sổ địa chỉ của khách.",
-    noAccess:
-      "Tài khoản của bạn chưa có quyền xem sổ địa chỉ của khách (Xem địa chỉ khách hàng), nên chưa chọn được địa chỉ giao và chưa gửi được báo giá. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
+    noAccess: "Bạn chưa có quyền xem sổ địa chỉ.",
     needCustomer: "Chọn khách hàng trước.",
     add: "Thêm địa chỉ mới",
     removedFromBook: "đã xoá khỏi sổ địa chỉ",
   },
   /** VC-7: a new address typed on the quote and saved into the customer's address book (`POST /customers/{id}/addresses`). */
-  addressDialog: {
-    title: "Thêm địa chỉ giao",
-    description: "Địa chỉ được lưu vào sổ địa chỉ của khách và chọn ngay cho báo giá này.",
-    recipient: "Người nhận",
-    phone: "Số điện thoại",
-    line1: "Số nhà, tên đường",
-    line1Placeholder: "Gõ địa chỉ để có gợi ý…",
-    line2: "Toà nhà, ghi chú",
-    province: "Tỉnh / thành",
-    provincePlaceholder: "Chọn tỉnh / thành",
-    provinceSearch: "Gõ tên tỉnh / thành…",
-    ward: "Phường / xã",
-    wardPlaceholder: "Chọn phường / xã",
-    wardSearch: "Gõ tên phường / xã…",
-    wardNeedsProvince: "Chọn tỉnh / thành trước",
-    loading: "Đang tải danh sách…",
-    empty: "Không có mục khớp.",
-    failed: "Không tải được danh sách.",
-    retry: "Thử lại",
-    submit: "Lưu và chọn",
-    errors: {
-      recipient: "Nhập tên người nhận",
-      line1: "Nhập số nhà, tên đường",
-      province: "Chọn tỉnh / thành",
-      ward: "Chọn phường / xã",
-      tooLong: (max: number) => `Tối đa ${max} ký tự`,
-    },
-  },
+  addressDialog: CUSTOMER_ADDRESS_DIALOG_LABELS,
   /** VC-9: the warehouse the goods are expected to leave from, for the route only. */
   originWarehouse: {
     label: "Kho dự kiến xuất",
@@ -201,9 +174,8 @@ export const QUOTE_FORM_LABELS = {
     none: "Không có kho khớp.",
     loading: "Đang tải danh sách kho…",
     failed: "Không tải được danh sách kho.",
-    noAccess:
-      "Tài khoản của bạn chưa có quyền xem danh sách kho (Xem kho). Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
-    hint: "Chỉ để ước tính phí vận chuyển",
+    noAccess: "Bạn chưa có quyền xem kho.",
+    hint: "Để ước tính phí",
   },
   /** VC-10: cartons of each line in each planned batch (HOP-DONG-API §1.2). */
   batchGrid: {
@@ -226,26 +198,22 @@ export const QUOTE_FORM_LABELS = {
   },
   /** The fees card: plate fees typed, the shipping fee derived (VC-1, HOP-DONG-API §1.6). */
   fees: {
-    shippingDerived: "= Σ phụ phí/thùng × thùng",
+    shippingDerived: "Tự tính",
     plateHint: "0 = miễn phí",
-    plateLater:
-      "Phí khuôn in: SKU nào in lần đầu thì hệ thống tự thêm dòng phí khuôn khi bạn bấm Lưu nháp — sau đó nhập số tiền ở đây.",
-    plateNone:
-      "Không có phí khuôn: các SKU đã lưu đều đã từng sản xuất. Thêm SKU in lần đầu thì bấm Lưu nháp để hệ thống thêm phí khuôn.",
-    shippingMissing: (count: number) => `chưa đủ phụ phí (${count} dòng chưa nhập)`,
+    plateNone: "Không có phí khuôn",
+    shippingMissing: (count: number) => `thiếu ${count} dòng`,
     shippingNone: "không thu",
     /** O-13: a draft saved by the old form with a typed shipping fee and no surcharge yet. */
-    legacyTyped: (amount: string) =>
-      `Nháp này có phí vận chuyển nhập tay ${amount}. Lưu lại sẽ thay bằng tổng phụ phí từng dòng — nhập phụ phí trước khi gửi khách.`,
+    legacyTyped: (amount: string) => `Phí nhập tay cũ: ${amount}`,
   },
   /** What a send needs (VC-7, VC-9, VC-2, §1.8), shown before Sales send. */
   sendReadiness: {
-    title: "Đủ điều kiện gửi khách",
+    title: "Điều kiện gửi khách",
     address: "Có địa chỉ giao",
     warehouse: "Có kho dự kiến xuất",
-    surcharges: "Mọi dòng có phụ phí vận chuyển / thùng",
-    estimate: "Ngân sách vận chuyển đã ước tính đúng báo giá",
-    measures: "Mọi SKU có kích thước thùng để tính phí vận chuyển",
+    surcharges: "Cước xe / thùng đủ mọi dòng",
+    estimate: "Đã ước tính ngân sách",
+    measures: "Đủ kích thước thùng",
     done: "đã có",
     missing: "còn thiếu",
   },

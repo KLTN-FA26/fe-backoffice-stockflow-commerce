@@ -6,7 +6,7 @@
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SYSTEM_ADMIN` — 326 mã (V20270306000300 trả lại `reporting-freight-pnl` VIEW_PAGE + READ). */
+/** `SYSTEM_ADMIN` — 325 mã (V20270306000300 trả lại `reporting-freight-pnl` VIEW_PAGE + READ; V20270314000100 xoá `product-lifecycle:APPROVE`). */
 export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -214,7 +214,6 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "product-customization-templates:READ",
   "product-customization-templates:UPDATE",
   "product-customization-templates:VIEW_PAGE",
-  "product-lifecycle:APPROVE",
   "product-products:APPROVE",
   "product-products:CREATE",
   "product-products:DELETE",

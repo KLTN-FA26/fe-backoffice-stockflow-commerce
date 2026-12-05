@@ -34,29 +34,90 @@ export const ORDER_CONTRACT_LABELS = {
     value: "Giá trị",
     days: "Hạn (ngày)",
     batch: "Gắn đợt giao",
+    total: "Tổng các đợt",
+    orderTotal: "Tổng đơn có thuế",
+    difference: (amount: string, excess: boolean) => `Chênh ${amount} (${excess ? "dư" : "thiếu"})`,
     amountMode: { amount: "Số tiền (₫)", percent: "% tổng đơn" },
     /** bo-20: số tiền một đợt tính theo % quy ra (theo tổng có thuế; phần lẻ BE dồn đợt cuối). */
     percentAmount: (amount: string) => `≈ ${amount}`,
   },
   /**
-   * bo-19: xác nhận trước khi lập hợp đồng nháp — bấm là BE lập ngay (`POST /orders/{id}/contract` không body: một đợt giao
-   * cho cả đơn, lịch thanh toán mặc định của khách, số lần in mẫu theo cấu hình).
+   * Kế hoạch 2 (04/12): "Lập hợp đồng" lập bản nháp theo mặc định (`POST /orders/{id}/contract` không body) rồi mở thẳng
+   * form soạn — không hỏi lại, không có bước tóm tắt.
    */
   create: {
-    title: (orderNumber: string) => `Lập hợp đồng nháp cho đơn ${orderNumber}?`,
-    description: "Lập bản nháp theo mặc định; chưa gửi khách.",
-    total: "Tổng đơn (có thuế)",
-    lines: "Số dòng hàng",
-    batches: "Lịch giao",
-    batchesValue: "1 đợt giao cho cả đơn (sửa được)",
-    plan: "Lịch thanh toán",
-    planValue: "Theo mặc định của khách (sửa được)",
-    confirm: "Lập hợp đồng",
-    cancel: "Huỷ",
-    /** Ngay sau khi lập: mời xem lại trước khi gửi. */
-    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber} — xem lại rồi gửi.`,
+    start: "Lập hợp đồng",
+    again: "Lập hợp đồng mới",
+    /** Ngay sau khi lập (kế hoạch 2: form soạn mở sẵn): kiểm lại các giá trị gợi ý, lưu rồi gửi. */
+    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber}.`,
   },
-  history: { title: "Lịch sử hợp đồng" },
+  /** Một mục "Lịch sử" gộp phiên bản đã gửi và các bản hợp đồng (giao diện 05/12). */
+  history: {
+    title: "Lịch sử hợp đồng",
+    revisions: "Phiên bản đã gửi",
+    versions: "Các bản hợp đồng",
+    revision: (revision: number | string) => `Phiên bản ${revision}`,
+    download: "Tải",
+    downloading: "Đang tải…",
+    loading: "Đang tải lịch sử…",
+    noRevisions: "Chưa có phiên bản đã gửi.",
+    noVersions: "Chưa có bản nào.",
+    revisionsError: "Không tải được lịch sử phiên bản.",
+    versionsError: "Không tải được lịch sử hợp đồng.",
+    retry: "Thử lại",
+    sent: "Gửi",
+    changeRequest: "Yêu cầu sửa",
+    cancelled: "Lý do huỷ",
+  },
+  /** Khối chữ ký: hai thẻ đối xứng, chi tiết kỹ thuật thu gọn (giao diện 05/12). */
+  signature: {
+    title: "Chữ ký",
+    none: "Chưa ghi nhận chữ ký.",
+    notSigned: "Chưa ký",
+    loadError: "Không tải được chữ ký.",
+    retry: "Thử lại",
+    signer: "Người ký",
+    signerTitle: "Chức vụ",
+    signedAt: "Thời điểm ký",
+    verification: "Xác minh",
+    otp: "Đã xác minh OTP",
+    details: "Chi tiết xác thực",
+    hide: "Ẩn chi tiết",
+    email: "Email",
+    ip: "Địa chỉ IP",
+    certSubject: "Chủ thể chứng thư",
+    certIssuer: "Nơi cấp",
+    certExpires: "Chứng thư hết hạn",
+    certAtSigning: "Hiệu lực khi ký",
+    certValid: "Còn hiệu lực",
+    certInvalid: "Hết hiệu lực",
+    sha256: "SHA-256",
+    verificationCode: "Mã xác minh",
+    document: "Tài liệu",
+    testShort: "Chứng thư thử, không do tổ chức chứng thực cấp.",
+  },
+  /** Bảng lịch giao / lịch thanh toán của hợp đồng (bảng chuẩn `DataTable`). */
+  schedule: {
+    delivery: "Lịch giao",
+    payment: "Lịch thanh toán",
+    batch: "Đợt",
+    window: "Hạn giao",
+    value: "Giá trị đợt",
+    valueInfo: "Giải thích giá trị đợt",
+    name: "Tên",
+    milestone: "Mốc",
+    percent: "%",
+    amount: "Số tiền",
+    due: "Hạn trả",
+    paid: "Đã thu / Còn",
+    remaining: "còn",
+    deliveryBatch: "Đợt giao",
+  },
+  /** Khối điều khoản + người ký. */
+  termsPanel: {
+    signers: "Người ký",
+    authorization: "Giấy uỷ quyền",
+  },
   /** Khối Hợp đồng (GIAO-DIEN §3.2). */
   section: {
     title: "Hợp đồng",
@@ -64,6 +125,10 @@ export const ORDER_CONTRACT_LABELS = {
     parties: "Các bên",
     seller: "Bên bán",
     buyer: "Bên mua",
+    partyName: "Tên",
+    taxCode: "Mã số thuế",
+    address: "Địa chỉ",
+    representative: "Đại diện",
     /** L17: `totals.netAmount` = tiền hàng + phí, trước thuế. */
     net: "Tiền hàng và phí",
     tax: "Thuế",

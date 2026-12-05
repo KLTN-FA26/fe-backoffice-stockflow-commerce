@@ -35,8 +35,8 @@ const L = CANCELLATION_REQUEST_LABELS;
 const ROUTE_SEGMENT = ADMIN_ROUTES.orders.cancellationRequests.split("/").at(-1);
 
 /**
- * Hàng đợi yêu cầu huỷ đang chờ (`GET /orders/cancellation-requests?status=PENDING`, docs 17 §4.8 bước 28): Sale mở
- * từ đây để duyệt / từ chối. Đọc cần `sales-order-cancellations:READ`; nút quyết định cần `…:UPDATE`. Duyệt xong yêu cầu
+ * Danh sách yêu cầu huỷ (`GET /orders/cancellation-requests`, mở ở Tất cả; lọc `status=PENDING` là hàng đợi cần quyết,
+ * docs 17 §4.8 bước 28): Sale mở từ đây để duyệt / từ chối. Đọc cần `sales-order-cancellations:READ`; nút quyết định cần `…:UPDATE`. Duyệt xong yêu cầu
  * rời hàng đợi — kết quả tiền xem ở chi tiết đơn.
  */
 export function CancellationRequestList() {

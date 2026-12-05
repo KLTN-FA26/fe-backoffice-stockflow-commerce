@@ -13,6 +13,7 @@ import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { formatDuration } from "@/lib/format/date";
 
+import { isEnded, isMerged } from "./lifecycle";
 import { contextStatusLabel } from "./selectors";
 
 import type { ChatWaitingOn } from "@/constants/labels-chat-workspace";
@@ -81,6 +82,115 @@ export function waitingTone(conversation: WaitingFields, now: number): "warning"
 export function waitingDuration(conversation: WaitingFields, now: number): string | null {
   const ms = waitedMs(conversation, now);
   return ms === null ? null : formatDuration(ms);
+}
+
+/**
+ * One row of the list per customer (owner feedback 2026-12-04: a Sales person with many customers saw a wall of
+ * "Trao đổi chung" rows). Groups follow the BE's order, the row changed last first (owner SORT-COL-0303, which replaces the 2026-12-05 activity order).
+ * The longest wait remains visible as a hint.
+ */
+export interface CustomerGroup {
+  customerId: string;
+  customerName: string | null;
+  customerCode: string | null;
+  /** The person who wrote last for the customer (the inbox row carries no contact field), else `null`. */
+  contactName: string | null;
+  /** The customer's conversations among the rows given, in the BE's order. */
+  conversations: ChatConversation[];
+  /** The most recently active of them: its message is the row's snippet. */
+  latest: ChatConversation;
+  /** The one the customer has waited on us longest (the row's one waiting signal), or `null`. */
+  longestWaiting: ChatConversation | null;
+  /** Unread messages of all of them. */
+  unread: number;
+}
+
+const activity = (c: Pick<ChatConversation, "lastMessageAt" | "createdAt">) =>
+  Date.parse(c.lastMessageAt ?? c.createdAt) || 0;
+
+/**
+ * D8, owner decision 2026-12-04: a conversation the caller snoozed stays out of the list until its time, then comes back
+ * by itself. The BE leaves them out already (`snoozed=EXCLUDE`); this hides one whose time has not come yet between two
+ * refreshes, and lets it back as soon as the clock passes it. `snoozedByMe` absent counts as the caller's own.
+ */
+export function hiddenBySnooze(
+  conversation: Pick<ChatConversation, "snoozedUntil" | "snoozedByMe">,
+  now: number,
+): boolean {
+  if (!conversation.snoozedUntil || conversation.snoozedByMe === false) return false;
+  const until = Date.parse(conversation.snoozedUntil);
+  return Number.isFinite(until) && until > now;
+}
+
+/** Whether the customer waits on the caller: a Sales reply or claim not aimed at someone else. */
+export function waitsOnMe(
+  conversation: Pick<ChatConversation, "waitingOn" | "waitingFor">,
+  meId: string | null | undefined,
+): boolean {
+  const on = conversation.waitingOn;
+  if (on !== "SALES" && on !== "SALES_CLAIM") return false;
+  const target = conversation.waitingFor?.userId;
+  return !target || (!!meId && target === meId);
+}
+
+/** Groups inbox rows by customer, in the BE's order: changed last first (see {@link CustomerGroup}). */
+export function groupByCustomer(rows: readonly ChatConversation[], now: number): CustomerGroup[] {
+  const byCustomer = new Map<string, ChatConversation[]>();
+  for (const row of rows) {
+    const list = byCustomer.get(row.customerId);
+    if (list) list.push(row);
+    else byCustomer.set(row.customerId, [row]);
+  }
+  const groups = [...byCustomer.entries()].map(([customerId, conversations]) => {
+    const first = conversations[0] as ChatConversation;
+    const latest = conversations.reduce((a, b) => (activity(b) > activity(a) ? b : a), first);
+    let longestWaiting: ChatConversation | null = null;
+    let longest = -1;
+    for (const c of conversations) {
+      const ms = waitedMs(c, now);
+      if (ms !== null && ms > longest) [longest, longestWaiting] = [ms, c];
+    }
+    const contact = [...conversations]
+      .sort((a, b) => activity(b) - activity(a))
+      .map((c) => c.lastMessage)
+      .find((m) => m?.senderType === "CUSTOMER" && !!m.senderName);
+    return {
+      customerId,
+      customerName: conversations.find((c) => c.customerName)?.customerName ?? null,
+      customerCode: conversations.find((c) => c.customerCode)?.customerCode ?? null,
+      contactName: contact?.senderName ?? null,
+      conversations,
+      latest,
+      longestWaiting,
+      unread: conversations.reduce((sum, c) => sum + c.unread, 0),
+    };
+  });
+  // The groups keep the order the BE answered in (a customer sits where its first, newest-changed row is).
+  return groups;
+}
+
+/**
+ * General and project conversations share the BE's order (changed last first); nothing is re-sorted here.
+ */
+export function customerConversationsOrder<T>(rows: readonly T[]): T[] {
+  return [...rows];
+}
+
+/**
+ * A customer's opened row (owner feedback 2026-12-04): the conversations still going ("Trao đổi chung" first, then each
+ * project by name), and the ended ones apart ("Cũ"), both in the BE's order (changed last first). A merged source counts as ended.
+ */
+export function splitCustomerConversations<
+  T extends Pick<
+    ChatConversation,
+    "project" | "lastMessageAt" | "createdAt" | "status" | "mergedIntoId"
+  >,
+>(rows: readonly T[]): { current: T[]; older: T[] } {
+  const ended = (c: T) => isEnded(c.status) || isMerged(c);
+  return {
+    current: customerConversationsOrder(rows.filter((c) => !ended(c))),
+    older: rows.filter(ended),
+  };
 }
 
 export interface StatusChip {

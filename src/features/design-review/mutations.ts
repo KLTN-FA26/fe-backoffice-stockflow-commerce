@@ -65,12 +65,15 @@ export function useDecideDesign({ roundId }: { roundId?: string | null } = {}) {
       // Dữ liệu đã cũ: tải lại MỌI dữ liệu của thiết kế (file, lịch sử…), không chỉ chi tiết.
       if (isDesignErrorCode(error, DESIGN_STALE_CODES)) {
         void queryClient.invalidateQueries({ queryKey: designKeys.design(input.id) });
-          }
+      }
     },
   });
 
   /** Gửi quyết định; về vòng duyệt chỉ khi trang chi tiết còn mở. */
-  const decide = (input: DecideDesignInput, options: { onError?: (error: ApiError) => void } = {}) =>
+  const decide = (
+    input: DecideDesignInput,
+    options: { onError?: (error: ApiError) => void } = {},
+  ) =>
     mutation.mutate(input, {
       onSuccess: () => router.push(reviewReturnHref(roundId)),
       onError: (error) => {
@@ -100,11 +103,11 @@ export function useApproveRound(roundId: string) {
           queryClient.removeQueries({ queryKey: designKeys.design(designId) });
       }
       void queryClient.invalidateQueries({ queryKey: roundKeys.lists() });
-      },
+    },
     onError: (error) => {
       if (isUncertainOutcome(error)) {
         void queryClient.invalidateQueries({ queryKey: roundKeys.all });
-            toast.warning(DESIGN_ROUND_LABELS.slowOutcome);
+        toast.warning(DESIGN_ROUND_LABELS.slowOutcome);
       }
     },
   });

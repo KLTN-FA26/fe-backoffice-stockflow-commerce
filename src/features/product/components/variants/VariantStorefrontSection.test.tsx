@@ -18,7 +18,7 @@ const listing = (over: Partial<VariantListing> = {}): VariantListing => ({
   variantId: "v-1",
   sku: "LY12-TRANG",
   name: "Ly 12oz trắng",
-  status: "ACTIVE",
+  status: "PUBLISHED",
   productStatus: "PUBLISHED",
   slug: "ly12-trang-0000abcd",
   seoTitle: null,
@@ -36,10 +36,11 @@ const render = () => renderApp(<VariantStorefrontSection productId="p-1" variant
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("VariantStorefrontSection — quy cách trên cửa hàng (13 BR-19)", () => {
+describe("VariantStorefrontSection — quy cách trên cửa hàng (13 BR-19, docs 01 §5.2)", () => {
+  // Docs 01 §5.2 (chốt lại 2026-12-04, vòng đời mới): khách thấy quy cách khi nó và sản phẩm cùng PUBLISHED.
   it.each([
     [{ published: true, onStorefront: true }, "Đang trên sàn"],
-    [{ published: true, productStatus: "APPROVED" }, "Chờ sản phẩm xuất bản"],
+    [{ published: true, productStatus: "UNPUBLISHED" }, "Chưa lên sàn"],
     [{}, "Chưa lên sàn"],
   ])("trạng thái %o → %s", async (over, label) => {
     installApi({ permissions: [PRODUCT_PERMISSIONS.read], get: () => listing(over) });
@@ -47,43 +48,32 @@ describe("VariantStorefrontSection — quy cách trên cửa hàng (13 BR-19)", 
     expect(await screen.findByText(label)).toBeInTheDocument();
   });
 
-  it("chỉ quyền xem: không có nút Sửa và nút đánh dấu", async () => {
+  it("không còn nút đánh dấu lên sàn — xuất bản quy cách là trạng thái của nó (VariantOverview)", async () => {
+    const { post } = installApi({
+      permissions: [PRODUCT_PERMISSIONS.approve, CATALOG_LISTING_PERMISSIONS.update],
+      get: () => listing(),
+    });
+    render();
+    await screen.findByText("Chưa lên sàn");
+    expect(screen.queryByRole("button", { name: /lên sàn|Gỡ khỏi sàn/ })).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("chỉ quyền xem: không có nút Sửa", async () => {
     installApi({ permissions: [PRODUCT_PERMISSIONS.read], get: () => listing() });
     render();
     await screen.findByText("Chưa lên sàn");
     expect(screen.queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /lên sàn/ })).not.toBeInTheDocument();
   });
 
-  it("quyền xuất bản: đánh dấu gửi POST …/publication, đã đánh dấu thì gỡ gửi …/unpublication", async () => {
-    let current = listing();
-    const { post } = installApi({
-      permissions: [PRODUCT_PERMISSIONS.approve],
-      get: () => current,
-      post: (url) => {
-        current = listing({
-          published: url.endsWith("/publication"),
-          onStorefront: url.endsWith("/publication"),
-        });
-        return current;
-      },
-    });
-    render();
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Đánh dấu lên sàn" }));
-    await waitFor(() => expect(post).toHaveBeenCalledWith(`${BASE}/publication`));
-    await user.click(await screen.findByRole("button", { name: "Gỡ khỏi sàn" }));
-    await waitFor(() => expect(post).toHaveBeenCalledWith(`${BASE}/unpublication`));
-  });
-
-  it("quy cách ngừng dùng: không sửa, không đánh dấu dù có quyền", async () => {
+  it("quy cách ngừng dùng: không sửa dù có quyền", async () => {
     installApi({
       permissions: [PRODUCT_PERMISSIONS.approve, CATALOG_LISTING_PERMISSIONS.update],
       get: () => listing({ status: "OBSOLETE" }),
     });
     render();
     await screen.findByText("Chưa lên sàn");
-    expect(screen.queryByRole("button", { name: /Sửa|lên sàn/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
   });
 
   it("đã từng lên sàn: ô đường dẫn bị khoá, lưu gửi PUT …/ecommerce kèm version", async () => {

@@ -73,10 +73,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 /** Mock products of the seed carry the legacy status "Active"; the BE statuses are what the gate knows. */
-async function setStatus(
-  productId: string,
-  status: "Approved" | "Discontinued" | "Pending Approval",
-) {
+async function setStatus(productId: string, status: "Published" | "Discontinued" | "Unpublished") {
   const product = await findMockProduct(productId);
   if (!product) throw new Error(`mock product ${productId} missing`);
   saveMockProduct({ ...product, status });
@@ -125,7 +122,7 @@ function withUnits(ids: { productId: string; variantId: string }, carton: boolea
 
 describe("VariantPrintConfig — quy cách thùng (preflight CARTON_SPEC_MISSING)", () => {
   it("a variant without a packing unit warns that customers cannot submit, with the way to the variant's page", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     withUnits(SEED, false);
     const warning = await screen.findByText(PRINT_CONFIG_PAGE_LABELS.cartonMissing.title);
     expect(warning).toBeInTheDocument();
@@ -135,7 +132,7 @@ describe("VariantPrintConfig — quy cách thùng (preflight CARTON_SPEC_MISSING
   });
 
   it("a variant with a carton says nothing about it", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     withUnits(SEED, true);
     await measured();
     expect(
@@ -149,7 +146,7 @@ const EDIT = { name: "Sửa cấu hình" };
 
 describe("VariantPrintConfig", () => {
   it("shows the SKU and name of the variant, the way back, and the saved figures of the seeded variant", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     open(SEED);
     const table = within(await measured());
     expect(table.getByRole("row", { name: /Đường kính miệng.*90,0 mm/ })).toBeInTheDocument();
@@ -175,7 +172,7 @@ describe("VariantPrintConfig", () => {
   });
 
   it("product access without the templates' READ says there is no access, not an empty screen", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     // Sales staff: product READ and UPDATE, no `product-customization-templates:*`.
     open(SEED, [...PRODUCT_VIEW, PRODUCT_PERMISSIONS.update]);
     expect(await screen.findByText(T.noAccess.title)).toBeInTheDocument();
@@ -186,7 +183,7 @@ describe("VariantPrintConfig", () => {
   });
 
   it("M-5: a permissions load that fails says so and offers a retry, not 'no access'", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     let failing = true;
     vi.spyOn(api, "get").mockImplementation(async (url, config) => {
       if (url === "/identity/me/permissions") {
@@ -226,7 +223,7 @@ describe("VariantPrintConfig", () => {
   });
 
   it("without the update permission it shows the saved state and no upload", async () => {
-    await setStatus(SEED.productId, "Approved");
+    await setStatus(SEED.productId, "Published");
     open(SEED, READ);
     await measured();
     expect(screen.queryByLabelText(UPLOAD)).toBeNull();
@@ -257,7 +254,7 @@ describe("VariantPrintConfig", () => {
     const lastWritable = () => section.props.at(-1)?.writable;
 
     it("passes none when the person may edit", async () => {
-      await setStatus(SEED.productId, "Approved");
+      await setStatus(SEED.productId, "Published");
       open(SEED);
       await screen.findByRole("button", EDIT);
       expect(lastWritable()).toBe(true);
@@ -265,14 +262,14 @@ describe("VariantPrintConfig", () => {
     });
 
     it("passes `permission` without the update permission", async () => {
-      await setStatus(SEED.productId, "Approved");
+      await setStatus(SEED.productId, "Published");
       open(SEED, READ);
       await measured();
       expect(lastReason()).toBe("permission");
     });
 
-    it("a product pending approval still edits its print configuration (BE only refuses a discontinued one)", async () => {
-      await setStatus(SEED.productId, "Pending Approval");
+    it("an unpublished product still edits its print configuration (BE only refuses a discontinued one)", async () => {
+      await setStatus(SEED.productId, "Unpublished");
       open(SEED);
       await screen.findByRole("button", EDIT);
       expect(lastWritable()).toBe(true);

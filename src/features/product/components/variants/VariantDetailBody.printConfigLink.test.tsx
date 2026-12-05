@@ -32,7 +32,7 @@ const A = beVariantSchema.parse({
   productId: PRODUCT,
   sku: "CUP-A",
   name: "CUP-A",
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: false,
   position: 0,
   version: 0,
@@ -79,7 +79,7 @@ function setup(customizable: boolean, permissions: readonly string[] = PERMS, va
     <VariantDetailBody
       productId={PRODUCT}
       variant={variant}
-      productApproved
+      productPublished
       acceptsChanges
       customizable={customizable}
     />,

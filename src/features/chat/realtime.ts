@@ -22,17 +22,27 @@ import { useCallback } from "react";
 import { z } from "zod";
 
 import { ADMIN_ROUTES, CHAT_REALTIME_LABELS } from "@/constants";
+import { useAuthStore } from "@/lib/auth";
 import { useChatSocketStatus, useChatSubscription } from "@/lib/realtime";
 import { toast } from "@/components/shared/Toast";
 
 import { getConversation } from "./api";
+import { updateInboxMessage } from "./inbox-message-cache";
 import { chatKeys } from "./queries";
-import { replaceInboxRow, replaceMessageInPages, upsertMessage } from "./realtime-cache";
+import {
+  isStale,
+  leavesScope,
+  replaceInboxRow,
+  replaceMessageInPages,
+  scopeOfInboxKey,
+  sortOfInboxKey,
+  upsertMessage,
+} from "./realtime-cache";
 import { useCoalescedInvalidate, useOnReconnect } from "./realtime-hooks";
 import { chatConversationSchema, chatMessageSchema } from "./schemas";
 
 import type { InboxPage, MessagePages } from "./realtime-cache";
-import type { ChatMessagePage } from "./schemas";
+import type { ChatConversation, ChatMessagePage } from "./schemas";
 
 export const CHAT_DESTINATIONS = {
   inbox: "/topic/chat.inbox",
@@ -59,6 +69,7 @@ function reading(conversationId: string): boolean {
  */
 export function useStaffChatRealtime(enabled: boolean) {
   const queryClient = useQueryClient();
+  const meId = useAuthStore((state) => state.user?.userId);
   const invalidate = useCoalescedInvalidate();
   const live = useChatSocketStatus();
   const refresh = () => {
@@ -72,9 +83,32 @@ export function useStaffChatRealtime(enabled: boolean) {
     if (event.data.type === "conversation.updated") {
       const row = chatConversationSchema.safeParse(event.data.data);
       if (row.success) {
-        queryClient.setQueriesData<InboxPage>({ queryKey: chatKeys.inboxes() }, (page) =>
-          replaceInboxRow(page, row.data),
-        );
+        // Apply before replacement: replacement already contains the new lastSeq.
+        if (row.data.lastMessage)
+          updateInboxMessage(
+            queryClient,
+            row.data.lastMessage,
+            row.data.lastMessage.senderId === meId,
+          );
+        for (const query of queryClient.getQueryCache().findAll({ queryKey: chatKeys.inboxes() })) {
+          const sort = sortOfInboxKey(query.queryKey);
+          const leaves = leavesScope(scopeOfInboxKey(query.queryKey), row.data, meId);
+          queryClient.setQueryData<InboxPage | ChatConversation[]>(query.queryKey, (page) => {
+            const next = Array.isArray(page)
+              ? replaceInboxRow({ items: page }, row.data, sort)?.items
+              : replaceInboxRow(page, row.data, sort);
+            const held = (Array.isArray(page) ? page : page?.items)?.find(
+              (c) => c.id === row.data.id,
+            );
+            // A frame older than what the tab holds moves nothing, and removes nothing.
+            if (!next || !leaves || !held || isStale(held, row.data)) return next;
+            // Left this tab: gone at once; the refetch below sets the count right.
+            const items = (Array.isArray(next) ? next : next.items).filter(
+              (c) => c.id !== row.data.id,
+            );
+            return Array.isArray(next) ? items : { ...next, items };
+          });
+        }
       }
       refresh();
     } else if (event.data.type === "internal-request.updated") {
@@ -87,6 +121,9 @@ export function useStaffChatRealtime(enabled: boolean) {
       // On the person's own queue a staff message is a note that mentions them (`StaffChatService.note`).
       invalidate(chatKeys.unread(), true);
       const message = chatMessageSchema.safeParse(event.data.data);
+      if (message.success)
+        updateInboxMessage(queryClient, message.data, message.data.senderId === meId);
+      refresh();
       if (message.success && !reading(message.data.conversationId)) {
         toast.info(
           CHAT_REALTIME_LABELS.mentioned(message.data.senderName),
@@ -108,6 +145,7 @@ export function useStaffChatRealtime(enabled: boolean) {
  */
 export function useConversationRealtime(id: string, enabled: boolean) {
   const queryClient = useQueryClient();
+  const meId = useAuthStore((state) => state.user?.userId);
   const invalidate = useCoalescedInvalidate();
   const live = useChatSocketStatus();
   const catchUp = () => {
@@ -121,6 +159,8 @@ export function useConversationRealtime(id: string, enabled: boolean) {
     if (type === "message.created" || type === "message.updated") {
       const message = chatMessageSchema.safeParse(data);
       if (!message.success) return catchUp();
+      if (type === "message.created")
+        updateInboxMessage(queryClient, message.data, message.data.senderId === meId);
       queryClient.setQueryData<ChatMessagePage>(chatKeys.messages(id), (page) =>
         upsertMessage(page, message.data),
       );

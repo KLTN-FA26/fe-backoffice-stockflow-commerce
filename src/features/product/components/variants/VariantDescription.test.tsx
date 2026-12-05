@@ -18,7 +18,7 @@ const variant = (description: string | null): Variant => ({
   productId: PRODUCT,
   sku: "LY12-TRANG",
   name: "Ly 12oz trắng",
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: true,
   attributeSignature: null,
   position: 0,

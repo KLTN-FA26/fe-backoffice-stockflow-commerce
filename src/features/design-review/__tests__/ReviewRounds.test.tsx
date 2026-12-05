@@ -119,10 +119,78 @@ describe("Danh sách vòng duyệt", () => {
     expect(call.params.page).toBe(0);
   });
 
-  it("trống: 'Không có vòng duyệt nào đang chờ'", async () => {
+  it("trống: 'Chưa có vòng duyệt nào'", async () => {
     mockApi("PRODUCTION_COORDINATOR", { get: { "/design-review-rounds": () => bePage([]) } });
     renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByText("Không có vòng duyệt nào đang chờ")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có vòng duyệt nào")).toBeInTheDocument();
+  });
+
+  const roundParams = (api: ReturnType<typeof mockApi>) =>
+    (
+      api.get.mock.calls.filter((c) => c[0] === "/design-review-rounds").at(-1)?.[1] as {
+        params: Record<string, unknown>;
+      }
+    ).params;
+
+  it("mặc định 'Tất cả': không gửi status; viên 'Trạng thái Tất cả' hiện sẵn", async () => {
+    const api = mockApi("PRODUCTION_COORDINATOR", {
+      get: { "/design-review-rounds": () => bePage([round()]) },
+    });
+    renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
+    await screen.findByRole("link", { name: "Bộ ly Tết" });
+    expect(roundParams(api)).toEqual({ page: 0, size: expect.any(Number) });
+    expect(screen.getAllByText("Tất cả").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Trạng thái").length).toBeGreaterThan(0);
+  });
+
+  it("?status=WAITING / DECIDED gửi đúng status cho BE", async () => {
+    const waiting = mockApi("PRODUCTION_COORDINATOR", {
+      get: { "/design-review-rounds": () => bePage([round()]) },
+    });
+    const first = renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR", "?status=WAITING");
+    await screen.findByRole("link", { name: "Bộ ly Tết" });
+    expect(roundParams(waiting)).toMatchObject({ page: 0, status: "WAITING" });
+    first.unmount();
+    const decided = mockApi("PRODUCTION_COORDINATOR", {
+      get: { "/design-review-rounds": () => bePage([round()]) },
+    });
+    renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR", "?status=DECIDED");
+    await screen.findByRole("link", { name: "Bộ ly Tết" });
+    expect(roundParams(decided)).toMatchObject({ page: 0, status: "DECIDED" });
+  });
+
+  it("chọn 'Đã quyết' trong bảng Bộ lọc gửi status=DECIDED và về trang đầu", async () => {
+    const api = mockApi("PRODUCTION_COORDINATOR", {
+      get: { "/design-review-rounds": () => bePage([round()]) },
+    });
+    renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR", "?page=3");
+    await screen.findByRole("link", { name: "Bộ ly Tết" });
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    const column = await screen.findByRole("region", { name: "Trạng thái" });
+    await user.click(within(column).getByRole("option", { name: "Đã quyết" }));
+    await waitFor(() => expect(roundParams(api)).toMatchObject({ page: 0, status: "DECIDED" }));
+  });
+
+  it("vòng đã quyết: cột 'Chờ bao lâu' hiện 'Đã quyết', vòng còn chờ hiện thời gian chờ", async () => {
+    mockApi("PRODUCTION_COORDINATOR", {
+      get: {
+        "/design-review-rounds": () =>
+          bePage([
+            round({ closedAt: "2026-11-20T01:00:00Z" }),
+            round({ id: "0r000000-0000-7000-8000-000000000002", projectName: "Bộ túi giấy" }),
+          ]),
+      },
+    });
+    renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
+    const decided = (await screen.findByRole("link", { name: "Bộ ly Tết" })).closest("tr");
+    const waiting = screen.getByRole("link", { name: "Bộ túi giấy" }).closest("tr");
+    expect(within(decided as HTMLElement).getByText("Đã quyết")).toBeInTheDocument();
+    expect(within(waiting as HTMLElement).queryByText("Đã quyết")).toBeNull();
+    expect(within(waiting as HTMLElement).getByText(/^chờ \d+ ngày$/)).toBeInTheDocument();
   });
 });
 

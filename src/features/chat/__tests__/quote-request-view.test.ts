@@ -73,7 +73,7 @@ describe("legacy design quote request card (BE PR #560: quote by project only)",
       designWaitNote(
         quoteRequestView(card({ scope: "PROJECT", lines: [{ designStatus: "PENDING_REVIEW" }] })),
       ),
-    ).toBe("Chờ duyệt thiết kế");
+    ).toBe("Chưa duyệt");
     expect(
       designWaitNote(
         quoteRequestView(card({ scope: "PROJECT", lines: [{ designStatus: "APPROVED" }] })),

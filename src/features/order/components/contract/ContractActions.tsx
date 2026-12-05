@@ -2,32 +2,33 @@
 
 import { Pencil, Send, Signature, XCircle } from "lucide-react";
 
-import { CONTRACT_ESIGN_ERRORS } from "@/constants/contract-esign";
 import { CONTRACT_ACTION_LABELS as L } from "@/constants/labels-contract-actions";
+import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 
-import { toLocalIsoDate } from "@/lib/format/date";
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
-import { contractTermsNeedApproval } from "../../sales-contract-esign-rules";
 import { contractErrorMessage } from "../../sales-contract-mutations";
-import { sendBlockers, sendBlockersText } from "../../sales-contract-rules";
 import { ContractActionDialogs } from "./ContractActionDialogs";
 import { ContractDownloads } from "./ContractDownloads";
+import { SEND_READINESS_ID } from "./ContractSendReadinessPanel";
 
 import type { ContractAction } from "../../sales-contract-rules";
 import type { SalesContract } from "../../sales-contract-schemas";
 import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
+import type { ContractFieldError } from "./useContractEditor";
 
 export type ContractDialog = "send" | "sign" | "cancel" | null;
 
+const R = CONTRACT_DRAFTING_LABELS.readiness;
+
 /**
- * Nút hợp đồng theo trạng thái (`allowedContractActions`) + tải PDF / bản đã gửi / bản đã ký.
- * `reviewFirst` (bo-19, hợp đồng vừa lập): "Sửa" là nút chính, rồi "Xem trước PDF", "Gửi hợp đồng" thành nút phụ — vẫn bấm
- * được, vẫn khoá theo lý do của #304 (`sendBlockers`).
+ * Nút hợp đồng theo trạng thái (`allowedContractActions`) + tải PDF / bản đã gửi / bản đã ký. Thứ tự soạn (kế hoạch 2):
+ * Sửa → "Xem bản hợp đồng" → Gửi. CHỈ câu trả lời của BE (`send-readiness`, `sendBlockedCount`) khoá nút Gửi, kèm "còn N
+ * mục"; đang tải / lỗi thì vẫn bấm được — BE kiểm lần cuối lúc gửi. Nhắc do FE tự tính không khoá nút.
  */
 export function ContractActions({
   contract,
@@ -37,10 +38,10 @@ export function ContractActions({
   dialog,
   setDialog,
   papers = { appendix: false, liquidation: false },
-  reviewFirst = false,
-  onPreviewed,
   owner,
   amendmentBlocked = null,
+  sendBlockedCount = null,
+  onSendFieldErrors,
 }: {
   contract: SalesContract;
   actions: readonly ContractAction[];
@@ -51,14 +52,14 @@ export function ContractActions({
   setDialog: (dialog: ContractDialog) => void;
   /** Phụ lục / biên bản thanh lý mở được chưa (`contractPapers`). */
   papers?: { appendix: boolean; liquidation: boolean };
-  /** Hợp đồng vừa lập, chưa xem lại: mời xem lại trước, "Gửi hợp đồng" lùi thành nút phụ (bo-19). */
-  reviewFirst?: boolean;
-  /** Đã mở bản xem trước PDF. */
-  onPreviewed?: () => void;
   /** BR-S12: người phụ trách của khách — tắt Sửa / Gửi / Huỷ khi người xem không được làm. */
   owner?: Pick<SalesOwnerAccessState, "blockedReason" | "ownerName" | "refresh">;
-  /** Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa — tắt Gửi và Ghi nhận đã ký. */
+  /** Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa — tắt Ghi nhận đã ký. */
   amendmentBlocked?: string | null;
+  /** Số mục còn thiếu theo BE (`ready = false`); null = không khoá (gửi được, đang tải hoặc API lỗi). */
+  sendBlockedCount?: number | null;
+  /** Gửi bị từ chối kèm lỗi gắn ô → mở form soạn và chỉ vào ô. */
+  onSendFieldErrors?: (errors: readonly ContractFieldError[]) => void;
 }) {
   amendmentBlocked = amendmentBlocked ?? (contract.mergeAskPending ? F.mergePending() : null);
   const ownerBlocked = owner?.blockedReason ?? null;
@@ -67,24 +68,19 @@ export function ContractActions({
     toast.error(contractErrorMessage(error, owner?.ownerName));
     if (isSalesOwnerError(error)) owner?.refresh();
   };
-  // R7 (S06-3): thiếu cửa sổ giao thì khoá nút và nói thiếu gì ngay dưới nút, không để lỗi hiện sau khi xác nhận.
-  const blocked =
-    amendmentBlocked ??
-    (contractTermsNeedApproval(contract)
-      ? CONTRACT_ESIGN_ERRORS.CONTRACT_TERMS_REVIEW_REQUIRED
-      : sendBlockersText(sendBlockers(contract, toLocalIsoDate(new Date().toISOString()))));
+  const blocked = sendBlockedCount != null ? R.sendBlockedTitle(sendBlockedCount) : null;
   const sendButton = actions.includes("send") && (
     <Button
       size="sm"
-      variant={reviewFirst ? "outline" : "default"}
       disabled={!!blocked || !!ownerBlocked}
       title={ownerTitle ?? blocked ?? undefined}
       aria-describedby={
-        ownerBlocked ? "contract-owner-blocked" : blocked ? "contract-send-blocked" : undefined
+        ownerBlocked ? "contract-owner-blocked" : blocked ? SEND_READINESS_ID : undefined
       }
       onClick={() => setDialog("send")}
     >
       <Send className="size-3.5" /> {L.send}
+      {sendBlockedCount != null && ` (${R.sendBlocked(sendBlockedCount)})`}
     </Button>
   );
 
@@ -92,7 +88,6 @@ export function ContractActions({
     // Lý do chưa gửi được nằm ở dải thông báo của khối (`ContractNotice`, GIAO-DIEN §3.2), không dưới nút.
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        {!reviewFirst && sendButton}
         {actions.includes("sign") && (
           <Button
             size="sm"
@@ -107,7 +102,7 @@ export function ContractActions({
         {actions.includes("edit") && (
           <Button
             size="sm"
-            variant={reviewFirst ? "default" : "outline"}
+            variant="outline"
             disabled={!!ownerBlocked}
             title={ownerTitle}
             onClick={onEdit}
@@ -120,9 +115,8 @@ export function ContractActions({
           canPreview={actions.includes("preview")}
           onError={onError}
           papers={papers}
-          onPreviewed={onPreviewed}
         />
-        {reviewFirst && sendButton}
+        {sendButton}
         {actions.includes("cancel") && (
           <Button
             size="sm"
@@ -142,6 +136,7 @@ export function ContractActions({
         setDialog={setDialog}
         onSigned={onSigned}
         owner={owner}
+        onSendFieldErrors={onSendFieldErrors}
       />
     </div>
   );

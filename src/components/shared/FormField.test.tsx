@@ -7,7 +7,7 @@ import { ProfileFact, ProfileFrame } from "./ObjectPage";
 
 /** GIAO-DIEN G1 (03/12/2026): three sizes in the content area, labels in the primary ink, values never cut. */
 describe("readable fields and facts", () => {
-  it("labels the input in the primary ink at 13px and keeps the hint readable", () => {
+  it("labels the input in the secondary ink at 13px (values stay primary) and keeps the hint readable", () => {
     render(
       <FormField id="f" label="Số thùng" hint="= 1.000 cái">
         <input {...fieldA11y("f", undefined, true)} />
@@ -16,7 +16,7 @@ describe("readable fields and facts", () => {
     const input = screen.getByLabelText("Số thùng");
     expect(input).toHaveAccessibleDescription("= 1.000 cái");
     expect(screen.getByText("Số thùng").className).toBe(FIELD_LABEL_CLASS);
-    expect(FIELD_LABEL_CLASS).toContain("text-ink-primary");
+    expect(FIELD_LABEL_CLASS).toContain("text-ink-secondary");
     expect(screen.getByText("= 1.000 cái").className).toBe(FIELD_HINT_CLASS);
     expect(FIELD_HINT_CLASS).not.toContain("ink-tertiary");
   });

@@ -1,6 +1,7 @@
 import { FEE_BEARER_LABELS, ORDER_FINANCE_LABELS } from "@/constants";
 import { CARTON_SURCHARGE_LABELS } from "@/constants/labels-quote-pricing";
 import { formatMoney, formatNumber } from "@/lib/format";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { cancellationReasonLabel, parseCancellationReason } from "../selectors";
 
@@ -60,9 +61,9 @@ export function OrderFinanceCard({ order, can }: OrderFinanceCardProps) {
   const closedOut = order.effectiveTotal !== null && order.effectiveTotal !== order.totalAmount;
 
   return (
-    <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]">
-      <h2 className="text-ink-primary mb-3 text-[0.9375rem] font-semibold">{L.title}</h2>
-      <div className="mb-3 flex items-baseline justify-between text-[0.875rem]">
+    // Cùng khung tiêu đề với các mục khác của tab (DetailPanel); bảng tiền hai cột, số căn phải, tabular.
+    <DetailPanel title={L.title}>
+      <div className="mb-3 flex items-baseline justify-between border-b border-(--table-line) pb-3 text-sm">
         <span className="text-ink-primary font-bold">{L.total}</span>
         <span className="text-ink-primary font-[family-name:var(--font-display)] text-[1.25rem] font-bold tabular-nums">
           {order.totalAmount === null ? EMPTY : formatMoney(order.totalAmount, currency)}
@@ -129,6 +130,6 @@ export function OrderFinanceCard({ order, can }: OrderFinanceCardProps) {
           </>
         )}
       </dl>
-    </section>
+    </DetailPanel>
   );
 }

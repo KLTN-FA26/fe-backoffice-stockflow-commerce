@@ -4,7 +4,12 @@ import { api } from "@/lib/api/client";
 
 import { parseDiscontinuationExtras } from "./lifecycle-api";
 import { parseProduct, parseProductPage } from "./product-parse";
-import { discontinueProductSchema, productMatchSchema } from "./schemas";
+import {
+  discontinueProductSchema,
+  productMatchSchema,
+  productPublicationSchema,
+  unpublishProductSchema,
+} from "./schemas";
 import { listAllBrands, listAllCategoryNodes } from "./taxonomy-api";
 
 import type { LegacyPaginatedResponse, PaginatedResponse } from "@/lib/api/query-factory";
@@ -15,16 +20,16 @@ import type {
   CreateProductInput,
   ProductMasterDto,
   ProductMatch,
+  ProductPublication,
   UpdateProductInput,
 } from "./schemas";
 import type { Category, Product } from "./types";
 
+/** Trạng thái lọc được ở danh sách — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới). */
 export const PRODUCT_LIST_FILTER_STATUSES = [
   "Draft",
-  "Pending Approval",
-  "Approved",
   "Published",
-  "Inactive",
+  "Unpublished",
   "Discontinued",
 ] as const satisfies readonly Product["status"][];
 
@@ -34,12 +39,10 @@ const PRODUCT_LIST_API_STATUS: Record<
   ProductListFilterStatus,
   Exclude<ProductMasterDto["status"], "UNKNOWN">
 > = {
-  Approved: "APPROVED",
   Discontinued: "DISCONTINUED",
   Draft: "DRAFT",
-  "Pending Approval": "PENDING_APPROVAL",
   Published: "PUBLISHED",
-  Inactive: "INACTIVE",
+  Unpublished: "UNPUBLISHED",
 };
 
 export interface ListProductsParams {
@@ -54,10 +57,10 @@ export interface ListProductsParams {
   [key: string]: unknown;
 }
 
-export interface TransitionProductInput {
+/** Ngừng xuất bản — BE `POST /products/{id}/unpublication` cần `reason` (docs 01 §5.1). */
+export interface UnpublishProductInput {
   id: string;
-  action: "submit" | "approve" | "reject";
-  reason?: string;
+  reason: string;
 }
 
 /** Ngừng kinh doanh — BE `POST /products/{id}/discontinuation` cần `reason` + `version` của lần đọc trước. */
@@ -152,19 +155,6 @@ function productBody<T extends Omit<UpdateProductInput, "version">>(input: T): T
   } as T;
 }
 
-export async function transitionProduct(input: TransitionProductInput): Promise<Product> {
-  const { id, action, reason } = input;
-  if (action === "reject" && !reason?.trim()) {
-    throw new Error("Rejection reason is required");
-  }
-  const suffix = transitionSuffix(action);
-  const { data } = await api.post<unknown>(
-    `/products/${id}/${suffix}`,
-    suffix === "rejection" ? { reason: reason?.trim() } : undefined,
-  );
-  return parseProduct(data);
-}
-
 export async function discontinueProduct(
   input: DiscontinueProductInput,
 ): Promise<DiscontinueProductResult> {
@@ -175,12 +165,20 @@ export async function discontinueProduct(
   return { product: parseProduct(data), ...extras };
 }
 
-export async function publishProduct(id: string): Promise<void> {
-  await api.post(`/products/${id}/publication`);
+/**
+ * Xuất bản (Draft → Published) hoặc xuất bản lại (Unpublished → Published) — docs 01 §5.1 (chốt lại 2026-12-04, vòng
+ * đời mới). Xuất bản lại đưa về các quy cách ngừng "do sản phẩm"; quy cách không còn đủ điều kiện (thiếu ảnh đã đăng)
+ * ở lại Ngừng xuất bản và được BE liệt kê trong `variantsLeftUnpublished`.
+ */
+export async function publishProduct(id: string): Promise<ProductPublication> {
+  const { data } = await api.post<unknown>(`/products/${encodeURIComponent(id)}/publication`);
+  return productPublicationSchema.parse(data ?? {});
 }
 
-export async function unpublishProduct(id: string): Promise<void> {
-  await api.post(`/products/${id}/unpublication`);
+/** Ngừng xuất bản (Published → Unpublished): lý do bắt buộc ≤ 500 (docs 01 §5.1). */
+export async function unpublishProduct(input: UnpublishProductInput): Promise<void> {
+  const body = unpublishProductSchema.parse({ reason: input.reason });
+  await api.post(`/products/${encodeURIComponent(input.id)}/unpublication`, body);
 }
 
 /**
@@ -217,15 +215,4 @@ function toCategory(dto: BeCategoryDto): Category {
     slug: dto.slug,
     active: dto.active,
   };
-}
-
-function transitionSuffix(action: TransitionProductInput["action"]): string {
-  switch (action) {
-    case "submit":
-      return "submission";
-    case "approve":
-      return "approval";
-    case "reject":
-      return "rejection";
-  }
 }

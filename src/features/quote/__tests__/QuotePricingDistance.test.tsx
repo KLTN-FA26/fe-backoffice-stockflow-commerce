@@ -108,9 +108,7 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
     ).toHaveTextContent("480.000");
     expect(screen.queryByText("Chọn mốc khoảng cách")).toBeNull();
     // The vehicle budget is still there, labelled internal.
-    expect(
-      screen.getByText("Ngân sách xe (nội bộ — chỉ để tính lãi / lỗ, không dùng làm gợi ý)"),
-    ).toBeVisible();
+    expect(screen.getByText("Ngân sách xe (nội bộ)")).toBeVisible();
   });
 
   it("'Dùng gợi ý' lấy suggestedSurchargePerCarton của dòng (phí theo khoảng cách), không budgetSurchargePerCarton", async () => {
@@ -131,7 +129,9 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    expect(await screen.findByText(/Địa chỉ giao chưa có toạ độ/)).toBeVisible();
+    expect(await screen.findByText("Địa chỉ chưa ghim")).toBeVisible();
+    // The short tag comes with its action: back to the delivery address field.
+    expect(screen.getByRole("button", { name: "Chọn lại địa chỉ" })).toBeVisible();
     expect(surcharge()).toHaveValue("");
     const picker = await screen.findByRole("combobox", { name: /^Chọn mốc khoảng cách/ });
     await waitFor(() => expect(picker).toBeEnabled());
@@ -143,9 +143,7 @@ describe("Phí vận chuyển theo khoảng cách trong form báo giá (B2, B3)"
     const calls = api.post.mock.calls.filter(([url]) => url === BUDGET_URL);
     expect(calls).toHaveLength(2);
     expect(calls[1]?.[1]).toMatchObject({ distanceBandCode: "B2", quoteId: SAVED.id });
-    expect(
-      screen.getByText("Chưa có khoảng cách đường bộ: tính theo mốc Sale chọn bằng tay."),
-    ).toBeVisible();
+    expect(screen.getByText("(chọn bằng tay)")).toBeVisible();
   });
 
   it("mốc đến từ chính lần ước tính: Sale không cần mã cài đặt, không đọc bảng mốc riêng", async () => {

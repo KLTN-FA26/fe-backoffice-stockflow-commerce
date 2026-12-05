@@ -83,9 +83,6 @@ export const PAYMENT_LABELS = {
     orderChip: "Đơn hàng",
     filterByOrderCustomer: "Lọc theo khách của đơn",
     emptyTitle: "Chưa có đợt thanh toán",
-    emptyQueueTitle: "Không còn đợt nào cần thu",
-    emptyQueueDescription: "Mọi đợt đã đến mốc đều đã thu đủ.",
-    showAll: "Xem mọi đợt",
     emptyDescription:
       "Đợt thanh toán được hệ thống sinh khi hợp đồng chuyển sang Signed — chưa có hợp đồng nào được ký.",
     noReadDescription:

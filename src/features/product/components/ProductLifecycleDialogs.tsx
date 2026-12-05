@@ -2,30 +2,31 @@
 
 import { useState } from "react";
 
-import { VARIANT_PERMISSIONS } from "@/constants";
+import { PRODUCT_LIFECYCLE_LABELS, VARIANT_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import {
   DISCONTINUE_REASON_MAX,
-  PRODUCT_REASON_MAX,
   productTransitionErrorMessage,
+  UNPUBLISH_REASON_MAX,
+  unpublishProductSchema,
   useDeleteProduct,
   useDiscontinueProduct,
   useOpenReferences,
-  useResumeProduct,
-  useSuspendProduct,
+  useUnpublishProduct,
 } from "@/features/product";
 
 import { CustomerSkuImpact } from "./CustomerSkuImpact";
 import { DiscontinueResultDialog } from "./DiscontinueResultDialog";
 import { OpenReferencesList } from "./OpenReferencesList";
-import { ProductRejectDialog } from "./ProductRejectDialog";
 
 import type { ApiError } from "@/lib/api";
 import type { DiscontinueProductResult, Product } from "@/features/product";
 
-export type LifecycleDialog = "reject" | "suspend" | "resume" | "discontinue" | "delete" | null;
+export type LifecycleDialog = "unpublish" | "discontinue" | "delete" | null;
+
+const U = PRODUCT_LIFECYCLE_LABELS.unpublishDialog;
 
 interface Props {
   product: Product;
@@ -36,20 +37,18 @@ interface Props {
 }
 
 /**
- * Hộp thoại vòng đời cần xác nhận / lý do: từ chối duyệt, và bốn thao tác cuối vòng đời (BE SCRUM-461)
- * tạm ngưng, tiếp tục, ngừng kinh doanh, xoá bản nháp — gửi `version` của lần đọc trước. Lỗi hiện TRONG
- * hộp thoại (modal che phần còn lại); 409 version / trạng thái cũ thì mutation tự tải lại chi tiết.
+ * Hộp thoại vòng đời cần xác nhận / lý do — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): ngừng xuất bản (lý
+ * do bắt buộc ≤ 500, `unpublishProductSchema`), ngừng kinh doanh (lý do, gửi `version`), xoá bản nháp (BR-02).
+ * Lỗi hiện TRONG hộp thoại (modal che phần còn lại); 409 version / trạng thái cũ thì mutation tự tải lại chi tiết.
  */
 export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DiscontinueProductResult | null>(null);
-  const suspend = useSuspendProduct();
-  const resume = useResumeProduct();
+  const unpublish = useUnpublishProduct();
   const discontinue = useDiscontinueProduct();
   const canReadVariants = usePermissionChecker()(VARIANT_PERMISSIONS.read);
   const remove = useDeleteProduct();
-  const pending =
-    suspend.isPending || resume.isPending || discontinue.isPending || remove.isPending;
+  const pending = unpublish.isPending || discontinue.isPending || remove.isPending;
   // Chỉ tải chứng từ còn mở khi hộp thoại ngừng kinh doanh mở.
   const references = useOpenReferences(product.productId, dialog === "discontinue");
 
@@ -64,41 +63,27 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
 
   return (
     <>
-      <ProductRejectDialog product={product} open={dialog === "reject"} onClose={onClose} />
       <ConfirmDialog
-        open={dialog === "suspend"}
+        open={dialog === "unpublish"}
         onOpenChange={change}
-        title="Tạm ngưng sản phẩm?"
-        description={`${name} sẽ bị ẩn khỏi cửa hàng và không nhận báo giá, đơn hàng hay Đơn sản xuất mới. Chứng từ đang chạy vẫn được xử lý. Có thể tiếp tục kinh doanh sau.`}
-        confirmLabel="Tạm ngưng"
+        title={U.title}
+        description={U.description(name)}
+        confirmLabel={U.confirm}
         requireReason
-        reasonLabel="Lý do tạm ngưng"
-        reasonMaxLength={PRODUCT_REASON_MAX}
+        reasonLabel={U.reasonLabel}
+        reasonMaxLength={UNPUBLISH_REASON_MAX}
         closeOnConfirm={false}
-        loading={suspend.isPending}
-        error={dialog === "suspend" ? error : null}
+        loading={unpublish.isPending}
+        error={dialog === "unpublish" ? error : null}
         onConfirm={(reason) => {
-          if (!reason?.trim()) return;
+          // Docs 01 §4.9 bước 1: lý do bắt buộc, ≤ 500 ký tự — cùng luật BE `Product.requireReason`
+          const parsed = unpublishProductSchema.safeParse({ reason: reason ?? "" });
+          if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? null);
+            return;
+          }
           setError(null);
-          suspend.mutate(
-            { id: product.productId, reason: reason.trim(), version: product.version },
-            settle,
-          );
-        }}
-      />
-      <ConfirmDialog
-        open={dialog === "resume"}
-        onOpenChange={change}
-        title="Tiếp tục kinh doanh?"
-        description={`${name} trở về trạng thái Đã duyệt. Muốn hiện lại trên cửa hàng, hãy xuất bản lại sau đó.`}
-        confirmLabel="Tiếp tục kinh doanh"
-        variant="default"
-        closeOnConfirm={false}
-        loading={resume.isPending}
-        error={dialog === "resume" ? error : null}
-        onConfirm={() => {
-          setError(null);
-          resume.mutate({ id: product.productId, version: product.version }, settle);
+          unpublish.mutate({ id: product.productId, reason: parsed.data.reason }, settle);
         }}
       />
       <ConfirmDialog

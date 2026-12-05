@@ -1,6 +1,5 @@
 /**
- * HOP-DONG-API-1 §E8 — hoá đơn cho Sale (QUYET-DINH B5, F1, F5): danh sách mặc định "Khách tôi phụ trách" với hồ sơ công
- * việc Kinh doanh, tham số URL đúng tên BE, nhật ký gọi nhà cung cấp chỉ cho người giữ `einvoice-provider-calls:READ`, nháp
+ * HOP-DONG-API-1 §E8 — hoá đơn cho Sale (QUYET-DINH B5, F1, F5): danh sách "Khách tôi phụ trách" (mặc định TẮT ở mọi hồ sơ từ WF05), tham số URL đúng tên BE, nhật ký gọi nhà cung cấp chỉ cho người giữ `einvoice-provider-calls:READ`, nháp
  * bị chặn chỉ nói điều Sale phải bổ sung.
  */
 import { screen, waitFor } from "@testing-library/react";
@@ -42,7 +41,7 @@ const listCalls = (get: Mock) =>
     .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
 
 describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)", () => {
-  it("hồ sơ Kinh doanh: mặc định responsibleToMe=true ngay từ lần gọi đầu, ô được tích", async () => {
+  it("hồ sơ Kinh doanh: mặc định KHÔNG lọc (WF05: mở ở 'Tất cả'), ô không được tích; tích thì gửi responsibleToMe=true", async () => {
     const api = mockEInvoiceApi(SALES_PROFILE, {
       get: { "/einvoices": () => bePage([listItemJson()]) },
     });
@@ -50,22 +49,25 @@ describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)",
     expect(await screen.findByText("HDDT-0001")).toBeInTheDocument();
     const calls = listCalls(api.get);
     expect(calls.length).toBeGreaterThan(0);
-    // Không có lần gọi nào với mặc định sai trong lúc quyền còn đang tải
-    for (const call of calls) expect(call.responsibleToMe).toBe("true");
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
-  });
-
-  it("URL responsibleToMe=false thắng mặc định của hồ sơ; bỏ tích thì gọi lại không còn tham số", async () => {
-    const api = mockEInvoiceApi(SALES_PROFILE, {
-      get: { "/einvoices": () => bePage([listItemJson()]) },
-    });
-    renderEInvoiceScreen(<EInvoiceList />, "?responsibleToMe=false");
-    expect(await screen.findByText("HDDT-0001")).toBeInTheDocument();
-    for (const call of listCalls(api.get)) expect(call.responsibleToMe).toBeUndefined();
+    // Không có lần gọi nào gửi cờ, kể cả lúc quyền còn đang tải
+    for (const call of calls) expect(call.responsibleToMe).toBeUndefined();
     const box = screen.getByRole("checkbox", { name: "Khách tôi phụ trách" });
     expect(box).not.toBeChecked();
     await userEvent.click(box);
     await waitFor(() => expect(listCalls(api.get).at(-1)?.responsibleToMe).toBe("true"));
+  });
+
+  it("URL responsibleToMe=true (link 'Việc của bạn') bật ô; bỏ tích thì gọi lại không còn tham số", async () => {
+    const api = mockEInvoiceApi(SALES_PROFILE, {
+      get: { "/einvoices": () => bePage([listItemJson()]) },
+    });
+    renderEInvoiceScreen(<EInvoiceList />, "?responsibleToMe=true");
+    expect(await screen.findByText("HDDT-0001")).toBeInTheDocument();
+    for (const call of listCalls(api.get)) expect(call.responsibleToMe).toBe("true");
+    const box = screen.getByRole("checkbox", { name: "Khách tôi phụ trách" });
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    await waitFor(() => expect(listCalls(api.get).at(-1)?.responsibleToMe).toBeUndefined());
   });
 
   it("Kế toán (đọc mọi khách): mặc định tắt, không có ô; liên kết từ 'Việc của bạn' gửi nguyên warning + responsibleToMe", async () => {
@@ -152,9 +154,9 @@ describe("Nháp bị chặn — Sale chỉ thấy điều mình phải bổ sung
     );
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Cần bổ sung hồ sơ pháp lý của khách")).toBeInTheDocument();
-    expect(screen.getByText(/thiếu tên, mã số thuế hoặc địa chỉ/)).toBeInTheDocument();
-    expect(screen.getByText(/chưa có e-mail nhận hoá đơn/)).toBeInTheDocument();
-    expect(screen.queryByText(/chưa chốt thuế suất/)).toBeNull();
+    expect(screen.getByText(/Thiếu tên \/ MST \/ địa chỉ/)).toBeInTheDocument();
+    expect(screen.getByText(/Thiếu e-mail bên mua/)).toBeInTheDocument();
+    expect(screen.queryByText(/Thuế suất chưa chốt/)).toBeNull();
     const link = screen.getByRole("link", { name: "Mở hồ sơ pháp lý của khách" });
     expect(link.getAttribute("href")).toContain("/admin/customers/cust-9?legalProfile=edit");
     expect(link.getAttribute("href")).toContain(
@@ -165,7 +167,7 @@ describe("Nháp bị chặn — Sale chỉ thấy điều mình phải bổ sung
   it("Kế toán: mọi cảnh báo như cũ, không có khối 'cần bổ sung'", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: detailRoutes(blocked) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    expect(await screen.findByText(/chưa chốt thuế suất/)).toBeInTheDocument();
+    expect(await screen.findByText(/Thuế suất chưa chốt/)).toBeInTheDocument();
     expect(screen.queryByText("Cần bổ sung hồ sơ pháp lý của khách")).toBeNull();
   });
 });

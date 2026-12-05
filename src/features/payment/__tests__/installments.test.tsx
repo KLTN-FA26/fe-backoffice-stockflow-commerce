@@ -283,13 +283,8 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("empty list vs filtered-out list are two different messages", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([]) });
-    let view = renderPaymentScreen(<InstallmentList />);
-    // Hàng việc mặc định rỗng: không còn gì phải thu — không phải "lọc không ra"
-    expect(await screen.findByText("Không còn đợt nào cần thu")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Xem mọi đợt" })).toBeInTheDocument();
-    view.unmount();
-    mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([]) });
-    view = renderPaymentScreen(<InstallmentList />, "?owing=false");
+    const view = renderPaymentScreen(<InstallmentList />);
+    // Mở lần đầu là tất cả các đợt (WF02): rỗng là chưa có đợt nào, không phải "lọc không ra"
     expect(await screen.findByText("Chưa có đợt thanh toán")).toBeInTheDocument();
     view.unmount();
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([]) });
@@ -431,12 +426,12 @@ describe("InstallmentList — order number links only with the order page (AUTH-
   });
 });
 
-describe("InstallmentList — the accountant's queue by default (bo-22)", () => {
-  it("opens on 'Công nợ phải thu' (owing=true); turning it off stays on the URL as owing=false", async () => {
+describe("InstallmentList — opens on every installment (WF02, was the receivables queue in bo-22)", () => {
+  it("opens on all installments (no owing); 'Công nợ phải thu' is a quick filter that sets owing=true and turns off again", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("HD-20261108-000013-1");
-    expect(paramsOf(tableCalls(api)[0])?.get("owing")).toBe("true");
+    expect(paramsOf(tableCalls(api)[0])?.has("owing")).toBe(false);
     // Thứ tự mặc định do BE: FE không gửi sort và không đánh dấu cột nào
     expect(paramsOf(tableCalls(api)[0])?.has("sort")).toBe(false);
     const dueHeader = screen.getByRole("columnheader", { name: /Hạn trả/ });
@@ -444,10 +439,21 @@ describe("InstallmentList — the accountant's queue by default (bo-22)", () => 
     expect(dueHeader.querySelector(".lucide-chevron-down")).toBeNull();
     expect(screen.getByRole("button", { name: "Công nợ phải thu" })).toHaveAttribute(
       "aria-pressed",
+      "false",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Công nợ phải thu" }));
+    await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.get("owing")).toBe("true"));
+    expect(screen.getByRole("button", { name: "Công nợ phải thu" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
     await userEvent.click(screen.getByRole("button", { name: "Công nợ phải thu" }));
-    await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.has("owing")).toBe(false));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Công nợ phải thu" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      ),
+    );
   });
 
   it("clicking 'Hạn trả' sends the sort and marks only that column; 'Đặt lại' clears it", async () => {

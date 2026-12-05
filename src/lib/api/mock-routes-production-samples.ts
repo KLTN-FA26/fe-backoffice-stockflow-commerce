@@ -244,9 +244,13 @@ function registerQueueRoute(): void {
   registerMockRoute("GET", "/production-orders/sample-queue", async (config) => {
     await ensureMockSampleOrders();
     const params = queryOf(config);
-    const state = params.get("state") ?? "";
-    if (!(QUEUE_STATES as readonly string[]).includes(state))
-      return invalid("state is NEEDS_ROUND, AWAITING_CUSTOMER or REPRINT_REQUESTED", "state");
+    // BE: `state` vắng = mọi trạng thái (ngăn "Tất cả")
+    const state = params.get("state");
+    if (state !== null && !(QUEUE_STATES as readonly string[]).includes(state))
+      return invalid(
+        "state is NEEDS_ROUND, NEEDS_MEDIA, AWAITING_CUSTOMER or REPRINT_REQUESTED",
+        "state",
+      );
     const producerId = params.get("producerId");
     const customerId = params.get("customerId");
     const seesDispatch = await hasMockPermission(PRODUCTION_DISPATCH_PERMISSIONS.read);
@@ -255,11 +259,16 @@ function registerQueueRoute(): void {
       return fail(403, "OUT_OF_DATA_SCOPE", "The producer filter needs production-dispatch:READ");
     const now = Date.now();
     const items = sampleOrders()
-      .filter((order) => queueStateOf(order) === state)
-      .filter((order) => !producerId || order.producerId === producerId)
-      .filter((order) => !customerId || order.customerId === customerId)
-      .sort((a, b) => a.needByDate.localeCompare(b.needByDate))
-      .map((order) => queueItem(order, state as (typeof QUEUE_STATES)[number], now))
+      .flatMap((order) => {
+        const orderState = queueStateOf(order);
+        return orderState && (state === null || orderState === state)
+          ? [{ order, orderState }]
+          : [];
+      })
+      .filter(({ order }) => !producerId || order.producerId === producerId)
+      .filter(({ order }) => !customerId || order.customerId === customerId)
+      .sort((a, b) => a.order.needByDate.localeCompare(b.order.needByDate))
+      .map(({ order, orderState }) => queueItem(order, orderState, now))
       .map((item) => shownProducer(item, seesDispatch, seesName));
     const page = Math.max(0, Number(params.get("page")) || 0);
     const size = Math.max(1, Number(params.get("size")) || 20);

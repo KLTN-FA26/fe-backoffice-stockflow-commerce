@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -12,34 +13,57 @@ import { quickQuoteDesigns, quickQuoteDraft } from "@/lib/domain/quick-quote";
 import { useCustomerDesignProjects } from "@/lib/references/customer-projects";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { ProjectPicker } from "./ProjectPicker";
+import { QuickQuoteDesignRow } from "./QuickQuoteDesignRow";
 
 import type { ChatConversation } from "../../schemas";
 
+/** The thread's quote gate plus the three permissions the quick quote needs (create + quote page + read projects). */
+export function useCanQuickQuote(allowed: boolean) {
+  const can = usePermissionChecker();
+  return (
+    allowed &&
+    can(QUOTE_PERMISSIONS.create) &&
+    can(QUOTE_PERMISSIONS.viewPage) &&
+    can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read)
+  );
+}
+
+/**
+ * "Lập báo giá" button + dialog. The thread header passes `open`/`onOpenChange` so its ⋯ menu (narrow pane) opens the
+ * same dialog; without them the button keeps its own state.
+ */
 export function QuickQuotePicker({
   conversation,
   allowed,
+  open: openProp,
+  onOpenChange,
+  className,
 }: {
   conversation: ChatConversation;
   allowed: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
 }) {
-  const can = usePermissionChecker();
-  const [open, setOpen] = useState(false);
-  if (
-    !allowed ||
-    !can(QUOTE_PERMISSIONS.create) ||
-    !can(QUOTE_PERMISSIONS.viewPage) ||
-    !can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read)
-  )
-    return null;
+  const canQuote = useCanQuickQuote(allowed);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
+  if (!canQuote) return null;
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        {L.quick}
+      <Button
+        type="button"
+        variant="outline"
+        className={className}
+        aria-label={L.quick}
+        onClick={() => setOpen(true)}
+      >
+        <ReceiptText aria-hidden className="size-3.5" />
+        {L.quickShort}
       </Button>
       <FormDialog open={open} onOpenChange={setOpen}>
         {open && (
@@ -75,7 +99,7 @@ function QuickQuoteFields({
   return (
     <FormDialogBody
       title={L.quick}
-      description={L.designs}
+      description={L.quickHint}
       submitLabel={L.continue}
       canSubmit={draft.success && !projects.isFetching}
       isPending={false}
@@ -99,18 +123,17 @@ function QuickQuoteFields({
         picked={!!current}
         hasDesigns={designs.length > 0}
       />
-      {designs.map((design) => (
-        <FormField key={design.id} label={`${design.name} · ${design.customerSku}`} id={design.id}>
-          <Input
-            id={design.id}
-            type="number"
-            min={0}
-            step={1}
-            aria-label={`${L.cartons} · ${design.name}`}
-            {...form.register(`cartons.${design.id}`)}
-          />
-        </FormField>
-      ))}
+      {designs.length > 0 && (
+        <ul className="divide-y divide-(--table-line)">
+          {designs.map((design) => (
+            <QuickQuoteDesignRow
+              key={design.id}
+              design={design}
+              field={form.register(`cartons.${design.id}`)}
+            />
+          ))}
+        </ul>
+      )}
     </FormDialogBody>
   );
 }

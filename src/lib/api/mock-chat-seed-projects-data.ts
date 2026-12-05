@@ -30,6 +30,15 @@ export const H = 60 * M;
 export const u = (n: number) => `c4a7a000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const PROJECT_NAME = "Ly logo xanh 2026";
+/**
+ * Preview of the approved "Ly logo xanh" design (static `public/mock/designs/ly-logo-xanh.svg`), so the quick quote
+ * shows a picture on the mock screen. Absolute URL, like the BE's signed link (`safeHttpUrl` refuses relative ones).
+ * ASSUMPTION: mock-only picture; the BE returns its own signed `previewUrl`.
+ */
+export function mockXanhPreviewUrl() {
+  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+  return new URL("/mock/designs/ly-logo-xanh.svg", origin).href;
+}
 const DESIGN_NAME = `${PROJECT_NAME} — mặt chính`;
 /** The design id the project request list gives these requests (`f2000000…` → `d3000000…`). */
 const designOf = (requestId: string) => requestId.replace("f2000000", "d3000000");

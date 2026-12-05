@@ -12,11 +12,15 @@ import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/componen
 
 const NOTE = "text-ink-tertiary px-3 py-2 text-xs";
 
-/** One choice: what the box shows, an optional second line, and extra words the search matches (unaccented names…). */
+/**
+ * One choice: what the box shows, an optional second line, a short mark at the end of the row (≤ 3 words, e.g. "Chưa
+ * ghim"), and extra words the search matches (unaccented names…).
+ */
 export interface ComboOption {
   value: string;
   label: string;
   detail?: string;
+  tag?: string;
   keywords?: readonly string[];
 }
 
@@ -123,12 +127,15 @@ export function OptionCombobox({
                     setOpen(false);
                   }}
                 >
-                  <span className="flex min-w-0 flex-col">
+                  <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-ink-primary truncate font-medium">{option.label}</span>
                     {option.detail && (
                       <span className="text-ink-secondary truncate text-xs">{option.detail}</span>
                     )}
                   </span>
+                  {option.tag && (
+                    <span className="text-ink-tertiary shrink-0 text-xs">{option.tag}</span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -36,13 +36,13 @@ const TEXT = UI_LABELS.product.variants.detail;
 export function VariantDetailBody({
   productId,
   variant,
-  productApproved,
+  productPublished,
   acceptsChanges,
   customizable,
 }: {
   productId: string;
   variant: Variant;
-  productApproved: boolean;
+  productPublished: boolean;
   /** Không chờ duyệt, không ngừng kinh doanh: biến thể và ảnh mới sửa được (BE 409). */
   acceptsChanges: boolean;
   /** Sản phẩm tuỳ chỉnh / in ấn (`kind` CUSTOMIZABLE): chỉ khi đó biến thể có cấu hình in. */
@@ -53,7 +53,7 @@ export function VariantDetailBody({
   const canUpdate = can(PRODUCT_PERMISSIONS.update);
   const [editing, setEditing] = useState(false);
   const obsolete = variant.status === "OBSOLETE";
-  const media = mediaCapabilities({ acceptsChanges, approved: productApproved }, can, obsolete);
+  const media = mediaCapabilities({ acceptsChanges, published: productPublished }, can, obsolete);
   // SKU riêng của khách: không có cấu hình in riêng (docs 01 §4.10, BR-21 — chỉ quy cách)
   const ownedSku = isCustomerOwnedSku(variant);
 
@@ -67,7 +67,7 @@ export function VariantDetailBody({
           <VariantOverview
             productId={productId}
             variant={variant}
-            productApproved={productApproved}
+            productPublished={productPublished}
             acceptsChanges={acceptsChanges}
             onEdit={() => setEditing(true)}
           />

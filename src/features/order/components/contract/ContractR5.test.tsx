@@ -54,16 +54,16 @@ afterEach(() => {
 
 describe("dueRuleText", () => {
   it("writes the due rule as days after the milestone", () => {
-    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: "" })).toBe("Hạn = ngày ký + 3 ngày");
-    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: 5 })).toBe("Hạn = ngày ký + 5 ngày");
+    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: "" })).toBe("Sau ký · 3 ngày");
+    expect(dueRuleText({ milestone: "ON_SIGNING", dueDays: 5 })).toBe("Sau ký · 5 ngày");
     expect(dueRuleText({ milestone: "BEFORE_DELIVERY", deliveryBatchSeq: "1" })).toBe(
-      "Hạn = trước khi xuất hàng đợt 1",
+      "Trước xuất · đợt 1",
     );
     expect(dueRuleText({ milestone: "AFTER_DELIVERY", dueDays: "30", deliveryBatchSeq: "2" })).toBe(
-      "Hạn = ngày giao đợt 2 + 30 ngày",
+      "Sau giao · đợt 2 · 30 ngày",
     );
     expect(dueRuleText({ milestone: "AFTER_DELIVERY", dueDays: "" })).toBe(
-      "Hạn = ngày giao + hạn tín dụng của khách",
+      "Sau giao · Hạn tín dụng",
     );
   });
 });
@@ -79,9 +79,9 @@ describe("Contract editor — round 5", () => {
     expect(cards).toHaveLength(contractDraft.paymentPlan.length);
     for (const label of ["Tên đợt", "Mốc", "Giá trị", "Hạn (ngày)", "Gắn đợt giao"])
       expect(within(cards[0] as HTMLElement).getByText(label)).toBeVisible();
-    expect(screen.getByText("Hạn = ngày ký + 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText("Hạn = trước khi xuất hàng đợt 1")).toBeInTheDocument();
-    expect(screen.getByText("Hạn = ngày giao đợt 2 + 30 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Sau ký · 3 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Trước xuất · đợt 1")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · đợt 2 · 30 ngày")).toBeInTheDocument();
     // The days field points at its rule.
     expect(screen.getByLabelText("Đợt 1 — số ngày")).toHaveAttribute(
       "aria-describedby",
@@ -155,10 +155,10 @@ describe("Contract editor — round 5", () => {
     await pickOrderSelectOption(user, "Đợt 1 — mốc", "Sau giao");
     expect(screen.getByRole("combobox", { name: "Đợt 1 — đợt giao" })).toBeEnabled();
     await pickOrderSelectOption(user, "Đợt 1 — đợt giao", "Đợt giao 2");
-    expect(screen.getByText("Hạn = ngày giao đợt 2 + hạn tín dụng của khách")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · đợt 2 · Hạn tín dụng")).toBeInTheDocument();
     // Back to "no batch": the dash item stands for the empty value.
     await pickOrderSelectOption(user, "Đợt 1 — đợt giao", "—");
-    expect(screen.getByText("Hạn = ngày giao + hạn tín dụng của khách")).toBeInTheDocument();
+    expect(screen.getByText("Sau giao · Hạn tín dụng")).toBeInTheDocument();
   });
 
   it("S06-8: the two terms at the end are required (red star) with their unit inside the box; the view says 'lần' too", async () => {
@@ -187,11 +187,13 @@ describe("Contract editor — round 5", () => {
   it("B1 / BO-UX-29: delivery windows are date pickers; each line shows the ordered cartons", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
-    const start = screen.getByLabelText("Đợt 1 từ ngày");
+    const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    expect(screen.getAllByText("/ 60 thùng")).toHaveLength(2);
+    for (const id of ["batch-0-line-0-hint", "batch-1-line-0-hint"]) {
+      expect(document.getElementById(id)).toHaveTextContent("/ 60 thùng");
+    }
     expect(screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveAttribute(
       "aria-describedby",
       "batch-0-line-0-hint",
@@ -220,33 +222,99 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     }),
   });
 
-  it("a delivery batch without its window: the button is locked and the line under it names the batch", async () => {
-    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]));
-    const send = await screen.findByRole("button", { name: /Gửi hợp đồng/ });
+  const READINESS = `${PATH}/send-readiness`;
+  const missingWindow = {
+    ready: false,
+    reasons: [
+      {
+        code: "WINDOW_MISSING",
+        field: "deliverySchedule[0].windowStart",
+        message: "Đợt giao 1 chưa có ngày giao.",
+        params: { batch: 1 },
+      },
+      {
+        code: "MERGE_ASK_PENDING",
+        message: "Khách đang xin gộp hàng vào QT-1.",
+        params: { count: 1, quoteNumber: "QT-1" },
+      },
+    ],
+  };
+
+  it("kế hoạch 2: only the BE locks Gửi — 'còn N mục', and the reasons sit in 'Còn thiếu để gửi'", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => missingWindow,
+    });
+    const send = await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 2 mục\)/ });
     expect(send).toBeDisabled();
-    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
-    expect(send).toHaveAttribute("aria-describedby", "contract-send-blocked");
+    expect(send).toHaveAttribute("aria-describedby", "contract-send-readiness");
+    const panel = screen.getByRole("region", { name: /Còn thiếu để gửi/ });
+    expect(within(panel).getByText("Khách đang xin gộp hàng")).toBeVisible();
+    // The FE's own hint is not shown beside the BE's answer.
+    expect(screen.queryByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeNull();
   });
 
-  it("a window that starts before today is named too; the credit warning cannot bypass the lock", async () => {
-    renderSection(() => ({
-      ...withWindows([
-        ["2020-01-01", "2020-01-02"],
-        ["2099-12-23", "2099-12-25"],
-      ]),
-      creditWarning: contractDraftOverdue.creditWarning,
-    }));
+  it("kế hoạch 2: a reason tied to a field opens the editor and puts the cursor in that field", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => missingWindow,
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Đợt 1: chưa có hạn giao" }));
+    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    await waitFor(() => expect(field).toHaveFocus());
+    // The same answer marks the field and counts it on its section card.
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("heading", { level: 3, name: /Lịch giao/ })).toHaveTextContent(
+      "Còn thiếu 1",
+    );
+  });
+
+  it("kế hoạch 2: readiness failing never locks Gửi; the FE hint stays a hint", async () => {
+    renderSection(() => withWindows([null, ["2099-12-23", "2099-12-25"]]), SALES, {
+      [READINESS]: () => {
+        throw new Error("down");
+      },
+    });
+    expect(await screen.findByText("Chưa kiểm được")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
+    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
+  });
+
+  it("kế hoạch 2: a past window (WINDOW_PAST) locks Gửi and the credit warning cannot bypass it", async () => {
+    renderSection(
+      () => ({
+        ...withWindows([
+          ["2020-01-01", "2020-01-02"],
+          ["2099-12-23", "2099-12-25"],
+        ]),
+        creditWarning: contractDraftOverdue.creditWarning,
+      }),
+      SALES,
+      {
+        [READINESS]: () => ({
+          ready: false,
+          reasons: [
+            {
+              code: "WINDOW_PAST",
+              field: "deliverySchedule[0].windowStart",
+              message: "Hạn giao đợt 1 đã qua.",
+              params: { batch: 1 },
+            },
+          ],
+        }),
+      },
+    );
     expect(
-      await screen.findByText(/^Cần sửa: cửa sổ giao đợt 1 bắt đầu trước hôm nay/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Gửi hợp đồng/ })).toBeDisabled();
-    // "Vẫn gửi" would open the same send dialog: it is not offered while the schedule is blocked.
+      await screen.findByRole("button", { name: /Gửi hợp đồng \(còn 1 mục\)/ }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Đợt 1: hạn giao đã qua" })).toBeInTheDocument();
+    // "Vẫn gửi" would open the same send dialog: it is not offered while the BE says not ready.
     expect(screen.queryByRole("button", { name: "Vẫn gửi" })).toBeNull();
   });
 
-  it("every window known and not in the past: nothing blocks", async () => {
+  it("every window known and the BE says ready: nothing blocks", async () => {
     renderSection(() => contractDraft);
-    expect(await screen.findByRole("button", { name: /Gửi hợp đồng/ })).toBeEnabled();
+    expect(await screen.findByText(/Đủ điều kiện gửi/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
     expect(screen.queryByText(/^Còn thiếu:/)).toBeNull();
   });
 
@@ -259,11 +327,11 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Sửa/ }));
     // The date field is the typable picker of #303 (input + calendar button in their own box): climb to the field
-    // that carries the visible "Từ ngày" label.
-    let batch = screen.getByLabelText("Đợt 1 từ ngày").parentElement as HTMLElement;
-    while (!within(batch).queryByText("Từ ngày") && batch.parentElement)
+    // that carries the visible "Giao chậm nhất" label (kế hoạch 2 §B: one date per batch).
+    let batch = screen.getByLabelText("Đợt 1 giao chậm nhất").parentElement as HTMLElement;
+    while (!within(batch).queryByText("Giao chậm nhất") && batch.parentElement)
       batch = batch.parentElement;
-    expect(within(batch).getByText("Từ ngày").textContent).toContain("*");
+    expect(within(batch).getByText("Giao chậm nhất").textContent).toContain("*");
     await user.click(screen.getByRole("button", { name: /Thêm đợt giao/ }));
     expect(screen.getByLabelText("Đợt 2 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveValue("30");
     // Nothing is left to schedule any more: a further batch starts at 0.
@@ -273,21 +341,21 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
 });
 
 describe("Contract summary and actions — round 5", () => {
-  it("BO-UX-27: primary first, then Sửa, then the PDF; 'Huỷ hợp đồng' last", async () => {
+  it("kế hoạch 2: Sửa, then 'Xem bản hợp đồng', then the primary Gửi; 'Huỷ hợp đồng' last", async () => {
     renderSection(() => contractDraft);
     await screen.findByRole("button", { name: /Gửi hợp đồng/ });
     const names = screen
       .getAllByRole("button")
       .map((button) => button.textContent?.trim())
       .filter((name) =>
-        ["Gửi hợp đồng", "Sửa", "Xem trước PDF", "Huỷ hợp đồng"].includes(name ?? ""),
+        ["Gửi hợp đồng", "Sửa", "Xem bản hợp đồng", "Huỷ hợp đồng"].includes(name ?? ""),
       );
-    expect(names).toEqual(["Gửi hợp đồng", "Sửa", "Xem trước PDF", "Huỷ hợp đồng"]);
+    expect(names).toEqual(["Sửa", "Xem bản hợp đồng", "Gửi hợp đồng", "Huỷ hợp đồng"]);
   });
 
   it("BO-UX-28: before signing the plan states the rule; the default complaint days are named", async () => {
     renderSection(() => ({ ...contractSent, returnWindowDays: undefined }));
-    expect(await screen.findByText("Hạn = ngày ký + 3 ngày")).toBeInTheDocument();
+    expect(await screen.findByText("Sau ký · 3 ngày")).toBeInTheDocument();
     expect(screen.getByText("7 ngày (mặc định)")).toBeInTheDocument();
   });
 

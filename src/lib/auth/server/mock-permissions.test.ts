@@ -189,16 +189,25 @@ describe("explicit mock permission responses", () => {
     expect(warehouse).not.toContain(ATTRIBUTE_PERMISSIONS.viewPage);
     expect(warehouse).not.toContain(VARIANT_PERMISSIONS.create);
   });
-  it("chỉ System Admin có product-lifecycle:APPROVE (BE V20261019000700); E-commerce Admin vẫn duyệt", () => {
-    expect(mockSessionPermissions("USER-ADMIN-01", []).permissions).toContain(
-      PRODUCT_PERMISSIONS.lifecycle,
-    );
-    const ecommerce = mockSessionPermissions("USER-ECAD-01", []).permissions;
-    expect(ecommerce).not.toContain(PRODUCT_PERMISSIONS.lifecycle);
-    expect(ecommerce).toContain(PRODUCT_PERMISSIONS.approve);
+  // BE V20270314000100 (docs 01 §2, §5.1 chốt lại 2026-12-04, vòng đời mới): không còn product-lifecycle:APPROVE;
+  // xuất bản / ngừng xuất bản / ngừng kinh doanh là product-products:APPROVE; Sales Staff chỉ xem sản phẩm.
+  it("product-products:APPROVE thay product-lifecycle; Sales Staff chỉ xem sản phẩm / quy cách", () => {
+    const admin = mockSessionPermissions("USER-ADMIN-01", []).permissions;
+    expect(admin).toContain(PRODUCT_PERMISSIONS.approve);
+    expect(admin).not.toContain("product-lifecycle:APPROVE");
+    const sales = mockSessionPermissions("USER-SALE-01", []).permissions;
+    expect(sales).toContain(PRODUCT_PERMISSIONS.read);
+    for (const code of [
+      PRODUCT_PERMISSIONS.create,
+      PRODUCT_PERMISSIONS.update,
+      PRODUCT_PERMISSIONS.approve,
+      VARIANT_PERMISSIONS.create,
+      VARIANT_PERMISSIONS.update,
+    ])
+      expect(sales).not.toContain(code);
     for (const userId of ["USER-WH-01", "USER-PROC-01", "USER-SALE-01", "USER-PLAN-01"])
       expect(mockSessionPermissions(userId, []).permissions).not.toContain(
-        PRODUCT_PERMISSIONS.lifecycle,
+        "product-lifecycle:APPROVE",
       );
   });
   it("BFF permissions return the cookie-selected user's validated list despite frontend impersonation", async () => {

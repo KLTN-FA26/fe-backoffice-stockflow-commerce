@@ -83,6 +83,7 @@ export function ProductDetailTabs({
             productId={product.productId}
             variants={variants}
             canRead={canReadVariants}
+            productStatus={product.status}
           />
         )}
         {current === "references" && (

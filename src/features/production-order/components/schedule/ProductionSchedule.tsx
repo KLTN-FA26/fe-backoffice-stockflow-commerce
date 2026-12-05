@@ -15,8 +15,6 @@ import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 
 import { useProductionSchedule } from "@/features/production-order/queries";
 import {
-  byNeedByDate,
-  byWindowStart,
   filterScheduledOrders,
   filterShortBatches,
   isDrawableBatch,
@@ -52,18 +50,20 @@ function ScheduleContent() {
   const producers = useProducerDirectory(canSeeProducer && can(PRODUCER_PERMISSIONS.read));
   const warehouses = useWarehouseDirectory(can(WAREHOUSE_PERMISSIONS.read));
   const canDrawUp = can(PRODUCTION_ORDER_PERMISSIONS.create);
+  // Tab "Tất cả đơn sản xuất" (danh sách theo trạng thái, docs 17 §5.3) — cần `production-orders:READ`.
+  const showAll = can(PRODUCTION_ORDER_PERMISSIONS.read);
 
   const data = schedule.data;
-  const orders = data
-    ? filterScheduledOrders(byNeedByDate(data.productionOrders), filters.text)
-    : [];
-  const batches = data ? filterShortBatches(byWindowStart(data.shortBatches), filters.text) : [];
+  // Thứ tự dòng do BE quyết định (mới sửa/tạo nhất trước, mọi tab) — FE không xếp lại.
+  const orders = data ? filterScheduledOrders(data.productionOrders, filters.text) : [];
+  const batches = data ? filterShortBatches(data.shortBatches, filters.text) : [];
   const drawUp = useDrawUpLink(data?.shortBatches, canDrawUp, batches.filter(isDrawableBatch));
   // Đếm theo dữ liệu BE trả về, không theo search chữ — gõ tìm không được làm nhảy tab mặc định. Lỗi tải → không
   // còn chờ dữ liệu nữa, chọn luôn tab mặc định thay vì giữ chỗ mãi.
   const { tab, setTab } = useScheduleTab(
     canDrawUp,
     schedule.isError ? 0 : data?.shortBatches.filter(isDrawableBatch).length,
+    showAll,
   );
 
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
@@ -87,7 +87,7 @@ function ScheduleContent() {
       tab={tab}
       onTabChange={setTab}
       counts={data && { batches: batches.filter(isDrawableBatch).length, orders: orders.length }}
-      showAll={can(PRODUCTION_ORDER_PERMISSIONS.read)}
+      showAll={showAll}
     />
   );
   if (tab === "all")

@@ -41,6 +41,7 @@ export function QuoteLinesEditor({
   skuLocked,
   thresholdPercent,
   supplement,
+  progress,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   lines: UseFieldArrayReturn<QuoteFormValues, "lines">;
@@ -52,6 +53,8 @@ export function QuoteLinesEditor({
   /** F2: báo giá lập từ yêu cầu báo giá của khách (`useQuoteFromRequest`) — SKU từng dòng chỉ đọc. */
   skuLocked: boolean;
   thresholdPercent: number;
+  /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
+  progress?: ReactNode;
   supplement?: {
     lead: (index: number) => ReactNode;
     /** Dòng giữ / đổi một dòng đơn: SKU cố định. */
@@ -62,7 +65,13 @@ export function QuoteLinesEditor({
 }) {
   const rootError = form.formState.errors.lines?.root?.message;
   return (
-    <DetailPanel title={L.title} count={customerId ? lines.fields.length : undefined} flush>
+    <DetailPanel
+      title={L.title}
+      count={customerId ? lines.fields.length : undefined}
+      step={2}
+      progress={progress}
+      flush
+    >
       {!customerId ? (
         <p className="text-ink-secondary p-4 text-sm">{L.needCustomer}</p>
       ) : skusState.error ? (

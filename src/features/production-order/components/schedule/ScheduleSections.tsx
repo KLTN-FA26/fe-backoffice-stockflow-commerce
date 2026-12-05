@@ -35,8 +35,9 @@ type HeaderFilters = Partial<Record<string, ReactNode>>;
 
 /**
  * Thanh tab theo việc của lịch (docs 17 §4.12 bước 47), đặt đầu trang vì nó quyết định nội dung toolbar và bảng bên
- * dưới: "Cần lập Đơn sản xuất" (đợt giao còn thiếu — việc phải làm) và "Đơn sản xuất đang mở" (theo dõi tiến độ, cờ
- * trễ). Số trên tab = số dòng sau lọc; vắng khi đang tải. `tab` null (đang tải, URL chưa chọn) → giữ chỗ, không nhảy.
+ * dưới: "Tất cả" (đứng đầu, mở sẵn khi đọc được danh sách), "Cần lập Đơn sản xuất" (đợt giao còn thiếu — việc phải làm)
+ * và "Đơn sản xuất đang mở" (theo dõi tiến độ, cờ trễ). Số trên tab = số dòng sau lọc; vắng khi đang tải. `tab` null
+ * (đang tải, URL chưa chọn) → giữ chỗ, không nhảy.
  */
 export function ScheduleTabBar({
   tab,
@@ -60,9 +61,10 @@ export function ScheduleTabBar({
       value={tab}
       onChange={onTabChange}
       tabs={[
+        // "Tất cả" đứng đầu và là tab mở sẵn (mọi danh sách mở ở "Tất cả")
+        ...(showAll ? [{ value: "all" as const, label: L.tabs.all }] : []),
         { value: "batches", label: L.tabs.batches, count: counts?.batches },
         { value: "orders", label: L.tabs.orders, count: counts?.orders },
-        ...(showAll ? [{ value: "all" as const, label: L.tabs.all }] : []),
       ]}
     />
   );

@@ -2,7 +2,12 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCTION_LABELS, PRODUCTION_SAMPLE_API, SAMPLE_QUEUE_LABELS } from "@/constants";
+import {
+  PAGE_SIZE,
+  PRODUCTION_LABELS,
+  PRODUCTION_SAMPLE_API,
+  SAMPLE_QUEUE_LABELS,
+} from "@/constants";
 
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 
@@ -63,7 +68,9 @@ function setup(permissions: readonly PermissionCode[], searchParams = "", produc
   const spies = mockProductionApi(permissions, {
     get: {
       [PRODUCTION_SAMPLE_API.queue]: (params) => {
-        const rows = QUEUE[(params as { state: string }).state] ?? [];
+        // BE: `state` vắng = mọi trạng thái
+        const state = (params as { state?: string }).state;
+        const rows = state ? (QUEUE[state] ?? []) : Object.values(QUEUE).flat();
         return bePage(producer ? rows : withoutProducer(rows));
       },
       "/producers": () => bePage([producerDto]),
@@ -89,7 +96,39 @@ const queueCalls = (get: ReturnType<typeof setup>["get"]) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("Việc mẫu in (D137)", () => {
-  it("ba ngăn có số đếm; ngăn Cần mở vòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
+  it("mở ở ngăn Tất cả (đứng đầu, không gửi state): mọi việc, có cột Việc cần làm; chọn ngăn khác thì gửi state", async () => {
+    const user = userEvent.setup();
+    const { get } = setup(PRODUCTION_ACTORS.coordinator);
+    const tabs = await screen.findByRole("tablist", { name: Q.tabsLabel });
+    const all = within(tabs).getAllByRole("tab");
+    expect(all[0]).toHaveTextContent(new RegExp(`^${Q.tabs.ALL}`));
+    expect(all[0]).toHaveAttribute("aria-selected", "true");
+    await screen.findByText("PRD-1");
+    // Đủ 4 dòng của 3 ngăn, thứ tự đúng như BE trả (FE không xếp lại)
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.textContent?.match(/PRD-\d/)?.[0]),
+    ).toEqual(["PRD-1", "PRD-2", "PRD-3", "PRD-4"]);
+    expect(screen.getByRole("columnheader", { name: Q.columns.state })).toBeInTheDocument();
+    expect(screen.getByText(Q.tabHints.ALL)).toBeInTheDocument();
+    expect(queueCalls(get).some((p) => p.state === undefined && p.size !== 1)).toBe(true);
+    expect(
+      queueCalls(get)
+        .filter((p) => p.size !== 1)
+        .every((p) => p.state === undefined),
+    ).toBe(true);
+    await user.click(within(tabs).getByRole("tab", { name: new RegExp(Q.tabs.REPRINT_REQUESTED) }));
+    await screen.findByText("PRD-4");
+    expect(screen.queryByText("PRD-1")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: Q.columns.state })).toBeNull();
+    expect(queueCalls(get)).toContainEqual(
+      expect.objectContaining({ state: "REPRINT_REQUESTED", page: 0, size: PAGE_SIZE.md }),
+    );
+  });
+
+  it("ngăn Tất cả: số đếm của từng ngăn; nút Mở vòng 1 trên dòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
     const user = userEvent.setup();
     setup(PRODUCTION_ACTORS.coordinator);
     const tabs = await screen.findByRole("tablist", { name: Q.tabsLabel });
@@ -99,8 +138,8 @@ describe("Việc mẫu in (D137)", () => {
       ).toHaveTextContent("2"),
     );
     expect(await screen.findByText("PRD-1")).toBeInTheDocument();
-    expect(screen.getByText(Q.skuCount(2))).toBeInTheDocument();
-    expect(screen.getByText(producerDto.name)).toBeInTheDocument();
+    expect(screen.getAllByText(Q.skuCount(2)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(producerDto.name).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: Q.rowAction(Q.openFirst, "PRD-1") }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("button", { name: S.submitOpen })).toBeDisabled();
@@ -126,7 +165,7 @@ describe("Việc mẫu in (D137)", () => {
     const coordinator = setup(PRODUCTION_ACTORS.coordinator, `?producerId=${PRODUCER_ID}`);
     await screen.findByText("PRD-1");
     expect(queueCalls(coordinator.get)).toContainEqual(
-      expect.objectContaining({ state: "NEEDS_ROUND", producerId: PRODUCER_ID, page: 0 }),
+      expect.objectContaining({ state: undefined, producerId: PRODUCER_ID, page: 0 }),
     );
     vi.restoreAllMocks();
     cleanup();
@@ -145,7 +184,7 @@ describe("Việc mẫu in (D137)", () => {
 
   it("BE trả tên đơn vị (người nhận hàng, không có production-dispatch:READ) → hiện cột, không có lọc", async () => {
     const reader = setup(["production-orders:READ", "procurement-goods-receipts:CREATE"]);
-    expect(await screen.findByText(producerDto.name)).toBeInTheDocument();
+    expect((await screen.findAllByText(producerDto.name)).length).toBeGreaterThan(0);
     for (const params of queueCalls(reader.get)) expect(params.producerId).toBeUndefined();
   });
 });

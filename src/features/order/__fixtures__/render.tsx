@@ -109,6 +109,9 @@ export function mockOrderApiGet(
       const handler = routes[url];
       // Lịch sử đơn: mặc định rỗng — test về lịch sử khai báo handler riêng
       if (!handler && url.endsWith("/history")) return { data: [] };
+      // Kế hoạch 2 §A: hợp đồng gửi được — test về ô "Còn thiếu để gửi" khai báo handler riêng
+      if (!handler && url.endsWith("/contract/send-readiness"))
+        return { data: { ready: true, reasons: [] } };
       // Giữ hoàn tất (WF-05 GH-2): mặc định đơn không bị giữ (BE trả data null)
       if (!handler && url.endsWith("/completion-hold")) return { data: null };
       // Hợp đồng chờ duyệt tín dụng (15 BR-11): mặc định hàng chờ rỗng — test về hàng chờ khai báo handler riêng

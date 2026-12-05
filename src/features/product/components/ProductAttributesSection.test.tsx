@@ -108,7 +108,7 @@ describe("ProductAttributesSection — GET /products/{id}/attributes", () => {
   // Sản phẩm chỉ khai báo thuộc tính mô tả; giá trị ở từng quy cách (kltn-docs 13 chốt lại 2026-12-04).
   it("hiện trục (giá trị kèm màu, giá trị đã vô hiệu) và danh sách thuộc tính mô tả khai báo", async () => {
     setup([]);
-    renderSection("Approved");
+    renderSection("Published");
     expect(await screen.findByText("Trắng")).toBeInTheDocument();
     // giá trị đã vô hiệu: gạch ngang, chú thích "Đã vô hiệu" (title) thay chữ "(đã vô hiệu)"
     expect(screen.getByTitle("Đã vô hiệu")).toHaveTextContent("Cũ");
@@ -129,25 +129,23 @@ describe("ProductAttributesSection — GET /products/{id}/attributes", () => {
 
   it("chỉ có quyền sửa nội dung sản phẩm: sửa được thuộc tính mô tả, không sửa được trục", async () => {
     setup([PRODUCT_PERMISSIONS.update]);
-    renderSection("Approved");
+    renderSection("Published");
     await screen.findByText("Trắng");
     expect(screen.getByRole("button", { name: /Sửa danh sách/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sửa trục/ })).not.toBeInTheDocument();
   });
 
-  it.each(["Pending Approval", "Discontinued"] as const)(
-    "%s: không nhận thay đổi → không có nút sửa dù có đủ quyền",
-    async (status) => {
-      setup([VARIANT_PERMISSIONS.update, PRODUCT_PERMISSIONS.update]);
-      renderSection(status);
-      await screen.findByText("Trắng");
-      expect(screen.queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
-    },
-  );
-
-  it("đã duyệt / tạm ngưng vẫn sửa được (BE chỉ chặn chờ duyệt và ngừng kinh doanh)", async () => {
+  it("Ngừng kinh doanh: không nhận thay đổi → không có nút sửa dù có đủ quyền", async () => {
     setup([VARIANT_PERMISSIONS.update, PRODUCT_PERMISSIONS.update]);
-    renderSection("Inactive");
+    renderSection("Discontinued");
+    await screen.findByText("Trắng");
+    expect(screen.queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
+  });
+
+  // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): chỉ Ngừng kinh doanh không nhận thay đổi.
+  it("đã xuất bản / ngừng xuất bản vẫn sửa được (BE chỉ chặn ngừng kinh doanh)", async () => {
+    setup([VARIANT_PERMISSIONS.update, PRODUCT_PERMISSIONS.update]);
+    renderSection("Unpublished");
     await screen.findByText("Trắng");
     expect(screen.getAllByRole("button", { name: /Sửa/ })).toHaveLength(2);
   });

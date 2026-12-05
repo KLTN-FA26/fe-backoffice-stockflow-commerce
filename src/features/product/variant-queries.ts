@@ -31,7 +31,8 @@ import {
 } from "./variant-api";
 import { getVariantById, listAllVariants } from "./variant-list-api";
 import { isStaleVariantError } from "./variant-errors";
-import { PRODUCT_HISTORY_ROOT } from "./queries";
+import { PRODUCT_HISTORY_ROOT, productKeys } from "./queries";
+import { variantListingKeys } from "./variant-listing-keys";
 
 import type { AxisInput, DescriptiveEntry, ProductAttributes } from "./axes-schemas";
 import type { GeneratedVariants, VariantMedia } from "./variant-schemas";
@@ -143,9 +144,11 @@ export const useUpdateVariant = variantMutation(
   "Đã cập nhật biến thể",
   withSkuRename,
 );
+/** Xuất bản / ngừng xuất bản / ngừng dùng: làm mới cả trang quy cách trên cửa hàng và sản phẩm (đếm quy cách). */
 export const useTransitionVariant = variantMutation(
   transitionVariant,
-  "Đã đổi trạng thái biến thể",
+  "Đã đổi trạng thái quy cách",
+  [...all, variantListingKeys.all, productKeys.all],
 );
 export const useUploadVariantMedia = variantMutation(uploadVariantMedia, "Đã tải ảnh lên");
 export const useMakePrimaryMedia = variantMutation(makePrimaryMedia, "Đã đặt ảnh bìa");

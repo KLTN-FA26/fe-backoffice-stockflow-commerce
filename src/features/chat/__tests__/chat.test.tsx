@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CHAT_PROJECT_LABELS } from "@/constants/chat-projects";
+
 import { isStaleApiError } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -59,6 +61,16 @@ function renderConversation(
   return api;
 }
 
+describe("Lập báo giá nhanh — vị trí nút", () => {
+  it("nằm trong nhóm nút của đầu hội thoại, không còn hàng riêng trên ô soạn tin", async () => {
+    renderConversation([customerText]);
+    const button = await screen.findByRole("button", { name: CHAT_PROJECT_LABELS.quick });
+    expect(button).toHaveTextContent(CHAT_PROJECT_LABELS.quickShort);
+    expect(button.closest("header")).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: CHAT_PROJECT_LABELS.quick })).toHaveLength(1);
+  });
+});
+
 describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
   it("thẻ QUOTE_REQUEST có CREATE_QUOTE trong staffActions → 'Lập báo giá' → mở báo giá nháp vừa tạo", async () => {
     const acted = quoteRequestCard([]);
@@ -81,11 +93,32 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}`));
   });
 
-  it("thiết kế chưa duyệt (không có staffActions) → không có nút, hiện 'Chờ duyệt thiết kế'", async () => {
+  it("unapproved designs without staff actions show the approval reason", async () => {
     renderConversation([quoteRequestCard([], "PENDING_REVIEW")]);
-    expect(await screen.findByText("Chờ duyệt thiết kế")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa duyệt")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
   });
+
+  it.each(["PENDING_REVIEW", "DRAFT"])(
+    "blocks %s even when the chat card offers CREATE_QUOTE without counts",
+    async (status) => {
+      const message = quoteRequestCard(["CREATE_QUOTE"], status);
+      const api = renderConversation([
+        {
+          ...message,
+          card: {
+            ...message.card,
+            payload: { ...message.card.payload, approvedCount: undefined, lineCount: undefined },
+          },
+        },
+      ]);
+      const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("title", "Chưa duyệt");
+      await userEvent.click(button);
+      expect(api.post).not.toHaveBeenCalled();
+    },
+  );
 
   it("thẻ dự án: thiết kế bị trả lại hiện lý do trả lại của dòng, không có nút", async () => {
     const card = quoteRequestCard([], "DRAFT");
@@ -229,10 +262,10 @@ describe("hộp chuyển khoản — số còn phải thu (BE-6)", () => {
 });
 
 describe("Hộp thư", () => {
-  it("lọc 'Của tôi' gửi mine=true, trang 0; với Sale đó là mặc định nên hộp thư trống nói 'không có hội thoại bạn xem được'", async () => {
+  it("lọc 'Của tôi' gửi mine=true, trang 0; với Sale đó là mặc định nên hộp thư trống nói 'Chưa có hội thoại'", async () => {
     const api = mockApi("SALES_STAFF", { get: { "/chat/conversations": () => bePage([]) } });
     renderScreen(<ChatInbox />, "SALES_STAFF", "?scope=mine");
-    expect(await screen.findByText("Không có hội thoại bạn xem được")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có hội thoại")).toBeInTheDocument();
     const call = api.get.mock.calls.find((c) => c[0] === "/chat/conversations")?.[1] as {
       params: URLSearchParams;
     };

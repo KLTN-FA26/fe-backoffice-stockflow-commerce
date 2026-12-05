@@ -19,10 +19,13 @@ const role = (...codes: PermissionCode[]) => {
   const granted = new Set(codes);
   return (code: PermissionCode) => granted.has(code);
 };
-/** Người giữ quyền ngừng kinh doanh (product-lifecycle:APPROVE, BE #123 — lifecycle.ts). */
-const APPROVER = role(PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.lifecycle);
-/** E-commerce Admin: duyệt / xuất bản nhưng không quyết ngừng kinh doanh (BE #123). */
-const ECOMMERCE_ADMIN = role(PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.approve);
+/**
+ * Sales Manager / System Admin: giữ product-products:APPROVE — xuất bản, ngừng xuất bản, ngừng kinh doanh (docs 01
+ * §5.1, chốt lại 2026-12-04, vòng đời mới; lifecycle.ts).
+ */
+const APPROVER = role(PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.approve);
+/** Sales Staff: chỉ xem. */
+const SALES_STAFF = role(PRODUCT_PERMISSIONS.read);
 const CATALOG_EDITOR = role(PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.update);
 
 const references = {
@@ -45,29 +48,24 @@ function renderCard(status: ProductStatus, can = APPROVER, data: unknown = refer
 }
 
 describe("ProductOpenReferencesCard — chứng từ còn mở luôn hiện ở cột phải", () => {
-  it.each([
-    PRODUCT_STATUS.APPROVED,
-    PRODUCT_STATUS.PUBLISHED,
-    PRODUCT_STATUS.INACTIVE,
-    PRODUCT_STATUS.DISCONTINUED,
-  ])("%s: liệt kê dòng Đơn sản xuất / đơn bán còn mở tham chiếu SKU", async (status) => {
-    renderCard(status);
-    expect(screen.getByRole("heading", { name: new RegExp(L.title) })).toBeInTheDocument();
-    expect(await screen.findByText("PO-1")).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("ORD-9")).toBeInTheDocument();
-    expect(within(table).getByText(/Dòng Đơn sản xuất/)).toBeInTheDocument();
-    expect(within(table).getByText(/Dòng đơn bán/)).toBeInTheDocument();
-  });
-
-  it.each([PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.PENDING_APPROVAL])(
-    "%s (chưa duyệt): không hiện thẻ, không gọi BE",
-    (status) => {
-      const called = renderCard(status);
-      expect(screen.queryByText(L.title)).not.toBeInTheDocument();
-      expect(called()).toBe(false);
+  it.each([PRODUCT_STATUS.PUBLISHED, PRODUCT_STATUS.UNPUBLISHED, PRODUCT_STATUS.DISCONTINUED])(
+    "%s: liệt kê dòng Đơn sản xuất / đơn bán còn mở tham chiếu SKU",
+    async (status) => {
+      renderCard(status);
+      expect(screen.getByRole("heading", { name: new RegExp(L.title) })).toBeInTheDocument();
+      expect(await screen.findByText("PO-1")).toBeInTheDocument();
+      const table = screen.getByRole("table");
+      expect(within(table).getByText("ORD-9")).toBeInTheDocument();
+      expect(within(table).getByText(/Dòng Đơn sản xuất/)).toBeInTheDocument();
+      expect(within(table).getByText(/Dòng đơn bán/)).toBeInTheDocument();
     },
   );
+
+  it("Draft (chưa từng xuất bản): không hiện thẻ, không gọi BE", () => {
+    const called = renderCard(PRODUCT_STATUS.DRAFT);
+    expect(screen.queryByText(L.title)).not.toBeInTheDocument();
+    expect(called()).toBe(false);
+  });
 
   it("không giữ quyền ngừng kinh doanh: không hiện thẻ, không gọi BE (cùng gate hộp thoại)", () => {
     const called = renderCard(PRODUCT_STATUS.PUBLISHED, CATALOG_EDITOR);
@@ -75,14 +73,14 @@ describe("ProductOpenReferencesCard — chứng từ còn mở luôn hiện ở 
     expect(called()).toBe(false);
   });
 
-  it("E-commerce Admin (chỉ product-products:APPROVE): không hiện thẻ, không gọi BE", () => {
-    const called = renderCard(PRODUCT_STATUS.PUBLISHED, ECOMMERCE_ADMIN);
+  it("Sales Staff (chỉ xem): không hiện thẻ, không gọi BE", () => {
+    const called = renderCard(PRODUCT_STATUS.PUBLISHED, SALES_STAFF);
     expect(screen.queryByText(L.title)).not.toBeInTheDocument();
     expect(called()).toBe(false);
   });
 
   it("không còn chứng từ mở: câu trống riêng", async () => {
-    renderCard(PRODUCT_STATUS.APPROVED, APPROVER, { references: [], truncated: false });
+    renderCard(PRODUCT_STATUS.PUBLISHED, APPROVER, { references: [], truncated: false });
     expect(await screen.findByText(L.empty)).toBeInTheDocument();
   });
 
@@ -110,7 +108,7 @@ describe("ProductOpenReferencesCard — chứng từ còn mở luôn hiện ở 
     renderApp(
       <ProductOpenReferencesCard
         productId={PRODUCT}
-        status={PRODUCT_STATUS.APPROVED}
+        status={PRODUCT_STATUS.PUBLISHED}
         can={APPROVER}
       />,
     );

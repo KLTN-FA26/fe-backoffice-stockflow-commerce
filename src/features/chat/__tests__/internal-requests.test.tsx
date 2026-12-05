@@ -34,15 +34,43 @@ const request = {
 };
 
 describe("câu hỏi nội bộ — người được hỏi (D4, 16 BR-16)", () => {
-  it("an accountant (no chat read) lists the questions asked of them", async () => {
-    mockApi("ACCOUNTANT", { get: { "/chat/internal-requests": () => bePage([request]) } });
+  it("an accountant (no chat read) lists the questions asked of them and by them, the 'Tất cả' tab first and selected", async () => {
+    const api = mockApi("ACCOUNTANT", {
+      get: { "/chat/internal-requests": () => bePage([request]) },
+    });
     renderScreen(<InternalRequestsScreen />, "ACCOUNTANT");
     expect(await screen.findByRole("link", { name: /Khách còn đợt 2 quá hạn/ })).toHaveAttribute(
       "href",
       `/admin/chat/requests/${ID}`,
     );
     expect(screen.getByText("KH-0101")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Hỏi tôi" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Tất cả",
+      "Hỏi tôi",
+      "Tôi đã hỏi",
+    ]);
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    const first = api.get.mock.calls.find(([url]) => url === "/chat/internal-requests");
+    expect((first?.[1] as { params: { side: string } }).params.side).toBe("ALL");
+    // Both sides on one list: who asked and who was asked
+    expect(screen.getByRole("columnheader", { name: "Người hỏi" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Người được hỏi" })).toBeInTheDocument();
+  });
+
+  it("the 'Hỏi tôi' and 'Tôi đã hỏi' tabs ask the back end for their own side", async () => {
+    const api = mockApi("ACCOUNTANT", {
+      get: { "/chat/internal-requests": () => bePage([request]) },
+    });
+    renderScreen(<InternalRequestsScreen />, "ACCOUNTANT");
+    await screen.findByText("KH-0101");
+    const sides = () =>
+      api.get.mock.calls
+        .filter(([url]) => url === "/chat/internal-requests")
+        .map(([, config]) => (config as { params: { side: string } }).params.side);
+    await userEvent.click(screen.getByRole("tab", { name: "Hỏi tôi" }));
+    await waitFor(() => expect(sides().at(-1)).toBe("ASSIGNED"));
+    await userEvent.click(screen.getByRole("tab", { name: "Tôi đã hỏi" }));
+    await waitFor(() => expect(sides().at(-1)).toBe("ASKED"));
   });
 
   it("an accountant reads the question only and answers it; no conversation link without read", async () => {

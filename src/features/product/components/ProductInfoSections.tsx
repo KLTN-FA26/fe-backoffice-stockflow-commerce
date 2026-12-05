@@ -14,11 +14,10 @@ import type { Product } from "@/features/product";
 
 const D = UI_LABELS.product.description;
 const F = UI_LABELS.product.edit.fields;
-const N = UI_LABELS.product.names;
 
 /**
- * "Thông tin chung": mã, loại, danh mục, thương hiệu, thuế, trạng thái, người tạo / duyệt. Sửa và lý do
- * tạm ngưng / ngừng kinh doanh nằm ở thẻ trạng thái cột phải (ProductActionCard).
+ * "Thông tin chung": mã, loại, danh mục, thương hiệu, thuế, trạng thái, người tạo, ngày xuất bản. Lý do ngừng
+ * xuất bản / ngừng kinh doanh nằm ở header (`ProductStatusReason`).
  */
 export function ProductGeneralSection({ product }: { product: Product }) {
   return (
@@ -43,11 +42,9 @@ export function ProductGeneralSection({ product }: { product: Product }) {
         <InfoRow label="Ngày tạo">
           <span className="tabular-nums">{formatDate(product.createdAt)}</span>
         </InfoRow>
-        {/* Issue #286: BE trả `approvedByName` cạnh id; chưa có tên thì bỏ dòng, không hiện UUID (BO-UX-6) */}
-        {product.approvedByName && <InfoRow label={N.approvedBy}>{product.approvedByName}</InfoRow>}
-        {product.approvedAt && (
-          <InfoRow label="Ngày duyệt">
-            <span className="tabular-nums">{formatDate(product.approvedAt)}</span>
+        {product.publishedAt && (
+          <InfoRow label="Ngày xuất bản">
+            <span className="tabular-nums">{formatDate(product.publishedAt)}</span>
           </InfoRow>
         )}
       </div>

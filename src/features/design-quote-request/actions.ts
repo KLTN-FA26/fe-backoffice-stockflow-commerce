@@ -10,6 +10,7 @@ import { findConversationAbout } from "@/lib/references/chat-lookup";
 import { toast } from "@/components/shared/Toast";
 
 import { createQuoteFromProjectRequest } from "./api";
+import { quoteBlocker } from "./lifecycle";
 
 import type { ProjectQuoteRequest } from "./types";
 
@@ -37,6 +38,8 @@ export async function startQuoteFromRequest(
   row: ProjectQuoteRequest,
   navigate: Navigate,
 ): Promise<void> {
+  const blocker = quoteBlocker(row);
+  if (blocker) throw new Error(blocker);
   const quote = await createQuoteFromProjectRequest(row.id);
   navigate(
     quote.status === "DRAFT"

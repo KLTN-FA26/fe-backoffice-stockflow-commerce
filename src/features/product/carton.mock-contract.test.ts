@@ -11,7 +11,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetUomConversionMockStore } from "@/lib/api/mock-routes-uom-conversions";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, listBrands, listCategories, transitionProduct } from "./api";
+import { createProduct, discontinueProduct, getProduct, listBrands, listCategories } from "./api";
 import { deleteSkuUnit, listSkuUnits, retireSkuUnit, saveCartonSpec } from "./carton-api";
 import { cartonFormValuesOf, cartonOf } from "./carton-schemas";
 import { listVariants } from "./variant-api";
@@ -67,6 +67,12 @@ const values = (over: Partial<ReturnType<typeof cartonFormValuesOf>> = {}) => ({
   ...over,
 });
 
+/** Ngừng kinh doanh — trạng thái duy nhất không nhận thay đổi (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới). */
+async function discontinue(productId: string) {
+  const { version } = await getProduct(productId);
+  await discontinueProduct({ id: productId, reason: "Hết mẫu", version });
+}
+
 describe("đơn vị tính của SKU (BE /uom-conversions)", () => {
   it("đơn vị cơ sở đứng đầu, factor 1, mang SKU của biến thể", async () => {
     const { productId, variantId, sku } = await draftVariant();
@@ -114,9 +120,9 @@ describe("đơn vị tính của SKU (BE /uom-conversions)", () => {
     expect(duplicate).toMatchObject({ status: 409, code: "UOM_CONVERSION_DUPLICATE" });
   });
 
-  it("sản phẩm chờ duyệt → 409 CONFLICT khi ghi, vẫn đọc được; biến thể lạ → 404", async () => {
+  it("sản phẩm đã ngừng kinh doanh → 409 CONFLICT khi ghi, vẫn đọc được; biến thể lạ → 404", async () => {
     const { productId, variantId } = await draftVariant();
-    await transitionProduct({ id: productId, action: "submit" });
+    await discontinue(productId);
     const locked = await apiError(
       saveCartonSpec({ productId, variantId, carton: null, values: values() }),
     );

@@ -15,7 +15,6 @@ import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { Button } from "@/components/ui/button";
 
 import { allowedInstallmentActions } from "../lifecycle";
 import { installmentRef } from "../selectors";
@@ -80,26 +79,13 @@ function InstallmentListContent() {
         flagRow={(row) => row.overdue}
         noun="đợt thanh toán"
         errorCopy={INSTALLMENT_COPY}
-        hasFilters={s.hasFilters && !s.defaultQueue}
+        hasFilters={s.hasFilters}
         onClearFilters={s.clearFilters}
-        empty={
-          s.defaultQueue
-            ? {
-                icon: <CalendarClock className="size-8" />,
-                title: L.emptyQueueTitle,
-                description: L.emptyQueueDescription,
-                action: (
-                  <Button type="button" variant="outline" size="sm" onClick={s.clearFilters}>
-                    {L.showAll}
-                  </Button>
-                ),
-              }
-            : {
-                icon: <CalendarClock className="size-8" />,
-                title: L.emptyTitle,
-                description: L.emptyDescription,
-              }
-        }
+        empty={{
+          icon: <CalendarClock className="size-8" />,
+          title: L.emptyTitle,
+          description: L.emptyDescription,
+        }}
         pageSize={s.pageSize}
         onPageChange={s.goToPage}
         onPageSizeChange={s.changePageSize}

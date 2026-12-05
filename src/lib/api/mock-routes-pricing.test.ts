@@ -25,6 +25,8 @@ import {
   updatePlateFee,
 } from "@/features/pricing-settings/api";
 import { checkLinePrices } from "@/features/quote/line-price-check-api";
+import { createWarehouse } from "@/features/warehouse-map/api";
+import { setWarehouseOrigin } from "@/features/warehouse-map/warehouse-origin";
 
 import { api } from "./client";
 import { ApiError } from "./error";
@@ -32,6 +34,7 @@ import { activateMockAdapter } from "./mock-adapter";
 import { deleteCustomerPrice, resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { pricingMock, resetPricingMock } from "./mock-pricing-store";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
+import { resetWarehouseMockStore } from "./mock-warehouse-store";
 import {
   deleteStandardPrice,
   DEMO_CUP_VARIANT,
@@ -175,7 +178,15 @@ describe("mock pricing contracts", () => {
     };
     const saved = await saveOrigin({ warehouseId: origin.warehouseId, body: point });
     expect(saved.version).toBe(0);
-    await refusal(saveOrigin({ warehouseId: origin.warehouseId, body: point }), "OPTIMISTIC_LOCK");
+    // Goong contract 04/12: the point is set once — any later PUT is 409, even with the current version.
+    await refusal(
+      saveOrigin({ warehouseId: origin.warehouseId, body: point }),
+      "FREIGHT_ORIGIN_LOCKED",
+    );
+    await refusal(
+      saveOrigin({ warehouseId: origin.warehouseId, body: { ...point, version: 0 } }),
+      "FREIGHT_ORIGIN_LOCKED",
+    );
     expect((await estimateDistance(body)).distanceStatus).toBe("NO_DESTINATION");
     const destination = { ...body, latitude: 10.9, longitude: 106.8, geoSource: "GOONG" as const };
     expect((await estimateDistance(destination)).distanceStatus).toBe("UNAVAILABLE");
@@ -192,7 +203,7 @@ describe("mock pricing contracts", () => {
       fee: 200000,
     });
   });
-  it("origin changes log (pricing round 2 item 9): each PUT logged, newest first, before → after", async () => {
+  it("origin changes log: the first set is logged; a second set is locked and not logged", async () => {
     expect(await getOriginChanges()).toEqual([]);
     const origin = (await getOrigins())[0];
     if (!origin) throw new Error("no warehouse");
@@ -206,23 +217,76 @@ describe("mock pricing contracts", () => {
       warehouseId: origin.warehouseId,
       body: { ...point, version: null },
     });
-    await saveOrigin({
-      warehouseId: origin.warehouseId,
-      body: { ...point, address: "Điểm B", latitude: 10.9, version: first.version },
-    });
+    await refusal(
+      saveOrigin({
+        warehouseId: origin.warehouseId,
+        body: { ...point, address: "Điểm B", latitude: 10.9, version: first.version },
+      }),
+      "FREIGHT_ORIGIN_LOCKED",
+    );
     const changes = await getOriginChanges();
-    expect(changes).toHaveLength(2);
+    expect(changes).toHaveLength(1);
     expect(changes[0]).toMatchObject({
       warehouseId: origin.warehouseId,
-      addressBefore: "Điểm A",
-      latitudeBefore: 10.8,
-      addressAfter: "Điểm B",
-      latitudeAfter: 10.9,
-    });
-    expect(changes[1]).toMatchObject({
       addressBefore: null,
       latitudeBefore: null,
       addressAfter: "Điểm A",
+    });
+  });
+  it("Goong contract 04/12: a dragged pin (geoSource PIN) is accepted", async () => {
+    const origin = (await getOrigins())[0];
+    if (!origin) throw new Error("no warehouse");
+    const saved = await saveOrigin({
+      warehouseId: origin.warehouseId,
+      body: {
+        version: null,
+        address: "Ghim",
+        latitude: 10.81,
+        longitude: 106.72,
+        geoSource: "PIN",
+      },
+    });
+    expect(saved).toMatchObject({ geoSource: "PIN", latitude: 10.81, version: 0 });
+    const other = (await getOrigins())[1];
+    if (!other) throw new Error("no second warehouse");
+    // No origin yet + a non-null version → OPTIMISTIC_LOCK (BE contract).
+    await refusal(
+      saveOrigin({
+        warehouseId: other.warehouseId,
+        body: { version: 2, address: "Ghim", latitude: 10.8, longitude: 106.7, geoSource: "PIN" },
+      }),
+      "OPTIMISTIC_LOCK",
+    );
+    const estimate = await estimateDistance({
+      warehouseId: origin.warehouseId,
+      latitude: 10.9,
+      longitude: 106.8,
+      geoSource: "PIN",
+      bandCode: null,
+      batches: [{ volumeM3: 1, cartons: null }],
+    });
+    expect(estimate.distanceStatus).toBe("UNAVAILABLE");
+  });
+  it("Goong contract 04/12: a new warehouse gets its point right after it is created", async () => {
+    resetWarehouseMockStore();
+    const warehouse = await createWarehouse({
+      prefix: "GM1",
+      name: "Kho Goong",
+      address: "1 Đường A, Phường B, Tỉnh C",
+      returnAddress: null,
+      mapUnit: "M",
+      mapWidth: 10,
+      mapHeight: 10,
+    });
+    expect((await getOrigins()).find((r) => r.warehouseId === warehouse.id)?.latitude).toBeNull();
+    await setWarehouseOrigin({
+      warehouseId: warehouse.id,
+      body: { version: null, address: "Ghim", latitude: 10.8, longitude: 106.7, geoSource: "PIN" },
+    });
+    expect((await getOrigins()).find((r) => r.warehouseId === warehouse.id)).toMatchObject({
+      warehouseCode: "GM1",
+      latitude: 10.8,
+      geoSource: "PIN",
     });
   });
   it("manual band, per-batch minimum, rounding, cartons and extra km", async () => {

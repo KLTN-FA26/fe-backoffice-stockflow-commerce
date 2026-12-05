@@ -5,11 +5,10 @@ import { Controller } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
-import { fieldA11y, FORM_INPUT_CLASS } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { CartonPriceCell } from "./CartonPriceCell";
+import { LineCartonsCell, LineMissing } from "./LineCartonsCell";
 import { LinePriceReference } from "./LinePriceReference";
 import { QuoteLineUnits } from "./QuoteLineUnits";
 import { QuoteSkuField } from "./QuoteSkuField";
@@ -54,7 +53,7 @@ export function QuoteLineRow({
   onRemove,
   lead,
 }: QuoteLineRowProps) {
-  const { register, formState, control } = form;
+  const { formState, control } = form;
   const errors = formState.errors.lines?.[index];
   const { line, sku, takenElsewhere, units, amount } = useQuoteLineState(
     form,
@@ -65,7 +64,9 @@ export function QuoteLineRow({
   );
   const price = useLinePriceSuggestion(customerId, sku, skus);
   const prefix = `line-${index}`;
-  const cartonsError = errors?.cartons?.message;
+  // Kế hoạch 2 bước 5: dòng đã chọn SKU mà còn trống số thùng / giá → nhắc ngắn ngay dưới ô.
+  const chosen = !!sku;
+  const noPrice = chosen && String(line?.cartonPrice ?? "").trim() === "" && !errors?.cartonPrice;
 
   return (
     <tr>
@@ -97,26 +98,20 @@ export function QuoteLineRow({
         />
       </td>
       <td className={`${LINE_CELL} w-28`}>
-        <Input
-          {...register(`lines.${index}.cartons`)}
-          {...fieldA11y(`${prefix}-cartons`, cartonsError)}
-          aria-label={L.cartonsOfLine(index + 1)}
-          inputMode="numeric"
-          className={`${FORM_INPUT_CLASS} text-right ${NUM}`}
+        <LineCartonsCell
+          form={form}
+          index={index}
+          missing={chosen && String(line?.cartons ?? "").trim() === ""}
         />
-        {cartonsError && (
-          <p id={`${prefix}-cartons-error`} className="text-danger mt-1 text-xs" role="alert">
-            {cartonsError}
-          </p>
-        )}
       </td>
       <td className={`${LINE_CELL} text-ink-primary pt-4 text-right ${NUM}`}>
         <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
       </td>
       <td className={`${LINE_CELL} w-56`}>
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} price={price} />
+        {noPrice && <LineMissing text={QUOTE_FORM_LABELS.missing.price} />}
       </td>
-      <td className={`${LINE_CELL} pt-4`}>
+      <td className={`${LINE_CELL} w-40 pt-4`}>
         <LinePriceReference
           customerId={customerId}
           sku={sku}

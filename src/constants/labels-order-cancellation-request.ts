@@ -27,7 +27,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     "Yêu cầu huỷ của khách cho đơn đã chốt hợp đồng. Duyệt thì đơn bị huỷ ngay (kèm phí nếu có), từ chối thì phải ghi lý do.",
   backToOrders: "Đơn hàng",
   empty: {
-    title: "Không có yêu cầu huỷ nào đang chờ",
+    title: "Chưa có yêu cầu huỷ nào",
     description: "Khi khách gửi yêu cầu huỷ đơn, yêu cầu sẽ hiện ở đây để Sale quyết định.",
   },
   columns: {
@@ -65,7 +65,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     /** Lọc theo một khách (BE `customerId`, HOP-DONG-API-1 §C-Q Q-5). */
     customerFilter: "Khách hàng",
     customerPicked: "Đang lọc một khách",
-    /** Hàng đợi mặc định chỉ lấy yêu cầu đang chờ — chọn trạng thái khác để xem yêu cầu đã xử lý. */
+    /** Mặc định là Tất cả; chọn một trạng thái (vd. Đang chờ) để thu hẹp. */
     noMatchStatus: "Không có yêu cầu nào ở trạng thái đã chọn.",
     pageCaption: (shown: number, onPage: number) =>
       `${shown} / ${onPage} yêu cầu trên trang đang xem khớp bộ lọc`,

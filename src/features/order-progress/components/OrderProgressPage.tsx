@@ -39,7 +39,7 @@ function OrderProgressContent() {
   const can = usePermissionChecker();
   // UI-only — Backend phải re-check (`GET /production-progress` @RequiresPermission production-schedule:READ, back office)
   const canRead = can(PRODUCTION_SCHEDULE_PERMISSIONS.read);
-  // §E6: "Khách tôi phụ trách" mặc định bật cho hồ sơ công việc `sales` (chọn theo quyền đặc trưng, không theo vai trò)
+  // WF03: trang mở ra thấy tất cả — "Khách tôi phụ trách" mặc định TẮT cả với hồ sơ `sales` (`defaultForSales: false`)
   const filters = useOrderProgressFilters();
   const query = useProductionProgress(filters.params, canRead && filters.ready);
   // Ngăn "Xem mẫu in" theo đợt; dữ liệu là dòng của trang đang xem (BE gửi kèm `latestSampleRound`)

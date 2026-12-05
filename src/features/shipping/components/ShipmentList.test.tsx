@@ -45,13 +45,13 @@ function renderList(actor: TestActor, search = "", rows: ShipmentRow[] = ROWS) {
 }
 
 describe("ShipmentList — lô giao chờ xuất", () => {
-  it("mặc định lọc lô chờ xuất của mọi kho; lọc theo kho / mã gửi đúng tham số BE (không còn carrierId)", async () => {
+  it("mở ở Tất cả (không gửi status); lọc theo kho / mã gửi đúng tham số BE (không còn carrierId)", async () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?warehouse=wh-hcm&carrier=car-ghn&q=SO-1");
     await screen.findByText("SO-1-S1");
     await waitFor(() => {
       const params = get.mock.calls.find(([url]) => url === "/fulfillment/shipments")?.[1]?.params;
+      expect(params).not.toHaveProperty("status", expect.anything());
       expect(params).toMatchObject({
-        status: "READY_TO_DISPATCH",
         warehouseId: "wh-hcm",
         search: "SO-1",
         page: 0,
@@ -132,9 +132,9 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     expect(await screen.findByRole("button", { name: "Xoá Kho" })).toBeInTheDocument();
   });
 
-  it("mục 22: trạng thái mặc định (chờ xuất) hiện thành chip; bỏ chip → status=ALL, không gửi status", async () => {
+  it("mục 22: chọn Sẵn sàng xuất hiện thành chip lọc (gửi status); bỏ chip → về Tất cả, không gửi status", async () => {
     const user = userEvent.setup();
-    const { get } = renderList(ACTORS.warehouseStaff);
+    const { get } = renderList(ACTORS.warehouseStaff, "?status=READY_TO_DISPATCH");
     await screen.findByText("SO-1-S1");
     expect(screen.getByRole("button", { name: "Xoá Trạng thái" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
@@ -220,5 +220,13 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     const { get } = renderList(ACTORS.noAccess);
     expect(await screen.findByText(L.forbiddenDescription)).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === "/fulfillment/shipments")).toBe(false);
+  });
+
+  it("WF04: ?highlight=<id> (nút của toast bàn giao) làm nổi đúng lô trong danh sách", async () => {
+    renderList(ACTORS.warehouseStaff, "?highlight=s2");
+    const flagged = (await screen.findByText("SO-2-S1")).closest("tr") as HTMLElement;
+    await waitFor(() => expect(flagged).toHaveAttribute("data-row-highlight", "on"));
+    const other = screen.getByText("SO-1-S1").closest("tr") as HTMLElement;
+    expect(other).not.toHaveAttribute("data-row-highlight");
   });
 });

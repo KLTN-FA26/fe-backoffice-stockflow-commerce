@@ -79,7 +79,6 @@ export function SurchargeEditor({
           </Button>
         )}
       </div>
-      <p className="text-ink-tertiary text-xs">{B.surcharge.hint}</p>
       <div className="@container overflow-x-auto">
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{B.surcharge.title}</caption>

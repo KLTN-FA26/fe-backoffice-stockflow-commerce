@@ -4,13 +4,16 @@
  */
 import { ApiError } from "@/lib/api/error";
 
+/**
+ * `publish` là xuất bản ẢNH (giữ tên cũ cho thư viện ảnh); xuất bản / ngừng xuất bản QUY CÁCH là
+ * `publish-variant` / `unpublish` (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới).
+ */
 export type VariantErrorContext =
-  "activate" | "block" | "obsolete" | "save" | "upload" | "publish" | "media" | "load";
+  "publish-variant" | "unpublish" | "obsolete" | "save" | "upload" | "publish" | "media" | "load";
 
 const TRANSITION_MESSAGE: Partial<Record<VariantErrorContext, string>> = {
-  activate:
-    "Chỉ kích hoạt được biến thể khi sản phẩm đã được duyệt và biến thể đang ở Nháp hoặc Tạm chặn.",
-  block: "Chỉ tạm chặn được biến thể đang dùng.",
+  "publish-variant": "Chỉ xuất bản được quy cách đang ở Nháp hoặc Ngừng xuất bản.",
+  unpublish: "Chỉ ngừng xuất bản được quy cách đang xuất bản.",
   obsolete:
     "Không ngừng dùng được biến thể này. Biến thể mặc định không ngừng riêng — hãy ngừng kinh doanh sản phẩm.",
   save: "Mã SKU chỉ đổi được khi biến thể còn Nháp.",
@@ -27,17 +30,20 @@ const CODE_MESSAGE: Record<string, string> = {
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   MEDIA_NOT_FOUND: "Không tìm thấy ảnh — có thể đã bị xoá. Dữ liệu đã được tải lại.",
   OPTIMISTIC_LOCK: "Thông tin vừa được người khác sửa. Dữ liệu đã được tải lại, hãy nhập lại.",
-  PRODUCT_NOT_APPROVED: "Sản phẩm phải được duyệt trước khi xuất bản ảnh.",
-  SELF_APPROVAL_NOT_ALLOWED:
-    "Ảnh phải do một người khác với người tải lên xuất bản (duyệt bốn mắt).",
+  // BE `ProductVariantService.publishVariant` (docs 01 §5.1, chốt lại 2026-12-04): sản phẩm lên sàn trước
+  PRODUCT_NOT_PUBLISHED:
+    "Sản phẩm chưa xuất bản — hãy xuất bản sản phẩm trước rồi mới xuất bản quy cách.",
+  // Quy cách cần ≥ 1 ảnh riêng đã xuất bản (13 BR-19)
+  PRODUCT_GALLERY_REQUIRED:
+    "Quy cách chưa có ảnh riêng nào được xuất bản. Hãy tải lên và xuất bản ít nhất một ảnh của quy cách này.",
   PAYLOAD_TOO_LARGE: "Ảnh quá lớn (tối đa 25 megapixel và giới hạn dung lượng của hệ thống).",
   UNSUPPORTED_MEDIA_TYPE: "Định dạng ảnh không được hỗ trợ.",
   STORAGE_ERROR: "Kho ảnh tạm thời không phản hồi. Vui lòng thử lại sau.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
   VALIDATION_FAILED: "Dữ liệu chưa hợp lệ.",
-  // BE `ProductVariantService.requireChangeable`: sản phẩm chờ duyệt / ngừng kinh doanh
+  // BE `ProductVariantService.requireChangeable`: sản phẩm đã ngừng kinh doanh
   INVALID_PRODUCT_STATUS_TRANSITION:
-    "Sản phẩm đang chờ duyệt hoặc đã ngừng kinh doanh nên không sửa được biến thể. Dữ liệu đã được tải lại.",
+    "Sản phẩm đã ngừng kinh doanh nên không sửa được quy cách. Dữ liệu đã được tải lại.",
   // BE `ProductMediaService`: cùng khoá idempotency nhưng nội dung khác
   IDEMPOTENCY_KEY_REUSED: "Yêu cầu tải ảnh bị trùng — hãy tải lại trang rồi thử lại.",
 };

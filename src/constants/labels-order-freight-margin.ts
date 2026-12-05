@@ -11,26 +11,21 @@ export const ORDER_FREIGHT_MARGIN_PATH = "/freight-margin";
 
 export const ORDER_FREIGHT_MARGIN_LABELS = {
   title: "Lãi / lỗ vận chuyển",
-  internal: "Nội bộ — khách không thấy",
+  internal: "Nội bộ",
   source: (revision: number | null) =>
-    revision === null
-      ? "So với ngân sách xe lúc gửi báo giá"
-      : `So với ngân sách xe lúc gửi báo giá (bản ${revision})`,
+    revision === null ? "Theo báo giá" : `Theo báo giá bản ${revision}`,
   charged: "Phí vận chuyển thu khách",
-  vehicleCost: "Chi phí xe ước tính lúc gửi báo giá",
+  vehicleCost: "Chi phí xe ước tính",
   chargedLessCost: "Thu − chi phí xe ước tính",
   vehicleBudget: (contingency: string | null) =>
-    contingency === null
-      ? "Ngân sách xe (ước tính + dự phòng)"
-      : `Ngân sách xe (ước tính + dự phòng ${contingency})`,
-  distanceFee: "Phí theo khoảng cách (gợi ý lúc gửi)",
+    contingency === null ? "Ngân sách xe" : `Ngân sách xe (+${contingency})`,
+  distanceFee: "Phí theo khoảng cách",
   /** BE `margin` = thu khách − ngân sách xe: chênh lệch so với ngân sách, không phải lãi thực. */
-  margin: "Chênh lệch so với ngân sách xe",
-  actualCostMissing:
-    "Chưa có chi phí xe thực đã đặt khi xuất kho — các số trên so với giá xe ước tính lúc gửi báo giá.",
+  margin: "Chênh lệch ngân sách",
+  actualCostMissing: "Chưa có chi phí xe thực",
   marginOf: (money: string, percent: string | null) =>
     percent === null ? money : `${money} (${percent})`,
-  noBudget: "Báo giá gửi khách khi chưa có ngân sách xe — không tính được chênh lệch.",
+  noBudget: "Chưa có ngân sách xe",
   notPriced: (reason: string) => `Ngân sách xe chưa ra giá: ${reason}.`,
   notPricedReasons: QUOTE_SHIPPING_BUDGET_LABELS.notPriced.reason,
   columns: {
@@ -43,6 +38,6 @@ export const ORDER_FREIGHT_MARGIN_LABELS = {
   },
   batch: (no: number) => `Đợt ${no}`,
   loadFailed: "Không tải được lãi / lỗ vận chuyển.",
-  notFound: "Đơn chưa có số liệu vận chuyển để so (không có báo giá đã gửi).",
-  otherSales: "Khách này do Sale khác phụ trách — không xem được lãi / lỗ vận chuyển.",
+  notFound: "Chưa có số liệu",
+  otherSales: "Khách của Sale khác",
 } as const;

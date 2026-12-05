@@ -51,20 +51,21 @@ function renderInbox(role: TestRole, search = "", supervisor = false) {
   const api = mockApi(
     role,
     { get: { [INBOX]: () => bePage([conversation]) } },
-    supervisor ? { extra: [CHAT_PERMISSIONS.superviseRead] } : {},
+    // The BE grants chat-supervision "all" (V20261124000300): READ shows "Tất cả", UPDATE assigns from "Chưa nhận"
+    supervisor ? { extra: [CHAT_PERMISSIONS.superviseRead, CHAT_PERMISSIONS.supervise] } : {},
   );
   renderScreen(<ChatInbox />, role, search);
   return api;
 }
 
 describe("Hộp thư — phạm vi theo quyền (§E3)", () => {
-  it("Sale: không có 'Tất cả', mặc định 'Của tôi' ngay từ lần gọi đầu; 'Chưa phân công' gọi là 'Hàng chờ'", async () => {
+  it("Sale: không có 'Tất cả', mặc định 'Của tôi' ngay từ lần gọi đầu; hàng chờ gọi là 'Chưa nhận'", async () => {
     const api = renderInbox("SALES_STAFF");
     await screen.findByText("Báo giá ly logo xanh");
     const group = screen.getByRole("group", { name: "Phạm vi hộp thư" });
     expect(within(group).queryByRole("button", { name: "Tất cả" })).toBeNull();
-    expect(within(group).getByRole("button", { name: "Hàng chờ" })).toBeInTheDocument();
-    expect(within(group).queryByRole("button", { name: "Chưa phân công" })).toBeNull();
+    expect(within(group).getByRole("button", { name: "Chưa nhận" })).toBeInTheDocument();
+    expect(within(group).queryByRole("button", { name: "Hàng chờ" })).toBeNull();
     const calls = inboxCalls(api);
     expect(calls.length).toBeGreaterThan(0);
     for (const call of calls) expect(call.mine).toBe("true");
@@ -88,9 +89,26 @@ describe("Hộp thư — phạm vi theo quyền (§E3)", () => {
     expect(inboxCalls(api)[0]?.mine).toBe("true");
   });
 
-  it("người giám sát: 'Tất cả' là mặc định (không cờ phạm vi)", async () => {
+  it("không nhận / phân công được (không chat-conversations:UPDATE, không chat-supervision:UPDATE): không có 'Chưa nhận'; link ?unassigned=true vẫn mở, thành chip", async () => {
+    const api = renderInbox("SALES_MANAGER", "?unassigned=true");
+    await screen.findByText("Báo giá ly logo xanh");
+    const group = screen.getByRole("group", { name: "Phạm vi hộp thư" });
+    expect(within(group).queryByRole("button", { name: "Chưa nhận" })).toBeNull();
+    expect(inboxCalls(api)[0]?.unassigned).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Bỏ lọc xem" }));
+    await waitFor(() => expect(inboxCalls(api).at(-1)?.unassigned).toBeUndefined());
+    expect(inboxCalls(api).at(-1)?.mine).toBe("true");
+  });
+
+  it("người giám sát: đúng 3 tab (Của tôi · Chưa nhận · Tất cả), 'Tất cả' là mặc định (không cờ phạm vi)", async () => {
     const api = renderInbox("SALES_MANAGER", "", true);
     await screen.findByText("Báo giá ly logo xanh");
+    const group = screen.getByRole("group", { name: "Phạm vi hộp thư" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent?.replace(/\d+/g, "").trim()),
+    ).toEqual(["Của tôi", "Chưa nhận", "Tất cả"]);
     expect(screen.getByRole("button", { name: "Tất cả" })).toHaveAttribute("aria-pressed", "true");
     const first = inboxCalls(api)[0];
     expect(first?.mine).toBeUndefined();
@@ -105,13 +123,12 @@ describe("Hộp thư — phạm vi theo quyền (§E3)", () => {
 });
 
 describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Việc của bạn')", () => {
-  it("?scope=mine&unread=1 → mine=true&unread=true; ô 'Chỉ tin chưa đọc' trong Bộ lọc bật, bỏ tick thì bỏ", async () => {
+  it("?scope=mine&unread=1 → mine=true&unread=true; nút lọc nhanh 'Chưa đọc' bật, bấm lại thì bỏ", async () => {
     const api = renderInbox("SALES_STAFF", "?scope=mine&unread=1");
     await screen.findByText("Báo giá ly logo xanh");
     expect(inboxCalls(api)[0]).toMatchObject({ mine: "true", unread: "true", page: "0" });
-    await userEvent.click(screen.getByRole("button", { name: /Bộ lọc/ }));
-    const unread = await screen.findByRole("checkbox", { name: "Chỉ tin chưa đọc" });
-    expect(unread).toBeChecked();
+    const unread = screen.getByRole("button", { name: "Chưa đọc" });
+    expect(unread).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(unread);
     await waitFor(() => expect(inboxCalls(api).at(-1)?.unread).toBeUndefined());
   });
@@ -121,18 +138,20 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
     ["SALES_STAFF", false],
     ["SALES_MANAGER", true],
   ] as const)(
-    "%s mở ?awaitingReply=1 → gửi đúng awaitingReply=true, không cờ phạm vi; chip bỏ được",
+    "%s mở ?awaitingReply=1 → gửi đúng awaitingReply=true, không cờ phạm vi; 'Chờ tôi trả lời' bật, bấm lại thì bỏ",
     async (role, supervisor) => {
       const api = renderInbox(role, "?awaitingReply=1", supervisor);
       await screen.findByText("Báo giá ly logo xanh");
       const first = inboxCalls(api)[0];
-      expect(first).toEqual({ awaitingReply: "true", page: "0", size: "20" });
-      expect(screen.getByText("Khách đang chờ trả lời")).toBeInTheDocument();
-      for (const button of screen.queryAllByRole("button", { pressed: true }))
-        expect(button).not.toHaveAccessibleName(/Của tôi|Hàng chờ|Quá hạn|Chưa đọc/);
-      await userEvent.click(screen.getByRole("button", { name: "Bỏ lọc việc" }));
+      expect(first).toEqual({ awaitingReply: "true", page: "0", size: "50", sort: "UPDATED" });
+      const quick = screen.getByRole("group", { name: "Lọc nhanh" });
+      const awaiting = within(quick).getByRole("button", { name: "Chờ tôi trả lời" });
+      expect(awaiting).toHaveAttribute("aria-pressed", "true");
+      for (const button of within(quick).queryAllByRole("button", { pressed: true }))
+        expect(button).not.toHaveAccessibleName(/Quá hạn|Chưa đọc/);
+      await userEvent.click(awaiting);
       await waitFor(() => expect(inboxCalls(api).at(-1)?.awaitingReply).toBeUndefined());
-      expect(screen.queryByText("Khách đang chờ trả lời")).not.toBeInTheDocument();
+      expect(awaiting).toHaveAttribute("aria-pressed", "false");
     },
   );
 
@@ -146,7 +165,7 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
   });
 
   it.each([
-    ["?unassigned=true", "unassigned", "Hàng chờ"],
+    ["?unassigned=true", "unassigned", "Chưa nhận"],
     ["?overdue=true", "overdue", "Quá hạn"],
   ])("người giám sát mở %s → gửi %s=true, nút '%s' bật", async (search, flag, label) => {
     const api = renderInbox("SALES_MANAGER", search, true);

@@ -59,24 +59,24 @@ export function ContractCreditPosition({
   return (
     <section aria-label={L.title} className={`${frame} space-y-1.5`}>
       <h3 className="text-ink-secondary text-xs font-medium">{L.title}</h3>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-        <div className="min-w-0">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        <div className="grid min-w-0 justify-items-end text-right">
           <dt className="text-ink-tertiary text-xs">{L.limit}</dt>
-          <dd className="font-mono tabular-nums">
+          <dd className="m-0 tabular-nums">
             {p.creditLimit === null ? L.noCredit : money(p.creditLimit)}
           </dd>
         </div>
-        <div className="min-w-0">
+        <div className="grid min-w-0 justify-items-end text-right">
           <dt className="text-ink-tertiary text-xs">{L.exposure}</dt>
-          <dd className="font-mono tabular-nums">{money(p.exposure)}</dd>
+          <dd className="m-0 tabular-nums">{money(p.exposure)}</dd>
         </div>
-        <div className="min-w-0">
+        <div className="grid min-w-0 justify-items-end text-right">
           <dt className="text-ink-tertiary text-xs">{L.deferred}</dt>
-          <dd className="font-mono tabular-nums">{formatMoney(deferred, currency)}</dd>
+          <dd className="m-0 tabular-nums">{formatMoney(deferred, currency)}</dd>
         </div>
-        <div className="min-w-0">
+        <div className="grid min-w-0 justify-items-end text-right">
           <dt className="text-ink-tertiary text-xs">{L.remaining}</dt>
-          <dd className={`font-mono tabular-nums ${over ? "text-danger font-medium" : ""}`}>
+          <dd className={`m-0 tabular-nums ${over ? "text-danger font-medium" : ""}`}>
             {remaining === null ? "—" : money(remaining)}
           </dd>
         </div>

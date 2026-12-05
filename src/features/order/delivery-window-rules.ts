@@ -4,6 +4,7 @@
  */
 
 import { WINDOW_EVIDENCE_FILE, WINDOW_CHANGE_LABELS } from "@/constants";
+import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 
 import { WINDOW_MOVABLE_STATES } from "./delivery-batch-lifecycle";
 
@@ -41,16 +42,15 @@ export function windowOrderViolation(
   return null;
 }
 
-/** "01/12/2026 – 05/12/2026" (ngày ISO `YYYY-MM-DD` → dd/MM/yyyy, không qua `Date` nên không lệch múi giờ). */
+/**
+ * "01/12/2026 – 05/12/2026", hoặc "Chậm nhất 09/12/2026" khi hai ngày trùng (giao chậm nhất ngày X, kế hoạch 2 §B). Ngày
+ * ISO đọc thẳng từ chuỗi, không qua `Date`, nên không lệch múi giờ.
+ */
 export function formatWindowRange(
   start: string | null | undefined,
   end: string | null | undefined,
 ): string {
-  const day = (iso: string | null | undefined) => {
-    const match = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
-    return match ? `${match[3]}/${match[2]}/${match[1]}` : "…";
-  };
-  return `${day(start)} – ${day(end)}`;
+  return formatDeliveryWindow(start, end);
 }
 
 /** Cửa sổ hiệu lực khác cửa sổ hợp đồng = đợt đã được dời. */

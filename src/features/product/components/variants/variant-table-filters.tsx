@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { UI_LABELS } from "@/constants";
+import { PRODUCT_LIFECYCLE_LABELS, UI_LABELS, VARIANT_STATUS } from "@/constants";
 import { statusLabelVi } from "@/lib/status-map";
 import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
@@ -22,12 +22,13 @@ export function variantOptionText(row: Variant): string {
 }
 
 /**
- * Cột "Trên sàn" (kltn-docs 13 BR-19): quy cách đã được đánh dấu lên sàn hay chưa — lên sàn thật khi sản phẩm cũng đã
- * xuất bản. SKU riêng của khách không lên sàn.
+ * Cột "Lý do ngừng": quy cách UNPUBLISHED ngừng do sản phẩm (tự về khi sản phẩm xuất bản lại) hay tự thân (docs 01
+ * §4.9, §5.1 chốt lại 2026-12-04). Trạng thái khác thì trống.
  */
-export function shelfText(row: Variant): string {
-  if (isCustomerOwnedSku(row)) return "Không lên sàn";
-  return row.publishedAt ? "Đã đánh dấu" : "Chưa đánh dấu";
+export function unpublishedCauseText(row: Variant): string {
+  return row.status === VARIANT_STATUS.UNPUBLISHED && row.unpublishedCause
+    ? PRODUCT_LIFECYCLE_LABELS.variant.cause[row.unpublishedCause]
+    : "—";
 }
 
 /**
@@ -43,7 +44,7 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
   const [name, setName] = useQueryState("vName", parseAsString.withDefault(""));
   const [option, setOption] = useQueryState("vOpt", parseAsString);
   const [status, setStatus] = useQueryState("vStatus", parseAsString);
-  const [shelf, setShelf] = useQueryState("vShelf", parseAsString);
+  const [cause, setCause] = useQueryState("vCause", parseAsString);
 
   const rows = useMemo(
     () =>
@@ -53,9 +54,9 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
           textIncludes(row.name, name) &&
           (!option || variantOptionText(row) === option) &&
           (!status || row.status === status) &&
-          (!shelf || shelfText(row) === shelf),
+          (!cause || unpublishedCauseText(row) === cause),
       ),
-    [variants, sku, name, option, status, shelf],
+    [variants, sku, name, option, status, cause],
   );
 
   const filters = {
@@ -97,17 +98,19 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
         emptyLabel="Không có trạng thái"
       />
     ),
-    shelf: (
+    cause: (
       <HeaderOptionFilter
-        label="trên sàn"
-        value={shelf}
-        options={uniqueOptions(variants.map((r) => [shelfText(r), shelfText(r)]))}
-        onChange={(v) => void setShelf(v)}
+        label="lý do ngừng"
+        value={cause}
+        options={uniqueOptions(
+          variants.map((r) => [unpublishedCauseText(r), unpublishedCauseText(r)]),
+        )}
+        onChange={(v) => void setCause(v)}
         searchPlaceholder="Tìm…"
         emptyLabel="Không có lựa chọn"
       />
     ),
   };
 
-  return { rows, filters, filtering: Boolean(sku || name || option || status || shelf) };
+  return { rows, filters, filtering: Boolean(sku || name || option || status || cause) };
 }

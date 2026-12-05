@@ -20,6 +20,7 @@ import {
   sendSalesContract,
   signSalesContract,
 } from "@/features/order/sales-contract-api";
+import { getContractSendReadiness } from "@/features/order/sales-contract-readiness";
 import { salesContractDtoSchema } from "@/features/order/sales-contract-schemas";
 import { getOrderInstallments } from "@/features/payment/api";
 import { api } from "@/lib/api/client";
@@ -33,7 +34,8 @@ import {
   findWf02Order,
   resetWf02OrderMockStore,
 } from "./mock-contract-orders";
-import { resetContractMockStore } from "./mock-contract-store";
+import { contractEsignState } from "./mock-contract-esign";
+import { liveContractOf, resetContractMockStore } from "./mock-contract-store";
 import { plan } from "./mock-contract-terms";
 import { mockInstallments, resetPaymentMockStore } from "./mock-payment-store";
 import { vnDay } from "./mock-quote-seed";
@@ -380,5 +382,83 @@ describe("huỷ và lập lại", () => {
     expect((await getContractLink(DEMO, "document")).url).toContain("HD-20261120-900001-1");
     const unsigned = await errorOf(getContractLink(DEMO, "signed-file"));
     expect([unsigned.status, unsigned.code]).toEqual([409, "SALES_CONTRACT_STATUS_INVALID"]);
+  });
+});
+
+describe("GET /orders/{id}/contract/send-readiness — mã của BE SendBlocker (PR #622)", () => {
+  const raw = async (orderId: string) =>
+    (
+      await api.get<{ ready: boolean; reasons: Record<string, unknown>[] }>(
+        `/orders/${orderId}/contract/send-readiness`,
+      )
+    ).data;
+
+  it("cửa sổ thiếu / đã qua → WINDOW_MISSING / WINDOW_PAST, field …windowStart, params.batch đếm từ 1", async () => {
+    const contract = liveContractOf(TSM);
+    if (!contract) throw new Error("no TSM contract");
+    const [first, second] = contract.schedule;
+    if (!first || !second) throw new Error("two batches expected");
+    Object.assign(first, { windowStart: null, windowEnd: null });
+    Object.assign(second, { windowStart: "2026-11-01", windowEnd: "2026-11-01" });
+    const data = await raw(TSM);
+    expect(data.ready).toBe(false);
+    const windows = data.reasons.filter((r) => String(r.code).startsWith("WINDOW_"));
+    expect(windows.map(({ code, field, params }) => ({ code, field, params }))).toEqual([
+      { code: "WINDOW_MISSING", field: "deliverySchedule[0].windowStart", params: { batch: 1 } },
+      { code: "WINDOW_PAST", field: "deliverySchedule[1].windowStart", params: { batch: 2 } },
+    ]);
+    // Không có mã nào BE không trả.
+    for (const reason of data.reasons)
+      expect(["SIGNER_MISSING", "WINDOW_ORDER"]).not.toContain(reason.code);
+  });
+
+  it("lịch thanh toán lệch tổng → CONTENT_STALE (paymentPlan, params.reason); field / params trống thì bỏ hẳn", async () => {
+    const contract = liveContractOf(TSM);
+    const first = contract?.plan[0];
+    if (!first) throw new Error("no installment");
+    first.amount += 1;
+    const data = await raw(TSM);
+    expect(data.reasons).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT_STALE",
+        field: "paymentPlan",
+        params: { reason: "PLAN_TOTAL_MISMATCH" },
+      }),
+    );
+    for (const reason of data.reasons) {
+      expect(reason.field).not.toBeNull();
+      expect(reason.params).not.toBeNull();
+    }
+    const parsed = await getContractSendReadiness(TSM);
+    expect(parsed.ready).toBe(false);
+  });
+
+  it("lưu bị từ chối (thùng lệch) không làm hỏng câu trả lời của readiness", async () => {
+    const contract = await contractOf(TSM);
+    await errorOf(
+      editSalesContract({
+        orderId: TSM,
+        version: contract.version,
+        body: body([{ name: "Cọc", milestone: "ON_SIGNING", percent: 100 }], [31, 30]),
+      }),
+    );
+    const parsed = await getContractSendReadiness(TSM);
+    expect(typeof parsed.ready).toBe("boolean");
+  });
+
+  it("hợp đồng khoá: đã gửi → chỉ NOT_DRAFT; chờ duyệt điều khoản → chỉ TERMS_REVIEW_PENDING", async () => {
+    const sent = (await raw(DEMO)).reasons.map((r) => r.code);
+    expect(sent).toContain("NOT_DRAFT");
+    expect(
+      sent.filter((code) => String(code).startsWith("WINDOW_") || code === "CONTENT_STALE"),
+    ).toEqual([]);
+    const contract = liveContractOf(TSM);
+    if (!contract) throw new Error("no TSM contract");
+    contractEsignState(contract).termsReview = "PENDING";
+    const first = contract.schedule[0];
+    if (first) Object.assign(first, { windowStart: null, windowEnd: null });
+    const locked = (await raw(TSM)).reasons.map((r) => r.code);
+    expect(locked).toContain("TERMS_REVIEW_PENDING");
+    expect(locked).not.toContain("WINDOW_MISSING");
   });
 });

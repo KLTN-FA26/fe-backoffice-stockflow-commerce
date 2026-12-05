@@ -12,7 +12,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { PACK_STATUS, TOAST_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  LOAD_PLAN_PERMISSIONS,
+  PACK_STATUS,
+  TOAST_MESSAGES,
+  WF04_NEXT_STEP_LABELS,
+} from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { createMutation } from "@/lib/api/query-factory";
 import { toast } from "@/components/shared/Toast";
 
@@ -160,19 +167,43 @@ export const usePrintPackingSheet = withCartonCheck(
   createMutation<string, ShippingLabelsPdf>(getPackingSheet, { showErrorToast: false }),
 );
 
-/** Toast của kết quả hoàn tất: giao một phần (phiên còn In Progress) / xong cả đơn (Completed). */
-function completionToast(task: FulfillmentTask): void {
-  toast.success(task.packStatus === PACK_STATUS.COMPLETED ? TOAST.packed : TOAST.shippedPartial);
-}
-
-export const useCompleteCartonCheck = withCartonCheck(
+const useCompleteCartonCheckBase = withCartonCheck(
   createMutation<CompleteCartonCheckInput, FulfillmentTask>(completeCartonCheck, {
     invalidate: [...TASK_AND_ORDER_KEYS],
     showErrorToast: false,
     onSuccess: (task, input) => {
       // Shipment đã tạo → lần hoàn tất tiếp theo phải có requestId mới (xem `carton-check-request-id.ts`)
       if (task.shipmentId) clearCompletionRequestId(input.taskId);
-      completionToast(task);
     },
   }),
 );
+
+/**
+ * Hoàn tất kiểm thùng: toast chọn theo kết quả (giao một phần / xong cả đơn) kèm nút "Lập kế hoạch xếp xe →" tới màn lập
+ * kế hoạch với lô vừa tạo đã chọn sẵn (docs 08 §4.4 bước 10 → 09 §4.2 bước 1). Người không lập được kế hoạch chỉ thấy toast.
+ */
+export function useCompleteCartonCheck(options?: Parameters<typeof useCompleteCartonCheckBase>[0]) {
+  const can = usePermissionChecker();
+  return useCompleteCartonCheckBase({
+    ...options,
+    onSuccess: (task, input, ...rest) => {
+      toast.success(
+        task.packStatus === PACK_STATUS.COMPLETED ? TOAST.packed : TOAST.shippedPartial,
+        undefined,
+        {
+          id: `carton-check-done:${input.taskId}`,
+          action:
+            task.shipmentId && can(LOAD_PLAN_PERMISSIONS.create)
+              ? {
+                  label: WF04_NEXT_STEP_LABELS.afterCartonCheck,
+                  href: task.warehouseId
+                    ? ADMIN_ROUTES.loadPlans.createFor(task.warehouseId, task.shipmentId)
+                    : ADMIN_ROUTES.loadPlans.create,
+                }
+              : undefined,
+        },
+      );
+      options?.onSuccess?.(task, input, ...rest);
+    },
+  });
+}

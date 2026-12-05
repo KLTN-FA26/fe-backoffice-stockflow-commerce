@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { History, Map as MapIcon, MapPinOff } from "lucide-react";
+import { Box, History, Map as MapIcon, MapPinOff } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
   AREA_TYPE_LABELS,
+  BIN_PACKING_LABELS,
   BIN_TYPE_LABELS,
   INVENTORY_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -35,6 +36,7 @@ import { LocationCartons } from "./LocationCartons";
 import { LocationContains } from "./LocationContains";
 import { LocationContents } from "./LocationContents";
 import { LocationFacts } from "./LocationFacts";
+import { LocationPackingDialog } from "./LocationPackingDialog";
 import { RackLocator } from "./RackLocator";
 
 import type { LocationRow } from "@/features/warehouse-map/location-list-selectors";
@@ -60,6 +62,7 @@ function LocationDetailContent({ code }: { code: string }) {
   // Không đọc được hàng (thiếu quyền / kho không được gán): khoang hàng báo lý do, bảng hàng / thùng ẩn hẳn
   const canReadStock = useCan(STOCK_PACKAGE_PERMISSIONS.read) && stockOk;
   const layout = useWarehouseLayout(warehouse.id, canRead);
+  const [packingOpen, setPackingOpen] = useState(false);
   const row = useMemo(
     () =>
       layout.data
@@ -119,6 +122,11 @@ function LocationDetailContent({ code }: { code: string }) {
               <MapIcon className="text-dot-info size-3.5" aria-hidden /> {D.viewOnMap}
             </Link>
           </Button>
+          {row.kind === "bin" && canReadStock && (
+            <Button size="sm" variant="outline" onClick={() => setPackingOpen(true)}>
+              <Box className="text-dot-info size-3.5" aria-hidden /> {BIN_PACKING_LABELS.open}
+            </Button>
+          )}
           {canSeeMovements && (
             <Button asChild size="sm" variant="outline">
               <Link href={INVENTORY_ROUTES.movementsAt(row.locationCode)}>
@@ -152,6 +160,12 @@ function LocationDetailContent({ code }: { code: string }) {
           </section>
         </aside>
       </div>
+      {packingOpen && (
+        <LocationPackingDialog
+          locationCode={row.locationCode}
+          onClose={() => setPackingOpen(false)}
+        />
+      )}
     </>
   );
 }

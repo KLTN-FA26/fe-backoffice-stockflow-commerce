@@ -20,6 +20,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api/client";
 import { useCan } from "@/lib/auth";
 
+import type { AddressGeoSource } from "@/constants";
+
 const PATH = "/geo/address-suggestions";
 
 const suggestionDto = z.object({ placeId: z.string(), description: z.string() });
@@ -42,6 +44,13 @@ export interface AddressGeo {
   latitude: number;
   longitude: number;
   geoSource: typeof ADDRESS_GEO_SOURCE;
+}
+
+/** Toạ độ từ gợi ý Goong HOẶC ghim tay trên bản đồ (hợp đồng Goong 04/12: `PIN`). */
+export interface AddressPoint {
+  latitude: number;
+  longitude: number;
+  geoSource: AddressGeoSource;
 }
 
 export const addressSuggestionKeys = {

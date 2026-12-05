@@ -9,7 +9,6 @@ import {
   listCategories,
   listProducts,
   publishProduct,
-  transitionProduct,
   unpublishProduct,
   updateProduct,
 } from "./api";
@@ -33,11 +32,6 @@ const backendProduct = {
   version: 3,
   createdAt: "2026-01-01T00:00:00Z",
   createdBy: "system",
-  submittedBy: "22222222-2222-4222-8222-222222222222",
-  submittedAt: "2026-01-02T00:00:00Z",
-  approvedBy: null,
-  approvedAt: null,
-  rejectionReason: null,
   publishedAt: null,
   discontinuedAt: null,
 };
@@ -76,7 +70,9 @@ describe("product API contract", () => {
     expect(product).not.toHaveProperty("uom");
     expect(product).not.toHaveProperty("attributes");
     expect(product).not.toHaveProperty("slug");
-    expect(product.submittedBy).toBe(backendProduct.submittedBy);
+    // Docs 01 §5.1 (chốt lại 2026-12-04): không còn người gửi / người duyệt trên sản phẩm
+    expect(product).not.toHaveProperty("submittedBy");
+    expect(product).not.toHaveProperty("approvedBy");
   });
 
   it("maps BE PR #71 brand / kind / slug fields; images live on variants, not the product", async () => {
@@ -96,15 +92,10 @@ describe("product API contract", () => {
   it("maps display statuses to the exact backend enum values", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValueOnce({ data: backendPage() });
 
-    await listProducts({ status: ["Draft", "Pending Approval", "Published", "Discontinued"] });
+    await listProducts({ status: ["Draft", "Unpublished", "Published", "Discontinued"] });
     const params = get.mock.calls[0]?.[1]?.params as URLSearchParams;
 
-    expect(params.getAll("status")).toEqual([
-      "DRAFT",
-      "PENDING_APPROVAL",
-      "PUBLISHED",
-      "DISCONTINUED",
-    ]);
+    expect(params.getAll("status")).toEqual(["DRAFT", "UNPUBLISHED", "PUBLISHED", "DISCONTINUED"]);
   });
 
   it("forwards only the selected backend sort expression", async () => {
@@ -123,37 +114,6 @@ describe("product API contract", () => {
 
     expect(secondPage).not.toEqual(firstPage);
     expect(anotherSort).not.toEqual(firstPage);
-  });
-
-  it("sends a nonblank rejection reason and parses data-returning transitions", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValueOnce({
-      data: { ...backendProduct, status: "DRAFT", submittedBy: null, submittedAt: null },
-    });
-
-    await transitionProduct({ id: backendProduct.productId, action: "reject", reason: "Fix copy" });
-
-    expect(post).toHaveBeenCalledWith(`/products/${backendProduct.productId}/rejection`, {
-      reason: "Fix copy",
-    });
-    await expect(
-      transitionProduct({ id: backendProduct.productId, action: "reject", reason: " " }),
-    ).rejects.toThrow("Rejection reason is required");
-  });
-
-  it.each([
-    ["submit", "submission", "PENDING_APPROVAL"],
-    ["approve", "approval", "APPROVED"],
-  ] as const)("maps %s to the backend %s transition", async (action, suffix, status) => {
-    const post = vi.spyOn(api, "post").mockResolvedValueOnce({
-      data: { ...backendProduct, status },
-    });
-
-    const result = await transitionProduct({ id: backendProduct.productId, action });
-
-    expect(post).toHaveBeenCalledWith(`/products/${backendProduct.productId}/${suffix}`, undefined);
-    expect(result.status).toBe(
-      { PENDING_APPROVAL: "Pending Approval", APPROVED: "Approved" }[status],
-    );
   });
 
   it("keeps the product version read from the backend (needed by update / discontinue)", async () => {
@@ -223,17 +183,27 @@ describe("product API contract", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("parses a suspended (INACTIVE) product instead of failing the whole page", async () => {
+  it("parses an UNPUBLISHED product with its unpublish reason (docs 01 §5.1, chốt lại 2026-12-04)", async () => {
     vi.spyOn(api, "get").mockResolvedValueOnce({
       data: {
         ...backendPage(),
-        items: [backendProduct, { ...backendProduct, productId: "p2", status: "INACTIVE" }],
+        items: [
+          backendProduct,
+          {
+            ...backendProduct,
+            productId: "p2",
+            status: "UNPUBLISHED",
+            unpublishedAt: "2026-12-04T00:00:00Z",
+            unpublishReason: "Đổi mẫu",
+          },
+        ],
       },
     });
 
     const page = await listProducts({});
 
-    expect(page.items.map((p) => p.status)).toEqual(["Draft", "Inactive"]);
+    expect(page.items.map((p) => p.status)).toEqual(["Draft", "Unpublished"]);
+    expect(page.items[1]?.unpublishReason).toBe("Đổi mẫu");
   });
 
   it("an unknown future status falls back to UNKNOWN and does not throw", async () => {
@@ -249,24 +219,30 @@ describe("product API contract", () => {
     expect(page.items.map((p) => p.status)).toEqual(["UNKNOWN", "Draft"]);
   });
 
-  it("filters the list by INACTIVE too", async () => {
-    const get = vi.spyOn(api, "get").mockResolvedValueOnce({ data: backendPage() });
+  it("publication returns variantsLeftUnpublished; unpublication posts { reason }", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValueOnce({ data: { variantsLeftUnpublished: ["v-1"] } })
+      .mockResolvedValueOnce({ data: null });
 
-    await listProducts({ status: ["Inactive"] });
-
-    expect((get.mock.calls[0]?.[1]?.params as URLSearchParams).getAll("status")).toEqual([
-      "INACTIVE",
-    ]);
-  });
-
-  it("handles publication and unpublication as void responses", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: null });
-
-    await expect(publishProduct(backendProduct.productId)).resolves.toBeUndefined();
-    await expect(unpublishProduct(backendProduct.productId)).resolves.toBeUndefined();
+    await expect(publishProduct(backendProduct.productId)).resolves.toEqual({
+      variantsLeftUnpublished: ["v-1"],
+    });
+    await expect(
+      unpublishProduct({ id: backendProduct.productId, reason: "Đổi mẫu" }),
+    ).resolves.toBeUndefined();
 
     expect(post).toHaveBeenNthCalledWith(1, `/products/${backendProduct.productId}/publication`);
-    expect(post).toHaveBeenNthCalledWith(2, `/products/${backendProduct.productId}/unpublication`);
+    expect(post).toHaveBeenNthCalledWith(2, `/products/${backendProduct.productId}/unpublication`, {
+      reason: "Đổi mẫu",
+    });
+  });
+
+  it("a first publication with no body answers an empty list", async () => {
+    vi.spyOn(api, "post").mockResolvedValueOnce({ data: null });
+    await expect(publishProduct(backendProduct.productId)).resolves.toEqual({
+      variantsLeftUnpublished: [],
+    });
   });
 });
 

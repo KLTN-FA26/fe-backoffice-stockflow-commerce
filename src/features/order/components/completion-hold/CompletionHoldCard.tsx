@@ -25,7 +25,7 @@ import type { Order } from "../../types";
 
 const L = COMPLETION_HOLD_LABELS.card;
 const SECTION =
-  "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]";
+  "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)";
 
 interface CompletionHoldCardProps {
   order: Pick<Order, "orderId" | "orderNumber"> & CompletionHoldGate;
@@ -45,7 +45,7 @@ export function CompletionHoldCard({ order, can }: CompletionHoldCardProps) {
     if (!isCompletionHoldApplicable(order)) return null;
     return (
       <section aria-label={L.title} className={SECTION}>
-        <h2 className="text-ink-primary mb-2 text-[0.9375rem] font-semibold">{L.title}</h2>
+        <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
         <p role="alert" className="text-danger text-xs">
           {L.failed}
         </p>
@@ -57,7 +57,7 @@ export function CompletionHoldCard({ order, can }: CompletionHoldCardProps) {
   if (!hold && actions.length === 0) return null;
   return (
     <section aria-label={L.title} className={SECTION}>
-      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-[0.9375rem] font-semibold">
+      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-sm font-semibold">
         <PauseCircle
           className={`size-3.5 ${hold ? "text-warning" : "text-ink-tertiary"}`}
           aria-hidden="true"

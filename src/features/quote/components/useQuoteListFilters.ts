@@ -51,8 +51,9 @@ export function useQuoteListFilters() {
   );
   const priceReview = usePriceReviewFilter(() => void filters.setPage(1));
   const project = useQuoteProjectFilter(customerId, () => void filters.setPage(1));
-  // Q-1: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và hạn hiệu lực ≤ ngày — cả hai là tham số BE trên URL
-  const mine = useResponsibleToMeFilter();
+  // Q-1: "Khách của tôi" và hạn hiệu lực ≤ ngày — cả hai là tham số BE trên URL. Trang này mở ra thấy tất cả, kể cả
+  // hồ sơ Kinh doanh (WF02): "Khách của tôi" chỉ bật khi người dùng bật hoặc URL nói.
+  const mine = useResponsibleToMeFilter({ defaultForSales: false });
   const [validUntilTo, setValidUntilTo] = useQueryState(
     "validUntilTo",
     parseAsString.withDefault(""),
@@ -88,7 +89,6 @@ export function useQuoteListFilters() {
       !!priceReview.value ||
       project.active ||
       hasColumnFilters ||
-      // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
       !mine.isDefault ||
       !!validUntilTo,
     /** Lọc "Khách của tôi"; `value` chưa có khi quyền đang tải → danh sách chờ (không tải "tất cả" rồi nháy). */
@@ -155,7 +155,6 @@ export function useQuoteListFilters() {
       priceReview.clear();
       project.clear();
       void setColumnFilters(null);
-      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
       mine.reset();
       void setValidUntilTo(null);
     },

@@ -37,6 +37,10 @@ function ArtifactViewer({ designId, artifact }: { designId: string; artifact: De
   );
 }
 
+/** The preview image is already shown in the "Xem trước" panel beside this one, so it is not listed again. */
+const listed = (artifacts: DesignArtifact[]) =>
+  artifacts.filter((artifact) => artifact.role !== "CUSTOMER_PREVIEW");
+
 function ArtifactRow({
   artifact,
   viewing,
@@ -108,25 +112,25 @@ export function SubmittedFiles({
       onDownload={() => download(artifact.artifactId)}
     />
   );
-  const all = [...submission.current, ...submission.previous];
+  const current = listed(submission.current);
+  const previous = listed(submission.previous);
+  const all = [...current, ...previous];
   const viewed = all.find((artifact) => artifact.artifactId === viewing);
 
   return (
-    <DetailPanel title={L.files} count={submission.current.length} description={L.filesDescription}>
-      {submission.current.length === 0 ? (
+    <DetailPanel title={L.files} count={current.length} description={L.filesDescription}>
+      {current.length === 0 ? (
         <p className="text-ink-tertiary text-[0.8125rem]">{L.noFiles}</p>
       ) : (
-        <ul className="divide-y divide-(--table-line)">{submission.current.map(row)}</ul>
+        <ul className="divide-y divide-(--table-line)">{current.map(row)}</ul>
       )}
-      {submission.previous.length > 0 && (
+      {previous.length > 0 && (
         <div className="mt-3 border-t border-(--table-line) pt-3">
           <h3 className="text-ink-secondary text-xs font-semibold">
             {L.previousFiles}{" "}
-            <span className="text-ink-tertiary font-normal tabular-nums">
-              {submission.previous.length}
-            </span>
+            <span className="text-ink-tertiary font-normal tabular-nums">{previous.length}</span>
           </h3>
-          <ul className="divide-y divide-(--table-line)">{submission.previous.map(row)}</ul>
+          <ul className="divide-y divide-(--table-line)">{previous.map(row)}</ul>
         </div>
       )}
       {viewed && (

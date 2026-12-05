@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 
-import { UI_LABELS, VARIANT_PERMISSIONS } from "@/constants";
+import {
+  PRODUCT_LIFECYCLE_LABELS,
+  UI_LABELS,
+  VARIANT_PERMISSIONS,
+  VARIANT_STATUS,
+} from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -19,24 +24,28 @@ import type { ReactNode } from "react";
 import type { VariantAction } from "../../variant-lifecycle";
 import type { Variant } from "../../variant-schemas";
 
+const L = PRODUCT_LIFECYCLE_LABELS.variant;
 const DESTRUCTIVE =
   "border-danger text-danger hover:text-danger hover:bg-danger/10 dark:hover:bg-danger/10";
 
 /**
- * Phần đầu panel biến thể: tuỳ chọn, mặc định, mốc ngừng dùng, nút Sửa và chuyển trạng thái
- * (`allowedVariantActions` — UI-only, Backend phải re-check). Tạm chặn / ngừng dùng cần xác nhận.
+ * Phần đầu panel quy cách: tuỳ chọn, mặc định, lý do ngừng xuất bản, mốc ngừng dùng, nút Sửa và chuyển trạng thái
+ * (`allowedVariantActions` — docs 01 §5.1, chốt lại 2026-12-04; UI-only, Backend phải re-check). "Xuất bản" chạy
+ * thẳng (khoá kèm lý do khi sản phẩm chưa xuất bản); ngừng xuất bản và ngừng dùng cần xác nhận, ngừng xuất bản
+ * không cần lý do.
  */
 export function VariantOverview({
   productId,
   variant,
-  productApproved,
+  productPublished,
   acceptsChanges,
   onEdit,
 }: {
   productId: string;
   variant: Variant;
-  productApproved: boolean;
-  /** Không chờ duyệt, không ngừng kinh doanh: biến thể mới sửa được (BE 409). */
+  /** Sản phẩm đang PUBLISHED — quy cách mới xuất bản được (BE 409 PRODUCT_NOT_PUBLISHED). */
+  productPublished: boolean;
+  /** Sản phẩm chưa ngừng kinh doanh: quy cách mới sửa được (BE 409). */
   acceptsChanges: boolean;
   onEdit: () => void;
 }) {
@@ -51,12 +60,18 @@ export function VariantOverview({
       {
         onSettled: () => setConfirming(null),
         onError: (e) =>
-          toast.error("Không đổi được trạng thái", variantErrorMessage(e, action.code)),
+          toast.error(
+            "Không đổi được trạng thái",
+            variantErrorMessage(e, action.code === "publish" ? "publish-variant" : action.code),
+          ),
       },
     );
   };
-  const actions = allowedVariantActions(variant, can, productApproved, acceptsChanges);
-  const obsolete = variant.status === "OBSOLETE";
+  const actions = allowedVariantActions(variant, can, productPublished, acceptsChanges);
+  const obsolete = variant.status === VARIANT_STATUS.OBSOLETE;
+  const disabledReasons = actions.flatMap((action) =>
+    action.disabledReason ? [action.disabledReason] : [],
+  );
 
   return (
     <section className="space-y-2 text-[0.8125rem]">
@@ -76,6 +91,10 @@ export function VariantOverview({
       </Row>
       <Row label="Biến thể mặc định">{variant.defaultVariant ? "Có" : "Không"}</Row>
       <Row label={UI_LABELS.product.variants.rotatable}>{variant.rotatable ? "Có" : "Không"}</Row>
+      {/* Docs 01 §4.9: ngừng theo sản phẩm (tự về khi sản phẩm xuất bản lại) hay ngừng riêng */}
+      {variant.status === VARIANT_STATUS.UNPUBLISHED && variant.unpublishedCause && (
+        <Row label={L.causeLabel}>{L.cause[variant.unpublishedCause]}</Row>
+      )}
       {variant.obsoletedAt && (
         <Row label="Ngừng dùng lúc">{formatDateTime(variant.obsoletedAt)}</Row>
       )}
@@ -94,30 +113,37 @@ export function VariantOverview({
             key={action.code}
             type="button"
             size="sm"
-            variant={action.destructive ? "outline" : "default"}
+            variant={action.destructive || action.code === "unpublish" ? "outline" : "default"}
             // variant `outline` có `hover:text-foreground` — giữ chữ đỏ khi hover
             className={action.destructive ? DESTRUCTIVE : undefined}
-            disabled={transition.isPending}
-            onClick={() => (action.destructive ? setConfirming(action) : run(action))}
+            disabled={transition.isPending || action.disabledReason !== undefined}
+            title={action.disabledReason}
+            onClick={() => (action.code === "publish" ? run(action) : setConfirming(action))}
           >
             {action.label}
           </Button>
         ))}
       </div>
+      {disabledReasons.map((reason) => (
+        <p key={reason} className="text-ink-tertiary text-xs">
+          {reason}
+        </p>
+      ))}
       <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(o) => !o && setConfirming(null)}
-        title={confirming?.code === "obsolete" ? "Ngừng dùng biến thể?" : "Tạm chặn biến thể?"}
+        title={confirming?.code === "obsolete" ? L.obsoleteTitle : L.unpublishTitle}
         description={
           confirming?.code === "obsolete"
-            ? `${variant.sku} sẽ không bán và không nhận ảnh mới nữa. Không hoàn tác được.`
-            : `${variant.sku} tạm dừng bán cho tới khi được kích hoạt lại.`
+            ? L.obsoleteDescription(variant.sku)
+            : L.unpublishDescription(variant.sku)
         }
         confirmLabel={confirming?.label ?? "Xác nhận"}
+        variant={confirming?.destructive ? "danger" : "default"}
         loading={transition.isPending}
         onConfirm={() => confirming && run(confirming)}
       >
-        {/* BE SOURCE_VARIANT_NOT_ACTIVE: SKU riêng vẽ trên quy cách này không báo giá / lên đơn được nữa */}
+        {/* Docs 01 §5.1: SKU riêng vẽ trên quy cách này không báo giá / lên đơn được khi quy cách không PUBLISHED */}
         <CustomerSkuImpact
           productId={productId}
           variantId={variant.variantId}
@@ -125,7 +151,7 @@ export function VariantOverview({
           consequence={
             confirming?.code === "obsolete"
               ? "vẽ trên quy cách này sẽ không báo giá, lên đơn được nữa."
-              : "vẽ trên quy cách này sẽ không báo giá, lên đơn được cho tới khi quy cách được kích hoạt lại."
+              : "vẽ trên quy cách này sẽ không báo giá, lên đơn được cho tới khi quy cách được xuất bản lại."
           }
         />
       </ConfirmDialog>

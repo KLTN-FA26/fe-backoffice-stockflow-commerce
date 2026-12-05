@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ExternalLink, Package } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, PRODUCT_STATUS, UI_LABELS, VARIANT_STATUS } from "@/constants";
 import { formatNumber } from "@/lib/format/number";
 import { useProductCustomerSkus } from "@/lib/references/customer-skus";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
@@ -16,7 +16,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductCustomerSku } from "@/lib/references/customer-skus";
-import type { Variant } from "@/features/product";
+import type { ProductStatus, Variant } from "@/features/product";
 
 const NOTE = "text-ink-tertiary block text-xs";
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
@@ -33,19 +33,23 @@ type SourceVariant = Pick<Variant, "variantId" | "sku" | "status">;
 
 /**
  * SKU riêng của mọi khách vẽ trên sản phẩm (BE #492 `GET /products/{id}/customer-skus`, `product-variants:READ`): xem
- * khách nào có hàng in trên phôi nào trước khi tạm chặn quy cách hoặc ngừng kinh doanh sản phẩm. Lọc theo quy cách gốc
- * là tham số BE (`variantId`); trang và lọc trên URL (`cs*`). SKU còn ACTIVE mà quy cách gốc không ACTIVE thì không
- * báo giá / lên đơn được (BE `SOURCE_VARIANT_NOT_ACTIVE`) — bảng nói rõ ở cột trạng thái.
+ * khách nào có hàng in trên phôi nào trước khi ngừng xuất bản quy cách hoặc ngừng kinh doanh sản phẩm. Lọc theo quy
+ * cách gốc là tham số BE (`variantId`); trang và lọc trên URL (`cs*`). SKU còn ACTIVE chỉ bán được khi quy cách gốc và
+ * sản phẩm cùng PUBLISHED (docs 01 §5.1, chốt lại 2026-12-04; BE `VARIANT_NOT_PUBLISHED` / `PRODUCT_NOT_PUBLISHED`) —
+ * bảng nói rõ ở cột trạng thái.
  */
 export function ProductCustomerSkus({
   productId,
   variants,
   canRead,
+  productStatus,
 }: {
   productId: string;
   /** Quy cách của sản phẩm — tên SKU và trạng thái quy cách gốc của từng dòng. */
   variants: readonly SourceVariant[];
   canRead: boolean;
+  /** Trạng thái sản phẩm — SKU riêng chỉ bán được khi sản phẩm PUBLISHED. Vắng = không xét. */
+  productStatus?: ProductStatus;
 }) {
   const [variantId, setVariantId] = useQueryState("csVariant", parseAsString);
   const [page, setPage] = useQueryState("csPage", parseAsInteger.withDefault(0));
@@ -55,7 +59,7 @@ export function ProductCustomerSkus({
   const sourceById = useMemo(() => new Map(variants.map((v) => [v.variantId, v])), [variants]);
   const columns = useMemo(
     () =>
-      withHeaderFilters(customerSkuColumns(sourceById), {
+      withHeaderFilters(customerSkuColumns(sourceById, productStatus), {
         source: (
           <HeaderOptionFilter
             label="Quy cách gốc"
@@ -70,7 +74,7 @@ export function ProductCustomerSkus({
           />
         ),
       }),
-    [sourceById, variants, variantId, setVariantId, setPage],
+    [sourceById, productStatus, variants, variantId, setVariantId, setPage],
   );
 
   return (
@@ -106,7 +110,9 @@ export function ProductCustomerSkus({
 
 function customerSkuColumns(
   sourceById: ReadonlyMap<string, SourceVariant>,
+  productStatus: ProductStatus | undefined,
 ): ColumnDef<ProductCustomerSku>[] {
+  const productBlocked = productStatus !== undefined && productStatus !== PRODUCT_STATUS.PUBLISHED;
   return [
     {
       key: "sku",
@@ -164,14 +170,17 @@ function customerSkuColumns(
       className: "min-w-52",
       cell: (row) => {
         const source = row.sourceVariantId ? sourceById.get(row.sourceVariantId) : undefined;
-        const blankBlocked = row.status === "ACTIVE" && source && source.status !== "ACTIVE";
+        const variantBlocked = source !== undefined && source.status !== VARIANT_STATUS.PUBLISHED;
+        const blocked = row.status === "ACTIVE" && (productBlocked || variantBlocked);
         return (
           <>
             <StatusDot domain="sku" status={row.status} size="sm" />
-            {/* BE SOURCE_VARIANT_NOT_ACTIVE: SKU giữ ACTIVE, mở lại quy cách gốc là bán lại được */}
-            {blankBlocked && (
-              <span className="text-warning mt-0.5 block text-xs">
-                Không bán được: quy cách gốc đang bị khoá
+            {/* Docs 01 §5.1 (chốt lại 2026-12-04): SKU giữ ACTIVE; xuất bản lại sản phẩm / quy cách gốc là bán lại được */}
+            {blocked && (
+              <span className="text-warning-ink mt-0.5 block text-xs">
+                {productBlocked
+                  ? UI_LABELS.product.variants.customerSkuUnsellableProduct
+                  : UI_LABELS.product.variants.customerSkuUnsellableVariant}
               </span>
             )}
           </>

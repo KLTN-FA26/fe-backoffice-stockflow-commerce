@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -66,7 +66,7 @@ describe("Hợp đồng — Sale phụ trách khách, chế độ chặt (KE-HOA
     expect(screen.getByText(BLOCKED)).toBeInTheDocument();
   });
 
-  it("BR-S12: hợp đồng nháp của khách Sale khác → Gửi / Sửa / Huỷ tắt; xem trước PDF vẫn được", async () => {
+  it("BR-S12: hợp đồng nháp của khách Sale khác → Gửi / Sửa / Huỷ tắt; xem bản hợp đồng vẫn được", async () => {
     renderSection(
       () => contractDraft,
       () => owner("someone-else"),
@@ -76,7 +76,7 @@ describe("Hợp đồng — Sale phụ trách khách, chế độ chặt (KE-HOA
     expect(send).toHaveAttribute("title", BLOCKED);
     expect(screen.getByRole("button", { name: /^Sửa$/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Huỷ hợp đồng/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Xem trước PDF/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Xem bản hợp đồng/ })).toBeEnabled();
   });
 
   it("BR-S12: người phụ trách làm như cũ", async () => {
@@ -133,9 +133,8 @@ describe("Hợp đồng — Sale phụ trách khách, chế độ chặt (KE-HOA
       ),
     );
     const toastError = vi.spyOn(toast, "error");
+    // Kế hoạch 2: no confirmation dialog — the click creates the draft.
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lập hợp đồng" }));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(BLOCKED));
   });
 });

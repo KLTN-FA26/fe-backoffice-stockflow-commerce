@@ -25,7 +25,7 @@ interface DeliverySchedulePanelProps {
 }
 
 const SECTION =
-  "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]";
+  "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)";
 
 /**
  * Lịch giao của đơn (docs 17 §4.5, §5.5): các đợt giao với cửa sổ hiệu lực (kèm cửa sổ hợp đồng + lịch sử khi đã dời),
@@ -45,7 +45,7 @@ export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps
   if (query.isError) {
     return (
       <section aria-label={L.title} className={SECTION}>
-        <h2 className="text-ink-primary mb-2 text-[0.9375rem] font-semibold">{L.title}</h2>
+        <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
         <p className="text-ink-tertiary text-xs">{L.failed}</p>
       </section>
     );
@@ -56,7 +56,7 @@ export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps
   return (
     <section aria-label={L.title} className={SECTION}>
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{L.title}</h2>
+        <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
         {contractNumber && (
           <span className="text-ink-tertiary text-xs">{L.contract(contractNumber)}</span>
         )}

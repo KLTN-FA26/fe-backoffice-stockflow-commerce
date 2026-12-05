@@ -10,6 +10,8 @@ import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 
+import { BIN_PACKING_FIXTURE } from "@/test/bin-packing";
+
 import { LAYOUT } from "@/features/warehouse-map/__fixtures__/layout";
 
 import { LocationDetail } from "./detail/LocationDetail";
@@ -17,6 +19,11 @@ import { LocationList } from "./LocationList";
 
 import type { ReactNode } from "react";
 import type { AssignedWarehouse, PermissionCode } from "@/lib/auth";
+
+// Khung 3D (three) không dựng được trong jsdom — thay bằng chỗ giữ có mã ô.
+vi.mock("@/components/backoffice/bin-viewer/BinViewer", () => ({
+  BinViewer: ({ code }: { code: string }) => <div data-testid="bin-viewer">{code}</div>,
+}));
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -33,6 +40,7 @@ const LAYOUT_URL = "/warehouses/wh-hcm/layout";
 const STOCK_URL = "/inventory/warehouses/wh-hcm/stock-items";
 const CARTONS_URL = "/inventory/stock-packages";
 const SUMMARY_URL = "/inventory/stock-packages/location-summary";
+const PACKING_URL = "/inventory/stock-packages/bin-packing";
 
 const page = <T,>(items: T[]) => ({
   items,
@@ -86,6 +94,13 @@ function setup(
           },
         };
       if (url === LAYOUT_URL) return { data: LAYOUT };
+      if (url === PACKING_URL)
+        return {
+          data: {
+            ...BIN_PACKING_FIXTURE,
+            locationCode: (config?.params as { locationCode?: string } | undefined)?.locationCode,
+          },
+        };
       if (url === STOCK_URL) return { data: page(STOCK) };
       if (url === SUMMARY_URL)
         return {
@@ -157,7 +172,7 @@ function setup(
     </QueryClientProvider>,
   );
   const calls = (url: string) => get.mock.calls.filter(([called]) => called === url).length;
-  return { user: userEvent.setup(), calls };
+  return { user: userEvent.setup(), calls, get };
 }
 
 const rowCodes = () =>
@@ -285,6 +300,32 @@ describe("Trang chi tiết vị trí", () => {
     expect(within(bay).getAllByTitle(/^LPN-20261111-/)).toHaveLength(
       WAREHOUSE_MAP_LIMITS.bayCartonsShown,
     );
+  });
+
+  it("ô kệ (BIN) có nút Xem 3D: mở hộp thoại xếp thử của chính ô đó", async () => {
+    const { user, get } = setup(MANAGER, { ui: <LocationDetail code="HCM-A01-1-A" /> });
+    await user.click(await screen.findByRole("button", { name: "Xem 3D" }));
+    const dialog = await screen.findByRole("dialog", { name: "Xếp thử ô kệ HCM-A01-1-A" });
+    expect(await within(dialog).findByText("Không lọt")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("bin-viewer")).toHaveTextContent("HCM-A01-1-A");
+    expect(get).toHaveBeenCalledWith(
+      PACKING_URL,
+      expect.objectContaining({ params: { locationCode: "HCM-A01-1-A" } }),
+    );
+  });
+
+  it("khu vực (không phải BIN) và người không đọc được thùng → không có nút Xem 3D", async () => {
+    setup(MANAGER, { ui: <LocationDetail code="HCM-RCV01" /> });
+    expect(await screen.findByRole("heading", { level: 1, name: "HCM-RCV01" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xem 3D" })).not.toBeInTheDocument();
+  });
+
+  it("chỉ xem bản đồ (không quyền thùng) → ô kệ cũng không có nút Xem 3D", async () => {
+    setup(MAP_ONLY, { ui: <LocationDetail code="HCM-A01-1-A" /> });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "HCM-A01-1-A" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xem 3D" })).not.toBeInTheDocument();
   });
 
   it("mã không có trong kho → báo không tìm thấy + đường về danh sách", async () => {

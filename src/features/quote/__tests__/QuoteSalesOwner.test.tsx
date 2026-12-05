@@ -148,13 +148,13 @@ describe("Quote detail — sales owner, strict mode (KE-HOACH BR-S12)", () => {
     renderDetail(priced, () => {
       throw apiError(404, "NOT_FOUND");
     });
-    expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
     expect(screen.queryByText(/phụ trách\. Nhờ/)).not.toBeInTheDocument();
   });
 
   it("fallback: without customer-sales-owners:READ the owner is not asked for", async () => {
     const api = renderDetail(priced, () => owner(OTHER), []);
-    expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
     expect(api.get).not.toHaveBeenCalledWith(ownerUrl, expect.anything());
   });
 

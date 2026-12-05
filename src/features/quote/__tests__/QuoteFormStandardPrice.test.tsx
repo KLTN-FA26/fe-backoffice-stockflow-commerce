@@ -94,9 +94,7 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
     await user.type(screen.getByLabelText("Cước xe / thùng dòng 1"), "1000");
-    expect(
-      screen.getByText("Phí vận chuyển = Σ cước xe / thùng × số thùng").nextSibling,
-    ).toHaveTextContent("60.000");
+    expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("60.000");
     await user.click(screen.getByRole("button", { name: "Lưu nháp" }));
     const saves = () => api.post.mock.calls.filter(([url]) => url === "/quotes");
     await waitFor(() => expect(saves()).toHaveLength(1));
@@ -111,9 +109,7 @@ describe("Quote form — giá chuẩn khi khách chưa có giá riêng", () => {
   it("S01-14: optional boxes say so, required ones keep the red star", async () => {
     setup();
     await screen.findByText("Ly 12oz xanh");
-    expect(
-      screen.getByLabelText(/^Ngày giao khách yêu cầu \(không bắt buộc\)/),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Ngày giao mong muốn \(tuỳ chọn\)/)).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /^Điều khoản \(không bắt buộc\)/ }),
     ).toBeInTheDocument();

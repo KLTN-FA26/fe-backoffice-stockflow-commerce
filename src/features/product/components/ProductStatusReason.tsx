@@ -6,10 +6,13 @@ import type { Product } from "@/features/product";
 const S = UI_LABELS.product.statusReason;
 
 function reasonRows(product: Product) {
-  if (product.status === PRODUCT_STATUS.INACTIVE) {
+  if (product.status === PRODUCT_STATUS.UNPUBLISHED) {
     return [
-      { label: S.suspendReason, value: product.suspendReason },
-      { label: S.suspendedAt, value: product.suspendedAt && formatDateTime(product.suspendedAt) },
+      { label: S.unpublishReason, value: product.unpublishReason },
+      {
+        label: S.unpublishedAt,
+        value: product.unpublishedAt && formatDateTime(product.unpublishedAt),
+      },
     ];
   }
   if (product.status === PRODUCT_STATUS.DISCONTINUED) {
@@ -25,8 +28,9 @@ function reasonRows(product: Product) {
 }
 
 /**
- * Lý do + mốc tạm ngưng / ngừng kinh doanh ngay dưới trạng thái ở thẻ hành động. BE chỉ trả các trường
- * này khi INACTIVE / DISCONTINUED (`ck_products_inactive` / `_discontinued`); thiếu trường nào thì bỏ dòng đó.
+ * Lý do + mốc ngừng xuất bản / ngừng kinh doanh ngay dưới trạng thái ở header. BE trả các trường này khi
+ * UNPUBLISHED / DISCONTINUED (`ck_products_unpublished` / `_discontinued`, docs 01 §5.1 chốt lại 2026-12-04);
+ * thiếu trường nào thì bỏ dòng đó.
  */
 export function ProductStatusReason({ product }: { product: Product }) {
   const shown = reasonRows(product).filter((row) => row.value);

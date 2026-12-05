@@ -57,7 +57,7 @@ export const QUOTE_SHIPPING_LABELS = {
     sentTitle: "Bản chụp lúc gửi khách",
     sent: (revision: number, at: string, by: string) => `Bản sửa ${revision} · gửi ${at} · ${by}`,
     batches: (count: number) => `${count} đợt giao dự kiến`,
-    noVehicles: "Không có số xe (chưa ước lượng số xe cho đúng các dòng đã gửi).",
+    noVehicles: "Chưa có số xe",
     runHint: "Tính theo bản nháp đã lưu",
     sentFee: "Phí vận chuyển gửi khách",
     currentFee: "Phí vận chuyển của nháp",
@@ -75,17 +75,16 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   running: "Đang ước tính ngân sách…",
   needs: {
     warehouse: "Chọn kho dự kiến xuất để ước tính.",
-    destination: "Chọn địa chỉ giao (hoặc tỉnh / thành giao) để ước tính.",
+    destination: "Chọn địa chỉ giao để ước tính.",
     lines: "Chọn SKU và nhập số thùng để ước tính.",
     batches: "Sửa số thùng từng đợt cho hợp lệ rồi ước tính.",
     lineOverCap: (lineNos: string, max: string) =>
       `Dòng ${lineNos}: quá ${max} thùng — ước tính tối đa ${max} thùng một dòng.`,
   },
   /** Vòng kiểm 3 (S2): nút không ẩn khi thiếu quyền — khoá kèm lý do và nhờ ai. */
-  noPermission:
-    "Tài khoản của bạn chưa có quyền ước tính ngân sách vận chuyển — chưa ước tính thì chưa gửi được báo giá. Nhờ quản trị hệ thống cấp quyền này cho vai trò của bạn.",
+  noPermission: "Bạn chưa có quyền ước tính.",
   stale: "Dữ liệu đã đổi — ước tính lại",
-  savedStale: "Ước tính đã lưu không còn khớp báo giá — ước tính lại trước khi gửi khách.",
+  savedStale: "Cần ước tính lại",
   computed: (at: string, by: string) => `Tính lúc ${at} · ${by}`,
   summary: {
     region: "Ngân sách vận chuyển",
@@ -99,12 +98,12 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   routeKind: {
     INTRA_PROVINCE: "Nội tỉnh",
     INTER_PROVINCE: "Liên tỉnh",
-    PROVINCE_ONLY: "Theo tỉnh / thành (chưa có địa chỉ)",
+    PROVINCE_ONLY: "Theo tỉnh / thành",
     UNKNOWN: "Chưa xác định tuyến",
   } satisfies Record<FreightRouteKindCode, string>,
   notPriced: {
     title: "Chưa ra được ngân sách",
-    manual: "Nhập phụ phí từng dòng theo thoả thuận với khách.",
+    manual: "Nhập tay",
     /** Said of the estimate and of one batch alike (§1.3–§1.4, review fix 2026-12-01). */
     reason: {
       TIMED_OUT: "hết thời gian xếp xe cho mọi loại xe",
@@ -139,7 +138,6 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
   },
   surcharge: {
     title: "Cước xe chia theo thùng",
-    hint: "Cộng lại thành dòng phí vận chuyển khách trả. Gợi ý lấy từ phí vận chuyển theo khoảng cách, chia theo thể tích thùng; được sửa, được để 0. Khác với phụ phí đơn ít thùng ở phần Phí.",
     columns: {
       line: "Dòng",
       cartons: "Thùng",
@@ -151,12 +149,11 @@ export const QUOTE_SHIPPING_BUDGET_LABELS = {
     useSuggestions: "Dùng gợi ý",
     inputLabel: (lineNo: number) => `Cước xe / thùng dòng ${lineNo}`,
     invalid: (max: string) => `Cước xe / thùng là số nguyên VND từ 0 đến ${max} đ`,
-    unmeasured: "chưa đo được thùng — nhập tay",
-    fee: "Phí vận chuyển = Σ cước xe / thùng × số thùng",
-    missing: (count: number) =>
-      `${count} dòng chưa có cước xe / thùng — cần đủ mọi dòng trước khi gửi khách (được để 0).`,
-    noFee: "Tổng cước xe bằng 0: báo giá không có dòng phí vận chuyển.",
-    budget: "Ngân sách xe (nội bộ, chỉ tính lãi / lỗ)",
+    unmeasured: "Nhập tay",
+    fee: "Tổng phí vận chuyển",
+    missing: (count: number) => `Còn thiếu ${count} dòng`,
+    noFee: "Không có phí vận chuyển",
+    budget: "Ngân sách xe",
     suggestedFee: "Phí theo khoảng cách",
     difference: "Chênh lệch so với ngân sách xe",
     noBudget: "chưa có ngân sách",
@@ -208,8 +205,4 @@ export const QUOTE_FREIGHT_ERROR_MESSAGES = {
     "Đơn giao tới địa chỉ khách đã chấp nhận trên báo giá; muốn đổi thì đổi địa chỉ sau khi lên đơn.",
   QUOTE_CONVERSION_ADDRESS_REQUIRED:
     "Báo giá này chưa có địa chỉ giao: chọn địa chỉ giao của khách cho đơn.",
-} as const;
-
-export const QUOTE_FREIGHT_TOAST_MESSAGES = {
-  addressCreated: "Đã thêm địa chỉ vào sổ địa chỉ của khách và chọn cho báo giá.",
 } as const;

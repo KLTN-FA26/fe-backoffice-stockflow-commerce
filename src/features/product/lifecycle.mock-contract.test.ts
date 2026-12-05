@@ -1,9 +1,11 @@
 /**
- * Contract test: mock adapter nói đúng hợp đồng BE SCRUM-461 cho tạm ngưng / tiếp tục / xoá nháp /
- * chứng từ còn mở / lịch sử, để các hàm `lifecycle-api.ts` (parse zod) chạy y hệt trên mock và BE thật.
+ * Contract test: mock adapter nói đúng hợp đồng BE cho xuất bản / ngừng xuất bản / ngừng kinh doanh / xoá nháp /
+ * chứng từ còn mở / lịch sử (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới), để các hàm `api.ts` /
+ * `lifecycle-api.ts` (parse zod) chạy y hệt trên mock và BE thật.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetProductHistoryMock } from "@/lib/api/mock-product-history";
@@ -17,17 +19,12 @@ import {
   listBrands,
   listCategories,
   listProducts,
-  transitionProduct,
+  publishProduct,
+  unpublishProduct,
   updateProduct,
 } from "./api";
-import {
-  deleteProduct,
-  getOpenReferences,
-  listProductVersions,
-  resumeProduct,
-  suspendProduct,
-} from "./lifecycle-api";
-import { listVariants } from "./variant-api";
+import { deleteProduct, getOpenReferences, listProductVersions } from "./lifecycle-api";
+import { listVariants, transitionVariant } from "./variant-api";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -67,65 +64,97 @@ async function draft() {
   });
 }
 
-async function approved() {
+async function published() {
   const created = await draft();
-  await transitionProduct({ id: created.productId, action: "submit" });
-  return transitionProduct({ id: created.productId, action: "approve" });
+  await publishProduct(created.productId);
+  return getProduct(created.productId);
 }
 
-describe("tạm ngưng / tiếp tục", () => {
-  it("tạm ngưng từ Approved: lưu lý do + thời điểm, tăng version; tiếp tục về Approved và xoá lý do", async () => {
-    const product = await approved();
-    const suspended = await suspendProduct({
-      id: product.productId,
-      reason: "Kiểm tra chất lượng",
-      version: product.version,
-    });
-    expect(suspended.status).toBe("Inactive");
-    expect(suspended.version).toBe(product.version + 1);
-    expect(suspended.suspendReason).toBe("Kiểm tra chất lượng");
-    expect(suspended.suspendedAt).toBeTruthy();
+describe("xuất bản / ngừng xuất bản / xuất bản lại", () => {
+  it("Nháp → Đã xuất bản (ghi publishedAt); ngừng xuất bản lưu lý do + thời điểm; xuất bản lại xoá lý do", async () => {
+    const created = await draft();
+    expect(await publishProduct(created.productId)).toEqual({ variantsLeftUnpublished: [] });
+    const product = await getProduct(created.productId);
+    expect(product.status).toBe("Published");
+    expect(product.publishedAt).toBeTruthy();
 
-    const resumed = await resumeProduct({ id: product.productId, version: suspended.version });
-    expect(resumed.status).toBe("Approved");
-    expect(resumed.suspendReason).toBeUndefined();
-    expect((await getProduct(product.productId)).status).toBe("Approved");
+    await unpublishProduct({ id: product.productId, reason: "Đổi bao bì" });
+    const off = await getProduct(product.productId);
+    expect(off.status).toBe("Unpublished");
+    expect(off.unpublishReason).toBe("Đổi bao bì");
+    expect(off.unpublishedAt).toBeTruthy();
+
+    await publishProduct(product.productId);
+    const back = await getProduct(product.productId);
+    expect(back.status).toBe("Published");
+    expect(back.unpublishReason).toBeUndefined();
   });
 
-  it("version cũ → 409 OPTIMISTIC_LOCK; trạng thái không hợp lệ → 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
-    const product = await approved();
-    const stale = await apiError(
-      suspendProduct({ id: product.productId, reason: "x", version: product.version - 1 }),
+  it("quy cách chỉ xuất bản khi sản phẩm đã xuất bản; xuất bản sản phẩm không tự xuất bản quy cách", async () => {
+    const created = await draft();
+    const [variant] = await listVariants(created.productId);
+    if (!variant) throw new Error("thiếu quy cách mặc định");
+    const ids = { productId: created.productId, variantId: variant.variantId };
+    // Docs 01 §5.2: quy cách chỉ xuất bản khi sản phẩm PUBLISHED
+    expect((await apiError(transitionVariant({ ...ids, action: "publish" }))).code).toBe(
+      "PRODUCT_NOT_PUBLISHED",
     );
-    expect(stale.code).toBe("OPTIMISTIC_LOCK");
+    await publishProduct(created.productId);
+    expect((await listVariants(created.productId))[0]?.status).toBe("DRAFT");
+  });
 
-    // Resume khi chưa tạm ngưng; suspend từ Draft.
-    const notSuspended = await apiError(
-      resumeProduct({ id: product.productId, version: product.version }),
-    );
-    expect(notSuspended.code).toBe("INVALID_PRODUCT_STATUS_TRANSITION");
+  it("ngừng xuất bản sản phẩm kéo quy cách đang xuất bản theo (do sản phẩm); xuất bản lại đưa chúng về", async () => {
+    let found: { productId: string; variantId: string } | null = null;
+    for (const product of (await listProducts({ size: 50 })).items) {
+      if (product.status !== "Published") continue;
+      const live = (await listVariants(product.productId)).find((v) => v.status === "PUBLISHED");
+      if (live) {
+        found = { productId: product.productId, variantId: live.variantId };
+        break;
+      }
+    }
+    expect(found).not.toBeNull();
+    if (!found) return;
+    const variantOf = async () =>
+      (await listVariants(found.productId)).find((v) => v.variantId === found.variantId);
+
+    await unpublishProduct({ id: found.productId, reason: "Đổi bao bì" });
+    expect(await variantOf()).toMatchObject({ status: "UNPUBLISHED", unpublishedCause: "PRODUCT" });
+    const republished = await publishProduct(found.productId);
+    expect(await variantOf()).toMatchObject({ status: "PUBLISHED" });
+    expect(republished.variantsLeftUnpublished).not.toContain(found.variantId);
+  });
+
+  it("ngừng xuất bản: lý do bắt buộc; chỉ từ Đã xuất bản (409 INVALID_PRODUCT_STATUS_TRANSITION)", async () => {
     const fresh = await draft();
-    const fromDraft = await apiError(
-      suspendProduct({ id: fresh.productId, reason: "x", version: fresh.version }),
+    expect((await apiError(unpublishProduct({ id: fresh.productId, reason: "x" }))).code).toBe(
+      "INVALID_PRODUCT_STATUS_TRANSITION",
     );
-    expect(fromDraft.code).toBe("INVALID_PRODUCT_STATUS_TRANSITION");
+    const product = await published();
+    // FE chặn ở schema; mock (như BE `Product.requireReason`) cũng từ chối lý do trắng / quá 500 ký tự
+    await expect(unpublishProduct({ id: product.productId, reason: "   " })).rejects.toThrow();
+    for (const reason of ["   ", "x".repeat(501)])
+      expect(
+        (await apiError(api.post(`/products/${product.productId}/unpublication`, { reason })))
+          .status,
+      ).toBe(400);
   });
 
-  it("sản phẩm tạm ngưng vẫn ngừng kinh doanh được (BE: INACTIVE → DISCONTINUED)", async () => {
-    const product = await approved();
-    const suspended = await suspendProduct({
-      id: product.productId,
-      reason: "Tạm dừng",
-      version: product.version,
-    });
+  it("sản phẩm ngừng xuất bản vẫn ngừng kinh doanh được (BE: UNPUBLISHED → DISCONTINUED)", async () => {
+    const product = await published();
+    await unpublishProduct({ id: product.productId, reason: "Tạm dừng" });
+    const off = await getProduct(product.productId);
     const result = await discontinueProduct({
       id: product.productId,
       reason: "Ngừng hẳn",
-      version: suspended.version,
+      version: off.version,
     });
     expect(result.product.status).toBe("Discontinued");
     expect(result.product.discontinueReason).toBe("Ngừng hẳn");
-    expect(result.product.suspendReason).toBeUndefined();
+    // Ngừng kinh doanh là trạng thái cuối: không xuất bản lại được
+    expect((await apiError(publishProduct(product.productId))).code).toBe(
+      "INVALID_PRODUCT_STATUS_TRANSITION",
+    );
   });
 });
 
@@ -142,14 +171,15 @@ describe("xoá bản nháp", () => {
     expect(await listVariants(product.productId)).toEqual([]);
   });
 
-  it("version cũ → 409 OPTIMISTIC_LOCK; sản phẩm đã gửi duyệt → 409 PRODUCT_NOT_DELETABLE (BR-02)", async () => {
+  it("version cũ → 409 OPTIMISTIC_LOCK; sản phẩm đã xuất bản → 409 PRODUCT_NOT_DELETABLE (BR-02)", async () => {
     const product = await draft();
     expect(
       (await apiError(deleteProduct({ id: product.productId, version: product.version + 5 }))).code,
     ).toBe("OPTIMISTIC_LOCK");
-    const submitted = await transitionProduct({ id: product.productId, action: "submit" });
+    await publishProduct(product.productId);
+    const current = await getProduct(product.productId);
     expect(
-      (await apiError(deleteProduct({ id: product.productId, version: submitted.version }))).code,
+      (await apiError(deleteProduct({ id: product.productId, version: current.version }))).code,
     ).toBe("PRODUCT_NOT_DELETABLE");
   });
 });
@@ -179,9 +209,9 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
     expect(found).not.toBeNull();
     if (!found) return;
     const { product, open } = found;
-    // Đưa sản phẩm tới trạng thái có thể ngừng: sản phẩm seed đã ở Approved / Published / Inactive?
+    // Sản phẩm seed phải ở trạng thái ngừng kinh doanh được (mọi trạng thái trừ Ngừng kinh doanh).
     const current = await getProduct(product.productId);
-    if (!["Approved", "Published", "Inactive"].includes(current.status)) return;
+    expect(current.status).not.toBe("Discontinued");
     const result = await discontinueProduct({
       id: product.productId,
       reason: "Ngừng để thử cảnh báo",
@@ -200,7 +230,7 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
   });
 
   it("không còn chứng từ mở → danh sách rỗng, không có cảnh báo", async () => {
-    const product = await approved();
+    const product = await published();
     expect(await getOpenReferences(product.productId)).toEqual({
       references: [],
       truncated: false,
@@ -217,41 +247,29 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
 });
 
 describe("lịch sử thay đổi", () => {
-  it("ghi mới nhất trước, kèm lý do; duyệt kích hoạt biến thể nháp (BE ghi cả VARIANT_STATUS); phân trang theo page/size", async () => {
-    const product = await approved();
-    await suspendProduct({
-      id: product.productId,
-      reason: "Lý do tạm ngưng",
-      version: product.version,
-    });
+  it("ghi mới nhất trước, kèm lý do; phân trang theo page/size", async () => {
+    const product = await published();
+    await unpublishProduct({ id: product.productId, reason: "Lý do ngừng xuất bản" });
 
     const first = await listProductVersions(product.productId, { page: 0, size: 2 });
-    expect(first.items.map((e) => e.changeType)).toEqual(["SUSPENDED", "APPROVED"]);
+    expect(first.items.map((e) => e.changeType)).toEqual(["UNPUBLISHED", "PUBLISHED"]);
     expect(first.items[0]).toMatchObject({
       action: "TRANSITION",
       subjectType: "PRODUCT",
-      fromStatus: "APPROVED",
-      toStatus: "INACTIVE",
-      reason: "Lý do tạm ngưng",
+      fromStatus: "PUBLISHED",
+      toStatus: "UNPUBLISHED",
+      reason: "Lý do ngừng xuất bản",
       outcome: "SUCCESS",
     });
-    expect(first.totalElements).toBe(5);
-    expect(first.totalPages).toBe(3);
+    expect(first.totalElements).toBe(3);
+    expect(first.totalPages).toBe(2);
     expect(first.hasNext).toBe(true);
     expect(first.hasPrevious).toBe(false);
 
     const second = await listProductVersions(product.productId, { page: 1, size: 2 });
-    expect(second.items.map((e) => e.changeType)).toEqual(["VARIANT_STATUS", "SUBMITTED"]);
-    expect(second.items[0]).toMatchObject({
-      subjectType: "VARIANT",
-      fromStatus: "DRAFT",
-      toStatus: "ACTIVE",
-    });
-
-    const third = await listProductVersions(product.productId, { page: 2, size: 2 });
-    expect(third.items.map((e) => e.changeType)).toEqual(["CREATED"]);
-    expect(third.hasNext).toBe(false);
-    expect(third.hasPrevious).toBe(true);
+    expect(second.items.map((e) => e.changeType)).toEqual(["CREATED"]);
+    expect(second.hasNext).toBe(false);
+    expect(second.hasPrevious).toBe(true);
   });
 
   it("sửa thông tin ghi tên các trường đã đổi; sửa không đổi gì thì không ghi dòng mới", async () => {
@@ -282,7 +300,7 @@ describe("lịch sử thay đổi", () => {
 
 describe("thứ tự danh sách sản phẩm (như BE: mặc định mới cập nhật trước)", () => {
   const touched = (p: Awaited<ReturnType<typeof listProducts>>["items"][number]) =>
-    [p.createdAt, p.approvedAt, p.suspendedAt, p.discontinuedAt].reduce<string>(
+    [p.createdAt, p.publishedAt, p.unpublishedAt, p.discontinuedAt].reduce<string>(
       (latest, value) => (value && value > latest ? value : latest),
       "",
     );

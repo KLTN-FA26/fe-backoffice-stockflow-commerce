@@ -54,7 +54,7 @@ describe("EINV-3: the 30-day watch after a withdrawal", () => {
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText(W.until(formatDate(FUTURE)))).toBeInTheDocument();
-    expect(W.until("20/12/2099")).toContain("Đang tra lại giao dịch cũ tới ngày");
+    expect(W.until("20/12/2099")).toContain("Đang tra tới");
   });
 
   it("found issued after all: a warning, also after the invoice was reopened", async () => {

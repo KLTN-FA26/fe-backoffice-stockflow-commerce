@@ -33,20 +33,29 @@ export const CHAT_WAITING_FOR_LABELS = {
   SUPERVISOR: (name: string) => `Chờ ${name} xử lý`,
 } as const satisfies Partial<Record<ChatWaitingOn, (name: string) => string>>;
 
-/** D12.1 `sort` of `GET /chat/conversations`. */
-export const CHAT_SORTS = ["PRIORITY", "WAITING_LONGEST", "RECENT"] as const;
+/**
+ * D12.1 `sort` of `GET /chat/conversations`. The list has no sort control (owner feedback 2026-12-04): it keeps the BE
+ * default, `UPDATED` (the row changed last first, owner decision SORT-COL-0303); PRIORITY, WAITING_LONGEST and RECENT
+ * stay available.
+ */
+export const CHAT_SORTS = ["UPDATED", "PRIORITY", "WAITING_LONGEST", "RECENT"] as const;
 export type ChatSort = (typeof CHAT_SORTS)[number];
-export const CHAT_SORT_LABELS = {
-  PRIORITY: "Ưu tiên",
-  WAITING_LONGEST: "Khách chờ lâu nhất trước",
-  RECENT: "Mới nhất",
-} as const satisfies Record<ChatSort, string>;
+
+/**
+ * The order of every inbox tab when nothing asks for another - ONE constant, the same one the BE applies
+ * (`InboxFilter.DEFAULT_SORT`): the list the client fetches, the rows it places live from the socket and the mock all
+ * follow it. `UPDATED` = modifiedOrCreatedAt desc (owner CHAT-SORT-0512, "modified"); `RECENT` = last message activity desc.
+ */
+export const CHAT_DEFAULT_SORT: ChatSort = "UPDATED";
 
 /** D8 `snoozed` filter of the list (for the caller's own snoozes). */
 export const CHAT_SNOOZED_FILTERS = ["EXCLUDE", "ONLY", "INCLUDE"] as const;
 export type ChatSnoozedFilter = (typeof CHAT_SNOOZED_FILTERS)[number];
 
-/** The list pane (§4.2 `ListPane`, `ListItem`). */
+/**
+ * The list pane (§4.2 `ListPane`, `ListItem`), one row per customer (owner feedback 2026-12-04). Hints on screen are
+ * 1–3 words; longer words are for screen readers only.
+ */
 export const CHAT_LIST_LABELS = {
   heading: "Hộp thư",
   pageTitle: "Hộp thư chat với khách",
@@ -55,50 +64,52 @@ export const CHAT_LIST_LABELS = {
   search: "Tìm khách, mã đơn, nội dung…",
   searchAria: "Tìm trong tin nhắn",
   scopes: "Phạm vi hộp thư",
-  moreScopes: "Khác",
-  sort: "Sắp xếp",
-  filters: "Bộ lọc",
-  filtersTitle: "Lọc hội thoại",
-  filterStatus: "Trạng thái",
-  filterWaitingOn: "Đang chờ",
-  filterUnread: "Chỉ tin chưa đọc",
-  filterUnanswered: "Khách chưa được trả lời",
+  quickFilters: "Lọc nhanh",
+  quickUnread: "Chưa đọc",
+  quickAwaitingReply: "Chờ tôi trả lời",
+  quickOverdue: "Quá hạn",
   clearFilters: "Bỏ bộ lọc",
-  listAria: "Danh sách hội thoại",
+  listAria: "Danh sách khách",
   listRegion: "Hộp thư",
+  customerConversations: (customer: string) => `Hội thoại của ${customer}`,
+  conversationCount: (count: number) => `${count} hội thoại`,
+  /** The chevron of a customer row: every conversation of the customer, whatever page, tab or status. */
+  allConversations: (customer: string) => `Mọi hội thoại của ${customer}`,
+  /** The ended conversations of an opened customer row. */
+  older: (count: number) => `Cũ (${count})`,
+  loadingConversations: "Đang tải",
   you: "Bạn",
   waitingForYou: "Chờ bạn trả lời",
   noPreview: "Chưa có tin nhắn",
   waiting: (duration: string) => `chờ ${duration}`,
+  waitingOnYou: (duration: string) => `Chờ bạn ${duration}`,
   waitingAria: (duration: string, overdue: boolean) =>
     overdue ? `Khách đã chờ ${duration}, quá hạn` : `Khách đã chờ ${duration}`,
-  mentioned: "Bạn được nhắc trong ghi chú",
+  mentioned: "Có người nhắc bạn",
   snoozedUntil: (time: string) => `Hẹn nhắc lúc ${time}`,
   requeued: "Quay lại hàng chờ, ưu tiên",
   overdue: "Quá hạn",
   internalOpen: (count: number) => `${count} câu hỏi nội bộ đang chờ`,
-  emptyTitle: "Không có hội thoại bạn xem được",
-  emptyDescription: "Hội thoại của khách bạn phụ trách, đang lo thay hoặc được giao sẽ hiện ở đây.",
+  emptyTitle: "Chưa có hội thoại",
   noMatchTitle: "Không có hội thoại khớp",
-  noMatchDescription: "Đổi phạm vi hoặc bỏ bớt bộ lọc.",
   loadError: "Không tải được hộp thư.",
   retry: "Thử lại",
   previous: "Trang trước",
   next: "Trang sau",
   customerChip: "Khách",
+  statusChip: "Trạng thái",
+  scopeChip: "Xem",
   searchResults: "Kết quả tìm kiếm",
   searchEmptyTitle: "Không tìm thấy tin nhắn",
   searchEmpty: (q: string) => `Không có tin nào chứa “${q}”.`,
   clearSearch: "Xoá tìm kiếm",
   noteTag: "Ghi chú nội bộ ·",
   conversation: "Hội thoại",
-  awaitingReplyChip: "Khách đang chờ trả lời",
 } as const;
 
 /** The thread pane (§4.2 `ThreadHeader`, `ThreadMoreMenu`, `Timeline`). */
 export const CHAT_THREAD_LABELS = {
   placeholderTitle: "Chọn một hội thoại",
-  placeholderDescription: "Chọn hội thoại ở danh sách bên trái để đọc và trả lời khách.",
   region: "Hội thoại",
   owner: (name: string) => `Phụ trách: ${name}`,
   unassigned: "Chưa có Sale phụ trách",
@@ -168,7 +179,14 @@ export const CHAT_SHORTCUT_LABELS = {
   send: ["Ctrl", "Enter"] as const,
   search: "/",
   escape: "Esc",
-  help: "Phím tắt: R trả lời khách, N ghi chú nội bộ, Ctrl + Enter gửi, / tìm, Esc rời ô soạn.",
+  /** The empty thread pane's key legend (owner rule 2026-12-04: hints of 1–3 words). */
+  legendAria: "Phím tắt",
+  legend: [
+    { keys: ["R"], label: "Trả lời" },
+    { keys: ["N"], label: "Ghi chú" },
+    { keys: ["Ctrl", "Enter"], label: "Gửi" },
+    { keys: ["/"], label: "Tìm" },
+  ],
 } as const;
 
 /** The context pane (§4.2 `ContextPane`, D13). */

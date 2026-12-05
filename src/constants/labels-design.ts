@@ -119,13 +119,17 @@ export const DESIGN_ROUND_LABELS = {
   listTitle: "Vòng duyệt dự án",
   /** Kết quả "Duyệt tất cả" cho thiết kế BE không gửi tên (thay cho mảnh UUID). */
   unnamedDesign: "Thiết kế chưa đặt tên",
-  emptyTitle: "Không có vòng duyệt nào đang chờ",
+  emptyTitle: "Chưa có vòng duyệt nào",
   emptyDescription:
-    "Thiết kế khách gửi duyệt qua dự án (một hoặc nhiều bản) sẽ hiện ở đây, chờ lâu nhất trước.",
+    "Thiết kế khách gửi duyệt qua dự án (một hoặc nhiều bản) sẽ hiện ở đây, vòng mới thay đổi trước.",
   notFoundTitle: "Không tìm thấy vòng duyệt",
   notFoundDescription: "Vòng duyệt không tồn tại hoặc đường dẫn không hợp lệ.",
   statusOpen: "Đang chờ",
   statusClosed: "Đã đóng",
+  /** Vòng đã đóng ở cột "Chờ bao lâu" và ở bộ lọc "Trạng thái": mọi thiết kế trong vòng đã có quyết định. */
+  statusDecided: "Đã quyết",
+  statusFilter: "Trạng thái",
+  statusAll: "Tất cả",
   outcomeApproved: "Đã duyệt",
   outcomeReturned: "Đã trả lại",
   outcomeWaiting: "Đang chờ",
@@ -142,6 +146,17 @@ export const DESIGN_ROUND_LABELS = {
   batchRest:
     "Mỗi lần duyệt tối đa {max} thiết kế. Còn {rest} thiết kế nữa — bấm “Duyệt tất cả” lần nữa khi xong.",
 } as const;
+
+/**
+ * Bộ lọc "Trạng thái" của danh sách vòng duyệt = tham số `status` của BE `GET /design-review-rounds`
+ * (`ReviewRoundStatus`): vắng = cả hai. `WAITING` còn thiết kế chưa quyết định, `DECIDED` vòng đã đóng.
+ */
+export const DESIGN_ROUND_STATUSES = ["WAITING", "DECIDED"] as const;
+export type DesignRoundStatus = (typeof DESIGN_ROUND_STATUSES)[number];
+export const DESIGN_ROUND_STATUS_LABELS: Readonly<Record<DesignRoundStatus, string>> = {
+  WAITING: DESIGN_ROUND_LABELS.statusOpen,
+  DECIDED: DESIGN_ROUND_LABELS.statusDecided,
+};
 
 /** Số ký tự tối đa của lý do trả lại / ghi chú duyệt (BE `DesignReviewService.REASON_MAX`). */
 export const DESIGN_REASON_MAX = 2000;
@@ -192,9 +207,10 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   closeReason: "Lý do đóng",
   approvedOf: (approved: number, total: number) => `Đã duyệt ${approved}/${total}`,
   // Why "Lập báo giá" is off, without repeating the design status shown beside it.
-  blockedPending: "Lập được sau khi duyệt",
-  blockedDraft: "Đợi khách gửi lại",
-  blockedArchived: "Thiết kế đã xoá — chỉ còn Đóng",
+  blockedPending: "Chưa duyệt",
+  blockedVerification: "Chưa xác minh",
+  blockedDraft: "Chưa duyệt",
+  blockedArchived: "Đã lưu trữ",
   blockedNoSku: "Thiết kế chưa có SKU riêng",
   blockedEmpty: "Dự án chưa có thiết kế",
   moreActions: "Thao tác khác",

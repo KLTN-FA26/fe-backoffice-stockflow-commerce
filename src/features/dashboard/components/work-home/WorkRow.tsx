@@ -19,8 +19,8 @@ const ROW = "flex min-h-8 items-center gap-2 px-3 text-[0.8125rem]";
 
 /**
  * Một hàng việc (~32px): nhãn · số (mono, tabular) · mũi tên; cả hàng là link tới danh sách đã lọc. Quá hạn có nhãn
- * "quá hạn" + số màu danger; chờ người khác in mờ. Mức khẩn nằm cả trong tên truy cập (không chỉ bằng màu). Đang tải không
- * bao giờ hiện "0"; lỗi chỉ ở riêng hàng này, kèm "Thử lại".
+ * "quá hạn" + số màu danger; chờ người khác in mờ; hàng 0 vẫn hiện "0" nhạt và vẫn mở được danh sách. Mức khẩn nằm cả
+ * trong tên truy cập (không chỉ bằng màu). Đang tải không bao giờ hiện "0"; lỗi chỉ ở riêng hàng này, kèm "Thử lại".
  */
 export function WorkRow({ state }: { state: WorkRowState }) {
   const { row, placement, count } = state;
@@ -73,7 +73,7 @@ export function WorkRow({ state }: { state: WorkRowState }) {
           {row.label}
           {row.hint && <span className="text-ink-secondary block text-xs">{row.hint}</span>}
         </span>
-        {tag && (
+        {tag && count !== 0 && (
           <Badge
             variant="destructive"
             className="h-4 rounded-[var(--r-sm)] px-1.5 text-[0.6875rem]"
@@ -88,9 +88,11 @@ export function WorkRow({ state }: { state: WorkRowState }) {
           <span
             className={cn(
               "font-mono text-sm tabular-nums",
-              overdue && "text-danger font-semibold",
-              waiting && "text-ink-tertiary",
-              !overdue && !waiting && "text-ink-primary font-semibold",
+              // Hàng 0 vẫn hiện (đã kiểm, không có việc) nhưng nhạt; hàng có việc giữ nổi bật
+              count === 0 && "text-ink-tertiary",
+              count !== 0 && overdue && "text-danger font-semibold",
+              count !== 0 && waiting && "text-ink-tertiary",
+              count !== 0 && !overdue && !waiting && "text-ink-primary font-semibold",
             )}
           >
             {count}

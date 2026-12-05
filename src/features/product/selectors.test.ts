@@ -33,13 +33,12 @@ describe("Product Master presentation", () => {
     expect(productCategoryLabel({ categoryId: "c-1" })).toBe("—");
   });
 
-  it("flags products needing attention: waiting for approval, suspended or discontinued", () => {
+  it("flags products needing attention: unpublished or discontinued (docs 01 §5.1, chốt lại 2026-12-04)", () => {
     const product = (status: Product["status"]) => ({ status }) as Product;
-    expect(shouldFlagProductRow(product("Pending Approval"))).toBe(true);
-    // Tạm ngưng (BE INACTIVE) đang treo — cần tiếp tục kinh doanh hoặc ngừng hẳn
-    expect(shouldFlagProductRow(product("Inactive"))).toBe(true);
+    // Ngừng xuất bản đang treo — cần xuất bản lại hoặc ngừng hẳn
+    expect(shouldFlagProductRow(product("Unpublished"))).toBe(true);
     expect(shouldFlagProductRow(product("Discontinued"))).toBe(true);
-    expect(shouldFlagProductRow(product("Approved"))).toBe(false);
+    expect(shouldFlagProductRow(product("Draft"))).toBe(false);
     expect(shouldFlagProductRow(product("Published"))).toBe(false);
   });
 

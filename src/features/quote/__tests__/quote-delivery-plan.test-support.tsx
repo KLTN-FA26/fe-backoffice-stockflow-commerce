@@ -53,6 +53,7 @@ afterEach(() => {
   replace.mockReset();
 });
 
+/** Kho A has no point on the map (saved before suggestions): "Chưa ghim" (18 BR-13). */
 export const BOOK = [
   {
     addressId: ADDRESS_ID,
@@ -60,10 +61,13 @@ export const BOOK = [
     recipientName: "Kho A",
     phone: "0900000000",
     line1: "12 Nguyễn Huệ",
+    wardCode: "26734",
     wardName: "Phường Bến Nghé",
     provinceCode: "79",
     provinceName: "Thành phố Hồ Chí Minh",
+    postalCode: "700000",
     defaultAddress: true,
+    version: 3,
   },
 ];
 
@@ -85,6 +89,15 @@ export function renderCreate(extra: readonly PermissionCode[] = []) {
           addressId: NEW_ID,
           customerId: CUSTOMER_ID,
           version: 0,
+        }),
+      },
+      put: {
+        // "Ghim ngay": the book entry again, with its point.
+        [`/customers/${CUSTOMER_ID}/addresses/${ADDRESS_ID}`]: (_p, body) => ({
+          ...(body as object),
+          addressId: ADDRESS_ID,
+          customerId: CUSTOMER_ID,
+          version: 4,
         }),
       },
       get: {
