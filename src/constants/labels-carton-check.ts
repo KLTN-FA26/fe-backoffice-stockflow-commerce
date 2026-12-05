@@ -28,6 +28,11 @@ export const CARTON_CHECK_UI_LABELS = {
     all: "Tất cả",
     statusSearch: "Tìm trạng thái…",
     statusEmpty: "Không có trạng thái phù hợp.",
+    // Ô tìm kiếm chính (BE `search`: mã nhiệm vụ, số đơn, LPN hoặc mã nhãn của thùng)
+    searchPlaceholder: "Tìm mã nhiệm vụ, mã đơn hoặc LPN thùng…",
+    summarySearch: "Tìm kiếm chính",
+    searchNoMatchTitle: (term: string) => `Không tìm thấy đơn nào khớp “${term}”`,
+    searchNoMatchDescription: "Kiểm tra lại mã nhiệm vụ, mã đơn hoặc LPN thùng, hoặc bỏ tìm kiếm.",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
     summaryColumnSearch: "Tìm trong cột",
     pageScope: "Lọc trong trang đang xem",
