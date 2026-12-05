@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { SHARED_QUERY_ROOTS } from "@/constants";
+import { PICK_STATUS, SHARED_QUERY_ROOTS } from "@/constants";
+import { PICKING_LIVE_REFRESH_MS } from "@/constants/live-refresh";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
@@ -35,13 +36,34 @@ export const pickRouteKeys = {
   task: (taskId: string, walk: PickWalk = {}) => [...pickRouteKeys.all, taskId, walk] as const,
 };
 
+/**
+ * Task còn đang lấy hàng thì làm mới nền để thấy thùng thợ kho vừa xác nhận trên điện thoại. Chỉ đổi cách hiển thị:
+ * không gọi thêm API ghi, không đổi trạng thái; Staged / Picked / Cancelled → dừng. Tab ẩn thì không làm mới.
+ */
+export function pickLiveInterval(status: string | undefined): number | false {
+  return status === PICK_STATUS.PENDING || status === PICK_STATUS.PICKING
+    ? PICKING_LIVE_REFRESH_MS
+    : false;
+}
+
+/** Trạng thái lấy hàng của task đọc từ cache chi tiết (cùng khoá với `useFulfillmentTask`) — không gọi thêm API. */
+function usePickStatusFromCache(taskId: string): () => string | undefined {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.getQueryData<FulfillmentTask>(fulfillmentKeys.detail(taskId))?.pickStatus;
+}
+
 /** Điểm dừng theo thứ tự BE sắp. Thiếu quyền đọc dòng lấy hàng → không gọi (cùng quyền với `/pick-lines`). */
 export function usePickRoute(taskId: string, enabled: boolean, walk: PickWalk = {}) {
+  const pickStatus = usePickStatusFromCache(taskId);
   return useQuery({
     queryKey: pickRouteKeys.task(taskId, walk),
     queryFn: ({ signal }) => getPickRoute(taskId, walk, signal),
     enabled,
     ...QUERY_TIMES.detail,
+    staleTime: 0,
+    refetchInterval: () => pickLiveInterval(pickStatus()),
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -63,11 +85,15 @@ export function usePutBacks(warehouseId: string | null, enabled: boolean) {
 
 /** Mọi dòng của task theo lộ trình. Chưa biết task hoặc thiếu quyền đọc → không gọi. */
 export function usePickLines(taskId: string | undefined, enabled: boolean) {
+  const pickStatus = usePickStatusFromCache(taskId ?? "");
   return useQuery({
     queryKey: pickLineKeys.task(taskId ?? ""),
     queryFn: ({ signal }) => listPickLines(taskId ?? "", signal),
     enabled: enabled && !!taskId,
     ...QUERY_TIMES.detail,
+    staleTime: 0,
+    refetchInterval: () => pickLiveInterval(pickStatus()),
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -93,11 +119,19 @@ export const fulfillmentReferenceKeys = {
 export const useFulfillmentTasks = createListQuery<FulfillmentTask, ListFulfillmentTaskParams>(
   fulfillmentKeys,
   listFulfillmentTasks,
+  // Danh sách luôn tải lại khi mở màn / quay lại tab (như màn cất hàng), không polling.
+  { staleTime: 0 },
 );
 
+/** Chi tiết task: tải lại mỗi lần xem; còn Pending / Picking thì làm mới nền mỗi 15 giây (giữ dữ liệu cũ, không nháy skeleton). */
 export const useFulfillmentTask = createDetailQuery<FulfillmentTask>(
   fulfillmentKeys,
   getFulfillmentTask,
+  {
+    staleTime: 0,
+    refetchInterval: (query) => pickLiveInterval(query.state.data?.pickStatus),
+    refetchIntervalInBackground: false,
+  },
 );
 
 /**
