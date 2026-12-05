@@ -43,6 +43,12 @@ function SkusCell({ row }: { row: SampleQueueItem }) {
   );
 }
 
+/** Ngăn việc của đơn (chỉ cột của ngăn "Tất cả"); trạng thái lạ (BE thêm sau) → ô trống, không đoán nhãn. */
+function StateCell({ row }: { row: SampleQueueItem }) {
+  if (row.state === "UNKNOWN") return <EmptyCell />;
+  return <span className={CELL.text}>{Q.tabs[row.state]}</span>;
+}
+
 function WaitingCell({ row }: { row: SampleQueueItem }) {
   if (isLongWait(row)) return <ToneDot tone="warning" label={Q.longWait(row.daysWaiting)} />;
   return <span className={CELL.date}>{Q.daysWaiting(row.daysWaiting)}</span>;
@@ -56,10 +62,13 @@ function WaitingCell({ row }: { row: SampleQueueItem }) {
  */
 export function sampleQueueColumns({
   showProducer,
+  showState = false,
   canUpdate,
   onAction,
 }: {
   showProducer: boolean;
+  /** Thêm cột "Việc cần làm" (ngăn "Tất cả" trộn nhiều trạng thái). */
+  showState?: boolean;
   canUpdate: boolean;
   onAction: (row: SampleQueueItem) => void;
 }): ColumnDef<SampleQueueItem>[] {
@@ -89,6 +98,9 @@ export function sampleQueueColumns({
       ),
     },
     { key: "skus", header: C.skus, cell: (row) => <SkusCell row={row} /> },
+    ...(showState
+      ? [{ key: "state", header: C.state, cell: (row: SampleQueueItem) => <StateCell row={row} /> }]
+      : []),
     { key: "waiting", header: C.waiting, cell: (row) => <WaitingCell row={row} /> },
   ];
   if (!canUpdate) return columns;

@@ -79,6 +79,19 @@ describe("nextPendingTask — nút 'Cất thùng tiếp theo (còn N)'", () => {
     expect(next.remaining).toBe(2);
   });
 
+  it("thùng kế tiếp vẫn theo LPN dù danh sách hiện theo thứ tự BE (mới sửa nhất trước)", () => {
+    // Thứ tự BE: LPN-9 mới nhất ở đầu; thùng vừa cất là LPN-5
+    const beOrder = [
+      task({ id: "n9", lpn: "LPN-9", status: "PENDING" }),
+      task({ id: "n5", lpn: "LPN-5", status: "DONE" }),
+      task({ id: "n2", lpn: "LPN-2", status: "PENDING" }),
+      task({ id: "n7", lpn: "LPN-7", status: "PENDING" }),
+    ];
+    expect(nextPendingTask(beOrder, "n5").task?.lpn).toBe("LPN-2");
+    // Không đổi mảng gốc (danh sách đang hiện không bị xếp lại)
+    expect(beOrder.map((r) => r.lpn)).toEqual(["LPN-9", "LPN-5", "LPN-2", "LPN-7"]);
+  });
+
   it("không còn thùng nào → task null, còn 0", () => {
     expect(nextPendingTask([task({ id: "a", status: "DONE" })], "a")).toEqual({
       task: null,

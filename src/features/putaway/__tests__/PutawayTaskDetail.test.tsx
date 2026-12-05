@@ -2,15 +2,23 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PUTAWAY_DETAIL_LABELS, PUTAWAY_ERROR_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PUTAWAY_DETAIL_LABELS,
+  PUTAWAY_ERROR_MESSAGES,
+  TOAST_MESSAGES,
+  WORKSPACE_PATHS,
+} from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { WorkspaceWarehouseProvider } from "@/lib/workspace";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import { BIN_PACKING_FIXTURE } from "@/test/bin-packing";
+import { toast } from "@/components/shared/Toast";
 
 import { PutawayTaskDetail } from "../components/detail/PutawayTaskDetail";
 import { task } from "./fixtures";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
 import type { PutawayTask } from "../types";
 
@@ -45,16 +53,21 @@ function setup(
   role: TestRole,
   data: PutawayTask = SUGGESTED,
   confirm?: (body: unknown) => unknown,
+  extra: readonly PermissionCode[] = [],
 ) {
-  const spies = mockApi(role, {
-    get: { "/putaway-tasks/t-1": () => data },
-    post: {
-      "/putaway-tasks/t-1/confirmations": (_params, body) =>
-        confirm
-          ? confirm(body)
-          : { ...data, status: "DONE", left: 0, targetLocationCode: "HCM-A01-1-A" },
+  const spies = mockApi(
+    role,
+    {
+      get: { "/putaway-tasks/t-1": () => data },
+      post: {
+        "/putaway-tasks/t-1/confirmations": (_params, body) =>
+          confirm
+            ? confirm(body)
+            : { ...data, status: "DONE", left: 0, targetLocationCode: "HCM-A01-1-A" },
+      },
     },
-  });
+    { extra },
+  );
   renderScreen(
     <WorkspaceWarehouseProvider value={{ id: "wh-1", prefix: "HCM", name: "Kho Hồ Chí Minh" }}>
       <PutawayTaskDetail taskId="t-1" />
@@ -331,5 +344,62 @@ describe("PutawayTaskDetail — xếp thử ô gợi ý trong 3D (05 BR-03, owne
     expect(await within(dialog).findByText("Không lọt")).toBeInTheDocument();
     expect(within(dialog).getByTestId("bin-viewer")).toHaveTextContent("HCM-A01-1-B");
     expect(packing).toHaveBeenCalled();
+  });
+});
+
+describe("PutawayTaskDetail — toast sau khi cất (WF03: việc kế tiếp)", () => {
+  async function putAway(role: TestRole, data: PutawayTask, extra: readonly PermissionCode[] = []) {
+    const user = userEvent.setup();
+    const success = vi.spyOn(toast, "success").mockImplementation(() => undefined);
+    setup(role, data, undefined, extra);
+    await user.type(await screen.findByLabelText(L.lpnField), data.lpn ?? "");
+    await user.type(screen.getByLabelText(L.locationField), "HCM-A01-1-A");
+    await user.click(screen.getByRole("button", { name: L.submit }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    return success;
+  }
+
+  it("thùng thuộc một phiếu + người dùng xem được phiếu → nút 'Xem phiếu nhận →' mở phiếu trong tab kho, làm nổi dòng của thùng", async () => {
+    const data = task({
+      goodsReceiptId: "gr-9",
+      goodsReceiptLineId: "grl-9",
+      warehouseCode: "HCM",
+    });
+    const success = await putAway("WAREHOUSE_MANAGER", data, [
+      "procurement-goods-receipts:VIEW_PAGE",
+      "procurement-goods-receipts:READ",
+    ]);
+    const [message, , options] = success.mock.calls[0] ?? [];
+    expect(message).toBe(TOAST_MESSAGES.putaway.confirmed(data.lpn ?? "", "HCM-A01-1-A"));
+    expect(options).toEqual({
+      id: "putaway-confirmed:gr-9",
+      action: {
+        label: TOAST_MESSAGES.nextStep.viewReceipt,
+        href: `${ADMIN_ROUTES.warehouseMap.page("HCM", WORKSPACE_PATHS.receivingReceipt("gr-9"))}?highlight=grl-9`,
+      },
+    });
+  });
+
+  it("không xem được phiếu nhận (không có quyền goods-receipts) → toast thường, không nút", async () => {
+    const data = task({
+      goodsReceiptId: "gr-9",
+      goodsReceiptLineId: "grl-9",
+      warehouseCode: "HCM",
+    });
+    const success = await putAway("WAREHOUSE_STAFF", data);
+    expect(success.mock.calls[0]?.[2]).toMatchObject({ action: undefined });
+  });
+
+  it("thùng gỡ cách ly (không có phiếu) → toast thường, không nút", async () => {
+    const data = task({
+      goodsReceiptId: null,
+      goodsReceiptLineId: null,
+      source: "QUARANTINE_RELEASE",
+    });
+    const success = await putAway("WAREHOUSE_MANAGER", data, [
+      "procurement-goods-receipts:VIEW_PAGE",
+      "procurement-goods-receipts:READ",
+    ]);
+    expect(success.mock.calls[0]?.[2]).toMatchObject({ action: undefined });
   });
 });

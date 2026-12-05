@@ -1,7 +1,8 @@
 /**
  * Bộ lọc trên URL của "Tiến độ đơn của khách" (HOP-DONG-API-1 §E6). Tên và giá trị trùng tham số BE và đi nguyên sang BE —
  * ô "Việc của bạn" mở `?view=AWAITING_SAMPLE&responsibleToMe=true`, `?view=AT_RISK&responsibleToMe=true`,
- * `?view=AT_RISK`. `responsibleToMe` mặc định bật cho hồ sơ công việc `sales`, tắt với hồ sơ khác; có trên URL thì thắng.
+ * `?view=AT_RISK`. `responsibleToMe` mặc định TẮT ở trang này cho mọi hồ sơ, kể cả `sales` (trang mở ra thấy tất cả;
+ * bật "Khách tôi phụ trách" là lựa chọn của người dùng, ghi lên URL); có trên URL thì thắng.
  * Mặc định đó KHÔNG phải bộ lọc: rỗng ở mặc định là "Không có đơn nào đang chờ", "Bỏ bộ lọc" / "Đặt lại" trả về đúng nó.
  */
 
@@ -27,13 +28,13 @@ const PARSERS = {
 };
 
 /**
- * "Khách tôi phụ trách" theo hồ sơ công việc (`useResponsibleToMeFilter`): quyền chưa tải xong và URL không nói gì thì
- * `ready` = false, màn chưa gọi BE.
+ * "Khách tôi phụ trách" (`useResponsibleToMeFilter`, `defaultForSales: false` — mặc định tắt cả với hồ sơ Kinh doanh):
+ * quyền chưa tải xong và URL không nói gì thì `ready` = false, màn chưa gọi BE.
  */
 export function useOrderProgressFilters() {
   const paged = usePagedList(STORAGE_KEYS.adminOrderProgressConfig, NO_SORT);
   const [values, setValues] = useQueryStates(PARSERS);
-  const responsible = useResponsibleToMeFilter();
+  const responsible = useResponsibleToMeFilter({ defaultForSales: false });
   const responsibleToMe = responsible.value === true;
   const ready = responsible.value !== undefined;
   const view: OrderProgressView = values.view ?? ORDER_PROGRESS_DEFAULT_VIEW;
@@ -58,7 +59,7 @@ export function useOrderProgressFilters() {
       responsible.set(next);
       paged.resetPage();
     },
-    /** "Khách tôi phụ trách" lệch mặc định của hồ sơ. */
+    /** "Khách tôi phụ trách" lệch mặc định của trang (tắt với mọi hồ sơ). */
     responsibleToMeChanged: !responsible.isDefault,
     resetResponsibleToMe: () => {
       responsible.reset();
@@ -76,7 +77,7 @@ export function useOrderProgressFilters() {
      * hồ sơ không tính.
      */
     hasFilters: !responsible.isDefault || !!values.customerId || !!values.salesOrderId,
-    /** Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách tôi phụ trách"). */
+    /** Về mặc định của trang: tắt "Khách tôi phụ trách" (mọi hồ sơ). */
     reset: () => {
       set({ customerId: null, salesOrderId: null });
       responsible.reset();

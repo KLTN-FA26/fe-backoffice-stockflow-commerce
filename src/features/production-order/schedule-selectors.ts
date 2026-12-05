@@ -44,22 +44,6 @@ const utc = (iso: string) =>
 export const daysUntil = (date: string, today: string): number =>
   Math.round((utc(date) - utc(today)) / DAY_MS);
 
-/** Docs 17 §4.12 bước 47: xếp theo ngày cần hàng, cùng ngày thì theo mã. */
-export function byNeedByDate(
-  entries: readonly ScheduledProductionOrder[],
-): ScheduledProductionOrder[] {
-  return [...entries].sort(
-    (a, b) => a.needByDate.localeCompare(b.needByDate) || a.code.localeCompare(b.code),
-  );
-}
-
-/** Đợt còn thiếu: cửa sổ giao sớm nhất trước (đợt sắp tới cần lập Đơn sản xuất trước). */
-export function byWindowStart(batches: readonly ShortDeliveryBatch[]): ShortDeliveryBatch[] {
-  return [...batches].sort(
-    (a, b) => (a.windowStart ?? "9999").localeCompare(b.windowStart ?? "9999") || a.seq - b.seq,
-  );
-}
-
 /** Ngày dự kiến muộn hơn ngày cần hàng — chính điều kiện của AT_RISK (docs 17 §4.12 bước 48). */
 export const expectedAfterNeedBy = (
   entry: Pick<ScheduledProductionOrder, "needByDate" | "expectedCompletionDate">,
