@@ -7,11 +7,10 @@ import { milestoneTimeProblem } from "./milestone-time";
 import type { BookingValues } from "./types";
 
 const values = (patch: Partial<BookingValues> = {}): BookingValues => ({
-  carrierId: "car-1",
   vehiclePlate: "51C-628.14",
   driverName: "Lê Văn Xế",
   driverPhone: "0903123456",
-  waybillNo: "GHN-1",
+  note: undefined,
   agreedPrice: 1_900_000,
   ...patch,
 });
@@ -35,23 +34,27 @@ describe("localInstant — giờ Việt Nam (UTC+7) → Instant UTC", () => {
   });
 });
 
-describe("bookingRequestBody (BE #569: đặt xe khai báo tay)", () => {
-  it("hãng + biển số / tài xế / SĐT / mã vận đơn + giá đã thoả thuận chưa VAT (VC-11); không giờ hẹn, không điểm giao", () => {
+describe("bookingRequestBody (NC-1: đặt xe khai báo tay, không hãng)", () => {
+  it("biển số / tài xế / SĐT + giá đã thoả thuận chưa VAT (VC-11); không hãng, không mã vận đơn, không giờ hẹn, không điểm giao", () => {
     const body = bookingRequestBody(values());
     expect(body).toEqual({
-      carrierId: "car-1",
       vehiclePlate: "51C-628.14",
       driverName: "Lê Văn Xế",
       driverPhone: "0903123456",
-      waybillNo: "GHN-1",
       agreedPrice: 1_900_000,
     });
-    expect(body).not.toHaveProperty("pickupAt");
-    expect(body).not.toHaveProperty("stopShipmentIds");
+    for (const gone of ["carrierId", "waybillNo", "pickupAt", "stopShipmentIds", "note"])
+      expect(body).not.toHaveProperty(gone);
+  });
+
+  it("ghi chú có thì gửi", () => {
+    expect(bookingRequestBody(values({ note: "Giao trước 9h" }))).toMatchObject({
+      note: "Giao trước 9h",
+    });
   });
 });
 
-describe("milestoneTimeProblem — thời điểm hãng báo mốc hành trình (BR-36)", () => {
+describe("milestoneTimeProblem — thời điểm bên vận chuyển báo mốc hành trình (BR-36)", () => {
   const now = new Date("2026-12-02T10:00:00Z");
   const dispatchedAt = "2026-12-02T02:00:30Z";
 

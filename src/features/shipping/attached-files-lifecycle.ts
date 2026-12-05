@@ -2,7 +2,7 @@
  * Shipping — action-gating file đính kèm (feature-architecture §6): khi nào tải lên được file vận đơn của chuyến / biên bản
  * giao nhận (POD) của lô giao. Quyền + trạng thái quyết định; trả lý do tiếng Việt khi trạng thái chưa cho.
  *
- * - File vận đơn (docs 09 §4.4, BR-28): `fulfillment-dispatch:UPDATE`; chỉ khi chuyến đã đặt xe với hãng (Tú đã chốt, câu
+ * - File vận đơn (docs 09 §4.4, BR-28): `fulfillment-dispatch:UPDATE`; chỉ khi chuyến đã đặt xe với bên vận chuyển (Tú đã chốt, câu
  *   RTM-WAYBILLFILE); chuyến đã huỷ không nhận thêm (BE 409 INVALID_LOAD_TRANSITION).
  * - POD (docs 09 §4.3 bước 2, BR-28, E16): `fulfillment-delivery-outcomes:UPDATE` (không cần APPROVE); chỉ lô đã giao
  *   (BE 409 SHIPMENT_STATE_CONFLICT).
@@ -28,7 +28,7 @@ export interface AttachedFilesGate {
   readonly blockedReason: string | null;
 }
 
-/** Chuyến đã ghi nhận đặt xe (đã có hãng) và còn sống: PLANNED là chưa đặt xe (huỷ đặt xe cũng về PLANNED). */
+/** Chuyến đã ghi nhận đặt xe (đã có bên vận chuyển) và còn sống: PLANNED là chưa đặt xe (huỷ đặt xe cũng về PLANNED). */
 const isBooked = (status: Load["status"]) =>
   status === LOAD_STATUS.VEHICLE_BOOKED ||
   status === LOAD_STATUS.LOADING ||

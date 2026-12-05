@@ -93,7 +93,7 @@ export const einvoiceDtoSchema = z.object({
   invoiceNumber: z.number().int().nullish(),
   taxAuthorityCode: z.string().nullish(),
   lookupCode: z.string().nullish(),
-  /** Ngày lập = thời điểm hãng báo giao thành công (docs 21 §4.1, open-questions G8). */
+  /** Ngày lập = thời điểm bên vận chuyển báo giao thành công (docs 21 §4.1, open-questions G8). */
   issueDate: z.string().nullish(),
   /** Hạn phát hành; quá hạn mà chưa phát hành → `overdue`. */
   issueDueAt: z.string().nullish(),

@@ -10,7 +10,7 @@ import { FieldError } from "../primitives";
 const D = UI_LABELS.shipping.shipment.outcomeDialog;
 
 /**
- * Thời điểm giao (docs 09 §4.3 bước 2): giờ hãng báo đã giao, mặc định lúc ghi nhận. Ô ngày giờ gõ được (dd/MM/yyyy
+ * Thời điểm giao (docs 09 §4.3 bước 2): giờ bên vận chuyển báo đã giao, mặc định lúc ghi nhận. Ô ngày giờ gõ được (dd/MM/yyyy
  * HH:mm, 24 giờ) theo giờ Việt Nam như giờ hẹn lấy hàng; `min` là lúc bàn giao lô, `max` là bây giờ — đồng hồ THẬT
  * mỗi lần vẽ lại (không đóng băng lúc mở hộp thoại, nếu không nút "Bây giờ" sẽ vượt `max` sau một phút). Lý do lỗi do
  * `error` (từ `deliveryTimeProblem`) nói. Ngày lập hoá đơn nháp của lô lấy từ đây.

@@ -45,7 +45,7 @@ const CASES: ActionCase[] = [
     order: { ...apiOrder, status: "PICKING" },
     path: `${DETAIL_PATH}/hold`,
     fill: async (user, dialog, variant = "Sai phường") => {
-      await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / hãng vận chuyển không giao tới");
+      await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / bên vận chuyển không giao tới");
       const note = within(dialog).getByLabelText(/Ghi chú/);
       await user.clear(note);
       await user.type(note, variant);

@@ -1,7 +1,7 @@
 /**
- * Shipping (module 09 — giao nguyên chuyến cho hãng vận chuyển) — public API barrel.
- * Contract: BE `DispatchController`, `LoadWaybillController`, `WaybillImportController`, `CarrierController`,
- * `ShipmentController`; xem `api.ts`, `ftl-api.ts`, `waybill-api.ts`, `carrier-api.ts`, `shipment-api.ts`.
+ * Shipping (module 09 — giao nguyên chuyến cho bên vận chuyển) — public API barrel.
+ * Contract: BE `DispatchController`, `LoadWaybillController`, `WaybillImportController`, `ShipmentController`;
+ * xem `api.ts`, `ftl-api.ts`, `waybill-api.ts`, `shipment-api.ts`.
  */
 
 export * from "./types";
@@ -9,9 +9,7 @@ export * from "./schemas";
 export * from "./load-schemas";
 export * from "./input-schemas";
 export * from "./booking-input-schema";
-export * from "./carrier-schemas";
 export * from "./api";
-export * from "./carrier-api";
 export * from "./shipment-api";
 export * from "./queries";
 export * from "./mutations";
@@ -28,6 +26,4 @@ export * from "./ftl-selectors";
 export * from "./waybill-schemas";
 export * from "./waybill-api";
 export * from "./waybill-mutations";
-export * from "./carrier-mutations";
 export * from "./booking";
-export * from "./carrier-form";

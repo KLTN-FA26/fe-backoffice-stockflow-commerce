@@ -1,5 +1,5 @@
 /**
- * Render các màn giao hàng cho hãng trong test, với API giả lập theo URL (mẫu receipt).
+ * Render các màn giao hàng cho bên vận chuyển trong test, với API giả lập theo URL (mẫu receipt).
  */
 
 import { Suspense } from "react";
@@ -9,13 +9,11 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
 import {
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
@@ -41,7 +39,7 @@ Element.prototype.scrollIntoView ??= () => {};
 const SHIP = SHIPMENT_PERMISSIONS;
 const READ: PermissionCode[] = [SHIP.viewPage, SHIP.read];
 const DISPATCH_ALL = Object.values(FULFILLMENT_DISPATCH_PERMISSIONS);
-// Seed BE V20261108001500: nhân viên kho nhập mã vận đơn từ file (READ + CREATE)
+// Seed BE V20261108001500: nhân viên kho đặt xe hàng loạt từ file (READ + CREATE)
 const STAFF: PermissionCode[] = [
   ...READ,
   ...DISPATCH_ALL,
@@ -49,9 +47,6 @@ const STAFF: PermissionCode[] = [
 ];
 const MANAGER: PermissionCode[] = [
   ...STAFF,
-  ...Object.values(FULFILLMENT_CARRIER_PERMISSIONS),
-  // Seed V20261108001400: sửa mã vận đơn sau khi chuyến rời kho — quản lý kho, không phải nhân viên kho
-  ...Object.values(FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS),
   // Seed V20261029007100 (SCRUM-474): huỷ có kiểm soát + xác nhận dỡ không quét — quản lý kho, không phải nhân viên kho
   ...Object.values(FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS),
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update,
@@ -76,7 +71,7 @@ export interface TestActor {
 
 /**
  * Người dùng thử theo seed BE: nhân viên kho đặt xe / xếp xe / bàn giao / nhập mã vận đơn (`fulfillment-dispatch`,
- * `fulfillment-waybill-imports`), quản lý kho thêm hãng / huỷ có kiểm soát / sửa mã vận đơn sau khi rời kho / ghi hàng hoàn,
+ * `fulfillment-waybill-imports`), quản lý kho thêm bên vận chuyển / huỷ có kiểm soát / sửa mã vận đơn sau khi rời kho / ghi hàng hoàn,
  * điều phối ghi kết quả giao (`fulfillment-delivery-outcomes` UPDATE + APPROVE) nhưng không lên xe.
  */
 export const SHIPPING_ACTORS = {
@@ -97,12 +92,6 @@ export const WAREHOUSES = {
     { id: "wh-hn", prefix: "HN", name: "Kho Hà Nội", status: "ACTIVE" },
   ],
 };
-
-export const CARRIERS = [
-  { carrierId: "car-ghn", code: "GHN", name: "Giao Hàng Nhanh", status: "ACTIVE", version: 0 },
-  { carrierId: "car-vtp", code: "VTP", name: "Viettel Post", status: "ACTIVE", version: 0 },
-  { carrierId: "car-ahm", code: "AHAMOVE", name: "Ahamove", status: "ACTIVE", version: 0 },
-];
 
 /** PageResponse BE (trang từ 0). */
 export function bePage<T>(items: T[], page = 0, size = 15) {
@@ -135,9 +124,6 @@ export function mockShippingApi(actor: TestActor, routes: ApiRoutes = {}) {
       }
       if (url === "/warehouses") return { data: WAREHOUSES };
       if (/\/(waybill|pod)-files$/.test(url) && !routes.get?.[url]) return { data: [] };
-      if (url === "/fulfillment/carriers" && !routes.get?.[url]) {
-        return { data: bePage(CARRIERS) };
-      }
       const handler = routes.get?.[url];
       if (!handler) throw missing("GET", url);
       // `headers` như response axios thật: các bản tải file đọc `content-disposition`

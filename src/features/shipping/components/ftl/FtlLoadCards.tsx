@@ -1,6 +1,6 @@
 "use client";
 
-import { CarrierBookingNotice } from "./CarrierBookingNotice";
+import { BookingToCancelNotice } from "./BookingToCancelNotice";
 import { BookingCard } from "./BookingCard";
 import { HandoverWarningsNotice } from "./HandoverWarningsNotice";
 import { PlanVehicleCard } from "./PlanVehicleCard";
@@ -22,19 +22,19 @@ export function FtlLoadCards({
 }: {
   load: Load;
   actions: readonly AllowedLoadAction[];
-  onOpen: (dialog: BookingDialogKind | "waybill" | "milestone") => void;
+  onOpen: (dialog: BookingDialogKind | "milestone") => void;
   layoutSlot?: LoadLayoutSlot;
 }) {
   return (
     <>
-      <CarrierBookingNotice load={load} />
+      <BookingToCancelNotice load={load} />
       <HandoverWarningsNotice
         warnings={load.handoverWarnings ?? []}
         load={{ loadId: load.loadId, code: load.code }}
       />
       <PlanVehicleCard load={load} layoutSlot={layoutSlot} />
       <BookingCard load={load} actions={actions} onOpen={onOpen} />
-      <WaybillCard load={load} actions={actions} onOpen={() => onOpen("waybill")} />
+      <WaybillCard load={load} />
       <TrackingMilestonesCard load={load} actions={actions} onAdd={() => onOpen("milestone")} />
       <LoadWaybillFiles load={load} />
     </>

@@ -39,7 +39,7 @@ const handedOver = (patch: Partial<Load> = {}) =>
 const inTransit = [{ milestone: "IN_TRANSIT" as const, reportedAt: "2026-10-21T06:00:00Z" }];
 
 describe("loadNextStep — việc tiếp theo của chuyến, từng trạng thái", () => {
-  it("Chưa đặt xe: Nhân viên điều phối đặt xe với hãng, nút 'Ghi nhận đặt xe'", () => {
+  it("Chưa đặt xe: Nhân viên điều phối đặt xe, nút 'Ghi nhận đặt xe'", () => {
     expect(stepOf(plannedLoad(), STAFF)).toEqual({
       actor: "coordinator",
       text: N.planned.text,
@@ -51,18 +51,16 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
     expect(stepOf(plannedLoad(), READ)).toMatchObject({ actor: "coordinator", action: null });
   });
 
-  it("Đã đặt xe thiếu mã vận đơn → câu nêu đúng thứ thiếu, nút nhảy tới 'Nhập mã vận đơn'", () => {
-    const step = stepOf(ftlLoad(), STAFF);
-    // ftlLoad: có tài xế + biển số, thiếu mã vận đơn
-    expect(step).toEqual({
-      actor: "warehouse",
-      text: M.waybill,
-      action: { kind: "dialog", dialog: "waybill", label: N.enterWaybill },
-    });
+  it("Đã đặt xe thiếu mã vận đơn (chuyến cũ, hệ thống cấp mã lúc đặt nên hiếm) → câu nêu thiếu, KHÔNG có nút nhập mã (NC-2)", () => {
+    const step = stepOf(ftlLoad({ waybillNo: undefined }), STAFF);
+    expect(step).toEqual({ actor: "warehouse", text: M.waybill, action: null });
   });
 
   it("Thiếu nhiều thứ: câu nêu đủ, nút là việc đầu tiên làm được (tài xế trước)", () => {
-    const step = stepOf(ftlLoad({ driverName: undefined, vehiclePlate: undefined }), STAFF);
+    const step = stepOf(
+      ftlLoad({ driverName: undefined, vehiclePlate: undefined, waybillNo: undefined }),
+      STAFF,
+    );
     expect(step?.text).toBe(`${M.driver}, ${M.plate}, ${M.waybill}`);
     expect(step?.action).toEqual({ kind: "dialog", dialog: "driver", label: N.enterDriver });
   });
@@ -76,7 +74,7 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
   });
 
   it("Thiếu mà người xem không sửa được → không nút", () => {
-    expect(stepOf(ftlLoad(), READ)).toMatchObject({
+    expect(stepOf(ftlLoad({ waybillNo: undefined }), READ)).toMatchObject({
       actor: "warehouse",
       text: M.waybill,
       action: null,

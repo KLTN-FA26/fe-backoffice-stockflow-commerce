@@ -1,7 +1,7 @@
 /**
  * Mock routes — lô hàng hoàn về (WF-05 GH-1 / BO-01, BE `DeliveryFailureController`). Chỉ dùng khi USE_MOCK=true.
  *
- * Mock không dựng hồ sơ: BE mở ca khi hãng báo hoàn (D58), luồng mà mock chưa có — không bịa phiếu / ca. Danh sách luôn
+ * Mock không dựng hồ sơ: BE mở ca khi bên vận chuyển báo hoàn (D58), luồng mà mock chưa có — không bịa phiếu / ca. Danh sách luôn
  * rỗng; mọi lệnh trên ca lạ (chấm dứt, giao lại, rút quyết định, gợi ý phí, lịch sử gợi ý) trả 404
  * DELIVERY_FAILURE_CASE_NOT_FOUND như BE, chấm dứt khi chưa có ca trả 409 DELIVERY_FAILURE_INVALID_TRANSITION (đơn mock
  * không bao giờ giữ vì giao thất bại), đóng phần thất lạc trả 409 ORDER_SHIPMENT_NOT_LOST_CLOSABLE.

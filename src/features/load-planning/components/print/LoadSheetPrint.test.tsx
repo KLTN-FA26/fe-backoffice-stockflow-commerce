@@ -33,13 +33,11 @@ const BOOKED = {
   loadId: LOAD_ID,
   code: "LOAD-20261022-0001",
   status: "VEHICLE_BOOKED",
-  carrierCode: "GHN",
-  carrierName: "Giao Hàng Nhanh",
   vehiclePlate: "51C-123.45",
   driverName: "Nguyễn Văn Tài",
   driverPhone: "0901234567",
   warehouseName: "Kho Hà Nội (từ chuyến)",
-  waybillNo: "GHN-998877",
+  waybillNo: "SFC-HAN-261022-001-0",
 };
 const PLAN_WITH_LOAD = planFixture({
   vehicles: [
@@ -205,11 +203,11 @@ describe("LoadSheetPrint — images and layout", () => {
 });
 
 describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
-  it("fills carrier, plate and driver from the dispatch load when the viewer may read loads", async () => {
+  it("fills plate and driver (no carrier any more) from the dispatch load when the viewer may read loads", async () => {
     const { get } = renderSheet(WITH_LOADS, PLAN_WITH_LOAD);
     await screen.findByRole("heading", { name: L.documentTitle, level: 2 });
     expect(await screen.findByText("51C-123.45")).toBeInTheDocument();
-    expect(screen.getByText("GHN Giao Hàng Nhanh")).toBeInTheDocument();
+    expect(screen.queryByText(/Giao Hàng Nhanh|Hãng vận chuyển/)).not.toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn Tài · 0901234567")).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === `/fulfillment/loads/${LOAD_ID}`)).toBe(true);
   });
@@ -217,7 +215,7 @@ describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
   it("prints the warehouse and the waybill number from the dispatch load", async () => {
     renderSheet(WITH_LOADS, PLAN_WITH_LOAD);
     await screen.findByRole("heading", { name: L.documentTitle, level: 2 });
-    expect(await screen.findByText("GHN-998877")).toBeInTheDocument();
+    expect(await screen.findByText("SFC-HAN-261022-001-0")).toBeInTheDocument();
     expect(screen.getByText(H.waybill)).toBeInTheDocument();
     expect(screen.getByText(H.warehouse)).toBeInTheDocument();
     expect(screen.getByText("Kho Hà Nội (từ chuyến)")).toBeInTheDocument();
@@ -233,7 +231,7 @@ describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
     });
     renderLoadPlanScreen(<LoadSheetPrint id={PLAN_ID} seq={1} />);
     expect(await screen.findByText(H.noWaybill)).toBeInTheDocument();
-    expect(screen.queryByText("GHN-998877")).not.toBeInTheDocument();
+    expect(screen.queryByText("SFC-HAN-261022-001-0")).not.toBeInTheDocument();
   });
 
   it("names the warehouse from the plan's code + name when the load is not booked or cannot be read (#286)", async () => {

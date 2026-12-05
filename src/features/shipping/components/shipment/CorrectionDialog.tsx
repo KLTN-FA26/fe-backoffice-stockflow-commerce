@@ -36,7 +36,7 @@ const C = UI_LABELS.shipping.shipment.correction;
 const D = UI_LABELS.shipping.shipment.outcomeDialog;
 
 /**
- * Sửa tay kết quả giao khi hãng báo sai (docs 09 §4.3 bước 5, E17): ĐÃ GIAO ↔ GIAO THẤT BẠI; lý do và 1–5 file bằng
+ * Sửa tay kết quả giao khi bên vận chuyển báo sai (docs 09 §4.3 bước 5, E17): ĐÃ GIAO ↔ GIAO THẤT BẠI; lý do và 1–5 file bằng
  * chứng bắt buộc cả hai chiều (chốt 04/12/2026). Thất bại: lý do (+ ghi chú nếu "Lý do khác"); đã giao: thời điểm giao,
  * điền sẵn lần giao bị sửa (audit r3 EINV-1, `undoneDeliveredAt`). BE từ chối (409) thì hiện ngay trong hộp thoại.
  */

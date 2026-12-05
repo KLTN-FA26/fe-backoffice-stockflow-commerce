@@ -48,7 +48,7 @@ export function allowedReturnReceiptActions(
   const hasLoose = (receipt.looseLines?.length ?? 0) > 0;
   const actions: ReturnReceiptAction[] = ["scan"];
   if (hasCartons) actions.push("remove");
-  // Hàng lẻ chỉ trên phiếu của một yêu cầu trả hàng — chuyến hãng hoàn về thì hàng về trong thùng
+  // Hàng lẻ chỉ trên phiếu của một yêu cầu trả hàng — chuyến bên vận chuyển hoàn về thì hàng về trong thùng
   // (BE `ReturnReceipt.recordLoose` → INVALID_RECEIPT_TRANSITION)
   if (receipt.returnRequestId) actions.push("loose");
   // INVALID_RECEIPT_TRANSITION khi phiếu không có thùng lẫn hàng lẻ (BE `ReturnReceipt.confirm`). Phiếu cần Quản lý kho

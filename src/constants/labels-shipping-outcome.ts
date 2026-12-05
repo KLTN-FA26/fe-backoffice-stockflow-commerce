@@ -8,7 +8,6 @@ export const SHIPPING_OUTCOME_DIALOG_EXTRA = {
   summary: {
     currentResult: "Kết quả hiện tại",
     order: "Đơn hàng",
-    carrier: "Hãng vận chuyển",
     load: "Chuyến",
     packages: "Số kiện",
     failureReason: "Lý do giao thất bại",
@@ -38,7 +37,7 @@ export const SHIPPING_CORRECTION_LABELS = {
     "Điền sẵn thời điểm giao cũ (trước khi bị sửa thành giao thất bại); để nguyên thì hệ thống lấy lại đúng thời điểm đó và giữ hoá đơn cũ.",
   // Không biết lần giao cũ: BE vẫn tự lấy lại thời điểm giao cũ nếu lần thất bại là do sửa từ "đã giao"
   deliveredAtCorrectionHint:
-    "Giờ hãng báo đã giao (giờ Việt Nam). Để nguyên: nếu lần giao thất bại là do sửa từ “đã giao”, hệ thống lấy lại thời điểm giao cũ; nếu không, lấy lúc ghi nhận.",
+    "Giờ bên vận chuyển báo đã giao (giờ Việt Nam). Để nguyên: nếu lần giao thất bại là do sửa từ “đã giao”, hệ thống lấy lại thời điểm giao cũ; nếu không, lấy lúc ghi nhận.",
   otherDayWarning:
     "Ngày khác ngày giao cũ → hoá đơn cũ bị giảm về 0 và lập hoá đơn mới theo ngày này. Chỉ chọn ngày khác khi hàng thật sự được giao lại vào ngày đó.",
   submit: "Lưu thay đổi",
@@ -48,7 +47,7 @@ export const SHIPPING_CORRECTION_LABELS = {
 export const SHIPPING_OUTCOME_ERROR_MESSAGES = {
   SHIPMENT_DELIVERY_TIME_IN_FUTURE: "Thời điểm giao không được ở tương lai.",
   SHIPMENT_DELIVERY_TIME_BEFORE_HANDOVER:
-    "Thời điểm giao không được trước lúc bàn giao lô cho hãng.",
+    "Thời điểm giao không được trước lúc bàn giao lô cho bên vận chuyển.",
   // WF-05 GH-3 (BE `Shipment.requireDeliveryTime`): ghi "đã giao" sau một lần giao thất bại
   SHIPMENT_DELIVERY_TIME_BEFORE_FAILURE:
     "Thời điểm giao không được trước lần giao thất bại đã ghi của lô. Nhập thời điểm khách nhận hàng thật, sau lần giao thất bại.",
@@ -62,13 +61,13 @@ export const SHIPPING_OUTCOME_ERROR_MESSAGES = {
 /** Lỗi ô thời điểm giao trong form. */
 export const SHIPPING_DELIVERY_TIME_MESSAGES = {
   future: "Thời điểm giao không được ở tương lai.",
-  beforeHandover: "Thời điểm giao không được trước lúc bàn giao lô cho hãng.",
+  beforeHandover: "Thời điểm giao không được trước lúc bàn giao lô cho bên vận chuyển.",
   invalid: "Nhập đủ ngày và giờ.",
 } as const;
 
-/** Lỗi ô thời điểm hãng báo mốc hành trình (docs 09 §4.5, BR-36). */
+/** Lỗi ô thời điểm bên vận chuyển báo mốc hành trình (docs 09 §4.5, BR-36). */
 export const SHIPPING_MILESTONE_TIME_MESSAGES = {
-  future: "Thời điểm hãng báo không được ở tương lai.",
-  beforeDeparture: "Thời điểm hãng báo không được trước lúc xe rời kho.",
+  future: "Thời điểm bên vận chuyển báo không được ở tương lai.",
+  beforeDeparture: "Thời điểm bên vận chuyển báo không được trước lúc xe rời kho.",
   invalid: "Nhập đủ ngày và giờ.",
 } as const;

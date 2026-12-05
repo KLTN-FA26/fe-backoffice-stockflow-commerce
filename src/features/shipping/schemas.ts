@@ -1,17 +1,16 @@
 /**
- * Shipping (module 09) — zod DTO khớp BE PR #137 (SCRUM-288/292/293): `CarrierResponse`,
- * `ShipmentRowResponse`, `ShipmentResponse`.
+ * Shipping (module 09) — zod DTO khớp BE PR #137 (SCRUM-288/292/293): `ShipmentRowResponse`, `ShipmentResponse`.
  *
  * BE bật Jackson `non_null` → field null bị BỎ khỏi JSON nên field tuỳ chọn khai `.nullish()`; kiểu
  * nguyên thuỷ Java (int, long, boolean) luôn có mặt nên giữ bắt buộc. `BigDecimal` về dạng số JSON,
  * `Instant` về chuỗi ISO. Enum khoan dung (`.catch("UNKNOWN")`): giá trị BE thêm sau không làm hỏng
  * cả trang, màn hiện "Không rõ" và không mở thao tác nào.
- * Không có `trackingNumber` / `awb`: hãng là bên thứ ba (rescope 2026-10-06).
+ * Không có `trackingNumber` / `awb`: bên vận chuyển là bên thứ ba (rescope 2026-10-06).
  */
 
 import { z } from "zod";
 
-import { CARRIER_STATUSES, PACKAGE_API_STATUSES, PACK_SHIPMENT_API_STATUSES } from "@/constants";
+import { PACKAGE_API_STATUSES, PACK_SHIPMENT_API_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
 export const count = z.number().int().min(0);
@@ -24,21 +23,6 @@ export function tolerantEnum<const T extends readonly [string, ...string[]]>(val
 
 /** `ShipmentStatus` của lô giao (docs 09 §5). */
 export const shipmentStatusSchema = tolerantEnum(PACK_SHIPMENT_API_STATUSES);
-
-/* ── Hãng vận chuyển ─────────────────────────────────────────────────── */
-
-/** BE `CarrierResponse` — hãng trong danh mục (docs 09 §3: mã, tên, liên hệ, trạng thái; BE #569 bỏ `connection`). */
-export const beCarrierSchema = z.object({
-  carrierId: z.string(),
-  code: z.string(),
-  name: z.string(),
-  contactName: z.string().nullish(),
-  contactPhone: z.string().nullish(),
-  status: tolerantEnum(CARRIER_STATUSES),
-  version: z.number().int(),
-});
-
-export const beCarrierPageSchema = bePageSchema(beCarrierSchema);
 
 /**
  * Mã + tên kho BE trả cạnh `warehouseId` (#286) — đọc được cả khi không có quyền xem danh mục kho, nên FE không phải tải
@@ -64,8 +48,6 @@ export const beShipmentRowSchema = z.object({
   packageCount: count,
   /** Task xuất kho / đóng gói của đơn — đích của lối "in lại nhãn" (BE #137 bổ sung). */
   taskId: z.string().nullish(),
-  carrierId: z.string().nullish(),
-  carrierName: z.string().nullish(),
   /** Chuyến đang mở hoặc đã bàn giao; vắng khi lô chưa lên chuyến nào. */
   loadId: z.string().nullish(),
   loadCode: z.string().nullish(),

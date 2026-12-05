@@ -51,7 +51,7 @@ function LoadListContent() {
   );
 }
 
-/** Danh sách chuyến xe: mỗi chuyến là một xe của kế hoạch xếp xe, bàn giao cho một hãng (docs 09 §4.2). */
+/** Danh sách chuyến xe: mỗi chuyến là một xe của kế hoạch xếp xe, bàn giao cho một bên vận chuyển (docs 09 §4.2). */
 export function LoadList() {
   return (
     <ShippingPermissionGate permissions={[SHIPMENT_PERMISSIONS.viewPage]} variant="list">

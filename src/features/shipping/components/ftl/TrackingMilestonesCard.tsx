@@ -13,8 +13,8 @@ import type { Load } from "@/features/shipping/types";
 const M = UI_LABELS.shipping.ftl.milestones;
 
 /**
- * Mốc hành trình của chuyến (docs 09 §4.5, BR-36; BE #569): hãng báo lại ngoài hệ thống, Quản lý kho ghi tay — đã lấy hàng /
- * đang giao, kèm lúc hãng báo, người ghi và lúc ghi. Danh sách chỉ đọc (ghi thêm, không sửa / xoá). Chỉ hiện khi chuyến đã
+ * Mốc hành trình của chuyến (docs 09 §4.5, BR-36; BE #569): bên vận chuyển báo lại ngoài hệ thống, Quản lý kho ghi tay — đã lấy hàng /
+ * đang giao, kèm lúc bên vận chuyển báo, người ghi và lúc ghi. Danh sách chỉ đọc (ghi thêm, không sửa / xoá). Chỉ hiện khi chuyến đã
  * rời kho hoặc đã có mốc cũ. Nút ghi mốc gate theo `recordMilestone` (quyền `fulfillment-tracking-milestones:UPDATE` + chuyến
  * đã rời kho + còn mốc chưa ghi); Backend phải re-check (BR-36).
  */

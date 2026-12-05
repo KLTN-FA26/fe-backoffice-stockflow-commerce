@@ -42,17 +42,17 @@ const infoCard = () =>
   within(screen.getByRole("heading", { name: L.load.info }).closest("section") as HTMLElement);
 
 describe("LoadScreen — thông tin chuyến", () => {
-  it("thẻ thông tin hiện hãng, xe, tài xế, mã vận đơn và các bước vòng đời; không còn ô quét hay thanh tiến độ kiện", async () => {
+  it("thẻ thông tin hiện xe, tài xế, mã vận đơn (không hãng) và các bước vòng đời; không còn ô quét hay thanh tiến độ kiện", async () => {
     renderLoad(ACTORS.warehouseStaff, bookedLoad());
     expect(
       await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` }),
     ).toBeInTheDocument();
     const info = infoCard();
-    expect(info.getByText("Giao Hàng Nhanh")).toBeInTheDocument();
+    expect(info.queryByText(/Hãng|Giao Hàng Nhanh/)).not.toBeInTheDocument();
     expect(info.getByText("51C-628.14")).toBeInTheDocument();
     expect(info.getByText("Lê Văn Xế")).toBeInTheDocument();
     expect(info.getByText(L.waybill.card.number)).toBeInTheDocument();
-    expect(info.getByText("GHN-250001")).toBeInTheDocument();
+    expect(info.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
     for (const step of P.lifecycle.steps) expect(info.getByText(step)).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     // "Thử quét" chỉ đọc (BE không ghi gì) — ô duy nhất còn lại
@@ -66,7 +66,7 @@ describe("LoadScreen — thông tin chuyến", () => {
     const item = within(info as HTMLElement).getByText(L.waybill.card.number)
       .parentElement as HTMLElement;
     expect(within(item).getByText("—")).toBeInTheDocument();
-    expect(screen.queryByText("GHN-250001")).not.toBeInTheDocument();
+    expect(screen.queryByText("SFC-HAN-261021-001-1")).not.toBeInTheDocument();
   });
 
   it("mỗi lô liên kết sang chi tiết lô giao", async () => {

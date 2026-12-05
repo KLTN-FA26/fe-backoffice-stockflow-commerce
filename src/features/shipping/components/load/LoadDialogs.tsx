@@ -7,13 +7,11 @@ import { CancelBookingDialog } from "../ftl/BookingConfirmDialogs";
 import { DriverDialog } from "../ftl/DriverDialog";
 import { MilestoneDialog } from "../ftl/MilestoneDialog";
 import { HandoverDialog } from "../handover/HandoverDialog";
-import { WaybillDialog } from "../waybill/WaybillDialog";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 
-export type LoadDialogKind =
-  "handover" | "book" | "cancelBooking" | "driver" | "waybill" | "milestone" | null;
+export type LoadDialogKind = "handover" | "book" | "cancelBooking" | "driver" | "milestone" | null;
 
 /**
  * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi bàn giao / huỷ đổi trạng thái chuyến
@@ -58,10 +56,6 @@ export function LoadDialogs({
   }
   // WF4-DRIVER: tài xế chỉ nhập được khi xe đã đặt (BE 409 INVALID_LOAD_TRANSITION sau đó)
   if (dialog === "driver" && booked) return <DriverDialog load={load} onClose={onClose} />;
-  // Mã vận đơn: trước khi rời kho là nhập / đổi; sau khi rời kho là sửa kèm lý do (quản lý kho, BR-24)
-  if (dialog === "waybill" && (booked || load.status === LOAD_STATUS.DISPATCHED)) {
-    return <WaybillDialog load={load} onClose={onClose} />;
-  }
   // Ghi mốc hành trình (BR-36): chỉ chuyến đã rời kho
   if (dialog === "milestone" && load.status === LOAD_STATUS.DISPATCHED) {
     return <MilestoneDialog load={load} onClose={onClose} />;

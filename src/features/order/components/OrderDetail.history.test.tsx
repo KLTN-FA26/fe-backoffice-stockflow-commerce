@@ -153,11 +153,11 @@ describe("OrderDetail — Lịch sử đơn có quyết định giao một phầ
     );
     const history = await screen.findByRole("region", { name: "Lịch sử đơn" });
     expect(
-      await within(history).findByText("Sai địa chỉ / hãng vận chuyển không giao tới — Sai phường"),
+      await within(history).findByText("Sai địa chỉ / bên vận chuyển không giao tới — Sai phường"),
     ).toBeInTheDocument();
     expect(
       within(history).getByText(
-        "Gỡ giữ đơn (Sai địa chỉ / hãng vận chuyển không giao tới) — Khách đã sửa",
+        "Gỡ giữ đơn (Sai địa chỉ / bên vận chuyển không giao tới) — Khách đã sửa",
       ),
     ).toBeInTheDocument();
     expect(

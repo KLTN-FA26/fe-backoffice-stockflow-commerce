@@ -52,7 +52,7 @@ export const ORDER_PERMISSIONS = {
   // Đổi địa chỉ giao của đơn tới khi thùng đầu tiên được dán nhãn (`PUT /orders/{id}/shipping-address`, docs 17 §4.7
   // bước 23-24, BR-16; 08 BR-04) — resource riêng `sales-order-addresses` (UPDATE, scope ALL; seed: SALES_STAFF + SYSTEM_ADMIN)
   shippingAddress: "sales-order-addresses:UPDATE",
-  // Đóng phần thất lạc của một lô hãng báo mất (WF-05 Q-12, BE-17; `POST /orders/{id}/shipments/{shipmentId}/lost-closure`)
+  // Đóng phần thất lạc của một lô bên vận chuyển báo mất (WF-05 Q-12, BE-17; `POST /orders/{id}/shipments/{shipmentId}/lost-closure`)
   // — resource riêng `sales-lost-shipment-closures` (APPROVE; seed V20261216000050: SALES_STAFF, SYSTEM_ADMIN)
   lostShipmentClosure: "sales-lost-shipment-closures:APPROVE",
 } as const;
@@ -654,8 +654,8 @@ export const DESIGN_QUOTE_REQUEST_PERMISSIONS = {
 export const PORTAL_CUSTOMER_ROLE = "CUSTOMER";
 
 /**
- * Xem lô giao / chuyến xe / hãng — resource `fulfillment-shipments` (BE `ShipmentController`,
- * `DispatchController`, `CarrierController` đọc). Ghi đã tách sang các resource bên dưới (BE PR #148):
+ * Xem lô giao / chuyến xe / bên vận chuyển — resource `fulfillment-shipments` (BE `ShipmentController`,
+ * `DispatchController` đọc). Ghi đã tách sang các resource bên dưới (BE PR #148):
  * `fulfillment-shipments:CREATE/UPDATE` không còn bảo vệ endpoint nào.
  */
 export const SHIPMENT_PERMISSIONS = {
@@ -684,29 +684,12 @@ export const FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS = {
 } as const;
 
 /**
- * Sửa mã vận đơn SAU KHI chuyến rời kho (`PUT /fulfillment/loads/{id}/waybill` khi chuyến DISPATCHED) — BR-24 docs 09:
- * chỉ quản lý kho, bắt buộc lý do. BE V20261108001400 seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN. Nhập mã vận đơn TRƯỚC
- * khi rời kho chỉ cần `fulfillment-dispatch:UPDATE`.
- */
-export const FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS = {
-  update: "fulfillment-waybill-corrections:UPDATE",
-} as const;
-
-/**
  * Nhập mã vận đơn hàng loạt từ file (BE `WaybillImportController`, docs 09 §4.4, BR-25): READ = tải file mẫu + xem
  * các lần nhập; CREATE = xem trước + nhập file. BE V20261108001500 seed: WAREHOUSE_STAFF, WAREHOUSE_MANAGER, SYSTEM_ADMIN.
  */
 export const FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS = {
   read: "fulfillment-waybill-imports:READ",
   create: "fulfillment-waybill-imports:CREATE",
-} as const;
-
-/**
- * Danh mục hãng vận chuyển: thêm / sửa (`POST`, `PUT /fulfillment/carriers`) — seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
- * Xem danh sách hãng là `fulfillment-shipments:READ` (resource này chỉ có UPDATE, không VIEW_PAGE / READ).
- */
-export const FULFILLMENT_CARRIER_PERMISSIONS = {
-  update: "fulfillment-carriers:UPDATE",
 } as const;
 
 /**
@@ -730,7 +713,7 @@ export const FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS = {
 } as const;
 
 /**
- * Sửa tay kết quả giao khi hãng báo sai — `POST /fulfillment/shipments/{id}/delivery-outcome-correction` (docs 09 §4.3
+ * Sửa tay kết quả giao khi bên vận chuyển báo sai — `POST /fulfillment/shipments/{id}/delivery-outcome-correction` (docs 09 §4.3
  * bước 5, E17). BE seed: WAREHOUSE_MANAGER, SYSTEM_ADMIN.
  */
 export const FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS = {

@@ -33,7 +33,7 @@ export const bePutawaySuggestionSchema = z.object({
  */
 /**
  * BE `ReturnOriginResponse` (WF-05, docs 05 §4.4 / 20 §4.4) — phiếu nhập hàng hoàn mà thùng gỡ cách ly đã hoàn về,
- * đọc từ sổ kho của chính thùng (không suy theo SKU): đơn, shipment hãng hoàn về (RTO) hoặc yêu cầu trả hàng (RMA), ca
+ * đọc từ sổ kho của chính thùng (không suy theo SKU): đơn, shipment bên vận chuyển hoàn về (RTO) hoặc yêu cầu trả hàng (RMA), ca
  * giao thất bại của shipment. Mọi trường trừ `returnReceiptId` có thể null khi module kia không trả lời.
  */
 export const beReturnOriginSchema = z.object({

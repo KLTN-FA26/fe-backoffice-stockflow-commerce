@@ -49,7 +49,7 @@ describe("formatHistoryReason", () => {
       "Huỷ phiếu hoàn tiền — Chuyển nhầm tài khoản",
     );
     expect(formatHistoryReason("ADDRESS: Sai phường — chờ khách")).toBe(
-      "Sai địa chỉ / hãng vận chuyển không giao tới — Sai phường — chờ khách",
+      "Sai địa chỉ / bên vận chuyển không giao tới — Sai phường — chờ khách",
     );
     expect(formatHistoryReason("CUSTOMER_ABSENT: Gọi 3 lần")).toBe("Khách vắng mặt — Gọi 3 lần");
   });
@@ -68,7 +68,7 @@ describe("formatHistoryReason", () => {
 
   it("HOLD_RESOLVED_<lý do giữ>: ghi chú → Gỡ giữ đơn (nhãn lý do) — ghi chú", () => {
     expect(formatHistoryReason("HOLD_RESOLVED_ADDRESS: Khách đã sửa địa chỉ")).toBe(
-      "Gỡ giữ đơn (Sai địa chỉ / hãng vận chuyển không giao tới) — Khách đã sửa địa chỉ",
+      "Gỡ giữ đơn (Sai địa chỉ / bên vận chuyển không giao tới) — Khách đã sửa địa chỉ",
     );
     expect(formatHistoryReason("HOLD_RESOLVED_SOMETHING_NEW: ok")).toBe("Gỡ giữ đơn — ok");
     expect(historyReasonCodeLabel("HOLD_RESOLVED_DELIVERY_FAILED")).toContain("Gỡ giữ đơn (");

@@ -106,7 +106,6 @@ export const loadDto = z.object({
   loadId: text,
   code: text,
   status: text,
-  carrierName: opt(text),
   vehiclePlate: opt(text),
   shipments: opt(int),
   cartons: opt(int),

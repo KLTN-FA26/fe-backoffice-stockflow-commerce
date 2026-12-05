@@ -113,7 +113,7 @@ describe("ReceiptDetail — WF-05 Q-20 voidable from the BE, payment confirmatio
     });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
     expect(await screen.findByText("Không huỷ được phiếu thu này")).toBeInTheDocument();
-    expect(screen.getByText(/đã bàn giao cho hãng vận chuyển/)).toBeInTheDocument();
+    expect(screen.getByText(/đã bàn giao cho bên vận chuyển/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Huỷ phiếu thu" })).not.toBeInTheDocument();
   });
 

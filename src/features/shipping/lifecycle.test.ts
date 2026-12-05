@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS as DISPATCH,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS as MILESTONE,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS as CORRECTION,
   LOAD_STATUSES,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
@@ -21,13 +19,7 @@ import type { LoadGateState, ShippingActor } from "./lifecycle";
 /** Bộ quyền theo seed BE — tên chỉ để đọc test, FE không đọc tên vai trò. */
 const READ = [SHIPMENT_PERMISSIONS.viewPage, SHIPMENT_PERMISSIONS.read];
 const STAFF_PERMS = [...READ, DISPATCH.update];
-const MANAGER_PERMS = [
-  ...STAFF_PERMS,
-  ...Object.values(FULFILLMENT_CARRIER_PERMISSIONS),
-  CORRECTION.update,
-  OUTCOME.update,
-  MILESTONE.update,
-];
+const MANAGER_PERMS = [...STAFF_PERMS, OUTCOME.update, MILESTONE.update];
 const COORDINATOR_PERMS = [...READ, ...Object.values(OUTCOME)];
 const actor = (permissions: readonly string[]): ShippingActor => ({
   can: (code) => permissions.includes(code),
@@ -41,10 +33,9 @@ const ADMIN = actor([...MANAGER_PERMS, ...COORDINATOR_PERMS]);
 const gate = (patch: Partial<LoadGateState> = {}): LoadGateState => ({
   status: "VEHICLE_BOOKED",
   shipmentCount: 2,
-  carrierId: "car-ghn",
   driverName: "Lê Văn Xế",
   vehiclePlate: "51C-628.14",
-  waybillNo: "GHN-250001",
+  waybillNo: "SFC-HAN-261021-001-1",
   ...patch,
 });
 const codes = (g: LoadGateState, a: ShippingActor) =>
@@ -68,10 +59,10 @@ describe("LOAD_TRANSITIONS (BE LoadStatus)", () => {
 
 describe("allowedLoadActions — theo trạng thái, nhân viên kho (fulfillment-dispatch:UPDATE)", () => {
   it("PLANNED: chỉ đặt xe", () => {
-    expect(codes(gate({ status: "PLANNED", carrierId: undefined }), STAFF)).toEqual(["book"]);
+    expect(codes(gate({ status: "PLANNED" }), STAFF)).toEqual(["book"]);
   });
 
-  it("VEHICLE_BOOKED: in bộ chứng từ, xác nhận bàn giao, gỡ lô khỏi xe, đặt lại, huỷ đặt xe, nhập tài xế, nhập mã vận đơn; không còn bắt đầu xếp / quét / dỡ", () => {
+  it("VEHICLE_BOOKED: in bộ chứng từ, xác nhận bàn giao, gỡ lô khỏi xe, đặt lại, huỷ đặt xe, nhập tài xế; không còn nhập / sửa mã vận đơn, không còn bắt đầu xếp / quét / dỡ", () => {
     expect(codes(gate(), STAFF)).toEqual([
       "printPack",
       "handover",
@@ -79,7 +70,6 @@ describe("allowedLoadActions — theo trạng thái, nhân viên kho (fulfillmen
       "book",
       "cancelBooking",
       "recordDriver",
-      "recordWaybill",
     ]);
   });
 
@@ -88,11 +78,10 @@ describe("allowedLoadActions — theo trạng thái, nhân viên kho (fulfillmen
       "printPack",
       "handover",
       "recordDriver",
-      "recordWaybill",
     ]);
   });
 
-  it("DISPATCHED / CANCELLED: không còn thao tác nào (nhân viên kho không sửa mã vận đơn)", () => {
+  it("DISPATCHED / CANCELLED: không còn thao tác nào", () => {
     expect(codes(gate({ status: "DISPATCHED" }), STAFF)).toEqual([]);
     expect(codes(gate({ status: "CANCELLED" }), STAFF)).toEqual([]);
   });
@@ -127,40 +116,26 @@ describe("allowedLoadActions — quản lý kho", () => {
     }
   });
 
-  it("DISPATCHED: sửa mã vận đơn (cần cả hai mã quyền) và ghi mốc hành trình (BR-36)", () => {
-    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual([
-      "correctWaybill",
-      "recordMilestone",
-    ]);
+  it("DISPATCHED: chỉ ghi mốc hành trình (BR-36); không còn sửa mã vận đơn", () => {
+    expect(codes(gate({ status: "DISPATCHED" }), MANAGER)).toEqual(["recordMilestone"]);
   });
 });
 
-describe("allowedLoadActions — nhập / sửa mã vận đơn (docs 09 §4.4, BR-24)", () => {
-  it("nhập mã vận đơn: VEHICLE_BOOKED và LOADING, cần fulfillment-dispatch:UPDATE", () => {
-    for (const status of ["VEHICLE_BOOKED", "LOADING"] as const) {
-      expect(codes(gate({ status }), STAFF)).toContain("recordWaybill");
-      expect(codes(gate({ status }), VIEW_ONLY)).not.toContain("recordWaybill");
-    }
-    for (const status of ["PLANNED", "DISPATCHED", "CANCELLED"] as const) {
-      expect(codes(gate({ status }), STAFF)).not.toContain("recordWaybill");
+describe("allowedLoadActions — mã vận đơn là chỉ đọc (NC-2)", () => {
+  it("không còn thao tác nhập / sửa mã vận đơn ở bất kỳ trạng thái nào, kể cả quản lý kho / admin", () => {
+    for (const status of LOAD_STATUSES) {
+      for (const who of [STAFF, MANAGER, ADMIN]) {
+        const all = codes(gate({ status }), who);
+        expect(all).not.toContain("recordWaybill");
+        expect(all).not.toContain("correctWaybill");
+      }
     }
   });
 
-  it("sửa mã vận đơn sau khi rời kho cần CẢ dispatch:UPDATE lẫn waybill-corrections:UPDATE", () => {
+  it("xe đã rời kho: nhân viên kho không có thao tác; điều phối chỉ ghi kết quả giao", () => {
     const dispatched = gate({ status: "DISPATCHED" });
-    expect(codes(dispatched, actor([...STAFF_PERMS, CORRECTION.update]))).toEqual([
-      "correctWaybill",
-    ]);
-    expect(codes(dispatched, actor([...READ, CORRECTION.update]))).toEqual([]);
     expect(codes(dispatched, STAFF)).toEqual([]);
     expect(codes(dispatched, COORDINATOR)).toEqual(["recordOutcome"]);
-  });
-
-  it("chuyến chưa có hãng: không nhập / sửa mã vận đơn", () => {
-    expect(codes(gate({ carrierId: undefined }), MANAGER)).not.toContain("recordWaybill");
-    expect(codes(gate({ status: "DISPATCHED", carrierId: undefined }), MANAGER)).toEqual([
-      "recordMilestone",
-    ]);
   });
 });
 

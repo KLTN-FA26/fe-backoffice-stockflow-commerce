@@ -36,7 +36,7 @@ export type RedeliveryCase = Pick<
 >;
 
 /**
- * State + gửi của hộp thoại giao lại (§2.C). Nguyên nhân gợi ý bằng lý do hãng báo. Đổi nguyên nhân sang lý do không của
+ * State + gửi của hộp thoại giao lại (§2.C). Nguyên nhân gợi ý bằng lý do bên vận chuyển báo. Đổi nguyên nhân sang lý do không của
  * khách (hoặc hợp đồng không có điều khoản) → khoá phí ở 0; mở khoá → xoá ô để Sale tự nhập, không giữ số 0 cũ.
  */
 export function useRedeliveryForm(

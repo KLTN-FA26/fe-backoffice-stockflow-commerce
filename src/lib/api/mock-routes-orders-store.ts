@@ -816,7 +816,7 @@ function shippedUnits(state: MockOrderState, lineId: string, includingReturned: 
     .reduce((sum, line) => sum + line.quantity, 0);
 }
 
-/** BE `Order#outstandingUnits`: chưa đóng và không nằm trong lô còn ở hãng / ở khách. */
+/** BE `Order#outstandingUnits`: chưa đóng và không nằm trong lô còn ở bên vận chuyển / ở khách. */
 function outstandingUnits(order: Order, state: MockOrderState): number {
   return order.lines.reduce(
     (sum, line) =>
@@ -1085,7 +1085,7 @@ export function toOrderResponse(order: Order) {
       lines: shipment.lines,
       codAmount: 0,
     })),
-    // Chỉ đơn cọc ON_DELIVERY mới để hãng thu — mock không tính số này
+    // Chỉ đơn cọc ON_DELIVERY mới để bên vận chuyển thu — mock không tính số này
     amountDueOnDelivery: 0,
     allowPartialShipment: allowsPartialShipment(order),
     printLinesReady: printLinesReady(order, status, state),

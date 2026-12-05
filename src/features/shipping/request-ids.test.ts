@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from "@/constants";
 
 import { clearOpenLoadRequestId, openLoadFingerprint, openLoadRequestId } from "./request-ids";
 
-const intent = { warehouseId: "w", carrierId: "c", shipmentIds: ["s2", "s1"] };
+const intent = { warehouseId: "w", shipmentIds: ["s2", "s1"] };
 
 beforeEach(() => {
   clearOpenLoadRequestId();
@@ -17,9 +17,11 @@ describe("requestId mở chuyến (sessionStorage)", () => {
     expect(again).toBe(first);
   });
 
-  it("đổi nội dung (hãng, lô, biển số) → id mới: dùng lại id cũ sẽ nhận về chuyến cũ", () => {
+  it("đổi nội dung (kho, lô, biển số) → id mới: dùng lại id cũ sẽ nhận về chuyến cũ", () => {
     const first = openLoadRequestId(openLoadFingerprint(intent));
-    expect(openLoadRequestId(openLoadFingerprint({ ...intent, carrierId: "c2" }))).not.toBe(first);
+    expect(openLoadRequestId(openLoadFingerprint({ ...intent, warehouseId: "w2" }))).not.toBe(
+      first,
+    );
     const second = openLoadRequestId(openLoadFingerprint({ ...intent, vehiclePlate: "51C-1" }));
     expect(second).not.toBe(first);
   });

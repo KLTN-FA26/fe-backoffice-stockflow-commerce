@@ -12,9 +12,6 @@ import type { LoadBooking } from "../../print-booking";
 
 const H = LOAD_PLAN_PRINT_LABELS.header;
 
-const carrierOf = (booking: LoadBooking): string =>
-  [booking.carrierCode, booking.carrierName].filter(Boolean).join(" ") || EMPTY;
-
 const driverOf = (booking: LoadBooking): string =>
   [booking.driverName, booking.driverPhone].filter(Boolean).join(" · ") || EMPTY;
 
@@ -29,7 +26,7 @@ const BOOKING_TEXT: Record<Exclude<BookingView["kind"], "booked">, string> = {
 
 /**
  * Đầu phiếu: mã kế hoạch, xe (loại, số thứ tự, lòng xe, tải trọng, mức lấp đầy), thông tin đặt xe nếu xe đã thành chuyến
- * có hãng / biển số / tài xế / mã vận đơn, kho xuất, ngày in. Chưa có thông tin đặt xe thì các ô ghi "—" và ô "Đặt xe" nêu lý do (`BookingView`).
+ * có biển số / tài xế / mã vận đơn, kho xuất, ngày in. Chưa có thông tin đặt xe thì các ô ghi "—" và ô "Đặt xe" nêu lý do (`BookingView`).
  */
 export function SheetHeader({
   planCode,
@@ -64,7 +61,6 @@ export function SheetHeader({
           {formatPercent(vehicle.weightFillPct / 100, 1)} ({formatKg(sheet.totalWeightKg)} kg)
         </Field>
         <Field label={H.parcels}>{formatNumber(layout.boxes.length)}</Field>
-        <Field label={H.carrier}>{booking ? carrierOf(booking) : EMPTY}</Field>
         <Field label={H.plate}>{booking?.vehiclePlate || EMPTY}</Field>
         <Field label={H.driver}>{booking ? driverOf(booking) : EMPTY}</Field>
         <Field label={H.warehouse}>{warehouse ?? EMPTY}</Field>

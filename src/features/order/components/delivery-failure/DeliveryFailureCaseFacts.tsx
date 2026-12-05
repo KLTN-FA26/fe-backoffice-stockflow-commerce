@@ -35,8 +35,8 @@ function Meta({ children }: { children: ReactNode }) {
 }
 
 /**
- * Thông số của một ca (§2.B): lý do hãng báo, hàng về kho nào / khi nào, hạn khách trả lời, đủ hàng để giao lại chưa,
- * quyết định của Sale (nguyên nhân Sale ghi khác lý do hãng báo), release và giao lại. Chỉ hiển thị.
+ * Thông số của một ca (§2.B): lý do bên vận chuyển báo, hàng về kho nào / khi nào, hạn khách trả lời, đủ hàng để giao lại chưa,
+ * quyết định của Sale (nguyên nhân Sale ghi khác lý do bên vận chuyển báo), release và giao lại. Chỉ hiển thị.
  */
 export function DeliveryFailureCaseFacts({ failure }: { failure: DeliveryFailureCase }) {
   const lastDay = decisionLastDay(failure.decisionDueAt);

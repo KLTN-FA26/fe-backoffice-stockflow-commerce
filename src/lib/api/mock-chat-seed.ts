@@ -835,7 +835,6 @@ function chatSeedMessages(at: (offset: number) => string): MockChatMessage[] {
           shipmentCode: "SH-DEMO-0001",
           status: "DELIVERED",
           failureReasonCode: null,
-          carrierName: "Xe tải Minh Phát",
           packageCount: 500,
           occurredAt: "2026-11-12T08:30:00Z",
         },

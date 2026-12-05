@@ -19,7 +19,7 @@ export const NAV_GROUP_LABELS = {
   receiving: "Nhập kho",
   /** Kiểm soát tồn (docs 20). */
   inventory: "Tồn kho",
-  /** Giao hàng (docs 09): ước tính tải, kế hoạch xếp xe, chuyến, hãng vận chuyển. */
+  /** Giao hàng (docs 09): ước tính tải, kế hoạch xếp xe, chuyến. */
   shipping: "Vận chuyển",
   /** Người dùng và phân quyền (docs 00 §2.5). */
   system: "Hệ thống",

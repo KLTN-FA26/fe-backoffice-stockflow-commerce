@@ -56,21 +56,20 @@ describe("Input `.strict()`", () => {
     expect(agreedPriceSchema.safeParse(-1).success).toBe(false);
   });
 
-  it("đặt xe (F1, Q8): giá bắt buộc với mọi hãng; không nhận trường lạ", () => {
+  it("đặt xe (F1, Q8): giá bắt buộc; không nhận trường lạ (kể cả carrierId / waybillNo cũ)", () => {
     const form = {
-      carrierId: "car-1",
-      vehiclePlate: "",
-      driverName: "",
-      driverPhone: "",
-      waybillNo: "",
+      vehiclePlate: "51C-1",
+      driverName: "An",
+      driverPhone: "0903",
       agreedPrice: "",
     };
     expect(bookingInputSchema.safeParse(form).success).toBe(false);
     expect(bookingInputSchema.parse({ ...form, agreedPrice: "1900000" }).agreedPrice).toBe(
       1_900_000,
     );
-    expect(bookingInputSchema.safeParse({ ...form, agreedPrice: "1", extra: 1 }).success).toBe(
-      false,
-    );
+    for (const extra of [{ extra: 1 }, { carrierId: "car-1" }, { waybillNo: "W-1" }])
+      expect(bookingInputSchema.safeParse({ ...form, agreedPrice: "1", ...extra }).success).toBe(
+        false,
+      );
   });
 });

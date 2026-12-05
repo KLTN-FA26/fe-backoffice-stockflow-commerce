@@ -1,94 +1,31 @@
 /**
- * Mock mã vận đơn theo chuyến (BE `LoadWaybillController`, `WaybillImportController`; docs 09 §4.4): nhập tay / sửa sau khi
- * rời kho, lịch sử, xem trước + nhập file CSV theo mẫu. Mã lỗi đúng BE: 409 INVALID_LOAD_TRANSITION (chưa đặt xe / đã huỷ),
- * WAYBILL_FROM_CARRIER_API, WAYBILL_DUPLICATE; 400 VALIDATION_FAILED, WAYBILL_IMPORT_INVALID_FILE.
+ * Mock đặt xe hàng loạt từ file (BE `WaybillImportController`; docs 09 §4.4; 04/12/2026): mỗi dòng của file mẫu là MỘT LẦN ĐẶT
+ * XE (mã chuyến, biển số, tài xế, SĐT, giá chưa VAT) và hệ thống tự cấp mã vận đơn — không còn cột mã vận đơn, không còn
+ * `PUT /loads/{id}/waybill` hay lịch sử mã. Mã lỗi đúng BE: 400 VALIDATION_FAILED, WAYBILL_IMPORT_INVALID_FILE.
  */
 
-import { MOCK_DISPATCHER, type DispatchState, type MockLoad } from "./mock-dispatch-store";
-import { waybillHeldBy } from "./mock-dispatch-booking";
-import { loadDetailView } from "./mock-dispatch-view";
-import { fail, ok, validationFailed } from "./mock-route-utils";
+import { applyBooking } from "./mock-dispatch-booking";
+import { freightMock, recordAgreedPrice } from "./mock-freight-store";
+import { fail, ok } from "./mock-route-utils";
 
+import type { DispatchState, MockLoad } from "./mock-dispatch-store";
 import type { MockResponseShape } from "./mock-route-utils";
-
-const WAYBILL = /^[!-~]{1,64}$/;
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-const stamp = () => new Date().toISOString();
-
-/** Nhập tay / sửa mã vận đơn. `canCorrect`: người gọi có `fulfillment-waybill-corrections:UPDATE` (BR-24). */
-export function recordWaybill(
-  state: DispatchState,
-  load: MockLoad,
-  body: Record<string, unknown>,
-  canCorrect: boolean,
-): MockResponseShape {
-  const carrier = state.carriers.find((c) => c.carrierId === load.carrierId);
-  if (load.status === "PLANNED" || load.status === "CANCELLED" || !carrier) {
-    return fail(
-      409,
-      "INVALID_LOAD_TRANSITION",
-      `Load ${load.code} has no carrier booked (or is cancelled): book the vehicle first`,
-    );
-  }
-  const waybillNo = text(body.waybillNo);
-  if (!WAYBILL.test(waybillNo))
-    return validationFailed("waybillNo", "1-64 printable characters, no spaces");
-  const dispatched = load.status === "DISPATCHED";
-  // BR-24: sau khi rời kho chỉ quản lý kho sửa — một mã quyền, không phải vai trò
-  if (dispatched && !canCorrect) return fail(403, "FORBIDDEN", "Access denied");
-  const plate = "vehiclePlate" in body ? text(body.vehiclePlate) || null : load.vehiclePlate;
-  const driver = "driverName" in body ? text(body.driverName) || null : load.driverName;
-  const phone = "driverPhone" in body ? text(body.driverPhone) || null : load.driverPhone;
-  if (
-    waybillNo === load.waybillNo &&
-    plate === load.vehiclePlate &&
-    driver === load.driverName &&
-    phone === load.driverPhone
-  ) {
-    return ok(loadDetailView(state, load));
-  }
-  const reason = text(body.reason) || null;
-  if (dispatched && !reason) return validationFailed("reason", "correcting a waybill says why");
-  if (
-    dispatched &&
-    (plate !== load.vehiclePlate || driver !== load.driverName || phone !== load.driverPhone)
-  ) {
-    return validationFailed("vehiclePlate", "a correction changes the waybill number only");
-  }
-  if (load.carrierId && waybillHeldBy(state, load, load.carrierId, waybillNo)) {
-    return fail(
-      409,
-      "WAYBILL_DUPLICATE",
-      `Another load of ${carrier.code} has waybill number ${waybillNo}`,
-    );
-  }
-  if (waybillNo !== load.waybillNo) {
-    load.waybillHistory.push({
-      oldWaybillNo: load.waybillNo,
-      newWaybillNo: waybillNo,
-      source: "MANUAL",
-      changedByName: MOCK_DISPATCHER,
-      changedAt: stamp(),
-      reason,
-    });
-  }
-  load.waybillNo = waybillNo;
-  load.vehiclePlate = plate;
-  load.driverName = driver;
-  load.driverPhone = phone;
-  load.version += 1;
-  return ok(loadDetailView(state, load));
-}
-
-/** Lịch sử mã vận đơn, cũ nhất trước (BE `WaybillChangeResponse`). */
-export function waybillHistory(load: MockLoad): MockResponseShape {
-  return ok(load.waybillHistory);
-}
 
 /* ── Nhập file ───────────────────────────────────────────────────────── */
 
-const HEADINGS = ["Mã chuyến", "Mã vận đơn", "Biển số", "Tên tài xế", "Điện thoại tài xế"];
-export const IMPORT_TEMPLATE = `﻿${HEADINGS.join(",")}\n`;
+const HEADINGS = [
+  "Mã chuyến",
+  "Biển số",
+  "Tên tài xế",
+  "Điện thoại tài xế",
+  "Giá đã thoả thuận (đồng chưa VAT)",
+];
+export const IMPORT_TEMPLATE = `\uFEFF${HEADINGS.join(",")}\n`;
+
+/** Giá VND nguyên, có hoặc không dấu phân cách hàng nghìn, tối đa 13 chữ số (BE `WaybillImportCheck.price`). */
+const PRICE = /^(\d{1,13}|\d{1,3}([.,]\d{3}){1,4})$/;
+const priceOf = (cell: string): number | null =>
+  PRICE.test(cell) ? Number(cell.replace(/[.,]/g, "")) : null;
 
 interface ImportLine {
   line: number;
@@ -97,10 +34,10 @@ interface ImportLine {
   vehiclePlate: string | null;
   driverName: string | null;
   driverPhone: string | null;
+  agreedPrice: string | null;
   loadId: string | null;
   outcome: "NEW" | "OVERWRITE" | "SAME" | "ERROR";
   problem: string | null;
-  holderCode: string | null;
 }
 
 /** Đọc nội dung file: `File.text()` của trình duyệt; jsdom (test) chưa có thì qua `FileReader`. */
@@ -139,85 +76,84 @@ interface ReadRow {
 }
 
 function readRow(state: DispatchState, cells: string[]): ReadRow {
-  const [line, loadCode, waybillNo, plate, driver, phone] = cells;
+  const [line, loadCode, plate, driver, phone, price] = cells;
   const row: ImportLine = {
     line: Number(line),
     loadCode: loadCode || null,
-    waybillNo: waybillNo || null,
+    waybillNo: null,
     vehiclePlate: plate || null,
     driverName: driver || null,
     driverPhone: phone || null,
+    agreedPrice: price || null,
     loadId: null,
     outcome: "ERROR",
     problem: null,
-    holderCode: null,
   };
   const load = loadCode ? [...state.loads.values()].find((l) => l.code === loadCode) : undefined;
   row.loadId = load?.loadId ?? null;
+  row.waybillNo = load?.waybillNo ?? null;
   let early: string | null = null;
-  if (!loadCode || !waybillNo) early = "MISSING_FIELDS";
-  else if (!WAYBILL.test(waybillNo)) early = "INVALID_WAYBILL";
-  else if ((plate?.length ?? 0) > 20 || (driver?.length ?? 0) > 120 || (phone?.length ?? 0) > 32)
+  if (!loadCode || !plate || !driver || !phone || !price) early = "MISSING_FIELDS";
+  else if (plate.length > 20 || driver.length > 120 || phone.length > 32)
     early = "INVALID_VEHICLE_DETAILS";
+  else if (priceOf(price) === null) early = "INVALID_PRICE";
   else if (!load) early = "LOAD_NOT_FOUND";
   return { row, load, early };
 }
 
+/** Giá đã lưu của chuyến (mock lưu ở kho giá đặt xe). */
+const bookedPriceOf = (load: MockLoad): number | undefined =>
+  freightMock.booked.get(load.loadId)?.bookedPrice;
+
 /**
- * Kiểm một dòng theo đúng thứ tự BE `WaybillImportCheck.verdict`. Dòng lặp (cùng chuyến, hoặc cùng mã vận đơn của cùng hãng)
- * bị đánh lỗi Ở MỌI DÒNG LẶP, kể cả dòng đầu — BE đếm trên cả file trước khi phán từng dòng.
+ * Kiểm một dòng theo đúng thứ tự BE `WaybillImportCheck.verdict`. Dòng lặp (cùng chuyến) bị đánh lỗi Ở MỌI DÒNG LẶP, kể cả dòng
+ * đầu — BE đếm trên cả file trước khi phán từng dòng. Chuyến PLANNED → NEW; đã đặt xe → SAME (cùng biển số, tài xế, SĐT, giá)
+ * hoặc OVERWRITE (chỉ áp khi được xác nhận ở lần nhập).
  */
 function verdict(
-  state: DispatchState,
   { row, load, early }: ReadRow,
   perLoad: Map<string, number>,
-  perNumber: Map<string, number>,
+  confirmed: ReadonlySet<number> | null,
 ): ImportLine {
-  const reject = (problem: string, holder?: string): ImportLine => ({
-    ...row,
-    outcome: "ERROR",
-    problem,
-    holderCode: holder ?? null,
-  });
-  if (early || !load || !row.waybillNo) return reject(early ?? "MISSING_FIELDS");
+  const reject = (problem: string): ImportLine => ({ ...row, outcome: "ERROR", problem });
+  if (early || !load) return reject(early ?? "MISSING_FIELDS");
   if ((perLoad.get(load.loadId) ?? 0) > 1) return reject("LOAD_REPEATED");
   if (load.status === "CANCELLED") return reject("LOAD_CANCELLED");
   if (load.status === "DISPATCHED") return reject("LOAD_LEFT");
-  const carrier = state.carriers.find((c) => c.carrierId === load.carrierId);
-  if (load.status === "PLANNED" || !carrier) return reject("LOAD_NOT_BOOKED");
-  if ((perNumber.get(`${carrier.carrierId}|${row.waybillNo}`) ?? 0) > 1)
-    return reject("DUPLICATE_IN_FILE");
-  const holder = waybillHeldBy(state, load, carrier.carrierId, row.waybillNo);
-  if (holder) return reject("DUPLICATE_IN_CARRIER", holder.code);
-  if (load.waybillNo === row.waybillNo) return { ...row, outcome: "SAME" };
-  return { ...row, outcome: load.waybillNo ? "OVERWRITE" : "NEW" };
+  if (load.status === "LOADING") return reject("LOAD_LOADING");
+  const price = priceOf(row.agreedPrice ?? "");
+  const same =
+    row.vehiclePlate === load.vehiclePlate &&
+    row.driverName === load.driverName &&
+    row.driverPhone === load.driverPhone &&
+    bookedPriceOf(load) === price;
+  const outcome = load.status === "PLANNED" ? "NEW" : same ? "SAME" : "OVERWRITE";
+  if (outcome === "OVERWRITE" && confirmed && !confirmed.has(row.line))
+    return reject("OVERWRITE_NOT_CONFIRMED");
+  return { ...row, outcome };
 }
 
 export async function checkImport(
   state: DispatchState,
   file: Blob | null,
+  confirmed: ReadonlySet<number> | null = null,
 ): Promise<{ lines: ImportLine[] } | MockResponseShape> {
   const invalid = () =>
     fail(
       400,
       "WAYBILL_IMPORT_INVALID_FILE",
-      "This file cannot be read as the waybill import template",
+      "This file cannot be read as the vehicle booking import template",
     );
   if (!file || file.size === 0 || file.size > 1024 * 1024) return invalid();
   const rows = rowsOf(await readFileText(file));
   if (!rows) return invalid();
   const read = rows.map((cells) => readRow(state, cells));
   const perLoad = new Map<string, number>();
-  const perNumber = new Map<string, number>();
-  for (const { row, load, early } of read) {
+  for (const { load, early } of read) {
     if (early || !load) continue;
     perLoad.set(load.loadId, (perLoad.get(load.loadId) ?? 0) + 1);
-    if (load.carrierId) {
-      const key = `${load.carrierId}|${row.waybillNo}`;
-      perNumber.set(key, (perNumber.get(key) ?? 0) + 1);
-    }
   }
-  return { lines: read.map((entry) => verdict(state, entry, perLoad, perNumber)) };
+  return { lines: read.map((entry) => verdict(entry, perLoad, confirmed)) };
 }
 
 const summary = (lines: ImportLine[], applied: number) => ({
@@ -235,42 +171,35 @@ export function previewResponse(lines: ImportLine[], fileName: string): MockResp
   });
 }
 
-/** Nhập file: áp các dòng mới và dòng ghi đè được xác nhận (BR-25); dòng ghi đè chưa xác nhận → OVERWRITE_NOT_CONFIRMED. */
+/**
+ * Nhập file: đặt xe các dòng mới và các dòng ghi đè được xác nhận (BR-25) — dòng ghi đè chưa xác nhận → OVERWRITE_NOT_CONFIRMED;
+ * mã vận đơn hệ thống cấp cho từng chuyến vừa đặt hiện ở `waybillNo` của dòng.
+ */
 export function applyImport(
   state: DispatchState,
   lines: ImportLine[],
   fileName: string,
-  overwrite: ReadonlySet<number>,
 ): MockResponseShape {
   let applied = 0;
   const result = lines.map((line): ImportLine => {
     const load = line.loadId ? state.loads.get(line.loadId) : undefined;
     if (!load || line.outcome === "ERROR" || line.outcome === "SAME") return line;
-    if (line.outcome === "OVERWRITE" && !overwrite.has(line.line)) {
-      return { ...line, outcome: "ERROR", problem: "OVERWRITE_NOT_CONFIRMED" };
-    }
-    load.waybillHistory.push({
-      oldWaybillNo: load.waybillNo,
-      newWaybillNo: line.waybillNo,
-      source: "FILE",
-      changedByName: MOCK_DISPATCHER,
-      changedAt: stamp(),
-      reason: null,
+    const price = recordAgreedPrice(load, priceOf(line.agreedPrice ?? ""));
+    if ("refusal" in price) return { ...line, outcome: "ERROR", problem: "INVALID_PRICE" };
+    applyBooking(state, load, {
+      vehiclePlate: line.vehiclePlate ?? "",
+      driverName: line.driverName ?? "",
+      driverPhone: line.driverPhone ?? "",
+      note: load.bookingNote,
     });
-    load.waybillNo = line.waybillNo;
-    // Cột để trống: chuyến giữ biển số / tài xế đang có
-    load.vehiclePlate = line.vehiclePlate ?? load.vehiclePlate;
-    load.driverName = line.driverName ?? load.driverName;
-    load.driverPhone = line.driverPhone ?? load.driverPhone;
-    load.version += 1;
     applied += 1;
-    return line;
+    return { ...line, waybillNo: load.waybillNo };
   });
   return ok(
     {
       importId: `imp-${Date.now()}`,
       fileName,
-      uploadedAt: stamp(),
+      uploadedAt: new Date().toISOString(),
       ...summary(result, applied),
       lines: result,
     },

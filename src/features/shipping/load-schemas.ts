@@ -32,19 +32,21 @@ export const beLoadRowOrderSchema = z.object({
   orderNumber: z.string().nullish(),
 });
 
-/** BE `LoadRowResponse`. `packageCount`: kiện ĐÃ quét lên xe. */
+/**
+ * BE `LoadRowResponse`. `packageCount`: kiện ĐÃ quét lên xe (không còn ai quét → 0 tới khi bàn giao); `expectedPackageCount`:
+ * số kiện của xe theo kế hoạch xếp xe — cùng số với chi tiết chuyến, đúng cả trước và sau bàn giao.
+ */
 export const beLoadRowSchema = z.object({
   loadId: z.string(),
   code: z.string(),
   warehouseId: z.string(),
   ...warehouseRefFields,
   status: loadStatusSchema,
-  carrierId: z.string().nullish(),
-  carrierName: z.string().nullish(),
   vehiclePlate: z.string().nullish(),
   driverName: z.string().nullish(),
   shipmentCount: count,
   packageCount: count,
+  expectedPackageCount: count,
   loadingStartedAt: isoInstant.nullish(),
   dispatchedAt: isoInstant.nullish(),
   version: z.number().int(),
@@ -106,9 +108,6 @@ export const beLoadSchema = z.object({
   warehouseId: z.string(),
   ...warehouseRefFields,
   status: loadStatusSchema,
-  carrierId: z.string().nullish(),
-  carrierCode: z.string().nullish(),
-  carrierName: z.string().nullish(),
   vehiclePlate: z.string().nullish(),
   driverName: z.string().nullish(),
   driverPhone: z.string().nullish(),
@@ -167,10 +166,6 @@ export const beManifestSchema = z.object({
   status: loadStatusSchema,
   warehouseName: z.string().nullish(),
   warehouseAddress: z.string().nullish(),
-  carrierCode: z.string().nullish(),
-  carrierName: z.string().nullish(),
-  carrierContactName: z.string().nullish(),
-  carrierContactPhone: z.string().nullish(),
   vehiclePlate: z.string().nullish(),
   driverName: z.string().nullish(),
   driverPhone: z.string().nullish(),

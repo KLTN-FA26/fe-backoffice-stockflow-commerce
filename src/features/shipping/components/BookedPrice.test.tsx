@@ -41,8 +41,16 @@ async function openBooking(post: Record<string, (p: unknown, b?: unknown) => unk
     await screen.findByRole("button", { name: UI_LABELS.shipping.pack.nextStep.planned.button }),
   );
   const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("combobox"));
-  await user.click(await screen.findByRole("option", { name: /Giao Hàng Nhanh/ }));
+  // NC-1: không chọn hãng; ba ô bắt buộc còn lại điền sẵn để chỉ còn giá
+  await user.type(
+    within(dialog).getByLabelText(F.bookDialog.vehiclePlate, { exact: false }),
+    "51C-1",
+  );
+  await user.type(within(dialog).getByLabelText(F.bookDialog.driverName, { exact: false }), "An");
+  await user.type(
+    within(dialog).getByLabelText(F.bookDialog.driverPhone, { exact: false }),
+    "0903",
+  );
   return { user, dialog, ...spies };
 }
 
@@ -58,7 +66,13 @@ describe("Giá đã thoả thuận trên hộp đặt xe (VC-11, Q8)", () => {
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(post.mock.calls[0]?.[1]).toMatchObject({ carrierId: "car-ghn", agreedPrice: 1_900_000 });
+    expect(post.mock.calls[0]?.[1]).toMatchObject({
+      vehiclePlate: "51C-1",
+      driverName: "An",
+      driverPhone: "0903",
+      agreedPrice: 1_900_000,
+    });
+    expect(post.mock.calls[0]?.[1]).not.toHaveProperty("carrierId");
   });
 
   it("không còn khối 'Ngân sách chuyến', ngưỡng duyệt, nút gửi duyệt vượt ngân sách trong hộp đặt xe", async () => {

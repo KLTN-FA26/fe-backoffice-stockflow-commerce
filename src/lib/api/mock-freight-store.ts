@@ -42,7 +42,7 @@ export function bookedPriceFields(loadId: string): Partial<MockBookedPrice> {
 }
 
 /**
- * Đặt xe (VC-11, Q8): giá đã thoả thuận bắt buộc cho mọi hãng, số VND nguyên ≥ 0. Hợp lệ → lưu giá đặt; thiếu / sai →
+ * Đặt xe (VC-11, Q8): giá đã thoả thuận bắt buộc cho mọi bên vận chuyển, số VND nguyên ≥ 0. Hợp lệ → lưu giá đặt; thiếu / sai →
  * `{ refusal: "required" }` (BE 400 `agreedPrice`).
  */
 export function recordAgreedPrice(

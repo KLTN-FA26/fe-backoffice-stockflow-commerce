@@ -35,7 +35,7 @@ export const DELIVERY_FAILURE_COLUMNS = [
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
 /** Cột mã đơn (link sang chi tiết) và Thao tác luôn hiện. */
 export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order", "actions"];
-/** Mặc định ẩn "Nguyên nhân Sale ghi" (mở khi cần đối chiếu với lý do hãng báo). */
+/** Mặc định ẩn "Nguyên nhân Sale ghi" (mở khi cần đối chiếu với lý do bên vận chuyển báo). */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
   DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
@@ -52,7 +52,7 @@ export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, strin
 };
 
 /**
- * Cột danh sách ca (§2.A) — danh sách chỉ dẫn sang trang đơn, không quyết ngay trên dòng. Lý do hãng báo (`failureReason`)
+ * Cột danh sách ca (§2.A) — danh sách chỉ dẫn sang trang đơn, không quyết ngay trên dòng. Lý do bên vận chuyển báo (`failureReason`)
  * khác nguyên nhân Sale ghi (`decidedCause`) — hai cột riêng.
  */
 export function buildDeliveryFailureColumns(

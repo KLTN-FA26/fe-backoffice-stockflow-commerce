@@ -182,7 +182,7 @@ export async function cancelReturnReceipt(input: { id: string }) {
   return parse(data);
 }
 
-/** Chuyến hãng đã hoàn về kho (nguồn của phiếu RTO) — `fulfillment-shipments:READ`. */
+/** Chuyến bên vận chuyển đã hoàn về kho (nguồn của phiếu RTO) — `fulfillment-shipments:READ`. */
 export async function listReturnedShipments(
   size: number,
   signal?: AbortSignal,

@@ -455,7 +455,7 @@ export const RETURN_RECEIPT_LABELS = {
   tabs: { draft: "Đang nhận", all: "Tất cả" },
   emptyTitle: "Chưa có phiếu nhập hàng hoàn",
   emptyDescription:
-    "Lập phiếu khi hàng của một yêu cầu trả hàng đã duyệt, hoặc một lô giao hãng hoàn về, tới kho.",
+    "Lập phiếu khi hàng của một yêu cầu trả hàng đã duyệt, hoặc một lô giao bên vận chuyển hoàn về, tới kho.",
   noReadDescription:
     "Bạn được mở trang nhưng chưa có quyền xem phiếu nhận. Liên hệ quản trị để được cấp.",
   forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem phiếu nhận.",
@@ -485,7 +485,7 @@ export const RETURN_RECEIPT_LABELS = {
       "Hàng về nhận theo LPN vào khu cách ly (QUARANTINE) của kho xuất đơn. Quản lý kho gỡ cách ly hoặc ghi giảm sau.",
     sourceType: "Nguồn hàng về",
     sourceRma: "Yêu cầu trả hàng đã duyệt",
-    sourceShipment: "Lô giao hãng hoàn về (RTO)",
+    sourceShipment: "Lô giao bên vận chuyển hoàn về (RTO)",
     rma: "Yêu cầu trả hàng",
     rmaPlaceholder: "Chọn yêu cầu đang chờ hàng về",
     shipment: "Lô giao hoàn về",
@@ -499,9 +499,9 @@ export const RETURN_RECEIPT_LABELS = {
     area: "Khu cách ly",
     areaPlaceholder: "Chọn khu QUARANTINE",
     noArea: "Kho chưa có khu cách ly dùng được.",
-    // WF-05 giao lại (chốt 2026-12-02): hàng hãng hoàn về không do lỗi hãng không vào khu cách ly
+    // WF-05 giao lại (chốt 2026-12-02): hàng bên vận chuyển hoàn về không do lỗi bên vận chuyển không vào khu cách ly
     dispatchOrigin:
-      "Hàng hoàn không do lỗi hãng: từng thùng về đúng khu xuất hàng nó đã xuất, chờ giao lại — không cất lên kệ. Thùng hư thì chọn đưa vào khu cách ly ngay trên phiếu. Đơn vẫn tạm giữ chờ Sale quyết định.",
+      "Hàng hoàn không do lỗi bên vận chuyển: từng thùng về đúng khu xuất hàng nó đã xuất, chờ giao lại — không cất lên kệ. Thùng hư thì chọn đưa vào khu cách ly ngay trên phiếu. Đơn vẫn tạm giữ chờ Sale quyết định.",
     note: "Ghi chú",
     submit: "Lập phiếu",
     noSource: "Chưa có yêu cầu / lô giao nào chờ nhập.",

@@ -77,7 +77,7 @@ function CreateForm({
   });
   // RTO: kho nhận là kho đã xuất lô giao đã chọn (chốt 03/12/2026)
   const pickedShipment = shipments.data?.find((s) => s.shipmentId === shipmentId);
-  // WF-05 giao lại: lô giao hoàn về không do lỗi hãng → về khu xuất hàng ban đầu, không hỏi khu cách ly
+  // WF-05 giao lại: lô giao hoàn về không do lỗi bên vận chuyển → về khu xuất hàng ban đầu, không hỏi khu cách ly
   const toDispatch = sourceType === "SHIPMENT" && dispatchOrigin;
   const areas = useWarehouseAreas(
     warehouseId || undefined,
@@ -250,7 +250,7 @@ function CreateForm({
 /**
  * Lập phiếu nhập hàng hoàn (docs 03 §4.2 bước 9; BE `POST /goods-receipts/returns`): nguồn là yêu cầu trả hàng đã
  * duyệt mà kho còn nhận được hàng (WF-05 Q-11: chờ hàng về, hoặc kiện về muộn — một yêu cầu có thể có nhiều phiếu, chỉ một
- * phiếu nháp mỗi lúc) hoặc chuyến hãng hoàn về (RETURNED), vào một khu QUARANTINE của kho xuất đơn (BR-14).
+ * phiếu nháp mỗi lúc) hoặc chuyến bên vận chuyển hoàn về (RETURNED), vào một khu QUARANTINE của kho xuất đơn (BR-14).
  */
 export function CreateReturnReceiptDialog({
   open,

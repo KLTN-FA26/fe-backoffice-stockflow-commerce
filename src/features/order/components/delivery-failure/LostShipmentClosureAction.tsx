@@ -52,8 +52,8 @@ interface LostTarget {
 }
 
 /**
- * "Đóng phần thất lạc" (WF-05 Q-12, BE-17; F-5): lô hãng báo thất lạc không bao giờ về kho. Đóng phần hàng của lô kèm tệp
- * xác nhận thất lạc của hãng; tiền tính ngay như hàng hoàn về. Không hoàn tác được. Gate: `canCloseLostShipment`. UI-only
+ * "Đóng phần thất lạc" (WF-05 Q-12, BE-17; F-5): lô bên vận chuyển báo thất lạc không bao giờ về kho. Đóng phần hàng của lô kèm tệp
+ * xác nhận thất lạc của bên vận chuyển; tiền tính ngay như hàng hoàn về. Không hoàn tác được. Gate: `canCloseLostShipment`. UI-only
  * — Backend phải re-check (`sales-lost-shipment-closures:APPROVE`, ORDER_SHIPMENT_NOT_LOST_CLOSABLE).
  */
 export function LostShipmentClosureAction({ target }: { target: LostTarget }) {

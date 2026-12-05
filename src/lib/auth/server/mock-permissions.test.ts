@@ -276,8 +276,6 @@ describe("Fulfillment / order grants (BE PR #148, V20261022000200)", () => {
       "fulfillment-packing:APPROVE",
       "fulfillment-task-assignment:UPDATE",
       "fulfillment-task-oversight:READ",
-      "fulfillment-waybill-corrections:UPDATE",
-      "fulfillment-carriers:UPDATE",
       "fulfillment-delivery-outcomes:UPDATE",
     ])
       expect(staff).not.toContain(code);
@@ -289,8 +287,6 @@ describe("Fulfillment / order grants (BE PR #148, V20261022000200)", () => {
       "fulfillment-packing:APPROVE",
       "fulfillment-task-assignment:CREATE",
       "fulfillment-task-oversight:READ",
-      "fulfillment-waybill-corrections:UPDATE",
-      "fulfillment-carriers:UPDATE",
       "fulfillment-delivery-outcomes:UPDATE",
     ])
       expect(manager).toContain(code);

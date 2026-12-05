@@ -10,7 +10,6 @@ import {
   numberCell,
   stackCell,
   statusCell,
-  textCell,
   viewColumn,
 } from "@/components/shared/column-helpers";
 
@@ -22,7 +21,7 @@ import type { LoadRow } from "@/features/shipping/types";
 const C = LOAD_COLUMNS;
 const L = UI_LABELS.shipping;
 
-/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, đơn hàng, hãng, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
+/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, đơn hàng, bên vận chuyển, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
 export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRow>[] {
   return [
     {
@@ -63,7 +62,6 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       header: L.loads.ordersColumn,
       cell: (row) => <LoadOrdersCell orders={row.orders} />,
     },
-    textCell<LoadRow>(C.CARRIER, L.field.carrier, (row) => row.carrierName ?? ""),
     {
       key: C.WAYBILL,
       header: L.loads.waybillColumn,
@@ -79,7 +77,8 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       { mono: true },
     ),
     numberCell<LoadRow>(C.SHIPMENTS, L.load.shipmentCount, (row) => row.shipmentCount),
-    numberCell<LoadRow>(C.PROGRESS, "Kiện đã lên xe", (row) => row.packageCount),
+    // Số kiện của xe theo kế hoạch (không phải kiện đã quét: không còn ai quét kiện lên xe)
+    numberCell<LoadRow>(C.PROGRESS, L.loads.packagesColumn, (row) => row.expectedPackageCount),
     statusCell<LoadRow>(C.STATUS, "Trạng thái", (row) => row.status, "shipment", {
       withIcon: true,
     }),

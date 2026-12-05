@@ -8,9 +8,11 @@ import {
 } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
+import { formatNumber } from "@/lib/format/number";
 import { useVehicleTypeOptions } from "@/features/shipping/vehicle-type-options";
 
 import { InfoItem, MONO } from "../primitives";
+import { formatBoxSize } from "./LoadVehicleSpec";
 
 import type { ReactNode } from "react";
 import type { Load } from "@/features/shipping/types";
@@ -83,6 +85,21 @@ export function PlanVehicleCard({ load, layoutSlot }: { load: Load; layoutSlot?:
             }
             mono={!type}
           />
+          {/* Thùng xe + tải trọng của kế hoạch, chỉ đọc (NC-1b) */}
+          {load.vehicle && (
+            <>
+              <InfoItem label={F.vehicleSpec.box} value={formatBoxSize(load.vehicle)} mono />
+              <InfoItem
+                label={F.vehicleSpec.payload}
+                value={
+                  load.vehicle.maxPayloadKg != null
+                    ? `${formatNumber(load.vehicle.maxPayloadKg)} ${F.vehicleSpec.kg}`
+                    : "—"
+                }
+                mono={load.vehicle.maxPayloadKg != null}
+              />
+            </>
+          )}
         </div>
         {layout}
       </div>

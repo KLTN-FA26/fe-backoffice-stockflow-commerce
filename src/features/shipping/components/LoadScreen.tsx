@@ -143,7 +143,7 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
 
 /**
  * Chuyến xe (một xe của kế hoạch): vòng đời + việc tiếp theo, đặt xe, mã vận đơn, in bộ chứng từ bàn giao rồi tick xác nhận
- * bàn giao cho hãng (docs 09 §4.2; SPEC 04/12/2026 — không quét, không "Bắt đầu xếp xe"). `layoutSlot`: ảnh nhỏ sơ đồ xếp
+ * bàn giao cho bên vận chuyển (docs 09 §4.2; SPEC 04/12/2026 — không quét, không "Bắt đầu xếp xe"). `layoutSlot`: ảnh nhỏ sơ đồ xếp
  * xe do lớp ghép `components/backoffice` đưa vào (feature không import chéo).
  */
 export function LoadScreen({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot }) {

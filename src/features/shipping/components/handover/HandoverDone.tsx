@@ -42,7 +42,7 @@ function ShipmentHandoverStatus({ status }: { status: LoadShipment["status"] }) 
 }
 
 /**
- * Kết quả bàn giao: một câu "Đã bàn giao N kiện cho <hãng>" (không lặp "Đã bàn giao" ba lần — S18-4), các lô trên xe, nút
+ * Kết quả bàn giao: một câu "Đã bàn giao N kiện lên xe <biển số>" (không lặp "Đã bàn giao" ba lần — S18-4), các lô trên xe, nút
  * "Xem biên bản" và Đóng. Chuyến DISPATCHED và các lô trên xe (lô nào đã bàn giao hẳn, lô nào chờ xe cuối). */
 export function HandoverDone({ load, onClose }: { load: Load; onClose: () => void }) {
   const can = usePermissionChecker();
@@ -51,8 +51,12 @@ export function HandoverDone({ load, onClose }: { load: Load; onClose: () => voi
       <FormDialogBody
         title={`${FTL.doneTitle} · ${load.code}`}
         description={FTL.doneSummary(
-          load.loadedPackageCount,
-          load.carrierName ?? FTL.doneCarrierFallback,
+          // Nothing scans parcels onto the vehicle any more (loadedPackageCount stays 0): the parcels handed over are the
+          // ones on the vehicle's manifest.
+          load.expectedPackageCount,
+          load.vehiclePlate
+            ? `${FTL.doneVehicleFallback} ${load.vehiclePlate}`
+            : FTL.doneVehicleFallback,
         )}
         submitLabel={H.close}
         canSubmit

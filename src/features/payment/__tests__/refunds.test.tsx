@@ -118,7 +118,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     expect(screen.getByText("Chưa ghi nhận lần hoàn nào.")).toBeInTheDocument();
   });
 
-  it("WF-05 Q-2 / BE-51: a carrier return reads 'Lô hãng hoàn về', with the waived shipping fee and the fees still owed", async () => {
+  it("WF-05 Q-2 / BE-51: a carrier return reads 'Lô bên vận chuyển hoàn về', with the waived shipping fee and the fees still owed", async () => {
     mockPaymentApi(
       ACCOUNTANT_GRANTS,
       routes(
@@ -137,7 +137,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
       ),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    expect(await screen.findByText("Lô hãng hoàn về")).toBeInTheDocument();
+    expect(await screen.findByText("Lô bên vận chuyển hoàn về")).toBeInTheDocument();
     expect(screen.getByText("Phí vận chuyển được miễn")).toBeInTheDocument();
     expect(screen.getByText("Phí khách còn nợ")).toBeInTheDocument();
   });

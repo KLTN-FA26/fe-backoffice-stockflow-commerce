@@ -107,7 +107,7 @@ function ReturnReceiptListContent() {
 
 /**
  * Phiếu nhập hàng hoàn (docs 03 §4.2, BR-14; BE `/goods-receipts/returns`): hàng của yêu cầu trả hàng đã duyệt hoặc
- * chuyến hãng hoàn về, nhận theo LPN vào khu cách ly. Quyền theo phiếu nhận (`procurement-goods-receipts`).
+ * chuyến bên vận chuyển hoàn về, nhận theo LPN vào khu cách ly. Quyền theo phiếu nhận (`procurement-goods-receipts`).
  */
 export function ReturnReceiptList() {
   useBreadcrumbLabel(ROUTE_SEGMENT, L.pageTitle);

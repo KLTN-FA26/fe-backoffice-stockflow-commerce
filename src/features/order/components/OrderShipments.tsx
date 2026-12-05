@@ -28,9 +28,9 @@ function failureLabel(reason: NonNullable<OrderShipment["failureReason"]>): stri
 }
 
 /**
- * Các lô giao đã bàn giao cho hãng vận chuyển (split shipments, G4-Q3), cũ nhất trước.
+ * Các lô giao đã bàn giao cho bên vận chuyển (split shipments, G4-Q3), cũ nhất trước.
  * Mỗi lô có trạng thái riêng; đơn không chia lô thì không hiện card này. Tiền của lô không nằm ở đây: `OrderResponse.
- * Shipment` không có giá trị / công nợ / COD (BE 4B-10) — tiền ở các đợt thanh toán (WF-05 BO-08). Lô hãng báo thất lạc
+ * Shipment` không có giá trị / công nợ / COD (BE 4B-10) — tiền ở các đợt thanh toán (WF-05 BO-08). Lô bên vận chuyển báo thất lạc
  * có "Đóng phần thất lạc" (Q-12).
  */
 export function OrderShipments({ order }: OrderShipmentsProps) {

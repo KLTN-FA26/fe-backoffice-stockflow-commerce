@@ -33,7 +33,6 @@ import {
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
   FREIGHT_PNL_PERMISSIONS,
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
@@ -44,7 +43,6 @@ import {
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   FULFILLMENT_TASK_OVERSIGHT_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
@@ -102,7 +100,7 @@ const GR = GOODS_RECEIPT_PERMISSIONS;
 const QC = QC_TASK_PERMISSIONS;
 const GR_WORK = [GR.viewPage, GR.read, GR.create, GR.update];
 // fulfillment-shipments VIEW_PAGE/READ cho WAREHOUSE_STAFF / MANAGER / ORDER_COORDINATOR (ghi đã tách ra
-// các resource fulfillment-dispatch / -carriers / -load-cancellations / -delivery-outcomes, BE PR #148).
+// các resource fulfillment-dispatch / -load-cancellations / -delivery-outcomes, BE PR #148).
 const SHIP = Object.values(SHIPMENT_PERMISSIONS);
 
 // Seed BE V20260903000100 + V20260919001300 + V20261022000200 (fulfillment, BE PR #148):
@@ -117,12 +115,10 @@ const PICKING = Object.values(FULFILLMENT_PICKING_PERMISSIONS);
 const PACKING_WORK = [FULFILLMENT_PACKING_PERMISSIONS.read, FULFILLMENT_PACKING_PERMISSIONS.update];
 const PACKING_ALL = Object.values(FULFILLMENT_PACKING_PERMISSIONS);
 const DISPATCH = Object.values(FULFILLMENT_DISPATCH_PERMISSIONS);
-// V20261108001400 / 001500: sửa mã vận đơn sau khi rời kho (quản lý kho) và nhập mã vận đơn từ file (nhân viên kho + quản lý kho)
-const WAYBILL_CORRECTION = Object.values(FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS);
+// V20261108001500: đặt xe hàng loạt từ file (nhân viên kho + quản lý kho); quyền sửa mã vận đơn đã bỏ (04/12/2026)
 const WAYBILL_IMPORT = Object.values(FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS);
 // Seed BE V20261029007100 (SCRUM-474 UNLOAD-DESIGN): huỷ có kiểm soát + xác nhận dỡ kiện không quét — chỉ quản lý kho.
 const CONTROLLED_CANCEL = Object.values(FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS);
-const CARRIER = Object.values(FULFILLMENT_CARRIER_PERMISSIONS);
 // Seed BE #569: ghi mốc hành trình (UPDATE) — Quản lý kho, System Admin
 const TRACKING_MILESTONE = Object.values(FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS);
 const OUTCOME = FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS;
@@ -160,7 +156,7 @@ const FLOOR_WORK = [
   ...LOAD_PLAN_ALL,
   ...PUTAWAY_FLOOR,
 ];
-// WAREHOUSE_MANAGER: toàn bộ nhóm kho + gán / giám sát task, kiểm tra lại thiết kế, hãng, sửa mã vận đơn,
+// WAREHOUSE_MANAGER: toàn bộ nhóm kho + gán / giám sát task, kiểm tra lại thiết kế, bên vận chuyển, sửa mã vận đơn,
 // ghi nhận hàng hoàn (delivery-outcomes:UPDATE, không có APPROVE).
 const MANAGER_WORK = [
   ...PICKING,
@@ -168,9 +164,7 @@ const MANAGER_WORK = [
   ...DISPATCH,
   ...TA,
   ...OVERSIGHT,
-  ...CARRIER,
   ...TRACKING_MILESTONE,
-  ...WAYBILL_CORRECTION,
   ...WAYBILL_IMPORT,
   ...CONTROLLED_CANCEL,
   ...VEHICLE_TYPE_ALL,
@@ -575,13 +569,12 @@ const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode
 
 /**
  * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
- * giao, điểm lấy hàng của hãng) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
+ * giao, điểm lấy hàng của bên vận chuyển) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
  */
 const ADDRESS_ENTRY_GRANTS: readonly string[] = [
   CUSTOMER_ADDRESS_PERMISSIONS.create,
   CUSTOMER_ADDRESS_PERMISSIONS.update,
   ORDER_PERMISSIONS.shippingAddress,
-  FULFILLMENT_CARRIER_PERMISSIONS.update,
 ];
 
 /**

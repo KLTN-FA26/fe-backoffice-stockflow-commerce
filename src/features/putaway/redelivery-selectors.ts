@@ -1,6 +1,6 @@
 /**
  * Hàm thuần cho màn thực hiện cất hàng (danh sách LPN chọn ô kệ, 2026-12-02). Khu "đơn tạm giữ" của màn lập chuyến bỏ
- * ngày 03/12/2026: hàng hãng hoàn về không cất lên kệ nữa. Không side effect.
+ * ngày 03/12/2026: hàng bên vận chuyển hoàn về không cất lên kệ nữa. Không side effect.
  */
 
 import { PUTAWAY_EXECUTE_LABELS, PUTAWAY_ROW_STATES, PUTAWAY_TRIP_ITEM_STATUS } from "@/constants";

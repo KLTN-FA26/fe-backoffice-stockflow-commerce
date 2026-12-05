@@ -146,7 +146,7 @@ export const openInputSchema = z
   );
 
 /**
- * Lập phiếu nhập hàng hoàn: đúng một nguồn (BE `VALIDATION_FAILED` khi thiếu / thừa) + khu cách ly — trừ lô giao hãng
+ * Lập phiếu nhập hàng hoàn: đúng một nguồn (BE `VALIDATION_FAILED` khi thiếu / thừa) + khu cách ly — trừ lô giao bên vận chuyển
  * hoàn về vì lý do Sale quyết định (WF-05 giao lại, chốt 2026-12-02; docs 03 §4.2 như sửa): thùng về khu xuất hàng ban
  * đầu, không hỏi khu cách ly (`dispatchOrigin`, đặt theo lý do thất bại của lô giao đã chọn).
  */

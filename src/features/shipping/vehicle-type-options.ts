@@ -12,8 +12,6 @@ import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
-import { carrierKeys } from "./queries";
-
 const beVehicleTypeOptionSchema = z.object({
   vehicleTypeId: z.string(),
   code: z.string(),
@@ -35,7 +33,7 @@ export async function listVehicleTypeOptions(signal?: AbortSignal): Promise<Vehi
 
 export function useVehicleTypeOptions(enabled: boolean) {
   return useQuery({
-    queryKey: [...carrierKeys.all, "vehicle-type-options"] as const,
+    queryKey: ["fulfillment-vehicle-type-options"] as const,
     queryFn: ({ signal }) => listVehicleTypeOptions(signal),
     enabled,
     ...QUERY_TIMES.master,

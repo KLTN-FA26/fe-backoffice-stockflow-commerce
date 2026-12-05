@@ -17,7 +17,7 @@ export const ORDER_HOLD_REASONS = [
   "CUSTOMER",
   "FRAUD",
   "OTHER",
-  // D58: hãng báo hoàn (không do lỗi hãng) giữ đơn tới khi Sale quyết mọi ca OPEN — không gỡ tay
+  // D58: bên vận chuyển báo hoàn (không do lỗi bên vận chuyển) giữ đơn tới khi Sale quyết mọi ca OPEN — không gỡ tay
   // (HoldReason#resolvedByNote, BE ORDER_DELIVERY_FAILURE_USE_DECISION).
   "DELIVERY_FAILED",
 ] as const;
@@ -42,7 +42,7 @@ export const ORDER_HOLD_REASON_LABELS = {
   // Luồng cũ: BE đã bỏ bước kiểm thiết kế lúc đóng gói, nhưng lịch sử giữ đơn cũ còn mã này.
   DESIGN_MISMATCH: "Sai lệch thiết kế (luồng cũ)",
   PAYMENT: "Vấn đề thanh toán",
-  ADDRESS: "Sai địa chỉ / hãng vận chuyển không giao tới",
+  ADDRESS: "Sai địa chỉ / bên vận chuyển không giao tới",
   INVENTORY: "Thiếu hàng / lệch tồn kho",
   CUSTOMER: "Chờ khách xác nhận thay đổi",
   FRAUD: "Nghi ngờ gian lận",
@@ -279,9 +279,9 @@ export const ORDER_HISTORY_REASON_LABELS: Readonly<Record<string, string>> = {
   REFUND_VOIDED: "Huỷ phiếu hoàn tiền",
   // Giao thất bại đã tất toán tiền (BE `DeliveryFailureService`)
   DELIVERY_FAILED_SETTLED: "Đã tất toán tiền sau giao thất bại",
-  // WF-05 Q-2 / Q-7: kho xác nhận phiếu nhập hàng hãng hoàn về — tiền của lô tính lúc này (BE `Order#goodsReceived`)
+  // WF-05 Q-2 / Q-7: kho xác nhận phiếu nhập hàng bên vận chuyển hoàn về — tiền của lô tính lúc này (BE `Order#goodsReceived`)
   RETURN_RECEIVED: "Kho đã nhận lại hàng hoàn của lô giao — đã tính lại tiền của lô",
-  // WF-05 Q-12: Sale đóng lô thất lạc có xác nhận của hãng (BE `Order#closeLostShipment`)
+  // WF-05 Q-12: Sale đóng lô thất lạc có xác nhận của bên vận chuyển (BE `Order#closeLostShipment`)
   LOST_CLOSED: "Đóng lô giao thất lạc — đã tính lại tiền của lô",
   // WF-05 Q-4 / BE-45: yêu cầu trả hàng xử lý xong mà không hoàn đồng nào (BE `Order#returnSettledWithoutRefund`)
   RETURN_SETTLED_WITHOUT_REFUND: "Đã xử lý yêu cầu trả hàng — không hoàn tiền",
@@ -430,7 +430,7 @@ export const ORDER_ACTION_LABELS = {
   deliveryFailure: {
     button: "Ghi giao thất bại",
     title: "Ghi nhận giao thất bại",
-    description: "Hãng vận chuyển báo không giao được đơn này.",
+    description: "Bên vận chuyển báo không giao được đơn này.",
     reasonLabel: "Lý do giao thất bại",
     noteLabel: "Ghi chú",
     submit: "Ghi giao thất bại",

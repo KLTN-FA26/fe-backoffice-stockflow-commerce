@@ -1,6 +1,6 @@
 /**
- * Mốc hành trình của chuyến (docs 09 §4.5, BR-36; BE #569): Quản lý kho ghi tay khi hãng báo lại — đã lấy hàng / đang giao,
- * kèm thời điểm hãng báo; chỉ chuyến đã rời kho; mỗi mốc một lần; danh sách chỉ đọc. Gate theo mã quyền
+ * Mốc hành trình của chuyến (docs 09 §4.5, BR-36; BE #569): Quản lý kho ghi tay khi bên vận chuyển báo lại — đã lấy hàng / đang giao,
+ * kèm thời điểm bên vận chuyển báo; chỉ chuyến đã rời kho; mỗi mốc một lần; danh sách chỉ đọc. Gate theo mã quyền
  * `fulfillment-tracking-milestones:UPDATE`, không theo vai trò.
  */
 
@@ -79,7 +79,7 @@ describe("Thẻ 'Mốc hành trình' (BR-36)", () => {
     expect(inside.getByRole("button", { name: M.add })).toBeInTheDocument();
   });
 
-  it("danh sách chỉ đọc: tên mốc, lúc hãng báo, người ghi, lúc ghi; theo thứ tự BE gửi (cũ nhất trước)", async () => {
+  it("danh sách chỉ đọc: tên mốc, lúc bên vận chuyển báo, người ghi, lúc ghi; theo thứ tự BE gửi (cũ nhất trước)", async () => {
     renderLoad(
       ACTORS.warehouseManager,
       dispatchedLoad({ trackingMilestones: [PICKED_UP, IN_TRANSIT] }),
@@ -161,7 +161,7 @@ describe("Ghi mốc hành trình", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("thời điểm hãng báo trước lúc xe rời kho bị chặn ở ô (không gửi); BE 400 cũng hiện câu chung trong hộp thoại", async () => {
+  it("thời điểm bên vận chuyển báo trước lúc xe rời kho bị chặn ở ô (không gửi); BE 400 cũng hiện câu chung trong hộp thoại", async () => {
     const user = userEvent.setup();
     // Xe rời kho trong tương lai gần so với "bây giờ" của hộp thoại → thời điểm mặc định đã trước lúc rời kho
     const future = new Date(Date.now() + 2 * 3_600_000).toISOString();

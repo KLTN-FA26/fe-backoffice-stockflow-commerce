@@ -625,7 +625,7 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     );
 
     expect(await screen.findByText("Đơn đang tạm giữ")).toBeInTheDocument();
-    expect(screen.getByText("Sai địa chỉ / hãng vận chuyển không giao tới")).toBeInTheDocument();
+    expect(screen.getByText("Sai địa chỉ / bên vận chuyển không giao tới")).toBeInTheDocument();
     expect(screen.getByText("Sai phường — chờ khách")).toBeInTheDocument();
     expect(screen.getByText("Đang lấy hàng")).toBeInTheDocument();
   });
@@ -709,7 +709,7 @@ describe("OrderDetail — Giữ đơn", () => {
     const user = userEvent.setup();
 
     await user.click(await orderAction("Giữ đơn"));
-    await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / hãng vận chuyển không giao tới");
+    await pickSelectOption(user, /Lý do giữ/, "Sai địa chỉ / bên vận chuyển không giao tới");
     await user.type(screen.getByLabelText(/Ghi chú/), "  Sai phường  ");
     await user.click(screen.getByRole("button", { name: "Giữ đơn", hidden: false }));
 

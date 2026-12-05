@@ -13,8 +13,8 @@ import { DateTimePicker } from "@/components/shared/DateTimePicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Label } from "@/components/ui/label";
 
-import { CarrierChoice } from "../carrier/CarrierChoice";
 import { FieldError } from "../primitives";
+import { ChoiceGroup } from "./ChoiceGroup";
 
 import type { TrackingMilestoneCode } from "@/constants";
 import type { Load } from "@/features/shipping/types";
@@ -22,8 +22,8 @@ import type { Load } from "@/features/shipping/types";
 const M = UI_LABELS.shipping.ftl.milestones;
 
 /**
- * Ghi một mốc hành trình hãng vừa báo (BE `POST loads/{id}/tracking-milestones`, docs 09 §4.5): chọn mốc còn chưa ghi và
- * thời điểm hãng báo (mặc định lúc mở hộp thoại; không trước lúc xe rời kho, không ở tương lai). Mỗi mốc ghi một lần, không
+ * Ghi một mốc hành trình bên vận chuyển vừa báo (BE `POST loads/{id}/tracking-milestones`, docs 09 §4.5): chọn mốc còn chưa ghi và
+ * thời điểm bên vận chuyển báo (mặc định lúc mở hộp thoại; không trước lúc xe rời kho, không ở tương lai). Mỗi mốc ghi một lần, không
  * sửa / xoá — nói rõ ngay trong hộp thoại. Lỗi 400 / 409 của BE hiện inline.
  */
 export function MilestoneDialog({ load, onClose }: { load: Load; onClose: () => void }) {
@@ -62,7 +62,7 @@ export function MilestoneDialog({ load, onClose }: { load: Load; onClose: () => 
           <p className="text-ink-secondary mb-1 block text-xs font-medium">
             {M.milestone} <span className="text-danger">*</span>
           </p>
-          <CarrierChoice
+          <ChoiceGroup
             id="milestone-kind"
             label={M.milestone}
             value={milestone}
