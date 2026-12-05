@@ -17,7 +17,7 @@ export function usePreflightGate(
   printFileId: string | undefined,
   open: boolean,
 ): { blocking: boolean; query: ReturnType<typeof useArtifactPreflight> } {
-  // Cùng khoá với khối "Kiểm tra file in": chạy một lần khi mở hộp Duyệt, khối kia dùng lại kết quả.
+  // Cùng khoá với khối "Kiểm tra file mô tả thiết kế": chạy một lần khi mở hộp Duyệt, khối kia dùng lại kết quả.
   const query = useArtifactPreflight(designId, printFileId, open);
   const blocking = !!query.data && query.data.findings.some((finding) => finding.blocking);
   return { blocking, query };

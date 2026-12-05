@@ -38,8 +38,9 @@ function columnSearchItem(s: CartonCheckQueueState): ListSummaryItem[] {
 }
 
 /**
- * Toolbar hàng chờ kiểm thùng (Mode A, style Vercel — backoffice-erp-ui A2–A5): BE không có tìm kiếm nên ô tìm chính chỉ
- * lọc trang đang xem (có ghi chú phạm vi); "Bộ lọc" (cột Trạng thái — BE `status`, chọn một) và "Ẩn hiện cột" ở thanh cấu hình, lọc chữ từng cột ở header.
+ * Toolbar hàng chờ kiểm thùng (Mode A, style Vercel — backoffice-erp-ui A2–A5): ô tìm chính (BE `search`: mã task, số
+ * đơn, LPN / mã nhãn thùng); "Bộ lọc" (cột Trạng thái — BE `status`, chọn một) và "Ẩn hiện cột" ở thanh cấu hình, lọc
+ * chữ từng cột ở header.
  * Kho là kho của tab theo kho — không có lọc kho.
  */
 export function QueueToolbar({
@@ -57,7 +58,7 @@ export function QueueToolbar({
       {...columnToolbarProps(columns, COLUMN_NAMES, QUEUE_COLUMNS)}
       search={s.q}
       onSearchChange={s.setQ}
-      searchPlaceholder={L.filters.search}
+      searchPlaceholder={L.filters.searchPlaceholder}
       controlsIn="summary"
       // Bảng "Bộ lọc": ListToolbar thêm cột Trạng thái
       filterPanel={<></>}
@@ -68,7 +69,7 @@ export function QueueToolbar({
       hasStatusFilter={s.status !== null}
       note={s.pageFiltered ? L.filters.pageScope : undefined}
       summaryItems={[
-        ...(s.q.trim()
+        ...(s.q.trim() !== ""
           ? [
               {
                 label: L.filters.summarySearch,

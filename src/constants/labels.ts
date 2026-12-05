@@ -385,6 +385,11 @@ export const UI_LABELS = {
       filteredAssignee: "Người đang lọc",
       clear: "Bỏ lọc",
       clearWarehouse: "Bỏ lọc kho",
+      // Ô tìm kiếm chính (BE `search`: mã nhiệm vụ, số đơn, LPN thùng đã giữ cho dòng lấy)
+      searchPlaceholder: "Tìm mã nhiệm vụ, mã đơn hoặc LPN…",
+      summarySearch: "Tìm kiếm chính",
+      searchNoMatchTitle: (term: string) => `Không tìm thấy nhiệm vụ nào khớp “${term}”`,
+      searchNoMatchDescription: "Kiểm tra lại mã nhiệm vụ, mã đơn hoặc LPN, hoặc bỏ tìm kiếm.",
       noMatchTitle: "Không có nhiệm vụ khớp bộ lọc",
       noMatchDescription: "Thử bỏ bớt bộ lọc để xem thêm nhiệm vụ.",
       outOfScope: "Kho này nằm ngoài phạm vi dữ liệu của bạn.",
@@ -397,9 +402,6 @@ export const UI_LABELS = {
       // Lọc chữ trên header cột Mã task / Đơn hàng — BE không có tham số tìm
       columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
       summaryColumnSearch: "Tìm trong cột",
-      // Ô tìm chính — BE `search` (một phần số nhiệm vụ / số đơn)
-      search: "Tìm số nhiệm vụ hoặc số đơn…",
-      summarySearch: "Tìm kiếm chính",
       pageScope: "Lọc trong trang đang xem",
       // Chip thanh "Cấu hình" — phạm vi dữ liệu do BE quyết theo mã quyền (task-oversight:READ)
       scope: "Đang xem",

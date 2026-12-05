@@ -11,8 +11,8 @@ export const BROWSER_API_TIMEOUT_MS = 15_000;
 /** Next BFF → Spring (server-side fetch abort). */
 export const BFF_UPSTREAM_TIMEOUT_MS = 15_000;
 /**
- * Lệnh chạy lâu được chờ 120 s ở cả hai lớp (axios và BFF) thay vì 15 s. Duyệt thiết kế tải file in tới 50 MB, đóng dấu,
- * lưu bản mới và vẽ phiếu sản xuất (BE `DesignReviewService.java:183-199`); "Duyệt tất cả" duyệt tối đa 20 thiết kế tuần
+ * Lệnh chạy lâu được chờ 120 s ở cả hai lớp (axios và BFF) thay vì 15 s. Duyệt thiết kế tải file mô tả thiết kế tới 50 MB, đóng dấu,
+ * lưu bản mới và vẽ hướng dẫn sản xuất (BE `DesignReviewService.java:183-199`); "Duyệt tất cả" duyệt tối đa 20 thiết kế tuần
  * tự. Mọi route khác giữ 15 s.
  */
 export const LONG_RUNNING_TIMEOUT_MS = 120_000;

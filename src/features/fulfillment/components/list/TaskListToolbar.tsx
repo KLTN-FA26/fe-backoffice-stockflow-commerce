@@ -25,7 +25,7 @@ function summaryItems(
   showAssignee: boolean,
 ): ListSummaryItem[] {
   return [
-    ...(s.q.trim()
+    ...(s.q.trim() !== ""
       ? [
           {
             label: F.summarySearch,
@@ -79,8 +79,8 @@ function summaryItems(
 }
 
 /**
- * Toolbar danh sách task (Mode A, style Vercel — data-table-mode-a §2–§3): ô tìm chính gửi BE `search` (số nhiệm vụ /
- * số đơn); lọc một trạng thái pick (BE `status`) qua công cụ Lọc trạng thái, người được gán lọc trên header cột, ẩn
+ * Toolbar danh sách task (Mode A, style Vercel — data-table-mode-a §2–§3): ô tìm chính (BE `search`: mã task, số đơn,
+ * LPN) bên trái; lọc một trạng thái pick (BE `status`) qua công cụ Lọc trạng thái, người được gán lọc trên header cột, ẩn
  * hiện cột nằm trên thanh cấu hình (`controlsIn="summary"`); nút tạo ở thanh breadcrumb. "Đặt lại" xoá cả lọc lẫn cột.
  */
 export function TaskListToolbar({
@@ -104,7 +104,7 @@ export function TaskListToolbar({
     <ListToolbar<PickApiStatus, string, string>
       search={s.q}
       onSearchChange={s.setQ}
-      searchPlaceholder={F.search}
+      searchPlaceholder={F.searchPlaceholder}
       controlsIn="summary"
       // Bảng "Bộ lọc" (backoffice-erp-ui A3–A4): cột Người được gán (nếu được lọc) + cột Trạng thái do ListToolbar thêm
       filterPanel={
