@@ -8,6 +8,8 @@ export const LOAD_PLAN_PRINT_LABELS = {
   documentTitle: "Phiếu xếp hàng",
   printButton: "In phiếu xếp hàng",
   /** WF4-PDF-PRINT-1118: file PDF phiếu xếp hàng do BE sinh (docs 09 §4.2 bước 5), tải về từng xe; trang in giữ nguyên. */
+  /** Mở PDF ở tab mới (nút chính); "Tải PDF" lưu file về máy. */
+  pdfView: "Xem PDF",
   pdfButton: "Tải PDF",
   pdfBusy: "Đang tạo PDF…",
   pdfFallbackName: "phieu-xep-hang.pdf",

@@ -10,6 +10,8 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Bộ chứng từ bàn giao ─────────────────────────────────────── */
   printPack: "In bộ chứng từ bàn giao",
   printingPack: "Đang tạo…",
+  /** Tải về (thay vì mở tab mới): cùng một lần in bộ chứng từ. */
+  downloadPack: "Tải PDF bộ chứng từ",
   packFileName: (loadCode: string) =>
     `bo-chung-tu-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
   printed: (time: string, name: string) => `Đã in ${time} · ${name}`,
@@ -29,6 +31,7 @@ export const SHIPPING_HANDOVER_LABELS = {
   },
   /** Chứng từ lẻ. */
   issueVoucher: "Phiếu xuất kho",
+  downloadIssueVoucher: "Tải PDF phiếu xuất kho",
   issueVoucherFileName: (loadCode: string, orderNumber: string) =>
     `phieu-xuat-kho-${loadCode}-${orderNumber}.pdf`.replace(/[^\w.-]+/g, "_"),
   /* ── Hộp thoại tick ───────────────────────────────────────────── */
@@ -66,13 +69,15 @@ export const SHIPPING_HANDOVER_LABELS = {
   },
   /* ── Biên bản PDF / Excel ─────────────────────────────────────── */
   manifest: {
+    viewPdf: "Xem PDF",
+    pdfMoreActions: "Tuỳ chọn khác với PDF",
     downloadPdf: "Tải PDF",
     exportExcel: "Xuất Excel",
     pdfFileName: (loadCode: string) =>
       `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.pdf`,
     xlsxFileName: (loadCode: string) =>
       `bien-ban-ban-giao-${loadCode.replace(/[^\w.-]+/g, "_")}.xlsx`,
-    hint: "Biên bản bàn giao của riêng xe này — tải PDF để in, hoặc xuất Excel.",
+    hint: "Biên bản bàn giao của riêng xe này — xem hoặc tải PDF để in, hoặc xuất Excel.",
     hintDispatched: "Chuyến đã bàn giao — bản biên bản của xe này.",
     cancelled: "CHUYẾN ĐÃ HUỶ",
   },

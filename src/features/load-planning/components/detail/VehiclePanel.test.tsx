@@ -107,7 +107,7 @@ describe("VehiclePanel — split button (main + ▾)", () => {
 });
 
 describe("VehiclePanel — loading-sheet PDF (WF4-PDF-PRINT-1118)", () => {
-  it("'Tải PDF' (in the ▾ list) gọi endpoint của đúng xe và lưu file BE trả về; trang in vẫn còn", async () => {
+  it("'Xem PDF' (in the ▾ list, next to 'Tải PDF') gọi endpoint của đúng xe và mở file BE trả về ở tab mới; trang in vẫn còn", async () => {
     const pdf = new Blob(["%PDF"], { type: "application/pdf" });
     const get = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: pdf,
@@ -116,19 +116,18 @@ describe("VehiclePanel — loading-sheet PDF (WF4-PDF-PRINT-1118)", () => {
     const create = vi.fn(() => "blob:sheet");
     vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: vi.fn() });
     const saved: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      saved.push(this.download);
+    vi.spyOn(window, "open").mockImplementation((url) => {
+      saved.push(String(url));
+      return window;
     });
 
     const user = userEvent.setup();
     render(<VehiclePanel {...props} canRecalculate={false} />);
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
     await openMenu(user);
-    await user.click(screen.getByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfButton }));
+    await user.click(screen.getByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfView }));
 
-    await waitFor(() => expect(saved).toEqual(["loading-sheet-LP-1-vehicle2.pdf"]));
+    await waitFor(() => expect(saved).toEqual(["blob:sheet"]));
     expect(get.mock.calls[0]?.[0]).toBe(
       `/fulfillment/load-plans/${PLAN_ID}/vehicles/2/loading-sheet.pdf`,
     );
@@ -143,7 +142,7 @@ describe("VehiclePanel — loading-sheet PDF gating by plan status", () => {
     render(<VehiclePanel {...props} canDownloadSheet={false} canRecalculate />);
     await openMenu(user);
     expect(
-      screen.queryByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfButton }),
+      screen.queryByRole("button", { name: LOAD_PLAN_PRINT_LABELS.pdfView }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: LOAD_PLAN_PRINT_LABELS.printButton })).toBeVisible();
   });

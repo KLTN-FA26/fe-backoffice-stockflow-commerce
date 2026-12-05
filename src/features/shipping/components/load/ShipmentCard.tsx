@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Undo2 } from "lucide-react";
+import { Download, FileText, Undo2 } from "lucide-react";
 
 import { LOAD_PLAN_RIDE_LABELS, UI_LABELS } from "@/constants";
+import { saveFile } from "@/lib/api/file-download";
+import { openFile } from "@/lib/files/open-blob";
 import { shippingErrorMessage } from "@/features/shipping/errors";
 import { useDownloadIssueVoucher } from "@/features/shipping/handover-docs-mutations";
 import { Alert } from "@/components/shared/Alert";
@@ -54,7 +56,7 @@ export function ShipmentCard({
 }: ShipmentCardProps) {
   const voucher = useDownloadIssueVoucher();
   const [voucherError, setVoucherError] = useState<string | null>(null);
-  const downloadVoucher = () => {
+  const getVoucher = (onSuccess: typeof openFile) => {
     setVoucherError(null);
     voucher.mutate(
       {
@@ -62,15 +64,24 @@ export function ShipmentCard({
         orderId: shipment.orderId,
         fallbackName: P.issueVoucherFileName(loadCode, shipment.orderNumber ?? shipment.orderId),
       },
-      { onError: (failure) => setVoucherError(shippingErrorMessage(failure)) },
+      { onSuccess, onError: (failure) => setVoucherError(shippingErrorMessage(failure)) },
     );
   };
+  // "Phiếu xuất kho" mở PDF ở tab mới (nút chính); "Tải PDF phiếu xuất kho" lưu về máy (trong "▾")
   const voucherItem = showVoucher && (
     <ActionTrigger
       icon={FileText}
       label={P.issueVoucher}
       loading={voucher.isPending}
-      onClick={downloadVoucher}
+      onClick={() => getVoucher(openFile)}
+    />
+  );
+  const voucherDownloadItem = showVoucher && (
+    <ActionTrigger
+      icon={Download}
+      label={P.downloadIssueVoucher}
+      loading={voucher.isPending}
+      onClick={() => getVoucher(saveFile)}
     />
   );
   const removeItem = onRemove && (
@@ -93,12 +104,13 @@ export function ShipmentCard({
           )}
         </div>
         {(voucherItem || removeItem) && (
-          // Chỉ có "Gỡ lô khỏi xe" (không phiếu xuất kho) → vẫn là nút chính; có cả hai → phiếu xuất kho chính, gỡ lô trong "▾"
+          // Chỉ có "Gỡ lô khỏi xe" (không phiếu xuất kho) → vẫn là nút chính; có cả hai → phiếu xuất kho chính, tải PDF + gỡ lô trong "▾"
           <SplitActions
             primary={voucherItem || removeItem}
             menuLabel={`${P.moreActions} ${shipment.code}`}
-            hasMenu={!!voucherItem && !!removeItem}
+            hasMenu={!!voucherItem}
           >
+            {voucherDownloadItem}
             {voucherItem && removeItem}
           </SplitActions>
         )}
