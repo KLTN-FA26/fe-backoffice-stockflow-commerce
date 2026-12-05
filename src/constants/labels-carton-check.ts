@@ -9,10 +9,10 @@ import { ORDER_HOLD_REASON_LABELS, type ORDER_HOLD_REASONS } from "./labels-orde
 import { CARTON_CHECK_LIMITS } from "./numbers";
 
 /**
- * Tên gọi bộ nhãn vận chuyển của phiên kiểm thùng trên các nút (anh chốt 05/12/2026: "In / Xem / Tải mã vận đơn"). Đổi tên
- * chỉ cần sửa dòng này. Lưu ý: trang chuyến cũng có "Mã vận đơn" (số vận đơn của chuyến, docs 09 BR-23) — hai thứ khác nhau.
+ * Tên gọi bộ nhãn vận chuyển của phiên kiểm thùng trên các nút (anh chốt 05/12/2026: "In / Xem / Tải nhãn thùng"; không
+ * dùng "mã vận đơn" vì trang chuyến đã có "Mã vận đơn" = số vận đơn của chuyến, docs 09 BR-23). Đổi tên chỉ cần sửa dòng này.
  */
-const LABEL_SET_NOUN = "mã vận đơn";
+const LABEL_SET_NOUN = "nhãn thùng";
 /** Cùng tên, viết hoa chữ đầu (đầu câu). */
 const LABEL_SET_NOUN_CAP = LABEL_SET_NOUN.charAt(0).toUpperCase() + LABEL_SET_NOUN.slice(1);
 
@@ -89,7 +89,7 @@ export const CARTON_CHECK_UI_LABELS = {
     viewSet: `Xem ${LABEL_SET_NOUN}`,
     /** Đã cũ (thùng thêm / bị loại / nhãn in lại sau lần in gần nhất): tạo lại rồi mới "Đã kiểm thùng". */
     recreateSet: `Tạo lại ${LABEL_SET_NOUN}`,
-    /** Mục trong ▾ "Tạo lại mã vận đơn" khi chưa cũ: tắt kèm lý do. */
+    /** Mục trong ▾ "Tạo lại nhãn thùng" khi chưa cũ: tắt kèm lý do. */
     recreateSetIdle: `Chỉ mở khi ${LABEL_SET_NOUN} đã cũ`,
     /** Chữ (tên truy cập) của nút ▾ dính liền nút chính ở góc phải trên. */
     printMore: "Thao tác khác",

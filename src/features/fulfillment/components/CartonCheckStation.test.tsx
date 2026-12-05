@@ -482,7 +482,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     );
   });
 
-  it("bước 3: đã kiểm thùng → nút riêng 'Lập kế hoạch xếp xe' (mở sẵn lô giao) và 'Về đơn'; chip 'Đã kiểm thùng HH:mm'; nút chia 'In mã vận đơn' (POST print-set) + ▾ Xem, Tải, In toàn bộ, Lịch sử in", async () => {
+  it("bước 3: đã kiểm thùng → nút riêng 'Lập kế hoạch xếp xe' (mở sẵn lô giao) và 'Về đơn'; chip 'Đã kiểm thùng HH:mm'; nút chia 'In nhãn thùng' (POST print-set) + ▾ Xem, Tải, In toàn bộ, Lịch sử in", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       identity: {
@@ -519,7 +519,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
   });
 
-  it("sau bàn giao: In / Xem / Tải mã vận đơn và In toàn bộ tắt, di chuột thấy 'Đơn đã giao cho khách'; không gọi BE", async () => {
+  it("sau bàn giao: In / Xem / Tải nhãn thùng và In toàn bộ tắt, di chuột thấy 'Đơn đã giao cho khách'; không gọi BE", async () => {
     const user = userEvent.setup();
     const { post, get } = renderCartonCheckStation({
       session: { ...completedSession(), shipments: [{ ...READY, status: "DELIVERED" as const }] },
@@ -977,7 +977,7 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
     });
     expect(await screen.findByText(/^Đã kiểm thùng \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
-    // In mã vận đơn vẫn có sau khi kiểm xong (anh chốt 05/12/2026)
+    // In nhãn thùng vẫn có sau khi kiểm xong (anh chốt 05/12/2026)
     expect(screen.getByRole("button", { name: L.action.printSet })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();
     const names = await rowActionNames(user, "LPN000001");

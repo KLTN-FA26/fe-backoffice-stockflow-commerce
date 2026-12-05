@@ -489,7 +489,7 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(actionsOf(dto).menu).not.toContain("printSet");
   });
 
-  it("bước 2 — đã tạo: 'In mã vận đơn'; ▾ Xem, Tải, in nhãn, In toàn bộ, Tải In toàn bộ, Lịch sử in, Tạo lại (tắt); Về đơn là nút riêng", () => {
+  it("bước 2 — đã tạo: 'In nhãn thùng'; ▾ Xem, Tải, in nhãn, In toàn bộ, Tải In toàn bộ, Lịch sử in, Tạo lại (tắt); Về đơn là nút riêng", () => {
     const model = actionsOf(allPrintedSession());
     expect(printSetStep(session(allPrintedSession()))).toBe("print");
     expect(model.primary).toBe("printSet");
@@ -507,7 +507,7 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(model.planLoad).toBe(false);
   });
 
-  it("bước 2b — đã cũ: nút chính 'Tạo lại mã vận đơn'", () => {
+  it("bước 2b — đã cũ: nút chính 'Tạo lại nhãn thùng'", () => {
     const dto = { ...allPrintedSession(), printSetStale: true, printSetCreated: null };
     expect(printSetStep(session(dto))).toBe("recreate");
     const model = actionsOf(dto);
@@ -516,7 +516,7 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(model.menu).not.toContain("printSet");
   });
 
-  it("bước 3 — đã kiểm thùng: 'Lập kế hoạch xếp xe' và 'Về đơn' là nút riêng; nút chia vẫn là 'In mã vận đơn' + ▾ PDF", () => {
+  it("bước 3 — đã kiểm thùng: 'Lập kế hoạch xếp xe' và 'Về đơn' là nút riêng; nút chia vẫn là 'In nhãn thùng' + ▾ PDF", () => {
     const model = actionsOf(completed());
     expect(printSetStep(session(completed()))).toBe("done");
     expect(model.planLoad).toBe(true);

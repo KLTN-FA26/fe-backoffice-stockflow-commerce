@@ -6,7 +6,7 @@
  * - xem hàng chờ / phiên: `fulfillment-packages:READ`;
  * - bắt đầu, dán nhãn, in lại, loại thùng, "Đã kiểm thùng": `fulfillment-packing:UPDATE`; người khác ngoài người
  *   bắt đầu phiên bị `PACKING_TAKEN` trừ người có `fulfillment-packing:APPROVE` (quản lý kho, docs 08 BR-06);
- * - "Tạo / In / Xem / Tải / Tạo lại mã vận đơn" (BE `print-set`): `fulfillment-packing:UPDATE`, KHÔNG kiểm người bắt
+ * - "Tạo / In / Xem / Tải / Tạo lại nhãn thùng" (BE `print-set`): `fulfillment-packing:UPDATE`, KHÔNG kiểm người bắt
  *   đầu — ai làm ở trạm cũng in được; in lại không giới hạn, cả sau "Đã kiểm thùng" và sau bàn giao (anh chốt 05/12/2026);
  * - "Thử quét" (BE-1, chỉ đọc): `fulfillment-packages:READ`;
  * - in PDF nhãn: `fulfillment-packing:READ`;
@@ -48,7 +48,7 @@ export interface CartonCheckAccess {
   /** Dán nhãn, loại thùng, "Đã kiểm thùng": phiên In Progress và là người bắt đầu hoặc quản lý kho. */
   canWork: boolean;
   /**
-   * Tạo / in / xem / tải mã vận đơn: có `packing:UPDATE`, phiên In Progress — hoặc Completed còn thùng có nhãn (in lại sau
+   * Tạo / in / xem / tải nhãn thùng: có `packing:UPDATE`, phiên In Progress — hoặc Completed còn thùng có nhãn (in lại sau
    * "Đã kiểm thùng", cả sau bàn giao — anh chốt 05/12/2026). Không cần là người bắt đầu (BE `print-set` không kiểm chủ).
    * UI-only — Backend phải re-check.
    */
@@ -213,7 +213,7 @@ export function allHandedOver(session: Pick<CartonCheckSession, "cartons" | "shi
 }
 
 /**
- * Bước của mã vận đơn (bộ nhãn + bảng In toàn bộ) ở góc phải trên (anh chốt 05/12/2026): `create` chưa tạo → `print` đã
+ * Bước của nhãn thùng (bộ nhãn + bảng In toàn bộ) ở góc phải trên (anh chốt 05/12/2026): `create` chưa tạo → `print` đã
  * tạo, in / xem / tải bao nhiêu lần cũng được → `recreate` đã cũ — có thùng thêm, bị loại, hoặc nhãn in lại lên phiên bản
  * mới sau lần in gần nhất (BE `printSetStale`) → `done` đã "Đã kiểm thùng". `null`: phiên chưa bắt đầu / đã huỷ.
  */
@@ -263,7 +263,7 @@ export interface StationActions {
   primary: StationAction | null;
   /** Các mục của nút ▾ dính liền, theo thứ tự hiện. */
   menu: StationAction[];
-  /** "Tạo lại mã vận đơn" trong ▾ có hiện nhưng tắt (chưa cũ). */
+  /** "Tạo lại nhãn thùng" trong ▾ có hiện nhưng tắt (chưa cũ). */
   recreateDisabled: boolean;
   /** Lô giao còn chờ xuất mới nhất — đích của "Lập kế hoạch xếp xe" và "Mở lô giao …". */
   readyShipment: CartonCheckSession["shipments"][number] | null;
@@ -279,11 +279,11 @@ export interface StationActions {
  * Nút ở góc phải trên của trạm kiểm thùng (anh chốt 05/12/2026; quy tắc nút chia 04/12/2026: một nút chính + ▾). Nút chia
  * chỉ chứa việc in / xem / tải PDF; "← Về đơn" và "→ Lập kế hoạch xếp xe" là nút riêng.
  * - Pending: "Bắt đầu kiểm thùng".
- * - Chưa tạo: "＋ Tạo mã vận đơn".
- * - Đã tạo (đang kiểm, hoặc đã "Đã kiểm thùng"): "In mã vận đơn"; ▾ Xem / Tải mã vận đơn, in nhãn các thùng đã có
- *   nhãn, In toàn bộ, Tải PDF In toàn bộ, Lịch sử in, "Tạo lại mã vận đơn" (đang kiểm: tắt tới khi cũ). Bàn giao hết thì
+ * - Chưa tạo: "＋ Tạo nhãn thùng".
+ * - Đã tạo (đang kiểm, hoặc đã "Đã kiểm thùng"): "In nhãn thùng"; ▾ Xem / Tải nhãn thùng, in nhãn các thùng đã có
+ *   nhãn, In toàn bộ, Tải PDF In toàn bộ, Lịch sử in, "Tạo lại nhãn thùng" (đang kiểm: tắt tới khi cũ). Bàn giao hết thì
  *   các việc in / xem / tải tắt kèm "Đơn đã giao cho khách" (`handedOver`).
- * - Đã cũ (đang kiểm): "↻ Tạo lại mã vận đơn".
+ * - Đã cũ (đang kiểm): "↻ Tạo lại nhãn thùng".
  * Mở lô giao, Giao phiên cho người khác và Xem lấy hàng ở cuối ▾. "Đã kiểm thùng" là nút riêng. UI-only — Backend phải
  * re-check (BE `print-set`, `packing-completion`, `@RequiresPermission`).
  */
