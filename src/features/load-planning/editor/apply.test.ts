@@ -267,3 +267,40 @@ describe("applyEdit settle", () => {
     });
   });
 });
+
+describe("applyEdit compact", () => {
+  const apart = (xMm: number, zMm: number) => {
+    const [a, b] = layoutOne.boxes;
+    return editorState({
+      vehicles: [
+        { ...vehicleOf(layoutOne), boxes: [a, { ...b, xMm, yMm: 0, zMm }] },
+        vehicleOf(layoutTwo),
+      ],
+    });
+  };
+  const overlap = (a: EditorState["vehicles"][0]["boxes"][0], b: typeof a) =>
+    a.xMm < b.xMm + b.wMm &&
+    b.xMm < a.xMm + a.wMm &&
+    a.yMm < b.yMm + b.hMm &&
+    b.yMm < a.yMm + a.hMm &&
+    a.zMm < b.zMm + b.dMm &&
+    b.zMm < a.zMm + a.dMm;
+
+  it("pushes boxes toward the cab, the floor and the left wall without ever overlapping", () => {
+    const next = mustOk(applyEdit(apart(1000, 600), { kind: "compact", seq: 1 }));
+    const [a, b] = next.vehicles[0].boxes;
+    expect(b.zMm).toBeLessThan(600);
+    expect(b.yMm).toBe(0);
+    expect(b.xMm).toBeLessThan(1000);
+    expect(overlap(a, b)).toBe(false);
+    expect(next.vehicles[1].boxes).toEqual(vehicleOf(layoutTwo).boxes);
+  });
+
+  it("is rejected when everything is already compact", () => {
+    const first = mustOk(applyEdit(apart(1000, 600), { kind: "compact", seq: 1 }));
+    expect(applyEdit(first, { kind: "compact", seq: 1 })).toEqual({
+      ok: false,
+      reason: "nothingToSettle",
+    });
+  });
+});

@@ -95,3 +95,41 @@ export function settleBoxes(vehicle: EditVehicle): Moved {
   const changed = settled.some((box, i) => box.yMm !== vehicle.boxes[i].yMm);
   return changed ? { ok: true, boxes: settled } : { ok: false, reason: "nothingToSettle" };
 }
+
+/**
+ * "Dồn khít": đẩy từng kiện về phía đầu xe (z giảm), xuống sàn (y giảm) rồi sang vách trái (x giảm) tới khi chạm vật cản,
+ * lặp tối đa 8 lượt cho tới khi không kiện nào nhúc nhích nữa. Dùng đúng luật nhích sát cạnh (bước vô hạn) của
+ * `nudgeBoxes`, nên không bao giờ chồng kiện / ra ngoài thùng. Không kiện nào dịch được thì bị từ chối (`nothingToSettle`).
+ */
+export function compactBoxes(vehicle: EditVehicle): Moved {
+  let current: EditVehicle = vehicle;
+  let changed = false;
+  for (let pass = 0; pass < 8; pass++) {
+    let moved = false;
+    const order = [...current.boxes].sort(
+      (a, b) => a.zMm - b.zMm || a.yMm - b.yMm || a.xMm - b.xMm,
+    );
+    for (const box of order) {
+      for (const axis of ["z", "y", "x"] as const) {
+        const next = nudgeBoxes(current, [box.ref], axis, -1, Infinity);
+        if (next.ok) {
+          const before = current.boxes.find((b) => b.ref === box.ref);
+          const after = next.boxes.find((b) => b.ref === box.ref);
+          if (
+            before &&
+            after &&
+            (before.xMm !== after.xMm || before.yMm !== after.yMm || before.zMm !== after.zMm)
+          ) {
+            current = { ...current, boxes: next.boxes };
+            moved = true;
+            changed = true;
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return changed
+    ? { ok: true, boxes: [...current.boxes] }
+    : { ok: false, reason: "nothingToSettle" };
+}

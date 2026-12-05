@@ -44,7 +44,10 @@ export function SaveBar({
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   return (
-    <div className="border-border-default bg-bg-surface/95 sticky bottom-0 z-20 space-y-2 border-t pt-3 pb-2 backdrop-blur">
+    <div
+      data-form-bottom-bar
+      className="border-border-default bg-bg-surface/95 sticky bottom-0 z-20 space-y-2 border-t pt-3 pb-2 backdrop-blur"
+    >
       {feedback && <div className="max-h-[40vh] space-y-2 overflow-y-auto">{feedback}</div>}
       {emptiedSeqs.length > 0 && (
         <Alert tone="warning">

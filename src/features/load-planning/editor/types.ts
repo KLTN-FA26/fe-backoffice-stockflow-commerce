@@ -51,7 +51,8 @@ export type EditCommand =
       stepMm?: number;
     }
   | { kind: "rotate"; seq: number; refs: readonly string[]; orientation: LayoutOrientation }
-  | { kind: "settle"; seq: number };
+  | { kind: "settle"; seq: number }
+  | { kind: "compact"; seq: number };
 
 /** Vì sao một thao tác bị từ chối (trạng thái không đổi, không có bước hoàn tác). */
 export type RejectReason =

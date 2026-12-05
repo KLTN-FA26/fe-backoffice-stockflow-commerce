@@ -187,6 +187,11 @@ export function useEditor(initial: EditorState) {
     rotate: (to: LayoutOrientation) =>
       run({ kind: "rotate", seq, refs: selected, orientation: to }),
     settle: () => run({ kind: "settle", seq }),
+    compact: () => run({ kind: "compact", seq }),
+    allToTray: () => {
+      run({ kind: "toTray", seq, refs: vehicle.boxes.map((box) => box.ref) });
+      setPicked([]);
+    },
     toTray: (refs: readonly string[] = selected) => {
       run({ kind: "toTray", seq, refs });
       setPicked([]);

@@ -3,17 +3,17 @@
  * `nesting-standalone`, bỏ phần thêm SKU / chạy thử / giải lại bằng solver (design v2 §4). `UI_LABELS.loadPlan.editor` trỏ về đây.
  */
 
-/** Lý do một thao tác soạn bị từ chối ngay tại chỗ (không có bước hoàn tác). */
+/**
+ * Lý do một thao tác soạn bị từ chối và được báo cho người dùng (không có bước hoàn tác). Các lý do "nudgeBlocked" /
+ * "unchanged" / "nothingToSettle" cố ý không có thông báo: thao tác không làm gì thì im lặng.
+ */
 export const LOAD_PLAN_EDITOR_REJECT_MESSAGES = {
   notFound: "Không tìm thấy kiện hoặc xe này nữa.",
   placeInvalid:
     "Vị trí này không hợp lệ (ra ngoài thùng, chồng kiện khác, thiếu đỡ hoặc không lọt cửa xe).",
   overweight: "Đặt kiện này sẽ vượt tải trọng của xe.",
-  nudgeBlocked: "Kiện đã sát vật cản, không nhích thêm được.",
   rotateForbidden: "Kiện này không được xoay.",
   rotateNoFit: "Hướng này không vừa chỗ hiện tại của kiện.",
-  unchanged: "Kiện đã đang ở hướng này.",
-  nothingToSettle: "Không có kiện nào đang lơ lửng.",
 } as const;
 
 /** Mã lỗi BE khi danh sách kiện / xe gửi lên không khớp kế hoạch (`VALIDATION_FAILED` + mã trường). */
@@ -29,8 +29,6 @@ export const LOAD_PLAN_EDITOR_STALE_MESSAGES = {
 export const LOAD_PLAN_EDITOR_LABELS = {
   open: "Chỉnh xếp tay",
   title: "Chỉnh xếp tay",
-  description:
-    "Chọn kiện để nhích, xoay hoặc đưa ra khay; chọn kiện ở khay rồi bấm ô xanh để đặt. Thay đổi chỉ được gửi khi bấm Lưu; máy chủ kiểm tra lại toàn bộ.",
   exit: "Thoát chỉnh sửa",
   /** Bản nháp sessionStorage của lần mở trước (QA UX-15). */
   draft: {
@@ -38,8 +36,6 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     restore: "Khôi phục",
     discard: "Bỏ bản đó",
   },
-  /** "Hướng dẫn ▾": lời giải thích thu gọn, đóng mặc định (backoffice-erp-ui mục 15). */
-  helpToggle: "Hướng dẫn",
   discard: {
     title: "Bỏ các thay đổi chưa lưu?",
     description: "Các chỉnh sửa trên màn này chưa được gửi lên máy chủ và sẽ mất.",
@@ -70,10 +66,8 @@ export const LOAD_PLAN_EDITOR_LABELS = {
   },
   selection: {
     title: "Kiện đang chọn",
-    none: "Bấm một kiện trong khung 3D để chọn (giữ Shift hoặc bật “Chọn nhiều” để chọn thêm).",
     count: (n: number) => `${n} kiện đã chọn`,
     position: (x: number, y: number, z: number) => `(${x}, ${y}, ${z}) mm`,
-    stepNote: "Dừng sát vật cản. Phím mũi tên, PgUp / PgDn cũng nhích; Ctrl+Z hoàn tác.",
     toTray: "Đưa ra khay",
     toTrayN: (n: number) => `Đưa ${n} kiện ra khay`,
     toVehicle: (seq: number) => `Chuyển sang xe #${seq}`,
@@ -104,12 +98,21 @@ export const LOAD_PLAN_EDITOR_LABELS = {
       noFit: "Không vừa chỗ này",
       fixed: "Kiện này không được xoay.",
       single: "Kiện này chỉ có một hướng đặt.",
-      /** Vì sao một số hướng bị khoá (hiện chữ, không chỉ khi rê chuột). */
+      /** Tooltip của hướng bị khoá vì không lọt cửa xe. */
       blockedDoor: "Hướng gạch ngang: không lọt cửa xe.",
-      blockedSpace: "Hướng gạch ngang: không vừa chỗ hiện tại.",
-      blockedBoth: "Hướng gạch ngang: không lọt cửa xe hoặc không vừa chỗ hiện tại.",
       mixed: "Chọn các kiện cùng loại để xoay cùng lúc.",
     },
+  },
+  /** Khung "Đơn hàng trên xe" ở cột phải: gom kiện theo đơn, "Dồn khít" và "Đưa hết ra khay". */
+  orders: {
+    title: "Đơn hàng trên xe",
+    empty: "Xe trống.",
+    compact: "Dồn khít",
+    allToTray: "Đưa hết ra khay",
+    orderToTray: "→ Khay",
+    noOrder: "—",
+    cartons: (n: number) => `${n} kiện`,
+    line: (n: number, size: string, name: string) => `${n} × thùng ${size} cm · ${name}`,
   },
   cartons: {
     title: "Chọn kiện trong danh sách",
@@ -160,7 +163,6 @@ export const LOAD_PLAN_EDITOR_LABELS = {
   },
   issues: {
     title: "Kiểm tra trước khi lưu",
-    ok: "Chưa thấy vi phạm nào.",
     some: (n: number) => `${n} vi phạm — máy chủ sẽ từ chối nếu còn khi lưu.`,
     server: "Máy chủ báo",
     vehicle: (seq: number) => `Xe #${seq}`,
