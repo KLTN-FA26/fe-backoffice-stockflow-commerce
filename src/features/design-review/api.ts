@@ -3,8 +3,8 @@
  * origin/develop 5fe7b9a16). Parse tại biên. `GET /designs/{id}/quote-requests` đã bỏ cùng yêu cầu báo giá từng bản
  * (BE PR #560, trả 404) — màn duyệt không còn đọc yêu cầu báo giá.
  *
- * Người duyệt chỉ đọc được thiết kế đang `PENDING_REVIEW` (BE `CustomerDesignRules.java:40-53`): ngoài trường hợp đó BE
- * trả 404, không phải 403.
+ * Người duyệt đọc được thiết kế đang `PENDING_REVIEW` hoặc đã `APPROVED` (docs 12 BR-03, BE
+ * `CustomerDesignRules.requireReader`): bản trả lại (về nháp) / đã xoá thì BE trả 404, không phải 403.
  */
 
 import { api } from "@/lib/api/client";

@@ -328,6 +328,23 @@ describe("Màn quyết định", () => {
     expect(api.get.mock.calls.map((call) => call[0])).not.toContain(`${detailUrl}/quote-requests`);
   });
 
+  it("12 BR-03: bản đã duyệt Điều phối sản xuất vẫn mở được, chỉ xem — không có nút Duyệt/Trả lại", async () => {
+    openDetail(
+      "PRODUCTION_COORDINATOR",
+      {},
+      {
+        ...PENDING_DESIGN,
+        status: "APPROVED",
+        version: 8,
+        customerSku: "KH-LY-0001",
+      },
+    );
+    expect(await screen.findByText("Ly giấy Tết 2027")).toBeInTheDocument();
+    expect(screen.queryByText("Thiết kế không còn chờ duyệt")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trả lại" })).not.toBeInTheDocument();
+  });
+
   it("SALES_STAFF không thấy nút Duyệt/Trả lại", async () => {
     openDetail("SALES_STAFF");
     expect(await screen.findByText("Ly giấy Tết 2027")).toBeInTheDocument();
