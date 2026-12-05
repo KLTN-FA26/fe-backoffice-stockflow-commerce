@@ -1,0 +1,690 @@
+import { Suspense } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { REPORTING_PERMISSIONS } from "@/constants/permissions";
+import { todayIso } from "@/lib/date-range";
+import { startOfWeek } from "@/lib/finance-period";
+import { ApiError } from "@/lib/api/error";
+import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
+
+import {
+  ContractPaymentsView,
+  CustomerDebtView,
+  FinanceHomeBlocks,
+  FinanceOverviewView,
+  InstallmentDrillList,
+  VehicleCostDrillList,
+} from "..";
+
+import {
+  ACCOUNTANT_FINANCE,
+  FINANCE_READ,
+  INSTALLMENT_ROW,
+  OVERVIEW,
+  RECEIVABLE_ROW,
+  bePageOf,
+  mockFinanceApi,
+  signIn,
+} from "./finance-fixtures";
+
+import type { PermissionCode } from "@/lib/auth";
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => nav,
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/admin",
+}));
+// Biểu đồ chạy ở trình duyệt, không ở jsdom (ResponsiveContainer không có kích thước)
+vi.mock("next/dynamic", () => ({
+  default: () => {
+    const Stub = () => <div data-testid="chart" />;
+    return Stub;
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  nav.push.mockReset();
+});
+
+function renderScreen(ui: React.ReactElement, searchParams = "") {
+  signIn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+        <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>,
+  );
+}
+
+const hrefOf = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href") ?? "";
+const query = (href: string) => Object.fromEntries(new URL(href, "http://x").searchParams);
+const TODAY = todayIso();
+const MONTH_START = `${TODAY.slice(0, 7)}-01`;
+
+const overviewRoutes = {
+  "/reports/finance/overview": () => OVERVIEW,
+  "/reports/receivables": () => ({
+    rows: bePageOf([
+      { ...RECEIVABLE_ROW },
+      {
+        customerId: "c-2",
+        customerCode: "KH-007",
+        customerName: "Trà Sữa Mây",
+        receivable: 21_100_000,
+        exposure: 33_100_000,
+      },
+    ]),
+  }),
+  "/reports/sales-daily": () => [],
+  "/reports/top-products": () => [],
+  "/reports/order-status-counts": () => [],
+};
+
+describe("Tổng quan tài chính", () => {
+  it("năm ô số: rút gọn ở trên, đầy đủ nhỏ bên dưới, mỗi ô mở danh sách các dòng của nó", async () => {
+    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    const open = await screen.findByRole("link", { name: /Phải thu còn lại/ });
+    expect(open).toHaveTextContent("242,7 triệu");
+    expect(open).toHaveTextContent(/242\.700\.000\s?₫/);
+    expect(open).not.toHaveTextContent(/\btr\b/);
+    expect(open.getAttribute("href")).toBe("/admin/reports/finance/installments?set=OPEN");
+    expect(hrefOf(/Công nợ quá hạn \(không gồm khi ký\)/)).toBe(
+      "/admin/reports/finance/installments?set=OVERDUE_RECEIVABLE",
+    );
+    expect(query(hrefOf(/^Đã thu trong kỳ/))).toEqual({
+      status: "RECORDED",
+      receivedFrom: MONTH_START,
+      receivedTo: TODAY,
+    });
+    expect(query(hrefOf(/Doanh thu theo HĐ điện tử/))).toEqual({
+      status: "ISSUED",
+      issuedFrom: MONTH_START,
+      issuedTo: TODAY,
+    });
+    expect(hrefOf(/^Chi trả/)).toContain("/admin/reports/finance/vehicle-costs?from=");
+    expect(screen.getByRole("link", { name: /Doanh thu theo HĐ điện tử/ })).toHaveTextContent(
+      "38,1 triệu",
+    );
+  });
+
+  it("không có mô tả dưới ô và không so kỳ trước", async () => {
+    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    await screen.findByRole("link", { name: /Phải thu còn lại/ });
+    expect(screen.queryByText(/so kỳ trước/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/so với kỳ trước/i)).not.toBeInTheDocument();
+  });
+
+  it("gọi BE với kỳ mặc định Tháng này; chọn Tuần này gọi lại với thứ Hai đầu tuần", async () => {
+    const api = mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    await screen.findByRole("link", { name: /Phải thu còn lại/ });
+    expect(api.calls("/reports/finance/overview")[0]).toEqual({ from: MONTH_START, to: TODAY });
+    await userEvent.click(screen.getByRole("button", { name: "Tuần này" }));
+    await waitFor(() =>
+      expect(api.calls("/reports/finance/overview").at(-1)).toEqual({
+        from: startOfWeek(TODAY),
+        to: TODAY,
+      }),
+    );
+  });
+
+  it("kỳ lấy từ URL dùng chung mọi khối (cả Doanh số)", async () => {
+    const api = mockFinanceApi([...ACCOUNTANT_FINANCE, REPORTING_PERMISSIONS.read], overviewRoutes);
+    renderScreen(<FinanceOverviewView />, "?period=custom&from=2026-11-01&to=2026-11-30");
+    await screen.findByRole("link", { name: /Phải thu còn lại/ });
+    expect(api.calls("/reports/finance/overview")[0]).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    await waitFor(() =>
+      expect(api.calls("/reports/sales-daily")[0]).toEqual({
+        from: "2026-11-01",
+        to: "2026-11-30",
+      }),
+    );
+  });
+
+  it("kỳ tuỳ chọn quá 366 ngày: báo lỗi, không gọi BE", async () => {
+    const api = mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />, "?period=custom&from=2025-01-01&to=2026-12-05");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/tối đa 366 ngày/i);
+    expect(api.calls("/reports/finance/overview")).toHaveLength(0);
+  });
+
+  it("tuổi nợ đủ 5 nhóm, mỗi dòng bấm sang các đợt của nhóm đó (không gộp 61–90 với trên 90)", async () => {
+    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    const section = await screen.findByRole("region", { name: "Tuổi nợ theo số tiền" });
+    const links = within(section).getAllByRole("link");
+    expect(links.map((link) => query(link.getAttribute("href") ?? "").set)).toEqual([
+      "NOT_YET_DUE",
+      "OVERDUE_1_30",
+      "OVERDUE_31_60",
+      "OVERDUE_61_90",
+      "OVERDUE_OVER_90",
+    ]);
+    expect(within(section).getByRole("link", { name: /61–90 ngày/ })).toHaveTextContent(
+      /10\.000\.000/,
+    );
+    expect(within(section).getByRole("link", { name: /Trên 90 ngày/ })).toHaveTextContent(
+      /5\.000\.000/,
+    );
+  });
+
+  it("top khách: % hạn mức = dư nợ / hạn mức, để trống khi chưa có hạn mức; bấm khách → công nợ của khách", async () => {
+    const api = mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    const section = await screen.findByRole("region", { name: "Top khách theo dư nợ" });
+    expect(api.calls("/reports/receivables")[0]).toMatchObject({
+      sort: "exposure,desc",
+      size: "5",
+    });
+    const limited = await within(section).findByRole("link", { name: /Lẩu Thái Phố/ });
+    expect(limited).toHaveTextContent("50% hạn mức");
+    expect(limited.getAttribute("href")).toBe("/admin/payment/receivables/c-1");
+    const unlimited = within(section).getByRole("link", { name: /Trà Sữa Mây/ });
+    expect(unlimited).not.toHaveTextContent("hạn mức");
+  });
+
+  it("hoá đơn điện tử: mỗi số mở danh sách hoá đơn với bộ lọc trên URL", async () => {
+    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    const section = await screen.findByRole("region", { name: "Hoá đơn điện tử trong kỳ" });
+    const stuck = within(section).getByRole("link", { name: "Đang gửi (quá 30 phút): 1" });
+    expect(query(stuck.getAttribute("href") ?? "")).toEqual({
+      status: "SUBMITTING",
+      submittedBefore: "2026-12-05T02:30:00Z",
+    });
+    expect(
+      query(
+        within(section).getByRole("link", { name: "Bị từ chối: 2" }).getAttribute("href") ?? "",
+      ),
+    ).toEqual({ status: "REJECTED" });
+    expect(
+      query(
+        within(section).getByRole("link", { name: "Phát hành trễ: 3" }).getAttribute("href") ?? "",
+      ),
+    ).toEqual({ overdue: "true" });
+    expect(
+      query(
+        within(section).getByRole("link", { name: "Lỗi chữ ký: 1" }).getAttribute("href") ?? "",
+      ),
+    ).toEqual({ warning: "SIGNATURE_INVALID" });
+  });
+
+  it("khối Doanh số chỉ có khi có reporting-reports:READ; thiếu thì không gọi BE", async () => {
+    const withoutSales = mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    await screen.findByRole("link", { name: /Phải thu còn lại/ });
+    expect(screen.queryByRole("region", { name: "Doanh số" })).not.toBeInTheDocument();
+    expect(withoutSales.calls("/reports/sales-daily")).toHaveLength(0);
+    expect(withoutSales.calls("/reports/top-products")).toHaveLength(0);
+    cleanup();
+    vi.restoreAllMocks();
+    const withSales = mockFinanceApi(
+      [...ACCOUNTANT_FINANCE, REPORTING_PERMISSIONS.read],
+      overviewRoutes,
+    );
+    renderScreen(<FinanceOverviewView />);
+    expect(await screen.findByRole("region", { name: "Doanh số" })).toBeInTheDocument();
+    await waitFor(() => expect(withSales.calls("/reports/sales-daily")).toHaveLength(1));
+    // Không còn thẻ tổng "so kỳ trước" của Doanh số
+    expect(withSales.calls("/reports/summary")).toHaveLength(0);
+  });
+
+  it("thiếu reporting-finance:READ: trang bị chặn và KHÔNG gọi /reports/finance/overview", async () => {
+    const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(api.calls("/reports/finance/overview")).toHaveLength(0);
+  });
+
+  it("lỗi tải: báo + Thử lại, tuyệt đối không hiện 0 ₫ giả", async () => {
+    let fail = true;
+    mockFinanceApi(ACCOUNTANT_FINANCE, {
+      ...overviewRoutes,
+      "/reports/finance/overview": () => {
+        if (fail) throw new ApiError(500, "INTERNAL", "boom");
+        return OVERVIEW;
+      },
+    });
+    renderScreen(<FinanceOverviewView />);
+    expect(await screen.findByText(/Không tải được số liệu/)).toBeInTheDocument();
+    expect(screen.queryByText(/0\s?₫/)).not.toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByRole("link", { name: /Phải thu còn lại/ })).toBeInTheDocument();
+  });
+});
+
+describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử lý hôm nay", () => {
+  const BANK = {
+    id: "b-1",
+    amount: 45_000_000,
+    currency: "VND",
+    content: "TT HD 0412 HUONGVIET",
+    gateway: "Vietcombank",
+    transactionAt: "2026-12-04T02:12:00Z",
+    receivedAt: "2026-12-04T02:12:05Z",
+  };
+  const homeRoutes = {
+    "/reports/finance/overview": () => OVERVIEW,
+    "/bank-transactions": () => bePageOf([BANK]),
+    "/reports/finance/installments": () => ({
+      rows: bePageOf([INSTALLMENT_ROW]),
+      totals: { amount: 30_833_000, items: 1, customers: 1 },
+    }),
+    "/einvoices": () =>
+      bePageOf([
+        {
+          id: "e-1",
+          code: "0001289",
+          customerId: "c-1",
+          buyerName: "Trà Sữa Mây",
+          grandTotal: 20_000_000,
+          rejectionCode: "MST_SAI",
+        },
+      ]),
+  };
+  const GRANTS: PermissionCode[] = [
+    ...FINANCE_READ,
+    "payment-bank-transactions:READ",
+    "einvoices:READ",
+  ];
+
+  it("bốn ô: Quá hạn · Đến hạn 7 ngày · Đã nhận chưa khớp đợt · Đã thu trong kỳ, mỗi ô là link", async () => {
+    mockFinanceApi(GRANTS, homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    const section = await screen.findByRole("region", { name: "Tiền cần theo dõi" });
+    expect(within(section).getAllByRole("link")).toHaveLength(4);
+    expect(within(section).getByRole("link", { name: /^Quá hạn/ })).toHaveTextContent(
+      "263,1 triệu",
+    );
+    expect(
+      within(section)
+        .getByRole("link", { name: /^Quá hạn/ })
+        .getAttribute("href"),
+    ).toBe("/admin/reports/finance/installments?set=OVERDUE");
+    expect(within(section).getByRole("link", { name: /^Đến hạn 7 ngày tới/ })).toHaveTextContent(
+      "1,25 tỷ",
+    );
+    expect(
+      within(section)
+        .getByRole("link", { name: /^Đến hạn 7 ngày tới/ })
+        .getAttribute("href"),
+    ).toBe("/admin/reports/finance/installments?set=DUE_SOON");
+    expect(
+      query(
+        within(section)
+          .getByRole("link", { name: /chưa khớp đợt/ })
+          .getAttribute("href") ?? "",
+      ).status,
+    ).toBe("RECEIVED,NEEDS_REVIEW");
+    expect(
+      query(
+        within(section)
+          .getByRole("link", { name: /^Đã thu trong kỳ/ })
+          .getAttribute("href") ?? "",
+      ),
+    ).toMatchObject({ status: "RECORDED", receivedTo: TODAY });
+  });
+
+  it("Cần xử lý hôm nay: tiền về chưa gán · đợt quá hạn nhất (tối đa 3) · hoá đơn bị từ chối", async () => {
+    const api = mockFinanceApi(GRANTS, homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    await within(block).findByText("Tiền về chưa gán đợt");
+    expect(within(block).getByText("Đợt quá hạn")).toBeInTheDocument();
+    expect(within(block).getByText("HĐ điện tử bị từ chối")).toBeInTheDocument();
+    expect(api.calls("/reports/finance/installments")[0]).toMatchObject({
+      set: "OVERDUE",
+      size: "3",
+      sort: "daysOverdue,desc",
+    });
+    expect(api.calls("/bank-transactions")[0]).toMatchObject({ status: "RECEIVED,NEEDS_REVIEW" });
+    expect(api.calls("/einvoices")[0]).toMatchObject({ status: "REJECTED" });
+    await userEvent.click(within(block).getByText("Tiền về chưa gán đợt"));
+    expect(nav.push).toHaveBeenCalledWith("/admin/payment/bank-transactions/b-1");
+  });
+
+  it("không có việc nào: 'Không có việc cần xử lý'", async () => {
+    mockFinanceApi(GRANTS, {
+      ...homeRoutes,
+      "/bank-transactions": () => bePageOf([]),
+      "/reports/finance/installments": () => ({
+        rows: bePageOf([]),
+        totals: { amount: 0, items: 0, customers: 0 },
+      }),
+      "/einvoices": () => bePageOf([]),
+    });
+    renderScreen(<FinanceHomeBlocks />);
+    expect(await screen.findByText("Không có việc cần xử lý")).toBeInTheDocument();
+  });
+
+  it("một nguồn lỗi: báo + Thử lại, không kết luận 'Không có việc'", async () => {
+    mockFinanceApi(GRANTS, {
+      ...homeRoutes,
+      "/bank-transactions": () => {
+        throw new ApiError(500, "INTERNAL", "boom");
+      },
+    });
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    expect(await within(block).findByText(/Không tải được số liệu/)).toBeInTheDocument();
+    expect(screen.queryByText("Không có việc cần xử lý")).not.toBeInTheDocument();
+  });
+
+  it("thiếu reporting-finance:READ: ẩn hết và không gọi BE", async () => {
+    const api = mockFinanceApi(["payment-bank-transactions:READ"], homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByRole("region", { name: "Tiền cần theo dõi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Cần xử lý hôm nay" })).not.toBeInTheDocument();
+    expect(api.calls("/reports/finance/overview")).toHaveLength(0);
+    expect(api.calls("/bank-transactions")).toHaveLength(0);
+  });
+
+  it("thiếu quyền giao dịch ngân hàng / hoá đơn: nguồn đó bỏ qua, không gọi BE", async () => {
+    const api = mockFinanceApi(FINANCE_READ, homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    await within(block).findByText("Đợt quá hạn");
+    expect(api.calls("/bank-transactions")).toHaveLength(0);
+    expect(api.calls("/einvoices")).toHaveLength(0);
+  });
+});
+
+describe("Thanh toán theo hợp đồng", () => {
+  const ROW = {
+    contractId: "k-1",
+    contractNumber: "HD-2026-0412",
+    orderId: "o-1",
+    orderNumber: "SO-20261201-000003",
+    customerId: "c-1",
+    customerName: "Công ty TNHH Lẩu Thái Phố",
+    signedOn: "2026-11-20",
+    status: "SIGNED",
+    currency: "VND",
+    value: 69_000_000,
+    paid: 23_000_000,
+    owed: 46_000_000,
+    overdue: 7_570_800,
+    notYetDue: 38_429_200,
+    reduced: 0,
+  };
+  const routes = {
+    "/reports/finance/contracts": () => ({
+      rows: bePageOf([ROW]),
+      totals: {
+        contracts: 1,
+        value: 69_000_000,
+        paid: 23_000_000,
+        owed: 46_000_000,
+        overdue: 7_570_800,
+        notYetDue: 38_429_200,
+        reduced: 0,
+      },
+    }),
+  };
+
+  it("bốn ô: giá trị · đã thanh toán · còn nợ (kèm quá hạn đầy đủ) · chưa đến hạn; gọi BE theo kỳ", async () => {
+    const api = mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<ContractPaymentsView />);
+    const owed = await screen.findByRole("link", { name: /^Còn nợ/ });
+    expect(owed).toHaveTextContent("46 triệu");
+    expect(owed).toHaveTextContent(/Quá hạn 7\.570\.800\s?₫/);
+    expect(screen.getByRole("link", { name: /^Giá trị HĐ đã ký/ })).toHaveTextContent("69 triệu");
+    expect(screen.getByRole("link", { name: /^Đã thanh toán/ })).toHaveTextContent("23 triệu");
+    expect(screen.getByRole("link", { name: /^Chưa đến hạn/ })).toHaveTextContent("38,4 triệu");
+    expect(api.calls("/reports/finance/contracts")[0]).toMatchObject({
+      from: MONTH_START,
+      to: TODAY,
+    });
+  });
+
+  it("bảng: số đầy đủ, thanh tiến độ; bấm dòng → các đợt còn nợ của hợp đồng", async () => {
+    mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<ContractPaymentsView />);
+    const row = (await screen.findByText("HD-2026-0412")).closest("tr") as HTMLElement;
+    expect(within(row).getByText(/69\.000\.000\s?₫/)).toBeInTheDocument();
+    expect(within(row).getByText(/7\.570\.800\s?₫/)).toBeInTheDocument();
+    expect(within(row).getByText("33%")).toBeInTheDocument();
+    await userEvent.click(within(row).getByText(/46\.000\.000/));
+    expect(nav.push).toHaveBeenCalledWith(
+      "/admin/reports/finance/installments?set=OPEN&contractId=k-1",
+    );
+  });
+
+  it("thiếu reporting-finance:READ: không gọi BE", async () => {
+    const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], routes);
+    renderScreen(<ContractPaymentsView />);
+    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(api.calls("/reports/finance/contracts")).toHaveLength(0);
+  });
+});
+
+describe("Danh sách đợt đứng sau một con số", () => {
+  const routes = {
+    "/reports/finance/installments": () => ({
+      rows: bePageOf([
+        INSTALLMENT_ROW,
+        { ...INSTALLMENT_ROW, id: "i-2", blocksHandover: true, daysOverdue: 0 },
+      ]),
+      totals: { amount: 61_666_000, items: 2, customers: 1 },
+    }),
+  };
+
+  it("mở không lọc = Phải thu còn lại (Tất cả), không sort ép (mới cập nhật trước); tổng khớp ô", async () => {
+    const api = mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<InstallmentDrillList />);
+    await screen.findAllByText("SO-20261102-000014");
+    expect(api.calls("/reports/finance/installments")[0]).toMatchObject({ set: "OPEN" });
+    expect(api.calls("/reports/finance/installments")[0]).not.toHaveProperty("sort");
+    expect(screen.getByText(/61\.666\.000\s?₫/)).toBeInTheDocument();
+    expect(screen.getByText("Trễ 63 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Chặn bàn giao")).toBeInTheDocument();
+  });
+
+  it("?set=OVERDUE_31_60&customerId=…&contractId=… gửi đúng tham số; bấm dòng → chi tiết đợt", async () => {
+    const api = mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<InstallmentDrillList />, "?set=OVERDUE_31_60&customerId=c-1&contractId=k-1");
+    await screen.findAllByText("SO-20261102-000014");
+    expect(api.calls("/reports/finance/installments")[0]).toMatchObject({
+      set: "OVERDUE_31_60",
+      customerId: "c-1",
+      contractId: "k-1",
+    });
+    expect(screen.getByText("HD-2026-0377", { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByText("SO-20261102-000014")[0] as HTMLElement);
+    expect(nav.push).toHaveBeenCalledWith("/admin/payment/installments/i-1");
+  });
+
+  it("tên khách trong dòng dẫn tới công nợ của khách", async () => {
+    mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<InstallmentDrillList />);
+    const link = (await screen.findAllByRole("link", { name: /Lẩu Thái Phố/ }))[0];
+    expect(link?.getAttribute("href")).toBe("/admin/payment/receivables/c-1");
+  });
+
+  it("thiếu quyền: không gọi BE", async () => {
+    const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], routes);
+    renderScreen(<InstallmentDrillList />);
+    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(api.calls("/reports/finance/installments")).toHaveLength(0);
+  });
+});
+
+describe("Chi trả — thuê xe", () => {
+  it("danh sách chuyến theo kỳ trên URL, giá thuê đầy đủ, bấm dòng → chuyến xe", async () => {
+    const api = mockFinanceApi(FINANCE_READ, {
+      "/reports/finance/vehicle-costs": () => ({
+        rows: bePageOf([
+          {
+            loadId: "l-1",
+            code: "LD-20261201-0001",
+            dispatchedAt: "2026-12-01T03:10:00Z",
+            vehiclePlate: "51C-482.17",
+            driverName: "Nguyễn Văn Hậu",
+            price: 1_850_000,
+            result: "DELIVERY_FAILED",
+            orders: [
+              { orderId: "o-1", orderNumber: "SO-1", customerId: "c-1", customerName: "Khách A" },
+            ],
+          },
+        ]),
+        totals: { amount: 1_850_000, trips: 1 },
+      }),
+    });
+    renderScreen(<VehicleCostDrillList />, "?from=2026-12-01&to=2026-12-05");
+    const row = (await screen.findByText("LD-20261201-0001")).closest("tr") as HTMLElement;
+    expect(api.calls("/reports/finance/vehicle-costs")[0]).toMatchObject({
+      from: "2026-12-01",
+      to: "2026-12-05",
+    });
+    expect(within(row).getByText(/1\.850\.000\s?₫/)).toBeInTheDocument();
+    expect(within(row).getByText("Giao thất bại")).toBeInTheDocument();
+    await userEvent.click(within(row).getByText("51C-482.17"));
+    expect(nav.push).toHaveBeenCalledWith("/admin/loads/l-1");
+  });
+});
+
+describe("Công nợ một khách", () => {
+  const PAGE_GRANTS: PermissionCode[] = [...ACCOUNTANT_FINANCE, PAYMENT_RECEIPT_PERMISSIONS.read];
+  const routes = {
+    "/reports/receivables": () => ({ rows: bePageOf([RECEIVABLE_ROW]) }),
+    "/reports/finance/installments": (params: unknown) => {
+      const set = (params as URLSearchParams).get("set");
+      const amount = set === "OPEN" ? 100_000_000 : set === "OVERDUE" ? 30_833_000 : 7_570_800;
+      return {
+        rows: bePageOf(set === "OPEN" ? [INSTALLMENT_ROW] : []),
+        totals: { amount, items: 1, customers: 1 },
+      };
+    },
+    "/payment-receipts": () =>
+      bePageOf([
+        {
+          receiptId: "r-1",
+          reference: "FT2633870021",
+          receivedOn: "2026-12-04",
+          amount: 13_000_000,
+          currency: "VND",
+          status: "RECORDED",
+          bankTransaction: {
+            id: "b-2",
+            providerTransactionId: "92704537",
+            bankReference: "FT2633870021",
+            gateway: "MBBank",
+          },
+        },
+        {
+          receiptId: "r-2",
+          reference: "TM-0042",
+          receivedOn: "2026-11-28",
+          amount: 10_000_000,
+          currency: "VND",
+          status: "RECORDED",
+        },
+      ]),
+  };
+
+  it("đầu trang: tên, MST, hạn mức, dư nợ tính hạn mức và % hạn mức", async () => {
+    mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByText("Công ty TNHH Lẩu Thái Phố")).toBeInTheDocument();
+    expect(screen.getByText("0318800259")).toBeInTheDocument();
+    expect(screen.getByText(/120\.000\.000\s?₫/)).toBeInTheDocument();
+    expect(screen.getByText(/60\.000\.000\s?₫/)).toBeInTheDocument();
+    expect(screen.getByText(/50% hạn mức/)).toBeInTheDocument();
+  });
+
+  it("khách chưa có hạn mức: 'Chưa cấp hạn mức', không % ", async () => {
+    mockFinanceApi(PAGE_GRANTS, {
+      ...routes,
+      "/reports/receivables": () => ({
+        rows: bePageOf([{ ...RECEIVABLE_ROW, creditLimit: undefined }]),
+      }),
+    });
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByText("Chưa cấp hạn mức")).toBeInTheDocument();
+    expect(screen.queryByText(/% hạn mức/)).not.toBeInTheDocument();
+  });
+
+  it("tuổi nợ của khách đủ 5 nhóm tách riêng, mỗi nhóm bấm sang đợt của khách ở nhóm đó", async () => {
+    mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    const section = await screen.findByRole("region", { name: "Tuổi nợ của khách" });
+    await within(section).findAllByRole("link");
+    const links = within(section).getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(within(section).getByRole("link", { name: /61–90 ngày/ })).toHaveTextContent(
+      /3\.000\.000/,
+    );
+    expect(within(section).getByRole("link", { name: /Trên 90 ngày/ })).toHaveTextContent(
+      /2\.000\.000/,
+    );
+    expect(query(links[0]?.getAttribute("href") ?? "")).toEqual({
+      set: "NOT_YET_DUE",
+      customerId: "c-1",
+    });
+  });
+
+  it("thanh dư nợ: quá hạn / đến hạn 7 ngày tới (số đầy đủ, mỗi phần bấm được)", async () => {
+    mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    const bar = await screen.findByRole("figure", { name: "Cơ cấu dư nợ" });
+    await waitFor(() => expect(within(bar).getAllByRole("link")).toHaveLength(2));
+    expect(within(bar).getByRole("link", { name: /Quá hạn/ })).toHaveTextContent(/30\.833\.000/);
+    expect(
+      query(
+        within(bar)
+          .getByRole("link", { name: /Đến hạn 7 ngày tới/ })
+          .getAttribute("href") ?? "",
+      ),
+    ).toEqual({ set: "DUE_SOON", customerId: "c-1" });
+  });
+
+  it("đợt chưa thu sắp theo hạn tăng dần (gọi set=OPEN&customerId, sort dueDate,asc)", async () => {
+    const api = mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    await screen.findByText("Đợt 2 · sau giao");
+    const open = api.calls("/reports/finance/installments").find((params) => params.set === "OPEN");
+    expect(open).toMatchObject({ customerId: "c-1", sort: "dueDate,asc" });
+  });
+
+  it("tiền đã thu kèm SePay: ID giao dịch · mã tham chiếu · ngân hàng; phiếu lập tay ghi rõ", async () => {
+    mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    const link = await screen.findByRole("link", { name: /92704537 · FT2633870021/ });
+    expect(link.getAttribute("href")).toBe("/admin/payment/bank-transactions/b-2");
+    expect(screen.getByText("MBBank")).toBeInTheDocument();
+    expect(screen.getByText("— (lập tay)")).toBeInTheDocument();
+  });
+
+  it("mỗi khối theo quyền của nó: thiếu quyền phiếu thu → không gọi /payment-receipts", async () => {
+    const api = mockFinanceApi(ACCOUNTANT_FINANCE, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    await screen.findByText("Công ty TNHH Lẩu Thái Phố");
+    expect(api.calls("/payment-receipts")).toHaveLength(0);
+    expect(screen.queryByText("Tiền đã thu (kèm dữ liệu SePay)")).not.toBeInTheDocument();
+  });
+
+  it("khách không còn nợ sau giao: nói rõ, không giả số 0", async () => {
+    mockFinanceApi(PAGE_GRANTS, {
+      ...routes,
+      "/reports/receivables": () => ({ rows: bePageOf([]) }),
+    });
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByText("Khách không còn nợ sau giao hàng")).toBeInTheDocument();
+  });
+});

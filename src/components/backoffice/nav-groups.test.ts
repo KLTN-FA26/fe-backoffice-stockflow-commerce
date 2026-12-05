@@ -171,6 +171,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,
+      // Màn tài chính duyệt 05/12 (reporting-finance): Tổng quan tài chính, Thanh toán theo hợp đồng
+      ADMIN_ROUTES.reports.finance,
+      ADMIN_ROUTES.reports.contractPayments,
     ]);
   });
 
@@ -274,6 +277,8 @@ describe("mục của trang đòi nhiều mã chỉ hiện khi có đủ mã c�
     ],
     ["stock-summary", ["reporting-stock-summary:VIEW_PAGE"], "reporting-stock-summary:READ"],
     ["freight-pnl", ["reporting-freight-pnl:VIEW_PAGE"], "reporting-freight-pnl:READ"],
+    ["finance-overview", ["reporting-finance:VIEW_PAGE"], "reporting-finance:READ"],
+    ["contract-payments", ["reporting-finance:VIEW_PAGE"], "reporting-finance:READ"],
     ["lot-trace", ["inventory-lot-traces:VIEW_PAGE"], "inventory-lot-traces:READ"],
     [
       "payment-schedule-queue",

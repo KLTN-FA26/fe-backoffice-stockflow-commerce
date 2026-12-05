@@ -370,6 +370,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     ...GRANTS_20261129.accountant,
     "reporting-freight-pnl:VIEW_PAGE",
     "reporting-freight-pnl:READ",
+    // Màn tài chính duyệt 05/12/2026: Kế toán và Admin (Sale / QLKD không có)
+    "reporting-finance:VIEW_PAGE",
+    "reporting-finance:READ",
   ],
 };
 
@@ -538,7 +541,15 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Chứng từ kho",
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
-      ["Báo cáo", ["stock-summary:Xuất nhập tồn", "freight-pnl:Lãi / lỗ vận chuyển"]],
+      [
+        "Báo cáo",
+        [
+          "finance-overview:Tổng quan tài chính",
+          "contract-payments:Thanh toán theo hợp đồng",
+          "stock-summary:Xuất nhập tồn",
+          "freight-pnl:Lãi / lỗ vận chuyển",
+        ],
+      ],
     ]);
   });
 });
