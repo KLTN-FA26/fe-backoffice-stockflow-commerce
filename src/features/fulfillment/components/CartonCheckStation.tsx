@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 
 import { CartonCheckNotices } from "./carton-check/CartonCheckNotices";
 import { CartonCheckProfile } from "./carton-check/CartonCheckProfile";
-import { CartonCheckStatusCard } from "./carton-check/CartonCheckStatusCard";
+import { CartonCheckHeaderActions } from "./carton-check/CartonCheckHeaderActions";
 import { CartonLinesSection } from "./carton-check/CartonLinesSection";
 import { CartonTryScanCard } from "./carton-check/CartonTryScanCard";
 import { CartonsSection } from "./carton-check/CartonsSection";
@@ -121,7 +121,22 @@ function CartonCheckStationReady({
     <InWorkspaceWarehouse warehouseId={session.warehouseId} path={WORKSPACE_PATHS.packingTask(id)}>
       <div className="surface-soft surface-compact">
         {/* Object page ERP (B10–B11): đầu trang + khung hồ sơ, rồi vùng làm việc (thử quét, bảng thùng, thao tác) */}
-        <CartonCheckProfile session={session} access={access} />
+        {/* Nút của trạm ở góc phải trên, cùng hàng số đơn — như "Biên bản bàn giao" của trang chuyến (anh chốt 05/12/2026) */}
+        <CartonCheckProfile
+          session={session}
+          access={access}
+          actions={
+            <CartonCheckHeaderActions
+              session={session}
+              access={access}
+              actor={actor}
+              task={task}
+              waitingPick={waitingPick}
+              labelPrint={labelPrint}
+              onStarted={() => labelPrint.issueOnly()}
+            />
+          }
+        />
         {sessionError && (
           <Alert tone="warning" className="mb-3 print:hidden">
             {cartonCheck.notice.refetchFailed}{" "}
@@ -130,7 +145,13 @@ function CartonCheckStationReady({
             </Button>
           </Alert>
         )}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div
+          className={
+            access.canTryScan
+              ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]"
+              : "grid grid-cols-1 gap-5"
+          }
+        >
           <div className="min-w-0 space-y-5">
             <CartonCheckNotices session={session} access={access} waitingPick={waitingPick} />
             <CartonLinesSection session={session} />
@@ -150,20 +171,13 @@ function CartonCheckStationReady({
                 ),
               })}
           </div>
-          {/* Giống màn lấy hàng (PickingWorkArea): ô Thử quét + thẻ trạng thái nằm cột phải. Màn hẹp (một cột) lên đầu (S01-12);
-              màn rộng cột phải dính khi cuộn bảng dòng / thùng — nút in và Đã kiểm thùng luôn trong tầm nhìn */}
-          <div className="order-first space-y-5 xl:sticky xl:top-0 xl:order-none xl:self-start">
-            {access.canTryScan && <CartonTryScanCard session={session} />}
-            <CartonCheckStatusCard
-              session={session}
-              access={access}
-              actor={actor}
-              waitingPick={waitingPick}
-              task={task}
-              labelPrint={labelPrint}
-              onStarted={() => labelPrint.issueOnly()}
-            />
-          </div>
+          {/* Cột phải chỉ còn ô Thử quét (dính khi cuộn); nút in và "Đã kiểm thùng" đã lên góc phải trên, cùng hàng số đơn
+              (anh chốt 05/12/2026). Màn hẹp (một cột) lên đầu (S01-12) */}
+          {access.canTryScan && (
+            <div className="order-first xl:sticky xl:top-0 xl:order-none xl:self-start">
+              <CartonTryScanCard session={session} />
+            </div>
+          )}
         </div>
         {labelPrint.dialog && (
           <ShippingLabelsDialog
@@ -179,8 +193,9 @@ function CartonCheckStationReady({
 }
 
 /**
- * Trạm kiểm thùng & dán nhãn giao hàng của một task (BE 4C-6, docs 08; BE-1 04/12/2026): bắt đầu phiên (phát nhãn), "In bộ mẫu
- * in", in lại nhãn, loại thùng hư hỏng và "Đã kiểm thùng" thành shipment (đủ thùng hoặc giao một phần). Không ai quét thùng
+ * Trạm kiểm thùng & dán nhãn giao hàng của một task (BE 4C-6, docs 08; BE-1 04/12/2026): bắt đầu phiên (phát nhãn), "Tạo mẫu
+ * in" / "In mẫu in" (nút góc phải trên, anh chốt 05/12/2026), in lại nhãn, loại thùng hư hỏng và "Đã kiểm thùng" thành
+ * shipment (đủ thùng hoặc giao một phần). Không ai quét thùng
  * để kiểm; "Thử quét" chỉ cho biết mã là gì.
  * `lpnLabelSlot`: hộp thoại in lại nhãn LPN của thùng (docs 08 §6); `planLoadSlot`: nút lập kế hoạch xếp xe cho lô chờ
  * xuất chưa vào kế hoạch (WF-04 #8) — cả hai do chỗ ghép truyền vào.

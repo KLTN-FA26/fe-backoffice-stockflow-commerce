@@ -14,7 +14,7 @@ export interface LabelPrintRequest {
 
 /**
  * Phát nhãn (SPEC 04/12 §1: bắt đầu phiên → máy chủ phát nhãn → "In bộ mẫu in"): `issueOnly()` ngay sau `packing-start` phát
- * nhãn v1 cho thùng chưa có nhãn, KHÔNG mở PDF — in là việc của "In bộ mẫu in" (`PrintSetActions`); `issue({ all: false })`
+ * nhãn v1 cho thùng chưa có nhãn, KHÔNG mở PDF — in là việc của "Tạo mẫu in" / "In mẫu in" (`CartonCheckHeaderActions`); `issue({ all: false })`
  * (mục "In nhãn thùng mới (n)") phát rồi in đúng các thùng vừa được phát (BE ghi lần in của nhãn lẻ). Đơn treo (`PACK_ORDER_ON_HOLD`) và SKU thiếu quy cách
  * (`CARTON_SPEC_UNMEASURED`) đã có thông báo riêng ở đầu trạm nên không hiện thêm lỗi; lỗi khác hiện một câu ngắn
  * (không toast). Hộp thoại được màn trạm dựng, các nút (Bắt đầu, In nhãn thùng mới, In từng thùng) cùng dùng.
