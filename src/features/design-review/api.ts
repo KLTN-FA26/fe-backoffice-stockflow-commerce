@@ -11,6 +11,7 @@ import { api } from "@/lib/api/client";
 
 import {
   artifactLinkSchema,
+  customerSkuCheckSchema,
   designArtifactListSchema,
   designDecisionPageSchema,
   designDtoSchema,
@@ -104,18 +105,33 @@ export type DecideDesignInput = { id: string; version: number } & DesignDecision
  * Duyệt / trả lại đúng `version` đang hiển thị (12 BR-11). Lệnh chạy lâu: axios và BFF chờ 120 s theo
  * `LONG_RUNNING_ROUTES` (`constants/auth.ts`).
  */
-export async function decideDesign({
-  id,
-  version,
-  approved,
-  notes,
-}: DecideDesignInput): Promise<Design> {
+export async function decideDesign(input: DecideDesignInput): Promise<Design> {
+  const { id, version, approved, notes } = input;
+  // 12 §4.5 (chốt lại 2026-12-05): duyệt thì bắt buộc SKU riêng Điều phối nhập.
+  const customerSku = input.approved ? input.customerSku : undefined;
   const { data } = await api.post<unknown>(`${byId(id)}/reviews`, {
     version,
     approved,
     ...(notes ? { notes } : {}),
+    ...(customerSku ? { customerSku } : {}),
   });
   return designDtoSchema.parse(data);
+}
+
+/**
+ * SKU riêng Điều phối đang gõ có dùng được không (đúng luật + chưa ai giữ) — BE trả mã như sẽ lưu; không được thì
+ * `CUSTOMER_SKU_INVALID` (400) / `CUSTOMER_SKU_TAKEN` (409) kèm câu tiếng Việt. Lúc duyệt BE kiểm lại.
+ */
+export async function checkCustomerSku(
+  id: string,
+  sku: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const { data } = await api.get<unknown>(`${byId(id)}/customer-sku-check`, {
+    params: { sku },
+    signal,
+  });
+  return customerSkuCheckSchema.parse(data).sku;
 }
 
 const ROUNDS = "/design-review-rounds";
@@ -150,8 +166,8 @@ export async function getReviewRound(id: string, signal?: AbortSignal): Promise<
 
 export interface ApproveRoundInput {
   roundId: string;
-  /** Đúng `version` đang hiển thị của từng thiết kế còn chờ (1–20, 12 BR-11). */
-  designs: { id: string; version: number }[];
+  /** Đúng `version` đang hiển thị của từng thiết kế còn chờ (1–20, 12 BR-11), kèm SKU riêng nhập cho nó (12 §4.5). */
+  designs: { id: string; version: number; customerSku: string }[];
 }
 
 /**

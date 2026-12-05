@@ -5,10 +5,16 @@
 
 import { z } from "zod";
 
-import { DESIGN_ARTIFACT_ROLES, DESIGN_REASON_MAX, DESIGN_STATUSES } from "@/constants";
+import {
+  DESIGN_ARTIFACT_ROLES,
+  DESIGN_REASON_MAX,
+  DESIGN_REVIEW_LABELS,
+  DESIGN_STATUSES,
+} from "@/constants";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
+import { SKU_CODE_PATTERN, SKU_MAX_LENGTH } from "@/lib/validation/sku";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
@@ -97,6 +103,8 @@ export const designDecisionInputSchema = z.discriminatedUnion("approved", [
       .max(DESIGN_REASON_MAX, reasonTooLong)
       .optional()
       .transform((value) => (value ? value : undefined)),
+    /** SKU riêng Điều phối nhập — luật ở `customerSkuSchema` (form Duyệt thay bằng bản có quy cách gốc). */
+    customerSku: z.string().optional(),
   }),
   z.object({
     approved: z.literal(false),
@@ -110,6 +118,34 @@ export const designDecisionInputSchema = z.discriminatedUnion("approved", [
 
 /** Form "Duyệt" (react-hook-form): ghi chú tuỳ chọn. */
 export const designApproveInputSchema = designDecisionInputSchema.options[0];
+
+/** "Bắt đầu bằng" của SKU riêng: SKU quy cách gốc (chuẩn BE: bỏ khoảng trắng, in hoa) + "-". */
+export function customerSkuPrefix(sourceSku: string): string {
+  return `${sourceSku.trim().toUpperCase()}-`;
+}
+
+/**
+ * SKU riêng Điều phối nhập khi duyệt — kltn-docs 12 §4.5 (chốt lại 2026-12-05: nhập tay, không tự sinh), BE
+ * `CustomerSkuCode.normalize`: theo chuẩn SKU hệ thống (`lib/validation/sku`, BE `common.domain.Sku`) và bắt đầu bằng
+ * `<SKU quy cách gốc>-` kèm ít nhất một ký tự đuôi. Gửi bản đã bỏ khoảng trắng + in hoa (BE lưu đúng như vậy).
+ * Còn trống hay không (không trùng SKU riêng khác / SKU quy cách) là việc của BE (`GET /designs/{id}/customer-sku-check`).
+ */
+export function customerSkuSchema(sourceSku: string) {
+  const prefix = customerSkuPrefix(sourceSku);
+  return z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(1, DESIGN_REVIEW_LABELS.customerSkuRequired)
+    .max(SKU_MAX_LENGTH, DESIGN_REVIEW_LABELS.customerSkuMalformed)
+    .regex(SKU_CODE_PATTERN, DESIGN_REVIEW_LABELS.customerSkuMalformed)
+    .refine((code) => code.startsWith(prefix) && code.length > prefix.length, {
+      message: DESIGN_REVIEW_LABELS.customerSkuPrefix(prefix),
+    });
+}
+
+/** `DesignReviewController.CustomerSkuCheckResponse`: mã như BE sẽ lưu, còn trống lúc đọc. */
+export const customerSkuCheckSchema = z.object({ sku: z.string() });
 
 /** Form "Trả lại" (react-hook-form). */
 export const designReturnInputSchema = designDecisionInputSchema.options[1];

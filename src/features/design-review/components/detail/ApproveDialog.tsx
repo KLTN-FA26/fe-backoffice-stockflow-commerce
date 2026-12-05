@@ -6,13 +6,19 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { DESIGN_REASON_MAX, DESIGN_REVIEW_LABELS } from "@/constants";
 
-import { designApproveInputSchema } from "@/features/design-review/schemas";
+import { useCustomerSkuStates } from "@/features/design-review/queries";
+import {
+  customerSkuPrefix,
+  customerSkuSchema,
+  designApproveInputSchema,
+} from "@/features/design-review/schemas";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { ApprovePreflight, usePreflightGate } from "./ApprovePreflight";
+import { CustomerSkuField } from "./CustomerSkuField";
 
 import type {
   DesignApproveFormOutput,
@@ -20,11 +26,13 @@ import type {
 } from "@/features/design-review/types";
 
 /**
- * Duyệt — ghi chú tuỳ chọn, ≤ 2000 ký tự sau khi bỏ khoảng trắng (react-hook-form + `designApproveInputSchema`, nhánh
- * "duyệt" của `designDecisionInputSchema`, kltn-docs 12 BR-11). Đóng hộp thì bỏ ghi chú đã gõ.
+ * Duyệt — SKU riêng của khách bắt buộc (kltn-docs 12 §4.5, chốt lại 2026-12-05: Điều phối nhập, điền sẵn
+ * `<SKU quy cách>-`, kiểm luật ở FE + kiểm trùng ở BE; chỉ bấm Duyệt được khi BE báo dùng được) và ghi chú tuỳ chọn
+ * ≤ 2000 ký tự (react-hook-form + `designApproveInputSchema`, 12 BR-11). Đóng hộp thì bỏ những gì đã gõ.
  */
 export function ApproveDialog({
   designId,
+  sourceSku,
   printFileId,
   open,
   onOpenChange,
@@ -33,20 +41,30 @@ export function ApproveDialog({
   onConfirm,
 }: {
   designId: string;
+  /** SKU quy cách gốc của thiết kế — phần đầu bắt buộc của SKU riêng. */
+  sourceSku: string | null;
   /** File mô tả thiết kế (`PRINT_READY`) đang chờ duyệt: hộp Duyệt chạy kiểm tra nó khi mở (BO-UX-8). */
   printFileId: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pending: boolean;
   error: string | null;
-  onConfirm: (notes: string) => void;
+  onConfirm: (notes: string, customerSku: string) => void;
 }) {
   const inputId = useId();
+  const skuId = useId();
+  const prefix = sourceSku ? customerSkuPrefix(sourceSku) : "";
   const form = useForm<DesignApproveFormValues, unknown, DesignApproveFormOutput>({
-    resolver: zodResolver(designApproveInputSchema),
-    defaultValues: { approved: true, notes: "" },
+    resolver: zodResolver(
+      sourceSku
+        ? designApproveInputSchema.extend({ customerSku: customerSkuSchema(sourceSku) })
+        : designApproveInputSchema,
+    ),
+    defaultValues: { approved: true, notes: "", customerSku: prefix },
   });
   const notes = useWatch({ control: form.control, name: "notes" }) ?? "";
+  const customerSku = useWatch({ control: form.control, name: "customerSku" }) ?? "";
+  const [skuState] = useCustomerSkuStates([{ designId, sourceSku, value: customerSku }]);
   const message = form.formState.errors.notes?.message;
   const gate = usePreflightGate(designId, printFileId, open);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -73,8 +91,12 @@ export function ApproveDialog({
       loading={pending}
       closeOnConfirm={false}
       error={error}
-      confirmDisabled={gate.blocking && !acknowledged}
-      onConfirm={() => void form.handleSubmit((values) => onConfirm(values.notes ?? ""))()}
+      confirmDisabled={(gate.blocking && !acknowledged) || skuState?.status !== "ok"}
+      onConfirm={() =>
+        void form.handleSubmit((values) =>
+          onConfirm(values.notes ?? "", values.customerSku ?? ""),
+        )()
+      }
     >
       <ApprovePreflight
         printFileId={printFileId}
@@ -82,6 +104,19 @@ export function ApproveDialog({
         acknowledged={acknowledged}
         onAcknowledge={setAcknowledged}
       />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={skuId} className="text-ink-secondary text-xs font-medium">
+          {DESIGN_REVIEW_LABELS.customerSkuLabel}
+        </Label>
+        <CustomerSkuField
+          id={skuId}
+          prefix={prefix}
+          value={customerSku}
+          onChange={(value) => form.setValue("customerSku", value)}
+          state={skuState}
+          disabled={pending || !sourceSku}
+        />
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
           {DESIGN_REVIEW_LABELS.approveNotesLabel}

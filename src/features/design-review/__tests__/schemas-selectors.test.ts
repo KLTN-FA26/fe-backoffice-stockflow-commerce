@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { allowedReviewActions } from "../lifecycle";
-import { designArtifactListSchema, designDecisionInputSchema, designDtoSchema } from "../schemas";
 import {
+  customerSkuPrefix,
+  designArtifactListSchema,
+  designDecisionInputSchema,
+  designDtoSchema,
+} from "../schemas";
+import {
+  checkCustomerSkuInput,
   currentSubmission,
+  duplicatedCustomerSkus,
   historyActor,
   historyNote,
   isDecidable,
@@ -159,5 +166,36 @@ describe("historyActor (BO-UX-6)", () => {
   it("no actor → 'Hệ thống'; an actor id is never shown as a UUID piece", () => {
     expect(historyActor(null)).toBe("Hệ thống");
     expect(historyActor("0c000000-0000-4000-8000-000000000001")).toBeNull();
+  });
+});
+
+describe("SKU riêng do Điều phối nhập (kltn-docs 12 §4.5, chốt lại 2026-12-05)", () => {
+  it("điền sẵn phần đầu: SKU quy cách in hoa + '-'", () => {
+    expect(customerSkuPrefix(" cup-12oz ")).toBe("CUP-12OZ-");
+  });
+
+  it("đúng luật → mã như BE lưu (bỏ khoảng trắng, in hoa)", () => {
+    expect(checkCustomerSkuInput("CUP-12OZ", "  cup-12oz-trasen.01 ")).toEqual({
+      code: "CUP-12OZ-TRASEN.01",
+      problem: null,
+    });
+  });
+
+  it.each([
+    ["", "Nhập SKU riêng của khách để duyệt"],
+    ["CUP-12OZ-", "SKU riêng phải bắt đầu bằng CUP-12OZ- và có thêm phần đuôi"],
+    ["CUP-12OZ", "SKU riêng phải bắt đầu bằng CUP-12OZ- và có thêm phần đuôi"],
+    ["OTHER-01", "SKU riêng phải bắt đầu bằng CUP-12OZ- và có thêm phần đuôi"],
+    ["CUP-12OZ-A B", "SKU chỉ gồm chữ, số, dấu - _ ., bắt đầu bằng chữ hoặc số, tối đa 64 ký tự"],
+    [
+      `CUP-12OZ-${"X".repeat(60)}`,
+      "SKU chỉ gồm chữ, số, dấu - _ ., bắt đầu bằng chữ hoặc số, tối đa 64 ký tự",
+    ],
+  ])("'%s' bị từ chối: %s", (value, message) => {
+    expect(checkCustomerSkuInput("CUP-12OZ", value)).toEqual({ code: null, problem: message });
+  });
+
+  it("trùng trong cùng lần duyệt tất cả: chỉ mã xuất hiện ≥ 2 lần, bỏ qua ô chưa hợp lệ", () => {
+    expect([...duplicatedCustomerSkus(["A-1", null, "A-2", "A-1", null])]).toEqual(["A-1"]);
   });
 });

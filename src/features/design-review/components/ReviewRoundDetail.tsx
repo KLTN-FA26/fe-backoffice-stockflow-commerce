@@ -21,10 +21,10 @@ import {
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
+import { ApproveAllDialog } from "./ApproveAllDialog";
 import { REVIEW_ROUNDS_COPY, ROUND_DETAIL_LABELS as L } from "./copy";
 import {
   LifecycleSteps,
@@ -35,6 +35,7 @@ import {
 import { RoundApprovalResult } from "./RoundApprovalResult";
 import { RoundDesignsPanel } from "./RoundDesignsPanel";
 
+import type { ApproveRoundInput } from "@/features/design-review/api";
 import type { RoundApprovalOutcome } from "@/features/design-review/types";
 
 function ReviewRoundDetailContent({ roundId }: { roundId: string }) {
@@ -61,17 +62,26 @@ function ReviewRoundDetailContent({ roundId }: { roundId: string }) {
   const round = query.data;
   const pending = pendingInRound(round);
   // The BE takes 1-20 designs per request: the first 20 now, the rest on the next "Duyệt tất cả".
-  const batch = pending.slice(0, ROUND_APPROVE_BATCH_MAX);
+  const batch = pending.slice(0, ROUND_APPROVE_BATCH_MAX).map(({ id, version }) => {
+    const design = round.designs.find((entry) => entry.designId === id)?.design;
+    return {
+      id,
+      version,
+      name: design?.name ?? DESIGN_ROUND_LABELS.unnamedDesign,
+      variantName: design?.variantName,
+      sourceSku: design?.sku,
+    };
+  });
   const rest = pending.length - batch.length;
   const open = round.closedAt == null;
   const running = approve.isPending;
   const progress = roundProgress(round);
   const tabular = (text: string) => <span className="tabular-nums">{text}</span>;
 
-  const submit = () => {
+  const submit = (designs: ApproveRoundInput["designs"]) => {
     setDialogError(null);
     approve.mutate(
-      { roundId, designs: batch },
+      { roundId, designs },
       {
         onSuccess: (result) => {
           setOutcomes(result.outcomes);
@@ -144,31 +154,15 @@ function ReviewRoundDetailContent({ roundId }: { roundId: string }) {
           onRefreshPreview={() => void query.refetch()}
         />
       </div>
-      <ConfirmDialog
+      <ApproveAllDialog
         open={confirming}
         onOpenChange={(next) => !running && setConfirming(next)}
-        title={DESIGN_ROUND_LABELS.confirmTitle}
-        description={`Duyệt lần lượt ${batch.length} thiết kế còn chờ. Thiết kế nào không duyệt được sẽ vẫn chờ.`}
-        confirmLabel={DESIGN_ROUND_LABELS.approveAll}
-        variant="default"
-        loading={running}
-        closeOnConfirm={false}
+        rows={batch}
+        rest={rest}
+        running={running}
         error={dialogError}
         onConfirm={submit}
-      >
-        {running && (
-          <p role="status" className="text-ink-secondary text-[0.8125rem]">
-            {DESIGN_ROUND_LABELS.running.replace("{n}", String(batch.length))}
-          </p>
-        )}
-        {rest > 0 && (
-          <p className="text-ink-secondary text-[0.8125rem]">
-            {DESIGN_ROUND_LABELS.batchRest
-              .replace("{max}", String(ROUND_APPROVE_BATCH_MAX))
-              .replace("{rest}", String(rest))}
-          </p>
-        )}
-      </ConfirmDialog>
+      />
     </div>
   );
 }

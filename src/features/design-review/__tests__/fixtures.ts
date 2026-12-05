@@ -1,5 +1,8 @@
 /** Dữ liệu dạng BE (DesignDraftResponse / DesignArtifactResponse…) cho test màn duyệt thiết kế. */
 
+import { screen, within } from "@testing-library/react";
+
+import type userEvent from "@testing-library/user-event";
 import type { DesignArtifact } from "../types";
 
 export const DESIGN_ID = "01a1f291-0000-7000-8000-000000000001";
@@ -58,3 +61,26 @@ export const ARTIFACTS = [
   artifact("0a000000-0000-7000-8000-000000000001", "CUSTOMER_PREVIEW", "2026-11-10T02:59:00Z"),
   artifact("0a000000-0000-7000-8000-000000000002", "PRINT_READY", "2026-11-10T02:58:00Z"),
 ];
+
+/** SKU riêng test gõ khi duyệt: SKU quy cách của `PENDING_DESIGN` + "-" + đuôi (kltn-docs 12 §4.5, chốt lại 2026-12-05). */
+export const TYPED_SKU = "CUP-12OZ-WHT-TS01";
+
+/** BE `GET /designs/{id}/customer-sku-check`: trả mã như sẽ lưu (bỏ khoảng trắng, in hoa). */
+export const skuCheckRoute = (designId: string) => ({
+  [`/designs/${designId}/customer-sku-check`]: (params: unknown) => ({
+    sku: String((params as { sku: string }).sku)
+      .trim()
+      .toUpperCase(),
+  }),
+});
+
+/** Gõ phần đuôi vào ô SKU riêng (đã điền sẵn `<SKU quy cách>-`) và chờ BE báo dùng được. */
+export async function fillCustomerSku(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  suffix = "TS01",
+) {
+  await user.type(within(dialog).getByLabelText("SKU riêng của khách"), suffix);
+  await within(dialog).findByText("SKU dùng được", {}, { timeout: 2000 });
+  return screen;
+}
