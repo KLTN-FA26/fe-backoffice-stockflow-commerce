@@ -51,6 +51,9 @@ const MESSAGES = {
   CHAT_CONSULTEE_NOT_AVAILABLE: [409, "Người này không nhận câu hỏi nội bộ"],
   CHAT_ESCALATION_TARGET_INVALID: [409, "Chỉ chuyển được cho người giám sát chat đang hoạt động"],
   CHAT_SNOOZE_NOT_ALLOWED: [409, "Chỉ Sale đang giữ hội thoại còn mở mới hẹn nhắc được"],
+  // Chat by deal (chat-deal-api.md §3, §4)
+  CHAT_DEAL_NOT_FOUND: [404, "Không tìm thấy giao dịch"],
+  CHAT_MESSAGE_ALREADY_TAGGED: [409, "Tin nhắn đã được gắn giao dịch"],
   PAYLOAD_TOO_LARGE: [413, "Tệp quá lớn"],
   UNSUPPORTED_MEDIA_TYPE: [415, "Định dạng tệp không được chấp nhận"],
 } as const satisfies Record<string, readonly [number, string]>;
@@ -66,6 +69,9 @@ export function chatError(code: ChatErrorCode, message?: string): MockResponseSh
 /** `refusal.chat.*` dùng trong mock. */
 export const REFUSAL = {
   messageEmpty: "Tin nhắn không được để trống.",
+  replyToNote: "Tin gửi khách không trích được ghi chú nội bộ.",
+  dealRequired: "Hãy chọn giao dịch để gắn.",
+  tagKind: "Chỉ gắn giao dịch cho tin nhắn, tệp hoặc ghi chú của người gửi.",
   messageTooLong: (max: number) => `Tin nhắn dài tối đa ${max} ký tự.`,
   transferCardOnly: "Không gõ số tài khoản vào tin nhắn: hãy gửi thẻ thông tin chuyển khoản.",
   alreadyTheirs: "Hội thoại đã do người này phụ trách.",

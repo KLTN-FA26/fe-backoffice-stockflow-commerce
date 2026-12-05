@@ -1,6 +1,10 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import {
+  QUOTE_FREIGHT_ERROR_MESSAGES,
+  QUOTE_SHIPPING_BUDGET_LABELS,
+} from "@/constants/labels-quote-shipping";
 import { mockApi } from "@/test/api-screen";
 import { QUOTE_DRAFT_PLATE_UNPRICED } from "../__fixtures__/quote-ds02";
 import { pickProject } from "./project-picker";
@@ -22,7 +26,7 @@ describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): 
     await user.type(screen.getByLabelText(/Số thùng/), "60");
     // F3: a line needs its carton price before it saves.
     await user.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
-    await user.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
+    await user.click(screen.getByRole("button", { name: QUOTE_SHIPPING_BUDGET_LABELS.run }));
     // Flow audit round 2 B3: prefilled from the fee by distance (8 000), not the vehicle budget (7 334).
     await waitFor(() =>
       expect(screen.getByLabelText("Cước xe / thùng dòng 1")).toHaveValue("8.000"),
@@ -52,11 +56,13 @@ describe("Lưu nháp giữ luôn ước tính đã chạy (HOP-DONG-API §1.8): 
     await user.type(screen.getByLabelText(/Số thùng/), "80");
     const send = screen.getByRole("button", { name: /Lưu và gửi/ });
     await user.click(send);
-    expect(await screen.findByText(/Hãy ước tính lại ngân sách vận chuyển/)).toBeVisible();
+    expect(
+      await screen.findByText(QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_STALE),
+    ).toBeVisible();
     expect(saves(api)).toHaveLength(0);
     expect(replace).not.toHaveBeenCalled();
     expect(budgets(api)).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
+    await user.click(screen.getByRole("button", { name: QUOTE_SHIPPING_BUDGET_LABELS.run }));
     await waitFor(() => expect(budgets(api)).toHaveLength(2));
     await user.click(send);
     await waitFor(() => expect(saves(api)).toHaveLength(1));

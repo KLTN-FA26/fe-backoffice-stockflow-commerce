@@ -5,7 +5,7 @@ import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 /** BE V20261213000200: `design-designs:APPROVE` chuyển từ Quản lý bán hàng sang Điều phối sản xuất. */
 const REVIEWER_ONLY = "Chỉ Điều phối sản xuất được duyệt thiết kế của khách.";
 
-/** 404 khi mở chi tiết = thiết kế không còn chờ duyệt (BE ẩn thiết kế đã quyết định khỏi người duyệt). */
+/** 404 khi mở chi tiết = thiết kế đã bị trả lại (về nháp, chỉ khách thấy) hoặc đã xoá (docs 12 BR-03). */
 export const DESIGN_DETAIL_COPY: LoadErrorCopy = {
   pageTitle: "Thiết kế của khách",
   notFoundTitle: DESIGN_REVIEW_LABELS.notFoundTitle,

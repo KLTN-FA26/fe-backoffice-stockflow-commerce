@@ -33,7 +33,6 @@ import {
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_PNL_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
@@ -368,7 +367,7 @@ const SALES_WF02 = [
   ...QUOTE_SALES,
   ...CONTRACT_SALES,
   ...LEGAL_PROFILE_ALL,
-  // V20270203000130 (VC-14): Sale xem % dự phòng của ước tính vận chuyển, không sửa
+  // V20270203000130 (VC-14): Sale xem tham số vận chuyển (bảng giá theo khoảng cách), không sửa
   FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
   PRICING_SETTINGS_PERMISSIONS.read,
 ];
@@ -450,8 +449,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     RETURN_RECEIPT_APPROVAL_PERMISSIONS.approve,
     // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ mã công tắc ghép đơn (VC-13)
     ...FREIGHT_ALL,
-    // V20270306000300 (lãi / lỗ vận chuyển quay lại, quyết định 04/12): SALES_MANAGER, ACCOUNTANT, SYSTEM_ADMIN
-    ...Object.values(FREIGHT_PNL_PERMISSIONS),
     ...DESIGN_QUOTE_REQUEST_ALL,
   ],
   "USER-PROC-01": [
@@ -521,8 +518,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // thao tác sửa phiếu cần UPDATE nên không hiện
     GOODS_RECEIPT_PERMISSIONS.viewPage,
     GOODS_RECEIPT_PERMISSIONS.read,
-    // V20270306000300 (lãi / lỗ vận chuyển quay lại, quyết định 04/12): Kế toán xem lãi / lỗ vận chuyển
-    ...Object.values(FREIGHT_PNL_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)

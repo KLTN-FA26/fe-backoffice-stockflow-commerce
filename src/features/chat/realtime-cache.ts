@@ -23,6 +23,39 @@ export interface MessagePages {
 }
 
 /**
+ * Chat by deal (contract §2): a customer-visible message is pushed as the customer sees it, so a message tagged with a
+ * deal the customer cannot see yet arrives with `deal: null`. A deal is never removed once set, so a pushed `null`
+ * never replaces the deal the staff view already holds for that id.
+ */
+export function keepKnownDeal(held: ChatMessage | undefined, incoming: ChatMessage): ChatMessage {
+  return !incoming.deal && held?.deal ? { ...incoming, deal: held.deal } : incoming;
+}
+
+/**
+ * The deal some cached read of the conversation already holds for message `id` - the newest page, older or gap pages,
+ * a page read through one deal - or null. A push that is not in the cache it lands in (a deal page loaded it, the
+ * "Tất cả" page did not) keeps the deal through this; a message no read has brought yet has none to keep, and the
+ * tag action's 409 refetches it (`MessageDealParts`).
+ */
+export function knownDealIn(cached: readonly unknown[], id: string): ChatMessage["deal"] {
+  for (const data of cached) {
+    for (const items of itemLists(data)) {
+      const deal = items.find((item) => item.id === id)?.deal;
+      if (deal) return deal;
+    }
+  }
+  return null;
+}
+
+function itemLists(data: unknown): ChatMessage[][] {
+  if (typeof data !== "object" || data === null) return [];
+  if ("items" in data && Array.isArray(data.items)) return [data.items as ChatMessage[]];
+  if ("pages" in data && Array.isArray(data.pages))
+    return (data.pages as unknown[]).flatMap((page) => itemLists(page));
+  return [];
+}
+
+/**
  * The newest page (`GET .../messages`, the newest first) with `message` in it: replaced by id when present, else added
  * in `seq` order. No page loaded yet → nothing (the first GET brings it).
  */
@@ -33,7 +66,7 @@ export function upsertMessage(
   if (!page) return page;
   const present = page.items.some((item) => item.id === message.id);
   const items = present
-    ? page.items.map((item) => (item.id === message.id ? message : item))
+    ? page.items.map((item) => (item.id === message.id ? keepKnownDeal(item, message) : item))
     : [...page.items, message].sort((a, b) => b.seq - a.seq);
   return { ...page, items, lastSeq: Math.max(page.lastSeq, message.seq) };
 }
@@ -48,7 +81,9 @@ export function replaceMessageInPages<T extends MessagePages>(
     ...data,
     pages: data.pages.map((page) => ({
       ...page,
-      items: page.items.map((item) => (item.id === message.id ? message : item)),
+      items: page.items.map((item) =>
+        item.id === message.id ? keepKnownDeal(item, message) : item,
+      ),
     })),
   };
 }

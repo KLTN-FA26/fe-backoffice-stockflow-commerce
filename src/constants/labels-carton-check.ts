@@ -87,7 +87,7 @@ export const CARTON_CHECK_UI_LABELS = {
     /** SPEC 04/12 §6.1: thay "Hoàn tất kiểm thùng". */
     complete: "Đã kiểm thùng",
     /**
-     * Bộ nhãn vận chuyển của phiên (nhãn 100 × 150 mm + bảng "In toàn bộ", một PDF) — tên gọi ở `LABEL_SET_NOUN`.
+     * Bộ nhãn vận chuyển của phiên (nhãn 100 × 150 mm từng thùng, một PDF — không còn bảng "In toàn bộ") — tên gọi ở `LABEL_SET_NOUN`.
      */
     createSet: `Tạo ${LABEL_SET_NOUN}`,
     printSet: `In ${LABEL_SET_NOUN}`,
@@ -98,12 +98,9 @@ export const CARTON_CHECK_UI_LABELS = {
     recreateSetIdle: `Chỉ mở khi ${LABEL_SET_NOUN} đã cũ`,
     /** Chữ (tên truy cập) của nút ▾ dính liền nút chính ở góc phải trên. */
     printMore: "Thao tác khác",
-    /** "In toàn bộ" trong ▾ của góc phải trên (bảng LPN ↔ mã nhãn). */
-    printSheet: "In toàn bộ (bảng LPN ↔ mã nhãn)",
     printHistory: (count: number) => `Lịch sử in (${count} lần)`,
     /** Tải về máy (PDF mở ở tab mới khi bấm In; tải về nằm trong ▾ — anh chốt 05/12/2026). */
     downloadSet: `Tải ${LABEL_SET_NOUN}`,
-    downloadSheet: "Tải PDF In toàn bộ",
     planLoad: "Lập kế hoạch xếp xe",
     backToOrder: (orderNumber: string) => `Về đơn ${orderNumber}`,
     openShipment: (code: string) => `Mở lô giao ${code}`,
@@ -247,7 +244,7 @@ export const CARTON_CHECK_UI_LABELS = {
       needsReprint: "Cần in lại nhãn",
     },
   },
-  /** "In bộ mẫu in" (SPEC 04/12 §6.1): một PDF = mọi nhãn 100 × 150 mm của phiên + bảng "In toàn bộ". */
+  /** "In bộ mẫu in" (SPEC 04/12 §6.1): một PDF = mọi nhãn 100 × 150 mm của phiên, chỉ nhãn. */
   printSet: {
     /** Dòng dưới nút chính ở góc phải trên: mẫu in hiện tại tạo lúc nào, ai tạo, đã in mấy lần. */
     createdLine: (time: string, name: string | null | undefined, count: number) =>
@@ -266,7 +263,7 @@ export const CARTON_CHECK_UI_LABELS = {
       close: "Đóng",
     },
     title: "Bộ mẫu in",
-    description: "Nhãn từng thùng và bảng In toàn bộ trong một file.",
+    description: "Nhãn từng thùng trong một file.",
     generate: "Tạo file in",
     regenerate: "Tạo lại",
     printNow: "In",
@@ -277,23 +274,6 @@ export const CARTON_CHECK_UI_LABELS = {
     /** Dòng dưới nút: lần in gần nhất của phiên (BE `printSet`). */
     printedLine: (time: string, name: string | null | undefined) =>
       name ? `Đã in ${time} · ${name}` : `Đã in ${time}`,
-  },
-  /**
-   * Bản in cả phiên kiểu phiếu lấy hàng (anh chốt 02/12) — mỗi dòng LPN (trái) | mã nhãn vận chuyển (phải), có QR +
-   * Code 128. Nhãn 100 × 150 từng thùng vẫn giữ.
-   */
-  sheet: {
-    action: "In toàn bộ",
-    title: "Phiếu kiểm thùng",
-    description:
-      "Mỗi dòng một thùng: bên trái là mã LPN, bên phải là mã nhãn vận chuyển cần quét; mỗi mã có QR và Code 128.",
-    generate: "Tạo file in",
-    regenerate: "Tạo lại",
-    printNow: "In",
-    download: "Tải xuống",
-    close: "Đóng",
-    preview: "Xem trước phiếu kiểm thùng",
-    fallbackFile: "phieu-kiem-thung.pdf",
   },
   remove: {
     title: (lpn: string) => `Loại thùng ${lpn}`,

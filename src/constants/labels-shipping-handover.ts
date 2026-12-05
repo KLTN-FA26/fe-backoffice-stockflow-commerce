@@ -10,6 +10,9 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Bộ chứng từ bàn giao ─────────────────────────────────────── */
   printPack: "In bộ chứng từ bàn giao",
   printingPack: "Đang tạo…",
+  /** Xe đã bàn giao: xem lại / tải lại bản sao bộ chứng từ (nút chính mở tab mới, mục ▾ tải về). */
+  viewPack: "Xem / tải bộ chứng từ",
+  downloadPackCopy: "Tải PDF",
   /** Tải về (thay vì mở tab mới): cùng một lần in bộ chứng từ. */
   downloadPack: "Tải PDF bộ chứng từ",
   packFileName: (loadCode: string) =>

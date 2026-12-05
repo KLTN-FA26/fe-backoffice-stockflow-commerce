@@ -1,10 +1,10 @@
 /**
  * Duyệt thiết kế — mutation + invalidation map (api-conventions §2.3).
  *
- * Sau khi quyết định, người duyệt mất quyền đọc thiết kế (APPROVED / DRAFT không còn "chờ duyệt", BE
- * `CustomerDesignRules.java:44-52` → 404). Vì vậy: bỏ mọi dữ liệu của thiết kế khỏi cache (`removeQueries`, không
- * invalidate — invalidate sẽ tải lại và nhận 404), tải lại vòng duyệt, rồi về vòng duyệt (chi tiết vòng nếu đến từ đó).
- * Hết giờ / mất kết nối: BE có thể đã duyệt xong → không gửi lại, xử lý như đã quyết định.
+ * Sau khi quyết định (docs 12 BR-03, BE `CustomerDesignRules.requireReader`): bản **đã duyệt** người duyệt vẫn đọc
+ * được → tải lại dữ liệu của nó (invalidate); bản **trả lại** về nháp, chỉ khách thấy (BE 404) → bỏ khỏi cache
+ * (`removeQueries`, không invalidate — invalidate sẽ tải lại và nhận 404). Rồi tải lại vòng duyệt và về vòng duyệt
+ * (chi tiết vòng nếu đến từ đó). Hết giờ / mất kết nối: không biết kết quả → không gửi lại, bỏ khỏi cache như trả lại.
  *
  * Cache được dọn ở mức hook (chạy cả khi người dùng đã rời trang); chuyển trang chỉ ở callback của lần `decide` — React
  * Query bỏ callback đó khi trang chi tiết đã unmount, nên người đã sang trang khác không bị kéo về vòng duyệt.
@@ -39,15 +39,18 @@ export function useDecideDesign({ roundId }: { roundId?: string | null } = {}) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const forget = (id: string) => {
-    queryClient.removeQueries({ queryKey: designKeys.design(id) });
+  const settle = (id: string, stillReadable: boolean) => {
+    // Chỉ đánh dấu cũ (không tải lại ngay) — trang chi tiết sắp rời đi; mở lại thì tải bản mới.
+    if (stillReadable)
+      void queryClient.invalidateQueries({ queryKey: designKeys.design(id), refetchType: "none" });
+    else queryClient.removeQueries({ queryKey: designKeys.design(id) });
     void queryClient.invalidateQueries({ queryKey: roundKeys.all });
   };
 
   const mutation = useMutation<Design, ApiError, DecideDesignInput>({
     mutationFn: decideDesign,
     onSuccess: (design, input) => {
-      forget(input.id);
+      settle(input.id, input.approved);
       if (!input.approved) toast.success(DESIGN_REVIEW_LABELS.returned);
       else
         toast.success(
@@ -58,7 +61,7 @@ export function useDecideDesign({ roundId }: { roundId?: string | null } = {}) {
     },
     onError: (error, input) => {
       if (isUncertainOutcome(error)) {
-        forget(input.id);
+        settle(input.id, false);
         toast.warning(DESIGN_REVIEW_LABELS.slowOutcome);
         return;
       }
@@ -88,8 +91,8 @@ export function useDecideDesign({ roundId }: { roundId?: string | null } = {}) {
 export type DecideDesignMutation = ReturnType<typeof useDecideDesign>;
 
 /**
- * "Duyệt tất cả": cache chi tiết vòng được ghi bằng `round` trong response (không tải lại). Thiết kế đã duyệt thì người
- * duyệt mất quyền đọc (404) → bỏ dữ liệu của chúng khỏi cache; danh sách vòng được tải lại. Hết giờ / mất kết
+ * "Duyệt tất cả": cache chi tiết vòng được ghi bằng `round` trong response (không tải lại). Thiết kế đã duyệt người
+ * duyệt vẫn đọc được (docs 12 BR-03) → tải lại dữ liệu của chúng; danh sách vòng được tải lại. Hết giờ / mất kết
  * nối: BE có thể đã duyệt xong → không gửi lại, tải lại vòng để thấy kết quả thật.
  */
 export function useApproveRound(roundId: string) {
@@ -100,7 +103,10 @@ export function useApproveRound(roundId: string) {
       queryClient.setQueryData(roundKeys.detail(roundId), result.round);
       for (const { designId, outcome } of result.outcomes) {
         if (outcome === "APPROVED")
-          queryClient.removeQueries({ queryKey: designKeys.design(designId) });
+          void queryClient.invalidateQueries({
+            queryKey: designKeys.design(designId),
+            refetchType: "none",
+          });
       }
       void queryClient.invalidateQueries({ queryKey: roundKeys.lists() });
     },

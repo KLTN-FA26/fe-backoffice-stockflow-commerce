@@ -71,6 +71,8 @@ export const CONTRACT_DRAFTING_LABELS = {
     laterThanPrevious: "Hạn đợt sau không sớm hơn đợt trước",
   },
   preview: "Xem bản hợp đồng",
+  /** Bản PAdES đã ký số (`signed-file?copy=original`), cạnh nút tải bản có ô "ĐÃ KÝ". */
+  signedOriginal: "Bản gốc ký số",
   /** Dải tóm tắt đầu form soạn: số liệu chính, chỉ đọc. */
   summary: {
     region: "Tóm tắt hợp đồng",

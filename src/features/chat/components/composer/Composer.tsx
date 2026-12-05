@@ -1,12 +1,17 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "cn";
 
 import { CHAT_COMPOSER_LABELS } from "@/constants";
+import { CHAT_DEAL_LABELS } from "@/constants/labels-chat-deal";
 import { Notice } from "@/components/shared/Notice";
 import { Textarea } from "@/components/ui/textarea";
 
+import { isInternalNote } from "../../selectors";
+import { outgoingDeal } from "../../selectors-deal";
+import { ComposerDealChip } from "../deals/ComposerDealChip";
+import { useDealThread } from "../deals/deal-thread";
 import { MentionPicker } from "../MentionPicker";
 import { useComposerInsert } from "../use-composer-insert";
 import { looksLikeMention, useMentionComposer } from "../use-mention-composer";
@@ -24,6 +29,9 @@ import type { ComposerInsertRequest } from "../../assistant-slot";
 /**
  * The composer card (§4.2): reply (R) or note (N); note mode restyles the WHOLE card (amber, lock, "Lưu ghi chú") so a
  * note never goes to the customer by mistake. Drafts per conversation and mode (D12.4); Ctrl/⌘+Enter sends.
+ * Chat by deal: the chip above it says which deal the message joins ("Trả lời" quotes a message and takes its deal;
+ * a deal filter tags the message unless "×" dropped it). Quoting a note switches to the note tab: a message the customer
+ * sees never quotes a note (contract §3 `refusal.chat.replyToNote`).
  */
 export function Composer({
   conversationId,
@@ -58,23 +66,46 @@ export function Composer({
   const [file, setFile] = useState<File | null>(null);
   const hintId = useId();
   const mention = useMentionComposer({ conversationId, enabled: note, text, setText, area });
-  const sender = useComposerSend(conversationId, mention.namesOf);
+  const thread = useDealThread();
+  const sender = useComposerSend(
+    conversationId,
+    mention.namesOf,
+    () => thread?.dropTag(),
+    () => thread?.dropReply(),
+  );
   useComposerInsert(insertRequest, canReply, {
     setMode,
     setText: (value) => setDraft("reply", value),
     setClientMessageId: sender.setClientMessageId,
   });
+  const quoted = thread?.reply ?? null;
+  const quotesNote = !!quoted && isInternalNote(quoted) && !note;
+  const quotedId = quoted?.id;
+  const quotedIsNote = !!quoted && isInternalNote(quoted);
+  // "Trả lời" puts the caret in the composer; a quoted note can only be answered by a note
+  useEffect(() => {
+    if (quotedId) focusIn(quotedIsNote ? "note" : mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a new quote only
+  }, [quotedId]);
   const trimmed = text.trim();
-  const canSend = !sender.pending && (note ? !!trimmed : !!trimmed || !!file);
+  const canSend = !sender.pending && !quotesNote && (note ? !!trimmed : !!trimmed || !!file);
   const submit = () => {
     if (!canSend) return;
     const sentMode = mode;
+    const target = thread ? outgoingDeal(thread) : {};
     sender.send(
-      { mode, text: trimmed, file: note ? null : file, mentions: mention.mentionIds(trimmed) },
+      {
+        mode,
+        text: trimmed,
+        file: note ? null : file,
+        mentions: mention.mentionIds(trimmed),
+        ...target,
+      },
       () => {
         clear(sentMode);
         mention.reset();
         if (sentMode === "reply") setFile(null);
+        thread?.sent();
       },
     );
   };
@@ -89,6 +120,7 @@ export function Composer({
           {sender.error}
         </Notice>
       )}
+      <ComposerDealChip blocked={quotesNote ? CHAT_DEAL_LABELS.noteOnly : null} />
       <div
         className={cn(
           "overflow-hidden rounded-(--card-radius) border shadow-(--sh-sm) transition-colors",

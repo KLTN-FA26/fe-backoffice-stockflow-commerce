@@ -22,15 +22,14 @@ import {
   useEstimateShippingBudget,
   useQuoteShippingEstimates,
 } from "@/features/quote/shipping-estimate-queries";
+import { estimateBatchCount } from "@/features/quote/shipping-estimate-rules";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
-import { BudgetBatchTable } from "./BudgetBatchTable";
 import { BudgetRunButton } from "./BudgetRunButton";
-import { BudgetSummary } from "./BudgetSummary";
 import { EstimateSkeleton } from "./EstimateSkeleton";
-import { FeeDifferenceFacts } from "./FeeDifferenceFacts";
+import { ShippingFeeFact } from "./ShippingFeeFact";
 import { InternalBadge } from "./InternalBadge";
 import { SentSnapshotList } from "./SentSnapshotList";
 import { ShippingTotalsSummary } from "./ShippingTotalsSummary";
@@ -40,8 +39,8 @@ import type { Quote, QuoteShippingEstimates } from "@/features/quote/types";
 const C = L.card;
 
 /**
- * "Ngân sách vận chuyển" on the quote detail (HOP-DONG-API shipping-fee-2026-12-01 §3.3 Q4, §5.1): the newest budget of
- * the quote, the fee of the draft against it, and the snapshot taken at each send. Hidden, and nothing fetched, without
+ * "Ngân sách vận chuyển" on the quote detail (HOP-DONG-API shipping-fee-2026-12-01 §3.3 Q4, §5.1): the newest estimate of
+ * the quote (its goods), the fee of the draft, and the snapshot taken at each send — no vehicle budget since 2026-12-05. Hidden, and nothing fetched, without
  * `sales-quote-shipping-estimates:READ` (UI-only; the BE re-checks). Staff only: the customer's quote carries none of it.
  * Another salesperson's customer (14 BR-25) reads the quote screens' sentence, with no retry.
  */
@@ -67,15 +66,7 @@ function EstimateCard({ quote }: { quote: Quote }) {
         {freight && !freight.matchesOffer && draft && (
           <Notice tone="warning">{B.savedStale}</Notice>
         )}
-        {draft && freight && (
-          <FeeDifferenceFacts
-            feeLabel={C.currentFee}
-            fee={freight.fee}
-            budget={freight.budget}
-            difference={freight.difference}
-            differencePercent={freight.differencePercent}
-          />
-        )}
+        {draft && freight && <ShippingFeeFact feeLabel={C.currentFee} fee={freight.fee} />}
         {query.isPending ? (
           <EstimateSkeleton />
         ) : query.isError && isSalesOwnerError(query.error) ? (
@@ -143,11 +134,9 @@ function EstimateBody({ data }: { data: QuoteShippingEstimates }) {
           <p className="text-ink-tertiary text-xs">
             {B.computed(formatDateTime(latest.computedAt), latest.computedByName ?? "—")}
             {" · "}
-            {C.batches(latest.batches.length)}
+            {C.batches(estimateBatchCount(latest.lines))}
           </p>
           <ShippingTotalsSummary totals={latest.totals} />
-          <BudgetSummary figures={latest} />
-          <BudgetBatchTable batches={latest.batches} />
         </section>
       )}
       <SentSnapshotList sent={data.sent} />

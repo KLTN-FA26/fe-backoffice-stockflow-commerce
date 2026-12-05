@@ -112,18 +112,32 @@ export async function getConversation(id: string, signal?: AbortSignal) {
   return chatConversationSchema.parse(data);
 }
 
-/** S4: tin nhắn (gồm ghi chú nội bộ). `before` = trang cũ hơn (mới nhất trước). */
-export async function listMessages(id: string, before?: number, signal?: AbortSignal) {
+/**
+ * S4: tin nhắn (gồm ghi chú nội bộ). `before` = trang cũ hơn (mới nhất trước). `deal` (chat by deal §5): only the
+ * messages of that deal key, or of the `DESIGN` topic; absent = every message ("Tất cả").
+ */
+export async function listMessages(
+  id: string,
+  before?: number,
+  signal?: AbortSignal,
+  deal?: string | null,
+) {
   const params: Record<string, string> = { limit: "50" };
   if (before != null) params.before = String(before);
+  if (deal) params.deal = deal;
   const { data } = await api.get<unknown>(conv(id, "/messages"), { params, signal });
   return chatMessagePageSchema.parse(data);
 }
 
 /** Tin MỚI HƠN `since` (cũ nhất trước, `nextSince` khi còn): lấp khoảng hở giữa trang cũ đã tải và trang mới nhất. */
-export async function listMessagesSince(id: string, since: number, signal?: AbortSignal) {
+export async function listMessagesSince(
+  id: string,
+  since: number,
+  signal?: AbortSignal,
+  deal?: string | null,
+) {
   const { data } = await api.get<unknown>(conv(id, "/messages"), {
-    params: { limit: "50", since: String(since) },
+    params: { limit: "50", since: String(since), ...(deal ? { deal } : {}) },
     signal,
   });
   return chatMessagePageSchema.parse(data);
@@ -143,44 +157,69 @@ export async function openConversation(input: {
 }
 
 const parseMessage = (data: unknown) => chatMessageSchema.parse(data);
+
+/**
+ * Chat by deal (contract §3): what a sent message quotes (`replyToId`) and the deal it joins (`deal`: key, quote / order
+ * id, or `DESIGN`). A quoted message that has a deal wins over `deal` on the BE. Sent only when set, so a send without
+ * them keeps the old body.
+ */
+export interface DealTarget {
+  replyToId?: string | null;
+  deal?: string | null;
+}
+
+const dealFields = (input: DealTarget) => ({
+  ...(input.replyToId ? { replyToId: input.replyToId } : {}),
+  ...(input.deal ? { deal: input.deal } : {}),
+});
 const parseConversation = (data: unknown) => chatConversationSchema.parse(data);
 
 /** S5: trả lời khách. `clientMessageId` chống gửi trùng khi bấm lại. */
-export async function sendText(input: { id: string; text: string; clientMessageId: string }) {
+export async function sendText(
+  input: { id: string; text: string; clientMessageId: string } & DealTarget,
+) {
   const { data } = await api.post<unknown>(conv(input.id, "/messages"), {
     text: input.text,
     clientMessageId: input.clientMessageId,
+    ...dealFields(input),
   });
   return parseMessage(data);
 }
 
 /** S6: ghi chú nội bộ (16 BR-07) — khách không bao giờ thấy. */
-export async function sendNote(input: {
-  id: string;
-  text: string;
-  clientMessageId: string;
-  /** Staff ids from `GET /chat/staff` (BE `InternalNote.mentions`). */
-  mentions?: string[];
-}) {
+export async function sendNote(
+  input: {
+    id: string;
+    text: string;
+    clientMessageId: string;
+    /** Staff ids from `GET /chat/staff` (BE `InternalNote.mentions`). */
+    mentions?: string[];
+  } & DealTarget,
+) {
   const { data } = await api.post<unknown>(conv(input.id, "/notes"), {
     text: input.text,
     mentions: input.mentions ?? [],
     clientMessageId: input.clientMessageId,
+    ...dealFields(input),
   });
   return parseMessage(data);
 }
 
 /** S7: gửi file (JPEG/PNG/WebP/PDF ≤ 20 MB), multipart `file` + `caption?` + `clientMessageId?`. */
-export async function sendAttachment(input: {
-  id: string;
-  file: File;
-  caption?: string;
-  clientMessageId: string;
-}) {
+export async function sendAttachment(
+  input: {
+    id: string;
+    file: File;
+    caption?: string;
+    clientMessageId: string;
+  } & DealTarget,
+) {
   const form = new FormData();
   form.append("file", input.file);
   if (input.caption) form.append("caption", input.caption);
   form.append("clientMessageId", input.clientMessageId);
+  if (input.replyToId) form.append("replyToId", input.replyToId);
+  if (input.deal) form.append("deal", input.deal);
   // Client mặc định `application/json` → axios sẽ đổi FormData thành JSON và mất file; để multipart.
   const { data } = await api.post<unknown>(conv(input.id, "/attachments"), form, {
     headers: { "Content-Type": "multipart/form-data" },

@@ -41,7 +41,7 @@ export const DISTANCE_FEE_LABELS = {
   statuses: {
     ROAD: "Theo đường bộ",
     BAND_BY_HAND: "Mốc chọn tay",
-    NO_ORIGIN: "Kho chưa có điểm",
+    NO_ORIGIN: "Kho chưa có toạ độ",
     NO_DESTINATION: "Địa chỉ chưa ghim",
     UNAVAILABLE: "Chưa có km",
     NOTHING_ESTIMABLE: "Thiếu kích thước thùng",
@@ -56,7 +56,6 @@ export const DISTANCE_FEE_LABELS = {
   bandOption: (code: string, from: string, to: string | null) =>
     to === null ? `${code}: từ ${from} km trở lên` : `${code}: ${from}–${to} km`,
   noHandBand: "Không có mốc chọn tay",
-  internalBudget: "Ngân sách xe (nội bộ)",
 } as const;
 
 /** The SHIPPING_FEE as sent on the quote detail (`QuoteResponse.shippingFeeDetail`, pricing plan §2 Q3). */

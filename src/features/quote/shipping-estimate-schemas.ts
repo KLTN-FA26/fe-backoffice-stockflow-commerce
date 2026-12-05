@@ -1,7 +1,6 @@
 /**
- * Shipping estimate of a quote — the base DTO pieces (HOP-DONG-API-2 §C5): carton totals, a vehicle type's plan, and the
- * snapshot a send recorded before the budget existed (still shown on old quotes). The budget itself and the SE3 response
- * that carries both are in `shipping-budget-schemas.ts`. Jackson `non_null`: a null field is left out, hence
+ * Shipping estimate of a quote — the base DTO pieces (HOP-DONG-API-2 §C5): carton totals and the fields every send
+ * snapshot carries. The estimate itself and the SE3 response are in `shipping-budget-schemas.ts`. Jackson `non_null`: a null field is left out, hence
  * `omittedOrNull`. Enums the BE may grow read tolerantly (an unknown missing reason becomes "UNKNOWN").
  */
 
@@ -40,33 +39,13 @@ export const quoteShippingTotalsSchema = z.object({
 });
 
 /**
- * One vehicle type's plan (`VehicleOption`): vehicles needed, fill of the last one, a reference rental price.
- * `budgetExhausted`: the search ran out of its budget — with no unplaced carton still a complete option. `timedOut`: the
- * type was not planned in time, nothing placed (vehicles 0, every carton unplaced): it carries no figure.
- */
-export const vehicleOptionSchema = z.object({
-  vehicleTypeId: z.string(),
-  code: z.string(),
-  name: z.string(),
-  vehicles: z.number().int(),
-  lastVehicleFillPercent: z.number(),
-  unplacedCartons: z.number().int().default(0),
-  rentalPrice: omittedOrNull(z.number()),
-  currency: omittedOrNull(z.string()),
-  budgetExhausted: z.boolean().default(false),
-  timedOut: z.boolean().default(false),
-});
-
-/**
- * SE3 `QuoteShippingSnapshot` as recorded before the budget (v1): totals and, when a matching run existed, vehicles. A
- * budget snapshot (`method = BUDGET`) adds its fields on top (`quoteShippingSnapshotSchema` in shipping-budget-schemas).
+ * The fields every SE3 `QuoteShippingSnapshot` carries; `quoteShippingSnapshotSchema` (shipping-budget-schemas) adds the
+ * fee and the lines. The vehicles of snapshots sent before the budget are no longer read (owner decision 2026-12-05).
  */
 export const legacyShippingSnapshotShape = {
   revision: z.number().int(),
   plannedDeliveryBatches: z.number().int(),
   totals: omittedOrNull(quoteShippingTotalsSchema),
-  whole: omittedOrNull(z.array(vehicleOptionSchema)),
-  perBatch: omittedOrNull(z.array(vehicleOptionSchema)),
   sentAt: z.string(),
   sentByName: omittedOrNull(z.string()),
 };

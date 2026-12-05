@@ -3,7 +3,10 @@
  * `LayoutController`, `ZoneController`, `ShelfController`, `AreaController`, `BoundaryController`):
  *
  *   GET  /warehouses?page&size&q&status         → PageResponse<Warehouse>   (warehouse-warehouses:READ)
- *   POST /warehouses                            → 201; 409 WAREHOUSE_PREFIX_ALREADY_EXISTS  (…:CREATE)
+ *   POST /warehouses                            → 201; 409 WAREHOUSE_PREFIX_ALREADY_EXISTS; 400
+ *                                                 WAREHOUSE_ADDRESS_POINT_REQUIRED (…:CREATE)
+ *   POST /warehouses/{id}/address               → Warehouse; đặt địa chỉ một lần khi chưa có toạ độ, 409
+ *                                                 WAREHOUSE_ADDRESS_LOCKED / OPTIMISTIC_LOCK (…:UPDATE)
  *   GET  /warehouses/{id}/layout                → WarehouseLayout            (warehouse-locations:READ)
  *   POST /shelves/{id}/levels · /shelves/{id}/bin-generation                (warehouse-locations:CREATE)
  *   PUT  /shelves/{id}/status · /areas/{id}/status                          (warehouse-locations:UPDATE)
@@ -31,6 +34,7 @@ import type {
   BinGeneration,
   PlaceStatusInput,
   Warehouse,
+  WarehouseAddressBody,
   WarehouseCreateBody,
   WarehouseLayout,
 } from "./types";
@@ -68,6 +72,18 @@ export async function listWarehouses(
 
 export async function createWarehouse(body: WarehouseCreateBody): Promise<Warehouse> {
   const { data } = await api.post<unknown>(WAREHOUSES_PATH, body);
+  return warehouseDto.parse(data);
+}
+
+/** Gộp địa chỉ kho 05/12: kho chưa có toạ độ nhận địa chỉ Goong một lần (BE re-check: 409 khi đã có). */
+export async function setWarehouseAddress({
+  warehouseId,
+  body,
+}: {
+  warehouseId: string;
+  body: WarehouseAddressBody;
+}): Promise<Warehouse> {
+  const { data } = await api.post<unknown>(`${WAREHOUSES_PATH}/${id(warehouseId)}/address`, body);
   return warehouseDto.parse(data);
 }
 

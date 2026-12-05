@@ -65,36 +65,3 @@ export function mockShippingLabelsPdf(order: Order, cartons: readonly MockCarton
     cartons.map((carton) => ({ width: PAGE_W, height: PAGE_H, text: pageText(order, carton) })),
   );
 }
-
-/** A4 theo điểm PDF. */
-const A4_W = 595;
-const A4_H = 842;
-
-function sheetPage(order: Order, cartons: readonly MockCarton[]): MockPdfPage {
-  const rows = cartons.map((carton, i) => {
-    const y = A4_H - 100 - i * 22;
-    const code = carton.labelVersion > 0 ? `${carton.labelCode}-V${carton.labelVersion}` : "";
-    return (
-      `BT /F1 12 Tf 40 ${y} Td (${escape(carton.lpn)}) Tj ET\n` +
-      `BT /F1 12 Tf 300 ${y} Td (${escape(code)}) Tj ET`
-    );
-  });
-  const head = `BT /F1 14 Tf 40 ${A4_H - 50} Td (${escape(order.orderNumber)} - LPN | shipping label code) Tj ET`;
-  return { width: A4_W, height: A4_H, text: [head, ...rows].join("\n") };
-}
-
-/**
- * Mock phiếu cả phiên: mỗi dòng một thùng, LPN bên trái, mã nhãn vận chuyển bên phải (BE
- * thật vẽ thêm QR + Code 128 như phiếu lấy hàng).
- */
-export function mockPackingSheetPdf(order: Order, cartons: readonly MockCarton[]): Blob {
-  return buildPdf([sheetPage(order, cartons)]);
-}
-
-/** Mock "bộ mẫu in" (BE `CartonPrintSetPdf`): nhãn 100 × 150 mm từng thùng, rồi bảng "In toàn bộ" — MỘT file. */
-export function mockPrintSetPdf(order: Order, cartons: readonly MockCarton[]): Blob {
-  return buildPdf([
-    ...cartons.map((carton) => ({ width: PAGE_W, height: PAGE_H, text: pageText(order, carton) })),
-    sheetPage(order, cartons),
-  ]);
-}

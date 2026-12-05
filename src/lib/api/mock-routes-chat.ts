@@ -51,6 +51,12 @@ import {
   withdrawOpenRequests,
 } from "./mock-chat-workspace-store";
 import { bodyOf, ok, pageOf, queryOf, text } from "./mock-route-utils";
+import {
+  filterByDeal,
+  isDealError,
+  registerChatDealRoutes,
+  sentDeal,
+} from "./mock-routes-chat-deals";
 import { registerChatProjectMockRoutes } from "./mock-routes-chat-projects";
 import { activeCoverOf } from "./mock-routes-sales-work";
 import { salesOwnerStore } from "./mock-sales-owner-store";
@@ -200,7 +206,9 @@ async function messages(config: AxiosRequestConfig): Promise<MockResponseShape> 
   const size = clampSize(query.get("limit"), 30);
   const since = query.get("since");
   const before = query.get("before");
-  const all = messagesOf(c.id);
+  // chat-deal-api.md §5: only the messages of one deal (or DESIGN); `lastSeq` stays the conversation's newest
+  const all = filterByDeal(c, messagesOf(c.id), query.get("deal"));
+  if (!all) return chatError("CHAT_DEAL_NOT_FOUND");
   const found =
     since !== null
       ? all.filter((m) => m.seq > Math.max(0, Number(since))).sort((a, b) => a.seq - b.seq)
@@ -274,6 +282,8 @@ async function reply(config: AxiosRequestConfig): Promise<MockResponseShape> {
   if (again) return isMessage(again) ? ok(messageView(again, await chatPeople()), 201) : again;
   const refused = answersError(c, req.caller) ?? textError(said);
   if (refused) return refused;
+  const tagged = sentDeal(c, body, true);
+  if (isDealError(tagged)) return tagged;
   const now = Date.now();
   acceptAgentMessage(c, now);
   const posted = postMessage(
@@ -289,6 +299,7 @@ async function reply(config: AxiosRequestConfig): Promise<MockResponseShape> {
       card: null,
       attachments: [],
       mentions: [],
+      ...tagged,
     },
     now,
   );
@@ -316,7 +327,10 @@ async function note(config: AxiosRequestConfig): Promise<MockResponseShape> {
   if (again) return isMessage(again) ? ok(messageView(again, people), 201) : again;
   const refused = textError(said);
   if (refused) return refused;
+  const tagged = sentDeal(c, body, false);
+  if (isDealError(tagged)) return tagged;
   const posted = postMessage(c, {
+    ...tagged,
     kind: "INTERNAL_NOTE",
     visibility: "STAFF",
     senderType: "AGENT",
@@ -353,11 +367,14 @@ async function attachment(config: AxiosRequestConfig): Promise<MockResponseShape
   const clientMessageId = text(form.get("clientMessageId"));
   const again = replay(c, clientMessageId, req.caller, caption || null);
   if (again) return isMessage(again) ? ok(messageView(again, await chatPeople()), 201) : again;
+  const tagged = sentDeal(c, { replyToId: form.get("replyToId"), deal: form.get("deal") }, true);
+  if (isDealError(tagged)) return tagged;
   const now = Date.now();
   acceptAgentMessage(c, now);
   const posted = postMessage(
     c,
     {
+      ...tagged,
       kind: "ATTACHMENT",
       visibility: "CUSTOMER",
       senderType: "AGENT",
@@ -535,4 +552,5 @@ export function registerChatMockRoutes(): void {
   registerChatProjectMockRoutes();
   registerChatWorkspaceRoutes();
   registerChatRequestRoutes();
+  registerChatDealRoutes();
 }

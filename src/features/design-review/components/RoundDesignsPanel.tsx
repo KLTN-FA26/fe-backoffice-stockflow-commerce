@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, Eye } from "lucide-react";
 
 import { ADMIN_ROUTES, DESIGN_ROUND_LABELS, DESIGN_STATUS_TONE_KEY } from "@/constants";
 
@@ -116,22 +116,24 @@ function columns(
     {
       key: "actions",
       header: REVIEW_LIST_COPY.actions,
-      // Thiết kế bị trả lại không còn `design` (BE chỉ trả id + outcome, 12 BR-03) → không có nút.
-      cell: ({ designId, design, outcome }) =>
-        canApprove && outcome == null && design?.status === "PENDING_REVIEW" ? (
+      // Thiết kế bị trả lại không còn `design` (BE chỉ trả id + outcome, 12 BR-03) → không có nút. Bản đã duyệt người
+      // duyệt vẫn tra được (12 BR-03) → "Xem chi tiết" (trang chi tiết tự ở chế độ chỉ xem).
+      cell: ({ designId, design, outcome }) => {
+        const href = `${ADMIN_ROUTES.designs.detail(designId)}?round=${encodeURIComponent(roundId)}`;
+        const pending = canApprove && outcome == null && design?.status === "PENDING_REVIEW";
+        const approved = canApprove && outcome === "APPROVED" && design != null;
+        if (!design || (!pending && !approved)) return DASH;
+        return (
           <RowActionsMenu
             label={`${REVIEW_LIST_COPY.actions} — ${design.name}`}
             actions={[
-              {
-                label: DESIGN_ROUND_LABELS.reviewAndDecide,
-                icon: ClipboardCheck,
-                href: `${ADMIN_ROUTES.designs.detail(designId)}?round=${encodeURIComponent(roundId)}`,
-              },
+              pending
+                ? { label: DESIGN_ROUND_LABELS.reviewAndDecide, icon: ClipboardCheck, href }
+                : { label: DESIGN_ROUND_LABELS.viewApproved, icon: Eye, href },
             ]}
           />
-        ) : (
-          DASH
-        ),
+        );
+      },
     },
   ];
 }

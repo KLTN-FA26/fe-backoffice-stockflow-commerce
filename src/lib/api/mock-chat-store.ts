@@ -15,6 +15,8 @@ import {
   chatSeed,
   chatToday,
 } from "./mock-chat-seed";
+import { messageDealView, replyToView, resetMockDeals } from "./mock-chat-deals";
+import { dealChatSeed } from "./mock-chat-deals-seed";
 import { projectChatSeed } from "./mock-chat-seed-projects";
 import {
   WORKSPACE_CUSTOMER_ACCOUNTS,
@@ -67,12 +69,19 @@ function seedAll(now: number): MockChatSeed {
   const extra = workspaceSeed(now);
   // vòng kiểm 3: project conversation seed
   const projects = projectChatSeed(now);
+  // chat by deal, option A: the "Bao bì Tết 2027" project thread
+  const deals = dealChatSeed(now);
   return {
     ...base,
-    conversations: [...base.conversations, ...extra.conversations, ...projects.conversations],
-    messages: [...base.messages, ...extra.messages, ...projects.messages],
-    contexts: [...base.contexts, ...extra.contexts, ...projects.contexts],
-    markers: [...base.markers, ...extra.markers, ...projects.markers],
+    conversations: [
+      ...base.conversations,
+      ...extra.conversations,
+      ...projects.conversations,
+      ...deals.conversations,
+    ],
+    messages: [...base.messages, ...extra.messages, ...projects.messages, ...deals.messages],
+    contexts: [...base.contexts, ...extra.contexts, ...projects.contexts, ...deals.contexts],
+    markers: [...base.markers, ...extra.markers, ...projects.markers, ...deals.markers],
     customers: [...base.customers, ...extra.customers],
     documents: [...base.documents, ...extra.documents],
     installments: [...base.installments, ...extra.installments],
@@ -86,6 +95,7 @@ let state: MockChatSeed = seedAll(Date.now());
 
 export function resetChatMockState(now = Date.now()): void {
   state = seedAll(now);
+  resetMockDeals(now);
 }
 
 /** Trạng thái thô — cho route mock và test, không cho UI. */
@@ -290,6 +300,14 @@ export function messageView(m: MockChatMessage, people: Map<string, Person>) {
     mentions: m.mentions,
     sentAt: m.sentAt,
     deleted: false,
+    // Chat by deal (chat-deal-api.md §2)
+    replyTo: m.replyToId
+      ? replyToView(
+          state.messages.find((q) => q.id === m.replyToId),
+          (id) => (id ? (people.get(id)?.name ?? null) : null),
+        )
+      : null,
+    deal: messageDealView(m),
   };
 }
 

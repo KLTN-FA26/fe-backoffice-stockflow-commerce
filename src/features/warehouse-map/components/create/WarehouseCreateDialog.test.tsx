@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
+import { PRICING_MESSAGES } from "@/constants/labels-pricing-settings";
 
 import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
@@ -23,44 +24,57 @@ vi.mock("@/features/warehouse-map/mutations", () => ({
   useCreateWarehouse: () => ({ mutate, isPending: false }),
 }));
 
-/** Danh mục hành chính 2 cấp (provinces.open-api.vn v2) — thay API thật trong test. */
-const PROVINCES = [
-  { code: 1, name: "Thành phố Hà Nội", codename: "ha_noi" },
-  { code: 79, name: "Thành phố Hồ Chí Minh", codename: "ho_chi_minh" },
-];
-const WARDS = [{ code: 4, name: "Phường Ba Đình", codename: "phuong_ba_dinh" }];
-vi.mock("@/lib/references/vn-divisions", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/references/vn-divisions")>()),
-  useVnProvinces: () => ({ data: PROVINCES, isPending: false, isError: false }),
-  useVnWards: (code: number | null) => ({
-    data: code === 1 ? WARDS : undefined,
-    isPending: code === null,
-    isError: false,
+const ADDRESS = "Lô CN2, KCN Bắc Thăng Long, Phường Ba Đình, Thành phố Hà Nội";
+
+/** Gợi ý Goong thay API thật: một gợi ý, chọn xong ra toạ độ. */
+vi.mock("@/lib/references/address-suggestions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/references/address-suggestions")>()),
+  useAddressSuggestions: (text: string, typing: boolean) => ({
+    data:
+      typing && text
+        ? [
+            {
+              placeId: "goong-1",
+              description: "Lô CN2, KCN Bắc Thăng Long, Phường Ba Đình, Thành phố Hà Nội",
+            },
+          ]
+        : [],
   }),
+  fetchAddressPlace: () => Promise.resolve({ lat: 21.1, lng: 105.8 }),
 }));
 
-/** Điền đủ form gõ nhiều ký tự qua combobox (cmdk) — chạy chung cả bộ test thì có thể quá 5 giây. */
-const FILL_TIMEOUT = 15_000;
+const L = UI_LABELS.warehouseMap;
+const ADDRESS_FIELD = new RegExp(L.field.address);
 
-async function pick(label: RegExp, search: string, option: string) {
-  await userEvent.click(screen.getByRole("combobox", { name: label }));
-  await userEvent.type(screen.getByRole("combobox", { name: label }), search);
-  await userEvent.click(await screen.findByRole("option", { name: option }));
+/** Điền đủ form gõ nhiều ký tự qua combobox (cmdk) — chạy chung cả bộ test thì có thể quá 5 giây. */
+const FILL_TIMEOUT = 20_000;
+
+async function pickAddress() {
+  await userEvent.type(screen.getByRole("combobox", { name: ADDRESS_FIELD }), "Lô");
+  await userEvent.click(await screen.findByRole("option", { name: ADDRESS }));
+  await waitFor(() => expect(screen.getByText(/Đã xác định vị trí/)).toBeInTheDocument());
 }
 
-async function fillValid() {
+async function fillWarehouse() {
   await userEvent.type(screen.getByLabelText(/^Prefix mã vị trí/), "hn");
   await userEvent.type(screen.getByLabelText(/Tên kho/), "Kho Hà Nội");
-  // Gõ không dấu vẫn tìm được (codename của API)
-  await pick(/Tỉnh \/ thành phố/, "ha noi", "Thành phố Hà Nội");
-  await pick(/Phường \/ xã/, "ba dinh", "Phường Ba Đình");
-  await userEvent.type(screen.getByLabelText(/Số nhà, tên đường/), "Lô CN2, KCN Bắc Thăng Long");
   await userEvent.type(screen.getByLabelText(/Chiều rộng/), "60");
   await userEvent.type(screen.getByLabelText(/Chiều dài/), "40");
 }
 
+/** Bấm "Tạo kho" rồi xác nhận ở hộp "Tạo kho?" (địa chỉ không đổi được sau đó). */
+async function submitAndConfirm() {
+  await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
+  expect(await screen.findByText(L.form.addressConfirmDescription)).toBeVisible();
+  expect(mutate).not.toHaveBeenCalled();
+  const confirm = screen.getAllByRole("button", { name: L.form.submit }).at(-1);
+  if (!confirm) throw new Error("Missing confirm button");
+  await userEvent.click(confirm);
+  await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+}
+
 beforeEach(() => {
-  // jsdom không có ResizeObserver / scrollIntoView mà `cmdk` (ô chọn tỉnh / xã) dùng
+  // jsdom không có ResizeObserver / scrollIntoView mà `cmdk` dùng
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -93,75 +107,97 @@ describe("modal khai báo kho mới", () => {
       if (!(overlay instanceof HTMLElement)) throw new Error("Missing dialog overlay");
       await userEvent.click(overlay);
     }
-    expect(
-      await screen.findByRole("dialog", { name: UI_LABELS.warehouseMap.form.discardTitle }),
-    ).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: L.form.discardTitle })).toBeVisible();
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Quay lại" }));
     expect(screen.getByLabelText(/Tên kho/)).toHaveValue("Kho Hà Nội");
     await userEvent.click(screen.getByRole("button", { name: "Huỷ" }));
-    await userEvent.click(
-      screen.getByRole("button", { name: UI_LABELS.warehouseMap.form.discard }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: L.form.discard }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it(
-    "bấm Tạo kho khi thiếu ô bắt buộc → báo lỗi tại ô, con trỏ về ô thiếu đầu tiên; đủ thì gửi prefix viết hoa",
-    async () => {
-      renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
-      expect(screen.getByRole("dialog", { name: "Khai báo kho mới" })).toBeInTheDocument();
-      const submit = screen.getByRole("button", { name: "Tạo kho" });
-      await userEvent.click(submit);
-      await waitFor(() => expect(document.getElementById("wh-prefix")).toHaveFocus());
-      expect(screen.getAllByText("Bắt buộc nhập.").length).toBeGreaterThan(0);
-      expect(mutate).not.toHaveBeenCalled();
-      await fillValid();
-      // Xem trước mã bin theo prefix đang nhập (BR-10)
-      expect(screen.getByText("HN-A01-1-01")).toBeInTheDocument();
-      await userEvent.click(submit);
-      expect(mutate.mock.calls[0]?.[0]).toMatchObject({
-        prefix: "HN",
-        mapUnit: "M",
-        mapWidth: 60,
-        mapHeight: 40,
-        returnAddress: null,
-        // Ghép một dòng như BE lưu; mã tỉnh / tên rời không gửi BE
-        address: "Lô CN2, KCN Bắc Thăng Long, Phường Ba Đình, Thành phố Hà Nội",
-      });
-      expect(mutate.mock.calls[0]?.[0]).not.toHaveProperty("provinceCode");
-    },
-    FILL_TIMEOUT,
-  );
+  it("chỉ gõ ô địa chỉ → Esc hỏi trước khi bỏ", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+    await userEvent.type(screen.getByRole("combobox", { name: ADDRESS_FIELD }), "x");
+    // Esc đầu đóng gợi ý; Esc tiếp yêu cầu đóng form.
+    await userEvent.keyboard("{Escape}{Escape}");
+    expect(await screen.findByRole("dialog", { name: L.form.discardTitle })).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 
-  it('lưu ý không hiện sẵn — bấm "?" cạnh nhãn mới hiện', async () => {
+  it("một ô địa chỉ Goong, hint ngắn; không còn ô tỉnh / xã / số nhà", () => {
     renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
-    expect(screen.queryByText(/Không đổi được/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ý: Prefix mã vị trí" }));
-    expect(await screen.findByText(/Không đổi được/)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: ADDRESS_FIELD })).toBeInTheDocument();
+    expect(screen.getByText(L.form.addressHint)).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: /Tỉnh \/ thành phố/ })).toBeNull();
+    expect(screen.queryByLabelText(/Số nhà, tên đường/)).toBeNull();
   });
 
   it(
-    "chưa chọn tỉnh thì chưa chọn được phường / xã; đổi tỉnh thì bỏ phường / xã cũ",
+    "bấm Tạo kho khi thiếu ô bắt buộc → báo lỗi tại ô, con trỏ về ô thiếu đầu tiên; đủ thì gửi chữ + toạ độ Goong",
     async () => {
       renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
-      expect(screen.getByRole("combobox", { name: /Phường \/ xã/ })).toBeDisabled();
-      await pick(/Tỉnh \/ thành phố/, "ha noi", "Thành phố Hà Nội");
-      await pick(/Phường \/ xã/, "ba dinh", "Phường Ba Đình");
-      await pick(/Tỉnh \/ thành phố/, "ho chi minh", "Thành phố Hồ Chí Minh");
-      expect(screen.getByRole("combobox", { name: /Phường \/ xã/ })).toHaveValue("");
+      expect(screen.getByRole("dialog", { name: "Khai báo kho mới" })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
+      await waitFor(() => expect(document.getElementById("wh-prefix")).toHaveFocus());
+      expect(screen.getAllByText("Bắt buộc nhập.").length).toBeGreaterThan(0);
+      expect(mutate).not.toHaveBeenCalled();
+      await fillWarehouse();
+      await pickAddress();
+      // Xem trước mã bin theo prefix đang nhập (BR-10)
+      expect(screen.getByText("HN-A01-1-01")).toBeInTheDocument();
+      await submitAndConfirm();
+      expect(mutate.mock.calls[0]?.[0]).toEqual({
+        prefix: "HN",
+        name: "Kho Hà Nội",
+        address: ADDRESS,
+        latitude: 21.1,
+        longitude: 105.8,
+        geoSource: "GOONG",
+        returnAddress: null,
+        mapUnit: "M",
+        mapWidth: 60,
+        mapHeight: 40,
+      });
     },
     FILL_TIMEOUT,
   );
+
+  it(
+    "chưa chọn điểm Goong → lỗi tại ô địa chỉ, con trỏ về đó, chưa tạo kho",
+    async () => {
+      renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
+      await fillWarehouse();
+      await userEvent.type(screen.getByRole("combobox", { name: ADDRESS_FIELD }), "x");
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
+      expect(await screen.findByText(PRICING_MESSAGES.point)).toBeVisible();
+      await waitFor(() =>
+        expect(screen.getByRole("combobox", { name: ADDRESS_FIELD })).toHaveFocus(),
+      );
+      expect(screen.queryByText(L.form.addressConfirmDescription)).toBeNull();
+      expect(mutate).not.toHaveBeenCalled();
+    },
+    FILL_TIMEOUT,
+  );
+
+  it('lưu ý prefix không hiện sẵn — bấm "?" cạnh nhãn mới hiện', async () => {
+    renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
+    expect(screen.queryByText(/A–Z, 0–9/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ý: Prefix mã vị trí" }));
+    expect(await screen.findByText(/A–Z, 0–9/)).toBeInTheDocument();
+  });
 
   it(
     "prefix trùng (409) → lỗi hiện ngay tại ô prefix, modal vẫn mở",
     async () => {
       const onClose = vi.fn();
       renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
-      await fillValid();
-      await userEvent.click(screen.getByRole("button", { name: "Tạo kho" }));
+      await fillWarehouse();
+      await pickAddress();
+      await submitAndConfirm();
       mutate.mock.calls[0]?.[1].onError(
         new ApiError(409, "WAREHOUSE_PREFIX_ALREADY_EXISTS", "This prefix is already in use"),
       );
@@ -172,12 +208,30 @@ describe("modal khai báo kho mới", () => {
   );
 
   it(
-    "tạo xong → đóng modal và mở bản đồ của kho mới",
+    "BE thiếu điểm (400 WAREHOUSE_ADDRESS_POINT_REQUIRED) → câu tiếng Việt, modal vẫn mở",
     async () => {
       const onClose = vi.fn();
       renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
-      await fillValid();
-      await userEvent.click(screen.getByRole("button", { name: "Tạo kho" }));
+      await fillWarehouse();
+      await pickAddress();
+      await submitAndConfirm();
+      mutate.mock.calls[0]?.[1].onError(
+        new ApiError(400, "WAREHOUSE_ADDRESS_POINT_REQUIRED", "Choose the address"),
+      );
+      expect(await screen.findByText("Chọn địa chỉ kho trên bản đồ Goong")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    },
+    FILL_TIMEOUT,
+  );
+
+  it(
+    "tạo xong → đóng modal và mở bản đồ của kho mới (không còn bước đặt điểm sau khi tạo)",
+    async () => {
+      const onClose = vi.fn();
+      renderWithProviders(<WarehouseCreateDialog onClose={onClose} />);
+      await fillWarehouse();
+      await pickAddress();
+      await submitAndConfirm();
       mutate.mock.calls[0]?.[1].onSuccess({ id: "wh-new", prefix: "HN" });
       expect(onClose).toHaveBeenCalled();
       // URL theo prefix kho (duy nhất, không đổi — BR-13), vào thẳng kho mới, không qua bước chọn kho

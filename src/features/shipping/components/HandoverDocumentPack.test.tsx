@@ -124,6 +124,48 @@ describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng t
   });
 });
 
+describe("chuyến đã bàn giao — xem / tải lại bản sao bộ chứng từ", () => {
+  // Thiếu tài xế vẫn phải mở: BE in bản sao, không kiểm tài xế / biển số / nhãn
+  const dispatched = () =>
+    packPrintedLoad({ status: "DISPATCHED", driverName: undefined, waybillNo: undefined });
+
+  it("nút chính 'Xem / tải bộ chứng từ' luôn mở, không lý do khoá, không dải nhắc in; bấm → POST document-pack, mở tab mới", async () => {
+    const user = userEvent.setup();
+    const opened: string[] = [];
+    vi.spyOn(window, "open").mockImplementation((url) => {
+      opened.push(String(url));
+      return window;
+    });
+    const { post } = renderLoad(ACTORS.warehouseStaff, dispatched());
+    const button = await screen.findByRole("button", { name: P.viewPack });
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
+    expect(screen.queryByText(L.load.disabledReason.missingForPack)).not.toBeInTheDocument();
+    expect(screen.queryByText(P.nextStep.printPack.text)).not.toBeInTheDocument();
+    await user.click(button);
+    await waitFor(() => expect(opened).toEqual(["blob:pack"]));
+    expect(post.mock.calls.map(([url]) => url)).toEqual([`${PATH}/document-pack`]);
+  });
+
+  it("'Tải PDF' trong ▾ POST document-pack và lưu file về máy, không mở tab", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    const { post } = renderLoad(ACTORS.warehouseStaff, dispatched());
+    await screen.findByRole("button", { name: P.viewPack });
+    await openMenu(user);
+    await user.click(screen.getByRole("button", { name: P.downloadPackCopy }));
+    await waitFor(() => expect(saved).toEqual([`bo-chung-tu-ban-giao-${FTL_ID}.pdf`]));
+    expect(open).not.toHaveBeenCalled();
+    expect(post.mock.calls.map(([url]) => url)).toEqual([`${PATH}/document-pack`]);
+  });
+});
+
 describe("in bộ chứng từ bàn giao", () => {
   it("đủ thông tin, chưa in: nút chính là In bộ chứng từ; bấm → POST document-pack, lưu PDF với tên theo mã chuyến", async () => {
     const user = userEvent.setup();

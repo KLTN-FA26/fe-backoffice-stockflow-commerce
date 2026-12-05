@@ -365,7 +365,7 @@ export function activateMockAdapter(): void {
       registerWorkQueueMockRoutes();
       // Mẫu in theo SKU (D137): `/production-orders/sample-queue` phải khớp trước `/production-orders/:id` của module đơn
       registerProductionSampleMockRoutes();
-      // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
+      // Giá đặt xe và công tắc ghép đơn (VC-11, VC-13)
       registerFreightMockRoutes();
       registerPricingMockRoutes();
       registerDistancePolicyMockRoutes();
