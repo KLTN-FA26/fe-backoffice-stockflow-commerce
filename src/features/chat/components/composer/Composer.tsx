@@ -67,7 +67,12 @@ export function Composer({
   const hintId = useId();
   const mention = useMentionComposer({ conversationId, enabled: note, text, setText, area });
   const thread = useDealThread();
-  const sender = useComposerSend(conversationId, mention.namesOf, () => thread?.dropTag());
+  const sender = useComposerSend(
+    conversationId,
+    mention.namesOf,
+    () => thread?.dropTag(),
+    () => thread?.dropReply(),
+  );
   useComposerInsert(insertRequest, canReply, {
     setMode,
     setText: (value) => setDraft("reply", value),

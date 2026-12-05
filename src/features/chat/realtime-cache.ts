@@ -32,6 +32,30 @@ export function keepKnownDeal(held: ChatMessage | undefined, incoming: ChatMessa
 }
 
 /**
+ * The deal some cached read of the conversation already holds for message `id` - the newest page, older or gap pages,
+ * a page read through one deal - or null. A push that is not in the cache it lands in (a deal page loaded it, the
+ * "Tất cả" page did not) keeps the deal through this; a message no read has brought yet has none to keep, and the
+ * tag action's 409 refetches it (`MessageDealParts`).
+ */
+export function knownDealIn(cached: readonly unknown[], id: string): ChatMessage["deal"] {
+  for (const data of cached) {
+    for (const items of itemLists(data)) {
+      const deal = items.find((item) => item.id === id)?.deal;
+      if (deal) return deal;
+    }
+  }
+  return null;
+}
+
+function itemLists(data: unknown): ChatMessage[][] {
+  if (typeof data !== "object" || data === null) return [];
+  if ("items" in data && Array.isArray(data.items)) return [data.items as ChatMessage[]];
+  if ("pages" in data && Array.isArray(data.pages))
+    return (data.pages as unknown[]).flatMap((page) => itemLists(page));
+  return [];
+}
+
+/**
  * The newest page (`GET .../messages`, the newest first) with `message` in it: replaced by id when present, else added
  * in `seq` order. No page loaded yet → nothing (the first GET brings it).
  */

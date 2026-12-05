@@ -1,20 +1,25 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "cn";
 import { Reply, Tag } from "lucide-react";
 
 import { CHAT_DEAL_DESIGN_KEY, CHAT_DEAL_LABELS as L } from "@/constants/labels-chat-deal";
 import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
+import { ApiError } from "@/lib/api/error";
 
 import { toast } from "@/components/shared/Toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { useChatFailure, useTagMessageDeal } from "../../mutations";
+import { chatKeys } from "../../queries";
 import { dealName, mayQuote, quotedText } from "../../selectors-deal";
 import { useDealThread } from "./deal-thread";
 
 import type { ChatMessage, ChatReplyTo } from "../../schemas";
+
+const CHAT_MESSAGE_ALREADY_TAGGED = "CHAT_MESSAGE_ALREADY_TAGGED";
 
 const ACTION =
   "text-accent-text focus-visible:ring-border-strong inline-flex items-center gap-1 rounded-(--r-sm) px-1 text-[0.6875rem] leading-4 font-medium opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none hover:underline data-[state=open]:opacity-100";
@@ -73,16 +78,30 @@ export function MessageActions({
   );
 }
 
-/** "Gắn vào deal": pick one of the conversation's deals, or "Thiết kế". */
+/**
+ * "Gắn vào deal": pick one of the conversation's deals, or "Thiết kế". A message already tagged (409
+ * `CHAT_MESSAGE_ALREADY_TAGGED`: a push showed it as the customer sees it, without a deal not sent yet) is not an
+ * error to show: the action goes and the thread is read again, which brings the deal it has.
+ */
 function TagPicker({ message }: { message: ChatMessage }) {
   const thread = useDealThread();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [alreadyTagged, setAlreadyTagged] = useState(false);
   const describe = useChatFailure();
   const mutation = useTagMessageDeal({
     onSuccess: () => toast.success(L.tagged),
-    onError: (error) => toast.error(describe(error)),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === CHAT_MESSAGE_ALREADY_TAGGED) {
+        setAlreadyTagged(true);
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(message.conversationId) });
+        void queryClient.invalidateQueries({ queryKey: chatKeys.deals(message.conversationId) });
+        return;
+      }
+      toast.error(describe(error));
+    },
   });
-  if (!thread) return null;
+  if (!thread || alreadyTagged) return null;
   const choose = (deal: string) => {
     setOpen(false);
     mutation.mutate({ id: message.conversationId, messageId: message.id, deal });

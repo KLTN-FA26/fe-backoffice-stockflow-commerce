@@ -23,14 +23,18 @@ import type { ComposerMode } from "./ComposerTabs";
  * with a new id (the BE refuses an old id for other content, `CHAT_CLIENT_MESSAGE_ID_REUSED`). C-5: a mentioned
  * colleague who cannot read the conversation is named. Chat by deal: a send refused because its deal is no longer valid
  * (`CHAT_DEAL_NOT_FOUND`) must not lose the message — the text stays, `onDealGone` drops the composer's tag, and the
- * next click sends it untagged under a new id (it is another message now).
+ * next click sends it untagged under a new id (it is another message now). Likewise a reply whose quoted message is no
+ * longer there (`CHAT_MESSAGE_NOT_FOUND`, e.g. moved to another conversation): the text stays, `onReplyGone` drops the
+ * quote, and the next click sends it as a plain message — a message is never stuck behind a quote it cannot carry.
  */
 const CHAT_DEAL_ERROR_CODE_GONE = "CHAT_DEAL_NOT_FOUND";
+const CHAT_REPLY_ERROR_CODE_GONE = "CHAT_MESSAGE_NOT_FOUND";
 
 export function useComposerSend(
   conversationId: string,
   namesOf: (ids: readonly string[]) => string[],
   onDealGone?: () => void,
+  onReplyGone?: () => void,
 ) {
   const describeError = useChatFailure();
   const [ids, setIds] = useState<Record<ComposerMode, string>>(() => ({
@@ -70,6 +74,17 @@ export function useComposerSend(
           renew(input.mode);
           setError(CHAT_DEAL_LABELS.dealGone);
           onDealGone?.();
+          return;
+        }
+        if (
+          input.replyToId &&
+          failure instanceof ApiError &&
+          failure.code === CHAT_REPLY_ERROR_CODE_GONE
+        ) {
+          setFailedMode(null);
+          renew(input.mode);
+          setError(CHAT_DEAL_LABELS.replyGone);
+          onReplyGone?.();
           return;
         }
         setFailedMode(input.mode);

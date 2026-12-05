@@ -26,7 +26,9 @@ export const CHAT_DEAL_LABELS = {
   tag: "Gắn vào deal",
   tagged: "Đã gắn vào giao dịch.",
   /** A send refused because its deal is no longer valid: the text stays, the tag is dropped, one click resends it. */
-  dealGone: "Bỏ gắn giao dịch",
+  dealGone: "Đã bỏ gắn",
+  /** A reply whose quoted message is gone (moved): the text stays, the quote is dropped, one click resends it. */
+  replyGone: "Đã bỏ trả lời",
   quotedCard: (kind: string, number: string | null) => (number ? `${kind} ${number}` : kind),
   quotedDeleted: "Tin đã bị xoá",
   quotedFile: "Tệp đính kèm",

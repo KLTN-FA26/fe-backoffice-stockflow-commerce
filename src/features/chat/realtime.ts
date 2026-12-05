@@ -31,6 +31,7 @@ import { updateInboxMessage } from "./inbox-message-cache";
 import { chatKeys } from "./queries";
 import {
   isStale,
+  knownDealIn,
   leavesScope,
   replaceInboxRow,
   replaceMessageInPages,
@@ -157,8 +158,19 @@ export function useConversationRealtime(id: string, enabled: boolean) {
     if (!event.success || (event.data.conversationId && event.data.conversationId !== id)) return;
     const { type, data } = event.data;
     if (type === "message.created" || type === "message.updated") {
-      const message = chatMessageSchema.safeParse(data);
-      if (!message.success) return catchUp();
+      const parsed = chatMessageSchema.safeParse(data);
+      if (!parsed.success) return catchUp();
+      // A customer-visible push carries the customer's view of its deal (null for one not sent yet): keep the deal any
+      // read of this conversation already holds for it
+      const known = parsed.data.deal
+        ? null
+        : knownDealIn(
+            queryClient
+              .getQueriesData({ queryKey: chatKeys.messages(id) })
+              .map(([, cached]) => cached),
+            parsed.data.id,
+          );
+      const message = { data: known ? { ...parsed.data, deal: known } : parsed.data };
       if (type === "message.created")
         updateInboxMessage(queryClient, message.data, message.data.senderId === meId);
       queryClient.setQueryData<ChatMessagePage>(chatKeys.messages(id), (page) =>

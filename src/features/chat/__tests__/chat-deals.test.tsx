@@ -149,6 +149,7 @@ function renderThread(
     over?: Record<string, unknown>;
     postMessage?: (params: unknown, body: unknown) => unknown;
     get?: Record<string, () => unknown>;
+    post?: Record<string, (params: unknown, body: unknown) => unknown>;
   } = {},
 ) {
   const items = [looseText, taggedText, quoteCard];
@@ -168,6 +169,7 @@ function renderThread(
     post: {
       [`${BASE}/messages`]: options.postMessage ?? (() => ({ ...looseText, id: "m-new", seq: 4 })),
       [`${BASE}/messages/m-loose/deal`]: () => ({ ...looseText, deal: deal2 }),
+      ...options.post,
     },
   });
   renderScreen(<ChatThread id={CONVERSATION_ID} />, "SALES_STAFF");
@@ -339,6 +341,77 @@ describe("chat by deal — thread", () => {
     expect(second).not.toHaveProperty("deal");
     expect(second?.clientMessageId).not.toBe(first?.clientMessageId);
     await waitFor(() => expect(screen.getByLabelText("Tin nhắn cho khách")).toHaveValue(""));
+  });
+
+  it("a reply whose quoted message is gone keeps the text, drops the quote, and one click resends it as a plain message", async () => {
+    const api = renderThread({
+      postMessage: (_params, body) => {
+        if ((body as { replyToId?: string }).replyToId)
+          throw apiError(404, "CHAT_MESSAGE_NOT_FOUND");
+        return { ...looseText, id: "m-new", seq: 4 };
+      },
+    });
+    const tagged = (await screen.findByText(taggedText.body)).closest("li");
+    await userEvent.click(
+      within(tagged ?? document.body).getByRole("button", { name: L.replyAria("Lê Thu Hà") }),
+    );
+    await screen.findByRole("button", { name: L.dropReply });
+    await send("Vẫn gửi");
+    expect(await screen.findByText(L.replyGone)).toBeInTheDocument();
+    expect(screen.getByLabelText("Tin nhắn cho khách")).toHaveValue("Vẫn gửi");
+    expect(screen.queryByRole("button", { name: L.dropReply })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(sentBodies(api)).toHaveLength(2));
+    const [first, second] = sentBodies(api) as { clientMessageId: string }[];
+    expect(second).toMatchObject({ text: "Vẫn gửi" });
+    expect(second).not.toHaveProperty("replyToId");
+    expect(second?.clientMessageId).not.toBe(first?.clientMessageId);
+    await waitFor(() => expect(screen.getByLabelText("Tin nhắn cho khách")).toHaveValue(""));
+  });
+
+  it("the conversation is marked read only while 'Tất cả' shows every message, never under a deal filter", async () => {
+    const shown = { unread: 0, lastSeq: 3 };
+    const api = renderThread({
+      get: { [BASE]: () => ({ ...conversation, assignedAgentId: ME, ...shown }) },
+      post: { [`${BASE}/read`]: () => null },
+    });
+    const reads = () => api.post.mock.calls.filter(([url]) => url === `${BASE}/read`);
+    await userEvent.click(within(await filterRow()).getByRole("button", { name: /^QT-0019/ }));
+    await screen.findByRole("button", { name: L.dropAttach });
+    // A message arrives while the filter is on: the conversation now has unread messages it may hide
+    Object.assign(shown, { unread: 2, lastSeq: 5 });
+    await send("Một");
+    await waitFor(() =>
+      expect(api.get.mock.calls.filter(([url]) => url === BASE).length).toBeGreaterThan(1),
+    );
+    expect(reads()).toHaveLength(0);
+    await userEvent.click(within(await filterRow()).getByRole("button", { name: /^Tất cả/ }));
+    await waitFor(() => expect(reads()).toHaveLength(1));
+    expect(reads()[0]?.[1]).toMatchObject({ seq: 5 });
+  });
+
+  it("'Gắn vào deal' on a message already tagged (409) hides the action and reads the thread again, no error", async () => {
+    const api = renderThread({
+      post: {
+        [`${BASE}/messages/m-loose/deal`]: () => {
+          throw apiError(409, "CHAT_MESSAGE_ALREADY_TAGGED");
+        },
+      },
+    });
+    const loose = (await screen.findByText(looseText.body)).closest("li") as HTMLElement;
+    const before = api.get.mock.calls.filter(([url]) => url === `${BASE}/messages`).length;
+    await userEvent.click(within(loose).getByRole("button", { name: L.tag }));
+    const options = await screen.findByRole("list", { name: L.tag });
+    await userEvent.click(within(options).getByRole("button", { name: "QT-0019" }));
+    await waitFor(() =>
+      expect(within(loose).queryByRole("button", { name: L.tag })).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(
+        api.get.mock.calls.filter(([url]) => url === `${BASE}/messages`).length,
+      ).toBeGreaterThan(before),
+    );
+    expect(screen.queryByText("Tin đã được gắn giao dịch khác.")).not.toBeInTheDocument();
   });
 
   it("'Gắn vào deal' on a deal-less message picks a deal and adds only the label", async () => {

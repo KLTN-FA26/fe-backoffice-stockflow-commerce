@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CHAT_PERMISSIONS } from "@/constants";
 import { CHAT_CONTEXT_PANE_LABELS, CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
@@ -12,7 +12,7 @@ import { Notice } from "@/components/shared/Notice";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 
 import { allowedActions, replyBlockedReason } from "../../actions";
-import { chatErrorMessage } from "../../mutations";
+import { chatErrorMessage, useMarkRead } from "../../mutations";
 import { useMessages } from "../../queries";
 import { useEvents } from "../../queries-workspace";
 import { Composer } from "../composer/Composer";
@@ -34,6 +34,10 @@ import type { ChatConversation } from "../../schemas";
 /**
  * Loaded thread with the existing customer context pane. Chat by deal (option A): the filter row under the notices
  * reads the thread through one deal; the thread, the composer and the dossier share the deal state.
+ *
+ * Marks the conversation read as messages arrive (the marker never goes back) - only while "Tất cả" shows every
+ * message: the BE's read marker is one per conversation (`lastSeq`), so advancing it under a deal filter would mark
+ * read the messages the filter hides. Going back to "Tất cả" marks them read then.
  */
 export function ThreadView({
   data,
@@ -50,6 +54,12 @@ export function ThreadView({
   const insertion = useInsertRequest();
   const state = useThreadActions(data);
   const [contextOpen, setContextOpen] = useState(false);
+  const { mutate: markRead } = useMarkRead();
+  const canMarkRead = can(CHAT_PERMISSIONS.update);
+  const showsAll = deals.filter === null;
+  useEffect(() => {
+    if (showsAll && data.unread > 0 && canMarkRead) markRead({ id, seq: data.lastSeq });
+  }, [canMarkRead, data.lastSeq, data.unread, id, markRead, showsAll]);
   const claimBlocked = claimBlockedReason(owner);
   const blocked = actions.note ? replyBlockedReason(data, meId, can) : null;
   const quoteGate = quoteGateOf(data, actions, owner, can(CHAT_PERMISSIONS.update));
