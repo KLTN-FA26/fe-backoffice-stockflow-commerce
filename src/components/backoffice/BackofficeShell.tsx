@@ -6,6 +6,7 @@ import {
   BadgeDollarSign,
   Ban,
   Banknote,
+  BookCheck,
   Boxes,
   Building2,
   CalendarCheck,
@@ -145,6 +146,7 @@ import {
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
 import {
+  BANK_LEDGER_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
@@ -786,6 +788,16 @@ export const NAV_GROUPS: NavGroup[] = [
         href: PAYMENT_ROUTES.receivables,
         icon: Landmark,
         permission: RECEIVABLES_REPORT_PERMISSIONS.viewPage,
+      },
+      {
+        // Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay — `payment-bank-ledger`,
+        // cổng trang VIEW_PAGE (đọc cần thêm READ). Chỉ Kế toán và Quản trị hệ thống.
+        id: "bank-ledger",
+        label: NAV_ITEM_LABELS.bankLedger,
+        href: PAYMENT_ROUTES.bankLedger,
+        icon: BookCheck,
+        permission: BANK_LEDGER_PERMISSIONS.viewPage,
+        allPermissions: [BANK_LEDGER_PERMISSIONS.read],
       },
       // Đơn treo vì tín dụng — Kế toán duyệt / từ chối (docs 15 §4.3 bước 10). Mục riêng, gate bằng quyền
       // credit hold: ACCOUNTANT không có sales-orders:VIEW_PAGE (BE V20261013000400).

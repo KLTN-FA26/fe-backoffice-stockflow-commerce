@@ -614,3 +614,76 @@ describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePa
     expect(screen.queryByRole("button", { name: /Xem JSON gốc/ })).not.toBeInTheDocument();
   });
 });
+
+describe("Sổ dòng tiền: chiều giao dịch (tiền vào / tiền ra / tất cả) trên danh sách và chi tiết", () => {
+  const outgoing = {
+    ...needsReview,
+    direction: "OUT",
+    reviewReason: "NO_REFUND_MATCHED",
+    balanceAfter: 1_273_400_000,
+  };
+
+  it("mở trang = tiền vào (đúng mặc định của BE): không gửi direction, không chip lọc chiều", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([needsReview]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT");
+    await screen.findByText("Số tiền lớn hơn số còn phải thu của đợt");
+    expect(tableCalls(get)[0]?.get("direction")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xoá Chiều" })).toBeNull();
+  });
+
+  it("?direction=OUT gửi OUT + chip 'Chiều'; chọn 'Tất cả' ở header cột gửi ALL; bỏ chip về tiền vào (không gửi tham số)", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([outgoing]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?direction=OUT");
+    await screen.findByText("Chưa có ghi nhận hoàn tiền khớp mã tham chiếu và số tiền");
+    expect(tableCalls(get)[0]?.get("direction")).toBe("OUT");
+    await userEvent.click(screen.getByRole("button", { name: /lọc chiều giao dịch/i }));
+    await userEvent.click(await screen.findByRole("option", { name: /Tất cả/ }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("direction")).toBe("ALL"));
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Chiều" }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("direction")).toBeNull());
+  });
+
+  it("chi tiết tiền ra: hiện chiều + số dư sau giao dịch; không có 'Gán vào đợt' (BE 409), chỉ bỏ qua", async () => {
+    mockApi("ACCOUNTANT", {
+      get: { [DETAIL]: () => outgoing, "/installments": () => bePage([installment]) },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("Số dư sau giao dịch")).toBeInTheDocument();
+    expect(screen.getAllByText("Tiền ra").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Gán vào đợt/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Bỏ qua/ })).toBeInTheDocument();
+    expect(screen.queryByText("Đợt có thể khớp")).toBeNull();
+  });
+
+  it("chi tiết tiền ra đã khớp hoàn tiền: nhãn 'Khớp hoàn tiền' và dòng ghi nhận hoàn tiền", async () => {
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => ({
+          ...outgoing,
+          status: "APPLIED",
+          reviewReason: null,
+          refundRecordId: "rf-1",
+          bankReference: "FT26330123456",
+          automatic: true,
+        }),
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT", "");
+    expect(await screen.findByText("Khớp hoàn tiền")).toBeInTheDocument();
+    expect(screen.getByText("Ghi nhận hoàn tiền")).toBeInTheDocument();
+  });
+
+  it("tiền ra chỉ cho bỏ qua (kể cả có quyền UPDATE); tiền vào vẫn gán + bỏ qua", () => {
+    const update = (code: string) => code === BANK_TRANSACTION_PERMISSIONS.update;
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update, "OUT")).toEqual(["ignore"]);
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update, "IN")).toEqual([
+      "assign",
+      "ignore",
+    ]);
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update)).toEqual(["assign", "ignore"]);
+  });
+});
