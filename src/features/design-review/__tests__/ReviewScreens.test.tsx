@@ -367,4 +367,48 @@ describe("Màn quyết định", () => {
     // Không đạt chỉ cảnh báo — nút Duyệt vẫn bấm được.
     expect(screen.getByRole("button", { name: "Duyệt" })).toBeEnabled();
   });
+
+  it("Xem mở file ở tab mới bằng link xem (inline); Tải về dùng link tải (attachment)", async () => {
+    const printFile = `${detailUrl}/artifacts/0a000000-0000-7000-8000-000000000004`;
+    const api = mockApi("PRODUCTION_COORDINATOR", {
+      get: {
+        ...detailRoutes(),
+        [`${printFile}/view-url`]: () => ({
+          url: "https://files.example/print.pdf?response-content-disposition=inline",
+          expiresAt: "2026-12-05T06:00:00Z",
+        }),
+        [`${printFile}/download-url`]: () => ({
+          url: "https://files.example/print.pdf?response-content-disposition=attachment",
+          expiresAt: "2026-12-05T06:00:00Z",
+        }),
+      },
+    });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    const user = userEvent.setup();
+    const printRow = within(await currentFiles())
+      .getByText("print_ready.pdf")
+      .closest("li") as HTMLElement;
+
+    await user.click(within(printRow).getByRole("button", { name: "Xem" }));
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith(
+        "https://files.example/print.pdf?response-content-disposition=inline",
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
+    // Không còn trình xem nhúng trong trang: nút không bật/tắt
+    expect(within(printRow).queryByRole("button", { name: "Ẩn" })).not.toBeInTheDocument();
+
+    await user.click(within(printRow).getByRole("button", { name: "Tải về" }));
+    await waitFor(() =>
+      expect(open).toHaveBeenLastCalledWith(
+        "https://files.example/print.pdf?response-content-disposition=attachment",
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
+    expect(api.get).toHaveBeenCalledWith(`${printFile}/view-url`, expect.anything());
+  });
 });

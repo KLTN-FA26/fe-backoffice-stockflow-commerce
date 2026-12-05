@@ -85,6 +85,19 @@ export async function getArtifactDownloadUrl(
   return artifactLinkSchema.parse(data);
 }
 
+/**
+ * Link để trình duyệt mở file ngay (BE ký `inline`), cho nút "Xem". Link của `download-url` ký `attachment` nên
+ * trình duyệt luôn tải về, không hiện được PDF.
+ */
+export async function getArtifactViewUrl(
+  id: string,
+  artifactId: string,
+  signal?: AbortSignal,
+): Promise<ArtifactLink> {
+  const { data } = await api.get<unknown>(`${artifact(id, artifactId)}/view-url`, { signal });
+  return artifactLinkSchema.parse(data);
+}
+
 export type DecideDesignInput = { id: string; version: number } & DesignDecisionOutput;
 
 /**
