@@ -8,10 +8,16 @@ import { Card } from "@/components/shared/Card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { POD_FILES, WAYBILL_FILES, openDownloadLink } from "../../attached-files";
+import {
+  POD_FILES,
+  WAYBILL_FILES,
+  isImageContentType,
+  openDownloadLink,
+} from "../../attached-files";
 import { getAttachedFileLink } from "../../attached-files-api";
 import { useAttachedFiles, useAttachedFileUpload } from "../../attached-files-hooks";
 import { AttachedFilesTable } from "./AttachedFilesTable";
+import { AttachedImageViewer } from "./AttachedImageViewer";
 import { UploadBox } from "./UploadBox";
 
 import type { ShippingFileKind } from "@/constants/shipping-files";
@@ -52,6 +58,7 @@ export function AttachedFilesCard({
   const upload = useAttachedFileUpload(target, ownerId);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState(false);
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const busy = upload.state.status === "running";
 
   const download = async (file: AttachedFile) => {
@@ -67,6 +74,7 @@ export function AttachedFilesCard({
   };
 
   const files = list.data ?? [];
+  const images = files.filter((item) => isImageContentType(item.contentType));
 
   return (
     <Card className="space-y-3">
@@ -104,11 +112,22 @@ export function AttachedFilesCard({
         ) : (
           <AttachedFilesTable
             kind={kind}
+            target={target}
+            ownerId={ownerId}
             files={files}
             opening={opening}
             onDownload={(chosen) => void download(chosen)}
+            onPreview={(chosen) => setViewingId(chosen.fileId)}
           />
         )}
+        <AttachedImageViewer
+          target={target}
+          ownerId={ownerId}
+          images={images}
+          currentId={viewingId}
+          onChange={setViewingId}
+          onDownload={(chosen) => void download(chosen)}
+        />
         {openError && (
           <Alert tone="danger">
             <span role="alert">{C.error.openFailed}</span>

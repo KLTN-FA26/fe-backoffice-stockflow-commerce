@@ -14,7 +14,11 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { DirectUploadError } from "@/lib/api/direct-upload";
 
 import { attachedFileProblem, attachedFileUploadError } from "./attached-files";
-import { listAttachedFiles, uploadAttachedFile } from "./attached-files-api";
+import {
+  getAttachedFileLinkInfo,
+  listAttachedFiles,
+  uploadAttachedFile,
+} from "./attached-files-api";
 
 import type { DirectUploadStage } from "@/lib/api/direct-upload";
 import type { AttachedFilesTarget } from "./attached-files";
@@ -25,6 +29,35 @@ export function useAttachedFiles(target: AttachedFilesTarget, ownerId: string) {
     queryFn: ({ signal }) => listAttachedFiles(target, ownerId, signal),
     enabled: !!ownerId,
     ...QUERY_TIMES.detail,
+  });
+}
+
+/** Dư an toàn trước hạn của link: link còn dưới mức này thì hỏi link mới. */
+const LINK_SAFETY_MS = 60_000;
+/** Khi BE không trả hạn dùng: coi link sống ngắn. */
+const LINK_FALLBACK_MS = 2 * 60_000;
+
+/**
+ * Link ngắn hạn để vẽ ảnh xem trước. Cache theo `fileId` trong bộ nhớ tới gần hết hạn (hạn BE trả trừ 60 s); chỉ hỏi khi
+ * `enabled` (dòng đã hiện trên màn). Lỗi không thử lại và không báo — chỗ gọi tự rơi về biểu tượng file.
+ */
+export function useAttachedFileLink(
+  target: AttachedFilesTarget,
+  ownerId: string,
+  fileId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: [...target.queryKey(ownerId), "link", fileId],
+    queryFn: () => getAttachedFileLinkInfo(target, ownerId, fileId),
+    enabled: enabled && !!ownerId,
+    retry: false,
+    staleTime: (query) => {
+      const expiresAt = query.state.data?.expiresAt;
+      const left = expiresAt ? Date.parse(expiresAt) - Date.now() : LINK_FALLBACK_MS;
+      return Math.max(0, Math.min(left, 15 * 60_000) - LINK_SAFETY_MS);
+    },
+    gcTime: 15 * 60_000,
   });
 }
 

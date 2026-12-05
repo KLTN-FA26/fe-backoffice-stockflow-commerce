@@ -57,6 +57,11 @@ export function fileTypeLabel(contentType: string | null | undefined): string {
   return (contentType && SHIPPING_FILE_TYPE_LABELS[contentType]) || L.common.typeOther;
 }
 
+/** File ảnh (xem được ngay trên trang) theo `contentType`; PDF / Word / Excel không phải. */
+export function isImageContentType(contentType: string | null | undefined): boolean {
+  return !!contentType && contentType.toLowerCase().startsWith("image/");
+}
+
 /**
  * Kiểm file TRƯỚC khi xin đường tải (BE kiểm lại theo byte: 415 / 413). Trả câu lỗi tiếng Việt hoặc `null` nếu hợp lệ.
  * `file.type` do trình duyệt đoán theo đuôi file; thiếu → coi là không đúng loại.
