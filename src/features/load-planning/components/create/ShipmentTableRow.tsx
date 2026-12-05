@@ -1,8 +1,6 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { FREIGHT_CONSOLIDATION_LABELS as FC } from "@/constants/labels-freight";
-
 import { formatDateTime, formatFixed, formatNumber } from "@/lib/format";
 
 import { formatM3 } from "@/features/load-planning/lib/dims";
@@ -19,20 +17,24 @@ const L = UI_LABELS.loadPlan.createForm;
 
 /** Cột tuỳ chọn đang hiện (BE gửi tên khách / tỉnh giao / địa chỉ giao — BE cũ thì không có cột trống). */
 export interface ShipmentTableShows {
+  /** Cột kho — chỉ màn lập mới (lô của mọi kho được xem). */
+  warehouse: boolean;
   customer: boolean;
   province: boolean;
   address: boolean;
 }
 
 /**
- * Một lô ứng viên, kèm huy hiệu "Đi cùng …" của hàng giao lại (D58 §2.H). `blocked` (VC-13, tắt ghép đơn): lô khác khách / địa chỉ với lô đã chọn — ô tick khoá và dòng nói vì
- * sao (không chỉ ở `title`, S01-13 / R7).
+ * Một lô ứng viên, kèm huy hiệu "Đi cùng …" của hàng giao lại (D58 §2.H). `blockedReason`: lô không chọn được cùng lô
+ * đã chọn (VC-13 tắt ghép đơn: khác khách / địa chỉ; khác kho) — ô tick khoá và dòng nói vì sao (không chỉ ở `title`,
+ * S01-13 / R7).
  */
 export function ShipmentTableRow({
   candidate,
   allShipments,
   checked,
-  blocked,
+  blockedReason,
+  warehouseLabel,
   shows,
   onToggle,
 }: {
@@ -40,10 +42,13 @@ export function ShipmentTableRow({
   /** Mọi ứng viên (kể cả dòng đang bị ô tìm lọc) — để đổi id lô đi cùng thành mã (D58 §2.H). */
   allShipments: readonly CandidateShipment[];
   checked: boolean;
-  blocked: boolean;
+  blockedReason: string | null;
+  /** Nhãn kho của lô ("mã · tên"); chỉ dùng khi `shows.warehouse`. */
+  warehouseLabel: string | null;
   shows: ShipmentTableShows;
   onToggle: (shipmentId: string) => void;
 }) {
+  const blocked = blockedReason !== null;
   const whyId = `shipment-${candidate.shipmentId}-blocked`;
   return (
     <TableRow data-state={checked ? "selected" : undefined}>
@@ -65,10 +70,15 @@ export function ShipmentTableRow({
         <RidesWithBadge candidate={candidate} allShipments={allShipments} />
         {blocked && (
           <span id={whyId} className="text-ink-tertiary block text-xs">
-            {FC.otherDelivery}
+            {blockedReason}
           </span>
         )}
       </TableCell>
+      {shows.warehouse && (
+        <TableCell className="text-[0.8125rem] whitespace-nowrap">
+          {warehouseLabel ?? "—"}
+        </TableCell>
+      )}
       <TableCell className="text-[0.8125rem]">
         <span className="font-mono">{candidate.orderNumber ?? "—"}</span>
         <Badge variant="outline" className="ml-2">

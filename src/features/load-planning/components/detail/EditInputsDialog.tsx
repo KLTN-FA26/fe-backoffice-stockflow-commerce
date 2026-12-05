@@ -131,7 +131,6 @@ export function EditInputsDialog({
             )}
             <PlanInputsFields
               idPrefix="lp-edit"
-              warehouseId={current.warehouseId}
               candidates={candidates}
               types={types}
               inputs={inputs}

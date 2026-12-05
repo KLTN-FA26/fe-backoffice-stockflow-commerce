@@ -17,24 +17,24 @@ import type { TypeCollapse } from "./VehicleTypePicker";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { CandidateShipment, VehicleTypeOption } from "@/features/load-planning/plan-types";
 import type { PlanInputsState } from "./usePlanInputsState";
+import type { ShipmentWarehouses } from "./warehouse-selection";
 
 const L = UI_LABELS.loadPlan.createForm;
 
 /** Các khối đầu vào kế hoạch dùng ở màn lập mới và hộp thoại đổi đầu vào: lô giao, loại xe, chế độ. */
 export function PlanInputsFields({
   idPrefix,
-  warehouseId,
   candidates,
   types,
   inputs,
   recommendedCodes,
   consolidationAllowed = null,
   vehicleTypeCollapse = { kind: "containers" },
+  warehouses,
 }: {
   idPrefix: string;
-  warehouseId: string;
-  /** Lô ứng viên của kho (cha gọi query để còn lọc lô đã mất khi gửi). */
-  candidates: UseQueryResult<CandidateShipment[]>;
+  /** Lô ứng viên (cha gọi query để còn lọc lô đã mất khi gửi): một kho (đổi đầu vào) hoặc gộp mọi kho được xem (lập mới). */
+  candidates: Pick<UseQueryResult<CandidateShipment[]>, "data" | "isPending" | "isError" | "error">;
   types: UseQueryResult<VehicleTypeOption[]>;
   inputs: PlanInputsState;
   /** Mã loại xe mà ước tính tải của các đơn đã chọn dùng (chỉ màn lập mới có) — hiện "Gợi ý". */
@@ -43,6 +43,8 @@ export function PlanInputsFields({
   consolidationAllowed?: boolean | null;
   /** Loại xe nào gom sau "Xem thêm": màn lập mới gom container; hộp thoại đổi đầu vào chỉ hiện loại đã chọn + vài loại. */
   vehicleTypeCollapse?: TypeCollapse;
+  /** Màn lập mới: kho của từng lô, kho đã khoá theo lô đã chọn (không có bước chọn kho trước). */
+  warehouses?: ShipmentWarehouses;
 }) {
   const { shipments, packages, weightKg, volumeMm3 } = totalsOf(
     candidates.data ?? [],
@@ -67,9 +69,8 @@ export function PlanInputsFields({
           {L.shipmentsTitle} <span className="text-danger">*</span>
         </h3>
         <ShipmentPicker
-          warehouseId={warehouseId}
           candidates={candidates.data}
-          loading={!!warehouseId && candidates.isPending}
+          loading={candidates.isPending}
           failed={
             candidates.isError
               ? (knownLoadPlanReadError(candidates.error) ?? L.candidatesFailed)
@@ -79,6 +80,7 @@ export function PlanInputsFields({
           onToggle={inputs.toggleShipment}
           onSetAll={inputs.setShipments}
           consolidationAllowed={consolidationAllowed}
+          warehouses={warehouses}
         />
       </section>
       <section aria-labelledby={`${idPrefix}-types`} className="space-y-2">

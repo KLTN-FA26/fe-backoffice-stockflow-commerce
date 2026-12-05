@@ -11,7 +11,6 @@ import {
 } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
-import { useAppStore } from "@/lib/store/use-app-store";
 
 import { apiEstimate } from "../../__fixtures__/estimate";
 import { LAYOUT_PICKUP_KIT } from "../../__fixtures__/layouts";
@@ -26,7 +25,8 @@ import {
 } from "../../__fixtures__/plans";
 import {
   LOAD_PLAN_ACTORS as ACTORS,
-  mockLoadPlanApi,
+  bePage,
+  mockLoadPlanApi as mockAnyWarehouses,
   renderLoadPlanScreen,
 } from "../../__fixtures__/render-plan";
 import { clearCreatePlanRequestId } from "../../request-ids";
@@ -41,6 +41,16 @@ const L = UI_LABELS.loadPlan.createForm;
 const PATH = "/fulfillment/load-plans";
 const VEHICLE_TYPES = "/fulfillment/vehicle-types";
 const CANDIDATES = "/fulfillment/load-plan-candidates";
+
+const HN = { id: WAREHOUSE_ID, prefix: "HN", name: "Kho Hà Nội", status: "ACTIVE" };
+const DNI = { id: "WH-DNI-01", prefix: "DNI", name: "Kho Đồng Nai", status: "ACTIVE" };
+
+/** Mặc định chỉ một kho (HN) — các test của màn không bàn chuyện nhiều kho; test nhiều kho truyền danh mục riêng. */
+const mockLoadPlanApi: typeof mockAnyWarehouses = (actor, routes = {}) =>
+  mockAnyWarehouses(actor, {
+    ...routes,
+    get: { "/warehouses": () => bePage([HN]), ...routes.get },
+  });
 
 const vehicleType = {
   vehicleTypeId: VEHICLE_TYPE_ID,
@@ -58,13 +68,11 @@ const vehicleType = {
 beforeEach(() => {
   clearCreatePlanRequestId();
   window.sessionStorage.clear();
-  useAppStore.setState({ warehouseId: WAREHOUSE_ID });
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   push.mockClear();
-  useAppStore.setState({ warehouseId: null });
 });
 
 const OTHER_SHIPMENT = candidateFixture({
@@ -497,7 +505,7 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("R6: a warehouse with exactly one shipment to plan has it chosen already", async () => {
+  it("R6: exactly one shipment to plan (in any warehouse) has it chosen already", async () => {
     renderCreate(ACTORS.dispatcher, undefined, undefined, [candidateFixture()]);
     const box = await screen.findByRole("checkbox", {
       name: `${L.shipmentCode} ${candidateFixture().code}`,
@@ -759,7 +767,6 @@ describe("LoadPlanCreate — điền sẵn từ URL (WF-04 #8)", () => {
     });
 
   it("?warehouse=&shipment= → kho đó và lô đó được chọn sẵn", async () => {
-    useAppStore.setState({ warehouseId: null });
     const { get } = mockApi();
     renderLoadPlanScreen(
       <LoadPlanCreate />,
@@ -784,5 +791,191 @@ describe("LoadPlanCreate — điền sẵn từ URL (WF-04 #8)", () => {
     );
     const boxes = await screen.findAllByRole("checkbox", { name: new RegExp(L.shipmentCode) });
     expect(boxes.some((box) => (box as HTMLInputElement).checked)).toBe(false);
+  });
+});
+
+describe("LoadPlanCreate — không có bước chọn kho trước (owner 05/12)", () => {
+  const HN_1 = candidateFixture();
+  const HN_2 = candidateFixture({
+    shipmentId: "22222222-0000-4000-8000-000000000003",
+    code: "SO-20261004-000003-S1",
+    orderId: "order-3",
+    orderNumber: "SO-20261004-000003",
+    readyAt: "2026-10-22T03:30:00Z",
+  });
+  // Lô của Đồng Nai sẵn sàng sớm nhất nên đứng đầu danh sách
+  const DNI_1 = OTHER_SHIPMENT;
+  const byWarehouse: Record<string, unknown[]> = { [HN.id]: [HN_1, HN_2], [DNI.id]: [DNI_1] };
+  const box = (code: string) =>
+    screen.findByRole("checkbox", { name: `${L.shipmentCode} ${code}` });
+
+  function renderAll(
+    actor: TestActor = ACTORS.dispatcher,
+    warehouses: unknown[] = [HN, DNI],
+    candidatesOf: (warehouseId: string) => unknown[] = (id) => byWarehouse[id] ?? [],
+    search = "",
+  ) {
+    const spies = mockAnyWarehouses(actor, {
+      get: {
+        "/warehouses": () => bePage(warehouses),
+        [CANDIDATES]: (params) => candidatesOf((params as { warehouseId: string }).warehouseId),
+        [VEHICLE_TYPES]: () => page([vehicleType]),
+      },
+      post: {
+        [PATH]: () => planFixture({ status: "DRAFT", version: 0, vehicles: [] }),
+        [`${PATH}/${PLAN_ID}/calculation`]: () => planFixture({ version: 5 }),
+      },
+    });
+    renderLoadPlanScreen(<LoadPlanCreate />, search);
+    return spies;
+  }
+
+  it("lists the shipments of every warehouse with a Kho column and no warehouse picker", async () => {
+    const { get } = renderAll();
+    await box(DNI_1.code);
+    expect(screen.getByRole("columnheader", { name: L.warehouseColumn })).toBeInTheDocument();
+    const row = (code: string) => screen.getByText(code).closest("tr") as HTMLElement;
+    expect(row(DNI_1.code)).toHaveTextContent("DNI · Kho Đồng Nai");
+    expect(row(HN_1.code)).toHaveTextContent("HN · Kho Hà Nội");
+    expect(screen.queryByRole("combobox", { name: new RegExp(L.warehouse) })).toBeNull();
+    // Nothing is chosen yet and two warehouses have shipments → no export warehouse is named
+    expect(screen.queryByText(/Kho xuất/)).not.toBeInTheDocument();
+    const asked = get.mock.calls
+      .filter(([url]) => url === CANDIDATES)
+      .map(([, config]) => (config?.params as { warehouseId: string }).warehouseId);
+    expect(asked.sort()).toEqual([DNI.id, HN.id]);
+    for (const code of [DNI_1.code, HN_1.code, HN_2.code]) expect(await box(code)).toBeEnabled();
+  });
+
+  it("choosing the first shipment locks the export warehouse to its warehouse; other warehouses' shipments say why they are blocked", async () => {
+    const user = userEvent.setup();
+    renderAll();
+    await user.click(await box(DNI_1.code));
+    expect(
+      await screen.findByText(L.exportWarehouseLocked("DNI · Kho Đồng Nai")),
+    ).toBeInTheDocument();
+    for (const other of [HN_1, HN_2]) {
+      const blocked = await box(other.code);
+      expect(blocked).toBeDisabled();
+      expect(blocked).toHaveAccessibleDescription(L.otherWarehouse);
+    }
+    expect(await box(DNI_1.code)).toBeEnabled();
+  });
+
+  it("unselecting every shipment unlocks the warehouse again", async () => {
+    const user = userEvent.setup();
+    renderAll();
+    await user.click(await box(HN_1.code));
+    expect(await screen.findByText(L.exportWarehouseLocked("HN · Kho Hà Nội"))).toBeInTheDocument();
+    expect(await box(DNI_1.code)).toBeDisabled();
+    // Still locked while one shipment of the warehouse is ticked
+    await user.click(await box(HN_2.code));
+    await user.click(await box(HN_1.code));
+    expect(await box(DNI_1.code)).toBeDisabled();
+    await user.click(await box(HN_2.code));
+    expect(await box(DNI_1.code)).toBeEnabled();
+    expect(screen.queryByText(/Kho xuất/)).not.toBeInTheDocument();
+  });
+
+  it("creates the plan for the warehouse of the chosen shipments (no warehouse step)", async () => {
+    const user = userEvent.setup();
+    const { post } = renderAll();
+    await user.click(await box(DNI_1.code));
+    await user.click(await screen.findByRole("checkbox", { name: /Pickup truck/ }));
+    await user.click(screen.getByRole("button", { name: L.submit }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith(PATH, expect.anything()));
+    expect(post.mock.calls[0][1]).toMatchObject({
+      warehouseId: DNI.id,
+      shipmentIds: [DNI_1.shipmentId],
+    });
+  });
+
+  it("with nothing chosen the button only asks for shipments and vehicle types — never a warehouse", async () => {
+    renderAll();
+    await box(DNI_1.code);
+    expect(
+      screen.getByText(`${L.missingPrefix}: ${L.missingShipments}, ${L.missingVehicleTypes}`),
+    ).toBeInTheDocument();
+  });
+
+  it("only one warehouse has shipments → it is the export warehouse without choosing anything", async () => {
+    renderAll(ACTORS.dispatcher, [HN, DNI], (id) => (id === HN.id ? [HN_1, HN_2] : []));
+    expect(await screen.findByText(L.exportWarehouseOnly("HN · Kho Hà Nội"))).toBeInTheDocument();
+    expect(await box(HN_1.code)).toBeEnabled();
+    expect(await box(HN_2.code)).toBeEnabled();
+    expect(screen.queryByText(L.exportWarehouseLocked("HN · Kho Hà Nội"))).not.toBeInTheDocument();
+  });
+
+  it("'Chọn tất cả' takes the shipments of ONE warehouse — the locked one, else that of the earliest shipment", async () => {
+    const user = userEvent.setup();
+    renderAll();
+    await box(HN_1.code);
+    await user.click(screen.getByRole("button", { name: L.selectAll }));
+    // Earliest shipment is Đồng Nai's → only it
+    expect(await box(DNI_1.code)).toBeChecked();
+    expect(await box(HN_1.code)).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: L.clearAll }));
+    await user.click(await box(HN_1.code));
+    await user.click(screen.getByRole("button", { name: L.selectAll }));
+    expect(await box(HN_2.code)).toBeChecked();
+    expect(await box(DNI_1.code)).not.toBeChecked();
+  });
+
+  it("?warehouse=&shipment= link: the shipment is chosen and the warehouse locked to it", async () => {
+    renderAll(
+      ACTORS.dispatcher,
+      [HN, DNI],
+      (id) => byWarehouse[id] ?? [],
+      `?warehouse=${DNI.id}&shipment=${DNI_1.shipmentId}`,
+    );
+    expect(await box(DNI_1.code)).toBeChecked();
+    expect(
+      await screen.findByText(L.exportWarehouseLocked("DNI · Kho Đồng Nai")),
+    ).toBeInTheDocument();
+    expect(await box(HN_1.code)).toBeDisabled();
+  });
+
+  it("a link warehouse missing from the directory (no warehouse read permission) is still searched", async () => {
+    const { get } = renderAll(
+      { permissions: ACTORS.dispatcher.permissions.filter((p) => !p.startsWith("warehouse-")) },
+      [HN, DNI],
+      (id) => byWarehouse[id] ?? [],
+      `?warehouse=${DNI.id}&shipment=${DNI_1.shipmentId}`,
+    );
+    expect(await box(DNI_1.code)).toBeChecked();
+    expect(get.mock.calls.some(([url]) => url === "/warehouses")).toBe(false);
+    // Name unknown without the directory → the code of the warehouse is not known either; the row still reads
+    expect(screen.queryByText(HN_1.code)).not.toBeInTheDocument();
+  });
+
+  it("a warehouse that fails (outside the scope) is skipped silently while the others list", async () => {
+    renderAll(ACTORS.dispatcher, [HN, DNI], (id) => {
+      if (id === DNI.id) throw new ApiError(403, "OUT_OF_DATA_SCOPE", "Not authorised");
+      return byWarehouse[id] ?? [];
+    });
+    expect(await box(HN_1.code)).toBeEnabled();
+    expect(screen.queryByText(LOAD_PLAN_ERROR_MESSAGES.OUT_OF_DATA_SCOPE)).not.toBeInTheDocument();
+    expect(screen.queryByText(L.candidatesFailed)).not.toBeInTheDocument();
+    // The only warehouse with shipments is HN
+    expect(screen.getByText(L.exportWarehouseOnly("HN · Kho Hà Nội"))).toBeInTheDocument();
+  });
+
+  it("a warehouse-bound role searches only its assigned warehouses", async () => {
+    const { get } = renderAll(
+      {
+        ...ACTORS.dispatcher,
+        dataScope: "WAREHOUSE",
+        warehouses: [{ id: DNI.id, prefix: DNI.prefix }],
+      },
+      [HN, DNI],
+    );
+    expect(await box(DNI_1.code)).toBeEnabled();
+    expect(screen.queryByText(HN_1.code)).not.toBeInTheDocument();
+    const asked = get.mock.calls
+      .filter(([url]) => url === CANDIDATES)
+      .map(([, config]) => (config?.params as { warehouseId: string }).warehouseId);
+    expect(asked).toEqual([DNI.id]);
+    // Its only shipment is chosen already (R6), which locks the warehouse
+    expect(screen.getByText(L.exportWarehouseLocked("DNI · Kho Đồng Nai"))).toBeInTheDocument();
   });
 });

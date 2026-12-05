@@ -1,7 +1,7 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
+import { useWarehouseDirectory, warehouseOptionLabel } from "@/lib/references/warehouse-options";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { SelectItem, SelectTrigger, SelectValue } from "@/components/shared/combobox-select";
@@ -51,7 +51,7 @@ export function WarehouseSelect({
         )}
         {active.map((warehouse) => (
           <SelectItem key={warehouse.warehouseId} value={warehouse.warehouseId}>
-            {warehouse.code ? `${warehouse.code} · ${warehouse.name}` : warehouse.name}
+            {warehouseOptionLabel(warehouse)}
           </SelectItem>
         ))}
       </TitledSelectContent>
