@@ -42,7 +42,7 @@ const W = UI_LABELS.warehouseMap.workspace;
 export interface WorkspacePage {
   /** Đoạn sau `/admin/warehouse-map/{prefix}` (`WORKSPACE_PATHS`); `""` là bản đồ. */
   path: string;
-  group: "operations" | "map";
+  group: "operations" | "stockControl" | "map";
   label: string;
   icon: LucideIcon;
   permission: PermissionCode;
@@ -98,7 +98,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   },
   {
     path: WORKSPACE_PATHS.putBacks,
-    group: "operations",
+    group: "stockControl",
     label: PUT_BACK_LABELS.title,
     icon: Undo2,
     // BE `GET /fulfillment/put-backs` — fulfillment-picking:READ (resource không có VIEW_PAGE)
@@ -107,7 +107,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   },
   {
     path: WORKSPACE_PATHS.moves,
-    group: "operations",
+    group: "stockControl",
     label: W.pages.moves,
     icon: Move,
     // BE StockOperationsController: POST /inventory/movements là inventory-stock-items:UPDATE (docs 11)
@@ -116,7 +116,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   },
   {
     path: WORKSPACE_PATHS.cycleCounts,
-    group: "operations",
+    group: "stockControl",
     label: CYCLE_COUNT_LABELS.title,
     icon: ClipboardCheck,
     // BE CycleCountController: resource inventory-cycle-counts (NV kho đếm, quản lý kho duyệt / đếm lại)
@@ -126,7 +126,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   {
     // Tồn kho theo SKU của kho — cùng màn Tổng quan tồn kho, số chỉ của kho này (docs 20 §4.1)
     path: WORKSPACE_PATHS.stock,
-    group: "operations",
+    group: "stockControl",
     label: W.pages.stock,
     icon: Boxes,
     // BE InventoryItemController (inventory-inventory-items); số tồn: inventory-stock-items là DataScope.WAREHOUSE
@@ -136,7 +136,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   {
     // Thùng hàng (LPN) của kho — cùng màn tra cứu thùng, chỉ thùng của kho này (docs 20 §4.1)
     path: WORKSPACE_PATHS.cartons,
-    group: "operations",
+    group: "stockControl",
     label: W.pages.cartons,
     icon: ScanBarcode,
     // BE StockPackageController (inventory-stock-packages), lọc theo kho của người xem (WarehouseScope)

@@ -7,6 +7,7 @@ import { UI_LABELS } from "@/constants";
 import { Button } from "@/components/ui/button";
 
 import { CheckField, ChoiceField, Section, TextField } from "./fields";
+import { PickFacesPicker } from "./PickFacesPicker";
 import { PlacementFields } from "./PlacementFields";
 import { ShelfBuildFields } from "./ShelfBuildFields";
 
@@ -16,13 +17,11 @@ import type { PlaceLocks } from "@/features/warehouse-map/lifecycle";
 
 const E = UI_LABELS.warehouseMap.editor;
 const P = UI_LABELS.warehouseMap.panel;
-const I = UI_LABELS.warehouseMap.edit.inspector;
-const FACES = ["north", "east", "south", "west"] as const;
 /** Radix Select không nhận giá trị rỗng — giá trị đại diện "không thuộc zone". */
 const NO_ZONE = "none";
 
 /**
- * Thông số kệ: mã (chỉ khi chưa lưu, BR-13), tên, zone, vị trí, mặt lấy hàng, tầng & bin.
+ * Thông số kệ: mã (chỉ khi chưa lưu, BR-13), tên, zone, vị trí, mặt lấy hàng (sơ đồ), tầng & bin.
  */
 export function ShelfFields({
   shelf,
@@ -43,28 +42,35 @@ export function ShelfFields({
     { value: NO_ZONE, label: P.noZone },
     ...zones.map((zone) => ({ value: zone.key, label: zone.name })),
   ];
+  const saved = shelf.id !== null;
+  const name = (
+    <TextField
+      id="shelf-name"
+      label={E.name}
+      value={shelf.name}
+      onChange={(name) => onPatch({ name })}
+      disabled={locks.identity}
+      error={issues.name}
+    />
+  );
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
-        <TextField
-          id="shelf-code"
-          label={E.code}
-          code
-          value={shelf.code}
-          onChange={(code) => onPatch({ code })}
-          disabled={shelf.id !== null}
-          hint={shelf.id !== null ? I.codeLocked : undefined}
-          error={issues.code}
-        />
-        <TextField
-          id="shelf-name"
-          label={E.name}
-          value={shelf.name}
-          onChange={(name) => onPatch({ name })}
-          disabled={locks.identity}
-          error={issues.name}
-        />
-      </div>
+      {/* Kệ đã lưu: mã nằm ở tiêu đề dialog và không đổi được (BR-13) — không vẽ ô mã bị khoá trông như ô trống */}
+      {saved ? (
+        name
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
+          <TextField
+            id="shelf-code"
+            label={E.code}
+            code
+            value={shelf.code}
+            onChange={(code) => onPatch({ code })}
+            error={issues.code}
+          />
+          {name}
+        </div>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
         <ChoiceField
           id="shelf-zone"
@@ -77,13 +83,12 @@ export function ShelfFields({
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          aria-label={E.zoneTitle}
           onClick={onAddZone}
           disabled={locks.identity}
-          className="size-9"
+          className="h-9 rounded-(--field-radius)"
         >
-          <Plus className="text-dot-info size-3.5" />
+          <Plus className="text-dot-info size-3.5" aria-hidden />
+          {E.zoneNew}
         </Button>
       </div>
       <PlacementFields
@@ -94,27 +99,26 @@ export function ShelfFields({
         onChange={(footprint) => onPatch({ footprint })}
       />
       <Section title={E.pickFaces} error={issues.pickFaces}>
-        <div className="grid grid-cols-4 gap-2">
-          {FACES.map((face) => (
-            <CheckField
-              key={face}
-              id={`shelf-face-${face}`}
-              label={UI_LABELS.warehouseMap.faces[face]}
-              checked={shelf.pickFaces[face]}
-              onChange={(checked) =>
-                onPatch({ pickFaces: { ...shelf.pickFaces, [face]: checked } })
-              }
-              disabled={locks.geometry}
-            />
-          ))}
+        <div className="flex items-start gap-6">
+          <PickFacesPicker
+            faces={shelf.pickFaces}
+            disabled={locks.geometry}
+            onChange={(pickFaces) => onPatch({ pickFaces })}
+          />
+          <div className="flex min-w-0 flex-col gap-3 pt-1">
+            <p className="text-ink-secondary text-xs">{E.pickFacesHint}</p>
+            <div className="space-y-1">
+              <CheckField
+                id="shelf-obstacle"
+                label={E.obstacle}
+                checked={shelf.obstacle}
+                onChange={(obstacle) => onPatch({ obstacle })}
+                disabled={locks.geometry}
+              />
+              <p className="text-ink-tertiary pl-6 text-xs">{E.obstacleHint}</p>
+            </div>
+          </div>
         </div>
-        <CheckField
-          id="shelf-obstacle"
-          label={E.obstacle}
-          checked={shelf.obstacle}
-          onChange={(obstacle) => onPatch({ obstacle })}
-          disabled={locks.geometry}
-        />
       </Section>
       {shelf.build && (
         <ShelfBuildFields

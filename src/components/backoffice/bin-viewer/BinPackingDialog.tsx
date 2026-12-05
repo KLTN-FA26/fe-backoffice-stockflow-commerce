@@ -1,9 +1,8 @@
 "use client";
 
-import { BIN_PACKING_LABELS as L } from "@/constants";
+import { BIN_PACKING_LABELS as L, BIN_PACKING_LIMITS } from "@/constants";
 import { apiErrorMessage } from "@/lib/api/error-message";
 
-import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { LayeredDialogContent } from "@/components/shared/LayeredDialogContent";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
@@ -28,6 +27,13 @@ export interface BinPackingQueryState {
   refetch: () => unknown;
 }
 
+const FULL_SCREEN = {
+  width: "calc(100vw - 2rem)",
+  maxWidth: "calc(100vw - 2rem)",
+  height: "calc(100dvh - 2rem)",
+  gridTemplateRows: "auto minmax(0, 1fr) auto",
+} as const;
+
 /**
  * Hộp thoại "Xếp thử ô kệ": cùng một hình ở gợi ý cất hàng và trang chi tiết vị trí (owner 2026-12-04). Feature tự gọi
  * endpoint của mình (`useSuggestionPacking` / `useBinPacking`) rồi đưa kết quả vào đây.
@@ -43,7 +49,11 @@ export function BinPackingDialog({
 }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <LayeredDialogContent className="border-border-default bg-bg-surface gap-0 rounded-[var(--r-xl)] border p-0 shadow-[var(--sh-lg)] ring-0 sm:max-w-3xl">
+      <LayeredDialogContent
+        className="border-border-default bg-bg-surface gap-0 rounded-[var(--r-xl)] border p-0 shadow-[var(--sh-lg)] ring-0"
+        // Gần full màn — đặt bằng style vì `cn` không gộp class (grid / sm:max-w-sm mặc định sẽ đè)
+        style={FULL_SCREEN}
+      >
         <DialogHeader className="border-border-default border-b px-[18px] py-4">
           <DialogTitle className="text-ink-primary font-[family-name:var(--font-display)] text-[1.05rem] leading-tight font-semibold">
             {L.title(locationCode)}
@@ -52,7 +62,7 @@ export function BinPackingDialog({
             {L.description}
           </DialogDescription>
         </DialogHeader>
-        <DialogScrollArea>
+        <div className="min-h-0 overflow-y-auto">
           <div className="px-[18px] py-4">
             {query.isError ? (
               <div role="alert" className="space-y-2 text-[0.8125rem]">
@@ -70,13 +80,13 @@ export function BinPackingDialog({
             ) : query.isPending || !query.data ? (
               <div role="status" aria-label={L.loading} className="space-y-3">
                 <Skeleton className="h-10 w-2/3" />
-                <Skeleton className="h-[380px] w-full" />
+                <Skeleton className="w-full" style={{ height: BIN_PACKING_LIMITS.viewerHeight }} />
               </div>
             ) : (
               <BinPackingBody packing={query.data} />
             )}
           </div>
-        </DialogScrollArea>
+        </div>
         <DialogFooter className="border-border-default bg-bg-subtle mx-0 mb-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {L.close}

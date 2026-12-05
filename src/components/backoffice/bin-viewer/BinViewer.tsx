@@ -19,7 +19,7 @@ export const BinViewer = dynamic(
         role="status"
         aria-label={BIN_PACKING_LABELS.loading}
         className="w-full"
-        style={{ height: BIN_PACKING_LIMITS.viewerHeightPx }}
+        style={{ height: BIN_PACKING_LIMITS.viewerHeight }}
       />
     ),
   },

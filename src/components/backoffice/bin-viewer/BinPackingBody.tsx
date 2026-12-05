@@ -29,7 +29,8 @@ const SWATCH: Record<BinPackingPlaced["kind"], string> = {
 export function viewerCartons(packing: BinPacking): BinViewerCarton[] {
   return packing.placed.map((p, index) => ({
     id: `${p.lpn}-${index}`,
-    label: p.lpn,
+    // Thùng sắp cất ghi LPN (người cất đang cầm đúng thùng đó); thùng khác ghi SKU, BE không trả SKU → tên loại thùng
+    label: p.kind === "INCOMING" ? p.lpn : (p.sku ?? L.kind[p.kind]),
     xMm: p.xMm,
     yMm: p.yMm,
     zMm: p.zMm,
@@ -125,7 +126,9 @@ export function BinPackingBody({ packing }: { packing: BinPacking }) {
                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[0.8125rem]"
               >
                 <span className="min-w-0">
-                  <span className={`text-ink-primary ${MONO}`}>{left.lpn}</span>
+                  <span className={`text-ink-primary ${MONO}`}>
+                    {left.kind === "INCOMING" ? left.lpn : (left.sku ?? left.lpn)}
+                  </span>
                   <span className="text-ink-tertiary ml-2 text-xs">{L.kind[left.kind]}</span>
                 </span>
                 <ToneDot

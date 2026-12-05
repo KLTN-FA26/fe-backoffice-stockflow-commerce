@@ -15,7 +15,7 @@ import type { WarehouseFloor } from "../types";
 
 const ProgressRing = dynamic(() => import("./charts/ProgressRing"), {
   ssr: false,
-  loading: () => <div className="size-[132px]" />,
+  loading: () => <div className="size-24" />,
 });
 
 interface HeroContent {
@@ -93,37 +93,37 @@ export function NextUpHero({ floor }: { floor: WarehouseFloor }) {
   return (
     <section
       aria-label={L.next.title}
-      className="bg-bg-surface border-border-default flex h-full flex-col gap-5 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)] lg:flex-row lg:items-center"
+      className="bg-bg-surface border-border-default flex h-full flex-col gap-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)] lg:flex-row lg:items-center"
     >
       {content ? (
         <>
           {content.total > 0 && (
-            <div className="relative grid size-[132px] shrink-0 place-items-center self-center lg:self-auto">
-              <ProgressRing done={content.done} total={content.total} />
+            <div className="relative grid size-24 shrink-0 place-items-center self-center lg:self-auto">
+              <ProgressRing done={content.done} total={content.total} size={96} />
               <span className="absolute inset-0 grid place-items-center text-center">
                 <span>
-                  <span className="text-ink-primary font-display text-3xl font-semibold tabular-nums">
+                  <span className="text-ink-primary font-display text-xl font-semibold tabular-nums">
                     {content.done}
                   </span>
-                  <span className="text-ink-tertiary text-sm tabular-nums">/{content.total}</span>
+                  <span className="text-ink-tertiary text-xs tabular-nums">/{content.total}</span>
                   <span className="sr-only">{L.next.ring(content.done, content.total)}</span>
                 </span>
               </span>
             </div>
           )}
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="text-ink-secondary flex items-center gap-1.5 text-sm">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-ink-secondary flex items-center gap-1.5 text-xs">
               <MapPin className="text-dot-info size-3.5" aria-hidden />
               {content.kind}
             </span>
-            <p className="text-ink-primary font-display text-[2rem] leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
+            <p className="text-ink-primary font-display text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
               {content.heading}
             </p>
-            <div className="text-ink-secondary text-sm">{content.detail}</div>
+            <div className="text-ink-secondary text-[0.8125rem]">{content.detail}</div>
           </div>
           <Link
             href={content.href}
-            className="bg-brand text-ink-inverse hover:bg-brand-hover focus-visible:ring-border-strong inline-flex min-h-14 shrink-0 items-center justify-center rounded-[var(--action-radius)] px-6 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="bg-brand text-ink-inverse hover:bg-brand-hover focus-visible:ring-border-strong inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--action-radius)] px-5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             {content.action}
           </Link>

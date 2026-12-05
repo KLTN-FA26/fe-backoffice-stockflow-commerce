@@ -20,7 +20,7 @@ import type { WorkspacePage } from "./workspace-pages";
 const W = UI_LABELS.warehouseMap.workspace;
 const CATALOG = ADMIN_ROUTES.warehouses.list;
 const CAPACITY = ADMIN_ROUTES.warehouseCapacity.list;
-const GROUPS: readonly WorkspacePage["group"][] = ["operations", "map"];
+const GROUPS: readonly WorkspacePage["group"][] = ["operations", "stockControl", "map"];
 
 /**
  * Màn con của tab "Kho" trên sidebar (thay danh sách item mặc định). Vào kho lần đầu ở trang Danh mục kho; đã có kho

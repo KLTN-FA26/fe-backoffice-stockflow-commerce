@@ -23,13 +23,13 @@ export function WorkCard({ id, title, icon: Icon, total, className, children }: 
   return (
     <section aria-labelledby={id} className={cn("flex min-w-0 flex-col", className)}>
       <Card className="flex flex-1 flex-col p-0 pb-1.5">
-        <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
-          <Icon className="text-ink-secondary size-3.5 shrink-0" aria-hidden />
-          <h3 id={id} className="text-ink-primary min-w-0 truncate text-[0.8125rem] font-semibold">
+        <div className="flex items-center gap-2.5 border-b border-(--table-line) px-3 py-2.5">
+          <Icon className="text-ink-secondary size-4 shrink-0" aria-hidden />
+          <h3 id={id} className="text-ink-primary min-w-0 truncate text-sm font-semibold">
             {title}
           </h3>
           {total !== undefined && total > 0 && (
-            <span className="text-ink-secondary ml-auto font-mono text-[0.8125rem] font-semibold tabular-nums">
+            <span className="bg-dot-info/10 text-accent-text ml-auto rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
               <span aria-hidden>{total}</span>
               <span className="sr-only">{L.areaTotal(String(total))}</span>
             </span>
