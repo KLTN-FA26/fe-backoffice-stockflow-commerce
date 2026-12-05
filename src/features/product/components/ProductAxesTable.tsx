@@ -22,7 +22,10 @@ export function AxesTable({ axes }: { axes: readonly Axis[] }) {
         {axes.map((axis) => {
           const active = axis.options.filter((option) => option.active).length;
           return (
-            <li key={axis.attributeId} className="grid gap-2 px-4 py-3 sm:grid-cols-[11rem_1fr]">
+            <li
+              key={axis.attributeId}
+              className="grid gap-2 px-4 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"
+            >
               <div className="min-w-0">
                 <p className="text-ink-primary text-[0.8125rem] font-semibold">
                   {axis.name}
@@ -34,19 +37,20 @@ export function AxesTable({ axes }: { axes: readonly Axis[] }) {
                   {axis.code}
                 </p>
               </div>
-              <div className="flex flex-wrap content-start gap-1.5">
+              <div className="flex min-w-0 flex-wrap content-start gap-1.5">
                 {axis.options.map((option) => (
                   <span
                     key={option.valueId}
-                    title={
+                    // Nhãn dài (vd "Giấy tráng PE 1 mặt, …") bị cắt một dòng — tooltip giữ đủ nhãn + trạng thái
+                    title={`${option.label} — ${
                       !option.active
                         ? "Đã vô hiệu"
                         : option.usedByVariant
                           ? "Đang có biến thể dùng"
                           : "Chưa có biến thể dùng"
-                    }
+                    }`}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-(--control-radius) border px-2.5 text-xs font-medium",
+                      "inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-(--control-radius) border px-2.5 text-xs font-medium",
                       !option.active
                         ? "border-border-default text-ink-tertiary line-through"
                         : option.usedByVariant
@@ -57,16 +61,16 @@ export function AxesTable({ axes }: { axes: readonly Axis[] }) {
                     {option.hexColor ? (
                       <span
                         aria-hidden
-                        className="border-border-default size-3 rounded-full border"
+                        className="border-border-default size-3 shrink-0 rounded-full border"
                         style={{ backgroundColor: option.hexColor }}
                       />
                     ) : (
                       option.active &&
                       option.usedByVariant && (
-                        <span aria-hidden className="bg-positive size-1.5 rounded-full" />
+                        <span aria-hidden className="bg-positive size-1.5 shrink-0 rounded-full" />
                       )
                     )}
-                    {option.label}
+                    <span className="min-w-0 truncate">{option.label}</span>
                   </span>
                 ))}
               </div>
