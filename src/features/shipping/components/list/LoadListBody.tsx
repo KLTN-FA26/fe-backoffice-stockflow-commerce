@@ -3,7 +3,6 @@
 import { Truck } from "lucide-react";
 
 import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
-import { inProgressFirst } from "@/features/shipping/ftl-selectors";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -95,7 +94,7 @@ function Content({ s, columns }: { s: LoadListState; columns: ColumnDef<LoadRow>
       <DataTable
         stickyHeader
         columns={columns}
-        data={inProgressFirst(page.items)}
+        data={page.items}
         rowKey={(row) => row.loadId}
         rowHighlight={(row) => s.highlight.phaseOf(row.loadId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
