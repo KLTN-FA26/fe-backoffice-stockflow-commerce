@@ -139,10 +139,12 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     expect(get.mock.calls.some(([url]) => url === "/orders")).toBe(false);
   });
 
-  it("không có ô tìm kiếm (BE không có search), không có lọc kho (kho của tab); có lọc trạng thái", async () => {
+  it("có ô tìm kiếm chính, không có lọc kho (kho của tab); có lọc trạng thái", async () => {
     const { get } = renderList(<PickingList />, IDENTITIES.warehouseManager);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("textbox", { name: FILTER.searchPlaceholder })).toBeInTheDocument();
+    // Chưa gõ gì → không gửi `search`
+    expect(lastListParams(get)).not.toHaveProperty("search");
     expect(screen.queryByRole("combobox", { name: FILTER.warehouse })).toBeNull();
     expect(lastListParams(get)).toMatchObject({ warehouseId: WAREHOUSE_ID });
     expect(screen.getByRole("link", { name: "3F4A5B6C" })).toHaveAttribute(
@@ -172,6 +174,51 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.summaryColumnSearch}` }));
     expect(await screen.findByRole("link", { name: "3F4A5B6C" })).toBeInTheDocument();
+  });
+
+  it("ô tìm chính: gõ → gửi BE `search` sau debounce (một request, không mỗi phím), ghi ?q=, chip 'Tìm kiếm chính' X bỏ", async () => {
+    const user = userEvent.setup();
+    const { get, urls } = renderList(<PickingList />, IDENTITIES.warehouseManager);
+    await screen.findByRole("link", { name: "3F4A5B6C" });
+    const calls = listCalls(get).length;
+    await user.type(screen.getByRole("textbox", { name: FILTER.searchPlaceholder }), "pk-2026");
+    await waitFor(() => expect(lastListParams(get)).toMatchObject({ search: "pk-2026", page: 0 }));
+    // 7 phím nhưng chỉ một lần gọi mới
+    expect(listCalls(get)).toHaveLength(calls + 1);
+    expect(urls.at(-1)).toContain("q=pk-2026");
+    expect(pill(FILTER.summarySearch, "“pk-2026”")).toBeInTheDocument();
+    await user.click(pillClear(FILTER.summarySearch)!);
+    // Bỏ tìm → quay về khoá truy vấn cũ (đã có trong cache), nên không nhất thiết có request mới
+    await waitFor(() => expect(urls.at(-1)).not.toContain("q="));
+    expect(pill(FILTER.summarySearch, "“pk-2026”")).toBeNull();
+    expect(screen.getByRole("textbox", { name: FILTER.searchPlaceholder })).toHaveValue("");
+  });
+
+  it("?q= trên URL mở sẵn ô tìm và gửi `search`; cùng bộ lọc trạng thái", async () => {
+    const { get } = renderList(<PickingList />, IDENTITIES.warehouseManager, [apiTask()], {
+      searchParams: "?q=SO-2026&status=PICKING",
+    });
+    await screen.findByRole("link", { name: "3F4A5B6C" });
+    expect(screen.getByRole("textbox", { name: FILTER.searchPlaceholder })).toHaveValue("SO-2026");
+    expect(lastListParams(get)).toMatchObject({
+      search: "SO-2026",
+      status: "PICKING",
+      warehouseId: WAREHOUSE_ID,
+    });
+  });
+
+  it("tìm không ra → câu 'Không tìm thấy' kèm chữ đã gõ + Bỏ lọc xoá luôn ô tìm", async () => {
+    const user = userEvent.setup();
+    renderList(<PickingList />, IDENTITIES.warehouseManager, [], {
+      searchParams: "?q=khong-co",
+    });
+    expect(await screen.findByText(FILTER.searchNoMatchTitle("khong-co"))).toBeInTheDocument();
+    expect(screen.getByText(FILTER.searchNoMatchDescription)).toBeInTheDocument();
+    expect(screen.queryByText("Chưa có nhiệm vụ lấy hàng")).toBeNull();
+    await user.click(screen.getByRole("button", { name: FILTER.clear }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: FILTER.searchPlaceholder })).toHaveValue(""),
+    );
   });
 
   it("ghi chú phạm vi theo mã quyền: oversight → mọi task; còn lại (kể cả QC — BE bỏ phạm vi design-reverification) → của mình", async () => {
