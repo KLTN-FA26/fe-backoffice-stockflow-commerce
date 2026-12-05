@@ -482,10 +482,15 @@ export const WAREHOUSE_MAP_3D = {
   brace: 0.025,
   /** Khoảng cao giữa hai mối giằng chéo trên một khung. */
   braceStep: 1.1,
-  /** Khối bin trong suốt lùi vào mỗi phía so với mặt bằng bin — tách hai bin cạnh nhau và khỏi cột. */
-  binInset: 0.03,
+  /**
+   * Khối bin trong suốt lùi vào mỗi phía so với mặt bằng bin — tách hai bin cạnh nhau và khỏi cột. Nhỏ hơn khe BE
+   * chừa tới vách ô khi xếp thử (`stockflow.inventory.bin-packing.clearance-mm`, 10 mm) để thùng không lòi khỏi khối.
+   */
+  binInset: 0.008,
   /** Tầng sát sàn nhấc khỏi mặt đất (kệ hở chân) — chỉ để nhìn. */
   floorClearance: 0.12,
+  /** Khoảng trống tối thiểu giữa nắp khối bin tầng dưới và đáy tầng trên — giới hạn độ nhấc của tầng sát sàn. */
+  levelGap: 0.04,
   /** Viền khối bin: tiết diện thanh (m) — đủ dày để thấy ranh hai bin cạnh nhau. */
   binEdge: 0.014,
   /** Mặt lấy hàng: dải sơn sàn rộng × dày; mặt không lấy hàng: tấm chắn dày (docs 06 BR-08). */

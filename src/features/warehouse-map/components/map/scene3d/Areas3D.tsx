@@ -41,7 +41,7 @@ export function Areas3D({
           ? palette.css(TONE_VAR[locationTone(area.effectiveStatus)])
           : area.obstacle
             ? palette.css(TONE_VAR.neutral)
-            : palette.css("--dot-positive");
+            : palette.css(TONE_VAR.positive);
         const selected = area.id === selectedId;
         const t = R.tape;
         // Bốn dải băng keo: [tâm x, tâm z, rộng, sâu]

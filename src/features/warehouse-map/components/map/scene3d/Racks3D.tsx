@@ -65,13 +65,13 @@ export function Racks3D({
     () => ({
       upright: uprightMaterial(palette.steel, palette.wall),
       closedFace: new MeshStandardMaterial({
-        color: palette.css("--dot-danger"),
+        color: palette.css(TONE_VAR.danger),
         transparent: true,
         opacity: CLOSED_OPACITY,
         depthWrite: false,
         roughness: 0.6,
       }),
-      pickFace: new MeshStandardMaterial({ color: palette.css("--dot-positive"), roughness: 0.7 }),
+      pickFace: new MeshStandardMaterial({ color: palette.css(TONE_VAR.positive), roughness: 0.7 }),
       bin: new MeshStandardMaterial({
         transparent: true,
         opacity: BIN_OPACITY,

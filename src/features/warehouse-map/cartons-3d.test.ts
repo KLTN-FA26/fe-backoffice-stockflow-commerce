@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { WAREHOUSE_MAP_3D as R } from "@/constants";
-
 import { beBinPackingSchema } from "@/lib/domain/bin-packing";
 
 import { LAYOUT } from "./__fixtures__/layout";
+import { levelFloorY } from "./rack-3d";
 import {
   overviewPose,
   packedCartonParts,
@@ -84,11 +83,15 @@ describe("packedCartonParts — thùng thật từ xếp thử của BE (owner 2
     // trái = x nhỏ; trước = mặt nam = z lớn (5 + 1.2); đáy thùng ở đáy khối bin, tầng sát sàn hở chân
     expect(origin?.position[0]).toBeCloseTo(5 + 0.3);
     expect(origin?.position[2]).toBeCloseTo(6.2 - 0.2);
-    expect(origin?.position[1]).toBeCloseTo(R.floorClearance + 0.15);
+    const lowest = A01.levels[0];
+    if (!lowest) throw new Error("fixture cần tầng 1");
+    // Đáy ô = mặt đặt hàng của tầng (tầng sát sàn nhấc khỏi đất)
+    const floor = levelFloorY(A01, lowest);
+    expect(origin?.position[1]).toBeCloseTo(floor + 0.15);
     const [moved] = packedCartonParts(A01, packing([{ lpn: "M", x: 1000, y: 500, z: 300 }]));
     expect(moved?.position[0]).toBeCloseTo(5 + 1 + 0.3);
     expect(moved?.position[2]).toBeCloseTo(6.2 - 0.5 - 0.2);
-    expect(moved?.position[1]).toBeCloseTo(R.floorClearance + 0.3 + 0.15);
+    expect(moved?.position[1]).toBeCloseTo(floor + 0.3 + 0.15);
   });
 
   it("kệ chỉ mở mặt bắc: trước = bắc, trái của người nhìn = x lớn; tem quay ra lối", () => {

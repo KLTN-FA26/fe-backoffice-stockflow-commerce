@@ -9,10 +9,12 @@ import {
   PUTAWAY_TASK_PERMISSIONS,
   STOCK_PACKAGE_PERMISSIONS,
 } from "@/constants";
+import { CYCLE_COUNT_PERMISSIONS } from "@/constants/permissions";
 
 import { registerMockRoute } from "./mock-adapter";
 import { listMockCartons } from "./mock-inventory-cartons";
 import { cartonOf, findPutawayTask } from "./mock-putaway-store";
+import { isMockCartonUnderBlindCount } from "./mock-routes-cycle-counts";
 import { currentActor, forbidden, routeParam } from "./mock-routes-fulfillment-store";
 import { beError, beOk, readParams, readString } from "./mock-routes-purchase-orders-store";
 import { getWarehouseStore } from "./mock-warehouse-store";
@@ -105,34 +107,58 @@ async function packingOf(code: string, incoming: MockItem | null) {
   };
 }
 
-/** Mọi ô của các kệ trong kho (lọc theo mã kệ nếu có) — mỗi ô xếp như `/bin-packing` (owner 2026-12-05). */
-async function packingsOf(warehouseId: string, shelfCode: string | null) {
+/** Mã các ô có thùng đang nằm trên phiếu kiểm mù mở (`BlindCountQueries.hiddenFromCaller`). */
+async function blindCountedBins(): Promise<Set<string>> {
+  const codes = new Set<string>();
+  for (const carton of await listMockCartons())
+    if (carton.pkg.status === "IN_STOCK" && isMockCartonUnderBlindCount(carton.pkg.id))
+      codes.add(upper(carton.pkg.locationCode));
+  return codes;
+}
+
+/**
+ * Mọi ô của các kệ trong kho (lọc theo mã kệ nếu có) — mỗi ô xếp như `/bin-packing` (owner 2026-12-05). Như BE: bỏ ô
+ * INACTIVE (`WarehouseCapacities.binsOf`); ô có thùng đang kiểm mù trả rỗng `countHidden` cho người không có APPROVE.
+ */
+async function packingsOf(warehouseId: string, shelfCode: string | null, seesBooks: boolean) {
   const store = getWarehouseStore();
   const codes = store.shelves
     .filter((shelf) => shelf.warehouseId === warehouseId)
     .filter((shelf) => shelfCode === null || upper(shelf.code) === upper(shelfCode))
-    .flatMap((shelf) => shelf.levels.flatMap((level) => level.bins.map((bin) => bin.locationCode)))
+    .flatMap((shelf) => shelf.levels.flatMap((level) => level.bins))
+    .filter((bin) => bin.status !== "INACTIVE")
+    .map((bin) => bin.locationCode)
     .sort();
+  const counted = seesBooks ? new Set<string>() : await blindCountedBins();
   const bins = [];
   for (const code of codes) {
     const packing = await packingOf(code, null);
     if (!packing) continue;
     // Toàn kho bỏ ô trống; một kệ giữ mọi ô (như BE)
     if (shelfCode === null && packing.placed.length === 0 && packing.left.length === 0) continue;
-    bins.push({ ...packing, countHidden: false });
+    if (counted.has(upper(code))) {
+      const { fillPercent: _hidden, ...rest } = packing;
+      bins.push({ ...rest, placed: [], left: [], countHidden: true });
+    } else bins.push({ ...packing, countHidden: false });
   }
   return { bins };
 }
 
 export function registerBinPackingMockRoutes(): void {
   registerMockRoute("GET", "/inventory/stock-packages/bin-packing/warehouse", async (config) => {
-    if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
-    return beOk(await packingsOf(readString(readParams(config).warehouseId), null));
+    const actor = await currentActor();
+    if (!actor.can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
+    const warehouseId = readString(readParams(config).warehouseId);
+    return beOk(await packingsOf(warehouseId, null, actor.can(CYCLE_COUNT_PERMISSIONS.approve)));
   });
   registerMockRoute("GET", "/inventory/stock-packages/bin-packing/shelf", async (config) => {
-    if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
+    const actor = await currentActor();
+    if (!actor.can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
     const params = readParams(config);
-    return beOk(await packingsOf(readString(params.warehouseId), readString(params.shelfCode)));
+    const seesBooks = actor.can(CYCLE_COUNT_PERMISSIONS.approve);
+    return beOk(
+      await packingsOf(readString(params.warehouseId), readString(params.shelfCode), seesBooks),
+    );
   });
   registerMockRoute("GET", "/inventory/stock-packages/bin-packing", async (config) => {
     if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();

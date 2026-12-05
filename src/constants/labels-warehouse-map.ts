@@ -195,6 +195,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
         "Vị trí thùng trong ô là cách xếp tham khảo; số thùng, mã LPN và kích thước là thật — chỉ mang tính trực quan.",
       packingLoading: "Đang tải thùng của kệ…",
       packingFailed: "Không tải được thùng của kệ — cảnh chưa vẽ thùng.",
+      packingForbidden: "Bạn không có quyền xem thùng — cảnh không vẽ thùng.",
       // docs 20 BR-07: người đếm mù không được biết sổ
       packingCounted: (bins: string) => `${bins} ô đang kiểm kê — không hiện thùng.`,
       packingUndrawable: (bins: string) => `${bins} ô chưa có kích thước — không vẽ được thùng.`,
@@ -204,6 +205,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
         `Kho có ${total} dòng tồn — đang vẽ thùng cho ${shown} dòng đầu (hiển thị một phần).`,
       overviewStockFailed: "Không tải được tồn cả kho — toàn cảnh chưa vẽ thùng hàng.",
       overviewPackingFailed: "Không tải được thùng của kho — toàn cảnh chưa vẽ thùng hàng.",
+      overviewPackingForbidden: "Bạn không có quyền xem thùng — toàn cảnh không vẽ thùng hàng.",
       openDetail: "Xem chi tiết",
       overview: "Toàn cảnh (0)",
       showStock: "Xem hàng trên kệ",

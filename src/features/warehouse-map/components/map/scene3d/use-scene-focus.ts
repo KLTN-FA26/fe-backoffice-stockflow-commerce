@@ -46,7 +46,6 @@ export function useSceneFocus(
   );
   const rows = stockQuery.data;
   const stock = useMemo(() => stockByLocation(rows ?? []), [rows]);
-  const stocked = useMemo(() => new Set(stock.keys()), [stock]);
   // Thùng thật (cỡ mm, LPN) từ xếp thử của BE: một request cho cả kho, một cho kệ đang xem (owner 2026-12-05).
   // Cần quyền đọc thùng — UI-only, BE re-check; thiếu quyền thì không vẽ thùng, không bịa.
   const canReadCartons = useCan(STOCK_PACKAGE_PERMISSIONS.read);
@@ -60,7 +59,6 @@ export function useSceneFocus(
   const warehouseQuery = useWarehouseStock(layout.warehouse);
   const warehouse = warehouseQuery.data;
   const allStock = useMemo(() => stockByLocation(warehouse?.rows ?? []), [warehouse]);
-  const allStocked = useMemo(() => new Set(allStock.keys()), [allStock]);
   const overview = useMemo(() => overviewPose(w, h), [w, h]);
   const pose = useMemo(
     () => (shelf ? shelfFocusPose(shelf) : area ? areaFocusPose(area) : null),
@@ -91,24 +89,26 @@ export function useSceneFocus(
     area,
     stock,
     stockState: { rows: rows ?? [], isLoading: stockQuery.isLoading, isError: stockQuery.isError },
-    stocked,
     /** Thùng thật của kệ đang xem; null khi chưa có (đang tải / lỗi / thiếu quyền). */
     packing: shelfPacking.data ?? null,
     packingState: {
+      forbidden: !canReadCartons,
       isLoading: shelfPacking.isLoading,
       isError: shelfPacking.isError,
       gaps: shelfGaps,
     },
-    overviewStock: {
-      stock: allStock,
-      stocked: allStocked,
-      packing: warehousePacking.data ?? null,
-      packingFailed: warehousePacking.isError,
+    /** Tồn cả kho — bóng đổ tĩnh của toàn cảnh. */
+    overviewStock: allStock,
+    /** Thùng thật của cả kho; null khi chưa có (đang tải / lỗi / thiếu quyền). */
+    overviewPacking: warehousePacking.data ?? null,
+    overviewNotice: {
       /** Kho lớn hơn trần đọc → chỉ vẽ một phần, UI phải báo. */
       partial: warehouse?.truncated
         ? { shown: warehouse.rows.length, total: warehouse.total }
         : null,
       failed: warehouseQuery.isError,
+      packingFailed: warehousePacking.isError,
+      packingForbidden: !canReadCartons,
     },
     overview,
     pose,

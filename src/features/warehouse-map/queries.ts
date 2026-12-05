@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { BIN_PACKING_QUERY_KEYS } from "@/constants";
+import { BIN_PACKING_QUERY_KEYS, SHARED_QUERY_ROOTS } from "@/constants";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
@@ -101,12 +101,19 @@ function byLocation(bins: readonly BinPacking[]): Map<string, BinPacking> {
   return new Map(bins.map((bin) => [bin.locationCode, bin]));
 }
 
-/** Thùng thật của cả kho cho toàn cảnh 3D (owner 2026-12-05) — một request; `enabled` false khi thiếu quyền đọc thùng. */
-export const warehousePackingKeys = createQueryKeys(BIN_PACKING_QUERY_KEYS.warehouse);
+/**
+ * Thùng thật của cả kho cho toàn cảnh 3D (owner 2026-12-05) — một request; `enabled` false khi thiếu quyền đọc thùng.
+ * Khoá nằm dưới root tồn dùng chung (`SHARED_QUERY_ROOTS.inventoryStock`): cất, lấy, trả lại, kiểm kê, cách ly đều
+ * invalidate root đó, nên bản đồ vẽ lại thùng ngay sau khi tồn đổi mà các feature đó không phải biết bản đồ.
+ */
+export const warehousePackingKeys = {
+  all: [SHARED_QUERY_ROOTS.inventoryStock, BIN_PACKING_QUERY_KEYS.warehouse] as const,
+  of: (warehouseId: string) => [...warehousePackingKeys.all, warehouseId] as const,
+};
 
 export function useWarehousePacking(warehouseId: string, enabled: boolean) {
   return useQuery({
-    queryKey: warehousePackingKeys.detail(warehouseId),
+    queryKey: warehousePackingKeys.of(warehouseId),
     queryFn: ({ signal }) => getWarehousePacking(warehouseId, signal),
     select: byLocation,
     enabled,
@@ -115,11 +122,15 @@ export function useWarehousePacking(warehouseId: string, enabled: boolean) {
 }
 
 /** Thùng thật của một kệ khi xem riêng kệ đó — một request cho cả kệ (thay một request mỗi ô). */
-export const shelfPackingKeys = createQueryKeys(BIN_PACKING_QUERY_KEYS.shelf);
+export const shelfPackingKeys = {
+  all: [SHARED_QUERY_ROOTS.inventoryStock, BIN_PACKING_QUERY_KEYS.shelf] as const,
+  of: (warehouseId: string, shelfCode: string) =>
+    [...shelfPackingKeys.all, warehouseId, shelfCode] as const,
+};
 
 export function useShelfPacking(warehouseId: string, shelfCode: string | null, enabled: boolean) {
   return useQuery({
-    queryKey: shelfPackingKeys.detail(`${warehouseId}:${shelfCode ?? ""}`),
+    queryKey: shelfPackingKeys.of(warehouseId, shelfCode ?? ""),
     queryFn: ({ signal }) => getShelfPacking(warehouseId, shelfCode ?? "", signal),
     select: byLocation,
     enabled: enabled && shelfCode !== null,

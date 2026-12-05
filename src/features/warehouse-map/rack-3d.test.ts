@@ -42,7 +42,7 @@ describe("rackParts — kệ 3D dạng khối dựng từ dữ liệu kệ", () 
     bins.forEach((part, i) => {
       const entry = allBins[i];
       if (!entry) throw new Error("thiếu bin");
-      const { floor, height } = binSpan(entry.level);
+      const { floor, height } = binSpan(A01, entry.level);
       expect(part.size[1]).toBeCloseTo(height);
       expect(part.position[1]).toBeCloseTo(floor + height / 2);
       expect(part.size[0]).toBeCloseTo(entry.bin.footprint.width - 2 * R.binInset);
@@ -53,17 +53,28 @@ describe("rackParts — kệ 3D dạng khối dựng từ dữ liệu kệ", () 
   it("tầng sát sàn hở chân floorClearance; tầng trên cao giữ đáy của nó", () => {
     const [low, high] = A01.levels;
     if (!low || !high) throw new Error("fixture cần 2 tầng");
-    expect(binSpan(low).floor).toBeCloseTo(R.floorClearance);
-    expect(binSpan(low).floor + binSpan(low).height).toBeCloseTo(
-      levelSpan(low).bottom + levelSpan(low).height,
+    // Một tầng: nhấc đủ floorClearance
+    expect(binSpan({ levels: [low] }, low).floor).toBeCloseTo(R.floorClearance);
+    // Nhấc cả khối, giữ nguyên chiều cao: BE xếp thùng tới hết chiều cao ô
+    expect(binSpan(A01, low).height).toBeCloseTo(levelSpan(low).height);
+    expect(binSpan(A01, high).floor).toBeCloseTo(levelSpan(high).bottom);
+  });
+
+  it("độ nhấc không đẩy khối tầng sát sàn chạm tầng trên: còn đúng levelGap", () => {
+    const [low, high] = A01.levels;
+    if (!low || !high) throw new Error("fixture cần 2 tầng");
+    const span = binSpan(A01, low);
+    const room = levelSpan(high).bottom - levelSpan(low).bottom - levelSpan(low).height;
+    expect(span.floor).toBeCloseTo(Math.min(R.floorClearance, room - R.levelGap));
+    expect(span.floor + span.height).toBeLessThanOrEqual(
+      levelSpan(high).bottom - R.levelGap + 1e-9,
     );
-    expect(binSpan(high).floor).toBeCloseTo(levelSpan(high).bottom);
   });
 
   it("giữa hai tầng là khoảng trống: khối tầng dưới kết thúc trước đáy tầng trên", () => {
-    const [low, high] = A01.levels.map(levelSpan);
+    const [low, high] = A01.levels.map((level) => binSpan(A01, level));
     if (!low || !high) throw new Error("fixture cần 2 tầng");
-    expect(low.bottom + low.height).toBeLessThan(high.bottom);
+    expect(low.floor + low.height).toBeLessThan(high.floor);
   });
 
   it.each([0, 90, 180, 270])("xoay %i°: mọi cột nằm trong mặt bằng của kệ như 2D", (rotation) => {

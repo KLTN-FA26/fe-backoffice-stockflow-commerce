@@ -59,19 +59,27 @@ export function shelfFrame(shelf: Pick<LayoutShelf, "footprint" | "pickFaces">) 
   };
 }
 
+type LevelSpanInput = Pick<LayoutLevel, "levelIndex" | "elevation" | "usableHeight">;
+
 /**
- * Khoảng cao của khối bin một tầng: tầng sát sàn được nhấc lên `floorClearance` (kệ hở chân, owner 2026-12-05), tầng
- * trên cao giữ đúng đáy của nó — giữa hai tầng vẫn là khoảng trống.
+ * Khoảng cao của khối bin một tầng: tầng sát sàn được nhấc lên tới `floorClearance` (kệ hở chân, owner 2026-12-05),
+ * tầng trên cao giữ đúng đáy của nó. Khối giữ NGUYÊN chiều cao dùng được của tầng (nhấc cả khối, không cắt bớt): BE
+ * xếp thử thùng tới hết chiều cao ô, cắt bớt thì chồng thùng đầy sẽ lòi khỏi nắp khối. Vì thế độ nhấc không vượt chỗ
+ * còn trống dưới tầng kế trên (trừ `levelGap`) — giữa hai tầng luôn còn khoảng trống, khối không chồng lên tầng trên.
  */
-export function binSpan(level: Pick<LayoutLevel, "levelIndex" | "elevation" | "usableHeight">) {
+export function binSpan(shelf: Pick<LayoutShelf, "levels">, level: LevelSpanInput) {
   const { bottom, height } = levelSpan(level);
-  const lift = Math.max(R.floorClearance - bottom, 0);
-  return { floor: bottom + lift, height: Math.max(height - lift, R.floorClearance) };
+  const above = shelf.levels
+    .map((other) => levelSpan(other).bottom)
+    .filter((otherBottom) => otherBottom > bottom);
+  const room = above.length > 0 ? Math.min(...above) - (bottom + height) - R.levelGap : Infinity;
+  const lift = Math.max(Math.min(R.floorClearance - bottom, room), 0);
+  return { floor: bottom + lift, height };
 }
 
 /** Mặt đặt hàng của một tầng = đáy khối bin. */
-export function levelFloorY(level: Pick<LayoutLevel, "levelIndex" | "elevation" | "usableHeight">) {
-  return binSpan(level).floor;
+export function levelFloorY(shelf: Pick<LayoutShelf, "levels">, level: LevelSpanInput) {
+  return binSpan(shelf, level).floor;
 }
 
 /**
@@ -125,7 +133,7 @@ export function rackParts(shelf: LayoutShelf): RackPart[] {
   for (const mark of faceMarks(shelf)) add(mark.open ? "pickFace" : "closedFace", mark.box);
 
   for (const level of shelf.levels) {
-    const { floor, height } = binSpan(level);
+    const { floor, height } = binSpan(shelf, level);
     for (const bin of level.bins) {
       const f = bin.footprint;
       // Lùi vào trong một chút để khối không chạm cột và hai bin cạnh nhau tách được bằng mắt

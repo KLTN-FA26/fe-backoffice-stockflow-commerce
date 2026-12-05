@@ -61,7 +61,9 @@ const MM = 1000;
  * Thùng xếp thử của các ô trên một kệ → hộp trong toạ độ thế giới (m). BE: mm từ góc TRƯỚC-TRÁI trên sàn ô, x theo
  * bề rộng ô, y sâu vào trong (xa mặt lấy hàng), z lên; `widthMm` / `lengthMm` đã xoay khi `turned`. Mặt trước của ô
  * là mặt lấy hàng của kệ (nam, hoặc bắc khi kệ chỉ mở mặt bắc — khi đó "trái" của người đứng nhìn là phía x lớn).
- * Ô đang kiểm kê mù (`countHidden`) hay không vẽ được thì không có hộp nào.
+ * Ô đang kiểm kê mù (`countHidden`) hay không vẽ được thì không có hộp nào. Kệ chỉ mở mặt tây / đông (hay không mở
+ * mặt nào) vẫn lấy mặt nam làm "trước": BE xếp trong hệ bề rộng × chiều dài của ô và không biết mặt lấy hàng
+ * (`BinPacker`), nên quay sang trục kia sẽ phải đổi chỗ bề rộng và chiều dài — sai cách xếp BE đã kiểm.
  */
 export function packedCartonParts(
   shelf: LayoutShelf,
@@ -75,7 +77,7 @@ export function packedCartonParts(
     for (const bin of level.bins) {
       const found = packing.get(bin.locationCode);
       if (!found || found.countHidden || !found.drawable) continue;
-      const floor = levelFloorY(level);
+      const floor = levelFloorY(shelf, level);
       const f = bin.footprint;
       for (const carton of found.placed) {
         const [w, l, h] = [carton.widthMm / MM, carton.lengthMm / MM, carton.heightMm / MM];
