@@ -25,11 +25,19 @@ import { useInboxCounts, useInternalRequests } from "../../queries-workspace";
 
 import { requestColumns } from "./request-columns";
 
+import type { ChatInternalRequestSide } from "@/constants/labels-chat-actions";
+
 const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 const PAGE_SIZE = 20;
 
+const EMPTY_TITLE = {
+  ALL: L.emptyAll,
+  ASSIGNED: L.emptyAssigned,
+  ASKED: L.emptyAsked,
+} as const satisfies Record<ChatInternalRequestSide, string>;
+
 const FILTERS = {
-  side: parseAsStringLiteral(CHAT_INTERNAL_REQUEST_SIDES).withDefault("ASSIGNED"),
+  side: parseAsStringLiteral(CHAT_INTERNAL_REQUEST_SIDES).withDefault("ALL"),
   status: parseAsStringLiteral(CHAT_INTERNAL_REQUEST_STATUSES),
   page: parseAsInteger.withDefault(1),
 };
@@ -112,9 +120,7 @@ function RequestsContent() {
               <EmptyState
                 className={IN_TABLE}
                 icon={<MessageCircleQuestion className="size-8" />}
-                title={
-                  filtered ? L.noMatch : url.side === "ASSIGNED" ? L.emptyAssigned : L.emptyAsked
-                }
+                title={filtered ? L.noMatch : EMPTY_TITLE[url.side]}
                 description={filtered ? undefined : L.emptyDescription}
                 action={
                   filtered ? (
@@ -137,7 +143,8 @@ function RequestsContent() {
 }
 
 /**
- * D4 "Câu hỏi nội bộ" (`/admin/chat/requests`): questions asked of me / by me. The person asked may hold no chat read
+ * D4 "Câu hỏi nội bộ" (`/admin/chat/requests`): questions asked of me / by me, or both (the first tab, the default);
+ * every tab lists the question changed last first. The person asked may hold no chat read
  * at all (Kế toán, Quản lý kho): this page never shows a conversation (16 BR-16).
  */
 export function InternalRequestsScreen() {

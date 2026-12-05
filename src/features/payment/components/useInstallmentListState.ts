@@ -21,10 +21,9 @@ import { INSTALLMENT_SORTABLE } from "./installment-columns";
  * Trạng thái danh sách đợt thanh toán — mọi bộ lọc trên URL (nuqs): trạng thái, mốc, "đã đến mốc",
  * hạn trả trước ngày, khách, đơn. BE nhận MỘT trạng thái / mốc (docs 15 §4.1, §5.1).
  *
- * Mặc định là hàng việc của Kế toán (bo-22): "Công nợ phải thu" (`owing=true`) theo hạn trả sớm nhất trước — không phải
- * "Tất cả", nơi các đợt đã trả từ lâu chiếm trang 1. Mặc định chỉ áp khi URL không nói gì về `owing` và không chọn
- * trạng thái / khách / đơn (xem một trạng thái, "Các đợt của khách này", các đợt của một đơn là xem đủ). Người dùng tắt
- * thì URL giữ `owing=false`.
+ * Mở lần đầu (không có gì trên URL) là TẤT CẢ các đợt, mới đổi trước (WF02, chủ sở hữu chốt): không chọn sẵn "Công nợ phải
+ * thu" (`owing=true`) hay "Khách của tôi". "Công nợ phải thu" là nút lọc nhanh bật / tắt; ô số đếm đầu trang và liên kết
+ * từ Việc của bạn mở danh sách bằng đúng `owing=true` trên URL.
  */
 export function useInstallmentListState(canRead: boolean) {
   const paged = usePagedList(PAYMENT_STORAGE_KEYS.installmentsConfig, INSTALLMENT_SORTABLE);
@@ -45,12 +44,11 @@ export function useInstallmentListState(canRead: boolean) {
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   const [orderId, setOrderId] = useQueryState("orderId", parseAsString.withDefault(""));
 
-  // Q-9: "Khách của tôi" — mặc định bật ở hồ sơ Kinh doanh (nhắc thu khách mình lo); chờ biết hồ sơ rồi mới tải
-  const mine = useResponsibleToMeFilter();
+  // Q-9: "Khách của tôi" — trang này mở ra thấy tất cả, kể cả hồ sơ Kinh doanh (WF02): chỉ bật khi URL nói
+  const mine = useResponsibleToMeFilter({ defaultForSales: false });
 
-  const owingByDefault = !status && !customerId && !orderId;
-  /** Đang xem đúng công nợ phải thu (BE-5 `owing=true`): theo URL, không có thì theo mặc định. */
-  const receivablesOn = owing ?? owingByDefault;
+  /** Đang xem đúng công nợ phải thu (BE-5 `owing=true`): chỉ khi URL nói. */
+  const receivablesOn = owing === true;
 
   const query = useInstallments(
     {
@@ -71,7 +69,7 @@ export function useInstallmentListState(canRead: boolean) {
     { enabled: canRead && mine.value !== undefined },
   );
 
-  /** Bộ lọc người dùng chọn (ngoài "Công nợ phải thu"). */
+  /** Bộ lọc người dùng chọn (ngoài nút "Công nợ phải thu"). */
   const narrowed =
     !!status ||
     !!milestone ||
@@ -81,19 +79,16 @@ export function useInstallmentListState(canRead: boolean) {
     !!dueBefore ||
     !!customerId ||
     !!orderId ||
-    // "Khách của tôi" ở mặc định của hồ sơ (Kinh doanh: bật) không phải bộ lọc người dùng chọn
     !mine.isDefault;
   /** Đang thu hẹp danh sách, kể cả "Công nợ phải thu". */
   const hasFilters = narrowed || receivablesOn;
-  /** Đúng hàng việc mặc định (Công nợ phải thu, không lọc gì thêm) — rỗng nghĩa là "không còn đợt nào cần thu". */
-  const defaultQueue = receivablesOn && owing === null && !narrowed;
   /**
    * "Đã giao, chưa thu" (HOP-DONG-API-2 §C6, E-BO8): đúng `milestone=AFTER_DELIVERY&owing=true` trên URL — hai bộ lọc có
    * sẵn của `GET /installments`, không phải tham số mới.
    */
   const deliveredNotCollected = milestone === "AFTER_DELIVERY" && owing === true;
-  /** Khác cấu hình mặc định (để bật "Đặt lại"): bộ lọc nào đó, hoặc "Công nợ phải thu" lệch mặc định. */
-  const changedFromDefault = narrowed || receivablesOn !== owingByDefault;
+  /** Khác cấu hình mặc định (để bật "Đặt lại"): có bộ lọc nào đó, kể cả "Công nợ phải thu". */
+  const changedFromDefault = hasFilters;
 
   /** Đổi bộ lọc → về trang 1. */
   const filter =
@@ -112,7 +107,7 @@ export function useInstallmentListState(canRead: boolean) {
     void setDueBefore("");
     void setCustomerId("");
     void setOrderId("");
-    // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+    void setOwing(null);
     mine.reset();
     paged.clearSort();
     paged.resetPage();
@@ -131,12 +126,11 @@ export function useInstallmentListState(canRead: boolean) {
     customerId,
     orderId,
     hasFilters,
-    defaultQueue,
     changedFromDefault,
     receivablesOn,
     deliveredNotCollected,
     /**
-     * Bật: ghi cả hai tham số lên URL (kể cả `owing=true` dù trùng mặc định) để link gửi đi luôn ra cùng danh sách;
+     * Bật: ghi cả hai tham số lên URL (`owing=true`) để link gửi đi luôn ra cùng danh sách;
      * tắt: bỏ cả hai, về mặc định.
      */
     toggleDeliveredNotCollected: () => {
@@ -167,22 +161,13 @@ export function useInstallmentListState(canRead: boolean) {
       mine.reset();
       paged.resetPage();
     },
-    /** Bật / tắt "Công nợ phải thu"; trùng mặc định thì xoá hẳn tham số khỏi URL. */
+    /** Bật / tắt "Công nợ phải thu"; tắt thì xoá hẳn tham số khỏi URL. */
     toggleReceivables: () => {
-      const next = !receivablesOn;
-      void setOwing(next === owingByDefault ? null : next);
+      void setOwing(receivablesOn ? null : true);
       paged.resetPage();
     },
-    /** "Bỏ bộ lọc" của trạng thái rỗng: xem mọi đợt, kể cả "Công nợ phải thu" mặc định. */
-    clearFilters: () => {
-      clear();
-      void setOwing(false);
-    },
-    /** "Đặt lại": về cấu hình mặc định (Công nợ phải thu, hạn sớm nhất trước). */
-    resetToDefault: () => {
-      clear();
-      void setOwing(null);
-    },
+    /** "Bỏ bộ lọc" / "Đặt lại": về mặc định — xem mọi đợt, mới đổi trước. */
+    clearFilters: clear,
   };
 }
 

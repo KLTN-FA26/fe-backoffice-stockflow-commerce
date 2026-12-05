@@ -17,7 +17,7 @@ import type { InternalRequest } from "../../schemas";
 
 /**
  * Columns of the internal-question list: the customer (code mono), the question (opens the request page), who asked or
- * who was asked (the other side), when, status. Never the conversation's content (16 BR-16).
+ * who was asked (the other side; both on the "all" tab), when, status. Never the conversation's content (16 BR-16).
  */
 export function requestColumns(side: ChatInternalRequestSide): ColumnDef<InternalRequest>[] {
   return [
@@ -39,7 +39,8 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "question",
       header: L.columns.question,
-      className: "min-w-56",
+      // Wraps (two lines at most) so the list with both people columns fits 1440 px without a sideways scroll
+      className: "max-w-[26rem] min-w-56 whitespace-normal",
       cell: (row) => (
         <Link
           href={ADMIN_ROUTES.chat.requests.detail(row.id)}
@@ -49,19 +50,27 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
         </Link>
       ),
     },
-    side === "ASSIGNED"
-      ? {
-          key: "askedBy",
-          header: L.columns.askedBy,
-          className: "min-w-28",
-          cell: (row) => row.askedBy.name ?? "—",
-        }
-      : {
-          key: "assignee",
-          header: L.columns.assignee,
-          className: "min-w-28",
-          cell: (row) => row.assignee.name ?? "—",
-        },
+    // Asked of me: who asked; asked by me: who was asked; both sides: both columns
+    ...(side !== "ASKED"
+      ? [
+          {
+            key: "askedBy",
+            header: L.columns.askedBy,
+            className: "min-w-28",
+            cell: (row: InternalRequest) => row.askedBy.name ?? "—",
+          },
+        ]
+      : []),
+    ...(side !== "ASSIGNED"
+      ? [
+          {
+            key: "assignee",
+            header: L.columns.assignee,
+            className: "min-w-28",
+            cell: (row: InternalRequest) => row.assignee.name ?? "—",
+          },
+        ]
+      : []),
     {
       key: "askedAt",
       header: L.columns.askedAt,

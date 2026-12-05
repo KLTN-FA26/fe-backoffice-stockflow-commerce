@@ -25,10 +25,16 @@ import type { PaymentScheduleQueueRow } from "../types";
 
 const C = L.columns;
 const NO_SORT = new Set<string>();
+type View = "all" | "awaiting" | "configured";
 const VIEW_OPTIONS = [
+  { value: "all", label: L.all },
   { value: "awaiting", label: L.awaiting },
   { value: "configured", label: L.configured },
 ] as const;
+/** Tab ↔ tham số BE `awaitingApproval` trên URL: bỏ trống = Tất cả (mặc định), true = Chờ duyệt, false = Đã duyệt. */
+const VIEW_TO_URL: Record<View, boolean | null> = { all: null, awaiting: true, configured: false };
+const viewOf = (awaitingApproval: boolean | null): View =>
+  awaitingApproval === null ? "all" : awaitingApproval ? "awaiting" : "configured";
 
 /** Tab "Lịch thanh toán" của hồ sơ khách — nơi xem đủ lịch và duyệt (`?tab=payment-schedule`, §E4). */
 const scheduleTab = (customerId: string) =>
@@ -89,32 +95,33 @@ function QueueContent() {
   const router = useRouter();
   const canRead = useCan(PAYMENT_SCHEDULE_PERMISSIONS.read);
   const paged = usePagedList(STORAGE_KEYS.adminPaymentSchedulesConfig, NO_SORT);
-  // Tham số BE trên URL, cùng tên (`awaitingApproval` mặc định true, `responsibleToMe`) — liên kết ô việc mở đúng hàng chờ
+  // Tham số BE trên URL, cùng tên (`awaitingApproval` bỏ trống = tất cả, `responsibleToMe`) — liên kết ô việc mở đúng hàng chờ
   const [url, setUrl] = useQueryStates({
     awaitingApproval: parseAsBoolean,
     responsibleToMe: parseAsBoolean,
   });
-  const awaiting = url.awaitingApproval ?? true;
+  const view = viewOf(url.awaitingApproval);
   const query = usePaymentScheduleQueue(
     {
       page: paged.apiPage,
       size: paged.pageSize,
-      awaitingApproval: awaiting,
+      awaitingApproval: url.awaitingApproval ?? undefined,
       responsibleToMe: url.responsibleToMe === true || undefined,
     },
     { enabled: canRead },
   );
-  const filtered = !awaiting || url.responsibleToMe === true;
+  // Tab là cách xem, không phải bộ lọc: mỗi tab có chữ rỗng riêng; chỉ "Khách của tôi" là bộ lọc người dùng chọn
+  const filtered = url.responsibleToMe === true;
 
   return (
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{L.pageTitle}</h1>
       <SegmentedControl
         label={L.viewGroup}
-        value={awaiting ? "awaiting" : "configured"}
+        value={view}
         options={VIEW_OPTIONS}
         onChange={(value) => {
-          void setUrl({ awaitingApproval: value === "awaiting" ? null : false });
+          void setUrl({ awaitingApproval: VIEW_TO_URL[value] });
           paged.resetPage();
         }}
       />
@@ -133,8 +140,8 @@ function QueueContent() {
         }}
         empty={{
           icon: <CalendarClock className="size-8" />,
-          title: L.emptyTitle,
-          description: L.emptyDescription,
+          title: L.empty[view].title,
+          description: L.empty[view].description,
         }}
         pageSize={paged.pageSize}
         onPageChange={paged.goToPage}
@@ -148,7 +155,7 @@ function QueueContent() {
 
 /**
  * Hàng chờ duyệt lịch thanh toán mặc định của Kế toán (HOP-DONG-API-1 §E4, S-3): khách, Sale phụ trách, người đặt / lúc,
- * phần trả sau giao, cũ nhất trước; mở tab lịch của khách để duyệt. Gate `customer-payment-schedules:APPROVE` + `:READ`
+ * phần trả sau giao; mở ra là tab "Tất cả" (mọi lịch), mỗi tab lịch đổi gần nhất trước; mở tab lịch của khách để duyệt. Gate `customer-payment-schedules:APPROVE` + `:READ`
  * (UI-only — BE kiểm lại).
  */
 export function PaymentScheduleQueue() {

@@ -126,7 +126,7 @@ describe("InstallmentList — dải số đếm cùng phạm vi 'Khách của t�
     }
   });
 
-  it("Sale tắt 'Khách của tôi' (URL responsibleToMe=false): đếm mọi khách, link giữ responsibleToMe=false", async () => {
+  it("Sale tắt 'Khách của tôi' (URL responsibleToMe=false, trùng mặc định của trang): đếm mọi khách, link không cờ", async () => {
     const api = mockScoped(SALES_PROFILE);
     renderPaymentScreen(<InstallmentList />, "?owing=true&overdue=true&responsibleToMe=false");
     const strip = await screen.findByRole("region", { name: "Đợt cần thu" });
@@ -138,7 +138,7 @@ describe("InstallmentList — dải số đếm cùng phạm vi 'Khách của t�
     ).toBe(true);
     expect(overdueLink).toHaveAttribute(
       "href",
-      "/admin/payment/installments?owing=true&overdue=true&responsibleToMe=false",
+      "/admin/payment/installments?owing=true&overdue=true",
     );
   });
 
@@ -196,45 +196,36 @@ function expectNoReset() {
 }
 
 describe("Mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
-  it("Đợt thanh toán — Sale ở mặc định: rỗng là hàng việc mặc định, không có Đặt lại, BE nhận responsibleToMe=true", async () => {
+  it("Đợt thanh toán — Sale mở lần đầu (WF02): thấy tất cả, rỗng là 'Chưa có đợt thanh toán', không có Đặt lại, BE không nhận responsibleToMe", async () => {
     const api = mockPaymentApi(SALES_PROFILE, { get: { "/installments": () => bePage([]) } });
     renderPaymentScreen(<InstallmentList />);
-    expect(await screen.findByText("Không còn đợt nào cần thu")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có đợt thanh toán")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
     expectNoReset();
-    expect(
-      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe"),
-    ).toBe("true");
+    const last = paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1));
+    expect(last?.has("responsibleToMe")).toBe(false);
+    expect(last?.has("owing")).toBe(false);
   });
 
-  it("Đợt thanh toán — Sale tắt 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
+  it("Đợt thanh toán — Sale bật 'Khách của tôi': lệch mặc định nên hiện Đặt lại, Đặt lại → tắt", async () => {
     const api = mockPaymentApi(SALES_PROFILE, {
       get: { "/installments": () => bePage([installmentJson()]) },
     });
     renderPaymentScreen(<InstallmentList />);
-    const last = () =>
-      paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe");
-    await waitFor(() => expect(last()).toBe("true"));
-    expectNoReset();
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => expect(last()).toBeNull());
-    expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
-  });
-
-  it("Đợt thanh toán — Sale đang tắt (URL responsibleToMe=false): Đặt lại → BE nhận lại responsibleToMe=true", async () => {
-    const api = mockPaymentApi(SALES_PROFILE, {
-      get: { "/installments": () => bePage([installmentJson()]) },
-    });
-    renderPaymentScreen(<InstallmentList />, "?responsibleToMe=false");
     const last = () =>
       paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe");
     await waitFor(() => expect(tableCalls(api.get.mock.calls, "/installments").length).toBe(1));
     expect(last()).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    expectNoReset();
+    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
     await waitFor(() => expect(last()).toBe("true"));
-    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toHaveAttribute(
-      "aria-checked",
-      "true",
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    // Cùng khoá truy vấn với lúc mở → dùng lại cache, nên kiểm bằng công tắc (suy từ URL)
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Khách của tôi" })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      ),
     );
     expectNoReset();
   });

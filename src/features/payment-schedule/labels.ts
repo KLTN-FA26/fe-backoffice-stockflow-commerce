@@ -2,6 +2,7 @@
 export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
   pageTitle: "Lịch thanh toán chờ duyệt",
   noun: "lịch thanh toán",
+  all: "Tất cả",
   awaiting: "Chờ duyệt",
   configured: "Đã duyệt / không cần duyệt",
   viewGroup: "Lọc lịch thanh toán",
@@ -15,9 +16,21 @@ export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
   },
   noOwner: "Chưa có Sale",
   open: "Mở lịch của khách",
-  emptyTitle: "Không có lịch chờ duyệt",
-  emptyDescription:
-    "Lịch thanh toán có đợt trả sau giao do Sale đề xuất sẽ hiện ở đây, cũ nhất trước.",
+  empty: {
+    all: {
+      title: "Chưa có lịch thanh toán",
+      description: "Lịch thanh toán của khách sẽ hiện ở đây khi có khách đã đặt lịch.",
+    },
+    awaiting: {
+      title: "Không có lịch chờ duyệt",
+      description:
+        "Lịch thanh toán có đợt trả sau giao do Sale đề xuất sẽ hiện ở đây, lịch mới đổi lên trước.",
+    },
+    configured: {
+      title: "Chưa có lịch đã duyệt",
+      description: "Lịch đã duyệt hoặc không cần duyệt sẽ hiện ở đây.",
+    },
+  },
   copy: {
     pageTitle: "Lịch thanh toán chờ duyệt",
     notFoundTitle: "Không tìm thấy trang",

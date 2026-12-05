@@ -1,7 +1,6 @@
 /**
- * "Khách tôi phụ trách" trên danh sách hợp đồng (HOP-DONG-API-1 §E5, §C-Q Q-2, QUYET-DINH B4): mặc định bật cho hồ sơ công
- * việc `sales` (chọn theo quyền đặc trưng, không theo tên vai trò), tắt với hồ sơ khác; `responsibleToMe` trên URL thắng mặc
- * định; tham số URL trùng tên / giá trị tham số BE và đi nguyên sang BE (ô "Việc của bạn" mở màn này bằng link).
+ * "Khách tôi phụ trách" trên danh sách hợp đồng (HOP-DONG-API-1 §E5, §C-Q Q-2, QUYET-DINH B4): mặc định TẮT cho
+ * mọi hồ sơ, kể cả `sales` (WF02: mở ra thấy tất cả hợp đồng); `responsibleToMe` trên URL thắng mặc định; tham số URL trùng tên / giá trị tham số BE và đi nguyên sang BE (ô "Việc của bạn" mở màn này bằng link).
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -68,11 +67,11 @@ async function panelOption(name: string) {
 const tickOf = async (name: string) => within(await panelOption(name)).getByRole("checkbox");
 
 describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công việc", () => {
-  it("Sale (hồ sơ sales): mặc định gửi responsibleToMe=true — kể cả lần gọi đầu tiên", async () => {
+  it("Sale (hồ sơ sales): mở lần đầu xem tất cả — không gửi responsibleToMe, ô chưa tick", async () => {
     const params = setup("SALES_STAFF");
     await waitFor(() => expect(params.length).toBeGreaterThan(0));
-    expect(params.every((query) => query.get("responsibleToMe") === "true")).toBe(true);
-    expect(await tickOf("Khách tôi phụ trách")).toBeChecked();
+    expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
+    expect(await tickOf("Khách tôi phụ trách")).not.toBeChecked();
   });
 
   it.each([
@@ -84,10 +83,11 @@ describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công
     expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
   });
 
-  it("Sale mở link ?responsibleToMe=false → URL thắng mặc định, không gửi", async () => {
-    const params = setup("SALES_STAFF", "?responsibleToMe=false");
+  it("Sale mở link ?responsibleToMe=true → URL thắng mặc định, gửi responsibleToMe=true", async () => {
+    const params = setup("SALES_STAFF", "?responsibleToMe=true");
     await waitFor(() => expect(params.length).toBeGreaterThan(0));
-    expect(params.some((query) => query.has("responsibleToMe"))).toBe(false);
+    expect(params.every((query) => query.get("responsibleToMe") === "true")).toBe(true);
+    expect(await tickOf("Khách tôi phụ trách")).toBeChecked();
   });
 
   it("link của ô 'Nháp bị trả lại' → gửi đúng status, termsReview, responsibleToMe cho BE; chip nói đúng giá trị", async () => {
@@ -103,9 +103,12 @@ describe("Hợp đồng — lọc 'Khách tôi phụ trách' theo hồ sơ công
     expect((await screen.findAllByText(/Điều khoản bị từ chối/)).length).toBeGreaterThan(0);
   });
 
-  it("Sale bỏ tick → gọi lại không có responsibleToMe, ô bỏ chọn (giá trị false nằm trên URL nên mặc định không bật lại)", async () => {
+  it("Sale tick → gọi lại với responsibleToMe=true; bỏ tick → gọi lại không có cờ", async () => {
     const params = setup("SALES_STAFF");
-    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).toBeChecked());
+    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).not.toBeChecked());
+    await userEvent.click(await panelOption("Khách tôi phụ trách"));
+    await waitFor(() => expect(params.at(-1)?.get("responsibleToMe")).toBe("true"));
+    expect(await tickOf("Khách tôi phụ trách")).toBeChecked();
     await userEvent.click(await panelOption("Khách tôi phụ trách"));
     await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
     expect(await tickOf("Khách tôi phụ trách")).not.toBeChecked();
@@ -119,27 +122,27 @@ function expectNoReset() {
 }
 
 describe("Hợp đồng — mặc định 'Khách tôi phụ trách' của hồ sơ không phải bộ lọc (BO1-4)", () => {
-  it("Sale ở mặc định: rỗng là 'Chưa có hợp đồng', không có Đặt lại", async () => {
+  it("Sale mở lần đầu: rỗng là 'Chưa có hợp đồng', không có Đặt lại, không gửi cờ", async () => {
     const params = setup("SALES_STAFF");
     expect(await screen.findByText("Chưa có hợp đồng")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
     expectNoReset();
-    expect(params.at(-1)?.get("responsibleToMe")).toBe("true");
+    expect(params.at(-1)?.has("responsibleToMe")).toBe(false);
   });
 
-  it("Sale bỏ tick: lệch mặc định nên hiện Đặt lại", async () => {
+  it("Sale tick: lệch mặc định nên hiện Đặt lại", async () => {
     const params = setup("SALES_STAFF");
-    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).toBeChecked());
+    await waitFor(async () => expect(await tickOf("Khách tôi phụ trách")).not.toBeChecked());
     expectNoReset();
     await userEvent.click(await panelOption("Khách tôi phụ trách"));
-    await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
+    await waitFor(() => expect(params.at(-1)?.get("responsibleToMe")).toBe("true"));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
 
-  it("Sale đang tắt (URL responsibleToMe=false): 'Bỏ bộ lọc' → BE nhận lại responsibleToMe=true", async () => {
-    const params = setup("SALES_STAFF", "?responsibleToMe=false");
+  it("Sale đang bật (URL responsibleToMe=true): rỗng là 'Không tìm thấy kết quả'; 'Bỏ bộ lọc' → BE không nhận cờ", async () => {
+    const params = setup("SALES_STAFF", "?responsibleToMe=true");
     await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
-    await waitFor(() => expect(params.at(-1)?.get("responsibleToMe")).toBe("true"));
+    await waitFor(() => expect(params.at(-1)?.has("responsibleToMe")).toBe(false));
     expect(await screen.findByText("Chưa có hợp đồng")).toBeInTheDocument();
     expectNoReset();
   });
@@ -164,8 +167,8 @@ describe("Hợp đồng — thống kê nói rõ phạm vi khi danh sách theo '
     return screen.findByRole("region", { name: "Thống kê hợp đồng" });
   }
 
-  it("Sale (mặc định Khách tôi phụ trách): danh sách gửi responsibleToMe=true, thống kê ghi 'toàn công ty, mọi khách'", async () => {
-    const params = setup("SALES_STAFF");
+  it("Sale (đang lọc Khách tôi phụ trách qua URL): danh sách gửi responsibleToMe=true, thống kê ghi 'toàn công ty, mọi khách'", async () => {
+    const params = setup("SALES_STAFF", "?responsibleToMe=true");
     const stats = await openStats();
     expect(await within(stats).findByText("9")).toBeInTheDocument();
     expect(within(stats).getByText("4")).toBeInTheDocument();

@@ -63,11 +63,15 @@ const calls = (api: ReturnType<typeof mockApi>) =>
     .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
 
 describe("Hàng chờ lịch thanh toán (S-3)", () => {
-  it("Kế toán (READ + APPROVE): awaitingApproval=true, cột khách / Sale / người đặt / phần sau giao, mở tab lịch", async () => {
+  it("Kế toán (READ + APPROVE): mở ra là tab 'Tất cả' (không gửi awaitingApproval), cột khách / Sale / người đặt / phần sau giao, mở tab lịch", async () => {
     const api = render("ACCOUNTANT", [P.read, P.update, P.approve]);
     expect(await screen.findByText("Công ty An")).toBeInTheDocument();
-    expect(calls(api)[0]).toMatchObject({ awaitingApproval: "true", page: "0" });
+    expect(calls(api)[0]).toMatchObject({ page: "0" });
+    expect(calls(api)[0]?.awaitingApproval).toBeUndefined();
     expect(calls(api)[0]?.responsibleToMe).toBeUndefined();
+    const tabs = screen.getAllByRole("radio").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["Tất cả", "Chờ duyệt", "Đã duyệt / không cần duyệt"]);
+    expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked();
     expect(screen.getByText("KH-0001")).toBeInTheDocument();
     expect(screen.getAllByText("Sale An").length).toBe(2);
     expect(screen.getByText("70%")).toBeInTheDocument();
@@ -77,6 +81,24 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
     );
     await userEvent.click(screen.getByText("Công ty An"));
     expect(push).toHaveBeenCalledWith("/admin/customers/c-1?tab=payment-schedule");
+  });
+
+  it("đổi tab: 'Chờ duyệt' → awaitingApproval=true, 'Tất cả' → bỏ tham số, 'Đã duyệt / không cần duyệt' → false", async () => {
+    const api = render("ACCOUNTANT", [P.read, P.approve]);
+    await screen.findByText("Công ty An");
+    await userEvent.click(screen.getByRole("radio", { name: "Chờ duyệt" }));
+    await waitFor(() => expect(calls(api).at(-1)?.awaitingApproval).toBe("true"));
+    // Quay lại "Tất cả" là trang đã có trong bộ nhớ đệm nên không gọi BE lại: tab chọn là bằng chứng
+    await userEvent.click(screen.getByRole("radio", { name: "Tất cả" }));
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked());
+    expect(calls(api).every((call) => call.awaitingApproval !== "false")).toBe(true);
+  });
+
+  it("liên kết 'Việc của bạn' ?awaitingApproval=true mở tab 'Chờ duyệt'", async () => {
+    const api = render("ACCOUNTANT", [P.read, P.approve], "?awaitingApproval=true");
+    await screen.findByText("Công ty An");
+    expect(calls(api)[0]).toMatchObject({ awaitingApproval: "true" });
+    expect(screen.getByRole("radio", { name: "Chờ duyệt" })).toBeChecked();
   });
 
   it("đổi sang 'Đã duyệt / không cần duyệt' → awaitingApproval=false", async () => {
@@ -96,9 +118,13 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
     expect(calls(api)[0]).toMatchObject({ awaitingApproval: "false", responsibleToMe: "true" });
   });
 
-  it("rỗng → 'Không có lịch chờ duyệt'", async () => {
+  it("rỗng: mỗi tab có chữ riêng ('Tất cả', 'Chờ duyệt', 'Đã duyệt / không cần duyệt')", async () => {
     render("ACCOUNTANT", [P.read, P.approve], "", []);
+    expect(await screen.findByText("Chưa có lịch thanh toán")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Chờ duyệt" }));
     expect(await screen.findByText("Không có lịch chờ duyệt")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Đã duyệt / không cần duyệt" }));
+    expect(await screen.findByText("Chưa có lịch đã duyệt")).toBeInTheDocument();
   });
 
   it("dòng thiếu trường BE luôn gửi (schedule.awaitingApproval) → lỗi tải, không hiện dòng sai", async () => {
