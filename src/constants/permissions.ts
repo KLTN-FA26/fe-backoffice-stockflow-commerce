@@ -976,7 +976,6 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "payment-bank-transactions": "Giao dịch ngân hàng",
   einvoices: "Hoá đơn điện tử",
   "reporting-reports": "Báo cáo bán hàng",
-  "reporting-freight-pnl": "Lãi / lỗ vận chuyển",
   "procurement-goods-receipts": "Phiếu nhập kho",
   "fulfillment-shipments": "Lô giao và chuyến xe",
   "fulfillment-load-plans": "Kế hoạch xếp xe",

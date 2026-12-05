@@ -506,9 +506,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // thao tác sửa phiếu cần UPDATE nên không hiện
     GOODS_RECEIPT_PERMISSIONS.viewPage,
     GOODS_RECEIPT_PERMISSIONS.read,
-    // V20270306000300: Kế toán vẫn giữ mã lãi / lỗ vận chuyển trong DB; back office không còn đọc (ẩn 05/12)
-    "reporting-freight-pnl:VIEW_PAGE",
-    "reporting-freight-pnl:READ",
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)

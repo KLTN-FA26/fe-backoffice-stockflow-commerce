@@ -362,15 +362,8 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-pricing-settings:READ",
     "sales-pricing-settings:UPDATE",
     "sales-freight-budget-settings:UPDATE",
-    // V20270204000130 (VC-15, quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin; Sale không có
-    "reporting-freight-pnl:VIEW_PAGE",
-    "reporting-freight-pnl:READ",
   ],
-  accountant: [
-    ...GRANTS_20261129.accountant,
-    "reporting-freight-pnl:VIEW_PAGE",
-    "reporting-freight-pnl:READ",
-  ],
+  accountant: [...GRANTS_20261129.accountant],
 };
 
 describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () => {

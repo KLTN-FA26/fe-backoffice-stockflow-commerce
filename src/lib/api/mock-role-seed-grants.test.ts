@@ -31,16 +31,12 @@ describe("tài khoản demo nhận đúng quyền seed BE (vòng kiểm 3 — S1
     expect(roleOf("USER-PC-01")).toEqual(["PRODUCTION_COORDINATOR"]);
   });
 
-  it.each(["USER-SM-01", "USER-ACC-01", "USER-ADMIN-01"])(
-    "%s giữ mã lãi / lỗ vận chuyển như DB (V20270306000300; back office đã ẩn báo cáo 05/12)",
+  it.each(["USER-SALE-01", "USER-SM-01", "USER-ACC-01", "USER-ADMIN-01"])(
+    "%s không còn mã lãi / lỗ vận chuyển (báo cáo bỏ 05/12)",
     (userId) => {
       const grants = mockGrantsOf(userId);
-      expect(grants.has("reporting-freight-pnl:VIEW_PAGE")).toBe(true);
-      expect(grants.has("reporting-freight-pnl:READ")).toBe(true);
+      expect(grants.has("reporting-freight-pnl:VIEW_PAGE")).toBe(false);
+      expect(grants.has("reporting-freight-pnl:READ")).toBe(false);
     },
   );
-
-  it("Sale không có báo cáo lãi / lỗ vận chuyển", () => {
-    expect(mockGrantsOf("USER-SALE-01").has("reporting-freight-pnl:READ")).toBe(false);
-  });
 });
