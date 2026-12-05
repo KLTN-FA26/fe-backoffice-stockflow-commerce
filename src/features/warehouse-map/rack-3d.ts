@@ -11,7 +11,7 @@ import { levelSpan, planLevel, shelfHeight, shelfTransform } from "./selectors";
 
 import type { LayoutLevel, LayoutShelf } from "./types";
 
-export type RackPartKind = "upright" | "brace" | "bin" | "pickFace" | "closedFace";
+export type RackPartKind = "upright" | "brace" | "bin" | "deck" | "pickFace" | "closedFace";
 
 export interface RackPart {
   shelfId: string;
@@ -23,6 +23,8 @@ export interface RackPart {
   /** Trạng thái bin của khối — để tô khối theo trạng thái (BR-16 `effectiveStatus`). */
   binUsable?: boolean;
   binStatus?: string;
+  /** Mã vị trí của bin — bấm khối bin khi xem một kệ để mở chi tiết bin. */
+  binCode?: string;
 }
 
 type Local = { x: number; y: number; z: number; w: number; h: number; d: number; tilt?: number };
@@ -84,15 +86,19 @@ export function levelFloorY(shelf: Pick<LayoutShelf, "levels">, level: LevelSpan
 
 /**
  * Kệ dạng khối (owner 2026-12-05): khung cột + giằng chéo giữ dáng kệ, mỗi bin là một khối trong suốt đúng mặt
- * bằng và chiều cao tầng của nó; không beam, sàn, pallet, thùng nhựa hay nhãn — giữa hai tầng là khoảng trống.
- * Mặt lấy hàng: dải sàn ở mặt mở, tấm chắn ở mặt đóng (`faceMarks`).
+ * bằng và chiều cao tầng của nó, đặt trên một tấm đáy đục (owner 2026-12-06); không beam, pallet, thùng nhựa hay nhãn.
+ * Mặt lấy hàng: dải sàn xanh ở mặt mở, vàng ở mặt đóng (`faceMarks`).
  */
 export function rackParts(shelf: LayoutShelf): RackPart[] {
   const { width: sw, length: sl } = shelf.footprint;
   const { theta, toWorld } = shelfFrame(shelf);
   const top = shelfHeight(shelf) + 0.1;
   const parts: RackPart[] = [];
-  const add = (kind: RackPartKind, p: Local, bin?: { usable: boolean; status: string }) => {
+  const add = (
+    kind: RackPartKind,
+    p: Local,
+    bin?: { usable: boolean; status: string; code: string },
+  ) => {
     const [x, z] = toWorld(p.x, p.z);
     parts.push({
       shelfId: shelf.id,
@@ -102,6 +108,7 @@ export function rackParts(shelf: LayoutShelf): RackPart[] {
       rotation: [-theta, p.tilt ?? 0],
       binUsable: bin?.usable,
       binStatus: bin?.status,
+      binCode: bin?.code,
     });
   };
 
@@ -139,10 +146,18 @@ export function rackParts(shelf: LayoutShelf): RackPart[] {
       // Lùi vào trong một chút để khối không chạm cột và hai bin cạnh nhau tách được bằng mắt
       const w = Math.max(f.width - R.binInset * 2, R.binInset);
       const d = Math.max(f.length - R.binInset * 2, R.binInset);
+      add("deck", {
+        x: f.x + f.width / 2,
+        y: floor - R.deckThickness / 2,
+        z: f.y + f.length / 2,
+        w: f.width,
+        h: R.deckThickness,
+        d: f.length,
+      });
       add(
         "bin",
         { x: f.x + f.width / 2, y: floor + height / 2, z: f.y + f.length / 2, w, h: height, d },
-        { usable: bin.usable, status: bin.effectiveStatus },
+        { usable: bin.usable, status: bin.effectiveStatus, code: bin.locationCode },
       );
     }
   }

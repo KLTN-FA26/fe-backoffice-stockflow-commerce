@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT } from "./__fixtures__/layout";
 import { rackParts } from "./rack-3d";
 import { faceMarks } from "./rack-faces";
-import { boxOf, shelfHeight } from "./selectors";
+import { boxOf } from "./selectors";
 
 const [A01] = LAYOUT.shelves;
 if (!A01) throw new Error("fixture thiếu kệ A01");
@@ -21,7 +21,7 @@ describe("mặt lấy hàng của kệ (docs 06 BR-08)", () => {
     ]);
   });
 
-  it("dải sàn nằm ngoài mặt mở, sát sàn; tấm chắn cao bằng kệ, chạy suốt mặt", () => {
+  it("mặt mở và mặt đóng đều là dải sàn mỏng ngoài hàng cột, chạy suốt mặt — không tấm chắn cao che kệ", () => {
     const { width, length } = A01.footprint;
     const marks = faceMarks(A01);
     const south = marks.find((mark) => mark.face === "south");
@@ -29,7 +29,8 @@ describe("mặt lấy hàng của kệ (docs 06 BR-08)", () => {
     expect(south?.box.y).toBeLessThan(0.05);
     expect(south?.box.w).toBeCloseTo(width);
     const north = marks.find((mark) => mark.face === "north");
-    expect(north?.box.h).toBeCloseTo(shelfHeight(A01) + 0.1);
+    expect(north?.box.z).toBeLessThan(0);
+    expect(north?.box.y).toBeLessThan(0.05);
     expect(north?.box.w).toBeCloseTo(width);
   });
 
@@ -39,14 +40,14 @@ describe("mặt lấy hàng của kệ (docs 06 BR-08)", () => {
     expect(parts.filter((part) => part.kind === "closedFace")).toHaveLength(0);
   });
 
-  it.each([0, 90, 180, 270])("xoay %i°: tấm chắn nằm trong mặt bằng kệ như 2D", (rotation) => {
+  it.each([0, 90, 180, 270])("xoay %i°: dải mặt đóng bám sát mặt bằng kệ như 2D", (rotation) => {
     const shelf = { ...A01, footprint: { ...A01.footprint, rotation } };
     const box = boxOf(shelf.footprint);
     for (const { position } of rackParts(shelf).filter((part) => part.kind === "closedFace")) {
-      expect(position[0]).toBeGreaterThanOrEqual(box.x - 0.05);
-      expect(position[0]).toBeLessThanOrEqual(box.x + box.w + 0.05);
-      expect(position[2]).toBeGreaterThanOrEqual(box.y - 0.05);
-      expect(position[2]).toBeLessThanOrEqual(box.y + box.h + 0.05);
+      expect(position[0]).toBeGreaterThanOrEqual(box.x - 0.3);
+      expect(position[0]).toBeLessThanOrEqual(box.x + box.w + 0.3);
+      expect(position[2]).toBeGreaterThanOrEqual(box.y - 0.3);
+      expect(position[2]).toBeLessThanOrEqual(box.y + box.h + 0.3);
     }
   });
 });

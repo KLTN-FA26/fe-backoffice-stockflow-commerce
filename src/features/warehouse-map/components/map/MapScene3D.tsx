@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useCursor } from "@react-three/drei";
 import { NeutralToneMapping } from "three";
 
 import { WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
 
-import { shelfHeight, zoneColors } from "@/features/warehouse-map/selectors";
+import { shelfHeight } from "@/features/warehouse-map/selectors";
 
 import { MapControls } from "../shared/MapControls";
 import { Areas3D } from "./scene3d/Areas3D";
@@ -43,6 +43,7 @@ export default function MapScene3D({
   selectedId,
   onSelect,
   onOpenDetail,
+  onOpenBin,
   controls,
 }: {
   layout: WarehouseLayout;
@@ -50,6 +51,8 @@ export default function MapScene3D({
   onSelect: (id: string | null) => void;
   /** Vắng khi xem 3D bản nháp ở chế độ sửa — thẻ tiêu điểm không có nút chi tiết. */
   onOpenDetail?: () => void;
+  /** Vắng khi xem bản nháp ở chế độ sửa (bin chưa có trên BE) — bấm bin không làm gì. */
+  onOpenBin?: (locationCode: string) => void;
   controls: Omit<MapControlsProps, "zoom">;
 }) {
   const palette = useScenePalette();
@@ -65,7 +68,6 @@ export default function MapScene3D({
   const top = Math.max(LIMITS.wallHeight3d, ...layout.shelves.map(shelfHeight)) + 2;
   // Đang xem một kệ: chỉ hiện kệ đó (không khu vực, tường, kệ khác che tầm xoay quanh)
   const shelves = shelf ? [shelf] : layout.shelves;
-  const colorsByZone = useMemo(() => zoneColors(layout), [layout]);
   const target = shelf ?? focus.area;
 
   return (
@@ -102,12 +104,12 @@ export default function MapScene3D({
         <ShelvesLayer
           shelves={layout.shelves}
           shelf={shelf}
-          zoneColors={colorsByZone}
           palette={palette}
           overviewPacking={focus.overviewPacking}
           shelfPacking={focus.packing}
           onSelect={onSelect}
           onHover={setHoveredId}
+          onPickBin={onOpenBin}
         />
         {!shelf && <Walls3D boundaries={layout.boundaries} palette={palette} />}
         {shelves

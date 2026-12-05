@@ -504,10 +504,11 @@ export const WAREHOUSE_MAP_3D = {
   levelGap: 0.04,
   /** Viền khối bin: tiết diện thanh (m) — đủ dày để thấy ranh hai bin cạnh nhau. */
   binEdge: 0.014,
-  /** Mặt lấy hàng: dải sơn sàn rộng × dày; mặt không lấy hàng: tấm chắn dày (docs 06 BR-08). */
+  /** Mặt lấy hàng / không lấy hàng: dải sơn sàn rộng × dày, khác màu (docs 06 BR-08). */
   pickFaceStrip: 0.18,
   pickFaceHeight: 0.012,
-  closedFacePanel: 0.02,
+  /** Tấm đáy đục dưới mỗi tầng kệ (dày, m) — kệ trong suốt nhưng thấy rõ mặt đặt hàng. */
+  deckThickness: 0.03,
   /** Tường cắt thấp để nhìn được vào trong kho. */
   wallCutaway: 1.1,
   wallThickness: 0.2,

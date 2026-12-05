@@ -20,25 +20,26 @@ type Packing = ReadonlyMap<string, BinPacking> | null;
 export function ShelvesLayer({
   shelves,
   shelf,
-  zoneColors,
   palette,
   overviewPacking,
   shelfPacking,
   onSelect,
   onHover,
+  onPickBin,
 }: {
   shelves: readonly LayoutShelf[];
   /** Kệ đang xem riêng (null = toàn cảnh). */
   shelf: LayoutShelf | null;
-  zoneColors: ReadonlyMap<string, string>;
   palette: ScenePalette;
   overviewPacking: Packing;
   shelfPacking: Packing;
   onSelect: (shelfId: string) => void;
   onHover: (shelfId: string | null) => void;
+  /** Bấm bin của kệ đang xem riêng → chi tiết bin. */
+  onPickBin?: (binCode: string) => void;
 }) {
   const isolated = useMemo(() => (shelf ? [shelf] : []), [shelf]);
-  const common = { zoneColors, palette, onSelect, onHover };
+  const common = { palette, onSelect, onHover };
   return (
     <>
       <group visible={!shelf}>
@@ -47,7 +48,7 @@ export function ShelvesLayer({
       </group>
       {shelf && (
         <>
-          <Racks3D shelves={isolated} {...common} />
+          <Racks3D shelves={isolated} onPickBin={onPickBin} {...common} />
           <Cartons3D shelves={isolated} packing={shelfPacking} detail palette={palette} />
         </>
       )}
