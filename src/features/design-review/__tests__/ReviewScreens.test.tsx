@@ -77,6 +77,8 @@ async function confirmApprove(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Duyệt" }));
   const dialog = await screen.findByRole("dialog");
   await fillCustomerSku(user, dialog);
+  // Lúc gõ chỉ kiểm mã; quy cách có cấp được SKU không thì BE kiểm lúc duyệt → không báo "dùng được" gây hiểu nhầm.
+  expect(within(dialog).queryByText("SKU dùng được")).not.toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
   return dialog;
 }
@@ -375,7 +377,7 @@ describe("Màn quyết định", () => {
     expect(screen.queryByRole("button", { name: "Trả lại" })).not.toBeInTheDocument();
   });
 
-  it("file đã gửi: bản mới nhất mỗi loại, lần gửi trước thu gọn; kiểm tra file chỉ chạy khi bấm", async () => {
+  it("file đã gửi: bản mới nhất mỗi loại, không hiện các lần gửi trước; kiểm tra file chỉ chạy khi bấm", async () => {
     const api = mockApi("PRODUCTION_COORDINATOR", {
       get: {
         ...detailRoutes(),
@@ -395,10 +397,10 @@ describe("Màn quyết định", () => {
     expect(current.getByText("File mô tả thiết kế")).toBeInTheDocument();
     expect(current.getByText("File đặc tả thiết kế")).toBeInTheDocument();
     expect(current.queryByText("customer_preview.png")).not.toBeInTheDocument();
-    // Lần gửi trước tách riêng ngay dưới (không thu gọn — B15), có số lượng, cũng không kèm ảnh xem trước
-    const previous = within(await filesPanel()).getByRole("heading", { name: /Các lần gửi trước/ });
-    expect(previous).toHaveTextContent("Các lần gửi trước 1");
-    expect(within(await filesPanel()).getAllByRole("list")[1]?.children).toHaveLength(1);
+    // File của lần gửi trước không hiện (chốt 2026-12-06): chỉ một danh sách, không có mục "Các lần gửi trước"
+    const panel = within(await filesPanel());
+    expect(panel.queryByText(/Các lần gửi trước/)).not.toBeInTheDocument();
+    expect(panel.getAllByRole("list")).toHaveLength(1);
     const preflightCalls = () =>
       api.get.mock.calls.filter((c) => String(c[0]).endsWith("/preflight"));
     expect(preflightCalls()).toHaveLength(0);

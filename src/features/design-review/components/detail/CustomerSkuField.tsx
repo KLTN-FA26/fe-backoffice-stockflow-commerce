@@ -10,8 +10,9 @@ import type { CustomerSkuState } from "@/features/design-review/queries";
 
 /**
  * Ô SKU riêng của khách khi duyệt (kltn-docs 12 §4.5, chốt lại 2026-12-05): điền sẵn `<SKU quy cách>-`, Điều phối gõ phần
- * đuôi; dưới ô là lỗi (sai luật / trùng) hoặc "Đang kiểm tra…" / "SKU dùng được". `error` (vd trùng trong cùng lần
- * duyệt tất cả) đè lên trạng thái của ô.
+ * đuôi; dưới ô chỉ hiện lỗi đỏ (sai luật / trùng) hoặc "Đang kiểm tra…". Không báo "dùng được": lúc gõ chỉ kiểm mã,
+ * còn quy cách có cấp được SKU không thì BE kiểm lúc bấm Duyệt — câu "dùng được" sẽ gây hiểu nhầm. `error` (vd trùng
+ * trong cùng lần duyệt tất cả) đè lên trạng thái của ô.
  */
 export function CustomerSkuField({
   id,
@@ -61,10 +62,6 @@ export function CustomerSkuField({
         ) : state?.status === "checking" ? (
           <p role="status" className="text-ink-secondary">
             {DESIGN_REVIEW_LABELS.customerSkuChecking}
-          </p>
-        ) : state?.status === "ok" ? (
-          <p role="status" className="text-positive-ink">
-            {DESIGN_REVIEW_LABELS.customerSkuAvailable}
           </p>
         ) : null}
         {showHint && (

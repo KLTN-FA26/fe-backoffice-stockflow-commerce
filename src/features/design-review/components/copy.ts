@@ -92,7 +92,6 @@ export const DESIGN_DETAIL_LABELS = {
   files: "File đã gửi",
   filesDescription: "Bộ file đang chờ duyệt — bản mới nhất của mỗi loại file.",
   noFiles: "Khách chưa gửi file nào.",
-  previousFiles: "Các lần gửi trước",
   preflight: "Kiểm tra file mô tả thiết kế",
   preflightDescription:
     "Font, độ phân giải, hệ màu và kích thước trang của file mô tả thiết kế. Có thể mất vài giây.",

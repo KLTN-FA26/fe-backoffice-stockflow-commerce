@@ -3,6 +3,7 @@ import { DESIGN_REVIEW_LABELS, DESIGN_ROUND_LABELS } from "@/constants";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 
+import { roundOutcomeMessage } from "../errors";
 import { MONO, ROUND_DETAIL_LABELS as L } from "./copy";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -18,7 +19,8 @@ const OUTCOME_LABEL = {
 
 /**
  * Kết quả "Duyệt tất cả" theo từng thiết kế; tên lấy từ `round` BE trả cùng response (thiết kế đã duyệt vẫn có `design`).
- * `NOT_APPROVED` hiện câu BE trả; không có câu thì nhãn chung — không hiện mã lỗi thô (backoffice-erp-ui B17).
+ * `NOT_APPROVED` hiện lý do bằng tiếng Việt, chữ đỏ (`roundOutcomeMessage`: mã có câu riêng → câu đó, không thì câu BE
+ * trả, không có thì nhãn chung) — không hiện mã lỗi thô (backoffice-erp-ui B17).
  */
 export function RoundApprovalResult({
   result,
@@ -49,7 +51,9 @@ export function RoundApprovalResult({
       header: L.colMessage,
       cell: (row) => {
         if (row.outcome === "NOT_APPROVED")
-          return <span className="text-ink-secondary">{row.message ?? L.notApprovedFallback}</span>;
+          return (
+            <span className="text-danger">{roundOutcomeMessage(row, L.notApprovedFallback)}</span>
+          );
         const sku = row.outcome === "APPROVED" ? designs.get(row.designId)?.customerSku : null;
         return sku ? (
           <span className="text-ink-secondary">

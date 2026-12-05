@@ -1,6 +1,7 @@
 /** Dữ liệu dạng BE (DesignDraftResponse / DesignArtifactResponse…) cho test màn duyệt thiết kế. */
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect } from "vitest";
 
 import type userEvent from "@testing-library/user-event";
 import type { DesignArtifact } from "../types";
@@ -74,13 +75,22 @@ export const skuCheckRoute = (designId: string) => ({
   }),
 });
 
-/** Gõ phần đuôi vào ô SKU riêng (đã điền sẵn `<SKU quy cách>-`) và chờ BE báo dùng được. */
+/** Gõ phần đuôi vào ô SKU riêng (đã điền sẵn `<SKU quy cách>-`) và chờ BE kiểm xong. */
 export async function fillCustomerSku(
   user: ReturnType<typeof userEvent.setup>,
   dialog: HTMLElement,
   suffix = "TS01",
 ) {
   await user.type(within(dialog).getByLabelText("SKU riêng của khách"), suffix);
-  await within(dialog).findByText("SKU dùng được", {}, { timeout: 2000 });
+  // Mã hợp lệ thì ô hiện "Đang kiểm tra SKU…" ngay khi gõ xong; hết dòng đó (và không lỗi) = BE đã kiểm xong.
+  await waitFor(
+    () => {
+      expect(within(dialog).queryByText("Đang kiểm tra SKU…")).not.toBeInTheDocument();
+      expect(within(dialog).getByLabelText("SKU riêng của khách")).not.toHaveAttribute(
+        "aria-invalid",
+      );
+    },
+    { timeout: 2000 },
+  );
   return screen;
 }

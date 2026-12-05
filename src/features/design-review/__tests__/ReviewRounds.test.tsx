@@ -91,12 +91,12 @@ function mockTaken(api: ReturnType<typeof mockApi>, taken: string) {
   });
 }
 
-/** Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) rồi chờ BE báo dùng được. */
+/** Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) rồi chờ BE kiểm xong (nút bật). */
 async function fillAllSkus(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   const inputs = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
   for (const [i, input] of inputs.entries()) await user.type(input, `T${i}`);
   await waitFor(
-    () => expect(within(dialog).getAllByText("SKU dùng được")).toHaveLength(inputs.length),
+    () => expect(within(dialog).getByRole("button", { name: "Duyệt tất cả" })).toBeEnabled(),
     { timeout: 3000 },
   );
 }
@@ -305,6 +305,64 @@ describe("Chi tiết vòng duyệt", () => {
     expect(rowB).not.toBeNull();
     expect(within(rowB).getByText("Đang chờ")).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("BE trả câu tiếng Anh cho CUSTOMER_SKU_SOURCE_UNAVAILABLE → dòng hiện câu tiếng Việt chữ đỏ, kèm toast lỗi", async () => {
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    open({
+      [approvalsUrl]: () => ({
+        outcomes: [
+          { designId: D1, outcome: "APPROVED" },
+          {
+            designId: D2,
+            outcome: "NOT_APPROVED",
+            errorCode: "CUSTOMER_SKU_SOURCE_UNAVAILABLE",
+            message: "Variant CUP-12OZ-WHT of product CUP-12OZ cannot have customer SKUs now",
+          },
+        ],
+        round: round({
+          designs: [
+            {
+              designId: D1,
+              design: design(D1, "Ly A", { status: "APPROVED" }),
+              outcome: "APPROVED",
+            },
+            { designId: D2, design: design(D2, "Ly B", { version: 9 }) },
+          ],
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    await runApproveAll(user);
+    const result = await screen.findByRole("region", { name: "Kết quả duyệt tất cả" });
+    const reason = within(rowWith(result, "Ly B")).getByText(/đang ngừng xuất bản/);
+    expect(reason).toHaveClass("text-danger");
+    expect(within(result).queryByText(/cannot have customer SKUs/)).not.toBeInTheDocument();
+    expect(error).toHaveBeenCalledWith(
+      "1 thiết kế không duyệt được",
+      expect.stringContaining("đang ngừng xuất bản"),
+    );
+  });
+
+  it("nhiều thiết kế không duyệt được → một toast lỗi đếm số bản, chỉ sang bảng kết quả", async () => {
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    open({
+      [approvalsUrl]: () => ({
+        outcomes: [
+          { designId: D1, outcome: "NOT_APPROVED", errorCode: "X", message: "File lỗi" },
+          { designId: D2, outcome: "NOT_APPROVED", errorCode: "Y", message: "File lỗi khác" },
+        ],
+        round: round(),
+      }),
+    });
+    const user = userEvent.setup();
+    await runApproveAll(user);
+    await screen.findByRole("region", { name: "Kết quả duyệt tất cả" });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "2 thiết kế không duyệt được",
+      "Xem lý do từng thiết kế ở bảng “Kết quả duyệt tất cả”.",
+    );
   });
 
   it("BO-UX-6: kết quả cho thiết kế BE không gửi kèm → nhãn trung tính, không mảnh UUID", async () => {
