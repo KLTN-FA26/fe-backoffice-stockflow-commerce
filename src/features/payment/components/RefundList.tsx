@@ -36,8 +36,9 @@ function RefundListContent() {
   const paged = usePagedList(PAYMENT_STORAGE_KEYS.refundsConfig, NO_SORT);
   const [outstanding, setOutstanding] = useQueryState("outstanding", parseAsBoolean);
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
-  // Q-10: "Khách của tôi" — Sale theo dõi tiến độ hoàn tiền của khách mình (mặc định bật ở hồ sơ Kinh doanh)
-  const mine = useResponsibleToMeFilter();
+  // Q-10: "Khách của tôi" — Sale theo dõi tiến độ hoàn tiền của khách mình; mặc định TẮT ở mọi hồ sơ, kể cả Kinh doanh
+  // (WF05: trang mở ở tất cả khách, đơn có hoàn tiền đổi gần nhất ở trên đầu)
+  const mine = useResponsibleToMeFilter({ defaultForSales: false });
   const query = useRefunds(
     {
       page: paged.apiPage,

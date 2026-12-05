@@ -211,7 +211,7 @@ describe("Lô hàng hoàn về — chuẩn danh sách ERP", () => {
   });
 });
 
-describe("Lô hàng hoàn về — mặc định theo hồ sơ công việc (KE-HOACH §2.4, như mọi danh sách của Sale)", () => {
+describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: kể cả Kinh doanh)", () => {
   /** Quyền đặc trưng của hồ sơ Kinh doanh: lập báo giá (§E1). */
   const SALES_PROFILE: PermissionCode[] = [...WF4_PERMISSION_SETS.sales, QUOTE_PERMISSIONS.create];
 
@@ -234,40 +234,57 @@ describe("Lô hàng hoàn về — mặc định theo hồ sơ công việc (KE-
         return { status, responsibleToMe };
       });
 
-  it("Sale: lần gọi đầu đã là status=OPEN&responsibleToMe=true (= ô 'Giao hàng cần quyết định'); không thanh 'Đặt lại'", async () => {
+  it("Sale: lần gọi đầu không có tham số nào (mọi trạng thái, mọi khách); 'Khách tôi phụ trách' tắt; không thanh 'Đặt lại'", async () => {
     const spy = await renderAs(SALES_PROFILE);
-    expect(await screen.findByText("Không có giao hàng cần quyết định")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có lô hàng hoàn về")).toBeInTheDocument();
     const calls = allParams(spy);
     expect(calls.length).toBeGreaterThan(0);
-    for (const params of calls) expect(params).toEqual({ status: "OPEN", responsibleToMe: true });
-    expect(await ticked("Khách tôi phụ trách")).toBeChecked();
+    for (const params of calls)
+      expect(params).toEqual({ status: undefined, responsibleToMe: undefined });
+    expect(await ticked("Khách tôi phụ trách")).not.toBeChecked();
     const reset = screen.queryByRole("button", { name: "Đặt lại" });
     if (reset) expect(reset).toBeDisabled();
   });
 
-  it("Sale bỏ 'Khách tôi phụ trách' → gọi lại không có tham số; 'Đặt lại' bật lại mặc định", async () => {
+  it("Sale bật 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true; 'Đặt lại' về mặc định (tắt)", async () => {
     const spy = await renderAs(SALES_PROFILE, "", [apiCase({ status: "OPEN", closure: null })]);
     await screen.findByText("SO-20261101-000001");
     const user = userEvent.setup();
     await user.click(await filterOption("Khách tôi phụ trách"));
     await vi.waitFor(() =>
-      expect(allParams(spy).at(-1)).toEqual({ status: "OPEN", responsibleToMe: undefined }),
+      expect(allParams(spy).at(-1)).toEqual({ status: undefined, responsibleToMe: true }),
     );
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
-    // Về mặc định của hồ sơ (danh sách của bộ tham số đó đã có trong bộ nhớ đệm)
-    await vi.waitFor(async () => expect(await ticked("Khách tôi phụ trách")).toBeChecked());
+    await vi.waitFor(async () => expect(await ticked("Khách tôi phụ trách")).not.toBeChecked());
     expect(await screen.findByText("SO-20261101-000001")).toBeInTheDocument();
   });
 
-  it("Sale chọn 'Tất cả' trạng thái → ghi status=ALL trên URL, không gửi status (xem lịch sử)", async () => {
-    const spy = await renderAs(SALES_PROFILE, "?status=ALL");
+  it("Sale vào bằng link của ô 'Giao hàng cần quyết định' (?status=OPEN) → vẫn lọc ca chờ quyết", async () => {
+    const spy = await renderAs(SALES_PROFILE, "?status=OPEN");
     await vi.waitFor(() =>
-      expect(allParams(spy).at(-1)).toEqual({ status: undefined, responsibleToMe: true }),
+      expect(allParams(spy).at(-1)).toEqual({ status: "OPEN", responsibleToMe: undefined }),
     );
-    expect(allParams(spy).some((params) => params.status === "OPEN")).toBe(false);
   });
 
-  it("hồ sơ khác (kho, kế toán): lịch sử mọi trạng thái, mọi khách như trước", async () => {
+  it("hàng giữ đúng thứ tự BE trả (đổi gần nhất trước), không sắp lại theo ngày mở ca", async () => {
+    await renderAs(SALES_PROFILE, "", [
+      apiCase({
+        caseId: "c-new",
+        orderNumber: "SO-20261101-000009",
+        openedAt: "2026-11-01T03:00:00Z",
+      }),
+      apiCase({
+        caseId: "c-old",
+        orderNumber: "SO-20261101-000008",
+        openedAt: "2026-11-25T03:00:00Z",
+      }),
+    ]);
+    await screen.findByText("SO-20261101-000009");
+    const numbers = screen.getAllByText(/^SO-20261101-00000[89]$/).map((el) => el.textContent);
+    expect(numbers).toEqual(["SO-20261101-000009", "SO-20261101-000008"]);
+  });
+
+  it("hồ sơ khác (kho, kế toán): mọi trạng thái, mọi khách như Kinh doanh", async () => {
     const spy = await renderAs(WF4_PERMISSION_SETS.accountant);
     await screen.findByText("Chưa có lô hàng hoàn về");
     expect(allParams(spy)).toEqual([{ status: undefined, responsibleToMe: undefined }]);

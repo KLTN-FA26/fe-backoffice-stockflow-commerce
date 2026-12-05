@@ -62,10 +62,11 @@ function BankTransactionListContent() {
   const canRead = useCan(BANK_TRANSACTION_PERMISSIONS.read);
   const can = usePermissionChecker();
   const paged = usePagedList(BANK_TRANSACTION_STORAGE_KEYS.listConfig, NO_SORT);
-  // Tab trên URL; mặc định "Chờ xử lý" (NEEDS_REVIEW) — hàng chờ của Kế toán
+  // Tab trên URL; mặc định "Tất cả" (WF05, chủ sở hữu chốt) — "Chờ xử lý" (NEEDS_REVIEW, hàng chờ của Kế toán) là tab chọn
+  // thêm (`?tab=review`) hoặc mở từ link "Việc của bạn" (`?status=NEEDS_REVIEW`)
   const [tabParam, setTab] = useQueryState(
     "tab",
-    parseAsStringLiteral(BANK_TRANSACTION_TABS).withDefault("review"),
+    parseAsStringLiteral(BANK_TRANSACTION_TABS).withDefault("all"),
   );
   // Đúng một trạng thái BE trên URL (`?status=RECEIVED` / `NEEDS_REVIEW` — link "Việc của bạn", §E2): gửi BE nguyên văn
   // để số trên thẻ bằng số dòng. NEEDS_REVIEW là tab "Chờ xử lý"; trạng thái khác lọc trong tab "Tất cả" (chip bỏ được).

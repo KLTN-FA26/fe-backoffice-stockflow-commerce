@@ -160,20 +160,20 @@ describe("InstallmentList — dải số đếm cùng phạm vi 'Khách của t�
 });
 
 describe("RefundList — Khách của tôi (Q-10)", () => {
-  it("hồ sơ Kinh doanh: mặc định gửi responsibleToMe=true; tắt thì bỏ", async () => {
+  it("hồ sơ Kinh doanh: mặc định không gửi cờ (WF05: mở ở tất cả khách); bật thì gửi responsibleToMe=true", async () => {
     const api = mockPaymentApi(SALES_PROFILE, {
       get: { "/refunds": () => bePage([refundJson()]) },
     });
     renderPaymentScreen(<RefundList />);
     await waitFor(() => expect(tableCalls(api.get.mock.calls, "/refunds").length).toBe(1));
-    expect(paramsOf(tableCalls(api.get.mock.calls, "/refunds")[0])?.get("responsibleToMe")).toBe(
-      "true",
-    );
+    expect(
+      paramsOf(tableCalls(api.get.mock.calls, "/refunds")[0])?.get("responsibleToMe"),
+    ).toBeNull();
     await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
     await waitFor(() =>
       expect(
         paramsOf(tableCalls(api.get.mock.calls, "/refunds").at(-1))?.get("responsibleToMe"),
-      ).toBeNull(),
+      ).toBe("true"),
     );
   });
 
@@ -260,16 +260,16 @@ describe("Mặc định 'Khách của tôi' của hồ sơ không phải bộ l�
     expectNoReset();
     expect(
       paramsOf(tableCalls(api.get.mock.calls, "/refunds").at(-1))?.get("responsibleToMe"),
-    ).toBe("true");
+    ).toBeNull();
   });
 
-  it("Hoàn tiền — Sale tắt 'Khách của tôi': rỗng là 'Không tìm thấy kết quả'; 'Bỏ bộ lọc' → về responsibleToMe=true", async () => {
+  it("Hoàn tiền — Sale bật 'Khách của tôi' (URL): rỗng là 'Không tìm thấy kết quả'; 'Bỏ bộ lọc' → tắt cờ", async () => {
     const api = mockPaymentApi(SALES_PROFILE, { get: { "/refunds": () => bePage([]) } });
-    renderPaymentScreen(<RefundList />, "?responsibleToMe=false");
+    renderPaymentScreen(<RefundList />, "?responsibleToMe=true");
     const last = () =>
       paramsOf(tableCalls(api.get.mock.calls, "/refunds").at(-1))?.get("responsibleToMe");
     await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
-    await waitFor(() => expect(last()).toBe("true"));
+    await waitFor(() => expect(last()).toBeNull());
     expect(await screen.findByText("Chưa có đơn nào phải hoàn tiền")).toBeInTheDocument();
     expectNoReset();
   });

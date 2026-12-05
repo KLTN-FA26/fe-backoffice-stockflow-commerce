@@ -1,6 +1,7 @@
 /**
- * Q-8 (HOP-DONG-API-1 §C-Q, §E11): hàng đợi trả hàng lọc "Khách của tôi" (`responsibleToMe`) — mặc định bật ở hồ sơ
- * Kinh doanh, gửi BE đúng cờ; link "Trả hàng đang mở" của "Việc của bạn" mở đúng tập nó đếm.
+ * Q-8 (HOP-DONG-API-1 §C-Q, §E11): hàng đợi trả hàng lọc "Khách của tôi" (`responsibleToMe`) — mặc định TẮT ở mọi hồ sơ
+ * kể cả Kinh doanh (WF05: trang mở ở "Tất cả"), gửi BE đúng cờ khi bật; link "Trả hàng đang mở" của "Việc của bạn" mở đúng
+ * tập nó đếm.
  */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -48,12 +49,12 @@ function setup(grants: PermissionCode[], search = "", rows: unknown[] = [returnR
 }
 
 describe("ReturnList — Khách của tôi", () => {
-  it("hồ sơ Kinh doanh: mặc định gửi responsibleToMe=true; bỏ tick ở Bộ lọc thì bỏ", async () => {
+  it("hồ sơ Kinh doanh: mặc định không gửi cờ; tick ở Bộ lọc thì gửi responsibleToMe=true", async () => {
     const { sent } = setup(SALES_PROFILE);
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
-    expect(sent().every((params) => params.get("responsibleToMe") === "true")).toBe(true);
+    expect(sent().every((params) => params.get("responsibleToMe") === null)).toBe(true);
     await toggleMine();
-    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBe("true"));
   });
 
   it.each([
@@ -95,29 +96,29 @@ function expectNoReset() {
   if (reset) expect(reset).toBeDisabled();
 }
 
-describe("ReturnList — mặc định 'Khách của tôi' của hồ sơ không phải bộ lọc (BO1-4)", () => {
-  it("Sale ở mặc định: rỗng là 'Chưa có yêu cầu trả hàng', không có Đặt lại, BE nhận responsibleToMe=true", async () => {
+describe("ReturnList — mặc định 'Khách của tôi' tắt ở mọi hồ sơ (WF05)", () => {
+  it("Sale ở mặc định: rỗng là 'Chưa có yêu cầu trả hàng', không có Đặt lại, BE không nhận cờ", async () => {
     const { sent } = setup(SALES_PROFILE, "", []);
     expect(await screen.findByText("Chưa có yêu cầu trả hàng")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
     expectNoReset();
-    expect(sent().at(-1)?.get("responsibleToMe")).toBe("true");
+    expect(sent().at(-1)?.get("responsibleToMe")).toBeNull();
   });
 
-  it("Sale tắt 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
+  it("Sale bật 'Khách của tôi': lệch mặc định nên hiện Đặt lại", async () => {
     const { sent } = setup(SALES_PROFILE);
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     expectNoReset();
     await toggleMine();
-    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBe("true"));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
 
-  it("Sale đang tắt (URL responsibleToMe=false), rỗng: 'Bỏ bộ lọc' → BE nhận lại responsibleToMe=true", async () => {
-    const { sent } = setup(SALES_PROFILE, "?responsibleToMe=false", []);
-    await userEvent.click(await screen.findByRole("button", { name: "Bỏ bộ lọc" }));
-    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBe("true"));
-    expect(await screen.findByText("Chưa có yêu cầu trả hàng")).toBeInTheDocument();
+  it("Sale vào bằng URL responsibleToMe=true: Đặt lại → tắt", async () => {
+    const { sent } = setup(SALES_PROFILE, "?responsibleToMe=true");
+    await screen.findByRole("link", { name: "RMA-20261110-0001" });
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt lại" }));
+    await waitFor(() => expect(sent().at(-1)?.get("responsibleToMe")).toBeNull());
     expectNoReset();
   });
 
