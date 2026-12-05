@@ -35,7 +35,7 @@ const OVERVIEW = {
     stuck: 0,
     stuckSince: "2026-12-05T02:30:00Z",
     rejected: 0,
-    lateToIssue: 0,
+    issuedLate: 0,
     signatureInvalid: 0,
   },
   vehicleCost: { amount: 0, trips: 0 },

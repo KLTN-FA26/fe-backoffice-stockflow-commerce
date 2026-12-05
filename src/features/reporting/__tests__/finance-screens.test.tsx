@@ -215,7 +215,7 @@ describe("Tổng quan tài chính", () => {
       query(
         within(section).getByRole("link", { name: "Phát hành trễ: 3" }).getAttribute("href") ?? "",
       ),
-    ).toEqual({ overdue: "true" });
+    ).toMatchObject({ warning: "ISSUED_LATE" });
     expect(
       query(
         within(section).getByRole("link", { name: "Lỗi chữ ký: 1" }).getAttribute("href") ?? "",

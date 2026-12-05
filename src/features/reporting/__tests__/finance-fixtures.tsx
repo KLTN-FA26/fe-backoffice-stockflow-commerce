@@ -76,7 +76,7 @@ export const OVERVIEW = {
     stuck: 1,
     stuckSince: "2026-12-05T02:30:00Z",
     rejected: 2,
-    lateToIssue: 3,
+    issuedLate: 3,
     signatureInvalid: 1,
   },
   vehicleCost: { amount: 8_900_000, trips: 4 },

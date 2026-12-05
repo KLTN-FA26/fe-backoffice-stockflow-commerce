@@ -6,7 +6,7 @@
  */
 
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
-import { EINVOICE_ROUTES } from "@/constants/einvoice";
+import { EINVOICE_LATE_WARNING, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { FINANCE_AGING_BUCKETS, FINANCE_PERIOD_URL_KEYS } from "@/constants/finance-report";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { ADMIN_ROUTES } from "@/constants/routes";
@@ -82,8 +82,14 @@ export function stuckInvoicesHref(stuckSince: string | null | undefined): string
 
 export const rejectedInvoicesHref = (): string =>
   withQuery(EINVOICE_ROUTES.list, { status: "REJECTED" });
-/** Phát hành trễ = quá hạn phát hành (`overdue=true`, màn gửi BE `dueBefore` = bây giờ). */
-export const lateInvoicesHref = (): string => withQuery(EINVOICE_ROUTES.list, { overdue: "true" });
+/** Phát hành trễ = hoá đơn lập trong kỳ mang cảnh báo `ISSUED_LATE` (WF-05 Q-10, BE `issuedLate`). */
+export function lateInvoicesHref(range: DateRange): string {
+  return withQuery(EINVOICE_ROUTES.list, {
+    warning: EINVOICE_LATE_WARNING,
+    issuedFrom: range.from,
+    issuedTo: range.to,
+  });
+}
 export const signatureInvoicesHref = (): string =>
   withQuery(EINVOICE_ROUTES.list, { warning: "SIGNATURE_INVALID" });
 

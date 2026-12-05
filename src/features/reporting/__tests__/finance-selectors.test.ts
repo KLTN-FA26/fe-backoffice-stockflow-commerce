@@ -79,7 +79,13 @@ describe("địa chỉ drill-down: mỗi con số mở đúng danh sách các d�
       submittedBefore: "2026-12-05T02:30:00Z",
     });
     expect(Object.fromEntries(params(rejectedInvoicesHref()))).toEqual({ status: "REJECTED" });
-    expect(Object.fromEntries(params(lateInvoicesHref()))).toEqual({ overdue: "true" });
+    expect(
+      Object.fromEntries(params(lateInvoicesHref({ from: "2026-12-01", to: "2026-12-05" }))),
+    ).toEqual({
+      warning: "ISSUED_LATE",
+      issuedFrom: "2026-12-01",
+      issuedTo: "2026-12-05",
+    });
     expect(Object.fromEntries(params(signatureInvoicesHref()))).toEqual({
       warning: "SIGNATURE_INVALID",
     });

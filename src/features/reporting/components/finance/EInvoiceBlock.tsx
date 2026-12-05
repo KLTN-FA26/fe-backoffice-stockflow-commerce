@@ -95,7 +95,7 @@ export function EInvoiceBlock({
         <li className={ROW}>
           <span className="text-ink-primary flex-1">{L.lateAndSignature}</span>
           <span className="flex items-center gap-1.5">
-            <CountLink href={lateInvoicesHref()} value={einvoices.lateToIssue} label={L.late} />
+            <CountLink href={lateInvoicesHref(range)} value={einvoices.issuedLate} label={L.late} />
             <span className="text-ink-tertiary" aria-hidden>
               ·
             </span>

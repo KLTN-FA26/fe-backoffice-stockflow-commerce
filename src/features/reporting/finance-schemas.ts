@@ -50,7 +50,7 @@ export const financeOverviewDto = z.object({
     stuck: count,
     stuckSince: z.string().nullish(),
     rejected: count,
-    lateToIssue: count,
+    issuedLate: count,
     signatureInvalid: count,
   }),
   /** Chuyến đã bàn giao (`dispatchedAt`) trong kỳ: tổng giá thuê đã thoả thuận, chưa VAT. */
