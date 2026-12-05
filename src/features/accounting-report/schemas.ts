@@ -30,8 +30,8 @@ export const cashFlowSchema = z.object({
   }),
   periodEndTotalOwed: money,
   reachedInPeriod: money,
-  /** Mẫu số 0 → null. */
-  dso: z.number().nullable(),
+  /** Mẫu số 0 → null; BE bỏ trường null khỏi JSON (`non_null`) nên vắng cũng là không có. */
+  dso: z.number().nullish(),
 });
 
 /** Đúng `totals` của `/reports/receivables` (cùng code ở BE): các nhóm tuổi không gồm đợt ký. */

@@ -22,9 +22,16 @@ import type { PeriodError } from "../selectors";
 
 const LABEL = "text-ink-secondary text-[0.8125rem]";
 
-/** Câu lỗi tải chung của ba báo cáo (thiếu quyền đọc / 403 / 404 khách). */
-export function reportCopy(pageTitle: string): LoadErrorCopy {
-  return { pageTitle, ...L.copy };
+/**
+ * Câu lỗi tải chung của ba báo cáo (thiếu quyền đọc / 403 / 404). Chỉ sổ công nợ có 404 theo khách
+ * (`CUSTOMER_NOT_FOUND`) nên mới truyền câu riêng; sổ thu tiền và tuổi nợ không nói "khách không tồn tại".
+ */
+export function reportCopy(pageTitle: string, notFoundDescription?: string): LoadErrorCopy {
+  return {
+    pageTitle,
+    ...L.copy,
+    ...(notFoundDescription ? { notFoundDescription } : {}),
+  };
 }
 
 /** Câu của một kỳ không gửi được. */

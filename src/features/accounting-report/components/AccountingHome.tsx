@@ -40,7 +40,7 @@ const withQuery = (path: string, filter: Record<string, string | undefined>) => 
 };
 
 /** DSO một chữ số thập phân; mẫu số 0 (không đợt nào đến mốc trong kỳ) → "—". */
-function dsoText(dso: number | null): string {
+function dsoText(dso: number | null | undefined): string {
   return dso == null ? "—" : L.dsoValue(formatNumber(Math.round(dso * 10) / 10));
 }
 

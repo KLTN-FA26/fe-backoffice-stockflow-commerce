@@ -198,8 +198,8 @@ function ReportContent() {
             columns={TABLE_COLUMNS}
             rowKey={(row) => row.evidence.key}
             noun={L.noun}
-            errorCopy={reportCopy(L.pageTitle)}
-            hasFilters={!!q.from || !!q.to}
+            errorCopy={reportCopy(L.pageTitle, L.customerNotFound)}
+            hasFilters={false}
             onClearFilters={clear}
             empty={{
               icon: <BookUser className="size-8" />,

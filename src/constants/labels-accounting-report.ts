@@ -52,8 +52,8 @@ export const ACCOUNTING_REPORT_LABELS = {
     statuses: { RECORDED: "Đã ghi", VOIDED: "Đã huỷ" } as Record<string, string>,
     summary: (count: number) => `${count} phiếu đã ghi`,
     summaryTotal: "Tổng thu",
-    emptyTitle: "Không có phiếu thu trong kỳ",
-    emptyDescription: "Đổi kỳ hoặc bỏ lọc.",
+    emptyTitle: "Kỳ chưa có phiếu",
+    emptyDescription: "",
     columns: {
       receivedOn: "Ngày thu",
       reference: "Số phiếu",
@@ -83,8 +83,10 @@ export const ACCOUNTING_REPORT_LABELS = {
     debits: "Phát sinh nợ",
     credits: "Phát sinh có",
     closing: "Cuối kỳ",
-    emptyTitle: "Không có phát sinh trong kỳ",
-    emptyDescription: "Số dư đầu kỳ và cuối kỳ ở trên.",
+    emptyTitle: "Không phát sinh",
+    emptyDescription: "",
+    /** 404 CUSTOMER_NOT_FOUND: khách trên URL không còn. */
+    customerNotFound: "Không thấy khách hàng.",
     notCounted: "Không tính nợ",
     undatedTitle: (count: number) => `Chứng từ không có ngày (${count})`,
     kinds: {
@@ -115,8 +117,8 @@ export const ACCOUNTING_REPORT_LABELS = {
     pageTitle: "Tuổi nợ",
     noun: "khách",
     asOf: (date: string) => `Tính đến ${date}`,
-    emptyTitle: "Không có khách đang nợ",
-    emptyDescription: "Mọi đợt đã đến mốc đều đã thu đủ.",
+    emptyTitle: "Không ai nợ",
+    emptyDescription: "",
     columns: {
       customer: "Khách hàng",
       signingUnpaid: "Nợ đợt ký",
@@ -126,7 +128,7 @@ export const ACCOUNTING_REPORT_LABELS = {
   },
   copy: {
     notFoundTitle: "Không tìm thấy báo cáo",
-    notFoundDescription: "Khách hàng không tồn tại hoặc đường dẫn không hợp lệ.",
+    notFoundDescription: "Đường dẫn không hợp lệ.",
     forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem báo cáo kế toán.",
     noReadDescription:
       "Bạn được mở trang nhưng chưa có quyền đọc báo cáo kế toán. Liên hệ quản trị để được cấp.",

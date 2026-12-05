@@ -226,7 +226,8 @@ function ReportContent() {
         rowKey={(row) => row.id}
         noun={L.noun}
         errorCopy={reportCopy(L.pageTitle)}
-        hasFilters={hasFilters}
+        // Kỳ là phạm vi của sổ, không phải bộ lọc: kỳ trống hiện "Kỳ chưa có phiếu", không phải "lọc không ra"
+        hasFilters={!!q.customerId || !!status}
         onClearFilters={() => set({ from: null, to: null, customerId: null, status: null })}
         empty={{
           icon: <BookOpen className="size-8" />,
