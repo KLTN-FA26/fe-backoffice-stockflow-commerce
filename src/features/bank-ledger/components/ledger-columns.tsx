@@ -19,6 +19,10 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { BankLedgerRow } from "../types";
 
+/** Nội dung CK dài xuống dòng trong cột hẹp, để cột Vào / Ra / Số dư luôn nằm trong màn hình. */
+const WRAPPED_MONO =
+  "block max-w-60 font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums break-words whitespace-normal";
+
 const L = BANK_LEDGER_LABELS.table;
 const C = L.columns;
 const DASH = "—";
@@ -79,7 +83,9 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
       </span>,
     );
   if (lines.length === 0) return <span className="text-ink-tertiary">{DASH}</span>;
-  return <span className="flex flex-col gap-0.5 whitespace-normal">{lines}</span>;
+  return (
+    <span className="flex max-w-52 flex-col gap-0.5 break-words whitespace-normal">{lines}</span>
+  );
 }
 
 /**
@@ -112,24 +118,24 @@ export function buildLedgerColumns(options: {
     {
       key: "content",
       header: C.content,
-      className: "min-w-56 whitespace-normal",
-      cell: (row) => (
-        <span className={`${MONO} break-words whitespace-normal`}>{row.content ?? DASH}</span>
-      ),
+      className: "min-w-44 max-w-60 whitespace-normal",
+      cell: (row) => <span className={WRAPPED_MONO}>{row.content ?? DASH}</span>,
     },
     {
       key: "bank",
       header: C.bank,
-      className: "min-w-44 whitespace-normal",
+      className: "min-w-32 max-w-40 whitespace-normal",
       cell: (row) => {
         const text = [row.gateway, row.bankReference].filter(Boolean).join(" · ");
-        return <span className="text-ink-secondary text-[0.8125rem]">{text || DASH}</span>;
+        return (
+          <span className="text-ink-secondary block max-w-40 text-[0.8125rem]">{text || DASH}</span>
+        );
       },
     },
     {
       key: "party",
       header: C.party,
-      className: "min-w-52",
+      className: "min-w-44 max-w-52 whitespace-normal break-words",
       cell: (row) => <PartyCell row={row} />,
     },
     {
