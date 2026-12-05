@@ -343,8 +343,8 @@ describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của
     const table = await screen.findByRole("table", { name: L.sectionTitle });
     expect(within(table).getByRole("columnheader", { name: L.column.lpn })).toBeInTheDocument();
     const rows = within(table).getAllByRole("row").slice(1);
-    // Ô 0 là ô tick chọn thùng, ô 1 số thứ tự
-    expect(rows.map((row) => within(row).getAllByRole("cell")[2]?.textContent)).toEqual([
+    // Ô 0 là ô tick chọn thùng, ô 1 vị trí (không còn cột số thứ tự)
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual([
       "HN-A01-01-01-A",
       "HN-A01-01-02-A",
       "HN-A02-02-01-B",
@@ -353,10 +353,52 @@ describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của
     expect(within(rows[1] as HTMLElement).getByText(LPN_2)).toBeInTheDocument();
   });
 
-  it("màn đi lượt có MỘT ô quét LPN (ô lớn, tự focus); không còn ô quét vị trí; không đọc sơ đồ kho", async () => {
+  it("bảng: người được gán bấm 'Xác nhận lấy' ở một dòng → POST confirmation {vị trí, LPN} của dòng đó", async () => {
+    const user = userEvent.setup();
+    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking());
+    const table = await screen.findByRole("table", { name: L.sectionTitle });
+    const [first] = within(table).getAllByRole("row").slice(1);
+    await user.click(
+      within(first as HTMLElement).getByRole("button", { name: L.confirmRow.action }),
+    );
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        confirmPath(PICK_LINE_1),
+        { locationCode: "HN-A01-01-01-A", lpn: LPN_1 },
+        { headers: { "Idempotency-Key": expect.any(String) } },
+      ),
+    );
+  });
+
+  it("bảng: 'Xác nhận lấy hết' hỏi lại rồi xác nhận lần lượt mọi dòng chờ lấy", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(toast, "success").mockImplementation(() => "");
+    const { post } = renderDetail(IDENTITIES.warehouseStaff, picking());
+    await user.click(await screen.findByRole("button", { name: L.confirmRow.all(3) }));
+    const dialog = await screen.findByRole("dialog");
+    expect(post).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: L.confirmRow.all(3) }));
+    await waitFor(() => {
+      for (const id of [PICK_LINE_1, PICK_LINE_2, PICK_LINE_3])
+        expect(confirmCalls(post, id)).toHaveLength(1);
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(L.confirmRow.allDone(3)));
+  });
+
+  it("bảng: người không được gán → không có nút xác nhận lấy (BE vẫn re-check)", async () => {
+    renderDetail(
+      IDENTITIES.warehouseStaff,
+      apiTask({ pickStatus: "PICKING", assignedUserId: OTHER_PICKER_ID }),
+    );
+    await screen.findByRole("table", { name: L.sectionTitle });
+    expect(screen.queryByRole("button", { name: L.confirmRow.action })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Xác nhận lấy hết/ })).toBeNull();
+  });
+
+  it("màn đi lượt có MỘT ô quét LPN (cỡ gọn 40px ở cột phải, tự focus); không còn ô quét vị trí; không đọc sơ đồ kho", async () => {
     const { get } = walk();
     const field = await screen.findByLabelText(L.walkScan.label);
-    expect(field).toHaveClass("h-12");
+    expect(field).toHaveClass("h-10");
     expect(field).toHaveFocus();
     expect(screen.queryByLabelText(/quét.*vị trí/i)).toBeNull();
     expect(get.mock.calls.some(([url]) => String(url).includes("/layout"))).toBe(false);
@@ -627,25 +669,42 @@ describe("PickingDetail — task của kho khác mở trong tab (spec §2)", () 
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
   });
 
-  it("In phiếu lấy hàng: bấm là tạo PDF (GET pick-sheet) rồi mở bản in; 422 PICK_SHEET_EMPTY → câu tiếng Việt", async () => {
+  it("Xem PDF phiếu lấy hàng: bấm là tạo PDF (GET pick-sheet) rồi mở ở tab mới, 'Tải PDF' lưu về máy; 422 PICK_SHEET_EMPTY → câu tiếng Việt", async () => {
     const user = userEvent.setup();
     const { get } = renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }));
     URL.createObjectURL = vi.fn(() => "blob:pick-sheet");
     URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
     const base = get.getMockImplementation();
     let fail = false;
     get.mockImplementation(async (url: string, config?: Parameters<typeof get>[1]) => {
       if (url === `${PATH}/pick-sheet`) {
         if (fail) throw new ApiError(422, "PICK_SHEET_EMPTY", "nothing to print");
-        return { data: new Blob(["%PDF"]), headers: {} };
+        return {
+          data: new Blob(["%PDF"]),
+          headers: { "content-disposition": 'attachment; filename="phieu-lay-hang-T1.pdf"' },
+        };
       }
       if (!base) throw new Error("thiếu mock GET");
       return base(url, config);
     });
 
     await user.click(await screen.findByRole("button", { name: PS.action }));
-    expect(await screen.findByTitle(PS.preview)).toHaveAttribute("src", "blob:pick-sheet");
-    await user.click(screen.getByRole("button", { name: PS.close }));
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith("blob:pick-sheet", "_blank", "noopener,noreferrer"),
+    );
+    expect(saved).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: PS.moreActions }));
+    await user.click(screen.getByRole("button", { name: PS.download }));
+    await waitFor(() => expect(saved).toEqual(["phieu-lay-hang-T1.pdf"]));
+    expect(open).toHaveBeenCalledTimes(1);
 
     fail = true;
     await user.click(screen.getByRole("button", { name: PS.action }));

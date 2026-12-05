@@ -189,6 +189,10 @@ describe("countResult — đối chiếu đủ / thiếu / thừa theo số thù
   ] as const)("đã nhận 0 / đặt 6, phiếu này %i thùng → %s", (cartons, expected) => {
     expect(countResult(row({ newCartons: cartons }))).toBe(expected);
   });
+
+  it("dòng đã nhận đủ ở phiếu khác, phiếu này 0 thùng → done (không phải Chưa đếm)", () => {
+    expect(countResult(row({ receivedCartons: 6, maxCartons: 0 }))).toBe("done");
+  });
 });
 
 describe("receiptCountInputSchema — BR traceable", () => {

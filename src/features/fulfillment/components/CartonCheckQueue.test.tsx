@@ -65,6 +65,8 @@ const queueCalls = (get: ReturnType<typeof renderQueue>["get"]) =>
     .filter(([url]) => url === QUEUE_PATH)
     .map(([, config]) => (config as { params: unknown }).params);
 
+const searchOf = (params: unknown) => (params as { search?: string } | undefined)?.search;
+
 describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
   it("hiện đơn chờ của kho của tab: số đơn, người lấy, người kiểm, trạng thái, tiến độ thùng, số shipment", async () => {
     const { get } = renderQueue([
@@ -156,11 +158,12 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     );
   });
 
-  it("không có ô tìm kiếm / lọc kho; lọc trạng thái qua toolbar → gửi status + kho của tab, ghi URL, về trang đầu; Đặt lại bỏ lọc", async () => {
+  it("có ô tìm chính, không lọc kho; lọc trạng thái qua toolbar → gửi status + kho của tab, ghi URL, về trang đầu; Đặt lại bỏ lọc", async () => {
     const user = userEvent.setup();
     const { get, urls } = renderQueue([queueRow()]);
     await screen.findByText("SO-20261010-000431");
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("textbox", { name: L.filters.searchPlaceholder })).toBeInTheDocument();
+    expect(searchOf(queueCalls(get)[0])).toBeUndefined();
     expect(screen.queryByRole("combobox", { name: L.filters.warehouse })).toBeNull();
     // Chưa lọc gì → viên Trạng thái không có X, nút Đặt lại bị khoá
     expect(screen.queryByRole("button", { name: `Xoá ${L.filters.status}` })).toBeNull();
@@ -182,6 +185,50 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     await waitFor(() => expect(urls.at(-1)).not.toContain("status="));
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  });
+
+  it("ô tìm chính: gõ → gửi BE `search` + kho + status sau debounce (một request), ghi ?q=, chip 'Tìm kiếm chính' X bỏ; Đặt lại bỏ cả ô tìm", async () => {
+    const user = userEvent.setup();
+    const { get, urls } = renderQueue([queueRow()]);
+    await screen.findByText("SO-20261010-000431");
+    const calls = queueCalls(get).length;
+    await user.type(screen.getByRole("textbox", { name: L.filters.searchPlaceholder }), "lpn-8f2");
+    await waitFor(() =>
+      expect(queueCalls(get).at(-1)).toMatchObject({
+        search: "lpn-8f2",
+        warehouseId: WAREHOUSE_ID,
+        status: "ALL",
+        page: 0,
+      }),
+    );
+    expect(queueCalls(get)).toHaveLength(calls + 1);
+    expect(urls.at(-1)).toContain("q=lpn-8f2");
+    expect(
+      screen.getByRole("button", { name: `Xoá ${L.filters.summarySearch}` }).parentElement,
+    ).toHaveTextContent("“lpn-8f2”");
+
+    // Đặt lại xoá cả ô tìm
+    await user.click(screen.getByRole("button", { name: "Đặt lại" }));
+    // Quay về khoá truy vấn cũ (đã có trong cache) nên không nhất thiết có request mới
+    await waitFor(() => expect(urls.at(-1)).not.toContain("q="));
+    expect(screen.getByRole("textbox", { name: L.filters.searchPlaceholder })).toHaveValue("");
+  });
+
+  it("?q= trên URL mở sẵn ô tìm; tìm không ra → câu 'Không tìm thấy' kèm chữ đã gõ, Bỏ bộ lọc trả lại hàng chờ", async () => {
+    const user = userEvent.setup();
+    const { get } = renderQueue(
+      (params) => bePage((params as { search?: string }).search ? [] : [queueRow()]),
+      IDENTITIES.warehouseStaff,
+      "?q=khong-co",
+    );
+    expect(await screen.findByText(L.filters.searchNoMatchTitle("khong-co"))).toBeInTheDocument();
+    expect(screen.getByText(L.filters.searchNoMatchDescription)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: L.filters.searchPlaceholder })).toHaveValue(
+      "khong-co",
+    );
+    expect(queueCalls(get)[0]).toMatchObject({ search: "khong-co" });
+    await user.click(screen.getByRole("button", { name: L.clearFilters }));
+    expect(await screen.findByText("SO-20261010-000431")).toBeInTheDocument();
   });
 
   it("lọc 'Đang chờ' gửi status=QUEUED, 'Đã kiểm xong' gửi status=COMPLETED", async () => {

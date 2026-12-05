@@ -3,7 +3,7 @@
  * chưa trừ tồn), hoàn tất lấy hàng → task Staged, rồi quản lý kho chuyển CẢ task sang khu xuất hàng
  * (`POST …/dispatch-transfer`, quyền `fulfillment-task-assignment:UPDATE`) — đơn đang treo thì BE từ chối.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -77,23 +77,24 @@ describe("Task đích STAGING — lấy hàng về khu chờ xuất", () => {
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
   });
 
-  it("khung hồ sơ task nói đích STAGING, khu chờ xuất; mốc về khu nằm ở bước Đã tập kết của vòng đời", async () => {
+  it("dòng meta dưới số nhiệm vụ nói đích STAGING kèm mã khu chờ xuất; mốc về khu nằm ở bước Đã tập kết của vòng đời", async () => {
     const task = stagedTask();
     renderPickingDetail(IDENTITIES.warehouseStaff, task, { lines: stagedLines() });
-    const info = await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
-    // "Khu chờ xuất" vừa là tên đích vừa là nhãn ô khu chờ xuất của task
-    expect(within(info).getByText(UI_LABELS.fulfillment.field.destination)).toBeInTheDocument();
-    expect(within(info).getAllByText(D.STAGING)).toHaveLength(2);
-    expect(within(info).getByText("HN-STAGE-01")).toBeInTheDocument();
-    const lifecycle = within(info).getByRole("list", { name: UI_LABELS.fulfillment.taskLifecycle });
+    // Thông số nhiệm vụ nằm trên dòng meta của header (B11c), không còn khung hồ sơ
+    expect(
+      await screen.findByText(`${UI_LABELS.fulfillment.field.destination}: ${D.STAGING}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText("HN-STAGE-01")).toBeInTheDocument();
+    const lifecycle = screen.getByRole("list", { name: UI_LABELS.fulfillment.taskLifecycle });
     expect(within(lifecycle).getByText(formatDateTime(task.stagedAt ?? ""))).toBeInTheDocument();
   });
 
-  it("task DISPATCH: khung hồ sơ task nói khu xuất hàng, không có khu chờ xuất", async () => {
+  it("task DISPATCH: dòng meta nói khu xuất hàng, không có mã khu chờ xuất", async () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, apiTask());
-    const info = await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
-    expect(within(info).getByText(D.DISPATCH)).toBeInTheDocument();
-    expect(within(info).queryByText(UI_LABELS.fulfillment.field.stagingLocation)).toBeNull();
+    expect(
+      await screen.findByText(`${UI_LABELS.fulfillment.field.destination}: ${D.DISPATCH}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/STAGE/)).toBeNull();
   });
 });
 
@@ -131,10 +132,10 @@ describe("Chuyển cả task sang khu xuất hàng — action-gating (docs 07 §
       apiTask({ pickStatus: "CANCELLED", packStatus: "CANCELLED" }),
     ]) {
       const view = renderPickingDetail(IDENTITIES.warehouseManager, task);
-      await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
+      await screen.findByRole("list", { name: UI_LABELS.fulfillment.taskLifecycle });
       expect(screen.queryByRole("button", { name: action.moveToDispatch })).toBeNull();
       expect(view.post).not.toHaveBeenCalled();
-      document.body.innerHTML = "";
+      cleanup();
       vi.restoreAllMocks();
     }
   });

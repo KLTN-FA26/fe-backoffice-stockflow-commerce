@@ -64,6 +64,13 @@ export function QueueBody({
     return <PageSkeleton variant="list" />;
   }
   // Rỗng vẫn giữ bảng + header, thông báo nằm trong thân bảng (backoffice-erp-ui A7)
+  const searching = s.q.trim() !== "";
+  let emptyTitle: string = L.emptyTitle;
+  if (s.emptyState === "no-match") {
+    emptyTitle = searching
+      ? L.filters.searchNoMatchTitle(s.q.trim())
+      : UI_LABELS.emptyList.noResultsTitle;
+  }
   const empty =
     s.emptyState === "invalid-page" ? (
       <EmptyState
@@ -81,8 +88,12 @@ export function QueueBody({
       <EmptyState
         className={IN_TABLE_EMPTY_CLASS}
         icon={<PackageSearch className="size-8" />}
-        title={s.emptyState === "no-match" ? UI_LABELS.emptyList.noResultsTitle : L.emptyTitle}
-        description={L.emptyDescription}
+        title={emptyTitle}
+        description={
+          s.emptyState === "no-match" && searching
+            ? L.filters.searchNoMatchDescription
+            : L.emptyDescription
+        }
         action={
           s.emptyState === "no-match" ? (
             <Button type="button" variant="outline" size="sm" onClick={s.clearFilters}>

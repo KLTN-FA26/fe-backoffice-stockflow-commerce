@@ -32,6 +32,11 @@ export function useEInvoiceListState(canRead: boolean) {
   const [overdue, setOverdue] = useQueryState("overdue", parseAsBoolean);
   // BE `?warning=` (enum `EInvoice.Warning`); "Hoá đơn lập trễ" (WF-05 Q-10) = `ISSUED_LATE`
   const [warning, setWarning] = useQueryState("warning", parseAsStringLiteral(EINVOICE_WARNINGS));
+  // "Đang gửi quá 30 phút" của màn tài chính: gửi nhà cung cấp trước mốc này (BE `submittedBefore`, instant ISO)
+  const [submittedBefore, setSubmittedBefore] = useQueryState(
+    "submittedBefore",
+    parseAsString.withDefault(""),
+  );
   const [orderId, setOrderId] = useQueryState("orderId", parseAsString.withDefault(""));
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   // "Khách tôi phụ trách" (HOP-DONG-API-1 §E8): URL thắng; vắng thì TẮT ở mọi hồ sơ, kể cả Kinh doanh (WF05: trang mở ở
@@ -51,6 +56,7 @@ export function useEInvoiceListState(canRead: boolean) {
       orderId: orderId || undefined,
       customerId: customerId || undefined,
       warning: warning ?? undefined,
+      submittedBefore: submittedBefore || undefined,
       responsibleToMe: responsible.value === true,
     },
     { enabled: canRead && responsible.value !== undefined },
@@ -65,6 +71,7 @@ export function useEInvoiceListState(canRead: boolean) {
     !!issuedTo ||
     !!overdue ||
     !!warning ||
+    !!submittedBefore ||
     !!orderId ||
     !!customerId ||
     responsibleFiltered;
@@ -84,6 +91,7 @@ export function useEInvoiceListState(canRead: boolean) {
     issuedTo,
     overdue,
     warning,
+    submittedBefore,
     late: warning === EINVOICE_LATE_WARNING,
     orderId,
     customerId,
@@ -96,6 +104,7 @@ export function useEInvoiceListState(canRead: boolean) {
     setIssuedTo: filter(setIssuedTo),
     setOverdue: filter(setOverdue),
     setWarning: filter(setWarning),
+    setSubmittedBefore: filter(setSubmittedBefore),
     setLate: filter((on: boolean | null) => setWarning(on ? EINVOICE_LATE_WARNING : null)),
     setOrderId: filter(setOrderId),
     setCustomerId: filter(setCustomerId),
@@ -103,7 +112,14 @@ export function useEInvoiceListState(canRead: boolean) {
     clearFilters: () => {
       for (const clear of [setStatus, setType, setOverdue, setWarning]) void clear(null);
       responsible.reset();
-      for (const clear of [setIssuedFrom, setIssuedTo, setOrderId, setCustomerId]) void clear("");
+      for (const clear of [
+        setIssuedFrom,
+        setIssuedTo,
+        setOrderId,
+        setCustomerId,
+        setSubmittedBefore,
+      ])
+        void clear("");
       paged.resetPage();
     },
   };

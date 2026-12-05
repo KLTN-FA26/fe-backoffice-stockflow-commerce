@@ -135,6 +135,8 @@ export const ADMIN_ROUTES = {
   inventoryItems: {
     list: `${ADMIN_BASE}/inventory`,
     detail: (id: string) => `${ADMIN_BASE}/inventory/${id}`,
+    /** Tồn kho lọc sẵn theo mã SKU (khoá URL `itemSku` của lọc cột SKU) — khi chỉ có mã, chưa có id. */
+    bySku: (sku: string) => `${ADMIN_BASE}/inventory?itemSku=${encodeURIComponent(sku)}`,
   },
   /** Bảng giá riêng của khách hàng — BE `CustomerPriceController` (`?customerId=` giữ khách đang chọn). */
   customerPrices: {
@@ -298,6 +300,14 @@ export const ADMIN_ROUTES = {
   /** Báo cáo kho — Xuất–nhập–tồn (BE `GET /reports/stock-summary`, §E9). */
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
+    /** Tổng quan tài chính (BE `GET /reports/finance/overview`, quyền `reporting-finance`). */
+    finance: `${ADMIN_BASE}/reports/finance`,
+    /** Danh sách đợt đứng sau một con số của màn tài chính (`?set=&customerId=&contractId=`). */
+    financeInstallments: `${ADMIN_BASE}/reports/finance/installments`,
+    /** Chi trả (thuê xe): các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
+    financeVehicleCosts: `${ADMIN_BASE}/reports/finance/vehicle-costs`,
+    /** Thanh toán theo hợp đồng: hợp đồng ký trong kỳ, đã thanh toán / còn nợ. */
+    contractPayments: `${ADMIN_BASE}/reports/contract-payments`,
   },
   /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
   pricingSettings: `${ADMIN_BASE}/pricing-settings`,
@@ -307,6 +317,11 @@ export const ADMIN_ROUTES = {
   lots: {
     list: `${ADMIN_BASE}/inventory/lots`,
     detail: (id: string) => `${ADMIN_BASE}/inventory/lots/${id}`,
+    /** Truy xuất lô lọc sẵn theo số lô (+ SKU) — tham số BE `lotNumber`, `sku` (`useLotTraceFilters`). */
+    byNumber: (lotNumber: string, sku?: string) =>
+      `${ADMIN_BASE}/inventory/lots?lotNumber=${encodeURIComponent(lotNumber)}${
+        sku ? `&sku=${encodeURIComponent(sku)}` : ""
+      }`,
   },
   /** Hàng chờ duyệt lịch thanh toán mặc định của khách (BE `GET /customers/payment-schedules`, §E4). */
   paymentSchedules: `${ADMIN_BASE}/payment/payment-schedules`,

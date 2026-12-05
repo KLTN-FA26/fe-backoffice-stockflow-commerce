@@ -70,8 +70,16 @@ describe("PickLinesSection — bảng dòng lấy hàng theo lộ trình", () =>
     renderSection({ lines: withShort });
     const table = screen.getByRole("table", { name: L.sectionTitle });
     expect(within(table).getByRole("columnheader", { name: L.shortColumn })).toBeInTheDocument();
-    const shortRow = within(table).getAllByRole("row")[2] as HTMLElement;
+    // Dòng chờ lấy lên đầu → thứ tự: Open, Picked, Short (hàng 0 là header)
+    const shortRow = within(table).getAllByRole("row")[3] as HTMLElement;
     expect(within(shortRow).getByText("Thiếu")).toBeInTheDocument();
+  });
+
+  it("mặc định dòng chờ lấy lên đầu, các dòng khác giữ thứ tự lộ trình", () => {
+    renderSection({ lines: lines(["Picked", "Short", "Open"]) });
+    const table = screen.getByRole("table", { name: L.sectionTitle });
+    const [first] = within(table).getAllByRole("row").slice(1);
+    expect(within(first as HTMLElement).getByText("Chờ lấy")).toBeInTheDocument();
   });
 
   it("dòng huỷ (thiếu đã phân bổ lại) không tính vào tổng tiến độ", () => {

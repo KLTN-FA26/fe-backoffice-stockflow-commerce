@@ -241,6 +241,8 @@ function registerReads(): void {
     if (warehouseId && !(await inScope(actor, warehouseId))) {
       return beError(403, "OUT_OF_DATA_SCOPE", "The warehouse is outside your data scope");
     }
+    // BE `search`: một phần mã task, số đơn hoặc LPN thùng chưa gỡ (mock không có mã nhãn), không phân biệt hoa thường
+    const search = readString(params.search).trim().toLowerCase();
     const rows: { pickedAt: string; row: Record<string, unknown> }[] = [];
     for (const task of (await getFulfillmentStore()).values()) {
       const order = await findMockOrder(task.orderId);
@@ -257,6 +259,13 @@ function registerReads(): void {
       if (!(orderStatus && WORKABLE.includes(orderStatus))) continue;
       const session = await getCheckSession(task, order, userName);
       const live = session.cartons.filter((c) => c.status !== "REMOVED");
+      if (
+        search &&
+        ![task.taskNumber, order.orderNumber, ...live.map((c) => c.lpn)].some((text) =>
+          text.toLowerCase().includes(search),
+        )
+      )
+        continue;
       rows.push({
         pickedAt: task.pickedAt ?? "",
         row: omitUndefined({

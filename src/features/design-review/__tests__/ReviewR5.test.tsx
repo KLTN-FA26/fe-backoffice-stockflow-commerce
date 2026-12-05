@@ -70,7 +70,9 @@ describe("Design review — round 5", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("Kiểm tra file in có lỗi chặn:")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Kiểm tra file mô tả thiết kế có lỗi chặn:"),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText(/Font chưa nhúng — Font Roboto/)).toBeInTheDocument();
     const confirm = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(confirm).toBeDisabled();
@@ -88,7 +90,7 @@ describe("Design review — round 5", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText("Kiểm tra file in: đạt, không có lỗi chặn."),
+      await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn."),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeEnabled();
   });
@@ -101,7 +103,7 @@ describe("Design review — round 5", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByText("Kiểm tra file in: đạt, không có lỗi chặn.");
+    await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn.");
     expect(screen.queryByRole("checkbox", { name: /thiết kế tiếp theo/ })).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));

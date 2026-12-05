@@ -348,10 +348,13 @@ describe("Màn quyết định", () => {
     });
     renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
     const user = userEvent.setup();
-    // Bản mới nhất mỗi loại, trừ ảnh xem trước (đã hiện ở khối "Xem trước"): file in và mô tả thiết kế
+    // Bản mới nhất mỗi loại, trừ ảnh xem trước (đã hiện ở khối "Xem trước"): file mô tả thiết kế và file đặc tả thiết kế
     const current = within(await currentFiles());
     expect(current.getAllByRole("listitem")).toHaveLength(2);
     expect(current.getByText("print_ready.pdf")).toBeInTheDocument();
+    // Tên loại file theo docs 12 §3 (chốt lại 2026-12-01)
+    expect(current.getByText("File mô tả thiết kế")).toBeInTheDocument();
+    expect(current.getByText("File đặc tả thiết kế")).toBeInTheDocument();
     expect(current.queryByText("customer_preview.png")).not.toBeInTheDocument();
     // Lần gửi trước tách riêng ngay dưới (không thu gọn — B15), có số lượng, cũng không kèm ảnh xem trước
     const previous = within(await filesPanel()).getByRole("heading", { name: /Các lần gửi trước/ });
@@ -361,7 +364,9 @@ describe("Màn quyết định", () => {
       api.get.mock.calls.filter((c) => String(c[0]).endsWith("/preflight"));
     expect(preflightCalls()).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Chạy kiểm tra" }));
-    expect(await screen.findByText("File in có lỗi chặn — nên trả lại")).toBeInTheDocument();
+    expect(
+      await screen.findByText("File mô tả thiết kế có lỗi chặn — nên trả lại"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Font chưa nhúng/)).toBeInTheDocument();
     expect(preflightCalls()).toHaveLength(1);
     // Không đạt chỉ cảnh báo — nút Duyệt vẫn bấm được.

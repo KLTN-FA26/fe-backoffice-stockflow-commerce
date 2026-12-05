@@ -601,3 +601,35 @@ describe("bo-24: tìm phiếu thu theo khách / hợp đồng / đơn; cột H�
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/customers"))).toBe(false);
   });
 });
+
+describe("ReceiptDetail — giao dịch SePay của phiếu thu (duyệt 05/12)", () => {
+  it("phiếu lập từ chuyển khoản: hiện ID SePay, mã tham chiếu, ngân hàng và link sang giao dịch", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, {
+      get: {
+        "/payment-receipts/rcp-1": () =>
+          detail({
+            bankTransaction: {
+              id: "bt-9",
+              providerTransactionId: "92704537",
+              bankReference: "FT2633870021",
+              gateway: "MBBank",
+              transactionAt: "2026-12-04T01:40:00Z",
+            },
+          }),
+      },
+    });
+    renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
+    expect(await screen.findByText("Giao dịch ngân hàng (SePay)")).toBeInTheDocument();
+    expect(screen.getByText("92704537")).toBeInTheDocument();
+    expect(screen.getByText("MBBank")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "FT2633870021" });
+    expect(link).toHaveAttribute("href", "/admin/payment/bank-transactions/bt-9");
+  });
+
+  it("phiếu lập tay (không có bankTransaction): không vẽ khối SePay", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/payment-receipts/rcp-1": () => detail() } });
+    renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
+    await screen.findByText("Các dòng của phiếu thu");
+    expect(screen.queryByText("Giao dịch ngân hàng (SePay)")).not.toBeInTheDocument();
+  });
+});

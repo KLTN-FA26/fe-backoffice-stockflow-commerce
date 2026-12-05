@@ -18,15 +18,6 @@ export const PUTAWAY_LABELS = {
       `Mỗi phiếu tối đa ${max.toLocaleString("vi-VN")} thùng — lọc bớt hoặc chọn ít hơn.`,
     empty: "Không có thùng nào có LPN để in.",
     title: "Phiếu cất hàng",
-    description: (count: number) =>
-      `Danh sách ${count.toLocaleString("vi-VN")} thùng: LPN dạng QR, chữ và Code 128, SKU, lô, số lượng mỗi thùng và ô tick khi đã quét.`,
-    summary: (count: number) => `${count.toLocaleString("vi-VN")} thùng`,
-    generate: "Tạo file in",
-    regenerate: "Tạo lại",
-    printNow: "In",
-    download: "Tải xuống",
-    close: "Đóng",
-    preview: "Xem trước phiếu cất hàng",
     errors: {
       STOCK_PACKAGE_NOT_FOUND: "Có LPN không còn trong hệ thống — tải lại danh sách rồi in lại.",
       INVALID_STOCK_PACKAGE_TRANSITION:
@@ -40,6 +31,15 @@ export const PUTAWAY_LABELS = {
   searchPlaceholder: "Tìm LPN, SKU, lô, vị trí, đơn, phiếu hoàn…",
   summarySearch: "Tìm kiếm chính",
   summaryColumns: "Cột hiển thị",
+  // Lọc trên header cột (data-table-mode-a §4.1) — BE không có tham số lọc, chỉ lọc dòng đã tải
+  headerFilter: {
+    summaryColumnSearch: "Tìm trong cột",
+    summarySource: "Nguồn",
+    summaryStatus: "Trạng thái",
+    placeholder: (column: string) => `Tìm theo ${column.toLocaleLowerCase("vi")}…`,
+    optionSearch: "Tìm…",
+    optionEmpty: "Không có lựa chọn",
+  },
   receipt: "Phiếu nhập",
   receiptFilter: "Theo phiếu nhập",
   column: {

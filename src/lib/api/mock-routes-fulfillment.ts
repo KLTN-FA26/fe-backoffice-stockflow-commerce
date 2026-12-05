@@ -188,11 +188,19 @@ function registerTaskReadRoutes(): void {
     // SCRUM-466: lọc kho / người được gán chỉ thu hẹp trong phạm vi; kho ngoài phạm vi → 403 trước
     const warehouseId = readString(params.warehouseId);
     const assignedUserId = readString(params.assignedUserId);
+    // BE `search`: một phần mã task hoặc số đơn, không phân biệt hoa thường
+    const search = readString(params.search).trim().toLowerCase();
     if (warehouseId && (await outOfWarehouseScope(actor.userId, warehouseId))) return outOfScope();
     const all = [...(await getFulfillmentStore()).values()]
       .filter((task) => !status || task.pickStatus === status)
       .filter((task) => !warehouseId || task.warehouseId === warehouseId)
       .filter((task) => !assignedUserId || task.assignedUserId === assignedUserId)
+      .filter(
+        (task) =>
+          !search ||
+          task.taskNumber.toLowerCase().includes(search) ||
+          task.orderNumber.toLowerCase().includes(search),
+      )
       .sort(newestFirst);
     let visible: MockTask[];
     if (actor.can(OVERSIGHT.read)) visible = all;

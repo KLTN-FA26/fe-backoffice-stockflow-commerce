@@ -89,8 +89,8 @@ export const RECEIPT_COUNT_LABELS = {
     },
     /** Số thùng đã nhận / đặt của dòng Đơn sản xuất — có đơn vị (S12-4). */
     receivedOfOrdered: (received: number, ordered: number) => `${received}/${ordered} thùng`,
-    /** Dòng phụ dưới số đã nhận: còn bao nhiêu thùng, mỗi thùng bao nhiêu cái (số cái đã định dạng). */
-    openAndPerCarton: (open: number, units: string) => `còn ${open} · ${units} cái/thùng`,
+    /** Dòng phụ dưới số đã nhận: còn bao nhiêu thùng (kho đếm theo thùng, không cần số cái). */
+    openCartons: (open: number) => `còn ${open} thùng`,
     /** Thùng đã đếm trong phiếu này của dòng: "Đã đếm 10/10 thùng". */
     countedOfOpen: (counted: number, open: number) => `Đã đếm ${counted}/${open} thùng`,
     // Một khu nhận cho cả phiếu (sửa riêng từng dòng khi cần)
@@ -100,7 +100,6 @@ export const RECEIPT_COUNT_LABELS = {
     allLocationHint: "Áp cho mọi dòng; sửa riêng từng dòng ở cột Khu nhận.",
     lot: (code: string) => `Lô ${code} (tự gán)`,
     cartonsAndUnits: (cartons: number, units: number) => `${cartons} thùng · ${units} cái`,
-    unitsOnly: (units: number) => `${units} cái`,
     // Nhãn nằm bên phải ô số (cùng hàng với ô Khu nhận), không đặt trên ô làm lệch hàng
     newCartons: "thùng mới",
     existingCartons: (count: number) => `Đã có ${count} thùng — nhập số thêm`,
@@ -124,6 +123,7 @@ export const RECEIPT_COUNT_LABELS = {
       short: "Thiếu",
       over: "Thừa",
       none: "Chưa đếm",
+      done: "Đã nhận đủ",
     },
   },
 } as const;

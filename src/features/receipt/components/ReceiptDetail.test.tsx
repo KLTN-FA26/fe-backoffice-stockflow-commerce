@@ -2,7 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_ROUTES, PUTAWAY_TASK_PERMISSIONS, TOAST_MESSAGES, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CARTON_PRINT_LABELS,
+  PUTAWAY_TASK_PERMISSIONS,
+  TOAST_MESSAGES,
+  UI_LABELS,
+} from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
 
@@ -12,6 +18,7 @@ import {
   apiLine,
   apiPurchaseReceipt,
   apiReceipt,
+  cartonLine,
 } from "../__fixtures__/receipt";
 import {
   RECEIPT_ROLE_PERMISSIONS as ROLES,
@@ -30,11 +37,6 @@ afterEach(() => vi.restoreAllMocks());
 const PATH = `/goods-receipts/${RECEIPT_ID}`;
 const LABEL = UI_LABELS.receipt;
 const ACTION_BUTTONS = /Xác nhận nhập kho|Huỷ phiếu|Duyệt|Từ chối|Chuyển sang khu QC|Kết luận QC/;
-
-/** "Huỷ phiếu" nằm trong menu "⋯" ở đầu trang (backoffice-erp-ui B10). */
-async function openMoreActions(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: /^Thao tác khác/ }));
-}
 
 function renderDetail(permissions: readonly PermissionCode[], receipt: GoodsReceiptApiDto) {
   const spies = mockReceiptApi(
@@ -77,10 +79,8 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     ["NV kho", ROLES.warehouseStaff],
     ["Quản lý kho", ROLES.warehouseManager],
   ] as const)("Draft có dòng + %s → Xác nhận nhập kho và Huỷ phiếu", async (_role, permissions) => {
-    const user = userEvent.setup();
     renderDetail(permissions, apiReceipt({ lines: [apiLine()] }));
     expect(await screen.findByRole("button", { name: LABEL.action.confirm })).toBeEnabled();
-    await openMoreActions(user);
     expect(screen.getByRole("button", { name: LABEL.action.cancel })).toBeEnabled();
   });
 
@@ -164,21 +164,20 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
   it("huỷ phiếu nháp qua ConfirmDialog → POST /cancellation", async () => {
     const user = userEvent.setup();
     const { post } = renderDetail(ROLES.warehouseManager, apiReceipt({ lines: [apiLine()] }));
-    await openMoreActions(user);
-    await user.click(screen.getByRole("button", { name: LABEL.action.cancel }));
+    await user.click(await screen.findByRole("button", { name: LABEL.action.cancel }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: LABEL.action.cancel }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/cancellation`, undefined));
   });
 
-  it("In Putaway: không nút mutating, card báo chờ cất hàng, bảng có cột Chờ cất", async () => {
+  it("In Putaway: không nút mutating, không câu báo chờ cất, bảng có cột Chờ cất", async () => {
     renderDetail(
       ROLES.warehouseManager,
       apiReceipt({ status: "IN_PUTAWAY", lines: [apiLine({ quantityForPutaway: 100 })] }),
     );
-    expect(await screen.findByText(LABEL.noActions.inPutaway)).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Chờ cất" })).toBeInTheDocument();
+    expect(screen.queryByText(/Đang chờ cất hàng/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: ACTION_BUTTONS })).not.toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Chờ cất" })).toBeInTheDocument();
     // Không có quyền vào màn Cất hàng → không có lối sang
     expect(
       screen.queryByRole("link", { name: LABEL.noActions.openPutaway }),
@@ -242,13 +241,33 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
   });
 });
 
+describe("ReceiptDetail — In nhãn LPN ở đầu trang", () => {
+  // Dòng có thùng hợp lệ (đơn vị CARTON, 2 thùng RECEIVING)
+  const withCarton = () => apiReceipt({ status: "IN_PUTAWAY", lines: [cartonLine()] });
+
+  it("có quyền in + phiếu có thùng còn hiệu lực → nút In nhãn LPN mở dialog in", async () => {
+    const user = userEvent.setup();
+    renderDetail(ROLES.warehouseStaff, withCarton());
+    await user.click(
+      await screen.findByRole("button", { name: CARTON_PRINT_LABELS.receiptAction }),
+    );
+    expect(await screen.findByText(CARTON_PRINT_LABELS.receiptDescription(2))).toBeInTheDocument();
+  });
+
+  it("không có quyền in nhãn → không có nút", async () => {
+    renderDetail(ROLES.reader, withCarton());
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: CARTON_PRINT_LABELS.receiptAction }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("ReceiptDetail — phiếu mua hàng cũ (BE 4A-8)", () => {
   it("Draft: báo phiếu mua hàng cũ, chỉ còn nút huỷ — không xác nhận được", async () => {
-    const user = userEvent.setup();
     renderDetail(ROLES.warehouseManager, apiPurchaseReceipt());
     expect(await screen.findByText(LABEL.legacyPurchase.title)).toBeInTheDocument();
     expect(screen.getByText(LABEL.receiptType.PURCHASE)).toBeInTheDocument();
-    await openMoreActions(user);
     expect(screen.getByRole("button", { name: LABEL.action.cancel })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: LABEL.action.confirm })).not.toBeInTheDocument();
   });

@@ -139,6 +139,16 @@ export const receiptDtoSchema = z.object({
   voidedAt: z.string().nullish(),
   voidReason: z.string().nullish(),
   lines: z.array(receiptLineDtoSchema),
+  /** Giao dịch SePay phiếu thu được lập từ (BE 05/12, màn tài chính); vắng với phiếu lập tay và ở BE cũ. */
+  bankTransaction: z
+    .object({
+      id: z.string(),
+      providerTransactionId: z.string().nullish(),
+      bankReference: z.string().nullish(),
+      gateway: z.string().nullish(),
+      transactionAt: z.string().nullish(),
+    })
+    .nullish(),
   /** R5-8 (BE round 5, có thể chưa có): tên người lập / người huỷ — không có thì không hiện dòng đó. */
   recordedByName: z.string().nullish(),
   voidedByName: z.string().nullish(),
@@ -262,6 +272,8 @@ export const receivableReportRowDtoSchema = z.object({
   customerName: z.string().nullish(),
   receivable: z.number(),
   overdue: z.number(),
+  /** Receivable due today or later (the 5th aging bucket; the other four are the overdue ones). */
+  notYetDue: z.number().nullish(),
   overdue1To30: z.number().nullish(),
   overdue31To60: z.number().nullish(),
   overdue61To90: z.number().nullish(),
@@ -284,6 +296,7 @@ export const receivableTotalsDtoSchema = z.object({
   currency: z.string(),
   customers: z.number().int(),
   receivable: z.number(),
+  notYetDue: z.number().nullish(),
   overdue1To30: z.number().nullish(),
   overdue31To60: z.number().nullish(),
   overdue61To90: z.number().nullish(),
@@ -297,6 +310,18 @@ export const receivableReportDtoSchema = z.object({
   totals: z.array(receivableTotalsDtoSchema).nullish(),
 });
 
+/**
+ * Aging of what is receivable, in the five buckets the BE reports (never merged): not yet due, then 1–30, 31–60, 61–90 and
+ * more than 90 days past the due day. The four overdue ones add up to `overdue`.
+ */
+export const receivableAgingSchema = z.object({
+  notYetDue: z.number(),
+  d1to30: z.number(),
+  d31to60: z.number(),
+  d61to90: z.number(),
+  over90: z.number(),
+});
+
 /** The screen's model of a receivable row (what `ReceivablesList` renders). */
 export const receivableDtoSchema = z.object({
   customerId: z.string(),
@@ -308,7 +333,7 @@ export const receivableDtoSchema = z.object({
   /** Overdue on-signing installments (counted in no other column); 0 when the BE leaves it out. */
   signingOverdue: z.number(),
   oldestDueOn: z.string().nullish(),
-  aging: z.object({ d0to30: z.number(), d31to60: z.number(), over60: z.number() }).nullish(),
+  aging: receivableAgingSchema.nullish(),
   installmentCount: z.number().int().nullish(),
   currency: z.string().default("VND"),
   /** Hạn mức đã duyệt; null = khách chưa được cấp hạn mức tín dụng. */
@@ -325,5 +350,5 @@ export const receivableTotalsSchema = z.object({
   owed: z.number(),
   overdue: z.number(),
   signingOverdue: z.number(),
-  aging: z.object({ d0to30: z.number(), d31to60: z.number(), over60: z.number() }),
+  aging: receivableAgingSchema,
 });
