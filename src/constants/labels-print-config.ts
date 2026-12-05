@@ -167,7 +167,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     fileLink: (name: string) => `Xem / tải ${name}`,
     fileLinkLoading: "Đang lấy liên kết tải file…",
     fileLinkFailed: "Chưa lấy được liên kết tải file.",
-    fileChecksum: (short: string) => `SHA-256 ${short}…`,
     fileMissing: "Chưa có file 3D",
     noModel: "Cấu hình cũ, chưa có số đo từ model 3D.",
   },

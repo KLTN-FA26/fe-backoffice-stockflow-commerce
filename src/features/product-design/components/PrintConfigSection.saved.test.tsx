@@ -100,14 +100,14 @@ describe("PrintConfigSection: the saved configuration", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, and its checksum", async () => {
+  it("M-7: the saved file can be opened: a link to the stored .glb from the BE's short-lived link, without its checksum", async () => {
     renderSection();
     const link = await screen.findByRole("link", { name: "Xem / tải sample-cup-12oz.glb" });
     expect(link).toHaveAttribute("href", "/mock/models/sample-cup-12oz.glb");
     expect(link).toHaveAttribute("download", "sample-cup-12oz.glb");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    expect(screen.getByText("SHA-256 4ad2b01bb0d2…")).toBeInTheDocument();
+    expect(screen.queryByText(/SHA-256/)).not.toBeInTheDocument();
   });
 
   it("M-7: a variant whose template has no file shows no link and asks for no link", async () => {

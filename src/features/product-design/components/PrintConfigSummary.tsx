@@ -25,8 +25,7 @@ import type { PrintConfigDto } from "../types";
 const TEXT = PRINT_CONFIG_SCREEN_LABELS.summary;
 
 /**
- * "Cấu hình đang lưu": the saved print configuration, read-only: kind, the stored file (link and SHA-256: after a save,
- * the proof it was uploaded), measured figures, the values the file cannot tell, the file rules, print areas. In the
+ * "Cấu hình đang lưu": the saved print configuration, read-only: kind, the stored file (a link to open or download it), measured figures, the values the file cannot tell, the file rules, print areas. In the
  * edit mode (`editing`) the values that are being edited (the ones the file cannot tell, the file rules) are left out:
  * each field of the form says its stored value under it when changed, so the page never shows them twice.
  */
