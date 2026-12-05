@@ -122,7 +122,8 @@ export async function getSampleMediaLink(
 }
 
 export interface SampleQueueParams {
-  state: SampleQueueState;
+  /** Vắng = mọi trạng thái (ngăn "Tất cả") — BE `state` null. */
+  state?: SampleQueueState;
   producerId?: string;
   customerId?: string;
   page: number;
@@ -133,7 +134,7 @@ export interface SampleQueueParams {
 export async function listSampleQueue(params: SampleQueueParams, signal?: AbortSignal) {
   const { data } = await api.get<unknown>(PRODUCTION_SAMPLE_API.queue, {
     params: {
-      state: params.state,
+      state: params.state || undefined,
       producerId: params.producerId || undefined,
       customerId: params.customerId || undefined,
       page: params.page,

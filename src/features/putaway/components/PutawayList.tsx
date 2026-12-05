@@ -11,6 +11,7 @@ import {
   STOCK_PACKAGE_PERMISSIONS,
   WORKSPACE_PATHS,
 } from "@/constants";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useWorkspaceHref } from "@/lib/workspace";
@@ -39,7 +40,11 @@ function PutawayContent() {
   const href = useWorkspaceHref();
   const query = usePutawayTasks(state.params);
   const data = query.data;
-  const rows = data ? sortByLpn(filterPutawayTasks(data.items, state.text)) : [];
+  // Vào bằng nút của toast (`?highlight=<id nhiệm vụ>[,…]`): nhiệm vụ vừa chạm tới nổi lên rồi mờ
+  const highlight = useRowHighlight(!!data);
+  // Thứ tự dòng do BE quyết định (mới sửa/tạo nhất trước) — FE không xếp lại; "Cất thùng tiếp theo" tự xếp theo LPN
+  // (`nextPendingTask`), không phụ thuộc thứ tự hiện
+  const rows = data ? filterPutawayTasks(data.items, state.text) : [];
   // Lọc theo phiếu nhập mà phiếu không còn nhiệm vụ → vẫn là "lọc không ra" (kèm Bỏ bộ lọc), không phải kho trống
   const emptyKind = data?.items.length === 0 && !state.filters.receipt ? "none" : "noMatch";
   // In phiếu cất hàng (BE lpn-list, quyền inventory-stock-packages:CREATE — UI-only, BE re-check): thùng đang chọn,
@@ -79,7 +84,8 @@ function PutawayContent() {
         state={state}
         columns={columns}
         printAction={printAction}
-        tripLpns={chosen.flatMap((row) => (row.lpn ? [row.lpn] : []))}
+        // Thứ tự xếp lên chuyến vẫn theo LPN như trước — chỉ thứ tự HIỆN trong danh sách theo BE
+        tripLpns={sortByLpn(chosen).flatMap((row) => (row.lpn ? [row.lpn] : []))}
       />
       {printing && <PutawayLpnListDialog lpns={printing} onClose={() => setPrinting(null)} />}
       {query.isError ? (
@@ -108,6 +114,7 @@ function PutawayContent() {
                 href(WORKSPACE_PATHS.putawayTask(id)),
               )}
               rowKey={(row) => row.id}
+              rowHighlight={(row) => highlight.phaseOf(row.id)}
               caption={L.title}
               stickyHeader
               selectable={canPrint || canTrip}

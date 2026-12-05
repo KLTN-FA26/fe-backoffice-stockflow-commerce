@@ -286,6 +286,8 @@ export {
   VIEW_KINDS,
 } from "./load-planning";
 export type { LayoutOrientation, PlacementRule, ViewKind } from "./load-planning";
+export { ROW_HIGHLIGHT_CLASS, ROW_HIGHLIGHT_MS, ROW_HIGHLIGHT_PARAM } from "./row-highlight";
+export type { RowHighlightPhase } from "./row-highlight";
 export {
   COMBOBOX_MAX_ROWS,
   CUSTOMER_OPTIONS_PAGE_SIZE,
@@ -459,9 +461,11 @@ export {
   PRODUCTION_SAMPLE_API,
   SAMPLE_LINE_STATES,
   SAMPLE_QUEUE,
+  SAMPLE_QUEUE_ALL,
   SAMPLE_QUEUE_STATES,
+  SAMPLE_QUEUE_TABS,
 } from "./production-samples";
-export type { SampleLineState, SampleQueueState } from "./production-samples";
+export type { SampleLineState, SampleQueueState, SampleQueueTab } from "./production-samples";
 export {
   SAMPLE_LINE_STATE_LABELS,
   SAMPLE_QUEUE_LABELS,

@@ -10,6 +10,7 @@ import { LoadErrorState } from "./LoadErrorState";
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { RowHighlightPhase } from "@/constants";
 import type { ApiError } from "@/lib/api/error";
 import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -24,6 +25,8 @@ interface ServerTableBodyProps<T> {
   rowKey: (row: T) => string;
   onRowClick?: (row: T) => void;
   flagRow?: (row: T) => boolean;
+  /** Dòng đang được làm nổi khi vào trang bằng nút của toast (`useRowHighlight`). */
+  rowHighlight?: (row: T) => RowHighlightPhase | undefined;
   /** Đơn vị đếm trong caption, vd "khách hàng". */
   noun: string;
   errorCopy: LoadErrorCopy;
@@ -67,6 +70,7 @@ export function ServerTableBody<T>({
   rowKey,
   onRowClick,
   flagRow,
+  rowHighlight,
   noun,
   errorCopy,
   hasFilters,
@@ -153,6 +157,7 @@ export function ServerTableBody<T>({
             : `Hiển thị ${page.items.length} / ${page.totalElements} ${noun}`
         }
         flagRow={flagRow}
+        rowHighlight={rowHighlight}
         onRowClick={onRowClick}
         stickyHeader={stickyHeader}
         pageSize={pageSize}

@@ -14,6 +14,7 @@ import {
 } from "@/constants";
 import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useProducerDirectory } from "@/lib/references/producer-options";
@@ -50,6 +51,8 @@ export function ProductionOrderListContent({ embedded = false }: { embedded?: bo
   // BE bỏ tên đơn vị khỏi dòng và từ chối lọc `producerId` (403) → ẩn cột + ô lọc, không gửi tham số. UI-only — BE kiểm lại.
   const canSeeProducer = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
   const s = useProductionOrderListState(canRead, canSeeProducer);
+  // Vào bằng nút của toast (`?highlight=<id đơn>`): dòng vừa chạm tới nổi lên rồi mờ
+  const highlight = useRowHighlight(!!s.query.data);
   const producers = useProducerDirectory(canSeeProducer && can(PRODUCER_PERMISSIONS.read));
   // Điều phối sản xuất không đọc được danh mục kho (BE) → bỏ ô lọc kho, cột kho dùng mã từ bảng sức chứa
   const warehouses = useWarehouseDirectory(can(WAREHOUSE_PERMISSIONS.read));
@@ -91,6 +94,7 @@ export function ProductionOrderListContent({ embedded = false }: { embedded?: bo
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.id}
+        rowHighlight={(row) => highlight.phaseOf(row.id)}
         onRowClick={open}
         emptyInTable
         noun={L.noun}

@@ -37,15 +37,19 @@ afterEach(() => {
 });
 
 describe("Trang Đơn sản xuất — gộp lịch và danh sách (docs 17 §4.12, §5.3)", () => {
-  it("Điều phối sản xuất: ba tab, tab Tất cả hiện danh sách và không có nút lập thứ hai", async () => {
+  it("Điều phối sản xuất: ba tab, mở ở Tất cả (danh sách) và không có nút lập thứ hai", async () => {
     const user = userEvent.setup();
     setup(PRODUCTION_ACTORS.coordinator);
     const tabs = await screen.findAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent?.replace(/\d+$/, ""))).toEqual([
+      S.tabs.all,
       S.tabs.batches,
       S.tabs.orders,
-      S.tabs.all,
     ]);
+    // Mở ở "Tất cả" (mọi danh sách mở ở "Tất cả"): danh sách có sẵn, không cần bấm tab
+    expect(screen.getByRole("tab", { name: S.tabs.all })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("PRD-ALL-0001")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: new RegExp(`^${S.tabs.orders}`) }));
     await user.click(screen.getByRole("tab", { name: S.tabs.all }));
     expect(await screen.findByText("PRD-ALL-0001")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: new RegExp(O.drawUp) })).not.toBeInTheDocument();

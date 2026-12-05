@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
+import { ROW_HIGHLIGHT_CLASS } from "@/constants";
 import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,6 +17,7 @@ import {
 } from "@/components/shared/combobox-select";
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
+import type { RowHighlightPhase } from "@/constants";
 
 /** Chiều cao tối thiểu vùng cuộn (rem → px lúc chạy) khi màn quá thấp. */
 const MIN_SCROLL_REM = 15;
@@ -109,7 +111,7 @@ const STICKY_RIGHT =
  * nếu không ô ghim đứng trắng giữa một dòng đang sáng. Token nên dark mode tự theo.
  */
 const STICKY_RIGHT_BODY_BG =
-  "bg-bg-surface transition-colors group-hover/row:bg-bg-subtle group-has-aria-expanded/row:bg-bg-subtle group-data-[state=selected]/row:bg-bg-subtle";
+  "bg-bg-surface transition-colors group-hover/row:bg-bg-subtle group-has-aria-expanded/row:bg-bg-subtle group-data-[state=selected]/row:bg-bg-subtle group-data-[row-highlight=on]/row:bg-warning/10";
 
 /* -------------------------------------------------------------------------- */
 /*  DataTable                                                                */
@@ -123,6 +125,11 @@ interface DataTableProps<T> {
   caption?: string;
   /** Row "cần chú ý": gắn `data-flagged` (không đổi giao diện — viền trái đã bỏ, xem data-table-mode-a). */
   flagRow?: (row: T) => boolean;
+  /**
+   * Dòng đang được làm nổi (`useRowHighlight`): `on` = tô nền cảnh báo nhạt + vạch trái, `fading` = đang mờ dần.
+   * Gắn `data-row-highlight` để hook cuộn tới dòng đầu tiên nổi.
+   */
+  rowHighlight?: (row: T) => RowHighlightPhase | undefined;
   /** Click handler on row. */
   onRowClick?: (row: T) => void;
   /** Enable bulk-select checkbox column. */
@@ -173,6 +180,7 @@ export function DataTable<T>({
   rowKey,
   caption,
   flagRow,
+  rowHighlight,
   onRowClick,
   selectable = false,
   selectedKeys,
@@ -380,15 +388,18 @@ export function DataTable<T>({
               pageData.map((row) => {
                 const key = rowKey(row);
                 const isFlag = flagRow?.(row) ?? false;
+                const highlight = rowHighlight?.(row);
                 return (
                   <TableRow
                     key={key}
                     data-state={selectedKeys?.has(key) ? "selected" : undefined}
                     data-flagged={isFlag || undefined}
+                    data-row-highlight={highlight}
                     onClick={() => onRowClick?.(row)}
                     className={cn(
                       "group/row border-(--table-line) transition-colors",
                       onRowClick && "cursor-pointer",
+                      highlight && ROW_HIGHLIGHT_CLASS[highlight],
                     )}
                   >
                     {selectable && (

@@ -642,6 +642,15 @@ export const RECEIPT_FIELD_MESSAGES = {
 } as const;
 
 export const TOAST_MESSAGES = {
+  /**
+   * Nút "việc kế tiếp" trên toast sau thao tác chính (WF03): đưa người làm sang bước sau trong một chạm, trang đích làm
+   * nổi dòng vừa chạm tới (`?highlight=`).
+   */
+  nextStep: {
+    createReceipt: "Lập phiếu nhận →",
+    openPutaway: "Cất hàng theo phiếu →",
+    viewReceipt: "Xem phiếu nhận →",
+  },
   putaway: {
     confirmed: (lpn: string, locationCode: string) => `Đã cất thùng ${lpn} vào ${locationCode}`,
   },
