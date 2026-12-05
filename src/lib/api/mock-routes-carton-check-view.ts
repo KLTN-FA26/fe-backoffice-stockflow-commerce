@@ -111,6 +111,10 @@ export function sessionView(session: MockCheckSession, packStatus: string, order
     paymentDue: due === null ? undefined : { amount: due, currency: order.currency },
     // BE luôn gửi khoá `printSet` (null khi chưa in)
     printSet: session.printSet ?? null,
+    // Mock không theo dõi mẫu cũ: lần in đầu là lần tạo, chưa bao giờ cũ
+    printSetCreated: session.printSetHistory?.[0] ?? session.printSet ?? null,
+    printSetStale: false,
+    printSetHistory: session.printSetHistory ?? (session.printSet ? [session.printSet] : []),
     skusWithoutCartonSpec: unmeasuredSkusOf(
       session.cartons
         .filter((carton) => carton.status === "TO_CHECK" || carton.status === "CHECKED")

@@ -6,8 +6,10 @@ import { CARTON_TRANSITIONS } from "@/lib/domain/lifecycle";
 import { IDENTITIES, type TestIdentity } from "./__fixtures__/render";
 import {
   OTHER_STARTER_ID,
+  PRINT_SET,
   STARTER_ID,
   allLabeledSession,
+  allPrintedSession,
   apiCarton,
   apiSession,
   checkedCarton,
@@ -22,6 +24,8 @@ import {
   cartonPhase,
   cartonsWithoutLabel,
   printableCartons,
+  printSetStep,
+  stationActions,
 } from "./carton-check-lifecycle";
 
 import type { CartonCheckSessionDto } from "./carton-check-types";
@@ -436,5 +440,123 @@ describe("đơn đang treo (WF4-K2, docs 08 §6; SPEC 02/12 §1.4)", () => {
       apiSession({ status: "IN_PROGRESS", startedBy: STARTER_ID, cartons: [checkedCarton()] }),
     );
     expect(cartonCheckAccess(replacement, actorOf(IDENTITIES.warehouseStaff)).held).toBe(false);
+  });
+});
+
+describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 05/12/2026)", () => {
+  const staff = actorOf(IDENTITIES.warehouseStaff);
+  const ALL: Parameters<typeof stationActions>[2] = {
+    waitingPick: false,
+    canPlanLoad: true,
+    canOpenOrder: true,
+    canOpenShipment: true,
+    canOpenPicking: true,
+  };
+  const READY = {
+    shipmentId: "shp-2",
+    code: "SO-20261010-000431-S2",
+    status: "READY_TO_DISPATCH" as const,
+    packageCount: 2,
+    partial: false,
+    readyAt: "2026-10-10T03:20:00Z",
+  };
+  const actionsOf = (dto: CartonCheckSessionDto, context = ALL, actor = staff) => {
+    const view = session(dto);
+    return stationActions(view, cartonCheckAccess(view, actor), context);
+  };
+  const completed = () => {
+    const base = allLabeledSession();
+    return {
+      ...base,
+      status: "COMPLETED",
+      completedAt: "2026-10-10T03:20:00Z",
+      shipments: [READY],
+      cartons: base.cartons.map((c) => ({ ...c, shipmentId: READY.shipmentId })),
+    } satisfies CartonCheckSessionDto;
+  };
+
+  it("Pending: nút chính là Bắt đầu kiểm thùng; chưa lấy hàng xong thì không có", () => {
+    expect(printSetStep(session(apiSession()))).toBeNull();
+    expect(actionsOf(apiSession()).primary).toBe("start");
+    expect(actionsOf(apiSession(), { ...ALL, waitingPick: true }).primary).toBeNull();
+  });
+
+  it("bước 1 — chưa tạo mẫu in: nút chính '＋ Tạo mẫu in'", () => {
+    const dto = startedSession({ cartons: [printedCarton({ labelPrintedAt: undefined })] });
+    expect(printSetStep(session(dto))).toBe("create");
+    expect(actionsOf(dto).primary).toBe("createSet");
+    expect(actionsOf(dto).menu).not.toContain("printSet");
+  });
+
+  it("bước 2 — đã tạo: 'In mẫu in' (in bao nhiêu lần cũng được); ▾ in nhãn, In toàn bộ, Lịch sử in, Tạo lại (tắt)", () => {
+    const model = actionsOf(allPrintedSession());
+    expect(printSetStep(session(allPrintedSession()))).toBe("print");
+    expect(model.primary).toBe("printSet");
+    expect(model.menu.slice(0, 4)).toEqual([
+      "printLabels",
+      "printSheet",
+      "printHistory",
+      "recreateSet",
+    ]);
+    expect(model.recreateDisabled).toBe(true);
+  });
+
+  it("bước 2b — mẫu đã cũ: nút chính 'Tạo lại mẫu in'", () => {
+    const dto = { ...allPrintedSession(), printSetStale: true, printSetCreated: null };
+    expect(printSetStep(session(dto))).toBe("recreate");
+    const model = actionsOf(dto);
+    expect(model.primary).toBe("recreateSet");
+    expect(model.menu).not.toContain("recreateSet");
+    expect(model.menu).not.toContain("printSet");
+  });
+
+  it("bước 3 — đã kiểm thùng: 'Lập kế hoạch xếp xe' (lô vừa tạo); ▾ in lại, về đơn, mở lô giao, In toàn bộ, Lịch sử in", () => {
+    const model = actionsOf(completed());
+    expect(printSetStep(session(completed()))).toBe("done");
+    expect(model.primary).toBe("planLoad");
+    expect(model.readyShipment?.shipmentId).toBe(READY.shipmentId);
+    expect(model.menu.slice(0, 5)).toEqual([
+      "reprintSet",
+      "backToOrder",
+      "openShipment",
+      "printSheet",
+      "printHistory",
+    ]);
+  });
+
+  it("bước 3 không có quyền lập kế hoạch: nút chính là in lại mẫu in", () => {
+    expect(actionsOf(completed(), { ...ALL, canPlanLoad: false }).primary).toBe("reprintSet");
+  });
+
+  it("in lại sau 'Đã kiểm thùng' tới khi bàn giao: canPrintSet bật khi lô còn chờ xuất, tắt khi đã bàn giao", () => {
+    const done = session(completed());
+    expect(cartonCheckAccess(done, staff).canPrintSet).toBe(true);
+    expect(printableCartons(done)).toHaveLength(2);
+    const gone = session({
+      ...completed(),
+      shipments: [{ ...READY, status: "HANDED_OVER" as const }],
+    });
+    expect(cartonCheckAccess(gone, staff).canPrintSet).toBe(false);
+    expect(printableCartons(gone)).toEqual([]);
+    expect(
+      actionsOf({ ...completed(), shipments: [{ ...READY, status: "HANDED_OVER" as const }] }).menu,
+    ).not.toContain("reprintSet");
+  });
+
+  it("chỉ quyền xem (không packing:UPDATE): không có nút tạo / in mẫu in", () => {
+    const viewer = actorOf({
+      permissions: ["fulfillment-packages:READ", "fulfillment-packing:READ"],
+    });
+    const model = actionsOf(allPrintedSession(), ALL, viewer);
+    expect(model.primary).toBeNull();
+    expect(model.menu).not.toContain("printSet");
+    expect(model.menu).toContain("printHistory");
+  });
+
+  it("lịch sử in chỉ hiện khi đã in ít nhất một lần", () => {
+    expect(actionsOf(startedSession()).menu).not.toContain("printHistory");
+    expect(
+      actionsOf({ ...allPrintedSession(), printSetHistory: [PRINT_SET, PRINT_SET] }).menu,
+    ).toContain("printHistory");
   });
 });
