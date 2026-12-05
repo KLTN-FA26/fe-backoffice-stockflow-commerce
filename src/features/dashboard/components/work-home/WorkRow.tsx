@@ -15,7 +15,7 @@ import { workQueueHref } from "../../work-queue-row";
 
 import type { WorkRowState } from "../../work-home";
 
-const ROW = "flex min-h-8 items-center gap-2 px-3 text-[0.8125rem]";
+const ROW = "flex min-h-9 items-center gap-2.5 px-2 text-[0.8125rem]";
 
 /**
  * Một hàng việc (~32px): nhãn · số (mono, tabular) · mũi tên; cả hàng là link tới danh sách đã lọc. Quá hạn có nhãn
@@ -60,13 +60,23 @@ export function WorkRow({ state }: { state: WorkRowState }) {
         title={row.hint}
         className={cn(
           ROW,
-          "hover:bg-bg-muted focus-visible:ring-border-strong rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
+          "group hover:bg-bg-muted focus-visible:ring-border-strong rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
         )}
       >
         <span
+          aria-hidden
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            // Chấm báo hàng còn việc: quá hạn đỏ, việc của mình xanh; hàng 0 / chờ người khác chỉ là vòng mờ
+            !loading && count !== 0 && overdue && "bg-dot-danger",
+            !loading && count !== 0 && !overdue && !waiting && "bg-dot-info",
+            (loading || count === 0 || waiting) && "bg-border-strong",
+          )}
+        />
+        <span
           className={cn(
             "min-w-0 flex-1 truncate",
-            waiting ? "text-ink-tertiary" : "text-ink-primary",
+            waiting || (!loading && count === 0) ? "text-ink-secondary" : "text-ink-primary",
           )}
           title={row.label}
         >
@@ -92,13 +102,19 @@ export function WorkRow({ state }: { state: WorkRowState }) {
               count === 0 && "text-ink-tertiary",
               count !== 0 && overdue && "text-danger font-semibold",
               count !== 0 && waiting && "text-ink-tertiary",
-              count !== 0 && !overdue && !waiting && "text-ink-primary font-semibold",
+              count !== 0 &&
+                !overdue &&
+                !waiting &&
+                "text-ink-primary text-[0.9375rem] font-semibold",
             )}
           >
             {count}
           </span>
         )}
-        <ChevronRight className="text-ink-tertiary size-3.5 shrink-0" aria-hidden />
+        <ChevronRight
+          className="text-ink-tertiary group-hover:text-ink-primary size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
       </Link>
     </li>
   );

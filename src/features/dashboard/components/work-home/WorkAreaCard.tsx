@@ -12,7 +12,7 @@ export function WorkAreaCard({ model, className }: { model: WorkAreaModel; class
   return (
     <WorkCard id={id} title={area.title} icon={area.icon} total={model.total} className={className}>
       {own.length > 0 && (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col px-1 pt-1">
           {own.map((state) => (
             <WorkRow key={state.row.key} state={state} />
           ))}
@@ -26,7 +26,7 @@ export function WorkAreaCard({ model, className }: { model: WorkAreaModel; class
           <p id={`${id}-waiting`} className="text-ink-tertiary px-3 pt-0.5 text-[0.6875rem]">
             {L.waitingCaption}
           </p>
-          <ul aria-labelledby={`${id}-waiting`} className="flex flex-col">
+          <ul aria-labelledby={`${id}-waiting`} className="flex flex-col px-1">
             {waiting.map((state) => (
               <WorkRow key={state.row.key} state={state} />
             ))}

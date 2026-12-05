@@ -2,8 +2,6 @@
 
 import { UI_LABELS, WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
 
-import { Button } from "@/components/ui/button";
-
 import { Section } from "./fields";
 import { NumberField } from "./NumberField";
 
@@ -32,54 +30,57 @@ export function PlacementFields({
   const set = (key: keyof Footprint) => (value: number | null) => {
     if (value !== null) onChange({ ...footprint, [key]: value });
   };
+  const field = (key: "x" | "y" | "width" | "length", label: string) => (
+    <NumberField
+      id={`${idPrefix}-${key}`}
+      label={label}
+      value={footprint[key]}
+      onCommit={set(key)}
+      disabled={disabled}
+      suffix={E.meter}
+    />
+  );
   return (
     <Section title={I.placement} error={error}>
-      <div className="grid grid-cols-2 gap-2">
-        <NumberField
-          id={`${idPrefix}-x`}
-          label={E.x}
-          value={footprint.x}
-          onCommit={set("x")}
-          disabled={disabled}
-        />
-        <NumberField
-          id={`${idPrefix}-y`}
-          label={E.y}
-          value={footprint.y}
-          onCommit={set("y")}
-          disabled={disabled}
-        />
-        <NumberField
-          id={`${idPrefix}-width`}
-          label={E.width}
-          value={footprint.width}
-          onCommit={set("width")}
-          disabled={disabled}
-        />
-        <NumberField
-          id={`${idPrefix}-length`}
-          label={E.length}
-          value={footprint.length}
-          onCommit={set("length")}
-          disabled={disabled}
-        />
+      <div className="grid grid-cols-2 gap-4">
+        <fieldset className="min-w-0">
+          <legend className="text-ink-primary mb-1.5 text-xs font-medium">{E.position}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {field("x", E.x)}
+            {field("y", E.y)}
+          </div>
+        </fieldset>
+        <fieldset className="min-w-0">
+          <legend className="text-ink-primary mb-1.5 text-xs font-medium">{E.size}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {field("width", E.width)}
+            {field("length", E.length)}
+          </div>
+        </fieldset>
       </div>
-      <div role="group" aria-label={E.rotation} className="flex items-center gap-1">
-        <span className="text-ink-secondary mr-1 text-xs font-medium">{E.rotation}</span>
-        {LIMITS.rotations.map((rotation) => (
-          <Button
-            key={rotation}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled}
-            aria-pressed={footprint.rotation === rotation}
-            onClick={() => onChange({ ...footprint, rotation })}
-            className="aria-pressed:bg-brand aria-pressed:text-ink-inverse h-7 px-2 font-[family-name:var(--font-mono)] text-xs tabular-nums"
-          >
-            {rotation}°
-          </Button>
-        ))}
+      <div className="flex items-center gap-3">
+        <span id={`${idPrefix}-rotation`} className="text-ink-primary text-xs font-medium">
+          {E.rotation}
+        </span>
+        {/* Thanh chọn liền khối — chỉ 4 góc hợp lệ (BR-09) */}
+        <div
+          role="group"
+          aria-labelledby={`${idPrefix}-rotation`}
+          className="border-border-default bg-bg-subtle inline-flex rounded-(--field-radius) border p-0.5"
+        >
+          {LIMITS.rotations.map((rotation) => (
+            <button
+              key={rotation}
+              type="button"
+              disabled={disabled}
+              aria-pressed={footprint.rotation === rotation}
+              onClick={() => onChange({ ...footprint, rotation })}
+              className="text-ink-secondary hover:text-ink-primary aria-pressed:bg-bg-surface aria-pressed:text-ink-primary focus-visible:ring-border-strong h-7 min-w-11 rounded-[var(--r-sm)] px-2 font-[family-name:var(--font-mono)] text-xs tabular-nums outline-none focus-visible:ring-2 disabled:opacity-50 aria-pressed:font-semibold aria-pressed:shadow-(--sh-sm)"
+            >
+              {rotation}°
+            </button>
+          ))}
+        </div>
       </div>
     </Section>
   );

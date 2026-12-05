@@ -25,6 +25,7 @@ export function NumberField({
   integer = false,
   optional = false,
   disabled,
+  suffix,
 }: {
   id: string;
   label: string;
@@ -33,6 +34,8 @@ export function NumberField({
   integer?: boolean;
   optional?: boolean;
   disabled?: boolean;
+  /** Đơn vị in mờ trong ô, bên phải số (vd "m"). */
+  suffix?: string;
 }) {
   const [text, setText] = useState<string | null>(null);
   const commit = () => {
@@ -44,20 +47,30 @@ export function NumberField({
   };
   return (
     <FormField id={id} label={label}>
-      <TextInput
-        id={id}
-        inputMode={integer ? "numeric" : "decimal"}
-        autoComplete="off"
-        disabled={disabled}
-        value={text ?? (value === null ? "" : String(value))}
-        onFocus={() => setText(value === null ? "" : String(value))}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-        className="text-right tabular-nums"
-      />
+      <div className="relative">
+        <TextInput
+          id={id}
+          inputMode={integer ? "numeric" : "decimal"}
+          autoComplete="off"
+          disabled={disabled}
+          value={text ?? (value === null ? "" : String(value))}
+          onFocus={() => setText(value === null ? "" : String(value))}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          className={`text-right tabular-nums ${suffix ? "pr-7" : ""}`}
+        />
+        {suffix && (
+          <span
+            aria-hidden
+            className="text-ink-tertiary pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs"
+          >
+            {suffix}
+          </span>
+        )}
+      </div>
     </FormField>
   );
 }

@@ -153,7 +153,12 @@ function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
             }
             statusAction={
               targets.length > 0 && status ? (
-                <PlaceStatusControl kind={place.kind} id={status.id} targets={targets} />
+                <PlaceStatusControl
+                  kind={place.kind}
+                  id={status.id}
+                  current={status.status}
+                  targets={targets}
+                />
               ) : undefined
             }
           />

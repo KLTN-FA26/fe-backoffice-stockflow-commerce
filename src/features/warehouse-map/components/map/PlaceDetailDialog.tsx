@@ -114,7 +114,8 @@ export function PlaceDetailDialog({
       closeLabel={P.close}
       aside={
         <>
-          <StatusDot domain="location" status={item.status} />
+          {/* Có quyền đổi → cụm trạng thái + đổi trạng thái; không có → chỉ chấm */}
+          {statusAction ?? <StatusDot domain="location" status={item.status} />}
           {item.effectiveStatus !== item.status && (
             <span className="text-ink-secondary text-xs">
               {P.effectiveAs(statusText(item.effectiveStatus))}
@@ -132,7 +133,6 @@ export function PlaceDetailDialog({
       // Dải thông số nằm ở phần đầu cùng tên kệ — cuộn xem tầng / bin không mất thông số
       header={<Facts items={facts} />}
     >
-      {statusAction}
       {place.kind === "shelf" ? (
         <section className="space-y-2">
           <h3 className="text-ink-primary text-[0.8125rem] font-medium">{P.levels}</h3>

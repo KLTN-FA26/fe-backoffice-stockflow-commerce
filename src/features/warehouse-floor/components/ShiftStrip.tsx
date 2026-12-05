@@ -26,15 +26,16 @@ export function ShiftStrip({ shift }: { shift?: Record<string, number> }) {
       aria-label={L.groups.shift}
       className="bg-bg-surface border-border-default flex h-full flex-col gap-2 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)]"
     >
-      <h2 className="text-ink-secondary text-sm font-medium">{L.groups.shift}</h2>
+      <h2 className="text-ink-secondary text-[0.8125rem] font-medium">{L.groups.shift}</h2>
       <p className="flex items-baseline gap-2">
-        <span className="text-ink-primary font-display text-4xl font-semibold tracking-tight tabular-nums">
+        <span className="text-ink-primary font-display text-2xl font-semibold tracking-tight tabular-nums">
           {formatNumber(shiftTotal(shift))}
         </span>
-        <span className="text-ink-secondary text-sm">{L.shiftTotal}</span>
+        <span className="text-ink-secondary text-xs">{L.shiftTotal}</span>
       </p>
       {shiftTotal(shift) > 0 ? (
-        <ShiftBarChart bars={bars} />
+        // Chỉ vẽ loại việc đã có thùng — hàng 0 làm thẻ cao vô ích; bảng sr-only vẫn đủ mọi loại
+        <ShiftBarChart bars={bars.filter((bar) => bar.value > 0)} />
       ) : (
         <p className="text-ink-secondary max-w-[42ch] text-sm">{L.shiftEmpty}</p>
       )}
