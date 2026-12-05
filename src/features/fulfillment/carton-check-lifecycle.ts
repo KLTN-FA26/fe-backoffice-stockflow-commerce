@@ -6,7 +6,9 @@
  * - xem hàng chờ / phiên: `fulfillment-packages:READ`;
  * - bắt đầu, dán nhãn, in lại, loại thùng, "Đã kiểm thùng": `fulfillment-packing:UPDATE`; người khác ngoài người
  *   bắt đầu phiên bị `PACKING_TAKEN` trừ người có `fulfillment-packing:APPROVE` (quản lý kho, docs 08 BR-06);
- * - "In bộ mẫu in" (BE-1): `fulfillment-packing:UPDATE`, KHÔNG kiểm người bắt đầu — ai làm ở trạm cũng in được;
+ * - "Tạo mẫu in" / "In mẫu in" / "Tạo lại mẫu in" (BE `print-set`): `fulfillment-packing:UPDATE`, KHÔNG kiểm người bắt
+ *   đầu — ai làm ở trạm cũng in được; in lại không giới hạn, cả sau "Đã kiểm thùng", tới khi lô giao được bàn giao (anh chốt
+ *   05/12/2026);
  * - "Thử quét" (BE-1, chỉ đọc): `fulfillment-packages:READ`;
  * - in PDF nhãn: `fulfillment-packing:READ`;
  * - in lại nhãn LPN của thùng (nhãn nhập kho rách / mất, docs 08 §6, 03 §4.1 bước 4): `inventory-stock-packages:CREATE`
@@ -47,8 +49,9 @@ export interface CartonCheckAccess {
   /** Dán nhãn, loại thùng, "Đã kiểm thùng": phiên In Progress và là người bắt đầu hoặc quản lý kho. */
   canWork: boolean;
   /**
-   * "In bộ mẫu in": phiên In Progress, có `packing:UPDATE` — không cần là người bắt đầu (BE `print-set` không kiểm chủ).
-   * UI-only — Backend phải re-check.
+   * Tạo / in / tạo lại mẫu in: có `packing:UPDATE`, phiên In Progress — hoặc Completed mà còn thùng chưa bàn giao (in lại
+   * sau "Đã kiểm thùng", anh chốt 05/12/2026). Không cần là người bắt đầu (BE `print-set` không kiểm chủ). UI-only —
+   * Backend phải re-check.
    */
   canPrintSet: boolean;
   /** "Thử quét": chỉ đọc, cần `packages:READ`; phiên chưa bắt đầu / đã huỷ chưa có gì để thử. */
@@ -73,7 +76,10 @@ export interface CartonCheckAccess {
 }
 
 export function cartonCheckAccess(
-  session: Pick<CartonCheckSession, "status" | "startedBy" | "holdReason">,
+  session: Pick<
+    CartonCheckSession,
+    "status" | "startedBy" | "holdReason" | "cartons" | "shipments"
+  >,
   actor: FulfillmentActor,
 ): CartonCheckAccess {
   const canRead = actor.can(FULFILLMENT_PACKAGE_PERMISSIONS.read);
@@ -89,7 +95,10 @@ export function cartonCheckAccess(
     isOwner,
     canStart: canPack && session.status === PACK_STATUS.PENDING,
     canWork: canPack && inProgress && mayAct,
-    canPrintSet: canPack && inProgress,
+    canPrintSet:
+      canPack &&
+      (inProgress ||
+        (session.status === PACK_STATUS.COMPLETED && printableCartons(session).length > 0)),
     canTryScan: canRead && (inProgress || session.status === PACK_STATUS.COMPLETED),
     canReprint: canPack && (inProgress || session.status === PACK_STATUS.COMPLETED) && mayAct,
     canHandOver: inProgress && actor.can(FULFILLMENT_PACKING_ASSIGNMENT_PERMISSIONS.update),
@@ -171,9 +180,158 @@ export function cartonPhase(carton: Carton): CartonPhase | null {
   return carton.status === CARTON_STATUS.LABELED ? "checked" : "toCheck";
 }
 
-/** Thùng đã có nhãn, chưa loại, chưa vào shipment — thứ `shipping-labels` in khi không chọn thùng (SPEC §3). */
-export function printableCartons(session: Pick<CartonCheckSession, "cartons">): Carton[] {
-  return session.cartons.filter(
-    (carton) => isLiveCarton(carton) && hasLabel(carton) && !carton.shipmentId,
+/**
+ * Thùng đã có nhãn, chưa loại, chưa bàn giao — chưa vào shipment, hoặc trong shipment còn chờ xuất (`READY_TO_DISPATCH`):
+ * thứ `shipping-labels` (không chọn thùng) và `print-set` in (BE `chosenForPrint` / `CartonCheck.printSet`, LC-INALL2; anh
+ * chốt 05/12/2026: in lại được tới khi bàn giao).
+ */
+export function printableCartons(
+  session: Pick<CartonCheckSession, "cartons" | "shipments">,
+): Carton[] {
+  const waiting = new Set(
+    session.shipments
+      .filter((shipment) => shipment.status === READY_SHIPMENT)
+      .map((shipment) => shipment.shipmentId),
   );
+  return session.cartons.filter(
+    (carton) =>
+      isLiveCarton(carton) &&
+      hasLabel(carton) &&
+      (!carton.shipmentId || waiting.has(carton.shipmentId)),
+  );
+}
+
+/**
+ * Bước của mẫu in ở góc phải trên (anh chốt 05/12/2026): `create` chưa tạo (bước 1) → `print` đã tạo, in bao nhiêu lần
+ * cũng được (bước 2) → `recreate` mẫu đã cũ — có thùng thêm, bị loại, hoặc nhãn in lại lên phiên bản mới sau lúc tạo (BE
+ * `printSetStale`, bước 2b) → `done` đã "Đã kiểm thùng" (bước 3). `null`: phiên chưa bắt đầu / đã huỷ.
+ */
+export type PrintSetStep = "create" | "print" | "recreate" | "done";
+
+export function printSetStep(
+  session: Pick<CartonCheckSession, "status" | "printSet" | "printSetStale">,
+): PrintSetStep | null {
+  if (session.status === PACK_STATUS.COMPLETED) return "done";
+  if (session.status !== PACK_STATUS.IN_PROGRESS) return null;
+  if (!session.printSet) return "create";
+  return session.printSetStale ? "recreate" : "print";
+}
+
+/** Thao tác ở góc phải trên của trạm (cùng chỗ, cùng kiểu với "Biên bản bàn giao" của trang chuyến). */
+export type StationAction =
+  | "start"
+  | "createSet"
+  | "printSet"
+  | "recreateSet"
+  | "reprintSet"
+  | "planLoad"
+  | "printLabels"
+  | "printSheet"
+  | "printHistory"
+  | "downloadSet"
+  | "downloadSheet"
+  | "backToOrder"
+  | "openShipment"
+  | "handOver"
+  | "openPicking";
+
+/** Quyền / điều kiện ngoài phiên mà màn trạm biết (đọc mã quyền ở chỗ dựng, không đọc tên vai trò). */
+export interface StationContext {
+  /** Lấy hàng chưa xong (task) → chưa bắt đầu được. */
+  waitingPick: boolean;
+  /** `fulfillment-load-plans:CREATE`. */
+  canPlanLoad: boolean;
+  /** Mở được trang đơn (quyền xem đơn). */
+  canOpenOrder: boolean;
+  /** `fulfillment-shipments:READ`. */
+  canOpenShipment: boolean;
+  /** `fulfillment-pick-lists:VIEW_PAGE`. */
+  canOpenPicking: boolean;
+}
+
+export interface StationActions {
+  /** Nút chính; `null` = không có (chỉ còn danh sách ▾, hoặc không gì cả). */
+  primary: StationAction | null;
+  /** Các mục của nút ▾ dính liền, theo thứ tự hiện. */
+  menu: StationAction[];
+  /** "Tạo lại mẫu in" trong ▾ có hiện nhưng tắt (mẫu chưa cũ). */
+  recreateDisabled: boolean;
+  /** Lô giao còn chờ xuất mới nhất — đích của "Lập kế hoạch xếp xe" và "Mở lô giao …". */
+  readyShipment: CartonCheckSession["shipments"][number] | null;
+}
+
+/**
+ * Nút ở góc phải trên của trạm kiểm thùng (anh chốt 05/12/2026; quy tắc nút chia 04/12/2026: một nút chính + ▾):
+ * - Pending: "Bắt đầu kiểm thùng".
+ * - Bước 1 (chưa tạo mẫu in): "＋ Tạo mẫu in".
+ * - Bước 2 (đã tạo): "In mẫu in" — bao nhiêu lần cũng được; ▾ in nhãn các thùng đã có nhãn, In toàn bộ, Lịch sử in, "Tạo
+ *   lại mẫu in" (tắt tới khi mẫu cũ).
+ * - Bước 2b (mẫu cũ): "Tạo lại mẫu in".
+ * - Bước 3 (đã kiểm thùng): "Lập kế hoạch xếp xe" (lô giao vừa tạo); ▾ In mẫu in (in lại), Về đơn, Mở lô giao, In toàn
+ *   bộ, Lịch sử in. Thiếu quyền lập kế hoạch → nút chính là in lại (nếu còn in được), rồi về đơn.
+ * Giao phiên cho người khác và Xem lấy hàng luôn ở cuối ▾. "Đã kiểm thùng" là nút riêng cạnh đây. UI-only — Backend phải
+ * re-check (BE `print-set`, `packing-completion`, `@RequiresPermission`).
+ */
+export function stationActions(
+  session: CartonCheckSession,
+  access: CartonCheckAccess,
+  context: StationContext,
+): StationActions {
+  const step = printSetStep(session);
+  const readyShipment =
+    [...session.shipments].reverse().find((shipment) => shipment.status === READY_SHIPMENT) ?? null;
+  const printable = access.canPrint && printableCartons(session).length > 0;
+  const sheet = access.canPrint && session.cartons.some((c) => isLiveCarton(c) && hasLabel(c));
+  const history = session.printSetHistory.length > 0;
+  const tail: StationAction[] = [
+    ...(access.canHandOver ? (["handOver"] as const) : []),
+    ...(context.canOpenPicking ? (["openPicking"] as const) : []),
+  ];
+  const prints: StationAction[] = [
+    ...(printable ? (["printLabels"] as const) : []),
+    ...(sheet ? (["printSheet"] as const) : []),
+    ...(history ? (["printHistory"] as const) : []),
+  ];
+  // Tải PDF (anh chốt 05/12/2026: xem ở tab mới, tải về nằm trong ▾): mẫu in khi đã tạo và chưa cũ, phiếu In toàn bộ
+  const downloads: StationAction[] = [
+    ...(access.canPrintSet && (step === "print" || step === "done")
+      ? (["downloadSet"] as const)
+      : []),
+    ...(sheet ? (["downloadSheet"] as const) : []),
+  ];
+  const none = { recreateDisabled: false, readyShipment };
+
+  if (step === null) {
+    const primary = access.canStart && !context.waitingPick ? "start" : null;
+    return { primary, menu: [...prints, ...tail], ...none };
+  }
+  if (step === "done") {
+    const plan = context.canPlanLoad && !!readyShipment && !!session.warehouseId;
+    const reprint = access.canPrintSet;
+    const back = context.canOpenOrder;
+    const open = context.canOpenShipment && !!readyShipment;
+    const candidates: StationAction[] = [
+      ...(plan ? (["planLoad"] as const) : []),
+      ...(reprint ? (["reprintSet"] as const) : []),
+      ...(back ? (["backToOrder"] as const) : []),
+      ...(open ? (["openShipment"] as const) : []),
+      ...(sheet ? (["printSheet"] as const) : []),
+      ...(history ? (["printHistory"] as const) : []),
+      ...downloads,
+      ...tail,
+    ];
+    const [primary = null, ...menu] = candidates;
+    return { primary, menu, ...none };
+  }
+  if (!access.canPrintSet) return { primary: null, menu: [...prints, ...tail], ...none };
+  if (step === "create") return { primary: "createSet", menu: [...prints, ...tail], ...none };
+  if (step === "recreate") {
+    return { primary: "recreateSet", menu: [...prints, ...tail], ...none };
+  }
+  return {
+    primary: "printSet",
+    menu: [...prints, "recreateSet", ...downloads, ...tail],
+    recreateDisabled: true,
+    readyShipment,
+  };
 }

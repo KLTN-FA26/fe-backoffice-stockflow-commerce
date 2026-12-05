@@ -149,7 +149,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     rulesTitle: "Ràng buộc file",
     rules: {
       minDpi: "Độ phân giải tối thiểu",
-      maxFileSizeMb: "Dung lượng tối đa mỗi ảnh",
+      maxFileSizeMb: "Dung lượng ảnh tối đa",
       printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh",
       allowedFontCodes: "Font được dùng",
@@ -167,7 +167,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     fileLink: (name: string) => `Xem / tải ${name}`,
     fileLinkLoading: "Đang lấy liên kết tải file…",
     fileLinkFailed: "Chưa lấy được liên kết tải file.",
-    fileChecksum: (short: string) => `SHA-256 ${short}…`,
     fileMissing: "Chưa có file 3D",
     noModel: "Cấu hình cũ, chưa có số đo từ model 3D.",
   },
@@ -231,7 +230,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
       minDpi: "Độ phân giải tối thiểu (dpi)",
       printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh khách được tải lên",
-      maxFileSizeMb: "Dung lượng tối đa mỗi ảnh (MB)",
+      maxFileSizeMb: "Dung lượng ảnh tối đa (MB)",
       allowedFontCodes: "Font được dùng",
     },
     /** kltn-docs 01 §4.10 (chốt 2026-12-02): thay hệ màu và số màu tối đa. */

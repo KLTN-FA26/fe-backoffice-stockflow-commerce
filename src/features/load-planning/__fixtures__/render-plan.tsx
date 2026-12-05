@@ -14,6 +14,7 @@ import {
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
   UI_LABELS,
+  WAREHOUSE_PERMISSIONS,
 } from "@/constants";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -33,9 +34,13 @@ Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
 
 const LP = LOAD_PLAN_PERMISSIONS;
+/** Nhân viên / quản lý kho đọc được danh mục kho (seed V20260928006000) — màn lập kế hoạch lấy tên kho từ đó. */
+const WH_READ = WAREHOUSE_PERMISSIONS.read;
 
 export const LOAD_PLAN_ACTORS = {
-  dispatcher: { permissions: [LP.viewPage, LP.read, LP.create, LP.update] as PermissionCode[] },
+  dispatcher: {
+    permissions: [LP.viewPage, LP.read, LP.create, LP.update, WH_READ] as PermissionCode[],
+  },
   /** Quản lý kho: thêm mã huỷ có kiểm soát (seed BE V20261029007100, SCRUM-474). */
   manager: {
     permissions: [
@@ -43,6 +48,7 @@ export const LOAD_PLAN_ACTORS = {
       LP.read,
       LP.create,
       LP.update,
+      WH_READ,
       FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS.update,
     ] as PermissionCode[],
   },
@@ -51,7 +57,12 @@ export const LOAD_PLAN_ACTORS = {
   noAccess: { permissions: [] as PermissionCode[] },
 };
 
-export type TestActor = (typeof LOAD_PLAN_ACTORS)[keyof typeof LOAD_PLAN_ACTORS];
+export interface TestActor {
+  permissions: PermissionCode[];
+  /** Phạm vi dữ liệu của vai trò (mặc định ALL); WAREHOUSE + `warehouses` = nhân viên kho được gán kho. */
+  dataScope?: "ALL" | "WAREHOUSE";
+  warehouses?: { id: string; prefix: string }[];
+}
 
 export type RouteHandler = (params: unknown, body?: unknown) => unknown;
 export type Routes = Record<string, RouteHandler>;
@@ -88,7 +99,14 @@ export function mockLoadPlanApi(actor: TestActor, routes: ApiRoutes = {}) {
     .spyOn(api, "get")
     .mockImplementation(async (url: string, config?: { params?: unknown }) => {
       if (url === "/identity/me/permissions") {
-        return { data: { roles: ["TEST"], permissions: actor.permissions, dataScope: "ALL" } };
+        return {
+          data: {
+            roles: ["TEST"],
+            permissions: actor.permissions,
+            dataScope: actor.dataScope ?? "ALL",
+            warehouses: actor.warehouses,
+          },
+        };
       }
       const handler = routes.get?.[url];
       if (url === "/warehouses" && !handler) return { data: WAREHOUSES };

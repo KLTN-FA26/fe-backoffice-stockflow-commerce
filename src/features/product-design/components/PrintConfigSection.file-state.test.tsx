@@ -49,7 +49,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function setRim(user: ReturnType<typeof userEvent.setup>, rim: string) {
   await screen.findByRole("region", RULES_SECTION);
-  const field = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+  const field = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
   await user.clear(field);
   await user.type(field, rim);
 }
@@ -78,7 +78,7 @@ describe("a template written before files were required (no file)", () => {
     const rules = within(await screen.findByRole("table", { name: "Ràng buộc file" }));
     await waitFor(() =>
       expect(
-        rules.getByRole("row", { name: /Dung lượng tối đa mỗi ảnh.*6 MB/ }),
+        rules.getByRole("row", { name: /Dung lượng ảnh tối đa.*6 MB/ }),
       ).toBeInTheDocument(),
     );
   });

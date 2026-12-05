@@ -130,7 +130,7 @@ describe("the name of the file, and what the screen never shows", () => {
     const user = userEvent.setup();
     await editStored(user);
     await screen.findByRole("region", RULES_SECTION);
-    const seam = screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)");
+    const seam = screen.getByLabelText("Dung lượng ảnh tối đa (MB)");
     await user.clear(seam);
     await user.type(seam, "6");
     expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled();

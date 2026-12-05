@@ -24,8 +24,8 @@ type Dialog =
 
 /**
  * Thùng của đơn (docs 08 §5.2; BE-1 04/12/2026): Chưa kiểm → Đã kiểm ("Đã kiểm thùng"), "Cần in lại nhãn" khi nhãn hiện tại
- * chưa in, Đã loại là cuối. Nhãn được phát khi bắt đầu phiên (`useLabelPrint`); các nút in cả phiên (In bộ mẫu in, In
- * nhãn thùng mới, In toàn bộ) nằm ở thẻ trạng thái (`PrintSetActions`). In lại, loại thùng qua hộp thoại riêng; thao tác
+ * chưa in, Đã loại là cuối. Nhãn được phát khi bắt đầu phiên (`useLabelPrint`); các nút in cả phiên (Tạo / In mẫu in, In
+ * nhãn các thùng đã có nhãn, In toàn bộ) nằm ở góc phải trên (`CartonCheckHeaderActions`). In lại, loại thùng qua hộp thoại riêng; thao tác
  * hiện theo `cartonActions` — trạng thái thùng + bảng chuyển trạng thái + mã quyền.
  */
 export function CartonsSection({
@@ -52,7 +52,7 @@ export function CartonsSection({
           session={session}
           access={access}
           handlers={{
-            onPrint: (target) => labelPrint.openPrint({ lpns: [target.lpn], autoGenerate: false }),
+            onPrint: (target) => labelPrint.openPrint({ lpns: [target.lpn] }),
             onReprint: (target) => setDialog({ kind: "reprint", carton: target }),
             onReprintLpn: lpnLabelSlot
               ? (target) => setDialog({ kind: "lpn", lpn: target.lpn })
@@ -73,9 +73,9 @@ export function CartonsSection({
           session={session}
           carton={dialog.carton}
           onClose={() => setDialog(null)}
-          onReprinted={(lpn) => {
+          onReprinted={(lpn, tab) => {
             setDialog(null);
-            labelPrint.openPrint({ lpns: [lpn], autoGenerate: true });
+            labelPrint.openPrint({ lpns: [lpn], tab });
           }}
         />
       )}

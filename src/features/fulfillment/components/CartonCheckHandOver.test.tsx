@@ -23,6 +23,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 afterEach(() => vi.restoreAllMocks());
 
 const L = UI_LABELS.cartonCheck.handOver;
+
+/** "Giao phiên cho người khác" nằm trong ▾ ở góc phải trên của trạm (anh chốt 05/12/2026). */
+async function openHandOver(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", { name: UI_LABELS.cartonCheck.action.printMore }),
+  );
+  await user.click(await screen.findByRole("button", { name: L.action }));
+}
 const URL = `${CARTON_CHECK_PATH}/packing-assignment`;
 const manager = {
   permissions: [
@@ -52,7 +60,7 @@ describe("Giao phiên kiểm thùng", () => {
   it("quản lý kho chọn người nhận → PUT packing-assignment, đóng hộp, phiên hiện người mới", async () => {
     const user = userEvent.setup();
     const { put } = render();
-    await user.click(await screen.findByRole("button", { name: L.action }));
+    await openHandOver(user);
     const dialog = await screen.findByRole("dialog");
     await pickSelectOption(user, "Người được gán", /Nguyễn Văn Đạt/);
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
@@ -64,7 +72,7 @@ describe("Giao phiên kiểm thùng", () => {
   it("không giao lại cho người đang giữ phiên: nút Giao khoá, nói rõ lý do", async () => {
     const user = userEvent.setup();
     const { put } = render();
-    await user.click(await screen.findByRole("button", { name: L.action }));
+    await openHandOver(user);
     const dialog = await screen.findByRole("dialog");
     await pickSelectOption(user, "Người được gán", /Hoàng Anh Tuấn/);
     expect(within(dialog).getByText(L.alreadyHolds)).toBeInTheDocument();
@@ -85,7 +93,7 @@ describe("Giao phiên kiểm thùng", () => {
         },
       }),
     });
-    await user.click(await screen.findByRole("button", { name: L.action }));
+    await openHandOver(user);
     const dialog = await screen.findByRole("dialog");
     await pickSelectOption(user, "Người được gán", /Nguyễn Văn Đạt/);
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
@@ -110,7 +118,11 @@ describe("Giao phiên kiểm thùng", () => {
   });
 
   it("người giữ phiên là chính mình vẫn thấy nút (quản lý giao việc của mình đi)", async () => {
+    const user = userEvent.setup();
     render(manager, startedSession({ startedBy: PICKER_ID }));
+    await user.click(
+      await screen.findByRole("button", { name: UI_LABELS.cartonCheck.action.printMore }),
+    );
     expect(await screen.findByRole("button", { name: L.action })).toBeInTheDocument();
   });
 });
