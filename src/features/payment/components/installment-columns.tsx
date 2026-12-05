@@ -58,9 +58,10 @@ export const INSTALLMENT_COLUMNS = [
 export type InstallmentColumn = (typeof INSTALLMENT_COLUMNS)[number];
 /**
  * Ẩn mặc định, bật lại qua Ẩn hiện cột: "Đợt giao" (chỉ cần khi soát chặn bàn giao), "Đã thu" (= số tiền − còn phải
- * thu) và "Mốc" (tên đợt đã nói mốc) — để bảng vừa 1440px, cột "Thao tác" không bị đẩy ra ngoài (bo-22).
+ * thu), "Mốc" (tên đợt đã nói mốc) và "Đơn hàng" (hợp đồng đã dẫn tới đơn) — để bảng vừa 1440px, cột "Thao tác" không
+ * đè lên "Trạng thái" (bo-22; tên đợt một dòng từ accounting plan 1.2 làm bảng rộng thêm).
  */
-const HIDDEN_BY_DEFAULT: readonly InstallmentColumn[] = ["batch", "paid", "milestone"];
+const HIDDEN_BY_DEFAULT: readonly InstallmentColumn[] = ["batch", "paid", "milestone", "order"];
 export const INSTALLMENT_DEFAULT_COLUMNS: readonly InstallmentColumn[] = INSTALLMENT_COLUMNS.filter(
   (column) => !HIDDEN_BY_DEFAULT.includes(column),
 );
@@ -70,12 +71,13 @@ export const INSTALLMENT_COLUMN_LABELS: Record<InstallmentColumn, string> = C;
 /**
  * Trạng thái THẬT của đợt (Đến hạn / Thanh toán một phần…) + nhãn "Quá hạn N ngày" khi có cờ `overdue` (BO-UX-37):
  * quá hạn không thay mất "thanh toán một phần". Chữ màu ink, tông nằm ở icon. Đợt đã tới mốc (DUE) mà hạn trả còn ở phía
- * trước đọc "Chờ thu · hạn dd/MM" — "Đến hạn" chỉ khi hạn là hôm nay (accounting plan 1.2). Một dòng, không xuống hàng.
+ * trước đọc "Chờ thu · hạn dd/MM" — "Đến hạn" chỉ khi hạn là hôm nay (accounting plan 1.2). Mỗi nhãn một dòng, không
+ * cắt chữ; "Quá hạn N ngày" nằm dòng dưới để cột không đẩy bảng tràn ngang ở 1440px.
  */
 export function InstallmentStatusCell({ row }: { row: Installment }) {
   const waiting = row.status === "DUE" && !!row.dueDate && row.dueDate > todayIso();
   return (
-    <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+    <span className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap">
       <InstallmentStatusDot
         status={row.status}
         label={waiting && row.dueDate ? L.waitingDue(formatDayMonth(row.dueDate)) : undefined}

@@ -86,12 +86,25 @@ function UrgentToday() {
   );
 }
 
+/** Second-row span per number of extra cells (xl, 12 columns). */
+const EXTRA_SPAN: Record<number, string> = {
+  1: "xl:col-span-12",
+  2: "xl:col-span-6",
+  3: "xl:col-span-4",
+};
+
 function Cells() {
   const period = useFinancePeriod();
   const { range } = period;
   const canRead = useCan(REPORTING_FINANCE_PERMISSIONS.read);
   const query = useFinanceOverview(range, canRead);
   const overview = query.data;
+  // The extra cells arrive only when the BE sends them: four on the first row, the extras share the second row
+  // evenly, so it never ends in an empty slot.
+  const extras = overview
+    ? [overview.dueNext30, overview.dueOrOverdue, overview.dso].filter(Boolean).length
+    : 0;
+  const extraSpan = EXTRA_SPAN[extras] ?? "";
   return (
     <>
       <PeriodFilter state={period} />
@@ -100,28 +113,32 @@ function Cells() {
       {range && overview && (
         <section
           aria-label={L.cellsLabel}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-12"
         >
           <MoneyStat
             label={L.overdue}
+            className="xl:col-span-3"
             amount={overview.overdue.amount}
             href={installmentsHref("OVERDUE")}
             tone="danger"
           />
           <MoneyStat
             label={L.dueSoon}
+            className="xl:col-span-3"
             amount={overview.dueSoon.amount}
             href={installmentsHref("DUE_SOON")}
             tone="warning"
           />
           <MoneyStat
             label={L.unmatched}
+            className="xl:col-span-3"
             amount={overview.unmatched.amount}
             href={unmatchedBankHref()}
             tone="info"
           />
           <MoneyStat
             label={L.received}
+            className="xl:col-span-3"
             amount={overview.received.amount}
             href={receiptsHref(range)}
             tone="positive"
@@ -129,6 +146,7 @@ function Cells() {
           {overview.dueNext30 && (
             <MoneyStat
               label={L.dueNext30}
+              className={extraSpan}
               amount={overview.dueNext30.amount}
               href={installmentsHref("DUE_30")}
               tone="neutral"
@@ -137,6 +155,7 @@ function Cells() {
           {overview.dueOrOverdue && (
             <MoneyStat
               label={L.dueOrOverdue}
+              className={extraSpan}
               amount={overview.dueOrOverdue.amount}
               extra={L.dueCount(overview.dueOrOverdue.items, overview.overdue.items)}
               href={installmentsHref("DUE_OR_OVERDUE")}
@@ -146,6 +165,7 @@ function Cells() {
           {overview.dso && (
             <MoneyStat
               label={L.dso}
+              className={extraSpan}
               amount={null}
               emptyText={overview.dso.days == null ? L.noDso : L.dsoDays(overview.dso.days)}
               href={installmentsHref("OPEN")}

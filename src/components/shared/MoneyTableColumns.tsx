@@ -48,6 +48,18 @@ export function TruncatedCell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Free text on two lines at most; the whole text as the native tooltip when it is a string. */
+function NoteCell({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="line-clamp-2 whitespace-normal"
+      title={typeof children === "string" ? children : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Kind of a column not named in `kinds`: by its key (actions / status), else right-aligned = money, else a name. */
 function kindOf<T>(column: ColumnDef<T>, kinds: Partial<Record<string, MoneyColumnKind>>) {
   const named = kinds[column.key];
@@ -78,7 +90,9 @@ export function moneyTableColumns<T>(
       cell:
         kind === "name"
           ? (row: T) => <TruncatedCell>{column.cell(row)}</TruncatedCell>
-          : column.cell,
+          : kind === "note"
+            ? (row: T) => <NoteCell>{column.cell(row)}</NoteCell>
+            : column.cell,
     };
   });
 }

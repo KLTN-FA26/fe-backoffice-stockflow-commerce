@@ -68,7 +68,7 @@ describe("InstallmentList — K1 status wording", () => {
       get: { "/installments": () => bePage([installmentJson()]) },
     });
     renderPaymentScreen(<InstallmentList />);
-    await screen.findByText("SO-20261108-000013");
+    await screen.findAllByText("HD-20261108-000013-1");
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
     const amount = headers.findIndex((text) => text.includes("Số tiền"));
     const outstanding = headers.findIndex((text) => text.includes("Còn phải thu"));
@@ -151,7 +151,7 @@ describe("InstallmentList — K5 'Cho giao trước' tab", () => {
       },
     });
     renderPaymentScreen(<InstallmentList />);
-    await screen.findByText("SO-20261108-000013");
+    await screen.findAllByText("HD-20261108-000013-1");
     await userEvent.click(screen.getByRole("tab", { name: "Cho giao trước" }));
     expect(await screen.findByText("Chưa có lần cho giao trước")).toBeInTheDocument();
   });

@@ -83,6 +83,7 @@ const TABLE_COLUMNS = moneyTableColumns(COLUMNS, {
   by: "status",
   at: "date",
   state: "status",
+  reason: "note",
 });
 
 const PARSERS = {

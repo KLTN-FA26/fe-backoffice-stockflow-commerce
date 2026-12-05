@@ -116,11 +116,12 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     await screen.findAllByText("HD-20261108-000013-1");
     const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent ?? "");
     const at = (name: string) => headers.findIndex((text) => text.startsWith(name));
-    expect(at("Hạn trả")).toBeLessThan(at("Đơn hàng"));
-    expect(at("Còn phải thu")).toBeLessThan(at("Đơn hàng"));
-    // bo-22: bảng vừa 1440px — "Đã thu" (= số tiền − còn phải thu) và "Mốc" ẩn mặc định
+    expect(at("Hạn trả")).toBeLessThan(at("Trạng thái"));
+    expect(at("Còn phải thu")).toBeLessThan(at("Trạng thái"));
+    // bo-22: bảng vừa 1440px — "Đã thu" (= số tiền − còn phải thu), "Mốc" và "Đơn hàng" ẩn mặc định
     expect(at("Đã thu")).toBe(-1);
     expect(at("Mốc")).toBe(-1);
+    expect(at("Đơn hàng")).toBe(-1);
     expect(screen.getByRole("columnheader", { name: "Thao tác" }).className).toContain("sticky");
   });
 
@@ -406,10 +407,20 @@ describe("Record a receipt from a due installment (WF4 X03: pay BEFORE_DELIVERY 
   });
 });
 
+/** "Đơn hàng" is hidden by default (bo-22, fits 1440px): turn it on through the column picker. */
+async function showOrderColumn() {
+  await screen.findAllByText("HD-20261108-000013-1");
+  await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Đơn hàng" }));
+}
+
 describe("InstallmentList — order number links only with the order page (AUTH-8)", () => {
+  afterEach(() => localStorage.clear());
+
   it("without sales-orders:VIEW_PAGE the order number is plain text", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
     renderPaymentScreen(<InstallmentList />);
+    await showOrderColumn();
     expect(await screen.findByText("SO-20261108-000013")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "SO-20261108-000013" })).not.toBeInTheDocument();
   });
@@ -419,6 +430,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
       get: listRoutes([due]),
     });
     renderPaymentScreen(<InstallmentList />);
+    await showOrderColumn();
     expect(await screen.findByRole("link", { name: "SO-20261108-000013" })).toHaveAttribute(
       "href",
       `/admin/orders/${due.orderId}`,

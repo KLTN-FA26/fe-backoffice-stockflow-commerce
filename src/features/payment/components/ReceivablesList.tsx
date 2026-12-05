@@ -52,8 +52,8 @@ const COPY: LoadErrorCopy = {
 
 /**
  * Dải tổng (bo-23): tổng các cột trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền
- * tệ. `DataTable` chưa có dòng chân bảng nên tổng nằm ngay trên bảng, cùng thứ tự cột. Hai hàng năm ô (chín ô tiền + K3
- * "Tổng nợ"): ô đủ rộng để số tiền lớn không bị cắt ở 1440px.
+ * tệ. `DataTable` chưa có dòng chân bảng nên tổng nằm ngay trên bảng, cùng thứ tự cột. Hai hàng: bốn ô tổng tiền (K3 "Tổng nợ" kèm
+ * theo) rồi năm ô tuổi nợ, hàng nào cũng đủ ô; ô đủ rộng để số tiền lớn không bị cắt ở 1440px.
  */
 function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[] }) {
   if (totals.length === 0) return null;
@@ -63,21 +63,25 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
         const money = (amount: number | null | undefined) =>
           amount == null ? "—" : formatMoney(amount, t.currency);
         return (
-          <StatStrip key={t.currency} columns="grid-cols-3 lg:grid-cols-5">
-            <StatCell
-              label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
-              value={money(t.owed)}
-              mono
-            />
-            <StatCell label={L.totalOwed} value={money(t.totalOwed)} mono />
-            <StatCell label={L.overdue} value={money(t.overdue)} mono />
-            <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
-            <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
-            <StatCell label={L.d1to30} value={money(t.aging.d1to30)} mono />
-            <StatCell label={L.d31to60} value={money(t.aging.d31to60)} mono />
-            <StatCell label={L.d61to90} value={money(t.aging.d61to90)} mono />
-            <StatCell label={L.over90} value={money(t.aging.over90)} mono />
-          </StatStrip>
+          <div key={t.currency} className="space-y-2">
+            <StatStrip columns="grid-cols-2 lg:grid-cols-4">
+              <StatCell
+                label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
+                value={money(t.owed)}
+                mono
+              />
+              <StatCell label={L.totalOwed} value={money(t.totalOwed)} mono />
+              <StatCell label={L.overdue} value={money(t.overdue)} mono />
+              <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
+            </StatStrip>
+            <StatStrip columns="grid-cols-3 lg:grid-cols-5">
+              <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
+              <StatCell label={L.d1to30} value={money(t.aging.d1to30)} mono />
+              <StatCell label={L.d31to60} value={money(t.aging.d31to60)} mono />
+              <StatCell label={L.d61to90} value={money(t.aging.d61to90)} mono />
+              <StatCell label={L.over90} value={money(t.aging.over90)} mono />
+            </StatStrip>
+          </div>
         );
       })}
     </section>

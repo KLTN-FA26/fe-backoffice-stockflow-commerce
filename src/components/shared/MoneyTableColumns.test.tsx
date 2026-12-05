@@ -50,7 +50,7 @@ describe("moneyTableColumns (K1 presets)", () => {
     render(<DataTable columns={columns} data={[ROW]} rowKey={(row) => row.id} />);
     const name = screen.getByText(ROW.name);
     expect(name.className).toMatch(/truncate/);
-    expect(name.className).toMatch(/max-w-56/);
+    expect(name.className).toMatch(/max-w-40/);
     const row = screen.getAllByRole("row")[1]!;
     expect(within(row).getByText("PT-0001").className).not.toMatch(/truncate/);
     expect(within(row).getByText("PT-0001").closest("td")?.className).toMatch(/sticky/);
