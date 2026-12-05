@@ -15,7 +15,7 @@ import { BIN_PACKING_API, WAREHOUSE_MAP_LIMITS as LIMITS } from "@/constants";
 import { STOCK_PACKAGE_API } from "@/constants/quarantine";
 import { api } from "@/lib/api/client";
 import { bePageSchema } from "@/lib/api/page-schema";
-import { beBinPackingSchema } from "@/lib/domain/bin-packing";
+import { beBinPackingSchema, beBinPackingsSchema } from "@/lib/domain/bin-packing";
 
 import type { BinPacking } from "@/lib/domain/bin-packing";
 
@@ -105,4 +105,32 @@ export async function getBinPacking(
     signal,
   });
   return beBinPackingSchema.parse(data);
+}
+
+/**
+ * Xếp thử mọi ô kệ CÓ HÀNG của một kho — toàn cảnh 3D (owner 2026-12-05): một request, mỗi thùng thật với cỡ mm và
+ * một chỗ đứng tham khảo. 403 ngoài phạm vi kho.
+ */
+export async function getWarehousePacking(
+  warehouseId: string,
+  signal?: AbortSignal,
+): Promise<BinPacking[]> {
+  const { data } = await api.get<unknown>(BIN_PACKING_API.warehouse, {
+    params: { warehouseId },
+    signal,
+  });
+  return beBinPackingsSchema.parse(data).bins;
+}
+
+/** Xếp thử mọi ô của một kệ (cả ô trống) — khi xem riêng một kệ. `shelfCode` là mã kệ (`A01`). */
+export async function getShelfPacking(
+  warehouseId: string,
+  shelfCode: string,
+  signal?: AbortSignal,
+): Promise<BinPacking[]> {
+  const { data } = await api.get<unknown>(BIN_PACKING_API.shelf, {
+    params: { warehouseId, shelfCode },
+    signal,
+  });
+  return beBinPackingsSchema.parse(data).bins;
 }

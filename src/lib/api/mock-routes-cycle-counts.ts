@@ -84,6 +84,15 @@ export function isMockCartonUnderCount(stockPackageId: string): boolean {
   return false;
 }
 
+/** Thùng nằm trên một phiếu kiểm MÙ đang mở — người không có APPROVE không được biết sổ (docs 20 BR-07). */
+export function isMockCartonUnderBlindCount(stockPackageId: string): boolean {
+  for (const count of counts.values()) {
+    if (!count.blind || !OPEN.includes(count.status)) continue;
+    if (count.lines.some((line) => line.stockPackageId === stockPackageId)) return true;
+  }
+  return false;
+}
+
 export function resetCycleCountMockState(): void {
   counts.clear();
   seq = 0;

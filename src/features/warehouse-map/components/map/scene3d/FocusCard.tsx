@@ -10,8 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { FloatingBar, FloatingDivider } from "../../shared/FloatingBar";
 import { IconTool } from "../../shared/IconTool";
+import { PackingNotes } from "./PackingNotes";
 
 import type { LocationStockRow } from "@/features/warehouse-map/cartons-3d";
+import type { FocusPacking } from "./PackingNotes";
 
 const S = UI_LABELS.warehouseMap.map.scene;
 /** Số dòng tồn liệt kê trên thẻ — nhiều hơn thì xem trang tồn kho. */
@@ -58,6 +60,7 @@ export function FocusCard({
   code,
   name,
   stock,
+  packing,
   onDetail,
   onOverview,
 }: {
@@ -65,6 +68,8 @@ export function FocusCard({
   name: string;
   /** Chỉ kệ có danh sách hàng. */
   stock?: FocusStock;
+  /** Thùng thật của kệ (xếp thử) — chỉ kệ, khi xem trên bản đồ thật. */
+  packing?: FocusPacking;
   /** Vắng (xem 3D bản nháp khi sửa) thì không có nút mở chi tiết. */
   onDetail?: () => void;
   onOverview: () => void;
@@ -103,6 +108,7 @@ export function FocusCard({
           >
             <p className="text-ink-secondary truncate">{name}</p>
             <StockRows stock={stock} />
+            {packing && <PackingNotes packing={packing} />}
             <p className="text-ink-tertiary">{S.stockNote}</p>
           </section>
         )}

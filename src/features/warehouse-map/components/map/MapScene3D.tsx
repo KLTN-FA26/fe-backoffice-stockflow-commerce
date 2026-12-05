@@ -104,8 +104,8 @@ export default function MapScene3D({
           shelf={shelf}
           zoneColors={colorsByZone}
           palette={palette}
-          overview={focus.overviewStock}
-          focus={{ stock: focus.stock, stocked: focus.stocked, lpns: focus.lpns }}
+          overviewPacking={focus.overviewPacking}
+          shelfPacking={focus.packing}
           onSelect={onSelect}
           onHover={setHoveredId}
         />
@@ -118,7 +118,7 @@ export default function MapScene3D({
         <StaticShadows
           layout={layout}
           focusId={selectedId}
-          stock={shelf ? focus.stock : focus.overviewStock.stock}
+          stock={shelf ? focus.stock : focus.overviewStock}
         />
         <SceneEffects />
         <CameraRig
@@ -133,13 +133,12 @@ export default function MapScene3D({
           code={target.code}
           name={target.name}
           stock={shelf ? focus.stockState : undefined}
+          packing={shelf ? focus.packingState : undefined}
           onDetail={onOpenDetail}
           onOverview={focus.toOverview}
         />
       )}
-      {!target && (
-        <StockNotice partial={focus.overviewStock.partial} failed={focus.overviewStock.failed} />
-      )}
+      {!target && <StockNotice {...focus.overviewNotice} />}
       <MapControls {...controls} zoom={focus.zoom} />
     </div>
   );

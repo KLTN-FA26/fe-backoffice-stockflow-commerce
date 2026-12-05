@@ -40,6 +40,24 @@ describe("areaPropParts — thiết bị theo loại khu (docs 06 §5)", () => {
     }
   });
 
+  it("khu rộng có thêm thiết bị; mọi thiết bị của mọi loại khu nằm trong khung khu", () => {
+    const small = { x: 10, y: 4, width: 3.5, length: 2.5, rotation: 0 };
+    const large = { x: 10, y: 4, width: 8, length: 6, rotation: 0 };
+    for (const type of AREA_TYPES) {
+      if (type === "NON_STORAGE") continue;
+      const few = areaPropParts([area({ id: type, type, footprint: small })]);
+      const many = areaPropParts([area({ id: type, type, footprint: large })]);
+      expect(many.length).toBeGreaterThan(few.length);
+      const b = boxOf(large);
+      for (const { position, size } of many) {
+        expect(position[0] - size[0] / 2).toBeGreaterThanOrEqual(b.x - 1e-9);
+        expect(position[0] + size[0] / 2).toBeLessThanOrEqual(b.x + b.w + 1e-9);
+        expect(position[2] - size[2] / 2).toBeGreaterThanOrEqual(b.y - 1e-9);
+        expect(position[2] + size[2] / 2).toBeLessThanOrEqual(b.y + b.h + 1e-9);
+      }
+    }
+  });
+
   it("bỏ khu vật cản, khu không ACTIVE, khu quá nhỏ", () => {
     expect(areaPropParts([area({ type: "RECEIVING", obstacle: true })])).toEqual([]);
     expect(areaPropParts([area({ type: "RECEIVING", effectiveStatus: "BLOCKED" })])).toEqual([]);

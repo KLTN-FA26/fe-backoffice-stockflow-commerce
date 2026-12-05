@@ -13,13 +13,13 @@ import type { ThreeEvent } from "@react-three/fiber";
 import type { LayoutArea } from "@/features/warehouse-map/types";
 import type { ScenePalette } from "./use-scene-palette";
 
-/** Chiều cao khối vật cản (cột, máy…) — BE chỉ lưu mặt bằng, đủ cao để thấy là không đi qua được. */
-const OBSTACLE_HEIGHT = 1.2;
+/** Độ phủ của mặt khu: đủ thấy màu xanh trên sàn, vẫn thấy lưới sàn. */
+const AREA_OPACITY = 0.28;
 
 /**
- * Khu vực kẻ trên sàn như kho thật: viền băng keo vàng + lớp phủ mờ; vị trí không ACTIVE thì băng keo
- * và lớp phủ theo tone `effectiveStatus`. Vật cản dựng thành khối. Nhãn tên luôn hiện (khu vực ít). Mỗi loại khu
- * có thiết bị đặc trưng (AreaProps3D) để nhận ra khu ngay trên cảnh.
+ * Khu vực là mặt sàn phẳng tô xanh lá, viền cùng màu (owner 2026-12-05), thiết bị đặc trưng theo loại khu (AreaProps3D) để nhận ra khu;
+ * không khối vật cản. Vật cản phẳng màu trung tính (không đi qua được); vị trí không ACTIVE theo tone
+ * `effectiveStatus`. Nhãn tên luôn hiện (khu vực ít).
  */
 export function Areas3D({
   areas,
@@ -37,9 +37,11 @@ export function Areas3D({
       {areas.map((area) => {
         const b = boxOf(area.footprint);
         const active = area.effectiveStatus === LOCATION_STATUS.ACTIVE;
-        const tone = active
-          ? palette.tape
-          : palette.css(TONE_VAR[locationTone(area.effectiveStatus)]);
+        const tone = !active
+          ? palette.css(TONE_VAR[locationTone(area.effectiveStatus)])
+          : area.obstacle
+            ? palette.css(TONE_VAR.neutral)
+            : palette.css(TONE_VAR.positive);
         const selected = area.id === selectedId;
         const t = R.tape;
         // Bốn dải băng keo: [tâm x, tâm z, rộng, sâu]
@@ -65,7 +67,7 @@ export function Areas3D({
               <meshStandardMaterial
                 color={selected ? palette.info : tone}
                 transparent
-                opacity={selected ? 0.3 : 0.12}
+                opacity={selected ? 0.35 : AREA_OPACITY}
                 depthWrite={false}
               />
             </mesh>
@@ -75,17 +77,6 @@ export function Areas3D({
                 <meshStandardMaterial color={selected ? palette.info : tone} roughness={0.6} />
               </mesh>
             ))}
-            {area.obstacle && (
-              <mesh
-                position={[b.x + b.w / 2, OBSTACLE_HEIGHT / 2, b.y + b.h / 2]}
-                onClick={select}
-                castShadow
-                receiveShadow
-              >
-                <boxGeometry args={[b.w * 0.9, OBSTACLE_HEIGHT, b.h * 0.9]} />
-                <meshStandardMaterial color={palette.wall} roughness={0.9} />
-              </mesh>
-            )}
             <Html position={[b.x + b.w / 2, 0.05, b.y + b.h / 2]} center zIndexRange={[10, 0]}>
               <span className="bg-bg-surface/90 text-ink-secondary pointer-events-none rounded-(--r-sm) px-1 text-xs whitespace-nowrap">
                 {area.name}
