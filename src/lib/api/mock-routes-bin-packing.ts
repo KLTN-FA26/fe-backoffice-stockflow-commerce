@@ -105,7 +105,35 @@ async function packingOf(code: string, incoming: MockItem | null) {
   };
 }
 
+/** Mọi ô của các kệ trong kho (lọc theo mã kệ nếu có) — mỗi ô xếp như `/bin-packing` (owner 2026-12-05). */
+async function packingsOf(warehouseId: string, shelfCode: string | null) {
+  const store = getWarehouseStore();
+  const codes = store.shelves
+    .filter((shelf) => shelf.warehouseId === warehouseId)
+    .filter((shelf) => shelfCode === null || upper(shelf.code) === upper(shelfCode))
+    .flatMap((shelf) => shelf.levels.flatMap((level) => level.bins.map((bin) => bin.locationCode)))
+    .sort();
+  const bins = [];
+  for (const code of codes) {
+    const packing = await packingOf(code, null);
+    if (!packing) continue;
+    // Toàn kho bỏ ô trống; một kệ giữ mọi ô (như BE)
+    if (shelfCode === null && packing.placed.length === 0 && packing.left.length === 0) continue;
+    bins.push({ ...packing, countHidden: false });
+  }
+  return { bins };
+}
+
 export function registerBinPackingMockRoutes(): void {
+  registerMockRoute("GET", "/inventory/stock-packages/bin-packing/warehouse", async (config) => {
+    if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
+    return beOk(await packingsOf(readString(readParams(config).warehouseId), null));
+  });
+  registerMockRoute("GET", "/inventory/stock-packages/bin-packing/shelf", async (config) => {
+    if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
+    const params = readParams(config);
+    return beOk(await packingsOf(readString(params.warehouseId), readString(params.shelfCode)));
+  });
   registerMockRoute("GET", "/inventory/stock-packages/bin-packing", async (config) => {
     if (!(await currentActor()).can(STOCK_PACKAGE_PERMISSIONS.read)) return forbidden();
     const code = readString(readParams(config).locationCode);

@@ -105,7 +105,7 @@ export default function MapScene3D({
           zoneColors={colorsByZone}
           palette={palette}
           overview={focus.overviewStock}
-          focus={{ stock: focus.stock, stocked: focus.stocked, lpns: focus.lpns }}
+          focus={{ stock: focus.stock, stocked: focus.stocked, packing: focus.packing }}
           onSelect={onSelect}
           onHover={setHoveredId}
         />
@@ -133,12 +133,17 @@ export default function MapScene3D({
           code={target.code}
           name={target.name}
           stock={shelf ? focus.stockState : undefined}
+          packing={shelf ? focus.packingState : undefined}
           onDetail={onOpenDetail}
           onOverview={focus.toOverview}
         />
       )}
       {!target && (
-        <StockNotice partial={focus.overviewStock.partial} failed={focus.overviewStock.failed} />
+        <StockNotice
+          partial={focus.overviewStock.partial}
+          failed={focus.overviewStock.failed}
+          packingFailed={focus.overviewStock.packingFailed}
+        />
       )}
       <MapControls {...controls} zoom={focus.zoom} />
     </div>

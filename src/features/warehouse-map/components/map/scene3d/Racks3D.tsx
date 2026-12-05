@@ -1,43 +1,36 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { MeshStandardMaterial } from "three";
 
 import { rackParts } from "@/features/warehouse-map/rack-3d";
 
 import { locationTone, TONE_VAR } from "../tone";
+import { BinEdges3D } from "./BinEdges3D";
 import { PartsMesh } from "./PartsMesh";
-import { useRackDetail } from "./use-rack-detail";
+import { uprightMaterial } from "./rack-detail";
 
 import type { RackPart, RackPartKind } from "@/features/warehouse-map/rack-3d";
 import type { LayoutShelf } from "@/features/warehouse-map/types";
 import type { ScenePalette } from "./use-scene-palette";
 
-/**
- * Vật liệu từng loại chi tiết — khung / beam là thép SƠN tĩnh điện (ít kim loại: kim loại cao phản
- * chiếu môi trường trắng làm màu sơn bạc đi), sàn lưới mạ kẽm, gỗ / nhựa nhám.
- */
-const MATERIAL: Record<RackPartKind, { metalness: number; roughness: number }> = {
-  upright: { metalness: 0.1, roughness: 0.35 },
-  brace: { metalness: 0.1, roughness: 0.4 },
-  beam: { metalness: 0.05, roughness: 0.32 },
-  deck: { metalness: 0.6, roughness: 0.5 },
-  rail: { metalness: 0.1, roughness: 0.38 },
-  pallet: { metalness: 0, roughness: 0.9 },
-  tote: { metalness: 0, roughness: 0.6 },
-  label: { metalness: 0, roughness: 0.8 },
-};
-const KINDS = Object.keys(MATERIAL) as RackPartKind[];
+/** Khung / giằng là thép SƠN tĩnh điện (ít kim loại: kim loại cao phản chiếu môi trường trắng làm màu sơn bạc đi). */
+const STEEL = { brace: { metalness: 0.1, roughness: 0.4 } } as const;
+const KINDS: RackPartKind[] = ["upright", "brace", "bin", "pickFace", "closedFace"];
+/** Độ trong của tấm chắn mặt không lấy hàng — đủ thấy là "đóng", vẫn nhìn xuyên được vào kệ. */
+const CLOSED_OPACITY = 0.28;
+/** Độ trong của khối bin — thấy thùng bên trong và kệ phía sau. */
+const BIN_OPACITY = 0.22;
 
 /**
- * Mọi kệ của kho vẽ bằng instancing: mỗi loại chi tiết (cột, giằng, beam, sàn lưới, pallet, thùng,
- * nhãn) là MỘT lần vẽ cho cả kho dù có hàng trăm kệ. Beam theo màu zone; nhãn vị trí trắng khi bin dùng
- * được, theo tone trạng thái khi không (BR-16 `effectiveStatus`).
+ * Mọi kệ của kho vẽ bằng instancing: cột, giằng, khối bin, dấu mặt lấy hàng (BR-08) — mỗi loại MỘT lần vẽ cho cả kho dù có hàng trăm kệ.
+ * Khối bin theo màu zone khi dùng được, theo tone trạng thái khi không (BR-16 `effectiveStatus`); trong suốt,
+ * không đổ bóng, không ghi chiều sâu để thùng bên trong vẫn hiện.
  */
 export function Racks3D({
   shelves,
   zoneColors,
   palette,
-  stocked,
   onSelect,
   onHover,
   interactive = true,
@@ -45,8 +38,6 @@ export function Racks3D({
   shelves: readonly LayoutShelf[];
   zoneColors: ReadonlyMap<string, string>;
   palette: ScenePalette;
-  /** Mã vị trí đang có thùng carton (tồn thật) → bỏ thùng nhựa rỗng ở đó. */
-  stocked?: ReadonlySet<string>;
   onSelect: (shelfId: string) => void;
   onHover: (shelfId: string | null) => void;
   /** `false` khi đang ẩn (xem một kệ khác) — không bắt chuột. */
@@ -56,49 +47,66 @@ export function Racks3D({
   const groups = useMemo(() => {
     const byKind = new Map<RackPartKind, RackPart[]>(KINDS.map((kind) => [kind, []]));
     for (const shelf of shelves)
-      for (const part of rackParts(shelf, stocked)) byKind.get(part.kind)?.push(part);
+      for (const part of rackParts(shelf)) byKind.get(part.kind)?.push(part);
     const zoneOf = new Map(
       shelves.map((s) => [s.id, s.zoneId ? zoneColors.get(s.zoneId) : undefined]),
     );
-    const colorOf = (part: RackPart) =>
-      part.kind === "beam"
-        ? (zoneOf.get(part.shelfId) ?? palette.beam)
-        : part.binUsable
-          ? palette.label
-          : palette.css(TONE_VAR[locationTone(part.binStatus ?? "")]);
+    const binColor = (part: RackPart) =>
+      part.binUsable
+        ? (zoneOf.get(part.shelfId) ?? palette.info)
+        : palette.css(TONE_VAR[locationTone(part.binStatus ?? "")]);
     return KINDS.map((kind) => {
       const parts = byKind.get(kind) ?? [];
-      const tinted = kind === "beam" || kind === "label";
-      return { kind, parts, colors: tinted ? parts.map(colorOf) : undefined };
+      return { kind, parts, colors: kind === "bin" ? parts.map(binColor) : undefined };
     });
-  }, [shelves, stocked, zoneColors, palette]);
+  }, [shelves, zoneColors, palette]);
 
-  const special = useRackDetail(palette);
+  const materials = useMemo(
+    () => ({
+      upright: uprightMaterial(palette.steel, palette.wall),
+      closedFace: new MeshStandardMaterial({
+        color: palette.css("--dot-danger"),
+        transparent: true,
+        opacity: CLOSED_OPACITY,
+        depthWrite: false,
+        roughness: 0.6,
+      }),
+      pickFace: new MeshStandardMaterial({ color: palette.css("--dot-positive"), roughness: 0.7 }),
+      bin: new MeshStandardMaterial({
+        transparent: true,
+        opacity: BIN_OPACITY,
+        depthWrite: false,
+        roughness: 0.4,
+        metalness: 0,
+      }),
+    }),
+    [palette],
+  );
+  useEffect(
+    () => () => {
+      materials.upright.map?.dispose();
+      materials.upright.alphaMap?.dispose();
+      materials.upright.dispose();
+      materials.bin.dispose();
+      materials.closedFace.dispose();
+      materials.pickFace.dispose();
+    },
+    [materials],
+  );
 
-  const baseColor: Record<RackPartKind, string> = {
-    upright: palette.steel,
-    brace: palette.steel,
-    beam: "white",
-    deck: palette.deck,
-    // Vàng an toàn: mặt kệ không lấy hàng (BR-08), khác hẳn beam theo màu zone
-    rail: palette.tape,
-    pallet: palette.pallet,
-    tote: palette.tote,
-    label: "white",
-  };
-
+  const bins = groups.find((group) => group.kind === "bin")?.parts ?? [];
   return (
     <>
+      <BinEdges3D bins={bins} color={palette.css("--ink-secondary")} />
       {groups.map(({ kind, parts, colors }) =>
         parts.length === 0 ? null : (
           <PartsMesh
             key={kind}
             parts={parts}
             colors={colors}
-            color={baseColor[kind]}
-            castShadow={kind !== "label"}
-            {...MATERIAL[kind]}
-            {...special[kind]}
+            color={palette.steel}
+            castShadow={kind === "upright" || kind === "brace"}
+            {...(kind === "brace" ? STEEL.brace : { materials: materials[kind] })}
             onPick={
               interactive
                 ? (index) => {

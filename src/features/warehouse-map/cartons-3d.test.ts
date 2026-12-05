@@ -1,14 +1,52 @@
 import { describe, expect, it } from "vitest";
 
+import { WAREHOUSE_MAP_3D as R } from "@/constants";
+
+import { beBinPackingSchema } from "@/lib/domain/bin-packing";
+
 import { LAYOUT } from "./__fixtures__/layout";
-import { cartonParts, overviewPose, shelfFocusPose, stockByLocation } from "./cartons-3d";
-import { rackParts } from "./rack-3d";
+import {
+  overviewPose,
+  packedCartonParts,
+  packingGaps,
+  shelfFocusPose,
+  stockByLocation,
+} from "./cartons-3d";
+
+import type { BinPacking } from "@/lib/domain/bin-packing";
 
 const [A01] = LAYOUT.shelves;
 if (!A01) throw new Error("fixture thiếu kệ A01");
 const BIN_A = "HCM-A01-1-A";
+const NORTH = { north: true, east: false, south: false, west: false };
 
-const cartons = (stock: Map<string, number | null>) => cartonParts(A01, stock);
+/** Kệ A01: x 5..15, z 5..6.2 (mặt lấy hàng nam, z lớn); ô A tầng 1: x 0..5 m, sâu 1.2 m, PALLET. */
+function packing(
+  placed: { lpn: string; x: number; y: number; z: number; w?: number; l?: number; h?: number }[],
+  extra: Partial<BinPacking> = {},
+): Map<string, BinPacking> {
+  const bin = beBinPackingSchema.parse({
+    locationCode: BIN_A,
+    widthM: 5,
+    lengthM: 1.2,
+    heightM: 1.4,
+    drawable: true,
+    fits: true,
+    placed: placed.map((c) => ({
+      lpn: c.lpn,
+      sku: "SKU-1",
+      kind: "STANDING",
+      xMm: c.x,
+      yMm: c.y,
+      zMm: c.z,
+      widthMm: c.w ?? 600,
+      lengthMm: c.l ?? 400,
+      heightMm: c.h ?? 300,
+      turned: false,
+    })),
+  });
+  return new Map([[BIN_A, { ...bin, ...extra }]]);
+}
 
 describe("stockByLocation — tồn theo vị trí", () => {
   it("cộng các dòng cùng vị trí; dòng ẩn số lượng (đang kiểm kê) → null", () => {
@@ -23,64 +61,75 @@ describe("stockByLocation — tồn theo vị trí", () => {
   });
 });
 
-describe("cartonParts — thùng carton chỉ ở bin có tồn (BR-05: theo tồn, không bịa)", () => {
-  it("không có dòng tồn → không có thùng", () => {
-    expect(cartonParts(A01, new Map())).toEqual([]);
+describe("packedCartonParts — thùng thật từ xếp thử của BE (owner 2026-12-05)", () => {
+  it("không có dữ liệu ô → không có thùng (không bịa)", () => {
+    expect(packedCartonParts(A01, new Map())).toEqual([]);
   });
 
-  it("số thùng quy từ số lượng, tối thiểu 1, tối đa đầy pallet; không rõ số lượng → nửa pallet", () => {
-    // Pallet 2 × 2 thùng mỗi lớp, tầng cao 1.4 m → 3 lớp = 12 thùng
-    expect(cartons(new Map([[BIN_A, 30]]))).toHaveLength(3);
-    expect(cartons(new Map([[BIN_A, 1]]))).toHaveLength(1);
-    expect(cartons(new Map([[BIN_A, 10_000]]))).toHaveLength(12);
-    expect(cartons(new Map([[BIN_A, null]]))).toHaveLength(6);
+  it("đúng số thùng, đúng cỡ mm → m, mang LPN thật", () => {
+    const parts = packedCartonParts(
+      A01,
+      packing([
+        { lpn: "LPN-1", x: 10, y: 10, z: 0 },
+        { lpn: "LPN-2", x: 620, y: 10, z: 0, w: 500, l: 350, h: 250 },
+      ]),
+    );
+    expect(parts.map((p) => p.lpn)).toEqual(["LPN-1", "LPN-2"]);
+    expect(parts[0]?.size).toEqual([0.6, 0.3, 0.4]);
+    expect(parts[1]?.size).toEqual([0.5, 0.25, 0.35]);
   });
 
-  it("có danh sách thùng thật của bin → vẽ đúng các thùng đó, mỗi thùng mang LPN của nó (tối đa vừa bin)", () => {
-    const stock = new Map([[BIN_A, 1]]);
-    const two = cartonParts(A01, stock, new Map([[BIN_A, ["LPN-1", "LPN-2"]]]));
-    expect(two.map((part) => part.lpn)).toEqual(["LPN-1", "LPN-2"]);
-    const many = Array.from({ length: 40 }, (_, i) => `LPN-${i}`);
-    expect(cartonParts(A01, stock, new Map([[BIN_A, many]]))).toHaveLength(12);
-    // Bin chưa có thùng LPN (hàng lẻ) → ước lượng theo số lượng, không gắn LPN bịa
-    const loose = cartonParts(A01, new Map([[BIN_A, 30]]), new Map([[BIN_A, []]]));
-    expect(loose).toHaveLength(3);
-    expect(loose.every((part) => part.lpn === undefined)).toBe(true);
+  it("gốc BE = góc trước-trái sàn ô: x dọc kệ, y sâu vào (xa mặt nam), z lên từ đáy khối bin", () => {
+    const [origin] = packedCartonParts(A01, packing([{ lpn: "O", x: 0, y: 0, z: 0 }]));
+    // trái = x nhỏ; trước = mặt nam = z lớn (5 + 1.2); đáy thùng ở đáy khối bin, tầng sát sàn hở chân
+    expect(origin?.position[0]).toBeCloseTo(5 + 0.3);
+    expect(origin?.position[2]).toBeCloseTo(6.2 - 0.2);
+    expect(origin?.position[1]).toBeCloseTo(R.floorClearance + 0.15);
+    const [moved] = packedCartonParts(A01, packing([{ lpn: "M", x: 1000, y: 500, z: 300 }]));
+    expect(moved?.position[0]).toBeCloseTo(5 + 1 + 0.3);
+    expect(moved?.position[2]).toBeCloseTo(6.2 - 0.5 - 0.2);
+    expect(moved?.position[1]).toBeCloseTo(R.floorClearance + 0.3 + 0.15);
   });
 
-  it("mặt in tem của thùng quay ra lối lấy hàng (mặt nam; kệ chỉ mở mặt bắc thì quay ngược)", () => {
-    const stock = new Map([[BIN_A, 30]]);
-    for (const { yaw } of cartonParts(A01, stock)) expect(Math.abs(yaw)).toBeLessThan(0.05);
-    const north = { ...A01, pickFaces: { north: true, east: false, south: false, west: false } };
-    for (const { yaw } of cartonParts(north, stock))
-      expect(Math.abs(yaw - Math.PI)).toBeLessThan(0.05);
+  it("kệ chỉ mở mặt bắc: trước = bắc, trái của người nhìn = x lớn; tem quay ra lối", () => {
+    const north = { ...A01, pickFaces: NORTH };
+    const [origin] = packedCartonParts(north, packing([{ lpn: "O", x: 0, y: 0, z: 0 }]));
+    expect(origin?.position[0]).toBeCloseTo(5 + 5 - 0.3);
+    expect(origin?.position[2]).toBeCloseTo(5 + 0.2);
+    expect(Math.abs((origin?.yaw ?? 0) - Math.PI)).toBeLessThan(1e-9);
+    for (const { yaw } of packedCartonParts(A01, packing([{ lpn: "S", x: 0, y: 0, z: 0 }])))
+      expect(Math.abs(yaw)).toBeLessThan(1e-9);
   });
 
-  it("thùng nằm trên mặt pallet và trong mặt bằng của kệ; vẽ lại y hệt (không ngẫu nhiên)", () => {
-    const stock = new Map([[BIN_A, 30]]);
-    const first = cartons(stock);
-    expect(cartonParts(A01, stock)).toEqual(cartonParts(A01, stock));
-    for (const { position, size } of first) {
-      expect(position[1] - size[1] / 2).toBeGreaterThanOrEqual(0.14 - 1e-9);
-      expect(position[0]).toBeGreaterThan(5);
-      expect(position[0]).toBeLessThan(15);
-      expect(position[2]).toBeGreaterThan(5);
-      expect(position[2]).toBeLessThan(6.2);
-    }
+  it("kệ xoay: thùng vẫn nằm trong mặt bằng của ô; vẽ lại y hệt", () => {
+    const turned = { ...A01, footprint: { ...A01.footprint, rotation: 90 } };
+    const data = packing([
+      { lpn: "A", x: 0, y: 0, z: 0 },
+      { lpn: "B", x: 4390, y: 790, z: 0 },
+    ]);
+    expect(packedCartonParts(turned, data)).toEqual(packedCartonParts(turned, data));
+    const straight = packedCartonParts(A01, data);
+    const rotated = packedCartonParts(turned, data);
+    // cùng khoảng cách giữa hai thùng dù kệ xoay
+    const gap = (ps: typeof straight) =>
+      Math.hypot(
+        (ps[0]?.position[0] ?? 0) - (ps[1]?.position[0] ?? 0),
+        (ps[0]?.position[2] ?? 0) - (ps[1]?.position[2] ?? 0),
+      );
+    expect(gap(rotated)).toBeCloseTo(gap(straight));
   });
 
-  it("bin thường có hàng → bỏ thùng nhựa rỗng ở đó (thùng carton thay chỗ)", () => {
-    const shelving = {
-      ...A01,
-      levels: A01.levels.map((level) => ({
-        ...level,
-        bins: level.bins.map((bin) => ({ ...bin, type: "STANDARD" as const })),
-      })),
-    };
-    const totes = (stocked?: Set<string>) =>
-      rackParts(shelving, stocked).filter((part) => part.kind === "tote").length;
-    expect(totes()).toBe(3);
-    expect(totes(new Set([BIN_A]))).toBe(2);
+  it("ô đang kiểm kê mù hoặc không vẽ được → không có thùng; được đếm để báo", () => {
+    const counted = packing([], { countHidden: true });
+    expect(packedCartonParts(A01, counted)).toEqual([]);
+    expect(packingGaps(counted)).toEqual({ countedBins: 1, undrawableBins: 0, undrawnCartons: 0 });
+    const undrawable = packing([{ lpn: "X", x: 0, y: 0, z: 0 }], { drawable: false });
+    expect(packedCartonParts(A01, undrawable)).toEqual([]);
+    expect(packingGaps(undrawable).undrawableBins).toBe(1);
+    const left = packing([], {
+      left: [{ lpn: "L", sku: "S", kind: "STANDING", reason: "NO_SPACE" }],
+    });
+    expect(packingGaps(left).undrawnCartons).toBe(1);
   });
 });
 

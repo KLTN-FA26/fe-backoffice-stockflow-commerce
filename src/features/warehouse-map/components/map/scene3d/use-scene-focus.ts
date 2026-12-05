@@ -8,10 +8,16 @@ import { useCan } from "@/lib/auth";
 import {
   areaFocusPose,
   overviewPose,
+  packingGaps,
   shelfFocusPose,
   stockByLocation,
 } from "@/features/warehouse-map/cartons-3d";
-import { useBinCartons, useShelfStock, useWarehouseStock } from "@/features/warehouse-map/queries";
+import {
+  useShelfPacking,
+  useShelfStock,
+  useWarehousePacking,
+  useWarehouseStock,
+} from "@/features/warehouse-map/queries";
 import { findPlace } from "@/features/warehouse-map/selectors";
 
 import { useHotkeys } from "../../shared/use-hotkeys";
@@ -41,10 +47,15 @@ export function useSceneFocus(
   const rows = stockQuery.data;
   const stock = useMemo(() => stockByLocation(rows ?? []), [rows]);
   const stocked = useMemo(() => new Set(stock.keys()), [stock]);
-  // Tem LPN thật: đọc danh sách thùng từng bin có hàng của kệ đang xem (cần quyền đọc thùng — UI-only, BE re-check)
+  // Thùng thật (cỡ mm, LPN) từ xếp thử của BE: một request cho cả kho, một cho kệ đang xem (owner 2026-12-05).
+  // Cần quyền đọc thùng — UI-only, BE re-check; thiếu quyền thì không vẽ thùng, không bịa.
   const canReadCartons = useCan(STOCK_PACKAGE_PERMISSIONS.read);
-  const stockedCodes = useMemo(() => [...stock.keys()], [stock]);
-  const lpns = useBinCartons(stockedCodes, shelf !== null && canReadCartons);
+  const shelfPacking = useShelfPacking(warehouseId, shelf?.code ?? null, canReadCartons);
+  const warehousePacking = useWarehousePacking(warehouseId, canReadCartons);
+  const shelfGaps = useMemo(
+    () => (shelfPacking.data ? packingGaps(shelfPacking.data) : null),
+    [shelfPacking.data],
+  );
   // Toàn cảnh: tồn cả kho (một lần đọc theo trang) → thùng ở mọi bin có hàng, bin trống để trống
   const warehouseQuery = useWarehouseStock(layout.warehouse);
   const warehouse = warehouseQuery.data;
@@ -81,10 +92,18 @@ export function useSceneFocus(
     stock,
     stockState: { rows: rows ?? [], isLoading: stockQuery.isLoading, isError: stockQuery.isError },
     stocked,
-    lpns,
+    /** Thùng thật của kệ đang xem; null khi chưa có (đang tải / lỗi / thiếu quyền). */
+    packing: shelfPacking.data ?? null,
+    packingState: {
+      isLoading: shelfPacking.isLoading,
+      isError: shelfPacking.isError,
+      gaps: shelfGaps,
+    },
     overviewStock: {
       stock: allStock,
       stocked: allStocked,
+      packing: warehousePacking.data ?? null,
+      packingFailed: warehousePacking.isError,
       /** Kho lớn hơn trần đọc → chỉ vẽ một phần, UI phải báo. */
       partial: warehouse?.truncated
         ? { shown: warehouse.rows.length, total: warehouse.total }

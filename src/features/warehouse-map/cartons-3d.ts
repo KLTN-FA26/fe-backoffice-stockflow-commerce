@@ -1,15 +1,16 @@
 /**
- * Hàng trên kệ ở 3D — thuần, không side effect. Thùng carton CHỈ vẽ ở vị trí có dòng tồn thật (API tồn
- * theo vị trí), số thùng quy từ số lượng tồn; bản đồ vẫn chỉ trực quan, nguồn sự thật là tồn (BR-05).
- * Lệch nhẹ vị trí / góc / cao / sắc giấy theo mã bin (băm, không ngẫu nhiên) để chồng thùng trông thật
- * mà vẽ lại vẫn y hệt.
+ * Hàng trên kệ ở 3D — thuần, không side effect. Mỗi thùng vẽ là một thùng THẬT (LPN, SKU, cỡ mm) do BE trả về qua
+ * xếp thử từng ô (`BinPackingService`, owner 2026-12-05): đúng số thùng, đúng cỡ; chỗ đứng trong ô là MỘT cách xếp
+ * tham khảo, không phải chỗ thùng đang đứng (không lưu). Không có dữ liệu thì không vẽ — không bịa thùng (BR-05).
  */
 
 import { WAREHOUSE_MAP_3D as R } from "@/constants";
 
 import { levelFloorY, shelfFrame } from "./rack-3d";
-import { boxOf, levelSpan, shelfHeight } from "./selectors";
+import { boxOf, shelfHeight } from "./selectors";
 
+import type { BinPackingKind } from "@/constants";
+import type { BinPacking } from "@/lib/domain/bin-packing";
 import type { LayoutArea, LayoutShelf } from "./types";
 
 /** Một thùng carton; mặt +z cục bộ (mặt in tem) quay ra lối lấy hàng. */
@@ -18,10 +19,13 @@ export interface CartonPart {
   size: [number, number, number];
   /** Góc quay quanh trục dọc (rad). */
   yaw: number;
-  /** Sắc giấy kraft 0 / 1 / 2. */
+  /** Sắc giấy kraft 0 / 1 / 2 (băm theo LPN — vẽ lại y hệt). */
   shade: number;
-  /** LPN thật của thùng (khi đã đọc danh sách thùng của bin) — để dán tem. */
+  /** LPN thật của thùng — để dán tem. */
   lpn?: string;
+  sku?: string | null;
+  /** STANDING: thùng đang đứng; RESERVED: chỗ một chuyến cất đang giữ. */
+  kind?: BinPackingKind;
 }
 
 /** Dòng tồn tối thiểu bản đồ đọc (BE `WarehouseStockItemResponse`). */
@@ -44,70 +48,71 @@ export function stockByLocation(rows: readonly LocationStockRow[]): Map<string, 
   return totals;
 }
 
-/** Băm FNV-1a → số 0..1 ổn định cho (mã, thứ tự). */
-function noise(seed: string, index: number): number {
+/** Băm FNV-1a → 0, 1 hoặc 2 ổn định theo LPN. */
+function shadeOf(seed: string): number {
   let hash = 2166136261;
-  for (const char of `${seed}#${index}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  return (hash >>> 0) / 4294967295;
+  for (const char of seed) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return (hash >>> 0) % 3;
 }
 
+const MM = 1000;
+
 /**
- * `lpns`: LPN thật theo mã bin (danh sách thùng của kệ đang xem). Có thì vẽ ĐÚNG các thùng đó (tối đa vừa bin), mỗi
- * thùng mang LPN của nó; không có thì quy số thùng từ số lượng tồn như trước, không dán tem.
+ * Thùng xếp thử của các ô trên một kệ → hộp trong toạ độ thế giới (m). BE: mm từ góc TRƯỚC-TRÁI trên sàn ô, x theo
+ * bề rộng ô, y sâu vào trong (xa mặt lấy hàng), z lên; `widthMm` / `lengthMm` đã xoay khi `turned`. Mặt trước của ô
+ * là mặt lấy hàng của kệ (nam, hoặc bắc khi kệ chỉ mở mặt bắc — khi đó "trái" của người đứng nhìn là phía x lớn).
+ * Ô đang kiểm kê mù (`countHidden`) hay không vẽ được thì không có hộp nào.
  */
-export function cartonParts(
+export function packedCartonParts(
   shelf: LayoutShelf,
-  stock: ReadonlyMap<string, number | null>,
-  lpns?: ReadonlyMap<string, readonly string[]>,
+  packing: ReadonlyMap<string, BinPacking>,
 ): CartonPart[] {
   const { theta, toWorld, faceZ } = shelfFrame(shelf);
-  const faceSign = faceZ === 0 ? -1 : 1;
+  const north = faceZ === 0;
+  const yaw = -theta + (north ? Math.PI : 0);
   const parts: CartonPart[] = [];
   for (const level of shelf.levels)
     for (const bin of level.bins) {
-      if (!stock.has(bin.locationCode)) continue;
-      const pallet = bin.type === "PALLET";
-      const base = levelFloorY(level) + (pallet ? R.pallet : 0);
-      const room = levelSpan(level).height - (pallet ? R.pallet : 0) - 0.12;
-      const height = Math.min(R.cartonHeight, room);
-      if (height < 0.1) continue;
+      const found = packing.get(bin.locationCode);
+      if (!found || found.countHidden || !found.drawable) continue;
+      const floor = levelFloorY(level);
       const f = bin.footprint;
-      const [cols, rows] = pallet ? [2, 2] : [2, 1];
-      const areaW = f.width * (pallet ? 0.82 : 0.8);
-      const areaD = f.length * (pallet ? 0.85 : 0.75);
-      const [w, d] = [areaW / cols - R.cartonGap, areaD / rows - R.cartonGap];
-      const perLayer = cols * rows;
-      const capacity = perLayer * Math.max(1, Math.floor(room / height));
-      const units = stock.get(bin.locationCode);
-      const real = lpns?.get(bin.locationCode) ?? [];
-      const count =
-        real.length > 0
-          ? Math.min(capacity, real.length)
-          : units == null
-            ? Math.ceil(capacity / 2)
-            : Math.min(capacity, Math.max(1, Math.ceil(units / R.cartonUnits)));
-      for (let i = 0; i < count; i += 1) {
-        const rand = (k: number) => noise(bin.locationCode, i * 5 + k);
-        const [slot, layer] = [i % perLayer, Math.floor(i / perLayer)];
-        const [col, row] = [slot % cols, Math.floor(slot / cols)];
-        const h = height * (0.9 + 0.1 * rand(0));
-        const lx = f.x + (f.width - areaW) / 2 + ((col + 0.5) * areaW) / cols;
-        const lz = f.y + (f.length - areaD) / 2 + ((row + 0.5) * areaD) / rows;
-        const [x, z] = toWorld(lx + (rand(1) - 0.5) * 0.03, lz + (rand(2) - 0.5) * 0.03);
-        // Mặt in tem (+z cục bộ) hướng ra lối lấy hàng: kệ chỉ mở mặt bắc thì quay ngược thùng
-        const yaw = -theta + (faceSign < 0 ? Math.PI : 0) + (rand(3) - 0.5) * 0.08;
-        const y = base + layer * height + h / 2;
-        const lpn = real[i];
+      for (const carton of found.placed) {
+        const [w, l, h] = [carton.widthMm / MM, carton.lengthMm / MM, carton.heightMm / MM];
+        const [x, y] = [carton.xMm / MM, carton.yMm / MM];
+        const lx = north ? f.x + f.width - x - w / 2 : f.x + x + w / 2;
+        const lz = north ? f.y + y + l / 2 : f.y + f.length - y - l / 2;
+        const [wx, wz] = toWorld(lx, lz);
         parts.push({
-          position: [x, y, z],
-          size: [w, h, d],
+          position: [wx, floor + carton.zMm / MM + h / 2, wz],
+          size: [w, h, l],
           yaw,
-          shade: Math.floor(rand(4) * 3),
-          ...(lpn ? { lpn } : {}),
+          shade: shadeOf(carton.lpn),
+          lpn: carton.lpn,
+          sku: carton.sku,
+          kind: carton.kind,
         });
       }
     }
   return parts;
+}
+
+/**
+ * Điều cần báo vì không vẽ được — không bịa: ô đang kiểm kê mù, ô thiếu bề rộng / chiều dài (BE không xếp được nên
+ * không trả thùng nào), và thùng của ô vẽ được mà không có chỗ (`left`: chưa đo cỡ hoặc hết chỗ).
+ */
+export function packingGaps(packing: ReadonlyMap<string, BinPacking>): {
+  countedBins: number;
+  undrawableBins: number;
+  undrawnCartons: number;
+} {
+  const gaps = { countedBins: 0, undrawableBins: 0, undrawnCartons: 0 };
+  for (const bin of packing.values()) {
+    if (bin.countHidden) gaps.countedBins += 1;
+    else if (!bin.drawable) gaps.undrawableBins += 1;
+    else gaps.undrawnCartons += bin.left.length;
+  }
+  return gaps;
 }
 
 export interface CameraPose {
