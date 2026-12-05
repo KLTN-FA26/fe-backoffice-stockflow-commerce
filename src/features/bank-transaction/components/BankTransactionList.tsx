@@ -24,6 +24,7 @@ import { statusLabelVi } from "@/lib/status-map";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderDateRangeFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { ListConfigSummary } from "@/components/shared/ListConfigSummary";
+import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
@@ -32,6 +33,7 @@ import { useBankTransactions } from "../queries";
 
 import { AmountHeaderFilter } from "./AmountHeaderFilter";
 import { AssignDialog } from "./AssignDialog";
+import { BankSummary } from "./BankSummary";
 import { BANK_TRANSACTION_COLUMNS, BANK_TRANSACTION_STATUS_LABEL } from "./list-columns";
 import { BANK_TRANSACTION_COPY } from "./primitives";
 
@@ -89,15 +91,15 @@ function BankTransactionListContent() {
   const amountQuery = useDebouncedValue(amount, 400);
   const [assigning, setAssigning] = useState<BankTransaction | null>(null);
   const review = tab === "review";
+  // Một bộ lọc cho cả bảng lẫn dòng tổng (K2): tổng luôn là tổng của đúng các giao dịch bảng đang lọc
+  const filters = {
+    status: status ?? (review ? "NEEDS_REVIEW" : undefined),
+    from: from || undefined,
+    to: to || undefined,
+    amount: amountQuery ? Number(amountQuery) : undefined,
+  };
   const query = useBankTransactions(
-    {
-      page: paged.apiPage,
-      size: paged.pageSize,
-      status: status ?? (review ? "NEEDS_REVIEW" : undefined),
-      from: from || undefined,
-      to: to || undefined,
-      amount: amountQuery ? Number(amountQuery) : undefined,
-    },
+    { page: paged.apiPage, size: paged.pageSize, ...filters },
     { enabled: canRead },
   );
   // Số giao dịch chờ xử lý cho tab (cả hàng chờ, không theo lọc ngày): một trang 1 dòng, đọc `totalElements`
@@ -207,10 +209,11 @@ function BankTransactionListContent() {
           onResetAll={clearAll}
           resetDisabled={!hasFilters}
         />
+        <BankSummary enabled={canRead} filters={filters} />
         <ServerTableBody
           query={query}
           canRead={canRead}
-          columns={columns}
+          columns={moneyTableColumns(columns, { transactionAt: "date" })}
           rowKey={(row) => row.id}
           onRowClick={(row) => router.push(BANK_TRANSACTION_ROUTES.detail(row.id))}
           noun="giao dịch"

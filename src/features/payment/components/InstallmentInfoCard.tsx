@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
@@ -8,14 +8,9 @@ import { formatDateTime } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DetailSection } from "@/components/shared/DetailSection";
 
-import {
-  blocksHandover,
-  deliveryBatchLabel,
-  installmentMilestoneLabel,
-  installmentTitle,
-} from "../selectors";
+import { deliveryBatchLabel, installmentMilestoneLabel, installmentTitle } from "../selectors";
 
-import { CodeLink, DateCell, InfoRow, MoneyCell } from "./primitives";
+import { CodeLink, DateCell, HandoverGateBadge, InfoRow, MoneyCell } from "./primitives";
 
 import type { Installment } from "../types";
 
@@ -44,12 +39,7 @@ export function InstallmentInfoCard({ installment: i }: { installment: Installme
         <InfoRow label={C.milestone}>{installmentMilestoneLabel(i)}</InfoRow>
         <InfoRow label={C.deliveryBatch}>
           {deliveryBatchLabel(i)}
-          {blocksHandover(i) && (
-            <span className="text-ink-primary ml-2 inline-flex items-center gap-1 text-xs">
-              <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
-              {PAYMENT_LABELS.installments.handoverBlocked}
-            </span>
-          )}
+          <HandoverGateBadge installment={i} />
         </InfoRow>
         <InfoRow label={C.amount}>
           <MoneyCell amount={i.amount} currency={i.currency} />

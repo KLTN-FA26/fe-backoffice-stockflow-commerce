@@ -56,12 +56,21 @@ export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
     ),
   },
   {
+    // K2: giao dịch đã ghi (APPLIED) mang khách của phiếu thu (BE lấy từ lần khớp); chưa ghi thì là khách hệ thống đoán
     key: "customer",
-    header: "Khách (gợi ý)",
+    header: BANK_TRANSACTION_LABELS.columnCustomer,
     cell: (row) =>
       row.customerName || row.customerCode ? (
         <div className="flex flex-col">
-          <span className="text-[0.8125rem]">{row.customerName ?? row.customerCode}</span>
+          <span className="text-[0.8125rem]">
+            {row.customerName ?? row.customerCode}
+            {row.status !== "APPLIED" && (
+              <span className="text-ink-tertiary text-xs">
+                {" "}
+                · {BANK_TRANSACTION_LABELS.customerHint}
+              </span>
+            )}
+          </span>
           {row.customerName && row.customerCode && (
             <span className={`${MONO} text-ink-tertiary text-xs`}>{row.customerCode}</span>
           )}

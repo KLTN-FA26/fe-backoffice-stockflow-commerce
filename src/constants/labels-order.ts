@@ -591,6 +591,33 @@ export const DELIVERY_BATCH_PAYMENT_LABELS = {
   outstanding: (amount: string) => `còn nợ ${amount}`,
   due: (date: string) => `hạn ${date}`,
   noDue: "chưa có hạn",
+  /** K5: Sale đã cho giao trước — được bàn giao nhưng các đợt dưới đây vẫn chưa thu. */
+  granted: "Cho giao trước, chưa thu",
+} as const;
+
+/**
+ * Cho giao trước khi trả (accounting plan K5): Sale cho một đợt giao đang chặn vì tiền trước giao được bàn giao, kèm lý
+ * do. Tiền vẫn nợ — các đợt thanh toán của đợt giao vẫn hiện chưa thu ở mọi màn.
+ */
+export const HANDOVER_GRANT_LABELS = {
+  grant: "Cho giao trước",
+  dialogDescription: (seq: number) => `Đợt giao ${seq}`,
+  chip: "Giao trước · chưa thu",
+  revoke: "Huỷ cho phép",
+  reason: "Lý do",
+  reasonRequired: "Nhập lý do",
+  reasonMax: (max: number) => `Tối đa ${max} ký tự`,
+  by: "Người cho",
+  at: "Lúc",
+  me: "Bạn",
+} as const;
+
+/** Quá hạn trên hàng chờ duyệt tín dụng (K3): số chụp lúc gửi duyệt cạnh số tính hôm nay (cùng định nghĩa). */
+export const CREDIT_REVIEW_OVERDUE_LABELS = {
+  column: "Quá hạn",
+  snapshot: "Lúc gửi duyệt",
+  today: "Hôm nay",
+  retry: "Thử lại",
 } as const;
 
 /**

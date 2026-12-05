@@ -49,6 +49,12 @@ const installment = {
   status: "DUE",
 };
 const DETAIL = `/bank-transactions/${ID}`;
+/** Trang đích của các link "Ghi vào" (Kế toán thật có các quyền này; bộ ACCOUNTANT của test chưa liệt kê). */
+const LINK_PAGES = [
+  "payment-receipts:VIEW_PAGE",
+  "payment-installments:VIEW_PAGE",
+  "sales-orders:VIEW_PAGE",
+] as const;
 
 type GetSpy = { mock: { calls: unknown[][] } };
 const paramsOf = (call: unknown[] | undefined) =>
@@ -225,22 +231,28 @@ describe("Chi tiết giao dịch — gán / bỏ qua", () => {
   });
 
   it("Đã tự lập phiếu thu → không nút, người xử lý 'Tự động', link phiếu thu", async () => {
-    mockApi("ACCOUNTANT", {
-      get: {
-        [DETAIL]: () => ({
-          ...needsReview,
-          status: "APPLIED",
-          reviewReason: null,
-          automatic: true,
-          receiptId: "r-1",
-          receiptReference: "FT26330123456",
-          decidedAt: "2026-11-26T03:00:06Z",
-        }),
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          [DETAIL]: () => ({
+            ...needsReview,
+            status: "APPLIED",
+            reviewReason: null,
+            automatic: true,
+            receiptId: "r-1",
+            receiptReference: "FT26330123456",
+            receiptNumber: "PT-20261126-0001",
+            decidedAt: "2026-11-26T03:00:06Z",
+          }),
+        },
       },
-    });
+      { extra: LINK_PAGES },
+    );
     renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
     expect(await screen.findByText("Tự động")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "FT26330123456" })).toHaveAttribute(
+    // K2: link mang SỐ phiếu thu, không phải mã tham chiếu ngân hàng
+    expect(screen.getByRole("link", { name: "PT-20261126-0001" })).toHaveAttribute(
       "href",
       "/admin/payment/receipts/r-1",
     );
@@ -570,5 +582,77 @@ describe("bo-27: hộp thoại gán vào đợt", () => {
         note: "",
       }),
     );
+  });
+});
+
+describe("K2: tổng theo bộ lọc, Ghi vào, Dữ liệu gốc", () => {
+  it("dải tổng gọi /summary với ĐÚNG bộ lọc của bảng (trạng thái, ngày) và hiện số giao dịch + tổng tiền", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: {
+        "/bank-transactions": () => bePage([needsReview]),
+        "/bank-transactions/summary": () => ({ count: 3, totalAmount: 1_980_000, currency: "VND" }),
+      },
+    });
+    renderScreen(
+      <BankTransactionList />,
+      "ACCOUNTANT",
+      "?status=NEEDS_REVIEW&from=2026-11-01&to=2026-11-26",
+    );
+    expect(await screen.findByText("3 giao dịch")).toBeInTheDocument();
+    expect(screen.getByText(/1\.980\.000/)).toBeInTheDocument();
+    const summary = paramsOf(
+      get.mock.calls.find((call) => call[0] === "/bank-transactions/summary"),
+    )!;
+    const table = tableCalls(get)[0]!;
+    for (const key of ["status", "from", "to"]) expect(summary.get(key)).toBe(table.get(key));
+    expect(summary.get("from")).toBe(dayStartInstant("2026-11-01"));
+    expect(summary.has("page")).toBe(false);
+  });
+
+  it("giao dịch đã ghi: khối Ghi vào có khách, số phiếu thu, đợt, hợp đồng, đơn; dữ liệu gốc chỉ tải khi mở", async () => {
+    const { get } = mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          [DETAIL]: () => ({
+            ...needsReview,
+            status: "APPLIED",
+            reviewReason: null,
+            receiptId: "r-1",
+            receiptNumber: "PT-20261126-0001",
+            reviewedByName: "Kế toán A",
+            reviewedAt: "2026-11-26T04:00:00Z",
+            matchedInstallments: [
+              {
+                installmentId: INSTALLMENT_ID,
+                installmentSeq: 2,
+                installmentName: "Đợt 2",
+                contractNumber: "HD-20261126-0001-1",
+                orderId: "ord-1",
+                orderNumber: "SO-0001",
+                customerId: CUSTOMER_ID,
+              },
+            ],
+          }),
+          [`${DETAIL}/raw`]: () => ({ id: 92704, gateway: "VCB" }),
+        },
+      },
+      { extra: LINK_PAGES },
+    );
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    const panel = (await screen.findByText("Ghi vào")).closest("section") ?? document.body;
+    const scope = within(panel as HTMLElement);
+    expect(scope.getByRole("link", { name: "PT-20261126-0001" })).toHaveAttribute(
+      "href",
+      "/admin/payment/receipts/r-1",
+    );
+    expect(scope.getByRole("link", { name: "HD-20261126-0001-1" })).toBeInTheDocument();
+    expect(scope.getByRole("link", { name: "SO-0001" })).toBeInTheDocument();
+    expect(scope.getByText("Kế toán A")).toBeInTheDocument();
+    expect(screen.getByText("Mã SePay")).toBeInTheDocument();
+    expect(get.mock.calls.some((call) => call[0] === `${DETAIL}/raw`)).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: /Dữ liệu gốc/ }));
+    expect(await screen.findByText(/"gateway": "VCB"/)).toBeInTheDocument();
+    expect(get.mock.calls.some((call) => call[0] === `${DETAIL}/raw`)).toBe(true);
   });
 });

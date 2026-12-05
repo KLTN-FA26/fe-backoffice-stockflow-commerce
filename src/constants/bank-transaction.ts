@@ -120,4 +120,32 @@ export const BANK_TRANSACTION_LABELS = {
     due: (date: string) => `hạn ${date}`,
   },
   automaticTitle: "Hệ thống tự lập từ chuyển khoản (Bank feed SePay)",
+  /** K2: tổng các giao dịch khớp bộ lọc (`GET /bank-transactions/summary`, cùng bộ lọc với bảng). */
+  summaryCount: (count: number) => `${count} giao dịch`,
+  summaryTotal: "Tổng tiền về",
+  summaryError: "Không tải được tổng.",
+  columnCustomer: "Khách hàng",
+  /** Khách của giao dịch chưa ghi: hệ thống mới đoán theo nội dung chuyển khoản. */
+  customerHint: "gợi ý",
+  sepayId: "Mã SePay",
+  source: "Nguồn",
+  sources: { WEBHOOK: "Webhook", CATCH_UP: "Đối soát bù" } as Record<string, string>,
+  /** K2: giao dịch đã ghi vào đâu — khách, đợt, hợp đồng, đơn, phiếu thu (số phiếu, không phải mã ngân hàng). */
+  postedTo: {
+    title: "Ghi vào",
+    customer: "Khách hàng",
+    installment: "Đợt",
+    contract: "Hợp đồng",
+    order: "Đơn hàng",
+    receipt: "Phiếu thu",
+    recordedBy: "Người ghi",
+    installmentLabel: (seq: number, name: string | null | undefined) =>
+      name ? `Đợt ${seq} — ${name}` : `Đợt ${seq}`,
+  },
+  raw: {
+    title: "Dữ liệu gốc",
+    loading: "Đang tải…",
+    error: "Không tải được.",
+    retry: "Thử lại",
+  },
 } as const;

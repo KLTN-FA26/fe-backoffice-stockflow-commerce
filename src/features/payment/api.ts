@@ -284,6 +284,7 @@ export async function listReceivables(
       customerCode: row.customerCode && !TAX_CODE.test(row.customerCode) ? row.customerCode : null,
       taxCode: row.customerCode && TAX_CODE.test(row.customerCode) ? row.customerCode : null,
       owed: row.receivable,
+      totalOwed: row.totalOwed ?? null,
       overdue: row.overdue,
       signingOverdue: row.signingOverdue ?? 0,
       oldestDueOn: row.oldestDueDate ?? null,
@@ -296,6 +297,7 @@ export async function listReceivables(
       currency: row.currency ?? "VND",
       creditLimit: row.creditLimit ?? null,
       exposure: row.exposure ?? null,
+      creditUsed: row.creditUsed ?? null,
     })),
   });
   const totals = (report.totals ?? []).map((t) =>
@@ -303,6 +305,7 @@ export async function listReceivables(
       currency: t.currency,
       customers: t.customers,
       owed: t.receivable,
+      totalOwed: t.totalOwed ?? null,
       overdue: t.overdue,
       signingOverdue: t.signingOverdue ?? 0,
       aging: {

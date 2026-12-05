@@ -42,6 +42,9 @@ function BlockingInstallmentItem({
  * hạn); không còn gì → "Đủ điều kiện bàn giao". Đợt đã đóng mà chưa giao thì không nói gì thêm (nhãn trạng thái "Đã
  * đóng" đã đủ, "đủ điều kiện bàn giao" sẽ sai nghĩa). Số liệu do BE tính (bằng `dueBeforeHandover`), FE không cộng lại.
  * Người không đọc được đợt thanh toán (`payment-installments:READ`) nhận `installments` null: chỉ thấy số còn phải thu.
+ * K5 `payment.handoverGranted`: Sale đã cho giao trước — BE bỏ tiền trước giao của chính đợt khỏi `dueBeforeHandover`
+ * nhưng tiền vẫn nợ. Còn tiền khi ký thì đợt vẫn chặn (chấm đỏ, số do BE tính); không còn gì khác thì chấm vàng "Cho giao
+ * trước, chưa thu" kèm các đợt còn nợ, không phải "Đủ điều kiện bàn giao".
  */
 export function DeliveryBatchPayment({
   batch,
@@ -50,17 +53,22 @@ export function DeliveryBatchPayment({
   batch: Pick<DeliveryBatch, "state" | "deliveredAt">;
   payment: BatchPayment;
 }) {
+  const granted = payment.handoverGranted === true;
   let content: ReactNode;
   const installments = payment.installments ?? [];
   if (batch.deliveredAt) {
     content = <ToneDot tone="positive" label={L.delivered(formatDate(batch.deliveredAt))} />;
-  } else if (payment.blocksHandover) {
+  } else if (payment.blocksHandover || (granted && installments.length > 0)) {
     content = (
       <div className="space-y-1">
-        <ToneDot
-          tone="danger"
-          label={L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))}
-        />
+        {payment.blocksHandover ? (
+          <ToneDot
+            tone="danger"
+            label={L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))}
+          />
+        ) : (
+          <ToneDot tone="warning" label={L.granted} />
+        )}
         {installments.length > 0 && (
           <ul aria-label={L.installments} className="space-y-0.5 pl-4.5">
             {installments.map((installment) => (

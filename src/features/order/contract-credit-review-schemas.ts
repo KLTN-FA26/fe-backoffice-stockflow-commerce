@@ -36,6 +36,17 @@ export const contractCreditReviewDtoSchema = z.object({
 
 export const contractCreditReviewPageDtoSchema = bePageSchema(contractCreditReviewDtoSchema);
 
+/** Phần cần của `ReceivablesReport` (`GET /reports/receivables?customerId=`): quá hạn tính hôm nay của một khách. */
+const liveCreditOverdueSchema = z.object({
+  customerId: z.string(),
+  overdueForCreditCheck: z.number(),
+  currency: z.string(),
+});
+export const liveCreditOverdueReportSchema = z.object({
+  rows: bePageSchema(liveCreditOverdueSchema),
+});
+export type LiveCreditOverdue = z.infer<typeof liveCreditOverdueSchema>;
+
 /** Ghi chú duyệt / lý do từ chối: bắt buộc, 1–500 ký tự (BE `SalesContractRequests.CreditDecision`). */
 export const CONTRACT_CREDIT_NOTE_MAX = 500;
 

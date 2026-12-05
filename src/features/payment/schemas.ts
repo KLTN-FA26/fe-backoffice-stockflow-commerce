@@ -69,6 +69,11 @@ export const installmentDtoSchema = z.object({
    * it (then read as not closed).
    */
   deliveryBatchClosed: z.boolean().nullish(),
+  /**
+   * K5: lần cho giao trước còn hiệu lực của đợt giao gắn kèm — Sale cho đợt giao ra kho trước khi thu đợt này, nên đợt
+   * không còn chặn bàn giao (tiền vẫn nợ, vẫn nhắc, vẫn quá hạn như cũ). null khi không có / không gắn đợt giao.
+   */
+  handoverGrantId: z.string().nullish(),
   amount: z.number(),
   paidAmount: z.number(),
   reducedAmount: z.number(),
@@ -150,6 +155,10 @@ export const receiptDtoSchema = z.object({
    */
   voidable: z.boolean().nullish(),
   voidBlockedBy: z.string().nullish(),
+  /** K2: phiếu lập từ chuyển khoản SePay — giao dịch, mã SePay, mã ngân hàng; null với phiếu lập tay. */
+  bankTransactionId: z.string().nullish(),
+  providerTransactionId: z.string().nullish(),
+  bankReference: z.string().nullish(),
 });
 export const receiptPageDtoSchema = bePageSchema(receiptDtoSchema);
 
@@ -262,6 +271,11 @@ export const receivableReportRowDtoSchema = z.object({
   customerName: z.string().nullish(),
   receivable: z.number(),
   overdue: z.number(),
+  /** K3: `receivable + signingUnpaid` — tổng khách đang nợ, gồm đợt ký chưa trả (BE vòng kế toán, có thể chưa có). */
+  totalOwed: z.number().nullish(),
+  signingUnpaid: z.number().nullish(),
+  /** `overdue + signingOverdue` tính hôm nay: cùng định nghĩa kiểm tra tín dụng. */
+  overdueForCreditCheck: z.number().nullish(),
   overdue1To30: z.number().nullish(),
   overdue31To60: z.number().nullish(),
   overdue61To90: z.number().nullish(),
@@ -275,6 +289,8 @@ export const receivableReportRowDtoSchema = z.object({
   openItems: z.number().int().nullish(),
   /** `receivable + committedNotReached`: what the credit check of a new contract counts (15 BR-10). */
   exposure: z.number().nullish(),
+  /** K3: hạn mức đã dùng, số tuyệt đối (= `exposure`), hiện cạnh `creditLimit`. */
+  creditUsed: z.number().nullish(),
   /** Null for a customer without approved credit. */
   creditLimit: z.number().nullish(),
   currency: z.string().nullish(),
@@ -289,6 +305,9 @@ export const receivableTotalsDtoSchema = z.object({
   overdue61To90: z.number().nullish(),
   overdueOver90: z.number().nullish(),
   overdue: z.number(),
+  totalOwed: z.number().nullish(),
+  signingUnpaid: z.number().nullish(),
+  overdueForCreditCheck: z.number().nullish(),
   signingOverdue: z.number().nullish(),
 });
 export const receivableReportDtoSchema = z.object({
@@ -305,6 +324,8 @@ export const receivableDtoSchema = z.object({
   taxCode: z.string().nullish(),
   owed: z.number(),
   overdue: z.number(),
+  /** K3: còn phải thu + đợt ký chưa trả; null khi BE chưa gửi. */
+  totalOwed: z.number().nullish(),
   /** Overdue on-signing installments (counted in no other column); 0 when the BE leaves it out. */
   signingOverdue: z.number(),
   oldestDueOn: z.string().nullish(),
@@ -315,6 +336,8 @@ export const receivableDtoSchema = z.object({
   creditLimit: z.number().nullish(),
   /** Dư nợ tính hạn mức (còn phải thu + phần sau giao của hàng chưa giao, 15 BR-10). */
   exposure: z.number().nullish(),
+  /** K3: hạn mức đã dùng (BE `creditUsed`); null khi BE chưa gửi — dùng `exposure`. */
+  creditUsed: z.number().nullish(),
 });
 export const receivablePageDtoSchema = bePageSchema(receivableDtoSchema);
 
@@ -324,6 +347,7 @@ export const receivableTotalsSchema = z.object({
   customers: z.number().int(),
   owed: z.number(),
   overdue: z.number(),
+  totalOwed: z.number().nullish(),
   signingOverdue: z.number(),
   aging: z.object({ d0to30: z.number(), d31to60: z.number(), over60: z.number() }),
 });

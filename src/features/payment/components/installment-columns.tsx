@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, CalendarX2 } from "lucide-react";
+import { CalendarX2 } from "lucide-react";
 
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
-import { formatDate } from "@/lib/format/date";
+import { todayIso } from "@/lib/date-range";
+import { formatDate, formatDayMonth } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
 import {
   blocksHandover,
+  handoverGrantedUnpaid,
   daysOverdue,
   deliveryBatchLabel,
   installmentMilestoneLabel,
@@ -19,6 +22,7 @@ import {
 import {
   CodeLink,
   DateCell,
+  HandoverGateBadge,
   InstallmentLabel,
   InstallmentStatusDot,
   MoneyCell,
@@ -34,17 +38,17 @@ const L = PAYMENT_LABELS.installments;
 export const INSTALLMENT_SORTABLE = new Set(["dueDate", "amount", "status"]);
 
 /**
- * Thứ tự cột (BO-UX-38): hạn trả và còn phải thu ngay sau đợt — kế toán nhìn hai số đó trước, hợp đồng / mốc / đơn
- * sau. Cột thao tác ghim phải (L-2).
+ * Thứ tự cột (BO-UX-38): hạn trả, số tiền rồi còn phải thu ngay sau đợt — kế toán nhìn các số đó trước, hợp đồng / mốc /
+ * đơn sau; "Số tiền" đứng trước "Còn phải thu" như đọc một chứng từ (accounting plan 1.2). Cột thao tác ghim phải (L-2).
  */
 export const INSTALLMENT_COLUMNS = [
   "contract",
   "customer",
   "installment",
   "dueDate",
+  "amount",
   "outstanding",
   "status",
-  "amount",
   "paid",
   "order",
   "milestone",
@@ -65,12 +69,17 @@ export const INSTALLMENT_COLUMN_LABELS: Record<InstallmentColumn, string> = C;
 
 /**
  * Trạng thái THẬT của đợt (Đến hạn / Thanh toán một phần…) + nhãn "Quá hạn N ngày" khi có cờ `overdue` (BO-UX-37):
- * quá hạn không thay mất "thanh toán một phần". Chữ màu ink, tông nằm ở icon.
+ * quá hạn không thay mất "thanh toán một phần". Chữ màu ink, tông nằm ở icon. Đợt đã tới mốc (DUE) mà hạn trả còn ở phía
+ * trước đọc "Chờ thu · hạn dd/MM" — "Đến hạn" chỉ khi hạn là hôm nay (accounting plan 1.2). Một dòng, không xuống hàng.
  */
 export function InstallmentStatusCell({ row }: { row: Installment }) {
+  const waiting = row.status === "DUE" && !!row.dueDate && row.dueDate > todayIso();
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <InstallmentStatusDot status={row.status} />
+    <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+      <InstallmentStatusDot
+        status={row.status}
+        label={waiting && row.dueDate ? L.waitingDue(formatDayMonth(row.dueDate)) : undefined}
+      />
       {row.overdue && (
         <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
           <CalendarX2 className="text-dot-danger size-3.5" aria-hidden="true" />
@@ -79,6 +88,12 @@ export function InstallmentStatusCell({ row }: { row: Installment }) {
       )}
     </span>
   );
+}
+
+/** Đợt chưa có hạn trả: đợt trả trước khi giao nói nó chờ đợt giao nào thay vì "Chưa có hạn" (accounting plan 1.2). */
+function noDueDateLabel(row: Installment): string {
+  if (row.milestone !== "BEFORE_DELIVERY") return L.noDueDate;
+  return row.deliveryBatchSeq != null ? L.beforeBatch(row.deliveryBatchSeq) : L.beforeDelivery;
 }
 
 /**
@@ -109,8 +124,7 @@ export function buildInstallmentColumns(
     {
       key: "installment",
       header: C.installment,
-      // Tên đợt dài ("2 — Thanh toán sau đợt 1") được xuống dòng để nhường chỗ cho các cột số tiền
-      className: "min-w-28 whitespace-normal",
+      // Tên đợt một dòng (accounting plan 1.2): dài thì cắt, rê chuột đọc đủ (cột tên của `moneyTableColumns`)
       // Trang một đơn bỏ cột hợp đồng (link chi tiết): tên đợt thành link thay
       // S07-1: bỏ cả cột mốc / đợt giao thì mốc, đợt giao gắn kèm và cờ chặn bàn giao chuyển xuống dòng phụ dưới tên đợt.
       cell: (row) => {
@@ -128,8 +142,8 @@ export function buildInstallmentColumns(
         );
         const milestone = omit.includes("milestone");
         const batch = omit.includes("batch") && row.deliveryBatchSeq != null;
-        const blocked = omit.includes("batch") && blocksHandover(row);
-        if (!milestone && !batch && !blocked) return name;
+        const gate = omit.includes("batch") && (blocksHandover(row) || handoverGrantedUnpaid(row));
+        if (!milestone && !batch && !gate) return name;
         return (
           <span className="flex flex-col gap-0.5">
             {name}
@@ -137,12 +151,7 @@ export function buildInstallmentColumns(
               {milestone && <span>{installmentMilestoneLabel(row)}</span>}
               {milestone && batch && " · "}
               {batch && <span>{deliveryBatchLabel(row)}</span>}
-              {blocked && (
-                <span className="text-ink-primary ml-2 inline-flex items-center gap-1">
-                  <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
-                  {L.handoverBlocked}
-                </span>
-              )}
+              {gate && <HandoverGateBadge installment={row} />}
             </span>
           </span>
         );
@@ -165,8 +174,15 @@ export function buildInstallmentColumns(
             <DateCell iso={row.dueDate} />
           )
         ) : (
-          <span className="text-ink-tertiary">{L.noDueDate}</span>
+          <span className="text-ink-tertiary">{noDueDateLabel(row)}</span>
         ),
+    },
+    {
+      key: "amount",
+      header: C.amount,
+      sortable: true,
+      align: "right",
+      cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
     },
     {
       key: "outstanding",
@@ -179,13 +195,6 @@ export function buildInstallmentColumns(
       header: C.status,
       sortable: true,
       cell: (row) => <InstallmentStatusCell row={row} />,
-    },
-    {
-      key: "amount",
-      header: C.amount,
-      sortable: true,
-      align: "right",
-      cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
     },
     {
       key: "paid",
@@ -213,13 +222,7 @@ export function buildInstallmentColumns(
       cell: (row) => (
         <span className="text-ink-secondary">
           {deliveryBatchLabel(row)}
-          {blocksHandover(row) && (
-            // BO-UX-1: chữ màu ink, tông cảnh báo ở icon
-            <span className="text-ink-primary ml-2 inline-flex items-center gap-1 text-xs">
-              <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
-              {L.handoverBlocked}
-            </span>
-          )}
+          <HandoverGateBadge installment={row} />
         </span>
       ),
     },
@@ -233,5 +236,8 @@ export function buildInstallmentColumns(
       className: "w-20",
       cell: actions,
     });
-  return columns.filter((column) => !omit.some((key) => key === column.key));
+  return moneyTableColumns(
+    columns.filter((column) => !omit.some((key) => key === column.key)),
+    { contract: "code", dueDate: "date", order: "code", batch: "status" },
+  );
 }

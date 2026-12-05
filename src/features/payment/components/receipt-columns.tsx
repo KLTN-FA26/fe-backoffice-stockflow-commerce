@@ -4,6 +4,7 @@ import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL } from "@/components/shared/column-helpers";
+import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
 import { isAutomaticReceipt } from "../selectors";
 
@@ -55,52 +56,55 @@ export const RECEIPT_COLUMN_LABELS: Record<ReceiptColumn, string> = {
   status: C.status,
 };
 
-export const RECEIPT_COLUMNS: ColumnDef<PaymentReceipt>[] = [
-  {
-    key: "reference",
-    header: C.reference,
-    cell: (row) => (
-      <span className="inline-flex items-center gap-2">
-        <CodeLink href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}>{row.reference}</CodeLink>
-        {isAutomaticReceipt(row) && <AutomaticReceiptBadge />}
-      </span>
-    ),
-  },
-  {
-    key: "customer",
-    header: C.customer,
-    cell: (row) => (
-      <CustomerName id={row.customerId} name={row.customerName} code={row.customerCode} />
-    ),
-  },
-  {
-    key: "installments",
-    header: PAYMENT_LABELS.receipts.installmentsColumn,
-    cell: (row) => <ReceiptInstallmentsCell receipt={row} />,
-  },
-  {
-    key: "receivedOn",
-    header: C.receivedOn,
-    sortable: true,
-    align: "right",
-    cell: (row) => <DateCell iso={row.receivedOn} />,
-  },
-  {
-    key: "amount",
-    header: C.amount,
-    sortable: true,
-    align: "right",
-    cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
-  },
-  {
-    key: "recordedAt",
-    header: C.recordedAt,
-    sortable: true,
-    align: "right",
-    cell: (row) => <DateCell iso={row.recordedAt} />,
-  },
-  { key: "status", header: C.status, cell: (row) => <ReceiptStatusDot status={row.status} /> },
-];
+export const RECEIPT_COLUMNS: ColumnDef<PaymentReceipt>[] = moneyTableColumns(
+  [
+    {
+      key: "reference",
+      header: C.reference,
+      cell: (row) => (
+        <span className="inline-flex items-center gap-2">
+          <CodeLink href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}>{row.reference}</CodeLink>
+          {isAutomaticReceipt(row) && <AutomaticReceiptBadge />}
+        </span>
+      ),
+    },
+    {
+      key: "customer",
+      header: C.customer,
+      cell: (row) => (
+        <CustomerName id={row.customerId} name={row.customerName} code={row.customerCode} />
+      ),
+    },
+    {
+      key: "installments",
+      header: PAYMENT_LABELS.receipts.installmentsColumn,
+      cell: (row) => <ReceiptInstallmentsCell receipt={row} />,
+    },
+    {
+      key: "receivedOn",
+      header: C.receivedOn,
+      sortable: true,
+      align: "right",
+      cell: (row) => <DateCell iso={row.receivedOn} />,
+    },
+    {
+      key: "amount",
+      header: C.amount,
+      sortable: true,
+      align: "right",
+      cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
+    },
+    {
+      key: "recordedAt",
+      header: C.recordedAt,
+      sortable: true,
+      align: "right",
+      cell: (row) => <DateCell iso={row.recordedAt} />,
+    },
+    { key: "status", header: C.status, cell: (row) => <ReceiptStatusDot status={row.status} /> },
+  ],
+  { reference: "code", receivedOn: "date", recordedAt: "date" },
+);
 
 /** "HD-… · Đợt 2" của một dòng phiếu thu; null khi BE không gửi hợp đồng của dòng. */
 function lineLabel(line: PaymentReceipt["lines"][number]): string | null {

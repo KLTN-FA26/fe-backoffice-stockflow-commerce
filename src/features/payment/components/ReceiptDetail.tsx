@@ -4,6 +4,10 @@ import { useState } from "react";
 import { Ban, FileText, ListOrdered } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
+import {
+  BANK_TRANSACTION_PERMISSIONS,
+  BANK_TRANSACTION_ROUTES,
+} from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
@@ -82,6 +86,19 @@ function ReceiptDetailContent({ id }: { id: string }) {
                   {isAutomaticReceipt(receipt) && <AutomaticReceiptBadge />}
                 </span>
               </InfoRow>
+              {/* K2: phiếu lập từ chuyển khoản SePay → mã SePay + mã ngân hàng, bấm sang giao dịch đó */}
+              {receipt.bankTransactionId && (
+                <InfoRow label={R.bankOrigin}>
+                  <CodeLink
+                    href={BANK_TRANSACTION_ROUTES.detail(receipt.bankTransactionId)}
+                    permission={BANK_TRANSACTION_PERMISSIONS.viewPage}
+                  >
+                    {[receipt.providerTransactionId, receipt.bankReference]
+                      .filter(Boolean)
+                      .join(" · ") || R.bankOriginFallback}
+                  </CodeLink>
+                </InfoRow>
+              )}
               <InfoRow label={C.customer}>
                 <CustomerName
                   id={receipt.customerId}

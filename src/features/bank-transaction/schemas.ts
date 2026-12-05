@@ -12,6 +12,24 @@ import {
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
+/** K2 (BE `BankEvidence.Match`): một đợt giao dịch đã ghi vào — đợt, hợp đồng, đơn, khách. */
+export const bankMatchSchema = z.object({
+  installmentId: z.string(),
+  installmentSeq: z.number().int(),
+  installmentName: z.string().nullish(),
+  contractNumber: z.string().nullish(),
+  orderId: z.string(),
+  orderNumber: z.string().nullish(),
+  customerId: z.string().nullish(),
+});
+
+/** K2 (BE `BankEvidence.Summary`): số giao dịch + tổng tiền khớp bộ lọc. */
+export const bankSummarySchema = z.object({
+  count: z.number().int(),
+  totalAmount: z.number(),
+  currency: z.string(),
+});
+
 export const bankTransactionDtoSchema = z.object({
   id: z.string(),
   provider: z.string(),
@@ -39,6 +57,19 @@ export const bankTransactionDtoSchema = z.object({
   customerName: z.string().nullish(),
   installmentId: z.string().nullish(),
   receiptReference: z.string().nullish(),
+  /** K2: các đợt giao dịch đã ghi vào (một phiếu thu có thể chia nhiều đợt); BE cũ không gửi → rỗng. */
+  matchedInstallments: z
+    .array(bankMatchSchema)
+    .nullish()
+    .transform((matches) => matches ?? []),
+  /** Số phiếu thu (BE: `reference` của phiếu) — khác mã tham chiếu ngân hàng. */
+  receiptNumber: z.string().nullish(),
+  /** Có đúng một đợt khớp thì BE kèm sẵn đợt / hợp đồng / đơn đó; nhiều đợt → null, đọc `matchedInstallments`. */
+  installmentSeq: z.number().int().nullish(),
+  installmentName: z.string().nullish(),
+  contractNumber: z.string().nullish(),
+  orderId: z.string().nullish(),
+  orderNumber: z.string().nullish(),
   receiptId: z.string().nullish(),
   /** `true` = hệ thống tự lập phiếu thu. */
   automatic: z.boolean().default(false),

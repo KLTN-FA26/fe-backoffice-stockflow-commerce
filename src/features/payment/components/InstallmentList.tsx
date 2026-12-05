@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { CalendarClock, ReceiptText } from "lucide-react";
 
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
@@ -14,6 +15,7 @@ import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import { allowedInstallmentActions } from "../lifecycle";
@@ -26,6 +28,7 @@ import {
   INSTALLMENT_DEFAULT_COLUMNS,
   INSTALLMENT_LOCKED_COLUMNS,
 } from "./installment-columns";
+import { HandoverGrantList } from "./HandoverGrantList";
 import { InstallmentFilters } from "./InstallmentFilters";
 import { InstallmentKpis } from "./InstallmentKpis";
 import { useRecordedReceipt } from "./ReceiptRecordedNotice";
@@ -35,11 +38,14 @@ import { useInstallmentListState } from "./useInstallmentListState";
 import type { Installment } from "../types";
 
 const L = PAYMENT_LABELS.installments;
+const G = PAYMENT_LABELS.handoverGrants;
+const VIEWS = ["installments", "grants"] as const;
+type View = (typeof VIEWS)[number];
+const TAB_ID = "installments-view";
 
-function InstallmentListContent() {
+function InstallmentTable({ canRead }: { canRead: boolean }) {
   const router = useRouter();
   const can = usePermissionChecker();
-  const canRead = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const s = useInstallmentListState(canRead);
   const [recording, setRecording] = useState<Installment | null>(null);
   const recorded = useRecordedReceipt();
@@ -65,8 +71,7 @@ function InstallmentListContent() {
   ).filter((column) => columnState.visible.some((key) => key === column.key));
 
   return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{L.pageTitle}</h1>
+    <>
       {recorded.notice && <div className="mb-3">{recorded.notice}</div>}
       <InstallmentKpis canRead={canRead} scope={s.kpiScope} />
       {canRead && <InstallmentFilters s={s} columns={columnState} />}
@@ -97,6 +102,39 @@ function InstallmentListContent() {
         onClose={() => setRecording(null)}
         onRecorded={recorded.onRecorded}
       />
+    </>
+  );
+}
+
+/**
+ * Hai tab cùng quyền đọc đợt: các đợt (mặc định) và "Cho giao trước" (K5) — nhật ký các đợt giao Sale cho bàn giao trước
+ * khi thu, để Kế toán biết đợt nào đã ra khỏi kho mà tiền vẫn nợ. Tab nằm trên URL (`?view=`).
+ */
+function InstallmentListContent() {
+  const canRead = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
+  const [view, setView] = useQueryState(
+    "view",
+    parseAsStringLiteral(VIEWS).withDefault("installments"),
+  );
+  const shown: View = canRead ? view : "installments";
+  return (
+    <div className="surface-soft">
+      <h1 className="sr-only">{L.pageTitle}</h1>
+      {canRead && (
+        <PageTabs<View>
+          tabs={[
+            { value: "installments", label: G.tabInstallments },
+            { value: "grants", label: G.tab },
+          ]}
+          value={shown}
+          onChange={(next) => void setView(next === "installments" ? null : next)}
+          idPrefix={TAB_ID}
+          ariaLabel={L.pageTitle}
+        />
+      )}
+      <PageTabPanel idPrefix={TAB_ID} value={shown}>
+        {shown === "grants" ? <HandoverGrantList /> : <InstallmentTable canRead={canRead} />}
+      </PageTabPanel>
     </div>
   );
 }
