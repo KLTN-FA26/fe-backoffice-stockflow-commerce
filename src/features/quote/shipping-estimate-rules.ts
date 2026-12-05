@@ -1,13 +1,11 @@
 /**
  * Shipping fee of a quote — pure rules mirrored from the BE `FreightBudgetMath` (HOP-DONG-API shipping-fee-2026-12-01
  * §1.2, §1.6), so the form shows at once what the server will compute on save; the server's figures stay the official
- * ones. Also the readers of the snapshots sent before the budget (vehicles per type, QUYET-DINH B9).
+ * ones.
  */
 
 import { QUOTE_BATCHES_MAX, QUOTE_SHIPPING_LABELS as L } from "@/constants/labels-quote-shipping";
 import { formatFixed, formatNumber } from "@/lib/format/number";
-
-import type { VehicleOption } from "./types";
 
 const INT = /^\d+$/;
 
@@ -21,6 +19,14 @@ export function wholeOf(text: string | undefined): number | null {
 export function plannedBatchesOf(value: string | undefined): number {
   const n = wholeOf(value) ?? 1;
   return n >= 1 && n <= QUOTE_BATCHES_MAX ? n : 1;
+}
+
+/**
+ * The delivery batches an estimate was made for: the longest "Số thùng từng đợt" of its lines (every line carries one
+ * count per batch, §1.2), at least 1. The response has no batch list since the vehicle budget was dropped (2026-12-05).
+ */
+export function estimateBatchCount(lines: readonly { batchCartons: readonly number[] }[]): number {
+  return lines.reduce((count, line) => Math.max(count, line.batchCartons.length), 1);
 }
 
 /**
@@ -83,29 +89,6 @@ export function shippingFee(lines: readonly { cartons: number; surcharge: number
   );
 }
 
-/**
- * `RoundingMode.HALF_UP` to `dp` decimals: halves go away from zero, as the BE rounds. Shifted through the decimal text
- * ("2.345e2"), not by multiplying, so 2.345 × 100 = 234.49999… does not round the wrong way.
- */
-export function roundHalfUp(value: number, dp: number): number {
-  const shifted = Number(`${Math.abs(value)}e${dp}`);
-  const whole = Math.round(Number.isFinite(shifted) ? shifted : Math.abs(value) * 10 ** dp);
-  return Math.sign(value) * Number(`${whole}e-${dp}`) || 0;
-}
-
-/**
- * §1.6 difference vs the budget (VC-2, shown and stored, never blocking): `D = F − B`, `D% = HALF_UP_2(D × 100 / B)` when
- * `B > 0`, else null. Null altogether without a budget.
- */
-export function budgetDifference(
-  fee: number,
-  budget: number | null,
-): { difference: number; percent: number | null } | null {
-  if (budget === null) return null;
-  const difference = fee - budget;
-  return { difference, percent: budget > 0 ? roundHalfUp((difference * 100) / budget, 2) : null };
-}
-
 export function totalsText(totals: {
   cartons: number;
   volumeM3: number;
@@ -116,27 +99,4 @@ export function totalsText(totals: {
     formatFixed(totals.volumeM3, 3),
     formatFixed(totals.weightKg, 1),
   );
-}
-
-/** What an option's vehicles would cost: vehicles × the reference rental price; null when the type has no price. */
-export function vehicleOptionTotal(option: VehicleOption): number | null {
-  return option.rentalPrice == null ? null : option.vehicles * option.rentalPrice;
-}
-
-/**
- * The option a legacy snapshot suggested (QUYET-DINH B9): the cheapest complete, priced option planned in time; the first
- * in the list on a tie. Null when none qualifies.
- */
-export function suggestedVehicleOption(options: readonly VehicleOption[]): VehicleOption | null {
-  let best: VehicleOption | null = null;
-  let bestTotal = Number.POSITIVE_INFINITY;
-  for (const option of options) {
-    const total = vehicleOptionTotal(option);
-    if (option.unplacedCartons > 0 || option.timedOut || total == null) continue;
-    if (total < bestTotal) {
-      best = option;
-      bestTotal = total;
-    }
-  }
-  return best;
 }

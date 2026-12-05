@@ -1,25 +1,16 @@
 /**
  * Shipping fee of a quote — the DTO parts added by HOP-DONG-API shipping-fee-2026-12-01 §3.3 (Q2): the delivery address
- * snapshot (VC-7, VC-8) and the newest budget estimate of the quote (`freight`, VC-4, VC-2). Jackson `non_null`: a null
+ * snapshot (VC-7, VC-8) and the newest estimate of the quote (`freight`). Jackson `non_null`: a null
  * field is left out, hence `omittedOrNull`. Enums the BE may grow are read tolerantly (unknown → "UNKNOWN").
  */
 
 import { z } from "zod";
 
-import {
-  FREIGHT_ESTIMATE_STATUSES,
-  FREIGHT_NOT_PRICED_REASONS,
-  FREIGHT_ROUTE_KINDS,
-} from "@/constants/statuses";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 /** An enum read tolerantly: a value the screen does not know yet reads "UNKNOWN" instead of breaking the page. */
 export const tolerantEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
   z.union([z.enum(values), z.string().transform((): "UNKNOWN" => "UNKNOWN")]);
-
-export const freightStatusSchema = tolerantEnum(FREIGHT_ESTIMATE_STATUSES);
-export const freightRouteKindSchema = tolerantEnum(FREIGHT_ROUTE_KINDS);
-export const freightNotPricedReasonSchema = omittedOrNull(tolerantEnum(FREIGHT_NOT_PRICED_REASONS));
 
 /**
  * The delivery address snapshot (HOP-DONG-API §1.7): taken when Sales chose the address; what the customer sees and
@@ -42,34 +33,25 @@ export const quoteDeliveryAddressDtoSchema = z.object({
 });
 
 /**
- * `QuoteResponse.freight` (staff copy only): the newest BUDGET on-demand estimate of the quote and whether it still
- * matches the offer (§1.8 fingerprint) — a send needs `matchesOffer`. Money is whole VND, `estimatedCost` 4 dp.
+ * `QuoteResponse.freight` (staff copy only): the newest on-demand estimate of the quote and whether it still matches the
+ * offer (§1.8 fingerprint) — a send needs `matchesOffer`. Money is whole VND.
  */
 export const quoteFreightDtoSchema = z.object({
   estimateId: z.string(),
   matchesOffer: z.boolean(),
-  status: freightStatusSchema,
-  notPricedReason: freightNotPricedReasonSchema,
-  routeKind: omittedOrNull(freightRouteKindSchema),
-  contingencyPercent: omittedOrNull(z.number()),
-  estimatedCost: omittedOrNull(z.number()),
-  budget: omittedOrNull(z.number()),
   suggestedFee: omittedOrNull(z.number()),
   fee: omittedOrNull(z.number()),
-  difference: omittedOrNull(z.number()),
-  differencePercent: omittedOrNull(z.number()),
   computedAt: omittedOrNull(z.string()),
   computedByName: omittedOrNull(z.string()),
 });
 
 /**
  * HOP-DONG-API shipping-fee §3.3 Q2 — the line fields (staff copy; null for the customer and on legacy lines): cartons
- * per planned batch (VC-10), the surcharge per carton Sales set (VC-2), the budget per carton fixed at the send (VC-11).
+ * per planned batch (VC-10), the surcharge per carton Sales set (VC-2).
  */
 export const quoteLineFreightFields = {
   batchCartons: omittedOrNull(z.array(z.number().int())),
   shippingSurchargePerCarton: omittedOrNull(z.number()),
-  freightBudgetPerCarton: omittedOrNull(z.number()),
 };
 
 /**

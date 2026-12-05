@@ -123,7 +123,7 @@ afterAll(() => {
 });
 
 describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", () => {
-  it("nội tỉnh: mọi đợt giá thuê (không còn giá hãng); ngân sách + 10%, gợi ý làm tròn lên", async () => {
+  it("không còn ngân sách xe (05/12): hàng, số thùng từng đợt và vân tay; không trường xe nào", async () => {
     const budget = await estimateShippingBudget({
       customerId: WF02_DEMO_CUSTOMER_ID,
       originWarehouseId: MOCK_WAREHOUSE_ID,
@@ -131,47 +131,32 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       plannedDeliveryBatches: 2,
       lines: [{ sku: XANH_SKU, cartons: 300, batchCartons: [250, 50] }],
     });
-    expect(budget).toMatchObject({ status: "PRICED", routeKind: "UNKNOWN", quoteId: null });
-    expect(budget.batches[0]).toMatchObject({
-      priceSource: "RENTAL_PRICE",
-      chosen: { code: "TRUCK_8T", vehicles: 1 },
-      costExclVat: 2_200_000,
+    expect(budget).toMatchObject({
+      quoteId: null,
+      totals: { cartons: 300, volumeM3: 24, weightKg: 1500 },
+      lines: [{ sku: XANH_SKU, cartons: 300, batchCartons: [250, 50] }],
     });
-    expect(budget.batches[1]).toMatchObject({ priceSource: "RENTAL_PRICE" });
-    for (const batch of budget.batches) {
-      expect(batch).not.toHaveProperty("carrierPriceMissing");
-      expect(batch).not.toHaveProperty("carrierEnvironment");
-    }
-    expect(budget.estimatedCost).toBe(
-      budget.batches.reduce((sum, b) => sum + (b.costExclVat ?? 0), 0),
-    );
-    expect(budget.budget).toBeCloseTo((budget.estimatedCost ?? 0) * 1.1, 0);
+    expect(budget.fingerprint).toEqual(expect.any(String));
+    const raw = (
+      await api.post("/quote-shipping-estimates/budget", {
+        originWarehouseId: MOCK_WAREHOUSE_ID,
+        deliveryProvinceCode: "79",
+        plannedDeliveryBatches: 1,
+        lines: [{ sku: XANH_SKU, cartons: 3001 }],
+      })
+    ).data as Record<string, unknown>;
+    for (const key of [
+      "batches",
+      "budget",
+      "estimatedCost",
+      "contingencyPercent",
+      "routeKind",
+      "status",
+    ])
+      expect(raw).not.toHaveProperty(key);
   });
 
-  it("chỉ có tỉnh: theo tỉnh, giá thuê, lý do NO_ADDRESS; một đợt quá 3.000 thùng → NOT_PRICED (200, không lỗi)", async () => {
-    const byProvince = await estimateShippingBudget({
-      originWarehouseId: MOCK_WAREHOUSE_ID,
-      deliveryProvinceCode: "01",
-      plannedDeliveryBatches: 1,
-      lines: [{ sku: XANH_SKU, cartons: 60 }],
-    });
-    expect(byProvince).toMatchObject({ routeKind: "PROVINCE_ONLY", status: "PRICED" });
-    expect(byProvince.batches[0]).toMatchObject({ priceSource: "RENTAL_PRICE" });
-    const tooBig = await estimateShippingBudget({
-      originWarehouseId: MOCK_WAREHOUSE_ID,
-      deliveryProvinceCode: "79",
-      plannedDeliveryBatches: 1,
-      lines: [{ sku: XANH_SKU, cartons: 3001 }],
-    });
-    expect(tooBig).toMatchObject({
-      status: "NOT_PRICED",
-      notPricedReason: "TOO_MANY_CARTONS",
-      budget: null,
-    });
-    expect(tooBig.lines[0]?.suggestedSurchargePerCarton).toBeNull();
-  });
-
-  it("pricing round 2: mốc trong câu trả lời (mốc mở không chọn tay); ngân sách xe ở budgetSurchargePerCarton", async () => {
+  it("pricing round 2: mốc trong câu trả lời (mốc mở không chọn tay); gợi ý là phần phí theo khoảng cách", async () => {
     const budget = await estimateShippingBudget({
       customerId: WF02_DEMO_CUSTOMER_ID,
       originWarehouseId: MOCK_WAREHOUSE_ID,
@@ -185,8 +170,7 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
       ["B3", false],
     ]);
     const line = budget.lines[0];
-    expect(typeof line?.budgetSurchargePerCarton).toBe("number");
-    // The suggestion is the distance fee's share, never the vehicle budget's.
+    // The suggestion is the distance fee's share.
     expect(line?.suggestedSurchargePerCarton ?? null).toBe(
       budget.distanceShippingFee?.suggestedSurchargePerCarton[XANH_SKU] ?? null,
     );

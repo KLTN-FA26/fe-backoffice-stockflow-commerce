@@ -1,9 +1,10 @@
 /**
- * The budget box of the quote form (VC-1 … VC-5; HOP-DONG-API shipping-fee-2026-12-01 §1.3–§1.6, §5.1): estimate →
- * suggestions prefilled → Sales edit → fee and difference; NOT_PRICED leaves manual entry; a change after the run marks
- * it stale; the estimate needs `sales-quote-shipping-estimates:CREATE`, the surcharges do not.
+ * The shipping box of the quote form (VC-1, VC-3; HOP-DONG-API shipping-fee-2026-12-01 §1.5–§1.6, §5.1): estimate →
+ * suggestions by distance prefilled → Sales edit → fee; no distance fee leaves manual entry; a change after the run marks
+ * it stale; the estimate needs `sales-quote-shipping-estimates:CREATE`, the surcharges do not. No vehicle budget is shown
+ * (owner decision 2026-12-05).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -70,9 +71,9 @@ function renderBox(
   return api;
 }
 const surcharge = () => screen.getByLabelText("Cước xe / thùng dòng 1");
-const RUN = "Ước tính ngân sách";
+const RUN = QUOTE_SHIPPING_BUDGET_LABELS.run;
 
-describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", () => {
+describe("Ước tính và phụ phí theo gợi ý khoảng cách (VC-3)", () => {
   it("gửi /budget với quoteId, khách, kho, địa chỉ, số đợt và số thùng từng đợt; gợi ý điền vào phụ phí trống", async () => {
     const api = renderBox();
     const user = userEvent.setup();
@@ -86,28 +87,20 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
       plannedDeliveryBatches: 2,
       lines: [{ sku: SKU, cartons: 60, batchCartons: [30, 30] }],
     });
-    const batches = screen.getByRole("table", { name: "Xe và giá từng đợt" });
-    const first = within(batches).getByRole("row", { name: /Đợt 1/ });
-    expect(first).toHaveTextContent("1 × Xe tải 1 tấn");
-    expect(first).toHaveTextContent("Bảng giá thuê xe");
-    expect(first).toHaveTextContent("200.000");
-    // BE #569: no carrier price — no carrier test-environment badge, every batch from the rental catalogue
-    expect(within(batches).queryByText(/Giá thử nghiệm|Ahamove/)).not.toBeInTheDocument();
-    expect(within(batches).getByRole("row", { name: /Đợt 2/ })).toHaveTextContent(
-      "Bảng giá thuê xe",
-    );
-    expect(screen.getByText("Ngân sách vận chuyển").nextSibling).toHaveTextContent("440.000");
-    expect(screen.getByText("Chưa xác định tuyến")).toBeVisible();
-    // Flow audit round 2 B3: the suggestion is the fee by distance (480 000 / 60 = 8 000), not the vehicle 7 334.
-    // F = 8 000 × 60 = 480 000; against the vehicle budget (internal) D = +40 000 (9,09%).
     expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("480.000");
     expect(screen.getByText("Phí theo khoảng cách").nextSibling).toHaveTextContent("480.000");
-    expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
-      "40.000 ₫ (9,09%)",
-    );
+    // Owner decision 2026-12-05: no vehicle budget, vehicle table or difference from it.
+    for (const gone of [
+      "Ngân sách xe (nội bộ)",
+      "Xe và giá từng đợt",
+      "Ngân sách xe",
+      "Chênh lệch so với ngân sách xe",
+    ])
+      expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByText(/Chưa có giá/)).toBeNull();
   });
 
-  it("Sale hạ phụ phí → phí tính lại, chênh lệch âm, không chặn", async () => {
+  it("Sale hạ phụ phí → phí tính lại, không chặn", async () => {
     renderBox();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
@@ -115,15 +108,12 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await user.clear(surcharge());
     await user.type(surcharge(), "7000");
     expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("420.000");
-    expect(screen.getByText("Chênh lệch so với ngân sách xe").nextSibling).toHaveTextContent(
-      "-20.000 ₫ (-4,55%)",
-    );
     // "Dùng gợi ý" puts the suggestion back.
     await user.click(screen.getByRole("button", { name: "Dùng gợi ý" }));
     expect(surcharge()).toHaveValue("8.000");
   });
 
-  it("đổi số thùng sau khi ước tính → báo ước tính đã cũ, không còn gợi ý / chênh lệch", async () => {
+  it("đổi số thùng sau khi ước tính → báo ước tính đã cũ, không còn phí theo khoảng cách", async () => {
     renderBox();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
@@ -131,41 +121,16 @@ describe("Ước tính ngân sách và phụ phí theo gợi ý (VC-3, VC-4)", (
     await user.clear(screen.getByLabelText("Số thùng dòng 1"));
     await user.type(screen.getByLabelText("Số thùng dòng 1"), "80");
     expect(await screen.findByText("Dữ liệu đã đổi — ước tính lại")).toBeVisible();
-    expect(screen.queryByText("Chênh lệch so với ngân sách xe")).toBeNull();
+    expect(screen.queryByText("Phí theo khoảng cách")).toBeNull();
   });
 
-  it("NOT_PRICED → nói lý do, Sale nhập phụ phí tay; phí vẫn tính", async () => {
+  it("không có phí theo khoảng cách → không gợi ý, Sale nhập phụ phí tay; phí vẫn tính", async () => {
     renderBox("SALES_STAFF", () => BUDGET_NOT_PRICED);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: RUN }));
-    expect(
-      await screen.findByText(/hết thời gian xếp xe cho mọi loại xe\. Nhập tay/),
-    ).toBeVisible();
     expect(surcharge()).toHaveValue("");
     await user.type(surcharge(), "5000");
     expect(screen.getByText("Tổng phí vận chuyển").nextSibling).toHaveTextContent("300.000");
-    expect(screen.getByText("Ngân sách xe").nextSibling).toHaveTextContent("chưa có ngân sách");
-  });
-
-  it("review fix 2026-12-01: tuyến UNKNOWN và đợt TOO_MANY_COMPOSITIONS có câu riêng", async () => {
-    renderBox("SALES_STAFF", () => ({
-      ...BUDGET_NOT_PRICED,
-      routeKind: "UNKNOWN",
-      notPricedReason: "TOO_MANY_COMPOSITIONS",
-      batches: BUDGET_NOT_PRICED.batches.map((batch) => ({
-        ...batch,
-        notPricedReason: "TOO_MANY_COMPOSITIONS",
-      })),
-    }));
-    await userEvent.click(await screen.findByRole("button", { name: RUN }));
-    expect(
-      await screen.findByText(
-        /quá nhiều kiểu đợt khác nhau — gộp bớt hoặc nhập phụ phí tay\. Nhập tay/,
-      ),
-    ).toBeVisible();
-    expect(screen.getAllByText(/Chưa có giá: quá nhiều kiểu đợt khác nhau — gộp bớt/)).toHaveLength(
-      2,
-    );
   });
 
   it("chưa chọn kho → nút khoá và nói vì sao", async () => {

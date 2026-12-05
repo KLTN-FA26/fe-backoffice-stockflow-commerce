@@ -8,6 +8,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  QUOTE_FREIGHT_ERROR_MESSAGES,
+  QUOTE_SHIPPING_BUDGET_LABELS,
+} from "@/constants/labels-quote-shipping";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
@@ -76,7 +80,7 @@ describe("Gửi khách khi còn thiếu phần phí vận chuyển (Q5)", () => 
     ],
     [
       { freight: { ...FREIGHT_READY.freight, matchesOffer: false } },
-      "Hãy ước tính lại ngân sách vận chuyển: dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi.",
+      QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_STALE,
     ],
   ])("thiếu %j → nút Gửi khách khoá, lý do ngay dưới nút", async (missing, reason) => {
     renderDetail(Object.keys(missing).length === 0 ? PRICED : { ...READY, ...missing });
@@ -125,18 +129,18 @@ describe("Action-gating nút gửi theo mã quyền (sales-quotes:UPDATE) — ba
     renderDetail({ ...QUOTE_ACCEPTED, ...FREIGHT_READY, status: "CONVERTED" });
     await screen.findByRole("heading", { name: /QT-20261120-9001/ });
     expect(screen.queryByRole("button", { name: /Gửi khách/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ước tính ngân sách" })).toBeNull();
+    expect(screen.queryByRole("button", { name: QUOTE_SHIPPING_BUDGET_LABELS.run })).toBeNull();
   });
 });
 
-describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
+describe("Thẻ ước tính phí vận chuyển ở chi tiết (Q4)", () => {
   const SENT_QUOTE = quoteDtoSchema.parse({ ...QUOTE_ACCEPTED, ...FREIGHT_READY });
   const STALE_DRAFT = quoteDtoSchema.parse({
     ...READY,
     freight: { ...FREIGHT_READY.freight, matchesOffer: false },
   });
 
-  it("ước tính mới nhất + bản chụp lúc gửi (ngân sách, phí, chênh lệch, nguồn giá) + bản chụp cũ (số xe)", async () => {
+  it("ước tính mới nhất (số đợt, hàng) + bản chụp lúc gửi (hàng, phí gửi khách), không còn ngân sách xe", async () => {
     mockApi("SALES_STAFF", {
       get: {
         [SE_URL]: () => ({
@@ -148,16 +152,10 @@ describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
               sentAt: "2099-11-12T06:00:00Z",
               sentByName: "Trần Sales",
               method: "BUDGET",
-              status: "PRICED",
-              routeKind: "INTRA_PROVINCE",
-              contingencyPercent: 10,
-              estimatedCost: 400000,
-              budget: 440000,
-              batches: BUDGET_PRICED.batches,
+              totals: BUDGET_PRICED.totals,
+              lines: BUDGET_PRICED.lines,
               shippingFee: 420000,
               surcharges: [{ sku: SKU, cartons: 60, surchargePerCarton: 7000, lineFee: 420000 }],
-              difference: -20000,
-              differencePercent: -4.55,
             },
             {
               revision: 1,
@@ -172,29 +170,28 @@ describe("Thẻ ngân sách vận chuyển ở chi tiết (Q4)", () => {
     });
     renderScreen(<QuoteShippingEstimateCard quote={SENT_QUOTE} />, "SALES_STAFF");
     const latest = await screen.findByRole("region", { name: "Lần ước tính gần nhất" });
-    expect(within(latest).getByRole("table", { name: "Xe và giá từng đợt" })).toBeVisible();
+    expect(latest).toHaveTextContent("2 đợt giao dự kiến");
+    expect(latest).toHaveTextContent("60 thùng");
+    expect(latest).not.toHaveTextContent(/Ngân sách xe|Xe và giá từng đợt|Chênh lệch/);
     const sent = screen.getByRole("region", { name: "Bản chụp lúc gửi khách" });
     const [budgetSnapshot, legacy] = within(sent).getAllByRole("listitem");
     expect(budgetSnapshot).toHaveTextContent(
       /^Bản sửa 2 · gửi .* · Trần Sales · 2 đợt giao dự kiến/,
     );
     expect(budgetSnapshot).toHaveTextContent("Phí vận chuyển gửi khách420.000");
-    expect(budgetSnapshot).toHaveTextContent("-20.000 ₫ (-4,55%)");
-    expect(budgetSnapshot).toHaveTextContent("Bảng giá thuê xe");
     expect(legacy).toHaveTextContent("40 thùng");
-    expect(legacy).toHaveTextContent("Chưa có số xe");
     // A sent quote is not estimated again.
-    expect(screen.queryByRole("button", { name: "Ước tính ngân sách" })).toBeNull();
+    expect(screen.queryByRole("button", { name: QUOTE_SHIPPING_BUDGET_LABELS.run })).toBeNull();
   });
 
-  it("nháp đã lưu có ước tính không khớp → báo, và 'Ước tính ngân sách' gửi /budget theo đúng nháp", async () => {
+  it("nháp đã lưu có ước tính không khớp → báo, và 'Ước tính phí' gửi /budget theo đúng nháp", async () => {
     const api = mockApi("SALES_STAFF", {
       get: { [SE_URL]: () => ({ sent: [] }) },
       post: { "/quote-shipping-estimates/budget": () => BUDGET_PRICED },
     });
     renderScreen(<QuoteShippingEstimateCard quote={STALE_DRAFT} />, "SALES_STAFF");
     expect(await screen.findByText("Cần ước tính lại")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Ước tính ngân sách" }));
+    await userEvent.click(screen.getByRole("button", { name: QUOTE_SHIPPING_BUDGET_LABELS.run }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/quote-shipping-estimates/budget", {
         quoteId: QUOTE_ID,

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
 import { BUDGET_PRICED, FREIGHT_READY } from "../__fixtures__/quote-freight";
 import { emptyQuoteForm, toQuoteBody, toQuoteFormValues } from "../form-body";
@@ -58,32 +59,12 @@ describe("DTO báo giá có phí vận chuyển (§3.3 Q2)", () => {
     expect(quote.shippingFeeDerived).toBe(false);
   });
 
-  it("response /budget đọc lỏng: nguồn giá lạ (kể cả AHAMOVE_ESTIMATE cũ) thành UNKNOWN, không vỡ màn; không còn trường giá hãng", () => {
-    const budget = quoteShippingBudgetSchema.parse({
-      ...BUDGET_PRICED,
-      batches: [{ ...BUDGET_PRICED.batches[0], priceSource: "AHAMOVE_ESTIMATE" }],
-    });
-    expect(budget.batches[0]?.priceSource).toBe("UNKNOWN");
-    expect(budget.batches[0]).not.toHaveProperty("carrierPriceMissing");
-    expect(budget.lines[0]?.budgetSurchargePerCarton).toBe(7_334);
+  it("response /budget: số thùng từng đợt, gợi ý theo khoảng cách và phí khoảng cách", () => {
+    const budget = quoteShippingBudgetSchema.parse(BUDGET_PRICED);
+    expect(budget.lines[0]?.batchCartons).toEqual([30, 30]);
     expect(budget.lines[0]?.suggestedSurchargePerCarton).toBe(8_000);
-  });
-});
-
-describe("Giá trị mới của review fix 2026-12-01 (§1.3–§1.4, §3.3)", () => {
-  it("routeKind UNKNOWN và lý do TOO_MANY_COMPOSITIONS / NOTHING_ESTIMABLE của một đợt là mã thật", () => {
-    const budget = quoteShippingBudgetSchema.parse({
-      ...BUDGET_PRICED,
-      routeKind: "UNKNOWN",
-      status: "NOT_PRICED",
-      notPricedReason: "TOO_MANY_COMPOSITIONS",
-      batches: [
-        { ...BUDGET_PRICED.batches[0], status: "NOT_PRICED", notPricedReason: "NOTHING_ESTIMABLE" },
-      ],
-    });
-    expect(budget.routeKind).toBe("UNKNOWN");
-    expect(budget.notPricedReason).toBe("TOO_MANY_COMPOSITIONS");
-    expect(budget.batches[0]?.notPricedReason).toBe("NOTHING_ESTIMABLE");
+    expect(budget.suggestedFee).toBe(480_000);
+    expect(budget.distanceShippingFee?.fee).toBe(480_000);
   });
 });
 
@@ -202,7 +183,7 @@ describe("Điều kiện gửi của phí vận chuyển (§1.7, §1.8, Q5)", ()
     );
     const stale = ready.freight ? { ...ready.freight, matchesOffer: false } : null;
     expect(freightSendBlockReason({ ...ready, freight: stale })).toBe(
-      "Hãy ước tính lại ngân sách vận chuyển: dòng hàng, số thùng từng đợt, địa chỉ hoặc kho đã đổi.",
+      QUOTE_FREIGHT_ERROR_MESSAGES.QUOTE_SHIPPING_ESTIMATE_STALE,
     );
   });
 

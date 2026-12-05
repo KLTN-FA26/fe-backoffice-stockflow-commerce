@@ -25,7 +25,7 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  *   (the same lines, batches, address, warehouse — surcharges, prices and validity do not move the trucks);
  * - a run prefills the surcharges still empty with the suggestion (VC-3); "Dùng gợi ý" overwrites them all. The
  *   suggestion is the line's `suggestedSurchargePerCarton` — the shipping fee by DISTANCE shared per carton (pricing
- *   round 2 item 4) — never `budgetSurchargePerCarton` (the vehicle budget's share, profit / loss only);
+ *   round 2 item 4);
  * - with no road km, Sales may pick a distance band by hand: the run is made again with `distanceBandCode` (kept for the
  *   next runs, not part of what the offer is — the trucks do not move);
  * - `estimateReady`: a send will find an estimate matching the offer — a current run (one made before the quote existed

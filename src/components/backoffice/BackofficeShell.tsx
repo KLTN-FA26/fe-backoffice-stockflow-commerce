@@ -150,7 +150,6 @@ import {
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
-  FREIGHT_PNL_PERMISSIONS,
   REPORTING_FINANCE_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
@@ -465,7 +464,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PRICING_SETTINGS_PERMISSIONS.read,
       },
       {
-        // VC-13, VC-14: % dự phòng của ước tính báo giá (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
+        // VC-13, VC-14: bảng giá theo khoảng cách (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
         // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
         id: "freight-settings",
         label: NAV_ITEM_LABELS.freightSettings,
@@ -741,15 +740,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.vehicleTypes,
         icon: TruckElectric,
         permission: VEHICLE_TYPE_PERMISSIONS.viewPage,
-      },
-      {
-        // Báo cáo lãi / lỗ vận chuyển (VC-15, quyết định 04/12): chỉ QLKD, Kế toán, Admin — cổng trang VIEW_PAGE + READ
-        id: "freight-pnl",
-        label: NAV_ITEM_LABELS.freightPnl,
-        href: ADMIN_ROUTES.reports.freightPnl,
-        icon: ChartColumn,
-        permission: FREIGHT_PNL_PERMISSIONS.viewPage,
-        allPermissions: [FREIGHT_PNL_PERMISSIONS.read],
       },
     ],
   },
